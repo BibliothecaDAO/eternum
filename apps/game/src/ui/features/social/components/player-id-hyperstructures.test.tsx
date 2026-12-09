@@ -20,7 +20,7 @@ vi.mock("@/hooks/use-player-profile", async (importOriginal) => ({
 
 import { InGame } from "@/testing/in-game";
 import { PlayerId } from "./player-id";
-import { PLAYERS_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 const PLAYER = 123n;
 const put = (model: string, keys: number[], value: object) =>
@@ -107,7 +107,7 @@ it("counts the structures the player owns, by kind, the most held first, and non
       metadata: { realm_id: 0, village_realm: 0, mine_kind: mineKind, deepest_depth: 0, has_wonder: false, order: 0 },
     });
   draw();
-  expect(host.querySelector(`[aria-label="${PLAYERS_WORDS.structuresOwned}"]`)).toBeNull();
+  expect(host.querySelector(`[aria-label="${words.players.structuresOwned}"]`)).toBeNull();
   expect(host.textContent).toContain("StructuresNone.");
   act(() => {
     owned(31, StructureType.Realm);
@@ -115,7 +115,7 @@ it("counts the structures the player owns, by kind, the most held first, and non
     owned(33, StructureType.Realm);
     owned(34, StructureType.Mine, 1);
   });
-  const rows = [...host.querySelectorAll(`[aria-label="${PLAYERS_WORDS.structuresOwned}"] > div`)].map(
+  const rows = [...host.querySelectorAll(`[aria-label="${words.players.structuresOwned}"] > div`)].map(
     (row) => row.textContent,
   );
   expect(rows).toEqual(["Realm2", "Camp1", "Rift1"]);

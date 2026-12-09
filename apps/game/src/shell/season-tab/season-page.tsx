@@ -32,7 +32,7 @@ import { RowThumb } from "@/ui/design-system/kit/list-row";
 import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
 import { PlayerName } from "@/ui/design-system/kit/player-name";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
-import { ASPECT_PAGE_WORDS, DAY, PLAY_WORDS, PRIZE_UNHELD, SEASON_WORDS, WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { boardEntryAspect, seasonWinner } from "@/ui/features/frontier/board/season-pool";
 import { findOwnEntry, wholeLords } from "@/ui/features/frontier/board/standings";
 
@@ -83,9 +83,9 @@ export const SeasonPage = () => {
   const phone = useLayout() === "phone";
   const { season, past, failure } = useSeason();
   return (
-    <PageFrame title={WORDS.season} painting="season-citadel">
+    <PageFrame title={words.app.season} painting="season-citadel">
       <div className="flex flex-col gap-6" data-season-page>
-        {phone && <h1 className="text-app-title text-app-ink">{WORDS.season}</h1>}
+        {phone && <h1 className="text-app-title text-app-ink">{words.app.season}</h1>}
         {failure ? (
           <AppPanel>
             <ServiceFailure service="season" error={failure.error} retry={() => void failure.refetch()} />
@@ -137,7 +137,7 @@ const AspectSeasonView = ({
                 {[seasonTitle(season), dayText].filter(Boolean).join(" · ")}
               </AppChip>
             )}
-            <AppChip icon="people">{formatCount(season.player_count, PLAY_WORDS.player)}</AppChip>
+            <AppChip icon="people">{formatCount(season.player_count, words.play.player)}</AppChip>
           </span>
         }
       >
@@ -152,14 +152,14 @@ const AspectSeasonView = ({
         />
       </AppPanel>
       <div className="season-grid">
-        <AppPanel title={SEASON_WORDS.gloryLeaderboard} icon="leaderboard" flush>
+        <AppPanel title={words.season.gloryLeaderboard} icon="leaderboard" flush>
           <div className="season-board__tabs">
             <AppTabs
-              label={SEASON_WORDS.gloryLeaderboard}
+              label={words.season.gloryLeaderboard}
               value={selectedAspect}
               onChange={(value) => setSelectedAspect(value)}
               tabs={[
-                { key: 0 as const, label: SEASON_WORDS.allPlayers },
+                { key: 0 as const, label: words.season.allPlayers },
                 ...aspects.map(({ id, name }) => ({
                   key: id,
                   label: name,
@@ -202,11 +202,11 @@ const AspectPlayerStanding = ({
   const { name, order, aspect } = seasonPlayerHome(season);
   if (!name || aspect === null) {
     return (
-      <AppPanel title={SEASON_WORDS.yourStanding} icon="realm">
+      <AppPanel title={words.season.yourStanding} icon="realm">
         <div className="flex flex-col gap-3">
-          <p className="text-app-body text-app-muted">{SEASON_WORDS.noRealmYet}</p>
+          <p className="text-app-body text-app-muted">{words.season.noRealmYet}</p>
           <AppButton kind="primary" icon="play" to="/">
-            {WORDS.play}
+            {words.app.play}
           </AppButton>
         </div>
       </AppPanel>
@@ -214,7 +214,7 @@ const AspectPlayerStanding = ({
   }
   const ownStanding = byAspect[aspect];
   return (
-    <AppPanel title={SEASON_WORDS.yourStanding} icon="realm">
+    <AppPanel title={words.season.yourStanding} icon="realm">
       <div className="flex flex-col gap-4" style={aspectVariables(aspect) as CSSProperties}>
         <div className="flex items-center gap-3">
           <AspectMark aspect={aspect} size={46} decorative />
@@ -234,11 +234,11 @@ const AspectPlayerStanding = ({
         <div className="grid grid-cols-2 gap-3">
           <div className="season-stat">
             <span className="season-stat__value">{formatExact(ownStanding.height)}</span>
-            <span className="season-stat__label">{ASPECT_PAGE_WORDS.height(ownStanding.height, finishHeight)}</span>
+            <span className="season-stat__label">{words.aspectPage.height(ownStanding.height, finishHeight)}</span>
           </div>
           <div className="season-stat">
             <span className="season-stat__value text-app-gold">{`${ownStanding.stage}/${RACE_STAGE_COUNT}`}</span>
-            <span className="season-stat__label">{ASPECT_PAGE_WORDS.stage(ownStanding.stage, RACE_STAGE_COUNT)}</span>
+            <span className="season-stat__label">{words.aspectPage.stage(ownStanding.stage, RACE_STAGE_COUNT)}</span>
           </div>
         </div>
         <AspectStandingActions season={season} />
@@ -251,7 +251,7 @@ const AspectStandingActions = ({ season }: { season: AspectSeasonGame }) => (
   <div className="flex flex-wrap gap-2">
     {season.status === "Live" && (
       <AppButton kind="primary" icon="play" to={entryHref(season, "play")} className="flex-1">
-        {WORDS.enterRealm}
+        {words.app.enterRealm}
       </AppButton>
     )}
     <InviteFriendsButton className="flex-1" />
@@ -261,7 +261,7 @@ const AspectStandingActions = ({ season }: { season: AspectSeasonGame }) => (
 const FrontierDay = ({ season }: { season: DirectoryGame }) => {
   const now = useWallClockSeconds();
   return (
-    <AppChip icon="hourglass">{`${seasonTitle(season)} · ${DAY} ${directoryDay(season, now).day ?? UNKNOWN}`}</AppChip>
+    <AppChip icon="hourglass">{`${seasonTitle(season)} · ${words.day} ${directoryDay(season, now).day ?? UNKNOWN}`}</AppChip>
   );
 };
 
@@ -293,13 +293,13 @@ const Standing = ({ season }: { season: DirectoryGame }) => {
           icon="leaderboard"
           tone="gold"
           value={`#${formatAmount(own.rank)}`}
-          label={`${ageOf("frontier").name} · ${SEASON_WORDS.of} ${formatAmount(entries.length)}`}
+          label={`${ageOf("frontier").name} · ${words.season.of} ${formatAmount(entries.length)}`}
         />
         <AppFigure
           icon="lords"
           tone="gold"
           value={formatAmount(wholeLords(own.rewards.lords))}
-          label={SEASON_WORDS.lordsEarned}
+          label={words.season.lordsEarned}
         />
       </div>
     </AppPanel>
@@ -345,10 +345,10 @@ const FrontierBoard = ({ season, rows }: { season: DirectoryGame; rows: number }
     return (
       <AppEmpty
         icon="leaderboard"
-        line={SEASON_WORDS.boardEmpty}
+        line={words.season.boardEmpty}
         action={
           <AppButton kind="secondary" icon="play" to="/">
-            {WORDS.play}
+            {words.app.play}
           </AppButton>
         }
       />
@@ -359,7 +359,7 @@ const FrontierBoard = ({ season, rows }: { season: DirectoryGame; rows: number }
       {frontier && <SeasonPodium board={frontier} own={own?.address} over={isGameOver(season)} />}
       <div className="border-b border-app-line px-4 py-3">
         <AppTabs
-          label={WORDS.season}
+          label={words.app.season}
           value={aspectFilter}
           onChange={(id) => setAspectFilter(aspectFilter === id ? null : id)}
           tabs={aspects.map(({ id, name }) => ({
@@ -376,7 +376,7 @@ const FrontierBoard = ({ season, rows }: { season: DirectoryGame; rows: number }
 };
 
 const PastSeasons = ({ seasons }: { seasons: readonly DirectoryGame[] }) => (
-  <AppPanel title={SEASON_WORDS.pastSeasons} icon="calendar" flush>
+  <AppPanel title={words.season.pastSeasons} icon="calendar" flush>
     <ol>
       {seasons.map((season) => (
         <li key={`${season.chainId}:${season.game_id}`}>
@@ -404,7 +404,7 @@ const PastSeason = ({ season }: { season: DirectoryGame }) => {
       title={seasonTitle(season)}
       detail={
         validUnixSeconds(season.clock.end_at) !== null
-          ? `${PLAY_WORDS.ended} ${formatDate(season.clock.end_at)}`
+          ? `${words.play.ended} ${formatDate(season.clock.end_at)}`
           : undefined
       }
       onClick={() => navigate(resultsHref(gameRefOf(season)), { state: openedFrom(here) })}
@@ -418,7 +418,7 @@ const PastSeason = ({ season }: { season: DirectoryGame }) => {
           <span className="inline-flex min-w-0 items-center gap-2">
             <HudPlaceMedal place={1} size={20} below={null} />
             {typeof winner === "string" ? (
-              <span className="text-app-muted">{PRIZE_UNHELD[winner]}</span>
+              <span className="text-app-muted">{words.prizeUnheld[winner]}</span>
             ) : (
               <PlayerName account={winner.address} aspect={winnerAspect} />
             )}

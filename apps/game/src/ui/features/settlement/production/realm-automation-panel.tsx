@@ -19,7 +19,7 @@ import {
   HudRow,
   HudSlider,
 } from "@/ui/design-system/kit/hud-elements";
-import { NOTHING_TO_AUTOMATE, PRODUCTION_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   resolveProductionPercentages,
@@ -49,7 +49,7 @@ const formatPerCycle = (value: number): string =>
 
 const resolveResourceLabel = (resourceId: number): string => {
   const label = ResourcesIds[resourceId as ResourcesIds];
-  return typeof label === "string" ? label : PRODUCTION_WORDS.resourceNumber(resourceId);
+  return typeof label === "string" ? label : words.production.resourceNumber(resourceId);
 };
 
 const uniqueResources = (resources: ResourcesIds[]): ResourcesIds[] => {
@@ -450,27 +450,27 @@ export const RealmAutomationPanel = ({
   ]);
 
   if (!automationRows.length) {
-    return <HudEmpty icon="automation" line={NOTHING_TO_AUTOMATE} />;
+    return <HudEmpty icon="automation" line={words.nothingToAutomate} />;
   }
 
   return (
     <HudPanel
       kind="section"
-      title={PRODUCTION_WORDS.automation}
+      title={words.production.automation}
       collapsible={false}
       cue={
         <span className="flex gap-2">
           <HudButton kind="quiet" size="sm" onClick={handleUndo} disabled={!hasLocalChanges}>
-            {PRODUCTION_WORDS.undo}
+            {words.production.undo}
           </HudButton>
           <HudButton
             kind={hasLocalChanges ? "primary" : "secondary"}
             size="sm"
             onClick={handleSave}
             disabled={!hasLocalChanges || isOverallocated}
-            title={isOverallocated ? PRODUCTION_WORDS.overAllocated : undefined}
+            title={isOverallocated ? words.production.overAllocated : undefined}
           >
-            {PRODUCTION_WORDS.saveChanges}
+            {words.production.saveChanges}
           </HudButton>
         </span>
       }
@@ -496,12 +496,12 @@ export const RealmAutomationPanel = ({
             </HudButton>
           ))}
         </div>
-        {hasLocalChanges && <HudNotice tone="warn" line={PRODUCTION_WORDS.unsaved} />}
+        {hasLocalChanges && <HudNotice tone="warn" line={words.production.unsaved} />}
 
         {/* The usage and each resource's allocation are HUD panels: cards, as the Transfer window draws its columns. */}
-        <HudPanel label={PRODUCTION_WORDS.usage} title={PRODUCTION_WORDS.usage} collapsible={false}>
+        <HudPanel label={words.production.usage} title={words.production.usage} collapsible={false}>
           {usageDisplayList.length === 0 ? (
-            <p className="text-hud-label text-hud-muted">{PRODUCTION_WORDS.noneAllocated}</p>
+            <p className="text-hud-label text-hud-muted">{words.production.noneAllocated}</p>
           ) : (
             <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {usageDisplayList.map(({ resourceId, percent, perCycle }) => {
@@ -528,7 +528,7 @@ export const RealmAutomationPanel = ({
         {/* The sliders are always in reach: moving one turns the preset into Custom. */}
         {
           <section
-            aria-label={PRODUCTION_WORDS.allocations}
+            aria-label={words.production.allocations}
             className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
           >
             {automationRows.map(({ resourceId, percentages, complexInputs }) => {
@@ -555,14 +555,14 @@ export const RealmAutomationPanel = ({
                         <HudField
                           value={String(value)}
                           inputMode="numeric"
-                          aria-label={PRODUCTION_WORDS.share(label, sliderLabel)}
+                          aria-label={words.production.share(label, sliderLabel)}
                           onChange={(typed) => onChange(clampPercent(Number(typed.replace(/\D/g, "")) || 0))}
                         />
                         <span className="text-hud-strong">%</span>
                       </span>
                     </div>
                     <HudSlider
-                      label={PRODUCTION_WORDS.share(label, sliderLabel)}
+                      label={words.production.share(label, sliderLabel)}
                       value={value}
                       max={MAX_RESOURCE_ALLOCATION_PERCENT}
                       step={sliderStep}
@@ -570,7 +570,7 @@ export const RealmAutomationPanel = ({
                     />
                     {impactedResources.length > 0 && (
                       <div className="flex flex-col gap-1">
-                        <span className="text-hud-label text-hud-cue">{PRODUCTION_WORDS.inputs}</span>
+                        <span className="text-hud-label text-hud-cue">{words.production.inputs}</span>
                         <div className="flex flex-wrap gap-1">
                           {impactedResources.map((impacted) => (
                             <span key={`impact-${resourceId}-${impacted}`} title={resolveResourceLabel(impacted)}>
@@ -580,14 +580,14 @@ export const RealmAutomationPanel = ({
                         </div>
                         {impactedTotals.length > 0 && (
                           <span className="text-right text-hud-label text-hud-cue">
-                            {PRODUCTION_WORDS.peakUsage(formatPercent(Math.max(...impactedTotals) / 100))}
+                            {words.production.peakUsage(formatPercent(Math.max(...impactedTotals) / 100))}
                           </span>
                         )}
                       </div>
                     )}
                     {overBudgetResources.length > 0 && (
                       <span className="text-hud-label text-hud-bad">
-                        {PRODUCTION_WORDS.overBudget(overBudgetResources.map((res) => resolveResourceLabel(res)))}
+                        {words.production.overBudget(overBudgetResources.map((res) => resolveResourceLabel(res)))}
                       </span>
                     )}
                   </div>
@@ -597,7 +597,7 @@ export const RealmAutomationPanel = ({
               return (
                 <HudPanel
                   key={`automation-row-${resourceId}`}
-                  label={PRODUCTION_WORDS.resourceAutomation(label)}
+                  label={words.production.resourceAutomation(label)}
                   collapsible={false}
                   title={
                     <span className="flex items-center gap-2">
@@ -608,7 +608,7 @@ export const RealmAutomationPanel = ({
                   cue={
                     resourceOverBudget ? (
                       <span className="text-hud-label text-hud-bad">
-                        {PRODUCTION_WORDS.allocated(formatPercent(resourceUsage / 100))}
+                        {words.production.allocated(formatPercent(resourceUsage / 100))}
                       </span>
                     ) : undefined
                   }

@@ -1,6 +1,6 @@
 import type { FightForecast } from "@bibliothecadao/eternum";
 import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
-import { FIGHT_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /** Whole troops from a scaled count, as the contract counts them. */
 export const wholeTroops = (scaled: bigint): number => Number(scaled / RESOURCE_PRECISION_BIGINT);
@@ -11,11 +11,11 @@ export const wholeTroops = (scaled: bigint): number => Number(scaled / RESOURCE_
  */
 export const describeFightCost = (forecast: FightForecast): string | null => {
   if (forecast.outcome === "refused") return null;
-  const cost = FIGHT_WORDS.staminaCost(forecast.staminaSpent);
+  const cost = words.fight.staminaCost(forecast.staminaSpent);
   if (forecast.outcome === "stalls" && forecast.stoppedBy === "cooldown")
-    return FIGHT_WORDS.oneAttackThenCooldown(cost);
-  if (forecast.outcome === "stalls") return FIGHT_WORDS.outOfStaminaAfter(forecast.exchanges);
-  return FIGHT_WORDS.exchangesFor(forecast.exchanges, cost);
+    return words.fight.oneAttackThenCooldown(cost);
+  if (forecast.outcome === "stalls") return words.fight.outOfStaminaAfter(forecast.exchanges);
+  return words.fight.exchangesFor(forecast.exchanges, cost);
 };
 
 /**
@@ -23,6 +23,6 @@ export const describeFightCost = (forecast: FightForecast): string | null => {
  * display name (the Vanguard when no player holds it); before the target is known, the attacker alone.
  */
 export const combatTitle = (attacker: string | null, targetOwner: string | null): string => {
-  const you = attacker || FIGHT_WORDS.yourArmy;
-  return targetOwner === null ? you : FIGHT_WORDS.versus(you, targetOwner);
+  const you = attacker || words.fight.yourArmy;
+  return targetOwner === null ? you : words.fight.versus(you, targetOwner);
 };

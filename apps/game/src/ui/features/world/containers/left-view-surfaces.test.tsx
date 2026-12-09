@@ -9,7 +9,7 @@ import { dragHeader, panelOf, placementOf } from "@/ui/design-system/molecules/s
 import { LeftViewSurfaces } from "./left-view-surfaces";
 import { InGame } from "@/testing/in-game";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
-import { MILITARY } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 // A player in a game whose play is open; each workspace's own contents are not this test's business, only its frame.
 vi.mock("@/utils/can-issue-orders", () => ({ canIssueOrders: () => true, refusedBeforePlay: () => false }));
@@ -27,7 +27,7 @@ vi.mock("@/ui/features/world/containers/military-modal", async () => {
   const { SurfaceFrame } = await import("@/ui/design-system/molecules/popover");
   return {
     MilitaryModal: () => (
-      <SurfaceFrame title={MILITARY} onClose={() => {}}>
+      <SurfaceFrame title={words.military} onClose={() => {}}>
         Armies
       </SurfaceFrame>
     ),

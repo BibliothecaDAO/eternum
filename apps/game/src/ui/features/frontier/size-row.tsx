@@ -2,7 +2,7 @@ import "./size-row.css";
 
 import { formatExact } from "@bibliothecadao/types";
 import { AmountInput, HudSlider } from "@/ui/design-system/kit/hud-elements";
-import { MAXIMUM, SIZE_ROW } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 export const SizeRow = ({
   label,
@@ -25,7 +25,7 @@ export const SizeRow = ({
       <button
         type="button"
         className="size-row__step"
-        aria-label={SIZE_ROW.fewer}
+        aria-label={words.sizeRow.fewer}
         disabled={disabled || value <= 0}
         onClick={() => set(value - 1)}
       >
@@ -37,7 +37,7 @@ export const SizeRow = ({
       <button
         type="button"
         className="size-row__step"
-        aria-label={SIZE_ROW.more}
+        aria-label={words.sizeRow.more}
         disabled={disabled || value >= most}
         onClick={() => set(value + 1)}
       >
@@ -47,12 +47,12 @@ export const SizeRow = ({
       <button
         type="button"
         className="ui-pick size-row__max"
-        data-tip={`${MAXIMUM} ${formatExact(max)}`}
+        data-tip={`${words.maximum} ${formatExact(max)}`}
         aria-pressed={value === max && max > 0}
         disabled={disabled}
         onClick={() => set(max)}
       >
-        {SIZE_ROW.max}
+        {words.sizeRow.max}
       </button>
     </div>
   );

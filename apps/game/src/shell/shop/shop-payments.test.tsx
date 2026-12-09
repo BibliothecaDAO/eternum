@@ -17,7 +17,7 @@ import {
 import { identityClient } from "@/hooks/context/identity-session";
 import { SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
-import { FRAGMENTS_PAGE_WORDS, SHOP_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import {
   encodeErc20Transfer,
@@ -189,7 +189,7 @@ const render = async (node: ReactNode) => {
 const connected = async (node: ReactNode) => {
   const host = await render(node);
   const choose = [...host.querySelectorAll("button")].find(
-    (button) => button.textContent === FRAGMENTS_PAGE_WORDS.chooseWallet,
+    (button) => button.textContent === words.fragmentsPage.chooseWallet,
   );
   await act(async () => choose?.click());
   return host;
@@ -367,9 +367,9 @@ describe("EVM USDC checkout", () => {
           onCancel={() => {}}
         />,
       );
-      expect(host.textContent).toContain(FRAGMENTS_PAGE_WORDS.evmHeading(isTestnetEvmPaymentChain(targetChainId)));
+      expect(host.textContent).toContain(words.fragmentsPage.evmHeading(isTestnetEvmPaymentChain(targetChainId)));
       const payButton = [...host.querySelectorAll("button")].find((button) =>
-        button.textContent?.includes(FRAGMENTS_PAGE_WORDS.payIn(1_000, "USDC")),
+        button.textContent?.includes(words.fragmentsPage.payIn(1_000, "USDC")),
       )!;
       await act(async () => payButton.click());
       await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
@@ -503,9 +503,9 @@ describe("Solana USDC checkout", () => {
           onCancel={() => {}}
         />,
       );
-      expect(host.textContent).toContain(FRAGMENTS_PAGE_WORDS.solanaHeading(isTestnetSolanaPaymentCluster(cluster)));
+      expect(host.textContent).toContain(words.fragmentsPage.solanaHeading(isTestnetSolanaPaymentCluster(cluster)));
       const payButton = [...host.querySelectorAll("button")].find((button) =>
-        button.textContent?.includes(FRAGMENTS_PAGE_WORDS.payIn(1_000, "USDC")),
+        button.textContent?.includes(words.fragmentsPage.payIn(1_000, "USDC")),
       )!;
       await act(async () => payButton.click());
       await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
@@ -614,14 +614,14 @@ describe("Stripe Payment Element checkout", () => {
         onCancel={() => {}}
       />,
     );
-    await vi.waitFor(() => expect(stripeHost.textContent).toContain(FRAGMENTS_PAGE_WORDS.refused.pack_already_claimed));
+    await vi.waitFor(() => expect(stripeHost.textContent).toContain(words.fragmentsPage.refused.pack_already_claimed));
     expect(intentSpy).toHaveBeenCalledWith({
       chainId: GAME.chainId,
       gameId: GAME.gameId,
       target: { kind: "pack", packId: "Welcome" },
     });
-    expect(stripeHost.textContent).toContain(SHOP_WORDS.packs.Welcome);
-    expect(stripeHost.textContent).toContain(FRAGMENTS_PAGE_WORDS.price(SHOP_PACK_PRICE_CENTS.Welcome));
+    expect(stripeHost.textContent).toContain(words.shop.packs.Welcome);
+    expect(stripeHost.textContent).toContain(words.fragmentsPage.price(SHOP_PACK_PRICE_CENTS.Welcome));
 
     const quoteSpy = vi
       .spyOn(identityClient, "quoteExternalPayment")
@@ -638,10 +638,10 @@ describe("Stripe Payment Element checkout", () => {
       />,
     );
     const solPayButton = [...solHost.querySelectorAll("button")].find((button) =>
-      button.textContent?.includes(FRAGMENTS_PAGE_WORDS.payIn(SEAL_PRICE_CENTS, "USDC")),
+      button.textContent?.includes(words.fragmentsPage.payIn(SEAL_PRICE_CENTS, "USDC")),
     )!;
     await act(async () => solPayButton.click());
-    await vi.waitFor(() => expect(solHost.textContent).toContain(FRAGMENTS_PAGE_WORDS.refused.seal_already_held));
+    await vi.waitFor(() => expect(solHost.textContent).toContain(words.fragmentsPage.refused.seal_already_held));
     expect(quoteSpy).toHaveBeenCalledWith({
       chainId: GAME.chainId,
       gameId: GAME.gameId,
@@ -690,7 +690,7 @@ describe("Stripe Payment Element checkout", () => {
       />,
     );
     const evmPayButton = [...evmHost.querySelectorAll("button")].find((button) =>
-      button.textContent?.includes(FRAGMENTS_PAGE_WORDS.payIn(SHOP_PACK_PRICE_CENTS.FillRelics10, "USDC")),
+      button.textContent?.includes(words.fragmentsPage.payIn(SHOP_PACK_PRICE_CENTS.FillRelics10, "USDC")),
     )!;
     await act(async () => evmPayButton.click());
     await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
@@ -756,7 +756,7 @@ describe("native coin checkouts", () => {
     )!;
     await act(async () => (ethChoice as HTMLButtonElement).click());
     const payButton = [...host.querySelectorAll("button")].find((button) =>
-      button.textContent?.includes(FRAGMENTS_PAGE_WORDS.payIn(1_000, "ETH")),
+      button.textContent?.includes(words.fragmentsPage.payIn(1_000, "ETH")),
     )!;
     await act(async () => payButton.click());
     await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
@@ -837,25 +837,25 @@ describe("native coin checkouts", () => {
       shortOf: "USDC for the payment",
       token: "usdc" as const,
       reads: { ...EVM_FUNDED_READS, eth_call: `0x${4_000_000n.toString(16).padStart(64, "0")}` },
-      line: FRAGMENTS_PAGE_WORDS.evmPaymentShort("USDC", "10", "4"),
+      line: words.fragmentsPage.evmPaymentShort("USDC", "10", "4"),
     },
     {
       shortOf: "ETH for the payment",
       token: "eth" as const,
       reads: { ...EVM_FUNDED_READS, eth_getBalance: `0x${(5n * 10n ** 15n).toString(16)}` },
-      line: FRAGMENTS_PAGE_WORDS.evmPaymentShort("ETH", "0.0051", "0.005"),
+      line: words.fragmentsPage.evmPaymentShort("ETH", "0.0051", "0.005"),
     },
     {
       shortOf: "ETH for the network fee of a USDC payment",
       token: "usdc" as const,
       reads: { ...EVM_FUNDED_READS, eth_getBalance: `0x${(10n ** 15n).toString(16)}` },
-      line: FRAGMENTS_PAGE_WORDS.evmFeeShort("ETH", "0.0021", "0.001"),
+      line: words.fragmentsPage.evmFeeShort("ETH", "0.0021", "0.001"),
     },
     {
       shortOf: "ETH for the network fee beside an ETH payment",
       token: "eth" as const,
       reads: { ...EVM_FUNDED_READS, eth_getBalance: `0x${(ETH_QUOTE_UNITS + 10n ** 15n).toString(16)}` },
-      line: FRAGMENTS_PAGE_WORDS.evmFeeShort("ETH", "0.0021", "0.001"),
+      line: words.fragmentsPage.evmFeeShort("ETH", "0.0021", "0.001"),
     },
   ])(
     "names what the wallet lacks and opens no wallet prompt when it is short of $shortOf, asking only methods MetaMask serves",
@@ -899,7 +899,7 @@ describe("native coin checkouts", () => {
       failed: "the price",
       quoteError: new IdentityRequestError(503, "price_unavailable"),
       reads: EVM_FUNDED_READS,
-      line: FRAGMENTS_PAGE_WORDS.checkoutFailed.price,
+      line: words.fragmentsPage.checkoutFailed.price,
     },
     {
       failed: "the wallet",
@@ -908,7 +908,7 @@ describe("native coin checkouts", () => {
         ...EVM_FUNDED_READS,
         eth_sendTransaction: () => Promise.reject(Object.assign(new Error("User rejected"), { code: 4001 })),
       },
-      line: FRAGMENTS_PAGE_WORDS.checkoutFailed.wallet,
+      line: words.fragmentsPage.checkoutFailed.wallet,
     },
   ])("names $failed when it fails, never the season", async ({ quoteError, reads, line }) => {
     vi.spyOn(console, "error").mockImplementation(() => {});
@@ -993,8 +993,8 @@ describe("rail-aware payment delivery polling", () => {
     for (const code of SHOP_RELAY_REFUSALS) {
       const error = new IdentityRequestError(409, code);
       expect(shopRefusalOf(error), `missing refusal mapping for ${code}`).toBe(code);
-      const copy = SHOP_WORDS.refused[code];
-      expect(FRAGMENTS_PAGE_WORDS.refused[code]).toBe(copy);
+      const copy = words.shop.refused[code];
+      expect(words.fragmentsPage.refused[code]).toBe(copy);
       expect(copy).not.toContain(code);
       expect(copy.toLowerCase()).not.toContain("try again");
     }
@@ -1010,9 +1010,9 @@ describe("rail-aware payment delivery polling", () => {
           onCancel={() => {}}
         />,
       );
-      await vi.waitFor(() => expect(stripeHost.textContent).toContain(SHOP_WORDS.refused[code]));
+      await vi.waitFor(() => expect(stripeHost.textContent).toContain(words.shop.refused[code]));
       expect(stripeHost.textContent).not.toContain(code);
-      expect(stripeHost.textContent).not.toContain(TRY_AGAIN);
+      expect(stripeHost.textContent).not.toContain(words.tryAgain);
     }
   });
 });
@@ -1075,7 +1075,7 @@ const switchingProvider = (answers: Record<string, unknown>) => {
 const layerswapPay = (host: HTMLElement) =>
   [...host.querySelectorAll<HTMLButtonElement>("[data-layerswap-checkout] button")].find(
     (button) =>
-      button.dataset.externalPay === undefined && button.textContent?.includes(FRAGMENTS_PAGE_WORDS.pay(1_000)),
+      button.dataset.externalPay === undefined && button.textContent?.includes(words.fragmentsPage.pay(1_000)),
   );
 
 const payThroughLayerswap = async (wallet: unknown) => {
@@ -1219,7 +1219,7 @@ describe("Layerswap checkout", () => {
     const { host, onPaid } = await payThroughLayerswap(privyEthereumWallet(wallet.provider));
 
     await vi.waitFor(() =>
-      expect(host.textContent).toContain(FRAGMENTS_PAGE_WORDS.evmFeeShort("ETH", "0.0021", "0.001")),
+      expect(host.textContent).toContain(words.fragmentsPage.evmFeeShort("ETH", "0.0021", "0.001")),
     );
     expect(wallet.asked.map(({ method }) => method)).not.toContain("eth_sendTransaction");
     expect(onPaid).not.toHaveBeenCalled();
@@ -1259,7 +1259,7 @@ describe("Layerswap checkout", () => {
     const { host, onPaid } = await payThroughLayerswap(privyEthereumWallet(wallet.provider));
 
     await vi.waitFor(() =>
-      expect(host.textContent).toContain(FRAGMENTS_PAGE_WORDS.evmFeeShort("BNB", "0.0021", "0.001")),
+      expect(host.textContent).toContain(words.fragmentsPage.evmFeeShort("BNB", "0.0021", "0.001")),
     );
     expect(wallet.asked.map(({ method }) => method)).not.toContain("eth_sendTransaction");
     expect(onPaid).not.toHaveBeenCalled();
@@ -1289,7 +1289,7 @@ describe("Layerswap checkout", () => {
     const { host, onPaid } = await payThroughLayerswap(privyEthereumWallet(wallet.provider));
 
     await vi.waitFor(() =>
-      expect(host.textContent).toContain(FRAGMENTS_PAGE_WORDS.tooLittle(1_000, ["USDC", "USDT", "ETH"])),
+      expect(host.textContent).toContain(words.fragmentsPage.tooLittle(1_000, ["USDC", "USDT", "ETH"])),
     );
     expect(wallet.asked).toEqual([]);
     expect(onPaid).not.toHaveBeenCalled();

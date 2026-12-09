@@ -3,14 +3,7 @@ import "./day-done.css";
 import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
 import { Icon } from "@/ui/design-system/icon";
 import { HudActions, HudButton, HudNotice, HudPanel } from "@/ui/design-system/kit/hud-elements";
-import {
-  CONTINUE,
-  DAY,
-  DAY_DONE,
-  DAY_DONE_WORDS,
-  DAY_SHARE_WORDS,
-  DAY_TOTALS_UNKNOWN,
-} from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { oneStoryPerAction } from "../../event-feed/event-stories";
 import { FeedLine } from "../../event-feed/feed-line";
@@ -40,7 +33,7 @@ export const DayDoneCard = ({
   onContinue: () => void;
 }) => (
   <HudPanel
-    label={`${DAY} ${endedDay} ${DAY_DONE}`}
+    label={`${words.day} ${endedDay} ${words.dayDoneWord}`}
     collapsible={false}
     className="day-done"
     bodyClassName="flex flex-col gap-3 overflow-y-auto p-5"
@@ -48,21 +41,21 @@ export const DayDoneCard = ({
     <header className="day-done__head">
       <Icon name="calendar" size={56} />
       <h2 className="day-done__title">
-        {DAY} {endedDay} {DAY_DONE}
+        {words.day} {endedDay} {words.dayDoneWord}
       </h2>
     </header>
     <DayGains gains={gains} />
-    {history === "short" && <HudNotice line={DAY_TOTALS_UNKNOWN} />}
-    {history === "failed" && <HudNotice tone="bad" line={DAY_TOTALS_UNKNOWN} retry={onRetry} />}
+    {history === "short" && <HudNotice line={words.dayTotalsUnknown} />}
+    {history === "failed" && <HudNotice tone="bad" line={words.dayTotalsUnknown} retry={onRetry} />}
     <DayLines stories={stories} />
     <HudActions className="day-done__actions">
       {onShare && (
         <HudButton kind="secondary" icon="share" onClick={onShare}>
-          {DAY_SHARE_WORDS.share}
+          {words.dayShare.share}
         </HudButton>
       )}
       <HudButton kind="primary" icon="play" data-day-continue="" onClick={onContinue}>
-        {clock.day !== undefined ? DAY_DONE_WORDS.beginDay(clock.day) : CONTINUE}
+        {clock.day !== undefined ? words.dayDone.beginDay(clock.day) : words.continue}
       </HudButton>
     </HudActions>
   </HudPanel>

@@ -10,7 +10,7 @@ import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { HudPill } from "@/ui/design-system/kit/hud-elements";
 import { GameFinishedPill } from "./game-finished-pill";
 import { resolveGameClock } from "./game-clock-policy";
-import { TOP_BAR_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /** The game's clock as the top bar reads it: its phase (not started, live, finished), its end and now. */
 const useGameClockReading = () => {
@@ -42,7 +42,7 @@ export const GameClock = memo(({ compact = false }: { compact?: boolean }) => {
   if (clock.phase === "finished") return <GameFinishedPill />;
   return (
     <HudPill
-      label={TOP_BAR_WORDS.gameClock}
+      label={words.topBar.gameClock}
       title={compact ? clock.label : undefined}
       className={cn("pointer-events-auto relative overflow-hidden", compact && "px-2")}
     >
@@ -53,7 +53,7 @@ export const GameClock = memo(({ compact = false }: { compact?: boolean }) => {
             {compact ? clock.compactLabel : clock.label}
           </span>
           {clock.remainingRatio !== null && (
-            <ClockSpent label={TOP_BAR_WORDS.gameSpent} share={1 - clock.remainingRatio} />
+            <ClockSpent label={words.topBar.gameSpent} share={1 - clock.remainingRatio} />
           )}
         </span>,
       ]}

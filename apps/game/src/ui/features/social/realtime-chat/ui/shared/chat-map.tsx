@@ -3,7 +3,7 @@ import { playerAspectOf, usePlayerAspects } from "@/hooks/use-player-aspect";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { getActiveGame } from "@/runtime/world/store";
 import { HudChip } from "@/ui/design-system/kit/hud-elements";
-import { CHAT_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { useRealmsAccountOf } from "@/shell/herald";
 import { getBlockTimestamp, isRealmCategory } from "@bibliothecadao/eternum";
 import { usePlayers } from "@/hooks/use-player-profile";
@@ -93,7 +93,7 @@ const asSent = (place: SharedPlace): PlaceReading => ({
 const PlaceChipView = ({ place, reading }: { place: SharedPlace; reading: PlaceReading }) => {
   const { name, icon, open, gone, elsewhere } = reading;
   const inert = open === null;
-  const why = elsewhere ? `${CHAT_WORDS.inGame} ${place.game.name}` : gone ? CHAT_WORDS.placeGone : null;
+  const why = elsewhere ? `${words.chat.inGame} ${place.game.name}` : gone ? words.chat.placeGone : null;
   return (
     <span
       className="inline-flex items-center align-middle"

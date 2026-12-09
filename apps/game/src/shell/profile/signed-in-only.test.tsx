@@ -16,7 +16,7 @@ vi.mock("../herald", async (importOriginal) => ({
 }));
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
-import { WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { setViewportWidth } from "../frame/test-viewport";
 import { FragmentsPage } from "../shop/fragments-page";
 import { ProfilePage } from "./profile-pages";
@@ -64,7 +64,7 @@ const open = async (path: string) => {
 it("draws a neutral unknown placeholder on /profile while getSession is loading, never Sign in, then upgrades to AccountHub", async () => {
   const page = await open("/profile");
   expect(page.querySelector('[data-state="unknown"][aria-busy="true"]')).not.toBeNull();
-  expect([...page.querySelectorAll("button")].map((button) => button.textContent)).not.toContain(WORDS.signIn);
+  expect([...page.querySelectorAll("button")].map((button) => button.textContent)).not.toContain(words.app.signIn);
   expect(page.querySelector("[data-you-hub]")).toBeNull();
 
   await act(async () => useIdentitySessionStore.getState().applySession(SESSION));
@@ -76,11 +76,11 @@ it("draws a neutral unknown placeholder on /profile while getSession is loading,
 it("draws a neutral unknown placeholder on /shop while getSession is loading, and shows Sign in only once anonymous", async () => {
   const page = await open("/shop");
   expect(page.querySelector('[data-state="unknown"][aria-busy="true"]')).not.toBeNull();
-  expect([...page.querySelectorAll("button")].map((button) => button.textContent)).not.toContain(WORDS.signIn);
+  expect([...page.querySelectorAll("button")].map((button) => button.textContent)).not.toContain(words.app.signIn);
   expect(page.querySelector("[data-shop-page]")).toBeNull();
 
   await act(async () => useIdentitySessionStore.getState().applySession(null));
-  expect([...page.querySelectorAll("button")].map((button) => button.textContent)).toContain(WORDS.signIn);
+  expect([...page.querySelectorAll("button")].map((button) => button.textContent)).toContain(words.app.signIn);
 
   await act(async () => useIdentitySessionStore.getState().applySession(SESSION));
   expect(page.querySelector("[data-shop-page]")).not.toBeNull();

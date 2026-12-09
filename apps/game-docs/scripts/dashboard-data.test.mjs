@@ -9,9 +9,7 @@ const app = fileURLToPath(new URL("..", import.meta.url));
 const server = await createServer({ configFile: false, logLevel: "silent", appType: "custom" });
 const mod = await server.ssrLoadModule(join(app, "docs/utils/dashboard-data.ts"));
 const { ASPECT_HEX } = await server.ssrLoadModule(join(app, "../game/src/tokens.ts"));
-const { FRAGMENTS_PAGE_WORDS, SHOP_WORDS } = await server.ssrLoadModule(
-  join(app, "../game/src/ui/design-system/kit/words.ts"),
-);
+const { words } = await server.ssrLoadModule(join(app, "../game/src/ui/design-system/kit/words.ts"));
 const { ANCIENT_SEAL } = await server.ssrLoadModule(join(app, "../../packages/types/src/words/nouns.ts"));
 await server.close();
 
@@ -167,13 +165,13 @@ test("summarizeRevenue keeps the public route's dollars and names each rail and 
       { key: "2026-12-03", label: "Dec 3", value: 499 },
     ],
     byRail: [
-      { key: "solana", label: FRAGMENTS_PAGE_WORDS.rails.solana, count: 1, cents: 499 },
-      { key: "starknet", label: FRAGMENTS_PAGE_WORDS.rails.starknet, count: 2, cents: 1_998 },
-      { key: "stripe", label: FRAGMENTS_PAGE_WORDS.rails.stripe, count: 1, cents: 999 },
+      { key: "solana", label: words.fragmentsPage.rails.solana, count: 1, cents: 499 },
+      { key: "starknet", label: words.fragmentsPage.rails.starknet, count: 2, cents: 1_998 },
+      { key: "stripe", label: words.fragmentsPage.rails.stripe, count: 1, cents: 999 },
     ],
     byItem: [
-      { key: "gift", label: SHOP_WORDS.giftsHeading, count: 1, cents: 999 },
-      { key: "pack", label: SHOP_WORDS.packsHeading, count: 1, cents: 499 },
+      { key: "gift", label: words.shop.giftsHeading, count: 1, cents: 999 },
+      { key: "pack", label: words.shop.packsHeading, count: 1, cents: 499 },
       { key: "seal", label: ANCIENT_SEAL, count: 1, cents: 999 },
     ],
   });

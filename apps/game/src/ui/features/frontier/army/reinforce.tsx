@@ -16,14 +16,7 @@ import {
   HudWindowFoot,
 } from "@/ui/design-system/kit/hud-elements";
 import { realmShortfall, shortfallLine } from "@/ui/design-system/kit/reasons";
-import {
-  DEPLOY_WORDS,
-  NO_TROOPS_AT_HOME,
-  REINFORCE,
-  SUPPLY_POST,
-  TRANSFER_TROOPS,
-  TROOPS,
-} from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import { canIssueOrders } from "@/utils/can-issue-orders";
 import {
@@ -150,13 +143,13 @@ export const ReinforceSheet = ({
         }),
       ).then(playOnApplied("unit.drum"));
     } catch (error) {
-      toast.failed(error, REINFORCE.failed);
+      toast.failed(error, words.reinforce.failed);
     }
   };
 
   return (
     <HudSheet
-      label={REINFORCE.title(army.label)}
+      label={words.reinforce.title(army.label)}
       cue={post && <HudChip icons={[TARGET_MARKS.Camp.icon]}>{post.name}</HudChip>}
       onClose={onClose}
     >
@@ -165,7 +158,7 @@ export const ReinforceSheet = ({
           <ArmyGain army={army} before={plan.current} gain={shown} />
           <div className="reinforce-size">
             <SizeRow
-              label={DEPLOY_WORDS.howMany(TROOPS)}
+              label={words.deploy.howMany(words.troops)}
               value={shown}
               most={range.wheatMax}
               max={range.max}
@@ -183,10 +176,10 @@ export const ReinforceSheet = ({
             kind="primary"
             icon="military"
             disabled={shown === 0}
-            busy={sending ? REINFORCE.sending : undefined}
+            busy={sending ? words.reinforce.sending : undefined}
             onClick={reinforce}
           >
-            {REINFORCE.verbAmount(formatExact(shown))}
+            {words.reinforce.verbAmount(formatExact(shown))}
           </HudButton>
         </HudWindowFoot>
       )}
@@ -196,7 +189,7 @@ export const ReinforceSheet = ({
 
 const ReinforceSource = ({ icon, stock, post }: { icon: DockArmy["art"]; stock: number; post: boolean }) => (
   <div className="reinforce-source">
-    <HudLine icon={icon} line={REINFORCE.stockReady(formatExact(stock))} />
+    <HudLine icon={icon} line={words.reinforce.stockReady(formatExact(stock))} />
     {post && <SupplyPostEnds />}
   </div>
 );
@@ -205,20 +198,22 @@ export const SupplyPostEnds = () => {
   const { setup } = useGame();
   const rules = readExpeditionRules(setup.store, configManager.getActiveGameId());
   const now = useCurrentDefaultTick();
-  return <HudLine icon="hourglass" line={SUPPLY_POST.endsIn(rules ? dayClock(rules, now).secondsLeft : undefined)} />;
+  return (
+    <HudLine icon="hourglass" line={words.supplyPost.endsIn(rules ? dayClock(rules, now).secondsLeft : undefined)} />
+  );
 };
 
 const ArmyGain = ({ army, before, gain }: { army: DockArmy; before: number; gain: number }) => (
   <div data-supply-army className="reinforce-army">
-    <HudPortrait icon={army.art} label={TROOPS} />
+    <HudPortrait icon={army.art} label={words.troops} />
     <span className="reinforce-army__words">
-      <b>{frontierTroopName(army.troopsFact.category) ?? TROOPS}</b>
+      <b>{frontierTroopName(army.troopsFact.category) ?? words.troops}</b>
       <span className="reinforce-army__troops">
         {formatExact(before)} <span className="reinforce-army__arrow">→</span>{" "}
         <span className="reinforce-army__after">{formatExact(before + gain)}</span>
       </span>
     </span>
-    <HudChip icons={[army.art]} label={TROOPS} tone="good">
+    <HudChip icons={[army.art]} label={words.troops} tone="good">
       {formatShort(gain, { signed: true })}
     </HudChip>
   </div>
@@ -236,8 +231,8 @@ const ReinforceLimit = ({
   wheatStop: ReturnType<typeof wheatStopsAt>;
   wheatPerHour: number | undefined;
 }) => {
-  if (plan.current >= plan.cap) return <HudNotice tone="warn" line={TRANSFER_TROOPS.cap(plan.cap)} />;
-  if (plan.stock === 0) return <HudNotice tone="bad" line={NO_TROOPS_AT_HOME} />;
+  if (plan.current >= plan.cap) return <HudNotice tone="warn" line={words.transferTroops.cap(plan.cap)} />;
+  if (plan.stock === 0) return <HudNotice tone="bad" line={words.noTroopsAtHome} />;
   if (!wheatStop) return null;
   if (wheatStop.troops > 0) return <HudLine icon="wheat" line={wheatStopLine(wheatStop)} />;
   const line = shortfallLine(realmShortfall("wheat", plan.raise.wheat, plan.raise.wheatToGo(1, march), wheatPerHour));

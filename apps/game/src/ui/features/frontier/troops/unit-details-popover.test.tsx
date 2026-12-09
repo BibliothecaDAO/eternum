@@ -11,13 +11,7 @@ import release from "../../../../../../../contracts/l3/world-native/schema/relea
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
 import { HOLD_MS } from "@/ui/design-system/kit/named-tips";
 import { Tooltip } from "@/ui/design-system/molecules/tooltip";
-import {
-  CLOSE,
-  COMBAT_MARK_WORDS,
-  PICK_EFFECT_WORDS,
-  TROOP_TRAIT_WORDS,
-  UNIT_DETAILS_WORDS,
-} from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { troopTraits } from "../deploy/troop-figures";
 import { PRESET_TROOP_FIGURES } from "../research/progression-fixture";
@@ -147,7 +141,7 @@ describe("UnitDetailsTrigger", () => {
     expect(popover()!.hasAttribute("data-pinned")).toBe(true);
 
     act(() => {
-      popover()!.querySelector<HTMLButtonElement>(`button[aria-label="${CLOSE}"]`)!.click();
+      popover()!.querySelector<HTMLButtonElement>(`button[aria-label="${words.close}"]`)!.click();
     });
     expect(popover()).toBeNull();
 
@@ -192,22 +186,22 @@ describe("UnitDetailsTrigger", () => {
       });
       const card = popover()!;
       const traits = troopTraits(category);
-      const headline = UNIT_DETAILS_WORDS.headline(traits, PRESET_TROOP_FIGURES);
-      expect(card.textContent).toContain(COMBAT_MARK_WORDS[traits.mark]);
-      expect(card.textContent).toContain(UNIT_DETAILS_WORDS.classUnit(traits.mark));
+      const headline = words.unitDetails.headline(traits, PRESET_TROOP_FIGURES);
+      expect(card.textContent).toContain(words.combatMark[traits.mark]);
+      expect(card.textContent).toContain(words.unitDetails.classUnit(traits.mark));
       if (headline) expect(card.textContent).toContain(headline);
-      expect(card.textContent).toContain(UNIT_DETAILS_WORDS.strikeRule[traits.mark]);
+      expect(card.textContent).toContain(words.unitDetails.strikeRule[traits.mark]);
       if (traits.damageCut) {
-        expect(card.textContent).toContain(TROOP_TRAIT_WORDS.damageValue(traits.damageCut, PRESET_TROOP_FIGURES));
+        expect(card.textContent).toContain(words.troopTrait.damageValue(traits.damageCut, PRESET_TROOP_FIGURES));
       } else {
-        expect(card.textContent).not.toContain(UNIT_DETAILS_WORDS.rows.damage);
+        expect(card.textContent).not.toContain(words.unitDetails.rows.damage);
       }
       expect(card.textContent).toContain(buildingName(buildingForTroop(category), true));
       expect(card.textContent).not.toMatch(/full damage|hits together/i);
       expect(card.textContent).not.toContain("· -");
       expect(card.textContent).not.toContain("—");
       act(() => {
-        card.querySelector<HTMLButtonElement>(`button[aria-label="${CLOSE}"]`)!.click();
+        card.querySelector<HTMLButtonElement>(`button[aria-label="${words.close}"]`)!.click();
       });
     }
   });
@@ -224,8 +218,8 @@ describe("UnitDetailsTrigger", () => {
           figures: PRESET_TROOP_FIGURES,
           vsCategory: TroopType.Knight,
         },
-        expectedMark: COMBAT_MARK_WORDS.bow,
-        expectedMatchup: UNIT_DETAILS_WORDS.matchup.defender,
+        expectedMark: words.combatMark.bow,
+        expectedMatchup: words.unitDetails.matchup.defender,
       },
       {
         subject: {
@@ -237,8 +231,8 @@ describe("UnitDetailsTrigger", () => {
           figures: PRESET_TROOP_FIGURES,
           vsCategory: TroopType.Archer,
         },
-        expectedMark: COMBAT_MARK_WORDS.blade,
-        expectedMatchup: UNIT_DETAILS_WORDS.matchup.attacker,
+        expectedMark: words.combatMark.blade,
+        expectedMatchup: words.unitDetails.matchup.attacker,
       },
       {
         subject: {
@@ -250,8 +244,8 @@ describe("UnitDetailsTrigger", () => {
           figures: PRESET_TROOP_FIGURES,
           vsCategory: TroopType.Knight,
         },
-        expectedMark: COMBAT_MARK_WORDS.blade,
-        expectedMatchup: UNIT_DETAILS_WORDS.matchup.simultaneous,
+        expectedMark: words.combatMark.blade,
+        expectedMatchup: words.unitDetails.matchup.simultaneous,
       },
     ];
     for (const { subject, expectedMark, expectedMatchup } of subjects) {
@@ -268,16 +262,16 @@ describe("UnitDetailsTrigger", () => {
       const card = popover()!;
       expect(card.textContent).toContain(subject.name);
       expect(card.textContent).toContain(expectedMark);
-      expect(card.textContent).toContain(UNIT_DETAILS_WORDS.role[subject.role]);
+      expect(card.textContent).toContain(words.unitDetails.role[subject.role]);
       expect(card.textContent).toContain(expectedMatchup);
       if (subject.role === "enemyGuard") {
-        expect(card.textContent).toContain(TROOP_TRAIT_WORDS.guardValue(PRESET_TROOP_FIGURES));
+        expect(card.textContent).toContain(words.troopTrait.guardValue(PRESET_TROOP_FIGURES));
       }
       expect(card.textContent).not.toMatch(/full damage|hits together/i);
       expect(card.textContent).not.toContain("· -");
       expect(card.textContent).not.toContain("—");
       act(() => {
-        card.querySelector<HTMLButtonElement>(`button[aria-label="${CLOSE}"]`)!.click();
+        card.querySelector<HTMLButtonElement>(`button[aria-label="${words.close}"]`)!.click();
       });
     }
   });
@@ -303,10 +297,10 @@ describe("UnitDetailsTrigger", () => {
     act(() => host.querySelector<HTMLElement>("[data-unit-details-trigger]")!.click());
     const rowOf = (oath: number) => popover()!.querySelector(`[data-unit-oath="${oath}"]`)?.textContent;
     expect(rowOf(oaths.ENLIGHTENMENT)).toBe(
-      `${oathName(oaths.ENLIGHTENMENT)}${formatPercent(oaths.ENLIGHTENMENT_REGEN_STAMINA / 3600 / regenPerSecond, { signed: true })} ${PICK_EFFECT_WORDS.oathStaminaRegen}${oathRule(oaths.ENLIGHTENMENT)}`,
+      `${oathName(oaths.ENLIGHTENMENT)}${formatPercent(oaths.ENLIGHTENMENT_REGEN_STAMINA / 3600 / regenPerSecond, { signed: true })} ${words.pickEffect.oathStaminaRegen}${oathRule(oaths.ENLIGHTENMENT)}`,
     );
     expect(rowOf(oaths.PERFECTION)).toBe(
-      `${oathName(oaths.PERFECTION)}${formatPercent((oaths.PERFECTION_PAY_PERCENT - 100) / 100, { signed: true })} ${PICK_EFFECT_WORDS.siteRewardsUnderLoss(formatPercent(oaths.PERFECTION_LOSS_PERCENT / 100))}${oathRule(oaths.PERFECTION)}`,
+      `${oathName(oaths.PERFECTION)}${formatPercent((oaths.PERFECTION_PAY_PERCENT - 100) / 100, { signed: true })} ${words.pickEffect.siteRewardsUnderLoss(formatPercent(oaths.PERFECTION_LOSS_PERCENT / 100))}${oathRule(oaths.PERFECTION)}`,
     );
     activeGame.mockRestore();
   });
@@ -329,8 +323,8 @@ describe("UnitDetailsTrigger", () => {
       host.querySelector<HTMLElement>("[data-unit-details-trigger]")!.click();
     });
     const card = popover()!;
-    expect(card.textContent).toContain(UNIT_DETAILS_WORDS.staminaPerTile(10));
-    expect(card.textContent).toContain(UNIT_DETAILS_WORDS.staminaCost(15));
+    expect(card.textContent).toContain(words.unitDetails.staminaPerTile(10));
+    expect(card.textContent).toContain(words.unitDetails.staminaCost(15));
   });
 
   it("places the popover beside a desktop HUD sheet so hovering Deploy troop tiles never occludes sheet controls", () => {

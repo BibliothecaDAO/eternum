@@ -10,7 +10,7 @@ import { BlockTimestampPoller } from "@/ui/shared/components/block-timestamp-pol
 import { takeArmySelectRequest } from "@/three/scenes/worldmap-army-select-request";
 import { LeftView } from "@/types";
 import { HudModalLayer } from "@/ui/design-system/kit/hud-elements";
-import { ARMY_MANAGEMENT, CANCEL } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { ExistingArmiesPanel } from "./existing-armies-panel";
 
 const fixture = vi.hoisted(() => ({ troops: null as Troops | null, mode: "blitz" }));
@@ -135,7 +135,7 @@ describe("disbanding an army", () => {
   it("acts at once in Blitz, where no verb asks twice", async () => {
     const { host, root } = mount("blitz");
     await act(async () =>
-      host.querySelector<HTMLButtonElement>(`button[aria-label="${ARMY_MANAGEMENT.deleteArmy}"]`)!.click(),
+      host.querySelector<HTMLButtonElement>(`button[aria-label="${words.armyManagement.deleteArmy}"]`)!.click(),
     );
     expect(deleteExplorerArmy).toHaveBeenCalledWith({ structureId: 7, explorerId: 9 });
     expect(host.querySelector('[role="alertdialog"]')).toBeNull();
@@ -146,15 +146,15 @@ describe("disbanding an army", () => {
   it("asks first in Frontier, where a disbanded army is lost for good", async () => {
     const { host, root } = mount("frontier");
     await act(async () =>
-      host.querySelector<HTMLButtonElement>(`button[aria-label="${ARMY_MANAGEMENT.deleteArmy}"]`)!.click(),
+      host.querySelector<HTMLButtonElement>(`button[aria-label="${words.armyManagement.deleteArmy}"]`)!.click(),
     );
     expect(deleteExplorerArmy).not.toHaveBeenCalled();
     const dialog = host.querySelector('[role="alertdialog"]')!;
-    expect(dialog.getAttribute("aria-label")).toBe(ARMY_MANAGEMENT.confirmDelete);
+    expect(dialog.getAttribute("aria-label")).toBe(words.armyManagement.confirmDelete);
     expect(document.activeElement).toBe(dialog.querySelector("button:first-child"));
-    expect(document.activeElement?.textContent).toBe(CANCEL);
+    expect(document.activeElement?.textContent).toBe(words.cancel);
     const verb = [...dialog.querySelectorAll("button")].find(
-      (button) => button.textContent === ARMY_MANAGEMENT.remove,
+      (button) => button.textContent === words.armyManagement.remove,
     )!;
     await act(async () => verb.click());
     expect(deleteExplorerArmy).toHaveBeenCalledWith({ structureId: 7, explorerId: 9 });

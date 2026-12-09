@@ -5,7 +5,7 @@ import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { type Price } from "@/ui/design-system/kit/price-faces";
 import { HudButton, HudPrice, HudSheet, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
-import { BUILDING_FIGURES, CASTLE, CASTLE_GIVES, LABOR, UPGRADE, UPGRADING } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import type { ReactNode } from "react";
 
 import { CompareRows } from "../building/compare-rows";
@@ -56,12 +56,12 @@ export const CastleView = ({
   upgrade?: CastleUpgradeOrder;
   onClose: () => void;
 }) => (
-  <HudSheet label={CASTLE} onClose={onClose}>
+  <HudSheet label={words.castle} onClose={onClose}>
     <div data-castle-card className="flex flex-col gap-1.5">
       <CompareRows
         corner={
           <span
-            data-tip={BUILDING_FIGURES.castleMakes(LABOR)}
+            data-tip={words.buildingFigures.castleMakes(words.labor)}
             className="flex items-center gap-1.5 self-center text-hud-title tabular-nums text-hud-ink"
           >
             <Icon name="labor" size={24} />
@@ -76,11 +76,11 @@ export const CastleView = ({
     </div>
     {upgrade &&
       (upgrade.refusal ? (
-        <RefusedVerb word={UPGRADE} refusal={upgrade.refusal} />
+        <RefusedVerb word={words.upgrade} refusal={upgrade.refusal} />
       ) : (
         <HudWindowFoot note={<HudPrice prices={upgrade.prices} />}>
-          <HudButton kind="primary" busy={upgrade.sending ? UPGRADING : undefined} onClick={upgrade.onUpgrade}>
-            {UPGRADE}
+          <HudButton kind="primary" busy={upgrade.sending ? words.upgrading : undefined} onClick={upgrade.onUpgrade}>
+            {words.upgrade}
           </HudButton>
         </HudWindowFoot>
       ))}
@@ -105,11 +105,11 @@ const castleRows = (now: CastleSide, next: CastleSide | null) => {
     grows: next !== null && (at(next) ?? 0) > (at(now) ?? 0),
   });
   return [
-    row("hexagon", CASTLE_GIVES.plots, (side) => side.plots),
-    row("army-capacity", CASTLE_GIVES.armySlots, (side) => side.slots),
-    row(resourceMeaning(ResourcesIds.Wheat), CASTLE_GIVES.wheatStorage, (side) => side.wheatStore),
-    row(resourceMeaning(ResourcesIds.Labor), CASTLE_GIVES.laborStorage, (side) => side.laborStore),
-    row("troops", CASTLE_GIVES.maxArmySize, (side) => side.maxArmySize),
+    row("hexagon", words.castleGives.plots, (side) => side.plots),
+    row("army-capacity", words.castleGives.armySlots, (side) => side.slots),
+    row(resourceMeaning(ResourcesIds.Wheat), words.castleGives.wheatStorage, (side) => side.wheatStore),
+    row(resourceMeaning(ResourcesIds.Labor), words.castleGives.laborStorage, (side) => side.laborStore),
+    row("troops", words.castleGives.maxArmySize, (side) => side.maxArmySize),
   ];
 };
 

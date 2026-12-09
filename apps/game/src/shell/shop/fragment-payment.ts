@@ -5,7 +5,7 @@ import { directShopTargetCents, nativeFragmentConstants } from "@bibliothecadao/
 
 import { fragmentsArt, SEAL_ART_URL, shopPackArt, shopPackMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon";
-import { FRAGMENTS_PAGE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { fragmentsItem, purchaseItems, type OfferItem } from "@/ui/features/frontier/value/shop-items";
 
 import { useDirectory } from "../herald";
@@ -13,7 +13,7 @@ import type { DirectPurchaseTarget } from "./fragments-route";
 
 export type PaymentRailKey = "stripe" | "starknet" | "evm" | "solana";
 export type PaymentMethodKey = "stripe" | "starknet" | "wallet";
-type ShopRefusal = keyof typeof FRAGMENTS_PAGE_WORDS.refused;
+type ShopRefusal = keyof typeof words.fragmentsPage.refused;
 
 export interface ShopGameRef {
   readonly chainId: string;
@@ -23,7 +23,7 @@ export interface ShopGameRef {
 export const directTargetCents = directShopTargetCents;
 
 export const cancelCheckoutLabel = (target?: DirectPurchaseTarget): string =>
-  target ? FRAGMENTS_PAGE_WORDS.goBack : FRAGMENTS_PAGE_WORDS.cancelCheckout;
+  target ? words.fragmentsPage.goBack : words.fragmentsPage.cancelCheckout;
 
 export const purchaseSummary = (
   fragments: number,
@@ -32,20 +32,20 @@ export const purchaseSummary = (
   if (!target) {
     return {
       cents: fragments * FRAGMENT_CENTS,
-      label: FRAGMENTS_PAGE_WORDS.pack(fragments),
+      label: words.fragmentsPage.pack(fragments),
       icon: fragments === nativeFragmentConstants.SEAL_FRAGMENTS ? "final-seal" : "fragment",
     };
   }
   if (target.kind === "seal") {
     return {
       cents: directTargetCents(target),
-      label: FRAGMENTS_PAGE_WORDS.sealCardTitle,
+      label: words.fragmentsPage.sealCardTitle,
       icon: "final-seal",
     };
   }
   return {
     cents: directTargetCents(target),
-    label: SHOP_WORDS.packs[target.packId],
+    label: words.shop.packs[target.packId],
     icon: shopPackMeaning(target.packId),
   };
 };
@@ -67,16 +67,16 @@ export const purchaseShowcase = (
     return {
       art: fragmentsArt(fragments),
       title,
-      revealTitle: SHOP_WORDS.fragmentsAdded,
+      revealTitle: words.shop.fragmentsAdded,
       rewards: [fragmentsItem(fragments)],
     };
   const rewards = purchaseItems(target, questBonusPercent);
   const art = target.kind === "seal" ? SEAL_ART_URL : shopPackArt(target.packId);
-  if (target.gift) return { art, title: SHOP_WORDS.giftOf(title), revealTitle: SHOP_WORDS.giftReady, rewards };
+  if (target.gift) return { art, title: words.shop.giftOf(title), revealTitle: words.shop.giftReady, rewards };
   return {
     art,
     title,
-    revealTitle: target.kind === "seal" ? SHOP_WORDS.sealYours : SHOP_WORDS.opened(title),
+    revealTitle: target.kind === "seal" ? words.shop.sealYours : words.shop.opened(title),
     rewards,
   };
 };
@@ -89,7 +89,7 @@ export const useShopGameEntry = (game: ShopGameRef | null) => {
 };
 
 const isShopRefusal = (code: string | undefined): code is ShopRefusal =>
-  code !== undefined && code in FRAGMENTS_PAGE_WORDS.refused;
+  code !== undefined && code in words.fragmentsPage.refused;
 
 export const shopRefusalOf = (error: unknown): ShopRefusal | null =>
   error instanceof IdentityRequestError && isShopRefusal(error.code) ? error.code : null;

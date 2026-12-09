@@ -1,4 +1,4 @@
-import { ACCOUNT_DELETION_WORDS, WALLET_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -19,10 +19,10 @@ export const DeleteAccount = ({ email }: { email: string }) => {
   return (
     <div id={DELETE_ACCOUNT_ID} className="scroll-mt-4 border-t border-app-line pt-5">
       <AppButton kind="danger" icon="trash" className="w-full" onClick={() => setOpen(true)}>
-        {ACCOUNT_DELETION_WORDS.title}
+        {words.accountDeletion.title}
       </AppButton>
       {open && (
-        <ShellWindow title={ACCOUNT_DELETION_WORDS.title} onClose={() => setOpen(false)}>
+        <ShellWindow title={words.accountDeletion.title} onClose={() => setOpen(false)}>
           <DeletionSheet email={email} />
         </ShellWindow>
       )}
@@ -35,14 +35,14 @@ const DeletionSheet = ({ email }: { email: string }) => {
   const [confirming, setConfirming] = useState(false);
   return (
     <div className="flex flex-col gap-3 py-2">
-      <AppNotice tone="bad" line={ACCOUNT_DELETION_WORDS.intro} />
-      <Consequences title={ACCOUNT_DELETION_WORDS.goesTitle} lines={ACCOUNT_DELETION_WORDS.goes} />
-      <Consequences title={ACCOUNT_DELETION_WORDS.staysTitle} lines={ACCOUNT_DELETION_WORDS.stays} />
+      <AppNotice tone="bad" line={words.accountDeletion.intro} />
+      <Consequences title={words.accountDeletion.goesTitle} lines={words.accountDeletion.goes} />
+      <Consequences title={words.accountDeletion.staysTitle} lines={words.accountDeletion.stays} />
       {confirming ? (
         <DeletionCode email={email} />
       ) : (
         <AppButton kind="danger" icon="mail" className="w-full" onClick={() => setConfirming(true)}>
-          {ACCOUNT_DELETION_WORDS.sendCode}
+          {words.accountDeletion.sendCode}
         </AppButton>
       )}
     </div>
@@ -73,12 +73,12 @@ const DeletionCode = ({ email }: { email: string }) => {
   );
   return (
     <>
-      <p className="text-app-body text-app-ink">{ACCOUNT_DELETION_WORDS.confirm}</p>
+      <p className="text-app-body text-app-ink">{words.accountDeletion.confirm}</p>
       <EmailCodeBoxes entry={entry} />
       {entry.error && <p className="text-app-body text-app-bad">{entry.error}</p>}
       <span>
         <AppButton kind="quiet" icon="refresh" onClick={entry.resend}>
-          {WALLET_WORDS.newCode}
+          {words.wallet.newCode}
         </AppButton>
       </span>
     </>

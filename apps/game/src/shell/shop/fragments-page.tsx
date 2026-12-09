@@ -39,7 +39,7 @@ import {
 import { AppButton, AppChip, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
-import { FRAGMENTS_PAGE_WORDS, SHOP_WORDS, WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { useLayout } from "../frame/layout";
 import { PageFrame } from "../frame/page-frame";
@@ -75,7 +75,7 @@ type DirectoryFailure = { error: unknown; retry: () => void };
 export const FragmentsPage = ({ spends = SEASON_SPENDS_FRAGMENTS }: { spends?: boolean } = {}) => {
   if (!spends) {
     return (
-      <PageFrame title={WORDS.shop}>
+      <PageFrame title={words.app.shop}>
         <SignedInOnly fallback={(card) => card}>{(_, owner) => <ShopClosed owner={owner} />}</SignedInOnly>
       </PageFrame>
     );
@@ -85,9 +85,9 @@ export const FragmentsPage = ({ spends = SEASON_SPENDS_FRAGMENTS }: { spends?: b
 
 const ShopClosed = ({ owner }: { owner: string | null }) => (
   <div className="shop-closed" data-shop-page data-shop-closed>
-    <AppPanel title={FRAGMENTS_PAGE_WORDS.closedTitle} icon="fragment">
+    <AppPanel title={words.fragmentsPage.closedTitle} icon="fragment">
       <div className="flex flex-col gap-4">
-        <AppNotice line={FRAGMENTS_PAGE_WORDS.closedLine} />
+        <AppNotice line={words.fragmentsPage.closedLine} />
         <SealCodeCard owner={owner} />
       </div>
     </AppPanel>
@@ -95,7 +95,7 @@ const ShopClosed = ({ owner }: { owner: string | null }) => (
 );
 
 const OpenFragmentsPage = () => (
-  <SignedInOnly fallback={(card) => <PageFrame title={WORDS.shop}>{card}</PageFrame>}>
+  <SignedInOnly fallback={(card) => <PageFrame title={words.app.shop}>{card}</PageFrame>}>
     {(account, owner) => <SignedInShopPage account={account} owner={owner} />}
   </SignedInOnly>
 );
@@ -121,7 +121,7 @@ const SignedInShopPage = ({ account, owner }: { account: string; owner: string }
   ) : undefined;
 
   return (
-    <PageFrame title={WORDS.shop} aside={aside}>
+    <PageFrame title={words.app.shop} aside={aside}>
       {waitingDirectory ? (
         <Loading />
       ) : (
@@ -152,7 +152,7 @@ const ShopHeaderAside = ({ payer, onLinkWallet }: { payer: string | null | undef
   if (payer === null) {
     return (
       <AppButton kind="secondary" icon="lords" data-shop-link-wallet onClick={onLinkWallet}>
-        {FRAGMENTS_PAGE_WORDS.linkWallet}
+        {words.fragmentsPage.linkWallet}
       </AppButton>
     );
   }
@@ -205,7 +205,7 @@ const ShopWorkspace = ({
           onBuyDirect={() => undefined}
           onBuyFragments={() => undefined}
         />
-        <AppNotice line={FRAGMENTS_PAGE_WORDS.webCheckoutOnly} />
+        <AppNotice line={words.fragmentsPage.webCheckoutOnly} />
       </div>
     );
   }
@@ -217,7 +217,7 @@ const ShopWorkspace = ({
       )}
       {offSeason && (
         <div className="shop-offseason-banner" data-shop-offseason>
-          <AppNotice line={FRAGMENTS_PAGE_WORDS.noLiveSeason} />
+          <AppNotice line={words.fragmentsPage.noLiveSeason} />
           {phone && wallet.payer === null && (
             <AppButton
               kind="secondary"
@@ -226,7 +226,7 @@ const ShopWorkspace = ({
               data-shop-link-wallet
               onClick={() => navigate(wallet.linkWalletTo)}
             >
-              {FRAGMENTS_PAGE_WORDS.linkWallet}
+              {words.fragmentsPage.linkWallet}
             </AppButton>
           )}
         </div>
@@ -268,12 +268,12 @@ const sealCallOf = (spend: SealFragments | null, call: SealCall) => ({
 
 const SealNote = ({ spend, gift }: { spend: SealFragments | null; gift: boolean }) => {
   if (spend?.failed) return <OfferNote tone="bad" line={SEAL_CALL_WORDS[spend.failed].failed} />;
-  return gift ? <OfferNote line={SHOP_WORDS.giftNote} /> : null;
+  return gift ? <OfferNote line={words.shop.giftNote} /> : null;
 };
 
 const WelcomeNote = ({ owned, showBuyAction }: { owned: OwnedOffers; showBuyAction: boolean }) => {
-  if (owned.welcome) return showBuyAction ? <OfferNote line={SHOP_WORDS.giftNote} /> : null;
-  return owned.seal ? <OfferNote line={SHOP_WORDS.bonusHeld(ANCIENT_SEAL)} /> : null;
+  if (owned.welcome) return showBuyAction ? <OfferNote line={words.shop.giftNote} /> : null;
+  return owned.seal ? <OfferNote line={words.shop.bonusHeld(ANCIENT_SEAL)} /> : null;
 };
 
 const ShopGallery = ({
@@ -316,7 +316,7 @@ const ShopGallery = ({
         <OfferPair>
           <OfferCard
             offer="Welcome"
-            title={SHOP_WORDS.packs.Welcome}
+            title={words.shop.packs.Welcome}
             art={shopPackArt("Welcome")}
             perks={purchaseItems({ kind: "pack", packId: "Welcome" }, questBonusPercent)}
             owned={owned.welcome}
@@ -330,7 +330,7 @@ const ShopGallery = ({
           />
           <OfferCard
             offer="seal"
-            title={SHOP_WORDS.pass}
+            title={words.shop.pass}
             art={SEAL_ART_URL}
             perks={purchaseItems({ kind: "seal" }, questBonusPercent)}
             owned={owned.seal}
@@ -348,7 +348,7 @@ const ShopGallery = ({
           />
         </OfferPair>
         <OfferShelves>
-          <OfferSection title={SHOP_WORDS.packsHeading} tiles={REPEATABLE_SHOP_PACKS.length}>
+          <OfferSection title={words.shop.packsHeading} tiles={REPEATABLE_SHOP_PACKS.length}>
             <OfferShelf data-app-shop-packs="">
               {REPEATABLE_SHOP_PACKS.map((packId) => (
                 <PackTile key={packId} packId={packId} buy={buy({ kind: "pack", packId })} />
@@ -356,7 +356,7 @@ const ShopGallery = ({
             </OfferShelf>
           </OfferSection>
           {showBuyAction && (
-            <OfferSection title={SHOP_WORDS.fragmentsHeading} tiles={FRAGMENT_PRODUCTS.length}>
+            <OfferSection title={words.shop.fragmentsHeading} tiles={FRAGMENT_PRODUCTS.length}>
               <OfferShelf data-fragment-packs="">
                 {FRAGMENT_PRODUCTS.map(([product, pack]) => (
                   <FragmentTile

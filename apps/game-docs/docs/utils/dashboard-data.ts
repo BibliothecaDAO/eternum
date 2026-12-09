@@ -21,7 +21,7 @@ import type { ShopPackId } from "../../../../packages/core/src/client/views/shop
 import { isDevEnvironment } from "../../../game/src/shell/frame/environment";
 import { ASPECT_HEX } from "../../../game/src/tokens";
 import { aspectMeaning, type IconMeaning } from "../../../game/src/ui/design-system/icon-meaning";
-import { FRAGMENTS_PAGE_WORDS, SHOP_WORDS } from "../../../game/src/ui/design-system/kit/words";
+import { words } from "../../../game/src/ui/design-system/kit/words";
 
 const DASHBOARD_CACHE_HOURS = 1;
 export const DASHBOARD_CACHE_TTL_MS = DASHBOARD_CACHE_HOURS * 60 * 60 * 1000;
@@ -102,12 +102,12 @@ export function topGloryByAspect(rows: readonly TopGloryRow[]): TopGloryRow[][] 
   return [...groups.values()];
 }
 
-const RAIL_LABELS: Record<PurchaseRail, string> = FRAGMENTS_PAGE_WORDS.rails;
+const RAIL_LABELS: Record<PurchaseRail, string> = words.fragmentsPage.rails;
 const ITEM_LABELS: Record<RevenueItem, string> = {
   fragments: FRAGMENTS,
-  pack: SHOP_WORDS.packsHeading,
+  pack: words.shop.packsHeading,
   seal: ANCIENT_SEAL,
-  gift: SHOP_WORDS.giftsHeading,
+  gift: words.shop.giftsHeading,
 };
 
 export interface RevenueRow {

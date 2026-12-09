@@ -7,7 +7,7 @@ import type { AspectId } from "@bibliothecadao/types";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
-import { OK, OPENING_WORDS, type OpeningRules } from "@/ui/design-system/kit/words";
+import { words, type OpeningRules } from "@/ui/design-system/kit/words";
 import { OPENING, teacherAspectOf, type OpeningMoment } from "../opening/opening";
 import type { TutorialDisplayStatus } from "../opening/opening-state";
 import { resolveAspectEmissary } from "./aspect-emissaries";
@@ -44,14 +44,14 @@ export function AspectEmissaryDock({
   const emissary = resolveAspectEmissary(aspectId);
   const phone = layout === "phone";
   const confirmation =
-    moment in OPENING_WORDS.completed
-      ? OPENING_WORDS.completed[moment as keyof typeof OPENING_WORDS.completed]
+    moment in words.opening.completed
+      ? words.opening.completed[moment as keyof typeof words.opening.completed]
       : undefined;
   const completed = status === "completed" && confirmation !== undefined;
   const askingSkip = !completed && onSkipAll !== undefined && skipAskedOn === moment;
   const says = (lessonLine: string | undefined) =>
-    completed ? confirmation.line : askingSkip ? OPENING_WORDS.skipFinal : lessonLine;
-  const title = OPENING_WORDS.titles[moment](rules);
+    completed ? confirmation.line : askingSkip ? words.opening.skipFinal : lessonLine;
+  const title = words.opening.titles[moment](rules);
   const shownTitle = completed ? confirmation.title : title;
   const form = dockForm({
     phone,
@@ -70,18 +70,18 @@ export function AspectEmissaryDock({
   );
   const done = completed && (
     <span className="emissary-dock__done" role="status">
-      ✓ {OPENING_WORDS.completedLabel}
+      ✓ {words.opening.completedLabel}
     </span>
   );
   const portrait = (size: number) => (
     <Icon name={emissary.portrait} size={size} alt={emissary.name} className="emissary-dock__portrait" />
   );
 
-  const lessonLine = says(OPENING_WORDS.lines[moment](rules));
+  const lessonLine = says(words.opening.lines[moment](rules));
   const action = !completed && !askingSkip && (
     <span className="emissary-dock__action">
       <Icon name={spec.icon} size={15} />
-      <span>{OPENING_WORDS.actions[moment]}</span>
+      <span>{words.opening.actions[moment]}</span>
     </span>
   );
   const lessonDock = {
@@ -140,12 +140,12 @@ export function AspectEmissaryDock({
       {form === "reminder" ? (
         <>
           <span className="emissary-dock__fold-portrait">{portrait(22)}</span>
-          <span className="emissary-dock__fold-label">{OPENING_WORDS.tutorial}</span>
+          <span className="emissary-dock__fold-label">{words.opening.tutorial}</span>
           <span className="emissary-dock__fold-title">{shownTitle}</span>
           <button
             type="button"
             className="emissary-dock__btn emissary-dock__fold-btn"
-            aria-label={OPENING_WORDS.showLesson}
+            aria-label={words.opening.showLesson}
             onClick={() => setExpandedOver(framesOpen)}
           >
             ▾
@@ -174,7 +174,7 @@ export function AspectEmissaryDock({
 
 export const EmissaryOk = ({ onClose }: { onClose: () => void }) => (
   <button type="button" className="emissary-dock__btn emissary-dock__ok" onClick={onClose}>
-    {OK}
+    {words.ok}
   </button>
 );
 
@@ -310,11 +310,11 @@ const SkipControls = ({
 }) => (
   <>
     <button type="button" className="emissary-dock__btn" onClick={asking ? onSkip : onAsk}>
-      {OPENING_WORDS.skipTutorial}
+      {words.opening.skipTutorial}
     </button>
     {asking && (
       <button type="button" className="emissary-dock__btn" onClick={onKeep}>
-        {OPENING_WORDS.keepTutorial}
+        {words.opening.keepTutorial}
       </button>
     )}
   </>

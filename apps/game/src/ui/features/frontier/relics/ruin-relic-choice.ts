@@ -5,7 +5,7 @@ import { StructureType } from "@bibliothecadao/types";
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
-import { RELIC_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { ARMY_RELIC_MODELS } from "./army-relics";
 import type { ArmyRelic } from "./relic-catalog";
@@ -79,7 +79,7 @@ export const ruinRelicState = (
 };
 
 const relicHold = (state: RuinRelicState): string | null => {
-  if (state.kind === "unknown") return state.relic ? RELIC_WORDS.reading : RELIC_WORDS.readingRuin;
+  if (state.kind === "unknown") return state.relic ? words.relic.reading : words.relic.readingRuin;
   return null;
 };
 

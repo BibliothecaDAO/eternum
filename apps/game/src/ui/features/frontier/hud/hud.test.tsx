@@ -25,19 +25,12 @@ import { DayPill } from "./day-pill";
 import { RealmCard } from "./realm-card";
 import { TopBarView } from "./phone-top-bar";
 import { phoneMenuProps, PhoneTabBar } from "./frontier-nav";
-import {
-  OFFLINE_BANNER,
-  REALM_CARD_WORDS,
-  SETTINGS_WORDS,
-  SHOP_WORDS,
-  unreadFeedEvents,
-} from "@/ui/design-system/kit/words";
+import { words as wordTable } from "@/ui/design-system/kit/words";
 import { pageNavigation } from "@/utils/page-navigation";
 import { NativeFactStore, SHOP_ITEM_KINDS } from "@bibliothecadao/eternum/game-client";
 import { readRealmBag } from "../value/shop-items";
 import { OfflineBanner, OfflineNotice } from "./offline-notice";
 import { type StoreReading, storeLine, storeRateText } from "./status-strip";
-import { tomorrowLasts } from "@/ui/design-system/kit/words";
 
 const text = (markup: string) => new DOMParser().parseFromString(markup, "text/html").body.textContent ?? "";
 
@@ -149,7 +142,7 @@ describe("the status strip", () => {
     );
     const morning = renderToStaticMarkup(<DayPill clock={{ ...day, shareLeft: 0.75, tone: "calm" }} />);
     expect(text(morning)).not.toContain("Day ends");
-    expect(text(morning)).not.toContain(tomorrowLasts(0).words);
+    expect(text(morning)).not.toContain(wordTable.tomorrowLasts(0).words);
     expect(morning).toContain("text-hud-ink");
     expect(morning).not.toContain("text-hud-bad");
     expect(morning).toContain('data-fill-share="25"');
@@ -228,8 +221,8 @@ describe("the status strip", () => {
       );
       const mark = host.querySelector("[data-catch-up]");
       if (level < CATCH_UP_LEVEL) {
-        expect(mark?.textContent).toBe(REALM_CARD_WORDS.catchUp);
-        expect(mark?.getAttribute("aria-label")).toBe(REALM_CARD_WORDS.catchUpLine(rankName(CATCH_UP_LEVEL)));
+        expect(mark?.textContent).toBe(wordTable.realmCard.catchUp);
+        expect(mark?.getAttribute("aria-label")).toBe(wordTable.realmCard.catchUpLine(rankName(CATCH_UP_LEVEL)));
       } else {
         expect(mark).toBeNull();
       }
@@ -306,10 +299,10 @@ describe("the status strip", () => {
     const cells = [...host.querySelectorAll("[data-realm-bag] > li")];
     expect(cells.map((cell) => cell.getAttribute("data-bag-item") ?? "seal")).toEqual([...SHOP_ITEM_KINDS, "seal"]);
     expect(cells.map((cell) => cell.querySelector("[aria-label]")?.getAttribute("aria-label"))).toEqual([
-      SHOP_WORDS.itemCount("StaminaRefill", 2),
-      SHOP_WORDS.itemCount("OathReroll", 3),
-      SHOP_WORDS.itemCount("FillRelics", 0),
-      SHOP_WORDS.sealHolder,
+      wordTable.shop.itemCount("StaminaRefill", 2),
+      wordTable.shop.itemCount("OathReroll", 3),
+      wordTable.shop.itemCount("FillRelics", 0),
+      wordTable.shop.sealHolder,
     ]);
     expect(host.querySelectorAll("[data-realm-bag] .frontier-realm-card__caption")).toHaveLength(0);
     act(() => cells[1]!.querySelector("button")!.click());
@@ -485,14 +478,14 @@ describe("the phone tab bar", () => {
     expect(host.querySelector('button[aria-label="Season"]')!.getAttribute("aria-current")).toBe("page");
     expect(host.querySelector('button[aria-label="Menu"]')).toBeNull();
     const menuState = phoneMenuProps({ surface: "today", onSurface, feedUnread: 2, form: "phone" });
-    expect([menuState.open, menuState.dot]).toEqual([true, unreadFeedEvents(2)]);
+    expect([menuState.open, menuState.dot]).toEqual([true, wordTable.unreadFeedEvents(2)]);
     expect(phoneMenuProps({ surface: null, onSurface, feedUnread: 0, form: "phone" }).dot).toBeUndefined();
     act(() => root.render(<TopBarView clock={<span>Day</span>} stocks={{ stores: [] }} menu={menuState} />));
     const menuButton = host.querySelector<HTMLButtonElement>('[data-hud-menu][aria-label="Menu"]')!;
     expect(menuButton.getAttribute("aria-current")).toBe("page");
     expect(menuButton.getAttribute("aria-expanded")).toBe("true");
     expect(menuButton.querySelector('[data-icon="close"]')).not.toBeNull();
-    expect(menuButton.querySelector("[data-dot]")?.getAttribute("aria-label")).toBe(unreadFeedEvents(2));
+    expect(menuButton.querySelector("[data-dot]")?.getAttribute("aria-label")).toBe(wordTable.unreadFeedEvents(2));
     act(() => menuButton.click());
     expect(onSurface).toHaveBeenLastCalledWith("menu");
   });
@@ -836,7 +829,7 @@ describe("the offline banner", () => {
     act(() => root.render(<OfflineNotice />));
     const notice = host.querySelector<HTMLElement>('[data-offline-banner][role="alert"]')!;
     expect(notice.dataset.state).toBe("outdated");
-    expect(notice.textContent).toBe(`${OFFLINE_BANNER.newVersion}${SETTINGS_WORDS.reload}`);
+    expect(notice.textContent).toBe(`${wordTable.offlineBanner.newVersion}${wordTable.settings.reload}`);
     act(() => notice.querySelector<HTMLButtonElement>("button")!.click());
     expect(reload).toHaveBeenCalledWith("new-version");
     reload.mockRestore();

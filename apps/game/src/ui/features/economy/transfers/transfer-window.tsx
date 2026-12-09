@@ -17,7 +17,7 @@ import {
   HudTransfer,
   HudWindow,
 } from "@/ui/design-system/kit/hud-elements";
-import { TRANSFER, TRANSFER_REFUSED, TRANSFER_WINDOW_WORDS, WEIGHT_UNKNOWN } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { ResourceIcon } from "@/ui/design-system/molecules/resource-icon";
 import { toast } from "@/ui/features/event-feed/notify";
@@ -80,7 +80,7 @@ export const openTransfer = (ends: TransferEnds) => {
 
 /** When goods land, in whole minutes rounded up: never sooner than the chain lands them. */
 const landsText = (seconds: number) =>
-  seconds < 60 ? TRANSFER_WINDOW_WORDS.landsUnderMinute : TRANSFER_WINDOW_WORDS.landsIn(Math.ceil(seconds / 60));
+  seconds < 60 ? words.transferWindow.landsUnderMinute : words.transferWindow.landsIn(Math.ceil(seconds / 60));
 
 /**
  * What the window is about to send: its ends, the amounts the player set (null while the owner's prefill stands), and
@@ -142,22 +142,22 @@ const TransferSurface = ({ initial }: { initial: TransferEnds }) => {
   const [view, setView] = useState<TransferView>("transfer");
   const panel = (key: TransferView) => ({ role: "tabpanel", "aria-label": key, hidden: view !== key });
   return (
-    <HudWindow title={TRANSFER} icon="transfer" size="workspace" onClose={closeSurface}>
+    <HudWindow title={words.transfer} icon="transfer" size="workspace" onClose={closeSurface}>
       <div className="flex flex-col gap-2 lg:h-full lg:min-h-0">
-        <div aria-label={TRANSFER_WINDOW_WORDS.views}>
+        <div aria-label={words.transferWindow.views}>
           <HudTabs
             tabs={[
-              { key: "transfer" as const, label: TRANSFER },
+              { key: "transfer" as const, label: words.transfer },
               {
                 key: "arrivals" as const,
-                label: TRANSFER_WINDOW_WORDS.arrivals,
+                label: words.transferWindow.arrivals,
                 // Green once some is ready to claim, gold while all is on the road.
                 count: arrived + pending > 0 ? arrived + pending : undefined,
                 countTone: arrived > 0 ? ("good" as const) : undefined,
-                title: TRANSFER_WINDOW_WORDS.arrivalsTitle(arrived, pending),
+                title: words.transferWindow.arrivalsTitle(arrived, pending),
               },
               ...(showAutomation ? [{ key: "automation" as const, label: "Automation" }] : []),
-              { key: "balances" as const, label: TRANSFER_WINDOW_WORDS.balances },
+              { key: "balances" as const, label: words.transferWindow.balances },
             ]}
             value={view}
             onChange={setView}
@@ -209,7 +209,7 @@ const TransferWindow = ({ initial }: { initial: TransferEnds }) => {
         bodyClassName="flex min-h-0 flex-1 flex-col"
       >
         <HoldingPicker
-          title={TRANSFER_WINDOW_WORDS.sendFrom}
+          title={words.transferWindow.sendFrom}
           chosen={ends.sourceId === null ? [] : [ends.sourceId]}
           otherEnd={ends.destinationIds}
           onPick={(id) => change({ ends: pickSource(ends, id), edited: null })}
@@ -220,8 +220,8 @@ const TransferWindow = ({ initial }: { initial: TransferEnds }) => {
       <span className="self-center max-lg:rotate-90">
         <HudIconButton
           icon="swap"
-          label={TRANSFER_WINDOW_WORDS.swap}
-          title={ends.destinationIds.length === 1 ? TRANSFER_WINDOW_WORDS.swap : TRANSFER_WINDOW_WORDS.swapClosed}
+          label={words.transferWindow.swap}
+          title={ends.destinationIds.length === 1 ? words.transferWindow.swap : words.transferWindow.swapClosed}
           disabled={ends.destinationIds.length !== 1}
           onClick={() => change({ ends: swapEnds(ends), edited: null })}
         />
@@ -232,7 +232,7 @@ const TransferWindow = ({ initial }: { initial: TransferEnds }) => {
         bodyClassName="flex min-h-0 flex-1 flex-col"
       >
         <HoldingPicker
-          title={TRANSFER_WINDOW_WORDS.sendTo}
+          title={words.transferWindow.sendTo}
           chosen={ends.destinationIds}
           otherEnd={ends.sourceId === null ? [] : [ends.sourceId]}
           onPick={(id) => change({ ends: toggleDestination(ends, id) })}
@@ -273,7 +273,7 @@ const DonkeysNote = ({ id }: { id: number }) => {
   const { setup } = useGame();
   const tick = useCurrentDefaultTick();
   const donkeys = new ResourceManager(setup.store, id).balanceWithProduction(tick, ResourcesIds.Donkey)?.balance ?? 0;
-  return <>{TRANSFER_WINDOW_WORDS.donkeys(formatExact(Math.floor(Number(donkeys) / RESOURCE_PRECISION)))}</>;
+  return <>{words.transferWindow.donkeys(formatExact(Math.floor(Number(donkeys) / RESOURCE_PRECISION)))}</>;
 };
 
 /** The owner's prefill for the ends chosen now: realm to rifts, rift to realms, camp to realms. */
@@ -352,8 +352,8 @@ const Goods = ({
     <>
       <p className="text-hud-muted">
         {destinationIds.length === 0
-          ? TRANSFER_WINDOW_WORDS.donkeysAt(formatExact(sides.donkeysHave), sides.sourceName)
-          : TRANSFER_WINDOW_WORDS.donkeysUsed(landsText(landsIn), formatExact(donkeys), formatExact(sides.donkeysHave))}
+          ? words.transferWindow.donkeysAt(formatExact(sides.donkeysHave), sides.sourceName)
+          : words.transferWindow.donkeysUsed(landsText(landsIn), formatExact(donkeys), formatExact(sides.donkeysHave))}
       </p>
       <GoodsGrid
         goods={sides.goods}
@@ -378,20 +378,20 @@ const Goods = ({
         })}
       </HudButton>
       <span className="flex items-center gap-2 text-hud-muted">
-        <HudCheck checked={repeat} label={TRANSFER_WINDOW_WORDS.repeat} onChange={setRepeat} />{" "}
-        {TRANSFER_WINDOW_WORDS.repeat}
+        <HudCheck checked={repeat} label={words.transferWindow.repeat} onChange={setRepeat} />{" "}
+        {words.transferWindow.repeat}
         {repeat && (
           <>
-            {TRANSFER_WINDOW_WORDS.every}
+            {words.transferWindow.every}
             <span className="w-16">
               <HudField
-                aria-label={TRANSFER_WINDOW_WORDS.minutesBetweenRuns}
+                aria-label={words.transferWindow.minutesBetweenRuns}
                 inputMode="numeric"
                 value={String(interval)}
                 onChange={(typed) => setInterval(Math.min(30, Math.max(1, Number(typed.replace(/\D/g, "")) || 1)))}
               />
             </span>
-            {TRANSFER_WINDOW_WORDS.minutesListed}
+            {words.transferWindow.minutesListed}
           </>
         )}
       </span>
@@ -433,15 +433,15 @@ const sendWords = ({
   donkeys: { needed: number; held: number };
   every: number | null;
 }) => {
-  if (destinations === 0) return TRANSFER_WINDOW_WORDS.chooseWhere;
-  if (goods === 0) return TRANSFER_WINDOW_WORDS.chooseWhat;
+  if (destinations === 0) return words.transferWindow.chooseWhere;
+  if (goods === 0) return words.transferWindow.chooseWhat;
   if (donkeys.needed > donkeys.held) {
     const pair = formatHeldAgainst(donkeys.held, donkeys.needed);
-    return TRANSFER_WINDOW_WORDS.needsDonkeys(pair.need, pair.held);
+    return words.transferWindow.needsDonkeys(pair.need, pair.held);
   }
-  const to = destinations > 1 ? TRANSFER_WINDOW_WORDS.toHoldings(destinations) : "";
-  const repeat = every === null ? "" : TRANSFER_WINDOW_WORDS.everyMinutes(every);
-  return TRANSFER_WINDOW_WORDS.send(formatCount(goods, "good"), to, landsText(landsIn), repeat);
+  const to = destinations > 1 ? words.transferWindow.toHoldings(destinations) : "";
+  const repeat = every === null ? "" : words.transferWindow.everyMinutes(every);
+  return words.transferWindow.send(formatCount(goods, "good"), to, landsText(landsIn), repeat);
 };
 
 /** Each destination's goods in whole units, as much as the source holds now. */
@@ -506,9 +506,9 @@ const tellOutcomes = (outcomes: ShipmentOutcome[]) => {
   for (const outcome of outcomes) {
     const to = outcome.shipment.destinationName;
     if (outcome.status === "refused")
-      toast.failed(outcome.error, TRANSFER_REFUSED, { description: TRANSFER_WINDOW_WORDS.nothingReached(to) });
-    if (outcome.status === "unknown") toast.warning(TRANSFER_WINDOW_WORDS.noAnswer(to));
-    if (outcome.status === "busy") toast.warning(TRANSFER_WINDOW_WORDS.stillSending(to));
+      toast.failed(outcome.error, words.transferRefused, { description: words.transferWindow.nothingReached(to) });
+    if (outcome.status === "unknown") toast.warning(words.transferWindow.noAnswer(to));
+    if (outcome.status === "busy") toast.warning(words.transferWindow.stillSending(to));
   }
 };
 
@@ -580,7 +580,7 @@ const GoodsGrid = ({
             name: resourceName(good.resource, false),
             held: good.have,
             value: 0,
-            blocked: WEIGHT_UNKNOWN,
+            blocked: words.weightUnknown,
           })),
         ]}
         onChange={(index, amount) => {
@@ -619,9 +619,9 @@ const Shares = ({
   const sent = goods.filter((good) => sentTotal(plans.get(good.resource), good.have) > 0);
   if (sent.length === 0) return null;
   return (
-    <div role="table" aria-label={TRANSFER_WINDOW_WORDS.shares}>
+    <div role="table" aria-label={words.transferWindow.shares}>
       <HudTableHead cols={cols}>
-        <span role="columnheader">{TRANSFER_WINDOW_WORDS.share}</span>
+        <span role="columnheader">{words.transferWindow.share}</span>
         {destinationNames.map((name, index) => (
           <span key={destinationIds[index]} role="columnheader" className="truncate text-right" title={name}>
             {name}
@@ -634,7 +634,7 @@ const Shares = ({
         const honoured = honouredShares(plan, destinationIds, good.have);
         const name = resourceName(good.resource, false);
         return (
-          <HudTableRow key={good.resource} cols={cols} label={TRANSFER_WINDOW_WORDS.resourceShares(name)}>
+          <HudTableRow key={good.resource} cols={cols} label={words.transferWindow.resourceShares(name)}>
             <span role="cell" className="flex items-center gap-2 truncate">
               <ResourceIcon resource={good.resource} size="sm" withTooltip={false} />
               {name}
@@ -642,7 +642,7 @@ const Shares = ({
             {destinationIds.map((id, index) => (
               <span key={id} role="cell" className="flex items-center gap-1">
                 <HudField
-                  aria-label={TRANSFER_WINDOW_WORDS.shareTo(name, destinationNames[index])}
+                  aria-label={words.transferWindow.shareTo(name, destinationNames[index])}
                   inputMode="numeric"
                   value={String(shares[index])}
                   onChange={(typed) =>
@@ -656,8 +656,8 @@ const Shares = ({
                 {honoured.has(id) && plan && (
                   <HudIconButton
                     icon="refresh"
-                    label={TRANSFER_WINDOW_WORDS.splitEvenly(name)}
-                    title={TRANSFER_WINDOW_WORDS.evenSplit}
+                    label={words.transferWindow.splitEvenly(name)}
+                    title={words.transferWindow.evenSplit}
                     kind="quiet"
                     size="sm"
                     onClick={() => onPlan(good.resource, withoutShare(plan, id))}

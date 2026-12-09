@@ -8,10 +8,10 @@ import {
   deepSites,
   NEUTRAL_OWNER_NAME,
 } from "@bibliothecadao/types";
-import { DEEP_CAPTURE_WORDS, HEADLINE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { buildCaptureHeadline, buildDeepCaptureHeadline } from "./capture-headline";
 
-const TOOK = HEADLINE_WORDS.took("Stolsli");
+const TOOK = words.headline.took("Stolsli");
 const AFTERMATH = `. ${CAPTURE_AFTERMATH}.`;
 const CAPTOR = 0xc1n;
 const HOLDER = 0xa1n;
@@ -30,7 +30,7 @@ const capture = (previousOwner: bigint, viewer: bigint | null) =>
 it("tells the captor what they took from whom, and that its armies and deliveries came with it", () => {
   expect(capture(HOLDER, CAPTOR)).toMatchObject({
     type: "realm-fall",
-    title: HEADLINE_WORDS.realmCaptured,
+    title: words.headline.realmCaptured,
     description: [{ player: CAPTOR }, TOOK, { player: HOLDER }, AFTERMATH],
     location: { x: 3, y: 4, entityId: 5 },
   });
@@ -38,13 +38,13 @@ it("tells the captor what they took from whom, and that its armies and deliverie
 
 it("tells the player who lost it that it was taken from them, and what went with it", () => {
   expect(capture(HOLDER, HOLDER)).toMatchObject({
-    title: HEADLINE_WORDS.realmLost,
-    description: [{ player: CAPTOR }, TOOK, HEADLINE_WORDS.you, AFTERMATH],
+    title: words.headline.realmLost,
+    description: [{ player: CAPTOR }, TOOK, words.headline.you, AFTERMATH],
   });
 });
 
 it("tells a bystander the fall, and nothing went with a structure no player held", () => {
-  expect(capture(HOLDER, null).title).toBe(HEADLINE_WORDS.realmFalls);
+  expect(capture(HOLDER, null).title).toBe(words.headline.realmFalls);
   expect(capture(0n, CAPTOR).description).toEqual([{ player: CAPTOR }, TOOK, NEUTRAL_OWNER_NAME]);
 });
 
@@ -65,25 +65,25 @@ const told = (headline: ReturnType<typeof deepCapture>) =>
 
 it("tells a Deep site taken from its beast, naming the beast it slew, in the gold of a capture", () => {
   expect(told(deepCapture(undefined, [2]))).toEqual([
-    { icon: "flame", eyebrow: DEEP_CAPTURE_WORDS.eyebrow(aspectName(2)), aspect: catalogAspectId(2) },
-    DEEP_CAPTURE_WORDS.taken(SITE),
-    [{ player: CAPTOR }, DEEP_CAPTURE_WORDS.sentence(DEEP_CAPTURE_LINES.slew(aspectName(2), BEAST, SITE))],
+    { icon: "flame", eyebrow: words.deepCapture.eyebrow(aspectName(2)), aspect: catalogAspectId(2) },
+    words.deepCapture.taken(SITE),
+    [{ player: CAPTOR }, words.deepCapture.sentence(DEEP_CAPTURE_LINES.slew(aspectName(2), BEAST, SITE))],
   ]);
 });
 
 it("tells a Deep site seized from another Aspect: lost in red to that Aspect, seized in gold to everyone else", () => {
   const seized = [
     { player: CAPTOR },
-    DEEP_CAPTURE_WORDS.sentence(DEEP_CAPTURE_LINES.seized(aspectName(2), SITE, aspectName(3))),
+    words.deepCapture.sentence(DEEP_CAPTURE_LINES.seized(aspectName(2), SITE, aspectName(3))),
   ];
   expect(told(deepCapture(3, [3]))).toEqual([
-    { icon: "flame", eyebrow: DEEP_CAPTURE_WORDS.siteLost, tone: "bad", aspect: catalogAspectId(2) },
-    DEEP_CAPTURE_WORDS.lost(SITE),
+    { icon: "flame", eyebrow: words.deepCapture.siteLost, tone: "bad", aspect: catalogAspectId(2) },
+    words.deepCapture.lost(SITE),
     seized,
   ]);
   expect(told(deepCapture(3, [1]))).toEqual([
-    { icon: "flame", eyebrow: DEEP_CAPTURE_WORDS.eyebrow(aspectName(2)), aspect: catalogAspectId(2) },
-    DEEP_CAPTURE_WORDS.seized(SITE),
+    { icon: "flame", eyebrow: words.deepCapture.eyebrow(aspectName(2)), aspect: catalogAspectId(2) },
+    words.deepCapture.seized(SITE),
     seized,
   ]);
 });

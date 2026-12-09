@@ -1,5 +1,5 @@
 import { HudAspectName, HudNotice } from "@/ui/design-system/kit/hud-elements";
-import { CHAT_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { formatClockTime } from "@bibliothecadao/types";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 
@@ -139,7 +139,7 @@ export function DirectMessagesPanel({ threadId: resolvedThreadId, className }: D
               )}
               {thread.isFetchingHistory && (
                 <div className="flex justify-center py-2">
-                  <span className="text-hud-label text-hud-cue">{CHAT_WORDS.loadingOlder}</span>
+                  <span className="text-hud-label text-hud-cue">{words.chat.loadingOlder}</span>
                 </div>
               )}
 
@@ -201,14 +201,14 @@ export function DirectMessagesPanel({ threadId: resolvedThreadId, className }: D
                   );
                 })}
                 {thread.messages.length === 0 && !thread.isFetchingHistory && !thread.historyError && (
-                  <li className="text-hud-body text-hud-cue">{CHAT_WORDS.noMessages}</li>
+                  <li className="text-hud-body text-hud-cue">{words.chat.noMessages}</li>
                 )}
               </ul>
             </div>
             {hasNewer && <JumpToLatest onJump={jumpToLatest} />}
             {typing.length > 0 && (
               <div className="px-4 py-1 text-hud-label text-hud-cue italic">
-                {CHAT_WORDS.typing(typing.length)}
+                {words.chat.typing(typing.length)}
                 <span className="animate-pulse">...</span>
               </div>
             )}
@@ -225,7 +225,7 @@ export function DirectMessagesPanel({ threadId: resolvedThreadId, className }: D
           await sendMessage(value, Object.keys(metadata).length > 0 ? metadata : undefined);
           setReplying(null);
         }}
-        placeholder={`${CHAT_WORDS.message} ${recipientLabel ?? ""}`.trim()}
+        placeholder={`${words.chat.message} ${recipientLabel ?? ""}`.trim()}
         disabled={!recipientId}
         replying={
           replying
@@ -252,7 +252,7 @@ const MuteButton = ({ playerId }: { playerId: string }) => {
       className="rounded border border-hud-line px-2 py-0.5 text-hud-accent hover:bg-hud-hover"
       onClick={() => void toggle()}
     >
-      {muted ? CHAT_WORDS.unmute : CHAT_WORDS.mute}
+      {muted ? words.chat.unmute : words.chat.mute}
     </button>
   );
 };

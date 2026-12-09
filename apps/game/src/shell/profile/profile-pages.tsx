@@ -1,6 +1,6 @@
 import "./profile-view.css";
 
-import { COSMETICS_WORDS, PROFILE_WORDS, SIGN_IN_WORDS, WALLET_WORDS, WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { useEffect, useState, type ReactNode } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 
@@ -43,11 +43,11 @@ import { WhatsNewRow } from "../news/whats-new-row";
 type HubEntry = ProfileHubTab | "referrals";
 
 const HUB_TABS: readonly { key: HubEntry; label: string; short: string; icon: IconMeaning; phone?: true }[] = [
-  { key: "overview", label: PROFILE_WORDS.overviewTab, short: PROFILE_WORDS.overviewShort, icon: "person" },
-  { key: "cosmetics", label: COSMETICS_WORDS.title, short: COSMETICS_WORDS.title, icon: "crown", phone: true },
-  { key: "wallet", label: PROFILE_WORDS.walletTab, short: PROFILE_WORDS.walletShort, icon: "backpack" },
-  { key: "referrals", label: PROFILE_WORDS.referralsTab, short: PROFILE_WORDS.referralsShort, icon: "people" },
-  { key: "settings", label: PROFILE_WORDS.settings, short: PROFILE_WORDS.settingsShort, icon: "settings" },
+  { key: "overview", label: words.profile.overviewTab, short: words.profile.overviewShort, icon: "person" },
+  { key: "cosmetics", label: words.cosmetics.title, short: words.cosmetics.title, icon: "crown", phone: true },
+  { key: "wallet", label: words.profile.walletTab, short: words.profile.walletShort, icon: "backpack" },
+  { key: "referrals", label: words.profile.referralsTab, short: words.profile.referralsShort, icon: "people" },
+  { key: "settings", label: words.profile.settings, short: words.profile.settingsShort, icon: "settings" },
 ];
 
 const TwoStacks = ({ left, right }: { left: ReactNode; right: ReactNode }) => (
@@ -63,7 +63,7 @@ export const ProfilePage = () => {
   const tab = hubTabFromLocation(hash, search);
   if (desktop && tab === "cosmetics") return <Navigate to={COSMETICS_PATH} replace />;
   return (
-    <PageFrame title={desktop ? WORDS.you : undefined}>
+    <PageFrame title={desktop ? words.app.you : undefined}>
       <SignedInOnly fallback={(card) => <SignedOut card={card} />}>
         {(account) => <AccountHub account={account} tab={tab} />}
       </SignedInOnly>
@@ -121,7 +121,7 @@ const AccountHub = ({ account, tab }: { account: string; tab: ProfileHubTab }) =
         <TwoStacks
           left={
             <>
-              <AppPanel title={WALLET_WORDS.payoutWallet} icon="backpack">
+              <AppPanel title={words.wallet.payoutWallet} icon="backpack">
                 <PayoutWalletPanel
                   wallet={payout}
                   email={session.user.email}
@@ -146,12 +146,12 @@ const AccountHub = ({ account, tab }: { account: string; tab: ProfileHubTab }) =
             <>
               <AccountCard session={session} />
               <div id="devices" className="scroll-mt-4">
-                <AppPanel title={PROFILE_WORDS.devices} icon="monitor" flush>
+                <AppPanel title={words.profile.devices} icon="monitor" flush>
                   <DevicesCard realmsId={owner} />
                 </AppPanel>
               </div>
               <AppPanel flush>
-                <AppSetting icon="music" name={PROFILE_WORDS.music} control={<MusicSwitch />} />
+                <AppSetting icon="music" name={words.profile.music} control={<MusicSwitch />} />
               </AppPanel>
               <AppPanel flush>
                 <WhatsNewRow />
@@ -160,7 +160,7 @@ const AccountHub = ({ account, tab }: { account: string; tab: ProfileHubTab }) =
           }
           right={
             <>
-              <AppPanel title={PROFILE_WORDS.notifications} icon="notifications">
+              <AppPanel title={words.profile.notifications} icon="notifications">
                 <NotificationsCard />
               </AppPanel>
               <SignOut />
@@ -176,7 +176,7 @@ const AccountHub = ({ account, tab }: { account: string; tab: ProfileHubTab }) =
       <div className="flex flex-col gap-4" data-you-hub>
         <PlayerCard account={account} own standing={standing} />
         <AppTabs
-          label={PROFILE_WORDS.tabsLabel}
+          label={words.profile.tabsLabel}
           value={tab}
           onChange={openTab}
           tabs={HUB_TABS.map(({ key, short }) => ({ key, label: short, dot: key === "wallet" && waitingReward }))}
@@ -190,7 +190,7 @@ const AccountHub = ({ account, tab }: { account: string; tab: ProfileHubTab }) =
     <div className="you-hub" data-you-hub>
       <aside className="you-rail">
         <PlayerCard account={account} own standing={standing} />
-        <nav className="you-rail__nav" role="tablist" aria-label={PROFILE_WORDS.tabsLabel}>
+        <nav className="you-rail__nav" role="tablist" aria-label={words.profile.tabsLabel}>
           {HUB_TABS.filter((each) => !each.phone).map(({ key, label, icon }) => (
             <button
               key={key}
@@ -236,12 +236,12 @@ export const SignedInOnly = ({
   const { data: account } = useRealmsPlayer();
   const removed = isAccountStatePrompt(useAccountStore((store) => store.provisioningError));
   if (identity.status === "loading") return fallback(<AppSkeleton rows={4} />);
-  if (identity.status !== "signed-in") return fallback(<SignInCard line={null} verb={WORDS.signIn} />);
-  if (removed) return fallback(<SignInCard line={PROFILE_WORDS.deviceRemoved} verb={WORDS.signIn} />);
+  if (identity.status !== "signed-in") return fallback(<SignInCard line={null} verb={words.app.signIn} />);
+  if (removed) return fallback(<SignInCard line={words.profile.deviceRemoved} verb={words.app.signIn} />);
   if (identityUsername(identity.session) === null)
     return fallback(
       <div className="flex flex-col gap-4">
-        <SignInCard line={null} verb={SIGN_IN_WORDS.claimName} />
+        <SignInCard line={null} verb={words.signIn.claimName} />
         <SignOut />
       </div>,
     );
@@ -258,7 +258,7 @@ const SignInCard = ({ line, verb }: { line: string | null; verb: string }) => {
     requestSignIn();
   };
   return (
-    <AppPanel title={SIGN_IN_WORDS.enterHeading} painting="winter-fortress">
+    <AppPanel title={words.signIn.enterHeading} painting="winter-fortress">
       <div className="flex flex-col gap-4">
         {line && <p className="text-app-strong text-app-ink">{line}</p>}
         <AppButton kind="primary" size="lg" icon="person" onClick={() => void signIn()}>
@@ -271,5 +271,5 @@ const SignInCard = ({ line, verb }: { line: string | null; verb: string }) => {
 
 const MusicSwitch = () => {
   const on = useAppMusic();
-  return <AppSwitch label={PROFILE_WORDS.music} checked={on} onChange={setAppMusic} />;
+  return <AppSwitch label={words.profile.music} checked={on} onChange={setAppMusic} />;
 };

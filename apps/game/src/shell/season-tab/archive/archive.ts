@@ -5,7 +5,7 @@ import type {
   HeraldGameDirectoryEntry,
 } from "@bibliothecadao/eternum/game-sync";
 
-import { SEASON_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import type { DirectoryGame } from "../../herald";
 // The archive lives in packages/core, so the identity side reads the same board (apps/realms/scripts/comeback-email.ts).
@@ -38,7 +38,7 @@ const REAL_SPEED = 1;
  * (owner, 2 November 2026: "its not season 1 its playtest tbh, and devcon season is s0").
  */
 const ARCHIVES: readonly { file: SeasonArchive; name?: string }[] = [
-  { file: playtest as SeasonArchive, name: SEASON_WORDS.playtest },
+  { file: playtest as SeasonArchive, name: words.season.playtest },
   { file: seasonZero as SeasonArchive },
 ];
 

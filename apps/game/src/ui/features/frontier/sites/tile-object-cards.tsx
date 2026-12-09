@@ -9,7 +9,7 @@ import { useMemo } from "react";
 import { reachMark } from "../depth-art";
 
 import { HudButton, HudSheet } from "@/ui/design-system/kit/hud-elements";
-import { SPIRE, SPIRE_LOOK_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /** The selected loose map object; its card is mounted by Frontier on both HUD layouts. */
 export const useSelectedTileObject = (): { kind: "spire"; tile: TileSpatialRenderable } | null => {
@@ -27,14 +27,14 @@ export const SpireCard = ({ onClose }: { onClose: () => void }) => {
   const mapLayer = useUIStore((state) => state.mapLayer);
   const setMapLayer = useUIStore((state) => state.setMapLayer);
   return (
-    <HudSheet label={SPIRE} onClose={onClose}>
+    <HudSheet label={words.spireWord} onClose={onClose}>
       <SemanticIcon name={reachMark(1)} size={96} />
       <HudButton
         kind="primary"
-        aria-label={mapLayer ? SPIRE_LOOK_WORDS.lookAt(layerName(0)) : SPIRE_LOOK_WORDS.lookBelow(layerName(0))}
+        aria-label={mapLayer ? words.spireLook.lookAt(layerName(0)) : words.spireLook.lookBelow(layerName(0))}
         onClick={() => setMapLayer(!mapLayer)}
       >
-        {SPIRE_LOOK_WORDS.look}
+        {words.spireLook.look}
       </HudButton>
     </HudSheet>
   );

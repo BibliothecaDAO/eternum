@@ -7,7 +7,7 @@ import { memo, useCallback } from "react";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { CompactDefenseDisplay } from "@/ui/features/military";
 import { HudIconButton, HudPanel, HudPortrait } from "@/ui/design-system/kit/hud-elements";
-import { ENTITY_DETAIL_WORDS, VILLAGE_INFO_TITLE } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { openTransfer } from "@/ui/features/economy/transfers/transfer-window";
@@ -102,7 +102,7 @@ export const StructureBannerEntityDetail = memo(
     const militiaUnlockLabel = villageTimerSummary
       ? villageTimerSummary.militiaUnlockRemainingSeconds > 0
         ? formatWait(villageTimerSummary.militiaUnlockRemainingSeconds)
-        : ENTITY_DETAIL_WORDS.ready
+        : words.entityDetail.ready
       : UNKNOWN;
     const canOpenTransferPanel =
       isMine &&
@@ -124,15 +124,15 @@ export const StructureBannerEntityDetail = memo(
         {!hideOwner && (
           <HudPanel
             kind="section"
-            title={coordsLabel ?? ownerDisplayName ?? ENTITY_DETAIL_WORDS.owner}
+            title={coordsLabel ?? ownerDisplayName ?? words.entityDetail.owner}
             cue={coordsLabel ? headerAction : structureName}
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2 text-hud-ink">
                 {ownerAvatarUrl ? (
-                  <HudPortrait src={ownerAvatarUrl} label={ENTITY_DETAIL_WORDS.avatar(ownerDisplayName)} />
+                  <HudPortrait src={ownerAvatarUrl} label={words.entityDetail.avatar(ownerDisplayName)} />
                 ) : (
-                  <HudPortrait initial={ownerInitial} label={ownerDisplayName ?? ENTITY_DETAIL_WORDS.unknown} />
+                  <HudPortrait initial={ownerInitial} label={ownerDisplayName ?? words.entityDetail.unknown} />
                 )}
                 <div className="min-w-0">
                   <p className="truncate text-hud-title text-hud-ink">{ownerDisplayName}</p>
@@ -144,21 +144,21 @@ export const StructureBannerEntityDetail = memo(
         )}
 
         {shouldRenderVillageTimers && (
-          <HudPanel kind="section" title={VILLAGE_INFO_TITLE}>
+          <HudPanel kind="section" title={words.villageInfoTitle}>
             <div className="grid grid-cols-3 gap-1">
               <VillageTimerChip
-                label={ENTITY_DETAIL_WORDS.militia}
+                label={words.entityDetail.militia}
                 value={militiaUnlockLabel}
-                title={ENTITY_DETAIL_WORDS.militiaTimer}
+                title={words.entityDetail.militiaTimer}
               />
             </div>
           </HudPanel>
         )}
 
         {/* Guards: every slot the structure has, an empty one opening the deploy picker for its owner. */}
-        <HudPanel kind="section" title={ENTITY_DETAIL_WORDS.guards} icon={"defend" as const} cue={guardCue}>
+        <HudPanel kind="section" title={words.entityDetail.guards} icon={"defend" as const} cue={guardCue}>
           {guards === undefined ? (
-            <p className="text-hud-body text-hud-muted">{ENTITY_DETAIL_WORDS.loadingGuards}</p>
+            <p className="text-hud-body text-hud-muted">{words.entityDetail.loadingGuards}</p>
           ) : guardSlots.length > 0 ? (
             <CompactDefenseDisplay
               guards={guards}
@@ -167,7 +167,7 @@ export const StructureBannerEntityDetail = memo(
               canManageDefense={isMine}
             />
           ) : (
-            <p className="text-hud-body text-hud-muted">{ENTITY_DETAIL_WORDS.noDefenders}</p>
+            <p className="text-hud-body text-hud-muted">{words.entityDetail.noDefenders}</p>
           )}
         </HudPanel>
 
@@ -182,8 +182,8 @@ export const StructureBannerEntityDetail = memo(
             canOpenTransferPanel ? (
               <HudIconButton
                 icon="swap"
-                label={ENTITY_DETAIL_WORDS.transferFrom}
-                title={ENTITY_DETAIL_WORDS.transferFrom}
+                label={words.entityDetail.transferFrom}
+                title={words.entityDetail.transferFrom}
                 size="sm"
                 onClick={handleOpenTransferPanel}
               />
@@ -198,7 +198,7 @@ export const StructureBannerEntityDetail = memo(
               canBuild={false}
             />
           ) : (
-            <p className="text-hud-body text-hud-muted">{ENTITY_DETAIL_WORDS.noResources}</p>
+            <p className="text-hud-body text-hud-muted">{words.entityDetail.noResources}</p>
           )}
         </HudPanel>
       </HudPanel>

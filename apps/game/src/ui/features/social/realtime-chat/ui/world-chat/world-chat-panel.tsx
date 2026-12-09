@@ -1,6 +1,6 @@
 import { formatClockTime } from "@bibliothecadao/types";
 import { HudNotice } from "@/ui/design-system/kit/hud-elements";
-import { CHAT_WORDS, OFFLINE_BANNER } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 
@@ -52,7 +52,7 @@ const formatWorldMessageTime = (message: WorldChatMessage) => {
  * pressed opens the conversation with that player in Messages: private messages are never written in a room.
  */
 /** Why a room did not take the player's last message. */
-const REFUSALS = { "rate-limited": CHAT_WORDS.rateLimited, refused: CHAT_WORDS.refused } as const;
+const REFUSALS = { "rate-limited": words.chat.rateLimited, refused: words.chat.refused } as const;
 
 export function WorldChatPanel({ zoneId, name, className }: WorldChatPanelProps) {
   // Select value directly to prevent infinite re-renders
@@ -114,11 +114,11 @@ export function WorldChatPanel({ zoneId, name, className }: WorldChatPanelProps)
       <div className="flex-1 min-h-0 px-3 pb-2">
         {!hasChannelAccess && (
           <p className="text-hud-body text-hud-cue">
-            {reconnecting ? OFFLINE_BANNER.reconnecting : CHAT_WORDS.unavailableLine}
+            {reconnecting ? words.offlineBanner.reconnecting : words.chat.unavailableLine}
           </p>
         )}
         {hasChannelAccess && zone && muted === null && (
-          <p className="text-hud-body text-hud-cue">{CHAT_WORDS.loading}</p>
+          <p className="text-hud-body text-hud-cue">{words.chat.loading}</p>
         )}
         {hasChannelAccess && zone && muted !== null && (
           <div className="relative flex h-full min-h-0 flex-col overflow-hidden">
@@ -134,7 +134,7 @@ export function WorldChatPanel({ zoneId, name, className }: WorldChatPanelProps)
               )}
               {zone.isFetchingHistory && (
                 <div className="flex justify-center py-2">
-                  <span className="text-hud-label text-hud-cue">{CHAT_WORDS.loadingOlder}</span>
+                  <span className="text-hud-label text-hud-cue">{words.chat.loadingOlder}</span>
                 </div>
               )}
 
@@ -196,7 +196,7 @@ export function WorldChatPanel({ zoneId, name, className }: WorldChatPanelProps)
                         onReply={isMuted ? undefined : () => setReplying(message)}
                       >
                         {isMuted ? (
-                          <span className="text-hud-cue">{CHAT_WORDS.muted}</span>
+                          <span className="text-hud-cue">{words.chat.muted}</span>
                         ) : (
                           <>
                             {place?.name !== message.content.trim() && (
@@ -222,7 +222,7 @@ export function WorldChatPanel({ zoneId, name, className }: WorldChatPanelProps)
                   );
                 })}
                 {messages.length === 0 && !zone.isFetchingHistory && !zone.historyError && (
-                  <li className="text-hud-body text-hud-cue">{CHAT_WORDS.noMessages}</li>
+                  <li className="text-hud-body text-hud-cue">{words.chat.noMessages}</li>
                 )}
               </ul>
             </div>
@@ -232,7 +232,7 @@ export function WorldChatPanel({ zoneId, name, className }: WorldChatPanelProps)
       </div>
       {refusal && <p className="px-3 text-hud-label text-hud-warn">{REFUSALS[refusal]}</p>}
       {readOnly ? (
-        <p className="px-3 py-2 text-hud-label text-hud-cue">{CHAT_WORDS.registeredWrite}</p>
+        <p className="px-3 py-2 text-hud-label text-hud-cue">{words.chat.registeredWrite}</p>
       ) : (
         <MessageComposer
           onSend={async (value, place) => {
@@ -249,7 +249,7 @@ export function WorldChatPanel({ zoneId, name, className }: WorldChatPanelProps)
             });
             setReplying(null);
           }}
-          placeholder={`${CHAT_WORDS.message} ${name}`}
+          placeholder={`${words.chat.message} ${name}`}
           disabled={!hasChannelAccess || muted === null}
           mentions={mentionable.choices}
           replying={

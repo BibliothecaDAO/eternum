@@ -18,7 +18,7 @@ import { readSealHolder } from "@/hooks/use-seal-holder";
 import { REALM_SKINS, realmSkinIcon } from "@/three/cosmetics/realm-skins";
 import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon";
-import { FRAGMENTS_PAGE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 export const ACCOUNT_ITEM_MODELS = ["AccountItem", "GameRelease"] as const;
 
@@ -41,15 +41,15 @@ const benefitItem = (icon: IconMeaning, figure: string, label: string): OfferIte
   icon,
   figure,
   label,
-  line: SHOP_WORDS.benefit(figure, label),
+  line: words.shop.benefit(figure, label),
 });
 
 const benefitItems = (questBonusPercent: number | null, dailyFragments: number, days: number | null): OfferItem[] => [
   ...(questBonusPercent !== null && questBonusPercent > 0
-    ? [benefitItem("reward", `+${formatExact(questBonusPercent)}%`, SHOP_WORDS.questBonus(days))]
+    ? [benefitItem("reward", `+${formatExact(questBonusPercent)}%`, words.shop.questBonus(days))]
     : []),
   ...(dailyFragments > 0
-    ? [benefitItem("fragment", `+${formatExact(dailyFragments)}`, SHOP_WORDS.questFragments(days))]
+    ? [benefitItem("fragment", `+${formatExact(dailyFragments)}`, words.shop.questFragments(days))]
     : []),
 ];
 
@@ -60,9 +60,9 @@ const packItems = (packId: ShopPackId, questBonusPercent: number | null): readon
     ...(content.fragments > 0 ? [fragmentsItem(content.fragments)] : []),
     ...content.items.map(({ kind, count }) => ({
       icon: shopItemMeaning(kind),
-      figure: SHOP_WORDS.packCount(count),
-      label: SHOP_WORDS.items[kind].name,
-      line: SHOP_WORDS.itemCount(kind, count),
+      figure: words.shop.packCount(count),
+      label: words.shop.items[kind].name,
+      line: words.shop.itemCount(kind, count),
     })),
     ...(days > 0 ? benefitItems(questBonusPercent, content.dailyDripFragments, days) : []),
   ];
@@ -73,8 +73,8 @@ const sealItems = (questBonusPercent: number | null): readonly OfferItem[] => [
   {
     icon: realmSkinIcon(SEASON_ONE_REALM_SKINS[0]!, RealmLevels.Kingdom),
     figure: formatExact(SEASON_ONE_REALM_SKINS.length),
-    label: SHOP_WORDS.aspectSkins,
-    line: SHOP_WORDS.skinsIncluded(SEASON_ONE_REALM_SKINS.length),
+    label: words.shop.aspectSkins,
+    line: words.shop.skinsIncluded(SEASON_ONE_REALM_SKINS.length),
   },
 ];
 
@@ -82,7 +82,7 @@ export const fragmentsItem = (fragments: number): OfferItem => ({
   icon: "fragment",
   figure: `+${formatExact(fragments)}`,
   label: FRAGMENTS,
-  line: FRAGMENTS_PAGE_WORDS.pack(fragments),
+  line: words.fragmentsPage.pack(fragments),
 });
 
 export const purchaseItems = (purchase: ShopPurchase, questBonusPercent: number | null): readonly OfferItem[] =>

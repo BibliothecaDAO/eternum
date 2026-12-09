@@ -6,7 +6,7 @@ import { layerswapSourcesOf, type LayerswapWalletFamily } from "@realms-world/ch
 import { identityClient } from "@/hooks/context/identity-session";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { AppButton, AppFigure, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
-import { FRAGMENTS_PAGE_WORDS, WALLET_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { CheckoutFailure, evmShortfallLine, type CheckoutStep } from "./checkout-failure";
 import { EvmTokenPay, type DirectEvmRail } from "./evm-checkout";
@@ -39,8 +39,8 @@ interface LayerswapPaymentProps {
 }
 
 const FAMILY_FACES = {
-  evm: { icon: WALLET_FAMILY_MARKS.evm, rail: "evm", heading: FRAGMENTS_PAGE_WORDS.evmHeading(false) },
-  solana: { icon: WALLET_FAMILY_MARKS.solana, rail: "solana", heading: FRAGMENTS_PAGE_WORDS.solanaHeading(false) },
+  evm: { icon: WALLET_FAMILY_MARKS.evm, rail: "evm", heading: words.fragmentsPage.evmHeading(false) },
+  solana: { icon: WALLET_FAMILY_MARKS.solana, rail: "solana", heading: words.fragmentsPage.solanaHeading(false) },
 } as const satisfies Record<LayerswapWalletFamily, { icon: IconMeaning; rail: PaymentRailKey; heading: string }>;
 
 export const layerswapFamilyOf = (wallet: LayerswapWallet): LayerswapWalletFamily =>
@@ -104,16 +104,16 @@ export const LayerswapPayment = ({
   return (
     <AppPanel icon={face.icon} title={face.heading}>
       <div className="flex flex-col gap-3" data-layerswap-checkout={family}>
-        <AppFigure tone="gold" value={FRAGMENTS_PAGE_WORDS.price(summary.cents)} label={summary.label} />
+        <AppFigure tone="gold" value={words.fragmentsPage.price(summary.cents)} label={summary.label} />
         <PayingFrom
           wallet={wallet.meta.name}
           address={wallet.address}
           disabled={stage !== "idle"}
           onChange={onChangeWallet}
         />
-        {short && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.tooLittle(summary.cents, symbols)} />}
+        {short && <AppNotice tone="warn" line={words.fragmentsPage.tooLittle(summary.cents, symbols)} />}
         {shortfall && <AppNotice tone="warn" line={evmShortfallLine(shortfall)} />}
-        {refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />}
+        {refusal && <AppNotice tone="warn" line={words.fragmentsPage.refused[refusal]} />}
         {failure && !refusal && <CheckoutFailure step={failure.step} error={failure.error} retry={press} />}
         <div className="flex flex-wrap gap-2">
           <AppButton
@@ -121,10 +121,10 @@ export const LayerswapPayment = ({
             size="lg"
             icon={face.icon}
             disabled={stage !== "idle"}
-            busy={stage === "sending" ? WALLET_WORDS.checkWallet : undefined}
+            busy={stage === "sending" ? words.wallet.checkWallet : undefined}
             onClick={press}
           >
-            {FRAGMENTS_PAGE_WORDS.pay(summary.cents)}
+            {words.fragmentsPage.pay(summary.cents)}
           </AppButton>
           <AppButton kind="quiet" onClick={onCancel}>
             {cancelCheckoutLabel(target)}

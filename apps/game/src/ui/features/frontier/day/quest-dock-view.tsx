@@ -6,7 +6,7 @@ import { Icon } from "@/ui/design-system/icon";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { HudButton, HudLoading, HudMeter } from "@/ui/design-system/kit/hud-elements";
-import { CANCEL, DAY_BANNER_WORDS as WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import type { QuestFragmentDrip, QuestRewardOverflow } from "@bibliothecadao/eternum";
 import type { QuestBonusSource } from "@bibliothecadao/eternum/game-client";
 import { type AspectId, formatAmount, type QuestLine, questLine, ResourcesIds } from "@bibliothecadao/types";
@@ -71,7 +71,8 @@ export const QuestDockView = ({
   onClose,
 }: QuestDockProps) => {
   const baneLabel = bane ? (bane.kind === "world" ? bane.name : bane.title) : null;
-  const label = baneLabel ?? (quest ? questTitle(quest, layout) : undrawn ? WORDS.undrawnTitle : WORDS.quest);
+  const label =
+    baneLabel ?? (quest ? questTitle(quest, layout) : undrawn ? words.dayBanner.undrawnTitle : words.dayBanner.quest);
   const title = bane && layout === "phone" ? bane.title : label;
   const baneLifted = bane !== null && bane.broken;
   const meterTone = standing === "running" ? undefined : standing === "bane" ? "bad" : "good";
@@ -119,7 +120,7 @@ export const QuestDockView = ({
           <HudMeter
             share={Math.min(1, reading.progress / reading.target)}
             tone={meterTone}
-            label={WORDS.count(reading.progress, reading.target, quest.unit)}
+            label={words.dayBanner.count(reading.progress, reading.target, quest.unit)}
           />
           {overflow && <OverflowWarning overflow={overflow} />}
           <span className="quest-dock__foot">
@@ -144,17 +145,17 @@ export const QuestDockView = ({
         </>
       ) : undrawn ? (
         <span data-quest-undrawn className="quest-dock__objective">
-          {WORDS.undrawnLine}
+          {words.dayBanner.undrawnLine}
         </span>
       ) : (
-        <HudLoading line={WORDS.reading} />
+        <HudLoading line={words.dayBanner.reading} />
       )}
     </EmissaryCard>
   );
 };
 
 const questTitle = (quest: DayQuestFace, layout: QuestDockProps["layout"]) =>
-  layout === "phone" ? quest.name : WORDS.questTitle(quest.name);
+  layout === "phone" ? quest.name : words.dayBanner.questTitle(quest.name);
 
 const BaneLine = ({ bane }: { bane: BaneStanding }) => (
   <span className="quest-dock__bane" data-bane-row>
@@ -172,7 +173,7 @@ const BaneLine = ({ bane }: { bane: BaneStanding }) => (
     </span>
     {bane.doubles && (
       <span className="quest-dock__twice" data-bane-twice data-unlocked={bane.broken || undefined}>
-        {bane.broken ? WORDS.twiceUnlocked : WORDS.twiceIfBroken}
+        {bane.broken ? words.dayBanner.twiceUnlocked : words.dayBanner.twiceIfBroken}
       </span>
     )}
     <span
@@ -217,7 +218,7 @@ const hasStorageOverflow = (overflow: QuestRewardOverflow) => overflow.labor > 0
 const OverflowWarning = ({ overflow }: { overflow: QuestRewardOverflow }) => (
   <span role="alert" data-quest-cap-warning="" className="quest-dock__warning">
     <Icon name="warning" size={16} />
-    <span>{WORDS.storageOverflow(overflow)}</span>
+    <span>{words.dayBanner.storageOverflow(overflow)}</span>
   </span>
 );
 
@@ -225,7 +226,7 @@ const Amount = ({ resource, amount }: { resource: ResourcesIds; amount: number }
   <span
     data-reward={ResourcesIds[resource]}
     role="img"
-    aria-label={WORDS.rewardAmount(amount, resource)}
+    aria-label={words.dayBanner.rewardAmount(amount, resource)}
     className="quest-dock__reward"
   >
     <Icon name={resourceMeaning(resource)} size={18} />
@@ -237,11 +238,11 @@ const FragmentAmount = ({ drip }: { drip: QuestFragmentDrip }) => (
   <span
     data-reward="Fragments"
     role="img"
-    aria-label={WORDS.fragmentReward(drip)}
+    aria-label={words.dayBanner.fragmentReward(drip)}
     className="quest-dock__reward quest-dock__reward--fragments"
   >
     <Icon name="fragment" size={18} />
-    {WORDS.fragmentRewardShort(drip)}
+    {words.dayBanner.fragmentRewardShort(drip)}
   </span>
 );
 
@@ -249,11 +250,11 @@ const BoostMark = ({ boost }: { boost: QuestBoost }) => (
   <span
     data-quest-boost={boost.source}
     role="img"
-    aria-label={WORDS.questBoostFrom(boost.percent, boost.source)}
+    aria-label={words.dayBanner.questBoostFrom(boost.percent, boost.source)}
     className="quest-dock__reward quest-dock__reward--boost"
   >
     <Icon name={QUEST_BOOST_ICON[boost.source]} size={18} />
-    {WORDS.questBoost(boost.percent)}
+    {words.dayBanner.questBoost(boost.percent)}
   </span>
 );
 
@@ -262,7 +263,7 @@ const LiftedStamp = () => (
     <span className="quest-dock__stamp-dot" aria-hidden="true">
       <Icon name="check" size={10} />
     </span>
-    {WORDS.baneLifted}
+    {words.dayBanner.baneLifted}
   </span>
 );
 
@@ -291,11 +292,11 @@ const End = ({
   if (state === "collected")
     return (
       <span className="quest-dock__stamps">
-        <span className="quest-dock__stamp" data-quest-check="part" role="img" aria-label={WORDS.collected}>
+        <span className="quest-dock__stamp" data-quest-check="part" role="img" aria-label={words.dayBanner.collected}>
           <span className="quest-dock__stamp-dot" aria-hidden="true">
             <Icon name="check" size={10} />
           </span>
-          {bane ? (lifted ? WORDS.yourPart : WORDS.yourPartDone) : WORDS.collected}
+          {bane ? (lifted ? words.dayBanner.yourPart : words.dayBanner.yourPartDone) : words.dayBanner.collected}
         </span>
         {bane && lifted && <LiftedStamp />}
       </span>
@@ -304,16 +305,16 @@ const End = ({
     return (
       <span className="quest-dock__stamps">
         <HudButton kind="secondary" size={size} onClick={onCancel}>
-          {CANCEL}
+          {words.cancel}
         </HudButton>
         <HudButton
           kind="primary"
           size={size}
           icon="reward"
-          busy={collecting ? WORDS.collecting : undefined}
+          busy={collecting ? words.dayBanner.collecting : undefined}
           onClick={onConfirm}
         >
-          {WORDS.collectAnyway}
+          {words.dayBanner.collectAnyway}
         </HudButton>
       </span>
     );
@@ -324,10 +325,10 @@ const End = ({
         kind="primary"
         size={size}
         icon="reward"
-        busy={collecting ? WORDS.collecting : undefined}
+        busy={collecting ? words.dayBanner.collecting : undefined}
         onClick={onCollect}
       >
-        {state === "again" ? WORDS.collectAgain : WORDS.collect}
+        {state === "again" ? words.dayBanner.collectAgain : words.dayBanner.collect}
       </HudButton>
     </span>
   );

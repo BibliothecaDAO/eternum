@@ -3,7 +3,7 @@ import "./referral-codes.css";
 import { useCopy } from "@/hooks/use-copy";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { AppButton, AppNotice } from "@/ui/design-system/kit/app-elements";
-import { REFERRALS_WORDS, SEAL_CODE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { SealCodeCard } from "../play/seal-code-card";
 import { useInviteClaimOpen, useJoinedShare, useOwnInvite } from "../share/own-shares";
@@ -19,10 +19,10 @@ export const ReferralCodes = () => {
     <div className="flex flex-col gap-3" data-referral-codes>
       {code !== undefined && (
         <div className="referrals__code" data-referrals-code={code}>
-          <span className="text-app-label text-app-muted">{REFERRALS_WORDS.yourCode}</span>
+          <span className="text-app-label text-app-muted">{words.referrals.yourCode}</span>
           <b className="text-app-strong text-app-ink">{code}</b>
           <AppButton kind="secondary" icon="copy" onClick={() => copy("code", code)}>
-            {copied("code") ? SHOP_WORDS.copied : SHOP_WORDS.copyCode}
+            {copied("code") ? words.shop.copied : words.shop.copyCode}
           </AppButton>
         </div>
       )}
@@ -32,7 +32,7 @@ export const ReferralCodes = () => {
         </div>
       )}
       {open === false && joined.status === "ready" && joined.joined !== null && (
-        <AppNotice tone="good" icon="people" line={SEAL_CODE_WORDS.joinedInvite(joined.joined.name)} />
+        <AppNotice tone="good" icon="people" line={words.sealCode.joinedInvite(joined.joined.name)} />
       )}
     </div>
   );

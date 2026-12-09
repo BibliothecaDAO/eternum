@@ -168,7 +168,7 @@ import { localHexPosition } from "./hexception-layout";
 import { HexHoverLabel } from "../utils/labels/hex-hover-label";
 import { getPlayerDisplayName } from "@/services/identity/player-profiles";
 import { MODE_MODEL_PATHS } from "../constants/mode-model-paths";
-import { CONSTRUCTION_WORDS, HUD_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 const loader = gltfLoader;
 const BUILDING_RENDER_SIGNATURE = "eternumBuildingRenderSignature";
@@ -487,7 +487,7 @@ export default class HexceptionScene extends HexagonScene {
     this.shortcutManager.registerShortcut({
       id: "cycle-structures",
       key: "Tab",
-      description: HUD_WORDS.cycleStructures,
+      description: words.hud.cycleStructures,
       sceneRestriction: SceneName.Hexception,
       condition: () => {
         if (shouldCycleRealmsForTab()) {
@@ -507,7 +507,7 @@ export default class HexceptionScene extends HexagonScene {
     this.shortcutManager.registerShortcut({
       id: "toggle-view",
       key: "v",
-      description: HUD_WORDS.toggleView,
+      description: words.hud.toggleView,
       sceneRestriction: SceneName.Hexception,
       action: () => toggleMapHexView(),
     });
@@ -515,7 +515,7 @@ export default class HexceptionScene extends HexagonScene {
     this.shortcutManager.registerShortcut({
       id: "escape-handler",
       key: "Escape",
-      description: HUD_WORDS.leaveLocalView,
+      description: words.hud.leaveLocalView,
       sceneRestriction: SceneName.Hexception,
       action: () => {
         if (this.isNavigationViewOpen()) {
@@ -943,7 +943,7 @@ export default class HexceptionScene extends HexagonScene {
       });
 
       if (!buildability.canSubmit) {
-        toast.error(buildability.reason ?? CONSTRUCTION_WORDS.cannotSubmit);
+        toast.error(buildability.reason ?? words.construction.cannotSubmit);
         AudioManager.getInstance().play("ui.build_invalid");
         this.updateHexceptionGrid(this.hexceptionRadius);
         return;
@@ -959,7 +959,7 @@ export default class HexceptionScene extends HexagonScene {
           useSimpleCost,
         });
       } catch (error) {
-        toast.failed(error, CONSTRUCTION_WORDS.buildFailed);
+        toast.failed(error, words.construction.buildFailed);
       }
     } else {
       // if not building mode

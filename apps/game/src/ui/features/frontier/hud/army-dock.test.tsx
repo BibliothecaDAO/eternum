@@ -19,7 +19,7 @@ import { frontierDay } from "../deploy/deploy-fixture";
 import { ArmyDock, readArmySlots } from "./army-dock";
 import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
 import { LAYER_NAMES, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
-import { startsOn } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 beforeEach(() => onChainClock(350));
 
@@ -72,8 +72,8 @@ it.each(["phone", "desktop"])("shows every open slot and its start on %s, and op
       ];
     };
     expect(slots.map(startOf)).toEqual([
-      [`${startsOn("Army 2", "150/150", true)}.`, "150", null],
-      [`${startsOn("Army 3", "7/150", false)}.`, "7", null],
+      [`${words.startsOn("Army 2", "150/150", true)}.`, "150", null],
+      [`${words.startsOn("Army 3", "7/150", false)}.`, "7", null],
     ]);
     if (mode === "desktop") {
       expect(slots.map((slot) => slot.dataset.kind)).toEqual(["secondary", "secondary"]);
@@ -119,8 +119,8 @@ it("pulses the open slot whose army would start with the most stamina, not the l
       slot.dataset.pulse !== undefined,
     ]);
     expect(pulsing).toEqual([
-      [`${startsOn("Army 2", "7/150", false)}.`, false],
-      [`${startsOn("Army 3", "150/150", true)}.`, true],
+      [`${words.startsOn("Army 2", "7/150", false)}.`, false],
+      [`${words.startsOn("Army 3", "150/150", true)}.`, true],
     ]);
   } finally {
     act(() => root.unmount());

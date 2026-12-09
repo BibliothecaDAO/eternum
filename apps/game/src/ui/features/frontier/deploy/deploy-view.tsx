@@ -13,20 +13,7 @@ import {
   type StaminaBar,
 } from "@/ui/design-system/kit/hud-elements";
 import { shortfallLine, type Wait } from "@/ui/design-system/kit/reasons";
-import {
-  ARMY,
-  ARMY_SLOTS,
-  BUILD,
-  DEPLOY,
-  DEPLOY_WORDS,
-  DEPLOYING,
-  GET_WHEAT,
-  NO_OPEN_TILE,
-  NO_TROOPS_AT_HOME,
-  noTroopsUntil,
-  type TroopFigures,
-  TROOPS,
-} from "@/ui/design-system/kit/words";
+import { words, type TroopFigures } from "@/ui/design-system/kit/words";
 
 import { SizeRow } from "../size-row";
 import { CombatMarkBadge } from "../sites/combat-mark";
@@ -85,14 +72,14 @@ export const DeployView = ({
   onClose: () => void;
 }) => {
   const troopName =
-    troopSelection?.choices.find(({ category }) => category === troopSelection.selected)?.name ?? TROOPS;
+    troopSelection?.choices.find(({ category }) => category === troopSelection.selected)?.name ?? words.troops;
   return (
-    <HudSheet label={DEPLOY} cue={start?.start && <StartBar stamina={start.start} />} onClose={onClose}>
+    <HudSheet label={words.deployWord} cue={start?.start && <StartBar stamina={start.start} />} onClose={onClose}>
       {troopSelection && troopSelection.choices.length > 0 && <TroopChoices {...troopSelection} />}
       {amount.most > 0 && (
         <div className="deploy-size">
           <SizeRow
-            label={DEPLOY_WORDS.howMany(troopName)}
+            label={words.deploy.howMany(troopName)}
             value={count ?? 0}
             most={amount.most}
             max={amount.max}
@@ -103,23 +90,23 @@ export const DeployView = ({
       )}
       {slots.open && slots.open.length > 0 && (
         <div className="deploy-slots">
-          <span className="deploy-slots__label">{DEPLOY_WORDS.slot}</span>
+          <span className="deploy-slots__label">{words.deploy.slot}</span>
           <DeploySlots open={slots.open} picked={start?.slot} onPick={slots.onPick} />
         </div>
       )}
       {troopsAtHome === 0 ? (
         troopsWait === undefined ? (
           <>
-            <HudNotice tone="bad" line={NO_TROOPS_AT_HOME} />
+            <HudNotice tone="bad" line={words.noTroopsAtHome} />
             <HudButton kind="primary" icon="barracks" onClick={onGoToRealm}>
-              {BUILD}
+              {words.build}
             </HudButton>
           </>
         ) : (
-          <HudNotice tone="bad" line={noTroopsUntil(formatWait(troopsWait))} />
+          <HudNotice tone="bad" line={words.noTroopsUntil(formatWait(troopsWait))} />
         )
       ) : (
-        tile === "none" && <HudNotice tone="warn" line={NO_OPEN_TILE} />
+        tile === "none" && <HudNotice tone="warn" line={words.noOpenTile} />
       )}
       {wheatLimit?.troops === 0 && <WheatShort limit={wheatLimit} onGoToRealm={onGoToRealm} />}
       {canDeploy && wheatCost !== undefined && (
@@ -127,12 +114,12 @@ export const DeployView = ({
           <HudButton
             kind="primary"
             icon={art}
-            aria-label={sending ? undefined : DEPLOY}
+            aria-label={sending ? undefined : words.deployWord}
             disabled={!count}
-            busy={sending ? DEPLOYING : undefined}
+            busy={sending ? words.deploying : undefined}
             onClick={onDeploy}
           >
-            {DEPLOY_WORDS.deployCount(count ?? 0)}
+            {words.deploy.deployCount(count ?? 0)}
           </HudButton>
         </HudWindowFoot>
       )}
@@ -157,7 +144,7 @@ const TroopChoices = ({
   onPick: (category: TroopType) => void;
   figures: TroopFigures;
 }) => (
-  <div role="group" aria-label={DEPLOY_WORDS.troopType} className="deploy-troops">
+  <div role="group" aria-label={words.deploy.troopType} className="deploy-troops">
     {choices.map((choice) => (
       <UnitDetailsTrigger
         key={choice.category}
@@ -199,13 +186,13 @@ const DeploySlots = ({
   picked: number | undefined;
   onPick: (slot: number) => void;
 }) => (
-  <div role="group" aria-label={ARMY_SLOTS} className="deploy-slots__pips">
+  <div role="group" aria-label={words.armySlots} className="deploy-slots__pips">
     {openSlotsByStamina(open).map((slot) => (
       <button
         key={slot.slot}
         type="button"
         className="ui-pick deploy-slot"
-        aria-label={`${ARMY} ${slot.number}`}
+        aria-label={`${words.army} ${slot.number}`}
         aria-pressed={slot.slot === picked}
         onClick={() => onPick(slot.slot)}
       >
@@ -226,6 +213,6 @@ const WheatShort = ({
     tone="bad"
     icon="wheat"
     line={shortfallLine({ kind: "short", of: "wheat", held: limit.held, need: limit.perTroop, wait: limit.wait })}
-    fix={{ label: GET_WHEAT, onClick: onGoToRealm }}
+    fix={{ label: words.getWheat, onClick: onGoToRealm }}
   />
 );

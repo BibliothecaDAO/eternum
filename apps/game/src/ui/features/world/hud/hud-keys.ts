@@ -6,7 +6,7 @@ import {
 import { getShortcutManager } from "@/utils/shortcuts/centralized-shortcut-manager";
 import { useEffect, useRef } from "react";
 import { type IdleArmies, selectNextIdleArmy } from "./idle-armies";
-import { HUD_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /** The four workspaces' keys, each the first letter of its order. */
 export const ORDER_KEYS: Partial<Record<StructureAction["id"], string>> = {
@@ -39,7 +39,7 @@ export const useHudKeys = ({ idleArmies }: { idleArmies: IdleArmies }) => {
       addShortcut({
         id: `${PREFIX}${id}`,
         key: key.toLowerCase(),
-        description: HUD_WORDS.openOrder(`${id[0].toUpperCase()}${id.slice(1)}`),
+        description: words.hud.openOrder(`${id[0].toUpperCase()}${id.slice(1)}`),
         condition: () => openable(id) !== null,
         action: () => openable(id)?.onClick(),
       });
@@ -47,7 +47,7 @@ export const useHudKeys = ({ idleArmies }: { idleArmies: IdleArmies }) => {
     addShortcut({
       id: `${PREFIX}idle-army`,
       key: "i",
-      description: HUD_WORDS.nextIdleArmy,
+      description: words.hud.nextIdleArmy,
       condition: () => latest.current.idleArmies.refusal === null,
       action: () => selectNextIdleArmy(latest.current.idleArmies.ids),
     });

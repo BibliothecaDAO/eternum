@@ -680,16 +680,18 @@ export const loadBalanceSources = async () => {
       join(here, "../../../contracts/l3/world-native/schema/site-previews.gen.ts"),
     );
     const {
-      ASPECT_PAGE_WORDS: aspectWords,
-      BUILD_GROUPS: buildGroups,
-      CHAT_WORDS: chatWords,
-      COSMETICS_WORDS: cosmeticsWords,
+      words: {
+        aspectPage: aspectWords,
+        buildGroups,
+        chat: chatWords,
+        cosmetics: cosmeticsWords,
+        desktopAppPlace: desktopAppPlaceWords,
+        relic: relicWords,
+        settings: settingsWords,
+        shop: shopWords,
+        app: appWords,
+      },
       DESKTOP_APP_PLACES: desktopAppPlaces,
-      DESKTOP_APP_PLACE_WORDS: desktopAppPlaceWords,
-      RELIC_WORDS: relicWords,
-      SETTINGS_WORDS: settingsWords,
-      SHOP_WORDS: shopWords,
-      WORDS: appWords,
     } = await server.ssrLoadModule(join(here, "../../game/src/ui/design-system/kit/words.ts"));
     const { aspectMeaning, iconUrl } = await server.ssrLoadModule(
       join(here, "../../game/src/ui/design-system/icon-meaning.ts"),

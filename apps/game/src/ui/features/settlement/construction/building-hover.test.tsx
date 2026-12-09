@@ -10,7 +10,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { BuildingCard } from "./select-preview-building";
-import { CONSTRUCTION_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -78,7 +78,7 @@ it("leaves the numbers off the Build card and writes them compactly in its hover
   expect(rows.map((row) => row.textContent)).toEqual(["Labor2,834 / 66", "Wood50 / 66"]);
   expect(rows.map((row) => row.className.includes("text-hud-bad"))).toEqual([false, true]);
   expect(hover.textContent).toContain("Copper");
-  expect(hover.textContent).toContain(CONSTRUCTION_WORDS.population(2));
+  expect(hover.textContent).toContain(words.construction.population(2));
   expect(hover.textContent).toContain("Copper +120/min");
   expect(hover.textContent).toContain("2 Copper from 1 Wheat · 0.3 Wood · 0.2 Coal");
 });
@@ -102,7 +102,7 @@ it("says a free building is free and leaves out the burn line where production b
       .dispatchEvent(new MouseEvent("mouseover", { bubbles: true })),
   );
   const hover = draw(useTooltipStore.getState().tooltip?.content as ReactNode);
-  expect(hover.textContent).toBe(`Workers Hut+6 population cap${CONSTRUCTION_WORDS.freeToBuild}`);
+  expect(hover.textContent).toBe(`Workers Hut+6 population cap${words.construction.freeToBuild}`);
 });
 
 /** A Build card for Copper beside the app's one tooltip, re-rendered with the readings the window would pass it. */

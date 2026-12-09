@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nativeStructureConstants } from "@bibliothecadao/eternum/game-client";
 import { formatAmount } from "@bibliothecadao/types";
 import { CastleView } from "../upgrade/castle-view";
-import { MAX_ARMY_SIZE } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -64,7 +64,7 @@ describe("the castle", () => {
       ["Army slots", "4", "→", "5"],
       ["Wheat storage", "18K", "→", "40K"],
       ["Labor storage", formatAmount(side(1).laborStore), "→", formatAmount(side(2).laborStore)],
-      [MAX_ARMY_SIZE, "9,000", "→", "25K"],
+      [words.maxArmySize, "9,000", "→", "25K"],
     ]);
     expect(host.querySelector('.ui-window__foot .ui-price [role="img"]')?.getAttribute("aria-label")).toBe("15K Labor");
     expect(

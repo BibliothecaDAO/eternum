@@ -14,14 +14,7 @@ import { Icon } from "@/ui/design-system/icon";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { AppButton, AppFigure, AppIconButton, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
 import { useSheetCloses } from "@/ui/design-system/kit/sheet-closes";
-import {
-  CLOSE,
-  FRAGMENTS_PAGE_WORDS,
-  SHOP_WORDS,
-  TRY_AGAIN,
-  VALUE_WORDS,
-  WALLET_WORDS,
-} from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { useLayout } from "../frame/layout";
 import { useAwaitDirectoryBlock, useDirectory } from "../herald";
@@ -390,16 +383,16 @@ const CheckoutDrawer = ({ phone, onClose, children }: { phone: boolean; onClose:
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={FRAGMENTS_PAGE_WORDS.directCheckoutHeading}
+        aria-label={words.fragmentsPage.directCheckoutHeading}
         className={phone ? "shop-drawer shop-drawer--sheet" : "shop-drawer"}
         data-shop-checkout-drawer
       >
         <div className="shop-drawer__head">
           <span className="shop-drawer__title">
             <Icon name="shop" size={24} />
-            <span>{FRAGMENTS_PAGE_WORDS.directCheckoutHeading}</span>
+            <span>{words.fragmentsPage.directCheckoutHeading}</span>
           </span>
-          <AppIconButton icon="close" label={CLOSE} onClick={onClose} />
+          <AppIconButton icon="close" label={words.close} onClick={onClose} />
         </div>
         <div className="shop-drawer__body">{children}</div>
       </div>
@@ -552,9 +545,9 @@ const useShopMethodPay = ({
   };
 
   const busy = waitingWallet
-    ? FRAGMENTS_PAGE_WORDS.walletPending
+    ? words.fragmentsPage.walletPending
     : price.isPending
-      ? FRAGMENTS_PAGE_WORDS.pricing
+      ? words.fragmentsPage.pricing
       : undefined;
 
   return { offered, activeMethod, setChosenMethod, price, busy, pay };
@@ -596,18 +589,18 @@ const DirectCheckout = ({
         title={showcase.title}
         cents={cents}
         rewards={showcase.rewards}
-        note={target.gift ? SHOP_WORDS.giftNote : undefined}
+        note={target.gift ? words.shop.giftNote : undefined}
       />
       {offered.length > 1 && <MethodSelector offered={offered} active={activeMethod} onSelect={setChosenMethod} />}
-      {price.data && !price.data.quote && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.noPrice} />}
-      {refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />}
-      {isDailyCap(price.error) && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.dailyCap} />}
+      {price.data && !price.data.quote && <AppNotice tone="warn" line={words.fragmentsPage.noPrice} />}
+      {refusal && <AppNotice tone="warn" line={words.fragmentsPage.refused[refusal]} />}
+      {isDailyCap(price.error) && <AppNotice tone="warn" line={words.fragmentsPage.dailyCap} />}
       {price.isError && !refusal && !isDailyCap(price.error) && (
         <CheckoutFailure step="price" error={price.error} retry={pay} />
       )}
       <CheckoutFoot summary={summary} activeMethod={activeMethod} wallet={wallet} busy={busy} onPay={pay} />
       <AppButton kind="quiet" className="w-full" data-clear-direct-target="" onClick={onClear}>
-        {FRAGMENTS_PAGE_WORDS.buyFragmentsInstead}
+        {words.fragmentsPage.buyFragmentsInstead}
       </AppButton>
     </div>
   );
@@ -654,17 +647,17 @@ const FragmentBundleCheckout = ({
                 <Icon name="fragment" size={44} />
               </span>
               <span className="shop-pack__info">
-                <span className="shop-pack__title">{FRAGMENTS_PAGE_WORDS.pack(pack.fragments)}</span>
+                <span className="shop-pack__title">{words.fragmentsPage.pack(pack.fragments)}</span>
               </span>
-              <span className="shop-pack__price">{FRAGMENTS_PAGE_WORDS.price(pack.cents)}</span>
+              <span className="shop-pack__price">{words.fragmentsPage.price(pack.cents)}</span>
             </button>
           );
         })}
       </div>
       {offered.length > 1 && <MethodSelector offered={offered} active={activeMethod} onSelect={setChosenMethod} />}
-      {price.data && !price.data.quote && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.noPrice} />}
-      {refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />}
-      {isDailyCap(price.error) && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.dailyCap} />}
+      {price.data && !price.data.quote && <AppNotice tone="warn" line={words.fragmentsPage.noPrice} />}
+      {refusal && <AppNotice tone="warn" line={words.fragmentsPage.refused[refusal]} />}
+      {isDailyCap(price.error) && <AppNotice tone="warn" line={words.fragmentsPage.dailyCap} />}
       {price.isError && !refusal && !isDailyCap(price.error) && (
         <CheckoutFailure step="price" error={price.error} retry={pay} />
       )}
@@ -689,7 +682,7 @@ const MethodSelector = ({
   onSelect: (method: PaymentMethodKey) => void;
 }) => (
   <div className="shop-rails" data-payment-rails>
-    <span className="text-app-label text-app-muted">{FRAGMENTS_PAGE_WORDS.paymentMethodLabel}</span>
+    <span className="text-app-label text-app-muted">{words.fragmentsPage.paymentMethodLabel}</span>
     <div className="shop-rails__grid">
       {offered.map((method) => (
         <button
@@ -702,8 +695,8 @@ const MethodSelector = ({
         >
           <PaymentMethodMarks method={method} size={32} />
           <span className="shop-rail__words">
-            <span className="shop-rail__name">{FRAGMENTS_PAGE_WORDS.methods[method]}</span>
-            <span className="shop-rail__note">{FRAGMENTS_PAGE_WORDS.methodNotes[method]}</span>
+            <span className="shop-rail__name">{words.fragmentsPage.methods[method]}</span>
+            <span className="shop-rail__note">{words.fragmentsPage.methodNotes[method]}</span>
           </span>
         </button>
       ))}
@@ -733,11 +726,11 @@ const CheckoutFoot = ({
       ) : (
         <>
           <AppButton kind="primary" size="lg" icon={summary.icon} className="w-full" busy={busy} onClick={onPay}>
-            {FRAGMENTS_PAGE_WORDS.pay(summary.cents)}
+            {words.fragmentsPage.pay(summary.cents)}
           </AppButton>
           {starknet && wallet.payer === null && (
             <p className="shop-wallet-note" data-wallet-deferred>
-              {FRAGMENTS_PAGE_WORDS.noWalletNote}
+              {words.fragmentsPage.noWalletNote}
             </p>
           )}
         </>
@@ -747,12 +740,12 @@ const CheckoutFoot = ({
 };
 
 const PAYER_NAMES = {
-  realms: WALLET_WORDS.realmsWallet,
-  payout: WALLET_WORDS.payoutWallet,
+  realms: words.wallet.realmsWallet,
+  payout: words.wallet.payoutWallet,
 } as const satisfies Record<PayerKey, string>;
 
 const PayerChoice = ({ wallet }: { wallet: CheckoutWalletState }) => (
-  <div className="shop-rails__grid" role="group" aria-label={WALLET_WORDS.yourWallet} data-payers>
+  <div className="shop-rails__grid" role="group" aria-label={words.wallet.yourWallet} data-payers>
     {wallet.sources.map((source) => (
       <PayerRow
         key={source.key}
@@ -811,7 +804,7 @@ const Pay = ({
   return (
     <AppPanel icon={summary.icon} title={summary.label}>
       <div className="flex flex-col gap-3" data-fragment-quote={paying.quote.id}>
-        <AppFigure tone="gold" value={FRAGMENTS_PAGE_WORDS.price(paying.cents)} />
+        <AppFigure tone="gold" value={words.fragmentsPage.price(paying.cents)} />
         <PayWith
           payer={payer}
           passkey={passkey}
@@ -863,14 +856,14 @@ const Delivery = ({
   if (refusal)
     return (
       <div className="flex flex-col gap-3">
-        <AppNotice tone="bad" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />
+        <AppNotice tone="bad" line={words.fragmentsPage.refused[refusal]} />
         {refusal === "quote_expired" && (
           <AppButton kind="primary" onClick={() => void payment.refetch()}>
-            {TRY_AGAIN}
+            {words.tryAgain}
           </AppButton>
         )}
         <AppButton kind="secondary" onClick={onAgain}>
-          {FRAGMENTS_PAGE_WORDS.title}
+          {words.fragmentsPage.title}
         </AppButton>
       </div>
     );
@@ -880,12 +873,12 @@ const Delivery = ({
   if (!delivered && progress)
     return (
       <Waiting
-        line={FRAGMENTS_PAGE_WORDS.confirmingBlocks(Math.min(progress.confirmations, progress.needed), progress.needed)}
+        line={words.fragmentsPage.confirmingBlocks(Math.min(progress.confirmations, progress.needed), progress.needed)}
       />
     );
-  if (payment.data?.state === "awaiting") return <Waiting line={VALUE_WORDS.onItsWay} />;
+  if (payment.data?.state === "awaiting") return <Waiting line={words.value.onItsWay} />;
   if (!delivered)
-    return <Waiting line={inFlight.target ? FRAGMENTS_PAGE_WORDS.deliveringItem : FRAGMENTS_PAGE_WORDS.delivering} />;
+    return <Waiting line={inFlight.target ? words.fragmentsPage.deliveringItem : words.fragmentsPage.delivering} />;
   const deliveredAs = inFlight.target ? inFlight.target.kind : String(inFlight.fragments);
   if (inFlight.target?.gift)
     return (
@@ -912,7 +905,7 @@ const Delivery = ({
 const Waiting = ({ line }: { line: string }) => (
   <div className="flex flex-col gap-2" data-checkout-waiting>
     <AppNotice line={line} />
-    <p className="shop-wallet-note">{FRAGMENTS_PAGE_WORDS.safeToClose}</p>
+    <p className="shop-wallet-note">{words.fragmentsPage.safeToClose}</p>
   </div>
 );
 

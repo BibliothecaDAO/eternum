@@ -3,10 +3,10 @@ import { readUntil } from "./wait.mjs";
 import { balanceChange } from "./lab-answers.mjs";
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 
-const PRODUCTION = `[role="dialog"][aria-label="${wordAt("PRODUCTION")}"]`;
-const MANUAL_PRODUCTION = wordAt("PRODUCTION_WORDS.manual");
-const KNIGHT_AMOUNT = `${PRODUCTION} input[aria-label^="${wordTemplateAt("PRODUCTION_WORDS.amountOf", ["Knight"])}"]`;
-const TRANSFER = `[role="dialog"][aria-label="${wordAt("TRANSFER")}"]`;
+const PRODUCTION = `[role="dialog"][aria-label="${wordAt("productionWord")}"]`;
+const MANUAL_PRODUCTION = wordAt("production.manual");
+const KNIGHT_AMOUNT = `${PRODUCTION} input[aria-label^="${wordTemplateAt("production.amountOf", ["Knight"])}"]`;
+const TRANSFER = `[role="dialog"][aria-label="${wordAt("transfer")}"]`;
 
 /** The existing production and delivery windows, driven through their controls and checked against their recorded commands and replies. */
 export const ECONOMY_STEPS = [
@@ -14,7 +14,7 @@ export const ECONOMY_STEPS = [
     name: "produce-knights",
     watchMs: 0,
     play: async ({ browser, owner }) => {
-      browser.click(wordAt("PRODUCTION"));
+      browser.click(wordAt("productionWord"));
       await until(owner, () => browser.read(`Boolean(document.querySelector('${PRODUCTION}'))`));
       if (
         browser.read(
@@ -26,7 +26,7 @@ export const ECONOMY_STEPS = [
       await until(owner, () => browser.read(`Boolean(document.querySelector('${KNIGHT_AMOUNT}'))`));
       browser.run(["fill", KNIGHT_AMOUNT, "30"]);
       const preview = textOf(browser, PRODUCTION);
-      await clickButton(browser, owner, `${PRODUCTION} button`, wordAt("PRODUCTION_WORDS.start"));
+      await clickButton(browser, owner, `${PRODUCTION} button`, wordAt("production.start"));
       const sent = await until(owner, () => command(browser, "BurnResourceForResourceProduction"));
       return { preview, sent, shown: textOf(browser, PRODUCTION) };
     },
@@ -48,7 +48,7 @@ export const ECONOMY_STEPS = [
     watchMs: 0,
     play: async ({ browser, owner }) => {
       browser.run(["click", `${PRODUCTION} button[aria-label="Close"]`]);
-      browser.click(wordAt("TRANSFER"));
+      browser.click(wordAt("transfer"));
       await until(owner, () =>
         browser.read(
           `Boolean(document.querySelector('${TRANSFER} section[aria-label="Send to"] [role="tabpanel"] button'))`,
@@ -59,7 +59,7 @@ export const ECONOMY_STEPS = [
       const preview = textOf(browser, TRANSFER);
       await clickButton(browser, owner, `${TRANSFER} button`, "Send 1 good");
       const sent = await until(owner, () => command(browser, "SendResources"));
-      browser.run(["find", "role", "tab", "click", "--name", wordAt("TRANSFER_WINDOW_WORDS.arrivals")]);
+      browser.run(["find", "role", "tab", "click", "--name", wordAt("transferWindow.arrivals")]);
       const arrivalText = await until(owner, () => {
         const text = textOf(browser, `${TRANSFER} [role="tabpanel"][aria-label="arrivals"]`);
         return /50/.test(text) ? text : null;

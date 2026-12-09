@@ -5,7 +5,7 @@ import { isTestnetSolanaPaymentCluster, type AllowedSolanaPaymentCluster } from 
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { AppButton, AppFigure, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
-import { FRAGMENTS_PAGE_WORDS, WALLET_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { CheckoutFailure, type CheckoutStep } from "./checkout-failure";
 import { EXTERNAL_PAY_TOKEN_ICONS, PayTokenPicker, PayingFrom } from "./external-pay-tokens";
@@ -92,10 +92,10 @@ export const SolanaPayment = ({
   return (
     <AppPanel
       icon={WALLET_FAMILY_MARKS.solana}
-      title={FRAGMENTS_PAGE_WORDS.solanaHeading(isTestnetSolanaPaymentCluster(cluster))}
+      title={words.fragmentsPage.solanaHeading(isTestnetSolanaPaymentCluster(cluster))}
     >
       <div className="flex flex-col gap-3" data-solana-checkout>
-        <AppFigure tone="gold" value={FRAGMENTS_PAGE_WORDS.price(summary.cents)} label={summary.label} />
+        <AppFigure tone="gold" value={words.fragmentsPage.price(summary.cents)} label={summary.label} />
         <PayingFrom
           wallet={wallet.meta.name}
           address={wallet.address}
@@ -109,7 +109,7 @@ export const SolanaPayment = ({
           iconOf={({ key }) => EXTERNAL_PAY_TOKEN_ICONS[key]}
           onChoose={setToken}
         />
-        {refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />}
+        {refusal && <AppNotice tone="warn" line={words.fragmentsPage.refused[refusal]} />}
         {failure && !refusal && <CheckoutFailure step={failure.step} error={failure.error} retry={press} />}
         <div className="flex flex-wrap gap-2">
           <AppButton
@@ -118,10 +118,10 @@ export const SolanaPayment = ({
             icon={EXTERNAL_PAY_TOKEN_ICONS[token.key]}
             data-external-pay={token.key}
             disabled={stage !== "idle"}
-            busy={stage === "sending" ? WALLET_WORDS.checkWallet : undefined}
+            busy={stage === "sending" ? words.wallet.checkWallet : undefined}
             onClick={press}
           >
-            {FRAGMENTS_PAGE_WORDS.payIn(summary.cents, token.symbol)}
+            {words.fragmentsPage.payIn(summary.cents, token.symbol)}
           </AppButton>
           <AppButton kind="quiet" onClick={onCancel}>
             {cancelCheckoutLabel(target)}

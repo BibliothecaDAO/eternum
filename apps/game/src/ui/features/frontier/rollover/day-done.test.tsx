@@ -21,15 +21,7 @@ import { seasonThanksRows } from "@/testing/frontier/season-thanks-scenario";
 import { SEASON_THANKS } from "@realms-world/identity";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { WhatsNewPopupCard } from "../whats-new-popup";
-import {
-  DAY_SHARE_WORDS,
-  DAY_TOTALS_UNKNOWN,
-  NEWS_WORDS,
-  NOT_NOW,
-  SHOP_WORDS,
-  SITES_CLEARED,
-  WORDS,
-} from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /** Herald's history, answered as prod's answers it: a player's read keeps the events naming them, newest first. */
 const herald = vi.hoisted(() => ({
@@ -301,7 +293,7 @@ it("sums the player's own day 2 as prod's history holds it, not the tail of the 
 
 it("shares day 2 as its card and a post: its best moment, the numbers it moved, and the player's own link", async () => {
   await openTheGame();
-  const share = [...host.querySelectorAll("button")].find((button) => button.textContent === DAY_SHARE_WORDS.share);
+  const share = [...host.querySelectorAll("button")].find((button) => button.textContent === words.dayShare.share);
   await act(async () => share!.click());
   const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
   // A phone draws the tall cut.
@@ -311,18 +303,18 @@ it("shares day 2 as its card and a post: its best moment, the numbers it moved, 
   expect(shown.querySelector(".day-card__realm")?.textContent).toBe("Temtinos");
   // Prod's day 2: its strongest guard fell at a Beasts den.
   expect(shown.querySelector(".day-card__headline")?.textContent).toBe("Beasts cleared");
-  expect(shown.querySelector(".day-card__detail")?.textContent).toBe(DAY_SHARE_WORDS.guardBeaten("483"));
+  expect(shown.querySelector(".day-card__detail")?.textContent).toBe(words.dayShare.guardBeaten("483"));
   // It opened no chest and paid no LORDS: neither is on the card.
   expect([...shown.querySelectorAll(".day-card__haul small")].map((label) => label.textContent)).toEqual([
     "Reveals",
-    SITES_CLEARED,
+    words.sitesCleared,
     "Labor",
     "Essence",
   ]);
   expect(shares.createShare).toHaveBeenCalledWith({ kind: "frontier-day", chainId: "0x1", gameId: 1, moment: 2 });
 
   // The link is made as the sheet opens; the post waits for nothing.
-  await vi.waitFor(() => expect(sheet.textContent).toContain(DAY_SHARE_WORDS.brought("12", "3")));
+  await vi.waitFor(() => expect(sheet.textContent).toContain(words.dayShare.brought("12", "3")));
   // The link unfurls as the wide cut, which a phone's sheet draws out of sight and makes into its image at once, on the
   // device: nothing is published before a way to post is pressed.
   const wide = sheet.querySelector<HTMLElement>(".day-share__out-of-sight .day-card")!;
@@ -346,7 +338,7 @@ it("shares a phone's day through its own share sheet: the card, the post's line 
   vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { canShare: () => true, share }));
   try {
     await openTheGame();
-    const open = [...host.querySelectorAll("button")].find((button) => button.textContent === DAY_SHARE_WORDS.share);
+    const open = [...host.querySelectorAll("button")].find((button) => button.textContent === words.dayShare.share);
     await act(async () => open!.click());
     const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
     const buttons = () => [...sheet.querySelectorAll<HTMLButtonElement>("button")];
@@ -381,7 +373,7 @@ it("draws a desktop's day card in the wide cut, the one its link unfurls as, and
   setViewportWidth(1440);
   try {
     await openTheGame();
-    const share = [...host.querySelectorAll("button")].find((button) => button.textContent === DAY_SHARE_WORDS.share);
+    const share = [...host.querySelectorAll("button")].find((button) => button.textContent === words.dayShare.share);
     await act(async () => share!.click());
     const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
     const cards = [...sheet.querySelectorAll<HTMLElement>(".day-card")];
@@ -413,7 +405,7 @@ it("shows a dash for each total, and says why, when the player's history no long
   }));
   herald.history = [...later, ...BEFORE_PLAYING_ON.history];
   expect(await openTheGame()).toEqual(["—Essence", "—Labor", "0Glory"]);
-  expect(host.querySelector(`${SUMMARY} [role="status"]`)?.textContent).toBe(DAY_TOTALS_UNKNOWN);
+  expect(host.querySelector(`${SUMMARY} [role="status"]`)?.textContent).toBe(words.dayTotalsUnknown);
 });
 
 it("shows a dash for each total, and says history did not answer, with Try again, when the read fails", async () => {
@@ -499,7 +491,7 @@ describe("the alerts popup, which waits for the day's end", () => {
 
 describe("the newest patch note, shown once on this device", () => {
   const newest = patchNotes[0]!;
-  const card = () => document.body.querySelector(`[role='dialog'][aria-label="${WORDS.whatsNew}"]`);
+  const card = () => document.body.querySelector(`[role='dialog'][aria-label="${words.app.whatsNew}"]`);
   const button = (word: string) => [...(card()?.querySelectorAll("button") ?? [])].find((b) => b.textContent === word)!;
   const day2Seen = () => window.localStorage.setItem(`frontier.day-done.1.${RECORDED_DAY.player}`, "2");
   const enter = async (visiting = false) => {
@@ -517,7 +509,7 @@ describe("the newest patch note, shown once on this device", () => {
     day2Seen();
     await enter();
     const shown = card()!;
-    expect(shown.textContent).toContain(NEWS_WORDS.newest(newest.title, formatContentDay(newest.date)));
+    expect(shown.textContent).toContain(words.news.newest(newest.title, formatContentDay(newest.date)));
     const changes = [...newest.modes.all, ...newest.modes.frontier];
     const byWeight = PATCH_KINDS.flatMap((kind) => changes.filter((change) => change.kind === kind)).slice(0, 3);
     expect([...shown.querySelectorAll("li")].map((row) => row.querySelector("b")?.textContent)).toEqual(
@@ -528,7 +520,7 @@ describe("the newest patch note, shown once on this device", () => {
   it("closes with Not now in one tap and stays closed when the game is entered again", async () => {
     day2Seen();
     await enter();
-    await act(async () => button(NOT_NOW).click());
+    await act(async () => button(words.notNow).click());
     expect(card()).toBeNull();
     await reload();
     expect(card()).toBeNull();
@@ -537,7 +529,7 @@ describe("the newest patch note, shown once on this device", () => {
   it("opens the full note from its button, and counts it read", async () => {
     day2Seen();
     await enter();
-    await act(async () => button(NEWS_WORDS.readAll).click());
+    await act(async () => button(words.news.readAll).click());
     expect(path).toBe(WHATS_NEW_PATH);
     await reload();
     expect(card()).toBeNull();
@@ -554,10 +546,12 @@ describe("the newest patch note, shown once on this device", () => {
       thanked?.querySelector("[data-season-thanks] > b")?.textContent,
       thanked?.querySelectorAll("li").length,
     ]).toEqual([
-      NEWS_WORDS.thanks(SEASON_THANKS.fragments, SHOP_WORDS.packs[SEASON_THANKS.packId]),
+      words.news.thanks(SEASON_THANKS.fragments, words.shop.packs[SEASON_THANKS.packId]),
       Math.min(3, newest.modes.all.length + newest.modes.frontier.length),
     ]);
-    await act(async () => [...thanked!.querySelectorAll("button")].find((b) => b.textContent === NOT_NOW)!.click());
+    await act(async () =>
+      [...thanked!.querySelectorAll("button")].find((b) => b.textContent === words.notNow)!.click(),
+    );
     await reload();
     expect(document.body.querySelector("[role='dialog'][data-standing-popup='whats-new']")).toBeNull();
   });
@@ -572,7 +566,7 @@ describe("the newest patch note, shown once on this device", () => {
     ] as never);
     day2Seen();
     await enter();
-    await act(async () => button(NOT_NOW).click());
+    await act(async () => button(words.notNow).click());
     SIGNED_IN.session.user.realmsId = second;
     try {
       await reload();
@@ -597,7 +591,7 @@ describe("the newest patch note, shown once on this device", () => {
       ),
     );
     expect(document.body.querySelector("[data-standing-popup='whats-new']")?.getAttribute("aria-label")).toBe(
-      NEWS_WORDS.seasonPlayers(512, "Spring cup"),
+      words.news.seasonPlayers(512, "Spring cup"),
     );
   });
 
@@ -800,9 +794,7 @@ describe("a device arriving in a new day", () => {
       const card = host.querySelector(DAY_1)!;
       expect([...card.querySelectorAll("[data-total]")].map((cell) => cell.textContent)).toEqual(PROD_DAY_1);
 
-      const share = [...card.querySelectorAll("button")].find(
-        (button) => button.textContent === DAY_SHARE_WORDS.share,
-      )!;
+      const share = [...card.querySelectorAll("button")].find((button) => button.textContent === words.dayShare.share)!;
       await act(async () => share.click());
       const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
       expect(sheet.querySelector(".day-share__frame .day-card__day")?.textContent).toBe("Day 1");

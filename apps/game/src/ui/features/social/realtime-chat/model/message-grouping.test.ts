@@ -2,7 +2,7 @@
 import { formatDate } from "@bibliothecadao/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { computeDateSeparators, startsRun } from "./message-grouping";
-import { TODAY, YESTERDAY } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 const at = (createdAt: string) => ({ id: createdAt, createdAt });
 /** How an older day reads: the words module's date of that UTC day. */
@@ -42,8 +42,8 @@ describe("computeDateSeparators", () => {
   it("names yesterday and today", () => {
     const separators = computeDateSeparators([at("2026-10-17T08:00:00Z"), at("2026-10-18T08:00:00Z")]);
     expect([...separators]).toEqual([
-      [0, YESTERDAY],
-      [1, TODAY],
+      [0, words.yesterday],
+      [1, words.todayWord],
     ]);
   });
 

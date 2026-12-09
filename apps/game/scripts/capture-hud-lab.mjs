@@ -429,8 +429,8 @@ const main = async () => {
         if (!drawn) missing.push(shot);
         run("screenshot", join(values.out, `${shot}.png`));
         if (name === "frontier-merge") {
-          const confirmLabel = wordTemplateAt("TRANSFER_TROOPS.mergeQuestion", ["500", "Army 3"]);
-          const merge = wordTemplateAt("TRANSFER_TROOPS.merge", ["Army 3"]);
+          const confirmLabel = wordTemplateAt("transferTroops.mergeQuestion", ["500", "Army 3"]);
+          const merge = wordTemplateAt("transferTroops.merge", ["Army 3"]);
           run("find", "role", "button", "click", "--name", merge, "--exact");
           run("wait", "--text", confirmLabel);
 
@@ -459,21 +459,21 @@ const main = async () => {
           if (
             !confirmed.reachable ||
             confirmed.question !== confirmLabel ||
-            !confirmed.ends?.includes(wordAt("TRANSFER_TROOPS.logistics").trim()) ||
+            !confirmed.ends?.includes(wordAt("transferTroops.logistics").trim()) ||
             confirmed.typed !== null ||
             confirmed.slid !== null
           ) {
             throw new Error(`${shot}: the confirmation must name the loss and replace the amount row`);
           }
           run("screenshot", join(values.out, `${shot}-confirm.png`));
-          run("find", "role", "button", "click", "--name", wordAt("CANCEL"), "--exact");
+          run("find", "role", "button", "click", "--name", wordAt("cancel"), "--exact");
           const cancelled = readSheet();
           if (cancelled.typed !== "500" || cancelled.slid !== "500") {
             throw new Error(`${shot}: cancelling the confirmation keeps the amount`);
           }
           run("focus", 'input[type="range"]');
           run("press", "ArrowLeft");
-          run("wait", "--text", wordTemplateAt("TRANSFER_TROOPS.move", ["499", "Army 3"]));
+          run("wait", "--text", wordTemplateAt("transferTroops.move", ["499", "Army 3"]));
           const partial = readSheet();
           if (partial.question !== null || partial.ends !== null) {
             throw new Error(`${shot}: sending part of the army must clear the merge's losses`);

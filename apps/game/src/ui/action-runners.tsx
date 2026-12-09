@@ -16,7 +16,7 @@ import { useConnectionStore } from "@/hooks/store/use-connection-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useFactView } from "@/hooks/use-fact-view";
 import { playerStructuresView, readFactView, resourceArrivalsView, seasonClockView } from "@/sync/fact-views";
-import { ARRIVAL_AUTOMATION_WORDS, PROVISION_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { actionFailure, toast } from "@/ui/features/event-feed/notify";
 import {
   startRealmProvisionRunner,
@@ -147,10 +147,10 @@ const ResourceArrivalAutoClaim = () => {
                   error instanceof AutomationPending ||
                   error instanceof ActionRefusedError
                 ) {
-                  toast.warning(ARRIVAL_AUTOMATION_WORDS.paused(error.message), { id: "arrival-claim-pending" });
+                  toast.warning(words.arrivalAutomation.paused(error.message), { id: "arrival-claim-pending" });
                   return;
                 }
-                actionFailure(error, ARRIVAL_AUTOMATION_WORDS.failed);
+                actionFailure(error, words.arrivalAutomation.failed);
                 lastFailureRef.current.set(arrivalKey, now);
               }
             }
@@ -158,7 +158,7 @@ const ResourceArrivalAutoClaim = () => {
         );
       } catch (error) {
         if (!signal.aborted)
-          toast.warning(error instanceof Error ? error.message : ARRIVAL_AUTOMATION_WORDS.unavailable, {
+          toast.warning(error instanceof Error ? error.message : words.arrivalAutomation.unavailable, {
             id: "arrival-claim-pending",
           });
       } finally {
@@ -261,11 +261,11 @@ const describeProvisionFailure = (
   retry: RealmProvisionRetry,
 ): string => {
   const names = realms.map((realm) => realm.name).join(", ");
-  const reason = error instanceof Error ? error.message : PROVISION_WORDS.rejected;
-  if (error instanceof AutomationPending) return PROVISION_WORDS.paused(names, reason);
+  const reason = error instanceof Error ? error.message : words.provision.rejected;
+  if (error instanceof AutomationPending) return words.provision.paused(names, reason);
   const next =
-    retry.nextAttemptInHeads === null ? PROVISION_WORDS.givingUp : PROVISION_WORDS.retryIn(retry.nextAttemptInHeads);
-  return PROVISION_WORDS.failed(names, retry.attempt, reason, next);
+    retry.nextAttemptInHeads === null ? words.provision.givingUp : words.provision.retryIn(retry.nextAttemptInHeads);
+  return words.provision.failed(names, retry.attempt, reason, next);
 };
 
 const ACTION_RUNNER_MODELS = ["SliceRules"] as const;

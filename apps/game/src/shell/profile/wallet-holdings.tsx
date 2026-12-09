@@ -1,4 +1,4 @@
-import { WALLET_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { MAINNET_TOKENS, type MainnetToken } from "@realms-world/chain";
 import { useQueries } from "@tanstack/react-query";
 
@@ -50,7 +50,7 @@ export const AddressHoldings = ({ address }: { address: string }) => {
 export const WalletHoldings = ({ reading }: { reading: HoldingsReading }) => (
   <>
     <section className="flex flex-col gap-1">
-      <span className="text-app-label text-app-muted">{WALLET_WORDS.holdings}</span>
+      <span className="text-app-label text-app-muted">{words.wallet.holdings}</span>
       {reading.holdings.map((holding) => (
         <div key={holding.key} data-wallet-holding={holding.key}>
           <AppRow

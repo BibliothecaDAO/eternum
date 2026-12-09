@@ -11,7 +11,7 @@ import { cn } from "@/ui/design-system/atoms/lib/utils";
 
 import React, { useCallback, useState } from "react";
 import { ALWAYS_SHOW_RESOURCES } from "./utils";
-import { MILITARY, RESOURCE_TABLE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 interface EntityResourceTableOldProps {
   entityId: ID | undefined;
@@ -50,7 +50,7 @@ export const EntityResourceTableOld = React.memo(
       });
     }, []);
 
-    if (!entityId || !resourceManager) return <div>{RESOURCE_TABLE_WORDS.noEntity}</div>;
+    if (!entityId || !resourceManager) return <div>{words.resourceTable.noEntity}</div>;
 
     return (
       <div className="flex flex-col gap-3">
@@ -58,12 +58,12 @@ export const EntityResourceTableOld = React.memo(
           <span className="text-hud-label text-hud-muted">Resources</span>
           <div className="flex flex-wrap items-center gap-1.5">
             <FilterToggle
-              label={RESOURCE_TABLE_WORDS.hideEmpty}
+              label={words.resourceTable.hideEmpty}
               checked={!showAllResources}
               onToggle={() => setShowAllResources((prev) => !prev)}
             />
             <FilterToggle
-              label={RESOURCE_TABLE_WORDS.producing}
+              label={words.resourceTable.producing}
               checked={showProductionOnly}
               onToggle={() => {
                 const nextValue = !showProductionOnly;
@@ -72,7 +72,7 @@ export const EntityResourceTableOld = React.memo(
               }}
             />
             <FilterToggle
-              label={MILITARY}
+              label={words.military}
               checked={showMilitaryOnly}
               onToggle={() => {
                 const nextValue = !showMilitaryOnly;

@@ -50,7 +50,7 @@ import {
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "@/ui/features/event-feed/notify";
-import { BUILD, CONSTRUCTION_WORDS, MILITARY } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 type ArmyTypeLabel = (typeof MILITARY_BUILDING_GROUP_ORDER)[number];
 type ArmyGroup = {
@@ -74,12 +74,12 @@ type ResourceTierGroup = {
 const RESOURCE_TIER_GROUPS: ResourceTierGroup[] = [
   {
     tier: 1,
-    label: CONSTRUCTION_WORDS.basicTier,
+    label: words.construction.basicTier,
     slots: [{ resourceId: ResourcesIds.Wood }, { resourceId: ResourcesIds.Coal }, { resourceId: ResourcesIds.Copper }],
   },
   {
     tier: 2,
-    label: CONSTRUCTION_WORDS.troopTier,
+    label: words.construction.troopTier,
     slots: [
       {
         resourceId: ResourcesIds.Gold,
@@ -97,7 +97,7 @@ const RESOURCE_TIER_GROUPS: ResourceTierGroup[] = [
   },
   {
     tier: 3,
-    label: CONSTRUCTION_WORDS.eliteTier,
+    label: words.construction.eliteTier,
     slots: [
       {
         resourceId: ResourcesIds.Dragonhide,
@@ -258,7 +258,7 @@ export const SelectPreviewBuildingMenu = ({ entityId }: { entityId: number }) =>
   const handleDestroyBuilding = useCallback(
     async (target: { type: BuildingType; resource?: ResourcesIds }) => {
       if (!realm?.position) {
-        toast.error(CONSTRUCTION_WORDS.selectRealmToDestroy);
+        toast.error(words.construction.selectRealmToDestroy);
         return;
       }
 
@@ -269,7 +269,7 @@ export const SelectPreviewBuildingMenu = ({ entityId }: { entityId: number }) =>
         .existingBuildings()
         .find((building) => building.category === target.type);
       if (!existing) {
-        toast.error(CONSTRUCTION_WORDS.noneToDestroy);
+        toast.error(words.construction.noneToDestroy);
         return;
       }
       setPendingAction("destroy");
@@ -282,7 +282,7 @@ export const SelectPreviewBuildingMenu = ({ entityId }: { entityId: number }) =>
           setPreviewBuilding(null);
         }
       } catch (error) {
-        toast.failed(error, CONSTRUCTION_WORDS.destroyFailed);
+        toast.failed(error, words.construction.destroyFailed);
       } finally {
         setPendingAction(null);
       }
@@ -293,7 +293,7 @@ export const SelectPreviewBuildingMenu = ({ entityId }: { entityId: number }) =>
   const handlePauseResumeAll = useCallback(
     async (target: { type: BuildingType; resource?: ResourcesIds }) => {
       if (!realm?.position) {
-        toast.error(CONSTRUCTION_WORDS.selectRealmToManage);
+        toast.error(words.construction.selectRealmToManage);
         return;
       }
 
@@ -303,7 +303,7 @@ export const SelectPreviewBuildingMenu = ({ entityId }: { entityId: number }) =>
       const categoryBuildings = currentBuildings.filter((b) => b.category === target.type);
 
       if (categoryBuildings.length === 0) {
-        toast.error(CONSTRUCTION_WORDS.noneOfType);
+        toast.error(words.construction.noneOfType);
         return;
       }
       setPendingAction("production");
@@ -325,7 +325,7 @@ export const SelectPreviewBuildingMenu = ({ entityId }: { entityId: number }) =>
           }),
         );
       } catch (error) {
-        toast.failed(error, action === "pause" ? CONSTRUCTION_WORDS.pauseFailed : CONSTRUCTION_WORDS.resumeFailed);
+        toast.failed(error, action === "pause" ? words.construction.pauseFailed : words.construction.resumeFailed);
       } finally {
         setPendingAction(null);
       }
@@ -558,7 +558,7 @@ export const SelectPreviewBuildingMenu = ({ entityId }: { entityId: number }) =>
               onBuild: () => void handleAutoBuild({ type: item.buildingId }),
               disabled: !buildState.canBuild,
               loading: isBuildPending,
-              title: buildState.disabledReason ?? CONSTRUCTION_WORDS.buildName(item.label),
+              title: buildState.disabledReason ?? words.construction.buildName(item.label),
             },
           ] as const;
         }),
@@ -657,7 +657,7 @@ export const SelectPreviewBuildingMenu = ({ entityId }: { entityId: number }) =>
               const others = (realm?.resources ?? []).filter((id) => !slottedIds.has(id));
               if (others.length === 0) return null;
               return (
-                <HudPanel kind="section" title={CONSTRUCTION_WORDS.other} collapsible={false}>
+                <HudPanel kind="section" title={words.construction.other} collapsible={false}>
                   <div className={CARD_GRID}>
                     {others.map((resourceId) => {
                       const building = getBuildingFromResource(resourceId);
@@ -729,7 +729,7 @@ export const SelectPreviewBuildingMenu = ({ entityId }: { entityId: number }) =>
     },
     {
       key: "economic",
-      label: CONSTRUCTION_WORDS.economic,
+      label: words.construction.economic,
       component: () => (
         <div className={CARD_GRID}>
           {buildingTypes
@@ -822,10 +822,10 @@ export const SelectPreviewBuildingMenu = ({ entityId }: { entityId: number }) =>
     },
     {
       key: "military",
-      label: MILITARY,
+      label: words.military,
       component: () => {
         if (armyGroups.length === 0) {
-          return <p className="text-hud-label text-hud-muted">{CONSTRUCTION_WORDS.noMilitary}</p>;
+          return <p className="text-hud-label text-hud-muted">{words.construction.noMilitary}</p>;
         }
 
         // With the wider Build modal all three tiers fit in one row, so we
@@ -844,8 +844,8 @@ export const SelectPreviewBuildingMenu = ({ entityId }: { entityId: number }) =>
                   title={group.armyType}
                   collapsible={false}
                   cue={
-                    <span className="flex items-center gap-1" title={CONSTRUCTION_WORDS.biomeBonus}>
-                      {group.isRecommended && <HudChip tone="good">{CONSTRUCTION_WORDS.recommended}</HudChip>}
+                    <span className="flex items-center gap-1" title={words.construction.biomeBonus}>
+                      {group.isRecommended && <HudChip tone="good">{words.construction.recommended}</HudChip>}
                       <HudChip tone={bonusMultiplier > 1 ? "good" : bonusMultiplier < 1 ? "bad" : undefined}>
                         {bonusLabel}
                       </HudChip>
@@ -952,11 +952,11 @@ export const SelectPreviewBuildingMenu = ({ entityId }: { entityId: number }) =>
       {configManager.buildingCostMode === "choice" && (
         <div
           className="flex min-h-11 items-center gap-2 border-b border-hud-divider pb-2"
-          title={CONSTRUCTION_WORDS.payWithTip}
+          title={words.construction.payWithTip}
         >
-          <span className="text-hud-label text-hud-muted">{CONSTRUCTION_WORDS.payWith}</span>
+          <span className="text-hud-label text-hud-muted">{words.construction.payWith}</span>
           <span className={useSimpleCost ? "text-hud-label text-hud-cue" : "text-hud-label"}>Resources</span>
-          <HudSwitch on={useSimpleCost} label={CONSTRUCTION_WORDS.payWithLabor} onChange={setUseSimpleCost} />
+          <HudSwitch on={useSimpleCost} label={words.construction.payWithLabor} onChange={setUseSimpleCost} />
           <span className={useSimpleCost ? "text-hud-label" : "text-hud-label text-hud-cue"}>
             {resourceName(ResourcesIds.Labor, mode.id === "frontier")}
           </span>
@@ -970,10 +970,10 @@ export const SelectPreviewBuildingMenu = ({ entityId }: { entityId: number }) =>
         }}
       >
         <summary className="flex min-h-11 cursor-pointer items-center text-hud-accent underline underline-offset-4 hud-desk:hidden">
-          {CONSTRUCTION_WORDS.builtHereView}
+          {words.construction.builtHereView}
         </summary>
         <RealmBuildingSummary
-          headline={CONSTRUCTION_WORDS.builtHere}
+          headline={words.construction.builtHere}
           items={realmBuildingSummary}
           buildActions={realmBuildingSummaryActions}
         />
@@ -1162,7 +1162,7 @@ export const BuildingCard = ({
           {badge}
           <HudIconButton
             icon="info"
-            label={CONSTRUCTION_WORDS.about(buildingName)}
+            label={words.construction.about(buildingName)}
             kind="quiet"
             size="sm"
             onMouseEnter={tooltip.show}
@@ -1174,7 +1174,7 @@ export const BuildingCard = ({
         <>
           <HudIconButton
             icon="build"
-            label={BUILD}
+            label={words.build}
             kind="primary"
             size="sm"
             aria-busy={buildLoading || undefined}
@@ -1184,7 +1184,7 @@ export const BuildingCard = ({
           {onPauseResumeAll && (
             <HudIconButton
               icon={allPaused ? "play" : "pause"}
-              label={allPaused ? CONSTRUCTION_WORDS.resumeAll : CONSTRUCTION_WORDS.pauseAll}
+              label={allPaused ? words.construction.resumeAll : words.construction.pauseAll}
               size="sm"
               aria-busy={pauseResumeAllLoading || undefined}
               disabled={Boolean(pauseResumeAllDisabled)}
@@ -1195,7 +1195,7 @@ export const BuildingCard = ({
             <HudIconButton
               kind="danger"
               icon="trash"
-              label={CONSTRUCTION_WORDS.destroyBuilding}
+              label={words.construction.destroyBuilding}
               size="sm"
               aria-busy={destroyLoading || undefined}
               disabled={Boolean(destroyDisabled)}

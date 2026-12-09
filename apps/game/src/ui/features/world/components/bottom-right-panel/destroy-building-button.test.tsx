@@ -8,7 +8,7 @@ const mode = vi.hoisted(() => ({ id: "blitz" as "blitz" | "eternum" | "frontier"
 vi.mock("@/config/game-modes/use-game-mode-config", () => ({ useGameModeConfig: () => ({ id: mode.id }) }));
 
 import { DestroyBuildingButton } from "./destroy-building-button";
-import { BUILDING_PANEL_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -27,18 +27,18 @@ it.each(["blitz", "eternum"] as const)("deletes the building on one press in %s,
   mode.id = id;
   const destroy = vi.fn();
   draw("7:10:10", destroy);
-  press(BUILDING_PANEL_WORDS.delete);
+  press(words.buildingPanel.delete);
   expect(destroy).toHaveBeenCalledTimes(1);
-  expect(host.querySelector(`[aria-label="${BUILDING_PANEL_WORDS.confirmDelete}"]`)).toBeNull();
+  expect(host.querySelector(`[aria-label="${words.buildingPanel.confirmDelete}"]`)).toBeNull();
 });
 
 it("asks first in Frontier, and deletes once on OK", () => {
   mode.id = "frontier";
   const destroy = vi.fn();
   draw("7:10:10", destroy);
-  press(BUILDING_PANEL_WORDS.delete);
+  press(words.buildingPanel.delete);
   expect(destroy).not.toHaveBeenCalled();
-  press(BUILDING_PANEL_WORDS.confirmDelete);
+  press(words.buildingPanel.confirmDelete);
   expect(destroy).toHaveBeenCalledTimes(1);
 });
 
@@ -46,9 +46,9 @@ it("drops the question when another building is picked, deleting nothing", () =>
   mode.id = "frontier";
   const destroy = vi.fn();
   draw("7:10:10", destroy);
-  press(BUILDING_PANEL_WORDS.delete);
+  press(words.buildingPanel.delete);
   draw("7:11:10", destroy);
-  expect(host.querySelector(`[aria-label="${BUILDING_PANEL_WORDS.confirmDelete}"]`)).toBeNull();
+  expect(host.querySelector(`[aria-label="${words.buildingPanel.confirmDelete}"]`)).toBeNull();
   expect(destroy).not.toHaveBeenCalled();
 });
 
@@ -56,6 +56,6 @@ it("takes no press while a delete is on its way", () => {
   mode.id = "blitz";
   const destroy = vi.fn();
   draw("7:10:10", destroy, true);
-  press(BUILDING_PANEL_WORDS.delete);
+  press(words.buildingPanel.delete);
   expect(destroy).not.toHaveBeenCalled();
 });

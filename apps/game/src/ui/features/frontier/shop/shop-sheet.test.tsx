@@ -69,16 +69,7 @@ import { useInGameShopCheckoutStore, DEFAULT_FRAGMENT_BUNDLE } from "@/shell/sho
 import { ShopCodeField, ShopSheet, ShopView, type ShopViewProps } from "./shop-sheet";
 import { SHOP_TABS, type ShopTab } from "./shop-offers";
 import { ANCIENT_SEAL, formatCharge, formatDollars, STORE_PRODUCTS } from "@bibliothecadao/types";
-import {
-  CANCEL,
-  CLOSE,
-  QUEST_BONUS_HOLDERS,
-  FRAGMENTS_PAGE_WORDS,
-  INVITE_WORDS,
-  SEAL_CODE_WORDS,
-  SHOP_WORDS,
-  TRY_AGAIN,
-} from "@/ui/design-system/kit/words";
+import { words as wordTable } from "@/ui/design-system/kit/words";
 import { NATIVE_RELEASES } from "../../../../../../../deploy/release/native-release";
 
 const WELCOME_DAYS = SHOP_PACK_CONTENTS.Welcome.boostDays;
@@ -116,11 +107,11 @@ const confirmButton = (label: string) =>
   [...host.querySelectorAll<HTMLButtonElement>("[data-shop-confirm] button")].find(
     (button) => button.textContent === label,
   );
-const payFragments = (price: number) => confirmButton(SHOP_WORDS.payFragments(price));
+const payFragments = (price: number) => confirmButton(wordTable.shop.payFragments(price));
 const fragmentsPay = () => host.querySelector<HTMLButtonElement>('[data-shop-confirm] [data-shop-pay="fragments"]');
 const primaryPay = () => host.querySelector<HTMLButtonElement>("[data-shop-confirm] footer button:last-of-type");
 const pay = (price: number) => act(async () => payFragments(price)!.click());
-const cancelConfirm = () => act(() => confirmButton(CANCEL)!.click());
+const cancelConfirm = () => act(() => confirmButton(wordTable.cancel)!.click());
 const sealFor = (label: string) =>
   [...host.querySelectorAll<HTMLButtonElement>('[data-shop-confirm] [role="tab"]')].find(
     (tab) => tab.textContent === label,
@@ -128,7 +119,7 @@ const sealFor = (label: string) =>
 const sealTakesFragments = () => {
   act(() => buyCard("seal")!.click());
   const me = payFragments(PASS_PRICE) !== undefined;
-  act(() => sealFor(SHOP_WORDS.asGift).click());
+  act(() => sealFor(wordTable.shop.asGift).click());
   const gift = payFragments(PASS_PRICE) !== undefined;
   cancelConfirm();
   return { me, gift };
@@ -176,7 +167,7 @@ const view = (over: Partial<ShopViewProps>) => {
 describe("the shop", () => {
   it("opens on Featured among its three tabs, and a tab pressed shows its own offers alone", () => {
     view({ fragments: 1_500 });
-    expect(tabs().map((tab) => tab.textContent)).toEqual(SHOP_TABS.map((key) => SHOP_WORDS.tabs[key]));
+    expect(tabs().map((tab) => tab.textContent)).toEqual(SHOP_TABS.map((key) => wordTable.shop.tabs[key]));
     expect(shownPanel()).toBe("featured");
     for (const key of SHOP_TABS) {
       act(() =>
@@ -194,20 +185,22 @@ describe("the shop", () => {
     for (const perk of purchaseItems({ kind: "pack", packId: "Welcome" }, 50))
       expect(card("Welcome")?.textContent).toContain(perk.line);
     for (const perk of purchaseItems({ kind: "seal" }, 50)) expect(card("seal")?.textContent).toContain(perk.line);
-    expect(card("Welcome")?.textContent).toContain(SHOP_WORDS.oncePerSeason);
-    expect(card("seal")?.textContent).toContain(SHOP_WORDS.oncePerSeason);
+    expect(card("Welcome")?.textContent).toContain(wordTable.shop.oncePerSeason);
+    expect(card("seal")?.textContent).toContain(wordTable.shop.oncePerSeason);
     expect(card("seal")?.textContent).toContain(ANCIENT_SEAL);
     expect(text()).not.toContain("Founder");
     expect(host.querySelector("[data-shop-items]")?.closest("section")?.querySelector("h3")?.textContent).toBe(
-      SHOP_WORDS.gameSupplies,
+      wordTable.shop.gameSupplies,
     );
     expect(card("Welcome")?.querySelector("img")?.getAttribute("src")).toBe(shopPackArt("Welcome"));
     expect(card("seal")?.querySelector("img")?.getAttribute("src")).toBe(SEAL_ART_URL);
     expect(card("Welcome")?.textContent).toContain(formatDollars(packRetailCents("Welcome")));
-    expect(card("Welcome")?.textContent).toContain(SHOP_WORDS.saveBadge(packSavingsPercent("Welcome")!));
+    expect(card("Welcome")?.textContent).toContain(wordTable.shop.saveBadge(packSavingsPercent("Welcome")!));
     expect(host.querySelector("[data-code]")).not.toBeNull();
-    expect(host.querySelector('[data-shop-item="StaminaRefill"]')?.textContent).toContain(SHOP_WORDS.heldCount(2));
-    expect(host.querySelector('[data-shop-item="StaminaRefill"]')?.textContent).not.toContain(SHOP_WORDS.packCount(2));
+    expect(host.querySelector('[data-shop-item="StaminaRefill"]')?.textContent).toContain(wordTable.shop.heldCount(2));
+    expect(host.querySelector('[data-shop-item="StaminaRefill"]')?.textContent).not.toContain(
+      wordTable.shop.packCount(2),
+    );
     expect([...host.querySelectorAll("[data-shop-item]")].map((el) => el.getAttribute("data-shop-item"))).toEqual([
       ...SHOP_ITEM_KINDS,
     ]);
@@ -252,14 +245,14 @@ describe("the shop", () => {
   it("spends no Fragments on a tap: the Seal's and a supply's card ask first, showing the price, and Cancel spends nothing", () => {
     const { onBuy, onBuyItem, onDirectCheckout } = view({ fragments: 1_500 });
     act(() => buyCard("seal")!.click());
-    expect(host.querySelector("[data-shop-confirm]")?.textContent).toContain(SHOP_WORDS.pass);
+    expect(host.querySelector("[data-shop-confirm]")?.textContent).toContain(wordTable.shop.pass);
     expect(payFragments(PASS_PRICE)?.disabled).toBe(false);
-    expect(confirmButton(FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS))).toBeDefined();
+    expect(confirmButton(wordTable.fragmentsPage.pay(SEAL_PRICE_CENTS))).toBeDefined();
     cancelConfirm();
     expect(host.querySelector("[data-shop-confirm]")).toBeNull();
     for (const kind of SHOP_ITEM_KINDS) {
       act(() => buyCard(`item:${kind}`)!.click());
-      expect(host.querySelector("[data-shop-confirm]")?.textContent).toContain(SHOP_WORDS.items[kind].name);
+      expect(host.querySelector("[data-shop-confirm]")?.textContent).toContain(wordTable.shop.items[kind].name);
       expect(payFragments(SHOP_ITEM_PRICE[kind])).toBeDefined();
       cancelConfirm();
     }
@@ -268,22 +261,22 @@ describe("the shop", () => {
     expect(onDirectCheckout).not.toHaveBeenCalled();
 
     act(() => buyCard("seal")!.click());
-    act(() => confirmButton(FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS))!.click());
+    act(() => confirmButton(wordTable.fragmentsPage.pay(SEAL_PRICE_CENTS))!.click());
     expect(onDirectCheckout).toHaveBeenCalledWith({ kind: "seal" });
     expect(host.querySelector("[data-shop-confirm]")).toBeNull();
   });
 
   it("leads the Seal's confirm with its dollar price and offers its Fragments price beside it, for me, as a gift and once held", () => {
     const leadsWithDollars = () => {
-      expect(primaryPay()?.textContent).toBe(FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS));
+      expect(primaryPay()?.textContent).toBe(wordTable.fragmentsPage.pay(SEAL_PRICE_CENTS));
       expect(primaryPay()?.dataset.kind).toBe("primary");
-      expect(fragmentsPay()?.textContent).toBe(SHOP_WORDS.payFragments(PASS_PRICE));
+      expect(fragmentsPay()?.textContent).toBe(wordTable.shop.payFragments(PASS_PRICE));
       expect(fragmentsPay()?.dataset.kind).toBe("secondary");
     };
     view({ fragments: 1_500 });
     act(() => buyCard("seal")!.click());
     leadsWithDollars();
-    act(() => sealFor(SHOP_WORDS.asGift).click());
+    act(() => sealFor(wordTable.shop.asGift).click());
     leadsWithDollars();
     cancelConfirm();
 
@@ -295,13 +288,13 @@ describe("the shop", () => {
   it("asks For me or As a gift on the Seal's confirm step until the Seal is held, then sells only its gift", async () => {
     const { onBuy, onBuyGiftSeal, onDirectCheckout } = view({ fragments: 1_500 });
     act(() => buyCard("seal")!.click());
-    expect(sealFor(SHOP_WORDS.forMe).getAttribute("aria-selected")).toBe("true");
-    expect(host.querySelector("[data-shop-confirm]")?.textContent).not.toContain(SHOP_WORDS.giftNote);
-    act(() => sealFor(SHOP_WORDS.asGift).click());
-    expect(sealFor(SHOP_WORDS.asGift).getAttribute("aria-selected")).toBe("true");
-    expect(host.querySelector("[data-shop-confirm]")?.textContent).toContain(SHOP_WORDS.giftNote);
+    expect(sealFor(wordTable.shop.forMe).getAttribute("aria-selected")).toBe("true");
+    expect(host.querySelector("[data-shop-confirm]")?.textContent).not.toContain(wordTable.shop.giftNote);
+    act(() => sealFor(wordTable.shop.asGift).click());
+    expect(sealFor(wordTable.shop.asGift).getAttribute("aria-selected")).toBe("true");
+    expect(host.querySelector("[data-shop-confirm]")?.textContent).toContain(wordTable.shop.giftNote);
     expect(host.querySelector("[data-kit-sheet] [data-shop-confirm]")).toBeNull();
-    act(() => confirmButton(FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS))!.click());
+    act(() => confirmButton(wordTable.fragmentsPage.pay(SEAL_PRICE_CENTS))!.click());
     expect(onDirectCheckout).toHaveBeenLastCalledWith({ kind: "seal", gift: true });
     act(() => buyCard("seal")!.click());
     await pay(PASS_PRICE);
@@ -311,22 +304,22 @@ describe("the shop", () => {
     const held = view({ fragments: 1_500, pass: { held: true } });
     act(() => buyCard("gift:seal")!.click());
     expect(host.querySelector('[data-shop-confirm] [role="tab"]')).toBeNull();
-    expect(host.querySelector("[data-shop-confirm]")?.textContent).toContain(SHOP_WORDS.giftPass);
+    expect(host.querySelector("[data-shop-confirm]")?.textContent).toContain(wordTable.shop.giftPass);
     await pay(PASS_PRICE);
     expect(held.onBuyGiftSeal).toHaveBeenCalledOnce();
   });
 
   it("takes no second payment for the Seal, in Fragments or dollars, while one in Fragments is being sent", () => {
     for (const [sending, busy] of [
-      [{ sealPayment: { sending: "buy_gift_seal", refused: null } }, SHOP_WORDS.gifting],
-      [{ sealPayment: { sending: "buy_seal", refused: null } }, SHOP_WORDS.getting],
+      [{ sealPayment: { sending: "buy_gift_seal", refused: null } }, wordTable.shop.gifting],
+      [{ sealPayment: { sending: "buy_seal", refused: null } }, wordTable.shop.getting],
     ] as const) {
       view({ fragments: 1_500 });
       act(() => buyCard("seal")!.click());
       const { onDirectCheckout } = view({ fragments: 1_500, ...sending });
-      for (const label of [SHOP_WORDS.forMe, SHOP_WORDS.asGift]) {
+      for (const label of [wordTable.shop.forMe, wordTable.shop.asGift]) {
         act(() => sealFor(label).click());
-        const dollars = confirmButton(FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS));
+        const dollars = confirmButton(wordTable.fragmentsPage.pay(SEAL_PRICE_CENTS));
         expect(dollars?.disabled).toBe(true);
         act(() => dollars!.click());
         expect(fragmentsPay()?.disabled).toBe(true);
@@ -339,11 +332,11 @@ describe("the shop", () => {
 
   const sealConfirmHeld = (busy: string, offer: "seal" | "gift:seal" = "seal") => {
     act(() => buyCard(offer)!.click());
-    for (const label of offer === "seal" ? [SHOP_WORDS.forMe, SHOP_WORDS.asGift] : [null]) {
+    for (const label of offer === "seal" ? [wordTable.shop.forMe, wordTable.shop.asGift] : [null]) {
       if (label) act(() => sealFor(label).click());
       expect(fragmentsPay()?.disabled).toBe(true);
       expect(fragmentsPay()?.textContent).toContain(busy);
-      expect(confirmButton(FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS))?.disabled).toBe(true);
+      expect(confirmButton(wordTable.fragmentsPage.pay(SEAL_PRICE_CENTS))?.disabled).toBe(true);
     }
     cancelConfirm();
   };
@@ -352,23 +345,23 @@ describe("the shop", () => {
     let answer = () => {};
     const app = holdOnce("seal", 1, "buy_gift_seal", () => new Promise<void>((resolve) => (answer = resolve)));
     renderShop([{ model: "Fragments", key: "0xf", value: { game_id: 1, account: PLAYER, balance: "1500" } }]);
-    sealConfirmHeld(SHOP_WORDS.gifting);
+    sealConfirmHeld(wordTable.shop.gifting);
     await act(async () => {
       answer();
       await app;
     });
     act(() => buyCard("seal")!.click());
     expect(payFragments(PASS_PRICE)?.disabled).toBe(false);
-    expect(confirmButton(FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS))?.disabled).toBe(false);
+    expect(confirmButton(wordTable.fragmentsPage.pay(SEAL_PRICE_CENTS))?.disabled).toBe(false);
   });
 
   it("shows a Seal payment's refusal from the app's Shop on the game's Seal card, until a Seal payment goes through", async () => {
     await paySealOnce(1, "buy_gift_seal", () => Promise.reject(new Error("refused"))).catch(() => {});
     renderShop([{ model: "Fragments", key: "0xf", value: { game_id: 1, account: PLAYER, balance: "1500" } }]);
     const card = () => host.querySelector('[data-shop-offer="seal"]')?.textContent;
-    expect(card()).toContain(SHOP_WORDS.giftFailed);
+    expect(card()).toContain(wordTable.shop.giftFailed);
     await act(() => paySealOnce(1, "buy_seal", async () => "0x3"));
-    expect(card()).not.toContain(SHOP_WORDS.giftFailed);
+    expect(card()).not.toContain(wordTable.shop.giftFailed);
   });
 
   it("holds a Seal payment in game, and the dollar one, until it is answered, and sends it once", async () => {
@@ -385,7 +378,7 @@ describe("the shop", () => {
       payFragments(PASS_PRICE)!.click();
       await Promise.resolve();
     });
-    sealConfirmHeld(SHOP_WORDS.gifting, "gift:seal");
+    sealConfirmHeld(wordTable.shop.gifting, "gift:seal");
     act(() => buyCard("gift:seal")!.click());
     act(() => fragmentsPay()!.click());
     expect(buy_gift_seal).toHaveBeenCalledOnce();
@@ -404,10 +397,10 @@ describe("the shop", () => {
     act(() => buyCard("seal")!.click());
     expect(payFragments(PASS_PRICE)?.disabled).toBe(true);
     expect(payFragments(PASS_PRICE)?.closest("footer")).toBeNull();
-    const dollars = confirmButton(FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS));
+    const dollars = confirmButton(wordTable.fragmentsPage.pay(SEAL_PRICE_CENTS));
     expect(dollars?.disabled).toBe(false);
     expect(dollars?.closest("footer")).not.toBeNull();
-    expect(host.querySelector("[data-shop-short]")?.textContent).toBe(SHOP_WORDS.short(340, 1_000, 1_000));
+    expect(host.querySelector("[data-shop-short]")?.textContent).toBe(wordTable.shop.short(340, 1_000, 1_000));
   });
 
   it("counts the Welcome Pack's five days of quest Fragments in its value, and marks only the best pack Best value", () => {
@@ -421,7 +414,7 @@ describe("the shop", () => {
     );
     const best = [...host.querySelectorAll("[data-best]")];
     expect(best.map((el) => el.getAttribute("data-shop-pack"))).toEqual([BEST_VALUE_PACK]);
-    expect(best[0]?.textContent).toContain(SHOP_WORDS.bestValue);
+    expect(best[0]?.textContent).toContain(wordTable.shop.bestValue);
     for (const packId of REPEATABLE_SHOP_PACKS) {
       expect(packSavingsPercent(packId) ?? 0).toBeLessThanOrEqual(packSavingsPercent(BEST_VALUE_PACK) ?? 0);
     }
@@ -431,18 +424,18 @@ describe("the shop", () => {
     for (const packId of SHOP_PACK_IDS) {
       const labels = purchaseItems({ kind: "pack", packId }, 50).map(({ label, figure }) => `${figure} ${label}`);
       for (const { kind, count } of SHOP_PACK_CONTENTS[packId].items) {
-        expect(labels).toContain(`${SHOP_WORDS.packCount(count)} ${SHOP_WORDS.items[kind].name}`);
+        expect(labels).toContain(`${wordTable.shop.packCount(count)} ${wordTable.shop.items[kind].name}`);
       }
     }
     const welcome = purchaseItems({ kind: "pack", packId: "Welcome" }, 50).map(({ line }) => line);
     expect(welcome).toEqual([
-      FRAGMENTS_PAGE_WORDS.pack(nativeFragmentConstants.WELCOME_PACK_FRAGMENTS),
-      SHOP_WORDS.itemCount("StaminaRefill", nativeFragmentConstants.WELCOME_PACK_REFILLS),
-      SHOP_WORDS.itemCount("OathReroll", nativeFragmentConstants.WELCOME_PACK_REROLLS),
-      SHOP_WORDS.benefit("+50%", SHOP_WORDS.questBonus(WELCOME_DAYS)),
-      SHOP_WORDS.benefit(
+      wordTable.fragmentsPage.pack(nativeFragmentConstants.WELCOME_PACK_FRAGMENTS),
+      wordTable.shop.itemCount("StaminaRefill", nativeFragmentConstants.WELCOME_PACK_REFILLS),
+      wordTable.shop.itemCount("OathReroll", nativeFragmentConstants.WELCOME_PACK_REROLLS),
+      wordTable.shop.benefit("+50%", wordTable.shop.questBonus(WELCOME_DAYS)),
+      wordTable.shop.benefit(
         `+${nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS}`,
-        SHOP_WORDS.questFragments(WELCOME_DAYS),
+        wordTable.shop.questFragments(WELCOME_DAYS),
       ),
     ]);
   });
@@ -451,14 +444,17 @@ describe("the shop", () => {
     const lines = (purchase: Parameters<typeof purchaseItems>[0]) =>
       purchaseItems(purchase, 50).map(({ line }) => line);
     expect(lines({ kind: "seal" }).slice(0, 2)).toEqual([
-      SHOP_WORDS.benefit("+50%", SHOP_WORDS.questBonus(null)),
-      SHOP_WORDS.benefit(`+${nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS}`, SHOP_WORDS.questFragments(null)),
+      wordTable.shop.benefit("+50%", wordTable.shop.questBonus(null)),
+      wordTable.shop.benefit(
+        `+${nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS}`,
+        wordTable.shop.questFragments(null),
+      ),
     ]);
     expect(lines({ kind: "pack", packId: "Welcome" }).slice(-2)).toEqual([
-      SHOP_WORDS.benefit("+50%", SHOP_WORDS.questBonus(WELCOME_DAYS)),
-      SHOP_WORDS.benefit(
+      wordTable.shop.benefit("+50%", wordTable.shop.questBonus(WELCOME_DAYS)),
+      wordTable.shop.benefit(
         `+${nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS}`,
-        SHOP_WORDS.questFragments(WELCOME_DAYS),
+        wordTable.shop.questFragments(WELCOME_DAYS),
       ),
     ]);
     expect(WELCOME_DAYS * 86_400).toBe(nativeFragmentConstants.WELCOME_PACK_BOOST_SECONDS);
@@ -467,10 +463,10 @@ describe("the shop", () => {
   it("lists a pack's contents only when it holds more than one kind of item, so a ×10 pack says ×10 once", () => {
     view({});
     const expedition = host.querySelector('[data-shop-pack="Expedition"]')?.textContent ?? "";
-    expect(expedition).toContain(SHOP_WORDS.packCount(nativeFragmentConstants.EXPEDITION_PACK_REFILLS));
+    expect(expedition).toContain(wordTable.shop.packCount(nativeFragmentConstants.EXPEDITION_PACK_REFILLS));
     for (const packId of ["Refills10", "Rerolls10", "FillRelics10"] as const) {
       const tile = host.querySelector(`[data-shop-pack="${packId}"]`)?.textContent ?? "";
-      expect(tile.split(SHOP_WORDS.packCount(10)).length - 1).toBe(1);
+      expect(tile.split(wordTable.shop.packCount(10)).length - 1).toBe(1);
     }
   });
 
@@ -483,7 +479,7 @@ describe("the shop", () => {
 
     act(() => buyCard("seal")!.click());
     expect(payFragments(PASS_PRICE)?.disabled).toBe(true);
-    act(() => confirmButton(FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS))!.click());
+    act(() => confirmButton(wordTable.fragmentsPage.pay(SEAL_PRICE_CENTS))!.click());
     expect(onDirectCheckout).toHaveBeenCalledWith({ kind: "seal" });
 
     for (const packId of REPEATABLE_SHOP_PACKS) {
@@ -523,7 +519,7 @@ describe("the shop", () => {
     useInGameShopCheckoutStore.getState().close();
     renderShop([]);
     act(() => buyCard("seal")!.click());
-    act(() => confirmButton(FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS))!.click());
+    act(() => confirmButton(wordTable.fragmentsPage.pay(SEAL_PRICE_CENTS))!.click());
     expect(host.querySelector("[data-opened]")).toBeNull();
     expect(useInGameShopCheckoutStore.getState().request).toMatchObject({
       game: { chainId: "0x1", gameId: 1 },
@@ -601,7 +597,7 @@ describe("the shop", () => {
     });
     await vi.waitFor(() =>
       expect(host.querySelector('[data-shop-bought="StaminaRefill"]')?.textContent).toBe(
-        SHOP_WORDS.itemBought("StaminaRefill"),
+        wordTable.shop.itemBought("StaminaRefill"),
       ),
     );
 
@@ -613,7 +609,7 @@ describe("the shop", () => {
       payFragments(SHOP_ITEM_PRICE.OathReroll)!.click();
       await Promise.resolve();
     });
-    expect(failed).toHaveBeenCalledWith(boom, SHOP_WORDS.itemFailed);
+    expect(failed).toHaveBeenCalledWith(boom, wordTable.shop.itemFailed);
 
     renderShop(
       [SEAL_ROW, { model: "Fragments", key: "0xf", value: { game_id: 1, account: PLAYER, balance: "1500" } }],
@@ -621,7 +617,7 @@ describe("the shop", () => {
       { buy_gift_seal },
     );
     act(() => buyCard("gift:seal")!.click());
-    expect(host.querySelector("[data-shop-confirm]")?.textContent).toContain(SHOP_WORDS.giftPass);
+    expect(host.querySelector("[data-shop-confirm]")?.textContent).toContain(wordTable.shop.giftPass);
     await act(async () => {
       payFragments(PASS_PRICE)!.click();
       await Promise.resolve();
@@ -644,12 +640,12 @@ describe("the shop", () => {
     settling.answer = refused;
     act(() => buyCard("seal")!.click());
     await act(async () => payFragments(PASS_PRICE)!.click());
-    await vi.waitFor(() => failedWith(SHOP_WORDS.passFailed));
+    await vi.waitFor(() => failedWith(wordTable.shop.passFailed));
 
     await vi.waitFor(() => expect(buyCard("item:StaminaRefill")?.disabled).toBe(false));
     await act(async () => buyCard("item:StaminaRefill")!.click());
     await act(async () => payFragments(SHOP_ITEM_PRICE.StaminaRefill)!.click());
-    await vi.waitFor(() => failedWith(SHOP_WORDS.itemFailed));
+    await vi.waitFor(() => failedWith(wordTable.shop.itemFailed));
     expect(failed).toHaveBeenCalledTimes(2);
     expect(host.querySelector("[data-shop-bought]")).toBeNull();
 
@@ -659,7 +655,7 @@ describe("the shop", () => {
     act(() => buyCard("seal")!.click());
     await act(async () => payFragments(PASS_PRICE)!.click());
     await vi.waitFor(() => expect(settling.receipt).toHaveBeenCalledWith("0x1"));
-    await vi.waitFor(() => expect(text()).not.toContain(SHOP_WORDS.passFailed));
+    await vi.waitFor(() => expect(text()).not.toContain(wordTable.shop.passFailed));
     expect(failed).toHaveBeenCalledTimes(2);
 
     const buy_gift_seal = vi.fn().mockResolvedValue({ transaction_hash: "0x2" });
@@ -675,7 +671,7 @@ describe("the shop", () => {
     });
     act(() => buyCard("gift:seal")!.click());
     await act(async () => payFragments(PASS_PRICE)!.click());
-    await vi.waitFor(() => failedWith(SHOP_WORDS.giftFailed));
+    await vi.waitFor(() => failedWith(wordTable.shop.giftFailed));
     expect(buy_gift_seal).toHaveBeenCalledOnce();
   });
 
@@ -690,13 +686,13 @@ describe("the shop", () => {
     expect(onDirectCheckout).toHaveBeenCalledWith({ kind: "pack", packId: "Expedition" });
     expect(buyCard("gift:seal")).toBeUndefined();
     act(() => buyCard("seal")!.click());
-    act(() => sealFor(SHOP_WORDS.asGift).click());
-    expect(host.querySelector("[data-shop-confirm]")?.textContent).toContain(SHOP_WORDS.giftPass);
+    act(() => sealFor(wordTable.shop.asGift).click());
+    expect(host.querySelector("[data-shop-confirm]")?.textContent).toContain(wordTable.shop.giftPass);
     await pay(PASS_PRICE);
     expect(giftBeforeHeld).toHaveBeenCalledOnce();
     const held = view({ fragments: 1_500, pass: { held: true } });
     expect(priceOf("gift:seal")).toEqual([
-      SHOP_WORDS.giftShort,
+      wordTable.shop.giftShort,
       formatCharge(PASS_PRICE),
       formatDollars(SEAL_PRICE_CENTS),
     ]);
@@ -704,7 +700,7 @@ describe("the shop", () => {
     await pay(PASS_PRICE);
     expect(held.onBuyGiftSeal).toHaveBeenCalledOnce();
     act(() => buyCard("gift:seal")!.click());
-    act(() => confirmButton(FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS))!.click());
+    act(() => confirmButton(wordTable.fragmentsPage.pay(SEAL_PRICE_CENTS))!.click());
     expect(held.onDirectCheckout).toHaveBeenCalledWith({ kind: "seal", gift: true });
     expect(SHOP_ITEM_PRICE.StaminaRefill).toBe(nativeFragmentConstants.ITEM_PRICE_STAMINA_REFILL);
     expect(SHOP_PACK_PRICE_CENTS.Refills10).toBe(nativeFragmentConstants.PACK_PRICE_REFILLS_10);
@@ -734,13 +730,16 @@ describe("the shop", () => {
       ],
     });
     expect(card("Welcome")?.hasAttribute("data-owned")).toBe(true);
-    expect(card("Welcome")?.textContent).toContain(SHOP_WORDS.owned);
+    expect(card("Welcome")?.textContent).toContain(wordTable.shop.owned);
     expect(buyCard("pack:Welcome")).toBeUndefined();
-    expect(priceOf("gift:pack:Welcome")).toEqual([SHOP_WORDS.giftShort, formatDollars(SHOP_PACK_PRICE_CENTS.Welcome)]);
+    expect(priceOf("gift:pack:Welcome")).toEqual([
+      wordTable.shop.giftShort,
+      formatDollars(SHOP_PACK_PRICE_CENTS.Welcome),
+    ]);
     act(() => buyCard("gift:pack:Welcome")!.click());
     expect(owned.onDirectCheckout).toHaveBeenLastCalledWith({ kind: "pack", packId: "Welcome", gift: true });
-    expect(host.querySelector('[data-gifted-code="GIFTABCD"]')?.textContent).toContain(SHOP_WORDS.giftCodeReady);
-    expect(host.querySelector('[data-gifted-code="GIFTDONE"]')?.textContent).toContain(SHOP_WORDS.giftCodeUsed);
+    expect(host.querySelector('[data-gifted-code="GIFTABCD"]')?.textContent).toContain(wordTable.shop.giftCodeReady);
+    expect(host.querySelector('[data-gifted-code="GIFTDONE"]')?.textContent).toContain(wordTable.shop.giftCodeUsed);
     expect(offersIn("gifts")).toEqual(["gift:pack:Welcome"]);
     expect(panel("gifts")?.querySelectorAll("[data-gifted-code]")).toHaveLength(2);
     expect(offersIn("featured")).toEqual(["seal", `pack:${BEST_VALUE_PACK}`]);
@@ -774,20 +773,20 @@ describe("the shop", () => {
       copyButton().click();
       await Promise.resolve();
     });
-    expect(copyButton().textContent).toBe(SHOP_WORDS.copyCode);
-    expect(host.querySelector("[data-gifted-codes]")?.textContent).toContain(INVITE_WORDS.copyFailed);
+    expect(copyButton().textContent).toBe(wordTable.shop.copyCode);
+    expect(host.querySelector("[data-gifted-codes]")?.textContent).toContain(wordTable.invite.copyFailed);
 
     await act(async () => {
       copyButton().click();
       await Promise.resolve();
     });
-    expect(copyButton().textContent).toBe(SHOP_WORDS.copied);
-    expect(host.querySelector("[data-gifted-codes]")?.textContent).not.toContain(INVITE_WORDS.copyFailed);
+    expect(copyButton().textContent).toBe(wordTable.shop.copied);
+    expect(host.querySelector("[data-gifted-codes]")?.textContent).not.toContain(wordTable.invite.copyFailed);
   });
 
   it("still shows what the bag holds when buying items is switched off", () => {
     view({ onBuyItem: null, bag: { StaminaRefill: 2, OathReroll: 0, FillRelics: 0 } });
-    expect(host.querySelector('[data-shop-item="StaminaRefill"]')?.textContent).toContain(SHOP_WORDS.heldCount(2));
+    expect(host.querySelector('[data-shop-item="StaminaRefill"]')?.textContent).toContain(wordTable.shop.heldCount(2));
     expect(buyCard("item:StaminaRefill")).toBeUndefined();
     expect(host.querySelector('[data-shop-item="StaminaRefill"] [data-offer-price]')).toBeNull();
     view({ onBuyItem: null });
@@ -805,15 +804,15 @@ describe("the shop", () => {
   it("prices a gap below the smallest purchase at that purchase", () => {
     view({ fragments: 990 });
     act(() => buyCard("seal")!.click());
-    expect(host.querySelector("[data-shop-short]")?.textContent).toBe(SHOP_WORDS.short(990, 100, 100));
+    expect(host.querySelector("[data-shop-short]")?.textContent).toBe(wordTable.shop.short(990, 100, 100));
   });
 
   it("tells an account whose Realm pays a smaller quest bonus what the Seal raises it to, beside the Seal's offer", () => {
-    view({ bonusNote: SHOP_WORDS.bonusRaised(QUEST_BONUS_HOLDERS.realm, 25, 50) });
-    expect(card("seal")?.textContent).toContain(SHOP_WORDS.bonusRaised(QUEST_BONUS_HOLDERS.realm, 25, 50));
+    view({ bonusNote: wordTable.shop.bonusRaised(wordTable.questBonusHolders.realm, 25, 50) });
+    expect(card("seal")?.textContent).toContain(wordTable.shop.bonusRaised(wordTable.questBonusHolders.realm, 25, 50));
     expect(priceOf("seal")).toContain(formatCharge(PASS_PRICE));
     act(() => buyCard("seal")!.click());
-    expect(host.querySelector("[data-shop-short]")?.textContent).toBe(SHOP_WORDS.short(340, 1_000, 1_000));
+    expect(host.querySelector("[data-shop-short]")?.textContent).toBe(wordTable.shop.short(340, 1_000, 1_000));
     expect(payFragments(PASS_PRICE)).toBeDefined();
   });
 
@@ -835,8 +834,8 @@ describe("the shop", () => {
   it("reads a held Ancient Seal from the account's Seal row: owned, its card sells its gift, and still a field for a Welcome code", () => {
     renderShop([SEAL_ROW]);
     expect(card("seal")?.hasAttribute("data-owned")).toBe(true);
-    expect(card("seal")?.textContent).toContain(SHOP_WORDS.owned);
-    expect(card("seal")?.textContent).not.toContain(SHOP_WORDS.oncePerSeason);
+    expect(card("seal")?.textContent).toContain(wordTable.shop.owned);
+    expect(card("seal")?.textContent).not.toContain(wordTable.shop.oncePerSeason);
     expect(buyCard("seal")).toBeUndefined();
     expect(card("seal")?.getAttribute("data-offer-buy")).toBe("gift:seal");
     expect(host.querySelector("[data-shop=code] input")).not.toBeNull();
@@ -850,7 +849,7 @@ describe("the shop", () => {
 
   it("tells the holder of a plain Realm what the Seal and the Welcome Pack raise its bonus to", () => {
     renderShop([settledRealm(42), homeOn(42, false)]);
-    const raised = SHOP_WORDS.bonusRaised(QUEST_BONUS_HOLDERS.realm, 25, 50);
+    const raised = wordTable.shop.bonusRaised(wordTable.questBonusHolders.realm, 25, 50);
     expect(card("seal")?.textContent).toContain(raised);
     expect(card("Welcome")?.textContent).toContain(raised);
     expect(buyCard("seal")).toBeDefined();
@@ -865,14 +864,16 @@ describe("the shop", () => {
   it("reads no bonus from a Realm attached to a home founded free", () => {
     for (const realm of [42, 538]) {
       renderShop([settledRealm(realm)]);
-      expect(card("seal")?.textContent).not.toContain(SHOP_WORDS.bonusRaised(QUEST_BONUS_HOLDERS.realm, 25, 50));
-      expect(card("seal")?.textContent).not.toContain(SHOP_WORDS.bonusHeld(QUEST_BONUS_HOLDERS.wonder));
+      expect(card("seal")?.textContent).not.toContain(
+        wordTable.shop.bonusRaised(wordTable.questBonusHolders.realm, 25, 50),
+      );
+      expect(card("seal")?.textContent).not.toContain(wordTable.shop.bonusHeld(wordTable.questBonusHolders.wonder));
     }
   });
 
   it("tells the holder of a home settled on a Wonder that it pays the whole bonus already", () => {
     renderShop([settledRealm(538), homeOn(538, true)]);
-    const held = SHOP_WORDS.bonusHeld(QUEST_BONUS_HOLDERS.wonder);
+    const held = wordTable.shop.bonusHeld(wordTable.questBonusHolders.wonder);
     expect(card("seal")?.textContent).toContain(held);
     expect(card("Welcome")?.textContent).toContain(held);
   });
@@ -883,7 +884,7 @@ describe("the shop", () => {
       key: "0x5e8",
       value: { game_id: 1, account: PLAYER, expires_at: 99_999_999_999 },
     };
-    const perk = SHOP_WORDS.benefit("+50%", SHOP_WORDS.questBonus(null));
+    const perk = wordTable.shop.benefit("+50%", wordTable.shop.questBonus(null));
     for (const held of [
       [],
       [welcomeDays],
@@ -899,15 +900,17 @@ describe("the shop", () => {
 
   it("tells a Seal holder on the Welcome Pack that the Seal gives its quest bonus already, and nobody without one", () => {
     renderShop([SEAL_ROW]);
-    expect(card("Welcome")?.textContent).toContain(SHOP_WORDS.bonusHeld(ANCIENT_SEAL));
+    expect(card("Welcome")?.textContent).toContain(wordTable.shop.bonusHeld(ANCIENT_SEAL));
     renderShop([]);
-    expect(card("Welcome")?.textContent).not.toContain(SHOP_WORDS.bonusHeld(ANCIENT_SEAL));
-    expect(card("Welcome")?.textContent).not.toContain(SHOP_WORDS.bonusRaised(QUEST_BONUS_HOLDERS.realm, 25, 50));
+    expect(card("Welcome")?.textContent).not.toContain(wordTable.shop.bonusHeld(ANCIENT_SEAL));
+    expect(card("Welcome")?.textContent).not.toContain(
+      wordTable.shop.bonusRaised(wordTable.questBonusHolders.realm, 25, 50),
+    );
   });
 
   it("gives no such notice on a Welcome Pack the player owns, which only offers a gift", () => {
-    view({ bonusNote: SHOP_WORDS.bonusHeld(ANCIENT_SEAL), welcomeClaimed: true });
-    expect(card("Welcome")?.textContent).not.toContain(SHOP_WORDS.bonusHeld(ANCIENT_SEAL));
+    view({ bonusNote: wordTable.shop.bonusHeld(ANCIENT_SEAL), welcomeClaimed: true });
+    expect(card("Welcome")?.textContent).not.toContain(wordTable.shop.bonusHeld(ANCIENT_SEAL));
   });
 
   it("offers only fragment-spend actions whose command bit is enabled in SliceRules.command_mask while keeping cash-only packs", () => {
@@ -925,14 +928,14 @@ describe("the shop", () => {
 
     renderShop([SEAL_ROW], ["BuyGiftSeal"]);
     expect(priceOf("gift:seal")).toEqual([
-      SHOP_WORDS.giftShort,
+      wordTable.shop.giftShort,
       formatCharge(PASS_PRICE),
       formatDollars(SEAL_PRICE_CENTS),
     ]);
     expect(host.querySelector("[data-shop-items]")).toBeNull();
 
     renderShop([SEAL_ROW], ["BuyItem"]);
-    expect(priceOf("gift:seal")).toEqual([SHOP_WORDS.giftShort, formatDollars(SEAL_PRICE_CENTS)]);
+    expect(priceOf("gift:seal")).toEqual([wordTable.shop.giftShort, formatDollars(SEAL_PRICE_CENTS)]);
 
     renderShop([], ["BuyItem"]);
     expect(priceOf("seal")).toEqual([formatDollars(SEAL_PRICE_CENTS)]);
@@ -956,11 +959,13 @@ describe("the shop", () => {
 
   it("heads the shop, open or closed, with its title and close only, whatever Fragments the player holds", () => {
     const headHoldsTitleAndClose = () => {
-      const head = document.querySelector(`[aria-label="${SHOP_WORDS.title}"] .ui-frame__head`)!;
-      expect(head.querySelector(".ui-panel__name")?.textContent).toBe(SHOP_WORDS.title);
+      const head = document.querySelector(`[aria-label="${wordTable.shop.title}"] .ui-frame__head`)!;
+      expect(head.querySelector(".ui-panel__name")?.textContent).toBe(wordTable.shop.title);
       expect(head.querySelector(".ui-panel__lead")).toBeNull();
       expect(head.querySelector(".ui-chip")).toBeNull();
-      expect([...head.querySelectorAll("button")].map((button) => button.getAttribute("aria-label"))).toEqual([CLOSE]);
+      expect([...head.querySelectorAll("button")].map((button) => button.getAttribute("aria-label"))).toEqual([
+        wordTable.close,
+      ]);
     };
     const holding = [{ model: "Fragments", key: "0x1", value: { game_id: 1, account: PLAYER, balance: "15" } }];
     renderShop(holding, false);
@@ -984,7 +989,7 @@ describe("the shop", () => {
       view({ fragments: 1_250 });
       expect(priceOf("seal")).toEqual([formatCharge(PASS_PRICE)]);
       act(() => buyCard("seal")!.click());
-      expect(confirmButton(FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS))).toBeUndefined();
+      expect(confirmButton(wordTable.fragmentsPage.pay(SEAL_PRICE_CENTS))).toBeUndefined();
       cancelConfirm();
       expect(host.querySelector("[data-code]")).not.toBeNull();
       expect(host.querySelector("[data-shop-packs]")).toBeNull();
@@ -1025,13 +1030,13 @@ describe("the shop", () => {
         input.dispatchEvent(new Event("input", { bubbles: true }));
       });
       await act(async () => submit.click());
-      await vi.waitFor(() => expect(text()).toContain(SHOP_WORDS.refused[code]));
+      await vi.waitFor(() => expect(text()).toContain(wordTable.shop.refused[code]));
       expect(text()).not.toContain(code);
-      expect(text()).not.toContain(TRY_AGAIN);
+      expect(text()).not.toContain(wordTable.tryAgain);
       expect(host.querySelector('[data-shop="code"] button[type="button"]')).toBeNull();
     }
     expect(redeemSpy).toHaveBeenCalledTimes(4);
-    expect(submit.textContent).toBe(SEAL_CODE_WORDS.redeem);
+    expect(submit.textContent).toBe(wordTable.sealCode.redeem);
   });
 
   it("lists a gift Seal's code in the game it was bought in, once its purchase is minted", async () => {
@@ -1079,15 +1084,15 @@ describe("the shop", () => {
     const field = () => host.querySelector("[data-shop=code]")?.textContent;
 
     await apply("WELC2345");
-    await vi.waitFor(() => expect(field()).toContain(TRY_AGAIN));
+    await vi.waitFor(() => expect(field()).toContain(wordTable.tryAgain));
     const tryAgain = [...host.querySelectorAll<HTMLButtonElement>("[data-shop=code] button")].find((button) =>
-      button.textContent?.includes(TRY_AGAIN),
+      button.textContent?.includes(wordTable.tryAgain),
     );
     await act(async () => tryAgain!.click());
-    await vi.waitFor(() => expect(field()).toContain(SEAL_CODE_WORDS.welcomePackGranted));
+    await vi.waitFor(() => expect(field()).toContain(wordTable.sealCode.welcomePackGranted));
     expect(host.querySelector<HTMLInputElement>("[data-shop=code] input")!.value).toBe("");
     await apply("SEAL2345");
-    await vi.waitFor(() => expect(field()).toContain(SHOP_WORDS.refused.seal_already_held));
+    await vi.waitFor(() => expect(field()).toContain(wordTable.shop.refused.seal_already_held));
   });
 
   it("updates Oath Reroll, Stamina Refill, and Fill Relics bag counts immediately after spend from NativeFactStore", () => {
@@ -1137,9 +1142,9 @@ describe("the shop", () => {
     );
 
     expect(host.querySelector("[data-bag-probe]")?.getAttribute("data-bag-probe")).toBe("2,1,3");
-    expect(host.querySelector('[data-shop-item="StaminaRefill"]')?.textContent).toContain(SHOP_WORDS.heldCount(2));
-    expect(host.querySelector('[data-shop-item="OathReroll"]')?.textContent).toContain(SHOP_WORDS.heldCount(1));
-    expect(host.querySelector('[data-shop-item="FillRelics"]')?.textContent).toContain(SHOP_WORDS.heldCount(3));
+    expect(host.querySelector('[data-shop-item="StaminaRefill"]')?.textContent).toContain(wordTable.shop.heldCount(2));
+    expect(host.querySelector('[data-shop-item="OathReroll"]')?.textContent).toContain(wordTable.shop.heldCount(1));
+    expect(host.querySelector('[data-shop-item="FillRelics"]')?.textContent).toContain(wordTable.shop.heldCount(3));
 
     act(() =>
       store.applyFacts([
@@ -1150,9 +1155,9 @@ describe("the shop", () => {
     );
 
     expect(host.querySelector("[data-bag-probe]")?.getAttribute("data-bag-probe")).toBe("1,0,2");
-    expect(host.querySelector('[data-shop-item="StaminaRefill"]')?.textContent).toContain(SHOP_WORDS.heldCount(1));
+    expect(host.querySelector('[data-shop-item="StaminaRefill"]')?.textContent).toContain(wordTable.shop.heldCount(1));
     expect(host.querySelector('[data-shop-item="OathReroll"] [data-held-count]')).toBeNull();
-    expect(host.querySelector('[data-shop-item="FillRelics"]')?.textContent).toContain(SHOP_WORDS.heldCount(2));
+    expect(host.querySelector('[data-shop-item="FillRelics"]')?.textContent).toContain(wordTable.shop.heldCount(2));
   });
 
   it("states a refill's full bar once per army each game day on a game at the current release", () => {
@@ -1163,7 +1168,7 @@ describe("the shop", () => {
     act(() =>
       store.applyFacts([{ model: "GameRelease", key: store.wireKeyOf("GameRelease", pin)!, value: current }] as never),
     );
-    expect(refill()).toContain(SHOP_WORDS.items.StaminaRefill.detail);
+    expect(refill()).toContain(wordTable.shop.items.StaminaRefill.detail);
   });
 
   it("is never opened on a game pinned at release 40, which refills 100%, then 50%, then 25%: this client refuses that game", () => {

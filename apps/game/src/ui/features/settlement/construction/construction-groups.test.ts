@@ -5,7 +5,7 @@ import { getConstructionBuildingGroups, resolveBuildingRequirements } from "./co
 import type { GameModeConfig } from "@/config/game-modes";
 
 import { configManager } from "@bibliothecadao/eternum";
-import { CONSTRUCTION_WORDS, MILITARY } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -37,7 +37,7 @@ describe("construction groups", () => {
   });
 
   it("lays the army in a grid, a troop type a column (Paladin, Knight, Archer) and a tier a row", () => {
-    const military = getConstructionBuildingGroups(mode, []).find((group) => group.label === MILITARY)!;
+    const military = getConstructionBuildingGroups(mode, []).find((group) => group.label === words.military)!;
     expect(military.grid).toEqual({
       heads: ["Stable", "Barracks", "Archery"],
       rows: [
@@ -51,7 +51,7 @@ describe("construction groups", () => {
 
   it("keeps food first, one army ordered by troop then tier, and the game mode's exclusions", () => {
     const groups = getConstructionBuildingGroups(mode, []);
-    expect(groups.map((group) => group.label)).toEqual([CONSTRUCTION_WORDS.economic, MILITARY]);
+    expect(groups.map((group) => group.label)).toEqual([words.construction.economic, words.military]);
     expect(groups[0].buildings.slice(0, 2)).toEqual([BuildingType.ResourceWheat, BuildingType.ResourceFish]);
     expect(groups[1].buildings).toEqual([
       BuildingType.ResourcePaladinT1,

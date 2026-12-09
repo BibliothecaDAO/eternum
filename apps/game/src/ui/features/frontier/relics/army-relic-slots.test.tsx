@@ -18,7 +18,7 @@ import { acceptGameSyncStoryEvent, resetGameSyncStoryEvents } from "@/hooks/stor
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { configManager, DEEP_DEPTH, readExpeditionRules } from "@bibliothecadao/eternum";
 import { RELIC_KINDS } from "@/ui/design-system/domain-icon-meaning";
-import { RELIC_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { formatShortDuration } from "@bibliothecadao/types";
 import { OpeningProvider } from "../opening/opening-context";
@@ -91,7 +91,7 @@ it("renders the 5-slot dock with Roman tier gems, active summary, and selected a
   const store = armyWithRelics();
   const rules = store.require("SliceRules", { game_id: 1 });
   const { host } = draw(store);
-  expect(host.querySelector("[data-relics-summary]")?.textContent).toBe(RELIC_WORDS.activeCount(1, 5));
+  expect(host.querySelector("[data-relics-summary]")?.textContent).toBe(words.relic.activeCount(1, 5));
   const slots = [...host.querySelectorAll("[data-relic-slot]")].map((node) => node.getAttribute("data-relic-slot"));
   expect(slots).toEqual(["Blade", "Ward", "Plunder", "StaminaRegen", "Antidote"]);
   expect(host.querySelector('[data-relic-running="Ward"]')?.textContent).toBe("30m");
@@ -102,7 +102,7 @@ it("renders the 5-slot dock with Roman tier gems, active summary, and selected a
     formatShortDuration(relicSeconds({ kind: "Antidote", rank: 3 }, rules)),
   );
   expect(host.querySelector('[data-relic-tray="Blade"]')?.textContent).toContain(
-    RELIC_WORDS.lasts(relicDuration({ kind: "Blade", rank: 2 }, rules)),
+    words.relic.lasts(relicDuration({ kind: "Blade", rank: 2 }, rules)),
   );
   expect(host.querySelector('[data-relic-slot="Blade"] .ui-tier')?.textContent).toBe("II");
   expect(host.querySelector('[data-relic-slot="Antidote"] .ui-tier')?.textContent).toBe("III");
@@ -117,11 +117,11 @@ it("activates the selected relic kind with expected_rank and opens the tier ladd
   const { host, apply } = draw(store);
   act(() => host.querySelector<HTMLButtonElement>('[data-relic-slot="Plunder"]')!.click());
   const info = host.querySelector<HTMLButtonElement>(
-    `button[aria-label="${RELIC_WORDS.tierInfoLabel(RELIC_WORDS.kinds.Plunder)}"]`,
+    `button[aria-label="${words.relic.tierInfoLabel(words.relic.kinds.Plunder)}"]`,
   )!;
   act(() => info.click());
   const ladder = host.querySelector('[data-relic-ladder="Plunder"]');
-  expect(ladder?.textContent).toContain(RELIC_WORDS.mergeHint);
+  expect(ladder?.textContent).toContain(words.relic.mergeHint);
   expect(ladder?.querySelectorAll(".relic-ladder__row").length).toBe(nativeRuleConstants.ATTRIBUTE_CAP);
   expect(ladder?.textContent).toContain(relicDuration({ kind: "Plunder", rank: 1 }, rules));
   expect(ladder?.textContent).toContain(relicDuration({ kind: "Plunder", rank: 5 }, rules));
@@ -131,13 +131,13 @@ it("activates the selected relic kind with expected_rank and opens the tier ladd
     ] as never),
   );
   expect(host.querySelector('[data-relic-tray="Plunder"]')?.textContent).toContain(
-    RELIC_WORDS.lasts(relicDuration({ kind: "Plunder", rank: 1 }, { relic_seconds_per_rank: 450 })),
+    words.relic.lasts(relicDuration({ kind: "Plunder", rank: 1 }, { relic_seconds_per_rank: 450 })),
   );
   expect(host.querySelector('[data-relic-ladder="Plunder"]')?.textContent).toContain(
     relicDuration({ kind: "Plunder", rank: 5 }, { relic_seconds_per_rank: 450 }),
   );
   const activate = host.querySelector<HTMLButtonElement>(
-    `button[aria-label="${RELIC_WORDS.switchOn} Common ${RELIC_WORDS.kinds.Plunder}"]`,
+    `button[aria-label="${words.relic.switchOn} Common ${words.relic.kinds.Plunder}"]`,
   )!;
   await act(async () => activate.click());
   expect(apply).toHaveBeenCalledTimes(1);
@@ -190,7 +190,7 @@ it("plays the 3-beat merge upgrade moment when RelicCollected merges a matching 
   act(() => vi.advanceTimersByTime(450));
   expect(host.querySelector('[data-relic-slot="Blade"]')?.getAttribute("data-merge-beat")).toBe("3");
   expect(host.querySelector('[data-relic-collect-badge="Merged"]')?.textContent).toContain(
-    RELIC_WORDS.mergedCallout("II", "III"),
+    words.relic.mergedCallout("II", "III"),
   );
   act(() => {
     acceptGameSyncStoryEvent(
@@ -225,8 +225,8 @@ it("plays the 3-beat merge upgrade moment when RelicCollected merges a matching 
 });
 
 it.each([
-  ["Collected", 0, 2, RELIC_WORDS.outcomeCollected],
-  ["ReplacedActive", 3, 4, RELIC_WORDS.outcomeReplacedActive("III", "IV")],
+  ["Collected", 0, 2, words.relic.outcomeCollected],
+  ["ReplacedActive", 3, 4, words.relic.outcomeReplacedActive("III", "IV")],
 ] as const)("shows the carried relic receipt for %s", (outcome, previousRank, resultRank, receipt) => {
   const { host } = draw(armyWithRelics());
   act(() =>
@@ -258,7 +258,7 @@ it.each([
     ),
   );
   expect(host.querySelector(`[data-relic-collect-badge="${outcome}"]`)?.textContent).toBe(
-    `${RELIC_WORDS.kinds.Blade} · ${receipt}`,
+    `${words.relic.kinds.Blade} · ${receipt}`,
   );
 });
 
@@ -274,7 +274,7 @@ it("always shows the 5 empty relic slots on own armies with 0 relics and hides e
   ] as never);
   const { host } = draw(store as never);
   expect(host.querySelector("[data-army-relics]")).not.toBeNull();
-  expect(host.querySelector("[data-relics-summary]")?.textContent).toBe(RELIC_WORDS.activeCount(0, 5));
+  expect(host.querySelector("[data-relics-summary]")?.textContent).toBe(words.relic.activeCount(0, 5));
   const emptySlots = [...host.querySelectorAll<HTMLButtonElement>("[data-relic-slot]")];
   expect(emptySlots.map((node) => node.getAttribute("data-relic-slot"))).toEqual([
     "Blade",
@@ -287,7 +287,7 @@ it("always shows the 5 empty relic slots on own armies with 0 relics and hides e
   expect(host.querySelector("[data-relic-tray]")).toBeNull();
 
   act(() => emptySlots[0]!.click());
-  expect(host.querySelector('[data-relic-tray="Blade"]')?.textContent).toContain(RELIC_WORDS.mergeHint);
+  expect(host.querySelector('[data-relic-tray="Blade"]')?.textContent).toContain(words.relic.mergeHint);
   act(() => emptySlots[0]!.click());
   expect(host.querySelector("[data-relic-tray]")).toBeNull();
 
@@ -322,8 +322,8 @@ it("never labels a carried relic slot as Empty when SliceRules duration is not y
   const stamina = host.querySelector('[data-relic-slot="StaminaRegen"]')!;
   expect(blade.querySelector(".ui-tier")?.textContent).toBe("II");
   expect(blade.querySelector("[data-relic-empty-duration]")).toBeNull();
-  expect(blade.textContent).not.toContain(RELIC_WORDS.empty);
-  expect(stamina.querySelector("[data-relic-empty-duration]")?.textContent).toBe(RELIC_WORDS.empty);
+  expect(blade.textContent).not.toContain(words.relic.empty);
+  expect(stamina.querySelector("[data-relic-empty-duration]")?.textContent).toBe(words.relic.empty);
 });
 
 it("offers Fill Relics in one tap even when 0 relics are carried, calls use_item(FillRelics), and hides in the Deep", async () => {
@@ -344,7 +344,7 @@ it("offers Fill Relics in one tap even when 0 relics are carried, calls use_item
   ] as never);
   const { host, useItem } = draw(store as never);
   const fillButton = host.querySelector<HTMLButtonElement>("[data-held-item=FillRelics][data-held-item-press=use]");
-  expect(fillButton?.textContent).toBe(SHOP_WORDS.itemShort("FillRelics", 2));
+  expect(fillButton?.textContent).toBe(words.shop.itemShort("FillRelics", 2));
   await act(async () => fillButton!.click());
   expect(useItem).toHaveBeenCalledWith(expect.objectContaining({ itemKind: "FillRelics", explorerId: 201 }));
 
@@ -372,7 +372,7 @@ it("shows Fill ×0 with empty slots and none held, opening the shop instead of u
   const openShop = vi.fn();
   const { host, useItem } = draw(store as never, undefined, openShop);
   const zero = host.querySelector<HTMLButtonElement>("[data-held-item=FillRelics][data-held-item-press=shop]");
-  expect(zero?.textContent).toBe(SHOP_WORDS.itemShort("FillRelics", 0));
+  expect(zero?.textContent).toBe(words.shop.itemShort("FillRelics", 0));
   await act(async () => zero!.click());
   expect(openShop).toHaveBeenCalledOnce();
   expect(useItem).not.toHaveBeenCalled();
@@ -480,7 +480,7 @@ it("shows the 5 empty relic slots before FillRelics arrives and unlocks the reli
   expect((lastOpened as Set<string>).has("relic")).toBe(true);
   expect(host.querySelector("[data-army-relics]")).not.toBeNull();
   const fillButton = host.querySelector<HTMLButtonElement>("[data-held-item=FillRelics][data-held-item-press=use]");
-  expect(fillButton?.textContent).toBe(SHOP_WORDS.itemShort("FillRelics", 11));
+  expect(fillButton?.textContent).toBe(words.shop.itemShort("FillRelics", 11));
   await act(async () => fillButton!.click());
   expect(useItem).toHaveBeenCalledWith(expect.objectContaining({ itemKind: "FillRelics", explorerId: 201 }));
 });

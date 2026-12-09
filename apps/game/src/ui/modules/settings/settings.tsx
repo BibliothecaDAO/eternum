@@ -1,7 +1,7 @@
 import "./settings.css";
 
 import { pageNavigation } from "@/utils/page-navigation";
-import { PLAYER, PROFILE_WORDS, SETTINGS_WORDS, SIGN_IN_WORDS, TOP_BAR_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { AudioCategory, useAudio } from "@/audio";
 import {
@@ -50,7 +50,7 @@ export const SettingsPanel = () => {
       <MuteSwitch />
       <VideoSettings />
       <div className="ui-settings__sections">
-        <SettingsSection title={PROFILE_WORDS.notifications}>
+        <SettingsSection title={words.profile.notifications}>
           <NotificationSettings />
         </SettingsSection>
         <AppSettings onShowKeys={() => setKeys(true)} />
@@ -58,7 +58,7 @@ export const SettingsPanel = () => {
       </div>
       <footer className="ui-settings__foot">
         <HudButton kind="secondary" size="sm" onClick={() => pageNavigation.open("/")}>
-          {SETTINGS_WORDS.leaveGame}
+          {words.settings.leaveGame}
         </HudButton>
         <SignOut />
       </footer>
@@ -80,18 +80,18 @@ function ProfileHeader() {
   const guild = owner === null ? null : (getGuildFromPlayerAddress(owner, store)?.name ?? null);
   const spectating = isExplicitSpectateSession();
   const canRename = identity.status === "signed-in" && !spectating;
-  const facts = [guild, spectating && name && TOP_BAR_WORDS.asName(name)].filter(Boolean);
+  const facts = [guild, spectating && name && words.topBar.asName(name)].filter(Boolean);
   const shownName = canRename
-    ? (name ?? PROFILE_WORDS.chooseUsername)
+    ? (name ?? words.profile.chooseUsername)
     : spectating
       ? "Spectating"
       : identity.status === "loading"
         ? (name ?? "")
-        : (name ?? TOP_BAR_WORDS.notSignedIn);
+        : (name ?? words.topBar.notSignedIn);
 
   return (
     <header className="ui-settings__profile">
-      {address && <HudPortrait src={playerPortraitUrl(address, profile.portrait)} label={name ?? PLAYER} />}
+      {address && <HudPortrait src={playerPortraitUrl(address, profile.portrait)} label={name ?? words.player} />}
       <div className="min-w-0 flex-1">
         {editing ? (
           <UsernameForm name={name} onDone={() => setEditing(false)} />
@@ -107,10 +107,10 @@ function ProfileHeader() {
           kind="secondary"
           size="sm"
           icon="edit"
-          aria-label={PROFILE_WORDS.changeUsername}
+          aria-label={words.profile.changeUsername}
           onClick={() => setEditing(true)}
         >
-          {PROFILE_WORDS.name}
+          {words.profile.name}
         </HudButton>
       )}
     </header>
@@ -135,7 +135,7 @@ function UsernameForm({ name, onDone }: { name: string | null; onDone: () => voi
       await useIdentitySessionStore.getState().refresh();
       onDone();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : PROFILE_WORDS.renameFailed);
+      setError(cause instanceof Error ? cause.message : words.profile.renameFailed);
     } finally {
       setPending(false);
     }
@@ -151,7 +151,7 @@ function UsernameForm({ name, onDone }: { name: string | null; onDone: () => voi
     >
       <div className="min-w-0 flex-1">
         <HudField
-          aria-label={PROFILE_WORDS.username}
+          aria-label={words.profile.username}
           autoFocus
           value={draft}
           maxLength={31}
@@ -163,8 +163,8 @@ function UsernameForm({ name, onDone }: { name: string | null; onDone: () => voi
           }}
         />
       </div>
-      <HudButton kind="secondary" type="submit" busy={pending ? SIGN_IN_WORDS.saving : undefined}>
-        {PROFILE_WORDS.save}
+      <HudButton kind="secondary" type="submit" busy={pending ? words.signIn.saving : undefined}>
+        {words.profile.save}
       </HudButton>
       {error && (
         <div className="basis-full">
@@ -176,9 +176,9 @@ function UsernameForm({ name, onDone }: { name: string | null; onDone: () => voi
 }
 
 const VOLUMES = [
-  { label: SETTINGS_WORDS.master, icon: "volume" },
-  { label: SETTINGS_WORDS.music, icon: "music" },
-  { label: SETTINGS_WORDS.effects, icon: "notifications" },
+  { label: words.settings.master, icon: "volume" },
+  { label: words.settings.music, icon: "music" },
+  { label: words.settings.effects, icon: "notifications" },
 ] as const satisfies readonly { label: string; icon: IconMeaning }[];
 
 function VolumeSliders() {
@@ -228,8 +228,8 @@ function VolumeSlider({
 function MuteSwitch() {
   const { setMuted, audioState } = useAudio();
   return (
-    <HudSetting name={SETTINGS_WORDS.mute}>
-      <HudSwitch on={audioState?.muted ?? false} label={SETTINGS_WORDS.mute} onChange={setMuted} />
+    <HudSetting name={words.settings.mute}>
+      <HudSwitch on={audioState?.muted ?? false} label={words.settings.mute} onChange={setMuted} />
     </HudSetting>
   );
 }
@@ -253,7 +253,7 @@ function SignOut() {
   return (
     <>
       <HudButton kind="secondary" size="sm" icon="exit" busy={pending ? "Signing out…" : undefined} onClick={signOut}>
-        {PROFILE_WORDS.signOut}
+        {words.profile.signOut}
       </HudButton>
       {error && <HudNotice tone="bad" line={error} />}
     </>

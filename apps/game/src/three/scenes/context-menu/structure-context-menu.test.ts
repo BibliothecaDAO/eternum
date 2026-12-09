@@ -7,7 +7,7 @@ import type { HexEntityInfo } from "@bibliothecadao/types";
 import { openStructureContextMenu } from "./structure-context-menu";
 import { GAME_FAMILIES } from "../../../../../../config/source/common/native-preset-modes";
 import type { GameType } from "../../../../../../config/source/common/types";
-import { CONSTRUCTION_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 type Store = ReturnType<typeof realmBoard>["store"];
 
@@ -46,6 +46,6 @@ describe("the realm's map menu", () => {
   });
 
   it("keeps Construction in the modes that build from menus", () => {
-    expect(openRealmMenu("blitz")).toContain(CONSTRUCTION_WORDS.construction);
+    expect(openRealmMenu("blitz")).toContain(words.construction.construction);
   });
 });

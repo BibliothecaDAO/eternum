@@ -11,15 +11,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 
 import type { Price } from "@/ui/design-system/kit/price-faces";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
-import {
-  makes,
-  ONE_A_REALM,
-  priceRaised,
-  requiresRank,
-  startsNewArmies,
-  storesMore,
-  type RankedWords,
-} from "@/ui/design-system/kit/words";
+import { words, type RankedWords } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import { knownAmount } from "@/ui/utils/utils";
 import { plotKey, sendBuilding, useStillShowing } from "@/ui/features/settlement/construction/send-building";
@@ -184,9 +176,9 @@ export const BuildSheet = ({
   const held = (resource: number) =>
     knownAmount(getBalance(safeInteger(realm.entity_id), resource, tick, setup.store, realm.game_id).balance);
   const standing = (option: BuildOption): Refusal | undefined => {
-    if (option.standing === "built") return { reason: { kind: "failed", line: ONE_A_REALM } };
+    if (option.standing === "built") return { reason: { kind: "failed", line: words.oneARealm } };
     if (option.standing !== "open")
-      return { reason: { kind: "failed", line: requiresRank(rankName(option.standing.level)) } };
+      return { reason: { kind: "failed", line: words.requiresRank(rankName(option.standing.level)) } };
     const shortCost = option.cost.find(({ resource, amount }) => (held(resource) ?? 0) < amount);
     if (shortCost) {
       const perHour = realmPerHour(setup.store, realmId, shortCost.resource, tick);
@@ -271,16 +263,16 @@ const buildRate = (effect: Extract<BuildOption["effect"], { kind: "produces" }>)
 
 const buildingDoes = ({ effect, tier }: BuildOption): RankedWords =>
   effect.kind === "produces"
-    ? [makes(FRONTIER_STORES[madeStore(effect.resource)].word, buildRate(effect))]
+    ? [words.makes(FRONTIER_STORES[madeStore(effect.resource)].word, buildRate(effect))]
     : effect.kind === "trains"
-      ? startsNewArmies(effect.attribute, tier)
+      ? words.startsNewArmies(effect.attribute, tier)
       : effect.kind === "research"
         ? [effect.line]
-        : [storesMore(storageShare(effect.shareBps))];
+        : [words.storesMore(storageShare(effect.shareBps))];
 
 /** Why a price is above its first: the copies standing raise it. None when no copy stands yet. */
 const riseLine = (option: BuildOption): string | undefined =>
-  option.rise.times > 1 ? priceRaised(formatAmount(option.rise.standing)) : undefined;
+  option.rise.times > 1 ? words.priceRaised(formatAmount(option.rise.standing)) : undefined;
 
 const storageShare = (bps: number) => formatPercent(bps / 10_000, { signed: true });
 

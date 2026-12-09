@@ -12,16 +12,7 @@ import { AppClockChip, clockLine } from "@/ui/design-system/kit/clock-chip";
 import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
 import { paintingSources } from "@/ui/design-system/kit/paintings";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
-import {
-  COUNTDOWN_WORDS,
-  PITCH,
-  PLAY_WORDS,
-  WORDS,
-  dayEnds,
-  dayLeft,
-  gameSpeed,
-  phraseText,
-} from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { entryHref } from "../game-links";
 import { type DirectoryGame, gameRefOf } from "../herald";
@@ -37,9 +28,9 @@ type ItemVerb = { word: string; icon: IconMeaning; to: string; connectFirst?: tr
 const rehearsalVerbWord = (verb: "play" | "resume", game: DirectoryGame, lead: boolean): string => {
   if (lead || !isAccelerated(game)) {
     const name = seasonTitle(game);
-    return verb === "resume" ? COUNTDOWN_WORDS.resumeRehearsal(name) : COUNTDOWN_WORDS.playRehearsal(name);
+    return verb === "resume" ? words.countdown.resumeRehearsal(name) : words.countdown.playRehearsal(name);
   }
-  return verb === "resume" ? PLAY_WORDS.resumeRehearsal : PLAY_WORDS.joinRehearsal;
+  return verb === "resume" ? words.play.resumeRehearsal : words.play.joinRehearsal;
 };
 
 const verbOf = (item: PlayItem, signedIn: boolean, rehearsal = false, lead = false): ItemVerb | null => {
@@ -47,7 +38,7 @@ const verbOf = (item: PlayItem, signedIn: boolean, rehearsal = false, lead = fal
   switch (item.verb) {
     case "resume":
       return {
-        word: rehearsal ? rehearsalVerbWord("resume", game, lead) : WORDS.enterRealm,
+        word: rehearsal ? rehearsalVerbWord("resume", game, lead) : words.app.enterRealm,
         icon: "play",
         to: entryHref(game, "play"),
         entersGame: true,
@@ -56,13 +47,13 @@ const verbOf = (item: PlayItem, signedIn: boolean, rehearsal = false, lead = fal
       const entry = entryHref(game, "play");
       return signedIn
         ? {
-            word: rehearsal ? rehearsalVerbWord("play", game, lead) : WORDS.play,
+            word: rehearsal ? rehearsalVerbWord("play", game, lead) : words.app.play,
             icon: "play",
             to: entry,
             entersGame: true,
           }
         : {
-            word: rehearsal ? rehearsalVerbWord("play", game, lead) : WORDS.playFree,
+            word: rehearsal ? rehearsalVerbWord("play", game, lead) : words.app.playFree,
             icon: "play",
             to: entry,
             connectFirst: true,
@@ -70,7 +61,7 @@ const verbOf = (item: PlayItem, signedIn: boolean, rehearsal = false, lead = fal
           };
     }
     case "results":
-      return { word: WORDS.results, icon: "leaderboard", to: resultsHref(gameRefOf(game)) };
+      return { word: words.app.results, icon: "leaderboard", to: resultsHref(gameRefOf(game)) };
     case null:
       return null;
   }
@@ -81,9 +72,9 @@ const startOf = (item: PlayItem): string | undefined => (item.verb === "results"
 const ItemFacts = ({ item, now, firstVisit }: { item: PlayItem; now: number; firstVisit: boolean }) => {
   const { game } = item;
   if (item.verb === "results")
-    return <AppChip icon="victory">{`${PLAY_WORDS.ended} ${clockLine(null, game.clock.end_at, now)}`}</AppChip>;
+    return <AppChip icon="victory">{`${words.play.ended} ${clockLine(null, game.clock.end_at, now)}`}</AppChip>;
   if (!isGameLive(game)) return <AppClockChip prefix="starts" at={game.clock.start_main_at} now={now} />;
-  if (firstVisit) return <p className="text-app-body text-app-ink">{PITCH}</p>;
+  if (firstVisit) return <p className="text-app-body text-app-ink">{words.pitch}</p>;
   return <SeasonDay game={game} now={now} />;
 };
 
@@ -92,7 +83,7 @@ const SeasonDay = ({ game, now }: { game: DirectoryGame; now: number }) => {
   const tone = day.tone === "ember" ? "bad" : day.tone === "amber" ? "warn" : undefined;
   return (
     <AppChip icon="hourglass" tone={tone}>
-      <span role="timer">{`${phraseText(dayEnds(day.endsAt))} · ${phraseText(dayLeft(day.secondsLeft))}`}</span>
+      <span role="timer">{`${words.phraseText(words.dayEnds(day.endsAt))} · ${words.phraseText(words.dayLeft(day.secondsLeft))}`}</span>
     </AppChip>
   );
 };
@@ -186,7 +177,7 @@ const FrontierHeroCard = ({ item, now, signedIn, className }: ItemProps & { clas
               </AppChip>
             )}
             {item.game.status === "Live" && (
-              <AppChip icon="people">{formatCount(item.game.player_count, PLAY_WORDS.player)}</AppChip>
+              <AppChip icon="people">{formatCount(item.game.player_count, words.play.player)}</AppChip>
             )}
           </div>
           <h2 className="play-hero__title">
@@ -220,7 +211,7 @@ const FrontierHeroCard = ({ item, now, signedIn, className }: ItemProps & { clas
             <ItemVerbButton item={item} signedIn={signedIn} lead />
             {!item.game.error && (
               <AppButton kind="secondary" size="lg" icon="leaderboard" to="/season">
-                {WORDS.seasonRace}
+                {words.app.seasonRace}
               </AppButton>
             )}
           </div>
@@ -241,22 +232,22 @@ const rehearsalStatusLine = (item: PlayItem, now: number): string => {
     const day = directoryDay(game, now);
     const dayText = seasonDayLabel(day.day, seasonDaysOf(game));
     if (dayText !== null) parts.push(dayText);
-    parts.push(formatCount(game.player_count, PLAY_WORDS.player));
+    parts.push(formatCount(game.player_count, words.play.player));
   } else {
     parts.push(clockLine("starts", game.clock.start_main_at, now));
-    if (game.player_count > 0) parts.push(formatCount(game.player_count, PLAY_WORDS.player));
+    if (game.player_count > 0) parts.push(formatCount(game.player_count, words.play.player));
   }
   return parts.join(" · ");
 };
 
 export const RehearsalCard = ({ item, now, signedIn }: ItemProps) => {
   const { game } = item;
-  const speed = gameSpeed(game.clock_scale);
+  const speed = words.gameSpeed(game.clock_scale);
   return (
     <AppPanel
       title={seasonTitle(game)}
       icon="hourglass"
-      cue={speed ? <AppChip>{PLAY_WORDS.rehearsalBadge(speed)}</AppChip> : undefined}
+      cue={speed ? <AppChip>{words.play.rehearsalBadge(speed)}</AppChip> : undefined}
     >
       <div className="play-rehearsal" data-play-item={item.key} data-play-rehearsal>
         <p className="text-app-label text-app-muted">{rehearsalStatusLine(item, now)}</p>

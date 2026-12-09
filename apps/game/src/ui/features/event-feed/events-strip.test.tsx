@@ -80,7 +80,7 @@ import { EventLogPanel } from "./event-log-panel";
 import { QuickFeedRows, useEventsFeed } from "./quick-feed";
 import { EventsCard } from "../world/hud/events-card";
 import { HISTORY, LOG_BUTTON } from "../../../../scripts/prove-play-game.mjs";
-import { EVENTS_WORDS, HEADLINE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { InGame } from "@/testing/in-game";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
@@ -195,12 +195,12 @@ it("says so under Important before anything important has happened, and stops on
   history.push(...routineStories(2, 1_000));
   draw();
   expect(rows()).toEqual([]);
-  expect(host.textContent).toBe(EVENTS_WORDS.nothingYet);
+  expect(host.textContent).toBe(words.events.nothingYet);
 
   history.push(fight("mine", 2_000, PLAYER));
   draw();
   expect(rows()).toEqual(["mine"]);
-  expect(host.textContent).not.toContain(EVENTS_WORDS.nothingYet);
+  expect(host.textContent).not.toContain(words.events.nothingYet);
 });
 
 it("shows the game's three newest stories, newest on top, however long the clock runs on", () => {
@@ -331,8 +331,8 @@ it("shows the client's toasts above the stories, apart from their three: a notic
       {
         id: "start",
         type: "game-start",
-        title: HEADLINE_WORDS.gameBegun,
-        description: [HEADLINE_WORDS.gameBegun],
+        title: words.headline.gameBegun,
+        description: [words.headline.gameBegun],
         icon: "game-start",
         timestamp: 100_000,
       },
@@ -347,7 +347,7 @@ it("shows the client's toasts above the stories, apart from their three: a notic
     ],
   });
   draw();
-  expect(toasts()).toEqual([HEADLINE_WORDS.gameBegun, REFUSED]);
+  expect(toasts()).toEqual([words.headline.gameBegun, REFUSED]);
   expect(rows()).toEqual(["r0", "r1", "r2"]);
 });
 

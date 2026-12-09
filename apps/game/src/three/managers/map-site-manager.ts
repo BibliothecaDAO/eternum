@@ -1,6 +1,6 @@
 import { SIDE_HEX, type Side } from "@/tokens";
 import { DEEP_SITE_FACES, deepSitePlatePay } from "@/ui/features/frontier/deep/deep-site-faces";
-import { DEEP_WORDS, ownerAndAspect } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import {
   DEEP_DEPTH,
@@ -367,7 +367,7 @@ export class MapSiteManager {
   }
 
   private sitePlate(kind: DeepKind, view: DeepSiteView): StructurePlate {
-    if (!view.settled) return plainPlate(kind, DEEP_SITE_FACES[kind.key].icon, DEEP_WORDS.siteSettling);
+    if (!view.settled) return plainPlate(kind, DEEP_SITE_FACES[kind.key].icon, words.deep.siteSettling);
     if (view.holder !== 0n) return this.claimedPlate(kind, view);
     if (view.beastTroops > 0n)
       return beastPlate(
@@ -388,7 +388,7 @@ export class MapSiteManager {
       ...this.ownerSide(owner, site.aspect, name),
       name: kind.name,
       named: true,
-      owner: site.aspect ? ownerAndAspect(name, aspectName(site.aspect)) : name,
+      owner: site.aspect ? words.ownerAndAspect(name, aspectName(site.aspect)) : name,
       icon: DEEP_SITE_FACES[kind.key].icon,
       crest: site.aspect ? catalogAspectId(site.aspect) : undefined,
       guards: site.garrisons
@@ -642,7 +642,7 @@ const gatePlate = (aspect: AspectId, own: boolean): MapPlate => ({
   relation: own ? "own" : "neutral",
   name: aspectName(aspect),
   named: true,
-  owner: DEEP_WORDS.gate,
+  owner: words.deep.gate,
   icon: "portal",
   crest: aspect,
   guards: null,

@@ -10,7 +10,7 @@ import { Tooltip } from "@/ui/design-system/molecules/tooltip";
 vi.mock("@/ui/design-system/icon", () => ({ Icon: () => null }));
 
 import { ProductionStatusBadge } from "./production-status-badge";
-import { PRODUCTION_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 const ring = (props: { isProducing: boolean; timeRemainingSeconds: number | null }) => {
   const host = document.createElement("div");
@@ -44,11 +44,11 @@ describe("the resource ring", () => {
   it("says the full production in its name, while the hover names the resource only", () => {
     const named = (timeRemainingSeconds: number | null, isProducing = true) =>
       ring({ isProducing, timeRemainingSeconds }).querySelector("[role=img]")?.getAttribute("aria-label");
-    expect(named(7 * 3600 + 14 * 60)).toBe(PRODUCTION_WORDS.timeLeft("Wood", "7h 14m"));
-    expect(named(1000 * 86_400)).toBe(PRODUCTION_WORDS.timeLeft("Wood", "1000d"));
-    expect(named(Number.POSITIVE_INFINITY)).toBe(PRODUCTION_WORDS.neverRunsOut("Wood"));
-    expect(named(null)).toBe(PRODUCTION_WORDS.producingNow("Wood"));
-    expect(named(null, false)).toBe(PRODUCTION_WORDS.notProducing("Wood"));
+    expect(named(7 * 3600 + 14 * 60)).toBe(words.production.timeLeft("Wood", "7h 14m"));
+    expect(named(1000 * 86_400)).toBe(words.production.timeLeft("Wood", "1000d"));
+    expect(named(Number.POSITIVE_INFINITY)).toBe(words.production.neverRunsOut("Wood"));
+    expect(named(null)).toBe(words.production.producingNow("Wood"));
+    expect(named(null, false)).toBe(words.production.notProducing("Wood"));
   });
 
   it("shows no time while idle, without a known time, under a minute, or when production never runs out", () => {

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { HUD_SHEET, SEAT_COLOURS, seatSide } from "@/tokens";
 import { homeIcon } from "@/ui/design-system/home-icons";
-import { ownerAndAspect, SITE_OATH } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { relicRankedName } from "@/ui/features/frontier/relics/relic-catalog";
 
 import { attackOrder, buildArmyPlate, buildStructurePlate, guardsToTell } from "./map-plate-model";
@@ -149,7 +149,7 @@ describe("a map plate's facts", () => {
       20,
     );
     expect(plate.crest).toBe(3);
-    expect(plate.owner).toBe(ownerAndAspect("Astavn", aspectName(3)));
+    expect(plate.owner).toBe(words.ownerAndAspect("Astavn", aspectName(3)));
   });
 
   it("tells a Frontier army and guard by count alone: Frontier has no tiers", () => {
@@ -259,14 +259,14 @@ it("carries ranked relic and Oath labels on guarded site plates without a numeri
       owner: { address: 0n, ownerName: "", guildName: "" },
     }),
     0,
-    { label: SITE_OATH.label },
+    { label: words.siteOath.label },
   );
-  expect(wraith.reward).toBe(SITE_OATH.label);
+  expect(wraith.reward).toBe(words.siteOath.label);
   expect(wraith.holding).toBeUndefined();
   expect(plateRows(wraith).at(-1)).toEqual([
     { kind: "troops", troops: { type: "archer", tier: null, count: 5_930, beast: wraith.guards![0]!.beast } },
     { kind: "divider" },
-    { kind: "label", text: SITE_OATH.label },
+    { kind: "label", text: words.siteOath.label },
   ]);
 });
 

@@ -1,7 +1,4 @@
-import {
-  getArmyMovementFoodRequirementWarnings,
-  getArmyStaminaRequirementWarnings,
-} from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { resolveExplorerTroops, STAMINA_MODELS } from "@bibliothecadao/eternum/troop-stamina";
 import { useMemo } from "react";
@@ -46,7 +43,7 @@ export interface ArmyMovementReadiness {
   canExplore: boolean;
   hasTravelStaminaWarning: boolean;
   hasExploreStaminaWarning: boolean;
-  foodWarnings: ReturnType<typeof getArmyMovementFoodRequirementWarnings>;
+  foodWarnings: ReturnType<typeof words.getArmyMovementFoodRequirementWarnings>;
   minTravelStamina: number;
   minExploreStamina: number;
   foodBlock: FoodBlock | null;
@@ -67,8 +64,8 @@ export const deriveArmyMovementReadiness = ({
   exploreFoodCosts: ArmyFoodCosts;
   food: { wheat: number; fish: number };
 }): ArmyMovementReadiness => {
-  const foodWarnings = getArmyMovementFoodRequirementWarnings({ travelFoodCosts, exploreFoodCosts, food });
-  const { hasTravelStaminaWarning, hasExploreStaminaWarning } = getArmyStaminaRequirementWarnings({
+  const foodWarnings = words.getArmyMovementFoodRequirementWarnings({ travelFoodCosts, exploreFoodCosts, food });
+  const { hasTravelStaminaWarning, hasExploreStaminaWarning } = words.getArmyStaminaRequirementWarnings({
     currentStamina,
     minTravelStamina,
     minExploreStamina,

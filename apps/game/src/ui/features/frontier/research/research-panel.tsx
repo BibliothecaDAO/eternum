@@ -16,7 +16,7 @@ import {
 } from "@/ui/design-system/kit/hud-elements";
 import { useHudLayout, useHudTablet } from "@/hooks/helpers/use-compact-hud";
 import type { Fix } from "@/ui/design-system/kit/refusal";
-import { RESEARCH, RESEARCH_TREE, RESEARCHING, type Rank, tierNumeral } from "@/ui/design-system/kit/words";
+import { words, type Rank, tierNumeral } from "@/ui/design-system/kit/words";
 import { formatAmount, rankName } from "@bibliothecadao/types";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
@@ -60,7 +60,7 @@ export const ResearchPanel = ({
 
   return (
     <HudPage
-      label={RESEARCH}
+      label={words.research}
       icon="research"
       fills
       cue={<ResearchHeaderCue readyCount={readyCount} />}
@@ -83,7 +83,7 @@ export const ResearchPanel = ({
           onResearch={() => onResearch(node)}
         />
       ) : (
-        <div className="research-bar-idle">{RESEARCH_TREE.promptPick}</div>
+        <div className="research-bar-idle">{words.researchTree.promptPick}</div>
       )}
     </HudPage>
   );
@@ -94,15 +94,15 @@ const ResearchHeaderCue = ({ readyCount }: { readyCount: number }) => (
     <span className="research-legend" aria-hidden="true">
       <span className="research-legend__item">
         <span className="research-legend__dot" data-state="ready" />
-        <span>{RESEARCH_TREE.readyCount(readyCount)}</span>
+        <span>{words.researchTree.readyCount(readyCount)}</span>
       </span>
       <span className="research-legend__item">
         <span className="research-legend__dot" data-state="done" />
-        <span>{RESEARCH_TREE.states.done}</span>
+        <span>{words.researchTree.states.done}</span>
       </span>
       <span className="research-legend__item">
         <span className="research-legend__dot" data-state="locked" />
-        <span>{RESEARCH_TREE.states.locked}</span>
+        <span>{words.researchTree.states.locked}</span>
       </span>
     </span>
   </span>
@@ -167,7 +167,7 @@ const ResearchTreeCanvas = ({
           {desktop ? (
             <>
               <div className="research-tree__eras" data-research-eras>
-                <div className="research-era-rail-label">{RESEARCH_TREE.branchColumn}</div>
+                <div className="research-era-rail-label">{words.researchTree.branchColumn}</div>
                 {RESEARCH_ERAS.map((era) => (
                   <EraHeading key={era} era={era} currentEra={currentEra} />
                 ))}
@@ -208,7 +208,7 @@ const EraHeading = ({ era, currentEra, compact = false }: { era: number; current
     >
       <HudTier tier={(era + 1) as Rank} size={compact ? "line" : undefined} />
       <span className="research-era-head__name">{rankName(era)}</span>
-      {currentEra === era && <span className="research-era-head__current">{RESEARCH_TREE.currentEra}</span>}
+      {currentEra === era && <span className="research-era-head__current">{words.researchTree.currentEra}</span>}
       {locked && (
         <span className="research-era-head__lock" aria-hidden="true">
           <Icon name="lock" size={12} />
@@ -282,8 +282,8 @@ const ResearchTrack = ({
         <Icon name={BRANCH_ICONS[branch]} size={20} />
       </span>
       <span className="research-track__labels">
-        <span className="research-track__title">{RESEARCH_TREE.branches[branch]}</span>
-        <span className="research-track__subtitle">{RESEARCH_TREE.branchSubtitles[branch]}</span>
+        <span className="research-track__title">{words.researchTree.branches[branch]}</span>
+        <span className="research-track__subtitle">{words.researchTree.branchSubtitles[branch]}</span>
       </span>
     </div>
     {RESEARCH_ERAS.map((era) => {
@@ -352,7 +352,7 @@ const TreeNodeCard = ({ node, picked, onPick }: { node: TreeNode; picked: boolea
 };
 
 const NodeFoot = ({ node, missing }: { node: TreeNode; missing: Need | undefined }) => {
-  if (node.state === "done") return <HudDoneFoot state={RESEARCH_TREE.states.done} />;
+  if (node.state === "done") return <HudDoneFoot state={words.researchTree.states.done} />;
   return (
     <>
       <span className="research-node__foot-left">
@@ -409,11 +409,11 @@ const nodeMark = (node: TreeNode): NodeMark | undefined =>
   node.state === "done" ? "done" : node.state === "locked" && node.tier === 0 ? "locked" : undefined;
 
 const NodeBadge = ({ node, missing }: { node: TreeNode; missing: Need | undefined }) => {
-  if (node.state === "ready") return <HudStateChip word={RESEARCH_TREE.states.ready} tone="ready" />;
+  if (node.state === "ready") return <HudStateChip word={words.researchTree.states.ready} tone="ready" />;
   if (node.tier > 0) return <HudTier tier={node.tier as Rank} size="line" />;
   if (missing?.kind === "level" && node.era > 0)
-    return <HudStateChip word={RESEARCH_TREE.eraBadge(tierNumeral((node.era + 1) as Rank))} tone="calm" />;
-  return <HudStateChip word={RESEARCH_TREE.states[node.state]} tone="calm" />;
+    return <HudStateChip word={words.researchTree.eraBadge(tierNumeral((node.era + 1) as Rank))} tone="calm" />;
+  return <HudStateChip word={words.researchTree.states[node.state]} tone="calm" />;
 };
 
 const TierPips = ({ node }: { node: TreeNode }) => (
@@ -513,7 +513,7 @@ const STATE_LOOK: Record<NodeState, { icon?: IconMeaning; frame: string; text: s
 };
 
 const BRANCH_ICONS: Record<Branch, IconMeaning> = { economy: "farm", army: "barracks", castle: "spire" };
-const BRANCHES = Object.keys(RESEARCH_TREE.branches) as Branch[];
+const BRANCHES = Object.keys(words.researchTree.branches) as Branch[];
 
 export const NodeTile = ({ node, onPick }: { node: TreeNode; onPick: () => void }) => {
   const look = STATE_LOOK[node.state];
@@ -541,7 +541,7 @@ export const NodeTile = ({ node, onPick }: { node: TreeNode; onPick: () => void 
 };
 
 const tileTip = (node: TreeNode) =>
-  `${node.name} · ${node.state === "done" ? RESEARCH_TREE.states.done : RESEARCH_TREE.price(formatAmount(node.price?.essence))}`;
+  `${node.name} · ${node.state === "done" ? words.researchTree.states.done : words.researchTree.price(formatAmount(node.price?.essence))}`;
 
 const NodeActionBar = ({
   node,
@@ -579,7 +579,7 @@ const NodeActionBar = ({
           {price.length > 0 && (
             <HudPrice prices={price.map((need) => ({ of: need.kind, amount: need.need, short: !need.met }))} />
           )}
-          {node.state === "done" && <span className="text-hud-good">{RESEARCH_TREE.states.done}</span>}
+          {node.state === "done" && <span className="text-hud-good">{words.researchTree.states.done}</span>}
           {unmetNeeds.map((need) => (
             <span key={needKey(need)} data-lock-reason className="research-bar__reason text-hud-bad">
               <Icon name={needIcon(need)} size={16} />
@@ -603,11 +603,11 @@ const NodeActionBar = ({
             <HudButton
               kind="primary"
               disabled={node.state !== "ready"}
-              busy={sending ? RESEARCHING : undefined}
+              busy={sending ? words.researching : undefined}
               aria-label={researchActionName(node)}
               onClick={onResearch}
             >
-              {RESEARCH_TREE.upgrade}
+              {words.researchTree.upgrade}
             </HudButton>
           </HudActions>
         )}

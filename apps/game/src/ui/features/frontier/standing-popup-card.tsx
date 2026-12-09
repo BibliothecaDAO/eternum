@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { HudButton, HudModalLayer } from "@/ui/design-system/kit/hud-elements";
 import { type Painting, paintingSources } from "@/ui/design-system/kit/paintings";
-import { NOT_NOW } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import type { StandingPrompt } from "@/shell/standing-prompts";
 
 export const StandingPopupCard = ({
@@ -51,7 +51,7 @@ export const StandingPopupCard = ({
       </div>
       <footer className="ui-window__foot ui-actions">
         <HudButton kind="secondary" onClick={notNow}>
-          {NOT_NOW}
+          {words.notNow}
         </HudButton>
         {action}
       </footer>

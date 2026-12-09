@@ -48,7 +48,7 @@ import { configManager, setBlockTimestampSource, setEntityNameLocalStorage } fro
 import { BuildingType, siteName, TileOccupier } from "@bibliothecadao/types";
 import { transferArmies, TRANSFER_TAPPED } from "./army/transfer-fixture";
 import { useSelectionCard } from "./frontier-selection-sheet";
-import { SITE_CLEARED_WORDS, SUPPLY_POST, TRANSFER_TROOPS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /** The selection's card as the HUD draws it. */
 const FrontierSelectionSheet = (props: Parameters<typeof useSelectionCard>[0]) =>
@@ -149,12 +149,12 @@ describe("Frontier's selection sheet", () => {
           ),
         );
         const sheet = host.querySelector("[data-kit-sheet]")!;
-        expect(sheet.getAttribute("aria-label")).toBe(SUPPLY_POST.title);
+        expect(sheet.getAttribute("aria-label")).toBe(words.supplyPost.title);
         expect(sheet.querySelector(".ui-frame__head .ui-chip")?.textContent).toBe(siteName(SITE));
         expect(sheet.textContent!.split(siteName(SITE)).length - 1).toBe(1);
-        expect(sheet.textContent).toContain(SUPPLY_POST.drawsFrom);
-        expect(sheet.textContent).toContain(SUPPLY_POST.beside(1));
-        expect(sheet.textContent).not.toContain(SITE_CLEARED_WORDS.cleared("Golem"));
+        expect(sheet.textContent).toContain(words.supplyPost.drawsFrom);
+        expect(sheet.textContent).toContain(words.supplyPost.beside(1));
+        expect(sheet.textContent).not.toContain(words.siteCleared.cleared("Golem"));
         const army = store.entityOccupancy(1, 201)!;
         await act(async () => sheet.querySelector<HTMLButtonElement>("[data-supply-army]")!.click());
         expect(useUIStore.getState().mapSelection).toEqual({
@@ -213,18 +213,18 @@ describe("Frontier's selection sheet", () => {
           ),
         );
         const sheet = host.querySelector("[data-kit-sheet]")!;
-        expect(sheet.getAttribute("aria-label")).toBe(foreign ? "1,498 Knights" : SUPPLY_POST.title);
+        expect(sheet.getAttribute("aria-label")).toBe(foreign ? "1,498 Knights" : words.supplyPost.title);
         if (!foreign) expect(sheet.querySelector(".ui-frame__head .ui-chip")?.textContent).toBe(expectedName);
         expect(sheet.textContent!.split(expectedName).length - 1).toBe(1);
-        expect(host.textContent!.includes(SITE_CLEARED_WORDS.cleared("Golem"))).toBe(foreign);
-        expect(host.textContent!.includes(SUPPLY_POST.drawsFrom)).toBe(!foreign);
+        expect(host.textContent!.includes(words.siteCleared.cleared("Golem"))).toBe(foreign);
+        expect(host.textContent!.includes(words.supplyPost.drawsFrom)).toBe(!foreign);
         const close = host.querySelector<HTMLButtonElement>('button[aria-label="Close"]');
         expect(close).not.toBeNull();
         await act(async () => close!.click());
         expect(host.querySelector("[data-kit-sheet]")).toBeNull();
         await act(async () => useUIStore.getState().selectOnMap({ kind: "hex", hex: SITE_TILE }));
         expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe(
-          foreign ? "1,498 Knights" : SUPPLY_POST.title,
+          foreign ? "1,498 Knights" : words.supplyPost.title,
         );
         expect(host.querySelector("[data-kit-sheet]")!.textContent).toContain(expectedName);
         if (foreign) expect(host.querySelector("[data-site-rewards]")?.textContent).toBe("550 Labor");
@@ -272,9 +272,9 @@ describe("Frontier's selection sheet", () => {
       expect(host.querySelector("[data-kit-sheet]")).toBeNull();
       // The clear's row in the Feed selects the tile itself, as every match link does (openOnMap's "tile").
       await act(async () => useUIStore.getState().selectOnMap({ kind: "hex", hex: SITE_TILE }));
-      expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe(SUPPLY_POST.title);
+      expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe(words.supplyPost.title);
       expect(host.querySelector("[data-kit-sheet] .ui-frame__head .ui-chip")?.textContent).toBe(siteName(SITE));
-      expect(host.textContent).toContain(SUPPLY_POST.drawsFrom);
+      expect(host.textContent).toContain(words.supplyPost.drawsFrom);
     } finally {
       act(() => root.unmount());
       giveBackPositions();
@@ -351,9 +351,11 @@ it("the map's actual transfer selection shows the survivor before the player con
         </GameProvider>,
       ),
     );
-    expect(host.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe(TRANSFER_TROOPS.title);
+    expect(host.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe(words.transferTroops.title);
     const expectMergePreview = () => {
-      expect(host.querySelector('[data-transfer-loadout="bad"]')?.textContent).toContain(TRANSFER_TROOPS.logistics);
+      expect(host.querySelector('[data-transfer-loadout="bad"]')?.textContent).toContain(
+        words.transferTroops.logistics,
+      );
       expect(host.querySelector("s")).toBeNull();
       expect(host.textContent).toContain("100/180→7");
     };
@@ -365,7 +367,7 @@ it("the map's actual transfer selection shows the survivor before the player con
     await act(async () => confirm.click());
     expect(swap).not.toHaveBeenCalled();
     const dialog = host.querySelector('[role="alertdialog"]');
-    expect(dialog?.getAttribute("aria-label")).toBe(TRANSFER_TROOPS.mergeQuestion(600, "500 Knights"));
+    expect(dialog?.getAttribute("aria-label")).toBe(words.transferTroops.mergeQuestion(600, "500 Knights"));
     const final = dialog!.querySelector<HTMLButtonElement>("button:last-child")!;
     await act(async () => final.click());
     expect(swap).toHaveBeenCalledWith(

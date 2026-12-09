@@ -26,7 +26,7 @@ import { buildCaptureHeadline, buildDeepCaptureHeadline, NEWSWORTHY_CAPTURES } f
 import { DEEP_SITE_FACES } from "@/ui/features/frontier/deep/deep-site-faces";
 import { createWorldEventEntityReader } from "../story-events/world-event-entity-reader";
 import { usePlayerNames } from "@/hooks/use-player-profile";
-import { HEADLINE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 export function NewsHeadlineBridge() {
   const { setup } = useGame();
@@ -134,13 +134,13 @@ export function NewsHeadlineBridge() {
         if (!buildingName) continue;
         const structureId = safeInteger(current.structure_id);
         const structure = entityReader?.getStructure(structureId);
-        const realmName = structure?.structureName || HEADLINE_WORDS.aRealm;
+        const realmName = structure?.structureName || words.headline.aRealm;
         enqueue({
           id: `t3-building:${structureId}`,
           type: "t3-building",
           icon: "t3-building",
-          title: HEADLINE_WORDS.tierThreeTitle,
-          description: [HEADLINE_WORDS.tierThreeLine(realmName, buildingName)],
+          title: words.headline.tierThreeTitle,
+          description: [words.headline.tierThreeLine(realmName, buildingName)],
           location: structure ? { x: structure.coordX, y: structure.coordY, entityId: structureId } : undefined,
           timestamp: Date.now(),
         });
@@ -166,7 +166,7 @@ export const gameStartHeadline = (startAt: number): ThemedHeadline => ({
   id: `game-start:${startAt}`,
   type: "game-start",
   icon: "game-start",
-  title: HEADLINE_WORDS.gameBegun,
+  title: words.headline.gameBegun,
   description: [],
   timestamp: Date.now(),
 });

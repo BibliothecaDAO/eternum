@@ -1,5 +1,5 @@
 import { HudButton, HudPage } from "@/ui/design-system/kit/hud-elements";
-import { CHAT, SIGN_IN } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { GameChatMap, RealtimeChatBody, RealtimeChatTabs } from "@/ui/features/social";
 import type { ChatRoom } from "@/ui/features/social/realtime-chat/model/chat-rooms";
 import type { RefObject } from "react";
@@ -21,7 +21,7 @@ export const ChatPage = ({
   // The chat body pads its own history and composer.
   <HudPage
     ref={pane}
-    label={CHAT}
+    label={words.chatWord}
     icon="chat"
     cue={signedIn ? <RealtimeChatTabs rooms={rooms} /> : undefined}
     onClose={onClose}
@@ -34,7 +34,7 @@ export const ChatPage = ({
     ) : (
       <div className="flex flex-1 items-center justify-center p-4">
         <HudButton kind="primary" onClick={onSignIn}>
-          {SIGN_IN}
+          {words.signInWord}
         </HudButton>
       </div>
     )}

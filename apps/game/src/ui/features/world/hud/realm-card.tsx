@@ -1,10 +1,4 @@
-import {
-  automationRefusal,
-  HOLDINGS_WORDS,
-  PRODUCTION_WORDS,
-  presetLine,
-  STRUCTURE_PANEL_WORDS,
-} from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { useAutomationStore } from "@/hooks/store/use-automation-store";
@@ -48,8 +42,8 @@ export const RealmCard = ({ holding }: { holding: StructureWithMetadata | null }
   const isVillage = isVillageLikeStructureCategory(detail.structure.base.category);
   return (
     <HudPanel
-      label={HOLDINGS_WORDS.selectedHolding}
-      title={detail.structureName ?? detail.typeLabel ?? HOLDINGS_WORDS.holding}
+      label={words.holdings.selectedHolding}
+      title={detail.structureName ?? detail.typeLabel ?? words.holdings.holding}
       cue={<RenameButton entityId={entityId} />}
       className="flex min-h-0 flex-col"
       bodyClassName="min-h-0 overflow-y-auto scrollbar-thin"
@@ -72,7 +66,7 @@ const RenameButton = ({ entityId }: { entityId: ID }) => {
   return (
     <HudIconButton
       icon="edit"
-      label={HOLDINGS_WORDS.rename}
+      label={words.holdings.rename}
       kind="quiet"
       size="sm"
       onClick={() => rename(safeInteger(entityId))}
@@ -122,7 +116,7 @@ const HoldingStats = ({ holding }: { holding: StructureWithMetadata }) => {
       {tiles && (
         <span
           className="flex items-center gap-1.5"
-          data-tip={HOLDINGS_WORDS.buildingSlots(holding.buildingTilesOccupied, holding.buildingTilesTotal)}
+          data-tip={words.holdings.buildingSlots(holding.buildingTilesOccupied, holding.buildingTilesTotal)}
         >
           <Icon name="hexagon" size={16} />
           {tiles}
@@ -140,7 +134,7 @@ const AutomationSelect = ({ entityId, entityType }: { entityId: ID; entityType: 
   const ordersAllowed = useUIStore(canIssueOrders);
   if (!showAutomation) return null;
   const current = inferRealmPreset(automation);
-  const refusal = automationRefusal(ordersAllowed, hydrated);
+  const refusal = words.automationRefusal(ordersAllowed, hydrated);
   const choose = (presetId: RealmPresetId) => {
     const store = useAutomationStore.getState();
     store.upsertRealm(realmId, { entityType, presetId });
@@ -148,12 +142,12 @@ const AutomationSelect = ({ entityId, entityType }: { entityId: ID; entityType: 
   };
   return (
     <HudSelect
-      label={PRODUCTION_WORDS.automation}
+      label={words.production.automation}
       value={current}
       options={REALM_PRESETS.map((preset) => ({ value: preset.id, label: preset.label }))}
       onChange={choose}
       disabled={refusal !== null}
-      tip={refusal ?? presetLine(REALM_PRESETS.find((preset) => preset.id === current)!)}
+      tip={refusal ?? words.presetLine(REALM_PRESETS.find((preset) => preset.id === current)!)}
     />
   );
 };
@@ -203,7 +197,7 @@ const ResourceRings = ({
   const readings = useResourceReadings(resources, summary);
   const frontier = useGameModeConfig().id === "frontier";
   if (readings.length === 0)
-    return <p className="text-hud-body text-hud-muted">{STRUCTURE_PANEL_WORDS.noResourcesYet}</p>;
+    return <p className="text-hud-body text-hud-muted">{words.structurePanel.noResourcesYet}</p>;
   return (
     <ul aria-label="Resources" className="grid grid-cols-5 justify-items-center gap-y-5 pb-2 pt-2">
       {readings.map((reading) => (

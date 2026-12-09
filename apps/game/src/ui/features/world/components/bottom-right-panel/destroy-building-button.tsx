@@ -1,7 +1,7 @@
 import { useConfirmsLoss } from "@/hooks/helpers/use-confirm-for";
 import { HudButton, HudIconButton } from "@/ui/design-system/kit/hud-elements";
 import { useState } from "react";
-import { BUILDING_PANEL_WORDS, OK } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /**
  * Delete a building: one press in Blitz and Eternum, where time is of the essence; in Frontier, where a loss asks
@@ -26,17 +26,17 @@ export const DestroyBuildingButton = ({ busy, onDestroy }: { busy: boolean; onDe
       icon="trash"
       onClick={press}
       disabled={busy}
-      title={BUILDING_PANEL_WORDS.confirmDelete}
-      aria-label={BUILDING_PANEL_WORDS.confirmDelete}
+      title={words.buildingPanel.confirmDelete}
+      aria-label={words.buildingPanel.confirmDelete}
     >
-      {OK}
+      {words.ok}
     </HudButton>
   ) : (
     <HudIconButton
       kind="danger"
       icon="trash"
-      label={BUILDING_PANEL_WORDS.delete}
-      title={BUILDING_PANEL_WORDS.delete}
+      label={words.buildingPanel.delete}
+      title={words.buildingPanel.delete}
       size="sm"
       onClick={press}
       disabled={busy}

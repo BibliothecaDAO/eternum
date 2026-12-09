@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 
 import { REALMS_MARK } from "@/ui/design-system/icon-meaning";
 import { paintingSources } from "@/ui/design-system/kit/paintings";
-import { APP_STATE_WORDS, WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { appIdentity, appIdentityHtml } from "../../build/app-identity-html";
 
 const scrimBackgroundOf = (css: string, selector: string) => {
@@ -26,9 +26,9 @@ it("keeps public/404.html and index.html in step with APP_STATE_WORDS, WORDS, pa
   const viteConfig = readFileSync("vite.config.ts", "utf8");
   const doorwayCss = readFileSync("src/ui/features/game-entry/doorway/doorway-screen.css", "utf8");
   expect(notFound).toContain(`<img src="${REALMS_MARK.lettered}"`);
-  expect(notFound).toContain(`<h1>${APP_STATE_WORDS.nothingHere}</h1>`);
-  expect(notFound).toContain(`<p>${APP_STATE_WORDS.nothingHereLine}</p>`);
-  expect(notFound).toContain(`<a href="/">${WORDS.play}</a>`);
+  expect(notFound).toContain(`<h1>${words.appState.nothingHere}</h1>`);
+  expect(notFound).toContain(`<p>${words.appState.nothingHereLine}</p>`);
+  expect(notFound).toContain(`<a href="/">${words.app.play}</a>`);
   expect(indexHtml).toContain('<img src="%BOOT_LOCKUP_SRC%"');
   expect(indexHtml).toContain('src="%BOOT_MIST_SRC%"');
   expect(indexHtml).toContain('srcset="%BOOT_MIST_SRCSET%"');

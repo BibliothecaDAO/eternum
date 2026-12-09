@@ -40,7 +40,7 @@ import {
 } from "@bibliothecadao/types";
 import { useCallback, useMemo } from "react";
 
-import { TROOPS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 export const ARMY_MODELS = [
   ...STAMINA_MODELS,
@@ -222,4 +222,4 @@ const troopCount = (troops: NativeRows["ExplorerTroops"]["troops"]): number =>
   Number(troops.count / RESOURCE_PRECISION_BIGINT);
 
 export const armyName = (category: string, troops: number): string =>
-  `${formatExact(troops)} ${frontierTroopName(category, troops) ?? TROOPS}`;
+  `${formatExact(troops)} ${frontierTroopName(category, troops) ?? words.troops}`;

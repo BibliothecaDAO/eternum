@@ -72,7 +72,7 @@ const TABS_FIT = `[...document.querySelectorAll('[data-popover-panel] [role="tab
 const windowChecks = (b) => [
   {
     check: "drawn, not the error boundary",
-    ok: b.evaluate(`!document.body.innerText.includes(${JSON.stringify(wordAt("ERROR_SCREEN_WORDS.failedTitle"))})`),
+    ok: b.evaluate(`!document.body.innerText.includes(${JSON.stringify(wordAt("errorScreen.failedTitle"))})`),
   },
   { check: "no horizontal overflow", ok: b.evaluate("document.documentElement.scrollWidth <= innerWidth") },
   { check: "every tab strip fits its panel", ok: b.evaluate(TABS_FIT) },

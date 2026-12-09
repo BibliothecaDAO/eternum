@@ -1,7 +1,7 @@
 import { useGame } from "@/hooks/context/game-context";
 import { useAllInFlight } from "@/hooks/store/use-actions-in-flight";
 import type { Fix } from "@/ui/design-system/kit/refusal";
-import { RESEARCH_TREE } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
 
@@ -20,7 +20,7 @@ export const useResearchActions = (realm: NativeRows["Structure"], openNode: (ke
     try {
       await sendResearch(setup.systemCalls, account.account, realm, node.row, () => undefined);
     } catch (error) {
-      toast.failed(error, RESEARCH_TREE.sendFailed);
+      toast.failed(error, words.researchTree.sendFailed);
     }
   };
 
@@ -34,11 +34,11 @@ export const useResearchActions = (realm: NativeRows["Structure"], openNode: (ke
       case "labor":
         return undefined;
       case "level":
-        return { icon: "realm", word: RESEARCH_TREE.levelUpCastle, onFix: () => goToPlace(false) };
+        return { icon: "realm", word: words.researchTree.levelUpCastle, onFix: () => goToPlace(false) };
       case "stands":
-        return { icon: need.icon, word: RESEARCH_TREE.build(need.building), onFix: () => goToPlace(false) };
+        return { icon: need.icon, word: words.researchTree.build(need.building), onFix: () => goToPlace(false) };
       case "store":
-        return { icon: "realm", word: RESEARCH_TREE.levelUpCastle, onFix: () => goToPlace(false) };
+        return { icon: "realm", word: words.researchTree.levelUpCastle, onFix: () => goToPlace(false) };
       case "tier": {
         const opener = nodes.find((candidate) => candidate.leadsTo.includes(node.key));
         return opener && { icon: need.icon, word: opener.name, onFix: () => openNode(opener.key) };

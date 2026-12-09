@@ -1,14 +1,14 @@
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { LoadingStateKey } from "@/hooks/store/use-world-loading";
 import { HudLoading, HudPill } from "@/ui/design-system/kit/hud-elements";
-import { WORLD_LOADING_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 const WORLD_LOADING_ITEMS = [
-  { key: LoadingStateKey.Market, label: WORLD_LOADING_WORDS.market },
-  { key: LoadingStateKey.AllPlayerStructures, label: WORLD_LOADING_WORDS.structures },
-  { key: LoadingStateKey.Hyperstructure, label: WORLD_LOADING_WORDS.hyperstructures },
-  { key: LoadingStateKey.MarketHistory, label: WORLD_LOADING_WORDS.marketHistory },
-  { key: LoadingStateKey.Leaderboard, label: WORLD_LOADING_WORDS.leaderboard },
+  { key: LoadingStateKey.Market, label: words.worldLoading.market },
+  { key: LoadingStateKey.AllPlayerStructures, label: words.worldLoading.structures },
+  { key: LoadingStateKey.Hyperstructure, label: words.worldLoading.hyperstructures },
+  { key: LoadingStateKey.MarketHistory, label: words.worldLoading.marketHistory },
+  { key: LoadingStateKey.Leaderboard, label: words.worldLoading.leaderboard },
 ] as const;
 
 /** What the world is still loading, said once at the screen's foot in the sheet's loading line; nothing when done. */

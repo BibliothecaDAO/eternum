@@ -11,7 +11,7 @@ import { aspectVariables } from "@/tokens";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { AGE_LOCKUP } from "@/ui/design-system/icon-meaning";
 import { paintingSources, type Painting } from "@/ui/design-system/kit/paintings";
-import { ASPECT_STEP_WORDS, DAY, DOORWAY_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import type { DoorwayView } from "./doorway-view";
 import { EntryProgress } from "./entry-progress";
@@ -73,7 +73,7 @@ export const LoadingStage = ({
         )}
         {realm && (
           <div className="doorway-stage__identity">
-            <h1 className="doorway-stage__heading">{DOORWAY_WORDS.enteringRealm(realm.name)}</h1>
+            <h1 className="doorway-stage__heading">{words.doorway.enteringRealm(realm.name)}</h1>
             {meta && <p className="doorway-stage__meta">{meta}</p>}
           </div>
         )}
@@ -85,7 +85,7 @@ export const LoadingStage = ({
         ) : sharedPercent > 0 ? (
           <div
             role="progressbar"
-            aria-label={DOORWAY_WORDS.entering}
+            aria-label={words.doorway.entering}
             aria-valuenow={sharedPercent}
             aria-valuemin={0}
             aria-valuemax={100}
@@ -106,10 +106,10 @@ export const LoadingStage = ({
 const buildStageMeta = (aspect: AspectId | null, day: number | null, desktop: boolean): string | null => {
   const parts: string[] = [];
   if (aspect !== null) {
-    parts.push(desktop ? ASPECT_STEP_WORDS.aspectOf(aspectName(aspect)) : aspectName(aspect));
+    parts.push(desktop ? words.aspectStep.aspectOf(aspectName(aspect)) : aspectName(aspect));
   }
   if (day !== null) {
-    parts.push(`${DAY} ${day}`);
+    parts.push(`${words.day} ${day}`);
   }
   return parts.length > 0 ? parts.join(" · ") : null;
 };

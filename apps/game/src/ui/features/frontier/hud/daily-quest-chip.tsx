@@ -3,7 +3,7 @@ import "./frontier-bar.css";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { Icon } from "@/ui/design-system/icon";
-import { DAY_BANNER_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { baneBroken, DAILY_QUEST_MODELS, readDailyQuest, UNROLLED_WORLD_DAY } from "@bibliothecadao/eternum";
 import { questLine, UNKNOWN } from "@bibliothecadao/types";
@@ -41,7 +41,7 @@ export const DailyQuestChip = ({ realm }: { realm: NativeRows["Structure"] }) =>
   const target = reading ? safeInteger(reading.target) : 0;
   const standing = reading ? questStanding(reading, now) : "running";
   const look = QUEST_STANDINGS[standing];
-  const count = reading ? DAY_BANNER_WORDS.fraction(progress, target) : UNKNOWN;
+  const count = reading ? words.dayBanner.fraction(progress, target) : UNKNOWN;
   const baneLifted = reading?.bane ? baneBroken(reading.bane, now) : false;
   const undrawn = today.reading.unknown === UNROLLED_WORLD_DAY;
   const icon = bane ? bane.icon : (face?.icon ?? "hourglass");
@@ -61,15 +61,15 @@ export const DailyQuestChip = ({ realm }: { realm: NativeRows["Structure"] }) =>
         data-waits={look.waits || undefined}
         data-undrawn={undrawn || undefined}
         style={standingStyle(standing)}
-        data-tip={baneToday?.line ?? (bane ? DAY_BANNER_WORDS.baneLifted : undefined)}
+        data-tip={baneToday?.line ?? (bane ? words.dayBanner.baneLifted : undefined)}
         aria-label={
           bane
-            ? `${DAY_BANNER_WORDS.bane}: ${bane.name}`
+            ? `${words.dayBanner.bane}: ${bane.name}`
             : face
               ? `${face.name} ${count}`
               : undrawn
-                ? `${DAY_BANNER_WORDS.undrawnTitle}: ${DAY_BANNER_WORDS.undrawnPill}`
-                : DAY_BANNER_WORDS.today
+                ? `${words.dayBanner.undrawnTitle}: ${words.dayBanner.undrawnPill}`
+                : words.dayBanner.today
         }
         className={desktop ? "ui-popover frontier-quest-orb" : "frontier-quest-orb"}
         onClick={toggleQuestDock}
@@ -80,21 +80,21 @@ export const DailyQuestChip = ({ realm }: { realm: NativeRows["Structure"] }) =>
         <span className="frontier-quest-orb__badges">
           <StandingBadge
             badge={look.badge}
-            count={undrawn ? DAY_BANNER_WORDS.undrawnTag : reading ? count : null}
-            quorum={reading?.bane ? DAY_BANNER_WORDS.fraction(reading.bane.completed, reading.bane.required) : null}
+            count={undrawn ? words.dayBanner.undrawnTag : reading ? count : null}
+            quorum={reading?.bane ? words.dayBanner.fraction(reading.bane.completed, reading.bane.required) : null}
           />
         </span>
         {bane ? (
           <span className="frontier-quest-orb__words" data-stacked="">
             <span className="frontier-quest-orb__kicker">
-              {baneLifted ? DAY_BANNER_WORDS.baneLiftedKicker : DAY_BANNER_WORDS.bane}
+              {baneLifted ? words.dayBanner.baneLiftedKicker : words.dayBanner.bane}
             </span>
             <span className="frontier-quest-orb__name">{bane.name}</span>
           </span>
         ) : undrawn ? (
           <span className="frontier-quest-orb__words" data-stacked="">
-            <span className="frontier-quest-orb__kicker">{DAY_BANNER_WORDS.quest}</span>
-            <span className="frontier-quest-orb__name">{DAY_BANNER_WORDS.undrawnPill}</span>
+            <span className="frontier-quest-orb__kicker">{words.dayBanner.quest}</span>
+            <span className="frontier-quest-orb__name">{words.dayBanner.undrawnPill}</span>
           </span>
         ) : (
           face &&

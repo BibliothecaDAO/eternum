@@ -1,6 +1,6 @@
 import { type PointerEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef } from "react";
 
-import { CLOSE } from "./words";
+import { words } from "./words";
 
 /** A drag on the handle this far down closes the sheet, as a tap on it does. */
 const DRAG_CLOSES_PX = 64;
@@ -45,7 +45,7 @@ export const SheetHandle = ({ onClose, children }: { onClose: () => void; childr
   return (
     <button
       type="button"
-      aria-label={CLOSE}
+      aria-label={words.close}
       {...drag.handlers}
       onClick={() => !drag.dragged.current && onClose()}
       className="flex h-12 w-full shrink-0 touch-none items-center justify-center hud-desk:hidden"

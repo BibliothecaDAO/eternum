@@ -2,9 +2,9 @@ import { aspectChatRoom, aspects, GLOBAL_CHAT_CHANNEL_ID } from "@bibliothecadao
 import { describe, expect, it } from "vitest";
 
 import { aspectRooms, chatRooms, gameAspectRooms, newestAspectRoom } from "./chat-rooms";
-import { CHAT_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
-const GLOBAL = { zoneId: GLOBAL_CHAT_CHANNEL_ID, label: CHAT_WORDS.globalRoom };
+const GLOBAL = { zoneId: GLOBAL_CHAT_CHANNEL_ID, label: words.chat.globalRoom };
 
 describe("the rooms a player has", () => {
   it("is Global alone outside a game", () => {

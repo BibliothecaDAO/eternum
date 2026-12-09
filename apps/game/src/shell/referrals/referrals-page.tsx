@@ -17,7 +17,7 @@ import { Icon } from "@/ui/design-system/icon";
 import { AppButton, AppNotice, AppPanel, AppSkeleton } from "@/ui/design-system/kit/app-elements";
 import { CardGrid } from "@/ui/design-system/kit/hud-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
-import { CLOSE, INVITE_WORDS, REFERRALS_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { openXPost } from "@/utils/x-post";
 
 import { PageFrame } from "../frame/page-frame";
@@ -33,7 +33,7 @@ type Friend = InvitedFriends["friends"][number];
 const GIFT_BUNDLES = Object.values(STORE_PRODUCTS).map(({ fragments }) => fragments);
 
 export const ReferralsPage = () => (
-  <PageFrame title={REFERRALS_WORDS.title}>
+  <PageFrame title={words.referrals.title}>
     <SignedInOnly fallback={(card) => <div className="flex max-w-column flex-col gap-4">{card}</div>}>
       {(_account, owner) => <Referrals owner={owner} />}
     </SignedInOnly>
@@ -51,10 +51,10 @@ const Referrals = ({ owner }: { owner: string }) => {
         <InviteCard />
         {leader && <LeaderCard owner={owner} bank={leader} />}
         <AppPanel
-          title={friends ? REFERRALS_WORDS.friendsCount(friends.length) : REFERRALS_WORDS.friends}
+          title={friends ? words.referrals.friendsCount(friends.length) : words.referrals.friends}
           icon="person"
           className="referrals__friends"
-          cue={tally && tally.friendsPaid > 0 && REFERRALS_WORDS.earned(tally.fragmentsEarned, tally.friendsPaid)}
+          cue={tally && tally.friendsPaid > 0 && words.referrals.earned(tally.fragmentsEarned, tally.friendsPaid)}
         >
           {read.isError ? (
             <ServiceFailure service="friends" error={read.error} retry={() => void read.refetch()} />
@@ -73,18 +73,18 @@ const InviteCard = () => {
   const link = useOwnInvite();
   const { copy, copied, failed } = useCopy<"link">();
   const aspect = link.aspect == null ? null : aspectName(link.aspect);
-  const making = link.code === undefined && !link.failed ? INVITE_WORDS.making : undefined;
+  const making = link.code === undefined && !link.failed ? words.invite.making : undefined;
   const post = () => {
-    openXPost(INVITE_WORDS.line(aspect), link.url("x"));
+    openXPost(words.invite.line(aspect), link.url("x"));
     link.posted();
   };
   return (
-    <AppPanel title={REFERRALS_WORDS.invite} icon="people" painting="winter-fortress">
+    <AppPanel title={words.referrals.invite} icon="people" painting="winter-fortress">
       <div className="flex flex-col gap-3" data-referrals-invite>
-        <p className="text-app-strong text-app-gold">{REFERRALS_WORDS.reward}</p>
+        <p className="text-app-strong text-app-gold">{words.referrals.reward}</p>
         {link.aspect !== undefined && (
           <p className="text-app-label text-app-muted">
-            {aspect === null ? REFERRALS_WORDS.picksAspect : REFERRALS_WORDS.startsIn(aspect)}
+            {aspect === null ? words.referrals.picksAspect : words.referrals.startsIn(aspect)}
           </p>
         )}
         <div className="referrals__actions">
@@ -96,7 +96,7 @@ const InviteCard = () => {
             disabled={link.code === undefined}
             onClick={() => copy("link", link.url("system"))}
           >
-            {copied("link") ? INVITE_WORDS.copied : INVITE_WORDS.copy}
+            {copied("link") ? words.invite.copied : words.invite.copy}
           </AppButton>
           <AppButton
             kind="secondary"
@@ -106,22 +106,22 @@ const InviteCard = () => {
             disabled={link.code === undefined}
             onClick={post}
           >
-            {INVITE_WORDS.post}
+            {words.invite.post}
           </AppButton>
         </div>
         <ReferralCodes />
         {link.failed && (
           <AppNotice
             tone="bad"
-            line={INVITE_WORDS.failed}
+            line={words.invite.failed}
             actions={
               <AppButton kind="secondary" onClick={link.retry}>
-                {TRY_AGAIN}
+                {words.tryAgain}
               </AppButton>
             }
           />
         )}
-        {failed && <AppNotice tone="bad" line={INVITE_WORDS.copyFailed} />}
+        {failed && <AppNotice tone="bad" line={words.invite.copyFailed} />}
       </div>
     </AppPanel>
   );
@@ -131,16 +131,16 @@ const LeaderCard = ({ owner, bank }: { owner: string; bank: LeaderBank }) => {
   const gifts = useGiftedSealCodes(owner).data?.gifts ?? [];
   const codes = gifts.filter(({ eventId }) => bank.codes.includes(eventId));
   return (
-    <AppPanel title={REFERRALS_WORDS.leader} icon="crown">
+    <AppPanel title={words.referrals.leader} icon="crown">
       <div className="flex flex-col gap-4" data-referrals-leader>
         <BandBar bands={bank.bands} />
         <p className="text-app-strong text-app-ink" data-referrals-bank>
-          {REFERRALS_WORDS.bank(bank.earnedCents, bank.leftCents)}
+          {words.referrals.bank(bank.earnedCents, bank.leftCents)}
         </p>
-        <p className="text-app-label text-app-muted">{REFERRALS_WORDS.cashout(LEADER_PAYOUT_CURRENCY)}</p>
+        <p className="text-app-label text-app-muted">{words.referrals.cashout(LEADER_PAYOUT_CURRENCY)}</p>
         {codes.length > 0 && (
           <section data-referrals-codes>
-            <GiftedSealCodesList gifts={codes} surface={APP_GIFT_SURFACE} title={REFERRALS_WORDS.sealCodes} />
+            <GiftedSealCodesList gifts={codes} surface={APP_GIFT_SURFACE} title={words.referrals.sealCodes} />
           </section>
         )}
       </div>
@@ -159,14 +159,14 @@ const BandBar = ({ bands }: { bands: LeaderBank["bands"] }) => (
               <span className="referrals-band__fill" style={{ width: `${(filled / LEADER_BAND_FRIENDS) * 100}%` }} />
             </span>
             <span className="referrals-band__friends">
-              {REFERRALS_WORDS.band(band * LEADER_BAND_FRIENDS + 1, (band + 1) * LEADER_BAND_FRIENDS, cents)}
+              {words.referrals.band(band * LEADER_BAND_FRIENDS + 1, (band + 1) * LEADER_BAND_FRIENDS, cents)}
             </span>
           </li>
         );
       })}
     </ol>
     <span className="text-app-label text-app-muted">
-      {REFERRALS_WORDS.counted(
+      {words.referrals.counted(
         bands.reduce((sum, band) => sum + band, 0),
         LEADER_PLACES,
       )}
@@ -177,7 +177,7 @@ const BandBar = ({ bands }: { bands: LeaderBank["bands"] }) => (
 const FriendsList = ({ friends, bank }: { friends: readonly Friend[]; bank: LeaderBank | null }) =>
   friends.length === 0 ? (
     <p className="referrals-friends__empty" data-invited-friends-empty>
-      {REFERRALS_WORDS.noFriends}
+      {words.referrals.noFriends}
     </p>
   ) : (
     <ul className="referrals-friends__list" data-invited-friends>
@@ -195,15 +195,15 @@ const FRIEND_STATE_ICONS = { joined: "person", reached: "check", paid: "fragment
 const FriendRow = ({ friend, bank }: { friend: Friend; bank: LeaderBank | null }) => {
   const [giving, setGiving] = useState(false);
   const { unanswered } = useGiveFragments();
-  const name = friend.name ?? REFERRALS_WORDS.unnamed;
+  const name = friend.name ?? words.referrals.unnamed;
   return (
     <li className="referrals-friend" data-friend-state={friend.state} data-giving={giving || undefined}>
       <span className="referrals-friend__icon" aria-hidden="true">
         <Icon name={FRIEND_STATE_ICONS[friend.state]} size={20} />
       </span>
       <span className="referrals-friend__name">{name}</span>
-      <span className="referrals-friend__pill">{REFERRALS_WORDS.states[friend.state]}</span>
-      {friend.glory !== null && <span className="referrals-friend__glory">{REFERRALS_WORDS.glory(friend.glory)}</span>}
+      <span className="referrals-friend__pill">{words.referrals.states[friend.state]}</span>
+      {friend.glory !== null && <span className="referrals-friend__glory">{words.referrals.glory(friend.glory)}</span>}
       {bank?.open && (
         <span className="referrals-friend__give">
           {giving ? (
@@ -215,7 +215,7 @@ const FriendRow = ({ friend, bank }: { friend: Friend; bank: LeaderBank | null }
               disabled={unanswered !== null && unanswered.friend !== friend.id}
               onClick={() => setGiving(true)}
             >
-              {REFERRALS_WORDS.give}
+              {words.referrals.give}
             </AppButton>
           )}
         </span>
@@ -242,7 +242,7 @@ const GivePicker = ({
     unanswered ? toAnswer?.fragments === fragments : leaderGiftCents(fragments) <= bank.leftCents;
   return (
     <div className="referrals-give" data-referrals-give>
-      <span className="text-app-strong text-app-ink">{REFERRALS_WORDS.giveTo(name)}</span>
+      <span className="text-app-strong text-app-ink">{words.referrals.giveTo(name)}</span>
       {sent === undefined ? (
         <div className="referrals-give__bundles">
           {GIFT_BUNDLES.map((fragments) => (
@@ -251,19 +251,19 @@ const GivePicker = ({
               kind="secondary"
               icon="fragment"
               disabled={sending || !canGive(fragments)}
-              busy={sending && toAnswer?.fragments === fragments ? REFERRALS_WORDS.give : undefined}
+              busy={sending && toAnswer?.fragments === fragments ? words.referrals.give : undefined}
               onClick={() => give.mutate({ friend, fragments, after: bank.gifts })}
             >
-              {REFERRALS_WORDS.bundle(fragments, leaderGiftCents(fragments))}
+              {words.referrals.bundle(fragments, leaderGiftCents(fragments))}
             </AppButton>
           ))}
         </div>
       ) : (
-        <AppNotice tone="good" line={REFERRALS_WORDS.given(sent, name)} />
+        <AppNotice tone="good" line={words.referrals.given(sent, name)} />
       )}
-      {(give.isError || (toAnswer && !sending)) && <AppNotice tone="bad" line={REFERRALS_WORDS.giveFailed} />}
+      {(give.isError || (toAnswer && !sending)) && <AppNotice tone="bad" line={words.referrals.giveFailed} />}
       <AppButton kind="quiet" onClick={onDone}>
-        {CLOSE}
+        {words.close}
       </AppButton>
     </div>
   );

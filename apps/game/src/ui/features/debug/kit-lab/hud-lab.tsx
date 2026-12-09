@@ -28,7 +28,7 @@ import { useGame } from "@/hooks/context/game-context";
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { homeIcon } from "@/ui/design-system/home-icons";
 import { HudIconButton, HudSheet, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
-import { ARMY_MANAGEMENT, EVENTS_WORDS, LINK_WALLET_FOR_LORDS, priceRaised, YOU } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { readArmySlots } from "@/ui/features/frontier/hud/army-dock";
 import { armyName } from "@/ui/features/frontier/hud/dock-armies";
 import { ArmyCard, ArmySlotsCard, LockedSlotLine, OpenSlotCard } from "@/ui/features/frontier/hud/army-row";
@@ -382,7 +382,7 @@ const BUILD_TILES: LabTile[] = [
     "Workshop",
     { icon: "labor", value: "+0.83/min" },
 
-    price(34_000, { of: "labor", wait: 16 * HOUR }, priceRaised("1")),
+    price(34_000, { of: "labor", wait: 16 * HOUR }, words.priceRaised("1")),
   ),
   tile(
     BuildingType.ResourceKnightT1,
@@ -512,8 +512,8 @@ const OWN_ROW: SeasonListRow = {
   rank: 12,
   order: 12,
   realm: { level: 1, depth: 1 },
-  name: YOU,
-  label: YOU,
+  name: words.you,
+  label: words.you,
   sitesCleared: 88,
   lords: 192,
   own: true,
@@ -1248,7 +1248,7 @@ const LabArmy = ({ army }: { army: LabArmySheet }) => {
     <HudSheet label={armyName(TroopType.Knight, base.troops)} onClose={noop}>
       <ArmyDetail army={view} refill={refill} />
       <HudWindowFoot>
-        <HudIconButton icon="trash" label={ARMY_MANAGEMENT.remove} kind="danger" size="sm" onClick={noop} />
+        <HudIconButton icon="trash" label={words.armyManagement.remove} kind="danger" size="sm" onClick={noop} />
       </HudWindowFoot>
     </HudSheet>
   );
@@ -1592,7 +1592,7 @@ const LabWithdrawSheet = ({ withdraw }: { withdraw: LabWithdraw }) => {
     <WithdrawSheet
       held={withdraw.held}
       wallet={WALLET_ADDRESS}
-      linkWalletLine={LINK_WALLET_FOR_LORDS}
+      linkWalletLine={words.linkWalletForLords}
       refusal={null}
       step={{ kind: "pick" }}
       amount={amount}
@@ -1666,7 +1666,7 @@ const LabFeed = () => {
     ),
   ];
   return (
-    <HudSheet label={EVENTS_WORDS.feed} onClose={noop}>
+    <HudSheet label={words.events.feed} onClose={noop}>
       <div className="flex flex-col">
         {stories.map((story) => (
           <FrontierFeedLine key={story.id} story={story} />

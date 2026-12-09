@@ -4,7 +4,7 @@ import React, { Component, ReactNode } from "react";
 import { selectHasPendingTransactions, useTransactionStore } from "@/hooks/store/use-transaction-store";
 import { claimNewVersionReload } from "@/utils/chunk-load-recovery";
 import { isDynamicImportChunkError } from "./error-boundary.dynamic-import-recovery";
-import { ERROR_SCREEN_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 interface Props {
   children: ReactNode;
@@ -42,8 +42,8 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       const isDynamicImportError = isDynamicImportChunkError(this.state.error);
-      const title = isDynamicImportError ? ERROR_SCREEN_WORDS.updateTitle : ERROR_SCREEN_WORDS.failedTitle;
-      const buttonLabel = isDynamicImportError ? ERROR_SCREEN_WORDS.reloadAssets : ERROR_SCREEN_WORDS.reloadGame;
+      const title = isDynamicImportError ? words.errorScreen.updateTitle : words.errorScreen.failedTitle;
+      const buttonLabel = isDynamicImportError ? words.errorScreen.reloadAssets : words.errorScreen.reloadGame;
 
       return (
         this.props.fallback || (

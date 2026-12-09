@@ -42,7 +42,7 @@ import { actionFailure, toast } from "@/ui/features/event-feed/notify";
 import { isVillageLikeStructureCategory } from "@/ui/lib/structure-capabilities";
 import { accountAddress } from "@/hooks/store/use-account-store";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
-import { PRODUCTION_AUTOMATION_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 const resourceForLog = (resourceId: number): string => {
   const label = ResourcesIds[resourceId as ResourcesIds];
@@ -481,7 +481,7 @@ export const useAutomation = () => {
               } catch (rawError) {
                 if (signal.aborted) break;
                 const errorMessage =
-                  rawError instanceof Error ? rawError.message : PRODUCTION_AUTOMATION_WORDS.transactionFailed;
+                  rawError instanceof Error ? rawError.message : words.productionAutomation.transactionFailed;
                 // A refusal (play not open yet) pauses the pass as a missing signer does: nothing failed.
                 const isSignerFault =
                   rawError instanceof AutomationSignerUnavailable ||
@@ -503,12 +503,12 @@ export const useAutomation = () => {
                   skipRemainingRealmsMessage = errorMessage;
                   if (!signerFaultSurfacedForTick) {
                     signerFaultSurfacedForTick = true;
-                    toast.warning(PRODUCTION_AUTOMATION_WORDS.paused(errorMessage), {
+                    toast.warning(words.productionAutomation.paused(errorMessage), {
                       id: "production-automation-pending",
                     });
                   }
                 } else {
-                  toast.error(PRODUCTION_AUTOMATION_WORDS.failed(realmLabel, errorMessage));
+                  toast.error(words.productionAutomation.failed(realmLabel, errorMessage));
                 }
               }
             }
@@ -522,7 +522,7 @@ export const useAutomation = () => {
         );
       } catch (error) {
         if (!signal.aborted)
-          toast.warning(error instanceof Error ? error.message : PRODUCTION_AUTOMATION_WORDS.unavailable, {
+          toast.warning(error instanceof Error ? error.message : words.productionAutomation.unavailable, {
             id: "production-automation-pending",
           });
       } finally {

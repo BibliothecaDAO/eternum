@@ -15,7 +15,7 @@ import type { JoinedShare } from "@realms-world/identity";
 import { AppAspectCard, AppAspectGrid } from "@/ui/design-system/kit/aspect-card";
 import { CardGrid } from "@/ui/design-system/kit/hud-elements";
 import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
-import { ASPECT_STEP_WORDS, PRESEASON_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /** How many members each Aspect has, as the game counts them; null while the count is being read. */
 export type AspectMembers = Readonly<Record<AspectId, number>> | null;
@@ -61,7 +61,7 @@ export function AspectPicker({
   const invite = fixed === null && kept === null ? offered : null;
   const picked = fixed ?? chosen ?? (waiting ? null : preselectedAspect(kept, invite, membersOf(members)));
   const ordersOf = fixed === null ? picked : null;
-  const title = fixed === null ? ASPECT_STEP_WORDS.title : ASPECT_STEP_WORDS.yours;
+  const title = fixed === null ? words.aspectStep.title : words.aspectStep.yours;
   const foundingAspect = joining === null ? null : aspectOfOrder(joining);
   return (
     <section className="aspect-picker" aria-label={title}>
@@ -69,15 +69,15 @@ export function AspectPicker({
         <h2>{title}</h2>
         {invite && (
           <p className="aspect-picker__invited">
-            {ASPECT_STEP_WORDS.invitedTo(invite.sender, aspectName(invite.aspect))}
+            {words.aspectStep.invitedTo(invite.sender, aspectName(invite.aspect))}
           </p>
         )}
         <p>
           {realm && fixed !== null
-            ? ASPECT_STEP_WORDS.realmsAspect(realm.fullOrderName, aspectName(fixed))
+            ? words.aspectStep.realmsAspect(realm.fullOrderName, aspectName(fixed))
             : kept !== null
-              ? ASPECT_STEP_WORDS.keptAspect(aspectName(kept))
-              : ASPECT_STEP_WORDS.line}
+              ? words.aspectStep.keptAspect(aspectName(kept))
+              : words.aspectStep.line}
         </p>
       </header>
       <AppAspectGrid>
@@ -89,15 +89,15 @@ export function AspectPicker({
               <AppAspectCard
                 aspect={id}
                 name={name}
-                invited={invite?.aspect === id ? ASPECT_STEP_WORDS.invited : undefined}
+                invited={invite?.aspect === id ? words.aspectStep.invited : undefined}
                 chosen={picked === id}
                 busy={isJoining}
                 disabled={waiting || fixed !== null || joining !== null}
-                label={isJoining ? ASPECT_STEP_WORDS.joining(name) : ASPECT_STEP_WORDS.join(name)}
+                label={isJoining ? words.aspectStep.joining(name) : words.aspectStep.join(name)}
                 onClick={() => onChoose(id)}
               >
                 {memberCount !== null && (
-                  <span className="aspect-picker__members">{ASPECT_STEP_WORDS.members(memberCount)}</span>
+                  <span className="aspect-picker__members">{words.aspectStep.members(memberCount)}</span>
                 )}
               </AppAspectCard>
             </li>
@@ -130,10 +130,10 @@ const OrderChoices = ({
   disabled: boolean;
   onSelectOrder: (order: number) => void;
 }) => (
-  <section className="aspect-picker__orders" aria-label={PRESEASON_WORDS.orderTitle}>
+  <section className="aspect-picker__orders" aria-label={words.preseason.orderTitle}>
     <header className="aspect-picker__head">
-      <h2>{PRESEASON_WORDS.orderTitle}</h2>
-      <p>{PRESEASON_WORDS.orderLine(aspectName(aspect))}</p>
+      <h2>{words.preseason.orderTitle}</h2>
+      <p>{words.preseason.orderLine(aspectName(aspect))}</p>
     </header>
     <CardGrid className="aspect-picker__cards">
       {ordersOfAspect(aspect).map(({ orderId, fullOrderName }) => {
@@ -148,9 +148,7 @@ const OrderChoices = ({
               aria-pressed={isSelected}
               aria-busy={joining === orderId || undefined}
               aria-label={
-                joining === orderId
-                  ? ASPECT_STEP_WORDS.foundingAs(fullOrderName)
-                  : PRESEASON_WORDS.playAs(fullOrderName)
+                joining === orderId ? words.aspectStep.foundingAs(fullOrderName) : words.preseason.playAs(fullOrderName)
               }
               disabled={disabled}
               onClick={() => onSelectOrder(orderId)}

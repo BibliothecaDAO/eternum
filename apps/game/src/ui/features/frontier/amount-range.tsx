@@ -1,7 +1,7 @@
 import { formatExact } from "@bibliothecadao/types";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { HudButton, HudSlider } from "@/ui/design-system/kit/hud-elements";
-import { MAXIMUM, MINIMUM } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /**
  * An amount from the least (one, unless the caller says) up to the most the player can choose: Minimum, the track,
@@ -35,7 +35,7 @@ export const AmountRange = ({
         kind="secondary"
         size="sm"
         icon={icon}
-        aria-label={`${MINIMUM} ${formatExact(least)}`}
+        aria-label={`${words.minimum} ${formatExact(least)}`}
         disabled={disabled}
         onClick={() => onChange(least)}
       >
@@ -55,7 +55,7 @@ export const AmountRange = ({
       <HudButton
         kind="secondary"
         size="sm"
-        aria-label={`${MAXIMUM} ${formatExact(most)}`}
+        aria-label={`${words.maximum} ${formatExact(most)}`}
         disabled={disabled}
         onClick={() => onChange(most)}
       >

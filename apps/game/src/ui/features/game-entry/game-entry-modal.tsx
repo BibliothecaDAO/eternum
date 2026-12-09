@@ -12,7 +12,7 @@ import { useHeldRealms } from "@/hooks/use-holdings";
  * hand-off to the game's route, where the doorway carries on while the map boots.
  */
 
-import { ASPECT_STEP_WORDS, HOME_STEP_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -141,7 +141,7 @@ export const GameEntryModal = ({
   const isCheckingWorldAvailability = gameEntry.data === undefined && gameEntry.error == null;
   const worldMeta = gameEntry.data ?? null;
   const hasWorldMeta = worldMeta !== null;
-  const worldName = worldMeta?.name ?? HOME_STEP_WORDS.gameName(game.gameId);
+  const worldName = worldMeta?.name ?? words.homeStep.gameName(game.gameId);
   const worldMode = worldMeta?.mode ?? "unknown";
   const isEternumMode = worldMode === "eternum";
   const isFrontierMode = worldMode === "frontier";
@@ -719,10 +719,10 @@ export const GameEntryModal = ({
             />
           )}
           {choosesAspect && joinedShare.status === "failed" && (
-            <HudNotice tone="warn" line={ASPECT_STEP_WORDS.inviteUnread} retry={joinedShare.retry} />
+            <HudNotice tone="warn" line={words.aspectStep.inviteUnread} retry={joinedShare.retry} />
           )}
           {choosesAspect && keptIntent.intent.isError && (
-            <HudNotice tone="warn" line={ASPECT_STEP_WORDS.keptUnread} retry={() => void keptIntent.intent.refetch()} />
+            <HudNotice tone="warn" line={words.aspectStep.keptUnread} retry={() => void keptIntent.intent.refetch()} />
           )}
           {tapsAspect && (
             <AspectPicker
@@ -753,7 +753,7 @@ export const GameEntryModal = ({
           }}
           className="frontier-chip justify-center px-4 py-2"
         >
-          {HOME_STEP_WORDS.settleAnother}
+          {words.homeStep.settleAnother}
         </button>
       )}
     </DoorwayScreen>
@@ -780,9 +780,9 @@ export const FoundButton = ({
     step
     className="w-full"
     disabled={!ready}
-    busy={founding ? HOME_STEP_WORDS.founding : undefined}
+    busy={founding ? words.homeStep.founding : undefined}
     onClick={onFound}
   >
-    {HOME_STEP_WORDS.found}
+    {words.homeStep.found}
   </AppButton>
 );

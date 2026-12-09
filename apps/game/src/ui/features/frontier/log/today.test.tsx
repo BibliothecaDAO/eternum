@@ -11,7 +11,7 @@ import { dayBounds, seasonDay } from "../hud/day-clock";
 import { dayQuestFace } from "../day/day-quest-face";
 import { QUEST_STANDINGS } from "../day/quest-standing";
 import { TodaySheet } from "./today-sheet";
-import { DAY_BANNER_WORDS, SITES_CLEARED, TODAY_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 const DAY = 16 * 3_600;
 const HOUR = 3_600;
@@ -98,7 +98,7 @@ describe("Today", () => {
       ["Glory 1.2K", "1.2KGlory"],
     ]);
     expect(host.textContent).not.toContain("Reveals");
-    expect(host.textContent).not.toContain(SITES_CLEARED);
+    expect(host.textContent).not.toContain(words.sitesCleared);
     unmount();
   });
 
@@ -138,26 +138,26 @@ describe("Today", () => {
     expect((days[4] as HTMLElement).style.getPropertyValue("--standing")).toBe(QUEST_STANDINGS.completed.colour);
     act(() =>
       [...host.querySelectorAll("button")]
-        .find((button) => button.textContent === TODAY_WORDS.yesterdaysRecap)!
+        .find((button) => button.textContent === words.today.yesterdaysRecap)!
         .click(),
     );
     expect(onRecap).toHaveBeenCalledOnce();
     unmount();
     const first = render({});
-    expect(first.host.textContent).not.toContain(TODAY_WORDS.yesterdaysRecap);
+    expect(first.host.textContent).not.toContain(words.today.yesterdaysRecap);
     first.unmount();
   });
 
   it("shows daily quest Fragments drip when active and hides it at zero", () => {
     const withWeek = render({ week: WEEK, questFragments: { min: 40, max: 40 } });
     expect(withWeek.host.querySelector("[data-today-quest-fragments]")?.textContent).toBe(
-      DAY_BANNER_WORDS.questFragmentDrip({ min: 40, max: 40 }),
+      words.dayBanner.questFragmentDrip({ min: 40, max: 40 }),
     );
     withWeek.unmount();
 
     const withoutWeek = render({ questFragments: { min: 20, max: 40 } });
     expect(withoutWeek.host.querySelector("[data-today-quest-fragments]")?.textContent).toBe(
-      DAY_BANNER_WORDS.questFragmentDrip({ min: 20, max: 40 }),
+      words.dayBanner.questFragmentDrip({ min: 20, max: 40 }),
     );
     withoutWeek.unmount();
 

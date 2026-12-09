@@ -36,7 +36,7 @@ import {
 } from "@bibliothecadao/types";
 import type { ReactNode } from "react";
 
-import { inTime } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /**
  * The words sheet (`/lab/kit/words`): every rule of the words module (@bibliothecadao/types' words; the client's
@@ -248,7 +248,7 @@ const Times = () => (
           formatGameClock(seconds),
           formatDuration(seconds),
           formatDuration(seconds, { days: false }),
-          inTime(formatWait(seconds)),
+          words.inTime(formatWait(seconds)),
         ],
       }))}
     />

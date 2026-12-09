@@ -11,7 +11,7 @@ vi.mock("../herald", async (original) => ({
 }));
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
-import { REFERRALS_WORDS, SEAL_CODE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { ReferralCodes } from "./referral-codes";
 
@@ -68,10 +68,10 @@ it("shows the account's own code and a box for a friend's code while it can stil
     .spyOn(identityClient, "redeemSealCode")
     .mockResolvedValue({ held: false, invite: { name: "Emberhand" } } as never);
   const codes = await mount();
-  expect(codes.querySelector("[data-referrals-code]")?.textContent).toContain(REFERRALS_WORDS.yourCode);
+  expect(codes.querySelector("[data-referrals-code]")?.textContent).toContain(words.referrals.yourCode);
   expect(codes.querySelector("[data-referrals-code]")?.textContent).toContain("ABCD2345");
   await vi.waitFor(() => expect(codes.querySelector("[data-friend-code] input")).not.toBeNull());
-  expect(codes.querySelector("[data-friend-code]")?.textContent).toContain(REFERRALS_WORDS.friendCode);
+  expect(codes.querySelector("[data-friend-code]")?.textContent).toContain(words.referrals.friendCode);
   const input = codes.querySelector<HTMLInputElement>("[data-friend-code] input")!;
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "WXYZ2345");
@@ -79,11 +79,11 @@ it("shows the account's own code and a box for a friend's code while it can stil
   });
   await act(async () =>
     [...codes.querySelectorAll<HTMLButtonElement>("[data-friend-code] button")]
-      .find((button) => button.textContent === SEAL_CODE_WORDS.redeem)!
+      .find((button) => button.textContent === words.sealCode.redeem)!
       .click(),
   );
   expect(redeem).toHaveBeenCalledWith("WXYZ2345");
-  await vi.waitFor(() => expect(codes.textContent).toContain(SEAL_CODE_WORDS.joinedInvite("Emberhand")));
+  await vi.waitFor(() => expect(codes.textContent).toContain(words.sealCode.joinedInvite("Emberhand")));
   expect(codes.querySelector("[data-friend-code]")).toBeNull();
   expect(open).toHaveBeenCalledTimes(2);
 });
@@ -92,7 +92,7 @@ it("shows only the account's own code once it can no longer join an invite", asy
   vi.spyOn(identityClient, "inviteClaimOpen").mockResolvedValue(false);
   const codes = await mount();
   expect(codes.querySelector("[data-friend-code]")).toBeNull();
-  expect(codes.textContent).toBe(`${REFERRALS_WORDS.yourCode}ABCD2345${SHOP_WORDS.copyCode}`);
+  expect(codes.textContent).toBe(`${words.referrals.yourCode}ABCD2345${words.shop.copyCode}`);
 });
 
 it("offers the box when identity cannot say whether the account can still join", async () => {

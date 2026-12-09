@@ -14,7 +14,7 @@ import { shortfallLine, staminaShortfall } from "./reasons";
 import { Sheet } from "./sheet";
 import { pushPage } from "./sheet-closes";
 import { StoreBar } from "./store-bar";
-import { dayEnds, dayLeft, needsOverLimit, OPENING_WORDS, phraseText, tomorrowLasts, type OpeningRules } from "./words";
+import { words, type OpeningRules } from "./words";
 
 const text = (markup: string) => new DOMParser().parseFromString(markup, "text/html").body.textContent ?? "";
 
@@ -93,7 +93,7 @@ describe("a shortfall's line", () => {
       scoutExploreStamina: 15,
       exploreStamina: 30,
     };
-    const deepLine = OPENING_WORDS.lines.deep(rules);
+    const deepLine = words.opening.lines.deep(rules);
     expect(deepLine).toContain(formatDuration(3_600));
     expect(deepLine).not.toContain("3,600");
     expect(deepLine).not.toContain("seconds");
@@ -101,7 +101,7 @@ describe("a shortfall's line", () => {
 
   it("counts a store's own limit in the same line", () => {
     expect(shortfallLine({ kind: "short", of: "labor", counted: "limit", held: 18_000, need: 24_000 })).toBe(
-      needsOverLimit("24K", "Labor", "18K"),
+      words.needsOverLimit("24K", "Labor", "18K"),
     );
     expect(shortfallLine({ kind: "short", of: "essence", held: undefined, need: 48_000 })).toBe(
       "Needs 48K Essence, have —",
@@ -374,15 +374,13 @@ describe("a Sheet closed in the tick it opened", () => {
 describe("the day's clock, written once (live-qa-night-1 P3-8)", () => {
   it("writes when today ends, the time left and how long tomorrow lasts, a day's lengths in hours, never days", () => {
     const endsAt = new Date(2026, 9, 7, 21, 40).getTime() / 1000;
-    expect(phraseText(dayEnds(endsAt))).toBe("Day ends 21:40");
-    expect(phraseText(dayLeft(3_600))).toBe("1h left");
-    expect(phraseText(dayLeft(24 * 3_600))).toBe("24h left");
-    expect(phraseText(tomorrowLasts(12 * 3_600))).toBe("Tomorrow lasts 12h");
-    expect(phraseText(tomorrowLasts(24 * 3_600))).toBe("Tomorrow lasts 24h");
-    expect([dayEnds(undefined), dayLeft(undefined), tomorrowLasts(undefined)].map(phraseText)).toEqual([
-      "Day ends —",
-      "— left",
-      "Tomorrow lasts —",
-    ]);
+    expect(words.phraseText(words.dayEnds(endsAt))).toBe("Day ends 21:40");
+    expect(words.phraseText(words.dayLeft(3_600))).toBe("1h left");
+    expect(words.phraseText(words.dayLeft(24 * 3_600))).toBe("24h left");
+    expect(words.phraseText(words.tomorrowLasts(12 * 3_600))).toBe("Tomorrow lasts 12h");
+    expect(words.phraseText(words.tomorrowLasts(24 * 3_600))).toBe("Tomorrow lasts 24h");
+    expect(
+      [words.dayEnds(undefined), words.dayLeft(undefined), words.tomorrowLasts(undefined)].map(words.phraseText),
+    ).toEqual(["Day ends —", "— left", "Tomorrow lasts —"]);
   });
 });

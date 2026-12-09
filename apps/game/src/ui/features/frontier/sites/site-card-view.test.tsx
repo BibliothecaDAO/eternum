@@ -11,13 +11,7 @@ import type { SiteKind } from "@bibliothecadao/eternum";
 import { TARGET_MARKS } from "./site-marks";
 import { plateRows } from "@/three/map-plates/map-plate-rows";
 import { BEASTS, formatShort, frontierSiteName, StructureType, ResourcesIds, TroopType } from "@bibliothecadao/types";
-import {
-  BEAST_MARK_TIPS,
-  COMBAT_MARK_WORDS,
-  FIGHT_RESULT,
-  FIGHT_WORDS,
-  tooFarFrom,
-} from "@/ui/design-system/kit/words";
+import { words as wordTable } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -57,7 +51,7 @@ describe("a guarded site's card", () => {
         />,
       ),
     );
-    expect(document.querySelector("[data-fight-outcome]")?.textContent).toBe(FIGHT_RESULT.victory);
+    expect(document.querySelector("[data-fight-outcome]")?.textContent).toBe(wordTable.fightResult.victory);
     expect(document.querySelector("[data-fight-reward]")?.textContent).toBe(formatShort(6000, { signed: true }));
   });
 
@@ -81,7 +75,7 @@ describe("a guarded site's card", () => {
       ),
     );
     const card = document.querySelector(`section[aria-label='${BEASTS.troll.name}']`)!;
-    expect(card.querySelector("[data-fight-outcome]")?.textContent).toBe(FIGHT_RESULT.victory);
+    expect(card.querySelector("[data-fight-outcome]")?.textContent).toBe(wordTable.fightResult.victory);
     expect(card.textContent?.match(/(?<!−)1,100/g)).toHaveLength(1);
     expect(card.querySelector(".fight-spoils .opacity-50")).toBeNull();
     const sides = [...card.querySelectorAll('.fight-arena [role="img"]')].map((side) =>
@@ -146,7 +140,7 @@ describe("a guarded site's card", () => {
     );
     const card = document.querySelector("section[aria-label='Ruin']")!;
     expect(card.querySelectorAll('[data-icon="beast-ammit"]')).toHaveLength(1);
-    expect(card.querySelector("[data-fight-outcome]")?.textContent).toContain(FIGHT_WORDS.armyLost);
+    expect(card.querySelector("[data-fight-outcome]")?.textContent).toContain(wordTable.fight.armyLost);
     expect(card.querySelector("[data-fight-reward]")).toBeNull();
     expect(card.querySelector('[data-icon="troops"]')).toBeNull();
     expect(card.textContent).toContain("2,300");
@@ -174,7 +168,7 @@ describe("a guarded site's card", () => {
       ),
     );
     const card = document.querySelector("section[aria-label='Blightglow Rift']")!;
-    expect(card.querySelector("[data-fight-outcome]")?.textContent).toContain(FIGHT_WORDS.holds);
+    expect(card.querySelector("[data-fight-outcome]")?.textContent).toContain(wordTable.fight.holds);
     expect(card.querySelector(".fight-spoils .opacity-50")?.textContent).toBe("+4.2K");
     expect(card.textContent).toContain("794");
     expect(card.textContent).toContain("193");
@@ -210,8 +204,8 @@ describe("a guarded site's card", () => {
       ),
     );
     const outcome = document.querySelector("[data-fight-outcome]")?.textContent;
-    expect(outcome).toBe(FIGHT_WORDS.armyHolds);
-    expect(outcome).not.toContain(FIGHT_WORDS.holds);
+    expect(outcome).toBe(wordTable.fight.armyHolds);
+    expect(outcome).not.toContain(wordTable.fight.holds);
   });
 
   it("paints a defending rival army from its TroopType unit portrait instead of the generic helmet", () => {
@@ -256,7 +250,7 @@ describe("a guarded site's card", () => {
         />,
       ),
     );
-    expect(document.querySelector("[data-fight-outcome]")?.textContent).toBe(FIGHT_RESULT.victory);
+    expect(document.querySelector("[data-fight-outcome]")?.textContent).toBe(wordTable.fightResult.victory);
     expect(document.querySelector("[data-fight-reward]")).toBeNull();
     expect(document.body.textContent).not.toContain("site");
   });
@@ -425,7 +419,7 @@ describe("a guarded site's card with no army chosen", () => {
     );
     const card = document.querySelector("section[data-kit-sheet]")!;
     expect(card.querySelector(".ui-frame__body header")?.textContent).toBe("1,100Fairy+3.3K");
-    expect(card.querySelector<HTMLElement>("header [data-combat-mark]")?.dataset.tip).toBe(BEAST_MARK_TIPS.bow);
+    expect(card.querySelector<HTMLElement>("header [data-combat-mark]")?.dataset.tip).toBe(wordTable.beastMarkTips.bow);
     expect(card.querySelectorAll(".ui-row")).toHaveLength(0);
     expect(card.querySelectorAll("button")).toHaveLength(1);
     expect(card.textContent).not.toContain("Pick an army");
@@ -482,7 +476,7 @@ describe("a guarded site's card for an army out of reach", () => {
       ),
     );
     expect(buttons().find((button) => button.textContent?.startsWith("Attack"))?.disabled).toBe(true);
-    expect(document.querySelector('[role="status"]')?.textContent).toBe(tooFarFrom("Rift"));
+    expect(document.querySelector('[role="status"]')?.textContent).toBe(wordTable.tooFarFrom("Rift"));
   });
 
   it("offers Move toward the site, with the same line, while an order leads beside it", () => {
@@ -511,7 +505,7 @@ describe("a guarded site's card for an army out of reach", () => {
         .click(),
     );
     expect(onMove).toHaveBeenCalled();
-    expect(document.querySelector('[role="status"]')?.textContent).toBe(tooFarFrom("Rift"));
+    expect(document.querySelector('[role="status"]')?.textContent).toBe(wordTable.tooFarFrom("Rift"));
   });
 });
 
@@ -532,7 +526,7 @@ it("titles a single roaming Wraith by its species", () => {
   );
   expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe("Wraith");
   const badge = host.querySelector<HTMLElement>('[role="img"][aria-label="Wraith 314"] [data-combat-mark]');
-  expect(badge?.dataset.combatMark).toBe(COMBAT_MARK_WORDS.bow);
+  expect(badge?.dataset.combatMark).toBe(wordTable.combatMark.bow);
 });
 
 it("shows Melee and Ranged marks on both attacker and defender portraits without a strike-order banner while keeping empty forecast placeholder", () => {
@@ -540,20 +534,20 @@ it("shows Melee and Ranged marks on both attacker and defender portraits without
     {
       attacker: TroopType.Archer,
       defender: TroopType.Knight,
-      oursMark: COMBAT_MARK_WORDS.bow,
-      theirsMark: COMBAT_MARK_WORDS.blade,
+      oursMark: wordTable.combatMark.bow,
+      theirsMark: wordTable.combatMark.blade,
     },
     {
       attacker: TroopType.Knight,
       defender: TroopType.Archer,
-      oursMark: COMBAT_MARK_WORDS.blade,
-      theirsMark: COMBAT_MARK_WORDS.bow,
+      oursMark: wordTable.combatMark.blade,
+      theirsMark: wordTable.combatMark.bow,
     },
     {
       attacker: TroopType.Knight,
       defender: TroopType.Knight,
-      oursMark: COMBAT_MARK_WORDS.blade,
-      theirsMark: COMBAT_MARK_WORDS.blade,
+      oursMark: wordTable.combatMark.blade,
+      theirsMark: wordTable.combatMark.blade,
     },
   ];
   for (const each of cases) {

@@ -7,7 +7,7 @@ import {
   rankedText,
   type RankedWords,
 } from "@bibliothecadao/types";
-import { DEEP_WORDS, SITE_OATH } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { relicName, relicRankedName } from "@/ui/features/frontier/relics/relic-catalog";
 import { describe, expect, it } from "vitest";
 
@@ -87,7 +87,7 @@ describe("what a map plate says opened (three rows at most, never an id; at rest
   it("never opens a place's first row on an empty half: an unknown owner leaves the name alone", () => {
     expect(read({ ...realm, owner: "", guards: null })).toEqual(["Xeswet"]);
     expect(read({ ...realm, name: "", guards: null })).toEqual(["Moonhand"]);
-    expect(read({ ...realm, owner: DEEP_WORDS.gate, name: aspectName(3), guards: null })).toEqual(["Gate | Havoc"]);
+    expect(read({ ...realm, owner: words.deep.gate, name: aspectName(3), guards: null })).toEqual(["Gate | Havoc"]);
   });
 
   it("opens an army with its player and home, then its troops, then its exact stamina on its own row", () => {
@@ -145,11 +145,11 @@ describe("what a map plate says opened (three rows at most, never an id; at rest
       place: site,
       name: site,
       guards: [{ type: "archer", tier: null, count: 5_000 }] as PlateTroops[],
-      reward: DEEP_WORDS.altarPlate,
+      reward: words.deep.altarPlate,
     };
     expect(plateRows(deep)).toEqual([
       [{ kind: "title", text: site }],
-      [{ kind: "troops", troops: deep.guards[0] }, { kind: "divider" }, { kind: "label", text: DEEP_WORDS.altarPlate }],
+      [{ kind: "troops", troops: deep.guards[0] }, { kind: "divider" }, { kind: "label", text: words.deep.altarPlate }],
     ]);
   });
 
@@ -198,7 +198,7 @@ describe("what a map plate says opened (three rows at most, never an id; at rest
       place: "Misthold",
       beast: "Kitsune",
       guards: [{ type: "archer", tier: null, count: 5_930, beast: "kitsune" }],
-      reward: SITE_OATH.label,
+      reward: words.siteOath.label,
     };
     expect(read(ruinRelic)).toEqual(["Wyrmreach Ruin", "Minotaur", `Tnull 9,050 | ${relicName(relic)} II`]);
     expect(read(ruinCache)).toEqual([
@@ -206,7 +206,7 @@ describe("what a map plate says opened (three rows at most, never an id; at rest
       "Minotaur",
       `Tnull 9,050 | ${formatCount(120, FRAGMENT, FRAGMENTS)}`,
     ]);
-    expect(read(wraith)).toEqual(["Misthold Wraith", "Kitsune", `Tnull 5,930 | ${SITE_OATH.label}`]);
+    expect(read(wraith)).toEqual(["Misthold Wraith", "Kitsune", `Tnull 5,930 | ${words.siteOath.label}`]);
     for (const plate of [ruinRelic, ruinCache, wraith]) {
       expect(plateRows(plate)).toHaveLength(3);
       expect(plateSize(plate).height).toBe(3 * 24 + 6);

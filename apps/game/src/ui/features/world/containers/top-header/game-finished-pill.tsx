@@ -8,7 +8,7 @@ import { Popover } from "@/ui/design-system/molecules/popover";
 
 import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { TOP_BAR_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 const GAME_FINISHED_POPOVER_ID = "game-finished";
 
@@ -45,9 +45,9 @@ export const GameFinishedPill = () => {
       }
     >
       <div className="flex flex-col gap-3">
-        <span className="text-hud-title text-hud-ink">{TOP_BAR_WORDS.gameEnded}</span>
+        <span className="text-hud-title text-hud-ink">{words.topBar.gameEnded}</span>
         <HudButton kind="primary" onClick={goToResults}>
-          {TOP_BAR_WORDS.seeResults}
+          {words.topBar.seeResults}
         </HudButton>
       </div>
     </Popover>

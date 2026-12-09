@@ -10,7 +10,7 @@ import { GuardStaminaBar } from "../guard-stamina-bar";
 import { HudNotice } from "@/ui/design-system/kit/hud-elements";
 import type { GuardSummary, SelectedTroopCombo } from "./types";
 import { TierChip } from "../../utils/tier-chip";
-import { ARMY_CREATION_WORDS, SLOT_EMPTY } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 interface DefenseSlotSelectionProps {
   guardSlot: number;
@@ -119,7 +119,7 @@ export const DefenseSlotSelection = ({
                   <GuardCooldownBadge seconds={cooldownSeconds} />
                 ) : (
                   <div className={clsx("text-hud-label", isSelected ? "text-hud-accent" : "text-hud-muted")}>
-                    {SLOT_EMPTY}
+                    {words.slotEmpty}
                   </div>
                 )}
               </div>
@@ -129,7 +129,7 @@ export const DefenseSlotSelection = ({
       </div>
       {sortedSlots.length === 0 && (
         <div className="mt-1 text-hud-label text-center text-hud-muted uppercase">
-          {ARMY_CREATION_WORDS.upgradeToUnlock}
+          {words.armyCreation.upgradeToUnlock}
         </div>
       )}
       {defenseSlotInfoMessage && (

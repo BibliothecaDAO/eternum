@@ -3,6 +3,7 @@
 //   node scripts/lint-guards.mjs      fails, naming each hit (CI: pnpm --dir apps/game lint:guards)
 //   node scripts/lint-guards.mjs --write-catalog-baseline   records the catalog copies standing, once some are removed
 import { ESLint } from "eslint";
+import globals from "globals";
 import { globSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -370,7 +371,8 @@ const eslint = new ESLint({
       files: SCRIPTS,
       ignores: ["apps/game/scripts/lib/agent-browser.mjs"],
       linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: "off" },
-      rules: { "no-restricted-syntax": ["error", ...UNPINNED_AGENT_BROWSER] },
+      languageOptions: { globals: { ...globals.node, ...globals.browser } },
+      rules: { "no-restricted-syntax": ["error", ...UNPINNED_AGENT_BROWSER], "no-undef": "error" },
     },
     // Only the imperative consumers reach the imperative name readers, by resolved module (name-guards.mjs).
     ...nameGuardConfigs,

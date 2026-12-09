@@ -1,6 +1,6 @@
 import "./not-found.css";
 
-import { APP_STATE_WORDS, WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { Icon } from "@/ui/design-system/icon";
 import { AppButton, AppPanel } from "@/ui/design-system/kit/app-elements";
 
@@ -13,10 +13,10 @@ export const NothingHere = () => (
         <span className="grid size-16 place-items-center rounded-full border border-app-line-strong bg-app-well">
           <Icon name="warning" size={40} />
         </span>
-        <h1 className="text-app-title text-app-gold">{APP_STATE_WORDS.nothingHere}</h1>
-        <p className="text-app-body text-app-muted">{APP_STATE_WORDS.nothingHereLine}</p>
+        <h1 className="text-app-title text-app-gold">{words.appState.nothingHere}</h1>
+        <p className="text-app-body text-app-muted">{words.appState.nothingHereLine}</p>
         <AppButton kind="primary" size="lg" icon="play" to="/" step className="mt-1 w-full">
-          {WORDS.play}
+          {words.app.play}
         </AppButton>
       </div>
     </AppPanel>

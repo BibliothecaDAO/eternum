@@ -8,7 +8,7 @@ import { setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { TroopTier, TroopType } from "@bibliothecadao/types";
 import type { WorkingArmy } from "./battle-lab.types";
 import { ArmyColumn } from "./army-column";
-import { BATTLE_LAB_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 afterEach(() => setBlockTimestampSource(null));
 
@@ -31,7 +31,7 @@ const mount = () => {
     shown = army;
     return (
       <ArmyColumn
-        label={BATTLE_LAB_WORDS.attacker}
+        label={words.battleLab.attacker}
         side="attacker"
         army={army}
         onChange={(patch) => setArmy({ ...army, ...patch })}

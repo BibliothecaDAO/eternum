@@ -6,7 +6,7 @@ import { AspectEmissaryDock } from "../tutorial/aspect-emissary-dock";
 import { OpeningProvider, usePartShown } from "./opening-context";
 import { OPENING, OPENING_MOMENTS, partShown, type OpeningMoment } from "./opening";
 import { OPENING_RULES } from "./opening-fixtures";
-import { OK, OPENING_WORDS } from "@/ui/design-system/kit/words";
+import { words as wordTable } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -59,14 +59,14 @@ describe("the interface that opens as you play", () => {
     const completableMoments = OPENING_MOMENTS.filter(
       (moment) => "completesWhen" in OPENING[moment] || "completesWhileShowing" in OPENING[moment],
     );
-    expect(Object.keys(OPENING_WORDS.completed).sort()).toEqual([...completableMoments].sort());
+    expect(Object.keys(wordTable.opening.completed).sort()).toEqual([...completableMoments].sort());
     for (const moment of OPENING_MOMENTS) {
       const texts = ruleVariants.flatMap((variant) => [
-        OPENING_WORDS.lines[moment](variant),
-        OPENING_WORDS.titles[moment](variant),
+        wordTable.opening.lines[moment](variant),
+        wordTable.opening.titles[moment](variant),
       ]);
-      if (moment in OPENING_WORDS.completed) {
-        const { title, line } = OPENING_WORDS.completed[moment as keyof typeof OPENING_WORDS.completed];
+      if (moment in wordTable.opening.completed) {
+        const { title, line } = wordTable.opening.completed[moment as keyof typeof wordTable.opening.completed];
         texts.push(title, line);
       }
       for (const text of texts) {
@@ -99,7 +99,8 @@ describe("the interface that opens as you play", () => {
       "daily-quest",
       "essence",
     ] as const;
-    for (const moment of moments) expect(renderMoment(moment)).toContain(OPENING_WORDS.lines[moment](OPENING_RULES));
+    for (const moment of moments)
+      expect(renderMoment(moment)).toContain(wordTable.opening.lines[moment](OPENING_RULES));
   });
 
   it("draws a gated part once its moment is reached, and every part outside the HUD's provider", () => {
@@ -128,11 +129,13 @@ describe("the interface that opens as you play", () => {
     const onDismiss = vi.fn();
     const onSkipAll = vi.fn();
     renderMoment("essence", onDismiss, onSkipAll);
-    act(() => [...host.querySelectorAll("button")].find((each) => each.textContent === OK)!.click());
+    act(() => [...host.querySelectorAll("button")].find((each) => each.textContent === wordTable.ok)!.click());
     expect(onDismiss).toHaveBeenCalledTimes(1);
     const pressSkip = () =>
       act(() =>
-        [...host.querySelectorAll("button")].find((each) => each.textContent === OPENING_WORDS.skipTutorial)!.click(),
+        [...host.querySelectorAll("button")]
+          .find((each) => each.textContent === wordTable.opening.skipTutorial)!
+          .click(),
       );
     pressSkip();
     expect(onSkipAll).not.toHaveBeenCalled();

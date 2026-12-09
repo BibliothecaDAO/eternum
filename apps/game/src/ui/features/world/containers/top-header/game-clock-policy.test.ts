@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { expect, it } from "vitest";
 import { resolveGameClock } from "./game-clock-policy";
-import { TOP_BAR_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 const clock = (now: number, overrides = {}) =>
   resolveGameClock({ startAt: 120, endAt: 720, now, armyTickSeconds: 60, gameOver: false, ...overrides });
 it("changes from start countdown to remaining time at the horn", () => {
@@ -27,5 +27,5 @@ it("does not invent missing clock configuration", () => {
 it("keeps mobile countdowns short without losing seconds in the final hour", () => {
   expect(clock(600).compactLabel).toBe("2m 00s left");
   expect(clock(60).compactLabel).toBe("Starts in 1m 00s");
-  expect(clock(0).compactLabel).toBe(TOP_BAR_WORDS.clockUnavailable);
+  expect(clock(0).compactLabel).toBe(words.topBar.clockUnavailable);
 });

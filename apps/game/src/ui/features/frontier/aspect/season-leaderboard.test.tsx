@@ -14,7 +14,7 @@ import {
   nativeMember,
   type OwnGloryRow,
 } from "@/shell/season-tab/glory-rows";
-import { ASPECT_PAGE_WORDS, SEASON_BOARD_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import type { RaceMemberRow } from "@bibliothecadao/eternum/game-client";
 import { aspectName, formatShort, type AspectId, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { SeasonLeaderboard, type SeasonAspect, type SeasonLeaderboardProps } from "./season-leaderboard";
@@ -223,10 +223,10 @@ it("draws the race on a phone as four towers lit to their height, each with its 
   expect(towers.map((tower) => tower.hasAttribute("data-own"))).toEqual(RACE.map((aspect) => aspect.own));
   towers.forEach((tower, index) => {
     const aspect = RACE[index]!;
-    const rise = tower.querySelector<HTMLElement>(`[aria-label="${ASPECT_PAGE_WORDS.height(aspect.height, FINISH)}"]`)!;
+    const rise = tower.querySelector<HTMLElement>(`[aria-label="${words.aspectPage.height(aspect.height, FINISH)}"]`)!;
     expect(rise.style.getPropertyValue("--rise")).toBe(risen(aspect.height));
     expect(rise.textContent).toContain(formatShort(aspect.height));
-    expect(tower.querySelector('[aria-label="' + SEASON_BOARD_WORDS.pool(aspect.pool) + '"]')).not.toBeNull();
+    expect(tower.querySelector('[aria-label="' + words.seasonBoard.pool(aspect.pool) + '"]')).not.toBeNull();
   });
   const altars = [...board.querySelectorAll<HTMLElement>("[data-altar-charge]")];
   expect(altars.map((altar) => altar.textContent)).toEqual(
@@ -234,7 +234,7 @@ it("draws the race on a phone as four towers lit to their height, each with its 
   );
   const body = board.parentElement!;
   expect(body.parentElement!.hasAttribute("data-kit-frame")).toBe(true);
-  expect(body.contains(board.querySelector(`[aria-label="${ASPECT_PAGE_WORDS.race}"]`))).toBe(true);
+  expect(body.contains(board.querySelector(`[aria-label="${words.aspectPage.race}"]`))).toBe(true);
   expect(body.contains(board.querySelector('[role="table"]'))).toBe(true);
   expect(host.querySelector("[data-page-fills]")).not.toBeNull();
   unmount();
@@ -246,7 +246,7 @@ it("draws the race on a desktop as four lanes, each Aspect's altar charge on its
   expect(lanes.map((lane) => Number(lane.dataset.aspectId))).toEqual(RACE.map((aspect) => aspect.aspectId));
   lanes.forEach((lane, index) => {
     const aspect = RACE[index]!;
-    const bar = lane.querySelector<HTMLElement>(`[aria-label="${ASPECT_PAGE_WORDS.height(aspect.height, FINISH)}"]`)!;
+    const bar = lane.querySelector<HTMLElement>(`[aria-label="${words.aspectPage.height(aspect.height, FINISH)}"]`)!;
     expect(bar.style.getPropertyValue("--rise")).toBe(risen(aspect.height));
     const altar = lane.querySelector(":scope > [data-altar-charge]");
     expect(altar?.textContent ?? null).toBe(
@@ -263,13 +263,13 @@ it("pins Go to Deep in the panel's foot, once, and a locked Deep's reason and fi
   const go = vi.fn();
   const open = renderBoard({ goToDeep: { go } });
   const footButtons = () => [...open.host.querySelectorAll<HTMLButtonElement>("footer button")];
-  expect(footButtons().map((button) => button.textContent)).toEqual([ASPECT_PAGE_WORDS.goToDeep]);
+  expect(footButtons().map((button) => button.textContent)).toEqual([words.aspectPage.goToDeep]);
   act(() => footButtons()[0]!.click());
   expect(go).toHaveBeenCalledTimes(1);
   open.unmount();
 
   const onFix = vi.fn();
-  const lockLine = ASPECT_PAGE_WORDS.deepOpensAt("Spire III");
+  const lockLine = words.aspectPage.deepOpensAt("Spire III");
   const locked = renderBoard({
     goToDeep: {
       refused: { reason: { kind: "failed", line: lockLine }, fix: { word: "Research", icon: "research", onFix } },
@@ -286,6 +286,6 @@ it("pins Go to Deep in the panel's foot, once, and a locked Deep's reason and fi
 
 it("says which Aspect won once the race has ended", () => {
   const { host, unmount } = renderBoard({ result: { winner: aspectName(2) } });
-  expect(host.querySelector("[data-race-ended]")?.textContent).toBe(ASPECT_PAGE_WORDS.won(aspectName(2)));
+  expect(host.querySelector("[data-race-ended]")?.textContent).toBe(words.aspectPage.won(aspectName(2)));
   unmount();
 });

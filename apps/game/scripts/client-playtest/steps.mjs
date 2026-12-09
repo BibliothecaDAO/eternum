@@ -96,8 +96,8 @@ const SCENE_WAIT_MS = 15_000;
 const SCENE_HOLD_MS = 3_000;
 const PLACE_PRESSES = 2;
 const PLAYABLE_WAIT_MS = 30_000;
-const DEPLOY = wordAt("DEPLOY");
-const PLACE_WORDS = { Map: [wordAt("WORLD"), layerName(0)], Realm: [wordAt("REALM")] };
+const DEPLOY = wordAt("deployWord");
+const PLACE_WORDS = { Map: [wordAt("world"), layerName(0)], Realm: [wordAt("realm")] };
 const CONTROL_ROLES = { button: 'button, [role="button"]', tab: '[role="tab"]' };
 const POLL_MS = 500;
 const TAP_PASSES = 2;
@@ -144,16 +144,16 @@ const NEIGHBOUR_RING = [
  * seated in it can Enter.
  */
 const HUD_WORDS = {
-  menu: wordAt("MENU"),
-  season: wordAt("SEASON"),
-  feed: wordAt("EVENTS_WORDS.feed"),
-  research: wordAt("RESEARCH"),
-  close: wordAt("CLOSE"),
-  ok: wordAt("OK"),
-  chat: wordAt("CHAT"),
-  settings: wordAt("SETTINGS"),
-  today: wordAt("TODAY"),
-  skipTutorial: wordAt("OPENING_WORDS.skipTutorial"),
+  menu: wordAt("menu"),
+  season: wordAt("seasonWord"),
+  feed: wordAt("events.feed"),
+  research: wordAt("research"),
+  close: wordAt("close"),
+  ok: wordAt("ok"),
+  chat: wordAt("chatWord"),
+  settings: wordAt("settingsWord"),
+  today: wordAt("todayWord"),
+  skipTutorial: wordAt("opening.skipTutorial"),
 };
 
 const PHONE_PLACE_PRESSES = {
@@ -631,7 +631,7 @@ const FIGHT_LOST_STEPS = [
   { name: "attack-lost", play: attackAndReadTheLoss, watchMs: 500, verify: lossShown },
   { name: "loss-closes", play: readTheLossClose, watchMs: 500, verify: lossClosed },
 ];
-const armyLost = () => wordAt("FIGHT_WORDS.armyLost");
+const armyLost = () => wordAt("fight.armyLost");
 /** Past the loss's moment in the panel (ArmyLostSheet's ARMY_LOST_MS, 3 s), with room for a slow frame. */
 const LOSS_CLOSES_WAIT_MS = 6_000;
 
@@ -944,7 +944,7 @@ const chooseFirstOrder = async (browser) => {
     PLAYABLE_WAIT_MS,
   );
   browser.click(orders[0].label);
-  const foundLabel = wordAt("HOME_STEP_WORDS.found");
+  const foundLabel = wordAt("homeStep.found");
   await readUntil(() => browser.read(buttonLabelled(`^${foundLabel}$`)), Boolean, PLAYABLE_WAIT_MS);
   browser.click(foundLabel);
   return orders;
@@ -993,7 +993,7 @@ const ASPECT_SETTLE_INVITED_STEPS = [
           ["Join Havoc", null],
           ["Join Insight", null],
         ]) &&
-      played.line === wordTemplateAt("ASPECT_STEP_WORDS.invitedTo", ["Linden", "Luminary"]) &&
+      played.line === wordTemplateAt("aspectStep.invitedTo", ["Linden", "Luminary"]) &&
       played.settles.length === 1 &&
       JSON.stringify(played.settles[0]) === JSON.stringify(["1", "0", played.orders?.[0]?.order]) &&
       JSON.stringify(played.aspects) === JSON.stringify([2])
@@ -1078,7 +1078,7 @@ async function offeredDeploy(browser) {
 
 function offersItsKnightsOut(deploy) {
   return (
-    deploy?.sheet === DEPLOY && deploy.offered && !String(deploy.notice ?? "").startsWith(wordAt("NO_TROOPS_AT_HOME"))
+    deploy?.sheet === DEPLOY && deploy.offered && !String(deploy.notice ?? "").startsWith(wordAt("noTroopsAtHome"))
   );
 }
 
@@ -1136,7 +1136,7 @@ const SHOP_ACTION_STEPS = [
   clickToResultStep("get-pass", "BuySeal", getThePass, ({ played }) => played.watching && { watch: "pass-held" }),
 ];
 
-const REFILL_HELD = `^${wordTemplateAt("SHOP_WORDS.itemShort", [wordAt("SHOP_ITEM_WORDS.StaminaRefill.short"), wordTemplateAt("heldCount", ["[0-9,]+"])])}`;
+const REFILL_HELD = `^${wordTemplateAt("shop.itemShort", [wordAt("shop.items.StaminaRefill.short"), wordTemplateAt("shop.heldCount", ["[0-9,]+"])])}`;
 
 async function refillTheArmy({ browser, extraScreenshot }) {
   const panel = await openTheArmyPanel(browser);
@@ -1178,7 +1178,7 @@ async function getThePass({ browser }) {
   const card = await readUntil(() => browser.read(SEAL_CARD), Boolean, SHEET_WAIT_MS);
   if (!card) return { shop: shop.name, card };
   browser.tap(card.offset);
-  const pay = `^${wordTemplateAt("SHOP_WORDS.payFragments", ["[0-9,]+ \\S+"])}$`;
+  const pay = `^${wordTemplateAt("shop.payFragments", ["[0-9,]+ \\S+"])}$`;
   const pass = await readUntil(() => browser.read(sheetButton(pay, "[data-shop-confirm]")), Boolean, SHEET_WAIT_MS);
   if (!pass) return { shop: shop.name, card: card.name, pass };
   reportTheFirstFrame(browser, "pass-held", passHeld);
@@ -1247,7 +1247,7 @@ function deleteOathArmyStep() {
         }) };
       })())`);
       extraScreenshot("delete-oath-confirmation");
-      if (!confirmation.fits || !confirmation.text?.includes(wordAt("ARMY_MANAGEMENT.loss")))
+      if (!confirmation.fits || !confirmation.text?.includes(wordAt("armyManagement.loss")))
         return { before, confirmation };
       await press(browser, "Cancel", true);
       const retained = browser.read(`(() =>
@@ -1703,28 +1703,28 @@ const BANE_COLLECTIONS = {
     receipts: ["LaborGrant"],
     quest: "The Cull",
     count: "2,500 of 2,500",
-    head: wordTemplateAt("DAY_BANNER_WORDS.worldBaneTitle", ["Ash Fall"]),
+    head: wordTemplateAt("dayBanner.worldBaneTitle", ["Ash Fall"]),
   },
   again: {
-    button: wordAt("DAY_BANNER_WORDS.collectAgain"),
+    button: wordAt("dayBanner.collectAgain"),
     receipts: ["BaneGrant"],
     quest: "The Cull",
     count: "2,500 of 2,500",
-    head: wordTemplateAt("DAY_BANNER_WORDS.worldBaneTitle", ["Ash Fall"]),
+    head: wordTemplateAt("dayBanner.worldBaneTitle", ["Ash Fall"]),
   },
   late: {
     button: "Collect",
     receipts: ["LaborGrant", "BaneGrant"],
     quest: "The Cull",
     count: "2,500 of 2,500",
-    head: wordTemplateAt("DAY_BANNER_WORDS.worldBaneTitle", ["Ash Fall"]),
+    head: wordTemplateAt("dayBanner.worldBaneTitle", ["Ash Fall"]),
   },
   team: {
     button: "Collect",
     receipts: ["LaborGrant"],
     quest: "The Stand",
     count: "3 of 3",
-    head: wordTemplateAt("DAY_BANNER_WORDS.teamBaneTitle", ["Prowess"]),
+    head: wordTemplateAt("dayBanner.teamBaneTitle", ["Prowess"]),
   },
 };
 
@@ -2506,7 +2506,7 @@ function seasonReadAndClosed({ played }) {
   return completed(played);
 }
 
-const seasonBoardTitle = (desktop) => wordAt(desktop ? "SEASON_BOARD_WORDS.title" : "SEASON_BOARD_WORDS.phoneTitle");
+const seasonBoardTitle = (desktop) => wordAt(desktop ? "seasonBoard.title" : "seasonBoard.phoneTitle");
 
 const WHEAT_STORE = '.frontier-realm-card [data-store="wheat"]';
 
@@ -3628,7 +3628,7 @@ const LAB_DOUBLE_CLICK_STEPS = [
   { name: "double-click-camp", play: doubleClickTheTileOffering("Attack"), watchMs: 0, verify: leftTheMapAsItWas },
   {
     name: "double-click-spire",
-    play: doubleClickTheTileOffering(wordAt("SPIRE_WORDS.order")),
+    play: doubleClickTheTileOffering(wordAt("spire.order")),
     watchMs: 0,
     verify: viewWentIntoTheEtherealBelow,
   },
@@ -3855,14 +3855,14 @@ function labCosmeticsSteps() {
     { name: "enter", ...resumeWithSkin("wonder", "wonder") },
     {
       name: "equip-base",
-      play: equipOnTheCosmeticsPage("base", "COSMETICS_WORDS.equip", '[data-skin="base"]'),
+      play: equipOnTheCosmeticsPage("base", wordAt("cosmetics.equip"), '[data-skin="base"]'),
       watchMs: 0,
       verify: wornOnTheCosmeticsPage,
     },
     { name: "resume-wearing-base", ...resumeWithSkin("base", "realm") },
     {
       name: "use-auto",
-      play: equipOnTheCosmeticsPage("base", "COSMETICS_WORDS.useAuto", '[data-skin="wonder"]'),
+      play: equipOnTheCosmeticsPage("base", wordAt("cosmetics.useAuto"), '[data-skin="wonder"]'),
       watchMs: 0,
       verify: wornOnTheCosmeticsPage,
     },
@@ -3895,18 +3895,17 @@ const resumeWithSkin = (family, icon) => {
 
 const openTheCosmeticsPage = async (browser) => {
   if (onADesktop()) {
-    browser.run(["find", "role", "link", "click", "--name", wordAt("COSMETICS_WORDS.title"), "--exact"]);
+    browser.run(["find", "role", "link", "click", "--name", wordAt("cosmetics.title"), "--exact"]);
     return;
   }
-  browser.run(["find", "role", "link", "click", "--name", wordAt("WORDS.you"), "--exact"]);
-  const open = await readUntil(() => browser.read(buttonNamed(wordAt("COSMETICS_WORDS.open"))), Boolean, SHEET_WAIT_MS);
-  if (open) browser.click(wordAt("COSMETICS_WORDS.open"));
+  browser.run(["find", "role", "link", "click", "--name", wordAt("app.you"), "--exact"]);
+  const open = await readUntil(() => browser.read(buttonNamed(wordAt("cosmetics.open"))), Boolean, SHEET_WAIT_MS);
+  if (open) browser.click(wordAt("cosmetics.open"));
 };
 
 const equipOnTheCosmeticsPage =
-  (skin, wordPath, wornCards) =>
+  (skin, word, wornCards) =>
   async ({ browser, owner }) => {
-    const word = wordAt(wordPath);
     const left = await leaveByBack({ browser, owner });
     await openTheCosmeticsPage(browser);
     const card = await readUntil(
@@ -3920,7 +3919,7 @@ const equipOnTheCosmeticsPage =
     if (!offered) return { left, missing: `the ${skin} skin offers no ${word}` };
     browser.click(word);
     const worn = await readUntil(() => browser.read(wornSkin(wornCards)), Boolean, SKIN_WAIT_MS);
-    browser.run(["find", "role", "link", "click", "--name", wordAt("WORDS.play"), "--exact"]);
+    browser.run(["find", "role", "link", "click", "--name", wordAt("app.play"), "--exact"]);
     return { left, pressed: word, wornCards, worn };
   };
 
@@ -3962,7 +3961,7 @@ async function applySealCode({ browser }) {
     `window.__playtest?.watch("seal-held", ${JSON.stringify(`document.querySelector('[data-seal-code="held"]') !== null`)})`,
   ]);
   const pressedAt = Math.round(browser.read("JSON.stringify(performance.now())"));
-  browser.click(wordAt("SEAL_CODE_WORDS.redeem"));
+  browser.click(wordAt("sealCode.redeem"));
   const held =
     (await readUntil(
       () => browser.read(SEAL_CODE_STATE),
@@ -3989,7 +3988,7 @@ const equipTimed =
       (found) => found.length > 0,
       SKIN_WAIT_MS,
     );
-    const equip = wordAt("COSMETICS_WORDS.equip");
+    const equip = wordAt("cosmetics.equip");
     for (const skin of skins) {
       browser.run(["click", `[data-skin="${skin}"]`]);
       if (!(await readUntil(() => browser.read(buttonNamed(equip)), Boolean, SKIN_WAIT_MS))) continue;
@@ -4957,8 +4956,8 @@ const LAB_REINFORCE_STEPS = [
 const LAB_MAP_SITES_STEPS = [
   { name: "enter-on-map", watchMs: 3000, verify: inScene("map") },
   { name: "pick-army", play: pickTheSpireArmy, watchMs: 0, verify: spireArmyPicked },
-  { name: "use-well", play: (context) => useTheSite(context, "WELL"), watchMs: 0, verify: wellUsed },
-  { name: "use-shrine", play: (context) => useTheSite(context, "SHRINE"), watchMs: 0, verify: shrineUsed },
+  { name: "use-well", play: (context) => useTheSite(context, wordAt("well")), watchMs: 0, verify: wellUsed },
+  { name: "use-shrine", play: (context) => useTheSite(context, wordAt("shrine")), watchMs: 0, verify: shrineUsed },
 ];
 
 const interactSiteAnswer = (before) => `JSON.stringify((() => {
@@ -4966,8 +4965,7 @@ const interactSiteAnswer = (before) => `JSON.stringify((() => {
   return sent ? sent.answered.map(({ model, value }) => ({ model, gone: value === null, story: value?.story ?? null })) : null;
 })())`;
 
-async function useTheSite({ browser, extraScreenshot }, site) {
-  const name = wordAt(site);
+async function useTheSite({ browser, extraScreenshot }, name) {
   for (const [dx, dy] of NEIGHBOUR_RING) {
     await pickTheSpireArmy({ browser });
     const armyAt = armyOnScreen(browser, PICKED_ARMY);
@@ -4982,9 +4980,9 @@ async function useTheSite({ browser, extraScreenshot }, site) {
       browser.press("Escape");
       continue;
     }
-    extraScreenshot(`${site.toLowerCase()}-card`);
+    extraScreenshot(`${name.toLowerCase()}-card`);
     const before = browser.read(LAB_CHAIN_LENGTH) ?? 0;
-    browser.click(wordAt("USE"));
+    browser.click(wordAt("use"));
     const answer = await readUntil(
       () => browser.read(interactSiteAnswer(before)),
       (shown) => shown !== null,
@@ -5124,7 +5122,7 @@ const REFUSED_ORDER = `JSON.stringify((() => {
 const REFUSAL_WAIT_MS = 2_000;
 const PHONE_TIP = `JSON.stringify(document.querySelector('[role="tooltip"][aria-hidden="false"] .ui-tip__line')?.textContent.trim() ?? null)`;
 const WHEAT_SHORT_TIP = new RegExp(
-  `^${wordTemplateAt("needsHave", ["(?<need>[0-9.,]+)", resourceName(ResourcesIds.Wheat, false), "(?<held>[0-9.,]+)"])} · (?<wait>${wordAt("NO_PRODUCTION")}|${wordTemplateAt("inTime", [".+"])})$`,
+  `^${wordTemplateAt("needsHave", ["(?<need>[0-9.,]+)", resourceName(ResourcesIds.Wheat, false), "(?<held>[0-9.,]+)"])} · (?<wait>${wordAt("noProduction")}|${wordTemplateAt("inTime", [".+"])})$`,
 );
 
 const phoneWheatRefusal = (line) => {
@@ -6002,7 +6000,7 @@ const RECORDED_DAY_2 = {
 /** Day 2 past the history read: each total a dash, and the card says why. */
 const DAY_2_OUT_OF_REACH = {
   totals: ["—Reveals", "—Sites cleared", "—Labor", "—Essence"],
-  notice: wordAt("DAY_TOTALS_UNKNOWN"),
+  notice: wordAt("dayTotalsUnknown"),
 };
 /** Realm 7's site on day 3 of the lab's calendar: its region's column, four regions a day down (contract hexes). */
 const LAB_DAY_3_SITE = { col: 650, row: 850 };
@@ -6837,7 +6835,7 @@ function armyManagementSteps() {
           });
         })())`);
         extraScreenshot("delete-confirmation");
-        if (!fits || !loss?.includes(wordAt("ARMY_MANAGEMENT.loss"))) return { loss, fits };
+        if (!fits || !loss?.includes(wordAt("armyManagement.loss"))) return { loss, fits };
         await press(browser, "Cancel", true);
         const retained = count(browser) === "10";
         if (!retained) return { armyId, loss, retained };
@@ -6881,20 +6879,20 @@ const BUILD_BARRACKS_STEP = {
 };
 
 const REHEARSAL_WORDS = {
-  startAdventure: wordAt("SHARED_LINK_WORDS.play"),
-  copyLink: wordAt("INVITE_WORDS.copy"),
-  join: (aspect) => wordTemplateAt("ASPECT_STEP_WORDS.join", [aspect]),
-  invited: wordAt("ASPECT_STEP_WORDS.invited"),
-  enter: wordAt("SPIRE_WORDS.enter"),
-  move: wordAt("MOVE"),
-  explore: wordAt("EXPLORE"),
-  attack: wordAt("DEEP_WORDS.attack"),
+  startAdventure: wordAt("sharedLink.play"),
+  copyLink: wordAt("invite.copy"),
+  join: (aspect) => wordTemplateAt("aspectStep.join", [aspect]),
+  invited: wordAt("aspectStep.invited"),
+  enter: wordAt("spire.enter"),
+  move: wordAt("move"),
+  explore: wordAt("explore"),
+  attack: wordAt("deep.attack"),
   forecasts: {
-    lost: wordAt("FIGHT_WORDS.armyLost"),
-    holds: wordAt("FIGHT_WORDS.holds"),
-    victory: wordAt("FIGHT_RESULT.victory"),
+    lost: wordAt("fight.armyLost"),
+    holds: wordAt("fight.holds"),
+    victory: wordAt("fightResult.victory"),
   },
-  take: wordAt("DEEP_WORDS.take"),
+  take: wordAt("deep.take"),
 };
 const JOIN_PREFIX = REHEARSAL_WORDS.join("");
 
@@ -7092,7 +7090,7 @@ const REFERRALS_INVITE = "[data-referrals-invite]";
 const REFERRALS_LINES = `JSON.stringify([...document.querySelectorAll(${JSON.stringify(`${REFERRALS_INVITE} p`)})].map((line) => line.textContent))`;
 
 function readerOfTheAspectFriendsStartIn() {
-  const startsIn = aspects.map(({ name }) => ({ name, line: wordTemplateAt("REFERRALS_WORDS.startsIn", [name]) }));
+  const startsIn = aspects.map(({ name }) => ({ name, line: wordTemplateAt("referrals.startsIn", [name]) }));
   return (lines) => startsIn.find(({ line }) => lines?.includes(line))?.name ?? null;
 }
 
@@ -7773,7 +7771,7 @@ export const STEP_SETS = {
   "lab-spire-on-water": { game: labSpireGame("spire-on-water"), steps: VEIL_WATER_STEPS },
   "lab-merge-loses-training": {
     game: labSpireGame("merge-loses-training"),
-    steps: labMergeSteps(() => wordTemplateAt("TRANSFER_TROOPS.mergeQuestion", ["1,498", "2,517 Knights"])),
+    steps: labMergeSteps(() => wordTemplateAt("transferTroops.mergeQuestion", ["1,498", "2,517 Knights"])),
   },
   "lab-merge-keeps-tapped": { game: labSpireGame("merge-keeps-tapped"), steps: labMergeSteps(null) },
   "lab-supply-post": { game: labSpireGame("supply-post"), steps: LAB_SUPPLY_POST_STEPS },
@@ -7849,7 +7847,7 @@ export const STEP_SETS = {
             menuButton: Boolean(document.querySelector('.frontier-bar > button[data-hud-menu][aria-label="${HUD_WORDS.menu}"]')),
             questChip: Boolean(document.querySelector('[data-daily-quest-chip]')),
             depthSwitch: Boolean(document.querySelector('[data-surface-deep-switch]')),
-            realmWorld: [...document.querySelectorAll('[aria-label="${wordAt("MAP_VIEW")}"] :is([role="tab"], [aria-pressed], .frontier-place-switch__realm)')].map((tab) => tab.getAttribute('aria-label') || tab.textContent?.trim()),
+            realmWorld: [...document.querySelectorAll('[aria-label="${wordAt("mapView")}"] :is([role="tab"], [aria-pressed], .frontier-place-switch__realm)')].map((tab) => tab.getAttribute('aria-label') || tab.textContent?.trim()),
             armies: document.querySelectorAll('nav[aria-label="Armies"] button').length,
             desktopStores: [...document.querySelectorAll('.frontier-realm-card [aria-label="Stores"] [data-store]')].map((tile) => tile.dataset.store),
             realmCard: Boolean(document.querySelector('.frontier-realm-card')),
@@ -7862,8 +7860,8 @@ export const STEP_SETS = {
           const base = inScene("map", layerName(3))({ seen, played });
           if (base.status !== "completed") return base;
           const h = played.worldHud;
-          const realm = wordAt("REALM");
-          const mapView = wordAt("MAP_VIEW");
+          const realm = wordAt("realm");
+          const mapView = wordAt("mapView");
           const hasAllLayers = LAYER_NAMES.every((name) => h.realmWorld.includes(name));
           const ok = onADesktop()
             ? h.realmCard &&

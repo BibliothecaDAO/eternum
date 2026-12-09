@@ -1,6 +1,6 @@
 import { isRealmsSite } from "@/config/app-address";
 import { HudButton, HudWindow, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
-import { CANCEL, CHAT_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { type ReactNode, useCallback, useState } from "react";
 
 const openInNewTab = (url: URL) => window.open(url.href, "_blank", "noopener,noreferrer");
@@ -16,7 +16,7 @@ export const useLinkOpener = (): { open: (url: URL) => void; asking: ReactNode }
   const open = useCallback((url: URL) => (isRealmsSite(url) ? openInNewTab(url) : setLeavingFor(url)), []);
   const asking = leavingFor && (
     <div className="absolute inset-0 z-20 flex items-center justify-center bg-hud-well lg:p-2">
-      <HudWindow title={CHAT_WORDS.leavingRealms} icon="external-link" size="fit" onClose={() => setLeavingFor(null)}>
+      <HudWindow title={words.chat.leavingRealms} icon="external-link" size="fit" onClose={() => setLeavingFor(null)}>
         <p className="break-all text-hud-body text-hud-muted">
           {`${leavingFor.protocol}//`}
           <span className="text-hud-strong text-hud-ink">{leavingFor.host}</span>
@@ -24,7 +24,7 @@ export const useLinkOpener = (): { open: (url: URL) => void; asking: ReactNode }
         </p>
         <HudWindowFoot>
           <HudButton kind="secondary" onClick={() => setLeavingFor(null)}>
-            {CANCEL}
+            {words.cancel}
           </HudButton>
           <HudButton
             kind="primary"
@@ -33,7 +33,7 @@ export const useLinkOpener = (): { open: (url: URL) => void; asking: ReactNode }
               setLeavingFor(null);
             }}
           >
-            {CHAT_WORDS.open}
+            {words.chat.open}
           </HudButton>
         </HudWindowFoot>
       </HudWindow>

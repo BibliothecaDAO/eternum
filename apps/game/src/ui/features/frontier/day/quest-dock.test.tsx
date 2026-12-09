@@ -26,7 +26,7 @@ import { QuestDock } from "./quest-dock";
 import { DailyQuestChip } from "../hud/daily-quest-chip";
 import { dayQuestFace } from "./day-quest-face";
 import { QUEST_STANDINGS } from "./quest-standing";
-import { CANCEL, DAY_BANNER_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { HUD_QUERIES } from "@/tokens";
 
 const BANE_DAY = frontierSeasonOnePreset.banes.quietDays;
@@ -184,7 +184,7 @@ function worldDay(aspect: AspectId = 2) {
   return { ...fixtureGame, grant, win };
 }
 const collectAgain = () =>
-  [...host.querySelectorAll("button")].find((button) => button.textContent === DAY_BANNER_WORDS.collectAgain);
+  [...host.querySelectorAll("button")].find((button) => button.textContent === words.dayBanner.collectAgain);
 const reward = (name: string) => host.querySelector(`[data-reward="${name}"]`)?.getAttribute("aria-label");
 
 describe("bane collection", () => {
@@ -218,8 +218,8 @@ describe("bane collection", () => {
     game.win();
     game.draw();
     expect(collect()?.disabled).toBe(false);
-    expect(reward("Labor")).toBe(DAY_BANNER_WORDS.rewardAmount(16_000, ResourcesIds.Labor));
-    expect(reward("Essence")).toBe(DAY_BANNER_WORDS.rewardAmount(16_000, ResourcesIds.Essence));
+    expect(reward("Labor")).toBe(words.dayBanner.rewardAmount(16_000, ResourcesIds.Labor));
+    expect(reward("Essence")).toBe(words.dayBanner.rewardAmount(16_000, ResourcesIds.Essence));
     await act(async () => collect()!.click());
     expect(game.submit).toHaveBeenCalledTimes(1);
     expect(host.querySelector('[aria-label="Collected"]')).toBeNull();
@@ -236,7 +236,7 @@ describe("bane collection", () => {
     const game = worldDay();
     game.store.applyFacts([{ model: "WorldBane", key: "0xd003", value: null }]);
     game.draw();
-    expect(host.querySelector("[data-quest-undrawn]")?.textContent).toBe(DAY_BANNER_WORDS.undrawnLine);
+    expect(host.querySelector("[data-quest-undrawn]")?.textContent).toBe(words.dayBanner.undrawnLine);
     expect(host.textContent).not.toContain("Loading today's quest");
     expect(host.textContent).not.toContain("The Cull");
     expect(host.querySelector("[data-reward]")).toBeNull();
@@ -271,18 +271,18 @@ describe("bane collection", () => {
     game.win();
     game.draw();
     expect(host.querySelector("aside")?.getAttribute("aria-label")).toBe(
-      `${DAY_BANNER_WORDS.teamBaneKicker}: ${DAY_BANNER_WORDS.teamBaneTitle(source.name)}`,
+      `${words.dayBanner.teamBaneKicker}: ${words.dayBanner.teamBaneTitle(source.name)}`,
     );
     expect(host.querySelector(".emissary-dock__medallion")).toBeNull();
     expect(host.querySelector(".emissary-dock__portrait")?.getAttribute("data-icon")).toBe("bane-altar-curse");
     expect(host.querySelector("[data-bane-row]")?.textContent).toBe(
-      `▾${DAY_BANNER_WORDS.heightChip}${DAY_BANNER_WORDS.baneLifted}`,
+      `▾${words.dayBanner.heightChip}${words.dayBanner.baneLifted}`,
     );
     const stand = questCatalog.find((quest) => quest.id === nativeQuestConstants.STAND)!;
     expect(host.querySelector("[data-quest-objective]")?.textContent).toBe(`${stand.name} · ${questLine(stand, 3)}`);
-    expect(host.textContent).not.toContain(DAY_BANNER_WORDS.twiceIfBroken);
+    expect(host.textContent).not.toContain(words.dayBanner.twiceIfBroken);
     expect(host.querySelector('[aria-label="Collected"]')).not.toBeNull();
-    expect(host.querySelector('[data-quest-check="lifted"]')?.textContent).toBe(DAY_BANNER_WORDS.baneLifted);
+    expect(host.querySelector('[data-quest-check="lifted"]')?.textContent).toBe(words.dayBanner.baneLifted);
     expect(collectAgain()).toBeUndefined();
     expect(reward("Labor")).toBe("1,000 Labor");
   });
@@ -357,7 +357,7 @@ describe("bane collection", () => {
         expect(running.state).toBe("running");
         expect(chip()?.getAttribute("data-standing")).toBe("running");
         expect(chip()?.hasAttribute("data-waits")).toBe(false);
-        expect(badges()).toEqual([DAY_BANNER_WORDS.fraction(0, safeInteger(running.target))]);
+        expect(badges()).toEqual([words.dayBanner.fraction(0, safeInteger(running.target))]);
 
         act(() => game.store.applyFacts([{ model: "QuestProgress", key, value: progress }] as never));
         act(() =>
@@ -391,7 +391,7 @@ describe("bane collection", () => {
       const world = worldDay(aspect);
       world.draw();
       expect(host.querySelector("aside")?.getAttribute("aria-label")).toBe(
-        `${DAY_BANNER_WORDS.worldBaneKicker}: ${ashFall.name}`,
+        `${words.dayBanner.worldBaneKicker}: ${ashFall.name}`,
       );
       expect(host.querySelector(".emissary-dock__medallion")).toBeNull();
       expect(host.querySelector("[data-bane-row] [data-aspect-mark]")).toBeNull();
@@ -422,7 +422,7 @@ describe("bane collection", () => {
       ]);
       team.draw();
       expect(host.querySelector("aside")?.getAttribute("aria-label")).toBe(
-        `${DAY_BANNER_WORDS.teamBaneKicker}: ${DAY_BANNER_WORDS.teamBaneTitle(source.name)}`,
+        `${words.dayBanner.teamBaneKicker}: ${words.dayBanner.teamBaneTitle(source.name)}`,
       );
       expect(host.querySelector(".emissary-dock__medallion")).toBeNull();
       expect(host.querySelector("[data-bane-row] [data-aspect-mark]")?.getAttribute("data-aspect-mark")).toBe(
@@ -437,7 +437,7 @@ describe("bane collection", () => {
       const reading = readDailyQuest(daily.store, 1, 7, clock.now)!.reading.known!;
       daily.draw();
       expect(host.querySelector("aside")?.getAttribute("aria-label")).toBe(
-        `${aspectName(aspect)}: ${DAY_BANNER_WORDS.questTitle(reading.quest.name)}`,
+        `${aspectName(aspect)}: ${words.dayBanner.questTitle(reading.quest.name)}`,
       );
       expect(host.querySelector(".emissary-dock__medallion [data-icon]")?.getAttribute("data-icon")).toBe(
         aspectMeaning(aspect),
@@ -474,12 +474,12 @@ describe("bane collection", () => {
     expect(chip().getAttribute("data-standing")).toBe("bane");
     expect(chip().style.getPropertyValue("--standing")).toBe(QUEST_STANDINGS.bane.colour);
     expect(host.querySelector<HTMLElement>(".frontier-quest-orb__share > i")?.style.width).toBe("50%");
-    expect(badge()).toBe(DAY_BANNER_WORDS.fraction(1250, 2500));
+    expect(badge()).toBe(words.dayBanner.fraction(1250, 2500));
 
     progress(2500, 1);
     expect(chip().getAttribute("data-standing")).toBe("bane-held");
     expect(chip().style.getPropertyValue("--standing")).toBe(QUEST_STANDINGS["bane-held"].colour);
-    expect(badge()).toBe(DAY_BANNER_WORDS.fraction(0, 2));
+    expect(badge()).toBe(words.dayBanner.fraction(0, 2));
     expect(chip().querySelector("[data-fill-share]")?.getAttribute("data-fill-share")).toBe("0");
     expect(host.querySelector('.frontier-quest-orb__count [data-icon="people"]')).not.toBeNull();
     expect(host.querySelector("[data-daily-quest-chip] [data-aspect-mark]")).toBeNull();
@@ -489,7 +489,7 @@ describe("bane collection", () => {
     expect(chip().hasAttribute("data-waits")).toBe(true);
     expect(badge()).toBe("chest");
     expect(chip().querySelector("[data-fill-share]")?.getAttribute("data-fill-share")).toBe("100");
-    expect(host.querySelector(".frontier-quest-orb__kicker")?.textContent).toBe(DAY_BANNER_WORDS.baneLiftedKicker);
+    expect(host.querySelector(".frontier-quest-orb__kicker")?.textContent).toBe(words.dayBanner.baneLiftedKicker);
 
     act(() => game.store.applyFacts([game.grant("LaborGrant"), game.grant("BaneGrant", 0, 0)]));
     expect(chip().getAttribute("data-standing")).toBe("bane-collected");
@@ -513,7 +513,7 @@ describe("bane collection", () => {
     const reading = readDailyQuest(game.store, 1, 7, clock.now)!.reading.known!;
     game.drawWith(<QuestDock realm={realmWithOrder} rules={readExpeditionRules(game.store, 1)!} layout="desktop" />);
     expect(host.querySelector("aside")?.getAttribute("aria-label")).toBe(
-      `${aspectName(expectedOrderAspect)}: ${DAY_BANNER_WORDS.questTitle(reading.quest.name)}`,
+      `${aspectName(expectedOrderAspect)}: ${words.dayBanner.questTitle(reading.quest.name)}`,
     );
   });
 
@@ -535,16 +535,16 @@ describe("bane collection", () => {
     ] as never);
     game.draw();
 
-    expect(reward("Fragments")).toBe(DAY_BANNER_WORDS.fragmentReward({ min: 40, max: 40 }));
+    expect(reward("Fragments")).toBe(words.dayBanner.fragmentReward({ min: 40, max: 40 }));
     expect(host.querySelector("[data-quest-cap-warning]")?.textContent).toContain(
-      DAY_BANNER_WORDS.storageOverflow({ labor: 12_000, essence: 0 }),
+      words.dayBanner.storageOverflow({ labor: 12_000, essence: 0 }),
     );
 
     await act(async () => collect()!.click());
     expect(game.submit).not.toHaveBeenCalled();
-    expect([...host.querySelectorAll("button")].find((b) => b.textContent === CANCEL)).toBeDefined();
+    expect([...host.querySelectorAll("button")].find((b) => b.textContent === words.cancel)).toBeDefined();
     const confirm = () =>
-      [...host.querySelectorAll("button")].find((b) => b.textContent === DAY_BANNER_WORDS.collectAnyway);
+      [...host.querySelectorAll("button")].find((b) => b.textContent === words.dayBanner.collectAnyway);
     expect(confirm()).toBeDefined();
 
     act(() =>

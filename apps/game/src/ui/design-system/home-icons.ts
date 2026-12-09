@@ -10,7 +10,7 @@ import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-c
 import { aspectName, type AspectId, type RealmLevels } from "@bibliothecadao/types";
 import { iconDefinition, type IconMeaning } from "./icon-meaning";
 import paintings from "./home-icons.json";
-import { COSMETICS_WORDS, REALM } from "./kit/words";
+import { words } from "./kit/words";
 
 export type HomePaintingKind = keyof typeof paintings;
 
@@ -33,11 +33,11 @@ export type HomeKind = "realm" | WonderHomeKind;
 
 const icons = paintings satisfies Record<HomeKind, Record<RealmLevels, string>>;
 export const HOME_KINDS = {
-  realm: { label: REALM },
-  "wonder-prowess": { label: `${COSMETICS_WORDS.families.wonder} · ${aspectName(1)}` },
-  "wonder-luminary": { label: `${COSMETICS_WORDS.families.wonder} · ${aspectName(2)}` },
-  "wonder-havoc": { label: `${COSMETICS_WORDS.families.wonder} · ${aspectName(3)}` },
-  "wonder-insight": { label: `${COSMETICS_WORDS.families.wonder} · ${aspectName(4)}` },
+  realm: { label: words.realm },
+  "wonder-prowess": { label: `${words.cosmetics.families.wonder} · ${aspectName(1)}` },
+  "wonder-luminary": { label: `${words.cosmetics.families.wonder} · ${aspectName(2)}` },
+  "wonder-havoc": { label: `${words.cosmetics.families.wonder} · ${aspectName(3)}` },
+  "wonder-insight": { label: `${words.cosmetics.families.wonder} · ${aspectName(4)}` },
 } satisfies Record<HomeKind, { label: string }>;
 
 const WONDER_PAINTING_SET = new Set<HomePaintingKind>(Object.values(ASPECT_WONDER_PAINTINGS));

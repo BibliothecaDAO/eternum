@@ -7,7 +7,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { loadOpening, skipTutorial } from "../opening/opening-store";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sellingFragments } from "../../../../testing/frontier/fragments-fixture";
-import { SHOP_WORDS, TRANSFER_TROOPS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 // The real Frontier HUD on the lab's game with an army out (the lab's frontier-army view); only the network and the
 // identity stand in.
@@ -161,7 +161,7 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
     await select(ARMY);
     expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=use]")).toBeNull();
     expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=shop]")?.textContent).toBe(
-      SHOP_WORDS.itemShort("StaminaRefill", 0),
+      words.shop.itemShort("StaminaRefill", 0),
     );
     await act(async () => store.applyFacts([realmLords(40)] as never));
     expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=use]")).toBeNull();
@@ -176,7 +176,7 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
       ] as never),
     );
     const refill = host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill][data-held-item-press=use]");
-    expect(refill?.textContent).toBe(SHOP_WORDS.itemShort("StaminaRefill", 2));
+    expect(refill?.textContent).toBe(words.shop.itemShort("StaminaRefill", 2));
     expect(refill?.disabled).toBe(false);
     expect(host.querySelector("[data-kit-sheet]")).toBeNull();
   });
@@ -193,7 +193,7 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
         .querySelector("[data-shop-vault]")
         ?.closest("[data-kit-sheet], [data-kit-frame]")
         ?.getAttribute("aria-label"),
-    ).toBe(SHOP_WORDS.title);
+    ).toBe(words.shop.title);
   });
 
   it("picks the army from the dock without opening its panel", async () => {
@@ -263,9 +263,9 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
     expect(useUIStore.getState().entityActions.selectedEntityId).toBe(Number(realm.entity_id));
     expect(openPage()).toBeNull();
     expect(details()).toBeNull();
-    expect([...host.querySelectorAll("button")].some((button) => button.textContent === TRANSFER_TROOPS.title)).toBe(
-      false,
-    );
+    expect(
+      [...host.querySelectorAll("button")].some((button) => button.textContent === words.transferTroops.title),
+    ).toBe(false);
   });
 
   it("keeps a page open on a desktop, where it stands beside the map", async () => {

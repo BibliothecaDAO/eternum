@@ -3,7 +3,7 @@ import { HudButton, HudPanel } from "@/ui/design-system/kit/hud-elements";
 import { EventsFilterSwitch } from "@/ui/features/event-feed/events-filter-switch";
 import { QuickFeedRows, UnreadFeedBadge, useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
 import { forwardRef, type ReactNode, useRef } from "react";
-import { HUD_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /**
  * The rail's events: the client's toasts (offline, notices, the clock's milestones), then the game's three newest
@@ -35,8 +35,8 @@ export const EventsPanel = forwardRef<
   { logOpen: boolean; onLogToggle: () => void; unread: number; children: ReactNode }
 >(({ logOpen, onLogToggle, unread, children }, logButton) => (
   <HudPanel
-    label={HUD_WORDS.events}
-    title={HUD_WORDS.events}
+    label={words.hud.events}
+    title={words.hud.events}
     cue={
       <span className="inline-flex items-center gap-3">
         <EventsFilterSwitch />
@@ -44,11 +44,11 @@ export const EventsPanel = forwardRef<
           ref={logButton}
           kind="quiet"
           size="sm"
-          aria-label={HUD_WORDS.log}
+          aria-label={words.hud.log}
           aria-expanded={logOpen}
           onClick={onLogToggle}
         >
-          {HUD_WORDS.log}
+          {words.hud.log}
           <UnreadFeedBadge count={unread} />
         </HudButton>
       </span>

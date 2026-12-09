@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { aspectName, aspects, ordersOfAspect, questCatalog, questObjective, realmName } from "@bibliothecadao/types";
 import { getRealmNameById } from "@bibliothecadao/eternum";
 import { nativeQuestConstants } from "@bibliothecadao/eternum/game-client";
-import { DAY_BANNER_WORDS, WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 
@@ -101,15 +101,6 @@ import { PlayPage } from "./play-page";
 
 import { useConnectStore } from "../sign-in/connect";
 import { readsSettled, stateSettles } from "@/testing/settles";
-import {
-  COUNTDOWN_WORDS,
-  PLAY_WORDS,
-  PRESEASON_WORDS,
-  REFERRALS_WORDS,
-  SEAL_CODE_WORDS,
-  SEASON_ERROR,
-  tomorrowLasts,
-} from "@/ui/design-system/kit/words";
 
 const RIFTS = questCatalog.find((quest) => quest.id === nativeQuestConstants.RIFTS)!;
 
@@ -349,11 +340,11 @@ it.each([1440, 390])(
       "9",
     ]);
     expect(known.container.querySelector("[data-play-today]")?.textContent).toContain(
-      DAY_BANNER_WORDS.summary(questObjective(RIFTS), 0, 1, 1_500),
+      words.dayBanner.summary(questObjective(RIFTS), 0, 1, 1_500),
     );
     expect(known.container.querySelector("[data-play-invite]")).not.toBeNull();
     expect(known.container.querySelectorAll('[role="timer"]')).toHaveLength(1);
-    expect(known.text()).not.toContain(tomorrowLasts(0).words);
+    expect(known.text()).not.toContain(words.tomorrowLasts(0).words);
   },
 );
 
@@ -377,7 +368,7 @@ it("renders rehearsal games as compact secondary cards under InviteCard with spe
   expect(card.textContent).toContain("4× Rehearsal");
   expect(card.textContent).toContain("Day 3 · 18 players");
   const joinBtn = card.querySelector<HTMLButtonElement>("button")!;
-  expect(joinBtn.textContent).toBe(PLAY_WORDS.joinRehearsal);
+  expect(joinBtn.textContent).toBe(words.play.joinRehearsal);
   expect(joinBtn.dataset.kind).toBe("secondary");
   expect(card.querySelector('button[data-kind="primary"]')).toBeNull();
   await cleanup?.();
@@ -401,7 +392,7 @@ it("renders rehearsal games as compact secondary cards under InviteCard with spe
   const signedOutBtn = signedOut.container
     .querySelector('[data-play-item="0xa:4"]')!
     .querySelector<HTMLButtonElement>("button")!;
-  expect(signedOutBtn.textContent).toBe(PLAY_WORDS.joinRehearsal);
+  expect(signedOutBtn.textContent).toBe(words.play.joinRehearsal);
   await act(async () => signedOutBtn.click());
   expect(gameEntryPreload.primeGameEntry).toHaveBeenCalledTimes(1);
   expect(useConnectStore.getState().request?.next).toBe("/g/0xa/4");
@@ -451,7 +442,7 @@ it("says the season calendar did not answer when it fails", async () => {
   reads.history = answered({ games: [], next: null, failures: [] });
   reads.calendar = failed();
   const page = await mount();
-  expect(page.text()).toContain(SEASON_ERROR);
+  expect(page.text()).toContain(words.seasonError);
 });
 
 describe("the season's countdown, while its first day is ahead and Play has no game to lead with", () => {
@@ -527,15 +518,15 @@ describe("the season's countdown, while its first day is ahead and Play has no g
       aspects.map(({ name }) => name),
     );
     expect(countdown.querySelector("[data-preseason-testnet]")).toBeNull();
-    expect(countdown.textContent).toContain(COUNTDOWN_WORDS.free);
-    expect(countdown.textContent).toContain(REFERRALS_WORDS.reward);
+    expect(countdown.textContent).toContain(words.countdown.free);
+    expect(countdown.textContent).toContain(words.referrals.reward);
     expect(countdown.querySelectorAll('button[data-kind="primary"]')).toHaveLength(1);
 
     await act(async () => countdown.querySelector<HTMLButtonElement>('[data-aspect="Luminary"]')!.click());
     expect(useConnectStore.getState().request).toEqual({ next: null });
 
     useConnectStore.setState({ request: null });
-    await press(page.container, COUNTDOWN_WORDS.create);
+    await press(page.container, words.countdown.create);
     expect(useConnectStore.getState().request).toEqual({ next: null });
   });
 
@@ -548,9 +539,9 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     const countdown = page.container.querySelector("[data-season-countdown]")!;
     expect(countdown.textContent).toContain("Final testnet live");
     expect(countdown.textContent).not.toContain("testnet-1795479180");
-    expect(countdown.textContent).toContain(COUNTDOWN_WORDS.rehearsalLine(PLAY_WORDS.finalTestnet));
-    expect(countdown.textContent).toContain(COUNTDOWN_WORDS.free);
-    expect(countdown.textContent).not.toContain(COUNTDOWN_WORDS.create);
+    expect(countdown.textContent).toContain(words.countdown.rehearsalLine(words.play.finalTestnet));
+    expect(countdown.textContent).toContain(words.countdown.free);
+    expect(countdown.textContent).not.toContain(words.countdown.create);
     const primaries = countdown.querySelectorAll('button[data-kind="primary"]');
     expect(primaries).toHaveLength(1);
     expect(primaries[0]?.textContent).toBe("Play Final testnet");
@@ -577,7 +568,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     reads.calendar = answered(seasonOne(startsAt));
     quietPlay();
     const pending = await mount();
-    expect(pending.text()).not.toContain(PLAY_WORDS.finalTestnet);
+    expect(pending.text()).not.toContain(words.play.finalTestnet);
     expect(pending.text()).not.toContain("rehearsal-4x");
     expect(pending.text()).not.toContain("live");
     expect(pending.text()).toContain("Rehearsal opens soon.");
@@ -609,8 +600,8 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     expect(countdown.querySelectorAll('[role="timer"]')).toHaveLength(1);
     expect(countdown.querySelector('button[data-kind="primary"]')?.textContent).toBe("Play Final testnet");
     expect(countdown.querySelectorAll('button[data-kind="primary"]')).toHaveLength(1);
-    expect(countdown.textContent).toContain(PRESEASON_WORDS.optionalLine);
-    expect(countdown.querySelector("[data-season-invite]")?.textContent).toContain(REFERRALS_WORDS.invite);
+    expect(countdown.textContent).toContain(words.preseason.optionalLine);
+    expect(countdown.querySelector("[data-season-invite]")?.textContent).toContain(words.referrals.invite);
     expect(countdown.querySelector('[data-aspect="Prowess"]')?.textContent).toContain("39");
     expect(countdown.querySelector("[data-aspect-shared]")).toBeNull();
     expect(countdown.textContent).not.toContain("100,000 LORDS");
@@ -692,7 +683,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
 
     const card = () => page.container.querySelector("[data-seal-code]")!;
     expect(card().getAttribute("data-seal-code")).toBe("open");
-    expect(card().textContent).toContain(SEAL_CODE_WORDS.haveCode);
+    expect(card().textContent).toContain(words.sealCode.haveCode);
     expect(card().querySelector("input")).toBeNull();
 
     await act(async () => card().querySelector<HTMLButtonElement>(".seal-disclosure__toggle")!.click());
@@ -710,14 +701,14 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     await type("TAKEN234");
     await act(async () => submitBtn.click());
     await settle();
-    expect(card().querySelector(".app-field__line")?.textContent).toBe(SEAL_CODE_WORDS.refused.code_unavailable);
+    expect(card().querySelector(".app-field__line")?.textContent).toBe(words.sealCode.refused.code_unavailable);
     await type("seal2345");
     expect(card().querySelector(".app-field__line")).toBeNull();
     await act(async () => submitBtn.click());
     await settle();
     expect(reads.redeemed).toEqual(["TAKEN234", "seal2345"]);
     expect(card().getAttribute("data-seal-code")).toBe("held");
-    expect(card().textContent).toContain(SEAL_CODE_WORDS.held);
+    expect(card().textContent).toContain(words.sealCode.held);
     expect(card().querySelector("input")!.value).toBe("");
   });
 
@@ -739,7 +730,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
       );
       await press(document.body, `Play as ${giants!.orderName}`);
       await settle();
-      expect(document.body.textContent).toContain(SEASON_ERROR);
+      expect(document.body.textContent).toContain(words.seasonError);
       expect(
         [...document.body.querySelectorAll("button")].filter((each) => each.textContent === "Try again"),
       ).toHaveLength(1);
@@ -798,7 +789,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
       expect(page.container.querySelectorAll('[role="timer"]')).toHaveLength(1);
       expect(page.container.querySelector('button[data-kind="primary"]')?.textContent).toBe("Play Final testnet");
       expect(page.container.querySelectorAll("[data-aspect]")).toHaveLength(0);
-      expect(page.text()).toContain(SEASON_ERROR);
+      expect(page.text()).toContain(words.seasonError);
     } finally {
       identityClient.getOrderIntent = keep;
     }
@@ -855,9 +846,9 @@ it("omits a dash on an unnumbered season, hides static LORDS claims, and renders
   expect(sidePanels).toHaveLength(2);
   expect(sidePanels[0]!.querySelectorAll(".hyper-tile")).toHaveLength(4);
   expect(sidePanels[1]!.querySelector("[data-play-invite]")).not.toBeNull();
-  expect(sidePanels[1]!.textContent).toContain(REFERRALS_WORDS.reward);
+  expect(sidePanels[1]!.textContent).toContain(words.referrals.reward);
   const inviteButton = sidePanels[1]!.querySelector<HTMLButtonElement>("button")!;
-  expect(inviteButton.textContent).toBe(REFERRALS_WORDS.invite);
+  expect(inviteButton.textContent).toBe(words.referrals.invite);
   expect(inviteButton.dataset.kind).toBe("secondary");
 });
 
@@ -874,7 +865,7 @@ it("renders a real-speed Final testnet card without a speed chip and with Play/R
   reads.history = answered({ games: [], next: null, failures: [] });
   const joinable = await mount();
   const card = joinable.container.querySelector('[data-play-item="0xa:6"]')!.closest(".app-panel")!;
-  expect(card.querySelector(".app-panel__head h2")?.textContent).toBe(PLAY_WORDS.finalTestnet);
+  expect(card.querySelector(".app-panel__head h2")?.textContent).toBe(words.play.finalTestnet);
   expect(card.querySelector(".app-panel__cue")).toBeNull();
   expect(card.textContent).not.toContain("testnet-1795479180");
   const playBtn = card.querySelector<HTMLButtonElement>("button")!;
@@ -914,7 +905,7 @@ it("draws the signed-out Play board immediately while identity is pending or fai
   reads.history = answered({ games: [], next: null, failures: [] });
   const pending = await mount();
   expect(pending.container.querySelector('[data-state="unknown"][aria-busy="true"]')).not.toBeNull();
-  expect(pending.text()).not.toContain(WORDS.playFree);
+  expect(pending.text()).not.toContain(words.app.playFree);
   expect(pending.text()).not.toContain("Sign-in unavailable.");
   await cleanup?.();
 
@@ -925,7 +916,7 @@ it("draws the signed-out Play board immediately while identity is pending or fai
     retry,
   };
   const errored = await mount();
-  expect(errored.text()).not.toContain(WORDS.playFree);
+  expect(errored.text()).not.toContain(words.app.playFree);
   expect(errored.text()).toContain("Sign-in unavailable.");
   await press(errored.container, "Try again");
   expect(retry).toHaveBeenCalledTimes(1);
@@ -990,7 +981,7 @@ it("hides TodayQuestPanel for a Live lead season when the player has no realm, a
   });
   const withRealm = await mount();
   expect(withRealm.container.querySelector("[data-play-today]")?.textContent).toContain(
-    DAY_BANNER_WORDS.summary(questObjective(RIFTS), 0, 1, 1_500),
+    words.dayBanner.summary(questObjective(RIFTS), 0, 1, 1_500),
   );
   expect(withRealm.text()).toContain("Today");
 });

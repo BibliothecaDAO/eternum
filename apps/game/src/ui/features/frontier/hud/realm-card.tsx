@@ -6,15 +6,7 @@ import { Icon } from "@/ui/design-system/icon";
 import { CardGrid, HudButton, HudIconButton } from "@/ui/design-system/kit/hud-elements";
 import { RealmAspectLine } from "@/ui/design-system/kit/order-emblem";
 import { PRICE_FACES, type Price } from "@/ui/design-system/kit/price-faces";
-import {
-  CLOSE,
-  REALM,
-  REALM_CARD_WORDS,
-  SHOP_WORDS,
-  SHOW_MY_REALM,
-  UPGRADE,
-  UPGRADING,
-} from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { useLandedValue } from "@/ui/motion/landing-hold";
 import { TickNumber } from "@/ui/motion/tick-number";
 import {
@@ -42,11 +34,11 @@ import { AspectMedallion } from "./realm-header-chip";
 import { LandingDelta, STORE_TONES, storeLine, storeRateText, type StoreReading } from "./status-strip";
 
 const CatchUpMark = () => {
-  const line = REALM_CARD_WORDS.catchUpLine(rankName(CATCH_UP_LEVEL));
+  const line = words.realmCard.catchUpLine(rankName(CATCH_UP_LEVEL));
   return (
     <span className="frontier-realm-card__catch-up" data-catch-up="" title={line} aria-label={line}>
       <Icon name="arrow-up" size={14} />
-      {REALM_CARD_WORDS.catchUp}
+      {words.realmCard.catchUp}
     </span>
   );
 };
@@ -99,7 +91,7 @@ export const RealmCard = ({
   onClose?: () => void;
 }) => (
   <section
-    aria-label={REALM}
+    aria-label={words.realm}
     data-hud-part=""
     className="ui-popover frontier-cluster-card frontier-realm-card pointer-events-auto"
   >
@@ -107,7 +99,7 @@ export const RealmCard = ({
       <button
         type="button"
         className="frontier-realm-card__identity"
-        aria-label={onHome ? SHOW_MY_REALM : name}
+        aria-label={onHome ? words.showMyRealm : name}
         disabled={!onHome}
         onClick={onHome}
       >
@@ -130,9 +122,9 @@ export const RealmCard = ({
           </span>
         </span>
       </button>
-      {onClose && <HudIconButton icon="close" label={CLOSE} kind="quiet" size="sm" onClick={onClose} />}
+      {onClose && <HudIconButton icon="close" label={words.close} kind="quiet" size="sm" onClick={onClose} />}
     </header>
-    <div role="group" aria-label={REALM_CARD_WORDS.stores} className="frontier-realm-card__stores">
+    <div role="group" aria-label={words.realmCard.stores} className="frontier-realm-card__stores">
       <CardGrid className="frontier-realm-card__cells">
         {stores
           .filter((store) => !isTroopStore(store.kind))
@@ -145,9 +137,9 @@ export const RealmCard = ({
           <Cell
             icon={<Icon name="fragment" size={30} />}
             value={fragments === null ? UNKNOWN : formatShort(fragments)}
-            caption={SHOP_WORDS.title}
+            caption={words.shop.title}
             tone="gold"
-            label={fragments === null ? FRAGMENTS : SHOP_WORDS.fragments(fragments)}
+            label={fragments === null ? FRAGMENTS : words.shop.fragments(fragments)}
             onPress={onShop}
           />
         </li>
@@ -155,7 +147,7 @@ export const RealmCard = ({
           <Cell
             icon={<Icon name="lords" size={30} />}
             value={lordsValue(lords)}
-            caption={lords === "failed" ? REALM_CARD_WORDS.noAnswer : LORDS}
+            caption={lords === "failed" ? words.realmCard.noAnswer : LORDS}
             tone={lords === "failed" ? "bad" : undefined}
             label={lordsLine(lords)}
           />
@@ -178,20 +170,20 @@ export const RealmCard = ({
 );
 
 const BagRow = ({ bag, onShop }: { bag: RealmBag; onShop?: () => void }) => (
-  <CardGrid className="frontier-realm-card__cells" aria-label={REALM_CARD_WORDS.bag} data-realm-bag="">
+  <CardGrid className="frontier-realm-card__cells" aria-label={words.realmCard.bag} data-realm-bag="">
     {bag.items.map(({ kind, count }) => (
       <li key={kind} data-bag-item={kind} data-row="">
         <Cell
           icon={<Icon name={shopItemMeaning(kind)} size={28} />}
           value={formatShort(count)}
-          label={SHOP_WORDS.itemCount(kind, count)}
+          label={words.shop.itemCount(kind, count)}
           onPress={onShop}
         />
       </li>
     ))}
     {bag.sealed && (
       <li data-bag-seal="" data-row="">
-        <Cell icon={<Icon name="final-seal" size={28} />} label={SHOP_WORDS.sealHolder} onPress={onShop} />
+        <Cell icon={<Icon name="final-seal" size={28} />} label={words.shop.sealHolder} onPress={onShop} />
       </li>
     )}
   </CardGrid>
@@ -296,7 +288,7 @@ const Cell = ({
 const NextRank = ({ rankUp }: { rankUp: RealmRankUp }) => (
   <footer className="frontier-realm-card__next">
     <span className="frontier-realm-card__next-line">
-      {REALM_CARD_WORDS.nextRank} <b>{rankUp.name}</b>
+      {words.realmCard.nextRank} <b>{rankUp.name}</b>
     </span>
     {rankUp.onUpgrade ? (
       <HudButton
@@ -304,10 +296,10 @@ const NextRank = ({ rankUp }: { rankUp: RealmRankUp }) => (
         size="sm"
         icon="upgrade"
         data-realm-castle=""
-        busy={rankUp.sending ? UPGRADING : undefined}
+        busy={rankUp.sending ? words.upgrading : undefined}
         onClick={rankUp.onUpgrade}
       >
-        {UPGRADE}
+        {words.upgrade}
       </HudButton>
     ) : (
       <span
@@ -320,11 +312,11 @@ const NextRank = ({ rankUp }: { rankUp: RealmRankUp }) => (
         <Icon name="lock" size={16} />
         {rankUp.need ? (
           <>
-            {REALM_CARD_WORDS.needs} {formatShort(rankUp.need.amount)}
+            {words.realmCard.needs} {formatShort(rankUp.need.amount)}
             {PRICE_FACES[rankUp.need.of].icon && <Icon name={PRICE_FACES[rankUp.need.of].icon!} size={18} />}
           </>
         ) : (
-          UPGRADE
+          words.upgrade
         )}
       </span>
     )}
@@ -332,7 +324,7 @@ const NextRank = ({ rankUp }: { rankUp: RealmRankUp }) => (
 );
 
 const lockedLine = ({ name, refusal }: RealmRankUp) =>
-  refusal ? `${UPGRADE} · ${name}: ${refusal}` : `${UPGRADE} · ${name}`;
+  refusal ? `${words.upgrade} · ${name}: ${refusal}` : `${words.upgrade} · ${name}`;
 
 const lordsValue = (lords: LordsReading | null) =>
   typeof lords === "bigint" ? (
@@ -348,4 +340,4 @@ const lordsLine = (lords: LordsReading | null) =>
     ? LORDS
     : typeof lords === "bigint"
       ? `${LORDS} ${lordsShortTextOf(lords)}`
-      : `${LORDS}: ${lords === "failed" ? REALM_CARD_WORDS.lordsUnread : REALM_CARD_WORDS.lordsReading}`;
+      : `${LORDS}: ${lords === "failed" ? words.realmCard.lordsUnread : words.realmCard.lordsReading}`;

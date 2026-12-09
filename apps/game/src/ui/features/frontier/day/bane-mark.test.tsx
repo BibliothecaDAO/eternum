@@ -1,6 +1,6 @@
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
 import { useNamedTips } from "@/ui/design-system/kit/named-tips";
-import { TROOPS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -193,7 +193,7 @@ describe("a bane day on the figures it cuts", () => {
     );
     expect(marked("guards")).toEqual(["180▲"]);
     expect(hover(host.querySelector('[data-bane-figure="guards"] [role="img"]')!)).toEqual([
-      `${TROOPS} 180`,
+      `${words.troops} 180`,
       LINES.guards.line,
     ]);
     act(() =>

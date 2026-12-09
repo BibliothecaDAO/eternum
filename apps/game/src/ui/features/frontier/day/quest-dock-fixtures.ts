@@ -1,4 +1,4 @@
-import { DAY_BANNER_WORDS as WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { aspectName, questRewardPercent } from "@bibliothecadao/types";
 import { aspectMeaning } from "@/ui/design-system/icon-meaning";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
@@ -28,11 +28,11 @@ const reward = paidAt(0);
 const sealed = paidAt(QUESTS.bonus_percent - 100);
 const ashFall: BaneStanding = {
   kind: "world",
-  kicker: WORDS.worldBaneKicker,
+  kicker: words.dayBanner.worldBaneKicker,
   name: "Ash Fall",
-  title: WORDS.worldBaneTitle("Ash Fall"),
-  chip: WORDS.productionChip(50),
-  effect: WORDS.productionBane(50),
+  title: words.dayBanner.worldBaneTitle("Ash Fall"),
+  chip: words.dayBanner.productionChip(50),
+  effect: words.dayBanner.productionBane(50),
   doubles: true,
   figure: "production",
   percent: 50,
@@ -41,24 +41,24 @@ const ashFall: BaneStanding = {
   painting: "bane-ash-fall",
   sender: null,
   broken: false,
-  standing: WORDS.baneProgress(4, 12, "5h"),
-  spoken: WORDS.baneProgressSpoken(4, 12, "5h"),
+  standing: words.dayBanner.baneProgress(4, 12, "5h"),
+  spoken: words.dayBanner.baneProgressSpoken(4, 12, "5h"),
 };
 
 const ashFallLifted: BaneStanding = {
   ...ashFall,
   broken: true,
-  standing: WORDS.baneLifted,
-  spoken: WORDS.baneLifted,
+  standing: words.dayBanner.baneLifted,
+  spoken: words.dayBanner.baneLifted,
 };
 
 const altarCurse: BaneStanding = {
   kind: "team",
-  kicker: WORDS.teamBaneKicker,
+  kicker: words.dayBanner.teamBaneKicker,
   name: aspectName(3),
-  title: WORDS.teamBaneTitle(aspectName(3)),
-  chip: WORDS.heightChip,
-  effect: WORDS.heightBane,
+  title: words.dayBanner.teamBaneTitle(aspectName(3)),
+  chip: words.dayBanner.heightChip,
+  effect: words.dayBanner.heightBane,
   doubles: false,
   figure: "height",
   percent: undefined,
@@ -67,8 +67,8 @@ const altarCurse: BaneStanding = {
   painting: "bane-altar-curse",
   sender: 3,
   broken: false,
-  standing: WORDS.baneProgress(4, 12, "5h"),
-  spoken: WORDS.baneProgressSpoken(4, 12, "5h"),
+  standing: words.dayBanner.baneProgress(4, 12, "5h"),
+  spoken: words.dayBanner.baneProgressSpoken(4, 12, "5h"),
 };
 
 export const QUEST_DOCK_CASES = {
@@ -130,7 +130,11 @@ export const QUEST_DOCK_CASES = {
     speaker: 3,
     quest: cull,
     reading: { progress: 6_000, target: 6_000, reward, state: "collected" },
-    bane: { ...ashFall, standing: WORDS.baneProgress(1, 2, "11h"), spoken: WORDS.baneProgressSpoken(1, 2, "11h") },
+    bane: {
+      ...ashFall,
+      standing: words.dayBanner.baneProgress(1, 2, "11h"),
+      spoken: words.dayBanner.baneProgressSpoken(1, 2, "11h"),
+    },
   },
   "World bane broken, reward waits": {
     ...base,

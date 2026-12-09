@@ -4,7 +4,7 @@ import { useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import type { Side } from "@/tokens";
 import { HudChip, HudSheet, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
-import { ARMY_INSPECT_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { ATTACK_FORECAST_MODELS, configManager } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import type { AspectId } from "@bibliothecadao/types";
@@ -190,9 +190,7 @@ const ArmyPanel = ({
   const canRefill = useArmyShowsRefill(army);
   if (isOwn && !army.stamina) return null;
   const cue =
-    side === "ally" || side === "enemy" ? (
-      <HudChip side={side}>{ARMY_INSPECT_WORDS.relation[side]}</HudChip>
-    ) : undefined;
+    side === "ally" || side === "enemy" ? <HudChip side={side}>{words.armyInspect.relation[side]}</HudChip> : undefined;
   return (
     <HudSheet label={army.label} cue={cue} onClose={onClose}>
       <ArmyDetail

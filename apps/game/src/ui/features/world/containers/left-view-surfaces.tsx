@@ -12,7 +12,7 @@ import { useNativeRow } from "@/hooks/helpers/use-native-facts";
 import { type ID } from "@bibliothecadao/types";
 import { memo, useCallback } from "react";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
-import { BUILD, MILITARY, STRUCTURE_PANEL_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /**
  * The view surfaces — `leftNavigationView` is their open state; each is one popover panel whose frame (header
@@ -40,14 +40,20 @@ const ActiveViewSurface = () => {
 
   if (surface === "build") {
     return (
-      <PopoverPanel id="build" ariaLabel={BUILD} anchor="top-center" className="w-auto p-0" onDismiss={closeView}>
+      <PopoverPanel id="build" ariaLabel={words.build} anchor="top-center" className="w-auto p-0" onDismiss={closeView}>
         <ConstructionModal structureEntityId={structureEntityId} />
       </PopoverPanel>
     );
   }
   if (surface === "military") {
     return (
-      <PopoverPanel id="military" ariaLabel={MILITARY} anchor="top-center" className="w-auto p-0" onDismiss={closeView}>
+      <PopoverPanel
+        id="military"
+        ariaLabel={words.military}
+        anchor="top-center"
+        className="w-auto p-0"
+        onDismiss={closeView}
+      >
         <MilitaryModal structureEntityId={structureEntityId} />
       </PopoverPanel>
     );
@@ -85,7 +91,7 @@ const StructureEditSurface = () => {
   return (
     <PopoverPanel
       id="structure-edit"
-      ariaLabel={STRUCTURE_PANEL_WORDS.editStructure}
+      ariaLabel={words.structurePanel.editStructure}
       anchor="top-center"
       className="w-auto p-0"
       onDismiss={() => setPendingRenameStructureEntityId(null)}

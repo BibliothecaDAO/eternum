@@ -13,7 +13,7 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { bindChainTime } from "@/sync/chain-time-binding";
 import { createGameSyncObserver } from "@/sync/game-sync-observer";
-import { ATTACK_REFUSAL_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { setBlockTimestampSource, setChainProvenTimestampSource } from "@bibliothecadao/eternum";
 import { usePopoverStore } from "@/hooks/store/use-popover-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -144,14 +144,14 @@ describe("Blitz's attack preview for the selected army", () => {
     headAt(attackSecond, true);
     const { host, attackButton } = preview(100n, target, attackSecond);
 
-    expect(host.querySelector("[role=alert]")?.textContent ?? "").not.toContain(ATTACK_REFUSAL_WORDS.cooldown);
+    expect(host.querySelector("[role=alert]")?.textContent ?? "").not.toContain(words.attackRefusal.cooldown);
     expect(attackButton().disabled).toBe(false);
   });
 
   it("holds the army on cooldown until the newest head reaches its cooldown's end", () => {
     const { host, attackButton } = preview(100n, target, CONFIRMED_SECOND + 30);
 
-    expect(host.querySelector("[role=alert]")?.textContent).toMatch(new RegExp(`^${ATTACK_REFUSAL_WORDS.cooldown} · `));
+    expect(host.querySelector("[role=alert]")?.textContent).toMatch(new RegExp(`^${words.attackRefusal.cooldown} · `));
     expect(attackButton().disabled).toBe(true);
   });
 

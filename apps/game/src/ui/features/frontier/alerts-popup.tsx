@@ -1,7 +1,7 @@
 import { kindsAtLevel } from "@bibliothecadao/notifications";
 import { ASKED_LEVEL, type AlertsPopupAsk, useAlertsPopup } from "@/shell/profile/alerts-ask";
 import { HudButton } from "@/ui/design-system/kit/hud-elements";
-import { ADD_TO_HOME_SCREEN, ALERTS_POPUP } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { StandingPopupCard } from "./standing-popup-card";
 
@@ -22,20 +22,20 @@ export const AlertsPopupCard = ({ ask }: { ask: AlertsPopupAsk }) => {
   return (
     <StandingPopupCard
       prompt="alerts-popup"
-      title={ALERTS_POPUP.title}
+      title={words.alertsPopup.title}
       painting="frontier-mist"
       focus="center 62%"
       medal="notifications"
       notNow={ask.notNow}
       lines={
         <>
-          <span>{ALERTS_POPUP.brings(kindsAtLevel(ASKED_LEVEL))}</span>
-          {install && <span className="standing-popup__note">{ALERTS_POPUP.install}</span>}
+          <span>{words.alertsPopup.brings(kindsAtLevel(ASKED_LEVEL))}</span>
+          {install && <span className="standing-popup__note">{words.alertsPopup.install}</span>}
         </>
       }
       action={
         <HudButton kind="primary" icon={install ? "download" : "notifications"} onClick={ask.act}>
-          {install ? ADD_TO_HOME_SCREEN : ALERTS_POPUP.turnOn}
+          {install ? words.addToHomeScreen : words.alertsPopup.turnOn}
         </HudButton>
       }
     />

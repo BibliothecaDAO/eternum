@@ -15,7 +15,7 @@ import { useState } from "react";
 
 import { Icon } from "@/ui/design-system/icon";
 import { AppButton, AppNotice, AppRow } from "@/ui/design-system/kit/app-elements";
-import { CANCEL, WALLET_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { PAY_TOKEN_ICONS, SLIPPAGE_BPS } from "../shop/pay-tokens";
 import { tokenBalanceTextOf, tokenTextOf } from "../value/ledger";
@@ -66,7 +66,7 @@ export const ConvertForm = ({
   const pending = quotes.some(({ isPending }) => isPending);
   const amountOut = routed.reduce((sum, { quote }) => sum + quote.amountOut, 0n);
   const about = (amount: bigint) =>
-    WALLET_WORDS.convertAbout(formatTypedNumber(Number(tokenTextOf(amount, targetToken.decimals))), targetToken.symbol);
+    words.wallet.convertAbout(formatTypedNumber(Number(tokenTextOf(amount, targetToken.decimals))), targetToken.symbol);
   const review = () =>
     onReview({
       target,
@@ -84,7 +84,7 @@ export const ConvertForm = ({
   return (
     <div className="flex flex-col gap-3" data-wallet-convert>
       <span className="flex flex-col gap-1.5">
-        <span className="text-app-label text-app-muted">{WALLET_WORDS.convertInto}</span>
+        <span className="text-app-label text-app-muted">{words.wallet.convertInto}</span>
         <span className="flex flex-wrap gap-2" data-convert-targets>
           {CONVERT_TARGETS.map((key) => (
             <button
@@ -101,7 +101,7 @@ export const ConvertForm = ({
         </span>
       </span>
       {sells.length === 0 ? (
-        <AppNotice line={WALLET_WORDS.convertNothing(targetToken.symbol)} />
+        <AppNotice line={words.wallet.convertNothing(targetToken.symbol)} />
       ) : (
         <section className="flex flex-col gap-1">
           {sells.map((sell, index) => {
@@ -115,7 +115,7 @@ export const ConvertForm = ({
                   detail={tokenBalanceTextOf(sell.balance, MAINNET_TOKENS[sell.key].decimals)}
                   trail={
                     <span className="text-app-label text-app-muted">
-                      {quote?.isPending ? "…" : fits ? about(quote.data!.amountOut) : WALLET_WORDS.convertNoRoute}
+                      {quote?.isPending ? "…" : fits ? about(quote.data!.amountOut) : words.wallet.convertNoRoute}
                     </span>
                   }
                 />
@@ -126,10 +126,10 @@ export const ConvertForm = ({
       )}
       <div className="grid grid-cols-2 gap-3">
         <AppButton kind="quiet" onClick={onCancel}>
-          {CANCEL}
+          {words.cancel}
         </AppButton>
         <AppButton kind="primary" icon="swap" disabled={pending || routed.length === 0} onClick={review}>
-          {WALLET_WORDS.convertTo(targetToken.symbol)}
+          {words.wallet.convertTo(targetToken.symbol)}
         </AppButton>
       </div>
     </div>
@@ -137,7 +137,7 @@ export const ConvertForm = ({
 };
 
 export const convertLineOf = ({ target, amountOut }: ConvertReview) =>
-  WALLET_WORDS.convertLine(
+  words.wallet.convertLine(
     formatTypedNumber(Number(tokenTextOf(amountOut, MAINNET_TOKENS[target].decimals))),
     MAINNET_TOKENS[target].symbol,
   );

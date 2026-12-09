@@ -99,7 +99,7 @@ const ACCOUNT_PAGES = {
 const pageChecks = (b) => [
   {
     check: "drawn, not the error boundary",
-    ok: b.evaluate(`!document.body.innerText.includes(${JSON.stringify(wordAt("ERROR_SCREEN_WORDS.failedTitle"))})`),
+    ok: b.evaluate(`!document.body.innerText.includes(${JSON.stringify(wordAt("errorScreen.failedTitle"))})`),
   },
   { check: "no horizontal overflow", ok: b.evaluate("document.documentElement.scrollWidth <= innerWidth") },
 ];

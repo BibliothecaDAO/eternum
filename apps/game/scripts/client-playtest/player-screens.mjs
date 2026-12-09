@@ -22,7 +22,7 @@ export const walletScreensStep = {
   play: readTheWalletScreens,
   verify: ({ played }) => {
     if (played.failed) return failed(played.failed, played);
-    if (played.ownAddressError !== wordAt("WALLET_WORDS.ownAddress"))
+    if (played.ownAddressError !== wordAt("wallet.ownAddress"))
       return failed("the wallet's own address was not refused as its own", played);
     if (played.lordsHeld !== "0" && played.chip === "0") return failed("the top bar shows 0 LORDS held", played);
     if (played.fee === null) return failed("the review shows no network fee line", played);
@@ -40,19 +40,18 @@ async function readTheWalletScreens({ browser, devTools, extraScreenshot }) {
   const lordsHeld = holdings.find(({ token }) => token === "lords")?.shown ?? null;
   const chip = await until(() => browser.read(textAt("[data-lords-balance]")));
   extraScreenshot("holdings");
-  if (!pressButton(browser, wordAt("WALLET_WORDS.send")))
-    return { holdings, chip, failed: "the wallet offered no Send" };
+  if (!pressButton(browser, wordAt("wallet.send"))) return { holdings, chip, failed: "the wallet offered no Send" };
   await until(() => browser.read(`JSON.stringify(Boolean(document.querySelector('input[placeholder="0x…"]')))`));
   browser.run(["fill", 'input[placeholder="0x…"]', wallet]);
   const ownAddressError = await until(() => fieldError(browser));
   extraScreenshot("own-address");
   browser.run(["fill", 'input[placeholder="0x…"]', OTHER_WALLET]);
-  pressButton(browser, wordAt("WALLET_WORDS.sendMax"));
-  if (!pressButton(browser, wordAt("WALLET_WORDS.review")))
+  pressButton(browser, wordAt("wallet.sendMax"));
+  if (!pressButton(browser, wordAt("wallet.review")))
     return { holdings, chip, ownAddressError, failed: "Review stayed disabled" };
   const fee = await until(() => browser.read(textAt("[data-network-fee]")));
   extraScreenshot("review");
-  pressButton(browser, wordAt("CANCEL"));
+  pressButton(browser, wordAt("cancel"));
   return { wallet, holdings, lordsHeld: lordsHeld?.replace(/^LORDS/, "") ?? null, chip, ownAddressError, fee };
 }
 
@@ -144,7 +143,7 @@ async function readTheRealmCard({ browser, extraScreenshot }) {
   return { ...card, hovered };
 }
 
-const REALM_IDENTITY = `section[aria-label="${wordAt("REALM")}"] button`;
+const REALM_IDENTITY = `section[aria-label="${wordAt("realm")}"] button`;
 
 const TIP_SHOWN = `JSON.stringify((() => {
   const line = document.querySelector('[role="tooltip"]');
@@ -251,8 +250,7 @@ async function openTheGameOnce({ browser, extraScreenshot }) {
   extraScreenshot(shown ? "popup" : "map");
   const opening = { opens: readAccountOpening(browser).opens };
   if (!shown) return { ...opening, shown: false };
-  if (!pressButton(browser, wordAt("REFERRALS_WORDS.invite")))
-    return { ...opening, shown, failed: "no Invite friends" };
+  if (!pressButton(browser, wordAt("referrals.invite"))) return { ...opening, shown, failed: "no Invite friends" };
   const after = await until(() =>
     browser.read('JSON.stringify(location.pathname === "/referrals" && location.pathname)'),
   );
@@ -284,7 +282,7 @@ export const supplyBuyStep = {
   verify: ({ played }) => {
     if (played.blocked) return blocked(played.blocked, played);
     if (played.failed) return failed(played.failed, played);
-    if (played.bought !== wordTemplateAt("SHOP_WORDS.itemBought", [wordAt(`SHOP_ITEM_WORDS.${BOUGHT_ITEM}.name`)]))
+    if (played.bought !== wordTemplateAt("shop.itemBought", [wordAt(`shop.items.${BOUGHT_ITEM}.name`)]))
       return failed("the shop never said the item was bought", played);
     if (played.after.held !== played.before.held + 1) return failed("the held count did not rise by one", played);
     if (played.after.text.includes("×")) return failed("the held count is written with ×", played);
@@ -301,7 +299,7 @@ async function buyASupply({ browser, extraScreenshot }) {
   extraScreenshot("supplies-before");
   if (!clickSelector(browser, `[data-offer-buy="item:${BOUGHT_ITEM}"]`))
     return { before, blocked: `the ${BOUGHT_ITEM} card offers no buy` };
-  const pay = `^${wordTemplateAt("SHOP_WORDS.payFragments", ["[0-9,]+ \\S+"])}$`;
+  const pay = `^${wordTemplateAt("shop.payFragments", ["[0-9,]+ \\S+"])}$`;
   const paid = await until(() => pressMatching(browser, "[data-shop-confirm] button", pay));
   if (!paid) return { before, blocked: "the confirm offers no Fragments payment" };
   const bought = await until(() => browser.read(textAt("[data-shop-bought]")));
@@ -314,9 +312,7 @@ async function buyASupply({ browser, extraScreenshot }) {
 }
 
 async function openTheShop(browser) {
-  const shop = await until(() =>
-    pressMatching(browser, "button", `^(Fragments [0-9,]+|${wordAt("SHOP_WORDS.title")})$`),
-  );
+  const shop = await until(() => pressMatching(browser, "button", `^(Fragments [0-9,]+|${wordAt("shop.title")})$`));
   return shop && until(() => browser.read(`JSON.stringify(Boolean(document.querySelector("[data-shop-items]")))`));
 }
 

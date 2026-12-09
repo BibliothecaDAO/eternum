@@ -9,7 +9,7 @@ vi.hoisted(() => vi.stubGlobal("fetch", async () => new Response(null, { status:
 
 import { identityClient } from "@/hooks/context/identity-session";
 
-import { PROFILE_WORDS, SIGN_IN_PROVIDER_NAMES } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { SIGN_IN_PROVIDER_MARKS } from "../sign-in/provider-marks";
 import { AccountCard, SignOut } from "./account-card";
 
@@ -42,9 +42,9 @@ it("asks before signing out, with Keep as the safe choice, Sign out neutral as a
         method.querySelector("[data-icon]")?.getAttribute("data-icon"),
       ]),
     ).toEqual([
-      [SIGN_IN_PROVIDER_NAMES.google, SIGN_IN_PROVIDER_MARKS.google],
-      [SIGN_IN_PROVIDER_NAMES.twitter, SIGN_IN_PROVIDER_MARKS.twitter],
-      [PROFILE_WORDS.email, "mail"],
+      [words.signInProviderNames.google, SIGN_IN_PROVIDER_MARKS.google],
+      [words.signInProviderNames.twitter, SIGN_IN_PROVIDER_MARKS.twitter],
+      [words.profile.email, "mail"],
     ]);
     expect(container.querySelector('[data-icon="lock"]')).not.toBeNull();
     const look = (candidate: HTMLButtonElement | undefined) => [candidate?.dataset.kind, candidate?.dataset.tone];

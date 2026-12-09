@@ -5,7 +5,7 @@ import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { canIssueOrders } from "@/utils/can-issue-orders";
 import { HudConfirm, HudIconButton } from "@/ui/design-system/kit/hud-elements";
-import { ARMY_MANAGEMENT } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 
 import type { DockArmy } from "../hud/dock-armies";
@@ -18,7 +18,7 @@ export const ArmyDeleteButton = ({ army, onPress }: { army: DockArmy; onPress: (
   return (
     <HudIconButton
       icon="trash"
-      label={ARMY_MANAGEMENT.remove}
+      label={words.armyManagement.remove}
       kind="danger"
       size="sm"
       disabled={busy}
@@ -53,20 +53,20 @@ export const ArmyDeleteConfirm = ({
       ).then(playOnApplied("army.delete"));
       if (sent) onDeleted();
     } catch (error) {
-      toast.failed(error, ARMY_MANAGEMENT.deleteFailed);
+      toast.failed(error, words.armyManagement.deleteFailed);
     }
   };
 
   return (
     <div ref={asked}>
       <HudConfirm
-        question={ARMY_MANAGEMENT.confirmDelete}
-        verb={ARMY_MANAGEMENT.remove}
+        question={words.armyManagement.confirmDelete}
+        verb={words.armyManagement.remove}
         tone="bad"
         onConfirm={remove}
         onCancel={() => !busy && onCancel()}
       >
-        {ARMY_MANAGEMENT.loss}
+        {words.armyManagement.loss}
       </HudConfirm>
     </div>
   );

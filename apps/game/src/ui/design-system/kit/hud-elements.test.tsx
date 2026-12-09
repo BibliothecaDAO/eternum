@@ -24,14 +24,7 @@ import {
   HudWindowFoot,
 } from "./hud-elements";
 import { costLine } from "./price-faces";
-import { CANCEL, FREE } from "./words";
-import {
-  DEPLOY_WORDS,
-  MILITARY,
-  STRUCTURE_PANEL_WORDS,
-  TRANSFER_ROW_WORDS,
-  TRANSFER_WINDOW_WORDS,
-} from "@/ui/design-system/kit/words";
+import { words } from "./words";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -102,9 +95,9 @@ describe("a verb and what it costs (owner, sheet 2026-10-18: a button carries it
 
   it("writes an unknown amount as a dash, Free for an empty price list, and nothing for an empty line", () => {
     expect(costLine([{ of: "lords", amount: undefined }])).toBe("— LORDS");
-    expect(costLine([])).toBe(FREE);
+    expect(costLine([])).toBe(words.free);
     act(() => root.render(<HudCost line={costLine([])} />));
-    expect(host.querySelector(".ui-cost")!.textContent).toBe(FREE);
+    expect(host.querySelector(".ui-cost")!.textContent).toBe(words.free);
     act(() => root.render(<HudCost line="" />));
     expect(host.innerHTML).toBe("");
   });
@@ -170,7 +163,7 @@ describe("a button whose press sends", () => {
     try {
       draw();
       const [cancel, confirm] = host.querySelectorAll("button");
-      expect(cancel.textContent).toBe(CANCEL);
+      expect(cancel.textContent).toBe(words.cancel);
       expect(document.activeElement).toBe(cancel);
       expect(focus).toHaveBeenCalledOnce();
       expect(focus).toHaveBeenCalledWith({ preventScroll: true });
@@ -335,7 +328,7 @@ describe("a row pressed to choose it", () => {
         <>
           <HudRow
             title="Hetokamohuti"
-            detail={TRANSFER_WINDOW_WORDS.landsIn(2)}
+            detail={words.transferWindow.landsIn(2)}
             selected
             onClick={() => pick("Hetokamohuti")}
           />
@@ -414,10 +407,10 @@ describe("a transfer row", () => {
         />,
       ),
     );
-    const total = host.querySelector<HTMLInputElement>(`input[aria-label="${TRANSFER_ROW_WORDS.total("Wheat")}"]`)!;
+    const total = host.querySelector<HTMLInputElement>(`input[aria-label="${words.transferRow.total("Wheat")}"]`)!;
     expect(total.value).toBe("1,200");
-    expect(host.querySelector(`input[aria-label="${TRANSFER_ROW_WORDS.share("Wheat")}"]`)).not.toBeNull();
-    expect(document.activeElement?.getAttribute("aria-label")).toBe(TRANSFER_ROW_WORDS.total("Wood"));
+    expect(host.querySelector(`input[aria-label="${words.transferRow.share("Wheat")}"]`)).not.toBeNull();
+    expect(document.activeElement?.getAttribute("aria-label")).toBe(words.transferRow.total("Wood"));
   });
 
   it("offers two quick shares, half and Max, and sends what each takes of what is held", () => {
@@ -624,12 +617,12 @@ describe("a window", () => {
     const close = vi.fn();
     act(() =>
       root.render(
-        <HudWindow title={STRUCTURE_PANEL_WORDS.editStructure} size="task" onClose={close}>
+        <HudWindow title={words.structurePanel.editStructure} size="task" onClose={close}>
           body
         </HudWindow>,
       ),
     );
-    expect(host.querySelector("[data-popover-drag-handle]")?.textContent).toBe(STRUCTURE_PANEL_WORDS.editStructure);
+    expect(host.querySelector("[data-popover-drag-handle]")?.textContent).toBe(words.structurePanel.editStructure);
     act(() => host.querySelector<HTMLButtonElement>('[aria-label="Close"]')!.click());
     expect(close).toHaveBeenCalledTimes(1);
   });
@@ -655,7 +648,7 @@ describe("a window", () => {
     };
     act(() =>
       root.render(
-        <HudWindow title={MILITARY} onClose={() => undefined}>
+        <HudWindow title={words.military} onClose={() => undefined}>
           <Form />
         </HudWindow>,
       ),
@@ -744,7 +737,7 @@ describe("deploying an army", () => {
       ),
     );
     expect(host.querySelector("input")?.getAttribute("aria-label")).toBe("Knights T1");
-    expect(host.querySelector(".ui-amount__of")?.textContent).toBe(DEPLOY_WORDS.ofMost(1_800, true));
+    expect(host.querySelector(".ui-amount__of")?.textContent).toBe(words.deploy.ofMost(1_800, true));
     const max = [...host.querySelectorAll<HTMLButtonElement>(".ui-amount .ui-button")].find(
       (button) => button.textContent === "Max",
     )!;

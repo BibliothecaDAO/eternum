@@ -1,5 +1,5 @@
 import { HudLoading, HudPage } from "@/ui/design-system/kit/hud-elements";
-import { RESEARCH, RESEARCH_TREE } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useState } from "react";
 
@@ -21,8 +21,8 @@ export const FrontierResearch = ({
   const actions = useResearchActions(realm, setPicked);
   if (!tree)
     return (
-      <HudPage label={RESEARCH} icon="research" onClose={onClose}>
-        <HudLoading line={RESEARCH_TREE.onItsWay} />
+      <HudPage label={words.research} icon="research" onClose={onClose}>
+        <HudLoading line={words.researchTree.onItsWay} />
       </HudPage>
     );
   const { nodes } = tree;

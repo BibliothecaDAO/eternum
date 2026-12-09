@@ -1,6 +1,6 @@
 import { formatAmount, formatExact, formatDuration, formatPercent, formatRate } from "@bibliothecadao/types";
 import type { Tone } from "@/ui/design-system/kit/tone";
-import { FULL, FULL_IN, OF } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { useLandingDelta } from "@/ui/motion/landing-hold";
 import { EASE } from "@/ui/motion/motion-scale";
 import { useReducedMotion } from "@/ui/motion/motion-settings";
@@ -44,10 +44,10 @@ export const storeLine = (store: StoreReading): string => {
   if (limit === undefined) return held;
   const shareRatio = tone === "amber" ? nearFullShare(amount, limit) : undefined;
   const share = shareRatio === undefined ? "" : ` (${formatPercent(shareRatio)})`;
-  const against = `${held} ${OF} ${formatExact(limit)}${share}`;
-  if (fullIn === 0) return `${against} · ${FULL}`;
+  const against = `${held} ${words.of} ${formatExact(limit)}${share}`;
+  if (fullIn === 0) return `${against} · ${words.full}`;
   const rate = storeRateText(store);
-  return `${against}${rate ? ` · ${rate}` : ""}${fullIn === undefined ? "" : ` · ${FULL_IN} ${formatDuration(fullIn, { days: false })}`}`;
+  return `${against}${rate ? ` · ${rate}` : ""}${fullIn === undefined ? "" : ` · ${words.fullIn} ${formatDuration(fullIn, { days: false })}`}`;
 };
 
 /** A landing's "+N" shows this long, and never again when the counter remounts. */

@@ -6,7 +6,7 @@ import type { AspectId } from "@bibliothecadao/types";
 import { HudAspectName } from "./hud-elements";
 import { Portrait } from "./portrait";
 import { SealHolderMark } from "@/ui/shared/components/seal-holder-mark";
-import { NAME_UNAVAILABLE, NAME_WAITING, YOU } from "./words";
+import { words } from "./words";
 
 /**
  * A player, everywhere one shows, as the one name rule reads them (readPlayerName): the claimed name; else "Lord" and
@@ -37,7 +37,7 @@ export const PlayerName = ({
   const reading = known ? readKnownPlayerName(account, known.name) : looked!;
   const shown = you || reading.state === "named";
   const shownAspect = playerNamePresentation(reading, resolvedAspect, you);
-  const label = you ? YOU : reading.text;
+  const label = you ? words.you : reading.text;
   return (
     <span className="inline-flex min-w-0 max-w-full items-center gap-2">
       {portrait && (
@@ -58,11 +58,11 @@ export const PlayerName = ({
       ) : reading.state === "waiting" ? (
         <span
           aria-busy
-          aria-label={NAME_WAITING}
+          aria-label={words.nameWaiting}
           className="inline-block h-[0.8em] w-[6ch] rounded-full bg-kit-plate2"
         />
       ) : (
-        <span aria-label={NAME_UNAVAILABLE} className="text-kit-muted">
+        <span aria-label={words.nameUnavailable} className="text-kit-muted">
           {reading.text}
         </span>
       )}

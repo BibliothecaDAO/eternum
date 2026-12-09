@@ -11,7 +11,7 @@ import { giftSealShareUrl, invalidateGiftedSealCodes, useGiftedSealCodes } from 
 import { purchaseShowcase } from "@/shell/shop/fragment-payment";
 import { Icon } from "@/ui/design-system/icon";
 import { HudButton } from "@/ui/design-system/kit/hud-elements";
-import { SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import type { OfferItem } from "../value/shop-items";
 
@@ -71,7 +71,7 @@ export const RewardReveal = ({
     </ul>
     <span className="reward-reveal__collect">
       <HudButton kind="primary" onClick={onCollect}>
-        {SHOP_WORDS.collect}
+        {words.shop.collect}
       </HudButton>
     </span>
   </RevealStage>
@@ -104,22 +104,22 @@ export const GiftReveal = ({
   return (
     <RevealStage title={title} art={art} delivered={delivered}>
       <div className="reward-reveal__code" data-gift-code={code ?? ""}>
-        <small>{SHOP_WORDS.giftCodeOf(name)}</small>
-        <b>{code ?? SHOP_WORDS.gifting}</b>
+        <small>{words.shop.giftCodeOf(name)}</small>
+        <b>{code ?? words.shop.gifting}</b>
         {code && (
           <span className="reward-reveal__code-actions">
             <HudButton kind="secondary" icon="copy" onClick={() => copy("code", code)}>
-              {copied("code") ? SHOP_WORDS.copied : SHOP_WORDS.copyCode}
+              {copied("code") ? words.shop.copied : words.shop.copyCode}
             </HudButton>
             <HudButton kind="secondary" icon="share" onClick={() => copy("link", giftSealShareUrl(code))}>
-              {copied("link") ? SHOP_WORDS.copied : SHOP_WORDS.copyLink}
+              {copied("link") ? words.shop.copied : words.shop.copyLink}
             </HudButton>
           </span>
         )}
       </div>
       <span className="reward-reveal__collect">
         <HudButton kind="primary" onClick={onDone}>
-          {SHOP_WORDS.done}
+          {words.shop.done}
         </HudButton>
       </span>
     </RevealStage>

@@ -4,7 +4,7 @@ import { useGame } from "@/hooks/context/game-context";
 import { FrontierAspectPage } from "@/ui/features/frontier/aspect/aspect-page";
 import { getActiveGame } from "@/runtime/world";
 import { AppButton, AppIconButton } from "@/ui/design-system/kit/app-elements";
-import { EXIT } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { useFrontierBoard, useSeasonViewer } from "@/ui/features/frontier/board/season-board";
 import { configManager } from "@bibliothecadao/eternum";
 import { useState, type ComponentProps, type ReactNode } from "react";
@@ -40,7 +40,7 @@ const EndedRace = ({ withdraw }: { withdraw?: ReactNode }) => {
         <FrontierAspectPage onClose={() => setClosed(true)} />
         {withdraw}
         <AppButton kind="primary" icon="exit" onClick={() => navigate("/")}>
-          {EXIT}
+          {words.exit}
         </AppButton>
       </div>
     </div>
@@ -76,10 +76,10 @@ export const SeasonOverRecap = ({
 }: Omit<ComponentProps<typeof SeasonRecap>, "actions" | "cover"> & { onExit: () => void }) => {
   const exit =
     useLayout() === "phone" ? (
-      <AppIconButton kind="secondary" icon="exit" label={EXIT} onClick={onExit} />
+      <AppIconButton kind="secondary" icon="exit" label={words.exit} onClick={onExit} />
     ) : (
       <AppButton kind="secondary" icon="exit" onClick={onExit}>
-        {EXIT}
+        {words.exit}
       </AppButton>
     );
   return <SeasonRecap cover {...recap} actions={exit} />;

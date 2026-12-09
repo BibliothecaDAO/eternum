@@ -9,7 +9,7 @@ import { identityClient, useIdentitySessionStore } from "@/hooks/context/identit
 import { IdentityRequestError, type Session } from "@realms-world/identity";
 
 import { DeleteAccount } from "./account-deletion";
-import { ACCOUNT_DELETION_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 const EMAIL = "leaving@mail.test";
 const SESSION = {
@@ -62,12 +62,12 @@ it("says what is deleted and what stays, the wallet's recovery included, before 
   await mount();
   const kindOf = (word: string) =>
     [...document.body.querySelectorAll("button")].find((button) => button.textContent === word)?.dataset.kind;
-  expect(kindOf(ACCOUNT_DELETION_WORDS.title)).toBe("danger");
-  await press(ACCOUNT_DELETION_WORDS.title);
-  expect(kindOf(ACCOUNT_DELETION_WORDS.sendCode)).toBe("danger");
+  expect(kindOf(words.accountDeletion.title)).toBe("danger");
+  await press(words.accountDeletion.title);
+  expect(kindOf(words.accountDeletion.sendCode)).toBe("danger");
   const sheet = document.body.textContent!;
   expect(sheet).toContain("permanent");
-  expect(sheet).toContain(ACCOUNT_DELETION_WORDS.goes[2]);
+  expect(sheet).toContain(words.accountDeletion.goes[2]);
   expect(sheet).toContain("email recovery ends");
   expect(sheet).toContain("Your game accounts stay on chain");
   expect(sheet).toContain("until they are 30 days old");
@@ -84,8 +84,8 @@ it("deletes the account with the emailed code, says a wrong one, and lands signe
     .mockRejectedValueOnce(new IdentityRequestError(400, "INVALID_OTP"))
     .mockResolvedValueOnce();
   const page = await mount();
-  await press(ACCOUNT_DELETION_WORDS.title);
-  await press(ACCOUNT_DELETION_WORDS.sendCode);
+  await press(words.accountDeletion.title);
+  await press(words.accountDeletion.sendCode);
   expect(sendCode).toHaveBeenCalledWith(EMAIL);
 
   await typeCode("111111");

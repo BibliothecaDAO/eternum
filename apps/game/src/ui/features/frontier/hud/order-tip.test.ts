@@ -2,17 +2,7 @@ import { ActionType, configManager, type OrderRefusal } from "@bibliothecadao/et
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { shortfallLine, staminaShortfall } from "@/ui/design-system/kit/reasons";
-import {
-  NO_PRODUCTION,
-  ORDER_REFUSAL_WORDS,
-  SHRINE,
-  SITE_USE_WORDS,
-  SPIRE_WORDS,
-  STAMINA,
-  TRANSFER_TROOPS,
-  WELL,
-  WHEAT,
-} from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { orderFood, orderTip, type Short } from "./order-tip";
 import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
@@ -48,8 +38,8 @@ describe("what a right-click on a tile does, said before the click", () => {
     expect(line([step(ActionType.Move), step(ActionType.Explore)])).toBe("Explore");
     expect(line([step(ActionType.Move), step(ActionType.Move, 1), step(ActionType.Move, 1)])).toBe("Move");
     expect(line([step(ActionType.Move), step(ActionType.Attack, 30)])).toBe("Attack");
-    expect(line([step(ActionType.Move), step(ActionType.Help)])).toBe(TRANSFER_TROOPS.title);
-    expect(line([step(ActionType.Move), step(ActionType.EnterDepth)])).toBe(SPIRE_WORDS.order);
+    expect(line([step(ActionType.Move), step(ActionType.Help)])).toBe(words.transferTroops.title);
+    expect(line([step(ActionType.Move), step(ActionType.EnterDepth)])).toBe(words.spire.order);
   });
 
   it("names the realm's Help on its army beside it a reinforcement, priced on its sheet", () => {
@@ -80,7 +70,7 @@ describe("what a right-click on a tile does, said before the click", () => {
     expect(line(undefined, { refusal: stamina })).toBe(staminaShortfall(undefined, 21));
     const reasons = ["off-limits", "no-attack", "allied", "no-transfer", "occupied", "too-far"] as const;
     const lines = reasons.map((reason) => line(undefined, { refusal: { reason } }));
-    expect(lines).toEqual(reasons.map((reason) => ORDER_REFUSAL_WORDS[reason]));
+    expect(lines).toEqual(reasons.map((reason) => words.orderRefusal[reason]));
     expect(new Set(lines).size).toBe(reasons.length);
   });
 
@@ -90,8 +80,8 @@ describe("what a right-click on a tile does, said before the click", () => {
       shortfallLine({ kind: "short", of: "wheat", held: 40, need: 300, wait });
     expect(line(undefined, { refusal: food, short: { held: 40, wait: 4 * 3_600 } })).toBe(wheatShort(4 * 3_600));
     expect(line(undefined, { refusal: food, short: { held: 40, wait: "never" } })).toBe(wheatShort("never"));
-    expect(wheatShort("never")).toContain(NO_PRODUCTION);
-    expect(wheatShort()).toContain(WHEAT);
+    expect(wheatShort("never")).toContain(words.noProduction);
+    expect(wheatShort()).toContain(words.wheat);
     expect(line(undefined, { refusal: food })).toBe(
       shortfallLine({ kind: "short", of: "wheat", held: undefined, need: 300 }),
     );
@@ -154,21 +144,21 @@ describe("a Shrine or a Well beside the army", () => {
   const use = [step(ActionType.Move), step(ActionType.UseSite, 0)];
   it("offers Use with what the Shrine gives: an Oath pick", () => {
     const shrine = { kind: "Shrine" as const, gain: undefined, stamina: { current: 40, max: 180 } };
-    expect(line(use, { site: shrine })).toBe(SITE_USE_WORDS.verb(SHRINE));
-    expect(cost(use, { site: shrine })).toBe(SITE_USE_WORDS.shrineGives);
+    expect(line(use, { site: shrine })).toBe(words.siteUse.verb(words.shrine));
+    expect(cost(use, { site: shrine })).toBe(words.siteUse.shrineGives);
   });
 
   it("asks an army further off to move beside the site, not a bare too-far", () => {
     const shrine = { kind: "Shrine" as const, gain: undefined, stamina: { current: 40, max: 180 } };
-    expect(line(undefined, { site: shrine, refusal: { reason: "too-far" } })).toBe(SITE_USE_WORDS.moveBeside);
-    expect(line(undefined, { refusal: { reason: "too-far" } })).toBe(ORDER_REFUSAL_WORDS["too-far"]);
+    expect(line(undefined, { site: shrine, refusal: { reason: "too-far" } })).toBe(words.siteUse.moveBeside);
+    expect(line(undefined, { refusal: { reason: "too-far" } })).toBe(words.orderRefusal["too-far"]);
   });
 
   it("offers Use with the Well's refill, only what lands under the bar's maximum", () => {
     const well = (current: number) => ({ kind: "Well" as const, gain: 72, stamina: { current, max: 180 } });
-    expect(line(use, { site: well(40) })).toBe(SITE_USE_WORDS.verb(WELL));
-    expect(cost(use, { site: well(40) })).toBe(`+72 ${STAMINA}`);
-    expect(cost(use, { site: well(150) })).toBe(SITE_USE_WORDS.wellToFull("+30"));
-    expect(cost(use, { site: well(180) })).toBe(SITE_USE_WORDS.wellWasted);
+    expect(line(use, { site: well(40) })).toBe(words.siteUse.verb(words.well));
+    expect(cost(use, { site: well(40) })).toBe(`+72 ${words.stamina}`);
+    expect(cost(use, { site: well(150) })).toBe(words.siteUse.wellToFull("+30"));
+    expect(cost(use, { site: well(180) })).toBe(words.siteUse.wellWasted);
   });
 });

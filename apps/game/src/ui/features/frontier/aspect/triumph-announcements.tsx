@@ -7,7 +7,7 @@ import { triggerTriumphTroopVfx } from "@/three/effects/triumph-troop-vfx";
 import { aspectVariables } from "@/tokens";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
-import { TRIUMPH_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import type { ExpeditionRules } from "@bibliothecadao/eternum";
 import { TRIUMPH_MODELS, type NativeRows } from "@bibliothecadao/eternum/game-client";
@@ -57,9 +57,9 @@ export const TriumphAnnouncements = ({
       const key = entryKey(gameId, "scheduled", entry);
       if (seenScheduledRef.current.has(key)) continue;
       seenScheduledRef.current.add(key);
-      toast.info(TRIUMPH_WORDS.stageFeedTitle(aspectName(entry.aspectId), entry.stage, entry.name), {
+      toast.info(words.triumph.stageFeedTitle(aspectName(entry.aspectId), entry.stage, entry.name), {
         id: `triumph-scheduled-${key}`,
-        description: TRIUMPH_WORDS.stageFeedDetail(entry.rule),
+        description: words.triumph.stageFeedDetail(entry.rule),
       });
       if (entry.aspectId === state.ownAspect) {
         setBanner({ phase: "scheduled", entry });
@@ -70,9 +70,9 @@ export const TriumphAnnouncements = ({
       const key = entryKey(gameId, "active", entry);
       if (seenActiveRef.current.has(key)) continue;
       seenActiveRef.current.add(key);
-      toast.success(TRIUMPH_WORDS.activeFeedTitle(entry.name), {
+      toast.success(words.triumph.activeFeedTitle(entry.name), {
         id: `triumph-active-${key}`,
-        description: TRIUMPH_WORDS.activeFeedDetail(entry.rule, entry.timeLeft),
+        description: words.triumph.activeFeedDetail(entry.rule, entry.timeLeft),
       });
       setBanner({ phase: "active", entry });
       triggerTriumphTroopVfx(entry.aspectId);
@@ -87,13 +87,13 @@ export const TriumphAnnouncements = ({
 
   if (!banner) return null;
   const { phase, entry } = banner;
-  const kicker = phase === "active" ? TRIUMPH_WORDS.activeBannerKicker : TRIUMPH_WORDS.stageReachedKicker(entry.stage);
+  const kicker = phase === "active" ? words.triumph.activeBannerKicker : words.triumph.stageReachedKicker(entry.stage);
   const timing =
     phase === "active"
       ? entry.timeLeft
-        ? TRIUMPH_WORDS.activeLeft(entry.timeLeft)
-        : TRIUMPH_WORDS.activeToday
-      : TRIUMPH_WORDS.startsTomorrow;
+        ? words.triumph.activeLeft(entry.timeLeft)
+        : words.triumph.activeToday
+      : words.triumph.startsTomorrow;
 
   return (
     <button

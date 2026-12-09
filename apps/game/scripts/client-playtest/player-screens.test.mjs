@@ -21,8 +21,8 @@ describe("the wallet's screens", () => {
   const seen = {
     lordsHeld: "0.9",
     chip: "0.9",
-    ownAddressError: wordAt("WALLET_WORDS.ownAddress"),
-    fee: wordAt("WALLET_WORDS.feeSponsored"),
+    ownAddressError: wordAt("wallet.ownAddress"),
+    fee: wordAt("wallet.feeSponsored"),
   };
 
   it("passes the own address refused as its own, a held balance on the chip and a fee line", () => {
@@ -30,9 +30,7 @@ describe("the wallet's screens", () => {
   });
 
   it("fails the own address read as no address, a held balance shown as 0, or no fee line", () => {
-    expect(verdict(walletScreensStep, { ...seen, ownAddressError: wordAt("WALLET_WORDS.notAnAddress") })).toBe(
-      "failed",
-    );
+    expect(verdict(walletScreensStep, { ...seen, ownAddressError: wordAt("wallet.notAnAddress") })).toBe("failed");
     expect(verdict(walletScreensStep, { ...seen, chip: "0" })).toBe("failed");
     expect(verdict(walletScreensStep, { ...seen, fee: null })).toBe("failed");
     expect(verdict(walletScreensStep, { ...seen, lordsHeld: "0", chip: "0" })).toBe("completed");
@@ -48,9 +46,9 @@ describe("the wardrobe's first seconds", () => {
 });
 
 describe("a supply bought in the shop", () => {
-  const name = wordAt("SHOP_ITEM_WORDS.OathReroll.name");
-  const held = (count) => ({ held: count, text: `${name}${wordTemplateAt("heldCount", [String(count)])}` });
-  const seen = { bought: wordTemplateAt("SHOP_WORDS.itemBought", [name]), before: held(0), after: held(1) };
+  const name = wordAt("shop.items.OathReroll.name");
+  const held = (count) => ({ held: count, text: `${name}${wordTemplateAt("shop.heldCount", [String(count)])}` });
+  const seen = { bought: wordTemplateAt("shop.itemBought", [name]), before: held(0), after: held(1) };
 
   it("passes a buy the shop confirmed with the held count one higher, in words", () => {
     expect(verdict(supplyBuyStep, seen)).toBe("completed");
@@ -130,7 +128,7 @@ describe("the invite popup's step on a page", () => {
     popup.setAttribute("role", "dialog");
     popup.dataset.standingPopup = "invite-popup";
     const invite = dom.window.document.createElement("button");
-    invite.textContent = wordAt("REFERRALS_WORDS.invite");
+    invite.textContent = wordAt("referrals.invite");
     invite.addEventListener("click", () => dom.window.history.pushState(null, "", "/referrals"));
     popup.append(invite);
     dom.window.document.body.append(popup);

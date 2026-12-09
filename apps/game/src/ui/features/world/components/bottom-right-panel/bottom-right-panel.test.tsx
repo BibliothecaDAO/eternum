@@ -55,7 +55,7 @@ vi.mock("@/ui/features/settlement/construction/realm-build-actions", () => ({
 
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useSelectedTileDetails } from "./bottom-right-panel";
-import { BUILDING_PANEL_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 const Details = () => <>{useSelectedTileDetails()}</>;
 
@@ -71,7 +71,7 @@ const producesOn = (category: StructureType) => {
     root.render(<Details />);
   });
   const row = [...host.querySelectorAll("div")].find(
-    (div) => div.firstElementChild?.textContent === BUILDING_PANEL_WORDS.produces,
+    (div) => div.firstElementChild?.textContent === words.buildingPanel.produces,
   );
   return row?.querySelector(".ui-chip")?.textContent;
 };

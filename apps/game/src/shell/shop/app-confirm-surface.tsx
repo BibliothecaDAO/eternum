@@ -1,5 +1,5 @@
 import { AppButton, AppDialog, AppTabs } from "@/ui/design-system/kit/app-elements";
-import { CANCEL } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import type { ShopConfirmSurface } from "@/ui/features/frontier/shop/shop-confirm";
 
 export const APP_CONFIRM_SURFACE: ShopConfirmSurface = {
@@ -10,7 +10,7 @@ export const APP_CONFIRM_SURFACE: ShopConfirmSurface = {
       actions={
         <>
           <AppButton kind="quiet" onClick={onCancel}>
-            {CANCEL}
+            {words.cancel}
           </AppButton>
           <AppButton kind="primary" data-shop-pay={pay.kind} disabled={pay.disabled} busy={pay.busy} onClick={onPay}>
             {pay.verb}

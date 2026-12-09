@@ -2,7 +2,7 @@ import { useResolvedWorldGameMode } from "@/config/game-modes/use-game-mode-conf
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { HudButton, HudPanel, HudRow } from "@/ui/design-system/kit/hud-elements";
-import { BUILD_ORDER_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import {
   type EmpireSuggestion,
   useEmpireSuggestions,
@@ -47,8 +47,8 @@ const PlayersBuildOrder = () => {
 };
 
 export const STEP_VERBS: Record<Exclude<EmpireSuggestion["action"], "upgrade">, string> = {
-  build: BUILD_ORDER_WORDS.build,
-  "deploy-army": BUILD_ORDER_WORDS.deploy,
+  build: words.buildOrder.build,
+  "deploy-army": words.buildOrder.deploy,
 };
 
 const LevelUpRow = ({ step }: { step: EmpireSuggestion }) => {
@@ -57,8 +57,8 @@ const LevelUpRow = ({ step }: { step: EmpireSuggestion }) => {
   const named = levelUp.mode === "level-up" && levelUp.nextLevelName !== null;
   return (
     <BuildOrderRow
-      step={named ? { ...step, reason: BUILD_ORDER_WORDS.readyToUpgrade(levelUp.nextLevelName!) } : step}
-      verb={named ? BUILD_ORDER_WORDS.levelUp : levelUp.word}
+      step={named ? { ...step, reason: words.buildOrder.readyToUpgrade(levelUp.nextLevelName!) } : step}
+      verb={named ? words.buildOrder.levelUp : levelUp.word}
       busy={levelUp.loading}
       refusal={levelUp.ready ? null : levelUp.refusal}
       onPress={levelUp.run}
@@ -67,12 +67,8 @@ const LevelUpRow = ({ step }: { step: EmpireSuggestion }) => {
 };
 
 export const BuildOrderView = ({ children }: { children: ReactNode[] }) => (
-  <HudPanel label={BUILD_ORDER_WORDS.title} title={BUILD_ORDER_WORDS.title} icon="build" bodyClassName="flex flex-col">
-    {children.some(Boolean) ? (
-      children
-    ) : (
-      <p className="text-hud-label text-hud-muted">{BUILD_ORDER_WORDS.nothingNow}</p>
-    )}
+  <HudPanel label={words.buildOrder.title} title={words.buildOrder.title} icon="build" bodyClassName="flex flex-col">
+    {children.some(Boolean) ? children : <p className="text-hud-label text-hud-muted">{words.buildOrder.nothingNow}</p>}
   </HudPanel>
 );
 

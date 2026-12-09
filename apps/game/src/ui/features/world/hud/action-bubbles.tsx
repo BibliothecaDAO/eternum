@@ -4,7 +4,7 @@ import {
   useStructureActions,
 } from "@/ui/features/world/containers/left-facets/use-structure-actions";
 import { ORDER_KEYS } from "./hud-keys";
-import { HUD_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /**
  * Build, Production, Military and Transfer (and Trade where the game has a market) for the selected holding of the
@@ -18,7 +18,7 @@ export const ActionBubbles = () => {
   return (
     <div className="pointer-events-none flex flex-col items-center gap-2">
       {refusal && <HudNotice line={refusal} />}
-      <nav aria-label={HUD_WORDS.structureActions} className="pointer-events-auto flex items-start gap-3">
+      <nav aria-label={words.hud.structureActions} className="pointer-events-auto flex items-start gap-3">
         {actions.map((action) => (
           <ActionBubble key={action.id} action={action} />
         ))}

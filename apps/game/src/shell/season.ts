@@ -12,15 +12,7 @@ import {
 import type { HeraldAspectRace } from "@bibliothecadao/eternum/game-sync";
 
 import { isGameOver } from "@/runtime/world/directory";
-import {
-  ASPECT_PAGE_WORDS,
-  DAY,
-  DAY_BANNER_WORDS,
-  PLAY_WORDS,
-  SEASON,
-  dayOfSeason,
-  gameSpeed,
-} from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import type { RaceDeep } from "@/three/race/aspect-race-world";
 import { type DayClock, dayTone } from "@/ui/features/frontier/hud/day-clock";
 
@@ -33,7 +25,7 @@ import { ARCHIVED_SEASONS, archivedSeason } from "./season-tab/archive/archive";
 import { isRehearsal, seasonRealm } from "./season-pick";
 
 export const isAccelerated = (game: Pick<DirectoryGame, "clock_scale">): boolean =>
-  gameSpeed(game.clock_scale) !== undefined;
+  words.gameSpeed(game.clock_scale) !== undefined;
 
 export const seasonRealmId = (season: Pick<DirectoryGame, "player_state"> | null | undefined): number | null =>
   (season ? seasonRealm(season)?.realm_id : undefined) ?? season?.player_state?.held_realm_id ?? null;
@@ -78,8 +70,8 @@ export const seasonTitle = (
 ): string => {
   const archived = archivedSeason({ chainId: season.chainId, gameId: season.game_id });
   if (archived?.name) return archived.name;
-  if (isRehearsal(season)) return isAccelerated(season) ? PLAY_WORDS.rehearsal : PLAY_WORDS.finalTestnet;
-  return season.season_number != null ? `${SEASON} ${season.season_number}` : SEASON;
+  if (isRehearsal(season)) return isAccelerated(season) ? words.play.rehearsal : words.play.finalTestnet;
+  return season.season_number != null ? `${words.seasonWord} ${season.season_number}` : words.seasonWord;
 };
 
 /** An ended season and the day it ended, "Playtest · Ended 31 Oct". */
@@ -87,7 +79,7 @@ export const seasonEnded = (season: DirectoryGame): string => {
   const title = seasonTitle(season);
   return validUnixSeconds(season.clock.end_at) === null
     ? title
-    : `${title} · ${PLAY_WORDS.ended} ${formatDate(season.clock.end_at)}`;
+    : `${title} · ${words.play.ended} ${formatDate(season.clock.end_at)}`;
 };
 
 export const SEASON_SPENDS_FRAGMENTS =
@@ -109,9 +101,13 @@ export const seasonDaysOf = (game: Pick<DirectoryGame, "aspect_race"> | null | u
   game?.aspect_race?.season_days ?? null;
 
 export const seasonDayLabel = (day: number | undefined, seasonDays: number | null): string | null =>
-  day === undefined ? null : seasonDays !== null ? dayOfSeason(String(day), String(seasonDays)) : `${DAY} ${day}`;
+  day === undefined
+    ? null
+    : seasonDays !== null
+      ? words.dayOfSeason(String(day), String(seasonDays))
+      : `${words.day} ${day}`;
 
-const TRIUMPH_ENTRIES = Object.entries(ASPECT_PAGE_WORDS.triumph).map(([stage, name]) => ({
+const TRIUMPH_ENTRIES = Object.entries(words.aspectPage.triumph).map(([stage, name]) => ({
   stage: Number(stage) as TriumphStage,
   name,
 }));
@@ -136,7 +132,7 @@ export const stageTriumphsOf = (
       stage,
       name,
       height: stage * stageHeight,
-      rule: percent === undefined ? null : DAY_BANNER_WORDS.triumphRule[stage](percent),
+      rule: percent === undefined ? null : words.dayBanner.triumphRule[stage](percent),
     };
   });
 };

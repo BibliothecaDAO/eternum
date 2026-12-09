@@ -1,5 +1,5 @@
 import { aspectName, type AspectId, type RankedWords } from "@bibliothecadao/types";
-import { ownerAndAspect } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { realmPaintingKind } from "@/ui/design-system/home-icons";
 
@@ -303,7 +303,7 @@ export const buildArmyPlate = (
 });
 
 const ownerOfTeam = (owner: string, aspect: AspectId | null): string =>
-  owner && aspect !== null ? ownerAndAspect(owner, aspectName(aspect)) : owner;
+  owner && aspect !== null ? words.ownerAndAspect(owner, aspectName(aspect)) : owner;
 
 /**
  * Its troops fought and are still on their battle cooldown (the time its manager keeps left on it): it is under attack,

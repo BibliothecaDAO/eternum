@@ -1,5 +1,5 @@
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
-import { ARMY_MANAGEMENT, BUILD_ORDER_WORDS, DEEP_CAPTURE_WORDS, rankedText } from "@/ui/design-system/kit/words";
+import { words, rankedText } from "@/ui/design-system/kit/words";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { GameProvider } from "@/hooks/context/game-context";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
@@ -688,8 +688,8 @@ const ConfirmSection = () => (
     sheet={
       <div className="flex flex-wrap gap-4">
         <HudConfirm
-          question={ARMY_MANAGEMENT.confirmDelete}
-          verb={ARMY_MANAGEMENT.remove}
+          question={words.armyManagement.confirmDelete}
+          verb={words.armyManagement.remove}
           tone="bad"
           onConfirm={() => undefined}
           onCancel={() => undefined}
@@ -1221,7 +1221,7 @@ const RowsSection = () => (
           onClick={() => undefined}
           controls={
             <HudButton kind="secondary" size="sm">
-              {BUILD_ORDER_WORDS.levelUp}
+              {words.buildOrder.levelUp}
             </HudButton>
           }
         />
@@ -1342,17 +1342,17 @@ const EventsSection = ({ store }: { store: NativeFactStore }) => (
           <HudBanner tone="warn" icon="hourglass" eyebrow="Timer Warning" title="Five minutes left" />
           <HudBanner
             icon="flame"
-            eyebrow={DEEP_CAPTURE_WORDS.eyebrow(aspectName(2))}
-            title={DEEP_CAPTURE_WORDS.taken(LAB_DEEP_SITE)}
-            line={`Kael${DEEP_CAPTURE_WORDS.sentence(DEEP_CAPTURE_LINES.slew(aspectName(2), DEEP_BEASTS.altar.name, LAB_DEEP_SITE))}`}
+            eyebrow={words.deepCapture.eyebrow(aspectName(2))}
+            title={words.deepCapture.taken(LAB_DEEP_SITE)}
+            line={`Kael${words.deepCapture.sentence(DEEP_CAPTURE_LINES.slew(aspectName(2), DEEP_BEASTS.altar.name, LAB_DEEP_SITE))}`}
             ceremony={{ lastsMs: 8_000, pip: <AspectMark aspect={catalogAspectId(2)} size={18} decorative /> }}
           />
           <HudBanner
             tone="bad"
             icon="hyperstructure"
-            eyebrow={DEEP_CAPTURE_WORDS.siteLost}
-            title={DEEP_CAPTURE_WORDS.lost(LAB_DEEP_ARCHIVE)}
-            line={`Vex${DEEP_CAPTURE_WORDS.sentence(DEEP_CAPTURE_LINES.seized(aspectName(3), LAB_DEEP_ARCHIVE, aspectName(2)))}`}
+            eyebrow={words.deepCapture.siteLost}
+            title={words.deepCapture.lost(LAB_DEEP_ARCHIVE)}
+            line={`Vex${words.deepCapture.sentence(DEEP_CAPTURE_LINES.seized(aspectName(3), LAB_DEEP_ARCHIVE, aspectName(2)))}`}
             ceremony={{ lastsMs: 8_000, pip: <AspectMark aspect={catalogAspectId(3)} size={18} decorative /> }}
           />
         </div>

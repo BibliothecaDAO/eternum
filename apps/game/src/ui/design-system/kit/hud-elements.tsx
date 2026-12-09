@@ -44,25 +44,7 @@ import { PRICE_FACES, type Price } from "./price-faces";
 import { useMarkFrameOpen } from "./open-frames";
 import { revealOwnPlace } from "./own-place";
 import { useDragDownCloses, useSheetCloses } from "./sheet-closes";
-import {
-  CLOSE,
-  DEPLOY_WORDS,
-  FREE,
-  HUD_WORDS,
-  MAX,
-  type RankedWords,
-  rankedText,
-  SHOP_WORDS,
-  STAMINA,
-  type Rank,
-  tierNumeral,
-  STEPPER_WORDS,
-  TRANSFER_ROW_WORDS,
-  TROOPS,
-  TRY_AGAIN,
-  UNLOCKED,
-  UNTRAINED,
-} from "./words";
+import { words as wordTable, type RankedWords, rankedText, type Rank, tierNumeral } from "./words";
 import type { SoundId } from "@/audio/config/registry";
 import { playSound } from "@/audio/sound-cues";
 
@@ -102,7 +84,7 @@ export const HudAspectName = ({
 };
 
 export const HudSealMark = ({ size = 16 }: { size?: number }) => (
-  <span role="img" aria-label={SHOP_WORDS.sealHolder} data-seal-holder="" className="inline-flex shrink-0">
+  <span role="img" aria-label={wordTable.shop.sealHolder} data-seal-holder="" className="inline-flex shrink-0">
     <Icon name="final-seal" size={size} />
   </span>
 );
@@ -375,7 +357,7 @@ export const HudNumberField = ({
       <HudButton
         kind="secondary"
         size="sm"
-        aria-label={STEPPER_WORDS.fewer(label)}
+        aria-label={wordTable.stepper.fewer(label)}
         disabled={disabled || value <= min}
         onClick={() => onChange(Math.max(value - step, min))}
       >
@@ -393,7 +375,7 @@ export const HudNumberField = ({
       <HudButton
         kind="secondary"
         size="sm"
-        aria-label={STEPPER_WORDS.more(label)}
+        aria-label={wordTable.stepper.more(label)}
         disabled={disabled || value >= top}
         onClick={() => onChange(Math.min(value + step, top))}
       >
@@ -446,11 +428,17 @@ export const HudTroopAmount = ({
           </HudButton>
         )}
         <HudButton kind="secondary" disabled={disabled || value === max} onClick={() => onChange(max)}>
-          {MAX}
+          {wordTable.max}
         </HudButton>
-        <span className="ui-amount__of">{DEPLOY_WORDS.ofMost(most, held > most)}</span>
+        <span className="ui-amount__of">{wordTable.deploy.ofMost(most, held > most)}</span>
       </div>
-      <HudSlider label={DEPLOY_WORDS.howMany(name)} value={value} max={most} disabled={disabled} onChange={onChange} />
+      <HudSlider
+        label={wordTable.deploy.howMany(name)}
+        value={value}
+        max={most}
+        disabled={disabled}
+        onChange={onChange}
+      />
     </div>
   );
 };
@@ -488,7 +476,7 @@ export const HudDeploy = ({
   const stack = troop?.stacks.find(({ key }) => key === chosen);
   return (
     <div className="ui-deploy">
-      <div className="ui-deploy__troops" role="group" aria-label={TROOPS}>
+      <div className="ui-deploy__troops" role="group" aria-label={wordTable.troops}>
         {troops.map(({ name, stacks }) => (
           <div key={name} className="ui-deploy__troop">
             <span className="ui-deploy__name">{name}</span>
@@ -499,12 +487,12 @@ export const HudDeploy = ({
                 size="sm"
                 disabled={held === 0 || disabled}
                 aria-pressed={key === chosen}
-                aria-label={DEPLOY_WORDS.stack(name, tier, formatAmount(held))}
+                aria-label={wordTable.deploy.stack(name, tier, formatAmount(held))}
                 onClick={() => onChoose(key)}
               >
                 <Icon name={icon} size={20} />
                 <HudTierChip tier={tier} />
-                {held > 0 ? formatAmount(held) : DEPLOY_WORDS.noneHeld}
+                {held > 0 ? formatAmount(held) : wordTable.deploy.noneHeld}
               </HudButton>
             ))}
           </div>
@@ -605,7 +593,7 @@ export const HudTransfer = ({
           <Icon name={row.icon} size={24} />
           <span className="flex flex-col">
             <span>{row.name}</span>
-            <span className="ui-transfer__held">{TRANSFER_ROW_WORDS.held(formatExact(row.held))}</span>
+            <span className="ui-transfer__held">{wordTable.transferRow.held(formatExact(row.held))}</span>
           </span>
         </span>
         {row.blocked ? (
@@ -627,7 +615,7 @@ const TransferControls = ({
   onChange: (amount: number) => void;
 }) => (
   <>
-    <HudSlider label={TRANSFER_ROW_WORDS.share(row.name)} value={row.value} max={row.held} onChange={onChange} />
+    <HudSlider label={wordTable.transferRow.share(row.name)} value={row.value} max={row.held} onChange={onChange} />
     <span className="ui-transfer__steps">
       {TRANSFER_STEPS.map((step) => (
         <HudButton
@@ -638,12 +626,12 @@ const TransferControls = ({
           aria-pressed={row.held > 0 && row.value === Math.round(row.held * step)}
           onClick={() => onChange(Math.round(row.held * step))}
         >
-          {step === 1 ? MAX : formatPercent(step)}
+          {step === 1 ? wordTable.max : formatPercent(step)}
         </HudButton>
       ))}
     </span>
     <AmountInput
-      label={TRANSFER_ROW_WORDS.total(row.name)}
+      label={wordTable.transferRow.total(row.name)}
       value={row.value}
       max={row.held}
       autoFocus={row.focus}
@@ -674,7 +662,7 @@ export const HudPrice = ({
   size?: "sm" | "md";
 }) => (
   <span className="ui-price" data-size={size}>
-    {prices.length === 0 && FREE}
+    {prices.length === 0 && wordTable.free}
     {prices.map((price) => {
       const face = priceFace(price);
       return (
@@ -1035,7 +1023,7 @@ export const HudTier = ({ tier, size }: { tier: Rank; size?: "line" | "lg" }) =>
     data-tier={tier}
     data-size={size}
     role="img"
-    aria-label={tier === 0 ? UNTRAINED : tierNumeral(tier)}
+    aria-label={tier === 0 ? wordTable.untrained : tierNumeral(tier)}
   >
     {tier === 0 ? null : tierNumeral(tier)}
   </span>
@@ -1577,7 +1565,7 @@ export const HudNotice = ({
     {retry && (
       <span className="ui-notice__fix">
         <HudButton kind="secondary" size="sm" onClick={retry}>
-          {TRY_AGAIN}
+          {wordTable.tryAgain}
         </HudButton>
       </span>
     )}
@@ -1675,7 +1663,7 @@ export const HudWindow = ({
       <header className="ui-window__bar" data-popover-drag-handle={onClose ? "" : undefined}>
         {icon && <Icon name={icon} size={22} />}
         <span className="ui-window__title">{title}</span>
-        {onClose && <HudIconButton icon="close" label={CLOSE} kind="quiet" onClick={onClose} />}
+        {onClose && <HudIconButton icon="close" label={wordTable.close} kind="quiet" onClick={onClose} />}
       </header>
       <WindowFootContext.Provider value={foot}>
         <div className="ui-window__body">{children}</div>
@@ -1756,7 +1744,7 @@ const SurfaceFrame = forwardRef<
             cue={
               <span className="flex items-center gap-1">
                 {cue}
-                <HudIconButton icon="close" label={CLOSE} kind="quiet" size="sm" onClick={onClose} />
+                <HudIconButton icon="close" label={wordTable.close} kind="quiet" size="sm" onClick={onClose} />
               </span>
             }
             press={null}
@@ -2358,7 +2346,7 @@ export const HudStamina = ({
   return (
     <span
       role="meter"
-      aria-label={STAMINA}
+      aria-label={wordTable.stamina}
       aria-valuenow={stamina?.current}
       aria-valuemin={0}
       aria-valuemax={stamina?.max}
@@ -2494,7 +2482,7 @@ export const HudDoneFoot = ({ state }: { state: string }) => (
   <span data-done-foot className="ui-done-foot">
     <span className="ui-done-line">
       <Icon name="check" size={11} />
-      <span>{UNLOCKED}</span>
+      <span>{wordTable.unlocked}</span>
     </span>
     <HudStateChip word={state} tone="done" />
   </span>
@@ -2571,7 +2559,7 @@ export const HudMinimapFrame = ({
   corner?: ReactNode;
   children: ReactNode;
 }) => (
-  <section className={cn("ui ui-panel ui-minimap", className)} aria-label={HUD_WORDS.minimap}>
+  <section className={cn("ui ui-panel ui-minimap", className)} aria-label={wordTable.hud.minimap}>
     <div className="ui-minimap__well">
       {children}
       {loading && <span className="ui-minimap__loading ui-skeleton" aria-hidden="true" />}

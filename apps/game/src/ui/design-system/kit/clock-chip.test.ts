@@ -2,7 +2,7 @@ import { formatContentDay, formatCountdown, UNKNOWN } from "@bibliothecadao/type
 import { describe, expect, it } from "vitest";
 
 import { clockLine, countdownLine } from "./clock-chip";
-import { CLOCK_WORDS, formatUtcOpening } from "./words";
+import { words } from "./words";
 
 /** A local moment, so the expectations read the same in every time zone. */
 const at = (month: number, day: number, hours: number, minutes: number, year = 2026) =>
@@ -44,10 +44,10 @@ describe("the one time line", () => {
   it("refuses zero, negative, non-finite, and missing timestamps without rendering 1970", () => {
     for (const bad of [undefined, null, 0, -100, Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(clockLine(null, bad, NOW)).toBe(UNKNOWN);
-      expect(clockLine("ends", bad, NOW)).toBe(`${CLOCK_WORDS.ends} ${UNKNOWN}`);
-      expect(formatUtcOpening(bad, NOW)).toBe(UNKNOWN);
+      expect(clockLine("ends", bad, NOW)).toBe(`${words.clock.ends} ${UNKNOWN}`);
+      expect(words.formatUtcOpening(bad, NOW)).toBe(UNKNOWN);
     }
-    expect(countdownLine("ends", 0, NOW)).toBe(`${CLOCK_WORDS.ends} ${UNKNOWN}`);
-    expect(countdownLine("ends", -1, NOW)).toBe(`${CLOCK_WORDS.ends} ${UNKNOWN}`);
+    expect(countdownLine("ends", 0, NOW)).toBe(`${words.clock.ends} ${UNKNOWN}`);
+    expect(countdownLine("ends", -1, NOW)).toBe(`${words.clock.ends} ${UNKNOWN}`);
   });
 });

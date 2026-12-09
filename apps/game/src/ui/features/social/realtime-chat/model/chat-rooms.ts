@@ -1,6 +1,6 @@
 import type { GameModeId } from "@/config/game-modes";
 import { aspectChatRoom, aspects, GLOBAL_CHAT_CHANNEL_ID, parseAspectChatRoom } from "@bibliothecadao/types";
-import { CHAT_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /** A room the chat shows as a tab beside Messages: its zone on the chat server and its tab's word. */
 export interface ChatRoom {
@@ -8,7 +8,7 @@ export interface ChatRoom {
   label: string;
 }
 
-export const GLOBAL_ROOM: ChatRoom = { zoneId: GLOBAL_CHAT_CHANNEL_ID, label: CHAT_WORDS.globalRoom };
+export const GLOBAL_ROOM: ChatRoom = { zoneId: GLOBAL_CHAT_CHANNEL_ID, label: words.chat.globalRoom };
 
 /**
  * The modes whose games show their own room beside Global. None for now (owner, 28 October 2026: "we can cut the per
@@ -20,7 +20,7 @@ const GAME_ROOM_MODES: readonly GameModeId[] = [];
 /** The rooms a player has where they stand: Global everywhere, and a game's own room where its mode keeps one. */
 export const chatRooms = (game: { zoneId: string; mode: GameModeId } | null): ChatRoom[] => [
   GLOBAL_ROOM,
-  ...(game && GAME_ROOM_MODES.includes(game.mode) ? [{ zoneId: game.zoneId, label: CHAT_WORDS.gameRoom }] : []),
+  ...(game && GAME_ROOM_MODES.includes(game.mode) ? [{ zoneId: game.zoneId, label: words.chat.gameRoom }] : []),
 ];
 
 export const aspectRooms = (granted: readonly string[]): ChatRoom[] =>

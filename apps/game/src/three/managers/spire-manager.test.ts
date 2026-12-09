@@ -4,7 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Group, Matrix4, PerspectiveCamera, Scene, SphereGeometry } from "three";
 import { describe, expect, it, vi } from "vitest";
-import { SPIRE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import type { MapPlateInput, MapPlateScope } from "../map-plates/map-plate-layer";
 import { Token } from "../map-plates/map-plate-token";
 import { Plate } from "../map-plates/map-plates";
@@ -115,7 +115,7 @@ describe("spires on the map", () => {
     const plateHtml = renderToStaticMarkup(createElement(Plate, { plate: entry.plate }));
     const plateRoot = document.createElement("div");
     plateRoot.innerHTML = plateHtml;
-    expect(plateRoot.textContent?.trim()).toBe(SPIRE_WORDS.title);
+    expect(plateRoot.textContent?.trim()).toBe(words.spire.title);
 
     manager.hover({ col: 1, row: 0 });
     expect(plates.setHover).toHaveBeenLastCalledWith(801);

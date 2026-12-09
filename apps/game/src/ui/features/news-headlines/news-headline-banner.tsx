@@ -1,6 +1,6 @@
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { HudBanner } from "@/ui/design-system/kit/hud-elements";
-import { HEADLINE_EYEBROWS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { OfflineNotice } from "@/ui/features/frontier/hud/offline-notice";
 import { AnimatePresence, motion } from "framer-motion";
 import { type RefObject, useLayoutEffect, useRef } from "react";
@@ -58,7 +58,7 @@ export function NewsHeadlineBanner({ headline }: { headline: Headline | null }) 
               <HudBanner
                 tone={HEADLINE_THEME_MAP[headline.icon].tone}
                 icon={HEADLINE_THEME_MAP[headline.icon].icon}
-                eyebrow={HEADLINE_EYEBROWS[headline.icon]}
+                eyebrow={words.headlineEyebrows[headline.icon]}
                 title={headline.title}
                 line={<HeadlineLine parts={headline.description} />}
               />

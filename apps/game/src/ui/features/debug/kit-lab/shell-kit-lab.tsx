@@ -7,7 +7,7 @@ import { Pill } from "@/ui/design-system/kit/pill";
 import { Portrait } from "@/ui/design-system/kit/portrait";
 import { Sheet } from "@/ui/design-system/kit/sheet";
 import { StoreBar } from "@/ui/design-system/kit/store-bar";
-import { YOU } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { type ReactNode, useState } from "react";
 
 const HOUR = 3600;
@@ -112,7 +112,7 @@ const ListRowsSection = () => (
       </ListRow>
       <ListRow as="li" height={12} gap={3} own="lit" className="px-1">
         <span className="w-8 text-right font-body text-base font-bold tabular-nums text-kit-cream">12</span>
-        <span className="min-w-0 flex-1">{YOU}</span>
+        <span className="min-w-0 flex-1">{words.you}</span>
       </ListRow>
     </ol>
   </Section>

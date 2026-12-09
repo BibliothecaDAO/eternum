@@ -1,7 +1,7 @@
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 import { HudPill } from "@/ui/design-system/kit/hud-elements";
-import { TOP_BAR_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 export const FollowingArmyPill = () => {
   const isFollowingArmy = useUIStore((state) => state.isFollowingArmy);
@@ -16,7 +16,7 @@ export const FollowingArmyPill = () => {
               name={followingArmyMessage?.toLowerCase().includes("combat") ? "military" : "eye"}
               className="h-4 w-4 animate-pulse"
             />
-            {followingArmyMessage ?? TOP_BAR_WORDS.followingArmy}
+            {followingArmyMessage ?? words.topBar.followingArmy}
           </span>,
         ]}
       </HudPill>

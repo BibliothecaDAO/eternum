@@ -19,7 +19,7 @@ import {
 import { requireActiveGame } from "@/runtime/world";
 import { requestLayerView } from "@/three/scenes/worldmap-layer-request";
 import { HudNotice, HudPage, HudSkeleton } from "@/ui/design-system/kit/hud-elements";
-import { ASPECT_PAGE_WORDS, SEASON_BOARD_WORDS, SEASON_ERROR } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { configManager, Position } from "@bibliothecadao/eternum";
 import {
   deepViewFor,
@@ -56,7 +56,7 @@ export function FrontierAspectPage({ onClose }: { onClose: () => void }) {
   const board = reading.known?.race;
   if (!board)
     return (
-      <HudPage label={SEASON_BOARD_WORDS.title} icon="crown" onClose={onClose}>
+      <HudPage label={words.seasonBoard.title} icon="crown" onClose={onClose}>
         <div data-season-reading={reading.unknown ?? "no race"}>
           <SeasonBoardHold unknown={reading.unknown} />
         </div>
@@ -73,8 +73,8 @@ function SeasonBoardHold({ unknown }: { unknown: string | undefined }) {
   useEffect(() => {
     if (failed && import.meta.env.DEV) console.error(`Season board unreadable: ${unknown}`);
   }, [failed, unknown]);
-  if (unknown === undefined) return <HudNotice line={SEASON_BOARD_WORDS.noRace} />;
-  if (failed) return <HudNotice tone="bad" line={SEASON_ERROR} />;
+  if (unknown === undefined) return <HudNotice line={words.seasonBoard.noRace} />;
+  if (failed) return <HudNotice tone="bad" line={words.seasonError} />;
   return <HudSkeleton rows={6} />;
 }
 
@@ -143,7 +143,7 @@ function goToDeepOf(
       },
     };
   const lock = deepLockLine(store, home);
-  return lock ? { refused: { reason: { kind: "failed", line: ASPECT_PAGE_WORDS.deepOpensAt(lock) } } } : undefined;
+  return lock ? { refused: { reason: { kind: "failed", line: words.aspectPage.deepOpensAt(lock) } } } : undefined;
 }
 
 export function seasonBoard(

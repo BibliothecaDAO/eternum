@@ -6,7 +6,7 @@ import { onChainClock } from "@/testing/chain-clock";
 
 import { dayBounds } from "../hud/day-clock";
 import { RECORDED_DAY } from "../rollover/recorded-day-history";
-import { TODAY_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { readsSettled } from "@/testing/settles";
 import { InGame } from "@/testing/in-game";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
@@ -136,7 +136,7 @@ const openToday = async () => {
   return client;
 };
 
-const RECAP = TODAY_WORDS.yesterdaysRecap;
+const RECAP = words.today.yesterdaysRecap;
 
 it("opens yesterday's card from Today, as the day-done card does: its card, its post and its link", async () => {
   const client = await openToday();

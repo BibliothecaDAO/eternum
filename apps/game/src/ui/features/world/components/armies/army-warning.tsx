@@ -1,9 +1,4 @@
-import {
-  formatArmyFoodRequirement,
-  getArmyFoodRequirementLabel,
-  ARMY_WARNING_WORDS,
-  getArmyReadinessTitle,
-} from "@/ui/design-system/kit/words";
+import { words, getArmyFoodRequirementLabel } from "@/ui/design-system/kit/words";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 
 import type { ReactNode } from "react";
@@ -27,7 +22,7 @@ export const ArmyWarning = ({ readiness }: ArmyWarningProps) => {
   const hasTravelFoodWarning = foodWarnings.travel.hasWarning;
   const hasExploreFoodWarning = foodWarnings.explore.hasWarning;
   const hasWarnings = hasTravelStaminaWarning || hasExploreStaminaWarning || foodWarnings.combined.hasWarning;
-  const statusTitle = getArmyReadinessTitle({
+  const statusTitle = words.getArmyReadinessTitle({
     hasTravelStaminaWarning,
     hasExploreStaminaWarning,
     hasTravelFoodWarning,
@@ -38,30 +33,30 @@ export const ArmyWarning = ({ readiness }: ArmyWarningProps) => {
   const missingExploreFoodText = getMissingFoodText(foodWarnings.explore, foodRequirementLabel);
 
   const travelTitle = formatRequirementTitle({
-    readyLabel: ARMY_WARNING_WORDS.travelReady,
-    needs: ARMY_WARNING_WORDS.travelNeeds,
+    readyLabel: words.armyWarning.travelReady,
+    needs: words.armyWarning.travelNeeds,
     requirements: [
-      hasTravelStaminaWarning ? ARMY_WARNING_WORDS.staminaAtLeast(minTravelStamina) : null,
+      hasTravelStaminaWarning ? words.armyWarning.staminaAtLeast(minTravelStamina) : null,
       hasTravelFoodWarning ? missingTravelFoodText : null,
     ],
   });
   const exploreTitle = formatRequirementTitle({
-    readyLabel: ARMY_WARNING_WORDS.exploreReady,
-    needs: ARMY_WARNING_WORDS.exploreNeeds,
+    readyLabel: words.armyWarning.exploreReady,
+    needs: words.armyWarning.exploreNeeds,
     requirements: [
-      hasExploreStaminaWarning ? ARMY_WARNING_WORDS.staminaAtLeast(minExploreStamina) : null,
+      hasExploreStaminaWarning ? words.armyWarning.staminaAtLeast(minExploreStamina) : null,
       hasExploreFoodWarning ? missingExploreFoodText : null,
     ],
   });
   const supplyTitle = foodWarnings.combined.hasWarning
-    ? ARMY_WARNING_WORDS.missing(missingFoodText)
-    : ARMY_WARNING_WORDS.foodReady(foodRequirementLabel);
+    ? words.armyWarning.missing(missingFoodText)
+    : words.armyWarning.foodReady(foodRequirementLabel);
 
   const statusDescription = hasWarnings
     ? missingFoodText
-      ? ARMY_WARNING_WORDS.statusMissing(statusTitle, missingFoodText)
+      ? words.armyWarning.statusMissing(statusTitle, missingFoodText)
       : statusTitle
-    : ARMY_WARNING_WORDS.statusReady(statusTitle, foodRequirementLabel);
+    : words.armyWarning.statusReady(statusTitle, foodRequirementLabel);
 
   return (
     <div aria-label={statusDescription} title={statusDescription} className="flex items-center justify-end gap-1">
@@ -85,7 +80,7 @@ export const ArmyWarning = ({ readiness }: ArmyWarningProps) => {
 };
 
 const getMissingFoodText = (foodWarning: { missingWheat: number; missingFish: number }, foodRequirementLabel: string) =>
-  formatArmyFoodRequirement({
+  words.formatArmyFoodRequirement({
     missingWheat: foodWarning.missingWheat,
     missingFish: foodWarning.missingFish,
     wheatLabel: foodRequirementLabel,

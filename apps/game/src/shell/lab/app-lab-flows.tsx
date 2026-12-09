@@ -1,6 +1,6 @@
 import { AspectPicker } from "@/ui/features/game-entry/aspect-picker";
 import type { AspectId } from "@bibliothecadao/types";
-import { BLITZ_WORDS, SIGN_IN_PROVIDER_NAMES, SIGN_IN_WORDS, WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { failureSentence } from "@/ui/modules/identity/identity-failures";
 import { IdentityRequestError, SOCIAL_PROVIDERS } from "@realms-world/identity";
 import { useEffect, useState, type ReactNode } from "react";
@@ -52,7 +52,7 @@ const labConnectStep = (step: string | undefined): { title: string; body: ReactN
     case "start-refused":
     case "opening":
       return {
-        title: WORDS.connect,
+        title: words.app.connect,
         body: (
           <StartStep
             sending={false}
@@ -70,7 +70,7 @@ const labConnectStep = (step: string | undefined): { title: string; body: ReactN
     case "code":
     case "code-refused":
       return {
-        title: SIGN_IN_WORDS.codeSent,
+        title: words.signIn.codeSent,
         body: (
           <CodeStep
             email={LAB_SIGN_IN_EMAIL}
@@ -88,7 +88,7 @@ const labConnectStep = (step: string | undefined): { title: string; body: ReactN
       };
     case "handoff":
       return {
-        title: SIGN_IN_PROVIDER_NAMES.google,
+        title: words.signInProviderNames.google,
         body: (
           <HandoffStep
             provider="google"
@@ -105,7 +105,7 @@ const labConnectStep = (step: string | undefined): { title: string; body: ReactN
     case "name-refused":
     case "name-email":
       return {
-        title: SIGN_IN_WORDS.yourName,
+        title: words.signIn.yourName,
         body: <ProfileStep session={LAB_NEW_ACCOUNTS[step]} onClaimed={noop} />,
       };
     default:
@@ -134,8 +134,8 @@ export const LabConnect = () => {
       <PlayPage />
       <SignInStage
         title={shown.title}
-        heading={isStart ? SIGN_IN_WORDS.enterHeading : undefined}
-        subtitle={isStart ? SIGN_IN_WORDS.enterSubtitle : undefined}
+        heading={isStart ? words.signIn.enterHeading : undefined}
+        subtitle={isStart ? words.signIn.enterSubtitle : undefined}
         onClose={noop}
       >
         {shown.body}
@@ -180,7 +180,7 @@ export const LabDoorway = () => {
       verb={undefined}
     >
       {/* The entry's own chips at the realm step, as game-entry-modal passes them. */}
-      {state === "preparing" && <Pill icon="hourglass">{`${BLITZ_WORDS.preparing} 17/24`}</Pill>}
+      {state === "preparing" && <Pill icon="hourglass">{`${words.blitz.preparing} 17/24`}</Pill>}
       {state === "home" && <LabHomeStep />}
       {state === "aspect" && <LabAspectStep />}
       {state === "aspect-realm" && (

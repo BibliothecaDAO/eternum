@@ -11,7 +11,7 @@ import {
 } from "@bibliothecadao/types";
 
 import { type RelicKind } from "../../../design-system/domain-icon-meaning";
-import { PICK_EFFECT_WORDS, RELIC_WORDS } from "../../../design-system/kit/words";
+import { words } from "../../../design-system/kit/words";
 
 import {
   damageDealtEffect,
@@ -29,36 +29,36 @@ const RELICS = {
   Blade: (rank) => damageDealtEffect(percentStep(rule.RELIC_BLADE_BPS, rank)),
   Ward: (rank) => damageTakenEffect(percentStep(rule.RELIC_WARD_BPS, rank)),
   Plunder: (rank) =>
-    percentFromTo(PICK_EFFECT_WORDS.clearedSiteRewards, 100, 100 + percentStep(rule.RELIC_PLUNDER_BPS, rank)),
+    percentFromTo(words.pickEffect.clearedSiteRewards, 100, 100 + percentStep(rule.RELIC_PLUNDER_BPS, rank)),
   StaminaRegen: (rank, base) =>
     staminaRegenEffect(base.staminaPerSecond, 10_000 + rule.STAMINA_REGEN_RELIC_STEP_PERCENT * rank * 100),
   Antidote: (rank, base) => {
     if (base.deepLossPerTick === undefined) {
-      return PICK_EFFECT_WORDS.deepPoisonTroops(antidoteTroopsPerTick(rank));
+      return words.pickEffect.deepPoisonTroops(antidoteTroopsPerTick(rank));
     }
     const rawBase = base.deepBaseLossPerTick ?? base.deepLossPerTick;
     const next =
       Number(deepLossForArmy(base.oaths ?? 0, BigInt(Math.round(rawBase)) * RESOURCE_PRECISION_BIGINT, rank)) /
       RESOURCE_PRECISION;
-    return `${PICK_EFFECT_WORDS.deepPoisonTitle}: ${formatExact(base.deepLossPerTick)} → ${formatExact(next)} (${PICK_EFFECT_WORDS.less})`;
+    return `${words.pickEffect.deepPoisonTitle}: ${formatExact(base.deepLossPerTick)} → ${formatExact(next)} (${words.pickEffect.less})`;
   },
 } satisfies Record<RelicKind, (rank: number, base: PickEffectBase) => string>;
 
 export type GuardRelicKind = Extract<RelicKind, "Blade" | "Ward">;
 
 const compactBlade = (bps: number) =>
-  `${formatPercent(bps / 10_000, { signed: true })} ${PICK_EFFECT_WORDS.battleDamageDealt}`;
+  `${formatPercent(bps / 10_000, { signed: true })} ${words.pickEffect.battleDamageDealt}`;
 const compactWard = (bps: number) =>
-  `${formatPercent(-bps / 10_000, { signed: true })} ${PICK_EFFECT_WORDS.battleDamageTaken}`;
+  `${formatPercent(-bps / 10_000, { signed: true })} ${words.pickEffect.battleDamageTaken}`;
 
 const COMPACT_STATS = {
   Blade: (rank) => compactBlade(rule.RELIC_BLADE_BPS * rank),
   Ward: (rank) => compactWard(rule.RELIC_WARD_BPS * rank),
   Plunder: (rank) =>
-    `${formatPercent(percentStep(rule.RELIC_PLUNDER_BPS, rank) / 100, { signed: true })} ${PICK_EFFECT_WORDS.siteRewards}`,
+    `${formatPercent(percentStep(rule.RELIC_PLUNDER_BPS, rank) / 100, { signed: true })} ${words.pickEffect.siteRewards}`,
   StaminaRegen: (rank) =>
-    `${formatPercent((rule.STAMINA_REGEN_RELIC_STEP_PERCENT * rank) / 100, { signed: true })} ${PICK_EFFECT_WORDS.oathStaminaRegen}`,
-  Antidote: (rank) => PICK_EFFECT_WORDS.deepPoisonTroops(antidoteTroopsPerTick(rank)),
+    `${formatPercent((rule.STAMINA_REGEN_RELIC_STEP_PERCENT * rank) / 100, { signed: true })} ${words.pickEffect.oathStaminaRegen}`,
+  Antidote: (rank) => words.pickEffect.deepPoisonTroops(antidoteTroopsPerTick(rank)),
 } satisfies Record<RelicKind, (rank: number) => string>;
 
 const COMPACT_GUARD_BOOSTS = {
@@ -69,7 +69,7 @@ const COMPACT_GUARD_BOOSTS = {
 export const relicBoostCompactStat = (kind: GuardRelicKind, percentBps: number): string =>
   COMPACT_GUARD_BOOSTS[kind](percentBps);
 
-const KIND_WORDS: Record<RelicKind, string> = RELIC_WORDS.kinds;
+const KIND_WORDS: Record<RelicKind, string> = words.relic.kinds;
 
 export const relicName = ({ kind, rank }: ArmyRelic): string => `${tierWord(rank)} ${KIND_WORDS[kind]}`;
 

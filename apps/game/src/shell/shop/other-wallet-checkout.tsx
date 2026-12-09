@@ -1,7 +1,7 @@
 import type { ShopPaymentMethods } from "@realms-world/identity";
 
 import { AppButton, AppPanel } from "@/ui/design-system/kit/app-elements";
-import { FRAGMENTS_PAGE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { EvmPayment } from "./evm-checkout";
 import { cancelCheckoutLabel, otherWalletChainsOf, type ShopGameRef } from "./fragment-payment";
@@ -90,13 +90,13 @@ const ConnectOtherWallet = ({
     title={
       <span className="flex items-center gap-3">
         <PaymentMethodMarks method="wallet" size={28} />
-        {FRAGMENTS_PAGE_WORDS.connectWalletHeading}
+        {words.fragmentsPage.connectWalletHeading}
       </span>
     }
   >
     <div className="flex flex-wrap gap-2" data-other-wallet-connect>
       <AppButton kind="primary" size="lg" onClick={onConnect}>
-        {FRAGMENTS_PAGE_WORDS.chooseWallet}
+        {words.fragmentsPage.chooseWallet}
       </AppButton>
       <AppButton kind="quiet" onClick={onCancel}>
         {cancelCheckoutLabel(target)}

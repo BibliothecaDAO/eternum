@@ -22,7 +22,7 @@ import { setViewportWidth } from "@/shell/frame/test-viewport";
 import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconPixelsForSize } from "@/ui/design-system/icon";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
-import { ATTACK_REFUSAL_WORDS, CHAT_WORDS, WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { useOpeningStore } from "./opening/opening-store";
 import { FIGHT_PORTRAIT_SIZE, preloadTroopPortraits } from "./sites/fight-side";
 import { siteVerb } from "./sites/tile-card";
@@ -78,7 +78,7 @@ describe("unknown-before-known transient state contract", () => {
     try {
       expect(desktop.host.querySelector('[data-state="unknown"][aria-busy="true"]')).not.toBeNull();
       expect(desktop.host.querySelector('button[data-action="connect"]')).toBeNull();
-      expect(desktop.host.textContent).not.toContain(WORDS.connect);
+      expect(desktop.host.textContent).not.toContain(words.app.connect);
     } finally {
       await desktop.unmount();
     }
@@ -88,7 +88,7 @@ describe("unknown-before-known transient state contract", () => {
     try {
       expect(phone.host.querySelector('[data-state="unknown"][aria-busy="true"]')).not.toBeNull();
       expect(phone.host.querySelector('button[data-action="connect"]')).toBeNull();
-      expect(phone.host.textContent).not.toContain(WORDS.connect);
+      expect(phone.host.textContent).not.toContain(words.app.connect);
     } finally {
       await phone.unmount();
     }
@@ -96,7 +96,7 @@ describe("unknown-before-known transient state contract", () => {
     const chip = await mount(<IdentityChip />);
     try {
       expect(chip.host.querySelector('[data-state="unknown"][aria-busy="true"]')).not.toBeNull();
-      expect(chip.host.textContent).not.toContain(WORDS.signIn);
+      expect(chip.host.textContent).not.toContain(words.app.signIn);
     } finally {
       await chip.unmount();
     }
@@ -140,7 +140,7 @@ describe("unknown-before-known transient state contract", () => {
       stamina: undefined,
       attack: { stamina: 30, inFlight: "explore", onAttack: () => {} },
     });
-    expect(exploreInFlight).toEqual({ kind: "blocked", reason: ATTACK_REFUSAL_WORDS.cooldown });
+    expect(exploreInFlight).toEqual({ kind: "blocked", reason: words.attackRefusal.cooldown });
 
     const idle = siteVerb({
       hasArmy: true,
@@ -150,7 +150,7 @@ describe("unknown-before-known transient state contract", () => {
       stamina: undefined,
       attack: { stamina: 30, inFlight: undefined, onAttack: () => {} },
     });
-    expect(idle).toEqual({ kind: "blocked", reason: ATTACK_REFUSAL_WORDS.cooldown });
+    expect(idle).toEqual({ kind: "blocked", reason: words.attackRefusal.cooldown });
   });
 
   it("T5: distinguishes granted joining from ungranted, left, and error rooms, and renders unknown while identity loads", async () => {
@@ -175,14 +175,14 @@ describe("unknown-before-known transient state contract", () => {
     const loading = await mount(<Strip identityStatus="loading" />);
     try {
       expect(loading.host.querySelector('[data-state="unknown"][aria-busy="true"]')).not.toBeNull();
-      expect(loading.host.textContent).not.toContain(CHAT_WORDS.signInToChat);
+      expect(loading.host.textContent).not.toContain(words.chat.signInToChat);
     } finally {
       await loading.unmount();
     }
 
     const joining = await mount(<Strip identityStatus="signed-in" />);
     try {
-      expect(joining.host.textContent).toBe(CHAT_WORDS.loadingChat);
+      expect(joining.host.textContent).toBe(words.chat.loadingChat);
     } finally {
       await joining.unmount();
     }
@@ -190,7 +190,7 @@ describe("unknown-before-known transient state contract", () => {
     useRealtimeChatStore.setState({ grantedRooms: [] });
     const ungranted = await mount(<Strip identityStatus="signed-in" />);
     try {
-      expect(ungranted.host.textContent).toBe(CHAT_WORDS.unavailable);
+      expect(ungranted.host.textContent).toBe(words.chat.unavailable);
     } finally {
       await ungranted.unmount();
     }
@@ -201,7 +201,7 @@ describe("unknown-before-known transient state contract", () => {
     });
     const leftRoom = await mount(<Strip identityStatus="signed-in" />);
     try {
-      expect(leftRoom.host.textContent).toBe(CHAT_WORDS.unavailable);
+      expect(leftRoom.host.textContent).toBe(words.chat.unavailable);
     } finally {
       await leftRoom.unmount();
     }
@@ -209,7 +209,7 @@ describe("unknown-before-known transient state contract", () => {
     useRealtimeChatStore.setState({ leftZoneIds: [], connectionStatus: "error" });
     const failed = await mount(<Strip identityStatus="signed-in" />);
     try {
-      expect(failed.host.textContent).toBe(CHAT_WORDS.unavailable);
+      expect(failed.host.textContent).toBe(words.chat.unavailable);
     } finally {
       await failed.unmount();
     }

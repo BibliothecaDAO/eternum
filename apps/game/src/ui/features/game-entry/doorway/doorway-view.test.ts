@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { DOORWAY_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { doorwayView } from "./doorway-view";
 
@@ -36,22 +36,22 @@ describe("the doorway", () => {
       doorwayView({ source: "boot", phase: phase as never, audience: "player", stalled: true });
     expect(stalledBoot("await_account").blocker).toEqual({
       kind: "retry",
-      line: DOORWAY_WORDS.tooLong(DOORWAY_WORDS.account),
+      line: words.doorway.tooLong(words.doorway.account),
     });
     expect(stalledBoot("initial_sync").blocker).toEqual({
       kind: "retry",
-      line: DOORWAY_WORDS.tooLong(DOORWAY_WORDS.map),
+      line: words.doorway.tooLong(words.doorway.map),
     });
     expect(track(stalledBoot("initial_sync"))).toBe("account:done realm:done map:running play:waiting");
     expect(stalledBoot("handoff_scene").blocker).toEqual({
       kind: "retry",
-      line: DOORWAY_WORDS.tooLong(DOORWAY_WORDS.play),
+      line: words.doorway.tooLong(words.doorway.play),
     });
     expect(stalledBoot("ready").blocker).toBeNull();
     expect(stalledBoot("reconnect_required").blocker).toEqual({ kind: "sign-in" });
     expect(
       doorwayView({ source: "entry", phase: "loading", audience: "player", signedIn: true, stalled: true }).blocker,
-    ).toEqual({ kind: "retry", line: DOORWAY_WORDS.tooLong(DOORWAY_WORDS.account) });
+    ).toEqual({ kind: "retry", line: words.doorway.tooLong(words.doorway.account) });
     expect(
       doorwayView({ source: "entry", phase: "settlement-waiting", audience: "player", signedIn: true, stalled: true })
         .blocker,

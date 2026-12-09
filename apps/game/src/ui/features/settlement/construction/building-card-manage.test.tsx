@@ -11,7 +11,7 @@ vi.mock("@/hooks/helpers/use-compact-hud", async (importOriginal) => ({
 }));
 
 import { BuildingCard } from "./select-preview-building";
-import { CONSTRUCTION_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -49,11 +49,11 @@ const controlsOf = (count: number, lane: "portrait" | null) => {
 
 it("offers pausing and destroying a building type only once one is built, on the desktop card and the phone's", () => {
   for (const [layout, destroy] of [
-    [null, CONSTRUCTION_WORDS.destroyBuilding],
-    ["portrait", CONSTRUCTION_WORDS.destroyOne],
+    [null, words.construction.destroyBuilding],
+    ["portrait", words.construction.destroyOne],
   ] as const) {
-    expect(controlsOf(0, layout), destroy).not.toEqual(expect.arrayContaining([CONSTRUCTION_WORDS.pauseAll]));
+    expect(controlsOf(0, layout), destroy).not.toEqual(expect.arrayContaining([words.construction.pauseAll]));
     expect(controlsOf(0, layout), destroy).not.toEqual(expect.arrayContaining([destroy]));
-    expect(controlsOf(1, layout), destroy).toEqual(expect.arrayContaining([CONSTRUCTION_WORDS.pauseAll, destroy]));
+    expect(controlsOf(1, layout), destroy).toEqual(expect.arrayContaining([words.construction.pauseAll, destroy]));
   }
 });

@@ -8,7 +8,7 @@ import { useStructuresWithMetadata } from "@/ui/features/world/containers/top-he
 import { holdingIcon, kindsHeld, listHoldings, needsSearch, shownKind } from "@/ui/features/world/hud/holdings-model";
 import { resolveStructureUiCapabilities } from "@/ui/lib/structure-capabilities";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
-import { FIND_HOLDING, NO_HOLDING_MATCHES, TRANSFER_WINDOW_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /**
  * One end of a transfer, listed as the HUD's holdings panel lists them (holdings-model): the kinds held as compact tabs
@@ -77,8 +77,8 @@ export const HoldingPicker = ({
           <HudField
             type="search"
             icon="search"
-            aria-label={TRANSFER_WINDOW_WORDS.findHoldingTo(title.toLowerCase())}
-            placeholder={FIND_HOLDING}
+            aria-label={words.transferWindow.findHoldingTo(title.toLowerCase())}
+            placeholder={words.findHolding}
             value={query}
             onChange={setQuery}
           />
@@ -110,7 +110,7 @@ export const HoldingPicker = ({
             </span>
           );
         })}
-        {rows.length === 0 && <p className="px-2 py-3 text-hud-muted">{NO_HOLDING_MATCHES}</p>}
+        {rows.length === 0 && <p className="px-2 py-3 text-hud-muted">{words.noHoldingMatches}</p>}
       </div>
     </section>
   );

@@ -1,7 +1,7 @@
 import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { type IconMeaning, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { PRICE_FACES, type PriceKind } from "@/ui/design-system/kit/price-faces";
-import { ESSENCE, LABOR, WHEAT } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
 import { FRONTIER_TROOP_NAMES, TroopType, BuildingType, ResourcesIds } from "@bibliothecadao/types";
 
@@ -27,18 +27,18 @@ export const FRONTIER_STORES = {
   essence: {
     resource: ResourcesIds.Essence,
     icon: resourceMeaning(ResourcesIds.Essence),
-    word: ESSENCE,
+    word: words.essence,
   },
   labor: {
     resource: ResourcesIds.Labor,
     icon: resourceMeaning(ResourcesIds.Labor),
-    word: LABOR,
+    word: words.labor,
     made: { category: research.WORKSHOP, spentAt: "realm" },
   },
   wheat: {
     resource: ResourcesIds.Wheat,
     icon: resourceMeaning(ResourcesIds.Wheat),
-    word: WHEAT,
+    word: words.wheat,
     made: { category: research.FARM, spentAt: "deploy" },
   },
   troops: {

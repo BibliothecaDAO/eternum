@@ -1,5 +1,5 @@
 import { HudSelect } from "@/ui/design-system/kit/hud-elements";
-import { STRUCTURE_PANEL_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 interface StructureSelectProps {
   value: number;
@@ -17,7 +17,7 @@ export const StructureSelect = ({ value, onChange, options }: StructureSelectPro
       options={[
         ...(options.some((option) => option.entityId === value)
           ? []
-          : [{ value, label: STRUCTURE_PANEL_WORDS.selectStructure }]),
+          : [{ value, label: words.structurePanel.selectStructure }]),
         ...options.map((option) => ({ value: option.entityId, label: option.name })),
       ]}
       onChange={onChange}

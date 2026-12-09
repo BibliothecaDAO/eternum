@@ -9,7 +9,7 @@ vi.mock("@/hooks/helpers/use-compact-hud", async (original) => ({
   useHudTablet: () => form.tablet,
 }));
 
-import { EVENTS_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { phoneMenuProps, PhoneTabBar } from "./frontier-nav";
 import { feedInBar, type HudNavForm } from "./hud-places";
 import { MenuPage } from "./menu-page";
@@ -127,8 +127,8 @@ it("places Feed in bar XOR menu at every viewport form, keeping Feed reachable o
       expect(menuProps.dot !== undefined).toBe(!entry.inBar);
       if (entry.navForm !== "desktop") {
         await renderCompact(entry.navForm);
-        const barHasFeed = barLabels().includes(EVENTS_WORDS.feed);
-        const menuHasFeed = menuLabels().includes(EVENTS_WORDS.feed);
+        const barHasFeed = barLabels().includes(words.events.feed);
+        const menuHasFeed = menuLabels().includes(words.events.feed);
         expect(barHasFeed, `${entry.navForm} bar`).toBe(entry.inBar);
         expect(menuHasFeed, `${entry.navForm} menu`).toBe(!entry.inBar);
         expect(barHasFeed !== menuHasFeed, `${entry.navForm} XOR`).toBe(true);

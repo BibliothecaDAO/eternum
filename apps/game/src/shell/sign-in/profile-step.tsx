@@ -1,4 +1,4 @@
-import { SIGN_IN_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { nameRuleViolation, type Session } from "@realms-world/identity";
 import { useState, type FormEvent } from "react";
 
@@ -54,9 +54,9 @@ export const ProfileStep = ({ session, onClaimed }: { session: Session; onClaime
         type="submit"
         icon="check"
         disabled={!valid}
-        busy={saving ? SIGN_IN_WORDS.saving : undefined}
+        busy={saving ? words.signIn.saving : undefined}
       >
-        {SIGN_IN_WORDS.claimName}
+        {words.signIn.claimName}
       </AppButton>
     </form>
   );

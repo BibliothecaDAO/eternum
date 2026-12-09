@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { TransferResourcesContainer } from "./transfer-resources-container";
 import { TransferDirection } from "./transfer-troops/transfer-direction";
 import { TransferTroopsContainer } from "./transfer-troops-container";
-import { TROOP_TRANSFER_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 enum TransferType {
   Relics,
@@ -108,7 +108,7 @@ export const HelpContainer = ({
               onClick={() => setTransferType(TransferType.Troops)}
             >
               <span>⚔️</span>
-              <span>{TROOP_TRANSFER_WORDS.troops}</span>
+              <span>{words.troopTransfer.troops}</span>
             </button>
           )}
           {transfers.includes("relics") && (
@@ -122,7 +122,7 @@ export const HelpContainer = ({
               onClick={() => setTransferType(TransferType.Relics)}
             >
               <span>💰</span>
-              <span>{TROOP_TRANSFER_WORDS.relics}</span>
+              <span>{words.troopTransfer.relics}</span>
             </button>
           )}
         </div>

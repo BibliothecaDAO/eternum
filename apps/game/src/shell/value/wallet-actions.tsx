@@ -1,4 +1,4 @@
-import { VALUE_WORDS, WALLET_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 import { StarknetProvider } from "@/hooks/context/starknet-provider";
 import { shortAddress } from "@/ui/design-system/kit/address";
@@ -92,7 +92,7 @@ export const WalletSign = (props: {
     );
   return (
     <>
-      {lastFailed && <span className="text-app-label text-app-bad">{VALUE_WORDS.lastSendFailed}</span>}
+      {lastFailed && <span className="text-app-label text-app-bad">{words.value.lastSendFailed}</span>}
       {send}
     </>
   );
@@ -168,19 +168,19 @@ const OnItsWay = ({
   };
   return (
     <div className="flex w-full flex-col gap-2.5">
-      <AppNotice line={VALUE_WORDS.onItsWay} />
+      <AppNotice line={words.value.onItsWay} />
       {error && <span className="text-app-label text-app-bad">{error}</span>}
       <AppButton kind="secondary" icon="refresh" disabled={busy} onClick={() => void uncertain.check()}>
-        {VALUE_WORDS.checkAgain}
+        {words.value.checkAgain}
       </AppButton>
       {ownerSignature && (
         <AppButton
           kind="quiet"
           icon="lock"
-          busy={busy ? VALUE_WORDS.confirming : undefined}
+          busy={busy ? words.value.confirming : undefined}
           onClick={() => void again()}
         >
-          {VALUE_WORDS.sendAgain}
+          {words.value.sendAgain}
         </AppButton>
       )}
     </div>
@@ -253,7 +253,7 @@ const PasskeySend = ({
     setState({ kind: "signing" });
     try {
       const ready = await (stale ? prepare() : prepared.current!.send);
-      if (feeRose(shown, ready.fee)) return setState({ kind: "failed", line: WALLET_WORDS.feeRose });
+      if (feeRose(shown, ready.fee)) return setState({ kind: "failed", line: words.wallet.feeRose });
       const sent = await sendFromDefaultWallet(
         wallet,
         ready.execution,
@@ -267,7 +267,7 @@ const PasskeySend = ({
       if (sent.kind === "abandoned") return;
       if (sent.kind === "landed") return onLanded();
       if (sent.kind === "unconfirmed") return onUnconfirmed();
-      setState({ kind: "failed", line: sent.kind === "refused" ? sent.reason : VALUE_WORDS.refused });
+      setState({ kind: "failed", line: sent.kind === "refused" ? sent.reason : words.value.refused });
     } catch (cause) {
       // Prepared again and short: the fee's line replaces Confirm, nothing was signed.
       setState(
@@ -282,10 +282,10 @@ const PasskeySend = ({
     return (
       <div className="flex w-full flex-col gap-2.5">
         <span className="text-app-label text-app-bad">
-          {WALLET_WORDS.leaveForFee(lordsCentsTextOf(priced.fee.max, "up"))}
+          {words.wallet.leaveForFee(lordsCentsTextOf(priced.fee.max, "up"))}
         </span>
         <AppButton kind="primary" icon="refresh" onClick={priceAgain}>
-          {WALLET_WORDS.tryAgain}
+          {words.wallet.tryAgain}
         </AppButton>
       </div>
     );
@@ -294,7 +294,7 @@ const PasskeySend = ({
       <div className="flex w-full flex-col gap-2.5">
         <span className="text-app-label text-app-bad">{priced.line}</span>
         <AppButton kind="primary" icon="refresh" onClick={priceAgain}>
-          {WALLET_WORDS.tryAgain}
+          {words.wallet.tryAgain}
         </AppButton>
       </div>
     );
@@ -307,17 +307,17 @@ const PasskeySend = ({
         icon="lock"
         busy={
           priced.kind === "pricing"
-            ? WALLET_WORDS.pricing
+            ? words.wallet.pricing
             : state.kind === "signing"
-              ? WALLET_WORDS.confirmPasskey
+              ? words.wallet.confirmPasskey
               : state.kind === "confirming"
-                ? VALUE_WORDS.confirming
+                ? words.value.confirming
                 : undefined
         }
         data-wallet-action={action === undefined ? undefined : ""}
         onClick={() => priced.kind === "priced" && void confirm(priced.fee)}
       >
-        {action ?? WALLET_WORDS.confirmPasskey}
+        {action ?? words.wallet.confirmPasskey}
       </AppButton>
     </div>
   );
@@ -352,8 +352,8 @@ const feeRose = (shown: WalletFee | null, built: WalletFee | null) =>
 const FeeLine = ({ fee }: { fee: WalletFee | null }) => (
   <span className="text-app-label text-app-muted" data-network-fee={fee ? "paid" : "sponsored"}>
     {fee
-      ? WALLET_WORDS.networkFee(lordsCentsTextOf(fee.estimated, "up"), lordsCentsTextOf(fee.max, "up"))
-      : WALLET_WORDS.feeSponsored}
+      ? words.wallet.networkFee(lordsCentsTextOf(fee.estimated, "up"), lordsCentsTextOf(fee.max, "up"))
+      : words.wallet.feeSponsored}
   </span>
 );
 
@@ -436,22 +436,22 @@ const OwnerSend = ({
       {outcome?.kind === "refused" && <span className="text-app-label text-app-bad">{outcome.reason}</span>}
       {holder === null && !confirming ? (
         <>
-          <span className="text-app-label text-app-muted">{WALLET_WORDS.chooseWallet}</span>
+          <span className="text-app-label text-app-muted">{words.wallet.chooseWallet}</span>
           <WalletRows wallet={wallet} />
         </>
       ) : (
         <>
           {wallet.error && <span className="text-app-label text-app-bad">{wallet.error}</span>}
           {wallet.pending !== null && !wallet.signing && (
-            <span className="text-app-label text-app-muted">{WALLET_WORDS.checkWallet}</span>
+            <span className="text-app-label text-app-muted">{words.wallet.checkWallet}</span>
           )}
           <AppButton
             kind="secondary"
             icon="refresh"
-            busy={confirming ? VALUE_WORDS.confirming : wallet.signing ? WALLET_WORDS.checkWallet : undefined}
+            busy={confirming ? words.value.confirming : wallet.signing ? words.wallet.checkWallet : undefined}
             onClick={() => holder && void wallet.open(holder)}
           >
-            {WALLET_WORDS.tryAgain}
+            {words.wallet.tryAgain}
           </AppButton>
         </>
       )}
@@ -504,7 +504,7 @@ const useWalletAction = (failure: "link" | "pay", onAccount: OnAccount) => {
 };
 
 const walletFailureLine = (failure: "link" | "pay", cause: unknown) =>
-  cause instanceof WrongWalletError ? WALLET_WORDS.wrongWallet(shortAddress(cause.owner)) : failureLine(failure, cause);
+  cause instanceof WrongWalletError ? words.wallet.wrongWallet(shortAddress(cause.owner)) : failureLine(failure, cause);
 
 const WalletRows = ({ wallet }: { wallet: ReturnType<typeof useWalletAction> }) => {
   const { connectors } = useConnect();
@@ -526,13 +526,13 @@ const WalletRows = ({ wallet }: { wallet: ReturnType<typeof useWalletAction> }) 
           <span className="text-app-heading text-app-ink">{choice.name}</span>
           {choice.note && <span className="text-app-label text-app-muted">{choice.note}</span>}
           {wallet.pending === choice.id && (
-            <span className="ml-auto text-app-label text-app-muted">{WALLET_WORDS.opening}</span>
+            <span className="ml-auto text-app-label text-app-muted">{words.wallet.opening}</span>
           )}
         </button>
       ))}
-      {rows.length === 0 && <span className="text-app-body text-app-muted">{WALLET_WORDS.noneHere}</span>}
+      {rows.length === 0 && <span className="text-app-body text-app-muted">{words.wallet.noneHere}</span>}
       {wallet.pending !== null && !wallet.signing && (
-        <span className="text-app-label text-app-muted">{WALLET_WORDS.nothingOpened}</span>
+        <span className="text-app-label text-app-muted">{words.wallet.nothingOpened}</span>
       )}
       {wallet.error && <span className="text-app-label text-app-bad">{wallet.error}</span>}
     </div>
@@ -542,7 +542,7 @@ const WalletRows = ({ wallet }: { wallet: ReturnType<typeof useWalletAction> }) 
 const failureLine = (failure: "link" | "pay", cause: unknown) => {
   if (failure === "link") return failureSentence("link", cause);
   console.error("wallet_payment_failed", { error: cause instanceof Error ? cause.message : cause });
-  return cause instanceof WrongNetworkError ? failureSentence("link", cause) : WALLET_WORDS.paymentFailed;
+  return cause instanceof WrongNetworkError ? failureSentence("link", cause) : words.wallet.paymentFailed;
 };
 
 /** The chosen wallet, connected and on the build's L2. */

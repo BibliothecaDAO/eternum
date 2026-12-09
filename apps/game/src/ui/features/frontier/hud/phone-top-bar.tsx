@@ -2,7 +2,7 @@ import "./phone-hud.css";
 
 import { Icon } from "@/ui/design-system/icon";
 import { SheetDock } from "@/ui/design-system/kit/hud-elements";
-import { MENU } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { useLandedValue } from "@/ui/motion/landing-hold";
 import { TickNumber } from "@/ui/motion/tick-number";
 import type { ExpeditionRules } from "@bibliothecadao/eternum";
@@ -103,7 +103,7 @@ export const TopBarView = ({
 const PhoneMenuButton = ({ open = false, dot, onOpen }: TopBarMenu) => (
   <button
     type="button"
-    aria-label={MENU}
+    aria-label={words.menu}
     aria-current={open ? "page" : undefined}
     aria-expanded={open}
     data-hud-menu=""

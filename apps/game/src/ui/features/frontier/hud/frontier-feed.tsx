@@ -1,5 +1,5 @@
 import { HudNotice, HudPage } from "@/ui/design-system/kit/hud-elements";
-import { EVENTS_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { type FeedLens } from "@/ui/features/event-feed/event-stories";
 import { FeedLensSwitch } from "@/ui/features/event-feed/events-filter-switch";
 import { FeedLine, FeedRuleLine } from "@/ui/features/event-feed/feed-line";
@@ -14,7 +14,7 @@ export const FrontierFeed = ({ onClose }: { onClose: () => void }) => {
   const racesAspects = useRacesAspects();
   return (
     <HudPage
-      label={EVENTS_WORDS.feed}
+      label={words.events.feed}
       icon="chronicles"
       cue={racesAspects ? <FeedLensSwitch lens={lens} onLens={setLens} /> : undefined}
       onClose={onClose}
@@ -28,8 +28,8 @@ export const FrontierFeed = ({ onClose }: { onClose: () => void }) => {
 /** What the lens shows, newest first, each action once; the player's own rows in gold. */
 const FeedStories = ({ lens }: { lens: FeedLens }) => {
   const events = useFeedStories(lens);
-  if (events.isError) return <HudNotice tone="bad" line={EVENTS_WORDS.failed} retry={events.retry} />;
-  if (events.stories.length === 0) return <p className="text-hud-label text-hud-muted">{EVENTS_WORDS.nothingYet}</p>;
+  if (events.isError) return <HudNotice tone="bad" line={words.events.failed} retry={events.retry} />;
+  if (events.stories.length === 0) return <p className="text-hud-label text-hud-muted">{words.events.nothingYet}</p>;
   return (
     <div data-feed-list className="flex flex-col divide-y divide-hud-divider">
       {events.stories.map((event) => (

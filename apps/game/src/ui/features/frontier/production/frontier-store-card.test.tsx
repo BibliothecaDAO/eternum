@@ -10,7 +10,7 @@ import { BlockTimestampPoller } from "@/ui/shared/components/block-timestamp-pol
 import { InGame } from "@/testing/in-game";
 import { frontierDay } from "../deploy/deploy-fixture";
 import { FrontierStoreCard } from "./frontier-store-card";
-import { UNTRAINED } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 const context = { store: null as NativeFactStore | null };
 const inGame = (ui: ReactNode) => <InGame store={context.store!}>{ui}</InGame>;
@@ -101,7 +101,7 @@ it("shows the Farm row's research tier as its rank gem, as the realm's knowledge
     ]);
   try {
     act(() => root.render(inGame(<FrontierStoreCard realm={row} rules={rules} store="wheat" onDone={() => {}} />)));
-    expect(gems()).toEqual([UNTRAINED]);
+    expect(gems()).toEqual([words.untrained]);
     act(() => learn(3n));
     expect(gems()).toEqual(["III"]);
   } finally {

@@ -12,7 +12,7 @@ import { Icon as SemanticIcon, type IconMeaning } from "@/ui/design-system/icon"
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 
 import { HudMeter, HudStamina, type StaminaBar } from "@/ui/design-system/kit/hud-elements";
-import { DEEP_WORDS, OATH_WAITING, type Rank, TROOPS } from "@/ui/design-system/kit/words";
+import { words as wordTable, type Rank } from "@/ui/design-system/kit/words";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
 import { nativeOathConstants, type DeepArmyLife } from "@bibliothecadao/eternum/game-client";
 
@@ -79,7 +79,7 @@ export const EtherealMark = ({ layer, at = "corner" }: { layer: EtherealLayer | 
   );
 
 export const OathWaitingBadge = () => (
-  <span role="img" aria-label={OATH_WAITING} data-tip={OATH_WAITING} className="army-oath-badge">
+  <span role="img" aria-label={wordTable.oathWaiting} data-tip={wordTable.oathWaiting} className="army-oath-badge">
     <SemanticIcon name="shrine" size={22} />
   </span>
 );
@@ -129,7 +129,7 @@ export const ArmyToken = ({
       <TokenStamina stamina={stamina} />
       <span
         role="img"
-        aria-label={`${TROOPS} ${formatAmount(troops)}`}
+        aria-label={`${wordTable.troops} ${formatAmount(troops)}`}
         className="text-hud-body leading-none text-hud-ink tabular-nums"
       >
         {formatAmount(troops)}
@@ -222,8 +222,12 @@ export const DeepDrain = ({
   const loss = Number(drain.lossPerTick) / RESOURCE_PRECISION;
   const cadence = formatShortDuration(drain.tickSeconds);
   const time = formatDuration(drain.secondsLeft);
-  const line = DEEP_WORDS.poisonPanel(loss, cadence, drain.ticksLeft, time);
-  const shown = compact ? DEEP_WORDS.poisonCompact(loss, cadence, time) : words ? line : DEEP_WORDS.poisonToken(loss);
+  const line = wordTable.deep.poisonPanel(loss, cadence, drain.ticksLeft, time);
+  const shown = compact
+    ? wordTable.deep.poisonCompact(loss, cadence, time)
+    : words
+      ? line
+      : wordTable.deep.poisonToken(loss);
   const breakdown = words && !compact ? drain.breakdown : undefined;
   return (
     <span
@@ -243,7 +247,7 @@ export const DeepDrain = ({
             <button
               type="button"
               className="deep-poison__btn"
-              aria-label={DEEP_WORDS.poisonBreakdownLabel}
+              aria-label={wordTable.deep.poisonBreakdownLabel}
               aria-expanded={breakdownOpen}
               onMouseEnter={() => setBreakdownOpen(true)}
               onClick={() => setBreakdownOpen((open) => !open)}
@@ -253,31 +257,35 @@ export const DeepDrain = ({
             {breakdownOpen && (
               <span className="deep-poison__popover" role="tooltip" data-deep-poison-breakdown>
                 <span className="deep-poison__row">
-                  <span>{DEEP_WORDS.poisonBase}</span>
-                  <span>{DEEP_WORDS.poisonRate(Number(breakdown.baseLossPerTick) / RESOURCE_PRECISION, cadence)}</span>
+                  <span>{wordTable.deep.poisonBase}</span>
+                  <span>
+                    {wordTable.deep.poisonRate(Number(breakdown.baseLossPerTick) / RESOURCE_PRECISION, cadence)}
+                  </span>
                 </span>
                 {breakdown.vitriolActive && (
                   <span className="deep-poison__row">
-                    <span>{DEEP_WORDS.poisonVitriol(nativeOathConstants.VITRIOL_TROOPS_PER_TICK)}</span>
+                    <span>{wordTable.deep.poisonVitriol(nativeOathConstants.VITRIOL_TROOPS_PER_TICK)}</span>
                     <span>
-                      {DEEP_WORDS.poisonRate(Number(breakdown.afterVitriolPerTick) / RESOURCE_PRECISION, cadence)}
+                      {wordTable.deep.poisonRate(Number(breakdown.afterVitriolPerTick) / RESOURCE_PRECISION, cadence)}
                     </span>
                   </span>
                 )}
                 {breakdown.antidoteRank > 0 && (
                   <span className="deep-poison__row">
                     <span>
-                      {DEEP_WORDS.poisonAntidote(
+                      {wordTable.deep.poisonAntidote(
                         tierNumeral(breakdown.antidoteRank as Rank),
                         breakdown.antidoteReductionTroops,
                       )}
                     </span>
-                    <span>{DEEP_WORDS.poisonRate(Number(breakdown.lossPerTick) / RESOURCE_PRECISION, cadence)}</span>
+                    <span>
+                      {wordTable.deep.poisonRate(Number(breakdown.lossPerTick) / RESOURCE_PRECISION, cadence)}
+                    </span>
                   </span>
                 )}
                 <span className="deep-poison__row" data-total="true">
-                  <span>{DEEP_WORDS.poisonTotal}</span>
-                  <span>{DEEP_WORDS.poisonTotalRate(loss, cadence)}</span>
+                  <span>{wordTable.deep.poisonTotal}</span>
+                  <span>{wordTable.deep.poisonTotalRate(loss, cadence)}</span>
                 </span>
               </span>
             )}

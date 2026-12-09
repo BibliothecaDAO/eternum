@@ -2,7 +2,7 @@ import { siteKindOf, type SiteKind } from "@bibliothecadao/eternum";
 import { fightVerdict, formatAmount, formatShort, scaledToUnits } from "@bibliothecadao/types";
 
 import type { IconMeaning } from "@/ui/design-system/icon";
-import { DAY, DAY_SHARE_WORDS, ESSENCE, LABOR } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import type { DayTotals } from "../log/day-totals";
 import { paidResource, someReward } from "../log/today-totals";
@@ -89,7 +89,7 @@ export const dayPostText = ({
   const counts = POST_TOTALS.map(({ total, emoji }) => `${emoji} ${formatShort(totals[total])}`).join(" · ");
   const { marks, more } = shownTrail(trail);
   const line = marks.map((mark) => DAY_MARKS[mark]).join("") + (more > 0 ? ` +${more}` : "");
-  return [`${game} · ${DAY} ${day}${standing}`, counts, line].filter(Boolean).join("\n");
+  return [`${game} · ${words.day} ${day}${standing}`, counts, line].filter(Boolean).join("\n");
 };
 
 export type DayBest =
@@ -109,19 +109,19 @@ type DayBestMoment = {
 };
 
 const PAID_LABELS: Record<"essence" | "labor", { icon: IconMeaning; name: string }> = {
-  essence: { icon: "essence", name: ESSENCE },
-  labor: { icon: "labor", name: LABOR },
+  essence: { icon: "essence", name: words.essence },
+  labor: { icon: "labor", name: words.labor },
 };
 
 export const dayBestMoment = (best: DayBest): DayBestMoment => {
   if (best.kind === "clear")
     return {
       icon: TARGET_MARKS[best.site].icon,
-      title: DAY_SHARE_WORDS.best.clear(TARGET_MARKS[best.site].word),
-      detail: best.guard ? DAY_SHARE_WORDS.guardBeaten(formatAmount(best.guard)) : null,
+      title: words.dayShare.best.clear(TARGET_MARKS[best.site].word),
+      detail: best.guard ? words.dayShare.guardBeaten(formatAmount(best.guard)) : null,
       paid: best.paid && { ...PAID_LABELS[best.paid.resource], value: `+${formatShort(best.paid.amount)}` },
     };
-  return { icon: "explore", title: DAY_SHARE_WORDS.best.reveals(formatAmount(best.count)), detail: null, paid: null };
+  return { icon: "explore", title: words.dayShare.best.reveals(formatAmount(best.count)), detail: null, paid: null };
 };
 
 /** Which clear leads when two beat the same guard: the rarer site. */

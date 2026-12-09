@@ -10,7 +10,7 @@ import { appRoutes, RETIRED_REDIRECTS } from "@/app";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
 import { FRAGMENTS_PATH } from "@/shell/shop/fragments-route";
-import { COSMETICS_WORDS, WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { REALMS_MARK } from "@/ui/design-system/icon-meaning";
 
@@ -144,7 +144,7 @@ describe.each(SIZES)("the current place at %i × %i", (width) => {
   it("marks Cosmetics current on a desktop's /cosmetics, and You on a phone's", async () => {
     setViewportWidth(width);
     const lit = current(await renderPath(COSMETICS_PATH));
-    expect(lit).toEqual(width >= 1024 ? [COSMETICS_WORDS.title] : [WORDS.connect]);
+    expect(lit).toEqual(width >= 1024 ? [words.cosmetics.title] : [words.app.connect]);
   });
 });
 

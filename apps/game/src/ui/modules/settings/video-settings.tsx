@@ -9,7 +9,7 @@ import {
 } from "@/three/graphics-preferences";
 import { settledGraphics } from "@/three/render-profile";
 import { HudButton, HudSetting, HudSwitch, HudTabs } from "@/ui/design-system/kit/hud-elements";
-import { SETTINGS_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { canPlayHaptics } from "@/ui/motion/motion-settings";
 import { useState } from "react";
 
@@ -30,10 +30,10 @@ export function VideoSettings() {
   return (
     <>
       <div className="ui-settings__choices">
-        <HudSetting name={SETTINGS_WORDS.quality}>
+        <HudSetting name={words.settings.quality}>
           <HudTabs
             size="sm"
-            tabs={GRAPHICS_QUALITIES.map((level) => ({ key: level, label: SETTINGS_WORDS.qualities[level] }))}
+            tabs={GRAPHICS_QUALITIES.map((level) => ({ key: level, label: words.settings.qualities[level] }))}
             value={preferences.quality}
             onChange={(quality) => changeGraphics({ quality })}
           />
@@ -41,26 +41,26 @@ export function VideoSettings() {
       </div>
       {waiting && (
         <div className="ui-settings__reload">
-          <HudSetting name={SETTINGS_WORDS.appliesAfterReload}>
+          <HudSetting name={words.settings.appliesAfterReload}>
             <HudButton kind="secondary" size="sm" onClick={() => pageNavigation.reload()}>
-              {SETTINGS_WORDS.reload}
+              {words.settings.reload}
             </HudButton>
           </HudSetting>
         </div>
       )}
-      <HudSetting name={SETTINGS_WORDS.shadows}>
+      <HudSetting name={words.settings.shadows}>
         <HudSwitch
           on={preferences.shadows}
-          label={SETTINGS_WORDS.shadows}
+          label={words.settings.shadows}
           onChange={(shadows) => changeGraphics({ shadows })}
         />
       </HudSetting>
-      <HudSetting name={SETTINGS_WORDS.reducedMotion}>
-        <HudSwitch on={reducedMotion} label={SETTINGS_WORDS.reducedMotion} onChange={setReducedMotion} />
+      <HudSetting name={words.settings.reducedMotion}>
+        <HudSwitch on={reducedMotion} label={words.settings.reducedMotion} onChange={setReducedMotion} />
       </HudSetting>
       {canPlayHaptics() && (
-        <HudSetting name={SETTINGS_WORDS.haptics}>
-          <HudSwitch on={haptics} label={SETTINGS_WORDS.haptics} onChange={setHaptics} />
+        <HudSetting name={words.settings.haptics}>
+          <HudSwitch on={haptics} label={words.settings.haptics} onChange={setHaptics} />
         </HudSetting>
       )}
     </>

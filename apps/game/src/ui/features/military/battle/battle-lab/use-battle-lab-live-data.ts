@@ -16,7 +16,7 @@ import { useMemo } from "react";
 import { useAttackTargetData } from "../hooks/use-attack-target";
 import { AttackTarget } from "../types";
 import type { GuardOption, LiveSnapshot, WorkingArmy } from "./battle-lab.types";
-import { BATTLE_LAB_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 interface BattleLabLiveData {
   snapshot: LiveSnapshot | null;
@@ -91,7 +91,7 @@ const guardOptions = (
     .toSorted((a, b) => a.slot - b.slot)
     .map((guard) => ({
       slot: guard.slot,
-      label: BATTLE_LAB_WORDS.slot(DISPLAYED_SLOT_NUMBER_MAP[guard.slot as keyof typeof DISPLAYED_SLOT_NUMBER_MAP]),
+      label: words.battleLab.slot(DISPLAYED_SLOT_NUMBER_MAP[guard.slot as keyof typeof DISPLAYED_SLOT_NUMBER_MAP]),
       army: workingArmy(guard.troops, 0, chainSecond),
     }));
 

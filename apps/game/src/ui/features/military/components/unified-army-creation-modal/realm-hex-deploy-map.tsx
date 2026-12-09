@@ -4,7 +4,7 @@ import { requireBiomeColor, resolveBiomeTypeFromId } from "@/three/managers/biom
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { HudNotice } from "@/ui/design-system/kit/hud-elements";
 import { Direction } from "@bibliothecadao/types";
-import { ARMY_CREATION_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /** One of the six tiles beside the structure, as spawnRing reads it, with the biome the map paints it in. */
 export interface DeployTile {
@@ -52,17 +52,17 @@ const getBiomeFill = (biomeId?: number) => {
  */
 const tileName = (tile: DeployTile, pixel: { x: number; y: number }): string => {
   const isLeft = pixel.x < 0;
-  const side = isLeft ? ARMY_CREATION_WORDS.sideLeft : ARMY_CREATION_WORDS.sideRight;
+  const side = isLeft ? words.armyCreation.sideLeft : words.armyCreation.sideRight;
   const place =
     pixel.y < -1
-      ? ARMY_CREATION_WORDS.upper(side)
+      ? words.armyCreation.upper(side)
       : pixel.y > 1
-        ? ARMY_CREATION_WORDS.lower(side)
+        ? words.armyCreation.lower(side)
         : isLeft
-          ? ARMY_CREATION_WORDS.left
-          : ARMY_CREATION_WORDS.right;
-  const state = tile.open ? ARMY_CREATION_WORDS.free : tile.explored ? "occupied" : "unexplored";
-  return ARMY_CREATION_WORDS.tileName(place, state);
+          ? words.armyCreation.left
+          : words.armyCreation.right;
+  const state = tile.open ? words.armyCreation.free : tile.explored ? "occupied" : "unexplored";
+  return words.armyCreation.tileName(place, state);
 };
 
 /** Room around the ring for the chosen tile's halo. */
@@ -98,7 +98,7 @@ export const RealmHexDeployMap = ({
             viewBox={`${-halfWidth} ${-halfHeight} ${halfWidth * 2} ${halfHeight * 2}`}
             className="mx-auto block h-auto w-full max-w-64"
             role="radiogroup"
-            aria-label={ARMY_CREATION_WORDS.deployTile}
+            aria-label={words.armyCreation.deployTile}
           >
             <polygon points={hexCorners(0, 0)} className="fill-hud-chosen stroke-hud-gold" strokeWidth={1.6} />
             <text x={0} y={1} textAnchor="middle" dominantBaseline="central" fontSize={HEX_SIZE * 1.1}>
@@ -159,13 +159,13 @@ export const RealmHexDeployMap = ({
           <div className="mt-1.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-hud-label uppercase tracking-wider text-hud-cue">
             <span className="inline-flex items-center gap-1">
               <span className="inline-block h-1.5 w-1.5 rounded-full bg-hud-good" />
-              {ARMY_CREATION_WORDS.free}
+              {words.armyCreation.free}
             </span>
             <span className="inline-flex items-center gap-1">
               <span className="inline-block h-1.5 w-1.5 rounded-full bg-hud-bad" />
               occupied
             </span>
-            <span>{ARMY_CREATION_WORDS.unexplored}</span>
+            <span>{words.armyCreation.unexplored}</span>
           </div>
         </>
       )}

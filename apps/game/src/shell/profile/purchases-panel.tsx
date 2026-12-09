@@ -8,7 +8,7 @@ import { identityClient } from "@/hooks/context/identity-session";
 import { type IconMeaning, Icon } from "@/ui/design-system/icon";
 import { AppChip, AppEmpty, AppPanel, AppRow, AppSkeleton } from "@/ui/design-system/kit/app-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
-import { FRAGMENTS_PAGE_WORDS, PURCHASES_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { type DirectoryGame, useDirectory } from "../herald";
 import { useGiftedSealCodes } from "../play/gifted-seal-codes";
@@ -26,10 +26,10 @@ const useAccountHistory = (owner: string) =>
 export const BoughtPanel = ({ owner }: { owner: string }) => {
   const history = useAccountHistory(owner);
   return (
-    <AppPanel title={PURCHASES_WORDS.bought} icon="fragment">
+    <AppPanel title={words.purchases.bought} icon="fragment">
       <HistoryList
         history={history}
-        empty={PURCHASES_WORDS.nothingBought}
+        empty={words.purchases.nothingBought}
         rows={(read) => read.purchases.flatMap(purchaseRow)}
       />
     </AppPanel>
@@ -40,10 +40,10 @@ export const CreditedPanel = ({ owner }: { owner: string }) => {
   const history = useAccountHistory(owner);
   const games = useDirectory().data?.games ?? [];
   return (
-    <AppPanel title={PURCHASES_WORDS.credited} icon="reward">
+    <AppPanel title={words.purchases.credited} icon="reward">
       <HistoryList
         history={history}
-        empty={PURCHASES_WORDS.nothingCredited}
+        empty={words.purchases.nothingCredited}
         rows={(read) => [
           ...read.credits.flatMap((credit) => creditRow(credit, games)),
           ...read.redeemed.map(redeemedRow),
@@ -96,10 +96,10 @@ const purchaseRow = (purchase: AccountPurchase) => {
     <li key={purchase.id} data-purchase={purchase.id}>
       <AppRow
         lead={<Icon name={summary.icon} size={28} />}
-        title={target?.gift ? SHOP_WORDS.giftOf(summary.label) : summary.label}
-        detail={`${PURCHASES_WORDS.day(purchase.paidAt)} · ${FRAGMENTS_PAGE_WORDS.rails[purchase.rail]}`}
+        title={target?.gift ? words.shop.giftOf(summary.label) : summary.label}
+        detail={`${words.purchases.day(purchase.paidAt)} · ${words.fragmentsPage.rails[purchase.rail]}`}
         trail={
-          purchase.refunded ? <AppChip tone="gold">{PURCHASES_WORDS.refunded}</AppChip> : formatDollars(purchase.cents)
+          purchase.refunded ? <AppChip tone="gold">{words.purchases.refunded}</AppChip> : formatDollars(purchase.cents)
         }
       />
     </li>
@@ -108,7 +108,7 @@ const purchaseRow = (purchase: AccountPurchase) => {
 
 const gameNameOf = (games: readonly DirectoryGame[], credit: AccountCredit) => {
   const game = games.find((entry) => entry.chainId === credit.chainId && entry.game_id === credit.gameId);
-  return game ? gameTitle(game) : PURCHASES_WORDS.game(credit.gameId);
+  return game ? gameTitle(game) : words.purchases.game(credit.gameId);
 };
 
 const creditTarget = (credit: AccountCredit): DirectPurchaseTarget | null => {
@@ -119,11 +119,11 @@ const creditTarget = (credit: AccountCredit): DirectPurchaseTarget | null => {
 };
 
 const creditFace = (credit: AccountCredit): { icon: IconMeaning; name: string } | null => {
-  if (credit.kind === "fragments") return { icon: "fragment", name: FRAGMENTS_PAGE_WORDS.pack(credit.amount ?? 0) };
+  if (credit.kind === "fragments") return { icon: "fragment", name: words.fragmentsPage.pack(credit.amount ?? 0) };
   const target = creditTarget(credit);
   if (!target) return null;
   const summary = purchaseSummary(0, target);
-  return { icon: summary.icon, name: credit.kind === "code" ? SHOP_WORDS.giftCodeOf(summary.label) : summary.label };
+  return { icon: summary.icon, name: credit.kind === "code" ? words.shop.giftCodeOf(summary.label) : summary.label };
 };
 
 const creditRow = (credit: AccountCredit, games: readonly DirectoryGame[]) => {
@@ -134,7 +134,7 @@ const creditRow = (credit: AccountCredit, games: readonly DirectoryGame[]) => {
       <AppRow
         lead={<Icon name={face.icon} size={28} />}
         title={face.name}
-        detail={`${credit.label} · ${gameNameOf(games, credit)} · ${PURCHASES_WORDS.day(credit.createdAt)}`}
+        detail={`${credit.label} · ${gameNameOf(games, credit)} · ${words.purchases.day(credit.createdAt)}`}
       />
     </li>
   );
@@ -147,7 +147,7 @@ const redeemedRow = (redeemed: AccountHistory["redeemed"][number]) => {
       <AppRow
         lead={<Icon name={summary.icon} size={28} />}
         title={summary.label}
-        detail={`${PURCHASES_WORDS.codeRedeemed} · ${PURCHASES_WORDS.day(redeemed.redeemedAt)}`}
+        detail={`${words.purchases.codeRedeemed} · ${words.purchases.day(redeemed.redeemedAt)}`}
       />
     </li>
   );

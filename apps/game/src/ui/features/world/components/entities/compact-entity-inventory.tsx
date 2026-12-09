@@ -6,7 +6,7 @@ import { HudChip } from "@/ui/design-system/kit/hud-elements";
 import { ResourceIcon } from "@/ui/design-system/molecules/resource-icon";
 import { divideByPrecision, ResourceManager } from "@bibliothecadao/eternum";
 import { getResourceTiers, ResourcesIds, resourceName, formatShort } from "@bibliothecadao/types";
-import { ENTITY_DETAIL_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 interface CompactEntityInventoryProps {
   resources?: ResourceManager | null;
@@ -119,7 +119,7 @@ export const CompactEntityInventory = memo(
         </div>
         {showHiddenCount && hiddenCount > 0 && (
           <span className="text-hud-label text-hud-muted">
-            {ENTITY_DETAIL_WORDS.showing(visibleItems.length, displayItems.length)}
+            {words.entityDetail.showing(visibleItems.length, displayItems.length)}
           </span>
         )}
       </div>

@@ -5,7 +5,7 @@ import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { aspectVariables } from "@/tokens";
 import { Icon } from "@/ui/design-system/icon";
-import { TRIUMPH_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import type { ExpeditionRules } from "@bibliothecadao/eternum";
 import { TRIUMPH_MODELS, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import type { CSSProperties } from "react";
@@ -30,8 +30,8 @@ export const TriumphHudPill = ({
   const current = state.activeOwn[0];
   if (!current) return null;
 
-  const timing = current.timeLeft ? TRIUMPH_WORDS.activeLeft(current.timeLeft) : TRIUMPH_WORDS.activeToday;
-  const tip = TRIUMPH_WORDS.hudPillLabel(current.name, current.rule, timing);
+  const timing = current.timeLeft ? words.triumph.activeLeft(current.timeLeft) : words.triumph.activeToday;
+  const tip = words.triumph.hudPillLabel(current.name, current.rule, timing);
 
   return (
     <button

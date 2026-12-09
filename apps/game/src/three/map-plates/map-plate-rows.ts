@@ -1,7 +1,7 @@
 import type { RankedWords } from "@bibliothecadao/types";
 import { formatDuration } from "@bibliothecadao/types";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
-import { ARRIVING, siteTitle, UNDEFENDED } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { attackOrder, type ArmyPlate, type MapPlate, type PlateTroops, type StructurePlate } from "./map-plate-model";
 
@@ -68,7 +68,7 @@ const siteRows = (plate: StructurePlate): PlateRow[] => {
     ? [...(plate.guards ? [{ kind: "divider" } as const] : []), rewardSegment(plate.reward)]
     : [];
   const arriving = plate.arrivals.length > 0 ? [{ kind: "divider" } as const, ...arrivals(plate)] : [];
-  const owner = plate.beast ? siteTitle(plate.place, plate.name, plate.beast) : plate.owner;
+  const owner = plate.beast ? words.siteTitle(plate.place, plate.name, plate.beast) : plate.owner;
   const rows: PlateRow[] = [
     owner ? [{ kind: "owner", text: owner }] : [],
     !plate.beast && plate.place && plate.place !== plate.name ? [name, { kind: "word", text: plate.name }] : [name],
@@ -97,7 +97,7 @@ const whose = (owner: string, realm: string): PlateRow => [
  */
 const guard = (guards: readonly PlateTroops[]): PlateSegment[] =>
   guards.length === 0
-    ? [{ kind: "label", text: UNDEFENDED }]
+    ? [{ kind: "label", text: words.undefended }]
     : attackOrder(guards).flatMap((slot, index) => [
         ...(index > 0 ? [{ kind: "next" } as const] : []),
         { kind: "troops", troops: slot } as const,
@@ -105,7 +105,7 @@ const guard = (guards: readonly PlateTroops[]): PlateSegment[] =>
 
 /** Troops on their way, each when it arrives and then what arrives: "Arriving 13m T2 300". */
 const arrivals = (plate: StructurePlate): PlateSegment[] => [
-  { kind: "label", text: ARRIVING },
+  { kind: "label", text: words.arriving },
   ...plate.arrivals.flatMap((arrival) => [
     { kind: "cue", text: formatDuration(arrival.secondsLeft) } as const,
     { kind: "troops", troops: arrival.troops } as const,

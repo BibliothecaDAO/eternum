@@ -1,6 +1,6 @@
 import { useSystemShare } from "@/shell/share/system-share";
 import { HudButton, HudNotice } from "@/ui/design-system/kit/hud-elements";
-import { SHARE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /** A Frontier day's Share, in the HUD's kit: the card through the device's share sheet (useSystemShare). */
 export const SystemShare = (props: Parameters<typeof useSystemShare>[0]) => {
@@ -8,9 +8,9 @@ export const SystemShare = (props: Parameters<typeof useSystemShare>[0]) => {
   return (
     <>
       <HudButton kind="primary" icon="share" busy={sheet.making} onClick={sheet.share}>
-        {SHARE_WORDS.share}
+        {words.share.share}
       </HudButton>
-      {sheet.failed && <HudNotice tone="bad" line={SHARE_WORDS.shareFailed} />}
+      {sheet.failed && <HudNotice tone="bad" line={words.share.shareFailed} />}
     </>
   );
 };

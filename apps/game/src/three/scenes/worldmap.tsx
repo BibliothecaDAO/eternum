@@ -1,6 +1,6 @@
 import { etherealSurfaceAt } from "../terrain/ethereal-depths";
 import type { EtherealSurface } from "../terrain/ethereal-depths";
-import { HUD_WORDS, ORDER_BUSY, ORDER_NOT_SENT, ORDER_OUT_OF_REACH, rankedText } from "@/ui/design-system/kit/words";
+import { words, rankedText } from "@/ui/design-system/kit/words";
 import { veilIsNear, type endgameFrame } from "../effects/endgame/sequence";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { resolveExplorerTroops } from "@bibliothecadao/eternum/troop-stamina";
@@ -1683,7 +1683,7 @@ export default class WorldmapScene extends WarpTravel {
     this.shortcutManager.registerShortcut({
       id: "cycle-armies",
       key: "Tab",
-      description: HUD_WORDS.cycleArmies,
+      description: words.hud.cycleArmies,
       sceneRestriction: SceneName.WorldMap,
       condition: () => {
         if (shouldCycleStructuresForTab()) {
@@ -1704,7 +1704,7 @@ export default class WorldmapScene extends WarpTravel {
       id: "cycle-structures",
       key: "Tab",
       modifiers: { shift: true },
-      description: HUD_WORDS.cycleStructures,
+      description: words.hud.cycleStructures,
       sceneRestriction: SceneName.WorldMap,
       condition: () => this.playerStructures.length > 0,
       action: () => this.selectNextStructure(),
@@ -1713,7 +1713,7 @@ export default class WorldmapScene extends WarpTravel {
     this.shortcutManager.registerShortcut({
       id: "toggle-view",
       key: "v",
-      description: HUD_WORDS.toggleView,
+      description: words.hud.toggleView,
       sceneRestriction: SceneName.WorldMap,
       action: () => toggleMapHexView(),
     });
@@ -1721,7 +1721,7 @@ export default class WorldmapScene extends WarpTravel {
     this.shortcutManager.registerShortcut({
       id: "escape-handler",
       key: "Escape",
-      description: HUD_WORDS.backOut,
+      description: words.hud.backOut,
       sceneRestriction: SceneName.WorldMap,
       action: () => this.backOutOneStep(),
     });
@@ -3009,7 +3009,7 @@ export default class WorldmapScene extends WarpTravel {
     }
     if (!actionPaths.has(ActionPaths.posKey(nextOrder.hex, true))) {
       dropNextOrder("out-of-reach", entityId);
-      toast.info(ORDER_OUT_OF_REACH);
+      toast.info(words.orderOutOfReach);
       return;
     }
     const hex = takeNextOrder(entityId);
@@ -3018,7 +3018,7 @@ export default class WorldmapScene extends WarpTravel {
 
   private onArmyMovement(actionPath: ActionPath[], selectedEntityId: ID) {
     if (actionPath.length > 0 && this.hasOrderInFlight(selectedEntityId)) {
-      toast.info(ORDER_BUSY);
+      toast.info(words.orderBusy);
       this.state.updateEntityActionHoveredHex(null);
       this.clearMovementActionOptionsForSelectedArmy(selectedEntityId);
       return;
@@ -3119,8 +3119,8 @@ export default class WorldmapScene extends WarpTravel {
           if (exploreLatencyActionId) recordClientActionFailed(exploreLatencyActionId, error);
           this.pendingExploreLatencyActions.delete(selectedEntityId);
           this.disposePendingMovementVisualLifecycle(selectedEntityId);
-          toast.failed(error, ORDER_NOT_SENT);
-          this.pointerOrderTip.sayRefusal(order.to, extractReadableErrorMessage(error, ORDER_NOT_SENT));
+          toast.failed(error, words.orderNotSent);
+          this.pointerOrderTip.sayRefusal(order.to, extractReadableErrorMessage(error, words.orderNotSent));
         },
       });
       return;

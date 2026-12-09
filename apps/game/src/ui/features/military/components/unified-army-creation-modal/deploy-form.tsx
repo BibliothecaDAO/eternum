@@ -3,7 +3,7 @@ import { HudButton, HudDeploy, HudPrice, type HudTroopStack, HudWindowFoot } fro
 import { type TroopTier, troopTierIndex, type TroopType } from "@bibliothecadao/types";
 
 import type { useArmyCreation } from "./use-army-creation";
-import { DEPLOY, DEPLOYING } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 type ArmyCreationForm = ReturnType<typeof useArmyCreation>;
 
@@ -65,10 +65,10 @@ export const DeployVerb = ({ form }: { form: ArmyCreationForm }) => (
       kind="primary"
       icon="military"
       disabled={form.isActionDisabled}
-      busy={form.isLoading ? DEPLOYING : undefined}
+      busy={form.isLoading ? words.deploying : undefined}
       onClick={form.handleCreate}
     >
-      {DEPLOY}
+      {words.deployWord}
     </HudButton>
   </HudWindowFoot>
 );

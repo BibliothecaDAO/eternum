@@ -13,7 +13,7 @@ import {
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { BuildingType, FRONTIER_BUILDING_TYPES, getProducedResource, ResourcesIds } from "@bibliothecadao/types";
 
-import { RESEARCH_TREE } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { buildingRate } from "../production/store-makers";
 import { isTroopStore, madeStoreOf, storeMadeBy, type MadeResource } from "../stores";
@@ -119,9 +119,9 @@ const readBuildingEffect = (
   tick: number,
 ): BuildEffect => {
   if (category === BuildingType.ConscriptionCamp)
-    return { kind: "research", line: RESEARCH_TREE.conscriptionLine, icon: "troops" };
+    return { kind: "research", line: words.researchTree.conscriptionLine, icon: "troops" };
   if (category === BuildingType.RationsDepot)
-    return { kind: "research", line: RESEARCH_TREE.rationsLine, icon: "wheat" };
+    return { kind: "research", line: words.researchTree.rationsLine, icon: "wheat" };
   const trains = TRAINS[category];
   if (trains) return { kind: "trains", attribute: trains };
   if (category === BuildingType.Storehouse)

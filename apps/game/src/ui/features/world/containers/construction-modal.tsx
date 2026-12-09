@@ -8,7 +8,7 @@ import type { StructureWithMetadata } from "@/ui/features/world/containers/top-h
 import { type ID } from "@bibliothecadao/types";
 
 import { lazy, memo, Suspense, useCallback, useEffect, useState } from "react";
-import { BUILD } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /** The structures that build: the Build window lists only these. */
 const BUILDERS = categoriesThatCan("builds");
@@ -51,7 +51,7 @@ export const ConstructionModal = memo(({ structureEntityId }: ConstructionModalP
   }, [structureEntityId]);
 
   return (
-    <HudWindow title={BUILD} icon="build" size="workspace" onClose={close}>
+    <HudWindow title={words.build} icon="build" size="workspace" onClose={close}>
       <StructureWorkspace
         sidebar={
           <StructureSidebar

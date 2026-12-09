@@ -7,7 +7,7 @@ import { canIssueOrders } from "@/utils/can-issue-orders";
 import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deployment";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
-import { ARMY_SLOT_WORDS, DEPLOY, DEPLOYING } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { rankName, TroopTier } from "@bibliothecadao/types";
 import type { Rank } from "@/ui/design-system/kit/words";
@@ -114,7 +114,7 @@ export const readArmySlots = (
   const most = Math.max(allowed, ...byRank);
   const number = allowed + 1;
   return {
-    count: ARMY_SLOT_WORDS.count(active, allowed),
+    count: words.armySlot.count(active, allowed),
     nextLocked: number <= most ? { number, rank: rankName(byRank.findIndex((armies) => armies >= number)) } : undefined,
   };
 };
@@ -213,13 +213,20 @@ const DeploySlot = ({
   wide?: boolean;
 }) => {
   const deploying = useInFlight("deploy", safeInteger(realm.entity_id));
-  const filling = slot && deploying === slot.slot ? DEPLOYING : undefined;
+  const filling = slot && deploying === slot.slot ? words.deploying : undefined;
   const start = slot && slotStart(slot);
   const onDeploy = () =>
     openArmyDeployment({ structureId: safeInteger(realm.entity_id), isExplorer: true, slot: slot?.slot });
   return wide ? (
     <OpenSlotCard number={slot?.number} filling={filling} start={start} onDeploy={onDeploy} />
   ) : (
-    <OpenSlot label={DEPLOY} filling={filling} pulse={pulse} tip={start?.words} bar={start?.bar} onDeploy={onDeploy} />
+    <OpenSlot
+      label={words.deployWord}
+      filling={filling}
+      pulse={pulse}
+      tip={start?.words}
+      bar={start?.bar}
+      onDeploy={onDeploy}
+    />
   );
 };

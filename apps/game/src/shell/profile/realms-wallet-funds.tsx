@@ -1,4 +1,4 @@
-import { WALLET_WORDS, CANCEL, SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { MAINNET_TOKENS, type MainnetToken } from "@realms-world/chain";
 import { isSameStarknetAddress } from "@realms-world/identity";
 import { useQueryClient } from "@tanstack/react-query";
@@ -77,7 +77,7 @@ export const RealmsWalletFunds = ({
             />
           </Suspense>
           <AppButton kind="quiet" onClick={() => setStage({ kind: "view" })}>
-            {CANCEL}
+            {words.cancel}
           </AppButton>
         </div>
       );
@@ -85,7 +85,7 @@ export const RealmsWalletFunds = ({
       return (
         <div className="flex flex-col gap-3">
           <p className="text-app-body text-app-ink">
-            {WALLET_WORDS.sendLine(
+            {words.wallet.sendLine(
               tokenTextOf(stage.amount, decimalsOf(stage.holding)),
               symbolOf(stage.holding),
               shortAddress(stage.to),
@@ -102,14 +102,14 @@ export const RealmsWalletFunds = ({
             />
           </Suspense>
           <AppButton kind="quiet" onClick={() => setStage({ kind: "view" })}>
-            {CANCEL}
+            {words.cancel}
           </AppButton>
         </div>
       );
     default:
       return (
         <div className="flex flex-col gap-4">
-          {stage.kind === "sent" && <AppNotice tone="good" line={WALLET_WORDS.sent} />}
+          {stage.kind === "sent" && <AppNotice tone="good" line={words.wallet.sent} />}
           <span className="grid grid-cols-2 gap-2">
             <ReceiveButton address={address} />
             <AppButton
@@ -118,13 +118,13 @@ export const RealmsWalletFunds = ({
               disabled={held.length === 0}
               onClick={() => setStage({ kind: "form" })}
             >
-              {WALLET_WORDS.send}
+              {words.wallet.send}
             </AppButton>
           </span>
           <WalletHoldings reading={reading} />
           {reading.holdings.some(isConvertible) && (
             <AppButton kind="quiet" icon="swap" onClick={() => setStage({ kind: "convert" })}>
-              {WALLET_WORDS.convert}
+              {words.wallet.convert}
             </AppButton>
           )}
         </div>
@@ -136,7 +136,7 @@ const ReceiveButton = ({ address }: { address: string }) => {
   const { copy, copied } = useCopy<"address">();
   return (
     <AppButton kind="secondary" icon={copied("address") ? "check" : "copy"} onClick={() => copy("address", address)}>
-      {copied("address") ? SHOP_WORDS.copied : WALLET_WORDS.receive}
+      {copied("address") ? words.shop.copied : words.wallet.receive}
     </AppButton>
   );
 };
@@ -172,7 +172,7 @@ const SendForm = ({
       }}
     >
       <span className="flex flex-col gap-1.5">
-        <span className="text-app-label text-app-muted">{WALLET_WORDS.sendToken}</span>
+        <span className="text-app-label text-app-muted">{words.wallet.sendToken}</span>
         <span className="flex flex-wrap gap-2" data-send-tokens>
           {choices.map((each) => (
             <button
@@ -192,36 +192,36 @@ const SendForm = ({
         </span>
       </span>
       <AppField
-        label={WALLET_WORDS.sendTo}
+        label={words.wallet.sendTo}
         icon="backpack"
         placeholder="0x…"
         autoComplete="off"
         spellCheck={false}
         value={to}
-        hint={WALLET_WORDS.sendToHint}
+        hint={words.wallet.sendToHint}
         error={to ? (toRefusal ?? undefined) : undefined}
         onChange={(event) => setTo(event.target.value)}
       />
       <AppField
-        label={WALLET_WORDS.sendAmount}
+        label={words.wallet.sendAmount}
         icon={PAY_TOKEN_ICONS[chosen]}
         inputMode="decimal"
         value={amount}
-        hint={WALLET_WORDS.inWallet(tokenBalanceTextOf(balance, decimals), symbol)}
-        error={amount && !amountOk ? WALLET_WORDS.notAnAmount : undefined}
+        hint={words.wallet.inWallet(tokenBalanceTextOf(balance, decimals), symbol)}
+        error={amount && !amountOk ? words.wallet.notAnAmount : undefined}
         onChange={(event) => setAmount(event.target.value)}
       />
       <span className="flex justify-end">
         <AppButton kind="quiet" onClick={() => setAmount(tokenTextOf(balance, decimals))}>
-          {WALLET_WORDS.sendMax}
+          {words.wallet.sendMax}
         </AppButton>
       </span>
       <div className="grid grid-cols-2 gap-3">
         <AppButton kind="quiet" onClick={onCancel}>
-          {CANCEL}
+          {words.cancel}
         </AppButton>
         <AppButton kind="primary" type="submit" disabled={!toOk || !amountOk}>
-          {WALLET_WORDS.review}
+          {words.wallet.review}
         </AppButton>
       </div>
     </form>
@@ -229,8 +229,8 @@ const SendForm = ({
 };
 
 const recipientRefusalOf = (to: string, self: string): string | null => {
-  if (!isStarknetAddress(to)) return WALLET_WORDS.notAnAddress;
-  if (isSameStarknetAddress(to.trim(), self)) return WALLET_WORDS.ownAddress;
+  if (!isStarknetAddress(to)) return words.wallet.notAnAddress;
+  if (isSameStarknetAddress(to.trim(), self)) return words.wallet.ownAddress;
   return null;
 };
 

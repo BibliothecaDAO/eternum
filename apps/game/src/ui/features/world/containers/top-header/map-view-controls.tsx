@@ -1,6 +1,6 @@
 import { StructureType, structureName } from "@bibliothecadao/types";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
-import { MAP_VIEW, TOP_BAR_WORDS, WORLD } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { HudPill, HudTabs } from "@/ui/design-system/kit/hud-elements";
 
 interface MapViewControlsProps {
@@ -29,7 +29,7 @@ const MapViewSwitch = ({
   canOpenLocal: boolean;
   onNavigate: (world: boolean) => void;
 }) => (
-  <HudPill label={MAP_VIEW} role="group" className={cn("pointer-events-auto", compact ? "px-1" : "px-2")}>
+  <HudPill label={words.mapView} role="group" className={cn("pointer-events-auto", compact ? "px-1" : "px-2")}>
     {[
       <HudTabs
         key="view"
@@ -39,9 +39,9 @@ const MapViewSwitch = ({
             label: structureName(StructureType.Realm),
             ariaLabel: structureName(StructureType.Realm),
             disabled: !canOpenLocal,
-            title: canOpenLocal ? undefined : TOP_BAR_WORDS.selectStructureFirst,
+            title: canOpenLocal ? undefined : words.topBar.selectStructureFirst,
           },
-          { key: "world", label: WORLD, ariaLabel: WORLD },
+          { key: "world", label: words.world, ariaLabel: words.world },
         ]}
         size="sm"
         value={isLocalView ? "realm" : "world"}

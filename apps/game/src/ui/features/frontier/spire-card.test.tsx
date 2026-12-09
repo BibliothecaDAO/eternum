@@ -45,7 +45,7 @@ import { useArmyPanelOpens } from "./army/army-opens";
 import { useArmySpireStatus } from "./spire-card";
 import { useSelectionCard } from "./frontier-selection-sheet";
 import { useOnePanel, useOrderSettledReturnsToTheArmy } from "./hud/one-panel";
-import { DEEP_WORDS, SPIRE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { deepSpireScenario } from "@/testing/frontier/deep-scenario";
 import { wire } from "@/testing/frontier/facts";
 import { SPIRE_ARMY, SPIRE_DAY_NOW, discoveredSpireDay, spireDay as spireFixture } from "./spire-fixture";
@@ -312,16 +312,16 @@ it.each(["grown", "unopened", "settling"] as const)("sends Enter to the Deep whe
     expect(hud.depths()).toEqual([
       {
         depth,
-        line: variant === "grown" ? undefined : DEEP_WORDS.spireSettling,
-        button: SPIRE_WORDS.enter,
+        line: variant === "grown" ? undefined : words.deep.spireSettling,
+        button: words.spire.enter,
         enabled: true,
       },
     ]);
     const aspect = store.require("HomeAspect", { game_id: 1, home: 7 }).aspect;
-    const gateLine = DEEP_WORDS.todayGate(aspectName(aspect));
+    const gateLine = words.deep.todayGate(aspectName(aspect));
     if (variant === "unopened") expect(hud.host.textContent).not.toContain(gateLine);
     else expect(hud.host.textContent).toContain(gateLine);
-    await hud.press(`${SPIRE_WORDS.enter} ${depth}`);
+    await hud.press(`${words.spire.enter} ${depth}`);
     expect(hud.enter).toHaveBeenCalledOnce();
     expect(hud.enter).toHaveBeenCalledWith(expect.objectContaining({ explorerId: ARMY, depth: 3 }));
   } finally {
@@ -340,7 +340,7 @@ it("renders the Deep row as syncing when the next day arrives before the clock t
   try {
     tapSpireWithArmy(opensOn);
     expect(hud.depths()).toEqual([
-      { depth: layerName(3), line: DEEP_WORDS.syncing, button: SPIRE_WORDS.enter, enabled: false },
+      { depth: layerName(3), line: words.deep.syncing, button: words.spire.enter, enabled: false },
     ]);
   } finally {
     hud.unmount();
@@ -391,11 +391,11 @@ it("surfaces the settling refusal inside the Spire card and keeps it open for re
     act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: ARMY, tile: null }));
     tapSpireWithArmy(opensOn);
     const enterButton = () =>
-      host.querySelector<HTMLButtonElement>(`button[aria-label="${SPIRE_WORDS.enter} ${layerName(3)}"]`);
+      host.querySelector<HTMLButtonElement>(`button[aria-label="${words.spire.enter} ${layerName(3)}"]`);
     expect(enterButton()).not.toBeNull();
     await act(async () => enterButton()!.click());
     expect([...host.querySelectorAll("[data-kit-sheet]")].map((sheet) => sheet.getAttribute("aria-label"))).toEqual([
-      SPIRE_WORDS.title,
+      words.spire.title,
     ]);
     expect(host.querySelector('[role="alert"]')?.textContent).toBe(REVERT_WORDS.deepSettling);
     expect(enterButton()?.disabled).toBe(false);

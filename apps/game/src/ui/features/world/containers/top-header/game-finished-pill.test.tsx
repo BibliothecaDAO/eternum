@@ -11,7 +11,7 @@ vi.mock("@/audio/hooks/useAudio", async (importOriginal) => ({
 
 import { setActiveGame } from "@/runtime/world/store";
 import { GameFinishedPill } from "./game-finished-pill";
-import { TOP_BAR_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 const BLITZ = { chainId: "0xa", gameId: 5, name: "blitz-20261021-1200-1" };
 const FRONTIER = { chainId: "0xa", gameId: 1, name: "frontier" };
@@ -54,7 +54,7 @@ it("leads from a finished game to that game's Results page, whatever game anothe
     advanceGameEnd(5, false, 0);
     advanceGameEnd(5, true, 0.1);
     await press("Game finished");
-    await press(TOP_BAR_WORDS.seeResults);
+    await press(words.topBar.seeResults);
     expect(document.querySelector('[data-testid="results"]')?.textContent).toBe("0xa-5");
     expect(advanceGameEnd(5, true, 0).finished).toBe(true);
   } finally {

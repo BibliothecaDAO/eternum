@@ -10,7 +10,7 @@ import { formatBiomeBonus } from "@/ui/features/military";
 import { BattleLab } from "@/ui/features/military/battle/battle-lab";
 import { configManager, getTroopResourceId } from "@bibliothecadao/eternum";
 import { BiomeType, TROOP_TYPES, TROOP_WORDS, TroopTier, type TroopType } from "@bibliothecadao/types";
-import { TILE_PANEL_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /** A biome's bonus for a troop as the row says it: its word, in the tone it has for the army. */
 const resolveBiomeBonusCardTone = (bonus: number) => {
@@ -74,17 +74,17 @@ export const BiomeSummaryCard = ({
         size="sm"
         icon="target"
         onClick={onSimulateBattle}
-        title={TILE_PANEL_WORDS.simulateTip}
-        aria-label={TILE_PANEL_WORDS.simulate}
+        title={words.tilePanel.simulateTip}
+        aria-label={words.tilePanel.simulate}
       >
-        {TILE_PANEL_WORDS.battle}
+        {words.tilePanel.battle}
       </HudButton>
     ) : undefined;
 
   return (
     <HudPanel
       collapsible={false}
-      title={coordsLabel ?? TILE_PANEL_WORDS.biome}
+      title={coordsLabel ?? words.tilePanel.biome}
       icon={"trees" as const}
       cue={
         <span className="flex items-center gap-1">
@@ -99,7 +99,7 @@ export const BiomeSummaryCard = ({
           {biomeLabel}
         </span>
         {configManager.hasBiomeCombatEffects() && (
-          <div aria-label={TILE_PANEL_WORDS.armyBonuses} className="flex w-full flex-col gap-1.5" role="list">
+          <div aria-label={words.tilePanel.armyBonuses} className="flex w-full flex-col gap-1.5" role="list">
             {orderedBonuses.map(({ troopType, config, tone, displayBonus }) => {
               const isHighlighted = highlightTroopType !== undefined && troopType === highlightTroopType;
               return (
@@ -110,7 +110,7 @@ export const BiomeSummaryCard = ({
                     title={
                       <span className="flex items-center gap-1">
                         {config.label}
-                        {isHighlighted && <HudChip>{TILE_PANEL_WORDS.yourArmy}</HudChip>}
+                        {isHighlighted && <HudChip>{words.tilePanel.yourArmy}</HudChip>}
                       </span>
                     }
                     detail={<span className={tone.textClassName}>{tone.stateLabel}</span>}

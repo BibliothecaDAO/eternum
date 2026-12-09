@@ -1,5 +1,5 @@
 import { usePlayerNames } from "@/hooks/use-player-profile";
-import { inTime } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { knownAmount } from "@/ui/utils/utils";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import {
@@ -53,7 +53,7 @@ interface StructureUpgradeResult {
 }
 
 export const formatIncomingEta = (etaSeconds: number): string =>
-  etaSeconds <= 0 ? "landing" : inTime(formatWait(etaSeconds));
+  etaSeconds <= 0 ? "landing" : words.inTime(formatWait(etaSeconds));
 
 export const useStructureUpgrade = (structureEntityId: number | null): StructureUpgradeResult | null => {
   const viewer = useAccountAddress();

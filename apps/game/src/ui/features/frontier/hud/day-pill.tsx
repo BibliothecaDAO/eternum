@@ -5,7 +5,7 @@ import { Icon } from "@/ui/design-system/icon";
 import { HUD_HUNG_MARK } from "@/three/utils/labels/hud-clearance";
 import { SheetDock } from "@/ui/design-system/kit/hud-elements";
 import type { ReactNode } from "react";
-import { DAY, dayEnds, dayLeft, dayLeftCompact, phraseText, TODAY, tomorrowLasts } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { useGameFinished } from "@/ui/features/world/containers/top-header/game-clock";
 import { GameFinishedPill } from "@/ui/features/world/containers/top-header/game-finished-pill";
 import type { ExpeditionRules } from "@bibliothecadao/eternum";
@@ -15,11 +15,11 @@ import { ProgressRing } from "./progress-ring";
 import { STORE_TONES } from "./status-strip";
 
 const dayTip = (clock: DayClock): string => {
-  const left = dayLeftCompact(clock.secondsLeft);
+  const left = words.dayLeftCompact(clock.secondsLeft);
   return [
-    phraseText(dayEnds(clock.endsAt)),
-    left ? phraseText(dayLeft(clock.secondsLeft)) : undefined,
-    clock.tomorrowSeconds !== undefined ? phraseText(tomorrowLasts(clock.tomorrowSeconds)) : undefined,
+    words.phraseText(words.dayEnds(clock.endsAt)),
+    left ? words.phraseText(words.dayLeft(clock.secondsLeft)) : undefined,
+    clock.tomorrowSeconds !== undefined ? words.phraseText(words.tomorrowLasts(clock.tomorrowSeconds)) : undefined,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -45,7 +45,7 @@ export const FrontierDayClock = ({
     <div {...HUD_HUNG_MARK} className="frontier-day-wrap pointer-events-auto">
       <button
         type="button"
-        aria-label={TODAY}
+        aria-label={words.todayWord}
         aria-expanded={open ?? Boolean(card)}
         data-hud-part=""
         onClick={onOpenToday}
@@ -59,13 +59,15 @@ export const FrontierDayClock = ({
 };
 
 export const DayPill = ({ clock, compact = false }: { clock: DayClock; compact?: boolean }) => {
-  const left = dayLeftCompact(clock.secondsLeft);
+  const left = words.dayLeftCompact(clock.secondsLeft);
   const day = clock.day ?? UNKNOWN;
   const elapsed = dayElapsedShare(clock);
   return (
     <span
       role="timer"
-      aria-label={left ? `${DAY} ${day} · ${phraseText(dayLeft(clock.secondsLeft))}` : `${DAY} ${day}`}
+      aria-label={
+        left ? `${words.day} ${day} · ${words.phraseText(words.dayLeft(clock.secondsLeft))}` : `${words.day} ${day}`
+      }
       data-tip={dayTip(clock)}
       data-tone={clock.tone}
       data-compact={compact || undefined}
@@ -75,7 +77,7 @@ export const DayPill = ({ clock, compact = false }: { clock: DayClock; compact?:
         <Icon name="sun" size={12} />
       </ProgressRing>
       <span className="frontier-day-pill__day">
-        {DAY} <span className="frontier-day-pill__numeral">{day}</span>
+        {words.day} <span className="frontier-day-pill__numeral">{day}</span>
       </span>
       {left && <span className="frontier-day-pill__left">{left}</span>}
       {!compact && elapsed !== undefined && (

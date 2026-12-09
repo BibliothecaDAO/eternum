@@ -4,7 +4,7 @@ import { useEffect, type ReactNode } from "react";
 
 import { DAY_END_TIMING, useDayEndStore, type DayEndPhase } from "@/hooks/store/use-day-end-store";
 import { HudButton } from "@/ui/design-system/kit/hud-elements";
-import { SKIP } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /** How dark the screen is in each phase: the black falls with the nightfall, holds, and lifts with the dawn. */
 const BLACK: Record<DayEndPhase, { opacity: number; seconds: number }> = {
@@ -52,7 +52,7 @@ export const DayEndScreen = ({ summary }: { summary: ReactNode | null }) => {
       {phase === "veil" && (
         <div className="absolute right-4 top-4 hud-desk:bottom-4 hud-desk:top-auto">
           <HudButton kind="secondary" onClick={skip}>
-            {SKIP}
+            {words.skip}
           </HudButton>
         </div>
       )}

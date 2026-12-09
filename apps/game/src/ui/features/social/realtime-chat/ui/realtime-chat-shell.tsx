@@ -1,6 +1,6 @@
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { HudTabs } from "@/ui/design-system/kit/hud-elements";
-import { CHAT_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { useEffect } from "react";
 
 import { useRealtimeChatActions, useRealtimeChatSelector } from "../hooks/use-realtime-chat";
@@ -50,7 +50,7 @@ export function RealtimeChatTabs({ rooms }: { rooms: readonly ChatRoom[] }) {
           label: room.label,
           count: shown(worldZones[room.zoneId]?.unreadCount),
         })),
-        { key: MESSAGES, label: CHAT_WORDS.messages, count: shown(unreadMessages) },
+        { key: MESSAGES, label: words.chat.messages, count: shown(unreadMessages) },
       ]}
       value={tab}
       onChange={(key) => (key === MESSAGES ? actions.showMessages() : actions.showRoom(key))}
@@ -64,7 +64,7 @@ function RealtimeChatOnline() {
   if (online === 0) return null;
   return (
     <span data-online className="shrink-0 text-hud-label tabular-nums text-hud-cue">
-      {online} {CHAT_WORDS.online}
+      {online} {words.chat.online}
     </span>
   );
 }

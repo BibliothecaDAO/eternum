@@ -21,7 +21,7 @@ import {
 import { buildingTierModelPath } from "../structures/building-tiers";
 import { frontierPaintedBuildingPath } from "../structures/frontier-painted-buildings";
 import { REALM_PATHS, realmModelIndex } from "../structures/realm-design";
-import { CASTLE, SLOT_EMPTY } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 export interface BoardBuilding {
   category: BUILDINGS_CATEGORIES_TYPES;
@@ -70,7 +70,7 @@ export function getBuildingDisplayName(
   const buildingType = building.category as BuildingType;
 
   if (buildingType === BuildingType.None) {
-    return SLOT_EMPTY;
+    return words.slotEmpty;
   }
 
   if (buildingType === BuildingType.ResourceAncientFragment) {
@@ -80,9 +80,9 @@ export function getBuildingDisplayName(
   if (buildingType === BuildingType.ResourceLabor) {
     if (!isCentralKeep(building)) return buildingName(BuildingType.ResourceLabor, frontier);
     // The board of a structure whose category is not known yet shows a plain keep.
-    if (building.structureType == null) return CASTLE;
-    const keep = byStructureCategory(KEEP_NAMES, building.structureType, "keep name", CASTLE);
-    if (keep === "realm-castle") return castleLevelToRealmCastle[stage as RealmLevels] ?? CASTLE;
+    if (building.structureType == null) return words.castle;
+    const keep = byStructureCategory(KEEP_NAMES, building.structureType, "keep name", words.castle);
+    if (keep === "realm-castle") return castleLevelToRealmCastle[stage as RealmLevels] ?? words.castle;
     return keep === "village" ? villageLabel : keep;
   }
 

@@ -6,7 +6,7 @@ import { useSelectedTileDetails } from "@/ui/features/world/components/bottom-ri
 import { HudChatWindow } from "@/ui/features/world/containers/hud-chat-window";
 import { type ReactNode, useCallback, useState } from "react";
 import { EventsCard } from "./events-card";
-import { HUD_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 type Focus = "none" | "chat" | "log";
 
@@ -53,7 +53,7 @@ export const RailFrame = ({
 }) => (
   <aside
     {...HUD_COLUMN_MARK}
-    aria-label={HUD_WORDS.guidedRail}
+    aria-label={words.hud.guidedRail}
     data-hud-rail
     className="pointer-events-none fixed bottom-hud-base right-3 top-hud-header z-hud-rail flex w-hud-column flex-col gap-2"
   >
@@ -71,7 +71,7 @@ export const RailFrame = ({
  * own least size for an item that does not scroll), so a header and a body always show.
  */
 export const TileDetails = ({ children }: { children: ReactNode }) => (
-  <div aria-label={HUD_WORDS.tileDetails} className="flex h-hud-details-least basis-content flex-col">
+  <div aria-label={words.hud.tileDetails} className="flex h-hud-details-least basis-content flex-col">
     <div className="pointer-events-auto flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overflow-x-hidden scrollbar-thin">
       {children}
     </div>

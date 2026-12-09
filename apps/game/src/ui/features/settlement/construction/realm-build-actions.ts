@@ -11,7 +11,7 @@ import {
   resolveConstructionBuildability,
   type ConstructionBuildabilityInput,
 } from "@bibliothecadao/eternum/automation";
-import { CONSTRUCTION_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 type RealmPosition = {
   x: bigint | number;
@@ -141,7 +141,7 @@ const submitRealmBuilding = async (
 
   const base = buildability();
   if (!base.canSubmit) {
-    toast.error(base.reason ?? CONSTRUCTION_WORDS.cannotSubmit);
+    toast.error(base.reason ?? words.construction.cannotSubmit);
     return false;
   }
 
@@ -150,7 +150,7 @@ const submitRealmBuilding = async (
     (spot) => !isPlotInFlight(entityId, spot) && buildability(spot, tileManager).canSubmit,
   );
   if (!plot) {
-    toast.error(CONSTRUCTION_WORDS.noEmptyTiles);
+    toast.error(words.construction.noEmptyTiles);
     return false;
   }
   if (signal?.aborted || !isCurrentGame()) return false;
@@ -163,14 +163,14 @@ const submitRealmBuilding = async (
     return true;
   } catch (error) {
     if (signal?.aborted || !isCurrentGame()) return false;
-    toast.failed(error, CONSTRUCTION_WORDS.buildFailed);
+    toast.failed(error, words.construction.buildFailed);
     return false;
   }
 };
 
 export const buildRealmBuilding = async (options: RealmBuildActionOptions) => {
   if (!options.realmPosition) {
-    toast.error(CONSTRUCTION_WORDS.selectRealmToBuild);
+    toast.error(words.construction.selectRealmToBuild);
     return false;
   }
 

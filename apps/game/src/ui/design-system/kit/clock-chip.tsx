@@ -1,7 +1,7 @@
 import { formatClockTime, formatDate, formatDuration, UNKNOWN, validUnixSeconds } from "@bibliothecadao/types";
 import { AppChip } from "./app-elements";
 import { Pill } from "./pill";
-import { CLOCK_WORDS, LEFT } from "./words";
+import { words } from "./words";
 
 type ClockPrefix = "starts" | "opens" | "entryOpens" | "ends" | "expires" | "closes";
 
@@ -12,7 +12,7 @@ const BEGINS: readonly ClockPrefix[] = ["starts", "opens", "entryOpens"];
 const isWithinADay = (at: number, now: number) => at >= now && at - now < DAY;
 
 const countdown = (prefix: ClockPrefix, seconds: number) =>
-  BEGINS.includes(prefix) ? `${CLOCK_WORDS.in} ${formatDuration(seconds)}` : `${formatDuration(seconds)} ${LEFT}`;
+  BEGINS.includes(prefix) ? `${words.clock.in} ${formatDuration(seconds)}` : `${formatDuration(seconds)} ${words.left}`;
 
 /**
  * The app's one time line (the kit's clock and duration underneath). A moment within a day reads as its local clock
@@ -22,7 +22,7 @@ const countdown = (prefix: ClockPrefix, seconds: number) =>
 export const clockLine = (prefix: ClockPrefix | null, at: number | null | undefined, now: number): string => {
   const valid = validUnixSeconds(at);
   if (prefix === null) return formatDate(valid, now);
-  const word = CLOCK_WORDS[prefix];
+  const word = words.clock[prefix];
   if (valid !== null && isWithinADay(valid, now))
     return `${word} ${clockAt(valid, now)} · ${countdown(prefix, valid - now)}`;
   return `${word} ${clockAt(valid, now)}`;
@@ -48,8 +48,8 @@ export const ClockChip = (moment: ClockMoment) => (
 export const countdownLine = (prefix: ClockPrefix, at: number, now: number): string => {
   const valid = validUnixSeconds(at);
   return valid === null
-    ? `${CLOCK_WORDS[prefix]} ${UNKNOWN}`
-    : `${CLOCK_WORDS[prefix]} ${countdown(prefix, valid - now)}`;
+    ? `${words.clock[prefix]} ${UNKNOWN}`
+    : `${words.clock[prefix]} ${countdown(prefix, valid - now)}`;
 };
 
 export const AppCountdownChip = ({ prefix, at, now }: { prefix: ClockPrefix; at: number; now: number }) => (

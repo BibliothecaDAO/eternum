@@ -1,4 +1,4 @@
-import { STORE_MAKERS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { buildingOutput } from "@/ui/shared/lib/building-output";
 import { buildingMakePicks, getBuildingQuantity, readProductionPercent, realmLearned } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
@@ -79,8 +79,8 @@ export const storeMakerLines = (
   const name = buildingName(category);
   const standing = formatCount(count, name, name.endsWith("s") ? name : `${name}s`);
   const lines =
-    count > 0 ? [each === undefined ? standing : STORE_MAKERS.buildings(standing, formatRate(each * count))] : [];
-  if (resource === ResourcesIds.Labor) lines.push(STORE_MAKERS.castle(formatRate(castleLabor(store, realm, now))));
+    count > 0 ? [each === undefined ? standing : words.storeMakers.buildings(standing, formatRate(each * count))] : [];
+  if (resource === ResourcesIds.Labor) lines.push(words.storeMakers.castle(formatRate(castleLabor(store, realm, now))));
   return lines;
 };
 

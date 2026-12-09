@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { CODE_PURCHASES, type RedeemCodeKind } from "@realms-world/identity";
 
 import { useCopy } from "@/hooks/use-copy";
-import { INVITE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { giftSealShareUrl, type GiftedSealCode } from "../play/gifted-seal-codes";
 import { purchaseSummary } from "./fragment-payment";
@@ -21,7 +21,7 @@ const kindOf = (gift: GiftedSealCode): RedeemCodeKind => gift.kind ?? "seal";
 export const GiftedSealCodesList = ({
   gifts,
   surface,
-  title = SHOP_WORDS.giftedCodesTitle,
+  title = words.shop.giftedCodesTitle,
 }: {
   gifts: readonly GiftedSealCode[];
   surface: GiftedSealCodesSurface;
@@ -29,9 +29,9 @@ export const GiftedSealCodesList = ({
 }) => {
   const { copy, copied: isCopied, failed } = useCopy<string>();
   const renderRow = (gift: GiftedSealCode) => {
-    const label = gift.code ?? (gift.redeemed ? SHOP_WORDS.giftCodeUsed : SHOP_WORDS.gifting);
+    const label = gift.code ?? (gift.redeemed ? words.shop.giftCodeUsed : words.shop.gifting);
     const tone = gift.redeemed ? "good" : "gold";
-    const status = gift.redeemed ? SHOP_WORDS.giftCodeUsed : SHOP_WORDS.giftCodeReady;
+    const status = gift.redeemed ? words.shop.giftCodeUsed : words.shop.giftCodeReady;
     const canShare = !gift.redeemed && gift.code !== null;
     const codeKey = `code:${gift.eventId}`;
     const linkKey = `link:${gift.eventId}`;
@@ -52,10 +52,10 @@ export const GiftedSealCodesList = ({
         {surface.chip(tone, status)}
         {canShare && (
           <span className={actionsClass}>
-            {surface.action("quiet", isCopied(codeKey) ? SHOP_WORDS.copied : SHOP_WORDS.copyCode, () =>
+            {surface.action("quiet", isCopied(codeKey) ? words.shop.copied : words.shop.copyCode, () =>
               copy(codeKey, gift.code!),
             )}
-            {surface.action("secondary", isCopied(linkKey) ? SHOP_WORDS.copied : SHOP_WORDS.copyLink, () =>
+            {surface.action("secondary", isCopied(linkKey) ? words.shop.copied : words.shop.copyLink, () =>
               copy(linkKey, giftSealShareUrl(gift.code!)),
             )}
           </span>
@@ -63,7 +63,7 @@ export const GiftedSealCodesList = ({
       </RowTag>
     );
   };
-  const copyFailed = failed ? surface.notice(INVITE_WORDS.copyFailed) : null;
+  const copyFailed = failed ? surface.notice(words.invite.copyFailed) : null;
 
   if (surface.kind === "hud") {
     return (

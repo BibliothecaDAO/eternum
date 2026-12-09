@@ -3,7 +3,7 @@ import { DEEP_DEPTH } from "@bibliothecadao/eternum";
 import { useGame } from "@/hooks/context/game-context";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { toast } from "@/ui/features/event-feed/notify";
-import { REFILLING, REFILL_FAILED } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import type { DockArmy } from "../hud/dock-armies";
 import { useAccountItemCount } from "../value/shop-items";
@@ -41,12 +41,12 @@ export const ArmyRefill = ({ army }: { army: DockArmy }) => {
       }),
     )
       .then(playOnApplied("army.refill"))
-      .catch((error: unknown) => toast.failed(error, REFILL_FAILED));
+      .catch((error: unknown) => toast.failed(error, words.refillFailed));
   return (
     <HeldItemButton
       item="StaminaRefill"
       press={press}
-      busy={sending ? REFILLING : undefined}
+      busy={sending ? words.refilling : undefined}
       onUse={useRefill}
       onShop={() => openShop?.()}
     />

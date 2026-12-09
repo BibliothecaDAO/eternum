@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { HudButton, HudField, HudWindow, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
-import { CANCEL, STRUCTURE_EDIT_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 type StructureEditPopupProps = {
   currentName: string;
@@ -23,35 +23,35 @@ export const StructureEditPopup = ({ currentName, originalName, onConfirm, onCan
   const renamed = Boolean(originalName) && originalName !== currentName;
 
   return (
-    <HudWindow title={STRUCTURE_EDIT_WORDS.title} size="task" onClose={onCancel}>
+    <HudWindow title={words.structureEdit.title} size="task" onClose={onCancel}>
       <HudWindowFoot>
         <HudButton kind="quiet" onClick={onCancel}>
-          {CANCEL}
+          {words.cancel}
         </HudButton>
         <HudButton kind="primary" disabled={isNameUnchanged || isNameEmpty} onClick={() => onConfirm(trimmedName)}>
-          {STRUCTURE_EDIT_WORDS.save}
+          {words.structureEdit.save}
         </HudButton>
       </HudWindowFoot>
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
-          <span className="text-hud-label text-hud-muted">{STRUCTURE_EDIT_WORDS.nameLabel}</span>
+          <span className="text-hud-label text-hud-muted">{words.structureEdit.nameLabel}</span>
           <div className="flex items-center gap-2">
             <HudField
               value={newName}
-              aria-label={STRUCTURE_EDIT_WORDS.nameField}
-              placeholder={STRUCTURE_EDIT_WORDS.namePlaceholder}
+              aria-label={words.structureEdit.nameField}
+              placeholder={words.structureEdit.namePlaceholder}
               onChange={setNewName}
             />
             {renamed && (
               <HudButton kind="secondary" size="sm" onClick={() => setNewName(originalName)}>
-                {STRUCTURE_EDIT_WORDS.restore}
+                {words.structureEdit.restore}
               </HudButton>
             )}
           </div>
           {renamed && (
-            <span className="text-hud-label text-hud-muted">{STRUCTURE_EDIT_WORDS.originalName(originalName)}</span>
+            <span className="text-hud-label text-hud-muted">{words.structureEdit.originalName(originalName)}</span>
           )}
-          <span className="text-hud-label text-hud-cue">{STRUCTURE_EDIT_WORDS.onlyYou}</span>
+          <span className="text-hud-label text-hud-cue">{words.structureEdit.onlyYou}</span>
         </div>
       </div>
     </HudWindow>

@@ -14,13 +14,13 @@ const SIZES = [
   { name: "desktop", width: 1440, height: 900, scale: 1, phone: false },
 ];
 const FLOW_SIZES = SIZES.filter((size) => size.name !== "s22-chrome");
-const SHOP = wordAt("SHOP_WORDS.title");
+const SHOP = wordAt("shop.title");
 const PAY = "[data-shop-checkout-drawer] .shop-checkout button";
 const ENTRY_MS = 90_000;
 const NOTICE_MS = 15_000;
 const PASSING_NOTICES_GONE = `document.querySelector("[data-triumph-banner]") === null`;
 const SKIP_PRESSES = 2;
-const SKIP_TUTORIAL = wordAt("OPENING_WORDS.skipTutorial");
+const SKIP_TUTORIAL = wordAt("opening.skipTutorial");
 
 const pressSkipTutorial = `(() => {
   const skip = [...document.querySelectorAll("[data-tutorial-dock] button")]
@@ -70,7 +70,7 @@ const pressNamed = (selector, name) => `(() => {
   return Boolean(target);
 })()`;
 
-const tab = (key) => pressNamed('[role="tab"]', wordAt(`SHOP_WORDS.tabs.${key}`));
+const tab = (key) => pressNamed('[role="tab"]', wordAt(`shop.tabs.${key}`));
 
 const OPEN_SHOP = [
   {
@@ -84,7 +84,7 @@ const STANDING = `document.querySelector("[data-daily-quest-chip]")?.dataset.sta
 const QUEST_CARD = { name: "quest-card", act: press("[data-daily-quest-chip]") };
 const collect = (word, standing) => ({
   name: "collected",
-  act: pressNamed("[data-quest-layout] button", wordAt(`DAY_BANNER_WORDS.${word}`)),
+  act: pressNamed("[data-quest-layout] button", wordAt(`dayBanner.${word}`)),
   standing,
 });
 
@@ -102,7 +102,7 @@ const FLOWS = {
     { name: "starknet-wallet", act: press('[data-rail="starknet"]') },
     { name: "another-wallet", act: press('[data-rail="wallet"]') },
     { name: "connect-a-wallet", act: press(PAY) },
-    { name: "back", act: pressNamed("[data-other-wallet-connect] button", wordAt("FRAGMENTS_PAGE_WORDS.goBack")) },
+    { name: "back", act: pressNamed("[data-other-wallet-connect] button", wordAt("fragmentsPage.goBack")) },
     { name: "card", act: press('[data-rail="stripe"]') },
     { name: "card-form", act: press(PAY) },
   ],

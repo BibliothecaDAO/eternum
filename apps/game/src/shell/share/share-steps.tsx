@@ -2,12 +2,12 @@ import "./share-steps.css";
 
 import { useState } from "react";
 
-import { SHARE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { canCopyCard, copyCardImage, saveCardImage, type CardSize } from "@/utils/card-image";
 import { openXPost } from "@/utils/x-post";
 
 /** The order of sharing, said once before the two steps: copy (or save) the image, then post. */
-export const shareHint = () => (canCopyCard() ? SHARE_WORDS.copyHint : SHARE_WORDS.saveHint);
+export const shareHint = () => (canCopyCard() ? words.share.copyHint : words.share.saveHint);
 
 /**
  * Sharing a card, the owner's flow (4 November 2026): 1, `take` puts the card's image on the clipboard (saves it, where
@@ -55,8 +55,8 @@ export const useShareSteps = ({
   return {
     take: () => void take(),
     post,
-    making: state === "making" || !ready ? SHARE_WORDS.making : undefined,
-    posting: ready ? undefined : SHARE_WORDS.making,
+    making: state === "making" || !ready ? words.share.making : undefined,
+    posting: ready ? undefined : words.share.making,
     failed: state === "failed",
     word: takeWord(copies, state === "taken"),
   };
@@ -64,7 +64,7 @@ export const useShareSteps = ({
 
 /** The first step's word: copy or save, then copied or saved once done. */
 const takeWord = (copies: boolean, taken: boolean) =>
-  copies ? (taken ? SHARE_WORDS.copied : SHARE_WORDS.copy) : taken ? SHARE_WORDS.saved : SHARE_WORDS.save;
+  copies ? (taken ? words.share.copied : words.share.copy) : taken ? words.share.saved : words.share.save;
 
 /** A step's number at the start of its button. */
 export const StepNumber = ({ number }: { number: number }) => (

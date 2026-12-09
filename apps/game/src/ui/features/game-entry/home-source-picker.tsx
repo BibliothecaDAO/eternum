@@ -18,13 +18,7 @@ import { mintedResourceMeaning, orderMeaning } from "@/ui/design-system/icon-mea
 import { AppTabs } from "@/ui/design-system/kit/app-elements";
 import { CardGrid, HudLoading } from "@/ui/design-system/kit/hud-elements";
 import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
-import {
-  ASPECT_STEP_WORDS,
-  HELD_REALMS_UNREADABLE,
-  HOME_STEP_WORDS,
-  TRY_AGAIN,
-  numberedRealm,
-} from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { HomeArt } from "@/ui/shared/components/home-art";
 
 const DESKTOP_VAULT_MAX = 9;
@@ -46,17 +40,17 @@ export function EntryModeSwitch({
   return (
     <div className="flex flex-col items-center gap-2" data-entry-mode-switch>
       <AppTabs
-        label={HOME_STEP_WORDS.title}
+        label={words.homeStep.title}
         value={playingFree ? "free" : "realm"}
         disabled={disabled}
         onChange={onChange}
         tabs={[
-          { key: "realm", label: HOME_STEP_WORDS.myRealmTab(heldCount) },
-          { key: "free", label: HOME_STEP_WORDS.playFreeTab },
+          { key: "realm", label: words.homeStep.myRealmTab(heldCount) },
+          { key: "free", label: words.homeStep.playFreeTab },
         ]}
       />
       {playingFree && questBonus !== null && questBonus.full > 0 && (
-        <p className="home-picker__free-note text-center">{HOME_STEP_WORDS.playFreeNote(questBonus.full)}</p>
+        <p className="home-picker__free-note text-center">{words.homeStep.playFreeNote(questBonus.full)}</p>
       )}
     </div>
   );
@@ -96,19 +90,19 @@ export function HomeSourcePicker({
   const showChoices = registered === null && (choices.length > 1 || choices.some(isTaken));
   const splitDesktop = desktop && showChoices && picked !== undefined;
   return (
-    <section data-home-picker className="home-picker" aria-label={HOME_STEP_WORDS.title}>
+    <section data-home-picker className="home-picker" aria-label={words.homeStep.title}>
       {!splitDesktop && (
         <header className="home-picker__top">
           <div className="home-picker__titles">
-            <h2>{HOME_STEP_WORDS.title}</h2>
+            <h2>{words.homeStep.title}</h2>
             {registered === null && choices.length > 0 && (
-              <p className="home-picker__subtitle">{HOME_STEP_WORDS.pickForBonus(choices.length)}</p>
+              <p className="home-picker__subtitle">{words.homeStep.pickForBonus(choices.length)}</p>
             )}
           </div>
           {registered === null && choices.length > 0 && (
             <span className="home-picker__owned">
               <Icon name="realm" size={18} />
-              {HOME_STEP_WORDS.count(choices.length)}
+              {words.homeStep.count(choices.length)}
             </span>
           )}
         </header>
@@ -131,15 +125,15 @@ export function HomeSourcePicker({
         ) : (
           <>
             <div className="home-picker__waiting">
-              <HudLoading line={HOME_STEP_WORDS.loading} />
+              <HudLoading line={words.homeStep.loading} />
             </div>
             {action && <div className="home-picker__action">{action}</div>}
           </>
         )}
         {showChoices && (
           <Choices
-            title={splitDesktop ? HOME_STEP_WORDS.title : undefined}
-            stripLabel={HOME_STEP_WORDS.title}
+            title={splitDesktop ? words.homeStep.title : undefined}
+            stripLabel={words.homeStep.title}
             choices={choices}
             value={value}
             onChange={onChange}
@@ -150,7 +144,7 @@ export function HomeSourcePicker({
       </div>
       {registered === null && sources.ready && sources.wallet === null && choices.length > 0 && <LinkWallet />}
       {registered === null && sources.realmsUnreadable && (
-        <Unreadable line={HELD_REALMS_UNREADABLE} retry={sources.realmsUnreadable} />
+        <Unreadable line={words.heldRealmsUnreadable} retry={sources.realmsUnreadable} />
       )}
     </section>
   );
@@ -209,7 +203,7 @@ function Featured({
     <div className="home-picker__featured" data-kind="realm" style={aspectStyle}>
       {split && (
         <div className="home-picker__selected-head">
-          <span className="home-picker__eyebrow">{HOME_STEP_WORDS.selectedRealm}</span>
+          <span className="home-picker__eyebrow">{words.homeStep.selectedRealm}</span>
           <span className="home-picker__order-pill">
             <OrderEmblem order={choice.order} size={18} />
             {entry.orderName}
@@ -233,11 +227,11 @@ function Featured({
           <div className="home-picker__meta">
             {split ? (
               <span>
-                {`${HOME_STEP_WORDS.realm(choice.realmId)}`}
+                {`${words.homeStep.realm(choice.realmId)}`}
                 {aspect !== null && (
                   <>
                     {" · "}
-                    <span className="home-picker__aspect-label">{ASPECT_STEP_WORDS.aspectOf(aspectName(aspect))}</span>
+                    <span className="home-picker__aspect-label">{words.aspectStep.aspectOf(aspectName(aspect))}</span>
                   </>
                 )}
               </span>
@@ -258,14 +252,14 @@ function Featured({
           </div>
           {choice.resources.length > 0 && <Resources resources={choice.resources} />}
           {choice.wonder && <Wonder wonder={choice.wonder} />}
-          {locked && <p className="home-picker__sub">{HOME_STEP_WORDS.registered}</p>}
+          {locked && <p className="home-picker__sub">{words.homeStep.registered}</p>}
         </div>
       </div>
       {bonusPercent > 0 && (
         <div className="home-picker__bonus">
           <span className="home-picker__bonus-value">
             <Icon name="reward" size={18} />
-            {HOME_STEP_WORDS.questBonus(bonusPercent)}
+            {words.homeStep.questBonus(bonusPercent)}
           </span>
         </div>
       )}
@@ -274,7 +268,7 @@ function Featured({
   );
 }
 
-const choiceLabel = (choice: Choice) => numberedRealm(choice.realmId, choice.name);
+const choiceLabel = (choice: Choice) => words.numberedRealm(choice.realmId, choice.name);
 
 const aspectCountsOf = (choices: readonly Choice[]) =>
   aspects
@@ -319,11 +313,11 @@ function Choices({
       <div className="home-picker__vault-head">
         {title ? (
           <div className="home-picker__titles">
-            <h2>{HOME_STEP_WORDS.title}</h2>
-            <p className="home-picker__subtitle">{HOME_STEP_WORDS.orderDecidesAspect(choices.length)}</p>
+            <h2>{words.homeStep.title}</h2>
+            <p className="home-picker__subtitle">{words.homeStep.orderDecidesAspect(choices.length)}</p>
           </div>
         ) : (
-          <span className="home-picker__eyebrow">{HOME_STEP_WORDS.yourRealmsCount(choices.length)}</span>
+          <span className="home-picker__eyebrow">{words.homeStep.yourRealmsCount(choices.length)}</span>
         )}
         {inlineVault && <SearchBox count={choices.length} iconSize={18} value={query} onChange={setQuery} />}
       </div>
@@ -336,7 +330,7 @@ function Choices({
         />
       )}
       {shown.length === 0 ? (
-        <p className="home-picker__sub">{HOME_STEP_WORDS.noMatch}</p>
+        <p className="home-picker__sub">{words.homeStep.noMatch}</p>
       ) : (
         <CardGrid as="div" className="home-picker__strip" role="group" aria-label={stripLabel}>
           {shown.map((choice) => (
@@ -358,7 +352,7 @@ function Choices({
               disabled={disabled}
             >
               <Icon name="search" size={24} />
-              {HOME_STEP_WORDS.all(choices.length)}
+              {words.homeStep.all(choices.length)}
             </button>
           )}
         </CardGrid>
@@ -384,8 +378,8 @@ const SearchBox = ({
     <input
       type="search"
       value={value}
-      placeholder={HOME_STEP_WORDS.search(count)}
-      aria-label={HOME_STEP_WORDS.search(count)}
+      placeholder={words.homeStep.search(count)}
+      aria-label={words.homeStep.search(count)}
       onChange={(event) => onChange(event.target.value)}
     />
   </label>
@@ -402,14 +396,14 @@ const AspectFilters = ({
   chosen: AspectId | null;
   onChoose: (aspect: AspectId | null) => void;
 }) => (
-  <div className="home-picker__filters" role="group" aria-label={ASPECT_STEP_WORDS.filterByAspect}>
+  <div className="home-picker__filters" role="group" aria-label={words.aspectStep.filterByAspect}>
     <button
       type="button"
       className="app-tabs__tab home-picker__filter"
       aria-pressed={chosen === null}
       onClick={() => onChoose(null)}
     >
-      {HOME_STEP_WORDS.filterAll(total)}
+      {words.homeStep.filterAll(total)}
     </button>
     {counts.map(({ id, name, count }) => (
       <button
@@ -421,7 +415,7 @@ const AspectFilters = ({
         onClick={() => onChoose(chosen === id ? null : id)}
       >
         <AspectMark aspect={id} size={16} decorative />
-        {HOME_STEP_WORDS.filterAspect(name, count)}
+        {words.homeStep.filterAspect(name, count)}
       </button>
     ))}
   </div>
@@ -450,7 +444,7 @@ function AllChoices({
         <AspectFilters total={realms} counts={countsByAspect} chosen={aspectFilter} onChoose={setAspectFilter} />
       )}
       {found.length === 0 ? (
-        <p className="home-picker__sub">{HOME_STEP_WORDS.noMatch}</p>
+        <p className="home-picker__sub">{words.homeStep.noMatch}</p>
       ) : (
         <CardGrid as="div" className="home-picker__grid">
           {found.map((choice) => (
@@ -536,7 +530,7 @@ function ChoiceButton({
         </span>
         {(desktop || traits) && <span className="home-picker__id">{`#${choice.realmId}`}</span>}
       </span>
-      {isTaken(choice) && <span className="home-picker__id">{HOME_STEP_WORDS.taken}</span>}
+      {isTaken(choice) && <span className="home-picker__id">{words.homeStep.taken}</span>}
       {traits && (choice.resources.length > 0 || choice.wonder) && (
         <span className="home-picker__traits">
           <Resources resources={choice.resources} />
@@ -574,8 +568,8 @@ function FreeHome({ unlinked, action }: { unlinked: boolean; action?: ReactNode 
           <HomeArt icon="realm" size={64} />
         </div>
         <div className="home-picker__about">
-          <h3>{HOME_STEP_WORDS.freeHome}</h3>
-          <p className="home-picker__sub">{HOME_STEP_WORDS.freeHomeLine}</p>
+          <h3>{words.homeStep.freeHome}</h3>
+          <p className="home-picker__sub">{words.homeStep.freeHomeLine}</p>
           {unlinked && <LinkWallet />}
         </div>
       </div>
@@ -593,7 +587,7 @@ function LinkWallet() {
       className="home-picker__link"
       onClick={() => navigate(linkWalletHref(returnPathOf(location)))}
     >
-      {HOME_STEP_WORDS.linkWallet}
+      {words.homeStep.linkWallet}
     </button>
   );
 }
@@ -602,7 +596,7 @@ const Unreadable = ({ line, retry }: { line: string; retry: () => void }) => (
   <p className="home-picker__notice" role="status">
     {line}
     <button type="button" className="home-picker__link" onClick={retry}>
-      {TRY_AGAIN}
+      {words.tryAgain}
     </button>
   </p>
 );

@@ -10,7 +10,7 @@ vi.mock("@/ui/features/economy/transfers/transfer-window", () => ({ openTransfer
 vi.mock("@/ui/features/settlement/production/production-modal", () => ({ ProductionModal: () => null }));
 
 import { ResourceChip } from "./resource-chip";
-import { RESOURCE_TABLE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /** A holding with 5 of the resource on hand, producing nothing. */
 const holding = { balance: 5_000_000_000, hasReachedMaxCapacity: false, amountProduced: 0n };
@@ -43,6 +43,6 @@ afterEach(() => {
 
 describe("a resource chip's actions", () => {
   it("name the resource they act on: Transfer, and no Burn", () => {
-    expect(renderChip(ResourcesIds.Wood)).toEqual([RESOURCE_TABLE_WORDS.transferResource("Wood")]);
+    expect(renderChip(ResourcesIds.Wood)).toEqual([words.resourceTable.transferResource("Wood")]);
   });
 });

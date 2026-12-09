@@ -42,7 +42,7 @@ vi.mock("@/ui/modules/identity/passkey", () => ({
 }));
 
 import type { SeasonRewardState } from "../value/season-reward-context";
-import { SEASON_REWARD_WORDS, SHOP_WORDS, TRANSACTION, WALLET_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { formatDate, formatDuration } from "@bibliothecadao/types";
 import { shortAddress } from "@/ui/design-system/kit/address";
 
@@ -105,17 +105,17 @@ afterEach(async () => {
 it("shows a linked wallet, the co-signer's hold on a replacement, and a player with none the two ways to one: make or link", async () => {
   const linked = await mount("0x04a1000000000000000000000000000000000000000000000000000000009c2e");
   expect(linked.textContent).toContain("0x04a1…9c2e");
-  expect(linked.textContent).toContain(WALLET_WORDS.prizesGoHere);
+  expect(linked.textContent).toContain(words.wallet.prizesGoHere);
   // Linking is the wallet and the emailed code, and nothing after them.
   expect([...linked.querySelectorAll("ol > li")].map((step) => step.textContent)).toEqual(["Wallet", "Email code"]);
   // The hours come from the co-signer's own constant (packages/value-ledger/src/payout-wallet.ts).
-  expect(linked.textContent).toContain(WALLET_WORDS.newWalletPaidAfter(24));
+  expect(linked.textContent).toContain(words.wallet.newWalletPaidAfter(24));
   const order = [
     "0x04a1…9c2e",
-    WALLET_WORDS.prizesGoHere,
-    WALLET_WORDS.replace,
-    WALLET_WORDS.unlink,
-    WALLET_WORDS.newWalletPaidAfter(24),
+    words.wallet.prizesGoHere,
+    words.wallet.replace,
+    words.wallet.unlink,
+    words.wallet.newWalletPaidAfter(24),
   ];
   const at = order.map((word) => linked.textContent!.indexOf(word));
   expect(at.every((index) => index >= 0)).toBe(true);
@@ -131,8 +131,8 @@ it("shows a linked wallet, the co-signer's hold on a replacement, and a player w
   });
   vi.spyOn(identityClient, "readDefaultWallet").mockResolvedValue(null);
   const none = await mount(null);
-  expect(none.textContent).toContain(WALLET_WORDS.createWallet);
-  expect(none.textContent).toContain(WALLET_WORDS.haveOne);
+  expect(none.textContent).toContain(words.wallet.createWallet);
+  expect(none.textContent).toContain(words.wallet.haveOne);
   expect(none.textContent).toContain(STARKNET_WALLET_NAMES);
   expect(none.textContent).not.toContain("I need one");
 });
@@ -144,17 +144,17 @@ it("copies the linked wallet's full address from its card, beside Ready, and say
   try {
     const linked = await mount(address);
     const card = linked.querySelector("[data-copy-address]")!.parentElement!.parentElement!;
-    expect(card.textContent).toBe(`${shortAddress(address)}${WALLET_WORDS.canReceive}`);
+    expect(card.textContent).toBe(`${shortAddress(address)}${words.wallet.canReceive}`);
     const button = () => linked.querySelector<HTMLButtonElement>("[data-copy-address]")!;
-    expect(button().getAttribute("aria-label")).toBe(WALLET_WORDS.copyAddress);
+    expect(button().getAttribute("aria-label")).toBe(words.wallet.copyAddress);
 
     await act(async () => button().click());
     expect(writeText.mock.calls).toEqual([[address]]);
-    expect(button().getAttribute("aria-label")).toBe(SHOP_WORDS.copied);
+    expect(button().getAttribute("aria-label")).toBe(words.shop.copied);
 
     writeText.mockRejectedValueOnce(new Error("denied"));
     await act(async () => button().click());
-    expect(linked.textContent).toContain(WALLET_WORDS.copyAddressFailed);
+    expect(linked.textContent).toContain(words.wallet.copyAddressFailed);
   } finally {
     Reflect.deleteProperty(navigator, "clipboard");
   }
@@ -190,7 +190,7 @@ it("links a wallet with its SIWS proof and the emailed code, through the service
   const panel = await mount(null, onChanged);
 
   await act(async () =>
-    [...panel.querySelectorAll("button")].find((button) => button.textContent?.includes(WALLET_WORDS.haveOne))!.click(),
+    [...panel.querySelectorAll("button")].find((button) => button.textContent?.includes(words.wallet.haveOne))!.click(),
   );
   const pick = await vi.waitFor(() => screenButton(panel, "Pick wallet"));
   await act(async () => pick.click());
@@ -217,8 +217,8 @@ it("offers no wallet to link inside the iOS app, where none can open: the Realms
   });
   vi.spyOn(identityClient, "readDefaultWallet").mockResolvedValue(null);
   const none = await mount(null);
-  expect(none.textContent).toContain(WALLET_WORDS.createWallet);
-  expect(none.textContent).not.toContain(WALLET_WORDS.haveOne);
+  expect(none.textContent).toContain(words.wallet.createWallet);
+  expect(none.textContent).not.toContain(words.wallet.haveOne);
 });
 
 it("creates a default passkey wallet, asks for an emailed code when required, and reports passkey cancellation", async () => {
@@ -246,8 +246,8 @@ it("creates a default passkey wallet, asks for an emailed code when required, an
   const onChanged = vi.fn();
   const panel = await mount(null, onChanged);
 
-  await press(panel, WALLET_WORDS.createWallet);
-  expect(panel.textContent).toContain(WALLET_WORDS.codeSentTo);
+  await press(panel, words.wallet.createWallet);
+  expect(panel.textContent).toContain(words.wallet.codeSentTo);
   await typeCode(panel, "123456");
   expect(create).toHaveBeenLastCalledWith({ passkey: { credentialId: "cred", publicKey: "spki" }, code: "123456" });
   expect(onChanged).toHaveBeenCalledOnce();
@@ -261,7 +261,7 @@ it("creates a default passkey wallet, asks for an emailed code when required, an
   });
   passkeys.create.mockRejectedValueOnce(new DOMException("cancelled", "NotAllowedError"));
   const retryPanel = await mount(null);
-  await press(retryPanel, WALLET_WORDS.createWallet);
+  await press(retryPanel, words.wallet.createWallet);
   expect(retryPanel.textContent).toContain("Passkey");
 });
 
@@ -281,12 +281,12 @@ it("renders waiting, queued, and paid season reward banners inside the existing 
   };
   const waiting = await mount(null, () => {}, waitingReward);
   expect(waiting.querySelector('[data-reward-banner="waiting"]')?.textContent).toContain(
-    SEASON_REWARD_WORDS.waitingBadge("1,420.5"),
+    words.seasonReward.waitingBadge("1,420.5"),
   );
   expect(waiting.textContent).toContain(formatDuration(5 * 86_400));
-  expect(waiting.textContent).toContain(SEASON_REWARD_WORDS.waitingPanelNote("1,420.5", formatDate(deadline)));
+  expect(waiting.textContent).toContain(words.seasonReward.waitingPanelNote("1,420.5", formatDate(deadline)));
   expect(waiting.querySelector('[data-reward-banner="waiting"]')?.textContent).toContain(
-    WALLET_WORDS.newWalletWaits(24),
+    words.wallet.newWalletWaits(24),
   );
 
   const sendingReward: SeasonRewardState = {
@@ -303,9 +303,9 @@ it("renders waiting, queued, and paid season reward banners inside the existing 
   };
   const sending = await mount(wallet, () => {}, sendingReward);
   expect(sending.querySelector('[data-reward-banner="sending"]')?.textContent).toContain(
-    SEASON_REWARD_WORDS.sendingTitle,
+    words.seasonReward.sendingTitle,
   );
-  expect(sending.textContent).toContain(SEASON_REWARD_WORDS.sendingBody("1,420.5", shortAddress(wallet)));
+  expect(sending.textContent).toContain(words.seasonReward.sendingBody("1,420.5", shortAddress(wallet)));
 
   const paidReward: SeasonRewardState = {
     status: "paid",
@@ -319,10 +319,10 @@ it("renders waiting, queued, and paid season reward banners inside the existing 
   };
   const paid = await mount(wallet, () => {}, paidReward);
   expect(paid.querySelector('[data-reward-banner="paid"]')?.textContent).toContain(
-    SEASON_REWARD_WORDS.paidTitle("1,420.5"),
+    words.seasonReward.paidTitle("1,420.5"),
   );
-  expect(paid.textContent).toContain(SEASON_REWARD_WORDS.paidChip);
-  expect(paid.textContent).toContain(TRANSACTION);
+  expect(paid.textContent).toContain(words.seasonReward.paidChip);
+  expect(paid.textContent).toContain(words.transaction);
 });
 
 it("lays a Realms wallet out as the owner picked: card, prizes, funds, Replace and Unlink, lost passkey, the one-line note", async () => {
@@ -343,16 +343,16 @@ it("lays a Realms wallet out as the owner picked: card, prizes, funds, Replace a
   });
   const panel = await mount(realmsWallet);
   const order = [
-    WALLET_WORDS.realmsWallet,
-    WALLET_WORDS.prizesGoHere,
+    words.wallet.realmsWallet,
+    words.wallet.prizesGoHere,
     "[funds]",
-    WALLET_WORDS.replace,
-    WALLET_WORDS.unlink,
+    words.wallet.replace,
+    words.wallet.unlink,
     "[recovery]",
-    WALLET_WORDS.newWalletPaidAfter(24),
+    words.wallet.newWalletPaidAfter(24),
   ];
   const at = order.map((word) => panel.textContent!.indexOf(word));
   expect(at.every((index) => index >= 0)).toBe(true);
   expect(at).toEqual([...at].sort((a, b) => a - b));
-  expect(panel.textContent).not.toContain(WALLET_WORDS.newWalletWaits(24));
+  expect(panel.textContent).not.toContain(words.wallet.newWalletWaits(24));
 });

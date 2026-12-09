@@ -16,21 +16,7 @@ import {
   HudWindowFoot,
 } from "@/ui/design-system/kit/hud-elements";
 import { AmountRange } from "../amount-range";
-import {
-  ARMY,
-  CANCEL,
-  CLOSE,
-  OATH_PICK,
-  RELIC_WORDS,
-  TRANSFER_TROOPS,
-  DEEP_WORDS,
-  MOVE,
-  SLOT_ADD,
-  SLOT_EMPTY,
-  UNDEFENDED,
-  YOU,
-  type TroopFigures,
-} from "@/ui/design-system/kit/words";
+import { words, type TroopFigures } from "@/ui/design-system/kit/words";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -208,7 +194,7 @@ export const DeepSiteView = ({
     picking && !paused
       ? ((picking.kind === "withdraw" ? orders?.withdraw : orders?.guard) ?? picking.transfer)
       : undefined;
-  const place = ring === 0 ? DEEP_WORDS.tag.heart : DEEP_WORDS.tag.ring(ring);
+  const place = ring === 0 ? words.deep.tag.heart : words.deep.tag.ring(ring);
   return (
     <HudSheet
       label={name}
@@ -247,7 +233,7 @@ export const DeepSiteView = ({
         )}
         {rates && guard.kind === "taken" && (
           <p data-deep-day-end className="deep-day-end-warn">
-            {DEEP_WORDS.dayEndPoison} · <b>{DEEP_WORDS.dayEndLost}</b>
+            {words.deep.dayEndPoison} · <b>{words.deep.dayEndLost}</b>
           </p>
         )}
       </div>
@@ -267,7 +253,7 @@ const DeepTitle = ({ site, name, guard }: { site: DeepSiteProps["site"]; name: s
       {guard.kind === "taken" && (
         <span data-deep-holder data-side={guard.side} className="deep-title__holder">
           <AspectMark aspect={guard.aspectId} size={13} decorative />
-          <span className="deep-title__side">{DEEP_WORDS.side[guard.side]}</span>
+          <span className="deep-title__side">{words.deep.side[guard.side]}</span>
           <span>
             ·{" "}
             <HudAspectName as="strong" aspect={guard.aspectId}>
@@ -315,11 +301,11 @@ const RateStrip = ({ rates, guard }: { rates: DeepRates; guard: DeepGuard }) => 
               ·
             </span>
           )}
-          <span data-rate={rate.kind} data-tip={DEEP_WORDS.kinds[rate.kind]} className="deep-rate">
+          <span data-rate={rate.kind} data-tip={words.deep.kinds[rate.kind]} className="deep-rate">
             <Icon name={RATE_ICONS[rate.kind]} size={15} />
             <b>{`+${formatExact(rate.amount)}`}</b>
-            <i>{DEEP_WORDS.perTick(cadenceOf(rates))}</i>
-            {rate.kind === "bar" && rates.bar && <i>{`· ${DEEP_WORDS.bar(rates.bar.charge, rates.bar.threshold)}`}</i>}
+            <i>{words.deep.perTick(cadenceOf(rates))}</i>
+            {rate.kind === "bar" && rates.bar && <i>{`· ${words.deep.bar(rates.bar.charge, rates.bar.threshold)}`}</i>}
           </span>
         </Fragment>
       ))}
@@ -337,12 +323,12 @@ const GloryWon = ({ rates, guard }: { rates: DeepRates; guard: Taken }) => {
   const share = viewerShare(guard);
   const tip =
     share > 0
-      ? DEEP_WORDS.gloryTip(Math.round(rates.glory * share) / 100, cadenceOf(rates), share)
-      : DEEP_WORDS.gloryIdleTip;
+      ? words.deep.gloryTip(Math.round(rates.glory * share) / 100, cadenceOf(rates), share)
+      : words.deep.gloryIdleTip;
   return (
     <span data-deep-glory-won data-tip={tip} className="deep-glory-won">
       <Icon name="crown" size={13} />
-      {DEEP_WORDS.glory(guard.gloryWon)}
+      {words.deep.glory(guard.gloryWon)}
     </span>
   );
 };
@@ -371,10 +357,10 @@ const GuardRow = ({
   const filled = guard.kind === "beast" ? 1 : held.length;
   const cue =
     guard.kind === "taken" && held.length === 0
-      ? UNDEFENDED
+      ? words.undefended
       : guard.kind === "taken" && guard.side === "rival"
-        ? DEEP_WORDS.slotOrder.seize
-        : DEEP_WORDS.slotOrder.cue;
+        ? words.deep.slotOrder.seize
+        : words.deep.slotOrder.cue;
   const occupied = new Set(held.map((slot) => slot.slot));
   const emptySlots =
     guard.kind === "taken"
@@ -387,7 +373,7 @@ const GuardRow = ({
   return (
     <div data-deep-guards className="deep-guards">
       <div className="deep-guards__head">
-        <span>{DEEP_WORDS.guardCount(filled, SLOTS)}</span>
+        <span>{words.deep.guardCount(filled, SLOTS)}</span>
         <span className="deep-guards__cue">{cue}</span>
       </div>
       <div className="deep-guards__row">
@@ -417,7 +403,7 @@ const GuardRow = ({
       </div>
       {showUndefended && (
         <p data-deep-undefended className="deep-guards__undefended">
-          {DEEP_WORDS.undefendedLine}
+          {words.deep.undefendedLine}
         </p>
       )}
     </div>
@@ -466,12 +452,12 @@ const BeastTile = ({
   return (
     <Tile
       onPress={undefined}
-      tip={DEEP_WORDS.beastTip(DEEP_BEASTS[site].name, combatMarkOf(guard.category).label)}
+      tip={words.deep.beastTip(DEEP_BEASTS[site].name, combatMarkOf(guard.category).label)}
       className="deep-tile"
       data-deep-beast=""
       data-first=""
     >
-      <span className="deep-tile__first">{DEEP_WORDS.slotOrder.first}</span>
+      <span className="deep-tile__first">{words.deep.slotOrder.first}</span>
       <UnitDetailsTrigger
         openOnClick
         subject={{
@@ -509,9 +495,9 @@ const GuardTile = ({
   onReinforce: (() => void) | undefined;
   onWithdraw: (() => void) | undefined;
 }) => {
-  const ownerName = slot.side === "own" ? YOU : slot.ownerName;
+  const ownerName = slot.side === "own" ? words.you : slot.ownerName;
   const cadence = rates ? cadenceOf(rates) : "";
-  const drain = rates ? DEEP_WORDS.slotDrain(slot.drain, cadence) : undefined;
+  const drain = rates ? words.deep.slotDrain(slot.drain, cadence) : undefined;
   const gloryRate = rates && rates.glory > 0 && slot.share > 0 ? Math.round(rates.glory * slot.share) / 100 : undefined;
   const art = troopMeaning(slot.troops);
   const troopName = frontierTroopName(slot.troops.category) ?? ownerName;
@@ -530,7 +516,7 @@ const GuardTile = ({
                   onReinforce();
                 }}
               >
-                {DEEP_WORDS.reinforceShort}
+                {words.deep.reinforceShort}
               </HudButton>
             )}
             {onWithdraw && (
@@ -543,7 +529,7 @@ const GuardTile = ({
                   onWithdraw();
                 }}
               >
-                {DEEP_WORDS.withdraw}
+                {words.deep.withdraw}
               </HudButton>
             )}
           </>
@@ -565,7 +551,7 @@ const GuardTile = ({
         relics: slot.relics,
         occupiedOwnSlot: slot.side === "own",
         deepPoison: rates && drain ? { base: rates.baseDrain, rate: drain } : undefined,
-        share: DEEP_WORDS.slotShare(slot.share, gloryRate, cadence),
+        share: words.deep.slotShare(slot.share, gloryRate, cadence),
         timeLeft: slot.timeLeft,
         actions,
       }}
@@ -577,7 +563,7 @@ const GuardTile = ({
         data-first={first || undefined}
         className="ui-pick deep-tile"
       >
-        {first && <span className="deep-tile__first">{DEEP_WORDS.slotOrder.first}</span>}
+        {first && <span className="deep-tile__first">{words.deep.slotOrder.first}</span>}
         <span className="deep-tile__portrait">
           <Icon name={art} size={32} className="size-full" />
           <BeastMarkBadge category={slot.troops.category} />
@@ -587,7 +573,7 @@ const GuardTile = ({
           {ownerName}
         </HudAspectName>
         {drain && <span className="deep-tile__drain">{drain}</span>}
-        {onReinforce && <span className="deep-tile__action">{DEEP_WORDS.reinforceShort}</span>}
+        {onReinforce && <span className="deep-tile__action">{words.deep.reinforceShort}</span>}
       </span>
     </UnitDetailsTrigger>
   );
@@ -595,12 +581,12 @@ const GuardTile = ({
 
 const emptyTip = (guard: DeepGuard) =>
   guard.kind !== "taken"
-    ? SLOT_EMPTY
+    ? words.slotEmpty
     : !guard.mayAdd
-      ? DEEP_WORDS.ownerOnly
+      ? words.deep.ownerOnly
       : guard.alliesMayGuard
-        ? DEEP_WORDS.openSlotTip(aspectName(guard.aspectId))
-        : DEEP_WORDS.openOwnerSlotTip;
+        ? words.deep.openSlotTip(aspectName(guard.aspectId))
+        : words.deep.openOwnerSlotTip;
 
 const EmptyTile = ({
   guard,
@@ -616,20 +602,20 @@ const EmptyTile = ({
       <button
         type="button"
         disabled
-        data-tip={DEEP_WORDS.oneSlotPerPlayer}
-        aria-label={`${SLOT_ADD} · ${DEEP_WORDS.oneSlotPerPlayer}`}
+        data-tip={words.deep.oneSlotPerPlayer}
+        aria-label={`${words.slotAdd} · ${words.deep.oneSlotPerPlayer}`}
         className="deep-tile"
         data-empty="disabled"
       >
         <Icon name="plus" size={14} />
-        <span className="deep-tile__empty">{SLOT_ADD}</span>
+        <span className="deep-tile__empty">{words.slotAdd}</span>
       </button>
     );
   }
   return (
     <Tile onPress={onAdd} tip={emptyTip(guard)} className="deep-tile" data-empty={onAdd ? "add" : "empty"}>
       {onAdd && <Icon name="plus" size={14} />}
-      <span className="deep-tile__empty">{onAdd ? SLOT_ADD : SLOT_EMPTY}</span>
+      <span className="deep-tile__empty">{onAdd ? words.slotAdd : words.slotEmpty}</span>
     </Tile>
   );
 };
@@ -663,14 +649,14 @@ const FightPreview = ({
   return (
     <FightArena
       ours={{
-        label: ARMY,
+        label: words.army,
         mark: <Icon name={attackerArt} size={96} className="size-full" />,
         before: fight.army,
         kept: result && fight.army - result.troopsLost,
         combatCategory: fight.attackerTroops.category,
         details: {
           role: "player",
-          name: frontierTroopName(fight.attackerTroops.category) ?? ARMY,
+          name: frontierTroopName(fight.attackerTroops.category) ?? words.army,
           art: attackerArt,
           category: fight.attackerTroops.category,
           strength: fight.army,
@@ -730,33 +716,33 @@ const TransferPicker = ({
   const noTroops =
     source.count === 0
       ? withdrawing
-        ? TRANSFER_TROOPS.slot
-        : TRANSFER_TROOPS.army
+        ? words.transferTroops.slot
+        : words.transferTroops.army
       : withdrawing && target.count === 0
         ? armyLabel
         : null;
   const troop = frontierTroopName(picking.troops.category);
   const label = withdrawing
-    ? DEEP_WORDS.withdraw
+    ? words.deep.withdraw
     : reinforce
-      ? DEEP_WORDS.reinforceWith(troop)
-      : DEEP_WORDS.guardWith(troop);
+      ? words.deep.reinforceWith(troop)
+      : words.deep.guardWith(troop);
   const verb = withdrawing
-    ? DEEP_WORDS.withdrawAmount(sent)
+    ? words.deep.withdrawAmount(sent)
     : reinforce
-      ? DEEP_WORDS.reinforceAmount(sent)
-      : DEEP_WORDS.guardAmount(sent);
+      ? words.deep.reinforceAmount(sent)
+      : words.deep.guardAmount(sent);
   const question = withdrawing
-    ? DEEP_WORDS.withdrawQuestion(sent)
+    ? words.deep.withdrawQuestion(sent)
     : reinforce
-      ? DEEP_WORDS.reinforceQuestion(sent)
-      : DEEP_WORDS.guardQuestion(sent);
+      ? words.deep.reinforceQuestion(sent)
+      : words.deep.guardQuestion(sent);
   const lead = sourceEnds
     ? withdrawing
       ? lastGuard
-        ? DEEP_WORDS.lastSlotEmpties
-        : DEEP_WORDS.slotEmpties
-      : DEEP_WORDS.armyEnds
+        ? words.deep.lastSlotEmpties
+        : words.deep.slotEmpties
+      : words.deep.armyEnds
     : undefined;
 
   const reinforceLine = reinforce && sourceEnds ? reinforceNotice(target.loadout, ends, lastGuard) : null;
@@ -766,7 +752,7 @@ const TransferPicker = ({
       ? sourceEnds
         ? guardRelics
         : hasSlotLoadout(source.loadout)
-          ? DEEP_WORDS.onlyTroops
+          ? words.deep.onlyTroops
           : undefined
       : undefined;
   useEffect(() => {
@@ -807,19 +793,21 @@ const TransferPicker = ({
       setRefusal(
         latest && signature(latest) !== review ? transferChange(outcome, latest, sent, withdrawing) : (notice ?? null),
       );
-      if (!notice) handleTransferFailure(error, DEEP_WORDS.orderFailed, onCancel);
+      if (!notice) handleTransferFailure(error, words.deep.orderFailed, onCancel);
     } finally {
       setSending(false);
     }
   };
-  const unavailable = taken ? DEEP_WORDS.slotTaken : noTroops && TRANSFER_TROOPS.noTroops(noTroops, refusal !== null);
+  const unavailable = taken
+    ? words.deep.slotTaken
+    : noTroops && words.transferTroops.noTroops(noTroops, refusal !== null);
   if (unavailable && !sending)
     return (
       <>
         <HudNotice tone="warn" line={unavailable} />
         <HudWindowFoot>
           <HudButton kind="quiet" onClick={onCancel}>
-            {taken ? CANCEL : CLOSE}
+            {taken ? words.cancel : words.close}
           </HudButton>
         </HudWindowFoot>
       </>
@@ -831,11 +819,11 @@ const TransferPicker = ({
           tone="bad"
           question={question}
           verb={verb}
-          busy={sending ? TRANSFER_TROOPS.sending : undefined}
+          busy={sending ? words.transferTroops.sending : undefined}
           onConfirm={press}
           onCancel={() => setConfirmation(null)}
         >
-          {withdrawing && lastGuard && <span>{DEEP_WORDS.lastSlotEmpties}</span>}
+          {withdrawing && lastGuard && <span>{words.deep.lastSlotEmpties}</span>}
           <TransferLoadoutRow tone="bad" loadout={ends} />
           {reinforceLine && <HudNotice {...reinforceLine} />}
         </HudConfirm>
@@ -844,12 +832,12 @@ const TransferPicker = ({
   return (
     <div ref={body} data-deep-transfer={picking.kind} className="deep-transfer">
       {refusal && <HudNotice tone="warn" line={refusal} />}
-      {!known && <HudNotice tone="warn" line={TRANSFER_TROOPS.waiting} />}
+      {!known && <HudNotice tone="warn" line={words.transferTroops.waiting} />}
       {waiting ? (
         <HudNotice
           tone="warn"
-          line={withdrawing ? TRANSFER_TROOPS.oathReady : DEEP_WORDS.oathReadyGuard}
-          fix={transfer.onSwear ? { label: OATH_PICK.title, onClick: transfer.onSwear } : undefined}
+          line={withdrawing ? words.transferTroops.oathReady : words.deep.oathReadyGuard}
+          fix={transfer.onSwear ? { label: words.oathPick.title, onClick: transfer.onSwear } : undefined}
         />
       ) : (
         <>
@@ -874,7 +862,7 @@ const TransferPicker = ({
               tone="warn"
               line={guardNotice}
               fix={
-                guardRelics && transfer.onRelics ? { label: RELIC_WORDS.title, onClick: transfer.onRelics } : undefined
+                guardRelics && transfer.onRelics ? { label: words.relic.title, onClick: transfer.onRelics } : undefined
               }
             />
           )}
@@ -882,14 +870,14 @@ const TransferPicker = ({
       )}
       <HudWindowFoot>
         <HudButton kind="quiet" onClick={onCancel}>
-          {CANCEL}
+          {words.cancel}
         </HudButton>
         <HudButton
           ref={verbRef}
           kind="primary"
           icon={withdrawing ? "exit" : "defend"}
           disabled={!known || waiting || sent <= 0}
-          busy={sending ? TRANSFER_TROOPS.sending : undefined}
+          busy={sending ? words.transferTroops.sending : undefined}
           onClick={press}
         >
           {verb}
@@ -901,9 +889,9 @@ const TransferPicker = ({
 
 const guardWord = (order: Extract<DeepOrder, { kind: "guard" }>, guard: DeepGuard, phone: boolean) => {
   const troop = frontierTroopName(order.troops.category);
-  if (order.reinforce) return phone ? DEEP_WORDS.reinforceShort : DEEP_WORDS.reinforceWith(troop);
-  if (guard.kind === "taken" && guard.slots.length === 0) return DEEP_WORDS.addGuard;
-  return phone ? DEEP_WORDS.guardShort : DEEP_WORDS.guardWith(troop);
+  if (order.reinforce) return phone ? words.deep.reinforceShort : words.deep.reinforceWith(troop);
+  if (guard.kind === "taken" && guard.slots.length === 0) return words.deep.addGuard;
+  return phone ? words.deep.guardShort : words.deep.guardWith(troop);
 };
 
 const frontName = (site: DeepSiteProps["site"], guard: DeepGuard) =>
@@ -926,15 +914,15 @@ const OrderFoot = ({
 }) => {
   const phone = useHudLayout() !== "desktop";
   if (typeof order === "string")
-    return <HudWindowFoot note={order === "slotsFull" ? DEEP_WORDS.slotsFull(SLOTS) : DEEP_WORDS[order]} />;
+    return <HudWindowFoot note={order === "slotsFull" ? words.deep.slotsFull(SLOTS) : words.deep[order]} />;
   const footPrices = order.kind === "move" ? order.prices : undefined;
   const front = frontName(site, guard);
   const attackWord =
     order.kind === "attack" && order.verb === "take"
-      ? DEEP_WORDS.take
+      ? words.deep.take
       : front && !phone
-        ? DEEP_WORDS.attackOf(front)
-        : DEEP_WORDS.attack;
+        ? words.deep.attackOf(front)
+        : words.deep.attack;
   return (
     <HudWindowFoot note={footPrices ? <HudPrice prices={footPrices} /> : undefined}>
       {order.kind === "guard" && (
@@ -946,7 +934,7 @@ const OrderFoot = ({
           )}
           {order.withdraw && (
             <HudButton kind="secondary" icon="exit" onClick={() => onPick("withdraw")}>
-              {DEEP_WORDS.withdraw}
+              {words.deep.withdraw}
             </HudButton>
           )}
         </span>
@@ -974,7 +962,7 @@ const OrderFoot = ({
       )}
       {order.kind === "move" && (
         <HudButton kind="primary" icon="move" onClick={order.onMove}>
-          {MOVE}
+          {words.move}
         </HudButton>
       )}
     </HudWindowFoot>

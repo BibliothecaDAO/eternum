@@ -46,7 +46,7 @@ import {
   HudTabs,
 } from "@/ui/design-system/kit/hud-elements";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
-import { FRAGMENTS_PAGE_WORDS, QUEST_BONUS_HOLDERS, SEAL_CODE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { parsePlayRoute } from "@/play/navigation/play-route";
 import type { DirectPurchaseTarget } from "@/shell/shop/fragments-route";
 import { SHOP_RETURN, useInGameShopCheckoutStore, type CheckoutSelection } from "@/shell/shop/in-game-checkout-store";
@@ -149,11 +149,11 @@ export type ShopPlace = "page" | "rail";
 
 const ShopFrame = ({ place, onClose, children }: { place: ShopPlace; onClose: () => void; children: ReactNode }) =>
   place === "rail" ? (
-    <HudSheet label={SHOP_WORDS.title} onClose={onClose} openSound="shop.open">
+    <HudSheet label={words.shop.title} onClose={onClose} openSound="shop.open">
       {children}
     </HudSheet>
   ) : (
-    <HudPage label={SHOP_WORDS.title} icon="shop" fills onClose={onClose} openSound="shop.open">
+    <HudPage label={words.shop.title} icon="shop" fills onClose={onClose} openSound="shop.open">
       {children}
     </HudPage>
   );
@@ -207,8 +207,8 @@ const ShopClosedView = ({ place, code, onClose }: { place: ShopPlace; code: Reac
     <section data-shop="closed" className="flex flex-col gap-2">
       <HudRow
         lead={<Icon name="fragment" size={32} />}
-        title={FRAGMENTS_PAGE_WORDS.closedTitle}
-        detail={FRAGMENTS_PAGE_WORDS.closedLine}
+        title={words.fragmentsPage.closedTitle}
+        detail={words.fragmentsPage.closedLine}
       />
       {code}
     </section>
@@ -286,7 +286,7 @@ export const ShopView = ({
     <OfferCard
       key="seal"
       offer="seal"
-      title={SHOP_WORDS.pass}
+      title={words.shop.pass}
       art={SEAL_ART_URL}
       perks={purchaseItems({ kind: "seal" }, questBonus)}
       owned={sealHeld}
@@ -336,7 +336,7 @@ export const ShopView = ({
       <ShopFrame place={place} onClose={onClose}>
         <div className="shop-vault" data-shop-vault="" data-shop-tab={shown}>
           <span data-shop-tabs="">
-            <HudTabs tabs={tabs.map((key) => ({ key, label: SHOP_WORDS.tabs[key] }))} value={shown} onChange={setTab} />
+            <HudTabs tabs={tabs.map((key) => ({ key, label: words.shop.tabs[key] }))} value={shown} onChange={setTab} />
           </span>
           {tabs.map((key) => (
             <div key={key} role="tabpanel" data-shop-panel={key} hidden={key !== shown}>
@@ -376,7 +376,7 @@ const PackCard = ({
 }) => (
   <OfferCard
     offer={packId}
-    title={SHOP_WORDS.packs[packId]}
+    title={words.shop.packs[packId]}
     art={shopPackArt(packId)}
     perks={purchaseItems({ kind: "pack", packId }, questBonus)}
     owned={owned}
@@ -396,7 +396,7 @@ const BoughtWithDollars = ({
   onGetFragments: (fragments: number) => void;
 }) => (
   <OfferShelves>
-    <OfferSection title={SHOP_WORDS.valuePacks} tiles={REPEATABLE_SHOP_PACKS.length}>
+    <OfferSection title={words.shop.valuePacks} tiles={REPEATABLE_SHOP_PACKS.length}>
       <OfferShelf data-shop-packs="">
         {REPEATABLE_SHOP_PACKS.map((packId) => (
           <PackTile
@@ -410,7 +410,7 @@ const BoughtWithDollars = ({
         ))}
       </OfferShelf>
     </OfferSection>
-    <OfferSection title={SHOP_WORDS.fragmentsHeading} tiles={FRAGMENT_PRODUCTS.length}>
+    <OfferSection title={words.shop.fragmentsHeading} tiles={FRAGMENT_PRODUCTS.length}>
       <OfferShelf data-fragment-packs="">
         {FRAGMENT_PRODUCTS.map(([product, pack]) => (
           <FragmentTile
@@ -473,10 +473,10 @@ const SuppliesShelf = ({
   boughtItem: ShopItemKind | null;
   onAsk: ((kind: ShopItemKind) => void) | null;
 }) => (
-  <OfferSection title={SHOP_WORDS.gameSupplies} cue={SHOP_WORDS.fragmentsOnly}>
+  <OfferSection title={words.shop.gameSupplies} cue={words.shop.fragmentsOnly}>
     {boughtItem && (
       <span data-shop-bought={boughtItem}>
-        <HudNotice tone="good" icon={shopItemMeaning(boughtItem)} line={SHOP_WORDS.itemBought(boughtItem)} />
+        <HudNotice tone="good" icon={shopItemMeaning(boughtItem)} line={words.shop.itemBought(boughtItem)} />
       </span>
     )}
     <OfferShelf data-shop-items="">
@@ -489,13 +489,13 @@ const SuppliesShelf = ({
               <Icon name={shopItemMeaning(kind)} size={64} />
             </span>
           }
-          name={SHOP_WORDS.items[kind].name}
+          name={words.shop.items[kind].name}
           details={
             <>
-              <span className="shop-offers__tile-detail">{SHOP_WORDS.items[kind].detail}</span>
+              <span className="shop-offers__tile-detail">{words.shop.items[kind].detail}</span>
               {bag[kind] > 0 && (
                 <span className="shop-offers__tile-held" data-held-count={bag[kind]}>
-                  {SHOP_WORDS.heldCount(bag[kind])}
+                  {words.shop.heldCount(bag[kind])}
                 </span>
               )}
             </>
@@ -518,12 +518,12 @@ export const ShopCodeField = ({ onGranted }: { onGranted?: (kind: RedeemCodeKind
   };
   return (
     <form data-shop="code" className="shop-vault-code" onSubmit={submit}>
-      <span className="text-hud-label text-hud-muted">{SEAL_CODE_WORDS.haveCode}</span>
+      <span className="text-hud-label text-hud-muted">{words.sealCode.haveCode}</span>
       <span className="flex items-center gap-2">
         <span className="min-w-0 flex-1">
           <HudField
-            aria-label={SEAL_CODE_WORDS.label}
-            placeholder={SEAL_CODE_WORDS.placeholder}
+            aria-label={words.sealCode.label}
+            placeholder={words.sealCode.placeholder}
             autoCapitalize="characters"
             autoComplete="off"
             spellCheck={false}
@@ -536,9 +536,9 @@ export const ShopCodeField = ({ onGranted }: { onGranted?: (kind: RedeemCodeKind
           size="sm"
           type="submit"
           disabled={code.trim() === ""}
-          busy={redeem.isPending ? SEAL_CODE_WORDS.redeeming : undefined}
+          busy={redeem.isPending ? words.sealCode.redeeming : undefined}
         >
-          {SEAL_CODE_WORDS.redeem}
+          {words.sealCode.redeem}
         </HudButton>
       </span>
       {refusalLine && <HudNotice tone="warn" line={refusalLine} />}
@@ -595,8 +595,8 @@ const bonusNoteOf = (
 ): string | null => {
   if (percents === null || !source || source === "boost") return null;
   const held = questBonusFrom(percents, source);
-  const holder = QUEST_BONUS_HOLDERS[source];
-  return held < percents.full ? SHOP_WORDS.bonusRaised(holder, held, percents.full) : SHOP_WORDS.bonusHeld(holder);
+  const holder = words.questBonusHolders[source];
+  return held < percents.full ? words.shop.bonusRaised(holder, held, percents.full) : words.shop.bonusHeld(holder);
 };
 
 function useShopReading(
@@ -632,7 +632,7 @@ function useShopReading(
       untilSettled(setup.systemCalls.buy_seal({ signer: account.account as unknown as Account })),
     )
       .then(playOnApplied("shop.reward"))
-      .catch((error: unknown) => toast.failed(error, SHOP_WORDS.passFailed));
+      .catch((error: unknown) => toast.failed(error, words.shop.passFailed));
 
   const buyGiftSeal = () =>
     paySealOnce(gameId, "buy_gift_seal", () =>
@@ -642,7 +642,7 @@ function useShopReading(
       .then(() => {
         void invalidateGiftedSealCodes(queryClient, identityOwner);
       })
-      .catch((error: unknown) => toast.failed(error, SHOP_WORDS.giftFailed));
+      .catch((error: unknown) => toast.failed(error, words.shop.giftFailed));
 
   const buyItem = (kind: ShopItemKind) => {
     setBoughtItem(null);
@@ -657,7 +657,7 @@ function useShopReading(
       .then((settled) => {
         if (settled !== null) setBoughtItem(kind);
       })
-      .catch((error: unknown) => toast.failed(error, SHOP_WORDS.itemFailed));
+      .catch((error: unknown) => toast.failed(error, words.shop.itemFailed));
   };
 
   if (fragments === null) return null;

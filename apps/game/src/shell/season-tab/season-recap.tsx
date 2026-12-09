@@ -36,18 +36,7 @@ import { HudAspectName } from "@/ui/design-system/kit/hud-elements";
 import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
 import { paintingSources } from "@/ui/design-system/kit/paintings";
 import { PlayerName } from "@/ui/design-system/kit/player-name";
-import {
-  ASPECT_PAGE_WORDS,
-  ASPECT_STEP_WORDS,
-  ESSENCE,
-  LABOR,
-  PRIZE_UNHELD,
-  RECAP_WORDS,
-  RESULT_WORDS,
-  SEASON_ENDINGS,
-  SEASON_WORDS,
-  SHARE_WORDS,
-} from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { SITE_COUNTS, SITE_KINDS } from "@/ui/features/frontier/board/season-detail";
 import { boardEntryAspect, type PodiumHolder, seasonPodium } from "@/ui/features/frontier/board/season-pool";
 import { earnedResource, findOwnEntry, wholeLords } from "@/ui/features/frontier/board/standings";
@@ -111,7 +100,7 @@ export const SeasonRecap = ({
   /** Herald's final board; unknown while it loads. */
   board: HeraldFrontierLeaderboard | undefined;
   viewer: string | null;
-  ending: keyof typeof SEASON_ENDINGS;
+  ending: keyof typeof words.seasonEndings;
   /** The page's steps, before sharing. */
   actions: ReactNode;
   /** The realm's LORDS still to withdraw, where the recap covers the way to them. */
@@ -126,7 +115,7 @@ export const SeasonRecap = ({
   const recap = (
     <section
       data-surface="shell"
-      aria-label={SEASON_ENDINGS[ending]}
+      aria-label={words.seasonEndings[ending]}
       className="season-recap"
       data-cover={cover || undefined}
       data-cut={cut}
@@ -137,7 +126,7 @@ export const SeasonRecap = ({
           {game && <p className="text-app-label text-app-gold">{seasonEnded(game)}</p>}
           {/* A phone's column is too narrow for the ending at display size: it reads at a title's. */}
           <h1 className={cut === "tall" ? "text-app-title text-app-ink" : "text-app-display text-app-ink"}>
-            {SEASON_ENDINGS[ending]}
+            {words.seasonEndings[ending]}
           </h1>
           {/* A desktop's LORDS to withdraw stand beside the season, so the cards keep the height a row of them takes. */}
           {cut === "wide" && withdraw && <div className="season-recap__withdraw">{withdraw}</div>}
@@ -191,7 +180,7 @@ const prizeOf = (board: HeraldFrontierLeaderboard, entry: Entry): number | undef
 
 /** What Share says beside the image: "Playtest · #3 of 45 realms". */
 const shareLine = (title: string, own: Entry, field: number) =>
-  `${title} · #${formatAmount(own.rank)} ${RECAP_WORDS.ofRealms(formatAmount(field))}`;
+  `${title} · #${formatAmount(own.rank)} ${words.recap.ofRealms(formatAmount(field))}`;
 
 /**
  * The deck's room, measured for the scale that fits the deck to it: the room is whichever element the ref callback is
@@ -290,7 +279,7 @@ const DeckFrame = ({ cut, width, children }: { cut: Cut; width: number | null | 
   const { left, top } = tallCardAt(shown);
   return (
     <div className="season-recap__story">
-      <ol className="season-recap__ticks" aria-label={RECAP_WORDS.cards}>
+      <ol className="season-recap__ticks" aria-label={words.recap.cards}>
         {CARDS.map((name, index) => (
           <li key={name} data-on={index <= shown || undefined} aria-current={index === shown ? "step" : undefined} />
         ))}
@@ -315,13 +304,13 @@ const DeckFrame = ({ cut, width, children }: { cut: Cut; width: number | null | 
         <button
           type="button"
           className="season-recap__back"
-          aria-label={RECAP_WORDS.previous}
+          aria-label={words.recap.previous}
           onClick={(event) => tap(-1, event)}
         />
         <button
           type="button"
           className="season-recap__next"
-          aria-label={RECAP_WORDS.next}
+          aria-label={words.recap.next}
           onClick={(event) => tap(1, event)}
         />
       </div>
@@ -383,7 +372,7 @@ const deckStyle = (cut: Cut): CSSProperties & Record<`--deck-${string}`, string>
 const Card = ({ name, alone = false, children }: { name: CardName; alone?: boolean; children: ReactNode }) => (
   <article className="season-card" data-card={name}>
     <span className="season-card__step">
-      {alone ? RECAP_WORDS.cardNames[name] : `${CARDS.indexOf(name) + 1} · ${RECAP_WORDS.cardNames[name]}`}
+      {alone ? words.recap.cardNames[name] : `${CARDS.indexOf(name) + 1} · ${words.recap.cardNames[name]}`}
     </span>
     {children}
   </article>
@@ -403,14 +392,14 @@ const PlaceCard = ({ own, field, prize }: { own: Entry; field: number; prize: nu
         </span>
       </span>
       <b className="season-card__rank">#{formatAmount(own.rank)}</b>
-      <span className="season-card__of">{RECAP_WORDS.ofRealms(formatAmount(field))}</span>
+      <span className="season-card__of">{words.recap.ofRealms(formatAmount(field))}</span>
       <HudAspectName aspect={aspect} className="season-card__name">
         {name}
       </HudAspectName>
       {prize !== undefined && (
         <span className="season-card__prize">
           <Icon name="victory" size={30} />
-          {`${RECAP_WORDS.prize} · ${formatExact(prize)} ${LORDS}`}
+          {`${words.recap.prize} · ${formatExact(prize)} ${LORDS}`}
         </span>
       )}
     </Card>
@@ -443,10 +432,10 @@ const PodiumCard = ({
               aspect={boardEntryAspect(board.entries, first.address)}
               you={isViewer(first.address, viewer)}
             />{" "}
-            {RECAP_WORDS.tookTheSeason}
+            {words.recap.tookTheSeason}
           </>
         ) : (
-          RECAP_WORDS.podium
+          words.recap.podium
         )}
       </h2>
       <ol className="season-card__podium">
@@ -468,7 +457,7 @@ const PodiumCard = ({
                     portrait
                   />
                 ) : (
-                  <span className="season-card__unheld">{PRIZE_UNHELD[holder]}</span>
+                  <span className="season-card__unheld">{words.prizeUnheld[holder]}</span>
                 )}
               </span>
               <span className="season-card__counts">
@@ -504,7 +493,7 @@ const podiumPlaces = (board: HeraldFrontierLeaderboard): { place: number; holder
 const SitesCard = ({ own }: { own: Entry }) => (
   <Card name="sites">
     <b className="season-card__big">{formatShort(own.sites_cleared.total)}</b>
-    <span className="season-card__title">{RESULT_WORDS.sitesCleared}</span>
+    <span className="season-card__title">{words.result.sitesCleared}</span>
     <div className="season-card__tiles">
       {SITE_KINDS.map((kind) => (
         <CardTile
@@ -518,7 +507,7 @@ const SitesCard = ({ own }: { own: Entry }) => (
     {own.deepest_depth > 0 && (
       <span className="season-card__depth">
         <Icon name="portal" size={30} />
-        {`${RESULT_WORDS.deepest} · ${layerName(own.deepest_depth)}`}
+        {`${words.result.deepest} · ${layerName(own.deepest_depth)}`}
       </span>
     )}
   </Card>
@@ -528,10 +517,10 @@ const SitesCard = ({ own }: { own: Entry }) => (
 const HaulCard = ({ own }: { own: Entry }) => (
   <Card name="haul">
     <div className="season-card__tiles">
-      <CardTile icon="reward-chest" value={formatShort(own.chests_earned)} label={RESULT_WORDS.chests} />
+      <CardTile icon="reward-chest" value={formatShort(own.chests_earned)} label={words.result.chests} />
       <CardTile icon="lords" value={formatShort(wholeLords(own.rewards.lords))} label={LORDS} />
-      <CardTile icon="essence" value={formatShort(earnedResource(own.rewards.essence))} label={ESSENCE} />
-      <CardTile icon="labor" value={formatShort(earnedResource(own.rewards.labor))} label={LABOR} />
+      <CardTile icon="essence" value={formatShort(earnedResource(own.rewards.essence))} label={words.essence} />
+      <CardTile icon="labor" value={formatShort(earnedResource(own.rewards.labor))} label={words.labor} />
     </div>
   </Card>
 );
@@ -567,7 +556,7 @@ const ShareSeason = ({
   const share = {
     card,
     size: CUTS[cut],
-    fileName: RECAP_WORDS.fileName,
+    fileName: words.recap.fileName,
     line,
     url: new URL(resultsHref(gameRef), window.location.origin).href,
   };
@@ -583,7 +572,7 @@ const ShareSeason = ({
   if (throughSheet && !sheet.failed) {
     return (
       <AppButton kind="primary" icon="share" busy={sheet.making} onClick={sheet.share}>
-        {SHARE_WORDS.share}
+        {words.share.share}
       </AppButton>
     );
   }
@@ -596,10 +585,10 @@ const ShareSeason = ({
       </AppButton>
       <AppButton kind="primary" icon={icons ? "twitter" : undefined} busy={steps.posting} onClick={steps.post}>
         <StepNumber number={2} />
-        {SHARE_WORDS.post}
+        {words.share.post}
       </AppButton>
-      {sheet.failed && <FailureLine line={SHARE_WORDS.shareFailed} />}
-      {steps.failed && <FailureLine line={SHARE_WORDS.failed} />}
+      {sheet.failed && <FailureLine line={words.share.shareFailed} />}
+      {steps.failed && <FailureLine line={words.share.failed} />}
     </>
   );
 };
@@ -645,9 +634,9 @@ const SpectatorBoardGrid = ({ board, viewer }: { board: HeraldFrontierLeaderboar
     <div className="season-chronicle" data-recap-overview>
       <PodiumCard board={board} viewer={viewer} alone />
       <article className="season-card" data-card="field">
-        <span className="season-card__step">{RECAP_WORDS.overviewCardNames.field}</span>
+        <span className="season-card__step">{words.recap.overviewCardNames.field}</span>
         <b className="season-card__big">{formatShort(board.entries.length)}</b>
-        <span className="season-card__title">{RECAP_WORDS.realmsCount(board.entries.length)}</span>
+        <span className="season-card__title">{words.recap.realmsCount(board.entries.length)}</span>
         <ul className="season-chronicle__list">
           {byAspect.map(({ id, name, count }) => (
             <li key={id} style={aspectVariables(id) as CSSProperties} className="season-chronicle__row">
@@ -661,9 +650,9 @@ const SpectatorBoardGrid = ({ board, viewer }: { board: HeraldFrontierLeaderboar
         </ul>
       </article>
       <article className="season-card" data-card="sites">
-        <span className="season-card__step">{RECAP_WORDS.overviewCardNames.sites}</span>
+        <span className="season-card__step">{words.recap.overviewCardNames.sites}</span>
         <b className="season-card__big">{formatShort(totals.sites)}</b>
-        <span className="season-card__title">{RESULT_WORDS.sitesCleared}</span>
+        <span className="season-card__title">{words.result.sitesCleared}</span>
         <div className="season-card__tiles">
           {SITE_KINDS.map((kind) => (
             <CardTile
@@ -676,12 +665,12 @@ const SpectatorBoardGrid = ({ board, viewer }: { board: HeraldFrontierLeaderboar
         </div>
       </article>
       <article className="season-card" data-card="haul">
-        <span className="season-card__step">{RECAP_WORDS.overviewCardNames.haul}</span>
+        <span className="season-card__step">{words.recap.overviewCardNames.haul}</span>
         <div className="season-card__tiles">
-          <CardTile icon="reward-chest" value={formatShort(totals.chests)} label={RESULT_WORDS.chests} />
+          <CardTile icon="reward-chest" value={formatShort(totals.chests)} label={words.result.chests} />
           <CardTile icon="lords" value={formatShort(totals.lords)} label={LORDS} />
-          <CardTile icon="essence" value={formatShort(totals.essence)} label={ESSENCE} />
-          <CardTile icon="labor" value={formatShort(totals.labor)} label={LABOR} />
+          <CardTile icon="essence" value={formatShort(totals.essence)} label={words.essence} />
+          <CardTile icon="labor" value={formatShort(totals.labor)} label={words.labor} />
         </div>
       </article>
     </div>
@@ -694,7 +683,7 @@ export const SeasonRaceRecap = ({
   actions,
 }: {
   game: AspectSeasonGame;
-  ending: keyof typeof SEASON_ENDINGS;
+  ending: keyof typeof words.seasonEndings;
   actions: ReactNode;
 }) => {
   const cut: Cut = useLayout() === "phone" ? "tall" : "wide";
@@ -710,7 +699,7 @@ export const SeasonRaceRecap = ({
     <section
       data-surface="shell"
       data-race-recap
-      aria-label={SEASON_ENDINGS[ending]}
+      aria-label={words.seasonEndings[ending]}
       className="season-recap"
       data-cut={cut}
     >
@@ -718,12 +707,12 @@ export const SeasonRaceRecap = ({
         <header className="season-recap__head">
           <p className="text-app-label text-app-gold">{seasonEnded(game)}</p>
           <h1 className={cut === "tall" ? "text-app-title text-app-ink" : "text-app-display text-app-ink"}>
-            {winner ? ASPECT_PAGE_WORDS.won(winner.name) : SEASON_ENDINGS[ending]}
+            {winner ? words.aspectPage.won(winner.name) : words.seasonEndings[ending]}
           </h1>
         </header>
         <div className="season-chronicle">
           <article className="season-card" data-card="place">
-            <span className="season-card__step">{RECAP_WORDS.raceCardNames.towers}</span>
+            <span className="season-card__step">{words.recap.raceCardNames.towers}</span>
             <ul className="season-chronicle__list">
               {ranked.map((row, index) => (
                 <li
@@ -737,13 +726,13 @@ export const SeasonRaceRecap = ({
                     <AspectMark aspect={row.id} size={24} decorative />
                     <span>{row.name}</span>
                   </span>
-                  <span className="season-chronicle__val">{ASPECT_PAGE_WORDS.height(row.height, finishHeight)}</span>
+                  <span className="season-chronicle__val">{words.aspectPage.height(row.height, finishHeight)}</span>
                 </li>
               ))}
             </ul>
           </article>
           <article className="season-card" data-card="podium">
-            <span className="season-card__step">{RECAP_WORDS.raceCardNames.stages}</span>
+            <span className="season-card__step">{words.recap.raceCardNames.stages}</span>
             <ul className="season-chronicle__list">
               {ranked.map((row) => (
                 <li key={row.id} style={aspectVariables(row.id) as CSSProperties} className="season-chronicle__row">
@@ -752,7 +741,7 @@ export const SeasonRaceRecap = ({
                     <span>{row.name}</span>
                   </span>
                   <span className="season-chronicle__val text-app-gold">
-                    {row.finished ? ASPECT_PAGE_WORDS.finished : ASPECT_PAGE_WORDS.stage(row.stage, RACE_STAGE_COUNT)}
+                    {row.finished ? words.aspectPage.finished : words.aspectPage.stage(row.stage, RACE_STAGE_COUNT)}
                   </span>
                 </li>
               ))}
@@ -760,7 +749,7 @@ export const SeasonRaceRecap = ({
           </article>
           <article className="season-card" data-card="sites">
             <span className="season-card__step">
-              {name ? RECAP_WORDS.raceCardNames.standing : RECAP_WORDS.raceCardNames.field}
+              {name ? words.recap.raceCardNames.standing : words.recap.raceCardNames.field}
             </span>
             {name && ownAspect !== null ? (
               <div className="flex flex-col items-center gap-3">
@@ -773,7 +762,7 @@ export const SeasonRaceRecap = ({
             ) : (
               <>
                 <b className="season-card__big">{formatShort(game.player_count)}</b>
-                <span className="season-card__title">{RECAP_WORDS.realmsCount(game.player_count)}</span>
+                <span className="season-card__title">{words.recap.realmsCount(game.player_count)}</span>
                 <ul className="season-chronicle__list">
                   {ranked.map((row) => (
                     <li key={row.id} style={aspectVariables(row.id) as CSSProperties} className="season-chronicle__row">
@@ -781,7 +770,7 @@ export const SeasonRaceRecap = ({
                         <AspectMark aspect={row.id} size={20} decorative />
                         <span>{row.name}</span>
                       </span>
-                      <span>{ASPECT_STEP_WORDS.members(row.members ?? 0)}</span>
+                      <span>{words.aspectStep.members(row.members ?? 0)}</span>
                     </li>
                   ))}
                 </ul>
@@ -789,13 +778,13 @@ export const SeasonRaceRecap = ({
             )}
           </article>
           <article className="season-card" data-card="haul">
-            <span className="season-card__step">{RECAP_WORDS.raceCardNames.season}</span>
+            <span className="season-card__step">{words.recap.raceCardNames.season}</span>
             <span className="season-card__title">{seasonTitle(game)}</span>
             {seasonDays !== null && (
-              <p className="text-app-label text-app-gold">{RECAP_WORDS.seasonDays(seasonDays)}</p>
+              <p className="text-app-label text-app-gold">{words.recap.seasonDays(seasonDays)}</p>
             )}
             <p className="text-app-label text-app-muted">
-              {SEASON_WORDS.stageLine(RACE_TRIUMPHS.map(({ name }) => name).join(" · "), stageHeight)}
+              {words.season.stageLine(RACE_TRIUMPHS.map(({ name }) => name).join(" · "), stageHeight)}
             </p>
           </article>
         </div>

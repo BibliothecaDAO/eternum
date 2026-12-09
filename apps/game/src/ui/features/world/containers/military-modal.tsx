@@ -17,28 +17,21 @@ import type { TroopStack } from "@/ui/features/military/components/unified-army-
 
 import { memo, useCallback, useEffect, useState } from "react";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
-import {
-  ARMY_CREATION_WORDS,
-  DEPLOY,
-  MILITARY,
-  RESOURCE_TABLE_WORDS,
-  STRUCTURE_PANEL_WORDS,
-  TILE_PANEL_WORDS,
-} from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 interface MilitaryModalProps {
   structureEntityId: ID;
 }
 
 const MILITARY_TABS = [
-  { key: "deploy", label: DEPLOY },
-  { key: "armies", label: ARMY_CREATION_WORDS.existingArmies },
+  { key: "deploy", label: words.deployWord },
+  { key: "armies", label: words.armyCreation.existingArmies },
 ] as const;
 
 /** The structure the form deploys from: its name and level. */
 const MilitaryDeployHeader = ({ focusedRealmId }: { focusedRealmId: ID }) => {
   const detail = useStructureEntityDetail({ structureEntityId: focusedRealmId });
-  if (!detail.structure) return <HudLoading line={TILE_PANEL_WORDS.loadingStructure} />;
+  if (!detail.structure) return <HudLoading line={words.tilePanel.loadingStructure} />;
   return (
     <h3 className="flex items-center gap-2 border-b border-hud-divider pb-2 text-hud-title">
       {detail.structureName ?? "Structure"}
@@ -113,21 +106,21 @@ export const MilitaryModal = memo(({ structureEntityId }: MilitaryModalProps) =>
   const showsArmies = !compact || mobileTab === "armies";
 
   return (
-    <HudWindow title={MILITARY} icon="military" size="workspace" onClose={close}>
+    <HudWindow title={words.military} icon="military" size="workspace" onClose={close}>
       <StructureWorkspace
         sidebar={
           <StructureSidebar
             selectedEntityId={focusedRealmId}
             onSelectStructure={handleSelectStructure}
             attention={attention}
-            title={RESOURCE_TABLE_WORDS.yourStructures}
+            title={words.resourceTable.yourStructures}
             statsVariant="military"
             enableCategoryFilter
           />
         }
       >
         {compact ? (
-          <div className="shrink-0" aria-label={STRUCTURE_PANEL_WORDS.militaryView}>
+          <div className="shrink-0" aria-label={words.structurePanel.militaryView}>
             <HudTabs tabs={MILITARY_TABS} value={mobileTab} onChange={setMobileTab} />
           </div>
         ) : (

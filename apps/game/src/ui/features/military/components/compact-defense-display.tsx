@@ -13,7 +13,7 @@ import { knownAmount } from "@/ui/utils/utils";
 import { getGuardSlotCooldownRemaining, getGuardsByStructure, getTroopResourceId } from "@bibliothecadao/eternum";
 import { DISPLAYED_SLOT_NUMBER_MAP, GuardSlot, TroopTier, TroopType, formatAmount } from "@bibliothecadao/types";
 import { useState } from "react";
-import { GUARD_WORDS, SLOT_ADD, SLOT_EMPTY } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { getGuardStaminaSnapshot } from "../utils/guard-stamina";
 import { GuardStaminaBar } from "./guard-stamina-bar";
@@ -100,10 +100,10 @@ const GuardSlotTile = ({ slot, guard, canOpenPicker, chosen, onOpen }: GuardSlot
   );
   const title =
     cooldownSeconds > 0
-      ? GUARD_WORDS.slotRebuilding(slotNumber)
+      ? words.guard.slotRebuilding(slotNumber)
       : isEmpty
-        ? GUARD_WORDS.slotEmpty(slotNumber)
-        : GUARD_WORDS.slotTitle(slotNumber);
+        ? words.guard.slotEmpty(slotNumber)
+        : words.guard.slotTitle(slotNumber);
   const content =
     cooldownSeconds > 0 ? (
       <GuardCooldownBadge seconds={cooldownSeconds} />
@@ -162,7 +162,7 @@ const EmptySlot = ({ canAdd }: { canAdd: boolean }) => (
         canAdd ? "text-hud-accent" : "text-hud-muted",
       )}
     >
-      {canAdd ? SLOT_ADD : SLOT_EMPTY}
+      {canAdd ? words.slotAdd : words.slotEmpty}
     </span>
   </>
 );

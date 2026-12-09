@@ -4,7 +4,7 @@ import type { HeraldAspectRace } from "@bibliothecadao/eternum/game-sync";
 import { aspects, type AspectId } from "@bibliothecadao/types";
 
 import { CardGrid } from "@/ui/design-system/kit/hud-elements";
-import { dayLeftCompact } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { AspectRaceCanvas } from "@/ui/features/frontier/aspect/aspect-race-canvas";
 import { AspectStatusCard } from "@/ui/features/frontier/aspect/aspect-status-card";
 import {
@@ -42,7 +42,7 @@ export const HyperstructureRaceStage = ({
     height: byAspect[id].height,
     finished: byAspect[id].finished,
   }));
-  const timeLeft = dayLeftCompact(secondsLeft);
+  const timeLeft = words.dayLeftCompact(secondsLeft);
   const altarThreshold = race?.altar_threshold;
 
   return (

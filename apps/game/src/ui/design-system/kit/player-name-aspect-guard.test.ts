@@ -166,7 +166,7 @@ const isUnavailablePlaceholder = (node: ts.Node): boolean => {
       return attrs.some((prop) => {
         if (!ts.isJsxAttribute(prop) || prop.name.getText() !== "aria-label" || !prop.initializer) return false;
         const text = prop.initializer.getText();
-        return text.includes("NAME_UNAVAILABLE") || text.includes("NAME_WAITING");
+        return text.includes("words.nameUnavailable") || text.includes("words.nameWaiting");
       });
     }
     cursor = cursor.parent;

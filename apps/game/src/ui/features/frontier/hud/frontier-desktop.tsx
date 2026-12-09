@@ -4,7 +4,7 @@ import "./frontier-desktop.css";
 import { HUD_COLUMN_MARK } from "@/three/utils/labels/hud-clearance";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { SheetDock } from "@/ui/design-system/kit/hud-elements";
-import { REALM, SETTINGS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { FeedToasts, useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
 import { FollowingArmyPill } from "@/ui/features/world/containers/top-header/following-army-pill";
 import { HudFoot } from "@/ui/features/world/hud/desktop-hud";
@@ -66,7 +66,7 @@ export const FrontierDesktop = ({
         </div>
         <aside
           {...HUD_COLUMN_MARK}
-          aria-label={REALM}
+          aria-label={words.realm}
           className="frontier-corner frontier-corner--left pointer-events-none"
         >
           {realm}
@@ -122,7 +122,12 @@ const FrontierRail = ({
 
 const DESKTOP_PLACE_ORDER = ["research", "feed", "season", "settings"] as const satisfies readonly HudSurface[];
 
-const SETTINGS_PLACE = { key: "settings", label: SETTINGS, ariaLabel: SETTINGS, icon: "settings" } as const;
+const SETTINGS_PLACE = {
+  key: "settings",
+  label: words.settingsWord,
+  ariaLabel: words.settingsWord,
+  icon: "settings",
+} as const;
 
 export const FrontierPlaces = ({
   surface,

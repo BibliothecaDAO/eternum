@@ -10,7 +10,7 @@ vi.mock("@/config/game-modes/use-game-mode-config", () => ({ useGameModeConfig: 
 const { DOCS_ADDRESS } = await import("@/config/app-address");
 const { HOW_TO_PLAY_BY_MODE } = await import("@/shell/community");
 const { WHATS_NEW_PATH } = await import("@/shell/news/news-route");
-const { PROFILE_WORDS, WORDS } = await import("@/ui/design-system/kit/words");
+const { words } = await import("@/ui/design-system/kit/words");
 const { LeaveGameRows, useHowToPlay } = await import("./leave-game-links");
 
 const DOCS_PAGES = join(__dirname, "../../../../game-docs/docs/pages/");
@@ -39,8 +39,8 @@ it.each([
   act(() => root.render(<GameLinks />));
   const links = [...host.querySelectorAll("a")].map((link) => [link.href, link.target, link.textContent]);
   expect(links).toEqual([
-    [guide, "_blank", `${PROFILE_WORDS.guide}docs.realms.party`],
-    [`${window.location.origin}${WHATS_NEW_PATH}`, "_blank", `${WORDS.whatsNew}${window.location.host}`],
+    [guide, "_blank", `${words.profile.guide}docs.realms.party`],
+    [`${window.location.origin}${WHATS_NEW_PATH}`, "_blank", `${words.app.whatsNew}${window.location.host}`],
   ]);
   act(() => root.unmount());
   host.remove();

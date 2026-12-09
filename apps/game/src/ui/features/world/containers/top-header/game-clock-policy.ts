@@ -1,6 +1,6 @@
 import { formatGameClock } from "@bibliothecadao/types";
 import { hasFiniteSeasonEnd } from "@/ui/features/world/utils/season-timing";
-import { TOP_BAR_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 export function resolveGameClock({
   startAt,
@@ -19,8 +19,8 @@ export function resolveGameClock({
   if (!Number.isFinite(now) || now <= 0 || !hasFiniteSeasonEnd(startAt)) {
     return {
       phase: "unavailable",
-      label: TOP_BAR_WORDS.clockUnavailable,
-      compactLabel: TOP_BAR_WORDS.clockUnavailable,
+      label: words.topBar.clockUnavailable,
+      compactLabel: words.topBar.clockUnavailable,
       remainingRatio: null,
     } as const;
   }
@@ -34,8 +34,8 @@ export function resolveGameClock({
   if (!hasFiniteSeasonEnd(endAt))
     return {
       phase: "live",
-      label: TOP_BAR_WORDS.noTimeLimit,
-      compactLabel: TOP_BAR_WORDS.noTimeLimit,
+      label: words.topBar.noTimeLimit,
+      compactLabel: words.topBar.noTimeLimit,
       remainingRatio: null,
     } as const;
   if (gameOver)
@@ -51,8 +51,8 @@ export function resolveGameClock({
   const elapsedTicks = Math.floor(now / armyTickSeconds) - startTick;
   return {
     phase: "live",
-    label: TOP_BAR_WORDS.timeLeft(formatGameClock(endAt - now)),
-    compactLabel: TOP_BAR_WORDS.timeLeft(formatGameClock(endAt - now, { compact: true })),
+    label: words.topBar.timeLeft(formatGameClock(endAt - now)),
+    compactLabel: words.topBar.timeLeft(formatGameClock(endAt - now, { compact: true })),
     remainingRatio: Math.max(0, 1 - elapsedTicks / totalTicks),
   } as const;
 }

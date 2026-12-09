@@ -15,7 +15,7 @@ import { BiomeType, HexPosition, ID, TileOccupier, TroopType, eternumMapName } f
 import { biomeTypeOf, hasTileOccupier, isTileOccupierArmy, isTileOccupierStructure } from "@bibliothecadao/eternum";
 import { type ReactNode, useCallback } from "react";
 import { formatTilePanelTitle } from "@/ui/features/world/components/bottom-right-panel/tile-panel-title";
-import { SPIRE, TILE_PANEL_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 // Layout: vertical column of bubbles. The outer parent (TileDetails atom in
 // bottom-right-panel) already provides positioning + scroll, so this layout
@@ -161,7 +161,7 @@ const StructureBiomeCard = ({ structureEntityId, biomeCard }: { structureEntityI
   if (isLoadingStructure) {
     return (
       <div className="flex h-full items-center justify-center text-hud-label text-hud-muted">
-        {TILE_PANEL_WORDS.loadingStructure}
+        {words.tilePanel.loadingStructure}
       </div>
     );
   }
@@ -185,10 +185,10 @@ const TileChrome = ({
 
 const SpireTravelPanel = ({ mapLayer, onLookAtOtherLayer }: { mapLayer: boolean; onLookAtOtherLayer: () => void }) => (
   <div className="flex flex-col gap-2">
-    <p className="text-hud-title text-hud-ink">{SPIRE}</p>
+    <p className="text-hud-title text-hud-ink">{words.spireWord}</p>
     <div>
       <HudButton kind="secondary" size="sm" onClick={onLookAtOtherLayer}>
-        {TILE_PANEL_WORDS.lookAt(eternumMapName(!mapLayer))}
+        {words.tilePanel.lookAt(eternumMapName(!mapLayer))}
       </HudButton>
     </div>
   </div>

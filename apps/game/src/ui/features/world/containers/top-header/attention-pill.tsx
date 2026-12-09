@@ -13,7 +13,7 @@ import { useEmpireSuggestions } from "../left-facets/use-empire-suggestions";
 import { HudButton, HudChip } from "@/ui/design-system/kit/hud-elements";
 import { nextAttentionItem } from "./attention-policy";
 import { useStructureAttention } from "./use-structure-attention";
-import { TOP_BAR_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 export const AttentionPill = memo(() => {
   const ordersAllowed = useUIStore(canIssueOrders);
@@ -71,8 +71,8 @@ function AttentionCycle() {
         icon="notifications"
         onClick={goToNext}
         disabled={items.length === 0}
-        aria-label={TOP_BAR_WORDS.attentionNext(items.length)}
-        title={TOP_BAR_WORDS.attentionTitle(targets.length, suggestions.length)}
+        aria-label={words.topBar.attentionNext(items.length)}
+        title={words.topBar.attentionTitle(targets.length, suggestions.length)}
       >
         <span className="max-lg:hidden">Attention</span>
         {items.length > 0 && <HudChip tone="bad">{items.length}</HudChip>}

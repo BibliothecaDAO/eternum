@@ -12,7 +12,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useWorldSpatialTiles } from "@/hooks/use-world-spatial-tiles";
 import { usePlayerNames } from "@/hooks/use-player-profile";
 import { requestOrderAt } from "@/three/scenes/worldmap-order-request";
-import { DEEP_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { staminaShortfall } from "@/ui/design-system/kit/reasons";
 import { toast } from "@/ui/features/event-feed/notify";
 import {
@@ -148,7 +148,7 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
       const sent = await sendOnce("army", userId, { order }, call);
       if (appliedSound) playOnApplied(appliedSound)(sent);
     } catch (error) {
-      toast.failed(error, DEEP_WORDS.orderFailed);
+      toast.failed(error, words.deep.orderFailed);
     }
   };
   const attack = () =>
@@ -234,8 +234,8 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
         taken: Boolean(holder && !own),
         armyLabel:
           count > 0
-            ? DEEP_WORDS.transferArmy(count, selected.army.troops.category)
-            : DEEP_WORDS.transferArmy(
+            ? words.deep.transferArmy(count, selected.army.troops.category)
+            : words.deep.transferArmy(
                 Number(selected.army.troops.count) / RESOURCE_PRECISION,
                 selected.army.troops.category,
               ),

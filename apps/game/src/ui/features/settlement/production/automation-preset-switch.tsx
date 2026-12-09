@@ -1,4 +1,4 @@
-import { automationRefusal, PRODUCTION_WORDS, presetLine } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { HudSelect } from "@/ui/design-system/kit/hud-elements";
 import { useAutomationStore, type RealmEntityType } from "@/hooks/store/use-automation-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -10,7 +10,7 @@ export function AutomationPresetSwitch({ entityId, entityType }: { entityId: num
   const automation = useAutomationStore((state) => state.realms[realmId]);
   const hydrated = useAutomationStore((state) => state.hydrated);
   const ordersAllowed = useUIStore(canIssueOrders);
-  const refusal = automationRefusal(ordersAllowed, hydrated);
+  const refusal = words.automationRefusal(ordersAllowed, hydrated);
   const selectPreset = (presetId: RealmPresetId) => {
     if (!canIssueOrders() || !hydrated) return;
     const store = useAutomationStore.getState();
@@ -23,11 +23,11 @@ export function AutomationPresetSwitch({ entityId, entityType }: { entityId: num
     // The realm card's header holds it: its keys choose here, never the map's shortcuts.
     <span
       className="inline-flex"
-      data-tip={refusal ?? (chosen ? presetLine(chosen) : undefined)}
+      data-tip={refusal ?? (chosen ? words.presetLine(chosen) : undefined)}
       onKeyDown={(event) => event.stopPropagation()}
     >
       <HudSelect
-        label={PRODUCTION_WORDS.automation}
+        label={words.production.automation}
         value={preset}
         options={REALM_PRESETS.map((entry) => ({ value: entry.id, label: entry.label }))}
         disabled={refusal !== null}

@@ -6,7 +6,7 @@ import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { InGame } from "@/testing/in-game";
 
 import { subscribeTriumphTroopVfx } from "@/three/effects/triumph-troop-vfx";
-import { ASPECT_PAGE_WORDS, DAY_BANNER_WORDS, TRIUMPH_WORDS, dayLeftCompact } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { useEventFeedStore } from "@/ui/features/event-feed/event-feed-store";
 import { configManager, type ExpeditionRules } from "@bibliothecadao/eternum";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
@@ -65,18 +65,16 @@ describe("Triumph HUD pill and announcements", () => {
       },
     ]);
     act(() => root.render(inGame(<TriumphHudPill realm={home} rules={rules} />)));
-    const expectedLeft = dayLeftCompact(dayClock(rules, context.now).secondsLeft);
-    const expectedRule = DAY_BANNER_WORDS.triumphRule[2](
-      store.require("RaceRules", { game_id: 1 }).second_wind_percent,
-    );
-    const expectedTip = TRIUMPH_WORDS.hudPillLabel(
-      ASPECT_PAGE_WORDS.triumph[2],
+    const expectedLeft = words.dayLeftCompact(dayClock(rules, context.now).secondsLeft);
+    const expectedRule = words.dayBanner.triumphRule[2](store.require("RaceRules", { game_id: 1 }).second_wind_percent);
+    const expectedTip = words.triumph.hudPillLabel(
+      words.aspectPage.triumph[2],
       expectedRule,
-      TRIUMPH_WORDS.activeLeft(expectedLeft),
+      words.triumph.activeLeft(expectedLeft),
     );
     const pill = host.querySelector<HTMLButtonElement>("[data-triumph-hud-pill]");
     expect(pill).not.toBeNull();
-    expect(pill?.textContent).toContain(ASPECT_PAGE_WORDS.triumph[2]);
+    expect(pill?.textContent).toContain(words.aspectPage.triumph[2]);
     expect(pill?.textContent).toContain(expectedLeft);
     expect(pill?.getAttribute("data-tip")).toBe(expectedTip);
     expect(pill?.getAttribute("aria-label")).toBe(expectedTip);
@@ -88,7 +86,7 @@ describe("Triumph HUD pill and announcements", () => {
 
   it("keeps Triumph status neutral and omits ran-day copy when the day clock is unknown", () => {
     const chips = buildAspectTriumphs(
-      [{ stage: 2, name: ASPECT_PAGE_WORDS.triumph[2], height: 4_000, rule: DAY_BANNER_WORDS.triumphRule[2](200) }],
+      [{ stage: 2, name: words.aspectPage.triumph[2], height: 4_000, rule: words.dayBanner.triumphRule[2](200) }],
       new Map([[2, 3]]),
       null,
     );
@@ -118,7 +116,7 @@ describe("Triumph HUD pill and announcements", () => {
     const rivalNotice = useEventFeedStore
       .getState()
       .notices.find(
-        (item) => item.title === TRIUMPH_WORDS.stageFeedTitle(aspectName(2), 3, ASPECT_PAGE_WORDS.triumph[3]),
+        (item) => item.title === words.triumph.stageFeedTitle(aspectName(2), 3, words.aspectPage.triumph[3]),
       );
     expect(rivalNotice).toBeDefined();
 
@@ -132,7 +130,7 @@ describe("Triumph HUD pill and announcements", () => {
     act(() => root.render(inGame(<TriumphAnnouncements realm={home} rules={rules} />)));
     const banner = host.querySelector('[data-triumph-banner="active"]');
     expect(banner).not.toBeNull();
-    expect(banner?.textContent).toContain(ASPECT_PAGE_WORDS.triumph[2]);
+    expect(banner?.textContent).toContain(words.aspectPage.triumph[2]);
     expect(banner?.querySelector('[role="tooltip"]')).toBeNull();
     expect(vfxAspects).toEqual([1]);
 

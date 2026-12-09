@@ -10,7 +10,7 @@ import { knownAmount } from "@/ui/utils/utils";
 import { configManager, ResourceManager } from "@bibliothecadao/eternum";
 import { ID, ResourcesIds, formatWait, formatAmount, formatRate, resourceName } from "@bibliothecadao/types";
 import { useCallback, useMemo } from "react";
-import { RESOURCE_TABLE_WORDS, TRANSFER } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 export const ResourceChip = ({
   resourceId,
@@ -108,7 +108,7 @@ export const ResourceChip = ({
             <span className="flex flex-wrap items-center gap-2">
               {ratePerHour && <span className="tabular-nums text-hud-good">{ratePerHour}</span>}
               {hasReachedMaxCap && amountProduced > 0n && (
-                <span className="text-hud-warn">{RESOURCE_TABLE_WORDS.max}</span>
+                <span className="text-hud-warn">{words.resourceTable.max}</span>
               )}
               {timeLeft && <span className="text-hud-cue">{timeLeft}</span>}
             </span>
@@ -119,11 +119,11 @@ export const ResourceChip = ({
             {canShowProductionShortcut && (
               <HudIconButton
                 icon="production"
-                label={RESOURCE_TABLE_WORDS.manageProduction}
+                label={words.resourceTable.manageProduction}
                 kind="quiet"
                 size="sm"
                 disabled={disableButtons}
-                onMouseEnter={tipOn(RESOURCE_TABLE_WORDS.manageProductionTip)}
+                onMouseEnter={tipOn(words.resourceTable.manageProductionTip)}
                 onMouseLeave={tipOff}
                 onClick={(event) => {
                   event.stopPropagation();
@@ -134,8 +134,8 @@ export const ResourceChip = ({
             {showTransfer && (
               <HudIconButton
                 icon="swap"
-                label={RESOURCE_TABLE_WORDS.transferResource(name)}
-                title={TRANSFER}
+                label={words.resourceTable.transferResource(name)}
+                title={words.transfer}
                 kind="quiet"
                 size="sm"
                 disabled={disableButtons}

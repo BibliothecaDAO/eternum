@@ -1,4 +1,4 @@
-import { DOORWAY_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import type { PlayRouteBootPhase } from "@/game-entry/play-route-boot";
 import type { PlayScene } from "@/play/navigation/play-route";
 
@@ -28,9 +28,9 @@ type DoorwayBlocker =
 
 export type GameRefusal = "release" | "older-numbers" | "graphics-blocked";
 const REFUSAL_LINES: Record<GameRefusal, string> = {
-  release: DOORWAY_WORDS.gameRefused,
-  "older-numbers": DOORWAY_WORDS.gameOnOlderNumbers,
-  "graphics-blocked": DOORWAY_WORDS.graphicsBlocked,
+  release: words.doorway.gameRefused,
+  "older-numbers": words.doorway.gameOnOlderNumbers,
+  "graphics-blocked": words.doorway.graphicsBlocked,
 };
 
 export interface DoorwayView {
@@ -81,7 +81,7 @@ const PLAYER_STEPS: DoorwayStep[] = ["account", "realm", "map", "play"];
 const SIGN_IN: DoorwayBlocker = { kind: "sign-in" };
 const tooLong = (step: DoorwayStep): DoorwayBlocker => ({
   kind: "retry",
-  line: DOORWAY_WORDS.tooLong(DOORWAY_WORDS[step]),
+  line: words.doorway.tooLong(words.doorway[step]),
 });
 const isRunning = (place: Place): boolean => !place.done && place.blocker === null && place.spectating === null;
 const WORLD_DID_NOT_ANSWER: DoorwayBlocker = { kind: "retry", line: failureLine("world") };
@@ -200,7 +200,7 @@ const bootPlace = ({
       return place("play", { done: true });
     case "error":
       return failedScene === "hex"
-        ? place("play", { blocker: { kind: "retry", line: DOORWAY_WORDS.realmNotDrawn } })
+        ? place("play", { blocker: { kind: "retry", line: words.doorway.realmNotDrawn } })
         : place("map", { blocker: failedScene === "map" ? mapNotDrawn(realmCanOpen) : WORLD_DID_NOT_ANSWER });
   }
 };
@@ -208,7 +208,7 @@ const bootPlace = ({
 /** The map's own failure says so, and offers the realm when there is one to open. */
 const mapNotDrawn = (realmCanOpen: boolean): DoorwayBlocker => ({
   kind: "retry",
-  line: DOORWAY_WORDS.mapNotDrawn,
+  line: words.doorway.mapNotDrawn,
   ...(realmCanOpen ? { openRealm: true as const } : {}),
 });
 

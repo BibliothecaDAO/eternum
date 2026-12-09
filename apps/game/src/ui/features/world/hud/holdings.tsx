@@ -18,7 +18,7 @@ import { type ID, StructureType } from "@bibliothecadao/types";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { holdingIcon, kindsHeld, listHoldings, needsSearch, shownKind } from "./holdings-model";
 import { HudField, HudIconButton, HudPanel, HudRing, HudRow, HudTabs } from "@/ui/design-system/kit/hud-elements";
-import { FIND_HOLDING, HOLDINGS_WORDS, HUD_WORDS, NO_HOLDING_MATCHES } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 const hasLevels = (structure: StructureWithMetadata) => structure.realmLevelLabel !== null;
 
@@ -87,8 +87,8 @@ const HoldingSearch = ({ holdings }: { holdings: Holdings }) =>
   holdings.searchable ? (
     <HudField
       type="search"
-      aria-label={HOLDINGS_WORDS.findHolding}
-      placeholder={FIND_HOLDING}
+      aria-label={words.holdings.findHolding}
+      placeholder={words.findHolding}
       value={holdings.query}
       onChange={holdings.setQuery}
       onKeyDown={(event) => event.stopPropagation()}
@@ -97,7 +97,9 @@ const HoldingSearch = ({ holdings }: { holdings: Holdings }) =>
 
 /** Why the list is empty: nothing matches what was searched, or nothing is held. */
 const EmptyHoldings = ({ searched }: { searched: boolean }) => (
-  <p className="px-2 py-3 text-hud-body text-hud-muted">{searched ? NO_HOLDING_MATCHES : HOLDINGS_WORDS.holdNothing}</p>
+  <p className="px-2 py-3 text-hud-body text-hud-muted">
+    {searched ? words.noHoldingMatches : words.holdings.holdNothing}
+  </p>
 );
 
 /**
@@ -109,7 +111,7 @@ export const HoldingsList = ({ holdings }: { holdings: Holdings }) => {
   const kind = holdings.kinds.find((entry) => entry.kind === holdings.filter);
   return (
     <HudPanel
-      title={kind ? HOLDINGS_WORDS.kindCount(kind.plural, kind.count) : HUD_WORDS.holdings}
+      title={kind ? words.holdings.kindCount(kind.plural, kind.count) : words.hud.holdings}
       className="flex max-h-hud-list flex-col"
       bodyClassName="flex min-h-0 flex-col gap-1.5"
     >
@@ -173,7 +175,7 @@ const HoldingRow = memo(
               icon="star"
               kind="quiet"
               size="sm"
-              label={structure.isFavorite ? HOLDINGS_WORDS.unpin : HOLDINGS_WORDS.pin}
+              label={structure.isFavorite ? words.holdings.unpin : words.holdings.pin}
               aria-pressed={structure.isFavorite}
               onClick={() => onStar(safeInteger(structure.entityId))}
             />

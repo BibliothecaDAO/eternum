@@ -1,20 +1,20 @@
 import { DEEP_SITE_MEANINGS } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
-import { DEEP_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { nativeRuleConstants, type DeepSiteView, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import type { deepSites } from "@bibliothecadao/types";
 
-export type DeepPay = keyof typeof DEEP_WORDS.kinds;
+export type DeepPay = keyof typeof words.deep.kinds;
 
 /**
  * Each Deep site's painting and who it serves, keyed by the Deep's catalog: the site card reads it, and a site the
  * game adds has no card until it has its row.
  */
 export const DEEP_SITE_FACES = {
-  foundation: { icon: DEEP_SITE_MEANINGS.foundation, purpose: DEEP_WORDS.purpose.foundation },
-  core: { icon: DEEP_SITE_MEANINGS.core, purpose: DEEP_WORDS.purpose.core },
-  mine: { icon: DEEP_SITE_MEANINGS.mine, purpose: DEEP_WORDS.purpose.mine },
-  altar: { icon: DEEP_SITE_MEANINGS.altar, purpose: DEEP_WORDS.purpose.altar },
+  foundation: { icon: DEEP_SITE_MEANINGS.foundation, purpose: words.deep.purpose.foundation },
+  core: { icon: DEEP_SITE_MEANINGS.core, purpose: words.deep.purpose.core },
+  mine: { icon: DEEP_SITE_MEANINGS.mine, purpose: words.deep.purpose.mine },
+  altar: { icon: DEEP_SITE_MEANINGS.altar, purpose: words.deep.purpose.altar },
 } as const satisfies Record<(typeof deepSites)[number]["key"], { icon: IconMeaning; purpose: string }>;
 
 export function readDeepSitePays(
@@ -44,9 +44,9 @@ export function deepSitePlatePay(
 ): string | undefined {
   const pays = readDeepSitePays(store, game_id, site.kind);
   if (!pays) return undefined;
-  if (pays.includes("height")) return DEEP_WORDS.foundationPlate(site.buildingPay);
-  if (pays.includes("essence")) return DEEP_WORDS.purpose.core;
-  if (pays.includes("labor")) return DEEP_WORDS.purpose.mine;
-  if (pays.includes("bar")) return DEEP_WORDS.altarPlate;
+  if (pays.includes("height")) return words.deep.foundationPlate(site.buildingPay);
+  if (pays.includes("essence")) return words.deep.purpose.core;
+  if (pays.includes("labor")) return words.deep.purpose.mine;
+  if (pays.includes("bar")) return words.deep.altarPlate;
   return undefined;
 }

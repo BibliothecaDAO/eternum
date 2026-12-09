@@ -1,4 +1,4 @@
-import { SIGN_IN_PROVIDER_NAMES, SIGN_IN_WORDS, WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { IdentityRequestError, type Session, type SocialProvider } from "@realms-world/identity";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -60,7 +60,7 @@ export const ConnectFlow = () => {
   if (session) {
     if (naming !== "refused" || (nameDismissed && !request)) return null;
     return (
-      <SignInStage title={SIGN_IN_WORDS.yourName} onClose={close}>
+      <SignInStage title={words.signIn.yourName} onClose={close}>
         <ProfileStep session={session} onClaimed={() => void refresh()} />
       </SignInStage>
     );
@@ -179,7 +179,7 @@ const AnonymousConnect = ({
 
   if (step.kind === "handoff")
     return (
-      <SignInStage title={SIGN_IN_PROVIDER_NAMES[step.provider]} onClose={onClose}>
+      <SignInStage title={words.signInProviderNames[step.provider]} onClose={onClose}>
         <HandoffStep
           provider={step.provider}
           checking={running === "handoff"}
@@ -194,7 +194,7 @@ const AnonymousConnect = ({
     );
   if (step.kind === "code")
     return (
-      <SignInStage title={SIGN_IN_WORDS.codeSent} onClose={onClose}>
+      <SignInStage title={words.signIn.codeSent} onClose={onClose}>
         <CodeStep
           email={step.email}
           expiresAt={step.expiresAt}
@@ -215,9 +215,9 @@ const AnonymousConnect = ({
     );
   return (
     <SignInStage
-      title={WORDS.connect}
-      heading={SIGN_IN_WORDS.enterHeading}
-      subtitle={SIGN_IN_WORDS.enterSubtitle}
+      title={words.app.connect}
+      heading={words.signIn.enterHeading}
+      subtitle={words.signIn.enterSubtitle}
       onClose={onClose}
     >
       <StartStep

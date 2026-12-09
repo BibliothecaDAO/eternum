@@ -18,7 +18,7 @@ vi.mock("../hooks/use-chat-mentions", () => ({ useChatMentions: () => ({ me: nul
 
 import { GLOBAL_CHAT_CHANNEL_ID } from "@bibliothecadao/types";
 import { layOutChatLists, scrollTo } from "@/hooks/use-stick-to-latest.test-support";
-import { CHAT_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { stateSettles } from "@/testing/settles";
 import { GLOBAL_ROOM } from "../model/chat-rooms";
 import { useRealtimeChatStore } from "../model/store";
@@ -480,12 +480,12 @@ describe("zone history auto-loads on join while chat is closed", () => {
     );
 
     expect(worldRequests(fetchSpy)).toHaveLength(1);
-    expect(stripText()).toBe(CHAT_WORDS.noMessages);
+    expect(stripText()).toBe(words.chat.noMessages);
     expect(host.querySelector("[data-chat-pane]")).toBeNull();
 
     await act(async () => stripButton().click());
     expect(worldRequests(fetchSpy)).toHaveLength(1);
-    expect(host.textContent).toContain(CHAT_WORDS.noMessages);
+    expect(host.textContent).toContain(words.chat.noMessages);
   });
 
   it("does not duplicate the first-page request when a joined room reconnects", async () => {
@@ -516,13 +516,13 @@ describe("zone history auto-loads on join while chat is closed", () => {
     });
 
     expect(worldRequests(fetchSpy)).toHaveLength(1);
-    expect(stripText()).toBe(CHAT_WORDS.unavailable);
+    expect(stripText()).toBe(words.chat.unavailable);
 
     await act(async () => stripButton().click());
     expect(worldRequests(fetchSpy)).toHaveLength(1);
-    expect(host.textContent).toContain(CHAT_WORDS.historyUnavailable);
+    expect(host.textContent).toContain(words.chat.historyUnavailable);
 
-    await press(TRY_AGAIN);
+    await press(words.tryAgain);
     expect(worldRequests(fetchSpy)).toHaveLength(2);
     expect(worldRequests(fetchSpy)[1]!.searchParams.get("cursor")).toBeNull();
     expect(stripText()).toBe("Aldric: recovered");
@@ -561,12 +561,12 @@ describe("zone history auto-loads on join while chat is closed", () => {
 
     await openConversation();
     expect(dmAttempt).toBe(1);
-    expect(host.textContent).toContain(CHAT_WORDS.historyUnavailable);
+    expect(host.textContent).toContain(words.chat.historyUnavailable);
     expect(lineIds()).toEqual(["d2"]);
 
-    await press(TRY_AGAIN);
+    await press(words.tryAgain);
     expect(dmAttempt).toBe(2);
     expect(lineIds()).toEqual(["d1", "d2"]);
-    expect(host.textContent).not.toContain(CHAT_WORDS.historyUnavailable);
+    expect(host.textContent).not.toContain(words.chat.historyUnavailable);
   });
 });

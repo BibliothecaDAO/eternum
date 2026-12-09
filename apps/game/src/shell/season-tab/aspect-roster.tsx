@@ -5,7 +5,7 @@ import { AppBoard, type AppBoardEntry, AppButton, AppEmpty, AppRank } from "@/ui
 import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
 import { PlayerName } from "@/ui/design-system/kit/player-name";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
-import { ASPECT_PAGE_WORDS, SEASON_WORDS, WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { usePlayerLink } from "../profile/player-route";
 import { type DirectoryGame, gameRefOf, ROSTER_TOP, useAllAspectRosters, useAspectRoster } from "../herald";
@@ -52,10 +52,10 @@ export const GlobalGloryRoster = ({
       <section data-global-roster>
         <AppEmpty
           icon="leaderboard"
-          line={SEASON_WORDS.boardEmpty}
+          line={words.season.boardEmpty}
           action={
             <AppButton kind="secondary" icon="play" to="/">
-              {WORDS.play}
+              {words.app.play}
             </AppButton>
           }
         />
@@ -65,7 +65,7 @@ export const GlobalGloryRoster = ({
   return (
     <section className="flex flex-col" data-global-roster>
       <div className="season-board__subhead">
-        <span className="text-app-label text-app-muted">{SEASON_WORDS.globalTopPlayers(merged.total)}</span>
+        <span className="text-app-label text-app-muted">{words.season.globalTopPlayers(merged.total)}</span>
       </div>
       <AppBoard
         rows={rows}
@@ -115,13 +115,13 @@ export const AspectRoster = ({
   if (roster.data.members.length === 0) {
     return (
       <section className="p-4" data-aspect-roster={aspect}>
-        <p className="text-app-label text-app-muted">{SEASON_WORDS.aspectRosterEmpty(aspectName(aspect))}</p>
+        <p className="text-app-label text-app-muted">{words.season.aspectRosterEmpty(aspectName(aspect))}</p>
       </section>
     );
   }
   const heading = ownAspect
-    ? SEASON_WORDS.aspectRoster(roster.data.total)
-    : SEASON_WORDS.aspectTopPlayers(aspectName(aspect), roster.data.total);
+    ? words.season.aspectRoster(roster.data.total)
+    : words.season.aspectTopPlayers(aspectName(aspect), roster.data.total);
   return (
     <section className="flex flex-col" data-aspect-roster={aspect}>
       <div className="season-board__subhead">
@@ -162,5 +162,5 @@ const gloryBoardEntry = (row: GloryRow, aspect: AspectId, onClick?: () => void):
       )}
     </span>
   ),
-  figures: [{ icon: "victory", value: row.glory, tone: "gold", label: ASPECT_PAGE_WORDS.glory }],
+  figures: [{ icon: "victory", value: row.glory, tone: "gold", label: words.aspectPage.glory }],
 });

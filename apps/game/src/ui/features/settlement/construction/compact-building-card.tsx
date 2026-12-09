@@ -3,7 +3,7 @@ import type { BuildingType } from "@bibliothecadao/types";
 import { useState, type ReactNode } from "react";
 import { HudButton, HudChip, HudPanel } from "@/ui/design-system/kit/hud-elements";
 import { RequirementChips, type ResourceRequirement } from "@/ui/design-system/molecules/requirement-chips";
-import { BUILD, BUILDING, CONSTRUCTION_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 interface BuildingAction {
   onClick?: () => void;
@@ -52,17 +52,17 @@ export const CompactBuildingCard = ({
         <div className="min-w-0 flex-1">
           <h3 className="flex items-center gap-2 text-hud-title">
             {name}
-            {active && <HudChip>{CONSTRUCTION_WORDS.chosen}</HudChip>}
+            {active && <HudChip>{words.construction.chosen}</HudChip>}
           </h3>
-          <p className="text-hud-label text-hud-muted">{CONSTRUCTION_WORDS.built(count, status)}</p>
+          <p className="text-hud-label text-hud-muted">{words.construction.built(count, status)}</p>
         </div>
         <HudButton
           kind="primary"
-          aria-label={CONSTRUCTION_WORDS.buildName(name)}
+          aria-label={words.construction.buildName(name)}
           disabled={build.disabled || build.pending}
           onClick={build.onClick}
         >
-          {build.pending ? BUILDING : BUILD}
+          {build.pending ? words.building : words.build}
         </HudButton>
       </div>
       <div className="mt-2" data-tip={disabledReason}>
@@ -73,13 +73,13 @@ export const CompactBuildingCard = ({
         onToggle={(event) => setDetailsOpen(event.currentTarget.open)}
       >
         <summary className="flex min-h-11 cursor-pointer items-center text-hud-accent underline underline-offset-4">
-          {CONSTRUCTION_WORDS.detailsAndManagement}
+          {words.construction.detailsAndManagement}
         </summary>
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap gap-2">
             {onPlace && (
               <HudButton kind="secondary" disabled={build.disabled || build.pending} onClick={onPlace}>
-                {CONSTRUCTION_WORDS.placeOnMap}
+                {words.construction.placeOnMap}
               </HudButton>
             )}
             {production.onClick && (
@@ -89,15 +89,15 @@ export const CompactBuildingCard = ({
                 onClick={production.onClick}
               >
                 {production.pending
-                  ? CONSTRUCTION_WORDS.updating
+                  ? words.construction.updating
                   : production.paused
-                    ? CONSTRUCTION_WORDS.resumeAll
-                    : CONSTRUCTION_WORDS.pauseAll}
+                    ? words.construction.resumeAll
+                    : words.construction.pauseAll}
               </HudButton>
             )}
             {destroy.onClick && (
               <HudButton kind="danger" disabled={destroy.disabled || destroy.pending} onClick={destroy.onClick}>
-                {destroy.pending ? CONSTRUCTION_WORDS.destroying : CONSTRUCTION_WORDS.destroyOne}
+                {destroy.pending ? words.construction.destroying : words.construction.destroyOne}
               </HudButton>
             )}
           </div>

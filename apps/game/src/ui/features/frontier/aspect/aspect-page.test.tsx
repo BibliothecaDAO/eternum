@@ -13,7 +13,7 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 import { configManager } from "@bibliothecadao/eternum";
 import { aspectName, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
-import { SEASON_BOARD_WORDS, SEASON_ERROR } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { FrontierAspectPage, seasonBoard } from "./aspect-page";
 
 function fixture(finished = false) {
@@ -199,7 +199,7 @@ describe("the Season page before its board can be drawn", () => {
     const page = shown(store);
     expect(page.skeletonRows).toBe(0);
     expect(page.notice?.getAttribute("role")).toBe("alert");
-    expect(page.notice?.textContent).toBe(SEASON_ERROR);
+    expect(page.notice?.textContent).toBe(words.seasonError);
   });
 
   it("says a world without a race has none", () => {
@@ -209,6 +209,6 @@ describe("the Season page before its board can be drawn", () => {
     const page = shown(store);
     expect(page.skeletonRows).toBe(0);
     expect(page.notice?.getAttribute("role")).toBe("status");
-    expect(page.notice?.textContent).toBe(SEASON_BOARD_WORDS.noRace);
+    expect(page.notice?.textContent).toBe(words.seasonBoard.noRace);
   });
 });

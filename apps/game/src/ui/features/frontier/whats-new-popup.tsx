@@ -7,7 +7,7 @@ import { hasReadNewestNote, leadingFrontierChanges, markNewestNoteRead, newestNo
 import { shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
 import { HudButton } from "@/ui/design-system/kit/hud-elements";
-import { NEWS_WORDS, SHOP_WORDS, WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { PackContentChips } from "./shop/shop-offers";
 import { StandingPopupCard } from "./standing-popup-card";
@@ -42,7 +42,7 @@ export const WhatsNewPopupCard = ({ ask }: { ask: WhatsNewAsk }) => {
   return (
     <StandingPopupCard
       prompt="whats-new"
-      title={thanks?.season ? NEWS_WORDS.seasonPlayers(thanks.season.players, thanks.season.name) : WORDS.whatsNew}
+      title={thanks?.season ? words.news.seasonPlayers(thanks.season.players, thanks.season.name) : words.app.whatsNew}
       painting="brooding-plains"
       focus="center 40%"
       medal={thanks ? "reward" : "book"}
@@ -51,7 +51,7 @@ export const WhatsNewPopupCard = ({ ask }: { ask: WhatsNewAsk }) => {
         <>
           {thanks && <SeasonThanksGift thanks={thanks} />}
           <span className="standing-popup__note">
-            {NEWS_WORDS.newest(newestNote.title, formatContentDay(newestNote.date))}
+            {words.news.newest(newestNote.title, formatContentDay(newestNote.date))}
           </span>
           <NoteChanges />
         </>
@@ -65,7 +65,7 @@ export const WhatsNewPopupCard = ({ ask }: { ask: WhatsNewAsk }) => {
             navigate(WHATS_NEW_PATH);
           }}
         >
-          {NEWS_WORDS.readAll}
+          {words.news.readAll}
         </HudButton>
       }
     />
@@ -85,7 +85,7 @@ const SeasonThanksGift = ({ thanks }: { thanks: SeasonThanks }) => (
         <PackContentChips packId={thanks.packId} />
       </span>
     </div>
-    <b className="standing-popup__note">{NEWS_WORDS.thanks(thanks.fragments, SHOP_WORDS.packs[thanks.packId])}</b>
+    <b className="standing-popup__note">{words.news.thanks(thanks.fragments, words.shop.packs[thanks.packId])}</b>
   </section>
 );
 

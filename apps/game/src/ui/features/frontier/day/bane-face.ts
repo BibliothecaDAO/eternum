@@ -2,7 +2,7 @@ import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useCallback } from "react";
 import { aspectMeaning, type IconMeaning } from "@/ui/design-system/icon-meaning";
-import { DAY_BANNER_WORDS as WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import {
   baneBroken,
   type BaneDay,
@@ -23,7 +23,7 @@ import { dayClock } from "../hud/day-clock";
 
 type WorldBaneKind = (typeof worldBanes)[number]["id"];
 type BaneRules = NativeRows["BaneRules"];
-export type BaneFigure = keyof typeof WORDS.baneFigures;
+export type BaneFigure = keyof typeof words.dayBanner.baneFigures;
 
 export interface BaneFace {
   kind: "world" | "team";
@@ -44,24 +44,24 @@ type WorldEffect = Pick<BaneFace, "chip" | "effect" | "figure" | "percent" | "ma
 
 const WORLD_BANE_EFFECTS = {
   [bane.BLOOD_MOON]: (rules) => ({
-    chip: WORDS.beastChip(rules.beast_percent),
-    effect: WORDS.beastBane(rules.beast_percent),
+    chip: words.dayBanner.beastChip(rules.beast_percent),
+    effect: words.dayBanner.beastBane(rules.beast_percent),
     figure: "guards",
     percent: rules.beast_percent,
     mark: "▲",
     painting: "bane-blood-moon",
   }),
   [bane.MIST_TIDE]: (rules) => ({
-    chip: WORDS.staminaChip(rules.stamina_percent),
-    effect: WORDS.staminaBane(rules.stamina_percent),
+    chip: words.dayBanner.staminaChip(rules.stamina_percent),
+    effect: words.dayBanner.staminaBane(rules.stamina_percent),
     figure: "stamina",
     percent: rules.stamina_percent,
     mark: "▾",
     painting: "bane-mist-tide",
   }),
   [bane.ASH_FALL]: (rules) => ({
-    chip: WORDS.productionChip(rules.production_percent),
-    effect: WORDS.productionBane(rules.production_percent),
+    chip: words.dayBanner.productionChip(rules.production_percent),
+    effect: words.dayBanner.productionBane(rules.production_percent),
     figure: "production",
     percent: rules.production_percent,
     mark: "▾",
@@ -77,11 +77,11 @@ function teamBaneFace(source: number): BaneFace {
   const caster = catalogAspectId(source);
   return {
     kind: "team",
-    kicker: WORDS.teamBaneKicker,
+    kicker: words.dayBanner.teamBaneKicker,
     name: aspectName(caster),
-    title: WORDS.teamBaneTitle(aspectName(caster)),
-    chip: WORDS.heightChip,
-    effect: WORDS.heightBane,
+    title: words.dayBanner.teamBaneTitle(aspectName(caster)),
+    chip: words.dayBanner.heightChip,
+    effect: words.dayBanner.heightBane,
     doubles: false,
     figure: "height",
     percent: undefined,
@@ -96,9 +96,9 @@ function worldBaneFace(kind: number, rules: BaneRules): BaneFace {
   if (!world || !isWorldBaneKind(kind)) throw new Error(`Unknown world bane ${kind}`);
   return {
     kind: "world",
-    kicker: WORDS.worldBaneKicker,
+    kicker: words.dayBanner.worldBaneKicker,
     name: world.name,
-    title: WORDS.worldBaneTitle(world.name),
+    title: words.dayBanner.worldBaneTitle(world.name),
     ...WORLD_BANE_EFFECTS[kind](rules),
     doubles: true,
     icon: WORLD_BANE_ICON,
@@ -143,5 +143,8 @@ const readBaneToday = (store: NativeFactStore, realm: NativeRows["Structure"], n
   if (!day || baneBroken(day, now)) return null;
   const face = baneFace(day, store, realm.game_id);
   const end = formatClockTime(dayClock(rules, now).endsAt);
-  return { ...face, line: WORDS.baneFigureLine(face.name, WORDS.baneFigures[face.figure], face.percent, end) };
+  return {
+    ...face,
+    line: words.dayBanner.baneFigureLine(face.name, words.dayBanner.baneFigures[face.figure], face.percent, end),
+  };
 };

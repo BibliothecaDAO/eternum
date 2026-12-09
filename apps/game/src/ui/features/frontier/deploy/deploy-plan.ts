@@ -1,6 +1,6 @@
 import { exploreStaminaOf } from "@/lib/army-stamina/explore-stamina";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
-import { maxKeepsWheat, wheatForOnly } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import {
   computeExploreFoodCosts,
   configManager,
@@ -286,8 +286,8 @@ export const wheatStopsAt = (
 
 export const wheatStopLine = ({ troops, of, kept }: NonNullable<ReturnType<typeof wheatStopsAt>>) =>
   kept && kept.explores > 0
-    ? maxKeepsWheat(formatExact(kept.wheat), kept.explores)
-    : wheatForOnly(formatExact(troops), formatExact(of));
+    ? words.maxKeepsWheat(formatExact(kept.wheat), kept.explores)
+    : words.wheatForOnly(formatExact(troops), formatExact(of));
 
 /** The army a count makes: the whole troops that go and what they cost in wheat. */
 export const previewDeploy = (

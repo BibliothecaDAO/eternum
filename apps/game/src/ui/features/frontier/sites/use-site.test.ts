@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { SITE_USE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { ActionNotAppliedError } from "@/sync/action-outcome";
 
 const refusal = vi.hoisted(() => ({ error: undefined as unknown, told: [] as string[] }));
@@ -28,11 +28,11 @@ it.each([
     'Transaction execution has failed:\n0: Error in the called contract:\n"tile is not a shrine or well".\n',
   ],
 ])("says a site another army emptied is already used, when the game %s the use", async (_how, reason) => {
-  expect(await useWell(new ActionNotAppliedError(reason))).toEqual([SITE_USE_WORDS.alreadyUsed]);
+  expect(await useWell(new ActionNotAppliedError(reason))).toEqual([words.siteUse.alreadyUsed]);
 });
 
 it("says a use failed for any other reason the game gives", async () => {
   expect(await useWell(new ActionNotAppliedError("insufficient stamina, you need: 20, and have: 4"))).toEqual([
-    SITE_USE_WORDS.failed,
+    words.siteUse.failed,
   ]);
 });

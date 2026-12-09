@@ -5,7 +5,7 @@ import { isTestnetEvmPaymentChain, type AllowedEvmPaymentChainId } from "@realms
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { AppButton, AppFigure, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
-import { FRAGMENTS_PAGE_WORDS, WALLET_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { CheckoutFailure, evmShortfallLine, type CheckoutStep } from "./checkout-failure";
 import { EvmChainRefusedError, EvmFundsShortError, sendEvmPayment } from "./evm-wallet";
@@ -33,13 +33,9 @@ export type DirectEvmRail = Pick<EvmPaymentProps, "chainId" | "tokens">;
 export const EvmPayment = (props: EvmPaymentProps) => {
   const payment = useEvmPayment(props);
   return (
-    <AppPanel icon={WALLET_FAMILY_MARKS.evm} title={FRAGMENTS_PAGE_WORDS.evmHeading(payment.isTestnet)}>
+    <AppPanel icon={WALLET_FAMILY_MARKS.evm} title={words.fragmentsPage.evmHeading(payment.isTestnet)}>
       <div className="flex flex-col gap-3" data-evm-checkout>
-        <AppFigure
-          tone="gold"
-          value={FRAGMENTS_PAGE_WORDS.price(payment.summary.cents)}
-          label={payment.summary.label}
-        />
+        <AppFigure tone="gold" value={words.fragmentsPage.price(payment.summary.cents)} label={payment.summary.label} />
         <PayingFrom
           wallet={props.wallet.meta.name}
           address={props.wallet.address}
@@ -76,9 +72,9 @@ const EvmTokenChoice = ({
       iconOf={({ key }) => EXTERNAL_PAY_TOKEN_ICONS[key]}
       onChoose={payment.setToken}
     />
-    {payment.chainRefused && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.evmWrongChain(payment.isTestnet)} />}
+    {payment.chainRefused && <AppNotice tone="warn" line={words.fragmentsPage.evmWrongChain(payment.isTestnet)} />}
     {payment.shortfall && <AppNotice tone="warn" line={evmShortfallLine(payment.shortfall)} />}
-    {payment.refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[payment.refusal]} />}
+    {payment.refusal && <AppNotice tone="warn" line={words.fragmentsPage.refused[payment.refusal]} />}
     {payment.failure && !payment.refusal && (
       <CheckoutFailure step={payment.failure.step} error={payment.failure.error} retry={payment.press} />
     )}
@@ -88,10 +84,10 @@ const EvmTokenChoice = ({
       icon={EXTERNAL_PAY_TOKEN_ICONS[payment.token.key]}
       data-external-pay={payment.token.key}
       disabled={payment.stage !== "idle"}
-      busy={payment.stage === "sending" ? WALLET_WORDS.checkWallet : undefined}
+      busy={payment.stage === "sending" ? words.wallet.checkWallet : undefined}
       onClick={payment.press}
     >
-      {FRAGMENTS_PAGE_WORDS.payIn(payment.summary.cents, payment.token.symbol)}
+      {words.fragmentsPage.payIn(payment.summary.cents, payment.token.symbol)}
     </AppButton>
   </>
 );

@@ -2,7 +2,7 @@ import { isWithinWorldOriginReach, subscribeWorldOrigin, worldOrigin } from "../
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { activeMapLayer } from "@/three/map-layer";
 import { FELT_CENTER } from "@/ui/config";
-import { SPIRE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { projectionChangesForLayer, type WorldSpatialProjection } from "@bibliothecadao/eternum/game-sync";
 import { TileOccupier } from "@bibliothecadao/types";
 import { Camera, Group, Matrix4, Object3D, Scene, type Vector3 } from "three";
@@ -494,7 +494,7 @@ const spirePlateId = (hex: SpireHex): number => {
 const spirePlate = (): MapPlate => ({
   kind: "structure",
   relation: "neutral",
-  name: SPIRE_WORDS.title,
+  name: words.spire.title,
   named: false,
   owner: "",
   guards: null,

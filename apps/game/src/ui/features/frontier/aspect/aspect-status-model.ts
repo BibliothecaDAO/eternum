@@ -3,7 +3,7 @@ import type { HeraldAspectBane } from "@bibliothecadao/eternum/game-sync";
 import type { AspectId } from "@bibliothecadao/types";
 
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
-import { TRIUMPH_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { heraldBaneFace, type BaneFace } from "../day/bane-face";
 
@@ -52,10 +52,10 @@ export interface AspectCardData {
 
 export function triumphTimingLine(triumph: Pick<AspectTriumphChip, "status" | "day" | "timeLeft">): string | null {
   if (triumph.status === "active") {
-    return triumph.timeLeft ? TRIUMPH_WORDS.activeLeft(triumph.timeLeft) : TRIUMPH_WORDS.activeToday;
+    return triumph.timeLeft ? words.triumph.activeLeft(triumph.timeLeft) : words.triumph.activeToday;
   }
-  if (triumph.status === "scheduled") return TRIUMPH_WORDS.startsTomorrow;
-  if (triumph.status === "past" && triumph.day !== null) return TRIUMPH_WORDS.ranDay(triumph.day);
+  if (triumph.status === "scheduled") return words.triumph.startsTomorrow;
+  if (triumph.status === "past" && triumph.day !== null) return words.triumph.ranDay(triumph.day);
   return null;
 }
 
@@ -88,14 +88,14 @@ export function boonBadgesFromTriumphs(chips: readonly AspectTriumphChip[]): Asp
   const badges: AspectStatusBadge[] = [];
   for (const chip of chips) {
     if (chip.status !== "active" && chip.status !== "scheduled") continue;
-    const timing = triumphTimingLine(chip) ?? TRIUMPH_WORDS.activeToday;
+    const timing = triumphTimingLine(chip) ?? words.triumph.activeToday;
     const detail = chip.rule ? `${chip.rule} · ${timing}` : timing;
     badges.push({
       kind: chip.status === "active" ? "boon" : "scheduled",
       label:
         chip.status === "active"
-          ? TRIUMPH_WORDS.activeChip(chip.name, chip.timeLeft)
-          : TRIUMPH_WORDS.scheduledChip(chip.name),
+          ? words.triumph.activeChip(chip.name, chip.timeLeft)
+          : words.triumph.scheduledChip(chip.name),
       detail,
       icon: TRIUMPH_ICONS[chip.stage],
     });
@@ -106,7 +106,7 @@ export function boonBadgesFromTriumphs(chips: readonly AspectTriumphChip[]): Asp
 function badgeFromBaneFace(face: BaneFace, timeLeft?: string): AspectStatusBadge {
   return {
     kind: "bane",
-    label: TRIUMPH_WORDS.baneBadge(face.kind === "team" ? face.title : face.name, timeLeft),
+    label: words.triumph.baneBadge(face.kind === "team" ? face.title : face.name, timeLeft),
     detail: face.effect,
     icon: face.icon,
   };

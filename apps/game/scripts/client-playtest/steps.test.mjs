@@ -11,14 +11,7 @@ import { layerName } from "@bibliothecadao/types";
 import { MAP_LEAST_SHARE } from "./hud-layout.mjs";
 import { setViewport } from "./browser-session.mjs";
 import { HUD_MAP_LEAST_SHARE } from "../../src/tokens";
-import {
-  CHAT,
-  FIGHT_RESULT,
-  REFERRALS_WORDS,
-  MENU,
-  SEASON_BOARD_WORDS,
-  SETTINGS,
-} from "../../src/ui/design-system/kit/words";
+import { words } from "../../src/ui/design-system/kit/words";
 import {
   CLOSEST_CAMERA_DISTANCE,
   FARTHEST_CAMERA_DISTANCE,
@@ -280,13 +273,13 @@ describe("entering Frontier", () => {
 describe("reading the season", () => {
   const verify = verifyOf("season");
   const seen = (panels, pressed = []) => ({ ...onTheMap, panels, pressed });
-  const board = SEASON_BOARD_WORDS.title;
+  const board = words.seasonBoard.title;
   const desktop = {
     desktop: true,
     opened: seen(["Minimap", board], ["Season"]),
     closed: seen(["Minimap"], []),
   };
-  const phone = { desktop: false, opened: seen([SEASON_BOARD_WORDS.phoneTitle]), closed: seen([]) };
+  const phone = { desktop: false, opened: seen([words.seasonBoard.phoneTitle]), closed: seen([]) };
 
   it("completes on a desktop when the Season place lit and its board drew in the rail, then closed", () => {
     expect(verify({ seen: onTheMap, played: desktop }).status).toBe("completed");
@@ -306,7 +299,7 @@ describe("reading the season", () => {
     expect(verify({ seen: onTheMap, played: { ...phone, opened: seen([]) } }).reason).toBe(
       "the Season's board was not drawn",
     );
-    expect(verify({ seen: onTheMap, played: { ...phone, closed: seen([SEASON_BOARD_WORDS.phoneTitle]) } }).reason).toBe(
+    expect(verify({ seen: onTheMap, played: { ...phone, closed: seen([words.seasonBoard.phoneTitle]) } }).reason).toBe(
       "the Season's board did not close",
     );
   });
@@ -1074,11 +1067,11 @@ describe("lab-hud-devices", () => {
   it("opens a desktop's Chat by its strip and its Settings by the toolbar, a phone's Chat and Menu by the place bar", async () => {
     expect(await pressesOf({ width: 1920, height: 1080 })).toEqual([
       ["click", '[aria-label="Chat strip"]'],
-      ["tab", SETTINGS],
+      ["tab", words.settingsWord],
     ]);
     expect(await pressesOf({ width: 390, height: 844 })).toEqual([
-      ["place", CHAT],
-      ["place", MENU],
+      ["place", words.chatWord],
+      ["place", words.menu],
     ]);
   });
 });
@@ -1359,7 +1352,7 @@ describe("the Season 1 rehearsal", () => {
   it("copies the host's invite link and takes the host's Aspect from the page's own line, once it shows", async () => {
     const game = "https://play.dev-realms.party/g/0x1/7/map";
     const link = "https://play.dev-realms.party/s/MRGHT234?via=system";
-    const startsIn = wordTemplateAt("REFERRALS_WORDS.startsIn", ["Prowess"]);
+    const startsIn = wordTemplateAt("referrals.startsIn", ["Prowess"]);
     const opened = [];
     let lineReads = 0;
     const browser = {
@@ -1382,7 +1375,7 @@ describe("the Season 1 rehearsal", () => {
 
   it("names in the agents' guide the win the rehearsal forecasts", () => {
     expect(readFileSync(new URL("../../AGENTS.md", import.meta.url), "utf8").replace(/\s+/g, " ")).toContain(
-      `forecasts a win ("${FIGHT_RESULT.victory}")`,
+      `forecasts a win ("${words.fightResult.victory}")`,
     );
   });
 
@@ -1409,7 +1402,7 @@ describe("the Season 1 rehearsal", () => {
 
 describe("a place pressed in the testnet game (s1-testnet)", () => {
   const surface = layerName(0);
-  const realm = wordAt("REALM");
+  const realm = wordAt("realm");
   const page = () => {
     const { document } = new JSDOM("<main></main>").window;
     const drawTheListOfViews = () =>
@@ -1420,7 +1413,7 @@ describe("a place pressed in the testnet game (s1-testnet)", () => {
     const drawTheHud = () => {
       document.body.insertAdjacentHTML(
         "beforeend",
-        `<div data-place-switch><button aria-label="${realm}">${realm}</button><button data-place-pill aria-expanded="false" aria-label="${wordAt("MAP_VIEW")}, ${surface}">${surface}</button></div>`,
+        `<div data-place-switch><button aria-label="${realm}">${realm}</button><button data-place-pill aria-expanded="false" aria-label="${wordAt("mapView")}, ${surface}">${surface}</button></div>`,
       );
       document.querySelector("[data-place-pill]").addEventListener("click", () => setTimeout(drawTheListOfViews, 700));
     };
@@ -1501,7 +1494,7 @@ describe("the realm world's deploy sheet (lab-realm-world)", () => {
   it("names the Deploy it waited for when the dock never draws it", async () => {
     const { browser, clicked } = page("<main></main>");
     await expect(step.play({ browser, extraScreenshot: () => "deploy.png" })).rejects.toThrow(
-      `No ${wordAt("DEPLOY")} drawn to press`,
+      `No ${wordAt("deployWord")} drawn to press`,
     );
     expect(clicked).toEqual([]);
   });
@@ -1556,7 +1549,7 @@ describe("a place pressed under a standing popup", () => {
 
   it("declines the popup, then presses the place, as the popup hides the place from the page's buttons", async () => {
     const dom = new JSDOM(
-      `<main><button>${wordAt("REALM")}</button></main><section role="dialog" data-standing-popup="invite-popup"><button>Not now</button></section>`,
+      `<main><button>${wordAt("realm")}</button></main><section role="dialog" data-standing-popup="invite-popup"><button>Not now</button></section>`,
       { runScripts: "outside-only" },
     );
     const popup = () => dom.window.document.querySelector("[data-standing-popup]");
@@ -1572,7 +1565,7 @@ describe("a place pressed under a standing popup", () => {
       click: (name) => {
         if (popup()) throw new Error(`none match name "${name}"`);
         presses.push(name);
-        seen = { ...seen, scene: "hex", rendered: "hex", place: wordAt("REALM") };
+        seen = { ...seen, scene: "hex", rendered: "hex", place: wordAt("realm") };
       },
     };
     vi.useFakeTimers();
@@ -1583,7 +1576,7 @@ describe("a place pressed under a standing popup", () => {
     } finally {
       vi.useRealTimers();
     }
-    expect(presses).toEqual(["Escape", wordAt("REALM")]);
+    expect(presses).toEqual(["Escape", wordAt("realm")]);
   });
 });
 

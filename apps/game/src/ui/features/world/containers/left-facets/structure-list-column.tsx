@@ -18,7 +18,7 @@ import { useGame } from "@/hooks/context/game-context";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { type ID } from "@bibliothecadao/types";
 import { memo, useCallback, useMemo } from "react";
-import { STRUCTURE_PANEL_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /**
  * The left rail. A flat, filterable list of every owned structure with the
@@ -97,7 +97,7 @@ export const StructureListColumn = memo(() => {
         </div>
         <div className="min-h-0 flex-1 overflow-hidden px-3 pb-3 pt-1">
           {visibleStructures.length === 0 ? (
-            <p className={cn(HUD_BODY_MUTED)}>{STRUCTURE_PANEL_WORDS.noFilterMatch}</p>
+            <p className={cn(HUD_BODY_MUTED)}>{words.structurePanel.noFilterMatch}</p>
           ) : (
             // Fit three full realm rows; scroll only for larger empires.
             <div className="flex h-full flex-col gap-2 overflow-y-auto overflow-x-hidden pr-1 scrollbar-thin scrollbar-thumb-gold/20 scrollbar-track-transparent">

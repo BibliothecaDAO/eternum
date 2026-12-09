@@ -222,8 +222,8 @@ const pressAt = (selector) => `(() => {
   return pressedAt;
 })()`;
 
-const REALM = wordAt("REALM");
-const CHAT = wordAt("CHAT");
+const REALM = wordAt("realm");
+const CHAT = wordAt("chatWord");
 const CHAT_TOGGLE = `(document.querySelector('.frontier-chat-dock button[aria-expanded]') ?? document.querySelector('nav[aria-label="Places"] button[aria-label="${CHAT}"]'))`;
 const [SURFACE, ...LOWER_LAYERS] = LAYER_NAMES;
 const REALM_BUTTON = `[data-place-switch] button[aria-label="${REALM}"]`;

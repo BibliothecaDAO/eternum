@@ -7,7 +7,7 @@ import { ownRaceGlory, readRaceBoard, type NativeFactStore } from "@bibliothecad
 import { deepSites, formatShort, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { wire } from "@/testing/frontier/facts";
 import { raceScenario } from "@/testing/frontier/race-scenario";
-import { HUD_GLORY_WORDS, SEASON } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { OpeningProvider } from "../opening/opening-context";
 import { FrontierPlaces } from "./frontier-desktop";
 import { hudGloryTip, readActiveGloryPerMinute, readHudGlory, showHudGlory, type HudGloryState } from "./hud-glory";
@@ -227,7 +227,9 @@ describe("HUD Glory Option A surfaces", () => {
     );
     return {
       onSurface,
-      season: host.querySelector<HTMLButtonElement>(`nav[aria-label="Places"] button[aria-label="${SEASON}"]`)!,
+      season: host.querySelector<HTMLButtonElement>(
+        `nav[aria-label="Places"] button[aria-label="${words.seasonWord}"]`,
+      )!,
     };
   };
 
@@ -249,7 +251,7 @@ describe("HUD Glory Option A surfaces", () => {
     expect(season.getAttribute("data-tip")).toBeNull();
     expect(season.querySelector("[data-glory-value]")).toBeNull();
     expect(season.querySelector("[data-glory-live]")).toBeNull();
-    expect(season.textContent).toBe(SEASON);
+    expect(season.textContent).toBe(words.seasonWord);
   });
 
   it("renders confirmed Glory inside Season button without emerald dot when idle, and opens Season on click", () => {
@@ -258,8 +260,8 @@ describe("HUD Glory Option A surfaces", () => {
     expect(season.getAttribute("data-glory")).toBe("true");
     expect(season.querySelector("[data-glory-value]")?.textContent).toBe(formatShort(148));
     expect(season.querySelector("[data-glory-live]")).toBeNull();
-    expect(season.getAttribute("data-tip")).toBe(HUD_GLORY_WORDS.tip(148));
-    expect(hudGloryTip(state)).toBe(HUD_GLORY_WORDS.tip(148));
+    expect(season.getAttribute("data-tip")).toBe(words.hudGlory.tip(148));
+    expect(hudGloryTip(state)).toBe(words.hudGlory.tip(148));
     act(() => season.click());
     expect(onSurface).toHaveBeenCalledWith("season");
   });
@@ -270,6 +272,6 @@ describe("HUD Glory Option A surfaces", () => {
     expect(season.getAttribute("data-glory")).toBe("true");
     expect(season.querySelector("[data-glory-value]")?.textContent).toBe(formatShort(148));
     expect(season.querySelector("[data-glory-live]")).not.toBeNull();
-    expect(season.getAttribute("data-tip")).toBe(HUD_GLORY_WORDS.earningTip(148, 3.9));
+    expect(season.getAttribute("data-tip")).toBe(words.hudGlory.earningTip(148, 3.9));
   });
 });

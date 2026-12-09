@@ -1,7 +1,7 @@
 import "./troop-traits-card.css";
 
 import { Icon } from "@/ui/design-system/icon";
-import { TROOP_TRAIT_WORDS, type TroopFigures } from "@/ui/design-system/kit/words";
+import { words, type TroopFigures } from "@/ui/design-system/kit/words";
 import { type BuildingType, FRONTIER_TROOP_NAMES, type TroopType } from "@bibliothecadao/types";
 
 import { troopTraits } from "../deploy/troop-figures";
@@ -30,7 +30,7 @@ export const TroopTraitCard = ({ category, figures }: { category: TroopType; fig
   const traits = troopTraits(category);
   const mark = combatMarkOf(category);
   const name = FRONTIER_TROOP_NAMES[category].many;
-  const lines = TROOP_TRAIT_WORDS.lines(traits, figures);
+  const lines = words.troopTrait.lines(traits, figures);
   return (
     <div data-troop-trait-card={category} className="troop-trait-card">
       <div className="troop-trait-card__head">

@@ -1,5 +1,5 @@
 import { HudAspectName, HudButton } from "@/ui/design-system/kit/hud-elements";
-import { CHAT_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 
 import { useRealtimeChatActions, useRealtimeChatSelector } from "../../hooks/use-realtime-chat";
@@ -16,7 +16,7 @@ export const useMute = (playerId: string) => {
   const muted = useRealtimeChatSelector((state) => state.blockList?.blocked.includes(playerId) ?? false);
   const toggle = () =>
     (muted ? actions.unblockPlayer(playerId) : actions.blockPlayer(playerId)).catch((error: unknown) =>
-      toast.failed(error, muted ? CHAT_WORDS.unmuteFailed : CHAT_WORDS.muteFailed),
+      toast.failed(error, muted ? words.chat.unmuteFailed : words.chat.muteFailed),
     );
   return { muted, toggle };
 };
@@ -46,11 +46,11 @@ export const PlayerCard = ({ playerId, name }: { playerId: string; name: string 
       </div>
       {!muted && (
         <HudButton kind="secondary" size="sm" onClick={() => actions.openConversation(playerId)}>
-          {CHAT_WORDS.message}
+          {words.chat.message}
         </HudButton>
       )}
       <HudButton kind="secondary" size="sm" onClick={mute}>
-        {muted ? CHAT_WORDS.unmute : CHAT_WORDS.mute}
+        {muted ? words.chat.unmute : words.chat.mute}
       </HudButton>
     </li>
   );

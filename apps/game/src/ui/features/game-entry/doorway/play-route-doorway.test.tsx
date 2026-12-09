@@ -26,7 +26,7 @@ vi.mock("@/ui/debug/boot-debug-panel", () => ({ BootDebugPanel: () => null }));
 
 import { StructureType } from "@bibliothecadao/types";
 import { PlayRouteDoorway } from "./play-route-doorway";
-import { DOORWAY_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 afterEach(() => {
   state.entry = null;
@@ -80,7 +80,7 @@ const renderLiveDoorway = async () => {
 
 it("names the player's home as the game directory names it, a held Realm by its own name", async () => {
   state.viewer = PLAYER;
-  expect(await renderLiveDoorway()).toBe(DOORWAY_WORDS.enteringRealm(OWN_HOME.name));
+  expect(await renderLiveDoorway()).toBe(words.doorway.enteringRealm(OWN_HOME.name));
 });
 
 it("names no realm to a viewer with no account", async () => {
@@ -128,21 +128,21 @@ it("shows the waiting screen with Back to Play when /g/... opens a not-started g
     );
   try {
     await renderDoorway();
-    expect(container.textContent).toContain(DOORWAY_WORDS.notStarted);
+    expect(container.textContent).toContain(words.doorway.notStarted);
     expect(container.textContent).toContain("Starts ");
-    expect(container.textContent).not.toContain(DOORWAY_WORDS.realm);
+    expect(container.textContent).not.toContain(words.doorway.realm);
     expect(container.textContent).not.toContain("Step 2 of 4");
     expect(container.querySelector('[role="progressbar"]')).toBeNull();
 
     state.entry = { ...state.entry, status: "Live" };
     await renderDoorway();
     expect(container.querySelector('[role="progressbar"]')).not.toBeNull();
-    expect(container.textContent).not.toContain(DOORWAY_WORDS.notStarted);
+    expect(container.textContent).not.toContain(words.doorway.notStarted);
 
     state.entry = { ...state.entry, status: "Registration" };
     await renderDoorway();
     const back = [...container.querySelectorAll<HTMLButtonElement>("button")].find(
-      (button) => button.textContent === DOORWAY_WORDS.backToPlay,
+      (button) => button.textContent === words.doorway.backToPlay,
     )!;
     await act(async () => back.click());
     expect(container.querySelector("[data-play-home]")?.textContent).toBe("Play home");

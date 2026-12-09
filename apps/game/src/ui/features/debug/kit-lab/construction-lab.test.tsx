@@ -9,7 +9,7 @@ vi.mock("@/hooks/helpers/use-compact-hud", async (importOriginal) => ({
 }));
 
 import { ConstructionLab } from "./construction-lab";
-import { CONSTRUCTION_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 it("keeps a phone card's management under Details once it opens, with the building's numbers beside it", () => {
   const host = document.createElement("div");
@@ -24,8 +24,8 @@ it("keeps a phone card's management under Details once it opens, with the buildi
   });
   expect(farm()).not.toBeNull();
   expect([...farm()!.querySelectorAll("details button")].map((button) => button.textContent)).toEqual([
-    CONSTRUCTION_WORDS.pauseAll,
-    CONSTRUCTION_WORDS.destroyOne,
+    words.construction.pauseAll,
+    words.construction.destroyOne,
   ]);
   expect(farm()!.querySelector('[aria-label="Build cost"]')?.textContent).toContain("Wood");
   act(() => root.unmount());

@@ -1,4 +1,4 @@
-import { SEASON_REWARD_WORDS, SHOP_WORDS, WALLET_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { Icon as SemanticIcon, type IconMeaning } from "@/ui/design-system/icon";
 import {
   IdentityRequestError,
@@ -112,7 +112,7 @@ export const PayoutWalletPanel = ({
   return (
     <div className="flex flex-col gap-4" data-payout-wallet={wallet === null ? "none" : "linked"}>
       {step.kind === "code" && step.change.kind === "unlink" && (
-        <p className="text-app-heading text-app-ink">{WALLET_WORDS.unlinkTitle}</p>
+        <p className="text-app-heading text-app-ink">{words.wallet.unlinkTitle}</p>
       )}
       {walletUnread && <WalletUnread onRetry={readWalletAgain} />}
       {wallet === null && reward?.status === "waiting" && step.kind === "choose" && (
@@ -129,7 +129,7 @@ export const PayoutWalletPanel = ({
 /** The Realms wallet while payouts go elsewhere: it keeps what it holds, its Send and its recovery. */
 const RealmsWallet = ({ address, onRecover }: { address: string; onRecover: () => void }) => (
   <>
-    <WalletCard address={address} name={WALLET_WORDS.realmsWallet} chip={null} />
+    <WalletCard address={address} name={words.wallet.realmsWallet} chip={null} />
     <RealmsWalletFunds address={address} />
     <RealmsWalletRecovery address={address} onRecover={onRecover} />
   </>
@@ -174,7 +174,7 @@ const Choose = ({ onStep, onChanged }: { onStep: (step: Step) => void; onChanged
     {opensThirdPartySignIn() && (
       <AppChoice
         icon="backpack"
-        title={WALLET_WORDS.haveOne}
+        title={words.wallet.haveOne}
         detail={STARKNET_WALLET_NAMES}
         onClick={() => onStep({ kind: "pick" })}
       />
@@ -226,12 +226,12 @@ const CreateWallet = ({
         kind="primary"
         icon="lock"
         disabled={unknown}
-        busy={busy ? WALLET_WORDS.confirmPasskey : undefined}
+        busy={busy ? words.wallet.confirmPasskey : undefined}
         onClick={create}
       >
-        {WALLET_WORDS.createWallet}
+        {words.wallet.createWallet}
       </AppButton>
-      <p className="text-app-body text-app-muted">{WALLET_WORDS.createLine}</p>
+      <p className="text-app-body text-app-muted">{words.wallet.createLine}</p>
       {error && <p className="text-app-body text-app-bad">{error}</p>}
     </div>
   );
@@ -268,10 +268,10 @@ const CodeStep = ({ change, email, onDone }: { change: Change; email: string; on
       {change.kind === "link" && <Track at={1} />}
       {change.kind === "link" && <WalletCard address={change.proof.address} chip={null} />}
       <EmailCodeBoxes entry={entry} />
-      {entry.busy && change.kind === "link" && <AppNotice line={WALLET_WORDS.checkWallet} />}
-      {change.kind === "unlink" && <AppNotice tone="warn" line={WALLET_WORDS.nothingPaysOut} />}
+      {entry.busy && change.kind === "link" && <AppNotice line={words.wallet.checkWallet} />}
+      {change.kind === "unlink" && <AppNotice tone="warn" line={words.wallet.nothingPaysOut} />}
       {entry.error && <p className="text-app-body text-app-bad">{entry.error}</p>}
-      <Step icon="refresh" word={WALLET_WORDS.newCode} onClick={entry.resend} />
+      <Step icon="refresh" word={words.wallet.newCode} onClick={entry.resend} />
     </>
   );
 };
@@ -294,13 +294,13 @@ const Linked = ({
   onRecover: () => void;
 }) => {
   const [sending, setSending] = useState(false);
-  const chipWord = reward?.status === "paid" ? SEASON_REWARD_WORDS.paidChip : WALLET_WORDS.canReceive;
+  const chipWord = reward?.status === "paid" ? words.seasonReward.paidChip : words.wallet.canReceive;
   return (
     <>
       {!isDefault && <Track at={STEPS.length} />}
       <WalletCard
         address={address}
-        name={isDefault ? WALLET_WORDS.realmsWallet : undefined}
+        name={isDefault ? words.wallet.realmsWallet : undefined}
         chip={{ icon: "check", word: chipWord }}
       />
       <PrizesGoHere />
@@ -316,16 +316,16 @@ const Linked = ({
         <>
           <div className="grid grid-cols-2 gap-3">
             <AppButton kind="secondary" icon="refresh" onClick={onReplace}>
-              {WALLET_WORDS.replace}
+              {words.wallet.replace}
             </AppButton>
             <AppButton kind="secondary" tone="bad" icon="lock" onClick={onUnlink}>
-              {WALLET_WORDS.unlink}
+              {words.wallet.unlink}
             </AppButton>
           </div>
           {isDefault && <RealmsWalletRecovery address={address} onRecover={onRecover} />}
           <p className="flex items-center gap-2.5 text-app-body text-app-muted">
             <SemanticIcon name="clock" size={22} />
-            {WALLET_WORDS.newWalletPaidAfter(PAYOUT_WALLET_CHANGE_SECONDS / 3600)}
+            {words.wallet.newWalletPaidAfter(PAYOUT_WALLET_CHANGE_SECONDS / 3600)}
           </p>
         </>
       )}
@@ -334,8 +334,8 @@ const Linked = ({
 };
 
 const STEPS: { icon: IconMeaning; word: string }[] = [
-  { icon: "backpack", word: WALLET_WORDS.stepWallet },
-  { icon: "mail", word: WALLET_WORDS.stepCode },
+  { icon: "backpack", word: words.wallet.stepWallet },
+  { icon: "mail", word: words.wallet.stepCode },
 ];
 
 /** Wallet, then email code: the step under way lit, those behind ticked, -1 for none begun, past the last for done. */
@@ -401,8 +401,8 @@ const WalletCard = ({
           <button
             type="button"
             data-copy-address
-            aria-label={done ? SHOP_WORDS.copied : WALLET_WORDS.copyAddress}
-            title={done ? SHOP_WORDS.copied : WALLET_WORDS.copyAddress}
+            aria-label={done ? words.shop.copied : words.wallet.copyAddress}
+            title={done ? words.shop.copied : words.wallet.copyAddress}
             onClick={() => copy("address", address)}
             className={cn(
               "flex items-center gap-1 whitespace-nowrap",
@@ -421,7 +421,7 @@ const WalletCard = ({
           </span>
         )}
       </div>
-      {failed && <p className="text-app-body text-app-bad">{WALLET_WORDS.copyAddressFailed}</p>}
+      {failed && <p className="text-app-body text-app-bad">{words.wallet.copyAddressFailed}</p>}
     </>
   );
 };
@@ -431,7 +431,7 @@ const PrizesGoHere = () => (
     <SemanticIcon name="lords" size={26} />
     <SemanticIcon name="reward-chest" size={26} />
     <SemanticIcon name="victory" size={26} />
-    <span className="ml-1">{WALLET_WORDS.prizesGoHere}</span>
+    <span className="ml-1">{words.wallet.prizesGoHere}</span>
   </p>
 );
 

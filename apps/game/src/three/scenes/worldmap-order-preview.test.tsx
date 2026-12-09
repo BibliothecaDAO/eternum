@@ -4,7 +4,7 @@ import { deepScenario } from "@/testing/frontier/deep-scenario";
 import { createRoot } from "react-dom/client";
 import type { ActionPath } from "@bibliothecadao/eternum";
 import { formatHeldAgainst, StructureType } from "@bibliothecadao/types";
-import { EXPLORE, MOVE, ORDER_REFUSAL_WORDS, TRANSFER_TROOPS } from "@/ui/design-system/kit/words";
+import { words as wordTable } from "@/ui/design-system/kit/words";
 import { PerspectiveCamera } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GAME_FAMILIES } from "../../../../../config/source/common/native-preset-modes";
@@ -661,7 +661,11 @@ describe("an army selected on a desktop keeps its actions one click away (owner,
 
       scene.onHexagonRightClick(rightClick(), FAR);
 
-      expect(shownPreview()).toEqual({ verb: MOVE, disabled: true, reason: ORDER_REFUSAL_WORDS["too-far"] });
+      expect(shownPreview()).toEqual({
+        verb: wordTable.move,
+        disabled: true,
+        reason: wordTable.orderRefusal["too-far"],
+      });
       expect([sent, selections, cleared, useUIStore.getState().entityActions.selectedEntityId]).toEqual([
         [],
         [],
@@ -676,7 +680,11 @@ describe("an army selected on a desktop keeps its actions one click away (owner,
 
       scene.onHexagonRightClick(rightClick(), FAR);
 
-      expect(shownPreview()).toEqual({ verb: EXPLORE, disabled: true, reason: ORDER_REFUSAL_WORDS["too-far"] });
+      expect(shownPreview()).toEqual({
+        verb: wordTable.explore,
+        disabled: true,
+        reason: wordTable.orderRefusal["too-far"],
+      });
       expect([sent, cleared]).toEqual([[], []]);
     });
 
@@ -985,13 +993,13 @@ describe("the click matrix: what is selected × what is clicked", () => {
       nothing: { ...none, "your realm beside": "realm menu" },
       army: {
         "your army beside": "its order runs",
-        "your army far": `order-preview: ${ORDER_REFUSAL_WORDS["too-far"]} ${TRANSFER_TROOPS.title}`,
-        "your army on its spire": `order-preview: ${ORDER_REFUSAL_WORDS["too-far"]} ${TRANSFER_TROOPS.title}`,
-        "your army on a cleared site": `order-preview: ${ORDER_REFUSAL_WORDS["too-far"]} ${TRANSFER_TROOPS.title}`,
+        "your army far": `order-preview: ${wordTable.orderRefusal["too-far"]} ${wordTable.transferTroops.title}`,
+        "your army on its spire": `order-preview: ${wordTable.orderRefusal["too-far"]} ${wordTable.transferTroops.title}`,
+        "your army on a cleared site": `order-preview: ${wordTable.orderRefusal["too-far"]} ${wordTable.transferTroops.title}`,
         "your realm beside": "its order runs",
         "enemy army": "its order runs",
         "bare ground in reach": "its order runs",
-        "bare ground far": `order-preview: ${ORDER_REFUSAL_WORDS["too-far"]} ${EXPLORE}`,
+        "bare ground far": `order-preview: ${wordTable.orderRefusal["too-far"]} ${wordTable.explore}`,
       },
       realm: { ...none, "your realm beside": "realm menu" },
     });

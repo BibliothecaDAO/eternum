@@ -32,7 +32,7 @@ import { useRealtimeChatStore } from "../../model/store";
 import type { WorldChatMessage } from "../../model/types";
 import { ChatMapContext } from "../shared/use-chat-map";
 import { WorldChatPanel } from "./world-chat-panel";
-import { CHAT_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /** The game around the room, as GameChatMap gives it: its named players, whom chat mentions in a game. */
 const GAME_MAP = {
@@ -103,7 +103,7 @@ const drawRoom = (messages: WorldChatMessage[], { inGame = true, online = [] as 
 };
 
 const field = () => host.querySelector<HTMLInputElement>('input[aria-label="Message"]')!;
-const listed = () => [...host.querySelectorAll(`[aria-label="${CHAT_WORDS.mention}"] [role="option"]`)];
+const listed = () => [...host.querySelectorAll(`[aria-label="${words.chat.mention}"] [role="option"]`)];
 const names = () => listed().map((item) => item.textContent);
 
 /** Types as a keyboard does: the field's whole new text, the caret at its end. */
@@ -216,7 +216,7 @@ it("tells assistive technology which player the arrows chose, the one Enter inse
   const selected = () => listed().filter((option) => option.getAttribute("aria-selected") === "true");
   act(() => field().focus());
   type("@");
-  expect(host.querySelector(`[aria-label="${CHAT_WORDS.mention}"]`)!.getAttribute("role")).toBe("listbox");
+  expect(host.querySelector(`[aria-label="${words.chat.mention}"]`)!.getAttribute("role")).toBe("listbox");
   expect(field().getAttribute("aria-controls")).toBe(host.querySelector('[role="listbox"]')!.id);
   expect(active()).toBe("Ada");
   press("ArrowDown");

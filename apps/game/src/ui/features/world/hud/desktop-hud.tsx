@@ -12,7 +12,7 @@ import { HudMinimap } from "./minimap";
 import { OutOfGameLine } from "./out-of-game";
 import { RealmCard } from "./realm-card";
 import type { ReactNode } from "react";
-import { HUD_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /**
  * The Blitz and Eternum HUD on a desktop, beside the header:
@@ -79,7 +79,7 @@ export const LeftColumn = () => {
   const account = useAccountStore((state) => state.account);
   if (ordersAllowed && !account) return null;
   return (
-    <HudColumn label={HUD_WORDS.holdings}>
+    <HudColumn label={words.hud.holdings}>
       <OutOfGameLine />
       {ordersAllowed && <HoldingsAndCard />}
       <HudMinimap className="mt-auto min-h-hud-minimap w-full shrink" />

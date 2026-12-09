@@ -25,21 +25,7 @@ import {
 import { TARGET_MARKS } from "../sites/site-marks";
 import { RealmBadge } from "./realm-marks";
 import { SITE_KINDS } from "./season-detail";
-import {
-  LORDS_EARNED,
-  POOL_NOT_PUBLISHED,
-  RANK,
-  REALM,
-  SEASON,
-  SEASON_CLIMB,
-  SEASON_ERROR,
-  SEASON_PRIZES,
-  PRIZE_UNHELD,
-  SITES,
-  TRY_AGAIN,
-  dayOfSeason,
-  seasonEnds,
-} from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { type ReactNode, useState } from "react";
 
 /** A realm's row on the list, keyed to open its detail; `label` is its name as text, for assistive technology. */
@@ -83,7 +69,13 @@ export const SeasonList = ({
 }) => {
   const phone = useHudLayout() === "phone";
   return (
-    <HudPage label={SEASON} icon="victory" cue={<SeasonChip rank={rank} />} onClose={onClose} bodyClassName="gap-1">
+    <HudPage
+      label={words.seasonWord}
+      icon="victory"
+      cue={<SeasonChip rank={rank} />}
+      onClose={onClose}
+      bodyClassName="gap-1"
+    >
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         {state === "failed" ? (
           <Failed onRetry={onRetry} />
@@ -112,8 +104,8 @@ const SeasonEnds = ({ at, day, lastDay }: { at: number; day?: number; lastDay?: 
   return (
     <p className="shrink-0 text-hud-label tabular-nums text-hud-muted">
       {[
-        seasonEnds(formatMoment(validAt)),
-        day !== undefined && lastDay !== undefined && dayOfSeason(formatAmount(day), formatAmount(lastDay)),
+        words.seasonEnds(formatMoment(validAt)),
+        day !== undefined && lastDay !== undefined && words.dayOfSeason(formatAmount(day), formatAmount(lastDay)),
       ]
         .filter(Boolean)
         .join(" · ")}
@@ -152,7 +144,7 @@ const ClimbLine = () => (
   <div data-climb className="flex shrink-0 flex-col gap-1 py-1 text-hud-body text-hud-ink">
     <span className="flex items-center gap-1.5">
       <SemanticIcon name="flag" size={20} />
-      {SEASON_CLIMB.climb}
+      {words.seasonClimb.climb}
     </span>
     <span className="flex flex-wrap gap-1.5 pl-6">
       {SITE_KINDS.map((kind) => (
@@ -171,12 +163,12 @@ const ClimbLine = () => (
  */
 const BoardHead = () => (
   <HudTableHead cols={COLS}>
-    <span className="text-center">{RANK}</span>
-    <span className="col-span-2">{REALM}</span>
-    <span className="text-right" data-tip={SEASON_CLIMB.rule}>
-      {SITES}
+    <span className="text-center">{words.rank}</span>
+    <span className="col-span-2">{words.realm}</span>
+    <span className="text-right" data-tip={words.seasonClimb.rule}>
+      {words.sites}
     </span>
-    <span className="text-right" data-tip={LORDS_EARNED}>
+    <span className="text-right" data-tip={words.lordsEarned}>
       {LORDS}
     </span>
   </HudTableHead>
@@ -187,7 +179,7 @@ const rankShown = (rank: number | undefined) => (rank === undefined ? UNKNOWN : 
 const SeasonChip = ({ rank }: { rank: number | null | undefined }) => {
   if (rank === null) return null;
   return (
-    <span role="img" aria-label={`${SEASON} ${rankShown(rank)}`} className="inline-flex shrink-0">
+    <span role="img" aria-label={`${words.seasonWord} ${rankShown(rank)}`} className="inline-flex shrink-0">
       <HudChip>
         <SemanticIcon name="victory" size={16} />
         <span className="tabular-nums">{rankShown(rank)}</span>
@@ -212,7 +204,7 @@ const SeasonPodium = ({ podium }: { podium: readonly SeasonPodiumPlace[] | null 
   if (podium?.length === 0) return null;
   const places = prizePlaces(podium);
   return (
-    <ol aria-label={SEASON_PRIZES} className="my-1 grid shrink-0 grid-cols-3 items-end gap-1.5">
+    <ol aria-label={words.seasonPrizes} className="my-1 grid shrink-0 grid-cols-3 items-end gap-1.5">
       {podiumOrder(places).map(({ place, lords, holder }) => (
         <li
           key={place}
@@ -231,7 +223,7 @@ const SeasonPodium = ({ podium }: { podium: readonly SeasonPodiumPlace[] | null 
         </li>
       ))}
       {podium === null && (
-        <li className="col-span-3 text-center text-hud-label text-hud-muted">{POOL_NOT_PUBLISHED}</li>
+        <li className="col-span-3 text-center text-hud-label text-hud-muted">{words.poolNotPublished}</li>
       )}
     </ol>
   );
@@ -249,7 +241,7 @@ const PrizeHolder = ({ holder }: { holder: SeasonPodiumPlace["holder"] }) => (
   <span
     className={cn("max-w-full truncate text-hud-label", typeof holder === "string" ? "text-hud-muted" : "text-hud-ink")}
   >
-    {typeof holder === "string" ? PRIZE_UNHELD[holder] : holder.name}
+    {typeof holder === "string" ? words.prizeUnheld[holder] : holder.name}
   </span>
 );
 
@@ -265,7 +257,7 @@ const FoldedPodium = ({ podium }: { podium: readonly SeasonPodiumPlace[] | null 
       <button
         type="button"
         aria-expanded={open}
-        aria-label={SEASON_PRIZES}
+        aria-label={words.seasonPrizes}
         onClick={() => setOpen(!open)}
         className="my-1 flex w-full items-center gap-1.5 rounded-md border border-hud-line bg-hud-well px-2 py-1.5"
       >
@@ -304,10 +296,10 @@ const Failed = ({ onRetry }: { onRetry: () => void }) => (
   <div role="alert">
     <HudEmpty
       icon="victory"
-      line={SEASON_ERROR}
+      line={words.seasonError}
       action={
         <HudButton kind="secondary" onClick={onRetry}>
-          {TRY_AGAIN}
+          {words.tryAgain}
         </HudButton>
       }
     />

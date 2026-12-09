@@ -16,7 +16,7 @@ import {
   StructureType,
 } from "@bibliothecadao/types";
 
-import { SITE_OATH } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { relicRankedName } from "@/ui/features/frontier/relics/relic-catalog";
 import { ruinRelicState } from "@/ui/features/frontier/relics/ruin-relic-choice";
 
@@ -69,7 +69,7 @@ const readFrontierSiteReward = (
       unit: resourceName(payout.resourceType, configManager.isFrontier()),
     };
   }
-  return siteHoldsOath(store, site) ? { label: SITE_OATH.label } : undefined;
+  return siteHoldsOath(store, site) ? { label: words.siteOath.label } : undefined;
 };
 
 const readRuinReward = (

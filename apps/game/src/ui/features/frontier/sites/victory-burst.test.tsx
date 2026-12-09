@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { configManager, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { formatShort, ResourcesIds } from "@bibliothecadao/types";
 import { GameProvider } from "@/hooks/context/game-context";
-import { FIGHT_RESULT } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { HUD_FOOT_MARK, HUD_TOP_MARK } from "@/three/utils/labels/hud-clearance";
 import { HudPopoverRoot } from "../hud/hud-popover";
 import { showVictoryBurst, VictoryBurst } from "./victory-burst";
@@ -124,7 +124,7 @@ const figures = () =>
 
 it("bursts Victory where the fight stood, as no panel and nothing a press can land on", () => {
   const shown = burst(clearOf({ resourceId: ResourcesIds.Wood, amount: 1_200 }, 0))!;
-  expect(shown.querySelector(".victory-burst__word")?.textContent).toBe(FIGHT_RESULT.victory);
+  expect(shown.querySelector(".victory-burst__word")?.textContent).toBe(words.fightResult.victory);
   expect([blockRect(shown).centre, blockRect(shown).bottom]).toEqual([AT.x, AT.y - LIFT]);
   expect(host.querySelector("button")).toBeNull();
   expect(figures()).toEqual([]);

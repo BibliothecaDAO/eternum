@@ -1,4 +1,4 @@
-import { heldAgainstNeed, RESOURCE_TABLE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { useCurrentDefaultTick, useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useGame } from "@/hooks/context/game-context";
 
@@ -68,13 +68,13 @@ export const TravelInfo = ({
       <dl className="grid grid-cols-2 gap-x-4 gap-y-1">
         {formattedArrivalTime && (
           <>
-            <dt className="text-right text-hud-label text-hud-muted">{RESOURCE_TABLE_WORDS.estimatedArrival}</dt>
+            <dt className="text-right text-hud-label text-hud-muted">{words.resourceTable.estimatedArrival}</dt>
             <dd className="text-hud-strong">{formattedArrivalTime}</dd>
           </>
         )}
-        <dt className="text-right text-hud-label text-hud-muted">{RESOURCE_TABLE_WORDS.donkeysBurnt}</dt>
+        <dt className="text-right text-hud-label text-hud-muted">{words.resourceTable.donkeysBurnt}</dt>
         <dd className={canCarry ? "text-hud-strong text-hud-good" : "text-hud-strong text-hud-bad"}>
-          🔥🫏 {heldAgainstNeed(donkeyBalance, neededDonkeys)}
+          🔥🫏 {words.heldAgainstNeed(donkeyBalance, neededDonkeys)}
         </dd>
       </dl>
     </div>

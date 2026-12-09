@@ -3,13 +3,13 @@ import { nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
 
 import { type MapSiteKind, mapSiteOf } from "@/config/map-sites";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
-import { SHRINE, SITE_USE_WORDS, STAMINA, WELL, wellRefillShare } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 export type { MapSiteKind } from "@/config/map-sites";
 
 const SITE_FACES: Record<MapSiteKind, { name: string; icon: IconMeaning }> = {
-  Shrine: { name: SHRINE, icon: "shrine" },
-  Well: { name: WELL, icon: "well" },
+  Shrine: { name: words.shrine, icon: "shrine" },
+  Well: { name: words.well, icon: "well" },
 };
 
 export const mapSiteKind = (occupierType: number | undefined): MapSiteKind | null =>
@@ -25,9 +25,10 @@ export const siteGainLine = (
   gain: number | undefined,
   stamina: { current: number; max: number } | undefined,
 ): string => {
-  if (kind === "Shrine") return SITE_USE_WORDS.shrineGives;
-  if (gain === undefined || !stamina) return `${wellRefillShare(nativeRuleConstants.WELL_REFILL_PERCENT)} ${STAMINA}`;
+  if (kind === "Shrine") return words.siteUse.shrineGives;
+  if (gain === undefined || !stamina)
+    return `${words.wellRefillShare(nativeRuleConstants.WELL_REFILL_PERCENT)} ${words.stamina}`;
   const lands = wellRefillLands(gain, stamina);
-  if (lands === 0) return SITE_USE_WORDS.wellWasted;
-  return lands < gain ? SITE_USE_WORDS.wellToFull(formatGain(lands)) : `${formatGain(gain)} ${STAMINA}`;
+  if (lands === 0) return words.siteUse.wellWasted;
+  return lands < gain ? words.siteUse.wellToFull(formatGain(lands)) : `${formatGain(gain)} ${words.stamina}`;
 };

@@ -7,7 +7,7 @@ import { formatCharge, formatDollars, formatExact, STORE_PRODUCTS } from "@bibli
 import { fragmentBundleArt, shopItemMeaning, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import type { DirectPurchaseTarget } from "@/shell/shop/fragments-route";
 import { Icon } from "@/ui/design-system/icon";
-import { SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import {
   BEST_VALUE_PACK,
@@ -17,9 +17,9 @@ import {
   type OfferItem,
 } from "../value/shop-items";
 
-export type ShopTab = keyof typeof SHOP_WORDS.tabs;
+export type ShopTab = keyof typeof words.shop.tabs;
 
-export const SHOP_TABS = Object.keys(SHOP_WORDS.tabs) as ShopTab[];
+export const SHOP_TABS = Object.keys(words.shop.tabs) as ShopTab[];
 
 export const OfferNote = ({ line, tone }: { line: string; tone?: "good" | "bad" }) => (
   <span className="shop-offers__note" data-tone={tone}>
@@ -108,7 +108,7 @@ export const PriceFigure = ({ price }: { price: OfferPrice }) =>
   "dollars" in price ? (
     <span>{formatDollars(price.dollars)}</span>
   ) : (
-    <span className="shop-offers__price-fragments" aria-label={SHOP_WORDS.fragments(price.fragments)}>
+    <span className="shop-offers__price-fragments" aria-label={words.shop.fragments(price.fragments)}>
       <Icon name="fragment" size={18} />
       {formatCharge(price.fragments)}
     </span>
@@ -125,7 +125,7 @@ const PriceTag = ({
 }) =>
   prices.length > 0 && (
     <span className="shop-offers__price-tag" data-offer-price="">
-      {gift && <span>{SHOP_WORDS.giftShort}</span>}
+      {gift && <span>{words.shop.giftShort}</span>}
       {prices.map((price) => (
         <PriceFigure key={"dollars" in price ? "dollars" : "fragments"} price={price} />
       ))}
@@ -134,13 +134,13 @@ const PriceTag = ({
   );
 
 const SaveBadge = ({ percent }: { percent: number }) => (
-  <span className="shop-offers__save">{SHOP_WORDS.saveBadge(percent)}</span>
+  <span className="shop-offers__save">{words.shop.saveBadge(percent)}</span>
 );
 
 const OwnedRibbon = () => (
   <span className="shop-offers__ribbon" data-tone="good">
     <Icon name="check" size={14} />
-    {SHOP_WORDS.owned}
+    {words.shop.owned}
   </span>
 );
 
@@ -172,7 +172,7 @@ export const OfferCard = ({
       <OwnedRibbon />
     ) : (
       <span className="shop-offers__ribbon">
-        {offer === BEST_VALUE_PACK ? SHOP_WORDS.bestValue : SHOP_WORDS.oncePerSeason}
+        {offer === BEST_VALUE_PACK ? words.shop.bestValue : words.shop.oncePerSeason}
       </span>
     )}
     <img className="shop-offers__card-art" src={art} alt="" />
@@ -232,9 +232,9 @@ export const OfferTile = ({
 export const PackContentChips = ({ packId }: { packId: ShopPackId }) => (
   <span className="shop-offers__chips">
     {packContents(packId).map(({ kind, count }) => (
-      <span key={kind} className="shop-offers__chip" aria-label={SHOP_WORDS.itemCount(kind, count)}>
+      <span key={kind} className="shop-offers__chip" aria-label={words.shop.itemCount(kind, count)}>
         <Icon name={shopItemMeaning(kind)} size={16} />
-        {SHOP_WORDS.packCount(count)}
+        {words.shop.packCount(count)}
       </span>
     ))}
   </span>
@@ -247,9 +247,9 @@ export const PackTile = ({ packId, buy }: { packId: ShopPackId; buy: OfferBuy | 
       data-shop-pack={packId}
       art={<img className="shop-offers__tile-art" src={shopPackArt(packId)} alt="" loading="lazy" />}
       corner={savings !== null && <SaveBadge percent={savings} />}
-      ribbon={packId === BEST_VALUE_PACK ? SHOP_WORDS.bestValue : undefined}
+      ribbon={packId === BEST_VALUE_PACK ? words.shop.bestValue : undefined}
       best={packId === BEST_VALUE_PACK}
-      name={SHOP_WORDS.packs[packId]}
+      name={words.shop.packs[packId]}
       details={packHoldsSeveralKinds(packId) && <PackContentChips packId={packId} />}
       prices={[{ dollars: SHOP_PACK_PRICE_CENTS[packId] }]}
       buy={buy}
@@ -307,7 +307,7 @@ export const CheckoutProduct = ({
       <span className="shop-offers__price">{formatDollars(cents)}</span>
     </div>
     {note && <span className="shop-offers__gift-note">{note}</span>}
-    <span className="shop-offers__section-cue">{SHOP_WORDS.youGet}</span>
+    <span className="shop-offers__section-cue">{words.shop.youGet}</span>
     <RewardGrid rewards={rewards} />
   </div>
 );

@@ -1,7 +1,7 @@
 import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
 import { useNotificationPreferences } from "@/hooks/use-notification-preferences";
 import { type ThisDeviceState, useThisDevice } from "@/shell/profile/this-device";
-import { OPENING_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { includesKind, type NotificationLevel } from "@bibliothecadao/notifications";
 import { useState } from "react";
 
@@ -61,10 +61,10 @@ export function useSiteAlertOffer(due: boolean): SiteAlertOffer | undefined {
   const levelCarries = includesKind(level, "site-vulnerable");
   if (levelCarries && device.state === "on") return undefined;
   return {
-    line: OPENING_WORDS.alertOffer,
-    accept: problem === null ? OPENING_WORDS.alertOn : OPENING_WORDS.alertRetry,
-    decline: OPENING_WORDS.alertDecline,
-    problem: problem === null || problem === "on" ? null : OPENING_WORDS.alertProblem[problem],
+    line: words.opening.alertOffer,
+    accept: problem === null ? words.opening.alertOn : words.opening.alertRetry,
+    decline: words.opening.alertDecline,
+    problem: problem === null || problem === "on" ? null : words.opening.alertProblem[problem],
     busy,
     onAccept: () => {
       setBusy(true);

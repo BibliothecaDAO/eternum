@@ -16,7 +16,7 @@ import {
 import { useEffect, useState } from "react";
 import { usePopoverStore } from "@/hooks/store/use-popover-store";
 import { HudButton, HudRow, HudSwitch, HudTabs, HudTierChip } from "@/ui/design-system/kit/hud-elements";
-import { BUILD, CONSTRUCTION_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import type { ConstructionGrid } from "./construction-groups";
 import type { MilitaryBuildingGroup } from "./realm-building-summary";
 import { usePlotConstruction, type PlotConstructionTarget } from "./use-plot-construction";
@@ -55,11 +55,11 @@ export function PlotConstructionPicker(target: PlotConstructionTarget) {
   return (
     <div className="ui flex w-96 max-w-full flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-hud-title">{CONSTRUCTION_WORDS.buildOnPlot}</span>
+        <span className="text-hud-title">{words.construction.buildOnPlot}</span>
         {form.allowSimpleCost && (
           <span className="flex items-center gap-2 text-hud-label">
-            {CONSTRUCTION_WORDS.simpleCost}
-            <HudSwitch on={form.useSimpleCost} label={CONSTRUCTION_WORDS.simpleCost} onChange={form.setUseSimpleCost} />
+            {words.construction.simpleCost}
+            <HudSwitch on={form.useSimpleCost} label={words.construction.simpleCost} onChange={form.setUseSimpleCost} />
           </span>
         )}
       </div>
@@ -194,7 +194,7 @@ const Chosen = ({ choice, form }: { choice: Choice; form: Form }) => (
     ) : (
       <span className="grid">
         <HudButton kind="primary" icon="build" onClick={() => form.build(choice.type)}>
-          {BUILD}
+          {words.build}
         </HudButton>
       </span>
     )}

@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Icon } from "@/ui/design-system/icon";
 import { rewardChestMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { REWARD_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 export function RewardChestsLab() {
   return (
@@ -18,7 +18,7 @@ export function RewardChestsLab() {
       </div>
       {[0, 1, 2, 3, 4].map((band) => (
         <section key={band} data-reward-band={band} className="mb-6 border-t border-kit-line pt-4">
-          <h2>{REWARD_WORDS.band[band]}</h2>
+          <h2>{words.reward.band[band]}</h2>
           <div className="flex flex-wrap gap-6">
             <div>
               <p>Before · title / button</p>

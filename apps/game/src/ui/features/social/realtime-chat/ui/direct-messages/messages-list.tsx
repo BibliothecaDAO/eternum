@@ -1,5 +1,5 @@
 import { HudAspectName, HudButton, HudChip, HudRow } from "@/ui/design-system/kit/hud-elements";
-import { CHAT_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import type { AspectId } from "@bibliothecadao/types";
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
@@ -49,10 +49,10 @@ export function MessagesList() {
   );
 
   if (!known)
-    return <p className="flex flex-1 items-center justify-center text-hud-body text-hud-cue">{CHAT_WORDS.loading}</p>;
+    return <p className="flex flex-1 items-center justify-center text-hud-body text-hud-cue">{words.chat.loading}</p>;
   if (conversations.length === 0 && muted.length === 0)
     return (
-      <p className="flex flex-1 items-center justify-center text-hud-body text-hud-muted">{CHAT_WORDS.noMessages}</p>
+      <p className="flex flex-1 items-center justify-center text-hud-body text-hud-muted">{words.chat.noMessages}</p>
     );
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-1.5">
@@ -67,7 +67,7 @@ export function MessagesList() {
             detail={<span className="block truncate">{last.content}</span>}
             trail={
               unreadCount > 0 ? (
-                <HudChip tone="bad" label={CHAT_WORDS.unread}>
+                <HudChip tone="bad" label={words.chat.unread}>
                   {unreadCount}
                 </HudChip>
               ) : (
@@ -79,8 +79,8 @@ export function MessagesList() {
         );
       })}
       {muted.length > 0 && (
-        <section aria-label={CHAT_WORDS.mutedPlayers} className="mt-2 flex flex-col gap-0.5">
-          <h3 className="px-1.5 text-hud-label text-hud-cue">{CHAT_WORDS.mutedPlayers}</h3>
+        <section aria-label={words.chat.mutedPlayers} className="mt-2 flex flex-col gap-0.5">
+          <h3 className="px-1.5 text-hud-label text-hud-cue">{words.chat.mutedPlayers}</h3>
           {muted.map((playerId) => (
             <MutedPlayer
               key={playerId}
@@ -104,7 +104,7 @@ const MutedPlayer = ({ playerId, name, aspect }: { playerId: string; name: strin
       title={<HudAspectName aspect={aspect}>{name}</HudAspectName>}
       controls={
         <HudButton kind="secondary" size="sm" onClick={toggle}>
-          {CHAT_WORDS.unmute}
+          {words.chat.unmute}
         </HudButton>
       }
     />

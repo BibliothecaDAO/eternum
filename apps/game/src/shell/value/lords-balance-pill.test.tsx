@@ -51,7 +51,7 @@ import { PageFrame } from "../frame/page-frame";
 import { setViewportWidth } from "../frame/test-viewport";
 import type { DirectoryGame } from "../herald";
 import { useRedeemSealCode } from "../play/seal-code";
-import { SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { readsSettled } from "@/testing/settles";
 
 const WEI = 10n ** 18n;
@@ -178,7 +178,7 @@ describe.each([
     expect(bar.querySelector("[data-topbar-holdings]")).toBeNull();
     const seals = rootEl.querySelectorAll("[data-seal-holder]");
     expect(seals).toHaveLength(1);
-    expect(seals[0]!.getAttribute("aria-label")).toBe(SHOP_WORDS.sealHolder);
+    expect(seals[0]!.getAttribute("aria-label")).toBe(words.shop.sealHolder);
     const portraitHost = seals[0]!.closest(".relative")!;
     if (bandName === "bar") expect(portraitHost.querySelector(".app-portrait[data-sealed]")).not.toBeNull();
     else expect(portraitHost.querySelector("img")?.className).toContain("border-kit-gold");
@@ -231,7 +231,7 @@ describe.each([
       rootEl.querySelector<HTMLButtonElement>("[data-redeem-probe]")!.click();
     });
     await vi.waitFor(() =>
-      expect(rootEl.querySelector("[data-seal-holder]")?.getAttribute("aria-label")).toBe(SHOP_WORDS.sealHolder),
+      expect(rootEl.querySelector("[data-seal-holder]")?.getAttribute("aria-label")).toBe(words.shop.sealHolder),
     );
     expect(state.redeemSealCode).toHaveBeenCalledWith("SEAL2345");
     expect(state.getSealCode).toHaveBeenCalledTimes(1);

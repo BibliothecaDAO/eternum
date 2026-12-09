@@ -14,7 +14,7 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { MergedResourcePanel } from "./merged-resource-panel";
-import { PRODUCTION_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 const producing = (resourceId: ResourcesIds, timeRemainingSeconds: number | null) => ({
   resourceId,
@@ -50,9 +50,9 @@ it("reads each ring's full production in the structure details: a long time left
     ),
   );
   const ring = (name: string) => host.querySelector(`.ui-ring[data-tip="${name}"]`);
-  expect(ring("Wheat")?.getAttribute("aria-label")).toBe(PRODUCTION_WORDS.neverRunsOut("Wheat"));
-  expect(ring("Wood")?.getAttribute("aria-label")).toBe(PRODUCTION_WORDS.timeLeft("Wood", "1000d"));
-  expect(ring("Coal")?.getAttribute("aria-label")).toBe(PRODUCTION_WORDS.producingNow("Coal"));
+  expect(ring("Wheat")?.getAttribute("aria-label")).toBe(words.production.neverRunsOut("Wheat"));
+  expect(ring("Wood")?.getAttribute("aria-label")).toBe(words.production.timeLeft("Wood", "1000d"));
+  expect(ring("Coal")?.getAttribute("aria-label")).toBe(words.production.producingNow("Coal"));
   expect(ring("Wheat")?.querySelector('[data-at="timer"]')).toBeNull();
   expect(ring("Wood")?.querySelector('[data-at="timer"]')?.textContent).toBe("2y");
   expect(ring("Coal")?.querySelector('[data-at="timer"]')).toBeNull();

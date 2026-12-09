@@ -1,5 +1,5 @@
 import { HudButton, HudChip, HudSetting } from "@/ui/design-system/kit/hud-elements";
-import { SETTINGS_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { CHAT_SHORTCUT } from "@/ui/features/world/containers/chat-shortcut";
 import { getShortcutManager } from "@/utils/shortcuts/centralized-shortcut-manager";
 
@@ -35,9 +35,9 @@ const shortcutBindings = (): [key: string, meanings: string[]][] => {
 
 /** Settings' one row for the keys: Show opens their list in Settings' place. */
 export const KeyboardShortcutsSetting = ({ onShow }: { onShow: () => void }) => (
-  <HudSetting name={SETTINGS_WORDS.shortcuts}>
+  <HudSetting name={words.settings.shortcuts}>
     <HudButton kind="secondary" size="sm" onClick={onShow}>
-      {SETTINGS_WORDS.show}
+      {words.settings.show}
     </HudButton>
   </HudSetting>
 );
@@ -48,8 +48,8 @@ export const KeyboardShortcutsSetting = ({ onShow }: { onShow: () => void }) => 
  * opens again on its own page (the owner's pick A, 2 November 2026).
  */
 export const KeyboardShortcuts = () => (
-  <section aria-label={SETTINGS_WORDS.shortcuts} className="flex flex-col gap-3 p-1">
-    <h2 className="text-hud-title text-hud-ink">{SETTINGS_WORDS.shortcuts}</h2>
+  <section aria-label={words.settings.shortcuts} className="flex flex-col gap-3 p-1">
+    <h2 className="text-hud-title text-hud-ink">{words.settings.shortcuts}</h2>
     <dl className="flex flex-col gap-1">
       {shortcutBindings().map(([key, meanings]) => (
         <div key={key} className="flex items-start gap-3">

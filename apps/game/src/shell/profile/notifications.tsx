@@ -1,4 +1,4 @@
-import { LEVEL_WORDS, PROFILE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
 import { useNotificationPreferences } from "@/hooks/use-notification-preferences";
@@ -29,8 +29,8 @@ export const NotificationsCard = () => {
     <section className="flex flex-col gap-3">
       <div className={cn(waiting && "pointer-events-none opacity-50")}>
         <AppTabs
-          label={PROFILE_WORDS.notifications}
-          tabs={NOTIFICATION_LEVELS.map((key) => ({ key, label: LEVEL_WORDS[key] }))}
+          label={words.profile.notifications}
+          tabs={NOTIFICATION_LEVELS.map((key) => ({ key, label: words.level[key] }))}
           value={level ?? NO_LEVEL}
           onChange={(next) => void preferences.save(next)}
         />
@@ -39,11 +39,11 @@ export const NotificationsCard = () => {
       <div className="-mx-5">
         <AppSetting
           icon="monitor"
-          name={PROFILE_WORDS.thisDevice}
+          name={words.profile.thisDevice}
           control={<DeviceEnd state={device.state} onToggle={device.toggle} />}
         />
       </div>
-      {device.state === "blocked" && <p className="text-app-body text-app-warn">{PROFILE_WORDS.blockedLine}</p>}
+      {device.state === "blocked" && <p className="text-app-body text-app-warn">{words.profile.blockedLine}</p>}
       {preferences.status === "error" && (
         <ServiceFailure service="notifications" error={preferences.error} retry={() => void preferences.reload()} />
       )}
@@ -56,18 +56,18 @@ export const NotificationsCard = () => {
 const DeviceEnd = ({ state, onToggle }: { state: ThisDeviceState; onToggle: () => Promise<unknown> }) => {
   switch (state) {
     case "install":
-      return <AppChip icon="monitor">{PROFILE_WORDS.install}</AppChip>;
+      return <AppChip icon="monitor">{words.profile.install}</AppChip>;
     case "blocked":
       return (
         <AppChip tone="warn" icon="lock">
-          {PROFILE_WORDS.blocked}
+          {words.profile.blocked}
         </AppChip>
       );
     case "unavailable":
-      return <AppSwitch label={PROFILE_WORDS.thisDevice} checked={false} disabled />;
+      return <AppSwitch label={words.profile.thisDevice} checked={false} disabled />;
     case "saving":
       return <SemanticIcon name="refresh" size={24} className="animate-spin" />;
     default:
-      return <AppSwitch label={PROFILE_WORDS.thisDevice} checked={state === "on"} onChange={() => void onToggle()} />;
+      return <AppSwitch label={words.profile.thisDevice} checked={state === "on"} onChange={() => void onToggle()} />;
   }
 };

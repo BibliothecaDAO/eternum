@@ -4,7 +4,7 @@ import { aspectName, ordersOfAspect } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AspectPicker, aspectOffer, type AspectMembers } from "./aspect-picker";
-import { ASPECT_STEP_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 const MEMBERS: AspectMembers = { 1: 38, 2: 21, 3: 1, 4: 0 };
 const FOX = 4;
@@ -119,7 +119,7 @@ describe("AspectPicker", () => {
     expect(orders).toHaveLength(0);
     expect(host!.querySelector(".aspect-picker__head h2")?.textContent).toBe("Your Aspect");
     expect(host!.querySelector(".aspect-picker__head p")?.textContent).toBe(
-      ASPECT_STEP_WORDS.realmsAspect("Order of the Fox", "Insight"),
+      words.aspectStep.realmsAspect("Order of the Fox", "Insight"),
     );
     expect(cards.map((card) => card.getAttribute("aria-pressed") === "true")).toEqual([false, false, false, true]);
     expect(cards.every((card) => card.disabled)).toBe(true);
@@ -161,7 +161,7 @@ describe("AspectPicker", () => {
       null,
     ]);
     expect(host!.querySelector(".aspect-picker__invited")?.textContent).toBe(
-      ASPECT_STEP_WORDS.invitedTo("Linden", "Havoc"),
+      words.aspectStep.invitedTo("Linden", "Havoc"),
     );
     expect(cards.every((card) => !card.disabled)).toBe(true);
     act(() => cards[3]!.click());
@@ -171,7 +171,7 @@ describe("AspectPicker", () => {
   it("names no sender when the invite's sender has no name yet", () => {
     draw({ offered: { aspect: 2, sender: null } });
     expect(host!.querySelector(".aspect-picker__invited")?.textContent).toBe(
-      ASPECT_STEP_WORDS.invitedTo(null, "Luminary"),
+      words.aspectStep.invitedTo(null, "Luminary"),
     );
   });
 

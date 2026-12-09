@@ -3,7 +3,7 @@ import { RELIC_HEX } from "@/tokens";
 import { Icon } from "@/ui/design-system/icon";
 import { iconDefinition, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { HudRelic } from "@/ui/design-system/kit/hud-elements";
-import { relicShortName } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { RELIC_KINDS, relicMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { getRelicInfo, type RelicInfo, type ResourcesIds } from "@bibliothecadao/types";
 import resources from "../../../../../asset-sources/facets/resources.json";
@@ -46,7 +46,7 @@ function RelicChipSample({ meaning, version }: { meaning: string; version: Versi
   if (!relic) throw new Error(`Missing relic for comparison: ${meaning}`);
   const kind = armyRelicKindOf(relic.type);
   if (!kind) return null;
-  const gives = relicShortName(id);
+  const gives = words.relicShortName(id);
   return (
     <div className="rss-chip">
       {version === "current" ? (

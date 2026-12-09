@@ -31,7 +31,7 @@ import { APP_SHEET, APP_TYPE, HUD_MODES, TYPE } from "@/tokens";
 import { type ReactNode, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { ACCOUNT_DELETION_WORDS, KEEP, PROFILE_WORDS, REWARD_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { Element } from "../sheet-element";
 import { Icon } from "@/ui/design-system/icon";
@@ -306,7 +306,7 @@ const ButtonSection = () => (
           label="bad"
           render={(state) => (
             <AppButton kind="secondary" tone="bad" data-state={forced(state)} disabled={state === "disabled"}>
-              {PROFILE_WORDS.remove}
+              {words.profile.remove}
             </AppButton>
           )}
         />
@@ -314,7 +314,7 @@ const ButtonSection = () => (
           label="danger"
           render={(state) => (
             <AppButton kind="danger" icon="trash" data-state={forced(state)} disabled={state === "disabled"}>
-              {ACCOUNT_DELETION_WORDS.title}
+              {words.accountDeletion.title}
             </AppButton>
           )}
         />
@@ -722,15 +722,15 @@ const DialogSection = () => (
     rule="A question before what cannot be undone: its title, what it costs, the way out and the verb, the verb last."
     sheet={
       <AppDialog
-        title={PROFILE_WORDS.removeAsk(LAB_DEVICE)}
+        title={words.profile.removeAsk(LAB_DEVICE)}
         actions={
           <>
-            <AppButton kind="quiet">{KEEP}</AppButton>
-            <AppButton kind="danger">{PROFILE_WORDS.remove}</AppButton>
+            <AppButton kind="quiet">{words.keep}</AppButton>
+            <AppButton kind="danger">{words.profile.remove}</AppButton>
           </>
         }
       >
-        {PROFILE_WORDS.removeCost}
+        {words.profile.removeCost}
       </AppDialog>
     }
     today={
@@ -747,7 +747,7 @@ const ChestSection = () => (
     rule="A reward is an object: the chest drawn at its rank band's tier, sealed until it is opened, then opened beside what it paid."
     sheet={
       <div className="grid grid-cols-5 gap-4">
-        {REWARD_WORDS.band.map((band, index) => (
+        {words.reward.band.map((band, index) => (
           <div key={band} className="flex flex-col items-center gap-2">
             <div className="flex">
               <Icon name={rewardChestMeaning(index)} size={128} />

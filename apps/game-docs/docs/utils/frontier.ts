@@ -43,18 +43,7 @@ import {
   RELIC_KINDS,
   relicMeaning,
 } from "../../../game/src/ui/design-system/domain-icon-meaning";
-import {
-  ASPECT_PAGE_WORDS,
-  BUILD_GROUPS,
-  CHAT_WORDS,
-  COSMETICS_WORDS,
-  DESKTOP_APP_PLACES,
-  DESKTOP_APP_PLACE_WORDS,
-  RELIC_WORDS,
-  SETTINGS_WORDS,
-  SHOP_WORDS,
-  WORDS,
-} from "../../../game/src/ui/design-system/kit/words";
+import { words, DESKTOP_APP_PLACES } from "../../../game/src/ui/design-system/kit/words";
 import { oathEffectDescription, oathName, oathRule } from "../../../game/src/ui/features/frontier/army/oath-details";
 import { triumphHead, worldBaneHead } from "./bane-faces";
 import { relicEffect } from "../../../game/src/ui/features/frontier/relics/relic-catalog";
@@ -133,9 +122,9 @@ const personalLayersOr = listOr(personalLayers);
 const allLayersAnd = listAnd(
   LAYER_NAMES.map((name, index) => (index === LAYER_NAMES.length - 1 ? `the ${name}` : name)),
 );
-const buildGroupsList = listAnd(Object.values(BUILD_GROUPS));
-const settingsQualitiesOr = listOr(Object.values(SETTINGS_WORDS.qualities));
-const desktopAppPlacesAnd = listAnd(DESKTOP_APP_PLACES.map((place) => DESKTOP_APP_PLACE_WORDS[place]));
+const buildGroupsList = listAnd(Object.values(words.buildGroups));
+const settingsQualitiesOr = listOr(Object.values(words.settings.qualities));
+const desktopAppPlacesAnd = listAnd(DESKTOP_APP_PLACES.map((place) => words.desktopAppPlace[place]));
 const allPayTokens = listOr(Object.values(MAINNET_TOKENS).map((token) => token.symbol));
 const railPayTokens = (rail: keyof typeof RAIL_PAY_TOKENS) =>
   RAIL_PAY_TOKENS[rail].map((key) => EXTERNAL_PAY_TOKENS[key].symbol).join(" or ");
@@ -185,14 +174,14 @@ const researchRow = (row: number) =>
     .map((step) => ({ tier: step.tier, essence: n(step.essenceCost), labor: n(step.laborCost) }));
 
 const finishHeight = raceRules.STAGE_COUNT * racePreset.stageHeight;
-type TriumphStage = keyof typeof ASPECT_PAGE_WORDS.triumph;
+type TriumphStage = keyof typeof words.aspectPage.triumph;
 const triumphPercents: Record<TriumphStage, number> = {
   1: racePreset.clearMistPercent,
   2: racePreset.secondWindPercent,
   3: racePreset.paleMoonPercent,
   4: racePreset.spoilsPercent,
 };
-const triumphTable = (Object.entries(ASPECT_PAGE_WORDS.triumph) as [string, string][])
+const triumphTable = (Object.entries(words.aspectPage.triumph) as [string, string][])
   .map(([stageKey]) => {
     const stage = Number(stageKey) as TriumphStage;
     const percent = triumphPercents[stage];
@@ -758,9 +747,9 @@ export const FRONTIER = {
   },
   app: {
     desktopPlacesAnd: desktopAppPlacesAnd,
-    chat: CHAT_WORDS.chat,
-    cosmetics: COSMETICS_WORDS.title,
-    you: WORDS.you,
+    chat: words.chat.chat,
+    cosmetics: words.cosmetics.title,
+    you: words.app.you,
   },
   depths: frontierPreset.depths.map((depth, index) => ({
     name: LAYER_NAMES[index],
@@ -1024,7 +1013,7 @@ export const FRONTIER = {
     minutesPerTier: n(CONTRACT.relicSecondsPerRank / 60),
     maxMinutes: n((CONTRACT.relicSecondsPerRank * rule.ATTRIBUTE_CAP) / 60),
     rows: RELIC_KINDS.map((kind) => ({
-      name: RELIC_WORDS.kinds[kind],
+      name: words.relic.kinds[kind],
       icon: relicMeaning(kind),
       common: relicEffect({ kind, rank: 1 }, oathEffectBase),
       legendary: relicEffect({ kind, rank: rule.ATTRIBUTE_CAP }, oathEffectBase),
@@ -1040,11 +1029,11 @@ export const FRONTIER = {
     solanaPayTokens: railPayTokens("solana"),
     lordsNote: `The Shop takes ${MAINNET_TOKENS.lords.symbol} (or swaps ${swapPayTokens} into ${MAINNET_TOKENS.lords.symbol} through Ekubo) for Fragments.`,
     statusNote: anySpendEnabled ? "Spending Fragments is on." : "Spending Fragments is turned off.",
-    sealRule: `Lasts the whole season. Gives +${n(questPreset.bonusPercent - 100)}% daily quest labor and Essence, +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${SHOP_WORDS.sealPaysNext(SEAL_EARN_BACK_DAYS)}), and the Season 1 Realm skin. Buy with Fragments or directly with crypto without converting first; you can also gift an Ancient Seal (${n(fragments.SEAL_FRAGMENTS)} Fragments) or apply a code.`,
-    sealPaysNext: SHOP_WORDS.sealPaysNext(SEAL_EARN_BACK_DAYS),
+    sealRule: `Lasts the whole season. Gives +${n(questPreset.bonusPercent - 100)}% daily quest labor and Essence, +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${words.shop.sealPaysNext(SEAL_EARN_BACK_DAYS)}), and the Season 1 Realm skin. Buy with Fragments or directly with crypto without converting first; you can also gift an Ancient Seal (${n(fragments.SEAL_FRAGMENTS)} Fragments) or apply a code.`,
+    sealPaysNext: words.shop.sealPaysNext(SEAL_EARN_BACK_DAYS),
     staminaRule: `Fills an army's stamina bar, ${refillsADay} per army each game day, on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item; Fragments only). Does not work inside the ${LAYER_NAMES[3]}.`,
     fillRelicsRule: `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${LAYER_NAMES[3]}.`,
-    giftSealName: SHOP_WORDS.giftPass,
+    giftSealName: words.shop.giftPass,
     giftSealRule: `Creates a shareable Ancient Seal code you can copy or send to another player.`,
     fragmentPrice: dollars(FRAGMENT_CENTS),
     dailyCap: n(FRAGMENTS_A_DAY),

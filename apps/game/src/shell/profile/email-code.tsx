@@ -1,4 +1,4 @@
-import { WALLET_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { SIGN_IN_CODE_LENGTH } from "@realms-world/identity";
 import { useCallback, useEffect, useState } from "react";
 
@@ -62,9 +62,9 @@ export const useEmailCode = (
 /** Where the code went, and its six boxes, shut while it is on its way or being spent. */
 export const EmailCodeBoxes = ({ entry }: { entry: ReturnType<typeof useEmailCode> }) => (
   <>
-    <AppNotice line={entry.sent ? `${WALLET_WORDS.codeSentTo} ${entry.email}` : WALLET_WORDS.sending} />
+    <AppNotice line={entry.sent ? `${words.wallet.codeSentTo} ${entry.email}` : words.wallet.sending} />
     <AppCode
-      label={WALLET_WORDS.stepCode}
+      label={words.wallet.stepCode}
       code={entry.code}
       length={SIGN_IN_CODE_LENGTH}
       refused={entry.error !== null}

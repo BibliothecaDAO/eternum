@@ -2,7 +2,7 @@ import { useGame } from "@/hooks/context/game-context";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
-import { dayLeftCompact, DAY_BANNER_WORDS as WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import {
   type ExpeditionRules,
@@ -117,12 +117,14 @@ const baneStanding = (
   now: number,
 ): BaneStanding => {
   const broken = baneBroken(bane, now);
-  const left = dayLeftCompact(dayClock(rules, now).secondsLeft);
+  const left = words.dayLeftCompact(dayClock(rules, now).secondsLeft);
   return {
     ...face,
     sender: bane.type === "team" ? catalogAspectId(bane.source) : null,
     broken,
-    standing: broken ? WORDS.baneLifted : WORDS.baneProgress(bane.completed, bane.required, left),
-    spoken: broken ? WORDS.baneLifted : WORDS.baneProgressSpoken(bane.completed, bane.required, left),
+    standing: broken ? words.dayBanner.baneLifted : words.dayBanner.baneProgress(bane.completed, bane.required, left),
+    spoken: broken
+      ? words.dayBanner.baneLifted
+      : words.dayBanner.baneProgressSpoken(bane.completed, bane.required, left),
   };
 };

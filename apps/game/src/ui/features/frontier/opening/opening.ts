@@ -1,7 +1,7 @@
 import { TroopType, type AspectId } from "@bibliothecadao/types";
 import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon";
-import { BUILD, DEPLOY, OPENING_WORDS, type OpeningRules } from "@/ui/design-system/kit/words";
+import { words, type OpeningRules } from "@/ui/design-system/kit/words";
 
 export interface OpeningContext {
   readonly hasRealm: boolean;
@@ -71,7 +71,7 @@ export const OPENING = {
     icon: "barracks",
     teacher: 2,
     parts: ["building-list"],
-    asks: { sheet: BUILD, line: OPENING_WORDS.inSheet.barracks },
+    asks: { sheet: words.build, line: words.opening.inSheet.barracks },
     skipForVeteran: true,
     reachedWhen: (ctx) => ctx.hasBarracks,
     showsWhen: (ctx) => ctx.hasRealm && !ctx.hasBarracks && !ctx.inDeep && !ctx.inEthereal,
@@ -81,7 +81,7 @@ export const OPENING = {
     icon: troopTypeMeaning(TroopType.Knight),
     teacher: 1,
     parts: [],
-    asks: { sheet: DEPLOY, line: OPENING_WORDS.inSheet.deploy },
+    asks: { sheet: words.deployWord, line: words.opening.inSheet.deploy },
     skipForVeteran: true,
     reachedWhen: (ctx) => ctx.deployedArmies > 0,
     showsWhen: (ctx) => ctx.hasRealm && ctx.hasBarracks && ctx.troopsAtHome > 0 && ctx.deployedArmies === 0,

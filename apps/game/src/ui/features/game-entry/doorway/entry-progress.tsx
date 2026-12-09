@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { advanceLoadingProgress, useMonotonicLoadingProgress } from "@/game-entry/loading-progress";
 import { Icon } from "@/ui/design-system/icon";
-import { DOORWAY_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import type { DoorwayView } from "./doorway-view";
 
@@ -15,15 +15,15 @@ export const EntryProgress = ({ view }: { view: DoorwayView }) => {
   }, [view.percent]);
   const left = useSecondsLeft(percent);
   return (
-    <section aria-label={DOORWAY_WORDS.entering} className="doorway-progress">
+    <section aria-label={words.doorway.entering} className="doorway-progress">
       <div className="doorway-progress__header">
         <div className="doorway-progress__status">
           <span className="doorway-progress__step">
-            <span>{DOORWAY_WORDS[running.step]}</span>
+            <span>{words.doorway[running.step]}</span>
             {left !== null && (
               <span className="doorway-progress__sub flex items-center gap-1">
                 <Icon name="hourglass" size={14} />
-                {DOORWAY_WORDS.secondsLeft(left)}
+                {words.doorway.secondsLeft(left)}
               </span>
             )}
           </span>

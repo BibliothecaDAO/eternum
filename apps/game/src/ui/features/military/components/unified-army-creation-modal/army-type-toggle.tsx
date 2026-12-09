@@ -1,6 +1,6 @@
 import { HudNotice, HudTabs } from "@/ui/design-system/kit/hud-elements";
 import { UNKNOWN } from "@bibliothecadao/types";
-import { ARMY_CREATION_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 interface ArmyTypeToggleProps {
   armyType: boolean;
@@ -31,11 +31,11 @@ export const ArmyTypeToggle = ({
   // A full cap is where the realm stands, not a mistake: said plainly, with what lifts it.
   const limitMessage = armyType
     ? maxExplorers === undefined
-      ? ARMY_CREATION_WORDS.limitUnknown
-      : ARMY_CREATION_WORDS.fieldSlotsInUse(maxExplorers)
+      ? words.armyCreation.limitUnknown
+      : words.armyCreation.fieldSlotsInUse(maxExplorers)
     : hasDefenseArmies
-      ? ARMY_CREATION_WORDS.defenseSlotsHold(maxGuards)
-      : ARMY_CREATION_WORDS.noDefenseSlots;
+      ? words.armyCreation.defenseSlotsHold(maxGuards)
+      : words.armyCreation.noDefenseSlots;
 
   const shouldShowLimitWarning = (armyType && !canCreateAttackArmy) || (!armyType && !canCreateDefenseArmy);
 
@@ -45,13 +45,13 @@ export const ArmyTypeToggle = ({
         tabs={[
           {
             key: "attack",
-            label: ARMY_CREATION_WORDS.attackTab(currentExplorersCount, maxExplorers ?? UNKNOWN),
-            title: ARMY_CREATION_WORDS.attackTitle(currentExplorersCount, maxExplorers ?? UNKNOWN),
+            label: words.armyCreation.attackTab(currentExplorersCount, maxExplorers ?? UNKNOWN),
+            title: words.armyCreation.attackTitle(currentExplorersCount, maxExplorers ?? UNKNOWN),
           },
           {
             key: "defense",
-            label: ARMY_CREATION_WORDS.defenseTab(currentGuardsCount ?? UNKNOWN, maxGuards),
-            title: ARMY_CREATION_WORDS.defenseTitle(currentGuardsCount ?? UNKNOWN, maxGuards),
+            label: words.armyCreation.defenseTab(currentGuardsCount ?? UNKNOWN, maxGuards),
+            title: words.armyCreation.defenseTitle(currentGuardsCount ?? UNKNOWN, maxGuards),
             disabled: !canInteractWithDefense,
           },
         ]}

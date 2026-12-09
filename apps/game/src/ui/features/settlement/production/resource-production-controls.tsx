@@ -29,7 +29,7 @@ import {
   type RunSizing,
 } from "./production-run";
 import { RunInputsPanel, type RunInput } from "./run-inputs-panel";
-import { PRODUCTION_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 export const ResourceProductionControls = ({
   selectedResource,
@@ -95,7 +95,7 @@ export const ResourceProductionControls = ({
 
   const amountField = (
     <AmountInput
-      label={PRODUCTION_WORDS.amountOf(resourceName(selectedResource, false))}
+      label={words.production.amountOf(resourceName(selectedResource, false))}
       value={sizing.by === "output" ? sizing.amount : run ? fromUnits(run.outputUnits) : 0}
       max={Number.POSITIVE_INFINITY}
       onChange={(amount) => setSizing({ by: "output", amount })}
@@ -105,19 +105,19 @@ export const ResourceProductionControls = ({
   if (compact)
     return (
       <section
-        aria-label={PRODUCTION_WORDS.resourceProduction(resourceName(selectedResource, false))}
+        aria-label={words.production.resourceProduction(resourceName(selectedResource, false))}
         className="flex flex-col gap-2"
       >
         <span className="flex flex-col gap-1">
           <span className="text-hud-label text-hud-muted">
-            {PRODUCTION_WORDS.amountOf(resourceName(selectedResource, false))}
+            {words.production.amountOf(resourceName(selectedResource, false))}
           </span>
           {amountField}
         </span>
         <p className="text-hud-label">
           {run === undefined
             ? UNKNOWN
-            : PRODUCTION_WORDS.madeFrom(
+            : words.production.madeFrom(
                 runOutputLine(run, selectedResource),
                 run.inputs.map(
                   (input) => `${formatCharge(fromUnits(input.units))} ${resourceName(input.resource, false)}`,
@@ -135,7 +135,7 @@ export const ResourceProductionControls = ({
           disabled={!ordersAllowed || isDisabled || refusal !== null}
           onClick={produce}
         >
-          {PRODUCTION_WORDS.startButton}
+          {words.production.startButton}
         </HudButton>
       </section>
     );
@@ -149,7 +149,7 @@ export const ResourceProductionControls = ({
     : "0s";
   const inputsPanel = (
     <RunInputsPanel
-      title={PRODUCTION_WORDS.resourcesRequired}
+      title={words.production.resourcesRequired}
       inputs={runInputs(planProductionRun(recipe, sizing, balances), sizing, balances)}
       onBudget={(resource, amount) => setSizing({ by: "input", resource, amount })}
       onMax={() => setSizing({ by: "max" })}
@@ -160,7 +160,7 @@ export const ResourceProductionControls = ({
   return (
     <HudPanel
       kind="section"
-      title={PRODUCTION_WORDS.startResource(resourceName(selectedResource, false))}
+      title={words.production.startResource(resourceName(selectedResource, false))}
       collapsible={false}
     >
       <div className="flex flex-col gap-3">
@@ -180,7 +180,7 @@ export const ResourceProductionControls = ({
             {run ? runOutputLine(run, selectedResource) : UNKNOWN}
             <ResourceIcon resource={selectedResource} size="xs" withTooltip={false} />
           </span>
-          <span className="text-hud-label text-hud-cue">{PRODUCTION_WORDS.timeRequired(timeRequired)}</span>
+          <span className="text-hud-label text-hud-cue">{words.production.timeRequired(timeRequired)}</span>
         </div>
         <HudButton
           kind={isDisabled || refusal ? "secondary" : "primary"}
@@ -188,7 +188,7 @@ export const ResourceProductionControls = ({
           disabled={!ordersAllowed || isDisabled || refusal !== null}
           onClick={produce}
         >
-          {refusal ?? verdict ?? PRODUCTION_WORDS.start}
+          {refusal ?? verdict ?? words.production.start}
         </HudButton>
       </div>
     </HudPanel>

@@ -4,7 +4,7 @@ import { StructureWorkspace } from "@/ui/design-system/molecules/structure-works
 import { EntityResourceTable } from "@/ui/features/economy/resources";
 import { StructureSidebar } from "@/ui/features/world/containers/structure-sidebar";
 import { useEffect, useState } from "react";
-import { RESOURCE_TABLE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /** Every holding's balances: the shared structure switcher on the left, the chosen holding's balances on the right. */
 export const BalancesView = () => {
@@ -16,7 +16,7 @@ export const BalancesView = () => {
     setSelectedId(structures[0]?.entityId ?? null);
   }, [selectedId, structures]);
 
-  if (!structures.length) return <p className="p-4 text-hud-muted">{RESOURCE_TABLE_WORDS.noStructures}</p>;
+  if (!structures.length) return <p className="p-4 text-hud-muted">{words.resourceTable.noStructures}</p>;
 
   return (
     <StructureWorkspace
@@ -24,7 +24,7 @@ export const BalancesView = () => {
         <StructureSidebar
           selectedEntityId={selectedId ?? 0}
           onSelectStructure={setSelectedId}
-          title={RESOURCE_TABLE_WORDS.yourStructures}
+          title={words.resourceTable.yourStructures}
           enableCategoryFilter
         />
       }
@@ -33,7 +33,7 @@ export const BalancesView = () => {
         {selectedId ? (
           <EntityResourceTable entityId={selectedId} />
         ) : (
-          <p className="text-hud-muted">{RESOURCE_TABLE_WORDS.selectStructure}</p>
+          <p className="text-hud-muted">{words.resourceTable.selectStructure}</p>
         )}
       </div>
     </StructureWorkspace>

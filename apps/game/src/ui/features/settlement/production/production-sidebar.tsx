@@ -9,7 +9,7 @@ import { isVillageLikeStructureCategory } from "@/ui/lib/structure-capabilities"
 import { REALM_PRESETS, RealmPresetId } from "@bibliothecadao/eternum/automation";
 import { useAutomationStore } from "@/hooks/store/use-automation-store";
 import { ProductionStatusBadge } from "@/ui/shared";
-import { PRODUCTION_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 interface ProductionSidebarProps {
   realms: RealmInfo[];
@@ -117,12 +117,12 @@ const SidebarRealm = ({
         title={mode.structure.getName(realm.structure).name}
         detail={
           hasProduction
-            ? PRODUCTION_WORDS.structureProducing(
+            ? words.production.structureProducing(
                 buildingsData.length,
                 activeProductionBuildings,
                 totalProductionBuildings,
               )
-            : PRODUCTION_WORDS.structureIdle(buildingsData.length)
+            : words.production.structureIdle(buildingsData.length)
         }
         selected={isSelected}
         onClick={onSelect}
@@ -147,7 +147,7 @@ const SidebarRealm = ({
               />
             ))
         ) : (
-          <span className="text-hud-muted">{PRODUCTION_WORDS.noBuildings}</span>
+          <span className="text-hud-muted">{words.production.noBuildings}</span>
         )}
       </div>
     </div>
@@ -268,7 +268,7 @@ export const ProductionSidebar = memo(
         {activeStructures.length > 0 && (
           <div className="flex flex-col gap-1.5">
             <div className="text-hud-label text-hud-muted">
-              {PRODUCTION_WORDS.applyPresetToAll(activeLabel.toLowerCase())}
+              {words.production.applyPresetToAll(activeLabel.toLowerCase())}
             </div>
             <div className="flex flex-wrap gap-1.5">
               {REALM_PRESETS.filter((preset) => preset.id !== "custom").map((preset) => (
@@ -288,8 +288,8 @@ export const ProductionSidebar = memo(
         {activeStructures.length === 0 ? (
           <p className="text-hud-muted">
             {activeTab === "realm"
-              ? PRODUCTION_WORDS.noneControlled(mode.labels.realms.toLowerCase())
-              : PRODUCTION_WORDS.noneControlled(mode.labels.villages.toLowerCase())}
+              ? words.production.noneControlled(mode.labels.realms.toLowerCase())
+              : words.production.noneControlled(mode.labels.villages.toLowerCase())}
           </p>
         ) : (
           activeStructures.map((realm) => (

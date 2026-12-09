@@ -49,12 +49,7 @@ vi.mock("../herald", async (importOriginal) => ({
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { setViewportWidth } from "../frame/test-viewport";
 import { ProfilePage } from "./profile-pages";
-import {
-  FRAGMENTS_PAGE_WORDS,
-  HELD_REALMS_UNREADABLE,
-  HOME_STEP_WORDS,
-  NO_HELD_REALMS,
-} from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 const HELD_REALMS = "/api/value/held-realms";
 const named = (realmId: number) => `${realmId} · ${canonicalRealm(realmId)!.name}`;
@@ -120,10 +115,10 @@ describe.each([1440, 390])("Unlinked wallet on You, at %i px", (width) => {
     const you = await openYou(width);
     expect(asked).not.toContain(HELD_REALMS);
     const links = [...you.container.querySelectorAll("a, button")].filter(
-      (node) => node.textContent === FRAGMENTS_PAGE_WORDS.linkWallet,
+      (node) => node.textContent === words.fragmentsPage.linkWallet,
     );
     expect(links).toHaveLength(1);
-    await you.press(FRAGMENTS_PAGE_WORDS.linkWallet);
+    await you.press(words.fragmentsPage.linkWallet);
     expect(you.container.querySelector("[data-you-tab]")?.getAttribute("data-you-tab")).toBe("wallet");
   });
 });
@@ -135,7 +130,7 @@ it("shows one Try again notice when Realms fail to load, and reloads into the sh
     () => held(4786),
   );
   const you = await openYou(1440);
-  await vi.waitFor(() => expect(you.container.textContent).toContain(HELD_REALMS_UNREADABLE));
+  await vi.waitFor(() => expect(you.container.textContent).toContain(words.heldRealmsUnreadable));
   expect([...you.container.querySelectorAll("button")].filter((node) => node.textContent === "Try again")).toHaveLength(
     1,
   );
@@ -144,7 +139,7 @@ it("shows one Try again notice when Realms fail to load, and reloads into the sh
     expect(you.container.querySelector(".profile-realm-tile__name")?.textContent).toBe(named(4786)),
   );
   expect(you.container.querySelector(".profile-realm-tile__bonus")?.textContent).toContain(
-    HOME_STEP_WORDS.questBonus(25),
+    words.homeStep.questBonus(25),
   );
 });
 
@@ -152,7 +147,7 @@ it("says a linked wallet holding no Realm holds none", async () => {
   signedIn.wallet = "0x269c";
   relay(() => held());
   const you = await openYou(390);
-  await vi.waitFor(() => expect(you.container.textContent).toContain(NO_HELD_REALMS));
+  await vi.waitFor(() => expect(you.container.textContent).toContain(words.noHeldRealms));
 });
 
 it("shows Realms in the showcase on both desktop and phone and opens the shared sheet for all Realms beyond nine", async () => {

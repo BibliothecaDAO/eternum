@@ -11,7 +11,7 @@ import { isExplicitSpectateSession } from "@/utils/spectator-session";
 import { useRealmVisit } from "@/sync/active-game-client";
 import { dropNextOrder } from "@/three/scenes/worldmap-next-order";
 import { requestOrderAt } from "@/three/scenes/worldmap-order-request";
-import { SETTINGS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { HudChatWindow, useGameChat } from "@/ui/features/world/containers/hud-chat-window";
 import { IdentityChip } from "@/ui/features/world/containers/top-header/identity-chip";
 import { HudSheet } from "@/ui/design-system/kit/hud-elements";
@@ -414,7 +414,7 @@ function FrontierHudBodyView({
     ) : surface === "shop" && own && desktop ? (
       <ShopSheet realm={own} place="rail" onClose={close} />
     ) : surface === "settings" ? (
-      <HudSheet label={SETTINGS} onClose={close}>
+      <HudSheet label={words.settingsWord} onClose={close}>
         <SettingsPanel />
       </HudSheet>
     ) : null;

@@ -6,14 +6,7 @@ import { HudPortrait } from "@/ui/design-system/kit/hud-elements";
 import { HOLD_MS, HOLD_SLOP_PX } from "@/ui/design-system/kit/named-tips";
 import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
 import { useSystemBackCloses } from "@/ui/design-system/kit/sheet-closes";
-import {
-  CLOSE,
-  RELIC_WORDS,
-  TROOP_TRAIT_WORDS,
-  UNIT_DETAILS_WORDS,
-  DEEP_WORDS,
-  type TroopFigures,
-} from "@/ui/design-system/kit/words";
+import { words, type TroopFigures } from "@/ui/design-system/kit/words";
 import { configManager, heldOaths, resolveFirstStrike, troopMark } from "@bibliothecadao/eternum";
 import { buildingName, formatExact, formatDuration, type TroopType } from "@bibliothecadao/types";
 import {
@@ -48,7 +41,7 @@ const POPOVER_WIDTH = 304;
 const POPOVER_ESTIMATED_HEIGHT = 240;
 const VIEWPORT_MARGIN = 12;
 
-export type UnitDetailsRole = keyof typeof UNIT_DETAILS_WORDS.role;
+export type UnitDetailsRole = keyof typeof words.unitDetails.role;
 
 const ROLE_META = {
   player: { enemy: false, guard: false },
@@ -211,7 +204,7 @@ export const UnitDetailsTrigger = ({
         data-unit-details-trigger={subject.name}
         role={openOnClick ? "button" : undefined}
         tabIndex={openOnClick ? 0 : undefined}
-        aria-label={openOnClick ? UNIT_DETAILS_WORDS.inspectLabel(subject.name) : undefined}
+        aria-label={openOnClick ? words.unitDetails.inspectLabel(subject.name) : undefined}
         aria-expanded={openOnClick ? open : undefined}
         aria-controls={open ? id : undefined}
         className={`unit-details-trigger ${openOnClick ? "unit-details-trigger--button" : ""} ${className ?? ""}`}
@@ -269,7 +262,7 @@ const UnitDetailsCard = ({
   const traits = troopTraits(subject.category);
   const { enemy: isEnemy } = ROLE_META[subject.role];
   const calloutHead = buildCalloutHead(subject, markKey, traits);
-  const calloutSub = UNIT_DETAILS_WORDS.strikeRule[markKey];
+  const calloutSub = words.unitDetails.strikeRule[markKey];
   const rows = buildDetailRows(subject, traits);
   const oathList = subject.oaths === undefined ? undefined : heldOaths(subject.oaths);
   const style: CSSProperties | undefined = position
@@ -311,11 +304,11 @@ const UnitDetailsCard = ({
         <span className="unit-details-popover__title-wrap">
           <span className="unit-details-popover__title">{subject.name}</span>
           <span className="unit-details-popover__role" data-tone={isEnemy ? "bad" : "good"}>
-            {`${UNIT_DETAILS_WORDS.role[subject.role]} · ${mark.label}`}
+            {`${words.unitDetails.role[subject.role]} · ${mark.label}`}
           </span>
         </span>
         {pinned && (
-          <button type="button" className="unit-details-popover__close" aria-label={CLOSE} onClick={onClose}>
+          <button type="button" className="unit-details-popover__close" aria-label={words.close} onClick={onClose}>
             <Icon name="close" size={14} />
           </button>
         )}
@@ -341,7 +334,7 @@ const UnitDetailsCard = ({
       )}
       {oathList !== undefined && <UnitOathsSection oaths={oathList} deepLossPerTick={subject.deepPoison?.base} />}
       {subject.relics !== undefined && <UnitRelicsSection relics={subject.relics} />}
-      {subject.occupiedOwnSlot && <span>{DEEP_WORDS.gainsNoLoadout}</span>}
+      {subject.occupiedOwnSlot && <span>{words.deep.gainsNoLoadout}</span>}
       {pinned && subject.actions && (
         <div className="unit-details-popover__actions" data-unit-details-actions="">
           {subject.actions(onClose)}
@@ -364,9 +357,9 @@ const UnitOathsSection = ({ oaths, deepLossPerTick }: { oaths: readonly number[]
   const staminaPerSecond = useGameStaminaPerSecond();
   return (
     <div className="unit-details-popover__section" data-unit-oaths="">
-      <span className="unit-details-popover__section-head">{UNIT_DETAILS_WORDS.oaths}</span>
+      <span className="unit-details-popover__section-head">{words.unitDetails.oaths}</span>
       {oaths.length === 0 ? (
-        <span className="unit-details-popover__empty">{UNIT_DETAILS_WORDS.noOaths}</span>
+        <span className="unit-details-popover__empty">{words.unitDetails.noOaths}</span>
       ) : (
         <ul className="unit-details-popover__list">
           {oaths.map((id) => {
@@ -389,17 +382,17 @@ const UnitOathsSection = ({ oaths, deepLossPerTick }: { oaths: readonly number[]
 
 const UnitRelicsSection = ({ relics }: { relics: readonly UnitRelicBoost[] }) => (
   <div className="unit-details-popover__section" data-unit-relics="">
-    <span className="unit-details-popover__section-head">{UNIT_DETAILS_WORDS.relics}</span>
+    <span className="unit-details-popover__section-head">{words.unitDetails.relics}</span>
     {relics.length === 0 ? (
-      <span className="unit-details-popover__empty">{UNIT_DETAILS_WORDS.noRelics}</span>
+      <span className="unit-details-popover__empty">{words.unitDetails.noRelics}</span>
     ) : (
       <ul className="unit-details-popover__list">
         {relics.map((relic) => (
           <li key={relic.kind} className="unit-details-popover__item" data-unit-relic={relic.kind}>
             <Icon name={relicMeaning(relic.kind)} size={16} />
-            <span className="unit-details-popover__item-name">{RELIC_WORDS.kinds[relic.kind]}</span>
+            <span className="unit-details-popover__item-name">{words.relic.kinds[relic.kind]}</span>
             <span className="unit-details-popover__item-effect">
-              {`${relic.kind === "Antidote" ? relicCompactStat(relic) : relicBoostCompactStat(relic.kind, relic.percentBps)} · ${RELIC_WORDS.timeLeft(formatDuration(relic.secondsLeft, { days: false }))}`}
+              {`${relic.kind === "Antidote" ? relicCompactStat(relic) : relicBoostCompactStat(relic.kind, relic.percentBps)} · ${words.relic.timeLeft(formatDuration(relic.secondsLeft, { days: false }))}`}
             </span>
           </li>
         ))}
@@ -414,11 +407,11 @@ function buildCalloutHead(
   traits: ReturnType<typeof troopTraits>,
 ): string {
   const { guard: isGuard } = ROLE_META[subject.role];
-  const prefix = isGuard ? UNIT_DETAILS_WORDS.classGuard(markKey) : UNIT_DETAILS_WORDS.classUnit(markKey);
+  const prefix = isGuard ? words.unitDetails.classGuard(markKey) : words.unitDetails.classUnit(markKey);
   if (subject.role === "beast" || subject.role === "deepBeast" || !subject.figures) {
     return prefix;
   }
-  const headline = UNIT_DETAILS_WORDS.headline(traits, subject.figures);
+  const headline = words.unitDetails.headline(traits, subject.figures);
   return headline ? `${prefix} · ${headline}` : prefix;
 }
 
@@ -429,20 +422,20 @@ function buildDetailRows(subject: UnitDetailsSubject, traits: ReturnType<typeof 
       subject.cap !== undefined
         ? `${formatExact(subject.strength)} / ${formatExact(subject.cap)}`
         : formatExact(subject.strength);
-    rows.push({ label: UNIT_DETAILS_WORDS.rows.strength, value });
+    rows.push({ label: words.unitDetails.rows.strength, value });
   }
   if (subject.role === "player" && subject.figures) {
     if (traits.damageCut) {
       rows.push({
-        label: UNIT_DETAILS_WORDS.rows.damage,
-        value: TROOP_TRAIT_WORDS.damageValue(traits.damageCut, subject.figures),
+        label: words.unitDetails.rows.damage,
+        value: words.troopTrait.damageValue(traits.damageCut, subject.figures),
         tone: "warn",
       });
     }
     if (traits.guard) {
       rows.push({
-        label: UNIT_DETAILS_WORDS.rows.guardDeep,
-        value: TROOP_TRAIT_WORDS.guardValue(subject.figures),
+        label: words.unitDetails.rows.guardDeep,
+        value: words.troopTrait.guardValue(subject.figures),
         tone: "good",
       });
     }
@@ -450,47 +443,47 @@ function buildDetailRows(subject: UnitDetailsSubject, traits: ReturnType<typeof 
       subject.staminaCosts?.reveal ?? (traits.scout ? subject.figures.scoutReveal : subject.figures.baseReveal);
     const attackStamina = subject.staminaCosts?.attack ?? subject.figures.attackStamina;
     rows.push({
-      label: UNIT_DETAILS_WORDS.rows.revealStamina,
-      value: UNIT_DETAILS_WORDS.staminaPerTile(revealStamina),
+      label: words.unitDetails.rows.revealStamina,
+      value: words.unitDetails.staminaPerTile(revealStamina),
       tone: revealStamina < subject.figures.baseReveal ? "good" : undefined,
     });
     rows.push({
-      label: UNIT_DETAILS_WORDS.rows.attackStamina,
-      value: UNIT_DETAILS_WORDS.staminaCost(attackStamina),
+      label: words.unitDetails.rows.attackStamina,
+      value: words.unitDetails.staminaCost(attackStamina),
       tone: attackStamina < subject.figures.attackStamina ? "good" : undefined,
     });
     rows.push({
-      label: UNIT_DETAILS_WORDS.rows.trainedAt,
+      label: words.unitDetails.rows.trainedAt,
       value: buildingName(buildingForTroop(subject.category), true),
     });
   } else {
     const { guard: isGuard, enemy: isEnemy } = ROLE_META[subject.role];
     if (isGuard && traits.guard && subject.figures) {
       rows.push({
-        label: UNIT_DETAILS_WORDS.rows.guardDeep,
-        value: TROOP_TRAIT_WORDS.guardValue(subject.figures),
+        label: words.unitDetails.rows.guardDeep,
+        value: words.troopTrait.guardValue(subject.figures),
         tone: isEnemy ? "warn" : "good",
       });
     }
     if (subject.share) {
-      rows.push({ label: UNIT_DETAILS_WORDS.rows.share, value: subject.share });
+      rows.push({ label: words.unitDetails.rows.share, value: subject.share });
     }
     if (subject.deepPoison) {
-      rows.push({ label: UNIT_DETAILS_WORDS.rows.poison, value: subject.deepPoison.rate });
+      rows.push({ label: words.unitDetails.rows.poison, value: subject.deepPoison.rate });
     }
     if (subject.timeLeft) {
-      rows.push({ label: UNIT_DETAILS_WORDS.rows.timeLeft, value: subject.timeLeft });
+      rows.push({ label: words.unitDetails.rows.timeLeft, value: subject.timeLeft });
     }
     if (subject.vsCategory !== undefined) {
       const strike = resolveFirstStrike(subject.vsCategory, subject.category);
       rows.push({
-        label: UNIT_DETAILS_WORDS.rows.matchup,
+        label: words.unitDetails.rows.matchup,
         value:
           strike === "attacker"
-            ? UNIT_DETAILS_WORDS.matchup.attacker
+            ? words.unitDetails.matchup.attacker
             : strike === "defender"
-              ? UNIT_DETAILS_WORDS.matchup.defender
-              : UNIT_DETAILS_WORDS.matchup.simultaneous,
+              ? words.unitDetails.matchup.defender
+              : words.unitDetails.matchup.simultaneous,
         tone: strike === "attacker" ? "good" : strike === "defender" ? "warn" : undefined,
       });
     }

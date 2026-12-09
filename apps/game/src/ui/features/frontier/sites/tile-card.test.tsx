@@ -31,7 +31,7 @@ import { useArmyPanelOpens } from "../army/army-opens";
 import { useOnePanel, useOrderSettledReturnsToTheArmy } from "../hud/one-panel";
 import { campBeside, placeSite, relicEffectFact, SITE, SITE_TILE } from "./site-fixture";
 import { TileCard } from "./tile-card";
-import { FIGHT_WORDS, tooFarFrom } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 beforeEach(() => onChainClock(350));
 
@@ -224,7 +224,7 @@ describe("the tile card", () => {
     });
     expect(button("Move")?.disabled).toBe(false);
     expect(button("Attack")).toBeUndefined();
-    expect(host.querySelector('[role="status"]')?.textContent).toBe(tooFarFrom("Golem"));
+    expect(host.querySelector('[role="status"]')?.textContent).toBe(words.tooFarFrom("Golem"));
     expect(fightSides(host)).toEqual(FORECAST);
     unmount();
   });
@@ -240,11 +240,11 @@ describe("the tile card", () => {
     // Owner, 31 October 2026: "I should still have the projection even if I'm too far I think". The attack its army
     // would send from beside the site, and its headline; only Attack waits for the army to get there.
     expect(fightSides(host)).toEqual(FORECAST);
-    expect(host.querySelector("[data-fight-outcome]")?.textContent).toContain(FIGHT_WORDS.holds);
+    expect(host.querySelector("[data-fight-outcome]")?.textContent).toContain(words.fight.holds);
     expect(host.querySelector("[data-fight-reward]")?.textContent).toBe("+1KPost");
     expect(button("Attack")?.disabled).toBe(true);
     expect(button("Move")).toBeUndefined();
-    expect(host.querySelector('[role="status"]')?.textContent).toBe(tooFarFrom("Golem"));
+    expect(host.querySelector('[role="status"]')?.textContent).toBe(words.tooFarFrom("Golem"));
     unmount();
   });
 });
@@ -525,7 +525,7 @@ describe("after the player's attack (owner, 30 October 2026: 'I'd like the army 
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
       try {
         const { host, unmount } = await attackThatLands(lands, { hud });
-        expect(lossSheet()?.textContent).toContain(FIGHT_WORDS.armyLostNext);
+        expect(lossSheet()?.textContent).toContain(words.fight.armyLostNext);
         // In the kit's one frame, as every surface the HUD opens (frontier-hud.test).
         expect(lossSheet()?.hasAttribute("data-kit-frame")).toBe(true);
         expect(siteCard(host)).toBeNull();

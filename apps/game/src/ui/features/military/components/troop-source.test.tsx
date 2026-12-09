@@ -12,7 +12,7 @@ import { setBlockTimestampSource } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { useArmyCreation } from "./unified-army-creation-modal/use-army-creation";
 import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";
-import { ARMY_CREATION_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 beforeEach(() => onChainClock(350));
 
@@ -92,7 +92,7 @@ describe("where troops come from, once a realm has none", () => {
     // The fixture's Knight T1: one trained from 2 wheat, by the labor-paid (simple) path only.
     const { store } = frontierDay();
     expect(sourceLineAfterKnightsRunOut(store).onceGone).toBe(
-      ARMY_CREATION_WORDS.trainedAt("Knight T1", ARMY_CREATION_WORDS.fromEach(["2 wheat"])),
+      words.armyCreation.trainedAt("Knight T1", words.armyCreation.fromEach(["2 wheat"])),
     );
   });
 });

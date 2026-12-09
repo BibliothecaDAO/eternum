@@ -1,4 +1,4 @@
-import { CANCEL, WALLET_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { formatDate } from "@bibliothecadao/types";
 import type { NewPasskey } from "@realms-world/identity";
 import { WALLET_RECOVERY, walletEscapeOf, type WalletEscape } from "@realms-world/identity/wallet";
@@ -31,13 +31,13 @@ export const RealmsWalletRecovery = ({ address, onRecover }: { address: string; 
     return (
       <span>
         <AppButton kind="quiet" icon="help" onClick={onRecover}>
-          {WALLET_WORDS.lostPasskey}
+          {words.wallet.lostPasskey}
         </AppButton>
       </span>
     );
   return (
     <div className="flex flex-col gap-2.5">
-      <AppNotice tone="warn" line={WALLET_WORDS.recoveryUnderWay(formatDate(readyAt ?? undefined))} />
+      <AppNotice tone="warn" line={words.wallet.recoveryUnderWay(formatDate(readyAt ?? undefined))} />
       {cancelling ? (
         <Suspense fallback={<Loading />}>
           <WalletSign
@@ -52,7 +52,7 @@ export const RealmsWalletRecovery = ({ address, onRecover }: { address: string; 
       ) : (
         <span>
           <AppButton kind="quiet" icon="close" onClick={() => setCancelling(true)}>
-            {WALLET_WORDS.cancelRecovery}
+            {words.wallet.cancelRecovery}
           </AppButton>
         </span>
       )}
@@ -93,15 +93,15 @@ export const RecoverStart = ({
   };
   return (
     <>
-      <p className="text-app-heading text-app-ink">{WALLET_WORDS.recoverTitle}</p>
-      <p className="text-app-body text-app-muted">{WALLET_WORDS.recoverLine}</p>
-      <AppButton kind="primary" icon="lock" busy={busy ? WALLET_WORDS.confirmPasskey : undefined} onClick={make}>
-        {WALLET_WORDS.makeNewPasskey}
+      <p className="text-app-heading text-app-ink">{words.wallet.recoverTitle}</p>
+      <p className="text-app-body text-app-muted">{words.wallet.recoverLine}</p>
+      <AppButton kind="primary" icon="lock" busy={busy ? words.wallet.confirmPasskey : undefined} onClick={make}>
+        {words.wallet.makeNewPasskey}
       </AppButton>
       {error && <p className="text-app-body text-app-bad">{error}</p>}
       <span>
         <AppButton kind="quiet" onClick={onCancel}>
-          {CANCEL}
+          {words.cancel}
         </AppButton>
       </span>
     </>

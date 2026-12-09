@@ -6,7 +6,7 @@ import { Icon } from "@/ui/design-system/icon";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { AppButton, AppLink } from "@/ui/design-system/kit/app-elements";
 import { PAYOUT_WALLET_CHANGE_SECONDS } from "@realms-world/value-ledger/payout-wallet";
-import { SEASON_REWARD_WORDS, TRANSACTION, WALLET_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { WALLET_PATH } from "../profile/settings-route";
 import { lordsTextOf } from "./ledger";
@@ -20,7 +20,7 @@ export const RewardWaitingPill = () => {
   return (
     <AppLink to={WALLET_PATH} className="reward-pill" data-reward-pill data-urgent={reward.urgent}>
       <Icon name="lords" size={16} />
-      <span>{SEASON_REWARD_WORDS.waitingBadge(formattedLords)}</span>
+      <span>{words.seasonReward.waitingBadge(formattedLords)}</span>
       <span className="reward-pill__left">{`· ${left}`}</span>
     </AppLink>
   );
@@ -35,9 +35,9 @@ export const RewardWaitingBar = () => {
     <AppLink to={WALLET_PATH} className="reward-phone-bar" data-reward-bar data-urgent={reward.urgent}>
       <span className="reward-phone-bar__lead">
         <Icon name="lords" size={18} />
-        <span>{SEASON_REWARD_WORDS.waitingCompact(formattedLords, left)}</span>
+        <span>{words.seasonReward.waitingCompact(formattedLords, left)}</span>
       </span>
-      <span className="reward-phone-bar__cta">{SEASON_REWARD_WORDS.linkAction}</span>
+      <span className="reward-phone-bar__cta">{words.seasonReward.linkAction}</span>
     </AppLink>
   );
 };
@@ -59,8 +59,8 @@ export const PayoutWalletRewardBanner = ({ reward }: { reward: SeasonRewardState
           <span className="reward-banner__lead">
             <Icon name="lords" size={26} />
             <span className="flex flex-col">
-              <span className="reward-banner__title">{SEASON_REWARD_WORDS.waitingBadge(formattedLords)}</span>
-              <span className="reward-banner__sub">{SEASON_REWARD_WORDS.waitingSeason(reward.seasonTitle)}</span>
+              <span className="reward-banner__title">{words.seasonReward.waitingBadge(formattedLords)}</span>
+              <span className="reward-banner__sub">{words.seasonReward.waitingSeason(reward.seasonTitle)}</span>
             </span>
           </span>
           <span className="reward-banner__timer">
@@ -68,8 +68,8 @@ export const PayoutWalletRewardBanner = ({ reward }: { reward: SeasonRewardState
             {left}
           </span>
         </div>
-        <p className="reward-banner__body">{SEASON_REWARD_WORDS.waitingPanelNote(formattedLords, deadline)}</p>
-        <p className="reward-banner__sub">{WALLET_WORDS.newWalletWaits(PAYOUT_WALLET_CHANGE_SECONDS / 3600)}</p>
+        <p className="reward-banner__body">{words.seasonReward.waitingPanelNote(formattedLords, deadline)}</p>
+        <p className="reward-banner__sub">{words.wallet.newWalletWaits(PAYOUT_WALLET_CHANGE_SECONDS / 3600)}</p>
       </section>
     );
   }
@@ -80,9 +80,9 @@ export const PayoutWalletRewardBanner = ({ reward }: { reward: SeasonRewardState
           <span className="reward-banner__lead">
             <Icon name="hourglass" size={24} />
             <span className="flex flex-col">
-              <span className="reward-banner__title">{SEASON_REWARD_WORDS.sendingTitle}</span>
+              <span className="reward-banner__title">{words.seasonReward.sendingTitle}</span>
               <span className="reward-banner__body">
-                {SEASON_REWARD_WORDS.sendingBody(formattedLords, shortAddress(reward.wallet))}
+                {words.seasonReward.sendingBody(formattedLords, shortAddress(reward.wallet))}
               </span>
             </span>
           </span>
@@ -96,9 +96,9 @@ export const PayoutWalletRewardBanner = ({ reward }: { reward: SeasonRewardState
         <span className="reward-banner__lead">
           <Icon name="check" size={24} />
           <span className="flex flex-col">
-            <span className="reward-banner__title">{SEASON_REWARD_WORDS.paidTitle(formattedLords)}</span>
+            <span className="reward-banner__title">{words.seasonReward.paidTitle(formattedLords)}</span>
             <span className="reward-banner__sub">
-              {SEASON_REWARD_WORDS.paidSub(reward.seasonTitle, shortAddress(reward.wallet))}
+              {words.seasonReward.paidSub(reward.seasonTitle, shortAddress(reward.wallet))}
             </span>
           </span>
         </span>
@@ -108,7 +108,7 @@ export const PayoutWalletRewardBanner = ({ reward }: { reward: SeasonRewardState
             icon="share"
             onClick={() => window.open(reward.transactionUrl!, "_blank", "noopener,noreferrer")}
           >
-            {TRANSACTION}
+            {words.transaction}
           </AppButton>
         )}
       </div>

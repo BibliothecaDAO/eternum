@@ -50,22 +50,29 @@ const templateTextOf = (template, constants) => {
 
 const named = (node, constants) => (node?.type === "Identifier" ? constants.get(node.name) : node);
 
-const expressionAt = (path, source) => {
+const tableEntry = (constants, name) => named(propertyOf(constants.get("en"), name), constants);
+const moduleConstant = (constants, name) => constants.get(name);
+
+const readingOf = (source) =>
+  source === undefined
+    ? { source: readFileSync(KIT_WORDS, "utf8"), rootOf: tableEntry, place: "the words table" }
+    : { source, rootOf: moduleConstant, place: "that module" };
+
+const expressionAt = (path, { source, rootOf }) => {
   const constants = constantsOf(source);
   const [name, ...keys] = path.split(".");
-  const table = constants.get("en");
-  const entry = table ? named(propertyOf(table, name), constants) : constants.get(name);
-  return keys.reduce((node, key) => named(propertyOf(node, key), constants), entry);
+  return keys.reduce((node, key) => named(propertyOf(node, key), constants), rootOf(constants, name));
 };
 
-export const wordAt = (path, source = readFileSync(KIT_WORDS, "utf8")) => {
-  const text = textOf(expressionAt(path, source), constantsOf(source));
-  if (text === undefined) throw new Error(`No written phrase at ${path} in the words table`);
+export const wordAt = (path, source) => {
+  const reading = readingOf(source);
+  const text = textOf(expressionAt(path, reading), constantsOf(reading.source));
+  if (text === undefined) throw new Error(`No written phrase at ${path} in ${reading.place}`);
   return text;
 };
 
-export const wordTemplateAt = (path, formattedValues, source = readFileSync(KIT_WORDS, "utf8")) => {
-  const expression = expressionAt(path, source);
+export const wordTemplateAt = (path, formattedValues, source) => {
+  const expression = expressionAt(path, readingOf(source));
   const body = expression?.type === "ArrowFunctionExpression" ? expression.body : undefined;
   const branches = body?.type === "ConditionalExpression" ? [body.consequent, body.alternate] : [body];
   const template = branches.find(
@@ -73,4 +80,9 @@ export const wordTemplateAt = (path, formattedValues, source = readFileSync(KIT_
   );
   if (!template) throw new Error(`No written template at ${path} for ${formattedValues.length} values`);
   return template.quasis.map((part, index) => part.value.cooked + (formattedValues[index] ?? "")).join("");
+};
+
+export const wordGroupAt = (path) => {
+  const group = expressionAt(path, readingOf());
+  return group?.type === "ObjectExpression" ? group.properties.map((entry) => entry.key?.name) : null;
 };

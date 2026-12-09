@@ -22,7 +22,7 @@ import type {
   WorldChatZoneState,
 } from "./types";
 import { fetchApi } from "@/runtime/app-api";
-import { CHAT_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { receiptDue, threadShown } from "./direct-unread";
 
 export const WORLD_HISTORY_PAGE_LIMIT = 50;
@@ -443,7 +443,7 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
           .actions.loadBlockedPlayers()
           .catch((error: unknown) => {
             if (get().client !== client) return;
-            if (attempt === 0) toast.failed(error, CHAT_WORDS.mutesUnavailable);
+            if (attempt === 0) toast.failed(error, words.chat.mutesUnavailable);
             setTimeout(
               () => {
                 if (get().client === client && get().blockList === null) void readMutes(attempt + 1);
@@ -1099,7 +1099,7 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
               [zoneId]: {
                 ...currentZone,
                 isFetchingHistory: false,
-                historyError: CHAT_WORDS.historyUnavailable,
+                historyError: words.chat.historyUnavailable,
               },
             },
           };
@@ -1215,7 +1215,7 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
               [threadId]: {
                 ...existing,
                 isFetchingHistory: false,
-                historyError: CHAT_WORDS.historyUnavailable,
+                historyError: words.chat.historyUnavailable,
               },
             },
           };

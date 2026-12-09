@@ -3,7 +3,7 @@ import { useState, useSyncExternalStore } from "react";
 import { usePwaUpdate } from "@/pwa/pwa-update-prompt";
 import { appQueryClient } from "@/runtime/query-client";
 import { AppButton, AppNotice } from "@/ui/design-system/kit/app-elements";
-import { OFFLINE, TRY_AGAIN, APP_STATE_WORDS, LATER } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 const subscribeOnline = (onChange: () => void) => {
   window.addEventListener("online", onChange);
@@ -31,10 +31,10 @@ export const useAppNotice = () => {
       <AppNotice
         tone="bad"
         icon="network-off"
-        line={OFFLINE}
+        line={words.offline}
         actions={
           <AppButton kind="secondary" onClick={() => void appQueryClient.refetchQueries()}>
-            {TRY_AGAIN}
+            {words.tryAgain}
           </AppButton>
         }
       />
@@ -43,21 +43,21 @@ export const useAppNotice = () => {
     return (
       <AppNotice
         icon="refresh"
-        line={APP_STATE_WORDS.updateReady}
+        line={words.appState.updateReady}
         actions={
           <>
             <AppButton kind="quiet" onClick={update.later}>
-              {LATER}
+              {words.later}
             </AppButton>
             <AppButton
               kind="secondary"
-              busy={updating ? APP_STATE_WORDS.updating : undefined}
+              busy={updating ? words.appState.updating : undefined}
               onClick={() => {
                 setUpdating(true);
                 update.update();
               }}
             >
-              {APP_STATE_WORDS.update}
+              {words.appState.update}
             </AppButton>
           </>
         }

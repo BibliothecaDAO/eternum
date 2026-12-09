@@ -1,6 +1,6 @@
 import { GUARD_MODELS } from "@bibliothecadao/eternum/game-client";
 import { RESOURCE_PRODUCTION_MODELS } from "@bibliothecadao/eternum";
-import { ARMY_CREATION_WORDS, NEW_ARMY, staminaReading, startsOn } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { musterStamina } from "@bibliothecadao/eternum/troop-stamina";
 import { useCurrentBlockTimestamp, useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -378,24 +378,22 @@ export const useArmyCreation = ({
 
   const defenseSlotErrorMessage = !armyType
     ? !isDefenseSlotCompatible && selectedGuardLabel
-      ? ARMY_CREATION_WORDS.slotHolds(
+      ? words.armyCreation.slotHolds(
           DISPLAYED_SLOT_NUMBER_MAP[guardSlot as keyof typeof DISPLAYED_SLOT_NUMBER_MAP],
           selectedGuardLabel,
         )
       : selectedSlotCooldown > 0
-        ? ARMY_CREATION_WORDS.slotRebuildsIn(
+        ? words.armyCreation.slotRebuildsIn(
             DISPLAYED_SLOT_NUMBER_MAP[guardSlot as keyof typeof DISPLAYED_SLOT_NUMBER_MAP],
             formatWait(selectedSlotCooldown),
           )
         : isDefenseSlotCreationBlocked
-          ? ARMY_CREATION_WORDS.allSlotsOccupied
+          ? words.armyCreation.allSlotsOccupied
           : null
     : null;
 
   const defenseSlotInfoMessage =
-    !armyType && isDefenseTroopLocked && selectedGuardLabel
-      ? ARMY_CREATION_WORDS.reinforcing(selectedGuardLabel)
-      : null;
+    !armyType && isDefenseTroopLocked && selectedGuardLabel ? words.armyCreation.reinforcing(selectedGuardLabel) : null;
 
   const isDefenseActionDisabled =
     !armyType &&
@@ -432,7 +430,7 @@ export const useArmyCreation = ({
     try {
       await submitArmyCreation(activeStructureId, selectedTroopCombo, troopCount, target);
     } catch (error) {
-      toast.failed(error, ARMY_CREATION_WORDS.raiseFailed);
+      toast.failed(error, words.armyCreation.raiseFailed);
     } finally {
       submittingRef.current = false;
       setIsLoading(false);
@@ -509,7 +507,7 @@ const fieldArmyStartLine = (troop: SelectedTroopCombo, timestamp: number): strin
     0,
     configManager.getTick(TickIds.Armies),
   );
-  return startsOn(NEW_ARMY, staminaReading(bar.amount, bar.max), bar.amount === bar.max);
+  return words.startsOn(words.newArmy, words.staminaReading(bar.amount, bar.max), bar.amount === bar.max);
 };
 
 /**

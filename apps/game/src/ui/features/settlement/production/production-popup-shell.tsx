@@ -1,6 +1,6 @@
 import { usePopoverStore } from "@/hooks/store/use-popover-store";
 import { HudWindow } from "@/ui/design-system/kit/hud-elements";
-import { PRODUCTION } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 interface ProductionPopupShellProps {
   children: React.ReactNode;
@@ -13,7 +13,7 @@ export const ProductionPopupShell = ({ children, onClose }: ProductionPopupShell
   const handleClose = onClose ?? closeSurface;
 
   return (
-    <HudWindow title={PRODUCTION} icon="production" size="workspace" onClose={handleClose}>
+    <HudWindow title={words.productionWord} icon="production" size="workspace" onClose={handleClose}>
       {children}
     </HudWindow>
   );

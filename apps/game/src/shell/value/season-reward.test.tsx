@@ -17,7 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.hoisted(() => vi.stubGlobal("fetch", async () => new Response(null, { status: 401 })));
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
-import { LATER, LINK_WALLET, SEASON_REWARD_WORDS, linkWalletBy } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import type { DirectoryGame } from "../herald";
 import { linkWalletHref, WALLET_PATH } from "../profile/settings-route";
@@ -281,12 +281,14 @@ describe("SeasonRewardProvider and SeasonRewardPopup", () => {
 
     await mountProvider({ postedAt, closed: false, paid: null, transactionHash: null }, "/");
     const dialog = document.body.querySelector('[role="dialog"]');
-    expect(dialog?.textContent).toContain(SEASON_REWARD_WORDS.title(lordsTextOf(expectedLords)));
-    expect(dialog?.textContent).toContain(SEASON_REWARD_WORDS.automaticLine);
-    expect(dialog?.textContent).toContain(linkWalletBy(formatDate(deadline)));
-    expect(dialog?.textContent).toContain(LINK_WALLET);
+    expect(dialog?.textContent).toContain(words.seasonReward.title(lordsTextOf(expectedLords)));
+    expect(dialog?.textContent).toContain(words.seasonReward.automaticLine);
+    expect(dialog?.textContent).toContain(words.linkWalletBy(formatDate(deadline)));
+    expect(dialog?.textContent).toContain(words.linkWallet);
 
-    const laterButton = [...document.body.querySelectorAll("button")].find((button) => button.textContent === LATER)!;
+    const laterButton = [...document.body.querySelectorAll("button")].find(
+      (button) => button.textContent === words.later,
+    )!;
     await act(async () => laterButton.click());
     expect(document.body.querySelector('[role="dialog"]')).toBeNull();
     expect(readRewardPopupDismissal("0x5245414c4d53:3")).toEqual({ urgent: false });
@@ -309,9 +311,9 @@ describe("SeasonRewardProvider and SeasonRewardPopup", () => {
     const urgentPostedAt = now - (RACE_CLAIM_WINDOW_SECONDS - (11 * 3600 + 42 * 60));
     await mountProvider({ postedAt: urgentPostedAt, closed: false, paid: null, transactionHash: null }, "/");
     const urgentDialog = document.body.querySelector('[role="dialog"]');
-    expect(urgentDialog?.textContent).toContain(SEASON_REWARD_WORDS.linkWalletNow);
+    expect(urgentDialog?.textContent).toContain(words.seasonReward.linkWalletNow);
     expect(urgentDialog?.textContent).toContain(
-      SEASON_REWARD_WORDS.urgentTitle(
+      words.seasonReward.urgentTitle(
         formatDuration(urgentPostedAt + RACE_CLAIM_WINDOW_SECONDS - now),
         lordsTextOf(expectedLords),
       ),
