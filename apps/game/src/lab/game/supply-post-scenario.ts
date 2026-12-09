@@ -2,7 +2,7 @@ import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { siteReward } from "@bibliothecadao/eternum";
 import { BiomeType, getNeighborHexes, StructureType, TileOccupier } from "@bibliothecadao/types";
 import { reinforceScenario } from "./reinforce-scenario";
-import { revealedTile } from "../../testing/frontier/spire-scenario";
+import { revealedTile } from "./spire-scenario";
 import { wire, type LabScenario } from "@/testing/frontier/facts";
 
 export const SUPPLY_POST = 711;

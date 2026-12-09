@@ -24,7 +24,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { PayWith } from "./pay-with";
 
 const WEI = 10n ** 18n;
-const SPLIT = splitLordsPayment(2_660n * WEI);
+const SPLIT = splitLordsPayment({ treasury: "0x7a", veLords: "0x91b" }, 2_660n * WEI);
 const QUOTE = {
   id: "quote-usdc",
   lordsWei: String(2_660n * WEI),

@@ -14,11 +14,9 @@ interface StartWorldmapEntryReadinessInput {
   waitForAmbientConvergence: () => Promise<void>;
 }
 
-const CRITICAL_PASS_LIMIT_MS = 120_000;
-
 export async function startWorldmapEntryReadiness(input: StartWorldmapEntryReadinessInput): Promise<void> {
   try {
-    await settledWithinVisibleTime(input.commitCriticalPass(), CRITICAL_PASS_LIMIT_MS, "The world map's critical pass");
+    await settledWithinVisibleTime(input.commitCriticalPass(), "The world map's critical pass");
   } catch (error) {
     if (input.isCurrent()) reportSceneFailure(SceneName.WorldMap);
     throw error;

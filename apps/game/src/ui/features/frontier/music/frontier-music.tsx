@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { configManager, DAILY_QUEST_MODELS, readDailyQuest } from "@bibliothecadao/eternum";
-import { safeInteger } from "@bibliothecadao/eternum/game-client";
+import { safeInteger, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { MusicRouter } from "@/audio";
 import type { FrontierSlot } from "@/audio/config/playlists";
 import { AudioManager } from "@/audio/core/AudioManager";
-import { useGame } from "@/hooks/context/game-context";
 import { useCoarseNowSeconds } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { useViewedDepth } from "@/hooks/helpers/use-viewed-depth";
 import { useDayEndStore } from "@/hooks/store/use-day-end-store";
@@ -18,8 +17,12 @@ import { type FrontierMoment, frontierScreen, frontierSlot, stingersBetween } fr
 const DAY_STEP_SECONDS = 5;
 const SLOT_DWELL_MS = 8_000;
 
+type QuestReading = NonNullable<ReturnType<typeof readDailyQuest>>["reading"]["known"];
+
+const questMoodOf = (quest: QuestReading | undefined) =>
+  quest === undefined ? null : { done: quest.state !== "running", progress: safeInteger(quest.progress) };
+
 const useFrontierMoment = (): FrontierMoment => {
-  const { setup } = useGame();
   const rules = useExpeditionRules();
   const realm = useFrontierRealm();
   const { isMapView } = useQuery();
@@ -27,11 +30,15 @@ const useFrontierMoment = (): FrontierMoment => {
   const now = useCoarseNowSeconds(DAY_STEP_SECONDS, rules !== null);
   const bane = useBaneToday(realm);
   const phase = useDayEndStore((state) => state.phase);
-  useNativeRevision(DAILY_QUEST_MODELS);
+  const select = useCallback(
+    (store: NativeFactStore) =>
+      realm
+        ? questMoodOf(readDailyQuest(store, realm.game_id, safeInteger(realm.entity_id), now)?.reading.known)
+        : null,
+    [realm, now],
+  );
+  const quest = useNativeSelection(DAILY_QUEST_MODELS, select);
   const clock = rules ? dayClock(rules, now) : undefined;
-  const quest = realm
-    ? readDailyQuest(setup.store, realm.game_id, safeInteger(realm.entity_id), now)?.reading.known
-    : undefined;
   return {
     onMap: isMapView,
     layer,
@@ -39,8 +46,8 @@ const useFrontierMoment = (): FrontierMoment => {
     shareLeft: clock?.shareLeft,
     lastHour: clock?.tone === "ember",
     baneActive: bane !== null,
-    questDone: quest === undefined ? null : quest.state !== "running",
-    questProgress: quest === undefined ? null : safeInteger(quest.progress),
+    questDone: quest?.done ?? null,
+    questProgress: quest?.progress ?? null,
     phase,
     seasonOver: configManager.isGameOver(),
   };

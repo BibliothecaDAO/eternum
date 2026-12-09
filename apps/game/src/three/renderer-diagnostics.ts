@@ -1,10 +1,4 @@
-import type {
-  RendererActiveMode,
-  RendererBackendCapabilities,
-  RendererCapabilityFeature,
-  RendererFeatureDegradation,
-  RendererInitDiagnostics,
-} from "./renderer-backend";
+import type { RendererActiveMode, RendererInitDiagnostics } from "./renderer-backend";
 import {
   markRendererGpuDeviceLost,
   markRendererGpuDeviceReady,
@@ -18,8 +12,6 @@ interface RendererDiagnosticsSnapshot {
   activeMode: RendererInitDiagnostics["activeMode"] | null;
   adapterInfo: RendererInitDiagnostics["adapterInfo"] | null;
   buildMode: RendererInitDiagnostics["buildMode"] | null;
-  capabilities: RendererBackendCapabilities | null;
-  degradations: RendererFeatureDegradation[];
   fallbackReason: string | null;
   gpuTelemetry: ReturnType<typeof snapshotRendererGpuTelemetry>;
   initTimeMs: number | null;
@@ -36,8 +28,6 @@ const createRendererDiagnosticsState = (): RendererDiagnosticsSnapshot => ({
   activeMode: null,
   adapterInfo: null,
   buildMode: null,
-  capabilities: null,
-  degradations: [],
   fallbackReason: null,
   gpuTelemetry: snapshotRendererGpuTelemetry(),
   initTimeMs: null,
@@ -101,34 +91,6 @@ export function recordRendererDiagnosticUncapturedError(message?: string): void 
   syncRendererDiagnosticsWindow();
 }
 
-export function setRendererDiagnosticCapabilities(capabilities: RendererBackendCapabilities): void {
-  rendererDiagnosticsState = {
-    ...rendererDiagnosticsState,
-    capabilities: { ...capabilities },
-  };
-  syncRendererDiagnosticsWindow();
-}
-
-export function setRendererDiagnosticDegradations(degradations: RendererFeatureDegradation[]): void {
-  rendererDiagnosticsState = {
-    ...rendererDiagnosticsState,
-    degradations: degradations.map((degradation) => ({ ...degradation })),
-  };
-  syncRendererDiagnosticsWindow();
-}
-
-export function replaceRendererDiagnosticDegradations(
-  features: RendererCapabilityFeature[],
-  degradations: RendererFeatureDegradation[],
-): void {
-  const featureSet = new Set(features);
-  rendererDiagnosticsState.degradations = [
-    ...rendererDiagnosticsState.degradations.filter((degradation) => !featureSet.has(degradation.feature)),
-    ...degradations.map((degradation) => ({ ...degradation })),
-  ];
-  syncRendererDiagnosticsWindow();
-}
-
 export function setRendererDiagnosticSceneName(sceneName: string): void {
   // Phase 3.6: called every rendered frame; skip the deep window snapshot unless the
   // scene name actually changed (other diagnostics re-mirror via their own setters).
@@ -143,8 +105,6 @@ export function snapshotRendererDiagnostics(): RendererDiagnosticsSnapshot {
   return {
     ...rendererDiagnosticsState,
     adapterInfo: rendererDiagnosticsState.adapterInfo ? { ...rendererDiagnosticsState.adapterInfo } : null,
-    capabilities: rendererDiagnosticsState.capabilities ? { ...rendererDiagnosticsState.capabilities } : null,
-    degradations: rendererDiagnosticsState.degradations.map((degradation) => ({ ...degradation })),
     gpuTelemetry: snapshotRendererGpuTelemetry(),
     startupTimings: snapshotRendererStartupTimings(),
   };

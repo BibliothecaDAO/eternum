@@ -62,7 +62,7 @@ describe("no production module imports testing", () => {
   it.each([
     [
       "an alias import in a feature screen",
-      `import { deepScenario } from "@/testing/frontier/deep-scenario";`,
+      `import { LAB_GAME } from "@/testing/frontier/facts";`,
       "ui/features/frontier/aspect/zz-guard.tsx",
     ],
     ["a relative import from the app", `import { LAB_GAME } from "./testing/frontier/facts";`, "zz-guard.ts"],

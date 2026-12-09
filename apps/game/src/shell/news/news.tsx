@@ -7,12 +7,15 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { PageFrame } from "../frame/page-frame";
 import { patchNotes } from "../generated/patch-notes";
-import { markNewestNoteRead } from "./newest-note";
+import { markNewestNoteRead, useNewestNoteRead } from "./newest-note";
 import type { PatchNote } from "./patch-note";
 import { changedSections, PatchHead, PatchSection } from "./patch-notes";
 
 export const WhatsNewPage = () => {
-  useEffect(markNewestNoteRead, []);
+  const read = useNewestNoteRead();
+  useEffect(() => {
+    if (!read) void markNewestNoteRead();
+  }, [read]);
   return (
     <PageFrame title={words.app.whatsNew}>
       <div className="flex flex-col gap-10">

@@ -3,6 +3,7 @@ import "./hyperstructure-stage.css";
 import type { HeraldAspectRace } from "@bibliothecadao/eternum/game-sync";
 import { aspects, type AspectId } from "@bibliothecadao/types";
 
+import { AppChip } from "@/ui/design-system/kit/app-elements";
 import { CardGrid } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { AspectRaceCanvas } from "@/ui/features/frontier/aspect/aspect-race-canvas";
@@ -47,12 +48,17 @@ export const HyperstructureRaceStage = ({
 
   return (
     <div className={compact ? "hyper-stage hyper-stage--compact" : "hyper-stage"} data-hyperstructure-stage>
-      <AspectRaceCanvas
-        standings={standings}
-        finishHeight={finishHeight}
-        deep={SEASON_DEEP}
-        surface={compact ? "shell-compact" : "shell"}
-      />
+      <div className="hyper-stage__race">
+        <AspectRaceCanvas
+          standings={standings}
+          finishHeight={finishHeight}
+          deep={SEASON_DEEP}
+          surface={compact ? "shell-compact" : "shell"}
+        />
+        <span className="hyper-stage__goal" data-race-goal>
+          <AppChip icon="crown">{words.seasonBoard.goal(finishHeight)}</AppChip>
+        </span>
+      </div>
       <CardGrid as="div" className={compact ? "hyper-stage__grid hyper-stage__grid--compact" : "hyper-stage__grid"}>
         {aspects.map(({ id }) => {
           const row = byAspect[id];

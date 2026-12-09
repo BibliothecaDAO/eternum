@@ -13,9 +13,9 @@ import { formatContentDay } from "@bibliothecadao/types";
 import { endedDay } from "../hud/day-clock";
 
 import { RECORDED_DAY } from "./recorded-day-history";
-import { frontierNotes, markNewestNoteRead } from "@/shell/news/newest-note";
+import { frontierNotes, NEWEST_NOTE_LINE } from "@/shell/news/newest-note";
 import { PATCH_KINDS } from "@/shell/news/patch-note";
-import { seasonThanksRows } from "@/testing/frontier/season-thanks-scenario";
+import { seasonThanksRows } from "@/lab/game/season-thanks-scenario";
 import { SEASON_THANKS } from "@realms-world/identity";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { WhatsNewPopupCard } from "../whats-new-popup";
@@ -418,7 +418,7 @@ describe("the alerts popup, which waits for the day's end", () => {
   /** Day 2's end already gone through on this device: the map opens clear. */
   const day2Seen = () => {
     window.localStorage.setItem(`frontier.day-done.1.${RECORDED_DAY.player}`, "2");
-    markNewestNoteRead();
+    answers.seen.add(NEWEST_NOTE_LINE);
   };
   const settle = async () => {
     await stateSettles(() =>
@@ -445,7 +445,7 @@ describe("the alerts popup, which waits for the day's end", () => {
     expect(popup()?.textContent).toContain(
       "A push for each day's opening, Deep sites you can take, rested armies, fights, results and messages.",
     );
-    expect([...answers.seen]).toEqual(["alerts-popup"]);
+    expect([...answers.seen]).toEqual([NEWEST_NOTE_LINE, "alerts-popup"]);
   });
 
   it("gives the screen to a day's end that begins while it stands unanswered", async () => {
@@ -481,8 +481,11 @@ describe("the alerts popup, which waits for the day's end", () => {
   });
 });
 
-describe("the newest patch note, shown once on this device", () => {
+describe("the newest patch note, shown once to each account", () => {
   const newest = frontierNotes[0]!;
+  beforeEach(() => {
+    alerts.owner = "0x7";
+  });
   const card = () => document.body.querySelector(`[role='dialog'][aria-label="${words.app.whatsNew}"]`);
   const button = (word: string) => [...(card()?.querySelectorAll("button") ?? [])].find((b) => b.textContent === word)!;
   const day2Seen = () => window.localStorage.setItem(`frontier.day-done.1.${RECORDED_DAY.player}`, "2");
@@ -523,7 +526,7 @@ describe("the newest patch note, shown once on this device", () => {
     facts.credits = new NativeFactStore();
     facts.credits.applyFacts(seasonThanksRows(RECORDED_DAY.player, SIGNED_IN.session.user.realmsId) as never);
     day2Seen();
-    markNewestNoteRead();
+    answers.seen.add(NEWEST_NOTE_LINE);
     await enter();
     const thanked = document.body.querySelector("[role='dialog'][data-standing-popup='whats-new']");
     expect([
@@ -538,7 +541,7 @@ describe("the newest patch note, shown once on this device", () => {
     expect(document.body.querySelector("[role='dialog'][data-standing-popup='whats-new']")).toBeNull();
   });
 
-  it("still thanks a second player on this device after the first closed their thanks", async () => {
+  it("still thanks a second account on this device after the first closed their thanks", async () => {
     const first = SIGNED_IN.session.user.realmsId;
     const second = "0xb0b";
     facts.credits = new NativeFactStore();
@@ -550,6 +553,8 @@ describe("the newest patch note, shown once on this device", () => {
     await enter();
     await act(async () => button(words.ok).click());
     SIGNED_IN.session.user.realmsId = second;
+    alerts.owner = second;
+    answers = accountAnswers();
     try {
       await reload();
       expect(card()?.querySelector("[data-season-thanks]")).not.toBeNull();
@@ -560,7 +565,6 @@ describe("the newest patch note, shown once on this device", () => {
 
   it("heads the thanks with the season's players as Herald counts them", async () => {
     const thanks = {
-      realmsId: "0xa11ce",
       fragments: 100,
       packId: "Expedition" as const,
       season: { name: "Spring cup", players: 512 },

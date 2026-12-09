@@ -1,7 +1,6 @@
-import { useEffect } from "react";
-import { useGame } from "@/hooks/context/game-context";
+import { useCallback, useEffect } from "react";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useFactView } from "@/hooks/use-fact-view";
 import type { FactView } from "@/sync/fact-views";
 import { useQuery } from "@/hooks/helpers/use-query";
@@ -74,34 +73,53 @@ function SeasonBoardHold({ unknown }: { unknown: string | undefined }) {
 }
 
 function SeasonBoardPage({ board, game, onClose }: { board: RaceBoard; game: GameRef; onClose: () => void }) {
-  const { setup } = useGame();
   const { isMapView } = useQuery();
   const home = useFrontierRealm();
   const served = useAllAspectRosters(game);
   const now = useNowSeconds();
-  useNativeRevision(["DeepRules", "RealmKnowledge", "SettlementRules", "Seal", ...ASPECT_EFFECT_MODELS]);
-  const named = new Map(served.flatMap(({ data }) => data?.members ?? []).map((member) => [member.entity_id, member]));
-  const identityOf = (realm: bigint) => {
-    const held = setup.store.get("Structure", { game_id: game.gameId, entity_id: realm });
-    return held
-      ? {
-          owner: `0x${held.owner.toString(16)}`,
-          realm_id: Number(held.metadata.realm_id),
-          ancient_seal: readSealHolder(setup.store, game.gameId, held.owner),
-        }
-      : (named.get(realm.toString()) ?? null);
-  };
-  const canEnterDeep = home !== null && realmLayers(setup.store, home).includes("deep");
+  const select = useCallback(
+    (store: NativeFactStore) => ({
+      board: seasonBoard(board, identityIn(store, game.gameId, served), readAspectEffects(store, game.gameId, now)),
+      goToDeep: goToDeepOf(store, board, home, canEnterDeepFrom(store, home), isMapView, onClose),
+    }),
+    [board, game.gameId, served, now, home, isMapView, onClose],
+  );
+  const shown = useNativeSelection(SEASON_BOARD_MODELS, select);
   return (
     <SeasonLeaderboard
-      {...seasonBoard(board, identityOf, readAspectEffects(setup.store, game.gameId, now))}
+      {...shown.board}
       names={namesOf(served)}
-      goToDeep={goToDeepOf(setup.store, board, home, canEnterDeep, isMapView, onClose)}
+      goToDeep={shown.goToDeep}
       onVisit={(row) => visitPlayer(row, onClose)}
       onClose={onClose}
     />
   );
 }
+
+const SEASON_BOARD_MODELS = [
+  "DeepRules",
+  "RealmKnowledge",
+  "SettlementRules",
+  "Seal",
+  ...ASPECT_EFFECT_MODELS,
+] as const;
+
+const identityIn = (store: NativeFactStore, gameId: number, served: ReturnType<typeof useAllAspectRosters>) => {
+  const named = new Map(served.flatMap(({ data }) => data?.members ?? []).map((member) => [member.entity_id, member]));
+  return (realm: bigint) => {
+    const held = store.get("Structure", { game_id: gameId, entity_id: realm });
+    return held
+      ? {
+          owner: `0x${held.owner.toString(16)}`,
+          realm_id: Number(held.metadata.realm_id),
+          ancient_seal: readSealHolder(store, gameId, held.owner),
+        }
+      : (named.get(realm.toString()) ?? null);
+  };
+};
+
+const canEnterDeepFrom = (store: NativeFactStore, home: NativeRows["Structure"] | null) =>
+  home !== null && realmLayers(store, home).includes("deep");
 
 function visitPlayer(row: GloryRow, onClose: () => void): void {
   startRealmVisit({ player: row.owner, structureId: Number(row.key), opensOn: "map" });

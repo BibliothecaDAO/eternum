@@ -2,6 +2,7 @@ import type { EtherealLayer } from "@bibliothecadao/eternum";
 import { Biome } from "@bibliothecadao/eternum/biome";
 import type { HexPosition, LayerPlace } from "@bibliothecadao/types";
 import { createDeepFloorMaterial, DEEP_FLOOR, type DeepFloorUniforms } from "./deep-floor-material";
+import type { RegionEdgeUniforms } from "./region-edge";
 import { layerOfSurface } from "./layer-biomes";
 import { DEEP_SURFACE_CODE } from "./ethereal-depths";
 import { TerrainWildlife } from "./terrain-wildlife";
@@ -168,18 +169,20 @@ export class ProceduralTerrain {
   constructor({
     streaming = false,
     deepFloor = DEEP_FLOOR,
+    regionEdge,
     compilePipelines,
     scene,
   }: {
     streaming?: boolean;
     deepFloor?: DeepFloorUniforms;
+    regionEdge?: RegionEdgeUniforms;
     compilePipelines?: PipelineCompiler;
     scene?: Scene;
   } = {}) {
     this.deepFloorUniforms = deepFloor;
     this.compilePipelines = compilePipelines;
     this.targetScene = scene;
-    this.fogField = new TerrainFogField(deepFloor);
+    this.fogField = new TerrainFogField(deepFloor, regionEdge);
     if (streaming) this.fogField.enableStreaming();
     this.object3d.name = "procedural-terrain";
     this.presentationGroup.name = "procedural-terrain-pages";

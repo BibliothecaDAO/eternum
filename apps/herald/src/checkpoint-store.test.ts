@@ -3,7 +3,7 @@ import { gzipSync } from "node:zlib";
 import { Pool } from "pg";
 import { expect, it } from "vitest";
 import { CheckpointStore } from "./checkpoint-store";
-import { receipt, rowEvent, setup } from "./native/fixtures";
+import { receipt, rowEvent, setup, savedCheckpoint } from "./native/fixtures";
 
 const databaseUrl = process.env.HERALD_TEST_DATABASE_URL;
 if (!databaseUrl) throw new Error("HERALD_TEST_DATABASE_URL is required for the PostgreSQL suite");
@@ -43,7 +43,7 @@ it("restores a PostgreSQL checkpoint, replays later facts and rejects retired mo
       },
     });
     expect(restored!.fold.gameRows("ResourceBalance", "1")[0].value.balance).toBe("0x50");
-    const retired = fold.checkpoint();
+    const retired = await savedCheckpoint(fold);
     retired.models.push({ model: "QuestLevels", rows: [] });
     await admin.query(`UPDATE ${namespace}.herald_fold_checkpoints SET payload = $1`, [
       gzipSync(JSON.stringify(retired)),

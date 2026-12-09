@@ -2,7 +2,16 @@ import { expect, it, vi } from "vitest";
 import { dayOf } from "../../../../packages/core/src/utils/days";
 import { closingFrontierDays, replayWithFrontierDays } from "./frontier-day-ranks";
 import type { FoldRow, RpcBlockWithReceipts } from "../types";
-import { gameRegistryEvent, receipt, rowEvent, rulesEvent, seedDerivedRows, setup, structureValue } from "./fixtures";
+import {
+  gameRegistryEvent,
+  receipt,
+  rowEvent,
+  rulesEvent,
+  seedDerivedRows,
+  setup,
+  structureValue,
+  savedCheckpoint,
+} from "./fixtures";
 import { gameRegistryRow } from "../../../../packages/core/src/test-support/game-registry";
 import { WorldFold } from "../world-fold";
 import { CairoCustomEnum, CairoOption, CairoOptionVariant } from "starknet";
@@ -170,7 +179,7 @@ it("replays a checkpoint before closure, excluding changes at the boundary and r
     ],
   ]);
   const history = { frontierHistory: vi.fn(async () => []), appendEvents: vi.fn(async () => {}) };
-  const restored = WorldFold.restore(decoder.registry, fold.checkpoint());
+  const restored = WorldFold.restore(decoder.registry, await savedCheckpoint(fold));
   const input = {
     fold: restored,
     rpc: {
@@ -199,21 +208,21 @@ it("replays a checkpoint before closure, excluding changes at the boundary and r
     12,
     replay.frontierDays,
   );
-  const uncommitted = WorldFold.restore(decoder.registry, fold.checkpoint());
-  const beforeHistoryFailure = uncommitted.checkpoint();
+  const uncommitted = WorldFold.restore(decoder.registry, await savedCheckpoint(fold));
+  const beforeHistoryFailure = await savedCheckpoint(uncommitted);
   history.appendEvents.mockRejectedValueOnce(new Error("history unavailable"));
   await expect(replayWithFrontierDays(native, history, { ...input, fold: uncommitted })).rejects.toThrow(
     "history unavailable",
   );
-  expect(uncommitted.checkpoint()).toEqual(beforeHistoryFailure);
-  const before = fold.checkpoint();
+  expect(await savedCheckpoint(uncommitted)).toEqual(beforeHistoryFailure);
+  const before = await savedCheckpoint(fold);
   await expect(replayWithFrontierDays(native, history, { ...input, fold, toBlock: 13 })).rejects.toThrow(
     "disconnected",
   );
-  expect(fold.checkpoint()).toEqual(before);
+  expect(await savedCheckpoint(fold)).toEqual(before);
   blocks.get(11)!.transactions[0]!.receipt = receipt([ruinPayout(999, 20)]);
   await expect(replayWithFrontierDays(native, history, { ...input, fold })).rejects.toThrow("settled realm");
-  expect(fold.checkpoint()).toEqual(before);
+  expect(await savedCheckpoint(fold)).toEqual(before);
 });
 
 it("uses the existing receipt leaderboard for closing rank, retaining cumulative clears", () => {

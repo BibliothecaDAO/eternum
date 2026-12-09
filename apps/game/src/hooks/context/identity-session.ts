@@ -1,6 +1,7 @@
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { fetchApi } from "@/runtime/app-api";
 import { firstTouch } from "@/runtime/distribution-channel";
+import { backoff } from "@bibliothecadao/types";
 import { createIdentityClient, profileOfIdentityUser, type Session } from "@realms-world/identity";
 import { useEffect } from "react";
 import { create } from "zustand";
@@ -38,7 +39,6 @@ export const identityUsername = (session: Session | null): string | null =>
 
 const INITIAL_RETRY_MS = 5_000;
 const MAX_RETRY_MS = 30_000;
-const retryDelayMs = (attempt: number) => Math.min(INITIAL_RETRY_MS * 2 ** attempt, MAX_RETRY_MS);
 
 let sessionRevision = 0;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -101,7 +101,7 @@ async function readSessionRevision(
     console.error("identity_session_load_failed", error);
     if (get().status === "loading") set({ error });
     if (!retryTimer) {
-      const delay = retryDelayMs(retryAttempt);
+      const delay = backoff(retryAttempt, INITIAL_RETRY_MS, MAX_RETRY_MS);
       retryAttempt += 1;
       retryTimer = setTimeout(() => {
         retryTimer = null;

@@ -18,7 +18,6 @@ import { allocateRunDirectory } from "./run-client-playtest.mjs";
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(SCRIPTS_DIR, "../../..");
 const PLAYTEST = join(SCRIPTS_DIR, "run-client-playtest.mjs");
-const DEFAULT_PORT = 4196;
 const LONG_SESSION_MINUTES = 180;
 
 const DESKTOP = ["--viewport", "1920x1080"];
@@ -81,7 +80,6 @@ export function readBenchmarkOptions(argv, callerDir = process.cwd(), env = proc
     baseUrl: option("--base-url", null),
     iterations: option("--iterations", String(PLANS[plan].iterations)),
     outRoot: resolve(callerDir, option("--out", join(REPO_ROOT, ".context/perf-bench"))),
-    port: Number(option("--port", String(DEFAULT_PORT))),
     cdpUrl: option("--cdp", env.PLAYTEST_CDP ?? null),
     heapMinutes: Number(option("--heap-minutes", "10")),
     games: option("--games", null)?.split(",") ?? null,
@@ -98,7 +96,6 @@ const OWN_OPTIONS = new Set([
   "--base-url",
   "--iterations",
   "--out",
-  "--port",
   "--cdp",
   "--heap-minutes",
   "--games",
@@ -178,7 +175,7 @@ const runOnTheDevice = async ({ owner, benchDir, options, record }) =>
   });
 
 async function runPlaytestPasses({ owner, benchDir, options, record }) {
-  const baseUrl = options.baseUrl ?? (await startClient({ owner, port: options.port, runDir: benchDir })).baseUrl;
+  const baseUrl = options.baseUrl ?? (await startClient({ owner, runDir: benchDir })).baseUrl;
   for (const pass of planPasses(options)) {
     owner.throwIfCancelled();
     record(await runPass({ owner, pass, baseUrl, benchDir, options }));

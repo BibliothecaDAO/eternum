@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 
 import { expect, it } from "vitest";
 
+import { encodeGlb, glbWithBinary, parseGlb } from "./lib/model-io.mjs";
+
 import { MODEL_TYPE_TO_FILE } from "../src/three/constants/army-constants";
 import { isProceduralShipPath } from "../src/three/characters/ships/ship-kit";
 import {
@@ -23,10 +25,7 @@ const shippedModels = (directory) =>
     return entry.name.endsWith(".glb") ? [path] : [];
   });
 
-const gltfOf = (path) => {
-  const glb = readFileSync(path);
-  return JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString("utf8"));
-};
+const gltfOf = (path) => parseGlb(readFileSync(path)).json;
 
 const sharedTextureReader = (path) => (uri) => readFileSync(join(dirname(path), uri));
 
@@ -36,25 +35,16 @@ const SHARED_TEXTURES = "shared-textures";
 
 const imageTypesOf = (path) => (gltfOf(path).images ?? []).map((image) => image.mimeType ?? image.uri);
 
-const chunk = (type, data) => {
-  const header = Buffer.alloc(8);
-  header.writeUInt32LE(data.length, 0);
-  header.writeUInt32LE(type, 4);
-  return Buffer.concat([header, data]);
-};
-
 const glbWithKtx2Image = (gltf, width, height) => {
   const ktx2 = Buffer.alloc(28);
   ktx2.writeUInt32LE(width, 20);
   ktx2.writeUInt32LE(height, 24);
-  const json = Buffer.from(
-    JSON.stringify({
-      ...gltf,
-      bufferViews: [{ buffer: 0, byteLength: 28 }],
-      images: [{ mimeType: "image/ktx2", bufferView: 0 }],
-    }).padEnd(160),
+  return encodeGlb(
+    glbWithBinary(
+      { ...gltf, bufferViews: [{ buffer: 0, byteLength: 28 }], images: [{ mimeType: "image/ktx2", bufferView: 0 }] },
+      ktx2,
+    ),
   );
-  return Buffer.concat([Buffer.alloc(12), chunk(0x4e4f534a, json), chunk(0x004e4942, ktx2)]);
 };
 
 it("ships every model's textures as KTX2, which the GPU keeps compressed, so none is decoded and uploaded whole", () => {

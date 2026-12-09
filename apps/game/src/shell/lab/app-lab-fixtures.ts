@@ -9,6 +9,8 @@ import type { HeraldFrontierLeaderboard } from "@bibliothecadao/eternum/game-syn
 import { orderAspect, realmName, STORE_PRODUCTS, StructureType } from "@bibliothecadao/types";
 import { LORDS_ADDRESS, splitLordsPayment } from "@realms-world/chain";
 import { realmsAccountAddress } from "@realms-world/identity/account";
+import { STARKNET_WALLET_GRANT, starknetWalletGrantId } from "@realms-world/identity";
+import { starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
 import type { AccountHistory, Session, ShareTally, ShopPaymentMethods } from "@realms-world/identity";
 
 import { orderEmblem } from "@/ui/design-system/kit/order-emblem";
@@ -30,6 +32,7 @@ const LEFT_TODAY = 7 * 3600 + 14 * 60;
 export const LAB_CHAIN = "0x5245414c4d53";
 
 const LAB_WALLET = "0x04a1c0de5eed000000000000000000000000000000000000000000000009c2e";
+const LAB_WALLET_CREDIT = starknetWalletCredit(BigInt(LAB_WALLET));
 
 export const LAB_REALMS_WALLET = { address: LAB_WALLET, credentialId: "lab-passkey", publicKeyX: "0x1" };
 
@@ -165,6 +168,23 @@ const frontier = (withRealm: boolean) =>
     player_state: withRealm ? owned : null,
   });
 
+const crowdedFrontier = (): DirectoryGame => {
+  const running = frontier(true);
+  const race = running.aspect_race!;
+  return {
+    ...running,
+    aspect_race: {
+      ...race,
+      active_banes: {
+        1: { kind: "team", source: 3, lifted: false },
+        2: { kind: "team", source: 1, lifted: false },
+        3: { kind: "team", source: 2, lifted: false },
+        4: { kind: "team", source: 1, lifted: false },
+      },
+    },
+  };
+};
+
 const endedFrontier = game({
   game_id: 3,
   name: "frontier-0",
@@ -297,7 +317,20 @@ export const LAB_SCREENS = {
   "wallet-none": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "wallet-ready": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "wallet-realms": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
+  "dome-unlocked": {
+    signedIn: true,
+    games: [
+      {
+        ...frontier(true),
+        realm_skin_enabled: true,
+        player_state: { ...owned, fragments: LAB_WALLET_CREDIT.amount, starknet_skin: true },
+      },
+      liveBlitz(false),
+      eternum,
+    ],
+  },
   "season-running": { signedIn: true, games: [frontier(true), liveBlitz(true), eternum] },
+  "season-crowded": { signedIn: true, games: [crowdedFrontier(), liveBlitz(true), eternum] },
   // Frontier's season before its prize pool is published.
   "season-unpublished": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "realm-held": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
@@ -358,6 +391,7 @@ export const LAB_NAMES: Partial<Record<keyof typeof LAB_SCREENS, string>> = {
 export const LAB_PAYOUT_WALLETS: Partial<Record<keyof typeof LAB_SCREENS, string>> = {
   "wallet-ready": LAB_WALLET,
   "wallet-realms": LAB_WALLET,
+  "dome-unlocked": LAB_WALLET,
   fragments: LAB_WALLET,
   "preseason-member": LAB_WALLET,
   "preseason-chosen": LAB_WALLET,
@@ -418,62 +452,82 @@ export const labJoinedShare = (screen: LabScreen) =>
     : null;
 export const labSealCode = (screen: LabScreen) => ({ held: screen === "preseason-sealed" });
 
+const LAB_DOME_HISTORY: AccountHistory = {
+  purchases: [],
+  credits: [
+    {
+      id: starknetWalletGrantId(REALMS_ID),
+      chainId: LAB_CHAIN,
+      gameId: 1,
+      kind: "fragments",
+      amount: LAB_WALLET_CREDIT.amount,
+      packId: null,
+      codeKind: null,
+      label: STARKNET_WALLET_GRANT.label,
+      createdAt: NOW - 600,
+    },
+  ],
+  redeemed: [],
+};
+
 export const labAccountHistory = (screen: LabScreen): AccountHistory =>
-  screen === "season-running"
-    ? {
-        purchases: [
-          {
-            id: "lab-quote-2",
-            rail: "starknet",
-            target: { kind: "pack", packId: "Welcome", gift: true },
-            cents: SHOP_PACK_PRICE_CENTS.Welcome,
-            paidAt: NOW - 3_600,
-            refunded: false,
-          },
-          {
-            id: "lab-intent-1",
-            rail: "stripe",
-            target: { kind: "seal", gift: false },
-            cents: SEAL_PRICE_CENTS,
-            paidAt: NOW - 86_400,
-            refunded: false,
-          },
-          {
-            id: "lab-quote-1",
-            rail: "evm",
-            target: { kind: "fragments", fragments: STORE_PRODUCTS["fragments-500"].fragments },
-            cents: STORE_PRODUCTS["fragments-500"].cents,
-            paidAt: NOW - 2 * 86_400,
-            refunded: true,
-          },
-        ],
-        credits: [
-          {
-            id: "s1-playtest:fragments:lab",
-            chainId: LAB_CHAIN,
-            gameId: 1,
-            kind: "fragments",
-            amount: 420,
-            packId: null,
-            codeKind: null,
-            label: "S1 playtest",
-            createdAt: NOW - 7_200,
-          },
-          {
-            id: "s1-playtest:seal:lab",
-            chainId: LAB_CHAIN,
-            gameId: 1,
-            kind: "code",
-            amount: null,
-            packId: null,
-            codeKind: "seal",
-            label: "S1 playtest",
-            createdAt: NOW - 7_100,
-          },
-        ],
-        redeemed: [{ kind: "welcome-pack", redeemedAt: NOW - 3 * 86_400 }],
-      }
-    : { purchases: [], credits: [], redeemed: [] };
+  screen === "dome-unlocked"
+    ? LAB_DOME_HISTORY
+    : screen === "season-running"
+      ? {
+          purchases: [
+            {
+              id: "lab-quote-2",
+              rail: "starknet",
+              target: { kind: "pack", packId: "Welcome", gift: true },
+              cents: SHOP_PACK_PRICE_CENTS.Welcome,
+              paidAt: NOW - 3_600,
+              refunded: false,
+            },
+            {
+              id: "lab-intent-1",
+              rail: "stripe",
+              target: { kind: "seal", gift: false },
+              cents: SEAL_PRICE_CENTS,
+              paidAt: NOW - 86_400,
+              refunded: false,
+            },
+            {
+              id: "lab-quote-1",
+              rail: "evm",
+              target: { kind: "fragments", fragments: STORE_PRODUCTS["fragments-500"].fragments },
+              cents: STORE_PRODUCTS["fragments-500"].cents,
+              paidAt: NOW - 2 * 86_400,
+              refunded: true,
+            },
+          ],
+          credits: [
+            {
+              id: "s1-playtest:fragments:lab",
+              chainId: LAB_CHAIN,
+              gameId: 1,
+              kind: "fragments",
+              amount: 420,
+              packId: null,
+              codeKind: null,
+              label: "S1 playtest",
+              createdAt: NOW - 7_200,
+            },
+            {
+              id: "s1-playtest:seal:lab",
+              chainId: LAB_CHAIN,
+              gameId: 1,
+              kind: "code",
+              amount: null,
+              packId: null,
+              codeKind: "seal",
+              label: "S1 playtest",
+              createdAt: NOW - 7_100,
+            },
+          ],
+          redeemed: [{ kind: "welcome-pack", redeemedAt: NOW - 3 * 86_400 }],
+        }
+      : { purchases: [], credits: [], redeemed: [] };
 
 export const labLeaderEvent = (_code: string, index: number) => `award:0x1ab9:1:${index + 1}`;
 
@@ -506,14 +560,15 @@ export const labGiftedCodes = (screen: LabScreen) =>
         ]
       : [];
 const LAB_FRAGMENT_LORDS_WEI = 2_750n * 10n ** 18n;
-const LAB_FRAGMENT_SPLIT = splitLordsPayment(LAB_FRAGMENT_LORDS_WEI);
+const LAB_PAYEES = { treasury: "0x7a", veLords: "0x91b" };
+const LAB_FRAGMENT_SPLIT = splitLordsPayment(LAB_PAYEES, LAB_FRAGMENT_LORDS_WEI);
 export const LAB_FRAGMENT_QUOTE = {
   id: "lab-quote",
   lordsWei: String(LAB_FRAGMENT_LORDS_WEI),
   token: LORDS_ADDRESS,
-  treasury: "0x7a",
+  treasury: LAB_PAYEES.treasury,
   treasuryWei: String(LAB_FRAGMENT_SPLIT.treasuryWei),
-  veLords: "0x91b",
+  veLords: LAB_PAYEES.veLords,
   veLordsWei: String(LAB_FRAGMENT_SPLIT.veLordsWei),
   expiresAt: NOW + 600,
 };
@@ -844,21 +899,6 @@ const LAB_PRIVY_APP_ID = "cmx3f0meg02150hl91l66m76o";
 export const LAB_PAYMENT_METHODS: ShopPaymentMethods = {
   starknet: true,
   stripe: { publishableKey: "pk_test_lab" },
-  layerswap: null,
-  evm: {
-    chainId: 11155111,
-    tokens: [
-      { key: "usdc", symbol: "USDC", decimals: 6 },
-      { key: "eth", symbol: "ETH", decimals: 18 },
-    ],
-    privyAppId: LAB_PRIVY_APP_ID,
-  },
-  solana: {
-    cluster: "devnet",
-    tokens: [
-      { key: "usdc", symbol: "USDC", decimals: 6 },
-      { key: "sol", symbol: "SOL", decimals: 9 },
-    ],
-    privyAppId: LAB_PRIVY_APP_ID,
-  },
+  layerswap: { families: ["evm", "solana"], privyAppId: LAB_PRIVY_APP_ID },
+  evm: { chainId: 1, tokens: [{ key: "lords", symbol: "LORDS", decimals: 18 }], privyAppId: LAB_PRIVY_APP_ID },
 };

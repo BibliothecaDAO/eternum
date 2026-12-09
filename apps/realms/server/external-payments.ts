@@ -1,29 +1,26 @@
 import {
   assertAllowedEvmPaymentChain,
+  EVM_PAYMENT_NETWORKS,
   evmPaymentRail,
-  solanaPaymentRail,
+  EXTERNAL_PAY_TOKENS,
   type AllowedEvmPaymentChainId,
   type EvmPaymentRail,
   type ExternalPayToken,
   type ExternalPayTokenKey,
-  type SolanaPaymentRail,
+  type WalletPayNetwork,
+  type WalletPayToken,
 } from "@realms-world/chain";
 
 import type { IdentityAuth } from "./auth";
-import { evmRpcUrlOf, layerswapRailOf, solanaRpcUrlOf, type IdentityEnv } from "./env";
+import { evmRpcUrlOf, layerswapRailOf, type IdentityEnv } from "./env";
 import {
-  ethWeiFor,
-  ETH_QUOTE_TAG,
   EVM_MIN_CONFIRMATIONS,
   evmQuoteCalldataSuffix,
   isEvmTransactionClaimable,
-  isNativeEth,
   normalizeEvmTxHash,
-  readEthUsd,
   readEvmQuoteNamer,
   readEvmTransfer,
   readEvmTreasuryPayments,
-  taggedEthQuote,
   type EvmTransferVerification,
 } from "./evm-payments";
 import {
@@ -49,56 +46,46 @@ import {
   isInPaymentWindow,
   isPaidInQuoteTime,
   QUOTE_SECONDS,
-  SOLANA_BLOCKHASH_SECONDS,
   UNSEEN_PAYMENT_SECONDS,
   type TokenUnitsReader,
 } from "./shop-quote";
 import { giftCodeMinterOf, type BoughtGift } from "./seal-codes";
-import { claimUnreported, openQuotesOf, type UnreportedRail } from "./unreported-payments";
-import { authorizeShop, namedGame, shopEntitlementsOf, type ReadShopEntitlements, type ShopAccess } from "./shop-game";
+import { claimUnreported, openQuoteCondition, type UnreportedRail } from "./unreported-payments";
+import {
+  authorizeShop,
+  namedGame,
+  shopEntitlementsOf,
+  type NamedGame,
+  type ReadShopEntitlements,
+  type ShopAccess,
+} from "./shop-game";
 import {
   deliverDirectShopFulfillments,
   parseDirectTargetBody,
   targetOfRow,
-  type DirectShopTargetKind,
   type ResolvedDirectPurchase,
 } from "./shop-targets";
-import {
-  lamportsFor,
-  normalizeSolanaSignature,
-  readSolanaRecentBlockhash,
-  readSolanaQuoteNamer,
-  readSolanaTransfer,
-  readSolanaTreasuryPayments,
-  readSolUsd,
-  type SolanaTransferVerification,
-  type SolUsdPrice,
-} from "./solana-payments";
 import { signedInRealmsId } from "./session";
 import { purchaseRefusal } from "./shop-admission";
 import { recordExternalPurchase } from "./external-purchases";
+import { heldIfCovers, type SourceRead } from "./layerswap";
 import {
+  answerSwapQuoteStatus,
   handleLayerswapQuote,
-  handleLayerswapQuoteStatus,
+  readWalletSources,
   settleLayerswapPayments,
+  sourceWalletOf,
   type LayerswapWorld,
+  type SourceWallet,
 } from "./layerswap-payments";
 import { readPaymentReceipt } from "./l2";
-
-const USDC_UNITS_PER_CENT = 10_000n;
-
-type ExternalRail = "evm" | "solana";
-
-const EXTERNAL_RAIL_ROWS = `"rail" IN ('evm', 'solana')`;
-
-const quoteSecondsOf = (rail: ExternalRail) => (rail === "solana" ? SOLANA_BLOCKHASH_SECONDS : QUOTE_SECONDS);
+import { quoteById, quoteOutcome, railQuote, railQuotes, type RailQuote } from "./external-quotes";
 
 export interface ExternalPaymentWorld extends LayerswapWorld {
   db: D1Database;
   access?: ShopAccess | undefined;
   readEntitlements: ReadShopEntitlements;
   evm: (EvmPaymentRail & { rpcUrl: string }) | null;
-  solana: (SolanaPaymentRail & { rpcUrl: string }) | null;
   verifyEvm?: (options: {
     rpcUrl: string;
     chainId: number;
@@ -109,27 +96,10 @@ export interface ExternalPaymentWorld extends LayerswapWorld {
     quotedUnits: bigint;
     txHash: string;
   }) => Promise<EvmTransferVerification>;
-  verifySolana?: (options: {
-    rpcUrl: string;
-    token: string;
-    treasury: string;
-    quoteId: string;
-    signature: string;
-  }) => Promise<SolanaTransferVerification>;
-  readSolanaBlockhash?: (rpcUrl: string) => Promise<string>;
-  readRecentTreasuryPayments: (rail: ExternalRail, after: number | null) => Promise<TreasuryScan>;
-  readQuoteNamer: (rail: ExternalRail, txHash: string) => Promise<QuoteNamer>;
-  isEvmClaimable?: (options: {
-    rpcUrl: string;
-    token: string;
-    quoteId: string;
-    quotedUnits: bigint;
-    txHash: string;
-  }) => Promise<boolean>;
-  readEthUsd?: () => Promise<bigint>;
-  readSolUsd?: () => Promise<SolUsdPrice>;
+  readRecentTreasuryPayments: (after: number | null, tokens: readonly string[]) => Promise<TreasuryScan>;
+  readQuoteNamer: (txHash: string) => Promise<QuoteNamer>;
+  isEvmClaimable?: (options: { rpcUrl: string; quoteId: string; txHash: string }) => Promise<boolean>;
   readLordsQuote: LordsQuoteReader;
-  drawEthTag?: () => bigint;
   creditFragments: (credit: FragmentCredit) => Promise<Response>;
   creditPack?: ((credit: PackCredit) => Promise<Response>) | undefined;
   grantDirectSeal?: ((grant: DirectSealGrant) => Promise<Response>) | undefined;
@@ -142,36 +112,7 @@ interface TreasuryScan {
   through: number | null;
 }
 
-interface ExternalQuoteRow {
-  id: string;
-  owner: string | null;
-  chainId: string;
-  gameId: number;
-  fragments: number;
-  targetKind: DirectShopTargetKind;
-  packId: string | null;
-  gift: number;
-  cents: number;
-  rail: ExternalRail;
-  networkChainId: number | null;
-  token: string;
-  treasury: string;
-  units: string;
-  expiresAt: number;
-  createdAt: number;
-  txHash: string | null;
-  receipt: string | null;
-  refused: number;
-  payer: string | null;
-  paidUnits: string | null;
-  reportedTxHash: string | null;
-}
-
-const COLUMNS = `"id", "owner", "chain_id" AS "chainId", "game_id" AS "gameId", "fragments",
-  "target_kind" AS "targetKind", "pack_id" AS "packId", "gift", "cents", "rail",
-  "network_chain_id" AS "networkChainId", "token", "treasury", "units", "expires_at" AS "expiresAt",
-  "created_at" AS "createdAt", "tx_hash" AS "txHash", "receipt", "refused", "payer", "paid_units" AS "paidUnits",
-  "reported_tx_hash" AS "reportedTxHash"`;
+type EvmQuote = RailQuote<"evm">;
 
 export const externalPaymentWorldOf = (
   env: Pick<
@@ -180,7 +121,6 @@ export const externalPaymentWorldOf = (
     | "GUARDIAN"
     | "ENVIRONMENT"
     | "EVM_RPC_URL"
-    | "SOLANA_RPC_URL"
     | "VALUE_RELAY"
     | "OPERATOR_TOKEN"
     | "BETTER_AUTH_SECRET"
@@ -191,18 +131,17 @@ export const externalPaymentWorldOf = (
   access?: ShopAccess,
 ): ExternalPaymentWorld => {
   const evmRpcUrl = evmRpcUrlOf(env);
-  const solanaRpcUrl = solanaRpcUrlOf(env);
+  const evm = evmPaymentRail(env.ENVIRONMENT);
   const now = () => Math.floor(Date.now() / 1000);
   return {
     db: env.DB,
     access,
     readEntitlements: shopEntitlementsOf(env, now),
-    evm: evmRpcUrl ? { ...evmPaymentRail(env.ENVIRONMENT), rpcUrl: evmRpcUrl } : null,
-    solana: solanaRpcUrl ? { ...solanaPaymentRail(env.ENVIRONMENT), rpcUrl: solanaRpcUrl } : null,
+    evm: evm && evmRpcUrl ? { ...evm, rpcUrl: evmRpcUrl } : null,
     layerswap: layerswapRailOf(env),
     readReceipt: (transactionHash) => readPaymentReceipt(env, transactionHash),
-    readRecentTreasuryPayments: (rail, after) => readTreasuryPaymentsOf(env, rail, after, now()),
-    readQuoteNamer: (rail, txHash) => readQuoteNamerOf(env, rail, txHash),
+    readRecentTreasuryPayments: (after, tokens) => readTreasuryPaymentsOf(env, after, tokens),
+    readQuoteNamer: (txHash) => readQuoteNamerOf(env, txHash),
     readLordsQuote: ekuboQuote,
     creditFragments: creditFragmentsOf(env),
     creditPack: creditPackOf(env),
@@ -212,26 +151,25 @@ export const externalPaymentWorldOf = (
   };
 };
 
-const payTokenOf = (config: EvmPaymentRail | SolanaPaymentRail, key: unknown): ExternalPayToken | null =>
+const payTokenOf = (config: EvmPaymentRail, key: unknown): ExternalPayToken | null =>
   config.tokens.find((token) => token.key === key) ?? null;
 
-const payTokenKeyOf = (world: ExternalPaymentWorld, quote: Pick<ExternalQuoteRow, "rail" | "token">) => {
-  const config = world[quote.rail];
-  if (!config) throw new Error(`${quote.rail}_rail_disabled`);
-  const token = config.tokens.find(({ address }) => address.toLowerCase() === quote.token.toLowerCase());
+const offeredTokenOf = (world: ExternalPaymentWorld, quote: Pick<EvmQuote, "token">) =>
+  world.evm?.tokens.find(({ address }) => address.toLowerCase() === quote.token.toLowerCase()) ?? null;
+
+const payTokenKeyOf = (world: ExternalPaymentWorld, quote: Pick<EvmQuote, "rail" | "token">) => {
+  if (!world.evm) throw new Error("evm_rail_disabled");
+  const token = offeredTokenOf(world, quote);
   if (!token) throw new Error(`${quote.rail}_quote_token_not_offered: ${quote.token}`);
   return token.key;
 };
 
-const productOf = (world: ExternalPaymentWorld, quote: Pick<ExternalQuoteRow, "rail" | "token">) =>
+const productOf = (world: ExternalPaymentWorld, quote: Pick<EvmQuote, "rail" | "token">) =>
   `${quote.rail}_${payTokenKeyOf(world, quote)}` as ExternalProduct;
 
 const unitsReaderOf = (world: ExternalPaymentWorld, key: ExternalPayTokenKey): TokenUnitsReader => {
   const readers: Record<ExternalPayTokenKey, TokenUnitsReader> = {
-    usdc: async (cents) => BigInt(cents) * USDC_UNITS_PER_CENT,
-    eth: async (cents) => ethWeiFor(cents, await ethUsdOf(world)),
     lords: async (cents) => lordsWeiOf(world, cents),
-    sol: async (cents) => lamportsFor(cents, await solUsdOf(world)),
   };
   return readers[key];
 };
@@ -242,36 +180,23 @@ const lordsWeiOf = async (world: ExternalPaymentWorld, cents: number) => {
   return wei;
 };
 
-const ethUsdOf = (world: ExternalPaymentWorld) => {
-  if (world.readEthUsd) return world.readEthUsd();
-  if (!world.evm) throw new Error("evm_rail_disabled");
-  return readEthUsd({ rpcUrl: world.evm.rpcUrl, feed: world.evm.ethUsdFeed, now: world.now() });
+const externalReceiptId = (networkChainId: number | null, txHash: string): string => {
+  if (networkChainId === null) throw new Error("evm_quote_missing_chain_id");
+  return `evm:${networkChainId}:${txHash}`;
 };
 
-const solUsdOf = (world: ExternalPaymentWorld) => {
-  if (world.readSolUsd) return world.readSolUsd();
-  if (!world.solana) throw new Error("solana_rail_disabled");
-  return readSolUsd({ rpcUrl: world.solana.rpcUrl, feed: world.solana.solUsdFeed, now: world.now() });
-};
+interface AdmittedPurchase {
+  owner: string;
+  game: NamedGame;
+  purchase: ResolvedDirectPurchase;
+  body: QuoteBody;
+}
 
-const drawEthTag = () => {
-  const [value] = crypto.getRandomValues(new BigUint64Array(1));
-  return (value! % (ETH_QUOTE_TAG - 1n)) + 1n;
-};
-
-const externalReceiptId = (rail: ExternalRail, networkChainId: number | null, txHash: string): string => {
-  if (rail === "evm") {
-    if (networkChainId === null) throw new Error("evm_quote_missing_chain_id");
-    return `evm:${networkChainId}:${txHash}`;
-  }
-  return `sol:${txHash}`;
-};
-
-export async function handleExternalQuote(
+async function admitPurchase(
   request: Request,
   auth: IdentityAuth,
   world: ExternalPaymentWorld,
-): Promise<Response> {
+): Promise<AdmittedPurchase | Response> {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   if (!world.access) return json({ error: "shop_unavailable" }, 503);
   const body = await readQuoteBody(request);
@@ -283,37 +208,124 @@ export async function handleExternalQuote(
   if ("error" in parsed) return json({ error: parsed.error }, 400);
   const refusal = await purchaseRefusal(world, seat.owner, game!, parsed);
   if (refusal) return refusal;
-  if (body.rail === "layerswap")
-    return handleLayerswapQuote(world, { owner: seat.owner, game: game!, purchase: parsed }, body.raw);
-  const config = body.rail === "evm" ? world.evm : world.solana;
+  return { owner: seat.owner, game: game!, purchase: parsed, body };
+}
+
+export async function handleExternalQuote(
+  request: Request,
+  auth: IdentityAuth,
+  world: ExternalPaymentWorld,
+): Promise<Response> {
+  const admitted = await admitPurchase(request, auth, world);
+  if (admitted instanceof Response) return admitted;
+  const { owner, game, purchase: parsed, body } = admitted;
+  if (body.rail === "layerswap") return handleLayerswapQuote(world, { owner, game, purchase: parsed }, body.raw);
+  const config = world.evm;
   if (!config) return json({ error: "rail_disabled" }, 503);
   const token = payTokenOf(config, body.token);
   if (!token) return json({ error: "unsupported_token" }, 400);
-  if (world.evm && body.rail === "evm" && !isRailEvmChain(body.networkChainId, world.evm)) {
-    return json({ error: "unsupported_chain" }, 400);
-  }
-  const recentBlockhash = body.rail === "solana" ? await solanaBlockhashOf(world, world.solana!) : null;
-  if (recentBlockhash instanceof Response) return recentBlockhash;
+  if (!isRailEvmChain(body.networkChainId, config)) return json({ error: "unsupported_chain" }, 400);
   const current = await unitsReaderOf(
     world,
     token.key,
   )(parsed.cents).catch((error: unknown) => {
-    console.error("[shop] the market could not quote", body.rail, token.key, error);
+    console.error("[shop] the market could not quote", token.key, error);
     return null;
   });
   if (current === null) return json({ error: "price_unavailable" }, 503);
   return json(
     await quoteExternalPurchase(world, {
-      owner: seat.owner,
-      game: game!,
+      owner,
+      game,
       purchase: parsed,
-      rail: body.rail,
       config,
       token,
       current,
-      recentBlockhash,
     }),
   );
+}
+
+export type WalletSourceOffer = {
+  network: WalletPayNetwork;
+  token: WalletPayToken;
+  held: string;
+  decimals: number;
+  gasless: boolean;
+} & ({ rail: "layerswap" } | { rail: "evm"; key: ExternalPayTokenKey });
+
+type DirectRead = Extract<WalletSourceOffer, { rail: "evm" }> | null | "unread";
+
+export async function handleWalletSources(
+  request: Request,
+  auth: IdentityAuth,
+  world: ExternalPaymentWorld,
+): Promise<Response> {
+  const admitted = await admitPurchase(request, auth, world);
+  if (admitted instanceof Response) return admitted;
+  if (!world.layerswap) return json({ error: "rail_disabled" }, 503);
+  const wallet = sourceWalletOf(admitted.body.raw);
+  if (wallet instanceof Response) return wallet;
+  const cents = admitted.purchase.cents;
+  const [bridged, direct] = await Promise.all([
+    readWalletSources(world.layerswap, wallet, cents).catch((error: unknown) => {
+      console.error("[shop] layerswap networks could not be read", error);
+      return ["unread" as const];
+    }),
+    readDirectEvmSources(world, wallet, cents),
+  ]);
+  const reads = [...bridged.map(layerswapOfferOf), ...direct];
+  const sources = reads.filter((read): read is WalletSourceOffer => read !== null && read !== "unread");
+  if (sources.length === 0 && reads.includes("unread")) return json({ error: "wallet_unread" }, 503);
+  return json({ sources });
+}
+
+const layerswapOfferOf = (read: SourceRead): WalletSourceOffer | null | "unread" =>
+  read === null || read === "unread"
+    ? read
+    : {
+        rail: "layerswap",
+        network: read.source.network,
+        token: read.source.token,
+        held: read.held.toString(),
+        decimals: read.decimals,
+        gasless: read.gasless,
+      };
+
+const readDirectEvmSources = (
+  world: ExternalPaymentWorld,
+  wallet: SourceWallet,
+  cents: number,
+): Promise<DirectRead[]> => {
+  const rail = world.evm;
+  if (!rail || wallet.family !== "evm") return Promise.resolve([]);
+  return Promise.all(rail.tokens.map((token) => readDirectEvmSource(world, rail, token, wallet.sourceAddress, cents)));
+};
+
+async function readDirectEvmSource(
+  world: ExternalPaymentWorld,
+  rail: EvmPaymentRail & { rpcUrl: string },
+  token: ExternalPayToken,
+  address: string,
+  cents: number,
+): Promise<DirectRead> {
+  const coin = { family: "evm" as const, nodeUrl: rail.rpcUrl, contract: token.address, gasless: false };
+  try {
+    const units = await unitsReaderOf(world, token.key)(cents);
+    const held = await heldIfCovers(coin, address, units, world.layerswap?.fetch ?? fetch);
+    if (held === null) return null;
+    return {
+      rail: "evm",
+      key: token.key,
+      network: EVM_PAYMENT_NETWORKS[rail.chainId],
+      token: EXTERNAL_PAY_TOKENS[token.key].symbol,
+      held: held.toString(),
+      decimals: token.decimals,
+      gasless: false,
+    };
+  } catch (error) {
+    console.warn("[shop] a direct wallet balance could not be read", token.symbol, error);
+    return "unread";
+  }
 }
 
 const isRailEvmChain = (networkChainId: number | undefined, rail: EvmPaymentRail) => {
@@ -323,15 +335,6 @@ const isRailEvmChain = (networkChainId: number | undefined, rail: EvmPaymentRail
     return true;
   } catch {
     return false;
-  }
-};
-
-const solanaBlockhashOf = async (world: ExternalPaymentWorld, rail: { rpcUrl: string }) => {
-  try {
-    return await (world.readSolanaBlockhash ?? readSolanaRecentBlockhash)(rail.rpcUrl);
-  } catch (error) {
-    console.error("[shop] solana blockhash read failed", error);
-    return json({ error: "solana_unavailable" }, 503);
   }
 };
 
@@ -345,9 +348,9 @@ export async function handleExternalPay(
   if (typeof owner !== "string") return owner;
   const asked = await readPayBody(request);
   if (!asked) return json({ error: "invalid_payment" }, 400);
-  const quote = await quoteById(world.db, asked.quoteId);
+  const quote = await evmQuoteById(world.db, asked.quoteId);
   if (!quote || quote.owner !== owner) return json({ error: "unknown_quote" }, 404);
-  const normalizedHash = normalizeHashForRail(quote.rail, asked.txHash);
+  const normalizedHash = normalizeEvmTxHash(asked.txHash);
   if (!normalizedHash) return json({ error: "invalid_payment" }, 400);
   if (quote.txHash === normalizedHash) return answerFor(world, await confirmedOrAsRecorded(world, quote));
   if (quote.txHash && !quote.refused) return json({ error: "quote_paid" }, 409);
@@ -363,37 +366,30 @@ export async function handleExternalPay(
       : json({ state: "delivering" }, 202);
   }
   if (!(await claimExternalQuote(world.db, quote, normalizedHash))) {
-    const raced = await quoteById(world.db, quote.id);
+    const raced = await evmQuoteById(world.db, quote.id);
     if (raced?.txHash === normalizedHash) return answerFor(world, await confirmedOrAsRecorded(world, raced));
     return json({ error: "quote_paid" }, 409);
   }
-  const claimed = await quoteById(world.db, quote.id);
+  const claimed = await evmQuoteById(world.db, quote.id);
   return answerFor(world, await confirmedOrAsRecorded(world, claimed!));
 }
 
 const readClaim = async (
   world: ExternalPaymentWorld,
-  quote: ExternalQuoteRow,
+  quote: EvmQuote,
   txHash: string,
 ): Promise<"shown" | "absent" | "unread"> => {
   try {
     return (await isClaimable(world, quote, txHash)) ? "shown" : "absent";
   } catch (error) {
-    console.warn("[shop] a payment is claimed once the chain answers", quote.rail, txHash, error);
+    console.warn("[shop] a payment is claimed once the chain answers", txHash, error);
     return "unread";
   }
 };
 
-const isClaimable = async (world: ExternalPaymentWorld, quote: ExternalQuoteRow, txHash: string) => {
-  if (quote.rail === "solana") return (await verifyExternalTransfer(world, quote, txHash)).status !== "pending";
+const isClaimable = async (world: ExternalPaymentWorld, quote: EvmQuote, txHash: string) => {
   if (!world.evm) throw new Error("evm_rail_disabled");
-  return (world.isEvmClaimable ?? isEvmTransactionClaimable)({
-    rpcUrl: world.evm.rpcUrl,
-    token: quote.token,
-    quoteId: quote.id,
-    quotedUnits: BigInt(quote.units),
-    txHash,
-  });
+  return (world.isEvmClaimable ?? isEvmTransactionClaimable)({ rpcUrl: world.evm.rpcUrl, quoteId: quote.id, txHash });
 };
 
 export async function handleExternalQuoteStatus(
@@ -405,29 +401,27 @@ export async function handleExternalQuoteStatus(
   const owner = await signedInRealmsId(request, auth);
   if (typeof owner !== "string") return owner;
   const quoteId = decodeURIComponent(new URL(request.url).pathname.split("/").pop() ?? "");
-  const swapAnswer = await handleLayerswapQuoteStatus(world, owner, quoteId);
-  if (swapAnswer) return swapAnswer;
   const quote = await quoteById(world.db, quoteId);
   if (!quote || quote.owner !== owner) return json({ error: "unknown_quote" }, 404);
+  if (quote.rail === "layerswap") return answerSwapQuoteStatus(world, quote);
   if (quote.txHash || quote.refused) return answerFor(world, await confirmedOrAsRecorded(world, quote));
   return isOverdue(world, quote) ? json({ error: "quote_expired" }, 410) : json({ state: "awaiting" }, 202);
 }
 
 export async function settleExternalPayments(world: ExternalPaymentWorld) {
-  for (const rail of ["evm", "solana"] as const)
-    if (world[rail])
-      await claimUnreported(externalRail(world, rail)).catch((error: unknown) => {
-        console.warn("[shop] unreported external payments wait for the next minute", rail, error);
-      });
+  if (world.evm)
+    await claimUnreported(evmRail(world, world.evm)).catch((error: unknown) => {
+      console.warn("[shop] unreported Ethereum payments wait for the next minute", error);
+    });
   for (const quote of await unsettledExternalQuotes(world.db)) {
     try {
       const confirmed = await confirmExternalPayment(world, quote);
       if (confirmed.refused || confirmed.confirming || !isOverdue(world, confirmed)) continue;
       const { txHash, receipt } = confirmed;
-      if (!txHash || !receipt || (await outcomeOf(world.db, confirmed))) continue;
+      if (!txHash || !receipt || (await quoteOutcome(world.db, confirmed))) continue;
       await refuseAndKeep(world, confirmed, { txHash, receipt });
     } catch (error) {
-      console.warn("[shop] an external payment waits for the next minute", quote.rail, quote.txHash, error);
+      console.warn("[shop] an Ethereum payment waits for the next minute", quote.txHash, error);
     }
   }
   await settleLayerswapPayments(world);
@@ -439,11 +433,9 @@ interface ExternalQuoteRequest {
   owner: string;
   game: { chainId: string; gameId: number };
   purchase: ResolvedDirectPurchase;
-  rail: ExternalRail;
-  config: EvmPaymentRail | SolanaPaymentRail;
+  config: EvmPaymentRail;
   token: ExternalPayToken;
   current: bigint;
-  recentBlockhash: string | null;
 }
 
 async function quoteExternalPurchase(world: ExternalPaymentWorld, asked: ExternalQuoteRequest) {
@@ -461,26 +453,15 @@ async function quoteExternalPurchase(world: ExternalPaymentWorld, asked: Externa
       decimals: asked.token.decimals,
       treasury: quote.treasury,
       units: quote.units,
-      memo: memoOf(quote),
-      recentBlockhash: asked.recentBlockhash,
+      memo: evmQuoteCalldataSuffix(quote.id),
       expiresAt: quote.expiresAt,
     },
   };
 }
 
-const memoOf = (quote: Pick<ExternalQuoteRow, "id" | "rail" | "token">): string | null => {
-  if (quote.rail === "solana") return quote.id;
-  return isNativeEth(quote.token) ? null : evmQuoteCalldataSuffix(quote.id);
-};
-
-async function recordExternalQuote(
-  world: ExternalPaymentWorld,
-  asked: ExternalQuoteRequest,
-): Promise<ExternalQuoteRow> {
+async function recordExternalQuote(world: ExternalPaymentWorld, asked: ExternalQuoteRequest): Promise<EvmQuote> {
   const now = world.now();
-  const units =
-    asked.token.key === "eth" ? taggedEthQuote(asked.current, (world.drawEthTag ?? drawEthTag)()) : asked.current;
-  const quote: ExternalQuoteRow = {
+  const quote: EvmQuote = {
     id: crypto.randomUUID(),
     owner: asked.owner,
     chainId: asked.game.chainId,
@@ -490,12 +471,12 @@ async function recordExternalQuote(
     packId: asked.purchase.packId,
     gift: asked.purchase.gift ? 1 : 0,
     cents: asked.purchase.cents,
-    rail: asked.rail,
-    networkChainId: asked.rail === "evm" ? (asked.config as EvmPaymentRail).chainId : null,
+    rail: "evm",
+    networkChainId: asked.config.chainId,
     token: asked.token.address,
     treasury: asked.config.treasury,
-    units: units.toString(),
-    expiresAt: now + quoteSecondsOf(asked.rail),
+    units: asked.current.toString(),
+    expiresAt: now + QUOTE_SECONDS,
     createdAt: now,
     txHash: null,
     receipt: null,
@@ -503,6 +484,9 @@ async function recordExternalQuote(
     payer: null,
     paidUnits: null,
     reportedTxHash: null,
+    swapId: null,
+    sourceAddress: null,
+    refundToken: asked.token.address,
   };
   await world.db
     .prepare(
@@ -532,19 +516,19 @@ async function recordExternalQuote(
   return quote;
 }
 
-type ConfirmedQuote = ExternalQuoteRow & { confirming?: true; confirmations?: number | undefined };
+type ConfirmedQuote = EvmQuote & { confirming?: true; confirmations?: number | undefined };
 
-const confirmationsOf = (verification: EvmTransferVerification | SolanaTransferVerification) =>
+const confirmationsOf = (verification: EvmTransferVerification) =>
   "confirmations" in verification ? verification.confirmations : undefined;
 
-const confirmedOrAsRecorded = (world: ExternalPaymentWorld, quote: ExternalQuoteRow): Promise<ConfirmedQuote> =>
+const confirmedOrAsRecorded = (world: ExternalPaymentWorld, quote: EvmQuote): Promise<ConfirmedQuote> =>
   confirmExternalPayment(world, quote).catch((error: unknown) => {
-    console.warn("[shop] an external payment is confirmed on the next minute", quote.rail, quote.txHash, error);
+    console.warn("[shop] an Ethereum payment is confirmed on the next minute", quote.txHash, error);
     return quote;
   });
 
-async function confirmExternalPayment(world: ExternalPaymentWorld, quote: ExternalQuoteRow): Promise<ConfirmedQuote> {
-  if (!quote.txHash || !quote.receipt || quote.refused || (await outcomeOf(world.db, quote))) return quote;
+async function confirmExternalPayment(world: ExternalPaymentWorld, quote: EvmQuote): Promise<ConfirmedQuote> {
+  if (!quote.txHash || !quote.receipt || quote.refused || (await quoteOutcome(world.db, quote))) return quote;
   const verification = await verifyExternalTransfer(world, quote, quote.txHash);
   if (verification.status === "pending") return quote;
   if (verification.status === "confirming")
@@ -554,7 +538,8 @@ async function confirmExternalPayment(world: ExternalPaymentWorld, quote: Extern
     return { ...quote, refused: 1 };
   }
   const { txHash, receipt } = quote;
-  if (verification.status === "unmatched") return refuseAndKeep(world, quote, { txHash, receipt });
+  if (verification.status === "unmatched" || !offeredTokenOf(world, quote))
+    return refuseAndKeep(world, quote, { txHash, receipt });
   if (verification.status === "unquoted") {
     if (!isInPaymentWindow(verification.timestamp, quote)) return refuseAndKeep(world, quote, { txHash, receipt });
     await recordExternalPurchase(
@@ -585,39 +570,28 @@ async function confirmExternalPayment(world: ExternalPaymentWorld, quote: Extern
 
 async function verifyExternalTransfer(
   world: ExternalPaymentWorld,
-  quote: ExternalQuoteRow,
+  quote: EvmQuote,
   txHash: string,
-): Promise<EvmTransferVerification | SolanaTransferVerification> {
-  if (quote.rail === "evm") {
-    if (!world.evm) throw new Error("evm_rail_disabled");
-    if (quote.networkChainId === null) throw new Error("evm_quote_missing_chain_id");
-    assertAllowedEvmPaymentChain(quote.networkChainId, world.evm.chainId);
-    const verify = world.verifyEvm ?? readEvmTransfer;
-    return verify({
-      rpcUrl: world.evm.rpcUrl,
-      chainId: quote.networkChainId,
-      expectedChainId: world.evm.chainId,
-      token: quote.token,
-      treasury: quote.treasury,
-      quoteId: quote.id,
-      quotedUnits: BigInt(quote.units),
-      txHash,
-    });
-  }
-  if (!world.solana) throw new Error("solana_rail_disabled");
-  const verify = world.verifySolana ?? readSolanaTransfer;
+): Promise<EvmTransferVerification> {
+  if (!world.evm) throw new Error("evm_rail_disabled");
+  if (quote.networkChainId === null) throw new Error("evm_quote_missing_chain_id");
+  assertAllowedEvmPaymentChain(quote.networkChainId, world.evm.chainId);
+  const verify = world.verifyEvm ?? readEvmTransfer;
   return verify({
-    rpcUrl: world.solana.rpcUrl,
+    rpcUrl: world.evm.rpcUrl,
+    chainId: quote.networkChainId,
+    expectedChainId: world.evm.chainId,
     token: quote.token,
     treasury: quote.treasury,
     quoteId: quote.id,
-    signature: txHash,
+    quotedUnits: BigInt(quote.units),
+    txHash,
   });
 }
 
 async function externalPurchaseOutcome(
   world: ExternalPaymentWorld,
-  quote: ExternalQuoteRow,
+  quote: EvmQuote,
   paidUnits: bigint,
   paidAt: number,
 ): Promise<PaymentOutcome> {
@@ -656,82 +630,49 @@ const answerFor = (world: ExternalPaymentWorld, quote: ConfirmedQuote) =>
     refund: { token: quote.token, wei: quote.paidUnits },
   });
 
-const outcomeOf = (db: D1Database, quote: ExternalQuoteRow) =>
-  quote.receipt
-    ? db
-        .prepare(`SELECT "outcome" FROM "store_receipts" WHERE "receipt" = ?`)
-        .bind(quote.receipt)
-        .first<PaymentOutcome>("outcome")
-    : Promise.resolve(null);
+const evmQuoteById = (db: D1Database, id: string) => railQuote(db, "evm", `q."id" = ?2`, id);
 
-const quoteById = (db: D1Database, id: string) =>
-  db
-    .prepare(`SELECT ${COLUMNS} FROM "external_payment_quotes" WHERE ${EXTERNAL_RAIL_ROWS} AND "id" = ?`)
-    .bind(id)
-    .first<ExternalQuoteRow>();
-
-const quoteByHash = (db: D1Database, txHash: string) =>
-  db
-    .prepare(`SELECT ${COLUMNS} FROM "external_payment_quotes" WHERE ${EXTERNAL_RAIL_ROWS} AND "tx_hash" = ?`)
-    .bind(txHash)
-    .first<ExternalQuoteRow>();
+const quoteByHash = (db: D1Database, txHash: string) => railQuote(db, "evm", `q."tx_hash" = ?2`, txHash);
 
 const readTreasuryPaymentsOf = async (
-  env: Pick<IdentityEnv, "ENVIRONMENT" | "EVM_RPC_URL" | "SOLANA_RPC_URL">,
-  rail: ExternalRail,
+  env: Pick<IdentityEnv, "ENVIRONMENT" | "EVM_RPC_URL">,
   after: number | null,
-  now: number,
+  tokens: readonly string[],
 ): Promise<TreasuryScan> => {
-  const rpcUrl = rail === "evm" ? evmRpcUrlOf(env) : solanaRpcUrlOf(env);
-  if (!rpcUrl) return { payments: [], through: after };
-  if (rail === "evm")
-    return readEvmTreasuryPayments({
-      rpcUrl,
-      ...evmPaymentRail(env.ENVIRONMENT),
-      seconds: UNSEEN_PAYMENT_SECONDS,
-      after,
-    });
-  const payments = await readSolanaTreasuryPayments({
+  const rpcUrl = evmRpcUrlOf(env);
+  const rail = evmPaymentRail(env.ENVIRONMENT);
+  if (!rpcUrl || !rail) return { payments: [], through: after };
+  return readEvmTreasuryPayments({
     rpcUrl,
-    ...solanaPaymentRail(env.ENVIRONMENT),
-    since: now - UNSEEN_PAYMENT_SECONDS,
+    treasury: rail.treasury,
+    tokens: tokens.map((address) => ({ address })),
+    seconds: UNSEEN_PAYMENT_SECONDS,
+    after,
   });
-  return { payments, through: null };
 };
 
-type QuoteNamer = (quote: ExternalQuoteRow) => boolean;
+type QuoteNamer = (quote: EvmQuote) => boolean;
 
-const readQuoteNamerOf = async (
-  env: Pick<IdentityEnv, "ENVIRONMENT" | "EVM_RPC_URL" | "SOLANA_RPC_URL">,
-  rail: ExternalRail,
-  txHash: string,
-): Promise<QuoteNamer> => {
-  const rpcUrl = rail === "evm" ? evmRpcUrlOf(env) : solanaRpcUrlOf(env);
+const readQuoteNamerOf = async (env: Pick<IdentityEnv, "EVM_RPC_URL">, txHash: string): Promise<QuoteNamer> => {
+  const rpcUrl = evmRpcUrlOf(env);
   if (!rpcUrl) return () => false;
-  if (rail === "evm") {
-    const names = await readEvmQuoteNamer({ rpcUrl, txHash });
-    return (quote) => names({ token: quote.token, quoteId: quote.id, quotedUnits: BigInt(quote.units) });
-  }
-  const names = await readSolanaQuoteNamer({ rpcUrl, signature: txHash });
-  return (quote) => names({ token: quote.token, treasury: quote.treasury, quoteId: quote.id });
+  const names = await readEvmQuoteNamer({ rpcUrl, txHash });
+  return (quote) => names(quote.id);
 };
 
-const externalRail = (world: ExternalPaymentWorld, rail: ExternalRail): UnreportedRail<ExternalQuoteRow> => {
-  const scanned = { chainId: rail === "evm" ? world.evm?.chainId : undefined, through: null as number | null };
+const evmRail = (world: ExternalPaymentWorld, rail: EvmPaymentRail): UnreportedRail<EvmQuote> => {
+  const scanned = { chainId: rail.chainId, through: null as number | null };
   return {
-    name: rail,
-    openQuotes: async () =>
-      (
-        await openQuotesOf<ExternalQuoteRow>(
-          world.db,
-          { table: "external_payment_quotes", columns: COLUMNS, paidBy: "tx_hash" },
-          world.now(),
-        )
-      ).filter((quote) => quote.rail === rail),
+    name: "evm",
+    openQuotes: () => {
+      const open = openQuoteCondition("tx_hash", world.now());
+      return railQuotes(world.db, "evm", open.condition, open.since);
+    },
     recentPayments: async (waiting) => {
-      const scan = await world.readRecentTreasuryPayments(rail, await scannedThrough(world.db, scanned.chainId));
+      const tokens = [...new Set(waiting.map(({ token }) => token))];
+      const scan = await world.readRecentTreasuryPayments(await scannedThrough(world.db, scanned.chainId), tokens);
       scanned.through = scan.through;
-      return [...reportedPayments(world, waiting), ...treasuryPayments(world, rail, scan.payments)];
+      return [...reportedPayments(world, waiting), ...treasuryPayments(world, scan.payments)];
     },
     isHeld: async (txHash) => (await quoteByHash(world.db, txHash)) !== null,
     claim: (quote, txHash) => claimExternalQuote(world.db, quote, txHash),
@@ -739,13 +680,13 @@ const externalRail = (world: ExternalPaymentWorld, rail: ExternalRail): Unreport
   };
 };
 
-const reportedPayments = (world: ExternalPaymentWorld, waiting: readonly ExternalQuoteRow[]) =>
+const reportedPayments = (world: ExternalPaymentWorld, waiting: readonly EvmQuote[]) =>
   waiting.flatMap(({ id, reportedTxHash }) =>
     reportedTxHash
       ? [
           {
             id: reportedTxHash,
-            quoteFor: async (open: readonly ExternalQuoteRow[]) => {
+            quoteFor: async (open: readonly EvmQuote[]) => {
               const quote = open.find((candidate) => candidate.id === id);
               return quote && (await isClaimable(world, quote, reportedTxHash)) ? quote : null;
             },
@@ -754,30 +695,27 @@ const reportedPayments = (world: ExternalPaymentWorld, waiting: readonly Externa
       : [],
   );
 
-const treasuryPayments = (world: ExternalPaymentWorld, rail: ExternalRail, payments: readonly string[]) =>
+const treasuryPayments = (world: ExternalPaymentWorld, payments: readonly string[]) =>
   payments.flatMap((paid) => {
-    const txHash = normalizeHashForRail(rail, paid);
+    const txHash = normalizeEvmTxHash(paid);
     return txHash
       ? [
           {
             id: txHash,
-            quoteFor: async (open: readonly ExternalQuoteRow[]) =>
-              open.find(await world.readQuoteNamer(rail, txHash)) ?? null,
+            quoteFor: async (open: readonly EvmQuote[]) => open.find(await world.readQuoteNamer(txHash)) ?? null,
           },
         ]
       : [];
   });
 
-const scannedThrough = async (db: D1Database, chainId: number | undefined) =>
-  chainId === undefined
-    ? null
-    : await db
-        .prepare(`SELECT "through_block" FROM "evm_treasury_scans" WHERE "chain_id" = ?`)
-        .bind(chainId)
-        .first<number>("through_block");
+const scannedThrough = (db: D1Database, chainId: number) =>
+  db
+    .prepare(`SELECT "through_block" FROM "evm_treasury_scans" WHERE "chain_id" = ?`)
+    .bind(chainId)
+    .first<number>("through_block");
 
-const markScanned = async (db: D1Database, chainId: number | undefined, through: number | null) => {
-  if (chainId === undefined || through === null) return;
+const markScanned = async (db: D1Database, chainId: number, through: number | null) => {
+  if (through === null) return;
   await db
     .prepare(
       `INSERT INTO "evm_treasury_scans" ("chain_id", "through_block") VALUES (?1, ?2)
@@ -793,23 +731,21 @@ const keepReportedHash = (db: D1Database, id: string, txHash: string) =>
     .bind(txHash, id)
     .run();
 
-const unsettledExternalQuotes = async (db: D1Database) =>
-  (
-    await db
-      .prepare(
-        `SELECT ${COLUMNS} FROM "external_payment_quotes" q WHERE ${EXTERNAL_RAIL_ROWS} AND q."receipt" IS NOT NULL AND q."refused" = 0
-         AND NOT EXISTS (SELECT 1 FROM "store_receipts" r WHERE r."receipt" = q."receipt")`,
-      )
-      .all<ExternalQuoteRow>()
-  ).results;
+const unsettledExternalQuotes = (db: D1Database) =>
+  railQuotes(
+    db,
+    "evm",
+    `q."receipt" IS NOT NULL AND q."refused" = 0
+     AND NOT EXISTS (SELECT 1 FROM "store_receipts" r WHERE r."receipt" = q."receipt")`,
+  );
 
 async function tryReclaimExternalHash(
   world: ExternalPaymentWorld,
-  existing: ExternalQuoteRow,
-  claimant: ExternalQuoteRow,
+  existing: EvmQuote,
+  claimant: EvmQuote,
   txHash: string,
 ): Promise<boolean> {
-  const existingOutcome = await outcomeOf(world.db, existing);
+  const existingOutcome = await quoteOutcome(world.db, existing);
   if (existingOutcome !== null && existingOutcome !== "unfulfilled_unquoted") return false;
   const verification = await verifyExternalTransfer(world, claimant, txHash);
   const provenForClaimant =
@@ -839,14 +775,14 @@ async function tryReclaimExternalHash(
   return (released.at(-1)?.meta.changes ?? 0) === 1;
 }
 
-const claimExternalQuote = async (db: D1Database, quote: ExternalQuoteRow, txHash: string) =>
+const claimExternalQuote = async (db: D1Database, quote: EvmQuote, txHash: string) =>
   (
     await db
       .prepare(
         `UPDATE "external_payment_quotes" SET "tx_hash" = ?, "receipt" = ?, "refused" = 0 WHERE "id" = ?
          AND ("tx_hash" IS NULL OR "refused" = 1)`,
       )
-      .bind(txHash, externalReceiptId(quote.rail, quote.networkChainId, txHash), quote.id)
+      .bind(txHash, externalReceiptId(quote.networkChainId, txHash), quote.id)
       .run()
   ).meta.changes === 1;
 
@@ -859,7 +795,7 @@ const refuse = (db: D1Database, id: string) => refusal(db, id).run();
 
 async function refuseAndKeep(
   world: ExternalPaymentWorld,
-  quote: ExternalQuoteRow,
+  quote: EvmQuote,
   claimed: { txHash: string; receipt: string },
 ) {
   await world.db.batch([
@@ -869,23 +805,22 @@ async function refuseAndKeep(
   return { ...quote, refused: 1 };
 }
 
-const isOverdue = (world: ExternalPaymentWorld, quote: ExternalQuoteRow) =>
+const isOverdue = (world: ExternalPaymentWorld, quote: EvmQuote) =>
   world.now() > quote.expiresAt + UNSEEN_PAYMENT_SECONDS;
 
-const normalizeHashForRail = (rail: ExternalRail, txHash: unknown): string | null =>
-  rail === "evm" ? normalizeEvmTxHash(txHash) : normalizeSolanaSignature(txHash);
-
-async function readQuoteBody(request: Request): Promise<{
+interface QuoteBody {
   chain: unknown;
   game: unknown;
   raw: Record<string, unknown>;
-  rail: ExternalRail | "layerswap";
+  rail: "evm" | "layerswap";
   token: unknown;
   networkChainId?: number | undefined;
-} | null> {
+}
+
+async function readQuoteBody(request: Request): Promise<QuoteBody | null> {
   try {
     const body = JSON.parse(await readBody(request, PAYMENT_BODY_BYTES)) as Record<string, unknown>;
-    if (body.rail !== "evm" && body.rail !== "solana" && body.rail !== "layerswap") return null;
+    if (body.rail !== "evm" && body.rail !== "layerswap") return null;
     const networkChainId =
       body.networkChainId === undefined || body.networkChainId === null ? undefined : Number(body.networkChainId);
     if (networkChainId !== undefined && !Number.isSafeInteger(networkChainId)) return null;

@@ -3,6 +3,7 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Queue from "effect/Queue";
 import * as Schedule from "effect/Schedule";
+import { backoff } from "@bibliothecadao/types";
 import { AutomationPending } from "@/ui/features/infrastructure/automation/model/automation-runner";
 
 export interface RealmProvisionCandidate {
@@ -108,7 +109,7 @@ export const startRealmProvisionRunner = (deps: RealmProvisionRunnerDeps): (() =
             Effect.gen(function* () {
               const realms = candidates();
               const stop = attempt >= PROVISION_FAILURES_BEFORE_GIVING_UP || input instanceof AutomationPending;
-              const skipHeads = Math.min(2 ** (attempt - 1), PROVISION_RETRY_CAP_HEADS);
+              const skipHeads = backoff(attempt - 1, 1, PROVISION_RETRY_CAP_HEADS);
               deps.report.failed(realms, input, { attempt, nextAttemptInHeads: stop ? null : skipHeads });
               if (stop) {
                 realms.forEach((realm) => abandoned.add(realm.entityId));

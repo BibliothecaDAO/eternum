@@ -4,6 +4,7 @@ import {
   deriveGameSyncScope,
   scopeInputKeys,
   SCOPE_INPUT_MODELS,
+  sharedScopeLookups,
   gameSyncRowKeys,
   gameSyncScopeKeys,
   isClientGameSyncModel,
@@ -107,6 +108,7 @@ const orderSnapshotModelsForStreaming = <TDefinition extends { name: string }>(
 
 /** The index owner of deployment-wide rows, beside one per game. */
 const DEPLOYMENT_ROWS = "deployment";
+const SHARED_SCOPE_LOOKUPS: ReadonlySet<string> = new Set(sharedScopeLookups);
 const scopeInputs = new Set<string>(SCOPE_INPUT_MODELS);
 const isScopeIndexModel = (model: string) => isScopedGameSyncModel(model, true) || scopeInputs.has(model);
 
@@ -147,6 +149,10 @@ export class WorldFold {
    * cost the scope's own rows. An overlay's index holds only the rows the overlay itself changed.
    */
   private readonly scopeIndexes = new Map<string, ScopeIndex>();
+
+  private scopeRowChanges = 0;
+
+  private sharedScopeReads = { revision: -1, rows: new Map<string, FoldRow[]>() };
 
   /** Finalized games whose other rows are evicted: later writes to those rows are dropped the same way. */
   private readonly evictedGames = new Set<string>();
@@ -295,16 +301,6 @@ export class WorldFold {
     return this.registry.worldAddress;
   }
 
-  public checkpoint(): FoldCheckpoint {
-    return {
-      ...this.checkpointHeader(),
-      models: this.checkpointEntries().map(({ model, entries }) => ({
-        model,
-        rows: entries.map(checkpointRow).sort((left, right) => compareRowKeys(left.entity_id, right.entity_id)),
-      })),
-    };
-  }
-
   public async checkpointJson(pause: () => Promise<void>): Promise<string> {
     const models: string[] = [];
     for (const { model, entries } of this.checkpointEntries()) {
@@ -324,7 +320,6 @@ export class WorldFold {
     return {
       version: 2,
       native_schema_identity: this.registry.nativeSchemaIdentity,
-      finalized_models: [...FINALIZED_GAME_MODELS].sort(),
       world_address: this.registry.worldAddress,
     };
   }
@@ -457,29 +452,12 @@ export class WorldFold {
   }
 
   /** Drops each finalized game's rows beyond its directory and standings; call once its review snapshot is frozen. */
-  public fillFinalizedRows(gameId: string, model: string, rows: readonly FoldRow[]): number {
-    if (!FINALIZED_GAME_MODELS.has(model) || this.gameRows(model, gameId).length > 0) return 0;
-    const codec = this.registry.persistent.find(({ definition }) => definition.name === model)!;
-    const keys = new Set(codec.manifest.members.filter(({ key }) => key).map(({ name }) => name));
-    const stored = this.rowsByModel.get(model)!;
-    for (const row of rows) {
-      const fields = Object.entries(normalizeArchivedTroopValues(row.value));
-      const filled = {
-        key: Object.fromEntries(fields.filter(([name]) => keys.has(name))),
-        value: Object.fromEntries(fields.filter(([name]) => !keys.has(name))),
-      };
-      stored.set(row.key, filled);
-      this.addEntityToGameIndex(model, row.key, filled);
-      this.updateDirectoryIndex(model, row.key, undefined, filled);
-    }
-    return rows.length;
-  }
-
   public evictFinalizedGames(): void {
     if (this.parent) throw new Error("Only the confirmed fold evicts finalized games");
     for (const gameId of this.finalizedGameIds()) {
       this.evictedGames.add(gameId);
       this.scopeIndexes.delete(gameId);
+      this.scopeRowChanges++;
       for (const [model, games] of this.entityIdsByGameByModel) {
         if (FINALIZED_GAME_MODELS.has(model)) continue;
         const rows = this.rowsByModel.get(model)!;
@@ -582,9 +560,31 @@ export class WorldFold {
 
   /** The game's rows of a scope model matching any of these index keys. */
   private scopeRows(model: string, gameId: string, spacing: number, keys: readonly string[]): FoldRow[] {
+    return keys.every((key) => SHARED_SCOPE_LOOKUPS.has(key))
+      ? this.sharedScopeRows(model, gameId, spacing, keys)
+      : this.readScopeRows(model, gameId, spacing, keys);
+  }
+
+  private sharedScopeRows(model: string, gameId: string, spacing: number, keys: readonly string[]): FoldRow[] {
+    const revision = this.scopeRevision();
+    if (this.sharedScopeReads.revision !== revision) this.sharedScopeReads = { revision, rows: new Map() };
+    const read = `${model}|${gameId}|${spacing}|${keys.join(",")}`;
+    let rows = this.sharedScopeReads.rows.get(read);
+    if (!rows) {
+      rows = this.readScopeRows(model, gameId, spacing, keys);
+      this.sharedScopeReads.rows.set(read, rows);
+    }
+    return rows;
+  }
+
+  private scopeRevision(): number {
+    return (this.parent?.scopeRevision() ?? 0) + this.scopeRowChanges;
+  }
+
+  private readScopeRows(model: string, gameId: string, spacing: number, keys: readonly string[]): FoldRow[] {
     return [...this.scopeEntityIds(model, gameId, spacing, new Set(keys))].map((key) => {
       const row = this.storedRow(model, key)!;
-      return { key, value: asJsonRecord({ ...row.key, ...row.value }) };
+      return { key, value: { ...row.key, ...row.value } };
     });
   }
 
@@ -634,8 +634,9 @@ export class WorldFold {
     previous: StoredModelRow | undefined,
     current: StoredModelRow | null | undefined,
   ): void {
-    if (this.scopeIndexes.size === 0) return;
     if (!isScopeIndexModel(model)) return;
+    this.scopeRowChanges++;
+    if (this.scopeIndexes.size === 0) return;
     if (previous) this.removeFromScopeIndex(model, entityId, previous);
     if (current) this.addToScopeIndex(model, entityId, current);
   }

@@ -1,5 +1,6 @@
 import { dayOf, type ExpeditionRules } from "@bibliothecadao/eternum";
 import {
+  readActiveTriumphs,
   TRIUMPH_STAGES,
   triumphPercentsOf,
   type NativeFactStore,
@@ -9,7 +10,6 @@ import {
 import { aspects, catalogAspectId, type AspectId } from "@bibliothecadao/types";
 
 import { words } from "@/ui/design-system/kit/words";
-import { dayClock } from "../hud/day-clock";
 
 export interface TriumphEntry {
   aspectId: AspectId;
@@ -35,37 +35,32 @@ export function readTriumphLiveState(
   now: number,
 ): TriumphLiveState {
   const raceRules = store.get("RaceRules", { game_id: gameId });
-  const day = rules ? dayOf(rules, now) : undefined;
-  if (!raceRules || !day) {
+  const day = rules ? dayOf(rules, now) : null;
+  if (!raceRules || !rules || !day) {
     return { ownAspect: null, todayIndex: null, activeOwn: [], allScheduled: [] };
   }
   const percents = triumphPercentsOf(raceRules);
-  const timeLeft = rules ? words.dayLeftCompact(dayClock(rules, now).secondsLeft) : undefined;
+  const entryOf = (aspectId: AspectId, stage: TriumphStage, dayIndex: number, end?: number): TriumphEntry => ({
+    aspectId,
+    stage,
+    name: words.aspectPage.triumph[stage],
+    rule: words.dayBanner.triumphRule[stage](percents[stage]),
+    dayIndex,
+    timeLeft: end === undefined ? undefined : words.dayLeftCompact(end - now),
+  });
   const homeAspectRow = home ? store.get("HomeAspect", { game_id: gameId, home: home.entity_id }) : undefined;
   const ownAspect = homeAspectRow ? catalogAspectId(homeAspectRow.aspect) : null;
-  const activeOwn: TriumphEntry[] = [];
-  const allScheduled: TriumphEntry[] = [];
-
-  for (const { id: aspectId } of aspects) {
-    for (const stage of TRIUMPH_STAGES) {
+  const activeOwn =
+    ownAspect === null
+      ? []
+      : readActiveTriumphs(store, gameId, ownAspect, rules, now).map(({ stage, end }) =>
+          entryOf(ownAspect, stage, day.index, end),
+        );
+  const allScheduled = aspects.flatMap(({ id: aspectId }) =>
+    TRIUMPH_STAGES.flatMap((stage) => {
       const row = store.get("TriumphDay", { game_id: gameId, aspect: aspectId, stage });
-      if (!row) continue;
-      const dayIndex = Number(row.day);
-      const entry: TriumphEntry = {
-        aspectId,
-        stage,
-        name: words.aspectPage.triumph[stage],
-        rule: words.dayBanner.triumphRule[stage](percents[stage]),
-        dayIndex,
-        timeLeft: dayIndex === day.index ? timeLeft : undefined,
-      };
-      if (dayIndex === day.index && aspectId === ownAspect) {
-        activeOwn.push(entry);
-      } else if (dayIndex > day.index) {
-        allScheduled.push(entry);
-      }
-    }
-  }
-
+      return row && Number(row.day) > day.index ? [entryOf(aspectId, stage, Number(row.day))] : [];
+    }),
+  );
   return { ownAspect, todayIndex: day.index, activeOwn, allScheduled };
 }

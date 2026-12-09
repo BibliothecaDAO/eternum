@@ -5,7 +5,7 @@ import {
   isMainnetLords,
   lordsSplitCalls,
   MAINNET_TOKENS,
-  shopReceiverOf,
+  shopReceiver,
   splitLordsPayment,
   withSlippageDown,
   type ConvertRoute,
@@ -45,7 +45,7 @@ export async function convertShopPayments(world: ShopConversionWorld): Promise<v
   if (!(await isConversionDue(world, usdc))) return;
   const swapTransaction = usdc > 0n ? await sellUsdcForLords(world, usdc) : null;
   const lords = await world.readBalance(world.payee.token);
-  const split = splitLordsPayment(lords);
+  const split = splitLordsPayment(world.payee, lords);
   const splitTransaction = lords > 0n ? await world.send(splitCallsOf(world.payee, split)) : null;
   await writeConversion(world, {
     usdcSold: usdc,
@@ -100,7 +100,7 @@ const writeConversion = (world: ShopConversionWorld, conversion: Conversion) =>
 export const shopConversionWorldOf = (
   env: WalletChainEnv & Pick<IdentityEnv, "DB" | "SHOP_RECEIVER_KEY">,
 ): ShopConversionWorld | null => {
-  const receiver = shopReceiverOf(env.ENVIRONMENT);
+  const receiver = shopReceiver();
   if (!receiver || !env.SHOP_RECEIVER_KEY) return null;
   const payee = lordsPayeeOf(env);
   if (!isMainnetLords(payee.token)) return null;

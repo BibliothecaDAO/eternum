@@ -161,6 +161,7 @@ export const aspectRaceStandings = (
   byAspect: Record<AspectId, AspectRaceStanding>;
   winner: AspectRaceStanding | null;
 } => {
+  if (members === null && import.meta.env.DEV) console.error("aspect_race_without_members");
   const finishHeight = race.finish_height;
   const stageHeight = raceStageHeight(finishHeight);
   const standings: AspectRaceStanding[] = rankRaceStandings(

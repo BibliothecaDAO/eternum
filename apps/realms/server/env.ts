@@ -1,6 +1,6 @@
 import playerAccount from "../../../contracts/l3/player-account/class-hash.json";
 import { SOCIAL_PROVIDERS, type SocialProvider } from "@realms-world/identity";
-import { shopReceiverOf } from "@realms-world/chain";
+import { shopReceiver } from "@realms-world/chain";
 import { Schema } from "effect";
 import { identityL2Configuration } from "./l2";
 import type { Guardian } from "@realms-world/guardian";
@@ -47,7 +47,6 @@ const IdentityVars = Schema.Struct({
   /** AVNU's paymaster key: it sponsors default wallets' recovery steps (server/paymaster.ts). */
   AVNU_PAYMASTER_API_KEY: Schema.optional(Schema.NonEmptyString),
   EVM_RPC_URL: Schema.optional(Schema.String),
-  SOLANA_RPC_URL: Schema.optional(Schema.String),
   STRIPE_SECRET_KEY: Schema.optional(Schema.String),
   STRIPE_WEBHOOK_SECRET: Schema.optional(Schema.String),
   STRIPE_PUBLISHABLE_KEY: Schema.optional(Schema.String),
@@ -90,7 +89,6 @@ export const decodeIdentityEnv = (raw: Record<string, unknown>): IdentityEnv => 
   apnsCredentialsOf(vars);
   stripeCredentialsOf(vars);
   evmRpcUrlOf(vars);
-  solanaRpcUrlOf(vars);
   return {
     ...vars,
     DB: raw.DB as D1Database,
@@ -165,16 +163,13 @@ export const stripeCredentialsOf = (
 export const layerswapRailOf = (
   env: Pick<IdentityEnv, "ENVIRONMENT" | "LAYERSWAP_API_KEY" | "LAYERSWAP_WEBHOOK_SECRET">,
 ): { apiKey: string; receiver: string; webhookSecret: string | null } | null => {
-  const receiver = shopReceiverOf(env.ENVIRONMENT);
+  const receiver = shopReceiver();
   if (!env.LAYERSWAP_API_KEY || !receiver) return null;
   return { apiKey: env.LAYERSWAP_API_KEY, receiver, webhookSecret: env.LAYERSWAP_WEBHOOK_SECRET || null };
 };
 
 export const evmRpcUrlOf = (env: Pick<IdentityEnv, "EVM_RPC_URL">): string | null =>
   optionalHttpsUrl("EVM_RPC_URL", env.EVM_RPC_URL);
-
-export const solanaRpcUrlOf = (env: Pick<IdentityEnv, "SOLANA_RPC_URL">): string | null =>
-  optionalHttpsUrl("SOLANA_RPC_URL", env.SOLANA_RPC_URL);
 
 const optionalHttpsUrl = (name: string, value: string | undefined): string | null => {
   if (!value) return null;

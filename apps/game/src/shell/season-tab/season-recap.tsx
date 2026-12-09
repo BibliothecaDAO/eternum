@@ -765,12 +765,17 @@ export const SeasonRaceRecap = ({
                 <span className="season-card__title">{words.recap.realmsCount(game.player_count)}</span>
                 <ul className="season-chronicle__list">
                   {ranked.map((row) => (
-                    <li key={row.id} style={aspectVariables(row.id) as CSSProperties} className="season-chronicle__row">
+                    <li
+                      key={row.id}
+                      style={aspectVariables(row.id) as CSSProperties}
+                      className="season-chronicle__row"
+                      data-field-aspect={row.id}
+                    >
                       <span className="season-chronicle__lead">
                         <AspectMark aspect={row.id} size={20} decorative />
                         <span>{row.name}</span>
                       </span>
-                      <span>{words.aspectStep.members(row.members ?? 0)}</span>
+                      {row.members !== null && <span>{words.aspectStep.members(row.members)}</span>}
                     </li>
                   ))}
                 </ul>

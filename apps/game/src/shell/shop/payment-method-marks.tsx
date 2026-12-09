@@ -5,7 +5,7 @@ import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 
 import type { PaymentMethodKey } from "./fragment-payment";
 
-export const WALLET_FAMILY_MARKS = {
+const WALLET_FAMILY_MARKS = {
   evm: "brand-eth",
   solana: "brand-sol",
 } as const satisfies Record<LayerswapWalletFamily, IconMeaning>;

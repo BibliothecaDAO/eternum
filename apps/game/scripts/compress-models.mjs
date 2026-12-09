@@ -23,6 +23,7 @@ import {
   textureImages,
   textureSizeLimit,
 } from "./shipped-model-rules.mjs";
+import { binaryChunkOf, encodeGlb, parseGlb } from "./lib/model-io.mjs";
 
 const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const modelsRoot = resolve(appRoot, "public/models");
@@ -31,7 +32,6 @@ const technicalTextureSlots = "{normalTexture,occlusionTexture,metallicRoughness
 const colorTextureSlots = "{baseColorTexture,emissiveTexture}";
 const maxModelPayloadBytes = 80 * 1_024 * 1_024;
 const sharedTexturesFolder = "shared-textures";
-const binaryChunkType = 0x004e4942;
 
 main();
 
@@ -101,7 +101,7 @@ function main() {
 
 function stampTextureContentHashes(modelPath) {
   const glb = readGlb(modelPath);
-  const binaryChunk = glb.chunks.find((chunk) => chunk.type === 0x004e4942)?.data;
+  const binaryChunk = binaryChunkOf(glb)?.data;
   if (!binaryChunk) return { changed: false, textureCount: 0 };
 
   let changed = false;
@@ -252,7 +252,7 @@ function visitBufferViewIndices(value, visit) {
 }
 
 function packBinaryChunk(glb) {
-  const chunk = glb.chunks.find(({ type }) => type === binaryChunkType);
+  const chunk = binaryChunkOf(glb);
   const regions = groupBy(
     (glb.json.bufferViews ?? []).flatMap((view) =>
       [view, view.extensions?.EXT_meshopt_compression].filter((range) => range && (range.buffer ?? 0) === 0),
@@ -510,49 +510,11 @@ function collectTextureSlots(value, slots) {
 }
 
 function readGlb(modelPath) {
-  const buffer = readFileSync(modelPath);
-  if (buffer.readUInt32LE(0) !== 0x46546c67 || buffer.readUInt32LE(4) !== 2) {
-    throw new Error(`Expected a glTF 2.0 binary: ${modelPath}`);
-  }
-
-  const chunks = [];
-  let offset = 12;
-  let json;
-  while (offset < buffer.length) {
-    const length = buffer.readUInt32LE(offset);
-    const type = buffer.readUInt32LE(offset + 4);
-    const data = buffer.subarray(offset + 8, offset + 8 + length);
-    if (type === 0x4e4f534a) {
-      json = JSON.parse(data.toString("utf8"));
-    } else {
-      chunks.push({ data, type });
-    }
-    offset += 8 + length;
-  }
-  if (!json) {
-    throw new Error(`GLB has no JSON chunk: ${modelPath}`);
-  }
-  return { chunks, json };
+  return parseGlb(readFileSync(modelPath));
 }
 
 function writeGlb(modelPath, glb) {
-  const jsonContent = Buffer.from(JSON.stringify(glb.json), "utf8");
-  const jsonPadding = Buffer.alloc((4 - (jsonContent.length % 4)) % 4, 0x20);
-  const jsonChunk = Buffer.concat([jsonContent, jsonPadding]);
-  const chunks = [{ data: jsonChunk, type: 0x4e4f534a }, ...glb.chunks];
-  const totalLength = 12 + chunks.reduce((sum, chunk) => sum + 8 + chunk.data.length, 0);
-  const header = Buffer.alloc(12);
-  header.writeUInt32LE(0x46546c67, 0);
-  header.writeUInt32LE(2, 4);
-  header.writeUInt32LE(totalLength, 8);
-  const output = [header];
-  for (const chunk of chunks) {
-    const chunkHeader = Buffer.alloc(8);
-    chunkHeader.writeUInt32LE(chunk.data.length, 0);
-    chunkHeader.writeUInt32LE(chunk.type, 4);
-    output.push(chunkHeader, chunk.data);
-  }
-  writeFileSync(modelPath, Buffer.concat(output));
+  writeFileSync(modelPath, encodeGlb(glb));
 }
 
 function runGltfTransform(args) {

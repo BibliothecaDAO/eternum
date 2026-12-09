@@ -1,10 +1,10 @@
-import { useGame } from "@/hooks/context/game-context";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { HudMedallion } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import type { ExpeditionRules } from "@bibliothecadao/eternum";
-import { TRIUMPH_MODELS, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import { TRIUMPH_MODELS, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import { useCallback } from "react";
 
 import { dayClock } from "../hud/day-clock";
 import { TRIUMPH_ICONS } from "./aspect-status-model";
@@ -19,11 +19,13 @@ export const TriumphMedallion = ({
   rules: ExpeditionRules;
   size: "lg" | "sm";
 }) => {
-  const { setup } = useGame();
   const now = useNowSeconds();
-  useNativeRevision(TRIUMPH_MODELS);
-  if (!realm) return null;
-  const current = readTriumphLiveState(setup.store, realm.game_id, realm, rules, now).activeOwn[0];
+  const select = useCallback(
+    (store: NativeFactStore) =>
+      realm ? (readTriumphLiveState(store, realm.game_id, realm, rules, now).activeOwn[0] ?? null) : null,
+    [realm, rules, now],
+  );
+  const current = useNativeSelection(TRIUMPH_MODELS, select);
   if (!current) return null;
   const timing = current.timeLeft ? words.triumph.activeLeft(current.timeLeft) : words.triumph.activeToday;
   return (

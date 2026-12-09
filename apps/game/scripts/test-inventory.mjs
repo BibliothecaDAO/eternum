@@ -13,6 +13,7 @@ import {
   testCaseOf,
 } from "./test-checks.mjs";
 import { isMarkupSnapshot, isTestFile, isTwinTest } from "./vacuous-check-guards.mjs";
+import { SLEEP_CALLS } from "./fixed-wait-guards.mjs";
 
 const USAGE =
   "usage: node scripts/test-inventory.mjs [--log <test run log>]... [--json <out.json>] [--list <class>]\n" +
@@ -22,7 +23,7 @@ const USAGE =
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const SOURCE_FILE = /\.(ts|tsx|mts|mjs|js)$/;
 const SKIP_KEYS = new Set(["parent", "loc", "range", "tokens", "comments"]);
-const SLEEP_CALLEES = /^(sleep|delay|wait|pause|waitMs|settle)$/;
+const SLEEP_HELPERS = new Set([...SLEEP_CALLS, "delay", "wait", "waitMs", "settle"]);
 const PARKED = /blitz|eternum-mode|EternumMode|GameMode\.Blitz|isBlitz/;
 const CLASSES = [
   ["noAssertion", "asserts nothing: no expect, assert or check call in the test"],
@@ -101,7 +102,7 @@ const shapeOf = (node) => {
 
 const isSleep = (call) => {
   const callee = call.callee;
-  if (callee.type === "Identifier" && SLEEP_CALLEES.test(callee.name))
+  if (callee.type === "Identifier" && callee.name !== "setTimeout" && SLEEP_HELPERS.has(callee.name))
     return (
       call.arguments[0]?.type === "Literal" &&
       typeof call.arguments[0].value === "number" &&

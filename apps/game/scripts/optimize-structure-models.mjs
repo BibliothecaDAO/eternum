@@ -2,6 +2,8 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, renameSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
+import { parseGlb } from "./lib/model-io.mjs";
+
 const app = new URL("../", import.meta.url);
 const gltfTransform = fileURLToPath(new URL("node_modules/.bin/gltf-transform", app));
 const verifyOnly = process.argv.includes("--verify");
@@ -17,7 +19,7 @@ function optimizeModel(model) {
   const output = input.replace(/\.glb$/, ".compressed.glb");
   const beforeBytes = statSync(input).size;
   const bytes = readFileSync(input);
-  const existing = JSON.parse(bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)));
+  const existing = parseGlb(bytes).json;
   if (
     existing.meshes.every((mesh) =>
       mesh.primitives.every((primitive) => primitive.extensions?.KHR_draco_mesh_compression),
@@ -37,8 +39,7 @@ function optimizeModel(model) {
 
 function inspectCompressedModel(model) {
   const bytes = readFileSync(new URL(`public/models/${model}`, app));
-  if (bytes.toString("ascii", 0, 4) !== "glTF") throw new Error(`${model}: expected GLB`);
-  const document = JSON.parse(bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)));
+  const document = parseGlb(bytes).json;
   for (const extension of ["KHR_draco_mesh_compression", "KHR_texture_basisu"]) {
     if (!document.extensionsUsed?.includes(extension)) throw new Error(`${model}: missing ${extension}`);
   }

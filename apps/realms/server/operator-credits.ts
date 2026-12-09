@@ -51,7 +51,7 @@ interface CreditBody extends CreditTarget {
   label: string;
 }
 
-export const readCreditTarget = (raw: unknown): CreditTarget | null => {
+const readCreditTarget = (raw: unknown): CreditTarget | null => {
   if (!raw || typeof raw !== "object") return null;
   const { chainId, gameId, realmsId } = raw as Record<string, unknown>;
   if (typeof chainId !== "string" || !HEX_ID.test(chainId)) return null;
@@ -107,18 +107,6 @@ export const recordOperatorCredit = (
       now,
     )
     .run();
-
-export const isOperatorCreditDone = async (
-  db: D1Database,
-  credit: { id: string; kind: OperatorCreditKind; chainId: string; gameId: number },
-): Promise<boolean> =>
-  (await db
-    .prepare(
-      `SELECT 1 FROM "operator_credits"
-       WHERE "id" = ?1 AND "kind" = ?2 AND "chain_id" = ?3 AND "game_id" = ?4 AND "status" = 'done'`,
-    )
-    .bind(credit.id, credit.kind, credit.chainId.toLowerCase(), credit.gameId)
-    .first()) !== null;
 
 const markCreditDone = (db: D1Database, award: AwardCode, kind: OperatorCreditKind) =>
   db

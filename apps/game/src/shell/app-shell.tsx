@@ -10,6 +10,7 @@ import { useOutsidePlaySession } from "@/utils/spectator-session";
 
 import { AppMusic } from "./app-music";
 import { AppChatConnection } from "./chat/app-chat";
+import { StarknetBunkerReveal } from "./cosmetics/starknet-bunker-reveal";
 import { SeasonRewardProvider } from "./value/season-reward-popup";
 import { useClaimCarriedShareCode } from "./share/own-shares";
 
@@ -41,6 +42,7 @@ export const AppShell = () => {
       )}
       {/* The app's one chat connection: its pane, its page and a lobby's chat read it. */}
       {signedIn && <AppChatConnection />}
+      {signedIn && <StarknetBunkerReveal clear />}
     </SeasonRewardProvider>
   );
 };

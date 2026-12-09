@@ -12,10 +12,11 @@ import {
   sharerName,
   type InvitedFriendState,
   type SealCodeRefusal,
+  type PurchaseRail,
   type ShopRelayRefusal,
   type SocialProvider,
 } from "@realms-world/identity";
-import { LAYERSWAP_WALLET_FAMILIES, type LayerswapWalletFamily } from "@realms-world/chain";
+import { LAYERSWAP_WALLET_FAMILIES, type LayerswapWalletFamily, type WalletPayNetwork } from "@realms-world/chain";
 import type { NotificationKind, NotificationLevel } from "@bibliothecadao/notifications";
 import type { AttackRefusal, CombatMark } from "@bibliothecadao/eternum";
 import {
@@ -42,7 +43,6 @@ import {
   FRIEND_GLORY,
   formatClockTime,
   formatDuration,
-  relicName,
   ResourcesIds,
   formatCharge,
   formatRate,
@@ -243,11 +243,15 @@ const EMPIRE = "Empire";
 /** The places: the nav's words. */
 const REALM = "Realm";
 const COSMETICS_YOURS = "Yours";
+const STARKNET_BUNKER = "Starknet Bunker";
+
 const COSMETICS_WORDS = {
   title: "Cosmetics",
-  families: { wonder: "Wonder", "season-1": "Season 1", devcon: "Devcon", base: "Base" },
+  families: { wonder: "Wonder", "season-1": "Season 1", devcon: "Devcon", starknet: "Starknet", base: "Base" },
   devcon: "Devcon",
   goldenDevcon: "Golden Devcon",
+  starknetBunker: STARKNET_BUNKER,
+  bunkerReveal: { title: `${STARKNET_BUNKER} is yours`, figure: formatExact(1), label: "Realm skin" },
   courtyardKeep: "Courtyard Keep",
   realms: "Realms",
   armies: "Armies",
@@ -530,8 +534,6 @@ const heldAgainstNeed = (held: number | undefined, need: number): string => {
   const pair = formatHeldAgainst(held, need);
   return `${pair.held} / ${pair.need}`;
 };
-/** A training building already standing: a realm holds one of each. */
-const ONE_A_REALM = "Built. Limit 1 per Realm.";
 /** Why a price is above its first, on the arrow beside it, in one line and no sum: "Costs more with each one standing: 2". */
 const priceRaised = (standing: string) => `Price rises per copy built: ${standing}`;
 /** What a building does, in one line on its card's tooltip: "Wheat +5/min". */
@@ -982,7 +984,7 @@ const OPENING_WORDS = {
     "daily-quest": { title: "Reward claimed", line: "Labor and Essence added." },
     quest: { title: "Quest started", line: "Finish it, then claim the reward." },
     essence: { title: "Research opened", line: "Learn any node marked ready." },
-    "day-end": { title: "Day end noted", line: "Tap the Day pill anytime for Today." },
+    "day-end": { title: "Day end noted", line: "Open the sun icon at the top for Today." },
     bane: { title: "Bane checked", line: "Help your Aspect break it today." },
     aspects: { title: "Standings opened", line: "Track your Aspect's race here." },
     shop: { title: "Shop opened", line: "Refill stamina or get the Seal anytime." },
@@ -1050,14 +1052,18 @@ const HUD_GLORY_WORDS = {
   earningTip: (glory: number, perMin: number) =>
     `${DEEP_WORDS.glory(glory)} · ${formatFigure(perMin, { signed: true })} ${ASPECT_PAGE_WORDS.glory}/m`,
 } as const;
+const ALTAR_CHARGE = `${DEEP} Altar charge`;
+const altarCharge = (charge: number, threshold: number) => `${formatExact(charge)} / ${formatExact(threshold)}`;
 const SEASON_BOARD_WORDS = {
   title: `${COUNTDOWN_WORDS.title} Leaderboard`,
   phoneTitle: COUNTDOWN_WORDS.title,
   noRace: "No Season race in this world.",
   pool: (lords: number) => `${formatShort(lords)} LORDS`,
   place: (rank: number) => formatOrdinal(rank),
-  altar: `${DEEP} Altar charge`,
-  altarCharge: (charge: number, threshold: number) => `${formatExact(charge)} of ${formatExact(threshold)}`,
+  altar: ALTAR_CHARGE,
+  altarCharge,
+  altarLine: (charge: number, threshold: number) => `${ALTAR_CHARGE}: ${altarCharge(charge, threshold)}`,
+  goal: (height: number) => `Goal: ${formatExact(height)}`,
   player: PLAYER,
 } as const;
 const RESEARCHING = "Researching…";
@@ -1563,21 +1569,53 @@ const PAY_RAIL_NAMES = {
   starknet: "Starknet wallet",
   evm: "Ethereum",
   solana: "Solana",
-} as const;
+  layerswap: "Another wallet",
+} as const satisfies Record<PurchaseRail, string>;
 
 const WALLET_FAMILY_NAMES = { evm: "EVM", solana: "Solana" } as const satisfies Record<LayerswapWalletFamily, string>;
+
+const WALLET_PAY_CHAIN_NAMES = {
+  BASE_MAINNET: "Base",
+  ARBITRUM_MAINNET: "Arbitrum",
+  OPTIMISM_MAINNET: "Optimism",
+  POLYGON_MAINNET: "Polygon",
+  ETHEREUM_MAINNET: "Ethereum",
+  BSC_MAINNET: "BNB Chain",
+  SOLANA_MAINNET: "Solana",
+  ETHEREUM_SEPOLIA: "Ethereum Sepolia",
+} as const satisfies Record<WalletPayNetwork, string>;
+
+const WALLET_PAY_WORDS = {
+  title: "Pay from your wallet",
+  wallet: (wallet: string, address: string) => `${wallet} · ${address}`,
+  switchWallet: "Switch wallet",
+  pick: "Choose a token",
+  chains: WALLET_PAY_CHAIN_NAMES,
+  token: (token: string, chain: string) => `${token} on ${chain}`,
+  balance: (held: string, token: string) => `Balance: ${held} ${token}`,
+  noFee: "No network fee",
+  pay: (cents: number, token: string, chain: string) => `Pay ${formatDollars(cents)} with ${token} on ${chain}`,
+  back: "Back to Shop",
+  nothingPayable: (cents: number) =>
+    `This wallet does not have ${formatDollars(cents)} in a supported token. Add funds or switch wallet.`,
+  priceFailed: "Could not prepare this payment. Try again in a minute, or choose another token.",
+  declined: "Payment canceled in your wallet. Nothing was charged. Press Pay to try again.",
+  switchChain: (chain: string) => `Switch your wallet to ${chain}, then press Pay again.`,
+  readFailed: "Could not check your wallet balance. Try again.",
+} as const;
 
 const FRAGMENTS_PAGE_WORDS = {
   title: `Get ${sharedWords.fragments.other}`,
   noWalletNote: "No wallet linked yet. Clicking Pay links a wallet once. Browsing and codes need no wallet.",
   walletPending: "Checking your wallet…",
+  walletPay: WALLET_PAY_WORDS,
   webCheckoutOnly: `${sharedWords.fragments.other} purchases are available on the web.`,
   paymentMethodLabel: "Pay with",
   rails: PAY_RAIL_NAMES,
   methods: {
     stripe: PAY_RAIL_NAMES.stripe,
     starknet: PAY_RAIL_NAMES.starknet,
-    wallet: "Another wallet",
+    wallet: PAY_RAIL_NAMES.layerswap,
   },
   methodNotes: {
     stripe: "Visa, Mastercard",
@@ -1590,11 +1628,6 @@ const FRAGMENTS_PAGE_WORDS = {
   stripeLoading: "Loading card checkout…",
   stripeUnavailable: "Card checkout could not load right now.",
   stripeProcessing: "Processing payment…",
-  evmHeading: (testnet: boolean) => (testnet ? "Ethereum Sepolia" : "Ethereum"),
-  evmWrongChain: (testnet: boolean) =>
-    testnet
-      ? "Switch your wallet to Ethereum Sepolia to continue."
-      : "Switch your wallet to Ethereum mainnet to continue.",
   evmPaymentShort: (symbol: string, needed: string, held: string) =>
     `Not enough ${symbol} in this wallet: ${needed} needed, ${held} held.`,
   evmFeeShort: (symbol: string, needed: string, held: string) =>
@@ -1605,10 +1638,7 @@ const FRAGMENTS_PAGE_WORDS = {
     wallet: "Your wallet did not send the payment.",
     check: "Could not check the payment.",
   },
-  solanaHeading: (testnet: boolean) => (testnet ? "Solana Devnet" : "Solana"),
   chooseToken: "Pay with",
-  payingFrom: (wallet: string, address: string) => `Paying from ${wallet} · ${address}`,
-  changeWallet: "Change wallet",
   payIn: (cents: number, symbol: string) => `Pay ${formatDollars(cents)} in ${symbol}`,
   confirmingBlocks: (confirmations: number, needed: number) =>
     `Confirming your payment: block ${formatExact(confirmations)} of ${formatExact(needed)}`,
@@ -2477,7 +2507,7 @@ const formatFoodBlock = (block: {
 
 /** "Damage Relic I" reads "Damage I": the word "Relic" is the chip's shape already. */
 const relicShortName = (relicId: ResourcesIds): string => {
-  return relicName(relicId).replace(" Relic", "");
+  return resourceName(relicId, false).replace(" Relic", "");
 };
 
 // A realm's automation.
@@ -2537,7 +2567,7 @@ const RESEARCH_TREE = {
   currentEra: "Current",
   readyCount: (count: number) => `${RESEARCH_STATES.ready} (${formatExact(count)})`,
   eraBadge: (numeral: string) => `Era ${numeral}`,
-  promptPick: "Tap a node to see its price",
+  promptPick: { phone: "Tap a node to see its price", desktop: "Click a node to see its price" },
   states: RESEARCH_STATES,
   outputs: {
     fields: ["Fields", "Farm wheat"],
@@ -2545,6 +2575,7 @@ const RESEARCH_TREE = {
   },
   oaths: "Oath slots",
   oathSlots: (count: number) => `${count} Oath ${count === 1 ? "slot" : "slots"}`,
+  oathsHeld: (held: number, slots: number) => `${formatExact(held)}/${formatExact(slots)}`,
   oathLocked: "Locked",
   oathEarn: `Clear a site that holds an ${SITE_OATH.label}, or use a ${SHRINE}`,
   conscriptionLine: "More troops from every troop building.",
@@ -3420,7 +3451,6 @@ const en = {
   noProduction: NO_PRODUCTION,
   costLine: costLine,
   heldAgainstNeed: heldAgainstNeed,
-  oneARealm: ONE_A_REALM,
   priceRaised: priceRaised,
   makes: makes,
   storesMore: storesMore,

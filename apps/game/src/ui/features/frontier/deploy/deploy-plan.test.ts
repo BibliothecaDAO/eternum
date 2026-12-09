@@ -1,6 +1,8 @@
-import { seedScouts } from "@/testing/frontier/scouts-scenario";
+import { seedScouts } from "@/lab/game/scouts-scenario";
 import { computeExploreFoodCosts, setBlockTimestampSource, spawnRing } from "@bibliothecadao/eternum";
-import { TroopTier, TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { ResourcesIds, TroopTier, TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { wire } from "@/testing/frontier/facts";
+import { FRONTIER_TROOPS } from "../stores";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { frontierDay } from "./deploy-fixture";
 import {
@@ -139,6 +141,33 @@ describe("Frontier's deploy", () => {
       slot: 2,
     });
   });
+});
+
+it("offers the troops at home in the one Frontier troop order the realm card shows", () => {
+  const { store, row } = frontierDay();
+  seedScouts(store);
+  const recipe = store.require("ProductionRecipe", { game_id: 1, resource_type: ResourcesIds.Knight });
+  store.applyFacts([
+    {
+      model: "ProductionRecipe",
+      key: store.wireKeyOf("ProductionRecipe", { game_id: 1, resource_type: ResourcesIds.Archer }) ?? "0xa4c0",
+      value: wire({ ...recipe, resource_type: ResourcesIds.Archer }),
+    },
+    {
+      model: "ResourceBalance",
+      key:
+        store.wireKeyOf("ResourceBalance", { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Archer }) ??
+        "0xa4c1",
+      value: wire({
+        game_id: 1,
+        entity_id: 7,
+        resource_type: ResourcesIds.Archer,
+        balance: 300n * RESOURCE_PRECISION_BIGINT,
+      }),
+    },
+  ]);
+  const plan = readDeployPlan(store, row, { now: 350, defaultTick: 3 })!;
+  expect(plan.choices.map(({ type }) => type)).toEqual(FRONTIER_TROOPS);
 });
 
 it("selects Scouts from their own stock, price and Scouting bar without taking Knights", () => {

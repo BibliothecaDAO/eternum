@@ -7,7 +7,7 @@ export { nativeModelDefinition } from "./native-models";
 export * from "./submit";
 export * from "./shard";
 export * from "./story-participants";
-export { type ActionOutcome, waitForConfirmedActionReceipt } from "./transaction-outcome";
+export { type ActionOutcome, waitForConfirmedActionReceipt, waitForSettledActionReceipt } from "./transaction-outcome";
 export { ACTION_ANSWER_WINDOW_MS, TransactionNoAnswerError } from "./transaction-answer";
 
 export type {
@@ -94,7 +94,13 @@ export {
   type DeepZone,
 } from "../utils/deep-geometry";
 export { questWeek } from "../utils/daily-quest";
-export { TRIUMPH_MODELS, TRIUMPH_STAGES, triumphPercentsOf, type TriumphStage } from "./views/triumphs";
+export {
+  readActiveTriumphs,
+  TRIUMPH_MODELS,
+  TRIUMPH_STAGES,
+  triumphPercentsOf,
+  type TriumphStage,
+} from "./views/triumphs";
 export { readAspectBaneDay, worldBanePercent, type BaneDay } from "./views/banes";
 
 export { SITE_EFFECT_MODELS, readSiteEffects, readSiteReward } from "./views/site-effects";

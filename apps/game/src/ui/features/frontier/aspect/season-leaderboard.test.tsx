@@ -23,6 +23,7 @@ import {
   RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import { frontierChanges, frontierNotes } from "@/shell/news/newest-note";
+import { useOpeningStore } from "@/ui/features/frontier/opening/opening-store";
 import { TRIUMPH_ICONS } from "./aspect-status-model";
 import { SeasonLeaderboard, type SeasonAspect, type SeasonLeaderboardProps } from "./season-leaderboard";
 
@@ -133,7 +134,7 @@ it("ranks the player's drawn row at the same global place as their own place whe
 const FINISH = 10_000;
 const BANE_NAME = Object.values(sharedWords.baneNames)[0]!;
 const altarLabel = ({ charge, threshold }: { charge: number; threshold: number }) =>
-  `${words.seasonBoard.altar} ${words.seasonBoard.altarCharge(charge, threshold)}`;
+  words.seasonBoard.altarLine(charge, threshold);
 const effectsOf = (holder: Element) =>
   [...holder.querySelectorAll("[data-effect]")].map((chip) => [
     chip.getAttribute("data-effect"),
@@ -374,13 +375,13 @@ it("stops the older arrow at the first update", () => {
 });
 
 it("opens What's new on a phone from the book in the panel's head, browsed the same, closed by its one OK, its dot lit until then", () => {
-  localStorage.clear();
+  useOpeningStore.setState(useOpeningStore.getInitialState(), true);
   const { host, unmount } = renderBoard();
   expect(host.querySelector(".season-news")).toBeNull();
   const book = host.querySelector(".whats-new-button")!;
   expect(book.hasAttribute("data-unread")).toBe(true);
   act(() => book.querySelector("button")!.click());
-  const card = host.querySelector('[data-standing-popup="whats-new"]')!;
+  const card = document.body.querySelector('[data-standing-popup="whats-new"]')!;
   const note = browse(card);
   expect(note.shown()).toEqual(noteShown(0));
   note.older();
@@ -390,7 +391,7 @@ it("opens What's new on a phone from the book in the panel's head, browsed the s
   const foot = [...card.querySelectorAll<HTMLButtonElement>("footer button")];
   expect(foot.map((button) => button.textContent)).toEqual([words.ok]);
   act(() => foot[0]!.click());
-  expect(host.querySelector('[data-standing-popup="whats-new"]')).toBeNull();
+  expect(document.body.querySelector('[data-standing-popup="whats-new"]')).toBeNull();
   expect(book.hasAttribute("data-unread")).toBe(false);
   unmount();
 });

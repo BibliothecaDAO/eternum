@@ -5,9 +5,9 @@ import { LiveWorld } from "../live-world";
 import type { MadaraRpc } from "../madara-rpc";
 import type { RpcBlockWithReceipts } from "../types";
 import { presetLaunch, presetRelease } from "./preset-fixtures";
-import { manifest, receipt, rowEvent, schema, setup, shardManifest } from "./fixtures";
+import { manifest, receipt, rowEvent, schema, setup, shardManifest, savedCheckpoint } from "./fixtures";
 
-it("indexes only structure positions across moves, replacement, overlays and checkpoint restore", () => {
+it("indexes only structure positions across moves, replacement, overlays and checkpoint restore", async () => {
   const { native, fold, decoder } = setup();
   const occupy = (col: number, entity: number, category = 1, structure = true) =>
     rowEvent("TileOccupancy", ["1", "0", String(col), "9"], {
@@ -50,7 +50,7 @@ it("indexes only structure positions across moves, replacement, overlays and che
   expect(later.structurePosition("1", "7")).toMatchObject({ col: "0x7" });
   native.applyReceipt(fold, receipt([occupy(7, 7), deleted(6)]), 13, 0);
   expect(fold.structurePosition("1", "7")).toMatchObject({ col: "0x7" });
-  const restored = WorldFold.restore(decoder.registry, fold.checkpoint());
+  const restored = WorldFold.restore(decoder.registry, await savedCheckpoint(fold));
   expect(restored.structurePosition("1", "7")).toEqual(later.structurePosition("1", "7"));
   native.applyReceipt(restored, receipt([deleted(7)]), 14, 0);
   expect(restored.structurePosition("1", "7")).toBeUndefined();

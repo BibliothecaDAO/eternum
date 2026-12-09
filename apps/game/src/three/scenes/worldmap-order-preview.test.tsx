@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, type ReactElement } from "react";
-import { deepScenario } from "@/testing/frontier/deep-scenario";
+import { deepScenario } from "@/lab/game/deep-scenario";
 import { createRoot } from "react-dom/client";
 import type { ActionPath } from "@bibliothecadao/eternum";
 import { formatHeldAgainst, StructureType } from "@bibliothecadao/types";

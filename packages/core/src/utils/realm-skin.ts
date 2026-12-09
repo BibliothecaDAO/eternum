@@ -6,9 +6,13 @@ import {
   REGULAR_DEVCON_HOLDERS,
 } from "../../../../contracts/l3/world-native/schema/devcon-holders.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
+import { STARKNET_REALM_SKIN, starknetWalletCredit } from "./starknet-wallet-grant";
 
-export const REALM_SKIN_FAMILIES = nativeIdentifiers.realmSkin;
-export const REALM_SKIN_MODELS = ["RealmSkin", "Seal", "HomeAspect", "GameRegistry"] as const;
+export const REALM_SKIN_FAMILIES = {
+  ...nativeIdentifiers.realmSkin,
+  STARKNET_REALM_SKIN,
+} as const;
+export const REALM_SKIN_MODELS = ["RealmSkin", "Seal", "HomeAspect", "GameRegistry", "FragmentCredit"] as const;
 
 export const realmSkinEnabled = (commandMask: bigint): boolean =>
   (commandMask & BigInt(nativeCommandBits.SetRealmSkin)) !== 0n;
@@ -45,12 +49,24 @@ export const devconHoldingOf = (
   return { devconHeld, goldenDevconHeld };
 };
 
+export const holdsStarknetWalletGrant = (
+  store: Pick<NativeFactStore, "get">,
+  gameId: number,
+  owner: bigint | string | null | undefined,
+): boolean => {
+  const account = parseOwnerAddress(owner);
+  if (account === null) return false;
+  const credit = store.get("FragmentCredit", { game_id: gameId, id: starknetWalletCredit(account).id });
+  return credit !== undefined && BigInt(credit.account) === account;
+};
+
 interface RealmSkinHolding {
   readonly sealHeld: boolean;
   readonly aspect: number | null;
   readonly hasWonder: boolean;
   readonly devconHeld?: boolean;
   readonly goldenDevconHeld?: boolean;
+  readonly starknetHeld?: boolean;
   readonly devUnlocked?: boolean;
 }
 
@@ -64,6 +80,7 @@ export const holdsRealmSkin = (realm: RealmSkinHolding, family: number): boolean
     return realm.devconHeld === true || realm.goldenDevconHeld === true || devUnlocked;
   }
   if (family === GOLDEN_DEVCON_REALM_SKIN) return realm.goldenDevconHeld === true || devUnlocked;
+  if (family === STARKNET_REALM_SKIN) return realm.starknetHeld === true || devUnlocked;
   return false;
 };
 
@@ -72,6 +89,7 @@ export type DrawnRealmSkin =
   | typeof SEASON_ONE_REALM_SKIN
   | typeof GOLDEN_DEVCON_REALM_SKIN
   | typeof DEVCON_REALM_SKIN
+  | typeof STARKNET_REALM_SKIN
   | typeof BASE_REALM_SKIN;
 
 export const DRAWN_REALM_SKINS: readonly DrawnRealmSkin[] = [
@@ -79,6 +97,7 @@ export const DRAWN_REALM_SKINS: readonly DrawnRealmSkin[] = [
   SEASON_ONE_REALM_SKIN,
   GOLDEN_DEVCON_REALM_SKIN,
   DEVCON_REALM_SKIN,
+  STARKNET_REALM_SKIN,
   BASE_REALM_SKIN,
 ];
 
@@ -132,9 +151,10 @@ export const realmWornSkinFamily = (
   const resolvedAspect = aspect !== undefined ? aspect : realmAspect(store, realm);
   const sealHeld = store.get("Seal", { game_id: realm.game_id, account: realm.owner }) !== undefined;
   const devcon = devconHoldingOf(realm.owner);
+  const starknetHeld = holdsStarknetWalletGrant(store, realm.game_id, realm.owner);
   const devUnlocked = devCosmeticsUnlocked(store.get("GameRegistry", { game_id: realm.game_id }));
   return wornRealmSkinFamily(
-    { hasWonder: holdsWonder(realm), sealHeld, aspect: resolvedAspect, ...devcon, devUnlocked },
+    { hasWonder: holdsWonder(realm), sealHeld, aspect: resolvedAspect, ...devcon, starknetHeld, devUnlocked },
     equippedRealmSkin(store, realm),
   );
 };

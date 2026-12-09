@@ -50,14 +50,14 @@ it("serves health and email sign-in while the chain is unreachable, and the top 
   expect(await (await worker.mf.dispatchFetch(`${ORIGIN}/api/auth/providers`)).json()).toEqual({ providers: [] });
   const methods = await worker.mf.dispatchFetch(`${ORIGIN}/api/shop/payment-methods`);
   expect(methods.status).toBe(200);
-  expect(await methods.json()).toMatchObject({ evm: null, solana: null, stripe: null });
+  expect(await methods.json()).toMatchObject({ evm: null, stripe: null, layerswap: null });
   const client = createIdentityClient({
     apiUrl: `${ORIGIN}/api`,
     fetch: (input, init) => worker.mf.dispatchFetch(String(input), init as never) as unknown as Promise<Response>,
   });
-  expect(await client.shopPaymentMethods()).toMatchObject({ evm: null, solana: null, stripe: null });
+  expect(await client.shopPaymentMethods()).toMatchObject({ evm: null, stripe: null, layerswap: null });
   await expect(
-    client.quoteExternalPayment({ chainId: "0x1", gameId: 1, fragments: 500, rail: "evm", token: "usdc" }),
+    client.quoteExternalPayment({ chainId: "0x1", gameId: 1, fragments: 500, rail: "evm", token: "lords" }),
   ).rejects.toMatchObject({
     status: 403,
   });

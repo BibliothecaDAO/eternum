@@ -4,7 +4,7 @@ import { AudioManager } from "@/audio/core/AudioManager";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeFacts, useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { useNativeFacts, useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { useAllInFlight, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -25,7 +25,7 @@ import {
   resolveUseSimpleCost,
 } from "@bibliothecadao/eternum";
 import { resolveConstructionBuildability } from "@bibliothecadao/eternum/automation";
-import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
   BUILDINGS_CENTER,
   BuildingType,
@@ -35,7 +35,7 @@ import {
   getHexDistance,
   type HexPosition,
 } from "@bibliothecadao/types";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { realmShortfall, realmWait } from "@/ui/design-system/kit/reasons";
 import { realmPerHour } from "../hud/army-order";
@@ -43,7 +43,7 @@ import { realmPerHour } from "../hud/army-order";
 import { FRONTIER_STORES, madeStore, storePriceKind } from "../stores";
 import { BaneFigure } from "../day/bane-mark";
 import { usePartShown } from "../opening/opening-context";
-import { type BuildOption, readBuildOptions } from "./build-options";
+import { type BuildOption, canStillBuild, type ChoosableBuildOption, readBuildOptions } from "./build-options";
 import { disclosedBuildOptions } from "./first-build";
 import { type BuildTile, BuildView } from "./build-view";
 import { buildingIcon, buildingName } from "./building-names";
@@ -66,16 +66,21 @@ const BUILD_MODELS = [
  * the ring the realm's level opens. Anything else is not the build sheet's.
  */
 export const useOpenPlot = (realm: NativeRows["Structure"] | null): HexPosition | null => {
-  const { setup } = useGame();
   const { isMapView } = useQuery();
   const selected = useUIStore((state) => state.selectedBuildingHex);
   const ordersAllowed = useUIStore(canIssueOrders);
-  useNativeRevision(["Building"]);
-  if (isMapView || !ordersAllowed || !realm || !selected || selected.structureId !== safeInteger(realm.entity_id))
-    return null;
-  const plot = { col: selected.innerCol, row: selected.innerRow };
-  return isOpenPlot(setup.store, realm, plot) ? plot : null;
+  const tapped =
+    !isMapView && ordersAllowed && realm && selected?.structureId === safeInteger(realm.entity_id) ? selected : null;
+  const select = useCallback(
+    (store: NativeFactStore) =>
+      realm !== null && tapped !== null && isOpenPlot(store, realm, { col: tapped.innerCol, row: tapped.innerRow }),
+    [realm, tapped],
+  );
+  const open = useNativeSelection(OPEN_PLOT_MODELS, select);
+  return open && tapped ? { col: tapped.innerCol, row: tapped.innerRow } : null;
 };
+
+const OPEN_PLOT_MODELS = ["Building"] as const;
 
 const CASTLE_PLOT: HexPosition = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
 
@@ -135,12 +140,13 @@ export const BuildSheet = ({
     [realm, facts, tick, useSimpleCost, listOpen],
   );
   const [picked, setPicked] = useState<BuildingType | null>(null);
-  const indexOf = (category: BuildingType | null) =>
-    options?.findIndex((candidate) => candidate.category === category) ?? -1;
   const firstBuild = useUIStore((state) => state.firstBuild);
   const sent = useInFlight("plot", plotKey(realmId, plot));
-  const chosen = indexOf(picked ?? sent?.type ?? firstBuild);
-  const option = options?.[chosen];
+  const wanted = picked ?? sent?.type ?? firstBuild;
+  const option = options?.find(
+    (candidate): candidate is ChoosableBuildOption => candidate.category === wanted && canStillBuild(candidate),
+  );
+  const chosen = option ? (options?.indexOf(option) ?? -1) : -1;
   const sending = sent !== undefined;
   const mode = useGameModeConfig();
   const names = usePlayerNames();
@@ -158,7 +164,7 @@ export const BuildSheet = ({
    * The sheet closes as the building leaves, if it still shows this plot; its ghost stays on the plot until the
    * build's own outcome.
    */
-  const build = async (option: BuildOption) => {
+  const build = async (option: ChoosableBuildOption) => {
     AudioManager.getInstance().play("ui.build_place");
     try {
       await sendBuilding({
@@ -175,8 +181,7 @@ export const BuildSheet = ({
 
   const held = (resource: number) =>
     knownAmount(getBalance(safeInteger(realm.entity_id), resource, tick, setup.store, realm.game_id).balance);
-  const standing = (option: BuildOption): Refusal | undefined => {
-    if (option.standing === "built") return { reason: { kind: "failed", line: words.oneARealm } };
+  const standing = (option: ChoosableBuildOption): Refusal | undefined => {
     if (option.standing !== "open")
       return { reason: { kind: "failed", line: words.requiresRank(rankName(option.standing.level)) } };
     const shortCost = option.cost.find(({ resource, amount }) => (held(resource) ?? 0) < amount);
@@ -237,7 +242,7 @@ const buildTile = (option: BuildOption, holdings: Holdings): BuildTile => ({
 });
 
 const standingOf = (option: BuildOption, { held, perHour }: Holdings): BuildTile["standing"] => {
-  if (option.standing === "built") return { kind: "built" };
+  if (!canStillBuild(option)) return { kind: "built" };
   if (option.standing !== "open") return { kind: "level", level: option.standing.level, prices: optionPrices(option) };
   const missing = option.cost.find(({ resource, amount }) => (held(resource) ?? 0) < amount);
   const short: Extract<BuildTile["standing"], { kind: "price" }>["short"] = missing

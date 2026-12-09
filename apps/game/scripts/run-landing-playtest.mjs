@@ -8,6 +8,7 @@ import { startClient } from "./client-playtest/client-server.mjs";
 import { createRunOwner } from "./client-playtest/run-owner.mjs";
 import { STEP_SETS } from "./client-playtest/steps.mjs";
 import { allocateRunDirectory } from "./run-client-playtest.mjs";
+import { PANEL_SWEEP_VIEWPORTS } from "./run-panel-sweep.mjs";
 
 export const LANDING_SCENARIOS = [
   "lab-oath-vitriol",
@@ -38,50 +39,58 @@ const VIEWPORTS = ["1920x1080", "390x844"];
 const SCENARIO_VIEWPORTS = {
   "lab-cosmetics": ["1440x900", "390x844"],
   "lab-deep-take": ["1440x900", "384x832"],
+  "lab-region-edge": ["1440x900", "384x832"],
+  "lab-unique-built": ["1440x900", "384x832"],
   "lab-realm-world": ["1440x900", "1920x1080", "390x844"],
   "lab-hud-sheets": ["360x800", "390x844", "768x1024"],
   "lab-share-cards": ["1920x1080"],
 };
 const RENDERER_MODE = "webgpu-force-webgl";
-const DEFAULT_PORT = 4188;
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
 const RUNNER = join(SCRIPTS_DIR, "run-client-playtest.mjs");
 const PANEL_SWEEP_RUNNER = join(SCRIPTS_DIR, "run-panel-sweep.mjs");
+const PANEL_SWEEP = "panel-sweep";
 const DEFAULT_OUT = resolve(SCRIPTS_DIR, "../../../.context/playtest");
 const STOP_GRACE_MS = 5_000;
-const CORES_PER_RUN = 4;
+const CORES_PER_RUN = 2;
 
 export const defaultWidth = (cores = availableParallelism()) => Math.max(1, Math.floor(cores / CORES_PER_RUN));
 
 export function readLandingOptions(argv, callerDir = process.cwd()) {
   const named = [];
-  let port = DEFAULT_PORT;
   let outRoot = DEFAULT_OUT;
   let width = defaultWidth();
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
-    if (argument === "--port") port = Number(argv[++index]);
-    else if (argument === "--out") outRoot = resolve(callerDir, argv[++index]);
+    if (argument === "--out") outRoot = resolve(callerDir, argv[++index]);
     else if (argument === "--width") width = Number(argv[++index]);
     else if (argument.startsWith("--"))
-      throw new Error(`playtest:landing takes scenario names, --port, --out and --width, not ${argument}`);
+      throw new Error(`playtest:landing takes scenario names, --out and --width, not ${argument}`);
     else named.push(argument);
   }
-  if (!Number.isInteger(port) || port < 1) throw new Error("--port must be a port number");
   if (!Number.isInteger(width) || width < 1) throw new Error("--width must be a whole number of runs, at least 1");
   const unknown = named.filter((scenario) => !STEP_SETS[scenario]);
   if (unknown.length > 0) throw new Error(`no playtest step list is named ${unknown.join(", ")}`);
-  return { scenarios: named.length > 0 ? named : LANDING_SCENARIOS, port, outRoot, width };
+  return { scenarios: named.length > 0 ? named : LANDING_SCENARIOS, outRoot, width };
 }
 
-export const landingRuns = (scenarios, runDir) =>
-  scenarios.flatMap((scenario) =>
+const panelSweepRuns = (runDir) =>
+  PANEL_SWEEP_VIEWPORTS.map((viewport) => ({
+    scenario: PANEL_SWEEP,
+    viewport,
+    out: join(runDir, PANEL_SWEEP, viewport),
+  }));
+
+export const landingRuns = (scenarios, runDir) => [
+  ...(scenarios === LANDING_SCENARIOS ? panelSweepRuns(runDir) : []),
+  ...scenarios.flatMap((scenario) =>
     (SCENARIO_VIEWPORTS[scenario] ?? VIEWPORTS).map((viewport) => ({
       scenario,
       viewport,
       out: join(runDir, scenario, viewport),
     })),
-  );
+  ),
+];
 
 const playOnce = (play, run) =>
   Promise.resolve()
@@ -110,9 +119,19 @@ export function judgeLanding(verdicts) {
   return { failures, status: failed.length === 0 ? 0 : 1 };
 }
 
-export function buildPanelSweepArgs(baseUrl, out) {
-  return [PANEL_SWEEP_RUNNER, "--target", "local", "--base-url", baseUrl, "--out", out];
+export function buildPanelSweepArgs(baseUrl, viewport, out) {
+  return [PANEL_SWEEP_RUNNER, "--target", "local", "--base-url", baseUrl, "--viewports", viewport, "--out", out];
 }
+
+function buildScenarioArgs(baseUrl, scenario, viewport, out) {
+  const playOnce = ["--iterations", "1", "--renderer-modes", RENDERER_MODE];
+  return [RUNNER, "--base-url", baseUrl, "--steps", scenario, "--viewport", viewport, ...playOnce, "--out", out];
+}
+
+const buildRunArgs = (baseUrl, { scenario, viewport, out }) =>
+  scenario === PANEL_SWEEP
+    ? buildPanelSweepArgs(baseUrl, viewport, out)
+    : buildScenarioArgs(baseUrl, scenario, viewport, out);
 
 async function main(argv) {
   const options = readLandingOptions(argv, process.env.INIT_CWD ?? process.cwd());
@@ -122,20 +141,9 @@ async function main(argv) {
   let verdicts = [];
   let stopped = null;
   try {
-    const client = await startClient({ owner, port: options.port, runDir });
-    const play = (run) => playScenario({ owner, client, ...run });
-    const scenarioVerdicts = await playEach(
-      landingRuns(options.scenarios, runDir),
-      options.width,
-      play,
-      () => owner.cancelledBy,
-    );
-    verdicts = [...scenarioVerdicts];
-    if (options.scenarios === LANDING_SCENARIOS && !owner.cancelledBy) {
-      const sweepOut = join(runDir, "panel-sweep");
-      const sweepStatus = await playPanelSweep({ owner, client, out: sweepOut });
-      verdicts.push({ scenario: "panel-sweep", viewport: "1440x900,390x844", out: sweepOut, status: sweepStatus });
-    }
+    const client = await startClient({ owner, runDir });
+    const play = (run) => playRun({ owner, run, args: buildRunArgs(client.baseUrl, run) });
+    verdicts = await playEach(landingRuns(options.scenarios, runDir), options.width, play, () => owner.cancelledBy);
     owner.throwIfCancelled();
   } catch (error) {
     stopped = error.message;
@@ -145,36 +153,7 @@ async function main(argv) {
   writeLandingVerdict({ options, runDir, stopped, verdicts });
 }
 
-function playPanelSweep({ owner, client, out }) {
-  const args = buildPanelSweepArgs(client.baseUrl, out);
-  mkdirSync(out, { recursive: true });
-  const log = openSync(join(out, "run.log"), "w");
-  const startedAt = Date.now();
-  const child = spawn(process.execPath, args, { stdio: ["ignore", log, log] });
-  closeSync(log);
-  const exited = new Promise((resolveExit) => child.once("exit", (code) => resolveExit(code ?? 1))).then((status) => {
-    console.log(`panel-sweep at 1440x900,390x844: exit ${status} in ${Math.round((Date.now() - startedAt) / 1000)} s`);
-    return status;
-  });
-  const stop = () => {
-    if (child.exitCode !== null || child.signalCode !== null) return exited;
-    const grace = AbortSignal.timeout(STOP_GRACE_MS);
-    const kill = () => child.kill("SIGKILL");
-    grace.addEventListener("abort", kill, { once: true });
-    child.kill("SIGTERM");
-    return exited.finally(() => grace.removeEventListener("abort", kill));
-  };
-  const release = owner.adopt("playtest panel-sweep", stop);
-  const withdraw = owner.onCancel(() => void stop());
-  return exited.finally(() => {
-    withdraw();
-    void release();
-  });
-}
-
-function playScenario({ owner, client, scenario, viewport, out }) {
-  const args = [RUNNER, "--base-url", client.baseUrl, "--steps", scenario, "--viewport", viewport];
-  args.push("--iterations", "1", "--renderer-modes", RENDERER_MODE, "--out", out);
+function playRun({ owner, run: { scenario, viewport, out }, args }) {
   mkdirSync(out, { recursive: true });
   const log = openSync(join(out, "run.log"), "w");
   const startedAt = Date.now();

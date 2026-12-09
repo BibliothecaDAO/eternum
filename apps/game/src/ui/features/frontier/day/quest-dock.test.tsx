@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GameProvider } from "@/hooks/context/game-context";
 import { chainOf } from "@/testing/frontier/facts";
-import { questScenario } from "@/testing/frontier/quest-scenario";
+import { questScenario } from "@/lab/game/quest-scenario";
 import { dayAtIndex, readDailyQuest, ResourceManager } from "@bibliothecadao/eternum";
 import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
 import {
@@ -21,7 +21,6 @@ import {
 import { nativeBaneConstants, nativeQuestConstants, safeInteger } from "@bibliothecadao/eternum/game-client";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { useBaneToday } from "./bane-face";
-import { BaneMedallion } from "./bane-medallion";
 import { QuestDock } from "./quest-dock";
 import { DailyQuestChip } from "../hud/daily-quest-chip";
 import { dayQuestFace } from "./day-quest-face";
@@ -295,12 +294,16 @@ describe("bane collection", () => {
     expect(host.textContent).toBe("none");
   });
 
-  it("counts on the bane's medallion the players who did it against those it needs, its ring filled by that share, and shows none once broken", () => {
+  it("wears the bane's painting on the quest orb beside the day's task, its ring filled by the share of players who did their part, counting them once yours is done, and the day's quest once broken", () => {
     const game = worldDay();
-    const medallion = () => host.querySelector<HTMLElement>("[data-medallion]");
-    game.drawWith(<BaneMedallion realm={game.realm()} size="lg" />);
-    expect(medallion()?.textContent).toBe(words.dayBanner.fraction(0, 2));
-    expect(medallion()?.querySelector("[data-fill-share]")?.getAttribute("data-fill-share")).toBe("0");
+    const orb = () => host.querySelector<HTMLElement>("[data-daily-quest-chip]")!;
+    const quorum = () => orb().querySelector("[data-quorum]")?.textContent;
+    game.drawWith(<DailyQuestChip realm={game.realm()} />);
+    const quest = dayQuestFace(readDailyQuest(game.store, 1, 7, clock.now)!.reading.known!.quest.id);
+    expect(orb().querySelector(".frontier-quest-orb__name")?.textContent).toBe(quest.name);
+    expect(orb().querySelector("[data-icon]")?.getAttribute("data-icon")).toBe("bane-world");
+    expect(quorum()).toBe(words.dayBanner.fraction(0, 2));
+    expect(orb().querySelector("[data-fill-share]")?.getAttribute("data-fill-share")).toBe("0");
     act(() =>
       game.store.applyFacts([
         {
@@ -310,10 +313,12 @@ describe("bane collection", () => {
         },
       ]),
     );
-    expect(medallion()?.textContent).toBe(words.dayBanner.fraction(1, 2));
-    expect(medallion()?.querySelector("[data-fill-share]")?.getAttribute("data-fill-share")).toBe("50");
+    expect(quorum()).toBe(words.dayBanner.fraction(1, 2));
+    expect(orb().querySelector("[data-fill-share]")?.getAttribute("data-fill-share")).toBe("50");
+    expect(host.querySelectorAll("[data-icon='bane-world']")).toHaveLength(1);
     act(game.win);
-    expect(medallion()).toBeNull();
+    expect(orb().querySelector("[data-icon]")?.getAttribute("data-icon")).not.toBe("bane-world");
+    expect(quorum()).toBeUndefined();
   });
 
   it("shows what a world bane cuts and how far the Aspect is from breaking it, with no time left", () => {
@@ -352,7 +357,7 @@ describe("bane collection", () => {
         const game = fixture();
         const chip = () => host.querySelector("[data-daily-quest-chip]");
         const badges = () =>
-          [...host.querySelectorAll("[data-daily-quest-chip] .frontier-quest-orb__count")].map((badge) =>
+          [...host.querySelectorAll("[data-daily-quest-chip] [data-orb-badge]")].map((badge) =>
             badge.hasAttribute("data-settled")
               ? badge.querySelector("[data-icon]")?.getAttribute("data-icon")
               : badge.textContent,
@@ -472,7 +477,7 @@ describe("bane collection", () => {
     const game = worldDay(3);
     const chip = () => host.querySelector<HTMLElement>("[data-daily-quest-chip]")!;
     const badge = () => {
-      const count = host.querySelector(".frontier-quest-orb__count");
+      const count = host.querySelector("[data-orb-badge]");
       return count?.hasAttribute("data-settled")
         ? count.querySelector("[data-icon]")?.getAttribute("data-icon")
         : count?.textContent;
@@ -492,15 +497,15 @@ describe("bane collection", () => {
     game.drawWith(<DailyQuestChip realm={game.realm()} />);
     expect(chip().getAttribute("data-standing")).toBe("bane");
     expect(chip().style.getPropertyValue("--standing")).toBe(QUEST_TONES[QUEST_STANDINGS.bane.tone]);
-    expect(host.querySelector<HTMLElement>(".frontier-quest-orb__share > i")?.style.width).toBe("50%");
     expect(badge()).toBe(words.dayBanner.fraction(1250, 2500));
+    expect(chip().querySelector("[data-fill-share]")?.getAttribute("data-fill-share")).toBe("0");
 
     progress(2500, 1);
     expect(chip().getAttribute("data-standing")).toBe("bane-held");
     expect(chip().style.getPropertyValue("--standing")).toBe(QUEST_TONES[QUEST_STANDINGS["bane-held"].tone]);
     expect(badge()).toBe(words.dayBanner.fraction(0, 2));
     expect(chip().querySelector("[data-fill-share]")?.getAttribute("data-fill-share")).toBe("0");
-    expect(host.querySelector('.frontier-quest-orb__count [data-icon="people"]')).not.toBeNull();
+    expect(host.querySelector('[data-orb-badge] [data-icon="people"]')).not.toBeNull();
     expect(host.querySelector("[data-daily-quest-chip] [data-aspect-mark]")).toBeNull();
 
     act(game.win);

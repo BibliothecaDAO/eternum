@@ -2,7 +2,7 @@ import { TroopType } from "@bibliothecadao/types";
 import { describe, expect, it, vi } from "vitest";
 import { buildStoryEventPresentation } from "../../../packages/core/src/systems/story-event-formatter";
 import { HistoryStore } from "./history-store";
-import { manifest } from "./native/fixtures";
+import { manifest, savedCheckpoint } from "./native/fixtures";
 import { NativeDecoder } from "./native/decoder";
 import releaseArchive from "./native/release-definitions.json";
 import { WorldFold } from "./world-fold";
@@ -151,7 +151,7 @@ describe("a history page's completeness marker", () => {
 
     const decoder = new NativeDecoder(manifest);
     const fold = new WorldFold(decoder.registry);
-    const baseCheckpoint = fold.checkpoint();
+    const baseCheckpoint = await savedCheckpoint(fold);
     const explorerModel = baseCheckpoint.models.find((entry) => entry.model === "ExplorerTroops")!;
     explorerModel.rows.push({
       entity_id: "0x7",

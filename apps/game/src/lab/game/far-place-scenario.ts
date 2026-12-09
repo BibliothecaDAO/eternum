@@ -3,7 +3,7 @@ import { entityHomeNamespace, expeditionRealmSite, getEntityName, readExpedition
 import { GLOBAL_CHAT_CHANNEL_ID } from "@bibliothecadao/types";
 
 import { LAB_GAME, type LabFact, type LabScenario } from "@/testing/frontier/facts";
-import { armyDay } from "../../testing/frontier/spire-scenario";
+import { armyDay } from "./spire-scenario";
 import { NEIGHBOUR, NEIGHBOUR_REALM, visitScenario } from "./visit-scenario";
 
 /**

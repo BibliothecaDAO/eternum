@@ -1,7 +1,7 @@
 import schemaJson from "../../../../contracts/l3/world-native/schema/schema.json";
 import setFixture from "../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import { WorldFold } from "../world-fold";
-import type { DecodedRecord, RpcEvent, RpcReceipt } from "../types";
+import type { DecodedRecord, FoldCheckpoint, RpcEvent, RpcReceipt } from "../types";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { decodeMembers, encodeMembers } from "./serde";
 import { CairoCustomEnum } from "starknet";
@@ -54,6 +54,17 @@ export const raw = (event: RpcEvent) => ({
   transaction_index: 0,
   event_index: 0,
 });
+export const savedCheckpoint = async (fold: WorldFold): Promise<FoldCheckpoint> => {
+  const saved = JSON.parse(await fold.checkpointJson(async () => {})) as FoldCheckpoint;
+  return {
+    ...saved,
+    models: saved.models.map(({ model, rows }) => ({
+      model,
+      rows: [...rows].sort((left, right) => (left.entity_id < right.entity_id ? -1 : 1)),
+    })),
+  };
+};
+
 export const setup = (definitions?: ReleaseDefinitions) => {
   const decoder = new NativeDecoder(manifest);
   return { decoder, fold: new WorldFold(decoder.registry), native: new NativeIngestion(decoder, definitions) };

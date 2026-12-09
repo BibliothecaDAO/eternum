@@ -6,7 +6,7 @@ import { aspectVariables } from "@/tokens";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 
-import { HudButton, HudMeter } from "./hud-elements";
+import { HudButton, HudIconButton, HudMeter } from "./hud-elements";
 import { words } from "./words";
 
 export const QUEST_TONES = {
@@ -107,8 +107,8 @@ export const HudQuestControl = ({ onClick, children }: { onClick: () => void; ch
   </button>
 );
 
-export const HudQuestOk = ({ onClose }: { onClose: () => void }) => (
-  <HudQuestControl onClick={onClose}>{words.ok}</HudQuestControl>
+export const HudQuestClose = ({ onClose }: { onClose: () => void }) => (
+  <HudIconButton icon="close" label={words.close} kind="quiet" size="sm" onClick={onClose} />
 );
 
 export const HudQuestRibbon = ({ label, children }: { label: string; children: ReactNode }) => (
@@ -118,7 +118,7 @@ export const HudQuestRibbon = ({ label, children }: { label: string; children: R
 );
 
 export const HudQuestLine = ({ end, children }: { end?: ReactNode; children: ReactNode }) => (
-  <span className="ui-quest__row">
+  <span className="ui-quest__row" data-quest-line="">
     <span className="ui-quest__line" data-quest-objective>
       {children}
     </span>

@@ -545,9 +545,6 @@ a.ui-button {
 .ui-dial[data-tone="good"] .ui-dial__fill {
   stroke: var(--hud-good);
 }
-.ui-dial[data-tone="bane"] .ui-dial__fill {
-  stroke: var(--hud-bane);
-}
 .ui-medallion {
   --medallion-tone: var(--hud-line-strong);
   --medallion-size: 46px;
@@ -562,9 +559,6 @@ a.ui-button {
 }
 .ui-medallion[data-tone="good"] {
   --medallion-tone: var(--hud-good);
-}
-.ui-medallion[data-tone="bane"] {
-  --medallion-tone: var(--hud-bane);
 }
 .ui-medallion[data-tone="calm"] {
   --medallion-tone: rgb(var(--hud-gold));
@@ -2887,7 +2881,7 @@ button.ui-card__choose:disabled {
   border-right: 1.5px solid var(--quest-tone);
 }
 .ui-quest[data-layout="phone"] .ui-quest__picture {
-  flex-basis: 68px;
+  flex-basis: 56px;
 }
 .ui-quest__painting {
   position: absolute;
@@ -2911,12 +2905,16 @@ button.ui-card__choose:disabled {
   box-shadow: var(--hud-shadow-panel);
 }
 .ui-quest__body {
-  display: flex;
+  display: grid;
   flex: 1;
   min-width: 0;
-  flex-direction: column;
-  gap: 4px;
-  padding: 0 14px 8px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  gap: 2px 8px;
+  padding: 0 14px 6px;
+}
+.ui-quest__body > * {
+  grid-column: 1 / -1;
 }
 .ui-quest[data-layout="phone"] .ui-quest__body {
   gap: 4px;
@@ -2928,7 +2926,7 @@ button.ui-card__choose:disabled {
   justify-content: space-between;
   gap: 8px;
   margin: 0 -14px 2px;
-  padding: 6px 14px;
+  padding: 3px 14px;
   background: linear-gradient(
     90deg,
     color-mix(in srgb, var(--quest-tone) 60%, black) 0%,
@@ -2939,7 +2937,7 @@ button.ui-card__choose:disabled {
 }
 .ui-quest[data-layout="phone"] .ui-quest__head {
   margin: 0 -10px 2px;
-  padding: 5px 10px;
+  padding: 3px 10px;
 }
 .ui-quest__heading {
   display: flex;
@@ -3030,8 +3028,25 @@ button.ui-card__choose:disabled {
 .ui-quest__rewards > [data-spent] {
   visibility: hidden;
 }
+.ui-quest__row[data-quest-line] {
+  order: 1;
+  grid-column: 1;
+  min-height: 22px;
+}
 .ui-quest__row[data-quest-track] {
-  min-height: 28px;
+  display: contents;
+}
+.ui-quest__row[data-quest-track] > .ui-quest__count {
+  order: 2;
+  grid-column: 2;
+}
+.ui-quest__row[data-quest-track] > :is(.ui-meter, .ui-quest__warning) {
+  order: 3;
+  grid-column: 1 / -1;
+}
+.ui-quest__row[data-quest-rewards] {
+  order: 4;
+  min-height: 24px;
 }
 .ui-quest__row .ui-meter > i {
   background: var(--quest-tone);

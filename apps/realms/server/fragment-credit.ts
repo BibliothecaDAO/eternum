@@ -1,16 +1,9 @@
-import {
-  isShopRelayRefusal,
-  SEASON_THANKS,
-  seasonThanksCredits,
-  type SeasonThanksCreditOf,
-} from "@realms-world/identity";
+import { isShopRelayRefusal } from "@realms-world/identity";
 
 import type { IdentityEnv } from "./env";
 import { json } from "./http";
 import {
-  isOperatorCreditDone,
   readCreditBody,
-  readCreditTarget,
   readJsonBody,
   recordOperatorCredit,
   relayBodyOf,
@@ -66,7 +59,6 @@ export async function handleOperatorCredit(
   credit: string,
   now: () => number,
 ): Promise<Response> {
-  if (request.method === "POST" && credit === SEASON_THANKS_CREDIT) return sendSeasonThanks(request, env, now);
   if (request.method !== "POST" || !Object.hasOwn(OPERATOR_CREDITS, credit)) return json({ error: "not_found" }, 404);
   const operation = OPERATOR_CREDITS[credit as keyof typeof OPERATOR_CREDITS];
   const raw = await readJsonBody(request);
@@ -77,37 +69,6 @@ export async function handleOperatorCredit(
     await recordOperatorCredit(env.DB, recordOf(credit as keyof typeof RECORDED_CREDITS, body, raw), now(), "done");
   return response;
 }
-
-const SEASON_THANKS_CREDIT = "season-thanks";
-
-async function sendSeasonThanks(
-  request: Request,
-  env: Pick<IdentityEnv, "VALUE_RELAY" | "DB">,
-  now: () => number,
-): Promise<Response> {
-  const player = readCreditTarget(await readJsonBody(request));
-  if (!player) return json({ error: "invalid_operator_credit" }, 400);
-  const credits = seasonThanksCredits(player);
-  for (const credit of credits) {
-    if (await isOperatorCreditDone(env.DB, { ...credit.body, kind: credit.kind })) continue;
-    const response = await relayResponse(() => env.VALUE_RELAY[OPERATOR_CREDITS[credit.kind]](credit.body));
-    if (!response.ok) return response;
-    await recordOperatorCredit(env.DB, seasonThanksRecordOf(credit), now(), "done");
-  }
-  return json({ credited: credits.map(({ body }) => body.id) });
-}
-
-const seasonThanksRecordOf = ({ kind, body }: SeasonThanksCreditOf) => ({
-  id: body.id,
-  realmsId: body.realmsId,
-  chainId: body.chainId,
-  gameId: body.gameId,
-  kind,
-  amount: "amount" in body ? body.amount : null,
-  packId: "packId" in body ? body.packId : null,
-  codeKind: null,
-  label: SEASON_THANKS.label,
-});
 
 const recordOf = (
   credit: keyof typeof RECORDED_CREDITS,
@@ -126,18 +87,18 @@ const recordOf = (
 
 export const creditFragmentsOf =
   (env: Pick<IdentityEnv, "VALUE_RELAY">) =>
-  (credit: FragmentCredit): Promise<Response> =>
-    relayResponse(() => env.VALUE_RELAY.creditFragments(credit));
+  ({ chainId, gameId, realmsId, id, amount }: FragmentCredit): Promise<Response> =>
+    relayResponse(() => env.VALUE_RELAY.creditFragments({ chainId, gameId, realmsId, id, amount }));
 
 export const creditPackOf =
   (env: Pick<IdentityEnv, "VALUE_RELAY">) =>
-  (credit: PackCredit): Promise<Response> =>
-    relayResponse(() => env.VALUE_RELAY.creditPack(credit));
+  ({ chainId, gameId, realmsId, id, packId }: PackCredit): Promise<Response> =>
+    relayResponse(() => env.VALUE_RELAY.creditPack({ chainId, gameId, realmsId, id, packId }));
 
 export const grantDirectSealOf =
   (env: Pick<IdentityEnv, "VALUE_RELAY">) =>
-  (grant: DirectSealGrant): Promise<Response> =>
-    relayResponse(() => env.VALUE_RELAY.grantDirectSeal(grant));
+  ({ chainId, gameId, realmsId, id }: DirectSealGrant): Promise<Response> =>
+    relayResponse(() => env.VALUE_RELAY.grantDirectSeal({ chainId, gameId, realmsId, id }));
 
 async function relayResponse(answer: () => Promise<RelayAnswer>): Promise<Response> {
   const result = await answer().catch(() => ({ error: { status: 503, code: "value_service_unavailable" } }));

@@ -1,6 +1,8 @@
 import {
   encodeChainName,
   environmentL2,
+  JsonRpcRefusal,
+  jsonRpcCall,
   TRANSFER_SELECTOR,
   type PaymentEvent,
   type PaymentReceipt,
@@ -138,15 +140,8 @@ export const isPaymentPendingOnL2 = async (env: L2Environment, transactionHash: 
   return status.finality_status !== "REJECTED" && status.execution_status !== "REJECTED";
 };
 
-const l2Call = async <T>(env: L2Environment, method: string, params: Record<string, unknown>): Promise<T | null> => {
-  const response = await fetchIdentityRpc(identityL2Configuration(env).rpcUrl, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+const l2Call = <T>(env: L2Environment, method: string, params: Record<string, unknown>): Promise<T | null> =>
+  jsonRpcCall<T>(identityL2Configuration(env).rpcUrl, method, params).catch((error: unknown) => {
+    if (error instanceof JsonRpcRefusal && error.code === TRANSACTION_NOT_FOUND) return null;
+    throw error;
   });
-  if (!response.ok) throw new Error(`identity_l2_${response.status}`);
-  const body = (await response.json()) as { result?: T; error?: { code?: number } };
-  if (body.error?.code === TRANSACTION_NOT_FOUND) return null;
-  if (body.result === undefined) throw new Error(`identity_l2_error_${body.error?.code ?? "unknown"}`);
-  return body.result;
-};

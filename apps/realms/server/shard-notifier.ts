@@ -10,6 +10,7 @@ import {
   type StoryEventScope,
 } from "@bibliothecadao/eternum/game-sync";
 import { dayOf } from "@bibliothecadao/eternum/expeditions";
+import { backoff } from "@bibliothecadao/types";
 import {
   buildArmyRestedNotification,
   buildSiteVulnerableNotification,
@@ -328,7 +329,7 @@ export class ShardNotifier extends DurableObject<Record<string, unknown>> {
           await this.ctx.storage.put(siteWatchKey(watch), {
             ...watch,
             attempts,
-            dueAt: now + backoffMs(attempts - 1, POLL_MS),
+            dueAt: now + backoff(attempts - 1, POLL_MS, MAX_RETRY_SPACING_MS),
           });
       }
     }
@@ -661,17 +662,15 @@ const latest = (watches: RestWatch[]) => watches.reduce((last, watch) => (watch.
  * alert lives; one whose next attempt would fall past its life has expired.
  */
 const retryOrExpire = (entry: OutboxEntry, now: number): Delivery => {
-  const dueAt = now + Math.min(backoffMs(entry.attempts, POLL_MS), MAX_RETRY_SPACING_MS);
+  const dueAt = now + backoff(entry.attempts, POLL_MS, MAX_RETRY_SPACING_MS);
   return dueAt < entry.envelope.notification.expiresAt
     ? { next: { ...entry, attempts: entry.attempts + 1, dueAt } }
     : { ended: "expired" };
 };
 
-const backoffMs = (attempts: number, pollMs: number) => 2 ** attempts * pollMs;
-
 /** A watch wakes at its army's full time; after each failed read it wakes later, by the delivery backoff, from then. */
 const wakeAt = (watch: RestWatch, pollMs: number) =>
-  watch.fullAt + (watch.attempts === 0 ? 0 : backoffMs(watch.attempts - 1, pollMs));
+  watch.fullAt + (watch.attempts === 0 ? 0 : backoff(watch.attempts - 1, pollMs, MAX_RETRY_SPACING_MS));
 
 /** Runs one stage of the alarm; a failure is logged with its shard and stage, and returns undefined. */
 const runStage = async <T>(shard: WatchedShard, stage: string, run: () => Promise<T>): Promise<T | undefined> => {

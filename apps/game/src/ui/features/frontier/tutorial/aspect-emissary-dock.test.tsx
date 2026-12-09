@@ -26,8 +26,10 @@ afterEach(() => {
   host.remove();
 });
 
-const okOf = (root: ParentNode) =>
-  [...root.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === words.ok) ?? null;
+const closeOf = (root: ParentNode) =>
+  [...root.querySelectorAll<HTMLButtonElement>("button")].find(
+    (button) => button.getAttribute("aria-label") === words.close,
+  ) ?? null;
 
 describe("AspectEmissaryDock", () => {
   it("gives every Aspect its own shipped emissary portrait across all facet delivery sizes", () => {
@@ -69,7 +71,7 @@ describe("AspectEmissaryDock", () => {
     expect(portrait?.getAttribute("src")).toBe("/icons/facets/256/emissary-luminary.webp");
     expect(host.querySelector('[data-aspect-mark="2"]')).not.toBeNull();
 
-    act(() => okOf(host)!.click());
+    act(() => closeOf(host)!.click());
     expect(onDismiss).toHaveBeenCalledTimes(1);
 
     const pressSkip = () =>
@@ -81,7 +83,7 @@ describe("AspectEmissaryDock", () => {
     pressSkip();
     expect(onSkipAll).not.toHaveBeenCalled();
     expect(dock?.textContent).toContain(words.opening.skipFinal);
-    expect(okOf(host)).toBeNull();
+    expect(closeOf(host)).toBeNull();
     expect(host.querySelector(".emissary-dock__action")).toBeNull();
 
     act(() =>
@@ -199,7 +201,7 @@ describe("AspectEmissaryDock", () => {
       [...host.querySelectorAll("button")].find((button) => button.textContent === words.opening.skipTutorial),
     ).toBeUndefined();
 
-    act(() => okOf(host)!.click());
+    act(() => closeOf(host)!.click());
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
@@ -257,7 +259,7 @@ describe("AspectEmissaryDock", () => {
     expect(dock.querySelector("[data-quest-objective]")?.textContent).toBe(words.opening.completed.barracks.line);
     expect(dock.querySelector("[data-quest-check]")?.getAttribute("aria-label")).toBe(words.opening.completedLabel);
     expect(dock.querySelector(".emissary-dock__action")).toBeNull();
-    act(() => okOf(dock)!.click());
+    act(() => closeOf(dock)!.click());
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
@@ -328,7 +330,7 @@ describe("AspectEmissaryDock", () => {
     expect(dock().dataset.tutorialForm).toBe("strip");
     expect(dock().textContent).toContain(words.opening.titles.barracks());
     expect(dock().textContent).toContain(words.opening.inSheet.barracks(OPENING_RULES));
-    expect(okOf(dock())).toBeNull();
+    expect(closeOf(dock())).toBeNull();
 
     press(words.opening.skipTutorial);
     expect(dock().textContent).toContain(words.opening.skipFinal);
@@ -381,12 +383,12 @@ describe("AspectEmissaryDock", () => {
     try {
       const overSheet = renderOverSheet("barracks", words.build, "phone", "completed");
       expect(overSheet.dock().dataset.tutorialForm).toBe("strip");
-      press(words.ok);
+      press(words.close);
       expect(overSheet.onDismiss).toHaveBeenCalledTimes(1);
 
       const { dock, onDismiss } = renderOverSheet("barracks", null, "phone", "completed");
       expect(dock().dataset.tutorialForm).toBe("card");
-      expect(okOf(dock())).not.toBeNull();
+      expect(closeOf(dock())).not.toBeNull();
       act(() => watched.find(({ element }) => element === dock())!.seen([{ isIntersecting: true }]));
       act(() => vi.advanceTimersByTime(6_000));
       expect(onDismiss).toHaveBeenCalledTimes(1);
@@ -415,7 +417,7 @@ describe("AspectEmissaryDock", () => {
           const where = `${layout} over ${sheet ?? "no sheet"}`;
           expect(dock().dataset.tutorialForm, where).not.toBe("reminder");
           expect(dock().textContent, where).toContain(done.title);
-          act(() => okOf(dock())!.click());
+          act(() => closeOf(dock())!.click());
           expect(onDismiss, where).toHaveBeenCalledTimes(1);
         }
       }
@@ -424,7 +426,7 @@ describe("AspectEmissaryDock", () => {
 
   it("closes the lesson from the reminder's OK", () => {
     const { onDismiss } = renderOverSheet("deploy", words.settingsWord);
-    press(words.ok);
+    press(words.close);
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 

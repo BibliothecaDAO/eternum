@@ -3,9 +3,9 @@ import { nativeBaneConstants, type NativeFactStore } from "@bibliothecadao/etern
 import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
-import { withWorldBane } from "@/testing/frontier/bane-scenario";
-import { spireScenario } from "@/testing/frontier/spire-scenario";
-import { staminaScenario } from "@/testing/frontier/stamina-scenario";
+import { withWorldBane } from "@/lab/game/bane-scenario";
+import { spireScenario } from "@/lab/game/spire-scenario";
+import { staminaScenario } from "@/lab/game/stamina-scenario";
 import { asEmpire } from "./reinforce-scenario";
 
 const DEPLOY_STOCK = 999_999n;

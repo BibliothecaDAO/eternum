@@ -131,6 +131,16 @@ the desktop and a phone's viewport, both as this machine runs them (a phone's ow
 runs each, the time from a click on Season to every row drawn, the frame Herald's refresh lands in, and a scroll's
 frames, with the machine's load beside each and a summary of each field and device (median and range).
 
+`prove:app <base-url> <out-dir> landing` shoots Play and the Season tab on a Galaxy S22+ (384×832) and a 1440×900
+desktop, best (`season-running`) and worst (`season-crowded` with 1,000 players: a Bane on every Aspect), each once the
+race has drawn, with the page's word count; then presses the What's new book beside the season day and shoots the card
+it opens. Each Aspect card's Triumph and Bane chips and the altar ring round its mark open their line on a tap; the
+race's goal stands once on the race.
+
+`prove:app <base-url> <out-dir> quest` shoots every state of the kit's quest panel (`/lab/kit`: the day's quest, a bane,
+a lesson and a Triumph) cropped to its card on a Galaxy S22+ and a 1440×900 desktop, records each card's height, and
+fails a card with a part outside it or over another.
+
 `prove:app <base-url> <out-dir> phone` plays every surface that had a Back link or a row arrow as a phone: 390×844 with
 touch and an iPhone's safe area (47 px notch, 34 px home indicator) through DevTools. It checks no Back control and
 nothing a finger aims at in the notch or over the home indicator; a page left by the system back; a sheet closed by a
@@ -939,16 +949,16 @@ of the read's reach; `day-later-quiet`'s player did not play day 2; `day-later-s
 2, and is offered day 1; `day-later-played-on`'s player played on in day 3, as on prod, before this device opened;
 `day-turn-asleep` opens a minute before the end for a phone's tab to sleep through it; `season-opens` opens 30 s before
 the season's first day, the player's realm founded and on no site until day 1's turn brings it in.
-`pnpm --dir apps/game playtest --port <port> --steps lab-day-turn` (or `lab-day-later`, `lab-day-turn-slow`,
-`lab-day-later-short`) checks the summary's totals and its line, and that Continue brings the camera onto the realm's
-day-3 site; `lab-day-later-quiet` and `lab-day-later-played-on` that the camera gets there with no summary;
-`lab-season-opens` that the map draws before day 1 and its turn brings the camera onto the realm's first site;
-`lab-day-turn-asleep` (`--viewport 390x844`, each renderer mode) puts the tab away through the end and brings it back. A
-reload of a lab game's route (`/g/0x1ab9/...`) plays the same lab game again, its clock going on.
+`pnpm --dir apps/game playtest --steps lab-day-turn` (or `lab-day-later`, `lab-day-turn-slow`, `lab-day-later-short`)
+checks the summary's totals and its line, and that Continue brings the camera onto the realm's day-3 site;
+`lab-day-later-quiet` and `lab-day-later-played-on` that the camera gets there with no summary; `lab-season-opens` that
+the map draws before day 1 and its turn brings the camera onto the realm's first site; `lab-day-turn-asleep`
+(`--viewport 390x844`, each renderer mode) puts the tab away through the end and brings it back. A reload of a lab
+game's route (`/g/0x1ab9/...`) plays the same lab game again, its clock going on.
 
 `/lab/day-end` turns the day with the same rollover (`watchDayTurn`) on a lab clock over the game's Frontier day facts,
 and plays the same moment, screen and card on lab land (`case=ordinary|together|late-block|later`; a narrow window plays
-the phone); `pnpm --dir apps/game prove:day-end --port 4199 --out <fresh-dir>` proves every case on the GPU.
+the phone); `pnpm --dir apps/game prove:day-end --out <fresh-dir>` proves every case on the GPU.
 
 ## Cleared Frontier sites
 
@@ -1027,15 +1037,18 @@ quoted across available payment rails (Starknet LORDS, Stripe, EVM, Solana) and 
 checkout shows its art, name, price and **You get** list above **Pay with**, three methods at most: **Card** (the card
 glyph beside the official Apple Pay and Google Pay marks, each kept clear of the next), **Starknet wallet**, and
 **Another wallet** (one mark and one caption name per Layerswap wallet family, EVM & Solana, `[data-rail="wallet"]`),
-which after **Pay** asks to **Choose wallet** (`[data-other-wallet-connect]`, one Privy picker for both chains) and then
-pays on the connected wallet's chain, through Layerswap where the server offers that family; the Starknet method lists
-the wallets it pays from, each with its address (what it holds shows per token after Pay), the Realms wallet first and
-the linked payout wallet only when the account has one; while a payment is confirming or delivering, the drawer says it
-is safe to close. On delivery the purchase opens over the screen, each item landing as a card (a gift instead shows the
-code it wrote, with **Copy code** and **Share link**), and **Collect** (a gift's **Done**) closes the drawer back to the
-open shop. Web checkout obeys `allowsWebCheckout()` (hidden in store shells). Lab: `/lab/app/fragments/shop` and
-`/lab/game?scenario=shop`; stills: `pnpm --dir apps/game prove:app <base-url> <out-dir> opening` (`fragments-packs`,
-`fragments-pay`, desktop and phone); the in-game store and checkout, step by step on a Galaxy S22+ and a desktop:
+whose **Pay** opens one Privy picker for both chains at once (closed without a wallet, it leaves **Choose wallet**,
+`[data-other-wallet-connect]`), then lists every token the connected wallet can pay the price with, each with its chain
+and balance (`[data-wallet-pay-option]`, the first that covers chosen), and **Pay** sends the chosen one through
+Layerswap or, for LORDS, straight on Ethereum (each state as a still: `/lab/app/fragments/checkout/wallet/<state>`); the
+Starknet method lists the wallets it pays from, each with its address (what it holds shows per token after Pay), the
+Realms wallet first and the linked payout wallet only when the account has one; while a payment is confirming or
+delivering, the drawer says it is safe to close. On delivery the purchase opens over the screen, each item landing as a
+card (a gift instead shows the code it wrote, with **Copy code** and **Share link**), and **Collect** (a gift's
+**Done**) closes the drawer back to the open shop. Web checkout obeys `allowsWebCheckout()` (hidden in store shells).
+Lab: `/lab/app/fragments/shop` and `/lab/game?scenario=shop`; stills:
+`pnpm --dir apps/game prove:app <base-url> <out-dir> opening` (`fragments-packs`, `fragments-pay`, desktop and phone);
+the in-game store and checkout, step by step on a Galaxy S22+ and a desktop:
 `pnpm --dir apps/game prove:hud <base-url> <out-dir> shop,bag`.
 
 `pnpm --dir apps/game playtest --steps lab-no-lords --iterations 1 --out <evidence>` checks the army panel and HUD.

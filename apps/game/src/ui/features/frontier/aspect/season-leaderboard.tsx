@@ -203,8 +203,8 @@ const AltarRing = ({ aspect, children }: { aspect: SeasonAspect; children: React
       data-altar-charge={aspect.altar.charge}
       style={{ "--charge": share(aspect.altar.charge, aspect.altar.threshold) } as CSSProperties}
       role="img"
-      aria-label={`${words.seasonBoard.altar} ${words.seasonBoard.altarCharge(aspect.altar.charge, aspect.altar.threshold)}`}
-      data-tip={`${words.seasonBoard.altar} ${words.seasonBoard.altarCharge(aspect.altar.charge, aspect.altar.threshold)}`}
+      aria-label={words.seasonBoard.altarLine(aspect.altar.charge, aspect.altar.threshold)}
+      data-tip={words.seasonBoard.altarLine(aspect.altar.charge, aspect.altar.threshold)}
     >
       {children}
     </span>

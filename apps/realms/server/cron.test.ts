@@ -12,7 +12,10 @@ vi.mock("./wallet-changes", () => ({
   deliverWalletNotices: () => Effect.promise(step("notices")),
 }));
 vi.mock("./wallet-notices", () => ({ resendWalletNotices: () => ({}) }));
-vi.mock("./directory", () => ({ superviseNotifiers: step("notifiers") }));
+vi.mock("./directory", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./directory")>()),
+  superviseNotifiers: step("notifiers"),
+}));
 vi.mock("./auth", () => ({ walletChainServicesOf: () => ({ paymaster: { canSponsor: false } }) }));
 vi.mock("./account-deletion", () => ({ finishAccountDeletions: step("deletions") }));
 vi.mock("./seal-codes", () => ({
@@ -28,8 +31,12 @@ vi.mock("./referral-leaders", () => ({
   deliverLeaderGifts: step("leader gifts"),
 }));
 import { identityCronSteps, runCronSteps } from "./cron";
+import { createTestD1 } from "./test-d1";
+import { migrationStatements } from "./workerd-harness";
 
-const cron = () => runCronSteps(identityCronSteps({ ENVIRONMENT: "production" } as IdentityEnv));
+const DB = createTestD1();
+await DB.batch(migrationStatements().map((sql) => DB.prepare(sql)));
+const cron = () => runCronSteps(identityCronSteps({ ENVIRONMENT: "production", DB } as unknown as IdentityEnv));
 const everyStep = [
   "settle",
   "notices",

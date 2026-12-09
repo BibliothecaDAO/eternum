@@ -41,11 +41,14 @@ import { useRealmSkinEquip } from "./realm-skin-equip";
 
 const isRank = (level: number | null): level is RealmLevels => REALM_RANKS.some((rank) => rank === level);
 
+const shownFamiliesOf = (facts: RealmSkinFacts) =>
+  WARDROBE_SKIN_FAMILIES.filter((family) => wardrobeFamilyStanding(family, facts) !== "wallet");
+
 const ownedFamiliesOf = (facts: RealmSkinFacts) =>
-  WARDROBE_SKIN_FAMILIES.filter((family) => wardrobeFamilyStanding(family, facts) === "owned");
+  shownFamiliesOf(facts).filter((family) => wardrobeFamilyStanding(family, facts) === "owned");
 
 const lockedFamiliesOf = (facts: RealmSkinFacts) =>
-  WARDROBE_SKIN_FAMILIES.filter((family) => wardrobeFamilyStanding(family, facts) !== "owned");
+  shownFamiliesOf(facts).filter((family) => wardrobeFamilyStanding(family, facts) !== "owned");
 
 const lockedSubtitleOf = (standing: RealmSkinStanding) => {
   if (standing === "pass") return words.cosmetics.unlockInPass;
@@ -136,7 +139,7 @@ const Wardrobe = ({ standing: { facts, rank, game, realm } }: { standing: Cosmet
           <WardrobeShelf
             shelf="owned"
             title={words.cosmetics.yourSkins}
-            cue={words.cosmetics.unlockedOf(owned.length, WARDROBE_SKIN_FAMILIES.length)}
+            cue={words.cosmetics.unlockedOf(owned.length, shownFamiliesOf(facts).length)}
             families={owned}
             facts={facts}
             rank={cardRank}
@@ -544,7 +547,7 @@ export const RealmCosmeticsShortcut = ({ onOpen }: { onOpen: () => void }) => {
         <Icon name={realmSkinIcon(wornRealmSkin(facts), isRank(rank) ? rank : RealmLevels.Kingdom)} size={56} />
         <span>
           <strong>{words.cosmetics.shortcutTitle}</strong>
-          <span>{words.cosmetics.shortcutLine(unlocked, WARDROBE_SKIN_FAMILIES.length)}</span>
+          <span>{words.cosmetics.shortcutLine(unlocked, shownFamiliesOf(facts).length)}</span>
         </span>
         <AppButton kind="primary" onClick={onOpen}>
           {words.cosmetics.open}

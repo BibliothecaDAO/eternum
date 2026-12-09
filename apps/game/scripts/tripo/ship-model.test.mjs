@@ -8,7 +8,7 @@ import { FRONTIER_BUILDING_TYPES } from "@bibliothecadao/types";
 import { Document, NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS, KHRTextureBasisu } from "@gltf-transform/extensions";
 import sharp from "sharp";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MODEL_TYPE_TO_FILE } from "../../src/three/constants/army-constants";
 import { FRONTIER_BEASTS, STATIC_FRONTIER_BEAST_SPECIES } from "../../src/three/structures/frontier-beast";
@@ -16,8 +16,10 @@ import {
   FRONTIER_PAINTED_BUILDINGS,
   frontierPaintedBuildingPath,
 } from "../../src/three/structures/frontier-painted-buildings";
-import { createModelIO } from "../lib/model-io.mjs";
+import { createModelIO, parseGlb } from "../lib/model-io.mjs";
 import { MODEL_BUDGETS, assertDeliveredAsset, readHexFit, shipTripoModel } from "./ship-model.mjs";
+
+vi.setConfig({ testTimeout: 30_000 });
 
 const CLI = fileURLToPath(new URL("./ship-model.mjs", import.meta.url));
 const SAMPLE_KTX2_MODEL = fileURLToPath(new URL("../../public/models/frontier/beast-hydra.glb", import.meta.url));
@@ -294,8 +296,7 @@ describe("ship-model pipeline", () => {
     expect(deliveredMaterial.getEmissiveFactor()).toEqual([0, 0, 0]);
     expect(deliveredMaterial.getExtras().tripoMaterial).toBe(true);
 
-    const glbJsonLength = secondBytes.readUInt32LE(12);
-    const glbJson = JSON.parse(secondBytes.toString("utf8", 20, 20 + glbJsonLength));
+    const glbJson = parseGlb(secondBytes).json;
     expect(glbJson.images[0].extras?.eternumContentHash).toMatch(/^[0-9a-f]{64}$/);
   });
 

@@ -1,12 +1,12 @@
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
-import { useGame } from "@/hooks/context/game-context";
+import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { FrontierAspectPage } from "@/ui/features/frontier/aspect/aspect-page";
 import { getActiveGame } from "@/runtime/world";
 import { AppButton, AppIconButton } from "@/ui/design-system/kit/app-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { useFrontierBoard, useSeasonViewer } from "@/ui/features/frontier/board/season-board";
 import { configManager } from "@bibliothecadao/eternum";
+import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -16,16 +16,16 @@ import { SeasonRecap } from "./season-recap";
 
 /** The ended game's native race board, or its format's recap, over the HUD. */
 export const SeasonOver = ({ withdraw }: { withdraw?: ReactNode }) => {
-  const { setup } = useGame();
-  useNativeRevision(["RaceRules", "GameRegistry", "RaceResult"]);
+  const raced = useNativeSelection(ENDED_GAME_MODELS, readRaced);
   useNowSeconds();
   if (!configManager.isGameOver()) return null;
-  return setup.store.get("RaceRules", { game_id: configManager.getActiveGameId() }) ? (
-    <EndedRace withdraw={withdraw} />
-  ) : (
-    <EndedSeason withdraw={withdraw} />
-  );
+  return raced ? <EndedRace withdraw={withdraw} /> : <EndedSeason withdraw={withdraw} />;
 };
+
+const ENDED_GAME_MODELS = ["RaceRules", "GameRegistry", "RaceResult"] as const;
+
+const readRaced = (store: NativeFactStore): boolean =>
+  Boolean(store.get("RaceRules", { game_id: configManager.getActiveGameId() }));
 
 const EndedRace = ({ withdraw }: { withdraw?: ReactNode }) => {
   const navigate = useNavigate();

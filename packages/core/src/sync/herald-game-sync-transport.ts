@@ -1,4 +1,4 @@
-import { openWebSocket } from "@bibliothecadao/types";
+import { backoff, openWebSocket } from "@bibliothecadao/types";
 import type { GameSyncModelDefinition } from "./model-manifest";
 import { HERALD_GAME_FINALIZED_CLOSE, HeraldHttpError, type HeraldGameSnapshot } from "./herald-http-types";
 import type {
@@ -92,8 +92,6 @@ export interface HeraldGameSyncTransportOptions {
 // every client of a game loses it in the same second, so the retries also spread out.
 const RECONNECT_FIRST_MS = 200;
 const RECONNECT_MAX_MS = 5_000;
-// A stalled browser WebSocket handshake took 31 seconds before retrying during entry profiling.
-const HELLO_TIMEOUT_MS = 10_000;
 // Herald heads a live stream at least twice a second (prod, 2026-10-25: 90 heads in 60 s, none over 0.6 s apart). A live
 // stream silent this long is gone though its socket never closed, as a phone's is once its tab has slept.
 const SILENT_STREAM_MS = 10_000;
@@ -116,6 +114,7 @@ const pageWakes = (wake: () => void): (() => void) => {
 // Every client of a game reads its final state in the same second: retries back off and spread out.
 const FINAL_STATE_RETRY_FIRST_MS = 1_000;
 const FINAL_STATE_RETRY_MAX_MS = 30_000;
+const spread = (delayMs: number) => delayMs * (0.5 + Math.random() / 2);
 
 const deferred = <Value>(): Deferred<Value> => {
   let rejectPromise!: (error: Error) => void;
@@ -197,7 +196,6 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
   private reconnectTimer?: ReturnType<typeof setTimeout>;
   /** Attempts since Herald last greeted the stream: each one waits twice as long, up to the cap. */
   private failedReconnects = 0;
-  private helloTimer?: ReturnType<typeof setTimeout>;
   private silenceTimer?: ReturnType<typeof setInterval>;
   private stopWaking?: () => void;
   /** Wall time of the socket's last message: it runs on while a phone sleeps, where the page's own clock may not. */
@@ -350,11 +348,6 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
     this.snapshotSelection = selectionOf(this.options.url);
     const socket = this.socketFactory(this.options.url);
     this.socket = socket;
-    this.helloTimer = setTimeout(() => {
-      if (this.socket !== socket) return;
-      console.warn(`[Herald] No hello within ${HELLO_TIMEOUT_MS}ms; reconnecting`);
-      this.reconnectSocket(socket);
-    }, HELLO_TIMEOUT_MS);
     this.lastHeardAt = Date.now();
     this.silenceTimer = setInterval(() => this.reconnectIfSilent(socket), SILENCE_CHECK_MS);
     socket.onmessage = ({ data }) => {
@@ -426,7 +419,7 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
     const read = this.options.finalState;
     if (!handlers || !read) return refuse();
     let final: HeraldGameSnapshot;
-    for (let delay = FINAL_STATE_RETRY_FIRST_MS; ; delay = Math.min(delay * 2, FINAL_STATE_RETRY_MAX_MS)) {
+    for (let failures = 0; ; failures += 1) {
       try {
         final = await read();
         break;
@@ -438,7 +431,9 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
         }
         console.warn(`[Herald] the final state of ${this.options.url} could not be read; retrying`, error);
       }
-      await new Promise((resolve) => setTimeout(resolve, delay * (0.5 + Math.random() / 2)));
+      await new Promise((resolve) =>
+        setTimeout(resolve, spread(backoff(failures, FINAL_STATE_RETRY_FIRST_MS, FINAL_STATE_RETRY_MAX_MS))),
+      );
       if (!current()) return;
     }
     if (!current()) return;
@@ -486,7 +481,7 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
 
   /** A live stream that has gone silent is dropped and resumed, as a closed one is. */
   private reconnectIfSilent(socket: HeraldSocket): void {
-    if (this.socket !== socket || !this.resumed || Date.now() - this.lastHeardAt < SILENT_STREAM_MS) return;
+    if (this.socket !== socket || Date.now() - this.lastHeardAt < SILENT_STREAM_MS) return;
     console.warn(`[Herald] Nothing heard for ${SILENT_STREAM_MS}ms; reconnecting`);
     this.reconnectSocket(socket);
   }
@@ -528,14 +523,8 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
     return this.resumed && this.firstSnapshotEnded && !this.snapshotStreaming && !this.forceFreshSnapshot;
   }
 
-  private clearHelloTimer(): void {
-    if (this.helloTimer !== undefined) clearTimeout(this.helloTimer);
-    this.helloTimer = undefined;
-  }
-
   private closeSocket(): void {
     this.resumed = false;
-    this.clearHelloTimer();
     clearInterval(this.silenceTimer);
     this.silenceTimer = undefined;
     const socket = this.socket;
@@ -574,7 +563,6 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
         timestamp: message.confirmed_timestamp,
       });
     }
-    this.clearHelloTimer();
     this.failedReconnects = 0;
     this.options.onConnection?.(true);
     this.socket?.send(
@@ -743,15 +731,12 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
 
   private scheduleReconnect(): void {
     if (this.stopped || this.reconnectTimer) return;
-    const delay = Math.min(RECONNECT_FIRST_MS * 2 ** this.failedReconnects, RECONNECT_MAX_MS);
+    const delay = backoff(this.failedReconnects, RECONNECT_FIRST_MS, RECONNECT_MAX_MS);
     this.failedReconnects += 1;
-    this.reconnectTimer = setTimeout(
-      () => {
-        this.reconnectTimer = undefined;
-        this.connect();
-      },
-      delay * (0.5 + Math.random() / 2),
-    );
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = undefined;
+      this.connect();
+    }, spread(delay));
   }
 
   /** Stops reconnecting and fails a subscribe or first snapshot still waiting on the socket. */

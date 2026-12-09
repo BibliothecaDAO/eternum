@@ -4,7 +4,7 @@ import { useGame } from "@/hooks/context/game-context";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { triggerTriumphTroopVfx } from "@/three/effects/triumph-troop-vfx";
-import { HudQuestLine, HudQuestOk, HudQuestPanel } from "@/ui/design-system/kit/quest-panel";
+import { HudQuestLine, HudQuestClose, HudQuestPanel } from "@/ui/design-system/kit/quest-panel";
 import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import type { ExpeditionRules } from "@bibliothecadao/eternum";
@@ -118,7 +118,7 @@ export const TriumphBanner = ({
       kicker={kicker}
       title={entry.name}
       label={entry.name}
-      controls={<HudQuestOk onClose={onClose} />}
+      controls={<HudQuestClose onClose={onClose} />}
       attributes={{ role: "status", "data-triumph-banner": phase }}
     >
       <HudQuestLine>{`${entry.rule} · ${timing}`}</HudQuestLine>

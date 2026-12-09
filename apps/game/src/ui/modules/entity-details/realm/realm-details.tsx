@@ -3,12 +3,12 @@ import { Icon } from "@/ui/design-system/icon";
 import { HudButton, HudChip } from "@/ui/design-system/kit/hud-elements";
 import { canIssueOrders } from "@/utils/can-issue-orders";
 import { RequirementChips } from "@/ui/design-system/molecules/requirement-chips";
-import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { describeCastleLevel } from "./castle-level";
 import { ResourceManager } from "@bibliothecadao/eternum";
-import { useGame } from "@/hooks/context/game-context";
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
+import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { useCallback } from "react";
 import { type ID, ResourcesIds, formatRate, resourceName } from "@bibliothecadao/types";
 import { ResourceIcon } from "@/ui/design-system/molecules/resource-icon";
 import { useStructureUpgrade } from "@/ui/modules/entity-details/hooks/use-structure-upgrade";
@@ -24,12 +24,14 @@ const SectionRow = ({ label, children }: { label: string; children: React.ReactN
 
 /** The realm's labor income as the chain produces it, the castle's and every workshop's together, per hour. */
 const LaborRateRow = ({ structureId }: { structureId: ID }) => {
-  const { setup } = useGame();
-  useNativeRevision(RESOURCE_PRODUCTION_MODELS);
-  const manager = new ResourceManager(setup.store, structureId);
-  const timestamp = useCurrentDefaultTick();
-  const perSecond =
-    timestamp > 0 ? manager.productionData(ResourcesIds.Labor, timestamp)?.productionPerSecond : undefined;
+  const select = useCallback(
+    (store: NativeFactStore, { defaultTick }: ChainTick) =>
+      defaultTick > 0
+        ? new ResourceManager(store, structureId).productionData(ResourcesIds.Labor, defaultTick)?.productionPerSecond
+        : undefined,
+    [structureId],
+  );
+  const perSecond = useTickSelection(RESOURCE_PRODUCTION_MODELS, select);
   return (
     <SectionRow label={resourceName(ResourcesIds.Labor, false)}>
       <span data-tip={words.realmLevel.laborProduction}>

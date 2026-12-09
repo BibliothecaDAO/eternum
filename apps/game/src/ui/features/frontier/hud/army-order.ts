@@ -1,13 +1,14 @@
 import { armyOaths, RESOURCE_PRODUCTION_MODELS } from "@bibliothecadao/eternum";
-import { useGame } from "@/hooks/context/game-context";
-import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { useCallback } from "react";
+
+import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { pinsOrder } from "@/three/scenes/worldmap-order-request";
 import { computeEffectiveStaminaCost } from "@/lib/army-stamina/path-cost";
 import { realmWait, staminaWaitSeconds, type Wait } from "@/ui/design-system/kit/reasons";
 import { orderFood } from "./order-tip";
 import {
+  type ActionPath,
   ActionPaths,
   ActionType,
   configManager,
@@ -18,7 +19,7 @@ import {
 } from "@bibliothecadao/eternum";
 import { resolveExplorerTroops, STAMINA_MODELS } from "@bibliothecadao/eternum/troop-stamina";
 import { ResourcesIds, type Troops } from "@bibliothecadao/types";
-import { safeInteger } from "@bibliothecadao/eternum/game-client";
+import { safeInteger, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
 const ORDER_MODELS = [...STAMINA_MODELS, ...RESOURCE_PRODUCTION_MODELS] as const;
 
@@ -44,30 +45,42 @@ export const useArmyOrder = (): ArmyOrder | null => useOrderAt(useUIStore((state
 
 /** The selected army's order at a tile (normalized), when it can explore or move there; null otherwise. */
 export const useOrderAt = (target: { col: number; row: number } | null): ArmyOrder | null => {
-  const { setup } = useGame();
-  useNativeRevision(ORDER_MODELS);
-  const tick = useCurrentDefaultTick();
   const { selectedEntityId, actionPaths } = useUIStore((state) => state.entityActions);
-  if (selectedEntityId === null || selectedEntityId === undefined || !target) return null;
-  const path = actionPaths.get(ActionPaths.posKey(target, true));
+  const select = useCallback(
+    (store: NativeFactStore, { defaultTick }: ChainTick) =>
+      selectedEntityId === null || selectedEntityId === undefined || !target
+        ? null
+        : readOrderAt(store, selectedEntityId, actionPaths.get(ActionPaths.posKey(target, true)), target, defaultTick),
+    [selectedEntityId, actionPaths, target],
+  );
+  return useTickSelection(ORDER_MODELS, select);
+};
+
+const readOrderAt = (
+  store: NativeFactStore,
+  explorerId: number,
+  path: ActionPath[] | undefined,
+  target: { col: number; row: number },
+  tick: number,
+): ArmyOrder | null => {
   if (!path || !pinsOrder(path)) return null;
   const actionType = ActionPaths.getActionType(path);
   const gameId = configManager.getActiveGameId();
-  const army = setup.store.get("ExplorerTroops", { game_id: gameId, explorer_id: selectedEntityId });
+  const army = store.get("ExplorerTroops", { game_id: gameId, explorer_id: explorerId });
   if (!army) return null;
-  const troops = resolveExplorerTroops(setup.store, army, tick);
+  const troops = resolveExplorerTroops(store, army, tick);
   if (!troops) return null;
   const explore = actionType === ActionType.Explore;
 
   const staminaCost = computeEffectiveStaminaCost(
     path.slice(1),
     actionType,
-    configManager.getExploreStaminaCost(troops.category, armyOaths(setup.store, army)),
+    configManager.getExploreStaminaCost(troops.category, armyOaths(store, army)),
   );
   const staminaHeld = Number(StaminaManager.getStamina(troops, tick).amount);
   // Frontier's preset charges no fish; the wheat is the order's whole food.
   const wheatCost = orderFood(path, troops).wheat;
-  const wheat = realmWheat(setup.store, safeInteger(army.owner), tick);
+  const wheat = realmWheat(store, safeInteger(army.owner), tick);
 
   return {
     kind: explore ? "explore" : "move",
@@ -85,12 +98,17 @@ export const useOrderAt = (target: { col: number; row: number } | null): ArmyOrd
  * The stamina the selected army holds now, and when it reaches `need`: an attack's cost held against what it has.
  */
 export const useArmyStamina = (explorerId: number | null, need: number): Cost | undefined => {
-  const tick = useCurrentDefaultTick();
-  useNativeRevision(ORDER_MODELS);
-  const { setup } = useGame();
-  if (explorerId === null) return undefined;
-  const army = setup.store.get("ExplorerTroops", { game_id: configManager.getActiveGameId(), explorer_id: explorerId });
-  const troops = army && resolveExplorerTroops(setup.store, army, tick);
+  const select = useCallback(
+    (store: NativeFactStore, { defaultTick }: ChainTick) =>
+      explorerId === null ? undefined : readArmyStamina(store, explorerId, need, defaultTick),
+    [explorerId, need],
+  );
+  return useTickSelection(ORDER_MODELS, select);
+};
+
+const readArmyStamina = (store: NativeFactStore, explorerId: number, need: number, tick: number): Cost | undefined => {
+  const army = store.get("ExplorerTroops", { game_id: configManager.getActiveGameId(), explorer_id: explorerId });
+  const troops = army && resolveExplorerTroops(store, army, tick);
   if (!troops) return undefined;
   const held = Number(StaminaManager.getStamina(troops, tick).amount);
   return {

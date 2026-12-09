@@ -32,11 +32,22 @@ export const isRevertedPayment = (receipt: PaymentReceipt) =>
 const VELORDS_SPLIT_BPS = 500n;
 const SPLIT_BPS_DENOMINATOR = 10_000n;
 
+export interface LordsPayees {
+  treasury: string;
+  veLords: string;
+}
+
+const sharesWithVeLords = (payees: LordsPayees) =>
+  BigInt(payees.veLords) !== BigInt(payees.treasury);
+
 export const splitLordsPayment = (
+  payees: LordsPayees,
   lordsWei: bigint,
 ): { treasuryWei: bigint; veLordsWei: bigint } => {
   if (lordsWei < 0n) throw new Error("LORDS amount must be non-negative");
-  const veLordsWei = (lordsWei * VELORDS_SPLIT_BPS) / SPLIT_BPS_DENOMINATOR;
+  const veLordsWei = sharesWithVeLords(payees)
+    ? (lordsWei * VELORDS_SPLIT_BPS) / SPLIT_BPS_DENOMINATOR
+    : 0n;
   return { treasuryWei: lordsWei - veLordsWei, veLordsWei };
 };
 
@@ -124,14 +135,13 @@ export const lordsSplitPaidBy = (
     treasury: payment.treasury,
     payers: payment.payers,
   });
-  const veLordsWei =
-    BigInt(payment.veLords) === BigInt(payment.treasury)
-      ? 0n
-      : tokenPaidBy(receipt, {
-          token: payment.token,
-          treasury: payment.veLords,
-          payers: payment.payers,
-        });
+  const veLordsWei = sharesWithVeLords(payment)
+    ? tokenPaidBy(receipt, {
+        token: payment.token,
+        treasury: payment.veLords,
+        payers: payment.payers,
+      })
+    : 0n;
   return { treasuryWei, veLordsWei, totalWei: treasuryWei + veLordsWei };
 };
 

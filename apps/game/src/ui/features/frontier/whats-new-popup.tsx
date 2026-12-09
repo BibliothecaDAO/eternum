@@ -1,7 +1,16 @@
 import { formatContentDay, formatExact } from "@bibliothecadao/types";
+import { createPortal } from "react-dom";
 import { useState } from "react";
+import { SEASON_THANKED } from "@realms-world/identity";
 
-import { frontierChanges, frontierNotes, hasReadNewestNote, markNewestNoteRead } from "@/shell/news/newest-note";
+import {
+  frontierChanges,
+  frontierNotes,
+  markNewestNoteRead,
+  NEWEST_NOTE_LINE,
+  useNewestNoteRead,
+} from "@/shell/news/newest-note";
+import { useStandingPrompt } from "@/shell/standing-prompts";
 import type { PatchChange } from "@/shell/news/patch-note";
 import { shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
@@ -10,27 +19,17 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { PackContentChips } from "./shop/shop-offers";
 import { StandingPopupCard } from "./standing-popup-card";
-import { hasSeenSeasonThanks, markSeasonThanksSeen, type SeasonThanks, useSeasonThanks } from "./value/season-thanks";
+import { type SeasonThanks, useSeasonThanks } from "./value/season-thanks";
 
 type WhatsNewAsk = { thanks: SeasonThanks | null; close: () => void };
 
-export const useWhatsNewPopup = (player: string | null, due: boolean): WhatsNewAsk | null => {
+export const WhatsNewPopup = ({ player, clear }: { player: string | null; clear: boolean }) => {
   const thanks = useSeasonThanks(player);
-  const [read, setRead] = useState(hasReadNewestNote);
-  const [thankedNow, setThankedNow] = useState<string | null>(null);
-  const noteDue = !read;
-  const thanksDue = thanks !== null && thanks.realmsId !== thankedNow && !hasSeenSeasonThanks(thanks.realmsId);
-  if (!due || player === null || !(noteDue || thanksDue)) return null;
-  return {
-    thanks: thanksDue ? thanks : null,
-    close: () => {
-      markNewestNoteRead();
-      setRead(true);
-      if (thanks === null) return;
-      markSeasonThanksSeen(thanks.realmsId);
-      setThankedNow(thanks.realmsId);
-    },
-  };
+  const lines = thanks ? [NEWEST_NOTE_LINE, SEASON_THANKED] : [NEWEST_NOTE_LINE];
+  const prompt = useStandingPrompt("whats-new", clear && player !== null, lines);
+  if (!prompt.open) return null;
+  const gift = prompt.told.includes(SEASON_THANKED) ? thanks : null;
+  return <WhatsNewPopupCard ask={{ thanks: gift, close: prompt.close }} />;
 };
 
 export const WhatsNewPopupCard = ({ ask }: { ask: WhatsNewAsk }) => {
@@ -55,10 +54,9 @@ export const WhatsNewPopupCard = ({ ask }: { ask: WhatsNewAsk }) => {
 
 export const WhatsNewButton = () => {
   const [open, setOpen] = useState(false);
-  const [read, setRead] = useState(hasReadNewestNote);
+  const read = useNewestNoteRead();
   const close = () => {
-    markNewestNoteRead();
-    setRead(true);
+    void markNewestNoteRead();
     setOpen(false);
   };
   return (
@@ -66,7 +64,7 @@ export const WhatsNewButton = () => {
       <span className="whats-new-button" data-unread={read ? undefined : ""}>
         <HudIconButton icon="book" label={words.app.whatsNew} onClick={() => setOpen(true)} />
       </span>
-      {open && <WhatsNewPopupCard ask={{ thanks: null, close }} />}
+      {open && createPortal(<WhatsNewPopupCard ask={{ thanks: null, close }} />, document.body)}
     </>
   );
 };

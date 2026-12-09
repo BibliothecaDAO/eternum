@@ -9,7 +9,6 @@ const option = (key, fallback) => {
   return index < 0 ? fallback : process.argv[index + 1];
 };
 const out = resolve(option("--out", ".context/sheet-map-" + Date.now()));
-const port = option("--port", "4199");
 const base = option("--base-url", null);
 const chapters = option("--chapters", "hexes,routes,ownership,strategic,sites").split(",");
 const backends = option("--backends", "webgpu-auto,webgpu-force-webgl").split(",");
@@ -20,7 +19,7 @@ const records = [];
 const check = (value, message) => {
   if (!value) throw new Error(message);
 };
-await withDevClient({ base, port, out }, async (baseUrl) => {
+await withDevClient({ base, out }, async (baseUrl) => {
   for (const backend of backends)
     for (const chapter of chapters) {
       const profile = mkdtempSync(join(tmpdir(), "sheet-map-proof-"));

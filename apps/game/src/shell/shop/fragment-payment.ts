@@ -1,5 +1,4 @@
 import { IdentityRequestError, type ShopPaymentMethods } from "@realms-world/identity";
-import { isAllowedEvmPaymentChain, isAllowedSolanaPaymentCluster } from "@realms-world/chain";
 import { FRAGMENT_CENTS } from "@bibliothecadao/types";
 import { directShopTargetCents, nativeFragmentConstants } from "@bibliothecadao/eternum/game-client";
 
@@ -9,7 +8,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { fragmentsItem, purchaseItems, type OfferItem } from "@/ui/features/frontier/value/shop-items";
 
 import { useDirectory } from "../herald";
-import type { DirectPurchaseTarget } from "./fragments-route";
+import type { ShopOrder } from "./fragments-route";
 
 export type PaymentRailKey = "stripe" | "starknet" | "evm" | "solana";
 export type PaymentMethodKey = "stripe" | "starknet" | "wallet";
@@ -22,18 +21,17 @@ export interface ShopGameRef {
 
 export const directTargetCents = directShopTargetCents;
 
-export const cancelCheckoutLabel = (target?: DirectPurchaseTarget): string =>
-  target ? words.fragmentsPage.goBack : words.fragmentsPage.cancelCheckout;
+export const cancelCheckoutLabel = (order: ShopOrder): string =>
+  typeof order === "number" ? words.fragmentsPage.cancelCheckout : words.fragmentsPage.goBack;
 
 export const purchaseSummary = (
-  fragments: number,
-  target?: DirectPurchaseTarget,
+  target: ShopOrder,
 ): { readonly cents: number; readonly label: string; readonly icon: IconMeaning } => {
-  if (!target) {
+  if (typeof target === "number") {
     return {
-      cents: fragments * FRAGMENT_CENTS,
-      label: words.fragmentsPage.pack(fragments),
-      icon: fragments === nativeFragmentConstants.SEAL_FRAGMENTS ? "final-seal" : "fragment",
+      cents: target * FRAGMENT_CENTS,
+      label: words.fragmentsPage.pack(target),
+      icon: target === nativeFragmentConstants.SEAL_FRAGMENTS ? "final-seal" : "fragment",
     };
   }
   if (target.kind === "seal") {
@@ -57,18 +55,14 @@ interface PurchaseShowcase {
   readonly rewards: readonly OfferItem[];
 }
 
-export const purchaseShowcase = (
-  fragments: number,
-  target: DirectPurchaseTarget | undefined,
-  questBonusPercent: number | null,
-): PurchaseShowcase => {
-  const title = purchaseSummary(fragments, target).label;
-  if (!target)
+export const purchaseShowcase = (target: ShopOrder, questBonusPercent: number | null): PurchaseShowcase => {
+  const title = purchaseSummary(target).label;
+  if (typeof target === "number")
     return {
-      art: fragmentsArt(fragments),
+      art: fragmentsArt(target),
       title,
       revealTitle: words.shop.fragmentsAdded,
-      rewards: [fragmentsItem(fragments)],
+      rewards: [fragmentsItem(target)],
     };
   const rewards = purchaseItems(target, questBonusPercent);
   const art = target.kind === "seal" ? SEAL_ART_URL : shopPackArt(target.packId);
@@ -105,12 +99,6 @@ export const availableMethods = (methods: ShopPaymentMethods | undefined): Payme
 };
 
 export const otherWalletChainsOf = (methods: ShopPaymentMethods | undefined) => ({
-  ethereum: methods !== undefined && isWalletRailOffered(methods, "evm"),
-  solana: methods !== undefined && isWalletRailOffered(methods, "solana"),
+  ethereum: methods?.layerswap?.families.includes("evm") === true,
+  solana: methods?.layerswap?.families.includes("solana") === true,
 });
-
-const isWalletRailOffered = (methods: ShopPaymentMethods, family: "evm" | "solana"): boolean => {
-  if (methods.layerswap?.families.includes(family)) return true;
-  if (family === "evm") return Boolean(methods.evm && isAllowedEvmPaymentChain(methods.evm.chainId));
-  return Boolean(methods.solana && isAllowedSolanaPaymentCluster(methods.solana.cluster));
-};

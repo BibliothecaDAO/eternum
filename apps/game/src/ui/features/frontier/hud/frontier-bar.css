@@ -49,11 +49,16 @@
   border: 0;
   background: transparent;
 }
-.frontier-quest-orb .ui-dial[data-size="lg"] {
-  width: 46px;
-  height: 46px;
-  border: 1.5px solid var(--hud-line-strong);
-  box-shadow: var(--hud-shadow-panel);
+.frontier-quest-orb.ui-medallion {
+  --medallion-tone: var(--standing);
+  padding: 0 5px 3px 0;
+}
+.frontier-quest-orb .ui-medallion__badge {
+  gap: 2px;
+}
+.frontier-quest-orb .ui-medallion__badge[data-settled] {
+  background: var(--standing);
+  color: rgb(var(--hud-dark));
 }
 .frontier-quest-orb__badges {
   position: relative;

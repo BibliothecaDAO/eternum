@@ -46,6 +46,7 @@
     "check:realms-x": "node --test scripts/check-realms-x-account.test.mjs && node scripts/check-realms-x-account.mjs",
     "check:committed-env-rpc": "node --test scripts/check-committed-env-rpc.test.mjs && node scripts/check-committed-env-rpc.mjs",
     "check:test-scripts": "node --test scripts/check-test-scripts-run-once.test.mjs && node scripts/check-test-scripts-run-once.mjs",
+    "check:backoff-waits": "node --test scripts/check-backoff-waits.test.mjs && node scripts/check-backoff-waits.mjs",
     "check:worker-fetch": "node --test scripts/check-worker-fetch-options.test.mjs && node scripts/check-worker-fetch-options.mjs",
     "check:realms-test-sleeps": "node --test scripts/check-realms-test-sleeps.test.mjs && node scripts/check-realms-test-sleeps.mjs",
     "check:game-registry-rows": "node --test scripts/check-game-registry-rows.test.mjs && node scripts/check-game-registry-rows.mjs",
@@ -60,7 +61,6 @@
     "retire": "bun --no-env-file deploy/first/retire.ts",
     "layerswap-routes": "bun --no-env-file deploy/first/layerswap-routes.ts",
     "shop-receiver": "bun --no-env-file deploy/first/shop-receiver.ts",
-    "shop-receiver-sweep": "bun --no-env-file deploy/first/shop-receiver-sweep.ts",
     "deploy": "bun --no-env-file deploy/first/deploy.ts",
     "deploy:cloudflare": "bun --no-env-file deploy/first/cloudflare.ts",
     "news-email": "bun --no-env-file deploy/first/news-email.ts",
@@ -86,8 +86,7 @@
     "@realms-world/identity": "workspace:*",
     "colors": "^1.4.0",
     "dotenv": "^16.4.7",
-    "starknet": "catalog:game",
-    "viem": "^2.24.3"
+    "starknet": "catalog:game"
   },
   "devDependencies": {
     "@ianvs/prettier-plugin-sort-imports": "^4.7.1",

@@ -1,4 +1,3 @@
-import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join, resolve } from "node:path";
@@ -6,50 +5,24 @@ import { join, resolve } from "node:path";
 import { createBrowserSession } from "./client-playtest/browser-session.mjs";
 import { readUntil } from "./client-playtest/wait.mjs";
 import { withDevClient } from "./lib/dev-client.mjs";
+import { openEncoder } from "./lib/frame-encoder.mjs";
 
 const arg = (name, fallback) => {
   const index = process.argv.indexOf(name);
   return index < 0 ? fallback : process.argv[index + 1];
 };
 const base = arg("--base-url", null);
-const port = arg("--port", "4432");
 const fps = Number(arg("--fps", "30"));
 const out = resolve(arg("--out", `.context/studio-${Date.now()}`));
 const frameArg = arg("--frame", "all");
 const takeArg = arg("--take", "all");
+const realmArg = arg("--realm", null);
 const RECORD_TIMEOUT_MS = 5 * 60 * 1000;
 const POLL_MS = 2000;
 const LEAST_AVAILABLE_KB = 8 * 1024 * 1024;
 
 mkdirSync(out, { recursive: false });
 const transcript = { fps, clips: [] };
-
-function openEncoder(mp4) {
-  const ffmpeg = spawn(
-    "ffmpeg",
-    [
-      ...["-nostdin", "-loglevel", "error", "-y", "-f", "image2pipe", "-c:v", "png", "-framerate", String(fps)],
-      ...["-i", "pipe:0", "-c:v", "libx264", "-preset", "slow", "-crf", "14", "-pix_fmt", "yuv420p"],
-      ...["-threads", "4", "-movflags", "+faststart", mp4],
-    ],
-    { stdio: ["pipe", "ignore", "inherit"] },
-  );
-  const ended = new Promise((resolve, reject) => {
-    ffmpeg.once("error", reject);
-    ffmpeg.once("close", (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg ended with ${code}`))));
-  });
-  ended.catch(() => {});
-  ffmpeg.stdin.on("error", () => {});
-  return {
-    write: (png) =>
-      new Promise((resolve, reject) => ffmpeg.stdin.write(png, (error) => (error ? reject(error) : resolve()))),
-    finish: () => {
-      ffmpeg.stdin.end();
-      return ended;
-    },
-    abandon: () => ffmpeg.kill(),
-  };
-}
 
 function receiveFrames() {
   let encoder = null;
@@ -135,7 +108,10 @@ async function recordTake(browser, profile, receiver, urlBase, take, frame, { wi
   checkMemory(profile);
   const name = `${take}-${frame}`;
   browser.run(["set", "viewport", String(width), String(height)]);
-  browser.run(["open", `${urlBase}/lab/studio?${new URLSearchParams({ clean: "1", capture: "1", hold: "1", frame })}`]);
+  browser.run([
+    "open",
+    `${urlBase}/lab/studio?${new URLSearchParams({ clean: "1", capture: "1", hold: "1", frame, ...(realmArg && { realm: realmArg }) })}`,
+  ]);
   browser.run([
     "wait",
     "--fn",
@@ -144,7 +120,7 @@ async function recordTake(browser, profile, receiver, urlBase, take, frame, { wi
     "180000",
   ]);
   const mp4 = join(out, `${name}.mp4`);
-  const encoder = openEncoder(mp4);
+  const encoder = openEncoder(mp4, fps);
   receiver.into(encoder);
   const recording = { take, frame, fps, sink: receiver.sink };
   let result;
@@ -157,7 +133,7 @@ async function recordTake(browser, profile, receiver, urlBase, take, frame, { wi
     if (receiver.received() !== result.frames)
       throw new Error(`${name}: the page sent ${result.frames} frames, the recorder kept ${receiver.received()}`);
   } catch (error) {
-    encoder.abandon();
+    await encoder.abandon();
     throw error;
   }
   await encoder.finish();
@@ -190,7 +166,7 @@ function mountStudio(browser, out) {
 try {
   const receiver = await receiveFrames();
   try {
-    await withDevClient({ base, port, out }, async (urlBase) => {
+    await withDevClient({ base, out }, async (urlBase) => {
       const profile = mkdtempSync(join(out, "profile-"));
       const browser = createBrowserSession(`studio-${Date.now().toString(36)}`, { profile, headed: false });
       try {

@@ -3201,6 +3201,70 @@
       }
     },
     {
+      "id": "starknet-realm-0",
+      "label": "Starknet Bunker · Settlement",
+      "family": "Structures",
+      "prompt": "prompts/starknet-realm-0.txt",
+      "source": {
+        "model": "procedural:starknet-realm:0",
+        "inputs": {
+          "apps/game/src/three/structures/starknet-realm-kit.ts": "d0ebd6d2f90130feaf6c61c09cf92604f50ccb3559e2577270012c2fc78cb26b",
+          "apps/game/src/three/structures/starknet-mark.ts": "aa9a9157b5c10c19142b06e171bfbb7b58faa5e053316ebd296da732f771975d",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "7eb1bec42b2a2bc46bb1f1d2cb26a7a435dae40308b9c8131aa48eae64a3c006",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
+        },
+        "sha256": "4e83f33e2e41217fa00e18a51ca2b66813a7568377dc3054c5ae477080e8bced"
+      }
+    },
+    {
+      "id": "starknet-realm-1",
+      "label": "Starknet Bunker · City",
+      "family": "Structures",
+      "prompt": "prompts/starknet-realm-1.txt",
+      "source": {
+        "model": "procedural:starknet-realm:1",
+        "inputs": {
+          "apps/game/src/three/structures/starknet-realm-kit.ts": "d0ebd6d2f90130feaf6c61c09cf92604f50ccb3559e2577270012c2fc78cb26b",
+          "apps/game/src/three/structures/starknet-mark.ts": "aa9a9157b5c10c19142b06e171bfbb7b58faa5e053316ebd296da732f771975d",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "7eb1bec42b2a2bc46bb1f1d2cb26a7a435dae40308b9c8131aa48eae64a3c006",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
+        },
+        "sha256": "411a2b341cd960b7a9e0163da3c57d4a5dc324ceb872b698e70ea5c296c6c862"
+      }
+    },
+    {
+      "id": "starknet-realm-2",
+      "label": "Starknet Bunker · Kingdom",
+      "family": "Structures",
+      "prompt": "prompts/starknet-realm-2.txt",
+      "source": {
+        "model": "procedural:starknet-realm:2",
+        "inputs": {
+          "apps/game/src/three/structures/starknet-realm-kit.ts": "d0ebd6d2f90130feaf6c61c09cf92604f50ccb3559e2577270012c2fc78cb26b",
+          "apps/game/src/three/structures/starknet-mark.ts": "aa9a9157b5c10c19142b06e171bfbb7b58faa5e053316ebd296da732f771975d",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "7eb1bec42b2a2bc46bb1f1d2cb26a7a435dae40308b9c8131aa48eae64a3c006",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
+        },
+        "sha256": "e60f36562755fd373219557b36afa7ddb7cfed6d778818c6c35ddee7c517b794"
+      }
+    },
+    {
+      "id": "starknet-realm-3",
+      "label": "Starknet Bunker · Empire",
+      "family": "Structures",
+      "prompt": "prompts/starknet-realm-3.txt",
+      "source": {
+        "model": "procedural:starknet-realm:3",
+        "inputs": {
+          "apps/game/src/three/structures/starknet-realm-kit.ts": "d0ebd6d2f90130feaf6c61c09cf92604f50ccb3559e2577270012c2fc78cb26b",
+          "apps/game/src/three/structures/starknet-mark.ts": "aa9a9157b5c10c19142b06e171bfbb7b58faa5e053316ebd296da732f771975d",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "7eb1bec42b2a2bc46bb1f1d2cb26a7a435dae40308b9c8131aa48eae64a3c006",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
+        },
+        "sha256": "13872c8398b419f0102a57cccbcea9ff4ae633380c4554e6436d598d08ab91d7"
+      }
+    },
+    {
       "id": "order-giants",
       "label": "Order of Giants",
       "family": "Orders",

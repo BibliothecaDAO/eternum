@@ -10,6 +10,7 @@ import {
   playEach,
   readLandingOptions,
 } from "./run-landing-playtest.mjs";
+import { PANEL_SWEEP_VIEWPORTS } from "./run-panel-sweep.mjs";
 
 describe("readLandingOptions", () => {
   it("plays every landing scenario unless scenarios are named, each a step list the playtest has", () => {
@@ -23,22 +24,21 @@ describe("readLandingOptions", () => {
       "no playtest step list is named lab-nowhere",
     );
     expect(() => readLandingOptions(["--viewport", "390x844"])).toThrow(
-      "playtest:landing takes scenario names, --port, --out and --width, not --viewport",
+      "playtest:landing takes scenario names, --out and --width, not --viewport",
     );
     expect(() => readLandingOptions(["--width", "0"])).toThrow("--width must be a whole number of runs, at least 1");
   });
 
-  it("plays as many runs at once as asked, else one for every four cores", () => {
+  it("plays as many runs at once as asked, else one for every two cores", () => {
     expect(readLandingOptions(["--width", "6"]).width).toBe(6);
-    expect([defaultWidth(24), defaultWidth(16), defaultWidth(2)]).toEqual([6, 4, 1]);
+    expect([defaultWidth(24), defaultWidth(16), defaultWidth(2), defaultWidth(1)]).toEqual([12, 8, 1, 1]);
   });
 
-  it("serves the client on the port asked for and writes where the command was run", () => {
-    expect(readLandingOptions(["--port", "4201", "--out", "runs"], "/work")).toMatchObject({
-      port: 4201,
-      outRoot: "/work/runs",
-    });
-    expect(readLandingOptions([]).port).toBe(4188);
+  it("writes where the command was run, and refuses a port: the system picks the client's", () => {
+    expect(readLandingOptions(["--out", "runs"], "/work").outRoot).toBe("/work/runs");
+    expect(() => readLandingOptions(["--port", "4188"])).toThrow(
+      "playtest:landing takes scenario names, --out and --width, not --port",
+    );
   });
 });
 
@@ -55,6 +55,16 @@ describe("playEach", () => {
       "/run/lab-oath-slots/1920x1080",
       "/run/lab-oath-slots/390x844",
     ]);
+  });
+
+  it("starts every landing with the panel sweep, one run for each of its viewports, before the scenarios", () => {
+    const runs = landingRuns(LANDING_SCENARIOS, "/run");
+    expect(runs.slice(0, 3).map(({ out }) => out)).toEqual([
+      "/run/panel-sweep/desktop",
+      "/run/panel-sweep/phone",
+      "/run/lab-oath-vitriol/1920x1080",
+    ]);
+    expect(runs.filter(({ scenario }) => scenario === "panel-sweep")).toHaveLength(PANEL_SWEEP_VIEWPORTS.length);
   });
 
   it("gives lab-realm-world all three target viewports", () => {
@@ -130,16 +140,18 @@ describe("judgeLanding", () => {
     ).toEqual({ failures: ["lab-town at 390x844 (exit 1)", "lab-scouts at 1920x1080 (exit 2)"], status: 1 });
   });
 
-  it("builds local panel-sweep runner arguments reusing the landing client server", () => {
-    const args = buildPanelSweepArgs("https://127.0.0.1:4188", "/run/panel-sweep");
+  it("builds local panel-sweep runner arguments for one viewport, reusing the landing client server", () => {
+    const args = buildPanelSweepArgs("https://127.0.0.1:4188", "phone", "/run/panel-sweep/phone");
     expect(args[0]).toMatch(/run-panel-sweep\.mjs$/);
     expect(args.slice(1)).toEqual([
       "--target",
       "local",
       "--base-url",
       "https://127.0.0.1:4188",
+      "--viewports",
+      "phone",
       "--out",
-      "/run/panel-sweep",
+      "/run/panel-sweep/phone",
     ]);
   });
 });

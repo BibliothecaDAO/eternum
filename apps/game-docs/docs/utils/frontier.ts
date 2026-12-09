@@ -27,7 +27,7 @@ import {
   TransactionNoAnswerError,
 } from "@bibliothecadao/eternum/game-client";
 import { EXTERNAL_PAY_TOKENS, MAINNET_TOKENS, RAIL_PAY_TOKENS } from "../../../../packages/chain/src/tokens";
-import { directRailTokensOf, LAYERSWAP_SOURCES } from "../../../../packages/chain/src/layerswap";
+import { LAYERSWAP_SOURCES } from "../../../../packages/chain/src/layerswap";
 import { logisticsStamina } from "../../../../packages/core/src/utils/attribute-tiers";
 import { buildablePlotCount } from "../../../../packages/core/src/utils/castle-reach";
 import {
@@ -154,13 +154,7 @@ for (const source of LAYERSWAP_SOURCES) {
 const layerswapRoutes = [...layerswapRouteGroups.entries()]
   .map(([token, networks]) => `${token} on ${listAnd(networks)}`)
   .join("; ");
-const directEvmTokens = listOr(
-  directRailTokensOf(
-    "evm",
-    RAIL_PAY_TOKENS.evm.map((key) => EXTERNAL_PAY_TOKENS[key]),
-    true,
-  ).map((token) => token.symbol),
-);
+const directEvmTokens = listOr(RAIL_PAY_TOKENS.evm.map((key) => EXTERNAL_PAY_TOKENS[key].symbol));
 const shopTabsAnd = listAnd(Object.values(words.shop.tabs));
 const onceOnlyOfferNames = ONCE_ONLY_SHOP_PACKS.map((packId) => words.shop.packs[packId]);
 const featuredOffersAnd = listAnd([...onceOnlyOfferNames, words.shop.pass, words.shop.packs[BEST_VALUE_PACK]]);

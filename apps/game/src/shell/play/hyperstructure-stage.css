@@ -5,6 +5,18 @@
   gap: 0.75rem;
 }
 
+.hyper-stage__race {
+  position: relative;
+  min-width: 0;
+}
+
+.hyper-stage__goal {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 3;
+}
+
 .hyper-stage--compact {
   gap: 0.625rem;
 }

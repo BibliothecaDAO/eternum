@@ -14,6 +14,9 @@ import { CATALOG_RULE, catalogGuardConfigs, planCatalogBaseline } from "./catalo
 import { findAppTextUnderTheFloor } from "./app-text-floor-guards.mjs";
 import { actWaitGuardConfigs } from "./act-wait-guards.mjs";
 import { CLASS_SELECTOR_RULE, classSelectorGuardConfigs } from "./class-selector-guards.mjs";
+import { RAW_BUTTON_RULE, rawButtonGuardConfigs } from "./raw-button-guards.mjs";
+import { NATIVE_REVISION_RULE, nativeRevisionGuardConfigs } from "./native-revision-guards.mjs";
+import { LAB_COPY_RULE, labCopyGuardConfigs } from "./lab-copy-guards.mjs";
 import { findPythonFixedWaits, fixedWaitGuardConfigs, WATCH_WINDOW_RULE } from "./fixed-wait-guards.mjs";
 import {
   POINT_LIGHT_RULE,
@@ -410,6 +413,9 @@ const eslint = new ESLint({
     ...actWaitGuardConfigs,
     ...sourceRuleGuardConfigs,
     ...classSelectorGuardConfigs,
+    ...rawButtonGuardConfigs,
+    ...nativeRevisionGuardConfigs,
+    ...labCopyGuardConfigs,
     ...vacuousCheckGuardConfigs,
     ...importBoundaryGuardConfigs,
     ...testDoubleGuardConfigs,
@@ -434,6 +440,9 @@ const BASELINES = [
   { rule: WATCH_WINDOW_RULE, file: "watch-windows-baseline.json", flag: "--write-watch-windows-baseline" },
   { rule: SOURCE_SCAN_RULE, file: "source-scans-baseline.json", flag: "--write-source-scans-baseline" },
   { rule: CLASS_SELECTOR_RULE, file: "class-selectors-baseline.json", flag: "--write-class-selectors-baseline" },
+  { rule: RAW_BUTTON_RULE, file: "raw-buttons-baseline.json", flag: "--write-raw-buttons-baseline" },
+  { rule: NATIVE_REVISION_RULE, file: "native-revisions-baseline.json", flag: "--write-native-revisions-baseline" },
+  { rule: LAB_COPY_RULE, file: "lab-copies-baseline.json", flag: "--write-lab-copies-baseline" },
   { rule: SHORT_WORD_COPY_RULE, file: "short-word-copies-baseline.json", flag: "--write-short-word-copies-baseline" },
   { rule: INLINE_PHRASE_RULE, file: "inline-phrases-baseline.json", flag: "--write-inline-phrases-baseline" },
   { rule: VACUOUS_CHECK_RULE, file: "vacuous-checks-baseline.json", flag: "--write-vacuous-checks-baseline" },
@@ -561,11 +570,15 @@ const findModelReadersOfTheirOwn = () =>
             ? [
                 `${file}:${index + 1} a model is read through createModelIO (${MODEL_IO}), which decodes every compression a shipped model uses; a reader of its own breaks when a model changes compression.`,
               ]
-            : /\.readBinary\(/.test(text)
+            : /0x(46546c67|4e4f534a|004e4942)\b|readUInt32LE\(12\)/i.test(text)
               ? [
-                  `${file}:${index + 1} reads a model from its bytes alone; read it by its path with io.read(path), which also loads the shared-textures files the models of a folder name (compress-models.mjs).`,
+                  `${file}:${index + 1} parses a GLB's header or chunks itself; read and write it with parseGlb and encodeGlb (${MODEL_IO}).`,
                 ]
-              : [],
+              : /\.readBinary\(/.test(text)
+                ? [
+                    `${file}:${index + 1} reads a model from its bytes alone; read it by its path with io.read(path), which also loads the shared-textures files the models of a folder name (compress-models.mjs).`,
+                  ]
+                : [],
         ),
     );
 

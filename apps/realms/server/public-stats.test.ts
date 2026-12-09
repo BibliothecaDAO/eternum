@@ -16,7 +16,7 @@ const OLD_FRAGMENTS = 100;
 const noCache = { match: async () => undefined, put: async () => undefined } as unknown as Cache;
 
 type Purchase = {
-  rail: "lords" | "evm" | "solana" | "card";
+  rail: "lords" | "evm" | "solana" | "layerswap" | "card";
   id: string;
   item: "fragments" | "pack" | "seal";
   cents: number | null;
@@ -134,6 +134,7 @@ it("totals a game's paid purchases by day, rail and item, leaving out refunded, 
     { rail: "lords", id: "0xab", item: "fragments", cents: null, at: DAY_ONE },
     { rail: "solana", id: "0xa3", item: "pack", cents: 499, at: DAY_TWO },
     { rail: "evm", id: "0xa4", item: "fragments", cents: 2_000, at: DAY_TWO },
+    { rail: "layerswap", id: "0xac", item: "fragments", cents: 100, at: DAY_TWO },
     { rail: "card", id: "pi_a5", item: "seal", cents: 999, at: DAY_TWO },
     { rail: "card", id: "pi_a6", item: "fragments", cents: 5_000, at: DAY_TWO, refunded: true },
     { rail: "evm", id: "0xa7", item: "pack", cents: 799, at: DAY_TWO, refused: true },
@@ -148,19 +149,20 @@ it("totals a game's paid purchases by day, rail and item, leaving out refunded, 
   expect(answer.cacheControl).toBe("public, max-age=60");
   expect(JSON.parse(answer.text)).toEqual({
     game: 1,
-    paid: { count: 6, cents: 5_497 + oldCents, payers: 2 },
+    paid: { count: 7, cents: 5_597 + oldCents, payers: 2 },
     days: [
       { day: "2026-12-02", count: 3, cents: 1_999 + oldCents },
-      { day: "2026-12-03", count: 3, cents: 3_498 },
+      { day: "2026-12-03", count: 4, cents: 3_598 },
     ],
     rails: [
       { rail: "evm", count: 1, cents: 2_000 },
+      { rail: "layerswap", count: 1, cents: 100 },
       { rail: "solana", count: 1, cents: 499 },
       { rail: "starknet", count: 3, cents: 1_999 + oldCents },
       { rail: "stripe", count: 1, cents: 999 },
     ],
     items: [
-      { item: "fragments", count: 3, cents: 3_000 + oldCents },
+      { item: "fragments", count: 4, cents: 3_100 + oldCents },
       { item: "gift", count: 1, cents: 999 },
       { item: "pack", count: 1, cents: 499 },
       { item: "seal", count: 1, cents: 999 },

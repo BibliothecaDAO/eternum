@@ -1,10 +1,16 @@
 import { useGame } from "@/hooks/context/game-context";
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { configManager, siteFrontierBeast } from "@bibliothecadao/eternum";
-import { fetchHeraldExpeditionSite, type NativeRows, requireShard } from "@bibliothecadao/eternum/game-client";
+import {
+  fetchHeraldExpeditionSite,
+  type NativeFactStore,
+  type NativeRows,
+  requireShard,
+} from "@bibliothecadao/eternum/game-client";
 import { useQuery } from "@tanstack/react-query";
+import { useCallback } from "react";
 
 const SITES = ["ExpeditionSite"] as const;
 
@@ -16,12 +22,12 @@ type SiteFacts = Pick<NativeRows["ExpeditionSite"], "category" | "row" | "initia
  * story far from the player's armies. Undefined while that row is on its way, or where no one holds it.
  */
 const useSiteFacts = (siteId: number): SiteFacts | undefined => {
-  const {
-    setup: { store },
-  } = useGame();
-  useNativeRevision(SITES);
   const gameId = configManager.getActiveGameId();
-  const held = store.get("ExpeditionSite", { game_id: gameId, entity_id: siteId });
+  const selectHeld = useCallback(
+    (store: NativeFactStore) => store.get("ExpeditionSite", { game_id: gameId, entity_id: siteId }),
+    [gameId, siteId],
+  );
+  const held = useNativeSelection(SITES, selectHeld);
   const shard = requireShard();
   // A site's kind, place and starting guard never change, so its row is read once.
   const far = useQuery({

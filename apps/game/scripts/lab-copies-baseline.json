@@ -1,0 +1,23 @@
+{
+  "apps/game/src/lab/biomes/biomes-lab-view.tsx": 7,
+  "apps/game/src/lab/hud/view.tsx": 2,
+  "apps/game/src/lab/lab-app.tsx": 2,
+  "apps/game/src/lab/motion/motion-view.tsx": 6,
+  "apps/game/src/lab/rooms.ts": 2,
+  "apps/game/src/lab/sheet-map/view.tsx": 1,
+  "apps/game/src/lab/studio/view.tsx": 6,
+  "apps/game/src/ui/features/debug/kit-lab/app-art-lab.tsx": 2,
+  "apps/game/src/ui/features/debug/kit-lab/app-lab/app-sheet-lab.tsx": 37,
+  "apps/game/src/ui/features/debug/kit-lab/app-surfaces-section.tsx": 2,
+  "apps/game/src/ui/features/debug/kit-lab/area-d-lab.tsx": 1,
+  "apps/game/src/ui/features/debug/kit-lab/beast-icons-lab.tsx": 2,
+  "apps/game/src/ui/features/debug/kit-lab/deploy-section.tsx": 3,
+  "apps/game/src/ui/features/debug/kit-lab/glyphs-section.tsx": 4,
+  "apps/game/src/ui/features/debug/kit-lab/guidance-lab.tsx": 2,
+  "apps/game/src/ui/features/debug/kit-lab/hud-lab.tsx": 4,
+  "apps/game/src/ui/features/debug/kit-lab/icon-lab.tsx": 1,
+  "apps/game/src/ui/features/debug/kit-lab/map-context-section.tsx": 6,
+  "apps/game/src/ui/features/debug/kit-lab/shell-kit-lab.tsx": 8,
+  "apps/game/src/ui/features/debug/kit-lab/style-sheet-lab.tsx": 73,
+  "apps/game/src/ui/features/debug/kit-lab/words-lab.tsx": 1
+}

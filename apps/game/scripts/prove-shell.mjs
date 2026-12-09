@@ -280,7 +280,7 @@ export const MEASURE = `(() => {
     notice: band("notice") !== null,
     step: root.hasAttribute("data-doorway-loading") || (root.querySelector(":scope > [data-stage]") !== null && root.querySelector('[data-role="tab"][aria-current="page"]') === null),
     contentOutside: shown.length ? shown.filter((el) => { const b = el.getBoundingClientRect(); return b.left < -2 || b.top < -2 || b.right > innerWidth + 2 || b.bottom > innerHeight + 2; }).length : null,
-    fits: (!body || body.scrollHeight <= body.clientHeight + 2) && document.documentElement.scrollHeight <= innerHeight + 2,
+    fits: (!body || body.scrollHeight <= body.clientHeight + 2) && ((box) => box.scrollHeight <= box.clientHeight + 2)(document.querySelector("[data-page-scroll]") ?? document.documentElement),
     contentTop: shown.length ? Math.round(Math.min(...shown.map((el) => el.getBoundingClientRect().top)) - frameEdge) : null,
     contentLeft: body ? Math.round(Math.min(...[...body.children].filter(visible).map((el) => el.getBoundingClientRect().left))) : null,
   };

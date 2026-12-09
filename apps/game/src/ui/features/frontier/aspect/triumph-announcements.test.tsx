@@ -11,7 +11,7 @@ import { useEventFeedStore } from "@/ui/features/event-feed/event-feed-store";
 import { configManager, type ExpeditionRules } from "@bibliothecadao/eternum";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { aspectName } from "@bibliothecadao/types";
-import { raceScenario } from "@/testing/frontier/race-scenario";
+import { raceScenario } from "@/lab/game/race-scenario";
 
 import { dayClock } from "../hud/day-clock";
 import { buildAspectTriumphs, triumphTimingLine } from "./aspect-status-model";

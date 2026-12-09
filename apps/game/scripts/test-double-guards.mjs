@@ -33,7 +33,7 @@ export const BOUNDARY_EXPORTS = {
     "fetchHeraldGameHistory",
     "fetchHeraldGameSnapshot",
     "requireShard",
-    "waitForConfirmedActionReceipt",
+    "waitForSettledActionReceipt",
   ],
   "@bibliothecadao/eternum/shard": ["fetchHeraldGameDirectory"],
   "@bibliothecadao/types": ["RealtimeClient"],

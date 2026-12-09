@@ -9,11 +9,13 @@ import { isRealmViewKitPath, resolveRealmViewKit } from "./realm-view-kit";
 import { isProceduralRewardTilePath, resolveProceduralRewardTileKit } from "./reward-tile-kit";
 import { isRuinKitPath, resolveProceduralRuinKit } from "./ruin-kit";
 import { createSpireKit, isSpireModelPath, parseSpireModelPath } from "./spire-kit";
+import { parseStarknetRealmKitPath } from "./starknet-realm-kit";
 import { isWellShrineKitPath, resolveProceduralWellShrineKit } from "./well-shrine-kit";
 
 export function isProceduralModelPath(path: string): boolean {
   return (
     isProceduralRealmKitPath(path) ||
+    parseStarknetRealmKitPath(path) !== null ||
     isRealmViewKitPath(path) ||
     isRuinKitPath(path) ||
     isRealmBuildingKitPath(path) ||

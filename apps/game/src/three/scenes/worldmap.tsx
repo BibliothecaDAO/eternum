@@ -2304,10 +2304,6 @@ export default class WorldmapScene extends WarpTravel {
     return army && currentArmy(this.game.store, army);
   }
 
-  /**
-   * The stamina the selected army holds now, and the seconds until it holds this much, by the stamina rules the chain
-   * settles it with; undefined when the selection is no army.
-   */
   private refusedNeedHeld(refusal: OrderRefusal | undefined): Short | undefined {
     if (refusal?.reason === "stamina") return this.selectedArmyShortOf(refusal.need);
     if (refusal?.reason === "food") return this.selectedArmyRealmWheat(refusal.need);
@@ -3400,12 +3396,6 @@ export default class WorldmapScene extends WarpTravel {
     this.applyContextualHoverPalette(this.previouslyHoveredHex ?? null);
   }
 
-  /**
-   * Frontier's deploy sheet shows its order on the map: the realm selected with its open tiles lit, and the order's tile
-   * ringed among them (markOrderTarget). The camera stays where the player has it (owner, 27 October 2026: "when I right
-   * click to deploy an army stop centering the camera on the realm"). Closed, a selection the map made for the sheet
-   * goes with it.
-   */
   private frameDeployOverKeyboard(): void {
     if (this.sceneManager.getCurrentScene() !== SceneName.WorldMap) return;
     const order = this.deployShown?.order;

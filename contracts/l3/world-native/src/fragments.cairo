@@ -1,6 +1,7 @@
 use starknet::ContractAddress;
 
 pub const SEAL_FRAGMENTS: u16 = 1000;
+pub const STARKNET_WALLET_FRAGMENTS: u16 = 100;
 pub const SEAL_DAILY_QUEST_FRAGMENTS: u16 = 20;
 pub const WELCOME_PACK_DAILY_QUEST_FRAGMENTS: u16 = 20;
 pub const CACHE_TROOPS_PER_FRAGMENT: u16 = 100;

@@ -1,20 +1,16 @@
-import { readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 import { HUD_LAYOUT_EXPRESSION, judgeHudLayout } from "./client-playtest/hud-layout.mjs";
 import { openPageDevTools } from "./client-playtest/browser-session.mjs";
 import { PAGE_AT_REST, settle, waitFor, WORLD_INTERACTIVE } from "./proof-wait.mjs";
+import { holdSize, PROOF_SIZES, shootPage } from "./proof-sizes.mjs";
 import { runProof } from "./prove-run.mjs";
 import { wordAt } from "./words-table.mjs";
 
 const SCENARIOS = ["spire", "hud-crowded", "hud-deploy"];
 const KEYBOARD_SCENARIO = "hud-deploy";
-const SIZES = [
-  { name: "s22", width: 384, height: 832, scale: 2.8125, phone: true },
-  { name: "s22-chrome", width: 384, height: 740, scale: 2.8125, phone: true },
-  { name: "narrow", width: 360, height: 740, scale: 3, phone: true },
-  { name: "desktop", width: 1440, height: 900, scale: 1, phone: false },
-];
+const SIZES = [PROOF_SIZES.s22, PROOF_SIZES.s22Chrome, PROOF_SIZES.narrow, PROOF_SIZES.desktop];
 const FLOW_SIZES = SIZES.filter((size) => size.name !== "s22-chrome");
 const SHOP = wordAt("shop.title");
 const PAY = "[data-shop-checkout-drawer] .shop-checkout button";
@@ -115,7 +111,10 @@ const SHOP_ENTRY = `(() => {
   return { fragments, place, tab };
 })()`;
 
-const MEDALLIONS = `[...document.querySelectorAll("[data-medallion]")].map((medallion) => medallion.dataset.tone)`;
+const SIGNS = `({
+  tones: [...document.querySelectorAll("[data-medallion]")].map((medallion) => medallion.dataset.tone),
+  baneOrb: document.querySelector("[data-daily-quest-chip]")?.dataset.standing?.startsWith("bane") ?? false,
+})`;
 
 const shopEntryCheck = (entry, phone) => ({
   check: phone ? "the top bar opens the shop from Fragments, and no tab is the shop" : "the shop is a place",
@@ -123,10 +122,10 @@ const shopEntryCheck = (entry, phone) => ({
   entry,
 });
 
-const signsCheck = (tones) => ({
-  check: "the bane and the Triumph stand as medallions",
-  ok: tones.includes("bane") && tones.includes("good"),
-  tones,
+const signsCheck = (signs) => ({
+  check: "the quest orb wears the bane, and the Triumph stands as a medallion",
+  ok: signs.baneOrb && signs.tones.includes("good") && !signs.tones.includes("bane"),
+  signs,
 });
 
 const STANDING = `document.querySelector("[data-daily-quest-chip]")?.dataset.standing ?? null`;
@@ -205,13 +204,6 @@ const FLOWS = {
   ],
 };
 
-const shoot = async (devTools, out, name) => {
-  const shot = join(out, `${name}.png`);
-  const { data } = await devTools.send("Page.captureScreenshot", { format: "png" });
-  writeFileSync(shot, Buffer.from(data, "base64"));
-  return shot;
-};
-
 const DAY_END_MS = 30_000;
 const layoutCheck = (b, check) => {
   const { status, reason } = judgeHudLayout(JSON.parse(b.evaluate(HUD_LAYOUT_EXPRESSION)));
@@ -230,7 +222,7 @@ const playFlow = async (b, devTools, out, record) => {
     record.checks.push({
       check: `the ${step.name} step is pressed`,
       ok: pressed,
-      still: await shoot(devTools, out, name),
+      still: await shootPage(devTools, out, name),
     });
     record.checks.push(imagesCheck(b.evaluate(BROKEN_IMAGES)));
     if (step.read) {
@@ -288,22 +280,11 @@ const proveDeployOnKeyboard = async (b, devTools, out, record, size) => {
   await settle(b, PAGE_AT_REST, 10_000);
   const opened = b.evaluate(keyboardUp(size.height - KEYBOARD_PX)) === "open";
   await settle(b, PAGE_AT_REST, 10_000);
-  const still = await shoot(devTools, out, `${name}-keyboard`);
+  const still = await shootPage(devTools, out, `${name}-keyboard`);
   record.checks.push({ check: "the keyboard opens on the amount", ok: opened, still });
   record.checks.push(...keyboardChecks(b.evaluate(DEPLOY_SHEET), size.height - KEYBOARD_PX));
   b.evaluate(KEYBOARD_DOWN);
 };
-
-const holdSize = (devTools, size) =>
-  Promise.all([
-    devTools.send("Emulation.setDeviceMetricsOverride", {
-      width: size.width,
-      height: size.height,
-      deviceScaleFactor: size.scale,
-      mobile: size.phone,
-    }),
-    devTools.send("Emulation.setTouchEmulationEnabled", { enabled: size.phone, maxTouchPoints: 5 }),
-  ]);
 
 const enterScenario = async (b, baseUrl, scenario) => {
   b.run("open", `${baseUrl}/lab/game?scenario=${scenario}`, "--ignore-https-errors");
@@ -320,12 +301,12 @@ const proveStill = async (b, devTools, baseUrl, out, scenario, size) => {
   if (!record.ready) return record;
   await waitFor(b, PASSING_NOTICES_GONE, NOTICE_MS);
   await settle(b, PAGE_AT_REST, 15_000);
-  record.still = await shoot(devTools, out, `${scenario}-${size.name}`);
+  record.still = await shootPage(devTools, out, `${scenario}-${size.name}`);
   record.checks.push(layoutCheck(b, "the HUD's layout holds"));
   record.checks.push(imagesCheck(b.evaluate(BROKEN_IMAGES)));
   if (size.phone) record.checks.push(...topBarChecks(b.evaluate(TOP_BAR)));
   record.checks.push(shopEntryCheck(b.evaluate(SHOP_ENTRY), size.phone));
-  if (scenario === "hud-crowded") record.checks.push(signsCheck(b.evaluate(MEDALLIONS)));
+  if (scenario === "hud-crowded") record.checks.push(signsCheck(b.evaluate(SIGNS)));
   if (FLOWS[scenario]) await playFlow(b, devTools, out, record);
   if (size.phone && scenario === KEYBOARD_SCENARIO) await proveDeployOnKeyboard(b, devTools, out, record, size);
   return record;

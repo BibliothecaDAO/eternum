@@ -22,6 +22,19 @@ pub fn quest_boost_expires_at(game_id: u32, account: ContractAddress) -> u64 {
     crate::state::read().entry.quest_boosts.read((game_id, account))
 }
 
+pub const STARKNET_WALLET_REALM_SKIN: u8 = 6;
+
+pub fn starknet_wallet_credit_id(account: ContractAddress) -> felt252 {
+    core::poseidon::poseidon_hash_span(array![STARKNET_WALLET_REALM_SKIN.into(), account.into()].span())
+}
+
+pub fn holds_starknet_wallet_grant(game_id: u32, account: ContractAddress) -> bool {
+    match crate::state::read().entry.fragment_credits.read((game_id, starknet_wallet_credit_id(account))) {
+        Some((credited, _)) => credited == account,
+        None => false,
+    }
+}
+
 pub fn add(game_id: u32, account: ContractAddress, amount: u128) {
     write(game_id, account, balance(game_id, account) + amount);
 }

@@ -11,7 +11,7 @@ import {
   readSiteEffects,
   readSiteReward,
 } from "@bibliothecadao/eternum/game-client";
-import { raceRules } from "@/testing/frontier/race-scenario";
+import { raceRules } from "@/lab/game/race-scenario";
 import { readPlateReward } from "@/three/map-plates/plate-reward";
 import { ResourcesIds, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { gameRegistryRow } from "../../../../../../../packages/core/src/test-support/game-registry";

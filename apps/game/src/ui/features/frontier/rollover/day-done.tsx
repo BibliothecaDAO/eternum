@@ -7,8 +7,9 @@ import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-c
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AlertsPopup } from "../alerts-popup";
+import { StarknetBunkerReveal } from "@/shell/cosmetics/starknet-bunker-reveal";
 import { InvitePopup } from "../invite-popup";
-import { useWhatsNewPopup, WhatsNewPopupCard } from "../whats-new-popup";
+import { WhatsNewPopup } from "../whats-new-popup";
 import { endedHomeArmies } from "../frontier-home";
 import { dayClock, dayToRecap, endedDay, nextDayOf } from "../hud/day-clock";
 import { useGloryHeld } from "../log/day-gains";
@@ -102,14 +103,14 @@ export const DayDone = ({
   // The map is the player's own and clear once no day's end is owed: then the alerts popup may open, while a next day
   // is coming for its push.
   const clear = !visiting && phase === "day" && !unseen && nextDayOf(rules, now) !== null;
-  const news = useWhatsNewPopup(player, clear);
   return (
     <>
       <DayEndScreen summary={summary} />
       {summary && sheet}
-      {news && <WhatsNewPopupCard ask={news} />}
-      <AlertsPopup clear={clear && !news} />
-      <InvitePopup clear={clear && !news} />
+      <WhatsNewPopup player={player} clear={clear} />
+      <AlertsPopup clear={clear} />
+      <InvitePopup clear={clear} />
+      <StarknetBunkerReveal clear={clear} />
     </>
   );
 };

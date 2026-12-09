@@ -1556,6 +1556,26 @@
       "family": "Structures",
       "art": "devcon-golden-realm-3"
     },
+    "starknet-realm-0": {
+      "label": "Starknet Bunker · Settlement",
+      "family": "Structures",
+      "art": "starknet-realm-0"
+    },
+    "starknet-realm-1": {
+      "label": "Starknet Bunker · City",
+      "family": "Structures",
+      "art": "starknet-realm-1"
+    },
+    "starknet-realm-2": {
+      "label": "Starknet Bunker · Kingdom",
+      "family": "Structures",
+      "art": "starknet-realm-2"
+    },
+    "starknet-realm-3": {
+      "label": "Starknet Bunker · Empire",
+      "family": "Structures",
+      "art": "starknet-realm-3"
+    },
     "aspect-prowess": {
       "art": "aspect-prowess",
       "label": "Prowess",
@@ -1934,6 +1954,36 @@
       "art": "triumph-spoils",
       "label": "Spoils",
       "family": "Triumphs"
+    },
+    "brand-usdt": {
+      "token": "brand-usdt",
+      "label": "USDT",
+      "family": "Brands"
+    },
+    "brand-base": {
+      "token": "brand-base",
+      "label": "Base",
+      "family": "Brands"
+    },
+    "brand-arbitrum": {
+      "token": "brand-arbitrum",
+      "label": "Arbitrum",
+      "family": "Brands"
+    },
+    "brand-optimism": {
+      "token": "brand-optimism",
+      "label": "Optimism",
+      "family": "Brands"
+    },
+    "brand-polygon": {
+      "token": "brand-polygon",
+      "label": "Polygon",
+      "family": "Brands"
+    },
+    "brand-bnb": {
+      "token": "brand-bnb",
+      "label": "BNB Chain",
+      "family": "Brands"
     }
   },
   "resources": {

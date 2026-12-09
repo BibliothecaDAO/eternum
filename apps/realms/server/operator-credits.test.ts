@@ -1,6 +1,5 @@
 import { expect, it, vi } from "vitest";
 import { SHOP_PACK_PRICE_CENTS, type ShopPackId } from "@bibliothecadao/eternum/game-client";
-import { SEASON_THANKS } from "@realms-world/identity";
 
 import { handleAccountHistory } from "./account-history";
 import type { IdentityAuth } from "./auth";
@@ -169,34 +168,4 @@ it("records each labelled operator credit to the player's game account and lists
     },
   ]);
   expect(listed.redeemed).toEqual([{ kind: "welcome-pack", redeemedAt: 1700000100 }]);
-});
-
-it("sends the season's thanks as exactly two credits under the ids the game reads, records both, and sends nothing more when run again", async () => {
-  const { relay, env, history } = await setup({ seal: false, welcome: false });
-  const thank = async (body: Record<string, unknown>) => {
-    const response = await handleOperatorCredit(
-      new Request("https://realms.test/api/operator/credits/season-thanks", {
-        method: "POST",
-        body: JSON.stringify(body),
-      }),
-      env as unknown as IdentityEnv,
-      "season-thanks",
-      () => NOW,
-    );
-    return [response.status, await response.json()];
-  };
-  const ids = ["season-1-thanks:fragments:0xa1", "season-1-thanks:pack:0xa1"];
-  expect(await thank({ ...GAME, realmsId: PLAYER })).toEqual([200, { credited: ids }]);
-  expect(await thank({ ...GAME, realmsId: PLAYER })).toEqual([200, { credited: ids }]);
-  expect(await thank({ ...GAME, realmsId: "ana" })).toEqual([400, { error: "invalid_operator_credit" }]);
-  expect([relay.creditFragments.mock.calls, relay.creditPack.mock.calls]).toEqual([
-    [[{ ...GAME, realmsId: PLAYER, id: ids[0], amount: SEASON_THANKS.fragments }]],
-    [[{ ...GAME, realmsId: PLAYER, id: ids[1], packId: SEASON_THANKS.packId }]],
-  ]);
-  expect((await history()).credits.map(({ id, kind, label }) => [id, kind, label])).toEqual(
-    expect.arrayContaining([
-      [ids[0], "fragments", SEASON_THANKS.label],
-      [ids[1], "pack", SEASON_THANKS.label],
-    ]),
-  );
 });

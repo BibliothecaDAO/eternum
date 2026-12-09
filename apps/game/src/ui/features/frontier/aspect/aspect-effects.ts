@@ -1,8 +1,14 @@
-import { baneBroken, DAILY_QUEST_MODELS, dayOf, readExpeditionRules } from "@bibliothecadao/eternum";
 import {
+  baneBroken,
+  DAILY_QUEST_MODELS,
+  dayOf,
+  readExpeditionRules,
+  type ExpeditionRules,
+} from "@bibliothecadao/eternum";
+import {
+  readActiveTriumphs,
   readAspectBaneDay,
   TRIUMPH_MODELS,
-  TRIUMPH_STAGES,
   type NativeFactStore,
 } from "@bibliothecadao/eternum/game-client";
 import { aspects, type AspectId } from "@bibliothecadao/types";
@@ -27,20 +33,28 @@ const NO_EFFECTS: AspectEffects = new Map();
 
 export function readAspectEffects(store: NativeFactStore, gameId: number, now: number): AspectEffects {
   const calendar = readExpeditionRules(store, gameId);
-  const today = calendar && dayOf(calendar, now);
-  if (!today) return NO_EFFECTS;
+  const today = calendar ? dayOf(calendar, now) : null;
+  if (!calendar || !today) return NO_EFFECTS;
   return new Map(
     aspects.map(({ id }) => [
       id,
-      [...triumphsToday(store, gameId, id, today.index), ...baneToday(store, gameId, id, today, now)],
+      [...triumphsNow(store, gameId, id, calendar, now), ...baneToday(store, gameId, id, today, now)],
     ]),
   );
 }
 
-function triumphsToday(store: NativeFactStore, gameId: number, aspect: AspectId, day: number): AspectEffect[] {
-  return TRIUMPH_STAGES.filter(
-    (stage) => Number(store.get("TriumphDay", { game_id: gameId, aspect, stage })?.day ?? -1) === day,
-  ).map((stage) => ({ kind: "triumph", icon: TRIUMPH_ICONS[stage], name: words.aspectPage.triumph[stage] }));
+function triumphsNow(
+  store: NativeFactStore,
+  gameId: number,
+  aspect: AspectId,
+  calendar: ExpeditionRules,
+  now: number,
+): AspectEffect[] {
+  return readActiveTriumphs(store, gameId, aspect, calendar, now).map(({ stage }) => ({
+    kind: "triumph",
+    icon: TRIUMPH_ICONS[stage],
+    name: words.aspectPage.triumph[stage],
+  }));
 }
 
 function baneToday(

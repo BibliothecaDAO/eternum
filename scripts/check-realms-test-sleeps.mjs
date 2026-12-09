@@ -4,9 +4,10 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { SLEEP_CALLS } from "../apps/game/scripts/fixed-wait-guards.mjs";
 
 const BASELINE = resolve(import.meta.dirname, "realms-test-sleeps-baseline.json");
-const SLEEPS = new Set(["pause", "setTimeout", "sleep"]);
+const SLEEPS = new Set(SLEEP_CALLS);
 
 export const isRealmsTest = (path) => /^apps\/realms\/.*\.test\.(ts|mjs)$/.test(path);
 

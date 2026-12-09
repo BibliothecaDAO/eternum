@@ -5,7 +5,7 @@ import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { nativeBindings } from "@/runtime/world/native-bindings";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { chainOf, type LabScenario } from "@/testing/frontier/facts";
-import { HELD_SITE } from "@/testing/frontier/deep-scenario";
+import { HELD_SITE } from "@/lab/game/deep-scenario";
 import { transferOutcome, type TroopEnd } from "@/testing/frontier/troop-transfer";
 import { LAB_SCENARIOS } from "./lab-games";
 

@@ -1,15 +1,3 @@
-/**
- * Proves the Frontier day end in its lab (`/lab/day-end`) the way a player meets it: the game's rollover turns the day
- * on a lab clock over the game's Frontier day facts, and its moment, screen and card play over the lab's land, on the
- * machine's GPU. It plays the ordinary turn, both clocks turning at once, the block clock arriving after the black's
- * longest hold and a later arrival, on a desktop and on a phone (390 × 844); Space's skip, Continue, and a drag on the
- * map once the new day is up. It checks what the rollover did to the map and in which phase. Each run leaves a still at
- * each beat, and `transcript.json` holds every phase, every rollover call and every check. It starts its own dev client
- * on `--port` (scripts/lib/dev-client.mjs, as the lab's proofs do), or drives the one `--base-url` names, and closes
- * its browser however the run ends.
- *
- *   pnpm --dir apps/game prove:day-end --port 4199 --out <fresh-dir>
- */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { loadavg, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -22,7 +10,6 @@ const arg = (name, fallback) => {
   return index < 0 ? fallback : process.argv[index + 1];
 };
 const base = arg("--base-url", null);
-const port = arg("--port", "4199");
 const out = resolve(arg("--out", `.context/day-end-proof-${Date.now()}`));
 const SCREENS = { desktop: [1920, 1080], phone: [390, 844] };
 /** The black's longest hold and the dawn, in the game's own timing (use-day-end-store DAY_END_TIMING), plus slack. */
@@ -173,7 +160,7 @@ const RUNS = [
 ];
 
 try {
-  await withDevClient({ base, port, out }, async (urlBase) => {
+  await withDevClient({ base, out }, async (urlBase) => {
     const profile = mkdtempSync(join(tmpdir(), "day-end-proof-"));
     const browser = createBrowserSession(`day-end-${Date.now().toString(36)}`, { profile, headed: false });
     try {

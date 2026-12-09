@@ -11,21 +11,13 @@ vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
   distributionChannel: () => appChannel.current,
   allowsWebCheckout: () => appChannel.current === "web",
 }));
-const { EVM_TOKENS, SOL_TOKENS } = vi.hoisted(() => ({
-  EVM_TOKENS: [
-    { key: "usdc", symbol: "USDC", decimals: 6 },
-    { key: "eth", symbol: "ETH", decimals: 18 },
-  ] as const,
-  SOL_TOKENS: [
-    { key: "usdc", symbol: "USDC", decimals: 6 },
-    { key: "sol", symbol: "SOL", decimals: 9 },
-  ] as const,
+const { EVM_TOKENS } = vi.hoisted(() => ({
+  EVM_TOKENS: [{ key: "lords", symbol: "LORDS", decimals: 18 }] as const,
 }));
 const paymentMethods = vi.hoisted(() => ({
   read: {
     starknet: true,
     evm: null as { chainId: 1 | 11155111; tokens: typeof EVM_TOKENS; privyAppId: string } | null,
-    solana: null as { cluster: "mainnet-beta" | "devnet"; tokens: typeof SOL_TOKENS; privyAppId: string } | null,
     stripe: null as { publishableKey: string } | null,
     layerswap: null as { families: readonly ("evm" | "solana")[]; privyAppId: string } | null,
   },
@@ -122,7 +114,7 @@ vi.mock("@/init/bootstrap", () => ({
 }));
 vi.mock("@bibliothecadao/eternum/game-client", async (original) => ({
   ...(await original<typeof import("@bibliothecadao/eternum/game-client")>()),
-  waitForConfirmedActionReceipt: gameCommands.askReceipt,
+  waitForSettledActionReceipt: gameCommands.askReceipt,
 }));
 vi.mock("../herald", async (original) => ({
   ...(await original<typeof import("../herald")>()),
@@ -146,7 +138,7 @@ vi.mock("../profile/profile-pages", () => ({
   }) => (sessionSignedIn.current ? children("realms-1", "realms-1") : fallback(<div data-sign-in-card />)),
 }));
 
-import { LAYERSWAP_WALLET_FAMILIES, splitLordsPayment } from "@realms-world/chain";
+import { splitLordsPayment } from "@realms-world/chain";
 import { createIdentityClient, IdentityRequestError, type DefaultWallet } from "@realms-world/identity";
 import { sharedWords, aspects, formatCharge } from "@bibliothecadao/types";
 import {
@@ -172,7 +164,6 @@ import { FragmentsPage } from "./fragments-page";
 import { FRAGMENTS_PATH } from "./fragments-route";
 import { DEFAULT_FRAGMENT_BUNDLE, useInGameShopCheckoutStore } from "./in-game-checkout-store";
 import { InGameShopCheckoutHost } from "./shop-checkout-drawer";
-import { WALLET_FAMILY_MARKS } from "./payment-method-marks";
 import { words } from "@/ui/design-system/kit/words";
 
 const WALLET = "0x4a1";
@@ -186,7 +177,7 @@ const REALMS_WALLET: DefaultWallet = {
 const DIRECT_CARDS = '[data-offer-buy]:not([data-offer-buy^="fragments:"])';
 const WEI = 10n ** 18n;
 const GAME = { chainId: "0x52", gameId: 7 };
-const QUOTE_SPLIT = splitLordsPayment(2_750n * WEI);
+const QUOTE_SPLIT = splitLordsPayment({ treasury: "0x7a", veLords: "0x91b" }, 2_750n * WEI);
 const QUOTE = {
   id: "quote-1",
   lordsWei: String(2_750n * WEI),
@@ -342,7 +333,6 @@ afterEach(async () => {
   paymentMethods.read = {
     starknet: true,
     evm: null,
-    solana: null,
     stripe: null,
     layerswap: null,
   };
@@ -656,14 +646,13 @@ it.each([1440, 390])(
   },
 );
 
-it("defaults FragmentsPage open on dev even before Stripe keys are configured and exposes testnet rails", async () => {
+it("defaults FragmentsPage open on dev even before Stripe keys are configured and offers the wallet rail through Layerswap", async () => {
   setViewportWidth(1440);
   paymentMethods.read = {
     starknet: true,
-    evm: { chainId: 11155111, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
-    solana: { cluster: "devnet", tokens: SOL_TOKENS, privyAppId: "privy-test-app" },
+    evm: { chainId: 1, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
     stripe: null,
-    layerswap: null,
+    layerswap: { families: ["evm", "solana"], privyAppId: "privy-test-app" },
   };
   vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: false });
   const page = await mountOpenDrawer('[data-offer-buy="fragments:500"]', "default");
@@ -676,9 +665,10 @@ it("defaults FragmentsPage open on dev even before Stripe keys are configured an
     "wallet",
   ]);
   const walletRow = page.querySelector('[data-rail="wallet"]')!;
-  expect([...walletRow.querySelectorAll("[data-icon]")].map((mark) => mark.getAttribute("data-icon"))).toEqual(
-    LAYERSWAP_WALLET_FAMILIES.map((family) => WALLET_FAMILY_MARKS[family]),
-  );
+  expect([...walletRow.querySelectorAll("[data-icon]")].map((mark) => mark.getAttribute("data-icon"))).toEqual([
+    "brand-eth",
+    "brand-sol",
+  ]);
 });
 
 it("lets a player without a linked wallet browse packs and apply a Seal code, prompting wallet link only at Pay", async () => {
@@ -1111,7 +1101,6 @@ it("marks the Welcome Pack and the Ancient Seal owned from the player's director
   paymentMethods.read = {
     starknet: true,
     evm: null,
-    solana: null,
     stripe: { publishableKey: "pk_test_1" },
     layerswap: null,
   };
@@ -1190,9 +1179,8 @@ it("shows the Ancient Seal and hides all web checkout rails inside Google Play a
   paymentMethods.read = {
     starknet: true,
     evm: { chainId: 1, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
-    solana: { cluster: "mainnet-beta", tokens: SOL_TOKENS, privyAppId: "privy-test-app" },
     stripe: { publishableKey: "pk_test_1" },
-    layerswap: null,
+    layerswap: { families: ["evm", "solana"], privyAppId: "privy-test-app" },
   };
   vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: false });
 
@@ -1405,10 +1393,9 @@ it("renders Desktop Option B Editorial Gallery and opens/closes the Checkout Dra
   setViewportWidth(1440);
   paymentMethods.read = {
     starknet: true,
-    evm: { chainId: 11155111, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
-    solana: { cluster: "devnet", tokens: SOL_TOKENS, privyAppId: "privy-test-app" },
+    evm: { chainId: 1, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
     stripe: { publishableKey: "pk_test_1" },
-    layerswap: null,
+    layerswap: { families: ["evm", "solana"], privyAppId: "privy-test-app" },
   };
   directoryGames.games = [
     {
@@ -1516,10 +1503,9 @@ it("closes the drawer from its header on every step, and once the wallet is aske
   setViewportWidth(1440);
   paymentMethods.read = {
     starknet: true,
-    evm: { chainId: 11155111, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
-    solana: null,
+    evm: { chainId: 1, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
     stripe: null,
-    layerswap: null,
+    layerswap: { families: ["evm", "solana"], privyAppId: "privy-test-app" },
   };
   directoryGames.games = [
     {
@@ -1545,7 +1531,7 @@ it("closes the drawer from its header on every step, and once the wallet is aske
   expect(page.querySelector("[data-shop-checkout-drawer]")).toBeNull();
   await unmounts.pop()!();
 
-  paymentMethods.read = { starknet: true, evm: null, solana: null, stripe: null, layerswap: null };
+  paymentMethods.read = { starknet: true, evm: null, stripe: null, layerswap: null };
   installWallet("argentX", { account: WALLET, signs: false });
   vi.spyOn(identityClient, "priceFragments").mockResolvedValue({
     fragments: 0,
@@ -1568,7 +1554,7 @@ it("closes the drawer from its header on every step, and once the wallet is aske
 
 it("reports and keeps a payment the wallet sends after the in-game checkout closed, and shows its delivery when the checkout opens again", async () => {
   setViewportWidth(1440);
-  paymentMethods.read = { starknet: true, evm: null, solana: null, stripe: null, layerswap: null };
+  paymentMethods.read = { starknet: true, evm: null, stripe: null, layerswap: null };
   let sign = () => {};
   installWallet("argentX", { account: WALLET, signs: new Promise<void>((resolve) => (sign = resolve)) });
   vi.spyOn(identityClient, "priceFragments").mockResolvedValue({
@@ -1580,9 +1566,7 @@ it("reports and keeps a payment the wallet sends after the in-game checkout clos
   const report = vi.spyOn(identityClient, "payFragments").mockResolvedValue({ state: "delivering" });
   vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue({ state: "delivering" });
   const container = await mountInGameCheckout();
-  await act(async () =>
-    useInGameShopCheckoutStore.getState().open(GAME, { kind: "direct", target: { kind: "seal" } }, null),
-  );
+  await act(async () => useInGameShopCheckoutStore.getState().open(GAME, { kind: "seal" }, null));
   await press(container, words.fragmentsPage.pay(SEAL_PRICE_CENTS));
   await settled(() => expect(container.querySelector(`[data-fragment-quote="${QUOTE.id}"]`)).not.toBeNull());
   await payInChosenToken(container);
@@ -1781,18 +1765,14 @@ it("renders the shared CheckoutDrawer in-game via InGameShopCheckoutHost, shares
 
   sessionSignedIn.current = false;
   await act(async () => {
-    useInGameShopCheckoutStore
-      .getState()
-      .open(GAME, { kind: "direct", target: { kind: "pack", packId: "Welcome" } }, null);
+    useInGameShopCheckoutStore.getState().open(GAME, { kind: "pack", packId: "Welcome" }, null);
   });
   expect(container.querySelector("[data-sign-in-card]")).not.toBeNull();
   expect(container.querySelector('[data-direct-checkout="pack:Welcome"]')).toBeNull();
 
   sessionSignedIn.current = true;
   await act(async () => {
-    useInGameShopCheckoutStore
-      .getState()
-      .open(GAME, { kind: "direct", target: { kind: "pack", packId: "Welcome" } }, 30);
+    useInGameShopCheckoutStore.getState().open(GAME, { kind: "pack", packId: "Welcome" }, 30);
   });
   expect(container.querySelector('[data-shop-drawer-scrim][data-surface="shell"]')).not.toBeNull();
   expect(rewardsShown(container.querySelector('[data-direct-checkout="pack:Welcome"]'))).toEqual(
@@ -1805,7 +1785,7 @@ it("renders the shared CheckoutDrawer in-game via InGameShopCheckoutHost, shares
   expect(container.querySelector("[data-shop-checkout-drawer]")).toBeNull();
 
   await act(async () => {
-    useInGameShopCheckoutStore.getState().open(GAME, { kind: "fragments", fragments: DEFAULT_FRAGMENT_BUNDLE }, null);
+    useInGameShopCheckoutStore.getState().open(GAME, DEFAULT_FRAGMENT_BUNDLE, null);
   });
   expect(container.querySelector("[data-fragment-checkout]")).not.toBeNull();
   await act(async () => {
@@ -1819,7 +1799,7 @@ it("renders the shared CheckoutDrawer in-game via InGameShopCheckoutHost, shares
   );
   vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValueOnce({ state: "delivered", fragments: 500 });
   await act(async () => {
-    useInGameShopCheckoutStore.getState().open(GAME, { kind: "fragments", fragments: DEFAULT_FRAGMENT_BUNDLE }, null);
+    useInGameShopCheckoutStore.getState().open(GAME, DEFAULT_FRAGMENT_BUNDLE, null);
   });
   await settled(() => expect(document.querySelector("[data-fragments-delivered]")).not.toBeNull());
   expect(localStorage.getItem("realms.payment-in-flight:realms-1")).toBeNull();
@@ -1828,7 +1808,7 @@ it("renders the shared CheckoutDrawer in-game via InGameShopCheckoutHost, shares
 
   appChannel.current = "app-store";
   await act(async () => {
-    useInGameShopCheckoutStore.getState().open(GAME, { kind: "direct", target: { kind: "seal" } }, null);
+    useInGameShopCheckoutStore.getState().open(GAME, { kind: "seal" }, null);
   });
   expect(container.querySelector("[data-shop-checkout-drawer]")).toBeNull();
 });
@@ -1840,11 +1820,7 @@ it.each([
     "the in-game Shop",
     async () => {
       const container = await mountInGameCheckout();
-      await act(async () =>
-        useInGameShopCheckoutStore
-          .getState()
-          .open(GAME, { kind: "fragments", fragments: DEFAULT_FRAGMENT_BUNDLE }, null),
-      );
+      await act(async () => useInGameShopCheckoutStore.getState().open(GAME, DEFAULT_FRAGMENT_BUNDLE, null));
       return container;
     },
   ],
@@ -1852,9 +1828,7 @@ it.each([
     "the in-game Shop, on the Ancient Seal",
     async () => {
       const container = await mountInGameCheckout();
-      await act(async () =>
-        useInGameShopCheckoutStore.getState().open(GAME, { kind: "direct", target: { kind: "seal" } }, null),
-      );
+      await act(async () => useInGameShopCheckoutStore.getState().open(GAME, { kind: "seal" }, null));
       return container;
     },
   ],
@@ -1869,10 +1843,9 @@ it.each([
   const cardWordsShown = async (stripe: typeof paymentMethods.read.stripe) => {
     paymentMethods.read = {
       starknet: true,
-      evm: { chainId: 11155111, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
-      solana: null,
+      evm: { chainId: 1, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
       stripe,
-      layerswap: null,
+      layerswap: { families: ["evm", "solana"], privyAppId: "privy-test-app" },
     };
     const container = await openCheckout();
     await vi.waitFor(() => expect(container.querySelector('[data-rail="wallet"]')).not.toBeNull());

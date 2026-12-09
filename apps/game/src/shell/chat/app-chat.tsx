@@ -106,17 +106,19 @@ export const AppChatDock = () => {
   });
   if (onPage) return null;
   return (
-    <div data-band="dock" className="fixed bottom-4 right-4 z-40 w-hud-frontier-rail">
-      <ChatDock
-        open={open}
-        onOpenChange={setOpen}
-        identityStatus={status}
-        onSignIn={() => requestSignIn()}
-        stripLine={stripLine}
-        unread={unread}
-      >
-        <AppChatView className="flex-1" />
-      </ChatDock>
+    <div data-band="dock" className="relative z-40 flex h-14 shrink-0 items-end justify-end px-4 pb-3">
+      <div className="w-hud-frontier-rail">
+        <ChatDock
+          open={open}
+          onOpenChange={setOpen}
+          identityStatus={status}
+          onSignIn={() => requestSignIn()}
+          stripLine={stripLine}
+          unread={unread}
+        >
+          <AppChatView className="flex-1" />
+        </ChatDock>
+      </div>
     </div>
   );
 };

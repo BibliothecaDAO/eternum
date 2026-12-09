@@ -104,7 +104,7 @@ import { OathSockets } from "@/ui/features/frontier/army/oath-slots";
 import { LAB_QUEST_BONUS } from "@/shell/lab/app-lab-fixtures";
 import { RedeemedReveal } from "@/ui/features/frontier/shop/reward-reveal";
 import { ShopCodeField, ShopView } from "@/ui/features/frontier/shop/shop-sheet";
-import { labQuestRulesFact } from "@/testing/frontier/quest-scenario";
+import { labQuestRulesFact } from "@/lab/game/quest-scenario";
 import { DayMedallion, DayPill } from "@/ui/features/frontier/hud/day-pill";
 import { DailyQuestChip } from "@/ui/features/frontier/hud/daily-quest-chip";
 import { QUEST_DOCK_CASES } from "@/ui/features/frontier/day/quest-dock-fixtures";
@@ -1482,7 +1482,7 @@ const LabDock = ({ lab }: { lab: LabState }) => {
           />
         ))}
         {labSlots(lab).map((slot) => (
-          <OpenSlotCard key={slot.number} number={slot.number} start={slot.start} onDeploy={noop} />
+          <OpenSlotCard key={slot.number} number={slot.number} tip={slot.start} onDeploy={noop} />
         ))}
         {!lab.visiting && slotRule?.nextLocked && <LockedSlotLine {...slotRule.nextLocked} />}
       </ArmySlotsCard>
@@ -1502,14 +1502,7 @@ const LabDock = ({ lab }: { lab: LabState }) => {
         />
       ))}
       {labSlots(lab).map((slot) => (
-        <OpenSlot
-          key={slot.number}
-          label="Deploy"
-          pulse={slot.pulse}
-          tip={slot.start?.words}
-          bar={slot.start?.bar}
-          onDeploy={noop}
-        />
+        <OpenSlot key={slot.number} label="Deploy" pulse={slot.pulse} tip={slot.start} onDeploy={noop} />
       ))}
     </nav>
   );

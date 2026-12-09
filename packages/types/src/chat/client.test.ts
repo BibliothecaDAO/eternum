@@ -135,6 +135,21 @@ describe("RealtimeClient", () => {
     expect(paths()).toHaveLength(4);
   });
 
+  it("doubles its wait after each failure in a row up to 30 s, then keeps that wait", () => {
+    const { sockets, paths } = connect();
+    const waits: number[] = [];
+    for (let failure = 0; failure < 7; failure += 1) {
+      sockets[failure].drop();
+      let waited = 0;
+      while (paths().length === failure + 1) {
+        vi.advanceTimersByTime(100);
+        waited += 100;
+      }
+      waits.push(waited);
+    }
+    expect(waits).toEqual([1_000, 2_000, 4_000, 8_000, 16_000, 30_000, 30_000]);
+  });
+
   it("opens a dropped room again, and leaves a room that was left on purpose closed", () => {
     const { client, sockets, messages, paths } = connect();
     sockets[0].open();

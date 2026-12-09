@@ -61,6 +61,10 @@ export interface BuildOption {
   wheat: { change: number; after: number | undefined };
 }
 
+export type ChoosableBuildOption = BuildOption & { standing: Exclude<BuildOption["standing"], "built"> };
+
+export const canStillBuild = (option: BuildOption): option is ChoosableBuildOption => option.standing !== "built";
+
 export const readBuildOptions = (
   store: NativeFactStore,
   realm: NativeRows["Structure"],

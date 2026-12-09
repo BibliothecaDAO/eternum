@@ -3,7 +3,7 @@ import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { WorldFold } from "../world-fold";
 import { NativeDecoder } from "./decoder";
 import { NativeIngestion } from "./ingestion";
-import { manifest, schema, receipt, rowEvent } from "./fixtures";
+import { manifest, schema, receipt, rowEvent, savedCheckpoint } from "./fixtures";
 
 describe("native replay provenance", () => {
   it.each(["model", "event", "nested type"])("refuses a changed %s under an unchanged schema commitment", (kind) => {
@@ -41,9 +41,9 @@ describe("native replay provenance", () => {
         }),
       },
     });
-    expect(replay.checkpoint()).toEqual(fold.checkpoint());
-    expect(overlay.checkpoint()).toEqual(fold.checkpoint());
-    const restored = WorldFold.restore(decoder.registry, replay.checkpoint());
+    expect(await savedCheckpoint(replay)).toEqual(await savedCheckpoint(fold));
+    expect(await savedCheckpoint(overlay)).toEqual(await savedCheckpoint(fold));
+    const restored = WorldFold.restore(decoder.registry, await savedCheckpoint(replay));
     const store = new NativeFactStore();
     store.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp: 1800 });
     store.applyFacts(restored.modelRows("Fragments").map(({ key, value }) => ({ model: "Fragments", key, value })));

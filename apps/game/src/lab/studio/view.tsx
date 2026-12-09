@@ -5,6 +5,7 @@ import type { StudioKey, StudioPose } from "./camera-path";
 import { createStudioBridge, STUDIO_TROOPS, type StudioBridge } from "./bridge";
 import { STUDIO_DEFEAT, StudioStage } from "./stage";
 import { STUDIO_FRAMES, STUDIO_LIGHTS, STUDIO_TAKES, isStudioTake, type StudioFrame, type StudioLight } from "./takes";
+import { isStudioRealmKit } from "./fixture";
 import { mountStudio, type MountedStudio } from "./world";
 import "./view.css";
 
@@ -43,11 +44,15 @@ export function StudioLabView() {
   const viewControls = useRef({ setClean, setTake, frame });
   viewControls.current = { setClean, setTake, frame };
   const firstTake = useRef(params.get("take"));
+  const realmKit = useRef(params.get("realm"));
 
   useEffect(() => {
     let active = true;
     let mounted: MountedStudio | null = null;
-    const stage = new StudioStage((name, args) => studio.current?.bridge.trigger(name, args));
+    const stage = new StudioStage(
+      (name, args) => studio.current?.bridge.trigger(name, args),
+      isStudioRealmKit(realmKit.current) ? realmKit.current : "base",
+    );
     void mountStudio(stageBox.current!, stage, { held: held.current })
       .then((result) => {
         mounted = result;

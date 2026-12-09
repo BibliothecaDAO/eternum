@@ -19,7 +19,6 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 import { sellingFragments } from "../../../testing/frontier/fragments-fixture";
 import { stateSettles } from "@/testing/settles";
-import { markNewestNoteRead } from "@/shell/news/newest-note";
 import type { HudSurface } from "./hud/frontier-nav";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 
@@ -86,8 +85,8 @@ const pinChainTicks = (seconds: number) =>
     true,
   );
 const { rowsOf, wire: wireFact } = await import("@/testing/frontier/facts");
-const { actionsScenario } = await import("@/testing/frontier/actions-scenario");
-const { raceRules, raceScenario } = await import("@/testing/frontier/race-scenario");
+const { actionsScenario } = await import("@/lab/game/actions-scenario");
+const { raceRules, raceScenario } = await import("@/lab/game/race-scenario");
 const { useRealtimeChatStore } = await import("@/ui/features/social/realtime-chat/model/store");
 const { LabGame } = await import("@/testing/frontier/lab-game");
 const { labGameProfile } = await import("@/testing/frontier/fixture-game");
@@ -138,7 +137,6 @@ beforeEach(async () => {
   // These tests play the whole HUD; the opening interface has its own tests.
   await loadOpening(null);
   await skipTutorial();
-  markNewestNoteRead();
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => new Response(JSON.stringify({ blocked: [], version: 0 }), { status: 200 })),
@@ -562,8 +560,10 @@ it.each([390, 1440])(
   },
 );
 
-const okIn = (root: ParentNode) =>
-  [...root.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === "OK") ?? null;
+const closeIn = (root: ParentNode) =>
+  [...root.querySelectorAll<HTMLButtonElement>("button")].find(
+    (button) => button.getAttribute("aria-label") === wordTable.close,
+  ) ?? null;
 
 it.each([390, 1440])(
   "opens Today from the day control at %i px, under the day pill on a desktop or under the phone's bar, the map uncovered",
@@ -1622,14 +1622,14 @@ it.each([
       expect(confirmed).not.toBeNull();
       expect(confirmed?.textContent).toContain(wordTable.opening.completed.explore.title);
 
-      const closeConfirmed = okIn(confirmed!);
+      const closeConfirmed = closeIn(confirmed!);
       expect(closeConfirmed).not.toBeNull();
       await act(async () => closeConfirmed!.click());
       const raceNext = host.querySelector<HTMLElement>(
         '[data-tutorial-dock="aspects"][data-tutorial-status="showing"]',
       );
       expect(raceNext?.textContent).toContain(wordTable.opening.titles.aspects());
-      await act(async () => okIn(raceNext!)!.click());
+      await act(async () => closeIn(raceNext!)!.click());
       expect(host.querySelector("[data-tutorial-dock]")).toBeNull();
 
       await act(async () => {
@@ -1769,7 +1769,7 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
       '[data-tutorial-dock="day-end"][data-tutorial-status="completed"]',
     );
     expect(dayEndConfirmed).not.toBeNull();
-    expect(dayEndConfirmed!.querySelector('button[aria-label="Close"]')).toBeNull();
+    expect(dayEndConfirmed!.querySelectorAll('button[aria-label="Close"]')).toHaveLength(1);
     await act(async () => clearConfirmedTutorial());
     expect(host.querySelector('[data-tutorial-dock="day-end"]')).toBeNull();
 
@@ -1847,7 +1847,7 @@ it.each([1920, 390])(
         const dock = host.querySelector<HTMLElement>("[data-tutorial-dock]");
         if (!dock) break;
         told.push(dock.dataset.tutorialDock ?? "");
-        await act(async () => okIn(dock)!.click());
+        await act(async () => closeIn(dock)!.click());
         await vi.waitFor(() =>
           expect(host.querySelector<HTMLElement>("[data-tutorial-dock]")?.dataset.tutorialDock).not.toBe(told.at(-1)),
         );

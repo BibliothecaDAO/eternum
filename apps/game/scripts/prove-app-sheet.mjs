@@ -33,6 +33,8 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spendsFragments } from "@bibliothecadao/eternum/game-client";
 
+import { openPageDevTools } from "./client-playtest/browser-session.mjs";
+import { holdSize, PROOF_SIZES, shootBox, shootPage } from "./proof-sizes.mjs";
 import { phoneRecords } from "./prove-app-phone.mjs";
 import { PAGE_AT_REST, waitFor } from "./proof-wait.mjs";
 import { clickAsPlayer, pathOf, runProof } from "./prove-run.mjs";
@@ -40,6 +42,7 @@ import { wordAt } from "./words-table.mjs";
 
 const VIEWPORT = ["1920", "1080"];
 const PHONE = ["390", "844"];
+const LAPTOP = ["1440", "900"];
 const READY_MS = 30_000;
 
 /**
@@ -102,7 +105,42 @@ const pageChecks = (b) => [
     ok: b.evaluate(`!document.body.innerText.includes(${JSON.stringify(wordAt("errorScreen.failedTitle"))})`),
   },
   { check: "no horizontal overflow", ok: b.evaluate("document.documentElement.scrollWidth <= innerWidth") },
+  coveredByChatCheck(JSON.parse(b.evaluate(UNDER_CHAT_STRIP))),
 ];
+
+const UNDER_CHAT_STRIP = `JSON.stringify((() => {
+  const dock = document.querySelector('[data-band="dock"] > *');
+  if (!dock) return [];
+  const shown = (control) => {
+    let box = control.getBoundingClientRect();
+    for (let up = control.parentElement; up; up = up.parentElement) {
+      if (getComputedStyle(up).overflowY === "visible") continue;
+      const clip = up.getBoundingClientRect();
+      box = { left: Math.max(box.left, clip.left), top: Math.max(box.top, clip.top), right: Math.min(box.right, clip.right), bottom: Math.min(box.bottom, clip.bottom) };
+    }
+    return { ...box, width: box.right - box.left, height: box.bottom - box.top };
+  };
+  const points = (box) => [
+    [box.left + box.width / 2, box.top + box.height / 2],
+    [box.left + 2, box.top + 2],
+    [box.right - 2, box.top + 2],
+    [box.left + 2, box.bottom - 2],
+    [box.right - 2, box.bottom - 2],
+  ];
+  const underStrip = (control) => {
+    const box = shown(control);
+    return box.width > 4 && box.height > 4 && points(box).some(([x, y]) => dock.contains(document.elementFromPoint(x, y)));
+  };
+  return [...document.querySelectorAll("button, a[href], input, select, textarea")]
+    .filter((control) => !dock.contains(control) && control.getClientRects().length > 0 && underStrip(control))
+    .map((control) => control.getAttribute("aria-label") || control.textContent.trim().slice(0, 40));
+})())`;
+
+const coveredByChatCheck = (covered) => ({
+  check: "no control under the chat strip",
+  ok: covered.length === 0,
+  covered,
+});
 
 const shoot = async (b, baseUrl, out, { name, path, act, more, stills = [] }) => {
   b.run("open", `${baseUrl}${path}`, "--ignore-https-errors");
@@ -274,7 +312,7 @@ const sheetPageChecks = (page) => (b) => {
     const player = document.querySelector(".app-bar__end > :last-child")?.getBoundingClientRect();
     return {
       spill: Math.round(Math.max(0, ...blocks.map(spillOf))),
-      height: document.documentElement.scrollHeight,
+      height: (document.querySelector("[data-page-scroll]") ?? document.documentElement).scrollHeight,
       glyphs: document.querySelectorAll("[data-icon]").length,
       painting: document.querySelector(".app-frame__painting")?.naturalWidth > 0,
       broken: [...document.querySelectorAll("img")]
@@ -914,7 +952,7 @@ const recapMeasure = `(() => {
     spilled,
     cut: recap.dataset.cut,
     cover: recap.hasAttribute("data-cover"),
-    scrolls: recap.hasAttribute("data-cover") ? recap.scrollHeight > recap.clientHeight : document.documentElement.scrollHeight > innerHeight,
+    scrolls: recap.hasAttribute("data-cover") ? recap.scrollHeight > recap.clientHeight : ((box) => box.scrollHeight > box.clientHeight)(document.querySelector("[data-page-scroll]") ?? document.documentElement),
     stepsBottom: Math.round(steps.bottom),
     screen: innerHeight,
     scale: Math.round(scale * 1000) / 1000,
@@ -1513,6 +1551,134 @@ const boardLoadRecords = async (b, baseUrl, out) => {
   ];
 };
 
+const LANDING_PAGES = [
+  { name: "play", path: "", drawn: `document.querySelector('[data-age="frontier"] img') !== null` },
+  {
+    name: "season",
+    path: "/season",
+    drawn: `document.querySelector(".app-board__item") !== null && document.querySelector("[data-race-stage][data-ready]") !== null`,
+  },
+];
+const LANDING_FIELDS = [
+  { name: "best", screen: "season-running", query: "" },
+  { name: "worst", screen: "season-crowded", query: "&field=1000" },
+];
+const PAGE_WORDS = `document.querySelector("[data-layout]").innerText.split(/\\s+/).filter((word) => /[\\p{L}\\p{N}]/u.test(word)).length`;
+
+const landingRecord = async (b, devTools, baseUrl, out, { page, field, size }) => {
+  const name = `landing-${page.name}-${field.name}-${size.name}`;
+  b.run("open", `${baseUrl}/lab/app/${field.screen}${page.path}?capture=1${field.query}`, "--ignore-https-errors");
+  const record = { name, ready: await waitFor(b, page.drawn, READY_MS), presses: [], checks: [] };
+  if (!record.ready) return record;
+  await waitFor(b, PAGE_AT_REST, READY_MS);
+  await waitFor(b, picturesLoaded("[data-layout]"), READY_MS);
+  record.still = await shootPage(devTools, out, name);
+  record.words = b.evaluate(PAGE_WORDS);
+  record.checks.push(...pageChecks(b), { check: "the race's goal stands over the race", ok: b.evaluate(GOAL_ON_TOP) });
+  if (b.evaluate(CHIP_PRESSED)) record.tip = await shootTip(b, devTools, out, `${name}-tip`);
+  if (b.evaluate(BOOK_PRESSED)) record.book = await shootNote(b, devTools, out, `${name}-book`);
+  return record;
+};
+
+const GOAL_ON_TOP = `(() => {
+  const goal = document.querySelector("[data-race-goal]");
+  const box = goal?.getBoundingClientRect();
+  return Boolean(box) && goal.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+})()`;
+const BANE_CHIP = "[data-aspect-badges] button[data-badge-kind=bane]";
+const CHIP_PRESSED = `(() => { const chip = document.querySelector(${JSON.stringify(BANE_CHIP)}); chip?.click(); return Boolean(chip); })()`;
+const CHIP_OPEN = `document.querySelector(${JSON.stringify(`${BANE_CHIP}[aria-expanded=true]`)}) !== null`;
+const CHIP_LINE = `document.querySelector(${JSON.stringify(BANE_CHIP)}).parentElement.querySelector("[role=tooltip]").innerText`;
+
+const shootTip = async (b, devTools, out, name) => {
+  if (!(await waitFor(b, CHIP_OPEN, READY_MS))) return { line: null };
+  return { line: b.evaluate(CHIP_LINE), still: await shootPage(devTools, out, name) };
+};
+const BOOK_PRESSED = `(() => { const book = document.querySelector(".whats-new-button button"); book?.click(); return Boolean(book); })()`;
+const NOTE_OPEN = `document.querySelector("[role=dialog] [data-note-title]") !== null`;
+
+const shootNote = async (b, devTools, out, name) =>
+  (await waitFor(b, NOTE_OPEN, READY_MS)) ? shootPage(devTools, out, name) : null;
+
+const landingRecords = async (b, baseUrl, out) => {
+  const devTools = await openPageDevTools({ run: (args) => b.run(...args) });
+  const records = [];
+  try {
+    for (const size of [PROOF_SIZES.s22, PROOF_SIZES.desktop]) {
+      await holdSize(devTools, size);
+      for (const page of LANDING_PAGES)
+        for (const field of LANDING_FIELDS)
+          records.push(await landingRecord(b, devTools, baseUrl, out, { page, field, size }));
+    }
+  } finally {
+    devTools.close();
+  }
+  return records;
+};
+
+const QUEST_STATES = `[...document.querySelectorAll("[data-sheet-state]")].filter((state) => state.querySelector(".ui-quest")).map((state) => state.dataset.sheetState)`;
+const questBox = (state) => `(() => {
+  const card = document.querySelector(${JSON.stringify(`[data-sheet-state="${state}"] .ui-quest`)});
+  card.scrollIntoView({ block: "center" });
+  const box = card.getBoundingClientRect();
+  return { x: box.x, y: box.y, width: box.width, height: box.height };
+})()`;
+const fileName = (state) => state.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+const QUEST_PARTS = [
+  ".ui-quest__head",
+  "[data-quest-objective]",
+  ".ui-quest__count",
+  ".ui-meter",
+  ".ui-quest__warning",
+  "[data-quest-rewards]",
+  ".ui-quest__ribbon",
+];
+const questLayout = (state) => `(() => {
+  const card = document.querySelector(${JSON.stringify(`[data-sheet-state="${state}"] .ui-quest`)});
+  const edge = card.getBoundingClientRect();
+  const parts = ${JSON.stringify(QUEST_PARTS)}.flatMap((part) => [...card.querySelectorAll(part)].map((element) => ({ part, element, box: element.getBoundingClientRect() })));
+  const outside = parts.filter(({ box }) => box.left < edge.left - 1 || box.right > edge.right + 1 || box.top < edge.top - 1 || box.bottom > edge.bottom + 1).map(({ part }) => part);
+  const meets = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+  const overlaps = parts.flatMap((one, index) => parts.slice(index + 1).filter((other) => meets(one.box, other.box)).map((other) => one.part + " / " + other.part));
+  const spilled = parts.filter(({ element }) => element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > element.clientHeight + 1).map(({ part }) => part);
+  return { outside, overlaps, spilled };
+})()`;
+const questChecks = (layout) => [
+  { check: "every part of the card inside it", ok: layout.outside.length === 0, outside: layout.outside },
+  { check: "no part of the card over another", ok: layout.overlaps.length === 0, overlaps: layout.overlaps },
+  { check: "no part's content past its edge", ok: layout.spilled.length === 0, spilled: layout.spilled },
+];
+
+const questRecords = async (b, baseUrl, out) => {
+  const devTools = await openPageDevTools({ run: (args) => b.run(...args) });
+  const records = [];
+  try {
+    for (const size of [PROOF_SIZES.s22, PROOF_SIZES.desktop]) {
+      await holdSize(devTools, size);
+      b.run("open", `${baseUrl}/lab/kit?capture=1${size.phone ? "&device=phone" : ""}`, "--ignore-https-errors");
+      const ready = await waitFor(b, `document.querySelector("[data-sheet-state] .ui-quest img") !== null`, READY_MS);
+      if (!ready) records.push({ name: `quest-${size.name}`, ready, presses: [], checks: [] });
+      if (!ready) continue;
+      await waitFor(b, picturesLoaded("[data-sheet-state]"), READY_MS);
+      for (const state of b.evaluate(QUEST_STATES)) {
+        const box = b.evaluate(questBox(state));
+        const name = `quest-${fileName(state)}-${size.name}`;
+        records.push({
+          name,
+          ready,
+          height: Math.round(box.height),
+          still: await shootBox(devTools, out, name, box),
+          presses: [],
+          checks: questChecks(b.evaluate(questLayout(state))),
+        });
+      }
+    }
+  } finally {
+    devTools.close();
+  }
+  return records;
+};
+
 const qa1 = (cases) =>
   cases.map(({ name, path, act, more }) => ({ name: `qa1-${name}`, path: `/lab/app/${path}?capture=1`, act, more }));
 
@@ -1540,6 +1706,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       }
       if (parts.includes("opening")) {
         for (const page of openingPages(true)) records.push(await shoot(b, baseUrl, out, page));
+        b.run("set", "viewport", ...LAPTOP);
+        for (const page of openingPages(true).filter(({ name }) => name === "fragments-packs"))
+          records.push(await shoot(b, baseUrl, out, { ...page, name: `laptop-${page.name}` }));
         b.run("set", "viewport", ...PHONE);
         for (const page of openingPages(false)) records.push(await shoot(b, baseUrl, out, page));
         b.run("set", "viewport", ...VIEWPORT);
@@ -1562,6 +1731,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         b.run("set", "viewport", ...VIEWPORT);
       }
       if (parts.includes("own-row")) records.push(...(await ownRowRecords(b, baseUrl, out)));
+      if (parts.includes("landing")) records.push(...(await landingRecords(b, baseUrl, out)));
+      if (parts.includes("quest")) records.push(...(await questRecords(b, baseUrl, out)));
       if (parts.includes("board-load")) records.push(...(await boardLoadRecords(b, baseUrl, out)));
       if (parts.includes("end-map")) records.push(await proveEndMap(b, baseUrl, out, state));
       if (parts.includes("qa1")) {

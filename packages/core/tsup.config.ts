@@ -18,6 +18,7 @@ export default defineConfig({
     "src/managers/troop-stamina.ts",
     "src/utils/expeditions.ts",
     "src/utils/combat-exchange.ts",
+    "src/utils/starknet-wallet-grant.ts",
     "src/client/index.ts",
     "src/client/shard-reader.ts",
     "src/sync/index.ts",

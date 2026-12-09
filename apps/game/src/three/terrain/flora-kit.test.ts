@@ -6,6 +6,8 @@ import * as three from "three";
 import type { Group, Mesh } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { parseGlb } from "../../../scripts/lib/model-io.mjs";
+
 import { gltfLoader } from "../utils/gltf-loader";
 
 import { FLORA_SPECIES, buildFloraSpeciesGeometry, buildFloraSpeciesMesh, getFloraSpeciesMetadata } from "./flora-kit";
@@ -39,8 +41,7 @@ interface GlbJsonChunk {
 
 function readGlbJson(filePath: string): { bytes: number; gltf: GlbJsonChunk } {
   const buffer = readFileSync(filePath);
-  const jsonLength = buffer.readUInt32LE(12);
-  const gltf = JSON.parse(buffer.subarray(20, 20 + jsonLength).toString("utf8")) as GlbJsonChunk;
+  const gltf = parseGlb(buffer).json as GlbJsonChunk;
   return { bytes: buffer.length, gltf };
 }
 

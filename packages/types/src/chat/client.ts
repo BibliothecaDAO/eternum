@@ -5,6 +5,7 @@ import type {
   DirectMessageThread,
   DirectMessageTyping,
 } from "./direct-messages";
+import { backoff } from "../retry";
 import { openWebSocket } from "../web-socket";
 import { GLOBAL_CHAT_CHANNEL_ID, type WorldChatMessage, type WorldChatPublishPayload } from "./world-chat";
 
@@ -137,7 +138,8 @@ export interface RealtimeClientOptions {
  * How long a dropped socket waits before it is opened again, longer after each failure in a row. The last delay
  * repeats: the server allows thirty opens a minute for an account, and a refused room must not spend them.
  */
-const RECONNECT_DELAYS_MS = [1_000, 2_000, 5_000, 10_000, 30_000];
+const RECONNECT_FIRST_MS = 1_000;
+const RECONNECT_MAX_MS = 30_000;
 const INBOX = "inbox";
 
 /** A Blitz lobby's room (`slot:<shard>:<name>`): any signed-in player reads it; the room decides who writes. */
@@ -304,7 +306,7 @@ export class RealtimeClient {
           this.#reopening.delete(connection);
           if (!this.#closed) reopen();
         },
-        RECONNECT_DELAYS_MS[Math.min(failures, RECONNECT_DELAYS_MS.length - 1)],
+        backoff(failures, RECONNECT_FIRST_MS, RECONNECT_MAX_MS),
       ),
     );
   }

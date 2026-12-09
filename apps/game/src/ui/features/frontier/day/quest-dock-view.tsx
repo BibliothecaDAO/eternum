@@ -7,7 +7,7 @@ import { HudButton, HudLoading } from "@/ui/design-system/kit/hud-elements";
 import {
   HudQuestClaim,
   HudQuestLine,
-  HudQuestOk,
+  HudQuestClose,
   HudQuestPanel,
   HudQuestRewards,
   HudQuestRibbon,
@@ -126,7 +126,7 @@ export const QuestDockView = ({
         "data-standing": standing,
       }}
       ribbon={bane && <BaneRibbon bane={bane} state={reading?.state} />}
-      controls={<HudQuestOk onClose={onClose} />}
+      controls={<HudQuestClose onClose={onClose} />}
     >
       {quest && reading ? (
         <>

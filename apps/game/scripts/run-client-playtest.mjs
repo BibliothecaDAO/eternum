@@ -76,7 +76,7 @@ import { STAGING_ORIGIN } from "../src/config/app-address.ts";
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(SCRIPTS_DIR, "../../..");
 const PROBE_PATH = join(SCRIPTS_DIR, "client-playtest/probe.js");
-const DEFAULTS = { port: 4173, iterations: 3, rendererModes: RENDERER_MODES, timeoutMs: 30_000 };
+const DEFAULTS = { iterations: 3, rendererModes: RENDERER_MODES, timeoutMs: 30_000 };
 const POLL_INTERVAL_MS = 500;
 const LOAD_SAMPLE_MS = 5_000;
 const MEMORY_ARGS = ["--enable-precise-memory-info"];
@@ -193,7 +193,6 @@ export function readPlaytestOptions(argv, callerDir = process.cwd(), env = proce
     allyStorageState: allyStorageState ? resolve(callerDir, allyStorageState) : null,
     storageState: storageState ? resolve(callerDir, storageState) : null,
     passkeys: passkeys ? resolve(callerDir, passkeys) : null,
-    port: integer("--port", DEFAULTS.port, 1),
     rendererModes,
     send,
     stepSet,
@@ -270,7 +269,7 @@ async function main(argv) {
           external: true,
           distDir: options.clientAtOrigin ? await buildClient({ owner, runDir }) : null,
         }
-      : await startClient({ owner, port: options.port, runDir });
+      : await startClient({ owner, runDir });
     output.client = client;
     output.stage = "finding the game";
     const stepsGame = STEP_SETS[options.stepSet].game;

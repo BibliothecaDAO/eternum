@@ -62,7 +62,7 @@ const signedIn = (realmsId: string) =>
   ({ api: { getSession: async () => ({ user: { realmsId } }) } }) as unknown as IdentityAuth;
 
 const paying = (wei: bigint, from = WALLET, status = "SUCCEEDED", share = VELORDS): SettledReceipt["receipt"] => {
-  const split = splitLordsPayment(wei);
+  const split = splitLordsPayment({ treasury: TREASURY, veLords: VELORDS }, wei);
   return {
     execution_status: status,
     finality_status: "ACCEPTED_ON_L2",
@@ -84,7 +84,7 @@ const paying = (wei: bigint, from = WALLET, status = "SUCCEEDED", share = VELORD
 const ROUTER = "0x4270219d365d6b017231b52e92b3fb5d7c8378b05e9abc97724537a80e93b0f";
 
 const swappedThenSent = (wei: bigint, sentBy: string): SettledReceipt["receipt"] => {
-  const split = splitLordsPayment(wei);
+  const split = splitLordsPayment({ treasury: TREASURY, veLords: VELORDS }, wei);
   return {
     execution_status: "SUCCEEDED",
     finality_status: "ACCEPTED_ON_L2",
@@ -180,7 +180,7 @@ const shop = async () => {
 it("quotes Fragments as a 95/5 treasury and veLords LORDS split, held for three minutes", async () => {
   const { quote } = await shop();
   const [status, body] = await quote(1_000);
-  const split = splitLordsPayment(500n * WEI_PER_LORDS);
+  const split = splitLordsPayment({ treasury: TREASURY, veLords: VELORDS }, 500n * WEI_PER_LORDS);
   expect(status).toBe(200);
   expect(body).toEqual({
     fragments: 1_000,
