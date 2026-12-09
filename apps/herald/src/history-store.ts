@@ -16,7 +16,7 @@ import type {
 } from "@bibliothecadao/eternum/game-sync";
 
 import { normalizeFelt, toJsonValue } from "./model-registry";
-import type { DecodedRecord, DecodedWorldEvent, FoldRow } from "./types";
+import type { DecodedRecord, DecodedWorldEvent } from "./types";
 import { FRONTIER_REWARD_STORIES } from "./native/frontier-rewards";
 import { normalizeArchivedTroopValues } from "./native/release-definition";
 
@@ -281,18 +281,6 @@ export class HistoryStore {
       [this.chain, this.worldAddress, gameId, snapshot.confirmed_block, JSON.stringify(snapshot)],
     );
     this.frozenReviews.add(gameId);
-  }
-
-  public async reviewModelRows(
-    models: readonly string[],
-  ): Promise<{ gameId: string; model: string; rows: FoldRow[] }[]> {
-    const result = await this.pool.query<{ game_id: string; model: string; rows: FoldRow[] }>(
-      `SELECT game_id::text AS game_id, entry->>'model' AS model, entry->'rows' AS rows
-       FROM herald_game_review_snapshots, jsonb_array_elements(snapshot->'models') AS entry
-       WHERE chain = $1 AND world_address = $2 AND finalized AND entry->>'model' = ANY($3::text[])`,
-      [this.chain, this.worldAddress, models],
-    );
-    return result.rows.map(({ game_id, model, rows }) => ({ gameId: game_id, model, rows }));
   }
 
   public async reviewSnapshot(gameId: string): Promise<HeraldGameSnapshot | null> {

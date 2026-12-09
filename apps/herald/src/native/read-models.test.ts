@@ -18,9 +18,7 @@ import { NativeFactStore, questWeek } from "@bibliothecadao/eternum/game-client"
 import { realmName, RESOURCE_PRECISION, seasonGameName, worldBanes } from "@bibliothecadao/types";
 import { getRealmNameById } from "@bibliothecadao/eternum";
 import { buildAspectRoster } from "./aspect-roster";
-import { buildNativeDirectory, directoryFact, FINALIZED_GAME_MODELS } from "./read-models";
-import { loadNativeWorld } from "./load";
-import type { MadaraRpc } from "../madara-rpc";
+import { buildNativeDirectory, directoryFact } from "./read-models";
 import type { FoldRow } from "../types";
 import { gameRegistryRow } from "../../../../packages/core/src/test-support/game-registry";
 import { nativeReleaseConstants } from "../../../../contracts/l3/world-native/schema/client.gen";
@@ -274,74 +272,6 @@ it("projects a late campaign source without marking any NFT as taken", () => {
 });
 
 describe("native directory", () => {
-  it("fills a finalized game's rows a checkpoint saved before it kept them from its review snapshot, without folding again", async () => {
-    const { fold, native, decoder } = world();
-    const home = { ...structureValue, owner: "0x111", base: { ...structureValue.base, category: "1" } };
-    native.applyReceipt(
-      fold,
-      receipt([
-        rowEvent("Structure", ["1", "7"], { ...home, metadata: { ...structureValue.metadata, realm_id: 538 } }),
-        rowEvent("SettledRealm", ["1", "538"], { home: 7n }),
-      ]),
-      11,
-      0,
-    );
-    native.applyReceipt(fold, receipt([gameEvent("1", "1")]), 13, 0);
-    const review = fold.reviewSnapshot(1, 13);
-    fold.evictFinalizedGames();
-    const dropped = new Set(["GameRelease", "SettledRealm"]);
-    const saved = await savedCheckpoint(fold);
-    const beforeItKeptThem = {
-      ...saved,
-      finalized_models: undefined,
-      models: saved.models.map(({ model, rows }) => ({
-        model,
-        rows: dropped.has(model) ? rows.filter(({ key }) => BigInt(key.game_id as string) !== 1n) : rows,
-      })),
-    };
-    const reviewModelRows = vi.fn(async (models: readonly string[]) =>
-      review.models
-        .filter(({ model }) => models.includes(model))
-        .map(({ model, rows }) => ({ gameId: "1", model, rows })),
-    );
-    const load = (finalizedModels: readonly string[] | undefined) =>
-      loadNativeWorld({
-        chain: "madara",
-        native,
-        rpc: { blockNumber: async () => 13, readBlock: vi.fn() } as unknown as MadaraRpc,
-        checkpointStore: {
-          initialize: vi.fn(),
-          save: vi.fn(),
-          load: async () => ({
-            confirmedBlock: 13,
-            fold: WorldFold.restore(decoder.registry, beforeItKeptThem),
-            finalizedModels,
-          }),
-        },
-        history: {
-          frontierHistory: async () => [],
-          appendEvents: vi.fn(),
-          historyProgress: async () => 13,
-          reviewModelRows,
-        },
-      });
-    const names = (loaded: WorldFold) =>
-      buildNativeDirectory({ chain: "madara", confirmedBlock: 13, timestamp: 30, fold: loaded, playerAddress: "0x111" })
-        .games.find((game) => game.game_id === 1)!
-        .player_state!.structures.map(({ name }) => name);
-    expect(() => names(WorldFold.restore(decoder.registry, beforeItKeptThem))).toThrow("GameRelease");
-
-    const filled = await load(undefined);
-    expect(names(filled.fold)).toEqual([getRealmNameById(538)]);
-    expect(filled.metrics.finalized_rows_filled).toBe(2);
-    expect(filled.fold.gameRows("SettledRealm", "1").map(({ value }) => BigInt(value.home as string))).toEqual([7n]);
-    expect((await savedCheckpoint(filled.fold)).finalized_models).toEqual([...FINALIZED_GAME_MODELS].sort());
-
-    reviewModelRows.mockClear();
-    expect((await load([...FINALIZED_GAME_MODELS])).metrics.finalized_rows_filled).toBe(0);
-    expect(reviewModelRows).not.toHaveBeenCalled();
-  });
-
   it("names each held realm's Aspect, whether it holds a Wonder and the skin family its owner equipped, as the facts record them", () => {
     const { fold, native } = world();
     const { BASE_REALM_SKIN, DEFAULT_REALM_SKIN } = REALM_SKIN_FAMILIES;
