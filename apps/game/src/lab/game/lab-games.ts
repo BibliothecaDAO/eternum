@@ -67,6 +67,7 @@ import { devconSkinScenario, goldenDevconSkinScenario } from "./devcon-skin-scen
 
 const SEASON_PLAYERS = 512;
 const BANE_LIFTS_AFTER_SECONDS = 45;
+const OATH_REROLLS_HELD = 3;
 
 const WHEAT_LEFT = 10n * RESOURCE_PRECISION_BIGINT;
 const WHEAT_PER_SECOND = RESOURCE_PRECISION_BIGINT / 500n;
@@ -149,6 +150,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "oath-pick-archers": () => oathPickScenario(false, spireScenario(), oaths.SKILL, TroopType.Archer),
   "oath-pick-scouts": () => oathPickScenario(false, spireScenario(), oaths.SKILL, TroopType.Paladin),
   "oath-replace": () => oathPickScenario(true),
+  "oath-replace-rerolls": () => oathPickScenario(true, spireScenario(), oaths.POWER, undefined, OATH_REROLLS_HELD),
   "battle-target": battleTargetScenario,
   "high-ground": () => exploreScenario(HIGH_GROUND),
   "day-end": dayEndScenario,

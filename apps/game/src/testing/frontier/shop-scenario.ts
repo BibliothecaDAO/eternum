@@ -163,7 +163,7 @@ const itemBought = (command: LabCommand, chain: NativeFactStore, player: string)
   return [fragmentsSpent(chain, player, cost), accountItemHeld(player, kind, current + quantity)];
 };
 
-const accountItemHeld = (player: string, kind: ShopItemKind, count: number): LabFact => ({
+export const accountItemHeld = (player: string, kind: ShopItemKind, count: number): LabFact => ({
   model: "AccountItem",
   key: `0x${(ITEM_KEY_BASE + ITEM_INDEX[kind]).toString(16)}`,
   value: wire({ game_id: 1, account: BigInt(player), item_kind: kind, count }),
