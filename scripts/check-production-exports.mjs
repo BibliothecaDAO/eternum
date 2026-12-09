@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { posix, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import ts from "typescript";
 
+const ROOT = resolve(import.meta.dirname, "..");
 const BASELINE = resolve(import.meta.dirname, "production-exports-baseline.json");
 
 const SOURCES = {
@@ -62,6 +64,42 @@ export function filesGainingExports(counts, baseline) {
   return Object.keys(counts).filter((file) => counts[file] > (baseline[file] ?? 0));
 }
 
+const runtimeTargets = (exports) =>
+  Object.values(exports ?? {}).flatMap((target) =>
+    typeof target === "string"
+      ? [target]
+      : Object.entries(target)
+          .filter(([condition, path]) => condition !== "types" && typeof path === "string")
+          .map(([, path]) => path),
+  );
+
+export function exportsKnipCannotTrace({ exports, outDir, tracked }) {
+  const builtInto = outDir === undefined ? null : `${posix.normalize(outDir)}/`;
+  return runtimeTargets(exports)
+    .map((target) => posix.normalize(target))
+    .filter((target) => !tracked.has(target) && !(builtInto && target.startsWith(builtInto)));
+}
+
+const resolvedOutDir = (workspace) => {
+  const directory = resolve(ROOT, workspace);
+  const { config } = ts.readConfigFile(resolve(directory, "tsconfig.json"), ts.sys.readFile);
+  const { outDir } = ts.parseJsonConfigFileContent(config, ts.sys, directory).options;
+  return outDir === undefined ? undefined : posix.relative(directory, outDir);
+};
+
+const packageSettings = (workspace) => ({
+  exports: JSON.parse(readFileSync(resolve(ROOT, workspace, "package.json"), "utf8")).exports,
+  outDir: resolvedOutDir(workspace),
+  tracked: new Set(execFileSync("git", ["ls-files"], { cwd: resolve(ROOT, workspace), encoding: "utf8" }).split("\n")),
+});
+
+export const packageExportsKnipCannotTrace = () =>
+  Object.keys(SOURCES)
+    .filter((workspace) => workspace.startsWith("packages/"))
+    .flatMap((workspace) =>
+      exportsKnipCannotTrace(packageSettings(workspace)).map((target) => `${workspace}/${target}`),
+    );
+
 const readReport = () =>
   JSON.parse(
     execFileSync("pnpm", KNIP_ARGUMENTS, {
@@ -82,6 +120,13 @@ const lowered = (counts, baseline) =>
   );
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  const untraced = packageExportsKnipCannotTrace();
+  for (const target of untraced) {
+    console.error(
+      `${target}: knip cannot trace this package export to its source, so every file behind it counts as reached only by tests; name the folder it is built into as outDir in the package's tsconfig`,
+    );
+  }
+  if (untraced.length > 0) process.exit(1);
   const counts = exportsOnlyTestsReach(readReport());
   const baseline = JSON.parse(readFileSync(BASELINE, "utf8"));
   const gaining = filesGainingExports(counts, baseline);

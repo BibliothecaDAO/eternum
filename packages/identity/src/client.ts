@@ -22,6 +22,7 @@ import {
 import { SOCIAL_PROVIDERS, type SocialProvider } from "./account-rules";
 import { FIRST_TOUCH_HEADER } from "./first-touch";
 import { DAY_SHARE_KINDS, INVITED_FRIEND_STATES, SHARE_CARD, type ShareChannel, type ShareKind } from "./shares";
+import { isGiftLine } from "./gift-lines";
 import { PURCHASE_RAILS } from "./revenue";
 import type { SiwsTypedData } from "./siws";
 import { buildSiwsMessage, payoutWalletStatement } from "./siws";
@@ -156,14 +157,6 @@ export const GAME_OPENS = ["game-opened-1", "game-opened-2", "game-opened-3"] as
 export const STANDING_PROMPTS = ["alerts-popup", "invite-popup", "gift-reveal", "whats-new"] as const;
 export const ACCOUNT_OPENING_MOMENTS = [...STANDING_PROMPTS, ...GAME_OPENS] as const;
 export const whatsNewLine = (noteDate: string) => `whats-new-${noteDate}`;
-const GIFT_LINE = "gift-";
-const CREDIT_KEY_DIGITS = 24;
-export const SEAL_CREDIT = "seal";
-export const creditKeyOf = (creditId: bigint): string =>
-  creditId.toString(16).slice(-CREDIT_KEY_DIGITS).padStart(CREDIT_KEY_DIGITS, "0");
-export const giftLine = (gameId: number, creditId: bigint): string => `${GIFT_LINE}${gameId}-${creditKeyOf(creditId)}`;
-export const sealGiftLine = (gameId: number): string => `${GIFT_LINE}${gameId}-${SEAL_CREDIT}`;
-const isGiftLine = (moment: string): boolean => moment.startsWith(GIFT_LINE);
 export const isAccountOpeningMoment = (moment: string): boolean =>
   (ACCOUNT_OPENING_MOMENTS as readonly string[]).includes(moment) ||
   moment.startsWith(whatsNewLine("")) ||
