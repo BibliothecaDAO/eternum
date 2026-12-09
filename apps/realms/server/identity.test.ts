@@ -9,6 +9,8 @@ import {
   normalizeStarknetAddress,
   payoutWalletStatement,
   SEASON_THANKED,
+  SEASON_THANKS,
+  seasonThanksCreditId,
   whatsNewLine,
   type IdentityChainId,
 } from "@realms-world/identity";
@@ -1465,6 +1467,30 @@ describe("identity Worker", () => {
       reached: [firstOpen, secondOpen],
       seen: ["alerts-popup", SEASON_THANKED, newestNote],
     });
+  });
+
+  it("counts the season's thanks seen for every account credited before the deploy, and for no other, however often the migration runs", async () => {
+    const thanked = createBrowser();
+    await signInWithCode(thanked, "thanked@realms.test");
+    const unthanked = createBrowser();
+    await signInWithCode(unthanked, "unthanked@realms.test");
+    const thankedId = (await thanked.session())!.user.realmsId;
+    const unthankedId = (await unthanked.session())!.user.realmsId;
+    const credit = (id: string, realmsId: string, status: string) =>
+      env.DB.prepare(
+        `INSERT INTO "operator_credits" ("id", "realms_id", "chain_id", "game_id", "kind", "label", "status", "created_at")
+         VALUES (?1, ?2, '0x1', 1, 'fragments', ?3, ?4, 0)`,
+      ).bind(id, realmsId, SEASON_THANKS.label, status);
+    await env.DB.batch([
+      credit(seasonThanksCreditId("fragments", thankedId), thankedId.toUpperCase(), "done"),
+      credit(seasonThanksCreditId("fragments", unthankedId), unthankedId, "pending"),
+      credit(`welcome:${unthankedId}`, unthankedId, "done"),
+    ]);
+    const seed = migrationStatementsOf("0083_season_thanks_seen.sql");
+    for (let run = 0; run < 2; run += 1) await env.DB.batch(seed.map((sql) => env.DB.prepare(sql)));
+
+    expect(await (await thanked.request("/api/opening")).json()).toEqual({ reached: [], seen: [SEASON_THANKED] });
+    expect(await (await unthanked.request("/api/opening")).json()).toEqual({ reached: [], seen: [] });
   });
 
   it("keeps each account's Order once the season has started, changed only to another Order of its Aspect, and counts every Order's members", async () => {
