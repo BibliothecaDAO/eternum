@@ -63,11 +63,6 @@ check_world() {
   bun "$world/scripts/pin-release-classes.ts"
 }
 
-check_events() {
-  (cd "$world/tests" && RAYON_NUM_THREADS=1 scarb build --test --package 'world_tests_*')
-  node "$world/scripts/check-fact-wire.mjs"
-}
-
 check_drift() {
   build_world
   build_blitz
@@ -85,6 +80,9 @@ test_package() {
     node "$world/scripts/check-discovery-vectors.mjs"
   fi
   (cd "$world/tests" && RAYON_NUM_THREADS=1 scarb build --test --package "world_tests_$package*")
+  if [[ "$package" == capture ]]; then
+    node "$world/scripts/check-fact-wire.mjs"
+  fi
   if [[ "$package" == discovery ]]; then
     bash contracts/l3/test-native.sh --package world_tests_discovery
     bash contracts/l3/test-native.sh --package world_tests_discovery_roots
@@ -106,7 +104,6 @@ case "${1:-all}" in
   build-blitz) build_blitz ;;
   sizes) check_sizes ;;
   world) check_world ;;
-  events) check_events ;;
   drift) check_drift ;;
   test-capture|test-combat|test-discovery|test-economy|test-lifecycle|test-registration|test-resources|test-world)
     test_package "${1#test-}" ;;

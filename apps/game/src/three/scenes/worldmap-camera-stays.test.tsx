@@ -5,6 +5,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { PerspectiveCamera, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { screen } from "@/testing/screen";
 
 vi.mock("@/utils/can-issue-orders", async (original) => ({
   ...(await original<typeof import("@/utils/can-issue-orders")>()),
@@ -56,18 +57,6 @@ const orders = () =>
   );
 
 /** The screen: a desktop at 1440×900, or a phone at 390×844 below the HUD's desktop width. */
-const screen = (desktop: boolean) => {
-  const [width, height] = desktop ? [1440, 900] : [390, 844];
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: desktop && query.includes("min-width"),
-    media: query,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  }));
-  vi.stubGlobal("innerWidth", width);
-  vi.stubGlobal("innerHeight", height);
-};
-
 /**
  * The player's camera, panned away from the army: every tile the test acts on stands off screen, where a card would cover
  * it, so any framing would move the camera.

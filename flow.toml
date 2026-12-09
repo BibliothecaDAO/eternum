@@ -30,10 +30,6 @@ cmd = "bash contracts/l3/check-native.sh world"
 cmd = "bash contracts/l3/check-native.sh drift"
 paths = "contracts/ config/ packages/ apps/herald/src/native/ package.json pnpm-lock.yaml .tool-versions"
 
-[kind.gate-events]
-paths = "contracts/ .tool-versions"
-cmd = "bash contracts/l3/check-native.sh events"
-
 [kind.test-capture]
 cmd = "bash contracts/l3/check-native.sh test-capture"
 paths = "contracts/ .tool-versions !contracts/l3/world-native/tests/combat/ !contracts/l3/world-native/tests/discovery/ !contracts/l3/world-native/tests/discovery-roots/ !contracts/l3/world-native/tests/economy/ !contracts/l3/world-native/tests/lifecycle/ !contracts/l3/world-native/tests/registration/ !contracts/l3/world-native/tests/resources/ !contracts/l3/world-native/tests/world/ !contracts/l3/world-native/tests/blitz/"
@@ -80,7 +76,7 @@ paths = "apps/game-docs/ apps/game/public/docs-media/ apps/game/src/tokens.ts"
 
 [gate]
 source = "contracts/l3/check-native-plan.sh"
-kinds = "gate-prelude gate-vrf gate-world gate-drift gate-events test-capture test-combat test-discovery test-economy test-lifecycle test-registration test-resources test-world test-blitz"
+kinds = "gate-prelude gate-vrf gate-world gate-drift test-capture test-combat test-discovery test-economy test-lifecycle test-registration test-resources test-world test-blitz"
 
 [kind.playtest-landing]
 cmd = 'pnpm run build:packages && pnpm --dir apps/game playtest:landing --out "$FLOW_TMP/playtest"'
@@ -88,19 +84,10 @@ cmd = 'pnpm run build:packages && pnpm --dir apps/game playtest:landing --out "$
 [kind.playtest-cosmetics]
 cmd = 'pnpm run build:packages && pnpm --dir apps/game playtest:landing lab-cosmetics --width 1 --out "$FLOW_TMP/playtest"'
 
-[kind.playtest-perf-bench]
-cmd = 'scratch=${XDG_STATE_HOME:-$HOME/.local/state}/flow/eternum/scratch && { [ ! -f "$scratch/s1-perf-run.env" ] || . "$scratch/s1-perf-run.env"; } && pnpm run build:packages && pnpm --dir apps/game playtest:perf --plan ${PERF_LOCAL_PLAN:-local} ${PERF_LOCAL_ARGS:-} --out "$FLOW_TMP/bench"'
-
-[kind.playtest-perf-bench-dev]
-cmd = 'scratch=${XDG_STATE_HOME:-$HOME/.local/state}/flow/eternum/scratch && { [ ! -f "$scratch/s1-perf-run.env" ] || . "$scratch/s1-perf-run.env"; } && pnpm run build:packages && mkdir -p .context && { [ -L .context/playtest-profiles ] || { rm -rf .context/playtest-profiles && ln -s "$scratch/playtest-profiles" .context/playtest-profiles; }; } && failed=0 && for plan in ${PERF_PLANS:-dev}; do pnpm --dir apps/game playtest:perf --plan "$plan" --base-url https://play.dev-realms.party ${PERF_PLAYER:+--player "$PERF_PLAYER" --signed-in-only} ${PERF_ARGS:-} --out "$FLOW_TMP/bench" || failed=1; done && exit $failed'
-
 [land]
-kinds = "sizes gate-prelude gate-vrf gate-world gate-events gate-drift test-capture test-combat test-discovery test-economy test-lifecycle test-registration test-resources test-world test-blitz test-native-plan workflow-parity playtest-landing prove-docs-layout ci-static-knip ci-client-test-client-tests ci-client-test-client-checks ci-client-test-client-assets ci-herald-history-and-stream ci-services-workers ci-portal-portal ci-native-service-class-sizes-realms_vrf_verifier ci-native-game-ledger ci-native-player-account ci-native-native-deployer ci-native-native-stamping ci-native-native-provider ci-runtime-offline-tests ci-amm-test-ammv2 ci-collectibles-test-collectibles ci-mmr-test-mmr ci-season_pass-test-season-pass ci-contract_scripts-runtime-tests ci-docs-docs"
+kinds = "sizes gate-prelude gate-vrf gate-world gate-drift test-capture test-combat test-discovery test-economy test-lifecycle test-registration test-resources test-world test-blitz test-native-plan workflow-parity playtest-landing prove-docs-layout ci-static-knip ci-client-test-client-tests ci-client-test-client-checks ci-client-test-client-assets ci-herald-history-and-stream ci-services-workers ci-portal-portal ci-native-service-class-sizes-realms_vrf_verifier ci-native-game-ledger ci-native-player-account ci-native-native-deployer ci-native-native-stamping ci-native-native-provider ci-runtime-offline-tests ci-amm-test-ammv2 ci-collectibles-test-collectibles ci-mmr-test-mmr ci-season_pass-test-season-pass ci-contract_scripts-runtime-tests ci-docs-docs"
 forbid = 'co-authored-by|claude|anthropic|codex|openai|generated with|session|^(feat|fix|chore|refactor|style|docs|test|perf|build|ci)\([^)]*\)!?: '
 staged = 'node_modules/.bin/prettier --check --ignore-unknown'
-
-[kind.test-client-retirement]
-cmd = "pnpm run build:packages && pnpm --dir packages/notifications test && pnpm --dir packages/provider test && pnpm --dir packages/core test && pnpm --dir apps/game test src/utils/automation-presets.test.ts src/utils/automation-signature.test.ts src/hooks/store/use-automation-store.test.ts src/ui/features/settlement/production/production-controls.test.tsx src/ui/features/economy/transfers/transfer-window.test.tsx src/ui/features/world/containers/left-facets/use-structure-actions.test.ts src/ui/lib/structure-capabilities.test.ts src/ui/features/military/battle/battle-lab/battle-share-names.test.tsx src/shell/play/play-board.test.ts src/shell/play/play-page.test.tsx src/utils/entity-ownership.test.ts src/ui/design-system/domain-icon-meaning.test.ts src/sync/chain-time-binding.test.ts src/three/effects/endgame/renderer.test.ts src/three/managers/structure-manager.guard-stamina.test.ts src/ui/features/frontier/build/build-options.test.ts src/ui/features/frontier/build/build-sheet.test.tsx src/ui/features/frontier/sites/site-card-plan.test.ts src/ui/features/social/components/player-id-hyperstructures.test.tsx"
 
 [kind.schema-write]
 cmd = 'bash contracts/l3/check-native.sh build && bash contracts/l3/check-native.sh build-blitz && pnpm run schema:native && pnpm run fixtures:native && bun contracts/l3/world-native/scripts/pin-release-classes.ts --write && git diff --binary > "$FLOW_TMP/schema.patch"'
@@ -117,57 +104,15 @@ cmd = 'pnpm run build:packages && node scripts/icons/render-models.mjs "" "$FLOW
 [kind.format-write]
 cmd = 'pnpm run format && (cd contracts/l3/world-native && scarb fmt) && (cd contracts/l3/world-native/tests && scarb fmt) && git diff --binary > "$FLOW_TMP/format.patch"'
 
-[kind.test-playtest-entry]
-cmd = "pnpm run build:packages && pnpm --dir apps/game verify:assets scripts/client-playtest/player-entry.test.mjs scripts/client-playtest/browser-session.test.mjs"
-
 [kind.test-native-plan]
 cmd = "node --test contracts/l3/check-native-plan.test.mjs"
 paths = "flow.toml contracts/l3/"
 
-[kind.generate-native-retirement]
-cmd = '''trap 'git diff --binary > "$FLOW_TMP/generated.patch"' EXIT; node contracts/l3/world-native/scripts/generate-story-serde.mjs && bash contracts/l3/check-native.sh build && bash contracts/l3/check-native.sh build-blitz && pnpm run schema:native && pnpm run build:packages && pnpm --dir config run config:generate && pnpm run fixtures:native && (cd contracts/l3/world-native && scarb fmt) && (cd contracts/l3/world-native/tests && scarb fmt) && pnpm run format && git diff --binary > "$FLOW_TMP/generated.patch"'''
-
-[kind.test-retirement-boundaries]
-cmd = "pnpm run build:packages && pnpm --dir packages/value-ledger test && pnpm --dir apps/value-relay typecheck && bun test config/deployer/clean/tests/native-preset.test.ts deploy/first/box-deploy.test.ts && pnpm --dir apps/game test src/lab/game src/ui/features/frontier src/shell/profile/notifications.test.tsx"
-
-[kind.test-native-wire]
-cmd = "pnpm run build:packages && pnpm --dir packages/provider test && pnpm --dir packages/core test && pnpm --dir apps/herald exec vitest run src/native && bun test config/deployer/clean/tests/native-preset.test.ts"
-
-[kind.test-perf-bench]
-cmd = "pnpm run build:packages && pnpm --dir apps/game verify:assets scripts/client-playtest/perf-report.test.mjs scripts/client-playtest/evidence.test.mjs scripts/client-playtest/steps.test.mjs scripts/client-playtest/player-entry.test.mjs scripts/run-perf-benchmark.test.mjs && pnpm --dir apps/game test src/shell/cosmetics src/three/characters/ships src/three/combat/melee-impact-system.test.ts src/three/fx src/shell/herald-directory-catch-up.test.tsx src/shell/herald-directory.test.tsx src/utils/page-navigation.test.ts src/ui/features/frontier/hud/reopened-notice.test.tsx src/pwa"
-
-[kind.test-docs-export]
-cmd = "pnpm run build:packages && pnpm --dir apps/game-docs test"
-
 [kind.test-deep-alerts]
 cmd = "pnpm run build:packages && pnpm --dir apps/realms typecheck && pnpm --dir packages/notifications test && pnpm --dir packages/core test src/sync/subscription-scope.test.ts && (cd apps/herald && pnpm exec vitest run src/game-subscription.test.ts src/deep-site-watch.test.ts) && pnpm --dir apps/game test src/ui/features/frontier/deep/deep-site-alert.test.ts src/ui/features/frontier/deep/deep-site-card.test.tsx src/shell/profile/notifications.test.tsx src/pwa && pnpm --dir apps/realms test server/shard-notifier.test.ts server/deep-site-watch.test.ts -t 'Deep site opportunity'"
 
-[kind.test-calendar-consumers]
-cmd = "pnpm run build:packages && pnpm --dir apps/realms test server/day-open.test.ts server/shard-notifier.test.ts && pnpm --dir apps/value-relay typecheck"
-
-[kind.playtest-s1-rehearsal]
-cmd = 'scratch=${XDG_STATE_HOME:-$HOME/.local/state}/flow/eternum/scratch && . "$scratch/s1-rehearsal-run.env" && : "${GAME:?write the game id as GAME= in scratch/s1-rehearsal-run.env}" "${CLIENT_ENV:?write the client .env.local path as CLIENT_ENV= in scratch/s1-rehearsal-run.env}" && cp "$CLIENT_ENV" apps/game/.env.local && pnpm run build:packages && profiles=$scratch/playtest-profiles && mkdir -p "$profiles" .context && { [ -L .context/playtest-profiles ] || { rm -rf .context/playtest-profiles && ln -s "$profiles" .context/playtest-profiles; }; } && keep=$scratch/s1-rehearsal-proofs && trap "mkdir -p $keep && cp -r $FLOW_TMP/playtest $keep/$(date -u +%Y%m%dT%H%M%SZ)" EXIT && play() { pnpm --dir apps/game playtest --steps s1-rehearsal --player "$HOST" --ally "$1" --chain-id "$CHAIN" --game-id "$GAME" --base-url https://play.dev-realms.party --client-at-origin --iterations 1 --renderer-modes webgpu-force-webgl --out "$FLOW_TMP/playtest/$2"; } && friend=0 && { play "$FRIEND" friend || friend=$?; } && { [ -z "${THIRD:-}" ] || play "$THIRD" third; } && { [ -z "${TESTNET_GAME:-}" ] || pnpm --dir apps/game playtest --steps s1-testnet --player "$HOST" --chain-id "$CHAIN" --game-id "$TESTNET_GAME" --base-url https://play.dev-realms.party --client-at-origin --iterations 1 --renderer-modes webgpu-force-webgl --out "$FLOW_TMP/playtest/testnet"; } && exit $friend'
-
-[kind.test-race-consumers]
-cmd = "pnpm run build:packages && pnpm --dir apps/game test src/shell/season-tab/season-over.test.tsx src/ui/features/frontier/aspect src/ui/features/frontier/hud/menu-page.test.tsx src/ui/features/frontier/frontier-selection-sheet.test.tsx && pnpm --dir apps/game verify:assets scripts/client-playtest/steps.test.mjs"
-
-[kind.test-rpc-integration]
-cmd = "pnpm run build:packages && pnpm --dir packages/chain test && pnpm --dir packages/value-ledger typecheck && pnpm --dir packages/value-ledger test && pnpm --dir apps/value-relay typecheck && pnpm --dir apps/value-relay test && pnpm --dir apps/status-monitor typecheck && pnpm --dir apps/status-monitor test && pnpm --dir apps/realms typecheck && pnpm --dir apps/realms test server/rating-reader.test.ts server/rating-top.test.ts server/ratings-worker.test.ts && pnpm --dir apps/herald exec vitest run src/value-readers.test.ts && pnpm --dir apps/game test build/env-boundary.test.ts env.test.ts"
-
 [kind.workflow-parity]
 cmd = "bun scripts/ci/flow.ts --check && bun test scripts/ci"
-
-[kind.test-p3-deployer]
-cmd = 'pnpm run build:packages && s=0 && { pnpm exec tsc -p deploy/athanor/tsconfig.json || s=1; } && { pnpm exec tsc -p config/tsconfig.json --noEmit || s=1; } && { bun test deploy/first/*.test.ts deploy/athanor/cosigner/*.test.ts || s=1; } && { bun test ./deploy/release || s=1; } && { bun test ./config || s=1; } && { pnpm --dir apps/launch-service test || s=1; } && { pnpm --dir apps/launch-service typecheck || s=1; } && exit $s'
-
-[kind.record-goldens]
-cmd = '''set -o pipefail && pnpm run build:packages && (cd contracts/l3/world-native/tests && RAYON_NUM_THREADS=1 scarb build --test --package 'world_tests_resources*' && RAYON_NUM_THREADS=1 scarb build --test --package 'world_tests_combat*') && { bash contracts/l3/test-native.sh --package world_tests_resources record_ --include-ignored && bash contracts/l3/test-native.sh --package world_tests_combat record_ --include-ignored; } | tee "$FLOW_TMP/record.log" && python3 -c 'import re, sys; [open(f"contracts/l3/world-native/src/tests/fixtures/spatial-replay/{name}.txt", "w").write(values.replace(", ", "\n") + "\n") for name, values in re.findall(r"SPATIAL_REPLAY (\w+) \[(.*?)\]", open(sys.argv[1]).read())]' "$FLOW_TMP/record.log" && bun contracts/l3/world-native/scripts/frontier-combat-vectors.ts record "$FLOW_TMP/record.log" && git diff --binary > "$FLOW_TMP/goldens.patch"'''
-
-[kind.test-deep-catch-up]
-cmd = "bash contracts/l3/test-native.sh --package world_tests_lifecycle* ::tests::deep_catch_up::"
-
-[kind.test-payments]
-cmd = "pnpm run build:packages && pnpm --dir packages/chain test && pnpm --dir packages/identity typecheck && pnpm --dir packages/identity test && pnpm --dir apps/realms typecheck && pnpm --dir apps/realms test server/evm-payments.test.ts server/external-payments.test.ts server/fragment-price.test.ts server/fragment-payments.test.ts server/direct-shop-purchases.test.ts server/payment-methods.test.ts server/lords-price.test.ts server/stripe-payments.test.ts && pnpm --dir apps/game typecheck && pnpm --dir apps/game test src/shell/shop"
 
 # Validation jobs generated by bun scripts/ci/flow.ts --write
 [kind.ci-static-knip]

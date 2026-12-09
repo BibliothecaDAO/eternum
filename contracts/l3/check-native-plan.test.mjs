@@ -72,7 +72,7 @@ test("an edit of flow.toml selects the cheap plan check and no Cairo suite", () 
 
 test("a contract change still selects every Cairo kind", () => {
   const selected = selectedBy(config, "contracts/l3/world-native/src/deep.cairo");
-  for (const kind of ["sizes", "gate-prelude", "gate-vrf", "gate-world", "gate-events", "gate-drift", "test-world"])
+  for (const kind of ["sizes", "gate-prelude", "gate-vrf", "gate-world", "gate-drift", "test-world"])
     assert.ok(selected.includes(kind), `a contract change must select ${kind}`);
 });
 

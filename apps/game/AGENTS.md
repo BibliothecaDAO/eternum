@@ -704,7 +704,7 @@ Shrine uses, persistence, deletion and remustering with an empty Oath record; th
 `lab-oath-decline` checks discarding an offer retains held Oaths and grants no stamina.
 
 Vitriol changes the Deep's field army loss to its generated rule value. `/lab/game?scenario=oath-vitriol` and
-`lab-oath-vitriol` choose it through the Oath panel, read the reduced field drain, and visit the Deep sites on desktop
+`lab-oath-vitriol` choose it through the Oath panel, read the reduced field drain, and visit one Deep site on desktop
 and phone. Native command tests prove the old rate settles before a choice or replacement and the new rate applies only
 to later ticks; shared vectors check exact troop counts in the contract and client.
 

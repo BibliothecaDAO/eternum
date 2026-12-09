@@ -2,14 +2,7 @@ import * as THREE from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resolveRendererFxCapabilities } from "../renderer-fx-capabilities";
 import { ResourceFXManager } from "./resource-fx-manager";
-
-function collectObjectTypes(root: THREE.Object3D): string[] {
-  const types: string[] = [];
-  root.traverse((node) => {
-    types.push(node.type);
-  });
-  return types;
-}
+import { collectObjectTypes } from "@/testing/three-tree";
 
 describe("ResourceFXManager", () => {
   beforeEach(() => {

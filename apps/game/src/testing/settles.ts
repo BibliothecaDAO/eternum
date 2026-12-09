@@ -10,3 +10,9 @@ export async function readsSettled(client: QueryClient, held = 0): Promise<void>
     await act(() => new Promise<void>((delivered) => notifyManager.schedule(delivered)));
   } while (client.isFetching() > held);
 }
+
+export async function flushTransitionWork() {
+  await Promise.resolve();
+  await Promise.resolve();
+  await Promise.resolve();
+}

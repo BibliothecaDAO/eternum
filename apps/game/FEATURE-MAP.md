@@ -1214,7 +1214,7 @@ rollover, `deep-crowded` for gate occupancy, and `deep-spire-settling` for the S
 Each Aspect’s tower height appears on **Season, Aspects**. The towers have no map entities.
 
 - Exact combat preview: select Knights, then a guarded site or rival Deep site. Both fight panels show survivors for the
-  next attack. Every landing's `build.sh playtest-landing` plays `lab-battle-target` and `lab-deep-battle-target` for
-  desktop and phone evidence of two attacks: 1,000 troops become 563, then 287, on each side. The lab records commands,
-  resulting troops and the attacker’s last target. These are lab proofs; the real-chain rehearsal follows the completed
-  slices.
+  next attack. Every landing's `build.sh playtest-landing` plays `lab-deep-battle-target` and `lab-oath-battle-target`
+  for desktop and phone evidence of two attacks: in the Deep 1,000 troops become 563, then 287, on each side; with Oaths
+  held, as the shared Oath damage vectors say. The lab records commands, resulting troops and the attacker’s last
+  target. These are lab proofs; the real-chain rehearsal follows the completed slices.
