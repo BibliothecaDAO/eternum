@@ -32,7 +32,7 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { AccountStatePrompt } from "../account-state";
 import { useLayout } from "../frame/layout";
 import { PageFrame } from "../frame/page-frame";
-import { PROFILE_PATH } from "../profile/settings-route";
+import { PROFILE_PATH, WALLET_PATH } from "../profile/settings-route";
 import { FRAGMENTS_PATH } from "../shop/fragments-route";
 import { useRequestSignIn } from "../sign-in/connect";
 import { type CosmeticStanding, useCosmeticStanding } from "./cosmetic-facts";
@@ -50,6 +50,7 @@ const lockedFamiliesOf = (facts: RealmSkinFacts) =>
 const lockedSubtitleOf = (standing: RealmSkinStanding) => {
   if (standing === "pass") return words.cosmetics.unlockInPass;
   if (standing === "event") return words.cosmetics.eventExclusive;
+  if (standing === "wallet") return words.cosmetics.connectStarknetWallet;
   return words.cosmetics.wonderOnly;
 };
 
@@ -429,6 +430,13 @@ const FamilyAction = ({
     return (
       <AppButton kind="secondary" icon="lock" disabled>
         {words.cosmetics.eventExclusive}
+      </AppButton>
+    );
+  }
+  if (standing === "wallet") {
+    return (
+      <AppButton kind="secondary" icon="wallet" to={WALLET_PATH}>
+        {words.cosmetics.connectWallet}
       </AppButton>
     );
   }

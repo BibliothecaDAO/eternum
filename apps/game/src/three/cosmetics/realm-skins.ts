@@ -37,10 +37,11 @@ export interface RealmSkinFacts {
   readonly equipped: number;
   readonly devconHeld?: boolean;
   readonly goldenDevconHeld?: boolean;
+  readonly starknetHeld?: boolean;
   readonly devUnlocked?: boolean;
 }
 
-export type RealmSkinStanding = "owned" | "pass" | "event" | "wonder";
+export type RealmSkinStanding = "owned" | "pass" | "event" | "wallet" | "wonder";
 
 export const REALM_RANKS = Object.values(RealmLevels).filter((rank): rank is RealmLevels => typeof rank === "number");
 
@@ -90,6 +91,13 @@ export const REALM_SKINS: readonly RealmSkin[] = [
     name: words.cosmetics.goldenDevcon,
     paintings: "devcon-golden",
   },
+  {
+    id: "starknet",
+    family: "starknet",
+    code: REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN,
+    name: words.cosmetics.proofDome,
+    paintings: "starknet",
+  },
   BASE_REALM_SKIN,
 ];
 
@@ -118,13 +126,21 @@ const WARDROBE_FAMILY_BY_CODE = {
     subtitle: words.cosmetics.anyRealm,
     order: 2,
   },
+  [REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN]: {
+    code: REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN,
+    id: "starknet",
+    name: words.cosmetics.proofDome,
+    aspectMatched: false,
+    subtitle: words.cosmetics.anyRealm,
+    order: 3,
+  },
   [REALM_SKIN_FAMILIES.BASE_REALM_SKIN]: {
     code: REALM_SKIN_FAMILIES.BASE_REALM_SKIN,
     id: "base",
     name: words.cosmetics.families.base,
     aspectMatched: false,
     subtitle: words.cosmetics.classicLook,
-    order: 3,
+    order: 4,
   },
   [REALM_SKIN_FAMILIES.WONDER_REALM_SKIN]: {
     code: REALM_SKIN_FAMILIES.WONDER_REALM_SKIN,
@@ -132,7 +148,7 @@ const WARDROBE_FAMILY_BY_CODE = {
     name: words.cosmetics.families.wonder,
     aspectMatched: true,
     subtitle: words.cosmetics.wonderOnly,
-    order: 4,
+    order: 5,
   },
 } as const satisfies Record<DrawnRealmSkin, WardrobeSkinFamily>;
 
@@ -164,6 +180,9 @@ export const wardrobeFamilyStanding = (family: WardrobeSkinFamily, facts: RealmS
     family.code === REALM_SKIN_FAMILIES.GOLDEN_DEVCON_REALM_SKIN
   ) {
     return holdsRealmSkin(facts, family.code) ? "owned" : "event";
+  }
+  if (family.code === REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN) {
+    return holdsRealmSkin(facts, family.code) ? "owned" : "wallet";
   }
   return facts.aspect !== null && holdsRealmSkin(facts, family.code) ? "owned" : "wonder";
 };

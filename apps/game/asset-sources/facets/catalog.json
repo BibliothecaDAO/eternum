@@ -3201,6 +3201,70 @@
       }
     },
     {
+      "id": "starknet-realm-0",
+      "label": "Proof Dome · Settlement",
+      "family": "Structures",
+      "prompt": "prompts/starknet-realm-0.txt",
+      "source": {
+        "model": "procedural:starknet-realm:0",
+        "inputs": {
+          "apps/game/src/three/structures/starknet-realm-kit.ts": "",
+          "apps/game/src/three/structures/starknet-mark.ts": "",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": ""
+        },
+        "sha256": ""
+      }
+    },
+    {
+      "id": "starknet-realm-1",
+      "label": "Proof Dome · City",
+      "family": "Structures",
+      "prompt": "prompts/starknet-realm-1.txt",
+      "source": {
+        "model": "procedural:starknet-realm:1",
+        "inputs": {
+          "apps/game/src/three/structures/starknet-realm-kit.ts": "",
+          "apps/game/src/three/structures/starknet-mark.ts": "",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": ""
+        },
+        "sha256": ""
+      }
+    },
+    {
+      "id": "starknet-realm-2",
+      "label": "Proof Dome · Kingdom",
+      "family": "Structures",
+      "prompt": "prompts/starknet-realm-2.txt",
+      "source": {
+        "model": "procedural:starknet-realm:2",
+        "inputs": {
+          "apps/game/src/three/structures/starknet-realm-kit.ts": "",
+          "apps/game/src/three/structures/starknet-mark.ts": "",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": ""
+        },
+        "sha256": ""
+      }
+    },
+    {
+      "id": "starknet-realm-3",
+      "label": "Proof Dome · Empire",
+      "family": "Structures",
+      "prompt": "prompts/starknet-realm-3.txt",
+      "source": {
+        "model": "procedural:starknet-realm:3",
+        "inputs": {
+          "apps/game/src/three/structures/starknet-realm-kit.ts": "",
+          "apps/game/src/three/structures/starknet-mark.ts": "",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": ""
+        },
+        "sha256": ""
+      }
+    },
+    {
       "id": "order-giants",
       "label": "Order of Giants",
       "family": "Orders",

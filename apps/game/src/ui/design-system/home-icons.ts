@@ -62,6 +62,7 @@ export const realmPaintingKind = (family: number, aspect: AspectId | null): Home
   if (family === REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN && aspect !== null) return seasonOnePainting(aspect);
   if (family === REALM_SKIN_FAMILIES.GOLDEN_DEVCON_REALM_SKIN) return "devcon-golden";
   if (family === REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN) return "devcon";
+  if (family === REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN) return "starknet";
   return "realm";
 };
 

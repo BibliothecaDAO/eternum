@@ -1,4 +1,4 @@
-import { RealmLevels } from "@bibliothecadao/types";
+import { RealmLevels, rankName } from "@bibliothecadao/types";
 import {
   BoxGeometry,
   type BufferGeometry,
@@ -21,6 +21,7 @@ import {
   type RealmKitBlueprint,
   type RealmKitParts,
 } from "./realm-kit-primitives";
+import { words } from "@/ui/design-system/kit/words";
 import { STARKNET_MARK_FIELD, STARKNET_MARK_WHITE, starknetMarkGeometry } from "./starknet-mark";
 
 const STARKNET_REALM_KIT_PREFIX = "procedural:starknet-realm:";
@@ -226,6 +227,15 @@ function starknetRealmKitPath(level: RealmLevels): string {
 }
 
 export const STARKNET_REALM_KIT_PATHS = REALM_KIT_LEVELS.map(starknetRealmKitPath);
+
+export const STARKNET_REALM_ASSETS = REALM_KIT_LEVELS.map((level) => ({
+  id: `starknet-${level}`,
+  label: `${words.cosmetics.proofDome} · ${rankName(level)}`,
+  level,
+  wonder: false as const,
+  skin: "starknet" as const,
+  path: starknetRealmKitPath(level),
+}));
 
 export function parseStarknetRealmKitPath(path: string): RealmLevels | null {
   if (!path.startsWith(STARKNET_REALM_KIT_PREFIX)) return null;

@@ -1016,6 +1016,22 @@
     "verdict": "equal",
     "reason": "Rendered from the owner-approved procgen Devcon kit, so the icon is the realm the map draws; the four ranks read as a rising staircase at board size."
   },
+  "faceted/starknet-realm-0": {
+    "verdict": "equal",
+    "reason": "Rendered from the owner-approved procgen Proof Dome kit, so the icon is the realm the map draws; the four ranks read as a rising line at board size."
+  },
+  "faceted/starknet-realm-1": {
+    "verdict": "equal",
+    "reason": "Rendered from the owner-approved procgen Proof Dome kit, so the icon is the realm the map draws; the four ranks read as a rising line at board size."
+  },
+  "faceted/starknet-realm-2": {
+    "verdict": "equal",
+    "reason": "Rendered from the owner-approved procgen Proof Dome kit, so the icon is the realm the map draws; the four ranks read as a rising line at board size."
+  },
+  "faceted/starknet-realm-3": {
+    "verdict": "equal",
+    "reason": "Rendered from the owner-approved procgen Proof Dome kit, so the icon is the realm the map draws; the four ranks read as a rising line at board size."
+  },
   "faceted/order-giants": {
     "verdict": "beats shipped",
     "reason": "Approved Season 1 Order Facet badge published through the facets 64/128/256 webp pipeline."

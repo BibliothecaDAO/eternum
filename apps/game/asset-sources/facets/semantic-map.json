@@ -1555,6 +1555,26 @@
     "family": "Structures",
     "art": "devcon-golden-realm-3"
   },
+  "starknet-realm-0": {
+    "label": "Proof Dome · Settlement",
+    "family": "Structures",
+    "art": "starknet-realm-0"
+  },
+  "starknet-realm-1": {
+    "label": "Proof Dome · City",
+    "family": "Structures",
+    "art": "starknet-realm-1"
+  },
+  "starknet-realm-2": {
+    "label": "Proof Dome · Kingdom",
+    "family": "Structures",
+    "art": "starknet-realm-2"
+  },
+  "starknet-realm-3": {
+    "label": "Proof Dome · Empire",
+    "family": "Structures",
+    "art": "starknet-realm-3"
+  },
   "aspect-prowess": {
     "art": "aspect-prowess",
     "label": "Prowess",
