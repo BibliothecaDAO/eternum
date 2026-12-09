@@ -46,12 +46,11 @@ import {
   type PaymentInFlight,
 } from "./payment-in-flight";
 import { CheckoutFailure } from "./checkout-failure";
-import type { DirectPurchaseTarget } from "./fragments-route";
+import { orderOfPaid, paidOrderOf, type DirectPurchaseTarget, type ShopOrder } from "./fragments-route";
 import {
   DEFAULT_FRAGMENT_BUNDLE,
   SHOP_RETURN,
   useInGameShopCheckoutStore,
-  type CheckoutSelection,
   type InGameShopCheckoutRequest,
 } from "./in-game-checkout-store";
 import type { FragmentQuote } from "./pay-tokens";
@@ -69,15 +68,13 @@ const POLL_MS = 3_000;
 type Paying =
   | {
       readonly rail: "starknet";
-      readonly fragments: number;
+      readonly order: ShopOrder;
       readonly cents: number;
       readonly quote: FragmentQuote;
-      readonly target?: DirectPurchaseTarget;
     }
   | {
       readonly rail: "stripe" | "wallet";
-      readonly fragments: number;
-      readonly target?: DirectPurchaseTarget;
+      readonly order: ShopOrder;
     };
 
 export interface CheckoutWalletState {
@@ -96,15 +93,14 @@ export const useCheckoutWallet = (linkWalletTo: string): { wallet: CheckoutWalle
 };
 
 export interface ShopCheckoutController {
-  readonly selection: CheckoutSelection | null;
+  readonly selection: ShopOrder | null;
   readonly paying: Paying | null;
   readonly inFlight: PaymentInFlight | null;
   readonly methods: ShopPaymentMethods | undefined;
   readonly activeMethodReady: boolean;
   readonly drawerVisible: boolean;
-  readonly openDirect: (target: DirectPurchaseTarget) => void;
-  readonly openFragments: (fragments: number) => void;
-  readonly select: (selection: CheckoutSelection | null) => void;
+  readonly open: (order: ShopOrder) => void;
+  readonly select: (selection: ShopOrder | null) => void;
   readonly startPaying: (paying: Paying | null) => void;
   readonly closeDrawer: () => void;
   readonly askingPayment: (payment: PaymentInFlight) => () => void;
@@ -125,14 +121,14 @@ export function useShopCheckout({
   game: ShopGameRef | null;
   payer: string | null | undefined;
   webCheckout: boolean;
-  initialSelection: CheckoutSelection | null;
+  initialSelection: ShopOrder | null;
   onDismiss?: () => void;
 }): ShopCheckoutController {
   const queryClient = useQueryClient();
   const confirmedBlock = useRef(0);
   confirmedBlock.current = useDirectory().data?.confirmedBlock ?? 0;
   const awaitDirectoryBlock = useAwaitDirectoryBlock();
-  const [selection, setSelection] = useState<CheckoutSelection | null>(initialSelection);
+  const [selection, setSelection] = useState<ShopOrder | null>(initialSelection);
   const [paying, setPaying] = useState<Paying | null>(null);
   const stored = usePaymentInFlight(account);
   const [revealing, setRevealing] = useState<PaymentInFlight | null>(null);
@@ -160,7 +156,7 @@ export function useShopCheckout({
   }, [onDismiss, stored]);
 
   const open = useCallback(
-    (next: CheckoutSelection) => {
+    (next: ShopOrder) => {
       if (stored) {
         setDeliveryDismissed(false);
         return;
@@ -173,8 +169,6 @@ export function useShopCheckout({
     },
     [canBuyNow, stored],
   );
-  const openDirect = useCallback((target: DirectPurchaseTarget) => open({ kind: "direct", target }), [open]);
-  const openFragments = useCallback((fragments: number) => open({ kind: "fragments", fragments }), [open]);
 
   const askingPayment = useCallback(
     (payment: PaymentInFlight) => {
@@ -224,8 +218,7 @@ export function useShopCheckout({
     methods,
     activeMethodReady,
     drawerVisible,
-    openDirect,
-    openFragments,
+    open,
     select: setSelection,
     startPaying: setPaying,
     closeDrawer,
@@ -275,25 +268,25 @@ export const ShopCheckoutDrawer = ({
           onPaid={checkout.recordPayment}
           onCancel={() => checkout.startPaying(null)}
         />
-      ) : checkout.selection && game ? (
-        checkout.selection.kind === "direct" ? (
+      ) : checkout.selection !== null && game ? (
+        typeof checkout.selection !== "number" ? (
           <DirectCheckout
-            key={checkout.selection.target.kind === "seal" ? "seal" : checkout.selection.target.packId}
+            key={checkout.selection.kind === "seal" ? "seal" : checkout.selection.packId}
             game={game}
             questBonusPercent={questBonusPercent}
-            target={checkout.selection.target}
+            target={checkout.selection}
             wallet={wallet}
             methods={checkout.methods}
             onPriced={checkout.startPaying}
-            onClear={() => checkout.select({ kind: "fragments", fragments: DEFAULT_FRAGMENT_BUNDLE })}
+            onClear={() => checkout.select(DEFAULT_FRAGMENT_BUNDLE)}
           />
         ) : (
           <FragmentBundleCheckout
             game={game}
-            fragments={checkout.selection.fragments}
+            fragments={checkout.selection}
             wallet={wallet}
             methods={checkout.methods}
-            onPickFragments={(fragments) => checkout.select({ kind: "fragments", fragments })}
+            onPickFragments={checkout.select}
             onPriced={checkout.startPaying}
           />
         )
@@ -450,8 +443,7 @@ const ActiveRailStep = ({
       <Suspense fallback={<Loading />}>
         <StripeCheckout
           game={game}
-          fragments={paying.fragments}
-          target={paying.target}
+          order={paying.order}
           publishableKey={methods.stripe.publishableKey}
           onPaid={onPaid}
           onCancel={onCancel}
@@ -462,14 +454,7 @@ const ActiveRailStep = ({
   if (game && paying.rail === "wallet" && methods) {
     return (
       <Suspense fallback={<Loading />}>
-        <OtherWalletCheckout
-          game={game}
-          methods={methods}
-          fragments={paying.fragments}
-          target={paying.target}
-          onPaid={onPaid}
-          onCancel={onCancel}
-        />
+        <OtherWalletCheckout game={game} methods={methods} order={paying.order} onPaid={onPaid} onCancel={onCancel} />
       </Suspense>
     );
   }
@@ -486,19 +471,17 @@ const useShopMethodPay = ({
   game: ShopGameRef;
   wallet: CheckoutWalletState;
   methods: ShopPaymentMethods | undefined;
-  purchase: number | DirectPurchaseTarget;
+  purchase: ShopOrder;
   onPriced: (paying: Paying) => void;
 }) => {
   const navigate = useNavigate();
   const [waitingWallet, setWaitingWallet] = useState(false);
   const [chosenMethod, setChosenMethod] = useState<PaymentMethodKey | null>(null);
-  const target = typeof purchase === "number" ? undefined : purchase;
   const offered = availableMethods(methods);
   const activeMethod: PaymentMethodKey =
     chosenMethod && offered.includes(chosenMethod) ? chosenMethod : (offered[0] ?? "starknet");
-  const fragments = typeof purchase === "number" ? purchase : 0;
   const price = useMutation({
-    mutationFn: (wanted: number | DirectPurchaseTarget) => identityClient.priceFragments(game, wanted),
+    mutationFn: (wanted: ShopOrder) => identityClient.priceFragments(game, wanted),
   });
   const { mutate: requestPrice } = price;
 
@@ -516,8 +499,7 @@ const useShopMethodPay = ({
     if (wallet.payer) {
       setWaitingWallet(false);
       requestPrice(purchase, {
-        onSuccess: ({ fragments: priced, cents, quote }) =>
-          quote && onPriced({ rail: "starknet", fragments: priced, cents, quote, ...(target ? { target } : {}) }),
+        onSuccess: ({ cents, quote }) => quote && onPriced({ rail: "starknet", order: purchase, cents, quote }),
       });
     }
   }, [
@@ -527,7 +509,6 @@ const useShopMethodPay = ({
     wallet.payer,
     wallet.linkWalletTo,
     purchase,
-    target,
     navigate,
     requestPrice,
     onPriced,
@@ -535,7 +516,7 @@ const useShopMethodPay = ({
 
   const pay = () => {
     if (activeMethod !== "starknet") {
-      onPriced({ rail: activeMethod, fragments, ...(target ? { target } : {}) });
+      onPriced({ rail: activeMethod, order: purchase });
       return;
     }
     if (wallet.payer === null) {
@@ -547,8 +528,7 @@ const useShopMethodPay = ({
       return;
     }
     requestPrice(purchase, {
-      onSuccess: ({ fragments: priced, cents, quote }) =>
-        quote && onPriced({ rail: "starknet", fragments: priced, cents, quote, ...(target ? { target } : {}) }),
+      onSuccess: ({ cents, quote }) => quote && onPriced({ rail: "starknet", order: purchase, cents, quote }),
     });
   };
 
@@ -578,8 +558,8 @@ const DirectCheckout = ({
   onPriced: (paying: Paying) => void;
   onClear: () => void;
 }) => {
-  const summary = purchaseSummary(0, target);
-  const showcase = purchaseShowcase(0, target, questBonusPercent);
+  const summary = purchaseSummary(target);
+  const showcase = purchaseShowcase(target, questBonusPercent);
   const cents = directTargetCents(target);
   const { offered, activeMethod, setChosenMethod, price, busy, pay } = useShopMethodPay({
     game,
@@ -800,15 +780,14 @@ const Pay = ({
   const payment = (hash: string | null): PaymentInFlight => ({
     quoteId: paying.quote.id,
     rail: "starknet",
-    fragments: paying.fragments,
-    ...(paying.target ? { target: paying.target } : {}),
+    ...paidOrderOf(paying.order),
     owner: payer,
     nonce: asked.current,
     hash,
     expiresAt: paying.quote.expiresAt,
     at: Date.now(),
   });
-  const summary = purchaseSummary(paying.fragments, paying.target);
+  const summary = purchaseSummary(paying.order);
   return (
     <AppPanel icon={summary.icon} title={summary.label}>
       <div className="flex flex-col gap-3" data-fragment-quote={paying.quote.id}>
@@ -825,7 +804,7 @@ const Pay = ({
           onSent={(hash) => onPaid(payment(hash))}
         />
         <AppButton kind="quiet" onClick={onCancel}>
-          {cancelCheckoutLabel(paying.target)}
+          {cancelCheckoutLabel(paying.order)}
         </AppButton>
       </div>
     </AppPanel>
@@ -851,7 +830,7 @@ const Delivery = ({
     refetchInterval: (query) => (query.state.data?.state === "delivered" || !query.state.data ? false : POLL_MS),
     retry: false,
   });
-  const showcase = purchaseShowcase(inFlight.fragments, inFlight.target, questBonusPercent);
+  const showcase = purchaseShowcase(orderOfPaid(inFlight), questBonusPercent);
   const refusal = shopRefusalOf(payment.error);
   const terminalRefusal = refusal !== null && refusal !== "quote_expired";
   const delivered = payment.data?.state === "delivered";
@@ -893,7 +872,7 @@ const Delivery = ({
       <GiftReveal
         title={showcase.revealTitle}
         art={showcase.art}
-        name={purchaseSummary(0, inFlight.target).label}
+        name={purchaseSummary(inFlight.target).label}
         giftEventId={payment.data?.giftEventId ?? null}
         delivered={deliveredAs}
         onDone={onDone ?? onAgain}

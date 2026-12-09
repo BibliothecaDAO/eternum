@@ -8,19 +8,18 @@ import { words } from "@/ui/design-system/kit/words";
 import { CheckoutFailure, type CheckoutStep } from "./checkout-failure";
 import { purchaseSummary, shopRefusalOf, type ShopGameRef, cancelCheckoutLabel } from "./fragment-payment";
 import type { PaymentInFlight } from "./payment-in-flight";
-import type { DirectPurchaseTarget } from "./fragments-route";
+import { orderFields, paidOrderOf, type ShopOrder } from "./fragments-route";
 import { loadStripeJs, type StripeElements, type StripeInstance } from "./stripe-loader";
 
 interface StripeCheckoutProps {
   readonly game: ShopGameRef;
-  readonly fragments: number;
-  readonly target?: DirectPurchaseTarget;
+  readonly order: ShopOrder;
   readonly publishableKey: string;
   readonly onPaid: (payment: PaymentInFlight) => void;
   readonly onCancel: () => void;
 }
 
-const StripeCheckout = ({ game, fragments, target, publishableKey, onPaid, onCancel }: StripeCheckoutProps) => {
+const StripeCheckout = ({ game, order, publishableKey, onPaid, onCancel }: StripeCheckoutProps) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const stripeRef = useRef<StripeInstance | null>(null);
   const elementsRef = useRef<StripeElements | null>(null);
@@ -32,10 +31,7 @@ const StripeCheckout = ({ game, fragments, target, publishableKey, onPaid, onCan
   const [attempt, setAttempt] = useState(0);
 
   const { chainId, gameId } = game;
-  const targetKey = target
-    ? `${target.kind === "pack" ? `pack:${target.packId}` : "seal"}${target.gift ? ":gift" : ""}`
-    : `fragments:${fragments}`;
-  const summary = purchaseSummary(fragments, target);
+  const summary = purchaseSummary(order);
   const refusal = shopRefusalOf(loadFailure?.error);
 
   useEffect(() => {
@@ -47,9 +43,7 @@ const StripeCheckout = ({ game, fragments, target, publishableKey, onPaid, onCan
     const boot = async () => {
       let step: CheckoutStep = "price";
       try {
-        const created = await identityClient.createStripeIntent(
-          target ? { chainId, gameId, target } : { chainId, gameId, fragments },
-        );
+        const created = await identityClient.createStripeIntent({ chainId, gameId, ...orderFields(order) });
         if (!active) return;
         setIntent(created);
         step = "form";
@@ -73,7 +67,7 @@ const StripeCheckout = ({ game, fragments, target, publishableKey, onPaid, onCan
       stripeRef.current = null;
       elementsRef.current = null;
     };
-  }, [chainId, gameId, fragments, target, targetKey, publishableKey, attempt]);
+  }, [chainId, gameId, order, publishableKey, attempt]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -93,8 +87,7 @@ const StripeCheckout = ({ game, fragments, target, publishableKey, onPaid, onCan
       onPaid({
         quoteId: intent.intentId,
         rail: "stripe",
-        fragments: intent.fragments,
-        ...(target ? { target } : {}),
+        ...paidOrderOf(order),
         owner: null,
         nonce: null,
         hash: intent.intentId,
@@ -134,7 +127,7 @@ const StripeCheckout = ({ game, fragments, target, publishableKey, onPaid, onCan
             {words.fragmentsPage.pay(summary.cents)}
           </AppButton>
           <AppButton kind="quiet" onClick={onCancel}>
-            {cancelCheckoutLabel(target)}
+            {cancelCheckoutLabel(order)}
           </AppButton>
         </div>
       </form>

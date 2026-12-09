@@ -247,8 +247,8 @@ const ShopWorkspace = ({
         questBonusPercent={questBonusPercent}
         showBuyAction
         canBuyNow={canBuyNow}
-        onBuyDirect={checkout.openDirect}
-        onBuyFragments={checkout.openFragments}
+        onBuyDirect={checkout.open}
+        onBuyFragments={checkout.open}
       />
       <ShopCheckoutDrawer
         checkout={checkout}

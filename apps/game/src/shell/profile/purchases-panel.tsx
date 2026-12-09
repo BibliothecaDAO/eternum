@@ -15,7 +15,7 @@ import { useGiftedSealCodes } from "../play/gifted-seal-codes";
 import { gameTitle } from "../season-tab/history-row";
 import { APP_GIFT_SURFACE } from "../shop/app-gift-surface";
 import { purchaseSummary } from "../shop/fragment-payment";
-import type { DirectPurchaseTarget } from "../shop/fragments-route";
+import type { DirectPurchaseTarget, ShopOrder } from "../shop/fragments-route";
 import { GiftedSealCodesList } from "../shop/gifted-seal-codes-list";
 
 const accountHistoryKey = (owner: string) => ["accountHistory", owner] as const;
@@ -81,22 +81,22 @@ const HistoryList = ({
 
 const isShopPackId = (packId: string): packId is ShopPackId => (SHOP_PACK_IDS as readonly string[]).includes(packId);
 
-const targetOf = ({ target }: AccountPurchase): DirectPurchaseTarget | null | undefined => {
-  if (target.kind === "fragments") return undefined;
+const orderOf = ({ target }: AccountPurchase): ShopOrder | null => {
+  if (target.kind === "fragments") return target.fragments;
   const gift = target.gift ? { gift: true as const } : {};
   if (target.kind === "seal") return { kind: "seal", ...gift };
   return isShopPackId(target.packId) ? { kind: "pack", packId: target.packId, ...gift } : null;
 };
 
 const purchaseRow = (purchase: AccountPurchase) => {
-  const target = targetOf(purchase);
-  if (target === null) return [];
-  const summary = purchaseSummary(purchase.target.kind === "fragments" ? purchase.target.fragments : 0, target);
+  const order = orderOf(purchase);
+  if (order === null) return [];
+  const summary = purchaseSummary(order);
   return (
     <li key={purchase.id} data-purchase={purchase.id}>
       <AppRow
         lead={<Icon name={summary.icon} size={28} />}
-        title={target?.gift ? words.shop.giftOf(summary.label) : summary.label}
+        title={typeof order !== "number" && order.gift ? words.shop.giftOf(summary.label) : summary.label}
         detail={`${words.purchases.day(purchase.paidAt)} · ${words.fragmentsPage.rails[purchase.rail]}`}
         trail={
           purchase.refunded ? <AppChip tone="gold">{words.purchases.refunded}</AppChip> : formatDollars(purchase.cents)
@@ -122,7 +122,7 @@ const creditFace = (credit: AccountCredit): { icon: IconMeaning; name: string } 
   if (credit.kind === "fragments") return { icon: "fragment", name: words.fragmentsPage.pack(credit.amount ?? 0) };
   const target = creditTarget(credit);
   if (!target) return null;
-  const summary = purchaseSummary(0, target);
+  const summary = purchaseSummary(target);
   return { icon: summary.icon, name: credit.kind === "code" ? words.shop.giftCodeOf(summary.label) : summary.label };
 };
 
@@ -141,7 +141,7 @@ const creditRow = (credit: AccountCredit, games: readonly DirectoryGame[]) => {
 };
 
 const redeemedRow = (redeemed: AccountHistory["redeemed"][number]) => {
-  const summary = purchaseSummary(0, CODE_PURCHASES[redeemed.kind]);
+  const summary = purchaseSummary(CODE_PURCHASES[redeemed.kind]);
   return (
     <li key={`redeemed:${redeemed.kind}`} data-redeemed={redeemed.kind}>
       <AppRow

@@ -47,7 +47,7 @@ export const GiftedSealCodesList = ({
         className={rowClass}
       >
         <span className={codeClass}>
-          <small>{purchaseSummary(0, CODE_PURCHASES[kindOf(gift)]).label}</small> {label}
+          <small>{purchaseSummary(CODE_PURCHASES[kindOf(gift)]).label}</small> {label}
         </span>
         {surface.chip(tone, status)}
         {canShare && (

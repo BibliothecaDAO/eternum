@@ -100,7 +100,7 @@ const render = async (history: AccountHistory) => {
 it("lists what the player bought with its price, rail and date, what was credited to their account and why, and the codes they redeemed", async () => {
   const { container, done } = await render(HISTORY);
   const bought = [...container.querySelectorAll("[data-purchase]")].map((row) => row.textContent);
-  const welcome = purchaseSummary(0, { kind: "pack", packId: "Welcome", gift: true }).label;
+  const welcome = purchaseSummary({ kind: "pack", packId: "Welcome", gift: true }).label;
   expect(bought[0]).toContain(words.shop.giftOf(welcome));
   expect(bought[0]).toContain(formatDollars(SHOP_PACK_PRICE_CENTS.Welcome));
   expect(bought[0]).toContain(words.fragmentsPage.rails.starknet);
@@ -112,7 +112,7 @@ it("lists what the player bought with its price, rail and date, what was credite
   expect(credited[0]).toContain(words.fragmentsPage.pack(420));
   expect(credited[0]).toContain("S1 playtest");
   expect(credited[0]).toContain(words.purchases.game(7));
-  expect(credited[1]).toContain(words.shop.giftCodeOf(purchaseSummary(0, { kind: "seal" }).label));
+  expect(credited[1]).toContain(words.shop.giftCodeOf(purchaseSummary({ kind: "seal" }).label));
   expect(credited[1]).toContain("Giveaway");
   expect(credited[2]).toContain(words.purchases.codeRedeemed);
   await done();
@@ -121,8 +121,8 @@ it("lists what the player bought with its price, rail and date, what was credite
 it("names a credited pack as the pack it was, never as the Welcome Pack", async () => {
   const { container, done } = await render({ purchases: [], credits: [EXPEDITION_CREDIT], redeemed: [] });
   const row = container.querySelector(`[data-credit="${EXPEDITION_CREDIT.id}"]`)?.textContent;
-  expect(row).toContain(purchaseSummary(0, { kind: "pack", packId: "Expedition" }).label);
-  expect(row).not.toContain(purchaseSummary(0, { kind: "pack", packId: "Welcome" }).label);
+  expect(row).toContain(purchaseSummary({ kind: "pack", packId: "Expedition" }).label);
+  expect(row).not.toContain(purchaseSummary({ kind: "pack", packId: "Welcome" }).label);
   await done();
 });
 

@@ -6,22 +6,25 @@ import {
   type WalletPurchase,
   type WalletSource,
 } from "@realms-world/identity";
-import type { LayerswapWalletFamily } from "@realms-world/chain";
+import type { AllowedEvmPaymentChainId, LayerswapWalletFamily } from "@realms-world/chain";
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { words } from "@/ui/design-system/kit/words";
 
 import { tokenBalanceTextOf } from "../value/ledger";
 import { evmShortfallLine } from "./checkout-failure";
-import { quoteDirectEvm, sendDirectEvmPayment, type DirectEvmRail } from "./evm-checkout";
-import { EvmChainRefusedError, EvmFundsShortError } from "./evm-wallet";
+import { EvmChainRefusedError, EvmFundsShortError, sendEvmPayment } from "./evm-wallet";
 import { purchaseSummary, shopRefusalOf, type ShopGameRef } from "./fragment-payment";
-import type { DirectPurchaseTarget } from "./fragments-route";
+import { orderFields, paidOrderOf, type ShopOrder } from "./fragments-route";
 import { sendLayerswapEvmDeposit, sendLayerswapSolanaDeposit } from "./layerswap-deposit";
 import type { CheckoutStage, PaymentInFlight } from "./payment-in-flight";
 import { WalletPayPanel, type WalletPayOption, type WalletPayProblem, type WalletPayView } from "./wallet-pay-panel";
 
 type PayingWallet = BaseConnectedEthereumWallet | BaseConnectedSolanaWallet;
+
+interface DirectEvmRail {
+  readonly chainId: AllowedEvmPaymentChainId;
+}
 
 interface WalletPayCheckoutProps {
   readonly wallet: PayingWallet;
@@ -29,8 +32,7 @@ interface WalletPayCheckoutProps {
   readonly game: ShopGameRef;
   readonly checkout: CheckoutStage;
   readonly directEvm?: DirectEvmRail | undefined;
-  readonly fragments: number;
-  readonly target?: DirectPurchaseTarget;
+  readonly order: ShopOrder;
   readonly onPaid: (payment: PaymentInFlight) => void;
   readonly onCancel: () => void;
 }
@@ -50,7 +52,7 @@ const walletFamilyOf = (wallet: PayingWallet): LayerswapWalletFamily => (wallet.
 
 export const WalletPayCheckout = (props: WalletPayCheckoutProps) => {
   const pay = useWalletPay(props);
-  const summary = purchaseSummary(props.fragments, props.target);
+  const summary = purchaseSummary(props.order);
   return (
     <WalletPayPanel
       cents={summary.cents}
@@ -66,13 +68,13 @@ export const WalletPayCheckout = (props: WalletPayCheckoutProps) => {
   );
 };
 
-const useWalletPay = ({ wallet, game, fragments, target, directEvm, onPaid, checkout }: WalletPayCheckoutProps) => {
+const useWalletPay = ({ wallet, game, order, directEvm, onPaid, checkout }: WalletPayCheckoutProps) => {
   const { stage, setStage } = checkout;
   const [list, setList] = useState<SourceList>({ kind: "reading" });
   const [reads, setReads] = useState(0);
   const [chosen, setChosen] = useState<string | null>(null);
   const [problem, setProblem] = useState<WalletPayProblem | null>(null);
-  const purchase = useMemo(() => walletPurchaseOf(game, fragments, target, wallet), [game, fragments, target, wallet]);
+  const purchase = useMemo(() => walletPurchaseOf(game, order, wallet), [game, order, wallet]);
 
   useEffect(() => {
     let current = true;
@@ -97,7 +99,7 @@ const useWalletPay = ({ wallet, game, fragments, target, directEvm, onPaid, chec
     setStage("sending");
     const reached: PayStep = { step: "price" };
     try {
-      onPaid(await payFrom(wallet, listed.source, purchase, { game, fragments, target, directEvm }, reached));
+      onPaid(await payFrom(wallet, listed.source, purchase, { game, order, directEvm }, reached));
     } catch (caught) {
       setStage("idle");
       if (isWalletShort(caught)) readAgain();
@@ -114,20 +116,13 @@ const useWalletPay = ({ wallet, game, fragments, target, directEvm, onPaid, chec
   return { view, choose, press, readAgain };
 };
 
-const walletPurchaseOf = (
-  game: ShopGameRef,
-  fragments: number,
-  target: DirectPurchaseTarget | undefined,
-  wallet: PayingWallet,
-): WalletPurchase => {
-  const payer = {
-    chainId: game.chainId,
-    gameId: game.gameId,
-    family: walletFamilyOf(wallet),
-    sourceAddress: wallet.address,
-  };
-  return target ? { ...payer, target } : { ...payer, fragments };
-};
+const walletPurchaseOf = (game: ShopGameRef, order: ShopOrder, wallet: PayingWallet): WalletPurchase => ({
+  chainId: game.chainId,
+  gameId: game.gameId,
+  family: walletFamilyOf(wallet),
+  sourceAddress: wallet.address,
+  ...orderFields(order),
+});
 
 const readSourceList = async (purchase: WalletPurchase): Promise<SourceList> => {
   try {
@@ -166,8 +161,7 @@ interface PayStep {
 
 interface DirectOrder {
   readonly game: ShopGameRef;
-  readonly fragments: number;
-  readonly target: DirectPurchaseTarget | undefined;
+  readonly order: ShopOrder;
   readonly directEvm: DirectEvmRail | undefined;
 }
 
@@ -185,21 +179,30 @@ const payFrom = async (
   });
   reached.step = "wallet";
   await depositFrom(wallet, quote);
-  return layerswapPaymentOf(quote, walletFamilyOf(wallet), order);
+  return sentPaymentOf(quote.quote, walletFamilyOf(wallet), null, order.order);
 };
 
 const payDirectEvm = async (
   wallet: PayingWallet,
   token: Extract<WalletSource, { rail: "evm" }>["key"],
-  { game, fragments, target, directEvm }: DirectOrder,
+  { game, order, directEvm }: DirectOrder,
   reached: PayStep,
 ): Promise<PaymentInFlight> => {
   if (wallet.type !== "ethereum" || !directEvm)
     throw new Error("A direct Ethereum source was listed for no direct rail");
-  const order = { game, chainId: directEvm.chainId, token, fragments, target };
-  const quote = await quoteDirectEvm(order);
+  const { quote } = await identityClient.quoteExternalPayment({
+    chainId: game.chainId,
+    gameId: game.gameId,
+    ...orderFields(order),
+    rail: "evm",
+    token,
+    networkChainId: directEvm.chainId,
+  });
+  if (quote.chainId !== directEvm.chainId)
+    throw new Error(`EVM payment quote chainId ${quote.chainId} does not match configured chain ${directEvm.chainId}`);
   reached.step = "wallet";
-  return sendDirectEvmPayment(wallet, quote, order);
+  const hash = await sendEvmPayment(await wallet.getEthereumProvider(), { ...quote, chainId: directEvm.chainId });
+  return sentPaymentOf(quote, "evm", hash, order);
 };
 
 const depositFrom = async (wallet: PayingWallet, quote: LayerswapQuote) =>
@@ -207,18 +210,18 @@ const depositFrom = async (wallet: PayingWallet, quote: LayerswapQuote) =>
     ? sendLayerswapEvmDeposit(await wallet.getEthereumProvider(), quote.quote)
     : sendLayerswapSolanaDeposit(wallet.provider, quote.quote);
 
-const layerswapPaymentOf = (
-  { quote }: LayerswapQuote,
+const sentPaymentOf = (
+  quote: { readonly id: string; readonly expiresAt: number },
   rail: LayerswapWalletFamily,
-  { fragments, target }: DirectOrder,
+  hash: string | null,
+  order: ShopOrder,
 ): PaymentInFlight => ({
   quoteId: quote.id,
   rail,
-  fragments: target ? 0 : fragments,
-  ...(target ? { target } : {}),
+  ...paidOrderOf(order),
   owner: null,
   nonce: null,
-  hash: null,
+  hash,
   expiresAt: quote.expiresAt,
   at: Date.now(),
 });

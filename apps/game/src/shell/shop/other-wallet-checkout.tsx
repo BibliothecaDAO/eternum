@@ -4,7 +4,7 @@ import { AppButton, AppPanel } from "@/ui/design-system/kit/app-elements";
 import { words } from "@/ui/design-system/kit/words";
 
 import { cancelCheckoutLabel, otherWalletChainsOf, type ShopGameRef } from "./fragment-payment";
-import type { DirectPurchaseTarget } from "./fragments-route";
+import type { ShopOrder } from "./fragments-route";
 import { useCheckoutStage, type PaymentInFlight } from "./payment-in-flight";
 import { PaymentMethodMarks } from "./payment-method-marks";
 import { PrivyWallets, useOtherWallet, type OtherWalletChains } from "./privy-wallet";
@@ -13,8 +13,7 @@ import { WalletPayCheckout } from "./wallet-pay-checkout";
 interface OtherWalletCheckoutProps {
   readonly game: ShopGameRef;
   readonly methods: ShopPaymentMethods;
-  readonly fragments: number;
-  readonly target?: DirectPurchaseTarget;
+  readonly order: ShopOrder;
   readonly onPaid: (payment: PaymentInFlight) => void;
   readonly onCancel: () => void;
 }
@@ -32,14 +31,14 @@ const OtherWalletCheckout = (props: OtherWalletCheckoutProps) => {
 const OtherWalletPayment = ({
   chains,
   methods,
-  ...order
+  ...purchase
 }: OtherWalletCheckoutProps & { readonly chains: OtherWalletChains }) => {
   const { wallet, connect } = useOtherWallet(chains);
   const checkout = useCheckoutStage();
-  if (!wallet) return <ConnectOtherWallet target={order.target} onConnect={connect} onCancel={order.onCancel} />;
+  if (!wallet) return <ConnectOtherWallet order={purchase.order} onConnect={connect} onCancel={purchase.onCancel} />;
   return (
     <WalletPayCheckout
-      {...order}
+      {...purchase}
       key={wallet.address}
       wallet={wallet}
       onChangeWallet={connect}
@@ -50,11 +49,11 @@ const OtherWalletPayment = ({
 };
 
 const ConnectOtherWallet = ({
-  target,
+  order,
   onConnect,
   onCancel,
 }: {
-  target?: DirectPurchaseTarget;
+  order: ShopOrder;
   onConnect: () => void;
   onCancel: () => void;
 }) => (
@@ -71,7 +70,7 @@ const ConnectOtherWallet = ({
         {words.fragmentsPage.chooseWallet}
       </AppButton>
       <AppButton kind="quiet" onClick={onCancel}>
-        {cancelCheckoutLabel(target)}
+        {cancelCheckoutLabel(order)}
       </AppButton>
     </div>
   </AppPanel>

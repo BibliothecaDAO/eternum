@@ -8,6 +8,17 @@ export type DirectPurchaseTarget =
   | { readonly kind: "pack"; readonly packId: ShopPackId; readonly gift?: true }
   | { readonly kind: "seal"; readonly gift?: true };
 
+export type ShopOrder = number | DirectPurchaseTarget;
+
+export const orderFields = (order: ShopOrder) => (typeof order === "number" ? { fragments: order } : { target: order });
+
+type PaidOrder = { readonly fragments: number; readonly target?: DirectPurchaseTarget };
+
+export const paidOrderOf = (order: ShopOrder): PaidOrder =>
+  typeof order === "number" ? { fragments: order } : { fragments: 0, target: order };
+
+export const orderOfPaid = (paid: PaidOrder): ShopOrder => paid.target ?? paid.fragments;
+
 export const FRAGMENTS_PATH = "/shop";
 
 export const shopGameOf = (search: string, games: readonly DirectoryGame[]): GameRef | null => {

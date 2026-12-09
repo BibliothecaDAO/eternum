@@ -1573,9 +1573,7 @@ it("reports and keeps a payment the wallet sends after the in-game checkout clos
   const report = vi.spyOn(identityClient, "payFragments").mockResolvedValue({ state: "delivering" });
   vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue({ state: "delivering" });
   const container = await mountInGameCheckout();
-  await act(async () =>
-    useInGameShopCheckoutStore.getState().open(GAME, { kind: "direct", target: { kind: "seal" } }, null),
-  );
+  await act(async () => useInGameShopCheckoutStore.getState().open(GAME, { kind: "seal" }, null));
   await press(container, words.fragmentsPage.pay(SEAL_PRICE_CENTS));
   await settled(() => expect(container.querySelector(`[data-fragment-quote="${QUOTE.id}"]`)).not.toBeNull());
   await payInChosenToken(container);
@@ -1774,18 +1772,14 @@ it("renders the shared CheckoutDrawer in-game via InGameShopCheckoutHost, shares
 
   sessionSignedIn.current = false;
   await act(async () => {
-    useInGameShopCheckoutStore
-      .getState()
-      .open(GAME, { kind: "direct", target: { kind: "pack", packId: "Welcome" } }, null);
+    useInGameShopCheckoutStore.getState().open(GAME, { kind: "pack", packId: "Welcome" }, null);
   });
   expect(container.querySelector("[data-sign-in-card]")).not.toBeNull();
   expect(container.querySelector('[data-direct-checkout="pack:Welcome"]')).toBeNull();
 
   sessionSignedIn.current = true;
   await act(async () => {
-    useInGameShopCheckoutStore
-      .getState()
-      .open(GAME, { kind: "direct", target: { kind: "pack", packId: "Welcome" } }, 30);
+    useInGameShopCheckoutStore.getState().open(GAME, { kind: "pack", packId: "Welcome" }, 30);
   });
   expect(container.querySelector('[data-shop-drawer-scrim][data-surface="shell"]')).not.toBeNull();
   expect(rewardsShown(container.querySelector('[data-direct-checkout="pack:Welcome"]'))).toEqual(
@@ -1798,7 +1792,7 @@ it("renders the shared CheckoutDrawer in-game via InGameShopCheckoutHost, shares
   expect(container.querySelector("[data-shop-checkout-drawer]")).toBeNull();
 
   await act(async () => {
-    useInGameShopCheckoutStore.getState().open(GAME, { kind: "fragments", fragments: DEFAULT_FRAGMENT_BUNDLE }, null);
+    useInGameShopCheckoutStore.getState().open(GAME, DEFAULT_FRAGMENT_BUNDLE, null);
   });
   expect(container.querySelector("[data-fragment-checkout]")).not.toBeNull();
   await act(async () => {
@@ -1812,7 +1806,7 @@ it("renders the shared CheckoutDrawer in-game via InGameShopCheckoutHost, shares
   );
   vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValueOnce({ state: "delivered", fragments: 500 });
   await act(async () => {
-    useInGameShopCheckoutStore.getState().open(GAME, { kind: "fragments", fragments: DEFAULT_FRAGMENT_BUNDLE }, null);
+    useInGameShopCheckoutStore.getState().open(GAME, DEFAULT_FRAGMENT_BUNDLE, null);
   });
   await settled(() => expect(document.querySelector("[data-fragments-delivered]")).not.toBeNull());
   expect(localStorage.getItem("realms.payment-in-flight:realms-1")).toBeNull();
@@ -1821,7 +1815,7 @@ it("renders the shared CheckoutDrawer in-game via InGameShopCheckoutHost, shares
 
   appChannel.current = "app-store";
   await act(async () => {
-    useInGameShopCheckoutStore.getState().open(GAME, { kind: "direct", target: { kind: "seal" } }, null);
+    useInGameShopCheckoutStore.getState().open(GAME, { kind: "seal" }, null);
   });
   expect(container.querySelector("[data-shop-checkout-drawer]")).toBeNull();
 });
@@ -1833,11 +1827,7 @@ it.each([
     "the in-game Shop",
     async () => {
       const container = await mountInGameCheckout();
-      await act(async () =>
-        useInGameShopCheckoutStore
-          .getState()
-          .open(GAME, { kind: "fragments", fragments: DEFAULT_FRAGMENT_BUNDLE }, null),
-      );
+      await act(async () => useInGameShopCheckoutStore.getState().open(GAME, DEFAULT_FRAGMENT_BUNDLE, null));
       return container;
     },
   ],
@@ -1845,9 +1835,7 @@ it.each([
     "the in-game Shop, on the Ancient Seal",
     async () => {
       const container = await mountInGameCheckout();
-      await act(async () =>
-        useInGameShopCheckoutStore.getState().open(GAME, { kind: "direct", target: { kind: "seal" } }, null),
-      );
+      await act(async () => useInGameShopCheckoutStore.getState().open(GAME, { kind: "seal" }, null));
       return container;
     },
   ],

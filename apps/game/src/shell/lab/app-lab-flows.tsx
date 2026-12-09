@@ -426,7 +426,7 @@ export const LabWalletPay = () => {
       <CheckoutDrawer phone={phone} onClose={noop}>
         <WalletPayPanel
           cents={100}
-          label={purchaseSummary(100, undefined).label}
+          label={purchaseSummary(100).label}
           wallet={shown.wallet}
           view={view}
           onChoose={setChosen}
