@@ -1,5 +1,4 @@
-import { type SentCommand, sentTransactionHash, untilApplied, untilSettled } from "@/sync/action-outcome";
-import { ACTION_ANSWER_WINDOW_MS, TransactionNoAnswerError } from "@bibliothecadao/eternum/game-client";
+import { type SentCommand, untilApplied, untilSettled } from "@/sync/action-outcome";
 import type { ShopItemKind } from "@bibliothecadao/eternum/game-client";
 import type { BuildingType } from "@bibliothecadao/types";
 import { useMemo } from "react";
@@ -94,24 +93,11 @@ export const sendOnce = async <S extends Subject>(
   if (!hold) return null;
   let applied = false;
   try {
-    const transactionHash = await appliedWithinAnswerWindow(send());
+    const transactionHash = await untilApplied(send());
     applied = true;
     return transactionHash;
   } finally {
     free(hold, applied);
-  }
-};
-
-const appliedWithinAnswerWindow = async (sent: Promise<SentCommand>): Promise<string> => {
-  const transactionHash = sentTransactionHash(await sent);
-  let expiry: ReturnType<typeof setTimeout> | undefined;
-  const unanswered = new Promise<never>((_, reject) => {
-    expiry = setTimeout(() => reject(new TransactionNoAnswerError(transactionHash)), ACTION_ANSWER_WINDOW_MS);
-  });
-  try {
-    return await Promise.race([untilApplied(sent), unanswered]);
-  } finally {
-    clearTimeout(expiry);
   }
 };
 
