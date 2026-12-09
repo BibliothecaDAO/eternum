@@ -165,6 +165,23 @@ const frontier = (withRealm: boolean) =>
     player_state: withRealm ? owned : null,
   });
 
+const crowdedFrontier = (): DirectoryGame => {
+  const running = frontier(true);
+  const race = running.aspect_race!;
+  return {
+    ...running,
+    aspect_race: {
+      ...race,
+      active_banes: {
+        1: { kind: "team", source: 3, lifted: false },
+        2: { kind: "team", source: 1, lifted: false },
+        3: { kind: "team", source: 2, lifted: false },
+        4: { kind: "team", source: 1, lifted: false },
+      },
+    },
+  };
+};
+
 const endedFrontier = game({
   game_id: 3,
   name: "frontier-0",
@@ -298,6 +315,7 @@ export const LAB_SCREENS = {
   "wallet-ready": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "wallet-realms": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "season-running": { signedIn: true, games: [frontier(true), liveBlitz(true), eternum] },
+  "season-crowded": { signedIn: true, games: [crowdedFrontier(), liveBlitz(true), eternum] },
   // Frontier's season before its prize pool is published.
   "season-unpublished": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "realm-held": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },

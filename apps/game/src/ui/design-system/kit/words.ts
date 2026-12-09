@@ -1050,14 +1050,18 @@ const HUD_GLORY_WORDS = {
   earningTip: (glory: number, perMin: number) =>
     `${DEEP_WORDS.glory(glory)} · ${formatFigure(perMin, { signed: true })} ${ASPECT_PAGE_WORDS.glory}/m`,
 } as const;
+const ALTAR_CHARGE = `${DEEP} Altar charge`;
+const altarCharge = (charge: number, threshold: number) => `${formatExact(charge)} / ${formatExact(threshold)}`;
 const SEASON_BOARD_WORDS = {
   title: `${COUNTDOWN_WORDS.title} Leaderboard`,
   phoneTitle: COUNTDOWN_WORDS.title,
   noRace: "No Season race in this world.",
   pool: (lords: number) => `${formatShort(lords)} LORDS`,
   place: (rank: number) => formatOrdinal(rank),
-  altar: `${DEEP} Altar charge`,
-  altarCharge: (charge: number, threshold: number) => `${formatExact(charge)} of ${formatExact(threshold)}`,
+  altar: ALTAR_CHARGE,
+  altarCharge,
+  altarLine: (charge: number, threshold: number) => `${ALTAR_CHARGE}: ${altarCharge(charge, threshold)}`,
+  goal: (height: number) => `Goal: ${formatExact(height)}`,
   player: PLAYER,
 } as const;
 const RESEARCHING = "Researching…";

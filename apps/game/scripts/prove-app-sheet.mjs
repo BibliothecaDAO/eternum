@@ -33,6 +33,8 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spendsFragments } from "@bibliothecadao/eternum/game-client";
 
+import { openPageDevTools } from "./client-playtest/browser-session.mjs";
+import { holdSize, PROOF_SIZES, shootPage } from "./proof-sizes.mjs";
 import { phoneRecords } from "./prove-app-phone.mjs";
 import { PAGE_AT_REST, waitFor } from "./proof-wait.mjs";
 import { clickAsPlayer, pathOf, runProof } from "./prove-run.mjs";
@@ -1513,6 +1515,71 @@ const boardLoadRecords = async (b, baseUrl, out) => {
   ];
 };
 
+const LANDING_PAGES = [
+  { name: "play", path: "", drawn: `document.querySelector('[data-age="frontier"] img') !== null` },
+  {
+    name: "season",
+    path: "/season",
+    drawn: `document.querySelector(".app-board__item") !== null && document.querySelector("[data-race-stage][data-ready]") !== null`,
+  },
+];
+const LANDING_FIELDS = [
+  { name: "best", screen: "season-running", query: "" },
+  { name: "worst", screen: "season-crowded", query: "&field=1000" },
+];
+const PAGE_WORDS = `document.querySelector("[data-layout]").innerText.split(/\\s+/).filter((word) => /[\\p{L}\\p{N}]/u.test(word)).length`;
+
+const landingRecord = async (b, devTools, baseUrl, out, { page, field, size }) => {
+  const name = `landing-${page.name}-${field.name}-${size.name}`;
+  b.run("open", `${baseUrl}/lab/app/${field.screen}${page.path}?capture=1${field.query}`, "--ignore-https-errors");
+  const record = { name, ready: await waitFor(b, page.drawn, READY_MS), presses: [], checks: [] };
+  if (!record.ready) return record;
+  await waitFor(b, PAGE_AT_REST, READY_MS);
+  await waitFor(b, picturesLoaded("[data-layout]"), READY_MS);
+  record.still = await shootPage(devTools, out, name);
+  record.words = b.evaluate(PAGE_WORDS);
+  record.checks.push(...pageChecks(b), { check: "the race's goal stands over the race", ok: b.evaluate(GOAL_ON_TOP) });
+  if (b.evaluate(CHIP_PRESSED)) record.tip = await shootTip(b, devTools, out, `${name}-tip`);
+  if (b.evaluate(BOOK_PRESSED)) record.book = await shootNote(b, devTools, out, `${name}-book`);
+  return record;
+};
+
+const GOAL_ON_TOP = `(() => {
+  const goal = document.querySelector("[data-race-goal]");
+  const box = goal?.getBoundingClientRect();
+  return Boolean(box) && goal.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+})()`;
+const BANE_CHIP = "[data-aspect-badges] button[data-badge-kind=bane]";
+const CHIP_PRESSED = `(() => { const chip = document.querySelector(${JSON.stringify(BANE_CHIP)}); chip?.click(); return Boolean(chip); })()`;
+const CHIP_OPEN = `document.querySelector(${JSON.stringify(`${BANE_CHIP}[aria-expanded=true]`)}) !== null`;
+const CHIP_LINE = `document.querySelector(${JSON.stringify(BANE_CHIP)}).parentElement.querySelector("[role=tooltip]").innerText`;
+
+const shootTip = async (b, devTools, out, name) => {
+  if (!(await waitFor(b, CHIP_OPEN, READY_MS))) return { line: null };
+  return { line: b.evaluate(CHIP_LINE), still: await shootPage(devTools, out, name) };
+};
+const BOOK_PRESSED = `(() => { const book = document.querySelector(".whats-new-button button"); book?.click(); return Boolean(book); })()`;
+const NOTE_OPEN = `document.querySelector("[role=dialog] [data-note-title]") !== null`;
+
+const shootNote = async (b, devTools, out, name) =>
+  (await waitFor(b, NOTE_OPEN, READY_MS)) ? shootPage(devTools, out, name) : null;
+
+const landingRecords = async (b, baseUrl, out) => {
+  const devTools = await openPageDevTools({ run: (args) => b.run(...args) });
+  const records = [];
+  try {
+    for (const size of [PROOF_SIZES.s22, PROOF_SIZES.desktop]) {
+      await holdSize(devTools, size);
+      for (const page of LANDING_PAGES)
+        for (const field of LANDING_FIELDS)
+          records.push(await landingRecord(b, devTools, baseUrl, out, { page, field, size }));
+    }
+  } finally {
+    devTools.close();
+  }
+  return records;
+};
+
 const qa1 = (cases) =>
   cases.map(({ name, path, act, more }) => ({ name: `qa1-${name}`, path: `/lab/app/${path}?capture=1`, act, more }));
 
@@ -1562,6 +1629,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         b.run("set", "viewport", ...VIEWPORT);
       }
       if (parts.includes("own-row")) records.push(...(await ownRowRecords(b, baseUrl, out)));
+      if (parts.includes("landing")) records.push(...(await landingRecords(b, baseUrl, out)));
       if (parts.includes("board-load")) records.push(...(await boardLoadRecords(b, baseUrl, out)));
       if (parts.includes("end-map")) records.push(await proveEndMap(b, baseUrl, out, state));
       if (parts.includes("qa1")) {

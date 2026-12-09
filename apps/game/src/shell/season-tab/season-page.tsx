@@ -1,5 +1,6 @@
 import "./season-page.css";
 
+import { WhatsNewButton } from "@/ui/features/frontier/whats-new-popup";
 import {
   sharedWords,
   aspectName,
@@ -138,6 +139,7 @@ const AspectSeasonView = ({
               </AppChip>
             )}
             <AppChip icon="people">{formatCount(season.player_count, words.count.player)}</AppChip>
+            {!isGameOver(season) && <WhatsNewButton />}
           </span>
         }
       >
