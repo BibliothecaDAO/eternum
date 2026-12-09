@@ -28,7 +28,7 @@ describe("terrain prop page slot capacity", () => {
       })),
     ];
     for (const { name, cells } of blocks) {
-      for (const request of pageRequests(cells, climate, PAGE_SIZE * 3)) {
+      for (const request of pageRequests(cells, climate)) {
         const placed = new Map<TerrainPropArchetypeId, number>();
         for (const { archetype } of prepareTerrainPropInstances(request, new TerrainField(request))) {
           placed.set(archetype, (placed.get(archetype) ?? 0) + 1);
@@ -47,16 +47,14 @@ describe("terrain prop page slot capacity", () => {
 function pageRequests(
   cells: ReadonlyArray<{ biomeKey: string; col: number; occupied: boolean; row: number; surfacePresentation?: 1 | 2 }>,
   climate: ReturnType<typeof createTerrainBenchmarkFixture>["climate"],
-  pageSize = PAGE_SIZE,
 ): TerrainPageRequest[] {
   return buildWorldmapTerrainPageRequests({
     cells,
     climate,
     mapCenter: 0,
-    pageHeight: pageSize,
-    pageOrigin:
-      pageSize === PAGE_SIZE ? PAGE_ORIGIN : { col: PAGE_ORIGIN.col - PAGE_SIZE, row: PAGE_ORIGIN.row - PAGE_SIZE },
-    pageWidth: pageSize,
+    pageHeight: PAGE_SIZE * 3,
+    pageOrigin: { col: PAGE_ORIGIN.col - PAGE_SIZE, row: PAGE_ORIGIN.row - PAGE_SIZE },
+    pageWidth: PAGE_SIZE * 3,
     subdivisions: 2,
   });
 }
