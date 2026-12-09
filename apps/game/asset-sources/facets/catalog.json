@@ -3208,12 +3208,12 @@
       "source": {
         "model": "procedural:starknet-realm:0",
         "inputs": {
-          "apps/game/src/three/structures/starknet-realm-kit.ts": "cecb954134106d2b4cfba1fe9054e5b603cf4cbb01e5b1f7551a6b0f3788cbec",
+          "apps/game/src/three/structures/starknet-realm-kit.ts": "50281d33b99fb778bdd677ded5aaa542b22055f9c19c24d7c50e2638fcdb5862",
           "apps/game/src/three/structures/starknet-mark.ts": "aa9a9157b5c10c19142b06e171bfbb7b58faa5e053316ebd296da732f771975d",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "7eb1bec42b2a2bc46bb1f1d2cb26a7a435dae40308b9c8131aa48eae64a3c006",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
         },
-        "sha256": "862d1f4f37082dfaedd9ee89609489baac6879a82639bd05481fb16856c13074"
+        "sha256": "055ee15230bcc8f83692c84452e5ca154d4cea8cddd77edc6dce65ad31d81515"
       }
     },
     {
@@ -3224,12 +3224,12 @@
       "source": {
         "model": "procedural:starknet-realm:1",
         "inputs": {
-          "apps/game/src/three/structures/starknet-realm-kit.ts": "cecb954134106d2b4cfba1fe9054e5b603cf4cbb01e5b1f7551a6b0f3788cbec",
+          "apps/game/src/three/structures/starknet-realm-kit.ts": "50281d33b99fb778bdd677ded5aaa542b22055f9c19c24d7c50e2638fcdb5862",
           "apps/game/src/three/structures/starknet-mark.ts": "aa9a9157b5c10c19142b06e171bfbb7b58faa5e053316ebd296da732f771975d",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "7eb1bec42b2a2bc46bb1f1d2cb26a7a435dae40308b9c8131aa48eae64a3c006",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
         },
-        "sha256": "2f2efe25f5a31814b6b7c8fd2b89ddd24072ceb8968ad1b1277b3812d16b39a4"
+        "sha256": "17d5f5949b030bc7409e7ffaf945e96d4c4e7474683651a7be9f2feb110f1d71"
       }
     },
     {
@@ -3240,12 +3240,12 @@
       "source": {
         "model": "procedural:starknet-realm:2",
         "inputs": {
-          "apps/game/src/three/structures/starknet-realm-kit.ts": "cecb954134106d2b4cfba1fe9054e5b603cf4cbb01e5b1f7551a6b0f3788cbec",
+          "apps/game/src/three/structures/starknet-realm-kit.ts": "50281d33b99fb778bdd677ded5aaa542b22055f9c19c24d7c50e2638fcdb5862",
           "apps/game/src/three/structures/starknet-mark.ts": "aa9a9157b5c10c19142b06e171bfbb7b58faa5e053316ebd296da732f771975d",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "7eb1bec42b2a2bc46bb1f1d2cb26a7a435dae40308b9c8131aa48eae64a3c006",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
         },
-        "sha256": "6328a9a09bf03350b4f3d431ecd2eb8ed97bf0e8c21c62996d63ac6d087b1ce1"
+        "sha256": "6b370266e0a1812495c4b00d99298307cd15be5cfa00610ca7be853db2ec8313"
       }
     },
     {
@@ -3256,12 +3256,12 @@
       "source": {
         "model": "procedural:starknet-realm:3",
         "inputs": {
-          "apps/game/src/three/structures/starknet-realm-kit.ts": "cecb954134106d2b4cfba1fe9054e5b603cf4cbb01e5b1f7551a6b0f3788cbec",
+          "apps/game/src/three/structures/starknet-realm-kit.ts": "50281d33b99fb778bdd677ded5aaa542b22055f9c19c24d7c50e2638fcdb5862",
           "apps/game/src/three/structures/starknet-mark.ts": "aa9a9157b5c10c19142b06e171bfbb7b58faa5e053316ebd296da732f771975d",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "7eb1bec42b2a2bc46bb1f1d2cb26a7a435dae40308b9c8131aa48eae64a3c006",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
         },
-        "sha256": "c94146c900f9061f152aacaefefe574216825d60d4996f42ee439f9b5ae8aaea"
+        "sha256": "20c4c9f3cdf6fd60e943d83e8e9fe82f39e5729ef75a7d6fe806a00df07f2757"
       }
     },
     {
