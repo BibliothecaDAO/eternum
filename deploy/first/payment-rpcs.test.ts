@@ -236,7 +236,7 @@ test("production resolves mainnet payment RPC secrets once supplied in inputs.js
   });
 });
 
-test("post-deploy payment methods verification fails loudly when a configured rail is hidden or mismatched", async () => {
+test("post-deploy payment methods verification accepts a rail served through Layerswap, and fails loudly when a configured rail is neither advertised nor served, or mismatched", async () => {
   expect(() =>
     verifyAdvertisedPaymentMethods(environments.dev, {
       starknet: true,
@@ -270,6 +270,23 @@ test("post-deploy payment methods verification fails loudly when a configured ra
       evm: { chainId: 11155111 },
       solana: { cluster: "mainnet-beta" },
       stripe: null,
+    }),
+  ).toThrow("chainId 1");
+
+  const throughLayerswap = (families: readonly string[]) => ({
+    starknet: true,
+    evm: null,
+    solana: null,
+    stripe: null,
+    layerswap: { families, privyAppId: "privy-dev-app" },
+  });
+  expect(() => verifyAdvertisedPaymentMethods(environments.dev, throughLayerswap(["evm", "solana"]))).not.toThrow();
+  expect(() => verifyAdvertisedPaymentMethods(environments.dev, throughLayerswap(["evm"]))).toThrow("SOLANA_RPC_URL");
+  expect(() => verifyAdvertisedPaymentMethods(environments.dev, throughLayerswap(["solana"]))).toThrow("EVM_RPC_URL");
+  expect(() =>
+    verifyAdvertisedPaymentMethods(environments.production, {
+      ...throughLayerswap(["evm", "solana"]),
+      evm: { chainId: 11155111 },
     }),
   ).toThrow("chainId 1");
 
