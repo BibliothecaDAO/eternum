@@ -59,7 +59,8 @@ vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
 import type { HeraldFrontierLeaderboard } from "@bibliothecadao/eternum/game-sync";
 import { seasonPodium } from "@/ui/features/frontier/board/season-pool";
 import { SeasonOverRecap } from "@/shell/season-tab/season-over";
-import { SeasonRecap } from "@/shell/season-tab/season-recap";
+import { SeasonRaceRecap, SeasonRecap } from "@/shell/season-tab/season-recap";
+import type { AspectSeasonGame } from "@/shell/herald";
 import { SITE_KINDS } from "@/ui/features/frontier/board/season-detail";
 import { TARGET_MARKS } from "@/ui/features/frontier/sites/site-marks";
 import { setViewportWidth } from "../frame/test-viewport";
@@ -741,4 +742,54 @@ it("in the story, a key presses Next after a touch swipe, which ends in no click
   // Then Enter on Next: a click no pointer made.
   await act(async () => next.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 })));
   expect(shown()).toBe("sites");
+});
+
+const RACE_SEASON = {
+  chainId: "0x1",
+  game_id: 3,
+  name: "frontier-0",
+  mode: "frontier",
+  status: "Ended",
+  clock_scale: 1,
+  clock: { start_main_at: 100, end_at: 200 },
+  player_count: 1240,
+  player_state: null,
+  aspect_race: {
+    finish_height: 10_000,
+    season_days: 50,
+    heights: { 1: 10_000, 2: 6_000, 3: 3_000, 4: 1_000 },
+    triumph_percents: { 1: 150, 2: 200, 3: 50, 4: 200 },
+  },
+} as unknown as AspectSeasonGame;
+
+const fieldRows = async (game: AspectSeasonGame) => {
+  setViewportWidth(1440);
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <SeasonRaceRecap game={game} ending="lifted" actions={null} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    ),
+  );
+  unmount = async () => {
+    await act(async () => root.unmount());
+    host.remove();
+  };
+  return [...host.querySelectorAll('[data-card="sites"] .season-chronicle__row')].map((row) =>
+    [...row.children].map((cell) => cell.textContent),
+  );
+};
+
+it("counts each Aspect's members on the race recap's field card, and draws no count Herald did not send", async () => {
+  const counted = await fieldRows({ ...RACE_SEASON, aspect_members: { 1: 389, 2: 412, 3: 314, 4: 298 } });
+  expect(counted.map((row) => row[1])).toEqual(
+    [389, 412, 314, 298].map((count) => wordTable.aspectStep.members(count)),
+  );
+  await unmount?.();
+  const uncounted = await fieldRows(RACE_SEASON);
+  expect(uncounted.map((row) => row.length)).toEqual([1, 1, 1, 1]);
 });

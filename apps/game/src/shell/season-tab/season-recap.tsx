@@ -770,7 +770,7 @@ export const SeasonRaceRecap = ({
                         <AspectMark aspect={row.id} size={20} decorative />
                         <span>{row.name}</span>
                       </span>
-                      <span>{words.aspectStep.members(row.members ?? 0)}</span>
+                      {row.members !== null && <span>{words.aspectStep.members(row.members)}</span>}
                     </li>
                   ))}
                 </ul>
