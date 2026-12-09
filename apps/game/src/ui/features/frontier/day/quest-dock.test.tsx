@@ -33,7 +33,8 @@ const BANE_DAY = frontierSeasonOnePreset.banes.quietDays;
 
 const clock = vi.hoisted(() => ({ now: 350 }));
 vi.mock("@/hooks/helpers/use-block-timestamp", () => ({ useNowSeconds: () => clock.now }));
-vi.mock("@/sync/action-outcome", () => ({
+vi.mock("@/sync/action-outcome", async (original) => ({
+  ...(await original<typeof import("@/sync/action-outcome")>()),
   untilApplied: async (sent: Promise<{ transaction_hash: string }>) => (await sent).transaction_hash,
 }));
 
