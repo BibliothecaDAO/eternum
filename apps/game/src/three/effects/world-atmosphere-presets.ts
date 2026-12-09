@@ -128,18 +128,6 @@ export const WORLD_ATMOSPHERE_PRESETS: Record<string, TimeOfDayColors> = {
     fogNear: 26,
     fogFar: 66,
   },
-  baned: {
-    skyColor: 0xc04050,
-    groundColor: 0x5a2028,
-    sunColor: 0xff9080,
-    ambientColor: 0xd07080,
-    fogColor: 0xa03040,
-    hemisphereIntensity: 1.5,
-    sunIntensity: 2.8,
-    ambientIntensity: 0.6,
-    fogNear: 26,
-    fogFar: 66,
-  },
   evening: {
     // 83.3. Same rule as night: less fill, a little more directional light.
     skyColor: 0x667fb8,

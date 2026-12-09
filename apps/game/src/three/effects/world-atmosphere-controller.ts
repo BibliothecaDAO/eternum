@@ -62,7 +62,7 @@ const WEATHER_LIMITS = {
 const WORLD_ORIGIN = new Vector3();
 
 const BANE_LIGHT = {
-  strength: 0.65,
+  filter: 0xff7366,
   easeInMs: 4_000,
   easeOutMs: 2_500,
   liftMs: 1_500,
@@ -99,6 +99,7 @@ export class WorldAtmosphereController {
   private readonly targetSunTarget: Vector3 = new Vector3();
   private readonly tempColor1: Color = new Color();
   private readonly tempColor2: Color = new Color();
+  private readonly tempColor3: Color = new Color();
   private readonly tempHSL: { h: number; s: number; l: number } = { h: 0, s: 0, l: 0 };
   private readonly stormTint: Color = new Color(0x606880);
   private readonly lastUpdateSkyColor: Color = new Color();
@@ -201,7 +202,7 @@ export class WorldAtmosphereController {
 
     // Update lighting with smoothed colors
     this.updateLighting(this.withLiftFlash(this.currentColors, now));
-    setMistBane(this.baneWeight * BANE_LIGHT.strength);
+    setMistBane(this.baneWeight);
 
     // Store baseline values so applyWeatherModulation can darken non-destructively
     this.lastUpdateSkyColor.copy(this.scene.background as Color);
@@ -232,7 +233,20 @@ export class WorldAtmosphereController {
 
   private withBane(colors: TimeOfDayColors): TimeOfDayColors {
     if (this.baneWeight === 0) return colors;
-    return this.lerpTimeColors(colors, WORLD_ATMOSPHERE_PRESETS.baned, this.baneWeight * BANE_LIGHT.strength);
+    return {
+      ...colors,
+      skyColor: this.banedColor(colors.skyColor),
+      groundColor: this.banedColor(colors.groundColor),
+      sunColor: this.banedColor(colors.sunColor),
+      ambientColor: this.banedColor(colors.ambientColor),
+      fogColor: this.banedColor(colors.fogColor),
+    };
+  }
+
+  private banedColor(hex: number): number {
+    this.tempColor1.setHex(hex);
+    this.tempColor2.copy(this.tempColor1).multiply(this.tempColor3.setHex(BANE_LIGHT.filter));
+    return this.tempColor1.lerp(this.tempColor2, this.baneWeight).getHex();
   }
 
   private withLiftFlash(colors: TimeOfDayColors, now: number): TimeOfDayColors {

@@ -145,10 +145,15 @@ export function setMistBane(weight: number): void {
 }
 
 function writeShownMist(): void {
-  writeMistLook(PLACE_MIST, MIST_LOOKS[shownPlace]);
-  PLACE_MIST.deep.value.lerp(BANED_MIST.deep, shownBane);
-  PLACE_MIST.top.value.lerp(BANED_MIST.top, shownBane);
-  PLACE_MIST.light.value.lerp(BANED_MIST.light, shownBane);
+  writeBanedMist(PLACE_MIST, MIST_LOOKS[shownPlace]);
+  writeBanedMist(DEEP_MIST, MIST_LOOKS.deep);
+}
+
+function writeBanedMist(mist: MistUniforms, look: MistLook): void {
+  writeMistLook(mist, look);
+  mist.deep.value.lerp(BANED_MIST.deep, shownBane);
+  mist.top.value.lerp(BANED_MIST.top, shownBane);
+  mist.light.value.lerp(BANED_MIST.light, shownBane);
 }
 
 export function setMistMotion(strength: number): void {

@@ -255,6 +255,7 @@ describe("the page a run opens", () => {
       "lab-far-place",
       "frame-census",
       "lab-map-signs-lifting",
+      "lab-map-signs-deep-lifting",
     ].map((name) => STEP_SETS[name].steps),
   );
   const worldLists = Object.keys(STEP_SETS).filter((name) => worldSteps.has(STEP_SETS[name].steps));

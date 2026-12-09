@@ -1,5 +1,5 @@
 import { LAYER_PLACES } from "@bibliothecadao/types";
-import { AmbientLight, Color, DirectionalLight, Fog, HemisphereLight, MathUtils, Scene, Vector3 } from "three";
+import { AmbientLight, Color, DirectionalLight, Fog, HemisphereLight, Scene, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { MIST_LOOKS, mistColourOf } from "../terrain/terrain-mist-node";
 import { WorldAtmosphereController } from "./world-atmosphere-controller";
@@ -121,15 +121,14 @@ describe("WorldAtmosphereController", () => {
     const fixture = createFixture();
     const plain = createFixture();
     plain.manager.update(50);
-    const baned = WORLD_ATMOSPHERE_PRESETS.baned;
     now.mockReturnValue(0);
     fixture.manager.update(50, undefined, { baned: true });
     expect((fixture.scene.background as Color).getHex()).toBe(
-      new Color(0xb8d8f2).lerp(new Color(baned.skyColor), 0.65).getHex(),
+      new Color(0xb8d8f2).multiply(new Color(0xff7366)).getHex(),
     );
     now.mockReturnValue(1_000);
     fixture.manager.update(50, undefined, { baned: false });
-    expect(fixture.directionalLight.intensity).toBeCloseTo(MathUtils.lerp(3, baned.sunIntensity, 0.65 * 0.6) + 2);
+    expect(fixture.directionalLight.intensity).toBeCloseTo(3 + 2);
     now.mockReturnValue(4_000);
     fixture.manager.update(50, undefined, { baned: false });
     expect(readLighting(fixture)).toEqual(readLighting(plain));

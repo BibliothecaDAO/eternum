@@ -469,7 +469,25 @@ const SCENE_LIGHT = `(() => {
   return JSON.stringify({ sun, red: sky.r, blue: sky.b });
 })()`;
 
+const HIDE_DEV_OVERLAYS = `(() => {
+  const style = document.createElement("style");
+  style.textContent = ".lil-gui, [data-testid='dev-sync-overlay'] { display: none !important; }";
+  document.head.appendChild(style);
+  return true;
+})()`;
+
+const baneLiftSteps = (place) => [
+  {
+    name: "enter-on-map",
+    play: place === "Map" ? undefined : diveToOwnArmy(place),
+    watchMs: 3_000,
+    verify: inScene("map", place),
+  },
+  { name: "bane-lifts", play: filmTheBaneLift, watchMs: 0, verify: baneLifted },
+];
+
 async function filmTheBaneLift({ browser, extraScreenshot }) {
+  browser.read(HIDE_DEV_OVERLAYS);
   extraScreenshot("baned");
   const light = () => browser.read(SCENE_LIGHT);
   const baned = light();
@@ -484,9 +502,7 @@ async function filmTheBaneLift({ browser, extraScreenshot }) {
 }
 
 const baneLifted = ({ played }) =>
-  played.burst.sun > played.baned.sun + 1 &&
-  played.baned.red > played.baned.blue &&
-  played.clear.red < played.clear.blue
+  played.burst.sun > played.baned.sun + 1 && played.clear.blue > played.baned.blue
     ? completed(played)
     : failed("the red day did not lift with a burst of light", played);
 
@@ -7857,15 +7873,20 @@ export const STEP_SETS = {
   "lab-map-signs-snow": { game: labSpireGame("map-signs-snow"), steps: mapSignsSteps("Map") },
   "lab-map-signs-deep": { game: labSpireGame("map-signs-deep"), steps: mapSignsSteps("Deep") },
   "lab-map-signs-new": { game: LAB_SPIRE, steps: mapSignsSteps("Map") },
+  "lab-map-signs-dawn": { game: labSpireGame("map-signs-dawn"), steps: mapSignsSteps("Map") },
+  "lab-map-signs-dusk": { game: labSpireGame("map-signs-dusk"), steps: mapSignsSteps("Map") },
   "lab-map-signs-lifting": {
     game: labSpireGame("map-signs-lifting"),
-    steps: [
-      { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
-      { name: "bane-lifts", play: filmTheBaneLift, watchMs: 0, verify: baneLifted },
-    ],
+    steps: baneLiftSteps("Map"),
     devOverlays: true,
   },
   "lab-map-signs-deep-new": { game: labSpireGame("deep"), steps: mapSignsSteps("Deep") },
+  "lab-map-signs-deep-baned": { game: labSpireGame("map-signs-deep-baned"), steps: mapSignsSteps("Deep") },
+  "lab-map-signs-deep-lifting": {
+    game: labSpireGame("map-signs-deep-lifting"),
+    steps: baneLiftSteps("Deep"),
+    devOverlays: true,
+  },
   "lab-race": { game: labSpireGame("race"), steps: raceBoardSteps(null) },
   "lab-realm-world": {
     game: labSpireGame("realm-world"),

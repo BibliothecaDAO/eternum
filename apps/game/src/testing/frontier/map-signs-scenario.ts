@@ -12,18 +12,27 @@ import { armyProgress, revealedTile, spireScenario } from "./spire-scenario";
 const BANE_DAY = 3;
 const BANED_ASPECT = 2;
 const CASTING_ASPECT = 1;
+const OWN_DEEP_ASPECT = 1;
 const RIVAL_HOME = 13n;
 const RUNNING_RELICS: readonly (readonly RelicKind[])[] = [RELIC_KINDS, ...RELIC_KINDS.map((kind) => [kind])];
 const RICH = 150_000n * RESOURCE_PRECISION_BIGINT;
 
 type Hex = { col: number; row: number };
 
-export const mapSignsScenario = (biome: BiomeType, liftsAfter: number | null = null): LabScenario => {
+interface MapSignsMoment {
+  daySpent?: number;
+  liftsAfter?: number;
+}
+
+export const mapSignsScenario = (
+  biome: BiomeType,
+  { daySpent = 0.5, liftsAfter }: MapSignsMoment = {},
+): LabScenario => {
   const spire = spireScenario(() => biome);
   const { store } = spire;
   const calendar = readExpeditionRules(store, 1)!;
   const baneDay = dayAtIndex(calendar, BANE_DAY);
-  const startsAt = Math.floor((baneDay.start + baneDay.end) / 2);
+  const startsAt = Math.floor(baneDay.start + (baneDay.end - baneDay.start) * daySpent);
   const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
   const opensOn = expeditionRealmSite(calendar, entityHomeNamespace(realm.entity_id), startsAt)!;
   const camp = hexesAround(opensOn, 2).filter(
@@ -37,14 +46,14 @@ export const mapSignsScenario = (biome: BiomeType, liftsAfter: number | null = n
       ),
     ),
     { model: "HomeAspect", key: "0x5160", value: { game_id: 1, home: 7, aspect: BANED_ASPECT } },
-    ...teamBane(BANED_ASPECT, BANE_DAY, "0x5161", liftsAfter === null ? 0 : startsAt + liftsAfter),
+    ...teamBane(BANED_ASPECT, BANE_DAY, "0x5161", liftsAt(startsAt, { liftsAfter })),
     ...everyResourceRich(store),
   ] as never);
   store.setSnapshot({ gameId: 1, complete: true, actor: spire.player, timestamp: startsAt });
   return { ...spire, startsAt, opensOn };
 };
 
-export const mapSignsDeepScenario = (): LabScenario => {
+export const mapSignsDeepScenario = (ownTeamBane: Pick<MapSignsMoment, "liftsAfter"> | null = null): LabScenario => {
   const deep = deepScenario("grown");
   const { store, startsAt } = deep;
   const day = 1;
@@ -85,9 +94,13 @@ export const mapSignsDeepScenario = (): LabScenario => {
     ...runningRelics(399, RUNNING_RELICS[2]!, startsAt),
     ...runningRelics(rivals[0]!, RUNNING_RELICS[1]!, startsAt),
     ...teamBane(BANED_ASPECT, day, "0x5175"),
+    ...(ownTeamBane ? baneOn(OWN_DEEP_ASPECT, day, "0x5177", BANED_ASPECT, liftsAt(startsAt, ownTeamBane)) : []),
   ] as never);
   return deep;
 };
+
+const liftsAt = (startsAt: number, { liftsAfter }: Pick<MapSignsMoment, "liftsAfter">) =>
+  liftsAfter === undefined ? 0 : startsAt + liftsAfter;
 
 const hexesAround = (centre: Hex, radius: number): Hex[] =>
   getHexesWithinRadius(centre.col, centre.row, radius).map(({ col, row }) => ({ col, row }));
@@ -149,10 +162,14 @@ const runningRelics = (army: number, running: readonly RelicKind[], now: number)
 const teamBane = (aspect: number, day: number, keys: string, endedAt = 0): LabFact[] => [
   { model: "BaneRules", key: `${keys}0`, value: BANE_RULES },
   { model: "FirstTeamBane", key: `${keys}1`, value: { game_id: 1, issued_day: 0 } },
+  ...baneOn(aspect, day, keys, CASTING_ASPECT, endedAt),
+];
+
+const baneOn = (aspect: number, day: number, keys: string, source: number, endedAt = 0): LabFact[] => [
   {
     model: "TeamBane",
     key: `${keys}2`,
-    value: { game_id: 1, aspect, day, source: CASTING_ASPECT, issued_day: 0, quest: nativeQuestConstants.STAND },
+    value: { game_id: 1, aspect, day, source, issued_day: 0, quest: nativeQuestConstants.STAND },
   },
   { model: "BaneProgress", key: `${keys}3`, value: { game_id: 1, aspect, day, completed: 1, ended_at: endedAt } },
   { model: "AspectActivity", key: `${keys}4`, value: { game_id: 1, aspect, day: day - 1, active: 5 } },
