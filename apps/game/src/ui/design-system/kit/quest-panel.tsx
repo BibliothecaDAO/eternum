@@ -118,7 +118,7 @@ export const HudQuestRibbon = ({ label, children }: { label: string; children: R
 );
 
 export const HudQuestLine = ({ end, children }: { end?: ReactNode; children: ReactNode }) => (
-  <span className="ui-quest__row">
+  <span className="ui-quest__row" data-quest-line="">
     <span className="ui-quest__line" data-quest-objective>
       {children}
     </span>

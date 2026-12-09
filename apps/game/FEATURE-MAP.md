@@ -137,6 +137,10 @@ race has drawn, with the page's word count; then presses the What's new book bes
 it opens. Each Aspect card's Triumph and Bane chips and the altar ring round its mark open their line on a tap; the
 race's goal stands once on the race.
 
+`prove:app <base-url> <out-dir> quest` shoots every state of the kit's quest panel (`/lab/kit`: the day's quest, a bane,
+a lesson and a Triumph) cropped to its card on a Galaxy S22+ and a 1440×900 desktop, records each card's height, and
+fails a card with a part outside it or over another.
+
 `prove:app <base-url> <out-dir> phone` plays every surface that had a Back link or a row arrow as a phone: 390×844 with
 touch and an iPhone's safe area (47 px notch, 34 px home indicator) through DevTools. It checks no Back control and
 nothing a finger aims at in the notch or over the home indicator; a page left by the system back; a sheet closed by a
