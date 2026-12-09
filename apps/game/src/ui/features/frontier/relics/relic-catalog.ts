@@ -1,11 +1,11 @@
 import { antidoteTroopsPerTick, deepLossForArmy } from "@bibliothecadao/eternum";
 import { nativeRuleConstants as rule, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
+  sharedWords,
   formatDuration,
   formatExact,
   formatPercent,
   RESOURCE_PRECISION,
-  TIER_WORDS,
   type RankedWords,
   RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
@@ -90,7 +90,7 @@ export const relicDuration = (
 ): string => formatDuration(relicSeconds(relic, rules), { days: false });
 
 const tierWord = (rank: number): string => {
-  const word = TIER_WORDS[rank - 1];
+  const word = sharedWords.tier[rank - 1];
   if (!word) throw new Error(`A relic's tier is 1 to 5, not ${rank}`);
   return word;
 };

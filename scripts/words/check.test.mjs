@@ -73,6 +73,9 @@ test("finds each kind of number, time and naming work a player reads, and the fu
     // 49-50: cost pairs as they shipped in 1823bab5b9c (order-bar, chip): "28 / 28" for 28.10 of 28.15
     "const chip = <b>{`${formatAmount(held)} / ${formatCharge(cost)}`}</b>;",
     "const row = <span>{formatAmount(held)} / {formatCharge(req.amount)}</span>;",
+    "const built = <p>{formatCount(n, words.count.building)} buildings</p>;",
+    "const paid = `${formatCount(n, sharedWords.fragments)} Fragments`;",
+    "const standing = `${formatCount(n, words.count.building)} standing`;",
   ].join("\n");
   assert.deepEqual(scan(source), [
     "1 formatter",
@@ -126,6 +129,8 @@ test("finds each kind of number, time and naming work a player reads, and the fu
     "48 number.charge",
     "49 number.pair",
     "50 number.pair",
+    "51 words.doubled",
+    "52 words.doubled",
   ]);
 });
 

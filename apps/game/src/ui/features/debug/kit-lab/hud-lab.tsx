@@ -5,12 +5,12 @@ import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
 import { Tooltip } from "@/ui/design-system/molecules/tooltip";
 
 import {
+  sharedWords,
   BEASTS,
   BuildingType,
   castleLaborScale,
   catchUpLevel,
   formatRate,
-  FRONTIER_TROOP_NAMES,
   rankName,
   RealmLevels,
   RESOURCE_PRECISION,
@@ -1165,7 +1165,7 @@ const LabDeploySheet = ({
             ? [
                 {
                   category: TroopType.Knight,
-                  name: FRONTIER_TROOP_NAMES[TroopType.Knight].other,
+                  name: sharedWords.frontierTroopNames[TroopType.Knight].other,
                   art: "knight-t1",
                   atHome: troopsAtHome,
                 },

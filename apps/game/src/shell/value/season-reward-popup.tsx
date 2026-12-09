@@ -1,6 +1,6 @@
 import "./season-reward.css";
 
-import { formatDate, formatDuration, LORDS } from "@bibliothecadao/types";
+import { sharedWords, formatDate, formatDuration } from "@bibliothecadao/types";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -61,7 +61,7 @@ const SeasonRewardPopup = () => {
           <span className="reward-popup__amount">
             <span className="reward-popup__number">
               {formattedLords}
-              <span className="reward-popup__unit">{LORDS}</span>
+              <span className="reward-popup__unit">{sharedWords.lords}</span>
             </span>
             <span className="reward-popup__sub">{words.seasonReward.gloryReward}</span>
           </span>

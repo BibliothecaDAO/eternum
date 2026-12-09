@@ -1,8 +1,8 @@
 import { configManager, ResourceManager, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import {
+  sharedWords,
   formatCount,
-  FRAGMENTS,
   RESOURCE_PRECISION,
   ResourcesIds,
   StructureType,
@@ -171,13 +171,13 @@ describe("what a plate says taking a camp or a rift gives", () => {
       { model: "RuinCache", key: "0x911", value: { game_id: GAME, entity_id: 42, fragments: "120" } },
     ] as never);
     expect(ruinRelicState(store, ruinRow(), null, 0)).toEqual({ kind: "cache", fragments: 120 });
-    expect(said(store, structureOf(StructureType.Ruin))).toBe(formatCount(120, FRAGMENTS));
+    expect(said(store, structureOf(StructureType.Ruin))).toBe(formatCount(120, sharedWords.fragments));
 
     store.applyFacts([
       { model: "RuinCache", key: "0x911", value: { game_id: GAME, entity_id: 42, fragments: "1" } },
     ] as never);
-    expect(words.relic.cache(1)).toContain(formatCount(1, FRAGMENTS));
-    expect(said(store, structureOf(StructureType.Ruin))).toBe(formatCount(1, FRAGMENTS));
+    expect(words.relic.cache(1)).toContain(formatCount(1, sharedWords.fragments));
+    expect(said(store, structureOf(StructureType.Ruin))).toBe(formatCount(1, sharedWords.fragments));
 
     store.applyFacts([
       { model: "RuinCache", key: "0x911", value: { game_id: GAME, entity_id: 42, fragments: "0" } },

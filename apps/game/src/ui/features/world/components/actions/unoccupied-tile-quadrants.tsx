@@ -9,7 +9,7 @@ import { HudButton, HudChip, HudPanel, HudRow } from "@/ui/design-system/kit/hud
 import { formatBiomeBonus } from "@/ui/features/military";
 import { BattleLab } from "@/ui/features/military/battle/battle-lab";
 import { configManager, getTroopResourceId } from "@bibliothecadao/eternum";
-import { BiomeType, TROOP_TYPES, TROOP_WORDS, TroopTier, type TroopType } from "@bibliothecadao/types";
+import { sharedWords, BiomeType, TROOP_TYPES, TroopTier, type TroopType } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
 /** A biome's bonus for a troop as the row says it: its word, in the tone it has for the army. */
@@ -21,7 +21,10 @@ const resolveBiomeBonusCardTone = (bonus: number) => {
 
 const buildBiomeTroopBonusCards = (biome: BiomeType) => {
   return TROOP_TYPES.map((troopType) => {
-    const config = { resourceId: getTroopResourceId(troopType, TroopTier.T1), label: TROOP_WORDS[troopType].other };
+    const config = {
+      resourceId: getTroopResourceId(troopType, TroopTier.T1),
+      label: sharedWords.troop[troopType].other,
+    };
     const bonus = configManager.getBiomeCombatBonus(troopType, biome);
     const tone = resolveBiomeBonusCardTone(bonus);
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { REVERT_WORDS } from "@bibliothecadao/types";
+import { sharedWords } from "@bibliothecadao/types";
 
 const waitForAction = vi.fn();
 vi.mock("@/sync/active-game-client", async (importOriginal) => ({
@@ -86,7 +86,7 @@ describe("the selected army's move or explore", () => {
     const move = sendTravel(11, "move");
 
     await vi.waitFor(() => expect(move.refused).toHaveBeenCalled());
-    expect(move.refused.mock.calls[0][0]).toMatchObject({ message: REVERT_WORDS.tileOccupied });
+    expect(move.refused.mock.calls[0][0]).toMatchObject({ message: sharedWords.revert.tileOccupied });
     expect(move.applied).not.toHaveBeenCalled();
     expect(selected()).toBe(11);
     expect(offered).toEqual([{ entityId: 11, inFlight: false }]);

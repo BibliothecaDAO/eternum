@@ -1,4 +1,4 @@
-import { UNKNOWN } from "@bibliothecadao/types";
+import { sharedWords } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
 import { useNotificationPreferences } from "@/hooks/use-notification-preferences";
@@ -24,7 +24,7 @@ export const NotificationSettings = () => {
           label={words.profile.notifications}
           value={level ?? ""}
           options={[
-            ...(level ? [] : [{ value: "" as const, label: UNKNOWN, disabled: true }]),
+            ...(level ? [] : [{ value: "" as const, label: sharedWords.unknown, disabled: true }]),
             ...NOTIFICATION_LEVELS.map((id) => ({ value: id, label: words.level[id] })),
           ]}
           disabled={identity.status === "loading" || preferences.status !== "ready"}
@@ -51,7 +51,7 @@ const DeviceEnd = ({ state, onToggle }: { state: ThisDeviceState; onToggle: () =
     case "blocked":
       return <HudChip tone="warn">{words.profile.blocked}</HudChip>;
     case "unavailable":
-      return <HudChip>{UNKNOWN}</HudChip>;
+      return <HudChip>{sharedWords.unknown}</HudChip>;
     case "saving":
       return <HudLoading line="" />;
     default:

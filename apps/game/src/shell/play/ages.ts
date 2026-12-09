@@ -1,4 +1,4 @@
-import { GAME_MODE_NAMES, type GameModeName } from "@bibliothecadao/types";
+import { sharedWords, type GameModeName } from "@bibliothecadao/types";
 import type { Painting } from "@/ui/design-system/kit/paintings";
 
 /** The modes as the lore's four ages, each with the lore's painting and words, for the app's paintings and labels. */
@@ -16,19 +16,19 @@ const AGES: readonly Age[] = [
   {
     mode: "blitz",
     numeral: "I",
-    name: GAME_MODE_NAMES.blitz,
+    name: sharedWords.gameModeNames.blitz,
     painting: "blitz-spires",
   },
   {
     mode: "frontier",
     numeral: "II",
-    name: GAME_MODE_NAMES.frontier,
+    name: sharedWords.gameModeNames.frontier,
     painting: "frontier-mist",
   },
   {
     mode: "eternum",
     numeral: "III",
-    name: GAME_MODE_NAMES.eternum,
+    name: sharedWords.gameModeNames.eternum,
     painting: "eternum-restoration",
   },
   {

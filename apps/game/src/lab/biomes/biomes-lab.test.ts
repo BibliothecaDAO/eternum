@@ -1,4 +1,4 @@
-import { BiomeType, LAYER_NAMES, TROOP_TIERS, TroopType, deepSites } from "@bibliothecadao/types";
+import { sharedWords, BiomeType, TROOP_TIERS, TroopType, deepSites } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 import { MAP_SITES } from "@/config/map-sites";
 import { getStructureModelPaths } from "@/three/constants/scene-constants";
@@ -24,7 +24,7 @@ import { isExploredCell } from "@/three/terrain/terrain-cell";
 
 describe("the biomes lab shows every member of each catalog", () => {
   it("offers the four layers, every biome and every troop at every tier", () => {
-    expect(BIOMES_LAB_LAYERS.map((layer) => layer.name)).toEqual([...LAYER_NAMES]);
+    expect(BIOMES_LAB_LAYERS.map((layer) => layer.name)).toEqual([...sharedWords.layerNames]);
     expect(BIOMES_LAB_LAYERS.map((layer) => layer.place)).toEqual([null, "veil", "hollow", "deep"]);
     expect(new Set(BIOMES_LAB_BIOMES)).toEqual(new Set(Object.values(BiomeType).filter((b) => b !== BiomeType.None)));
     expect(BIOMES_LAB_TROOPS).toHaveLength(Object.values(TroopType).length * TROOP_TIERS.length);

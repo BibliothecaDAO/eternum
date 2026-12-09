@@ -11,7 +11,7 @@ import {
   ResourcesIds,
 } from "@bibliothecadao/types";
 
-import { buildingName } from "../build/building-names";
+import { buildingForms } from "../build/building-names";
 import { FRONTIER_STORES, madeStore, type MadeResource, storeBuilding, storeMadeBy } from "../stores";
 
 /**
@@ -76,8 +76,7 @@ export const storeMakerLines = (
   const category = storeBuilding(kind);
   const count = standingBuildings(store, safeInteger(realm.entity_id), category);
   const each = buildingRate(store, realm, resource, now);
-  const name = buildingName(category);
-  const standing = formatCount(count, { one: name, other: name.endsWith("s") ? name : `${name}s` });
+  const standing = formatCount(count, buildingForms(category));
   const lines =
     count > 0 ? [each === undefined ? standing : words.storeMakers.buildings(standing, formatRate(each * count))] : [];
   if (resource === ResourcesIds.Labor) lines.push(words.storeMakers.castle(formatRate(castleLabor(store, realm, now))));

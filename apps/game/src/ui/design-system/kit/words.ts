@@ -25,11 +25,9 @@ import {
   type ShopPackId,
 } from "@bibliothecadao/eternum/game-client";
 import {
-  ARMY_RELIC_KIND_NAMES,
+  sharedWords,
   aspectName,
   type AspectId,
-  FRAGMENTS,
-  ANCIENT_SEAL,
   formatAmount,
   formatDollars,
   formatExact,
@@ -55,13 +53,12 @@ import {
   asRanked,
   type RankedWords,
   type QuestUnit,
-  COMBAT_CLASS_WORDS,
   formatOrdinal,
-  UNKNOWN,
   validUnixSeconds,
   DATE_LOCALE,
   type Language,
   LANGUAGE,
+  type Translation,
 } from "@bibliothecadao/types";
 
 /** A step on that scale, common (1) to legendary (5). */
@@ -157,7 +154,7 @@ const UTC_CLOCK = new Intl.DateTimeFormat(DATE_LOCALE, {
 
 const formatUtcOpening = (unixSeconds: number | null | undefined, nowSeconds: number): string => {
   const valid = validUnixSeconds(unixSeconds);
-  if (valid === null) return UNKNOWN;
+  if (valid === null) return sharedWords.unknown;
   const date = new Date(valid * 1000);
   const sameYear = date.getUTCFullYear() === new Date(nowSeconds * 1000).getUTCFullYear();
   const day = (sameYear ? UTC_LONG_DAY_MONTH : UTC_LONG_DAY_MONTH_YEAR).format(date);
@@ -375,17 +372,17 @@ const SHOP_PACK_WORDS = {
   FillRelics10: `${SHOP_ITEM_WORDS.FillRelics.name} ×10`,
 } as const satisfies Record<ShopPackId, string>;
 const SEAL_CODE_WORDS = {
-  title: `Free ${ANCIENT_SEAL}?`,
+  title: `Free ${sharedWords.ancientSeal}?`,
   haveCode: "Have a code?",
-  line: `A code gives the ${ANCIENT_SEAL} or the ${SHOP_PACK_WORDS.Welcome}, or joins a friend's invite.`,
+  line: `A code gives the ${sharedWords.ancientSeal} or the ${SHOP_PACK_WORDS.Welcome}, or joins a friend's invite.`,
   label: "Your code",
   placeholder: `${PRINTED_CODE_LENGTH} letters and digits`,
   redeem: "Apply",
   redeeming: "Applying…",
-  held: `Your ${ANCIENT_SEAL} is held`,
+  held: `Your ${sharedWords.ancientSeal} is held`,
   heldLine: "Yours for one season: the first you enter.",
   boundLine: "Yours for this season.",
-  usedFor: (season: string) => `Your ${ANCIENT_SEAL} for ${season}`,
+  usedFor: (season: string) => `Your ${sharedWords.ancientSeal} for ${season}`,
   refused: {
     invalid_code: `A code is ${PRINTED_CODE_LENGTH} letters and digits.`,
     code_unavailable: "Code is used, expired, or invalid.",
@@ -799,7 +796,7 @@ const DEEP_WORDS = {
 } as const;
 /** The day's banner: today's quest, its count and reward, the bane or Triumph heading it, the Aspect's members. */
 const QUEST_BONUS_HOLDERS = {
-  seal: ANCIENT_SEAL,
+  seal: sharedWords.ancientSeal,
   wonder: `Wonder ${REALM}`,
   boost: SHOP_PACK_WORDS.Welcome,
   realm: REALM,
@@ -857,10 +854,10 @@ const DAY_BANNER_WORDS = {
   rewardAmount: (amount: number, resource: ResourcesIds) => `${formatAmount(amount)} ${resourceName(resource, false)}`,
   fragmentReward: ({ min, max }: { min: number; max: number }) =>
     min === max
-      ? `+${formatCount(max, FRAGMENTS)}`
+      ? `+${formatCount(max, sharedWords.fragments)}`
       : min > 0
-        ? `+${formatExact(min)}–${formatCount(max, FRAGMENTS)}`
-        : `Up to +${formatCount(max, FRAGMENTS)}`,
+        ? `+${formatExact(min)}–${formatCount(max, sharedWords.fragments)}`
+        : `Up to +${formatCount(max, sharedWords.fragments)}`,
   questBoost: (percent: number) => `+${formatExact(percent)}%`,
   questBoostFrom: (percent: number, source: keyof typeof QUEST_BONUS_HOLDERS) =>
     `+${formatExact(percent)}% from your ${QUEST_BONUS_HOLDERS[source]}`,
@@ -946,7 +943,7 @@ const OPENING_WORDS = {
     "daily-quest": () => "Today's quest is done. Collect its Labor and Essence reward.",
     essence: () => "Essence buys permanent upgrades and lore for your Realm.",
     shop: (rules: OpeningRules) =>
-      `Stamina returns ${formatRate(rules.staminaPerSecond)}. A full refill takes ${formatCount(rules.staminaRefillFragments, FRAGMENTS)}, or save for ${ANCIENT_SEAL}.`,
+      `Stamina returns ${formatRate(rules.staminaPerSecond)}. A full refill takes ${formatCount(rules.staminaRefillFragments, sharedWords.fragments)}, or save for ${sharedWords.ancientSeal}.`,
     relic: (rules: OpeningRules) =>
       `Relics last ${formatAmount(rules.relicMinutesPerTier)} minutes per tier. Each army carries ${ARMY_RELIC_SLOTS}.`,
     "well-lore": () => "Well lore is learned. Uncovered wells appear on the map.",
@@ -1152,7 +1149,7 @@ const DEPLOY_WORDS = {
   createAttackArmy: "Create Attack Army",
   createDefenseArmy: "Create Defense Army",
 } as const;
-const COMBAT_MARK_WORDS = COMBAT_CLASS_WORDS satisfies Record<CombatMark, string>;
+const COMBAT_MARK_WORDS = sharedWords.combatClass satisfies Record<CombatMark, string>;
 const lessPercent = (cut: number) => formatPercent(cut / 100);
 const STRIKE_RULE_WORDS = {
   blade: `${COMBAT_MARK_WORDS.bow} strikes first`,
@@ -1427,20 +1424,20 @@ const REFERRALS_WORDS = {
   invite: "Invite friends",
   yourCode: "Your code",
   friendCode: "A friend's code",
-  reward: `+${formatExact(FRIEND_FRAGMENTS)} ${FRAGMENTS.other} for each friend who reaches ${formatExact(FRIEND_GLORY)} ${ASPECT_PAGE_WORDS.glory}`,
+  reward: `+${formatExact(FRIEND_FRAGMENTS)} ${sharedWords.fragments.other} for each friend who reaches ${formatExact(FRIEND_GLORY)} ${ASPECT_PAGE_WORDS.glory}`,
   startsIn: (aspect: string) => `Friends who open your link start in ${aspect}.`,
   picksAspect: "Friends who open your link pick their own Aspect.",
   friends: YOUR_FRIENDS,
   friendsCount: (count: number) => `${YOUR_FRIENDS} (${formatExact(count)})`,
   earned: (fragments: number, friends: number) =>
-    `${formatCount(fragments, FRAGMENTS)} from ${formatCount(friends, { one: "friend", other: "friends" })}`,
+    `${formatCount(fragments, sharedWords.fragments)} from ${formatCount(friends, { one: "friend", other: "friends" })}`,
   noFriends: "Friends who join with your link show up here.",
   unnamed: "A friend",
   glory: DEEP_WORDS.glory,
   states: {
     joined: "Joined",
     reached: `Reached ${formatExact(FRIEND_GLORY)} ${ASPECT_PAGE_WORDS.glory}`,
-    paid: `Paid you ${formatCount(FRIEND_FRAGMENTS, FRAGMENTS)}`,
+    paid: `Paid you ${formatCount(FRIEND_FRAGMENTS, sharedWords.fragments)}`,
   } satisfies Record<InvitedFriendState, string>,
   leader: "Leader rewards",
   band: (from: number, to: number, cents: number) =>
@@ -1448,12 +1445,13 @@ const REFERRALS_WORDS = {
   counted: (friends: number, most: number) => `${formatExact(friends)} of ${formatExact(most)} friends counted`,
   bank: (earned: number, left: number) => `${formatDollars(earned)} earned · ${formatDollars(left)} left`,
   cashout: (currency: string) => `What is left when the season ends is paid to your payout wallet in ${currency}.`,
-  give: `Give ${FRAGMENTS.other}`,
-  giveTo: (name: string) => `Give ${name} ${FRAGMENTS.other}`,
+  give: `Give ${sharedWords.fragments.other}`,
+  giveTo: (name: string) => `Give ${name} ${sharedWords.fragments.other}`,
   bundle: (fragments: number, cents: number) => `${formatExact(fragments)} for ${formatDollars(cents)}`,
-  given: (fragments: number, name: string) => `Sent ${formatExact(fragments)} ${FRAGMENTS.other} to ${name}.`,
-  giveFailed: `Could not send the ${FRAGMENTS.other}. Try again.`,
-  sealCodes: `${ANCIENT_SEAL} codes to give`,
+  given: (fragments: number, name: string) =>
+    `Sent ${formatExact(fragments)} ${sharedWords.fragments.other} to ${name}.`,
+  giveFailed: `Could not send the ${sharedWords.fragments.other}. Try again.`,
+  sealCodes: `${sharedWords.ancientSeal} codes to give`,
 } as const;
 
 /** A shared link's landing: who shared which day, and the way into Frontier. */
@@ -1494,14 +1492,14 @@ const SHOP_GIFTS = "Gifts";
 
 const SHOP_WORDS = {
   title: "Shop",
-  fragments: (held: number) => `${FRAGMENTS.other} ${formatExact(held)}`,
+  fragments: (held: number) => `${sharedWords.fragments.other} ${formatExact(held)}`,
   packCount: (count: number) => `×${formatExact(count)}`,
   heldCount,
   oncePerSeason: "Once per season",
   youGet: "You get",
   opened: (name: string) => `${name} opened`,
-  sealYours: `The ${ANCIENT_SEAL} is yours`,
-  sealHolder: `${ANCIENT_SEAL} holder`,
+  sealYours: `The ${sharedWords.ancientSeal} is yours`,
+  sealHolder: `${sharedWords.ancientSeal} holder`,
   fragmentsAdded: "Fragments added",
   collect: "Collect",
   giftOf: (name: string) => `Gift: ${name}`,
@@ -1513,47 +1511,47 @@ const SHOP_WORDS = {
   bestValue: "Best value",
   itemCount: (kind: ShopItemKind, count: number) => `${formatExact(count)} ${SHOP_ITEM_WORDS[kind].name}`,
   questBonus: (days: number | null) => `daily quest rewards · ${benefitDuration(days)}`,
-  questFragments: (days: number | null) => `${FRAGMENTS.other}/quest · ${benefitDuration(days)}`,
+  questFragments: (days: number | null) => `${sharedWords.fragments.other}/quest · ${benefitDuration(days)}`,
   benefit: (figure: string, label: string) => `${figure} ${label}`,
   aspectSkins: "Aspect skins",
   packsHeading: SHOP_PACKS,
   giftsHeading: SHOP_GIFTS,
   valuePacks: "Value packs",
   tabs: { featured: "Featured", packs: SHOP_PACKS, gifts: SHOP_GIFTS },
-  fragmentsHeading: FRAGMENTS.other,
+  fragmentsHeading: sharedWords.fragments.other,
   saveBadge: (percent: number) => `-${formatExact(percent)}%`,
   items: SHOP_ITEM_WORDS,
   packs: SHOP_PACK_WORDS,
   itemFailed: "Could not buy item.",
   itemBought: (kind: ShopItemKind) => `${SHOP_ITEM_WORDS[kind].name} bought`,
-  giftPass: `Gift ${ANCIENT_SEAL}`,
+  giftPass: `Gift ${sharedWords.ancientSeal}`,
   giftShort: "Gift",
   forMe: "For me",
   asGift: "As a gift",
-  payFragments: (fragments: number) => `Pay ${formatCount(fragments, FRAGMENTS)}`,
+  payFragments: (fragments: number) => `Pay ${formatCount(fragments, sharedWords.fragments)}`,
   gifting: "Creating…",
-  giftFailed: `Could not buy gift ${ANCIENT_SEAL}.`,
-  giftedCodesTitle: `Your ${ANCIENT_SEAL} gifts`,
+  giftFailed: `Could not buy gift ${sharedWords.ancientSeal}.`,
+  giftedCodesTitle: `Your ${sharedWords.ancientSeal} gifts`,
   giftCodeReady: "Ready",
   giftCodeUsed: "Used",
   copyCode: "Copy code",
   copyLink: "Share link",
   copied: "Copied",
   itemShort: (kind: ShopItemKind, held: number) => `${SHOP_ITEM_WORDS[kind].short} · ${heldCount(held)}`,
-  pass: ANCIENT_SEAL,
-  sealPaysNext: (days: number) => `${formatExact(days)} daily quests pay back ${ANCIENT_SEAL}`,
-  fragmentsOnly: `${FRAGMENTS.other} only`,
+  pass: sharedWords.ancientSeal,
+  sealPaysNext: (days: number) => `${formatExact(days)} daily quests pay back ${sharedWords.ancientSeal}`,
+  fragmentsOnly: `${sharedWords.fragments.other} only`,
   skinsIncluded: (count: number) => `All ${formatCount(count, { one: "Aspect skin", other: "Aspect skins" })}`,
   bonusHeld: (holder: string) => `Your ${holder} already gives the daily quest rewards bonus`,
   bonusRaised: (holder: string, from: number, to: number) =>
     `Your ${holder} gives +${formatExact(from)}% daily quest rewards. This raises it to +${formatExact(to)}%.`,
   getting: "Getting…",
-  passFailed: `Could not buy ${ANCIENT_SEAL}.`,
+  passFailed: `Could not buy ${sharedWords.ancientSeal}.`,
   short: (held: number, more: number, cents: number) =>
     `You have ${formatExact(held)}. Get ${formatExact(more)} more for ${formatDollars(cents)}.`,
   gameSupplies: "Game supplies",
   refused: {
-    seal_already_held: `You already hold the ${ANCIENT_SEAL} for this season.`,
+    seal_already_held: `You already hold the ${sharedWords.ancientSeal} for this season.`,
     pack_already_claimed: "You already bought this once-only pack.",
     already_credited: "This purchase was already delivered.",
     game_ended: "This season has already ended.",
@@ -1572,10 +1570,10 @@ const PAY_RAIL_NAMES = {
 const WALLET_FAMILY_NAMES = { evm: "EVM", solana: "Solana" } as const satisfies Record<LayerswapWalletFamily, string>;
 
 const FRAGMENTS_PAGE_WORDS = {
-  title: `Get ${FRAGMENTS.other}`,
+  title: `Get ${sharedWords.fragments.other}`,
   noWalletNote: "No wallet linked yet. Clicking Pay links a wallet once. Browsing and codes need no wallet.",
   walletPending: "Checking your wallet…",
-  webCheckoutOnly: `${FRAGMENTS.other} purchases are available on the web.`,
+  webCheckoutOnly: `${sharedWords.fragments.other} purchases are available on the web.`,
   paymentMethodLabel: "Pay with",
   rails: PAY_RAIL_NAMES,
   methods: {
@@ -1618,19 +1616,19 @@ const FRAGMENTS_PAGE_WORDS = {
     `Confirming your payment: block ${formatExact(confirmations)} of ${formatExact(needed)}`,
   cancelCheckout: "Choose another amount",
   goBack: "Go back",
-  buyFragmentsInstead: `Buy ${FRAGMENTS.other} instead`,
+  buyFragmentsInstead: `Buy ${sharedWords.fragments.other} instead`,
   directCheckoutHeading: "Checkout",
-  sealCardTitle: `The ${ANCIENT_SEAL}`,
-  closedTitle: `${FRAGMENTS.other} shop closed`,
-  closedLine: `${FRAGMENTS.other} purchases and spends are closed right now. You can still use an ${ANCIENT_SEAL} code below.`,
+  sealCardTitle: `The ${sharedWords.ancientSeal}`,
+  closedTitle: `${sharedWords.fragments.other} shop closed`,
+  closedLine: `${sharedWords.fragments.other} purchases and spends are closed right now. You can still use an ${sharedWords.ancientSeal} code below.`,
   noLiveSeason: "No live Frontier season right now. Check back when the season opens.",
-  pack: (fragments: number) => formatCount(fragments, FRAGMENTS),
+  pack: (fragments: number) => formatCount(fragments, sharedWords.fragments),
   price: (cents: number) => formatDollars(cents),
   pay: (cents: number) => `Pay ${formatDollars(cents)}`,
   pricing: "Getting your price…",
   noPrice: "Price unavailable. Try again in a minute.",
-  dailyCap: `That is more ${FRAGMENTS.other} than one day allows.`,
-  delivering: `Sending your ${FRAGMENTS.other}…`,
+  dailyCap: `That is more ${sharedWords.fragments.other} than one day allows.`,
+  delivering: `Sending your ${sharedWords.fragments.other}…`,
   deliveringItem: "Delivering your purchase…",
   safeToClose: "Safe to close: your purchase still arrives.",
   linkWallet: "Link a wallet to pay",
@@ -1646,7 +1644,7 @@ const FRAGMENTS_PAGE_WORDS = {
     refund_due: "This payment couldn't be delivered as bought, so it will be refunded.",
     quote_expired: "The price expired. Choose again.",
     quote_paid: "This price was already paid.",
-    transaction_used: `That payment already bought ${FRAGMENTS.other}.`,
+    transaction_used: `That payment already bought ${sharedWords.fragments.other}.`,
     unknown_quote: "This price expired. Choose again.",
     swap_returned: "This payment did not go through. Anything sent goes back to your wallet.",
     ...SHOP_WORDS.refused,
@@ -1681,7 +1679,7 @@ const ALERTS_POPUP = {
 } as const;
 const NOTIFICATION_SAVE_FAILED = "Could not save notification preferences.";
 const NOTIFICATION_ATTENTION = "Background notifications need attention.";
-const INVITE_POPUP_TITLE = `Earn ${FRAGMENTS.other} with friends`;
+const INVITE_POPUP_TITLE = `Earn ${sharedWords.fragments.other} with friends`;
 const REALM_NUMBER = "Realm number";
 const YOUR_REALMS = "Your Realms";
 /** A held Realm as a pick or a row names it: its number, then its name where it has one ("711 · Ket ek Ëtläl"). */
@@ -1703,7 +1701,7 @@ const HOME_STEP_WORDS = {
   myRealmTab: (count: number) => `Use My Realm (${formatExact(count)})`,
   playFreeTab: "Play Free (Pick Any Aspect)",
   playFreeNote: (percent: number) =>
-    `Pick any Aspect & Order. No ${REALM} bonus, now or later; an ${ANCIENT_SEAL} gives +${formatExact(percent)}% daily quest rewards.`,
+    `Pick any Aspect & Order. No ${REALM} bonus, now or later; an ${sharedWords.ancientSeal} gives +${formatExact(percent)}% daily quest rewards.`,
   questBonus: (percent: number) => `+${formatExact(percent)}% daily quest rewards`,
   taken: "Taken",
   linkWallet: "Link the wallet that holds your Realms",
@@ -2280,7 +2278,7 @@ const NEWS_WORDS = {
   readAll: "Read the full note",
   seasonPlayers: (players: number, season: string) => `${formatCount(players, COUNT_WORDS.player)} in ${season}`,
   thanks: (fragments: number, pack: string) =>
-    `Thank you: ${formatCount(fragments, FRAGMENTS)} and ${formatCount(1, { other: pack })} are yours`,
+    `Thank you: ${formatCount(fragments, sharedWords.fragments)} and ${formatCount(1, { other: pack })} are yours`,
   newest: (title: string, day: string) => `${title} · ${day}`,
 } as const;
 
@@ -2696,12 +2694,12 @@ const TRANSFER_AUTOMATION_WORDS = {
   unavailable: "Transfer automation is unavailable.",
 } as const;
 
-const ARMY_RELIC_SLOTS = Object.keys(ARMY_RELIC_KIND_NAMES).length;
+const ARMY_RELIC_SLOTS = Object.keys(sharedWords.armyRelicKindNames).length;
 const RELIC_WORDS = {
   useFailed: "Could not use the relic.",
   title: "Relics",
-  cache: (fragments: number) => `Ancient cache: ${formatCount(fragments, FRAGMENTS)}`,
-  kinds: ARMY_RELIC_KIND_NAMES,
+  cache: (fragments: number) => `Ancient cache: ${formatCount(fragments, sharedWords.fragments)}`,
+  kinds: sharedWords.armyRelicKindNames,
   empty: "Empty",
   switchOn: "Activate",
   switching: "Activating…",
@@ -3636,13 +3634,6 @@ const en = {
   holdings: HOLDINGS_WORDS,
 } as const;
 
-type Translation<T> = T extends string
-  ? string
-  : T extends number | boolean | bigint | null | undefined
-    ? T
-    : T extends (...args: never[]) => unknown
-      ? T
-      : { [K in keyof T]: Translation<T[K]> };
 type Words = Translation<typeof en>;
 const TABLES: Record<Language, Words> = { en };
 export const words: Words = TABLES[LANGUAGE];

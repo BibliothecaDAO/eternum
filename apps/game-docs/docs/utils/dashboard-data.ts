@@ -1,4 +1,4 @@
-import { ANCIENT_SEAL, aspects, FRAGMENTS, isSeasonGame, type AspectId } from "@bibliothecadao/types";
+import { sharedWords, aspects, isSeasonGame, type AspectId } from "@bibliothecadao/types";
 import type {
   HeraldAspectRoster,
   HeraldAspectRosterMember,
@@ -104,9 +104,9 @@ export function topGloryByAspect(rows: readonly TopGloryRow[]): TopGloryRow[][] 
 
 const RAIL_LABELS: Record<PurchaseRail, string> = words.fragmentsPage.rails;
 const ITEM_LABELS: Record<RevenueItem, string> = {
-  fragments: FRAGMENTS.other,
+  fragments: sharedWords.fragments.other,
   pack: words.shop.packsHeading,
-  seal: ANCIENT_SEAL,
+  seal: sharedWords.ancientSeal,
   gift: words.shop.giftsHeading,
 };
 

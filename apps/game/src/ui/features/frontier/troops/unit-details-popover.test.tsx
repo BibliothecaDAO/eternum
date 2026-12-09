@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { buildingName, formatPercent, FRONTIER_TROOP_NAMES, TroopType } from "@bibliothecadao/types";
+import { sharedWords, buildingName, formatPercent, TroopType } from "@bibliothecadao/types";
 import { configManager, oathBit } from "@bibliothecadao/eternum";
 import { NativeFactStore, nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { GameProvider } from "@/hooks/context/game-context";
@@ -44,7 +44,7 @@ const popover = () => document.querySelector<HTMLElement>("[data-unit-details-po
 
 const knightSubject: UnitDetailsSubject = {
   role: "player",
-  name: FRONTIER_TROOP_NAMES[TroopType.Knight].other,
+  name: sharedWords.frontierTroopNames[TroopType.Knight].other,
   art: "knight-t1",
   category: TroopType.Knight,
   strength: 1_500,
@@ -168,7 +168,7 @@ describe("UnitDetailsTrigger", () => {
     for (const category of [TroopType.Knight, TroopType.Archer, TroopType.Paladin]) {
       const subject: UnitDetailsSubject = {
         role: "player",
-        name: FRONTIER_TROOP_NAMES[category].other,
+        name: sharedWords.frontierTroopNames[category].other,
         art: "knight-t1",
         category,
         strength: 2_000,

@@ -3,7 +3,7 @@ import { type IconMeaning, resourceMeaning } from "@/ui/design-system/icon-meani
 import { PRICE_FACES, type PriceKind } from "@/ui/design-system/kit/price-faces";
 import { words } from "@/ui/design-system/kit/words";
 import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
-import { FRONTIER_TROOP_NAMES, TroopType, BuildingType, ResourcesIds } from "@bibliothecadao/types";
+import { sharedWords, TroopType, BuildingType, ResourcesIds } from "@bibliothecadao/types";
 
 /** Where a full store is spent: labor on the realm board, wheat and troops by Deploy. */
 export type SpentAt = "realm" | "deploy";
@@ -44,21 +44,21 @@ export const FRONTIER_STORES = {
   troops: {
     resource: ResourcesIds.Knight,
     icon: troopTypeMeaning(TroopType.Knight),
-    word: FRONTIER_TROOP_NAMES[TroopType.Knight].other,
+    word: sharedWords.frontierTroopNames[TroopType.Knight].other,
     made: { category: research.BARRACKS, spentAt: "deploy" },
     troop: TroopType.Knight,
   },
   archers: {
     resource: ResourcesIds.Archer,
     icon: troopTypeMeaning(TroopType.Archer),
-    word: FRONTIER_TROOP_NAMES[TroopType.Archer].other,
+    word: sharedWords.frontierTroopNames[TroopType.Archer].other,
     made: { category: research.RANGE, spentAt: "deploy" },
     troop: TroopType.Archer,
   },
   scouts: {
     resource: ResourcesIds.Paladin,
     icon: troopTypeMeaning(TroopType.Paladin),
-    word: FRONTIER_TROOP_NAMES[TroopType.Paladin].other,
+    word: sharedWords.frontierTroopNames[TroopType.Paladin].other,
     made: { category: research.SCOUTS_LODGE, spentAt: "deploy" },
     troop: TroopType.Paladin,
   },

@@ -1,4 +1,4 @@
-import { ARMY_RELIC_KIND_NAMES, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { sharedWords, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
@@ -13,7 +13,7 @@ type ArmyKey = Pick<NativeRows["ExplorerTroops"], "game_id" | "explorer_id">;
 type RelicKind = NativeRows["ArmyRelicEffect"]["kind"];
 type PercentRelicKind = Exclude<RelicKind, "Antidote">;
 
-const RELIC_KIND_NAMES: Record<RelicKind, string> = ARMY_RELIC_KIND_NAMES;
+const RELIC_KIND_NAMES: Record<RelicKind, string> = sharedWords.armyRelicKindNames;
 
 export function armyRelicKindName(kind: string): string | undefined {
   return Object.hasOwn(RELIC_KIND_NAMES, kind) ? RELIC_KIND_NAMES[kind as RelicKind] : undefined;

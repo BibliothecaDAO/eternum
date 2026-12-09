@@ -1,11 +1,10 @@
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import {
+  sharedWords,
   formatAmount,
   formatExact,
   formatMoment,
-  LORDS,
   formatShort,
-  UNKNOWN,
   validUnixSeconds,
 } from "@bibliothecadao/types";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
@@ -169,12 +168,12 @@ const BoardHead = () => (
       {words.sites}
     </span>
     <span className="text-right" data-tip={words.lordsEarned}>
-      {LORDS}
+      {sharedWords.lords}
     </span>
   </HudTableHead>
 );
 
-const rankShown = (rank: number | undefined) => (rank === undefined ? UNKNOWN : `#${rank}`);
+const rankShown = (rank: number | undefined) => (rank === undefined ? sharedWords.unknown : `#${rank}`);
 
 const SeasonChip = ({ rank }: { rank: number | null | undefined }) => {
   if (rank === null) return null;
@@ -234,7 +233,7 @@ const prizePlaces = (podium: readonly SeasonPodiumPlace[] | null): readonly Seas
   podium ?? [1, 2, 3].map((place) => ({ place, lords: Number.NaN, holder: "open" as const }));
 
 const prizeShown = (lords: number, format: (lords: number) => string) =>
-  Number.isNaN(lords) ? UNKNOWN : format(lords);
+  Number.isNaN(lords) ? sharedWords.unknown : format(lords);
 
 /** Who holds a prize place by name, or why no one does yet. */
 const PrizeHolder = ({ holder }: { holder: SeasonPodiumPlace["holder"] }) => (

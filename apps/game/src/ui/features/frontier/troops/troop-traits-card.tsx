@@ -2,7 +2,7 @@ import "./troop-traits-card.css";
 
 import { Icon } from "@/ui/design-system/icon";
 import { words, type TroopFigures } from "@/ui/design-system/kit/words";
-import { type BuildingType, FRONTIER_TROOP_NAMES, type TroopType } from "@bibliothecadao/types";
+import { sharedWords, type BuildingType, type TroopType } from "@bibliothecadao/types";
 
 import { troopTraits } from "../deploy/troop-figures";
 import { combatMarkOf } from "../sites/combat-mark";
@@ -29,7 +29,7 @@ export const troopForBuilding = (category: BuildingType): TroopType | undefined 
 export const TroopTraitCard = ({ category, figures }: { category: TroopType; figures: TroopFigures }) => {
   const traits = troopTraits(category);
   const mark = combatMarkOf(category);
-  const name = FRONTIER_TROOP_NAMES[category].other;
+  const name = sharedWords.frontierTroopNames[category].other;
   const lines = words.troopTrait.lines(traits, figures);
   return (
     <div data-troop-trait-card={category} className="troop-trait-card">

@@ -1,6 +1,6 @@
 import "./season-leaderboard.css";
 
-import { aspectName, formatShort, LORDS, type AspectId } from "@bibliothecadao/types";
+import { sharedWords, aspectName, formatShort, type AspectId } from "@bibliothecadao/types";
 import type { CSSProperties } from "react";
 
 import {
@@ -225,7 +225,7 @@ const GloryTable = ({
         </span>
         <span className="season-board__figure">
           <Icon name="lords" size={14} />
-          {LORDS}
+          {sharedWords.lords}
         </span>
       </HudTableHead>
       {boardRows(rosters, own).map((row) => (

@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { aspects, ETERNUM_MAP_NAMES, LAYER_NAMES, orders } from "@bibliothecadao/types";
+import { sharedWords, aspects, orders } from "@bibliothecadao/types";
 import { ESLint } from "eslint";
 import tseslint from "typescript-eslint";
 import { describe, expect, it } from "vitest";
@@ -35,7 +35,7 @@ const CORE = "packages/core/src/utils/zz-guard-probe.ts";
 describe("the layer names the guard refuses", () => {
   const ETERNUM = "\nexport const ETERNUM_MAP_NAMES = [LAYER_NAMES[0], 'Ethereal Layer'] as const;";
   it("are read from the catalog's source, so the guard needs no build and never checks stale names", () => {
-    expect(readLayerNames()).toEqual([...LAYER_NAMES, ETERNUM_MAP_NAMES[1]]);
+    expect(readLayerNames()).toEqual([...sharedWords.layerNames, sharedWords.eternumMapNames[1]]);
     expect(() => readLayerNames(`export const LAYER_NAMES = layers;${ETERNUM}`)).toThrow("No LAYER_NAMES tuple");
     expect(() => readLayerNames(`export const LAYER_NAMES = [SURFACE, 'Veil'] as const;${ETERNUM}`)).toThrow(
       "No LAYER_NAMES tuple",
@@ -94,13 +94,16 @@ describe("one source per fact: no copy of a catalog outside its modules", () => 
       "export const M: Record<StructureType, number> = { [StructureType.Realm]: 1, [StructureType.Village]: 2 } as Record<StructureType, number>;",
     ],
     ["an image path", "export const art = '/images/biomes/ocean.png';"],
-    ...LAYER_NAMES.map((name) => [
+    ...sharedWords.layerNames.map((name) => [
       `the layer ${name} before a qualification`,
       `export const word = ${JSON.stringify(`${name} (locked)`)};`,
     ]),
     ["a layer's old name", "export const word = 'Ethereal II';"],
-    ["Eternum's other map name", `export const word = ${JSON.stringify(`Enter the ${ETERNUM_MAP_NAMES[1]}`)};`],
-    ["a layer's name in a template", `export const line = (n: string) => \`\${n} · ${LAYER_NAMES[2]}\`;`],
+    [
+      "Eternum's other map name",
+      `export const word = ${JSON.stringify(`Enter the ${sharedWords.eternumMapNames[1]}`)};`,
+    ],
+    ["a layer's name in a template", `export const line = (n: string) => \`\${n} · ${sharedWords.layerNames[2]}\`;`],
     ["an image path built in a template", "export const art = (name: string) => `/icons/facets/64/${name}.webp`;"],
     ["a partial map of Aspects", "export const COLORS: Partial<Record<AspectId, string>> = { 1: 'red' };"],
     ["a spelled Aspect name", "export const word = 'Prowess';"],

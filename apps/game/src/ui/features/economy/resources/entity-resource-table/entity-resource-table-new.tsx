@@ -1,4 +1,4 @@
-import { getResourceTiers, RESOURCE_TIER_NAMES, UNKNOWN } from "@bibliothecadao/types";
+import { sharedWords, getResourceTiers, RESOURCE_TIER_NAMES } from "@bibliothecadao/types";
 import { knownAmount } from "@/ui/utils/utils";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 import { realmLevelNumber } from "@/ui/lib/realm-level";
@@ -415,7 +415,7 @@ export const EntityResourceTableNew = React.memo(({ entityId }: EntityResourceTa
                                   </span>
                                 </div>
                               ) : (
-                                <span className="text-hud-cue">{UNKNOWN}</span>
+                                <span className="text-hud-cue">{sharedWords.unknown}</span>
                               )}
                             </td>
                             {structureColumns.map((structure) => {

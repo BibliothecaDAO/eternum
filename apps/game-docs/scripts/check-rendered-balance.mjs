@@ -15,8 +15,8 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  sharedWords,
   ASPECT_REWARD,
-  COMBAT_CLASS_WORDS,
   DEEP_BEASTS,
   FRAGMENT_CENTS,
   FRAGMENT_SPEND_COMMANDS,
@@ -24,11 +24,8 @@ import {
   FRIEND_FRAGMENTS,
   FRIEND_GLORY,
   FRONTIER_BUILDING_TYPES,
-  FRONTIER_TROOP_NAMES,
-  LAYER_NAMES,
   RESOURCE_PRECISION,
   SEAL_PRICE_CENTS,
-  TIER_WORDS,
   TroopType,
   aspects,
   baneQuests,
@@ -67,7 +64,7 @@ export const frontierGuardPhrases = (preset) => {
     "Layer Camps Rifts Herds Bands Ruins",
     ...preset.depths.map((depth, index) =>
       [
-        LAYER_NAMES[index],
+        sharedWords.layerNames[index],
         beastOf("camp", index).name,
         range(depth.siteGuardLower, depth.siteGuardUpper),
         beastOf("rift", index).name,
@@ -159,11 +156,11 @@ export const frontierPhrases = (
     items.length > 1 ? `${items.slice(0, -1).join(", ")}, and ${items.at(-1)}` : (items[0] ?? "");
   const listOr = (items) =>
     items.length > 1 ? `${items.slice(0, -1).join(", ")}, or ${items.at(-1)}` : (items[0] ?? "");
-  const personalLayers = LAYER_NAMES.slice(0, 3);
+  const personalLayers = sharedWords.layerNames.slice(0, 3);
   const personalLayersAnd = listAnd(personalLayers);
   const personalLayersOr = listOr(personalLayers);
   const allLayersAnd = listAnd(
-    LAYER_NAMES.map((name, index) => (index === LAYER_NAMES.length - 1 ? `the ${name}` : name)),
+    sharedWords.layerNames.map((name, index) => (index === sharedWords.layerNames.length - 1 ? `the ${name}` : name)),
   );
   const settingsQualitiesOr = listOr(Object.values(settingsWords.qualities));
   const buildGroupsList = listAnd(Object.values(buildGroups));
@@ -172,8 +169,8 @@ export const frontierPhrases = (
     nativeFragments.STAMINA_REFILL_DAILY_LIMIT === 1
       ? "once"
       : `${n(nativeFragments.STAMINA_REFILL_DAILY_LIMIT)} times`;
-  const staminaRule = `Fills an army's stamina bar, ${refillsADay} per army each game day, on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item; Fragments only). Does not work inside the ${LAYER_NAMES[3]}.`;
-  const fillRelicsRule = `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${LAYER_NAMES[3]}.`;
+  const staminaRule = `Fills an army's stamina bar, ${refillsADay} per army each game day, on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item; Fragments only). Does not work inside the ${sharedWords.layerNames[3]}.`;
+  const fillRelicsRule = `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${sharedWords.layerNames[3]}.`;
   const oathSlotPrices = preset.research
     .filter((step) => step.row === nativeResearch.ROW_KNIGHT_OATHS)
     .sort((a, b) => a.tier - b.tier)
@@ -234,14 +231,14 @@ export const frontierPhrases = (
     {
       page: "frontier/armies",
       phrases: [
-        `${FRONTIER_TROOP_NAMES[TroopType.Knight].other} ${buildingName(nativeResearch.BARRACKS, true)} ${COMBAT_CLASS_WORDS.blade}`,
+        `${sharedWords.frontierTroopNames[TroopType.Knight].other} ${buildingName(nativeResearch.BARRACKS, true)} ${sharedWords.combatClass.blade}`,
         `takes ${100 - nativeRules.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT}% less damage while guarding`,
-        `${FRONTIER_TROOP_NAMES[TroopType.Archer].other} ${buildingName(nativeResearch.RANGE, true)} (castle level ${nativeResearch.RANGE_LEVEL + 1} (${rankName(nativeResearch.RANGE_LEVEL)})) ${COMBAT_CLASS_WORDS.bow}`,
-        `Deals ${100 - nativeRules.FRONTIER_ARCHER_DAMAGE_PERCENT}% less damage than ${FRONTIER_TROOP_NAMES[TroopType.Knight].other}.`,
-        `${FRONTIER_TROOP_NAMES[TroopType.Paladin].other} ${buildingName(nativeResearch.SCOUTS_LODGE, true)} (castle level ${nativeResearch.SCOUTS_LODGE_LEVEL + 1} (${rankName(nativeResearch.SCOUTS_LODGE_LEVEL)})) ${COMBAT_CLASS_WORDS.blade}`,
-        `Deals ${100 - nativeRules.FRONTIER_SCOUT_DAMAGE_PERCENT}% less damage than ${FRONTIER_TROOP_NAMES[TroopType.Knight].other}.`,
+        `${sharedWords.frontierTroopNames[TroopType.Archer].other} ${buildingName(nativeResearch.RANGE, true)} (castle level ${nativeResearch.RANGE_LEVEL + 1} (${rankName(nativeResearch.RANGE_LEVEL)})) ${sharedWords.combatClass.bow}`,
+        `Deals ${100 - nativeRules.FRONTIER_ARCHER_DAMAGE_PERCENT}% less damage than ${sharedWords.frontierTroopNames[TroopType.Knight].other}.`,
+        `${sharedWords.frontierTroopNames[TroopType.Paladin].other} ${buildingName(nativeResearch.SCOUTS_LODGE, true)} (castle level ${nativeResearch.SCOUTS_LODGE_LEVEL + 1} (${rankName(nativeResearch.SCOUTS_LODGE_LEVEL)})) ${sharedWords.combatClass.blade}`,
+        `Deals ${100 - nativeRules.FRONTIER_SCOUT_DAMAGE_PERCENT}% less damage than ${sharedWords.frontierTroopNames[TroopType.Knight].other}.`,
         `An army holds ${n(stamina.staminaKnightMax)} stamina and recovers ${stamina.staminaGainPerTick} every ${tick / 60} minutes (${staminaPerMinute}), so an empty bar fills in ${((stamina.staminaKnightMax / stamina.staminaGainPerTick) * tick) / 3600} hours.`,
-        `Revealing a tile costs ${stamina.staminaExploreStaminaCost} for ${FRONTIER_TROOP_NAMES[TroopType.Knight].other} and ${FRONTIER_TROOP_NAMES[TroopType.Archer].other}, and ${nativeRules.SCOUT_EXPLORE_STAMINA} for ${FRONTIER_TROOP_NAMES[TroopType.Paladin].other}. A step on an explored tile costs ${stamina.staminaTravelStaminaCost}, and an attack needs ${stamina.staminaAttackReq}.`,
+        `Revealing a tile costs ${stamina.staminaExploreStaminaCost} for ${sharedWords.frontierTroopNames[TroopType.Knight].other} and ${sharedWords.frontierTroopNames[TroopType.Archer].other}, and ${nativeRules.SCOUT_EXPLORE_STAMINA} for ${sharedWords.frontierTroopNames[TroopType.Paladin].other}. A step on an explored tile costs ${stamina.staminaTravelStaminaCost}, and an attack needs ${stamina.staminaAttackReq}.`,
         `adding +${n(logisticsBonus)} bonus stamina at rank V for ${n(stamina.staminaKnightMax + logisticsBonus)} max stamina total.`,
         `The Titans Oath adds a flat +${n(nativeOaths.TITANS_STAMINA)} on top of Logistics (${n(stamina.staminaKnightMax + nativeOaths.TITANS_STAMINA)} max stamina at Logistics 0 up to ${n(stamina.staminaKnightMax + logisticsBonus + nativeOaths.TITANS_STAMINA)} at Logistics V`,
         `A slot's first army of the day starts with a full bar (${n(stamina.staminaKnightMax)} stamina, plus your Logistics bonus).`,
@@ -256,8 +253,8 @@ export const frontierPhrases = (
       phrases: [
         `Each attack costs ${stamina.staminaAttackReq} stamina (${angerAttack} with the Anger Oath). Extra stamina above ${stamina.staminaAttackReq} adds no damage; defenders need ${stamina.staminaDefenseReq} stamina and take no low-stamina penalty.`,
         `round(${n(Number(BigInt(config.troop.damage.damageScalingFactor) / 2n ** 64n))} × troops ÷ (both sides' troops)^${(contract.combatBetaTenths / 10).toFixed(1)})`,
-        `${FRONTIER_TROOP_NAMES[TroopType.Archer].other} deal ${100 - nativeRules.FRONTIER_ARCHER_DAMAGE_PERCENT}% less damage and ${FRONTIER_TROOP_NAMES[TroopType.Paladin].other} deal ${100 - nativeRules.FRONTIER_SCOUT_DAMAGE_PERCENT}% less damage than ${FRONTIER_TROOP_NAMES[TroopType.Knight].other}.`,
-        `${FRONTIER_TROOP_NAMES[TroopType.Knight].other} holding a Deep site slot take ${100 - nativeRules.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT}% less damage.`,
+        `${sharedWords.frontierTroopNames[TroopType.Archer].other} deal ${100 - nativeRules.FRONTIER_ARCHER_DAMAGE_PERCENT}% less damage and ${sharedWords.frontierTroopNames[TroopType.Paladin].other} deal ${100 - nativeRules.FRONTIER_SCOUT_DAMAGE_PERCENT}% less damage than ${sharedWords.frontierTroopNames[TroopType.Knight].other}.`,
+        `${sharedWords.frontierTroopNames[TroopType.Knight].other} holding a Deep site slot take ${100 - nativeRules.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT}% less damage.`,
         deepSites
           .filter((site) => !preset.deep.beasts[site.key].bow)
           .map((site) => DEEP_BEASTS[site.key].name)
@@ -280,13 +277,15 @@ export const frontierPhrases = (
           throw new Error("Rift Essence ratio differs across layers; update expedition balance check");
         }
         return [
-          ...preset.depths.map((depth, index) => `${LAYER_NAMES[index]} ${depth.revealPercent}% ${n(depth.revealCap)}`),
-          `${n(contract.herdGuardMultiplier)}x its starting guard on the ${LAYER_NAMES[0]}`,
-          `${n(campBps / 100)}% of its starting guard on the ${LAYER_NAMES[0]}, ${n(depthRewardPercent(1))}% of that in the ${LAYER_NAMES[1]}, ${n(depthRewardPercent(2))}% in the ${LAYER_NAMES[2]}`,
-          `${n(riftBps / 100)}% of its starting guard on the ${LAYER_NAMES[0]}`,
+          ...preset.depths.map(
+            (depth, index) => `${sharedWords.layerNames[index]} ${depth.revealPercent}% ${n(depth.revealCap)}`,
+          ),
+          `${n(contract.herdGuardMultiplier)}x its starting guard on the ${sharedWords.layerNames[0]}`,
+          `${n(campBps / 100)}% of its starting guard on the ${sharedWords.layerNames[0]}, ${n(depthRewardPercent(1))}% of that in the ${sharedWords.layerNames[1]}, ${n(depthRewardPercent(2))}% in the ${sharedWords.layerNames[2]}`,
+          `${n(riftBps / 100)}% of its starting guard on the ${sharedWords.layerNames[0]}`,
           `Appears on the tile until any adjacent army presses Use, opening a pick of ${n(contract.oathDrawCount)} Oaths and removing the Shrine.`,
           `Each ruin holds either a relic or a Fragment cache, never both.`,
-          `${nativeFragments.SURFACE_CACHE_PERCENT}% on the ${LAYER_NAMES[0]}`,
+          `${nativeFragments.SURFACE_CACHE_PERCENT}% on the ${sharedWords.layerNames[0]}`,
         ];
       })(),
     },
@@ -305,7 +304,7 @@ export const frontierPhrases = (
     {
       page: "frontier/realm",
       phrases: [
-        `A new realm starts with ${start(26)} ${FRONTIER_TROOP_NAMES[TroopType.Knight].other} waiting at home (no army is deployed yet), ${start(35)} wheat, and ${start(23)} labor.`,
+        `A new realm starts with ${start(26)} ${sharedWords.frontierTroopNames[TroopType.Knight].other} waiting at home (no army is deployed yet), ${start(35)} wheat, and ${start(23)} labor.`,
         `receive ${catchUpPay} at every castle level up to ${catchUpLevel}.`,
         `boosts quest labor and Essence by +${n(nativeQuest.REALM_BONUS_PERCENT - 100)}%; a home settled on a Wonder Realm NFT, the Ancient Seal, or an active Welcome Pack boosts both by +${n(preset.dailyQuest.bonusPercent - 100)}% (the highest applies).`,
         ...armies.map(
@@ -343,9 +342,9 @@ export const frontierPhrases = (
               .join(" ")}`,
         ),
         `Farm Wheat (${rateOf(BuildingType.ResourceWheat)}/h) Level 1 (${rankName(0)}) ${buildingPrice(config, BuildingType.ResourceWheat)}`,
-        `${buildingName(BuildingType.ResourceKnightT1, true)} ${FRONTIER_TROOP_NAMES[TroopType.Knight].other} (${rateOf(BuildingType.ResourceKnightT1)}/h) Level 1 (${rankName(0)}) ${buildingPrice(config, BuildingType.ResourceKnightT1)}`,
-        `${buildingName(BuildingType.ResourceArcherT1, true)} ${FRONTIER_TROOP_NAMES[TroopType.Archer].other} (${rateOf(BuildingType.ResourceArcherT1)}/h) Level 2 (${rankName(1)}) ${buildingPrice(config, BuildingType.ResourceArcherT1)}`,
-        `${buildingName(BuildingType.ScoutsLodge, true)} ${FRONTIER_TROOP_NAMES[TroopType.Paladin].other} (${rateOf(BuildingType.ScoutsLodge)}/h) Level 2 (${rankName(1)}) ${buildingPrice(config, BuildingType.ScoutsLodge)}`,
+        `${buildingName(BuildingType.ResourceKnightT1, true)} ${sharedWords.frontierTroopNames[TroopType.Knight].other} (${rateOf(BuildingType.ResourceKnightT1)}/h) Level 1 (${rankName(0)}) ${buildingPrice(config, BuildingType.ResourceKnightT1)}`,
+        `${buildingName(BuildingType.ResourceArcherT1, true)} ${sharedWords.frontierTroopNames[TroopType.Archer].other} (${rateOf(BuildingType.ResourceArcherT1)}/h) Level 2 (${rankName(1)}) ${buildingPrice(config, BuildingType.ResourceArcherT1)}`,
+        `${buildingName(BuildingType.ScoutsLodge, true)} ${sharedWords.frontierTroopNames[TroopType.Paladin].other} (${rateOf(BuildingType.ScoutsLodge)}/h) Level 2 (${rankName(1)}) ${buildingPrice(config, BuildingType.ScoutsLodge)}`,
         `Supply yard Max stamina (Logistics) Level 3 (${rankName(2)}) ${buildingPrice(config, BuildingType.SupplyYard)}`,
       ],
     },
@@ -429,7 +428,7 @@ export const frontierPhrases = (
     {
       page: "frontier/relics",
       phrases: [
-        `Relics come in ${TIER_WORDS.length} tiers`,
+        `Relics come in ${sharedWords.tier.length} tiers`,
         `All ${relicKinds.length} relic kinds`,
         `These are the only ${relicKinds.length} relic kinds in Season 1. No relic or Oath reveals more than 1 tile at a time.`,
         ...relicKinds.map(
@@ -440,12 +439,12 @@ export const frontierPhrases = (
           const odds = Object.entries(depth.chest)
             .filter(([, bps]) => bps > 0)
             .map(([key, bps]) => {
-              const name = TIER_WORDS.find((word) => word.toLowerCase() === key);
-              if (!name) throw new Error(`Missing TIER_WORDS entry for chest tier "${key}"`);
+              const name = sharedWords.tier.find((word) => word.toLowerCase() === key);
+              if (!name) throw new Error(`Missing sharedWords.tier entry for chest tier "${key}"`);
               return `${name} (${n(bps / 100)}%)`;
             })
             .join(", ");
-          return `${LAYER_NAMES[index]}: ${odds}`;
+          return `${sharedWords.layerNames[index]}: ${odds}`;
         }),
       ],
     },

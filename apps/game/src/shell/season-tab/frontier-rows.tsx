@@ -1,4 +1,4 @@
-import { formatAmount, LORDS, orderAspect } from "@bibliothecadao/types";
+import { sharedWords, formatAmount, orderAspect } from "@bibliothecadao/types";
 import type { HeraldFrontierLeaderboardEntry } from "@bibliothecadao/eternum/game-sync";
 
 import { AspectMark } from "@/ui/design-system/aspect-mark";
@@ -57,7 +57,7 @@ const frontierEntry = (
     name: <PlayerName account={entry.address} aspect={aspect} you={own} portrait sealed={entry.ancient_seal} />,
     figures: [
       { icon: "explore", value: formatAmount(entry.sites_cleared.total), label: words.season.sitesCleared },
-      { icon: "lords", value: formatAmount(wholeLords(entry.rewards.lords)), tone: "gold", label: LORDS },
+      { icon: "lords", value: formatAmount(wholeLords(entry.rewards.lords)), tone: "gold", label: sharedWords.lords },
     ],
   };
 };

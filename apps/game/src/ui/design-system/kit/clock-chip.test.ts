@@ -1,4 +1,4 @@
-import { formatContentDay, formatCountdown, UNKNOWN } from "@bibliothecadao/types";
+import { sharedWords, formatContentDay, formatCountdown } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 
 import { clockLine, countdownLine } from "./clock-chip";
@@ -43,11 +43,11 @@ describe("the one time line", () => {
 
   it("refuses zero, negative, non-finite, and missing timestamps without rendering 1970", () => {
     for (const bad of [undefined, null, 0, -100, Number.NaN, Number.POSITIVE_INFINITY]) {
-      expect(clockLine(null, bad, NOW)).toBe(UNKNOWN);
-      expect(clockLine("ends", bad, NOW)).toBe(`${words.clock.ends} ${UNKNOWN}`);
-      expect(words.formatUtcOpening(bad, NOW)).toBe(UNKNOWN);
+      expect(clockLine(null, bad, NOW)).toBe(sharedWords.unknown);
+      expect(clockLine("ends", bad, NOW)).toBe(`${words.clock.ends} ${sharedWords.unknown}`);
+      expect(words.formatUtcOpening(bad, NOW)).toBe(sharedWords.unknown);
     }
-    expect(countdownLine("ends", 0, NOW)).toBe(`${words.clock.ends} ${UNKNOWN}`);
-    expect(countdownLine("ends", -1, NOW)).toBe(`${words.clock.ends} ${UNKNOWN}`);
+    expect(countdownLine("ends", 0, NOW)).toBe(`${words.clock.ends} ${sharedWords.unknown}`);
+    expect(countdownLine("ends", -1, NOW)).toBe(`${words.clock.ends} ${sharedWords.unknown}`);
   });
 });

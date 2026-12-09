@@ -3,11 +3,10 @@
  * day, and how long ago something was. Unknown is a dash.
  */
 
-import { UNKNOWN } from "./nouns";
 import { DATE_LOCALE } from "./language";
-/** A moment just gone, and how long ago one was: "just now", "5m ago" (formatAgo). */
-const JUST_NOW = "just now";
-const AGO = "ago";
+import { sharedWords } from "./table";
+
+const unit = sharedWords.time;
 
 /**
  * A duration as "3d 4h", "7h 14m", "12h" or "42m", counted up to the next whole minute so time still left never reads
@@ -15,7 +14,7 @@ const AGO = "ago";
  * its durations stay in hours ("30h").
  */
 export const formatDuration = (seconds: number | undefined, { days = true } = {}): string => {
-  if (seconds === undefined) return UNKNOWN;
+  if (seconds === undefined) return sharedWords.unknown;
   const minutes = Math.max(0, Math.ceil(seconds / 60));
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
@@ -23,10 +22,10 @@ export const formatDuration = (seconds: number | undefined, { days = true } = {}
     // Past a day the minutes go, rounded into the hour, as they are rounded into the minute below.
     const wholeHours = Math.ceil(minutes / 60);
     const left = wholeHours % 24;
-    return left === 0 ? `${wholeHours / 24}d` : `${Math.floor(wholeHours / 24)}d ${left}h`;
+    return left === 0 ? unit.days(wholeHours / 24) : `${unit.days(Math.floor(wholeHours / 24))} ${unit.hours(left)}`;
   }
-  if (hours === 0) return `${rest}m`;
-  return rest === 0 ? `${hours}h` : `${hours}h ${rest}m`;
+  if (hours === 0) return unit.minutes(rest);
+  return rest === 0 ? unit.hours(hours) : `${unit.hours(hours)} ${unit.minutes(rest)}`;
 };
 
 /**
@@ -36,14 +35,14 @@ export const formatDuration = (seconds: number | undefined, { days = true } = {}
  */
 export const formatShortDuration = (seconds: number): string => {
   const minutes = Math.max(0, Math.ceil(seconds / 60));
-  if (minutes < 60) return `${minutes}m`;
-  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)}h`;
+  if (minutes < 60) return unit.minutes(minutes);
+  if (minutes < 24 * 60) return unit.hours(Math.floor(minutes / 60));
   // Past a day the minutes go, rounded into the hour, as formatDuration rounds them.
   const days = Math.floor(Math.ceil(minutes / 60) / 24);
-  if (days < 100) return `${days}d`;
-  if (days < 700) return `${Math.floor(days / 7)}w`;
+  if (days < 100) return unit.days(days);
+  if (days < 700) return unit.weeks(Math.floor(days / 7));
   const years = Math.floor(days / 365);
-  return years < 100 ? `${years}y` : "99y+";
+  return years < 100 ? unit.years(years) : unit.pastYears;
 };
 
 /**
@@ -55,8 +54,8 @@ export const formatWait = (seconds: number): string => {
   if (left >= 600) return formatDuration(left);
   const minutes = Math.floor(left / 60);
   const rest = left % 60;
-  if (minutes === 0) return `${rest}s`;
-  return rest === 0 ? `${minutes}m` : `${minutes}m ${rest}s`;
+  if (minutes === 0) return unit.seconds(rest);
+  return rest === 0 ? unit.minutes(minutes) : `${unit.minutes(minutes)} ${unit.seconds(rest)}`;
 };
 
 export const validUnixSeconds = (unixSeconds: number | null | undefined): number | null =>
@@ -67,7 +66,7 @@ const CLOCK = new Intl.DateTimeFormat(DATE_LOCALE, { hour: "2-digit", minute: "2
 /** A moment (unix seconds) as the device's local clock time, "21:40". */
 export const formatClockTime = (unixSeconds: number | null | undefined): string => {
   const valid = validUnixSeconds(unixSeconds);
-  return valid === null ? UNKNOWN : CLOCK.format(new Date(valid * 1000));
+  return valid === null ? sharedWords.unknown : CLOCK.format(new Date(valid * 1000));
 };
 
 const DAY_MONTH = new Intl.DateTimeFormat(DATE_LOCALE, { day: "numeric", month: "short" });
@@ -90,7 +89,7 @@ const formatDay = (
   nowSeconds: number,
 ): string => {
   const valid = validUnixSeconds(unixSeconds);
-  if (valid === null) return UNKNOWN;
+  if (valid === null) return sharedWords.unknown;
   const date = new Date(valid * 1000);
   const sameYear = date.getFullYear() === new Date(nowSeconds * 1000).getFullYear();
   return (sameYear ? thisYear : otherYear).format(date);
@@ -102,7 +101,7 @@ const formatDay = (
  */
 export const formatMoment = (unixSeconds: number | null | undefined, nowSeconds = Date.now() / 1000): string => {
   const valid = validUnixSeconds(unixSeconds);
-  return valid === null ? UNKNOWN : `${formatDate(valid, nowSeconds)} ${formatClockTime(valid)}`;
+  return valid === null ? sharedWords.unknown : `${formatDate(valid, nowSeconds)} ${formatClockTime(valid)}`;
 };
 
 /** A post or guide's day, written "2025-01-13" in the bundled content, as the device's local day ("13 Jan 2025"). */
@@ -120,11 +119,11 @@ export const formatGameClock = (seconds: number, { compact = false } = {}): stri
   const days = Math.floor(total / 86_400);
   const hours = Math.floor((total % 86_400) / 3_600);
   const minutes = Math.floor((total % 3_600) / 60);
-  const minuteSecond = `${minutes}m ${String(total % 60).padStart(2, "0")}s`;
-  if (compact && days > 0) return `${days}d ${hours}h`;
-  if (compact && hours > 0) return `${hours}h ${minutes}m`;
-  if (days > 0) return `${days}d ${String(hours).padStart(2, "0")}h ${minuteSecond}`;
-  return hours > 0 ? `${hours}h ${minuteSecond}` : minuteSecond;
+  const minuteSecond = `${unit.minutes(minutes)} ${unit.seconds(String(total % 60).padStart(2, "0"))}`;
+  if (compact && days > 0) return `${unit.days(days)} ${unit.hours(hours)}`;
+  if (compact && hours > 0) return `${unit.hours(hours)} ${unit.minutes(minutes)}`;
+  if (days > 0) return `${unit.days(days)} ${unit.hours(String(hours).padStart(2, "0"))} ${minuteSecond}`;
+  return hours > 0 ? `${unit.hours(hours)} ${minuteSecond}` : minuteSecond;
 };
 
 /** A countdown read to the second, hours, minutes and seconds: "2:04:12"; never below zero. */
@@ -140,11 +139,11 @@ export const formatCountdown = (seconds: number): string => {
  */
 export const formatAgo = (unixSeconds: number | null | undefined, nowSeconds = Date.now() / 1000): string => {
   const valid = validUnixSeconds(unixSeconds);
-  if (valid === null) return UNKNOWN;
+  if (valid === null) return sharedWords.unknown;
   const elapsed = Math.max(0, Math.floor(nowSeconds - valid));
-  if (elapsed < 10) return JUST_NOW;
-  if (elapsed < 60) return `${elapsed}s ${AGO}`;
-  if (elapsed < 3600) return `${Math.floor(elapsed / 60)}m ${AGO}`;
-  if (elapsed < 86_400) return `${Math.floor(elapsed / 3600)}h ${AGO}`;
+  if (elapsed < 10) return unit.justNow;
+  if (elapsed < 60) return unit.ago(unit.seconds(elapsed));
+  if (elapsed < 3600) return unit.ago(unit.minutes(Math.floor(elapsed / 60)));
+  if (elapsed < 86_400) return unit.ago(unit.hours(Math.floor(elapsed / 3600)));
   return formatDate(valid, nowSeconds);
 };

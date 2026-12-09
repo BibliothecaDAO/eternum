@@ -48,10 +48,10 @@ import { oathEffectDescription, oathName, oathRule } from "../../../game/src/ui/
 import { triumphHead, worldBaneHead } from "./bane-faces";
 import { relicEffect } from "../../../game/src/ui/features/frontier/relics/relic-catalog";
 import {
+  sharedWords,
   ASPECT_REWARD,
   BiomeType,
   BuildingType,
-  COMBAT_CLASS_WORDS,
   DEEP_BEASTS,
   FRAGMENT_CENTS,
   FRAGMENT_SPEND_COMMANDS,
@@ -64,11 +64,8 @@ import {
   leaderGiftCents,
   LEADER_PAYOUT_CURRENCY,
   LEADER_SEAL_CODES,
-  FRONTIER_TROOP_NAMES,
-  LAYER_NAMES,
   RESOURCE_PRECISION,
   STORE_PRODUCTS,
-  TIER_WORDS,
   TroopType,
   aspectLordsWorth,
   aspectName,
@@ -114,13 +111,13 @@ const listAnd = (items: readonly string[]) =>
   items.length > 1 ? `${items.slice(0, -1).join(", ")}, and ${items.at(-1)}` : (items[0] ?? "");
 const listOr = (items: readonly string[]) =>
   items.length > 1 ? `${items.slice(0, -1).join(", ")}, or ${items.at(-1)}` : (items[0] ?? "");
-const personalLayers = LAYER_NAMES.slice(0, 3);
+const personalLayers = sharedWords.layerNames.slice(0, 3);
 const personalLayersAnd = listAnd(personalLayers);
 const refillsADay =
   fragments.STAMINA_REFILL_DAILY_LIMIT === 1 ? "once" : `${n(fragments.STAMINA_REFILL_DAILY_LIMIT)} times`;
 const personalLayersOr = listOr(personalLayers);
 const allLayersAnd = listAnd(
-  LAYER_NAMES.map((name, index) => (index === LAYER_NAMES.length - 1 ? `the ${name}` : name)),
+  sharedWords.layerNames.map((name, index) => (index === sharedWords.layerNames.length - 1 ? `the ${name}` : name)),
 );
 const buildGroupsList = listAnd(Object.values(words.buildGroups));
 const settingsQualitiesOr = listOr(Object.values(words.settings.qualities));
@@ -137,8 +134,8 @@ const chestOdds = (chest: (typeof frontierPreset.depths)[number]["chest"]) =>
   Object.entries(chest)
     .filter(([, bps]) => bps > 0)
     .map(([key, bps]) => {
-      const name = TIER_WORDS.find((word) => word.toLowerCase() === key);
-      if (!name) throw new Error(`Missing TIER_WORDS entry for chest tier "${key}"`);
+      const name = sharedWords.tier.find((word) => word.toLowerCase() === key);
+      if (!name) throw new Error(`Missing sharedWords.tier entry for chest tier "${key}"`);
       return `${name} (${pct(bps)})`;
     })
     .join(", ");
@@ -269,10 +266,14 @@ const copyCostsTable = [...copyCostGroups.entries()]
 
 const buildingMeta: Partial<Record<BuildingType, { makes: string; level: number; order: number }>> = {
   [research.FARM]: { makes: "Wheat", level: 0, order: 0 },
-  [research.BARRACKS]: { makes: FRONTIER_TROOP_NAMES[TroopType.Knight].other, level: 0, order: 1 },
-  [research.RANGE]: { makes: FRONTIER_TROOP_NAMES[TroopType.Archer].other, level: research.RANGE_LEVEL, order: 2 },
+  [research.BARRACKS]: { makes: sharedWords.frontierTroopNames[TroopType.Knight].other, level: 0, order: 1 },
+  [research.RANGE]: {
+    makes: sharedWords.frontierTroopNames[TroopType.Archer].other,
+    level: research.RANGE_LEVEL,
+    order: 2,
+  },
   [research.SCOUTS_LODGE]: {
-    makes: FRONTIER_TROOP_NAMES[TroopType.Paladin].other,
+    makes: sharedWords.frontierTroopNames[TroopType.Paladin].other,
     level: research.SCOUTS_LODGE_LEVEL,
     order: 3,
   },
@@ -440,7 +441,7 @@ const markRow = (guardCount: number, bow: boolean) => {
   const send = Math.round(guardCount * exampleMultiplier);
   const defender: ExchangeTroops["category"] = bow ? "Archer" : "Knight";
   return {
-    target: `${n(guardCount)}, ${bow ? COMBAT_CLASS_WORDS.bow : COMBAT_CLASS_WORDS.blade}`,
+    target: `${n(guardCount)}, ${bow ? sharedWords.combatClass.bow : sharedWords.combatClass.blade}`,
     sent: n(send),
     knights: formatKept(runFight("Knight", send, defender, guardCount)),
     archers: formatKept(runFight("Archer", send, defender, guardCount)),
@@ -555,10 +556,10 @@ const bowDeepBeasts = deepSites
   .join(", ");
 
 const guardMark = (bow: boolean) => ({
-  weapon: bow ? COMBAT_CLASS_WORDS.bow : COMBAT_CLASS_WORDS.blade,
+  weapon: bow ? sharedWords.combatClass.bow : sharedWords.combatClass.blade,
   bring: bow
-    ? `${FRONTIER_TROOP_NAMES[TroopType.Archer].other} or ${FRONTIER_TROOP_NAMES[TroopType.Knight].other}`
-    : FRONTIER_TROOP_NAMES[TroopType.Archer].other,
+    ? `${sharedWords.frontierTroopNames[TroopType.Archer].other} or ${sharedWords.frontierTroopNames[TroopType.Knight].other}`
+    : sharedWords.frontierTroopNames[TroopType.Archer].other,
 });
 
 const uniformDepthBps = <K extends "campLaborBps" | "riftEssenceBps">(
@@ -710,7 +711,7 @@ export const FRONTIER = {
     beta: combatBetaValue,
     bladeDeepBeasts,
     bowDeepBeasts,
-    exampleLabel: `${LAYER_NAMES[0]} ${beastOf("camp", 0).name} camp`,
+    exampleLabel: `${sharedWords.layerNames[0]} ${beastOf("camp", 0).name} camp`,
     exampleRatio: `${exampleMultiplier}x`,
     exampleGuard: n(campMid),
     exampleSent: n(campAttacker),
@@ -752,7 +753,7 @@ export const FRONTIER = {
     you: words.app.you,
   },
   depths: frontierPreset.depths.map((depth, index) => ({
-    name: LAYER_NAMES[index],
+    name: sharedWords.layerNames[index],
     revealPercent: `${depth.revealPercent}%`,
     revealCap: n(depth.revealCap),
     campGuard: `${beastOf("camp", index).name} ${range(depth.siteGuardLower, depth.siteGuardUpper)}`,
@@ -761,10 +762,10 @@ export const FRONTIER = {
     beastStrong: `${beastOf("band", index).name} ${range(depth.beastStrongLower, depth.beastStrongUpper)}`,
     ruinGuard: beastOf("ruin", index).name,
   })),
-  ruinGuardTable: LAYER_NAMES.slice(0, 3).map((layer, depth) => {
-    const cells = TIER_WORDS.slice(depth, depth + RELICS_PER_LAYER).map(
-      (name, place) => `${name}: ${range(...previewRuinGuardBounds(depth + place + 1, depth))}`,
-    );
+  ruinGuardTable: sharedWords.layerNames.slice(0, 3).map((layer, depth) => {
+    const cells = sharedWords.tier
+      .slice(depth, depth + RELICS_PER_LAYER)
+      .map((name, place) => `${name}: ${range(...previewRuinGuardBounds(depth + place + 1, depth))}`);
     return { layer, low: cells[0], mid: cells[1], high: cells[2] };
   }),
   caches: {
@@ -774,9 +775,9 @@ export const FRONTIER = {
     troopsPerFragment: n(fragments.CACHE_TROOPS_PER_FRAGMENT),
   },
   troops: {
-    knight: FRONTIER_TROOP_NAMES[TroopType.Knight].other,
-    archer: FRONTIER_TROOP_NAMES[TroopType.Archer].other,
-    scout: FRONTIER_TROOP_NAMES[TroopType.Paladin].other,
+    knight: sharedWords.frontierTroopNames[TroopType.Knight].other,
+    archer: sharedWords.frontierTroopNames[TroopType.Archer].other,
+    scout: sharedWords.frontierTroopNames[TroopType.Paladin].other,
   },
   buildingsCount: n(FRONTIER_BUILDING_TYPES.length),
   buildGroupsList,
@@ -799,7 +800,7 @@ export const FRONTIER = {
     conscriptionCamp: buildingName(research.CONSCRIPTION_CAMP, true),
     rationsDepot: buildingName(research.RATIONS_DEPOT, true),
     supplyYard: buildingName(research.SUPPLY_YARD, true),
-    deep: LAYER_NAMES[3],
+    deep: sharedWords.layerNames[3],
   },
   storeroom: {
     opens: castleLevelInline(research.STOREROOM_LEVEL),
@@ -969,24 +970,24 @@ export const FRONTIER = {
     rows: oathRows,
     pairs: [
       {
-        job: `Clear ${n(breakTarget)} ${FRONTIER_TROOP_NAMES[TroopType.Knight].other} guarding a Deep site (attacking ${FRONTIER_TROOP_NAMES[TroopType.Knight].other}; ${oathName(oaths.TWINS)} uses a ${n(twinsAllyCount)}-troop adjacent own army that takes 0 losses)`,
-        none: `${n(minKnightsToClear(breakTarget, { defenderGuard: true }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].other}`,
-        first: `${oathName(oaths.POWER)}: ${n(minKnightsToClear(breakTarget, { defenderGuard: true, attackerOaths: powerMask }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].other}`,
-        second: `${oathName(oaths.TWINS)}: ${n(minKnightsToClear(breakTarget, { defenderGuard: true, attackerOaths: twinsMask, twinCount: twinsAllyCount }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].other}`,
+        job: `Clear ${n(breakTarget)} ${sharedWords.frontierTroopNames[TroopType.Knight].other} guarding a Deep site (attacking ${sharedWords.frontierTroopNames[TroopType.Knight].other}; ${oathName(oaths.TWINS)} uses a ${n(twinsAllyCount)}-troop adjacent own army that takes 0 losses)`,
+        none: `${n(minKnightsToClear(breakTarget, { defenderGuard: true }))} ${sharedWords.frontierTroopNames[TroopType.Knight].other}`,
+        first: `${oathName(oaths.POWER)}: ${n(minKnightsToClear(breakTarget, { defenderGuard: true, attackerOaths: powerMask }))} ${sharedWords.frontierTroopNames[TroopType.Knight].other}`,
+        second: `${oathName(oaths.TWINS)}: ${n(minKnightsToClear(breakTarget, { defenderGuard: true, attackerOaths: twinsMask, twinCount: twinsAllyCount }))} ${sharedWords.frontierTroopNames[TroopType.Knight].other}`,
         both: `${n(
           minKnightsToClear(breakTarget, {
             defenderGuard: true,
             attackerOaths: powerMask | twinsMask,
             twinCount: twinsAllyCount,
           }),
-        )} ${FRONTIER_TROOP_NAMES[TroopType.Knight].other}`,
+        )} ${sharedWords.frontierTroopNames[TroopType.Knight].other}`,
       },
       {
-        job: `Hold a Deep site for ${holdTicks} ticks starting with ${n(holdStart)} ${FRONTIER_TROOP_NAMES[TroopType.Knight].other} (rival ${FRONTIER_TROOP_NAMES[TroopType.Knight].other} needed to clear)`,
-        none: `${n(minKnightsToClear(holdBaseRemaining, { defenderGuard: true }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].other}`,
-        first: `${oathName(oaths.PROTECTION)}: ${n(minKnightsToClear(holdBaseRemaining, { defenderGuard: true, defenderOaths: protectionMask }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].other}`,
-        second: `${oathName(oaths.VITRIOL)}: ${n(minKnightsToClear(holdVitriolRemaining, { defenderGuard: true }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].other}`,
-        both: `${n(minKnightsToClear(holdVitriolRemaining, { defenderGuard: true, defenderOaths: protectionMask }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].other}`,
+        job: `Hold a Deep site for ${holdTicks} ticks starting with ${n(holdStart)} ${sharedWords.frontierTroopNames[TroopType.Knight].other} (rival ${sharedWords.frontierTroopNames[TroopType.Knight].other} needed to clear)`,
+        none: `${n(minKnightsToClear(holdBaseRemaining, { defenderGuard: true }))} ${sharedWords.frontierTroopNames[TroopType.Knight].other}`,
+        first: `${oathName(oaths.PROTECTION)}: ${n(minKnightsToClear(holdBaseRemaining, { defenderGuard: true, defenderOaths: protectionMask }))} ${sharedWords.frontierTroopNames[TroopType.Knight].other}`,
+        second: `${oathName(oaths.VITRIOL)}: ${n(minKnightsToClear(holdVitriolRemaining, { defenderGuard: true }))} ${sharedWords.frontierTroopNames[TroopType.Knight].other}`,
+        both: `${n(minKnightsToClear(holdVitriolRemaining, { defenderGuard: true, defenderOaths: protectionMask }))} ${sharedWords.frontierTroopNames[TroopType.Knight].other}`,
       },
       {
         job: `Stamina spent across ${attackChainCount} won attacks`,
@@ -1006,9 +1007,9 @@ export const FRONTIER = {
   },
   relics: {
     count: n(RELIC_KINDS.length),
-    tiersCount: n(TIER_WORDS.length),
-    firstTier: TIER_WORDS[0],
-    lastTier: TIER_WORDS[TIER_WORDS.length - 1],
+    tiersCount: n(sharedWords.tier.length),
+    firstTier: sharedWords.tier[0],
+    lastTier: sharedWords.tier[sharedWords.tier.length - 1],
     slots: n(CONTRACT.armyRelicSlots),
     minutesPerTier: n(CONTRACT.relicSecondsPerRank / 60),
     maxMinutes: n((CONTRACT.relicSecondsPerRank * rule.ATTRIBUTE_CAP) / 60),
@@ -1019,7 +1020,7 @@ export const FRONTIER = {
       legendary: relicEffect({ kind, rank: rule.ATTRIBUTE_CAP }, oathEffectBase),
     })),
     layerOdds: frontierPreset.depths.map((depth, index) => ({
-      layer: LAYER_NAMES[index],
+      layer: sharedWords.layerNames[index],
       odds: chestOdds(depth.chest),
     })),
   },
@@ -1031,8 +1032,8 @@ export const FRONTIER = {
     statusNote: anySpendEnabled ? "Spending Fragments is on." : "Spending Fragments is turned off.",
     sealRule: `Lasts the whole season. Gives +${n(questPreset.bonusPercent - 100)}% daily quest labor and Essence, +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${words.shop.sealPaysNext(SEAL_EARN_BACK_DAYS)}), and the Season 1 Realm skin. Buy with Fragments or directly with crypto without converting first; you can also gift an Ancient Seal (${n(fragments.SEAL_FRAGMENTS)} Fragments) or apply a code.`,
     sealPaysNext: words.shop.sealPaysNext(SEAL_EARN_BACK_DAYS),
-    staminaRule: `Fills an army's stamina bar, ${refillsADay} per army each game day, on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item; Fragments only). Does not work inside the ${LAYER_NAMES[3]}.`,
-    fillRelicsRule: `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${LAYER_NAMES[3]}.`,
+    staminaRule: `Fills an army's stamina bar, ${refillsADay} per army each game day, on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item; Fragments only). Does not work inside the ${sharedWords.layerNames[3]}.`,
+    fillRelicsRule: `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${sharedWords.layerNames[3]}.`,
     giftSealName: words.shop.giftPass,
     giftSealRule: `Creates a shareable Ancient Seal code you can copy or send to another player.`,
     fragmentPrice: dollars(FRAGMENT_CENTS),

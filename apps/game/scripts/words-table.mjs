@@ -86,3 +86,11 @@ export const wordGroupAt = (path) => {
   const group = expressionAt(path, readingOf());
   return group?.type === "ObjectExpression" ? group.properties.map((entry) => entry.key?.name) : null;
 };
+
+export const wordFormsAt = (path, source) => {
+  const reading = readingOf(source);
+  const forms = expressionAt(path, reading);
+  if (forms?.type !== "ObjectExpression") return null;
+  const constants = constantsOf(reading.source);
+  return forms.properties.map((entry) => textOf(bare(entry.value), constants)).filter((text) => text !== undefined);
+};

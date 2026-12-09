@@ -36,12 +36,12 @@ import { useQuery } from "@/hooks/helpers/use-query";
 import { useNativeRow, useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { useResourceManager } from "@/hooks/helpers/use-resources";
 import {
+  sharedWords,
   BuildingType,
   buildingName,
   getBuildingFromResource,
   isEconomyBuilding,
   ResourcesIds,
-  TROOP_WORDS,
   TroopType,
   formatAmount,
   formatPercent,
@@ -353,20 +353,20 @@ export const SelectPreviewBuildingMenu = ({ entityId }: { entityId: number }) =>
       {
         armyType: "Archery",
         troopType: TroopType.Archer,
-        troopLabel: TROOP_WORDS[TroopType.Archer].other,
-        resourceName: TROOP_WORDS[TroopType.Archer].one,
+        troopLabel: sharedWords.troop[TroopType.Archer].other,
+        resourceName: sharedWords.troop[TroopType.Archer].one,
       },
       {
         armyType: "Stable",
         troopType: TroopType.Paladin,
-        troopLabel: TROOP_WORDS[TroopType.Paladin].other,
-        resourceName: TROOP_WORDS[TroopType.Paladin].one,
+        troopLabel: sharedWords.troop[TroopType.Paladin].other,
+        resourceName: sharedWords.troop[TroopType.Paladin].one,
       },
       {
         armyType: "Barracks",
         troopType: TroopType.Knight,
-        troopLabel: TROOP_WORDS[TroopType.Knight].other,
-        resourceName: TROOP_WORDS[TroopType.Knight].one,
+        troopLabel: sharedWords.troop[TroopType.Knight].other,
+        resourceName: sharedWords.troop[TroopType.Knight].one,
       },
     ];
 

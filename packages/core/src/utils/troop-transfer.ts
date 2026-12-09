@@ -1,4 +1,4 @@
-import { ARMY_RELIC_KIND_NAMES } from "@bibliothecadao/types";
+import { sharedWords } from "@bibliothecadao/types";
 import { hash } from "starknet";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 
@@ -27,7 +27,7 @@ export function hasTransferLoadout(loadout: TransferLoadout): boolean {
   );
 }
 
-const relicKinds = Object.keys(ARMY_RELIC_KIND_NAMES) as RelicKind[];
+const relicKinds = Object.keys(sharedWords.armyRelicKindNames) as RelicKind[];
 const slotRelicKinds = relicKinds.filter((kind) => canGuardWithRelic({ kind }));
 
 function loadoutWords(body: TransferBody): number[] {

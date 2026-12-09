@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { FRONTIER_TROOP_NAMES, TroopType } from "@bibliothecadao/types";
+import { sharedWords, TroopType } from "@bibliothecadao/types";
 import { AnimationClip, PropertyBinding, QuaternionKeyframeTrack } from "three";
 import { describe, expect, it } from "vitest";
 
@@ -54,7 +54,7 @@ const turnsIn = (file: string, clipName: string): AnimationClip => {
   return new AnimationClip(clipName, -1, turns);
 };
 
-const FRONTIER_TROOPS = Object.keys(FRONTIER_TROOP_NAMES) as TroopType[];
+const FRONTIER_TROOPS = Object.keys(sharedWords.frontierTroopNames) as TroopType[];
 
 describe("every Frontier troop's clips", () => {
   it.each(FRONTIER_TROOPS)("a Frontier %s on land carries every clip the game plays for it", (category) => {

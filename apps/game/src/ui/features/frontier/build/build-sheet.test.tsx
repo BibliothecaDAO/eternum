@@ -1,7 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { REVERT_WORDS, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { sharedWords, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { setViewportWidth } from "@/shell/frame/test-viewport";
 
 vi.mock("@/audio/core/AudioManager", async (importOriginal) => ({
@@ -184,7 +184,7 @@ describe("the build sheet", () => {
     const { build, pick, draw, unmount, settle } = buildInFlight();
     await act(async () => build()!.click());
     await settle({ hash: "0x1", block: 9, status: "REJECTED", revertReason: "insufficient resource balance" });
-    expect(refused.mock.lastCall?.[0]).toBe(REVERT_WORDS.insufficientResources);
+    expect(refused.mock.lastCall?.[0]).toBe(sharedWords.revert.insufficientResources);
     expect(ghost()).toBeNull();
     draw(true);
     pick("Farm");

@@ -28,14 +28,13 @@ import {
   typedNumberText,
 } from "./amount";
 import { formatCount } from "./count";
+import { sharedWords } from "./table";
 import { ageLine } from "./modes";
 import {
   asRanked,
   buildingName,
-  FRONTIER_TROOP_NAMES,
   frontierTroopName,
   guardSlotName,
-  LAYER_NAMES,
   rankedText,
   rankName,
   resourceName,
@@ -311,7 +310,7 @@ describe("nouns", () => {
 
   it("names Frontier's troops by Frontier's names alone, one or other: never a Paladin, never a tier", () => {
     for (const troop of TROOP_TYPES) {
-      const words = FRONTIER_TROOP_NAMES[troop];
+      const words = sharedWords.frontierTroopNames[troop];
       expect(troopName(troop, "T3", true)).toBe(words.other);
       expect(frontierTroopName(troop, 1)).toBe(words.one);
       expect(frontierTroopName(troop, 2)).toBe(words.other);
@@ -319,7 +318,7 @@ describe("nouns", () => {
     }
     const frontierNames = resources.map(({ id }) => resourceName(id, true));
     expect(frontierNames.filter((name) => /Paladin|\bT[123]\b|Tier/.test(name))).toEqual([]);
-    expect(resourceName(ResourcesIds.Paladin, true)).toBe(FRONTIER_TROOP_NAMES[TroopType.Paladin].other);
+    expect(resourceName(ResourcesIds.Paladin, true)).toBe(sharedWords.frontierTroopNames[TroopType.Paladin].other);
     expect(resourceName(ResourcesIds.Wheat, true)).toBe(resourceName(ResourcesIds.Wheat, false));
     expect(troopName(TroopType.Paladin, "T2", false)).toBe(`${TroopType.Paladin} T2`);
   });
@@ -408,7 +407,7 @@ describe("the voice rules", () => {
       "Ethereal reach III",
     ])
       expect(refused(words)).toEqual({ words, refused: true });
-    for (const words of [...LAYER_NAMES, "Ethereal Layer", "Map depth", "deepest depth", "depth-1"])
+    for (const words of [...sharedWords.layerNames, "Ethereal Layer", "Map depth", "deepest depth", "depth-1"])
       expect(refused(words)).toEqual({ words, refused: false });
   });
 

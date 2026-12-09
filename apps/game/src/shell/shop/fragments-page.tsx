@@ -2,7 +2,7 @@ import "./fragments-page.css";
 
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ANCIENT_SEAL, STORE_PRODUCTS } from "@bibliothecadao/types";
+import { sharedWords, STORE_PRODUCTS } from "@bibliothecadao/types";
 import { SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
 
 import type { SealCall } from "@/hooks/store/use-actions-in-flight";
@@ -273,7 +273,7 @@ const SealNote = ({ spend, gift }: { spend: SealFragments | null; gift: boolean 
 
 const WelcomeNote = ({ owned, showBuyAction }: { owned: OwnedOffers; showBuyAction: boolean }) => {
   if (owned.welcome) return showBuyAction ? <OfferNote line={words.shop.giftNote} /> : null;
-  return owned.seal ? <OfferNote line={words.shop.bonusHeld(ANCIENT_SEAL)} /> : null;
+  return owned.seal ? <OfferNote line={words.shop.bonusHeld(sharedWords.ancientSeal)} /> : null;
 };
 
 const ShopGallery = ({

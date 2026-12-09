@@ -1,30 +1,17 @@
-import {
-  ANCIENT_SEAL,
-  aspectName,
-  DEEP_BEASTS,
-  DEEP_CAPTURE_LINES,
-  deepSites,
-  type RankedWords,
-  rankedText,
-} from "@bibliothecadao/types";
+import { sharedWords, aspectName, DEEP_BEASTS, deepSites, type RankedWords, rankedText } from "@bibliothecadao/types";
 import { accountAspect } from "../utils/army-opponents";
 import { armyRelicKindName } from "../utils/army-relics";
 import {
-  SHRINE_USED,
-  SHRINE_USED_LINE,
-  wellUsedLine,
   buildingName,
   fightVerdict,
   formatCharge,
   formatClockTime,
   formatExact,
   formatGain,
-  FRONTIER_TROOP_NAMES,
   frontierTroopName,
   guardedSiteKind,
   GuardSlot,
   guardSlotName,
-  LORDS,
   rankName,
   RealmLevels,
   resourceName,
@@ -34,7 +21,6 @@ import {
   troopPlural,
   TroopTier,
   type TroopType,
-  UNKNOWN,
   VERDICT_WORDS,
 } from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
@@ -116,17 +102,17 @@ const archivedFormatters = {
   },
   TradeAccepted: (_event, payload) => ({
     title: "Trade filled",
-    description: `${formatResourceAmount(payload.offered_amount) ?? UNKNOWN} ${resourceName(Number(payload.offered_resource), false)} for ${formatResourceAmount(payload.requested_amount) ?? UNKNOWN} ${resourceName(Number(payload.requested_resource), false)}`,
+    description: `${formatResourceAmount(payload.offered_amount) ?? sharedWords.unknown} ${resourceName(Number(payload.offered_resource), false)} for ${formatResourceAmount(payload.requested_amount) ?? sharedWords.unknown} ${resourceName(Number(payload.requested_resource), false)}`,
     icon: "resource",
   }),
   TradeCancelled: (_event, payload) => ({
     title: "Trade cancelled",
-    description: `Trade ${formatNumber(payload.value) ?? UNKNOWN}`,
+    description: `Trade ${formatNumber(payload.value) ?? sharedWords.unknown}`,
     icon: "resource",
   }),
   BankSwap: (_event, payload) => ({
     title: payload.buy ? "Bought at the bank" : "Sold at the bank",
-    description: `${formatResourceAmount(payload.resource_amount) ?? UNKNOWN} ${resourceName(Number(payload.resource_type), false)} for ${formatResourceAmount(payload.lords_amount) ?? UNKNOWN} ${LORDS}`,
+    description: `${formatResourceAmount(payload.resource_amount) ?? sharedWords.unknown} ${resourceName(Number(payload.resource_type), false)} for ${formatResourceAmount(payload.lords_amount) ?? sharedWords.unknown} ${sharedWords.lords}`,
     icon: "resource",
   }),
   BankLiquidity: (_, payload) => ({
@@ -138,18 +124,18 @@ const archivedFormatters = {
     title: "Faith points earned",
     description: joinPieces([
       describeStructureName(payload.wonder_id, components),
-      `+${formatNumber(payload.new_points) ?? UNKNOWN} (${formatNumber(payload.total_points) ?? UNKNOWN} in all)`,
+      `+${formatNumber(payload.new_points) ?? sharedWords.unknown} (${formatNumber(payload.total_points) ?? sharedWords.unknown} in all)`,
     ]),
     icon: "prize",
   }),
   FaithPledged: (_event, payload, components) => ({
     title: "Faith given",
-    description: `${describeStructureName(payload.structure_id, components) ?? UNKNOWN} → ${describeStructureName(payload.wonder_id, components) ?? UNKNOWN}`,
+    description: `${describeStructureName(payload.structure_id, components) ?? sharedWords.unknown} → ${describeStructureName(payload.wonder_id, components) ?? sharedWords.unknown}`,
     icon: "realm",
   }),
   FaithRemoved: (_event, payload, components) => ({
     title: "Faith withdrawn",
-    description: `${describeStructureName(payload.structure_id, components) ?? UNKNOWN} from ${describeStructureName(payload.wonder_id, components) ?? UNKNOWN}`,
+    description: `${describeStructureName(payload.structure_id, components) ?? sharedWords.unknown} from ${describeStructureName(payload.wonder_id, components) ?? sharedWords.unknown}`,
     icon: "realm",
   }),
   TierBought: (event, payload, components, resolvePlayerName) => {
@@ -265,11 +251,11 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
     const well = benefit?.Well !== undefined ? toNumber(benefit.Well) : undefined;
     const title =
       benefit?.Shrine !== undefined
-        ? SHRINE_USED_LINE
+        ? sharedWords.shrineUsedLine
         : benefit?.ShrinePoint !== undefined
-          ? SHRINE_USED
+          ? sharedWords.shrineUsed
           : well !== undefined && well !== null
-            ? wellUsedLine(formatExact(well))
+            ? sharedWords.wellUsedLine(formatExact(well))
             : null;
     if (title === null) throw new Error("Incomplete site use story");
     return {
@@ -320,9 +306,9 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
     if (id === null) throw new Error("Incomplete gift seal story");
     return {
       title: isViewer(event.ownerAddress, event.viewerAddress ?? null)
-        ? `${ANCIENT_SEAL} gift bought`
-        : `${playerOf(event, components, resolvePlayerName)} bought an ${ANCIENT_SEAL} gift`,
-      description: `${ANCIENT_SEAL} gift ready to share`,
+        ? `${sharedWords.ancientSeal} gift bought`
+        : `${playerOf(event, components, resolvePlayerName)} bought an ${sharedWords.ancientSeal} gift`,
+      description: `${sharedWords.ancientSeal} gift ready to share`,
       icon: "prize",
     };
   },
@@ -622,7 +608,7 @@ function describeTroops(payload: Record<string, unknown>, sign: "+" | "", fronti
 
 function describeTroopKind(troops: Record<string, unknown>, frontier: boolean): string | undefined {
   const category = formatEnum(troops.category);
-  if (!category || !(category in FRONTIER_TROOP_NAMES)) return category ?? undefined;
+  if (!category || !(category in sharedWords.frontierTroopNames)) return category ?? undefined;
   const scaled = amountToBigInt(troops.amount);
   if (frontier) return frontierTroopName(category, scaled === null ? undefined : scaledToUnits(scaled));
   return troopName(category as TroopType, formatEnum(troops.tier) ?? TroopTier.T1, frontier);
@@ -1009,8 +995,8 @@ function deepCaptureLine(
   const player = nameOwner(payload.new_owner, components, resolvePlayerName) ?? "";
   const line =
     holder === undefined
-      ? DEEP_CAPTURE_LINES.slew(aspectName(taker), DEEP_BEASTS[kind.key].name, kind.name)
-      : DEEP_CAPTURE_LINES.seized(aspectName(taker), kind.name, aspectName(holder));
+      ? sharedWords.deepCaptureLines.slew(aspectName(taker), DEEP_BEASTS[kind.key].name, kind.name)
+      : sharedWords.deepCaptureLines.seized(aspectName(taker), kind.name, aspectName(holder));
   return `${player} ${line}`;
 }
 

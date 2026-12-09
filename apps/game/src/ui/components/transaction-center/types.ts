@@ -1,5 +1,5 @@
 import { TransactionType } from "@bibliothecadao/provider";
-import { ANCIENT_SEAL } from "@bibliothecadao/types";
+import { sharedWords } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
 /**
@@ -42,8 +42,8 @@ const TX_MESSAGES: Record<TransactionType, string> = {
   [TransactionType.APPLY_RELIC]: "Relic used",
   [TransactionType.BUY_ITEM]: "Item bought",
   [TransactionType.USE_ITEM]: "Item used",
-  [TransactionType.BUY_GIFT_SEAL]: `Gift ${ANCIENT_SEAL} bought`,
-  [TransactionType.BUY_SEAL]: `${ANCIENT_SEAL} bought`,
+  [TransactionType.BUY_GIFT_SEAL]: `Gift ${sharedWords.ancientSeal} bought`,
+  [TransactionType.BUY_SEAL]: `${sharedWords.ancientSeal} bought`,
 };
 
 export const getTxMessage = (type: TransactionType): string => TX_MESSAGES[type];

@@ -1,6 +1,6 @@
 import "./lords-balance-pill.css";
 
-import { FRAGMENTS, formatShort, LORDS } from "@bibliothecadao/types";
+import { sharedWords, formatShort } from "@bibliothecadao/types";
 
 import { useLocation } from "react-router-dom";
 
@@ -29,7 +29,7 @@ const TopBarHoldings = () => {
         <span
           className="app-bar__balance app-bar__well"
           data-lords-balance
-          aria-label={`${lordsShortTextOf(lords)} ${LORDS}`}
+          aria-label={`${lordsShortTextOf(lords)} ${sharedWords.lords}`}
         >
           <Icon name="lords" size={18} />
           <span>{lordsShortTextOf(lords)}</span>
@@ -39,7 +39,7 @@ const TopBarHoldings = () => {
         <span
           className="app-bar__balance app-bar__well"
           data-fragments-balance
-          aria-label={`${formatShort(fragments)} ${FRAGMENTS.other}`}
+          aria-label={`${formatShort(fragments)} ${sharedWords.fragments.other}`}
         >
           <Icon name="fragment" size={18} />
           <span>{formatShort(fragments)}</span>

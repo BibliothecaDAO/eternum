@@ -4,7 +4,7 @@
  * a visible string: the words inventory (scripts/words-inventory.mjs) counts them, and the lab shows each rule beside
  * its example.
  */
-import { LAYER_NAMES } from "./nouns";
+import { sharedWords } from "./table";
 
 interface VoiceRule {
   rule: string;
@@ -54,9 +54,9 @@ export const VOICE_RULES: readonly VoiceRule[] = [
   },
   {
     rule: "A layer by its name",
-    instead: `${LAYER_NAMES.join(", ")}, never a depth or layer number`,
+    instead: `${sharedWords.layerNames.join(", ")}, never a depth or layer number`,
     bad: "Depth 2 · Layer 3 · Deep I",
-    good: `${LAYER_NAMES[2]} · ${LAYER_NAMES[3]} · ${LAYER_NAMES[1]}`,
+    good: `${sharedWords.layerNames[2]} · ${sharedWords.layerNames[3]} · ${sharedWords.layerNames[1]}`,
     forbidden: /\b(?:[Dd]epth|[Ll]ayer) ?(?:\d|I{1,3}\b)|\b(?:Deep|Ethereal)(?: reach)? I{1,3}\b/,
   },
   {
