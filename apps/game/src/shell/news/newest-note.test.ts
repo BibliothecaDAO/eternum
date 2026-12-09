@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { nonEmpty } from "@/testing/non-empty";
 
 import { patchNotes } from "../generated/patch-notes";
-import { frontierChanges, frontierNotes, hasReadNewestNote, markNewestNoteRead } from "./newest-note";
+import { whatsNewLine } from "@realms-world/identity";
+
+import { frontierChanges, frontierNotes, NEWEST_NOTE_LINE } from "./newest-note";
 import type { PatchChange } from "./patch-note";
 
 const noteOf = (date: string) => patchNotes.find((note) => note.date === date)!;
@@ -26,12 +28,9 @@ describe("the notes a Frontier player reads", () => {
     ]);
   });
 
-  it("count the newest Frontier note read, so a newer note for other modes alone never asks to be read", () => {
-    localStorage.clear();
-    expect(hasReadNewestNote()).toBe(false);
-    markNewestNoteRead();
-    const stored = Object.keys(localStorage).map((key) => localStorage.getItem(key));
-    expect([stored, hasReadNewestNote()]).toEqual([[frontierNotes[0]!.date], true]);
+  it("are read once per newest Frontier note, so a newer note for other modes alone never asks to be read", () => {
+    const newestForFrontier = patchNotes.find((note) => frontierChanges(note).length > 0)!;
+    expect(NEWEST_NOTE_LINE).toBe(whatsNewLine(newestForFrontier.date));
   });
 
   it("are browsed newest first, leaving out a note with no Frontier change", () => {

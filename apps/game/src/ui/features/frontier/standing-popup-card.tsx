@@ -18,7 +18,7 @@ export const StandingPopupCard = ({
   action,
   close,
 }: {
-  prompt: StandingPrompt | "whats-new";
+  prompt: StandingPrompt;
   title: string;
   painting: Painting;
   focus: string;

@@ -19,7 +19,6 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 import { sellingFragments } from "../../../testing/frontier/fragments-fixture";
 import { stateSettles } from "@/testing/settles";
-import { markNewestNoteRead } from "@/shell/news/newest-note";
 import type { HudSurface } from "./hud/frontier-nav";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 
@@ -138,7 +137,6 @@ beforeEach(async () => {
   // These tests play the whole HUD; the opening interface has its own tests.
   await loadOpening(null);
   await skipTutorial();
-  markNewestNoteRead();
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => new Response(JSON.stringify({ blocked: [], version: 0 }), { status: 200 })),

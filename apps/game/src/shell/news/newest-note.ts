@@ -1,7 +1,10 @@
+import { whatsNewLine } from "@realms-world/identity";
+
+import { seeLine, useOpeningOwner, useOpeningStore } from "@/ui/features/frontier/opening/opening-store";
+
 import { patchNotes } from "../generated/patch-notes";
 import { PATCH_KINDS, type PatchChange, type PatchMode, type PatchNote } from "./patch-note";
 
-const READ_KEY = "realms.read-patch-note";
 const FRONTIER_SECTIONS: readonly PatchMode[] = ["all", "frontier"];
 
 export const frontierChanges = (note: PatchNote): PatchChange[] =>
@@ -13,18 +16,11 @@ export const frontierNotes: readonly PatchNote[] = patchNotes.filter((note) => f
 
 const newestNote: PatchNote = frontierNotes[0]!;
 
-export const hasReadNewestNote = (): boolean => {
-  try {
-    return localStorage.getItem(READ_KEY) === newestNote.date;
-  } catch {
-    return false;
-  }
+export const NEWEST_NOTE_LINE = whatsNewLine(newestNote.date);
+
+export const useNewestNoteRead = (): boolean => {
+  useOpeningOwner();
+  return useOpeningStore((opening) => opening.seen.has(NEWEST_NOTE_LINE));
 };
 
-export const markNewestNoteRead = (): void => {
-  try {
-    localStorage.setItem(READ_KEY, newestNote.date);
-  } catch {
-    return;
-  }
-};
+export const markNewestNoteRead = (): Promise<void> => seeLine(NEWEST_NOTE_LINE);

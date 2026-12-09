@@ -10,10 +10,8 @@ import { SEASON_THANKS, seasonThanksCreditId, type SeasonThanksCredit } from "@r
 import { hash } from "starknet";
 
 const CREDIT_MODELS = ["FragmentCredit", "PackCredit"] as const;
-const SEEN_KEY = "realms.seen-season-thanks";
 
 export type SeasonThanks = {
-  realmsId: string;
   fragments: number;
   packId: ShopPackId;
   season: { name: string; players: number } | null;
@@ -50,27 +48,8 @@ export const useSeasonThanks = (player: string | null): SeasonThanks | null => {
   const { realmsId } = identity.session.user;
   if (!isThanked(setup.store, configManager.getActiveGameId(), BigInt(player), realmsId)) return null;
   return {
-    realmsId,
     fragments: SEASON_THANKS.fragments,
     packId: SEASON_THANKS.packId,
     season: season ? { name: seasonTitle(season), players: season.player_count } : null,
   };
-};
-
-const seenKey = (realmsId: string) => `${SEEN_KEY}.${realmsId.toLowerCase()}`;
-
-export const hasSeenSeasonThanks = (realmsId: string): boolean => {
-  try {
-    return localStorage.getItem(seenKey(realmsId)) !== null;
-  } catch {
-    return false;
-  }
-};
-
-export const markSeasonThanksSeen = (realmsId: string): void => {
-  try {
-    localStorage.setItem(seenKey(realmsId), "seen");
-  } catch {
-    return;
-  }
 };
