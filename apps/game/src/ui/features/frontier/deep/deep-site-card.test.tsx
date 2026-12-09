@@ -11,16 +11,20 @@ import { useBlockTimestampStore } from "@/hooks/store/use-block-timestamp-store"
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { wire } from "@/testing/frontier/facts";
 import { deepBattleTargetScenario } from "@/lab/game/battle-target-scenario";
+import { deepTakeScenario } from "@/lab/game/deep-take-scenario";
 import { deepScenario, HELD_SITE } from "@/lab/game/deep-scenario";
 import { raceScenario } from "@/lab/game/race-scenario";
 import { baneScenario } from "@/lab/game/bane-scenario";
 import {
   configManager,
+  emptyTransferLoadout,
   expeditionDayEndsAt,
+  heldOaths,
   oathBit,
   readExpeditionRules,
   type ResourceManager,
   setBlockTimestampSource,
+  troopTransferOutcome,
 } from "@bibliothecadao/eternum";
 import {
   aspectName,
@@ -38,6 +42,7 @@ import { nativeOathConstants as oaths, nativeRuleConstants } from "@bibliothecad
 import { words } from "@/ui/design-system/kit/words";
 import { oathName } from "../army/oath-details";
 import { relicBoostCompactStat } from "../relics/relic-catalog";
+import { readArmyTransferLoadout } from "../troop-transfer-review";
 import { DeepSiteCard, useSelectedDeepSite } from "./deep-site-card";
 import { resolveExplorerCombatTroops } from "@bibliothecadao/eternum/troop-stamina";
 
@@ -411,6 +416,41 @@ describe("the Deep site's live native binding", () => {
     } finally {
       hud.unmount();
     }
+  });
+
+  it("takes an empty site alone by default, and with the box ticked guards it with the whole army and its Oaths", async () => {
+    const hud = draw(undefined, deepTakeScenario());
+    const now = hud.scenario.startsAt;
+    const box = () => hud.host.querySelector<HTMLButtonElement>('[data-guard-survivors] [role="checkbox"]')!;
+    expect(box().getAttribute("aria-checked")).toBe("false");
+    expect(hud.host.querySelector("[data-take-guard-loadout]")).toBeNull();
+
+    act(() => box().click());
+    const progress = hud.store.require("ArmyProgress", { game_id: 1, explorer_id: 201n });
+    expect(hud.host.querySelector('[data-take-guard-loadout] [data-transfer-loadout="good"]')?.textContent).toBe(
+      words.deep.enters + words.transferTroops.oaths(heldOaths(progress.oaths).map(oathName).join(", ")),
+    );
+
+    await act(async () => hud.button(words.deep.take)!.click());
+    const troops = hud.store.require("ExplorerTroops", { game_id: 1, explorer_id: 201n }).troops.count;
+    const count = Number(troops) / RESOURCE_PRECISION;
+    const army = { kind: "army" as const, count, ...readArmyTransferLoadout(hud.store, 1, 201, now)! };
+    const { expectation } = troopTransferOutcome(
+      army,
+      { kind: "deep-slot", count: 0, loadout: emptyTransferLoadout },
+      count,
+    );
+    expect(hud.attack).toHaveBeenCalledOnce();
+    expect(hud.guard).toHaveBeenCalledOnce();
+    const sent = hud.guard.mock.calls[0]![0];
+    expect([Number(sent.count), sent.expected_source_ends, sent.expected_target_empty, sent.expected_loadout]).toEqual([
+      Number(troops),
+      true,
+      true,
+      expectation.expected_loadout,
+    ]);
+    expect(expectation.expected_loadout).not.toBe("0");
+    hud.unmount();
   });
 
   it("attacks a rival slot through the guard attack provider on a ready day with an unpaid tick", async () => {

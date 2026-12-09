@@ -52,6 +52,7 @@ import {
   useTransferVerbFocus,
   handleTransferFailure,
   isTransferOutcomeRefusal,
+  type TakeGuard,
 } from "../troop-transfer-review";
 
 import { DEEP_SITE_FACES } from "./deep-site-faces";
@@ -136,7 +137,7 @@ export type DeepOrder =
       kind: "attack";
       verb: "attack" | "take";
       stamina?: number;
-      guardSurvivors?: number;
+      guard?: TakeGuard;
       busy?: string;
       onAct: (guarding: boolean) => void;
     }
@@ -189,7 +190,7 @@ export const DeepSiteView = ({
 }: DeepSiteProps) => {
   const name = siteName(site);
   const [picking, setPicking] = useState<Picking | null>(null);
-  const [guarding, setGuarding] = useState(true);
+  const [guarding, setGuarding] = useState(false);
   const orders = typeof order === "object" && order.kind === "guard" ? order : undefined;
   const pick = (want: Picking["kind"], targetSlot?: number) => {
     const chosen =
@@ -232,8 +233,8 @@ export const DeepSiteView = ({
           orders={orders}
           onPick={orders ? pick : undefined}
         />
-        {typeof order === "object" && order.kind === "attack" && order.guardSurvivors !== undefined && (
-          <GuardSurvivorsRow count={order.guardSurvivors} checked={guarding} onChange={setGuarding} />
+        {typeof order === "object" && order.kind === "attack" && order.guard && (
+          <TakeGuardRow guard={order.guard} checked={guarding} onChange={setGuarding} />
         )}
         {picking && activeTransfer && (
           <TransferPicker
@@ -900,6 +901,27 @@ const TransferPicker = ({
     </div>
   );
 };
+
+const TakeGuardRow = ({
+  guard,
+  checked,
+  onChange,
+}: {
+  guard: TakeGuard;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) => (
+  <>
+    <GuardSurvivorsRow count={guard.count} checked={checked} onChange={onChange} />
+    {checked && (
+      <div data-take-guard-loadout className="flex flex-col gap-1.5 pt-1.5">
+        <TransferLoadoutRow tone="good" loadout={guard.enters} />
+        <TransferLoadoutRow tone="bad" loadout={guard.ends} />
+        {guard.notice && <HudNotice tone="warn" line={guard.notice} />}
+      </div>
+    )}
+  </>
+);
 
 const guardWord = (order: Extract<DeepOrder, { kind: "guard" }>, guard: DeepGuard, phone: boolean) => {
   const troop = frontierTroopName(order.troops.category);

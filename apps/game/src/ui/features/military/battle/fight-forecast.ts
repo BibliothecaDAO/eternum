@@ -12,7 +12,7 @@ export const survivorsToGuard = (forecast: AttackForecast | undefined, slotCap: 
   return Math.max(0, Math.min(Math.floor(survivors * GUARDED_SHARE_OF_SURVIVORS), slotCap));
 };
 
-const survivorsOfCapture = (forecast: AttackForecast | undefined): number => {
+export const survivorsOfCapture = (forecast: AttackForecast | undefined): number => {
   if (forecast?.outcome === "claims") return wholeTroops(forecast.sides.attacker.troops.count);
   const projected = projectedFightOf(forecast);
   if (!projected || forecast?.outcome !== "fights") return 0;
