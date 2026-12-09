@@ -1,4 +1,3 @@
-import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join, resolve } from "node:path";
@@ -6,6 +5,7 @@ import { join, resolve } from "node:path";
 import { createBrowserSession } from "./client-playtest/browser-session.mjs";
 import { readUntil } from "./client-playtest/wait.mjs";
 import { withDevClient } from "./lib/dev-client.mjs";
+import { openEncoder } from "./lib/frame-encoder.mjs";
 
 const arg = (name, fallback) => {
   const index = process.argv.indexOf(name);
@@ -24,33 +24,6 @@ const LEAST_AVAILABLE_KB = 8 * 1024 * 1024;
 
 mkdirSync(out, { recursive: false });
 const transcript = { fps, clips: [] };
-
-function openEncoder(mp4) {
-  const ffmpeg = spawn(
-    "ffmpeg",
-    [
-      ...["-nostdin", "-loglevel", "error", "-y", "-f", "image2pipe", "-c:v", "png", "-framerate", String(fps)],
-      ...["-i", "pipe:0", "-c:v", "libx264", "-preset", "slow", "-crf", "14", "-pix_fmt", "yuv420p"],
-      ...["-threads", "4", "-movflags", "+faststart", mp4],
-    ],
-    { stdio: ["pipe", "ignore", "inherit"] },
-  );
-  const ended = new Promise((resolve, reject) => {
-    ffmpeg.once("error", reject);
-    ffmpeg.once("close", (code) => (code === 0 ? resolve() : reject(new Error(`ffmpeg ended with ${code}`))));
-  });
-  ended.catch(() => {});
-  ffmpeg.stdin.on("error", () => {});
-  return {
-    write: (png) =>
-      new Promise((resolve, reject) => ffmpeg.stdin.write(png, (error) => (error ? reject(error) : resolve()))),
-    finish: () => {
-      ffmpeg.stdin.end();
-      return ended;
-    },
-    abandon: () => ffmpeg.kill(),
-  };
-}
 
 function receiveFrames() {
   let encoder = null;
@@ -148,7 +121,7 @@ async function recordTake(browser, profile, receiver, urlBase, take, frame, { wi
     "180000",
   ]);
   const mp4 = join(out, `${name}.mp4`);
-  const encoder = openEncoder(mp4);
+  const encoder = openEncoder(mp4, fps);
   receiver.into(encoder);
   const recording = { take, frame, fps, sink: receiver.sink };
   let result;
@@ -161,7 +134,7 @@ async function recordTake(browser, profile, receiver, urlBase, take, frame, { wi
     if (receiver.received() !== result.frames)
       throw new Error(`${name}: the page sent ${result.frames} frames, the recorder kept ${receiver.received()}`);
   } catch (error) {
-    encoder.abandon();
+    await encoder.abandon();
     throw error;
   }
   await encoder.finish();
