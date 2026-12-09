@@ -299,7 +299,11 @@ export const LAB_SCREENS = {
   "wallet-realms": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "dome-unlocked": {
     signedIn: true,
-    games: [{ ...frontier(true), player_state: { ...owned, starknet_skin: true } }, liveBlitz(false), eternum],
+    games: [
+      { ...frontier(true), player_state: { ...owned, fragments: 100, starknet_skin: true } },
+      liveBlitz(false),
+      eternum,
+    ],
   },
   "season-running": { signedIn: true, games: [frontier(true), liveBlitz(true), eternum] },
   // Frontier's season before its prize pool is published.
