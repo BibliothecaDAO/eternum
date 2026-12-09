@@ -5,7 +5,7 @@ import { expect, it } from "vitest";
 
 import { chainOf, type LabCommand, type LabFact } from "@/testing/frontier/facts";
 import { townScenario } from "./town-scenario";
-import { scoutsScenario } from "../../testing/frontier/scouts-scenario";
+import { scoutsScenario } from "../../lab/game/scouts-scenario";
 import { researchScenario } from "./research-scenario";
 
 const whole = (amount: number) => String(BigInt(amount) * RESOURCE_PRECISION_BIGINT);

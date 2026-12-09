@@ -6,7 +6,7 @@ import { dayAtIndex, readExpeditionRules } from "@bibliothecadao/eternum";
 import { ownRaceGlory, readRaceBoard, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { deepSites, formatShort, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { wire } from "@/testing/frontier/facts";
-import { raceScenario } from "@/testing/frontier/race-scenario";
+import { raceScenario } from "@/lab/game/race-scenario";
 import { words } from "@/ui/design-system/kit/words";
 import { OpeningProvider } from "../opening/opening-context";
 import { FrontierPlaces } from "./frontier-desktop";

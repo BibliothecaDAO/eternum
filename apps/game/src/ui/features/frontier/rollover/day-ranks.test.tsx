@@ -28,7 +28,7 @@ import { configManager } from "@bibliothecadao/eternum";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { InGame } from "@/testing/in-game";
 import { wire } from "@/testing/frontier/facts";
-import { raceRules } from "@/testing/frontier/race-scenario";
+import { raceRules } from "@/lab/game/race-scenario";
 import { useClosingRankChange } from "./day-ranks";
 
 const gameThatRaces = (races: boolean) => {

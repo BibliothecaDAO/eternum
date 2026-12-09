@@ -1,4 +1,4 @@
-import { seedScouts } from "@/testing/frontier/scouts-scenario";
+import { seedScouts } from "@/lab/game/scouts-scenario";
 import { computeExploreFoodCosts, setBlockTimestampSource, spawnRing } from "@bibliothecadao/eternum";
 import { ResourcesIds, TroopTier, TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { wire } from "@/testing/frontier/facts";

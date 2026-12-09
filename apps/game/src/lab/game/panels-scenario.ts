@@ -1,8 +1,8 @@
 import type { LabScenario } from "@/testing/frontier/facts";
 import { oathSlotsScenario } from "./oath-slots-scenario";
-import { labQuestRulesFact } from "../../testing/frontier/quest-scenario";
-import { raceScenario } from "../../testing/frontier/race-scenario";
-import { seedArmyRelics } from "../../testing/frontier/relics-scenario";
+import { labQuestRulesFact } from "../../lab/game/quest-scenario";
+import { raceScenario } from "../../lab/game/race-scenario";
+import { seedArmyRelics } from "../../lab/game/relics-scenario";
 
 export function panelsScenario(): LabScenario {
   const scenario = oathSlotsScenario();

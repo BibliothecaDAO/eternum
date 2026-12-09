@@ -20,7 +20,7 @@ import {
 import { applySpireDiscovery, SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { revealedTile, spireScenario } from "./spire-scenario";
-import { answerTroopTransfer } from "./troop-transfer";
+import { answerTroopTransfer } from "@/testing/frontier/troop-transfer";
 
 export const HELD_SITE = "altar" satisfies (typeof deepSites)[number]["key"];
 

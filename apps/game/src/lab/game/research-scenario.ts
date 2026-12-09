@@ -3,10 +3,10 @@ import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
-import { actionsScenario } from "../../testing/frontier/actions-scenario";
-import { researchPriced } from "../../testing/frontier/day-end-scenario";
+import { actionsScenario } from "../../lab/game/actions-scenario";
+import { researchPriced } from "../../lab/game/day-end-scenario";
 import { wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
-import { balancesPaid } from "../../testing/frontier/spire-scenario";
+import { balancesPaid } from "../../lab/game/spire-scenario";
 
 /** Essence enough for every tier the realm can research today (2,000 a tier on the day-end lab's prices). */
 const ESSENCE_HELD = 20_000n * RESOURCE_PRECISION_BIGINT;

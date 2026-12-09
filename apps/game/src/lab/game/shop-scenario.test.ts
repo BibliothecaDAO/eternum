@@ -5,8 +5,8 @@ import { nativeBindings } from "@/runtime/world/native-bindings";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { type AbiItem, readCommandSpan } from "@/testing/frontier/command-abi";
 import { chainOf, keyedAsHeldOnChain, wire, type LabCommand, type LabScenario } from "@/testing/frontier/facts";
-import { fragmentsHeldBy } from "@/testing/frontier/shop-scenario";
-import { armySpent } from "@/testing/frontier/spire-scenario";
+import { fragmentsHeldBy } from "@/lab/game/shop-scenario";
+import { armySpent } from "@/lab/game/spire-scenario";
 import { LAB_SCENARIOS } from "./lab-games";
 
 const sentAsTheClientSends = (command: Parameters<typeof encodeNativeCommand>[1]): LabCommand => {

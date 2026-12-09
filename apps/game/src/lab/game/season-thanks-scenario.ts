@@ -1,7 +1,7 @@
 import { seasonThanksCredits, type SeasonThanksCreditOf } from "@realms-world/identity";
 import { hash } from "starknet";
 
-import { LAB_GAME, wire, wireKey, type LabFact } from "./facts";
+import { LAB_GAME, wire, wireKey, type LabFact } from "@/testing/frontier/facts";
 
 const chainRowOf = ({ kind, body }: SeasonThanksCreditOf, account: bigint): LabFact => {
   const id = BigInt(hash.starknetKeccak(body.id));

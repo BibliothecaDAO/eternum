@@ -15,7 +15,7 @@ import { endedDay } from "../hud/day-clock";
 import { RECORDED_DAY } from "./recorded-day-history";
 import { frontierNotes, markNewestNoteRead } from "@/shell/news/newest-note";
 import { PATCH_KINDS } from "@/shell/news/patch-note";
-import { seasonThanksRows } from "@/testing/frontier/season-thanks-scenario";
+import { seasonThanksRows } from "@/lab/game/season-thanks-scenario";
 import { SEASON_THANKS } from "@realms-world/identity";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { WhatsNewPopupCard } from "../whats-new-popup";

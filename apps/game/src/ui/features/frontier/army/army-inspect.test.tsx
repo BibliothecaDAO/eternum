@@ -37,7 +37,7 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { SIDE_COLOURS } from "@/tokens";
-import { deepArmyBattleScenario, RIVAL_DEEP_ARMY } from "@/testing/frontier/battle-target-scenario";
+import { deepArmyBattleScenario, RIVAL_DEEP_ARMY } from "@/lab/game/battle-target-scenario";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { words } from "@/ui/design-system/kit/words";
 import { nativeOathConstants as oaths, type GameClientSetup } from "@bibliothecadao/eternum/game-client";

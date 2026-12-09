@@ -64,7 +64,7 @@ import {
 
 import { type AbiItem, readCommandSpan } from "@/testing/frontier/command-abi";
 import { markNewestNoteRead } from "@/shell/news/newest-note";
-import { fragmentsHeldBy } from "@/testing/frontier/shop-scenario";
+import { fragmentsHeldBy } from "@/lab/game/shop-scenario";
 import { releaseLine } from "../../../../../packages/core/src/test-support/releases";
 import {
   nativeFactModels,

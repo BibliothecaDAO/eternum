@@ -86,8 +86,8 @@ const pinChainTicks = (seconds: number) =>
     true,
   );
 const { rowsOf, wire: wireFact } = await import("@/testing/frontier/facts");
-const { actionsScenario } = await import("@/testing/frontier/actions-scenario");
-const { raceRules, raceScenario } = await import("@/testing/frontier/race-scenario");
+const { actionsScenario } = await import("@/lab/game/actions-scenario");
+const { raceRules, raceScenario } = await import("@/lab/game/race-scenario");
 const { useRealtimeChatStore } = await import("@/ui/features/social/realtime-chat/model/store");
 const { LabGame } = await import("@/testing/frontier/lab-game");
 const { labGameProfile } = await import("@/testing/frontier/fixture-game");

@@ -6,8 +6,8 @@ import { nativeArrivalConstants } from "../../../../../contracts/l3/world-native
 import { blitzPreset } from "../../../../../config/source/blitz/native";
 import { GAME_FAMILIES } from "../../../../../config/source/common/native-preset-modes";
 import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
-import { realmScenario } from "../../testing/frontier/realm-scenario";
-import { balancesPaid, besideOnOpenLand } from "../../testing/frontier/spire-scenario";
+import { realmScenario } from "../../lab/game/realm-scenario";
+import { balancesPaid, besideOnOpenLand } from "../../lab/game/spire-scenario";
 
 const HOME = 7n;
 const DESTINATION = 8n;

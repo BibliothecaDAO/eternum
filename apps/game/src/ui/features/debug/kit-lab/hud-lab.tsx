@@ -104,7 +104,7 @@ import { OathSockets } from "@/ui/features/frontier/army/oath-slots";
 import { LAB_QUEST_BONUS } from "@/shell/lab/app-lab-fixtures";
 import { RedeemedReveal } from "@/ui/features/frontier/shop/reward-reveal";
 import { ShopCodeField, ShopView } from "@/ui/features/frontier/shop/shop-sheet";
-import { labQuestRulesFact } from "@/testing/frontier/quest-scenario";
+import { labQuestRulesFact } from "@/lab/game/quest-scenario";
 import { DayMedallion, DayPill } from "@/ui/features/frontier/hud/day-pill";
 import { DailyQuestChip } from "@/ui/features/frontier/hud/daily-quest-chip";
 import { QUEST_DOCK_CASES } from "@/ui/features/frontier/day/quest-dock-fixtures";
