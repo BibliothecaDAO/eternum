@@ -85,11 +85,7 @@ describe("the race board from native facts", () => {
       true,
       false,
     ]);
-    expect(page.own).toMatchObject({
-      aspect: 1,
-      member: { rank: 2, entity_id: "7", glory: String(1250n * RESOURCE_PRECISION_BIGINT) },
-      place: 4,
-    });
+    expect(page.ownHome).toBe("7");
     expect([page.estimates.get("9"), page.estimates.get("7")]).toEqual([39_000, 13_000]);
     expect([...page.estimates.keys()].sort()).toEqual(
       board.aspects.flatMap(({ members }) => members.map(({ home }) => home.toString())).sort(),

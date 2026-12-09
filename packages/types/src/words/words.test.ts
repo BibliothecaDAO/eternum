@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   formatAmount,
+  formatFullAmount,
   formatDollars,
   formatGain,
   formatCharge,
@@ -72,6 +73,16 @@ describe("numbers", () => {
     expect(formatAmount(-0.4)).toBe("-<1");
     expect(formatAmount(0)).toBe("0");
     expect(formatAmount(1.4)).toBe("1");
+  });
+
+  it("writes a full amount exact at any size, under a unit as <1 and unknown as a dash", () => {
+    expect(formatFullAmount(12_000)).toBe("12,000");
+    expect(formatFullAmount(1_250_000)).toBe("1,250,000");
+    expect(formatFullAmount(8_000)).toBe("8,000");
+    expect(formatFullAmount(0.4)).toBe("<1");
+    expect(formatFullAmount(-0.4)).toBe("-<1");
+    expect(formatFullAmount(0)).toBe("0");
+    expect(formatFullAmount(undefined)).toBe("—");
   });
 
   it("writes a gain signed, and one under a unit as under 1, never as +<1 or nothing", () => {

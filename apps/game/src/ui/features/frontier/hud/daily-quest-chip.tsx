@@ -87,7 +87,7 @@ export const DailyQuestChip = ({ realm }: { realm: NativeRows["Structure"] }) =>
         {bane ? (
           <span className="frontier-quest-orb__words" data-stacked="">
             <span className="frontier-quest-orb__kicker">
-              {baneLifted ? words.dayBanner.baneLiftedKicker : words.dayBanner.bane}
+              {baneLifted ? words.dayBanner.baneLifted : words.dayBanner.bane}
             </span>
             <span className="frontier-quest-orb__name">{bane.name}</span>
           </span>

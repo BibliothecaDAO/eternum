@@ -1,12 +1,16 @@
 import "./aspect-emissary-dock.css";
 
-import { type CSSProperties, type ReactNode, type Ref, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import type { AspectId } from "@bibliothecadao/types";
-
-import { AspectMark } from "@/ui/design-system/aspect-mark";
-import { Icon, type IconMeaning } from "@/ui/design-system/icon";
+import { Icon } from "@/ui/design-system/icon";
 import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
+import {
+  HudQuestControl,
+  HudQuestLine,
+  HudQuestOk,
+  HudQuestPanel,
+  HudQuestDone,
+} from "@/ui/design-system/kit/quest-panel";
 import { words, type OpeningRules } from "@/ui/design-system/kit/words";
 import { OPENING, teacherAspectOf, type OpeningMoment } from "../opening/opening";
 import type { TutorialDisplayStatus } from "../opening/opening-state";
@@ -60,19 +64,18 @@ export function AspectEmissaryDock({
     confirming: status === "completed",
     expanded: expandedOver === framesOpen,
   });
-  const skip = onSkipAll && !completed && (
-    <SkipControls
-      asking={askingSkip}
-      onAsk={() => setSkipAskedOn(moment)}
-      onKeep={() => setSkipAskedOn(null)}
-      onSkip={onSkipAll}
-    />
-  );
-  const done = completed && (
-    <span className="emissary-dock__done" role="status">
-      ✓ {words.opening.completedLabel}
-    </span>
-  );
+  const skipControls = (Control: SkipControl) =>
+    onSkipAll &&
+    !completed && (
+      <SkipControls
+        Control={Control}
+        asking={askingSkip}
+        onAsk={() => setSkipAskedOn(moment)}
+        onKeep={() => setSkipAskedOn(null)}
+        onSkip={onSkipAll}
+      />
+    );
+  const done = completed && <HudQuestDone label={words.opening.completedLabel} />;
   const portrait = (size: number) => (
     <Icon name={emissary.portrait} size={size} alt={emissary.name} className="emissary-dock__portrait" />
   );
@@ -94,39 +97,29 @@ export function AspectEmissaryDock({
 
   if (form === "card")
     return (
-      <EmissaryCard
-        dockRef={dock}
-        aspectId={aspectId}
+      <HudQuestPanel
+        panelRef={dock}
         layout={layout}
+        tone={completed ? "done" : "aspect"}
+        aspect={aspectId}
+        picture={{ icon: emissary.portrait, alt: emissary.name }}
+        badge={{ aspect: aspectId }}
+        kicker={emissary.name}
+        title={shownTitle}
         label={title}
-        title={
-          <>
-            {phone && completed && <span className="emissary-dock__tick">✓</span>}
-            {shownTitle}
-          </>
-        }
         controls={
           <>
-            {!phone && done}
-            {skip}
-            {!askingSkip && <EmissaryOk onClose={onDismiss} />}
+            {skipControls(HudQuestControl)}
+            {!askingSkip && <HudQuestOk onClose={onDismiss} />}
           </>
         }
-        className={completed ? "emissary-dock--completed" : undefined}
         attributes={lessonDock}
       >
-        {phone ? (
-          <>
-            <span className="emissary-dock__line">{lessonLine}</span>
-            {action}
-          </>
-        ) : (
-          <p className="emissary-dock__speech">
-            <span>{lessonLine}</span>
-            {action}
-          </p>
-        )}
-      </EmissaryCard>
+        <HudQuestLine end={completed && <HudQuestDone label={words.opening.completedLabel} />}>
+          <span>{lessonLine}</span>
+          {action}
+        </HudQuestLine>
+      </HudQuestPanel>
     );
 
   return (
@@ -163,7 +156,7 @@ export function AspectEmissaryDock({
           </span>
           <span className="emissary-dock__controls">
             {done}
-            {skip}
+            {skipControls(StripButton)}
             {completed && <EmissaryOk onClose={onDismiss} />}
           </span>
         </>
@@ -172,118 +165,11 @@ export function AspectEmissaryDock({
   );
 }
 
-export const EmissaryOk = ({ onClose }: { onClose: () => void }) => (
+const EmissaryOk = ({ onClose }: { onClose: () => void }) => (
   <button type="button" className="emissary-dock__btn emissary-dock__ok" onClick={onClose}>
     {words.ok}
   </button>
 );
-
-export const EmissaryCard = ({
-  aspectId,
-  kicker,
-  layout,
-  label,
-  title,
-  controls,
-  tone,
-  picture,
-  className,
-  attributes,
-  style,
-  dockRef,
-  children,
-}: {
-  aspectId?: AspectId;
-  kicker?: string;
-  picture?: IconMeaning;
-  layout: "desktop" | "phone";
-  label: string;
-  title: ReactNode;
-  controls?: ReactNode;
-  tone?: "bane";
-  className?: string;
-  attributes?: Record<string, string | number | undefined>;
-  style?: CSSProperties;
-  dockRef?: Ref<HTMLElement>;
-  children: ReactNode;
-}) => {
-  const emissary = aspectId === undefined ? null : resolveAspectEmissary(aspectId);
-  const headKicker = kicker ?? emissary?.name;
-  const portraitIcon = picture ?? emissary?.portrait;
-  const phone = layout === "phone";
-  const portrait = (size: number) =>
-    portraitIcon ? (
-      <Icon
-        name={portraitIcon}
-        size={size}
-        alt={picture ? label : (emissary?.name ?? label)}
-        className="emissary-dock__portrait"
-      />
-    ) : null;
-  const medallion = (size: number) =>
-    aspectId === undefined ? null : (
-      <span className="emissary-dock__medallion">
-        <AspectMark aspect={aspectId} size={size} decorative />
-      </span>
-    );
-  const ariaLabel = headKicker ? `${headKicker}: ${label}` : label;
-  return (
-    <aside
-      ref={dockRef}
-      {...attributes}
-      data-tone={tone}
-      aria-label={ariaLabel}
-      className={`emissary-dock emissary-dock--card pointer-events-auto${phone ? " emissary-dock--phone" : ""}${className ? ` ${className}` : ""}`}
-      style={{ ...emissary?.style, ...style }}
-    >
-      {phone ? (
-        <>
-          <span className="emissary-dock__portrait-bay">
-            <span className="emissary-dock__portrait-frame">{portrait(48)}</span>
-            {medallion(16)}
-          </span>
-          <span className="emissary-dock__body">
-            <span className="emissary-dock__head">
-              <span className="emissary-dock__title">{title}</span>
-              {controls && <span className="emissary-dock__controls">{controls}</span>}
-            </span>
-            {children}
-          </span>
-        </>
-      ) : (
-        <>
-          <span className="emissary-dock__corner emissary-dock__corner--tl" aria-hidden="true" />
-          <span className="emissary-dock__corner emissary-dock__corner--tr" aria-hidden="true" />
-          <span className="emissary-dock__corner emissary-dock__corner--bl" aria-hidden="true" />
-          <span className="emissary-dock__corner emissary-dock__corner--br" aria-hidden="true" />
-          <span className="emissary-dock__rivet emissary-dock__rivet--tl" aria-hidden="true" />
-          <span className="emissary-dock__rivet emissary-dock__rivet--tr" aria-hidden="true" />
-          <span className="emissary-dock__rivet emissary-dock__rivet--bl" aria-hidden="true" />
-          <span className="emissary-dock__rivet emissary-dock__rivet--br" aria-hidden="true" />
-          <span className="emissary-dock__crest" aria-hidden="true" />
-          <div className="emissary-dock__portrait-bay">
-            <div className="emissary-dock__portrait-frame">{portrait(68)}</div>
-            {medallion(20)}
-          </div>
-          <div className="emissary-dock__body">
-            <div className="emissary-dock__head">
-              <span className="emissary-dock__speaker">
-                <span className="emissary-dock__gem" aria-hidden="true" />
-                {headKicker && <span className="emissary-dock__aspect">{headKicker}</span>}
-                <span className="emissary-dock__title">
-                  {headKicker && "· "}
-                  {title}
-                </span>
-              </span>
-              {controls && <span className="emissary-dock__controls">{controls}</span>}
-            </div>
-            {children}
-          </div>
-        </>
-      )}
-    </aside>
-  );
-};
 
 const dockForm = (dock: {
   phone: boolean;
@@ -297,26 +183,30 @@ const dockForm = (dock: {
   return dock.expanded ? "card" : "reminder";
 };
 
+type SkipControl = (props: { onClick: () => void; children: ReactNode }) => ReactNode;
+
+const StripButton: SkipControl = ({ onClick, children }) => (
+  <button type="button" className="emissary-dock__btn" onClick={onClick}>
+    {children}
+  </button>
+);
+
 const SkipControls = ({
+  Control,
   asking,
   onAsk,
   onKeep,
   onSkip,
 }: {
+  Control: SkipControl;
   asking: boolean;
   onAsk: () => void;
   onKeep: () => void;
   onSkip: () => void;
 }) => (
   <>
-    <button type="button" className="emissary-dock__btn" onClick={asking ? onSkip : onAsk}>
-      {words.opening.skipTutorial}
-    </button>
-    {asking && (
-      <button type="button" className="emissary-dock__btn" onClick={onKeep}>
-        {words.opening.keepTutorial}
-      </button>
-    )}
+    <Control onClick={asking ? onSkip : onAsk}>{words.opening.skipTutorial}</Control>
+    {asking && <Control onClick={onKeep}>{words.opening.keepTutorial}</Control>}
   </>
 );
 

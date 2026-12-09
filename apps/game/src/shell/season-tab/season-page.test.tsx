@@ -76,6 +76,8 @@ const rosterAnswer = (url: URL) => {
     ancient_seal: owner === SEALED_OWNER,
   });
   const custom = roster.byAspect[aspect];
+  const offset = Number(url.searchParams.get("offset") ?? 0);
+  const limit = Number(url.searchParams.get("limit") ?? 10);
   const entries = custom?.members ?? [
     { rank: 1, owner: "0x4c21", realm: 7, glory: 120 },
     { rank: 2, owner: "0x510f", realm: 1, glory: 40 },
@@ -84,9 +86,11 @@ const rosterAnswer = (url: URL) => {
     game_id: "1",
     aspect,
     total: custom?.total ?? 12,
-    offset: 0,
-    limit: 10,
-    members: entries.map(({ rank, owner, realm, glory }) => member(rank, owner, realm, glory)),
+    offset,
+    limit,
+    members: entries
+      .slice(offset, offset + limit)
+      .map(({ rank, owner, realm, glory }) => member(rank, owner, realm, glory)),
   };
 };
 
@@ -547,6 +551,55 @@ it("merges Aspect rosters into one global Glory leaderboard sorted by compareAsp
   ]);
 });
 
+it("shows every member of a roster longer than one page of Herald's, down to the last", async () => {
+  shards.open.mockImplementation(async () => ({ url: "http://herald.test", chainId: "0x52" }) as never);
+  const members = Array.from({ length: 150 }, (_, index) => ({
+    rank: index + 1,
+    owner: `0x${(0x7000 + index).toString(16)}`,
+    realm: index + 1,
+    glory: 1_000 - index,
+  }));
+  roster.byAspect = { 1: { total: 150, members }, 2: NO_MEMBERS, 3: NO_MEMBERS, 4: NO_MEMBERS };
+  reads.directory = {
+    data: {
+      games: [
+        {
+          ...FRONTIER,
+          player_count: 150,
+          aspect_members: { 1: 150, 2: 0, 3: 0, 4: 0 },
+          aspect_race: {
+            finish_height: 7_500,
+            season_days: 30,
+            heights: { 1: 6_400, 2: 0, 3: 0, 4: 0 },
+            triumph_percents: { 1: 150, 2: 200, 3: 50, 4: 200 },
+          },
+        },
+      ],
+    },
+    isError: false,
+    isPending: false,
+  };
+  reads.useRealBoard = true;
+  const { container, unmount } = await mount(1440);
+  try {
+    const board = () => container.querySelector("[data-global-roster]");
+    await vi.waitFor(() => expect(board()?.querySelectorAll("li.app-board__item")).toHaveLength(150));
+    expect(board()!.textContent).toContain(words.season.globalRoster(150));
+    expect(board()!.querySelector("li.app-board__item:last-child")?.textContent).toContain("851");
+    expect(roster.asked).toEqual(
+      expect.arrayContaining([
+        "/games/1/aspects/1/members?offset=0&limit=100",
+        "/games/1/aspects/1/members?offset=100&limit=100",
+      ]),
+    );
+  } finally {
+    shards.open.mockImplementation(async () => {
+      throw new Error("unexpected shard read");
+    });
+    await unmount();
+  }
+});
+
 it("combines all four Aspect rosters into the default Global Glory leaderboard with own realm highlighted and Stage Triumph rules shown", async () => {
   const { canonicalRealm } = await import("@bibliothecadao/eternum");
   const { aspectName, catalogOrder } = await import("@bibliothecadao/types");
@@ -625,14 +678,14 @@ it("combines all four Aspect rosters into the default Global Glory leaderboard w
     expect(triumphs.textContent).toContain("Pale Moon");
     expect(triumphs.textContent).toContain("Spoils");
     await vi.waitFor(() => expect(container.querySelector("[data-global-roster]")?.textContent).toContain("Canzi"));
-    expect(container.querySelector("[data-global-roster]")?.textContent).toContain(words.season.globalTopPlayers(35));
+    expect(container.querySelector("[data-global-roster]")?.textContent).toContain(words.season.globalRoster(35));
     expect(roster.asked.filter((path) => path.includes("/leaderboard"))).toEqual([]);
     expect(roster.asked).toEqual(
       expect.arrayContaining([
-        "/games/1/aspects/1/members?offset=0&limit=10",
-        "/games/1/aspects/2/members?offset=0&limit=10",
-        "/games/1/aspects/3/members?offset=0&limit=10",
-        "/games/1/aspects/4/members?offset=0&limit=10",
+        "/games/1/aspects/1/members?offset=0&limit=100",
+        "/games/1/aspects/2/members?offset=0&limit=100",
+        "/games/1/aspects/3/members?offset=0&limit=100",
+        "/games/1/aspects/4/members?offset=0&limit=100",
       ]),
     );
     const board = container.querySelector("[data-global-roster]")!;
@@ -799,9 +852,9 @@ it.each([
       await vi.waitFor(() =>
         expect(container.querySelector('[data-aspect-roster="2"]')?.textContent).toContain("Canzi"),
       );
-      expect(roster.asked).toContain("/games/1/aspects/2/members?offset=0&limit=10");
+      expect(roster.asked).toContain("/games/1/aspects/2/members?offset=0&limit=100");
       const section = container.querySelector('[data-aspect-roster="2"]')!;
-      expect(section.textContent).toContain(words.season.aspectTopPlayers("Luminary", 18));
+      expect(section.textContent).toContain(words.season.aspectPlayers("Luminary", 18));
       expect(section.textContent).toContain("340");
       expect(section.textContent).toContain("Volcanic");
       expect(section.textContent).toContain("190");

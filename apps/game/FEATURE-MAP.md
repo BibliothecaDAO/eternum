@@ -43,13 +43,14 @@ values); each game as its age of the lore (Blitz I, Frontier II, Eternum III: Bl
 Eternum gold, each an accent and a surface); the type scale by role; then every element the HUD draws (button, action
 bubble and badge, troop amount (+500, Max and a slider), transfer sliders with quick shares, field, select, switch,
 checkbox and settings, tooltip and the map's order line, panel, tabs, chip, ring badge, meter, list row, event row and
-notice, window, confirm (Frontier only), loading and empty, top bar and portrait, map plate, minimap frame) in every
-state, beside the versions the game draws today; the lab's Game switch changes the age, its Device switch a phone.
-`pnpm --dir apps/game styles:inventory` counts the client's distinct button, input, tab, panel and chip looks.
-`/lab/kit/shell` the shell kit's components (`/lab/kit/tokens` the token file). `/lab/kit/app` the app's style sheet
-(the pages outside a game): the research behind it (shipped game launchers and menus, desktop then mobile), its spec,
-the app scope of `src/tokens.ts` (APP_TYPE, APP_SHEET), every element in every state beside today's (the reward chest at
-each tier, sealed and opened, among them), and links to the real pages on the sheet over the app lab's fixtures;
+notice, the quest panel (the day's quest, a bane, a lesson and a Triumph in each state), window, confirm (Frontier
+only), loading and empty, top bar and portrait, map plate, minimap frame) in every state, beside the versions the game
+draws today; the lab's Game switch changes the age, its Device switch a phone. `pnpm --dir apps/game styles:inventory`
+counts the client's distinct button, input, tab, panel and chip looks. `/lab/kit/shell` the shell kit's components
+(`/lab/kit/tokens` the token file). `/lab/kit/app` the app's style sheet (the pages outside a game): the research behind
+it (shipped game launchers and menus, desktop then mobile), its spec, the app scope of `src/tokens.ts` (APP_TYPE,
+APP_SHEET), every element in every state beside today's (the reward chest at each tier, sealed and opened, among them),
+and links to the real pages on the sheet over the app lab's fixtures;
 `pnpm --dir apps/game prove:app <base-url> <out-dir>` captures those pages on a desktop and a phone and checks them
 (nothing spills out of its block, every picture loads, one gold verb at most, the page's place the one lit, the painting
 and the bar on a desktop, each place's word whole on a phone), the bar with the longest name beside the install notice
@@ -66,8 +67,8 @@ Share on Results, a legal page's places, a Season row's chips, Settings' Name, Y
 `boards`). The pages: Play (`/`) leads with Frontier (the player's active Realm, day countdown, Enter Realm and Season
 Race) beside the 4-Aspect Hyperstructures grid, Today's quest, the Invite friends strip, and any unseen ended-season
 results (Blitz and retired Eternum games are not offered on Play); Season (`/season`) shows the Season 1
-4-Hyperstructure Aspect race stage, Aspect standings, Triumph milestones, Your Standing (with the top 10 of the player's
-Aspect by Glory, from Herald's `/games/:id/aspects/:aspect/members`), and **Past seasons** (each row opening that
+4-Hyperstructure Aspect race stage, Aspect standings, Triumph milestones, Your Standing (every member of the player's
+Aspect by Glory, paged from Herald's `/games/:id/aspects/:aspect/members`), and **Past seasons** (each row opening that
 season's Results), or the archived Playtest board (`src/shell/season-tab/archive/`) while no season runs
 (`/lab/app/no-season/season`); Shop (`/shop`) pairs Spend Fragments (Ancient Seal, seal code redemption, in-game
 Fragment uses) with Buy Fragments (packs, custom amount, linked wallet tokens); You (`/profile`, `/profile/settings`) is

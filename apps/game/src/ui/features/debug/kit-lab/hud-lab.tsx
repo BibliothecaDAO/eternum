@@ -602,7 +602,7 @@ const STATES = {
   full: { clock: CLOCK, stores: FULL_STORES, armies: ARMIES },
   offline: { clock: UNKNOWN_CLOCK, stores: UNKNOWN_STORES, armies: UNKNOWN_ARMIES, offline: true },
   "offline-tutorial": { clock: CLOCK, stores: STORES, armies: ARMIES, offline: true, tutorial: OPENING_MOMENTS[0] },
-  "quest-open": { clock: CLOCK, stores: STORES, armies: ARMIES, quest: "Quest done, Collect waits" },
+  "quest-open": { clock: CLOCK, stores: STORES, armies: ARMIES, quest: "Quest done, Claim waits" },
   "quest-sealed": { clock: CLOCK, stores: STORES, armies: ARMIES, quest: "Quest done, Seal bonus" },
   "quest-tutorial": {
     clock: CLOCK,
@@ -610,7 +610,7 @@ const STATES = {
     armies: ARMIES,
     offline: true,
     tutorial: OPENING_MOMENTS[0],
-    quest: "Quest done, Collect waits",
+    quest: "Quest done, Claim waits",
   },
   menu: { clock: CLOCK, stores: STORES, armies: ARMIES, menu: true },
   chat: { clock: CLOCK, stores: STORES, armies: ARMIES, chat: true },

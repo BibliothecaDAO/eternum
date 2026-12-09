@@ -101,7 +101,7 @@ describe("Triumph HUD pill and announcements", () => {
     const host = document.body.appendChild(document.createElement("div"));
     const root = createRoot(host);
 
-    act(() => root.render(inGame(<TriumphAnnouncements realm={home} rules={rules} />)));
+    act(() => root.render(inGame(<TriumphAnnouncements realm={home} rules={rules} layout="desktop" />)));
     expect(host.querySelector("[data-triumph-banner]")).toBeNull();
 
     store.applyFacts([
@@ -111,7 +111,7 @@ describe("Triumph HUD pill and announcements", () => {
         value: { game_id: 1, aspect: 2, stage: 3, day: 1 },
       },
     ]);
-    act(() => root.render(inGame(<TriumphAnnouncements realm={home} rules={rules} />)));
+    act(() => root.render(inGame(<TriumphAnnouncements realm={home} rules={rules} layout="desktop" />)));
     expect(host.querySelector("[data-triumph-banner]")).toBeNull();
     const rivalNotice = useEventFeedStore
       .getState()
@@ -127,7 +127,7 @@ describe("Triumph HUD pill and announcements", () => {
         value: { game_id: 1, aspect: 1, stage: 2, day: 0 },
       },
     ]);
-    act(() => root.render(inGame(<TriumphAnnouncements realm={home} rules={rules} />)));
+    act(() => root.render(inGame(<TriumphAnnouncements realm={home} rules={rules} layout="desktop" />)));
     const banner = host.querySelector('[data-triumph-banner="active"]');
     expect(banner).not.toBeNull();
     expect(banner?.textContent).toContain(words.aspectPage.triumph[2]);

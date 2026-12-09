@@ -106,7 +106,7 @@ describe("AspectEmissaryDock", () => {
       expect(dock, `${moment} must render the dock`).not.toBeNull();
       expect(dock?.dataset.tutorialAspect).toBe(String(aspectId));
       expect(dock?.style.getPropertyValue("--hud-aspect").trim().length).toBeGreaterThan(0);
-      expect(host.querySelector(".emissary-dock__aspect")?.textContent).toBe(aspectName(aspectId!));
+      expect(dock?.getAttribute("aria-label")?.startsWith(`${aspectName(aspectId!)}: `)).toBe(true);
       expect(host.querySelector(`img[data-icon="${ASPECT_EMISSARY_PORTRAITS[aspectId!]}"]`)).not.toBeNull();
       expect(host.querySelector(`[data-aspect-mark="${aspectId}"]`)).not.toBeNull();
     }
@@ -145,7 +145,7 @@ describe("AspectEmissaryDock", () => {
     );
 
     const dock = host.querySelector<HTMLElement>("[data-tutorial-dock='explore']");
-    expect(dock?.classList.contains("emissary-dock--phone")).toBe(true);
+    expect(dock?.dataset.layout).toBe("phone");
     expect(dock?.getAttribute("aria-label")).toContain("Insight");
     expect(dock?.textContent).toContain(words.opening.titles.explore());
     expect(dock?.textContent).toContain(words.opening.lines.explore(OPENING_RULES));
@@ -191,8 +191,8 @@ describe("AspectEmissaryDock", () => {
     const dock = host.querySelector<HTMLElement>("[data-tutorial-dock='explore']");
     expect(dock).not.toBeNull();
     expect(dock?.dataset.tutorialStatus).toBe("completed");
-    expect(dock?.classList.contains("emissary-dock--completed")).toBe(true);
-    expect(host.querySelector('[role="status"]')?.textContent).toContain(words.opening.completedLabel);
+    expect(dock?.dataset.questTone).toBe("done");
+    expect(host.querySelector("[data-quest-check]")?.getAttribute("aria-label")).toBe(words.opening.completedLabel);
     expect(dock?.textContent).toContain(words.opening.completed.explore.line);
     expect(host.querySelector(".emissary-dock__action")).toBeNull();
     expect(
@@ -252,8 +252,10 @@ describe("AspectEmissaryDock", () => {
       ),
     );
     const dock = host.querySelector<HTMLElement>("[data-tutorial-dock='barracks']")!;
-    expect(dock.querySelector(".emissary-dock__title")?.textContent).toBe(`✓${words.opening.completed.barracks.title}`);
-    expect(dock.querySelector(".emissary-dock__line")?.textContent).toBe(words.opening.completed.barracks.line);
+    expect(dock.dataset.questTone).toBe("done");
+    expect(dock.textContent).toContain(words.opening.completed.barracks.title);
+    expect(dock.querySelector("[data-quest-objective]")?.textContent).toBe(words.opening.completed.barracks.line);
+    expect(dock.querySelector("[data-quest-check]")?.getAttribute("aria-label")).toBe(words.opening.completedLabel);
     expect(dock.querySelector(".emissary-dock__action")).toBeNull();
     act(() => okOf(dock)!.click());
     expect(onDismiss).toHaveBeenCalledTimes(1);
@@ -270,7 +272,7 @@ describe("AspectEmissaryDock", () => {
         />,
       ),
     );
-    expect(host.querySelector(".emissary-dock__title")?.textContent).toBe("Day ends in 30m");
+    expect(host.querySelector("[data-tutorial-dock]")?.textContent).toContain("Day ends in 30m");
   });
 
   it("never retires a lesson that is still showing", () => {

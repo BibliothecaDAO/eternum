@@ -82,6 +82,7 @@ export { type RankedWords, rankedText } from "@bibliothecadao/types";
 
 const LEFT = "left";
 const DAY = "Day";
+const BANE_BROKEN = "Broken";
 /** A day of the season against its last: "Day 10 of 14". */
 const dayOfSeason = (day: string, lastDay: string) => `${DAY} ${day} of ${lastDay}`;
 /** When the season ends, as a local day and clock time: "Season ends 31 Oct 21:40". */
@@ -808,17 +809,17 @@ const DAY_BANNER_WORDS = {
   today: "Today",
   quest: "Quest",
   reading: "Loading today's quest…",
-  collect: "Collect",
-  collecting: "Collecting…",
-  collected: "Collected",
-  collectAgain: "Collect again",
+  claim: "Claim",
+  claiming: "Claiming…",
+  claimed: "Claimed",
+  claimTwice: "Claim 2×",
   count: (progress: number, target: number, unit: QuestUnit) =>
     `${formatExact(progress)} of ${formatCount(target, unit)}`,
   beastBane: (percent: number) => `Site guards have ${formatExact(percent)}% strength during the bane`,
   staminaBane: (percent: number) => `Stamina regen is ${formatExact(percent)}% during the bane`,
   productionBane: (percent: number) => `Realm production is ${formatExact(percent)}% during the bane`,
   fraction: (progress: number, target: number) => `${formatShort(progress)}/${formatShort(target)}`,
-  questTitle: (name: string) => `Daily Quest: ${name}`,
+  fractionFull: (progress: number, target: number) => `${formatExact(progress)}/${formatExact(target)}`,
   undrawnTitle: "Today's quest",
   undrawnPill: "On 1st transaction",
   undrawnTag: "1st tx",
@@ -826,12 +827,12 @@ const DAY_BANNER_WORDS = {
   bane: "Bane",
   worldBaneKicker: "World Bane",
   teamBaneKicker: "Team Bane",
-  worldBaneTitle: (name: string) => `World Bane: ${name}`,
-  teamBaneTitle: (caster: string) => `Bane from ${caster}`,
-  beastChip: (percent: number) => `${formatExact(percent)}% Guard strength`,
-  staminaChip: (percent: number) => `${formatExact(percent)}% Stamina regen`,
-  productionChip: (percent: number) => `${formatExact(percent)}% Production`,
-  heightChip: `${DEEP} height paused`,
+  worldBaneTitle: (name: string) => `Bane: ${name}`,
+  teamBaneTitle: (caster: string) => `${caster} Bane`,
+  beastChip: (percent: number) => `${formatPercent((percent - 100) / 100, { signed: true })} Guard power`,
+  staminaChip: (percent: number) => `${formatPercent((percent - 100) / 100, { signed: true })} Stamina`,
+  productionChip: (percent: number) => `${formatPercent((percent - 100) / 100, { signed: true })} Production`,
+  heightChip: `No ${DEEP} height`,
   heightBane: `Your Aspect's hyperstructure gains no height in the ${DEEP} while the bane lasts`,
   baneFigures: {
     production: "production",
@@ -843,16 +844,12 @@ const DAY_BANNER_WORDS = {
     percent === undefined
       ? `${name} bane: ${figure} paused until broken or ${end}`
       : `${name}: ${figure} ${formatExact(percent)}% until broken or ${end}`,
-  baneProgress: (completed: number, required: number, left: string) =>
-    `${formatExact(completed)}/${formatExact(required)} · ${left}`,
-  baneProgressSpoken: (completed: number, required: number, left: string) =>
-    `${formatExact(completed)} of ${formatExact(required)} · ${left} left`,
-  baneLifted: "Bane lifted",
-  baneLiftedKicker: "Lifted",
-  yourPart: "Your part",
-  yourPartDone: "Your part done",
+  baneProgress: (completed: number, required: number) => `${formatExact(completed)}/${formatExact(required)}`,
+  baneProgressSpoken: (completed: number, required: number) => `${formatExact(completed)} of ${formatExact(required)}`,
+  baneLifted: BANE_BROKEN,
+  brokenTwice: `${BANE_BROKEN} · 2× reward`,
   twiceIfBroken: "2× reward if broken",
-  twiceUnlocked: "2× reward unlocked",
+  twiceTag: "2×",
   rewardAmount: (amount: number, resource: ResourcesIds) => `${formatAmount(amount)} ${resourceName(resource, false)}`,
   fragmentReward: ({ min, max }: { min: number; max: number }) =>
     min === max
@@ -870,13 +867,12 @@ const DAY_BANNER_WORDS = {
         ? `+${formatExact(min)}–${formatExact(max)}`
         : `Up to +${formatExact(max)}`,
   questFragmentDrip: (drip: { min: number; max: number }) => `${DAY_BANNER_WORDS.fragmentReward(drip)} / quest`,
-  collectAnyway: "Collect anyway",
   storageOverflow: ({ labor, essence }: { labor: number; essence: number }) => {
     const lost = [
-      labor > 0 ? `${formatAmount(labor)} ${resourceName(ResourcesIds.Labor, false)}` : null,
-      essence > 0 ? `${formatAmount(essence)} ${resourceName(ResourcesIds.Essence, false)}` : null,
+      labor > 0 ? `${formatExact(labor)} ${resourceName(ResourcesIds.Labor, false)}` : null,
+      essence > 0 ? `${formatExact(essence)} ${resourceName(ResourcesIds.Essence, false)}` : null,
     ].filter((part): part is string => part !== null);
-    return `Storage full: ${lost.join(" and ")} will be lost`;
+    return `Storage full: lose ${lost.join(" and ")}`;
   },
   summary: (objective: string, progress: number, target: number, labor: number) =>
     `${objective} · ${formatExact(progress)} of ${formatExact(target)} · +${formatExact(labor)} ${LABOR}`,
@@ -942,7 +938,7 @@ const OPENING_WORDS = {
     spire: (rules: OpeningRules) =>
       `In the ${layerName(1)}, guards are ${formatExact(rules.spireDepthFactor)}x stronger and camps refill your armies.`,
     quest: () => "Each day brings one quest. Finish it for Labor and Essence.",
-    "daily-quest": () => "Today's quest is done. Collect its Labor and Essence reward.",
+    "daily-quest": () => "Today's quest is done. Claim its Labor and Essence reward.",
     essence: () => "Essence buys permanent upgrades and lore for your Realm.",
     shop: (rules: OpeningRules) =>
       `Stamina returns ${formatRate(rules.staminaPerSecond)}. A full refill takes ${formatCount(rules.staminaRefillFragments, sharedWords.fragments)}, or save for ${sharedWords.ancientSeal}.`,
@@ -966,7 +962,7 @@ const OPENING_WORDS = {
     aspects: "Open Season to check standings.",
     spire: "Clear camps to reinforce armies.",
     quest: `Press ${DAY_BANNER_WORDS.quest} at the top to see what it asks.`,
-    "daily-quest": "Press the quest chip to collect.",
+    "daily-quest": "Press the quest chip to claim.",
     essence: "Open Research to learn a node.",
     shop: "Open Shop or wait for stamina.",
     relic: "Open your army to inspect relic slots.",
@@ -983,8 +979,8 @@ const OPENING_WORDS = {
     deploy: { title: "Army deployed", line: `It stands on the ${layerName(0)}.` },
     explore: { title: "Mist revealed", line: "Sites and Essence await." },
     oath: { title: "Oath chosen", line: "Your army's choice is made." },
-    "daily-quest": { title: "Reward collected", line: "Labor and Essence added." },
-    quest: { title: "Quest started", line: "Finish it, then collect the reward." },
+    "daily-quest": { title: "Reward claimed", line: "Labor and Essence added." },
+    quest: { title: "Quest started", line: "Finish it, then claim the reward." },
     essence: { title: "Research opened", line: "Learn any node marked ready." },
     "day-end": { title: "Day end noted", line: "Tap the Day pill anytime for Today." },
     bane: { title: "Bane checked", line: "Help your Aspect break it today." },
@@ -1955,8 +1951,8 @@ const DOORWAY_WORDS = {
 
 const SEASON_WORDS = {
   views: "Season views",
-  aspectRoster: (members: number) => `Your Aspect's top players · ${formatExact(members)} members`,
-  aspectTopPlayers: (aspect: string, members: number) => `${aspect}'s top players · ${formatExact(members)} members`,
+  aspectRoster: (members: number) => `Your Aspect · ${formatCount(members, COUNT_WORDS.player)}`,
+  aspectPlayers: (aspect: string, members: number) => `${aspect} · ${formatCount(members, COUNT_WORDS.player)}`,
   aspectRosterEmpty: (aspect: string) => `No Realms in ${aspect} yet.`,
   sitesCleared: "sites cleared",
   share: "Share",
@@ -1969,7 +1965,7 @@ const SEASON_WORDS = {
   playtest: "Playtest",
   allPlayers: "All",
   gloryLeaderboard: "Glory leaderboard",
-  globalTopPlayers: (members: number) => `Top players · ${formatExact(members)} members`,
+  globalRoster: (members: number) => `All Aspects · ${formatCount(members, COUNT_WORDS.player)}`,
   yourStanding: "Your standing",
   noRealmYet: "Create a Realm on Play to join an Aspect.",
   stageLine: (triumphs: string, height: number) => `Stage Triumphs: ${triumphs} (${formatExact(height)}/stage)`,
