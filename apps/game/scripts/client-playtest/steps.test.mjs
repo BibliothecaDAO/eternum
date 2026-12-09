@@ -12,15 +12,10 @@ import { MAP_LEAST_SHARE } from "./hud-layout.mjs";
 import { setViewport } from "./browser-session.mjs";
 import { HUD_MAP_LEAST_SHARE } from "../../src/tokens";
 import { words } from "../../src/ui/design-system/kit/words";
-import {
-  CLOSEST_CAMERA_DISTANCE,
-  FARTHEST_CAMERA_DISTANCE,
-  leftForHome,
-  openedTheFarPlace,
-  SPECTATOR_STEPS,
-  STEP_SETS,
-  equipSegments,
-} from "./steps.mjs";
+import { STEP_SETS } from "./steps.mjs";
+import { CLOSEST_CAMERA_DISTANCE, FARTHEST_CAMERA_DISTANCE } from "./steps/shared.mjs";
+import { leftForHome, openedTheFarPlace } from "./steps/lab.mjs";
+import { equipSegments, SPECTATOR_STEPS } from "./steps/play.mjs";
 
 const onTheMap = { scene: "map", rendered: "map", drawnMsAgo: 16, place: "Map", dialogs: [], pressed: [] };
 const verifyOf = (name) => SPECTATOR_STEPS.find((step) => step.name === name).verify;
