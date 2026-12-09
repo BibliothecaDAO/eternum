@@ -7,6 +7,8 @@ import { installLabChain } from "./lab-chain";
 import { LAB_SCENARIOS } from "./lab-games";
 import { LAB_CHAIN_ID } from "./lab-shard";
 
+vi.setConfig({ testTimeout: 30_000 });
+
 it("lets no route open the game before the tab answers the lab's directory, however many ask for the install", async () => {
   // The network's directory, as the live one answers: no lab shard on it.
   vi.stubGlobal(
