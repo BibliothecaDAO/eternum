@@ -34,6 +34,13 @@ from datetime import UTC, datetime
 HERE = os.path.dirname(os.path.abspath(__file__))
 RAW = os.path.join(os.getcwd(), "raw")
 PROFILES = "https://play.realms.party/api/profiles?accounts="
+SYNC_SCOPES = os.path.join(HERE, "..", "..", "..", "..", "contracts", "l3", "world-native", "schema", "client.gen.ts")
+
+
+def shared_models():
+    with open(SYNC_SCOPES) as f:
+        scopes = f.read().split("export const nativeSyncScopes = {", 1)[1].split("\n} as const", 1)[0]
+    return sorted(re.findall(r'"(\w+)": "shared"', scopes))
 
 
 def pace(seconds):
@@ -86,7 +93,7 @@ def pull(base="https://herald.realms.party", game=1):
         except urllib.error.HTTPError as error:
             ranks[day] = {"error": error.code}
     save(folder, "day-ranks.json", ranks)
-    save(folder, "rules.json", get(f"{base}/games/{game}/snapshot"))
+    save(folder, "rules.json", get(f"{base}/games/{game}/snapshot?models={','.join(shared_models())}"))
     players = sorted(
         {
             i["value"]["owner"]

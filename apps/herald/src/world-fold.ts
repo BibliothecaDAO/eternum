@@ -354,6 +354,11 @@ export class WorldFold {
     return persistentModelNames(this.registry).reduce((total, model) => total + this.materializedRows(model).size, 0);
   }
 
+  public gameRowCount(model: string, gameId: string): number {
+    const games = this.entityIdsByGameByModel.get(model);
+    return games ? (games.get(BigInt(gameId).toString())?.size ?? 0) : (this.rowsByModel.get(model)?.size ?? 0);
+  }
+
   public modelRows(model: string): FoldRow[] {
     return [...this.materializedRows(model).entries()]
       .map(([key, row]) => ({ key, value: asJsonRecord({ ...row.key, ...row.value }) }))
