@@ -20,9 +20,16 @@ const dollars = new Intl.NumberFormat(NUMBER_LOCALE, { style: "currency", curren
  */
 export const formatAmount = (value: number | undefined): string => {
   if (value === undefined) return sharedWords.unknown;
-  if (value !== 0 && Math.abs(value) < 1) return value < 0 ? "-<1" : "<1";
+  if (isUnderUnit(value)) return underUnit(value);
   return Math.abs(value) < 10_000 ? exact.format(value) : compact.format(value);
 };
+
+export const formatFullAmount = (value: number | undefined): string => {
+  if (value === undefined) return sharedWords.unknown;
+  return isUnderUnit(value) ? underUnit(value) : exact.format(value);
+};
+const isUnderUnit = (value: number) => value !== 0 && Math.abs(value) < 1;
+const underUnit = (value: number) => (value < 0 ? "-<1" : "<1");
 
 /**
  * A whole count, exact at any size ("10,000 wheat held", "12 donkeys"), a bigint past Number's range included: it rounds

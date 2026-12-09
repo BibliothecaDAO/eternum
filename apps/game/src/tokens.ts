@@ -478,9 +478,8 @@ export const HUD_SHEET = {
   good: "#66ddab",
   bad: "#ff7b6b",
   bane: "#ff7b6b",
-  "standing-collected": HUD_COLORS.gold,
-  "standing-bane-held": "#4c7dff",
-  "standing-bane-broken": "#38c8f0",
+  "standing-claimed": HUD_COLORS.gold,
+  "standing-bane-held": "#ff9a3c",
   poison: "#9be64c",
   warn: "#f0b35a",
   /** Troop tiers, as channels: T1 blue, T2 green, T3 purple. */
@@ -511,6 +510,7 @@ export const HUD_SHEET = {
 export const HUD_DERIVED = {
   line: "rgb(var(--hud-accent) / 0.2)",
   "line-top": "rgb(var(--hud-rim) / 0.28)",
+  "standing-quest": "rgb(var(--hud-rim))",
   "line-bottom": "rgb(var(--hud-accent) / 0.12)",
   "line-strong": "rgb(var(--hud-accent) / 0.5)",
   divider: "rgb(var(--hud-accent) / 0.14)",

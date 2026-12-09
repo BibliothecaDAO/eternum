@@ -59,7 +59,6 @@ import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import {
   nativeBaneConstants as baneRules,
   nativeOathConstants as oathRules,
-  nativeQuestConstants as questRules,
   nativeResearchConstants as researchRules,
   nativeRuleConstants as rules,
 } from "../../../../contracts/l3/world-native/schema/balance.gen.ts";
@@ -1658,16 +1657,16 @@ const DAILY_QUEST_STEPS = [
         () =>
           browser.read(`JSON.stringify((() => {
         const panel = document.querySelector('[data-daily-quest]');
-        return { text: panel?.textContent, collect: [...(panel?.querySelectorAll('button') ?? [])].some(b => b.textContent === 'Collect' && !b.disabled) };
+        return { text: panel?.textContent, collect: [...(panel?.querySelectorAll('button') ?? [])].some(b => b.textContent === ${JSON.stringify(wordAt("dayBanner.claim"))} && !b.disabled) };
       })())`),
         (value) => value.collect,
         PLAYABLE_WAIT_MS,
       );
       const before = extraScreenshot("quest-ready");
       if (!ready?.collect) return { ready, before };
-      browser.click("Collect");
+      browser.click(wordAt("dayBanner.claim"));
       const collected = await readUntil(
-        () => browser.read(`Boolean(document.querySelector('[data-daily-quest] [aria-label="Collected"]'))`),
+        () => browser.read(`Boolean(document.querySelector('[data-daily-quest] [data-quest-check]'))`),
         Boolean,
         PLAYABLE_WAIT_MS,
       );
@@ -1694,43 +1693,37 @@ const DAILY_QUEST_STEPS = [
         balanceChange(sent, ResourcesIds.Labor) === BigInt(receipt.amount) &&
         balanceChange(sent, ResourcesIds.Essence) === BigInt(receipt.essence)
         ? completed(played)
-        : failed("Collect must send the exact home/day and display its confirmed reward receipt", played);
+        : failed("Claim must send the exact home/day and display its confirmed reward receipt", played);
     },
   },
 ];
 
-const CULL = sharedWords.quests[questRules.CULL].name;
-const STAND = sharedWords.quests[questRules.STAND].name;
 const ASH_FALL = sharedWords.baneNames[baneRules.ASH_FALL];
 
 const BANE_COLLECTIONS = {
   world: {
-    button: "Collect",
+    button: wordAt("dayBanner.claim"),
     receipts: ["LaborGrant"],
-    quest: CULL,
     count: "2,500 of 2,500",
-    head: wordTemplateAt("dayBanner.worldBaneTitle", [ASH_FALL]),
+    head: ASH_FALL,
   },
   again: {
-    button: wordAt("dayBanner.collectAgain"),
+    button: wordAt("dayBanner.claimTwice"),
     receipts: ["BaneGrant"],
-    quest: CULL,
     count: "2,500 of 2,500",
-    head: wordTemplateAt("dayBanner.worldBaneTitle", [ASH_FALL]),
+    head: ASH_FALL,
   },
   late: {
-    button: "Collect",
+    button: wordAt("dayBanner.claim"),
     receipts: ["LaborGrant", "BaneGrant"],
-    quest: CULL,
     count: "2,500 of 2,500",
-    head: wordTemplateAt("dayBanner.worldBaneTitle", [ASH_FALL]),
+    head: ASH_FALL,
   },
   team: {
-    button: "Collect",
+    button: wordAt("dayBanner.claim"),
     receipts: ["LaborGrant"],
-    quest: STAND,
     count: "3 of 3",
-    head: wordTemplateAt("dayBanner.teamBaneTitle", ["Prowess"]),
+    head: "Prowess",
   },
 };
 
@@ -1755,7 +1748,7 @@ const baneCollectionSteps = (expected) => [
       if (!ready?.collect) return { ready, before };
       browser.click(expected.button);
       const collected = await readUntil(
-        () => browser.read(`Boolean(document.querySelector('[data-daily-quest] [aria-label="Collected"]'))`),
+        () => browser.read(`Boolean(document.querySelector('[data-daily-quest] [data-quest-check]'))`),
         Boolean,
         PLAYABLE_WAIT_MS,
       );
@@ -1773,7 +1766,7 @@ const baneCollectionSteps = (expected) => [
         played.ready?.collect &&
         played.collected &&
         played.grants?.length === 1 &&
-        [expected.quest, expected.count, expected.head].every((text) => played.ready.text?.includes(text)) &&
+        [expected.count, expected.head].every((text) => played.ready.text?.includes(text)) &&
         Number(sent.command.fields.home) === 7 &&
         Number(sent.command.fields.day) === 1 &&
         receipts.length === expected.receipts.length &&
@@ -1792,7 +1785,7 @@ const baneCollectionSteps = (expected) => [
           receipts.reduce((sum, { value }) => sum + BigInt(value.essence), 0n);
       return exact
         ? completed(played)
-        : failed("Bane collection must name the recorded quest and credit each exact receipt once", played);
+        : failed("Bane collection must name the bane and its count and credit each exact receipt once", played);
     },
   },
 ];

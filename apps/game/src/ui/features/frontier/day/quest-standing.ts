@@ -1,4 +1,5 @@
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
+import { QUEST_TONES, type QuestTone } from "@/ui/design-system/kit/quest-panel";
 import { baneBroken, type BaneDay } from "@bibliothecadao/eternum";
 import type { CSSProperties } from "react";
 
@@ -16,19 +17,19 @@ export type QuestStanding =
 type StandingBadge = "count" | "quorum" | IconMeaning;
 
 interface StandingLook {
-  colour: string | null;
+  tone: QuestTone;
   badge: StandingBadge;
   waits: boolean;
 }
 
 export const QUEST_STANDINGS = {
-  running: { colour: null, badge: "count", waits: false },
-  completed: { colour: "var(--hud-good)", badge: "check", waits: true },
-  collected: { colour: "var(--hud-standing-collected)", badge: "check", waits: false },
-  bane: { colour: "var(--hud-bane)", badge: "count", waits: false },
-  "bane-held": { colour: "var(--hud-standing-bane-held)", badge: "quorum", waits: false },
-  "bane-broken": { colour: "var(--hud-standing-bane-broken)", badge: "chest", waits: true },
-  "bane-collected": { colour: "var(--hud-standing-collected)", badge: "check", waits: false },
+  running: { tone: "quest", badge: "count", waits: false },
+  completed: { tone: "done", badge: "check", waits: true },
+  collected: { tone: "claimed", badge: "check", waits: false },
+  bane: { tone: "bane", badge: "count", waits: false },
+  "bane-held": { tone: "bane-held", badge: "quorum", waits: false },
+  "bane-broken": { tone: "bane-broken", badge: "chest", waits: true },
+  "bane-collected": { tone: "claimed", badge: "check", waits: false },
 } as const satisfies Record<QuestStanding, StandingLook>;
 
 export function questStanding(reading: { state: QuestState; bane: BaneDay | null }, now: number): QuestStanding {
@@ -40,7 +41,5 @@ export function questStanding(reading: { state: QuestState; bane: BaneDay | null
   return reading.state === "collected" ? "bane-collected" : "bane-broken";
 }
 
-export const standingStyle = (standing: QuestStanding): CSSProperties | undefined => {
-  const { colour } = QUEST_STANDINGS[standing];
-  return colour ? ({ "--standing": colour } as CSSProperties) : undefined;
-};
+export const standingStyle = (standing: QuestStanding): CSSProperties =>
+  ({ "--standing": QUEST_TONES[QUEST_STANDINGS[standing].tone] }) as CSSProperties;

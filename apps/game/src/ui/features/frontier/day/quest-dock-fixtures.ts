@@ -41,8 +41,8 @@ const ashFall: BaneStanding = {
   painting: "bane-ash-fall",
   sender: null,
   broken: false,
-  standing: words.dayBanner.baneProgress(4, 12, "5h"),
-  spoken: words.dayBanner.baneProgressSpoken(4, 12, "5h"),
+  standing: words.dayBanner.baneProgress(4, 12),
+  spoken: words.dayBanner.baneProgressSpoken(4, 12),
 };
 
 const ashFallLifted: BaneStanding = {
@@ -67,13 +67,13 @@ const altarCurse: BaneStanding = {
   painting: "bane-altar-curse",
   sender: 3,
   broken: false,
-  standing: words.dayBanner.baneProgress(4, 12, "5h"),
-  spoken: words.dayBanner.baneProgressSpoken(4, 12, "5h"),
+  standing: words.dayBanner.baneProgress(4, 12),
+  spoken: words.dayBanner.baneProgressSpoken(4, 12),
 };
 
 export const QUEST_DOCK_CASES = {
   "Quest running": { ...base, quest: camps, reading: { progress: 1, target: 2, reward, state: "running" } },
-  "Quest done, Collect waits": {
+  "Quest done, Claim waits": {
     ...base,
     standing: "completed",
     quest: camps,
@@ -103,7 +103,7 @@ export const QUEST_DOCK_CASES = {
       state: "done",
     },
   },
-  "Quest collected": {
+  "Quest claimed": {
     ...base,
     standing: "collected",
     quest: camps,
@@ -132,8 +132,8 @@ export const QUEST_DOCK_CASES = {
     reading: { progress: 6_000, target: 6_000, reward, state: "collected" },
     bane: {
       ...ashFall,
-      standing: words.dayBanner.baneProgress(1, 2, "11h"),
-      spoken: words.dayBanner.baneProgressSpoken(1, 2, "11h"),
+      standing: words.dayBanner.baneProgress(1, 2),
+      spoken: words.dayBanner.baneProgressSpoken(1, 2),
     },
   },
   "World bane broken, reward waits": {

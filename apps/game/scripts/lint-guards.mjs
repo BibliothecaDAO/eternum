@@ -158,6 +158,23 @@ const CHOSEN_IS_THE_KIT_PICK = [
   },
 ];
 
+const QUEST_PANEL_IS_THE_KIT = [
+  {
+    selector:
+      "JSXAttribute[name.name='className'] :matches(Literal[value=/stamp|claim/i], TemplateElement[value.raw=/stamp|claim/i])",
+    message: "A claim or a stamp is the kit's: HudQuestClaim or HudQuestDone, never a class of its own.",
+  },
+  {
+    selector: ":matches(Literal[value=/(^|\\s)ui-quest/], TemplateElement[value.raw=/(^|\\s)ui-quest/])",
+    message: "A quest, bane, lesson or Triumph card is HudQuestPanel and its parts, never the kit's classes by hand.",
+  },
+  {
+    selector:
+      "MemberExpression[object.name=/^(DAY_BANNER_WORDS|WORDS)$/][property.name=/^(claim|claiming|claimed|claimTwice)$/]",
+    message: "Claim and Claimed are said by HudQuestClaim and HudQuestDone alone.",
+  },
+];
+
 // An element that says it is chosen (aria-pressed, aria-selected, data-selected) is drawn chosen by the kit: `ui-pick`, or
 // one of the kit's own chosen forms (`ui-row`, `ui-tab`…), written on the element itself. A border or fill of its own
 // left four pickers on their own looks after the kit's one was made (review, 31 October: a guard slot, a resource card,
@@ -351,6 +368,7 @@ const eslint = new ESLint({
           ...CHOSEN_STATE_IS_THE_KIT,
           ...CHOSEN_LOOK_IS_THE_KIT,
           ...PRICE_IS_HUD_PRICE,
+          ...QUEST_PANEL_IS_THE_KIT,
         ],
       },
     },

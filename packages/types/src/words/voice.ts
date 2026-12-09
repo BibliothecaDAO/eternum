@@ -137,7 +137,8 @@ export const PLAIN_WORDS: readonly PlainWord[] = [
   { concept: "Use a relic", word: "Use" },
   { concept: "Reroll an Oath card", word: "Reroll" },
   { concept: "Skip an Oath pick", word: "Skip" },
-  { concept: "Collect rewards or arrivals", word: "Collect" },
+  { concept: "Claim a quest or bane reward", word: "Claim" },
+  { concept: "Collect arrivals and other rewards", word: "Collect" },
   { concept: "Take a site or structure", word: "Take" },
   { concept: "Save a player name", word: "Save" },
   { concept: "Resource storage", word: "Storage / Resources" },
@@ -254,13 +255,6 @@ export const BANNED_WORDS: readonly BannedWord[] = [
     pattern: /\b(?:travel(?:ed|ing|led|ling)?|march(?:ed|ing)?)\b/i,
     bad: "Travel blocked",
     good: "Cannot move",
-  },
-  {
-    banned: "claim",
-    use: "collect / take / save",
-    pattern: /\bclaim(?:ed|ing|s)?\b/i,
-    bad: "Claim name",
-    good: "Save name",
   },
   {
     banned: "build order",

@@ -90,9 +90,9 @@ const collect = (word, standing) => ({
 
 const FLOWS = {
   "bane-blood-moon": [{ ...QUEST_CARD, standing: "bane" }],
-  quest: [{ ...QUEST_CARD, standing: "completed" }, collect("collect", "collected")],
+  quest: [{ ...QUEST_CARD, standing: "completed" }, collect("claim", "collected")],
   "bane-world": [{ ...QUEST_CARD, standing: "bane-held" }],
-  "bane-again": [{ ...QUEST_CARD, standing: "bane-broken" }, collect("collectAgain", "bane-collected")],
+  "bane-again": [{ ...QUEST_CARD, standing: "bane-broken" }, collect("claimTwice", "bane-collected")],
   "bane-team": [{ ...QUEST_CARD, standing: "bane-held" }],
   shop: [
     ...OPEN_SHOP,
