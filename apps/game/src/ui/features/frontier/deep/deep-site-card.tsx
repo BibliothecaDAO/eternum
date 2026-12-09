@@ -7,7 +7,7 @@ import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
-import type { SentCommand } from "@/sync/action-outcome";
+import { untilApplied, type SentCommand } from "@/sync/action-outcome";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useWorldSpatialTiles } from "@/hooks/use-world-spatial-tiles";
 import { usePlayerNames } from "@/hooks/use-player-profile";
@@ -15,7 +15,7 @@ import { requestOrderAt } from "@/three/scenes/worldmap-order-request";
 import { words } from "@/ui/design-system/kit/words";
 import { staminaShortfall } from "@/ui/design-system/kit/reasons";
 import { toast } from "@/ui/features/event-feed/notify";
-import { survivorsToGuard } from "@/ui/features/military/battle/fight-forecast";
+import { survivorsOfCapture } from "@/ui/features/military/battle/fight-forecast";
 import {
   armyOaths,
   getBlockTimestamp,
@@ -57,6 +57,7 @@ import { STAMINA_MODELS } from "@bibliothecadao/eternum/troop-stamina";
 import { usePickArmy } from "../army/army-opens";
 import {
   activeGuardRelics,
+  guardTheTake,
   plainTransferBody,
   readArmyTransferLoadout,
   readGuardTransferLoadout,
@@ -163,23 +164,36 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
     );
   const guardsAfterTake =
     selected && adjacent && !block && !dayBlock && !guards
-      ? survivorsGuardingTheTake(setup.store, game_id, site, selected, now)
-      : 0;
+      ? takeGuard(setup.store, game_id, site, selected, now)
+      : undefined;
+  const guardWholeArmy = () => {
+    const army = readArmyBody(setup.store, game_id, userId!, getBlockTimestamp().currentDefaultTick);
+    const { expectation } = guardTheTake(army);
+    return setup.systemCalls.explorer_guard_swap({
+      signer: account.account!,
+      from_explorer_id: userId!,
+      to_structure_id: safeInteger(site.id),
+      to_structure_direction: getDirectionBetweenAdjacentHexes(selected!.armyTile, {
+        col: site.position.x,
+        row: site.position.y,
+      })!,
+      to_guard_slot: freeGuardSlot([])!,
+      count: multiplyByPrecision(army.count),
+      ...expectation,
+    });
+  };
   const takeAndGuard = () =>
-    send("attack", () =>
-      setup.systemCalls.attack_explorer_vs_guard_and_garrison({
-        signer: account.account!,
-        explorer_id: userId!,
-        structure_id: safeInteger(site.id),
-        structure_direction: getDirectionBetweenAdjacentHexes(selected!.armyTile, {
-          col: site.position.x,
-          row: site.position.y,
-        })!,
-        to_guard_slot: freeGuardSlot([])!,
-        count: multiplyByPrecision(guardsAfterTake),
-      }),
-    );
-  const act = (guarding: boolean) => (guarding && guardsAfterTake > 0 ? takeAndGuard() : attack());
+    send("attack", async () => {
+      await untilApplied(
+        setup.systemCalls.attack_explorer_vs_guard({
+          signer: account.account!,
+          explorer_id: userId!,
+          structure_id: safeInteger(site.id),
+        }),
+      );
+      return guardWholeArmy();
+    });
+  const act = (guarding: boolean) => (guarding && guardsAfterTake ? takeAndGuard() : attack());
   const move: DeepOrder | undefined = approach
     ? {
         kind: "move",
@@ -207,7 +221,7 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
               kind: "attack",
               verb: defended(site) ? "attack" : "take",
               stamina: need || undefined,
-              guardSurvivors: guardsAfterTake > 0 ? guardsAfterTake : undefined,
+              guard: guardsAfterTake,
               busy,
               onAct: act,
             }
@@ -231,11 +245,8 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
     ) => {
       const clock = getBlockTimestamp().currentDefaultTick;
       const currentSite = readDeepSite(setup.store, clock, site.id, game_id);
-      const latestArmy = setup.store.get("ExplorerTroops", { game_id, explorer_id: armyId });
-      const resolved = latestArmy ? currentArmy(setup.store, latestArmy, clock) : undefined;
-      const count = Number(resolved?.troops.count ?? 0n) / RESOURCE_PRECISION;
-      const loadout = count > 0 ? readArmyTransferLoadout(setup.store, game_id, armyId, clock) : null;
-      const army = { ...plainTransferBody("army", count), ...loadout };
+      const army = readArmyBody(setup.store, game_id, armyId, clock);
+      const { count } = army;
       const holder = currentSite?.garrisons.find((each) => each.slot === targetSlot);
       const own = holder?.home === selected.army.owner;
       const slot = {
@@ -252,7 +263,7 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
         most,
         lastGuard: currentSite?.garrisons.length === 1,
         waiting: army.waiting === true,
-        known: loadout !== null && Boolean(currentSite) && (!holder || own),
+        known: army.known && Boolean(currentSite) && (!holder || own),
         taken: Boolean(holder && !own),
         armyLabel:
           count > 0
@@ -398,20 +409,20 @@ function freeGuardSlot(garrisons: Site["garrisons"]): number | undefined {
   ).find((slot) => !taken.has(slot));
 }
 
-function survivorsGuardingTheTake(
-  store: NativeFactStore,
-  game_id: number,
-  site: Site,
-  selected: NonNullable<Selected>,
-  now: number,
-): number {
-  const forecast = forecastAttack(
-    store,
-    { game_id, entity_id: selected.army.explorer_id },
-    { game_id, entity_id: site.id },
-    now,
-  );
-  return survivorsToGuard(forecast, slotCap(store, game_id, selected.army.owner, selected.army.troops.tier));
+function takeGuard(store: NativeFactStore, game_id: number, site: Site, selected: NonNullable<Selected>, now: number) {
+  const explorer_id = selected.army.explorer_id;
+  const forecast = forecastAttack(store, { game_id, entity_id: explorer_id }, { game_id, entity_id: site.id }, now);
+  const survivors = survivorsOfCapture(forecast);
+  if (survivors <= 0) return undefined;
+  return guardTheTake({ ...readArmyBody(store, game_id, safeInteger(explorer_id), now), count: survivors }).guard;
+}
+
+function readArmyBody(store: NativeFactStore, game_id: number, explorer_id: number, clock: number) {
+  const latest = store.get("ExplorerTroops", { game_id, explorer_id });
+  const resolved = latest ? currentArmy(store, latest, clock) : undefined;
+  const count = Number(resolved?.troops.count ?? 0n) / RESOURCE_PRECISION;
+  const read = count > 0 ? readArmyTransferLoadout(store, game_id, explorer_id, clock) : null;
+  return { ...plainTransferBody("army", count), ...read, known: read !== null };
 }
 
 function siteRates(store: NativeFactStore, game_id: number, site: Site, selected: Selected): DeepRates | null {
