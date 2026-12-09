@@ -1649,6 +1649,7 @@ const FRAGMENTS_PAGE_WORDS = {
     transaction_used: `That payment already bought ${sharedWords.fragments.other}.`,
     unknown_quote: "This price expired. Choose again.",
     swap_returned: "This payment did not go through. Anything sent goes back to your wallet.",
+    no_shop_outside_a_frontier_game: `You can only buy ${sharedWords.fragments.other} in the current season after you settle a ${REALM} there.`,
     ...SHOP_WORDS.refused,
   },
 } as const;

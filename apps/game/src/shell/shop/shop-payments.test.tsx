@@ -1294,4 +1294,18 @@ describe("Layerswap checkout", () => {
     expect(wallet.asked).toEqual([]);
     expect(onPaid).not.toHaveBeenCalled();
   });
+  it("says the shop sells nothing in this game, not that the price failed, when the shop refuses the game", async () => {
+    vi.spyOn(identityClient, "quoteLayerswapPayment").mockRejectedValue(
+      new IdentityRequestError(404, "no_shop_outside_a_frontier_game"),
+    );
+    const wallet = switchingProvider({});
+    const { host, onPaid } = await payThroughLayerswap(privyEthereumWallet(wallet.provider));
+
+    await vi.waitFor(() =>
+      expect(host.textContent).toContain(words.fragmentsPage.refused.no_shop_outside_a_frontier_game),
+    );
+    expect(host.textContent).not.toContain(words.fragmentsPage.checkoutFailed.price);
+    expect(wallet.asked).toEqual([]);
+    expect(onPaid).not.toHaveBeenCalled();
+  });
 });

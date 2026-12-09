@@ -1490,6 +1490,27 @@ it("keeps every Buy button rendered (disabled) with inline off-season notice and
   expect(phonePage.querySelectorAll(DIRECT_CARDS)).toHaveLength(2 + REPEATABLE_SHOP_PACKS.length);
 });
 
+it("sells nothing into a practice game its link names: every Buy disabled, the shop's reason shown, no price asked", async () => {
+  setViewportWidth(1440);
+  installWallet("argentX", { account: WALLET });
+  directoryGames.games = [LIVE_GAME, { ...LIVE_GAME, game_id: 5, name: "testnet-1795248000" }];
+  const price = vi.spyOn(identityClient, "priceFragments");
+  const page = await mount(`/shop?chain=${GAME.chainId}&game=5`);
+
+  expect(page.querySelector("[data-shop-sells-nothing]")?.textContent).toBe(
+    words.fragmentsPage.refused.no_shop_outside_a_frontier_game,
+  );
+  expect(page.querySelector("[data-shop-offseason]")).toBeNull();
+  const buttons = [...page.querySelectorAll<HTMLButtonElement>('[data-offer-buy^="fragments:"]')];
+  expect(buttons).toHaveLength(3);
+  expect(buttons.every((button) => button.disabled)).toBe(true);
+  expect(price).not.toHaveBeenCalled();
+
+  const seasonPage = await mount(`/shop?chain=${GAME.chainId}&game=${GAME.gameId}`);
+  expect(seasonPage.querySelector("[data-shop-sells-nothing]")).toBeNull();
+  expect(seasonPage.querySelector<HTMLButtonElement>('[data-offer-buy="fragments:100"]')!.disabled).toBe(false);
+});
+
 it("closes the drawer from its header on every step, and once the wallet is asked shows the payment pending, never a second Pay", async () => {
   setViewportWidth(1440);
   paymentMethods.read = {
