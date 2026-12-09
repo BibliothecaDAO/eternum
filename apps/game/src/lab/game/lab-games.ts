@@ -67,6 +67,7 @@ import { upkeepScenario } from "../../testing/frontier/upkeep-scenario";
 import { visitScenario } from "./visit-scenario";
 import { wonderSkinScenario } from "./wonder-skin-scenario";
 import { devconSkinScenario, goldenDevconSkinScenario } from "./devcon-skin-scenario";
+import { starknetSkinScenario } from "./starknet-skin-scenario";
 
 const SEASON_PLAYERS = 512;
 const BANE_LIFTS_AFTER_SECONDS = 45;
@@ -149,6 +150,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "wonder-skin": wonderSkinScenario,
   "devcon-skin": devconSkinScenario,
   "devcon-golden-skin": goldenDevconSkinScenario,
+  "starknet-skin": starknetSkinScenario,
   actions: actionsScenario,
   scouts: scoutsScenario,
   town: townScenario,

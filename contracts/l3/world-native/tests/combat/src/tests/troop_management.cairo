@@ -329,7 +329,10 @@ fn realm_skins_take_only_a_family_the_realm_holds() {
     assert_terminal_rejection(
         d, Command::SetRealmSkin(SetRealmSkin { entity_id: realm, family: GOLDEN_DEVCON_REALM_SKIN }), NOW,
     );
-    assert_terminal_rejection(d, Command::SetRealmSkin(SetRealmSkin { entity_id: realm, family: 6 }), NOW);
+    assert_terminal_rejection(
+        d, Command::SetRealmSkin(SetRealmSkin { entity_id: realm, family: STARKNET_WALLET_REALM_SKIN }), NOW,
+    );
+    assert_terminal_rejection(d, Command::SetRealmSkin(SetRealmSkin { entity_id: realm, family: 7 }), NOW);
     record.metadata.has_wonder = false;
     set_realm_fixture(d, keys, record);
     assert_terminal_rejection(
@@ -395,6 +398,26 @@ fn devcon_holders_can_equip_only_the_devcon_skins_they_hold_on_prod() {
 }
 
 #[test]
+fn only_an_owner_whose_account_holds_the_starknet_wallet_credit_wears_the_proof_dome() {
+    let (d, home, _, _) = setup();
+    let names = INamesDispatcher { contract_address: d.games };
+    let realm = home.entity_id;
+    let owner = IStructureOperationsDispatcher { contract_address: d.games }.structure(home).unwrap().owner;
+    let wear = Command::SetRealmSkin(SetRealmSkin { entity_id: realm, family: STARKNET_WALLET_REALM_SKIN });
+    let credit = |account: starknet::ContractAddress| {
+        let id = crate::logic::fragments::starknet_wallet_credit_id(account);
+        set_fixture(
+            d.games, selector!("entry"), selector!("fragment_credits"), array![3, id].span(), Some((account, 100_u128)),
+        );
+    };
+    credit(0x123.try_into().unwrap());
+    assert_terminal_rejection(d, wear, NOW);
+    credit(owner);
+    assert!(execute(d, wear, NOW));
+    assert_eq!(names.realm_skin(home).family, STARKNET_WALLET_REALM_SKIN);
+}
+
+#[test]
 fn dev_mode_game_unlocks_every_known_realm_skin_and_rejects_unknown_families() {
     let (d, _, _, _) = setup();
     let mut params = super::play_fixture::fixture_params('dev-skins');
@@ -414,7 +437,7 @@ fn dev_mode_game_unlocks_every_known_realm_skin_and_rejects_unknown_families() {
     set_fixture(d.games, selector!("settlements"), selector!("home_aspects"), keys, 2_u8);
     for family in array![
         BASE_REALM_SKIN, SEASON_ONE_REALM_SKIN, WONDER_REALM_SKIN, DEVCON_REALM_SKIN, GOLDEN_DEVCON_REALM_SKIN,
-        DEFAULT_REALM_SKIN,
+        STARKNET_WALLET_REALM_SKIN, DEFAULT_REALM_SKIN,
     ] {
         assert!(
             super::resource_commands::execute_in_game(
@@ -425,7 +448,7 @@ fn dev_mode_game_unlocks_every_known_realm_skin_and_rejects_unknown_families() {
     }
     assert!(
         !super::resource_commands::execute_in_game(
-            d, game_id, Command::SetRealmSkin(SetRealmSkin { entity_id: realm, family: 6 }), NOW,
+            d, game_id, Command::SetRealmSkin(SetRealmSkin { entity_id: realm, family: 7 }), NOW,
         ),
     );
     assert_eq!(names.realm_skin(home).family, DEFAULT_REALM_SKIN);
@@ -434,19 +457,26 @@ fn dev_mode_game_unlocks_every_known_realm_skin_and_rejects_unknown_families() {
 #[test]
 fn realm_skin_holds_match_the_client_vectors() {
     let data = read_txt(@FileTrait::new("../fixtures/realm-skin-holds.txt"));
-    assert_eq!(data.len(), 3584);
+    assert_eq!(data.len(), 9216);
     let mut fields = data.span();
     while !fields.is_empty() {
         let (
-            seal, aspect, wonder, devcon, golden_devcon, dev_unlocked, family, held,
-        ): (u8, u8, u8, u8, u8, u8, u8, u8) =
+            seal, aspect, wonder, devcon, golden_devcon, starknet, dev_unlocked, family, held,
+        ): (u8, u8, u8, u8, u8, u8, u8, u8, u8) =
             Serde::deserialize(
             ref fields,
         )
             .unwrap();
         assert_eq!(
             crate::names::holds_realm_skin(
-                seal == 1, aspect, wonder == 1, devcon == 1, golden_devcon == 1, dev_unlocked == 1, family,
+                seal == 1,
+                aspect,
+                wonder == 1,
+                devcon == 1,
+                golden_devcon == 1,
+                starknet == 1,
+                dev_unlocked == 1,
+                family,
             ),
             held == 1,
         );

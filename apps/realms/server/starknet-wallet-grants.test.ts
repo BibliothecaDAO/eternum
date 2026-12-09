@@ -1,0 +1,56 @@
+import { expect, it, vi } from "vitest";
+
+import { grantStarknetWallets, type StarknetWalletGrantWorld } from "./starknet-wallet-grants";
+import { createTestD1 } from "./test-d1";
+import { migrationStatements } from "./workerd-harness";
+
+const GAME = { chainId: "0x1", gameId: 7 };
+
+const setup = async () => {
+  const db = createTestD1();
+  await db.batch(migrationStatements().map((sql) => db.prepare(sql)));
+  const account = (realmsId: string, address: string | null, createdAt: number) =>
+    db
+      .prepare(
+        `INSERT INTO "user" ("id", "name", "email", "emailVerified", "createdAt", "updatedAt", "realmsId", "address")
+         VALUES (?1, ?1, ?1 || '@realms.test', 1, ?3, 1, ?1, ?2)`,
+      )
+      .bind(realmsId, address, createdAt);
+  const linked = (realmsId: string, wallet: string, replacedAt: number | null) =>
+    db
+      .prepare(`INSERT INTO wallet_link_history (account, wallet, linked_at, replaced_at) VALUES (?1, ?2, 1, ?3)`)
+      .bind(realmsId, wallet, replacedAt);
+  await db.batch([
+    account("0xa1", "0xw1", 1),
+    linked("0xa1", "0xw1", null),
+    account("0xb2", null, 2),
+    account("0xc3", "0xw2", 3),
+    linked("0xd4", "0xw2", 5),
+    linked("0xc3", "0xW2", null),
+  ]);
+  const grant = vi.fn(async (_grant: unknown) => Response.json({ id: "0x1", account: "0x123", amount: 100 }));
+  const world: StarknetWalletGrantWorld = { db, openGames: async () => [GAME], grant, now: () => 1_800_000_000 };
+  return { db, grant, world };
+};
+
+it("grants each account with a payout wallet once per game, never a wallet another account held, and keeps the receipt", async () => {
+  const { db, grant, world } = await setup();
+  await grantStarknetWallets(world);
+  await grantStarknetWallets(world);
+  expect(grant.mock.calls).toEqual([[{ ...GAME, realmsId: "0xa1" }]]);
+  const receipts = await db
+    .prepare(`SELECT "id", "realms_id" AS "realmsId", "kind", "amount", "status" FROM "operator_credits"`)
+    .all();
+  expect(receipts.results).toEqual([
+    { id: "starknet-wallet:0xa1", realmsId: "0xa1", kind: "fragments", amount: 100, status: "done" },
+  ]);
+});
+
+it("keeps an account the relay refused for the next run", async () => {
+  const { grant, world } = await setup();
+  grant.mockResolvedValueOnce(Response.json({ error: "value_service_unavailable" }, { status: 503 }));
+  await grantStarknetWallets(world);
+  await grantStarknetWallets(world);
+  await grantStarknetWallets(world);
+  expect(grant.mock.calls).toEqual([[{ ...GAME, realmsId: "0xa1" }], [{ ...GAME, realmsId: "0xa1" }]]);
+});

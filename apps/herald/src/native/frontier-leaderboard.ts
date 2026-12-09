@@ -10,7 +10,7 @@ import type { FoldRow } from "../types";
 import { address, gameRows, integer, number, record, required, type Row } from "./values";
 import { frontierRewardOf } from "./frontier-rewards";
 import { equippedRealmSkin } from "./read-models";
-import { sealHolders } from "./seal-holders";
+import { sealHolders, starknetSkinHolders } from "./seal-holders";
 import { isSeasonOneGame } from "./season-one";
 
 interface Standing {
@@ -24,11 +24,12 @@ export function prepareFrontierLeaderboard(modelRows: (model: string) => FoldRow
   const realms = gameRows(modelRows("Structure"), gameId);
   const skins = gameRows(modelRows("RealmSkin"), gameId);
   const seals = sealHolders(modelRows("Seal"), gameId);
+  const starknetSkins = starknetSkinHolders(modelRows("FragmentCredit"), gameId);
   const prize = prizeOf(modelRows, gameId);
   return (history: readonly HeraldHistoryEvent[]): HeraldFrontierLeaderboard => ({
     game_id: integer(gameId).toString(),
     mode: "frontier",
-    entries: rankPlayers(settledPlayers(realms, skins, seals), gameId, history),
+    entries: rankPlayers(settledPlayers(realms, skins, seals, starknetSkins), gameId, history),
     prize,
   });
 }
@@ -81,7 +82,12 @@ function prizeOf(modelRows: (model: string) => FoldRow[], gameId: string): Heral
   };
 }
 
-function settledPlayers(structures: Row[], skins: Row[], seals: ReadonlySet<string>): Map<string, Standing> {
+function settledPlayers(
+  structures: Row[],
+  skins: Row[],
+  seals: ReadonlySet<string>,
+  starknetSkins: ReadonlySet<string>,
+): Map<string, Standing> {
   const players = new Map<string, Standing>();
   for (const structure of structures) {
     if (!isRealmCategory(number(record(structure.base).category))) continue;
@@ -96,6 +102,7 @@ function settledPlayers(structures: Row[], skins: Row[], seals: ReadonlySet<stri
         has_wonder: metadata.has_wonder,
         realm_skin: equippedRealmSkin(skins, structure.entity_id),
         ancient_seal: seals.has(owner),
+        starknet_skin: starknetSkins.has(owner),
         rank: 0,
         sites_cleared: { total: 0, camps: 0, rifts: 0, ruins: 0, beasts: 0 },
         chests_earned: 0,

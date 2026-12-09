@@ -243,11 +243,15 @@ const EMPIRE = "Empire";
 /** The places: the nav's words. */
 const REALM = "Realm";
 const COSMETICS_YOURS = "Yours";
+const STARKNET_BUNKER = "Starknet Bunker";
+
 const COSMETICS_WORDS = {
   title: "Cosmetics",
-  families: { wonder: "Wonder", "season-1": "Season 1", devcon: "Devcon", base: "Base" },
+  families: { wonder: "Wonder", "season-1": "Season 1", devcon: "Devcon", starknet: "Starknet", base: "Base" },
   devcon: "Devcon",
   goldenDevcon: "Golden Devcon",
+  starknetBunker: STARKNET_BUNKER,
+  bunkerReveal: { title: `${STARKNET_BUNKER} is yours`, figure: formatExact(1), label: "Realm skin" },
   courtyardKeep: "Courtyard Keep",
   realms: "Realms",
   armies: "Armies",
@@ -281,6 +285,8 @@ const COSMETICS_WORDS = {
   equipUnavailable: "Equipping unavailable in this game",
   unlockInPass: "Unlock in Season 1 Pass",
   eventExclusive: "Event exclusive",
+  connectStarknetWallet: "Connect a Starknet wallet",
+  connectWallet: "Connect wallet",
   wonderOnly: "Wonder Realms only",
   shortcutTitle: "Realm Cosmetics",
   shortcutLine: (unlocked: number, total: number) => `${unlocked} of ${total} unlocked · change look & icon`,

@@ -64,5 +64,11 @@
     "1": "season-1-insight-realm-1",
     "2": "season-1-insight-realm-2",
     "3": "season-1-insight-realm-3"
+  },
+  "starknet": {
+    "0": "starknet-realm-0",
+    "1": "starknet-realm-1",
+    "2": "starknet-realm-2",
+    "3": "starknet-realm-3"
   }
 }

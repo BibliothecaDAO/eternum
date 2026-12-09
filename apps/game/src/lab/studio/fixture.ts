@@ -2,7 +2,9 @@ import { NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
 import { BiomeType, BuildingType, StructureType, aspects } from "@bibliothecadao/types";
 
 import { frontierPaintedBuildingPath, tieredBuildingFamily } from "@/three/structures/frontier-painted-buildings";
+import { BASE_REALM_ASSETS } from "@/three/structures/base-realm-kit";
 import { REALM_BUILDING_TIERS } from "@/three/structures/realm-building-kit";
+import { STARKNET_REALM_KIT_PATHS } from "@/three/structures/starknet-realm-kit";
 import { terrainHexToWorld, terrainNeighborCoordinates } from "@/three/terrain/terrain-coordinates";
 import type { TerrainCellInput, TerrainPageRequest } from "@/three/terrain/terrain-types";
 
@@ -28,6 +30,16 @@ export const STUDIO_BUILDING_PATHS = [
       .flatMap((type) => frontierPaintedBuildingPath(type, topTierOf(type)) ?? []),
   ),
 ];
+
+export const STUDIO_REALM_KITS = {
+  base: BASE_REALM_ASSETS.map((asset) => asset.path),
+  starknet: STARKNET_REALM_KIT_PATHS,
+} as const satisfies Record<string, readonly string[]>;
+
+export type StudioRealmKit = keyof typeof STUDIO_REALM_KITS;
+
+export const isStudioRealmKit = (name: string | null): name is StudioRealmKit =>
+  name !== null && Object.hasOwn(STUDIO_REALM_KITS, name);
 
 const MIST = { colFrom: 6, colTo: 33, rowFrom: -12, rowTo: 3 };
 const VEIL = { colFrom: 0, colTo: 15, rowFrom: -2, rowTo: 10 };

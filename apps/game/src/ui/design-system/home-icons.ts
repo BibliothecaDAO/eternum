@@ -62,6 +62,7 @@ export const realmPaintingKind = (family: number, aspect: AspectId | null): Home
   if (family === REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN && aspect !== null) return seasonOnePainting(aspect);
   if (family === REALM_SKIN_FAMILIES.GOLDEN_DEVCON_REALM_SKIN) return "devcon-golden";
   if (family === REALM_SKIN_FAMILIES.DEVCON_REALM_SKIN) return "devcon";
+  if (family === REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN) return "starknet";
   return "realm";
 };
 
@@ -81,6 +82,7 @@ export const entryRealmPainting = (
     readonly order: number;
     readonly has_wonder?: boolean;
     readonly ancient_seal?: boolean;
+    readonly starknet_skin?: boolean;
     readonly realm_skin?: number;
   },
   devUnlocked = false,
@@ -88,7 +90,14 @@ export const entryRealmPainting = (
   const aspect = realmOrderAspect(entry.order);
   const devcon = devconHoldingOf(entry.address);
   const family = wornRealmSkinFamily(
-    { hasWonder: entry.has_wonder === true, sealHeld: entry.ancient_seal === true, aspect, ...devcon, devUnlocked },
+    {
+      hasWonder: entry.has_wonder === true,
+      sealHeld: entry.ancient_seal === true,
+      starknetHeld: entry.starknet_skin === true,
+      aspect,
+      ...devcon,
+      devUnlocked,
+    },
     entry.realm_skin ?? REALM_SKIN_FAMILIES.DEFAULT_REALM_SKIN,
   );
   const painting = realmPaintingKind(family, aspect);

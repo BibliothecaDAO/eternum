@@ -29,7 +29,6 @@ import { FRONTIER_BEASTS, type RiggedBeastSpecies } from "@/three/structures/fro
 import { RiggedBeastActor, disposeRiggedTemplate } from "@/three/structures/rigged-beasts";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { HYPERSTRUCTURE_MODEL_PATH } from "@/three/structures/hyperstructure-design";
-import { BASE_REALM_KIT_LEVELS } from "@/three/structures/base-realm-kit";
 import { HyperstructureModel } from "@/three/structures/hyperstructure-model";
 import { disposeBuildingModel, prepareBuildingModel } from "@/three/scenes/hexception-models";
 import { OrderStandard } from "@/three/structures/order-standard";
@@ -60,12 +59,14 @@ import {
   STUDIO_BUILDING_PATHS,
   STUDIO_CENTRE_SHIFT,
   STUDIO_PLACES,
+  STUDIO_REALM_KITS,
   clearedAtStep,
   createStudioEndgameFixture,
   createStudioMistRequest,
   createStudioTerrainRequest,
   isInStudioMist,
   type StudioPlace,
+  type StudioRealmKit,
 } from "./fixture";
 import { isWhollyUnderEndgameMist } from "@/three/effects/endgame/field";
 
@@ -220,7 +221,14 @@ export class StudioStage {
   private disposed = false;
   private bokeh = 0;
 
-  constructor(private readonly onCue: (trigger: string, args: Record<string, unknown>) => void) {}
+  private readonly realmPaths: readonly string[];
+
+  constructor(
+    private readonly onCue: (trigger: string, args: Record<string, unknown>) => void,
+    realmKit: StudioRealmKit = "base",
+  ) {
+    this.realmPaths = STUDIO_REALM_KITS[realmKit];
+  }
 
   async prepare(context: StudioContext): Promise<void> {
     this.context = context;
@@ -233,14 +241,14 @@ export class StudioStage {
     );
     this.lands = { clear: clear!, misty };
     this.showLand(clear!);
-    for (const level of BASE_REALM_KIT_LEVELS) {
-      const realm = await this.standRealmModel(realmModelIndex(level, false), STUDIO_PLACES.realm, null);
+    for (const path of this.realmPaths) {
+      const realm = await this.standRealmModel(path, STUDIO_PLACES.realm, null);
       this.realms.push(realm);
       this.realmHeights.push(new Box3().setFromObject(realm.group).getSize(new Vector3()).y);
     }
     for (const [index, { id }] of aspects.entries()) {
       const skin = realmModelIndex(RealmLevels.Empire, false, id, REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN);
-      this.castles.push(await this.standRealmModel(skin, STUDIO_PLACES.castles[index]!, id));
+      this.castles.push(await this.standRealmModel(REALM_ASSETS[skin]!.path, STUDIO_PLACES.castles[index]!, id));
     }
     for (const [index, path] of STUDIO_BUILDING_PATHS.entries()) {
       this.buildings.push(await this.standBuilding(path, STUDIO_PLACES.buildings[index]!));
@@ -628,9 +636,11 @@ export class StudioStage {
   private standRealm(standing: number): void {
     const realm = this.realms[this.realmLevel];
     if (!realm) return;
-    const asset = REALM_ASSETS[realmModelIndex(this.realmLevel, false)];
     const sunk = new Matrix4().makeTranslation(0, -(1 - standing) * this.realmHeights[this.realmLevel]!, 0);
-    realm.setMatrixAt(0, this.placementMatrix("realm", facingTheMapCamera(asset.path)).premultiply(sunk));
+    realm.setMatrixAt(
+      0,
+      this.placementMatrix("realm", facingTheMapCamera(this.realmPaths[this.realmLevel]!)).premultiply(sunk),
+    );
   }
 
   private setRealmLevel(level: number): void {
@@ -780,9 +790,8 @@ export class StudioStage {
     return Number(entityId) % 2 === 1 ? pair?.attacker : pair?.defender;
   }
 
-  private async standRealmModel(index: number, hex: Hex, aspect: AspectId | null): Promise<SettlementModel> {
+  private async standRealmModel(path: string, hex: Hex, aspect: AspectId | null): Promise<SettlementModel> {
     const { scene, compile } = this.requireContext();
-    const { path } = REALM_ASSETS[index]!;
     const realm = new SettlementModel(await gltfLoader.loadAsync(path), 1, "realm");
     realm.setCount(1);
     realm.setMatrixAt(0, this.hexMatrix(hex, facingTheMapCamera(path)));

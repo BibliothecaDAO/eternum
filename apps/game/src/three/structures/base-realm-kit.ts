@@ -124,7 +124,7 @@ const BASE_PALETTE = {
   stainedSapphire: "#3b8fff",
 } as const;
 
-const POINTY_HEX_PERIMETER: readonly (readonly [number, number])[] = [
+export const POINTY_HEX_PERIMETER: readonly (readonly [number, number])[] = [
   [-0.22, 0.68],
   [-0.68, 0.42],
   [-0.68, -0.38],
@@ -134,7 +134,7 @@ const POINTY_HEX_PERIMETER: readonly (readonly [number, number])[] = [
   [0.22, 0.68],
 ];
 
-const BASE_REALM_PERIMETER: RealmPerimeter = {
+export const BASE_REALM_PERIMETER: RealmPerimeter = {
   side: { from: POINTY_HEX_PERIMETER[2]!, to: POINTY_HEX_PERIMETER[3]! },
   corner: POINTY_HEX_PERIMETER[3]!,
   gateZ: 0.68,

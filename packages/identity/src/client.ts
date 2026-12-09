@@ -154,7 +154,7 @@ export const OPENING_MOMENT_KEY_PATTERN = /^[a-z][a-z0-9-]{0,39}$/;
 const OPENING_MOMENTS_PER_POST = 64;
 export const OPENING_KINDS = ["reached", "seen"] as const;
 export const GAME_OPENS = ["game-opened-1", "game-opened-2", "game-opened-3"] as const;
-export const STANDING_PROMPTS = ["alerts-popup", "invite-popup"] as const;
+export const STANDING_PROMPTS = ["alerts-popup", "invite-popup", "starknet-bunker"] as const;
 export const ACCOUNT_OPENING_MOMENTS = [...STANDING_PROMPTS, ...GAME_OPENS] as const;
 export const OPENING_SEASON_PATTERN = /^0x[0-9a-fA-F]{1,64}:[0-9]{1,10}$/;
 

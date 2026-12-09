@@ -279,16 +279,12 @@
     var(--app-surface-2);
 }
 
-.cosmetics__card[data-standing="pass"] .cosmetics__art,
-.cosmetics__card[data-standing="event"] .cosmetics__art,
-.cosmetics__card[data-standing="wonder"] .cosmetics__art {
+.cosmetics__card[data-standing]:not([data-standing="owned"]) .cosmetics__art {
   filter: saturate(0.45);
   opacity: 0.5;
 }
 
-.cosmetics__card[data-standing="pass"] .cosmetics__name,
-.cosmetics__card[data-standing="event"] .cosmetics__name,
-.cosmetics__card[data-standing="wonder"] .cosmetics__name {
+.cosmetics__card[data-standing]:not([data-standing="owned"]) .cosmetics__name {
   color: var(--app-muted);
 }
 

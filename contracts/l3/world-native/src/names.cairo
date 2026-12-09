@@ -24,6 +24,7 @@ pub fn holds_realm_skin(
     has_wonder: bool,
     devcon_held: bool,
     golden_devcon_held: bool,
+    starknet_held: bool,
     dev_unlocked: bool,
     family: u8,
 ) -> bool {
@@ -41,6 +42,9 @@ pub fn holds_realm_skin(
     }
     if family == GOLDEN_DEVCON_REALM_SKIN {
         return golden_devcon_held || dev_unlocked;
+    }
+    if family == crate::logic::fragments::STARKNET_WALLET_REALM_SKIN {
+        return starknet_held || dev_unlocked;
     }
     false
 }

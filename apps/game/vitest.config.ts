@@ -96,6 +96,10 @@ export default defineConfig({
           "../../packages/core/src/managers/troop-stamina.ts",
         ),
         "@bibliothecadao/eternum/expeditions": path.resolve(__dirname, "../../packages/core/src/utils/expeditions.ts"),
+        "@bibliothecadao/eternum/starknet-wallet-grant": path.resolve(
+          __dirname,
+          "../../packages/core/src/utils/starknet-wallet-grant.ts",
+        ),
         "@bibliothecadao/eternum": path.resolve(__dirname, "../../packages/core/src/index.ts"),
         "@bibliothecadao/provider/errors": path.resolve(
           __dirname,

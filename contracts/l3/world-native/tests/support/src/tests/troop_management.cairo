@@ -5,6 +5,7 @@ pub use snforge_std::{
 pub use crate::combat::TroopsTrait;
 pub use crate::commands::{Command, CreateExplorer, Move};
 pub use crate::guards::{GuardKey, IGuardsDispatcher, IGuardsDispatcherTrait};
+pub use crate::logic::fragments::STARKNET_WALLET_REALM_SKIN;
 pub use crate::map::IMapLogicDispatcher;
 pub use crate::names::{
     BASE_REALM_SKIN, DEFAULT_REALM_SKIN, DEVCON_REALM_SKIN, GOLDEN_DEVCON_REALM_SKIN, INamesDispatcher,

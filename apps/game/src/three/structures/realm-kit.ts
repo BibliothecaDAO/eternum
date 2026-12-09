@@ -16,6 +16,7 @@ import {
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { baseRealmKitBlueprint, isBaseRealmKitPath, parseBaseRealmKitPath } from "./base-realm-kit";
 import { devconRealmKitBlueprint, parseDevconRealmKitPath } from "./devcon-realm-kit";
+import { parseStarknetRealmKitPath, starknetRealmKitBlueprint } from "./starknet-realm-kit";
 import { PROCGEN_ASPECT_GLOW_STYLES, createProcgenGlowMaterial } from "./procgen-glow-material";
 import { createProcgenMasonryMaterial } from "./procgen-masonry-material";
 import {
@@ -253,6 +254,8 @@ function buildRealmKitBlueprint(path: string): RealmKitBlueprint | null {
   if (baseLevel !== null) return baseRealmKitBlueprint(baseLevel);
   const devcon = parseDevconRealmKitPath(path);
   if (devcon) return devconRealmKitBlueprint(devcon.variant, devcon.level);
+  const starknetLevel = parseStarknetRealmKitPath(path);
+  if (starknetLevel !== null) return starknetRealmKitBlueprint(starknetLevel);
   const seasonOne = parseSeasonOneRealmKitPath(path);
   if (seasonOne) {
     return aspectKitBlueprint(

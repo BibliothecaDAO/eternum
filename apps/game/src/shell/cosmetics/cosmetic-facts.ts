@@ -28,6 +28,7 @@ const cosmeticStandingOf = (
       hasWonder: realm?.has_wonder ?? false,
       equipped: realm?.realm_skin ?? REALM_SKIN_FAMILIES.DEFAULT_REALM_SKIN,
       ...devcon,
+      starknetHeld: game?.player_state?.starknet_skin === true,
       devUnlocked: devCosmeticsUnlocked(game),
     },
     rank: realm?.level ?? null,

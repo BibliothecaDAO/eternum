@@ -107,7 +107,7 @@ import { REALM_RANKS, WARDROBE_SKIN_FAMILIES } from "@/three/cosmetics/realm-ski
 import { words } from "@/ui/design-system/kit/words";
 
 import { setViewportWidth } from "../frame/test-viewport";
-import { DEVICES_PATH, PROFILE_PATH } from "../profile/settings-route";
+import { DEVICES_PATH, PROFILE_PATH, WALLET_PATH } from "../profile/settings-route";
 import { FRAGMENTS_PATH } from "../shop/fragments-route";
 import { CosmeticsPage } from "./cosmetics-page";
 import { COSMETICS_HASH, COSMETICS_PATH } from "./cosmetics-route";
@@ -217,7 +217,7 @@ const pickAspect = async (container: HTMLElement, aspectId: number) =>
   act(async () => container.querySelector<HTMLElement>(`[data-preview-aspect="${aspectId}"]`)!.click());
 
 describe("the Cosmetics wardrobe page", () => {
-  it("shows all five skin families split into Your skins and Locked with zero Owned spam and zero Default order text", async () => {
+  it("shows all six skin families split into Your skins and Locked with zero Owned spam and zero Default order text", async () => {
     player.signedIn = true;
     player.account = GOLDEN_DEVCON_HOLDERS[0]!;
     directory.games = [season([realm({ entity_id: 7, aspect: 1 })], true)];
@@ -225,7 +225,7 @@ describe("the Cosmetics wardrobe page", () => {
 
     expect(Object.keys(standings(container)).sort()).toEqual(WARDROBE_SKIN_FAMILIES.map((family) => family.id).sort());
     expect(container.querySelectorAll('[data-shelf="owned"] [data-skin]')).toHaveLength(4);
-    expect(container.querySelectorAll('[data-shelf="locked"] [data-skin]')).toHaveLength(1);
+    expect(container.querySelectorAll('[data-shelf="locked"] [data-skin]')).toHaveLength(2);
     expect(container.textContent).not.toMatch(/\bOwned\b/);
     expect(container.textContent).not.toMatch(/Default order/i);
 
@@ -248,6 +248,7 @@ describe("the Cosmetics wardrobe page", () => {
       "season-1": "pass",
       "devcon-golden": "event",
       devcon: "event",
+      starknet: "wallet",
       wonder: "wonder",
     });
   });
@@ -271,7 +272,7 @@ describe("the Cosmetics wardrobe page", () => {
       .filter(([, standing]) => standing === "owned")
       .map(([skin]) => skin);
     expect(owned.sort()).toEqual(["base", "season-1", "wonder"]);
-    expect(container.textContent).toContain(words.cosmetics.unlockedOf(3, 5));
+    expect(container.textContent).toContain(words.cosmetics.unlockedOf(3, 6));
   });
 
   it("lets the player browse all four Aspects and all four Ranks on Aspect-matched families", async () => {
@@ -690,7 +691,7 @@ describe("the Cosmetics wardrobe page", () => {
     ]);
   });
 
-  it("unlocks all five families on dev games and hides the Locked shelf when none remain locked", async () => {
+  it("unlocks all six families on dev games and hides the Locked shelf when none remain locked", async () => {
     expect(devCosmeticsUnlocked({ dev_mode_on: false })).toBe(false);
     expect(devCosmeticsUnlocked(undefined)).toBe(false);
     expect(devCosmeticsUnlocked({ dev_mode_on: true })).toBe(true);
@@ -703,11 +704,12 @@ describe("the Cosmetics wardrobe page", () => {
     expect(standings(container)["devcon-golden"]).toBe("event");
     expect(standings(container)["season-1"]).toBe("pass");
     expect(standings(container).wonder).toBe("wonder");
+    expect(standings(container).starknet).toBe("wallet");
 
     directory.games = [season([realm({ entity_id: 7, aspect: 2 })], false, true)];
     await drawAgain();
     expect(container.querySelector('[data-shelf="locked"]')).toBeNull();
-    expect(container.querySelectorAll('[data-shelf="owned"] [data-skin]')).toHaveLength(5);
+    expect(container.querySelectorAll('[data-shelf="owned"] [data-skin]')).toHaveLength(6);
 
     await pick(container, "devcon-golden");
     await press(container, words.cosmetics.equip);
@@ -718,6 +720,36 @@ describe("the Cosmetics wardrobe page", () => {
     expect(player.sent.map(({ command }) => command)).toEqual([
       { signer: testSigner, entity_id: 7, family: REALM_SKIN_FAMILIES.GOLDEN_DEVCON_REALM_SKIN },
       { signer: testSigner, entity_id: 7, family: REALM_SKIN_FAMILIES.WONDER_REALM_SKIN },
+    ]);
+  });
+
+  it("locks the Starknet Bunker until the account holds the Starknet wallet credit, then wears it unless a higher skin is worn, and equips it over one", async () => {
+    player.signedIn = true;
+    useAccountStore.setState({ account: { address: "0x1" } } as never);
+    directory.games = [season([realm({ entity_id: 7, aspect: 2 })], false)];
+    const container = await open();
+    expect(standings(container).starknet).toBe("wallet");
+    await pick(container, "starknet");
+    expect(container.textContent).toContain(words.cosmetics.connectStarknetWallet);
+    await press(container, words.cosmetics.connectWallet);
+    expect(container.querySelector("[data-where]")!.textContent).toBe(WALLET_PATH);
+
+    await act(async () => root?.unmount());
+    const credited = season([realm({ entity_id: 7, aspect: 2 })], false);
+    directory.games = [{ ...credited, player_state: { ...credited.player_state, starknet_skin: true } }];
+    const wearing = await open();
+    expect(standings(wearing).starknet).toBe("owned");
+    expect(wearing.querySelector<HTMLElement>("[data-wearing]")!.dataset.wearing).toBe("starknet");
+
+    await act(async () => root?.unmount());
+    const sealed = season([realm({ entity_id: 7, aspect: 2 })], true);
+    directory.games = [{ ...sealed, player_state: { ...sealed.player_state, starknet_skin: true } }];
+    const owned = await open();
+    expect(owned.querySelector<HTMLElement>("[data-wearing]")!.dataset.wearing).toBe("season-1");
+    await pick(owned, "starknet");
+    await press(owned, words.cosmetics.equip);
+    expect(player.sent.map(({ command }) => command)).toEqual([
+      { signer: testSigner, entity_id: 7, family: REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN },
     ]);
   });
 

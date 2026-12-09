@@ -38,6 +38,7 @@ describe("the realm skin catalog", () => {
       "season-1",
       "devcon-golden",
       "devcon",
+      "starknet",
       "base",
       "wonder",
     ]);
