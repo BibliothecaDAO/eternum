@@ -6621,21 +6621,27 @@ const LAB_PAGE_PERF_STEPS = [
 const BACK_WATCH_MS = 60_000;
 const OTHER_DEVICE_MOVES = [exploreBesideTheArmy, panTheMapForTheSession];
 
-async function leaveTheTab({ browser, devTools }, asleep) {
-  browser.run(["tab", "new"]);
+async function leaveTheTab({ devTools }, asleep) {
+  await setWindowState(devTools, "minimized");
+  await tabShown(devTools, "hidden");
   if (!asleep) return;
   await devTools.send("Network.enable");
   await devTools.send("Network.emulateNetworkConditions", OFFLINE);
   await devTools.send("Page.setWebLifecycleState", { state: "frozen" });
 }
 
-async function comeBackToTheTab({ browser, devTools }, asleep) {
+async function comeBackToTheTab({ browser, devTools }, { asleep, inAnotherTab }) {
   if (asleep) {
     await devTools.send("Page.setWebLifecycleState", { state: "active" });
     await devTools.send("Network.emulateNetworkConditions", { ...OFFLINE, offline: false });
   }
-  browser.run(["tab", "close"]);
-  browser.run(["tab", "0"]);
+  if (inAnotherTab) {
+    browser.run(["tab", "close"]);
+    browser.run(["tab", "0"]);
+  } else {
+    await setWindowState(devTools, "normal");
+    await tabShown(devTools, "visible");
+  }
   const backAt = browser.read("performance.now()");
   await watchFor(BACK_WATCH_MS);
   return { backAt };
@@ -6682,17 +6688,43 @@ const awaySteps = ({ name, asleep, ms, elsewhere = null, inAnotherTab = false })
     {
       name: `back-${name}`,
       play: async (context) => ({
-        ...(await comeBackToTheTab(context, asleep)),
+        ...(await comeBackToTheTab(context, { asleep, inAnotherTab })),
         reopened: pageOrigin(context.browser) !== left.timeOrigin,
       }),
       watchMs: 0,
       opensPage: true,
-      verify: inScene("map"),
+      verify: liveAgain(inScene("map")),
     },
   ];
 };
 
+const LIVE_HEAD_WITHIN_MS = 5_000;
+
+const liveAgain = (verifyScene) => (context) => {
+  const scene = verifyScene(context);
+  if (scene.status !== "completed") return scene;
+  const { backAt } = context.played;
+  const heads = context.probe.messages.filter(
+    (message) => message.type === "head" && message.arrived >= backAt && Number.isFinite(message.block),
+  );
+  const last = heads.at(-1);
+  const stream = {
+    headsAfterBack: heads.length,
+    firstHeadAfterMs: heads[0] ? Math.round(heads[0].arrived - backAt) : null,
+    lastHeadBeforeEndMs: last ? Math.round(context.probe.now - last.arrived) : null,
+    blocks: last ? [heads[0].block, last.block] : null,
+  };
+  if (!last || context.probe.now - last.arrived > LIVE_HEAD_WITHIN_MS || last.block <= heads[0].block)
+    return failed(`Herald's stream did not come back live within ${BACK_WATCH_MS} ms of the tab's return`, { stream });
+  return completed({ ...scene, stream });
+};
+
 const resumeSteps = (aways) => [...entrySteps(), ...aways.flatMap(awaySteps)];
+
+const IDLE_AWAYS = [
+  { name: "hidden-15min", asleep: false, ms: 15 * 60_000 },
+  { name: "asleep-15min", asleep: true, ms: 15 * 60_000 },
+];
 
 const reloadWatchSteps = (moves) => [
   { name: "idle", play: idleThenHideTheTab, watchMs: 0, verify: inScene("map") },
@@ -8307,6 +8339,18 @@ export const STEP_SETS = {
       { name: "asleep-5min", asleep: true, ms: 5 * 60_000 },
       { name: "asleep-30min", asleep: true, ms: 30 * 60_000 },
     ]),
+  },
+  "resume-idle": { game: FRONTIER, steps: resumeSteps(IDLE_AWAYS) },
+  "resume-idle-player": {
+    game: FRONTIER,
+    steps: [
+      ENTER_ON_MAP,
+      ...IDLE_AWAYS.flatMap((away) => [
+        ...awaySteps(away),
+        { name: `select-army-${away.name}`, play: selectTheReadiestArmy, watchMs: 3_000, verify: armySelected },
+        { name: `explore-${away.name}`, play: exploreBesideArmy, watchMs: 6_000, verify: explored },
+      ]),
+    ],
   },
   "resume-long": { game: FRONTIER, steps: resumeSteps([{ name: "asleep-2h", asleep: true, ms: 120 * 60_000 }]) },
   "other-tab": {
