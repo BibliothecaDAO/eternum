@@ -65,6 +65,16 @@ function recordOf(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 }
 
+function advertisedRail(
+  response: Record<string, unknown>,
+  rail: PaymentRail,
+): Record<string, unknown> | "layerswap" | null {
+  const direct = recordOf(response[rail]);
+  if (direct) return direct;
+  const families = recordOf(response.layerswap)?.families;
+  return Array.isArray(families) && families.includes(rail) ? "layerswap" : null;
+}
+
 export function verifyAdvertisedPaymentMethods(
   target: Target,
   body: unknown,
@@ -79,10 +89,10 @@ export function verifyAdvertisedPaymentMethods(
     if (!evmBook || typeof evmBook.chainId !== "number") {
       throw new PublicError(`contracts/common/addresses/${target.book} has an invalid evm payment configuration`);
     }
-    const advertised = recordOf(response.evm);
-    if (advertised?.chainId !== evmBook.chainId) {
+    const advertised = advertisedRail(response, "evm");
+    if (advertised !== "layerswap" && advertised?.chainId !== evmBook.chainId) {
       throw new PublicError(
-        `Identity Worker is not advertising EVM payment rail (chainId ${evmBook.chainId}) configured in contracts/common/addresses/${target.book}; check EVM_RPC_URL`,
+        `Identity Worker is not advertising EVM payment rail (chainId ${evmBook.chainId}) configured in contracts/common/addresses/${target.book}, directly or through Layerswap; check EVM_RPC_URL`,
       );
     }
   }
@@ -91,10 +101,10 @@ export function verifyAdvertisedPaymentMethods(
     if (!solanaBook || typeof solanaBook.cluster !== "string") {
       throw new PublicError(`contracts/common/addresses/${target.book} has an invalid solana payment configuration`);
     }
-    const advertised = recordOf(response.solana);
-    if (advertised?.cluster !== solanaBook.cluster) {
+    const advertised = advertisedRail(response, "solana");
+    if (advertised !== "layerswap" && advertised?.cluster !== solanaBook.cluster) {
       throw new PublicError(
-        `Identity Worker is not advertising Solana payment rail (${solanaBook.cluster}) configured in contracts/common/addresses/${target.book}; check SOLANA_RPC_URL`,
+        `Identity Worker is not advertising Solana payment rail (${solanaBook.cluster}) configured in contracts/common/addresses/${target.book}, directly or through Layerswap; check SOLANA_RPC_URL`,
       );
     }
   }
