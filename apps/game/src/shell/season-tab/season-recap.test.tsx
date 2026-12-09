@@ -779,7 +779,7 @@ const fieldRows = async (game: AspectSeasonGame) => {
     await act(async () => root.unmount());
     host.remove();
   };
-  return [...host.querySelectorAll('[data-card="sites"] .season-chronicle__row')].map((row) =>
+  return [...host.querySelectorAll('[data-card="sites"] [data-field-aspect]')].map((row) =>
     [...row.children].map((cell) => cell.textContent),
   );
 };
