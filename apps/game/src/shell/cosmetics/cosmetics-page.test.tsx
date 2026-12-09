@@ -248,6 +248,7 @@ describe("the Cosmetics wardrobe page", () => {
       "season-1": "pass",
       "devcon-golden": "event",
       devcon: "event",
+      starknet: "wallet",
       wonder: "wonder",
     });
   });
@@ -271,7 +272,7 @@ describe("the Cosmetics wardrobe page", () => {
       .filter(([, standing]) => standing === "owned")
       .map(([skin]) => skin);
     expect(owned.sort()).toEqual(["base", "season-1", "wonder"]);
-    expect(container.textContent).toContain(words.cosmetics.unlockedOf(3, 5));
+    expect(container.textContent).toContain(words.cosmetics.unlockedOf(3, 6));
   });
 
   it("lets the player browse all four Aspects and all four Ranks on Aspect-matched families", async () => {
@@ -722,7 +723,7 @@ describe("the Cosmetics wardrobe page", () => {
     ]);
   });
 
-  it("locks the Proof Dome until the account holds the Starknet wallet credit, then equips it", async () => {
+  it("locks the Proof Dome until the account holds the Starknet wallet credit, then wears it unless a higher skin is worn, and equips it over one", async () => {
     player.signedIn = true;
     useAccountStore.setState({ account: { address: "0x1" } } as never);
     directory.games = [season([realm({ entity_id: 7, aspect: 2 })], false)];
@@ -734,10 +735,17 @@ describe("the Cosmetics wardrobe page", () => {
     expect(container.querySelector("[data-where]")!.textContent).toBe(WALLET_PATH);
 
     await act(async () => root?.unmount());
-    const held = season([realm({ entity_id: 7, aspect: 2 })], false);
-    directory.games = [{ ...held, player_state: { ...held.player_state, starknet_skin: true } }];
+    const credited = season([realm({ entity_id: 7, aspect: 2 })], false);
+    directory.games = [{ ...credited, player_state: { ...credited.player_state, starknet_skin: true } }];
+    const wearing = await open();
+    expect(standings(wearing).starknet).toBe("owned");
+    expect(wearing.querySelector<HTMLElement>("[data-wearing]")!.dataset.wearing).toBe("starknet");
+
+    await act(async () => root?.unmount());
+    const sealed = season([realm({ entity_id: 7, aspect: 2 })], true);
+    directory.games = [{ ...sealed, player_state: { ...sealed.player_state, starknet_skin: true } }];
     const owned = await open();
-    expect(standings(owned).starknet).toBe("owned");
+    expect(owned.querySelector<HTMLElement>("[data-wearing]")!.dataset.wearing).toBe("season-1");
     await pick(owned, "starknet");
     await press(owned, words.cosmetics.equip);
     expect(player.sent.map(({ command }) => command)).toEqual([
