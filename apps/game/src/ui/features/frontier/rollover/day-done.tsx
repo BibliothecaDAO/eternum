@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AlertsPopup } from "../alerts-popup";
 import { GiftReveal } from "../gifts/gift-reveal";
+import { StarknetBunkerAskPopup } from "@/shell/cosmetics/starknet-bunker-ask";
 import { InvitePopup } from "../invite-popup";
 import { WhatsNewPopup } from "../whats-new-popup";
 import { PartnerCheckPopup } from "@/shell/partners/partner-check";
@@ -112,6 +113,7 @@ export const DayDone = ({
       <AlertsPopup clear={clear} />
       <InvitePopup clear={clear} />
       <GiftReveal player={player} clear={clear} />
+      <StarknetBunkerAskPopup clear={clear} />
       <PartnerCheckPopup clear={clear} />
     </>
   );

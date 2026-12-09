@@ -254,6 +254,11 @@ const COSMETICS_WORDS = {
   goldenDevcon: "Golden Devcon",
   starknetBunker: STARKNET_BUNKER,
   bunkerSkin: { figure: formatExact(1), label: "Realm skin" },
+  bunkerAsk: {
+    title: `Free ${STARKNET_BUNKER} skin`,
+    line: (fragments: number) =>
+      `Connect a Starknet wallet to get this ${REALM} skin and ${formatCount(fragments, sharedWords.fragments)}.`,
+  },
   courtyardKeep: "Courtyard Keep",
   realms: "Realms",
   armies: "Armies",

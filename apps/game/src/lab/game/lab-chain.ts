@@ -3,6 +3,7 @@ import type { GiftedSealCode, HeldRealm, JoinedShare } from "@realms-world/ident
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { LAB_GUARDIAN, LAB_PAYMENT_METHODS, LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
 import { answerIdentityInTab } from "@/shell/lab/lab-identity";
+import type { StandingPrompt } from "@/shell/standing-prompts";
 import { answerLabChat } from "@/shell/lab/lab-chat";
 import { gameChatZoneId } from "@/ui/features/world/containers/hud-chat-window";
 import { L2_LEDGER, l2Provider } from "@/runtime/l2-rpc";
@@ -189,7 +190,7 @@ const installOnce = async (makeScenario: () => LabScenario, startedAt: number): 
   answerLedgerReads(now);
   answerLabChat({ gameRooms: [gameChatZoneId(LAB_GAME.chainId, LAB_GAME.gameId)], history: scenario.chat });
   signInLabPlayer(scenario.wallet, scenario.joined ?? null, scenario.gifted ?? []);
-  if (!scenario.noteUnread) void labOpeningProgress({ reached: [], seen: [NEWEST_NOTE_LINE] }, null);
+  void labOpeningProgress({ reached: [], seen: labLinesSeen(scenario) }, null);
   seatPlayer(labAccount(scenario, chain, nativeBindings, record, herald, now, events));
   return scenario;
 };
@@ -385,6 +386,11 @@ const signInLabPlayer = (wallet: string | undefined, joined: JoinedShare, gifted
   });
   useIdentitySessionStore.getState().applySession(session);
 };
+
+const labLinesSeen = (scenario: LabScenario): string[] => [
+  ...(scenario.noteUnread ? [] : [NEWEST_NOTE_LINE]),
+  ...(scenario.bunkerAsk ? [] : (["starknet-bunker-ask"] satisfies StandingPrompt[])),
+];
 
 /**
  * The lab account's opening progress as its identity service keeps it: sets that only grow, kept for the tab (it outlives

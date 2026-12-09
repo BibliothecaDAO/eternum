@@ -155,7 +155,14 @@ export const OPENING_MOMENT_KEY_PATTERN = /^[a-z][a-z0-9-]{0,39}$/;
 const OPENING_MOMENTS_PER_POST = 64;
 export const OPENING_KINDS = ["reached", "seen"] as const;
 export const GAME_OPENS = ["game-opened-1", "game-opened-2", "game-opened-3"] as const;
-export const STANDING_PROMPTS = ["alerts-popup", "invite-popup", "gift-reveal", "whats-new", "partner-check"] as const;
+export const STANDING_PROMPTS = [
+  "alerts-popup",
+  "invite-popup",
+  "gift-reveal",
+  "starknet-bunker-ask",
+  "whats-new",
+  "partner-check",
+] as const;
 export const ACCOUNT_OPENING_MOMENTS = [...STANDING_PROMPTS, ...GAME_OPENS] as const;
 export const whatsNewLine = (noteDate: string) => `whats-new-${noteDate}`;
 export const isAccountOpeningMoment = (moment: string): boolean =>
