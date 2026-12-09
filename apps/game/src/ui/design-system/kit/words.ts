@@ -2275,7 +2275,6 @@ const NEWS_WORDS = {
   /** The link from the patch notes to the game's full rules, on the docs site. */
   fullRules: "Full rules",
   olderUpdate: "Older update",
-  newerUpdate: "Newer update",
   latest: "Latest",
   latestUpdate: "Latest update",
   seasonPlayers: (players: number, season: string) => `${formatCount(players, COUNT_WORDS.player)} in ${season}`,

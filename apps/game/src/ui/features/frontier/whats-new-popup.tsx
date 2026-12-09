@@ -104,13 +104,6 @@ export const WhatsNewNote = () => {
         <b className="standing-popup__note" data-note-title>
           {words.news.newest(note.title, formatContentDay(note.date))}
         </b>
-        <HudIconButton
-          icon="arrow-right"
-          label={words.news.newerUpdate}
-          size="sm"
-          disabled={shown === 0}
-          onClick={() => setShown(shown - 1)}
-        />
         {shown > 0 && (
           <HudButton kind="quiet" size="sm" aria-label={words.news.latestUpdate} onClick={() => setShown(0)}>
             {words.news.latest}
