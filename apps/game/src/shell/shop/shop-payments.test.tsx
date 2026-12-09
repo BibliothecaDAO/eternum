@@ -95,7 +95,6 @@ const render = async (node: ReactNode) => {
 const LAYERSWAP_METHODS: ShopPaymentMethods = {
   starknet: true,
   evm: null,
-  solana: null,
   stripe: null,
   layerswap: { families: ["evm", "solana"], privyAppId: "privy-test-app" },
 };
@@ -121,7 +120,6 @@ const lordsQuote = (order: { fragments: number; target?: DirectPurchaseTarget } 
     decimals: 18,
     units: LORDS_UNITS.toString(),
     memo: EVM_QUOTE_MEMO,
-    recentBlockhash: null,
     expiresAt: 9999999999,
   },
 });

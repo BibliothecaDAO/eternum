@@ -36,7 +36,7 @@ export async function checkLayerswapRoutesWhenDue(world: RouteCheckWorld): Promi
 export const handleLayerswapRoutes = async (world: RouteCheckWorld): Promise<Response> =>
   Response.json(await routeCheckAnswerOf(world));
 
-export async function routeCheckAnswerOf(world: RouteCheckWorld) {
+async function routeCheckAnswerOf(world: RouteCheckWorld) {
   if (!world.rail) return { rail: false, success: false, checkedAt: null, routes: [], failure: "no_rail" };
   const last = await readRouteCheck(world.db);
   if (!last) return { rail: true, success: false, checkedAt: null, routes: [], failure: "unchecked" };

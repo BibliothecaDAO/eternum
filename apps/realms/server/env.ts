@@ -47,7 +47,6 @@ const IdentityVars = Schema.Struct({
   /** AVNU's paymaster key: it sponsors default wallets' recovery steps (server/paymaster.ts). */
   AVNU_PAYMASTER_API_KEY: Schema.optional(Schema.NonEmptyString),
   EVM_RPC_URL: Schema.optional(Schema.String),
-  SOLANA_RPC_URL: Schema.optional(Schema.String),
   STRIPE_SECRET_KEY: Schema.optional(Schema.String),
   STRIPE_WEBHOOK_SECRET: Schema.optional(Schema.String),
   STRIPE_PUBLISHABLE_KEY: Schema.optional(Schema.String),
@@ -90,7 +89,6 @@ export const decodeIdentityEnv = (raw: Record<string, unknown>): IdentityEnv => 
   apnsCredentialsOf(vars);
   stripeCredentialsOf(vars);
   evmRpcUrlOf(vars);
-  solanaRpcUrlOf(vars);
   return {
     ...vars,
     DB: raw.DB as D1Database,
@@ -172,9 +170,6 @@ export const layerswapRailOf = (
 
 export const evmRpcUrlOf = (env: Pick<IdentityEnv, "EVM_RPC_URL">): string | null =>
   optionalHttpsUrl("EVM_RPC_URL", env.EVM_RPC_URL);
-
-export const solanaRpcUrlOf = (env: Pick<IdentityEnv, "SOLANA_RPC_URL">): string | null =>
-  optionalHttpsUrl("SOLANA_RPC_URL", env.SOLANA_RPC_URL);
 
 const optionalHttpsUrl = (name: string, value: string | undefined): string | null => {
   if (!value) return null;

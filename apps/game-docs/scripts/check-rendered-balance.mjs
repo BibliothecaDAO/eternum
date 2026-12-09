@@ -132,7 +132,6 @@ export const frontierPhrases = (
     externalPayTokens,
     railPayTokens,
     layerswapSources,
-    directRailTokensOf,
     oathEffectDescription,
     relicEffect,
     triumphHead,
@@ -222,13 +221,7 @@ export const frontierPhrases = (
   const layerswapRoutes = [...layerswapRouteGroups.entries()]
     .map(([token, networks]) => `${token} on ${listAnd(networks)}`)
     .join("; ");
-  const directEvmTokens = listOr(
-    directRailTokensOf(
-      "evm",
-      railPayTokens.evm.map((key) => externalPayTokens[key]),
-      true,
-    ).map((token) => token.symbol),
-  );
+  const directEvmTokens = listOr(railPayTokens.evm.map((key) => externalPayTokens[key].symbol));
   const starknetWalletsOr = listOr([...new Set(starknetWallets.map(({ name }) => name))]);
   const shopTabsAnd = listAnd(Object.values(shopWords.tabs));
   const onceOnlyOfferNames = ONCE_ONLY_SHOP_PACKS.map((packId) => shopWords.packs[packId]);
@@ -799,7 +792,7 @@ export const loadBalanceSources = async () => {
       MAINNET_TOKENS: mainnetTokens,
       RAIL_PAY_TOKENS: railPayTokens,
     } = await server.ssrLoadModule(join(here, "../../../packages/chain/src/tokens.ts"));
-    const { LAYERSWAP_SOURCES: layerswapSources, directRailTokensOf } = await server.ssrLoadModule(
+    const { LAYERSWAP_SOURCES: layerswapSources } = await server.ssrLoadModule(
       join(here, "../../../packages/chain/src/layerswap.ts"),
     );
     const { oathEffectDescription } = await server.ssrLoadModule(
@@ -880,7 +873,6 @@ export const loadBalanceSources = async () => {
       externalPayTokens,
       railPayTokens,
       layerswapSources,
-      directRailTokensOf,
       oathEffectDescription,
       relicEffect,
       triumphHead,

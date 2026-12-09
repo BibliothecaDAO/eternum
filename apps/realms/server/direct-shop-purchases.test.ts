@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { evmPaymentRail, solanaPaymentRail, splitLordsPayment } from "@realms-world/chain";
+import { evmPaymentRail, splitLordsPayment } from "@realms-world/chain";
 
 import { nativeFragmentConstants, SEAL_PRICE_CENTS, type ShopPackId } from "@bibliothecadao/eternum/game-client";
 import type { IdentityAuth } from "./auth";
@@ -19,6 +19,7 @@ import {
   type SettledReceipt,
 } from "./fragment-payments";
 import { handleFragmentPrice } from "./fragment-price";
+import { quoteLordsWei } from "./lords-price";
 import { giftCodeMinterOf, handleGiftedSealCodes } from "./seal-codes";
 import { deliverDirectShopFulfillments } from "./shop-targets";
 import {
@@ -38,10 +39,10 @@ const VELORDS = "0x91b";
 const TRANSFER = "0x99cd8bde557814842a3121e8ddfd433a539b8c9f14bf31ebf108d12e6196e9";
 const NOW = 1_700_000_000;
 const WEI_PER_LORDS = 10n ** 18n;
-const EVM_RAIL = { ...evmPaymentRail("production"), rpcUrl: "https://eth.example" };
-const SOL_RAIL = { ...solanaPaymentRail("production"), rpcUrl: "https://sol.example" };
+const EVM_RAIL = { ...evmPaymentRail("production")!, rpcUrl: "https://eth.example" };
 const EVM_HASH = `0x${"ab".repeat(32)}`;
-const SOL_SIG = "5VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW";
+const SEAL_HASH = `0x${"ac".repeat(32)}`;
+const lordsFor = (cents: number) => (BigInt(cents) * 50n * WEI_PER_LORDS) / 100n;
 const CREDS = {
   secretKey: "sk_test_secret",
   webhookSecret: "whsec_test_secret",
@@ -170,7 +171,7 @@ const setup = async (entitlements = { sealHeld: false, welcomePackClaimed: false
     creditPack,
     grantDirectSeal,
     readEntitlements,
-    readLordsQuote: async (cents) => (BigInt(cents) * 50n * WEI_PER_LORDS) / 100n,
+    readLordsQuote: async (cents) => lordsFor(cents),
     now: () => NOW,
   };
 
@@ -179,26 +180,18 @@ const setup = async (entitlements = { sealHeld: false, welcomePackClaimed: false
     access: async () => true,
     readEntitlements,
     evm: EVM_RAIL,
-    solana: SOL_RAIL,
     layerswap: null,
     readReceipt: async () => null,
-    verifyEvm: async () => ({
+    verifyEvm: async ({ quotedUnits }) => ({
       status: "confirmed",
       payer: "0x1111111111111111111111111111111111111111",
-      paidUnits: BigInt(nativeFragmentConstants.PACK_PRICE_FILL_RELICS_10) * 10_000n,
+      paidUnits: quotedUnits,
       timestamp: NOW + 5,
     }),
-    verifySolana: async () => ({
-      status: "confirmed",
-      payer: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
-      paidUnits: BigInt(SEAL_PRICE_CENTS) * 10_000n,
-      timestamp: NOW + 5,
-    }),
-    readSolanaBlockhash: async () => "4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi",
     isEvmClaimable: async () => true,
     readRecentTreasuryPayments: async () => ({ payments: [], through: null }),
     readQuoteNamer: async () => () => false,
-    readLordsQuote: async (cents) => (BigInt(cents) * 50n * WEI_PER_LORDS) / 100n,
+    readLordsQuote: async (cents) => lordsFor(cents),
     creditFragments,
     creditPack,
     grantDirectSeal,
@@ -256,21 +249,21 @@ it("prices and fulfills a direct Stripe Welcome Pack via credit_pack, hands back
     target: { kind: "pack", packId: "Welcome" },
   });
 
-  const switchToUsdc = await handleExternalQuote(
+  const switchToLords = await handleExternalQuote(
     new Request("https://realms.test/api/shop/external/quote", {
       method: "POST",
       body: JSON.stringify({
         chain: "0x1",
         game: 7,
         rail: "evm",
-        token: "usdc",
+        token: "lords",
         target: { kind: "pack", packId: "Welcome" },
       }),
     }),
     signedIn(OWNER),
     externalWorld,
   );
-  expect(switchToUsdc.status).toBe(200);
+  expect(switchToLords.status).toBe(200);
 
   const retriedStripe = await handleStripeIntent(
     new Request("https://realms.test/api/shop/stripe/intent", {
@@ -335,7 +328,7 @@ it("prices and fulfills a direct Stripe Welcome Pack via credit_pack, hands back
   ]);
 });
 
-it("fulfills direct FillRelics10 over EVM USDC and direct Seal over Solana USDC without calling credit_fragments", async () => {
+it("fulfills direct FillRelics10 and direct Seal over Ethereum LORDS without calling credit_fragments", async () => {
   const { externalWorld, fragmentCredits, packCredits, directSeals } = await setup();
 
   const evmQuoteResp = await handleExternalQuote(
@@ -345,7 +338,7 @@ it("fulfills direct FillRelics10 over EVM USDC and direct Seal over Solana USDC 
         chain: "0x1",
         game: 7,
         rail: "evm",
-        token: "usdc",
+        token: "lords",
         target: { kind: "pack", packId: "FillRelics10" },
       }),
     }),
@@ -360,7 +353,9 @@ it("fulfills direct FillRelics10 over EVM USDC and direct Seal over Solana USDC 
   };
   expect(evmQuote.cents).toBe(nativeFragmentConstants.PACK_PRICE_FILL_RELICS_10);
   expect(evmQuote.target).toEqual({ kind: "pack", packId: "FillRelics10" });
-  expect(evmQuote.quote.units).toBe(String(nativeFragmentConstants.PACK_PRICE_FILL_RELICS_10 * 10_000));
+  expect(evmQuote.quote.units).toBe(
+    String(await quoteLordsWei(nativeFragmentConstants.PACK_PRICE_FILL_RELICS_10, async (cents) => lordsFor(cents))),
+  );
 
   const evmPay = await handleExternalPay(
     new Request("https://realms.test/api/shop/external/pay", {
@@ -381,8 +376,8 @@ it("fulfills direct FillRelics10 over EVM USDC and direct Seal over Solana USDC 
       body: JSON.stringify({
         chain: "0x1",
         game: 7,
-        rail: "solana",
-        token: "usdc",
+        rail: "evm",
+        token: "lords",
         target: { kind: "seal" },
       }),
     }),
@@ -397,21 +392,21 @@ it("fulfills direct FillRelics10 over EVM USDC and direct Seal over Solana USDC 
   const solPay = await handleExternalPay(
     new Request("https://realms.test/api/shop/external/pay", {
       method: "POST",
-      body: JSON.stringify({ quoteId: solQuote.quote.id, txHash: SOL_SIG }),
+      body: JSON.stringify({ quoteId: solQuote.quote.id, txHash: SEAL_HASH }),
     }),
     signedIn(OWNER),
     externalWorld,
   );
   expect([solPay.status, await solPay.json()]).toEqual([200, { state: "delivered", target: { kind: "seal" } }]);
 
-  const solPoll = await externalStatus(externalWorld, SOL_SIG);
+  const solPoll = await externalStatus(externalWorld, SEAL_HASH);
   expect([solPoll.status, await solPoll.json()]).toEqual([200, { state: "delivered", target: { kind: "seal" } }]);
 
   expect(fragmentCredits).toEqual([]);
   expect(packCredits).toEqual([
     { chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${EVM_HASH}`, packId: "FillRelics10" },
   ]);
-  expect(directSeals).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `sol:${SOL_SIG}` }]);
+  expect(directSeals).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${SEAL_HASH}` }]);
 });
 
 it("prices and fulfills a direct LORDS Expedition pack and refuses already-held Seal or claimed Welcome Pack", async () => {
@@ -428,7 +423,7 @@ it("prices and fulfills a direct LORDS Expedition pack and refuses already-held 
         db,
         access: async () => true,
         readEntitlements: lordsWorld.readEntitlements,
-        readLordsQuote: async (cents) => (BigInt(cents) * 50n * WEI_PER_LORDS) / 100n,
+        readLordsQuote: async (cents) => lordsFor(cents),
         payee: { token: TOKEN, treasury: TREASURY, veLords: VELORDS },
         now: () => NOW,
       },
@@ -544,7 +539,7 @@ it("delivers pending direct fulfillments on the minute settlement loop", async (
       db,
       access: async () => true,
       readEntitlements: async () => ({ sealHeld: false, claimedPacks: new Set() }),
-      readLordsQuote: async (cents) => (BigInt(cents) * 50n * WEI_PER_LORDS) / 100n,
+      readLordsQuote: async (cents) => lordsFor(cents),
       payee: { token: TOKEN, treasury: TREASURY, veLords: VELORDS },
       now: () => NOW,
     },
@@ -589,7 +584,7 @@ it("queues an operator refund when a direct Seal fails with 409 seal_already_hel
           db,
           access: async () => true,
           readEntitlements: lordsWorld.readEntitlements,
-          readLordsQuote: async (cents) => (BigInt(cents) * 50n * WEI_PER_LORDS) / 100n,
+          readLordsQuote: async (cents) => lordsFor(cents),
           payee: { token: TOKEN, treasury: TREASURY, veLords: VELORDS },
           now: () => NOW,
         },
@@ -658,7 +653,7 @@ it("queues unfulfilled_game_ended refunds when the relay refuses Fragments, Pack
           db,
           access: async () => true,
           readEntitlements: lordsWorld.readEntitlements,
-          readLordsQuote: async (cents) => (BigInt(cents) * 50n * WEI_PER_LORDS) / 100n,
+          readLordsQuote: async (cents) => lordsFor(cents),
           payee: { token: TOKEN, treasury: TREASURY, veLords: VELORDS },
           now: () => NOW,
         },
@@ -723,7 +718,7 @@ it("stops retrying and queues unfulfilled_refused refunds on permanent 409/400 r
           db,
           access: async () => true,
           readEntitlements: lordsWorld.readEntitlements,
-          readLordsQuote: async (cents) => (BigInt(cents) * 50n * WEI_PER_LORDS) / 100n,
+          readLordsQuote: async (cents) => lordsFor(cents),
           payee: { token: TOKEN, treasury: TREASURY, veLords: VELORDS },
           now: () => NOW,
         },
@@ -795,7 +790,7 @@ it("keeps a paid credit pending when the relay answers 409 or 400 with a code it
           db,
           access: async () => true,
           readEntitlements: lordsWorld.readEntitlements,
-          readLordsQuote: async (cents) => (BigInt(cents) * 50n * WEI_PER_LORDS) / 100n,
+          readLordsQuote: async (cents) => lordsFor(cents),
           payee: { token: TOKEN, treasury: TREASURY, veLords: VELORDS },
           now: () => NOW,
         },
@@ -881,21 +876,21 @@ it("lets a player repurchase a once-only Welcome Pack after a pending Stripe pay
   );
   expect(retryStripe.status).toBe(200);
 
-  const retryUsdc = await handleExternalQuote(
+  const retryLords = await handleExternalQuote(
     new Request("https://realms.test/api/shop/external/quote", {
       method: "POST",
       body: JSON.stringify({
         chain: "0x1",
         game: 7,
         rail: "evm",
-        token: "usdc",
+        token: "lords",
         target: { kind: "pack", packId: "Welcome" },
       }),
     }),
     signedIn(OWNER),
     externalWorld,
   );
-  expect(retryUsdc.status).toBe(200);
+  expect(retryLords.status).toBe(200);
 });
 
 it("keeps direct Pack and Seal fulfillments retryable on transient 409 shard_chain_differs and delivers once the shard matches", async () => {
@@ -921,7 +916,7 @@ it("keeps direct Pack and Seal fulfillments retryable on transient 409 shard_cha
           db,
           access: async () => true,
           readEntitlements: lordsWorld.readEntitlements,
-          readLordsQuote: async (cents) => (BigInt(cents) * 50n * WEI_PER_LORDS) / 100n,
+          readLordsQuote: async (cents) => lordsFor(cents),
           payee: { token: TOKEN, treasury: TREASURY, veLords: VELORDS },
           now: () => NOW,
         },
@@ -1082,7 +1077,7 @@ it("sells a held Seal or claimed Welcome Pack again as a gift: the payment write
         db,
         access: async () => true,
         readEntitlements: lordsWorld.readEntitlements,
-        readLordsQuote: async (cents) => (BigInt(cents) * 50n * WEI_PER_LORDS) / 100n,
+        readLordsQuote: async (cents) => lordsFor(cents),
         payee: { token: TOKEN, treasury: TREASURY, veLords: VELORDS },
         now: () => NOW,
       },

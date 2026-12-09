@@ -33,21 +33,17 @@ export const MAINNET_TOKENS = {
 
 export type MainnetToken = keyof typeof MAINNET_TOKENS;
 
-export const EXTERNAL_PAY_TOKEN_KEYS = ["usdc", "eth", "lords", "sol"] as const;
+export const EXTERNAL_PAY_TOKEN_KEYS = ["lords"] as const;
 
 export type ExternalPayTokenKey = (typeof EXTERNAL_PAY_TOKEN_KEYS)[number];
 
 export const EXTERNAL_PAY_TOKENS = {
-  usdc: { symbol: "USDC", decimals: 6 },
-  eth: { symbol: "ETH", decimals: 18 },
   lords: { symbol: "LORDS", decimals: 18 },
-  sol: { symbol: "SOL", decimals: 9 },
 } as const satisfies Record<
   ExternalPayTokenKey,
   { symbol: string; decimals: number }
 >;
 
 export const RAIL_PAY_TOKENS = {
-  evm: ["usdc", "eth", "lords"],
-  solana: ["usdc", "sol"],
-} as const satisfies Record<"evm" | "solana", readonly ExternalPayTokenKey[]>;
+  evm: ["lords"],
+} as const satisfies Record<"evm", readonly ExternalPayTokenKey[]>;

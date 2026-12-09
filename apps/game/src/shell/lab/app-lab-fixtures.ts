@@ -900,5 +900,4 @@ export const LAB_PAYMENT_METHODS: ShopPaymentMethods = {
   stripe: { publishableKey: "pk_test_lab" },
   layerswap: { families: ["evm", "solana"], privyAppId: LAB_PRIVY_APP_ID },
   evm: { chainId: 1, tokens: [{ key: "lords", symbol: "LORDS", decimals: 18 }], privyAppId: LAB_PRIVY_APP_ID },
-  solana: null,
 };

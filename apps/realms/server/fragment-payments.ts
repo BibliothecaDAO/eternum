@@ -21,7 +21,7 @@ import {
   type FragmentCredit,
   type PackCredit,
 } from "./fragment-credit";
-import { evmRpcUrlOf, layerswapRailOf, solanaRpcUrlOf, type IdentityEnv } from "./env";
+import { evmRpcUrlOf, layerswapRailOf, type IdentityEnv } from "./env";
 import { normalizeEvmTxHash } from "./evm-payments";
 import { externalPaymentWorldOf, settleExternalPayments } from "./external-payments";
 import { json, readBody } from "./http";
@@ -50,7 +50,6 @@ import {
   recordRefusedPaymentRefund,
   REFUSED_PAYMENT_REVIEWS,
 } from "./refused-payments";
-import { normalizeSolanaSignature } from "./solana-payments";
 import { signedInRealmsId } from "./session";
 
 export const DAY_SECONDS = 86_400;
@@ -111,7 +110,6 @@ export const fragmentPaymentWorldOf = (
     | "OPERATOR_TOKEN"
     | "BETTER_AUTH_SECRET"
     | "EVM_RPC_URL"
-    | "SOLANA_RPC_URL"
     | "LAYERSWAP_API_KEY"
     | "LAYERSWAP_WEBHOOK_SECRET"
   >,
@@ -133,9 +131,7 @@ export const fragmentPaymentWorldOf = (
     mintGiftCode: giftCodeMinterOf(env),
     readEntitlements: shopEntitlementsOf(env, now),
     settleExternal:
-      evmRpcUrlOf(env) || solanaRpcUrlOf(env) || layerswapRailOf(env)
-        ? () => settleExternalPayments(externalPaymentWorldOf(env))
-        : undefined,
+      evmRpcUrlOf(env) || layerswapRailOf(env) ? () => settleExternalPayments(externalPaymentWorldOf(env)) : undefined,
     readLordsQuote: ekuboQuote,
     now,
   };
@@ -950,7 +946,10 @@ const readRefund = async (request: Request) => {
 export const transactionSpelling = (value: unknown) =>
   typeof value === "string" && /^0x[0-9a-fA-F]{1,64}$/.test(value) ? `0x${BigInt(value).toString(16)}` : null;
 
-const externalReferenceSpelling = (value: unknown) => normalizeEvmTxHash(value) ?? normalizeSolanaSignature(value);
+const solanaSignatureSpelling = (value: unknown): string | null =>
+  typeof value === "string" && /^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(value) ? value : null;
+
+const externalReferenceSpelling = (value: unknown) => normalizeEvmTxHash(value) ?? solanaSignatureSpelling(value);
 
 export const stripeIntentSpelling = (value: unknown) =>
   typeof value === "string" && /^pi_[A-Za-z0-9_]+$/.test(value) ? value : null;

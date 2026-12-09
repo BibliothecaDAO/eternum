@@ -167,7 +167,6 @@
   "apps/realms/server/evm-payments.ts": 2,
   "apps/realms/server/news-email-link.ts": 1,
   "apps/realms/server/rating-test-reader.ts": 1,
-  "apps/realms/server/solana-payments.ts": 1,
   "apps/realms/server/stripe-payments.ts": 2,
   "apps/status-monitor/src/alerts.ts": 4,
   "apps/value-relay/src/cosigner-client.ts": 2,

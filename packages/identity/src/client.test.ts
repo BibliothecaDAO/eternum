@@ -375,27 +375,16 @@ describe("decoded identity boundary", () => {
     await expect(client[method]()).rejects.toBeInstanceOf(IdentityInvalidResponse);
   });
 
-  it("reads payment methods, external USDC quotes/payments, and Stripe payment intents", async () => {
+  it("reads payment methods, Ethereum LORDS quotes/payments, and Stripe payment intents", async () => {
     const methods = {
       starknet: true,
       evm: {
         chainId: 1 as const,
-        tokens: [
-          { key: "usdc" as const, symbol: "USDC", decimals: 6 },
-          { key: "eth" as const, symbol: "ETH", decimals: 18 },
-        ],
-        privyAppId: "privy-app",
-      },
-      solana: {
-        cluster: "mainnet-beta" as const,
-        tokens: [
-          { key: "usdc" as const, symbol: "USDC", decimals: 6 },
-          { key: "sol" as const, symbol: "SOL", decimals: 9 },
-        ],
+        tokens: [{ key: "lords" as const, symbol: "LORDS", decimals: 18 }],
         privyAppId: "privy-app",
       },
       stripe: { publishableKey: "pk_test_123" },
-      layerswap: null,
+      layerswap: { families: ["evm" as const, "solana" as const], privyAppId: "privy-app" },
     };
     const externalQuote = {
       fragments: 500,
@@ -404,13 +393,12 @@ describe("decoded identity boundary", () => {
         id: "q-ext",
         rail: "evm" as const,
         chainId: 1,
-        token: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-        symbol: "USDC",
-        decimals: 6,
+        token: "0x686f2404e77Ab0d9070a46cdfb0B7feCDD2318b0",
+        symbol: "LORDS",
+        decimals: 18,
         treasury: "0x7a57925fAbDD81fc3Ac7e858d45fe9C364ab7688",
-        units: "5000000",
+        units: "250000000000000000000",
         memo: "11111111222243338444555555555555",
-        recentBlockhash: null,
         expiresAt: 1_600,
       },
     };
@@ -436,7 +424,7 @@ describe("decoded identity boundary", () => {
         gameId: 7,
         fragments: 500,
         rail: "evm",
-        token: "usdc",
+        token: "lords",
         networkChainId: 1,
       }),
     ).toEqual(externalQuote);
@@ -572,63 +560,27 @@ describe("decoded identity boundary", () => {
     await expect(client.accountHistory()).rejects.toBeInstanceOf(IdentityInvalidResponse);
   });
 
-  it("offers the pay tokens it knows, drops one a newer server lists, and offers no rail left without a token", async () => {
-    const usdc = { key: "usdc" as const, symbol: "USDC", decimals: 6 };
-    const eth = { key: "eth" as const, symbol: "ETH", decimals: 18 };
+  it("offers the pay tokens it knows, drops one a newer server lists, and refuses an EVM chain it does not pay on", async () => {
+    const lords = { key: "lords" as const, symbol: "LORDS", decimals: 18 };
     const unknown = { key: "doge", symbol: "DOGE", decimals: 8 };
-    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(
-      Response.json({
-        starknet: true,
-        evm: { chainId: 1, tokens: [usdc, unknown, eth], privyAppId: "privy-app" },
-        solana: { cluster: "mainnet-beta", tokens: [unknown], privyAppId: "privy-app" },
-        stripe: null,
-        layerswap: null,
-      }),
-    );
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(
+        Response.json({
+          starknet: true,
+          evm: { chainId: 1, tokens: [unknown, lords], privyAppId: "privy-app" },
+          stripe: null,
+          layerswap: null,
+        }),
+      )
+      .mockResolvedValueOnce(Response.json({ starknet: true, evm: { chainId: 8453 }, stripe: null, layerswap: null }));
     const client = createIdentityClient({ apiUrl: "https://realms.test/api", fetch });
     expect(await client.shopPaymentMethods()).toEqual({
       starknet: true,
-      evm: { chainId: 1, tokens: [usdc, eth], privyAppId: "privy-app" },
-      solana: null,
+      evm: { chainId: 1, tokens: [lords], privyAppId: "privy-app" },
       stripe: null,
       layerswap: null,
     });
-  });
-
-  it("decodes staging testnet payment methods and rejects unsupported EVM chains or Solana clusters", async () => {
-    const stagingMethods = {
-      starknet: true,
-      evm: {
-        chainId: 11155111 as const,
-        tokens: [
-          { key: "usdc" as const, symbol: "USDC", decimals: 6 },
-          { key: "eth" as const, symbol: "ETH", decimals: 18 },
-        ],
-        privyAppId: "privy-app",
-      },
-      solana: {
-        cluster: "devnet" as const,
-        tokens: [
-          { key: "usdc" as const, symbol: "USDC", decimals: 6 },
-          { key: "sol" as const, symbol: "SOL", decimals: 9 },
-        ],
-        privyAppId: "privy-app",
-      },
-      stripe: null,
-      layerswap: null,
-    };
-    const fetch = vi
-      .fn<typeof globalThis.fetch>()
-      .mockResolvedValueOnce(Response.json(stagingMethods))
-      .mockResolvedValueOnce(
-        Response.json({ starknet: true, evm: { chainId: 8453 }, solana: null, stripe: null, layerswap: null }),
-      )
-      .mockResolvedValueOnce(
-        Response.json({ starknet: true, evm: null, solana: { cluster: "testnet" }, stripe: null, layerswap: null }),
-      );
-    const client = createIdentityClient({ apiUrl: "https://realms.test/api", fetch });
-    expect(await client.shopPaymentMethods()).toEqual(stagingMethods);
-    await expect(client.shopPaymentMethods()).rejects.toBeInstanceOf(IdentityInvalidResponse);
     await expect(client.shopPaymentMethods()).rejects.toBeInstanceOf(IdentityInvalidResponse);
   });
 

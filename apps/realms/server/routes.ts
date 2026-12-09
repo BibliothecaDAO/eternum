@@ -218,7 +218,7 @@ export const routeIdentityRequest = async (
   if (pathname === "/api/operator/seal-codes") {
     return handleOperatorSealCodes(request, env.DB, sealCodeKeysOf(env), nowSeconds);
   }
-  if (pathname === "/api/shop/payment-methods") return handlePaymentMethods(request, env, routeCheckWorldOf(env));
+  if (pathname === "/api/shop/payment-methods") return handlePaymentMethods(request, env);
   if (pathname === "/api/shop/external/quote")
     return handleExternalQuote(
       request,
