@@ -26,6 +26,14 @@ import { SETTLE_RESET, settledPage } from "./proof-wait.mjs";
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_OUT = resolve(SCRIPTS_DIR, "../../../.context/panel-sweep");
 export const PANEL_SWEEP_VIEWPORTS = ["desktop", "phone"];
+
+export function panelSweepParts(count) {
+  const groups = groupLocalEntries(Object.entries(panelRegistry).map(([id, entry]) => ({ id, ...entry })));
+  return Array.from({ length: count }, (_, part) =>
+    groups.filter((_, index) => index % count === part).flatMap((group) => group.map(({ id }) => id)),
+  );
+}
+
 const RENDERER_MODE = "webgpu-force-webgl";
 const ROUTE_WAIT_MS = 20_000;
 const PLAYABLE_WAIT_MS = 35_000;
