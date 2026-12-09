@@ -1486,7 +1486,7 @@ describe("identity Worker", () => {
       credit(seasonThanksCreditId("fragments", unthankedId), unthankedId, "pending"),
       credit(`welcome:${unthankedId}`, unthankedId, "done"),
     ]);
-    const seed = migrationStatementsOf("0083_season_thanks_seen.sql");
+    const seed = migrationStatementsOf("0084_season_thanks_seen.sql");
     for (let run = 0; run < 2; run += 1) await env.DB.batch(seed.map((sql) => env.DB.prepare(sql)));
 
     expect(await (await thanked.request("/api/opening")).json()).toEqual({ reached: [], seen: [SEASON_THANKED] });
