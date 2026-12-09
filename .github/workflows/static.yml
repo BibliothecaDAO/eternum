@@ -64,6 +64,9 @@ jobs:
       - name: Check every package's test script runs once
         run: pnpm check:test-scripts
 
+      - name: Check every doubling retry wait comes from backoffMs
+        run: pnpm check:backoff-waits
+
       - name: Check Worker code asks fetch for no option the Workers runtime refuses
         run: pnpm check:worker-fetch
 

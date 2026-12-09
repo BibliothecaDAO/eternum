@@ -1,4 +1,4 @@
-import { openWebSocket } from "@bibliothecadao/types";
+import { backoff, openWebSocket } from "@bibliothecadao/types";
 import type { GameSyncModelDefinition } from "./model-manifest";
 import { HERALD_GAME_FINALIZED_CLOSE, HeraldHttpError, type HeraldGameSnapshot } from "./herald-http-types";
 import type {
@@ -114,6 +114,7 @@ const pageWakes = (wake: () => void): (() => void) => {
 // Every client of a game reads its final state in the same second: retries back off and spread out.
 const FINAL_STATE_RETRY_FIRST_MS = 1_000;
 const FINAL_STATE_RETRY_MAX_MS = 30_000;
+const spread = (delayMs: number) => delayMs * (0.5 + Math.random() / 2);
 
 const deferred = <Value>(): Deferred<Value> => {
   let rejectPromise!: (error: Error) => void;
@@ -418,7 +419,7 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
     const read = this.options.finalState;
     if (!handlers || !read) return refuse();
     let final: HeraldGameSnapshot;
-    for (let delay = FINAL_STATE_RETRY_FIRST_MS; ; delay = Math.min(delay * 2, FINAL_STATE_RETRY_MAX_MS)) {
+    for (let failures = 0; ; failures += 1) {
       try {
         final = await read();
         break;
@@ -430,7 +431,9 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
         }
         console.warn(`[Herald] the final state of ${this.options.url} could not be read; retrying`, error);
       }
-      await new Promise((resolve) => setTimeout(resolve, delay * (0.5 + Math.random() / 2)));
+      await new Promise((resolve) =>
+        setTimeout(resolve, spread(backoff(failures, FINAL_STATE_RETRY_FIRST_MS, FINAL_STATE_RETRY_MAX_MS))),
+      );
       if (!current()) return;
     }
     if (!current()) return;
@@ -728,15 +731,12 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
 
   private scheduleReconnect(): void {
     if (this.stopped || this.reconnectTimer) return;
-    const delay = Math.min(RECONNECT_FIRST_MS * 2 ** this.failedReconnects, RECONNECT_MAX_MS);
+    const delay = backoff(this.failedReconnects, RECONNECT_FIRST_MS, RECONNECT_MAX_MS);
     this.failedReconnects += 1;
-    this.reconnectTimer = setTimeout(
-      () => {
-        this.reconnectTimer = undefined;
-        this.connect();
-      },
-      delay * (0.5 + Math.random() / 2),
-    );
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = undefined;
+      this.connect();
+    }, spread(delay));
   }
 
   /** Stops reconnecting and fails a subscribe or first snapshot still waiting on the socket. */

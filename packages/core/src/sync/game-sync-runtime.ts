@@ -1,3 +1,5 @@
+import { backoff } from "@bibliothecadao/types";
+
 import { FactIngestQueue, type FactIngestBatchInfo } from "./fact-ingest-queue";
 import type {
   GameSyncEvent,
@@ -595,7 +597,7 @@ export class GameSyncRuntime {
 
   private recoverLater(error: unknown): void {
     this.session?.onError?.(error instanceof Error ? error : new Error(String(error)));
-    const delay = Math.min(RECOVERY_FIRST_MS * 2 ** this.failedRecoveries, RECOVERY_MAX_MS);
+    const delay = backoff(this.failedRecoveries, RECOVERY_FIRST_MS, RECOVERY_MAX_MS);
     this.failedRecoveries += 1;
     this.recoveryTimer = setTimeout(() => {
       this.recoveryTimer = undefined;

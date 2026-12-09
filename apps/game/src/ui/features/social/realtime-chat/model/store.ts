@@ -3,7 +3,7 @@ import { toast } from "@/ui/features/event-feed/notify";
 
 import { AudioManager } from "@/audio/core/AudioManager";
 import { VERBOSE_LOGS_ENABLED } from "@/utils/dev-mode";
-import { type BlockList, GLOBAL_CHAT_CHANNEL_ID, isBlockList, RealtimeClient } from "@bibliothecadao/types";
+import { backoff, type BlockList, GLOBAL_CHAT_CHANNEL_ID, isBlockList, RealtimeClient } from "@bibliothecadao/types";
 import type {
   DirectMessage,
   DirectMessageOutboundMessage,
@@ -261,6 +261,7 @@ const initialState: Omit<RealtimeChatStore, "actions"> = {
 
 /** The first wait before the block list is read again after a failed read; each further one doubles, up to a minute. */
 const MUTES_RETRY_MS = 2_000;
+const MUTES_RETRY_MAX_MS = 60_000;
 
 export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
   ...initialState,
@@ -448,7 +449,7 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
               () => {
                 if (get().client === client && get().blockList === null) void readMutes(attempt + 1);
               },
-              Math.min(MUTES_RETRY_MS * 2 ** attempt, 60_000),
+              backoff(attempt, MUTES_RETRY_MS, MUTES_RETRY_MAX_MS),
             );
           });
       void readMutes(0);
