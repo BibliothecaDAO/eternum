@@ -34,7 +34,7 @@ import { fileURLToPath } from "node:url";
 import { spendsFragments } from "@bibliothecadao/eternum/game-client";
 
 import { openPageDevTools } from "./client-playtest/browser-session.mjs";
-import { holdSize, PROOF_SIZES, shootPage } from "./proof-sizes.mjs";
+import { holdSize, PROOF_SIZES, shootBox, shootPage } from "./proof-sizes.mjs";
 import { phoneRecords } from "./prove-app-phone.mjs";
 import { PAGE_AT_REST, waitFor } from "./proof-wait.mjs";
 import { clickAsPlayer, pathOf, runProof } from "./prove-run.mjs";
@@ -1580,6 +1580,69 @@ const landingRecords = async (b, baseUrl, out) => {
   return records;
 };
 
+const QUEST_STATES = `[...document.querySelectorAll("[data-sheet-state]")].filter((state) => state.querySelector(".ui-quest")).map((state) => state.dataset.sheetState)`;
+const questBox = (state) => `(() => {
+  const card = document.querySelector(${JSON.stringify(`[data-sheet-state="${state}"] .ui-quest`)});
+  card.scrollIntoView({ block: "center" });
+  const box = card.getBoundingClientRect();
+  return { x: box.x, y: box.y, width: box.width, height: box.height };
+})()`;
+const fileName = (state) => state.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+const QUEST_PARTS = [
+  ".ui-quest__head",
+  "[data-quest-objective]",
+  ".ui-quest__count",
+  ".ui-meter",
+  ".ui-quest__warning",
+  "[data-quest-rewards]",
+  ".ui-quest__ribbon",
+];
+const questLayout = (state) => `(() => {
+  const card = document.querySelector(${JSON.stringify(`[data-sheet-state="${state}"] .ui-quest`)});
+  const edge = card.getBoundingClientRect();
+  const parts = ${JSON.stringify(QUEST_PARTS)}.flatMap((part) => [...card.querySelectorAll(part)].map((element) => ({ part, element, box: element.getBoundingClientRect() })));
+  const outside = parts.filter(({ box }) => box.left < edge.left - 1 || box.right > edge.right + 1 || box.top < edge.top - 1 || box.bottom > edge.bottom + 1).map(({ part }) => part);
+  const meets = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+  const overlaps = parts.flatMap((one, index) => parts.slice(index + 1).filter((other) => meets(one.box, other.box)).map((other) => one.part + " / " + other.part));
+  const spilled = parts.filter(({ element }) => element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > element.clientHeight + 1).map(({ part }) => part);
+  return { outside, overlaps, spilled };
+})()`;
+const questChecks = (layout) => [
+  { check: "every part of the card inside it", ok: layout.outside.length === 0, outside: layout.outside },
+  { check: "no part of the card over another", ok: layout.overlaps.length === 0, overlaps: layout.overlaps },
+  { check: "no part's content past its edge", ok: layout.spilled.length === 0, spilled: layout.spilled },
+];
+
+const questRecords = async (b, baseUrl, out) => {
+  const devTools = await openPageDevTools({ run: (args) => b.run(...args) });
+  const records = [];
+  try {
+    for (const size of [PROOF_SIZES.s22, PROOF_SIZES.desktop]) {
+      await holdSize(devTools, size);
+      b.run("open", `${baseUrl}/lab/kit?capture=1${size.phone ? "&device=phone" : ""}`, "--ignore-https-errors");
+      const ready = await waitFor(b, `document.querySelector("[data-sheet-state] .ui-quest img") !== null`, READY_MS);
+      if (!ready) records.push({ name: `quest-${size.name}`, ready, presses: [], checks: [] });
+      if (!ready) continue;
+      await waitFor(b, picturesLoaded("[data-sheet-state]"), READY_MS);
+      for (const state of b.evaluate(QUEST_STATES)) {
+        const box = b.evaluate(questBox(state));
+        const name = `quest-${fileName(state)}-${size.name}`;
+        records.push({
+          name,
+          ready,
+          height: Math.round(box.height),
+          still: await shootBox(devTools, out, name, box),
+          presses: [],
+          checks: questChecks(b.evaluate(questLayout(state))),
+        });
+      }
+    }
+  } finally {
+    devTools.close();
+  }
+  return records;
+};
+
 const qa1 = (cases) =>
   cases.map(({ name, path, act, more }) => ({ name: `qa1-${name}`, path: `/lab/app/${path}?capture=1`, act, more }));
 
@@ -1630,6 +1693,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       }
       if (parts.includes("own-row")) records.push(...(await ownRowRecords(b, baseUrl, out)));
       if (parts.includes("landing")) records.push(...(await landingRecords(b, baseUrl, out)));
+      if (parts.includes("quest")) records.push(...(await questRecords(b, baseUrl, out)));
       if (parts.includes("board-load")) records.push(...(await boardLoadRecords(b, baseUrl, out)));
       if (parts.includes("end-map")) records.push(await proveEndMap(b, baseUrl, out, state));
       if (parts.includes("qa1")) {

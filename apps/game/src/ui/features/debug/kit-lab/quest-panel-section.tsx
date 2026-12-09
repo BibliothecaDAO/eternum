@@ -31,7 +31,7 @@ export const QuestPanelSection = () => {
   return (
     <Element
       name="Quest panel"
-      rule="One panel for the day's quest, a bane, a lesson and a Triumph: the state colours the whole card (a bane red, orange, green, then yellow) and the picture fills its left side; a quest reads its objective, then its progress, then its rewards with Claim at the row's end, where a check mark replaces it once claimed, so one quest keeps its height in every state; rewards read in full (8,000) unless the row does not fit, then short (8K)."
+      rule="One panel for the day's quest, a bane, a lesson and a Triumph: the state colours the whole card (a bane red, orange, green, then yellow) and the picture fills its left side; a quest reads its objective with its count beside it, a thin bar under them, then its rewards with Claim at the row's end, where a check mark replaces it once claimed, so one quest keeps its height in every state; rewards read in full (8,000) unless the row does not fit, then short (8K)."
       sheet={
         <div className="flex flex-col gap-4">
           {Object.entries(QUEST_DOCK_CASES).map(([state, props]) => (

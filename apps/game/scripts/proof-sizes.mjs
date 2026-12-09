@@ -25,3 +25,13 @@ export const shootPage = async (devTools, out, name) => {
   writeFileSync(shot, Buffer.from(data, "base64"));
   return shot;
 };
+
+export const shootBox = async (devTools, out, name, box) => {
+  const shot = join(out, `${name}.png`);
+  const { data } = await devTools.send("Page.captureScreenshot", {
+    format: "png",
+    clip: { ...box, scale: 1 },
+  });
+  writeFileSync(shot, Buffer.from(data, "base64"));
+  return shot;
+};
