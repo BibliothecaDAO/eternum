@@ -219,7 +219,7 @@ const LATER = "Later";
 const CLOSE = "Close";
 const closeNamed = (name: string) => `Close ${name}`;
 const MAX = "Max";
-const BRAND = "Realms";
+const BRAND = sharedWords.brand;
 const PLAYER = "Player";
 const NOT_NOW = "Not now";
 const OK = "OK";

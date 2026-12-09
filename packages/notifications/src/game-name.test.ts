@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { buildArmyRestedNotification } from "./army-rested";
 import { buildDayOpen } from "./day-open";
 import { pushGameName } from "./game-name";
+import { sharedWords } from "../../types/src/words/table";
 import { buildStoryNotification } from "./story-notification";
 
 /** A game as its shard's directory lists it: the registry's name is an id, and the season's number no push names. */
@@ -11,13 +12,13 @@ const ID_LIKE = /0x[\da-f]+|\d{5,}|(?:frontier|blitz)-/i;
 const NOW = Date.UTC(2026, 10, 3, 8, 30);
 
 it.each([
-  [devcon, "Frontier"],
-  [{ ...devcon, season_number: 1 }, "Frontier"],
-  [{ ...devcon, season_number: null }, "Frontier"],
-  [blitz, "Blitz"],
-  [{ mode: "eternum" }, "Eternum"],
-  [{ mode: null }, "Realms"],
-  [undefined, "Realms"],
+  [devcon, sharedWords.gameModeNames.frontier],
+  [{ ...devcon, season_number: 1 }, sharedWords.gameModeNames.frontier],
+  [{ ...devcon, season_number: null }, sharedWords.gameModeNames.frontier],
+  [blitz, sharedWords.gameModeNames.blitz],
+  [{ mode: "eternum" }, sharedWords.gameModeNames.eternum],
+  [{ mode: null }, sharedWords.brand],
+  [undefined, sharedWords.brand],
 ] as const)("names %o as players do: %s", (game, name) => {
   expect(pushGameName(game)).toBe(name);
 });

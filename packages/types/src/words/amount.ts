@@ -4,7 +4,7 @@
  * never zero.
  */
 import { RESOURCE_PRECISION, RESOURCE_PRECISION_BIGINT } from "../constants/utils";
-import { formatCount, type PluralForms } from "./count";
+import { formatCount, joinWords, type PluralForms } from "./count";
 import { sharedWords } from "./table";
 import { NUMBER_LOCALE } from "./language";
 
@@ -218,7 +218,9 @@ export const formatOrdinal = (place: number | undefined): string =>
 
 /** Points, always exact: a player counts them to the unit against the one above. "1 point", "1,250 points". */
 export const formatPoints = (points: number | undefined): string =>
-  points === undefined ? `${sharedWords.unknown} ${sharedWords.points.other}` : formatCount(points, sharedWords.points);
+  points === undefined
+    ? joinWords([sharedWords.unknown, sharedWords.points.other])
+    : formatCount(points, sharedWords.points);
 
 /** A count read off the chain or a holding's metadata, written whole: unknown or below zero is none. */
 const wholeCount = (value: number) => exact.format(Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : 0);

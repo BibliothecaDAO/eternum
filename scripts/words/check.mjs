@@ -129,8 +129,8 @@ const types = await import("@bibliothecadao/types");
 export const gameNouns = () =>
   new Set([
     ...Object.values(types.sharedWords.resourceNames).filter((name) => /^[A-Z][A-Za-z ]+$/.test(name)),
-    ...Object.values(types.sharedWords.structureNames),
-    ...Object.values(types.sharedWords.mineNames),
+    ...Object.values(types.sharedWords.structureNames).flatMap(Object.values),
+    ...Object.values(types.sharedWords.mineNames).flatMap(Object.values),
     ...Object.values(types.sharedWords.realmLevelNames),
     ...Object.values(types.sharedWords.guardSlotNames),
     ...types.aspects.map((aspect) => aspect.name),

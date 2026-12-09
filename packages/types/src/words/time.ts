@@ -3,6 +3,7 @@
  * day, and how long ago something was. Unknown is a dash.
  */
 
+import { joinWords } from "./count";
 import { DATE_LOCALE } from "./language";
 import { sharedWords } from "./table";
 
@@ -22,10 +23,12 @@ export const formatDuration = (seconds: number | undefined, { days = true } = {}
     // Past a day the minutes go, rounded into the hour, as they are rounded into the minute below.
     const wholeHours = Math.ceil(minutes / 60);
     const left = wholeHours % 24;
-    return left === 0 ? unit.days(wholeHours / 24) : `${unit.days(Math.floor(wholeHours / 24))} ${unit.hours(left)}`;
+    return left === 0
+      ? unit.days(wholeHours / 24)
+      : joinWords([unit.days(Math.floor(wholeHours / 24)), unit.hours(left)]);
   }
   if (hours === 0) return unit.minutes(rest);
-  return rest === 0 ? unit.hours(hours) : `${unit.hours(hours)} ${unit.minutes(rest)}`;
+  return rest === 0 ? unit.hours(hours) : joinWords([unit.hours(hours), unit.minutes(rest)]);
 };
 
 /**
@@ -55,7 +58,7 @@ export const formatWait = (seconds: number): string => {
   const minutes = Math.floor(left / 60);
   const rest = left % 60;
   if (minutes === 0) return unit.seconds(rest);
-  return rest === 0 ? unit.minutes(minutes) : `${unit.minutes(minutes)} ${unit.seconds(rest)}`;
+  return rest === 0 ? unit.minutes(minutes) : joinWords([unit.minutes(minutes), unit.seconds(rest)]);
 };
 
 export const validUnixSeconds = (unixSeconds: number | null | undefined): number | null =>
@@ -101,7 +104,7 @@ const formatDay = (
  */
 export const formatMoment = (unixSeconds: number | null | undefined, nowSeconds = Date.now() / 1000): string => {
   const valid = validUnixSeconds(unixSeconds);
-  return valid === null ? sharedWords.unknown : `${formatDate(valid, nowSeconds)} ${formatClockTime(valid)}`;
+  return valid === null ? sharedWords.unknown : joinWords([formatDate(valid, nowSeconds), formatClockTime(valid)]);
 };
 
 /** A post or guide's day, written "2025-01-13" in the bundled content, as the device's local day ("13 Jan 2025"). */
@@ -119,11 +122,11 @@ export const formatGameClock = (seconds: number, { compact = false } = {}): stri
   const days = Math.floor(total / 86_400);
   const hours = Math.floor((total % 86_400) / 3_600);
   const minutes = Math.floor((total % 3_600) / 60);
-  const minuteSecond = `${unit.minutes(minutes)} ${unit.seconds(String(total % 60).padStart(2, "0"))}`;
-  if (compact && days > 0) return `${unit.days(days)} ${unit.hours(hours)}`;
-  if (compact && hours > 0) return `${unit.hours(hours)} ${unit.minutes(minutes)}`;
-  if (days > 0) return `${unit.days(days)} ${unit.hours(String(hours).padStart(2, "0"))} ${minuteSecond}`;
-  return hours > 0 ? `${unit.hours(hours)} ${minuteSecond}` : minuteSecond;
+  const minuteSecond = [unit.minutes(minutes), unit.seconds(String(total % 60).padStart(2, "0"))];
+  if (compact && days > 0) return joinWords([unit.days(days), unit.hours(hours)]);
+  if (compact && hours > 0) return joinWords([unit.hours(hours), unit.minutes(minutes)]);
+  if (days > 0) return joinWords([unit.days(days), unit.hours(String(hours).padStart(2, "0")), ...minuteSecond]);
+  return joinWords(hours > 0 ? [unit.hours(hours), ...minuteSecond] : minuteSecond);
 };
 
 /** A countdown read to the second, hours, minutes and seconds: "2:04:12"; never below zero. */

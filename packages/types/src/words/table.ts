@@ -15,6 +15,8 @@ import type { PluralForms } from "./count";
 import { LANGUAGE, type Language, type Translation } from "./language";
 
 const UNKNOWN = "—";
+const BRAND = "Realms";
+const WORD_GAP = " ";
 
 const LORDS = "LORDS";
 const FRAGMENTS = { one: "Fragment", other: "Fragments" } as const satisfies PluralForms;
@@ -114,6 +116,8 @@ const AGES = {
   eternum: { game: "Eternum", age: "Age III" },
 } as const;
 
+const ageLine = (game: string, age: string) => `${game} · ${age}`;
+
 const GAME_MODE_NAMES = {
   blitz: AGES.blitz.game,
   frontier: AGES.frontier.game,
@@ -206,22 +210,22 @@ const RESOURCE_TIER_NAMES = {
 } as const satisfies Record<ResourceTier, string>;
 
 const STRUCTURE_NAMES = {
-  [StructureType.Realm]: "Realm",
-  [StructureType.Hyperstructure]: "Hyperstructure",
-  [StructureType.Bank]: "Bank",
-  [StructureType.Mine]: "Mine",
-  [StructureType.Village]: "Village",
-  [StructureType.Camp]: "Camp",
-  [StructureType.Rift]: "Rift",
-  [StructureType.Ruin]: "Ruin",
-  [StructureType.Beasts]: "Beasts",
-  [StructureType.DeepSite]: "Deep Site",
-} as const satisfies Record<StructureType, string>;
+  [StructureType.Realm]: { one: "Realm", other: "Realms" },
+  [StructureType.Hyperstructure]: { one: "Hyperstructure", other: "Hyperstructures" },
+  [StructureType.Bank]: { one: "Bank", other: "Banks" },
+  [StructureType.Mine]: { one: "Mine", other: "Mines" },
+  [StructureType.Village]: { one: "Village", other: "Villages" },
+  [StructureType.Camp]: { one: "Camp", other: "Camps" },
+  [StructureType.Rift]: { one: "Rift", other: "Rifts" },
+  [StructureType.Ruin]: { one: "Ruin", other: "Ruins" },
+  [StructureType.Beasts]: { one: "Beasts", other: "Beasts" },
+  [StructureType.DeepSite]: { one: "Deep Site", other: "Deep Sites" },
+} as const satisfies Record<StructureType, PluralForms>;
 
 const MINE_NAMES = {
-  [RIFT_MINE_KIND]: "Rift",
-  [FRAGMENT_MINE_KIND]: "Fragment Mine",
-} as const satisfies Record<MineKind, string>;
+  [RIFT_MINE_KIND]: { one: "Rift", other: "Rifts" },
+  [FRAGMENT_MINE_KIND]: { one: "Fragment Mine", other: "Fragment Mines" },
+} as const satisfies Record<MineKind, PluralForms>;
 
 const BUILDING_NAMES = {
   [BuildingType.None]: "None",
@@ -306,6 +310,8 @@ const BANE_NAMES = {
 
 const en = {
   unknown: UNKNOWN,
+  brand: BRAND,
+  wordGap: WORD_GAP,
   lords: LORDS,
   fragments: FRAGMENTS,
   ancientSeal: ANCIENT_SEAL,
@@ -329,6 +335,7 @@ const en = {
   armyRelicKindNames: ARMY_RELIC_KIND_NAMES,
   revert: REVERT_WORDS,
   ages: AGES,
+  ageLine,
   gameModeNames: GAME_MODE_NAMES,
   time: TIME_WORDS,
   amount: AMOUNT_WORDS,

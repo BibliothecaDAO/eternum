@@ -15,7 +15,7 @@ import { StructureType } from "../constants/structure-type";
 import { deepSites } from "../constants/deep-sites";
 import { troopOfResource, TroopType } from "../types/common";
 import type { QuestLine } from "../constants/quests";
-import { formatCount, nounFor, type PluralForms } from "./count";
+import { formatCount, joinWords, nounFor, type PluralForms } from "./count";
 import { sharedWords } from "./table";
 
 const TIER_NUMERALS = ["I", "II", "III", "IV", "V"] as const;
@@ -53,7 +53,7 @@ export const troopPlural = (troop: TroopType | string): string | undefined =>
   (sharedWords.troop as Record<string, PluralForms>)[troop]?.other;
 
 export const troopName = (troop: TroopType, tier: string, frontier: boolean): string =>
-  frontier ? sharedWords.frontierTroopNames[troop].other : `${troop} ${tier}`;
+  frontier ? sharedWords.frontierTroopNames[troop].other : joinWords([troop, tier]);
 
 export const resourceName = (id: ResourcesIds | number | undefined, frontier: boolean): string => {
   if (id === undefined) return sharedWords.unknown;
@@ -63,22 +63,24 @@ export const resourceName = (id: ResourcesIds | number | undefined, frontier: bo
   return (sharedWords.resourceNames as Partial<Record<number, string>>)[id] ?? sharedWords.unknown;
 };
 
-const mineName = (kind: number): string => {
-  const name = (sharedWords.mineNames as Partial<Record<number, string>>)[kind];
-  if (!name) throw new Error(`Unknown mine kind ${kind}`);
-  return name;
+const mineForms = (kind: number): PluralForms => {
+  const forms = (sharedWords.mineNames as Partial<Record<number, PluralForms>>)[kind];
+  if (!forms) throw new Error(`Unknown mine kind ${kind}`);
+  return forms;
 };
 
-export const structureName = (type: StructureType, mineKind?: number): string =>
+const structureForms = (type: StructureType, mineKind?: number): PluralForms | undefined =>
   type === StructureType.Mine && mineKind !== undefined
-    ? mineName(mineKind)
-    : (sharedWords.structureNames[type] ?? sharedWords.unknown);
+    ? mineForms(mineKind)
+    : (sharedWords.structureNames as Partial<Record<number, PluralForms>>)[type];
 
-/** The same category names for list headings and discovery choices. */
-export const structurePlural = (type: StructureType, mineKind?: number): string => {
-  if (type === StructureType.Beasts) return structureName(type, mineKind);
-  return `${structureName(type, mineKind)}s`;
+export const structureName = (type: StructureType, mineKind?: number): string => {
+  const forms = structureForms(type, mineKind);
+  return forms ? (forms.one ?? forms.other) : sharedWords.unknown;
 };
+
+export const structurePlural = (type: StructureType, mineKind?: number): string =>
+  structureForms(type, mineKind)?.other ?? sharedWords.unknown;
 
 /** The buildings Frontier raises, by Frontier's names: its barracks trains knights, its hut houses workers. */
 const FRONTIER_NAMED = sharedWords.frontierBuildingNames;
@@ -220,10 +222,10 @@ export const frontierSiteName = (type: StructureType, beast?: { name: string }):
 
 export const guardedSiteKind = (type: StructureType, beast?: { name: string }): string =>
   beast && (type === StructureType.Rift || type === StructureType.Ruin)
-    ? `${beast.name} ${structureName(type)}`
+    ? joinWords([beast.name, structureName(type)])
     : frontierSiteName(type, beast);
 
-export const questObjective = (quest: QuestLine): string => `${quest.verb} ${quest.unit.other}`;
+export const questObjective = (quest: QuestLine): string => joinWords([quest.verb, quest.unit.other]);
 
 export const questLine = (quest: QuestLine, target: number): string =>
-  `${quest.verb} ${formatCount(target, quest.unit)}`;
+  joinWords([quest.verb, formatCount(target, quest.unit)]);
