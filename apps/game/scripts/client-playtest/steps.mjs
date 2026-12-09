@@ -576,9 +576,18 @@ const DEEP_TAKE_STATE = `JSON.stringify({
   take: [...(document.querySelector("[data-kit-sheet]")?.querySelectorAll("button") ?? [])].some((button) => (button.getAttribute("aria-label") || button.textContent.trim()) === ${JSON.stringify(TAKE)}),
   survivors: document.querySelector("[data-kit-sheet] [data-guard-survivors-count]")?.textContent ?? null,
   ticked: document.querySelector('[data-kit-sheet] [data-guard-survivors] [role="checkbox"]')?.getAttribute("aria-checked") ?? null,
+  tick: (() => {
+    const box = document.querySelector('[data-kit-sheet] [data-guard-survivors] [role="checkbox"]')?.getBoundingClientRect();
+    return box ? [Math.round(box.left + box.width / 2 - innerWidth / 2), Math.round(box.top + box.height / 2 - innerHeight / 2)] : null;
+  })(),
+  entering: document.querySelector('[data-kit-sheet] [data-take-guard-loadout] [data-transfer-loadout="good"]')?.textContent ?? null,
   guards: [...document.querySelectorAll("[data-kit-sheet] [data-guard-slot] [data-slot-count]")].map((tile) => tile.textContent),
   sent: (window.__labChain?.sent ?? []).filter(({ answered }) => answered.length > 0).map(({ command }) => command.kind),
+  seatedOaths: (window.__labChain?.sent ?? []).flatMap(({ answered }) => answered).filter(({ model, value }) => model === "Guard" && value).map(({ value }) => Number(value.oaths)).pop() ?? null,
+  armyLeft: (window.__labChain?.sent ?? []).flatMap(({ answered }) => answered).some(({ model, value }) => model === "ExplorerTroops" && value === null),
 })`;
+const ENTERS = wordAt("deep.enters");
+const OATHS_ENTER = wordTemplateAt("transferTroops.oaths", [""]);
 
 async function openTheTakeCard({ browser, extraScreenshot }) {
   await parkThePointer(browser);
@@ -595,6 +604,19 @@ async function openTheTakeCard({ browser, extraScreenshot }) {
   return { card };
 }
 
+async function tickGuardWithSurvivors({ browser, extraScreenshot }) {
+  const before = browser.read(DEEP_TAKE_STATE);
+  if (!before.tick) return { before };
+  browser.tap(before.tick);
+  const card = await readUntil(
+    () => browser.read(DEEP_TAKE_STATE),
+    (state) => state.ticked === "true" && state.entering !== null,
+    SHEET_WAIT_MS,
+  );
+  extraScreenshot("guard-ticked");
+  return { before, card };
+}
+
 async function takeAndGuard({ browser, extraScreenshot }) {
   const before = browser.read(DEEP_TAKE_STATE);
   browser.click(TAKE);
@@ -604,14 +626,9 @@ async function takeAndGuard({ browser, extraScreenshot }) {
     (state) => state.sent.includes("ManageTroops"),
     MERGE_WAIT_MS,
   );
-  const site = browser.read(DEEP_HELD_SITE_STATE).site;
-  if (onADesktop()) browser.rightClick(site);
-  else browser.tap(site);
-  const card = await readUntil(
-    () => browser.read(DEEP_TAKE_STATE),
-    (state) => state.sheet === HELD_SITE.name && state.guards.length > 0,
-    SHEET_WAIT_MS,
-  );
+  const guarded = (state) => state.sheet === HELD_SITE.name && state.guards.length > 0;
+  if (!guarded(browser.read(DEEP_TAKE_STATE))) browser.tap(browser.read(DEEP_HELD_SITE_STATE).site);
+  const card = await readUntil(() => browser.read(DEEP_TAKE_STATE), guarded, SHEET_WAIT_MS);
   extraScreenshot("taken-and-guarded");
   return { before, card };
 }
@@ -624,9 +641,18 @@ const DEEP_TAKE_STEPS = [
     watchMs: 0,
     play: openTheTakeCard,
     verify: ({ played }) =>
-      played.card?.sheet === HELD_SITE.name && played.card.survivors && played.card.ticked === "true"
+      played.card?.sheet === HELD_SITE.name && played.card.survivors && played.card.ticked === "false"
         ? completed(played)
-        : failed("An empty site beside the army must offer Take with Guard with survivors ticked", played),
+        : failed("An empty site beside the army must offer Take with Guard with survivors unticked", played),
+  },
+  {
+    name: "tick-guard",
+    watchMs: 0,
+    play: tickGuardWithSurvivors,
+    verify: ({ played }) =>
+      played.card?.entering?.includes(ENTERS) && played.card.entering.includes(OATHS_ENTER)
+        ? completed(played)
+        : failed("Ticking Guard with survivors must show the army's Oaths entering the slot", played),
   },
   {
     name: "take-and-guard",
@@ -634,9 +660,11 @@ const DEEP_TAKE_STEPS = [
     play: takeAndGuard,
     verify: ({ played }) =>
       played.card.sent.slice(-2).join() === "BattleGuard,ManageTroops" &&
-      played.card.guards.includes(played.before.survivors)
+      played.card.guards.includes(played.before.survivors) &&
+      played.card.seatedOaths > 0 &&
+      played.card.armyLeft
         ? completed(played)
-        : failed("One press must take the site, then guard it with the survivors it showed", played),
+        : failed("One press must take the site, then guard it with the whole army and its Oaths", played),
   },
 ];
 const DEEP_ARMY_BATTLE_STEPS = battleTargetSteps(

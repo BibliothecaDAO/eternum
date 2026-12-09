@@ -148,6 +148,19 @@ export function activateFirst(loadout: TransferLoadout) {
   return words.deep.activateFirst(namesWithLast, names.length > 0);
 }
 
+export type TakeGuard = { count: number; enters: TransferLoadout; ends: TransferLoadout; notice?: string };
+
+export function guardTheTake(army: TransferBody) {
+  const outcome = troopTransferOutcome(army, plainTransferBody("deep-slot", 0), army.count);
+  const guard: TakeGuard = {
+    count: army.count,
+    enters: outcome.enters,
+    ends: deepTransferEnds(outcome.ends),
+    notice: activateFirst(army.loadout),
+  };
+  return { guard, expectation: outcome.expectation };
+}
+
 export function transferRefusal(reason: unknown, count: number, withdraw = false, recipient?: string) {
   const message = contractReasonOf(reason) ?? "";
   if (!withdraw && message.includes("transfer source now ends")) return words.transferTroops.sourceNowEnds(count);
