@@ -308,12 +308,14 @@ Each entry in `members` has `rank` (1-based integer), `entity_id` (realm entity 
 
 ### 6. Story history (`GET /games/:id/history`)
 
-Returns confirmed immutable events ordered newest first, with `complete_through_block` and `total`. Filter by
+Returns confirmed immutable events ordered newest first, with `complete_through_block` and `next_cursor`. Filter by
 `model=StoryEvent` with an optional `story` variant (`RealmCreatedStory`, `ExplorationReward`, `SitePayout`,
 `ExplorerCreateStory`, `StructureLevelUpStory`), or query `model=BattleEvent` for battles. You can also filter by
 `owner=0x...` or `entity_id=<decimal>`.
 
-Page size `limit` defaults to {PUBLIC_DATA.limits.historyDefault} and accepts 0 to {PUBLIC_DATA.limits.historyMax}.
+Page size `limit` defaults to {PUBLIC_DATA.limits.historyDefault} and accepts 1 to {PUBLIC_DATA.limits.historyMax}. For
+the next older page pass `next_cursor` as `before=`; it is `null` on the oldest page. There is no `offset` and no
+`total`: `GET /games/:id/stats` counts a game's transactions, tiles explored and battles.
 
 <Fold label="Example request">
 
@@ -346,8 +348,7 @@ Page size `limit` defaults to {PUBLIC_DATA.limits.historyDefault} and accepts 0 
     }
   ],
   "limit": 100,
-  "offset": 0,
-  "total": 1
+  "next_cursor": "50515:0:29"
 }
 ```
 
@@ -414,10 +415,10 @@ Standard Starknet JSON-RPC endpoint for block numbers, block timestamps, and tra
 
 </Fold>
 
-Herald also exposes `GET /games/:id/stats` (game KPIs and daily transaction counts), `GET /games/updates` (a Server-Sent
-Events stream that emits `data: changed` when the game directory changes), `GET /games/:id/days/:day/ranks` (closed
-Frontier day ranks, `404` until a day closes), and `GET /games/:id/review/snapshot` (frozen snapshot after a game ends,
-`404` while live).
+Herald also exposes `GET /games/:id/stats` (game KPIs, tiles explored, battles and daily transaction counts),
+`GET /games/updates` (a Server-Sent Events stream that emits `data: changed` when the game directory changes),
+`GET /games/:id/days/:day/ranks` (closed Frontier day ranks, `404` until a day closes), and
+`GET /games/:id/review/snapshot` (frozen snapshot after a game ends, `404` while live).
 
 ## Rate etiquette
 

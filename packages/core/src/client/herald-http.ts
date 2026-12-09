@@ -88,18 +88,20 @@ export const fetchHeraldGameReviewSnapshot = async (
   );
 };
 
+interface HeraldHistoryRead {
+  before?: string;
+  entityId?: bigint | number | string;
+  limit?: number;
+  model?: string;
+  story?: string;
+  owner?: string | readonly string[];
+  aspect?: number;
+}
+
 export const fetchHeraldGameHistory = async (
   shard: Shard,
   gameId: number,
-  input: {
-    entityId?: bigint | number | string;
-    limit?: number;
-    model?: string;
-    story?: string;
-    offset?: number;
-    owner?: string | readonly string[];
-    aspect?: number;
-  } = {},
+  input: HeraldHistoryRead = {},
 ): Promise<HeraldHistoryPage> => {
   if (!Number.isSafeInteger(gameId) || gameId <= 0) {
     throw new Error(`Herald history requires a positive game id; received ${gameId}`);
@@ -109,11 +111,24 @@ export const fetchHeraldGameHistory = async (
   if (input.limit !== undefined) url.searchParams.set("limit", String(input.limit));
   if (input.model) url.searchParams.set("model", input.model);
   if (input.story) url.searchParams.set("story", input.story);
-  if (input.offset !== undefined) url.searchParams.set("offset", String(input.offset));
+  if (input.before) url.searchParams.set("before", input.before);
   for (const owner of [input.owner ?? []].flat()) url.searchParams.append("owner", owner);
   if (input.aspect !== undefined) url.searchParams.set("aspect", String(input.aspect));
   return fetchHeraldJson(url.toString(), `Herald history for ${shard.url} game ${gameId}`);
 };
+
+export async function* heraldGameHistoryPages(
+  shard: Shard,
+  gameId: number,
+  input: Omit<HeraldHistoryRead, "before"> = {},
+): AsyncGenerator<HeraldHistoryPage> {
+  let before: string | undefined;
+  do {
+    const page = await fetchHeraldGameHistory(shard, gameId, { ...input, before });
+    yield page;
+    before = page.next_cursor ?? undefined;
+  } while (before);
+}
 
 /**
  * One site's row by its entity, wherever it stands: its kind, place and starting guard, which never change. Null where

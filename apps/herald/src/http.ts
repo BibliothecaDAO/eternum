@@ -6,7 +6,7 @@ import type {
   HeraldAspectRosterMember,
   HeraldFrontierLeaderboard,
   HeraldGameStats,
-  HeraldGameTransactions,
+  HeraldGameActivity,
 } from "@bibliothecadao/eternum/game-sync";
 import { aspects } from "@bibliothecadao/types";
 import { buildAspectRoster } from "./native/aspect-roster";
@@ -23,7 +23,6 @@ import type { ShardManifest } from "@bibliothecadao/eternum/game-sync";
 import { isDevShardChain } from "@realms-world/value-ledger/dev-shard";
 import {
   HISTORY_PAGE_DEFAULT,
-  HISTORY_OFFSET_LIMIT,
   HISTORY_PAGE_LIMIT,
   ROSTER_PAGE_DEFAULT,
   ROSTER_PAGE_LIMIT,
@@ -63,7 +62,7 @@ interface HeraldHttpState {
   fold: SnapshotSource;
   history?: Pick<
     HistoryStore,
-    "queryStoryCursor" | "queryEvents" | "reviewSnapshot" | "frontierHistory" | "frontierDayRanks" | "gameTransactions"
+    "queryStoryCursor" | "queryEvents" | "reviewSnapshot" | "frontierHistory" | "frontierDayRanks" | "gameActivity"
   >;
   undecodableEventCount: () => number;
   /** The node's last memory sample (node-health.ts); null while none can be read. */
@@ -121,26 +120,25 @@ const paginationValue = (
   const raw = url.searchParams.get(name);
   if (raw === null) return fallback;
   const value = Number(raw);
-  const maximum = name === "limit" ? pageLimit : HISTORY_OFFSET_LIMIT;
-  if (!Number.isSafeInteger(value) || value < 0 || value > maximum) {
-    throw new Error(
-      name === "limit"
-        ? `Herald history limit must be an integer from 0 to ${maximum}`
-        : `Herald history offset must be an integer from 0 to ${maximum}; read further back through /history/story-events?after=`,
-    );
+  const [minimum, maximum] = name === "limit" ? [1, pageLimit] : [0, Number.MAX_SAFE_INTEGER];
+  if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
+    throw new Error(`Herald history ${name} must be an integer from ${minimum} to ${maximum}`);
   }
   return value;
 };
 
-const historyQuery = (url: URL, gameId: string, aspectOwners: string[] | undefined): HistoryQuery => ({
-  entityId: url.searchParams.get("entity_id") ?? undefined,
-  gameId,
-  limit: paginationValue(url, "limit", HISTORY_PAGE_DEFAULT),
-  model: url.searchParams.get("model") ?? undefined,
-  story: url.searchParams.get("story") ?? undefined,
-  offset: paginationValue(url, "offset", 0),
-  owner: aspectOwners ?? (url.searchParams.has("owner") ? url.searchParams.getAll("owner") : undefined),
-});
+const historyQuery = (url: URL, gameId: string, aspectOwners: string[] | undefined): HistoryQuery => {
+  if (url.searchParams.has("offset")) throw new Error("Herald history pages by before=<next_cursor>, not offset");
+  return {
+    before: url.searchParams.has("before") ? parseStoryHistoryCursor(url.searchParams.get("before")) : undefined,
+    entityId: url.searchParams.get("entity_id") ?? undefined,
+    gameId,
+    limit: paginationValue(url, "limit", HISTORY_PAGE_DEFAULT),
+    model: url.searchParams.get("model") ?? undefined,
+    story: url.searchParams.get("story") ?? undefined,
+    owner: aspectOwners ?? (url.searchParams.has("owner") ? url.searchParams.getAll("owner") : undefined),
+  };
+};
 
 const historyAspect = (url: URL): number => {
   const aspect = Number(url.searchParams.get("aspect"));
@@ -153,7 +151,7 @@ export const createHeraldRequestHandler = (state: HeraldHttpState): ((request: R
   const directory = cachedDirectory(state, readModels.directory);
   const leaderboard = cachedLeaderboard(state);
   const roster = cachedAspectRosters(state);
-  const transactions = cachedGameTransactions(state);
+  const activity = cachedGameActivity(state);
 
   // Browsers hide a cross-origin request's connect, TLS and wait timings unless the response allows it. Only a dev chain
   // shows them: the chain identity, not a setting, decides, so no production deploy can carry it.
@@ -166,7 +164,6 @@ export const createHeraldRequestHandler = (state: HeraldHttpState): ((request: R
         limit: paginationValue(url, "limit", ROSTER_PAGE_DEFAULT, ROSTER_PAGE_LIMIT),
         offset: paginationValue(url, "offset", 0),
       };
-      if (page.limit < 1) throw new Error("Roster page size must be positive");
     } catch {
       return jsonResponse({ error: "invalid_roster_page" }, 400);
     }
@@ -235,7 +232,7 @@ export const createHeraldRequestHandler = (state: HeraldHttpState): ((request: R
         game_id: gameId,
         players: game.player_count,
         realms: game.settled_realms_count,
-        transactions: await transactions(gameId),
+        ...(await activity(gameId)),
       };
     } catch {
       return jsonResponse({ error: "stats_unavailable" }, 503);
@@ -351,7 +348,6 @@ export const createHeraldRequestHandler = (state: HeraldHttpState): ((request: R
       try {
         after = url.searchParams.has("after") ? parseStoryHistoryCursor(url.searchParams.get("after")) : null;
         limit = paginationValue(url, "limit", 100);
-        if (limit < 1) throw new Error("Story page size must be positive");
       } catch {
         return jsonResponse({ error: "invalid_story_cursor" }, 400);
       }
@@ -440,17 +436,17 @@ function logSlowAnswer(request: Request, status: number, elapsedMs: number): voi
   );
 }
 
-function cachedGameTransactions(state: HeraldHttpState) {
-  const answers = new Map<string, { readAt: number; transactions: Promise<HeraldGameTransactions> }>();
-  return (gameId: string): Promise<HeraldGameTransactions> => {
+function cachedGameActivity(state: HeraldHttpState) {
+  const answers = new Map<string, { readAt: number; activity: Promise<HeraldGameActivity> }>();
+  return (gameId: string): Promise<HeraldGameActivity> => {
     if (!state.history) return Promise.reject(new Error("history_unavailable"));
     const now = Date.now();
     const cached = answers.get(gameId);
-    if (cached && now - cached.readAt < STATS_CACHE_SECONDS * 1_000) return cached.transactions;
-    const transactions = state.history.gameTransactions(gameId);
-    answers.set(gameId, { readAt: now, transactions });
-    transactions.catch(() => answers.get(gameId)?.transactions === transactions && answers.delete(gameId));
-    return transactions;
+    if (cached && now - cached.readAt < STATS_CACHE_SECONDS * 1_000) return cached.activity;
+    const activity = state.history.gameActivity(gameId);
+    answers.set(gameId, { readAt: now, activity });
+    activity.catch(() => answers.get(gameId)?.activity === activity && answers.delete(gameId));
+    return activity;
   };
 }
 

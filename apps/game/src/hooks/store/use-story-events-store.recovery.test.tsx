@@ -11,8 +11,7 @@ const history = vi.hoisted(() =>
       items: [] as HeraldHistoryEvent[],
       complete_through_block: 0,
       limit: 1,
-      offset: 0,
-      total: 0,
+      next_cursor: null,
     }),
   ),
 );
@@ -120,7 +119,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   history.mockReset();
-  history.mockResolvedValue({ items: [], complete_through_block: 0, limit: 1, offset: 0, total: 0 });
+  history.mockResolvedValue({ items: [], complete_through_block: 0, limit: 1, next_cursor: null });
   act(() => root.unmount());
   notifyManager.setNotifyFunction((notify) => notify());
   notifyManager.setScheduler(defaultScheduler);
@@ -211,8 +210,7 @@ describe("an Aspect's story read", () => {
       items: [],
       complete_through_block: 0,
       limit: 10,
-      offset: 0,
-      total: 0,
+      next_cursor: null,
       owners: ["0xc"],
     });
     PLAYER_ASPECTS.set(0xdn, 2).set(0xen, 1);
@@ -391,7 +389,7 @@ describe("a history answer that lands late", () => {
     history.mockImplementation(
       () =>
         new Promise((resolve) => {
-          finish = (through) => resolve({ items: [], complete_through_block: through, limit: 10, offset: 0, total: 0 });
+          finish = (through) => resolve({ items: [], complete_through_block: through, limit: 10, next_cursor: null });
         }),
     );
     await act(async () => useConnectionStore.getState().recordGlobalHandshake());
@@ -501,8 +499,7 @@ it("reads the world's stories again each time a reader opens, so another player'
     items,
     complete_through_block: through,
     limit: 350,
-    offset: 0,
-    total: items.length,
+    next_cursor: null,
   });
   history.mockResolvedValue(answer([explored(10, "0xd1")], 10));
   const client = new QueryClient();

@@ -1,4 +1,5 @@
 import { CairoCustomEnum, CairoOption, CairoOptionVariant } from "starknet";
+import { parseStoryHistoryCursor } from "@bibliothecadao/eternum/game-sync";
 import { encodeMembers } from "./native/serde";
 import { prepareFrontierLeaderboard } from "./native/frontier-leaderboard";
 import { manifest, receipt } from "./native/fixtures";
@@ -42,9 +43,9 @@ describe("existing history progress", () => {
       expect(readBlock).not.toHaveBeenCalled();
       expect(checkpointStore.save).not.toHaveBeenCalled();
       expect(await store.historyProgress()).toBe(500001);
-      expect(
-        (await store.queryEvents({ gameId: "7", model: "StoryEvent", limit: 10, offset: 0 })).complete_through_block,
-      ).toBe(500001);
+      expect((await store.queryEvents({ gameId: "7", model: "StoryEvent", limit: 10 })).complete_through_block).toBe(
+        500001,
+      );
     } finally {
       await store.close();
       await admin.query(`DROP SCHEMA ${schema} CASCADE`);
@@ -146,8 +147,9 @@ describe("native confirmed history", () => {
       });
       for (let head = 11; head < 20; head++) await store.freezeReviewSnapshot("1", repeated);
       expect(repeated).not.toHaveBeenCalled();
-      const battles = await store.queryEvents({ gameId: "1", model: "BattleEvent", limit: 10, offset: 0 });
-      expect(battles.total).toBe(1);
+      const battles = await store.queryEvents({ gameId: "1", model: "BattleEvent", limit: 10 });
+      expect(battles.items).toHaveLength(1);
+      expect(await store.gameActivity("1")).toMatchObject({ battles: 1, tiles_explored: 0 });
       for (const [owner, entityId] of [
         ["0x111", "7"],
         ["0x222", "8"],
@@ -158,21 +160,19 @@ describe("native confirmed history", () => {
           owner,
           entityId,
           limit: 10,
-          offset: 0,
         });
-        expect(filtered.total).toBe(1);
+        expect(filtered.items).toHaveLength(1);
       }
-      expect(
-        (await store.queryEvents({ gameId: "1", model: "BattleEvent", owner: "0x999", limit: 10, offset: 0 })).total,
-      ).toBe(0);
+      expect((await store.queryEvents({ gameId: "1", model: "BattleEvent", owner: "0x999", limit: 10 })).items).toEqual(
+        [],
+      );
       const either = await store.queryEvents({
         gameId: "1",
         model: "BattleEvent",
         owner: ["0x999", "0x222"],
         limit: 10,
-        offset: 0,
       });
-      expect(either.total).toBe(1);
+      expect(either.items).toHaveLength(1);
       expect(battles.items[0].value).toMatchObject({
         attacker: { player: "0x111", before: "0x64", after: "0x5a" },
         defender: { player: "0x222", after: "0x0" },
@@ -326,7 +326,7 @@ it("commits day ranks with history, deduplicates replay and recovers them after 
   }
 });
 
-it("counts each confirmed transaction that left a timed story once, by UTC day, in its own game only", async () => {
+it("counts each confirmed transaction that left a timed story once, by UTC day, and its explores, in its own game only; and pages its history newest first by cursor", async () => {
   const admin = new Pool({ connectionString: databaseUrl });
   const namespace = `game_transactions_${randomUUID().replaceAll("-", "")}`;
   await admin.query(`CREATE SCHEMA ${namespace}`);
@@ -337,23 +337,33 @@ it("counts each confirmed transaction that left a timed story once, by UTC day, 
     await store.initialize();
     const { native, fold } = setup();
     const layout = nativeSchema.games.events.find((e) => e.name === "StoryEvent")!;
-    const storyEvent = (gameId: number, timestamp: number) => {
+    const sitePayout = {
+      SitePayout: {
+        xp: 85,
+        structure_id: 1,
+        explorer_id: 7,
+        site_id: 9,
+        category: 7,
+        reward: new CairoOption(CairoOptionVariant.None),
+      },
+    };
+    const explored = {
+      ExplorationReward: {
+        explorer_id: 7,
+        receiver: 1,
+        coord: { alt: false, x: 3, y: 4 },
+        resource_type: 3,
+        amount: 5,
+      },
+    };
+    const storyEvent = (gameId: number, timestamp: number, story: object = sitePayout) => {
       const values = {
         version: 2,
         game_id: gameId,
         owner: new CairoOption(CairoOptionVariant.Some, 10),
         entity_id: new CairoOption(CairoOptionVariant.Some, 1),
         tx_hash: 85,
-        story: new CairoCustomEnum({
-          SitePayout: {
-            xp: 85,
-            structure_id: 1,
-            explorer_id: 7,
-            site_id: 9,
-            category: 7,
-            reward: new CairoOption(CairoOptionVariant.None),
-          },
-        }),
+        story: new CairoCustomEnum(story),
         timestamp,
       };
       const members = (kind: string) => layout.members.filter((m) => m.kind === kind);
@@ -369,17 +379,43 @@ it("counts each confirmed transaction that left a timed story once, by UTC day, 
       [receipt([storyEvent(1, firstDay + 86_399)], "0xa2"), 10, 1],
       [receipt([storyEvent(1, firstDay + 86_400)], "0xa3"), 11, 0],
       [receipt([storyEvent(2, firstDay + 5)], "0xa4"), 11, 1],
+      [receipt([storyEvent(1, firstDay + 86_401, explored)], "0xa5"), 12, 0],
     ] as const;
     for (const [transaction, block, index] of transactions)
       await store.appendEvents(native.applyReceipt(fold, transaction, block, index).events, block);
-    expect(await store.gameTransactions("1")).toEqual({
-      total: 3,
-      days: [
-        { day: "2025-11-08", transactions: 2 },
-        { day: "2025-11-09", transactions: 1 },
-      ],
+    expect(await store.gameActivity("1")).toEqual({
+      transactions: {
+        total: 4,
+        days: [
+          { day: "2025-11-08", transactions: 2 },
+          { day: "2025-11-09", transactions: 2 },
+        ],
+      },
+      tiles_explored: 1,
+      battles: 0,
     });
-    expect(await store.gameTransactions("3")).toEqual({ total: 0, days: [] });
+    expect(await store.gameActivity("3")).toEqual({
+      transactions: { total: 0, days: [] },
+      tiles_explored: 0,
+      battles: 0,
+    });
+
+    const position = (event: { block_number: number; transaction_index: number; event_index: number }) =>
+      [event.block_number, event.transaction_index, event.event_index] as const;
+    const whole = await store.queryEvents({ gameId: "1", limit: 10 });
+    expect(whole.next_cursor).toBeNull();
+    expect(whole.items.map((event) => event.transaction_hash)).toEqual(["0xa5", "0xa3", "0xa2", "0xa1", "0xa1"]);
+    const walked: (typeof whole.items)[number][] = [];
+    const cursors: (string | null)[] = [];
+    let before: ReturnType<typeof parseStoryHistoryCursor> | undefined;
+    do {
+      const page = await store.queryEvents({ gameId: "1", limit: 2, before });
+      walked.push(...page.items);
+      cursors.push(page.next_cursor);
+      before = page.next_cursor === null ? undefined : parseStoryHistoryCursor(page.next_cursor);
+    } while (before);
+    expect(walked.map(position)).toEqual(whole.items.map(position));
+    expect(cursors).toEqual([whole.items[1], whole.items[3], null].map((event) => event && position(event).join(":")));
   } finally {
     await store.close();
     await admin.query(`DROP SCHEMA ${namespace} CASCADE`);

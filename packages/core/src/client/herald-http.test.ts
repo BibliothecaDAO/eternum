@@ -9,6 +9,7 @@ import {
   fetchHeraldGameDirectory,
   fetchHeraldGameReviewSnapshot,
   fetchHeraldGameSnapshot,
+  heraldGameHistoryPages,
   snapshotModelRows,
 } from "./herald-http";
 import { HeraldHttpError } from "../sync/herald-http-types";
@@ -76,6 +77,25 @@ it("requests battle-only history from Herald rather than a mixed story page", as
   const url = new URL(String(mockFetch.mock.calls[0][0]));
   expect(url.pathname).toBe("/herald/games/28/history");
   expect(Object.fromEntries(url.searchParams)).toEqual({ model: "StoryEvent", story: "BattleStory", limit: "350" });
+});
+
+it("walks a history read page by page, each from the cursor the page before ended on, until Herald gives none", async () => {
+  vi.stubGlobal("fetch", mockFetch);
+  const page = (hash: string, next_cursor: string | null) =>
+    new Response(JSON.stringify({ items: [{ transaction_hash: hash }], next_cursor }));
+  mockFetch
+    .mockResolvedValueOnce(page("0x3", "30:1:0"))
+    .mockResolvedValueOnce(page("0x2", "20:0:4"))
+    .mockResolvedValueOnce(page("0x1", null));
+  const hashes: string[] = [];
+  for await (const read of heraldGameHistoryPages(world, 28, { model: "StoryEvent", limit: 1 }))
+    hashes.push(...read.items.map((item) => item.transaction_hash));
+  expect(hashes).toEqual(["0x3", "0x2", "0x1"]);
+  expect(mockFetch.mock.calls.map(([url]) => new URL(String(url)).searchParams.get("before"))).toEqual([
+    null,
+    "30:1:0",
+    "20:0:4",
+  ]);
 });
 
 it("shares a directory stream, notifies each consumer, and closes after the last unsubscribe", async () => {

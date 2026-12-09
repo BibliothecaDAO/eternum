@@ -63,6 +63,17 @@ test("/games/:id/stats documents exact HeraldGameStats fields and STATS_CACHE_SE
   assert.ok(PUBLIC_DATA.agentPrompt.includes(`max-age=${limits.STATS_CACHE_SECONDS}`));
 });
 
+test("/games/:id/history documents the HeraldHistoryPage fields and pages by its cursor", async () => {
+  const { PUBLIC_ROUTES } = await loadPublicData();
+  const historyRoute = PUBLIC_ROUTES.find((route) => route.path === "/games/:id/history");
+  assert.ok(historyRoute);
+  for (const field of interfaceFields(heraldTypesSource, "HeraldHistoryPage").filter((field) => field !== "owners")) {
+    assert.ok(historyRoute.returns.includes(field), `history route returns must name ${field}`);
+  }
+  assert.ok(historyRoute.params.includes("before=<next_cursor>"));
+  assert.equal(historyRoute.params.includes("offset"), false);
+});
+
 test("buildAgentPrompt renders dynamically from its route list and shares single-source rules", async () => {
   const { LEADERBOARD_RULE, PUBLIC_DATA, PUBLIC_ROUTES, RATE_ETIQUETTE, SNAPSHOT_MODELS, buildAgentPrompt } =
     await loadPublicData();

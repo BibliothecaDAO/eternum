@@ -1,4 +1,5 @@
 import {
+  encodeStoryHistoryCursor,
   endOfStoryBlock,
   parseStoryHistoryCursor,
   type StoryHistoryCursor,
@@ -11,7 +12,7 @@ import type {
   HeraldHistoryPage,
   HeraldHistoryEvent,
   HeraldFrontierDayRanks,
-  HeraldGameTransactions,
+  HeraldGameActivity,
 } from "@bibliothecadao/eternum/game-sync";
 
 import { normalizeFelt, toJsonValue } from "./model-registry";
@@ -39,12 +40,12 @@ interface StoredHistoryEvent {
 }
 
 export interface HistoryQuery {
+  before?: StoryHistoryCursor;
   entityId?: string;
   gameId: string;
   limit: number;
   model?: string;
   story?: string;
-  offset: number;
   owner?: string | readonly string[];
 }
 
@@ -132,6 +133,8 @@ export class HistoryStore {
       ALTER TABLE herald_history_events ADD COLUMN IF NOT EXISTS entities TEXT[] NOT NULL DEFAULT '{}';
       CREATE INDEX IF NOT EXISTS herald_history_participants ON herald_history_events USING GIN (participants);
       CREATE INDEX IF NOT EXISTS herald_history_entities ON herald_history_events USING GIN (entities);
+      CREATE INDEX IF NOT EXISTS herald_history_game_position
+        ON herald_history_events (chain, world_address, game_id, block_number DESC, transaction_index DESC, event_index DESC);
       CREATE INDEX IF NOT EXISTS herald_history_game_model_position
         ON herald_history_events (chain, world_address, game_id, model, block_number DESC, transaction_index DESC, event_index DESC);
       CREATE INDEX IF NOT EXISTS herald_history_story_position
@@ -345,8 +348,8 @@ export class HistoryStore {
     return result.rows.map((row) => ({ ...row, value: normalizeArchivedTroopValues(row.value) }));
   }
 
-  public async gameTransactions(gameId: string): Promise<HeraldGameTransactions> {
-    const result = await this.pool.query<{ day: string; transactions: string }>(
+  public async gameActivity(gameId: string): Promise<HeraldGameActivity> {
+    const days = await this.pool.query<{ day: string; transactions: string }>(
       `SELECT ('x' || lpad(substr(value->>'timestamp', 3), 16, '0'))::bit(64)::bigint / 86400 AS day,
               COUNT(DISTINCT transaction_hash) AS transactions
        FROM herald_history_events
@@ -354,11 +357,22 @@ export class HistoryStore {
        GROUP BY day ORDER BY day`,
       [this.chain, this.worldAddress, gameId],
     );
-    const days = result.rows.map((row) => ({
+    const counts = await this.pool.query<{ tiles_explored: string; battles: string }>(
+      `SELECT COUNT(*) FILTER (WHERE model = 'StoryEvent' AND value->'story' ? 'ExplorationReward') AS tiles_explored,
+              COUNT(*) FILTER (WHERE model = 'BattleEvent') AS battles
+       FROM herald_history_events
+       WHERE chain = $1 AND world_address = $2 AND game_id = $3`,
+      [this.chain, this.worldAddress, gameId],
+    );
+    const daily = days.rows.map((row) => ({
       day: new Date(Number(row.day) * 86_400_000).toISOString().slice(0, 10),
       transactions: Number(row.transactions),
     }));
-    return { total: days.reduce((sum, { transactions }) => sum + transactions, 0), days };
+    return {
+      transactions: { total: daily.reduce((sum, { transactions }) => sum + transactions, 0), days: daily },
+      tiles_explored: Number(counts.rows[0]?.tiles_explored ?? 0),
+      battles: Number(counts.rows[0]?.battles ?? 0),
+    };
   }
 
   /** Pages story history forward from a consumer cursor; the progress marker never rewinds. */
@@ -420,16 +434,18 @@ export class HistoryStore {
         BigInt(query.entityId).toString(),
       );
 
-    const where = filters.join(" AND ");
+    if (query.before) {
+      values.push(query.before.block, query.before.transaction, query.before.event);
+      filters.push(
+        `(block_number, transaction_index, event_index) < ($${values.length - 2}, $${values.length - 1}, $${values.length})`,
+      );
+    }
+
     // The marker first, then the rows: a writer appends a block's stories and its progress in one transaction, so every
     // story through the marker read here is already committed when the rows are read. Read after, it could certify
     // stories committed between the two reads that the rows never saw.
     const completeThroughBlock = await this.historyProgress();
-    const countResult = await this.pool.query<{ total: string }>(
-      `SELECT COUNT(*) AS total FROM herald_history_events WHERE ${where}`,
-      values,
-    );
-    values.push(query.limit, query.offset);
+    values.push(query.limit + 1);
     const rows = await this.pool.query<{
       block_number: string;
       event_index: number;
@@ -441,23 +457,31 @@ export class HistoryStore {
     }>(
       `SELECT block_number, event_index, game_id::text, model, transaction_hash, transaction_index, value
        FROM herald_history_events
-       WHERE ${where}
+       WHERE ${filters.join(" AND ")}
        ORDER BY block_number DESC, transaction_index DESC, event_index DESC
-       LIMIT $${values.length - 1} OFFSET $${values.length}`,
+       LIMIT $${values.length}`,
       values,
     );
 
+    const items = rows.rows.slice(0, query.limit).map((row) => ({
+      ...row,
+      block_number: Number(row.block_number),
+      game_id: row.game_id,
+      value: normalizeArchivedTroopValues(row.value),
+    }));
+    const last = items.at(-1);
     return {
       complete_through_block: completeThroughBlock,
-      items: rows.rows.map((row) => ({
-        ...row,
-        block_number: Number(row.block_number),
-        game_id: row.game_id,
-        value: normalizeArchivedTroopValues(row.value),
-      })),
+      items,
       limit: query.limit,
-      offset: query.offset,
-      total: Number(countResult.rows[0]?.total ?? 0),
+      next_cursor:
+        rows.rows.length > query.limit && last
+          ? encodeStoryHistoryCursor({
+              block: last.block_number,
+              transaction: last.transaction_index,
+              event: last.event_index,
+            })
+          : null,
     };
   }
 

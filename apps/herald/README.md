@@ -36,13 +36,14 @@ A shard is addressed by its Herald's URL; Herald serves one chain, so routes car
   `SNAPSHOT_ROW_LIMIT` in `src/http-limits.ts`)
 - `GET /games/<game_id>/snapshot?actor=<account>`
 - `GET /games/<game_id>/leaderboard`
-- `GET /games/<game_id>/history?model=StoryEvent&limit=50&offset=0`
+- `GET /games/<game_id>/history?model=StoryEvent&limit=50&before=<next_cursor>`: newest first, one index range per page;
+  each page names the `next_cursor` of the next older one (null on the oldest). No offset, no total
 - `GET /games/<game_id>/review/snapshot`
 - `GET /games/<game_id>/sites/<entity_id>`: one Frontier site's row (kind, place, starting guard) wherever it stands,
   outside any actor's scope; 404 for an entity that is no site. The Feed names a far fight's beast from it
 - `GET /games/<game_id>/stats`: a listed game's public figures, cached an hour: its players and settled realms as
-  `GET /games` counts them, and its confirmed transactions that left a timed story or battle (counted once each), by UTC
-  day
+  `GET /games` counts them, its confirmed transactions that left a timed story or battle (counted once each), by UTC
+  day, and its tiles explored and battles
 - `WS /games/<game_id>?actor=<gameplay_account>`
 
 The server sends `hello`. The client answers `resume{epoch,seq}` with its last applied boundary; an empty epoch requests
