@@ -2,7 +2,8 @@ import { hash } from "starknet";
 import { describe, expect, it } from "vitest";
 
 import { creditIdOf } from "./account";
-import { giftLine, isAccountOpeningMoment, OPENING_MOMENT_KEY_PATTERN, sealGiftLine } from "./client";
+import { isAccountOpeningMoment, OPENING_MOMENT_KEY_PATTERN } from "./client";
+import { giftLine, sealGiftLine } from "./gift-lines";
 
 describe("a gift's seen line", () => {
   it("hashes a sender's id to the credit id the relay writes on chain", () => {
