@@ -1,6 +1,5 @@
 #!/usr/bin/env bun
 import { accountIdentity, newKey, type Keys } from "./chain";
-import { deploymentEnvironment } from "./deploy";
 import { PublicError, reportFailure } from "./errors";
 import { writeAddressBook } from "./ledger";
 import { Platform, shopReceiverSecrets, workerById } from "./platform";
@@ -8,7 +7,7 @@ import { PrivateStore } from "./private-store";
 import { runSteps, type Step } from "./run";
 import { addressBook, environments, root, type Inputs, type Target } from "./settings";
 
-const USAGE = "Usage: pnpm run shop-receiver <dev|production> /absolute/private-directory [--apply]";
+const USAGE = "Usage: pnpm run shop-receiver production /absolute/private-directory [--apply]";
 
 type AddressBook = Record<string, string>;
 
@@ -72,8 +71,9 @@ export function shopReceiverSteps(context: ShopReceiverContext): Step[] {
 
 export async function main(args = process.argv.slice(2)) {
   const [environment, directory, flag, ...extra] = args;
-  if (!directory || extra.length || (flag && flag !== "--apply")) throw new PublicError(USAGE);
-  const target = environments[deploymentEnvironment(environment)];
+  if (environment !== "production" || !directory || extra.length || (flag && flag !== "--apply"))
+    throw new PublicError(USAGE);
+  const target = environments.production;
   process.umask(0o077);
   const apply = flag === "--apply";
   const store = new PrivateStore(directory, root, apply);

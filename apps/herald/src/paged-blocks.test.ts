@@ -1,7 +1,7 @@
 import { CallData, byteArray, hash, shortString } from "starknet";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MadaraRpc } from "./madara-rpc";
-import { setup, manifest, receipt } from "./native/fixtures";
+import { setup, manifest, receipt, savedCheckpoint } from "./native/fixtures";
 import { blockRpcResult, syntheticBlock } from "./native/paged-block-fixtures";
 import type { RpcBlockWithReceipts } from "./types";
 
@@ -54,12 +54,12 @@ describe("paged block ingestion", () => {
   it("applies nothing on a middle-page failure and retries only that page", async () => {
     const block = syntheticBlock(200),
       { native, fold } = setup();
-    const before = fold.checkpoint();
+    const before = await savedCheckpoint(fold);
     let failed = false;
-    const { rpc, calls } = node(block, (call) => {
+    const { rpc, calls } = node(block, async (call) => {
       if (call.method === "starknet_getEvents" && call.params[0].continuation_token && !failed) {
         failed = true;
-        expect(fold.checkpoint()).toEqual(before);
+        expect(await savedCheckpoint(fold)).toEqual(before);
         throw new Error("lost middle page");
       }
     });
@@ -90,13 +90,13 @@ describe("paged block ingestion", () => {
     const result = await actual.native.replay({ fold: actual.fold, rpc, fromBlock: 10, toBlock: 10 });
     expect(result.events.map((event) => event.position.eventIndex)).toEqual([0, 2, 3, 4, 5, 6, 0, 1, 2, 3, 4, 5]);
     expect(result.events).toEqual(legacy.events);
-    expect(actual.fold.checkpoint()).toEqual(expected.fold.checkpoint());
+    expect(await savedCheckpoint(actual.fold)).toEqual(await savedCheckpoint(expected.fold));
     const overlay = setup();
     const pending = await rpc.readBlock("pre_confirmed", manifest.world.address);
     pending.transactions.forEach(({ receipt, transaction }, index) =>
       overlay.native.applyReceipt(overlay.fold, receipt, null, index),
     );
-    expect(overlay.fold.checkpoint()).toEqual(expected.fold.checkpoint());
+    expect(await savedCheckpoint(overlay.fold)).toEqual(await savedCheckpoint(expected.fold));
   });
 
   it("preserves reverted play and recorded rejection outcomes using bounded status reads", async () => {

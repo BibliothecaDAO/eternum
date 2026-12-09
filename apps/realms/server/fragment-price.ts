@@ -53,11 +53,6 @@ export async function handleFragmentPrice(
   return json({ ...base, quote: await recordQuote(world, seat.owner, game!, parsed, current) });
 }
 
-const quoteSplitFor = (payee: LordsPayee, totalWei: bigint) =>
-  BigInt(payee.veLords) === BigInt(payee.treasury)
-    ? { treasuryWei: totalWei, veLordsWei: 0n }
-    : splitLordsPayment(totalWei);
-
 async function recordQuote(
   world: FragmentPriceWorld,
   owner: string,
@@ -66,7 +61,7 @@ async function recordQuote(
   totalWei: bigint,
 ): Promise<LordsQuote> {
   const now = world.now();
-  const split = quoteSplitFor(world.payee, totalWei);
+  const split = splitLordsPayment(world.payee, totalWei);
   const quote = {
     id: crypto.randomUUID(),
     lordsWei: totalWei.toString(),

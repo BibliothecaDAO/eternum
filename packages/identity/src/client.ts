@@ -4,7 +4,6 @@ import * as SchemaGetter from "effect/SchemaGetter";
 import * as Result from "effect/Result";
 import {
   ALLOWED_EVM_PAYMENT_CHAINS,
-  ALLOWED_SOLANA_PAYMENT_CLUSTERS,
   EXTERNAL_PAY_TOKEN_KEYS,
   LAYERSWAP_WALLET_FAMILIES,
   resolveEndpoint,
@@ -453,13 +452,6 @@ const shopPaymentMethodsSchema = Schema.Struct({
       privyAppId: Schema.String,
     }),
   ),
-  solana: Schema.NullOr(
-    Schema.Struct({
-      cluster: Schema.Literals(ALLOWED_SOLANA_PAYMENT_CLUSTERS),
-      tokens: offeredPayTokensSchema,
-      privyAppId: Schema.String,
-    }),
-  ),
   stripe: Schema.NullOr(
     Schema.Struct({
       publishableKey: Schema.String,
@@ -474,27 +466,20 @@ const shopPaymentMethodsSchema = Schema.Struct({
 });
 export type ShopPaymentMethods = typeof shopPaymentMethodsSchema.Type;
 
-const withoutTokenlessRails = (methods: ShopPaymentMethods): ShopPaymentMethods => ({
-  ...methods,
-  evm: methods.evm?.tokens.length ? methods.evm : null,
-  solana: methods.solana?.tokens.length ? methods.solana : null,
-});
-
 const externalPaymentQuoteSchema = Schema.Struct({
   fragments: Schema.Number,
   cents: Schema.Number,
   target: Schema.optional(directShopTargetSchema),
   quote: Schema.Struct({
     id: Schema.String,
-    rail: Schema.Literals(["evm", "solana"]),
-    chainId: Schema.NullOr(Schema.Number),
+    rail: Schema.Literal("evm"),
+    chainId: Schema.Number,
     token: Schema.String,
     symbol: Schema.String,
     decimals: Schema.Number,
     treasury: Schema.String,
     units: Schema.String,
-    memo: Schema.NullOr(Schema.String),
-    recentBlockhash: Schema.NullOr(Schema.String),
+    memo: Schema.String,
     expiresAt: Schema.Number,
   }),
 });
@@ -968,18 +953,16 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
     );
 
   const shopPaymentMethods = async (): Promise<ShopPaymentMethods> =>
-    withoutTokenlessRails(
-      await readJson(
-        await request("/shop/payment-methods", { method: "GET", cache: "no-store" }),
-        decode(shopPaymentMethodsSchema),
-      ),
+    readJson(
+      await request("/shop/payment-methods", { method: "GET", cache: "no-store" }),
+      decode(shopPaymentMethodsSchema),
     );
 
   const quoteExternalPayment = async (
     input: {
       chainId: string;
       gameId: number;
-      rail: "evm" | "solana";
+      rail: "evm";
       token: ExternalPayTokenKey;
       networkChainId?: number;
     } & ({ fragments: number; target?: undefined } | { target: DirectItemTarget; fragments?: undefined }),

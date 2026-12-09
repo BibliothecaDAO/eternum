@@ -1,17 +1,11 @@
 import { atomicFragmentReceiptStatements, type PaymentOutcome, type StoreProduct } from "./fragment-payments";
-import { queueDirectFulfillmentStatement, type DirectShopTargetKind } from "./shop-targets";
+import type { ExternalQuoteRow } from "./external-quotes";
+import { queueDirectFulfillmentStatement } from "./shop-targets";
 
-interface PurchasedQuote {
-  id: string;
-  owner: string | null;
-  chainId: string;
-  gameId: number;
-  fragments: number;
-  targetKind: DirectShopTargetKind;
-  packId: string | null;
-  gift: number;
-  createdAt: number;
-}
+type PurchasedQuote = Pick<
+  ExternalQuoteRow,
+  "id" | "owner" | "chainId" | "gameId" | "fragments" | "targetKind" | "packId" | "gift" | "createdAt"
+>;
 
 export const recordExternalPurchase = (
   db: D1Database,

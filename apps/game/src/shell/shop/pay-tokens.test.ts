@@ -34,7 +34,7 @@ import {
 const WEI = 10n ** 18n;
 const VELORDS = StakingAddresses[StakingContracts.VELORDS_BURNER][ChainId.SN_MAIN]!;
 const REWARD_POOL = "0x91b";
-const SPLIT = splitLordsPayment(2_750n * WEI);
+const SPLIT = splitLordsPayment({ treasury: "0x7a", veLords: VELORDS }, 2_750n * WEI);
 const quote = (token: string = MAINNET_TOKENS.lords.address) => ({
   id: "quote-1",
   lordsWei: String(2_750n * WEI),

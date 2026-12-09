@@ -1,3 +1,4 @@
+import { savedCheckpoint } from "./fixtures";
 import { shortString } from "starknet";
 import { expect, it } from "vitest";
 import { dayOf } from "../../../../packages/core/src/utils/days";
@@ -157,7 +158,7 @@ it("folds the extension row and preserves the added days through a checkpoint re
     0,
   );
   expect(directory(fold, approved.oldEnd)).toMatchObject({ day_index: 10, clock: { end_at: approved.end } });
-  const cold = WorldFold.restore(decoder.registry, JSON.parse(JSON.stringify(fold.checkpoint())));
+  const cold = WorldFold.restore(decoder.registry, await savedCheckpoint(fold));
   expect(directory(cold, approved.oldEnd)).toEqual(directory(fold, approved.oldEnd));
   expect(directory(cold, approved.end - 1)).toMatchObject({ day_index: 14, day_ends_at: approved.end });
   expect(directory(cold, approved.end).day_index).toBeNull();

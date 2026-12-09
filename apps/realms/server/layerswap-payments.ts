@@ -12,6 +12,7 @@ import {
 
 import type { IdentityAuth } from "./auth";
 import { recordExternalPurchase } from "./external-purchases";
+import { quoteOutcome, railQuote, railQuotes, type RailQuote } from "./external-quotes";
 import type { FragmentCredit } from "./fragment-credit";
 import {
   deliverFragmentCredits,
@@ -36,13 +37,8 @@ import {
 import { keepRefusedPayment } from "./refused-payments";
 import { signedInRealmsId } from "./session";
 import type { NamedGame, ReadShopEntitlements } from "./shop-game";
-import { EXTERNAL_REFUND_TOKEN, QUOTE_SECONDS, SOLANA_BLOCKHASH_SECONDS, UNSEEN_PAYMENT_SECONDS } from "./shop-quote";
-import {
-  deliverDirectShopFulfillments,
-  targetOfRow,
-  type DirectShopTargetKind,
-  type ResolvedDirectPurchase,
-} from "./shop-targets";
+import { QUOTE_SECONDS, SOLANA_BLOCKHASH_SECONDS, UNSEEN_PAYMENT_SECONDS } from "./shop-quote";
+import { deliverDirectShopFulfillments, targetOfRow, type ResolvedDirectPurchase } from "./shop-targets";
 import { isSvixSigned, svixHeadersOf } from "./webhook-signatures";
 
 const SWAP_LIFETIME_SECONDS = 6 * 3_600;
@@ -63,33 +59,7 @@ export interface LayerswapWorld {
   now: () => number;
 }
 
-interface SwapQuote {
-  id: string;
-  owner: string | null;
-  chainId: string;
-  gameId: number;
-  fragments: number;
-  targetKind: DirectShopTargetKind;
-  packId: string | null;
-  gift: number;
-  token: string;
-  treasury: string;
-  units: string;
-  createdAt: number;
-  swapId: string;
-  sourceAddress: string | null;
-  txHash: string | null;
-  receipt: string | null;
-  refused: number;
-  payer: string | null;
-  paidUnits: string | null;
-  refundToken: string;
-}
-
-const SWAP_COLUMNS = `q."id", q."owner", q."chain_id" AS "chainId", q."game_id" AS "gameId", q."fragments",
-  q."target_kind" AS "targetKind", q."pack_id" AS "packId", q."gift", q."token", q."treasury", q."units",
-  q."created_at" AS "createdAt", q."swap_id" AS "swapId", q."source_address" AS "sourceAddress", q."tx_hash" AS "txHash", q."receipt", q."refused",
-  q."payer", q."paid_units" AS "paidUnits", ${EXTERNAL_REFUND_TOKEN} AS "refundToken"`;
+type SwapQuote = RailQuote<"layerswap">;
 
 export interface LayerswapBuyer {
   owner: string;
@@ -244,16 +214,8 @@ async function recordLayerswapQuote(world: LayerswapWorld, receiver: string, ask
   return quote;
 }
 
-export async function handleLayerswapQuoteStatus(
-  world: LayerswapWorld,
-  owner: string,
-  quoteId: string,
-): Promise<Response | null> {
-  const quote = await swapQuoteWhere(world.db, `q."id" = ?`, quoteId);
-  if (!quote) return null;
-  if (quote.owner !== owner) return json({ error: "unknown_quote" }, 404);
-  return answerForSwap(world.db, world.layerswap ? await settledOrAsRecorded(world, world.layerswap, quote) : quote);
-}
+export const answerSwapQuoteStatus = async (world: LayerswapWorld, quote: SwapQuote): Promise<Response> =>
+  answerForSwap(world.db, world.layerswap ? await settledOrAsRecorded(world, world.layerswap, quote) : quote);
 
 export async function handleLayerswapAuthorize(
   request: Request,
@@ -266,7 +228,7 @@ export async function handleLayerswapAuthorize(
   if (typeof owner !== "string") return owner;
   const body = await readAuthorization(request);
   if (!body) return json({ error: "invalid_authorization" }, 400);
-  const quote = await swapQuoteWhere(world.db, `q."id" = ?`, body.quoteId);
+  const quote = await railQuote(world.db, "layerswap", `q."id" = ?2`, body.quoteId);
   if (!quote || quote.owner !== owner || !quote.sourceAddress) return json({ error: "unknown_quote" }, 404);
   if (quote.txHash || quote.refused) return json({ error: "quote_paid" }, 409);
   return forwardAuthorization(world.layerswap, quote.swapId, {
@@ -311,7 +273,7 @@ export async function handleLayerswapWebhook(request: Request, world: LayerswapW
   if (body === null || !(await isSvixSigned(rail.webhookSecret, svixHeadersOf(request.headers), body, world.now())))
     return json({ error: "invalid_signature" }, 401);
   const swapId = swapIdOf(body);
-  const quote = swapId ? await swapQuoteWhere(world.db, `q."swap_id" = ?`, swapId) : null;
+  const quote = swapId ? await railQuote(world.db, "layerswap", `q."swap_id" = ?2`, swapId) : null;
   if (!quote) return json({ ok: true });
   try {
     await settleSwapQuote(world, rail, quote);
@@ -335,7 +297,7 @@ const settledOrAsRecorded = (world: LayerswapWorld, rail: ConfiguredRail, quote:
   });
 
 async function settleSwapQuote(world: LayerswapWorld, rail: ConfiguredRail, quote: SwapQuote): Promise<SwapQuote> {
-  if (quote.refused || (await outcomeOf(world.db, quote))) return quote;
+  if (quote.refused || (await quoteOutcome(world.db, quote))) return quote;
   const claimed = quote.txHash ? quote : await claimDeliveredSwap(world, rail, quote);
   if (!claimed.txHash || claimed.refused) return claimed;
   const delivered = await world.readReceipt(claimed.txHash);
@@ -364,7 +326,7 @@ async function claimDeliveredSwap(world: LayerswapWorld, rail: ConfiguredRail, q
     )
     .bind(outputHash, `layerswap:${outputHash}`, progress.payer, quote.id)
     .run();
-  return (await swapQuoteWhere(world.db, `q."id" = ?`, quote.id))!;
+  return (await railQuote(world.db, "layerswap", `q."id" = ?2`, quote.id))!;
 }
 
 const closing = (db: D1Database, quote: SwapQuote) =>
@@ -430,28 +392,14 @@ const answerForSwap = (db: D1Database, quote: SwapQuote) => {
   });
 };
 
-const outcomeOf = (db: D1Database, quote: SwapQuote) =>
-  quote.receipt
-    ? db.prepare(`SELECT "outcome" FROM "store_receipts" WHERE "receipt" = ?`).bind(quote.receipt).first("outcome")
-    : Promise.resolve(null);
-
-const swapQuoteWhere = (db: D1Database, condition: string, value: string) =>
-  db
-    .prepare(`SELECT ${SWAP_COLUMNS} FROM "external_payment_quotes" q WHERE q."rail" = 'layerswap' AND ${condition}`)
-    .bind(value)
-    .first<SwapQuote>();
-
-const unsettledSwapQuotes = async (db: D1Database, now: number) =>
-  (
-    await db
-      .prepare(
-        `SELECT ${SWAP_COLUMNS} FROM "external_payment_quotes" q WHERE q."rail" = 'layerswap' AND q."refused" = 0
-         AND ((q."receipt" IS NULL AND q."created_at" >= ?)
-           OR (q."receipt" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM "store_receipts" r WHERE r."receipt" = q."receipt")))`,
-      )
-      .bind(now - SWAP_LIFETIME_SECONDS - UNSEEN_PAYMENT_SECONDS)
-      .all<SwapQuote>()
-  ).results;
+const unsettledSwapQuotes = (db: D1Database, now: number) =>
+  railQuotes(
+    db,
+    "layerswap",
+    `q."refused" = 0 AND ((q."receipt" IS NULL AND q."created_at" >= ?2)
+       OR (q."receipt" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM "store_receipts" r WHERE r."receipt" = q."receipt")))`,
+    now - SWAP_LIFETIME_SECONDS - UNSEEN_PAYMENT_SECONDS,
+  );
 
 const swapIdOf = (body: string): string | null => {
   try {

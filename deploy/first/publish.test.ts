@@ -150,7 +150,7 @@ test("every Worker deploys locally, migrations precede code, and public versions
   globalThis.fetch = mock(async (url) => {
     const path = String(url);
     if (path.endsWith("/api/shop/payment-methods")) {
-      return Response.json({ starknet: true, evm: { chainId: 11155111 }, solana: { cluster: "devnet" }, stripe: null });
+      return Response.json({ starknet: true, evm: null, stripe: null, layerswap: null });
     }
     return Response.json({ environment: "staging", version: path.endsWith("/api/health") ? "identity" : "launch" });
   }) as unknown as typeof fetch;
@@ -302,8 +302,7 @@ function releaseRoute(
     if (path.endsWith("/api/shop/payment-methods")) {
       return Response.json({
         starknet: true,
-        evm: { chainId: value.target.environment === "production" ? 1 : 11155111 },
-        solana: { cluster: value.target.environment === "production" ? "mainnet-beta" : "devnet" },
+        evm: value.target.environment === "production" ? { chainId: 1 } : null,
         stripe: null,
       });
     }

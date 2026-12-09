@@ -560,14 +560,15 @@ export const labGiftedCodes = (screen: LabScreen) =>
         ]
       : [];
 const LAB_FRAGMENT_LORDS_WEI = 2_750n * 10n ** 18n;
-const LAB_FRAGMENT_SPLIT = splitLordsPayment(LAB_FRAGMENT_LORDS_WEI);
+const LAB_PAYEES = { treasury: "0x7a", veLords: "0x91b" };
+const LAB_FRAGMENT_SPLIT = splitLordsPayment(LAB_PAYEES, LAB_FRAGMENT_LORDS_WEI);
 export const LAB_FRAGMENT_QUOTE = {
   id: "lab-quote",
   lordsWei: String(LAB_FRAGMENT_LORDS_WEI),
   token: LORDS_ADDRESS,
-  treasury: "0x7a",
+  treasury: LAB_PAYEES.treasury,
   treasuryWei: String(LAB_FRAGMENT_SPLIT.treasuryWei),
-  veLords: "0x91b",
+  veLords: LAB_PAYEES.veLords,
   veLordsWei: String(LAB_FRAGMENT_SPLIT.veLordsWei),
   expiresAt: NOW + 600,
 };
@@ -900,5 +901,4 @@ export const LAB_PAYMENT_METHODS: ShopPaymentMethods = {
   stripe: { publishableKey: "pk_test_lab" },
   layerswap: { families: ["evm", "solana"], privyAppId: LAB_PRIVY_APP_ID },
   evm: { chainId: 1, tokens: [{ key: "lords", symbol: "LORDS", decimals: 18 }], privyAppId: LAB_PRIVY_APP_ID },
-  solana: null,
 };

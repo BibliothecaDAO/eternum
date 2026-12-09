@@ -25,12 +25,11 @@ to the environment's `inputs.json` as `avnuPaymasterApiKey`, then run setup's ap
 (`pnpm run setup <environment> <private directory> --apply`) or a Cloudflare publish: either installs it as the identity
 Worker's `AVNU_PAYMASTER_API_KEY`. Without the key, wallets still send and receive, and recovery is refused.
 
-Both setup's apply and `deploy:cloudflare` install the identity Worker's payment-rail RPC secrets (`EVM_RPC_URL` and
-`SOLANA_RPC_URL`) whenever the environment's address book (`contracts/common/addresses/<book>`) configures `evm` or
-`solana`, and `deploy:cloudflare` verifies `/api/shop/payment-methods` advertises those rails after deploy. Dev defaults
-to public Sepolia and Solana devnet endpoints in `environments.json`; production has no default and refuses to deploy
-until `evmRpcUrl` and `solanaRpcUrl` are set in its private `inputs.json` (both environments accept `inputs.json`
-overrides for API-keyed endpoints).
+Every wallet coin pays through Layerswap, except LORDS on Ethereum, which pays straight to the treasury. When the
+environment's address book (`contracts/common/addresses/<book>`) configures `evm` (production does, dev does not), both
+setup's apply and `deploy:cloudflare` install the identity Worker's `EVM_RPC_URL` from `evmRpcUrl` in the private
+`inputs.json`, refuse to deploy without it, and `deploy:cloudflare` verifies `/api/shop/payment-methods` advertises the
+rail after deploy.
 
 Setup does not ask for the APNs key either. To push alerts to the iOS app, add the App Store team's APNs signing key to
 `inputs.json` as `apnsTeamId` (the Apple Team ID), `apnsKeyId` (the key's ID) and `apnsPrivateKey` (the downloaded

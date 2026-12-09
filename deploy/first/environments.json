@@ -3,10 +3,6 @@
     "worker": "staging",
     "statusEnvironment": true,
     "book": "dev.json",
-    "paymentRpcs": {
-      "evm": "https://ethereum-sepolia-rpc.publicnode.com",
-      "solana": "https://api.devnet.solana.com"
-    },
     "origin": "https://play.dev-realms.party",
     "admin": "https://admin.dev-realms.party",
     "zone": "dev-realms.party",
@@ -28,7 +24,6 @@
     "worker": "production",
     "statusEnvironment": false,
     "book": "production.json",
-    "paymentRpcs": {},
     "origin": "https://play.realms.party",
     "admin": "https://admin.realms.party",
     "zone": "realms.party",

@@ -13,7 +13,6 @@ import {
   decodeIdentityEnv,
   evmRpcUrlOf,
   socialProvidersOf,
-  solanaRpcUrlOf,
   stripeCredentialsOf,
   vapidKeysOf,
 } from "./env";
@@ -237,15 +236,10 @@ it("requires the generated push pair but no sign-in provider or duplicated const
     decodeIdentityEnv({ ...settings, ENVIRONMENT: "production", ...liveStripe, STRIPE_PUBLISHABLE_KEY: "pk_test_123" }),
   ).toThrow("production requires live Stripe keys");
   expect(evmRpcUrlOf(decoded)).toBeNull();
-  expect(solanaRpcUrlOf(decoded)).toBeNull();
   expect(evmRpcUrlOf(decodeIdentityEnv({ ...settings, EVM_RPC_URL: "https://eth.example" }))).toBe(
     "https://eth.example",
   );
-  expect(solanaRpcUrlOf(decodeIdentityEnv({ ...settings, SOLANA_RPC_URL: "https://sol.example" }))).toBe(
-    "https://sol.example",
-  );
   expect(() => decodeIdentityEnv({ ...settings, EVM_RPC_URL: "http://eth.example" })).toThrow("EVM_RPC_URL");
-  expect(() => decodeIdentityEnv({ ...settings, SOLANA_RPC_URL: "http://sol.example" })).toThrow("SOLANA_RPC_URL");
 });
 
 it("reads a payment once its block is closed, with the block's time, and an unknown or unclosed one as not yet there", async () => {

@@ -68,17 +68,3 @@ export const isLayerswapWalletFamily = (
   value: unknown,
 ): value is LayerswapWalletFamily =>
   LAYERSWAP_WALLET_FAMILIES.some((family) => family === value);
-
-export const directRailTokensOf = <Token extends { readonly symbol: string }>(
-  family: LayerswapWalletFamily,
-  tokens: readonly Token[],
-  layerswapRoutes: boolean,
-): readonly Token[] =>
-  layerswapRoutes
-    ? tokens.filter(
-        (token) =>
-          !layerswapSourcesOf(family).some(
-            (source) => source.token === token.symbol,
-          ),
-      )
-    : tokens;

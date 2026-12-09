@@ -442,7 +442,7 @@ const answerIdentity = (screen: LabScreen): (() => void) => {
             : directTargetCents({ kind: "pack", packId: purchase.packId as ShopPackId });
       const fragments = typeof purchase === "number" ? purchase : 0;
       const total = (BigInt(LAB_FRAGMENT_QUOTE.lordsWei) * BigInt(cents)) / 1_000n;
-      const split = splitLordsPayment(total);
+      const split = splitLordsPayment(LAB_FRAGMENT_QUOTE, total);
       return {
         fragments,
         cents,

@@ -7,17 +7,11 @@ import { LORDS, StakingAddresses, StakingContracts } from "./contracts";
 import {
   assertAllowedEvmPaymentChain,
   environmentL2,
-  EVM_NATIVE_TOKEN,
   evmPaymentRail,
-  isAllowedEvmPaymentChain,
-  isAllowedSolanaPaymentCluster,
-  isTestnetEvmPaymentChain,
-  isTestnetSolanaPaymentCluster,
   isVeLordsBurner,
   ledgerDeploymentBlock,
   raceRewardsBeside,
-  SOLANA_NATIVE_TOKEN,
-  solanaPaymentRail,
+  shopReceiver,
   valuePlaneAddress,
   veLordsBurnerOf,
 } from "./value-plane";
@@ -109,25 +103,22 @@ describe("the veLORDS share's address", () => {
     expect(isVeLordsBurner(burner)).toBe(true);
     expect(isVeLordsBurner(rewardPool)).toBe(false);
   });
+
+  it("names one shop receiver, production's, which dev pays too", () => {
+    expect(shopReceiver()).toBe(production.shopReceiver);
+    expect(dev).not.toHaveProperty("shopReceiver");
+  });
 });
 
 describe("multi-rail payment addresses", () => {
-  it("reads mainnet rails in production and testnet rails in staging from the address books", () => {
+  it("reads production's Ethereum LORDS rail from its address book, and none in staging", () => {
     expect(valuePlaneAddress("treasury", "production")).toBe(
       "0x038190434b4afa188bdfa0b671c079d7772f84b90318b89e6d2a97f30374e231",
     );
     expect(evmPaymentRail("production")).toEqual({
       chainId: 1,
       treasury: "0x7a57925fAbDD81fc3Ac7e858d45fe9C364ab7688",
-      ethUsdFeed: "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419",
       tokens: [
-        {
-          key: "usdc",
-          symbol: "USDC",
-          decimals: 6,
-          address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-        },
-        { key: "eth", symbol: "ETH", decimals: 18, address: EVM_NATIVE_TOKEN },
         {
           key: "lords",
           symbol: "LORDS",
@@ -136,64 +127,10 @@ describe("multi-rail payment addresses", () => {
         },
       ],
     });
-    expect(solanaPaymentRail("production")).toEqual({
-      cluster: "mainnet-beta",
-      usdc: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-      treasury: "9JKLWyKA3FrTae4wRcaSK6TDu8n1GNdhJSjpBAPrcpNQ",
-      solUsdFeed: "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
-      tokens: [
-        {
-          key: "usdc",
-          symbol: "USDC",
-          decimals: 6,
-          address: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-        },
-        {
-          key: "sol",
-          symbol: "SOL",
-          decimals: 9,
-          address: SOLANA_NATIVE_TOKEN,
-        },
-      ],
-    });
-
     expect(valuePlaneAddress("treasury", "staging")).toBe(
       "0x047dc688Abc3E6e58ed9F0171dE5aeCd22C08E8A08c469B2bb2267C9E7af1813",
     );
-    expect(evmPaymentRail("staging")).toEqual({
-      chainId: 11155111,
-      treasury: "0x7a57925fAbDD81fc3Ac7e858d45fe9C364ab7688",
-      ethUsdFeed: "0x694AA1769357215DE4FAC081bf1f309aDC325306",
-      tokens: [
-        {
-          key: "usdc",
-          symbol: "USDC",
-          decimals: 6,
-          address: "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
-        },
-        { key: "eth", symbol: "ETH", decimals: 18, address: EVM_NATIVE_TOKEN },
-      ],
-    });
-    expect(solanaPaymentRail("staging")).toEqual({
-      cluster: "devnet",
-      usdc: "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
-      treasury: "9JKLWyKA3FrTae4wRcaSK6TDu8n1GNdhJSjpBAPrcpNQ",
-      solUsdFeed: "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
-      tokens: [
-        {
-          key: "usdc",
-          symbol: "USDC",
-          decimals: 6,
-          address: "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
-        },
-        {
-          key: "sol",
-          symbol: "SOL",
-          decimals: 9,
-          address: SOLANA_NATIVE_TOKEN,
-        },
-      ],
-    });
+    expect(evmPaymentRail("staging")).toBeNull();
   });
 
   it("enforces exact per-environment EVM chains and refuses cross-environment or unsupported chains", () => {
@@ -201,16 +138,6 @@ describe("multi-rail payment addresses", () => {
     expect(() =>
       assertAllowedEvmPaymentChain(11155111, 11155111),
     ).not.toThrow();
-    expect(isAllowedEvmPaymentChain(1)).toBe(true);
-    expect(isAllowedEvmPaymentChain(11155111)).toBe(true);
-    expect(isAllowedEvmPaymentChain(8453)).toBe(false);
-    expect(isTestnetEvmPaymentChain(1)).toBe(false);
-    expect(isTestnetEvmPaymentChain(11155111)).toBe(true);
-    expect(isAllowedSolanaPaymentCluster("mainnet-beta")).toBe(true);
-    expect(isAllowedSolanaPaymentCluster("devnet")).toBe(true);
-    expect(isAllowedSolanaPaymentCluster("testnet")).toBe(false);
-    expect(isTestnetSolanaPaymentCluster("mainnet-beta")).toBe(false);
-    expect(isTestnetSolanaPaymentCluster("devnet")).toBe(true);
 
     for (const chainId of [11155111, 8453, 42161, 10, 0]) {
       expect(() => assertAllowedEvmPaymentChain(chainId, 1)).toThrow(

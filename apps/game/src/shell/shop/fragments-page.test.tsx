@@ -18,7 +18,6 @@ const paymentMethods = vi.hoisted(() => ({
   read: {
     starknet: true,
     evm: null as { chainId: 1 | 11155111; tokens: typeof EVM_TOKENS; privyAppId: string } | null,
-    solana: null,
     stripe: null as { publishableKey: string } | null,
     layerswap: null as { families: readonly ("evm" | "solana")[]; privyAppId: string } | null,
   },
@@ -178,7 +177,7 @@ const REALMS_WALLET: DefaultWallet = {
 const DIRECT_CARDS = '[data-offer-buy]:not([data-offer-buy^="fragments:"])';
 const WEI = 10n ** 18n;
 const GAME = { chainId: "0x52", gameId: 7 };
-const QUOTE_SPLIT = splitLordsPayment(2_750n * WEI);
+const QUOTE_SPLIT = splitLordsPayment({ treasury: "0x7a", veLords: "0x91b" }, 2_750n * WEI);
 const QUOTE = {
   id: "quote-1",
   lordsWei: String(2_750n * WEI),
@@ -334,7 +333,6 @@ afterEach(async () => {
   paymentMethods.read = {
     starknet: true,
     evm: null,
-    solana: null,
     stripe: null,
     layerswap: null,
   };
@@ -653,7 +651,6 @@ it("defaults FragmentsPage open on dev even before Stripe keys are configured an
   paymentMethods.read = {
     starknet: true,
     evm: { chainId: 1, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
-    solana: null,
     stripe: null,
     layerswap: { families: ["evm", "solana"], privyAppId: "privy-test-app" },
   };
@@ -1104,7 +1101,6 @@ it("marks the Welcome Pack and the Ancient Seal owned from the player's director
   paymentMethods.read = {
     starknet: true,
     evm: null,
-    solana: null,
     stripe: { publishableKey: "pk_test_1" },
     layerswap: null,
   };
@@ -1183,7 +1179,6 @@ it("shows the Ancient Seal and hides all web checkout rails inside Google Play a
   paymentMethods.read = {
     starknet: true,
     evm: { chainId: 1, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
-    solana: null,
     stripe: { publishableKey: "pk_test_1" },
     layerswap: { families: ["evm", "solana"], privyAppId: "privy-test-app" },
   };
@@ -1399,7 +1394,6 @@ it("renders Desktop Option B Editorial Gallery and opens/closes the Checkout Dra
   paymentMethods.read = {
     starknet: true,
     evm: { chainId: 1, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
-    solana: null,
     stripe: { publishableKey: "pk_test_1" },
     layerswap: { families: ["evm", "solana"], privyAppId: "privy-test-app" },
   };
@@ -1510,7 +1504,6 @@ it("closes the drawer from its header on every step, and once the wallet is aske
   paymentMethods.read = {
     starknet: true,
     evm: { chainId: 1, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
-    solana: null,
     stripe: null,
     layerswap: { families: ["evm", "solana"], privyAppId: "privy-test-app" },
   };
@@ -1538,7 +1531,7 @@ it("closes the drawer from its header on every step, and once the wallet is aske
   expect(page.querySelector("[data-shop-checkout-drawer]")).toBeNull();
   await unmounts.pop()!();
 
-  paymentMethods.read = { starknet: true, evm: null, solana: null, stripe: null, layerswap: null };
+  paymentMethods.read = { starknet: true, evm: null, stripe: null, layerswap: null };
   installWallet("argentX", { account: WALLET, signs: false });
   vi.spyOn(identityClient, "priceFragments").mockResolvedValue({
     fragments: 0,
@@ -1561,7 +1554,7 @@ it("closes the drawer from its header on every step, and once the wallet is aske
 
 it("reports and keeps a payment the wallet sends after the in-game checkout closed, and shows its delivery when the checkout opens again", async () => {
   setViewportWidth(1440);
-  paymentMethods.read = { starknet: true, evm: null, solana: null, stripe: null, layerswap: null };
+  paymentMethods.read = { starknet: true, evm: null, stripe: null, layerswap: null };
   let sign = () => {};
   installWallet("argentX", { account: WALLET, signs: new Promise<void>((resolve) => (sign = resolve)) });
   vi.spyOn(identityClient, "priceFragments").mockResolvedValue({
@@ -1851,7 +1844,6 @@ it.each([
     paymentMethods.read = {
       starknet: true,
       evm: { chainId: 1, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
-      solana: null,
       stripe,
       layerswap: { families: ["evm", "solana"], privyAppId: "privy-test-app" },
     };

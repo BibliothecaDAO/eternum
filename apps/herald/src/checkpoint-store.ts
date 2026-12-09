@@ -19,7 +19,6 @@ interface CheckpointRow {
 export interface LoadedCheckpoint {
   confirmedBlock: number;
   fold: WorldFold;
-  finalizedModels?: readonly string[];
 }
 
 export class CheckpointStore {
@@ -66,7 +65,6 @@ export class CheckpointStore {
     return {
       confirmedBlock,
       fold: WorldFold.restore(registry, checkpoint),
-      finalizedModels: checkpoint.finalized_models,
     };
   }
 

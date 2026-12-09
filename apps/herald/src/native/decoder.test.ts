@@ -5,14 +5,15 @@ import deleteFixture from "../../../../contracts/l3/world-native/schema/fixtures
 import foreignFixture from "../../../../contracts/l3/world-native/schema/fixtures/foreign-emitter.json";
 import malformedFixture from "../../../../contracts/l3/world-native/schema/fixtures/malformed-row.json";
 import { checkpointModelMismatch, WorldFold } from "../world-fold";
+import type { FoldCheckpoint } from "../types";
 import { NativeDecoder, NativeReleaseSchemaUnavailable } from "./decoder";
 import { NativeIngestion } from "./ingestion";
 import { releaseLine } from "../../../../packages/core/src/test-support/releases";
 
-import { schema, manifest, receipt, raw, setup, battleEvent, rowEvent } from "./fixtures";
+import { schema, manifest, receipt, raw, setup, battleEvent, rowEvent, savedCheckpoint } from "./fixtures";
 
 describe("native row decoder", () => {
-  it("folds a known same-schema hotfix and refuses an unavailable decoder before its migration rows", () => {
+  it("folds a known same-schema hotfix and refuses an unavailable decoder before its migration rows", async () => {
     const released = structuredClone(manifest);
     released.native.releases = releaseLine(schema.identity, [1, 2]);
     const decoder = new NativeDecoder(released);
@@ -31,7 +32,7 @@ describe("native row decoder", () => {
       0,
     );
     expect(BigInt(fold.modelRows("GameRelease")[0].value.release_id as string)).toBe(2n);
-    const before = fold.checkpoint();
+    const before = await savedCheckpoint(fold);
     expect(() =>
       ingestion.applyReceipt(
         fold,
@@ -40,7 +41,7 @@ describe("native row decoder", () => {
         0,
       ),
     ).toThrow(NativeReleaseSchemaUnavailable);
-    expect(fold.checkpoint()).toEqual(before);
+    expect(await savedCheckpoint(fold)).toEqual(before);
     released.native.releases = {
       ...released.native.releases,
       "3": { schema: "unavailable-schema", family: 1, previous: 2 },
@@ -107,7 +108,7 @@ describe("native row decoder", () => {
     native.applyReceipt(fold, { ...receipt([setFixture.raw]), execution_status: "REVERTED" }, 10, 0);
     expect(fold.modelRows("ExplorerTroops")).toEqual([]);
   });
-  it("retains complete combat history when the participating explorer is deleted", () => {
+  it("retains complete combat history when the participating explorer is deleted", async () => {
     const { native, fold } = setup();
     const result = native.applyReceipt(fold, receipt([setFixture.raw, deleteFixture.raw, battleEvent()]), 10, 0);
     const battle = result.changes.find(({ change }) => change?.event)!.change!.set!;
@@ -118,19 +119,19 @@ describe("native row decoder", () => {
       defender: { player: "0x222", after: "0x0" },
     });
     expect(fold.modelRows("ExplorerTroops")).toEqual([]);
-    expect(fold.checkpoint().models.map(({ model }) => model)).not.toContain("LastBattle");
+    expect((await savedCheckpoint(fold)).models.map(({ model }) => model)).not.toContain("LastBattle");
     expect(() => fold.modelRows("LastBattle")).toThrow("no row collection");
   });
-  it("publishes combat as ephemera without mutating persistent rows in either overlay", () => {
+  it("publishes combat as ephemera without mutating persistent rows in either overlay", async () => {
     const { native, fold } = setup();
     native.applyReceipt(fold, receipt([setFixture.raw]), 10, 0);
-    const before = fold.checkpoint();
+    const before = await savedCheckpoint(fold);
     const overlay = fold.overlay();
     const result = native.applyReceipt(overlay, receipt([battleEvent()]), null, 0);
     expect(result.changes.map(({ change }) => change?.set?.model)).toEqual(["BattleEvent"]);
-    expect(overlay.checkpoint()).toEqual(before);
+    expect(await savedCheckpoint(overlay)).toEqual(before);
     native.applyReceipt(fold, receipt([battleEvent()]), 11, 0);
-    expect(fold.checkpoint()).toEqual(before);
+    expect(await savedCheckpoint(fold)).toEqual(before);
   });
   it("reads each event at the version its compiled projection names, and refuses any other", () => {
     const battle = (version: string) => {
@@ -169,10 +170,10 @@ describe("native row decoder", () => {
     const later = native.applyReceipt(fold, receipt([battleEvent("7", "8", "1920")], "0x56"), 11, 0).changes;
     expect(later[0].change!.set!.key).not.toBe(changes[0].change!.set!.key);
   });
-  it("binds checkpoints to the schema and deployment identity", () => {
+  it("binds checkpoints to the schema and deployment identity", async () => {
     const { native, fold, decoder } = setup();
     native.applyReceipt(fold, receipt([setFixture.raw]), 10, 0);
-    const checkpoint = fold.checkpoint();
+    const checkpoint = await savedCheckpoint(fold);
     expect(checkpoint.native_schema_identity).toBe(schema.identity);
     expect(WorldFold.restore(decoder.registry, checkpoint).snapshot(1, 10)).toEqual(fold.snapshot(1, 10));
     expect(() => WorldFold.restore(decoder.registry, { ...checkpoint, native_schema_identity: "wrong" })).toThrow(
@@ -182,15 +183,14 @@ describe("native row decoder", () => {
       "does not match",
     );
   });
-  it("discards checkpoints with hashed row ids before resuming tuple-keyed diffs", () => {
+  it("discards checkpoints with hashed row ids before resuming tuple-keyed diffs", async () => {
     const { native, fold, decoder } = setup();
     native.applyReceipt(fold, receipt([setFixture.raw]), 10, 0);
-    const oldCheckpoint = JSON.parse(JSON.stringify(fold.checkpoint()));
-    oldCheckpoint.version = 1;
+    const oldCheckpoint = { ...(await savedCheckpoint(fold)), version: 1 } as unknown as FoldCheckpoint;
     expect(checkpointModelMismatch(decoder.registry, oldCheckpoint)).toBe("row identity version differs");
     expect(() => WorldFold.restore(decoder.registry, oldCheckpoint)).toThrow("row identity version differs");
 
-    const restored = WorldFold.restore(decoder.registry, fold.checkpoint());
+    const restored = WorldFold.restore(decoder.registry, await savedCheckpoint(fold));
     native.applyReceipt(restored, receipt([memberFixture.raw]), 11, 0);
     expect(restored.modelRows("ExplorerTroops")).toHaveLength(1);
     expect(restored.modelRows("ExplorerTroops")[0].key).toBe("0x1:0x7");
