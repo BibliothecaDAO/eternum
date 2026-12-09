@@ -723,7 +723,7 @@ describe("the Cosmetics wardrobe page", () => {
     ]);
   });
 
-  it("locks the Proof Dome until the account holds the Starknet wallet credit, then wears it unless a higher skin is worn, and equips it over one", async () => {
+  it("locks the Starknet Bunker until the account holds the Starknet wallet credit, then wears it unless a higher skin is worn, and equips it over one", async () => {
     player.signedIn = true;
     useAccountStore.setState({ account: { address: "0x1" } } as never);
     directory.games = [season([realm({ entity_id: 7, aspect: 2 })], false)];

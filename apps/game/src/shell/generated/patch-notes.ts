@@ -5,16 +5,16 @@ import type { PatchNote } from "../news/patch-note";
 export const patchNotes = [
   {
     "date": "2026-12-09",
-    "title": "Proof Dome",
-    "summary": "Connect a Starknet wallet to get the free Proof Dome Realm skin and 100 Fragments.",
+    "title": "Starknet Bunker",
+    "summary": "Connect a Starknet wallet to get the free Starknet Bunker Realm skin and 100 Fragments.",
     "modes": {
       "all": [],
       "frontier": [
         {
           "kind": "highlight",
           "icon": "starknet-realm-3",
-          "title": "Proof Dome Realm skin",
-          "line": "Connect a Starknet wallet (a one-tap Realms wallet or a linked Ready, Braavos, or Bramble wallet) to get the free Proof Dome skin and 100 Fragments once per account."
+          "title": "Starknet Bunker Realm skin",
+          "line": "Connect a Starknet wallet (a one-tap Realms wallet or a linked Ready, Braavos, or Bramble wallet) to get this skin for free plus 100 Fragments once per account."
         }
       ],
       "blitz": [],

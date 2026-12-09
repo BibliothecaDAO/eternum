@@ -229,7 +229,7 @@ export const STARKNET_REALM_KIT_PATHS = REALM_KIT_LEVELS.map(starknetRealmKitPat
 
 export const STARKNET_REALM_ASSETS = REALM_KIT_LEVELS.map((level) => ({
   id: `starknet-${level}`,
-  label: `${words.cosmetics.proofDome} · ${rankName(level)}`,
+  label: `${words.cosmetics.starknetBunker} · ${rankName(level)}`,
   level,
   wonder: false as const,
   skin: "starknet" as const,

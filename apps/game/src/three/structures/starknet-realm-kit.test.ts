@@ -28,7 +28,7 @@ function trianglesOf(scene: Object3D): number {
   return triangles;
 }
 
-describe("Starknet Proof Dome realm kits", () => {
+describe("Starknet Bunker realm kits", () => {
   it("builds each rank grounded, filling the realm's tile, within its triangle budget, as tall as today's Realm of that rank", () => {
     for (const level of nonEmpty(REALM_KIT_LEVELS)) {
       const path = STARKNET_REALM_KIT_PATHS[level]!;

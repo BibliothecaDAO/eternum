@@ -248,7 +248,7 @@ const COSMETICS_WORDS = {
   families: { wonder: "Wonder", "season-1": "Season 1", devcon: "Devcon", starknet: "Starknet", base: "Base" },
   devcon: "Devcon",
   goldenDevcon: "Golden Devcon",
-  proofDome: "Proof Dome",
+  starknetBunker: "Starknet Bunker",
   courtyardKeep: "Courtyard Keep",
   realms: "Realms",
   armies: "Armies",

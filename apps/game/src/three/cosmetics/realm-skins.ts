@@ -95,7 +95,7 @@ export const REALM_SKINS: readonly RealmSkin[] = [
     id: "starknet",
     family: "starknet",
     code: REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN,
-    name: words.cosmetics.proofDome,
+    name: words.cosmetics.starknetBunker,
     paintings: "starknet",
   },
   BASE_REALM_SKIN,
@@ -129,7 +129,7 @@ const WARDROBE_FAMILY_BY_CODE = {
   [REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN]: {
     code: REALM_SKIN_FAMILIES.STARKNET_REALM_SKIN,
     id: "starknet",
-    name: words.cosmetics.proofDome,
+    name: words.cosmetics.starknetBunker,
     aspectMatched: false,
     subtitle: words.cosmetics.anyRealm,
     order: 3,

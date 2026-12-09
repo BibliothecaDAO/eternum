@@ -46,7 +46,7 @@ it("credits the sharer's account under the payout's own id as a friend's Fragmen
   ]);
 });
 
-it("credits a Starknet wallet's 100 Fragments under the id the contract reads the Proof Dome by, the same id on every retry", async () => {
+it("credits a Starknet wallet's 100 Fragments under the id the contract reads the Starknet Bunker by, the same id on every retry", async () => {
   admin.mockReset();
   admin.mockImplementation(async (method: string, args: never) => void new CallData(gamesAbi).compile(method, args));
   const grant = { chainId: "0x1", gameId: 7, realmsId: "0x2" };

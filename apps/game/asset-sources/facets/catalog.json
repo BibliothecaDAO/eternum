@@ -3202,7 +3202,7 @@
     },
     {
       "id": "starknet-realm-0",
-      "label": "Proof Dome · Settlement",
+      "label": "Starknet Bunker · Settlement",
       "family": "Structures",
       "prompt": "prompts/starknet-realm-0.txt",
       "source": {
@@ -3218,7 +3218,7 @@
     },
     {
       "id": "starknet-realm-1",
-      "label": "Proof Dome · City",
+      "label": "Starknet Bunker · City",
       "family": "Structures",
       "prompt": "prompts/starknet-realm-1.txt",
       "source": {
@@ -3234,7 +3234,7 @@
     },
     {
       "id": "starknet-realm-2",
-      "label": "Proof Dome · Kingdom",
+      "label": "Starknet Bunker · Kingdom",
       "family": "Structures",
       "prompt": "prompts/starknet-realm-2.txt",
       "source": {
@@ -3250,7 +3250,7 @@
     },
     {
       "id": "starknet-realm-3",
-      "label": "Proof Dome · Empire",
+      "label": "Starknet Bunker · Empire",
       "family": "Structures",
       "prompt": "prompts/starknet-realm-3.txt",
       "source": {
