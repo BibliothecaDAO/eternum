@@ -139,6 +139,7 @@ export const nativeResearchConstants = {
 } as const;
 export const nativeFragmentConstants = {
   "SEAL_FRAGMENTS": 1000,
+  "STARKNET_WALLET_FRAGMENTS": 100,
   "SEAL_DAILY_QUEST_FRAGMENTS": 20,
   "WELCOME_PACK_DAILY_QUEST_FRAGMENTS": 20,
   "CACHE_TROOPS_PER_FRAGMENT": 100,
@@ -185,4 +186,4 @@ export const nativeRealmSkinConstants = {
   "DEVCON_REALM_SKIN": 4,
   "GOLDEN_DEVCON_REALM_SKIN": 5
 } as const;
-export const nativeBalanceIdentity = "0c5de3c0320c6bd45cf521c62ff0aca4994247c4a2ac1469ec88b6de87ae4eaf";
+export const nativeBalanceIdentity = "b5a379e590019fc3042f0d189cf55e58a40574b86d67298514907ae2fd09e8eb";

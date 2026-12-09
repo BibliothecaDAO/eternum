@@ -47,6 +47,7 @@ pub fn realm_holds_skin(
         has_wonder,
         devcon_held,
         golden_devcon_held,
+        crate::logic::fragments::holds_starknet_wallet_grant(key.game_id, owner),
         dev_mode_on,
         family,
     )

@@ -4,7 +4,8 @@ use crate::army_relics::RelicKind;
 use crate::fragments::{
     BuyItem, EXPEDITION_PACK_FILL_RELICS, EXPEDITION_PACK_REFILLS, EXPEDITION_PACK_REROLLS, FILL_RELICS_PACK_QTY,
     FragmentCredit, ITEM_PRICE_FILL_RELICS, ITEM_PRICE_OATH_REROLL, ITEM_PRICE_STAMINA_REFILL, PACK_PRICE_EXPEDITION,
-    PackCredit, REFILL_PACK_QTY, REROLL_PACK_QTY, SEAL_FRAGMENTS, SealCredit, ShopItemKind, ShopPackId, UseItem,
+    PackCredit, REFILL_PACK_QTY, REROLL_PACK_QTY, SEAL_FRAGMENTS, STARKNET_WALLET_FRAGMENTS, SealCredit, ShopItemKind,
+    ShopPackId, UseItem,
     WELCOME_PACK_BOOST_SECONDS, WELCOME_PACK_FRAGMENTS, WELCOME_PACK_REFILLS, WELCOME_PACK_REROLLS,
 };
 use crate::stamina::StaminaSourceTrait;
@@ -223,6 +224,33 @@ fn only_the_ledger_operator_credits_a_friend_s_fragments_once_for_each_credit_id
     assert!(!credit(d, game_id, friend(d, 'friend-2', 0)));
     assert!(credit(d, game_id, friend(d, 'friends-10', 1000)));
     assert_eq!(balance(d, game_id), 1100);
+}
+
+#[test]
+fn a_starknet_wallet_credit_pays_its_fragments_once_per_account_and_grants_that_account_alone() {
+    let (d, game_id, _) = super::registrar::setup_frontier_relics();
+    super::entry::set_operator(d, super::authority());
+    let grant = FragmentCredit {
+        id: crate::logic::fragments::starknet_wallet_credit_id(d.actor),
+        account: d.actor,
+        amount: STARKNET_WALLET_FRAGMENTS.into(),
+    };
+    assert!(!holds_starknet_wallet_grant(d, game_id, d.actor));
+    assert!(credit(d, game_id, grant));
+    assert!(credit(d, game_id, grant));
+    assert!(!credit(d, game_id, FragmentCredit { account: super::authority(), ..grant }));
+    assert_eq!(balance(d, game_id), 100);
+    assert!(holds_starknet_wallet_grant(d, game_id, d.actor));
+    assert!(!holds_starknet_wallet_grant(d, game_id, super::authority()));
+    let misdirected = crate::logic::fragments::starknet_wallet_credit_id(super::authority());
+    assert!(credit(d, game_id, friend(d, misdirected, 100)));
+    assert!(!holds_starknet_wallet_grant(d, game_id, super::authority()));
+}
+
+fn holds_starknet_wallet_grant(d: super::Deployment, game_id: u32, account: starknet::ContractAddress) -> bool {
+    snforge_std::interact_with_state(
+        d.games, || crate::logic::fragments::holds_starknet_wallet_grant(game_id, account),
+    )
 }
 
 fn refusal(d: super::Deployment, game_id: u32, command: crate::commands::Command, at: u64) -> ByteArray {

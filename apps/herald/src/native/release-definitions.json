@@ -22553,7 +22553,8 @@
   },
   {
     "releases": [
-      41
+      41,
+      42
     ],
     "definition": {
       "rules": {

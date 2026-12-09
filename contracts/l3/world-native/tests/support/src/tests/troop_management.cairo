@@ -10,6 +10,7 @@ pub use crate::names::{
     BASE_REALM_SKIN, DEFAULT_REALM_SKIN, DEVCON_REALM_SKIN, GOLDEN_DEVCON_REALM_SKIN, INamesDispatcher,
     INamesDispatcherTrait, SEASON_ONE_REALM_SKIN, SetEntityName, SetRealmSkin, WONDER_REALM_SKIN,
 };
+pub use crate::logic::fragments::STARKNET_WALLET_REALM_SKIN;
 pub use crate::ownership::{GuardAddStory, Story};
 pub use crate::resources::{IResourceOperationsDispatcher, ResourceKey, ResourceSlot};
 pub use crate::rules::RESOURCE_PRECISION;
