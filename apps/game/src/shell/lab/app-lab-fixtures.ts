@@ -297,6 +297,10 @@ export const LAB_SCREENS = {
   "wallet-none": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "wallet-ready": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "wallet-realms": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
+  "dome-unlocked": {
+    signedIn: true,
+    games: [{ ...frontier(true), player_state: { ...owned, starknet_skin: true } }, liveBlitz(false), eternum],
+  },
   "season-running": { signedIn: true, games: [frontier(true), liveBlitz(true), eternum] },
   // Frontier's season before its prize pool is published.
   "season-unpublished": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
@@ -358,6 +362,7 @@ export const LAB_NAMES: Partial<Record<keyof typeof LAB_SCREENS, string>> = {
 export const LAB_PAYOUT_WALLETS: Partial<Record<keyof typeof LAB_SCREENS, string>> = {
   "wallet-ready": LAB_WALLET,
   "wallet-realms": LAB_WALLET,
+  "dome-unlocked": LAB_WALLET,
   fragments: LAB_WALLET,
   "preseason-member": LAB_WALLET,
   "preseason-chosen": LAB_WALLET,
