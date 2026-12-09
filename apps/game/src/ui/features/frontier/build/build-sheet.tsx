@@ -43,7 +43,7 @@ import { realmPerHour } from "../hud/army-order";
 import { FRONTIER_STORES, madeStore, storePriceKind } from "../stores";
 import { BaneFigure } from "../day/bane-mark";
 import { usePartShown } from "../opening/opening-context";
-import { type BuildOption, readBuildOptions } from "./build-options";
+import { type BuildOption, canStillBuild, type ChoosableBuildOption, readBuildOptions } from "./build-options";
 import { disclosedBuildOptions } from "./first-build";
 import { type BuildTile, BuildView } from "./build-view";
 import { buildingIcon, buildingName } from "./building-names";
@@ -135,12 +135,13 @@ export const BuildSheet = ({
     [realm, facts, tick, useSimpleCost, listOpen],
   );
   const [picked, setPicked] = useState<BuildingType | null>(null);
-  const indexOf = (category: BuildingType | null) =>
-    options?.findIndex((candidate) => candidate.category === category) ?? -1;
   const firstBuild = useUIStore((state) => state.firstBuild);
   const sent = useInFlight("plot", plotKey(realmId, plot));
-  const chosen = indexOf(picked ?? sent?.type ?? firstBuild);
-  const option = options?.[chosen];
+  const wanted = picked ?? sent?.type ?? firstBuild;
+  const option = options?.find(
+    (candidate): candidate is ChoosableBuildOption => candidate.category === wanted && canStillBuild(candidate),
+  );
+  const chosen = option ? (options?.indexOf(option) ?? -1) : -1;
   const sending = sent !== undefined;
   const mode = useGameModeConfig();
   const names = usePlayerNames();
@@ -158,7 +159,7 @@ export const BuildSheet = ({
    * The sheet closes as the building leaves, if it still shows this plot; its ghost stays on the plot until the
    * build's own outcome.
    */
-  const build = async (option: BuildOption) => {
+  const build = async (option: ChoosableBuildOption) => {
     AudioManager.getInstance().play("ui.build_place");
     try {
       await sendBuilding({
@@ -175,8 +176,7 @@ export const BuildSheet = ({
 
   const held = (resource: number) =>
     knownAmount(getBalance(safeInteger(realm.entity_id), resource, tick, setup.store, realm.game_id).balance);
-  const standing = (option: BuildOption): Refusal | undefined => {
-    if (option.standing === "built") return { reason: { kind: "failed", line: words.oneARealm } };
+  const standing = (option: ChoosableBuildOption): Refusal | undefined => {
     if (option.standing !== "open")
       return { reason: { kind: "failed", line: words.requiresRank(rankName(option.standing.level)) } };
     const shortCost = option.cost.find(({ resource, amount }) => (held(resource) ?? 0) < amount);
@@ -237,7 +237,7 @@ const buildTile = (option: BuildOption, holdings: Holdings): BuildTile => ({
 });
 
 const standingOf = (option: BuildOption, { held, perHour }: Holdings): BuildTile["standing"] => {
-  if (option.standing === "built") return { kind: "built" };
+  if (!canStillBuild(option)) return { kind: "built" };
   if (option.standing !== "open") return { kind: "level", level: option.standing.level, prices: optionPrices(option) };
   const missing = option.cost.find(({ resource, amount }) => (held(resource) ?? 0) < amount);
   const short: Extract<BuildTile["standing"], { kind: "price" }>["short"] = missing

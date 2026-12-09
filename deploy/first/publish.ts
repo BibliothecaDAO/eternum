@@ -297,8 +297,6 @@ export async function buildClient(platform: Platform, revision: string) {
   if (!platform.apply) throw new PublicError("Dry run cannot deploy the client");
   deploymentStage("build client");
   const env = clientEnvironment(platform, revision);
-  await command({ argv: ["pnpm", "--dir", "apps/game", "test", "src/utils/chunk-load-recovery.test.ts", "src/pwa"] });
-  await command({ argv: ["pnpm", "--dir", "apps/game", "verify:assets"] });
   await command({ argv: ["pnpm", "--dir", "apps/game", "build"], env });
   await command({
     argv: [

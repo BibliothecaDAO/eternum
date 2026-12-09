@@ -1,7 +1,8 @@
-import { setBuildingCount } from "@bibliothecadao/eternum";
+import { buildingOpensAtLevel, setBuildingCount } from "@bibliothecadao/eternum";
 import {
   BUILDINGS_CENTER,
   BuildingType,
+  Direction,
   getNeighborHexes,
   RESOURCE_PRECISION,
   ResourcesIds,
@@ -56,6 +57,36 @@ export const realmScenario = (): LabScenario => {
       command.kind === "LevelUp" ? raiseRealm(chain) : spire.answer(command, chain, now),
   };
 };
+
+const OPENED_PLOTS = [Direction.SOUTH_WEST];
+
+export const uniqueBuiltScenario = (): LabScenario => {
+  const realm = realmScenario();
+  const opened = new Set(OPENED_PLOTS.map((direction) => FIRST_RING_DIRECTIONS.indexOf(direction)));
+  const buildings = realm.store.require("StructureBuildings", { game_id: 1, entity_id: 7 });
+  const structure = realm.store.require("Structure", { game_id: 1, entity_id: 7 });
+  realm.store.applyFacts([
+    {
+      model: "Structure",
+      key: realm.store.wireKeyOf("Structure", structure)!,
+      value: wire({ ...structure, base: { ...structure.base, level: buildingOpensAtLevel(BuildingType.SupplyYard) } }),
+    },
+    ...[...opened].map((index) => ({ model: "Building", key: `0x1ab8${index}`, value: null })),
+    {
+      model: "StructureBuildings",
+      key: realm.store.wireKeyOf("StructureBuildings", { game_id: 1, entity_id: 7 })!,
+      value: wire({
+        ...buildings,
+        ...packedCounts([BuildingType.ResourceLabor, ...FIRST_RING.filter((_, index) => !opened.has(index))]),
+      }),
+    },
+  ] as never);
+  return realm;
+};
+
+const FIRST_RING_DIRECTIONS = getNeighborHexes(BUILDINGS_CENTER[0], BUILDINGS_CENTER[1]).map(
+  ({ direction }) => direction,
+);
 
 export const packedCounts = (standing: readonly BuildingType[]) => {
   const counts = standing.reduce<bigint[]>(

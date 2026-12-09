@@ -1,4 +1,4 @@
-import { SceneName } from "@/three/types";
+import { SceneName } from "@/three/types/common";
 import type { ReactNode } from "react";
 
 export interface ContextMenuAction {

@@ -72,8 +72,6 @@ test.each(["dev", "production"] as const)(
       .slice(0, publishIndex)
       .map((call) => call.argv.join(" "))
       .join("\n");
-    expect(before).toContain("verify:assets");
-    expect(before).toContain("src/utils/chunk-load-recovery.test.ts src/pwa");
     expect(before).toContain("verify-pwa-build.mjs");
     expect(before).toContain("ensure-pwa-cache-rule.mjs");
     expect(calls[publishIndex]!.argv).toEqual([
@@ -99,6 +97,28 @@ test.each(["dev", "production"] as const)(
     expect(JSON.stringify(calls.map((call) => call.argv))).not.toContain(input.cloudflareToken);
   },
 );
+test("the client build runs no tests, which the landing and CI ran on its commit: it builds, then checks the build", async () => {
+  const value = platform();
+  const calls = commands();
+  await buildClient(value, revision);
+  expect(calls.map((call) => call.argv.slice(0, 2).join(" "))).toEqual([
+    "pnpm --dir",
+    "node apps/game/scripts/verify-pwa-build.mjs",
+    "node --input-type=module",
+  ]);
+  expect(calls[0]!.argv).toEqual(["pnpm", "--dir", "apps/game", "build"]);
+});
+test("a client build that fails stops the deploy before its build is checked or published", async () => {
+  const value = platform();
+  const calls: processTools.Command[] = [];
+  spyOn(processTools, "command").mockImplementation(async (spec) => {
+    calls.push(spec);
+    if (spec.argv.join(" ") === "pnpm --dir apps/game build") throw new Error("Command failed (2): vite build");
+    return "";
+  });
+  await expect(buildClient(value, revision)).rejects.toThrow("Command failed (2): vite build");
+  expect(calls.map((call) => call.argv.join(" "))).toEqual(["pnpm --dir apps/game build"]);
+});
 test("a rerun at a commit whose client is live uploads its own build again, then checks that one", async () => {
   const value = platform();
   const calls = commands();

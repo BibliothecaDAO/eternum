@@ -212,7 +212,7 @@ const TileButton = ({
       selected={chosen}
       tone={chosen && tile.standing.kind === "price" && tile.standing.short ? "bad" : undefined}
       data-locked={isUnavailable(tile.standing) || undefined}
-      onClick={onChoose}
+      onClick={tile.standing.kind === "built" ? undefined : onChoose}
     />
   </span>
 );

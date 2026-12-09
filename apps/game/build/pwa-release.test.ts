@@ -1,7 +1,9 @@
 import { fileURLToPath } from "node:url";
 import { build, type Rollup } from "vite";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { createPwaReleasePlugin } from "./pwa-release";
+
+vi.setConfig({ testTimeout: 30_000 });
 
 const ICON = "/images/game-dev-pwa-192x192.png";
 

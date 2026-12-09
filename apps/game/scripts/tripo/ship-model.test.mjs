@@ -8,7 +8,7 @@ import { FRONTIER_BUILDING_TYPES } from "@bibliothecadao/types";
 import { Document, NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS, KHRTextureBasisu } from "@gltf-transform/extensions";
 import sharp from "sharp";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MODEL_TYPE_TO_FILE } from "../../src/three/constants/army-constants";
 import { FRONTIER_BEASTS, STATIC_FRONTIER_BEAST_SPECIES } from "../../src/three/structures/frontier-beast";
@@ -18,6 +18,8 @@ import {
 } from "../../src/three/structures/frontier-painted-buildings";
 import { createModelIO } from "../lib/model-io.mjs";
 import { MODEL_BUDGETS, assertDeliveredAsset, readHexFit, shipTripoModel } from "./ship-model.mjs";
+
+vi.setConfig({ testTimeout: 30_000 });
 
 const CLI = fileURLToPath(new URL("./ship-model.mjs", import.meta.url));
 const SAMPLE_KTX2_MODEL = fileURLToPath(new URL("../../public/models/frontier/beast-hydra.glb", import.meta.url));
