@@ -4,25 +4,14 @@ import { formatDuration, formatShort } from "@bibliothecadao/types";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { HudButton, HudChip, HudIconButton, HudPanel } from "@/ui/design-system/kit/hud-elements";
 
-import {
-  CANCEL,
-  EXPLORE,
-  LEFT,
-  MOVE,
-  NEXT_ORDER,
-  NO_PRODUCTION,
-  AFTER_THIS_ONE,
-  STAMINA,
-  WHEAT,
-  heldAgainstNeed,
-} from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import type { ReactNode } from "react";
 
 import { type Cost, isCovered } from "./army-order";
 import { useEnterConfirms } from "./enter-confirms";
 
 /** The order the row stands for, as assistive technology names it: its icons and numbers say it on screen. */
-const VERBS = { explore: EXPLORE, move: MOVE } as const;
+const VERBS = { explore: words.explore, move: words.move } as const;
 
 export const OrderBar = ({
   kind,
@@ -45,8 +34,13 @@ export const OrderBar = ({
   return (
     <HudPanel label={VERBS[kind]} collapsible={false} bodyClassName="order-tray">
       <div className="order-tray__costs">
-        <CostLine icon="stamina" label={STAMINA} cost={stamina} after={(held) => `${held} → ${held - stamina.cost}`} />
-        <CostLine icon="wheat" label={WHEAT} cost={wheat} after={() => `−${formatShort(wheat.cost)}`} />
+        <CostLine
+          icon="stamina"
+          label={words.stamina}
+          cost={stamina}
+          after={(held) => `${held} → ${held - stamina.cost}`}
+        />
+        <CostLine icon="wheat" label={words.wheat} cost={wheat} after={() => `−${formatShort(wheat.cost)}`} />
         {!isCovered(stamina) && refill}
       </div>
       {covered && (
@@ -54,7 +48,7 @@ export const OrderBar = ({
           {VERBS[kind]}
         </HudButton>
       )}
-      <HudIconButton icon="close" label={CANCEL} kind="quiet" size="sm" onClick={onCancel} />
+      <HudIconButton icon="close" label={words.cancel} kind="quiet" size="sm" onClick={onCancel} />
     </HudPanel>
   );
 };
@@ -70,12 +64,12 @@ export const NextOrderBar = ({ onCancel }: { onCancel: () => void }) => (
       className="col-span-2"
       bodyClassName="flex min-h-11 items-center justify-center gap-1.5"
     >
-      <HudChip icons={["hourglass"]} label={NEXT_ORDER}>
-        {AFTER_THIS_ONE}
+      <HudChip icons={["hourglass"]} label={words.nextOrder}>
+        {words.afterThisOne}
       </HudChip>
     </HudPanel>
     <HudButton kind="quiet" onClick={onCancel}>
-      {CANCEL}
+      {words.cancel}
     </HudButton>
   </div>
 );
@@ -101,11 +95,11 @@ const CostLine = ({
   return (
     <>
       <HudChip icons={[icon]} label={label} tone="bad">
-        {heldAgainstNeed(cost.held, cost.cost)}
+        {words.heldAgainstNeed(cost.held, cost.cost)}
       </HudChip>
       {cost.wait !== undefined && (
-        <HudChip icons={["hourglass"]} label={LEFT}>
-          {cost.wait === "never" ? NO_PRODUCTION : formatDuration(cost.wait)}
+        <HudChip icons={["hourglass"]} label={words.left}>
+          {cost.wait === "never" ? words.noProduction : formatDuration(cost.wait)}
         </HudChip>
       )}
     </>

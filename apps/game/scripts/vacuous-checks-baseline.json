@@ -65,7 +65,7 @@
   "apps/game/src/three/effects/world-atmosphere-controller.test.ts": 2,
   "apps/game/src/three/geometry/hexagon-geometry.test.ts": 5,
   "apps/game/src/three/managers/army-model.march.test.ts": 2,
-  "apps/game/src/three/managers/army-relic-glow.test.ts": 4,
+  "apps/game/src/three/managers/army-signs.test.ts": 4,
   "apps/game/src/three/managers/building-preview.test.ts": 1,
   "apps/game/src/three/managers/deep-arena-manager.test.ts": 4,
   "apps/game/src/three/managers/highlight-hex-manager.test.ts": 4,

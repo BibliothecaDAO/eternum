@@ -1,4 +1,4 @@
-import { StructureType } from "@bibliothecadao/types";
+import { FRAGMENT_MINE_KIND, sharedWords, StructureType } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 import { holdingIcon, kindsHeld } from "./holdings-model";
 
@@ -26,8 +26,17 @@ describe("the kinds a player holds, as every holdings list names them", () => {
   });
 
   it("names fragment mines by their kind, and only both kinds at once Mines", () => {
-    expect(kindsHeld([holding(StructureType.Mine, FRAGMENT_MINE)])[0].plural).toBe("Fragment Mines");
+    expect(kindsHeld([holding(StructureType.Mine, FRAGMENT_MINE)])[0].plural).toBe(
+      sharedWords.mineNames[FRAGMENT_MINE_KIND].other,
+    );
     const both = kindsHeld([holding(StructureType.Mine, ESSENCE_RIFT), holding(StructureType.Mine, FRAGMENT_MINE)]);
-    expect(both).toEqual([{ kind: StructureType.Mine, plural: "Mines", icon: "mine", count: 2 }]);
+    expect(both).toEqual([
+      {
+        kind: StructureType.Mine,
+        plural: sharedWords.structureNames[StructureType.Mine].other,
+        icon: "mine",
+        count: 2,
+      },
+    ]);
   });
 });

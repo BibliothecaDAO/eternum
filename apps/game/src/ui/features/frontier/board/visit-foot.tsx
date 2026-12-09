@@ -3,7 +3,7 @@ import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { HudButton, HudPanel } from "@/ui/design-system/kit/hud-elements";
 
 import { RealmAspectMark } from "@/ui/design-system/kit/order-emblem";
-import { LEAVE, VISIT } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import type { ReactNode } from "react";
 
 /**
@@ -25,14 +25,14 @@ export const VisitFoot = ({
   arriving: boolean;
   onLeave?: () => void;
 }) => (
-  <div role="status" aria-label={`${VISIT} ${label}`} className="pointer-events-auto">
+  <div role="status" aria-label={`${words.visit} ${label}`} className="pointer-events-auto">
     <HudPanel collapsible={false} bodyClassName="flex items-center gap-2">
       <SemanticIcon name="explore" size={24} />
       {order !== undefined && <RealmAspectMark orderId={order} />}
       <span className={cn("min-w-0 flex-1 truncate text-hud-body", arriving && "animate-pulse")}>{name}</span>
       {onLeave && (
         <HudButton kind="primary" icon="exit" onClick={onLeave}>
-          {LEAVE}
+          {words.leave}
         </HudButton>
       )}
     </HudPanel>

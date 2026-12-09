@@ -7,10 +7,10 @@ import revision
 
 
 class RevisionTest(unittest.TestCase):
-    def check(self, environment='dev', dirty='', refs='refs/remotes/origin/fix', gate=0):
+    def check(self, environment='dev', dirty='', refs='refs/remotes/origin/fix', gate=0, book=''):
         def read(*args):
             if args[:2] == ('git', 'status'):
-                return dirty
+                return book if revision.ADDRESS_BOOKS in args else dirty
             if args[:2] == ('git', 'rev-parse'):
                 return 'a' * 40
             if args[:2] == ('git', 'for-each-ref'):
@@ -30,6 +30,11 @@ class RevisionTest(unittest.TestCase):
 
     def test_pushed_commit_is_accepted_despite_uncommitted_workspace_files(self):
         self.assertEqual(self.check(dirty=" M file"), "a" * 40)
+
+    def test_uncommitted_address_book_is_refused_since_the_deploy_builds_the_commit(self):
+        for book in (" M contracts/common/addresses/dev.json", "?? contracts/common/addresses/new.json"):
+            with self.subTest(book=book), self.assertRaisesRegex(revision.RevisionRefused, "commit and push them first"):
+                self.check(book=book)
 
     def test_unpushed_commit_is_refused(self):
         with self.assertRaisesRegex(revision.RevisionRefused, "Push this checkout"):

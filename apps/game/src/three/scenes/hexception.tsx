@@ -13,6 +13,7 @@ import { isWonderModelPath } from "../structures/realm-design";
 import { RealmLivingAura } from "../structures/realm-living-aura";
 import { realmCastleKitPath, realmViewSource, realmWallKitPath } from "../structures/realm-view-kit";
 import { HexceptionModels, buildingTurnY, disposeBuildingModel, prepareBuildingModel } from "./hexception-models";
+import { enterRealmView } from "./realm-entry-readiness";
 import { SettlementAnimation } from "../structures/settlement-animation";
 import { HyperstructureModel } from "../structures/hyperstructure-model";
 import {
@@ -167,6 +168,7 @@ import { localHexPosition } from "./hexception-layout";
 import { HexHoverLabel } from "../utils/labels/hex-hover-label";
 import { getPlayerDisplayName } from "@/services/identity/player-profiles";
 import { MODE_MODEL_PATHS } from "../constants/mode-model-paths";
+import { words } from "@/ui/design-system/kit/words";
 
 const loader = gltfLoader;
 const BUILDING_RENDER_SIGNATURE = "eternumBuildingRenderSignature";
@@ -485,7 +487,7 @@ export default class HexceptionScene extends HexagonScene {
     this.shortcutManager.registerShortcut({
       id: "cycle-structures",
       key: "Tab",
-      description: "Cycle through structures",
+      description: words.hud.cycleStructures,
       sceneRestriction: SceneName.Hexception,
       condition: () => {
         if (shouldCycleRealmsForTab()) {
@@ -505,7 +507,7 @@ export default class HexceptionScene extends HexagonScene {
     this.shortcutManager.registerShortcut({
       id: "toggle-view",
       key: "v",
-      description: "Toggle between world and local view",
+      description: words.hud.toggleView,
       sceneRestriction: SceneName.Hexception,
       action: () => toggleMapHexView(),
     });
@@ -513,7 +515,7 @@ export default class HexceptionScene extends HexagonScene {
     this.shortcutManager.registerShortcut({
       id: "escape-handler",
       key: "Escape",
-      description: "Return to world view from local view",
+      description: words.hud.leaveLocalView,
       sceneRestriction: SceneName.Hexception,
       action: () => {
         if (this.isNavigationViewOpen()) {
@@ -724,7 +726,7 @@ export default class HexceptionScene extends HexagonScene {
     const contractPosition = routeTarget.hexRealmPosition;
 
     if (routeWorldPosition == null || contractPosition == null) {
-      return;
+      throw new Error("The realm view's address names no realm");
     }
 
     this.startLocalAssets();
@@ -805,8 +807,14 @@ export default class HexceptionScene extends HexagonScene {
     this.isInitialized = true;
     this.lastRealmKey = realmKey;
     if (realmChanged) this.prepareLocalPresentation();
-    await this.localPresentation;
-    if (this.isEntered && !this.destroyed) this.reconcileAllBuildingInstances(this.tileManager.structureType());
+    await enterRealmView({
+      presentation: this.localPresentation,
+      isEntered: () => this.isEntered && !this.destroyed,
+      markRealmReady: () => {
+        this.reconcileAllBuildingInstances(this.tileManager.structureType());
+        usePlayRouteReadinessStore.getState().markHexReady(getCurrentPlayRouteBootToken());
+      },
+    });
   }
 
   onSwitchOff(_nextSceneName?: SceneName) {
@@ -935,7 +943,7 @@ export default class HexceptionScene extends HexagonScene {
       });
 
       if (!buildability.canSubmit) {
-        toast.error(buildability.reason ?? "Building cannot be submitted.");
+        toast.error(buildability.reason ?? words.construction.cannotSubmit);
         AudioManager.getInstance().play("ui.build_invalid");
         this.updateHexceptionGrid(this.hexceptionRadius);
         return;
@@ -951,7 +959,7 @@ export default class HexceptionScene extends HexagonScene {
           useSimpleCost,
         });
       } catch (error) {
-        toast.failed(error, "Building failed. Please try again.");
+        toast.failed(error, words.construction.buildFailed);
       }
     } else {
       // if not building mode
@@ -1495,13 +1503,6 @@ export default class HexceptionScene extends HexagonScene {
     this.reconcileAllBuildingInstances(mainStructureType);
     this.interactiveHexManager.renderAllHexes();
     if (!this.buildingPreview?.getPreviewBuilding()) this.renderRestingOrNewRing();
-
-    if (typeof window !== "undefined" && this.isEntered) {
-      usePlayRouteReadinessStore.getState().markHexReady(getCurrentPlayRouteBootToken(), {
-        col: this.centerColRow[0],
-        row: this.centerColRow[1],
-      });
-    }
   }
 
   private reconcileAllBuildingInstances(mainStructureType: StructureType | undefined): void {

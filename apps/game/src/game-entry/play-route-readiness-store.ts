@@ -2,16 +2,10 @@ import { create } from "zustand";
 
 import type { PlayScene } from "@/play/navigation/play-route";
 
-type SceneCoordinates = {
-  col: number;
-  row: number;
-};
-
 interface PlayRouteReadinessState {
   bootToken: number;
-  hexCoordinates: SceneCoordinates | null;
   hexReady: boolean;
-  markHexReady: (token: number, coords?: SceneCoordinates | null) => void;
+  markHexReady: (token: number) => void;
   /** A scene the boot waits on failed to set up: the boot ends in its error state instead of waiting on. */
   markSceneFailed: (token: number, scene: PlayScene, error: Error) => void;
   /** The map could not be drawn and the player opens their realm instead: the boot goes on without the map. */
@@ -28,19 +22,8 @@ interface PlayRouteReadinessState {
 
 export const usePlayRouteReadinessStore = create<PlayRouteReadinessState>((set, get) => ({
   bootToken: 0,
-  hexCoordinates: null,
   hexReady: false,
-  markHexReady: (token, coords = null) =>
-    set((state) => {
-      if (token !== state.bootToken) {
-        return state;
-      }
-
-      return {
-        hexCoordinates: coords,
-        hexReady: true,
-      };
-    }),
+  markHexReady: (token) => set((state) => (token === state.bootToken ? { hexReady: true } : state)),
   markSceneFailed: (token, scene, error) =>
     set((state) => (token === state.bootToken ? { sceneFailure: { scene, error } } : state)),
   openRealmWithoutMap: (token) =>
@@ -72,7 +55,6 @@ export const usePlayRouteReadinessStore = create<PlayRouteReadinessState>((set, 
     const token = get().bootToken + 1;
     set({
       bootToken: token,
-      hexCoordinates: null,
       hexReady: false,
       mapSkipped: false,
       sceneFailure: null,

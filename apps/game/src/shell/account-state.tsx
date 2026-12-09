@@ -4,7 +4,7 @@ import { DEVICE_LIMIT_REACHED, isAccountStatePrompt } from "@/hooks/context/game
 import { signOutIdentitySession } from "@/hooks/context/identity-session";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { forgetDeviceKey } from "@bibliothecadao/eternum";
-import { DOORWAY_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { DEVICES_PATH } from "./profile/settings-route";
 import { useRequestSignIn } from "./sign-in/connect";
@@ -21,13 +21,13 @@ export const AccountStatePrompt = ({ onRetry }: { onRetry?: () => void }) => {
   if (state === DEVICE_LIMIT_REACHED)
     return (
       <div className="flex flex-col gap-1.5 rounded-thumb border border-kit-gold/40 p-3 text-sm text-kit-gold/80">
-        <span>{DOORWAY_WORDS.deviceLimit}</span>
+        <span>{words.doorway.deviceLimit}</span>
         <a href={DEVICES_PATH} target="_blank" rel="noopener noreferrer" className={buttonClass}>
-          {DOORWAY_WORDS.removeDevice}
+          {words.doorway.removeDevice}
         </a>
         {onRetry && (
           <button type="button" onClick={onRetry} className={buttonClass}>
-            {TRY_AGAIN}
+            {words.tryAgain}
           </button>
         )}
       </div>
@@ -55,9 +55,9 @@ export const AccountStatePrompt = ({ onRetry }: { onRetry?: () => void }) => {
 
   return (
     <div className="flex flex-col gap-1.5 rounded-thumb border border-kit-gold/40 p-3 text-sm text-kit-gold/80">
-      <span>This device was removed.</span>
+      <span>{words.profile.deviceRemovedLine}</span>
       <button type="button" disabled={pending} onClick={() => void signInAgain()} className={buttonClass}>
-        {pending ? "Signing out…" : "Sign in again"}
+        {pending ? words.profile.signingOut : words.profile.signInAgain}
       </button>
       {error ? <span className="text-sm text-danger">{error}</span> : null}
     </div>

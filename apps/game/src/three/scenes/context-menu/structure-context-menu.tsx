@@ -11,6 +11,7 @@ import { BuildingType, HexEntityInfo, HexPosition, ResourcesIds } from "@bibliot
 import { SceneName } from "../../types/common";
 import { navigateToStructure } from "../../utils/navigation";
 import { createConstructionMenu } from "./structure-construction-menu";
+import { words } from "@/ui/design-system/kit/words";
 
 type Store = SetupResult["store"];
 
@@ -78,7 +79,7 @@ export const openStructureContextMenu = ({ event, structure, hexCoords, store }:
   const actions = [
     {
       id: `structure-${idString}-attack`,
-      label: "Create Attack Army",
+      label: words.deploy.createAttackArmy,
       icon: iconUrl("military"),
       onSelect: () => {
         openArmyCreationModal(true);
@@ -89,7 +90,7 @@ export const openStructureContextMenu = ({ event, structure, hexCoords, store }:
       ? [
           {
             id: `structure-${idString}-defense`,
-            label: "Create Defense Army",
+            label: words.deploy.createDefenseArmy,
             icon: iconUrl("defend"),
             onSelect: () => {
               openArmyCreationModal(false);

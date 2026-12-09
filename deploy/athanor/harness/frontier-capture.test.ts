@@ -70,7 +70,7 @@ afterEach(() => fetchSpy?.mockRestore());
 const history = (items: object[], complete = 50) => {
   fetchSpy?.mockRestore();
   fetchSpy = spyOn(globalThis, "fetch").mockResolvedValue(
-    Response.json({ items, total: items.length, complete_through_block: complete }),
+    Response.json({ items, next_cursor: null, complete_through_block: complete }),
   );
 };
 

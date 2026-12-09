@@ -1,4 +1,4 @@
-import { GAME_MODE_NAMES, GAME_MODES, type GameModeName } from "@bibliothecadao/types";
+import { sharedWords, GAME_MODES, type GameModeName } from "@bibliothecadao/types";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, matchPath, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { SceneRoute } from "../scene-route";
@@ -139,7 +139,7 @@ function LabHeader({
             <Switch
               label="Game"
               options={GAME_MODES.filter((each) => modes.includes(each))}
-              names={GAME_MODE_NAMES}
+              names={sharedWords.gameModeNames}
               value={mode}
               onChange={(next) => set({ mode: next })}
             />

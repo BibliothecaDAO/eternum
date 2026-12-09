@@ -26,6 +26,7 @@ import { overrideSpectateIntent, resolveSpectateIntent } from "@/utils/spectator
 import { StructureType } from "@bibliothecadao/types";
 
 import { IdentityChip } from "./identity-chip";
+import { words } from "@/ui/design-system/kit/words";
 
 let unmount: (() => Promise<void>) | null = null;
 afterEach(async () => {
@@ -55,7 +56,7 @@ it("offers Play to a spectator whose account owns realms in this game, before an
   resolveSpectateIntent({ search: "?spectate=true" });
   view.structures = [1, 2, 3].map(() => ({ owner: BigInt(PLAYER), base: { category: StructureType.Realm } }));
   const page = await openChip();
-  expect(page.textContent).toContain("Spectating this game.");
+  expect(page.textContent).toContain(words.topBar.spectatingGame);
   expect([...page.querySelectorAll("button")].map((button) => button.textContent)).toContain("Play");
   expect(page.textContent).not.toContain("owns no realm");
 });
@@ -64,6 +65,6 @@ it("says a spectator's account owns no realm here when none of the game's struct
   resolveSpectateIntent({ search: "?spectate=true" });
   view.structures = [{ owner: 0x77n, base: { category: StructureType.Realm } }];
   const page = await openChip();
-  expect(page.textContent).toContain("You hold no realm here.");
+  expect(page.textContent).toContain(words.topBar.noRealmHere);
   expect([...page.querySelectorAll("button")].map((button) => button.textContent)).not.toContain("Play");
 });

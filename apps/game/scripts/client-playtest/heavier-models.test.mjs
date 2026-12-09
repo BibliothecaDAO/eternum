@@ -5,11 +5,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { Document, NodeIO } from "@gltf-transform/core";
-import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
-import draco3d from "draco3dgltf";
+import { Document } from "@gltf-transform/core";
 import { afterEach, expect, it } from "vitest";
 
+import { createModelIO } from "../lib/model-io.mjs";
 import { readHeavierModelOptions, splitTriangles } from "./heavier-models.mjs";
 
 const GENERATOR = fileURLToPath(new URL("./heavier-models.mjs", import.meta.url));
@@ -64,9 +63,7 @@ it("writes a game model with four times its triangles at its path below models, 
   );
 
   expect(reports[0].triangles.after).toBe(reports[0].triangles.before * 4);
-  const io = new NodeIO()
-    .registerExtensions(ALL_EXTENSIONS)
-    .registerDependencies({ "draco3d.decoder": await draco3d.createDecoderModule() });
+  const io = await createModelIO();
   const written = await io.read(join(out, "frontier/beast-hydra.glb"));
   const triangles = written
     .getRoot()

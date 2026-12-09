@@ -6,7 +6,6 @@ import {
   HudButton,
   HudCard,
   HudChip,
-  HudDoneFoot,
   HudPrice,
   HudRanked,
   HudSheet,
@@ -15,17 +14,7 @@ import {
 } from "@/ui/design-system/kit/hud-elements";
 import type { Wait } from "@/ui/design-system/kit/reasons";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
-import {
-  BUILD,
-  BUILD_GROUPS,
-  BUILDING,
-  BUILT,
-  NO_PRODUCTION,
-  ONE_PER_REALM_MARK,
-  plotsUsed,
-  requiresRank,
-  type RankedWords,
-} from "@/ui/design-system/kit/words";
+import { words as wordTable, type RankedWords } from "@/ui/design-system/kit/words";
 
 import { type Price } from "@/ui/design-system/kit/price-faces";
 import type { ReactNode } from "react";
@@ -77,10 +66,10 @@ export const BuildView = ({
   const desktop = useHudLayout() === "desktop";
   return (
     <HudSheet
-      label={BUILD}
-      beside={
+      label={wordTable.build}
+      cue={
         plots && (
-          <HudChip icons={["hexagon"]} tip={plotsUsed(plots.used, plots.total)}>
+          <HudChip icons={["hexagon"]} tip={wordTable.plotsUsed(plots.used, plots.total)}>
             {`${plots.used} / ${plots.total}`}
           </HudChip>
         )
@@ -90,10 +79,15 @@ export const BuildView = ({
       <div data-build-sheet className="build-sheet">
         <div className="build-groups">
           {groupedTiles(tiles).map(({ group, entries }) => (
-            <section key={group} data-build-group={group} aria-label={BUILD_GROUPS[group]} className="build-group">
+            <section
+              key={group}
+              data-build-group={group}
+              aria-label={wordTable.buildGroups[group]}
+              className="build-group"
+            >
               <header className="build-group__head">
                 <SemanticIcon name={GROUP_ICONS[group]} size={16} />
-                <span className="build-group__word">{BUILD_GROUPS[group]}</span>
+                <span className="build-group__word">{wordTable.buildGroups[group]}</span>
               </header>
               <div data-build-grid className="build-grid">
                 {entries.map(({ tile, index }) => (
@@ -155,11 +149,11 @@ const ChosenFoot = ({
       {refusal?.fix?.prices && <HudPrice prices={refusal.fix.prices} />}
     </span>
   );
-  if (refusal) return <RefusedVerb word={BUILD} icon="build" refusal={refusal} note={note} />;
+  if (refusal) return <RefusedVerb word={wordTable.build} icon="build" refusal={refusal} note={note} />;
   return (
     <HudWindowFoot note={note}>
-      <HudButton kind="primary" icon="build" busy={sending ? BUILDING : undefined} onClick={onBuild}>
-        {BUILD}
+      <HudButton kind="primary" icon="build" busy={sending ? wordTable.building : undefined} onClick={onBuild}>
+        {wordTable.build}
       </HudButton>
     </HudWindowFoot>
   );
@@ -200,17 +194,19 @@ const TileButton = ({
       picture={<SemanticIcon name={tile.icon} size={40} />}
       corner={tile.standing.kind === "built" ? undefined : <TileBadge standing={tile.standing} group={tile.group} />}
       detail={
-        <span className="build-tile-detail">
-          {tile.standing.kind === "level" && (
-            <span data-build-needs className="build-tile-needs">
-              {requiresRank(rankName(tile.standing.level))}
-            </span>
-          )}
-          {gainShown && tile.gives.value !== undefined && tile.standing.kind !== "level" && (
-            <Gives gives={tile.gives} />
-          )}
-          {tile.standing.kind === "built" ? <HudDoneFoot state={BUILT} /> : <TilePrice standing={tile.standing} />}
-        </span>
+        tile.standing.kind === "built" ? undefined : (
+          <span className="build-tile-detail">
+            {tile.standing.kind === "level" && (
+              <span data-build-needs className="build-tile-needs">
+                {wordTable.requiresRank(rankName(tile.standing.level))}
+              </span>
+            )}
+            {gainShown && tile.gives.value !== undefined && tile.standing.kind === "price" && (
+              <Gives gives={tile.gives} />
+            )}
+            <TilePrice standing={tile.standing} />
+          </span>
+        )
       }
       done={tile.standing.kind === "built"}
       selected={chosen}
@@ -233,7 +229,7 @@ const TileBadge = ({
   if (standing.kind === "price")
     return group === "unique" ? (
       <span className="build-badge" data-standing="unique">
-        {ONE_PER_REALM_MARK}
+        {wordTable.onePerRealmMark}
       </span>
     ) : null;
   const line = rankName(standing.level);
@@ -262,7 +258,7 @@ const TilePrice = ({ standing }: { standing: Exclude<BuildTile["standing"], { ki
       {short?.wait !== undefined && (
         <span className="flex items-center gap-0.5 text-hud-muted">
           <SemanticIcon name="hourglass" size={12} />
-          {short.wait === "never" ? NO_PRODUCTION : formatShortDuration(short.wait)}
+          {short.wait === "never" ? wordTable.noProduction : formatShortDuration(short.wait)}
         </span>
       )}
     </span>

@@ -13,7 +13,7 @@ vi.mock("../herald", async (importOriginal) => ({
 }));
 
 import { identityClient } from "@/hooks/context/identity-session";
-import { FRAGMENTS_PAGE_WORDS, PURCHASES_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { purchaseSummary } from "../shop/fragment-payment";
 import { BoughtPanel, CreditedPanel } from "./purchases-panel";
@@ -101,20 +101,20 @@ it("lists what the player bought with its price, rail and date, what was credite
   const { container, done } = await render(HISTORY);
   const bought = [...container.querySelectorAll("[data-purchase]")].map((row) => row.textContent);
   const welcome = purchaseSummary(0, { kind: "pack", packId: "Welcome", gift: true }).label;
-  expect(bought[0]).toContain(SHOP_WORDS.giftOf(welcome));
+  expect(bought[0]).toContain(words.shop.giftOf(welcome));
   expect(bought[0]).toContain(formatDollars(SHOP_PACK_PRICE_CENTS.Welcome));
-  expect(bought[0]).toContain(FRAGMENTS_PAGE_WORDS.rails.starknet);
-  expect(bought[0]).toContain(PURCHASES_WORDS.day(1_800_000_000));
-  expect(bought[1]).toContain(PURCHASES_WORDS.refunded);
+  expect(bought[0]).toContain(words.fragmentsPage.rails.starknet);
+  expect(bought[0]).toContain(words.purchases.day(1_800_000_000));
+  expect(bought[1]).toContain(words.purchases.refunded);
   expect(bought[1]).not.toContain(formatDollars(SEAL_PRICE_CENTS));
 
   const credited = [...container.querySelectorAll("[data-credit], [data-redeemed]")].map((row) => row.textContent);
-  expect(credited[0]).toContain(FRAGMENTS_PAGE_WORDS.pack(420));
+  expect(credited[0]).toContain(words.fragmentsPage.pack(420));
   expect(credited[0]).toContain("S1 playtest");
-  expect(credited[0]).toContain(PURCHASES_WORDS.game(7));
-  expect(credited[1]).toContain(SHOP_WORDS.giftCodeOf(purchaseSummary(0, { kind: "seal" }).label));
+  expect(credited[0]).toContain(words.purchases.game(7));
+  expect(credited[1]).toContain(words.shop.giftCodeOf(purchaseSummary(0, { kind: "seal" }).label));
   expect(credited[1]).toContain("Giveaway");
-  expect(credited[2]).toContain(PURCHASES_WORDS.codeRedeemed);
+  expect(credited[2]).toContain(words.purchases.codeRedeemed);
   await done();
 });
 
@@ -128,7 +128,7 @@ it("names a credited pack as the pack it was, never as the Welcome Pack", async 
 
 it("says plainly when nothing was bought or credited yet", async () => {
   const { container, done } = await render({ purchases: [], credits: [], redeemed: [] });
-  expect(container.textContent).toContain(PURCHASES_WORDS.nothingBought);
-  expect(container.textContent).toContain(PURCHASES_WORDS.nothingCredited);
+  expect(container.textContent).toContain(words.purchases.nothingBought);
+  expect(container.textContent).toContain(words.purchases.nothingCredited);
   await done();
 });

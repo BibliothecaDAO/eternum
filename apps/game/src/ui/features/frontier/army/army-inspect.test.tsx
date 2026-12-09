@@ -39,14 +39,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { SIDE_COLOURS } from "@/tokens";
 import { deepArmyBattleScenario, RIVAL_DEEP_ARMY } from "@/testing/frontier/battle-target-scenario";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
-import {
-  ARMY_INSPECT_WORDS,
-  ATTACK,
-  ATTACK_REFUSAL_WORDS,
-  FIGHT_WORDS,
-  PICK_EFFECT_WORDS,
-  RELIC_WORDS,
-} from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { nativeOathConstants as oaths, type GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { nativeCommandBits } from "../../../../../../../contracts/l3/world-native/schema/commands.gen";
 import { aspectName, TileOccupier } from "@bibliothecadao/types";
@@ -141,7 +134,7 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
     const sheet = host.querySelector("[data-kit-sheet]")!;
     expect(sheet.getAttribute("aria-label")).toBe("300 Knights");
     const chip = sheet.querySelector(".ui-frame__head .ui-chip") as HTMLElement | null;
-    expect(chip?.textContent).toBe(ARMY_INSPECT_WORDS.relation.ally);
+    expect(chip?.textContent).toBe(words.armyInspect.relation.ally);
     expect(chip?.dataset.side).toBe("ally");
     expect(chip?.style.getPropertyValue("--ui-chip-side")).toBe(SIDE_COLOURS.ally);
     expect(sheet.querySelector('[data-army-owner] .ui-aspect-name[data-aspect="1"]')).not.toBeNull();
@@ -154,16 +147,16 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
     expect(sheet.querySelector("[data-oath-slots] button")).toBeNull();
     expect(sheet.querySelectorAll("[data-oath-slots] [data-filled]")).toHaveLength(1);
     expect(sheet.querySelectorAll("[data-oath-slots] [data-open]")).toHaveLength(1);
-    expect(sheet.querySelector("[data-oath-effects]")?.textContent).toContain(PICK_EFFECT_WORDS.battleDamageDealt);
+    expect(sheet.querySelector("[data-oath-effects]")?.textContent).toContain(words.pickEffect.battleDamageDealt);
     expect(sheet.querySelector("[data-army-relics]")).not.toBeNull();
     expect(sheet.querySelector("[data-held-item=FillRelics]")).toBeNull();
-    expect([...sheet.querySelectorAll("button")].some((b) => b.textContent?.includes(RELIC_WORDS.switchOn))).toBe(
+    expect([...sheet.querySelectorAll("button")].some((b) => b.textContent?.includes(words.relic.switchOn))).toBe(
       false,
     );
     expect(sheet.querySelector("[data-held-item=StaminaRefill]")).toBeNull();
     expect(sheet.querySelector('button[aria-label="Delete"]')).toBeNull();
     expect(sheet.querySelector(".ui-window__foot")!.childNodes).toHaveLength(0);
-    expect([...sheet.querySelectorAll("button")].some((b) => b.textContent?.includes(ATTACK))).toBe(false);
+    expect([...sheet.querySelectorAll("button")].some((b) => b.textContent?.includes(words.attack))).toBe(false);
   });
 
   it("opens the unified ArmyPanel for an enemy army in the Deep, showing forecast and Attack only when actionable", async () => {
@@ -214,9 +207,9 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
       ),
     );
     expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe("1,000 Knights");
-    expect(host.querySelector(".ui-frame__head .ui-chip")?.textContent).toBe(ARMY_INSPECT_WORDS.relation.enemy);
+    expect(host.querySelector(".ui-frame__head .ui-chip")?.textContent).toBe(words.armyInspect.relation.enemy);
     expect(host.querySelector("[data-army-owner]")).not.toBeNull();
-    expect(host.querySelector("[data-oath-effects]")?.textContent).toContain(PICK_EFFECT_WORDS.battleDamageDealt);
+    expect(host.querySelector("[data-oath-effects]")?.textContent).toContain(words.pickEffect.battleDamageDealt);
     expect(host.querySelector("[data-army-relics]")).not.toBeNull();
     expect(host.querySelector(".ui-window__foot")!.childNodes).toHaveLength(0);
 
@@ -227,8 +220,8 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
     );
     const fightSides = host.querySelectorAll("[data-kit-sheet] [data-fight-side]");
     expect(fightSides).toHaveLength(2);
-    expect(host.querySelector("[data-kit-sheet] [data-fight-outcome]")?.textContent).toBe(FIGHT_WORDS.armyHolds);
-    const attackBtn = [...host.querySelectorAll("button")].find((b) => b.textContent?.includes(ATTACK))!;
+    expect(host.querySelector("[data-kit-sheet] [data-fight-outcome]")?.textContent).toBe(words.fight.armyHolds);
+    const attackBtn = [...host.querySelectorAll("button")].find((b) => b.textContent?.includes(words.attack))!;
     expect(attackBtn.disabled).toBe(false);
     expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=use]")).toBeNull();
     expect(host.querySelector('button[aria-label="Delete"]')).toBeNull();
@@ -251,10 +244,10 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
         },
       ] as never),
     );
-    expect(host.textContent).toContain(ATTACK_REFUSAL_WORDS["answer-oath-first"]);
-    expect([...host.querySelectorAll("button")].find((b) => b.textContent?.includes(ATTACK))?.disabled ?? true).toBe(
-      true,
-    );
+    expect(host.textContent).toContain(words.attackRefusal["answer-oath-first"]);
+    expect(
+      [...host.querySelectorAll("button")].find((b) => b.textContent?.includes(words.attack))?.disabled ?? true,
+    ).toBe(true);
 
     const rivalHome = store.require("ExplorerTroops", { game_id: 1, explorer_id: RIVAL_DEEP_ARMY }).owner;
     const rivalAspect = store.require("HomeAspect", { game_id: 1, home: rivalHome });
@@ -268,7 +261,7 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
         },
       ] as never),
     );
-    expect(host.querySelector(".ui-frame__head .ui-chip")?.textContent).toBe(ARMY_INSPECT_WORDS.relation.ally);
+    expect(host.querySelector(".ui-frame__head .ui-chip")?.textContent).toBe(words.armyInspect.relation.ally);
     expect(host.querySelectorAll("[data-kit-sheet] [data-fight-side]")).toHaveLength(0);
     expect(host.querySelector(".ui-window__foot")!.childNodes).toHaveLength(0);
   });
@@ -305,7 +298,7 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
     const sheet = host.querySelector("[data-kit-sheet]")!;
     expect(sheet.getAttribute("aria-label")).toBe("300 Knights");
     const enemyChip = sheet.querySelector(".ui-frame__head .ui-chip") as HTMLElement | null;
-    expect(enemyChip?.textContent).toBe(ARMY_INSPECT_WORDS.relation.enemy);
+    expect(enemyChip?.textContent).toBe(words.armyInspect.relation.enemy);
     expect(enemyChip?.dataset.side).toBe("enemy");
     expect(enemyChip?.style.getPropertyValue("--ui-chip-side")).toBe(SIDE_COLOURS.enemy);
     expect(sheet.querySelectorAll("[data-fight-side]")).toHaveLength(0);
@@ -336,6 +329,6 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
     expect(sheet.querySelector(".ui-frame__head .ui-chip")).toBeNull();
     expect(sheet.querySelector("[data-army-owner]")).not.toBeNull();
     expect(sheet.querySelector(".ui-window__foot")!.childNodes).toHaveLength(0);
-    expect([...sheet.querySelectorAll("button")].some((b) => b.textContent?.includes(ATTACK))).toBe(false);
+    expect([...sheet.querySelectorAll("button")].some((b) => b.textContent?.includes(words.attack))).toBe(false);
   });
 });

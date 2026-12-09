@@ -1,6 +1,6 @@
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { AppLink } from "@/ui/design-system/kit/app-elements";
-import { FOOTER_WORDS, PROFILE_WORDS, WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { COMMUNITY, HOW_TO_PLAY, MARKET } from "../community";
 import { WHATS_NEW_PATH } from "../news/news-route";
@@ -13,25 +13,25 @@ const REALMS_WORLD = "https://realms.world";
 
 const COLUMNS: readonly { title: string; links: readonly FooterLink[] }[] = [
   {
-    title: FOOTER_WORDS.community,
+    title: words.footer.community,
     links: COMMUNITY.map((place) => ({ word: place.name, to: place.href, icon: place.icon })),
   },
   {
-    title: FOOTER_WORDS.realms,
+    title: words.footer.realms,
     // What You's rows hold: signed out, You is Connect, so the footer is where a new visitor finds them.
     links: [
-      { word: WORDS.whatsNew, to: WHATS_NEW_PATH },
-      { word: PROFILE_WORDS.guide, to: HOW_TO_PLAY },
-      { word: WORDS.market, to: MARKET },
+      { word: words.app.whatsNew, to: WHATS_NEW_PATH },
+      { word: words.profile.guide, to: HOW_TO_PLAY },
+      { word: words.app.market, to: MARKET },
       { word: "realms.world", to: REALMS_WORLD },
     ],
   },
   {
-    title: FOOTER_WORDS.legal,
+    title: words.footer.legal,
     links: [
-      { word: FOOTER_WORDS.terms, to: "/terms" },
-      { word: FOOTER_WORDS.privacy, to: "/privacy" },
-      { word: FOOTER_WORDS.credits, to: "/credits" },
+      { word: words.footer.terms, to: "/terms" },
+      { word: words.footer.privacy, to: "/privacy" },
+      { word: words.footer.credits, to: "/credits" },
     ],
   },
 ];
@@ -60,6 +60,6 @@ export const AppFooter = () => (
         </nav>
       ))}
     </div>
-    <p className="mt-10 border-t border-kit-line py-5 text-sm text-kit-muted">{FOOTER_WORDS.owner}</p>
+    <p className="mt-10 border-t border-kit-line py-5 text-sm text-kit-muted">{words.footer.owner}</p>
   </footer>
 );

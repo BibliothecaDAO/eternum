@@ -2,7 +2,7 @@ import "./frontier-bar.css";
 
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { HudSegment } from "@/ui/design-system/kit/hud-elements";
-import { armiesHere, MAP_VIEW, REALM } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
 import {
   DEEP_LAYER_TIERS,
@@ -29,7 +29,8 @@ type PlaceSwitchProps = {
 };
 
 export const placeLines = (armies: readonly { ethereal?: EtherealLayer }[]): Partial<Record<LayerKey, string>> => {
-  const on = (layer: EtherealLayer | undefined) => armiesHere(armies.filter((army) => army.ethereal === layer).length);
+  const on = (layer: EtherealLayer | undefined) =>
+    words.armiesHere(armies.filter((army) => army.ethereal === layer).length);
   return { surface: on(undefined), 1: on(1), 2: on(2), 3: on(3) };
 };
 
@@ -89,7 +90,7 @@ const layerEntries = ({ isMapView, layers, onGoSurface, onSwitch }: PlaceSwitchP
 };
 
 const LayerMenuList = ({ entries, onClose }: { entries: readonly LayerEntry[]; onClose: () => void }) => (
-  <div role="tablist" aria-label={MAP_VIEW} data-surface-deep-switch className="frontier-place-menu__list">
+  <div role="tablist" aria-label={words.mapView} data-surface-deep-switch className="frontier-place-menu__list">
     {entries.map((entry) => (
       <button
         key={entry.key}
@@ -145,15 +146,15 @@ export const PlaceSwitch = ({
   return (
     <div
       role="group"
-      aria-label={MAP_VIEW}
+      aria-label={words.mapView}
       data-place-switch=""
-      data-place={inRealm ? REALM : shown.label}
+      data-place={inRealm ? words.realm : shown.label}
       data-hud-part=""
       className="ui-popover frontier-place-switch pointer-events-auto"
     >
       <button
         type="button"
-        aria-label={REALM}
+        aria-label={words.realm}
         aria-pressed={inRealm}
         disabled={props.canOpenRealm === false}
         className="ui-pick frontier-place-switch__realm"
@@ -163,12 +164,12 @@ export const PlaceSwitch = ({
         }}
       >
         <Icon name={realm?.mark ?? "realm"} size={22} />
-        <span className="frontier-place-switch__word">{REALM}</span>
+        <span className="frontier-place-switch__word">{words.realm}</span>
       </button>
       <HudSegment
         {...triggerProps}
         aria-haspopup="true"
-        aria-label={`${MAP_VIEW}, ${shown.label}`}
+        aria-label={`${words.mapView}, ${shown.label}`}
         data-place-pill=""
         className="frontier-place-pill"
       >
@@ -202,14 +203,14 @@ export const PhonePlaceTabs = ({
   return (
     <div
       role="group"
-      aria-label={MAP_VIEW}
+      aria-label={words.mapView}
       data-place-switch=""
-      data-place={inRealm ? REALM : shown.label}
+      data-place={inRealm ? words.realm : shown.label}
       className="contents"
     >
       <button
         type="button"
-        aria-label={REALM}
+        aria-label={words.realm}
         aria-current={inRealm && !surfaceOpen ? "page" : undefined}
         disabled={props.canOpenRealm === false}
         className="frontier-tab frontier-place-switch__realm"
@@ -221,13 +222,13 @@ export const PhonePlaceTabs = ({
         <span className="frontier-tab__icon">
           <Icon name={realm?.mark ?? "realm"} size={24} loading="eager" decoding="sync" />
         </span>
-        <span className="frontier-tab__label">{REALM}</span>
+        <span className="frontier-tab__label">{words.realm}</span>
       </button>
       <button
         type="button"
         {...triggerProps}
         aria-haspopup="true"
-        aria-label={`${MAP_VIEW}, ${shown.label}`}
+        aria-label={`${words.mapView}, ${shown.label}`}
         aria-current={!inRealm && !surfaceOpen ? "page" : undefined}
         data-place-pill=""
         className="frontier-tab frontier-tab--layer"

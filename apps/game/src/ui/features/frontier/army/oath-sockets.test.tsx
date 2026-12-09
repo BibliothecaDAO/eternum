@@ -7,7 +7,7 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { oathEffectDescription, oathName, oathStatBadge } from "./oath-details";
 import { ArmyOathEffects, ArmyOathSockets } from "./oath-slots";
 import { transferArmies } from "./transfer-fixture";
-import { RESEARCH_TREE } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { readPickEffectBase } from "../pick-effect-text";
 
 it("draws every Oath socket of an army: its Oaths as icons, each open one explaining how to earn one, the rest locked", () => {
@@ -37,7 +37,7 @@ it("draws every Oath socket of an army: its Oaths as icons, each open one explai
     expect(sockets()).toEqual([
       oathName(nativeOathConstants.DETECTION),
       oathName(nativeOathConstants.POWER),
-      RESEARCH_TREE.oathEarn,
+      words.researchTree.oathEarn,
       "Locked",
       "Locked",
     ]);
@@ -61,7 +61,7 @@ it("draws every Oath socket of an army: its Oaths as icons, each open one explai
     ]);
     expect(host.querySelector('[role="status"]')).toBeNull();
     act(() => host.querySelector<HTMLButtonElement>("button.oath-socket")!.click());
-    expect(host.querySelector('[role="status"]')?.textContent).toBe(RESEARCH_TREE.oathEarn);
+    expect(host.querySelector('[role="status"]')?.textContent).toBe(words.researchTree.oathEarn);
   } finally {
     act(() => root.unmount());
     host.remove();

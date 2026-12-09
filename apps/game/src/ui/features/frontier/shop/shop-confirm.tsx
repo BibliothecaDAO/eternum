@@ -13,15 +13,15 @@ import type { SealCall } from "@/hooks/store/use-actions-in-flight";
 import type { DirectPurchaseTarget } from "@/shell/shop/fragments-route";
 import { SEAL_ART_URL, shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
-import { FRAGMENTS_PAGE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import type { OfferPrice } from "./shop-offers";
 
 const SEAL_FRAGMENTS = nativeFragmentConstants.SEAL_FRAGMENTS;
 
 export const SEAL_CALL_WORDS = {
-  buy_seal: { busy: SHOP_WORDS.getting, failed: SHOP_WORDS.passFailed },
-  buy_gift_seal: { busy: SHOP_WORDS.gifting, failed: SHOP_WORDS.giftFailed },
+  buy_seal: { busy: words.shop.getting, failed: words.shop.passFailed },
+  buy_gift_seal: { busy: words.shop.gifting, failed: words.shop.giftFailed },
 } satisfies Record<SealCall, { busy: string; failed: string }>;
 
 export type SealFor = "me" | "gift";
@@ -116,9 +116,9 @@ export const SealConfirm = ({
   return (
     <PayConfirm
       {...payer}
-      question={sealFor === "gift" ? SHOP_WORDS.giftPass : SHOP_WORDS.pass}
+      question={sealFor === "gift" ? words.shop.giftPass : words.shop.pass}
       art={<img className="shop-offers__checkout-art" src={SEAL_ART_URL} alt="" />}
-      note={sealFor === "gift" ? SHOP_WORDS.giftNote : null}
+      note={sealFor === "gift" ? words.shop.giftNote : null}
       price={SEAL_FRAGMENTS}
       pays={sealPays(sale, payer.fragments, () => {
         payer.onDone();
@@ -127,10 +127,10 @@ export const SealConfirm = ({
     >
       {sales.me && sales.gift && (
         <SealChoice
-          label={SHOP_WORDS.pass}
+          label={words.shop.pass}
           tabs={[
-            { key: "me", label: SHOP_WORDS.forMe },
-            { key: "gift", label: SHOP_WORDS.asGift },
+            { key: "me", label: words.shop.forMe },
+            { key: "gift", label: words.shop.asGift },
           ]}
           value={sealFor}
           onChange={onSealFor}
@@ -147,7 +147,7 @@ export const ItemConfirm = ({
 }: ShopPayer & { item: ShopItemKind; onBuyItem: (kind: ShopItemKind) => unknown }) => (
   <PayConfirm
     {...payer}
-    question={SHOP_WORDS.items[item].name}
+    question={words.shop.items[item].name}
     art={<Icon name={shopItemMeaning(item)} size={112} />}
     note={null}
     price={SHOP_ITEM_PRICE[item]}
@@ -157,7 +157,7 @@ export const ItemConfirm = ({
 
 const fragmentPay = (price: number, fragments: number, onPay: () => unknown, busy?: string): ShopPay => ({
   kind: "fragments",
-  verb: SHOP_WORDS.payFragments(price),
+  verb: words.shop.payFragments(price),
   disabled: fragments < price,
   busy,
   onPay,
@@ -169,7 +169,7 @@ const sealPays = (sale: SealSale, fragments: number, onDollars: () => void): rea
     ? [
         {
           kind: "dollars" as const,
-          verb: FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS),
+          verb: words.fragmentsPage.pay(SEAL_PRICE_CENTS),
           disabled: sale.busy !== null,
           onPay: onDollars,
         },
@@ -232,5 +232,5 @@ const closingOnPay = (pay: ShopPay, onDone: () => void): ShopPay => ({
 
 const fragmentsShortLine = (price: number, fragments: number): string | null => {
   const bundle = fragments < price ? bundleForFragments(price - fragments) : null;
-  return bundle && SHOP_WORDS.short(fragments, bundle.fragments, bundle.cents);
+  return bundle && words.shop.short(fragments, bundle.fragments, bundle.cents);
 };

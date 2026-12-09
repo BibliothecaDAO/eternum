@@ -2,7 +2,7 @@ import { type MouseEvent, useEffect, useMemo, useState } from "react";
 
 import { playUnitCommandSound } from "@/audio/unit-command-audio";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { HudActions, HudButton, HudCheck, HudIconButton, HudNotice } from "@/ui/design-system/kit/hud-elements";
+import { HudActions, HudButton, HudIconButton, HudNotice } from "@/ui/design-system/kit/hud-elements";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { ResourceIcon } from "@/ui/design-system/molecules/resource-icon";
 import { usePopoverStore } from "@/hooks/store/use-popover-store";
@@ -13,7 +13,6 @@ import {
   configManager,
   forecastAttack,
   projectedFightOf,
-  getTroopResourceId,
   oathAttackStamina,
   StaminaManager,
 } from "@bibliothecadao/eternum";
@@ -21,12 +20,13 @@ import { useGame } from "@/hooks/context/game-context";
 import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 
 import { staminaShortfall, staminaWaitSeconds } from "@/ui/design-system/kit/reasons";
-import { ATTACK_REFUSAL_WORDS, FIGHT_WORDS, QUICK_ATTACK_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { CombatModal } from "./combat-modal";
 import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
 import { FightSide } from "@/ui/features/frontier/sites/fight-side";
-import { combatTitle, describeFightCost, wholeTroops } from "./fight-forecast";
+import { combatTitle, describeFightCost, survivorsToGuard, wholeTroops } from "./fight-forecast";
+import { GuardSurvivorsRow } from "./guard-survivors-row";
 import { useAttackTargetData } from "./hooks/use-attack-target";
 import { AttackTarget, TargetType } from "./types";
 
@@ -37,6 +37,7 @@ import {
   type ID,
   formatWait,
   formatExact,
+  getTroopResourceId,
 } from "@bibliothecadao/types";
 import { TierChip } from "../utils/tier-chip";
 import { toast } from "@/ui/features/event-feed/notify";
@@ -150,11 +151,8 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
   const garrisonTroopCount = useMemo(() => {
     const structureLevel = targetData?.structureLevel;
     if (!willCaptureStructure || !attackerTroops || structureLevel == null) return 0;
-    const survivors = attackerKept ?? attackerTroopsTotal;
-    const buffered = Math.floor(survivors * 0.99);
-    const maxArmySize = configManager.getMaxArmySize(structureLevel, attackerTroops.tier);
-    return Math.max(0, Math.min(buffered, maxArmySize));
-  }, [willCaptureStructure, attackerTroops, attackerKept, attackerTroopsTotal, targetData]);
+    return survivorsToGuard(forecast, configManager.getMaxArmySize(structureLevel, attackerTroops.tier));
+  }, [willCaptureStructure, attackerTroops, forecast, targetData]);
 
   const canGarrison = !ethereal && willCaptureStructure && garrisonGuardSlot !== null && garrisonTroopCount >= 1;
 
@@ -174,8 +172,8 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
       return staminaShortfall(held, need, wait);
     }
     if (refusal === "cooldown" && attackerTroops)
-      return `${ATTACK_REFUSAL_WORDS.cooldown} · ${formatWait(Math.max(0, attackerTroops.battle_cooldown_end - executionSecond))}`;
-    return ATTACK_REFUSAL_WORDS[refusal];
+      return `${words.attackRefusal.cooldown} · ${formatWait(Math.max(0, attackerTroops.battle_cooldown_end - executionSecond))}`;
+    return words.attackRefusal[refusal];
   })();
 
   // Who survives and what each side loses are the casualty lines below; the title only names the sides.
@@ -202,7 +200,7 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
       closeSurface();
     } catch (error) {
       setIsSubmitting(false);
-      toast.failed(error, "The attack failed.");
+      toast.failed(error, words.fight.attackFailed);
     }
   };
 
@@ -278,13 +276,13 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
     <div className="w-72 max-w-full px-3 py-2.5">
       <div className="mb-1.5 flex items-start justify-between gap-2">
         <span className="min-w-0 break-words text-hud-label text-hud-muted">{title}</span>
-        <HudIconButton icon="close" label="Close attack preview" kind="quiet" onClick={closeSurface} />
+        <HudIconButton icon="close" label={words.quickAttack.close} kind="quiet" onClick={closeSurface} />
       </div>
 
       {isLoading ? (
-        <div className="py-6 text-center text-hud-body text-hud-muted">{QUICK_ATTACK_WORDS.loadingInfo}</div>
+        <div className="py-6 text-center text-hud-body text-hud-muted">{words.quickAttack.loadingInfo}</div>
       ) : !targetData ? (
-        <div className="py-6 text-center text-hud-body text-hud-muted">No target detected.</div>
+        <div className="py-6 text-center text-hud-body text-hud-muted">{words.quickAttack.noTarget}</div>
       ) : (
         <div className="space-y-1.5">
           {defenderTroops ? (
@@ -293,14 +291,14 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
                   a dash, and the state is the line under them with Attack held. */}
               <div className="flex gap-2">
                 <FightSide
-                  label="Your forces"
+                  label={words.quickAttack.yourForces}
                   mark={attackerTroops && <Icon name={troopMeaning(attackerTroops)} size={64} className="size-full" />}
                   before={attackerTroops ? attackerTroopsTotal : undefined}
                   kept={attackerKept}
                   side="ours"
                 />
                 <FightSide
-                  label={isStructureTarget ? "Active guard" : "Enemy army"}
+                  label={isStructureTarget ? words.quickAttack.activeGuard : words.unitDetails.role.enemyArmy}
                   mark={<Icon name={troopMeaning(defenderTroops)} size={64} className="size-full" />}
                   before={defenderTroopsTotal}
                   kept={defenderKept}
@@ -308,17 +306,17 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
                 />
               </div>
               {fightCost && <p className="text-hud-label text-hud-cue">{fightCost}</p>}
-              {fought?.assumesRefill && <p className="text-hud-label text-hud-muted">{FIGHT_WORDS.withRefill}</p>}
+              {fought?.assumesRefill && <p className="text-hud-label text-hud-muted">{words.fight.withRefill}</p>}
             </>
           ) : (
-            forecast?.outcome === "claims" && <HudNotice tone="good" line={QUICK_ATTACK_WORDS.takeUnopposed} />
+            forecast?.outcome === "claims" && <HudNotice tone="good" line={words.quickAttack.takeUnopposed} />
           )}
 
           {defenderSlots.length >= 1 && (
             <div className="rounded-md border border-hud-line bg-hud-well px-3 py-2">
               <div className="flex items-center justify-between">
-                <span className="text-hud-label text-hud-muted">Defenders</span>
-                <span className="text-hud-label text-hud-cue">Post Fight</span>
+                <span className="text-hud-label text-hud-muted">{words.quickAttack.defenders}</span>
+                <span className="text-hud-label text-hud-cue">{words.quickAttack.postFight}</span>
               </div>
               <ul className="mt-1.5 space-y-1">
                 {defenderSlots.map((slot, index) => (
@@ -330,7 +328,9 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
                     >
                       {formatTroopValue(slot.remaining)}
                     </span>
-                    {slot.isActive && <span className="ml-auto text-hud-label text-hud-cue">Active</span>}
+                    {slot.isActive && (
+                      <span className="ml-auto text-hud-label text-hud-cue">{words.quickAttack.active}</span>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -342,28 +342,18 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
       )}
 
       {canGarrison && (
-        <div className="modal-no-drag mt-1.5 flex items-center justify-between rounded-md border border-hud-line bg-hud-well px-3 py-2">
-          <label className="flex items-center gap-2 text-hud-body">
-            <HudCheck
-              checked={garrisonEnabled}
-              label={QUICK_ATTACK_WORDS.guardSurvivors}
-              onChange={setGarrisonEnabled}
-            />
-            {QUICK_ATTACK_WORDS.guardSurvivors}
-          </label>
-          <span className="tabular-nums text-hud-strong">{formatTroopValue(garrisonTroopCount)}</span>
-        </div>
+        <GuardSurvivorsRow count={garrisonTroopCount} checked={garrisonEnabled} onChange={setGarrisonEnabled} />
       )}
 
       {certainLoss && (
         <div className="modal-no-drag mt-2">
-          <HudNotice tone="bad" line="Certain loss at any roll" />
+          <HudNotice tone="bad" line={words.quickAttack.certainLoss} />
         </div>
       )}
 
       <HudActions className="modal-no-drag mt-2">
         <HudButton kind="secondary" onClick={handleShowDetails}>
-          Details
+          {words.quickAttack.details}
         </HudButton>
         {/* A certain loss steps Attack back to secondary: the forecast, not the button, is the point. */}
         <HudButton
@@ -372,7 +362,7 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
           aria-busy={isSubmitting}
           onClick={handlePrimaryAction}
         >
-          {willCaptureStructure ? QUICK_ATTACK_WORDS.take : QUICK_ATTACK_WORDS.attack}
+          {willCaptureStructure ? words.quickAttack.take : words.quickAttack.attack}
         </HudButton>
       </HudActions>
     </div>

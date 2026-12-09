@@ -12,7 +12,7 @@ import { toast } from "@/ui/features/event-feed/notify";
 
 import { extractReadableErrorMessage } from "@/utils/error-message";
 import { ATTACK_FORECAST_MODELS, configManager, DEEP_PAYOUT_MODELS, getStructureName } from "@bibliothecadao/eternum";
-import { ATTACK_REFUSAL_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import {
   safeInteger,
   type GameClientSetup,
@@ -219,9 +219,9 @@ export const sendAttackOrder = async ({
     fightWasNotSent({
       armyId,
       targetId: defenderId,
-      line: extractReadableErrorMessage(error, ATTACK_NOT_SENT),
+      line: extractReadableErrorMessage(error, words.attackNotSent),
     });
-    if (sent) toast.failed(error, ATTACK_NOT_SENT);
+    if (sent) toast.failed(error, words.attackNotSent);
   }
 };
 
@@ -243,7 +243,7 @@ export const siteVerb = ({
   attack: Omit<Extract<SiteVerb, { kind: "attack" }>, "kind">;
 }): SiteVerb | null => {
   if (hasArmy && attack.inFlight === "attack") return { kind: "attack", ...attack };
-  if (blocked) return { kind: "blocked", reason: ATTACK_REFUSAL_WORDS[blocked] };
+  if (blocked) return { kind: "blocked", reason: words.attackRefusal[blocked] };
   if (!hasArmy) return null;
   if (hold) return { kind: "blocked", reason: hold };
   if (!inReach) {
@@ -271,8 +271,6 @@ const sitePay = (plan: SiteCardPlan) => {
     ? { icon: resourceMeaning(plan.payout.resourceId), amount: plan.payout.amount, fits: plan.payout.fits }
     : null;
 };
-
-const ATTACK_NOT_SENT = "The attack could not be sent.";
 
 export const attackerSummaryOf = (store: NativeFactStore, army: NativeRows["ExplorerTroops"]) => ({
   art: armyArt(army.troops),

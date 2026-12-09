@@ -4,7 +4,7 @@ import {
   HeraldHttpError,
   type GameRef,
 } from "@bibliothecadao/eternum/shard";
-import type { HeraldAspectRace } from "@bibliothecadao/eternum/game-sync";
+import type { HeraldAspectRace, HeraldAspectRoster } from "@bibliothecadao/eternum/game-sync";
 import { aspects, type AspectId } from "@bibliothecadao/types";
 import { realmsAccountAddress } from "@realms-world/identity/account";
 import { hashKey, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -232,15 +232,26 @@ export const useLeaderboard = (game: GameRef | DirectoryGame | null) => {
   });
 };
 
-export const ROSTER_TOP = 10;
+const ROSTER_PAGE_LIMIT = 100;
+
+export const fetchWholeAspectRoster = async (ref: GameRef, aspect: AspectId): Promise<HeraldAspectRoster> => {
+  const shard = await requireOpenShard(ref.chainId);
+  const first = await fetchHeraldAspectRoster(shard, ref.gameId, aspect, { offset: 0, limit: ROSTER_PAGE_LIMIT });
+  const members = [...first.members];
+  while (members.length < first.total) {
+    const page = await fetchHeraldAspectRoster(shard, ref.gameId, aspect, {
+      offset: members.length,
+      limit: ROSTER_PAGE_LIMIT,
+    });
+    if (page.members.length === 0) break;
+    members.push(...page.members);
+  }
+  return { ...first, offset: 0, limit: members.length, members };
+};
 
 const aspectRosterQueryOptions = (ref: GameRef, aspect: AspectId) => ({
   queryKey: ["shell", "aspect-roster", ref.chainId, ref.gameId, aspect] as const,
-  queryFn: async () =>
-    fetchHeraldAspectRoster(await requireOpenShard(ref.chainId), ref.gameId, aspect, {
-      offset: 0,
-      limit: ROSTER_TOP,
-    }),
+  queryFn: () => fetchWholeAspectRoster(ref, aspect),
   refetchInterval: 30_000,
 });
 

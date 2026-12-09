@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { SHARE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { cardFile, type CardSize } from "@/utils/card-image";
 
 import { usePreparedCard } from "./prepared-card";
@@ -51,7 +51,7 @@ export const useSystemShare = ({
   };
   return {
     share: () => prepared.image && void share(prepared.image),
-    making: prepared.image ? undefined : SHARE_WORDS.making,
+    making: prepared.image ? undefined : words.share.making,
     failed: failed || prepared.failed,
   };
 };

@@ -22,7 +22,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { ActionPaths, ActionType, setBlockTimestampSource, setEntityNameLocalStorage } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
-import { REVERT_WORDS, siteName, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { sharedWords, siteName, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { letGoOfClearedSite, letGoOfLostSelection } from "@/three/scenes/worldmap-lost-selection";
@@ -31,7 +31,7 @@ import { useArmyPanelOpens } from "../army/army-opens";
 import { useOnePanel, useOrderSettledReturnsToTheArmy } from "../hud/one-panel";
 import { campBeside, placeSite, relicEffectFact, SITE, SITE_TILE } from "./site-fixture";
 import { TileCard } from "./tile-card";
-import { FIGHT_WORDS, tooFarFrom } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 beforeEach(() => onChainClock(350));
 
@@ -224,7 +224,7 @@ describe("the tile card", () => {
     });
     expect(button("Move")?.disabled).toBe(false);
     expect(button("Attack")).toBeUndefined();
-    expect(host.querySelector('[role="status"]')?.textContent).toBe(tooFarFrom("Golem"));
+    expect(host.querySelector('[role="status"]')?.textContent).toBe(words.tooFarFrom("Golem"));
     expect(fightSides(host)).toEqual(FORECAST);
     unmount();
   });
@@ -240,11 +240,11 @@ describe("the tile card", () => {
     // Owner, 31 October 2026: "I should still have the projection even if I'm too far I think". The attack its army
     // would send from beside the site, and its headline; only Attack waits for the army to get there.
     expect(fightSides(host)).toEqual(FORECAST);
-    expect(host.querySelector("[data-fight-outcome]")?.textContent).toContain(FIGHT_WORDS.holds);
+    expect(host.querySelector("[data-fight-outcome]")?.textContent).toContain(words.fight.holds);
     expect(host.querySelector("[data-fight-reward]")?.textContent).toBe("+1KPost");
     expect(button("Attack")?.disabled).toBe(true);
     expect(button("Move")).toBeUndefined();
-    expect(host.querySelector('[role="status"]')?.textContent).toBe(tooFarFrom("Golem"));
+    expect(host.querySelector('[role="status"]')?.textContent).toBe(words.tooFarFrom("Golem"));
     unmount();
   });
 });
@@ -292,7 +292,7 @@ describe("an attack in flight on the tile card", () => {
     const { host, button, settle, unmount } = attackInFlight();
     await act(async () => button("Attack")!.click());
     await settle({ hash: "0x1", block: 9, status: "REJECTED", revertReason: CHAIN_REASON });
-    expect(host.querySelector('[role="status"]')?.textContent).toBe(REVERT_WORDS.refused);
+    expect(host.querySelector('[role="status"]')?.textContent).toBe(sharedWords.revert.refused);
     expect(inFlight("army", 201)).toBeUndefined();
     expect(button("Attack")?.disabled).toBe(false);
     // The next attack takes the line away.
@@ -525,7 +525,7 @@ describe("after the player's attack (owner, 30 October 2026: 'I'd like the army 
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
       try {
         const { host, unmount } = await attackThatLands(lands, { hud });
-        expect(lossSheet()?.textContent).toContain(FIGHT_WORDS.armyLostNext);
+        expect(lossSheet()?.textContent).toContain(words.fight.armyLostNext);
         // In the kit's one frame, as every surface the HUD opens (frontier-hud.test).
         expect(lossSheet()?.hasAttribute("data-kit-frame")).toBe(true);
         expect(siteCard(host)).toBeNull();
@@ -585,7 +585,7 @@ describe("after the player's attack (owner, 30 October 2026: 'I'd like the army 
     const { host, store, button, unmount } = renderCard("beside");
     act(() => useUIStore.getState().selectOnMap(ON_THE_SITE));
     await act(async () => button("Attack")!.click());
-    expect(host.querySelector('[role="status"]')?.textContent).toBe(REVERT_WORDS.refused);
+    expect(host.querySelector('[role="status"]')?.textContent).toBe(sharedWords.revert.refused);
     act(() => store.applyFacts([...ARMY_GONE, gone("Guard", "0x73")] as never));
     expect(selection()).toEqual(ON_THE_SITE);
     noResult(host);

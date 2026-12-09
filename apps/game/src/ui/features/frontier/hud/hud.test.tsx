@@ -7,7 +7,7 @@ import { useConnectionStore } from "@/hooks/store/use-connection-store";
 import { realmWait } from "@/ui/design-system/kit/reasons";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { dayOf } from "@bibliothecadao/eternum";
-import { FRONTIER_TROOP_NAMES, TroopType } from "@bibliothecadao/types";
+import { sharedWords, CATCH_UP_LEVEL, formatShort, rankName, RealmLevels, TroopType } from "@bibliothecadao/types";
 
 import { OpeningProvider } from "../opening/opening-context";
 import { EARLY_REALM, MID_REALM } from "../research/progression-fixture";
@@ -21,17 +21,16 @@ import { useOnePanel } from "./one-panel";
 import { MenuPage } from "./menu-page";
 import { OrderBar } from "./order-bar";
 import { PickedArmy } from "./picked-army";
-import { DayPill } from "./day-pill";
+import { DayMedallion, DayPill } from "./day-pill";
 import { RealmCard } from "./realm-card";
 import { TopBarView } from "./phone-top-bar";
 import { phoneMenuProps, PhoneTabBar } from "./frontier-nav";
-import { OFFLINE_BANNER, SETTINGS_WORDS, SHOP_WORDS, unreadFeedEvents } from "@/ui/design-system/kit/words";
+import { words as wordTable } from "@/ui/design-system/kit/words";
 import { pageNavigation } from "@/utils/page-navigation";
 import { NativeFactStore, SHOP_ITEM_KINDS } from "@bibliothecadao/eternum/game-client";
 import { readRealmBag } from "../value/shop-items";
 import { OfflineBanner, OfflineNotice } from "./offline-notice";
 import { type StoreReading, storeLine, storeRateText } from "./status-strip";
-import { tomorrowLasts } from "@/ui/design-system/kit/words";
 
 const text = (markup: string) => new DOMParser().parseFromString(markup, "text/html").body.textContent ?? "";
 
@@ -143,7 +142,7 @@ describe("the status strip", () => {
     );
     const morning = renderToStaticMarkup(<DayPill clock={{ ...day, shareLeft: 0.75, tone: "calm" }} />);
     expect(text(morning)).not.toContain("Day ends");
-    expect(text(morning)).not.toContain(tomorrowLasts(0).words);
+    expect(text(morning)).not.toContain(wordTable.tomorrowLasts(0).words);
     expect(morning).toContain("text-hud-ink");
     expect(morning).not.toContain("text-hud-bad");
     expect(morning).toContain('data-fill-share="25"');
@@ -170,10 +169,12 @@ describe("the status strip", () => {
     );
     const onOpenRealm = vi.fn();
     const onOpenMenu = vi.fn();
+    const onShop = vi.fn();
     act(() =>
       root.render(
         <TopBarView
-          clock={<DayPill clock={day} compact />}
+          clock={<DayMedallion clock={day} />}
+          fragments={{ held: 1_250, open: false, onShop }}
           menu={{ open: false, dot: "2 unread feed events", onOpen: onOpenMenu }}
           stocks={{
             realmName: "Duskbite",
@@ -191,11 +192,20 @@ describe("the status strip", () => {
       ),
     );
     const bar = host.querySelector(".frontier-bar")!;
-    expect([...bar.children].map((part) => part.getAttribute("aria-label") || part.textContent)).toEqual([
-      "Duskbite",
-      "Day 111h",
-      "Menu",
-    ]);
+    expect(
+      [...bar.children].map(
+        (part) => part.getAttribute("aria-label") || part.querySelector("[aria-label]")?.getAttribute("aria-label"),
+      ),
+    ).toEqual(["Duskbite", wordTable.shop.fragments(1_250), wordTable.todayWord, "Menu"]);
+    const sun = bar.querySelector<HTMLElement>("[data-medallion]")!;
+    expect(sun.textContent).toBe(wordTable.dayLeftCompact(day.secondsLeft));
+    expect(sun.querySelector("[data-fill-share]")?.getAttribute("data-fill-share")).toBe(
+      String(Math.round((1 - day.shareLeft!) * 100)),
+    );
+    const fragments = bar.querySelector<HTMLButtonElement>('button[data-store="fragments"]')!;
+    expect(fragments.textContent).toBe(formatShort(1_250));
+    act(() => fragments.click());
+    expect(onShop).toHaveBeenCalledTimes(1);
     const menu = bar.querySelector<HTMLButtonElement>(':scope > button[aria-label="Menu"]')!;
     expect(menu.hasAttribute("data-hud-menu")).toBe(true);
     expect(menu.classList.contains("ui-popover")).toBe(false);
@@ -213,6 +223,21 @@ describe("the status strip", () => {
     expect(onOpenRealm).toHaveBeenCalledTimes(1);
     expect(host.querySelector('.frontier-phone-float__lead > aside[aria-label="Lesson"]')).not.toBeNull();
     expect(host.querySelector(".frontier-phone-float__quest")?.textContent).toBe("Quest");
+  });
+
+  it("marks a realm below the catch-up level Catch-up, naming the rank whose castle Labor, quest rewards and storage it gets", () => {
+    for (const level of [RealmLevels.Settlement, RealmLevels.City, RealmLevels.Kingdom, RealmLevels.Empire]) {
+      act(() =>
+        root.render(<RealmCard name="Duskbite" kind="realm" level={level} fragments={0} lords={null} stores={[]} />),
+      );
+      const mark = host.querySelector("[data-catch-up]");
+      if (level < CATCH_UP_LEVEL) {
+        expect(mark?.textContent).toBe(wordTable.realmCard.catchUp);
+        expect(mark?.getAttribute("aria-label")).toBe(wordTable.realmCard.catchUpLine(rankName(CATCH_UP_LEVEL)));
+      } else {
+        expect(mark).toBeNull();
+      }
+    }
   });
 
   it("shows the realm card's stores in order with rates, exact accessible labels and the Fragments tile", () => {
@@ -285,10 +310,10 @@ describe("the status strip", () => {
     const cells = [...host.querySelectorAll("[data-realm-bag] > li")];
     expect(cells.map((cell) => cell.getAttribute("data-bag-item") ?? "seal")).toEqual([...SHOP_ITEM_KINDS, "seal"]);
     expect(cells.map((cell) => cell.querySelector("[aria-label]")?.getAttribute("aria-label"))).toEqual([
-      SHOP_WORDS.itemCount("StaminaRefill", 2),
-      SHOP_WORDS.itemCount("OathReroll", 3),
-      SHOP_WORDS.itemCount("FillRelics", 0),
-      SHOP_WORDS.sealHolder,
+      wordTable.shop.itemCount("StaminaRefill", 2),
+      wordTable.shop.itemCount("OathReroll", 3),
+      wordTable.shop.itemCount("FillRelics", 0),
+      wordTable.shop.sealHolder,
     ]);
     expect(host.querySelectorAll("[data-realm-bag] .frontier-realm-card__caption")).toHaveLength(0);
     act(() => cells[1]!.querySelector("button")!.click());
@@ -463,15 +488,17 @@ describe("the phone tab bar", () => {
     expect(barButtons()).toEqual(["Realm", "Map view, Surface", "Research", "Season", "Chat"]);
     expect(host.querySelector('button[aria-label="Season"]')!.getAttribute("aria-current")).toBe("page");
     expect(host.querySelector('button[aria-label="Menu"]')).toBeNull();
-    const menuState = phoneMenuProps({ surface: "today", onSurface, feedUnread: 2, form: "phone" });
-    expect([menuState.open, menuState.dot]).toEqual([true, unreadFeedEvents(2)]);
+    const menuState = phoneMenuProps({ surface: "settings", onSurface, feedUnread: 2, form: "phone" });
+    expect(phoneMenuProps({ surface: "today", onSurface, feedUnread: 0, form: "phone" }).open).toBe(false);
+    expect(phoneMenuProps({ surface: "shop", onSurface, feedUnread: 0, form: "phone" }).open).toBe(false);
+    expect([menuState.open, menuState.dot]).toEqual([true, wordTable.unreadFeedEvents(2)]);
     expect(phoneMenuProps({ surface: null, onSurface, feedUnread: 0, form: "phone" }).dot).toBeUndefined();
     act(() => root.render(<TopBarView clock={<span>Day</span>} stocks={{ stores: [] }} menu={menuState} />));
     const menuButton = host.querySelector<HTMLButtonElement>('[data-hud-menu][aria-label="Menu"]')!;
     expect(menuButton.getAttribute("aria-current")).toBe("page");
     expect(menuButton.getAttribute("aria-expanded")).toBe("true");
-    expect(menuButton.querySelector('[data-icon="close"]')).not.toBeNull();
-    expect(menuButton.querySelector("[data-dot]")?.getAttribute("aria-label")).toBe(unreadFeedEvents(2));
+    expect(menuButton.querySelector('[data-icon="menu"]')).not.toBeNull();
+    expect(menuButton.querySelector("[data-dot]")?.getAttribute("aria-label")).toBe(wordTable.unreadFeedEvents(2));
     act(() => menuButton.click());
     expect(onSurface).toHaveBeenLastCalledWith("menu");
   });
@@ -488,8 +515,8 @@ describe("the phone tab bar", () => {
   });
 
   it("names an army by its troops, and the picked army by that name alone, with no chip for the count", () => {
-    expect(armyName(TroopType.Paladin, 6_938)).toBe(`6,938 ${FRONTIER_TROOP_NAMES[TroopType.Paladin].many}`);
-    expect(armyName(TroopType.Archer, 1)).toBe(`1 ${FRONTIER_TROOP_NAMES[TroopType.Archer].one}`);
+    expect(armyName(TroopType.Paladin, 6_938)).toBe(`6,938 ${sharedWords.frontierTroopNames[TroopType.Paladin].other}`);
+    expect(armyName(TroopType.Archer, 1)).toBe(`1 ${sharedWords.frontierTroopNames[TroopType.Archer].one}`);
     act(() =>
       root.render(
         <PickedArmy
@@ -815,7 +842,7 @@ describe("the offline banner", () => {
     act(() => root.render(<OfflineNotice />));
     const notice = host.querySelector<HTMLElement>('[data-offline-banner][role="alert"]')!;
     expect(notice.dataset.state).toBe("outdated");
-    expect(notice.textContent).toBe(`${OFFLINE_BANNER.newVersion}${SETTINGS_WORDS.reload}`);
+    expect(notice.textContent).toBe(`${wordTable.offlineBanner.newVersion}${wordTable.settings.reload}`);
     act(() => notice.querySelector<HTMLButtonElement>("button")!.click());
     expect(reload).toHaveBeenCalledWith("new-version");
     reload.mockRestore();

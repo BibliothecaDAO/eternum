@@ -1,7 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { PROFILE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 const THIS_DEVICE = "0xd0e5";
 // The shards' device events, as read right after signing in: this device's registration has not reached them yet.
@@ -24,7 +24,7 @@ const rows = async () => {
   document.body.append(container);
   const root = createRoot(container);
   await act(async () => root.render(<DevicesCard realmsId="0x7" />));
-  await vi.waitFor(() => expect(container.textContent).toContain(PROFILE_WORDS.thisDevice));
+  await vi.waitFor(() => expect(container.textContent).toContain(words.profile.thisDevice));
   const text = container.textContent;
   await act(async () => root.unmount());
   container.remove();

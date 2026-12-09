@@ -4,17 +4,16 @@ import { useGame } from "@/hooks/context/game-context";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { triggerTriumphTroopVfx } from "@/three/effects/triumph-troop-vfx";
-import { aspectVariables } from "@/tokens";
-import { AspectMark } from "@/ui/design-system/aspect-mark";
-import { Icon } from "@/ui/design-system/icon";
-import { TRIUMPH_WORDS } from "@/ui/design-system/kit/words";
+import { HudQuestLine, HudQuestOk, HudQuestPanel } from "@/ui/design-system/kit/quest-panel";
+import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import type { ExpeditionRules } from "@bibliothecadao/eternum";
 import { TRIUMPH_MODELS, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { aspectName } from "@bibliothecadao/types";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { TRIUMPH_ICONS } from "./aspect-status-model";
+import { resolveAspectEmissary } from "../tutorial/aspect-emissaries";
 import { readTriumphLiveState, type TriumphEntry } from "./triumph-state";
 
 const TRIUMPH_BANNER_MS = 5_000;
@@ -30,9 +29,11 @@ const entryKey = (gameId: number, phase: "active" | "scheduled", entry: TriumphE
 export const TriumphAnnouncements = ({
   realm,
   rules,
+  layout,
 }: {
   realm: NativeRows["Structure"] | null;
   rules: ExpeditionRules;
+  layout: "desktop" | "phone";
 }) => {
   const { setup } = useGame();
   const now = useNowSeconds();
@@ -57,9 +58,9 @@ export const TriumphAnnouncements = ({
       const key = entryKey(gameId, "scheduled", entry);
       if (seenScheduledRef.current.has(key)) continue;
       seenScheduledRef.current.add(key);
-      toast.info(TRIUMPH_WORDS.stageFeedTitle(aspectName(entry.aspectId), entry.stage, entry.name), {
+      toast.info(words.triumph.stageFeedTitle(aspectName(entry.aspectId), entry.stage, entry.name), {
         id: `triumph-scheduled-${key}`,
-        description: TRIUMPH_WORDS.stageFeedDetail(entry.rule),
+        description: words.triumph.stageFeedDetail(entry.rule),
       });
       if (entry.aspectId === state.ownAspect) {
         setBanner({ phase: "scheduled", entry });
@@ -70,9 +71,9 @@ export const TriumphAnnouncements = ({
       const key = entryKey(gameId, "active", entry);
       if (seenActiveRef.current.has(key)) continue;
       seenActiveRef.current.add(key);
-      toast.success(TRIUMPH_WORDS.activeFeedTitle(entry.name), {
+      toast.success(words.triumph.activeFeedTitle(entry.name), {
         id: `triumph-active-${key}`,
-        description: TRIUMPH_WORDS.activeFeedDetail(entry.rule, entry.timeLeft),
+        description: words.triumph.activeFeedDetail(entry.rule, entry.timeLeft),
       });
       setBanner({ phase: "active", entry });
       triggerTriumphTroopVfx(entry.aspectId);
@@ -86,37 +87,41 @@ export const TriumphAnnouncements = ({
   }, [banner]);
 
   if (!banner) return null;
-  const { phase, entry } = banner;
-  const kicker = phase === "active" ? TRIUMPH_WORDS.activeBannerKicker : TRIUMPH_WORDS.stageReachedKicker(entry.stage);
+  return (
+    <div className="triumph-banner">
+      <TriumphBanner phase={banner.phase} entry={banner.entry} layout={layout} onClose={() => setBanner(null)} />
+    </div>
+  );
+};
+
+export const TriumphBanner = ({
+  phase,
+  entry,
+  layout,
+  onClose,
+}: TriumphBannerState & { layout: "desktop" | "phone"; onClose: () => void }) => {
+  const emissary = resolveAspectEmissary(entry.aspectId);
+  const kicker = phase === "active" ? words.triumph.activeBannerKicker : words.triumph.stageReachedKicker(entry.stage);
   const timing =
     phase === "active"
       ? entry.timeLeft
-        ? TRIUMPH_WORDS.activeLeft(entry.timeLeft)
-        : TRIUMPH_WORDS.activeToday
-      : TRIUMPH_WORDS.startsTomorrow;
-
+        ? words.triumph.activeLeft(entry.timeLeft)
+        : words.triumph.activeToday
+      : words.triumph.startsTomorrow;
   return (
-    <button
-      type="button"
-      role="status"
-      className="ui-panel triumph-banner"
-      data-triumph-banner={phase}
-      style={aspectVariables(entry.aspectId) as CSSProperties}
-      onClick={() => setBanner(null)}
+    <HudQuestPanel
+      layout={layout}
+      tone="aspect"
+      aspect={entry.aspectId}
+      picture={{ icon: emissary.portrait, alt: emissary.name }}
+      badge={{ icon: TRIUMPH_ICONS[entry.stage] }}
+      kicker={kicker}
+      title={entry.name}
+      label={entry.name}
+      controls={<HudQuestOk onClose={onClose} />}
+      attributes={{ role: "status", "data-triumph-banner": phase }}
     >
-      <span className="triumph-banner__crest" aria-hidden="true">
-        <AspectMark aspect={entry.aspectId} size={28} decorative />
-      </span>
-      <span className="triumph-banner__body">
-        <span className="triumph-banner__kicker">
-          <Icon name={TRIUMPH_ICONS[entry.stage]} size={13} />
-          {kicker}
-        </span>
-        <b className="triumph-banner__title">{entry.name}</b>
-        <span className="triumph-banner__detail">
-          {entry.rule} · <span>{timing}</span>
-        </span>
-      </span>
-    </button>
+      <HudQuestLine>{`${entry.rule} · ${timing}`}</HudQuestLine>
+    </HudQuestPanel>
   );
 };

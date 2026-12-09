@@ -7,7 +7,7 @@ import { identityClient, useIdentitySessionStore } from "@/hooks/context/identit
 import { accountAnswers, leaveThePage } from "@/shell/standing-prompts-fixture";
 import { REFERRALS_PATH } from "@/shell/referrals/referrals-route";
 import { loadOpening } from "@/ui/features/frontier/opening/opening-store";
-import { INVITE_POPUP_TITLE, NOT_NOW, REFERRALS_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { GAME_OPENS, type Session } from "@realms-world/identity";
 
 import { InvitePopup } from "./invite-popup";
@@ -128,8 +128,8 @@ const press = async (label: string) => {
 };
 
 const INVITE_CARD = {
-  title: INVITE_POPUP_TITLE,
-  says: `${INVITE_POPUP_TITLE}${REFERRALS_WORDS.reward}${NOT_NOW}${REFERRALS_WORDS.invite}`,
+  title: words.invitePopupTitle,
+  says: `${words.invitePopupTitle}${words.referrals.reward}${words.notNow}${words.referrals.invite}`,
 };
 
 it("opens on the last counted game open, saying what a friend earns, with Not now and Invite friends", async () => {
@@ -177,7 +177,7 @@ it("counts the account's opens across its devices", async () => {
 
 it("is shown once: after Not now it stays closed on this device and on another", async () => {
   expect(await openGameUntilLast()).toEqual(INVITE_CARD);
-  await press(NOT_NOW);
+  await press(words.notNow);
   expect(read()).toBeNull();
   expect(await openGame()).toBeNull();
   expect(await openGame("another")).toBeNull();
@@ -185,7 +185,7 @@ it("is shown once: after Not now it stays closed on this device and on another",
 
 it("takes the player to the Referral Program page by Invite friends, and closes", async () => {
   expect(await openGameUntilLast()).toEqual(INVITE_CARD);
-  await press(REFERRALS_WORDS.invite);
+  await press(words.referrals.invite);
   expect(read()).toBeNull();
   expect(path).toBe(REFERRALS_PATH);
 });

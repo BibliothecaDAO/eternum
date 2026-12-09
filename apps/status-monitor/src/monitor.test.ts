@@ -51,6 +51,12 @@ const network =
       return response({ service: "launch", dependencies, failedRuns: [], joinFailure: null, strandedRuns: [] });
     if (url.endsWith("/api/guardian")) return response({ publicKey: "0x1", accountClassHash: "0x2" });
     if (url.endsWith("/api/health/accounts") || url.endsWith("/api/chat/health")) return response({ success: true });
+    if (url.endsWith("/api/health/layerswap"))
+      return response({
+        rail: true,
+        success: true,
+        routes: [{ network: "BASE_MAINNET", token: "USDC", refusal: null }],
+      });
     if (url.endsWith("/manifest"))
       return response({
         chainId: "0xa",
@@ -84,6 +90,7 @@ it("probes every public path and world, not merely a directory200", async () => 
     ["guardian", "up"],
     ["relay", "up"],
     ["monitor", "up"],
+    ["layerswap", "up"],
     ["ledger", "up"],
     ["shard:0xa", "up"],
     ["node:0xa", "up"],
@@ -908,4 +915,31 @@ it("shows no node row for a Herald that publishes no node memory, while its worl
   );
   expect(result.probes.find((p) => p.id === "shard:0xa")!.status).toBe("up");
   expect(result.probes.some((p) => p.id === "node:0xa")).toBe(false);
+});
+
+it("shows the Layerswap checkout down while any source Layerswap is asked for has no route to the receiver", async () => {
+  const refused = response({
+    rail: true,
+    success: false,
+    routes: [{ network: "BSC_MAINNET", token: "USDT", refusal: "ROUTE_NOT_FOUND_ERROR" }],
+  });
+  const result = await probeServices(
+    network({ [`${valueTargets.playUrl}/api/health/layerswap`]: refused }),
+    now,
+    [],
+    valueTargets,
+  );
+  expect(result.probes.find((p) => p.id === "layerswap")!.status).toBe("down");
+});
+
+it("lists no Layerswap checkout where the shop has no Layerswap rail, rather than showing it up or down", async () => {
+  const noRail = response({ rail: false, success: false, checkedAt: null, routes: [], failure: "no_rail" });
+  const result = await probeServices(
+    network({ [`${valueTargets.playUrl}/api/health/layerswap`]: noRail }),
+    now,
+    [],
+    valueTargets,
+  );
+  expect(result.probes.some((p) => p.id === "layerswap")).toBe(false);
+  expect(result.probes.some((p) => p.id === "ledger")).toBe(true);
 });

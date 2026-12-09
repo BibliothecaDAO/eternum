@@ -54,7 +54,7 @@ vi.mock("@/ui/features/social", () => ({
 }));
 
 import { HudChatWindow } from "./hud-chat-window";
-import { CHAT_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -136,7 +136,7 @@ it("keeps a signed-out player's sign-in action pressable at once", () => {
   fixture.status = "anonymous";
   draw(false);
   const strip = host.querySelector<HTMLButtonElement>('button[aria-label="Chat strip"]')!;
-  expect(strip.textContent).toContain(CHAT_WORDS.signInToChat);
+  expect(strip.textContent).toContain(words.chat.signInToChat);
   act(() => strip.click());
   expect(fixture.signIn).toHaveBeenCalledTimes(1);
   expect(onOpenChange).not.toHaveBeenCalled();
@@ -147,27 +147,27 @@ const stripLine = () => host.querySelector('[aria-label="Chat strip"] .truncate'
 it("says chat is loading until the room's history answers, never an empty room it has not read", () => {
   fixture.zone = { messages: [], isFetchingHistory: true };
   draw(false);
-  expect(stripLine()).toBe("Loading chat…");
+  expect(stripLine()).toBe(words.chat.loadingChat);
   fixture.connection = "connecting";
   fixture.zone = { messages: [] };
   draw(false);
-  expect(stripLine()).toBe("Loading chat…");
+  expect(stripLine()).toBe(words.chat.loadingChat);
 });
 
 it("says the room is empty only once its history answered with no message", () => {
   fixture.zone = { messages: [], lastFetchedCursor: null, isFetchingHistory: false };
   draw(false);
-  expect(stripLine()).toBe(CHAT_WORDS.noMessages);
+  expect(stripLine()).toBe(words.chat.noMessages);
 });
 
 it("says chat is unavailable when the history read or the connection failed, never that the room is empty", () => {
   fixture.zone = { messages: [], isFetchingHistory: false, historyError: "Chat history is unavailable. Try again." };
   draw(false);
-  expect(stripLine()).toBe("Chat unavailable");
+  expect(stripLine()).toBe(words.chat.unavailable);
   fixture.connection = "error";
   fixture.zone = { messages: [] };
   draw(false);
-  expect(stripLine()).toBe("Chat unavailable");
+  expect(stripLine()).toBe(words.chat.unavailable);
 });
 
 it("shows a message that arrived live even while the history read is still out", () => {

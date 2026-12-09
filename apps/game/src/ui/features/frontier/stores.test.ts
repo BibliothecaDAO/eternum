@@ -3,7 +3,15 @@ import { researchRowCategory } from "@bibliothecadao/eternum";
 import { getProducedResource, ResourcesIds, TroopType } from "@bibliothecadao/types";
 import { expect, it } from "vitest";
 
-import { FRONTIER_STORES, isTroopStore, MADE_STORES, STORE_KINDS, storeBuilding, storeMadeBy } from "./stores";
+import {
+  FRONTIER_STORES,
+  isTroopStore,
+  MADE_STORES,
+  STORE_KINDS,
+  storeBuilding,
+  storeMadeBy,
+  storePriceKind,
+} from "./stores";
 
 it("holds each made store to the building the game says makes it", () => {
   expect(MADE_STORES.map((kind) => [kind, getProducedResource(storeBuilding(kind))])).toEqual(
@@ -34,4 +42,11 @@ it("paints every Frontier troop store from the canonical TroopType unit-icon tab
   for (const type of Object.values(TroopType)) {
     expect(coveredTypes.has(type)).toBe(true);
   }
+});
+
+it("draws a realm price in whichever store the preset asks, wheat as well as labor and essence, and refuses a resource no store holds", () => {
+  expect(
+    [ResourcesIds.Labor, ResourcesIds.Essence, ResourcesIds.Wheat, ResourcesIds.Knight].map(storePriceKind),
+  ).toEqual(["labor", "essence", "wheat", "troops"]);
+  expect(() => storePriceKind(ResourcesIds.Lords)).toThrow("has no store");
 });

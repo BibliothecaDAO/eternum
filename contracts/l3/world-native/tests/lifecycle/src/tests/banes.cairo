@@ -1,6 +1,7 @@
 use snforge_std::{interact_with_state, spy_events};
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess, StoragePointerReadAccess};
 use world_test_support::tests::Deployment;
+use world_test_support::tests::frontier_economy::drain;
 use world_test_support::tests::play_fixture::{FIXTURE_START, TestAction, play};
 use world_test_support::tests::resource_commands::execute_in_game;
 use crate::commands::Command;
@@ -114,11 +115,22 @@ fn exploration_settles_mist_tide_until_the_exact_lights_quorum_second() {
 }
 
 fn labor_reward() -> u128 {
-    crate::balance::quests::LABOR_AMOUNT * RESOURCE_PRECISION
+    let (labor, _) = quest_pay();
+    labor * RESOURCE_PRECISION
 }
 
 fn essence_reward() -> u128 {
-    crate::balance::quests::ESSENCE_AMOUNT * RESOURCE_PRECISION
+    let (_, essence) = quest_pay();
+    essence * RESOURCE_PRECISION
+}
+
+fn quest_pay() -> (u128, u128) {
+    crate::quests::reward(crate::balance::quests::LABOR_AMOUNT, crate::balance::quests::ESSENCE_AMOUNT, 100, 1)
+}
+
+fn labor_room(home: ResourceKey, held: u128) -> u128 {
+    let store = crate::logic::resources::store_limit(home, crate::resources::LABOR).unwrap();
+    store - core::cmp::min(held, store)
 }
 
 fn rename(home: ResourceKey) -> Command {
@@ -149,12 +161,17 @@ fn building_labor_cost(category: u8) -> u128 {
     amount
 }
 
-fn drain_labor(d: Deployment, home: ResourceKey, timestamp: u64) {
-    world_test_support::tests::frontier_economy::settle(d, home, crate::resources::LABOR, timestamp);
-    let held = interact_with_state(d.games, || crate::logic::resources::balance(home, crate::resources::LABOR));
-    if held > 0 {
-        world_test_support::tests::frontier_economy::spend(d, home, crate::resources::LABOR, held, timestamp);
+fn raise_to_city(d: Deployment, home: ResourceKey) {
+    let held = labor(d, home);
+    for cost in crate::logic::upgrades::recipe(1).costs {
+        world_test_support::tests::resource_commands::grant(d, home, *cost.resource_type, *cost.amount);
     }
+    assert!(execute_in_game(d, home.game_id, Command::LevelUp(home.entity_id), FIXTURE_START));
+    world_test_support::tests::resource_commands::grant(d, home, crate::resources::LABOR, held - labor(d, home));
+}
+
+fn labor(d: Deployment, home: ResourceKey) -> u128 {
+    interact_with_state(d.games, || crate::logic::resources::balance(home, crate::resources::LABOR))
 }
 
 fn claim(d: Deployment, home: ResourceKey, day: u64, timestamp: u64) -> bool {
@@ -187,13 +204,13 @@ pub fn complete(d: Deployment, home: ResourceKey, day: u64, timestamp: u64) {
         d.games,
         || {
             let progress = crate::logic::quests::read(home, day);
+            let level = crate::logic::structures::record(home).base.level + 1;
             if progress.completed_level == 0 {
                 let kind = crate::logic::banes::quest_kind(home, day);
-                let level = crate::logic::structures::record(home).base.level + 1;
                 let remaining = crate::logic::banes::target(kind, level) - progress.progress;
                 crate::logic::quest_progress::record(home, kind, remaining, timestamp);
             }
-            assert_eq!(crate::logic::quests::read(home, day).completed_level, 1);
+            assert_eq!(crate::logic::quests::read(home, day).completed_level, level);
         },
     );
 }
@@ -320,7 +337,7 @@ fn quorum_ends_the_effect_once_and_collection_pays_the_second_reward_once() {
         crate::banes::required(5, crate::balance::banes::QUORUM_PERCENT),
     );
     complete(first, home, 1, tomorrow + 60);
-    drain_labor(d, home, tomorrow + 60);
+    drain(d, home, crate::resources::LABOR, tomorrow + 60);
     assert!(claim(first, home, 1, tomorrow + 60));
     interact_with_state(
         d.games,
@@ -356,7 +373,7 @@ fn quorum_ends_the_effect_once_and_collection_pays_the_second_reward_once() {
     let third_home = *homes.at(2);
     assert!(!claim(third, third_home, 1, tomorrow + 180));
     complete(third, third_home, 1, tomorrow + 181);
-    drain_labor(d, third_home, tomorrow + 182);
+    drain(d, third_home, crate::resources::LABOR, tomorrow + 182);
     let third_before = settled_supplies(d, third_home, tomorrow + 182);
     assert!(claim(third, third_home, 1, tomorrow + 182));
     for (target, (labor_before, essence_before), rewards) in array![
@@ -365,14 +382,17 @@ fn quorum_ends_the_effect_once_and_collection_pays_the_second_reward_once() {
         interact_with_state(
             d.games,
             || {
+                let mut labor = labor_before;
+                let mut bonus = 0;
+                for _ in 0..rewards {
+                    bonus = core::cmp::min(labor_reward(), labor_room(target, labor));
+                    labor += bonus;
+                }
                 assert_eq!(
                     crate::state::read().banes.bonus_grants.read((game_id, target.entity_id, 1)),
-                    Some((labor_reward(), essence_reward())),
+                    Some((bonus, essence_reward())),
                 );
-                assert_eq!(
-                    crate::logic::resources::balance(target, crate::resources::LABOR),
-                    labor_before + rewards * labor_reward(),
-                );
+                assert_eq!(crate::logic::resources::balance(target, crate::resources::LABOR), labor);
                 assert_eq!(
                     crate::logic::resources::balance(target, crate::resources::ESSENCE),
                     essence_before + rewards * essence_reward(),
@@ -386,6 +406,7 @@ fn quorum_ends_the_effect_once_and_collection_pays_the_second_reward_once() {
 fn real_production_splits_at_the_bane_start_and_quorum_end_and_army_stores_still_work() {
     let (d, game_id) = super::aspects::setup_aspects(5);
     let home = found(d, game_id, FIXTURE_START);
+    raise_to_city(d, home);
     let start_labor = interact_with_state(d.games, || crate::logic::resources::balance(home, crate::resources::LABOR));
     let workshop_cost = building_labor_cost(crate::research::WORKSHOP);
     let barracks_cost = building_labor_cost(crate::research::BARRACKS);
@@ -548,6 +569,7 @@ fn altar_reserves_distinct_rivals_and_a_completed_team_quest_restores_height_wit
     complete(member, home, 1, tomorrow + 60);
     assert!(blocked(d, game_id, 2, tomorrow + 59));
     assert!(!blocked(d, game_id, 2, tomorrow + 60));
+    drain(d, home, crate::resources::LABOR, tomorrow + 60);
     assert!(claim(member, home, 1, tomorrow + 60));
     interact_with_state(
         d.games,
@@ -557,7 +579,7 @@ fn altar_reserves_distinct_rivals_and_a_completed_team_quest_restores_height_wit
             assert!(crate::state::read().banes.bonus_grants.read((game_id, home.entity_id, 1)).is_none());
             assert_eq!(
                 crate::state::read().entry.home_labor_grants.read((game_id, home.entity_id, 1)),
-                Some((member.actor, labor_reward(), essence_reward())),
+                Some((member.actor, core::cmp::min(labor_reward(), labor_room(home, 0)), essence_reward())),
             );
         },
     );

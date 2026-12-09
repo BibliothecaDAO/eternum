@@ -8,6 +8,7 @@ import { SceneName } from "@/three/types/common";
 import type { ContextMenuAction } from "@/types/context-menu";
 
 import { ContextMenu } from "./context-menu";
+import { words } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -53,8 +54,13 @@ it("opens each submenu beside the list it came from, its row lit, with no Back a
     scene: SceneName.Hexception,
     actions: [
       action("Build", {
-        childTitle: "Select Building Category",
-        children: [action("Resource Buildings", { childTitle: "Resource Buildings", children: [farm] })],
+        childTitle: words.construction.selectCategory,
+        children: [
+          action(words.construction.resourceBuildings, {
+            childTitle: words.construction.resourceBuildings,
+            children: [farm],
+          }),
+        ],
       }),
       action("Transfer"),
     ],
@@ -62,18 +68,18 @@ it("opens each submenu beside the list it came from, its row lit, with no Back a
   act(() => root.render(<ContextMenu />));
 
   press("Build");
-  press("Resource Buildings");
+  press(words.construction.resourceBuildings);
   const [first, second, third] = menus();
   expect([first, second, third].map(({ title, items }) => ({ title, items }))).toEqual([
     { title: null, items: ["Build", "Transfer"] },
-    { title: "Select Building Category", items: ["Resource Buildings"] },
-    { title: "Resource Buildings", items: ["Farm"] },
+    { title: words.construction.selectCategory, items: [words.construction.resourceBuildings] },
+    { title: words.construction.resourceBuildings, items: ["Farm"] },
   ]);
   // Each stands to the right of the one before, every list still open.
   expect(first!.left < second!.left && second!.left < third!.left).toBe(true);
   expect([...host.querySelectorAll('.ui-menu__item[data-state="hover"]')].map((item) => item.textContent)).toEqual([
     "Build",
-    "Resource Buildings",
+    words.construction.resourceBuildings,
   ]);
   expect(host.querySelector('[aria-label="Back"], [data-icon="chevron-left"], [data-icon="chevron-right"]')).toBeNull();
 
@@ -88,13 +94,13 @@ it("closes a deeper submenu when another row of an earlier list is opened", () =
     position: { x: 40, y: 40 },
     scene: SceneName.Hexception,
     actions: [
-      action("Build", { children: [action("Resource Buildings", { children: [action("Farm")] })] }),
+      action("Build", { children: [action(words.construction.resourceBuildings, { children: [action("Farm")] })] }),
       action("Train", { children: [action("Knight")] }),
     ],
   });
   act(() => root.render(<ContextMenu />));
   press("Build");
-  press("Resource Buildings");
+  press(words.construction.resourceBuildings);
   press("Train");
   expect(menus().map(({ items }) => items)).toEqual([["Build", "Train"], ["Knight"]]);
 });

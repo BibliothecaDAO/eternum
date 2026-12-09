@@ -4,6 +4,7 @@ import { ResourceIcon } from "@/ui/design-system/molecules/resource-icon";
 import { biomeDisplayName } from "@/ui/utils/biome-name";
 import { configManager } from "@bibliothecadao/eternum";
 import { BiomeType, formatPercent, ResourcesIds, TroopType } from "@bibliothecadao/types";
+import { words } from "@/ui/design-system/kit/words";
 
 interface BiomeEnvironmentBarProps {
   biome: BiomeType;
@@ -21,15 +22,13 @@ const TROOPS: { type: TroopType; resourceId: ResourcesIds }[] = [
 export const BiomeEnvironmentBar = ({ biome, onSelect, ethereal = false }: BiomeEnvironmentBarProps) => {
   const neutral = ethereal || !configManager.hasBiomeCombatEffects();
   return (
-    <HudPanel title="Battle Environment" icon="map" collapsible={false}>
+    <HudPanel title={words.battleLab.environment} icon="map" collapsible={false}>
       <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
         {neutral ? (
-          <span className="text-hud-body text-hud-muted">
-            {ethereal ? "Ethereal · neutral terrain" : "Neutral terrain"}
-          </span>
+          <span className="text-hud-body text-hud-muted">{words.battleLab.terrain(ethereal)}</span>
         ) : (
           <HudSelect
-            label="Biome"
+            label={words.battleLab.biome}
             value={biome}
             options={Object.values(BiomeType).map((each) => ({
               value: each,

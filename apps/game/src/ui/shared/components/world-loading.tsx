@@ -1,13 +1,14 @@
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { LoadingStateKey } from "@/hooks/store/use-world-loading";
 import { HudLoading, HudPill } from "@/ui/design-system/kit/hud-elements";
+import { words } from "@/ui/design-system/kit/words";
 
 const WORLD_LOADING_ITEMS = [
-  { key: LoadingStateKey.Market, label: "Gathering Merchants" },
-  { key: LoadingStateKey.AllPlayerStructures, label: "Constructing Settlements" },
-  { key: LoadingStateKey.Hyperstructure, label: "Awakening Ancient Powers" },
-  { key: LoadingStateKey.MarketHistory, label: "Counting Gold" },
-  { key: LoadingStateKey.Leaderboard, label: "Ranking Players" },
+  { key: LoadingStateKey.Market, label: words.worldLoading.market },
+  { key: LoadingStateKey.AllPlayerStructures, label: words.worldLoading.structures },
+  { key: LoadingStateKey.Hyperstructure, label: words.worldLoading.hyperstructures },
+  { key: LoadingStateKey.MarketHistory, label: words.worldLoading.marketHistory },
+  { key: LoadingStateKey.Leaderboard, label: words.worldLoading.leaderboard },
 ] as const;
 
 /** What the world is still loading, said once at the screen's foot in the sheet's loading line; nothing when done. */

@@ -125,9 +125,11 @@ export const realmBoard = () => {
   return { store, realm: store.require("Structure", { game_id: 1, entity_id: 7 }) };
 };
 
-/** The board's packed building counts with `count` of one category standing (eight bits a category). */
-export const buildingCounts = (category: BuildingType, count: number) => {
-  const packed = BigInt(count) << BigInt((category - 1) * 8);
+export const buildingCounts = (counts: Partial<Record<BuildingType, number>>) => {
+  const packed = Object.entries(counts).reduce(
+    (word, [category, count]) => word | (BigInt(count) << BigInt((Number(category) - 1) * 8)),
+    0n,
+  );
   const word = (index: number) => String((packed >> BigInt(128 * index)) & ((1n << 128n) - 1n));
   return { packed_counts_1: word(0), packed_counts_2: word(1), packed_counts_3: word(2) };
 };

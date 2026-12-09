@@ -2,26 +2,26 @@ import { useGame } from "@/hooks/context/game-context";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
-import { dayLeftCompact, DAY_BANNER_WORDS as WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import {
-  type ExpeditionRules,
   QUEST_DOCK_MODELS,
   questRewardOverflow,
   readDailyQuest,
   realmAspect,
   UNROLLED_WORLD_DAY,
+  baneBroken,
 } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { type AspectId, aspectName, catalogAspectId, RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { type AspectId, catalogAspectId, RESOURCE_PRECISION } from "@bibliothecadao/types";
 import type { Account } from "starknet";
 import { create } from "zustand";
 
-import { dayClock } from "../hud/day-clock";
 import { teacherAspectOf } from "../opening/opening";
-import { baneBroken, type BaneFace, baneFace } from "./bane-face";
+import { type BaneFace, baneFace } from "./bane-face";
 import { dayQuestFace } from "./day-quest-face";
 import { type BaneStanding, QuestDockView } from "./quest-dock-view";
+import { questStanding } from "./quest-standing";
 import { playOnApplied } from "@/audio/sound-cues";
 
 const useQuestDockState = create<{ open: boolean }>(() => ({ open: false }));
@@ -32,8 +32,7 @@ export const closeQuestDock = () => useQuestDockState.setState({ open: false });
 
 type QuestReading = NonNullable<NonNullable<ReturnType<typeof readDailyQuest>>["reading"]["known"]>;
 
-export const questSpeaker = (reading: QuestReading | undefined, ownAspect?: AspectId | null): AspectId => {
-  if (reading?.bane?.aspect) return catalogAspectId(reading.bane.aspect);
+const questSpeaker = (reading: QuestReading | undefined, ownAspect?: AspectId | null): AspectId => {
   if (ownAspect != null) return ownAspect;
   const moment = reading?.bane ? "bane" : "quest";
   const speaker = teacherAspectOf(moment, undefined);
@@ -41,15 +40,7 @@ export const questSpeaker = (reading: QuestReading | undefined, ownAspect?: Aspe
   return speaker;
 };
 
-export const QuestDock = ({
-  realm,
-  rules,
-  layout,
-}: {
-  realm: NativeRows["Structure"];
-  rules: ExpeditionRules;
-  layout: "desktop" | "phone";
-}) => {
+export const QuestDock = ({ realm, layout }: { realm: NativeRows["Structure"]; layout: "desktop" | "phone" }) => {
   const { setup, account } = useGame();
   const now = useNowSeconds();
   useNativeRevision(QUEST_DOCK_MODELS);
@@ -82,12 +73,9 @@ export const QuestDock = ({
       speaker={questSpeaker(reading, ownAspect)}
       quest={reading ? dayQuestFace(reading.quest.id) : null}
       reading={reading ? questReading(reading, overflow) : null}
+      standing={reading ? questStanding(reading, now) : "running"}
       undrawn={today.reading.unknown === UNROLLED_WORLD_DAY}
-      bane={
-        reading?.bane
-          ? baneStanding(baneFace(reading.bane, setup.store, realm.game_id), reading.bane, rules, now)
-          : null
-      }
+      bane={reading?.bane ? baneStanding(baneFace(reading.bane, setup.store, realm.game_id), reading.bane, now) : null}
       collecting={collecting}
       onCollect={collect}
       onClose={closeQuestDock}
@@ -108,25 +96,13 @@ const questReading = (reading: QuestReading, overflow: ReturnType<typeof questRe
   boost: reading.boost,
 });
 
-const baneStanding = (
-  face: BaneFace,
-  bane: NonNullable<QuestReading["bane"]>,
-  rules: ExpeditionRules,
-  now: number,
-): BaneStanding => {
-  const aspect = catalogAspectId(bane.aspect);
+const baneStanding = (face: BaneFace, bane: NonNullable<QuestReading["bane"]>, now: number): BaneStanding => {
   const broken = baneBroken(bane, now);
   return {
     ...face,
-    aspect,
+    sender: bane.type === "team" ? catalogAspectId(bane.source) : null,
     broken,
-    standing: broken
-      ? WORDS.baneLifted
-      : WORDS.baneAspectProgress(
-          aspectName(aspect),
-          bane.completed,
-          bane.required,
-          dayLeftCompact(dayClock(rules, now).secondsLeft),
-        ),
+    standing: broken ? words.dayBanner.baneLifted : words.dayBanner.baneProgress(bane.completed, bane.required),
+    spoken: broken ? words.dayBanner.baneLifted : words.dayBanner.baneProgressSpoken(bane.completed, bane.required),
   };
 };

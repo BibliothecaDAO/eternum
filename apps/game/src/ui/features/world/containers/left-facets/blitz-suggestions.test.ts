@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { BuildingType, ResourcesIds, TroopTier, TroopType } from "@bibliothecadao/types";
+import { BuildingType, ResourcesIds, troopName, TroopTier, TroopType } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 import {
   BLITZ_SUGGESTION_WORDS,
@@ -11,6 +11,8 @@ import {
   type BlitzRealmSuggestionInput,
   type BlitzTroop,
 } from "@bibliothecadao/eternum/automation";
+
+const KNIGHT_T1_NAME = troopName(TroopType.Knight, "T1", false);
 
 type Built = Partial<Record<BuildingType, number>>;
 const counts =
@@ -154,7 +156,7 @@ describe("a realm's first army on the default build order", () => {
     expect(nextStep(city(400))).toEqual([]);
     expect(nextStep(city(1_200, { realmLevel: 2 }))).toEqual(["build · Farm: 4 of 8 built."]);
     expect(nextStep(city(3_000))).toEqual([
-      `deploy-army · ${BLITZ_SUGGESTION_WORDS.deployReady("Knight T1", "3,000", "3,000")}`,
+      `deploy-army · ${BLITZ_SUGGESTION_WORDS.deployReady(KNIGHT_T1_NAME, "3,000", "3,000")}`,
     ]);
     expect(buildBlitzRealmSuggestions(city(3_000))[0]).toMatchObject({
       action: "deploy-army",
@@ -165,7 +167,7 @@ describe("a realm's first army on the default build order", () => {
   it("is not met by another troop's army, and stops once the army stands or no slot is free", () => {
     const other = army({ armies: [PALADIN_T1], onHand: { [ResourcesIds.Knight]: 3_000 } });
     expect(nextStep(city(3_000, { army: other }))).toEqual([
-      `deploy-army · ${BLITZ_SUGGESTION_WORDS.deployReady("Knight T1", "3,000", "3,000")}`,
+      `deploy-army · ${BLITZ_SUGGESTION_WORDS.deployReady(KNIGHT_T1_NAME, "3,000", "3,000")}`,
     ]);
     const standing = army({ armies: [KNIGHT_T1], onHand: { [ResourcesIds.Knight]: 3_000 } });
     expect(nextStep(city(3_000, { army: standing }))).toEqual([]);

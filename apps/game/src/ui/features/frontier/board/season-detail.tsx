@@ -1,10 +1,10 @@
 import type { SiteKind } from "@bibliothecadao/eternum";
-import { LORDS, formatShort, layerName, orderAspect } from "@bibliothecadao/types";
+import { sharedWords, formatShort, layerName, orderAspect } from "@bibliothecadao/types";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { HudAspectName, HudButton, HudChip, HudSheet } from "@/ui/design-system/kit/hud-elements";
 import { TARGET_MARKS } from "../sites/site-marks";
 import { RealmAspectLine } from "@/ui/design-system/kit/order-emblem";
-import { CHESTS, ESSENCE, LABOR, LAYER, SEASON, SITES_CLEARED, VISIT } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /** A realm's season, as Herald totals it. */
 export type SeasonDetail = {
@@ -57,19 +57,19 @@ export const SeasonDetailSheet = ({
           size={30}
           className="inline-flex min-w-0 items-center gap-2 font-hud-display text-hud-body text-hud-ink"
         />
-        <HudChip icons={["victory"]} label={SEASON}>
+        <HudChip icons={["victory"]} label={words.seasonWord}>
           {`#${detail.rank}`}
         </HudChip>
       </header>
       <section className="flex flex-col gap-2 rounded-hud-control border border-hud-line bg-hud-well p-2.5">
         <div
           className="flex items-center justify-between gap-2 border-b border-hud-divider pb-1.5"
-          aria-label={`${SITES_CLEARED} ${formatShort(detail.sites.total)}`}
-          data-tip={`${SITES_CLEARED}: ${formatShort(detail.sites.total)}`}
+          aria-label={`${words.sitesCleared} ${formatShort(detail.sites.total)}`}
+          data-tip={`${words.sitesCleared}: ${formatShort(detail.sites.total)}`}
         >
           <span className="inline-flex items-center gap-1.5 text-hud-label text-hud-muted">
             <Icon name="flag" size={16} />
-            <span>{SITES_CLEARED}</span>
+            <span>{words.sitesCleared}</span>
           </span>
           <span className="tabular-nums text-hud-strong text-hud-ink">{formatShort(detail.sites.total)}</span>
         </div>
@@ -85,15 +85,17 @@ export const SeasonDetailSheet = ({
         </div>
       </section>
       <div className="grid grid-cols-2 gap-1.5">
-        <DetailStat icon="chest" label={CHESTS} value={formatShort(detail.chests)} boxed />
-        <DetailStat icon="lords" label={LORDS} value={formatShort(detail.lords)} boxed />
-        <DetailStat icon="essence" label={ESSENCE} value={formatShort(detail.essence, { signed: true })} boxed />
-        <DetailStat icon="labor" label={LABOR} value={formatShort(detail.labor, { signed: true })} boxed />
-        {detail.depth > 0 && <DetailStat icon="portal" label={LAYER} value={layerName(detail.depth)} boxed wide />}
+        <DetailStat icon="chest" label={words.chests} value={formatShort(detail.chests)} boxed />
+        <DetailStat icon="lords" label={sharedWords.lords} value={formatShort(detail.lords)} boxed />
+        <DetailStat icon="essence" label={words.essence} value={formatShort(detail.essence, { signed: true })} boxed />
+        <DetailStat icon="labor" label={words.labor} value={formatShort(detail.labor, { signed: true })} boxed />
+        {detail.depth > 0 && (
+          <DetailStat icon="portal" label={words.layer} value={layerName(detail.depth)} boxed wide />
+        )}
       </div>
       {onVisit && (
         <HudButton kind="primary" icon="explore" onClick={onVisit}>
-          {VISIT}
+          {words.visit}
         </HudButton>
       )}
     </div>

@@ -27,7 +27,7 @@ import {
 } from "./identity-chip-state";
 import { LEADERBOARD_POPOVER_ID, LeaderboardSurface } from "@/ui/features/social/components/social-board";
 import { useSocialStore } from "@/ui/features/social/components/use-social-store";
-import { ACCOUNT_WAITING, SEASON } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 const useIdentityChipState = (): IdentityChipState => {
   const identity = useIdentitySession();
@@ -70,7 +70,7 @@ export const IdentityChip = ({ compact = false, season }: { compact?: boolean; s
   if (state.kind === "loading") {
     return (
       <HudPill
-        label={ACCOUNT_WAITING}
+        label={words.accountWaiting}
         data-state="unknown"
         aria-busy="true"
         className={cn("pointer-events-none min-w-0 max-w-full whitespace-nowrap", compact && "gap-1.5 px-2")}
@@ -83,14 +83,28 @@ export const IdentityChip = ({ compact = false, season }: { compact?: boolean; s
   if (state.kind === "player") return <PlayerChipTrigger state={state} isOpen={isOpen} compact={compact} />;
   const readings = compact ? [<CompactState key="state" kind={state.kind} />] : stateReadings(state);
   if (state.kind === "unnamed") {
-    return <IdentityChipTrigger state={state} isOpen={isOpen} compact={compact} label="Account" readings={readings} />;
+    return (
+      <IdentityChipTrigger
+        state={state}
+        isOpen={isOpen}
+        compact={compact}
+        label={words.topBar.account}
+        readings={readings}
+      />
+    );
   }
   return (
     <Popover
       id={popoverId}
-      ariaLabel="Account"
+      ariaLabel={words.topBar.account}
       trigger={
-        <IdentityChipTrigger state={state} isOpen={isOpen} compact={compact} label="Account" readings={readings} />
+        <IdentityChipTrigger
+          state={state}
+          isOpen={isOpen}
+          compact={compact}
+          label={words.topBar.account}
+          readings={readings}
+        />
       }
     >
       <IdentityChipPanelBody state={state} />
@@ -101,7 +115,7 @@ export const IdentityChip = ({ compact = false, season }: { compact?: boolean; s
 /** A season's player's chip: their name and place on the season's board, which it opens. */
 const SeasonChip = ({ name, season }: { name: string; season: SeasonGoal }) => (
   <HudPill
-    label={season.rank ? `${name}, ${SEASON} ${season.rank}` : `${name}, ${SEASON}`}
+    label={season.rank ? `${name}, ${words.seasonWord} ${season.rank}` : `${name}, ${words.seasonWord}`}
     onPress={season.onOpen}
     className="pointer-events-auto min-w-0 max-w-full whitespace-nowrap"
   >
@@ -193,28 +207,28 @@ const stateReadings = (state: Exclude<IdentityChipState, { kind: "player" | "loa
         ...(state.name
           ? [
               <span key="as" className="max-w-36 truncate">
-                as {state.name}
+                {words.topBar.asName(state.name)}
               </span>,
             ]
           : []),
       ];
     case "unnamed":
-      return [<span key="what">Choose a name</span>];
+      return [<span key="what">{words.topBar.chooseName}</span>];
     case "signed-out":
       return [
         <span key="what" className="flex items-center gap-1.5">
           <SemanticIcon name="eye" className="h-3.5 w-3.5" aria-hidden="true" />
-          Not signed in
+          {words.topBar.notSignedIn}
         </span>,
         <span key="only" className="text-hud-muted">
-          View only
+          {words.topBar.viewOnly}
         </span>,
       ];
     case "connecting":
       return [
         <span key="what" className="flex items-center gap-1.5">
           <SemanticIcon name="refresh" className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-          Connecting
+          {words.topBar.connecting}
         </span>,
         ...(state.name
           ? [
@@ -239,11 +253,11 @@ const compactLabel = (kind: Exclude<IdentityChipState["kind"], "player" | "loadi
     case "spectating":
       return "Spectating";
     case "connecting":
-      return "Connecting";
+      return words.topBar.connecting;
     case "unnamed":
-      return "Choose a name";
+      return words.topBar.chooseName;
     case "signed-out":
-      return "Sign in";
+      return words.signInWord;
   }
 };
 
@@ -254,12 +268,12 @@ const IdentityChipPanelBody = ({
 }) => {
   switch (state.kind) {
     case "signed-out":
-      return <SignInSurface>View only.</SignInSurface>;
+      return <SignInSurface>{words.topBar.viewOnlyLine}</SignInSurface>;
     case "connecting":
       return (
         <div className="flex flex-col gap-1">
-          <span className="text-hud-title text-hud-ink">{state.name ?? "Signing in"}</span>
-          <span className="text-hud-body text-hud-ink">Preparing your gameplay account…</span>
+          <span className="text-hud-title text-hud-ink">{state.name ?? words.topBar.signingIn}</span>
+          <span className="text-hud-body text-hud-ink">{words.topBar.preparing}</span>
           {isAccountStatePrompt(state.error) ? (
             <AccountStatePrompt />
           ) : (
@@ -279,7 +293,7 @@ const SignInSurface = ({ children }: { children: React.ReactNode }) => {
     <div className="flex flex-col gap-3">
       <span className="text-hud-body text-hud-ink">{children}</span>
       <HudButton kind="primary" onClick={() => requestSignIn()}>
-        Sign in
+        {words.signInWord}
       </HudButton>
     </div>
   );
@@ -289,18 +303,18 @@ const SpectatingPanel = ({ state }: { state: Extract<IdentityChipState, { kind: 
   const enterAsPlayer = useEnterActiveGameAsPlayer();
 
   if (state.name === null) {
-    return <SignInSurface>Spectating.</SignInSurface>;
+    return <SignInSurface>{words.topBar.spectatingLine}</SignInSurface>;
   }
   return (
     <div className="flex flex-col gap-2">
       <span className="text-hud-title text-hud-ink">{state.name}</span>
-      <span className="text-hud-body text-hud-ink">Spectating this game.</span>
+      <span className="text-hud-body text-hud-ink">{words.topBar.spectatingGame}</span>
       {state.canPlay ? (
         <HudButton kind="primary" onClick={enterAsPlayer}>
-          Play
+          {words.topBar.play}
         </HudButton>
       ) : (
-        <span className="text-hud-body text-hud-muted">You hold no realm here.</span>
+        <span className="text-hud-body text-hud-muted">{words.topBar.noRealmHere}</span>
       )}
     </div>
   );

@@ -1,4 +1,4 @@
-use starknet::storage::StorageMapReadAccess;
+use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 #[cfg(not(feature: "blitz"))]
 use starknet::storage::{StoragePathEntry, StoragePointerReadAccess};
 #[cfg(not(feature: "blitz"))]
@@ -55,10 +55,11 @@ pub fn store_limit(key: ResourceKey, resource_type: u8) -> Option<u128> {
     if base.category != crate::taxonomy::REALM_CATEGORY {
         return None;
     }
+    let level = catch_up_level(base.level);
     let cap: u128 = if resource_type == crate::resources::LABOR {
-        (*crate::balance::structures::LABOR_STORES.span().at(base.level.into())).into()
+        (*crate::balance::structures::LABOR_STORES.span().at(level.into())).into()
     } else if resource_type == crate::resources::WHEAT {
-        let cap = match base.level {
+        let cap = match level {
             0 => board.settlement_resource_cap,
             1 => board.city_resource_cap,
             2 => board.kingdom_resource_cap,
@@ -67,7 +68,7 @@ pub fn store_limit(key: ResourceKey, resource_type: u8) -> Option<u128> {
         };
         cap.into()
     } else {
-        Into::<u32, u128>::into(crate::troops::deployment_cap(crate::balance::rules::TROOP_LIMIT_CONFIG, base.level))
+        Into::<u32, u128>::into(crate::troops::deployment_cap(crate::balance::rules::TROOP_LIMIT_CONFIG, level))
             * Into::<u8, u128>::into(board.troop_store_deploys)
     };
     let castle_base = cap * crate::rules::RESOURCE_PRECISION;
@@ -84,6 +85,34 @@ pub fn store_limit(key: ResourceKey, resource_type: u8) -> Option<u128> {
 }
 
 pub fn castle_labor_rate(level: u8) -> u64 {
+    level_labor_rate(catch_up_level(level))
+}
+
+pub fn catch_up_level(level: u8) -> u8 {
+    if crate::rules::DAYS_IN_PLAY {
+        core::cmp::max(level, crate::rules::CATCH_UP_LIMIT)
+    } else {
+        level
+    }
+}
+
+pub fn running_castle_labor_rate(key: ResourceKey, level: u8) -> u64 {
+    if catches_up(key) {
+        castle_labor_rate(level)
+    } else {
+        level_labor_rate(level)
+    }
+}
+
+pub fn catches_up(key: ResourceKey) -> bool {
+    crate::state::read().structure_rules.catch_up_castles.read((key.game_id, key.entity_id))
+}
+
+pub fn mark_catch_up(key: ResourceKey) {
+    crate::state::write().structure_rules.catch_up_castles.write((key.game_id, key.entity_id), true);
+}
+
+pub fn level_labor_rate(level: u8) -> u64 {
     let mut rate = rule(crate::resources::LABOR).realm_rate;
     for _ in 0..level {
         rate *= 2;

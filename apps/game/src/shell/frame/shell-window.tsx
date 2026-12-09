@@ -4,7 +4,7 @@ import { Icon } from "@/ui/design-system/icon";
 import { AppModalLayer } from "@/ui/design-system/kit/app-elements";
 import { paintingSources } from "@/ui/design-system/kit/paintings";
 import { useDragDownCloses } from "@/ui/design-system/kit/sheet-closes";
-import { CLOSE } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import type { ReactNode } from "react";
 
 import { useLayout } from "./layout";
@@ -42,7 +42,7 @@ export const ShellWindow = ({
           <button
             type="button"
             className="app-window__close"
-            aria-label={CLOSE}
+            aria-label={words.close}
             onClick={() => !drag.dragged.current && onClose()}
           >
             <Icon name="close" size={22} />

@@ -21,13 +21,7 @@ import { sellingFragments } from "../../../testing/frontier/fragments-fixture";
 import { stateSettles } from "@/testing/settles";
 import { markNewestNoteRead } from "@/shell/news/newest-note";
 import type { HudSurface } from "./hud/frontier-nav";
-import {
-  ATTACK_REFUSAL_WORDS,
-  HUD_GLORY_WORDS,
-  POOL_NOT_PUBLISHED,
-  SEASON,
-  SHOP_WORDS,
-} from "@/ui/design-system/kit/words";
+import { words as wordTable } from "@/ui/design-system/kit/words";
 
 // The real Frontier HUD on the lab's game. Only the network, the identity and the chat pane's own drawing stand in: the
 // HUD, its hooks and the stores are the real ones.
@@ -100,11 +94,10 @@ const { labGameProfile } = await import("@/testing/frontier/fixture-game");
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
 const { overrideSpectateIntent } = await import("@/utils/spectator-session");
 const { FrontierAspectPage } = await import("./aspect/aspect-page");
-const { ASPECT_PAGE_WORDS, EVENTS_WORDS, SEASON_BOARD_WORDS } = await import("@/ui/design-system/kit/words");
 const { setActiveGame } = await import("@/runtime/world");
-const SEASON_PAGE = `section[aria-label="${SEASON_BOARD_WORDS.title}"]`;
+const SEASON_PAGE = `section[aria-label="${wordTable.seasonBoard.title}"]`;
 const { FrontierHud } = await import("./frontier-hud");
-const { aspects, BuildingType, BUILDINGS_CENTER, StructureType } = await import("@bibliothecadao/types");
+const { aspects, BuildingType, BUILDINGS_CENTER, rankName, StructureType } = await import("@bibliothecadao/types");
 const { acceptGameSyncStoryEvent, resetGameSyncStoryEvents } = await import("@/hooks/store/use-story-events-store");
 const { buildingName } = await import("./build/building-names");
 
@@ -257,7 +250,7 @@ it("gives a phone the Feed from Menu, the desktop's own Feed as a page under the
       button.getAttribute("aria-label") ?? button.textContent,
       button.getAttribute("aria-pressed"),
     ]),
-  ).toEqual([[EVENTS_WORDS.feedAll, "true"], ...aspects.map(({ name }) => [name, "false"])]);
+  ).toEqual([[wordTable.events.feedAll, "true"], ...aspects.map(({ name }) => [name, "false"])]);
   await act(async () => page()!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
   expect(page()).toBeNull();
 });
@@ -412,21 +405,35 @@ it("keeps a refused order in sight on a desktop, over the feed and over a panel 
   await renderHud();
   const notices = () => host.querySelector('[aria-label="Notices"]');
   try {
-    await act(async () => toast.error(ATTACK_REFUSAL_WORDS["insufficient-stamina"]));
+    await act(async () => toast.error(wordTable.attackRefusal["insufficient-stamina"]));
     expect(notices()?.closest("[data-frontier-rail]")).toBeNull();
     const feed = host.querySelector<HTMLButtonElement>('nav[aria-label="Places"] button[aria-label="Feed"]')!;
     await act(async () => feed.click());
     expect(host.querySelector('[data-frontier-rail] [data-right-page] section[aria-label="Feed"]')).not.toBeNull();
-    expect(notices()?.textContent).toContain(ATTACK_REFUSAL_WORDS["insufficient-stamina"]);
+    expect(notices()?.textContent).toContain(wordTable.attackRefusal["insufficient-stamina"]);
     const season = host.querySelector<HTMLButtonElement>('nav[aria-label="Places"] button[aria-label="Season"]')!;
     await act(async () => season.click());
     expect(host.querySelector('[data-frontier-rail] [data-right-page] section[aria-label="Season"]')).not.toBeNull();
-    expect(notices()?.textContent).toContain(ATTACK_REFUSAL_WORDS["insufficient-stamina"]);
+    expect(notices()?.textContent).toContain(wordTable.attackRefusal["insufficient-stamina"]);
     await act(async () =>
       shownStore.applyFacts([{ model: "RaceRules", key: "0xa500", value: wireFact(raceRules()) }] as never),
     );
     expect(host.querySelector(`[data-frontier-rail] [data-wide-page] ${SEASON_PAGE}`)).not.toBeNull();
-    expect(notices()?.textContent).toContain(ATTACK_REFUSAL_WORDS["insufficient-stamina"]);
+    expect(notices()?.textContent).toContain(wordTable.attackRefusal["insufficient-stamina"]);
+  } finally {
+    useEventFeedStore.getState().dismiss();
+  }
+});
+
+it("tells a phone's player a refused order in words, as the desktop does", async () => {
+  const { toast } = await import("@/ui/features/event-feed/notify");
+  const { useEventFeedStore } = await import("@/ui/features/event-feed/event-feed-store");
+  viewport.set(390);
+  await renderHud();
+  try {
+    expect(host.textContent).not.toContain(wordTable.attackRefusal["insufficient-stamina"]);
+    await act(async () => toast.error(wordTable.attackRefusal["insufficient-stamina"]));
+    expect(host.textContent).toContain(wordTable.attackRefusal["insufficient-stamina"]);
   } finally {
     useEventFeedStore.getState().dismiss();
   }
@@ -469,7 +476,7 @@ it("draws Season ranks and depths outside streamed scope", async () => {
       .map((badge) => badge.getAttribute("aria-label"))
       .filter((label) => /Settlement|City|Kingdom|Empire/.test(label ?? ""));
   await vi.waitFor(() =>
-    expect(badges()).toEqual(["Empire · Deep", "City · Hollow", "Settlement", "Wonder · Kingdom · Veil"]),
+    expect(badges()).toEqual(["Empire · Deep", "City · Hollow", rankName(0), "Wonder · Kingdom · Veil"]),
   );
   const paintings = [...host.querySelectorAll('section[aria-label="Season"] [role="img"]')]
     .filter((badge) => /Settlement|City|Kingdom|Empire/.test(badge.getAttribute("aria-label") ?? ""))
@@ -533,7 +540,7 @@ it.each([390, 1440])(
     viewport.set(width);
     const { tiles, words } = await openSeasonWith(null);
     expect(tiles).toEqual(["2—", "1—", "3—"]);
-    expect(words).toContain(POOL_NOT_PUBLISHED);
+    expect(words).toContain(wordTable.poolNotPublished);
   },
 );
 
@@ -656,6 +663,9 @@ it("lays a phone's 5 tabs (Realm, Surface, Research, Season, Chat) at the bottom
   await pressPlace("Research");
   expect(surfaceNamed("Research")).toBeNull();
   await fromMenu("Today");
+  expect(menuButton().getAttribute("aria-current")).toBeNull();
+  expect(host.querySelector('[data-medallion][aria-label="Today"]')?.getAttribute("aria-expanded")).toBe("true");
+  await fromMenu(wordTable.settingsWord);
   expect(menuButton().getAttribute("aria-current")).toBe("page");
 });
 
@@ -1288,14 +1298,14 @@ it("keeps Chat reachable from its strip at the bottom right while visiting anoth
   }
 });
 
-it("orders the desktop places as Research, Feed, Season, Settings, sets Realm beside the four layers' menu, and returns to Realm on the crest", async () => {
+it("orders the desktop places as Research, Feed, Season, Shop, Settings, sets Realm beside the four layers' menu, and returns to Realm on the crest", async () => {
   viewport.set(1440);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
   const labels = [...host.querySelectorAll('nav[aria-label="Places"] button')].map((button) =>
     button.getAttribute("aria-label"),
   );
-  expect(labels).toEqual(["Research", "Feed", "Season", "Settings"]);
+  expect(labels).toEqual(["Research", "Feed", "Season", "Shop", "Settings"]);
   expect(host.querySelector('button[aria-label="Relics"]')).toBeNull();
   await act(async () => host.querySelector<HTMLButtonElement>("[data-place-pill]")!.click());
   const placeTabs = [...document.querySelectorAll('[aria-label="Map view"] :is([role="tab"], [aria-pressed])')].map(
@@ -1376,7 +1386,7 @@ it("moves to the World map at the Deep hex when Go to Deep is pressed from the R
   };
   const goToDeep = () =>
     [...host.querySelectorAll<HTMLButtonElement>(`${SEASON_PAGE} button`)].find((button) =>
-      button.textContent?.includes(ASPECT_PAGE_WORDS.goToDeep),
+      button.textContent?.includes(wordTable.aspectPage.goToDeep),
     );
   try {
     window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=1&row=1");
@@ -1412,7 +1422,6 @@ it.each([
 ] as const)(
   "keeps the active tutorial visible on %s (%i px) across view switches and army selection, confirms completion, and persists across reload",
   async (layout, width) => {
-    const { OPENING_WORDS } = await import("@/ui/design-system/kit/words");
     const { useOpeningStore } = await import("./opening/opening-store");
     const { entityHomeNamespace, expeditionRealmSite, setBuildingCount } = await import("@bibliothecadao/eternum");
     const { nativeResearchConstants } = await import("@bibliothecadao/eternum/game-client");
@@ -1577,7 +1586,7 @@ it.each([
       expect(initialDock?.dataset.tutorialLayout).toBe(layout);
       expect(initialDock?.dataset.tutorialForm).toBe("card");
       expect(initialDock?.querySelector(".emissary-dock__action")?.textContent).toContain(
-        OPENING_WORDS.actions.explore,
+        wordTable.opening.actions.explore,
       );
 
       await act(async () => {
@@ -1611,7 +1620,7 @@ it.each([
         '[data-tutorial-dock="explore"][data-tutorial-status="completed"]',
       );
       expect(confirmed).not.toBeNull();
-      expect(confirmed?.textContent).toContain(OPENING_WORDS.completed.explore.title);
+      expect(confirmed?.textContent).toContain(wordTable.opening.completed.explore.title);
 
       const closeConfirmed = okIn(confirmed!);
       expect(closeConfirmed).not.toBeNull();
@@ -1619,7 +1628,7 @@ it.each([
       const raceNext = host.querySelector<HTMLElement>(
         '[data-tutorial-dock="aspects"][data-tutorial-status="showing"]',
       );
-      expect(raceNext?.textContent).toContain(OPENING_WORDS.titles.aspects());
+      expect(raceNext?.textContent).toContain(wordTable.opening.titles.aspects());
       await act(async () => okIn(raceNext!)!.click());
       expect(host.querySelector("[data-tutorial-dock]")).toBeNull();
 
@@ -1651,7 +1660,6 @@ it.each([
 
 it("shows the day-end tutorial once in the last hour with own Aspect and reads non-zero Barracks output on a fresh realm", async () => {
   const { formatRate } = await import("@bibliothecadao/types");
-  const { OPENING_WORDS } = await import("@/ui/design-system/kit/words");
   const { buildingOutput } = await import("@/ui/shared/lib/building-output");
   const { clearConfirmedTutorial, useOpeningStore } = await import("./opening/opening-store");
   pinChainTicks(350);
@@ -1747,10 +1755,10 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
     expect(dayEndDock?.dataset.tutorialAspect).toBe("1");
     const { OPENING_RULES } = await import("./opening/opening-fixtures");
     expect(dayEndDock?.textContent).toContain(
-      OPENING_WORDS.titles["day-end"]({ ...OPENING_RULES, dayLeftSeconds: 60 }),
+      wordTable.opening.titles["day-end"]({ ...OPENING_RULES, dayLeftSeconds: 60 }),
     );
     expect(dayEndDock?.dataset.tutorialForm).toBe("card");
-    expect(dayEndDock?.textContent).toContain(OPENING_WORDS.lines["day-end"]());
+    expect(dayEndDock?.textContent).toContain(wordTable.opening.lines["day-end"]());
 
     await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Today"]')!.click());
     await vi.waitFor(() => expect(useOpeningStore.getState().confirmed).toBe("day-end"));
@@ -1891,10 +1899,10 @@ it("shows confirmed Season Glory inside the desktop Season button, with a live d
   );
 
   const desktopSeason = () =>
-    host.querySelector<HTMLButtonElement>(`nav[aria-label="Places"] button[aria-label="${SEASON}"]`)!;
+    host.querySelector<HTMLButtonElement>(`nav[aria-label="Places"] button[aria-label="${wordTable.seasonWord}"]`)!;
   expect(desktopSeason().querySelector("[data-glory-value]")?.textContent).toBe(formatShort(1250));
   expect(desktopSeason().querySelector("[data-glory-live]")).toBeNull();
-  expect(desktopSeason().getAttribute("data-tip")).toBe(HUD_GLORY_WORDS.tip(1250));
+  expect(desktopSeason().getAttribute("data-tip")).toBe(wordTable.hudGlory.tip(1250));
 
   const allySlotKey = scenario.store.wireKeyOf("GarrisonSlot", { game_id: 1, structure_id: altarId, slot: 1 })!;
   const allyGuardKey = scenario.store.wireKeyOf("Guard", { game_id: 1, structure_id: altarId, slot: 1 })!;
@@ -1929,7 +1937,7 @@ it("shows confirmed Season Glory inside the desktop Season button, with a live d
     ] as never),
   );
   expect(desktopSeason().querySelector("[data-glory-live]")).not.toBeNull();
-  expect(desktopSeason().getAttribute("data-tip")).toBe(HUD_GLORY_WORDS.earningTip(1250, pay * (60 / interval)));
+  expect(desktopSeason().getAttribute("data-tip")).toBe(wordTable.hudGlory.earningTip(1250, pay * (60 / interval)));
 
   await act(async () => desktopSeason().click());
   expect(host.querySelector(SEASON_PAGE)).not.toBeNull();
@@ -1940,10 +1948,10 @@ it("shows confirmed Season Glory inside the desktop Season button, with a live d
   expect(host.querySelector(".frontier-bar")).not.toBeNull();
   expect(host.querySelector(".frontier-bar [data-glory]")).toBeNull();
   const phoneSeasonTab = host.querySelector<HTMLButtonElement>(
-    `nav[aria-label="Places"] button[aria-label="${SEASON}"]`,
+    `nav[aria-label="Places"] button[aria-label="${wordTable.seasonWord}"]`,
   )!;
   await act(async () => phoneSeasonTab.click());
-  expect(host.querySelector(`section[aria-label="${SEASON_BOARD_WORDS.phoneTitle}"]`)).not.toBeNull();
+  expect(host.querySelector(`section[aria-label="${wordTable.seasonBoard.phoneTitle}"]`)).not.toBeNull();
   expect(host.querySelector("[data-season-board] .ui-table-row[data-own] [data-glory]")?.textContent).toBe("1,250");
 });
 
@@ -1980,12 +1988,12 @@ it("displays held Fragments on the HUD realm card, not in the closed shop's head
 
   const fragmentsButton = host.querySelector<HTMLButtonElement>('[data-store="fragments"] button');
   expect(fragmentsButton).not.toBeNull();
-  expect(fragmentsButton?.getAttribute("aria-label")).toBe(SHOP_WORDS.fragments(15));
+  expect(fragmentsButton?.getAttribute("aria-label")).toBe(wordTable.shop.fragments(15));
   expect(fragmentsButton?.textContent).toContain("15");
 
   await act(async () => fragmentsButton!.click());
-  expect(document.querySelector("[data-shop=closed]")).not.toBeNull();
-  expect(document.querySelector(`[aria-label="${SHOP_WORDS.title}"] .ui-frame__head .ui-chip`)).toBeNull();
+  expect(host.querySelector("[data-kit-sheet] [data-shop=closed]")).not.toBeNull();
+  expect(document.querySelector(`[aria-label="${wordTable.shop.title}"] .ui-frame__head .ui-chip`)).toBeNull();
   expect(document.querySelector(`[data-shop-offer="seal"]`)).toBeNull();
   expect(document.querySelector("[data-offer-buy]")).toBeNull();
 });

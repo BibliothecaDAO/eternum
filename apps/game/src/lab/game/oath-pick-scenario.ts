@@ -12,7 +12,7 @@ import { currentArmy, currentResourceWeight, type NativeFactStore } from "@bibli
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { spireScenario } from "../../testing/frontier/spire-scenario";
 import { wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
-import { fragmentsSpent, holdFragments } from "../../testing/frontier/shop-scenario";
+import { accountItemHeld, fragmentsSpent, holdFragments } from "../../testing/frontier/shop-scenario";
 
 const FRAGMENTS_HELD = 100n;
 
@@ -21,9 +21,11 @@ export function oathPickScenario(
   game = spireScenario(),
   fightOath: number = oaths.POWER,
   category?: TroopType,
+  rerollsHeld = 0,
 ): LabScenario {
   prepareOathArmy(game.store, full, fightOath, category);
   holdFragments(game.store, game.player, FRAGMENTS_HELD);
+  game.store.applyFacts([accountItemHeld(game.player, "OathReroll", rerollsHeld)] as never);
   return {
     ...game,
     answer: (command, chain, now) =>
@@ -122,8 +124,15 @@ function answerReroll(command: LabCommand, chain: NativeFactStore, player: strin
       key: chain.wireKeyOf("ArmyProgress", current)!,
       value: wire(rerollOath(current, expected!, index!, oath)),
     },
-    fragmentsSpent(chain, player, BigInt(nativeFragmentConstants.ITEM_PRICE_OATH_REROLL)),
+    rerollPaid(chain, player),
   ];
+}
+
+function rerollPaid(chain: NativeFactStore, player: string): LabFact {
+  const held = chain.get("AccountItem", { game_id: 1, account: BigInt(player), item_kind: "OathReroll" })?.count ?? 0;
+  return held > 0
+    ? accountItemHeld(player, "OathReroll", held - 1)
+    : fragmentsSpent(chain, player, BigInt(nativeFragmentConstants.ITEM_PRICE_OATH_REROLL));
 }
 
 function answerDeletion(command: LabCommand, chain: NativeFactStore): LabFact[] | null {

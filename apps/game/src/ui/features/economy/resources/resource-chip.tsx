@@ -10,6 +10,7 @@ import { knownAmount } from "@/ui/utils/utils";
 import { configManager, ResourceManager } from "@bibliothecadao/eternum";
 import { ID, ResourcesIds, formatWait, formatAmount, formatRate, resourceName } from "@bibliothecadao/types";
 import { useCallback, useMemo } from "react";
+import { words } from "@/ui/design-system/kit/words";
 
 export const ResourceChip = ({
   resourceId,
@@ -106,7 +107,9 @@ export const ResourceChip = ({
           (ratePerHour || (hasReachedMaxCap && amountProduced > 0n) || timeLeft) && (
             <span className="flex flex-wrap items-center gap-2">
               {ratePerHour && <span className="tabular-nums text-hud-good">{ratePerHour}</span>}
-              {hasReachedMaxCap && amountProduced > 0n && <span className="text-hud-warn">Max</span>}
+              {hasReachedMaxCap && amountProduced > 0n && (
+                <span className="text-hud-warn">{words.resourceTable.max}</span>
+              )}
               {timeLeft && <span className="text-hud-cue">{timeLeft}</span>}
             </span>
           )
@@ -116,11 +119,11 @@ export const ResourceChip = ({
             {canShowProductionShortcut && (
               <HudIconButton
                 icon="production"
-                label="Manage production"
+                label={words.resourceTable.manageProduction}
                 kind="quiet"
                 size="sm"
                 disabled={disableButtons}
-                onMouseEnter={tipOn("Manage Production")}
+                onMouseEnter={tipOn(words.resourceTable.manageProductionTip)}
                 onMouseLeave={tipOff}
                 onClick={(event) => {
                   event.stopPropagation();
@@ -131,8 +134,8 @@ export const ResourceChip = ({
             {showTransfer && (
               <HudIconButton
                 icon="swap"
-                label={`Transfer ${name}`}
-                title="Transfer"
+                label={words.resourceTable.transferResource(name)}
+                title={words.transfer}
                 kind="quiet"
                 size="sm"
                 disabled={disableButtons}

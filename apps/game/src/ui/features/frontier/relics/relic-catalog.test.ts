@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { oathBit } from "@bibliothecadao/eternum";
 import { nativeOathConstants, nativeRuleConstants as rule } from "@bibliothecadao/eternum/game-client";
 
-import { PICK_EFFECT_WORDS, RELIC_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { RELIC_KINDS } from "@/ui/design-system/domain-icon-meaning";
 import { relicCompactStat, relicDuration, relicEffect, relicName, relicSeconds } from "./relic-catalog";
@@ -23,12 +23,12 @@ describe("the relic catalog", () => {
     );
     expect(relicEffect({ kind: "Plunder", rank: 2 }, { staminaPerSecond: 1 / 120 })).toContain("100% → 140%");
     expect(relicEffect({ kind: "StaminaRegen", rank: 3 }, { staminaPerSecond: 1 / 120 })).toBe(
-      `${PICK_EFFECT_WORDS.staminaRegen}: +0.5/min → +0.8/min`,
+      `${words.pickEffect.staminaRegen}: +0.5/min → +0.8/min`,
     );
     expect(relicEffect({ kind: "StaminaRegen", rank: 3 }, { staminaPerSecond: 1 / 20 })).toBe(
-      `${PICK_EFFECT_WORDS.staminaRegen}: +3/min → +4.8/min`,
+      `${words.pickEffect.staminaRegen}: +3/min → +4.8/min`,
     );
-    expect(relicEffect({ kind: "StaminaRegen", rank: 3 }, {})).toBe(`${PICK_EFFECT_WORDS.staminaRegen}: 100% → 160%`);
+    expect(relicEffect({ kind: "StaminaRegen", rank: 3 }, {})).toBe(`${words.pickEffect.staminaRegen}: 100% → 160%`);
     expect(relicEffect({ kind: "Antidote", rank: 3 }, { deepLossPerTick: 100 })).toBe("Deep poison: 100 → 70 (less)");
     expect(
       relicEffect(
@@ -36,8 +36,8 @@ describe("the relic catalog", () => {
         { deepLossPerTick: 50, deepBaseLossPerTick: 100, oaths: oathBit(nativeOathConstants.VITRIOL) },
       ),
     ).toBe("Deep poison: 50 → 0 (less)");
-    expect(relicEffect({ kind: "Antidote", rank: 5 }, {})).toBe(PICK_EFFECT_WORDS.deepPoisonTroops(50));
-    expect(relicCompactStat({ kind: "Antidote", rank: 3 })).toBe(PICK_EFFECT_WORDS.deepPoisonTroops(30));
+    expect(relicEffect({ kind: "Antidote", rank: 5 }, {})).toBe(words.pickEffect.deepPoisonTroops(50));
+    expect(relicCompactStat({ kind: "Antidote", rank: 3 })).toBe(words.pickEffect.deepPoisonTroops(30));
   });
 
   it("works the game's relic seconds a tier: 30 minutes in Season 1, 7.5 at four times the speed", () => {
@@ -51,7 +51,7 @@ describe("the relic catalog", () => {
 
   it("covers all five relic kinds in contract order and never names Far-Eye", () => {
     expect(RELIC_KINDS).toEqual(["Blade", "Ward", "Plunder", "StaminaRegen", "Antidote"]);
-    expect(Object.keys(RELIC_WORDS.kinds)).toEqual([...RELIC_KINDS]);
-    expect(Object.values(RELIC_WORDS.kinds).join(" ")).not.toMatch(/far.?eye/i);
+    expect(Object.keys(words.relic.kinds)).toEqual([...RELIC_KINDS]);
+    expect(Object.values(words.relic.kinds).join(" ")).not.toMatch(/far.?eye/i);
   });
 });

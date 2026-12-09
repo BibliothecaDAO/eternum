@@ -1,11 +1,11 @@
 import { exploreStaminaOf } from "@/lib/army-stamina/explore-stamina";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
+import { words } from "@/ui/design-system/kit/words";
 import {
   computeExploreFoodCosts,
   configManager,
   type GameActions,
   getBalance,
-  getTroopResourceId,
   canPayTroopRaise,
   readTroopRaiseCost,
   realmLearned,
@@ -20,6 +20,7 @@ import {
 import { musterStamina, type OpenArmySlot, openArmySlots } from "@bibliothecadao/eternum/troop-stamina";
 import {
   type Direction,
+  formatExact,
   RESOURCE_PRECISION,
   ResourcesIds,
   TickIds,
@@ -28,6 +29,7 @@ import {
   type TroopTier,
   type TroopType,
   RESOURCE_PRECISION_BIGINT,
+  getTroopResourceId,
 } from "@bibliothecadao/types";
 
 /**
@@ -239,6 +241,12 @@ export interface TroopRange {
   troopsMax: number;
   wheatMax: number;
   max: number;
+  kept?: MarchWheat;
+}
+
+interface MarchWheat {
+  wheat: number;
+  explores: number;
 }
 
 /** The most one army can take: the troops at home, the castle's cap and the wheat, whichever runs out first. */
@@ -251,8 +259,16 @@ const STANDING: March = { alongside: 0, reveals: 0 };
 
 export const troopRange = (troopsMax: number, raise: TroopRaise, march: March): TroopRange => {
   const wheatMax = Math.min(troopsMax, raise.paysFor(STANDING));
-  return { troopsMax, wheatMax, max: Math.min(wheatMax, raise.paysFor(march)) };
+  const max = Math.min(wheatMax, raise.paysFor(march));
+  return max < wheatMax
+    ? { troopsMax, wheatMax, max, kept: wheatKept(raise, march, max) }
+    : { troopsMax, wheatMax, max };
 };
+
+const wheatKept = (raise: TroopRaise, march: March, count: number): MarchWheat => ({
+  wheat: Math.ceil(raise.wheatToGo(count, march) - raise.wheatFor(count)),
+  explores: march.reveals,
+});
 
 /**
  * Where the wheat is what stops the count: the count is at the most and the wheat pays for fewer troops than would go
@@ -260,10 +276,18 @@ export const troopRange = (troopsMax: number, raise: TroopRaise, march: March): 
  * should only see the wheat warning when I deploy the max, not at 0"). A count of 0 is at the most only where the wheat
  * pays for no troop, the one 0 the wheat explains (owner, the same day).
  */
-export const wheatStopsAt = (range: TroopRange, count: number): { troops: number; of: number } | undefined =>
+export const wheatStopsAt = (
+  range: TroopRange,
+  count: number,
+): { troops: number; of: number; kept?: MarchWheat } | undefined =>
   (count === range.max || count === range.wheatMax) && count < range.troopsMax
-    ? { troops: count, of: range.troopsMax }
+    ? { troops: count, of: range.troopsMax, ...(count === range.max && range.kept && { kept: range.kept }) }
     : undefined;
+
+export const wheatStopLine = ({ troops, of, kept }: NonNullable<ReturnType<typeof wheatStopsAt>>) =>
+  kept && kept.explores > 0
+    ? words.maxKeepsWheat(formatExact(kept.wheat), kept.explores)
+    : words.wheatForOnly(formatExact(troops), formatExact(of));
 
 /** The army a count makes: the whole troops that go and what they cost in wheat. */
 export const previewDeploy = (

@@ -1,8 +1,8 @@
-import { UNKNOWN } from "@bibliothecadao/types";
+import { sharedWords } from "@bibliothecadao/types";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 
 import { TONE_STROKE, TONE_TEXT, type Tone } from "./tone";
-import { DAY } from "./words";
+import { words } from "./words";
 
 const RADIUS = 15;
 const LENGTH = 2 * Math.PI * RADIUS;
@@ -25,7 +25,7 @@ export const DayDial = ({
   return (
     <span
       role="img"
-      aria-label={day === undefined ? DAY : `${DAY} ${day}`}
+      aria-label={day === undefined ? words.day : `${words.day} ${day}`}
       className={cn("relative inline-flex size-10 shrink-0 items-center justify-center", TONE_TEXT[tone])}
     >
       <svg viewBox="0 0 40 40" className="absolute inset-0 -rotate-90" aria-hidden>
@@ -43,7 +43,7 @@ export const DayDial = ({
         />
       </svg>
       <span aria-hidden className="relative text-sm tabular-nums">
-        {day ?? UNKNOWN}
+        {day ?? sharedWords.unknown}
       </span>
     </span>
   );

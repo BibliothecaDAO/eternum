@@ -10,6 +10,7 @@ import { useArrivalsByStructure } from "@/hooks/helpers/use-resource-arrivals";
 import { ResourcesIds, Structure, formatWait } from "@bibliothecadao/types";
 
 import { memo, useMemo } from "react";
+import { words } from "@/ui/design-system/kit/words";
 
 type ArrivalSummaryResource = {
   resourceId: ResourcesIds;
@@ -85,8 +86,8 @@ export const StructureArrivals = memo(({ structure, now: nowOverride }: { struct
       collapsible={false}
       cue={
         <span className="flex items-center gap-2">
-          {readyCount > 0 && <HudChip tone="good">{readyCount} ready</HudChip>}
-          {pendingCount > 0 && <HudChip>{pendingCount} pending</HudChip>}
+          {readyCount > 0 && <HudChip tone="good">{words.resourceTable.ready(readyCount)}</HudChip>}
+          {pendingCount > 0 && <HudChip>{words.resourceTable.pending(pendingCount)}</HudChip>}
         </span>
       }
     >
@@ -98,7 +99,7 @@ export const StructureArrivals = memo(({ structure, now: nowOverride }: { struct
               summary.isReady ? (
                 <span className="flex w-24 items-center gap-1.5 text-hud-label text-hud-good">
                   <SemanticIcon name="refresh" size={12} className="animate-spin" />
-                  Claiming
+                  {words.resourceTable.claiming}
                 </span>
               ) : (
                 <span className="flex w-24 items-center gap-1.5 text-hud-label tabular-nums text-hud-muted">

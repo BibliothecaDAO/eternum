@@ -1,4 +1,4 @@
-import { ARMY, staminaReading, startsOn } from "@/ui/design-system/kit/words";
+import { words as wordTable } from "@/ui/design-system/kit/words";
 
 import type { SlotStart } from "./deploy-plan";
 
@@ -8,7 +8,7 @@ import type { SlotStart } from "./deploy-plan";
  */
 const slotStartLine = (slot: SlotStart): string | undefined =>
   slot.start &&
-  `${startsOn(`${ARMY} ${slot.number}`, staminaReading(slot.start.current, slot.start.max), !slot.inherited)}.`;
+  `${wordTable.startsOn(`${wordTable.army} ${slot.number}`, wordTable.staminaReading(slot.start.current, slot.start.max), !slot.inherited)}.`;
 
 export const slotStart = (slot: SlotStart) => {
   const words = slotStartLine(slot);

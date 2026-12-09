@@ -5,7 +5,7 @@ import { useGame } from "@/hooks/context/game-context";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
-import { RELIC_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import { playOnApplied } from "@/audio/sound-cues";
 
@@ -35,13 +35,13 @@ export const ArmyFillRelics = ({ explorerId, ethereal }: { explorerId: number; e
       }),
     )
       .then(playOnApplied("relic.chest"))
-      .catch((error: unknown) => toast.failed(error, RELIC_WORDS.fillFailed));
+      .catch((error: unknown) => toast.failed(error, words.relic.fillFailed));
   return (
     <HeldItemButton
       item="FillRelics"
       press={press}
       disabled={switching || filling}
-      busy={filling ? RELIC_WORDS.filling : undefined}
+      busy={filling ? words.relic.filling : undefined}
       onUse={fill}
       onShop={() => openShop?.()}
     />

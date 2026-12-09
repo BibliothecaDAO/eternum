@@ -71,7 +71,7 @@ const resolveCurrentTaskLabel = ({
   const activeTask = currentTask
     ? tasks.find((task) => task.id === currentTask)
     : tasks.find((task) => task.status === "running");
-  return activeTask?.label ?? currentTask ?? phase;
+  return activeTask?.debugName ?? currentTask ?? phase;
 };
 
 const GameRoute = () => {
@@ -113,7 +113,6 @@ const GameRoute = () => {
         <PlayRouteDoorway
           phase={phase}
           audience={state.resolvedRequest?.entryMode === "spectator" ? "spectator" : "player"}
-          setup={hasGameContext ? setupResult : null}
           accountError={reconnectError}
           ended={state.error instanceof GameFinalizedError}
           refused={refusalOf(state.error)}

@@ -2,6 +2,7 @@ import { formatPercent, formatExact } from "@bibliothecadao/types";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { HudMeter } from "@/ui/design-system/kit/hud-elements";
 import { survivalOf, type SideOutcome } from "../battle-outcome";
+import { words } from "@/ui/design-system/kit/words";
 
 interface OutcomeStripProps {
   side: SideOutcome;
@@ -22,22 +23,22 @@ export const OutcomeStrip = ({ side, total, staminaBefore, staminaAfter }: Outco
   return (
     <div className="mt-3 flex flex-col gap-2 border-t border-hud-divider pt-3">
       <div className="flex items-center justify-between">
-        <span className="text-hud-label text-hud-muted">Losses</span>
+        <span className="text-hud-label text-hud-muted">{words.battleLab.losses}</span>
         <span className="text-hud-strong text-hud-bad">
           −{formatExact(side.losses)}{" "}
           <span className="text-hud-label text-hud-cue">({percentOf(total)(side.losses)})</span>
         </span>
       </div>
       <div className="flex items-center justify-between">
-        <span className="text-hud-label text-hud-muted">After</span>
+        <span className="text-hud-label text-hud-muted">{words.battleLab.after}</span>
         <span className={cn("text-hud-strong", eliminated && "text-hud-bad")}>
           {formatExact(side.remaining)}{" "}
           <span className="text-hud-label text-hud-cue">/ {formatExact(Math.max(0, total))}</span>
         </span>
       </div>
-      <HudMeter share={ratio} tone={barTone} label="Troops after the fight" />
+      <HudMeter share={ratio} tone={barTone} label={words.battleLab.troopsAfter} />
       <div className="flex items-center justify-between">
-        <span className="text-hud-label text-hud-muted">Stamina</span>
+        <span className="text-hud-label text-hud-muted">{words.battleLab.stamina}</span>
         <span className="text-hud-strong">
           {Math.round(staminaBefore)} <span className="text-hud-label text-hud-cue">→</span>{" "}
           {Math.round(Math.max(0, staminaAfter))}

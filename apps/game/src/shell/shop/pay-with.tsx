@@ -4,7 +4,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { AppNotice } from "@/ui/design-system/kit/app-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { shortAddress } from "@/ui/design-system/kit/address";
-import { FRAGMENTS_PAGE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { Loading } from "../loading";
 import { PayTokenPicker } from "./external-pay-tokens";
@@ -43,7 +43,7 @@ export const PayWith = ({
   const tokens = payTokensFor(quote);
   const [chosen, setChosen] = useState<PayToken["key"] | null>(null);
   const reading = useTokenPayments(tokens, quote, payer, passkey, chosen);
-  if (reading.pending) return <AppNotice line={FRAGMENTS_PAGE_WORDS.pricingTokens} />;
+  if (reading.pending) return <AppNotice line={words.fragmentsPage.pricingTokens} />;
   const paying = reading.paying;
   const options = reading.options.map((option) => ({
     ...option,
@@ -52,7 +52,7 @@ export const PayWith = ({
   }));
   return (
     <div className="flex flex-col gap-3">
-      <span className="text-app-label text-app-muted">{FRAGMENTS_PAGE_WORDS.payFrom(shortAddress(payer))}</span>
+      <span className="text-app-label text-app-muted">{words.fragmentsPage.payFrom(shortAddress(payer))}</span>
       <PayTokenPicker
         tokens={options}
         chosenKey={paying?.key ?? ""}
@@ -64,7 +64,7 @@ export const PayWith = ({
             : costOf(token, token.key === paying?.key && reading.payment ? reading.payment.cost : estimate)
         }
         detailOf={({ token, held }) =>
-          held === undefined ? undefined : FRAGMENTS_PAGE_WORDS.holds(unitsOf(held, token))
+          held === undefined ? undefined : words.fragmentsPage.holds(unitsOf(held, token))
         }
         onChoose={({ key }) => setChosen(key)}
       />
@@ -74,7 +74,7 @@ export const PayWith = ({
       {!paying && !reading.failure && (
         <AppNotice
           tone="warn"
-          line={FRAGMENTS_PAGE_WORDS.tooLittle(
+          line={words.fragmentsPage.tooLittle(
             cents,
             tokens.map(({ symbol }) => symbol),
           )}
@@ -111,16 +111,16 @@ const ChosenPayment = ({
 }) => {
   if (reading.paymentError)
     return <ServiceFailure service="market" error={reading.paymentError} retry={reading.retry} />;
-  if (!reading.payment) return <AppNotice line={FRAGMENTS_PAGE_WORDS.pricingTokens} />;
+  if (!reading.payment) return <AppNotice line={words.fragmentsPage.pricingTokens} />;
   if (reading.payingHeld < reading.payment.most)
-    return <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.tooLittle(cents, [token.symbol])} />;
+    return <AppNotice tone="warn" line={words.fragmentsPage.tooLittle(cents, [token.symbol])} />;
   return (
     <Suspense fallback={<Loading />}>
       <WalletSign
         key={token.key}
         owner={payer}
         calls={reading.payment.calls}
-        action={FRAGMENTS_PAGE_WORDS.payIn(cents, token.symbol)}
+        action={words.fragmentsPage.payIn(cents, token.symbol)}
         lordsBought={reading.payment.lordsBought}
         onAsking={onAsking}
         onSent={onSent}
@@ -195,7 +195,7 @@ const isAffordable = (option: TokenOption): option is TokenOption & { held: bigi
 
 const costOf = (token: PayToken, cost: bigint) =>
   token.key === "lords"
-    ? FRAGMENTS_PAGE_WORDS.lordsCost(lordsCentsTextOf(cost, "up"))
-    : FRAGMENTS_PAGE_WORDS.tokenCost(unitsOf(cost, token), token.symbol);
+    ? words.fragmentsPage.lordsCost(lordsCentsTextOf(cost, "up"))
+    : words.fragmentsPage.tokenCost(unitsOf(cost, token), token.symbol);
 
 const unitsOf = (amount: bigint, token: PayToken) => Number(amount) / 10 ** token.decimals;

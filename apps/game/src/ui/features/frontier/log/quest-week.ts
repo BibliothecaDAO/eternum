@@ -3,14 +3,14 @@ import { questCatalog } from "@bibliothecadao/types";
 
 import { dayQuestFace } from "../day/day-quest-face";
 import type { DayQuestFace } from "../day/quest-dock-view";
+import type { QuestStanding } from "../day/quest-standing";
 
-/** One day of the quest week: its quest, whether it has passed, is today or is ahead, and whether its reward was taken. */
 export interface WeekDay {
   /** The day as the player counts it, from 1. */
   day: number;
   quest: DayQuestFace;
   when: "past" | "today" | "ahead";
-  collected: boolean;
+  standing: QuestStanding;
 }
 
 /** The seven quests of the week today falls in (the draw is the game's, the same for every realm of the game). */
@@ -19,6 +19,7 @@ export function readQuestWeek(
   game_id: number,
   home: number | bigint,
   todayIndex: number,
+  todayStanding: QuestStanding,
 ): WeekDay[] {
   const { seed } = store.require("GameRegistry", { game_id });
   return questWeek(seed, todayIndex).map(({ day, quest }) => {
@@ -28,7 +29,12 @@ export function readQuestWeek(
       day: day + 1,
       quest: dayQuestFace(id),
       when: day < todayIndex ? "past" : day === todayIndex ? "today" : "ahead",
-      collected: store.get("LaborGrant", { game_id, home: safeInteger(home), day }) !== undefined,
+      standing:
+        day === todayIndex
+          ? todayStanding
+          : store.get("LaborGrant", { game_id, home: safeInteger(home), day }) !== undefined
+            ? "collected"
+            : "running",
     };
   });
 }

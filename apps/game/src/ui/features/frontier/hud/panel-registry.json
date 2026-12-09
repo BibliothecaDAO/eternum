@@ -32,10 +32,10 @@
     "dev": { "action": "open-place", "target": "Research" }
   },
   "shop": {
-    "label": "Shop Sheet",
+    "label": "Shop",
     "category": "hud-surface",
     "viewports": ["desktop", "phone"],
-    "selector": "[data-kit-sheet][aria-label='Shop']",
+    "selector": "section[data-kit-frame][aria-label='Shop'], [data-kit-sheet][aria-label='Shop']",
     "local": { "kind": "lab-game", "scenario": "shop", "action": "open-shop" },
     "dev": { "action": "open-shop" }
   },

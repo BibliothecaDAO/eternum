@@ -18,14 +18,14 @@ vi.mock("@bibliothecadao/eternum/game-client", async (original) => ({
 
 import { TransactionNoAnswerError } from "@bibliothecadao/eternum/game-client";
 import { TransactionNotSentError } from "@bibliothecadao/provider";
-import { REVERT_WORDS } from "@bibliothecadao/types";
+import { sharedWords } from "@bibliothecadao/types";
 
 import { ActionNotAppliedError, untilApplied, untilSettled } from "./action-outcome";
 
 const CHAIN_REASON = "stamina 4 < 20";
 const refusedFor = (reason: string) => ({
   name: "ActionNotAppliedError",
-  message: REVERT_WORDS.refused,
+  message: sharedWords.revert.refused,
   rawRevertReason: reason,
 });
 

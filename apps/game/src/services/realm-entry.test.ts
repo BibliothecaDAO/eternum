@@ -1,4 +1,4 @@
-import { HOME_STEP_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { readHeldRealms, registerHomeSource } from "./realm-entry";
@@ -38,7 +38,7 @@ it("asks again rather than reading an unavailable answer as no Realm", async () 
 it("distinguishes settlement_not_open from settlement_closed when registering a home source", async () => {
   const game = { chainId: "0x1", gameId: 3 };
   vi.stubGlobal("fetch", async () => Response.json({ error: "settlement_not_open" }, { status: 409 }));
-  await expect(registerHomeSource(game, 4786)).rejects.toThrow(HOME_STEP_WORDS.settlementNotOpen);
+  await expect(registerHomeSource(game, 4786)).rejects.toThrow(words.homeStep.settlementNotOpen);
 
   vi.stubGlobal("fetch", async () => Response.json({ error: "settlement_closed" }, { status: 409 }));
   await expect(registerHomeSource(game, 4786)).rejects.toThrow("This game's settlement is closed.");

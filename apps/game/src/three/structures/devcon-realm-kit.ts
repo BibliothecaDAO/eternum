@@ -13,7 +13,7 @@ import {
 } from "three";
 import { type Material, Mesh } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { COSMETICS_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { createProcgenGiltMaterial } from "./procgen-masonry-material";
 import {
   cutStoneBlock,
@@ -34,8 +34,8 @@ export type DevconRealmVariant = (typeof DEVCON_REALM_VARIANTS)[number];
 const DEVCON_REALM_KIT_PREFIX = "procedural:devcon-realm:";
 
 const DEVCON_SKIN_NAMES = {
-  devcon: COSMETICS_WORDS.devcon,
-  golden: COSMETICS_WORDS.goldenDevcon,
+  devcon: words.cosmetics.devcon,
+  golden: words.cosmetics.goldenDevcon,
 } as const satisfies Record<DevconRealmVariant, string>;
 
 interface DevconPalette {

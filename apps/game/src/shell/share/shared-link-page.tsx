@@ -9,7 +9,7 @@ import { Icon } from "@/ui/design-system/icon";
 import { AGE_LOCKUP, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { AppButton, AppNotice, AppSkeleton } from "@/ui/design-system/kit/app-elements";
 import { AppCountdownChip } from "@/ui/design-system/kit/clock-chip";
-import { ASPECT_STEP_WORDS, SHARED_LINK_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { useSeasonCalendar } from "../season-calendar";
 import { keepOpenedShareCode, useClaimCarriedShareCode } from "./own-shares";
@@ -46,7 +46,7 @@ export const SharedLinkPage = () => {
   const calendar = useSeasonCalendar();
   const now = useWallClockSeconds();
   const opening = calendar.data ? seasonOpening(calendar.data.phases, now) : null;
-  const notice = !valid || opened.isError ? <AppNotice tone="warn" line={SHARED_LINK_WORDS.unknown} /> : undefined;
+  const notice = !valid || opened.isError ? <AppNotice tone="warn" line={words.sharedLink.unknown} /> : undefined;
   const shared = opened.data;
   const verb =
     status === "loading" || calendar.isPending ? (
@@ -63,14 +63,12 @@ export const SharedLinkPage = () => {
         <InviteCard invite={shared} />
       ) : (
         shared && (
-          <h1 className="text-app-title text-app-ink">
-            {SHARED_LINK_WORDS.title(shared.name, sharedMomentOf(shared))}
-          </h1>
+          <h1 className="text-app-title text-app-ink">{words.sharedLink.title(shared.name, sharedMomentOf(shared))}</h1>
         )
       )}
       {opening && <AppCountdownChip prefix="starts" at={opening.startsAt} now={now} />}
       <p className="text-app-body text-app-muted">
-        {shared?.kind === "aspect" ? <InviteLine invite={shared} /> : SHARED_LINK_WORDS.pitch}
+        {shared?.kind === "aspect" ? <InviteLine invite={shared} /> : words.sharedLink.pitch}
       </p>
     </StageFrame>
   );
@@ -79,8 +77,8 @@ export const SharedLinkPage = () => {
 const InviteCard = ({ invite }: { invite: Invite }) =>
   invite.moment == null ? (
     <section data-shared-invite className="app-well flex w-full flex-col gap-1 p-4 text-left">
-      <h1 className="text-app-title text-app-ink">{SHARED_LINK_WORDS.invites(invite.name)}</h1>
-      {invite.moment === null && <span className="text-app-label text-app-muted">{SHARED_LINK_WORDS.pickAspect}</span>}
+      <h1 className="text-app-title text-app-ink">{words.sharedLink.invites(invite.name)}</h1>
+      {invite.moment === null && <span className="text-app-label text-app-muted">{words.sharedLink.pickAspect}</span>}
     </section>
   ) : (
     <AspectInviteCard invite={invite} aspect={catalogAspectId(invite.moment)} />
@@ -92,8 +90,8 @@ const AspectInviteCard = ({ invite, aspect }: { invite: Invite; aspect: AspectId
     <section data-shared-invite className="app-well flex w-full items-center gap-3 p-4 text-left">
       <AspectMark aspect={aspect} size={64} decorative />
       <span className="flex min-w-0 flex-col gap-1">
-        <span className="text-app-label text-app-muted">{SHARED_LINK_WORDS.invites(invite.name)}</span>
-        <h1 className="text-app-title text-app-ink">{ASPECT_STEP_WORDS.join(aspectName(aspect))}</h1>
+        <span className="text-app-label text-app-muted">{words.sharedLink.invites(invite.name)}</span>
+        <h1 className="text-app-title text-app-ink">{words.aspectStep.join(aspectName(aspect))}</h1>
         <span className="flex items-center gap-1.5">
           {aspectOrders.map(({ orderId }) => (
             <Icon key={orderId} name={orderMeaning(orderId)} size={20} />
@@ -101,8 +99,8 @@ const AspectInviteCard = ({ invite, aspect }: { invite: Invite; aspect: AspectId
         </span>
         <span className="text-app-label text-app-muted">
           {[
-            ...(invite.members === null ? [] : [ASPECT_STEP_WORDS.members(invite.members)]),
-            SHARED_LINK_WORDS.orders(aspectOrders.map(({ orderName }) => orderName)),
+            ...(invite.members === null ? [] : [words.aspectStep.members(invite.members)]),
+            words.sharedLink.orders(aspectOrders.map(({ orderName }) => orderName)),
           ].join(" · ")}
         </span>
       </span>
@@ -114,8 +112,8 @@ const InviteLine = ({ invite }: { invite: Invite }) => {
   const order = orders.find(({ orderId }) => orderId === invite.order);
   return (
     <>
-      {SHARED_LINK_WORDS.allies}
-      {order && <> {SHARED_LINK_WORDS.plays(invite.name, order.fullOrderName)}</>}
+      {words.sharedLink.allies}
+      {order && <> {words.sharedLink.plays(invite.name, order.fullOrderName)}</>}
     </>
   );
 };
@@ -123,7 +121,7 @@ const InviteLine = ({ invite }: { invite: Invite }) => {
 const StartAdventure = () => (
   <div className="flex justify-center">
     <AppButton kind="primary" size="lg" icon="play" step to="/">
-      {SHARED_LINK_WORDS.play}
+      {words.sharedLink.play}
     </AppButton>
   </div>
 );

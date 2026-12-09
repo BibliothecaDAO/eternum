@@ -1,5 +1,5 @@
 import { buildStoryEventPresentation } from "@bibliothecadao/eternum";
-import { GUARD_SLOT_NAMES, GuardSlot } from "@bibliothecadao/types";
+import { GuardSlot, sharedWords } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 import { toJsonValue } from "../model-registry";
 import { manifest, raw, schema, setup, storyTag } from "./fixtures";
@@ -57,7 +57,7 @@ describe("compiled native story descriptors", () => {
           });
           const told = renderedStory("GuardAddStory", payload);
           expect(told).toContain(`${categoryName} ${tierName}`);
-          expect(told).toContain(GUARD_SLOT_NAMES[GuardSlot[slotName as keyof typeof GuardSlot]]);
+          expect(told).toContain(sharedWords.guardSlotNames[GuardSlot[slotName as keyof typeof GuardSlot]]);
           expect(told).not.toMatch(new RegExp(`\\b${slotName}\\b`));
         });
       }

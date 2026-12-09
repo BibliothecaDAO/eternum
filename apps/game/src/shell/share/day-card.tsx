@@ -11,7 +11,7 @@ import { Icon } from "@/ui/design-system/icon";
 import { AGE_LOCKUP, iconDefinition, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { HudAspectName } from "@/ui/design-system/kit/hud-elements";
 import { paintingFile } from "@/ui/design-system/kit/paintings";
-import { DAY, DAY_SHARE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { dayTotalCells, type DayTotals } from "@/ui/features/frontier/log/day-totals";
 import { dayBestMoment, type DayBest, type DayMark, rankMove } from "@/ui/features/frontier/rollover/day-share";
 import { CARD_CUTS, type CardCut } from "@/utils/card-image";
@@ -62,7 +62,7 @@ export const DayCard = ({
     </div>
     <div className="day-card__foot">
       <img className="day-card__lockup" src={AGE_LOCKUP.frontier} alt={ageOf("frontier").name} />
-      <span>{DAY_SHARE_WORDS.playFree}</span>
+      <span>{words.dayShare.playFree}</span>
       <span>{window.location.host}</span>
     </div>
   </div>
@@ -95,11 +95,11 @@ const Player = ({ shared }: { shared: SharedDay }) => {
         {name}
       </HudAspectName>
       <span className="day-card__realm">{shared.realm.name}</span>
-      <b className="season-card__big day-card__day">{`${DAY} ${shared.day}`}</b>
+      <b className="season-card__big day-card__day">{`${words.day} ${shared.day}`}</b>
       {shared.rank && (
         <span className="season-card__prize">
           <Icon name="victory" size={30} />
-          {[`#${formatAmount(shared.rank.to)}`, rankMove(shared.rank), DAY_SHARE_WORDS.rank].filter(Boolean).join(" ")}
+          {[`#${formatAmount(shared.rank.to)}`, rankMove(shared.rank), words.dayShare.rank].filter(Boolean).join(" ")}
         </span>
       )}
     </div>

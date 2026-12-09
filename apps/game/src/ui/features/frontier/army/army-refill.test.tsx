@@ -13,7 +13,7 @@ vi.mock("@/sync/action-outcome", async (original) => ({
 import { configManager, type FragmentSpendCommand } from "@bibliothecadao/eternum";
 import { nativeReleaseConstants } from "../../../../../../../contracts/l3/world-native/schema/client.gen";
 import { GameProvider } from "@/hooks/context/game-context";
-import { SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import type { DockArmy } from "../hud/dock-armies";
 import { sellingFragments } from "../../../../testing/frontier/fragments-fixture";
 import { ShopOpener } from "../shop/shop-sheet";
@@ -81,7 +81,7 @@ const render = (
 it("uses one held Stamina Refill in a single tap with a compact kit button", async () => {
   const { useItem } = render(3, army());
   const button = host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill][data-held-item-press=use]");
-  expect(button?.textContent).toBe(SHOP_WORDS.itemShort("StaminaRefill", 3));
+  expect(button?.textContent).toBe(words.shop.itemShort("StaminaRefill", 3));
   expect(button?.disabled).toBe(false);
   await act(async () => button!.click());
   expect(useItem).toHaveBeenCalledOnce();
@@ -92,7 +92,7 @@ it("shows Refill ×0 when none is held, and its press opens the shop instead of 
   const { useItem, openShop } = render(0, army());
   expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=use]")).toBeNull();
   const zero = host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill][data-held-item-press=shop]");
-  expect(zero?.textContent).toBe(SHOP_WORDS.itemShort("StaminaRefill", 0));
+  expect(zero?.textContent).toBe(words.shop.itemShort("StaminaRefill", 0));
   await act(async () => zero!.click());
   expect(openShop).toHaveBeenCalledOnce();
   expect(useItem).not.toHaveBeenCalled();

@@ -4,7 +4,7 @@ import type { IdentitySessionStatus } from "@/hooks/context/identity-session";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { Icon } from "@/ui/design-system/icon";
 import { HudAspectName, HudChip, HudPage, HudPill } from "@/ui/design-system/kit/hud-elements";
-import { CHAT, CHAT_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import type { AspectId } from "@bibliothecadao/types";
 
 import { useChatPeople } from "@/ui/features/social/realtime-chat/hooks/use-chat-people";
@@ -24,8 +24,6 @@ const historyState = (
       ? "answered"
       : "loading";
 
-const CHAT_UNAVAILABLE = "Chat unavailable";
-
 const chatStripLine = ({
   identityStatus,
   connection,
@@ -41,10 +39,10 @@ const chatStripLine = ({
 }): ReactNode => {
   if (identityStatus === "loading")
     return <span data-state="unknown" aria-busy="true" className="ui-skeleton block w-28" />;
-  if (identityStatus === "anonymous") return CHAT_WORDS.signInToChat;
+  if (identityStatus === "anonymous") return words.chat.signInToChat;
   if (last) return last;
-  if (connection === "error" || history === "failed" || roomUnavailable) return CHAT_UNAVAILABLE;
-  return history === "answered" ? CHAT_WORDS.noMessages : "Loading chat…";
+  if (connection === "error" || history === "failed" || roomUnavailable) return words.chat.unavailable;
+  return history === "answered" ? words.chat.noMessages : words.chat.loadingChat;
 };
 
 export const useChatStrip = ({
@@ -122,7 +120,7 @@ export function ChatDock({
     <div className={cn("flex flex-col gap-2", open ? "min-h-hud-chat-least" : "shrink-0", className)}>
       {open && (
         <div ref={pane} data-chat-pane className="pointer-events-auto flex h-hud-chat-pane min-h-0 flex-col">
-          <HudPage label={CHAT} icon="chat" onClose={() => onOpenChange(false)} bodyClassName="gap-0 p-0">
+          <HudPage label={words.chatWord} icon="chat" onClose={() => onOpenChange(false)} bodyClassName="gap-0 p-0">
             {children}
           </HudPage>
         </div>

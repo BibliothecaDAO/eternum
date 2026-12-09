@@ -20,7 +20,8 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { readFactView } from "@/sync/fact-views";
 import { LeftColumn } from "./desktop-hud";
-import { OUT_OF_GAME, outOfGameView } from "./out-of-game";
+import { outOfGameView } from "./out-of-game";
+import { words } from "@/ui/design-system/kit/words";
 
 const PLAYER = ContractAddress("0x111");
 const RIVAL = "0x222";
@@ -126,10 +127,10 @@ describe("the desktop column", () => {
     expect(host.textContent).toBe("Holdings list");
 
     act(() => takeRealm(store));
-    expect(host.textContent).toBe(`${OUT_OF_GAME}Holdings list`);
+    expect(host.textContent).toBe(`${words.outOfGame}Holdings list`);
 
     act(() => useUIStore.setState({ isSpectating: true }));
-    expect(host.textContent).toBe(OUT_OF_GAME);
+    expect(host.textContent).toBe(words.outOfGame);
   });
 
   it("says nothing of it to a spectator who never entered", () => {

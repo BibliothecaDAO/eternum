@@ -7,6 +7,7 @@ import { useEmpireSuggestions } from "./use-empire-suggestions";
 import { isOrderSuggestion, useSuggestionActions } from "./use-suggestion-actions";
 import { useRealmLevelUp } from "@/ui/modules/entity-details/hooks/use-realm-level-up";
 import type { EmpireSuggestion } from "./use-empire-suggestions";
+import { words } from "@/ui/design-system/kit/words";
 
 export function SuggestionsPanel({ selectedId }: { selectedId: string }) {
   const suggestions = useEmpireSuggestions();
@@ -22,8 +23,8 @@ export function SuggestionsPanel({ selectedId }: { selectedId: string }) {
   }, [ordersAllowed]);
   if (!ordersAllowed) return null;
   return (
-    <section className="w-[360px] max-w-full space-y-2 p-3" aria-label="Suggested actions">
-      <h2 className="border-b border-gold/25 pb-2 text-sm font-semibold">Suggested actions</h2>
+    <section className="w-[360px] max-w-full space-y-2 p-3" aria-label={words.structurePanel.suggestedActions}>
+      <h2 className="border-b border-gold/25 pb-2 text-sm font-semibold">{words.structurePanel.suggestedActions}</h2>
       {refusal && (
         <p role="status" className="text-sm font-semibold text-gold">
           {refusal}
@@ -44,7 +45,7 @@ export function SuggestionsPanel({ selectedId }: { selectedId: string }) {
           )}
         </div>
       ))}
-      {suggestions.length === 0 && <p className="text-xs">No suggested actions right now.</p>}
+      {suggestions.length === 0 && <p className="text-xs">{words.structurePanel.noSuggestions}</p>}
     </section>
   );
 }

@@ -59,6 +59,7 @@ AREAS = {
         "apps/game/**",
         # The Android app's package and signing keys, from which the client's build writes its Digital Asset Links.
         "apps/android/twa-manifest.json",
+        "apps/realms/server/fixtures/layerswap-swaps.json",
         # The other surfaces the brand check (apps/game/src/brand/brand.test.ts) reads, and what the docs config reads.
         "README.md",
         # The client artifact emits its documentation export from the current pages and renderer.
@@ -198,6 +199,8 @@ AREAS = {
         "apps/realms/server/news-email-link.ts",
         # The Cloudflare deploy names every chat object to the identity Worker by these classes (deploy/first/publish.ts).
         "apps/realms/server/chat/chat-objects.ts",
+        "apps/realms/server/layerswap.ts",
+        "apps/realms/server/paymaster.ts",
         "deploy/release/**",
         "deploy/shard/**",
         "scripts/generate-realm-metadata.py"
@@ -229,6 +232,8 @@ AREAS = {
         "apps/realms/server/news-email-link.ts",
         # The Cloudflare deploy names every chat object to the identity Worker by these classes (deploy/first/publish.ts).
         "apps/realms/server/chat/chat-objects.ts",
+        "apps/realms/server/layerswap.ts",
+        "apps/realms/server/paymaster.ts",
         # The release files this area reads: the release id (deploy/first) and the shard settings (deploy/athanor).
         "deploy/release/native-release.ts",
         "deploy/release/*.json",
@@ -330,6 +335,7 @@ AREAS = {
         "apps/game/src/ui/features/frontier/day/day-bane-face.ts",
         "apps/game/src/ui/features/frontier/pick-effect-format.ts",
         "apps/game/src/ui/features/frontier/relics/relic-catalog.ts",
+        "apps/game/src/ui/modules/identity/starknet-wallets.ts",
         "apps/game/src/services/home-claim-rules.ts",
         "apps/game/src/shell/generated/patch-notes.ts",
         "apps/game/src/shell/news/patch-note.ts"

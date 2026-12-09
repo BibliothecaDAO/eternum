@@ -1,4 +1,4 @@
-import { SIGN_IN_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 import { SIGN_IN_CODE_LENGTH, type SocialProvider } from "@realms-world/identity";
 import { useState } from "react";
@@ -46,28 +46,28 @@ export const HandoffStep = ({
     <div className="flex flex-col items-center gap-5 pt-2">
       <p className="flex items-center gap-3 text-app-body text-app-muted">
         <SemanticIcon name={SIGN_IN_PROVIDER_MARKS[provider]} size={28} />
-        {SIGN_IN_WORDS.handoff(provider)}
+        {words.signIn.handoff(provider)}
       </p>
       <AppCode
-        label={SIGN_IN_WORDS.handoffCode(provider)}
+        label={words.signIn.handoffCode(provider)}
         code={code}
         length={SIGN_IN_CODE_LENGTH}
         refused={error !== null}
         disabled={checking}
         onType={type}
       />
-      {checking && <p className="text-app-strong text-app-muted">{SIGN_IN_WORDS.checking}</p>}
+      {checking && <p className="text-app-strong text-app-muted">{words.signIn.checking}</p>}
       <AppButton
         kind="secondary"
         icon={SIGN_IN_PROVIDER_MARKS[provider]}
         onClick={onRetry}
-        busy={preparing ? SIGN_IN_WORDS.preparing : undefined}
+        busy={preparing ? words.signIn.preparing : undefined}
       >
-        {SIGN_IN_WORDS.tryAgain(provider)}
+        {words.signIn.tryAgain(provider)}
       </AppButton>
       {onBrowser && (
         <AppButton kind="secondary" icon="external-link" onClick={onBrowser}>
-          {SIGN_IN_WORDS.continueInBrowser}
+          {words.signIn.continueInBrowser}
         </AppButton>
       )}
       <FailureLine line={error} />

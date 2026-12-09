@@ -38,6 +38,7 @@
   // found one true (a frame's timestamp is when it began, which a busy frame's callbacks run well after).
   let watches = [];
   let drawsThisFrame = 0;
+  let lastDrawnAt = null;
   let verticesThisFrame = 0;
   let callbackMsThisFrame = 0;
   let gpuFrame = null;
@@ -438,6 +439,7 @@
     push(state.callbackMs, callbackMsThisFrame);
     push(state.gpuDoneMs, gpuFrame);
     push(state.draws, drawsThisFrame);
+    if (drawsThisFrame > 0) lastDrawnAt = performance.now();
     push(state.vertices, verticesThisFrame);
     push(state.gpu, gpuThisFrame);
     // The scene the renderer drew last; read here, it is the previous frame's, one frame late at a change.
@@ -681,6 +683,7 @@
   };
 
   window.__playtest = {
+    drawnMsAgo: () => (lastDrawnAt === null ? null : Math.round(performance.now() - lastDrawnAt)),
     /** A step boundary; the runner collects through DevTools before each retained-heap measurement. */
     step(name) {
       const step = { heapBytes: usedHeapBytes(), name, t: performance.now() };

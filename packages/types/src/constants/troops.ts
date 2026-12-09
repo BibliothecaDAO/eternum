@@ -18,10 +18,3 @@ export const DISPLAYED_SLOT_NUMBER_MAP: Record<GuardSlot, number> = {
   [GuardSlot.Beta]: 3,
   [GuardSlot.Alpha]: 4,
 };
-
-export const GUARD_SLOT_NAMES: Record<GuardSlot, string> = {
-  [GuardSlot.Delta]: "Inner Wall",
-  [GuardSlot.Gamma]: "Castle Wall",
-  [GuardSlot.Beta]: "Outer Wall",
-  [GuardSlot.Alpha]: "Watchtower",
-};

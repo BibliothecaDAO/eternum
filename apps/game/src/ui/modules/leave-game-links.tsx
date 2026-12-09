@@ -3,7 +3,7 @@ import { HOW_TO_PLAY_BY_MODE } from "@/shell/community";
 import { WHATS_NEW_PATH } from "@/shell/news/news-route";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { HudRow } from "@/ui/design-system/kit/hud-elements";
-import { PROFILE_WORDS, WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 interface LeaveGameLink {
   icon: IconMeaning;
@@ -13,11 +13,11 @@ interface LeaveGameLink {
 
 export const useHowToPlay = (): string => HOW_TO_PLAY_BY_MODE[useGameModeConfig().id];
 
-const guideLink = (guide: string): LeaveGameLink => ({ icon: "guide", title: PROFILE_WORDS.guide, href: guide });
+const guideLink = (guide: string): LeaveGameLink => ({ icon: "guide", title: words.profile.guide, href: guide });
 
 const leaveGameLinks = (guide: string): readonly LeaveGameLink[] => [
   guideLink(guide),
-  { icon: "book", title: WORDS.whatsNew, href: WHATS_NEW_PATH },
+  { icon: "book", title: words.app.whatsNew, href: WHATS_NEW_PATH },
 ];
 
 const hostOf = (href: string) => new URL(href, window.location.origin).host;

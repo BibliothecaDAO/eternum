@@ -14,7 +14,6 @@ const storeWithWriter = (commitDuringRowRead: boolean) => {
   const committed = [{ block: 30, own: false }];
   const progress = () => Math.max(...committed.map((row) => row.block));
   pool.query = vi.fn(async (sql: string) => {
-    if (sql.includes("COUNT(*)")) return { rows: [{ total: String(committed.length) }] };
     if (sql.includes("FROM herald_history_progress")) return { rows: [{ complete_through_block: String(progress()) }] };
     if (sql.includes("FROM herald_history_events")) {
       const rows = committed.map(({ block }) => ({
@@ -36,7 +35,7 @@ const storeWithWriter = (commitDuringRowRead: boolean) => {
 };
 
 const read = (store: HistoryStore) =>
-  store.queryEvents({ gameId: "1", model: "BattleEvent", owner: "0xabc", limit: 100, offset: 0 });
+  store.queryEvents({ gameId: "1", model: "BattleEvent", owner: "0xabc", limit: 100 });
 
 describe("a history page's completeness marker", () => {
   it("never certifies a story committed after its rows were read, writer interleaving or not", async () => {
@@ -91,7 +90,6 @@ describe("a history page's completeness marker", () => {
       value: { defender: { category: archivedCategory, tier: "T1" } },
     };
     pool.query = vi.fn(async (sql: string) => {
-      if (sql.includes("COUNT(*)")) return { rows: [{ total: "2" }] };
       if (sql.includes("FROM herald_history_progress")) return { rows: [{ complete_through_block: "41" }] };
       if (sql.includes("FROM herald_game_review_snapshots")) {
         return {
@@ -115,7 +113,7 @@ describe("a history page's completeness marker", () => {
       throw new Error(`unexpected SQL ${sql}`);
     });
 
-    const page = await store.queryEvents({ gameId: "1", limit: 10, offset: 0 });
+    const page = await store.queryEvents({ gameId: "1", limit: 10 });
     expect((page.items[0]!.value.story as Record<string, Record<string, unknown>>).ExplorerAddStory!.category).toBe(
       TroopType.Archer,
     );

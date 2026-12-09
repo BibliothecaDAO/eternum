@@ -22,7 +22,7 @@ vi.mock("@realms-world/identity", async (original) => ({
 vi.mock("@bibliothecadao/eternum/game-client", async (original) => ({
   ...(await original<typeof import("@bibliothecadao/eternum/game-client")>()),
   requireShard: () => ({ url: "http://herald.test", chainId: "0x1", worldAddress: "0xabc" }),
-  fetchHeraldGameHistory: async () => ({ items: [], complete_through_block: 35, limit: 10, offset: 0, total: 0 }),
+  fetchHeraldGameHistory: async () => ({ items: [], complete_through_block: 35, limit: 10, next_cursor: null }),
 }));
 vi.mock("@bibliothecadao/eternum", async (original) => ({
   ...(await original<typeof import("@bibliothecadao/eternum")>()),

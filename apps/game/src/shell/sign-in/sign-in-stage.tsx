@@ -6,7 +6,7 @@ import { Icon } from "@/ui/design-system/icon";
 import { REALMS_MARK } from "@/ui/design-system/icon-meaning";
 import { AppModalLayer } from "@/ui/design-system/kit/app-elements";
 import { paintingSources } from "@/ui/design-system/kit/paintings";
-import { CLOSE } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { useLayout } from "../frame/layout";
 
@@ -34,7 +34,7 @@ export const SignInStage = ({
         data-layout={layout}
         className="signin-stage"
       >
-        <button type="button" className="signin-stage__close" aria-label={CLOSE} onClick={onClose}>
+        <button type="button" className="signin-stage__close" aria-label={words.close} onClick={onClose}>
           <Icon name="close" size={20} />
         </button>
         <div className="signin-stage__art">

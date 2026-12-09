@@ -1,4 +1,4 @@
-import { NO_END } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { ResourcesIds, formatDuration } from "@bibliothecadao/types";
 
 // ==================== CONSTANTS ====================
@@ -18,4 +18,4 @@ export const HIDE_TIME_REMAINING_FOR = [ResourcesIds.Labor];
 
 /** How long a production runs on: a duration, or its own state when it never runs out. */
 export const productionTimeLeft = (seconds: number): string =>
-  seconds === Number.POSITIVE_INFINITY ? NO_END : formatDuration(seconds);
+  seconds === Number.POSITIVE_INFINITY ? words.noEnd : formatDuration(seconds);

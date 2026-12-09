@@ -1,6 +1,6 @@
 import { reinforcementSource } from "@/ui/features/frontier/army/reinforce-plan";
 import { SPIRE_ARMY, SPIRE_DAY_NOW } from "@/ui/features/frontier/spire-fixture";
-import { expeditionSpires, getTroopResourceId, readTroopRaiseCost } from "@bibliothecadao/eternum";
+import { expeditionSpires, readTroopRaiseCost } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import {
   getNeighborHexes,
@@ -8,6 +8,7 @@ import {
   type TroopTier,
   type TroopType,
   RESOURCE_PRECISION_BIGINT,
+  getTroopResourceId,
 } from "@bibliothecadao/types";
 
 import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
@@ -45,8 +46,9 @@ export const reinforceScenario = (): LabScenario => {
   };
 };
 
-export const empireArmiesScenario = (): LabScenario => {
-  const game = reinforceScenario();
+export const empireArmiesScenario = (): LabScenario => asEmpire(reinforceScenario());
+
+export const asEmpire = (game: LabScenario): LabScenario => {
   const realm = game.store.require("Structure", { game_id: 1, entity_id: 7 });
   const slots = game.store.require("SliceRules", { game_id: 1 }).troop_limit_config.empire_armies;
   game.store.applyFacts([

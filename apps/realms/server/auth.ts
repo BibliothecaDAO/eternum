@@ -35,7 +35,7 @@ interface IdentityServices extends Pick<WalletChainServices, "paymaster" | "isDe
   sendWalletNotice?: SendWalletNotice;
 }
 
-type WalletChainEnv = Pick<
+export type WalletChainEnv = Pick<
   IdentityEnv,
   "ENVIRONMENT" | "L2_RPC_URL" | "MARKETPLACE_API_URL" | "AVNU_PAYMASTER_API_KEY"
 >;

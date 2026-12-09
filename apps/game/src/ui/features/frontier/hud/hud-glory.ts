@@ -1,6 +1,6 @@
 import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useCallback } from "react";
-import { HUD_GLORY_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { configManager, DEEP_PAYOUT_MODELS } from "@bibliothecadao/eternum";
 import {
   activeDeepSitePayPerMinute,
@@ -53,7 +53,7 @@ export function showHudGlory(state: HudGloryState | null | undefined): state is 
 }
 
 export function hudGloryTip(state: HudGloryState): string {
-  return state.active ? HUD_GLORY_WORDS.earningTip(state.glory, state.earningPerMin) : HUD_GLORY_WORDS.tip(state.glory);
+  return state.active ? words.hudGlory.earningTip(state.glory, state.earningPerMin) : words.hudGlory.tip(state.glory);
 }
 
 export function readActiveGloryPerMinute(

@@ -16,12 +16,13 @@ import { panelOf } from "@/ui/design-system/molecules/surface-panel-testing";
 import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-game-client";
 import { type GameClient, readBuildingTiles } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
-import { BuildingType } from "@bibliothecadao/types";
+import { BuildingType, ResourcesIds, sharedWords } from "@bibliothecadao/types";
 
 import { BLITZ_PLOT, BLITZ_REALM_ID, installBlitzBuildRealm } from "../../../../testing/frontier/blitz-build-fixture";
 import { PLAYER } from "../../../../testing/frontier/fixture-game";
 import { installLabGame } from "../../../../testing/frontier/fixture-game";
 import { PlotConstructionPicker } from "./plot-construction-picker";
+import { words } from "@/ui/design-system/kit/words";
 
 afterEach(() => disposeGameSyncSession());
 
@@ -81,7 +82,7 @@ const openPicker = (stocked: boolean) => {
 describe("Blitz's Build on this plot panel", () => {
   it("lays the army a troop type a column, Paladin, Knight, Archer, and a tier a row", () => {
     const panel = openPicker(true);
-    panel.tab("Military");
+    panel.tab(words.military);
     const heads = [...panel.host.querySelectorAll('[role="columnheader"]')].map((each) => each.textContent);
     expect(heads).toEqual(["Paladin", "Knight", "Archer"]);
     expect(panel.order()).toEqual([
@@ -102,7 +103,7 @@ describe("Blitz's Build on this plot panel", () => {
 
   it("lists the economy a row a building, with what one more gives and its cost", () => {
     const panel = openPicker(true);
-    panel.tab("Economic");
+    panel.tab(words.construction.economic);
     const rows = [...panel.host.querySelectorAll('[role="group"] .ui-row')];
     expect(rows.length).toBeGreaterThan(0);
     expect(rows[0].textContent).toMatch(/^Farm/);
@@ -138,7 +139,7 @@ describe("the panel hanging from a plot", () => {
     }));
     // The panel's height is its open tab's: the resources' grid stands taller than the economy's rows.
     vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(function (this: HTMLElement) {
-      return this.textContent?.includes("Ironwood") ? 490 : 380;
+      return this.textContent?.includes(sharedWords.resourceNames[ResourcesIds.Ironwood]) ? 490 : 380;
     });
     let contentResized = () => {};
     vi.stubGlobal(
@@ -185,7 +186,7 @@ describe("the panel hanging from a plot", () => {
     const opened = openOnPlot();
     // No room below the plot for the resources' 490 px, so it hangs above it: 600 - 8 - 490.
     expect(opened.panel().style.top).toBe("102px");
-    opened.tab("Economic");
+    opened.tab(words.construction.economic);
     expect(opened.panel().style.top).toBe("102px");
     opened.tab("Resources");
     expect(opened.panel().style.top).toBe("102px");

@@ -16,7 +16,7 @@ import { useConnectionStore } from "@/hooks/store/use-connection-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useFactView } from "@/hooks/use-fact-view";
 import { playerStructuresView, readFactView, resourceArrivalsView, seasonClockView } from "@/sync/fact-views";
-import { ARRIVAL_AUTOMATION_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { actionFailure, toast } from "@/ui/features/event-feed/notify";
 import {
   startRealmProvisionRunner,
@@ -30,13 +30,7 @@ import { RESOURCE_ARRIVAL_AUTO_CLAIM_RETRY_DELAY_SECONDS, RESOURCE_ARRIVAL_READY
 
 import { configManager, getBuildingCount, getStructureName, ResourceArrivalManager } from "@bibliothecadao/eternum";
 import { useGame } from "@/hooks/context/game-context";
-import {
-  ActionRefusedError,
-  BuildingType,
-  StructureType,
-  formatCount,
-  type ResourceArrivalInfo,
-} from "@bibliothecadao/types";
+import { ActionRefusedError, BuildingType, StructureType, type ResourceArrivalInfo } from "@bibliothecadao/types";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { accountAddress } from "@/hooks/store/use-account-store";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
@@ -153,10 +147,10 @@ const ResourceArrivalAutoClaim = () => {
                   error instanceof AutomationPending ||
                   error instanceof ActionRefusedError
                 ) {
-                  toast.warning(ARRIVAL_AUTOMATION_WORDS.paused(error.message), { id: "arrival-claim-pending" });
+                  toast.warning(words.arrivalAutomation.paused(error.message), { id: "arrival-claim-pending" });
                   return;
                 }
-                actionFailure(error, ARRIVAL_AUTOMATION_WORDS.failed);
+                actionFailure(error, words.arrivalAutomation.failed);
                 lastFailureRef.current.set(arrivalKey, now);
               }
             }
@@ -164,7 +158,7 @@ const ResourceArrivalAutoClaim = () => {
         );
       } catch (error) {
         if (!signal.aborted)
-          toast.warning(error instanceof Error ? error.message : ARRIVAL_AUTOMATION_WORDS.unavailable, {
+          toast.warning(error instanceof Error ? error.message : words.arrivalAutomation.unavailable, {
             id: "arrival-claim-pending",
           });
       } finally {
@@ -267,13 +261,11 @@ const describeProvisionFailure = (
   retry: RealmProvisionRetry,
 ): string => {
   const names = realms.map((realm) => realm.name).join(", ");
-  const reason = error instanceof Error ? error.message : "transaction rejected";
-  if (error instanceof AutomationPending) return `Provisioning ${names}: ${reason} · automatic retries paused`;
+  const reason = error instanceof Error ? error.message : words.provision.rejected;
+  if (error instanceof AutomationPending) return words.provision.paused(names, reason);
   const next =
-    retry.nextAttemptInHeads === null
-      ? "giving up until reload"
-      : `retry in ${formatCount(retry.nextAttemptInHeads, "block")}`;
-  return `Provisioning ${names} failed (attempt ${retry.attempt}): ${reason} · ${next}`;
+    retry.nextAttemptInHeads === null ? words.provision.givingUp : words.provision.retryIn(retry.nextAttemptInHeads);
+  return words.provision.failed(names, retry.attempt, reason, next);
 };
 
 const ACTION_RUNNER_MODELS = ["SliceRules"] as const;

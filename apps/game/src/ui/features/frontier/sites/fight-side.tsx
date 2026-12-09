@@ -5,7 +5,7 @@ import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconPixelsForSize, Icon as SemanticIcon } from "@/ui/design-system/icon";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
-import { FIGHT_WORDS, fightLost, NONE_LOST } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 export const FIGHT_PORTRAIT_SIZE = 50;
 let troopPortraitsPreloaded = false;
@@ -57,7 +57,7 @@ export const FightArena = ({ ours, theirs }: { ours?: FightArenaSide; theirs?: F
     <div className="fight-arena">
       {ours && <FightSide {...ours} side="ours" />}
       <span className="fight-vs" aria-hidden="true">
-        VS
+        {words.versus}
       </span>
       {theirs && <FightSide {...theirs} side="theirs" />}
     </div>
@@ -111,7 +111,7 @@ export const FightSide = ({
       </b>
       {figures.taken && (
         <span aria-hidden className="fight-side__taken" data-tone={!defeated && side === "theirs" ? "good" : "bad"}>
-          {defeated ? FIGHT_WORDS.defeated : figures.taken}
+          {defeated ? words.fight.defeated : figures.taken}
         </span>
       )}
     </span>
@@ -131,8 +131,12 @@ export const fightFigures = (
   const figures = { before: write(before), kept: write(kept) };
   if (before === undefined || kept === undefined) return figures;
   const lost = Math.max(0, before - kept);
-  if (lost === 0) return { ...figures, taken: NONE_LOST, lost: NONE_LOST };
-  return { ...figures, taken: `−${format(lost)}`, lost: fightLost(format(lost), String(lostShare(before, kept))) };
+  if (lost === 0) return { ...figures, taken: words.noneLost, lost: words.noneLost };
+  return {
+    ...figures,
+    taken: `−${format(lost)}`,
+    lost: words.fightLost(format(lost), String(lostShare(before, kept))),
+  };
 };
 
 const lostShare = (before: number, kept: number): number => {

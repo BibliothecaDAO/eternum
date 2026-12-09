@@ -11,14 +11,7 @@ import { layerName } from "@bibliothecadao/types";
 import { MAP_LEAST_SHARE } from "./hud-layout.mjs";
 import { setViewport } from "./browser-session.mjs";
 import { HUD_MAP_LEAST_SHARE } from "../../src/tokens";
-import {
-  CHAT,
-  FIGHT_RESULT,
-  REFERRALS_WORDS,
-  MENU,
-  SEASON_BOARD_WORDS,
-  SETTINGS,
-} from "../../src/ui/design-system/kit/words";
+import { words } from "../../src/ui/design-system/kit/words";
 import {
   CLOSEST_CAMERA_DISTANCE,
   FARTHEST_CAMERA_DISTANCE,
@@ -29,12 +22,12 @@ import {
   equipSegments,
 } from "./steps.mjs";
 
-const onTheMap = { scene: "map", rendered: "map", place: "Map", dialogs: [], pressed: [] };
+const onTheMap = { scene: "map", rendered: "map", drawnMsAgo: 16, place: "Map", dialogs: [], pressed: [] };
 const verifyOf = (name) => SPECTATOR_STEPS.find((step) => step.name === name).verify;
 
 // Playtest 29 October 2026 (B5): a realm and an army out of the player's view, opened from their messages and left.
 describe("the far place's steps", () => {
-  const onMap = { scene: "map", rendered: "map", place: "Map", dialogs: [], pressed: [] };
+  const onMap = { scene: "map", rendered: "map", drawnMsAgo: 16, place: "Map", dialogs: [], pressed: [] };
   const own = { actor: "0x111", visit: null, structures: [7], armies: [201] };
   const visit = { actor: "0x111", visit: "0x222", structures: [7, 8], armies: [201, 211] };
   const realmOpened = { structure: { id: 8 }, army: null, hex: { col: 750, row: 50 }, camera: { col: 750, row: 50 } };
@@ -137,7 +130,7 @@ describe("the zoom step", () => {
 
 describe("the Blitz spectator's zoom", () => {
   const verify = STEP_SETS["blitz-spectator"].steps.find((step) => step.name === "zoom").verify;
-  const blitzMap = { scene: "map", rendered: "map", place: null, dialogs: [], pressed: [] };
+  const blitzMap = { scene: "map", rendered: "map", drawnMsAgo: 16, place: null, dialogs: [], pressed: [] };
 
   it("completes on the drawn world map, which lights no place", () => {
     expect(verify({ seen: blitzMap, played: { before: 20, zoomedOut: 45, zoomedIn: 11 } }).status).toBe("completed");
@@ -210,7 +203,7 @@ describe("the Blitz realm load", () => {
     const blitz = STEP_SETS["blitz-realm-load"];
     const names = (steps) => steps.map((step) => step.name);
     const firstRealm = blitz.steps.find((step) => step.name === "first-realm").verify;
-    const onTheRealm = { scene: "hex", rendered: "hex", place: "Realm", dialogs: [], pressed: [] };
+    const onTheRealm = { scene: "hex", rendered: "hex", drawnMsAgo: 16, place: "Realm", dialogs: [], pressed: [] };
 
     expect(blitz.game.mode).toBe("blitz");
     expect(names(blitz.steps)).toEqual(names(STEP_SETS["lab-realm-load"].steps));
@@ -220,7 +213,7 @@ describe("the Blitz realm load", () => {
 });
 
 describe("the Blitz still map", () => {
-  const blitzMap = { scene: "map", rendered: "map", place: null, dialogs: [], pressed: [] };
+  const blitzMap = { scene: "map", rendered: "map", drawnMsAgo: 16, place: null, dialogs: [], pressed: [] };
   const stepNames = (set) => STEP_SETS[set].steps.map((step) => step.name);
 
   it("opens the world map and holds the closest view to the same distance check, with no place bar to light", () => {
@@ -280,13 +273,13 @@ describe("entering Frontier", () => {
 describe("reading the season", () => {
   const verify = verifyOf("season");
   const seen = (panels, pressed = []) => ({ ...onTheMap, panels, pressed });
-  const board = SEASON_BOARD_WORDS.title;
+  const board = words.seasonBoard.title;
   const desktop = {
     desktop: true,
     opened: seen(["Minimap", board], ["Season"]),
     closed: seen(["Minimap"], []),
   };
-  const phone = { desktop: false, opened: seen([SEASON_BOARD_WORDS.phoneTitle]), closed: seen([]) };
+  const phone = { desktop: false, opened: seen([words.seasonBoard.phoneTitle]), closed: seen([]) };
 
   it("completes on a desktop when the Season place lit and its board drew in the rail, then closed", () => {
     expect(verify({ seen: onTheMap, played: desktop }).status).toBe("completed");
@@ -306,7 +299,7 @@ describe("reading the season", () => {
     expect(verify({ seen: onTheMap, played: { ...phone, opened: seen([]) } }).reason).toBe(
       "the Season's board was not drawn",
     );
-    expect(verify({ seen: onTheMap, played: { ...phone, closed: seen([SEASON_BOARD_WORDS.phoneTitle]) } }).reason).toBe(
+    expect(verify({ seen: onTheMap, played: { ...phone, closed: seen([words.seasonBoard.phoneTitle]) } }).reason).toBe(
       "the Season's board did not close",
     );
   });
@@ -552,6 +545,14 @@ describe("the system Back from the realm", () => {
     expect(verify({ seen: realmDrawnUnderTheMapRoute, played: inThePage })).toMatchObject({
       status: "failed",
       reason: expect.stringContaining("hex drawn"),
+    });
+  });
+
+  it("fails the map route with Map lit when the page has drawn nothing for seconds", () => {
+    const stoppedRenderer = { ...onTheMap, drawnMsAgo: 30_000 };
+    expect(verify({ seen: stoppedRenderer, played: inThePage })).toMatchObject({
+      status: "failed",
+      reason: expect.stringContaining("drawn 30000 ms ago"),
     });
   });
 
@@ -1066,11 +1067,11 @@ describe("lab-hud-devices", () => {
   it("opens a desktop's Chat by its strip and its Settings by the toolbar, a phone's Chat and Menu by the place bar", async () => {
     expect(await pressesOf({ width: 1920, height: 1080 })).toEqual([
       ["click", '[aria-label="Chat strip"]'],
-      ["tab", SETTINGS],
+      ["tab", words.settingsWord],
     ]);
     expect(await pressesOf({ width: 390, height: 844 })).toEqual([
-      ["place", CHAT],
-      ["place", MENU],
+      ["place", words.chatWord],
+      ["place", words.menu],
     ]);
   });
 });
@@ -1094,7 +1095,7 @@ it("requires an opened army panel and no retired LORDS controls", () => {
 it("requires the selected Aspect in both the founding command and its membership result", () => {
   const verify = STEP_SETS["lab-aspect-settle"].steps[0].verify;
   const choice = { sent: 0, cards: ["Join Prowess", "Join Luminary", "Join Havoc", "Join Insight"] };
-  const seen = { scene: "map", rendered: "map", place: "Map", playable: true };
+  const seen = { scene: "map", rendered: "map", drawnMsAgo: 16, place: "Map", playable: true };
   const orders = [{ label: "Play as the Order shown first", order: "3" }];
   const release = JSON.parse(
     readFileSync(
@@ -1351,7 +1352,7 @@ describe("the Season 1 rehearsal", () => {
   it("copies the host's invite link and takes the host's Aspect from the page's own line, once it shows", async () => {
     const game = "https://play.dev-realms.party/g/0x1/7/map";
     const link = "https://play.dev-realms.party/s/MRGHT234?via=system";
-    const startsIn = wordTemplateAt("REFERRALS_WORDS.startsIn", ["Prowess"]);
+    const startsIn = wordTemplateAt("referrals.startsIn", ["Prowess"]);
     const opened = [];
     let lineReads = 0;
     const browser = {
@@ -1374,7 +1375,7 @@ describe("the Season 1 rehearsal", () => {
 
   it("names in the agents' guide the win the rehearsal forecasts", () => {
     expect(readFileSync(new URL("../../AGENTS.md", import.meta.url), "utf8").replace(/\s+/g, " ")).toContain(
-      `forecasts a win ("${FIGHT_RESULT.victory}")`,
+      `forecasts a win ("${words.fightResult.victory}")`,
     );
   });
 
@@ -1401,7 +1402,7 @@ describe("the Season 1 rehearsal", () => {
 
 describe("a place pressed in the testnet game (s1-testnet)", () => {
   const surface = layerName(0);
-  const realm = wordAt("REALM");
+  const realm = wordAt("realm");
   const page = () => {
     const { document } = new JSDOM("<main></main>").window;
     const drawTheListOfViews = () =>
@@ -1412,7 +1413,7 @@ describe("a place pressed in the testnet game (s1-testnet)", () => {
     const drawTheHud = () => {
       document.body.insertAdjacentHTML(
         "beforeend",
-        `<div data-place-switch><button aria-label="${realm}">${realm}</button><button data-place-pill aria-expanded="false" aria-label="${wordAt("MAP_VIEW")}, ${surface}">${surface}</button></div>`,
+        `<div data-place-switch><button aria-label="${realm}">${realm}</button><button data-place-pill aria-expanded="false" aria-label="${wordAt("mapView")}, ${surface}">${surface}</button></div>`,
       );
       document.querySelector("[data-place-pill]").addEventListener("click", () => setTimeout(drawTheListOfViews, 700));
     };
@@ -1433,7 +1434,7 @@ describe("a place pressed in the testnet game (s1-testnet)", () => {
       },
       click: press("button:not([role])"),
       clickTab: press('[role="tab"]'),
-      observe: () => ({ playable: true, scene: scene(), rendered: scene(), place, timeOrigin: 1 }),
+      observe: () => ({ playable: true, scene: scene(), rendered: scene(), drawnMsAgo: 16, place, timeOrigin: 1 }),
     };
     return { browser, pressed };
   };
@@ -1493,7 +1494,7 @@ describe("the realm world's deploy sheet (lab-realm-world)", () => {
   it("names the Deploy it waited for when the dock never draws it", async () => {
     const { browser, clicked } = page("<main></main>");
     await expect(step.play({ browser, extraScreenshot: () => "deploy.png" })).rejects.toThrow(
-      `No ${wordAt("DEPLOY")} drawn to press`,
+      `No ${wordAt("deployWord")} drawn to press`,
     );
     expect(clicked).toEqual([]);
   });
@@ -1548,7 +1549,7 @@ describe("a place pressed under a standing popup", () => {
 
   it("declines the popup, then presses the place, as the popup hides the place from the page's buttons", async () => {
     const dom = new JSDOM(
-      `<main><button>${wordAt("REALM")}</button></main><section role="dialog" data-standing-popup="invite-popup"><button>Not now</button></section>`,
+      `<main><button>${wordAt("realm")}</button></main><section role="dialog" data-standing-popup="invite-popup"><button>Not now</button></section>`,
       { runScripts: "outside-only" },
     );
     const popup = () => dom.window.document.querySelector("[data-standing-popup]");
@@ -1564,7 +1565,7 @@ describe("a place pressed under a standing popup", () => {
       click: (name) => {
         if (popup()) throw new Error(`none match name "${name}"`);
         presses.push(name);
-        seen = { ...seen, scene: "hex", rendered: "hex", place: wordAt("REALM") };
+        seen = { ...seen, scene: "hex", rendered: "hex", place: wordAt("realm") };
       },
     };
     vi.useFakeTimers();
@@ -1575,7 +1576,7 @@ describe("a place pressed under a standing popup", () => {
     } finally {
       vi.useRealTimers();
     }
-    expect(presses).toEqual(["Escape", wordAt("REALM")]);
+    expect(presses).toEqual(["Escape", wordAt("realm")]);
   });
 });
 

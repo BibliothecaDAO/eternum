@@ -175,8 +175,7 @@ export interface HeraldHistoryPage {
   complete_through_block: number | null;
   items: HeraldHistoryEvent[];
   limit: number;
-  offset: number;
-  total: number;
+  next_cursor: string | null;
   owners?: string[];
 }
 
@@ -225,13 +224,12 @@ export interface HeraldGameStats {
   game_id: string;
   players: number;
   realms: number;
-  transactions: HeraldGameTransactions;
+  transactions: { total: number; days: { day: string; transactions: number }[] };
+  tiles_explored: number;
+  battles: number;
 }
 
-export interface HeraldGameTransactions {
-  total: number;
-  days: { day: string; transactions: number }[];
-}
+export type HeraldGameActivity = Pick<HeraldGameStats, "transactions" | "tiles_explored" | "battles">;
 
 export interface HeraldAspectRoster {
   game_id: string;

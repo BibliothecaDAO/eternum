@@ -1,4 +1,4 @@
-import { REALM_NUMBER, INVALID_REALM_NUMBER } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { orders } from "@bibliothecadao/types";
 import { canonicalRealm } from "@bibliothecadao/eternum";
 import { HudField } from "@/ui/design-system/kit/hud-elements";
@@ -15,7 +15,7 @@ function RealmNumberField({
 }) {
   return (
     <HudField
-      aria-label={REALM_NUMBER}
+      aria-label={words.realmNumber}
       id="realm-number"
       type="number"
       min={1}
@@ -41,11 +41,11 @@ export function RealmNumberPicker({
   const realm = isRealmNumber(value) ? canonicalRealm(Number(value)) : null;
   return (
     <div className="mb-4 flex flex-col gap-2 rounded-xl border border-hud-line p-3">
-      <span className="text-hud-label text-hud-muted">{REALM_NUMBER}</span>
+      <span className="text-hud-label text-hud-muted">{words.realmNumber}</span>
       <RealmNumberField value={value} onChange={onChange} disabled={disabled} />
       <div aria-live="polite" className="text-hud-body text-hud-ink">
         {!isRealmNumber(value) ? (
-          <p>{INVALID_REALM_NUMBER}</p>
+          <p>{words.invalidRealmNumber}</p>
         ) : realm ? (
           <>
             <p className="text-hud-strong">{realm.name}</p>

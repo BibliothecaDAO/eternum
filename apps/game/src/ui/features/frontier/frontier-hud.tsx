@@ -11,11 +11,11 @@ import { isExplicitSpectateSession } from "@/utils/spectator-session";
 import { useRealmVisit } from "@/sync/active-game-client";
 import { dropNextOrder } from "@/three/scenes/worldmap-next-order";
 import { requestOrderAt } from "@/three/scenes/worldmap-order-request";
-import { SETTINGS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { HudChatWindow, useGameChat } from "@/ui/features/world/containers/hud-chat-window";
 import { IdentityChip } from "@/ui/features/world/containers/top-header/identity-chip";
 import { HudSheet } from "@/ui/design-system/kit/hud-elements";
-import { useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
+import { FeedToasts, useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
 import { SettingsPanel } from "@/ui/modules/settings/settings";
 import { configManager, realmAspect, REALM_SKIN_MODELS } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
@@ -44,7 +44,8 @@ import { FrontierOathPick } from "./army/oath-pick";
 import { preloadTroopPortraits } from "./sites/fight-side";
 import { VictoryBurst } from "./sites/victory-burst";
 import { TriumphAnnouncements } from "./aspect/triumph-announcements";
-import { TriumphHudPill } from "./aspect/triumph-hud-pill";
+import { TriumphMedallion } from "./aspect/triumph-medallion";
+import { BaneMedallion } from "./day/bane-medallion";
 import { useSelectionCard } from "./frontier-selection-sheet";
 import { FrontierSurfaces } from "./frontier-surfaces";
 import { type ArmyOrder, useArmyOrder } from "./hud/army-order";
@@ -281,6 +282,8 @@ function FrontierHudBodyView({
         pane={chatPane}
         onClose={close}
       />
+    ) : surface === "shop" && own && !desktop ? (
+      <ShopSheet realm={own} place="page" onClose={close} />
     ) : surface === "menu" ? (
       <HudMenu onOpen={setSurface} onClose={close} events={feedUnread} shop={Boolean(own)} />
     ) : undefined;
@@ -309,7 +312,7 @@ function FrontierHudBodyView({
     (surface === "season" &&
       headerFacts.store.get("RaceRules", { game_id: configManager.getActiveGameId() }) !== undefined);
   const showOpening = !(desktop && widePage);
-  const questDock = own && questOpen && <QuestDock realm={own} rules={rules} layout={desktop ? "desktop" : "phone"} />;
+  const questDock = own && questOpen && <QuestDock realm={own} layout={desktop ? "desktop" : "phone"} />;
   const footQuest = noticeAtFoot && questDock;
   const openingNotice = showOpening && (footQuest || opening.line || opening.offer) && (
     <div data-opening-notice className="flex flex-col gap-1.5 empty:hidden">
@@ -369,12 +372,14 @@ function FrontierHudBodyView({
         realmOpen: realmVisible,
         onOpenRealm: () => setSurface(surface === "realm" ? null : "realm"),
       }}
+      fragments={own ? { held: fragmentsHeld, open: surface === "shop", onShop: openShop } : undefined}
       menu={phoneMenu}
       quest={
         own ? (
           <>
+            <BaneMedallion realm={own} size="lg" />
+            <TriumphMedallion realm={own} rules={rules} size="lg" />
             <DailyQuestChip realm={own} />
-            <TriumphHudPill realm={own} rules={rules} compact />
           </>
         ) : undefined
       }
@@ -389,6 +394,7 @@ function FrontierHudBodyView({
   const notices = (
     <>
       {noticeAtFoot && openingNotice}
+      {!desktop && <FeedToasts />}
       <SceneFailureNotice />
       <ReopenedNotice />
     </>
@@ -408,10 +414,10 @@ function FrontierHudBodyView({
       <FrontierArmy realm={realm} onClose={close} />
     ) : surface === "army-lost" ? (
       <ArmyLostSheet onClose={close} />
-    ) : surface === "shop" && own ? (
-      <ShopSheet realm={own} onClose={close} />
+    ) : surface === "shop" && own && desktop ? (
+      <ShopSheet realm={own} place="rail" onClose={close} />
     ) : surface === "settings" ? (
-      <HudSheet label={SETTINGS} onClose={close}>
+      <HudSheet label={words.settingsWord} onClose={close}>
         <SettingsPanel />
       </HudSheet>
     ) : null;
@@ -426,7 +432,7 @@ function FrontierHudBodyView({
       <BuildingsInFlight />
       <FrontierOathPick realm={realm} />
       <VictoryBurst />
-      <TriumphAnnouncements realm={own} rules={rules} />
+      <TriumphAnnouncements realm={own} rules={rules} layout={desktop ? "desktop" : "phone"} />
     </>
   );
 
@@ -443,7 +449,8 @@ function FrontierHudBodyView({
         own ? (
           <>
             <DailyQuestChip realm={own} />
-            <TriumphHudPill realm={own} rules={rules} />
+            <BaneMedallion realm={own} size="sm" />
+            <TriumphMedallion realm={own} rules={rules} size="sm" />
           </>
         ) : undefined
       }
@@ -464,6 +471,7 @@ function FrontierHudBodyView({
           surface={surface}
           onSurface={setSurface}
           research={own ? researchReady : undefined}
+          shop={Boolean(own)}
           glory={hudGlory}
           lead={spectatorLead}
         />

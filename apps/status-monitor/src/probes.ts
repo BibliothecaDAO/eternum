@@ -17,27 +17,29 @@ const IS_PAUSED = "0x238d7ea31550fece8f0a8a601e3ae1a7c59cb3b6cc976ceb721e31ebd9c
 export async function probeServices(network: typeof fetch, now: number, known: Target[], value: PublicValueTargets) {
   let targets = known;
   let directoryReadable = false;
-  const [play, accounts, directory, blitz, launch, chat, guardian, relay, monitor, ledger] = await Promise.all([
-    measure("play", "Play", network, (read) => probePlay(read, value.playUrl)),
-    measure("accounts", "Sign in and accounts", network, (read) => probeAccounts(read, value.playUrl)),
-    measure("directory", "Games list", network, async (read) => {
-      const listing = await readDirectory(read, value.playUrl);
-      targets = listing.targets;
-      directoryReadable = true;
-      return listing.available ? "up" : "down";
-    }),
-    measure("blitz", "Blitz lobbies", network, (read) => probeSlots(read, value.playUrl)),
-    measure("launch", "Game launches and seating", network, (read) => probeLaunch(read, value.playUrl)),
-    measure("chat", "Chat", network, (read) => probeChat(read, value.playUrl)),
-    measure("guardian", "Device guardian", network, (read) => probeGuardian(read, value.playUrl + "/api/guardian")),
-    measure("relay", "Value relay", network, (read) =>
-      probeValueWorker(read, value.playUrl + "/api/value/health", now, "value-relay"),
-    ),
-    measure("monitor", "Value monitor", network, (read) =>
-      probeValueWorker(read, value.playUrl + "/api/operator/monitor/health", now, "value-monitor"),
-    ),
-    probeLedger(network, value, now),
-  ]);
+  const [play, accounts, directory, blitz, launch, chat, guardian, relay, monitor, layerswap, ledger] =
+    await Promise.all([
+      measure("play", "Play", network, (read) => probePlay(read, value.playUrl)),
+      measure("accounts", "Sign in and accounts", network, (read) => probeAccounts(read, value.playUrl)),
+      measure("directory", "Games list", network, async (read) => {
+        const listing = await readDirectory(read, value.playUrl);
+        targets = listing.targets;
+        directoryReadable = true;
+        return listing.available ? "up" : "down";
+      }),
+      measure("blitz", "Blitz lobbies", network, (read) => probeSlots(read, value.playUrl)),
+      measure("launch", "Game launches and seating", network, (read) => probeLaunch(read, value.playUrl)),
+      measure("chat", "Chat", network, (read) => probeChat(read, value.playUrl)),
+      measure("guardian", "Device guardian", network, (read) => probeGuardian(read, value.playUrl + "/api/guardian")),
+      measure("relay", "Value relay", network, (read) =>
+        probeValueWorker(read, value.playUrl + "/api/value/health", now, "value-relay"),
+      ),
+      measure("monitor", "Value monitor", network, (read) =>
+        probeValueWorker(read, value.playUrl + "/api/operator/monitor/health", now, "value-monitor"),
+      ),
+      probeLayerswap(network, value.playUrl),
+      probeLedger(network, value, now),
+    ]);
   const worlds = await Promise.all(targets.map((target) => probeWorld(target, network, now)));
   const nodes = (await Promise.all(targets.map((target) => probeNodeMemory(target, network, now)))).filter(
     (probe) => probe !== null,
@@ -48,7 +50,21 @@ export async function probeServices(network: typeof fetch, now: number, known: T
   } else if (directoryReadable && worlds.some((world) => world.status === "degraded")) directory.status = "degraded";
   return {
     targets,
-    probes: [play, accounts, directory, blitz, launch, chat, guardian, relay, monitor, ledger, ...worlds, ...nodes],
+    probes: [
+      play,
+      accounts,
+      directory,
+      blitz,
+      launch,
+      chat,
+      guardian,
+      relay,
+      monitor,
+      ...(layerswap ? [layerswap] : []),
+      ledger,
+      ...worlds,
+      ...nodes,
+    ],
   };
 }
 
@@ -194,6 +210,17 @@ const NODE_SAMPLE_STALE_SECONDS = 60;
  * publishes no `node` field at all reports no node memory, so its world has no node row rather than a degraded one;
  * `node: null` is a collector Herald cannot read, and is degraded.
  */
+async function probeLayerswap(network: typeof fetch, playUrl: string): Promise<Probe | null> {
+  let rail = true;
+  const probe = await measure("layerswap", "Layerswap checkout routes", network, async (read) => {
+    const health = await body(read, playUrl + "/api/health/layerswap");
+    rail = health.rail !== false;
+    requireReady(health);
+    return "up";
+  });
+  return rail ? probe : null;
+}
+
 async function probeNodeMemory(target: Target, network: typeof fetch, now: number): Promise<Probe | null> {
   let published = true;
   const probe = await measure(

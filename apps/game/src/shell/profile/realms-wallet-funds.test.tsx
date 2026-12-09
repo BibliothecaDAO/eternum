@@ -49,7 +49,7 @@ vi.mock("@/ui/modules/identity/wallet-send", () => ({
 import { RealmsWalletFunds } from "./realms-wallet-funds";
 import { invalidateWalletBalances } from "../value/use-lords-balance";
 import { shortAddress } from "@/ui/design-system/kit/address";
-import { WALLET_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 const ADDRESS = "0x6c3d70a2d9197da8e24ee33ec8e26b00faccfaafe0fa9bd0003c0eb11397b4f";
 const EXCHANGE = "0x0213c67ed78bc280887234fe5ed5e77272465317978ae86c25a71531d9332a2d";
@@ -120,32 +120,32 @@ it("lists the tokens the wallet holds and sends any of them, the whole balance a
     "SURVIVOR400",
     "USDC25",
   ]);
-  await press(funds, WALLET_WORDS.send);
+  await press(funds, words.wallet.send);
   expect(tokenChoices(funds)).toEqual(["LORDS", "ETH", "SURVIVOR", "USDC"]);
   await press(funds, "USDC");
   const [to, amount] = [...funds.querySelectorAll("input")];
-  await press(funds, WALLET_WORDS.sendMax);
+  await press(funds, words.wallet.sendMax);
   expect(amount!.value).toBe("25");
   await type(to!, "0xnot");
-  expect(funds.textContent).toContain(WALLET_WORDS.notAnAddress);
+  expect(funds.textContent).toContain(words.wallet.notAnAddress);
   await type(to!, ADDRESS);
-  expect(funds.textContent).toContain(WALLET_WORDS.ownAddress);
-  expect(funds.textContent).not.toContain(WALLET_WORDS.notAnAddress);
-  expect(button(funds, WALLET_WORDS.review)!.disabled).toBe(true);
+  expect(funds.textContent).toContain(words.wallet.ownAddress);
+  expect(funds.textContent).not.toContain(words.wallet.notAnAddress);
+  expect(button(funds, words.wallet.review)!.disabled).toBe(true);
   await type(to!, EXCHANGE);
   await type(amount!, "25.000001");
-  expect(funds.textContent).toContain(WALLET_WORDS.notAnAmount);
+  expect(funds.textContent).toContain(words.wallet.notAnAmount);
   await type(amount!, "25");
-  await press(funds, WALLET_WORDS.review);
-  expect(funds.textContent).toContain(WALLET_WORDS.sendLine("25", "USDC", shortAddress(EXCHANGE)));
+  await press(funds, words.wallet.review);
+  expect(funds.textContent).toContain(words.wallet.sendLine("25", "USDC", shortAddress(EXCHANGE)));
   expect(signs.at(-1)).toEqual({
     owner: ADDRESS,
     calls: [transfer(MAINNET_TOKENS.usdc.address, 25_000_000n)],
     onLanded: expect.any(Function),
   });
-  await press(funds, WALLET_WORDS.confirmPasskey);
+  await press(funds, words.wallet.confirmPasskey);
   await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="usdc"]')?.textContent).toBe("USDC0"));
-  expect(funds.textContent).toContain(WALLET_WORDS.sent);
+  expect(funds.textContent).toContain(words.wallet.sent);
 });
 
 it.each((Object.keys(MAINNET_TOKENS) as MainnetToken[]).filter((key) => key !== "lords"))(
@@ -155,14 +155,14 @@ it.each((Object.keys(MAINNET_TOKENS) as MainnetToken[]).filter((key) => key !== 
     const held = 3n * 10n ** BigInt(decimals);
     holding(LORDS, { [LORDS]: [0n], [address]: [held] });
     const funds = await mount();
-    await vi.waitFor(() => expect(button(funds, WALLET_WORDS.send)!.disabled).toBe(false));
-    await press(funds, WALLET_WORDS.send);
+    await vi.waitFor(() => expect(button(funds, words.wallet.send)!.disabled).toBe(false));
+    await press(funds, words.wallet.send);
     expect(tokenChoices(funds)).toEqual([MAINNET_TOKENS[key].symbol]);
     const [to, amount] = [...funds.querySelectorAll("input")];
-    await press(funds, WALLET_WORDS.sendMax);
+    await press(funds, words.wallet.sendMax);
     expect(amount!.value).toBe("3");
     await type(to!, EXCHANGE);
-    await press(funds, WALLET_WORDS.review);
+    await press(funds, words.wallet.review);
     expect(signs.at(-1)!.calls).toEqual([transfer(address, held)]);
   },
 );
@@ -170,19 +170,19 @@ it.each((Object.keys(MAINNET_TOKENS) as MainnetToken[]).filter((key) => key !== 
 it("on dev sends the test LORDS its ledger counts, the whole balance at Max", async () => {
   holding(TEST_LORDS, { [TEST_LORDS]: [1_000n * WEI] });
   const funds = await mount();
-  await press(funds, WALLET_WORDS.send);
+  await press(funds, words.wallet.send);
   const [to, amount] = [...funds.querySelectorAll("input")];
-  await press(funds, WALLET_WORDS.sendMax);
+  await press(funds, words.wallet.sendMax);
   expect(amount!.value).toBe("1000");
   await type(to!, EXCHANGE);
-  await press(funds, WALLET_WORDS.review);
+  await press(funds, words.wallet.review);
   expect(signs.at(-1)!.calls).toEqual([transfer(TEST_LORDS, 1_000n * WEI)]);
 });
 
 it("offers no Send while the wallet holds nothing", async () => {
   holding(LORDS, { [LORDS]: [0n] });
   const funds = await mount();
-  expect(button(funds, WALLET_WORDS.send)!.disabled).toBe(true);
+  expect(button(funds, words.wallet.send)!.disabled).toBe(true);
 });
 
 it("says the wallet could not be read when a token's balance read fails, never showing it as empty, and reads it again", async () => {
@@ -190,11 +190,11 @@ it("says the wallet could not be read when a token's balance read fails, never s
   failing.set(BigInt(MAINNET_TOKENS.usdc.address).toString(16), 1);
   vi.spyOn(console, "error").mockImplementation(() => {});
   const funds = await mount();
-  await vi.waitFor(() => expect(funds.textContent).toContain(WALLET_WORDS.walletUnread));
+  await vi.waitFor(() => expect(funds.textContent).toContain(words.wallet.walletUnread));
   expect(funds.querySelector('[data-wallet-holding="usdc"]')).toBeNull();
-  await press(funds, WALLET_WORDS.tryAgain);
+  await press(funds, words.wallet.tryAgain);
   await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="usdc"]')?.textContent).toBe("USDC40"));
-  expect(funds.textContent).not.toContain(WALLET_WORDS.walletUnread);
+  expect(funds.textContent).not.toContain(words.wallet.walletUnread);
 });
 
 it("shows what a shop payment left once the shop refreshes the wallet's balances, so Max never offers spent tokens", async () => {
@@ -211,7 +211,7 @@ it("copies the wallet's address to receive tokens", async () => {
   vi.stubGlobal("navigator", { clipboard: { writeText } });
   onTestFinished(() => void vi.unstubAllGlobals());
   const funds = await mount();
-  await press(funds, WALLET_WORDS.receive);
+  await press(funds, words.wallet.receive);
   expect(writeText).toHaveBeenCalledWith(ADDRESS);
 });
 
@@ -228,11 +228,11 @@ it("keeps what was read and Receive in view when the LORDS read fails, says so, 
   failing.set(BigInt(LORDS).toString(16), 2);
   vi.spyOn(console, "error").mockImplementation(() => {});
   const funds = await mount();
-  await vi.waitFor(() => expect(funds.textContent).toContain(WALLET_WORDS.walletUnread));
+  await vi.waitFor(() => expect(funds.textContent).toContain(words.wallet.walletUnread));
   expect(funds.querySelector('[data-wallet-holding="usdc"]')?.textContent).toBe("USDC40");
   expect(funds.querySelector('[data-wallet-holding="lords"]')).toBeNull();
-  expect(button(funds, WALLET_WORDS.receive)).toBeDefined();
-  await press(funds, WALLET_WORDS.tryAgain);
+  expect(button(funds, words.wallet.receive)).toBeDefined();
+  await press(funds, words.wallet.tryAgain);
   await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="lords"]')?.textContent).toBe("LORDS7"));
 });
 
@@ -240,17 +240,17 @@ it("keeps the chosen token when its balance runs out while the form is open, and
   holding(LORDS, { [LORDS]: [5n * WEI], [MAINNET_TOKENS.usdc.address]: [25_000_000n, 0n] });
   const funds = await mount();
   await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="usdc"]')).not.toBeNull());
-  await press(funds, WALLET_WORDS.send);
+  await press(funds, words.wallet.send);
   await press(funds, "USDC");
   const [to, amount] = [...funds.querySelectorAll("input")];
   await type(to!, EXCHANGE);
   await type(amount!, "10");
-  expect(button(funds, WALLET_WORDS.review)!.disabled).toBe(false);
+  expect(button(funds, words.wallet.review)!.disabled).toBe(false);
   await act(async () => invalidateWalletBalances(client));
-  await vi.waitFor(() => expect(funds.textContent).toContain(WALLET_WORDS.notAnAmount));
+  await vi.waitFor(() => expect(funds.textContent).toContain(words.wallet.notAnAmount));
   expect(tokenChoices(funds)).toEqual(["LORDS", "USDC"]);
   expect(funds.querySelector('[data-send-tokens] [aria-pressed="true"]')?.textContent).toBe("USDC");
-  expect(button(funds, WALLET_WORDS.review)!.disabled).toBe(true);
+  expect(button(funds, words.wallet.review)!.disabled).toBe(true);
 });
 
 const ETH = MAINNET_TOKENS.eth.address;
@@ -274,11 +274,11 @@ it("converts every other held token into USDC in one transaction, each sold whol
   quoteInto();
   const funds = await mount();
   await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="usdc"]')).not.toBeNull());
-  await press(funds, WALLET_WORDS.convert);
+  await press(funds, words.wallet.convert);
   expect(sellRows(funds)).toEqual(["eth", "survivor"]);
-  await vi.waitFor(() => expect(button(funds, WALLET_WORDS.convertTo("USDC"))!.disabled).toBe(false));
-  await press(funds, WALLET_WORDS.convertTo("USDC"));
-  expect(funds.textContent).toContain(WALLET_WORDS.convertLine("36", "USDC"));
+  await vi.waitFor(() => expect(button(funds, words.wallet.convertTo("USDC"))!.disabled).toBe(false));
+  await press(funds, words.wallet.convertTo("USDC"));
+  expect(funds.textContent).toContain(words.wallet.convertLine("36", "USDC"));
   const calls = signs.at(-1)!.calls as { contractAddress: string; entrypoint: string; calldata: string[] }[];
   expect(calls.map(({ contractAddress, entrypoint }) => [contractAddress, entrypoint])).toEqual([
     [ETH, "transfer"],
@@ -292,8 +292,8 @@ it("converts every other held token into USDC in one transaction, each sold whol
   ]);
   expect(calls[0]!.calldata).toEqual([EKUBO_ROUTER, `0x${(12n * 10n ** 15n).toString(16)}`, "0x0"]);
   expect(calls[2]!.calldata).toEqual([USDC, `0x${19_900_000n.toString(16)}`, "0x0"]);
-  await press(funds, WALLET_WORDS.confirmPasskey);
-  await vi.waitFor(() => expect(funds.textContent).toContain(WALLET_WORDS.sent));
+  await press(funds, words.wallet.confirmPasskey);
+  await vi.waitFor(() => expect(funds.textContent).toContain(words.wallet.sent));
 });
 
 it("shows a token whose only route leaves the sponsored pools as having no route, and converts the rest without it", async () => {
@@ -301,12 +301,12 @@ it("shows a token whose only route leaves the sponsored pools as having no route
   quoteInto({ [SURVIVOR]: "0x1234" });
   const funds = await mount();
   await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="survivor"]')).not.toBeNull());
-  await press(funds, WALLET_WORDS.convert);
+  await press(funds, words.wallet.convert);
   await vi.waitFor(() =>
-    expect(funds.querySelector('[data-convert-sell="survivor"]')?.textContent).toContain(WALLET_WORDS.convertNoRoute),
+    expect(funds.querySelector('[data-convert-sell="survivor"]')?.textContent).toContain(words.wallet.convertNoRoute),
   );
-  await vi.waitFor(() => expect(button(funds, WALLET_WORDS.convertTo("USDC"))!.disabled).toBe(false));
-  await press(funds, WALLET_WORDS.convertTo("USDC"));
+  await vi.waitFor(() => expect(button(funds, words.wallet.convertTo("USDC"))!.disabled).toBe(false));
+  await press(funds, words.wallet.convertTo("USDC"));
   expect((signs.at(-1)!.calls as { contractAddress: string }[]).map(({ contractAddress }) => contractAddress)).toEqual([
     ETH,
     EKUBO_ROUTER,

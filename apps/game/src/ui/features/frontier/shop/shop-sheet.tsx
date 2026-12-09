@@ -7,9 +7,13 @@ import type { Account } from "starknet";
 import type { RedeemCodeKind } from "@realms-world/identity";
 import { configManager, readQuestBonus, readSeasonPass } from "@bibliothecadao/eternum";
 import {
+  BEST_VALUE_PACK,
+  packRetailCents,
+  packSavingsPercent,
   questBonusFrom,
   questBonusPercent,
   questBonusPercents,
+  REPEATABLE_SHOP_PACKS,
   SHOP_ITEM_KINDS,
   SHOP_ITEM_PRICE,
   SHOP_PACK_PRICE_CENTS,
@@ -17,6 +21,7 @@ import {
   type QuestBonusPercents,
   type QuestBonusSource,
   type ShopItemKind,
+  type ShopPackId,
 } from "@bibliothecadao/eternum/game-client";
 import { STORE_PRODUCTS } from "@bibliothecadao/types";
 import { useGame } from "@/hooks/context/game-context";
@@ -39,12 +44,13 @@ import {
   HudField,
   HudModalLayer,
   HudNotice,
+  HudPage,
   HudRow,
   HudSheet,
   HudTabs,
 } from "@/ui/design-system/kit/hud-elements";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
-import { FRAGMENTS_PAGE_WORDS, QUEST_BONUS_HOLDERS, SEAL_CODE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { parsePlayRoute } from "@/play/navigation/play-route";
 import type { DirectPurchaseTarget } from "@/shell/shop/fragments-route";
 import { SHOP_RETURN, useInGameShopCheckoutStore, type CheckoutSelection } from "@/shell/shop/in-game-checkout-store";
@@ -54,15 +60,7 @@ import { toast } from "@/ui/features/event-feed/notify";
 import { playOnApplied } from "@/audio/sound-cues";
 
 import { useFragmentCommandEnabled, useFragmentsHeld, useFragmentsSold } from "../value/fragments";
-import {
-  packRetailCents,
-  packSavingsPercent,
-  readAccountItems,
-  readGiftSealPurchaseCount,
-  readPackClaimed,
-  REPEATABLE_SHOP_PACKS,
-  purchaseItems,
-} from "../value/shop-items";
+import { readAccountItems, readGiftSealPurchaseCount, readPackClaimed, purchaseItems } from "../value/shop-items";
 import { RedeemedReveal } from "./reward-reveal";
 import {
   firstSealFor,
@@ -79,13 +77,16 @@ import {
   FragmentTile,
   OfferCard,
   OfferNote,
+  OfferPair,
   OfferSection,
   OfferShelf,
   OfferShelves,
   offerTarget,
   OfferTile,
   PackTile,
+  SHOP_TABS,
   ShopOffers,
+  type ShopTab,
 } from "./shop-offers";
 
 const FRAGMENT_PRODUCTS = Object.entries(STORE_PRODUCTS) as [
@@ -120,6 +121,7 @@ const HUD_GIFT_SURFACE: GiftedSealCodesSurface = {
 export type PassState = { held: true } | { held: false; onBuy: (() => unknown) | null };
 
 export interface ShopViewProps {
+  place: ShopPlace;
   fragments: number;
   pass: PassState | null;
   questBonus: number | null;
@@ -138,7 +140,28 @@ export interface ShopViewProps {
   onClose: () => void;
 }
 
-export const ShopSheet = ({ realm, onClose }: { realm: NativeRows["Structure"]; onClose: () => void }) => {
+export type ShopPlace = "page" | "rail";
+
+const ShopFrame = ({ place, onClose, children }: { place: ShopPlace; onClose: () => void; children: ReactNode }) =>
+  place === "rail" ? (
+    <HudSheet label={words.shop.title} onClose={onClose} openSound="shop.open">
+      {children}
+    </HudSheet>
+  ) : (
+    <HudPage label={words.shop.title} icon="shop" fills onClose={onClose} openSound="shop.open">
+      {children}
+    </HudPage>
+  );
+
+export const ShopSheet = ({
+  realm,
+  place,
+  onClose,
+}: {
+  realm: NativeRows["Structure"];
+  place: ShopPlace;
+  onClose: () => void;
+}) => {
   const sold = useFragmentsSold();
   const reading = useShopReading(realm);
   const openShopCheckout = useOpenShopCheckout(reading?.questBonus ?? null);
@@ -152,7 +175,7 @@ export const ShopSheet = ({ realm, onClose }: { realm: NativeRows["Structure"]; 
   if (!sold) {
     return (
       <>
-        <ShopClosedView code={code} onClose={onClose} />
+        <ShopClosedView place={place} code={code} onClose={onClose} />
         {reveal}
       </>
     );
@@ -162,6 +185,7 @@ export const ShopSheet = ({ realm, onClose }: { realm: NativeRows["Structure"]; 
       <>
         <ShopView
           {...reading}
+          place={place}
           code={code}
           onGetFragments={(fragments) => openShopCheckout({ kind: "fragments", fragments })}
           onDirectCheckout={(target) => openShopCheckout({ kind: "direct", target })}
@@ -173,20 +197,21 @@ export const ShopSheet = ({ realm, onClose }: { realm: NativeRows["Structure"]; 
   );
 };
 
-const ShopClosedView = ({ code, onClose }: { code: ReactNode; onClose: () => void }) => (
-  <HudSheet label={SHOP_WORDS.title} onClose={onClose} openSound="shop.open">
+const ShopClosedView = ({ place, code, onClose }: { place: ShopPlace; code: ReactNode; onClose: () => void }) => (
+  <ShopFrame place={place} onClose={onClose}>
     <section data-shop="closed" className="flex flex-col gap-2">
       <HudRow
         lead={<Icon name="fragment" size={32} />}
-        title={FRAGMENTS_PAGE_WORDS.closedTitle}
-        detail={FRAGMENTS_PAGE_WORDS.closedLine}
+        title={words.fragmentsPage.closedTitle}
+        detail={words.fragmentsPage.closedLine}
       />
       {code}
     </section>
-  </HudSheet>
+  </ShopFrame>
 );
 
 export const ShopView = ({
+  place,
   fragments,
   pass,
   questBonus,
@@ -205,20 +230,22 @@ export const ShopView = ({
   onClose,
 }: ShopViewProps) => {
   const webCheckout = allowsWebCheckout();
+  const [tab, setTab] = useState<ShopTab>("featured");
   const [asking, setAsking] = useState<Asking | null>(null);
   const busy = sealPayment.sending && SEAL_CALL_WORDS[sealPayment.sending].busy;
+  const sealHeld = pass?.held === true;
   const seal = pass
     ? sealSales({
-        held: pass.held,
-        me: { spend: pass.held ? null : pass.onBuy, busy },
+        held: sealHeld,
+        me: { spend: sealHeld ? null : pass.onBuy, busy },
         gift: { spend: onBuyGiftSeal, busy },
         dollars: webCheckout,
       })
     : NO_SEAL_SALES;
-  const sealCard = seal.me ?? seal.gift;
+  const sealSale = seal.me ?? seal.gift;
   const showWelcome = webCheckout || welcomeClaimed;
   const showPass =
-    pass === null || pass.held || pass.onBuy !== null || webCheckout || onBuyGiftSeal !== null || gifts.length > 0;
+    pass === null || sealHeld || pass.onBuy !== null || webCheckout || onBuyGiftSeal !== null || gifts.length > 0;
   const welcome: DirectPurchaseTarget = welcomeClaimed
     ? { kind: "pack", packId: "Welcome", gift: true }
     : { kind: "pack", packId: "Welcome" };
@@ -228,92 +255,91 @@ export const ShopView = ({
     webCheckout,
     onDone: () => setAsking((current) => (current === asking ? null : current)),
   };
+  const welcomeCard = showWelcome && (
+    <PackCard
+      key="Welcome"
+      packId="Welcome"
+      questBonus={questBonus}
+      owned={welcomeClaimed}
+      note={!welcomeClaimed && bonusNote !== null && <OfferNote tone="good" line={bonusNote} />}
+      onBuy={webCheckout ? () => onDirectCheckout(welcome) : null}
+      target={welcome}
+    />
+  );
+  const bestValueCard = webCheckout && (
+    <PackCard
+      key={BEST_VALUE_PACK}
+      packId={BEST_VALUE_PACK}
+      questBonus={questBonus}
+      owned={false}
+      note={null}
+      onBuy={() => onDirectCheckout({ kind: "pack", packId: BEST_VALUE_PACK })}
+      target={{ kind: "pack", packId: BEST_VALUE_PACK }}
+    />
+  );
+  const sealCard = showPass && (
+    <OfferCard
+      key="seal"
+      offer="seal"
+      title={words.shop.pass}
+      art={SEAL_ART_URL}
+      perks={purchaseItems({ kind: "seal" }, questBonus)}
+      owned={sealHeld}
+      savings={null}
+      wasCents={null}
+      prices={sealSale ? sealPrices(sealSale) : []}
+      buy={
+        sealSale && {
+          target: offerTarget.direct(sealSale.target),
+          onBuy: () => setAsking({ kind: "seal", sealFor: firstSealFor(seal) }),
+        }
+      }
+      note={<SealNote refused={sealPayment.refused} bonusNote={sealHeld ? null : bonusNote} />}
+    />
+  );
+  const forMe = [!welcomeClaimed && welcomeCard, !sealHeld && sealCard, bestValueCard].filter(Boolean);
+  const asGifts = [welcomeClaimed && welcomeCard, sealHeld && sealCard].filter(Boolean);
+  const supplies = onBuyItem !== null || SHOP_ITEM_KINDS.some((kind) => bag[kind] > 0);
+  const panels: Record<ShopTab, ReactNode> = {
+    featured: forMe.length > 0 && <OfferPair>{forMe}</OfferPair>,
+    packs: (supplies || webCheckout) && (
+      <>
+        {supplies && (
+          <SuppliesShelf
+            bag={bag}
+            buyingItem={buyingItem}
+            boughtItem={boughtItem}
+            onAsk={onBuyItem && ((item) => setAsking({ kind: "item", item }))}
+          />
+        )}
+        {webCheckout && <BoughtWithDollars onDirectCheckout={onDirectCheckout} onGetFragments={onGetFragments} />}
+      </>
+    ),
+    gifts: (
+      <>
+        {asGifts.length > 0 && <OfferPair>{asGifts}</OfferPair>}
+        {gifts.length > 0 && <GiftedSealCodesList gifts={gifts} surface={HUD_GIFT_SURFACE} />}
+        {code}
+      </>
+    ),
+  };
+  const tabs = SHOP_TABS.filter((key) => panels[key]);
+  const shown = tabs.includes(tab) ? tab : tabs[0];
 
   return (
     <>
-      <HudSheet label={SHOP_WORDS.title} onClose={onClose} openSound="shop.open">
-        <div className="shop-vault" data-shop-vault="">
-          <ShopOffers surface="hud">
-            {showWelcome && (
-              <OfferCard
-                offer="Welcome"
-                title={SHOP_WORDS.packs.Welcome}
-                art={shopPackArt("Welcome")}
-                perks={purchaseItems({ kind: "pack", packId: "Welcome" }, questBonus)}
-                owned={welcomeClaimed}
-                savings={packSavingsPercent("Welcome")}
-                wasCents={packRetailCents("Welcome")}
-                prices={webCheckout ? [{ dollars: SHOP_PACK_PRICE_CENTS.Welcome }] : []}
-                note={!welcomeClaimed && bonusNote !== null && <OfferNote tone="good" line={bonusNote} />}
-                buy={
-                  webCheckout ? { target: offerTarget.direct(welcome), onBuy: () => onDirectCheckout(welcome) } : null
-                }
-              />
-            )}
-            {showPass && (
-              <OfferCard
-                offer="seal"
-                title={SHOP_WORDS.pass}
-                art={SEAL_ART_URL}
-                perks={purchaseItems({ kind: "seal" }, questBonus)}
-                owned={pass?.held === true}
-                savings={null}
-                wasCents={null}
-                prices={sealCard ? sealPrices(sealCard) : []}
-                buy={
-                  sealCard && {
-                    target: offerTarget.direct(sealCard.target),
-                    onBuy: () => setAsking({ kind: "seal", sealFor: firstSealFor(seal) }),
-                  }
-                }
-                note={<SealNote refused={sealPayment.refused} bonusNote={pass?.held ? null : bonusNote} />}
-              />
-            )}
-            {(onBuyItem || SHOP_ITEM_KINDS.some((kind) => bag[kind] > 0)) && (
-              <SuppliesShelf
-                bag={bag}
-                buyingItem={buyingItem}
-                boughtItem={boughtItem}
-                onAsk={onBuyItem && ((item) => setAsking({ kind: "item", item }))}
-              />
-            )}
-            {webCheckout && (
-              <OfferShelves>
-                <OfferSection title={SHOP_WORDS.packsHeading} tiles={REPEATABLE_SHOP_PACKS.length}>
-                  <OfferShelf data-shop-packs="">
-                    {REPEATABLE_SHOP_PACKS.map((packId) => (
-                      <PackTile
-                        key={packId}
-                        packId={packId}
-                        buy={{
-                          target: offerTarget.direct({ kind: "pack", packId }),
-                          onBuy: () => onDirectCheckout({ kind: "pack", packId }),
-                        }}
-                      />
-                    ))}
-                  </OfferShelf>
-                </OfferSection>
-                <OfferSection title={SHOP_WORDS.fragmentsHeading} tiles={FRAGMENT_PRODUCTS.length}>
-                  <OfferShelf data-fragment-packs="">
-                    {FRAGMENT_PRODUCTS.map(([product, pack]) => (
-                      <FragmentTile
-                        key={product}
-                        product={product}
-                        buy={{
-                          target: offerTarget.fragments(pack.fragments),
-                          onBuy: () => onGetFragments(pack.fragments),
-                        }}
-                      />
-                    ))}
-                  </OfferShelf>
-                </OfferSection>
-              </OfferShelves>
-            )}
-          </ShopOffers>
-          {gifts.length > 0 && <GiftedSealCodesList gifts={gifts} surface={HUD_GIFT_SURFACE} />}
-          {code}
+      <ShopFrame place={place} onClose={onClose}>
+        <div className="shop-vault" data-shop-vault="" data-shop-tab={shown}>
+          <span data-shop-tabs="">
+            <HudTabs tabs={tabs.map((key) => ({ key, label: words.shop.tabs[key] }))} value={shown} onChange={setTab} />
+          </span>
+          {tabs.map((key) => (
+            <div key={key} role="tabpanel" data-shop-panel={key} hidden={key !== shown}>
+              <ShopOffers surface="hud">{panels[key]}</ShopOffers>
+            </div>
+          ))}
         </div>
-      </HudSheet>
+      </ShopFrame>
       {asking?.kind === "seal" && (
         <SealConfirm
           {...payer}
@@ -327,6 +353,74 @@ export const ShopView = ({
     </>
   );
 };
+
+const PackCard = ({
+  packId,
+  questBonus,
+  owned,
+  note,
+  target,
+  onBuy,
+}: {
+  packId: ShopPackId;
+  questBonus: number | null;
+  owned: boolean;
+  note: ReactNode;
+  target: DirectPurchaseTarget;
+  onBuy: (() => void) | null;
+}) => (
+  <OfferCard
+    offer={packId}
+    title={words.shop.packs[packId]}
+    art={shopPackArt(packId)}
+    perks={purchaseItems({ kind: "pack", packId }, questBonus)}
+    owned={owned}
+    savings={packSavingsPercent(packId)}
+    wasCents={packRetailCents(packId)}
+    prices={onBuy ? [{ dollars: SHOP_PACK_PRICE_CENTS[packId] }] : []}
+    note={note}
+    buy={onBuy && { target: offerTarget.direct(target), onBuy }}
+  />
+);
+
+const BoughtWithDollars = ({
+  onDirectCheckout,
+  onGetFragments,
+}: {
+  onDirectCheckout: (target: DirectPurchaseTarget) => void;
+  onGetFragments: (fragments: number) => void;
+}) => (
+  <OfferShelves>
+    <OfferSection title={words.shop.valuePacks} tiles={REPEATABLE_SHOP_PACKS.length}>
+      <OfferShelf data-shop-packs="">
+        {REPEATABLE_SHOP_PACKS.map((packId) => (
+          <PackTile
+            key={packId}
+            packId={packId}
+            buy={{
+              target: offerTarget.direct({ kind: "pack", packId }),
+              onBuy: () => onDirectCheckout({ kind: "pack", packId }),
+            }}
+          />
+        ))}
+      </OfferShelf>
+    </OfferSection>
+    <OfferSection title={words.shop.fragmentsHeading} tiles={FRAGMENT_PRODUCTS.length}>
+      <OfferShelf data-fragment-packs="">
+        {FRAGMENT_PRODUCTS.map(([product, pack]) => (
+          <FragmentTile
+            key={product}
+            product={product}
+            buy={{
+              target: offerTarget.fragments(pack.fragments),
+              onBuy: () => onGetFragments(pack.fragments),
+            }}
+          />
+        ))}
+      </OfferShelf>
+    </OfferSection>
+  </OfferShelves>
+);
 
 const SealNote = ({ refused, bonusNote }: { refused: SealCall | null; bonusNote: string | null }) => {
   if (refused) return <OfferNote tone="bad" line={SEAL_CALL_WORDS[refused].failed} />;
@@ -374,10 +468,10 @@ const SuppliesShelf = ({
   boughtItem: ShopItemKind | null;
   onAsk: ((kind: ShopItemKind) => void) | null;
 }) => (
-  <OfferSection title={SHOP_WORDS.gameSupplies} cue={SHOP_WORDS.fragmentsOnly}>
+  <OfferSection title={words.shop.gameSupplies} cue={words.shop.fragmentsOnly}>
     {boughtItem && (
       <span data-shop-bought={boughtItem}>
-        <HudNotice tone="good" icon={shopItemMeaning(boughtItem)} line={SHOP_WORDS.itemBought(boughtItem)} />
+        <HudNotice tone="good" icon={shopItemMeaning(boughtItem)} line={words.shop.itemBought(boughtItem)} />
       </span>
     )}
     <OfferShelf data-shop-items="">
@@ -387,16 +481,16 @@ const SuppliesShelf = ({
           data-shop-item={kind}
           art={
             <span className="shop-offers__tile-icon">
-              <Icon name={shopItemMeaning(kind)} size={112} />
+              <Icon name={shopItemMeaning(kind)} size={64} />
             </span>
           }
-          name={SHOP_WORDS.items[kind].name}
+          name={words.shop.items[kind].name}
           details={
             <>
-              <span className="shop-offers__tile-detail">{SHOP_WORDS.items[kind].detail}</span>
+              <span className="shop-offers__tile-detail">{words.shop.items[kind].detail}</span>
               {bag[kind] > 0 && (
                 <span className="shop-offers__tile-held" data-held-count={bag[kind]}>
-                  {SHOP_WORDS.heldCount(bag[kind])}
+                  {words.shop.heldCount(bag[kind])}
                 </span>
               )}
             </>
@@ -419,12 +513,12 @@ export const ShopCodeField = ({ onGranted }: { onGranted?: (kind: RedeemCodeKind
   };
   return (
     <form data-shop="code" className="shop-vault-code" onSubmit={submit}>
-      <span className="text-hud-label text-hud-muted">{SEAL_CODE_WORDS.haveCode}</span>
+      <span className="text-hud-label text-hud-muted">{words.sealCode.haveCode}</span>
       <span className="flex items-center gap-2">
         <span className="min-w-0 flex-1">
           <HudField
-            aria-label={SEAL_CODE_WORDS.label}
-            placeholder={SEAL_CODE_WORDS.placeholder}
+            aria-label={words.sealCode.label}
+            placeholder={words.sealCode.placeholder}
             autoCapitalize="characters"
             autoComplete="off"
             spellCheck={false}
@@ -437,9 +531,9 @@ export const ShopCodeField = ({ onGranted }: { onGranted?: (kind: RedeemCodeKind
           size="sm"
           type="submit"
           disabled={code.trim() === ""}
-          busy={redeem.isPending ? SEAL_CODE_WORDS.redeeming : undefined}
+          busy={redeem.isPending ? words.sealCode.redeeming : undefined}
         >
-          {SEAL_CODE_WORDS.redeem}
+          {words.sealCode.redeem}
         </HudButton>
       </span>
       {refusalLine && <HudNotice tone="warn" line={refusalLine} />}
@@ -496,13 +590,13 @@ const bonusNoteOf = (
 ): string | null => {
   if (percents === null || !source || source === "boost") return null;
   const held = questBonusFrom(percents, source);
-  const holder = QUEST_BONUS_HOLDERS[source];
-  return held < percents.full ? SHOP_WORDS.bonusRaised(holder, held, percents.full) : SHOP_WORDS.bonusHeld(holder);
+  const holder = words.questBonusHolders[source];
+  return held < percents.full ? words.shop.bonusRaised(holder, held, percents.full) : words.shop.bonusHeld(holder);
 };
 
 function useShopReading(
   realm: NativeRows["Structure"],
-): Omit<ShopViewProps, "code" | "onGetFragments" | "onDirectCheckout" | "onClose"> | null {
+): Omit<ShopViewProps, "place" | "code" | "onGetFragments" | "onDirectCheckout" | "onClose"> | null {
   const { setup, account } = useGame();
   const queryClient = useQueryClient();
   const identity = useIdentitySession();
@@ -533,7 +627,7 @@ function useShopReading(
       untilSettled(setup.systemCalls.buy_seal({ signer: account.account as unknown as Account })),
     )
       .then(playOnApplied("shop.reward"))
-      .catch((error: unknown) => toast.failed(error, SHOP_WORDS.passFailed));
+      .catch((error: unknown) => toast.failed(error, words.shop.passFailed));
 
   const buyGiftSeal = () =>
     paySealOnce(gameId, "buy_gift_seal", () =>
@@ -543,7 +637,7 @@ function useShopReading(
       .then(() => {
         void invalidateGiftedSealCodes(queryClient, identityOwner);
       })
-      .catch((error: unknown) => toast.failed(error, SHOP_WORDS.giftFailed));
+      .catch((error: unknown) => toast.failed(error, words.shop.giftFailed));
 
   const buyItem = (kind: ShopItemKind) => {
     setBoughtItem(null);
@@ -558,7 +652,7 @@ function useShopReading(
       .then((settled) => {
         if (settled !== null) setBoughtItem(kind);
       })
-      .catch((error: unknown) => toast.failed(error, SHOP_WORDS.itemFailed));
+      .catch((error: unknown) => toast.failed(error, words.shop.itemFailed));
   };
 
   if (fragments === null) return null;

@@ -1,0 +1,163 @@
+import { useState } from "react";
+import type { BaseConnectedEthereumWallet, BaseConnectedSolanaWallet } from "@privy-io/react-auth";
+import { IdentityRequestError, type LayerswapQuote } from "@realms-world/identity";
+import { layerswapSourcesOf, type LayerswapWalletFamily } from "@realms-world/chain";
+
+import { identityClient } from "@/hooks/context/identity-session";
+import type { IconMeaning } from "@/ui/design-system/icon";
+import { AppButton, AppFigure, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
+import { words } from "@/ui/design-system/kit/words";
+
+import { CheckoutFailure, evmShortfallLine, type CheckoutStep } from "./checkout-failure";
+import { EvmTokenPay, type DirectEvmRail } from "./evm-checkout";
+import { EvmFundsShortError } from "./evm-wallet";
+import { PayingFrom } from "./external-pay-tokens";
+import {
+  cancelCheckoutLabel,
+  purchaseSummary,
+  shopRefusalOf,
+  type PaymentRailKey,
+  type ShopGameRef,
+} from "./fragment-payment";
+import type { DirectPurchaseTarget } from "./fragments-route";
+import { sendLayerswapEvmDeposit, sendLayerswapSolanaDeposit } from "./layerswap-deposit";
+import type { CheckoutStage, PaymentInFlight } from "./payment-in-flight";
+import { WALLET_FAMILY_MARKS } from "./payment-method-marks";
+
+type LayerswapWallet = BaseConnectedEthereumWallet | BaseConnectedSolanaWallet;
+
+interface LayerswapPaymentProps {
+  readonly wallet: LayerswapWallet;
+  readonly onChangeWallet: () => void;
+  readonly game: ShopGameRef;
+  readonly checkout: CheckoutStage;
+  readonly directEvm?: DirectEvmRail;
+  readonly fragments: number;
+  readonly target?: DirectPurchaseTarget;
+  readonly onPaid: (payment: PaymentInFlight) => void;
+  readonly onCancel: () => void;
+}
+
+const FAMILY_FACES = {
+  evm: { icon: WALLET_FAMILY_MARKS.evm, rail: "evm", heading: words.fragmentsPage.evmHeading(false) },
+  solana: { icon: WALLET_FAMILY_MARKS.solana, rail: "solana", heading: words.fragmentsPage.solanaHeading(false) },
+} as const satisfies Record<LayerswapWalletFamily, { icon: IconMeaning; rail: PaymentRailKey; heading: string }>;
+
+export const layerswapFamilyOf = (wallet: LayerswapWallet): LayerswapWalletFamily =>
+  wallet.type === "ethereum" ? "evm" : "solana";
+
+export const LayerswapPayment = ({
+  wallet,
+  onChangeWallet,
+  game,
+  fragments,
+  target,
+  onPaid,
+  onCancel,
+  directEvm,
+  checkout,
+}: LayerswapPaymentProps) => {
+  const { stage, setStage } = checkout;
+  const family = layerswapFamilyOf(wallet);
+  const face = FAMILY_FACES[family];
+  const [short, setShort] = useState(false);
+  const [shortfall, setShortfall] = useState<EvmFundsShortError["shortfall"] | null>(null);
+  const [failure, setFailure] = useState<{ step: CheckoutStep; error: unknown } | null>(null);
+  const summary = purchaseSummary(fragments, target);
+  const refusal = shopRefusalOf(failure?.error);
+
+  const askQuote = (sourceAddress: string) =>
+    identityClient.quoteLayerswapPayment(
+      target
+        ? { chainId: game.chainId, gameId: game.gameId, target, family, sourceAddress }
+        : { chainId: game.chainId, gameId: game.gameId, fragments, family, sourceAddress },
+    );
+
+  const deposit = async (payer: LayerswapWallet, quote: LayerswapQuote) =>
+    payer.type === "ethereum"
+      ? sendLayerswapEvmDeposit(await payer.getEthereumProvider(), quote.quote)
+      : sendLayerswapSolanaDeposit(payer.provider, quote.quote);
+
+  const pay = async (payer: LayerswapWallet) => {
+    if (stage !== "idle") return;
+    setFailure(null);
+    setShort(false);
+    setShortfall(null);
+    setStage("sending");
+    let step: CheckoutStep = "price";
+    try {
+      const quote = await askQuote(payer.address);
+      step = "wallet";
+      await deposit(payer, quote);
+      onPaid(paymentOf(quote, face.rail, fragments, target));
+    } catch (caught) {
+      if (isWalletShort(caught)) setShort(true);
+      else if (caught instanceof EvmFundsShortError) setShortfall(caught.shortfall);
+      else setFailure({ step, error: caught });
+      setStage("idle");
+    }
+  };
+
+  const press = () => void pay(wallet);
+  const symbols = [...new Set(layerswapSourcesOf(family).map((source) => source.token))];
+
+  return (
+    <AppPanel icon={face.icon} title={face.heading}>
+      <div className="flex flex-col gap-3" data-layerswap-checkout={family}>
+        <AppFigure tone="gold" value={words.fragmentsPage.price(summary.cents)} label={summary.label} />
+        <PayingFrom
+          wallet={wallet.meta.name}
+          address={wallet.address}
+          disabled={stage !== "idle"}
+          onChange={onChangeWallet}
+        />
+        {short && <AppNotice tone="warn" line={words.fragmentsPage.tooLittle(summary.cents, symbols)} />}
+        {shortfall && <AppNotice tone="warn" line={evmShortfallLine(shortfall)} />}
+        {refusal && <AppNotice tone="warn" line={words.fragmentsPage.refused[refusal]} />}
+        {failure && !refusal && <CheckoutFailure step={failure.step} error={failure.error} retry={press} />}
+        <div className="flex flex-wrap gap-2">
+          <AppButton
+            kind="primary"
+            size="lg"
+            icon={face.icon}
+            disabled={stage !== "idle"}
+            busy={stage === "sending" ? words.wallet.checkWallet : undefined}
+            onClick={press}
+          >
+            {words.fragmentsPage.pay(summary.cents)}
+          </AppButton>
+          <AppButton kind="quiet" onClick={onCancel}>
+            {cancelCheckoutLabel(target)}
+          </AppButton>
+        </div>
+        {directEvm && wallet.type === "ethereum" && (
+          <EvmTokenPay
+            {...{ game, fragments, target, onPaid, onCancel, checkout, onChangeWallet }}
+            wallet={wallet}
+            chainId={directEvm.chainId}
+            tokens={directEvm.tokens}
+          />
+        )}
+      </div>
+    </AppPanel>
+  );
+};
+
+const isWalletShort = (error: unknown) => error instanceof IdentityRequestError && error.code === "wallet_short";
+
+const paymentOf = (
+  { quote }: LayerswapQuote,
+  rail: PaymentRailKey,
+  fragments: number,
+  target: DirectPurchaseTarget | undefined,
+): PaymentInFlight => ({
+  quoteId: quote.id,
+  rail,
+  fragments: target ? 0 : fragments,
+  ...(target ? { target } : {}),
+  owner: null,
+  nonce: null,
+  hash: null,
+  expiresAt: quote.expiresAt,
+  at: Date.now(),
+});

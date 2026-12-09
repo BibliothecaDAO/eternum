@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import type { ActionPath } from "@bibliothecadao/eternum";
-import { PerspectiveCamera } from "three";
+import { Direction, getNeighborHexes } from "@bibliothecadao/types";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { PerspectiveCamera, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/utils/can-issue-orders", async (original) => ({
@@ -18,6 +21,9 @@ const { HexagonScene } = await import("./hexagon-scene");
 const { default: WorldmapScene } = await import("./worldmap");
 const { MAP_CENTER } = await import("./worldmap-camera.test-support");
 const { WORLD_HEX_SPACE } = await import("@/three/utils/utils");
+const { SceneName } = await import("../types/common");
+const { FELT_CENTER } = await import("@/ui/config");
+const { useKeyboardInset } = await import("@/hooks/use-keyboard-inset");
 
 type Hex = { col: number; row: number };
 
@@ -258,6 +264,84 @@ describe.each([
     tap(EXPLORED);
 
     expect(useUIStore.getState().selectedHex).toEqual(contract(EXPLORED));
+    expect(moves).toEqual([]);
+  });
+});
+
+describe("the keyboard opening for a deploy order", () => {
+  const REALM = 70;
+  const REALM_HEX = { col: 10, row: 10 };
+  const KEYBOARD_PX = 336;
+  let leave = () => {};
+  afterEach(() => leave());
+
+  const realmMap = (order: { structureId: number; direction: number | null } | null) => {
+    const framed: Hex[] = [];
+    const realm = { col: REALM_HEX.col + FELT_CENTER(), row: REALM_HEX.row + FELT_CENTER() };
+    const scene = Object.assign(Object.create(WorldmapScene.prototype), {
+      sceneManager: { getCurrentScene: () => SceneName.WorldMap },
+      controls: { target: new Vector3(), addEventListener: () => {} },
+      getCurrentCameraDistance: () => 30,
+      updateCameraTargetHex: () => {},
+      refreshVisualTerrainWindowFromCamera: async () => {},
+      deployShown: order ? { order, selectedForIt: false } : null,
+      worldSpatialProjection: { getStructure: (id: number) => (id === REALM ? { hexCoords: realm } : undefined) },
+      reachWorldOrigin: (hex: Hex) => void framed.push(hex),
+    }) as { bindWorldmapSceneUiLifecycle: () => void; keyboardOpenedOff: (() => void) | null };
+    scene.bindWorldmapSceneUiLifecycle();
+    return { realm, framed, keyboardOpens: () => typeIntoAmount(() => scene.keyboardOpenedOff?.()) };
+  };
+
+  const typeIntoAmount = (unbind: () => void) => {
+    const resize: (() => void)[] = [];
+    const visual = {
+      height: 844,
+      offsetTop: 0,
+      scale: 1,
+      addEventListener: (type: string, listener: () => void) => void (type === "resize" && resize.push(listener)),
+      removeEventListener: () => {},
+    };
+    vi.stubGlobal("visualViewport", visual);
+    vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(844);
+    Element.prototype.scrollIntoView = () => {};
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    const Amount = () => {
+      useKeyboardInset();
+      return <input type="number" aria-label="amount" />;
+    };
+    act(() => root.render(<Amount />));
+    act(() => host.querySelector("input")!.focus());
+    visual.height = 844 - KEYBOARD_PX;
+    act(() => resize.forEach((listener) => listener()));
+    flushFrames();
+    leave = () => {
+      act(() => root.unmount());
+      unbind();
+    };
+  };
+
+  it("frames the order's tile above the keyboard, the one order that moves the camera", () => {
+    screen(false);
+    const moves = watchCamera();
+    const { realm, framed, keyboardOpens } = realmMap({ structureId: REALM, direction: Direction.EAST });
+
+    keyboardOpens();
+
+    const tile = getNeighborHexes(realm.col, realm.row).find((neighbor) => neighbor.direction === Direction.EAST)!;
+    expect(framed).toEqual([{ col: tile.col - FELT_CENTER(), row: tile.row - FELT_CENTER() }]);
+    expect(moves).toEqual(["centerOnOpenMap"]);
+  });
+
+  it("leaves the camera where the player put it with no deploy order shown", () => {
+    screen(false);
+    const moves = watchCamera();
+    const { framed, keyboardOpens } = realmMap(null);
+
+    keyboardOpens();
+
+    expect(framed).toEqual([]);
     expect(moves).toEqual([]);
   });
 });

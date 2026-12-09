@@ -1,8 +1,4 @@
-import {
-  formatArmyFoodRequirement,
-  getArmyFoodRequirementLabel,
-  getArmyReadinessTitle,
-} from "@/ui/design-system/kit/words";
+import { words, getArmyFoodRequirementLabel } from "@/ui/design-system/kit/words";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 
 import type { ReactNode } from "react";
@@ -26,7 +22,7 @@ export const ArmyWarning = ({ readiness }: ArmyWarningProps) => {
   const hasTravelFoodWarning = foodWarnings.travel.hasWarning;
   const hasExploreFoodWarning = foodWarnings.explore.hasWarning;
   const hasWarnings = hasTravelStaminaWarning || hasExploreStaminaWarning || foodWarnings.combined.hasWarning;
-  const statusTitle = getArmyReadinessTitle({
+  const statusTitle = words.getArmyReadinessTitle({
     hasTravelStaminaWarning,
     hasExploreStaminaWarning,
     hasTravelFoodWarning,
@@ -37,28 +33,30 @@ export const ArmyWarning = ({ readiness }: ArmyWarningProps) => {
   const missingExploreFoodText = getMissingFoodText(foodWarnings.explore, foodRequirementLabel);
 
   const travelTitle = formatRequirementTitle({
-    label: "Travel",
-    readyLabel: "Travel ready",
+    readyLabel: words.armyWarning.travelReady,
+    needs: words.armyWarning.travelNeeds,
     requirements: [
-      hasTravelStaminaWarning ? `${minTravelStamina}+ stamina` : null,
+      hasTravelStaminaWarning ? words.armyWarning.staminaAtLeast(minTravelStamina) : null,
       hasTravelFoodWarning ? missingTravelFoodText : null,
     ],
   });
   const exploreTitle = formatRequirementTitle({
-    label: "Explore",
-    readyLabel: "Explore ready",
+    readyLabel: words.armyWarning.exploreReady,
+    needs: words.armyWarning.exploreNeeds,
     requirements: [
-      hasExploreStaminaWarning ? `${minExploreStamina}+ stamina` : null,
+      hasExploreStaminaWarning ? words.armyWarning.staminaAtLeast(minExploreStamina) : null,
       hasExploreFoodWarning ? missingExploreFoodText : null,
     ],
   });
-  const supplyTitle = foodWarnings.combined.hasWarning ? `Missing ${missingFoodText}` : `${foodRequirementLabel} ready`;
+  const supplyTitle = foodWarnings.combined.hasWarning
+    ? words.armyWarning.missing(missingFoodText)
+    : words.armyWarning.foodReady(foodRequirementLabel);
 
   const statusDescription = hasWarnings
     ? missingFoodText
-      ? `${statusTitle}. Missing ${missingFoodText}.`
+      ? words.armyWarning.statusMissing(statusTitle, missingFoodText)
       : statusTitle
-    : `${statusTitle}. Enough ${foodRequirementLabel} and stamina.`;
+    : words.armyWarning.statusReady(statusTitle, foodRequirementLabel);
 
   return (
     <div aria-label={statusDescription} title={statusDescription} className="flex items-center justify-end gap-1">
@@ -82,26 +80,26 @@ export const ArmyWarning = ({ readiness }: ArmyWarningProps) => {
 };
 
 const getMissingFoodText = (foodWarning: { missingWheat: number; missingFish: number }, foodRequirementLabel: string) =>
-  formatArmyFoodRequirement({
+  words.formatArmyFoodRequirement({
     missingWheat: foodWarning.missingWheat,
     missingFish: foodWarning.missingFish,
     wheatLabel: foodRequirementLabel,
   });
 
 const formatRequirementTitle = ({
-  label,
   readyLabel,
+  needs,
   requirements,
 }: {
-  label: string;
   readyLabel: string;
+  needs: (missing: string[]) => string;
   requirements: Array<string | null>;
 }) => {
-  const missingRequirements = requirements.filter(Boolean);
+  const missingRequirements = requirements.filter((requirement): requirement is string => Boolean(requirement));
 
   if (missingRequirements.length === 0) return readyLabel;
 
-  return `${label} needs ${missingRequirements.join(" and ")}`;
+  return needs(missingRequirements);
 };
 
 const ReadinessIcon = ({ icon, active, title }: { icon: ReactNode; active: boolean; title: string }) => (

@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MapLayers } from "./map-layers";
-import { SPIRE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { PlaceSwitch } from "./surface-deep-switch";
 
 let host: HTMLDivElement;
@@ -87,8 +87,8 @@ describe("the place switch", () => {
     expect(rows.map((row) => [row.textContent, row.getAttribute("aria-selected"), row.disabled])).toEqual([
       ["Surface1 army", "true", false],
       ["Veil0 armies", "false", false],
-      [`Hollow${SPIRE_WORDS.lockedAt(2)}`, "false", true],
-      [`Deep${SPIRE_WORDS.lockedAt(3)}`, "false", true],
+      [`Hollow${words.spire.lockedAt(2)}`, "false", true],
+      [`Deep${words.spire.lockedAt(3)}`, "false", true],
     ]);
     act(() => rows[1]!.click());
     expect(go).toHaveBeenCalledWith(1);

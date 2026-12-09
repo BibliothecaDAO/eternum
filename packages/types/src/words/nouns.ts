@@ -8,30 +8,15 @@
  * troops, structures, ranks, guard walls and the three ages. Never a table's raw value ("KnightT2") or an enum's key
  * ("AncientFragment"); unknown is a dash.
  */
-import { RealmLevelNames } from "../constants/realmLevels";
 import { ResourcesIds } from "../constants/resource-ids";
-import { resources } from "../constants/resources";
-import {
-  BuildingType,
-  BuildingTypeToString,
-  getMinePresentation,
-  StructureTypeToNameMapping,
-} from "../constants/structures";
-import { GUARD_SLOT_NAMES, type GuardSlot } from "../constants/troops";
+import { BuildingType } from "../constants/structures";
+import type { GuardSlot } from "../constants/troops";
 import { StructureType } from "../constants/structure-type";
 import { deepSites } from "../constants/deep-sites";
-import { TROOP_TYPES, TroopType } from "../types/common";
+import { troopOfResource, TroopType } from "../types/common";
 import type { QuestLine } from "../constants/quests";
-import { formatCount, nounFor } from "./count";
-
-export const UNKNOWN = "—";
-
-export const LORDS = "LORDS";
-export const FRAGMENT = "Fragment";
-export const FRAGMENTS = "Fragments";
-export const ANCIENT_SEAL = "Ancient Seal";
-/** A chest's rarity, common to legendary. */
-export const TIER_WORDS = ["Common", "Uncommon", "Rare", "Epic", "Legendary"] as const;
+import { formatCount, joinWords, nounFor, type PluralForms } from "./count";
+import { sharedWords } from "./table";
 
 const TIER_NUMERALS = ["I", "II", "III", "IV", "V"] as const;
 export const tierNumeral = (rank: number): string => {
@@ -51,92 +36,68 @@ export const rankedText = (words: RankedWords | string): string =>
   typeof words === "string"
     ? words
     : words.map((part) => (typeof part === "string" ? part : part.rank === 0 ? "0" : tierNumeral(part.rank))).join("");
-export const SHRINE_USED_LINE = "Shrine used: Oath offered";
-export const SHRINE_USED = "Shrine used";
-export const wellUsedLine = (amount: string) => `Well used: +${amount} stamina`;
-/** What scores: "250 points", "1 point" (formatPoints). Never VP or pts. */
-export const POINTS = "points";
-export const POINT = "point";
 
 /** A realm's ranks, by level. */
-export const REALM_LEVELS = [
-  RealmLevelNames.Settlement,
-  RealmLevelNames.City,
-  RealmLevelNames.Kingdom,
-  RealmLevelNames.Empire,
-] as const;
+export const REALM_LEVELS: readonly string[] = Object.values(sharedWords.realmLevelNames);
 
 /** A realm's rank by its level: "City", never "Level 2". */
 export const rankName = (level: number | undefined): string =>
-  (level === undefined ? undefined : REALM_LEVELS[level]) ?? UNKNOWN;
-
-export const TROOP_WORDS = {
-  [TroopType.Knight]: { one: "Knight", many: "Knights" },
-  [TroopType.Archer]: { one: "Archer", many: "Archers" },
-  [TroopType.Paladin]: { one: "Paladin", many: "Paladins" },
-} as const satisfies Record<TroopType, { one: string; many: string }>;
-
-/** Frontier's troop names; its Scout uses the Paladin category. */
-export const FRONTIER_TROOP_NAMES = {
-  [TroopType.Knight]: TROOP_WORDS[TroopType.Knight],
-  [TroopType.Paladin]: { one: "Scout", many: "Scouts" },
-  [TroopType.Archer]: TROOP_WORDS[TroopType.Archer],
-} as const satisfies Record<TroopType, { one: string; many: string }>;
-
-export const COMBAT_CLASS_WORDS = {
-  blade: "Melee",
-  bow: "Ranged",
-} as const;
+  (level === undefined ? undefined : REALM_LEVELS[level]) ?? sharedWords.unknown;
 
 export const frontierTroopName = (troop: TroopType | string, count?: number): string | undefined => {
-  const words = (FRONTIER_TROOP_NAMES as Record<string, { one: string; many: string }>)[troop];
-  return words && (count === undefined ? words.many : nounFor(count, words.one, words.many));
+  const words = (sharedWords.frontierTroopNames as Record<string, PluralForms>)[troop];
+  return words && (count === undefined ? words.other : nounFor(count, words));
 };
 
 export const troopPlural = (troop: TroopType | string): string | undefined =>
-  (TROOP_WORDS as Record<string, { many: string }>)[troop]?.many;
+  (sharedWords.troop as Record<string, PluralForms>)[troop]?.other;
 
 export const troopName = (troop: TroopType, tier: string, frontier: boolean): string =>
-  frontier ? FRONTIER_TROOP_NAMES[troop].many : `${troop} ${tier}`;
+  frontier ? sharedWords.frontierTroopNames[troop].other : joinWords([troop, tier]);
 
-const TROOP_RESOURCE = new RegExp(`^(${TROOP_TYPES.join("|")})(T[23])?$`);
-
-/**
- * A resource by its id, as a player reads it: its name in the game's table, a troop with its tier ("Knight T2", where
- * the table says "KnightT2"), LORDS in capitals. Unknown is a dash.
- */
 export const resourceName = (id: ResourcesIds | number | undefined, frontier: boolean): string => {
-  if (id === undefined) return UNKNOWN;
-  if (id === ResourcesIds.Lords) return LORDS;
-  const name = resources.find((resource) => resource.id === id)?.trait;
-  if (!name) return UNKNOWN;
-  const troop = TROOP_RESOURCE.exec(name);
-  return troop ? troopName(troop[1] as TroopType, troop[2] ?? "T1", frontier) : name;
+  if (id === undefined) return sharedWords.unknown;
+  if (id === ResourcesIds.Lords) return sharedWords.lords;
+  const troop = troopOfResource(id);
+  if (troop) return troopName(troop.troopType, troop.troopTier, frontier);
+  return (sharedWords.resourceNames as Partial<Record<number, string>>)[id] ?? sharedWords.unknown;
 };
 
-export const structureName = (type: StructureType, mineKind?: number): string =>
+const mineForms = (kind: number): PluralForms => {
+  const forms = (sharedWords.mineNames as Partial<Record<number, PluralForms>>)[kind];
+  if (!forms) throw new Error(`Unknown mine kind ${kind}`);
+  return forms;
+};
+
+const structureForms = (type: StructureType, mineKind?: number): PluralForms | undefined =>
   type === StructureType.Mine && mineKind !== undefined
-    ? getMinePresentation(mineKind).name
-    : (StructureTypeToNameMapping[type] ?? UNKNOWN);
+    ? mineForms(mineKind)
+    : (sharedWords.structureNames as Partial<Record<number, PluralForms>>)[type];
 
-/** The same category names for list headings and discovery choices. */
-export const structurePlural = (type: StructureType, mineKind?: number): string => {
-  if (type === StructureType.Beasts) return structureName(type, mineKind);
-  return `${structureName(type, mineKind)}s`;
+export const structureName = (type: StructureType, mineKind?: number): string => {
+  const forms = structureForms(type, mineKind);
+  return forms ? (forms.one ?? forms.other) : sharedWords.unknown;
 };
+
+export const structurePlural = (type: StructureType, mineKind?: number): string =>
+  structureForms(type, mineKind)?.other ?? sharedWords.unknown;
 
 /** The buildings Frontier raises, by Frontier's names: its barracks trains knights, its hut houses workers. */
+const FRONTIER_NAMED = sharedWords.frontierBuildingNames;
 const FRONTIER_BUILDINGS = new Map<BuildingType, string>([
-  [BuildingType.ResourceWheat, "Farm"],
-  [BuildingType.ResourceLabor, "Workshop"],
-  [BuildingType.ConscriptionCamp, BuildingTypeToString[BuildingType.ConscriptionCamp]],
-  [BuildingType.RationsDepot, BuildingTypeToString[BuildingType.RationsDepot]],
-  [BuildingType.SupplyYard, "Supply yard"],
-  [BuildingType.ResourceKnightT1, "Barracks"],
-  [BuildingType.ScoutsLodge, "Scouts' lodge"],
-  [BuildingType.ResourceArcherT1, "Range"],
-  [BuildingType.Storehouse, "Storeroom"],
+  [BuildingType.ResourceWheat, FRONTIER_NAMED[BuildingType.ResourceWheat].one],
+  [BuildingType.ResourceLabor, FRONTIER_NAMED[BuildingType.ResourceLabor].one],
+  [BuildingType.ConscriptionCamp, sharedWords.buildingNames[BuildingType.ConscriptionCamp]],
+  [BuildingType.RationsDepot, sharedWords.buildingNames[BuildingType.RationsDepot]],
+  [BuildingType.SupplyYard, FRONTIER_NAMED[BuildingType.SupplyYard].one],
+  [BuildingType.ResourceKnightT1, FRONTIER_NAMED[BuildingType.ResourceKnightT1].one],
+  [BuildingType.ScoutsLodge, FRONTIER_NAMED[BuildingType.ScoutsLodge].one],
+  [BuildingType.ResourceArcherT1, FRONTIER_NAMED[BuildingType.ResourceArcherT1].one],
+  [BuildingType.Storehouse, FRONTIER_NAMED[BuildingType.Storehouse].one],
 ]);
+
+export const frontierBuildingForms = (category: BuildingType | number): PluralForms | undefined =>
+  (FRONTIER_NAMED as Partial<Record<number, PluralForms>>)[category];
 
 export const FRONTIER_BUILDING_TYPES: readonly BuildingType[] = [...FRONTIER_BUILDINGS.keys()];
 
@@ -149,13 +110,12 @@ export const isFrontierBuilding = (category: number): boolean => FRONTIER_BUILDI
  */
 export const buildingName = (category: BuildingType | number, frontier: boolean): string =>
   (frontier ? FRONTIER_BUILDINGS.get(category as BuildingType) : undefined) ??
-  BuildingTypeToString[category as BuildingType] ??
-  UNKNOWN;
+  sharedWords.buildingNames[category as BuildingType] ??
+  sharedWords.unknown;
 
 /** A guard slot by its wall, never its internal name: "Castle Wall", not "Gamma". */
-export const guardSlotName = (slot: GuardSlot): string => GUARD_SLOT_NAMES[slot] ?? UNKNOWN;
+export const guardSlotName = (slot: GuardSlot): string => sharedWords.guardSlotNames[slot] ?? sharedWords.unknown;
 
-export const LAYER_NAMES = ["Surface", "Veil", "Hollow", "Deep"] as const;
 export type MapLayer = 0 | 1 | 2 | 3;
 export type LayerPlace = "veil" | "hollow" | "deep";
 export const LAYER_PLACES: Readonly<Record<MapLayer, LayerPlace | null>> = Object.freeze({
@@ -165,12 +125,11 @@ export const LAYER_PLACES: Readonly<Record<MapLayer, LayerPlace | null>> = Objec
   3: "deep",
 });
 export const layerName = (depth: number): string => {
-  const name = LAYER_NAMES[depth];
+  const name = sharedWords.layerNames[depth];
   if (name === undefined) throw new Error(`No layer at depth ${depth}`);
   return name;
 };
-export const ETERNUM_MAP_NAMES = [LAYER_NAMES[0], "Ethereal Layer"] as const;
-export const eternumMapName = (alt: boolean): string => ETERNUM_MAP_NAMES[alt ? 1 : 0];
+export const eternumMapName = (alt: boolean): string => sharedWords.eternumMapNames[alt ? 1 : 0];
 
 export type BeastModel =
   | "troll"
@@ -203,41 +162,36 @@ export type BeastRow = {
 type DeepBeastRow = { name: string; scale: number } & BeastLook;
 
 export const BEASTS = {
-  cyclops: { name: "Cyclops", family: "herd", layer: 0, scale: 1, model: "cyclops" },
-  hydra: { name: "Hydra", family: "herd", layer: 1, scale: 1.2, model: "hydra" },
-  tarrasque: { name: "Tarrasque", family: "herd", layer: 2, scale: 1, model: "tarrasque" },
-  wraith: { name: "Wraith", family: "band", layer: 0, scale: 1, model: "wraith" },
-  banshee: { name: "Banshee", family: "band", layer: 1, scale: 1, model: "banshee" },
-  lich: { name: "Lich", family: "band", layer: 2, scale: 1, model: "lich" },
-  troll: { name: "Orc", family: "camp", layer: 0, scale: 0.85, model: "troll" },
-  golem: { name: "Golem", family: "camp", layer: 1, scale: 0.85, model: "golem" },
-  ettin: { name: "Ettin", family: "camp", layer: 2, scale: 0.85, model: "ettin" },
-  fairy: { name: "Fairy", family: "rift", layer: 0, scale: 0.75, model: "dark-fey" },
-  kappa: { name: "Kappa", family: "rift", layer: 1, scale: 0.75, model: "kappa" },
-  kitsune: { name: "Kitsune", family: "rift", layer: 2, scale: 0.75, model: "kitsune" },
-  wyvern: { name: "Wyvern", family: "ruin", layer: 0, scale: 1.35, model: "wyvern" },
-  ammit: { name: "Ammit", family: "ruin", layer: 1, scale: 1.2, model: "ammit" },
-  minotaur: { name: "Minotaur", family: "ruin", layer: 2, scale: 1.2, model: "minotaur" },
+  cyclops: { name: sharedWords.beastNames.cyclops, family: "herd", layer: 0, scale: 1, model: "cyclops" },
+  hydra: { name: sharedWords.beastNames.hydra, family: "herd", layer: 1, scale: 1.2, model: "hydra" },
+  tarrasque: { name: sharedWords.beastNames.tarrasque, family: "herd", layer: 2, scale: 1, model: "tarrasque" },
+  wraith: { name: sharedWords.beastNames.wraith, family: "band", layer: 0, scale: 1, model: "wraith" },
+  banshee: { name: sharedWords.beastNames.banshee, family: "band", layer: 1, scale: 1, model: "banshee" },
+  lich: { name: sharedWords.beastNames.lich, family: "band", layer: 2, scale: 1, model: "lich" },
+  troll: { name: sharedWords.beastNames.troll, family: "camp", layer: 0, scale: 0.85, model: "troll" },
+  golem: { name: sharedWords.beastNames.golem, family: "camp", layer: 1, scale: 0.85, model: "golem" },
+  ettin: { name: sharedWords.beastNames.ettin, family: "camp", layer: 2, scale: 0.85, model: "ettin" },
+  fairy: { name: sharedWords.beastNames.fairy, family: "rift", layer: 0, scale: 0.75, model: "dark-fey" },
+  kappa: { name: sharedWords.beastNames.kappa, family: "rift", layer: 1, scale: 0.75, model: "kappa" },
+  kitsune: { name: sharedWords.beastNames.kitsune, family: "rift", layer: 2, scale: 0.75, model: "kitsune" },
+  wyvern: { name: sharedWords.beastNames.wyvern, family: "ruin", layer: 0, scale: 1.35, model: "wyvern" },
+  ammit: { name: sharedWords.beastNames.ammit, family: "ruin", layer: 1, scale: 1.2, model: "ammit" },
+  minotaur: { name: sharedWords.beastNames.minotaur, family: "ruin", layer: 2, scale: 1.2, model: "minotaur" },
 } as const satisfies Record<string, BeastRow>;
 
 export const DEEP_BEASTS = {
-  foundation: { name: "Colossus", scale: 1.3, model: "colossus" },
-  core: { name: "Warlock", scale: 1.4, model: "warlock" },
-  mine: { name: "Balrog", scale: 1.1, model: "balrog" },
-  altar: { name: "Basilisk", scale: 1.2, model: "basilisk" },
+  foundation: { name: sharedWords.deepBeastNames.foundation, scale: 1.3, model: "colossus" },
+  core: { name: sharedWords.deepBeastNames.core, scale: 1.4, model: "warlock" },
+  mine: { name: sharedWords.deepBeastNames.mine, scale: 1.1, model: "balrog" },
+  altar: { name: sharedWords.deepBeastNames.altar, scale: 1.2, model: "basilisk" },
 } as const satisfies Record<(typeof deepSites)[number]["key"], DeepBeastRow>;
-
-export const DEEP_CAPTURE_LINES = {
-  slew: (aspect: string, beast: string, site: string) => `(${aspect}) slew ${beast} and took ${site}`,
-  seized: (aspect: string, site: string, previousAspect: string) => `(${aspect}) seized ${site} from ${previousAspect}`,
-};
 
 const DEEPLESS_FOURTH_LAYER = 3;
 export const DEEPLESS_FOURTH_LAYER_BEASTS = {
   herd: { ...BEASTS.cyclops, layer: 3 },
   band: { ...BEASTS.wraith, layer: 3 },
   camp: { ...BEASTS.troll, layer: 3 },
-  rift: { ...BEASTS.fairy, name: "Dark fey", layer: 3 },
+  rift: { ...BEASTS.fairy, name: sharedWords.beastNames.darkFey, layer: 3 },
   ruin: { ...BEASTS.hydra, family: "ruin", layer: 3, scale: 1.2 },
 } as const satisfies Record<BeastFamily, BeastRow>;
 
@@ -268,22 +222,10 @@ export const frontierSiteName = (type: StructureType, beast?: { name: string }):
 
 export const guardedSiteKind = (type: StructureType, beast?: { name: string }): string =>
   beast && (type === StructureType.Rift || type === StructureType.Ruin)
-    ? `${beast.name} ${structureName(type)}`
+    ? joinWords([beast.name, structureName(type)])
     : frontierSiteName(type, beast);
 
-export const VICTORY = "Victory";
-export const ARMY_LOST = "Army lost";
-export const GUARD_HOLDS = "Guard holds";
-
-export const questObjective = (quest: QuestLine): string => `${quest.verb} ${quest.unit.many}`;
+export const questObjective = (quest: QuestLine): string => joinWords([quest.verb, quest.unit.other]);
 
 export const questLine = (quest: QuestLine, target: number): string =>
-  `${quest.verb} ${formatCount(target, quest.unit.one, quest.unit.many)}`;
-
-export const ARMY_RELIC_KIND_NAMES = {
-  Blade: "Blade",
-  Ward: "Ward",
-  Plunder: "Plunder",
-  StaminaRegen: "Stamina",
-  Antidote: "Antidote",
-} as const;
+  joinWords([quest.verb, formatCount(target, quest.unit)]);

@@ -2,7 +2,7 @@ import type { StaminaWaitStatus } from "@bibliothecadao/eternum/troop-stamina";
 import { formatHeldAgainst, formatWait } from "@bibliothecadao/types";
 
 import { PRICE_FACES, type PriceKind } from "./price-faces";
-import { inTime, needsHave, needsOverLimit, NO_PRODUCTION } from "./words";
+import { words } from "./words";
 
 /**
  * Why a verb cannot run, standing where its button would: either what it needs against what there is (and the exact
@@ -26,7 +26,7 @@ export const realmShortfall = (
   perHour: number | undefined,
 ): Extract<Reason, { kind: "short" }> => ({ kind: "short", of, held, need, wait: realmWait(held, need, perHour) });
 
-const waitLine = (wait: Wait): string => (wait === "never" ? NO_PRODUCTION : inTime(formatWait(wait)));
+const waitLine = (wait: Wait): string => (wait === "never" ? words.noProduction : words.inTime(formatWait(wait)));
 
 export const staminaWaitSeconds = (status: StaminaWaitStatus): number | undefined =>
   status.kind === "unreachable" ? undefined : status.waitSeconds;
@@ -34,7 +34,10 @@ export const staminaWaitSeconds = (status: StaminaWaitStatus): number | undefine
 export const shortfallLine = ({ of, held, need, counted, wait }: Extract<Reason, { kind: "short" }>): string => {
   const noun = PRICE_FACES[of].word;
   const pair = formatHeldAgainst(held, need);
-  const line = counted === "limit" ? needsOverLimit(pair.need, noun, pair.held) : needsHave(pair.need, noun, pair.held);
+  const line =
+    counted === "limit"
+      ? words.needsOverLimit(pair.need, noun, pair.held)
+      : words.needsHave(pair.need, noun, pair.held);
   return wait === undefined ? line : `${line} · ${waitLine(wait)}`;
 };
 

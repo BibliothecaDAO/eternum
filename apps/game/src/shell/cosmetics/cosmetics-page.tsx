@@ -23,7 +23,7 @@ import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
 import { AppButton, AppChip, AppPanel, AppSkeleton } from "@/ui/design-system/kit/app-elements";
 import { CardGrid } from "@/ui/design-system/kit/hud-elements";
-import { COSMETICS_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { DEVICE_LIMIT_REACHED, isAccountStatePrompt } from "@/hooks/context/gameplay-account-sync";
@@ -48,9 +48,9 @@ const lockedFamiliesOf = (facts: RealmSkinFacts) =>
   WARDROBE_SKIN_FAMILIES.filter((family) => wardrobeFamilyStanding(family, facts) !== "owned");
 
 const lockedSubtitleOf = (standing: RealmSkinStanding) => {
-  if (standing === "pass") return COSMETICS_WORDS.unlockInPass;
-  if (standing === "event") return COSMETICS_WORDS.eventExclusive;
-  return COSMETICS_WORDS.wonderOnly;
+  if (standing === "pass") return words.cosmetics.unlockInPass;
+  if (standing === "event") return words.cosmetics.eventExclusive;
+  return words.cosmetics.wonderOnly;
 };
 
 const WearingPill = ({
@@ -66,14 +66,14 @@ const WearingPill = ({
   return (
     <div className="cosmetics__wearing" data-wearing={family.id}>
       <Icon name={realmSkinIcon(skin, rank)} size={24} />
-      <span className="cosmetics__wearing-label">{COSMETICS_WORDS.wearing}</span>
+      <span className="cosmetics__wearing-label">{words.cosmetics.wearing}</span>
       <strong className="cosmetics__wearing-name">{family.name}</strong>
       {facts.aspect !== null && (
         <>
           <span className="cosmetics__wearing-dot" aria-hidden="true" />
           <span className="cosmetics__wearing-aspect">
             <AspectMark aspect={facts.aspect} size={15} decorative />
-            {COSMETICS_WORDS.realmOfAspect(aspectName(facts.aspect))}
+            {words.cosmetics.realmOfAspect(aspectName(facts.aspect))}
           </span>
         </>
       )}
@@ -86,7 +86,7 @@ export const CosmeticsPage = () => {
   const standing = useCosmeticStanding();
   if (layout !== "desktop") return <Navigate to={{ pathname: PROFILE_PATH, hash: COSMETICS_HASH }} replace />;
   return (
-    <PageFrame title={COSMETICS_WORDS.title} aside={standing && <WornPill standing={standing} />}>
+    <PageFrame title={words.cosmetics.title} aside={standing && <WornPill standing={standing} />}>
       <CosmeticsWorkspace />
     </PageFrame>
   );
@@ -116,10 +116,10 @@ const Wardrobe = ({ standing: { facts, rank, game, realm } }: { standing: Cosmet
   return (
     <div className="cosmetics" data-cosmetics>
       <div className="cosmetics__categories">
-        <AppChip tone="gold">{COSMETICS_WORDS.realms}</AppChip>
+        <AppChip tone="gold">{words.cosmetics.realms}</AppChip>
         <span className="cosmetics__soon">
-          {COSMETICS_WORDS.armies}
-          <AppChip>{COSMETICS_WORDS.soon}</AppChip>
+          {words.cosmetics.armies}
+          <AppChip>{words.cosmetics.soon}</AppChip>
         </span>
       </div>
       {layout !== "desktop" && worn && <WearingPill family={worn} facts={facts} rank={cardRank} />}
@@ -135,8 +135,8 @@ const Wardrobe = ({ standing: { facts, rank, game, realm } }: { standing: Cosmet
         <div className="cosmetics__shelves">
           <WardrobeShelf
             shelf="owned"
-            title={COSMETICS_WORDS.yourSkins}
-            cue={COSMETICS_WORDS.unlockedOf(owned.length, WARDROBE_SKIN_FAMILIES.length)}
+            title={words.cosmetics.yourSkins}
+            cue={words.cosmetics.unlockedOf(owned.length, WARDROBE_SKIN_FAMILIES.length)}
             families={owned}
             facts={facts}
             rank={cardRank}
@@ -147,8 +147,8 @@ const Wardrobe = ({ standing: { facts, rank, game, realm } }: { standing: Cosmet
           {locked.length > 0 && (
             <WardrobeShelf
               shelf="locked"
-              title={COSMETICS_WORDS.locked}
-              cue={COSMETICS_WORDS.lockedCue}
+              title={words.cosmetics.locked}
+              cue={words.cosmetics.lockedCue}
               families={locked}
               facts={facts}
               rank={cardRank}
@@ -238,7 +238,7 @@ const FamilyCard = ({
       {worn && (
         <span className="cosmetics__equipped-badge" data-standing="equipped">
           <span aria-hidden="true">✓</span>
-          {COSMETICS_WORDS.equipped}
+          {words.cosmetics.equipped}
         </span>
       )}
       {standing !== "owned" && (
@@ -291,12 +291,12 @@ const FamilyPreview = ({
   const standing = wardrobeFamilyStanding(family, facts);
   const icon = realmSkinIcon(shownSkin, shownRank);
   const rankChip =
-    rank !== null && shownRank === rank ? COSMETICS_WORDS.yourRankBadge(rankName(shownRank)) : rankName(shownRank);
-  const scopeCue = family.aspectMatched ? COSMETICS_WORDS.matchesRealmAspect : COSMETICS_WORDS.sameOnAnyRealm;
+    rank !== null && shownRank === rank ? words.cosmetics.yourRankBadge(rankName(shownRank)) : rankName(shownRank);
+  const scopeCue = family.aspectMatched ? words.cosmetics.matchesRealmAspect : words.cosmetics.sameOnAnyRealm;
   const flatNote =
     family.code === REALM_SKIN_FAMILIES.BASE_REALM_SKIN
-      ? COSMETICS_WORDS.defaultLookNote
-      : COSMETICS_WORDS.notAspectGated;
+      ? words.cosmetics.defaultLookNote
+      : words.cosmetics.notAspectGated;
 
   return (
     <AppPanel title={family.name} cue={scopeCue} className="cosmetics__preview">
@@ -312,14 +312,14 @@ const FamilyPreview = ({
         <StageCornerBadge worn={worn} shownAspect={shownAspect} realmAspect={facts.aspect} />
         <Icon name={icon} size={196} />
         <span className="cosmetics__matching">
-          <span>{COSMETICS_WORDS.mapAndHud}</span>
+          <span>{words.cosmetics.mapAndHud}</span>
           <Icon name={icon} size={26} />
           <Icon name={icon} size={18} />
         </span>
       </div>
 
       {family.aspectMatched ? (
-        <CardGrid as="div" className="cosmetics__aspects" role="group" aria-label={COSMETICS_WORDS.matchesRealmAspect}>
+        <CardGrid as="div" className="cosmetics__aspects" role="group" aria-label={words.cosmetics.matchesRealmAspect}>
           {aspects.map(({ id }) => {
             const yours = id === facts.aspect;
             return (
@@ -334,7 +334,7 @@ const FamilyPreview = ({
               >
                 <AspectMark aspect={id} size={15} decorative />
                 <span>{aspectName(id)}</span>
-                {yours && <span className="cosmetics__yours-badge">{COSMETICS_WORDS.yours}</span>}
+                {yours && <span className="cosmetics__yours-badge">{words.cosmetics.yours}</span>}
               </button>
             );
           })}
@@ -383,13 +383,13 @@ const StageCornerBadge = ({
     return (
       <span className="cosmetics__stage-pill cosmetics__stage-pill--equipped" data-standing="equipped">
         <span aria-hidden="true">✓</span>
-        {COSMETICS_WORDS.equipped}
+        {words.cosmetics.equipped}
       </span>
     );
   }
   if (shownAspect !== null) {
     const label =
-      shownAspect === realmAspect ? COSMETICS_WORDS.aspectYours(aspectName(shownAspect)) : aspectName(shownAspect);
+      shownAspect === realmAspect ? words.cosmetics.aspectYours(aspectName(shownAspect)) : aspectName(shownAspect);
     return (
       <span className="cosmetics__stage-pill cosmetics__stage-pill--aspect">
         <AspectMark aspect={shownAspect} size={14} decorative />
@@ -397,7 +397,7 @@ const StageCornerBadge = ({
       </span>
     );
   }
-  return <span className="cosmetics__stage-pill cosmetics__stage-pill--aspect">{COSMETICS_WORDS.allAspects}</span>;
+  return <span className="cosmetics__stage-pill cosmetics__stage-pill--aspect">{words.cosmetics.allAspects}</span>;
 };
 
 const FamilyAction = ({
@@ -421,20 +421,20 @@ const FamilyAction = ({
   if (standing === "pass") {
     return (
       <AppButton kind="secondary" icon="fragment" to={FRAGMENTS_PATH}>
-        {COSMETICS_WORDS.unlockInPass}
+        {words.cosmetics.unlockInPass}
       </AppButton>
     );
   }
   if (standing === "event") {
     return (
       <AppButton kind="secondary" icon="lock" disabled>
-        {COSMETICS_WORDS.eventExclusive}
+        {words.cosmetics.eventExclusive}
       </AppButton>
     );
   }
   return (
     <AppButton kind="secondary" icon="lock" disabled>
-      {COSMETICS_WORDS.wonderOnly}
+      {words.cosmetics.wonderOnly}
     </AppButton>
   );
 };
@@ -461,7 +461,7 @@ const OwnedFamilyAction = ({
   if (identity.status !== "signed-in") {
     return (
       <AppButton kind="primary" onClick={() => requestSignIn()}>
-        {COSMETICS_WORDS.connectToEquip}
+        {words.cosmetics.connectToEquip}
       </AppButton>
     );
   }
@@ -478,23 +478,23 @@ const OwnedFamilyAction = ({
   if (!hasRealm) {
     return (
       <p className="cosmetics__note" data-not-wearable="">
-        {COSMETICS_WORDS.settleToEquip}
+        {words.cosmetics.settleToEquip}
       </p>
     );
   }
   if (family.aspectMatched && facts.aspect === null) {
     return (
       <p className="cosmetics__note" data-not-wearable="">
-        {COSMETICS_WORDS.needsRealmAspect}
+        {words.cosmetics.needsRealmAspect}
       </p>
     );
   }
   if (!equip) {
-    return <p className="cosmetics__note">{COSMETICS_WORDS.equipUnavailable}</p>;
+    return <p className="cosmetics__note">{words.cosmetics.equipUnavailable}</p>;
   }
 
-  const busyFor = (code: number) => (sending === code ? COSMETICS_WORDS.equipping : undefined);
-  const wordFor = (code: number, word: string) => (failed === code ? TRY_AGAIN : word);
+  const busyFor = (code: number) => (sending === code ? words.cosmetics.equipping : undefined);
+  const wordFor = (code: number, word: string) => (failed === code ? words.tryAgain : word);
 
   if (!worn) {
     return (
@@ -504,20 +504,20 @@ const OwnedFamilyAction = ({
         disabled={sending !== null}
         onClick={() => void equip(family.code)}
       >
-        {wordFor(family.code, COSMETICS_WORDS.equip)}
+        {wordFor(family.code, words.cosmetics.equip)}
       </AppButton>
     );
   }
   const resetAction = canResetToAuto
-    ? { code: defaultCode, label: COSMETICS_WORDS.useAuto }
+    ? { code: defaultCode, label: words.cosmetics.useAuto }
     : family.code !== baseCode
-      ? { code: baseCode, label: COSMETICS_WORDS.useBase }
+      ? { code: baseCode, label: words.cosmetics.useBase }
       : null;
   return (
     <div className="cosmetics__actions">
       <div className="cosmetics__equipped-status" data-standing="equipped">
         <span aria-hidden="true">✓</span>
-        {COSMETICS_WORDS.equipped}
+        {words.cosmetics.equipped}
       </div>
       {resetAction && (
         <AppButton
@@ -543,11 +543,11 @@ export const RealmCosmeticsShortcut = ({ onOpen }: { onOpen: () => void }) => {
       <div className="cosmetics-shortcut" data-cosmetics-shortcut>
         <Icon name={realmSkinIcon(wornRealmSkin(facts), isRank(rank) ? rank : RealmLevels.Kingdom)} size={56} />
         <span>
-          <strong>{COSMETICS_WORDS.shortcutTitle}</strong>
-          <span>{COSMETICS_WORDS.shortcutLine(unlocked, WARDROBE_SKIN_FAMILIES.length)}</span>
+          <strong>{words.cosmetics.shortcutTitle}</strong>
+          <span>{words.cosmetics.shortcutLine(unlocked, WARDROBE_SKIN_FAMILIES.length)}</span>
         </span>
         <AppButton kind="primary" onClick={onOpen}>
-          {COSMETICS_WORDS.open}
+          {words.cosmetics.open}
         </AppButton>
       </div>
     </AppPanel>

@@ -13,11 +13,15 @@ export const seasonRealm = (season: Pick<DirectoryGame, "player_state">): Herald
 
 export const hasSeasonRealm = (season: Pick<DirectoryGame, "player_state">): boolean => seasonRealm(season) !== null;
 
+const isOpenFrontier = (game: DirectoryGame) => game.mode === "frontier" && !isGameOver(game);
+
+export const isOpenSeason = (game: DirectoryGame): boolean => isOpenFrontier(game) && !isRehearsal(game);
+
 const chooseFrontier =
   (kept: (game: DirectoryGame) => boolean) =>
   (games: readonly DirectoryGame[], signedIn: boolean): DirectoryGame | undefined => {
     const open = games
-      .filter((game) => game.mode === "frontier" && kept(game) && !isGameOver(game))
+      .filter((game) => isOpenFrontier(game) && kept(game))
       .toSorted((a, b) => b.clock.start_main_at - a.clock.start_main_at || a.game_id - b.game_id);
     const live = open.filter((game) => game.status === "Live");
     const available = live.length > 0 ? live : open;

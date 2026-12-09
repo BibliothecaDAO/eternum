@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { AppLabView } from "./app-lab";
 import { LAB_SHARE_CODE } from "./app-lab-fixtures";
-import { APP_STATE_WORDS, DOORWAY_WORDS, FOOTER_WORDS, SIGN_IN_WORDS } from "@/ui/design-system/kit/words";
+import { words as wordTable } from "@/ui/design-system/kit/words";
 
 const identity = vi.hoisted(() => {
   const originalSession = { user: { name: "Original player" } };
@@ -118,15 +118,15 @@ it.each([
   ["connect/opening", "Opening Discord…"],
   ["connect/code", "maelis@realms.test"],
   ["connect/code-refused", "Too many tries. Request a new code."],
-  ["connect/handoff", SIGN_IN_WORDS.handoff("google")],
+  ["connect/handoff", wordTable.signIn.handoff("google")],
   ["connect/name", "Save name"],
-  ["connect/name-email", SIGN_IN_WORDS.pickName],
-  ["doorway/sign-in", DOORWAY_WORDS.signInToPlay],
+  ["connect/name-email", wordTable.signIn.pickName],
+  ["doorway/sign-in", wordTable.doorway.signInToPlay],
   ["doorway/map", "Stolsli"],
   ["doorway/waiting", "Starts"],
   ["doorway/preparing", "Preparing… 17/24"],
-  ["terms", FOOTER_WORDS.terms],
-  ["no-such-page", APP_STATE_WORDS.nothingHere],
+  ["terms", wordTable.footer.terms],
+  ["no-such-page", wordTable.appState.nothingHere],
 ])("draws the fixture page %s", async (page, words) => {
   vi.stubGlobal(
     "fetch",

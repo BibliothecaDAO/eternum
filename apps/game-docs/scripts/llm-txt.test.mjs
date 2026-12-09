@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { LAYER_NAMES, TIER_WORDS } from "@bibliothecadao/types";
+import { sharedWords } from "@bibliothecadao/types";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import fg from "fast-glob";
@@ -106,7 +106,10 @@ test("the beasts page gives camps and rifts their own correct guard column at ev
     const docs = fileURLToPath(new URL("../docs", import.meta.url));
     const llm = await renderLlmTxt([join(docs, "pages/frontier/beasts.mdx")], docs);
     assert.deepEqual(exportProblems(llm, pages), []);
-    assert.ok(!new RegExp(`^\\|\\s*${LAYER_NAMES.at(-1)}\\s*\\|`, "m").test(llm), "the export has no Deep row");
+    assert.ok(
+      !new RegExp(`^\\|\\s*${sharedWords.layerNames.at(-1)}\\s*\\|`, "m").test(llm),
+      "the export has no Deep row",
+    );
     const combined = llm
       .split("\n")
       .map((line) => {
@@ -119,7 +122,7 @@ test("the beasts page gives camps and rifts their own correct guard column at ev
       })
       .join("\n");
     const guardRows = pages[0].phrases.slice(1).map((row) => row.split(" ")[0]);
-    assert.deepEqual(guardRows, LAYER_NAMES.slice(0, -1));
+    assert.deepEqual(guardRows, sharedWords.layerNames.slice(0, -1));
     assert.equal(exportProblems(combined, pages).length, 1 + guardRows.length);
   } finally {
     await server.close();
@@ -135,10 +138,10 @@ test("the beasts export states each layer's three relic tiers and their generate
     const docs = fileURLToPath(new URL("../docs", import.meta.url));
     const llm = await renderLlmTxt([join(docs, "pages/frontier/beasts.mdx")], docs);
     const tableLines = llm.split("\n").filter((line) => line.startsWith("|"));
-    for (const [depth, layer] of LAYER_NAMES.slice(0, 3).entries()) {
+    for (const [depth, layer] of sharedWords.layerNames.slice(0, 3).entries()) {
       const row = tableLines.find((line) => new RegExp(`^\\|\\s*${layer}\\s*\\|`).test(line) && line.includes(":"));
       assert.ok(row, `missing ruin guard row for ${layer}`);
-      for (const [place, name] of TIER_WORDS.slice(depth, depth + RELICS_PER_LAYER).entries()) {
+      for (const [place, name] of sharedWords.tier.slice(depth, depth + RELICS_PER_LAYER).entries()) {
         const bounds = previewRuinGuardBounds(depth + place + 1, depth)
           .map((value) => value.toLocaleString("en-US"))
           .join("–");

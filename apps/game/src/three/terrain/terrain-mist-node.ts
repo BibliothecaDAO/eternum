@@ -18,6 +18,7 @@ import {
   vec3,
 } from "three/tsl";
 import brandPalette from "@/brand/palette.json";
+import { BANE_HEX } from "@/tokens";
 import { mapAnimationTime } from "../effects/endgame/state";
 
 import { TERRAIN_HEX_HORIZONTAL_SPACING } from "./terrain-coordinates";
@@ -128,8 +129,31 @@ export const mistColourOf = (hex: string): Color => new Color(hex);
 const PLACE_MIST = createMistUniforms("surface");
 export const DEEP_MIST = createMistUniforms("deep");
 
+const BANED_MIST = { deep: mistColourOf("#2a0c14"), top: mistColourOf("#6a2232"), light: mistColourOf(BANE_HEX) };
+let shownPlace: MistPlace = "surface";
+let shownBane = 0;
+
 export function showMistOf(place: MistPlace): void {
-  writeMistLook(PLACE_MIST, MIST_LOOKS[place]);
+  shownPlace = place;
+  writeShownMist();
+}
+
+export function setMistBane(weight: number): void {
+  if (weight === shownBane) return;
+  shownBane = weight;
+  writeShownMist();
+}
+
+function writeShownMist(): void {
+  writeBanedMist(PLACE_MIST, MIST_LOOKS[shownPlace]);
+  writeBanedMist(DEEP_MIST, MIST_LOOKS.deep);
+}
+
+function writeBanedMist(mist: MistUniforms, look: MistLook): void {
+  writeMistLook(mist, look);
+  mist.deep.value.lerp(BANED_MIST.deep, shownBane);
+  mist.top.value.lerp(BANED_MIST.top, shownBane);
+  mist.light.value.lerp(BANED_MIST.light, shownBane);
 }
 
 export function setMistMotion(strength: number): void {

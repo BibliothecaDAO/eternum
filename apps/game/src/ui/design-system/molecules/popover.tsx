@@ -21,6 +21,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { words } from "@/ui/design-system/kit/words";
 
 const PANEL_GAP_PX = 8;
 const VIEWPORT_MARGIN_PX = 8;
@@ -299,7 +300,7 @@ export const SurfaceFrame = ({
     <header className="ui-window__bar" data-popover-drag-handle>
       {icon && <Icon name={icon} size={22} />}
       <span>{title}</span>
-      <HudIconButton icon="close" label="Close" kind="quiet" onClick={onClose} />
+      <HudIconButton icon="close" label={words.close} kind="quiet" onClick={onClose} />
     </header>
     <div className={cn("ui-window__body", bodyClassName)}>{children}</div>
     {footer && <footer className="ui-window__foot ui-actions">{footer}</footer>}

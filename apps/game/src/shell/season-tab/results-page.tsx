@@ -5,7 +5,7 @@ import type { GameRef } from "@bibliothecadao/eternum/shard";
 import type { HeraldFrontierLeaderboard } from "@bibliothecadao/eternum/game-sync";
 import { AppButton, AppPanel } from "@/ui/design-system/kit/app-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
-import { CONTINUE, RESULT_WORDS, WITHDRAW, WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { findOwnEntry } from "@/ui/features/frontier/board/standings";
 
 import { entryHref } from "../game-links";
@@ -52,7 +52,7 @@ const ResultsFrame = ({
   const phone = useLayout() === "phone";
   return (
     <PageFrame
-      title={WORDS.results}
+      title={words.app.results}
       aside={phone ? undefined : buttons}
       foot={phone ? buttons : undefined}
       painting={painting}
@@ -97,7 +97,7 @@ const AspectSeasonResult = ({
   const actions = (
     <>
       <AppButton kind="secondary" icon="leaderboard" to="/season">
-        {WORDS.season}
+        {words.app.season}
       </AppButton>
       {onShard && <EndMapButton gameRef={gameRef} />}
       {onShard && hasRealm && <WithdrawButton gameRef={gameRef} />}
@@ -151,14 +151,14 @@ const EndMapButton = ({ gameRef }: { gameRef: GameRef }) => (
     icon="map"
     to={entryHref({ chainId: gameRef.chainId, game_id: gameRef.gameId }, "spectate")}
   >
-    {RESULT_WORDS.endMap}
+    {words.result.endMap}
   </AppButton>
 );
 
 const ContinueButton = ({ fromList, leads = true }: { fromList: boolean; leads?: boolean }) =>
   fromList ? null : (
     <AppButton kind={leads ? "primary" : "secondary"} icon="play" step={leads} to="/">
-      {CONTINUE}
+      {words.continue}
     </AppButton>
   );
 
@@ -168,7 +168,7 @@ const WithdrawButton = ({ gameRef }: { gameRef: GameRef }) => (
     icon="lords"
     to={entryHref({ chainId: gameRef.chainId, game_id: gameRef.gameId }, "play")}
   >
-    {WITHDRAW}
+    {words.withdraw}
   </AppButton>
 );
 
@@ -190,7 +190,7 @@ const FrontierResult = ({
   const actions = (
     <>
       <AppButton kind="secondary" icon="leaderboard" to="/season">
-        {WORDS.season}
+        {words.app.season}
       </AppButton>
       {onShard && <EndMapButton gameRef={gameRef} />}
       {onShard && own && <WithdrawButton gameRef={gameRef} />}

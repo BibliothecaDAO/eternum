@@ -6,7 +6,7 @@ import { TransactionType } from "@bibliothecadao/provider";
 
 import { useTransactionStore } from "@/hooks/store/use-transaction-store";
 import { PwaUpdateRuntime } from "@/pwa/pwa-update-prompt";
-import { APP_STATE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { pageNavigation } from "@/utils/page-navigation";
 
 import { useAppNotice } from "./app-notice";
@@ -69,11 +69,11 @@ it("opens the new version on Update, with an action in flight and the offered wo
     </>,
   );
   try {
-    await vi.waitFor(() => expect(ui.container.textContent).toContain(APP_STATE_WORDS.updateReady));
+    await vi.waitFor(() => expect(ui.container.textContent).toContain(words.appState.updateReady));
     const replacement = workerServing("release-c");
     registration.waiting = replacement;
     const update = [...ui.container.querySelectorAll("button")].find(
-      (button) => button.textContent === APP_STATE_WORDS.update,
+      (button) => button.textContent === words.appState.update,
     );
     await act(async () => update!.click());
     expect(replacement.postMessage).toHaveBeenCalledWith({ type: "SKIP_WAITING" });

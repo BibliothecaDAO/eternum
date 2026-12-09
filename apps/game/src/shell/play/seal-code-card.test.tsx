@@ -11,7 +11,7 @@ vi.mock("../herald", async (original) => ({
 }));
 
 import { identityClient } from "@/hooks/context/identity-session";
-import { SEAL_CODE_WORDS, SHOP_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { IdentityRequestError, type SealCode } from "@realms-world/identity";
 
 import { SealCodeCard } from "./seal-code-card";
@@ -75,7 +75,7 @@ it("prefills the Redeem input from /shop?code=<CODE>, submits it cleanly, and up
   });
   expect(redeem).toHaveBeenCalledWith("BRAV-E234");
   await vi.waitFor(() => expect(container.querySelector('[data-seal-code="held"]')).not.toBeNull());
-  expect(container.textContent).toContain(SEAL_CODE_WORDS.held);
+  expect(container.textContent).toContain(words.sealCode.held);
 });
 
 it("auto-expands the compact disclosure when ?code=<CODE> is present and keeps it collapsed otherwise", async () => {
@@ -117,7 +117,7 @@ const mountForHolder = async (options: { compact?: boolean; embedded?: boolean }
   vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: true });
   const { container } = await mount(`${path}?code=${code}`, options);
   await vi.waitFor(() => expect(container.querySelector('[data-seal-code="held"] input')).not.toBeNull());
-  expect(container.textContent).toContain(SEAL_CODE_WORDS.held);
+  expect(container.textContent).toContain(words.sealCode.held);
   expect(container.querySelector<HTMLInputElement>("input")!.value).toBe(code);
   return container;
 };
@@ -134,7 +134,7 @@ it.each(holderForms)(
       .mockResolvedValue({ held: true, granted: "welcome-pack" });
     await submitCode(container);
     expect(redeem).toHaveBeenCalledWith("WELC2345");
-    await vi.waitFor(() => expect(container.textContent).toContain(SEAL_CODE_WORDS.welcomePackGranted));
+    await vi.waitFor(() => expect(container.textContent).toContain(words.sealCode.welcomePackGranted));
     expect(container.querySelector<HTMLInputElement>("input")!.value).toBe("");
   },
 );
@@ -145,22 +145,22 @@ it.each(holderForms)(
     const container = await mountForHolder(options, path, "SEAL2345");
     vi.spyOn(identityClient, "redeemSealCode").mockRejectedValue(new IdentityRequestError(409, "seal_already_held"));
     await submitCode(container);
-    await vi.waitFor(() => expect(container.textContent).toContain(SHOP_WORDS.refused.seal_already_held));
+    await vi.waitFor(() => expect(container.textContent).toContain(words.shop.refused.seal_already_held));
     expect(container.querySelector("input")).not.toBeNull();
   },
 );
 
 it.each<[string, SealCode, string]>([
-  ["a Seal not bound yet", { held: true, redeemed: { kind: "seal", queued: false } }, SEAL_CODE_WORDS.heldLine],
+  ["a Seal not bound yet", { held: true, redeemed: { kind: "seal", queued: false } }, words.sealCode.heldLine],
   [
     "a Welcome Pack on its way",
     { held: true, redeemed: { kind: "welcome-pack", queued: true } },
-    SEAL_CODE_WORDS.welcomePackGranted,
+    words.sealCode.welcomePackGranted,
   ],
   [
     "a delivered Welcome Pack",
     { held: true, redeemed: { kind: "welcome-pack", queued: false } },
-    SEAL_CODE_WORDS.refused.welcome_pack_held,
+    words.sealCode.refused.welcome_pack_held,
   ],
 ])("says what the player's own code already gave when it is typed again: %s", async (_, answer, line) => {
   const container = await mountForHolder({}, "/shop", "MINE2345");
@@ -182,13 +182,13 @@ it("keeps the typed code and Try again after the service fails, and empties the 
     .mockResolvedValue({ held: true, granted: "welcome-pack" });
   await submitCode(container);
   const tryAgain = () =>
-    [...container.querySelectorAll("button")].find((button) => button.textContent?.includes(TRY_AGAIN));
+    [...container.querySelectorAll("button")].find((button) => button.textContent?.includes(words.tryAgain));
   await vi.waitFor(() => expect(tryAgain()).toBeDefined());
   expect(container.querySelector<HTMLInputElement>("input")!.value).toBe("WELC2345");
   expect(read.mock.calls.length).toBe(reads);
 
   await act(async () => tryAgain()!.click());
-  await vi.waitFor(() => expect(container.textContent).toContain(SEAL_CODE_WORDS.welcomePackGranted));
+  await vi.waitFor(() => expect(container.textContent).toContain(words.sealCode.welcomePackGranted));
   expect(redeem.mock.calls).toEqual([["WELC2345"], ["WELC2345"]]);
   expect(container.querySelector<HTMLInputElement>("input")!.value).toBe("");
 });
@@ -215,9 +215,9 @@ it("says whose season a held Seal is for, and asks for a code once the server sa
   for (const games of [undefined, [], [seasonGame("Live")], [seasonGame("Ended")]]) {
     directory.games = games;
     const unbound = await shownHeld({ held: true });
-    expect([unbound.held, unbound.container.textContent?.includes(SEAL_CODE_WORDS.heldLine)]).toEqual(["held", true]);
+    expect([unbound.held, unbound.container.textContent?.includes(words.sealCode.heldLine)]).toEqual(["held", true]);
     const bound = await shownHeld({ held: true, season: SEASON });
-    expect([bound.held, bound.container.textContent?.includes(SEAL_CODE_WORDS.boundLine)]).toEqual(["held", true]);
+    expect([bound.held, bound.container.textContent?.includes(words.sealCode.boundLine)]).toEqual(["held", true]);
     expect((await shownHeld({ held: false })).held).toBe("open");
   }
 });
@@ -231,12 +231,12 @@ it("names the season a code typed again was used for", async () => {
     redeemed: { kind: "seal", queued: false, season: { ...SEASON, open: true } },
   });
   await submitCode(container);
-  await vi.waitFor(() => expect(container.textContent).toContain(SEAL_CODE_WORDS.usedFor("Season 3")));
+  await vi.waitFor(() => expect(container.textContent).toContain(words.sealCode.usedFor("Season 3")));
 });
 
 it.each([
-  ["open, unlisted by the directory", true, SEAL_CODE_WORDS.boundLine],
-  ["ended", false, SEAL_CODE_WORDS.refused.code_unavailable],
+  ["open, unlisted by the directory", true, words.sealCode.boundLine],
+  ["ended", false, words.sealCode.refused.code_unavailable],
 ])("says what a code typed again was used for when its season is %s", async (_, open, line) => {
   directory.games = [];
   const container = await mountForHolder({}, "/shop", "MINE2345");

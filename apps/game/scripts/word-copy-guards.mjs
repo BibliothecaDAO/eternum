@@ -87,7 +87,7 @@ const COPY = "copy";
 const STAND_IN = "standIn";
 const EM_DASH_MESSAGE = "emDash";
 const EM_DASH = "\u2014";
-const UNKNOWN_CONSTANT_SUFFIX = "packages/types/src/words/nouns.ts";
+const UNKNOWN_CONSTANT_SUFFIX = "packages/types/src/words/table.ts";
 
 const isUnknownConstant = (node, parent, filename) =>
   filename.replace(/\\/g, "/").endsWith(UNKNOWN_CONSTANT_SUFFIX) &&
@@ -103,7 +103,7 @@ const noEmDash = {
     schema: [],
     messages: {
       [EM_DASH_MESSAGE]:
-        "No em-dash (\u2014) in player-facing code: use a colon, middle dot, or period for prose, and read UNKNOWN from @bibliothecadao/types for unknown values.",
+        "No em-dash (\u2014) in player-facing code: use a colon, middle dot, or period for prose, and read sharedWords.unknown from @bibliothecadao/types for unknown values.",
     },
   },
   create: (context) => {

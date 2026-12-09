@@ -1,6 +1,6 @@
 import { TransactionType } from "@bibliothecadao/provider";
-import { ANCIENT_SEAL } from "@bibliothecadao/types";
-import { COSMETICS_WORDS } from "@/ui/design-system/kit/words";
+import { sharedWords } from "@bibliothecadao/types";
+import { words } from "@/ui/design-system/kit/words";
 
 /**
  * What each command reads as in the feed and its notices, in the player's words. Every command has its line: a new one
@@ -35,15 +35,15 @@ const TX_MESSAGES: Record<TransactionType, string> = {
   [TransactionType.SEND]: "Resources sent",
   [TransactionType.ARRIVALS_OFFLOAD]: "Arrivals unloaded",
   [TransactionType.BURN_RESOURCE_FOR_RESOURCE_PRODUCTION]: "Resources turned into production",
-  [TransactionType.SET_REALM_SKIN]: COSMETICS_WORDS.equipped,
+  [TransactionType.SET_REALM_SKIN]: words.cosmetics.equipped,
   [TransactionType.SETTLE]: "Realm created",
   [TransactionType.INTERACT_SITE]: "Site visited",
   [TransactionType.CLAIM_DAILY_QUEST]: "Quest reward collected",
   [TransactionType.APPLY_RELIC]: "Relic used",
   [TransactionType.BUY_ITEM]: "Item bought",
   [TransactionType.USE_ITEM]: "Item used",
-  [TransactionType.BUY_GIFT_SEAL]: `Gift ${ANCIENT_SEAL} bought`,
-  [TransactionType.BUY_SEAL]: `${ANCIENT_SEAL} bought`,
+  [TransactionType.BUY_GIFT_SEAL]: `Gift ${sharedWords.ancientSeal} bought`,
+  [TransactionType.BUY_SEAL]: `${sharedWords.ancientSeal} bought`,
 };
 
 export const getTxMessage = (type: TransactionType): string => TX_MESSAGES[type];

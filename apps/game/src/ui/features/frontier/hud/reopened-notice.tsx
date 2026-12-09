@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 
 import { HudNotice } from "@/ui/design-system/kit/hud-elements";
-import { REOPENED_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { type UnaskedReopen, unaskedReopen } from "@/utils/page-navigation";
 
 export const REOPENED_NOTICE_MS = 5_000;
 
-const REOPENED_LINES: Record<UnaskedReopen, string> = REOPENED_WORDS;
+const REOPENED_LINES: Record<UnaskedReopen, string> = words.reopened;
 
 let told = false;
 

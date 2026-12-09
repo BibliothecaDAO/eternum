@@ -8,7 +8,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { canIssueOrders } from "@/utils/can-issue-orders";
 import { Icon } from "@/ui/design-system/icon";
 import { HudChip, HudPortrait, HudSheet } from "@/ui/design-system/kit/hud-elements";
-import { SUPPLY_POST, TROOPS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
   configManager,
@@ -59,16 +59,16 @@ export function SupplyPostSheet({
       : [];
   return (
     <HudSheet
-      label={SUPPLY_POST.title}
+      label={words.supplyPost.title}
       cue={<HudChip icons={[TARGET_MARKS.Camp.icon]}>{siteDisplayName(supplyPost)}</HudChip>}
       onClose={onClose}
     >
       {realm && rules && usable ? <RealmStock realm={realm} rules={rules} /> : children}
       {realm && usable && (
-        <section className="supply-post__band" aria-label={SUPPLY_POST.inRange}>
+        <section className="supply-post__band" aria-label={words.supplyPost.inRange}>
           <header className="supply-post__head">
-            <span>{SUPPLY_POST.inRange}</span>
-            <span>{SUPPLY_POST.beside(inRange.length)}</span>
+            <span>{words.supplyPost.inRange}</span>
+            <span>{words.supplyPost.beside(inRange.length)}</span>
           </header>
           {inRange.map((army) => (
             <ArmyInRange key={army.explorerId} realm={realm} army={army} post={supplyPost} />
@@ -82,9 +82,9 @@ export function SupplyPostSheet({
 const RealmStock = ({ realm, rules }: { realm: NativeRows["Structure"]; rules: ExpeditionRules }) => {
   const stores = useRealmStores(realm, rules);
   return (
-    <section className="supply-post__band" aria-label={SUPPLY_POST.drawsFrom}>
+    <section className="supply-post__band" aria-label={words.supplyPost.drawsFrom}>
       <header className="supply-post__head">
-        <span>{SUPPLY_POST.drawsFrom}</span>
+        <span>{words.supplyPost.drawsFrom}</span>
         <SupplyPostEnds />
       </header>
       <div className="supply-post__stock">
@@ -113,9 +113,9 @@ const ArmyInRange = ({ realm, army, post }: { realm: NativeRows["Structure"]; ar
   };
   return (
     <button type="button" data-supply-army className="supply-post__army" onClick={reinforce}>
-      <HudPortrait icon={army.art} label={TROOPS} />
+      <HudPortrait icon={army.art} label={words.troops} />
       <span className="supply-post__army-words">
-        <b>{frontierTroopName(army.troopsFact.category) || TROOPS}</b>
+        <b>{frontierTroopName(army.troopsFact.category) || words.troops}</b>
         {plan && (
           <span className="supply-post__army-troops">
             {formatExact(plan.current)} <span className="supply-post__arrow">→</span>{" "}
@@ -124,7 +124,7 @@ const ArmyInRange = ({ realm, army, post }: { realm: NativeRows["Structure"]; ar
         )}
       </span>
       {plan && range.max > 0 && (
-        <HudChip icons={[army.art]} label={TROOPS} tone="good">
+        <HudChip icons={[army.art]} label={words.troops} tone="good">
           {formatShort(range.max, { signed: true })}
         </HudChip>
       )}

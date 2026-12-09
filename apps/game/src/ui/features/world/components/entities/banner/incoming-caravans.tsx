@@ -1,8 +1,9 @@
-import { formatCount, formatWait } from "@bibliothecadao/types";
+import { formatWait } from "@bibliothecadao/types";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { useFactView } from "@/hooks/use-fact-view";
 import { resourceArrivalsView } from "@/sync/fact-views";
 import type { ResourceArrivalInfo } from "@bibliothecadao/types";
+import { words } from "@/ui/design-system/kit/words";
 
 function summarizeIncomingCaravans(arrivals: readonly ResourceArrivalInfo[], structureId: number, now: number) {
   const incoming = arrivals.filter(
@@ -21,8 +22,8 @@ export function IncomingCaravans({ structureId, isOwner }: { structureId: number
   const incoming = isOwner ? summarizeIncomingCaravans(arrivals, structureId, now) : null;
   if (!incoming) return null;
   return (
-    <p className="px-3 py-2 text-hud-label text-hud-ink" aria-label="Incoming caravans">
-      Incoming · {formatCount(incoming.count, "caravan")} · next in {formatWait(incoming.nextInSeconds)}
+    <p className="px-3 py-2 text-hud-label text-hud-ink" aria-label={words.entityDetail.incomingCaravans}>
+      {words.entityDetail.incoming(incoming.count, formatWait(incoming.nextInSeconds))}
     </p>
   );
 }

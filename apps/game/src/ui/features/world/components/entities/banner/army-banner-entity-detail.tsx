@@ -1,9 +1,4 @@
-import {
-  formatFoodBlock,
-  formatTravelBlockedSummary,
-  getArmyFoodRequirementLabel,
-  staminaReading,
-} from "@/ui/design-system/kit/words";
+import { words, getArmyFoodRequirementLabel } from "@/ui/design-system/kit/words";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 
 import { armyOaths, configManager } from "@bibliothecadao/eternum";
@@ -84,13 +79,13 @@ const ArmyBannerEntityDetailContent = memo(
     const hasWarnings = Boolean(structureResources && explorerResources);
     const inventoryLimit = compact ? 10 : undefined;
     const ownerDisplay = derivedData.addressName;
-    const stationedDisplay = derivedData.structureOwnerName ?? "Field deployment";
+    const stationedDisplay = derivedData.structureOwnerName ?? words.entityDetail.fieldDeployment;
     const ownerInitial = (ownerDisplay || "?").charAt(0).toUpperCase();
     const currentStamina = derivedData.staminaDisplay?.committedCurrent ?? Number(derivedData.stamina.amount);
     const maxStamina = derivedData.maxStamina;
     const travelBlocked = movementReadiness ? !movementReadiness.canTravel : false;
     const travelBlockedTitle = movementReadiness
-      ? formatTravelBlockedSummary({
+      ? words.formatTravelBlockedSummary({
           staminaBlocked: movementReadiness.hasTravelStaminaWarning,
           minTravelStamina: movementReadiness.minTravelStamina,
           missingWheat: movementReadiness.foodWarnings.travel.missingWheat,
@@ -110,14 +105,16 @@ const ArmyBannerEntityDetailContent = memo(
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
             {ownerAvatarUrl ? (
-              <HudPortrait src={ownerAvatarUrl} label={`${ownerDisplay} avatar`} />
+              <HudPortrait src={ownerAvatarUrl} label={words.entityDetail.avatar(ownerDisplay)} />
             ) : (
-              <HudPortrait initial={ownerInitial} label={ownerDisplay ?? "Unknown"} />
+              <HudPortrait initial={ownerInitial} label={ownerDisplay ?? words.entityDetail.unknown} />
             )}
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <p className="truncate text-hud-strong text-hud-ink">{ownerDisplay}</p>
-                <HudChip tone={derivedData.isMine ? "good" : "bad"}>{derivedData.isMine ? "You" : "Other"}</HudChip>
+                <HudChip tone={derivedData.isMine ? "good" : "bad"}>
+                  {derivedData.isMine ? words.you : words.entityDetail.other}
+                </HudChip>
               </div>
               <span className="block truncate text-hud-label text-hud-muted">{stationedDisplay}</span>
             </div>
@@ -125,7 +122,7 @@ const ArmyBannerEntityDetailContent = memo(
           {derivedData.isMine ? (
             <HudIconButton
               icon={isLoadingDelete ? "refresh" : "trash"}
-              label={isLoadingDelete ? "Deleting" : "Delete Army"}
+              label={isLoadingDelete ? words.entityDetail.deleting : words.entityDetail.deleteArmy}
               kind="danger"
               size="sm"
               onClick={handleDeleteExplorer}
@@ -152,12 +149,12 @@ const ArmyBannerEntityDetailContent = memo(
           ) : null}
           {movementReadiness?.foodBlock ? (
             <p className="text-hud-label leading-snug text-hud-warn" role="status">
-              {formatFoodBlock(movementReadiness.foodBlock)}
+              {words.formatFoodBlock(movementReadiness.foodBlock)}
             </p>
           ) : null}
           {derivedData.staminaDisplay?.isRecharging && derivedData.staminaDisplay ? (
             <p className="text-hud-label text-hud-muted">
-              Rested in {formatRestTime(derivedData.staminaDisplay.secondsUntilFull)}
+              {words.entityDetail.restedIn(formatRestTime(derivedData.staminaDisplay.secondsUntilFull))}
             </p>
           ) : null}
           {showResourceInventoryInline && (
@@ -250,7 +247,7 @@ const InlineStaminaBar = ({
           filling={recharging}
         />
       </span>
-      <span className="whitespace-nowrap tabular-nums">{staminaReading(displayedCurrent, maxStamina)}</span>
+      <span className="whitespace-nowrap tabular-nums">{words.staminaReading(displayedCurrent, maxStamina)}</span>
       {rightAccessory ? <div className="flex shrink-0 items-center">{rightAccessory}</div> : null}
     </div>
   );

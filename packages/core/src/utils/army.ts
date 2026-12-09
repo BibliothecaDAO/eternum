@@ -9,10 +9,7 @@ import {
   type ContractAddress,
   type Direction,
   getLayerNeighborHexes,
-  ResourcesIds,
   TickIds,
-  TroopTier,
-  TroopType,
 } from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
@@ -64,38 +61,6 @@ export const formatArmies = (
       },
     ];
   });
-
-export const getTroopResourceId = (troopType: TroopType, troopTier: TroopTier): ResourcesIds => {
-  switch (troopType) {
-    case TroopType.Knight:
-      switch (troopTier) {
-        case TroopTier.T1:
-          return ResourcesIds.Knight;
-        case TroopTier.T2:
-          return ResourcesIds.KnightT2;
-        case TroopTier.T3:
-          return ResourcesIds.KnightT3;
-      }
-    case TroopType.Archer:
-      switch (troopTier) {
-        case TroopTier.T1:
-          return ResourcesIds.Archer;
-        case TroopTier.T2:
-          return ResourcesIds.ArcherT2;
-        case TroopTier.T3:
-          return ResourcesIds.ArcherT3;
-      }
-    case TroopType.Paladin:
-      switch (troopTier) {
-        case TroopTier.T1:
-          return ResourcesIds.Paladin;
-        case TroopTier.T2:
-          return ResourcesIds.PaladinT2;
-        case TroopTier.T3:
-          return ResourcesIds.PaladinT3;
-      }
-  }
-};
 
 export const GUARD_MODELS = ["Guard", ...SITE_EFFECT_MODELS] as const;
 

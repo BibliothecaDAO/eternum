@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { FactIngestQueue } from "./fact-ingest-queue";
 import type { GameSyncFact, GameSyncStore } from "./game-sync-types";
-import { createManualGameSyncScheduler } from "./scheduler";
+import { createManualGameSyncScheduler, createMicrotaskGameSyncScheduler } from "./scheduler";
 
 const fact = (key: string, x: number | null): GameSyncFact => ({
   model: "Position",
@@ -91,17 +91,7 @@ describe("FactIngestQueue", () => {
       nowMs += 30;
     });
     const queue = new FactIngestQueue({
-      scheduler: {
-        schedule(task) {
-          let cancelled = false;
-          queueMicrotask(() => {
-            if (!cancelled) task();
-          });
-          return () => {
-            cancelled = true;
-          };
-        },
-      },
+      scheduler: createMicrotaskGameSyncScheduler(),
       store: { applyFacts, applyEvent: vi.fn() },
       now: () => nowMs,
       onBatchApplied: (batch) => appliedBatches.push(batch),

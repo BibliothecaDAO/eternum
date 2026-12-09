@@ -17,7 +17,7 @@ import {
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 import type { Price } from "@/ui/design-system/kit/price-faces";
-import { MOVE, SITE_OATH, SITE_USE_WORDS, STAMINA, USE, USING, wellRefillShare } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import {
   ActionPaths,
   ActionType,
@@ -94,9 +94,9 @@ export const MapSiteCard = ({
     });
   };
   const action: SiteAction | null = pickWaiting
-    ? { kind: "refused", line: SITE_USE_WORDS.oathPickFirst }
+    ? { kind: "refused", line: words.siteUse.oathPickFirst }
     : usable
-      ? { kind: "use", busy: inFlightWord(inFlight, "use", USING), onUse: use }
+      ? { kind: "use", busy: inFlightWord(inFlight, "use", words.using), onUse: use }
       : approach
         ? {
             kind: "move",
@@ -153,12 +153,12 @@ export const MapSiteCardView = ({
       >
         {action?.kind === "use" && (
           <HudButton kind="primary" busy={action.busy} onClick={action.onUse}>
-            {USE}
+            {words.use}
           </HudButton>
         )}
         {action?.kind === "move" && (
           <HudButton kind="primary" icon="move" onClick={action.onMove}>
-            {MOVE}
+            {words.move}
           </HudButton>
         )}
       </HudWindowFoot>
@@ -176,11 +176,11 @@ const GainOf = ({
   stamina: StaminaBar | undefined;
 }) =>
   kind === "Shrine" ? (
-    <HudChip icons={["shrine"]}>{SITE_OATH.label}</HudChip>
+    <HudChip icons={["shrine"]}>{words.siteOath.label}</HudChip>
   ) : (
-    <HudChip icons={["stamina"]} label={STAMINA}>
+    <HudChip icons={["stamina"]} label={words.stamina}>
       {gain === undefined || !stamina
-        ? wellRefillShare(nativeRuleConstants.WELL_REFILL_PERCENT)
+        ? words.wellRefillShare(nativeRuleConstants.WELL_REFILL_PERCENT)
         : formatShort(wellRefillLands(gain, stamina), { signed: true })}
     </HudChip>
   );
@@ -199,12 +199,12 @@ const ShrineBody = ({ taker }: { taker: SiteTaker | undefined }) => (
         <SemanticIcon name={taker.art} size={32} />
         <span className="min-w-0 flex-1 truncate">
           <span className="text-hud-strong text-hud-ink">{taker.label}</span>
-          <span className="text-hud-label text-hud-muted"> · {SITE_USE_WORDS.armyAt(taker.tiles, taker.nearest)}</span>
+          <span className="text-hud-label text-hud-muted"> · {words.siteUse.armyAt(taker.tiles, taker.nearest)}</span>
         </span>
       </div>
     )}
     <span data-site-rule className="text-hud-label text-hud-muted">
-      {SITE_USE_WORDS.shrineRule}
+      {words.siteUse.shrineRule}
     </span>
   </div>
 );
@@ -245,9 +245,9 @@ const WellBody = ({ army, gain }: { army: DockArmy | undefined; gain: number | u
 
 const wellRule = (stamina: StaminaBar | undefined, gain: number | undefined): string => {
   if (!stamina || gain === undefined)
-    return SITE_USE_WORDS.wellShareRule(wellRefillShare(nativeRuleConstants.WELL_REFILL_PERCENT));
+    return words.siteUse.wellShareRule(words.wellRefillShare(nativeRuleConstants.WELL_REFILL_PERCENT));
   const lands = wellRefillLands(gain, stamina);
-  return lands === 0 ? SITE_USE_WORDS.wellFull : SITE_USE_WORDS.wellRule(formatGain(lands));
+  return lands === 0 ? words.siteUse.wellFull : words.siteUse.wellRule(formatGain(lands));
 };
 
 const WellUser = ({ army, gain }: { army: DockArmy; gain: number | undefined }) => (

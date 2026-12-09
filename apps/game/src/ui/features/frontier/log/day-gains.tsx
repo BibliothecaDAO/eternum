@@ -2,7 +2,7 @@ import "./day-gains.css";
 
 import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
-import { ASPECT_PAGE_WORDS, ESSENCE, LABOR } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { gloryAmount, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { formatShort } from "@bibliothecadao/types";
 
@@ -12,9 +12,9 @@ const GLORY_MODELS = ["RaceMember"] as const;
 
 export const DayGains = ({ gains }: { gains: DayGainsReading }) => (
   <div data-day-gains className="day-gains">
-    <Gain total="essence" icon="essence" value={signed(gains.essence)} name={ESSENCE} />
-    <Gain total="labor" icon="labor" value={signed(gains.labor)} name={LABOR} />
-    <Gain total="glory" icon="crown" value={formatShort(gains.glory)} name={ASPECT_PAGE_WORDS.glory} />
+    <Gain total="essence" icon="essence" value={signed(gains.essence)} name={words.essence} />
+    <Gain total="labor" icon="labor" value={signed(gains.labor)} name={words.labor} />
+    <Gain total="glory" icon="crown" value={formatShort(gains.glory)} name={words.aspectPage.glory} />
   </div>
 );
 

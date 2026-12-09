@@ -4,6 +4,42 @@ import type { PatchNote } from "../news/patch-note";
 
 export const patchNotes = [
   {
+    "date": "2026-12-08",
+    "title": "Catch-up",
+    "summary": "Every realm gets Empire castle Labor, daily quest rewards, and storage so new and smaller realms reach Kingdom fast.",
+    "modes": {
+      "all": [],
+      "frontier": [
+        {
+          "kind": "highlight",
+          "icon": "labor",
+          "title": "Empire castle Labor",
+          "line": "Your castle makes 16 Labor per minute at every level so new and smaller realms reach Kingdom fast. Realms below Empire show Catch-up on the realm card.",
+          "from": "2",
+          "to": "16"
+        },
+        {
+          "kind": "highlight",
+          "icon": "reward",
+          "title": "Empire quest rewards",
+          "line": "Daily quests pay 8,000 Labor and 8,000 Essence at every level. You get 10,000 each with a Realm NFT, or 12,000 with a Seal, Welcome Pack, or Wonder. Quest targets still match your realm level.",
+          "from": "1,000",
+          "to": "8,000"
+        },
+        {
+          "kind": "highlight",
+          "icon": "storage",
+          "title": "Empire storage",
+          "line": "Your realm holds 100,000 Labor, 80,000 wheat, and 120,000 troops at every level.",
+          "from": "5,000",
+          "to": "100,000"
+        }
+      ],
+      "blitz": [],
+      "eternum": []
+    }
+  },
+  {
     "date": "2026-12-06",
     "title": "Shared Deep sites",
     "summary": "Allies guard every Deep site, Essence cores and Ethereal mines pay 3.2 times as much, and a Stamina Refill fills each army slot once a game day.",

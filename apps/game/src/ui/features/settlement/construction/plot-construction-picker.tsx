@@ -5,18 +5,18 @@ import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { BuildingThumbnail } from "./building-thumbnail";
 import { BuildingHover } from "./building-hover";
 import {
+  sharedWords,
   BuildingType,
   formatCharge,
   getProducedResource,
   resourceName,
   ResourcesIds,
   type TroopType,
-  UNKNOWN,
 } from "@bibliothecadao/types";
 import { useEffect, useState } from "react";
 import { usePopoverStore } from "@/hooks/store/use-popover-store";
 import { HudButton, HudRow, HudSwitch, HudTabs, HudTierChip } from "@/ui/design-system/kit/hud-elements";
-import { BUILD } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import type { ConstructionGrid } from "./construction-groups";
 import type { MilitaryBuildingGroup } from "./realm-building-summary";
 import { usePlotConstruction, type PlotConstructionTarget } from "./use-plot-construction";
@@ -55,11 +55,11 @@ export function PlotConstructionPicker(target: PlotConstructionTarget) {
   return (
     <div className="ui flex w-96 max-w-full flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-hud-title">Build on this plot</span>
+        <span className="text-hud-title">{words.construction.buildOnPlot}</span>
         {form.allowSimpleCost && (
           <span className="flex items-center gap-2 text-hud-label">
-            Simple cost
-            <HudSwitch on={form.useSimpleCost} label="Simple cost" onChange={form.setUseSimpleCost} />
+            {words.construction.simpleCost}
+            <HudSwitch on={form.useSimpleCost} label={words.construction.simpleCost} onChange={form.setUseSimpleCost} />
           </span>
         )}
       </div>
@@ -194,7 +194,7 @@ const Chosen = ({ choice, form }: { choice: Choice; form: Form }) => (
     ) : (
       <span className="grid">
         <HudButton kind="primary" icon="build" onClick={() => form.build(choice.type)}>
-          {BUILD}
+          {words.build}
         </HudButton>
       </span>
     )}
@@ -206,7 +206,7 @@ const PaintedCost = ({ requirements }: { requirements: Choice["requirements"] })
   const frontier = useGameModeConfig().id === "frontier";
   return (
     <span className="flex flex-wrap gap-x-2 gap-y-1 tabular-nums">
-      {requirements === undefined && UNKNOWN}
+      {requirements === undefined && sharedWords.unknown}
       {requirements?.map((cost) => (
         <span
           key={cost.resource}

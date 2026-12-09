@@ -10,6 +10,7 @@ vi.hoisted(() => vi.stubGlobal("fetch", () => new Promise<Response>(() => {})));
 import { setViewportWidth } from "@/shell/frame/test-viewport";
 import { useSocialStore } from "./use-social-store";
 import { StandingsLab } from "@/testing/frontier/standings-lab";
+import { words as wordTable } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -34,7 +35,7 @@ const press = async (words: string) => {
   if (!control) throw new Error(`No control “${words}”`);
   await act(async () => control.click());
 };
-const cardShown = () => host.querySelector('[aria-label="Player details"]') !== null;
+const cardShown = () => host.querySelector(`[aria-label="${wordTable.players.details}"]`) !== null;
 
 /** The standings' rows, each a player who opens their card. */
 const players = () => [...host.querySelectorAll<HTMLButtonElement>("[data-player-address] button")];

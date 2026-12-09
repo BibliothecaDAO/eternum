@@ -1,6 +1,6 @@
 import { formatPercent, formatRate } from "@bibliothecadao/types";
 import type { IconMeaning } from "../../design-system/icon-meaning";
-import { PICK_EFFECT_WORDS } from "../../design-system/kit/words";
+import { words } from "../../design-system/kit/words";
 
 export interface PickEffectBase {
   combatIcon?: IconMeaning;
@@ -20,21 +20,21 @@ export const percentFromTo = (label: string, fromPercent: number, toPercent: num
   fromToEffect(label, formatPercent(fromPercent / 100), formatPercent(toPercent / 100), note);
 
 export const damageDealtEffect = (deltaPercent: number): string =>
-  percentFromTo(PICK_EFFECT_WORDS.damageDealt, 100, 100 + deltaPercent);
+  percentFromTo(words.pickEffect.damageDealt, 100, 100 + deltaPercent);
 
 export const damageTakenEffect = (reductionPercent: number, scope?: string): string =>
   percentFromTo(
-    scope ? PICK_EFFECT_WORDS.damageTakenScope(scope) : PICK_EFFECT_WORDS.damageTaken,
+    scope ? words.pickEffect.damageTakenScope(scope) : words.pickEffect.damageTaken,
     100,
     100 - reductionPercent,
-    PICK_EFFECT_WORDS.less,
+    words.pickEffect.less,
   );
 
 export const staminaRegenEffect = (basePerSecond: number | undefined, factorBps: number): string => {
   if (basePerSecond === undefined)
-    return percentFromTo(PICK_EFFECT_WORDS.staminaRegen, 100, Math.round(factorBps / 100));
+    return percentFromTo(words.pickEffect.staminaRegen, 100, Math.round(factorBps / 100));
   return fromToEffect(
-    PICK_EFFECT_WORDS.staminaRegen,
+    words.pickEffect.staminaRegen,
     formatRate(basePerSecond),
     formatRate((basePerSecond * factorBps) / 10_000),
   );

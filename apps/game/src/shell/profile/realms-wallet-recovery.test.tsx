@@ -37,7 +37,7 @@ import { identityClient, useIdentitySessionStore } from "@/hooks/context/identit
 
 import { PayoutWalletPanel } from "./payout-wallet-panel";
 import { RealmsWalletRecovery } from "./realms-wallet-recovery";
-import { WALLET_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 const WALLET = {
   address: "0x6c3d70a2d9197da8e24ee33ec8e26b00faccfaafe0fa9bd0003c0eb11397b4f",
@@ -100,7 +100,7 @@ it("offers the way in for a lost passkey while no recovery stands", async () => 
   chain.answers = [NO_ESCAPE];
   const onRecover = vi.fn();
   const view = await render(<RealmsWalletRecovery address={WALLET.address} onRecover={onRecover} />);
-  await press(view, WALLET_WORDS.lostPasskey);
+  await press(view, words.wallet.lostPasskey);
   expect(onRecover).toHaveBeenCalledOnce();
 });
 
@@ -108,16 +108,16 @@ it("shows a recovery in progress with its day, and the owner's passkey cancels i
   chain.answers = [escapeAnswer(1), NO_ESCAPE];
   const view = await render(<RealmsWalletRecovery address={WALLET.address} onRecover={vi.fn()} />);
   expect(view.textContent).toContain("Recovery in progress: a new passkey takes over on");
-  expect(view.textContent).not.toContain(WALLET_WORDS.lostPasskey);
-  await press(view, WALLET_WORDS.cancelRecovery);
+  expect(view.textContent).not.toContain(words.wallet.lostPasskey);
+  await press(view, words.wallet.cancelRecovery);
   expect(signs.at(-1)).toMatchObject({
     owner: WALLET.address,
     calls: [{ contractAddress: WALLET.address, entrypoint: "cancel_escape", calldata: [] }],
   });
-  await press(view, WALLET_WORDS.confirmPasskey);
+  await press(view, words.wallet.confirmPasskey);
   await act(async () => {});
   // Read again from the chain: canceled, so the way in shows again.
-  expect(view.textContent).toContain(WALLET_WORDS.lostPasskey);
+  expect(view.textContent).toContain(words.wallet.lostPasskey);
 });
 
 it("recovers from the payout panel: a new passkey on this device, then the emailed code, then under way", async () => {
@@ -129,9 +129,9 @@ it("recovers from the payout panel: a new passkey on this device, then the email
   chain.answers = [NO_ESCAPE];
   const changed = vi.fn();
   const panel = await render(<PayoutWalletPanel wallet={WALLET.address} email="you@mail.test" onChanged={changed} />);
-  await press(panel, WALLET_WORDS.lostPasskey);
+  await press(panel, words.wallet.lostPasskey);
   expect(panel.textContent).toContain("In 7 days it takes over your Realms wallet");
-  await press(panel, WALLET_WORDS.makeNewPasskey);
+  await press(panel, words.wallet.makeNewPasskey);
   // The passkey that owns the wallet is excluded: a device still holding it is told, not overwritten.
   expect(passkeys.create).toHaveBeenCalledWith(
     { realmsId: "0x21", email: "you@mail.test", name: "Ysolde" },
@@ -158,7 +158,7 @@ it("tells a device that still holds the passkey that there is nothing to recover
   passkeys.create.mockRejectedValue(new DOMException("exists", "InvalidStateError"));
   chain.answers = [NO_ESCAPE];
   const panel = await render(<PayoutWalletPanel wallet={WALLET.address} email="you@mail.test" onChanged={vi.fn()} />);
-  await press(panel, WALLET_WORDS.lostPasskey);
-  await press(panel, WALLET_WORDS.makeNewPasskey);
+  await press(panel, words.wallet.lostPasskey);
+  await press(panel, words.wallet.makeNewPasskey);
   expect(panel.textContent).toContain("This device already has your passkey.");
 });

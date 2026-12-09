@@ -1,9 +1,9 @@
-import { heldAgainstNeed } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { type ResourceRequirement } from "@/ui/design-system/molecules/requirement-chips";
 import { ResourceIcon } from "@/ui/design-system/molecules/resource-icon";
 import { configManager } from "@bibliothecadao/eternum";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
-import { type BuildingType, formatExact, formatFigure, resourceName, ResourcesIds } from "@bibliothecadao/types";
+import { type BuildingType, formatFigure, resourceName, ResourcesIds } from "@bibliothecadao/types";
 import clsx from "clsx";
 
 /**
@@ -33,7 +33,7 @@ export const BuildingHover = ({
     <div className="flex min-w-44 max-w-64 flex-col gap-1 text-left text-hud-label text-hud-ink">
       <div className="flex items-baseline justify-between gap-3">
         <span className="text-hud-strong">{name}</span>
-        {population > 0 && <span className="text-hud-muted">{formatExact(population)} population</span>}
+        {population > 0 && <span className="text-hud-muted">{words.construction.population(population)}</span>}
       </div>
       {gives && <span className="text-hud-good">{gives}</span>}
       <BuildCost requirements={requirements} frontier={frontier} />
@@ -50,10 +50,10 @@ const BuildCost = ({
   requirements: ResourceRequirement[] | undefined;
   frontier: boolean;
 }) => {
-  if (requirements === undefined) return <span className="text-hud-muted">Cost unknown</span>;
-  if (requirements.length === 0) return <span className="text-hud-muted">Free to build</span>;
+  if (requirements === undefined) return <span className="text-hud-muted">{words.construction.costUnknown}</span>;
+  if (requirements.length === 0) return <span className="text-hud-muted">{words.construction.freeToBuild}</span>;
   return (
-    <ul aria-label="Build cost">
+    <ul aria-label={words.construction.buildCost}>
       {requirements.map(({ resource, amount, current }) => (
         <li
           key={resource}
@@ -64,7 +64,7 @@ const BuildCost = ({
         >
           <ResourceIcon resource={resource} size="xs" withTooltip={false} />
           <span className="flex-1">{resourceName(resource, frontier)}</span>
-          <span className="text-right tabular-nums">{heldAgainstNeed(current, amount)}</span>
+          <span className="text-right tabular-nums">{words.heldAgainstNeed(current, amount)}</span>
         </li>
       ))}
     </ul>
@@ -77,5 +77,5 @@ const recipeLine = (resource: ResourcesIds, simple: boolean, frontier: boolean):
   const output = configManager.getRecipeOutput(resource, simple);
   if (!inputs || inputs.length === 0 || !output) return null;
   const burns = inputs.map(({ resource: input, amount }) => `${formatFigure(amount)} ${resourceName(input, frontier)}`);
-  return `${formatFigure(output)} ${resourceName(resource, frontier)} from ${burns.join(" · ")}`;
+  return words.production.madeFrom(`${formatFigure(output)} ${resourceName(resource, frontier)}`, burns);
 };

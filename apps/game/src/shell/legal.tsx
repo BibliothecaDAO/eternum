@@ -1,5 +1,5 @@
 import { APP_HOST, DOCS_ADDRESS } from "@/config/app-address";
-import { ACCOUNT_DELETION_WORDS, FOOTER_WORDS, NEWS_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { PAYOUT_WALLET_CHANGE_SECONDS } from "@realms-world/value-ledger/payout-wallet";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 import type { ReactNode } from "react";
@@ -46,9 +46,9 @@ const CONTACT = (
 
 /** The legal set, each page linking the other two. */
 const LEGAL_PAGES = [
-  { word: FOOTER_WORDS.terms, to: "/terms" },
-  { word: FOOTER_WORDS.privacy, to: "/privacy" },
-  { word: FOOTER_WORDS.credits, to: "/credits" },
+  { word: words.footer.terms, to: "/terms" },
+  { word: words.footer.privacy, to: "/privacy" },
+  { word: words.footer.credits, to: "/credits" },
 ] as const;
 
 /**
@@ -61,7 +61,7 @@ const LegalPage = ({ title, updated, sections }: { title: string; updated: strin
     <article className="flex max-w-prose flex-col gap-5" data-reading>
       <p className="flex items-center gap-2 text-app-label text-app-muted">
         <SemanticIcon name="clock" size={18} />
-        {NEWS_WORDS.updated} {updated}
+        {words.news.updated} {updated}
         {desktop && <OtherLegalPages title={title} />}
       </p>
       {sections.map((section, index) => (
@@ -493,7 +493,7 @@ const PRIVACY: LegalSection[] = [
         <p>
           You can delete your Realms account yourself, in Settings.{" "}
           <Link to={ACCOUNT_DELETION_PAGE} className="text-app-accent underline">
-            {ACCOUNT_DELETION_WORDS.page}
+            {words.accountDeletion.page}
           </Link>{" "}
           says what is deleted and what stays.
         </p>
@@ -596,35 +596,35 @@ const BulletList = ({ lines }: { lines: readonly string[] }) => (
 /** The public page the app stores link to for account deletion: how, then what goes and what stays, as Settings says. */
 const ACCOUNT_DELETION: LegalSection[] = [
   {
-    title: ACCOUNT_DELETION_WORDS.stepsTitle,
+    title: words.accountDeletion.stepsTitle,
     body: (
       <>
-        <p>{ACCOUNT_DELETION_WORDS.intro}</p>
+        <p>{words.accountDeletion.intro}</p>
         <ol className="list-decimal space-y-1 pl-5">
-          {ACCOUNT_DELETION_WORDS.steps.map((step) => (
+          {words.accountDeletion.steps.map((step) => (
             <li key={step}>{step}</li>
           ))}
         </ol>
         <p>
           <Link to={DELETE_ACCOUNT_PATH} className="text-app-accent underline">
-            {ACCOUNT_DELETION_WORDS.openSettings}
+            {words.accountDeletion.openSettings}
           </Link>
         </p>
-        <p>{ACCOUNT_DELETION_WORDS.cannotSignIn}</p>
+        <p>{words.accountDeletion.cannotSignIn}</p>
         {CONTACT}
       </>
     ),
   },
-  { title: ACCOUNT_DELETION_WORDS.goesTitle, body: <BulletList lines={ACCOUNT_DELETION_WORDS.goes} /> },
-  { title: ACCOUNT_DELETION_WORDS.staysTitle, body: <BulletList lines={ACCOUNT_DELETION_WORDS.stays} /> },
+  { title: words.accountDeletion.goesTitle, body: <BulletList lines={words.accountDeletion.goes} /> },
+  { title: words.accountDeletion.staysTitle, body: <BulletList lines={words.accountDeletion.stays} /> },
 ];
 
 export const AccountDeletionPage = () => (
-  <LegalPage title={ACCOUNT_DELETION_WORDS.page} updated="Nov 2026" sections={ACCOUNT_DELETION} />
+  <LegalPage title={words.accountDeletion.page} updated="Nov 2026" sections={ACCOUNT_DELETION} />
 );
 
-export const TermsPage = () => <LegalPage title={FOOTER_WORDS.terms} updated="Nov 2026" sections={TERMS} />;
+export const TermsPage = () => <LegalPage title={words.footer.terms} updated="Nov 2026" sections={TERMS} />;
 
-export const PrivacyPage = () => <LegalPage title={FOOTER_WORDS.privacy} updated="Nov 2026" sections={PRIVACY} />;
+export const PrivacyPage = () => <LegalPage title={words.footer.privacy} updated="Nov 2026" sections={PRIVACY} />;
 
-export const CreditsPage = () => <LegalPage title={FOOTER_WORDS.credits} updated="Oct 2026" sections={CREDITS} />;
+export const CreditsPage = () => <LegalPage title={words.footer.credits} updated="Oct 2026" sections={CREDITS} />;

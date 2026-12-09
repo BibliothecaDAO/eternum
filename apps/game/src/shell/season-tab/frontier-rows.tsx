@@ -1,4 +1,4 @@
-import { formatAmount, LORDS, orderAspect } from "@bibliothecadao/types";
+import { sharedWords, formatAmount, orderAspect } from "@bibliothecadao/types";
 import type { HeraldFrontierLeaderboardEntry } from "@bibliothecadao/eternum/game-sync";
 
 import { AspectMark } from "@/ui/design-system/aspect-mark";
@@ -6,7 +6,7 @@ import { entryRealmPainting } from "@/ui/design-system/home-icons";
 import { AppBoard, type AppBoardEntry, AppRank } from "@/ui/design-system/kit/app-elements";
 import { RealmBadge } from "@/ui/features/frontier/board/realm-marks";
 import { PlayerName } from "@/ui/design-system/kit/player-name";
-import { SEASON_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { wholeLords } from "@/ui/features/frontier/board/standings";
 
 import { usePlayerLink } from "../profile/player-route";
@@ -56,8 +56,8 @@ const frontierEntry = (
     ),
     name: <PlayerName account={entry.address} aspect={aspect} you={own} portrait sealed={entry.ancient_seal} />,
     figures: [
-      { icon: "explore", value: formatAmount(entry.sites_cleared.total), label: SEASON_WORDS.sitesCleared },
-      { icon: "lords", value: formatAmount(wholeLords(entry.rewards.lords)), tone: "gold", label: LORDS },
+      { icon: "explore", value: formatAmount(entry.sites_cleared.total), label: words.season.sitesCleared },
+      { icon: "lords", value: formatAmount(wholeLords(entry.rewards.lords)), tone: "gold", label: sharedWords.lords },
     ],
   };
 };

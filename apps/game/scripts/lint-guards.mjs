@@ -3,6 +3,7 @@
 //   node scripts/lint-guards.mjs      fails, naming each hit (CI: pnpm --dir apps/game lint:guards)
 //   node scripts/lint-guards.mjs --write-catalog-baseline   records the catalog copies standing, once some are removed
 import { ESLint } from "eslint";
+import globals from "globals";
 import { globSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,7 +15,12 @@ import { findAppTextUnderTheFloor } from "./app-text-floor-guards.mjs";
 import { actWaitGuardConfigs } from "./act-wait-guards.mjs";
 import { CLASS_SELECTOR_RULE, classSelectorGuardConfigs } from "./class-selector-guards.mjs";
 import { findPythonFixedWaits, fixedWaitGuardConfigs, WATCH_WINDOW_RULE } from "./fixed-wait-guards.mjs";
-import { SOURCE_SCAN_RULE, sourceRuleGuardConfigs, UNSWEPT_NOISE_RULE } from "./source-rule-guards.mjs";
+import {
+  POINT_LIGHT_RULE,
+  SOURCE_SCAN_RULE,
+  sourceRuleGuardConfigs,
+  UNSWEPT_NOISE_RULE,
+} from "./source-rule-guards.mjs";
 import { findUnownedKitSheetClasses } from "./kit-sheet-guards.mjs";
 import { modelUrlGuardConfigs } from "./model-url-guards.mjs";
 import { nameGuardConfigs } from "./name-guards.mjs";
@@ -33,6 +39,7 @@ import {
   WEAK_ONLY_RULE,
 } from "./vacuous-check-guards.mjs";
 import { importBoundaryGuardConfigs } from "./import-boundary-guards.mjs";
+import { INLINE_PHRASE_RULE, inlinePhraseGuardConfigs } from "./inline-phrase-guards.mjs";
 import { SHORT_WORD_COPY_RULE, wordCopyGuardConfigs } from "./word-copy-guards.mjs";
 import { TEST_DOUBLE_FILES, TEST_DOUBLE_RULE, testDoubleGuardConfigs } from "./test-double-guards.mjs";
 
@@ -148,6 +155,23 @@ const CHOSEN_IS_THE_KIT_PICK = [
       ":matches(Literal[value=/(^|\\s)(ring|outline|outline-offset)-[0-9]/], TemplateElement[value.raw=/(^|\\s)(ring|outline|outline-offset)-[0-9]/])",
     message:
       "A chosen thing wears the kit's ring: give it `ui-pick` and aria-pressed (or data-selected), not a ring or outline of its own.",
+  },
+];
+
+const QUEST_PANEL_IS_THE_KIT = [
+  {
+    selector:
+      "JSXAttribute[name.name='className'] :matches(Literal[value=/stamp|claim/i], TemplateElement[value.raw=/stamp|claim/i])",
+    message: "A claim or a stamp is the kit's: HudQuestClaim or HudQuestDone, never a class of its own.",
+  },
+  {
+    selector: ":matches(Literal[value=/(^|\\s)ui-quest/], TemplateElement[value.raw=/(^|\\s)ui-quest/])",
+    message: "A quest, bane, lesson or Triumph card is HudQuestPanel and its parts, never the kit's classes by hand.",
+  },
+  {
+    selector:
+      "MemberExpression[object.name=/^(DAY_BANNER_WORDS|WORDS)$/][property.name=/^(claim|claiming|claimed|claimTwice)$/]",
+    message: "Claim and Claimed are said by HudQuestClaim and HudQuestDone alone.",
   },
 ];
 
@@ -344,6 +368,7 @@ const eslint = new ESLint({
           ...CHOSEN_STATE_IS_THE_KIT,
           ...CHOSEN_LOOK_IS_THE_KIT,
           ...PRICE_IS_HUD_PRICE,
+          ...QUEST_PANEL_IS_THE_KIT,
         ],
       },
     },
@@ -364,7 +389,8 @@ const eslint = new ESLint({
       files: SCRIPTS,
       ignores: ["apps/game/scripts/lib/agent-browser.mjs"],
       linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: "off" },
-      rules: { "no-restricted-syntax": ["error", ...UNPINNED_AGENT_BROWSER] },
+      languageOptions: { globals: { ...globals.node, ...globals.browser } },
+      rules: { "no-restricted-syntax": ["error", ...UNPINNED_AGENT_BROWSER], "no-undef": "error" },
     },
     // Only the imperative consumers reach the imperative name readers, by resolved module (name-guards.mjs).
     ...nameGuardConfigs,
@@ -379,6 +405,7 @@ const eslint = new ESLint({
     ...catalogGuardConfigs,
     ...plainWordsGuardConfigs,
     ...wordCopyGuardConfigs,
+    ...inlinePhraseGuardConfigs,
     ...fixedWaitGuardConfigs,
     ...actWaitGuardConfigs,
     ...sourceRuleGuardConfigs,
@@ -408,10 +435,12 @@ const BASELINES = [
   { rule: SOURCE_SCAN_RULE, file: "source-scans-baseline.json", flag: "--write-source-scans-baseline" },
   { rule: CLASS_SELECTOR_RULE, file: "class-selectors-baseline.json", flag: "--write-class-selectors-baseline" },
   { rule: SHORT_WORD_COPY_RULE, file: "short-word-copies-baseline.json", flag: "--write-short-word-copies-baseline" },
+  { rule: INLINE_PHRASE_RULE, file: "inline-phrases-baseline.json", flag: "--write-inline-phrases-baseline" },
   { rule: VACUOUS_CHECK_RULE, file: "vacuous-checks-baseline.json", flag: "--write-vacuous-checks-baseline" },
   { rule: UNNAMED_THROW_RULE, file: "unnamed-throws-baseline.json", flag: "--write-unnamed-throws-baseline" },
   { rule: WEAK_ONLY_RULE, file: "weak-only-tests-baseline.json", flag: "--write-weak-only-tests-baseline" },
   { rule: UNSWEPT_NOISE_RULE, file: "unswept-noise-baseline.json", flag: "--write-unswept-noise-baseline" },
+  { rule: POINT_LIGHT_RULE, file: "point-lights-baseline.json", flag: "--write-point-lights-baseline" },
   { rule: TEST_DOUBLE_RULE, file: "test-doubles-baseline.json", flag: "--write-test-doubles-baseline" },
 ];
 const isBaselined = ({ message }) => BASELINES.some(({ rule }) => rule === message.ruleId);
@@ -519,6 +548,27 @@ const findCpuSlowdowns = () =>
         ),
     );
 
+const MODEL_IO = "apps/game/scripts/lib/model-io.mjs";
+
+const findModelReadersOfTheirOwn = () =>
+  globSync(["apps/game/src/**/*.{ts,tsx}", "apps/game/scripts/**/*.{mjs,js,ts}"], { cwd: REPO })
+    .filter((file) => file !== MODEL_IO && file !== LINT_GUARDS)
+    .flatMap((file) =>
+      readFileSync(resolve(REPO, file), "utf8")
+        .split("\n")
+        .flatMap((text, index) =>
+          /["'](draco3d|meshopt)\.decoder["']/.test(text)
+            ? [
+                `${file}:${index + 1} a model is read through createModelIO (${MODEL_IO}), which decodes every compression a shipped model uses; a reader of its own breaks when a model changes compression.`,
+              ]
+            : /\.readBinary\(/.test(text)
+              ? [
+                  `${file}:${index + 1} reads a model from its bytes alone; read it by its path with io.read(path), which also loads the shared-textures files the models of a folder name (compress-models.mjs).`,
+                ]
+              : [],
+        ),
+    );
+
 const CONTRACT_REASONS = contractRefusals();
 
 const isPieceOfAContractReason = (text) =>
@@ -555,6 +605,7 @@ const hits = [
   ...findMaterialsOutsideTheOutput(),
   ...findBuffersSentEveryFrame(),
   ...findCpuSlowdowns(),
+  ...findModelReadersOfTheirOwn(),
   ...findContractReasonsReadFromMessages(),
   ...findPythonFixedWaits(REPO),
   ...findAppTextUnderTheFloor(REPO),

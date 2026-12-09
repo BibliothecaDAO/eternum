@@ -1,7 +1,7 @@
 import { playUnitCommandSound } from "@/audio/unit-command-audio";
 import { sendOnce } from "@/hooks/store/use-actions-in-flight";
 import { getExplorerStaminaSnapshot } from "@/lib/army-stamina/source-resolution";
-import { SITE_USE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import { armyOaths, getTileAt, isTileOccupierUsableSite, oathWellStamina } from "@bibliothecadao/eternum";
 import { contractReasonOf } from "@bibliothecadao/provider";
@@ -37,7 +37,7 @@ export const siteUseFacts = (
 };
 
 const siteUseRefusal = (error: unknown): string =>
-  contractReasonOf(error) === "tile is not a shrine or well" ? SITE_USE_WORDS.alreadyUsed : SITE_USE_WORDS.failed;
+  contractReasonOf(error) === "tile is not a shrine or well" ? words.siteUse.alreadyUsed : words.siteUse.failed;
 
 export const sendSiteUse = async ({
   systemCalls,

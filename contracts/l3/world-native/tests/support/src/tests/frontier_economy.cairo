@@ -89,6 +89,13 @@ pub fn spend(deployment: super::Deployment, home: ResourceKey, resource_type: u8
         );
     stop_cheat_caller_address(deployment.games);
 }
+pub fn drain(deployment: super::Deployment, home: ResourceKey, resource_type: u8, timestamp: u64) {
+    settle(deployment, home, resource_type, timestamp);
+    let held = stored(deployment, home, resource_type);
+    if held > 0 {
+        spend(deployment, home, resource_type, held, timestamp);
+    }
+}
 pub fn castle_limit(level: u8) -> u128 {
     let cap = crate::troops::deployment_cap(crate::balance::rules::TROOP_LIMIT_CONFIG, level);
     2 * Into::<u32, u128>::into(cap) * RESOURCE_PRECISION

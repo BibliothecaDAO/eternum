@@ -13,7 +13,7 @@ import type { ArmyStaminaPresentation } from "@/lib/army-stamina/types";
 import { useCallback, useMemo, useState } from "react";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
-import { ARMY_MANAGEMENT } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 
 interface UseArmyEntityDetailOptions {
@@ -104,7 +104,7 @@ export const useArmyEntityDetail = ({ armyEntityId }: UseArmyEntityDetailOptions
         explorer_id: armyEntityId,
       });
     } catch (error) {
-      toast.failed(error, ARMY_MANAGEMENT.deleteFailed);
+      toast.failed(error, words.armyManagement.deleteFailed);
     } finally {
       setIsLoadingDelete(false);
     }

@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { Icon } from "@/ui/design-system/icon";
 import { AppButton, AppGameCard, AppLink, AppPanel, AppSkeleton } from "@/ui/design-system/kit/app-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
-import { ASPECT_PAGE_WORDS, DAY_BANNER_WORDS, REFERRALS_WORDS, WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { dayQuestFace } from "@/ui/features/frontier/day/day-quest-face";
 
 import { PageFrame } from "../frame/page-frame";
@@ -101,7 +101,7 @@ const isPreseason = (
 const LeadOrState = ({ facts }: { facts: PlayFacts }) => {
   if (facts.directory.isError)
     return (
-      <QuietLead title={WORDS.play}>
+      <QuietLead title={words.app.play}>
         <ServiceFailure
           service="directory"
           error={facts.directory.error}
@@ -111,12 +111,12 @@ const LeadOrState = ({ facts }: { facts: PlayFacts }) => {
     );
   if (!facts.board || facts.sessionStatus === "loading")
     return (
-      <QuietLead title={WORDS.play}>
+      <QuietLead title={words.app.play}>
         <AppSkeleton rows={1} />
       </QuietLead>
     );
   if (!facts.board.lead && facts.gaps.length > 0) return null;
-  if (!facts.board.lead) return <QuietLead title={WORDS.noSeason} />;
+  if (!facts.board.lead) return <QuietLead title={words.app.noSeason} />;
   return <LeadCard item={facts.board.lead} now={facts.now} signedIn={facts.signedIn} className="h-full" />;
 };
 
@@ -155,11 +155,11 @@ const AspectRacePreview = ({
   const day = directoryDay(game, now);
   return (
     <AppPanel
-      title={ASPECT_PAGE_WORDS.race}
+      title={words.aspectPage.race}
       icon="crown"
       cue={
         <AppLink to="/season" className="text-app-label text-app-gold">
-          {WORDS.season}
+          {words.app.season}
         </AppLink>
       }
     >
@@ -187,7 +187,7 @@ const TodayQuestPanel = ({ game, now }: { game: DirectoryGame; now: number }) =>
   const face = dayQuestFace(questId);
   const share = quest.target > 0 ? Math.min(100, Math.round((quest.progress / quest.target) * 100)) : 0;
   return (
-    <AppPanel title={DAY_BANNER_WORDS.today} icon="hourglass" className="play-today">
+    <AppPanel title={words.dayBanner.today} icon="hourglass" className="play-today">
       <div className="play-today__quest" data-play-today>
         <span className="play-today__icon" aria-hidden="true">
           <Icon name={face.icon} size={34} />
@@ -195,7 +195,7 @@ const TodayQuestPanel = ({ game, now }: { game: DirectoryGame; now: number }) =>
         <div className="play-today__body">
           <span className="play-today__name">{face.name}</span>
           <span className="play-today__summary">
-            {DAY_BANNER_WORDS.summary(questObjective(face), quest.progress, quest.target, quest.labor)}
+            {words.dayBanner.summary(questObjective(face), quest.progress, quest.target, quest.labor)}
           </span>
           <div className="play-today__track" aria-hidden="true">
             <div className="play-today__fill" style={{ width: `${share}%` }} />
@@ -207,7 +207,7 @@ const TodayQuestPanel = ({ game, now }: { game: DirectoryGame; now: number }) =>
 };
 
 const UnseenResultsPanel = ({ items }: { items: readonly PlayItem[] }) => (
-  <AppPanel title={WORDS.results} icon="victory">
+  <AppPanel title={words.app.results} icon="victory">
     <div className="flex flex-col gap-2">
       {items.map((item) => (
         <div key={item.key} data-play-item={item.key} className="play-result-row">
@@ -218,7 +218,7 @@ const UnseenResultsPanel = ({ items }: { items: readonly PlayItem[] }) => (
             to={resultsHref(gameRefOf(item.game))}
             data-play-verb="results"
           >
-            {WORDS.results}
+            {words.app.results}
           </AppButton>
         </div>
       ))}
@@ -227,9 +227,9 @@ const UnseenResultsPanel = ({ items }: { items: readonly PlayItem[] }) => (
 );
 
 const PlayInviteStrip = () => (
-  <AppPanel title={REFERRALS_WORDS.invite} icon="people">
+  <AppPanel title={words.referrals.invite} icon="people">
     <div className="play-invite" data-play-invite>
-      <p className="play-invite__text text-app-label text-app-gold">{REFERRALS_WORDS.reward}</p>
+      <p className="play-invite__text text-app-label text-app-gold">{words.referrals.reward}</p>
       <ReferralCodes />
       <InviteFriendsButton />
     </div>

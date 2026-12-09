@@ -2,60 +2,44 @@ import "./frontier-bar.css";
 
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
-import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
-import { DAY_BANNER_WORDS } from "@/ui/design-system/kit/words";
+import { HudDial } from "@/ui/design-system/kit/hud-elements";
+import { words } from "@/ui/design-system/kit/words";
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
-import { DAILY_QUEST_MODELS, readDailyQuest, realmAspect, UNROLLED_WORLD_DAY } from "@bibliothecadao/eternum";
-import { catalogAspectId, questLine, UNKNOWN } from "@bibliothecadao/types";
+import { DAILY_QUEST_MODELS, readDailyQuest, UNROLLED_WORLD_DAY } from "@bibliothecadao/eternum";
+import { sharedWords, questLine } from "@bibliothecadao/types";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 
-import { baneBroken, baneFace, useBaneToday } from "../day/bane-face";
 import { dayQuestFace } from "../day/day-quest-face";
-import { questSpeaker, toggleQuestDock, useQuestDockOpen } from "../day/quest-dock";
-import { resolveAspectEmissary } from "../tutorial/aspect-emissaries";
-import { ProgressRing } from "./progress-ring";
+import { toggleQuestDock, useQuestDockOpen } from "../day/quest-dock";
+import { QUEST_STANDINGS, questStanding, standingStyle, type QuestStanding } from "../day/quest-standing";
 import { useCallback } from "react";
 
 const readQuestChip = (store: NativeFactStore, realm: NativeRows["Structure"], now: number) => {
   const today = readDailyQuest(store, realm.game_id, safeInteger(realm.entity_id), now);
-  if (!today) return null;
-  const bane = today.reading.known?.bane;
-  return {
-    today,
-    bane: bane ? baneFace(bane, store, realm.game_id) : null,
-    ownAspect: realmAspect(store, realm),
-  };
+  return today ? { today } : null;
 };
 
 export const DailyQuestChip = ({ realm }: { realm: NativeRows["Structure"] }) => {
   const now = useNowSeconds();
   const open = useQuestDockOpen();
   const desktop = useHudLayout() === "desktop";
-  const baneToday = useBaneToday(realm);
   const select = useCallback((store: NativeFactStore) => readQuestChip(store, realm, now), [realm, now]);
   const chip = useNativeSelection(DAILY_QUEST_MODELS, select);
   if (!chip) return null;
-  const { today, bane, ownAspect } = chip;
+  const { today } = chip;
   const reading = today.reading.known;
   const face = reading ? dayQuestFace(reading.quest.id) : null;
   const progress = reading ? safeInteger(reading.progress) : 0;
   const target = reading ? safeInteger(reading.target) : 0;
-  const ready = reading?.state === "done" || reading?.state === "again";
-  const cleared = ready || reading?.state === "collected";
-  const count = reading ? DAY_BANNER_WORDS.fraction(progress, target) : UNKNOWN;
-  const baneLifted = reading?.bane ? baneBroken(reading.bane, now) : false;
+  const standing = reading ? questStanding(reading, now) : "running";
+  const look = QUEST_STANDINGS[standing];
+  const count = reading ? words.dayBanner.fraction(progress, target) : sharedWords.unknown;
   const undrawn = today.reading.unknown === UNROLLED_WORLD_DAY;
-  const icon = bane
-    ? bane.icon
-    : undrawn
-      ? "hourglass"
-      : resolveAspectEmissary(questSpeaker(reading, ownAspect)).portrait;
+  const icon = face?.icon ?? "hourglass";
   const personalShare = target > 0 ? Math.min(1, progress / target) : 0;
-  const ringShare = reading?.bane ? breakShare(reading.bane) : personalShare;
-  const showCount = undrawn ? DAY_BANNER_WORDS.undrawnTag : reading && !cleared ? count : null;
-  const showQuorum = Boolean(reading?.bane && cleared && !baneLifted);
-  const barTone = bane && cleared && baneLifted ? "both" : cleared ? "good" : bane ? "bane" : "quest";
+  const done = reading !== undefined && reading.state !== "running";
+  const ringShare = standing === "bane-held" && reading?.bane ? breakShare(reading.bane) : done ? 1 : personalShare;
 
   return (
     <div className="frontier-quest-wrap pointer-events-auto">
@@ -65,57 +49,34 @@ export const DailyQuestChip = ({ realm }: { realm: NativeRows["Structure"] }) =>
         aria-haspopup="dialog"
         data-daily-quest-chip=""
         data-hud-part=""
-        data-ready={ready || undefined}
-        data-cleared={cleared || undefined}
-        data-lifted={baneLifted || undefined}
-        data-tone={bane ? "bane" : undefined}
+        data-standing={standing}
+        data-waits={look.waits || undefined}
         data-undrawn={undrawn || undefined}
-        data-tip={baneToday?.line ?? (bane ? DAY_BANNER_WORDS.baneLifted : undefined)}
+        style={standingStyle(standing)}
         aria-label={
-          bane
-            ? `${DAY_BANNER_WORDS.bane}: ${bane.name}`
-            : face
-              ? `${face.name} ${count}`
-              : undrawn
-                ? `${DAY_BANNER_WORDS.undrawnTitle}: ${DAY_BANNER_WORDS.undrawnPill}`
-                : DAY_BANNER_WORDS.today
+          face
+            ? `${face.name} ${count}`
+            : undrawn
+              ? `${words.dayBanner.undrawnTitle}: ${words.dayBanner.undrawnPill}`
+              : words.dayBanner.today
         }
         className={desktop ? "ui-popover frontier-quest-orb" : "frontier-quest-orb"}
         onClick={toggleQuestDock}
       >
-        <ProgressRing size="lg" share={ringShare} tone={bane ? (baneLifted ? "calm" : "ember") : "calm"}>
+        <HudDial size="lg" share={ringShare} tone="calm">
           <Icon name={icon} size={36} />
-        </ProgressRing>
+        </HudDial>
         <span className="frontier-quest-orb__badges">
-          {showCount && <span className="frontier-quest-orb__count">{showCount}</span>}
-          {cleared && (
-            <span className="frontier-quest-orb__count" data-cleared="">
-              <Icon name="check" size={12} />
-            </span>
-          )}
-          {showQuorum && reading?.bane && (
-            <span className="frontier-quest-orb__quorum">
-              <AspectMark aspect={catalogAspectId(reading.bane.aspect)} size={12} decorative />
-              {DAY_BANNER_WORDS.fraction(reading.bane.completed, reading.bane.required)}
-            </span>
-          )}
-          {baneLifted && (
-            <span className="frontier-quest-orb__count" data-lifted="">
-              <Icon name="check" size={12} />
-            </span>
-          )}
+          <StandingBadge
+            badge={look.badge}
+            count={undrawn ? words.dayBanner.undrawnTag : reading ? count : null}
+            quorum={reading?.bane ? words.dayBanner.fraction(reading.bane.completed, reading.bane.required) : null}
+          />
         </span>
-        {bane ? (
+        {undrawn ? (
           <span className="frontier-quest-orb__words" data-stacked="">
-            <span className="frontier-quest-orb__kicker">
-              {baneLifted ? DAY_BANNER_WORDS.baneLiftedKicker : DAY_BANNER_WORDS.bane}
-            </span>
-            <span className="frontier-quest-orb__name">{bane.name}</span>
-          </span>
-        ) : undrawn ? (
-          <span className="frontier-quest-orb__words" data-stacked="">
-            <span className="frontier-quest-orb__kicker">{DAY_BANNER_WORDS.quest}</span>
-            <span className="frontier-quest-orb__name">{DAY_BANNER_WORDS.undrawnPill}</span>
+            <span className="frontier-quest-orb__kicker">{words.dayBanner.quest}</span>
+            <span className="frontier-quest-orb__name">{words.dayBanner.undrawnPill}</span>
           </span>
         ) : (
           face &&
@@ -127,12 +88,36 @@ export const DailyQuestChip = ({ realm }: { realm: NativeRows["Structure"] }) =>
           )
         )}
         {reading && (
-          <span className="frontier-quest-orb__share" data-share-tone={barTone} aria-hidden="true">
-            <i style={{ width: `${Math.round((cleared ? 1 : personalShare) * 100)}%` }} />
+          <span className="frontier-quest-orb__share" aria-hidden="true">
+            <i style={{ width: `${Math.round((done ? 1 : personalShare) * 100)}%` }} />
           </span>
         )}
       </button>
     </div>
+  );
+};
+
+const StandingBadge = ({
+  badge,
+  count,
+  quorum,
+}: {
+  badge: (typeof QUEST_STANDINGS)[QuestStanding]["badge"];
+  count: string | null;
+  quorum: string | null;
+}) => {
+  if (badge === "count") return count ? <span className="frontier-quest-orb__count">{count}</span> : null;
+  if (badge === "quorum")
+    return (
+      <span className="frontier-quest-orb__count" data-quorum="">
+        <Icon name="people" size={12} />
+        {quorum}
+      </span>
+    );
+  return (
+    <span className="frontier-quest-orb__count" data-settled="">
+      <Icon name={badge} size={12} />
+    </span>
   );
 };
 

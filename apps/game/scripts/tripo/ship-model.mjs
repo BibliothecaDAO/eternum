@@ -5,13 +5,10 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { NodeIO } from "@gltf-transform/core";
-import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
-import draco3d from "draco3dgltf";
-import { MeshoptDecoder } from "meshoptimizer";
 import { Matrix3, Matrix4, Vector3 } from "three";
 
 import { BEAST_BUDGET } from "../frontier-beasts/beast-budget.mjs";
+import { createModelIO } from "../lib/model-io.mjs";
 import { resolveTripoPbr } from "../../src/three/materials/tripo-pbr-rules.mjs";
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -119,7 +116,7 @@ export async function shipTripoModel(options) {
   const fit = readHexFit(fitPath);
   const sourceSha256 = sha256File(inputPath);
   const fitSha256 = sha256File(fitPath);
-  const io = await createGltfIO();
+  const io = await createModelIO();
   const document = await io.read(inputPath);
 
   const metrics = assertSourceBudget(document, kind, budget);
@@ -172,14 +169,6 @@ function parseCliArgs(argv) {
     throw new Error("Usage: ship-model.mjs --input <tripo.glb> [--fit <fit.json>] --kind <kind> --out <shipped.glb>");
   }
   return { input, fit, kind, out };
-}
-
-async function createGltfIO() {
-  await MeshoptDecoder.ready;
-  return new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
-    "draco3d.decoder": await draco3d.createDecoderModule(),
-    "meshopt.decoder": MeshoptDecoder,
-  });
 }
 
 function assertSourceBudget(document, kind, budget) {

@@ -2,7 +2,11 @@ import { pageNavigation } from "@/utils/page-navigation";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { type IdentitySessionStatus, useIdentitySession } from "@/hooks/context/identity-session";
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import { type BootstrapTask, useGameEntryBootstrapController } from "@/game-entry/bootstrap-controller";
+import {
+  type BootstrapTask,
+  createBootstrapTasks,
+  useGameEntryBootstrapController,
+} from "@/game-entry/bootstrap-controller";
 import { resolveEntryContextFromPlayRoute, type ResolvedEntryContext } from "@/game-entry/context";
 import type { PlayScene } from "@/play/navigation/play-route";
 import type { SetupResult } from "@/init/bootstrap";
@@ -98,14 +102,6 @@ interface PlayRouteBootControllerState extends PlayRouteBootSnapshot {
   retry: () => void;
 }
 
-const createPendingTasks = (): BootstrapTask[] => [
-  { id: "world", label: "Selecting world", status: "pending" },
-  { id: "manifest", label: "Loading game config", status: "pending" },
-  { id: "game", label: "Connecting to world", status: "pending" },
-  { id: "sync", label: "Syncing game state", status: "pending" },
-  { id: "renderer", label: "Preparing graphics", status: "pending" },
-];
-
 const buildSceneTasks = ({
   phase,
   resumeScene,
@@ -116,10 +112,10 @@ const buildSceneTasks = ({
   const hasSceneHandoff = resumeScene !== null;
   if (phase === "ready") {
     return [
-      { id: "worldmap", label: "World map ready", status: "complete" },
+      { id: "worldmap", debugName: "World map ready", status: "complete" },
       {
         id: "handoff",
-        label: hasSceneHandoff ? "Scene handoff completed" : "World interactive",
+        debugName: hasSceneHandoff ? "Scene handoff completed" : "World interactive",
         status: "complete",
       },
     ];
@@ -127,14 +123,14 @@ const buildSceneTasks = ({
 
   if (phase === "handoff_scene") {
     return [
-      { id: "worldmap", label: "World map ready", status: "complete" },
-      { id: "handoff", label: "Handing off to target scene", status: "running" },
+      { id: "worldmap", debugName: "World map ready", status: "complete" },
+      { id: "handoff", debugName: "Handing off to target scene", status: "running" },
     ];
   }
 
   return [
-    { id: "worldmap", label: "Waiting for world map", status: "running" },
-    { id: "handoff", label: "Preparing target scene", status: "pending" },
+    { id: "worldmap", debugName: "Waiting for world map", status: "running" },
+    { id: "handoff", debugName: "Preparing target scene", status: "pending" },
   ];
 };
 
@@ -148,7 +144,7 @@ const usePlayRouteBootStore = create<PlayRouteBootSnapshot>(() => ({
   reconnectStatus: "idle",
   resolvedRequest: null,
   setupResult: null,
-  tasks: createPendingTasks(),
+  tasks: createBootstrapTasks(),
 }));
 
 export const resolveBootPhase = ({
@@ -222,18 +218,18 @@ const resolveReconnectStatus = ({
 
 const resolveAccountTask = (reconnectStatus: PlayRouteReconnectStatus): BootstrapTask => {
   if (reconnectStatus === "failed") {
-    return { id: "account", label: "Gameplay account recovery failed", status: "error" };
+    return { id: "account", debugName: "Gameplay account recovery failed", status: "error" };
   }
 
   if (reconnectStatus === "connecting") {
-    return { id: "account", label: "Connecting identity session", status: "running" };
+    return { id: "account", debugName: "Connecting identity session", status: "running" };
   }
 
   if (reconnectStatus === "restoring") {
-    return { id: "account", label: "Restoring gameplay account", status: "running" };
+    return { id: "account", debugName: "Restoring gameplay account", status: "running" };
   }
 
-  return { id: "account", label: "Resolving account session", status: "running" };
+  return { id: "account", debugName: "Resolving account session", status: "running" };
 };
 
 export const usePlayRouteBootSnapshot = () => usePlayRouteBootStore();
@@ -323,7 +319,7 @@ export const usePlayRouteBootController = (): PlayRouteBootControllerState => {
       return [resolveAccountTask(reconnectStatus)];
     }
 
-    return createPendingTasks();
+    return createBootstrapTasks();
   }, [bootstrap.status, bootstrap.tasks, phase, reconnectStatus, resolvedRequest?.resumeScene]);
 
   const snapshot = useMemo<PlayRouteBootSnapshot>(

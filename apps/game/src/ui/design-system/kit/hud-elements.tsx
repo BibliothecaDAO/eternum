@@ -1,7 +1,7 @@
 import "./card-grid.css";
 
-import type { RelicChipKind } from "../domain-icon-meaning";
-import { aspectVariables, MEDAL_COLORS, SIDE_COLOURS, type Side } from "@/tokens";
+import type { RelicKind } from "../domain-icon-meaning";
+import { aspectVariables, MEDAL_COLORS, RELIC_HEX, SIDE_COLOURS, type Side } from "@/tokens";
 import {
   type AspectId,
   formatTypedNumber,
@@ -39,24 +39,13 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-import { DEPLOY_WORDS } from "./words";
 import { useModalLayer } from "./modal-layer";
+import type { Tone as ClockTone } from "./tone";
 import { PRICE_FACES, type Price } from "./price-faces";
 import { useMarkFrameOpen } from "./open-frames";
 import { revealOwnPlace } from "./own-place";
 import { useDragDownCloses, useSheetCloses } from "./sheet-closes";
-import {
-  CLOSE,
-  FREE,
-  type RankedWords,
-  rankedText,
-  SHOP_WORDS,
-  STAMINA,
-  type Rank,
-  tierNumeral,
-  TRY_AGAIN,
-  UNLOCKED,
-} from "./words";
+import { words as wordTable, type RankedWords, rankedText, type Rank, tierNumeral } from "./words";
 import type { SoundId } from "@/audio/config/registry";
 import { playSound } from "@/audio/sound-cues";
 
@@ -96,7 +85,7 @@ export const HudAspectName = ({
 };
 
 export const HudSealMark = ({ size = 16 }: { size?: number }) => (
-  <span role="img" aria-label={SHOP_WORDS.sealHolder} data-seal-holder="" className="inline-flex shrink-0">
+  <span role="img" aria-label={wordTable.shop.sealHolder} data-seal-holder="" className="inline-flex shrink-0">
     <Icon name="final-seal" size={size} />
   </span>
 );
@@ -295,6 +284,8 @@ const heldBetween = (typed: number | null, min: number, max: number): number | n
  * least, `min`: it says so at once and stays blank while it has focus, so its caller never still holds the amount it
  * showed before. A `display` one is the amount a sheet is about, typed where it is shown large.
  */
+const AMOUNT_LEAST_CHARS = 3;
+
 export const AmountInput = ({
   label,
   value,
@@ -317,8 +308,9 @@ export const AmountInput = ({
   onChange: (amount: number) => void;
 }) => {
   const [draft, setDraft] = useState<string | null>(null);
+  const chars = { "--amount-chars": Math.max(AMOUNT_LEAST_CHARS, formatTypedNumber(max).length) } as CSSProperties;
   return (
-    <label className="ui-field" data-size={display ? "display" : undefined}>
+    <label className="ui-field" data-amount="" data-size={display ? "display" : undefined} style={chars}>
       <span className="sr-only">{label}</span>
       <input
         aria-label={label}
@@ -369,7 +361,7 @@ export const HudNumberField = ({
       <HudButton
         kind="secondary"
         size="sm"
-        aria-label={`Fewer: ${label}`}
+        aria-label={wordTable.stepper.fewer(label)}
         disabled={disabled || value <= min}
         onClick={() => onChange(Math.max(value - step, min))}
       >
@@ -387,7 +379,7 @@ export const HudNumberField = ({
       <HudButton
         kind="secondary"
         size="sm"
-        aria-label={`More: ${label}`}
+        aria-label={wordTable.stepper.more(label)}
         disabled={disabled || value >= top}
         onClick={() => onChange(Math.min(value + step, top))}
       >
@@ -440,14 +432,17 @@ export const HudTroopAmount = ({
           </HudButton>
         )}
         <HudButton kind="secondary" disabled={disabled || value === max} onClick={() => onChange(max)}>
-          Max
+          {wordTable.max}
         </HudButton>
-        <span className="ui-amount__of">
-          of {formatExact(most)}
-          {held > most && " that fit"}
-        </span>
+        <span className="ui-amount__of">{wordTable.deploy.ofMost(most, held > most)}</span>
       </div>
-      <HudSlider label={DEPLOY_WORDS.howMany(name)} value={value} max={most} disabled={disabled} onChange={onChange} />
+      <HudSlider
+        label={wordTable.deploy.howMany(name)}
+        value={value}
+        max={most}
+        disabled={disabled}
+        onChange={onChange}
+      />
     </div>
   );
 };
@@ -485,7 +480,7 @@ export const HudDeploy = ({
   const stack = troop?.stacks.find(({ key }) => key === chosen);
   return (
     <div className="ui-deploy">
-      <div className="ui-deploy__troops" role="group" aria-label="Troops">
+      <div className="ui-deploy__troops" role="group" aria-label={wordTable.troops}>
         {troops.map(({ name, stacks }) => (
           <div key={name} className="ui-deploy__troop">
             <span className="ui-deploy__name">{name}</span>
@@ -496,12 +491,12 @@ export const HudDeploy = ({
                 size="sm"
                 disabled={held === 0 || disabled}
                 aria-pressed={key === chosen}
-                aria-label={`${name} T${tier}, ${formatAmount(held)} held`}
+                aria-label={wordTable.deploy.stack(name, tier, formatAmount(held))}
                 onClick={() => onChoose(key)}
               >
                 <Icon name={icon} size={20} />
                 <HudTierChip tier={tier} />
-                {held > 0 ? formatAmount(held) : "none"}
+                {held > 0 ? formatAmount(held) : wordTable.deploy.noneHeld}
               </HudButton>
             ))}
           </div>
@@ -602,7 +597,7 @@ export const HudTransfer = ({
           <Icon name={row.icon} size={24} />
           <span className="flex flex-col">
             <span>{row.name}</span>
-            <span className="ui-transfer__held">{formatExact(row.held)} held</span>
+            <span className="ui-transfer__held">{wordTable.transferRow.held(formatExact(row.held))}</span>
           </span>
         </span>
         {row.blocked ? (
@@ -624,7 +619,7 @@ const TransferControls = ({
   onChange: (amount: number) => void;
 }) => (
   <>
-    <HudSlider label={`${row.name}: share to send`} value={row.value} max={row.held} onChange={onChange} />
+    <HudSlider label={wordTable.transferRow.share(row.name)} value={row.value} max={row.held} onChange={onChange} />
     <span className="ui-transfer__steps">
       {TRANSFER_STEPS.map((step) => (
         <HudButton
@@ -635,12 +630,12 @@ const TransferControls = ({
           aria-pressed={row.held > 0 && row.value === Math.round(row.held * step)}
           onClick={() => onChange(Math.round(row.held * step))}
         >
-          {step === 1 ? "Max" : formatPercent(step)}
+          {step === 1 ? wordTable.max : formatPercent(step)}
         </HudButton>
       ))}
     </span>
     <AmountInput
-      label={`${row.name}: total to send`}
+      label={wordTable.transferRow.total(row.name)}
       value={row.value}
       max={row.held}
       autoFocus={row.focus}
@@ -671,7 +666,7 @@ export const HudPrice = ({
   size?: "sm" | "md";
 }) => (
   <span className="ui-price" data-size={size}>
-    {prices.length === 0 && FREE}
+    {prices.length === 0 && wordTable.free}
     {prices.map((price) => {
       const face = priceFace(price);
       return (
@@ -771,14 +766,11 @@ type HeadPress =
 const PanelHead = ({
   title,
   icon,
-  beside,
   cue,
   press,
 }: {
   title: ReactNode;
   icon?: IconMeaning;
-  /** A quiet control right after the name, at the band's left (an army's Delete), away from the way out. */
-  beside?: ReactNode;
   cue?: ReactNode;
   press: HeadPress | null;
 }) => {
@@ -810,14 +802,7 @@ const PanelHead = ({
     );
   return (
     <header className="ui-panel__head">
-      {beside ? (
-        <span className="ui-panel__lead">
-          {named}
-          {beside}
-        </span>
-      ) : (
-        named
-      )}
+      {named}
       {cue !== undefined && <span className="ui-panel__cue">{cue}</span>}
     </header>
   );
@@ -1003,6 +988,100 @@ export const HudChip = ({
   );
 };
 
+const RING_RADIUS = 19;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
+type DialTone = ClockTone | "good" | "bane";
+
+export const HudDial = ({
+  size = "md",
+  share,
+  tone,
+  className,
+  children,
+}: {
+  size?: "sm" | "md" | "lg";
+  share?: number;
+  tone: DialTone;
+  className?: string;
+  children?: ReactNode;
+}) => {
+  const clamped = share === undefined ? undefined : Math.min(1, Math.max(0, share));
+  return (
+    <span
+      className={cn("ui-dial", className)}
+      data-size={size}
+      data-tone={tone}
+      data-fill-share={clamped === undefined ? undefined : String(Math.round(clamped * 100))}
+    >
+      <svg viewBox="0 0 44 44" className="ui-dial__svg" aria-hidden="true">
+        <circle cx="22" cy="22" r={RING_RADIUS} className="ui-dial__track" />
+        {clamped !== undefined && (
+          <circle
+            cx="22"
+            cy="22"
+            r={RING_RADIUS}
+            className="ui-dial__fill"
+            strokeDasharray={RING_CIRCUMFERENCE}
+            strokeDashoffset={RING_CIRCUMFERENCE * (1 - clamped)}
+            transform="rotate(-90 22 22)"
+          />
+        )}
+      </svg>
+      <span className="ui-dial__center">{children}</span>
+    </span>
+  );
+};
+
+const MEDALLION_ICON = { lg: 30, md: 18, sm: 20 } as const;
+
+export const HudMedallion = ({
+  icon,
+  label,
+  tip,
+  share,
+  tone,
+  badge,
+  size = "lg",
+  expanded,
+  onClick,
+}: {
+  icon: IconMeaning;
+  label: string;
+  tip?: string;
+  share?: number;
+  tone: DialTone;
+  badge?: string;
+  size?: keyof typeof MEDALLION_ICON;
+  expanded?: boolean;
+  onClick?: () => void;
+}) => {
+  const inside = (
+    <>
+      <HudDial size="lg" share={share} tone={tone}>
+        <Icon name={icon} size={MEDALLION_ICON[size]} />
+      </HudDial>
+      {badge && <span className="ui-medallion__badge">{badge}</span>}
+    </>
+  );
+  const look = {
+    className: "ui-medallion",
+    "data-medallion": "",
+    "data-tone": tone,
+    "data-size": size,
+    "data-tip": tip ?? label,
+  };
+  return onClick ? (
+    <button {...look} type="button" aria-label={label} aria-expanded={expanded} data-hud-part="" onClick={onClick}>
+      {inside}
+    </button>
+  ) : (
+    <span {...look} role="img" aria-label={label} data-hud-part="">
+      {inside}
+    </span>
+  );
+};
+
 /** The words a chip's children say, for its name: its strings and numbers, joined. */
 const textOf = (node: ReactNode): string =>
   typeof node === "string" || typeof node === "number"
@@ -1032,7 +1111,7 @@ export const HudTier = ({ tier, size }: { tier: Rank; size?: "line" | "lg" }) =>
     data-tier={tier}
     data-size={size}
     role="img"
-    aria-label={tier === 0 ? "Untrained" : tierNumeral(tier)}
+    aria-label={tier === 0 ? wordTable.untrained : tierNumeral(tier)}
   >
     {tier === 0 ? null : tierNumeral(tier)}
   </span>
@@ -1065,38 +1144,6 @@ export const rankedTip = (words: RankedWords | string) =>
   typeof words === "string"
     ? { "data-tip": words }
     : { "data-tip": rankedText(words), "data-tip-ranks": JSON.stringify(words) };
-
-/**
- * A number in a ring that drains (the day, as today runs out): the ring is the share left, from 1 to 0, and takes a
- * tone near its end. `label` is all it says for assistive technology.
- */
-export const HudDial = ({
-  value,
-  share,
-  tone,
-  label,
-}: {
-  value: ReactNode;
-  share: number;
-  tone?: Tone;
-  label: string;
-}) => (
-  <span className="ui-dial" data-tone={tone} role="img" aria-label={label}>
-    <svg viewBox="0 0 40 40" aria-hidden="true">
-      <circle className="ui-dial__track" cx="20" cy="20" r="15" />
-      <circle
-        className="ui-dial__left"
-        cx="20"
-        cy="20"
-        r="15"
-        pathLength={1}
-        strokeDasharray={1}
-        strokeDashoffset={1 - Math.min(1, Math.max(0, share))}
-      />
-    </svg>
-    <span aria-hidden="true">{value}</span>
-  </span>
-);
 
 /**
  * A painting in a round well with its numbers on the rim, all in one badge: buildings top left, the time left top
@@ -1574,7 +1621,7 @@ export const HudNotice = ({
     {retry && (
       <span className="ui-notice__fix">
         <HudButton kind="secondary" size="sm" onClick={retry}>
-          {TRY_AGAIN}
+          {wordTable.tryAgain}
         </HudButton>
       </span>
     )}
@@ -1672,7 +1719,7 @@ export const HudWindow = ({
       <header className="ui-window__bar" data-popover-drag-handle={onClose ? "" : undefined}>
         {icon && <Icon name={icon} size={22} />}
         <span className="ui-window__title">{title}</span>
-        {onClose && <HudIconButton icon="close" label="Close" kind="quiet" onClick={onClose} />}
+        {onClose && <HudIconButton icon="close" label={wordTable.close} kind="quiet" onClick={onClose} />}
       </header>
       <WindowFootContext.Provider value={foot}>
         <div className="ui-window__body">{children}</div>
@@ -1695,8 +1742,6 @@ type FrameParts = {
   icon?: IconMeaning;
   /** What the head says or offers beside the name (a lens, the player's rank), before the way out. */
   cue?: ReactNode;
-  /** A quiet control right after the name (PanelHead's beside). */
-  beside?: ReactNode;
   onClose: () => void;
   children: ReactNode;
   openSound?: SoundId;
@@ -1722,19 +1767,7 @@ const SurfaceFrame = forwardRef<
   FrameParts & { bodyClassName?: string } & Omit<HTMLAttributes<HTMLElement>, "children" | "title">
 >(
   (
-    {
-      label,
-      title,
-      icon,
-      cue,
-      beside,
-      onClose,
-      bodyClassName,
-      className,
-      children,
-      openSound = "ui.modal_open",
-      ...rest
-    },
+    { label, title, icon, cue, onClose, bodyClassName, className, children, openSound = "ui.modal_open", ...rest },
     ref,
   ) => {
     const [foot, setFoot] = useState<HTMLElement | null>(null);
@@ -1749,11 +1782,10 @@ const SurfaceFrame = forwardRef<
           <PanelHead
             title={title ?? label}
             icon={icon}
-            beside={beside}
             cue={
               <span className="flex items-center gap-1">
                 {cue}
-                <HudIconButton icon="close" label={CLOSE} kind="quiet" size="sm" onClick={onClose} />
+                <HudIconButton icon="close" label={wordTable.close} kind="quiet" size="sm" onClick={onClose} />
               </span>
             }
             press={null}
@@ -1806,7 +1838,6 @@ export const HudSheet = ({
   label,
   title,
   icon,
-  beside,
   cue,
   onClose,
   children,
@@ -1815,8 +1846,6 @@ export const HudSheet = ({
   label: string;
   title?: ReactNode;
   icon?: IconMeaning;
-  /** A quiet control right after the sheet's name, out of the body's flow and away from the cross (an army's Delete). */
-  beside?: ReactNode;
   cue?: ReactNode;
   onClose: () => void;
   children: ReactNode;
@@ -1829,7 +1858,6 @@ export const HudSheet = ({
       label={label}
       title={title}
       icon={icon}
-      beside={beside}
       cue={cue}
       onClose={onClose}
       openSound={openSound}
@@ -2355,7 +2383,7 @@ export const HudStamina = ({
   return (
     <span
       role="meter"
-      aria-label={STAMINA}
+      aria-label={wordTable.stamina}
       aria-valuenow={stamina?.current}
       aria-valuemin={0}
       aria-valuemax={stamina?.max}
@@ -2380,8 +2408,6 @@ const staminaShare = (stamina: StaminaBar | undefined): number =>
 const staminaSegment = (stamina: StaminaBar | undefined): string | undefined =>
   stamina && stamina.max > STAMINA_SEGMENT ? `${(STAMINA_SEGMENT / stamina.max) * 100}%` : undefined;
 
-/** What a relic works on: its chip takes that kind's colour. */
-
 /**
  * A relic: its painting, what it gives (its name, its bonus) in its kind's colour, then how long it still works or how
  * many are held, in a tone when time runs short; named in full on hover. Sized to read on screen (the owner, 18 October
@@ -2401,7 +2427,7 @@ export const HudRelic = ({
   tip,
 }: {
   icon: IconMeaning;
-  kind: RelicChipKind;
+  kind: RelicKind;
   gives: ReactNode;
   trail?: ReactNode;
   trailTone?: Tone;
@@ -2424,11 +2450,12 @@ export const HudRelic = ({
       )}
     </>
   );
+  const relic = { "--relic": RELIC_HEX[kind] } as CSSProperties;
   return onPress ? (
     <button
       type="button"
       className="ui-relic"
-      data-kind={kind}
+      style={relic}
       data-state={state}
       title={title}
       aria-label={label}
@@ -2438,7 +2465,7 @@ export const HudRelic = ({
       {words}
     </button>
   ) : (
-    <span className="ui-relic" data-kind={kind} data-state={state} title={title} data-tip={tip}>
+    <span className="ui-relic" style={relic} data-state={state} title={title} data-tip={tip}>
       {words}
     </span>
   );
@@ -2492,7 +2519,7 @@ export const HudDoneFoot = ({ state }: { state: string }) => (
   <span data-done-foot className="ui-done-foot">
     <span className="ui-done-line">
       <Icon name="check" size={11} />
-      <span>{UNLOCKED}</span>
+      <span>{wordTable.unlocked}</span>
     </span>
     <HudStateChip word={state} tone="done" />
   </span>
@@ -2569,7 +2596,7 @@ export const HudMinimapFrame = ({
   corner?: ReactNode;
   children: ReactNode;
 }) => (
-  <section className={cn("ui ui-panel ui-minimap", className)} aria-label="Minimap">
+  <section className={cn("ui ui-panel ui-minimap", className)} aria-label={wordTable.hud.minimap}>
     <div className="ui-minimap__well">
       {children}
       {loading && <span className="ui-minimap__loading ui-skeleton" aria-hidden="true" />}

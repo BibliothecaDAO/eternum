@@ -4,7 +4,21 @@ import { buildingOpensAtLevel, buildStoryEventPresentation } from "@bibliothecad
 import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
 import { Tooltip } from "@/ui/design-system/molecules/tooltip";
 
-import { BEASTS, BuildingType, FRONTIER_TROOP_NAMES, rankName, TroopType, type AspectId } from "@bibliothecadao/types";
+import {
+  sharedWords,
+  BEASTS,
+  BuildingType,
+  castleLaborScale,
+  catchUpLevel,
+  formatRate,
+  rankName,
+  RealmLevels,
+  RESOURCE_PRECISION,
+  ResourcesIds,
+  TroopType,
+  type AspectId,
+} from "@bibliothecadao/types";
+import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 import type { AlertsPopupAsk } from "@/shell/profile/alerts-ask";
 import { GameProvider } from "@/hooks/context/game-context";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -14,7 +28,7 @@ import { useGame } from "@/hooks/context/game-context";
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { homeIcon } from "@/ui/design-system/home-icons";
 import { HudIconButton, HudSheet, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
-import { ARMY_MANAGEMENT, EVENTS_WORDS, LINK_WALLET_FOR_LORDS, priceRaised, YOU } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { readArmySlots } from "@/ui/features/frontier/hud/army-dock";
 import { armyName } from "@/ui/features/frontier/hud/dock-armies";
 import { ArmyCard, ArmySlotsCard, LockedSlotLine, OpenSlotCard } from "@/ui/features/frontier/hud/army-row";
@@ -25,6 +39,7 @@ import { FrontierDesktop, FrontierPlaces } from "@/ui/features/frontier/hud/fron
 import { PhoneTabBar, usePhoneMenuProps, type HudSurface } from "@/ui/features/frontier/hud/frontier-nav";
 import { TopBarView } from "@/ui/features/frontier/hud/phone-top-bar";
 import { RealmCard } from "@/ui/features/frontier/hud/realm-card";
+import { WhatsNewPopupCard } from "@/ui/features/frontier/whats-new-popup";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { PLAYER } from "../../../../testing/frontier/fixture-game";
 import { LabGame, useLabPlayer } from "../../../../testing/frontier/lab-game";
@@ -90,7 +105,7 @@ import { LAB_QUEST_BONUS } from "@/shell/lab/app-lab-fixtures";
 import { RedeemedReveal } from "@/ui/features/frontier/shop/reward-reveal";
 import { ShopCodeField, ShopView } from "@/ui/features/frontier/shop/shop-sheet";
 import { labQuestRulesFact } from "@/testing/frontier/quest-scenario";
-import { DayPill } from "@/ui/features/frontier/hud/day-pill";
+import { DayMedallion, DayPill } from "@/ui/features/frontier/hud/day-pill";
 import { DailyQuestChip } from "@/ui/features/frontier/hud/daily-quest-chip";
 import { QUEST_DOCK_CASES } from "@/ui/features/frontier/day/quest-dock-fixtures";
 import { QuestDockView } from "@/ui/features/frontier/day/quest-dock-view";
@@ -143,21 +158,51 @@ const store = (
   flyTarget: `lab-${kind}`,
 });
 
-/** A city: 18,000 a store; Essence has no limit. */
+const CITY_CASTLE_LABOR_PER_HOUR =
+  (Number(
+    release.definition.resources.resources.find((each) => each.resource_type === ResourcesIds.Labor)!.realm_rate,
+  ) *
+    3_600 *
+    castleLaborScale(RealmLevels.City)) /
+  RESOURCE_PRECISION;
+
+const BOARD = release.definition.structures.board.Some;
+const TROOP_LIMITS = release.definition.rules.troop_limit_config;
+const castleStores = (level: number) => {
+  const at = catchUpLevel(level);
+  return {
+    labor: nativeStructureConstants.LABOR_STORES[at]!,
+    wheat: [
+      BOARD.settlement_resource_cap,
+      BOARD.city_resource_cap,
+      BOARD.kingdom_resource_cap,
+      BOARD.empire_resource_cap,
+    ][at]!,
+    troops:
+      [
+        TROOP_LIMITS.settlement_deployment_cap,
+        TROOP_LIMITS.city_deployment_cap,
+        TROOP_LIMITS.kingdom_deployment_cap,
+        TROOP_LIMITS.empire_deployment_cap,
+      ][at]! * BOARD.troop_store_deploys,
+  };
+};
+const CITY_STORES = castleStores(RealmLevels.City);
+
 const STORES = [
   store("essence", 18_250),
-  store("labor", 9_640, 18_000, "calm", 720),
-  store("wheat", 4_410, 18_000, "calm", 1_200),
-  store("troops", 1_200, 18_000, "calm", 180),
+  store("labor", 9_640, CITY_STORES.labor, "calm", CITY_CASTLE_LABOR_PER_HOUR),
+  store("wheat", 4_410, CITY_STORES.wheat, "calm", 1_200),
+  store("troops", 1_200, CITY_STORES.troops, "calm", 180),
 ];
 /** The realm's Essence short of its Workshops' next tier (8,000), as the top bar and the Workshop's card both read it. */
 const SHORT_ESSENCE = 6_800;
 const SHORT_ESSENCE_STORES = [store("essence", SHORT_ESSENCE), ...STORES.slice(1)];
 const FULL_STORES = [
   store("essence", 18_250),
-  store("labor", 18_000, 18_000, "ember"),
-  store("wheat", 17_580, 18_000, "amber"),
-  store("troops", 1_200, 18_000),
+  store("labor", CITY_STORES.labor, CITY_STORES.labor, "ember"),
+  store("wheat", CITY_STORES.wheat - 420, CITY_STORES.wheat, "amber"),
+  store("troops", 1_200, CITY_STORES.troops),
 ];
 const UNKNOWN_STORES = [
   store("essence", undefined),
@@ -337,7 +382,7 @@ const BUILD_TILES: LabTile[] = [
     "Workshop",
     { icon: "labor", value: "+0.83/min" },
 
-    price(34_000, { of: "labor", wait: 16 * HOUR }, priceRaised("1")),
+    price(34_000, { of: "labor", wait: 16 * HOUR }, words.priceRaised("1")),
   ),
   tile(
     BuildingType.ResourceKnightT1,
@@ -375,13 +420,13 @@ const EARLY_TILES: LabTile[] = [
     trainingPrice,
   ),
 ];
-const CASTLE_SIDE = (level: number, wheatStore: number) => ({
+const CASTLE_SIDE = (level: number) => ({
   level,
   art: realmMeaning(level),
   plots: [6, 18, 36, 60][level],
   slots: [3, 4, 5, 6][level],
-  wheatStore,
-  laborStore: nativeStructureConstants.LABOR_STORES[level],
+  wheatStore: castleStores(level).wheat,
+  laborStore: castleStores(level).labor,
   maxArmySize: [3_000, 9_000, 25_000, 50_000][level],
 });
 
@@ -396,9 +441,9 @@ const WHEAT_LINE: StoreLine = {
   perHour: 1_500,
   tier: 5,
   held: 4_410,
-  limit: 18_000,
+  limit: CITY_STORES.wheat,
   tone: "calm",
-  fullIn: 9 * HOUR + 4 * 60,
+  fullIn: Math.round(((CITY_STORES.wheat - 4_410) / 1_500) * HOUR),
   noBuilding: false,
   makers: ["9 Farms · +25/min"],
 };
@@ -467,8 +512,8 @@ const OWN_ROW: SeasonListRow = {
   rank: 12,
   order: 12,
   realm: { level: 1, depth: 1 },
-  name: YOU,
-  label: YOU,
+  name: words.you,
+  label: words.you,
   sitesCleared: 88,
   lords: 192,
   own: true,
@@ -543,6 +588,7 @@ const STATES = {
   // The alerts popup over the map on entering (owner's pick A of reports/push-popup-1.md), and on an iPhone's browser.
   "alerts-popup": { clock: CLOCK, stores: STORES, armies: ARMIES, alertsPopup: "remind" },
   "alerts-popup-install": { clock: CLOCK, stores: STORES, armies: ARMIES, alertsPopup: "install" },
+  "whats-new": { clock: CLOCK, stores: STORES, armies: ARMIES, whatsNew: true },
   "invite-popup": { clock: CLOCK, stores: STORES, armies: ARMIES, invitePopup: true },
   "armies-open": { clock: CLOCK, stores: STORES, armies: ARMIES.slice(0, 2) },
   "armies-ethereal": { clock: CLOCK, stores: STORES, armies: ETHEREAL_ARMIES },
@@ -556,7 +602,7 @@ const STATES = {
   full: { clock: CLOCK, stores: FULL_STORES, armies: ARMIES },
   offline: { clock: UNKNOWN_CLOCK, stores: UNKNOWN_STORES, armies: UNKNOWN_ARMIES, offline: true },
   "offline-tutorial": { clock: CLOCK, stores: STORES, armies: ARMIES, offline: true, tutorial: OPENING_MOMENTS[0] },
-  "quest-open": { clock: CLOCK, stores: STORES, armies: ARMIES, quest: "Quest done, Collect waits" },
+  "quest-open": { clock: CLOCK, stores: STORES, armies: ARMIES, quest: "Quest done, Claim waits" },
   "quest-sealed": { clock: CLOCK, stores: STORES, armies: ARMIES, quest: "Quest done, Seal bonus" },
   "quest-tutorial": {
     clock: CLOCK,
@@ -564,7 +610,7 @@ const STATES = {
     armies: ARMIES,
     offline: true,
     tutorial: OPENING_MOMENTS[0],
-    quest: "Quest done, Collect waits",
+    quest: "Quest done, Claim waits",
   },
   menu: { clock: CLOCK, stores: STORES, armies: ARMIES, menu: true },
   chat: { clock: CLOCK, stores: STORES, armies: ARMIES, chat: true },
@@ -661,9 +707,9 @@ const STATES = {
     clock: NIGHT,
     stores: [
       store("essence", 24_650),
-      store("labor", 10_790, 18_000),
-      store("wheat", 15_560, 18_000),
-      store("troops", 7_400, 18_000),
+      store("labor", 10_790, CITY_STORES.labor),
+      store("wheat", 15_560, CITY_STORES.wheat),
+      store("troops", 7_400, CITY_STORES.troops),
     ],
     armies: [],
   },
@@ -821,6 +867,7 @@ type LabState = {
   dayShare?: SharedDay;
   /** The alerts popup as this device or an iPhone's browser sees it. */
   alertsPopup?: AlertsPopupAsk["kind"];
+  whatsNew?: boolean;
   invitePopup?: boolean;
   lastHour?: boolean;
   order?: LabOrder;
@@ -894,7 +941,7 @@ export const HudLab = () => {
         strip={
           <TopBarView
             stocks={{ stores: [...lab.stores], realmName: LAB_REALM_NAME, onOpenRealm: noop }}
-            clock={<DayPill clock={lab.clock} compact />}
+            clock={<DayMedallion clock={lab.clock} />}
             menu={phoneMenu}
             quest={<LabDailyQuest />}
             questCard={lab.quest && <QuestDockView {...QUEST_DOCK_CASES[lab.quest]} layout="phone" />}
@@ -1003,10 +1050,12 @@ export const HudLab = () => {
         {lab.dayDone && <LabDaySummary card={lab.dayDone} />}
         {lab.dayShare && <DayShareSheet shared={lab.dayShare} onClose={noop} />}
         {lab.alertsPopup && <AlertsPopupCard ask={{ kind: lab.alertsPopup, act: noop, notNow: noop }} />}
+        {lab.whatsNew && <WhatsNewPopupCard ask={{ thanks: null, close: noop }} />}
         {lab.invitePopup && <InvitePopupCard ask={{ close: noop }} />}
         {lab.army && <LabArmy army={lab.army} />}
         {lab.shop && (
           <ShopView
+            place="page"
             fragments={lab.shop.fragments}
             pass={lab.shop.held ? { held: true } : { held: false, onBuy: noop }}
             questBonus={50}
@@ -1052,11 +1101,11 @@ export const HudLab = () => {
         )}
         {(lab.realmView === "castle" || lab.realmView === "castle-short") && (
           <CastleView
-            now={CASTLE_SIDE(1, 18_000)}
-            laborRate="+1.7/min"
+            now={CASTLE_SIDE(1)}
+            laborRate={formatRate(CITY_CASTLE_LABOR_PER_HOUR / HOUR)}
             research={<LabCastleResearch />}
             upgrade={{
-              next: CASTLE_SIDE(2, 50_000),
+              next: CASTLE_SIDE(2),
               prices: [{ of: "labor", amount: 15_000 }],
               refusal:
                 lab.realmView === "castle-short"
@@ -1116,7 +1165,7 @@ const LabDeploySheet = ({
             ? [
                 {
                   category: TroopType.Knight,
-                  name: FRONTIER_TROOP_NAMES[TroopType.Knight].many,
+                  name: sharedWords.frontierTroopNames[TroopType.Knight].other,
                   art: "knight-t1",
                   atHome: troopsAtHome,
                 },
@@ -1199,7 +1248,7 @@ const LabArmy = ({ army }: { army: LabArmySheet }) => {
     <HudSheet label={armyName(TroopType.Knight, base.troops)} onClose={noop}>
       <ArmyDetail army={view} refill={refill} />
       <HudWindowFoot>
-        <HudIconButton icon="trash" label={ARMY_MANAGEMENT.remove} kind="danger" size="sm" onClick={noop} />
+        <HudIconButton icon="trash" label={words.armyManagement.remove} kind="danger" size="sm" onClick={noop} />
       </HudWindowFoot>
     </HudSheet>
   );
@@ -1543,7 +1592,7 @@ const LabWithdrawSheet = ({ withdraw }: { withdraw: LabWithdraw }) => {
     <WithdrawSheet
       held={withdraw.held}
       wallet={WALLET_ADDRESS}
-      linkWalletLine={LINK_WALLET_FOR_LORDS}
+      linkWalletLine={words.linkWalletForLords}
       refusal={null}
       step={{ kind: "pick" }}
       amount={amount}
@@ -1617,7 +1666,7 @@ const LabFeed = () => {
     ),
   ];
   return (
-    <HudSheet label={EVENTS_WORDS.feed} onClose={noop}>
+    <HudSheet label={words.events.feed} onClose={noop}>
       <div className="flex flex-col">
         {stories.map((story) => (
           <FrontierFeedLine key={story.id} story={story} />

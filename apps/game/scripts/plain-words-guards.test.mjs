@@ -16,7 +16,7 @@ import {
   readBannedWords,
 } from "./plain-words-guards.mjs";
 import { scanSource } from "../../../scripts/words/check.mjs";
-import { COUNTDOWN_WORDS } from "../src/ui/design-system/kit/words";
+import { words } from "../src/ui/design-system/kit/words";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const BASE = {
@@ -68,8 +68,8 @@ describe("plain-words guard refuses banned words in player-facing text", () => {
     ["Travel blocked in string", `export const msg = "Travel blocked";`, PLAIN_WORDS_RULE],
     ["Travel to the Deep tooltip", `export const A = () => <span title="Travel to the Deep" />;`, PLAIN_WORDS_RULE],
     ["March button", `export const A = () => <button>March</button>;`, PLAIN_WORDS_RULE],
-    ["Claim name in string", `export const cta = "Claim name";`, PLAIN_WORDS_RULE],
-    ["Claim rewards button", `export const A = () => <button>Claim rewards</button>;`, PLAIN_WORDS_RULE],
+    ["Redeem name in string", `export const cta = "Redeem name";`, PLAIN_WORDS_RULE],
+    ["Redeem rewards button", `export const A = () => <button>Redeem rewards</button>;`, PLAIN_WORDS_RULE],
     ["Build order in string", `export const title = "Build order";`, PLAIN_WORDS_RULE],
     ["Build-order hyphenated label", `export const title = "Build-order";`, PLAIN_WORDS_RULE],
     ["Spoils with trailing colon in JSX", `export const A = () => <dt>Spoils:</dt>;`, PLAIN_WORDS_RULE],
@@ -89,7 +89,7 @@ describe("plain-words guard refuses banned words in player-facing text", () => {
   });
 
   it.each([
-    [COUNTDOWN_WORDS.create, `export const TITLE = "Create your Realm";`],
+    [words.countdown.create, `export const TITLE = "Create your Realm";`],
     ["Not found error screen", `export const A = () => <p>Not found</p>;`],
     ["Sites are found while exploring", `export const A = () => <p>Sites are found at 100%</p>;`],
     ["property key named founding", `export const WORDS = { founding: "Creating your Realm…" };`],
@@ -99,7 +99,7 @@ describe("plain-words guard refuses banned words in player-facing text", () => {
     ["CSS className", `export const A = () => <div className="founding-step far-eye" />;`],
     ["import path", `import { x } from "@/ui/realm-provision-runner"; export const y = x;`],
     ["asset path literal", `export const sound = { url: "/sound/units/march.mp3" };`],
-    ["relative path literal", `export const rel = "./claim/index.ts";`],
+    ["relative path literal", `export const rel = "./redeem/index.ts";`],
     ["alias path literal", `export const mod = "@/ui/realm-provision-runner";`],
     ["file extension piece", "export const img = (id: string) => `/images/${id}.png`;"],
   ])("allows %s", async (_, source) => {
@@ -113,7 +113,7 @@ describe("plain-words guard refuses banned words in player-facing text", () => {
     expect(await hits(SCREEN, `const PHASES: readonly Phase[] = ["pledge", "joined"]; export { PHASES };`)).toEqual([
       { ruleId: PLAIN_WORDS_RULE, message: expect.stringMatching(/^Plain words:/) },
     ]);
-    expect(await hits(SCREEN, `export const STATUS = { pending: "claimed", done: "collected" };`)).toEqual([
+    expect(await hits(SCREEN, `export const STATUS = { pending: "redeemed", done: "collected" };`)).toEqual([
       { ruleId: PLAIN_WORDS_RULE, message: expect.stringMatching(/^Plain words:/) },
     ]);
     expect(await hits(SCREEN, `export const actionLabel = "pledge" satisfies string;`)).toEqual([
@@ -123,7 +123,7 @@ describe("plain-words guard refuses banned words in player-facing text", () => {
       { ruleId: PLAIN_WORDS_RULE, message: expect.stringMatching(/^Plain words:/) },
     ]);
     expect(
-      await hits(SCREEN, `export const item = (done: boolean) => ({ label: done ? "claimed" : "claim" });`),
+      await hits(SCREEN, `export const item = (done: boolean) => ({ label: done ? "redeemed" : "redeem" });`),
     ).toEqual([
       { ruleId: PLAIN_WORDS_RULE, message: expect.stringMatching(/^Plain words:/) },
       { ruleId: PLAIN_WORDS_RULE, message: expect.stringMatching(/^Plain words:/) },

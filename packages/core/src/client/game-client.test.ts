@@ -2,7 +2,7 @@ import { gameRegistryRow } from "../test-support/game-registry";
 // @vitest-environment node
 
 import { PLAY_REFUSALS, TransactionType } from "@bibliothecadao/provider";
-import { REVERT_WORDS, type NativeWorldBindings } from "@bibliothecadao/types";
+import { sharedWords, type NativeWorldBindings } from "@bibliothecadao/types";
 import bindings from "../../../../contracts/l3/world-native/schema/bindings.json";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 import { EDAMode, hash, transaction, type AccountInterface, type InvocationsSignerDetails } from "starknet";
@@ -374,7 +374,7 @@ describe("createGameClient", () => {
     staleReleaseReverted(socket, 1, "0xa1");
     await harness.settle(Promise.resolve());
     await vi.waitFor(() => expect(failed).toHaveLength(1));
-    expect(failed[0]!.message).toBe(REVERT_WORDS.staleRelease);
+    expect(failed[0]!.message).toBe(sharedWords.revert.staleRelease);
     expect(execute).toHaveBeenCalledOnce();
     client.dispose();
   });

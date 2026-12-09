@@ -2,7 +2,7 @@ import { formatAmount, formatRate } from "@bibliothecadao/types";
 import { Icon } from "@/ui/design-system/icon";
 import { HudButton, HudChip, HudMeter, HudPanel, HudTier } from "@/ui/design-system/kit/hud-elements";
 import { HUD_TONE, type Tone } from "@/ui/design-system/kit/tone";
-import { BUILD, DEPLOY, FULL, MADE_BY, type Rank, REALM } from "@/ui/design-system/kit/words";
+import { words, type Rank } from "@/ui/design-system/kit/words";
 
 import { BaneFigure, BaneLine } from "../day/bane-mark";
 import { FullIn } from "../full-in";
@@ -62,7 +62,7 @@ export const StoreCard = ({
         </span>
       </span>
       {line.makers && line.makers.length > 0 && (
-        <ul aria-label={MADE_BY} className="flex flex-col text-hud-label tabular-nums text-hud-muted">
+        <ul aria-label={words.madeBy} className="flex flex-col text-hud-label tabular-nums text-hud-muted">
           {line.makers.map((maker) => (
             <li key={maker}>
               <BaneFigure figure="production">{maker}</BaneFigure>
@@ -108,21 +108,21 @@ const StoreAsk = ({
   if (full)
     return (
       <span className="flex items-center gap-2">
-        <HudChip tone="bad">{FULL}</HudChip>
+        <HudChip tone="bad">{words.full}</HudChip>
         <HudButton
           kind="secondary"
           size="sm"
           icon={spentAt === "realm" ? "realm" : undefined}
           onClick={() => onSpend(spentAt)}
         >
-          {spentAt === "realm" ? REALM : DEPLOY}
+          {spentAt === "realm" ? words.realm : words.deployWord}
         </HudButton>
       </span>
     );
   if (line.noBuilding)
     return (
       <HudButton kind="secondary" size="sm" onClick={onBuild}>
-        {BUILD}
+        {words.build}
       </HudButton>
     );
   if (line.fullIn === undefined) return null;

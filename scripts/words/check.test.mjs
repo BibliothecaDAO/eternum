@@ -23,16 +23,16 @@ test("finds each kind of number, time and naming work a player reads, and the fu
     "const big = (n: number) => `${(n / 1_000).toFixed(1)}K`;", // 4
     "const when = (d: Date) => d.toLocaleTimeString();", // 5
     "const label = <b>{ResourcesIds[id]}</b>;", // 6
-    "const name = <i title={findResourceById(id)?.trait} />;", // 7
+    "const name = <i title={sharedWords.resourceNames[id]} />;",
     "const rank = <b>{RealmLevelNames.City}</b>;", // 8
     "const crop = <span>Wheat</span>;", // 9
     "const rate = `+${amount}/h`;", // 10
     "const tip = <p>{amount} points/s</p>;", // 11
     "const share = <p>{Math.round(share * 100)}%</p>;", // 12
     "const ago = `${minutes} min ago`;", // 13
-    'const label = findResourceById(id)?.trait ?? "";', // 14: a name through a variable
-    "const wall = GUARD_SLOT_NAMES[slot];", // 15
-    "const mine = getMinePresentation(kind).name;", // 16
+    'const label = sharedWords.resourceNames[id] ?? "";',
+    "const wall = sharedWords.guardSlotNames[slot];",
+    "const mine = sharedWords.mineNames[kind];",
     "const tip = <b data-tip={`${ResourcesIds[id]} — need 5`} />;", // 17: a tooltip is read
     "const paid = parseFloat(shown.replace(/,/g, ''));", // 18: a written figure parsed back
     "const cost = Number(formatAmount(raw));", // 19
@@ -53,7 +53,7 @@ test("finds each kind of number, time and naming work a player reads, and the fu
     '<span key="points">{formatPoints(standing.points)} points</span>,',
     "const since = <p>{formatAgo(at)} ago</p>;", // 33
     "const wait = formatWait(left) + ' seconds';", // 34
-    'const held = `${formatCount(n, "relic")} relics`;', // 35
+    'const held = `${formatCount(n, { one: "relic", other: "relics" })} relics`;',
     "const done = <p>{formatGameClock(s)}{' '}min</p>;", // 36
     'const slots = `${n} ${n === 1 ? "slot" : "slots"}`;', // 37: a plural picked by hand
     'const line = `${n} building${n !== 1 ? "s" : ""}`;', // 38
@@ -73,6 +73,9 @@ test("finds each kind of number, time and naming work a player reads, and the fu
     // 49-50: cost pairs as they shipped in 1823bab5b9c (order-bar, chip): "28 / 28" for 28.10 of 28.15
     "const chip = <b>{`${formatAmount(held)} / ${formatCharge(cost)}`}</b>;",
     "const row = <span>{formatAmount(held)} / {formatCharge(req.amount)}</span>;",
+    "const built = <p>{formatCount(n, words.count.building)} buildings</p>;",
+    "const paid = `${formatCount(n, sharedWords.fragments)} Fragments`;",
+    "const standing = `${formatCount(n, words.count.building)} standing`;",
   ].join("\n");
   assert.deepEqual(scan(source), [
     "1 formatter",
@@ -86,14 +89,14 @@ test("finds each kind of number, time and naming work a player reads, and the fu
     "5 formatter",
     "5 time.locale",
     "6 name.enumKey",
-    "7 name.trait",
+    "7 name.table",
     "8 name.table",
     "9 name.literal",
     "10 number.rate",
     "11 number.rate",
     "12 number.percent",
     "13 time.ago",
-    "14 name.trait",
+    "14 name.table",
     "15 name.table",
     "16 name.table",
     "17 name.enumKey",
@@ -126,6 +129,8 @@ test("finds each kind of number, time and naming work a player reads, and the fu
     "48 number.charge",
     "49 number.pair",
     "50 number.pair",
+    "51 words.doubled",
+    "52 words.doubled",
   ]);
 });
 
@@ -208,7 +213,7 @@ test("leaves code alone: arithmetic, coordinates, logs, CSS, keys and components
     "const pair = <p>{heldAgainstNeed(held, cost)}</p>;",
     "const left = `${formatDuration(s)} left`;",
     "const more = <p>{formatWait(s)} more</p>;",
-    'const held = `${formatCount(n, "relic")} held`;',
+    'const held = `${formatCount(n, { one: "relic", other: "relics" })} held`;',
     'const mode = count === 1 ? "single" : "split";',
     'const pick = n === 1 ? "solo" : "solos" + suffix;',
     "throw new Error(`${slots} slots × ${pool.count} pool instances`);",

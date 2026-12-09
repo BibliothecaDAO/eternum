@@ -38,12 +38,16 @@ it("splits the day into six tick-long phases and wraps midnight", () => {
   expect(resolveDayPhase(100)).toEqual({ name: "Night", index: 0, progress: 0 });
 });
 
-it("runs the Surface's day from morning through midday and the golden afternoon to dusk", () => {
-  expect(dayLightProgress(0)).toBeCloseTo(DAY_PHASE_PROGRESS.morning, 6);
-  expect(dayLightProgress(0.25)).toBeCloseTo(125 / 3, 6);
+it("runs the day from dawn through midday and dusk to night in its last stretch", () => {
+  expect(dayLightProgress(0)).toBeCloseTo(DAY_PHASE_PROGRESS.dawn, 6);
+  expect(dayLightProgress(0.25)).toBeCloseTo(DAY_PHASE_PROGRESS.morning, 6);
   expect(dayLightProgress(0.5)).toBe(50);
-  expect(dayLightProgress(0.9)).toBeCloseTo((175 / 3 + 200 / 3) / 2, 6);
-  expect(dayLightProgress(1)).toBeCloseTo(DAY_PHASE_PROGRESS.dusk, 6);
+  expect(dayLightProgress(0.8)).toBeCloseTo((175 / 3 + 200 / 3) / 2, 6);
+  expect(dayLightProgress(0.85)).toBeCloseTo(DAY_PHASE_PROGRESS.dusk, 6);
+  expect(resolveDayPhase(dayLightProgress(0.9)).name).toBe("Dusk");
+  expect(resolveDayPhase(dayLightProgress(0.95)).name).toBe("Evening");
+  expect(dayLightProgress(1)).toBe(100);
+  expect(resolveDayPhase(dayLightProgress(1)).name).toBe("Night");
 });
 
 it("lights the hearths weakest at midday and strongest at dusk", () => {

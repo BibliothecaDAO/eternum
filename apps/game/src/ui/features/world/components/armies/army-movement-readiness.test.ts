@@ -1,4 +1,4 @@
-import { formatFoodBlock, formatTravelBlockedSummary } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { describe, expect, it } from "vitest";
 
 import { deriveArmyMovementReadiness } from "./army-movement-readiness";
@@ -60,7 +60,7 @@ describe("deriveArmyMovementReadiness", () => {
 describe("formatTravelBlockedSummary", () => {
   it("names both missing stamina and missing wheat", () => {
     expect(
-      formatTravelBlockedSummary({
+      words.formatTravelBlockedSummary({
         staminaBlocked: true,
         minTravelStamina: 25,
         missingWheat: 1_240,
@@ -72,7 +72,7 @@ describe("formatTravelBlockedSummary", () => {
 
   it("returns null when nothing is missing", () => {
     expect(
-      formatTravelBlockedSummary({
+      words.formatTravelBlockedSummary({
         staminaBlocked: false,
         minTravelStamina: 25,
         missingWheat: 0,
@@ -94,7 +94,7 @@ describe("food-blocked armies", () => {
       food: { wheat: 5.5, fish: 0 },
     });
     expect(starved.canTravel).toBe(false);
-    expect(formatFoodBlock(starved.foodBlock!)).toBe("Can't move: each step costs 31 wheat, has 6 wheat");
+    expect(words.formatFoodBlock(starved.foodBlock!)).toBe("Can't move: each step costs 31 wheat, has 6 wheat");
   });
 
   it("clears the reason once the realm holds a step's wheat", () => {

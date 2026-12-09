@@ -8,7 +8,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { realmBoard } from "@/ui/features/frontier/build/build-fixture";
 import { getGuardsByStructure } from "@bibliothecadao/eternum";
 import { GuardSlot, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
-import { SLOT_ADD } from "@/ui/design-system/kit/words";
+import { words as wordTable } from "@/ui/design-system/kit/words";
 import rowFixture from "../../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import { ARMY_DEPLOYMENT_SURFACE_ID } from "../utils/open-army-deployment";
 import { structureGuardSlots } from "../utils/defense-slot-utils";
@@ -78,16 +78,16 @@ const pickerSlot = () => {
 it("shows every slot the structure has, the empty ones beside the filled one, the first an attacker meets on the left", () => {
   const guards = mountGuards({ owner: true });
   expect(guards.slots()).toEqual([
-    { title: "Defense Slot 4 is empty", words: SLOT_ADD, tag: "BUTTON" },
-    { title: "Defense Slot 3 is empty", words: SLOT_ADD, tag: "BUTTON" },
-    { title: "Defense Slot 2 is empty", words: SLOT_ADD, tag: "BUTTON" },
-    { title: "Defense Slot 1", words: expect.stringContaining("1,000"), tag: "BUTTON" },
+    { title: wordTable.guard.slotEmpty(4), words: wordTable.slotAdd, tag: "BUTTON" },
+    { title: wordTable.guard.slotEmpty(3), words: wordTable.slotAdd, tag: "BUTTON" },
+    { title: wordTable.guard.slotEmpty(2), words: wordTable.slotAdd, tag: "BUTTON" },
+    { title: wordTable.guard.slotTitle(1), words: expect.stringContaining("1,000"), tag: "BUTTON" },
   ]);
 });
 
 it("opens the deploy picker on the empty slot its owner presses", () => {
   const guards = mountGuards({ owner: true });
-  guards.press("Defense Slot 3 is empty");
+  guards.press(wordTable.guard.slotEmpty(3));
   expect(pickerSlot()).toBe(GuardSlot.Beta);
 });
 
@@ -99,6 +99,6 @@ it("shows another player's empty slots as empty, with nothing to press", () => {
     "DIV Empty",
     expect.stringContaining("DIV"),
   ]);
-  guards.press("Defense Slot 4 is empty");
+  guards.press(wordTable.guard.slotEmpty(4));
   expect(pickerSlot()).toBeNull();
 });

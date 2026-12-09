@@ -1,4 +1,4 @@
-import { SIGN_IN_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import type { SocialProvider } from "@realms-world/identity";
 import { useState, type FormEvent } from "react";
 
@@ -26,8 +26,8 @@ export const StartStep = ({
 }) => {
   const [email, setEmail] = useState("");
   const busyWord = (provider: SocialProvider) => {
-    if (provider === opening) return SIGN_IN_WORDS.opening(provider);
-    if (provider === preparing) return SIGN_IN_WORDS.preparing;
+    if (provider === opening) return words.signIn.opening(provider);
+    if (provider === preparing) return words.signIn.preparing;
     return undefined;
   };
   const submit = (event: FormEvent) => {
@@ -49,15 +49,15 @@ export const StartStep = ({
               disabled={sending}
               busy={busyWord(provider)}
             >
-              {SIGN_IN_WORDS.continueWith(provider)}
+              {words.signIn.continueWith(provider)}
             </AppButton>
           ))}
-          <div className="signin-divider">{SIGN_IN_WORDS.or}</div>
+          <div className="signin-divider">{words.signIn.or}</div>
         </div>
       )}
       <form onSubmit={submit} className="flex flex-col gap-2.5">
         <AppField
-          label={SIGN_IN_WORDS.email}
+          label={words.signIn.email}
           icon="mail"
           type="email"
           inputMode="email"
@@ -65,7 +65,7 @@ export const StartStep = ({
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          placeholder="you@mail.com"
+          placeholder={words.signIn.emailExample}
         />
         <AppButton
           kind={providers.length > 0 ? "secondary" : "primary"}
@@ -73,12 +73,12 @@ export const StartStep = ({
           type="submit"
           icon="mail"
           className="w-full"
-          busy={sending ? SIGN_IN_WORDS.sending : undefined}
+          busy={sending ? words.signIn.sending : undefined}
         >
-          {SIGN_IN_WORDS.sendCode}
+          {words.signIn.sendCode}
         </AppButton>
       </form>
-      <p className="text-app-label text-app-muted">{SIGN_IN_WORDS.firstSignIn}</p>
+      <p className="text-app-label text-app-muted">{words.signIn.firstSignIn}</p>
       <FailureLine line={error} />
     </div>
   );

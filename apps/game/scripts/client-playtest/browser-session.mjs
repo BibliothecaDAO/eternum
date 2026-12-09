@@ -222,6 +222,7 @@ const OBSERVE_EXPRESSION = `JSON.stringify({
   path: location.pathname,
   scene: /\\/(map|hex)$/.exec(location.pathname)?.[1] ?? null,
   rendered: window.__rendererDiagnostics?.sceneName ?? null,
+  drawnMsAgo: window.__playtest?.drawnMsAgo() ?? null,
   selection: window.__eternumMapSelection ?? null,
   place:
     document.querySelector('[data-place-switch]')?.dataset.place ??
@@ -313,6 +314,8 @@ export async function openPageDevTools(browser) {
   const page = targetInfos.find((target) => target.type === "page" && target.url === drivenUrl);
   if (!page) throw new Error(`No DevTools target for the driven page ${drivenUrl}`);
   const { sessionId } = await send("Target.attachToTarget", { targetId: page.targetId, flatten: true });
+  await send("Target.activateTarget", { targetId: page.targetId });
+  await send("Page.bringToFront", {}, sessionId);
   return {
     send: (method, params) => send(method, params, sessionId),
     /** A command to the browser itself (its tabs), not the driven page. */
@@ -408,6 +411,12 @@ export async function openOrderSendGate(devTools) {
     refuse: () =>
       Promise.all(
         held.splice(0).map(({ requestId, id }) => devTools.send("Fetch.fulfillRequest", refusal(requestId, id))),
+      ),
+    lose: () =>
+      Promise.all(
+        held
+          .splice(0)
+          .map(({ requestId }) => devTools.send("Fetch.failRequest", { requestId, errorReason: "ConnectionReset" })),
       ),
     close: async () => {
       if (closed) return;

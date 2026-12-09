@@ -6,13 +6,7 @@ import { HudButton, HudPrice, HudRanked, HudSheet, HudTier, HudWindowFoot } from
 import { type Price } from "@/ui/design-system/kit/price-faces";
 import { realmShortfall } from "@/ui/design-system/kit/reasons";
 import type { Fix, Refusal } from "@/ui/design-system/kit/refusal";
-import {
-  BUILDING_FIGURES,
-  RESEARCHING,
-  type Rank,
-  type RankedWords,
-  type TroopFigures,
-} from "@/ui/design-system/kit/words";
+import { words, type Rank, type RankedWords, type TroopFigures } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import { DestroyBuildingButton } from "@/ui/features/world/components/bottom-right-panel/destroy-building-button";
 import { requireActiveGameClient } from "@/sync/active-game-client";
@@ -110,7 +104,7 @@ const useDemolish = (realm: NativeRows["Structure"], building: TappedBuilding) =
       });
       playSound("building.destroy.wooden");
     } catch (error) {
-      toast.failed(error, "Could not delete the building.");
+      toast.failed(error, words.buildingFigures.deleteFailed);
     } finally {
       setBusy(false);
     }
@@ -170,7 +164,9 @@ export const BuildingCardView = ({
           {node?.job ? (
             <span className="min-w-0 flex-1 text-hud-strong text-hud-gold">{node.job}</span>
           ) : (
-            <span className="min-w-0 flex-1 text-hud-strong text-hud-ink">{BUILDING_FIGURES.standing(standing)}</span>
+            <span className="min-w-0 flex-1 text-hud-strong text-hud-ink">
+              {words.buildingFigures.standing(standing)}
+            </span>
           )}
           {makes && (
             <span className="flex items-center gap-1.5 text-hud-title tabular-nums text-hud-ink">
@@ -245,7 +241,7 @@ const ResearchFoot = ({
   const prices: Price[] = node.needs.filter(isPrice).map((need) => ({ of: need.kind, amount: need.need }));
   return (
     <HudWindowFoot note={<HudPrice prices={prices} />}>
-      <HudButton kind="primary" busy={sending ? RESEARCHING : undefined} onClick={onResearch}>
+      <HudButton kind="primary" busy={sending ? words.researching : undefined} onClick={onResearch}>
         <HudRanked words={verb} />
       </HudButton>
     </HudWindowFoot>

@@ -17,6 +17,7 @@ vi.mock("@/ui/design-system/molecules/resource-icon", () => ({ ResourceIcon: () 
 import { onChainClock } from "@/testing/chain-clock";
 import { InGame } from "@/testing/in-game";
 import { TravelInfo } from "./travel-info";
+import { words } from "@/ui/design-system/kit/words";
 
 /** A realm at (10, 10), 12 hex steps from its bank at (16, 22); goods 9 s a step, troops 27. */
 const world = () => {
@@ -84,7 +85,7 @@ const arrival = async (resources: Array<{ resourceId: ResourcesIds; amount: numb
       </InGame>,
     ),
   );
-  const term = [...host.querySelectorAll("dt")].find((dt) => dt.textContent === "Estimated Arrival");
+  const term = [...host.querySelectorAll("dt")].find((dt) => dt.textContent === words.resourceTable.estimatedArrival);
   const text = term?.nextElementSibling?.textContent?.trim();
   await act(async () => root.unmount());
   return text;

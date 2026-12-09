@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ARMY_MANAGEMENT } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import {
   describeTroopSource,
   resolveArmyCreationBlockedReason,
@@ -9,10 +9,12 @@ import {
   resolveTroopAvailabilityReason,
   troopRaisePrices,
 } from "./army-creation-policy";
-import { ResourcesIds, TroopTier, TroopType } from "@bibliothecadao/types";
+import { ResourcesIds, troopName, TroopTier, TroopType } from "@bibliothecadao/types";
 
-const noBarracks = { name: "Knight T1", perHour: 0, secondsToFullArmy: null };
-const training = { name: "Knight T1", perHour: 250, secondsToFullArmy: 7_800 };
+const KNIGHT_T1 = troopName(TroopType.Knight, "T1", false);
+
+const noBarracks = { name: KNIGHT_T1, perHour: 0, secondsToFullArmy: null };
+const training = { name: KNIGHT_T1, perHour: 250, secondsToFullArmy: 7_800 };
 
 const ready = {
   hasStructure: true,
@@ -55,7 +57,7 @@ describe("army deployment blocked states", () => {
     [{ capacityRemaining: null }, "Army capacity is still loading."],
     [{ capacityRemaining: 0 }, "Troop cap reached."],
     [{ troopCount: 3001 }, "Troop cap reached."],
-    [{ available: 0 }, ARMY_MANAGEMENT.noTroopsAvailable("Knight T1")],
+    [{ available: 0 }, words.armyManagement.noTroopsAvailable(KNIGHT_T1)],
     [{ available: 999 }, "Not enough of this troop."],
     [{ troopCount: 0 }, "Choose a troop count."],
     [{ canPayRaise: false }, "Realm cannot pay to raise troops."],
@@ -88,12 +90,12 @@ describe("troop raise cost", () => {
 describe("troop supply", () => {
   it("says in a few words that the realm has none of a troop", () => {
     expect(resolveTroopAvailabilityReason({ capacityRemaining: 3000, available: 0, supply: noBarracks })).toBe(
-      ARMY_MANAGEMENT.noTroopsAvailable("Knight T1"),
+      words.armyManagement.noTroopsAvailable(KNIGHT_T1),
     );
   });
   it("says when a full army is ready while a barracks trains a troop the realm has none of", () => {
     expect(resolveTroopAvailabilityReason({ capacityRemaining: 3000, available: 0, supply: training })).toBe(
-      "No Knight T1 yet: full army in 2h 10m",
+      words.armyCreation.noneYet(KNIGHT_T1, "2h 10m"),
     );
   });
   it("has no availability reason while a troop can be chosen", () => {
@@ -148,12 +150,12 @@ describe("where troops come from", () => {
   it("names the barracks that trains a troop and what it is made from, per troop", () => {
     // Blitz's Knight T1 recipe, per troop: ten from 2 wheat and 0.8 copper.
     expect(
-      describeTroopSource("Knight T1", [
+      describeTroopSource(KNIGHT_T1, [
         { resource: ResourcesIds.Wheat, perTroop: 0.2 },
         { resource: ResourcesIds.Copper, perTroop: 0.08 },
       ]),
     ).toBe("Knight T1 are trained by a Knight T1 barracks on the realm board, from 0.2 wheat and 0.08 copper each.");
-    expect(describeTroopSource("Knight T1", [])).toBe(
+    expect(describeTroopSource(KNIGHT_T1, [])).toBe(
       "Knight T1 are trained by a Knight T1 barracks on the realm board.",
     );
   });

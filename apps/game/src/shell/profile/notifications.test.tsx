@@ -10,7 +10,7 @@ import {
   storyNotificationRule,
 } from "@bibliothecadao/notifications";
 import { nativeStoryVariants } from "../../../../../contracts/l3/world-native/schema/client.gen";
-import { NOTIFICATION_KIND_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 const save = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
@@ -58,7 +58,7 @@ const namedAt = (level: (typeof NOTIFICATION_LEVELS)[number]) => {
     .map(levelMeaning)
     .join(" / ")
     .toLowerCase();
-  return NOTIFICATION_KINDS.filter((kind) => lines.includes(NOTIFICATION_KIND_WORDS[kind].toLowerCase()));
+  return NOTIFICATION_KINDS.filter((kind) => lines.includes(words.notificationKind[kind].toLowerCase()));
 };
 
 it("names, at each level, exactly the kinds the server pushes at that level", () => {

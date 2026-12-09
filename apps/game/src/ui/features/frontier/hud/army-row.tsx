@@ -2,15 +2,7 @@ import "./frontier-desktop.css";
 
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { HudButton, HudPortrait, HudStamina, HudTier } from "@/ui/design-system/kit/hud-elements";
-import {
-  ARMIES,
-  ARMY_SLOT_WORDS,
-  DEPLOY,
-  STAMINA,
-  staminaReading,
-  TROOPS,
-  type Rank,
-} from "@/ui/design-system/kit/words";
+import { words, type Rank } from "@/ui/design-system/kit/words";
 import type { StaminaBar } from "@/ui/design-system/kit/hud-elements";
 import type { ReactNode } from "react";
 
@@ -56,7 +48,11 @@ export const ArmyCard = ({
     <SlotNumber number={number} />
     <span className="frontier-slot__portrait">
       {oathWaiting && <OathWaitingBadge />}
-      {art ? <HudPortrait icon={art} label={TROOPS} /> : <HudPortrait initial={String(number ?? "")} label={label} />}
+      {art ? (
+        <HudPortrait icon={art} label={words.troops} />
+      ) : (
+        <HudPortrait initial={String(number ?? "")} label={label} />
+      )}
       <EtherealMark layer={ethereal} />
     </span>
     <span className="frontier-slot__body">
@@ -87,11 +83,13 @@ export const OpenSlotCard = ({
   <div className="frontier-slot" data-slot-state="open" data-tip={start?.words}>
     <SlotNumber number={number} />
     <span className="frontier-slot__body">
-      <span className="frontier-slot__title">{number === undefined ? DEPLOY : ARMY_SLOT_WORDS.open(number)}</span>
+      <span className="frontier-slot__title">
+        {number === undefined ? words.deployWord : words.armySlot.open(number)}
+      </span>
       {start && <HudStamina stamina={start.bar} />}
     </span>
-    <HudButton kind="secondary" size="sm" icon="plus" aria-label={DEPLOY} busy={filling} onClick={onDeploy}>
-      {DEPLOY}
+    <HudButton kind="secondary" size="sm" icon="plus" aria-label={words.deployWord} busy={filling} onClick={onDeploy}>
+      {words.deployWord}
     </HudButton>
   </div>
 );
@@ -99,20 +97,20 @@ export const OpenSlotCard = ({
 export const LockedSlotLine = ({ number, rank }: { number: number; rank: string }) => (
   <p className="frontier-slots__locked">
     <Icon name="lock" size={14} />
-    {ARMY_SLOT_WORDS.unlocksAt(number, rank)}
+    {words.armySlot.unlocksAt(number, rank)}
   </p>
 );
 
 export const ArmySlotsCard = ({ count, children }: { count?: string; children: ReactNode }) => (
   <section
-    aria-label={ARMY_SLOT_WORDS.title}
+    aria-label={words.armySlot.title}
     className="ui-popover frontier-cluster-card frontier-slots pointer-events-auto"
   >
     <header className="frontier-slots__head">
-      <span className="frontier-slots__title">{ARMIES}</span>
+      <span className="frontier-slots__title">{words.armies}</span>
       {count && <span className="frontier-slots__count">{count}</span>}
     </header>
-    <nav aria-label={ARMIES} className="frontier-slots__list">
+    <nav aria-label={words.armies} className="frontier-slots__list">
       {children}
     </nav>
   </section>
@@ -127,8 +125,8 @@ const SlotNumber = ({ number }: { number: number | undefined }) => (
 const StaminaFigure = ({ current, max }: { current: number | undefined; max: number | undefined }) => (
   <span className="frontier-slot__figure tabular-nums">
     <BaneFigure figure="stamina" altered={current !== undefined && max !== undefined && current < max}>
-      {staminaReading(current, max)}
-      <Icon name="stamina" size={14} alt={STAMINA} />
+      {words.staminaReading(current, max)}
+      <Icon name="stamina" size={14} alt={words.stamina} />
     </BaneFigure>
   </span>
 );

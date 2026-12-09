@@ -869,7 +869,7 @@ describe("native directory", () => {
       quest_id: expectedQuest,
       progress: 1,
       target: expectedTarget,
-      labor: 1250,
+      labor: 10_000,
     });
 
     native.applyReceipt(
@@ -950,7 +950,7 @@ describe("native directory", () => {
       quest_id: bane.quest,
       progress: 2,
       target: 3,
-      labor: 3000,
+      labor: 24_000,
     });
     expect(directory.player_state?.today_quest).toEqual({
       quest_id: core.quest.id,

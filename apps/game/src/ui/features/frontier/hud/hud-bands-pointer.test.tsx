@@ -5,7 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { HudButton } from "@/ui/design-system/kit/hud-elements";
-import { CANCEL } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { HudBands } from "./hud-bands";
 
 let host: HTMLDivElement;
@@ -59,13 +59,13 @@ it("lets a control in the action band take the pointer in the HUD's bands, which
         strip={null}
         action={
           <HudButton kind="quiet" onClick={onPress}>
-            {CANCEL}
+            {words.cancel}
           </HudButton>
         }
       />,
     ),
   );
-  const bar = [...host.querySelectorAll("button")].find((button) => button.textContent === CANCEL)!;
+  const bar = [...host.querySelectorAll("button")].find((button) => button.textContent === words.cancel)!;
   expect(getComputedStyle(bar.closest("[aria-label='Frontier HUD']")!).pointerEvents).toBe("none");
   expect(getComputedStyle(bar).pointerEvents).toBe("auto");
   act(() => bar.click());

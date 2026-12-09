@@ -1,19 +1,7 @@
 import { asRanked, formatCharge, type RankedWords } from "@bibliothecadao/types";
 import { computeEffectiveStaminaCost } from "@/lib/army-stamina/path-cost";
 import { type Reason, reasonLine, type Wait } from "@/ui/design-system/kit/reasons";
-import {
-  ATTACK,
-  ORDER_REFUSAL_WORDS,
-  EXPLORE,
-  MOVE,
-  REINFORCE,
-  SPIRE_WORDS,
-  STAMINA,
-  TRANSFER_TROOPS,
-  SITE_USE_WORDS,
-  UNEXPLORED,
-  USE,
-} from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { type MapSiteKind, mapSite, siteGainLine } from "../sites/map-site-plan";
 import {
   type ActionPath,
@@ -67,28 +55,28 @@ export const orderTip = (order: TileOrder): OrderTip | null => {
 };
 
 const ORDERS: Partial<Record<ActionType, string>> = {
-  [ActionType.Explore]: EXPLORE,
-  [ActionType.Move]: MOVE,
-  [ActionType.Attack]: ATTACK,
-  [ActionType.Help]: TRANSFER_TROOPS.title,
-  [ActionType.EnterDepth]: SPIRE_WORDS.order,
-  [ActionType.UseSite]: USE,
+  [ActionType.Explore]: words.explore,
+  [ActionType.Move]: words.move,
+  [ActionType.Attack]: words.attack,
+  [ActionType.Help]: words.transferTroops.title,
+  [ActionType.EnterDepth]: words.spire.order,
+  [ActionType.UseSite]: words.use,
 };
 
 const orderOf = ({ path, exploreStamina, food, site, byRealm }: TileOrder): OrderTip | null => {
   const actionType = path && path.length >= 2 ? ActionPaths.getActionType(path) : undefined;
   // The realm's Help is a reinforcement, priced on its sheet.
-  if (path && byRealm && actionType === ActionType.Help) return { line: REINFORCE.verb, cost: null };
+  if (path && byRealm && actionType === ActionType.Help) return { line: words.reinforce.verb, cost: null };
   const line = actionType === undefined ? undefined : ORDERS[actionType];
   if (!path || line === undefined) return null;
   if (actionType === ActionType.EnterDepth) return { line, cost: null };
   if (actionType === ActionType.UseSite)
     return site
-      ? { line: SITE_USE_WORDS.verb(mapSite(site.kind).name), cost: siteGainLine(site.kind, site.gain, site.stamina) }
+      ? { line: words.siteUse.verb(mapSite(site.kind).name), cost: siteGainLine(site.kind, site.gain, site.stamina) }
       : { line, cost: null };
   const stamina = computeEffectiveStaminaCost(path.slice(1), actionType, exploreStamina);
   const pieces = [
-    ...(stamina > 0 ? [`${formatCharge(stamina)} ${STAMINA}`] : []),
+    ...(stamina > 0 ? [`${formatCharge(stamina)} ${words.stamina}`] : []),
     ...(food.wheat > 0 ? [`${formatCharge(food.wheat)} wheat`] : []),
     ...(food.fish > 0 ? [`${formatCharge(food.fish)} fish`] : []),
   ];
@@ -109,8 +97,8 @@ export const refusedOrderVerb = ({
   explored: boolean;
 }): string => {
   if (holds === "friend") return ORDERS[ActionType.Help]!;
-  if (holds === "target") return ATTACK;
-  return explored ? MOVE : EXPLORE;
+  if (holds === "target") return words.attack;
+  return explored ? words.move : words.explore;
 };
 
 /**
@@ -118,9 +106,9 @@ export const refusedOrderVerb = ({
  * revealed one it said nothing of has nothing to say.
  */
 const refusalLine = ({ refusal, short, explored, site }: TileOrder): string | null => {
-  if (refusal?.reason === "too-far" && site) return SITE_USE_WORDS.moveBeside;
+  if (refusal?.reason === "too-far" && site) return words.siteUse.moveBeside;
   if (refusal) return reasonLine(orderRefusalReason(refusal, short));
-  return explored ? null : UNEXPLORED;
+  return explored ? null : words.unexplored;
 };
 
 export type Short = { held: number | undefined; wait: Wait | undefined };
@@ -134,7 +122,7 @@ export const orderRefusalReason = (refusal: OrderRefusal, short?: Short): Reason
       need: refusal.need,
       wait: short?.wait,
     };
-  return { kind: "failed", line: ORDER_REFUSAL_WORDS[refusal.reason] };
+  return { kind: "failed", line: words.orderRefusal[refusal.reason] };
 };
 
 /** The wheat and fish an order burns from its army's realm. */

@@ -88,7 +88,7 @@ fn shuffled_bag(seed: felt252, week: u64) -> Array<u8> {
 pub fn reward(labor: u128, essence: u128, percent: u16, level: u8) -> (u128, u128) {
     assert!(level >= 1 && level <= 4, "invalid quest reward level");
     let mut multiplier: u128 = percent.into();
-    for _ in 1..level {
+    for _ in 1..core::cmp::max(level, crate::rules::CATCH_UP_LIMIT + 1) {
         multiplier *= 2;
     }
     (labor * multiplier / 100, essence * multiplier / 100)

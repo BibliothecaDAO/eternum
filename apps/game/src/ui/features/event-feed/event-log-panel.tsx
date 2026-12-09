@@ -1,5 +1,5 @@
 import { HudEmpty, HudNotice, HudWindow } from "@/ui/design-system/kit/hud-elements";
-import { EVENTS_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { PopoverPanel } from "@/ui/design-system/molecules/popover";
 import { EventsFilterSwitch } from "./events-filter-switch";
 import { useEventsFeed } from "./quick-feed";
@@ -15,12 +15,12 @@ export const EventLogPanel = ({
 }) => (
   <PopoverPanel
     id="event-log"
-    ariaLabel="Event log"
+    ariaLabel={words.structurePanel.eventLog}
     anchor="right-edge"
     onDismiss={onDismiss}
     isInsideAnchor={isInsideAnchor}
   >
-    <HudWindow title="Log" icon="chronicles" size="fit" onClose={onDismiss}>
+    <HudWindow title={words.hud.log} icon="chronicles" size="fit" onClose={onDismiss}>
       <div className="flex w-hud-column flex-col gap-2">
         <EventLog />
       </div>
@@ -37,8 +37,8 @@ const EventLog = () => {
   return (
     <>
       <EventsFilterSwitch />
-      {events.isError && <HudNotice tone="bad" line={EVENTS_WORDS.failed} retry={events.retry} />}
-      {!events.isError && events.stories.length === 0 && <HudEmpty icon="chronicles" line={EVENTS_WORDS.nothingYet} />}
+      {events.isError && <HudNotice tone="bad" line={words.events.failed} retry={events.retry} />}
+      {!events.isError && events.stories.length === 0 && <HudEmpty icon="chronicles" line={words.events.nothingYet} />}
       <div className="flex flex-col">
         {events.stories.map((event) => (
           <StoryFeedRow key={event.id} event={event} />

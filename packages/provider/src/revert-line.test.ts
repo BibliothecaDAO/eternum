@@ -1,8 +1,9 @@
-import { REVERT_WORDS } from "@bibliothecadao/types";
+import { sharedWords } from "@bibliothecadao/types";
 import type { Abi, AccountInterface } from "starknet";
 import { expect, it } from "vitest";
 import bindings from "../../../contracts/l3/world-native/schema/bindings.json";
 import { contractRefusals } from "../scripts/contract-refusals.mjs";
+import unwordedRefusals from "../scripts/unworded-refusals.json";
 import { EternumProvider } from "./index";
 import type { TransactionFailedPayload } from "./types";
 
@@ -15,7 +16,7 @@ const noticeFor = async (status: "REVERTED" | "REJECTED", revertReason: string):
   return (await failed).message;
 };
 
-const LINES: readonly string[] = Object.values(REVERT_WORDS);
+const LINES: readonly string[] = Object.values(sharedWords.revert);
 
 it("reads the world contract's refusals from its source", () => {
   expect(contractRefusals().length).toBeGreaterThan(300);
@@ -33,7 +34,8 @@ it("never shows a player the contract's own words for a revert or a refusal, onl
 it("keeps a retry line for every refusal the contract words as one to try again", async () => {
   const retries = contractRefusals().filter((reason) => /try again/i.test(reason));
   expect(retries.length).toBeGreaterThan(1);
-  for (const reason of retries) expect(await noticeFor("REJECTED", reason), reason).not.toBe(REVERT_WORDS.refused);
+  for (const reason of retries)
+    expect(await noticeFor("REJECTED", reason), reason).not.toBe(sharedWords.revert.refused);
 });
 
 it("gives each line of the table but the general one to a refusal the contract really makes", async () => {
@@ -44,5 +46,17 @@ it("gives each line of the table but the general one to a refusal the contract r
 
 it("tells a player whose army used its refill today why the next was refused, and that the item is kept", async () => {
   expect(contractRefusals()).toContain("no refill left today");
-  expect(await noticeFor("REJECTED", "no refill left today")).toBe(REVERT_WORDS.refillsSpent);
+  expect(await noticeFor("REJECTED", "no refill left today")).toBe(sharedWords.revert.refillsSpent);
+});
+
+it("words every refusal the contract makes but the ones still unworded when this check came, a list that only shrinks", async () => {
+  const unworded: string[] = [];
+  for (const reason of contractRefusals())
+    if ((await noticeFor("REJECTED", reason)) === sharedWords.revert.refused) unworded.push(reason);
+  expect(unworded.sort()).toEqual([...unwordedRefusals].sort());
+});
+
+it("tells a player who sends an army past the edge of its map why the game refused it", async () => {
+  expect(contractRefusals()).toContain("outside expedition region");
+  expect(await noticeFor("REJECTED", "outside expedition region")).toBe(sharedWords.revert.mapEdge);
 });

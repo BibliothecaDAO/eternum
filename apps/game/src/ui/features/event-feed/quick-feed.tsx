@@ -1,5 +1,5 @@
 import { HudChip } from "@/ui/design-system/kit/hud-elements";
-import { EVENTS_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { useNowMs } from "@/hooks/helpers/use-block-timestamp";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useEventsFilter } from "@/hooks/store/use-events-filter-store";
@@ -38,7 +38,7 @@ export const QuickFeedRows = () => {
         <FeedRowLine key={event.id} event={event} />
       ))}
       {stories.length === 0 && (
-        <p className="hidden text-hud-label text-hud-muted only:block">{EVENTS_WORDS.nothingYet}</p>
+        <p className="hidden text-hud-label text-hud-muted only:block">{words.events.nothingYet}</p>
       )}
     </>
   );
@@ -86,7 +86,7 @@ export const useUnreadImportantCount = (open: boolean): number =>
 
 export const UnreadFeedBadge = ({ count }: { count: number }) =>
   count > 0 ? (
-    <span aria-label="Unread events">
+    <span aria-label={words.events.unread}>
       <HudChip>{count}</HudChip>
     </span>
   ) : null;

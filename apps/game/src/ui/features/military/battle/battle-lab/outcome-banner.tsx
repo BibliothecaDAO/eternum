@@ -1,12 +1,12 @@
 import { HudNotice } from "@/ui/design-system/kit/hud-elements";
-import { BATTLE_OUTCOME_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 export type BattleOutcome = "Victory" | "Defeat" | "Draw";
 
 const COPY: Record<BattleOutcome, { label: string; tone: "good" | "bad" | "warn" }> = {
-  Victory: { label: BATTLE_OUTCOME_WORDS.Victory, tone: "good" },
-  Defeat: { label: BATTLE_OUTCOME_WORDS.Defeat, tone: "bad" },
-  Draw: { label: BATTLE_OUTCOME_WORDS.Draw, tone: "warn" },
+  Victory: { label: words.battleOutcome.Victory, tone: "good" },
+  Defeat: { label: words.battleOutcome.Defeat, tone: "bad" },
+  Draw: { label: words.battleOutcome.Draw, tone: "warn" },
 };
 
 export const OutcomeBanner = ({ outcome }: { outcome: BattleOutcome }) => {

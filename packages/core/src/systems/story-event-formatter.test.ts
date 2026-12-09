@@ -1,17 +1,14 @@
 import {
+  sharedWords,
   aspectName,
   DEEP_BEASTS,
-  DEEP_CAPTURE_LINES,
   deepSites,
-  FRONTIER_TROOP_NAMES,
+  GuardSlot,
   ResourcesIds,
-  SHRINE_USED,
-  SHRINE_USED_LINE,
   siteName,
   StructureType,
   troopName,
   TroopType,
-  wellUsedLine,
 } from "@bibliothecadao/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hash } from "starknet";
@@ -232,17 +229,17 @@ it("tells a Frontier army raised or reinforced by its Frontier troop name, one o
       story(storyType, { structure_id: 5, explorer_id: 7, category, tier: "T1", amount }),
       frontierStore,
     ).description;
-  const scouts = FRONTIER_TROOP_NAMES[TroopType.Paladin];
-  const archers = FRONTIER_TROOP_NAMES[TroopType.Archer];
-  expect(told("ExplorerCreateStory", "Paladin", "4535000000000")).toBe(`4,535 ${scouts.many}`);
+  const scouts = sharedWords.frontierTroopNames[TroopType.Paladin];
+  const archers = sharedWords.frontierTroopNames[TroopType.Archer];
+  expect(told("ExplorerCreateStory", "Paladin", "4535000000000")).toBe(`4,535 ${scouts.other}`);
   expect(told("ExplorerCreateStory", "Paladin", "1000000000")).toBe(`1 ${scouts.one}`);
-  expect(told("ExplorerAddStory", "Archer", "4535000000000")).toBe(`+4,535 ${archers.many}`);
+  expect(told("ExplorerAddStory", "Archer", "4535000000000")).toBe(`+4,535 ${archers.other}`);
   expect(
     buildStoryEventPresentation(
       story("ProductionStory", { received_resource_type: ResourcesIds.Paladin, received_amount: "1", cost: [] }),
       frontierStore,
     ).title,
-  ).toContain(scouts.many);
+  ).toContain(scouts.other);
   expect(
     buildStoryEventPresentation(
       story("ExplorerCreateStory", { category: "Paladin", tier: "T1", amount: "4535000000000" }),
@@ -320,11 +317,12 @@ it.each([
 });
 
 it.each([
-  [0, "Delta", "Inner Wall"],
-  [1, "Gamma", "Castle Wall"],
-  [2, "Beta", "Outer Wall"],
-  [3, "Alpha", "Watchtower"],
-])("names slot %i by its wall, for numeric and named stories alike", (slot, name, label) => {
+  [0, "Delta"],
+  [1, "Gamma"],
+  [2, "Beta"],
+  [3, "Alpha"],
+])("names slot %i by its wall, for numeric and named stories alike", (slot, name) => {
+  const label = sharedWords.guardSlotNames[slot as GuardSlot];
   for (const value of [slot, name]) {
     const result = buildStoryEventPresentation(
       story("TroopsTransferred", {
@@ -695,12 +693,14 @@ describe("a Deep site's capture", () => {
 
   it("tells a site taken from its beast by the player, their Aspect and the beast they slew", () => {
     expect(captured("0x0")).toBe(
-      `clientlane ${DEEP_CAPTURE_LINES.slew(aspectName(2), DEEP_BEASTS.altar.name, altar.name)}`,
+      `clientlane ${sharedWords.deepCaptureLines.slew(aspectName(2), DEEP_BEASTS.altar.name, altar.name)}`,
     );
   });
 
   it("tells a site seized from another Aspect by both Aspects", () => {
-    expect(captured("0xa1")).toBe(`clientlane ${DEEP_CAPTURE_LINES.seized(aspectName(2), altar.name, aspectName(3))}`);
+    expect(captured("0xa1")).toBe(
+      `clientlane ${sharedWords.deepCaptureLines.seized(aspectName(2), altar.name, aspectName(3))}`,
+    );
   });
 });
 
@@ -907,11 +907,11 @@ it("writes a small army's find rounded, and one under a unit with no amount, as 
 });
 
 it.each([
-  [{ Shrine: 0 }, SHRINE_USED_LINE],
-  [{ ShrinePoint: 3 }, SHRINE_USED],
-  [{ Well: 60 }, wellUsedLine("60")],
-  [{ Well: 5 }, wellUsedLine("5")],
-  [{ Well: 0 }, wellUsedLine("0")],
+  [{ Shrine: 0 }, sharedWords.shrineUsedLine],
+  [{ ShrinePoint: 3 }, sharedWords.shrineUsed],
+  [{ Well: 60 }, sharedWords.wellUsedLine("60")],
+  [{ Well: 5 }, sharedWords.wellUsedLine("5")],
+  [{ Well: 0 }, sharedWords.wellUsedLine("0")],
 ])("shows the recorded site benefit without needing the consumed site or a surviving army (%j)", (benefit, title) => {
   expect(
     buildStoryEventPresentation(story("SiteUsed", { explorer_id: 7, coord: { x: 3, y: 4 }, benefit })),

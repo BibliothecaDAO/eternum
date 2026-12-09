@@ -20,6 +20,7 @@
  */
 
 import type { AspectId } from "@bibliothecadao/types";
+import type { NativeRows } from "../../../contracts/l3/world-native/schema/client.gen";
 import KIT from "./brand/palette.json";
 
 /** The brand kit's colours (Realms Brand Kit v3 `03-Colors/palette.json`), lower-cased as the rest of this file. */
@@ -477,14 +478,10 @@ export const HUD_SHEET = {
   good: "#66ddab",
   bad: "#ff7b6b",
   bane: "#ff7b6b",
+  "standing-claimed": HUD_COLORS.gold,
+  "standing-bane-held": "#ff9a3c",
   poison: "#9be64c",
   warn: "#f0b35a",
-  /** Each kind of relic, what it works on: its chip's words, line and ground take this colour. */
-  "relic-stamina": "#4ade80",
-  "relic-damage": "#f87171",
-  "relic-damage-reduction": "#60a5fa",
-  "relic-exploration": "#c084fc",
-  "relic-production": "#facc15",
   /** Troop tiers, as channels: T1 blue, T2 green, T3 purple. */
   t1: "96 165 250",
   t2: "52 211 153",
@@ -513,6 +510,7 @@ export const HUD_SHEET = {
 export const HUD_DERIVED = {
   line: "rgb(var(--hud-accent) / 0.2)",
   "line-top": "rgb(var(--hud-rim) / 0.28)",
+  "standing-quest": "rgb(var(--hud-rim))",
   "line-bottom": "rgb(var(--hud-accent) / 0.12)",
   "line-strong": "rgb(var(--hud-accent) / 0.5)",
   divider: "rgb(var(--hud-accent) / 0.14)",
@@ -642,6 +640,7 @@ export const HUD_LAYOUT = {
   "phone-tray": `min(34dvh, calc(100dvh - var(--hud-phone-top, 0px) - var(--hud-phone-foot, 0px)))`,
   "phone-sheet": `min(52dvh, calc(100dvh - var(--hud-phone-top, 0px) - var(--hud-phone-foot, 0px) - ${HUD_MAP_LEAST_SHARE}dvh))`,
   "phone-browse": "72dvh",
+  "keyboard-min-map": "150px",
   "tablet-rail": "380px",
   "chat-width": "800px",
   "chat-height": "600px",
@@ -992,6 +991,16 @@ export const appAgeVariables = (age: HudMode): Record<string, string> => ({
   "--app-age-from": HUD_MODES[age]["surface-from"],
   "--app-age-to": HUD_MODES[age]["surface-to"],
 });
+
+export const RELIC_HEX = {
+  Blade: "#ff6b00",
+  Ward: "#6c63ff",
+  Plunder: "#ffd426",
+  StaminaRegen: "#00e5ff",
+  Antidote: "#9aff1a",
+} as const satisfies Record<NativeRows["ArmyRelicEffect"]["kind"], string>;
+
+export const BANE_HEX = "#ff2e5c";
 
 export const ASPECT_HEX = {
   1: KIT.aspects.prowess.gem.toLowerCase(),

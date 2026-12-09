@@ -21,5 +21,6 @@
     "usdc": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
     "treasury": "9JKLWyKA3FrTae4wRcaSK6TDu8n1GNdhJSjpBAPrcpNQ",
     "solUsdFeed": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE"
-  }
+  },
+  "shopReceiver": "0x450e183b2294492fbfeced70d0f5896d775a34565b51be86fa0d2969bc0d712"
 }

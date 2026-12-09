@@ -1,6 +1,5 @@
 import { ResourceIcon } from "@/ui/design-system/molecules/resource-icon";
-import { getTroopResourceId } from "@bibliothecadao/eternum";
-import { TroopTier, TroopType } from "@bibliothecadao/types";
+import { TroopTier, TroopType, getTroopResourceId } from "@bibliothecadao/types";
 import { TierChip } from "../../utils/tier-chip";
 
 const troopResource = (category?: TroopType | string, tier?: TroopTier | string) =>

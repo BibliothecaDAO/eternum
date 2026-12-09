@@ -4,6 +4,7 @@ import { iconDefinition, resourceMeaning } from "@/ui/design-system/icon-meaning
 import { HudRing } from "@/ui/design-system/kit/hud-elements";
 import { productionTimeLeft } from "@/ui/features/economy/resources/entity-resource-table/utils";
 import { ResourcesIds } from "@bibliothecadao/types";
+import { words } from "@/ui/design-system/kit/words";
 
 const PRODUCTION_DEPLETION_WINDOW_SECONDS = 10 * 60;
 
@@ -33,13 +34,13 @@ interface ProductionStatusBadgeProps {
  * A resource's production in words, the full reading the ring's rim shortens: "7h 14m of production left",
  * "production never runs out", "producing" while its time is unknown or under a minute, "not producing".
  */
-const productionReading = (isProducing: boolean, secondsLeft: number | null): string => {
-  if (!isProducing) return "not producing";
-  if (secondsLeft === Number.POSITIVE_INFINITY) return "production never runs out";
+const productionReading = (name: string, isProducing: boolean, secondsLeft: number | null): string => {
+  if (!isProducing) return words.production.notProducing(name);
+  if (secondsLeft === Number.POSITIVE_INFINITY) return words.production.neverRunsOut(name);
   if (secondsLeft !== null && secondsLeft >= 60) {
-    return `${productionTimeLeft(Math.ceil(secondsLeft / 60) * 60)} of production left`;
+    return words.production.timeLeft(name, productionTimeLeft(Math.ceil(secondsLeft / 60) * 60));
   }
-  return "producing";
+  return words.production.producingNow(name);
 };
 
 export const ProductionStatusBadge: FC<ProductionStatusBadgeProps> = ({
@@ -58,7 +59,7 @@ export const ProductionStatusBadge: FC<ProductionStatusBadgeProps> = ({
   const ring = (
     <HudRing
       icon={meaning}
-      label={`${name} · ${productionReading(isProducing, remaining)}`}
+      label={productionReading(name, isProducing, remaining)}
       tip={showTooltip ? name : undefined}
       state={isProducing ? "producing" : "idle"}
       corner={buildings > 0 ? buildings : undefined}

@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 // @vitest-environment jsdom
-import { ARMY_MANAGEMENT, OATH_PICK, PICK_EFFECT_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { formatCount, formatShort, FRAGMENT, FRAGMENTS } from "@bibliothecadao/types";
+import { sharedWords, formatCount } from "@bibliothecadao/types";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import type { DockArmy } from "../hud/dock-armies";
 
@@ -73,7 +73,10 @@ vi.mock("@/hooks/context/game-context", () => ({
     account: { account: game.signer },
   }),
 }));
-vi.mock("@/sync/action-outcome", () => ({ untilApplied: async (sent: Promise<unknown>) => (await sent, "0x7") }));
+vi.mock("@/sync/action-outcome", async (original) => ({
+  ...(await original<typeof import("@/sync/action-outcome")>()),
+  untilApplied: async (sent: Promise<unknown>) => (await sent, "0x7"),
+}));
 vi.mock("@/hooks/helpers/use-native-facts", () => {
   const store = { get: (model: string) => (model === "ArmyProgress" ? game.progress : undefined) };
   return {
@@ -161,7 +164,7 @@ it("keeps Delete as a trash at the foot's bottom right, asking before it deletes
   expect(button(/Reinforce/)).toBeUndefined();
   expect(host.querySelector('[role="alertdialog"]')).toBeNull();
   act(() => trash!.click());
-  expect(host.querySelector('.ui-frame__body [role="alertdialog"]')?.textContent).toContain(ARMY_MANAGEMENT.loss);
+  expect(host.querySelector('.ui-frame__body [role="alertdialog"]')?.textContent).toContain(words.armyManagement.loss);
 });
 
 it("spells what each sworn Oath grants in the panel, no hover needed", async () => {
@@ -174,8 +177,8 @@ it("spells what each sworn Oath grants in the panel, no hover needed", async () 
     [...row.children].map((part) => part.textContent),
   );
   expect(rows).toEqual([
-    ["Giants", `-${oaths.GIANTS_REDUCTION_PERCENT}%`, PICK_EFFECT_WORDS.battleDamageTaken],
-    ["Power", `+${oaths.POWER_DAMAGE_PERCENT}%`, PICK_EFFECT_WORDS.battleDamageDealt],
+    ["Giants", `-${oaths.GIANTS_REDUCTION_PERCENT}%`, words.pickEffect.battleDamageTaken],
+    ["Power", `+${oaths.POWER_DAMAGE_PERCENT}%`, words.pickEffect.battleDamageDealt],
   ]);
 });
 
@@ -214,7 +217,7 @@ it("keeps Oath sockets on their own body row above the footer, Refill in the sta
   expect(
     host.querySelector('[data-army-step="stats"] [data-held-item=StaminaRefill][data-held-item-press=shop]')
       ?.textContent,
-  ).toBe(SHOP_WORDS.itemShort("StaminaRefill", 0));
+  ).toBe(words.shop.itemShort("StaminaRefill", 0));
   expect(host.querySelector("footer [data-held-item=FillRelics]")).not.toBeNull();
   expect(host.querySelector("footer [data-held-item=StaminaRefill]")).toBeNull();
 
@@ -223,7 +226,7 @@ it("keeps Oath sockets on their own body row above the footer, Refill in the sta
   expect(
     host.querySelector('[data-army-step="stats"] [data-held-item=StaminaRefill][data-held-item-press=use]')
       ?.textContent,
-  ).toBe(SHOP_WORDS.itemShort("StaminaRefill", 4));
+  ).toBe(words.shop.itemShort("StaminaRefill", 4));
   expect(host.querySelector("footer [data-held-item=StaminaRefill]")).toBeNull();
   expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=shop]")).toBeNull();
 });
@@ -261,7 +264,7 @@ it("opens the earned pick once its army is picked and keeps it through Escape an
     host.querySelector<HTMLElement>(".ui-modal")!.click();
   });
   expect(host.querySelector("[data-oath-pick]")).not.toBeNull();
-  expect(host.querySelector<HTMLElement>("[data-oath-discard]")?.textContent).toBe(OATH_PICK.discard);
+  expect(host.querySelector<HTMLElement>("[data-oath-discard]")?.textContent).toBe(words.oathPick.discard);
   act(() => {
     game.progress.oath_pick = 0;
     root.render(<FrontierOathPick realm={{ game_id: 1 } as never} />);
@@ -280,7 +283,7 @@ it("opens an earned pick before the army's stamina is known, with cards and Disc
   act(() => root.render(<FrontierOathPick realm={{ game_id: 1 } as never} />));
   expect(host.querySelectorAll("[data-oath-id]")).toHaveLength(3);
   const discard = host.querySelector<HTMLButtonElement>("[data-oath-discard]")!;
-  expect(discard.textContent).toBe(OATH_PICK.discard);
+  expect(discard.textContent).toBe(words.oathPick.discard);
   expect(discard.disabled).toBe(false);
   expect(discard.querySelector("img")).toBeNull();
   await act(async () => discard.click());
@@ -325,9 +328,14 @@ it("redraws the card at its place for its Fragments, once a pick, never short of
     ["2", false],
   ]);
   const rageRedraw = redraws()[2]!;
-  expect(rageRedraw.getAttribute("aria-label")).toBe(`Swap Rage for ${formatCount(price, FRAGMENT, FRAGMENTS)}`);
-  expect(rageRedraw.textContent).toBe(`${OATH_PICK.swap} ·${formatShort(price)}`);
+  expect(rageRedraw.getAttribute("aria-label")).toBe(
+    words.oathPick.rerollFor("Rage", formatCount(price, sharedWords.fragments)),
+  );
   await act(async () => redraws()[2]!.click());
+  expect(game.rerollOath).not.toHaveBeenCalled();
+  await act(async () =>
+    host.querySelector<HTMLButtonElement>('[role="alertdialog"] footer button:last-child')!.click(),
+  );
   expect(game.rerollOath).toHaveBeenCalledWith({
     signer: game.signer,
     explorerId: army.explorerId,

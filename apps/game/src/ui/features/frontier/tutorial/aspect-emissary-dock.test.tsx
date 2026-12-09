@@ -10,7 +10,7 @@ import { OPENING, OPENING_MOMENTS, teacherAspectOf, type OpeningMoment } from ".
 import { OPENING_RULES } from "../opening/opening-fixtures";
 import { ASPECT_EMISSARY_PORTRAITS } from "./aspect-emissaries";
 import { AspectEmissaryDock } from "./aspect-emissary-dock";
-import { BUILD, MENU, OK, OPENING_WORDS, SETTINGS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -27,7 +27,7 @@ afterEach(() => {
 });
 
 const okOf = (root: ParentNode) =>
-  [...root.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === OK) ?? null;
+  [...root.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === words.ok) ?? null;
 
 describe("AspectEmissaryDock", () => {
   it("gives every Aspect its own shipped emissary portrait across all facet delivery sizes", () => {
@@ -61,8 +61,8 @@ describe("AspectEmissaryDock", () => {
     expect(dock?.dataset.tutorialAspect).toBe("2");
     expect(dock?.dataset.tutorialLayout).toBe("desktop");
     expect(dock?.textContent).toContain("Luminary");
-    expect(dock?.textContent).toContain(OPENING_WORDS.lines.barracks(OPENING_RULES));
-    expect(dock?.textContent).toContain(OPENING_WORDS.actions.barracks);
+    expect(dock?.textContent).toContain(words.opening.lines.barracks(OPENING_RULES));
+    expect(dock?.textContent).toContain(words.opening.actions.barracks);
     expect(host.querySelector(".emissary-dock__context")).toBeNull();
     expect(host.querySelector(".emissary-dock__well")).toBeNull();
     const portrait = host.querySelector<HTMLImageElement>('img[data-icon="emissary-luminary"]');
@@ -75,19 +75,19 @@ describe("AspectEmissaryDock", () => {
     const pressSkip = () =>
       act(() =>
         [...host.querySelectorAll("button")]
-          .find((button) => button.textContent === OPENING_WORDS.skipTutorial)!
+          .find((button) => button.textContent === words.opening.skipTutorial)!
           .click(),
       );
     pressSkip();
     expect(onSkipAll).not.toHaveBeenCalled();
-    expect(dock?.textContent).toContain(OPENING_WORDS.skipFinal);
+    expect(dock?.textContent).toContain(words.opening.skipFinal);
     expect(okOf(host)).toBeNull();
     expect(host.querySelector(".emissary-dock__action")).toBeNull();
 
     act(() =>
-      [...host.querySelectorAll("button")].find((button) => button.textContent === OPENING_WORDS.keepTutorial)!.click(),
+      [...host.querySelectorAll("button")].find((button) => button.textContent === words.opening.keepTutorial)!.click(),
     );
-    expect(dock?.textContent).not.toContain(OPENING_WORDS.skipFinal);
+    expect(dock?.textContent).not.toContain(words.opening.skipFinal);
     expect(onSkipAll).not.toHaveBeenCalled();
 
     pressSkip();
@@ -106,7 +106,7 @@ describe("AspectEmissaryDock", () => {
       expect(dock, `${moment} must render the dock`).not.toBeNull();
       expect(dock?.dataset.tutorialAspect).toBe(String(aspectId));
       expect(dock?.style.getPropertyValue("--hud-aspect").trim().length).toBeGreaterThan(0);
-      expect(host.querySelector(".emissary-dock__aspect")?.textContent).toBe(aspectName(aspectId!));
+      expect(dock?.getAttribute("aria-label")?.startsWith(`${aspectName(aspectId!)}: `)).toBe(true);
       expect(host.querySelector(`img[data-icon="${ASPECT_EMISSARY_PORTRAITS[aspectId!]}"]`)).not.toBeNull();
       expect(host.querySelector(`[data-aspect-mark="${aspectId}"]`)).not.toBeNull();
     }
@@ -145,22 +145,22 @@ describe("AspectEmissaryDock", () => {
     );
 
     const dock = host.querySelector<HTMLElement>("[data-tutorial-dock='explore']");
-    expect(dock?.classList.contains("emissary-dock--phone")).toBe(true);
+    expect(dock?.dataset.layout).toBe("phone");
     expect(dock?.getAttribute("aria-label")).toContain("Insight");
-    expect(dock?.textContent).toContain(OPENING_WORDS.titles.explore());
-    expect(dock?.textContent).toContain(OPENING_WORDS.lines.explore(OPENING_RULES));
+    expect(dock?.textContent).toContain(words.opening.titles.explore());
+    expect(dock?.textContent).toContain(words.opening.lines.explore(OPENING_RULES));
     expect(host.querySelector('img[data-icon="emissary-insight"]')?.getAttribute("src")).toBe(
       "/icons/facets/128/emissary-insight.webp",
     );
-    expect(host.querySelector(".emissary-dock__action")?.textContent).toContain(OPENING_WORDS.actions.explore);
+    expect(host.querySelector(".emissary-dock__action")?.textContent).toContain(words.opening.actions.explore);
     const pressSkip = () =>
       act(() =>
         [...host.querySelectorAll("button")]
-          .find((button) => button.textContent === OPENING_WORDS.skipTutorial)!
+          .find((button) => button.textContent === words.opening.skipTutorial)!
           .click(),
       );
     pressSkip();
-    expect(dock?.textContent).toContain(OPENING_WORDS.skipFinal);
+    expect(dock?.textContent).toContain(words.opening.skipFinal);
     pressSkip();
     expect(onSkipAll).toHaveBeenCalledTimes(1);
   });
@@ -191,12 +191,12 @@ describe("AspectEmissaryDock", () => {
     const dock = host.querySelector<HTMLElement>("[data-tutorial-dock='explore']");
     expect(dock).not.toBeNull();
     expect(dock?.dataset.tutorialStatus).toBe("completed");
-    expect(dock?.classList.contains("emissary-dock--completed")).toBe(true);
-    expect(host.querySelector('[role="status"]')?.textContent).toContain(OPENING_WORDS.completedLabel);
-    expect(dock?.textContent).toContain(OPENING_WORDS.completed.explore.line);
+    expect(dock?.dataset.questTone).toBe("done");
+    expect(host.querySelector("[data-quest-check]")?.getAttribute("aria-label")).toBe(words.opening.completedLabel);
+    expect(dock?.textContent).toContain(words.opening.completed.explore.line);
     expect(host.querySelector(".emissary-dock__action")).toBeNull();
     expect(
-      [...host.querySelectorAll("button")].find((button) => button.textContent === OPENING_WORDS.skipTutorial),
+      [...host.querySelectorAll("button")].find((button) => button.textContent === words.opening.skipTutorial),
     ).toBeUndefined();
 
     act(() => okOf(host)!.click());
@@ -252,8 +252,10 @@ describe("AspectEmissaryDock", () => {
       ),
     );
     const dock = host.querySelector<HTMLElement>("[data-tutorial-dock='barracks']")!;
-    expect(dock.querySelector(".emissary-dock__title")?.textContent).toBe(`✓${OPENING_WORDS.completed.barracks.title}`);
-    expect(dock.querySelector(".emissary-dock__line")?.textContent).toBe(OPENING_WORDS.completed.barracks.line);
+    expect(dock.dataset.questTone).toBe("done");
+    expect(dock.textContent).toContain(words.opening.completed.barracks.title);
+    expect(dock.querySelector("[data-quest-objective]")?.textContent).toBe(words.opening.completed.barracks.line);
+    expect(dock.querySelector("[data-quest-check]")?.getAttribute("aria-label")).toBe(words.opening.completedLabel);
     expect(dock.querySelector(".emissary-dock__action")).toBeNull();
     act(() => okOf(dock)!.click());
     expect(onDismiss).toHaveBeenCalledTimes(1);
@@ -270,7 +272,7 @@ describe("AspectEmissaryDock", () => {
         />,
       ),
     );
-    expect(host.querySelector(".emissary-dock__title")?.textContent).toBe("Day ends in 30m");
+    expect(host.querySelector("[data-tutorial-dock]")?.textContent).toContain("Day ends in 30m");
   });
 
   it("never retires a lesson that is still showing", () => {
@@ -322,41 +324,41 @@ describe("AspectEmissaryDock", () => {
     );
 
   it("folds to the guidance strip over the sheet its lesson asks for, keeping Skip's two steps", () => {
-    const { dock, onSkipAll } = renderOverSheet("barracks", BUILD);
+    const { dock, onSkipAll } = renderOverSheet("barracks", words.build);
     expect(dock().dataset.tutorialForm).toBe("strip");
-    expect(dock().textContent).toContain(OPENING_WORDS.titles.barracks());
-    expect(dock().textContent).toContain(OPENING_WORDS.inSheet.barracks(OPENING_RULES));
+    expect(dock().textContent).toContain(words.opening.titles.barracks());
+    expect(dock().textContent).toContain(words.opening.inSheet.barracks(OPENING_RULES));
     expect(okOf(dock())).toBeNull();
 
-    press(OPENING_WORDS.skipTutorial);
-    expect(dock().textContent).toContain(OPENING_WORDS.skipFinal);
+    press(words.opening.skipTutorial);
+    expect(dock().textContent).toContain(words.opening.skipFinal);
     expect(onSkipAll).not.toHaveBeenCalled();
-    press(OPENING_WORDS.skipTutorial);
+    press(words.opening.skipTutorial);
     expect(onSkipAll).toHaveBeenCalledTimes(1);
   });
 
   it("folds to the one-line reminder over any other sheet, which expands to the card and closes the lesson", () => {
-    const { dock, onDismiss } = renderOverSheet("barracks", SETTINGS);
+    const { dock, onDismiss } = renderOverSheet("barracks", words.settingsWord);
     expect(dock().dataset.tutorialForm).toBe("reminder");
-    expect(dock().textContent).toContain(OPENING_WORDS.tutorial);
-    expect(dock().textContent).toContain(OPENING_WORDS.titles.barracks());
+    expect(dock().textContent).toContain(words.opening.tutorial);
+    expect(dock().textContent).toContain(words.opening.titles.barracks());
 
-    press(OPENING_WORDS.showLesson);
+    press(words.opening.showLesson);
     expect(dock().dataset.tutorialForm).toBe("card");
-    expect(dock().textContent).toContain(OPENING_WORDS.lines.barracks(OPENING_RULES));
+    expect(dock().textContent).toContain(words.opening.lines.barracks(OPENING_RULES));
 
     renderOverSheet("barracks", null);
     expect(dock().dataset.tutorialForm).toBe("card");
-    renderOverSheet("barracks", SETTINGS);
+    renderOverSheet("barracks", words.settingsWord);
     expect(dock().dataset.tutorialForm).toBe("reminder");
     expect(onDismiss).not.toHaveBeenCalled();
   });
 
   it("folds again when one sheet replaces another in the same moment", () => {
-    const { dock } = renderOverSheet("barracks", SETTINGS);
-    press(OPENING_WORDS.showLesson);
+    const { dock } = renderOverSheet("barracks", words.settingsWord);
+    press(words.opening.showLesson);
     expect(dock().dataset.tutorialForm).toBe("card");
-    renderOverSheet("barracks", MENU);
+    renderOverSheet("barracks", words.menu);
     expect(dock().dataset.tutorialForm).toBe("reminder");
   });
 
@@ -377,9 +379,9 @@ describe("AspectEmissaryDock", () => {
       },
     );
     try {
-      const overSheet = renderOverSheet("barracks", BUILD, "phone", "completed");
+      const overSheet = renderOverSheet("barracks", words.build, "phone", "completed");
       expect(overSheet.dock().dataset.tutorialForm).toBe("strip");
-      press(OK);
+      press(words.ok);
       expect(overSheet.onDismiss).toHaveBeenCalledTimes(1);
 
       const { dock, onDismiss } = renderOverSheet("barracks", null, "phone", "completed");
@@ -399,14 +401,14 @@ describe("AspectEmissaryDock", () => {
   );
   const sheetsOver = (moment: OpeningMoment) => {
     const spec = OPENING[moment];
-    return [null, SETTINGS, ...("asks" in spec ? [spec.asks.sheet] : [])];
+    return [null, words.settingsWord, ...("asks" in spec ? [spec.asks.sheet] : [])];
   };
 
   it.each(COMPLETING_MOMENTS)(
     "gives the done %s lesson its title and an OK that closes it, on a phone and a desktop, over every sheet",
     (moment) => {
-      expect(moment in OPENING_WORDS.completed).toBe(true);
-      const done = OPENING_WORDS.completed[moment as keyof typeof OPENING_WORDS.completed];
+      expect(moment in words.opening.completed).toBe(true);
+      const done = words.opening.completed[moment as keyof typeof words.opening.completed];
       for (const layout of ["phone", "desktop"] as const) {
         for (const sheet of sheetsOver(moment)) {
           const { dock, onDismiss } = renderOverSheet(moment, sheet, layout, "completed");
@@ -421,13 +423,13 @@ describe("AspectEmissaryDock", () => {
   );
 
   it("closes the lesson from the reminder's OK", () => {
-    const { onDismiss } = renderOverSheet("deploy", SETTINGS);
-    press(OK);
+    const { onDismiss } = renderOverSheet("deploy", words.settingsWord);
+    press(words.ok);
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the full card on a desktop, where sheets stand in the rail", () => {
-    const { dock } = renderOverSheet("barracks", SETTINGS, "desktop");
+    const { dock } = renderOverSheet("barracks", words.settingsWord, "desktop");
     expect(dock().dataset.tutorialForm).toBe("card");
   });
 });

@@ -1,0 +1,355 @@
+import {
+  nativeBaneConstants as bane,
+  nativeQuestConstants as quest,
+} from "../../../../contracts/l3/world-native/schema/balance.gen";
+import type { deepSites } from "../constants/deep-sites";
+import type { BaneId, QuestId } from "../constants/quests";
+import { RealmLevels } from "../constants/realmLevels";
+import { ResourcesIds } from "../constants/resource-ids";
+import type { ResourceTier } from "../constants/resources";
+import { StructureType } from "../constants/structure-type";
+import { BuildingType, FRAGMENT_MINE_KIND, type MineKind, RIFT_MINE_KIND } from "../constants/structures";
+import { GuardSlot } from "../constants/troops";
+import type { TroopResource, TroopType } from "../types/common";
+import type { PluralForms } from "./count";
+import { LANGUAGE, type Language, type Translation } from "./language";
+
+const UNKNOWN = "—";
+const BRAND = "Realms";
+const WORD_GAP = " ";
+
+const LORDS = "LORDS";
+const FRAGMENTS = { one: "Fragment", other: "Fragments" } as const satisfies PluralForms;
+const ANCIENT_SEAL = "Ancient Seal";
+const TIER_WORDS = ["Common", "Uncommon", "Rare", "Epic", "Legendary"] as const;
+const SHRINE_USED_LINE = "Shrine used: Oath offered";
+const SHRINE_USED = "Shrine used";
+const wellUsedLine = (amount: string) => `Well used: +${amount} stamina`;
+const POINTS = { one: "point", other: "points" } as const satisfies PluralForms;
+
+const TROOP_WORDS = {
+  Knight: { one: "Knight", other: "Knights" },
+  Archer: { one: "Archer", other: "Archers" },
+  Paladin: { one: "Paladin", other: "Paladins" },
+} as const satisfies Record<TroopType, PluralForms>;
+
+const FRONTIER_TROOP_NAMES = {
+  Knight: TROOP_WORDS.Knight,
+  Paladin: { one: "Scout", other: "Scouts" },
+  Archer: TROOP_WORDS.Archer,
+} as const satisfies Record<TroopType, PluralForms>;
+
+const COMBAT_CLASS_WORDS = {
+  blade: "Melee",
+  bow: "Ranged",
+} as const;
+
+const FRONTIER_BUILDING_NAMES = {
+  [BuildingType.ResourceWheat]: { one: "Farm", other: "Farms" },
+  [BuildingType.ResourceLabor]: { one: "Workshop", other: "Workshops" },
+  [BuildingType.SupplyYard]: { one: "Supply yard", other: "Supply yards" },
+  [BuildingType.ResourceKnightT1]: { one: "Barracks", other: "Barracks" },
+  [BuildingType.ScoutsLodge]: { one: "Scouts' lodge", other: "Scouts' lodges" },
+  [BuildingType.ResourceArcherT1]: { one: "Range", other: "Ranges" },
+  [BuildingType.Storehouse]: { one: "Storeroom", other: "Storerooms" },
+} as const satisfies Partial<Record<BuildingType, PluralForms>>;
+
+const LAYER_NAMES = ["Surface", "Veil", "Hollow", "Deep"] as const;
+const ETERNUM_MAP_NAMES = [LAYER_NAMES[0], "Ethereal Layer"] as const;
+
+const BEAST_NAMES = {
+  cyclops: "Cyclops",
+  hydra: "Hydra",
+  tarrasque: "Tarrasque",
+  wraith: "Wraith",
+  banshee: "Banshee",
+  lich: "Lich",
+  troll: "Orc",
+  golem: "Golem",
+  ettin: "Ettin",
+  fairy: "Fairy",
+  kappa: "Kappa",
+  kitsune: "Kitsune",
+  wyvern: "Wyvern",
+  ammit: "Ammit",
+  minotaur: "Minotaur",
+  darkFey: "Dark fey",
+} as const;
+
+const DEEP_BEAST_NAMES = {
+  foundation: "Colossus",
+  core: "Warlock",
+  mine: "Balrog",
+  altar: "Basilisk",
+} as const satisfies Record<(typeof deepSites)[number]["key"], string>;
+
+const DEEP_CAPTURE_LINES = {
+  slew: (aspect: string, beast: string, site: string) => `(${aspect}) slew ${beast} and took ${site}`,
+  seized: (aspect: string, site: string, previousAspect: string) => `(${aspect}) seized ${site} from ${previousAspect}`,
+};
+
+const VICTORY = "Victory";
+const ARMY_LOST = "Army lost";
+const GUARD_HOLDS = "Guard holds";
+
+const ARMY_RELIC_KIND_NAMES = {
+  Blade: "Blade",
+  Ward: "Ward",
+  Plunder: "Plunder",
+  StaminaRegen: "Stamina",
+  Antidote: "Antidote",
+} as const;
+
+const REVERT_WORDS = {
+  refused: "The game refused this action.",
+  staleRelease: "The game was updated. Reload to keep playing.",
+  insufficientResources: "You do not have enough resources for this.",
+  tileOccupied: "That tile is taken. Pick another.",
+  deepSettling: `The ${LAYER_NAMES[3]} is settling. Try again in a moment.`,
+  refillsSpent: "This army has no refill left today. The refill is kept for the next game day.",
+  mapEdge: "That tile is past the edge of the map. Pick one inside it.",
+} as const;
+
+const AGES = {
+  blitz: { game: "Blitz", age: "Age I" },
+  frontier: { game: "Frontier", age: "Age II" },
+  eternum: { game: "Eternum", age: "Age III" },
+} as const;
+
+const ageLine = (game: string, age: string) => `${game} · ${age}`;
+
+const GAME_MODE_NAMES = {
+  blitz: AGES.blitz.game,
+  frontier: AGES.frontier.game,
+  eternum: AGES.eternum.game,
+} as const;
+
+const TIME_WORDS = {
+  justNow: "just now",
+  ago: (elapsed: string) => `${elapsed} ago`,
+  seconds: (count: number | string) => `${count}s`,
+  minutes: (count: number | string) => `${count}m`,
+  hours: (count: number | string) => `${count}h`,
+  days: (count: number | string) => `${count}d`,
+  weeks: (count: number | string) => `${count}w`,
+  years: (count: number | string) => `${count}y`,
+  pastYears: "99y+",
+};
+
+const AMOUNT_WORDS = {
+  underOne: "under 1",
+  thousands: "K",
+  millions: "M",
+  billions: "B",
+  trillions: "T",
+  perMinute: (figure: string) => `${figure}/min`,
+  ordinalEndings: { one: "st", two: "nd", few: "rd", other: "th" },
+  population: (used: string, capacity: string) => `Population ${used} of ${capacity}`,
+} as const;
+
+const RESOURCE_NAMES = {
+  [ResourcesIds.Stone]: "Stone",
+  [ResourcesIds.Coal]: "Coal",
+  [ResourcesIds.Wood]: "Wood",
+  [ResourcesIds.Copper]: "Copper",
+  [ResourcesIds.Ironwood]: "Ironwood",
+  [ResourcesIds.Obsidian]: "Obsidian",
+  [ResourcesIds.Gold]: "Gold",
+  [ResourcesIds.Silver]: "Silver",
+  [ResourcesIds.Mithral]: "Mithral",
+  [ResourcesIds.AlchemicalSilver]: "Alchemical Silver",
+  [ResourcesIds.ColdIron]: "Cold Iron",
+  [ResourcesIds.DeepCrystal]: "Deep Crystal",
+  [ResourcesIds.Ruby]: "Ruby",
+  [ResourcesIds.Diamonds]: "Diamonds",
+  [ResourcesIds.Hartwood]: "Hartwood",
+  [ResourcesIds.Ignium]: "Ignium",
+  [ResourcesIds.TwilightQuartz]: "Twilight Quartz",
+  [ResourcesIds.TrueIce]: "True Ice",
+  [ResourcesIds.Adamantine]: "Adamantine",
+  [ResourcesIds.Sapphire]: "Sapphire",
+  [ResourcesIds.EtherealSilica]: "Ethereal Silica",
+  [ResourcesIds.Dragonhide]: "Dragonhide",
+  [ResourcesIds.Labor]: "Labor",
+  [ResourcesIds.AncientFragment]: "Ancient Fragment",
+  [ResourcesIds.Donkey]: "Donkey",
+  [ResourcesIds.Wheat]: "Wheat",
+  [ResourcesIds.Fish]: "Fish",
+  [ResourcesIds.Essence]: "Essence",
+  [ResourcesIds.Research]: "Research",
+  [ResourcesIds.SAT]: "SAT",
+  [ResourcesIds.StaminaRelic1]: "Stamina Relic I",
+  [ResourcesIds.StaminaRelic2]: "Stamina Relic II",
+  [ResourcesIds.DamageRelic1]: "Damage Relic I",
+  [ResourcesIds.DamageRelic2]: "Damage Relic II",
+  [ResourcesIds.DamageReductionRelic1]: "Damage Reduction Relic I",
+  [ResourcesIds.DamageReductionRelic2]: "Damage Reduction Relic II",
+  [ResourcesIds.ExplorationRelic1]: "Exploration Relic I",
+  [ResourcesIds.ExplorationRelic2]: "Exploration Relic II",
+  [ResourcesIds.ExplorationRewardRelic1]: "Exploration Reward Relic I",
+  [ResourcesIds.ExplorationRewardRelic2]: "Exploration Reward Relic II",
+  [ResourcesIds.StructureDamageReductionRelic1]: "Structure Defense Relic I",
+  [ResourcesIds.StructureDamageReductionRelic2]: "Structure Defense Relic II",
+  [ResourcesIds.ProductionRelic1]: "Production Relic I",
+  [ResourcesIds.ProductionRelic2]: "Production Relic II",
+  [ResourcesIds.LaborProductionRelic1]: "Labor Production Relic I",
+  [ResourcesIds.LaborProductionRelic2]: "Labor Production Relic II",
+  [ResourcesIds.TroopProductionRelic1]: "Troop Production Relic I",
+  [ResourcesIds.TroopProductionRelic2]: "Troop Production Relic II",
+} as const satisfies Record<Exclude<ResourcesIds, TroopResource | ResourcesIds.Lords>, string>;
+
+const RESOURCE_TIER_NAMES = {
+  lords: "Lords & Fragments",
+  relics: "Relics",
+  essence: "Essence",
+  labor: "Labor",
+  military: "Military",
+  transport: "Transport",
+  food: "Food",
+  materials: "Materials",
+} as const satisfies Record<ResourceTier, string>;
+
+const STRUCTURE_NAMES = {
+  [StructureType.Realm]: { one: "Realm", other: "Realms" },
+  [StructureType.Hyperstructure]: { one: "Hyperstructure", other: "Hyperstructures" },
+  [StructureType.Bank]: { one: "Bank", other: "Banks" },
+  [StructureType.Mine]: { one: "Mine", other: "Mines" },
+  [StructureType.Village]: { one: "Village", other: "Villages" },
+  [StructureType.Camp]: { one: "Camp", other: "Camps" },
+  [StructureType.Rift]: { one: "Rift", other: "Rifts" },
+  [StructureType.Ruin]: { one: "Ruin", other: "Ruins" },
+  [StructureType.Beasts]: { one: "Beasts", other: "Beasts" },
+  [StructureType.DeepSite]: { one: "Deep Site", other: "Deep Sites" },
+} as const satisfies Record<StructureType, PluralForms>;
+
+const MINE_NAMES = {
+  [RIFT_MINE_KIND]: { one: "Rift", other: "Rifts" },
+  [FRAGMENT_MINE_KIND]: { one: "Fragment Mine", other: "Fragment Mines" },
+} as const satisfies Record<MineKind, PluralForms>;
+
+const BUILDING_NAMES = {
+  [BuildingType.None]: "None",
+  [BuildingType.WorkersHut]: "Workers Hut",
+  [BuildingType.Storehouse]: "Storehouse",
+  [BuildingType.ResourceStone]: "Stone",
+  [BuildingType.ResourceCoal]: "Coal",
+  [BuildingType.ResourceWood]: "Wood",
+  [BuildingType.ResourceCopper]: "Copper",
+  [BuildingType.ResourceIronwood]: "Ironwood",
+  [BuildingType.ResourceObsidian]: "Obsidian",
+  [BuildingType.ResourceGold]: "Gold",
+  [BuildingType.ResourceSilver]: "Silver",
+  [BuildingType.ResourceMithral]: "Mithral",
+  [BuildingType.ResourceAlchemicalSilver]: "Alchemical Silver",
+  [BuildingType.ResourceColdIron]: "Cold Iron",
+  [BuildingType.ResourceDeepCrystal]: "Deep Crystal",
+  [BuildingType.ResourceRuby]: "Ruby",
+  [BuildingType.ResourceDiamonds]: "Diamonds",
+  [BuildingType.ResourceHartwood]: "Hartwood",
+  [BuildingType.ResourceIgnium]: "Ignium",
+  [BuildingType.ResourceTwilightQuartz]: "Twilight Quartz",
+  [BuildingType.ResourceTrueIce]: "True Ice",
+  [BuildingType.ResourceAdamantine]: "Adamantine",
+  [BuildingType.ResourceSapphire]: "Sapphire",
+  [BuildingType.ResourceEtherealSilica]: "Ethereal Silica",
+  [BuildingType.ResourceDragonhide]: "Dragonhide",
+  [BuildingType.ResourceLabor]: "Workshop",
+  [BuildingType.ResourceAncientFragment]: "Ancient Fragment",
+  [BuildingType.ResourceDonkey]: "Market",
+  [BuildingType.ResourceKnightT1]: "Knight T1",
+  [BuildingType.ResourceKnightT2]: "Knight T2",
+  [BuildingType.ResourceKnightT3]: "Knight T3",
+  [BuildingType.ResourceArcherT1]: "Archer T1",
+  [BuildingType.ResourceArcherT2]: "Archer T2",
+  [BuildingType.ResourceArcherT3]: "Archer T3",
+  [BuildingType.ResourcePaladinT1]: "Paladin T1",
+  [BuildingType.ResourcePaladinT2]: "Paladin T2",
+  [BuildingType.ResourcePaladinT3]: "Paladin T3",
+  [BuildingType.ResourceWheat]: "Farm",
+  [BuildingType.ResourceFish]: "Fishing Village",
+  [BuildingType.ResourceEssence]: "Essence Mine",
+  [BuildingType.ResourceResearch]: "Research Lab",
+  [BuildingType.RationsDepot]: "Rations Depot",
+  [BuildingType.SupplyYard]: "Supply Yard",
+  [BuildingType.ScoutsLodge]: "Scouts' Lodge",
+  [BuildingType.ConscriptionCamp]: "Conscription Camp",
+} as const satisfies Record<BuildingType, string>;
+
+const REALM_LEVEL_NAMES = {
+  [RealmLevels.Settlement]: "Settlement",
+  [RealmLevels.City]: "City",
+  [RealmLevels.Kingdom]: "Kingdom",
+  [RealmLevels.Empire]: "Empire",
+} as const satisfies Record<RealmLevels, string>;
+
+const GUARD_SLOT_NAMES = {
+  [GuardSlot.Delta]: "Inner Wall",
+  [GuardSlot.Gamma]: "Castle Wall",
+  [GuardSlot.Beta]: "Outer Wall",
+  [GuardSlot.Alpha]: "Watchtower",
+} as const satisfies Record<GuardSlot, string>;
+
+const QUEST_WORDS = {
+  [quest.HUNT]: { name: "The Hunt", verb: "Clear", unit: { one: "Beast site", other: "Beast sites" } },
+  [quest.CAMPS]: { name: "Camp-breakers", verb: "Clear", unit: { one: "Camp", other: "Camps" } },
+  [quest.RIFTS]: { name: "Rift-closers", verb: "Clear", unit: { one: "Rift", other: "Rifts" } },
+  [quest.RELICS]: { name: "Relic-seekers", verb: "Find", unit: { one: "Ruin", other: "Ruins" } },
+  [quest.VETERANS]: { name: "Veterans", verb: "Swear", unit: { one: "Oath", other: "Oaths" } },
+  [quest.FINDS]: { name: "Pathfinders", verb: "Find", unit: { one: "site", other: "sites" } },
+  [quest.REVEALS]: { name: "Cartographers", verb: "Reveal", unit: { one: "tile", other: "tiles" } },
+  [quest.STAND]: { name: "The Stand", verb: "Clear", unit: { one: "guarded site", other: "guarded sites" } },
+  [quest.LIGHTS]: { name: "The Lights", verb: "Reveal", unit: { one: "tile", other: "tiles" } },
+  [quest.CULL]: { name: "The Cull", verb: "Defeat", unit: { one: "guard troop", other: "guard troops" } },
+} as const satisfies Record<QuestId, { name: string; verb: string; unit: PluralForms }>;
+
+const BANE_NAMES = {
+  [bane.BLOOD_MOON]: "Blood Moon",
+  [bane.MIST_TIDE]: "Mist Tide",
+  [bane.ASH_FALL]: "Ash Fall",
+} as const satisfies Record<BaneId, string>;
+
+const en = {
+  unknown: UNKNOWN,
+  brand: BRAND,
+  wordGap: WORD_GAP,
+  lords: LORDS,
+  fragments: FRAGMENTS,
+  ancientSeal: ANCIENT_SEAL,
+  tier: TIER_WORDS,
+  shrineUsedLine: SHRINE_USED_LINE,
+  shrineUsed: SHRINE_USED,
+  wellUsedLine,
+  points: POINTS,
+  troop: TROOP_WORDS,
+  frontierTroopNames: FRONTIER_TROOP_NAMES,
+  combatClass: COMBAT_CLASS_WORDS,
+  frontierBuildingNames: FRONTIER_BUILDING_NAMES,
+  layerNames: LAYER_NAMES,
+  eternumMapNames: ETERNUM_MAP_NAMES,
+  beastNames: BEAST_NAMES,
+  deepBeastNames: DEEP_BEAST_NAMES,
+  deepCaptureLines: DEEP_CAPTURE_LINES,
+  victory: VICTORY,
+  armyLost: ARMY_LOST,
+  guardHolds: GUARD_HOLDS,
+  armyRelicKindNames: ARMY_RELIC_KIND_NAMES,
+  revert: REVERT_WORDS,
+  ages: AGES,
+  ageLine,
+  gameModeNames: GAME_MODE_NAMES,
+  time: TIME_WORDS,
+  amount: AMOUNT_WORDS,
+  resourceNames: RESOURCE_NAMES,
+  resourceTierNames: RESOURCE_TIER_NAMES,
+  structureNames: STRUCTURE_NAMES,
+  mineNames: MINE_NAMES,
+  buildingNames: BUILDING_NAMES,
+  realmLevelNames: REALM_LEVEL_NAMES,
+  guardSlotNames: GUARD_SLOT_NAMES,
+  quests: QUEST_WORDS,
+  baneNames: BANE_NAMES,
+} as const;
+
+type SharedWords = Translation<typeof en>;
+const TABLES: Record<Language, SharedWords> = { en };
+export const sharedWords: SharedWords = TABLES[LANGUAGE];

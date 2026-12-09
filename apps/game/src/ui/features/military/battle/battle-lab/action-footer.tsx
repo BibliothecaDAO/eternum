@@ -2,6 +2,7 @@ import { HudButton, HudNotice } from "@/ui/design-system/kit/hud-elements";
 import TwitterShareButton from "@/ui/design-system/molecules/twitter-share-button";
 
 import { BattleCooldownTimer } from "../battle-cooldown-timer";
+import { words } from "@/ui/design-system/kit/words";
 
 interface ActionFooterProps {
   mode: "live" | "sim";
@@ -33,7 +34,7 @@ export const ActionFooter = ({
     <div className="flex flex-col items-center gap-3">
       {mode === "live" && isEdited && (
         <HudButton kind="quiet" size="sm" icon="refresh" onClick={onResetToLive}>
-          Reset to live
+          {words.battleLab.resetToLive}
         </HudButton>
       )}
 

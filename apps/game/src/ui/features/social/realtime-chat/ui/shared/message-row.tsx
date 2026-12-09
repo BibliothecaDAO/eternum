@@ -3,7 +3,7 @@ import "./message-row.css";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { HudAspectName, HudButton } from "@/ui/design-system/kit/hud-elements";
 import { SealHolderMark } from "@/ui/shared/components/seal-holder-mark";
-import { CHAT_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import type { AspectId } from "@bibliothecadao/types";
 import { type MouseEvent, type PointerEvent, type ReactNode, useCallback, useEffect, useRef } from "react";
 
@@ -147,7 +147,7 @@ export const MessageRow = ({
       {onReply && (
         <span className="chat-message-row__reply">
           <HudButton kind="secondary" size="sm" onClick={onReply}>
-            {CHAT_WORDS.reply}
+            {words.chat.reply}
           </HudButton>
         </span>
       )}

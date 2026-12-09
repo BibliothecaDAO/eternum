@@ -154,64 +154,66 @@
   white-space: nowrap;
 }
 
-.season-altars {
+.season-altar-ring {
+  display: inline-grid;
+  flex: none;
+  padding: 3px;
+  border-radius: 11px;
+  background: conic-gradient(rgb(var(--hud-aspect)) var(--charge), var(--hud-well) 0);
+  place-items: center;
+}
+
+.season-altar-ring > * {
+  border-radius: 8px;
+}
+
+.season-towers__altar {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: theme(spacing.2);
-  border: 1px solid var(--hud-line);
-  border-radius: 10px;
-}
-
-.season-altars__label {
-  color: var(--hud-muted);
-  font-size: var(--hud-text-label);
-}
-
-.season-altars__bars {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: theme(spacing.2);
-}
-
-.season-altars .season-altar {
-  flex-direction: column;
-  align-items: stretch;
-}
-
-.season-altar {
-  display: flex;
-  min-width: 0;
+  min-height: 1.75rem;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 4px;
 }
 
-.season-altar__track {
-  position: relative;
-  display: block;
-  height: 8px;
-  min-width: 2.5rem;
-  flex: 1;
-  overflow: hidden;
-  border-radius: 4px;
-  background: var(--hud-well);
+.season-towers__altar .season-board__effects {
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
-.season-altar__track i {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: var(--charge);
-  border-radius: 4px;
-  background: rgb(var(--hud-aspect));
+.season-towers__altar .season-board__effect {
+  width: 1.375rem;
+  height: 1.375rem;
 }
 
-.season-altar__value {
-  color: rgb(var(--hud-ink));
-  font-size: var(--hud-text-label);
-  text-align: center;
-  white-space: nowrap;
+.season-towers__altar .season-altar-ring {
+  border-radius: 999px;
+}
+
+.season-towers__altar .season-altar-ring > * {
+  border-radius: 999px;
+  background: rgb(var(--hud-dark));
+}
+
+.season-board__effects {
+  display: inline-flex;
+  flex: none;
+  gap: 4px;
+}
+
+.season-board__effect {
+  display: inline-grid;
+  width: 1.625rem;
+  height: 1.625rem;
+  border: 1.5px solid rgb(var(--hud-gold));
+  border-radius: 999px;
+  background: color-mix(in srgb, rgb(var(--hud-gold)) 22%, rgb(var(--hud-dark)));
+  place-items: center;
+}
+
+.season-board__effect[data-effect="bane"] {
+  border-color: var(--hud-bad);
+  background: color-mix(in srgb, var(--hud-bad) 28%, rgb(var(--hud-dark)));
 }
 
 .season-lanes {
@@ -223,12 +225,51 @@
   gap: theme(spacing.2);
 }
 
+.season-board[data-season-board="lanes"] {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: theme(spacing.4);
+}
+
+.season-board[data-season-board="lanes"] > .season-board__result {
+  grid-column: 1 / -1;
+}
+
+.season-board[data-season-board="lanes"] > .season-board__side {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: theme(spacing.3);
+}
+
+.season-news {
+  display: flex;
+  flex-direction: column;
+  gap: theme(spacing.2);
+  padding: theme(spacing.3);
+  border: 1px solid var(--hud-line);
+  border-radius: 10px;
+  background: rgb(var(--hud-dark) / 0.5);
+  color: var(--hud-muted);
+  font-size: var(--hud-text-label);
+}
+
+.season-news__head {
+  display: flex;
+  align-items: center;
+  gap: theme(spacing.2);
+  color: rgb(var(--hud-ink));
+  font-family: var(--hud-font-title);
+  font-size: var(--hud-text-strong);
+}
+
 .season-lanes__lane {
   display: grid;
   min-height: 4.25rem;
   align-items: center;
-  grid-template-columns: 2.25rem 11rem minmax(0, 1fr) 9rem 5.5rem;
-  gap: theme(spacing.4);
+  grid-template-columns: 2.25rem auto minmax(0, 1fr);
+  gap: theme(spacing.3);
   padding: 6px 12px;
   border: 1px solid rgb(var(--hud-aspect) / 0.35);
   border-radius: 10px;
@@ -240,14 +281,25 @@
   box-shadow: 0 0 14px rgb(var(--hud-aspect) / 0.35);
 }
 
-.season-lanes__who {
+.season-lanes__track {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.season-lanes__head {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: theme(spacing.3);
+  gap: theme(spacing.2);
   color: rgb(var(--hud-ink));
   font-family: var(--hud-font-title);
   font-size: var(--hud-text-title);
+}
+
+.season-lanes__head .season-board__pool {
+  margin-left: auto;
 }
 
 .season-lanes__art {

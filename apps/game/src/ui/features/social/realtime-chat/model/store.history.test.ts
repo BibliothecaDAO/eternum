@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { useRealtimeChatStore, WORLD_HISTORY_PAGE_LIMIT } from "./store";
-import { CHAT_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 afterEach(() => {
   useRealtimeChatStore.getState().actions.resetClient();
@@ -21,7 +21,7 @@ it("reports a failed history load in the zone and clears it on explicit retry", 
   await load();
   expect(useRealtimeChatStore.getState().worldZones["game:28"]).toMatchObject({
     isFetchingHistory: false,
-    historyError: CHAT_WORDS.historyUnavailable,
+    historyError: words.chat.historyUnavailable,
   });
   expect(fetch).toHaveBeenCalledTimes(1);
   await load();

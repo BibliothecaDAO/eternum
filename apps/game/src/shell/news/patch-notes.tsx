@@ -4,14 +4,14 @@ import { Fragment } from "react";
 import { Icon } from "@/ui/design-system/icon";
 import { AppPanel, AppRow } from "@/ui/design-system/kit/app-elements";
 import type { Painting } from "@/ui/design-system/kit/paintings";
-import { NEWS_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { ageOf } from "../play/ages";
 import { PATCH_KINDS, PATCH_MODES, type PatchChange, type PatchMode, type PatchNote } from "./patch-note";
 
 /** A section's name and painting: All modes on the app's landscape, a mode on its age's. */
 const patchSection = (mode: PatchMode): { name: string; painting: Painting } =>
-  mode === "all" ? { name: NEWS_WORDS.allModes, painting: "brooding-plains" } : ageOf(mode);
+  mode === "all" ? { name: words.news.allModes, painting: "brooding-plains" } : ageOf(mode);
 
 /** The sections a release changed, in their order. */
 export const changedSections = (note: PatchNote): PatchMode[] =>
@@ -29,8 +29,8 @@ export const PatchChanges = ({ changes }: { changes: readonly PatchChange[] }) =
     {PATCH_KINDS.map((kind) => {
       const ofKind = changes.filter((change) => change.kind === kind);
       return ofKind.length === 0 ? null : (
-        <section key={kind} aria-label={NEWS_WORDS.kinds[kind]}>
-          <h4 className="px-5 pb-1 pt-3 text-app-label text-app-muted">{NEWS_WORDS.kinds[kind]}</h4>
+        <section key={kind} aria-label={words.news.kinds[kind]}>
+          <h4 className="px-5 pb-1 pt-3 text-app-label text-app-muted">{words.news.kinds[kind]}</h4>
           {ofKind.map((change, index) => (
             <Fragment key={`${change.group ?? ""}:${change.title}`}>
               {startsGroup(ofKind, index) && (

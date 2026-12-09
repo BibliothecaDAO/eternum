@@ -15,6 +15,7 @@ import { useCallback, useEffect, useMemo } from "react";
 import { PlayersPanel } from "../player/players-panel";
 import { PlayerId } from "./player-id";
 import { useSocialStore } from "./use-social-store";
+import { words } from "@/ui/design-system/kit/words";
 
 type PlayerStructureCounts = {
   banks: number;
@@ -47,7 +48,7 @@ export const LEADERBOARD_POPOVER_ID = "leaderboard";
 /** The leaderboard hangs from the top centre as a HUD window as large as its table and rows, draggable by its bar. */
 export const LeaderboardSurface = () => (
   <HudWindow
-    title="Players"
+    title={words.players.title}
     icon="person"
     size="fit"
     onClose={() => usePopoverStore.getState().close(LEADERBOARD_POPOVER_ID)}
@@ -121,7 +122,7 @@ const SocialBoard = ({ focusOwnPlayer = false }: { focusOwnPlayer?: boolean }) =
   return (
     <div className="flex max-w-full">
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <HudTabs tabs={[{ key: "Players", label: "Players" }]} value="Players" onChange={pressTab} />
+        <HudTabs tabs={[{ key: "Players", label: words.players.title }]} value="Players" onChange={pressTab} />
         <div className="flex-1 overflow-hidden">{body}</div>
       </div>
       {!phone && expanded && <div className="w-96 shrink-0 border-l border-hud-divider">{expanded}</div>}

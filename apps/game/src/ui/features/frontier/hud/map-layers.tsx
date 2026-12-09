@@ -1,5 +1,5 @@
 import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
-import { SPIRE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { openPlace } from "@/play/navigation/open-place";
@@ -37,7 +37,7 @@ const LAYER_MODELS = ["RealmKnowledge", "Structure", "DeepRules", "DeepDay", "Ho
 export const DEEP_LAYER_TIERS: readonly EtherealLayer[] = ETHEREAL_LAYERS;
 const DEEP_TIER: EtherealLayer = 3;
 
-export const layerLockLine = (tier: EtherealLayer) => SPIRE_WORDS.lockedAt(tier);
+export const layerLockLine = (tier: EtherealLayer) => words.spire.lockedAt(tier);
 
 export const deepLockLine = (store: Parameters<typeof reachableDepth>[0], realm: NativeRows["Structure"]) =>
   (reachableDepth(store, realm.game_id, realm.entity_id) ?? 0) < DEEP_TIER ? layerLockLine(DEEP_TIER) : null;

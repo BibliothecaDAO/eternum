@@ -1,15 +1,17 @@
 import { createHash } from "node:crypto";
 import { PublicError } from "./errors";
-import { Account, CallData, ec, hash, RpcProvider, uint256, type Call } from "starknet";
-import { ACCOUNT_CLASS, STRK, WEI } from "./settings";
+import { Account, CallData, ec, RpcProvider, uint256, type Call } from "starknet";
+import { KEY_ACCOUNT_CLASS_HASH, keyAccountDeployment } from "../../packages/identity/src/account";
+import { STRK, WEI } from "./settings";
 import type { PrivateStore } from "./private-store";
 
-export type Keys = Record<"deployer" | "relay" | "monitor" | "launcher" | "shardRelay", string>;
+export type Keys = Record<"deployer" | "relay" | "monitor" | "launcher" | "shardRelay", string> & {
+  shopReceiver?: string;
+};
 export const newKey = () => `0x${Buffer.from(ec.starkCurve.utils.randomPrivateKey()).toString("hex")}`;
 export function accountIdentity(key: string) {
-  const publicKey = ec.starkCurve.getStarkKey(key);
-  const calldata = CallData.compile([publicKey]);
-  return { publicKey, calldata, address: hash.calculateContractAddressFromHash(publicKey, ACCOUNT_CLASS, calldata, 0) };
+  const { salt: publicKey, calldata, address } = keyAccountDeployment(ec.starkCurve.getStarkKey(key));
+  return { publicKey, calldata, address };
 }
 export function isMissing(error: unknown, code: number): boolean {
   return (
@@ -118,7 +120,7 @@ export async function prepareAccounts(
     new Account({ provider, address, signer }),
 ) {
   if (BigInt(await provider.getChainId()) !== 0x534e5f4d41494en) throw new PublicError("Starknet mainnet required");
-  await provider.getClassByHash(ACCOUNT_CLASS);
+  await provider.getClassByHash(KEY_ACCOUNT_CLASS_HASH);
   const accounts = Object.fromEntries(
     (["deployer", "relay", "monitor"] as const).map((role) => {
       const identity = accountIdentity(keys[role]);
@@ -136,7 +138,7 @@ export async function prepareAccounts(
     const account = accounts[role];
     const deployed = await classAt(provider, account.address);
     if (deployed) {
-      if (BigInt(deployed) !== BigInt(ACCOUNT_CLASS))
+      if (BigInt(deployed) !== BigInt(KEY_ACCOUNT_CLASS_HASH))
         throw new PublicError("Account class differs from the saved identity");
       const [key] = await provider.callContract(
         { contractAddress: account.address, entrypoint: "get_public_key", calldata: [] },
@@ -168,7 +170,7 @@ export async function prepareAccounts(
     }
     const identity = accountIdentity(keys[role]);
     const response = await account.deployAccount({
-      classHash: ACCOUNT_CLASS,
+      classHash: KEY_ACCOUNT_CLASS_HASH,
       constructorCalldata: identity.calldata,
       addressSalt: identity.publicKey,
     });

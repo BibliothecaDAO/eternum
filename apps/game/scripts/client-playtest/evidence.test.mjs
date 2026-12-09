@@ -559,6 +559,20 @@ describe("evaluatePlaytestSummary", () => {
     expect(evaluatePlaytestSummary({ results: [bootedRun] }).ok).toBe(true);
   });
 
+  it("names a boot the page was given no frames for as untested, apart from the entry it never finished", () => {
+    const background = {
+      ...bootedRun,
+      metrics: { entryReadyMs: 3500, worldInteractiveMs: null },
+      bootWindow: { frames: { count: 0 } },
+    };
+    expect(evaluatePlaytestSummary({ results: [background] }).failures).toEqual([
+      "webgpu-auto #1: the page was given no frames during its boot, as a tab not in front: the client was not tested",
+      "webgpu-auto #1: world-interactive exceeded 30000ms",
+    ]);
+    const drawn = { ...bootedRun, bootWindow: { frames: { count: 366 } } };
+    expect(evaluatePlaytestSummary({ results: [drawn] }).ok).toBe(true);
+  });
+
   it("fails when nothing was played", () => {
     expect(evaluatePlaytestSummary({ results: [] }).failures).toEqual(["no run was played"]);
   });
@@ -605,13 +619,9 @@ describe("evaluatePlaytestSummary", () => {
     expect(evaluation.warnings).toEqual(["webgpu-auto #1: explore-1 blocked: no tile beside the army offered Explore"]);
   });
 
-  it("fails a run taken while the machine's load average was over 12", () => {
+  it("passes a run whose steps passed however loaded the machine was", () => {
     const busyRun = { ...bootedRun, machine: { cpus: 16, loadAverageMax: 31.4, loadSamples: [8, 31.4] } };
-    expect(evaluatePlaytestSummary({ results: [busyRun] }).failures).toEqual([
-      "webgpu-auto #1: load average reached 31.4: its timings are not evidence",
-    ]);
-    const quietRun = { ...bootedRun, machine: { cpus: 16, loadAverageMax: 11.9, loadSamples: [11.9] } };
-    expect(evaluatePlaytestSummary({ results: [quietRun] }).ok).toBe(true);
+    expect(evaluatePlaytestSummary({ results: [busyRun] })).toEqual({ failures: [], ok: true, warnings: [] });
   });
 
   it("warns, without failing, when a step reloaded the page", () => {
@@ -682,6 +692,14 @@ describe("refusalErrors", () => {
     const provoked = refusalErrors(window);
     expect(provoked).toEqual(refusal);
     expect(collectBrowserErrors("", window.join("\n"), provoked)).toEqual(["[error] Unrelated renderer failure"]);
+  });
+
+  it("exempts the lines of the one transaction that got no answer, and nothing else", () => {
+    const unanswered = [
+      '[error] The order was not sent. {transactionHash: "0x3f2", name: "TransactionNoAnswerError", stack: "…"}',
+      "[error] Unrelated renderer failure",
+    ];
+    expect(refusalErrors(unanswered)).toEqual([unanswered[0]]);
   });
 
   it("exempts nothing when two transactions were refused, or none was", () => {

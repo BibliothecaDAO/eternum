@@ -1,5 +1,5 @@
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
-import { ARMY_MANAGEMENT, BUILD_ORDER_WORDS, DEEP_CAPTURE_WORDS, rankedText } from "@/ui/design-system/kit/words";
+import { words, rankedText } from "@/ui/design-system/kit/words";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { GameProvider } from "@/hooks/context/game-context";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
@@ -20,7 +20,7 @@ import {
   HudButton,
   HudCheck,
   HudCard,
-  HudDial,
+  HudMedallion,
   HudChip,
   HudConfirm,
   HudCost,
@@ -75,18 +75,21 @@ import { LabTip } from "./lab-tip";
 import { DeploySection } from "./deploy-section";
 import { GlyphsSection } from "./glyphs-section";
 import { MapContextSection } from "./map-context-section";
+import { QuestPanelSection } from "./quest-panel-section";
 import { DeviceContext, Element, type Device } from "./sheet-element";
 import type { GameClientSetup, NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import {
+  sharedWords,
   aspectName,
   catalogAspectId,
   DEEP_BEASTS,
-  DEEP_CAPTURE_LINES,
   deepSites,
   ResourcesIds,
   siteName,
 } from "@bibliothecadao/types";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
+import { RELIC_KINDS, relicMeaning, type RelicKind } from "@/ui/design-system/domain-icon-meaning";
+import { relicCompactStat, relicName } from "@/ui/features/frontier/relics/relic-catalog";
 import { lazy, Suspense, type ReactNode, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -172,6 +175,7 @@ export const StyleSheetLab = () => {
               <MeterSection />
               <RowsSection />
               <CardSection />
+              <QuestPanelSection />
               <EventsSection store={store} />
               <WindowSection />
               <SheetSection />
@@ -655,7 +659,7 @@ const SettingsSection = () => {
 const MeterSection = () => (
   <Element
     name="Meter"
-    rule="How full a thing is: production, a load; the fill in a tone. Stamina is the meter cut into a segment per explore (20 stamina), the same bar on every army, slot, guard and map plate. A dial is a number in a ring that drains (the day, as today runs out), toned near its end."
+    rule="How full a thing is: production, a load; the fill in a tone. Stamina is the meter cut into a segment per explore (20 stamina), the same bar on every army, slot, guard and map plate. A medallion is a sign of the day: its painting in a ring, a badge at the bottom right. The sun's ring fills with the day gone, its hours left the badge, toned near the day's end; a Triumph's ring drains with its time left, green; a bane's ring fills with the players who broke it, the badge counting them against those it needs, crimson."
     sheet={
       <div className="flex max-w-xs flex-col gap-3">
         <HudStamina stamina={{ current: 86, max: 140, perExplore: 20 }} />
@@ -665,9 +669,36 @@ const MeterSection = () => (
         <HudMeter share={0.9} tone="warn" label="Storage" />
         <HudMeter share={0.1} tone="bad" label="Food" />
         <div className="flex gap-3">
-          <HudDial value={4} share={0.7} label="Day 4" />
-          <HudDial value={4} share={0.08} tone="warn" label="Day 4" />
-          <HudDial value={4} share={0.02} tone="bad" label="Day 4" />
+          <HudMedallion
+            icon="sun"
+            label="Today"
+            share={0.3}
+            tone="calm"
+            badge={words.dayLeftCompact(3 * 3600)}
+            size="md"
+          />
+          <HudMedallion
+            icon="sun"
+            label="Today"
+            share={0.92}
+            tone="ember"
+            badge={words.dayLeftCompact(20 * 60)}
+            size="md"
+          />
+          <HudMedallion
+            icon="stamina"
+            label="Second Wind"
+            share={0.6}
+            tone="good"
+            badge={words.dayLeftCompact(3 * 3600)}
+          />
+          <HudMedallion
+            icon="bane-world"
+            label="World Bane"
+            share={0.5}
+            tone="bane"
+            badge={words.dayBanner.fraction(1, 2)}
+          />
         </div>
       </div>
     }
@@ -686,8 +717,8 @@ const ConfirmSection = () => (
     sheet={
       <div className="flex flex-wrap gap-4">
         <HudConfirm
-          question={ARMY_MANAGEMENT.confirmDelete}
-          verb={ARMY_MANAGEMENT.remove}
+          question={words.armyManagement.confirmDelete}
+          verb={words.armyManagement.remove}
           tone="bad"
           onConfirm={() => undefined}
           onCancel={() => undefined}
@@ -986,67 +1017,39 @@ const TabsSection = () => {
   );
 };
 
+const relicChip = (kind: RelicKind, rank: number) => ({
+  icon: relicMeaning(kind),
+  kind,
+  gives: `${relicName({ kind, rank })} · ${relicCompactStat({ kind, rank })}`,
+});
+
 const RelicSection = () => (
   <Element
     name="Relic"
     rule="A relic: its painting, what it gives in its kind's colour, then its time (in a tone when it runs short) or how many are held."
     sheet={
       <div className="flex flex-col items-start gap-2">
-        <HudRelic
-          icon={resourceMeaning(ResourcesIds.StaminaRelic1)}
-          kind="stamina"
-          gives="Stamina I · +20% regen"
-          trail="3h 12m"
-          trailTone="good"
-        />
-        <HudRelic
-          icon={resourceMeaning(ResourcesIds.DamageRelic1)}
-          kind="damage"
-          gives="Damage I · +20%"
-          trail="4m"
-          trailTone="bad"
-        />
-        <HudRelic
-          icon={resourceMeaning(ResourcesIds.DamageRelic1)}
-          kind="damage-reduction"
-          gives="Guard I · −20%"
-          trail="×2"
-        />
-        <HudRelic
-          icon={resourceMeaning(ResourcesIds.StaminaRelic1)}
-          kind="exploration"
-          gives="Scout I"
-          trail="45m"
-          trailTone="warn"
-        />
-        <HudRelic icon={resourceMeaning(ResourcesIds.StaminaRelic1)} kind="production" gives="Harvest I · +20%" />
+        {RELIC_KINDS.map((kind, index) => (
+          <HudRelic
+            key={kind}
+            {...relicChip(kind, index + 1)}
+            trail={["3h 12m", "4m", "×2", "45m", "×1"][index]}
+            trailTone={(["good", "bad", undefined, "warn", undefined] as const)[index]}
+          />
+        ))}
         <span data-lab-chrome className="mt-2 text-xs text-white/50">
           Held relics: working, ready to set to work (pressable, it breathes), only held:
         </span>
         <span className="flex gap-2">
+          <HudRelic {...relicChip(RELIC_KINDS[0], 1)} trail="×1" state="active" />
           <HudRelic
-            icon={resourceMeaning(ResourcesIds.StaminaRelic1)}
-            kind="stamina"
-            gives="Stamina I"
-            trail="×1"
-            state="active"
-          />
-          <HudRelic
-            icon={resourceMeaning(ResourcesIds.DamageRelic1)}
-            kind="damage"
-            gives="Damage I"
+            {...relicChip(RELIC_KINDS[1], 2)}
             trail="×2"
             state="ready"
             onPress={() => undefined}
-            label="Activate Damage I"
+            label={relicName({ kind: RELIC_KINDS[1], rank: 2 })}
           />
-          <HudRelic
-            icon={resourceMeaning(ResourcesIds.DamageRelic1)}
-            kind="damage-reduction"
-            gives="Guard I"
-            trail="×1"
-            state="held"
-          />
+          <HudRelic {...relicChip(RELIC_KINDS[2], 1)} trail="×1" state="held" />
         </span>
       </div>
     }
@@ -1186,7 +1189,7 @@ const LabCard = ({ selected, refusal }: { selected?: boolean; refusal?: string }
 const CardSection = () => (
   <Element
     name="Card"
-    rule="A painting to pick (a building to build), drawn whole on the well: its name and what it says on the foot, its own actions top left and a badge top right, beside the button that chooses it. One that cannot be chosen says why on its foot."
+    rule="A painting to pick (a building to build), drawn whole on the well: its name and what it says on the foot, its own actions top left and a badge top right, beside the button that chooses it. One that cannot be chosen says why on its foot; one done (a unique built) is flat, its painting's check alone; pressing it shows what it does."
     sheet={
       <div className="flex flex-wrap gap-3">
         <LabCard />
@@ -1201,13 +1204,7 @@ const CardSection = () => (
             selected
             onClick={() => undefined}
           />
-          <HudCard
-            size="sm"
-            title="Barracks"
-            picture={<Icon name="barracks" size={26} />}
-            detail={<Icon name="check" size={18} />}
-            onClick={() => undefined}
-          />
+          <HudCard size="sm" title="Storeroom" picture={<Icon name="storehouse" size={26} />} done />
           <HudCard
             size="sm"
             title="Workshop"
@@ -1253,7 +1250,7 @@ const RowsSection = () => (
           onClick={() => undefined}
           controls={
             <HudButton kind="secondary" size="sm">
-              {BUILD_ORDER_WORDS.levelUp}
+              {words.buildOrder.levelUp}
             </HudButton>
           }
         />
@@ -1374,17 +1371,17 @@ const EventsSection = ({ store }: { store: NativeFactStore }) => (
           <HudBanner tone="warn" icon="hourglass" eyebrow="Timer Warning" title="Five minutes left" />
           <HudBanner
             icon="flame"
-            eyebrow={DEEP_CAPTURE_WORDS.eyebrow(aspectName(2))}
-            title={DEEP_CAPTURE_WORDS.taken(LAB_DEEP_SITE)}
-            line={`Kael${DEEP_CAPTURE_WORDS.sentence(DEEP_CAPTURE_LINES.slew(aspectName(2), DEEP_BEASTS.altar.name, LAB_DEEP_SITE))}`}
+            eyebrow={words.deepCapture.eyebrow(aspectName(2))}
+            title={words.deepCapture.taken(LAB_DEEP_SITE)}
+            line={`Kael${words.deepCapture.sentence(sharedWords.deepCaptureLines.slew(aspectName(2), DEEP_BEASTS.altar.name, LAB_DEEP_SITE))}`}
             ceremony={{ lastsMs: 8_000, pip: <AspectMark aspect={catalogAspectId(2)} size={18} decorative /> }}
           />
           <HudBanner
             tone="bad"
             icon="hyperstructure"
-            eyebrow={DEEP_CAPTURE_WORDS.siteLost}
-            title={DEEP_CAPTURE_WORDS.lost(LAB_DEEP_ARCHIVE)}
-            line={`Vex${DEEP_CAPTURE_WORDS.sentence(DEEP_CAPTURE_LINES.seized(aspectName(3), LAB_DEEP_ARCHIVE, aspectName(2)))}`}
+            eyebrow={words.deepCapture.siteLost}
+            title={words.deepCapture.lost(LAB_DEEP_ARCHIVE)}
+            line={`Vex${words.deepCapture.sentence(sharedWords.deepCaptureLines.seized(aspectName(3), LAB_DEEP_ARCHIVE, aspectName(2)))}`}
             ceremony={{ lastsMs: 8_000, pip: <AspectMark aspect={catalogAspectId(3)} size={18} decorative /> }}
           />
         </div>

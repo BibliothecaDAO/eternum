@@ -9,10 +9,8 @@ const app = fileURLToPath(new URL("..", import.meta.url));
 const server = await createServer({ configFile: false, logLevel: "silent", appType: "custom" });
 const mod = await server.ssrLoadModule(join(app, "docs/utils/dashboard-data.ts"));
 const { ASPECT_HEX } = await server.ssrLoadModule(join(app, "../game/src/tokens.ts"));
-const { FRAGMENTS_PAGE_WORDS, SHOP_WORDS } = await server.ssrLoadModule(
-  join(app, "../game/src/ui/design-system/kit/words.ts"),
-);
-const { ANCIENT_SEAL } = await server.ssrLoadModule(join(app, "../../packages/types/src/words/nouns.ts"));
+const { words } = await server.ssrLoadModule(join(app, "../game/src/ui/design-system/kit/words.ts"));
+const { sharedWords } = await server.ssrLoadModule(join(app, "../../packages/types/src/words/table.ts"));
 await server.close();
 
 const devRelease = JSON.parse(readFileSync(join(app, "../../deploy/release/dev.json"), "utf8"));
@@ -167,14 +165,14 @@ test("summarizeRevenue keeps the public route's dollars and names each rail and 
       { key: "2026-12-03", label: "Dec 3", value: 499 },
     ],
     byRail: [
-      { key: "solana", label: FRAGMENTS_PAGE_WORDS.rails.solana, count: 1, cents: 499 },
-      { key: "starknet", label: FRAGMENTS_PAGE_WORDS.rails.starknet, count: 2, cents: 1_998 },
-      { key: "stripe", label: FRAGMENTS_PAGE_WORDS.rails.stripe, count: 1, cents: 999 },
+      { key: "solana", label: words.fragmentsPage.rails.solana, count: 1, cents: 499 },
+      { key: "starknet", label: words.fragmentsPage.rails.starknet, count: 2, cents: 1_998 },
+      { key: "stripe", label: words.fragmentsPage.rails.stripe, count: 1, cents: 999 },
     ],
     byItem: [
-      { key: "gift", label: SHOP_WORDS.giftsHeading, count: 1, cents: 999 },
-      { key: "pack", label: SHOP_WORDS.packsHeading, count: 1, cents: 499 },
-      { key: "seal", label: ANCIENT_SEAL, count: 1, cents: 999 },
+      { key: "gift", label: words.shop.giftsHeading, count: 1, cents: 999 },
+      { key: "pack", label: words.shop.packsHeading, count: 1, cents: 499 },
+      { key: "seal", label: sharedWords.ancientSeal, count: 1, cents: 999 },
     ],
   });
 });
@@ -192,6 +190,7 @@ test("loadDashboardData combines Herald, stats, accounts, profiles, and RPC with
     aspect_race: { finish_height: 10000, season_days: 50, heights: { 1: 200, 2: 0, 3: 0, 4: 0 } },
   };
   const owner = "0x57b9e20b749d8fa23967c0621bccd56ad781984f6620b08a25cda35acb4340";
+  const historyReads = [];
   const fetcher = async (url) => {
     if (url.endsWith("/games/1/stats")) {
       return {
@@ -200,6 +199,8 @@ test("loadDashboardData combines Herald, stats, accounts, profiles, and RPC with
           game_id: "1",
           players: 2,
           realms: 2,
+          tiles_explored: 17,
+          battles: 11,
           transactions: { total: 42, days: [{ day: "2026-11-24", transactions: 42 }] },
         }),
       };
@@ -225,14 +226,15 @@ test("loadDashboardData combines Herald, stats, accounts, profiles, and RPC with
     if (url.includes("/aspects/")) {
       return { ok: true, json: async () => ({ members: [] }) };
     }
-    if (url.includes("model=BattleEvent")) {
-      return { ok: true, json: async () => ({ total: 11, items: [] }) };
-    }
-    if (url.includes("story=ExplorationReward")) {
-      return { ok: true, json: async () => ({ total: 17, items: [] }) };
-    }
     if (url.includes("/history?")) {
-      return { ok: true, json: async () => ({ total: 5, items: [] }) };
+      historyReads.push(url);
+      const realm = (timestamp) => ({ value: { owner, timestamp: `0x${timestamp.toString(16)}` } });
+      return url.includes("&before=")
+        ? { ok: true, json: async () => ({ next_cursor: null, items: [realm(1_795_521_600)] }) }
+        : {
+            ok: true,
+            json: async () => ({ next_cursor: "9:0:1", items: [realm(1_795_608_000), realm(1_795_608_001)] }),
+          };
     }
     return { ok: true, json: async () => ({ result: { block_number: 501, transactions: ["0x1"] } }) };
   };
@@ -246,6 +248,18 @@ test("loadDashboardData combines Herald, stats, accounts, profiles, and RPC with
   assert.equal(result.playerActionsTotal, 42);
   assert.equal(result.battles, 11);
   assert.equal(result.tilesExplored, 17);
+  assert.equal(result.realmsCreatedTotal, 3);
+  assert.deepEqual(
+    result.realmsByUtcDay.map(({ key, value }) => [key, value]),
+    [
+      ["2026-11-24", 1],
+      ["2026-11-25", 2],
+    ],
+  );
+  assert.deepEqual(
+    historyReads.map((url) => new URL(url).searchParams.get("before")),
+    [null, "9:0:1"],
+  );
   assert.equal(result.actionsByUtcDay[0].value, 42);
   assert.equal(result.topGlory[0].displayName, "Nexonik");
   assert.deepEqual(result.revenue, summarizeRevenue(paidRevenue));

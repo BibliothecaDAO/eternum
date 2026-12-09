@@ -8,7 +8,7 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 import { aspects, catalogAspectId, type AspectId } from "@bibliothecadao/types";
 
-import { ASPECT_PAGE_WORDS, DAY_BANNER_WORDS, dayLeftCompact } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { dayClock } from "../hud/day-clock";
 
 export interface TriumphEntry {
@@ -40,7 +40,7 @@ export function readTriumphLiveState(
     return { ownAspect: null, todayIndex: null, activeOwn: [], allScheduled: [] };
   }
   const percents = triumphPercentsOf(raceRules);
-  const timeLeft = rules ? dayLeftCompact(dayClock(rules, now).secondsLeft) : undefined;
+  const timeLeft = rules ? words.dayLeftCompact(dayClock(rules, now).secondsLeft) : undefined;
   const homeAspectRow = home ? store.get("HomeAspect", { game_id: gameId, home: home.entity_id }) : undefined;
   const ownAspect = homeAspectRow ? catalogAspectId(homeAspectRow.aspect) : null;
   const activeOwn: TriumphEntry[] = [];
@@ -54,8 +54,8 @@ export function readTriumphLiveState(
       const entry: TriumphEntry = {
         aspectId,
         stage,
-        name: ASPECT_PAGE_WORDS.triumph[stage],
-        rule: DAY_BANNER_WORDS.triumphRule[stage](percents[stage]),
+        name: words.aspectPage.triumph[stage],
+        rule: words.dayBanner.triumphRule[stage](percents[stage]),
         dayIndex,
         timeLeft: dayIndex === day.index ? timeLeft : undefined,
       };

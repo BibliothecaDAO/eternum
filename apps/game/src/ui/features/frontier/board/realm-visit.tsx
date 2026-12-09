@@ -1,4 +1,4 @@
-import { UNKNOWN } from "@bibliothecadao/types";
+import { sharedWords } from "@bibliothecadao/types";
 import { useGame } from "@/hooks/context/game-context";
 import { useGoToStructure } from "@/hooks/helpers/use-navigate";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
@@ -88,7 +88,7 @@ export const useRealmVisitNavigation = (home: NativeRows["Structure"] | null) =>
 export const RealmVisitFoot = ({ home }: { home: NativeRows["Structure"] | null }) => {
   const visit = useRealmVisit();
   const visited = useVisitedRealm(visit);
-  const name = usePlayerDisplayName(visit?.player) ?? UNKNOWN;
+  const name = usePlayerDisplayName(visit?.player) ?? sharedWords.unknown;
   if (!visit) return null;
 
   return (
@@ -103,7 +103,7 @@ export const RealmVisitFoot = ({ home }: { home: NativeRows["Structure"] | null 
 };
 
 export const SpectatedPlayerChip = ({ player, onOpen }: { player: string | bigint; onOpen: () => void }) => {
-  const name = usePlayerDisplayName(player) ?? UNKNOWN;
+  const name = usePlayerDisplayName(player) ?? sharedWords.unknown;
   const aspect = usePlayerAspect(player);
   return (
     <HudPill

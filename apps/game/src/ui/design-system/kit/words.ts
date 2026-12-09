@@ -3,321 +3,6 @@
  * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
  * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
  */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
-/**
- * The client's phrases (the glossary, frontier-narrative-2026-10/glossary.html, ruled final 7 October 2026, and every
- * screen's words), each spelled once. A screen that needs one imports it from here; nothing else spells it. The rules
- * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
- */
 import { APP_HOST } from "../../../config/app-address";
 import type { ResolvedGameMode } from "../../../config/game-modes/resolved-mode";
 import {
@@ -330,6 +15,7 @@ import {
   type ShopRelayRefusal,
   type SocialProvider,
 } from "@realms-world/identity";
+import { LAYERSWAP_WALLET_FAMILIES, type LayerswapWalletFamily } from "@realms-world/chain";
 import type { NotificationKind, NotificationLevel } from "@bibliothecadao/notifications";
 import type { AttackRefusal, CombatMark } from "@bibliothecadao/eternum";
 import {
@@ -339,12 +25,9 @@ import {
   type ShopPackId,
 } from "@bibliothecadao/eternum/game-client";
 import {
-  ARMY_RELIC_KIND_NAMES,
+  sharedWords,
   aspectName,
   type AspectId,
-  FRAGMENT,
-  FRAGMENTS,
-  ANCIENT_SEAL,
   formatAmount,
   formatDollars,
   formatExact,
@@ -353,12 +36,13 @@ import {
   type TroopType,
   formatPercent,
   formatCount,
+  type PluralForms,
   formatShort,
   FRIEND_FRAGMENTS,
   FRIEND_GLORY,
   formatClockTime,
   formatDuration,
-  getRelicInfo,
+  relicName,
   ResourcesIds,
   formatCharge,
   formatRate,
@@ -369,10 +53,12 @@ import {
   asRanked,
   type RankedWords,
   type QuestUnit,
-  COMBAT_CLASS_WORDS,
   formatOrdinal,
-  UNKNOWN,
   validUnixSeconds,
+  DATE_LOCALE,
+  type Language,
+  LANGUAGE,
+  type Translation,
 } from "@bibliothecadao/types";
 
 /** A step on that scale, common (1) to legendary (5). */
@@ -380,15 +66,27 @@ export type Tier = 1 | 2 | 3 | 4 | 5;
 export type Rank = 0 | Tier;
 /** A tier by its numeral, Common I to Legendary V; untrained is 0. */
 export const tierNumeral = (tier: Rank): string => (tier === 0 ? "0" : rankNumeral(tier));
+const COUNT_WORDS = {
+  army: { one: "army", other: "armies" },
+  buildablePlot: { one: "buildable plot", other: "buildable plots" },
+  building: { one: "building", other: "buildings" },
+  exchange: { one: "exchange", other: "exchanges" },
+  good: { one: "good", other: "goods" },
+  player: { one: "player", other: "players" },
+  realm: { one: "Realm", other: "Realms" },
+} as const satisfies Record<string, PluralForms>;
+
+const UNTRAINED = "Untrained";
 
 export { type RankedWords, rankedText } from "@bibliothecadao/types";
 
-export const LEFT = "left";
-export const DAY = "Day";
+const LEFT = "left";
+const DAY = "Day";
+const BANE_BROKEN = "Broken";
 /** A day of the season against its last: "Day 10 of 14". */
-export const dayOfSeason = (day: string, lastDay: string) => `${DAY} ${day} of ${lastDay}`;
+const dayOfSeason = (day: string, lastDay: string) => `${DAY} ${day} of ${lastDay}`;
 /** When the season ends, as a local day and clock time: "Season ends 31 Oct 21:40". */
-export const seasonEnds = (moment: string) => `Season ends ${moment}`;
+const seasonEnds = (moment: string) => `Season ends ${moment}`;
 
 /**
  * The day's clock, written here once (live-qa-night-1 P3-8: the HUD said "Tomorrow lasts 1d" where Play said "24h"):
@@ -398,25 +96,25 @@ export const seasonEnds = (moment: string) => `Season ends ${moment}`;
  */
 export type ClockPhrase = { words: string; reading: string; readingFirst?: boolean };
 const dayLength = (seconds: number | undefined) => formatDuration(seconds, { days: false });
-export const dayEnds = (endsAt: number | undefined): ClockPhrase => ({
+const dayEnds = (endsAt: number | undefined): ClockPhrase => ({
   words: "Day ends",
   reading: formatClockTime(endsAt),
 });
-export const dayLeft = (secondsLeft: number | undefined): ClockPhrase => ({
+const dayLeft = (secondsLeft: number | undefined): ClockPhrase => ({
   words: LEFT,
   reading: dayLength(secondsLeft),
   readingFirst: true,
 });
-export const dayLeftCompact = (secondsLeft: number | undefined): string => dayLength(secondsLeft).split(" ")[0] ?? "";
-export const tomorrowLasts = (seconds: number | undefined): ClockPhrase => ({
+const dayLeftCompact = (secondsLeft: number | undefined): string => dayLength(secondsLeft).split(" ")[0] ?? "";
+const tomorrowLasts = (seconds: number | undefined): ClockPhrase => ({
   words: "Tomorrow lasts",
   reading: dayLength(seconds),
 });
-export const phraseText = ({ words, reading, readingFirst }: ClockPhrase): string =>
+const phraseText = ({ words, reading, readingFirst }: ClockPhrase): string =>
   readingFirst ? `${reading} ${words}` : `${words} ${reading}`;
 
 /** ClockChip's prefix words: a moment that begins something, or one that ends it. */
-export const CLOCK_WORDS = {
+const CLOCK_WORDS = {
   starts: "Starts",
   opens: "Opens",
   ends: "Ends",
@@ -428,7 +126,7 @@ export const CLOCK_WORDS = {
   /** Before the time left to a beginning: "Starts 16:30 · in 2h 4m". */
   in: "in",
 } as const;
-export const gameSpeed = (clockScale: number): string | undefined => (clockScale > 1 ? `${clockScale}×` : undefined);
+const gameSpeed = (clockScale: number): string | undefined => (clockScale > 1 ? `${clockScale}×` : undefined);
 export type CountdownParts = { days: string; hours: string; minutes: string; seconds: string };
 
 export const countdownParts = (remainingSeconds: number): CountdownParts => {
@@ -441,30 +139,30 @@ export const countdownParts = (remainingSeconds: number): CountdownParts => {
   return { days: pad(days), hours: pad(hours), minutes: pad(minutes), seconds: pad(seconds) };
 };
 
-const UTC_LONG_DAY_MONTH = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
-const UTC_LONG_DAY_MONTH_YEAR = new Intl.DateTimeFormat("en-GB", {
+const UTC_LONG_DAY_MONTH = new Intl.DateTimeFormat(DATE_LOCALE, { day: "numeric", month: "long", timeZone: "UTC" });
+const UTC_LONG_DAY_MONTH_YEAR = new Intl.DateTimeFormat(DATE_LOCALE, {
   day: "numeric",
   month: "long",
   year: "numeric",
   timeZone: "UTC",
 });
-const UTC_CLOCK = new Intl.DateTimeFormat("en-GB", {
+const UTC_CLOCK = new Intl.DateTimeFormat(DATE_LOCALE, {
   hour: "2-digit",
   minute: "2-digit",
   hourCycle: "h23",
   timeZone: "UTC",
 });
 
-export const formatUtcOpening = (unixSeconds: number | null | undefined, nowSeconds: number): string => {
+const formatUtcOpening = (unixSeconds: number | null | undefined, nowSeconds: number): string => {
   const valid = validUnixSeconds(unixSeconds);
-  if (valid === null) return UNKNOWN;
+  if (valid === null) return sharedWords.unknown;
   const date = new Date(valid * 1000);
   const sameYear = date.getUTCFullYear() === new Date(nowSeconds * 1000).getUTCFullYear();
   const day = (sameYear ? UTC_LONG_DAY_MONTH : UTC_LONG_DAY_MONTH_YEAR).format(date);
   return `${day}, ${UTC_CLOCK.format(date)} UTC`;
 };
 
-export const COUNTDOWN_WORDS = {
+const COUNTDOWN_WORDS = {
   title: "Season 1",
   opens: (date: string) => `Opens ${date}`,
   line: (aspectCount: number, days: number | null) =>
@@ -486,7 +184,7 @@ export const COUNTDOWN_WORDS = {
   create: "Create your Realm",
   free: "Free to play",
 } as const;
-export const PRESEASON_WORDS = {
+const PRESEASON_WORDS = {
   aspectTitle: "Season 1 Aspect",
   optionalLine: "Optional: choose your Season 1 Aspect now or later. You can change it any time until Season 1 opens.",
   joined: "Joined",
@@ -496,51 +194,56 @@ export const PRESEASON_WORDS = {
   playAs: (order: string) => `Play as ${order}`,
 } as const;
 /** The day-done card: "Day 12 done · Realm kept · Day 13 is open", and its one verb. */
-export const DAY_DONE = "complete";
-export const DAY_DONE_WORDS = {
+const DAY_DONE = "complete";
+const DAY_DONE_WORDS = {
   beginDay: (day: number) => `Begin ${DAY} ${formatExact(day)}`,
 } as const;
-export const CONTINUE = "Continue";
+const CONTINUE = "Continue";
 /** Past the day end's rolling mist, to its summary. */
-export const SKIP = "Skip";
-export const FULL_IN = "Full in";
+const SKIP = "Skip";
+const FULL_IN = "Full in";
 /** A production that never runs out, where its time left would stand. */
-export const NO_END = "no end";
+const NO_END = "no end";
 /** A store's line on its tooltip: "Wheat 1,771 of 6,000 · +5/min · Full in 14h". */
-export const OF = "of";
+const OF = "of";
 
-export const OFFLINE = "Offline";
-export const OFFLINE_BANNER = {
+const OFFLINE = "Offline";
+const RETRY = "Retry";
+const OFFLINE_BANNER = {
   connectionLost: "Connection lost",
   newVersion: "A new version of the game is out",
   reconnecting: "Reconnecting…",
-  retry: "Retry",
+  retry: RETRY,
 } as const;
-export const TRY_AGAIN = "Try again";
-export const LATER = "Later";
-export const CLOSE = "Close";
-export const NOT_NOW = "Not now";
-export const OK = "OK";
+const TRY_AGAIN = "Try again";
+const LATER = "Later";
+const CLOSE = "Close";
+const closeNamed = (name: string) => `Close ${name}`;
+const MAX = "Max";
+const BRAND = sharedWords.brand;
+const PLAYER = "Player";
+const NOT_NOW = "Not now";
+const OK = "OK";
 /** The safe choice on a confirm: the primary. */
-export const KEEP = "Keep";
+const KEEP = "Keep";
 
 /** The resources Frontier's stores hold, by the catalog's names: one casing, at a line's start or inside it. */
-export const ESSENCE = resourceName(ResourcesIds.Essence, false);
-export const LABOR = resourceName(ResourcesIds.Labor, false);
-export const WHEAT = resourceName(ResourcesIds.Wheat, false);
+const ESSENCE = resourceName(ResourcesIds.Essence, false);
+const LABOR = resourceName(ResourcesIds.Labor, false);
+const WHEAT = resourceName(ResourcesIds.Wheat, false);
 /** The realm's troops, as a store and an army's figure are named. */
-export const TROOPS = "Troops";
-export const STAMINA = "stamina";
-export const staminaReading = (current: number | undefined, max: number | undefined) =>
+const TROOPS = "Troops";
+const STAMINA = "stamina";
+const staminaReading = (current: number | undefined, max: number | undefined) =>
   `${formatExact(current)}/${formatExact(max)}`;
-export const staminaLabel = (current: number, max: number) => `${STAMINA_TITLE} ${staminaReading(current, max)}`;
+const staminaLabel = (current: number, max: number) => `${STAMINA_TITLE} ${staminaReading(current, max)}`;
 
 /** The HUD's tab for everything the player holds. */
-export const EMPIRE = "Empire";
+const EMPIRE = "Empire";
 /** The places: the nav's words. */
-export const REALM = "Realm";
+const REALM = "Realm";
 const COSMETICS_YOURS = "Yours";
-export const COSMETICS_WORDS = {
+const COSMETICS_WORDS = {
   title: "Cosmetics",
   families: { wonder: "Wonder", "season-1": "Season 1", devcon: "Devcon", base: "Base" },
   devcon: "Devcon",
@@ -583,11 +286,11 @@ export const COSMETICS_WORDS = {
   shortcutLine: (unlocked: number, total: number) => `${unlocked} of ${total} unlocked · change look & icon`,
   open: "Open",
 } as const;
-export const MAP_VIEW = "Map view";
-export const WORLD = "World";
+const MAP_VIEW = "Map view";
+const WORLD = "World";
 /** The realm's way home from its card's header: the map centred on it. */
-export const SHOW_MY_REALM = "Show my realm";
-export const REALM_CARD_WORDS = {
+const SHOW_MY_REALM = "Show my realm";
+const REALM_CARD_WORDS = {
   nextRank: "Next rank",
   needs: "Needs",
   stores: "Stores",
@@ -595,45 +298,53 @@ export const REALM_CARD_WORDS = {
   lordsReading: "loading wallet…",
   lordsUnread: "could not load wallet",
   noAnswer: "Failed",
+  catchUp: "Catch-up",
+  catchUpLine: (rank: string) => `Your realm gets ${rank} castle Labor, daily quest rewards, and storage.`,
 } as const;
-export const RESEARCH = "Research";
-export const CHAT = "Chat";
-export const MENU = "Menu";
-export const unreadChatMessages = (count: number) => `Unread chat messages: ${count}`;
-export const unreadFeedEvents = (count: number) => `Unread feed events: ${count}`;
+const RESEARCH = "Research";
+const CHAT = "Chat";
+const MENU = "Menu";
+const unreadChatMessages = (count: number) => `Unread chat messages: ${count}`;
+const unreadFeedEvents = (count: number) => `Unread feed events: ${count}`;
 
 /** The Menu's rows and its two buttons. */
-export const TODAY = "Today";
-export const TODAY_WORDS = {
+const TODAY = "Today";
+const YESTERDAY = "Yesterday";
+const TODAY_WORDS = {
   ends: (endsAt: number | undefined) => `Ends ${formatClockTime(endsAt)}`,
   yesterdaysRecap: "Yesterday's recap",
 } as const;
-export const PRODUCTION = "Production";
+const PRODUCTION = "Production";
+const MILITARY = "Military";
+const TRANSFER = "Transfer";
+const NO_HOLDING_MATCHES = "No holding matches.";
+const FIND_HOLDING = "Find a holding…";
 /** A store at its limit. */
-export const FULL = "Full";
+const FULL = "Full";
 /**
  * What the castle holds of a resource, and how much: its storage (owner, 26 October: "store its storage"). The one word
  * for it, on every card that says it.
  */
-export const STORAGE = "Storage";
+const STORAGE = "Storage";
 /** On a payout's Full mark: the storage took what it had room for. */
 /** A clear's payout over the store's room, on its chip: what goes past the limit is lost. */
-export const REST_DID_NOT_FIT = "Storage full: extra lost";
+const REST_DID_NOT_FIT = "Storage full: extra lost";
 /** The most troops one army takes, as a castle level sets it (owner, 26 October: "max army size you mean"). */
-export const MAX_ARMY_SIZE = "Max army size";
+const MAX_ARMY_SIZE = "Max army size";
 /** What a castle level gives, on its card: the one wording for each (owner, 26 October). */
-export const CASTLE_GIVES = {
+const ARMY_SLOTS = "Army slots";
+const CASTLE_GIVES = {
   plots: "Plots",
-  armySlots: "Army slots",
+  armySlots: ARMY_SLOTS,
   wheatStorage: `${WHEAT} ${STORAGE.toLowerCase()}`,
   laborStorage: `${LABOR} ${STORAGE.toLowerCase()}`,
   maxArmySize: MAX_ARMY_SIZE,
 } as const;
-export const SEASON = "Season";
+const SEASON = "Season";
 /** The season board's columns, by their heads; the two number columns' full names on the heads' tooltip. */
-export const RANK = "Rank";
-export const SITES = "Sites";
-export const SITES_CLEARED = "Sites cleared";
+const RANK = "Rank";
+const SITES = "Sites";
+const SITES_CLEARED = "Sites cleared";
 const DEEP = layerName(3);
 const heldCount = (count: number) => `${formatExact(count)} owned`;
 const timesADay = (count: number) => (count === 1 ? "once" : `${formatExact(count)} times`);
@@ -661,18 +372,18 @@ const SHOP_PACK_WORDS = {
   Rerolls10: `${SHOP_ITEM_WORDS.OathReroll.name} ×10`,
   FillRelics10: `${SHOP_ITEM_WORDS.FillRelics.name} ×10`,
 } as const satisfies Record<ShopPackId, string>;
-export const SEAL_CODE_WORDS = {
-  title: `Free ${ANCIENT_SEAL}?`,
+const SEAL_CODE_WORDS = {
+  title: `Free ${sharedWords.ancientSeal}?`,
   haveCode: "Have a code?",
-  line: `A code gives the ${ANCIENT_SEAL} or the ${SHOP_PACK_WORDS.Welcome}, or joins a friend's invite.`,
+  line: `A code gives the ${sharedWords.ancientSeal} or the ${SHOP_PACK_WORDS.Welcome}, or joins a friend's invite.`,
   label: "Your code",
   placeholder: `${PRINTED_CODE_LENGTH} letters and digits`,
   redeem: "Apply",
   redeeming: "Applying…",
-  held: `Your ${ANCIENT_SEAL} is held`,
+  held: `Your ${sharedWords.ancientSeal} is held`,
   heldLine: "Yours for one season: the first you enter.",
   boundLine: "Yours for this season.",
-  usedFor: (season: string) => `Your ${ANCIENT_SEAL} for ${season}`,
+  usedFor: (season: string) => `Your ${sharedWords.ancientSeal} for ${season}`,
   refused: {
     invalid_code: `A code is ${PRINTED_CODE_LENGTH} letters and digits.`,
     code_unavailable: "Code is used, expired, or invalid.",
@@ -686,8 +397,8 @@ export const SEAL_CODE_WORDS = {
   welcomePackGranted: `${SHOP_PACK_WORDS.Welcome} redeemed: it arrives in your season game.`,
 } as const;
 
-export const OATH_WAITING = "Oath ready: choose which army takes it";
-export const OATH_PICK = {
+const OATH_WAITING = "Oath ready: choose which army takes it";
+const OATH_PICK = {
   title: "Swear an Oath",
   replaceTitle: "Pick an Oath to replace",
   slotOf: (slot: number, slots: number, troops: string, troop: string) =>
@@ -696,22 +407,24 @@ export const OATH_PICK = {
   chosen: (oath: string) => `${oath}, chosen`,
   replace: (oath: string) => `Replace ${oath}`,
   another: "Choose another",
-  swap: "Swap",
-  swapFor: (oath: string, price: string) => `Swap ${oath} for ${price}`,
-  rerollItem: (held: number) => `Use ${SHOP_ITEM_WORDS.OathReroll.short} · ${heldCount(held)}`,
-  swapWithItem: (oath: string, held: number) =>
-    `Swap ${oath} using an ${SHOP_ITEM_WORDS.OathReroll.name} · ${heldCount(held)}`,
-  swapsPerSlot: "1 swap per slot",
-  swapsPerSlotShort: "1 / slot",
-  rerollsUsed: "Rerolls used",
+  reroll: "Reroll",
+  rerollFor: (oath: string, price: string) => `Reroll ${oath} for ${price}`,
+  rerollWithItem: (oath: string, held: number) =>
+    `Reroll ${oath} with 1 ${SHOP_ITEM_WORDS.OathReroll.name} · ${heldCount(held)}`,
+  rerollsHeld: (held: number) => heldCount(held),
+  rerollQuestion: (oath: string) => `Reroll ${oath} for a new Oath?`,
+  rerollPays: (price: string) => `Costs ${price}. Once per card.`,
+  rerollPaysItem: `Uses 1 ${SHOP_ITEM_WORDS.OathReroll.name}. Once per card.`,
+  replaceQuestion: (lost: string, sworn: string) => `Replace ${lost} with ${sworn}?`,
+  replaceLoses: (lost: string) => `You lose ${lost} permanently.`,
   fresh: "New",
   selected: "Selected",
   discard: "Discard",
   notChosen: "Could not choose Oath.",
   notRedrawn: "Could not reroll Oath.",
 } as const;
-export const SITE_OATH = { label: "Oath", rule: "Clearing it opens an Oath pick" } as const;
-export const SUPPLY_POST = {
+const SITE_OATH = { label: "Oath", rule: "Clearing it opens an Oath pick" } as const;
+const SUPPLY_POST = {
   title: "Supply Post",
   chip: "Post",
   open: "Post open",
@@ -721,15 +434,15 @@ export const SUPPLY_POST = {
   inRange: "Armies in range",
   beside: (count: number) => `${formatExact(count)} beside post`,
 } as const;
-export const SEASON_CLIMB = {
+const SEASON_CLIMB = {
   rule: "Ranked by sites cleared, then deepest depth",
   climb: "Clear sites with your armies to climb",
 } as const;
-export const LORDS_EARNED = "LORDS earned";
-export const SETTINGS = "Settings";
+const LORDS_EARNED = "LORDS earned";
+const SETTINGS = "Settings";
 /** Settings' row for the keys, and the list it opens in Settings' place. */
 /** The Build order panel: its name, and what it says when no realm has a step it can take now. */
-export const BUILD_ORDER_WORDS = {
+const BUILD_ORDER_WORDS = {
   levelUp: "Upgrade",
   create: "Create",
   upgradeTo: (level: string) => `Upgrade to ${level}`,
@@ -740,7 +453,7 @@ export const BUILD_ORDER_WORDS = {
   deploy: "Deploy",
   nothingNow: "Nothing to build now",
 } as const;
-export const EVENTS_WORDS = {
+const EVENTS_WORDS = {
   /** What Events and its Log say while the player's filter holds no story. */
   nothingYet: "Nothing here yet.",
   /** Frontier's one feed in its rail: the world's history, and lenses on it. */
@@ -756,8 +469,11 @@ export const EVENTS_WORDS = {
   feedAllTip: "Everything players do in the world",
   feedAspectTip: (aspect: string) => `Everything ${aspect} players do`,
   failed: "Could not load events.",
+  unread: "Unread events",
+  locationGone: "This event’s location is no longer available",
+  vs: "vs",
 } as const;
-export const SETTINGS_WORDS = {
+const SETTINGS_WORDS = {
   app: "App",
   shortcuts: "Keyboard shortcuts",
   show: "Show",
@@ -774,36 +490,35 @@ export const SETTINGS_WORDS = {
   reload: "Reload",
   leaveGame: "Leave game",
 } as const;
-export const EXIT = "Exit";
-export const SIGN_IN = "Sign in";
+const EXIT = "Exit";
+const SIGN_IN = "Sign in";
 
 /** An army's two ways across the map, and backing out of an order. */
-export const EXPLORE = "Explore";
-export const MOVE = "Move";
-export const CANCEL = "Cancel";
+const EXPLORE = "Explore";
+const MOVE = "Move";
+const CANCEL = "Cancel";
 /** A highlighted tile on its tooltip: ground not yet seen, and troops passed to another of the player's armies. */
-export const UNEXPLORED = "Unexplored";
+const UNEXPLORED = "Unexplored";
 /** A reveal that paid under a unit, in the day log: what was done, with no amount (findGain). */
 /** A good held whose weight the game has not given: its donkeys cannot be counted, so it cannot be sent. */
-export const WEIGHT_UNKNOWN = "Weight unknown: cannot be sent";
-export const TRANSFER_REFUSED = "The game refused it.";
+const WEIGHT_UNKNOWN = "Weight unknown: cannot be sent";
+const TRANSFER_REFUSED = "The game refused it.";
 /** A player whose name identity could not give: shown as a dash, named so for a screen reader, never the stand-in. */
-export const NAME_UNAVAILABLE = "Name unavailable";
+const NAME_UNAVAILABLE = "Name unavailable";
 /** A player whose name identity has not answered yet: an ellipsis, named so for a screen reader, never the stand-in. */
-export const NAME_WAITING = "Loading name";
-export const ACCOUNT_WAITING = "Loading account";
+const NAME_WAITING = "Loading name";
+const ACCOUNT_WAITING = "Loading account";
 
-export const needsHave = (need: string, noun: string, have: string) => `Needs ${need} ${noun}, have ${have}`;
-export const needsOverLimit = (need: string, noun: string, limit: string) =>
-  `Needs ${need} ${noun}, storage holds ${limit}`;
-export const inTime = (duration: string) => `in ${duration}`;
-export const NO_PRODUCTION = "no production";
+const needsHave = (need: string, noun: string, have: string) => `Needs ${need} ${noun}, have ${have}`;
+const needsOverLimit = (need: string, noun: string, limit: string) => `Needs ${need} ${noun}, storage holds ${limit}`;
+const inTime = (duration: string) => `in ${duration}`;
+const NO_PRODUCTION = "no production";
 /**
  * Every cost the HUD shows, the cost first and then what is held, as a newcomer reads it: "10 Labor (you have 1,574)".
  * Where a painting already names the resource (a cost chip) the noun is left out: "10 (you have 1,574)". The pair is
  * written as one (formatHeldAgainst), so a cost not yet held never reads as held.
  */
-export const costLine = (amount: number, held: number | undefined, resource?: ResourcesIds): string => {
+const costLine = (amount: number, held: number | undefined, resource?: ResourcesIds): string => {
   const noun = resource === undefined ? "" : ` ${resourceName(resource, false)}`;
   const pair = formatHeldAgainst(held, amount);
   const holding = held === undefined ? "" : ` (you have ${pair.held})`;
@@ -811,42 +526,42 @@ export const costLine = (amount: number, held: number | undefined, resource?: Re
 };
 
 /** What is held against what is needed, as a cost chip reads it: "9,640 / 15K", never an equal pair while short. */
-export const heldAgainstNeed = (held: number | undefined, need: number): string => {
+const heldAgainstNeed = (held: number | undefined, need: number): string => {
   const pair = formatHeldAgainst(held, need);
   return `${pair.held} / ${pair.need}`;
 };
 /** A training building already standing: a realm holds one of each. */
-export const ONE_A_REALM = "Built. Limit 1 per Realm.";
+const ONE_A_REALM = "Built. Limit 1 per Realm.";
 /** Why a price is above its first, on the arrow beside it, in one line and no sum: "Costs more with each one standing: 2". */
-export const priceRaised = (standing: string) => `Price rises per copy built: ${standing}`;
+const priceRaised = (standing: string) => `Price rises per copy built: ${standing}`;
 /** What a building does, in one line on its card's tooltip: "Wheat +5/min". */
-export const makes = (noun: string, rate: string) => `${noun} ${rate}`;
-export const storesMore = (share: string) => `${WHEAT} and ${LABOR.toLowerCase()} ${STORAGE.toLowerCase()} ${share}`;
-export const startsNewArmies = (attribute: string, tier: number): RankedWords => [
+const makes = (noun: string, rate: string) => `${noun} ${rate}`;
+const storesMore = (share: string) => `${WHEAT} and ${LABOR.toLowerCase()} ${STORAGE.toLowerCase()} ${share}`;
+const startsNewArmies = (attribute: string, tier: number): RankedWords => [
   `new armies start with ${attribute} `,
   { rank: tier },
 ];
 
 /** A map plate's words: a thing with no guard, the troops on their way to one. */
-export const UNDEFENDED = "Undefended";
-export const SLOT_ADD = "Add";
-export const SLOT_EMPTY = "Empty";
+const UNDEFENDED = "Undefended";
+const SLOT_ADD = "Add";
+const SLOT_EMPTY = "Empty";
 /**
  * A site as its map hover and its card both name it: its own name, then its kind ("Brimdeep Rift"); the kind alone
  * where it has no name. A kind that is its guard (a camp's Troll) is said once, as the guard, so it is left out here.
  */
-export const ownerAndAspect = (owner: string, aspect: string) => `${owner} · ${aspect}`;
-export const siteTitle = (place: string | undefined, kind: string, guard: string | undefined): string =>
+const ownerAndAspect = (owner: string, aspect: string) => `${owner} · ${aspect}`;
+const siteTitle = (place: string | undefined, kind: string, guard: string | undefined): string =>
   [place, kind === guard ? undefined : kind].filter(Boolean).join(" ");
-export const ARRIVING = "Arriving";
+const ARRIVING = "Arriving";
 /** A done site, and the chests the clears paid (screen-reader words; the screen shows Fl and Ch). */
-export const CHESTS = "Chests";
-export const SHRINE = "Shrine";
-export const WELL = "Well";
-export const USE = "Use";
-export const USING = "Using…";
-export const wellRefillShare = (percent: number): string => `${formatPercent(percent / 100)} max`;
-export const SITE_USE_WORDS = {
+const CHESTS = "Chests";
+const SHRINE = "Shrine";
+const WELL = "Well";
+const USE = "Use";
+const USING = "Using…";
+const wellRefillShare = (percent: number): string => `${formatPercent(percent / 100)} max`;
+const SITE_USE_WORDS = {
   verb: (site: string) => `${USE} ${site}`,
   shrineGives: "Swear an Oath",
   shrineRule: "Offers this army an Oath · disappears on use",
@@ -862,22 +577,32 @@ export const SITE_USE_WORDS = {
   armyAt: (tiles: number, nearest: boolean) =>
     `${tiles} ${tiles === 1 ? "tile" : "tiles"} away${nearest ? " · nearest" : ""}`,
 };
-export const SPIRE = "Spire";
+const SPIRE = "Spire";
+const SPIRE_LOOK_WORDS = {
+  look: "Look",
+  lookAt: (layer: string) => `Look at the ${layer}`,
+  lookBelow: (layer: string) => `Look below the ${layer}`,
+} as const;
+const SITE_CLEARED_WORDS = {
+  reward: "Clear reward",
+  cleared: (site: string) => `Cleared · ${site}`,
+} as const;
 const loreOf = (site: string) => `${site} lore`;
-export const ATTACK = "Attack";
-export const ATTACKING = "Attacking…";
+const ATTACK = "Attack";
+const ATTACKING = "Attacking…";
 /** On an army's step while the order it was given before is still in flight. */
-export const ON_ITS_WAY = "Sending…";
+const ON_ITS_WAY = "Sending…";
 /** The order bar while an army's order is in flight and a tile is tapped for it: that tile is its next order. */
-export const NEXT_ORDER = "Next order";
-export const AFTER_THIS_ONE = "After this one";
+const NEXT_ORDER = "Next order";
+const AFTER_THIS_ONE = "After this one";
 /** Why an attack cannot run, or what it costs, in one line under its button. */
-export const tooFarFrom = (site: string) => `Too far from the ${site}`;
+const tooFarFrom = (site: string) => `Too far from the ${site}`;
 /**
  * A site's fight card, read as its result will read (the owner's pick, 20 October 2026: "A for the fight"): what this
  * attack does to each side, what it comes to, and under Details the whole fight's figures.
  */
-export const FIGHT_WORDS = {
+const VERSUS = "VS";
+const FIGHT_WORDS = {
   armyLost: "Your army is lost",
   /** Under the loss, in the panel's place, before it closes: what to do next. */
   armyLostNext: "Your troops died in battle. Deploy a new army from your Realm.",
@@ -885,27 +610,54 @@ export const FIGHT_WORDS = {
   armyHolds: "Their army survives",
   defeated: "Defeated",
   withRefill: "With a Stamina Refill",
+  attackFailed: "The attack failed.",
+  staminaCost: (spent: bigint) => `${spent} stamina`,
+  oneAttackThenCooldown: (cost: string) => `One attack, then cooldown · ${cost}`,
+  outOfStaminaAfter: (exchanges: number) => `Out of stamina after ${formatCount(exchanges, COUNT_WORDS.exchange)}`,
+  exchangesFor: (exchanges: number, cost: string) => `${formatCount(exchanges, COUNT_WORDS.exchange)} · ${cost}`,
+  yourArmy: "Your army",
+  versus: (you: string, target: string) => `${you} vs ${target}`,
+  cooldown: (wait: string) => `Battle Cooldown: ${wait}`,
 } as const;
-export const FIGHT_RESULT = {
+const FIGHT_RESULT = {
   victory: "Victory",
   cleared: "cleared",
 } as const;
-export const fightLost = (lost: string, share: string) => `−${lost} · ${share}% lost`;
-export const NONE_LOST = "None lost";
+const fightLost = (lost: string, share: string) => `−${lost} · ${share}% lost`;
+const NONE_LOST = "None lost";
 
 /** Making something you own better: the castle a level, a building type a tier, an army an attribute tier. */
-export const UPGRADE = "Upgrade";
+const UPGRADE = "Upgrade";
+const REALM_LEVEL_WORDS = {
+  laborProduction: "Labor production",
+  settlementLevel: "Settlement level",
+  maxLevel: "Max level reached",
+  setupFailed: "Realm setup failed.",
+} as const;
+const WORLD_LOADING_WORDS = {
+  market: "Gathering Merchants",
+  structures: "Constructing Settlements",
+  hyperstructures: "Awakening Ancient Powers",
+  marketHistory: "Counting Gold",
+  leaderboard: "Ranking Players",
+} as const;
+const ERROR_SCREEN_WORDS = {
+  updateTitle: "Game update detected",
+  failedTitle: "Something went wrong",
+  reloadAssets: "Reload Latest Assets",
+  reloadGame: "Reload Game",
+} as const;
 
 /** The realm: its castle and levels, its buildings, and the row that counts a full realm's common buildings. */
-export const CASTLE = "Castle";
+const CASTLE = "Castle";
 /** The castle rows that unlock the three depths beyond the spire. */
-export const LAYER = "Layer";
+const LAYER = "Layer";
 
 /**
  * A realm's spire, its card's words: whose it is, the army it acts for, each depth's entry or why not, and what entering
  * commits that army to.
  */
-export const SPIRE_WORDS = {
+const SPIRE_WORDS = {
   title: SPIRE,
   lockedAt: (tier: Tier) => `${SPIRE} ${tierNumeral(tier)}`,
   enter: "Enter",
@@ -920,7 +672,7 @@ export const SPIRE_WORDS = {
   commits: (army: string, left: string) => `${army} stays until the day ends (${left})`,
 } as const;
 
-export const ATTACK_REFUSAL_WORDS = {
+const ATTACK_REFUSAL_WORDS = {
   "answer-oath-first": "Choose an Oath first",
   "game-not-started": "The season has not started",
   "game-ended": "The season has ended",
@@ -938,7 +690,7 @@ export const ATTACK_REFUSAL_WORDS = {
   "insufficient-stamina": "Not enough stamina",
 } as const satisfies Record<AttackRefusal, string>;
 
-export const DEEP_WORDS = {
+const DEEP_WORDS = {
   title: DEEP,
   gate: "Gate",
   fromGate: (hexes: number) => `${formatExact(hexes)} hexes from your gate`,
@@ -1046,28 +798,28 @@ export const DEEP_WORDS = {
   order: "Open site",
 } as const;
 /** The day's banner: today's quest, its count and reward, the bane or Triumph heading it, the Aspect's members. */
-export const QUEST_BONUS_HOLDERS = {
-  seal: ANCIENT_SEAL,
+const QUEST_BONUS_HOLDERS = {
+  seal: sharedWords.ancientSeal,
   wonder: `Wonder ${REALM}`,
   boost: SHOP_PACK_WORDS.Welcome,
   realm: REALM,
 } as const satisfies Record<QuestBonusSource, string>;
 
-export const DAY_BANNER_WORDS = {
+const DAY_BANNER_WORDS = {
   today: "Today",
   quest: "Quest",
   reading: "Loading today's quest…",
-  collect: "Collect",
-  collecting: "Collecting…",
-  collected: "Collected",
-  collectAgain: "Collect again",
+  claim: "Claim",
+  claiming: "Claiming…",
+  claimed: "Claimed",
+  claimTwice: "Claim 2×",
   count: (progress: number, target: number, unit: QuestUnit) =>
-    `${formatExact(progress)} of ${formatCount(target, unit.one, unit.many)}`,
+    `${formatExact(progress)} of ${formatCount(target, unit)}`,
   beastBane: (percent: number) => `Site guards have ${formatExact(percent)}% strength during the bane`,
   staminaBane: (percent: number) => `Stamina regen is ${formatExact(percent)}% during the bane`,
   productionBane: (percent: number) => `Realm production is ${formatExact(percent)}% during the bane`,
   fraction: (progress: number, target: number) => `${formatShort(progress)}/${formatShort(target)}`,
-  questTitle: (name: string) => `Daily Quest: ${name}`,
+  fractionFull: (progress: number, target: number) => `${formatExact(progress)}/${formatExact(target)}`,
   undrawnTitle: "Today's quest",
   undrawnPill: "On 1st transaction",
   undrawnTag: "1st tx",
@@ -1075,12 +827,12 @@ export const DAY_BANNER_WORDS = {
   bane: "Bane",
   worldBaneKicker: "World Bane",
   teamBaneKicker: "Team Bane",
-  worldBaneTitle: (name: string) => `World Bane: ${name}`,
-  teamBaneTitle: (caster: string) => `Bane from ${caster}`,
-  beastChip: (percent: number) => `${formatExact(percent)}% Guard strength`,
-  staminaChip: (percent: number) => `${formatExact(percent)}% Stamina regen`,
-  productionChip: (percent: number) => `${formatExact(percent)}% Production`,
-  heightChip: `${DEEP} height paused`,
+  worldBaneTitle: (name: string) => `Bane: ${name}`,
+  teamBaneTitle: (caster: string) => `${caster} Bane`,
+  beastChip: (percent: number) => `${formatPercent((percent - 100) / 100, { signed: true })} Guard power`,
+  staminaChip: (percent: number) => `${formatPercent((percent - 100) / 100, { signed: true })} Stamina`,
+  productionChip: (percent: number) => `${formatPercent((percent - 100) / 100, { signed: true })} Production`,
+  heightChip: `No ${DEEP} height`,
   heightBane: `Your Aspect's hyperstructure gains no height in the ${DEEP} while the bane lasts`,
   baneFigures: {
     production: "production",
@@ -1092,21 +844,19 @@ export const DAY_BANNER_WORDS = {
     percent === undefined
       ? `${name} bane: ${figure} paused until broken or ${end}`
       : `${name}: ${figure} ${formatExact(percent)}% until broken or ${end}`,
-  baneAspectProgress: (aspect: string, completed: number, required: number, left: string) =>
-    `${aspect} ${formatExact(completed)}/${formatExact(required)} · ${left}`,
-  baneLifted: "Bane lifted",
-  baneLiftedKicker: "Lifted",
-  yourPart: "Your part",
-  yourPartDone: "Your part done",
+  baneProgress: (completed: number, required: number) => `${formatExact(completed)}/${formatExact(required)}`,
+  baneProgressSpoken: (completed: number, required: number) => `${formatExact(completed)} of ${formatExact(required)}`,
+  baneLifted: BANE_BROKEN,
+  brokenTwice: `${BANE_BROKEN} · 2× reward`,
   twiceIfBroken: "2× reward if broken",
-  twiceUnlocked: "2× reward unlocked",
+  twiceTag: "2×",
   rewardAmount: (amount: number, resource: ResourcesIds) => `${formatAmount(amount)} ${resourceName(resource, false)}`,
   fragmentReward: ({ min, max }: { min: number; max: number }) =>
     min === max
-      ? `+${formatCount(max, FRAGMENT, FRAGMENTS)}`
+      ? `+${formatCount(max, sharedWords.fragments)}`
       : min > 0
-        ? `+${formatExact(min)}–${formatCount(max, FRAGMENT, FRAGMENTS)}`
-        : `Up to +${formatCount(max, FRAGMENT, FRAGMENTS)}`,
+        ? `+${formatExact(min)}–${formatCount(max, sharedWords.fragments)}`
+        : `Up to +${formatCount(max, sharedWords.fragments)}`,
   questBoost: (percent: number) => `+${formatExact(percent)}%`,
   questBoostFrom: (percent: number, source: keyof typeof QUEST_BONUS_HOLDERS) =>
     `+${formatExact(percent)}% from your ${QUEST_BONUS_HOLDERS[source]}`,
@@ -1117,13 +867,12 @@ export const DAY_BANNER_WORDS = {
         ? `+${formatExact(min)}–${formatExact(max)}`
         : `Up to +${formatExact(max)}`,
   questFragmentDrip: (drip: { min: number; max: number }) => `${DAY_BANNER_WORDS.fragmentReward(drip)} / quest`,
-  collectAnyway: "Collect anyway",
   storageOverflow: ({ labor, essence }: { labor: number; essence: number }) => {
     const lost = [
-      labor > 0 ? `${formatAmount(labor)} ${resourceName(ResourcesIds.Labor, false)}` : null,
-      essence > 0 ? `${formatAmount(essence)} ${resourceName(ResourcesIds.Essence, false)}` : null,
+      labor > 0 ? `${formatExact(labor)} ${resourceName(ResourcesIds.Labor, false)}` : null,
+      essence > 0 ? `${formatExact(essence)} ${resourceName(ResourcesIds.Essence, false)}` : null,
     ].filter((part): part is string => part !== null);
-    return `Storage full: ${lost.join(" and ")} will be lost`;
+    return `Storage full: lose ${lost.join(" and ")}`;
   },
   summary: (objective: string, progress: number, target: number, labor: number) =>
     `${objective} · ${formatExact(progress)} of ${formatExact(target)} · +${formatExact(labor)} ${LABOR}`,
@@ -1153,7 +902,7 @@ export interface OpeningRules {
 
 const ownAspectLabel = (aspect: AspectId | undefined): string => (aspect !== undefined ? aspectName(aspect) : "");
 
-export const OPENING_WORDS = {
+const OPENING_WORDS = {
   titles: {
     "season0-welcome": () => "Welcome Back",
     oath: () => "Swear an Oath",
@@ -1189,10 +938,10 @@ export const OPENING_WORDS = {
     spire: (rules: OpeningRules) =>
       `In the ${layerName(1)}, guards are ${formatExact(rules.spireDepthFactor)}x stronger and camps refill your armies.`,
     quest: () => "Each day brings one quest. Finish it for Labor and Essence.",
-    "daily-quest": () => "Today's quest is done. Collect its Labor and Essence reward.",
+    "daily-quest": () => "Today's quest is done. Claim its Labor and Essence reward.",
     essence: () => "Essence buys permanent upgrades and lore for your Realm.",
     shop: (rules: OpeningRules) =>
-      `Stamina returns ${formatRate(rules.staminaPerSecond)}. A full refill takes ${formatCount(rules.staminaRefillFragments, FRAGMENT, FRAGMENTS)}, or save for ${ANCIENT_SEAL}.`,
+      `Stamina returns ${formatRate(rules.staminaPerSecond)}. A full refill takes ${formatCount(rules.staminaRefillFragments, sharedWords.fragments)}, or save for ${sharedWords.ancientSeal}.`,
     relic: (rules: OpeningRules) =>
       `Relics last ${formatAmount(rules.relicMinutesPerTier)} minutes per tier. Each army carries ${ARMY_RELIC_SLOTS}.`,
     "well-lore": () => "Well lore is learned. Uncovered wells appear on the map.",
@@ -1207,13 +956,13 @@ export const OPENING_WORDS = {
   actions: {
     "season0-welcome": "Open Season to check the race.",
     oath: `Pick one Oath or ${OATH_PICK.discard.toLowerCase()}.`,
-    bane: `Open the ${DAY_BANNER_WORDS.bane} pill at the top.`,
+    bane: `Open the red ${DAY_BANNER_WORDS.bane} icon at the top.`,
     "day-end": "Your realm, research and Glory stay",
     deep: `Hold a ${DEEP} site or withdraw in time.`,
     aspects: "Open Season to check standings.",
     spire: "Clear camps to reinforce armies.",
     quest: `Press ${DAY_BANNER_WORDS.quest} at the top to see what it asks.`,
-    "daily-quest": "Press the quest chip to collect.",
+    "daily-quest": "Press the quest chip to claim.",
     essence: "Open Research to learn a node.",
     shop: "Open Shop or wait for stamina.",
     relic: "Open your army to inspect relic slots.",
@@ -1230,8 +979,8 @@ export const OPENING_WORDS = {
     deploy: { title: "Army deployed", line: `It stands on the ${layerName(0)}.` },
     explore: { title: "Mist revealed", line: "Sites and Essence await." },
     oath: { title: "Oath chosen", line: "Your army's choice is made." },
-    "daily-quest": { title: "Reward collected", line: "Labor and Essence added." },
-    quest: { title: "Quest started", line: "Finish it, then collect the reward." },
+    "daily-quest": { title: "Reward claimed", line: "Labor and Essence added." },
+    quest: { title: "Quest started", line: "Finish it, then claim the reward." },
     essence: { title: "Research opened", line: "Learn any node marked ready." },
     "day-end": { title: "Day end noted", line: "Tap the Day pill anytime for Today." },
     bane: { title: "Bane checked", line: "Help your Aspect break it today." },
@@ -1266,7 +1015,7 @@ export const OPENING_WORDS = {
   weekDay: (day: number, quest: string) => `Day ${formatExact(day)}: ${quest}`,
 } as const;
 /** The Aspect page (docs/plans/frontier-season-1.md, Aspects and the hyperstructure): the race, and the player's Aspect. */
-export const ASPECT_PAGE_WORDS = {
+const ASPECT_PAGE_WORDS = {
   race: "Hyperstructures",
   goToDeep: `Go to ${DEEP}`,
   deepOpensAt: (rule: string) => `${DEEP} opens at ${rule}`,
@@ -1278,7 +1027,7 @@ export const ASPECT_PAGE_WORDS = {
   triumph: { 1: "Clear Mist", 2: "Second Wind", 3: "Pale Moon", 4: "Spoils" },
   glory: "Glory",
 } as const;
-export const TRIUMPH_WORDS = {
+const TRIUMPH_WORDS = {
   activeToday: "Active today",
   activeChip: (name: string, left?: string) => (left ? `${name} · ${left}` : `${name} · Active today`),
   scheduledChip: (name: string) => `${name} · Tomorrow`,
@@ -1296,12 +1045,12 @@ export const TRIUMPH_WORDS = {
   baneBadge: (name: string, left?: string) => (left ? `${name} · ${left}` : name),
   statusLoading: "Loading status…",
 } as const;
-export const HUD_GLORY_WORDS = {
+const HUD_GLORY_WORDS = {
   tip: (glory: number) => DEEP_WORDS.glory(glory),
   earningTip: (glory: number, perMin: number) =>
     `${DEEP_WORDS.glory(glory)} · ${formatFigure(perMin, { signed: true })} ${ASPECT_PAGE_WORDS.glory}/m`,
 } as const;
-export const SEASON_BOARD_WORDS = {
+const SEASON_BOARD_WORDS = {
   title: `${COUNTDOWN_WORDS.title} Leaderboard`,
   phoneTitle: COUNTDOWN_WORDS.title,
   noRace: "No Season race in this world.",
@@ -1309,36 +1058,37 @@ export const SEASON_BOARD_WORDS = {
   place: (rank: number) => formatOrdinal(rank),
   altar: `${DEEP} Altar charge`,
   altarCharge: (charge: number, threshold: number) => `${formatExact(charge)} of ${formatExact(threshold)}`,
-  player: "Player",
+  player: PLAYER,
 } as const;
-export const RESEARCHING = "Researching…";
-export const BUILDING = "Building…";
-export const UPGRADING = "Upgrading…";
+const RESEARCHING = "Researching…";
+const BUILDING = "Building…";
+const UPGRADING = "Upgrading…";
 
 /** A standing building's figures on its panel, each named on its tooltip (the screen shows icons and numbers). */
-export const BUILDING_FIGURES = {
+const BUILDING_FIGURES = {
+  deleteFailed: "Could not delete the building.",
   eachMakes: (noun: string) => `${noun} each makes`,
   castleMakes: (noun: string) => `${noun} the castle makes`,
   /** How many of a type stand on the realm: "1 building", "6 buildings" (owner, 27 October: not "6 standing"). */
-  standing: (count: number) => formatCount(count, "building"),
+  standing: (count: number) => formatCount(count, COUNT_WORDS.building),
   startsAt: (attribute: string) => `${attribute} new armies start at`,
 } as const;
 
 /** A slider's two ends, each a button: the least and the most the player can choose. */
-export const MINIMUM = "Minimum";
-export const MAXIMUM = "Maximum";
+const MINIMUM = "Minimum";
+const MAXIMUM = "Maximum";
 
 /**
  * The stamina a new army starts on, which its army slot holds (the owner, 20 October 2026: "stamina is slot tied"):
  * full when the slot is fresh today, else the bar the slot's last army left. `bar` is "7/150".
  */
-export const startsOn = (army: string, bar: string, fresh: boolean) =>
+const startsOn = (army: string, bar: string, fresh: boolean) =>
   fresh ? `${army} starts full: ${bar} ${STAMINA}` : `${army} starts on ${bar} ${STAMINA}`;
 /**
  * The word over each kind of news on the map's banner. A game's end is its result in every mode (live-qa-night-2 B-6:
  * a Blitz, which has no ages, read "Age Result").
  */
-export const HEADLINE_EYEBROWS = {
+const HEADLINE_EYEBROWS = {
   "realm-fall": "War Report",
   "hyper-capture": "World Event",
   elimination: "War Report",
@@ -1346,7 +1096,21 @@ export const HEADLINE_EYEBROWS = {
   "five-min-warning": "Timer Warning",
   "t3-building": "Military Milestone",
 } as const;
-export const DEEP_CAPTURE_WORDS = {
+const HEADLINE_WORDS = {
+  aHyperstructure: "a hyperstructure",
+  aStructure: "a structure",
+  you: "you",
+  took: (structure: string) => ` took ${structure} from `,
+  hyperstructureSeized: "Hyperstructure seized",
+  realmCaptured: "Realm captured",
+  realmLost: "Realm lost",
+  realmFalls: "Realm falls",
+  aRealm: "A realm",
+  tierThreeTitle: "Tier 3 building raised",
+  tierThreeLine: (realm: string, building: string) => `${realm} has raised a Tier 3 ${building}`,
+  gameBegun: "The game has begun",
+} as const;
+const DEEP_CAPTURE_WORDS = {
   eyebrow: (aspect: string) => `${DEEP} Capture · ${aspect}`,
   siteLost: `${DEEP} Capture · Site Lost`,
   taken: (site: string) => `${site} taken`,
@@ -1355,27 +1119,35 @@ export const DEEP_CAPTURE_WORDS = {
   sentence: (line: string) => ` ${line}.`,
 };
 /** A field army about to be raised, before it has a number (the Military window's Deploy). */
-export const NEW_ARMY = "The new army";
+const NEW_ARMY = "The new army";
 
 /** Raise an army from troops at home; with none, the realm's Barracks trains them. */
-export const DEPLOY = "Deploy";
-export const NO_TROOPS_AT_HOME = "No troops at home";
+const DEPLOY = "Deploy";
+const NO_TROOPS_AT_HOME = "No troops at home";
 /** No troops at home while the realm's Barracks make the next: when it is home ("No troops at home · in 6m"). */
-export const noTroopsUntil = (wait: string) => `${NO_TROOPS_AT_HOME} · ${inTime(wait)}`;
+const noTroopsUntil = (wait: string) => `${NO_TROOPS_AT_HOME} · ${inTime(wait)}`;
 /** Every tile beside the realm holds something: a deploy has nowhere to step out. */
-export const NO_OPEN_TILE = "No open tile beside the realm";
+const NO_OPEN_TILE = "No open tile beside the realm";
 /** The wheat that caps a deploy below the troops at home: "Wheat for only 2,991 of 6,200 troops". */
-export const wheatForOnly = (troops: string, of: string) => `${WHEAT} for only ${troops} of ${of} troops`;
+const wheatForOnly = (troops: string, of: string) => `${WHEAT} for only ${troops} of ${of} troops`;
+const maxKeepsWheat = (wheat: string, explores: number) =>
+  `Max keeps ${wheat} ${WHEAT.toLowerCase()} for ${formatCount(explores, { one: "explore", other: "explores" })}`;
 /** Where wheat short for a deploy is made: the realm, where Farms are built. */
-export const GET_WHEAT = `Get ${WHEAT}`;
-export const DEPLOYING = "Deploying…";
-export const DEPLOY_WORDS = {
+const GET_WHEAT = `Get ${WHEAT}`;
+const DEPLOYING = "Deploying…";
+const DEPLOY_WORDS = {
   troopType: "Troop type",
   slot: "Slot",
   howMany: (troop: string) => `${troop} to deploy`,
   deployCount: (count: number) => `${DEPLOY} ${formatExact(count)}`,
+  deployFailed: "The army could not deploy.",
+  ofMost: (most: number, fit: boolean) => (fit ? `of ${formatExact(most)} that fit` : `of ${formatExact(most)}`),
+  stack: (troop: string, tier: number, held: string) => `${troop} T${tier}, ${held} held`,
+  noneHeld: "none",
+  createAttackArmy: "Create Attack Army",
+  createDefenseArmy: "Create Defense Army",
 } as const;
-export const COMBAT_MARK_WORDS = COMBAT_CLASS_WORDS satisfies Record<CombatMark, string>;
+const COMBAT_MARK_WORDS = sharedWords.combatClass satisfies Record<CombatMark, string>;
 const lessPercent = (cut: number) => formatPercent(cut / 100);
 const STRIKE_RULE_WORDS = {
   blade: `${COMBAT_MARK_WORDS.bow} strikes first`,
@@ -1410,16 +1182,16 @@ const troopLines = ({ mark, damageCut, guard, scout }: TroopTraits, figures: Tro
   if (guard) result.push(guardDeepLine(figures));
   return result;
 };
-export const TROOP_TRAIT_WORDS = {
+const TROOP_TRAIT_WORDS = {
   lines: troopLines,
   damageValue: reducedDamageLine,
   guardValue: guardDeepLine,
 } as const;
-export const BEAST_MARK_TIPS = {
+const BEAST_MARK_TIPS = {
   blade: `${COMBAT_MARK_WORDS.blade} · ${STRIKE_RULE_WORDS.blade}`,
   bow: `${COMBAT_MARK_WORDS.bow} · ${STRIKE_RULE_WORDS.bow}`,
 } as const satisfies Record<CombatMark, string>;
-export const ARMY_INSPECT_WORDS = {
+const ARMY_INSPECT_WORDS = {
   relation: {
     ally: "Ally",
     enemy: "Enemy",
@@ -1427,7 +1199,7 @@ export const ARMY_INSPECT_WORDS = {
   openOathSlot: "Open Oath slot",
 } as const;
 
-export const UNIT_DETAILS_WORDS = {
+const UNIT_DETAILS_WORDS = {
   role: {
     player: "Player unit",
     ownGuard: "Your guard",
@@ -1467,31 +1239,39 @@ export const UNIT_DETAILS_WORDS = {
   },
   inspectLabel: (name: string) => `${name}: unit details`,
 } as const;
-export const SIZE_ROW = { fewer: "One fewer", more: "One more", max: "Max" } as const;
-export const BUILD = "Build";
-export const BUILT = "Built";
-export const UNLOCKED = "Unlocked";
-export const BUILD_GROUPS = {
+const SIZE_ROW = { fewer: "One fewer", more: "One more", max: MAX } as const;
+const STEPPER_WORDS = {
+  fewer: (label: string) => `Fewer: ${label}`,
+  more: (label: string) => `More: ${label}`,
+} as const;
+const TRANSFER_ROW_WORDS = {
+  held: (amount: string) => `${amount} held`,
+  share: (name: string) => `${name}: share to send`,
+  total: (name: string) => `${name}: total to send`,
+} as const;
+const BUILD = "Build";
+const UNLOCKED = "Unlocked";
+const BUILD_GROUPS = {
   economy: "Economy",
   army: "Army",
   unique: "Unique",
 } as const;
-export const requiresRank = (rank: string) => `Unlocks at ${rank}`;
-export const ONE_PER_REALM_MARK = "1×";
-export const plotsUsed = (used: number, total: number) => `${used} / ${total} plots`;
-export const armiesHere = (count: number) => (count === 1 ? "1 army" : `${count} armies`);
-export const FREE = "Free";
+const requiresRank = (rank: string) => `Unlocks at ${rank}`;
+const ONE_PER_REALM_MARK = "1×";
+const plotsUsed = (used: number, total: number) => `${used} / ${total} plots`;
+const armiesHere = (count: number) => (count === 1 ? "1 army" : `${count} armies`);
+const FREE = "Free";
 
 /** Default army names: "Army" and its place. */
-export const ARMY = "Army";
+const ARMY = "Army";
 
 /** A phone's picked army, in its action row (owner, 22 October 2026: mobile direction A): its token opens its card. */
-export const PICKED_ARMY = {
+const PICKED_ARMY = {
   details: (army: string) => `${army}: details`,
 } as const;
 
 /** Troops between two of the realm's armies side by side (Frontier's Transfer troops, desktop and phone). */
-export const TRANSFER_TROOPS = {
+const TRANSFER_TROOPS = {
   title: "Transfer troops",
   waiting: "Loading army details…",
   merge: (army: string) => `Merge into ${army}`,
@@ -1519,7 +1299,7 @@ export const TRANSFER_TROOPS = {
   failed: "Could not move troops.",
 } as const;
 /** Troops raised from the realm's stock into its army beside it (the realm selected, the army right-clicked). */
-export const REINFORCE = {
+const REINFORCE = {
   verb: "Reinforce",
   verbAmount: (amount: string) => `Reinforce +${amount}`,
   title: (army: string) => `Reinforce ${army}`,
@@ -1528,21 +1308,21 @@ export const REINFORCE = {
   failed: "Could not reinforce army.",
 } as const;
 /** A realm's armies, as a list's name. */
-export const ARMIES = "Armies";
-export const ARMY_SLOT_WORDS = {
+const ARMIES = "Armies";
+const ARMY_SLOT_WORDS = {
   title: "All army slots",
   count: (active: number, allowed: number) => `${active}/${allowed}`,
   open: (slot: number) => `Slot ${slot} · Open`,
   unlocksAt: (slot: number, rank: string) => `Slot ${slot} unlocks at ${rank}`,
 } as const;
 /** The sources of a store's production, each with its combined rate. */
-export const MADE_BY = "Made by";
-export const STORE_MAKERS = {
+const MADE_BY = "Made by";
+const STORE_MAKERS = {
   buildings: (count: string, total: string) => `${count} · ${total}`,
   castle: (rate: string) => `${CASTLE} · ${rate}`,
 };
 
-export const ORDER_REFUSAL_WORDS = {
+const ORDER_REFUSAL_WORDS = {
   "off-limits": ATTACK_REFUSAL_WORDS["target-must-be-unowned"],
   "no-attack": ATTACK_REFUSAL_WORDS["no-attack"],
   allied: ATTACK_REFUSAL_WORDS.allied,
@@ -1552,21 +1332,21 @@ export const ORDER_REFUSAL_WORDS = {
 } as const;
 
 /** A day's count of tiles explored, on its total. */
-export const REVEALS = "Reveals";
+const REVEALS = "Reveals";
 /** How deep a realm went beyond the spire, I to III. */
 
 /** The player on any list. */
-export const YOU = "You";
+const YOU = "You";
 
 /** A finished game's Results: its panels and how its points were made, each kind on its row. */
-export const RESULT_WORDS = {
+const RESULT_WORDS = {
   sitesCleared: "Sites cleared",
   chests: "Chests",
   deepest: "Deepest",
   /** A finished game's map, opened as a spectator: how it ended, to scout. */
   endMap: "See the end map",
 } as const;
-export const RECAP_WORDS = {
+const RECAP_WORDS = {
   ofRealms: (field: string) => `of ${field} realms`,
   prize: "Prize",
   podium: "Podium",
@@ -1584,7 +1364,7 @@ export const RECAP_WORDS = {
     field: "The field",
     season: "The season",
   },
-  realmsCount: (count: number) => formatCount(count, "Realm"),
+  realmsCount: (count: number) => formatCount(count, COUNT_WORDS.realm),
   seasonDays: (days: number) => `${formatExact(days)} days`,
   tookTheSeason: "won the season",
   cards: "Your season cards",
@@ -1598,7 +1378,7 @@ export const RECAP_WORDS = {
  * takes none), then post, and paste it in. The two steps are numbered, and the hint says the order. The season's recap
  * and the Frontier day's card share the same steps.
  */
-export const SHARE_WORDS = {
+const SHARE_WORDS = {
   copy: "Copy image",
   copied: "Image copied",
   save: "Save image",
@@ -1615,7 +1395,7 @@ export const SHARE_WORDS = {
 } as const;
 
 /** A Frontier day's card, shared from the day-done card: the day, its fights in order, its totals and its rank. */
-export const DAY_SHARE_WORDS = {
+const DAY_SHARE_WORDS = {
   share: "Share your day",
   rank: "Season rank",
   /** The image's file, where it is saved rather than copied. */
@@ -1637,25 +1417,25 @@ const REFERRAL_PROGRAM = "Referral program";
 
 const YOUR_FRIENDS = "Your friends";
 
-export const REFERRALS_WORDS = {
+const REFERRALS_WORDS = {
   title: REFERRAL_PROGRAM,
   invite: "Invite friends",
   yourCode: "Your code",
   friendCode: "A friend's code",
-  reward: `+${formatExact(FRIEND_FRAGMENTS)} ${FRAGMENTS} for each friend who reaches ${formatExact(FRIEND_GLORY)} ${ASPECT_PAGE_WORDS.glory}`,
+  reward: `+${formatExact(FRIEND_FRAGMENTS)} ${sharedWords.fragments.other} for each friend who reaches ${formatExact(FRIEND_GLORY)} ${ASPECT_PAGE_WORDS.glory}`,
   startsIn: (aspect: string) => `Friends who open your link start in ${aspect}.`,
   picksAspect: "Friends who open your link pick their own Aspect.",
   friends: YOUR_FRIENDS,
   friendsCount: (count: number) => `${YOUR_FRIENDS} (${formatExact(count)})`,
   earned: (fragments: number, friends: number) =>
-    `${formatCount(fragments, FRAGMENT, FRAGMENTS)} from ${formatCount(friends, "friend")}`,
+    `${formatCount(fragments, sharedWords.fragments)} from ${formatCount(friends, { one: "friend", other: "friends" })}`,
   noFriends: "Friends who join with your link show up here.",
   unnamed: "A friend",
   glory: DEEP_WORDS.glory,
   states: {
     joined: "Joined",
     reached: `Reached ${formatExact(FRIEND_GLORY)} ${ASPECT_PAGE_WORDS.glory}`,
-    paid: `Paid you ${formatCount(FRIEND_FRAGMENTS, FRAGMENT, FRAGMENTS)}`,
+    paid: `Paid you ${formatCount(FRIEND_FRAGMENTS, sharedWords.fragments)}`,
   } satisfies Record<InvitedFriendState, string>,
   leader: "Leader rewards",
   band: (from: number, to: number, cents: number) =>
@@ -1663,16 +1443,17 @@ export const REFERRALS_WORDS = {
   counted: (friends: number, most: number) => `${formatExact(friends)} of ${formatExact(most)} friends counted`,
   bank: (earned: number, left: number) => `${formatDollars(earned)} earned · ${formatDollars(left)} left`,
   cashout: (currency: string) => `What is left when the season ends is paid to your payout wallet in ${currency}.`,
-  give: `Give ${FRAGMENTS}`,
-  giveTo: (name: string) => `Give ${name} ${FRAGMENTS}`,
+  give: `Give ${sharedWords.fragments.other}`,
+  giveTo: (name: string) => `Give ${name} ${sharedWords.fragments.other}`,
   bundle: (fragments: number, cents: number) => `${formatExact(fragments)} for ${formatDollars(cents)}`,
-  given: (fragments: number, name: string) => `Sent ${formatExact(fragments)} ${FRAGMENTS} to ${name}.`,
-  giveFailed: `Could not send the ${FRAGMENTS}. Try again.`,
-  sealCodes: `${ANCIENT_SEAL} codes to give`,
+  given: (fragments: number, name: string) =>
+    `Sent ${formatExact(fragments)} ${sharedWords.fragments.other} to ${name}.`,
+  giveFailed: `Could not send the ${sharedWords.fragments.other}. Try again.`,
+  sealCodes: `${sharedWords.ancientSeal} codes to give`,
 } as const;
 
 /** A shared link's landing: who shared which day, and the way into Frontier. */
-export const SHARED_LINK_WORDS = {
+const SHARED_LINK_WORDS = {
   /** Its title and pitch are the link's unfurl's too (@realms-world/identity's SHARED_MOMENT_WORDS), so both say one thing. */
   title: SHARED_MOMENT_WORDS.title,
   pitch: SHARED_MOMENT_WORDS.pitch,
@@ -1686,34 +1467,37 @@ export const SHARED_LINK_WORDS = {
   plays: (name: string | null, order: string) => `${sharerName(name)} plays ${order}.`,
 } as const;
 /** A season's end, told one of two ways (story): the mist lifted, or it grew too strong. */
-export const SEASON_ENDINGS = { lifted: "The mist lifted", strong: "The mist grew too strong" } as const;
+const SEASON_ENDINGS = { lifted: "The mist lifted", strong: "The mist grew too strong" } as const;
 
-export const SEASON_ERROR = "Season unavailable.";
+const SEASON_ERROR = "Season unavailable.";
 /** A day's totals the player's history cannot give: the read keeps only the newest stories, or did not answer. */
-export const DAY_TOTALS_UNKNOWN = "Day totals unavailable";
+const DAY_TOTALS_UNKNOWN = "Day totals unavailable";
 
 /** Looking at another realm, and stopping. */
-export const VISIT = "Visit";
-export const MINIMAP_WORDS = { show: "Show minimap", hide: "Hide minimap" } as const;
-export const LEAVE = "Leave";
+const VISIT = "Visit";
+const MINIMAP_WORDS = { show: "Show minimap", hide: "Hide minimap" } as const;
+const LEAVE = "Leave";
 
 /** Buying stamina points for LORDS. */
-export const REFILLING = "Refilling…";
-export const REFILL_FAILED = "Could not use stamina refill.";
+const REFILLING = "Refilling…";
+const REFILL_FAILED = "Could not use stamina refill.";
 
 const benefitDuration = (days: number | null): string =>
-  days === null ? "for the season" : formatCount(days, "day", "days");
+  days === null ? "all season" : formatCount(days, { one: "day", other: "days" });
 
-export const SHOP_WORDS = {
+const SHOP_PACKS = "Packs";
+const SHOP_GIFTS = "Gifts";
+
+const SHOP_WORDS = {
   title: "Shop",
-  fragments: (held: number) => `${FRAGMENTS} ${formatExact(held)}`,
+  fragments: (held: number) => `${sharedWords.fragments.other} ${formatExact(held)}`,
   packCount: (count: number) => `×${formatExact(count)}`,
   heldCount,
   oncePerSeason: "Once per season",
   youGet: "You get",
   opened: (name: string) => `${name} opened`,
-  sealYours: `The ${ANCIENT_SEAL} is yours`,
-  sealHolder: `${ANCIENT_SEAL} holder`,
+  sealYours: `The ${sharedWords.ancientSeal} is yours`,
+  sealHolder: `${sharedWords.ancientSeal} holder`,
   fragmentsAdded: "Fragments added",
   collect: "Collect",
   giftOf: (name: string) => `Gift: ${name}`,
@@ -1725,45 +1509,47 @@ export const SHOP_WORDS = {
   bestValue: "Best value",
   itemCount: (kind: ShopItemKind, count: number) => `${formatExact(count)} ${SHOP_ITEM_WORDS[kind].name}`,
   questBonus: (days: number | null) => `daily quest rewards · ${benefitDuration(days)}`,
-  questFragments: (days: number | null) => `${FRAGMENTS} per daily quest · ${benefitDuration(days)}`,
+  questFragments: (days: number | null) => `${sharedWords.fragments.other}/quest · ${benefitDuration(days)}`,
   benefit: (figure: string, label: string) => `${figure} ${label}`,
   aspectSkins: "Aspect skins",
-  packsHeading: "Packs",
-  giftsHeading: "Gifts",
-  fragmentsHeading: FRAGMENTS,
+  packsHeading: SHOP_PACKS,
+  giftsHeading: SHOP_GIFTS,
+  valuePacks: "Value packs",
+  tabs: { featured: "Featured", packs: SHOP_PACKS, gifts: SHOP_GIFTS },
+  fragmentsHeading: sharedWords.fragments.other,
   saveBadge: (percent: number) => `-${formatExact(percent)}%`,
   items: SHOP_ITEM_WORDS,
   packs: SHOP_PACK_WORDS,
   itemFailed: "Could not buy item.",
   itemBought: (kind: ShopItemKind) => `${SHOP_ITEM_WORDS[kind].name} bought`,
-  giftPass: `Gift ${ANCIENT_SEAL}`,
+  giftPass: `Gift ${sharedWords.ancientSeal}`,
   giftShort: "Gift",
   forMe: "For me",
   asGift: "As a gift",
-  payFragments: (fragments: number) => `Pay ${formatCount(fragments, FRAGMENT, FRAGMENTS)}`,
+  payFragments: (fragments: number) => `Pay ${formatCount(fragments, sharedWords.fragments)}`,
   gifting: "Creating…",
-  giftFailed: `Could not buy gift ${ANCIENT_SEAL}.`,
-  giftedCodesTitle: `Your ${ANCIENT_SEAL} gifts`,
+  giftFailed: `Could not buy gift ${sharedWords.ancientSeal}.`,
+  giftedCodesTitle: `Your ${sharedWords.ancientSeal} gifts`,
   giftCodeReady: "Ready",
   giftCodeUsed: "Used",
   copyCode: "Copy code",
   copyLink: "Share link",
   copied: "Copied",
   itemShort: (kind: ShopItemKind, held: number) => `${SHOP_ITEM_WORDS[kind].short} · ${heldCount(held)}`,
-  pass: ANCIENT_SEAL,
-  sealPaysNext: (days: number) => `${formatExact(days)} daily quests pay back ${ANCIENT_SEAL}`,
-  fragmentsOnly: `${FRAGMENTS} only`,
-  skinsIncluded: (count: number) => `All ${formatCount(count, "Aspect skin", "Aspect skins")}`,
+  pass: sharedWords.ancientSeal,
+  sealPaysNext: (days: number) => `${formatExact(days)} daily quests pay back ${sharedWords.ancientSeal}`,
+  fragmentsOnly: `${sharedWords.fragments.other} only`,
+  skinsIncluded: (count: number) => `All ${formatCount(count, { one: "Aspect skin", other: "Aspect skins" })}`,
   bonusHeld: (holder: string) => `Your ${holder} already gives the daily quest rewards bonus`,
   bonusRaised: (holder: string, from: number, to: number) =>
     `Your ${holder} gives +${formatExact(from)}% daily quest rewards. This raises it to +${formatExact(to)}%.`,
   getting: "Getting…",
-  passFailed: `Could not buy ${ANCIENT_SEAL}.`,
+  passFailed: `Could not buy ${sharedWords.ancientSeal}.`,
   short: (held: number, more: number, cents: number) =>
     `You have ${formatExact(held)}. Get ${formatExact(more)} more for ${formatDollars(cents)}.`,
   gameSupplies: "Game supplies",
   refused: {
-    seal_already_held: `You already hold the ${ANCIENT_SEAL} for this season.`,
+    seal_already_held: `You already hold the ${sharedWords.ancientSeal} for this season.`,
     pack_already_claimed: "You already bought this once-only pack.",
     already_credited: "This purchase was already delivered.",
     game_ended: "This season has already ended.",
@@ -1772,18 +1558,34 @@ export const SHOP_WORDS = {
   } satisfies Record<ShopRelayRefusal, string>,
 } as const;
 
-export const FRAGMENTS_PAGE_WORDS = {
-  title: `Get ${FRAGMENTS}`,
+const PAY_RAIL_NAMES = {
+  stripe: "Card",
+  starknet: "Starknet wallet",
+  evm: "Ethereum",
+  solana: "Solana",
+} as const;
+
+const WALLET_FAMILY_NAMES = { evm: "EVM", solana: "Solana" } as const satisfies Record<LayerswapWalletFamily, string>;
+
+const FRAGMENTS_PAGE_WORDS = {
+  title: `Get ${sharedWords.fragments.other}`,
   noWalletNote: "No wallet linked yet. Clicking Pay links a wallet once. Browsing and codes need no wallet.",
   walletPending: "Checking your wallet…",
-  webCheckoutOnly: `${FRAGMENTS} purchases are available on the web.`,
-  paymentMethodLabel: "Payment method",
-  rails: {
-    stripe: "Card / Apple Pay",
-    starknet: "Starknet",
-    evm: "Ethereum",
-    solana: "Solana",
+  webCheckoutOnly: `${sharedWords.fragments.other} purchases are available on the web.`,
+  paymentMethodLabel: "Pay with",
+  rails: PAY_RAIL_NAMES,
+  methods: {
+    stripe: PAY_RAIL_NAMES.stripe,
+    starknet: PAY_RAIL_NAMES.starknet,
+    wallet: "Another wallet",
   },
+  methodNotes: {
+    stripe: "Visa, Mastercard",
+    starknet: "Pay straight from Starknet",
+    wallet: LAYERSWAP_WALLET_FAMILIES.map((family) => WALLET_FAMILY_NAMES[family]).join(" & "),
+  },
+  connectWalletHeading: "Connect a wallet",
+  chooseWallet: "Choose wallet",
   stripeHeading: "Pay with card, Apple Pay, or Google Pay",
   stripeLoading: "Loading card checkout…",
   stripeUnavailable: "Card checkout could not load right now.",
@@ -1795,8 +1597,8 @@ export const FRAGMENTS_PAGE_WORDS = {
       : "Switch your wallet to Ethereum mainnet to continue.",
   evmPaymentShort: (symbol: string, needed: string, held: string) =>
     `Not enough ${symbol} in this wallet: ${needed} needed, ${held} held.`,
-  evmFeeShort: (needed: string, held: string) =>
-    `Not enough ETH for the network fee: up to ${needed} ETH needed, ${held} held.`,
+  evmFeeShort: (symbol: string, needed: string, held: string) =>
+    `Not enough ${symbol} for the network fee: up to ${needed} ${symbol} needed, ${held} held.`,
   checkoutFailed: {
     price: "Could not get a price.",
     form: "The card form did not load.",
@@ -1812,20 +1614,21 @@ export const FRAGMENTS_PAGE_WORDS = {
     `Confirming your payment: block ${formatExact(confirmations)} of ${formatExact(needed)}`,
   cancelCheckout: "Choose another amount",
   goBack: "Go back",
-  buyFragmentsInstead: `Buy ${FRAGMENTS} instead`,
-  directCheckoutHeading: "Direct checkout",
-  sealCardTitle: `The ${ANCIENT_SEAL}`,
-  closedTitle: `${FRAGMENTS} shop closed`,
-  closedLine: `${FRAGMENTS} purchases and spends are closed right now. You can still use an ${ANCIENT_SEAL} code below.`,
+  buyFragmentsInstead: `Buy ${sharedWords.fragments.other} instead`,
+  directCheckoutHeading: "Checkout",
+  sealCardTitle: `The ${sharedWords.ancientSeal}`,
+  closedTitle: `${sharedWords.fragments.other} shop closed`,
+  closedLine: `${sharedWords.fragments.other} purchases and spends are closed right now. You can still use an ${sharedWords.ancientSeal} code below.`,
   noLiveSeason: "No live Frontier season right now. Check back when the season opens.",
-  pack: (fragments: number) => formatCount(fragments, FRAGMENT, FRAGMENTS),
+  pack: (fragments: number) => formatCount(fragments, sharedWords.fragments),
   price: (cents: number) => formatDollars(cents),
   pay: (cents: number) => `Pay ${formatDollars(cents)}`,
   pricing: "Getting your price…",
   noPrice: "Price unavailable. Try again in a minute.",
-  dailyCap: `That is more ${FRAGMENTS} than one day allows.`,
-  delivering: `Sending your ${FRAGMENTS}…`,
+  dailyCap: `That is more ${sharedWords.fragments.other} than one day allows.`,
+  delivering: `Sending your ${sharedWords.fragments.other}…`,
   deliveringItem: "Delivering your purchase…",
+  safeToClose: "Safe to close: your purchase still arrives.",
   linkWallet: "Link a wallet to pay",
   payFrom: (wallet: string) => `Pay from your wallet ${wallet}`,
   tokenCost: (amount: number, symbol: string) => `≈ ${formatFigure(amount)} ${symbol}`,
@@ -1839,50 +1642,55 @@ export const FRAGMENTS_PAGE_WORDS = {
     refund_due: "This payment couldn't be delivered as bought, so it will be refunded.",
     quote_expired: "The price expired. Choose again.",
     quote_paid: "This price was already paid.",
-    transaction_used: `That payment already bought ${FRAGMENTS}.`,
+    transaction_used: `That payment already bought ${sharedWords.fragments.other}.`,
     unknown_quote: "This price expired. Choose again.",
+    swap_returned: "This payment did not go through. Anything sent goes back to your wallet.",
+    no_shop_outside_a_frontier_game: `You can only buy ${sharedWords.fragments.other} in the current season after you settle a ${REALM} there.`,
     ...SHOP_WORDS.refused,
   },
 } as const;
 
 /** LORDS leaving the game for the wallet linked to the account. */
-export const WITHDRAW = "Withdraw";
-export const SENDING = "Sending…";
-export const LINK_WALLET = "Link wallet";
+const WITHDRAW = "Withdraw";
+const SENDING = "Sending…";
+const LINK_WALLET = "Link wallet";
 /** Where an account with no linked wallet sees LORDS it is owed: the ledger pays a linked wallet only. */
-export const LINK_WALLET_FOR_LORDS = "Link a wallet to receive your LORDS";
+const LINK_WALLET_FOR_LORDS = "Link a wallet to receive your LORDS";
 /** The same once the season is over: unpaid LORDS lapse at the ledger's claim deadline and return to the treasury. */
-export const linkWalletBy = (deadline: string) => `Link a wallet by ${deadline} or these LORDS return to the treasury`;
-export const TRANSACTION = "Transaction";
-export const paidWhenResumed = (amount: string) => `Payouts paused: ${amount} waiting`;
-export const AUTOMATIC_LORDS_PAYOUT = "LORDS are paid out automatically at season end";
+const linkWalletBy = (deadline: string) => `Link a wallet by ${deadline} or these LORDS return to the treasury`;
+const TRANSACTION = "Transaction";
+const paidWhenResumed = (amount: string) => `Payouts paused: ${amount} waiting`;
+const AUTOMATIC_LORDS_PAYOUT = "LORDS are paid out automatically at season end";
 /** A withdrawal with no answer from the game: it may still apply, so it is never sent again on its own. */
-export const withdrawalUnknown = (amount: string) => `No answer yet for these ${amount}`;
+const withdrawalUnknown = (amount: string) => `No answer yet for these ${amount}`;
 
 /** The phone's own time zone: the server words a push's times by this clock. */
 export const deviceTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 /** The same ask on an iPhone in its browser, which sends push only to the installed app. */
-export const ADD_TO_HOME_SCREEN = "Add to Home Screen";
+const ADD_TO_HOME_SCREEN = "Add to Home Screen";
 /** The popup that asks for alerts (useAlertsPopup): what this device would get, then the tap. */
-export const ALERTS_POPUP = {
+const ALERTS_POPUP = {
   title: "Know when to come back",
   /** The kinds the asked level pushes, as Settings names them (kindsList). */
   brings: (kinds: readonly NotificationKind[]) => `A push for ${kindsList(kinds)}.`,
   install: "On an iPhone, alerts need Realms on your Home Screen first.",
   turnOn: "Turn on alerts",
 } as const;
-export const INVITE_POPUP_TITLE = `Earn ${FRAGMENTS} with friends`;
-export const REALM_NUMBER = "Realm number";
-export const YOUR_REALMS = "Your Realms";
+const NOTIFICATION_SAVE_FAILED = "Could not save notification preferences.";
+const NOTIFICATION_ATTENTION = "Background notifications need attention.";
+const INVITE_POPUP_TITLE = `Earn ${sharedWords.fragments.other} with friends`;
+const REALM_NUMBER = "Realm number";
+const YOUR_REALMS = "Your Realms";
 /** A held Realm as a pick or a row names it: its number, then its name where it has one ("711 · Ket ek Ëtläl"). */
-export const numberedRealm = (realmId: number, name: string | undefined) =>
-  name ? `${realmId} · ${name}` : String(realmId);
-export const NO_HELD_REALMS = "Your linked wallet holds no Realm";
-export const HELD_REALMS_UNREADABLE = "Could not load your Realms right now";
-export const INVALID_REALM_NUMBER = "Enter a Realm number from 1–8,000.";
+const numberedRealm = (realmId: number, name: string | undefined) => (name ? `${realmId} · ${name}` : String(realmId));
+const NO_HELD_REALMS = "Your linked wallet holds no Realm";
+const HELD_REALMS_UNREADABLE = "Could not load your Realms right now";
+const INVALID_REALM_NUMBER = "Enter a Realm number from 1–8,000.";
 /** The Realm step: its one job, the home the player founds, and what it offers to found it with. */
 const CREATE_YOUR_REALM = "Create your Realm";
-export const HOME_STEP_WORDS = {
+const HOME_STEP_WORDS = {
+  gameName: (gameId: number) => `Game ${gameId}`,
+  settleAnother: "Settle another realm",
   title: CREATE_YOUR_REALM,
   found: CREATE_YOUR_REALM,
   founding: "Creating your Realm…",
@@ -1892,7 +1700,7 @@ export const HOME_STEP_WORDS = {
   myRealmTab: (count: number) => `Use My Realm (${formatExact(count)})`,
   playFreeTab: "Play Free (Pick Any Aspect)",
   playFreeNote: (percent: number) =>
-    `Pick any Aspect & Order. No ${REALM} bonus, now or later; an ${ANCIENT_SEAL} gives +${formatExact(percent)}% daily quest rewards.`,
+    `Pick any Aspect & Order. No ${REALM} bonus, now or later; an ${sharedWords.ancientSeal} gives +${formatExact(percent)}% daily quest rewards.`,
   questBonus: (percent: number) => `+${formatExact(percent)}% daily quest rewards`,
   taken: "Taken",
   linkWallet: "Link the wallet that holds your Realms",
@@ -1903,28 +1711,28 @@ export const HOME_STEP_WORDS = {
   /** The strip's last tile: every choice, in a grid with search. */
   all: (count: number) => `All ${count}`,
   search: (count: number) => `Search ${count} Realms`,
-  count: (realms: number) => formatCount(realms, "Realm"),
+  count: (realms: number) => formatCount(realms, COUNT_WORDS.realm),
   selectedRealm: "Selected Realm",
-  pickForBonus: (realms: number) => `Pick one of your ${formatCount(realms, "Realm")} for its quest bonus.`,
-  orderDecidesAspect: (realms: number) => `Your Order decides your Aspect · ${formatCount(realms, "Realm")}`,
+  pickForBonus: (realms: number) => `Pick one of your ${formatCount(realms, COUNT_WORDS.realm)} for its quest bonus.`,
+  orderDecidesAspect: (realms: number) => `Your Order decides your Aspect · ${formatCount(realms, COUNT_WORDS.realm)}`,
   yourRealmsCount: (count: number) => `${YOUR_REALMS} (${formatExact(count)})`,
   filterAll: (count: number) => `All (${formatExact(count)})`,
   filterAspect: (name: string, count: number) => `${name} (${formatExact(count)})`,
   settlementNotOpen: "This game's settlement has not opened yet.",
 } as const;
 
-export const POOL_NOT_PUBLISHED = "Pool not published yet";
+const POOL_NOT_PUBLISHED = "Pool not published yet";
 /** The season's top prizes, as a podium names itself to assistive technology. */
-export const SEASON_PRIZES = "Season prizes";
+const SEASON_PRIZES = "Season prizes";
 /** A prize place no one holds: no player who cleared a site yet, or a winner the ledger fixed and has not paid yet. */
-export const PRIZE_UNHELD = { open: "Open", awarding: "Pending" } as const;
+const PRIZE_UNHELD = { open: "Open", awarding: "Pending" } as const;
 // The app's words outside a match (the shell's pages).
 
 /**
  * The app's words outside a match, each spelled once (words.html; the Frontier glossary stays the authority for game
  * words). A screen never types one of these itself: it names the constant.
  */
-export const WORDS = {
+const WORDS = {
   play: "Play",
   season: SEASON,
   shop: "Shop",
@@ -1956,9 +1764,9 @@ export const WORDS = {
 } as const;
 
 /** The desktop footer on the pages that scroll: its columns and their links. */
-export const FOOTER_WORDS = {
+const FOOTER_WORDS = {
   community: "Community",
-  realms: "Realms",
+  realms: BRAND,
   legal: "Legal",
   terms: "Terms of Service",
   privacy: "Privacy Policy",
@@ -1967,10 +1775,9 @@ export const FOOTER_WORDS = {
 } as const;
 
 /** Play: what is under way now, and each mode's next and finished games behind its switch. */
-export const PLAY_WORDS = {
+const PLAY_WORDS = {
   ended: "Ended",
   /** A season's players, counted by the one plural rule (formatCount): "1 player", "14 players". */
-  player: "player",
   finalTestnet: "Final testnet",
   rehearsal: "Rehearsal",
   rehearsalBadge: (speed: string) => `${speed} Rehearsal`,
@@ -1979,10 +1786,10 @@ export const PLAY_WORDS = {
 } as const;
 
 /** Frontier's pitch on the first visit's card. */
-export const PITCH = "A new land every day";
+const PITCH = "A new land every day";
 
 /** The sign-in providers, as their own brand names them: the sheet's buttons, its handoff step and You's sign-in row. */
-export const SIGN_IN_PROVIDER_NAMES = {
+const SIGN_IN_PROVIDER_NAMES = {
   google: "Google",
   apple: "Apple",
   discord: "Discord",
@@ -1990,7 +1797,7 @@ export const SIGN_IN_PROVIDER_NAMES = {
 } as const satisfies Record<SocialProvider, string>;
 
 /** The sign-in flow's words: its titles, its ways in and the steps on its buttons. */
-export const SIGN_IN_WORDS = {
+const SIGN_IN_WORDS = {
   enterHeading: "Enter the Frontier",
   enterSubtitle: "Free to play",
   /** A provider's button, in the wording Google's and Apple's brand rules allow. */
@@ -2001,6 +1808,7 @@ export const SIGN_IN_WORDS = {
   opening: (provider: SocialProvider) => `Opening ${SIGN_IN_PROVIDER_NAMES[provider]}…`,
   or: "or",
   email: "Email",
+  emailExample: "you@mail.com",
   sendCode: "Send code",
   sending: "Sending…",
   codeSent: "Code sent",
@@ -2027,13 +1835,13 @@ export const SIGN_IN_WORDS = {
   continueInBrowser: "Continue in browser",
 } as const;
 
-export const BLITZ_WORDS = {
+const BLITZ_WORDS = {
   preparing: "Preparing…",
 } as const;
 
 export const DESKTOP_APP_PLACES = ["play", "season", "cosmetics", "shop"] as const;
 export type DesktopAppPlace = (typeof DESKTOP_APP_PLACES)[number];
-export const DESKTOP_APP_PLACE_WORDS: Record<DesktopAppPlace, string> = {
+const DESKTOP_APP_PLACE_WORDS: Record<DesktopAppPlace, string> = {
   play: WORDS.play,
   season: WORDS.season,
   cosmetics: COSMETICS_WORDS.title,
@@ -2041,7 +1849,17 @@ export const DESKTOP_APP_PLACE_WORDS: Record<DesktopAppPlace, string> = {
 };
 
 /** A Blitz lobby's chat: its panel, its field and the lines that stand where a message cannot go. */
-export const CHAT_WORDS = {
+const PLAYERS_WORDS = {
+  title: "Players",
+  details: "Player details",
+  unknown: "Unknown player",
+  structures: "Structures",
+  none: "None.",
+  structuresOwned: "Structures owned",
+  noneFound: "No players found",
+  avatar: (name: string) => `${name} avatar`,
+} as const;
+const CHAT_WORDS = {
   historyUnavailable: "Chat history is unavailable. Try again.",
   chat: "Chat",
   message: "Message",
@@ -2090,12 +1908,21 @@ export const CHAT_WORDS = {
   online: "online",
   /** Where chat stands for a player not signed in: the chat strip's line, the app's Chat page and pane. */
   signInToChat: "Sign in to chat",
+  unavailable: "Chat unavailable",
+  unavailableLine: "Chat unavailable.",
+  loadingChat: "Loading chat…",
+  loadingOlder: "Loading older messages...",
+  typing: (count: number) => (count === 1 ? "Someone is typing" : `${count} people are typing`),
+  send: "Send",
+  mention: "Mention a player",
+  globalRoom: "Global",
+  gameRoom: "Game",
   /** The app's pane over a page: what closes it. */
   closeChat: "Close chat",
 } as const;
 
 /** The doorway into a match: its four steps and what holds it until the player acts. */
-export const DOORWAY_WORDS = {
+const DOORWAY_WORDS = {
   /** What each step of the track does while it runs, over the bar. */
   account: "Signing in",
   realm: "Preparing your realm",
@@ -2122,10 +1949,10 @@ export const DOORWAY_WORDS = {
   openRealm: "Open Realm",
 } as const;
 
-export const SEASON_WORDS = {
+const SEASON_WORDS = {
   views: "Season views",
-  aspectRoster: (members: number) => `Your Aspect's top players · ${formatExact(members)} members`,
-  aspectTopPlayers: (aspect: string, members: number) => `${aspect}'s top players · ${formatExact(members)} members`,
+  aspectRoster: (members: number) => `Your Aspect · ${formatCount(members, COUNT_WORDS.player)}`,
+  aspectPlayers: (aspect: string, members: number) => `${aspect} · ${formatCount(members, COUNT_WORDS.player)}`,
   aspectRosterEmpty: (aspect: string) => `No Realms in ${aspect} yet.`,
   sitesCleared: "sites cleared",
   share: "Share",
@@ -2138,14 +1965,14 @@ export const SEASON_WORDS = {
   playtest: "Playtest",
   allPlayers: "All",
   gloryLeaderboard: "Glory leaderboard",
-  globalTopPlayers: (members: number) => `Top players · ${formatExact(members)} members`,
+  globalRoster: (members: number) => `All Aspects · ${formatCount(members, COUNT_WORDS.player)}`,
   yourStanding: "Your standing",
   noRealmYet: "Create a Realm on Play to join an Aspect.",
-  stageMilestones: "Stage Triumphs",
+  stageLine: (triumphs: string, height: number) => `Stage Triumphs: ${triumphs} (${formatExact(height)}/stage)`,
   stageAtHeight: (height: number) => `${formatExact(height)} height`,
 } as const;
 
-export const PURCHASES_WORDS = {
+const PURCHASES_WORDS = {
   bought: "What you bought",
   credited: "Credited to your account",
   nothingBought: "Nothing bought yet.",
@@ -2156,7 +1983,7 @@ export const PURCHASES_WORDS = {
   day: (unixSeconds: number) => UTC_LONG_DAY_MONTH_YEAR.format(new Date(unixSeconds * 1000)),
 } as const;
 
-export const PROFILE_WORDS = {
+const PROFILE_WORDS = {
   settings: "Settings",
   overviewTab: "Profile",
   overviewShort: "Profile",
@@ -2192,6 +2019,14 @@ export const PROFILE_WORDS = {
   /** A device the account knows but that has no name yet. */
   device: (lastFour: string) => `Device ${lastFour}`,
   deviceRemoved: "This device was removed",
+  deviceRemovedLine: "This device was removed.",
+  signingOut: "Signing out…",
+  signInAgain: "Sign in again",
+  chooseUsername: "Choose a username",
+  changeUsername: "Change username",
+  username: "Username",
+  save: "Save",
+  renameFailed: "Could not change the username",
   blocked: "Blocked",
   blockedLine: "Alerts are blocked in this browser",
   install: "Install",
@@ -2201,7 +2036,7 @@ export const PROFILE_WORDS = {
  * Deleting a Realms account (apps/realms/server/account-deletion.ts): what goes and what stays, read by Settings'
  * Delete account and by the public page that explains it, so both say the same.
  */
-export const ACCOUNT_DELETION_WORDS = {
+const ACCOUNT_DELETION_WORDS = {
   title: "Delete account",
   page: "Delete your account",
   intro: "Deleting your Realms account is permanent and happens at once. It cannot be undone.",
@@ -2237,7 +2072,7 @@ export const ACCOUNT_DELETION_WORDS = {
  * The payout wallet: where withdrawals are paid and what pays a Blitz entry; a Blitz prize goes to the wallet a seat was
  * drawn with. Also the wallets an account links, and Ready for a player with none.
  */
-export const WALLET_WORDS = {
+const WALLET_WORDS = {
   receive: "Receive",
   holdings: "Holdings",
   convert: "Convert",
@@ -2252,9 +2087,9 @@ export const WALLET_WORDS = {
   stepWallet: "Wallet",
   stepCode: "Email code",
   haveOne: "I have a wallet",
-  haveOneLine: "Ready · Braavos · Controller",
   ready: "Ready",
   braavos: "Braavos",
+  bramble: "Bramble",
   controller: "Controller",
   extension: "extension",
   byEmail: "email wallet",
@@ -2275,7 +2110,7 @@ export const WALLET_WORDS = {
   notAnAddress: "Not a Starknet address",
   ownAddress: "This is your Realms wallet's own address. Send to another wallet.",
   notAnAmount: "Enter an amount up to what your wallet holds",
-  sendMax: "Max",
+  sendMax: MAX,
   /** A default wallet's network fee, paid in LORDS: about what it takes, and the most it may (the rest comes back). */
   networkFee: (about: string, most: string) => `Network fee about ${about} LORDS, at most ${most}`,
   feeSponsored: "No network fee: Realms pays it",
@@ -2315,7 +2150,7 @@ export const WALLET_WORDS = {
 } as const;
 
 /** What every value screen shares: a fee the payout wallet cannot pay yet. */
-export const VALUE_WORDS = {
+const VALUE_WORDS = {
   confirming: "Confirming…",
   /** A send whose answer was lost: it may still land, and nothing new is sent until the chain says. */
   onItsWay: "Last transfer pending: waiting for confirmation.",
@@ -2330,7 +2165,7 @@ export const VALUE_WORDS = {
 } as const;
 
 /** After a paid Blitz: the rating's change and the chest the result minted. */
-export const REWARD_WORDS = {
+const REWARD_WORDS = {
   unreadable: "Could not load this game's reward.",
   rating: "Blitz rating",
   chest: "Chest",
@@ -2360,7 +2195,7 @@ export const REWARD_WORDS = {
   noLords: "No LORDS now",
 } as const;
 
-export const SEASON_REWARD_WORDS = {
+const SEASON_REWARD_WORDS = {
   title: (lords: string) => `You earned ${lords} LORDS`,
   endedEyebrow: (season: string, aspect: string) => `${season} ended · ${aspect}`,
   gloryReward: "Glory reward",
@@ -2387,10 +2222,10 @@ export const SEASON_REWARD_WORDS = {
 } as const;
 
 /** The three alert levels (ruled). */
-export const LEVEL_WORDS = { off: "Off", important: "Important", all: "All" } as const;
+const LEVEL_WORDS = { off: "Off", important: "Important", all: "All" } as const;
 
 /** Each kind of alert as Settings names it in a level's line. */
-export const NOTIFICATION_KIND_WORDS = {
+const NOTIFICATION_KIND_WORDS = {
   "day-open": "each day's opening",
   "army-rested": "rested armies",
   "site-vulnerable": `${DEEP} sites you can take`,
@@ -2411,7 +2246,7 @@ const kindsList = (kinds: readonly NotificationKind[]): string => {
  * What a level brings, in one line under the levels: the kinds it carries beyond the level below it, as the kinds table
  * gives them ("Important, plus deliveries, …").
  */
-export const levelLine = (kinds: readonly NotificationKind[], below: NotificationLevel | null): string => {
+const levelLine = (kinds: readonly NotificationKind[], below: NotificationLevel | null): string => {
   if (kinds.length === 0) return "No alerts";
   const list = kindsList(kinds);
   return below === null || below === "off"
@@ -2420,7 +2255,7 @@ export const levelLine = (kinds: readonly NotificationKind[], below: Notificatio
 };
 
 /** Invite a friend to the player's Aspect (U13): the panel, its two ways to post the link, and what can go wrong. */
-export const INVITE_WORDS = {
+const INVITE_WORDS = {
   line: (aspect: string | null) => (aspect ? `Join me in ${aspect} in Frontier.` : "Join me in Frontier."),
   post: "Post on X",
   copy: "Copy link",
@@ -2431,7 +2266,7 @@ export const INVITE_WORDS = {
 } as const;
 
 /** What's new: its patch notes, and the legal pages' date. */
-export const NEWS_WORDS = {
+const NEWS_WORDS = {
   updated: "Updated",
   /** A release's first section: what changed in every mode. */
   allModes: "All modes",
@@ -2439,15 +2274,19 @@ export const NEWS_WORDS = {
   kinds: { highlight: "Highlights", new: "New", balance: "Balance", fix: "Fixes" },
   /** The link from the patch notes to the game's full rules, on the docs site. */
   fullRules: "Full rules",
-  readAll: "Read the full note",
-  seasonPlayers: (players: number, season: string) => `${formatCount(players, "player")} in ${season}`,
+  olderUpdate: "Older update",
+  latest: "Latest",
+  latestUpdate: "Latest update",
+  seasonPlayers: (players: number, season: string) => `${formatCount(players, COUNT_WORDS.player)} in ${season}`,
   thanks: (fragments: number, pack: string) =>
-    `Thank you: ${formatCount(fragments, FRAGMENT, FRAGMENTS)} and ${formatCount(1, pack)} are yours`,
+    `Thank you: ${formatCount(fragments, sharedWords.fragments)} and ${formatCount(1, { other: pack })} are yours`,
   newest: (title: string, day: string) => `${title} · ${day}`,
 } as const;
 
 /** The app's own states: install, update, offline, a page that does not exist. */
-export const APP_STATE_WORDS = {
+const APP_STATE_WORDS = {
+  tabs: "Tabs",
+  somethingOfYours: "Something of yours",
   install: "Install",
   updateReady: "Update ready",
   update: "Update",
@@ -2462,7 +2301,7 @@ export const APP_STATE_WORDS = {
   addToDock: "Add to Dock",
 } as const;
 
-export const REOPENED_WORDS = {
+const REOPENED_WORDS = {
   "new-version": "Reloaded to load a new game update",
   "gpu-lost": "Reloaded after graphics device reset",
   "browser-discarded": "Reopened after your browser paused this tab",
@@ -2474,7 +2313,7 @@ export const REOPENED_WORDS = {
 export const getArmyFoodRequirementLabel = (resolvedWorldMode: ResolvedGameMode): "food" | "wheat" =>
   resolvedWorldMode === "blitz" ? "wheat" : "food";
 
-export const formatArmyFoodRequirement = ({
+const formatArmyFoodRequirement = ({
   missingWheat,
   missingFish,
   wheatLabel,
@@ -2527,7 +2366,7 @@ const getArmyFoodRequirementWarning = ({
   };
 };
 
-export const getArmyMovementFoodRequirementWarnings = ({
+const getArmyMovementFoodRequirementWarnings = ({
   travelFoodCosts,
   exploreFoodCosts,
   food,
@@ -2550,7 +2389,7 @@ export const getArmyMovementFoodRequirementWarnings = ({
   };
 };
 
-export const getArmyStaminaRequirementWarnings = ({
+const getArmyStaminaRequirementWarnings = ({
   currentStamina,
   minTravelStamina,
   minExploreStamina,
@@ -2563,7 +2402,7 @@ export const getArmyStaminaRequirementWarnings = ({
   hasExploreStaminaWarning: currentStamina < minExploreStamina,
 });
 
-export const getArmyReadinessTitle = ({
+const getArmyReadinessTitle = ({
   hasTravelStaminaWarning,
   hasExploreStaminaWarning,
   hasTravelFoodWarning,
@@ -2585,7 +2424,7 @@ export const getArmyReadinessTitle = ({
 };
 
 /** Tooltip for a movement-blocked stamina bar; null when travel is possible. */
-export const formatTravelBlockedSummary = ({
+const formatTravelBlockedSummary = ({
   staminaBlocked,
   minTravelStamina,
   missingWheat,
@@ -2609,7 +2448,7 @@ export const formatTravelBlockedSummary = ({
 };
 
 /** The visible reason food keeps an army still: what one step costs it (a charge) and what its realm holds. */
-export const formatFoodBlock = (block: {
+const formatFoodBlock = (block: {
   action: "travel" | "explore";
   perStep: ArmyFoodRequirement;
   food: ArmyFoodBalance;
@@ -2637,26 +2476,24 @@ export const formatFoodBlock = (block: {
 // Relics.
 
 /** "Damage Relic I" reads "Damage I": the word "Relic" is the chip's shape already. */
-export const relicShortName = (relicId: ResourcesIds): string => {
-  const relic = getRelicInfo(relicId);
-  if (!relic) throw new Error(`Resource ${relicId} is not a relic`);
-  return relic.name.replace(" Relic", "");
+const relicShortName = (relicId: ResourcesIds): string => {
+  return relicName(relicId).replace(" Relic", "");
 };
 
 // A realm's automation.
 
 /** An automation preset's line on hover: "Smart: Production runs itself, spread across the realm's buildings." */
-export const presetLine = ({ label, description }: { label: string; description: string }): string =>
+const presetLine = ({ label, description }: { label: string; description: string }): string =>
   `${label}: ${description}`;
 
 /**
  * Automation with nothing to run: a realm whose only producers are farms and workers' huts holds no row, since Wheat and
  * Labor produce on their own, so the line says that rather than that the realm produces nothing.
  */
-export const NOTHING_TO_AUTOMATE = "Nothing to automate yet";
+const NOTHING_TO_AUTOMATE = "Nothing to automate yet";
 
 /** Why the realm's automation cannot be changed now; null when it can. */
-export const automationRefusal = (ordersAllowed: boolean, hydrated: boolean): string | null => {
+const automationRefusal = (ordersAllowed: boolean, hydrated: boolean): string | null => {
   if (!ordersAllowed) return "Only the realm's player can change this";
   if (!hydrated) return "Loading automation…";
   return null;
@@ -2672,7 +2509,7 @@ function figureStep(from: RankedWords | string, to: RankedWords | string): Ranke
 
 const FIGURE_STEP_MARK = "→";
 
-export const figureStepPieces = (from: string, to: string): [string, string] => [from, `${FIGURE_STEP_MARK} ${to}`];
+const figureStepPieces = (from: string, to: string): [string, string] => [from, `${FIGURE_STEP_MARK} ${to}`];
 
 /**
  * The castle's tree, read as a tree (the owner's pick, 20 October: "Branches"): its branches, how each node stands,
@@ -2686,7 +2523,8 @@ const RESEARCH_STATES = {
   locked: "Locked",
 } as const;
 
-export const RESEARCH_TREE = {
+const RESEARCH_TREE = {
+  sendFailed: "The research could not be sent.",
   /** Said while the realm's knowledge, balances, prices or board rules have not all arrived. */
   onItsWay: "Loading research…",
   branchColumn: "Branch",
@@ -2765,7 +2603,7 @@ export const RESEARCH_TREE = {
 } as const;
 
 /** Deleting the picked army, for good. */
-export const ARMY_MANAGEMENT = {
+const ARMY_MANAGEMENT = {
   remove: "Delete",
   deleteArmy: "Delete army",
   deleting: "Deleting…",
@@ -2775,43 +2613,92 @@ export const ARMY_MANAGEMENT = {
   noTroopsAvailable: (troop: string) => `No ${troop} available.`,
 } as const;
 
-export const ORDER_BUSY = "Previous order still pending";
+const ORDER_BUSY = "Previous order still pending";
+const ORDER_NOT_SENT = "The order was not sent.";
+const ORDER_OUT_OF_REACH = "This order is out of reach now";
+const ATTACK_NOT_SENT = "The attack could not be sent.";
 
-export const GUARD_WORDS = {
+const GUARD_WORDS = {
+  guardStamina: (stamina: string) => `Guard ${stamina}`,
   remove: "Remove guard",
   removing: "Removing…",
   confirmRemove: (slot: number) => `Remove guard in slot ${slot}?`,
   removeFailed: "Could not remove guard",
   rebuilding: "This slot was defeated and is still rebuilding",
+  lostForGood: "All its troops are permanently lost.",
+  slotTitle: (slot: number) => `Defense Slot ${slot}`,
+  slotRebuilding: (slot: number) => `Defense Slot ${slot} is rebuilding`,
+  slotEmpty: (slot: number) => `Defense Slot ${slot} is empty`,
 } as const;
 
-export const QUICK_ATTACK_WORDS = {
+const QUICK_ATTACK_WORDS = {
   loadingInfo: "Loading enemy info…",
   takeUnopposed: "No defenders: take it",
   guardSurvivors: "Guard with survivors",
   take: "Take",
   attack: "Attack",
+  close: "Close attack preview",
+  noTarget: "No target detected.",
+  yourForces: "Your forces",
+  activeGuard: "Active guard",
+  defenders: "Defenders",
+  postFight: "Post Fight",
+  active: "Active",
+  certainLoss: "Certain loss at any roll",
+  details: "Details",
 } as const;
 
-export const BATTLE_OUTCOME_WORDS = {
+const BATTLE_OUTCOME_WORDS = {
   Victory: "Victory: the enemy was defeated",
   Defeat: "Defeat: your force was defeated",
   Draw: "Both armies survive: no decisive result",
 } as const;
 
-export const VILLAGE_INFO_TITLE = "Village info";
+const VILLAGE_INFO_TITLE = "Village info";
 
-export const ARRIVAL_AUTOMATION_WORDS = {
+const ARRIVAL_AUTOMATION_WORDS = {
   paused: (reason: string) => `Automatic arrivals paused: ${reason}`,
   failed: "Automatic arrival failed",
   unavailable: "Automatic arrivals are unavailable.",
 } as const;
 
-const ARMY_RELIC_SLOTS = Object.keys(ARMY_RELIC_KIND_NAMES).length;
-export const RELIC_WORDS = {
+const PROVISION_WORDS = {
+  rejected: "transaction rejected",
+  paused: (names: string, reason: string) => `Provisioning ${names}: ${reason} · automatic retries paused`,
+  failed: (names: string, attempt: number, reason: string, next: string) =>
+    `Provisioning ${names} failed (attempt ${attempt}): ${reason} · ${next}`,
+  givingUp: "giving up until reload",
+  retryIn: (heads: number) => `retry in ${formatCount(heads, { one: "block", other: "blocks" })}`,
+} as const;
+
+const AUTOMATION_RUNNER_WORDS = {
+  configNotReady: "Game configuration is not ready for automation.",
+  waiting: "No answer yet: automation is waiting.",
+} as const;
+
+const PRODUCTION_AUTOMATION_WORDS = {
+  paused: (reason: string) => `Automation paused: ${reason}`,
+  failed: (realm: string, reason: string) => `Automation failed for ${realm}: ${reason}`,
+  transactionFailed: "Automation transaction failed",
+  unavailable: "Production automation is unavailable.",
+} as const;
+
+const TRANSFER_AUTOMATION_WORDS = {
+  sourceLost: "Transfer skipped: source no longer yours.",
+  destinationLost: "Transfer skipped: destination no longer yours.",
+  onlyBetweenStructures: "Transfer skipped: only between your structures.",
+  troopsRealmToRealm: "Transfer skipped: troops move only Realm ↔ Realm.",
+  noDonkeys: "Scheduled transfer blocked: insufficient donkeys at source.",
+  failed: "Scheduled transfer failed.",
+  unavailable: "Transfer automation is unavailable.",
+} as const;
+
+const ARMY_RELIC_SLOTS = Object.keys(sharedWords.armyRelicKindNames).length;
+const RELIC_WORDS = {
+  useFailed: "Could not use the relic.",
   title: "Relics",
-  cache: (fragments: number) => `Ancient cache: ${formatCount(fragments, FRAGMENT, FRAGMENTS)}`,
-  kinds: ARMY_RELIC_KIND_NAMES,
+  cache: (fragments: number) => `Ancient cache: ${formatCount(fragments, sharedWords.fragments)}`,
+  kinds: sharedWords.armyRelicKindNames,
   empty: "Empty",
   switchOn: "Activate",
   switching: "Activating…",
@@ -2847,7 +2734,7 @@ export const RELIC_WORDS = {
 } as const;
 
 const STAMINA_TITLE = `${STAMINA[0]!.toUpperCase()}${STAMINA.slice(1)}`;
-export const PICK_EFFECT_WORDS = {
+const PICK_EFFECT_WORDS = {
   less: LESS_WORD,
   damageDealt: "Damage dealt",
   damageTaken: "Damage taken",
@@ -2877,7 +2764,7 @@ export const PICK_EFFECT_WORDS = {
   troopsLostPerTick: "troops lost per tick",
   attackStaminaCost: `attack ${STAMINA}`,
 } as const;
-export const OATH_RULE_WORDS = {
+const OATH_RULE_WORDS = {
   giants: (less: string) =>
     `This army takes ${less} less damage, both when it attacks and when it defends. A ${DEEP} garrison that keeps this Oath does too.`,
   perfection: (more: string, loss: string) =>
@@ -2910,7 +2797,7 @@ export const OATH_RULE_WORDS = {
   enlightenment: (perHour: string) => `This army's ${STAMINA} refills ${perHour} more each hour, up to its maximum.`,
 } as const;
 
-export const REALM_SIDE_WORDS = {
+const REALM_SIDE_WORDS = {
   invited: (sender: string | null, invited: string, realms: string) =>
     `${sharerName(sender)} plays ${invited}. Your Realm plays ${realms}.`,
   kept: (kept: string, realms: string) => `You chose ${kept} before the season. Your Realm plays ${realms}.`,
@@ -2920,14 +2807,14 @@ export const REALM_SIDE_WORDS = {
   loses: "You lose the quest bonus.",
 } as const;
 const INVITED = "Invited";
-export const ASPECT_STEP_WORDS = {
+const ASPECT_STEP_WORDS = {
   title: "Choose your Aspect",
   aspectOf: (aspect: string) => `Aspect of ${aspect}`,
   filterByAspect: "Filter by Aspect",
   /** The title where nothing is chosen: a held Realm's home already plays for its Order's Aspect. */
   yours: "Your Aspect",
   line: "Your team for the season. Members of one Aspect never fight each other. You can't switch later.",
-  members: (count: number) => formatCount(count, "member"),
+  members: (count: number) => formatCount(count, { one: "member", other: "members" }),
   join: (aspect: string) => `Join ${aspect}`,
   joining: (aspect: string) => `Joining ${aspect}…`,
   foundingAs: (order: string) => `Creating Realm as ${order}…`,
@@ -2943,3 +2830,809 @@ export const ASPECT_STEP_WORDS = {
   /** The step when the link the account came by could not be read: the Aspects stay open, and it can ask again. */
   inviteUnread: "Could not load your friend's invite. Choose an Aspect, or try again.",
 } as const;
+
+const TROOP_TRANSFER_WORDS = {
+  title: "Transfer Troops & Relics",
+  troops: "Transfer Troops",
+  relics: "Transfer Relics",
+  failed: "The transfer failed.",
+  processing: "Processing...",
+  direction: "Transfer direction",
+  swap: "Swap",
+  explorerToStructure: "Explorer → Structure",
+  structureToExplorer: "Structure → Explorer",
+  explorerToExplorer: "Explorer → Explorer",
+  needs: (wanted: string, held: string) => `Needs ${wanted}, has ${held}`,
+  explorerNotOwned: "Explorer is not owned by this structure",
+  troopsDiffer: (incoming: string, holder: string) => `Troops differ: ${incoming} ≠ ${holder}`,
+  chooseGuardSlot: "Choose a guard slot",
+  chooseAmount: "Choose an amount",
+  slotRebuilding: (wait: string) => `This slot is rebuilding (${wait} remaining).`,
+  noChange: "No change",
+  gain: "gain",
+  sent: "sent",
+  remaining: "remaining",
+  arriving: "arriving",
+  structureBalance: "Structure balance",
+  explorer: "Explorer",
+  fromExplorer: "From explorer",
+  toExplorer: "To explorer",
+  troopCount: "Troop count",
+  noTroops: "No troops",
+  balance: "Balance",
+  notOwnedHere: "Explorer not owned by this structure",
+  remove: "Remove",
+  select: "Select",
+  available: (amount: string) => `${amount} available`,
+  unknown: "Unknown",
+  selectAll: "Select All Available",
+  unselectAll: "Unselect All",
+  noRelics: "No relics available to transfer.",
+} as const;
+
+const ARMY_CREATION_WORDS = {
+  unexplored: "? unexplored",
+  limitUnknown: "This structure's army limit is unknown.",
+  fieldSlotsInUse: (max: number) =>
+    `Your ${formatCount(max, { one: "field army slot is", other: "field army slots are" })} in use`,
+  defenseSlotsHold: (max: number) =>
+    `Your ${formatCount(max, { one: "defense slot holds", other: "defense slots hold" })} troops`,
+  noDefenseSlots: "This structure has no defense slots.",
+  attackTab: (count: number, max: number | string) => `Attack ${count}/${max}`,
+  attackTitle: (count: number, max: number | string) => `Field armies: ${count} of ${max}`,
+  defenseTab: (count: number | string, max: number) => `Defense ${count}/${max}`,
+  defenseTitle: (count: number | string, max: number) => `Guard slots filled: ${count} of ${max}`,
+  upgradeToUnlock: "Upgrade to unlock slots",
+  existingArmies: "Existing armies",
+  noneDeployed: "None deployed yet.",
+  stamina: STAMINA_TITLE,
+  navigateToArmy: "Navigate to army",
+  troopsLost: "Its troops are lost.",
+  deployTile: "Deploy tile",
+  tileName: (place: string, state: string) => `${place}, ${state}`,
+  upper: (side: string) => `Upper ${side}`,
+  lower: (side: string) => `Lower ${side}`,
+  sideLeft: "left",
+  sideRight: "right",
+  left: "Left",
+  right: "Right",
+  free: "free",
+  slotHolds: (slot: number, troops: string) => `Slot ${slot} holds ${troops}`,
+  slotRebuildsIn: (slot: number, wait: string) => `Slot ${slot} rebuilds in ${wait}`,
+  allSlotsOccupied: "All defense slots are occupied.",
+  reinforcing: (troops: string) => `Reinforcing ${troops}`,
+  raiseFailed: "The army could not be raised.",
+  trainedAt: (name: string, from: string) => `${name} are trained by a ${name} barracks on the realm board${from}.`,
+  fromEach: (inputs: readonly string[]) => `, from ${inputs.join(" and ")} each`,
+  noneYet: (name: string, wait: string) => `No ${name} yet: full army in ${wait}`,
+} as const;
+
+const BATTLE_LAB_WORDS = {
+  title: "Combat",
+  defenderEthereal: "Defender in ethereal layer",
+  attacker: "Attacker",
+  defender: "Defender",
+  versus: VERSUS,
+  stamina: STAMINA_TITLE,
+  type: "Type",
+  tier: "Tier",
+  resetToLive: "Reset to live",
+  environment: "Battle Environment",
+  terrain: (ethereal: boolean) => (ethereal ? "Ethereal · neutral terrain" : "Neutral terrain"),
+  biome: "Biome",
+  parameters: "Combat Parameters",
+  resetToDefaults: "Reset to defaults",
+  losses: "Losses",
+  after: "After",
+  troopsAfter: "Troops after the fight",
+  slot: (slot: number) => `Slot ${slot}`,
+  attackerShare: (name: string, tribe: string | undefined) => `${name} ${tribe ? `from ${tribe} tribe` : ""}`,
+  defenderShare: (name: string, tribe: string | undefined) => `${name} ${tribe ? `from ${tribe}` : ""}`,
+} as const;
+
+const RESOURCE_TABLE_WORDS = {
+  noStructure: "You own no structure yet.",
+  overview: "Resource overview",
+  total: "Total",
+  cellTitle: "Double-click to transfer • Drag to another structure",
+  timeLeftTitle: "Time until production runs out",
+  storageFull: "Storage full",
+  manageProduction: "Manage production",
+  manageProductionTip: "Manage Production",
+  transferResource: (name: string) => `Transfer ${name}`,
+  noEntity: "No Entity Selected",
+  hideEmpty: "Hide empty",
+  producing: "Producing",
+  singleRealmView: "Single Realm View",
+  allRealmsView: "All Realms View",
+  ready: (count: number) => `${count} ready`,
+  pending: (count: number) => `${count} pending`,
+  claiming: "Claiming",
+  max: MAX,
+  estimatedArrival: "Estimated Arrival",
+  donkeysBurnt: "Donkeys Burnt for Transfer",
+  noStructures: "No structures yet.",
+  yourStructures: "Your structures",
+  selectStructure: "Select a structure.",
+  pinSelected: "Pin Selected Realm",
+  productionOnly: "Production only",
+  militaryOnly: "Military only",
+} as const;
+
+const TRANSFER_WINDOW_WORDS = {
+  views: "Transfer views",
+  arrivals: "Arrivals",
+  arrivalsTitle: (arrived: number, pending: number) => `${arrived} ready · ${pending} pending`,
+  balances: "Balances",
+  sendFrom: "Send from",
+  sendTo: "Send to",
+  swap: "Swap from and to",
+  swapClosed: "Choose one holding to send to, then swap",
+  findHoldingTo: (end: string) => `Find a holding to ${end}`,
+  landsUnderMinute: "lands in under a minute",
+  landsIn: (minutes: number) => `lands in ${minutes} min`,
+  donkeys: (count: string) => `${count} donkeys`,
+  donkeysAt: (count: string, source: string) => `${count} donkeys at ${source}`,
+  donkeysUsed: (lands: string, used: string, held: string) => `${lands} · ${used} of ${held} donkeys`,
+  repeat: "Repeat",
+  every: "every",
+  minutesBetweenRuns: "Minutes between runs",
+  minutesListed: "min (Automation lists it)",
+  chooseWhere: "Choose where to send",
+  chooseWhat: "Choose what to send",
+  needsDonkeys: (need: string, held: string) => `Needs ${need} donkeys, ${held} here`,
+  toHoldings: (count: number) => ` to ${count} holdings`,
+  everyMinutes: (minutes: number) => ` · every ${minutes} min`,
+  send: (goods: string, to: string, lands: string, repeat: string) => `Send ${goods}${to} · ${lands}${repeat}`,
+  nothingReached: (to: string) => `Nothing reached ${to}.`,
+  noAnswer: (to: string) => `No answer for ${to} yet: check Arrivals`,
+  stillSending: (to: string) => `Still sending to ${to}`,
+  shares: "Shares",
+  share: "Share",
+  resourceShares: (name: string) => `${name} shares`,
+  shareTo: (name: string, destination: string) => `${name} to ${destination}`,
+  splitEvenly: (name: string) => `Split ${name} evenly again`,
+  evenSplit: "Back to the even split",
+} as const;
+
+const TRANSFER_SCHEDULE_WORDS = {
+  nothingToSend: "Nothing to send now.",
+  noDonkeys: "Insufficient donkeys at source.",
+  failed: "Execution failed.",
+  paused: (count: number) => `Paused ${count} transfers.`,
+  noneToPause: "No active transfers to pause.",
+  resumed: (count: number) => `Resumed ${count} transfers.`,
+  noneToResume: "No paused transfers to resume.",
+  noneToRun: "No active transfers to run.",
+  filter: "Filter by source or destination",
+  filterPlaceholder: "Filter by source/destination",
+  running: "Running…",
+  noneScheduled: "No scheduled transfers.",
+  runActive: "Run active transfers now",
+  pauseAll: "Pause all",
+  resumeAll: "Resume all",
+  everyMinutes: (minutes: number) => ` • every ${minutes}m`,
+  pausedTag: " • paused",
+  runNow: "Run now",
+  pause: "Pause",
+  resume: "Resume",
+  delete: "Delete",
+} as const;
+
+const CONSTRUCTION_WORDS = {
+  population: (population: number) => `${formatExact(population)} population`,
+  costUnknown: "Cost unknown",
+  freeToBuild: "Free to build",
+  buildCost: "Build cost",
+  chosen: "Chosen",
+  built: (count: number, status?: string) => `${count} built${status ? ` · ${status}` : ""}`,
+  buildName: (name: string) => `Build ${name}`,
+  construction: "Construction",
+  selectCategory: "Select Building Category",
+  resourceBuildings: "Resource Buildings",
+  economicBuildings: "Economic Buildings",
+  militaryBuildings: "Military Buildings",
+  selectTier: "Select Tier",
+  tierOne: "Tier I",
+  tierTwo: "Tier II",
+  tierThree: "Tier III",
+  tierUnits: (tier: string) => `${tier} Units`,
+  laborModeOnly: "Unavailable in labor cost mode",
+  detailsAndManagement: "Details & management",
+  placeOnMap: "Place on map",
+  updating: "Updating…",
+  resumeAll: "Resume all",
+  pauseAll: "Pause all",
+  destroying: "Destroying…",
+  destroyOne: "Destroy one",
+  economic: "Economic",
+  buildOnPlot: "Build on this plot",
+  simpleCost: "Simple cost",
+  cannotSubmit: "Building cannot be submitted.",
+  noEmptyTiles: "No empty building tiles available.",
+  buildFailed: "Building failed. Please try again.",
+  selectRealmToBuild: "Select a realm before building.",
+  total: (count: number) => `${count} total`,
+  emptyRealm: "Empty realm",
+  noBuildingsYet: "No buildings yet.",
+  basicTier: "T1 · Basic resources",
+  troopTier: "T2 · Troop resources",
+  eliteTier: "T3 · Elite resources",
+  selectRealmToDestroy: "Select a realm before destroying.",
+  noneToDestroy: "No building of this type found to destroy.",
+  destroyFailed: "Destroy failed. Please try again.",
+  selectRealmToManage: "Select a realm before managing production.",
+  noneOfType: "No buildings of this type found.",
+  pauseFailed: "Failed to pause production. Please try again.",
+  resumeFailed: "Failed to resume production. Please try again.",
+  other: "Other",
+  noMilitary: "No military buildings available.",
+  biomeBonus: "Biome combat bonus for this army type",
+  recommended: "Recommended",
+  payWithTip: "Pay for buildings with resources or with labor; each card shows its cost in the one chosen",
+  payWith: "Pay with",
+  payWithLabor: "Pay with labor",
+  builtHere: "Built here",
+  builtHereView: "Built here · view buildings",
+  about: (name: string) => `About ${name}`,
+  destroyBuilding: "Destroy building",
+} as const;
+
+const PRODUCTION_WORDS = {
+  automation: "Production automation",
+  loading: "Loading production data…",
+  producing: (buildings: number) => `${formatCount(buildings, COUNT_WORDS.building)} producing`,
+  changeResource: "Change resource",
+  noneYet: "No production buildings yet",
+  backToProduction: "Back to production",
+  browseTitle: "Browse production and presets",
+  back: "Back",
+  browse: "Browse",
+  structureProducing: (buildings: number, active: number, total: number) =>
+    `${formatCount(buildings, COUNT_WORDS.building)} · ${active}/${total} producing`,
+  structureIdle: (buildings: number) => `${formatCount(buildings, COUNT_WORDS.building)} · no production`,
+  noBuildings: "No production buildings",
+  applyPresetToAll: (structures: string) => `Apply preset to all ${structures}`,
+  noneControlled: (structures: string) => `You do not control any ${structures} yet.`,
+  manual: "Manual Production",
+  manualDescription: "Direct control over buildings and output",
+  selectResource: "Select a resource",
+  automationDescription: "Create repeatable production rules",
+  resourceNumber: (resourceId: number) => `Resource ${resourceId}`,
+  undo: "Undo",
+  overAllocated: "Resolve over-allocation before saving changes.",
+  saveChanges: "Save Changes",
+  unsaved: "Unsaved changes",
+  usage: "Resource usage",
+  noneAllocated: "No resources allocated yet.",
+  allocations: "Automation allocations",
+  share: (resource: string, slider: string) => `${resource} ${slider.toLowerCase()} share`,
+  inputs: "Inputs",
+  peakUsage: (percent: string) => `Peak usage ${percent}`,
+  overBudget: (resources: string[]) => `Over budget for ${resources.join(", ")}`,
+  resourceAutomation: (resource: string) => `${resource} automation`,
+  allocated: (percent: string) => `${percent} allocated`,
+  amountOf: (resource: string) => `Amount of ${resource}`,
+  resourceProduction: (resource: string) => `${resource} production`,
+  madeFrom: (made: string, burns: string[]) => `${made} from ${burns.join(" · ")}`,
+  startButton: "Start Production",
+  start: "Start production",
+  startResource: (resource: string) => `Start production · ${resource}`,
+  resourcesRequired: "Resources required",
+  timeRequired: (time: string) => `Time required ${time}`,
+  max: MAX,
+  forThisRun: (resource: string) => `${resource} for this run`,
+  toSpend: (resource: string) => `${resource} to spend`,
+  notProducing: (resource: string) => `${resource} · not producing`,
+  neverRunsOut: (resource: string) => `${resource} · production never runs out`,
+  timeLeft: (resource: string, time: string) => `${resource} · ${time} of production left`,
+  producingNow: (resource: string) => `${resource} · producing`,
+} as const;
+
+const BUILDING_PANEL_WORDS = {
+  noTileSelected: "No Tile Selected",
+  toggleFailed: "Production could not be paused or resumed.",
+  destroyFailed: "The building could not be destroyed.",
+  noBuildingSelected: "No building selected",
+  openPlot: "Open building plot",
+  populationCost: (gain: string) => `Cost ${gain}`,
+  capacity: (amount: string) => `Capacity +${amount}`,
+  notYours: "Not your structure",
+  noEmptyPlots: "No empty plots",
+  cannotAfford: "Not enough resources to build another",
+  cancelBuild: "Cancel build",
+  buildAnother: "Build another",
+  cancelBuildTip: "Cancel build: click again to place a new building",
+  buildAnotherTip: "Build another: pick an empty tile to place it",
+  resume: "Resume",
+  stop: "Stop",
+  paused: "Production paused",
+  produces: "Produces",
+  consumedBy: "Consumed by",
+  notConsumed: "Not consumed by other buildings.",
+  showConsumers: "Show consumers",
+  burnsACycle: "Burns a cycle",
+  population: "Population",
+  confirmDelete: "Confirm delete",
+  delete: "Delete",
+} as const;
+
+const TILE_PANEL_WORDS = {
+  loadingStructure: "Loading structure...",
+  lookAt: (map: string) => `Look at the ${map}`,
+  simulateTip: "Simulate a battle in this biome",
+  simulate: "Simulate battle",
+  battle: "Battle",
+  biome: "Biome",
+  armyBonuses: "Army bonuses",
+  yourArmy: "Your army",
+  actions: "Actions",
+} as const;
+
+const ARMY_WARNING_WORDS = {
+  travelReady: "Travel ready",
+  exploreReady: "Explore ready",
+  travelNeeds: (missing: string[]) => `Travel needs ${missing.join(" and ")}`,
+  exploreNeeds: (missing: string[]) => `Explore needs ${missing.join(" and ")}`,
+  staminaAtLeast: (stamina: number) => `${stamina}+ stamina`,
+  missing: (food: string) => `Missing ${food}`,
+  foodReady: (food: string) => `${food} ready`,
+  statusMissing: (status: string, food: string) => `${status}. Missing ${food}.`,
+  statusReady: (status: string, food: string) => `${status}. Enough ${food} and stamina.`,
+} as const;
+
+const ENTITY_DETAIL_WORDS = {
+  fieldDeployment: "Field deployment",
+  avatar: (name: string | undefined) => `${name} avatar`,
+  unknown: "Unknown",
+  other: "Other",
+  deleting: "Deleting",
+  deleteArmy: "Delete Army",
+  restedIn: (time: string) => `Rested in ${time}`,
+  incomingCaravans: "Incoming caravans",
+  incoming: (caravans: number, next: string) =>
+    `Incoming · ${formatCount(caravans, { one: "caravan", other: "caravans" })} · next in ${next}`,
+  ready: "Ready",
+  owner: "Owner",
+  militia: "Militia",
+  militiaTimer: "Militia unlock timer",
+  guards: "Guards",
+  loadingGuards: "Loading guards…",
+  noDefenders: "No defenders stationed.",
+  transferFrom: "Transfer resources from this structure",
+  noResources: "No resources stored.",
+  showing: (visible: number, total: number) => `Showing ${visible} of ${total}`,
+} as const;
+
+const STRUCTURE_EDIT_WORDS = {
+  title: "Edit Structure",
+  save: "Save Changes",
+  nameLabel: "Structure Name",
+  nameField: "Structure name",
+  namePlaceholder: "Enter new name",
+  restore: "Restore",
+  originalName: (name: string) => `Original name: ${name}`,
+  onlyYou: "Only you see this change.",
+} as const;
+
+const STRUCTURE_ROW_WORDS = {
+  guards: (count: string) => `Guards: ${count}`,
+  operating: "Operating normally.",
+  unfavorite: "Remove from favorites",
+  favorite: "Favorite structure",
+  rename: "Rename structure",
+  attention: "Needs attention",
+  realmLevel: "Realm level",
+  populationTip: "Population used / capacity",
+  tilesTip: "Used / total building tiles",
+  fieldArmiesTip: "Field armies / max",
+  guardSlotsTip: "Guard slots occupied / max",
+} as const;
+
+const HUD_WORDS = {
+  openChat: "Open chat",
+  map: "Map",
+  log: "Log",
+  details: "Details",
+  compactHud: "Compact HUD",
+  closePanel: "Close panel",
+  hudTabs: "HUD tabs",
+  structureActions: "Structure actions",
+  noTileSelected: "No tile selected",
+  gameControls: "Game controls",
+  gameStatus: "Game status",
+  mapNavigation: "Map navigation",
+  guidedRail: "Guided rail",
+  tileDetails: "Tile details",
+  holdings: "Holdings",
+  events: "Events",
+  openOrder: (order: string) => `Open ${order}`,
+  nextIdleArmy: "Select the next idle army",
+  cycleArmies: "Cycle through armies",
+  cycleStructures: "Cycle through structures",
+  toggleView: "Toggle between world and local view",
+  leaveLocalView: "Return to world view from local view",
+  backOut: "Back out one step",
+  minimap: "Minimap",
+} as const;
+
+const STRUCTURE_PANEL_WORDS = {
+  cannotBuild: "Cannot build",
+  noResourcesYet: "No resources yet.",
+  noFilterMatch: "No structures match this filter.",
+  noMatching: "No matching structures.",
+  suggestedActions: "Suggested actions",
+  noSuggestions: "No suggested actions right now.",
+  militaryView: "Military view",
+  editStructure: "Edit structure",
+  eventLog: "Event log",
+  selectStructure: "Select a structure",
+} as const;
+
+const TOP_BAR_WORDS = {
+  attentionNext: (items: number) => `Attention: ${items}. Go to next item`,
+  attentionTitle: (locations: number, suggestions: number) =>
+    `${formatCount(locations, { one: "location needs", other: "locations need" })} attention · ${formatCount(suggestions, { one: "suggested action", other: "suggested actions" })}`,
+  followingArmy: "Following Army",
+  clockUnavailable: "Clock unavailable",
+  noTimeLimit: "No time limit",
+  timeLeft: (time: string) => `${time} left`,
+  gameClock: "Game clock",
+  gameSpent: "Game spent",
+  gameEnded: "This game has ended",
+  seeResults: "See the results",
+  selectStructureFirst: "Select a structure first",
+  account: "Account",
+  asName: (name: string) => `as ${name}`,
+  chooseName: "Choose a name",
+  notSignedIn: "Not signed in",
+  viewOnly: "View only",
+  connecting: "Connecting",
+  viewOnlyLine: "View only.",
+  signingIn: "Signing in",
+  preparing: "Preparing your gameplay account…",
+  spectatingLine: "Spectating.",
+  spectatingGame: "Spectating this game.",
+  play: "Play",
+  noRealmHere: "You hold no realm here.",
+  castleMaxed: "Castle fully upgraded.",
+  toLevel: (level: string) => `to ${level}`,
+  nothingToPay: "Nothing to pay for this level.",
+  inTransit: (amount: string, eta: string) => `+${amount} in transit, ${eta}`,
+  levelGives: (level: string | null | undefined, gives: string) => `${level ?? "It"} gives ${gives}.`,
+  viewUpgradeRequirements: "View upgrade requirements",
+} as const;
+
+const OUT_OF_GAME = "You hold no realm.";
+
+const HOLDINGS_WORDS = {
+  findHolding: "Find a holding",
+  holdNothing: "You hold nothing.",
+  kindCount: (plural: string, count: number) => `${plural} · ${count}`,
+  unpin: "Unpin from the top",
+  pin: "Pin to the top",
+  outOfGame: "Out of the game",
+  selectedHolding: "Selected holding",
+  holding: "Holding",
+  rename: "Rename",
+  buildingSlots: (occupied: number | null, total: number | null) => `Building slots ${occupied} of ${total}`,
+} as const;
+
+const en = {
+  untrained: UNTRAINED,
+  left: LEFT,
+  day: DAY,
+  dayOfSeason: dayOfSeason,
+  seasonEnds: seasonEnds,
+  dayEnds: dayEnds,
+  dayLeft: dayLeft,
+  dayLeftCompact: dayLeftCompact,
+  tomorrowLasts: tomorrowLasts,
+  phraseText: phraseText,
+  clock: CLOCK_WORDS,
+  gameSpeed: gameSpeed,
+  formatUtcOpening: formatUtcOpening,
+  count: COUNT_WORDS,
+  countdown: COUNTDOWN_WORDS,
+  preseason: PRESEASON_WORDS,
+  dayDoneWord: DAY_DONE,
+  dayDone: DAY_DONE_WORDS,
+  continue: CONTINUE,
+  skip: SKIP,
+  fullIn: FULL_IN,
+  noEnd: NO_END,
+  of: OF,
+  offline: OFFLINE,
+  retry: RETRY,
+  offlineBanner: OFFLINE_BANNER,
+  tryAgain: TRY_AGAIN,
+  later: LATER,
+  close: CLOSE,
+  closeNamed: closeNamed,
+  max: MAX,
+  brand: BRAND,
+  player: PLAYER,
+  notNow: NOT_NOW,
+  ok: OK,
+  keep: KEEP,
+  essence: ESSENCE,
+  labor: LABOR,
+  wheat: WHEAT,
+  troops: TROOPS,
+  stamina: STAMINA,
+  staminaReading: staminaReading,
+  staminaLabel: staminaLabel,
+  empire: EMPIRE,
+  realm: REALM,
+  cosmetics: COSMETICS_WORDS,
+  mapView: MAP_VIEW,
+  world: WORLD,
+  showMyRealm: SHOW_MY_REALM,
+  realmCard: REALM_CARD_WORDS,
+  research: RESEARCH,
+  chatWord: CHAT,
+  menu: MENU,
+  unreadChatMessages: unreadChatMessages,
+  unreadFeedEvents: unreadFeedEvents,
+  todayWord: TODAY,
+  yesterday: YESTERDAY,
+  today: TODAY_WORDS,
+  productionWord: PRODUCTION,
+  military: MILITARY,
+  transfer: TRANSFER,
+  noHoldingMatches: NO_HOLDING_MATCHES,
+  findHolding: FIND_HOLDING,
+  full: FULL,
+  storage: STORAGE,
+  restDidNotFit: REST_DID_NOT_FIT,
+  maxArmySize: MAX_ARMY_SIZE,
+  armySlots: ARMY_SLOTS,
+  castleGives: CASTLE_GIVES,
+  seasonWord: SEASON,
+  rank: RANK,
+  sites: SITES,
+  sitesCleared: SITES_CLEARED,
+  sealCode: SEAL_CODE_WORDS,
+  oathWaiting: OATH_WAITING,
+  oathPick: OATH_PICK,
+  siteOath: SITE_OATH,
+  supplyPost: SUPPLY_POST,
+  seasonClimb: SEASON_CLIMB,
+  lordsEarned: LORDS_EARNED,
+  settingsWord: SETTINGS,
+  buildOrder: BUILD_ORDER_WORDS,
+  events: EVENTS_WORDS,
+  settings: SETTINGS_WORDS,
+  exit: EXIT,
+  signInWord: SIGN_IN,
+  explore: EXPLORE,
+  move: MOVE,
+  cancel: CANCEL,
+  unexplored: UNEXPLORED,
+  weightUnknown: WEIGHT_UNKNOWN,
+  transferRefused: TRANSFER_REFUSED,
+  nameUnavailable: NAME_UNAVAILABLE,
+  nameWaiting: NAME_WAITING,
+  accountWaiting: ACCOUNT_WAITING,
+  needsHave: needsHave,
+  needsOverLimit: needsOverLimit,
+  inTime: inTime,
+  noProduction: NO_PRODUCTION,
+  costLine: costLine,
+  heldAgainstNeed: heldAgainstNeed,
+  oneARealm: ONE_A_REALM,
+  priceRaised: priceRaised,
+  makes: makes,
+  storesMore: storesMore,
+  startsNewArmies: startsNewArmies,
+  undefended: UNDEFENDED,
+  slotAdd: SLOT_ADD,
+  slotEmpty: SLOT_EMPTY,
+  ownerAndAspect: ownerAndAspect,
+  siteTitle: siteTitle,
+  arriving: ARRIVING,
+  chests: CHESTS,
+  shrine: SHRINE,
+  well: WELL,
+  use: USE,
+  using: USING,
+  wellRefillShare: wellRefillShare,
+  siteUse: SITE_USE_WORDS,
+  spireWord: SPIRE,
+  spireLook: SPIRE_LOOK_WORDS,
+  siteCleared: SITE_CLEARED_WORDS,
+  attack: ATTACK,
+  attacking: ATTACKING,
+  onItsWay: ON_ITS_WAY,
+  nextOrder: NEXT_ORDER,
+  afterThisOne: AFTER_THIS_ONE,
+  tooFarFrom: tooFarFrom,
+  versus: VERSUS,
+  fight: FIGHT_WORDS,
+  fightResult: FIGHT_RESULT,
+  fightLost: fightLost,
+  noneLost: NONE_LOST,
+  upgrade: UPGRADE,
+  realmLevel: REALM_LEVEL_WORDS,
+  worldLoading: WORLD_LOADING_WORDS,
+  errorScreen: ERROR_SCREEN_WORDS,
+  castle: CASTLE,
+  layer: LAYER,
+  spire: SPIRE_WORDS,
+  attackRefusal: ATTACK_REFUSAL_WORDS,
+  deep: DEEP_WORDS,
+  questBonusHolders: QUEST_BONUS_HOLDERS,
+  dayBanner: DAY_BANNER_WORDS,
+  opening: OPENING_WORDS,
+  aspectPage: ASPECT_PAGE_WORDS,
+  triumph: TRIUMPH_WORDS,
+  hudGlory: HUD_GLORY_WORDS,
+  seasonBoard: SEASON_BOARD_WORDS,
+  researching: RESEARCHING,
+  building: BUILDING,
+  upgrading: UPGRADING,
+  buildingFigures: BUILDING_FIGURES,
+  minimum: MINIMUM,
+  maximum: MAXIMUM,
+  startsOn: startsOn,
+  headlineEyebrows: HEADLINE_EYEBROWS,
+  headline: HEADLINE_WORDS,
+  deepCapture: DEEP_CAPTURE_WORDS,
+  newArmy: NEW_ARMY,
+  deployWord: DEPLOY,
+  noTroopsAtHome: NO_TROOPS_AT_HOME,
+  noTroopsUntil: noTroopsUntil,
+  noOpenTile: NO_OPEN_TILE,
+  wheatForOnly: wheatForOnly,
+  maxKeepsWheat: maxKeepsWheat,
+  getWheat: GET_WHEAT,
+  deploying: DEPLOYING,
+  deploy: DEPLOY_WORDS,
+  combatMark: COMBAT_MARK_WORDS,
+  troopTrait: TROOP_TRAIT_WORDS,
+  beastMarkTips: BEAST_MARK_TIPS,
+  armyInspect: ARMY_INSPECT_WORDS,
+  unitDetails: UNIT_DETAILS_WORDS,
+  sizeRow: SIZE_ROW,
+  stepper: STEPPER_WORDS,
+  transferRow: TRANSFER_ROW_WORDS,
+  build: BUILD,
+  unlocked: UNLOCKED,
+  buildGroups: BUILD_GROUPS,
+  requiresRank: requiresRank,
+  onePerRealmMark: ONE_PER_REALM_MARK,
+  plotsUsed: plotsUsed,
+  armiesHere: armiesHere,
+  free: FREE,
+  army: ARMY,
+  pickedArmy: PICKED_ARMY,
+  transferTroops: TRANSFER_TROOPS,
+  reinforce: REINFORCE,
+  armies: ARMIES,
+  armySlot: ARMY_SLOT_WORDS,
+  madeBy: MADE_BY,
+  storeMakers: STORE_MAKERS,
+  orderRefusal: ORDER_REFUSAL_WORDS,
+  reveals: REVEALS,
+  you: YOU,
+  result: RESULT_WORDS,
+  recap: RECAP_WORDS,
+  share: SHARE_WORDS,
+  dayShare: DAY_SHARE_WORDS,
+  referrals: REFERRALS_WORDS,
+  sharedLink: SHARED_LINK_WORDS,
+  seasonEndings: SEASON_ENDINGS,
+  seasonError: SEASON_ERROR,
+  dayTotalsUnknown: DAY_TOTALS_UNKNOWN,
+  visit: VISIT,
+  minimap: MINIMAP_WORDS,
+  leave: LEAVE,
+  refilling: REFILLING,
+  refillFailed: REFILL_FAILED,
+  shop: SHOP_WORDS,
+  fragmentsPage: FRAGMENTS_PAGE_WORDS,
+  withdraw: WITHDRAW,
+  sending: SENDING,
+  linkWallet: LINK_WALLET,
+  linkWalletForLords: LINK_WALLET_FOR_LORDS,
+  linkWalletBy: linkWalletBy,
+  transaction: TRANSACTION,
+  paidWhenResumed: paidWhenResumed,
+  automaticLordsPayout: AUTOMATIC_LORDS_PAYOUT,
+  withdrawalUnknown: withdrawalUnknown,
+  addToHomeScreen: ADD_TO_HOME_SCREEN,
+  alertsPopup: ALERTS_POPUP,
+  notificationSaveFailed: NOTIFICATION_SAVE_FAILED,
+  notificationAttention: NOTIFICATION_ATTENTION,
+  invitePopupTitle: INVITE_POPUP_TITLE,
+  realmNumber: REALM_NUMBER,
+  yourRealms: YOUR_REALMS,
+  numberedRealm: numberedRealm,
+  noHeldRealms: NO_HELD_REALMS,
+  heldRealmsUnreadable: HELD_REALMS_UNREADABLE,
+  invalidRealmNumber: INVALID_REALM_NUMBER,
+  homeStep: HOME_STEP_WORDS,
+  poolNotPublished: POOL_NOT_PUBLISHED,
+  seasonPrizes: SEASON_PRIZES,
+  prizeUnheld: PRIZE_UNHELD,
+  app: WORDS,
+  footer: FOOTER_WORDS,
+  play: PLAY_WORDS,
+  pitch: PITCH,
+  signInProviderNames: SIGN_IN_PROVIDER_NAMES,
+  signIn: SIGN_IN_WORDS,
+  blitz: BLITZ_WORDS,
+  desktopAppPlace: DESKTOP_APP_PLACE_WORDS,
+  players: PLAYERS_WORDS,
+  chat: CHAT_WORDS,
+  doorway: DOORWAY_WORDS,
+  season: SEASON_WORDS,
+  purchases: PURCHASES_WORDS,
+  profile: PROFILE_WORDS,
+  accountDeletion: ACCOUNT_DELETION_WORDS,
+  wallet: WALLET_WORDS,
+  value: VALUE_WORDS,
+  reward: REWARD_WORDS,
+  seasonReward: SEASON_REWARD_WORDS,
+  level: LEVEL_WORDS,
+  notificationKind: NOTIFICATION_KIND_WORDS,
+  levelLine: levelLine,
+  invite: INVITE_WORDS,
+  news: NEWS_WORDS,
+  appState: APP_STATE_WORDS,
+  reopened: REOPENED_WORDS,
+  formatArmyFoodRequirement: formatArmyFoodRequirement,
+  getArmyMovementFoodRequirementWarnings: getArmyMovementFoodRequirementWarnings,
+  getArmyStaminaRequirementWarnings: getArmyStaminaRequirementWarnings,
+  getArmyReadinessTitle: getArmyReadinessTitle,
+  formatTravelBlockedSummary: formatTravelBlockedSummary,
+  formatFoodBlock: formatFoodBlock,
+  relicShortName: relicShortName,
+  presetLine: presetLine,
+  nothingToAutomate: NOTHING_TO_AUTOMATE,
+  automationRefusal: automationRefusal,
+  figureStepPieces: figureStepPieces,
+  researchTree: RESEARCH_TREE,
+  armyManagement: ARMY_MANAGEMENT,
+  orderBusy: ORDER_BUSY,
+  orderNotSent: ORDER_NOT_SENT,
+  orderOutOfReach: ORDER_OUT_OF_REACH,
+  attackNotSent: ATTACK_NOT_SENT,
+  guard: GUARD_WORDS,
+  quickAttack: QUICK_ATTACK_WORDS,
+  battleOutcome: BATTLE_OUTCOME_WORDS,
+  villageInfoTitle: VILLAGE_INFO_TITLE,
+  arrivalAutomation: ARRIVAL_AUTOMATION_WORDS,
+  provision: PROVISION_WORDS,
+  automationRunner: AUTOMATION_RUNNER_WORDS,
+  productionAutomation: PRODUCTION_AUTOMATION_WORDS,
+  transferAutomation: TRANSFER_AUTOMATION_WORDS,
+  relic: RELIC_WORDS,
+  pickEffect: PICK_EFFECT_WORDS,
+  oathRule: OATH_RULE_WORDS,
+  realmSide: REALM_SIDE_WORDS,
+  aspectStep: ASPECT_STEP_WORDS,
+  troopTransfer: TROOP_TRANSFER_WORDS,
+  armyCreation: ARMY_CREATION_WORDS,
+  battleLab: BATTLE_LAB_WORDS,
+  resourceTable: RESOURCE_TABLE_WORDS,
+  transferWindow: TRANSFER_WINDOW_WORDS,
+  transferSchedule: TRANSFER_SCHEDULE_WORDS,
+  construction: CONSTRUCTION_WORDS,
+  production: PRODUCTION_WORDS,
+  buildingPanel: BUILDING_PANEL_WORDS,
+  tilePanel: TILE_PANEL_WORDS,
+  armyWarning: ARMY_WARNING_WORDS,
+  entityDetail: ENTITY_DETAIL_WORDS,
+  structureEdit: STRUCTURE_EDIT_WORDS,
+  structureRow: STRUCTURE_ROW_WORDS,
+  hud: HUD_WORDS,
+  structurePanel: STRUCTURE_PANEL_WORDS,
+  topBar: TOP_BAR_WORDS,
+  outOfGame: OUT_OF_GAME,
+  holdings: HOLDINGS_WORDS,
+} as const;
+
+type Words = Translation<typeof en>;
+const TABLES: Record<Language, Words> = { en };
+export const words: Words = TABLES[LANGUAGE];

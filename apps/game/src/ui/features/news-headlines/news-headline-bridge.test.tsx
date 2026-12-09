@@ -11,6 +11,7 @@ import { installLabGame } from "@/testing/frontier/fixture-game";
 
 import { HEADLINE_DISPLAY_MS } from "./headline-types";
 import { NewsHeadlineBridge } from "./news-headline-bridge";
+import { words } from "@/ui/design-system/kit/words";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -26,7 +27,7 @@ it("announces the game's start as it begins, with nothing to press, and lets it 
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
-  const news = () => host.querySelector('[role="status"][aria-label="The game has begun"]');
+  const news = () => host.querySelector(`[role="status"][aria-label="${words.headline.gameBegun}"]`);
   try {
     await act(async () =>
       root.render(

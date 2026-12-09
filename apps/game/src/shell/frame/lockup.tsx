@@ -1,5 +1,6 @@
 import { REALMS_MARK } from "@/ui/design-system/icon-meaning";
 import { EnvChip } from "./env-mark";
+import { words } from "@/ui/design-system/kit/words";
 
 /**
  * The app's mark in the phone's top row and at the start of the desktop's top bar: the brand's lettered mark, its word
@@ -8,7 +9,7 @@ import { EnvChip } from "./env-mark";
  */
 export const Lockup = () => (
   <span className="flex items-center gap-3">
-    <img src={REALMS_MARK.lettered} alt="Realms" className="app-mark" />
+    <img src={REALMS_MARK.lettered} alt={words.brand} className="app-mark" />
     <EnvChip />
   </span>
 );

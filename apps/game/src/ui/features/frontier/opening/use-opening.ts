@@ -4,6 +4,7 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { isSeasonZeroPlayer } from "@/shell/season-tab/archive/archive";
 import {
   type ExpeditionRules,
+  baneBroken,
   DAILY_QUEST_MODELS,
   entityHomeNamespace,
   expeditionRealmSite,
@@ -336,7 +337,7 @@ function readOpeningContext(
   const questReading = readDailyQuest(store, realm.game_id, home, now)?.reading.known;
   const bane = questReading?.bane;
   const hasBaneQuorum = bane !== undefined && bane !== null && bane.required > 0;
-  const hasBrokenBane = hasBaneQuorum && bane.endedAt !== 0 && bane.endedAt <= now;
+  const hasBrokenBane = hasBaneQuorum && baneBroken(bane, now);
   const hasActiveBane = hasBaneQuorum && !hasBrokenBane;
   const dailyQuestClaimable = questReading?.state === "done" || questReading?.state === "again";
   const dailyQuestClaimed = questReading?.state === "collected";

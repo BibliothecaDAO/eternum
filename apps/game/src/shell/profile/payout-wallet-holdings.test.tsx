@@ -20,7 +20,7 @@ vi.mock("@/ui/modules/identity/wallet-send", () => ({
 }));
 vi.mock("./realms-wallet-recovery", () => ({ RealmsWalletRecovery: () => null }));
 
-import { WALLET_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 let useIdentitySessionStore: typeof import("@/hooks/context/identity-session").useIdentitySessionStore;
 let identityClient: typeof import("@/hooks/context/identity-session").identityClient;
@@ -74,8 +74,8 @@ const buttons = (panel: HTMLElement) => [...panel.querySelectorAll("button")].ma
 it("shows a linked wallet's holdings, with no Send or Convert, as only the Realms wallet can sign", async () => {
   const panel = await mount();
   expect(holdings(panel)).toEqual(["LORDS1,250", "ETH0.012"]);
-  expect(buttons(panel)).not.toContain(WALLET_WORDS.send);
-  expect(buttons(panel)).not.toContain(WALLET_WORDS.convert);
+  expect(buttons(panel)).not.toContain(words.wallet.send);
+  expect(buttons(panel)).not.toContain(words.wallet.convert);
 });
 
 it("shows the Realms wallet's holdings with its Send and Convert", async () => {
@@ -95,6 +95,6 @@ it("shows the Realms wallet's holdings with its Send and Convert", async () => {
   });
   const panel = await mount();
   expect(holdings(panel)).toEqual(["LORDS1,250", "ETH0.012"]);
-  expect(buttons(panel)).toContain(WALLET_WORDS.send);
-  expect(buttons(panel)).toContain(WALLET_WORDS.convert);
+  expect(buttons(panel)).toContain(words.wallet.send);
+  expect(buttons(panel)).toContain(words.wallet.convert);
 });

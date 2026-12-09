@@ -1,4 +1,4 @@
-import { APP_STATE_WORDS, SETTINGS_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { useInstall } from "@/pwa/install-state";
 import { HudButton, HudSetting } from "@/ui/design-system/kit/hud-elements";
 import { isCoarsePointer } from "@/utils/pointer";
@@ -15,11 +15,11 @@ export const AppSettings = ({ onShowKeys }: { onShowKeys: () => void }) => {
   const keys = !isCoarsePointer();
   if (!offered && !keys) return null;
   return (
-    <SettingsSection title={SETTINGS_WORDS.app}>
+    <SettingsSection title={words.settings.app}>
       {offered && (
-        <HudSetting name={APP_STATE_WORDS.install}>
+        <HudSetting name={words.appState.install}>
           <HudButton kind="secondary" size="sm" icon="download" onClick={() => install()}>
-            {APP_STATE_WORDS.install}
+            {words.appState.install}
           </HudButton>
         </HudSetting>
       )}

@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { validateInputs } from "./dates";
@@ -122,7 +122,7 @@ test("deploy:cloudflare syncs EVM_RPC_URL and SOLANA_RPC_URL to identity via std
   expect(uploaded).toHaveLength(1);
 });
 
-test("deploy:cloudflare installs a sign-in pair, the APNs key and the paymaster key the owner added, without setup", async () => {
+test("deploy:cloudflare installs a sign-in pair, the APNs key, the paymaster key and the Layerswap key and webhook secret the owner added, without setup", async () => {
   const added = {
     ...baseInputs,
     googleClientId: "fake-google-id",
@@ -133,6 +133,8 @@ test("deploy:cloudflare installs a sign-in pair, the APNs key and the paymaster 
     avnuPaymasterApiKey: "fake-avnu-key",
   };
   const value = makePlatform("dev", added);
+  writeFileSync(join(value.store.directory, "layerswap-api-key"), "fake-layerswap-key\n", { mode: 0o600 });
+  writeFileSync(join(value.store.directory, "layerswap-webhook-secret"), "fake-layerswap-hook\n", { mode: 0o600 });
   const uploaded: Record<string, string> = {};
   value.secretNames = async () => Object.keys(uploaded);
   value.deployedVersion = async (worker) => ({ id: worker.id, revision });
@@ -155,7 +157,10 @@ test("deploy:cloudflare installs a sign-in pair, the APNs key and the paymaster 
     APNS_KEY_ID: "KEY1234567",
     APNS_PRIVATE_KEY: "fake-apns-key",
     AVNU_PAYMASTER_API_KEY: "fake-avnu-key",
+    LAYERSWAP_API_KEY: "fake-layerswap-key",
+    LAYERSWAP_WEBHOOK_SECRET: "fake-layerswap-hook",
   });
+  expect(value.store.read<Secrets>("secrets.json")).toEqual(secrets);
 });
 
 test("inputs.json overrides take precedence over environment defaults and non-HTTPS or empty values are refused without leaking them", () => {
@@ -231,7 +236,7 @@ test("production resolves mainnet payment RPC secrets once supplied in inputs.js
   });
 });
 
-test("post-deploy payment methods verification fails loudly when a configured rail is hidden or mismatched", async () => {
+test("post-deploy payment methods verification accepts a rail served through Layerswap, and fails loudly when a configured rail is neither advertised nor served, or mismatched", async () => {
   expect(() =>
     verifyAdvertisedPaymentMethods(environments.dev, {
       starknet: true,
@@ -265,6 +270,23 @@ test("post-deploy payment methods verification fails loudly when a configured ra
       evm: { chainId: 11155111 },
       solana: { cluster: "mainnet-beta" },
       stripe: null,
+    }),
+  ).toThrow("chainId 1");
+
+  const throughLayerswap = (families: readonly string[]) => ({
+    starknet: true,
+    evm: null,
+    solana: null,
+    stripe: null,
+    layerswap: { families, privyAppId: "privy-dev-app" },
+  });
+  expect(() => verifyAdvertisedPaymentMethods(environments.dev, throughLayerswap(["evm", "solana"]))).not.toThrow();
+  expect(() => verifyAdvertisedPaymentMethods(environments.dev, throughLayerswap(["evm"]))).toThrow("SOLANA_RPC_URL");
+  expect(() => verifyAdvertisedPaymentMethods(environments.dev, throughLayerswap(["solana"]))).toThrow("EVM_RPC_URL");
+  expect(() =>
+    verifyAdvertisedPaymentMethods(environments.production, {
+      ...throughLayerswap(["evm", "solana"]),
+      evm: { chainId: 11155111 },
     }),
   ).toThrow("chainId 1");
 

@@ -81,6 +81,7 @@ import {
   LAB_LEADER_CODES,
   labSealCode,
   LAB_FRAGMENT_QUOTE,
+  LAB_PAYMENT_METHODS,
   LAB_SEAL_CODE,
   LAB_SHARE_CODE,
   type LabScreen,
@@ -187,12 +188,7 @@ const labField = (): number | null => {
  * The lab's own query client: the app's /api answered from the fixtures, the shard boards seeded by game (Frontier's
  * read from Herald's route instead when the lab holds a field).
  */
-const LAB_ASPECT_GLORY: Record<AspectId, readonly number[]> = {
-  1: [5_120, 3_980, 2_940, 1_820, 1_150],
-  2: [5_480, 4_210, 3_190, 2_140, 1_380],
-  3: [4_850, 3_640, 2_610, 1_890, 980],
-  4: [4_460, 3_280, 2_310, 1_540, 860],
-};
+const LAB_ASPECT_LEAD_GLORY: Record<AspectId, number> = { 1: 5_120, 2: 5_480, 3: 4_850, 4: 4_460 };
 
 const labRealmsForAspect = (aspectId: AspectId, count: number, excludeRealmId: number | null): number[] => {
   const found: number[] = [];
@@ -213,16 +209,17 @@ const labAspectRoster = (
   const rivals = Object.entries(LAB_PROFILES)
     .filter(([, profile]) => profile.name !== null)
     .map(([address]) => address);
-  const gloryTiers = LAB_ASPECT_GLORY[aspectId];
-  const realmIds = labRealmsForAspect(aspectId, gloryTiers.length, ownRealm);
-  const start = ((aspectId - 1) * gloryTiers.length) % Math.max(1, rivals.length);
+  const lead = LAB_ASPECT_LEAD_GLORY[aspectId];
+  const realmIds = labRealmsForAspect(aspectId, total, ownRealm);
+  const start = ((aspectId - 1) * 5) % Math.max(1, rivals.length);
   const pick = (offset: number) => rivals[(start + offset) % rivals.length]!;
-  const entries = gloryTiers.map((glory, index) => {
-    const isOwnSlot = aspectId === ownAspect && ownRealm !== null && index === 1;
+  const ownSlot = Math.floor(total / 2);
+  const entries = realmIds.map((realmId, index) => {
+    const isOwnSlot = aspectId === ownAspect && ownRealm !== null && index === ownSlot;
     return {
       owner: isOwnSlot ? LAB_PLAYER : pick(index),
-      realmId: isOwnSlot ? ownRealm : realmIds[index]!,
-      glory,
+      realmId: isOwnSlot ? ownRealm : realmId,
+      glory: Math.max(10, Math.round((lead * (total - index)) / total / 10) * 10),
     };
   });
   return {
@@ -230,7 +227,7 @@ const labAspectRoster = (
     aspect: aspectId,
     total,
     offset: 0,
-    limit: 10,
+    limit: entries.length,
     members: entries.map(({ owner, realmId, glory }, index) => ({
       rank: index + 1,
       entity_id: String(realmId + 10_000),
@@ -461,26 +458,7 @@ const answerIdentity = (screen: LabScreen): (() => void) => {
       fragments: 1_000,
       giftEventId: labGiftedCodes(screen)[0]?.eventId,
     }),
-    shopPaymentMethods: async () => ({
-      starknet: true,
-      stripe: { publishableKey: "pk_test_lab" },
-      evm: {
-        chainId: 11155111,
-        tokens: [
-          { key: "usdc", symbol: "USDC", decimals: 6 },
-          { key: "eth", symbol: "ETH", decimals: 18 },
-        ],
-        privyAppId: "privy-lab-app",
-      },
-      solana: {
-        cluster: "devnet",
-        tokens: [
-          { key: "usdc", symbol: "USDC", decimals: 6 },
-          { key: "sol", symbol: "SOL", decimals: 9 },
-        ],
-        privyAppId: "privy-lab-app",
-      },
-    }),
+    shopPaymentMethods: async () => LAB_PAYMENT_METHODS,
     giftedSealCodes: async () => ({ gifts: labGiftedCodes(screen) }),
     accountHistory: async () => labAccountHistory(screen),
     readDefaultWallet: async () =>

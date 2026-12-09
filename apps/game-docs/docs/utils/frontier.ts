@@ -15,14 +15,19 @@ import {
 } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
 import {
+  ACTION_ANSWER_WINDOW_MS,
+  BEST_VALUE_PACK,
   deepGateRadius,
   deepMapRadius,
   deepMapTileCount,
   deepSiteCount,
+  ONCE_ONLY_SHOP_PACKS,
   SEAL_PRICE_CENTS,
   SHOP_PACK_PRICE_CENTS,
+  TransactionNoAnswerError,
 } from "@bibliothecadao/eternum/game-client";
 import { EXTERNAL_PAY_TOKENS, MAINNET_TOKENS, RAIL_PAY_TOKENS } from "../../../../packages/chain/src/tokens";
+import { directRailTokensOf, LAYERSWAP_SOURCES } from "../../../../packages/chain/src/layerswap";
 import { logisticsStamina } from "../../../../packages/core/src/utils/attribute-tiers";
 import { buildablePlotCount } from "../../../../packages/core/src/utils/castle-reach";
 import {
@@ -43,26 +48,15 @@ import {
   RELIC_KINDS,
   relicMeaning,
 } from "../../../game/src/ui/design-system/domain-icon-meaning";
-import {
-  ASPECT_PAGE_WORDS,
-  BUILD_GROUPS,
-  CHAT_WORDS,
-  COSMETICS_WORDS,
-  DESKTOP_APP_PLACES,
-  DESKTOP_APP_PLACE_WORDS,
-  RELIC_WORDS,
-  SETTINGS_WORDS,
-  SHOP_WORDS,
-  WORDS,
-} from "../../../game/src/ui/design-system/kit/words";
+import { words, DESKTOP_APP_PLACES } from "../../../game/src/ui/design-system/kit/words";
 import { oathEffectDescription, oathName, oathRule } from "../../../game/src/ui/features/frontier/army/oath-details";
 import { triumphHead, worldBaneHead } from "./bane-faces";
 import { relicEffect } from "../../../game/src/ui/features/frontier/relics/relic-catalog";
 import {
+  sharedWords,
   ASPECT_REWARD,
   BiomeType,
   BuildingType,
-  COMBAT_CLASS_WORDS,
   DEEP_BEASTS,
   FRAGMENT_CENTS,
   FRAGMENT_SPEND_COMMANDS,
@@ -75,11 +69,8 @@ import {
   leaderGiftCents,
   LEADER_PAYOUT_CURRENCY,
   LEADER_SEAL_CODES,
-  FRONTIER_TROOP_NAMES,
-  LAYER_NAMES,
   RESOURCE_PRECISION,
   STORE_PRODUCTS,
-  TIER_WORDS,
   TroopType,
   aspectLordsWorth,
   aspectName,
@@ -88,6 +79,8 @@ import {
   baneQuests,
   beastOf,
   buildingName,
+  castleLaborScale,
+  catchUpLevel,
   CONTRACT,
   dailyQuests,
   deepSites,
@@ -95,12 +88,14 @@ import {
   orders,
   ordersOfAspect,
   questObjective,
+  questRewardPercent,
   rankName,
   resourceName,
   worldBanes,
 } from "@bibliothecadao/types";
 import { ETERNUM_CONFIG } from "./config";
 import { depthRewardPercent } from "./contract-constants";
+import { PAYOUT_WALLET } from "./payout-wallet";
 
 const SEAL_EARN_BACK_DAYS = Math.ceil(fragments.SEAL_FRAGMENTS / fragments.SEAL_DAILY_QUEST_FRAGMENTS);
 
@@ -119,34 +114,63 @@ const range = (lower: number, upper: number) => `${n(lower)}–${n(upper)}`;
 const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 const perHour = (ratePerSecond: number) => n(Math.round(ratePerSecond * 3600));
 const listAnd = (items: readonly string[]) =>
-  items.length > 1 ? `${items.slice(0, -1).join(", ")}, and ${items.at(-1)}` : (items[0] ?? "");
+  items.length > 2
+    ? `${items.slice(0, -1).join(", ")}, and ${items.at(-1)}`
+    : items.length === 2
+      ? `${items[0]} and ${items[1]}`
+      : (items[0] ?? "");
 const listOr = (items: readonly string[]) =>
-  items.length > 1 ? `${items.slice(0, -1).join(", ")}, or ${items.at(-1)}` : (items[0] ?? "");
-const personalLayers = LAYER_NAMES.slice(0, 3);
+  items.length > 2
+    ? `${items.slice(0, -1).join(", ")}, or ${items.at(-1)}`
+    : items.length === 2
+      ? `${items[0]} or ${items[1]}`
+      : (items[0] ?? "");
+const personalLayers = sharedWords.layerNames.slice(0, 3);
 const personalLayersAnd = listAnd(personalLayers);
 const refillsADay =
   fragments.STAMINA_REFILL_DAILY_LIMIT === 1 ? "once" : `${n(fragments.STAMINA_REFILL_DAILY_LIMIT)} times`;
 const personalLayersOr = listOr(personalLayers);
 const allLayersAnd = listAnd(
-  LAYER_NAMES.map((name, index) => (index === LAYER_NAMES.length - 1 ? `the ${name}` : name)),
+  sharedWords.layerNames.map((name, index) => (index === sharedWords.layerNames.length - 1 ? `the ${name}` : name)),
 );
-const buildGroupsList = listAnd(Object.values(BUILD_GROUPS));
-const settingsQualitiesOr = listOr(Object.values(SETTINGS_WORDS.qualities));
-const desktopAppPlacesAnd = listAnd(DESKTOP_APP_PLACES.map((place) => DESKTOP_APP_PLACE_WORDS[place]));
+const buildGroupsList = listAnd(Object.values(words.buildGroups));
+const settingsQualitiesOr = listOr(Object.values(words.settings.qualities));
+const desktopAppPlacesAnd = listAnd(DESKTOP_APP_PLACES.map((place) => words.desktopAppPlace[place]));
 const allPayTokens = listOr(Object.values(MAINNET_TOKENS).map((token) => token.symbol));
-const railPayTokens = (rail: keyof typeof RAIL_PAY_TOKENS) =>
-  RAIL_PAY_TOKENS[rail].map((key) => EXTERNAL_PAY_TOKENS[key].symbol).join(" or ");
-const swapPayTokens = listOr(
-  Object.entries(MAINNET_TOKENS)
-    .filter(([key]) => key !== "lords")
-    .map(([, token]) => token.symbol),
+const LAYERSWAP_NETWORK_NAMES = {
+  BASE_MAINNET: "Base",
+  ARBITRUM_MAINNET: "Arbitrum",
+  OPTIMISM_MAINNET: "Optimism",
+  POLYGON_MAINNET: "Polygon",
+  ETHEREUM_MAINNET: "Ethereum",
+  BSC_MAINNET: "BNB Chain",
+  SOLANA_MAINNET: "Solana",
+} as const satisfies Record<(typeof LAYERSWAP_SOURCES)[number]["network"], string>;
+const layerswapRouteGroups = new Map<string, string[]>();
+for (const source of LAYERSWAP_SOURCES) {
+  const network = LAYERSWAP_NETWORK_NAMES[source.network];
+  layerswapRouteGroups.set(source.token, [...(layerswapRouteGroups.get(source.token) ?? []), network]);
+}
+const layerswapRoutes = [...layerswapRouteGroups.entries()]
+  .map(([token, networks]) => `${token} on ${listAnd(networks)}`)
+  .join("; ");
+const directEvmTokens = listOr(
+  directRailTokensOf(
+    "evm",
+    RAIL_PAY_TOKENS.evm.map((key) => EXTERNAL_PAY_TOKENS[key]),
+    true,
+  ).map((token) => token.symbol),
 );
+const shopTabsAnd = listAnd(Object.values(words.shop.tabs));
+const onceOnlyOfferNames = ONCE_ONLY_SHOP_PACKS.map((packId) => words.shop.packs[packId]);
+const featuredOffersAnd = listAnd([...onceOnlyOfferNames, words.shop.pass, words.shop.packs[BEST_VALUE_PACK]]);
+const giftOffersAnd = listAnd([...onceOnlyOfferNames, words.shop.pass]);
 const chestOdds = (chest: (typeof frontierPreset.depths)[number]["chest"]) =>
   Object.entries(chest)
     .filter(([, bps]) => bps > 0)
     .map(([key, bps]) => {
-      const name = TIER_WORDS.find((word) => word.toLowerCase() === key);
-      if (!name) throw new Error(`Missing TIER_WORDS entry for chest tier "${key}"`);
+      const name = sharedWords.tier.find((word) => word.toLowerCase() === key);
+      if (!name) throw new Error(`Missing sharedWords.tier entry for chest tier "${key}"`);
       return `${name} (${pct(bps)})`;
     })
     .join(", ");
@@ -182,14 +206,14 @@ const researchRow = (row: number) =>
     .map((step) => ({ tier: step.tier, essence: n(step.essenceCost), labor: n(step.laborCost) }));
 
 const finishHeight = raceRules.STAGE_COUNT * racePreset.stageHeight;
-type TriumphStage = keyof typeof ASPECT_PAGE_WORDS.triumph;
+type TriumphStage = keyof typeof words.aspectPage.triumph;
 const triumphPercents: Record<TriumphStage, number> = {
   1: racePreset.clearMistPercent,
   2: racePreset.secondWindPercent,
   3: racePreset.paleMoonPercent,
   4: racePreset.spoilsPercent,
 };
-const triumphTable = (Object.entries(ASPECT_PAGE_WORDS.triumph) as [string, string][])
+const triumphTable = (Object.entries(words.aspectPage.triumph) as [string, string][])
   .map(([stageKey]) => {
     const stage = Number(stageKey) as TriumphStage;
     const percent = triumphPercents[stage];
@@ -277,10 +301,14 @@ const copyCostsTable = [...copyCostGroups.entries()]
 
 const buildingMeta: Partial<Record<BuildingType, { makes: string; level: number; order: number }>> = {
   [research.FARM]: { makes: "Wheat", level: 0, order: 0 },
-  [research.BARRACKS]: { makes: FRONTIER_TROOP_NAMES[TroopType.Knight].many, level: 0, order: 1 },
-  [research.RANGE]: { makes: FRONTIER_TROOP_NAMES[TroopType.Archer].many, level: research.RANGE_LEVEL, order: 2 },
+  [research.BARRACKS]: { makes: sharedWords.frontierTroopNames[TroopType.Knight].other, level: 0, order: 1 },
+  [research.RANGE]: {
+    makes: sharedWords.frontierTroopNames[TroopType.Archer].other,
+    level: research.RANGE_LEVEL,
+    order: 2,
+  },
   [research.SCOUTS_LODGE]: {
-    makes: FRONTIER_TROOP_NAMES[TroopType.Paladin].many,
+    makes: sharedWords.frontierTroopNames[TroopType.Paladin].other,
     level: research.SCOUTS_LODGE_LEVEL,
     order: 3,
   },
@@ -448,7 +476,7 @@ const markRow = (guardCount: number, bow: boolean) => {
   const send = Math.round(guardCount * exampleMultiplier);
   const defender: ExchangeTroops["category"] = bow ? "Archer" : "Knight";
   return {
-    target: `${n(guardCount)}, ${bow ? COMBAT_CLASS_WORDS.bow : COMBAT_CLASS_WORDS.blade}`,
+    target: `${n(guardCount)}, ${bow ? sharedWords.combatClass.bow : sharedWords.combatClass.blade}`,
     sent: n(send),
     knights: formatKept(runFight("Knight", send, defender, guardCount)),
     archers: formatKept(runFight("Archer", send, defender, guardCount)),
@@ -563,10 +591,10 @@ const bowDeepBeasts = deepSites
   .join(", ");
 
 const guardMark = (bow: boolean) => ({
-  weapon: bow ? COMBAT_CLASS_WORDS.bow : COMBAT_CLASS_WORDS.blade,
+  weapon: bow ? sharedWords.combatClass.bow : sharedWords.combatClass.blade,
   bring: bow
-    ? `${FRONTIER_TROOP_NAMES[TroopType.Archer].many} or ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}`
-    : FRONTIER_TROOP_NAMES[TroopType.Archer].many,
+    ? `${sharedWords.frontierTroopNames[TroopType.Archer].other} or ${sharedWords.frontierTroopNames[TroopType.Knight].other}`
+    : sharedWords.frontierTroopNames[TroopType.Archer].other,
 });
 
 const uniformDepthBps = <K extends "campLaborBps" | "riftEssenceBps">(
@@ -652,6 +680,7 @@ export const FRONTIER = {
     firstMinuteSummary: `${buildingName(research.WORKSHOP, true)} (${n(workshopBaseLabor)}) + ${buildingName(research.BARRACKS, true)} (${n(barracksBaseLabor)}) + ${buildingName(research.FARM, true)} (${n(farmBaseLabor)}) = ${n(workshopBaseLabor + barracksBaseLabor + farmBaseLabor)} labor`,
     castleLevels: Array.from({ length: config.realmMaxLevel }, (_, level) => castleLevelLabel(level)),
     castleLevelInline: Array.from({ length: config.realmMaxLevel }, (_, level) => castleLevelInline(level)),
+    catchUpLevel: castleLevelInline(rule.CATCH_UP_LIMIT),
     ranks: Array.from({ length: config.realmMaxLevel }, (_, level) => rankName(level)).join(" / "),
     maxLevel: n(config.realmMaxLevel),
     plots: Array.from({ length: config.realmMaxLevel }, (_, level) => n(buildablePlotCount(level))),
@@ -665,14 +694,23 @@ export const FRONTIER = {
     castleLabor: [1, 2, 3].map((level) => n(config.realmUpgradeCosts[level][0].amount)),
     demolitionRefund: pct(frontierPreset.board.demolitionRefundBps),
     deployWheat: n(config.resources.productionBySimpleRecipe[KNIGHT][0].amount),
-    storage: frontierPreset.board.resourceStoreCaps.map(n),
-    laborStorage: frontierPreset.board.laborStoreCaps!.map(n),
-    storeroomLaborStorage: frontierPreset.board.laborStoreCaps!.map((cap) =>
-      n(Math.round((cap * (10_000 + frontierPreset.board.storageStepBps)) / 10_000)),
+    storage: Array.from({ length: config.realmMaxLevel }, (_, level) =>
+      n(frontierPreset.board.resourceStoreCaps[catchUpLevel(level)]!),
     ),
-    castleLaborStep: n(CONTRACT.castleLaborStep),
+    laborStorage: Array.from({ length: config.realmMaxLevel }, (_, level) =>
+      n(frontierPreset.board.laborStoreCaps![catchUpLevel(level)]!),
+    ),
+    storeroomLaborStorage: Array.from({ length: config.realmMaxLevel }, (_, level) =>
+      n(
+        Math.round(
+          (frontierPreset.board.laborStoreCaps![catchUpLevel(level)]! *
+            (10_000 + frontierPreset.board.storageStepBps)) /
+            10_000,
+        ),
+      ),
+    ),
     castleLaborRates: Array.from({ length: config.realmMaxLevel }, (_, level) =>
-      perHour(config.resources.productionByComplexRecipeOutputs[LABOR] * CONTRACT.castleLaborStep ** level),
+      perHour(config.resources.productionByComplexRecipeOutputs[LABOR] * castleLaborScale(level)),
     ),
     rationStep: String(frontierPreset.board.rationStep),
     copyMultipliers: [1, 2, 3, 4, 5, 6].map(copyMultiplierLabel).join(", "),
@@ -708,7 +746,7 @@ export const FRONTIER = {
     beta: combatBetaValue,
     bladeDeepBeasts,
     bowDeepBeasts,
-    exampleLabel: `${LAYER_NAMES[0]} ${beastOf("camp", 0).name} camp`,
+    exampleLabel: `${sharedWords.layerNames[0]} ${beastOf("camp", 0).name} camp`,
     exampleRatio: `${exampleMultiplier}x`,
     exampleGuard: n(campMid),
     exampleSent: n(campAttacker),
@@ -745,12 +783,15 @@ export const FRONTIER = {
   },
   app: {
     desktopPlacesAnd: desktopAppPlacesAnd,
-    chat: CHAT_WORDS.chat,
-    cosmetics: COSMETICS_WORDS.title,
-    you: WORDS.you,
+    chat: words.chat.chat,
+    cosmetics: words.cosmetics.title,
+    you: words.app.you,
   },
+  orderAnswerSeconds: n(ACTION_ANSWER_WINDOW_MS / 1000),
+  orderNoAnswer: new TransactionNoAnswerError("").message,
+  mapEdgeRefusal: sharedWords.revert.mapEdge,
   depths: frontierPreset.depths.map((depth, index) => ({
-    name: LAYER_NAMES[index],
+    name: sharedWords.layerNames[index],
     revealPercent: `${depth.revealPercent}%`,
     revealCap: n(depth.revealCap),
     campGuard: `${beastOf("camp", index).name} ${range(depth.siteGuardLower, depth.siteGuardUpper)}`,
@@ -759,10 +800,10 @@ export const FRONTIER = {
     beastStrong: `${beastOf("band", index).name} ${range(depth.beastStrongLower, depth.beastStrongUpper)}`,
     ruinGuard: beastOf("ruin", index).name,
   })),
-  ruinGuardTable: LAYER_NAMES.slice(0, 3).map((layer, depth) => {
-    const cells = TIER_WORDS.slice(depth, depth + RELICS_PER_LAYER).map(
-      (name, place) => `${name}: ${range(...previewRuinGuardBounds(depth + place + 1, depth))}`,
-    );
+  ruinGuardTable: sharedWords.layerNames.slice(0, 3).map((layer, depth) => {
+    const cells = sharedWords.tier
+      .slice(depth, depth + RELICS_PER_LAYER)
+      .map((name, place) => `${name}: ${range(...previewRuinGuardBounds(depth + place + 1, depth))}`);
     return { layer, low: cells[0], mid: cells[1], high: cells[2] };
   }),
   caches: {
@@ -772,9 +813,9 @@ export const FRONTIER = {
     troopsPerFragment: n(fragments.CACHE_TROOPS_PER_FRAGMENT),
   },
   troops: {
-    knight: FRONTIER_TROOP_NAMES[TroopType.Knight].many,
-    archer: FRONTIER_TROOP_NAMES[TroopType.Archer].many,
-    scout: FRONTIER_TROOP_NAMES[TroopType.Paladin].many,
+    knight: sharedWords.frontierTroopNames[TroopType.Knight].other,
+    archer: sharedWords.frontierTroopNames[TroopType.Archer].other,
+    scout: sharedWords.frontierTroopNames[TroopType.Paladin].other,
   },
   buildingsCount: n(FRONTIER_BUILDING_TYPES.length),
   buildGroupsList,
@@ -797,7 +838,7 @@ export const FRONTIER = {
     conscriptionCamp: buildingName(research.CONSCRIPTION_CAMP, true),
     rationsDepot: buildingName(research.RATIONS_DEPOT, true),
     supplyYard: buildingName(research.SUPPLY_YARD, true),
-    deep: LAYER_NAMES[3],
+    deep: sharedWords.layerNames[3],
   },
   storeroom: {
     opens: castleLevelInline(research.STOREROOM_LEVEL),
@@ -836,31 +877,24 @@ export const FRONTIER = {
   },
   quest: {
     count: n(dailyQuests.length),
-    labor: n(questPreset.labor),
-    essence: n(questPreset.essence),
     bonusExtra: `+${n(questPreset.bonusPercent - 100)}%`,
     realmBonusExtra: `+${n(questRules.REALM_BONUS_PERCENT - 100)}%`,
+    catchUpPay: `${n(Math.floor((questPreset.labor * questRewardPercent(0, 0)) / 100))} labor and ${n(Math.floor((questPreset.essence * questRewardPercent(0, 0)) / 100))} Essence`,
     sealDailyFragments: n(fragments.SEAL_DAILY_QUEST_FRAGMENTS),
     welcomeDailyFragments: n(fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS),
     combinedDailyFragments: n(fragments.SEAL_DAILY_QUEST_FRAGMENTS + fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS),
     welcomeTotalDrip: n(welcomePackDaysValue * fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS),
     sealSeasonDrip: n(racePreset.seasonDays * fragments.SEAL_DAILY_QUEST_FRAGMENTS),
-    levelStep: n(CONTRACT.questLevelStep),
-    levelScale: Array.from(
-      { length: config.realmMaxLevel },
-      (_, level) => `${n(CONTRACT.questLevelStep ** level)}x at ${castleLevelInline(level)}`,
-    ).join(", "),
     levels: Array.from({ length: config.realmMaxLevel }, (_, level) => {
-      const mult = CONTRACT.questLevelStep ** level;
-      const labor = questPreset.labor * mult;
-      const essence = questPreset.essence * mult;
-      const paidAt = (percent: number) =>
-        `${n(Math.floor((labor * percent) / 100))} labor + ${n(Math.floor((essence * percent) / 100))} Essence`;
+      const paidAt = (bonusPercent: number) => {
+        const percent = questRewardPercent(level, bonusPercent);
+        return `${n(Math.floor((questPreset.labor * percent) / 100))} labor + ${n(Math.floor((questPreset.essence * percent) / 100))} Essence`;
+      };
       return {
         level: castleLevelLabel(level),
-        base: paidAt(100),
-        realmBonus: paidAt(questRules.REALM_BONUS_PERCENT),
-        bonus: paidAt(questPreset.bonusPercent),
+        base: paidAt(0),
+        realmBonus: paidAt(questRules.REALM_BONUS_PERCENT - 100),
+        bonus: paidAt(questPreset.bonusPercent - 100),
       };
     }),
     list: dailyQuests.map((quest, index) => ({
@@ -974,24 +1008,24 @@ export const FRONTIER = {
     rows: oathRows,
     pairs: [
       {
-        job: `Clear ${n(breakTarget)} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many} guarding a Deep site (attacking ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}; ${oathName(oaths.TWINS)} uses a ${n(twinsAllyCount)}-troop adjacent own army that takes 0 losses)`,
-        none: `${n(minKnightsToClear(breakTarget, { defenderGuard: true }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}`,
-        first: `${oathName(oaths.POWER)}: ${n(minKnightsToClear(breakTarget, { defenderGuard: true, attackerOaths: powerMask }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}`,
-        second: `${oathName(oaths.TWINS)}: ${n(minKnightsToClear(breakTarget, { defenderGuard: true, attackerOaths: twinsMask, twinCount: twinsAllyCount }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}`,
+        job: `Clear ${n(breakTarget)} ${sharedWords.frontierTroopNames[TroopType.Knight].other} guarding a Deep site (attacking ${sharedWords.frontierTroopNames[TroopType.Knight].other}; ${oathName(oaths.TWINS)} uses a ${n(twinsAllyCount)}-troop adjacent own army that takes 0 losses)`,
+        none: `${n(minKnightsToClear(breakTarget, { defenderGuard: true }))} ${sharedWords.frontierTroopNames[TroopType.Knight].other}`,
+        first: `${oathName(oaths.POWER)}: ${n(minKnightsToClear(breakTarget, { defenderGuard: true, attackerOaths: powerMask }))} ${sharedWords.frontierTroopNames[TroopType.Knight].other}`,
+        second: `${oathName(oaths.TWINS)}: ${n(minKnightsToClear(breakTarget, { defenderGuard: true, attackerOaths: twinsMask, twinCount: twinsAllyCount }))} ${sharedWords.frontierTroopNames[TroopType.Knight].other}`,
         both: `${n(
           minKnightsToClear(breakTarget, {
             defenderGuard: true,
             attackerOaths: powerMask | twinsMask,
             twinCount: twinsAllyCount,
           }),
-        )} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}`,
+        )} ${sharedWords.frontierTroopNames[TroopType.Knight].other}`,
       },
       {
-        job: `Hold a Deep site for ${holdTicks} ticks starting with ${n(holdStart)} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many} (rival ${FRONTIER_TROOP_NAMES[TroopType.Knight].many} needed to clear)`,
-        none: `${n(minKnightsToClear(holdBaseRemaining, { defenderGuard: true }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}`,
-        first: `${oathName(oaths.PROTECTION)}: ${n(minKnightsToClear(holdBaseRemaining, { defenderGuard: true, defenderOaths: protectionMask }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}`,
-        second: `${oathName(oaths.VITRIOL)}: ${n(minKnightsToClear(holdVitriolRemaining, { defenderGuard: true }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}`,
-        both: `${n(minKnightsToClear(holdVitriolRemaining, { defenderGuard: true, defenderOaths: protectionMask }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}`,
+        job: `Hold a Deep site for ${holdTicks} ticks starting with ${n(holdStart)} ${sharedWords.frontierTroopNames[TroopType.Knight].other} (rival ${sharedWords.frontierTroopNames[TroopType.Knight].other} needed to clear)`,
+        none: `${n(minKnightsToClear(holdBaseRemaining, { defenderGuard: true }))} ${sharedWords.frontierTroopNames[TroopType.Knight].other}`,
+        first: `${oathName(oaths.PROTECTION)}: ${n(minKnightsToClear(holdBaseRemaining, { defenderGuard: true, defenderOaths: protectionMask }))} ${sharedWords.frontierTroopNames[TroopType.Knight].other}`,
+        second: `${oathName(oaths.VITRIOL)}: ${n(minKnightsToClear(holdVitriolRemaining, { defenderGuard: true }))} ${sharedWords.frontierTroopNames[TroopType.Knight].other}`,
+        both: `${n(minKnightsToClear(holdVitriolRemaining, { defenderGuard: true, defenderOaths: protectionMask }))} ${sharedWords.frontierTroopNames[TroopType.Knight].other}`,
       },
       {
         job: `Stamina spent across ${attackChainCount} won attacks`,
@@ -1011,35 +1045,46 @@ export const FRONTIER = {
   },
   relics: {
     count: n(RELIC_KINDS.length),
-    tiersCount: n(TIER_WORDS.length),
-    firstTier: TIER_WORDS[0],
-    lastTier: TIER_WORDS[TIER_WORDS.length - 1],
+    tiersCount: n(sharedWords.tier.length),
+    firstTier: sharedWords.tier[0],
+    lastTier: sharedWords.tier[sharedWords.tier.length - 1],
     slots: n(CONTRACT.armyRelicSlots),
     minutesPerTier: n(CONTRACT.relicSecondsPerRank / 60),
     maxMinutes: n((CONTRACT.relicSecondsPerRank * rule.ATTRIBUTE_CAP) / 60),
     rows: RELIC_KINDS.map((kind) => ({
-      name: RELIC_WORDS.kinds[kind],
+      name: words.relic.kinds[kind],
       icon: relicMeaning(kind),
       common: relicEffect({ kind, rank: 1 }, oathEffectBase),
       legendary: relicEffect({ kind, rank: rule.ATTRIBUTE_CAP }, oathEffectBase),
     })),
     layerOdds: frontierPreset.depths.map((depth, index) => ({
-      layer: LAYER_NAMES[index],
+      layer: sharedWords.layerNames[index],
       odds: chestOdds(depth.chest),
     })),
   },
   shop: {
     payTokens: allPayTokens,
-    ethereumPayTokens: railPayTokens("evm"),
-    solanaPayTokens: railPayTokens("solana"),
-    lordsNote: `The Shop takes ${MAINNET_TOKENS.lords.symbol} (or swaps ${swapPayTokens} into ${MAINNET_TOKENS.lords.symbol} through Ekubo) for Fragments.`,
+    tabsList: shopTabsAnd,
+    tabs: words.shop.tabs,
+    featuredOffers: featuredOffersAnd,
+    giftOffers: giftOffersAnd,
+    cardMethod: words.fragmentsPage.methods.stripe,
+    cardHeading: words.fragmentsPage.stripeHeading,
+    starknetMethod: words.fragmentsPage.methods.starknet,
+    otherWalletMethod: words.fragmentsPage.methods.wallet,
+    otherWalletNote: words.fragmentsPage.methodNotes.wallet,
+    realmsWallet: words.wallet.realmsWallet,
+    starknetWallets: PAYOUT_WALLET.wallets,
+    layerswapRoutes,
+    directEvmTokens,
+    lordsNote: `When paying from a Starknet wallet, the Shop accepts ${allPayTokens} for Fragments, packs, and the Ancient Seal (card and other wallets are also supported).`,
     statusNote: anySpendEnabled ? "Spending Fragments is on." : "Spending Fragments is turned off.",
-    sealRule: `Lasts the whole season. Gives +${n(questPreset.bonusPercent - 100)}% daily quest labor and Essence, +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${SHOP_WORDS.sealPaysNext(SEAL_EARN_BACK_DAYS)}), and the Season 1 Realm skin. Buy with Fragments or directly with crypto without converting first; you can also gift an Ancient Seal (${n(fragments.SEAL_FRAGMENTS)} Fragments) or apply a code.`,
-    sealPaysNext: SHOP_WORDS.sealPaysNext(SEAL_EARN_BACK_DAYS),
-    staminaRule: `Fills an army's stamina bar, ${refillsADay} per army each game day, on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item; Fragments only). Does not work inside the ${LAYER_NAMES[3]}.`,
-    fillRelicsRule: `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${LAYER_NAMES[3]}.`,
-    giftSealName: SHOP_WORDS.giftPass,
-    giftSealRule: `Creates a shareable Ancient Seal code you can copy or send to another player.`,
+    sealRule: `Lasts the whole season. Gives +${n(questPreset.bonusPercent - 100)}% daily quest labor and Essence, +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${words.shop.sealPaysNext(SEAL_EARN_BACK_DAYS)}), and the Season 1 Realm skin. Buy with Fragments or directly in dollars (card, Starknet wallet, or another wallet); you can also gift an Ancient Seal or redeem a code.`,
+    sealPaysNext: words.shop.sealPaysNext(SEAL_EARN_BACK_DAYS),
+    staminaRule: `Fills an army's stamina bar, ${refillsADay} per army each game day, on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item; Fragments only). Does not work inside the ${sharedWords.layerNames[3]}.`,
+    fillRelicsRule: `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${sharedWords.layerNames[3]}.`,
+    giftSealName: words.shop.giftPass,
+    giftSealRule: `Creates a shareable Ancient Seal code you can copy or send to another player. Buy with Fragments or directly in dollars (including by card).`,
     fragmentPrice: dollars(FRAGMENT_CENTS),
     dailyCap: n(FRAGMENTS_A_DAY),
     sealFragments: n(fragments.SEAL_FRAGMENTS),

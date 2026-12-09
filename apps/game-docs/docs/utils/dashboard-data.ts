@@ -1,4 +1,4 @@
-import { ANCIENT_SEAL, aspects, FRAGMENTS, isSeasonGame, type AspectId } from "@bibliothecadao/types";
+import { sharedWords, aspects, isSeasonGame, type AspectId } from "@bibliothecadao/types";
 import type {
   HeraldAspectRoster,
   HeraldAspectRosterMember,
@@ -21,7 +21,7 @@ import type { ShopPackId } from "../../../../packages/core/src/client/views/shop
 import { isDevEnvironment } from "../../../game/src/shell/frame/environment";
 import { ASPECT_HEX } from "../../../game/src/tokens";
 import { aspectMeaning, type IconMeaning } from "../../../game/src/ui/design-system/icon-meaning";
-import { FRAGMENTS_PAGE_WORDS, SHOP_WORDS } from "../../../game/src/ui/design-system/kit/words";
+import { words } from "../../../game/src/ui/design-system/kit/words";
 
 const DASHBOARD_CACHE_HOURS = 1;
 export const DASHBOARD_CACHE_TTL_MS = DASHBOARD_CACHE_HOURS * 60 * 60 * 1000;
@@ -102,12 +102,12 @@ export function topGloryByAspect(rows: readonly TopGloryRow[]): TopGloryRow[][] 
   return [...groups.values()];
 }
 
-const RAIL_LABELS: Record<PurchaseRail, string> = FRAGMENTS_PAGE_WORDS.rails;
+const RAIL_LABELS: Record<PurchaseRail, string> = words.fragmentsPage.rails;
 const ITEM_LABELS: Record<RevenueItem, string> = {
-  fragments: FRAGMENTS,
-  pack: SHOP_WORDS.packsHeading,
-  seal: ANCIENT_SEAL,
-  gift: SHOP_WORDS.giftsHeading,
+  fragments: sharedWords.fragments.other,
+  pack: words.shop.packsHeading,
+  seal: sharedWords.ancientSeal,
+  gift: words.shop.giftsHeading,
 };
 
 export interface RevenueRow {
@@ -363,24 +363,19 @@ async function fetchAllRosterMembers(
   return all;
 }
 
-async function fetchAllRealmHistory(
-  fetcher: FetchLike,
-  gameId: number,
-): Promise<{ total: number; items: HeraldHistoryPage["items"] } | null> {
+async function fetchAllRealmHistory(fetcher: FetchLike, gameId: number): Promise<HeraldHistoryPage["items"] | null> {
   const items: HeraldHistoryPage["items"] = [];
-  let total = 0;
-  for (let offset = 0; ; offset += HISTORY_PAGE_LIMIT) {
-    const page = await fetchJsonOrNull<HeraldHistoryPage>(
+  const realms = `${DASHBOARD_CONFIG.heraldUrl}/games/${gameId}/history?model=StoryEvent&story=RealmCreatedStory&limit=${HISTORY_PAGE_LIMIT}`;
+  for (let before: string | null = null; ; ) {
+    const page: HeraldHistoryPage | null = await fetchJsonOrNull<HeraldHistoryPage>(
       fetcher,
-      `${DASHBOARD_CONFIG.heraldUrl}/games/${gameId}/history?model=StoryEvent&story=RealmCreatedStory&limit=${HISTORY_PAGE_LIMIT}&offset=${offset}`,
+      before ? `${realms}&before=${before}` : realms,
     );
     if (!page || !Array.isArray(page.items)) return null;
-    if (typeof page.total === "number") total = page.total;
     items.push(...page.items);
-    const step = page.limit || HISTORY_PAGE_LIMIT;
-    if (offset + step >= total || page.items.length === 0) break;
+    if (!page.next_cursor) return items;
+    before = page.next_cursor;
   }
-  return { total, items };
 }
 
 export async function loadDashboardData(
@@ -392,40 +387,31 @@ export async function loadDashboardData(
   const gameId = game.game_id;
   const snapshotModels = "AspectActivity,ExplorerTroops,DeepArmy,DeepSite,Seal,PackClaimed,WorldBane";
 
-  const [stats, accounts, revenue, snapshot, realmsHistory, exploreHistory, battleHistory, rpcBlock, ...rosters] =
-    await Promise.all([
-      fetchJsonOrNull<HeraldGameStats>(fetcher, `${DASHBOARD_CONFIG.heraldUrl}/games/${gameId}/stats`),
-      fetchJsonOrNull<{ accounts?: number }>(fetcher, `${DASHBOARD_CONFIG.identityOrigin}/api/stats/accounts`),
-      fetchJsonOrNull<PublicRevenue>(fetcher, `${DASHBOARD_CONFIG.identityOrigin}/api/stats/revenue?game=${gameId}`),
-      fetchJsonOrNull<HeraldGameSnapshot>(
-        fetcher,
-        `${DASHBOARD_CONFIG.heraldUrl}/games/${gameId}/snapshot?models=${snapshotModels}`,
-      ),
-      fetchAllRealmHistory(fetcher, gameId),
-      fetchJsonOrNull<HeraldHistoryPage>(
-        fetcher,
-        `${DASHBOARD_CONFIG.heraldUrl}/games/${gameId}/history?model=StoryEvent&story=ExplorationReward&limit=1&offset=0`,
-      ),
-      fetchJsonOrNull<HeraldHistoryPage>(
-        fetcher,
-        `${DASHBOARD_CONFIG.heraldUrl}/games/${gameId}/history?model=BattleEvent&limit=1&offset=0`,
-      ),
-      fetchJsonOrNull<{ result?: { block_number?: number; transactions?: unknown[] } }>(
-        fetcher,
-        DASHBOARD_CONFIG.rpcUrl,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            jsonrpc: "2.0",
-            id: 1,
-            method: "starknet_getBlockWithTxHashes",
-            params: ["latest"],
-          }),
-        },
-      ),
-      ...DASHBOARD_CONFIG.aspects.map((aspect) => fetchAllRosterMembers(fetcher, gameId, aspect.id)),
-    ]);
+  const [stats, accounts, revenue, snapshot, realmsHistory, rpcBlock, ...rosters] = await Promise.all([
+    fetchJsonOrNull<HeraldGameStats>(fetcher, `${DASHBOARD_CONFIG.heraldUrl}/games/${gameId}/stats`),
+    fetchJsonOrNull<{ accounts?: number }>(fetcher, `${DASHBOARD_CONFIG.identityOrigin}/api/stats/accounts`),
+    fetchJsonOrNull<PublicRevenue>(fetcher, `${DASHBOARD_CONFIG.identityOrigin}/api/stats/revenue?game=${gameId}`),
+    fetchJsonOrNull<HeraldGameSnapshot>(
+      fetcher,
+      `${DASHBOARD_CONFIG.heraldUrl}/games/${gameId}/snapshot?models=${snapshotModels}`,
+    ),
+    fetchAllRealmHistory(fetcher, gameId),
+    fetchJsonOrNull<{ result?: { block_number?: number; transactions?: unknown[] } }>(
+      fetcher,
+      DASHBOARD_CONFIG.rpcUrl,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "starknet_getBlockWithTxHashes",
+          params: ["latest"],
+        }),
+      },
+    ),
+    ...DASHBOARD_CONFIG.aspects.map((aspect) => fetchAllRosterMembers(fetcher, gameId, aspect.id)),
+  ]);
 
   const currentDay = game.day_index ?? null;
   const snapSummary = snapshot ? summarizeSnapshot(snapshot.models, currentDay) : null;
@@ -489,8 +475,6 @@ export async function loadDashboardData(
     signedInAccounts !== null &&
     revenue !== null &&
     realmsHistory !== null &&
-    exploreHistory !== null &&
-    battleHistory !== null &&
     latestBlock !== null &&
     allRostersLoaded;
 
@@ -512,9 +496,9 @@ export async function loadDashboardData(
     welcomePacksClaimed: snapSummary ? snapSummary.welcomePacksClaimed : null,
     activeToday: snapSummary ? snapSummary.activeToday : null,
     playerActionsTotal: stats ? stats.transactions.total : null,
-    tilesExplored: exploreHistory ? exploreHistory.total : null,
-    battles: battleHistory ? battleHistory.total : null,
-    realmsCreatedTotal: realmsHistory ? realmsHistory.total : null,
+    tilesExplored: stats ? stats.tiles_explored : null,
+    battles: stats ? stats.battles : null,
+    realmsCreatedTotal: realmsHistory ? realmsHistory.length : null,
     totalArmies: snapSummary ? snapSummary.totalArmies : null,
     expeditionArmies: snapSummary ? snapSummary.expeditionArmies : null,
     deepArmies: snapSummary ? snapSummary.deepArmies : null,
@@ -522,7 +506,7 @@ export async function loadDashboardData(
     activeWorldBanes: snapSummary ? snapSummary.activeWorldBanes : null,
     aspectStandings,
     activityByDay: snapSummary ? snapSummary.activityByDay : null,
-    realmsByUtcDay: realmsHistory ? aggregateRealmsByUtcDay(realmsHistory.items) : null,
+    realmsByUtcDay: realmsHistory ? aggregateRealmsByUtcDay(realmsHistory) : null,
     actionsByUtcDay,
     topGlory,
     revenue: revenue ? summarizeRevenue(revenue) : null,

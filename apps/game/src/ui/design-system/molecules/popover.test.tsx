@@ -9,6 +9,7 @@ import { HudSelect, HudWindow } from "@/ui/design-system/kit/hud-elements";
 
 import { PopoverPanel, SurfaceFrame, SurfaceHost } from "./popover";
 import { dragHeader, panelOf, placementOf } from "./surface-panel-testing";
+import { words } from "@/ui/design-system/kit/words";
 
 // Play is open, and the HUD's sounds are not this test's business.
 vi.mock("@/utils/can-issue-orders", () => ({ refusedBeforePlay: () => false }));
@@ -22,7 +23,7 @@ const TILE: SurfaceAnchor = { left: 1200, right: 1200, top: 700, bottom: 700 };
 const CONTENT_HEIGHT = 400;
 
 const fullModal = (
-  <SurfaceFrame title="Transfer Troops & Relics" onClose={() => {}}>
+  <SurfaceFrame title={words.troopTransfer.title} onClose={() => {}}>
     <p>Troops</p>
   </SurfaceFrame>
 );

@@ -19,7 +19,7 @@ vi.mock("@/shell/value/wallet-actions", () => ({ WalletSign: () => null }));
 import { MAINNET_TOKENS, splitLordsPayment } from "@realms-world/chain";
 
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
-import { FRAGMENTS_PAGE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { PayWith } from "./pay-with";
 
@@ -69,7 +69,7 @@ it("lists every token it takes, native USDC open to a wallet holding enough, the
   expect(open).toHaveLength(1);
   expect(open[0]).toContain(MAINNET_TOKENS.usdc.symbol);
   const greyed = offered.filter((button) => button.disabled);
-  expect(greyed.every((button) => button.textContent?.includes(FRAGMENTS_PAGE_WORDS.holds(0)))).toBe(true);
+  expect(greyed.every((button) => button.textContent?.includes(words.fragmentsPage.holds(0)))).toBe(true);
   expect(page.textContent).not.toContain(failureLine("market"));
 });
 

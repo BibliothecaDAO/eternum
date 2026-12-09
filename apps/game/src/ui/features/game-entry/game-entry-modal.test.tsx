@@ -95,14 +95,7 @@ import { setViewportWidth } from "@/shell/frame/test-viewport";
 import { readsSettled } from "@/testing/settles";
 import { GameEntryModal } from "./game-entry-modal";
 import type { Session } from "@realms-world/identity";
-import {
-  ASPECT_STEP_WORDS,
-  COUNTDOWN_WORDS,
-  DOORWAY_WORDS,
-  HELD_REALMS_UNREADABLE,
-  HOME_STEP_WORDS,
-  REALM_SIDE_WORDS,
-} from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 /** A signed-in Realms account whose linked wallet is `address` (null: none linked). */
 const signedIn = (realmsId: string, address: string | null): Session => ({
@@ -110,7 +103,7 @@ const signedIn = (realmsId: string, address: string | null): Session => ({
   user: { id: realmsId, realmsId, address, name: realmsId, email: `${realmsId}@test` },
 });
 
-const ASPECT_INVITE_UNREAD = ASPECT_STEP_WORDS.inviteUnread;
+const ASPECT_INVITE_UNREAD = words.aspectStep.inviteUnread;
 const keptOrder = { order: null as number | null };
 beforeEach(() => {
   vi.spyOn(identityClient, "getOrderIntent").mockImplementation(async () => ({ order: keptOrder.order, members: {} }));
@@ -180,7 +173,7 @@ const openEntry = async () => {
     query.clear();
   };
   const found = () =>
-    [...host.querySelectorAll("button")].find((button) => button.textContent === COUNTDOWN_WORDS.create)!;
+    [...host.querySelectorAll("button")].find((button) => button.textContent === words.countdown.create)!;
   /** The tiles wearing the chosen mark (its check), by name. */
   const checked = () =>
     [...host.querySelectorAll(".home-picker__choice")]
@@ -249,9 +242,9 @@ it("starts a holder on their first Realm, wonders first, and founds with it", as
     await vi.waitFor(() => expect(entry.featured()).toBe(name(538)));
     expect(entry.strip()).toEqual([`${realmChoice(538)} *`, realmChoice(3)]);
     expect(entry.host.textContent).toContain("The Glowing Geyser");
-    expect(entry.host.textContent).toContain(HOME_STEP_WORDS.questBonus(50));
+    expect(entry.host.textContent).toContain(words.homeStep.questBonus(50));
     expect(entry.host.querySelector('input[aria-label="Realm number"]')).toBeNull();
-    await entry.press(COUNTDOWN_WORDS.create);
+    await entry.press(words.countdown.create);
     await vi.waitFor(() => expect(settlement.settled).toBe(true));
     expect(registered).toEqual([{ gameId: 8, realmId: 538 }]);
   } finally {
@@ -275,11 +268,11 @@ it("lets a refused Realm claimant found with another Realm", async () => {
   try {
     await vi.waitFor(() => expect(entry.strip()).toHaveLength(2));
     await entry.pick(realmChoice(711));
-    await entry.press(COUNTDOWN_WORDS.create);
+    await entry.press(words.countdown.create);
     await vi.waitFor(() => expect(entry.host.textContent).toContain("This Realm cannot create your home."));
     expect(settlement.calls).toEqual([]);
     await entry.pick(realmChoice(712));
-    await entry.press(COUNTDOWN_WORDS.create);
+    await entry.press(words.countdown.create);
     await vi.waitFor(() => expect(settlement.settled).toBe(true));
     expect(sent).toEqual([711, 712]);
   } finally {
@@ -308,7 +301,7 @@ it("shows each account its own Realms in the same tab, and lets a pick of anothe
     await act(async () => useIdentitySessionStore.setState({ session: signedIn("0x3", "0xabc") }));
     await vi.waitFor(() => expect(entry.featured()).toBe(name(12)));
     expect(asked).toEqual(["0x456", "0x789", "0xabc"]);
-    await entry.press(COUNTDOWN_WORDS.create);
+    await entry.press(words.countdown.create);
     await vi.waitFor(() => expect(settlement.settled).toBe(true));
     expect(registered).toEqual([{ gameId: 8, realmId: 12 }]);
   } finally {
@@ -337,7 +330,7 @@ it.each([
     expect(asked.includes(HELD_REALMS)).toBe(wallet !== null);
     // No picker and no press: the step never asked.
     expect(entry.featured()).toBeNull();
-    expect(entry.host.textContent).not.toContain(COUNTDOWN_WORDS.create);
+    expect(entry.host.textContent).not.toContain(words.countdown.create);
   } finally {
     await entry.close();
   }
@@ -374,7 +367,7 @@ it.each([{ width: 1440 }, { width: 390 }])(
     );
     const entry = await openEntry();
     try {
-      const notice = HELD_REALMS_UNREADABLE;
+      const notice = words.heldRealmsUnreadable;
       await vi.waitFor(() => expect(entry.host.textContent).toContain(notice));
       // No home is offered around the failed read: neither a free home nor a lesser default, and nothing founds.
       expect(entry.featured()).toBeNull();
@@ -386,7 +379,7 @@ it.each([{ width: 1440 }, { width: 390 }])(
       await entry.press("Try again");
       await vi.waitFor(() => expect(entry.featured()).toBe(name(711)));
       expect(entry.host.textContent).not.toContain(notice);
-      await entry.press(COUNTDOWN_WORDS.create);
+      await entry.press(words.countdown.create);
       await vi.waitFor(() => expect(settlement.settled).toBe(true));
       expect(registered).toEqual([{ gameId: 8, realmId: 711 }]);
     } finally {
@@ -403,9 +396,7 @@ it("waits to found until it knows what the account holds, then shows their Realm
   try {
     await vi.waitFor(() => expect(entry.host.querySelector(".home-picker__waiting")).not.toBeNull());
     // The step says what it waits for; Found is faint, not busy.
-    expect(entry.host.querySelector('.home-picker__waiting [role="status"]')?.textContent).toBe(
-      HOME_STEP_WORDS.loading,
-    );
+    expect(entry.host.querySelector('.home-picker__waiting [role="status"]')?.textContent).toBe(words.homeStep.loading);
     expect(entry.found().disabled).toBe(true);
     expect(entry.found().getAttribute("aria-busy")).toBeNull();
     const drawn: string[] = [];
@@ -416,9 +407,9 @@ it("waits to found until it knows what the account holds, then shows their Realm
     await act(async () => answer(held(711)));
     await vi.waitFor(() => expect(entry.featured()).toBe(name(711)));
     watch.disconnect();
-    expect(drawn.some((text) => text.includes(HOME_STEP_WORDS.freeHome))).toBe(false);
+    expect(drawn.some((text) => text.includes(words.homeStep.freeHome))).toBe(false);
     expect(entry.found().disabled).toBe(false);
-    await entry.press(COUNTDOWN_WORDS.create);
+    await entry.press(words.countdown.create);
     await vi.waitFor(() => expect(settlement.settled).toBe(true));
     expect(registered).toEqual([{ gameId: 8, realmId: 711 }]);
   } finally {
@@ -440,10 +431,10 @@ it("spins while the realm is founded and says so, at full strength, until the fo
   const entry = await openEntry();
   try {
     await vi.waitFor(() => expect(entry.featured()).toBe(name(711)));
-    await entry.press(COUNTDOWN_WORDS.create);
+    await entry.press(words.countdown.create);
     const founding = await vi.waitFor(() => {
       const button = [...entry.host.querySelectorAll("button")].find(
-        (candidate) => candidate.textContent === HOME_STEP_WORDS.founding,
+        (candidate) => candidate.textContent === words.homeStep.founding,
       );
       expect(button?.getAttribute("aria-busy")).toBe("true");
       return button!;
@@ -491,7 +482,7 @@ it.each([
           search.dispatchEvent(new Event("input", { bubbles: true }));
         });
       await type("zzzz");
-      expect(entry.host.textContent).toContain(HOME_STEP_WORDS.noMatch);
+      expect(entry.host.textContent).toContain(words.homeStep.noMatch);
       await type("42");
       expect(grid().map((choice) => choice.getAttribute("aria-label"))).toEqual([realmChoice(42)]);
       await type(name(17).slice(0, 5));
@@ -499,7 +490,7 @@ it.each([
       await entry.pick(realmChoice(17));
       expect(entry.featured()).toBe(name(17));
       expect(grid()).toHaveLength(0);
-      await entry.press(COUNTDOWN_WORDS.create);
+      await entry.press(words.countdown.create);
       await vi.waitFor(() => expect(settlement.settled).toBe(true));
       expect(registered).toEqual([{ gameId: 8, realmId: 17 }]);
     } finally {
@@ -515,12 +506,12 @@ it("keeps the Realm already registered for this game, shown alone and locked, wh
   const entry = await openEntry();
   try {
     await vi.waitFor(() => expect(entry.featured()).toBe(name(711)));
-    expect(entry.host.textContent).toContain(HOME_STEP_WORDS.registered);
+    expect(entry.host.textContent).toContain(words.homeStep.registered);
     expect(entry.strip()).toEqual([]);
     await act(async () => useIdentitySessionStore.setState({ session: signedIn("0x2", null) }));
     await entry.askHoldingsAgain();
     expect(entry.featured()).toBe(name(711));
-    await entry.press(COUNTDOWN_WORDS.create);
+    await entry.press(words.countdown.create);
     await vi.waitFor(() => expect(settlement.settled).toBe(true));
     expect(registered).toEqual([]);
     expect(settlement.order).toEqual(["settle"]);
@@ -543,14 +534,14 @@ it("names no realm while the home is founded, and then the founded home by its o
     await vi.waitFor(() => expect(entry.featured()).toBe(name(711)));
     let found = () => {};
     settlement.settleHeld = new Promise((resolve) => (found = resolve));
-    await entry.press(COUNTDOWN_WORDS.create);
+    await entry.press(words.countdown.create);
     await vi.waitFor(() => expect(settlement.calls).toHaveLength(1));
     await act(async () => {});
     await act(async () => found());
     await vi.waitFor(() =>
-      expect(entry.host.querySelector("h1")?.textContent).toBe(DOORWAY_WORDS.enteringRealm(FOUNDED_HOME)),
+      expect(entry.host.querySelector("h1")?.textContent).toBe(words.doorway.enteringRealm(FOUNDED_HOME)),
     );
-    expect([...headings]).toEqual([DOORWAY_WORDS.enteringRealm(FOUNDED_HOME)]);
+    expect([...headings]).toEqual([words.doorway.enteringRealm(FOUNDED_HOME)]);
   } finally {
     observer.disconnect();
     await entry.close();
@@ -568,8 +559,8 @@ it("marks a Realm already used in the game Taken, starts on another and founds w
       (button) => button.getAttribute("aria-label") === realmChoice(711),
     );
     expect(taken?.disabled).toBe(true);
-    expect(taken?.textContent).toContain(HOME_STEP_WORDS.taken);
-    await entry.press(COUNTDOWN_WORDS.create);
+    expect(taken?.textContent).toContain(words.homeStep.taken);
+    await entry.press(words.countdown.create);
     await vi.waitFor(() => expect(settlement.settled).toBe(true));
     expect(registered).toEqual([{ gameId: 8, realmId: 712 }]);
   } finally {
@@ -584,7 +575,7 @@ it("takes a founded home straight to the map, offering none of the Realms its wa
     const registered = relay(() => held(...realms));
     const entry = await openEntry();
     try {
-      await vi.waitFor(() => expect(entry.host.textContent).toContain(DOORWAY_WORDS.map));
+      await vi.waitFor(() => expect(entry.host.textContent).toContain(words.doorway.map));
       expect(entry.host.querySelector("[data-home-picker]")).toBeNull();
       expect(registered).toEqual([]);
       expect(settlement.calls).toEqual([]);
@@ -622,7 +613,7 @@ describe("a friend's Aspect invite at a Season 1 home's founding", () => {
       });
     const findCreate = () =>
       [...host.querySelectorAll<HTMLButtonElement>("button")].find(
-        (button) => button.textContent === HOME_STEP_WORDS.found,
+        (button) => button.textContent === words.homeStep.found,
       );
     const card = await open(`.app-aspect-card[aria-label="Join ${aspect}"]`);
     await act(async () => card.click());
@@ -659,7 +650,7 @@ describe("a friend's Aspect invite at a Season 1 home's founding", () => {
         ]),
       );
       expect(entry.host.querySelector(".aspect-picker__invited")?.textContent).toBe(
-        ASPECT_STEP_WORDS.invitedTo("Linden", "Luminary"),
+        words.aspectStep.invitedTo("Linden", "Luminary"),
       );
       await join(entry.host, "Luminary");
       await vi.waitFor(() => expect(settlement.calls).toEqual([firstOrderOf(2)]));
@@ -684,7 +675,7 @@ describe("a friend's Aspect invite at a Season 1 home's founding", () => {
     const entry = await openEntry();
     try {
       await vi.waitFor(() => expect(pressedOrder(entry.host)).toBe("13"));
-      expect(entry.host.textContent).toContain(ASPECT_STEP_WORDS.keptAspect("Prowess"));
+      expect(entry.host.textContent).toContain(words.aspectStep.keptAspect("Prowess"));
       expect(cards(entry.host)).toEqual(plainOrder);
       expect(aspectCards(entry.host)).toEqual([
         { label: "Join Prowess", open: true, chosen: true },
@@ -705,7 +696,7 @@ describe("a friend's Aspect invite at a Season 1 home's founding", () => {
     const entry = await openEntry();
     try {
       await vi.waitFor(() => expect(pressedOrder(entry.host)).toBe("13"));
-      await entry.press(HOME_STEP_WORDS.found);
+      await entry.press(words.homeStep.found);
       await vi.waitFor(() => expect(settlement.calls).toEqual([expect.objectContaining({ order: 13 })]));
     } finally {
       await entry.close();
@@ -719,7 +710,7 @@ describe("a friend's Aspect invite at a Season 1 home's founding", () => {
       .mockRejectedValueOnce(new IdentityRequestError(503, "order_intent_unavailable"));
     const entry = await openEntry();
     try {
-      await vi.waitFor(() => expect(entry.host.textContent).toContain(ASPECT_STEP_WORDS.keptUnread));
+      await vi.waitFor(() => expect(entry.host.textContent).toContain(words.aspectStep.keptUnread));
       const shut = () =>
         [...entry.host.querySelectorAll<HTMLButtonElement>(".app-aspect-card")].map((card) => card.disabled);
       expect(shut()).toEqual([true, true, true, true]);
@@ -746,16 +737,16 @@ describe("a friend's Aspect invite at a Season 1 home's founding", () => {
       try {
         await vi.waitFor(() => expect(warning(entry.host)).not.toBeNull());
         expect(warning(entry.host)?.querySelector("h2")?.textContent).toBe(
-          REALM_SIDE_WORDS.invited("Linden", "Luminary", "Havoc"),
+          words.realmSide.invited("Linden", "Luminary", "Havoc"),
         );
         expect(warning(entry.host)?.textContent).toContain(name(538));
         expect(warning(entry.host)?.textContent).toContain(
-          `${REALM_SIDE_WORDS.keeps} ${REALM_SIDE_WORDS.apart("Linden")}`,
+          `${words.realmSide.keeps} ${words.realmSide.apart("Linden")}`,
         );
-        expect(warning(entry.host)?.textContent).toContain(REALM_SIDE_WORDS.loses);
-        await entry.press(REALM_SIDE_WORDS.playRealm);
+        expect(warning(entry.host)?.textContent).toContain(words.realmSide.loses);
+        await entry.press(words.realmSide.playRealm);
         expect(warning(entry.host)).toBeNull();
-        await entry.press(COUNTDOWN_WORDS.create);
+        await entry.press(words.countdown.create);
         await vi.waitFor(() => expect(settlement.settled).toBe(true));
         expect(registered).toEqual([{ gameId: 8, realmId: 538 }]);
         expect(settlement.calls).toEqual([expect.objectContaining({ order: undefined })]);
@@ -770,8 +761,8 @@ describe("a friend's Aspect invite at a Season 1 home's founding", () => {
       const entry = await openEntry();
       try {
         await vi.waitFor(() => expect(warning(entry.host)).not.toBeNull());
-        expect(warning(entry.host)?.querySelector("h2")?.textContent).toBe(REALM_SIDE_WORDS.kept("Prowess", "Havoc"));
-        await entry.press(HOME_STEP_WORDS.playFreeTab);
+        expect(warning(entry.host)?.querySelector("h2")?.textContent).toBe(words.realmSide.kept("Prowess", "Havoc"));
+        await entry.press(words.homeStep.playFreeTab);
         expect(warning(entry.host)).toBeNull();
         expect(entry.host.querySelector(".home-picker__featured")).toBeNull();
         await vi.waitFor(() => expect(pressedOrder(entry.host)).toBe("13"));
@@ -797,7 +788,7 @@ describe("a friend's Aspect invite at a Season 1 home's founding", () => {
       const entry = await openEntry();
       try {
         await vi.waitFor(() => expect(entry.featured()).toBe(name(538)));
-        await vi.waitFor(() => expect(entry.host.textContent).toContain(ASPECT_STEP_WORDS.keptUnread));
+        await vi.waitFor(() => expect(entry.host.textContent).toContain(words.aspectStep.keptUnread));
         expect(entry.found().disabled).toBe(true);
         read.mockResolvedValue({ order: 13, members: {} });
         await entry.press("Try again");
@@ -844,26 +835,26 @@ describe("a friend's Aspect invite at a Season 1 home's founding", () => {
       const entry = await openEntry();
       try {
         await vi.waitFor(() => expect(entry.featured()).toBe(name(538)));
-        expect(entry.host.textContent).toContain(HOME_STEP_WORDS.questBonus(50));
+        expect(entry.host.textContent).toContain(words.homeStep.questBonus(50));
         expect(entry.host.textContent).not.toContain("Your Realm holds the quest bonus");
         expect(entry.host.textContent).not.toContain("You play as");
         expect(entry.host.querySelectorAll(".app-aspect-card")).toHaveLength(0);
         expect(entry.host.textContent).not.toContain("Play free (without a Realm)");
         expect(entry.host.querySelector('[data-entry-mode-switch] [role="tablist"]')?.textContent).toBe(
-          `${HOME_STEP_WORDS.myRealmTab(1)}${HOME_STEP_WORDS.playFreeTab}`,
+          `${words.homeStep.myRealmTab(1)}${words.homeStep.playFreeTab}`,
         );
 
-        await entry.press(HOME_STEP_WORDS.playFreeTab);
+        await entry.press(words.homeStep.playFreeTab);
         await vi.waitFor(() => expect(entry.host.querySelectorAll(".app-aspect-card")).toHaveLength(4));
         expect(entry.host.querySelector(".home-picker__featured")).toBeNull();
-        expect(entry.host.textContent).toContain(HOME_STEP_WORDS.playFreeNote(50));
+        expect(entry.host.textContent).toContain(words.homeStep.playFreeNote(50));
         expect(entry.host.textContent).not.toContain("Use one of my Realms instead");
 
-        await entry.press(HOME_STEP_WORDS.myRealmTab(1));
+        await entry.press(words.homeStep.myRealmTab(1));
         await vi.waitFor(() => expect(entry.featured()).toBe(name(538)));
         expect(entry.host.querySelectorAll(".app-aspect-card")).toHaveLength(0);
 
-        await entry.press(HOME_STEP_WORDS.playFreeTab);
+        await entry.press(words.homeStep.playFreeTab);
         await join(entry.host, "Luminary");
         await vi.waitFor(() => expect(settlement.calls).toEqual([firstOrderOf(2)]));
         expect(registered).toEqual([]);
@@ -896,14 +887,14 @@ describe("a friend's Aspect invite at a Season 1 home's founding", () => {
           expect(realmRising.compareDocumentPosition(homePicker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
           const leadingParent = modeSwitch.parentElement;
-          await entry.press(HOME_STEP_WORDS.playFreeTab);
+          await entry.press(words.homeStep.playFreeTab);
           await vi.waitFor(() => expect(entry.host.querySelectorAll(".app-aspect-card")).toHaveLength(4));
           const freeSwitch = entry.host.querySelector("[data-entry-mode-switch]")!;
           expect(entry.host.querySelector("[data-realm-rising]")).toBeNull();
           expect(freeSwitch.parentElement).toBe(leadingParent);
           expect(freeSwitch.parentElement?.firstElementChild).toBe(freeSwitch);
 
-          await entry.press(HOME_STEP_WORDS.myRealmTab(1));
+          await entry.press(words.homeStep.myRealmTab(1));
           await vi.waitFor(() => expect(entry.featured()).toBe(name(538)));
           const backSwitch = entry.host.querySelector("[data-entry-mode-switch]")!;
           const backRising = entry.host.querySelector("[data-realm-rising]")!;
@@ -957,7 +948,7 @@ describe("a friend's Aspect invite at a Season 1 home's founding", () => {
       const entry = await openEntry();
       try {
         await vi.waitFor(() => expect(entry.featured()).toBe(name(538)));
-        await entry.press(COUNTDOWN_WORDS.create);
+        await entry.press(words.countdown.create);
         await vi.waitFor(() => {
           const tabs = [...entry.host.querySelectorAll<HTMLButtonElement>('[data-entry-mode-switch] [role="tab"]')];
           expect(tabs.map((tab) => tab.disabled)).toEqual([true, true]);
@@ -1073,7 +1064,7 @@ it("filters a multi-Realm vault by Aspect on desktop and founds with the chosen 
     expect(entry.strip()).toHaveLength(matching.length);
     await entry.pick(realmChoice(902));
     expect(entry.featured()).toBe(name(902));
-    await entry.press(COUNTDOWN_WORDS.create);
+    await entry.press(words.countdown.create);
     await vi.waitFor(() => expect(settlement.settled).toBe(true));
     expect(registered).toEqual([{ gameId: 8, realmId: 902 }]);
   } finally {
@@ -1092,17 +1083,17 @@ it("shows settlement_not_open accurately and clears stale settlementError when s
   const entry = await openEntry();
   try {
     await vi.waitFor(() => expect(entry.featured()).toBe(name(538)));
-    await entry.press(COUNTDOWN_WORDS.create);
-    await vi.waitFor(() => expect(entry.host.textContent).toContain(HOME_STEP_WORDS.settlementNotOpen));
+    await entry.press(words.countdown.create);
+    await vi.waitFor(() => expect(entry.host.textContent).toContain(words.homeStep.settlementNotOpen));
 
     await entry.pick(realmChoice(3));
-    await vi.waitFor(() => expect(entry.host.textContent).not.toContain(HOME_STEP_WORDS.settlementNotOpen));
+    await vi.waitFor(() => expect(entry.host.textContent).not.toContain(words.homeStep.settlementNotOpen));
 
-    await entry.press(COUNTDOWN_WORDS.create);
-    await vi.waitFor(() => expect(entry.host.textContent).toContain(HOME_STEP_WORDS.settlementNotOpen));
+    await entry.press(words.countdown.create);
+    await vi.waitFor(() => expect(entry.host.textContent).toContain(words.homeStep.settlementNotOpen));
 
-    await entry.press(HOME_STEP_WORDS.playFreeTab);
-    await vi.waitFor(() => expect(entry.host.textContent).not.toContain(HOME_STEP_WORDS.settlementNotOpen));
+    await entry.press(words.homeStep.playFreeTab);
+    await vi.waitFor(() => expect(entry.host.textContent).not.toContain(words.homeStep.settlementNotOpen));
   } finally {
     await entry.close();
   }

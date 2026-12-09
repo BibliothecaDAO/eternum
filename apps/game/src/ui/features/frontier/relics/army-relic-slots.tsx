@@ -14,7 +14,7 @@ import { useStreamedStoryEvents } from "@/hooks/store/use-story-events-store";
 import { RELIC_KINDS, relicMeaning, type RelicKind } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
 import { HudButton, HudTier } from "@/ui/design-system/kit/hud-elements";
-import { type Rank, RELIC_WORDS } from "@/ui/design-system/kit/words";
+import { words, type Rank } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 
 import { usePickEffectBase } from "../pick-effect-text";
@@ -81,18 +81,18 @@ export const ArmyRelicSlots = ({ explorerId, readOnly = false }: { explorerId: n
       }),
     )
       .then(playOnApplied("relic.chest"))
-      .catch((error: unknown) => toast.failed(error, "Could not use the relic."));
+      .catch((error: unknown) => toast.failed(error, words.relic.useFailed));
   };
 
   return (
-    <section className="relic-dock" aria-label={RELIC_WORDS.title} data-army-relics>
+    <section className="relic-dock" aria-label={words.relic.title} data-army-relics>
       <div className="relic-dock__head">
-        <span className="relic-dock__title">{RELIC_WORDS.title}</span>
+        <span className="relic-dock__title">{words.relic.title}</span>
         <span className="relic-dock__summary" data-relics-summary>
-          {RELIC_WORDS.activeCount(relics.running.length, RELIC_KINDS.length)}
+          {words.relic.activeCount(relics.running.length, RELIC_KINDS.length)}
         </span>
       </div>
-      <div className="relic-dock__grid" role="tablist" aria-label={RELIC_WORDS.title}>
+      <div className="relic-dock__grid" role="tablist" aria-label={words.relic.title}>
         {relics.byKind.map((slot) => (
           <RelicSlotButton
             key={slot.kind}
@@ -152,9 +152,9 @@ const RelicSlotButton = ({
 }) => {
   const displayRank = slot.carriedRank || slot.active?.rank || 0;
   const empty = displayRank === 0;
-  const kindLabel = RELIC_WORDS.kinds[slot.kind];
+  const kindLabel = words.relic.kinds[slot.kind];
   const label =
-    displayRank > 0 ? relicName({ kind: slot.kind, rank: displayRank }) : `${kindLabel} · ${RELIC_WORDS.empty}`;
+    displayRank > 0 ? relicName({ kind: slot.kind, rank: displayRank }) : `${kindLabel} · ${words.relic.empty}`;
   const carriedDuration =
     !slot.active && slot.carriedRank > 0 && secondsPerRank !== undefined
       ? formatShortDuration(
@@ -197,7 +197,7 @@ const RelicSlotButton = ({
         </span>
       ) : empty ? (
         <span className="relic-slot__duration" data-relic-empty-duration="">
-          {RELIC_WORDS.empty}
+          {words.relic.empty}
         </span>
       ) : null}
     </button>
@@ -228,19 +228,19 @@ const RelicActionTray = ({
   onActivate: () => void;
 }) => {
   const displayRank = slot.carriedRank || slot.active?.rank || 0;
-  const kindLabel = RELIC_WORDS.kinds[slot.kind];
+  const kindLabel = words.relic.kinds[slot.kind];
   const title = displayRank > 0 ? relicName({ kind: slot.kind, rank: displayRank }) : kindLabel;
   const carriedDuration =
     slot.carriedRank > 0 && secondsPerRank !== undefined
-      ? RELIC_WORDS.lasts(
+      ? words.relic.lasts(
           relicDuration({ kind: slot.kind, rank: slot.carriedRank }, { relic_seconds_per_rank: secondsPerRank }),
         )
       : undefined;
   const effectText =
     displayRank === 0
       ? readOnly
-        ? RELIC_WORDS.empty
-        : RELIC_WORDS.mergeHint
+        ? words.relic.empty
+        : words.relic.mergeHint
       : slot.carriedRank > 0
         ? relicEffect({ kind: slot.kind, rank: slot.carriedRank }, pickBase)
         : relicEffect({ kind: slot.kind, rank: slot.active!.rank }, pickBase);
@@ -248,7 +248,7 @@ const RelicActionTray = ({
     slot.carriedRank > 0
       ? carriedDuration
       : slot.active
-        ? RELIC_WORDS.timeLeft(formatDuration(slot.active.secondsLeft, { days: false }))
+        ? words.relic.timeLeft(formatDuration(slot.active.secondsLeft, { days: false }))
         : undefined;
 
   return (
@@ -264,7 +264,7 @@ const RelicActionTray = ({
             <button
               type="button"
               className="relic-tray__ladder-btn"
-              aria-label={RELIC_WORDS.tierInfoLabel(kindLabel)}
+              aria-label={words.relic.tierInfoLabel(kindLabel)}
               aria-expanded={ladderOpen}
               onMouseEnter={() => {
                 if (!ladderOpen) onToggleLadder();
@@ -282,10 +282,10 @@ const RelicActionTray = ({
               kind="primary"
               size="sm"
               disabled={switching}
-              aria-label={`${RELIC_WORDS.switchOn} ${relicName({ kind: slot.kind, rank: slot.carriedRank })}`}
+              aria-label={`${words.relic.switchOn} ${relicName({ kind: slot.kind, rank: slot.carriedRank })}`}
               onClick={onActivate}
             >
-              {pressing ? RELIC_WORDS.switching : RELIC_WORDS.switchOn}
+              {pressing ? words.relic.switching : words.relic.switchOn}
             </HudButton>
           )}
         </div>
@@ -312,7 +312,7 @@ const RelicTierLadder = ({
   secondsPerRank: number | undefined;
 }) => (
   <div className="relic-ladder" role="tooltip" data-relic-ladder={kind}>
-    <span className="relic-ladder__title">{RELIC_WORDS.tierLadderTitle(RELIC_WORDS.kinds[kind])}</span>
+    <span className="relic-ladder__title">{words.relic.tierLadderTitle(words.relic.kinds[kind])}</span>
     {RANKS.map((rank) => (
       <div key={rank} className="relic-ladder__row" data-current={rank === currentRank ? "true" : undefined}>
         <HudTier tier={rank} size="line" />
@@ -324,7 +324,7 @@ const RelicTierLadder = ({
         )}
       </div>
     ))}
-    <p className="relic-ladder__hint">{RELIC_WORDS.mergeHint}</p>
+    <p className="relic-ladder__hint">{words.relic.mergeHint}</p>
   </div>
 );
 
@@ -348,7 +348,7 @@ const RelicCollectMoment = ({
     const to = tierNumeral(moment.resultRank as Rank);
     const duration =
       secondsPerRank !== undefined
-        ? RELIC_WORDS.lasts(
+        ? words.relic.lasts(
             relicDuration({ kind: moment.kind, rank: moment.resultRank }, { relic_seconds_per_rank: secondsPerRank }),
           )
         : undefined;
@@ -357,7 +357,7 @@ const RelicCollectMoment = ({
         <div className="relic-moment__body">
           <div className="relic-moment__headline">
             <HudTier tier={(mergeBeat === 1 ? moment.previousRank : moment.resultRank) as Rank} size="line" />
-            <span>{RELIC_WORDS.mergedCallout(from, to)}</span>
+            <span>{words.relic.mergedCallout(from, to)}</span>
           </div>
           <span className="relic-moment__jump">
             {[
@@ -373,7 +373,7 @@ const RelicCollectMoment = ({
         </div>
         {canActivate && (
           <HudButton kind="primary" size="sm" disabled={switching} onClick={onActivate}>
-            {RELIC_WORDS.switchOn}
+            {words.relic.switchOn}
           </HudButton>
         )}
       </div>
@@ -382,16 +382,16 @@ const RelicCollectMoment = ({
   const fromTier = () => tierNumeral(moment.previousRank as Rank);
   const toTier = () => tierNumeral(moment.resultRank as Rank);
   const badges = {
-    Collected: () => RELIC_WORDS.outcomeCollected,
-    Replaced: () => RELIC_WORDS.outcomeReplaced(fromTier(), toTier()),
-    Discarded: () => RELIC_WORDS.outcomeDiscarded,
-    ExtendedActive: () => RELIC_WORDS.outcomeExtended,
-    ReplacedActive: () => RELIC_WORDS.outcomeReplacedActive(fromTier(), toTier()),
-    DiscardedActive: () => RELIC_WORDS.outcomeDiscardedActive,
+    Collected: () => words.relic.outcomeCollected,
+    Replaced: () => words.relic.outcomeReplaced(fromTier(), toTier()),
+    Discarded: () => words.relic.outcomeDiscarded,
+    ExtendedActive: () => words.relic.outcomeExtended,
+    ReplacedActive: () => words.relic.outcomeReplacedActive(fromTier(), toTier()),
+    DiscardedActive: () => words.relic.outcomeDiscardedActive,
   } satisfies Record<Exclude<RelicCollectOutcome, "Merged">, () => string>;
   return (
     <div className="relic-moment" data-relic-collect-badge={moment.outcome}>
-      <span>{`${RELIC_WORDS.kinds[moment.kind]} · ${badges[moment.outcome]()}`}</span>
+      <span>{`${words.relic.kinds[moment.kind]} · ${badges[moment.outcome]()}`}</span>
     </div>
   );
 };

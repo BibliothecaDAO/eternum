@@ -1,13 +1,7 @@
 import { CAPTURE_AFTERMATH, isViewerOwner } from "@bibliothecadao/eternum";
-import {
-  aspectName,
-  catalogAspectId,
-  DEEP_CAPTURE_LINES,
-  NEUTRAL_OWNER_NAME,
-  StructureType,
-} from "@bibliothecadao/types";
+import { sharedWords, aspectName, catalogAspectId, NEUTRAL_OWNER_NAME, StructureType } from "@bibliothecadao/types";
 import type { IconMeaning } from "@/ui/design-system/icon";
-import { DEEP_CAPTURE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import type { Headline, HeadlinePart } from "./headline-types";
 
 /** A realm or hyperstructure that changed hands, as the native Structure row's transition shows it. */
@@ -31,9 +25,10 @@ interface Capture {
 export function buildCaptureHeadline(capture: Capture): Headline {
   const type = capture.isHyperstructure ? "hyper-capture" : "realm-fall";
   const playerLost = isViewerOwner(capture.previousOwner, capture.viewer);
-  const structure = capture.structureName ?? (capture.isHyperstructure ? "a hyperstructure" : "a structure");
-  const holder = playerLost ? "you" : owner(capture.previousOwner);
-  const taken: HeadlinePart[] = [owner(capture.newOwner), ` took ${structure} from `, holder];
+  const structure =
+    capture.structureName ?? (capture.isHyperstructure ? words.headline.aHyperstructure : words.headline.aStructure);
+  const holder = playerLost ? words.headline.you : owner(capture.previousOwner);
+  const taken: HeadlinePart[] = [owner(capture.newOwner), words.headline.took(structure), holder];
   return {
     id: `capture:${capture.structureId}:${capture.previousOwner}:${capture.newOwner}:${capture.at}`,
     type,
@@ -49,10 +44,10 @@ export function buildCaptureHeadline(capture: Capture): Headline {
 const owner = (account: bigint): HeadlinePart => (account === 0n ? NEUTRAL_OWNER_NAME : { player: account });
 
 const captureTitle = (isHyperstructure: boolean, playerTook: boolean, playerLost: boolean) => {
-  if (isHyperstructure) return "Hyperstructure seized";
-  if (playerTook) return "Realm captured";
-  if (playerLost) return "Realm lost";
-  return "Realm falls";
+  if (isHyperstructure) return words.headline.hyperstructureSeized;
+  if (playerTook) return words.headline.realmCaptured;
+  if (playerLost) return words.headline.realmLost;
+  return words.headline.realmFalls;
 };
 
 /** Realms and hyperstructures; rifts and camps change hands too often to be news. */
@@ -81,21 +76,21 @@ export function buildDeepCaptureHeadline(capture: DeepCapture): Headline {
     icon: "deep-capture",
     look: {
       icon: capture.site.icon,
-      eyebrow: lost ? DEEP_CAPTURE_WORDS.siteLost : DEEP_CAPTURE_WORDS.eyebrow(takerName),
+      eyebrow: lost ? words.deepCapture.siteLost : words.deepCapture.eyebrow(takerName),
       ...(lost ? { tone: "bad" as const } : {}),
       aspect: catalogAspectId(taker),
     },
     title: lost
-      ? DEEP_CAPTURE_WORDS.lost(site)
+      ? words.deepCapture.lost(site)
       : holder === undefined
-        ? DEEP_CAPTURE_WORDS.taken(site)
-        : DEEP_CAPTURE_WORDS.seized(site),
+        ? words.deepCapture.taken(site)
+        : words.deepCapture.seized(site),
     description: [
       { player: capture.newOwner },
-      DEEP_CAPTURE_WORDS.sentence(
+      words.deepCapture.sentence(
         holder === undefined
-          ? DEEP_CAPTURE_LINES.slew(takerName, capture.site.beast, site)
-          : DEEP_CAPTURE_LINES.seized(takerName, site, aspectName(holder)),
+          ? sharedWords.deepCaptureLines.slew(takerName, capture.site.beast, site)
+          : sharedWords.deepCaptureLines.seized(takerName, site, aspectName(holder)),
       ),
     ],
     location: capture.site.at ? { ...capture.site.at, entityId: capture.structureId } : undefined,

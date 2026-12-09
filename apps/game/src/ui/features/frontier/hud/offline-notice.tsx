@@ -3,16 +3,16 @@ import "./offline-notice.css";
 import { useConnectionStore } from "@/hooks/store/use-connection-store";
 import { Icon } from "@/ui/design-system/icon";
 import { HudButton } from "@/ui/design-system/kit/hud-elements";
-import { OFFLINE_BANNER, SETTINGS_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { recoverGameSyncSession } from "@/sync/active-game-client";
 import { pageNavigation } from "@/utils/page-navigation";
 
 type OfflineState = "reconnecting" | "lost" | "outdated";
 
 const OFFLINE_LINES: Record<OfflineState, string> = {
-  reconnecting: OFFLINE_BANNER.reconnecting,
-  lost: OFFLINE_BANNER.connectionLost,
-  outdated: OFFLINE_BANNER.newVersion,
+  reconnecting: words.offlineBanner.reconnecting,
+  lost: words.offlineBanner.connectionLost,
+  outdated: words.offlineBanner.newVersion,
 };
 
 export const OfflineBanner = ({ state, onAct }: { state: OfflineState; onAct: () => unknown }) => (
@@ -22,7 +22,7 @@ export const OfflineBanner = ({ state, onAct }: { state: OfflineState; onAct: ()
     <span className="offline-pill__line">{OFFLINE_LINES[state]}</span>
     {state !== "reconnecting" && (
       <HudButton kind="secondary" size="sm" icon="refresh" onClick={onAct}>
-        {state === "outdated" ? SETTINGS_WORDS.reload : OFFLINE_BANNER.retry}
+        {state === "outdated" ? words.settings.reload : words.offlineBanner.retry}
       </HudButton>
     )}
   </div>

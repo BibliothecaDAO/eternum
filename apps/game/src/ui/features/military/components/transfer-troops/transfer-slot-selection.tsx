@@ -14,6 +14,7 @@ import { TransferDirection } from "./transfer-direction";
 import { acceptsTroops } from "./transfer-eligibility";
 import { TroopBadge } from "./transfer-troop-badge";
 import { HudChip } from "@/ui/design-system/kit/hud-elements";
+import { words } from "@/ui/design-system/kit/words";
 
 interface SlotTroopInfo {
   slot: number;
@@ -76,8 +77,8 @@ export const TransferSlotSelection = ({
     if (!troop) {
       return (
         <div className="flex flex-col gap-1">
-          <div className="text-hud-strong text-hud-muted leading-none">Empty</div>
-          <div className="text-hud-label uppercase tracking-wide text-hud-cue">No troops</div>
+          <div className="text-hud-strong text-hud-muted leading-none">{words.slotEmpty}</div>
+          <div className="text-hud-label uppercase tracking-wide text-hud-cue">{words.troopTransfer.noTroops}</div>
         </div>
       );
     }
@@ -121,11 +122,11 @@ export const TransferSlotSelection = ({
             <div className="absolute top-0.5 right-0.5 bg-hud-chosen text-hud-accent text-hud-label px-1 rounded">
               0
             </div>
-            <div className="text-hud-label truncate text-hud-accent">Balance</div>
+            <div className="text-hud-label truncate text-hud-accent">{words.troopTransfer.balance}</div>
             {renderTroopPill(balanceOption.troop)}
             {balanceOption.disabledReason && (
               <span className="self-start">
-                <HudChip tone="bad">Explorer not owned by this structure</HudChip>
+                <HudChip tone="bad">{words.troopTransfer.notOwnedHere}</HudChip>
               </span>
             )}
           </button>

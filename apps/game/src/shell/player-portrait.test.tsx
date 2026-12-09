@@ -27,7 +27,7 @@ vi.mock("./herald", async (importOriginal) => ({
 
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
-import { TRY_AGAIN } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { PlayerPage } from "./profile/profile-pages";
 
 it("uses the same unchosen portrait on the public profile and in the game", () => {
@@ -48,6 +48,6 @@ it("says identity failed, with Try again, when the guardian that names the playe
   );
   guardian.failed = false;
   expect(html).toContain(failureLine("identity"));
-  expect(html).toContain(TRY_AGAIN);
+  expect(html).toContain(words.tryAgain);
   expect(html).not.toContain(playerPortraitUrl("0x111", null));
 });

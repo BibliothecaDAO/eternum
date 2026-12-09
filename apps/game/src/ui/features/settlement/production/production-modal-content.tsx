@@ -8,6 +8,7 @@ import { ID, RealmInfo, ResourcesIds } from "@bibliothecadao/types";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ProductionPopupShell } from "./production-popup-shell";
 import { resolveInitialSelectedRealm, resolveSelectedRealm } from "./production-selection";
+import { words } from "@/ui/design-system/kit/words";
 
 const ProductionSidebar = lazy(() =>
   import("./production-sidebar").then((module) => ({ default: module.ProductionSidebar })),
@@ -104,9 +105,9 @@ const ProductionContainer = ({
           kind="quiet"
           onClick={() => setPickerOpen(!pickerOpen)}
           aria-expanded={pickerOpen}
-          aria-label={pickerOpen ? "Back to production" : "Browse production and presets"}
+          aria-label={pickerOpen ? words.production.backToProduction : words.production.browseTitle}
         >
-          {pickerOpen ? "Back" : "Browse"}
+          {pickerOpen ? words.production.back : words.production.browse}
         </HudButton>
       </div>
       <div

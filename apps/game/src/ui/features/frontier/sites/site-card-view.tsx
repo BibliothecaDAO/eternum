@@ -1,30 +1,12 @@
 import type { FrontierBeast } from "@/three/structures/frontier-beast";
-import { FRONTIER_TROOP_NAMES, type Troops, type TroopType, formatShort } from "@bibliothecadao/types";
+import { sharedWords, type Troops, type TroopType, formatShort } from "@bibliothecadao/types";
 import { beastMeaning, troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { Icon as SemanticIcon, type IconMeaning } from "@/ui/design-system/icon";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { HudButton, HudChip, HudNotice, HudPrice, HudSheet, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
 import { type Price } from "@/ui/design-system/kit/price-faces";
 import { type Reason, reasonLine } from "@/ui/design-system/kit/reasons";
-import {
-  ON_ITS_WAY,
-  ARMY,
-  ATTACK,
-  ATTACKING,
-  MOVE,
-  REALM,
-  RELIC_WORDS,
-  REST_DID_NOT_FIT,
-  siteTitle,
-  SITE_OATH,
-  SUPPLY_POST,
-  STORAGE,
-  tooFarFrom,
-  TROOPS,
-  FIGHT_RESULT,
-  FIGHT_WORDS,
-  type TroopFigures,
-} from "@/ui/design-system/kit/words";
+import { words, type TroopFigures } from "@/ui/design-system/kit/words";
 
 import type { OrderInFlight } from "@/hooks/store/use-actions-in-flight";
 import type { ReactNode } from "react";
@@ -95,7 +77,7 @@ export const SiteCardView = ({
 }) => {
   const { icon } = TARGET_MARKS[site];
   const word = attackTargetName(site, beast);
-  const title = name ? siteTitle(name, word, beast?.name) : word;
+  const title = name ? words.siteTitle(name, word, beast?.name) : word;
   const armyless = army === null;
   const guardIcon = beast
     ? beastMeaning(beast.beast)
@@ -110,13 +92,13 @@ export const SiteCardView = ({
       <Reward dimmed={facing !== undefined && !clears(facing)}>
         {cache !== undefined ? <CachePay fragments={cache} /> : relic ? relic : pay ? <Pay pay={pay} /> : null}
         {holdsOath && (
-          <HudChip icons={["shrine"]} tip={SITE_OATH.rule}>
-            {SITE_OATH.label}
+          <HudChip icons={["shrine"]} tip={words.siteOath.rule}>
+            {words.siteOath.label}
           </HudChip>
         )}
         {opensPost && (
-          <HudChip icons={["flag"]} tip={SUPPLY_POST.rule}>
-            {SUPPLY_POST.chip}
+          <HudChip icons={["flag"]} tip={words.supplyPost.rule}>
+            {words.supplyPost.chip}
           </HudChip>
         )}
       </Reward>
@@ -125,7 +107,7 @@ export const SiteCardView = ({
   const armylessEnemyDetails: UnitDetailsSubject | undefined = enemyCategory
     ? {
         role: beast ? "beast" : "enemyArmy",
-        name: beast?.name ?? FRONTIER_TROOP_NAMES[enemyCategory].many,
+        name: beast?.name ?? sharedWords.frontierTroopNames[enemyCategory].other,
         art: guardIcon,
         category: enemyCategory,
         strength: typeof guard === "number" ? guard : undefined,
@@ -135,7 +117,7 @@ export const SiteCardView = ({
   const guardToken =
     typeof guard === "number" ? (
       <GuardToken
-        label={beast?.name ?? TROOPS}
+        label={beast?.name ?? words.troops}
         art={guardIcon}
         troops={guard}
         mark={
@@ -227,7 +209,7 @@ export const FightForecast = ({
     {(facing || reward) && (
       <div className="fight-spoils">
         {facing && <Outcome facing={facing} siteGuard={siteGuard} />}
-        {facing?.fight.assumesRefill && <p className="text-hud-label text-hud-muted">{FIGHT_WORDS.withRefill}</p>}
+        {facing?.fight.assumesRefill && <p className="text-hud-label text-hud-muted">{words.fight.withRefill}</p>}
         {reward}
       </div>
     )}
@@ -249,14 +231,14 @@ export const isArmyLost = (facing: Facing) => armyLeft(facing) === 0;
 const clears = (facing: Facing) => !isArmyLost(facing) && facing.fight.guardLeft === 0;
 
 const outcomeWord = (facing: Facing, siteGuard: boolean): string => {
-  if (isArmyLost(facing)) return FIGHT_WORDS.armyLost;
-  if (!clears(facing)) return siteGuard ? FIGHT_WORDS.holds : FIGHT_WORDS.armyHolds;
-  return FIGHT_RESULT.victory;
+  if (isArmyLost(facing)) return words.fight.armyLost;
+  if (!clears(facing)) return siteGuard ? words.fight.holds : words.fight.armyHolds;
+  return words.fightResult.victory;
 };
 
 const CachePay = ({ fragments }: { fragments: number }) => (
   <span data-ruin-cache>
-    <HudChip icons={["fragment"]}>{RELIC_WORDS.cache(fragments)}</HudChip>
+    <HudChip icons={["fragment"]}>{words.relic.cache(fragments)}</HudChip>
   </span>
 );
 
@@ -300,7 +282,7 @@ const FightPanel = ({
     ours={
       army
         ? {
-            label: ARMY,
+            label: words.army,
             mark: <SemanticIcon name={army.art} size={FIGHT_PORTRAIT_SIZE} className="size-full" />,
             before: army.troops,
             kept: facing && armyLeft(facing),
@@ -308,7 +290,7 @@ const FightPanel = ({
             details: army.category
               ? {
                   role: "player",
-                  name: FRONTIER_TROOP_NAMES[army.category].many,
+                  name: sharedWords.frontierTroopNames[army.category].other,
                   art: army.art,
                   category: army.category,
                   strength: army.troops,
@@ -322,7 +304,7 @@ const FightPanel = ({
     theirs={
       guard !== null
         ? {
-            label: beast?.name ?? TROOPS,
+            label: beast?.name ?? words.troops,
             mark: <SemanticIcon name={guardIcon} size={FIGHT_PORTRAIT_SIZE} className="size-full" />,
             before: guard,
             kept: facing?.fight.guardLeft,
@@ -332,7 +314,7 @@ const FightPanel = ({
             details: enemyCategory
               ? {
                   role: beast ? "beast" : "enemyArmy",
-                  name: beast?.name ?? FRONTIER_TROOP_NAMES[enemyCategory].many,
+                  name: beast?.name ?? sharedWords.frontierTroopNames[enemyCategory].other,
                   art: guardIcon,
                   category: enemyCategory,
                   strength: typeof guard === "number" ? guard : undefined,
@@ -366,8 +348,8 @@ const Pay = ({ pay }: { pay: { icon: IconMeaning; amount: number; fits?: number 
         {formatShort(short ? pay.fits : pay.amount, { signed: true })}
       </HudChip>
       {short && (
-        <HudChip label={STORAGE} tone="bad">
-          {REST_DID_NOT_FIT}
+        <HudChip label={words.storage} tone="bad">
+          {words.restDidNotFit}
         </HudChip>
       )}
     </span>
@@ -394,23 +376,23 @@ export const SiteVerbFoot = ({
       <HudWindowFoot note={<FootNote verb={verb} site={site} />}>
         {onRealm && (
           <HudButton kind="secondary" icon="realm" onClick={onRealm}>
-            {REALM}
+            {words.realm}
           </HudButton>
         )}
         {verb.kind === "move" ? (
           <HudButton kind="primary" icon="move" onClick={verb.onMove}>
-            {MOVE}
+            {words.move}
           </HudButton>
         ) : (
           <HudButton
             kind={warns ? "danger" : "primary"}
             icon="attack"
-            aria-label={verb.kind === "attack" && !verb.inFlight ? ATTACK : undefined}
-            busy={verb.kind === "attack" ? inFlightWord(verb.inFlight, "attack", ATTACKING) : undefined}
+            aria-label={verb.kind === "attack" && !verb.inFlight ? words.attack : undefined}
+            busy={verb.kind === "attack" ? inFlightWord(verb.inFlight, "attack", words.attacking) : undefined}
             disabled={verb.kind !== "attack"}
             onClick={verb.kind === "attack" ? verb.onAttack : undefined}
           >
-            {ATTACK}
+            {words.attack}
             {verb.kind === "attack" && <AttackStamina stamina={verb.stamina} />}
           </HudButton>
         )}
@@ -420,12 +402,12 @@ export const SiteVerbFoot = ({
 };
 
 export const inFlightWord = (inFlight: OrderInFlight | undefined, own: OrderInFlight, word: string) =>
-  inFlight && (inFlight === own ? word : ON_ITS_WAY);
+  inFlight && (inFlight === own ? word : words.onItsWay);
 
 const verbLine = (verb: SiteVerb, site: string): { line: string | undefined; warns: boolean } => {
   if (verb.kind === "blocked") return { line: verb.reason, warns: true };
   if (verb.kind === "attack" && verb.refused && !verb.inFlight) return { line: verb.refused, warns: true };
-  return { line: verb.kind === "move" ? tooFarFrom(site) : undefined, warns: false };
+  return { line: verb.kind === "move" ? words.tooFarFrom(site) : undefined, warns: false };
 };
 
 const FootNote = ({ verb, site }: { verb: SiteVerb; site: string }) => {
@@ -441,7 +423,7 @@ const FootNote = ({ verb, site }: { verb: SiteVerb; site: string }) => {
 };
 
 const heldBack = (verb: Extract<SiteVerb, { kind: "short" | "far" }>, site: string): Reason => {
-  if (verb.kind === "far") return { kind: "failed", line: tooFarFrom(site) };
+  if (verb.kind === "far") return { kind: "failed", line: words.tooFarFrom(site) };
   const { cost, held, wait } = verb.stamina;
   return { kind: "short", of: "stamina", held, need: cost, wait };
 };

@@ -8,6 +8,7 @@ vi.mock("@/ui/modules/entity-details/realm/castle-level", () => ({
 }));
 
 import { LevelUpRequirements } from "./chip";
+import { words } from "@/ui/design-system/kit/words";
 
 const step = (overrides: Partial<RealmLevelUp>): RealmLevelUp => ({
   mode: "level-up",
@@ -26,7 +27,7 @@ const step = (overrides: Partial<RealmLevelUp>): RealmLevelUp => ({
 it("says why a level cannot be taken, that a free one costs nothing, and what the level gives", () => {
   const html = renderToStaticMarkup(<LevelUpRequirements step={step({ refusal: "Play opens in 3m" })} />);
   expect(html).toContain("Play opens in 3m");
-  expect(html).toContain("Nothing to pay for this level.");
+  expect(html).toContain(words.topBar.nothingToPay);
   expect(html).toContain("City gives 6 buildable plots.");
   expect(html).not.toContain("No upgrade requirements found");
 });

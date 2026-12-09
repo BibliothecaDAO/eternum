@@ -4,7 +4,7 @@
  * a visible string: the words inventory (scripts/words-inventory.mjs) counts them, and the lab shows each rule beside
  * its example.
  */
-import { LAYER_NAMES } from "./nouns";
+import { sharedWords } from "./table";
 
 interface VoiceRule {
   rule: string;
@@ -54,9 +54,9 @@ export const VOICE_RULES: readonly VoiceRule[] = [
   },
   {
     rule: "A layer by its name",
-    instead: `${LAYER_NAMES.join(", ")}, never a depth or layer number`,
+    instead: `${sharedWords.layerNames.join(", ")}, never a depth or layer number`,
     bad: "Depth 2 · Layer 3 · Deep I",
-    good: `${LAYER_NAMES[2]} · ${LAYER_NAMES[3]} · ${LAYER_NAMES[1]}`,
+    good: `${sharedWords.layerNames[2]} · ${sharedWords.layerNames[3]} · ${sharedWords.layerNames[1]}`,
     forbidden: /\b(?:[Dd]epth|[Ll]ayer) ?(?:\d|I{1,3}\b)|\b(?:Deep|Ethereal)(?: reach)? I{1,3}\b/,
   },
   {
@@ -137,7 +137,8 @@ export const PLAIN_WORDS: readonly PlainWord[] = [
   { concept: "Use a relic", word: "Use" },
   { concept: "Reroll an Oath card", word: "Reroll" },
   { concept: "Skip an Oath pick", word: "Skip" },
-  { concept: "Collect rewards or arrivals", word: "Collect" },
+  { concept: "Claim a quest or bane reward", word: "Claim" },
+  { concept: "Collect arrivals and other rewards", word: "Collect" },
   { concept: "Take a site or structure", word: "Take" },
   { concept: "Save a player name", word: "Save" },
   { concept: "Resource storage", word: "Storage / Resources" },
@@ -254,13 +255,6 @@ export const BANNED_WORDS: readonly BannedWord[] = [
     pattern: /\b(?:travel(?:ed|ing|led|ling)?|march(?:ed|ing)?)\b/i,
     bad: "Travel blocked",
     good: "Cannot move",
-  },
-  {
-    banned: "claim",
-    use: "collect / take / save",
-    pattern: /\bclaim(?:ed|ing|s)?\b/i,
-    bad: "Claim name",
-    good: "Save name",
   },
   {
     banned: "build order",

@@ -1,17 +1,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { REVERT_WORDS, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
-import {
-  COMBAT_MARK_WORDS,
-  DEPLOY_WORDS,
-  NO_OPEN_TILE,
-  NO_PRODUCTION,
-  NO_TROOPS_AT_HOME,
-  TROOP_TRAIT_WORDS,
-  UNIT_DETAILS_WORDS,
-  wheatForOnly,
-} from "@/ui/design-system/kit/words";
+import { sharedWords, RESOURCE_PRECISION_BIGINT, getTroopResourceId } from "@bibliothecadao/types";
+import { words } from "@/ui/design-system/kit/words";
 
 // The home ring as the map knows it: explored and empty (one tile maybe taken), or not yet synced.
 const ring = { explored: true, taken: -1 };
@@ -50,7 +41,6 @@ import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-g
 import { DEPLOY_ON_MAP_EVENT, type DeployOnMap, readDeployOnMap } from "@/three/scenes/worldmap-deploy-request";
 import {
   type GameClient,
-  getTroopResourceId,
   readExpeditionRules,
   setBlockTimestampSource,
   setChainProvenTimestampSource,
@@ -304,7 +294,7 @@ describe("the Deploy sheet", () => {
     try {
       const card = host.querySelector<HTMLElement>(".deploy-troop-card")!;
       expect(card.getAttribute("aria-pressed")).toBe("true");
-      expect(card.querySelector(`[data-combat-mark="${COMBAT_MARK_WORDS.blade}"]`)).not.toBeNull();
+      expect(card.querySelector(`[data-combat-mark="${words.combatMark.blade}"]`)).not.toBeNull();
       expect(card.querySelector("[data-troop-trait]")).toBeNull();
       expect(host.querySelector("[data-troop-summary]")).toBeNull();
       expect(card.getAttribute("data-tip")).toBeNull();
@@ -315,10 +305,10 @@ describe("the Deploy sheet", () => {
         trigger.dispatchEvent(hover);
       });
       const popover = document.querySelector<HTMLElement>("[data-unit-details-popover]")!;
-      expect(popover.textContent).toContain(COMBAT_MARK_WORDS.blade);
-      expect(popover.textContent).toContain(UNIT_DETAILS_WORDS.classUnit(knight.mark));
-      expect(popover.textContent).toContain(UNIT_DETAILS_WORDS.strikeRule[knight.mark]);
-      expect(popover.textContent).toContain(TROOP_TRAIT_WORDS.guardValue(figures));
+      expect(popover.textContent).toContain(words.combatMark.blade);
+      expect(popover.textContent).toContain(words.unitDetails.classUnit(knight.mark));
+      expect(popover.textContent).toContain(words.unitDetails.strikeRule[knight.mark]);
+      expect(popover.textContent).toContain(words.troopTrait.guardValue(figures));
       expect(popover.textContent).not.toMatch(/full damage|hits together/i);
     } finally {
       act(() => root.unmount());
@@ -397,7 +387,7 @@ describe("the Deploy sheet", () => {
     expect(host.textContent!.replace(foot(host), "")).not.toMatch(/wheat/i);
     const range = slider(host);
     expect([range.getAttribute("aria-label"), range.max, range.value]).toEqual([
-      DEPLOY_WORDS.howMany("Knights"),
+      words.deploy.howMany("Knights"),
       "420",
       "120",
     ]);
@@ -452,7 +442,7 @@ describe("the Deploy sheet", () => {
     await act(async () =>
       settle({ hash: "0x1", block: 9, status: "REJECTED", revertReason: "insufficient resource balance" }),
     );
-    expect(refused.mock.lastCall?.[0]).toBe(REVERT_WORDS.insufficientResources);
+    expect(refused.mock.lastCall?.[0]).toBe(sharedWords.revert.insufficientResources);
     expect(inFlight("deploy", 7)).toBeUndefined();
     expect(deployButton(host)?.disabled).toBe(false);
     act(() => root.unmount());
@@ -470,7 +460,7 @@ describe("the Deploy sheet", () => {
     ] as never);
     const { host, root } = render(store, row);
     click(host.querySelector('button[aria-label="Army 2"]')!);
-    expect(wheatLine(host)).toEqual({ line: "Wheat for only 50 of 420 troops" });
+    expect(wheatLine(host)).toEqual({ line: words.maxKeepsWheat("7", 7) });
     expect([slider(host).max, count(host)]).toEqual(["54", "50"]);
     typeCount(host, 30);
     expect([wheatLine(host), foot(host)]).toEqual([null, "60Deploy 30"]);
@@ -482,7 +472,7 @@ describe("the Deploy sheet", () => {
     typeCount(host, 49);
     expect(wheatLine(host)).toBeNull();
     press(host, "Max");
-    expect([count(host), wheatLine(host)?.line]).toEqual(["50", wheatForOnly("50", "420")]);
+    expect([count(host), wheatLine(host)?.line]).toEqual(["50", words.maxKeepsWheat("7", 7)]);
     act(() => root.unmount());
     host.remove();
   });
@@ -540,12 +530,12 @@ describe("the Deploy sheet", () => {
     const { host, root, draw } = render(store, row, onClose);
     click(host.querySelector('button[aria-label="Army 2"]')!);
     expect([count(host), slider(host).max, foot(host)]).toEqual(["8", "9", "16Deploy 8"]);
-    expect(wheatLine(host)).toEqual({ line: "Wheat for only 8 of 420 troops" });
+    expect(wheatLine(host)).toEqual({ line: words.maxKeepsWheat("2", 7) });
 
     setClock(13);
     draw();
     expect([count(host), slider(host).max, foot(host)]).toEqual(["9", "10", "18Deploy 9"]);
-    expect(wheatLine(host)?.line).toBe(wheatForOnly("9", "420"));
+    expect(wheatLine(host)?.line).toBe(words.maxKeepsWheat("2", 7));
 
     typeCount(host, 5);
     setClock(23);
@@ -554,7 +544,52 @@ describe("the Deploy sheet", () => {
 
     expect([...host.querySelectorAll("button")].some((button) => button.textContent === "Build")).toBe(false);
     press(host, "Max");
-    expect([count(host), wheatLine(host)]).toEqual(["10", { line: "Wheat for only 10 of 420 troops" }]);
+    expect([count(host), wheatLine(host)]).toEqual(["10", { line: words.maxKeepsWheat("2", 7) }]);
+    act(() => root.unmount());
+    host.remove();
+  });
+
+  it("keeps the count the player typed, dragged or took with Max as the farms fill, even one equal to Max", () => {
+    const { store, row } = frontierDay();
+    store.applyFacts([
+      {
+        model: "ResourceBalance",
+        key: "0xc",
+        value: { game_id: 1, entity_id: 7, resource_type: 35, balance: String(18n * RESOURCE_PRECISION_BIGINT) },
+      },
+      {
+        model: "ResourceProduction",
+        key: "0x835",
+        value: {
+          remainder: 0,
+          game_id: 1,
+          entity_id: 7,
+          resource_type: 35,
+          building_count: 1,
+          production_rate: String((720n * RESOURCE_PRECISION_BIGINT) / 3_600n),
+          output_amount_left: String((1n << 128n) - 1n),
+          last_settled_at: 3,
+        },
+      },
+    ] as never);
+    const { host, root, draw } = render(store, row);
+    click(host.querySelector('button[aria-label="Army 2"]')!);
+    typeCount(host, 7);
+    typeCount(host, 8);
+    setClock(13);
+    draw();
+    expect([count(host), slider(host).max]).toEqual(["8", "10"]);
+
+    dragCount(host, 6);
+    dragCount(host, 9);
+    setClock(23);
+    draw();
+    expect([count(host), slider(host).max]).toEqual(["9", "11"]);
+
+    press(host, "Max");
+    setClock(33);
+    draw();
+    expect([count(host), slider(host).max]).toEqual(["10", "12"]);
     act(() => root.unmount());
     host.remove();
   });
@@ -571,7 +606,7 @@ describe("the Deploy sheet", () => {
     const onClose = vi.fn();
     const { host, root } = render(store, row, onClose);
     click(host.querySelector('button[aria-label="Army 2"]')!);
-    expect(wheatLine(host)).toEqual({ line: `Needs 2 Wheat, have 1 · ${NO_PRODUCTION}`, press: "Get Wheat" });
+    expect(wheatLine(host)).toEqual({ line: `Needs 2 Wheat, have 1 · ${words.noProduction}`, press: "Get Wheat" });
     expect(deployButton(host)?.disabled).toBe(true);
     act(() => host.querySelector<HTMLButtonElement>(".ui-notice__fix button")!.click());
     expect([place.goTo, onClose.mock.calls.length]).toEqual([[false], 1]);
@@ -648,7 +683,7 @@ describe("the Deploy sheet", () => {
     const { host, root } = render(store, row);
     click(host.querySelector('button[aria-label="Army 2"]')!);
     expect(deployButton(host)).toBeUndefined();
-    expect(host.querySelector(".ui-notice")!.textContent).toBe(NO_TROOPS_AT_HOME);
+    expect(host.querySelector(".ui-notice")!.textContent).toBe(words.noTroopsAtHome);
     const build = [...host.querySelectorAll("button")].find((button) => button.textContent === "Build")!;
     expect(build.querySelector("[data-icon]")!.getAttribute("data-icon")).toBe("barracks");
     act(() => build.click());
@@ -729,7 +764,7 @@ describe("the Deploy sheet", () => {
     // An unexplored ring leaves no tile to step out on, and there is no Deploy to send.
     ring.explored = false;
     draw();
-    expect(host.textContent).toContain(NO_OPEN_TILE);
+    expect(host.textContent).toContain(words.noOpenTile);
     expect(deployButton(host)).toBeUndefined();
     act(() => root.unmount());
     // Closed, the sheet takes its order off the map.

@@ -9,7 +9,7 @@ import { CHAT_PATH } from "@bibliothecadao/notifications";
 import { layoutNow } from "../frame/layout";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { AppButton, AppSkeleton } from "@/ui/design-system/kit/app-elements";
-import { CHAT_WORDS, WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { RealtimeChatShell, useRealtimeChatInitializer, useRealtimeChatSelector } from "@/ui/features/social";
 import { useSeenRoom } from "@/ui/features/social/realtime-chat/hooks/use-seen-room";
 import { ChatDock, useChatStrip } from "@/ui/features/social/realtime-chat/ui/chat-dock";
@@ -75,9 +75,9 @@ const AppChatView = ({ className }: { className?: string }) => {
         <RealtimeChatShell rooms={rooms} className="min-h-0 flex-1" />
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 p-4">
-          <p className="text-app-body text-app-muted">{CHAT_WORDS.signInToChat}</p>
+          <p className="text-app-body text-app-muted">{words.chat.signInToChat}</p>
           <AppButton kind="primary" onClick={() => requestSignIn()}>
-            {WORDS.connect}
+            {words.app.connect}
           </AppButton>
         </div>
       )}

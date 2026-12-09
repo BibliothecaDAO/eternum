@@ -2,7 +2,7 @@ import "./phone-hud.css";
 
 import { Icon as SemanticIcon, type IconMeaning } from "@/ui/design-system/icon";
 import { HudPage } from "@/ui/design-system/kit/hud-elements";
-import { EXIT, MENU, SETTINGS, SHOP_WORDS, TODAY, unreadFeedEvents } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { GuideTile } from "@/ui/modules/leave-game-links";
 import { formatAmount } from "@bibliothecadao/types";
 
@@ -31,21 +31,21 @@ export const MenuPage = ({
 }) => {
   const showFeed = !feedInBar(useHudNavForm());
   return (
-    <HudPage label={MENU} icon="menu" onClose={onClose}>
+    <HudPage label={words.menu} icon="menu" onClose={onClose}>
       <nav className="menu-tiles">
         {showFeed && (
           <MenuTile
             icon={FEED.icon}
             label={FEED.label}
-            badge={events > 0 ? { count: formatAmount(events), label: unreadFeedEvents(events) } : undefined}
+            badge={events > 0 ? { count: formatAmount(events), label: words.unreadFeedEvents(events) } : undefined}
             onClick={onFeed}
           />
         )}
-        <MenuTile icon="calendar" label={TODAY} onClick={onToday} />
-        {onShop && <MenuTile icon="shop" label={SHOP_WORDS.title} onClick={onShop} />}
-        <MenuTile icon="settings" label={SETTINGS} onClick={onSettings} />
+        <MenuTile icon="calendar" label={words.todayWord} onClick={onToday} />
+        {onShop && <MenuTile icon="shop" label={words.shop.title} onClick={onShop} />}
+        <MenuTile icon="settings" label={words.settingsWord} onClick={onSettings} />
         <GuideTile guide={guide} className="menu-tile" />
-        <MenuTile icon="exit" label={EXIT} onClick={onExit} />
+        <MenuTile icon="exit" label={words.exit} onClick={onExit} />
       </nav>
     </HudPage>
   );

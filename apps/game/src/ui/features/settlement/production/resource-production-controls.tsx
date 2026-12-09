@@ -10,13 +10,13 @@ import { configManager, getBuildingQuantity } from "@bibliothecadao/eternum";
 import { useGame } from "@/hooks/context/game-context";
 import { useResourceManager } from "@/hooks/helpers/use-resources";
 import {
+  sharedWords,
   getBuildingFromResource,
   RealmInfo,
   formatWait,
   resourceName,
   formatCharge,
   formatTypedNumber,
-  UNKNOWN,
 } from "@bibliothecadao/types";
 import { useState } from "react";
 import {
@@ -29,6 +29,7 @@ import {
   type RunSizing,
 } from "./production-run";
 import { RunInputsPanel, type RunInput } from "./run-inputs-panel";
+import { words } from "@/ui/design-system/kit/words";
 
 export const ResourceProductionControls = ({
   selectedResource,
@@ -94,7 +95,7 @@ export const ResourceProductionControls = ({
 
   const amountField = (
     <AmountInput
-      label={`Amount of ${resourceName(selectedResource, false)}`}
+      label={words.production.amountOf(resourceName(selectedResource, false))}
       value={sizing.by === "output" ? sizing.amount : run ? fromUnits(run.outputUnits) : 0}
       max={Number.POSITIVE_INFINITY}
       onChange={(amount) => setSizing({ by: "output", amount })}
@@ -103,17 +104,25 @@ export const ResourceProductionControls = ({
 
   if (compact)
     return (
-      <section aria-label={`${resourceName(selectedResource, false)} production`} className="flex flex-col gap-2">
+      <section
+        aria-label={words.production.resourceProduction(resourceName(selectedResource, false))}
+        className="flex flex-col gap-2"
+      >
         <span className="flex flex-col gap-1">
-          <span className="text-hud-label text-hud-muted">Amount of {resourceName(selectedResource, false)}</span>
+          <span className="text-hud-label text-hud-muted">
+            {words.production.amountOf(resourceName(selectedResource, false))}
+          </span>
           {amountField}
         </span>
         <p className="text-hud-label">
           {run === undefined
-            ? UNKNOWN
-            : `${runOutputLine(run, selectedResource)} from ${run.inputs
-                .map((input) => `${formatCharge(fromUnits(input.units))} ${resourceName(input.resource, false)}`)
-                .join(" · ")}`}
+            ? sharedWords.unknown
+            : words.production.madeFrom(
+                runOutputLine(run, selectedResource),
+                run.inputs.map(
+                  (input) => `${formatCharge(fromUnits(input.units))} ${resourceName(input.resource, false)}`,
+                ),
+              )}
         </p>
         {failure ? (
           <ActionFailureNotice failure={failure} />
@@ -126,7 +135,7 @@ export const ResourceProductionControls = ({
           disabled={!ordersAllowed || isDisabled || refusal !== null}
           onClick={produce}
         >
-          Start Production
+          {words.production.startButton}
         </HudButton>
       </section>
     );
@@ -140,7 +149,7 @@ export const ResourceProductionControls = ({
     : "0s";
   const inputsPanel = (
     <RunInputsPanel
-      title="Resources required"
+      title={words.production.resourcesRequired}
       inputs={runInputs(planProductionRun(recipe, sizing, balances), sizing, balances)}
       onBudget={(resource, amount) => setSizing({ by: "input", resource, amount })}
       onMax={() => setSizing({ by: "max" })}
@@ -149,7 +158,11 @@ export const ResourceProductionControls = ({
   );
 
   return (
-    <HudPanel kind="section" title={`Start production · ${resourceName(selectedResource, false)}`} collapsible={false}>
+    <HudPanel
+      kind="section"
+      title={words.production.startResource(resourceName(selectedResource, false))}
+      collapsible={false}
+    >
       <div className="flex flex-col gap-3">
         <div className="grid grid-cols-1 gap-4">
           <div className="flex flex-col gap-2">
@@ -164,10 +177,10 @@ export const ResourceProductionControls = ({
         {failure && <ActionFailureNotice failure={failure} />}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hud-divider pt-3">
           <span className="flex items-center gap-1.5 text-hud-strong">
-            {run ? runOutputLine(run, selectedResource) : UNKNOWN}
+            {run ? runOutputLine(run, selectedResource) : sharedWords.unknown}
             <ResourceIcon resource={selectedResource} size="xs" withTooltip={false} />
           </span>
-          <span className="text-hud-label text-hud-cue">Time required {timeRequired}</span>
+          <span className="text-hud-label text-hud-cue">{words.production.timeRequired(timeRequired)}</span>
         </div>
         <HudButton
           kind={isDisabled || refusal ? "secondary" : "primary"}
@@ -175,7 +188,7 @@ export const ResourceProductionControls = ({
           disabled={!ordersAllowed || isDisabled || refusal !== null}
           onClick={produce}
         >
-          {refusal ?? verdict ?? "Start production"}
+          {refusal ?? verdict ?? words.production.start}
         </HudButton>
       </div>
     </HudPanel>

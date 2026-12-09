@@ -1,4 +1,4 @@
-import { APP_STATE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { Icon as SemanticIcon, type IconMeaning } from "@/ui/design-system/icon";
 import { useEffect } from "react";
 
@@ -11,7 +11,7 @@ import { type InstallPrompt, useInstall, useInstallState } from "./install-state
 export const InstallButton = () => {
   const { offered, install } = useInstall();
   if (!offered) return null;
-  return <AppIconButton icon="download" label={APP_STATE_WORDS.install} onClick={() => void install()} />;
+  return <AppIconButton icon="download" label={words.appState.install} onClick={() => void install()} />;
 };
 
 /**
@@ -42,18 +42,18 @@ export function PwaInstallRuntime() {
 const InstallSheet = ({ onClose }: { onClose: () => void }) => {
   const steps: [IconMeaning, string][] = isAppleMobile()
     ? [
-        ["share", APP_STATE_WORDS.share],
-        ["download", APP_STATE_WORDS.addToHomeScreen],
-        ["check", APP_STATE_WORDS.add],
+        ["share", words.appState.share],
+        ["download", words.appState.addToHomeScreen],
+        ["check", words.appState.add],
       ]
     : [
-        ["menu", APP_STATE_WORDS.file],
-        ["download", APP_STATE_WORDS.addToDock],
+        ["menu", words.appState.file],
+        ["download", words.appState.addToDock],
       ];
   // Held at the app root, outside any page: the install prompt is the shell's, in a game too.
   return (
     <div data-surface="shell" className="contents">
-      <Sheet label={APP_STATE_WORDS.install} onClose={onClose}>
+      <Sheet label={words.appState.install} onClose={onClose}>
         <ol className="flex flex-col gap-2 py-2">
           {steps.map(([icon, word], index) => (
             <li

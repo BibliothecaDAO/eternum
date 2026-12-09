@@ -99,10 +99,13 @@ export { readAspectBaneDay, worldBanePercent, type BaneDay } from "./views/banes
 
 export { SITE_EFFECT_MODELS, readSiteEffects, readSiteReward } from "./views/site-effects";
 export {
+  BEST_VALUE_PACK,
   directShopTargetCents,
-  isCardPayable,
   isOnceOnlyShopPack,
   ONCE_ONLY_SHOP_PACKS,
+  packRetailCents,
+  packSavingsPercent,
+  REPEATABLE_SHOP_PACKS,
   SEAL_PRICE_CENTS,
   SHOP_ITEM_KINDS,
   SHOP_ITEM_PRICE,

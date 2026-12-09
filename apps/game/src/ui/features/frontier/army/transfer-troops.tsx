@@ -14,7 +14,7 @@ import {
   HudSheet,
   HudWindowFoot,
 } from "@/ui/design-system/kit/hud-elements";
-import { CANCEL, CLOSE, OATH_PICK, TRANSFER_TROOPS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import {
   configManager,
   getBlockTimestamp,
@@ -127,7 +127,7 @@ export const TransferTroopsSheet = ({
   pair: TransferPair;
   onClose: () => void;
 }) => (
-  <HudSheet label={TRANSFER_TROOPS.title} onClose={onClose}>
+  <HudSheet label={words.transferTroops.title} onClose={onClose}>
     <TransferAmount
       key={`${pair.picked.explorerId}:${pair.tapped.explorerId}`}
       realm={realm}
@@ -205,7 +205,7 @@ const TransferAmount = ({
     );
   const snapshot = snapshotOf(state);
   const sourceEmpty = source.count === 0;
-  const missingBody = sourceEmpty ? TRANSFER_TROOPS.army : target.count === 0 ? tapped.label : null;
+  const missingBody = sourceEmpty ? words.transferTroops.army : target.count === 0 ? tapped.label : null;
   const fullMerge = outcome.expectation.expected_source_ends;
   const staminaAfter =
     fullMerge && tapped.stamina && picked.stamina
@@ -213,8 +213,8 @@ const TransferAmount = ({
       : undefined;
   const waitingArmy = source.waiting ? picked : target.waiting ? tapped : null;
   const valid = source.known && target.known && !waitingArmy && sent > 0 && (!fullMerge || staminaAfter !== undefined);
-  const question = TRANSFER_TROOPS.mergeQuestion(sent, tapped.label);
-  const verb = fullMerge ? TRANSFER_TROOPS.merge(tapped.label) : TRANSFER_TROOPS.move(sent, tapped.label);
+  const question = words.transferTroops.mergeQuestion(sent, tapped.label);
+  const verb = fullMerge ? words.transferTroops.merge(tapped.label) : words.transferTroops.move(sent, tapped.label);
   const isConfirming = confirmed !== null && (confirmed.signature === snapshot || sending);
   const verbRef = useTransferVerbFocus(isConfirming);
   useEffect(() => {
@@ -245,7 +245,7 @@ const TransferAmount = ({
     const direction = from && to ? getDirectionBetweenAdjacentHexes(from, to) : null;
     if (direction === null) {
       setConfirmed(null);
-      setRefusal(TRANSFER_TROOPS.changed);
+      setRefusal(words.transferTroops.changed);
       return;
     }
     try {
@@ -267,24 +267,24 @@ const TransferAmount = ({
       setRefusal(
         latest && snapshotOf(latest) !== snapshot ? transferChange(outcome, latest, sent, false) : (notice ?? null),
       );
-      if (!notice) handleTransferFailure(error, TRANSFER_TROOPS.failed, onClose);
+      if (!notice) handleTransferFailure(error, words.transferTroops.failed, onClose);
     }
   };
 
   if (missingBody && !sending)
     return (
       <>
-        <HudNotice tone="warn" line={TRANSFER_TROOPS.noTroops(missingBody, refusal !== null)} />
+        <HudNotice tone="warn" line={words.transferTroops.noTroops(missingBody, refusal !== null)} />
         <HudWindowFoot>
           <HudButton kind="quiet" onClick={onClose}>
-            {CLOSE}
+            {words.close}
           </HudButton>
         </HudWindowFoot>
       </>
     );
   const alike =
     picked.troopsFact.category === tapped.troopsFact.category && picked.troopsFact.tier === tapped.troopsFact.tier;
-  if (!alike) return <HudNotice tone="warn" line={TRANSFER_TROOPS.unalike(picked.label, tapped.label)} />;
+  if (!alike) return <HudNotice tone="warn" line={words.transferTroops.unalike(picked.label, tapped.label)} />;
 
   if (isConfirming)
     return (
@@ -293,7 +293,7 @@ const TransferAmount = ({
           question={question}
           verb={verb}
           tone="bad"
-          busy={sending ? TRANSFER_TROOPS.sending : undefined}
+          busy={sending ? words.transferTroops.sending : undefined}
           onConfirm={press}
           onCancel={() => setConfirmed(null)}
         >
@@ -305,7 +305,7 @@ const TransferAmount = ({
   return (
     <div ref={bodyRef} className="flex flex-col gap-3">
       {refusal && <HudNotice tone="warn" line={refusal} />}
-      {(!source.known || !target.known) && <HudNotice tone="warn" line={TRANSFER_TROOPS.waiting} />}
+      {(!source.known || !target.known) && <HudNotice tone="warn" line={words.transferTroops.waiting} />}
       <div className="ui-transfer__preview">
         <ArmySide army={picked} after={source.count - sent} leaves={fullMerge} staminaAfter={undefined} />
         <Icon name="transfer" size={28} />
@@ -314,14 +314,14 @@ const TransferAmount = ({
       {waitingArmy ? (
         <HudNotice
           tone="warn"
-          line={TRANSFER_TROOPS.oathReady}
-          fix={{ label: OATH_PICK.title, onClick: () => pickArmy(waitingArmy.explorerId) }}
+          line={words.transferTroops.oathReady}
+          fix={{ label: words.oathPick.title, onClick: () => pickArmy(waitingArmy.explorerId) }}
         />
       ) : (
         <>
           <div className="flex items-center gap-2">
             <AmountInput
-              label={TRANSFER_TROOPS.amount(picked.label, tapped.label)}
+              label={words.transferTroops.amount(picked.label, tapped.label)}
               value={sent}
               max={most}
               onChange={(n) => {
@@ -331,7 +331,7 @@ const TransferAmount = ({
             />
             <span className="flex-1">
               <AmountRange
-                label={TRANSFER_TROOPS.amount(picked.label, tapped.label)}
+                label={words.transferTroops.amount(picked.label, tapped.label)}
                 icon={picked.art}
                 value={sent}
                 min={0}
@@ -347,19 +347,19 @@ const TransferAmount = ({
           <TransferLoadoutRow tone="bad" loadout={outcome.ends} />
         </>
       )}
-      <HudWindowFoot note={most < source.count ? TRANSFER_TROOPS.cap(cap) : undefined}>
+      <HudWindowFoot note={most < source.count ? words.transferTroops.cap(cap) : undefined}>
         <HudButton kind="quiet" onClick={onClose}>
-          {CANCEL}
+          {words.cancel}
         </HudButton>
         <HudButton
           ref={verbRef}
           kind="primary"
           icon="transfer"
           disabled={!valid}
-          busy={sending ? TRANSFER_TROOPS.sending : undefined}
+          busy={sending ? words.transferTroops.sending : undefined}
           onClick={press}
         >
-          {sent > 0 ? verb : TRANSFER_TROOPS.pick}
+          {sent > 0 ? verb : words.transferTroops.pick}
         </HudButton>
       </HudWindowFoot>
     </div>

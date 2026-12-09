@@ -3,9 +3,10 @@ import { encodeChainName } from "@realms-world/chain";
 import { finishAccountDeletions } from "./account-deletion";
 import { walletChainServicesOf } from "./auth";
 import { superviseNotifiers } from "./directory";
-import type { IdentityEnv } from "./env";
 import { fragmentPaymentWorldOf, settleFragmentPayments } from "./fragment-payments";
+import type { IdentityEnv } from "./env";
 import { identityL2Configuration } from "./l2";
+import { checkLayerswapRoutesWhenDue, routeCheckWorldOf } from "./layerswap-routes";
 import { deliverLeaderGifts, settleLeaderFriends } from "./referral-leaders";
 import {
   deliverQueuedWelcomePacks,
@@ -15,6 +16,7 @@ import {
   sealCodeWorldOf,
 } from "./seal-codes";
 import { settleShareInvites, shareWorldOf } from "./shares";
+import { convertShopPayments, shopConversionWorldOf } from "./shop-conversion";
 import { raceEndedAt } from "./player-accounts";
 import type { NamedGame } from "./shop-game";
 import { deliverWalletNotices } from "./wallet-changes";
@@ -36,7 +38,14 @@ export const identityCronSteps = (env: IdentityEnv): CronSteps => ({
   "settle share invites": () => settleShareInvites(shareWorldOf(env, fetch)),
   "settle leader friends": () => settleLeaderFriends(leaderWorldOf(env)),
   "deliver leader gifts": () => deliverLeaderGifts(leaderWorldOf(env)),
+  "convert shop payments": () => convertShopPaymentsOf(env),
+  "check Layerswap routes": () => checkLayerswapRoutesWhenDue(routeCheckWorldOf(env)),
 });
+
+const convertShopPaymentsOf = async (env: IdentityEnv) => {
+  const world = shopConversionWorldOf(env);
+  if (world) await convertShopPayments(world);
+};
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 

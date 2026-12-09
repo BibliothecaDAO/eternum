@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useGame } from "@/hooks/context/game-context";
+import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { useFactView } from "@/hooks/use-fact-view";
 import type { FactView } from "@/sync/fact-views";
@@ -8,18 +9,11 @@ import { readSealHolder } from "@/hooks/use-seal-holder";
 import { openPlace } from "@/play/navigation/open-place";
 import { useAllAspectRosters } from "@/shell/herald";
 import { startRealmVisit } from "@/sync/active-game-client";
-import {
-  globalPlaces,
-  type GloryIdentity,
-  type GloryRow,
-  nativeAspectRoster,
-  nativeMember,
-  type OwnGloryRow,
-} from "@/shell/season-tab/glory-rows";
+import { globalPlaces, type GloryIdentity, type GloryRow, nativeAspectRoster } from "@/shell/season-tab/glory-rows";
 import { requireActiveGame } from "@/runtime/world";
 import { requestLayerView } from "@/three/scenes/worldmap-layer-request";
 import { HudNotice, HudPage, HudSkeleton } from "@/ui/design-system/kit/hud-elements";
-import { ASPECT_PAGE_WORDS, SEASON_BOARD_WORDS, SEASON_ERROR } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { configManager, Position } from "@bibliothecadao/eternum";
 import {
   deepViewFor,
@@ -41,6 +35,7 @@ import {
 } from "@bibliothecadao/types";
 import { readFrontierRealm, useFrontierRealm } from "../frontier-home";
 import { deepLockLine, realmLayers } from "../hud/map-layers";
+import { ASPECT_EFFECT_MODELS, type AspectEffects, readAspectEffects } from "./aspect-effects";
 import { SeasonLeaderboard, type SeasonLeaderboardProps } from "./season-leaderboard";
 
 const raceBoardView: FactView<ReturnType<typeof readRaceBoard>> = {
@@ -56,7 +51,7 @@ export function FrontierAspectPage({ onClose }: { onClose: () => void }) {
   const board = reading.known?.race;
   if (!board)
     return (
-      <HudPage label={SEASON_BOARD_WORDS.title} icon="crown" onClose={onClose}>
+      <HudPage label={words.seasonBoard.title} icon="crown" onClose={onClose}>
         <div data-season-reading={reading.unknown ?? "no race"}>
           <SeasonBoardHold unknown={reading.unknown} />
         </div>
@@ -73,8 +68,8 @@ function SeasonBoardHold({ unknown }: { unknown: string | undefined }) {
   useEffect(() => {
     if (failed && import.meta.env.DEV) console.error(`Season board unreadable: ${unknown}`);
   }, [failed, unknown]);
-  if (unknown === undefined) return <HudNotice line={SEASON_BOARD_WORDS.noRace} />;
-  if (failed) return <HudNotice tone="bad" line={SEASON_ERROR} />;
+  if (unknown === undefined) return <HudNotice line={words.seasonBoard.noRace} />;
+  if (failed) return <HudNotice tone="bad" line={words.seasonError} />;
   return <HudSkeleton rows={6} />;
 }
 
@@ -83,7 +78,8 @@ function SeasonBoardPage({ board, game, onClose }: { board: RaceBoard; game: Gam
   const { isMapView } = useQuery();
   const home = useFrontierRealm();
   const served = useAllAspectRosters(game);
-  useNativeRevision(["DeepRules", "RealmKnowledge", "SettlementRules", "Seal"]);
+  const now = useNowSeconds();
+  useNativeRevision(["DeepRules", "RealmKnowledge", "SettlementRules", "Seal", ...ASPECT_EFFECT_MODELS]);
   const named = new Map(served.flatMap(({ data }) => data?.members ?? []).map((member) => [member.entity_id, member]));
   const identityOf = (realm: bigint) => {
     const held = setup.store.get("Structure", { game_id: game.gameId, entity_id: realm });
@@ -98,7 +94,7 @@ function SeasonBoardPage({ board, game, onClose }: { board: RaceBoard; game: Gam
   const canEnterDeep = home !== null && realmLayers(setup.store, home).includes("deep");
   return (
     <SeasonLeaderboard
-      {...seasonBoard(board, identityOf)}
+      {...seasonBoard(board, identityOf, readAspectEffects(setup.store, game.gameId, now))}
       names={namesOf(served)}
       goToDeep={goToDeepOf(setup.store, board, home, canEnterDeep, isMapView, onClose)}
       onVisit={(row) => visitPlayer(row, onClose)}
@@ -143,12 +139,13 @@ function goToDeepOf(
       },
     };
   const lock = deepLockLine(store, home);
-  return lock ? { refused: { reason: { kind: "failed", line: ASPECT_PAGE_WORDS.deepOpensAt(lock) } } } : undefined;
+  return lock ? { refused: { reason: { kind: "failed", line: words.aspectPage.deepOpensAt(lock) } } } : undefined;
 }
 
 export function seasonBoard(
   board: RaceBoard,
   identityOf: (home: bigint) => GloryIdentity | null,
+  effects: AspectEffects,
 ): Omit<SeasonLeaderboardProps, "onClose" | "goToDeep" | "names" | "onVisit"> {
   const finishers = raceFinishers(board.standings, board.result?.winner ?? null);
   const pools = new Map(
@@ -168,6 +165,7 @@ export function seasonBoard(
         pool: pools.get(row.aspect)!,
         own: row.aspect === board.own?.aspect,
         altar: board.altars?.[aspectId] ?? null,
+        effects: effects.get(aspectId) ?? [],
       };
     }),
     finishHeight: board.rules.stage_height * nativeRaceConstants.STAGE_COUNT,
@@ -177,7 +175,7 @@ export function seasonBoard(
       aspect: catalogAspectId(aspect),
       roster: nativeAspectRoster(members, identityOf, places),
     })),
-    own: board.own && ownRowOf(board.own, identityOf, places),
+    ownHome: board.own?.members.find((member) => member.mine)?.home.toString() ?? null,
     estimates: estimatedLords(board, pools),
   };
 }
@@ -196,18 +194,6 @@ function estimatedLords(board: RaceBoard, pools: ReadonlyMap<number, number>): M
       );
   }
   return estimates;
-}
-
-function ownRowOf(
-  own: NonNullable<RaceBoard["own"]>,
-  identityOf: (home: bigint) => GloryIdentity | null,
-  places: ReadonlyMap<bigint, number>,
-): OwnGloryRow | null {
-  const aspectPlace = own.members.findIndex((member) => member.mine);
-  const mine = own.members[aspectPlace];
-  const place = mine && places.get(mine.home);
-  const member = mine && nativeMember(aspectPlace + 1, mine, identityOf);
-  return member && place ? { aspect: catalogAspectId(own.aspect), member, place } : null;
 }
 
 function aspectName(id: number): string {

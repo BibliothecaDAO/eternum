@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/audio", () => ({ useUISound: () => () => {} }));
 
 import { HudNumberField, HudTransfer, HudTroopAmount } from "./hud-elements";
-import { DEPLOY_WORDS } from "./words";
+import { words } from "./words";
 
 let host: HTMLDivElement;
 afterEach(() => host.remove());
@@ -51,7 +51,7 @@ describe("the troop amount", () => {
 
   it("sets the count where its slider is dragged, over the same range, and follows the count set by the buttons", () => {
     const amount = mount(1_500);
-    expect(amount.slider().getAttribute("aria-label")).toBe(DEPLOY_WORDS.howMany("Troops"));
+    expect(amount.slider().getAttribute("aria-label")).toBe(words.deploy.howMany("Troops"));
     expect(amount.slider().max).toBe("1500");
 
     amount.drag(1_250);
@@ -70,7 +70,7 @@ describe("the troop amount", () => {
   it("says the count is out of what fits when fewer fit than are held, so Max reads against that", () => {
     // A guard of 1,000 into an army with room for 500: half the guard is not what Max measures.
     const amount = mount(500, 1_000);
-    expect(amount.text()).toContain("of 500 that fit");
+    expect(amount.text()).toContain(words.deploy.ofMost(500, true));
     amount.press("Max");
     expect(amount.count()).toBe("500");
     expect(mount(1_000, 1_000).text()).not.toContain("that fit");

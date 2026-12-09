@@ -1,4 +1,4 @@
-import { getResourceTiers, RESOURCE_TIER_NAMES } from "@bibliothecadao/types";
+import { getResourceTiers, sharedWords, type ResourceTier } from "@bibliothecadao/types";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { ResourceChip } from "@/ui/features/economy/resources";
@@ -11,6 +11,7 @@ import { cn } from "@/ui/design-system/atoms/lib/utils";
 
 import React, { useCallback, useState } from "react";
 import { ALWAYS_SHOW_RESOURCES } from "./utils";
+import { words } from "@/ui/design-system/kit/words";
 
 interface EntityResourceTableOldProps {
   entityId: ID | undefined;
@@ -49,7 +50,7 @@ export const EntityResourceTableOld = React.memo(
       });
     }, []);
 
-    if (!entityId || !resourceManager) return <div>No Entity Selected</div>;
+    if (!entityId || !resourceManager) return <div>{words.resourceTable.noEntity}</div>;
 
     return (
       <div className="flex flex-col gap-3">
@@ -57,12 +58,12 @@ export const EntityResourceTableOld = React.memo(
           <span className="text-hud-label text-hud-muted">Resources</span>
           <div className="flex flex-wrap items-center gap-1.5">
             <FilterToggle
-              label="Hide empty"
+              label={words.resourceTable.hideEmpty}
               checked={!showAllResources}
               onToggle={() => setShowAllResources((prev) => !prev)}
             />
             <FilterToggle
-              label="Producing"
+              label={words.resourceTable.producing}
               checked={showProductionOnly}
               onToggle={() => {
                 const nextValue = !showProductionOnly;
@@ -71,7 +72,7 @@ export const EntityResourceTableOld = React.memo(
               }}
             />
             <FilterToggle
-              label="Military"
+              label={words.military}
               checked={showMilitaryOnly}
               onToggle={() => {
                 const nextValue = !showMilitaryOnly;
@@ -120,7 +121,7 @@ export const EntityResourceTableOld = React.memo(
                   className="flex w-full items-center justify-between border-b border-hud-divider px-1 pb-1 text-left"
                 >
                   <span className="text-hud-label text-hud-muted">
-                    {RESOURCE_TIER_NAMES[tier as keyof typeof RESOURCE_TIER_NAMES]}
+                    {sharedWords.resourceTierNames[tier as ResourceTier]}
                   </span>
                   <span className="flex items-center gap-1 text-hud-label text-hud-cue">
                     {resourcesForTier.length}

@@ -1,4 +1,4 @@
-import { staminaReading } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { HudButton, HudNumberField, HudPanel, HudSelect } from "@/ui/design-system/kit/hud-elements";
 import { StaminaManager } from "@bibliothecadao/eternum";
@@ -83,9 +83,9 @@ export const ArmyColumn = ({
         )}
 
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Stamina" hint={staminaReading(army.stamina, maxStamina)}>
+          <Field label={words.battleLab.stamina} hint={words.staminaReading(army.stamina, maxStamina)}>
             <HudNumberField
-              label="Stamina"
+              label={words.battleLab.stamina}
               value={army.stamina}
               onChange={(stamina) => onChange({ stamina })}
               min={0}
@@ -93,9 +93,9 @@ export const ArmyColumn = ({
               step={1}
             />
           </Field>
-          <Field label="Troops" hint={formatExact(army.troopCount)}>
+          <Field label={words.troops} hint={formatExact(army.troopCount)}>
             <HudNumberField
-              label="Troops"
+              label={words.troops}
               value={army.troopCount}
               onChange={(troopCount) => onChange({ troopCount })}
               min={1}
@@ -103,16 +103,21 @@ export const ArmyColumn = ({
               step={100}
             />
           </Field>
-          <Field label="Type">
+          <Field label={words.battleLab.type}>
             <HudSelect
-              label="Troop type"
+              label={words.deploy.troopType}
               value={army.troopType}
               options={TYPES}
               onChange={(troopType) => onChange({ troopType })}
             />
           </Field>
-          <Field label="Tier">
-            <HudSelect label="Tier" value={army.tier} options={TIERS} onChange={(tier) => onChange({ tier })} />
+          <Field label={words.battleLab.tier}>
+            <HudSelect
+              label={words.battleLab.tier}
+              value={army.tier}
+              options={TIERS}
+              onChange={(tier) => onChange({ tier })}
+            />
           </Field>
         </div>
 

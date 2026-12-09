@@ -20,6 +20,8 @@ export const CONVERT_CALLS_PER_SELL = 4;
 export const CONVERT_MAX_ROUTES = 2;
 export const CONVERT_MAX_POOLS = 3;
 export const LORDS_ADDRESS = MAINNET_TOKENS.lords.address;
+export const isMainnetLords = (address: string): boolean =>
+  BigInt(address) === BigInt(LORDS_ADDRESS);
 const USDC_ADDRESS = MAINNET_TOKENS.usdc.address;
 const USDC_PER_CENT = 10_000n;
 const BPS = 10_000n;
@@ -146,6 +148,18 @@ export const isConvertPool = (
   ) &&
   (BigInt(pool.extension) === 0n ||
     BigInt(pool.extension) === BigInt(EKUBO_SURVIVOR_POOL_EXTENSION));
+
+const CONVERT_POOL_TOKENS: ReadonlySet<bigint> = new Set(
+  Object.values(MAINNET_TOKENS).map(({ address }) => BigInt(address)),
+);
+
+export const convertRoutesFit = (routes: readonly ConvertRoute[]): boolean =>
+  routes.length <= CONVERT_MAX_ROUTES &&
+  routes.every(
+    ({ pools }) =>
+      pools.length <= CONVERT_MAX_POOLS &&
+      pools.every((pool) => isConvertPool(pool, CONVERT_POOL_TOKENS)),
+  );
 
 export const convertCalls = (
   sells: readonly ConvertSell[],

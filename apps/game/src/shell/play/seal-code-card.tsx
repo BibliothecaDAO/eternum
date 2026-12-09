@@ -4,7 +4,7 @@ import { useLocation } from "react-router-dom";
 import { Icon } from "@/ui/design-system/icon";
 import { AppButton, AppField, AppNotice } from "@/ui/design-system/kit/app-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
-import { REFERRALS_WORDS, SEAL_CODE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { RedeemedReveal } from "@/ui/features/frontier/shop/reward-reveal";
 import type { RedeemCodeKind } from "@realms-world/identity";
 
@@ -38,7 +38,7 @@ export const SealCodeCard = ({
   return (
     <>
       {friend ? (
-        <RedeemForm {...form} label={REFERRALS_WORDS.friendCode} />
+        <RedeemForm {...form} label={words.referrals.friendCode} />
       ) : compact ? (
         <CompactSealDisclosure heldLine={heldLine} form={form} />
       ) : embedded ? (
@@ -71,9 +71,7 @@ const EmbeddedSealCard = ({ heldLine, form }: { heldLine: string | null; form: R
     <span className="flex items-center gap-2.5">
       <Icon name="final-seal" size={28} />
       <span className="flex flex-col">
-        <span className="text-app-strong text-app-ink">
-          {heldLine ? SEAL_CODE_WORDS.held : SEAL_CODE_WORDS.haveCode}
-        </span>
+        <span className="text-app-strong text-app-ink">{heldLine ? words.sealCode.held : words.sealCode.haveCode}</span>
         {heldLine && <span className="text-app-label text-app-muted">{heldLine}</span>}
       </span>
     </span>
@@ -93,7 +91,7 @@ const CompactSealDisclosure = ({ heldLine, form }: { heldLine: string | null; fo
         <div className="seal-disclosure__held">
           <Icon name="final-seal" size={24} />
           <div className="seal-disclosure__held-text">
-            <span className="text-app-strong text-app-ink">{SEAL_CODE_WORDS.held}</span>
+            <span className="text-app-strong text-app-ink">{words.sealCode.held}</span>
             <span className="text-app-label text-app-muted">{heldLine}</span>
           </div>
         </div>
@@ -106,13 +104,13 @@ const CompactSealDisclosure = ({ heldLine, form }: { heldLine: string | null; fo
       >
         <span className="seal-disclosure__lead">
           <Icon name="final-seal" size={22} />
-          <span className="text-app-label text-app-ink">{SEAL_CODE_WORDS.haveCode}</span>
+          <span className="text-app-label text-app-ink">{words.sealCode.haveCode}</span>
         </span>
-        <span className="seal-disclosure__action">{SEAL_CODE_WORDS.redeem}</span>
+        <span className="seal-disclosure__action">{words.sealCode.redeem}</span>
       </button>
       {expanded && (
         <div className="seal-disclosure__body">
-          <p className="text-app-label text-app-muted">{SEAL_CODE_WORDS.line}</p>
+          <p className="text-app-label text-app-muted">{words.sealCode.line}</p>
           <RedeemForm {...form} />
         </div>
       )}
@@ -124,13 +122,13 @@ const SealHeading = ({ heldLine }: { heldLine: string | null }) => (
   <span className="flex items-center gap-3">
     <Icon name="final-seal" size={48} />
     <span className="flex flex-col">
-      <span className="text-app-heading text-app-ink">{heldLine ? SEAL_CODE_WORDS.held : SEAL_CODE_WORDS.title}</span>
-      <span className="text-app-label text-app-muted">{heldLine ?? SEAL_CODE_WORDS.line}</span>
+      <span className="text-app-heading text-app-ink">{heldLine ? words.sealCode.held : words.sealCode.title}</span>
+      <span className="text-app-label text-app-muted">{heldLine ?? words.sealCode.line}</span>
     </span>
   </span>
 );
 
-const RedeemForm = ({ owner, initialCode, onGranted, label = SEAL_CODE_WORDS.label }: RedeemFormProps) => {
+const RedeemForm = ({ owner, initialCode, onGranted, label = words.sealCode.label }: RedeemFormProps) => {
   const { redeem, code, typeCode, apply, refusalLine, notice } = useRedeemSealCode(owner, { initialCode, onGranted });
   useEffect(() => {
     if (initialCode !== "") typeCode(initialCode);
@@ -145,7 +143,7 @@ const RedeemForm = ({ owner, initialCode, onGranted, label = SEAL_CODE_WORDS.lab
         <span className="min-w-0 flex-1">
           <AppField
             label={label}
-            placeholder={SEAL_CODE_WORDS.placeholder}
+            placeholder={words.sealCode.placeholder}
             autoCapitalize="characters"
             autoComplete="off"
             spellCheck={false}
@@ -158,9 +156,9 @@ const RedeemForm = ({ owner, initialCode, onGranted, label = SEAL_CODE_WORDS.lab
           kind="secondary"
           type="submit"
           disabled={code.trim() === ""}
-          busy={redeem.isPending ? SEAL_CODE_WORDS.redeeming : undefined}
+          busy={redeem.isPending ? words.sealCode.redeeming : undefined}
         >
-          {SEAL_CODE_WORDS.redeem}
+          {words.sealCode.redeem}
         </AppButton>
       </span>
       {notice && <AppNotice tone="good" icon={notice.icon} line={notice.line} />}

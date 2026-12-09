@@ -1,15 +1,9 @@
 import "./season-leaderboard.css";
 
-import { aspectName, formatShort, LORDS, type AspectId } from "@bibliothecadao/types";
-import type { CSSProperties } from "react";
+import { sharedWords, aspectName, formatShort, type AspectId } from "@bibliothecadao/types";
+import type { CSSProperties, ReactNode } from "react";
 
-import {
-  boardRows,
-  type GloryRoster,
-  type GloryRow,
-  type OwnGloryRow,
-  unnamedMembers,
-} from "@/shell/season-tab/glory-rows";
+import { boardRows, type GloryRoster, type GloryRow, unnamedMembers } from "@/shell/season-tab/glory-rows";
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { aspectVariables } from "@/tokens";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
@@ -26,16 +20,11 @@ import {
   HudWindowFoot,
 } from "@/ui/design-system/kit/hud-elements";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
-import {
-  ASPECT_PAGE_WORDS,
-  RANK,
-  SEASON_BOARD_WORDS as WORDS,
-  SEASON_ERROR,
-  SEASON_WORDS,
-  TRY_AGAIN,
-} from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { LordName } from "../board/realm-marks";
 import { RefusedVerb } from "../refused-verb";
+import { WhatsNewButton, WhatsNewNote } from "../whats-new-popup";
+import type { AspectEffect } from "./aspect-effects";
 
 export interface SeasonAspect {
   aspectId: AspectId;
@@ -44,6 +33,7 @@ export interface SeasonAspect {
   pool: number;
   own: boolean;
   altar: { charge: number; threshold: number } | null;
+  effects: readonly AspectEffect[];
 }
 
 type GloryNames = "ready" | "loading" | { retry: () => void };
@@ -54,7 +44,7 @@ export interface SeasonLeaderboardProps {
   stages: number;
   result: { winner: string | null } | null;
   rosters: readonly { aspect: AspectId; roster: GloryRoster }[];
-  own: OwnGloryRow | null;
+  ownHome: string | null;
   estimates: ReadonlyMap<string, number>;
   names: GloryNames;
   goToDeep?: { go: () => void } | { refused: Refusal };
@@ -65,17 +55,30 @@ export interface SeasonLeaderboardProps {
 export const SeasonLeaderboard = (props: SeasonLeaderboardProps) => {
   const phone = useHudLayout() === "phone";
   return (
-    <HudPage label={phone ? WORDS.phoneTitle : WORDS.title} icon="crown" fills onClose={props.onClose}>
+    <HudPage
+      label={phone ? words.seasonBoard.phoneTitle : words.seasonBoard.title}
+      icon="crown"
+      fills
+      cue={phone ? <WhatsNewButton /> : undefined}
+      onClose={props.onClose}
+    >
       <div data-season-board={phone ? "towers" : "lanes"} className="season-board">
         {props.result && (
           <span className="season-board__result" data-race-ended={props.result.winner === null ? "none" : "won"}>
-            {props.result.winner === null ? ASPECT_PAGE_WORDS.noFinisher : ASPECT_PAGE_WORDS.won(props.result.winner)}
+            {props.result.winner === null ? words.aspectPage.noFinisher : words.aspectPage.won(props.result.winner)}
           </span>
         )}
-        {phone ? <RaceTowers {...props} /> : <RaceLanes {...props} />}
+        {phone ? (
+          <RaceTowers {...props} />
+        ) : (
+          <div className="season-board__side">
+            <RaceLanes {...props} />
+            <SeasonNews />
+          </div>
+        )}
         <GloryTable
           rosters={props.rosters}
-          own={props.own}
+          ownHome={props.ownHome}
           estimates={props.estimates}
           names={props.names}
           onVisit={props.onVisit}
@@ -92,7 +95,7 @@ export const SeasonLeaderboard = (props: SeasonLeaderboardProps) => {
 
 const RaceTowers = ({ race, finishHeight, stages }: SeasonLeaderboardProps) => (
   <div className="season-board__race">
-    <ol className="season-towers season-board__aspects" aria-label={ASPECT_PAGE_WORDS.race}>
+    <ol className="season-towers season-board__aspects" aria-label={words.aspectPage.race}>
       {race.map((aspect) => (
         <li
           key={aspect.aspectId}
@@ -105,7 +108,7 @@ const RaceTowers = ({ race, finishHeight, stages }: SeasonLeaderboardProps) => (
           <span
             className="season-towers__tower"
             style={{ "--rise": share(aspect.height, finishHeight) } as CSSProperties}
-            aria-label={ASPECT_PAGE_WORDS.height(aspect.height, finishHeight)}
+            aria-label={words.aspectPage.height(aspect.height, finishHeight)}
           >
             <img src={aspectCardUrl(aspect.aspectId)} alt="" className="season-towers__art" />
             <img src={aspectCardUrl(aspect.aspectId)} alt="" className="season-towers__art season-towers__art--lit" />
@@ -114,27 +117,25 @@ const RaceTowers = ({ race, finishHeight, stages }: SeasonLeaderboardProps) => (
             </span>
             <StageNotches stages={stages} axis="bottom" />
             <span className="season-towers__medal">
-              <HudPlaceMedal place={aspect.rank} size={30} below={WORDS.place(aspect.rank)} />
+              <HudPlaceMedal place={aspect.rank} size={30} below={words.seasonBoard.place(aspect.rank)} />
             </span>
           </span>
           <b className="season-towers__name season-board__aspect-name">{aspectName(aspect.aspectId)}</b>
+          <span className="season-towers__altar">
+            <AltarRing aspect={aspect}>
+              <AspectMark aspect={aspect.aspectId} size={18} decorative />
+            </AltarRing>
+            <AspectEffectChips effects={aspect.effects} />
+          </span>
           <AspectPool pool={aspect.pool} />
         </li>
       ))}
     </ol>
-    <div className="season-altars">
-      <span className="season-altars__label">{WORDS.altar}</span>
-      <span className="season-altars__bars">
-        {race.map((aspect) => (
-          <AltarCharge key={aspect.aspectId} aspect={aspect} />
-        ))}
-      </span>
-    </div>
   </div>
 );
 
 const RaceLanes = ({ race, finishHeight, stages }: SeasonLeaderboardProps) => (
-  <ol className="season-lanes season-board__aspects" aria-label={ASPECT_PAGE_WORDS.race}>
+  <ol className="season-lanes season-board__aspects" aria-label={words.aspectPage.race}>
     {race.map((aspect) => (
       <li
         key={aspect.aspectId}
@@ -144,26 +145,40 @@ const RaceLanes = ({ race, finishHeight, stages }: SeasonLeaderboardProps) => (
         className="season-lanes__lane"
         style={aspectVariables(aspect.aspectId) as CSSProperties}
       >
-        <HudPlaceMedal place={aspect.rank} size={30} below={WORDS.place(aspect.rank)} />
-        <span className="season-lanes__who">
+        <HudPlaceMedal place={aspect.rank} size={30} below={words.seasonBoard.place(aspect.rank)} />
+        <AltarRing aspect={aspect}>
           <img src={aspectCardUrl(aspect.aspectId)} alt="" className="season-lanes__art" />
-          <b className="season-board__aspect-name">{aspectName(aspect.aspectId)}</b>
+        </AltarRing>
+        <span className="season-lanes__track">
+          <span className="season-lanes__head">
+            <b className="season-board__aspect-name">{aspectName(aspect.aspectId)}</b>
+            <AspectEffectChips effects={aspect.effects} />
+            <AspectPool pool={aspect.pool} />
+          </span>
+          <span
+            className="season-lanes__bar"
+            style={{ "--rise": share(aspect.height, finishHeight) } as CSSProperties}
+            aria-label={words.aspectPage.height(aspect.height, finishHeight)}
+          >
+            <i className="season-lanes__fill" />
+            <StageNotches stages={stages} axis="left" />
+            <span className="season-lanes__height">{formatShort(aspect.height)}</span>
+            <Icon name="hyperstructure" size={22} className="season-lanes__finish" />
+          </span>
         </span>
-        <span
-          className="season-lanes__bar"
-          style={{ "--rise": share(aspect.height, finishHeight) } as CSSProperties}
-          aria-label={ASPECT_PAGE_WORDS.height(aspect.height, finishHeight)}
-        >
-          <i className="season-lanes__fill" />
-          <StageNotches stages={stages} axis="left" />
-          <span className="season-lanes__height">{formatShort(aspect.height)}</span>
-          <Icon name="hyperstructure" size={22} className="season-lanes__finish" />
-        </span>
-        <AltarCharge aspect={aspect} />
-        <AspectPool pool={aspect.pool} />
       </li>
     ))}
   </ol>
+);
+
+const SeasonNews = () => (
+  <section className="season-news" aria-label={words.app.whatsNew}>
+    <span className="season-news__head">
+      <Icon name="book" size={18} />
+      {words.app.whatsNew}
+    </span>
+    <WhatsNewNote />
+  </section>
 );
 
 const StageNotches = ({ stages, axis }: { stages: number; axis: "bottom" | "left" }) => (
@@ -175,62 +190,71 @@ const StageNotches = ({ stages, axis }: { stages: number; axis: "bottom" | "left
 );
 
 const AspectPool = ({ pool }: { pool: number }) => (
-  <span className="season-board__pool" aria-label={WORDS.pool(pool)}>
+  <span className="season-board__pool" aria-label={words.seasonBoard.pool(pool)}>
     <Icon name="lords" size={18} />
     {formatShort(pool)}
   </span>
 );
 
-const AltarCharge = ({ aspect }: { aspect: SeasonAspect }) =>
+const AltarRing = ({ aspect, children }: { aspect: SeasonAspect; children: ReactNode }) =>
   aspect.altar ? (
     <span
-      className="season-altar"
+      className="season-altar-ring"
       data-altar-charge={aspect.altar.charge}
-      style={
-        {
-          ...aspectVariables(aspect.aspectId),
-          "--charge": share(aspect.altar.charge, aspect.altar.threshold),
-        } as CSSProperties
-      }
-      aria-label={`${WORDS.altar} ${WORDS.altarCharge(aspect.altar.charge, aspect.altar.threshold)}`}
-      title={WORDS.altar}
+      style={{ "--charge": share(aspect.altar.charge, aspect.altar.threshold) } as CSSProperties}
+      role="img"
+      aria-label={`${words.seasonBoard.altar} ${words.seasonBoard.altarCharge(aspect.altar.charge, aspect.altar.threshold)}`}
+      data-tip={`${words.seasonBoard.altar} ${words.seasonBoard.altarCharge(aspect.altar.charge, aspect.altar.threshold)}`}
     >
-      <i className="season-altar__track">
-        <i />
-      </i>
-      <span className="season-altar__value">
-        {formatShort(aspect.altar.charge)}/{formatShort(aspect.altar.threshold)}
-      </span>
+      {children}
     </span>
   ) : (
-    <span />
+    children
+  );
+
+const AspectEffectChips = ({ effects }: { effects: readonly AspectEffect[] }) =>
+  effects.length > 0 && (
+    <span className="season-board__effects">
+      {effects.map((effect) => (
+        <span
+          key={effect.name}
+          className="season-board__effect"
+          data-effect={effect.kind}
+          role="img"
+          aria-label={effect.name}
+          data-tip={effect.name}
+        >
+          <Icon name={effect.icon} size={16} />
+        </span>
+      ))}
+    </span>
   );
 
 const TABLE_COLS = "2rem 1.25rem minmax(0, 1fr) 4.5rem 4.5rem";
 
 const GloryTable = ({
   rosters,
-  own,
+  ownHome,
   estimates,
   names,
   onVisit,
-}: Pick<SeasonLeaderboardProps, "rosters" | "own" | "estimates" | "names" | "onVisit">) => {
+}: Pick<SeasonLeaderboardProps, "rosters" | "ownHome" | "estimates" | "names" | "onVisit">) => {
   const unnamed = unnamedMembers(rosters);
   return (
-    <section className="season-board__rows" role="table" aria-label={SEASON_WORDS.gloryLeaderboard}>
+    <section className="season-board__rows" role="table" aria-label={words.season.gloryLeaderboard}>
       <HudTableHead cols={TABLE_COLS} colsWide={TABLE_COLS}>
-        <span className="text-center">{RANK}</span>
-        <span className="col-span-2">{WORDS.player}</span>
+        <span className="text-center">{words.rank}</span>
+        <span className="col-span-2">{words.seasonBoard.player}</span>
         <span className="season-board__figure">
           <Icon name="victory" size={14} />
-          {ASPECT_PAGE_WORDS.glory}
+          {words.aspectPage.glory}
         </span>
         <span className="season-board__figure">
           <Icon name="lords" size={14} />
-          {LORDS}
+          {sharedWords.lords}
         </span>
       </HudTableHead>
-      {boardRows(rosters, own).map((row) => (
+      {boardRows(rosters, ownHome).map((row) => (
         <GloryTableRow
           key={row.key}
           row={row}
@@ -243,10 +267,10 @@ const GloryTable = ({
         <div role="alert">
           <HudEmpty
             icon="victory"
-            line={SEASON_ERROR}
+            line={words.seasonError}
             action={
               <HudButton kind="secondary" onClick={names.retry}>
-                {TRY_AGAIN}
+                {words.tryAgain}
               </HudButton>
             }
           />
@@ -277,10 +301,10 @@ const GloryTableRow = ({ row, lords, onVisit }: { row: GloryRow; lords: number; 
 const GoToDeep = ({ goToDeep }: { goToDeep: NonNullable<SeasonLeaderboardProps["goToDeep"]> }) =>
   "go" in goToDeep ? (
     <HudButton kind="primary" icon="spire" onClick={goToDeep.go}>
-      {ASPECT_PAGE_WORDS.goToDeep}
+      {words.aspectPage.goToDeep}
     </HudButton>
   ) : (
-    <RefusedVerb inline word={ASPECT_PAGE_WORDS.goToDeep} icon="spire" refusal={goToDeep.refused} />
+    <RefusedVerb inline word={words.aspectPage.goToDeep} icon="spire" refusal={goToDeep.refused} />
   );
 
 const share = (value: number, of: number) => `${Math.round(Math.min(1, Math.max(0, of > 0 ? value / of : 0)) * 100)}%`;

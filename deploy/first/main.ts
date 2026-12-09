@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { existsSync } from "node:fs";
 import { Account, RpcProvider, logger } from "starknet";
 import { PrivateStore } from "./private-store";
-import { environments, root, ACCOUNT_CLASS, type Environment, type Inputs } from "./settings";
+import { KEY_ACCOUNT_CLASS_HASH } from "../../packages/identity/src/account";
+import { environments, root, type Environment, type Inputs } from "./settings";
 import { accountIdentity, classAt, isDeploymentBlock, newKey, prepareAccounts, type Keys } from "./chain";
 import {
   artifactsReady,
@@ -164,7 +165,7 @@ export function preparationSteps(context: Deployment): Step[] {
         if (!context.provider) return waiting("Settings are not available; account class cannot be checked yet");
         if (BigInt(await context.provider.getChainId()) !== 0x534e5f4d41494en)
           throw new PublicError("Starknet mainnet required");
-        await context.provider.getClassByHash(ACCOUNT_CLASS);
+        await context.provider.getClassByHash(KEY_ACCOUNT_CLASS_HASH);
         return {
           done: !!context.keys,
           detail: "three separate mainnet keys and two shard keys; one deployer address to fund",
@@ -336,7 +337,8 @@ export function preparationSteps(context: Deployment): Step[] {
         context.platform
           ? {
               done: await context.platform.resourcesPresent(),
-              detail: "identity/launch D1, status R2, and the client's and docs' Pages sites with their hostnames",
+              detail:
+                "identity/launch D1, status R2, the client's and docs' Pages sites with their hostnames, and the models' compression rule",
             }
           : waiting("Cloudflare token unavailable"),
       apply: async () => context.platform!.prepareResources(),

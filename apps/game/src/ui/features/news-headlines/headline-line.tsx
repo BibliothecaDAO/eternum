@@ -1,7 +1,7 @@
 import { usePlayerAspect } from "@/hooks/use-player-aspect";
 import { usePlayerName } from "@/hooks/use-player-profile";
 import { HudAspectName } from "@/ui/design-system/kit/hud-elements";
-import { NAME_UNAVAILABLE, NAME_WAITING } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import type { HeadlinePart } from "./headline-types";
 
@@ -21,7 +21,7 @@ const HeadlinePlayer = ({ account }: { account: bigint }) => {
   if (reading.state === "named") return <HudAspectName aspect={aspect}>{reading.text}</HudAspectName>;
   const waiting = reading.state === "waiting";
   return (
-    <span aria-busy={waiting || undefined} aria-label={waiting ? NAME_WAITING : NAME_UNAVAILABLE}>
+    <span aria-busy={waiting || undefined} aria-label={waiting ? words.nameWaiting : words.nameUnavailable}>
       {reading.text}
     </span>
   );

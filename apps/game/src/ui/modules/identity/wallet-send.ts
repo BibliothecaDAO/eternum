@@ -1,4 +1,4 @@
-import { VALUE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { isSameStarknetAddress, type DefaultWallet } from "@realms-world/identity";
 import {
   CallData,
@@ -62,7 +62,7 @@ export const sendFromWallet = async (
   try {
     fee = BigInt((await account.estimateInvokeFee(calls)).overall_fee);
   } catch (error) {
-    return { kind: "refused", reason: error instanceof Error ? error.message : VALUE_WORDS.refused };
+    return { kind: "refused", reason: error instanceof Error ? error.message : words.value.refused };
   }
   if (gas < fee) return { kind: "no-strk" };
   if (closed.aborted) return { kind: "abandoned" };
@@ -303,5 +303,5 @@ export const tokenBalanceOf = async (provider: ProviderInterface, token: string,
 /** The ledger's assertion inside a revert trace ("Ledger: already registered"), or the trace's first line. */
 const refusalOf = (receipt: object): string => {
   const trace = "revert_reason" in receipt && typeof receipt.revert_reason === "string" ? receipt.revert_reason : "";
-  return trace.match(/Ledger: [^'"\\\n]+/)?.[0] ?? (trace.split("\n")[0] || VALUE_WORDS.refused);
+  return trace.match(/Ledger: [^'"\\\n]+/)?.[0] ?? (trace.split("\n")[0] || words.value.refused);
 };

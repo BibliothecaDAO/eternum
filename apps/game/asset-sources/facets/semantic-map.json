@@ -1440,6 +1440,36 @@
     "label": "SOL",
     "family": "Brands"
   },
+  "brand-card": {
+    "token": "brand-card",
+    "label": "Card",
+    "family": "Brands"
+  },
+  "brand-apple-pay": {
+    "token": "brand-apple-pay",
+    "label": "Apple Pay",
+    "family": "Brands"
+  },
+  "brand-google-pay": {
+    "token": "brand-google-pay",
+    "label": "Google Pay",
+    "family": "Brands"
+  },
+  "brand-ready": {
+    "token": "brand-ready",
+    "label": "Ready",
+    "family": "Brands"
+  },
+  "brand-braavos": {
+    "token": "brand-braavos",
+    "label": "Braavos",
+    "family": "Brands"
+  },
+  "brand-bramble": {
+    "token": "brand-bramble",
+    "label": "Bramble",
+    "family": "Brands"
+  },
   "brand-survivor": {
     "token": "brand-survivor",
     "label": "SURVIVOR",
@@ -1858,5 +1888,50 @@
     "art": "shop",
     "label": "Shop",
     "family": "Shell"
+  },
+  "bane-stand": {
+    "art": "bane-stand",
+    "label": "The Stand",
+    "family": "Banes"
+  },
+  "bane-lights": {
+    "art": "bane-lights",
+    "label": "The Lights",
+    "family": "Banes"
+  },
+  "bane-cull": {
+    "art": "bane-cull",
+    "label": "The Cull",
+    "family": "Banes"
+  },
+  "quest-pathfinders": {
+    "art": "quest-pathfinders",
+    "label": "Pathfinders",
+    "family": "Quests"
+  },
+  "quest-cartographers": {
+    "art": "quest-cartographers",
+    "label": "Cartographers",
+    "family": "Quests"
+  },
+  "triumph-clear-mist": {
+    "art": "triumph-clear-mist",
+    "label": "Clear Mist",
+    "family": "Triumphs"
+  },
+  "triumph-second-wind": {
+    "art": "triumph-second-wind",
+    "label": "Second Wind",
+    "family": "Triumphs"
+  },
+  "triumph-pale-moon": {
+    "art": "triumph-pale-moon",
+    "label": "Pale Moon",
+    "family": "Triumphs"
+  },
+  "triumph-spoils": {
+    "art": "triumph-spoils",
+    "label": "Spoils",
+    "family": "Triumphs"
   }
 }

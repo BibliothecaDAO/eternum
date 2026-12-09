@@ -1,17 +1,17 @@
-import { STORE_MAKERS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { buildingOutput } from "@/ui/shared/lib/building-output";
 import { buildingMakePicks, getBuildingQuantity, readProductionPercent, realmLearned } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
   BuildingType,
-  CONTRACT,
+  castleLaborScale,
   formatCount,
   formatRate,
   RESOURCE_PRECISION,
   ResourcesIds,
 } from "@bibliothecadao/types";
 
-import { buildingName } from "../build/building-names";
+import { buildingForms } from "../build/building-names";
 import { FRONTIER_STORES, madeStore, type MadeResource, storeBuilding, storeMadeBy } from "../stores";
 
 /**
@@ -76,11 +76,10 @@ export const storeMakerLines = (
   const category = storeBuilding(kind);
   const count = standingBuildings(store, safeInteger(realm.entity_id), category);
   const each = buildingRate(store, realm, resource, now);
-  const name = buildingName(category);
-  const standing = formatCount(count, name, name.endsWith("s") ? name : `${name}s`);
+  const standing = formatCount(count, buildingForms(category));
   const lines =
-    count > 0 ? [each === undefined ? standing : STORE_MAKERS.buildings(standing, formatRate(each * count))] : [];
-  if (resource === ResourcesIds.Labor) lines.push(STORE_MAKERS.castle(formatRate(castleLabor(store, realm, now))));
+    count > 0 ? [each === undefined ? standing : words.storeMakers.buildings(standing, formatRate(each * count))] : [];
+  if (resource === ResourcesIds.Labor) lines.push(words.storeMakers.castle(formatRate(castleLabor(store, realm, now))));
   return lines;
 };
 
@@ -91,6 +90,6 @@ export const castleLabor = (
 ): number | undefined => {
   const percent = readProductionPercent(store, realm.game_id, realm.entity_id, now);
   const rate = store.require("ResourceRule", { game_id: realm.game_id, resource_type: ResourcesIds.Labor }).realm_rate;
-  const grown = Number(rate) * CONTRACT.castleLaborStep ** realm.base.level;
+  const grown = Number(rate) * castleLaborScale(realm.base.level);
   return percent === undefined ? undefined : (grown / RESOURCE_PRECISION) * (percent / 100);
 };

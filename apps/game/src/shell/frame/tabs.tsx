@@ -1,10 +1,4 @@
-import {
-  CHAT_WORDS,
-  DESKTOP_APP_PLACES,
-  DESKTOP_APP_PLACE_WORDS,
-  WORDS,
-  type DesktopAppPlace,
-} from "@/ui/design-system/kit/words";
+import { words, DESKTOP_APP_PLACES, type DesktopAppPlace } from "@/ui/design-system/kit/words";
 import { useRealtimeChatSelector } from "@/ui/features/social";
 import { chatUnread } from "@/ui/features/social/realtime-chat/model/direct-unread";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
@@ -35,29 +29,29 @@ type Place = { to: string; word: string; icon: IconMeaning; matches: readonly st
 
 const YOU_TAB: Place = {
   to: PROFILE_PATH,
-  word: WORDS.you,
+  word: words.app.you,
   icon: "person",
   matches: [PROFILE_PATH, "/results"],
 };
 
-const CHAT_TAB: Place = { to: "/chat", word: CHAT_WORDS.chat, icon: "chat", matches: ["/chat"] };
+const CHAT_TAB: Place = { to: "/chat", word: words.chat.chat, icon: "chat", matches: ["/chat"] };
 
-const PLAY_TAB: Place = { to: "/", word: DESKTOP_APP_PLACE_WORDS.play, icon: "play", matches: ["/"] };
+const PLAY_TAB: Place = { to: "/", word: words.desktopAppPlace.play, icon: "play", matches: ["/"] };
 const SEASON_TAB: Place = {
   to: "/season",
-  word: DESKTOP_APP_PLACE_WORDS.season,
+  word: words.desktopAppPlace.season,
   icon: "leaderboard",
   matches: ["/season", "/p/"],
 };
 const SHOP_TAB: Place = {
   to: FRAGMENTS_PATH,
-  word: DESKTOP_APP_PLACE_WORDS.shop,
+  word: words.desktopAppPlace.shop,
   icon: "shop",
   matches: [FRAGMENTS_PATH],
 };
 const COSMETICS_TAB: Place = {
   to: COSMETICS_PATH,
-  word: DESKTOP_APP_PLACE_WORDS.cosmetics,
+  word: words.desktopAppPlace.cosmetics,
   icon: "crown",
   matches: [COSMETICS_PATH],
 };
@@ -109,7 +103,7 @@ const useSignedInPlayer = ():
   if (identity.status !== "signed-in") return undefined;
   const url = playerPortraitUrl(account, identity.session.user.image);
   return url !== undefined
-    ? { account, portrait: identity.session.user.image, url, name: identity.session.user.name || WORDS.you }
+    ? { account, portrait: identity.session.user.image, url, name: identity.session.user.name || words.app.you }
     : undefined;
 };
 
@@ -160,7 +154,7 @@ export const TabBar = () => {
   const unread = useRealtimeChatSelector(chatUnread);
   return (
     <nav
-      aria-label="Tabs"
+      aria-label={words.appState.tabs}
       className="flex h-[calc(64px+env(safe-area-inset-bottom))] border-t border-kit-line bg-kit-ground px-1 pb-[env(safe-area-inset-bottom)]"
     >
       {TABS.map((tab) => {
@@ -186,7 +180,7 @@ export const TabBar = () => {
               className={look}
             >
               <TabIcon tab={tab} current={current} size={26} />
-              {WORDS.connect}
+              {words.app.connect}
             </button>
           );
         return (
@@ -267,7 +261,7 @@ const DesktopBarView = ({
       player={{
         ...placeOf(YOU_TAB),
         ...(status === "loading" && { pending: true }),
-        ...(connect && { label: WORDS.connect, onSelect: connect, action: "connect" as const }),
+        ...(connect && { label: words.app.connect, onSelect: connect, action: "connect" as const }),
         ...(player && {
           label: player.name,
           portrait: player.url,

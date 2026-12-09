@@ -1,3 +1,4 @@
+import { hudCrowdedScenario, hudDeployScenario } from "./hud-crowded-scenario";
 import { nativeBaneConstants, nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { spireAtEdgeScenario, spireTwoRingsScenario } from "./spire-at-edge-scenario";
 import { BiomeType, RESOURCE_PRECISION_BIGINT, ResourcesIds, TroopType } from "@bibliothecadao/types";
@@ -8,6 +9,7 @@ import {
   deepArmyBattleScenario,
   deepBattleTargetScenario,
 } from "../../testing/frontier/battle-target-scenario";
+import { deepTakeScenario } from "../../testing/frontier/deep-take-scenario";
 import { townScenario } from "./town-scenario";
 import { scoutsScenario } from "../../testing/frontier/scouts-scenario";
 import { siteEffectsScenario } from "../../testing/frontier/site-effects-scenario";
@@ -23,10 +25,12 @@ import { aspectSettleInvitedScenario, aspectSettleScenario } from "./aspect-sett
 import { deepScenario, deepSpireScenario } from "../../testing/frontier/deep-scenario";
 import { expiredRaceScenario, raceScenario } from "../../testing/frontier/race-scenario";
 import { mapSitesScenario } from "./map-sites-scenario";
+import { raceCrowdedScenario } from "./race-crowded-scenario";
 import { actionsScenario } from "../../testing/frontier/actions-scenario";
 import { economyScenario } from "./economy-scenario";
 import { panelsScenario } from "./panels-scenario";
 import { relicsScenario } from "../../testing/frontier/relics-scenario";
+import { mapSignsDeepScenario, mapSignsScenario } from "../../testing/frontier/map-signs-scenario";
 import { etherealDepthsScenario } from "./ethereal-depths-scenario";
 import { layerSitesScenario } from "./layer-sites-scenario";
 import { dayEndScenario } from "../../testing/frontier/day-end-scenario";
@@ -64,6 +68,8 @@ import { wonderSkinScenario } from "./wonder-skin-scenario";
 import { devconSkinScenario, goldenDevconSkinScenario } from "./devcon-skin-scenario";
 
 const SEASON_PLAYERS = 512;
+const BANE_LIFTS_AFTER_SECONDS = 45;
+const OATH_REROLLS_HELD = 3;
 
 const WHEAT_LEFT = 10n * RESOURCE_PRECISION_BIGINT;
 const WHEAT_PER_SECOND = RESOURCE_PRECISION_BIGINT / 500n;
@@ -113,14 +119,24 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "deep-unopened": () => deepScenario("unopened"),
   "deep-crowded": () => deepScenario("crowded"),
   "deep-battle-target": deepBattleTargetScenario,
+  "deep-take": deepTakeScenario,
   "deep-army-battle": deepArmyBattleScenario,
   "oath-battle-target": () => battleTargetScenario(true),
   race: raceScenario,
   "race-finished": () => raceScenario(true),
+  "race-crowded": raceCrowdedScenario,
   "race-expired": expiredRaceScenario,
   economy: economyScenario,
   panels: panelsScenario,
   relics: relicsScenario,
+  "map-signs": () => mapSignsScenario(BiomeType.Grassland),
+  "map-signs-snow": () => mapSignsScenario(BiomeType.Snow),
+  "map-signs-dawn": () => mapSignsScenario(BiomeType.Grassland, { daySpent: 0.05 }),
+  "map-signs-dusk": () => mapSignsScenario(BiomeType.Grassland, { daySpent: 0.95 }),
+  "map-signs-lifting": () => mapSignsScenario(BiomeType.Grassland, { liftsAfter: BANE_LIFTS_AFTER_SECONDS }),
+  "map-signs-deep": () => mapSignsDeepScenario(),
+  "map-signs-deep-baned": () => mapSignsDeepScenario({}),
+  "map-signs-deep-lifting": () => mapSignsDeepScenario({ liftsAfter: BANE_LIFTS_AFTER_SECONDS }),
   "ethereal-depths": etherealDepthsScenario,
   "layer-sites": () => layerSitesScenario(0.05),
   "layer-sites-midday": () => layerSitesScenario(0.5),
@@ -142,6 +158,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "oath-pick-archers": () => oathPickScenario(false, spireScenario(), oaths.SKILL, TroopType.Archer),
   "oath-pick-scouts": () => oathPickScenario(false, spireScenario(), oaths.SKILL, TroopType.Paladin),
   "oath-replace": () => oathPickScenario(true),
+  "oath-replace-rerolls": () => oathPickScenario(true, spireScenario(), oaths.POWER, undefined, OATH_REROLLS_HELD),
   "battle-target": battleTargetScenario,
   "high-ground": () => exploreScenario(HIGH_GROUND),
   "day-end": dayEndScenario,
@@ -152,6 +169,8 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "merge-keeps-tapped": mergeScenario("tapped"),
   reinforce: reinforceScenario,
   "empire-armies": empireArmiesScenario,
+  "hud-crowded": hudCrowdedScenario,
+  "hud-deploy": hudDeployScenario,
   "supply-post": supplyPostScenario,
   "map-sites": mapSitesScenario,
   "after-battle": afterBattleScenario,

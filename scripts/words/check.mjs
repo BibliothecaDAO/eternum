@@ -11,13 +11,17 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
+import { wordFormsAt } from "../../apps/game/scripts/words-table.mjs";
 import {
   calleeName,
   inConsole,
   inDiagnostic,
   isCodeString,
   isCodeTemplate,
+  namedFunction,
+  NOT_PLAYER_FILES,
   playerTextOf,
+  readsAsText,
   templateText,
   VISIBLE_ATTRIBUTES,
   VISIBLE_KEYS,
@@ -28,8 +32,7 @@ const GAME = join(REPO, "apps/game");
 const ROOTS = { client: join(GAME, "src"), core: join(REPO, "packages/core/src") };
 const WORDS_MODULE = ["src/ui/design-system/kit/words.ts"];
 const RULES = join(REPO, "packages/types/src/words");
-const LEFT_OUT =
-  /\.(test|spec)\.[cm]?[jt]sx?$|\.d\.ts$|\/(debug|lab|__fixtures__|gym|benchmark|perf)\/|diagnostics|instrumentation|monitoring|flight-trace|stats-recorder|fixture|-regression\.ts$|\/three\/characters\//;
+const SHARED_TABLE = join(RULES, "table.ts");
 
 const CATEGORIES = {
   "number.locale": "toLocaleString (a number, or a date, in the device's language)",
@@ -58,8 +61,8 @@ const CATEGORIES = {
   "time.units": "a duration built by hand (`${h}h ${m}m`, minutes, seconds)",
   "time.ago": 'an "ago" built by hand',
   "name.enumKey": "an enum key shown as a name (ResourcesIds[id], StructureType[type])",
-  "name.trait": "a resource's name read from its table's .trait",
-  "name.table": "a name read from a noun table (GUARD_SLOT_NAMES, getMinePresentation…) or a key table shown",
+  "name.table":
+    "a name read from a noun table (sharedWords.guardSlotNames, sharedWords.mineNames…) or a key table shown",
   "name.literal": "a game noun spelled by hand where a player reads it",
   formatter: "a local formatter: a named function that does any of the number or time work above",
   retired: "a retired words file back, or an import of one: its words live in the words module now",
@@ -98,13 +101,20 @@ const importsRetired = (specifier, fileName) => {
 const NAME_ENUMS = new Set(["ResourcesIds", "StructureType", "RealmLevels", "BuildingType", "GuardSlot", "TroopTier"]);
 // Tables that only hold names: any read outside the words module is a name written on its own, wherever it goes.
 const NAME_TABLES = new Set([
-  "StructureTypeToNameMapping",
-  "getMinePresentation",
-  "GUARD_SLOT_NAMES",
-  "BuildingTypeToString",
+  "resourceNames",
+  "structureNames",
+  "mineNames",
+  "buildingNames",
+  "guardSlotNames",
+  "realmLevelNames",
 ]);
 // Tables whose values are also keys (models, icons): a read counts only where a player reads it.
-const KEY_TABLES = new Set(["RealmLevelNames", "MineKinds"]);
+const KEY_TABLES = new Set(["RealmLevelNames"]);
+const isNameTableRead = (node) =>
+  ts.isPropertyAccessExpression(node) &&
+  ts.isIdentifier(node.expression) &&
+  node.expression.text === "sharedWords" &&
+  NAME_TABLES.has(node.name.text);
 const UNIT = /^(?:h|m|s|d|min|mins|sec|secs|hr|hrs)(?![A-Za-z])|^ (?:hours?|minutes?|seconds?|days?)\b/;
 const TIME_HINT =
   /Math\.(?:floor|ceil|round)|%|\/\s*60|3600|86_?400|\b(?:hours?|minutes?|mins?|seconds?|secs?|days?)\b/i;
@@ -118,11 +128,11 @@ const AMOUNT_HINT = /\/\s*1_?000|1e[369]|toFixed|compact|thousand|million/i;
 const types = await import("@bibliothecadao/types");
 export const gameNouns = () =>
   new Set([
-    ...types.resources.map((resource) => resource.trait).filter((trait) => /^[A-Z][A-Za-z ]+$/.test(trait)),
-    ...Object.values(types.StructureTypeToNameMapping),
-    ...Object.values(types.MineKinds).map((kind) => kind.name),
-    ...Object.values(types.RealmLevelNames),
-    ...Object.values(types.GUARD_SLOT_NAMES),
+    ...Object.values(types.sharedWords.resourceNames).filter((name) => /^[A-Z][A-Za-z ]+$/.test(name)),
+    ...Object.values(types.sharedWords.structureNames).flatMap(Object.values),
+    ...Object.values(types.sharedWords.mineNames).flatMap(Object.values),
+    ...Object.values(types.sharedWords.realmLevelNames),
+    ...Object.values(types.sharedWords.guardSlotNames),
     ...types.aspects.map((aspect) => aspect.name),
     "Archer",
     "Blitz",
@@ -182,10 +192,10 @@ const chargeByOtherWriter = (node) =>
 // ({price}); a field read off a record ({resource.amount}) is checked.
 const BARE_AMOUNT_NAME =
   /^(?:amount|cost|price|fee|paid|reward|gain|yield)s?$|(?:Amount|Cost|Price|Fee|Paid|Reward|Gain|Yield)s?$/;
+const TABLE_ROOT = /^(?:words|wordTable|sharedWords|[A-Z][A-Z0-9_]+)$/;
+const tableRootOf = (node) => (ts.isPropertyAccessExpression(node) ? tableRootOf(node.expression) : node);
 const isWordsTableEntry = (node) =>
-  ts.isPropertyAccessExpression(node) &&
-  ts.isIdentifier(node.expression) &&
-  /^[A-Z][A-Z0-9_]+$/.test(node.expression.text);
+  ts.isPropertyAccessExpression(node) && ts.isIdentifier(tableRootOf(node)) && TABLE_ROOT.test(tableRootOf(node).text);
 
 /** What may be written where an expression stands: itself, or each alternative of a wrapper that passes values on. */
 const writtenAlternatives = (node) => {
@@ -432,12 +442,29 @@ const WRITTEN_TAIL = new Map([
   ["formatPercent", /^\s*percent\b/],
 ]);
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-/** The noun formatCount writes, from its literal arguments: formatCount(n, "slot") writes "slot" or "slots". */
+const accessPath = (node) => {
+  if (ts.isIdentifier(node)) return [node.text];
+  if (!ts.isPropertyAccessExpression(node)) return null;
+  const head = accessPath(node.expression);
+  return head && [...head, node.name.text];
+};
+const tableForms = ([root, ...keys]) => {
+  if (root === "sharedWords") return wordFormsAt(["en", ...keys].join("."), readFileSync(SHARED_TABLE, "utf8"));
+  if (root === "words" || root === "wordTable") return wordFormsAt(keys.join("."));
+  return null;
+};
+const formNouns = (forms) => {
+  if (ts.isObjectLiteralExpression(forms))
+    return forms.properties.flatMap((form) =>
+      ts.isPropertyAssignment(form) && ts.isStringLiteralLike(form.initializer) ? [form.initializer.text] : [],
+    );
+  const path = accessPath(forms);
+  return path && path.length > 1 ? tableForms(path) : null;
+};
 const countTail = (call) => {
-  const [, singular, plural] = call.arguments;
-  if (!singular || !ts.isStringLiteralLike(singular)) return null;
-  const nouns = [singular.text, plural && ts.isStringLiteralLike(plural) ? plural.text : `${singular.text}s`];
-  return new RegExp(`^\\s*(?:${nouns.map(escape).join("|")})\\b`);
+  const forms = call.arguments[1];
+  const nouns = forms ? formNouns(forms) : null;
+  return nouns?.length ? new RegExp(`^\\s*(?:${nouns.map(escape).join("|")})\\b`) : null;
 };
 /** The text written right after a call: the template's next literal, a + "…" after it, or JSX text beside it. */
 const textAfter = (node) => {
@@ -587,44 +614,6 @@ const roundsForArithmetic = (call) => {
   return ts.isCallExpression(parent) && /^(Number|parseFloat|Number\.parseFloat)$/.test(calleeName(parent));
 };
 
-const TEXT_NAME = /(?:Label|Name|Text|Title|Line|Words?|Copy|Message)$/;
-const readsAsText = (node) => {
-  for (let child = node, up = node.parent; up && !ts.isSourceFile(up); child = up, up = up.parent) {
-    if (ts.isJsxExpression(up)) {
-      if (ts.isJsxAttribute(up.parent)) return VISIBLE_ATTRIBUTES.test(up.parent.name.getText());
-      return true;
-    }
-    if (ts.isJsxAttribute(up)) return VISIBLE_ATTRIBUTES.test(up.name.getText());
-    if (ts.isTemplateSpan(up)) return !isCodeTemplate(up.parent) && !isCodeString(up.parent);
-    if (ts.isPropertyAssignment(up)) return up.initializer === child && VISIBLE_KEYS.test(up.name.getText());
-    // const limitMessage = …: a value named for the words it holds, as a function named for them returns them.
-    if (ts.isVariableDeclaration(up)) return up.initializer === child && TEXT_NAME.test(up.name.getText());
-    if (ts.isReturnStatement(up) || (ts.isArrowFunction(up) && up.body === child)) {
-      const fn = ts.isReturnStatement(up) ? enclosingFunctionName(up) : namedFunction(up.parent);
-      return TEXT_NAME.test(fn ?? "");
-    }
-    if (ts.isBinaryExpression(up) && up.operatorToken.kind === ts.SyntaxKind.PlusToken) continue;
-    if (ts.isConditionalExpression(up) && up.condition !== child) continue;
-    if (
-      ts.isParenthesizedExpression(up) ||
-      ts.isAsExpression(up) ||
-      ts.isNonNullExpression(up) ||
-      (ts.isBinaryExpression(up) && /^(\?\?|\|\|)$/.test(up.operatorToken.getText()))
-    )
-      continue;
-    return false;
-  }
-  return false;
-};
-
-const enclosingFunctionName = (node) => {
-  for (let up = node.parent; up && !ts.isSourceFile(up); up = up.parent) {
-    if (ts.isFunctionDeclaration(up) || ts.isArrowFunction(up) || ts.isFunctionExpression(up))
-      return ts.isFunctionDeclaration(up) ? up.name?.text : namedFunction(up.parent);
-  }
-  return undefined;
-};
-
 // A realm's population reads one way, Blitz's and Frontier's alike: what its buildings take of all it can hold, "5/6",
 // written by the words module's formatPopulation (formatPopulationInWords in a line). A count of it set against another by hand ("1 / 6", "2 free of 6",
 // "Population 5 of 6") is a second way, whichever side it counts.
@@ -740,10 +729,7 @@ export function scanSource(source, fileName, { nouns, voiceRules }) {
       const fromName = ts.isAsExpression(node.argumentExpression) || ts.isStringLiteral(node.argumentExpression);
       if (!fromName && readsAsText(node)) hit("name.enumKey", node);
     }
-    // A resource's .trait is only ever its name, so every read goes through resourceName.
-    if (ts.isPropertyAccessExpression(node) && node.name.text === "trait") hit("name.trait", node);
-    if (ts.isIdentifier(node) && NAME_TABLES.has(node.text) && !ts.isImportSpecifier(node.parent))
-      hit("name.table", node);
+    if (isNameTableRead(node)) hit("name.table", node);
     if (ts.isIdentifier(node) && KEY_TABLES.has(node.text) && !ts.isImportSpecifier(node.parent)) {
       const parent = node.parent;
       const read =
@@ -786,14 +772,6 @@ export function scanSource(source, fileName, { nouns, voiceRules }) {
 
 /** A function with a name that is not a component (a component's name is capitalised): a helper that writes text. */
 const isNamedFunction = (node) => !/^[A-Z]/.test(namedFunction(node) ?? "A");
-const namedFunction = (node) =>
-  (ts.isFunctionDeclaration(node) && node.name?.text) ||
-  (ts.isVariableDeclaration(node) &&
-    ts.isIdentifier(node.name) &&
-    node.initializer &&
-    (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer)) &&
-    node.name.text) ||
-  undefined;
 
 async function inventory() {
   const context = { nouns: gameNouns(), voiceRules: voiceRulesOf() };
@@ -801,7 +779,7 @@ async function inventory() {
   for (const [root, dir] of Object.entries(ROOTS)) {
     for (const path of sourceFiles(dir)) {
       const file = relative(root === "client" ? GAME : join(REPO, "packages/core"), path);
-      if (LEFT_OUT.test(`/${file}`)) continue;
+      if (NOT_PLAYER_FILES.test(`/${file}`)) continue;
       const own = WORDS_MODULE.includes(file);
       const found = scanSource(readFileSync(path, "utf8"), path, context);
       const kept = (each) => !own || each.category.startsWith("voice");
@@ -809,7 +787,7 @@ async function inventory() {
     }
   }
   for (const path of sourceFiles(RULES)) {
-    if (LEFT_OUT.test(path) || path.endsWith("/voice.ts")) continue;
+    if (NOT_PLAYER_FILES.test(path) || path.endsWith("/voice.ts")) continue;
     const file = relative(join(REPO, "packages/types"), path);
     for (const each of scanSource(readFileSync(path, "utf8"), path, context))
       if (each.category.startsWith("voice")) hits.push({ root: "types", file, ...each });

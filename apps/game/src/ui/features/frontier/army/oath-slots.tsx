@@ -7,7 +7,7 @@ import { usePickEffectBase } from "../pick-effect-text";
 import { oathEffectDescription, oathName, oathStatBadge } from "./oath-details";
 import { OathHeroFigure } from "./oath-hero-figure";
 import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
-import { ARMY_INSPECT_WORDS, RESEARCH_TREE } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { configManager, OATH_SLOTS_MAX } from "@bibliothecadao/eternum";
 import { useState } from "react";
 
@@ -59,7 +59,7 @@ export function OathSockets({
 }) {
   const [hint, setHint] = useState(false);
   return (
-    <div role="group" aria-label={RESEARCH_TREE.oathSlots(slots)} data-oath-slots={slots} className="oath-sockets">
+    <div role="group" aria-label={words.researchTree.oathSlots(slots)} data-oath-slots={slots} className="oath-sockets">
       {Array.from({ length: OATH_SLOTS_MAX }, (_, index) => {
         const oath = oaths[index];
         if (oath)
@@ -81,7 +81,7 @@ export function OathSockets({
               <span
                 key={index}
                 role="img"
-                aria-label={ARMY_INSPECT_WORDS.openOathSlot}
+                aria-label={words.armyInspect.openOathSlot}
                 className="oath-socket"
                 data-open=""
               >
@@ -92,7 +92,7 @@ export function OathSockets({
             <button
               key={index}
               type="button"
-              aria-label={RESEARCH_TREE.oathEarn}
+              aria-label={words.researchTree.oathEarn}
               aria-expanded={hint}
               className="oath-socket"
               data-open=""
@@ -103,14 +103,20 @@ export function OathSockets({
           );
         }
         return (
-          <span key={index} role="img" aria-label={RESEARCH_TREE.oathLocked} className="oath-socket" data-locked="">
+          <span
+            key={index}
+            role="img"
+            aria-label={words.researchTree.oathLocked}
+            className="oath-socket"
+            data-locked=""
+          >
             <Icon name="lock" size={15} />
           </span>
         );
       })}
       {!readOnly && hint && (
         <p role="status" className="oath-sockets__hint">
-          {RESEARCH_TREE.oathEarn}
+          {words.researchTree.oathEarn}
         </p>
       )}
     </div>

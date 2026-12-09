@@ -39,14 +39,7 @@ export class WeatherLabRuntime {
     atmosphere.applyWeatherModulation(state.skyDarkness, state.fogDensity, state.sunOcclusion, state.ambientBoost);
     const target = this.controls.target;
     this.rain.update(delta, target, state);
-    this.lightning.update({
-      stormIntensity: state.stormIntensity,
-      cameraTargetX: target.x,
-      cameraTargetY: target.y,
-      cameraTargetZ: target.z,
-      elapsedTime: performance.now() / 1000,
-      stormDepth: state.intensity,
-    });
+    this.lightning.update(state.stormIntensity);
     this.bolts.update();
   }
 

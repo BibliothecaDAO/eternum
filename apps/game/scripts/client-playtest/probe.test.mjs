@@ -191,11 +191,11 @@ it("times a frame's GPU work from its first submit to the GPU reporting it done"
 
 it("reports the first frame a watched condition holds in, once", () => {
   const page = probedPage();
-  page.window.level = "Settlement";
-  page.window.__playtest.watch("raised", 'window.level === "City"');
+  page.window.level = 1;
+  page.window.__playtest.watch("raised", "window.level === 2");
 
   page.frame();
-  page.window.level = "City";
+  page.window.level = 2;
   page.frame();
   page.frame();
 

@@ -1,15 +1,12 @@
 import { formatTypedNumber } from "@bibliothecadao/types";
 import {
-  CONVERT_MAX_POOLS,
-  CONVERT_MAX_ROUTES,
   CONVERT_MAX_SELLS,
   CONVERT_TARGETS,
   convertCalls,
   ekuboExactIn,
-  isConvertPool,
+  convertRoutesFit,
   MAINNET_TOKENS,
   withSlippageDown,
-  type ConvertRoute,
   type EkuboCall,
   type MainnetToken,
 } from "@realms-world/chain";
@@ -18,7 +15,7 @@ import { useState } from "react";
 
 import { Icon } from "@/ui/design-system/icon";
 import { AppButton, AppNotice, AppRow } from "@/ui/design-system/kit/app-elements";
-import { CANCEL, WALLET_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { PAY_TOKEN_ICONS, SLIPPAGE_BPS } from "../shop/pay-tokens";
 import { tokenBalanceTextOf, tokenTextOf } from "../value/ledger";
@@ -36,8 +33,6 @@ export interface ConvertReview {
   target: ConvertTarget;
   amountOut: bigint;
 }
-
-const WALLET_TOKENS = new Set(Object.values(MAINNET_TOKENS).map(({ address }) => BigInt(address)));
 
 export const isConvertible = ({ key, address, balance }: ConvertHolding) =>
   balance > 0n && BigInt(address) === BigInt(MAINNET_TOKENS[key].address);
@@ -66,12 +61,12 @@ export const ConvertForm = ({
   });
   const routed = sells.flatMap((sell, index) => {
     const quote = quotes[index]?.data;
-    return quote && routesFit(quote.routes) ? [{ sell, quote }] : [];
+    return quote && convertRoutesFit(quote.routes) ? [{ sell, quote }] : [];
   });
   const pending = quotes.some(({ isPending }) => isPending);
   const amountOut = routed.reduce((sum, { quote }) => sum + quote.amountOut, 0n);
   const about = (amount: bigint) =>
-    WALLET_WORDS.convertAbout(formatTypedNumber(Number(tokenTextOf(amount, targetToken.decimals))), targetToken.symbol);
+    words.wallet.convertAbout(formatTypedNumber(Number(tokenTextOf(amount, targetToken.decimals))), targetToken.symbol);
   const review = () =>
     onReview({
       target,
@@ -89,7 +84,7 @@ export const ConvertForm = ({
   return (
     <div className="flex flex-col gap-3" data-wallet-convert>
       <span className="flex flex-col gap-1.5">
-        <span className="text-app-label text-app-muted">{WALLET_WORDS.convertInto}</span>
+        <span className="text-app-label text-app-muted">{words.wallet.convertInto}</span>
         <span className="flex flex-wrap gap-2" data-convert-targets>
           {CONVERT_TARGETS.map((key) => (
             <button
@@ -106,12 +101,12 @@ export const ConvertForm = ({
         </span>
       </span>
       {sells.length === 0 ? (
-        <AppNotice line={WALLET_WORDS.convertNothing(targetToken.symbol)} />
+        <AppNotice line={words.wallet.convertNothing(targetToken.symbol)} />
       ) : (
         <section className="flex flex-col gap-1">
           {sells.map((sell, index) => {
             const quote = quotes[index];
-            const fits = quote?.data !== undefined && routesFit(quote.data.routes);
+            const fits = quote?.data !== undefined && convertRoutesFit(quote.data.routes);
             return (
               <div key={sell.key} data-convert-sell={sell.key}>
                 <AppRow
@@ -120,7 +115,7 @@ export const ConvertForm = ({
                   detail={tokenBalanceTextOf(sell.balance, MAINNET_TOKENS[sell.key].decimals)}
                   trail={
                     <span className="text-app-label text-app-muted">
-                      {quote?.isPending ? "…" : fits ? about(quote.data!.amountOut) : WALLET_WORDS.convertNoRoute}
+                      {quote?.isPending ? "…" : fits ? about(quote.data!.amountOut) : words.wallet.convertNoRoute}
                     </span>
                   }
                 />
@@ -131,10 +126,10 @@ export const ConvertForm = ({
       )}
       <div className="grid grid-cols-2 gap-3">
         <AppButton kind="quiet" onClick={onCancel}>
-          {CANCEL}
+          {words.cancel}
         </AppButton>
         <AppButton kind="primary" icon="swap" disabled={pending || routed.length === 0} onClick={review}>
-          {WALLET_WORDS.convertTo(targetToken.symbol)}
+          {words.wallet.convertTo(targetToken.symbol)}
         </AppButton>
       </div>
     </div>
@@ -142,13 +137,7 @@ export const ConvertForm = ({
 };
 
 export const convertLineOf = ({ target, amountOut }: ConvertReview) =>
-  WALLET_WORDS.convertLine(
+  words.wallet.convertLine(
     formatTypedNumber(Number(tokenTextOf(amountOut, MAINNET_TOKENS[target].decimals))),
     MAINNET_TOKENS[target].symbol,
-  );
-
-const routesFit = (routes: readonly ConvertRoute[]) =>
-  routes.length <= CONVERT_MAX_ROUTES &&
-  routes.every(
-    ({ pools }) => pools.length <= CONVERT_MAX_POOLS && pools.every((pool) => isConvertPool(pool, WALLET_TOKENS)),
   );

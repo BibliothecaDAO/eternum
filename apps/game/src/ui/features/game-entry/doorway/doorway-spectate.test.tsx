@@ -11,7 +11,7 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
 
 import { DoorwayScreen } from "./doorway-screen";
 import { doorwayView, type GameRefusal } from "./doorway-view";
-import { DOORWAY_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 const text = (markup: string) => new DOMParser().parseFromString(markup, "text/html").body.textContent ?? "";
 
@@ -32,7 +32,7 @@ it("says the map could not be drawn and offers the realm beside Try again, in pl
       ),
     );
   const withRealm = render(true);
-  expect(withRealm).toContain(DOORWAY_WORDS.mapNotDrawn);
+  expect(withRealm).toContain(words.doorway.mapNotDrawn);
   expect(withRealm).toContain("Try again");
   expect(withRealm).toContain("Open Realm");
   expect(withRealm).not.toContain("World unavailable.");
@@ -65,7 +65,7 @@ it("leads a finalized game's boot to its Results, in place of the world not answ
     ),
   );
   try {
-    expect(container.textContent).toContain(DOORWAY_WORDS.ended);
+    expect(container.textContent).toContain(words.doorway.ended);
     expect(container.textContent).not.toContain("World unavailable.");
     const results = [...container.querySelectorAll("button")].find((button) => button.textContent === "Results");
     await act(async () => results?.click());
@@ -89,14 +89,14 @@ it("tells a refused game's boot plainly and offers no retry, where any other fai
       </MemoryRouter>,
     );
   const refused = text(doorway("release"));
-  expect(refused).toContain(DOORWAY_WORDS.gameRefused);
+  expect(refused).toContain(words.doorway.gameRefused);
   const older = text(doorway("older-numbers"));
-  expect(older).toContain(DOORWAY_WORDS.gameOnOlderNumbers);
+  expect(older).toContain(words.doorway.gameOnOlderNumbers);
   expect(older).not.toContain("Try again");
   expect(refused).not.toContain("World unavailable.");
   expect(refused).not.toContain("Try again");
   const blocked = text(doorway("graphics-blocked"));
-  expect(blocked).toContain(DOORWAY_WORDS.graphicsBlocked);
+  expect(blocked).toContain(words.doorway.graphicsBlocked);
   expect(blocked).not.toContain("World unavailable.");
   expect(blocked).not.toContain("Try again");
   const failed = text(doorway(undefined));

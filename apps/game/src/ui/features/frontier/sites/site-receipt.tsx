@@ -17,6 +17,7 @@ import {
 } from "@bibliothecadao/eternum";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 import { formatCharge, resourceName, guardedSiteKind, scaledToUnits } from "@bibliothecadao/types";
+import { words } from "@/ui/design-system/kit/words";
 
 const RECEIPT_MODELS = ["ExpeditionSite"] as const;
 
@@ -80,10 +81,10 @@ function ReceiptLines({ selected }: { selected: ClearedSite }) {
   if (!receipt) throw new Error("A site receipt requires a cleared site");
   const reward = receipt.reward;
   return (
-    <section aria-label="Clear reward" className="flex flex-col gap-2 text-hud-body">
+    <section aria-label={words.siteCleared.reward} className="flex flex-col gap-2 text-hud-body">
       <div className="flex items-center gap-2">
         <Icon name="flag" size={24} />
-        <strong>Cleared · {guardedSiteKind(selected.site.category, selected.beast)}</strong>
+        <strong>{words.siteCleared.cleared(guardedSiteKind(selected.site.category, selected.beast))}</strong>
       </div>
       <div className="flex items-center gap-3" data-site-rewards>
         {reward && (

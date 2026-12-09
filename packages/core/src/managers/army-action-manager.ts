@@ -2,6 +2,7 @@ import { deepMapSize, isOnDeepMap } from "../utils/deep-geometry";
 import { armyCombatRefusal } from "../utils/army-opponents";
 import { armyOaths, oathAttackStamina } from "../utils/oaths";
 import { armiesBlockTile, currentArmy } from "../utils/deep";
+import { insideExpeditionRegion, readExpeditionRules } from "../utils/expeditions";
 import { safeInteger } from "../utils/safe-integer";
 import { entityMapPosition } from "../utils/tile";
 import {
@@ -346,8 +347,11 @@ export class ArmyActionManager {
     const deep = armiesBlock ? undefined : this.store.require("DeepRules", { game_id: gameId });
     const spacing = deep ? this.store.require("SettlementRules", { game_id: gameId }).spacing : 0;
     const size = deep ? deepMapSize(this.store, gameId) : undefined;
+    const region = deep ? null : readExpeditionRules(this.store, gameId);
     const destinationExists = (col: number, row: number) =>
-      !deep || (size !== undefined && isOnDeepMap(spacing, deep, size, { col, row, alt: startPos.alt }));
+      deep
+        ? size !== undefined && isOnDeepMap(spacing, deep, size, { col, row, alt: startPos.alt })
+        : !region || insideExpeditionRegion(region, startPos, { col, row, alt: startPos.alt });
     const frontier = createFrontier();
     const start: FrontierStep = {
       position: startPos,

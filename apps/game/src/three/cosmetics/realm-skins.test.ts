@@ -7,7 +7,7 @@ import {
   REGULAR_DEVCON_HOLDERS,
 } from "../../../../../contracts/l3/world-native/schema/devcon-holders.gen";
 import { entryRealmPainting, realmPaintingKind } from "@/ui/design-system/home-icons";
-import { COSMETICS_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import {
   BASE_WARDROBE_FAMILY,
   REALM_RANKS,
@@ -32,7 +32,7 @@ const family = (id: string) => WARDROBE_SKIN_FAMILIES.find((each) => each.id ===
 
 describe("the realm skin catalog", () => {
   it("lists every family the page names, each with a skin and an exhaustive wardrobe entry", () => {
-    expect(new Set(REALM_SKINS.map((each) => each.family))).toEqual(new Set(Object.keys(COSMETICS_WORDS.families)));
+    expect(new Set(REALM_SKINS.map((each) => each.family))).toEqual(new Set(Object.keys(words.cosmetics.families)));
     expect(WARDROBE_SKIN_FAMILIES.map((each) => each.code).sort()).toEqual([...DRAWN_REALM_SKINS].sort());
     expect(WARDROBE_SKIN_FAMILIES.map((each) => each.id)).toEqual([
       "season-1",

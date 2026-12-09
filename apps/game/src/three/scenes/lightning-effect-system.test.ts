@@ -28,22 +28,6 @@ describe("LightningEffectSystem", () => {
     system = new LightningEffectSystem(deps);
   });
 
-  it("update positions storm light at camera target", () => {
-    system.setup();
-    system.update({
-      stormIntensity: 0,
-      cameraTargetX: 10,
-      cameraTargetY: 5,
-      cameraTargetZ: -3,
-      elapsedTime: 1.0,
-      stormDepth: 0.5,
-    });
-    const stormLight = system.getStormLight();
-    expect(stormLight.position.x).toBe(10);
-    expect(stormLight.position.y).toBe(30); // cameraTargetY + 25
-    expect(stormLight.position.z).toBe(2); // cameraTargetZ + 5
-  });
-
   it("cleanup clears timeouts and calls thunderBoltManager.cleanup", () => {
     system.setup();
     system.cleanup();
@@ -53,7 +37,7 @@ describe("LightningEffectSystem", () => {
   it("dispose removes lights from scene", () => {
     system.setup();
     system.dispose();
-    expect(deps.scene.remove).toHaveBeenCalledTimes(2);
+    expect(deps.scene.remove).toHaveBeenCalledTimes(1);
     expect(deps.thunderBoltManager.cleanup).toHaveBeenCalledTimes(1);
   });
 });
@@ -63,21 +47,13 @@ it("spawns lightning only during weather storms and stops scheduled strikes when
   const deps = createMockDeps();
   const system = new LightningEffectSystem(deps);
   system.setup();
-  const frame = {
-    cameraTargetX: 0,
-    cameraTargetY: 0,
-    cameraTargetZ: 0,
-    elapsedTime: 1,
-    stormDepth: 1,
-    stormIntensity: 0,
-  };
-  system.update(frame);
+  system.update(0);
   vi.advanceTimersByTime(2000);
   expect(deps.thunderBoltManager.spawnThunderBolts).not.toHaveBeenCalled();
-  system.update({ ...frame, stormIntensity: 1 });
+  system.update(1);
   vi.advanceTimersByTime(1);
   expect(deps.thunderBoltManager.spawnThunderBolts).toHaveBeenCalledTimes(1);
-  system.update(frame);
+  system.update(0);
   vi.advanceTimersByTime(8000);
   expect(deps.thunderBoltManager.spawnThunderBolts).toHaveBeenCalledTimes(1);
   system.dispose();

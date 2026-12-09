@@ -1,6 +1,6 @@
 import { GUARD_MODELS } from "@bibliothecadao/eternum/game-client";
 import { RESOURCE_PRODUCTION_MODELS } from "@bibliothecadao/eternum";
-import { NEW_ARMY, staminaReading, startsOn } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { musterStamina } from "@bibliothecadao/eternum/troop-stamina";
 import { useCurrentBlockTimestamp, useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -10,7 +10,6 @@ import {
   divideByPrecision,
   getGuardSlotCooldownRemaining,
   getGuardsByStructure,
-  getTroopResourceId,
   readTroopRaiseCost,
   ResourceManager,
 } from "@bibliothecadao/eternum";
@@ -32,6 +31,7 @@ import {
   TroopTier,
   TroopType,
   formatWait,
+  getTroopResourceId,
 } from "@bibliothecadao/types";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -378,16 +378,22 @@ export const useArmyCreation = ({
 
   const defenseSlotErrorMessage = !armyType
     ? !isDefenseSlotCompatible && selectedGuardLabel
-      ? `Slot ${DISPLAYED_SLOT_NUMBER_MAP[guardSlot as keyof typeof DISPLAYED_SLOT_NUMBER_MAP]} holds ${selectedGuardLabel}`
+      ? words.armyCreation.slotHolds(
+          DISPLAYED_SLOT_NUMBER_MAP[guardSlot as keyof typeof DISPLAYED_SLOT_NUMBER_MAP],
+          selectedGuardLabel,
+        )
       : selectedSlotCooldown > 0
-        ? `Slot ${DISPLAYED_SLOT_NUMBER_MAP[guardSlot as keyof typeof DISPLAYED_SLOT_NUMBER_MAP]} rebuilds in ${formatWait(selectedSlotCooldown)}`
+        ? words.armyCreation.slotRebuildsIn(
+            DISPLAYED_SLOT_NUMBER_MAP[guardSlot as keyof typeof DISPLAYED_SLOT_NUMBER_MAP],
+            formatWait(selectedSlotCooldown),
+          )
         : isDefenseSlotCreationBlocked
-          ? "All defense slots are occupied."
+          ? words.armyCreation.allSlotsOccupied
           : null
     : null;
 
   const defenseSlotInfoMessage =
-    !armyType && isDefenseTroopLocked && selectedGuardLabel ? `Reinforcing ${selectedGuardLabel}` : null;
+    !armyType && isDefenseTroopLocked && selectedGuardLabel ? words.armyCreation.reinforcing(selectedGuardLabel) : null;
 
   const isDefenseActionDisabled =
     !armyType &&
@@ -424,7 +430,7 @@ export const useArmyCreation = ({
     try {
       await submitArmyCreation(activeStructureId, selectedTroopCombo, troopCount, target);
     } catch (error) {
-      toast.failed(error, "The army could not be raised.");
+      toast.failed(error, words.armyCreation.raiseFailed);
     } finally {
       submittingRef.current = false;
       setIsLoading(false);
@@ -501,7 +507,7 @@ const fieldArmyStartLine = (troop: SelectedTroopCombo, timestamp: number): strin
     0,
     configManager.getTick(TickIds.Armies),
   );
-  return startsOn(NEW_ARMY, staminaReading(bar.amount, bar.max), bar.amount === bar.max);
+  return words.startsOn(words.newArmy, words.staminaReading(bar.amount, bar.max), bar.amount === bar.max);
 };
 
 /**

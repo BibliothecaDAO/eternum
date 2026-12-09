@@ -23,6 +23,7 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { installFixtureGame, PLAYER } from "@/testing/frontier/fixture-game";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { EntityResourceTableNew } from "./entity-resource-table-new";
+import { words } from "@/ui/design-system/kit/words";
 
 afterEach(() => {
   holdings.none = true;
@@ -43,7 +44,7 @@ it("keeps drawing Balances as the player's holdings go from none to one and back
         </GameProvider>,
       ),
     );
-  const empty = "You own no structure yet.";
+  const empty = words.resourceTable.noStructure;
 
   await draw();
   expect(host.textContent).toBe(empty);

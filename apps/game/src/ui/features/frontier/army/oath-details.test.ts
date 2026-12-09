@@ -6,7 +6,7 @@ import {
   nativeRuleConstants as rules,
 } from "@bibliothecadao/eternum/game-client";
 import { formatGain, formatPercent, orders, RESOURCE_PRECISION, TroopType } from "@bibliothecadao/types";
-import { PICK_EFFECT_WORDS as WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 
 import { nonEmpty } from "@/testing/non-empty";
@@ -49,14 +49,14 @@ const inReadingOrder = (text: string, figures: readonly string[]) => {
 };
 
 const CONDITIONS: Record<number, string> = {
-  [oaths.VITRIOL]: WORDS.deepPoison,
-  [oaths.PROTECTION]: WORDS.damageTakenGuarding,
-  [oaths.DETECTION]: WORDS.detectionUnit,
-  [oaths.TITANS]: WORDS.titansMaxGain,
-  [oaths.ENLIGHTENMENT]: WORDS.oathStaminaRegen,
+  [oaths.VITRIOL]: words.pickEffect.deepPoison,
+  [oaths.PROTECTION]: words.pickEffect.damageTakenGuarding,
+  [oaths.DETECTION]: words.pickEffect.detectionUnit,
+  [oaths.TITANS]: words.pickEffect.titansMaxGain,
+  [oaths.ENLIGHTENMENT]: words.pickEffect.oathStaminaRegen,
   [oaths.SKILL]: String(oaths.SKILL_BELOW_STAMINA),
-  [oaths.FURY]: WORDS.furyRefund,
-  [oaths.TWINS]: WORDS.twinsDamage,
+  [oaths.FURY]: words.pickEffect.furyRefund,
+  [oaths.TWINS]: words.pickEffect.twinsDamage,
   [oaths.PERFECTION]: percent(oaths.PERFECTION_LOSS_PERCENT),
 };
 
@@ -154,9 +154,9 @@ describe("an Oath's card", () => {
     );
     expect(heroText(card(oaths.VITRIOL, TroopType.Knight).hero)).toBe(`${deepLoss} → ${vitriolReduced}`);
     expect(heroText(card(oaths.ENLIGHTENMENT, TroopType.Knight).hero)).toBe(signed(enlightenmentPercent));
-    expect(card(oaths.ENLIGHTENMENT, TroopType.Knight).unit).toBe(WORDS.oathStaminaRegen);
+    expect(card(oaths.ENLIGHTENMENT, TroopType.Knight).unit).toBe(words.pickEffect.oathStaminaRegen);
     expect(heroText(card(oaths.DETECTION, TroopType.Knight).hero)).toBe(
-      WORDS.detectionHero(String(oaths.DETECTION_EMPTY_REVEAL_LIMIT)),
+      words.pickEffect.detectionHero(String(oaths.DETECTION_EMPTY_REVEAL_LIMIT)),
     );
   });
 

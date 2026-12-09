@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 
 import { AudioManager } from "@/audio/core/AudioManager";
-import { ARMY_MANAGEMENT, CANCEL } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { StyleSheetLab } from "./style-sheet-lab";
 
 // The holdings samples need realm upgrade rules outside the confirmation example.
@@ -24,9 +24,9 @@ it("focuses Cancel in the mounted style sheet confirm example", async () => {
       ),
     );
     const dialog = host.querySelector('[role="alertdialog"]');
-    expect(dialog?.getAttribute("aria-label")).toBe(ARMY_MANAGEMENT.confirmDelete);
+    expect(dialog?.getAttribute("aria-label")).toBe(words.armyManagement.confirmDelete);
     expect(document.activeElement).toBe(dialog?.querySelector("button:first-child"));
-    expect(document.activeElement?.textContent).toBe(CANCEL);
+    expect(document.activeElement?.textContent).toBe(words.cancel);
   } finally {
     act(() => root.unmount());
     host.remove();

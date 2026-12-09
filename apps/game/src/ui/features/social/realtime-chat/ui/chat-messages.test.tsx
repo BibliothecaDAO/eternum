@@ -25,7 +25,7 @@ import { GLOBAL_ROOM } from "../model/chat-rooms";
 import { useRealtimeChatStore } from "../model/store";
 import type { DirectMessage, WorldChatMessage } from "../model/types";
 import { RealtimeChatShell } from "./realtime-chat-shell";
-import { CHAT_WORDS } from "@/ui/design-system/kit/words";
+import { words as wordTable } from "@/ui/design-system/kit/words";
 
 const SELF = "0x7";
 const ALDRIC = "0xa1d";
@@ -194,7 +194,7 @@ const runName = (id: string) => row(id).querySelector("p button")?.textContent ?
 const words = (id: string) => row(id).querySelector("[data-message-words]")?.textContent;
 const buttonIn = (element: Element, text: string) =>
   [...element.querySelectorAll("button")].find((button) => button.textContent === text);
-const replyButtonIn = (element: Element) => buttonIn(element, CHAT_WORDS.reply);
+const replyButtonIn = (element: Element) => buttonIn(element, wordTable.chat.reply);
 const pointer = (type: string, pointerType: string, x: number, y = 100) => {
   const event = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y });
   Object.defineProperty(event, "pointerType", { value: pointerType });
@@ -270,7 +270,7 @@ describe("a room's messages", () => {
 
   it("puts a reply away with its cross, and sends what follows as a plain message", async () => {
     act(() => replyButtonIn(row("m2"))!.click());
-    act(() => host.querySelector<HTMLButtonElement>(`button[aria-label="${CHAT_WORDS.cancelReply}"]`)!.click());
+    act(() => host.querySelector<HTMLButtonElement>(`button[aria-label="${wordTable.chat.cancelReply}"]`)!.click());
     type("hello");
     await send();
     expect(sendWorldMessage).toHaveBeenCalledWith(GLOBAL_CHAT_CHANNEL_ID, {
@@ -382,7 +382,7 @@ describe("links", () => {
   it("asks before leaving Realms, the whole address shown, and opens only on Open", () => {
     act(() => link("www.youtube.com").click());
     const asking = host.querySelector('[role="dialog"]')!;
-    expect(asking.getAttribute("aria-label")).toBe(CHAT_WORDS.leavingRealms);
+    expect(asking.getAttribute("aria-label")).toBe(wordTable.chat.leavingRealms);
     expect(asking.textContent).toContain(VIDEO);
     expect(opened).not.toHaveBeenCalled();
     act(() => buttonIn(document.body, "Cancel")!.click());

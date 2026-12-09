@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { researchRowCategory } from "@bibliothecadao/eternum";
-import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
+import { nativeResearchConstants as research, nativeStructureConstants } from "@bibliothecadao/eternum/game-client";
 import { TroopType } from "@bibliothecadao/types";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -11,13 +11,7 @@ import { troopTraits } from "../deploy/troop-figures";
 import { MID_REALM, PRESET_TROOP_FIGURES } from "../research/progression-fixture";
 import { readResearchTree, type RealmResearchFacts } from "../research/research-tree";
 import { type CardMakes, BuildingCardView } from "./building-card";
-import {
-  COMBAT_MARK_WORDS,
-  NO_PRODUCTION,
-  RESEARCH_TREE,
-  TROOP_TRAIT_WORDS,
-  UNIT_DETAILS_WORDS,
-} from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -115,17 +109,17 @@ it("reads the Farm's output now against the next tier, and researches it", () =>
 });
 
 it("keeps Research, dimmed, when the labor storage cannot hold the tier's price, saying why with its fix", () => {
-  const { onResearch, onFix } = draw(research.ROW_SUPPLY_YARD, {
-    realm: {
-      ...MID_REALM,
-      learned: { ...MID_REALM.learned, [research.ROW_SUPPLY_YARD]: { tier: 4 } },
-    },
-  });
+  const realm: RealmResearchFacts = {
+    ...MID_REALM,
+    laborStore: (level) => nativeStructureConstants.LABOR_STORES[level]!,
+    learned: { ...MID_REALM.learned, [research.ROW_SUPPLY_YARD]: { tier: 4 } },
+  };
+  const { onResearch, onFix } = draw(research.ROW_SUPPLY_YARD, { realm });
   const verb = button(/^Upgrade$/)!;
   expect(verb.disabled).toBe(true);
-  const storeCap = MID_REALM.laborStore(MID_REALM.castleLevel).toLocaleString("en-US");
+  const storeCap = realm.laborStore(realm.castleLevel).toLocaleString("en-US");
   const tierLabor = MID_REALM.price(research.ROW_SUPPLY_YARD, 5).labor.toLocaleString("en-US");
-  expect(verb.textContent).toBe(RESEARCH_TREE.store(storeCap, tierLabor, "Kingdom"));
+  expect(verb.textContent).toBe(words.researchTree.store(storeCap, tierLabor, "Kingdom"));
   act(() => verb.click());
   expect(onResearch).not.toHaveBeenCalled();
   act(() => button(/^Upgrade the Castle$/)!.click());
@@ -163,14 +157,14 @@ it("says the Essence the Workshops need against what is held and when the realm 
 
   drawWorkshop(0);
   expect(foot().textContent).toMatch(/^Needs [\d,.K]+ Essence, have 500 · /);
-  expect(foot().textContent?.endsWith(NO_PRODUCTION)).toBe(true);
+  expect(foot().textContent?.endsWith(words.noProduction)).toBe(true);
 });
 
 it("shows a training building's one figure, what every new army starts with, now and next", () => {
   draw(research.ROW_SUPPLY_YARD, { standing: 1 });
   expect(card().textContent).toContain("1 building");
   expect(card().textContent).not.toContain("1 buildings");
-  expect(rows()).toEqual([["Logistics", RESEARCH_TREE.everyNewArmy, "210 max stamina", "→", "240 max stamina"]]);
+  expect(rows()).toEqual([["Logistics", words.researchTree.everyNewArmy, "210 max stamina", "→", "240 max stamina"]]);
   expect(button(/^Upgrade$/)).toBeDefined();
   // Common is I on the card and current column; the next tier is II.
   expect(gems()).toEqual(["I", "I", "II"]);
@@ -222,7 +216,7 @@ for (const row of [research.ROW_KNIGHT_OATHS, research.ROW_SCOUT_OATHS, research
     const { onResearch } = draw(row, { realm: { ...RICH, standing: { ...RICH.standing, [row]: 1 } } });
     expect(card().textContent).toContain("2 Oath slots");
     expect(card().textContent).toContain("3 Oath slots");
-    expect(card().textContent).not.toContain("Untrained");
+    expect(card().textContent).not.toContain(words.untrained);
     act(() => button(/^Upgrade Oath slots$/)!.click());
     expect(onResearch).toHaveBeenCalledWith();
   });
@@ -246,11 +240,11 @@ it("renders clean plain troop traits on troop building cards with zero dot-minus
     );
     const traitCard = card().querySelector(`[data-troop-trait-card="${category}"]`)!;
     const traits = troopTraits(category);
-    expect(traitCard.textContent).toContain(COMBAT_MARK_WORDS[traits.mark]);
-    for (const line of TROOP_TRAIT_WORDS.lines(traits, PRESET_TROOP_FIGURES)) {
+    expect(traitCard.textContent).toContain(words.combatMark[traits.mark]);
+    for (const line of words.troopTrait.lines(traits, PRESET_TROOP_FIGURES)) {
       expect(traitCard.textContent).toContain(line);
     }
-    expect(traitCard.textContent).not.toContain(UNIT_DETAILS_WORDS.strikeRule.blade);
+    expect(traitCard.textContent).not.toContain(words.unitDetails.strikeRule.blade);
     expect(traitCard.textContent).not.toMatch(/full damage|hits together/i);
     expect(traitCard.textContent).not.toContain("· -");
     expect(traitCard.textContent).not.toContain("—");

@@ -1,7 +1,8 @@
 import type { WalletExecution } from "@realms-world/guardian";
+import { keyAccountDeployment } from "@realms-world/identity/account";
 import { WALLET_GAS_TOKEN } from "@realms-world/identity/wallet";
 import type { defaultWalletDeployment } from "@realms-world/identity/wallet";
-import { PaymasterRpc, RpcError, shortString } from "starknet";
+import { ec, num, PaymasterRpc, RpcError, shortString, typedData as snip12 } from "starknet";
 import type { Call, ExecutionParameters, PreparedInvokeTransaction } from "starknet";
 
 import { fetchIdentityRpc } from "./l2";
@@ -227,4 +228,23 @@ export const walletExecutionOf = (typedData: BuiltExecution, chainId: string): W
 const feltOf = (value: unknown): bigint | null => {
   if (typeof value !== "string") return null;
   return BigInt(/^0x[0-9a-fA-F]+$/.test(value) ? value : shortString.encodeShortString(value));
+};
+
+interface SponsoringChain {
+  paymaster: Paymaster;
+  isDeployed(address: string): Promise<boolean>;
+  succeeded(transactionHash: string): Promise<boolean>;
+}
+
+export const sponsoredKeyAccountSender = (chain: SponsoringChain, key: string, address: string) => {
+  const deployment = keyAccountDeployment(ec.starkCurve.getStarkKey(key));
+  if (BigInt(deployment.address) !== BigInt(address)) throw new Error("sponsored_account_key_mismatch");
+  return async (calls: Call[]): Promise<string> => {
+    const undeployed = (await chain.isDeployed(address)) ? null : deployment;
+    const { typedData: built } = await chain.paymaster.build(address, calls, undeployed, "sponsor");
+    const { r, s } = ec.starkCurve.sign(snip12.getMessageHash(built, address), key);
+    const hash = await chain.paymaster.execute(address, built, [num.toHex(r), num.toHex(s)], undeployed, "sponsor");
+    if (!(await chain.succeeded(hash))) throw new Error(`sponsored_send_failed: ${hash}`);
+    return hash;
+  };
 };

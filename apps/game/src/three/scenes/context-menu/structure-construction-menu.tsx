@@ -22,6 +22,7 @@ import {
 } from "@bibliothecadao/types";
 import { getPlayerDisplayName } from "@/services/identity/player-profiles";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
+import { words } from "@/ui/design-system/kit/words";
 
 type Store = SetupResult["store"];
 
@@ -41,7 +42,7 @@ const militaryTierConfig: Array<{
 }> = [
   {
     suffix: "tier-1",
-    label: "Tier I",
+    label: words.construction.tierOne,
     units: [
       {
         label: resourceName(ResourcesIds.Archer, false),
@@ -62,7 +63,7 @@ const militaryTierConfig: Array<{
   },
   {
     suffix: "tier-2",
-    label: "Tier II",
+    label: words.construction.tierTwo,
     units: [
       {
         label: resourceName(ResourcesIds.ArcherT2, false),
@@ -83,7 +84,7 @@ const militaryTierConfig: Array<{
   },
   {
     suffix: "tier-3",
-    label: "Tier III",
+    label: words.construction.tierThree,
     units: [
       {
         label: resourceName(ResourcesIds.ArcherT3, false),
@@ -251,11 +252,11 @@ export const createConstructionMenu = ({
       id: `structure-${idString}-military-${suffix}`,
       label,
       iconComponent: createTierIconComponent(tierLabel),
-      childTitle: `${label} Units`,
+      childTitle: words.construction.tierUnits(label),
       childSubtitle: structureName,
       onSelect: () => {},
       disabled: tierDisabled,
-      hint: tierDisabled ? "Unavailable in labor cost mode" : undefined,
+      hint: tierDisabled ? words.construction.laborModeOnly : undefined,
       children: units
         .map(({ label: unitLabel, building, resource }) => {
           return createActionWithAvailability({
@@ -274,9 +275,9 @@ export const createConstructionMenu = ({
   const constructionCategories: ContextMenuAction[] = [
     {
       id: `structure-${idString}-construction-resources`,
-      label: "Resource Buildings",
+      label: words.construction.resourceBuildings,
       icon: iconUrl("resources"),
-      childTitle: "Resource Buildings",
+      childTitle: words.construction.resourceBuildings,
       childSubtitle: structureName,
       onSelect: () => {},
       children: realmResourceActions.length > 0 ? realmResourceActions : undefined,
@@ -284,18 +285,18 @@ export const createConstructionMenu = ({
     },
     {
       id: `structure-${idString}-construction-economic`,
-      label: "Economic Buildings",
+      label: words.construction.economicBuildings,
       icon: iconUrl("build"),
-      childTitle: "Economic Buildings",
+      childTitle: words.construction.economicBuildings,
       childSubtitle: structureName,
       onSelect: () => {},
       children: economicActions,
     },
     {
       id: `structure-${idString}-construction-military`,
-      label: "Military Buildings",
+      label: words.construction.militaryBuildings,
       icon: iconUrl("military"),
-      childTitle: "Select Tier",
+      childTitle: words.construction.selectTier,
       childSubtitle: structureName,
       onSelect: () => {},
       children: militaryTierActions,
@@ -304,9 +305,9 @@ export const createConstructionMenu = ({
 
   const constructionAction: ContextMenuAction = {
     id: `structure-${idString}-construction`,
-    label: "Construction",
+    label: words.construction.construction,
     icon: iconUrl("build"),
-    childTitle: "Select Building Category",
+    childTitle: words.construction.selectCategory,
     childSubtitle: structureName,
     children: constructionCategories,
     onSelect: () => {},

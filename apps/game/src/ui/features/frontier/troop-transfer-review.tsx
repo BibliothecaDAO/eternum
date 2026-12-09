@@ -3,7 +3,7 @@ import { ActionNotAppliedError, isDefinitelyNotApplied } from "@/sync/action-out
 import { contractReasonOf } from "@bibliothecadao/provider";
 import { toast } from "@/ui/features/event-feed/notify";
 import { HudRanked } from "@/ui/design-system/kit/hud-elements";
-import { DEEP_WORDS, RELIC_WORDS, RESEARCH_TREE, TRANSFER_TROOPS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import {
   canGuardWithRelic,
   emptyTransferLoadout,
@@ -82,7 +82,7 @@ export function readGuardTransferLoadout(holder: DeepGarrison | undefined, clock
 }
 
 function activeTime(relic: TransferRelicEffect) {
-  return RELIC_WORDS.timeLeft(formatDuration(relic.secondsLeft, { days: false }));
+  return words.relic.timeLeft(formatDuration(relic.secondsLeft, { days: false }));
 }
 
 export const TransferLoadoutRow = ({ loadout, tone }: { loadout: TransferLoadout; tone: "good" | "bad" }) => {
@@ -90,9 +90,11 @@ export const TransferLoadoutRow = ({ loadout, tone }: { loadout: TransferLoadout
   return (
     <div className="flex flex-col gap-1" data-transfer-loadout={tone}>
       <b className={tone === "good" ? "text-hud-good" : "text-hud-bad"}>
-        {tone === "good" ? DEEP_WORDS.enters : TRANSFER_TROOPS.ends}
+        {tone === "good" ? words.deep.enters : words.transferTroops.ends}
       </b>
-      {loadout.oaths !== 0 && <span>{TRANSFER_TROOPS.oaths(heldOaths(loadout.oaths).map(oathName).join(", "))}</span>}
+      {loadout.oaths !== 0 && (
+        <span>{words.transferTroops.oaths(heldOaths(loadout.oaths).map(oathName).join(", "))}</span>
+      )}
       {loadout.active.map((relic) => (
         <span key={relic.kind}>
           <HudRanked words={relicRankedName(relic)} /> · {activeTime(relic)}
@@ -100,15 +102,15 @@ export const TransferLoadoutRow = ({ loadout, tone }: { loadout: TransferLoadout
       ))}
       {loadout.unused.map((relic) => (
         <span key={relic.kind}>
-          <HudRanked words={relicRankedName(relic)} /> · {RELIC_WORDS.unused}
+          <HudRanked words={relicRankedName(relic)} /> · {words.relic.unused}
         </span>
       ))}
       {Boolean(loadout.logistics) && (
         <span>
-          <HudRanked words={[TRANSFER_TROOPS.logistics, { rank: loadout.logistics! }]} />
+          <HudRanked words={[words.transferTroops.logistics, { rank: loadout.logistics! }]} />
         </span>
       )}
-      {Boolean(loadout.oathSlots) && <span>{RESEARCH_TREE.oathSlots(loadout.oathSlots!)}</span>}
+      {Boolean(loadout.oathSlots) && <span>{words.researchTree.oathSlots(loadout.oathSlots!)}</span>}
     </div>
   );
 };
@@ -127,13 +129,13 @@ export function reinforceNotice(slot: TransferLoadout, ends: TransferLoadout, la
       ...heldOaths(slot.oaths).map(oathName),
       ...slot.active.map((relic) => `${rankedText(relicRankedName(relic))} · ${activeTime(relic)}`),
     ];
-    return { tone: undefined, line: DEEP_WORDS.keepsLoadout(names.join(", ")) };
+    return { tone: undefined, line: words.deep.keepsLoadout(names.join(", ")) };
   }
   if (!hasTransferLoadout(ends)) return null;
-  const lines: string[] = [DEEP_WORDS.bareSlot];
+  const lines: string[] = [words.deep.bareSlot];
   if (hasSlotLoadout(ends)) {
-    lines.push(DEEP_WORDS.emptyFirst);
-    if (lastGuard) lines.push(DEEP_WORDS.undefendedBetween);
+    lines.push(words.deep.emptyFirst);
+    if (lastGuard) lines.push(words.deep.undefendedBetween);
   }
   return { tone: "warn" as const, line: lines.join(" ") };
 }
@@ -143,18 +145,18 @@ export function activateFirst(loadout: TransferLoadout) {
   const last = names.pop();
   if (!last) return undefined;
   const namesWithLast = names.length ? `${names.join(", ")} and ${last}` : last;
-  return DEEP_WORDS.activateFirst(namesWithLast, names.length > 0);
+  return words.deep.activateFirst(namesWithLast, names.length > 0);
 }
 
 export function transferRefusal(reason: unknown, count: number, withdraw = false, recipient?: string) {
   const message = contractReasonOf(reason) ?? "";
-  if (!withdraw && message.includes("transfer source now ends")) return TRANSFER_TROOPS.sourceNowEnds(count);
-  if (message.includes("transfer slot is now empty")) return TRANSFER_TROOPS.slotNowEmpty;
+  if (!withdraw && message.includes("transfer source now ends")) return words.transferTroops.sourceNowEnds(count);
+  if (message.includes("transfer slot is now empty")) return words.transferTroops.slotNowEmpty;
   if (message.includes("transfer slot now holds troops") || message.includes("slot belongs to another player"))
-    return TRANSFER_TROOPS.slotNowHeld;
-  if (recipient && message.includes("target explorer is dead")) return TRANSFER_TROOPS.noTroops(recipient, true);
+    return words.transferTroops.slotNowHeld;
+  if (recipient && message.includes("target explorer is dead")) return words.transferTroops.noTroops(recipient, true);
   if (message.includes("transfer source has no troops"))
-    return TRANSFER_TROOPS.noTroops(withdraw ? TRANSFER_TROOPS.slot : TRANSFER_TROOPS.army, true);
+    return words.transferTroops.noTroops(withdraw ? words.transferTroops.slot : words.transferTroops.army, true);
   if (
     message.includes("transfer source no longer ends") ||
     message.includes("transfer loadout changed") ||
@@ -162,7 +164,7 @@ export function transferRefusal(reason: unknown, count: number, withdraw = false
     message.includes("transfer source now ends") ||
     message.includes("target explorer is dead")
   )
-    return TRANSFER_TROOPS.changed;
+    return words.transferTroops.changed;
 }
 
 export function handleTransferFailure(error: unknown, failed: string, close: () => void) {
@@ -171,7 +173,7 @@ export function handleTransferFailure(error: unknown, failed: string, close: () 
     return;
   }
   close();
-  toast.warning(TRANSFER_TROOPS.noAnswer);
+  toast.warning(words.transferTroops.noAnswer);
 }
 
 export const isTransferOutcomeRefusal = (error: unknown) =>
@@ -208,13 +210,14 @@ export function transferChange(
   withdrawing: boolean,
 ) {
   if (fresh.source.count === 0)
-    return TRANSFER_TROOPS.noTroops(withdrawing ? TRANSFER_TROOPS.slot : TRANSFER_TROOPS.army, true);
-  if (fresh.target.kind === "army" && fresh.target.count === 0) return TRANSFER_TROOPS.noTroops(fresh.armyLabel, true);
+    return words.transferTroops.noTroops(withdrawing ? words.transferTroops.slot : words.transferTroops.army, true);
+  if (fresh.target.kind === "army" && fresh.target.count === 0)
+    return words.transferTroops.noTroops(fresh.armyLabel, true);
   const previous = reviewed.expectation;
   const next = troopTransferOutcome(fresh.source, fresh.target, Math.min(sent, fresh.most)).expectation;
   if (!withdrawing && !previous.expected_source_ends && next.expected_source_ends)
-    return TRANSFER_TROOPS.sourceNowEnds(fresh.source.count);
+    return words.transferTroops.sourceNowEnds(fresh.source.count);
   if (fresh.target.kind === "deep-slot" && previous.expected_target_empty !== next.expected_target_empty)
-    return next.expected_target_empty ? TRANSFER_TROOPS.slotNowEmpty : TRANSFER_TROOPS.slotNowHeld;
-  return TRANSFER_TROOPS.changed;
+    return next.expected_target_empty ? words.transferTroops.slotNowEmpty : words.transferTroops.slotNowHeld;
+  return words.transferTroops.changed;
 }

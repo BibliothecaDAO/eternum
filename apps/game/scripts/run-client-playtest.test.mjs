@@ -3,7 +3,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { LOAD_REFUSAL_NOTE } from "./client-playtest/evidence.mjs";
 import { STEP_SETS } from "./client-playtest/steps.mjs";
 import { readFileSync } from "node:fs";
 import { STAGING_ORIGIN } from "../src/config/app-address";
@@ -255,6 +254,8 @@ describe("the page a run opens", () => {
       // Its Leave is judged as the visit's is: the player's own realm board, read off the drawn world.
       "lab-far-place",
       "frame-census",
+      "lab-map-signs-lifting",
+      "lab-map-signs-deep-lifting",
     ].map((name) => STEP_SETS[name].steps),
   );
   const worldLists = Object.keys(STEP_SETS).filter((name) => worldSteps.has(STEP_SETS[name].steps));
@@ -342,9 +343,9 @@ describe("the runner's exit status", () => {
     vi.restoreAllMocks();
   });
 
-  it("is 128 when the machine's load alone refused the run, 1 for a real failure, 0 for a pass", () => {
-    expect(finishWith([atLoad(31.4)])).toBe(128);
-    expect(finishWith([atLoad(13, 1), atLoad(13, 2)])).toBe(128);
+  it("is 1 for a real failure and 0 for a pass, however loaded the machine was", () => {
+    expect(finishWith([atLoad(31.4)])).toBe(0);
+    expect(finishWith([atLoad(13, 1), atLoad(13, 2)])).toBe(0);
     expect(finishWith([{ ...atLoad(3), errors: ["boom"] }])).toBe(1);
     expect(finishWith([{ ...atLoad(13), errors: ["boom"] }])).toBe(1);
     expect(finishWith([atLoad(13, 1), { ...atLoad(3, 2), errors: ["boom"] }])).toBe(1);
@@ -354,6 +355,5 @@ describe("the runner's exit status", () => {
   it("is 1 when a teardown failed, at a quiet machine and at a loaded one", () => {
     expect(finishWith([atLoad(3)], { releaseFailures: ["preview: would not stop"] })).toBe(1);
     expect(finishWith([atLoad(13)], { releaseFailures: ["preview: would not stop"] })).toBe(1);
-    expect(finishWith([atLoad(3)], { releaseFailures: [`preview: shutdown failed; ${LOAD_REFUSAL_NOTE}`] })).toBe(1);
   });
 });

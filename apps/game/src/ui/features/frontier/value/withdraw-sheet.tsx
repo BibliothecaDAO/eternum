@@ -1,17 +1,9 @@
-import { formatExact, LORDS, formatShort, formatShortChange } from "@bibliothecadao/types";
+import { sharedWords, formatExact, formatShort, formatShortChange } from "@bibliothecadao/types";
 import type { ReactNode } from "react";
 import { Icon as SemanticIcon, type IconMeaning } from "@/ui/design-system/icon";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { AmountInput, HudButton, HudChip, HudNotice, HudSheet } from "@/ui/design-system/kit/hud-elements";
-import {
-  CONTINUE,
-  LINK_WALLET,
-  SENDING,
-  TRANSACTION,
-  WITHDRAW,
-  paidWhenResumed,
-  withdrawalUnknown,
-} from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { AmountRange } from "../amount-range";
 
@@ -58,7 +50,7 @@ export const WithdrawSheet = ({
   onLinkWallet: () => void;
   onClose: () => void;
 }) => (
-  <HudSheet label={WITHDRAW} onClose={onClose}>
+  <HudSheet label={words.withdraw} onClose={onClose}>
     <WithdrawBody
       held={held}
       wallet={wallet}
@@ -134,13 +126,27 @@ const Pick = ({
       }}
     >
       <Hero icon="lords">
-        <AmountInput display label={LORDS} value={amount} max={held ?? 0} disabled={!held} onChange={onAmount} />
+        <AmountInput
+          display
+          label={sharedWords.lords}
+          value={amount}
+          max={held ?? 0}
+          disabled={!held}
+          onChange={onAmount}
+        />
       </Hero>
-      <AmountRange label={LORDS} icon="lords" value={amount} max={held ?? 0} disabled={!held} onChange={onAmount} />
+      <AmountRange
+        label={sharedWords.lords}
+        icon="lords"
+        value={amount}
+        max={held ?? 0}
+        disabled={!held}
+        onChange={onAmount}
+      />
       <Flow before={held} after={held === undefined ? undefined : held - amount} address={address} />
       {notApplied && <HudNotice tone="warn" line={notApplied} />}
       <HudButton kind="primary" type="submit" disabled={!ready}>
-        {WITHDRAW}
+        {words.withdraw}
       </HudButton>
     </form>
   );
@@ -159,7 +165,7 @@ const NoWallet = ({
     <Hero icon="lords">{formatExact(held)}</Hero>
     <HudNotice tone="warn" line={line} />
     <HudButton kind="primary" icon="share" onClick={onLinkWallet}>
-      {LINK_WALLET}
+      {words.linkWallet}
     </HudButton>
   </>
 );
@@ -172,7 +178,7 @@ const Refused = ({ held, address, line }: { held: number | undefined; address: s
     </div>
     <HudNotice tone="warn" line={line} />
     <HudButton kind="primary" disabled>
-      {WITHDRAW}
+      {words.withdraw}
     </HudButton>
   </>
 );
@@ -181,8 +187,8 @@ const Sending = ({ amount, held, wallet }: { amount: number; held: number | unde
   <>
     <Hero icon="lords">{formatExact(amount)}</Hero>
     <Leaving held={held} wallet={wallet} />
-    <HudButton kind="primary" busy={SENDING}>
-      {WITHDRAW}
+    <HudButton kind="primary" busy={words.sending}>
+      {words.withdraw}
     </HudButton>
   </>
 );
@@ -191,7 +197,7 @@ const Waiting = ({ amount, held, wallet }: { amount: number; held: number | unde
   <>
     <Hero icon="hourglass">{formatExact(amount)}</Hero>
     <Leaving held={held} wallet={wallet} />
-    <HudNotice tone="warn" line={paidWhenResumed(formatExact(amount))} />
+    <HudNotice tone="warn" line={words.paidWhenResumed(formatExact(amount))} />
   </>
 );
 
@@ -210,9 +216,9 @@ const Unknown = ({
   <>
     <Hero icon="hourglass">{formatExact(amount)}</Hero>
     <Leaving held={held} wallet={wallet} />
-    <HudNotice tone="warn" line={withdrawalUnknown(formatExact(amount))} />
+    <HudNotice tone="warn" line={words.withdrawalUnknown(formatExact(amount))} />
     <HudButton kind="primary" onClick={onClose}>
-      {CONTINUE}
+      {words.continue}
     </HudButton>
   </>
 );
@@ -239,10 +245,10 @@ const Paid = ({
         icon="share"
         onClick={() => window.open(step.transactionUrl, "_blank", "noopener,noreferrer")}
       >
-        {TRANSACTION}
+        {words.transaction}
       </HudButton>
       <HudButton kind="primary" onClick={onClose}>
-        {CONTINUE}
+        {words.continue}
       </HudButton>
     </div>
   </>
@@ -251,7 +257,7 @@ const Paid = ({
 /** The count left in the game, and the wallet the LORDS are on their way to. */
 const Leaving = ({ held, wallet }: { held: number | undefined; wallet: string | null }) => (
   <div className="flex items-center justify-center gap-1.5">
-    <HudChip icons={["lords"]} label={LORDS}>
+    <HudChip icons={["lords"]} label={sharedWords.lords}>
       {formatShort(held)}
     </HudChip>
     <span aria-hidden className="text-hud-muted">
@@ -271,7 +277,7 @@ const Flow = ({
   address: string;
 }) => (
   <div className="flex flex-col items-center gap-1.5">
-    <HudChip icons={["lords"]} label={LORDS}>
+    <HudChip icons={["lords"]} label={sharedWords.lords}>
       {formatShortChange(before, after)}
     </HudChip>
     <span className="flex items-center gap-1.5">

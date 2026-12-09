@@ -1,7 +1,7 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { LAYER_NAMES } from "@bibliothecadao/types";
+import { sharedWords } from "@bibliothecadao/types";
 import { JSDOM } from "jsdom";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -11,7 +11,7 @@ import { runDevicePasses } from "./device-bench.mjs";
 const BASE_URL = "https://play.example";
 const GAME_URL = `${BASE_URL}/g/0x1/7/map`;
 
-const [SURFACE, ...LOWER_LAYERS] = LAYER_NAMES;
+const [SURFACE, ...LOWER_LAYERS] = sharedWords.layerNames;
 
 const toggleLayerMenu = (document, pressed) => {
   const pill = document.querySelector("[data-place-pill]");
@@ -27,14 +27,14 @@ const toggleLayerMenu = (document, pressed) => {
 
 const signedInPage = (frameRecord = {}) => {
   const dom = new JSDOM(
-    `<button data-press="create">${wordAt("COUNTDOWN_WORDS.create")}</button>
+    `<button data-press="create">${wordAt("countdown.create")}</button>
      <div class="aspect-picker__order" data-press="order"></div>
      <button class="app-aspect-card" data-press="aspect"></button>
      <div data-play-item="0x1:7"><button data-play-verb="play" data-press="play">Play</button></div>
      <button data-day-continue data-press="day summary"></button>
-     <nav aria-label="Places"><button aria-label="${wordAt("CHAT")}" data-press="chat"></button></nav>
+     <nav aria-label="Places"><button aria-label="${wordAt("chatWord")}" data-press="chat"></button></nav>
      <div data-place-switch data-place="${SURFACE}">
-       <button aria-label="${wordAt("REALM")}" data-press="realm"></button>
+       <button aria-label="${wordAt("realm")}" data-press="realm"></button>
        <button data-place-pill aria-expanded="false" data-press="layer menu"></button>
      </div>`,
     { runScripts: "outside-only", url: BASE_URL },

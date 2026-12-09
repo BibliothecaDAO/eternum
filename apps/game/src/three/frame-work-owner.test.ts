@@ -34,7 +34,12 @@ describe("frame work owner", () => {
       () => runWithFrameWorkOwner("render:compile", () => undefined, clock),
       clock,
     );
-    expect(consumeDominantFrameWorkOwner()).toEqual({ durationMs: 8, maxCallMs: 8, owner: "render:compile" });
+    expect(consumeDominantFrameWorkOwner()).toEqual({
+      attributedMs: 10,
+      durationMs: 8,
+      maxCallMs: 8,
+      owner: "render:compile",
+    });
   });
 
   it("restores ownership when work throws", () => {
@@ -50,12 +55,22 @@ describe("frame work owner", () => {
 
   it("resets reused owner totals between frames", () => {
     runWithFrameWorkOwner("catchup:army", () => undefined, createNowSequence([0, 10]));
-    expect(consumeDominantFrameWorkOwner()).toEqual({ durationMs: 10, maxCallMs: 10, owner: "catchup:army" });
+    expect(consumeDominantFrameWorkOwner()).toEqual({
+      attributedMs: 10,
+      durationMs: 10,
+      maxCallMs: 10,
+      owner: "catchup:army",
+    });
 
     runWithFrameWorkOwner("catchup:army", () => undefined, createNowSequence([10, 11]));
     runWithFrameWorkOwner("sync:ingest", () => undefined, createNowSequence([11, 13]));
 
-    expect(consumeDominantFrameWorkOwner()).toEqual({ durationMs: 2, maxCallMs: 2, owner: "sync:ingest" });
+    expect(consumeDominantFrameWorkOwner()).toEqual({
+      attributedMs: 3,
+      durationMs: 2,
+      maxCallMs: 2,
+      owner: "sync:ingest",
+    });
     expect(consumeDominantFrameWorkOwner()).toBeNull();
   });
 });

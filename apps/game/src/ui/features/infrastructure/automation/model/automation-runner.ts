@@ -2,6 +2,7 @@ import { classifyTransactionError, extractErrorMessage } from "@bibliothecadao/p
 import { gameTaskScope } from "./game-task-scope";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
+import { words } from "@/ui/design-system/kit/words";
 
 export class AutomationSignerUnavailable extends Data.TaggedError("AutomationSignerUnavailable")<{
   message: string;
@@ -126,7 +127,7 @@ const observeSubmission = async <Action>(
             orElse: () =>
               Effect.fail(
                 new AutomationPending({
-                  message: "No answer yet: automation is waiting.",
+                  message: words.automationRunner.waiting,
                 }),
               ),
           }),

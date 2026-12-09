@@ -15,16 +15,7 @@ import { CardGrid } from "@/ui/design-system/kit/hud-elements";
 import { AppClockChip, countdownLine } from "@/ui/design-system/kit/clock-chip";
 import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
-import {
-  ASPECT_STEP_WORDS,
-  COUNTDOWN_WORDS,
-  PRESEASON_WORDS,
-  REFERRALS_WORDS,
-  TRY_AGAIN,
-  countdownParts,
-  formatUtcOpening,
-  type CountdownParts,
-} from "@/ui/design-system/kit/words";
+import { words, countdownParts, type CountdownParts } from "@/ui/design-system/kit/words";
 import { aspectOffer, invitedFirst, preselectedAspect, type AspectOffer } from "@/ui/features/game-entry/aspect-picker";
 
 import { ShellWindow } from "../frame/shell-window";
@@ -43,10 +34,10 @@ import { SealCodeCard } from "./seal-code-card";
 type ChosenOrder = { orderId: number; orderName: string; fullOrderName: string; aspect: AspectId };
 
 const COUNTDOWN_UNITS: readonly { key: keyof CountdownParts; label: string }[] = [
-  { key: "days", label: COUNTDOWN_WORDS.units.days },
-  { key: "hours", label: COUNTDOWN_WORDS.units.hours },
-  { key: "minutes", label: COUNTDOWN_WORDS.units.minutes },
-  { key: "seconds", label: COUNTDOWN_WORDS.units.seconds },
+  { key: "days", label: words.countdown.units.days },
+  { key: "hours", label: words.countdown.units.hours },
+  { key: "minutes", label: words.countdown.units.minutes },
+  { key: "seconds", label: words.countdown.units.seconds },
 ];
 
 export const SeasonCountdown = ({
@@ -144,13 +135,13 @@ const CountdownHero = ({
     <div className="preseason-hero__brand">
       <img src={AGE_LOCKUP.frontier} alt={ageOf("frontier").name} className="preseason-hero__lockup" />
       <AppChip icon="calendar" tone="gold">
-        {COUNTDOWN_WORDS.opens(formatUtcOpening(opening.startsAt, now))}
+        {words.countdown.opens(words.formatUtcOpening(opening.startsAt, now))}
       </AppChip>
-      <h1 className="preseason-hero__title">{COUNTDOWN_WORDS.title}</h1>
+      <h1 className="preseason-hero__title">{words.countdown.title}</h1>
     </div>
     <CountdownClock startsAt={opening.startsAt} now={now} />
     <p className="preseason-hero__line text-app-body text-app-muted">
-      {COUNTDOWN_WORDS.line(aspects.length, opening.seasonDays)}
+      {words.countdown.line(aspects.length, opening.seasonDays)}
     </p>
     {rehearsal !== null ? (
       <RehearsalCallout item={rehearsal} signedIn={signedIn} now={now} />
@@ -189,18 +180,18 @@ const RehearsalCallout = ({ item, signedIn, now }: { item: PlayItem; signedIn: b
       <div className="preseason-testnet__head">
         {isLive ? (
           <AppChip tone="good" live>
-            {COUNTDOWN_WORDS.rehearsalLive(name)}
+            {words.countdown.rehearsalLive(name)}
           </AppChip>
         ) : (
           <AppClockChip prefix="starts" at={item.game.clock.start_main_at} now={now} />
         )}
         <p className="text-app-body text-app-ink">
-          {isLive ? COUNTDOWN_WORDS.rehearsalLine(name) : COUNTDOWN_WORDS.rehearsalOpeningLine(name)}
+          {isLive ? words.countdown.rehearsalLine(name) : words.countdown.rehearsalOpeningLine(name)}
         </p>
       </div>
       <div className="preseason-testnet__actions">
         <ItemVerbButton item={item} signedIn={signedIn} lead rehearsal />
-        {!signedIn && !item.game.error && <span className="text-app-label text-app-muted">{COUNTDOWN_WORDS.free}</span>}
+        {!signedIn && !item.game.error && <span className="text-app-label text-app-muted">{words.countdown.free}</span>}
       </div>
     </div>
   );
@@ -227,9 +218,9 @@ const AspectAndInviteCard = ({
   retryInvite: (() => void) | null;
   onPickAspect: (aspect: AspectId) => void;
 }) => (
-  <AppPanel title={PRESEASON_WORDS.aspectTitle} icon="crown">
+  <AppPanel title={words.preseason.aspectTitle} icon="crown">
     <div className="preseason-card-body">
-      <p className="text-app-label text-app-muted">{PRESEASON_WORDS.optionalLine}</p>
+      <p className="text-app-label text-app-muted">{words.preseason.optionalLine}</p>
       {intentError !== null ? (
         <ServiceFailure service="season" error={intentError} retry={retryIntent} />
       ) : intentLoading ? (
@@ -239,10 +230,10 @@ const AspectAndInviteCard = ({
           {retryInvite !== null && (
             <AppNotice
               tone="warn"
-              line={ASPECT_STEP_WORDS.inviteUnread}
+              line={words.aspectStep.inviteUnread}
               actions={
                 <AppButton kind="secondary" onClick={retryInvite}>
-                  {TRY_AGAIN}
+                  {words.tryAgain}
                 </AppButton>
               }
             />
@@ -265,13 +256,13 @@ const AspectAndInviteCard = ({
                       <span className="preseason-aspect-tile__name">{name}</span>
                       {isJoined && (
                         <span data-aspect-joined className="preseason-aspect-tile__joined">
-                          {PRESEASON_WORDS.joined}
+                          {words.preseason.joined}
                         </span>
                       )}
                     </span>
                     {offered?.aspect === id && (
                       <span data-aspect-invited className="preseason-aspect-tile__invited">
-                        {ASPECT_STEP_WORDS.invitedBy(offered.sender)}
+                        {words.aspectStep.invitedBy(offered.sender)}
                       </span>
                     )}
                     <span className="preseason-aspect-tile__foot">
@@ -311,9 +302,9 @@ const PreseasonInviteStrip = () => (
     <div className="preseason-invite-strip__head">
       <span className="preseason-invite-strip__title">
         <Icon name="people" size={20} />
-        <span className="text-app-strong text-app-ink">{REFERRALS_WORDS.invite}</span>
+        <span className="text-app-strong text-app-ink">{words.referrals.invite}</span>
       </span>
-      <span className="text-app-label text-app-gold">{REFERRALS_WORDS.reward}</span>
+      <span className="text-app-label text-app-gold">{words.referrals.reward}</span>
     </div>
     <InviteFriendsButton />
   </div>
@@ -351,7 +342,7 @@ const OrderPickWindow = ({
 
   return (
     <ShellWindow
-      title={PRESEASON_WORDS.orderTitle}
+      title={words.preseason.orderTitle}
       onClose={() => {
         choose.reset();
         onClose();
@@ -369,7 +360,7 @@ const OrderPickWindow = ({
           disabled={chosen === undefined || choose.isPending}
           onClick={() => chosen && choose.mutate(chosen.orderId)}
         >
-          {chosen ? PRESEASON_WORDS.playAs(chosen.orderName) : PRESEASON_WORDS.pick}
+          {chosen ? words.preseason.playAs(chosen.orderName) : words.preseason.pick}
         </AppButton>
       </div>
     </ShellWindow>
@@ -387,8 +378,8 @@ const OrderRows = ({
   members: OrderIntent["members"];
   onPick: (order: number) => void;
 }) => (
-  <section className="preseason-orders" aria-label={PRESEASON_WORDS.orderTitle}>
-    <p className="text-app-label text-app-muted">{PRESEASON_WORDS.orderLine(aspectName(aspect))}</p>
+  <section className="preseason-orders" aria-label={words.preseason.orderTitle}>
+    <p className="text-app-label text-app-muted">{words.preseason.orderLine(aspectName(aspect))}</p>
     <CardGrid className="grid-cols-2 gap-2.5">
       {ordersOfAspect(aspect).map(({ orderId, fullOrderName }) => (
         <li key={orderId}>
@@ -403,9 +394,7 @@ const OrderRows = ({
               <OrderEmblem order={orderId} size={48} />
               <span className="flex flex-col">
                 <span className="text-app-heading text-app-ink">{fullOrderName}</span>
-                <span className="text-app-label text-app-muted">
-                  {ASPECT_STEP_WORDS.members(members[orderId] ?? 0)}
-                </span>
+                <span className="text-app-label text-app-muted">{words.aspectStep.members(members[orderId] ?? 0)}</span>
               </span>
             </span>
           </button>
@@ -420,9 +409,9 @@ export const CreateAccount = () => {
   return (
     <div className="flex flex-col items-center gap-2">
       <AppButton kind="primary" size="lg" icon="play" step onClick={() => requestSignIn()}>
-        {COUNTDOWN_WORDS.create}
+        {words.countdown.create}
       </AppButton>
-      <span className="text-app-label text-app-muted">{COUNTDOWN_WORDS.free}</span>
+      <span className="text-app-label text-app-muted">{words.countdown.free}</span>
     </div>
   );
 };

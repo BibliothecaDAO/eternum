@@ -1,8 +1,8 @@
 import { ResourceIcon } from "@/ui/design-system/molecules/resource-icon";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { formatIncomingEta } from "@/ui/modules/entity-details/hooks/use-structure-upgrade";
-import { ResourcesIds, formatExact, UNKNOWN } from "@bibliothecadao/types";
-import { costLine } from "@/ui/design-system/kit/words";
+import { sharedWords, ResourcesIds, formatExact } from "@bibliothecadao/types";
+import { words } from "@/ui/design-system/kit/words";
 import { HudChip } from "@/ui/design-system/kit/hud-elements";
 
 export interface ResourceRequirement {
@@ -23,20 +23,20 @@ export const RequirementChips = ({
   className?: string;
 }) => (
   <div className={cn("flex flex-wrap items-center gap-1.5", className)}>
-    {requirements === undefined && <HudChip>{UNKNOWN}</HudChip>}
+    {requirements === undefined && <HudChip>{sharedWords.unknown}</HudChip>}
     {requirements?.map((req) => {
       const isMet = req.current !== undefined && req.current >= req.amount;
       const incomingTitle = req.incoming
-        ? ` (+${formatExact(Math.floor(req.incoming.amount))} in transit, ${formatIncomingEta(req.incoming.etaSeconds)})`
+        ? ` (${words.topBar.inTransit(formatExact(Math.floor(req.incoming.amount)), formatIncomingEta(req.incoming.etaSeconds))})`
         : "";
       return (
         <span
           key={`${req.resource}-${req.amount}`}
-          data-tip={`${costLine(req.amount, req.current, req.resource)}${incomingTitle}`}
+          data-tip={`${words.costLine(req.amount, req.current, req.resource)}${incomingTitle}`}
         >
           <HudChip tone={isMet ? undefined : "bad"}>
             <ResourceIcon withTooltip={false} resource={req.resource} size="xs" />
-            {costLine(req.amount, req.current)}
+            {words.costLine(req.amount, req.current)}
             {req.incoming && <span className="text-hud-good">↑</span>}
           </HudChip>
         </span>

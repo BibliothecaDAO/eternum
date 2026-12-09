@@ -13,7 +13,7 @@ import {
   researchEraForLevel,
   type RealmResearchFacts,
 } from "./research-tree";
-import { RESEARCH_TREE } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { formatExact, rankName } from "@bibliothecadao/types";
 
 const node = (realm: RealmResearchFacts, key: string) => readResearchTree(realm).find((item) => item.key === key)!;
@@ -42,9 +42,9 @@ describe("the castle's tree as the contract rules it", () => {
       `Needs ${EARLY_REALM.price(research.ROW_FARM, 1).essence.toLocaleString("en-US")} Essence`,
     );
     expect(why(EARLY_REALM, "row-1")).toBe("Needs a Workshop");
-    expect(why(EARLY_REALM, "row-2")).toBe(RESEARCH_TREE.needsLevel(rankName(1)));
-    expect(why(EARLY_REALM, "row-4")).toBe(RESEARCH_TREE.needsLevel(rankName(2)));
-    expect(why(EARLY_REALM, "row-5")).toBe(RESEARCH_TREE.needsLevel(rankName(2)));
+    expect(why(EARLY_REALM, "row-2")).toBe(words.researchTree.needsLevel(rankName(1)));
+    expect(why(EARLY_REALM, "row-4")).toBe(words.researchTree.needsLevel(rankName(2)));
+    expect(why(EARLY_REALM, "row-5")).toBe(words.researchTree.needsLevel(rankName(2)));
     expect(why({ ...EARLY_REALM, castleLevel: 2 }, "row-5")).toBe("Needs a Supply yard");
     expect(why(EARLY_REALM, "well")).toBe(
       `Needs ${EARLY_REALM.price(research.ROW_LORE, 1).essence.toLocaleString("en-US")} Essence`,
@@ -52,11 +52,11 @@ describe("the castle's tree as the contract rules it", () => {
     expect(why(EARLY_REALM, "shrine")).toBe("Needs Well lore first");
     expect(why(EARLY_REALM, "spire")).toBe("Needs Shrine lore first");
     const wellLearned = { ...EARLY_REALM, learned: { [research.ROW_LORE]: { tier: research.LORE_WELLS } } };
-    expect(why(wellLearned, "shrine")).toBe(RESEARCH_TREE.needsLevel(rankName(research.SHRINE_LORE_LEVEL)));
+    expect(why(wellLearned, "shrine")).toBe(words.researchTree.needsLevel(rankName(research.SHRINE_LORE_LEVEL)));
     expect(firstMissing(node({ ...wellLearned, castleLevel: research.SHRINE_LORE_LEVEL }, "shrine"))?.kind).toBe(
       "essence",
     );
-    expect(why(MID_REALM, "spire")).toBe(RESEARCH_TREE.needsLevel(rankName(research.SPIRE_LORE_LEVEL)));
+    expect(why(MID_REALM, "spire")).toBe(words.researchTree.needsLevel(rankName(research.SPIRE_LORE_LEVEL)));
     expect(canResearchNow(readResearchTree(EARLY_REALM))).toBe(false);
   });
 
@@ -140,22 +140,22 @@ it("offers independent Camp and Depot upgrades with their exact next output and 
     figures: [{ name: "Wheat per troop", line: "On each deploy", now: "1.4", next: "1.2" }],
   });
   expect(researchEffectLine(node(realm, `row-${research.ROW_CONSCRIPTION}`))).toBe(
-    `${RESEARCH_TREE.effects.troops(campNow)} → ${RESEARCH_TREE.effects.troops(campNext)}`,
+    `${words.researchTree.effects.troops(campNow)} → ${words.researchTree.effects.troops(campNext)}`,
   );
   expect(researchEffectLine(node(realm, `row-${research.ROW_RATIONS}`))).toBe(
     "1.4 wheat per troop → 1.2 wheat per troop (less)",
   );
   const wellPercent = formatExact(nativeRuleConstants.WELL_REFILL_PERCENT);
-  expect(researchEffectLine(node(EARLY_REALM, "well"))).toBe(RESEARCH_TREE.loreEffects.well(wellPercent));
+  expect(researchEffectLine(node(EARLY_REALM, "well"))).toBe(words.researchTree.loreEffects.well(wellPercent));
   expect(researchEffectLine(node({ ...EARLY_REALM, essence: 2_500 }, "well"))).toBe(
-    RESEARCH_TREE.loreEffects.well(wellPercent),
+    words.researchTree.loreEffects.well(wellPercent),
   );
-  expect(researchEffectLine(node(EARLY_REALM, "shrine"))).toBe(RESEARCH_TREE.loreEffects.shrine);
-  expect(researchEffectLine(node(MID_REALM, "spire"))).toBe(RESEARCH_TREE.loreEffects.spire);
-  expect(node(EARLY_REALM, "well").gives.line).toBe(RESEARCH_TREE.loreDescriptions.well(wellPercent));
-  expect(node(EARLY_REALM, "shrine").gives.line).toBe(RESEARCH_TREE.loreDescriptions.shrine);
-  expect(node(MID_REALM, "spire").gives.line).toBe(RESEARCH_TREE.loreDescriptions.spire);
-  expect(needLine({ kind: "level", met: true, level: rankName(2) })).toBe(RESEARCH_TREE.rankMet(rankName(2)));
+  expect(researchEffectLine(node(EARLY_REALM, "shrine"))).toBe(words.researchTree.loreEffects.shrine);
+  expect(researchEffectLine(node(MID_REALM, "spire"))).toBe(words.researchTree.loreEffects.spire);
+  expect(node(EARLY_REALM, "well").gives.line).toBe(words.researchTree.loreDescriptions.well(wellPercent));
+  expect(node(EARLY_REALM, "shrine").gives.line).toBe(words.researchTree.loreDescriptions.shrine);
+  expect(node(MID_REALM, "spire").gives.line).toBe(words.researchTree.loreDescriptions.spire);
+  expect(needLine({ kind: "level", met: true, level: rankName(2) })).toBe(words.researchTree.rankMet(rankName(2)));
   const spireOpensAt = loreOpensAtLevel(research.LORE_SPIRES);
   expect(node(EARLY_REALM, "spire").needs.some((need) => need.kind === "level")).toBe(spireOpensAt > 0);
 });
@@ -214,9 +214,9 @@ it("gives every research node a concise shortEffect label from one source that f
     "row-4": "2 → 1.8 wheat",
     "row-5": "180 → 210 ⚡",
     "row-6": "2 → 3 Oaths",
-    well: RESEARCH_TREE.shortEffects.well(formatExact(nativeRuleConstants.WELL_REFILL_PERCENT)),
-    shrine: RESEARCH_TREE.shortEffects.shrine,
-    spire: RESEARCH_TREE.shortEffects.spire,
+    well: words.researchTree.shortEffects.well(formatExact(nativeRuleConstants.WELL_REFILL_PERCENT)),
+    shrine: words.researchTree.shortEffects.shrine,
+    spire: words.researchTree.shortEffects.spire,
   });
 
   const mid = Object.fromEntries(readResearchTree(MID_REALM).map((item) => [item.key, item.shortEffect]));
@@ -226,9 +226,9 @@ it("gives every research node a concise shortEffect label from one source that f
     "row-7": "2 → 3 Oaths",
     "row-11": "2 → 3 Oaths",
     "row-5": "210 → 240 ⚡",
-    well: RESEARCH_TREE.shortEffects.well(formatExact(nativeRuleConstants.WELL_REFILL_PERCENT)),
-    shrine: RESEARCH_TREE.shortEffects.shrine,
-    spire: RESEARCH_TREE.shortEffects.spire,
+    well: words.researchTree.shortEffects.well(formatExact(nativeRuleConstants.WELL_REFILL_PERCENT)),
+    shrine: words.researchTree.shortEffects.shrine,
+    spire: words.researchTree.shortEffects.spire,
   });
 
   const maxed = readResearchTree({

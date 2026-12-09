@@ -10,8 +10,9 @@ import {
 } from "@/ui/features/world/containers/top-header/structure-picker/chip";
 import { formatUsedBuildingTilesLabel } from "@/ui/features/world/containers/structure-status";
 import { resolveStructureUiCapabilities } from "@/ui/lib/structure-capabilities";
-import { formatPopulation, type ID, StructureType, UNKNOWN } from "@bibliothecadao/types";
+import { sharedWords, formatPopulation, type ID, StructureType } from "@bibliothecadao/types";
 import { memo, useCallback } from "react";
+import { words } from "@/ui/design-system/kit/words";
 
 const CategoryIcon = ({
   category,
@@ -38,16 +39,16 @@ const resolveStatusTone = (
   if (!capabilities.hasPopulationDetails) return null;
 
   const occupied = structure.guardCount;
-  if (occupied === undefined) return { tone: "amber", title: `Guards: ${UNKNOWN}` };
+  if (occupied === undefined) return { tone: "amber", title: words.structureRow.guards(sharedWords.unknown) };
   const max = structure.structure.base.troop_max_guard_count;
 
   if (max > 0 && occupied === 0) {
-    return { tone: "red", title: "No defenders stationed." };
+    return { tone: "red", title: words.entityDetail.noDefenders };
   }
   if (max > 0 && occupied < max) {
-    return { tone: "amber", title: `Guards: ${occupied}/${max}` };
+    return { tone: "amber", title: words.structureRow.guards(`${occupied}/${max}`) };
   }
-  return { tone: "green", title: "Operating normally." };
+  return { tone: "green", title: words.structureRow.operating };
 };
 
 const STATUS_TONE_TEXT: Record<"green" | "amber" | "red", string> = {
@@ -131,7 +132,8 @@ export const StructureStatusRow = memo(
     const explorerMax = base.troop_max_explorer_count;
     const showMilitaryStats =
       statsVariant === "military" && capabilities.hasPopulationDetails && (guardMax > 0 || explorerMax > 0);
-    const guardsLabel = showMilitaryStats && guardMax > 0 ? `${guardOccupied ?? UNKNOWN}/${guardMax}` : null;
+    const guardsLabel =
+      showMilitaryStats && guardMax > 0 ? `${guardOccupied ?? sharedWords.unknown}/${guardMax}` : null;
     const explorersLabel = showMilitaryStats && explorerMax > 0 ? `${explorerOccupied}/${explorerMax}` : null;
     const isRealm = structure.category === StructureType.Realm;
     const isFavorite = structure.isFavorite;
@@ -153,7 +155,7 @@ export const StructureStatusRow = memo(
     );
 
     const starTone = statusTone ? STATUS_TONE_TEXT[statusTone.tone] : "text-hud-muted";
-    const starTitle = statusTone?.title ?? (isFavorite ? "Remove from favorites" : "Favorite structure");
+    const starTitle = statusTone?.title ?? (isFavorite ? words.structureRow.unfavorite : words.structureRow.favorite);
 
     return (
       <div
@@ -200,8 +202,8 @@ export const StructureStatusRow = memo(
                 onRequestRename(structure.entityId);
               }}
               className="flex-shrink-0 rounded border border-hud-line p-0.5 text-hud-muted hover:text-hud-ink"
-              title="Rename structure"
-              aria-label="Rename structure"
+              title={words.structureRow.rename}
+              aria-label={words.structureRow.rename}
             >
               <SemanticIcon name="edit" className="h-3 w-3" />
             </button>
@@ -212,7 +214,7 @@ export const StructureStatusRow = memo(
             <span
               className="h-2 w-2 flex-shrink-0 rounded-full bg-hud-gold"
               aria-hidden="true"
-              title="Needs attention"
+              title={words.structureRow.attention}
             />
           )}
           {isFull && isRealm && (
@@ -228,22 +230,22 @@ export const StructureStatusRow = memo(
             {levelBadge && (
               <span
                 className="flex-shrink-0 rounded-sm border border-hud-line bg-hud-well px-1.5 text-hud-label tabular-nums text-hud-ink"
-                title="Realm level"
+                title={words.structureRow.realmLevel}
               >
                 {levelBadge}
               </span>
             )}
             {populationLabel && (
-              <InlineStat icon={"people" as const} label={populationLabel} title="Population used / capacity" />
+              <InlineStat icon={"people" as const} label={populationLabel} title={words.structureRow.populationTip} />
             )}
             {buildingTilesLabel && (
-              <InlineStat icon={"hexagon" as const} label={buildingTilesLabel} title="Used / total building tiles" />
+              <InlineStat icon={"hexagon" as const} label={buildingTilesLabel} title={words.structureRow.tilesTip} />
             )}
             {explorersLabel && (
-              <InlineStat icon={"target" as const} label={explorersLabel} title="Field armies / max" />
+              <InlineStat icon={"target" as const} label={explorersLabel} title={words.structureRow.fieldArmiesTip} />
             )}
             {guardsLabel && (
-              <InlineStat icon={"defend" as const} label={guardsLabel} title="Guard slots occupied / max" />
+              <InlineStat icon={"defend" as const} label={guardsLabel} title={words.structureRow.guardSlotsTip} />
             )}
           </div>
         )}

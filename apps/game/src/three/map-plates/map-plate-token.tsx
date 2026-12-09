@@ -2,7 +2,7 @@ import { formatExact, formatPercent, type AspectId } from "@bibliothecadao/types
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { aspectMeaning } from "@/ui/design-system/icon-meaning";
 import { HudStamina, HudTierChip, type StaminaBar } from "@/ui/design-system/kit/hud-elements";
-import { DEEP_WORDS, UNDEFENDED } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { combatMarkOf, type CombatMarkLook } from "@/ui/features/frontier/sites/combat-mark";
 
 import { chipWidth, labelWidth } from "./map-plate-layout";
@@ -151,7 +151,7 @@ const tokenWords = (reading: TokenReading): string =>
   [
     reading.combat?.label,
     reading.undefended
-      ? UNDEFENDED
+      ? words.undefended
       : reading.strength &&
         [
           reading.strength.tier === null ? reading.beast : `T${reading.strength.tier}`,
@@ -160,7 +160,7 @@ const tokenWords = (reading: TokenReading): string =>
           .filter(Boolean)
           .join(" "),
     reading.stamina !== null && `Stamina ${formatPercent(reading.stamina.current / reading.stamina.max)}`,
-    reading.distance !== null && DEEP_WORDS.fromGate(reading.distance),
+    reading.distance !== null && words.deep.fromGate(reading.distance),
   ]
     .filter(Boolean)
     .join(", ");

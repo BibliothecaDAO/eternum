@@ -164,11 +164,11 @@ const readHoldings = (browser) =>
   })())`);
 
 async function fillTheSend(browser, { token, amount, to }) {
-  if (!pressButton(browser, wordAt("WALLET_WORDS.send"))) return { failed: "the wallet offered no Send" };
+  if (!pressButton(browser, wordAt("wallet.send"))) return { failed: "the wallet offered no Send" };
   if (!(await until(() => chooseToken(browser, token)))) return { failed: `the send offered no ${token}` };
   browser.run(["fill", 'input[placeholder="0x…"]', to]);
   browser.run(["fill", 'input[inputmode="decimal"]', amount]);
-  if (!pressButton(browser, wordAt("WALLET_WORDS.review"))) return { failed: "Review stayed disabled" };
+  if (!pressButton(browser, wordAt("wallet.review"))) return { failed: "Review stayed disabled" };
   const ready = await until(() => confirmOffered(browser));
   return ready ? {} : { failed: "Confirm with your passkey was never offered", shown: readConfirmStage(browser) };
 }
@@ -190,7 +190,7 @@ const chooseToken = (browser, symbol) =>
   })())`);
 
 const confirmButton = () =>
-  `[...document.querySelectorAll("button")].find((button) => button.textContent.trim() === ${JSON.stringify(wordAt("WALLET_WORDS.confirmPasskey"))} && !button.disabled && button.getAttribute("aria-busy") !== "true")`;
+  `[...document.querySelectorAll("button")].find((button) => button.textContent.trim() === ${JSON.stringify(wordAt("wallet.confirmPasskey"))} && !button.disabled && button.getAttribute("aria-busy") !== "true")`;
 
 const confirmOffered = (browser) => browser.read(`JSON.stringify(Boolean(${confirmButton()}))`);
 
@@ -198,7 +198,7 @@ const pressConfirm = (browser) => browser.read(`JSON.stringify((${confirmButton(
 
 const readConfirmStage = (browser) =>
   browser.read(`JSON.stringify((() => {
-    const confirm = [...document.querySelectorAll("button")].find((button) => button.textContent.includes(${JSON.stringify(wordAt("WALLET_WORDS.confirmPasskey"))}));
+    const confirm = [...document.querySelectorAll("button")].find((button) => button.textContent.includes(${JSON.stringify(wordAt("wallet.confirmPasskey"))}));
     const stage = confirm?.parentElement?.parentElement;
     return stage
       ? [...stage.querySelectorAll("p, span")].filter((line) => !line.closest("button")).map((line) => line.textContent.trim()).filter(Boolean)
@@ -229,7 +229,7 @@ async function sentOutcome(browser, watched, wallet) {
   const shownSent = await until(
     () =>
       browser.read(
-        `JSON.stringify(document.body.innerText.includes(${JSON.stringify(wordAt("WALLET_WORDS.sent"))}) || null)`,
+        `JSON.stringify(document.body.innerText.includes(${JSON.stringify(wordAt("wallet.sent"))}) || null)`,
       ),
     LANDING_WAIT_MS,
   );

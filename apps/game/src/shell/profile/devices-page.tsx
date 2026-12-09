@@ -1,4 +1,4 @@
-import { KEEP, PROFILE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { useCallback, useEffect, useState } from "react";
 
 import { identityClient } from "@/hooks/context/identity-session";
@@ -32,7 +32,7 @@ const withThisDevice = (devices: string[], thisDevice: string): string[] =>
   devices.some((device) => BigInt(device) === BigInt(thisDevice)) ? devices : [thisDevice, ...devices];
 
 /** A device's name until the identity Worker stores names at registration: "Device" and its key's last four. */
-const deviceName = (key: string) => PROFILE_WORDS.device(BigInt(key).toString(16).slice(-4));
+const deviceName = (key: string) => words.profile.device(BigInt(key).toString(16).slice(-4));
 
 /**
  * Devices (spec 11): each device with its name, This device ticked, Remove on the others; Remove asks first and
@@ -94,20 +94,20 @@ export const DevicesCard = ({ realmsId }: { realmsId: string }) => {
       <DeviceRows devices={devices} thisDevice={thisDevice} removing={removing} onRemove={setAsking} />
       {asking && (
         <AppDialog
-          title={PROFILE_WORDS.removeAsk(deviceName(asking))}
+          title={words.profile.removeAsk(deviceName(asking))}
           onClose={() => setAsking(null)}
           actions={
             <>
               <AppButton kind="quiet" onClick={() => setAsking(null)}>
-                {KEEP}
+                {words.keep}
               </AppButton>
               <AppButton kind="danger" onClick={() => void remove(asking)}>
-                {PROFILE_WORDS.remove}
+                {words.profile.remove}
               </AppButton>
             </>
           }
         >
-          {PROFILE_WORDS.removeCost}
+          {words.profile.removeCost}
         </AppDialog>
       )}
     </>
@@ -132,7 +132,7 @@ const DeviceRows = ({
       <AppSetting
         key={device}
         icon="monitor"
-        name={own ? PROFILE_WORDS.thisDevice : deviceName(device)}
+        name={own ? words.profile.thisDevice : deviceName(device)}
         control={
           own ? (
             <Icon name="check" size={22} />
@@ -140,11 +140,11 @@ const DeviceRows = ({
             <AppButton
               kind="secondary"
               tone="bad"
-              busy={removing === device ? PROFILE_WORDS.removing : undefined}
+              busy={removing === device ? words.profile.removing : undefined}
               disabled={removing !== null}
               onClick={() => onRemove(device)}
             >
-              {PROFILE_WORDS.remove}
+              {words.profile.remove}
             </AppButton>
           )
         }

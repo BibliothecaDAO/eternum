@@ -1,14 +1,10 @@
-import { NodeIO } from "@gltf-transform/core";
-import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
-import draco from "draco3dgltf";
 import { fileURLToPath } from "node:url";
 import { Matrix4, Vector3 } from "three";
 import { FRONTIER_BEASTS, isRiggedBeastSpecies } from "../../src/three/structures/frontier-beast";
 import { RIGGED_BEAST_SPECS } from "../../src/three/structures/rigged-beasts";
+import { createModelIO } from "../lib/model-io.mjs";
 
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
-  "draco3d.decoder": await draco.createDecoderModule(),
-});
+const io = await createModelIO();
 
 export async function measureBeastPlacement(species, scale, ruinSource, beastPath) {
   if (!Number.isFinite(scale) || scale <= 0) throw new Error("Scale must be positive");

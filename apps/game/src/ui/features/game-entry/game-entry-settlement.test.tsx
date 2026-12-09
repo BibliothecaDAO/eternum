@@ -84,7 +84,7 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { ActionNotAppliedError } from "@/sync/action-outcome";
 import { GameEntryModal } from "./game-entry-modal";
-import { ASPECT_STEP_WORDS, COUNTDOWN_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
@@ -139,7 +139,7 @@ it.each(["play", "settle"] as const)(
     state.settled = false;
     const { host, close } = await openEntry(entryIntent);
     try {
-      expect([...host.querySelectorAll("button")].some((button) => button.textContent === COUNTDOWN_WORDS.create)).toBe(
+      expect([...host.querySelectorAll("button")].some((button) => button.textContent === words.countdown.create)).toBe(
         false,
       );
       expect(state.navigate).toHaveBeenCalledTimes(1);
@@ -208,16 +208,16 @@ it("asks a Season 1 free home for its Aspect, then its Order, and confirms with 
       "Join Insight",
     ]);
     expect(cards.map((card) => card.querySelector(".aspect-picker__members")?.textContent)).toEqual([
-      ASPECT_STEP_WORDS.members(12),
-      ASPECT_STEP_WORDS.members(9),
-      ASPECT_STEP_WORDS.members(0),
-      ASPECT_STEP_WORDS.members(31),
+      words.aspectStep.members(12),
+      words.aspectStep.members(9),
+      words.aspectStep.members(0),
+      words.aspectStep.members(31),
     ]);
     expect(state.founded).toEqual([]);
     expect(state.navigate).not.toHaveBeenCalled();
     const createButton = () =>
       [...host.querySelectorAll<HTMLButtonElement>("button")].find(
-        (button) => button.textContent === COUNTDOWN_WORDS.create,
+        (button) => button.textContent === words.countdown.create,
       );
     expect(createButton()?.disabled).toBe(true);
 

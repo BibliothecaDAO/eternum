@@ -7,7 +7,6 @@ const DEFAULT_TIMEOUT_MS = 30_000;
 const RENDERER_STALL_THRESHOLD_MS = 7_000;
 // Above this one-minute load average the machine, not the client, sets the numbers: such a run is not evidence.
 const MAX_LOAD_AVERAGE = 12;
-export const LOAD_REFUSAL_NOTE = "its timings are not evidence";
 const JANK_FRAME_MS = 1000 / 30;
 // A revealed tile turns from fog to terrain; the same patch of screen, unchanged, differs by a few levels at most.
 const REVEALED_TILE_CHANGE_MIN = 12;
@@ -667,6 +666,9 @@ export function summarizePlaytestResults(results) {
   return { byMode, excluded, results };
 }
 
+const PAGE_GOT_NO_FRAMES =
+  "the page was given no frames during its boot, as a tab not in front: the client was not tested";
+
 function entryFailures(result, entryReadyTimeoutMs) {
   if (result.game?.home) return [];
   if (result.game?.page) {
@@ -676,6 +678,7 @@ function entryFailures(result, entryReadyTimeoutMs) {
   }
   const failures = [];
   if (!result.diagnostics) failures.push(describeRun(result, "missing renderer diagnostics"));
+  if (result.bootWindow?.frames?.count === 0) failures.push(describeRun(result, PAGE_GOT_NO_FRAMES));
   if (!isFiniteNumber(result.metrics?.entryReadyMs) || result.metrics.entryReadyMs > entryReadyTimeoutMs) {
     failures.push(describeRun(result, `entry-ready exceeded ${entryReadyTimeoutMs}ms`));
   }
@@ -700,9 +703,6 @@ export function evaluatePlaytestSummary(summary, options = {}) {
       );
     }
     failures.push(...entryFailures(result, entryReadyTimeoutMs));
-    if (result.machine?.loadAverageMax > MAX_LOAD_AVERAGE) {
-      failures.push(describeRun(result, `load average reached ${result.machine.loadAverageMax}: ${LOAD_REFUSAL_NOTE}`));
-    }
     if (result.errors?.length) {
       failures.push(describeRun(result, `${result.errors.length} browser errors`));
     }
@@ -760,13 +760,16 @@ export function collectBrowserErrors(browserErrors, consoleOutput, provoked = []
  * transactions among them the step cannot tell its own, and none is its.
  */
 export function refusalErrors(lines) {
-  const refused = new Set(lines.flatMap((line) => REFUSED_TRANSACTION.exec(line)?.[1] ?? []));
+  const refused = new Set(
+    lines.flatMap((line) => (REFUSED_TRANSACTION.exec(line) ?? UNANSWERED_TRANSACTION.exec(line))?.[1] ?? []),
+  );
   if (refused.size !== 1) return [];
   const [hash] = refused;
   return lines.filter((line) => line.startsWith("[error]") && line.includes(hash));
 }
 
 const REFUSED_TRANSACTION = /Transaction (0x[0-9a-fA-F]+) not sent \(refused\)/;
+const UNANSWERED_TRANSACTION = /transactionHash: "(0x[0-9a-fA-F]+)", name: "TransactionNoAnswerError"/;
 
 /**
  * The client's log of a WebGL context a step lost on purpose (a phone's tab put away): three's own report and the game's

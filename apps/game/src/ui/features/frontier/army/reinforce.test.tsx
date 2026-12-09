@@ -35,7 +35,7 @@ import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { StructureType, TroopType } from "@bibliothecadao/types";
 import { ReinforceSheet, useSelectedReinforcement } from "./reinforce";
 import { transferArmies } from "./transfer-fixture";
-import { REINFORCE, wheatForOnly } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -197,7 +197,24 @@ it("stops Max where the wheat runs out, and says so in one line", async () => {
   render(fixture);
   await press("Max");
   expect(troops()).toBe("600 → 650");
-  expect(host.textContent).toContain(wheatForOnly("50", "420"));
+  expect(host.textContent).toContain(words.wheatForOnly("50", "420"));
+});
+
+it("keeps a typed count equal to Max as the wheat grows, and lowers it only when the wheat no longer pays for it", () => {
+  const fixture = armyBesideHome();
+  fixture.holdWheat(100);
+  render(fixture);
+  const field = host.querySelector<HTMLInputElement>('input[inputmode="numeric"]')!;
+  for (const typed of ["49", "50"])
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, typed);
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  expect(troops()).toBe("600 → 650");
+  act(() => fixture.holdWheat(200));
+  expect(troops()).toBe("600 → 650");
+  act(() => fixture.holdWheat(40));
+  expect(troops()).toBe("600 → 620");
 });
 
 it("stops Max where the wheat left still feeds the whole army revealing its bar", async () => {
@@ -221,7 +238,7 @@ it("stops Max where the wheat left still feeds the whole army revealing its bar"
   await press("Max");
   expect(troops()).toBe("600 → 619");
   expect(wheat()).toBe("38 Wheat");
-  expect(host.textContent).toContain(wheatForOnly("19", "420"));
+  expect(host.textContent).toContain(words.maxKeepsWheat("62", 5));
 });
 
 it("still sends a count above Max that the wheat pays for, as the contract takes it", async () => {
@@ -326,7 +343,7 @@ it("reinforces through a cleared camp with its id and refuses it after the army 
   );
   expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe("Reinforce 600 Knights");
   expect(host.querySelector("[data-kit-sheet] .ui-frame__head .ui-chip")?.textContent).toBe(siteName(711));
-  expect(host.textContent).toContain(REINFORCE.stockReady("420"));
+  expect(host.textContent).toContain(words.reinforce.stockReady("420"));
   expect(host.querySelector(".reinforce-source [data-icon]")?.getAttribute("data-icon")).toBe(
     troopTypeMeaning(TroopType.Knight),
   );

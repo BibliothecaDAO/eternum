@@ -420,22 +420,17 @@ fn a_storeroom_doubles_the_wheat_and_labor_stores_after_settling_under_the_old_l
 }
 
 #[test]
-fn frontier_storage_grants_clip_at_each_exact_s2_cap_without_changing_troops() {
+fn frontier_storage_grants_clip_at_the_empire_stores_at_every_level_without_changing_troops() {
     let (d, home) = building_world();
     let resources = IResourceOperationsDispatcher { contract_address: d.games };
     for level in 0_u32..4 {
         {
             let board = crate::balance::structures::BOARD;
-            let wheat_store: u128 = (*array![
-                board.settlement_resource_cap, board.city_resource_cap, board.kingdom_resource_cap,
-                board.empire_resource_cap,
-            ]
-                .at(level))
-                .into();
-            let labor_store: u128 = (*crate::balance::structures::LABOR_STORES.span().at(level)).into();
+            let wheat_store: u128 = board.empire_resource_cap.into();
+            let labor_store: u128 = (*crate::balance::structures::LABOR_STORES.span().at(3)).into();
             let troop_cap: u128 = Into::<
                 u32, u128,
-            >::into(crate::troops::deployment_cap(crate::balance::rules::TROOP_LIMIT_CONFIG, level.try_into().unwrap()))
+            >::into(crate::balance::rules::TROOP_LIMIT_CONFIG.empire_deployment_cap)
                 * board.troop_store_deploys.into();
             for resource_type in array![crate::resources::WHEAT, crate::resources::LABOR, 26_u8] {
                 let store = if resource_type == crate::resources::WHEAT {

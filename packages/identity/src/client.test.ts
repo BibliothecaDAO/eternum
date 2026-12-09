@@ -394,6 +394,7 @@ describe("decoded identity boundary", () => {
         privyAppId: "privy-app",
       },
       stripe: { publishableKey: "pk_test_123" },
+      layerswap: null,
     };
     const externalQuote = {
       fragments: 500,
@@ -444,6 +445,65 @@ describe("decoded identity boundary", () => {
     expect(await client.stripePayment("pi_123")).toEqual({ state: "delivered", fragments: 500 });
   });
 
+  it("asks for a Layerswap quote by wallet family and address, reads its deposit actions, and posts a gasless deposit's signature", async () => {
+    const signAction = {
+      type: "sign" as const,
+      network: { name: "BASE_MAINNET", chain_id: "8453" },
+      typed_data: { primaryType: "ReceiveWithAuthorization" },
+    };
+    const transferAction = {
+      type: "transfer" as const,
+      network: { name: "ARBITRUM_MAINNET", chain_id: "42161" },
+      to_address: "0x08b00ceee2fb66029b53d76110b19eeaabfd1e65",
+      amount_in_base_units: "700000000000000",
+      call_data: "0xc8d430a1",
+      token: { contract: null, symbol: "ETH", decimals: 18 },
+      fee_token: { symbol: "ETH" },
+    };
+    const quote = {
+      fragments: 0,
+      cents: 299,
+      target: { kind: "pack" as const, packId: "expedition" },
+      quote: {
+        id: "q-ls",
+        rail: "layerswap" as const,
+        swapId: "swap-1",
+        source: { network: "BASE_MAINNET", token: "USDC" },
+        receiveUnits: "2900000",
+        depositActions: [signAction, transferAction],
+        expiresAt: 1_600,
+      },
+    };
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(Response.json(quote))
+      .mockResolvedValueOnce(Response.json({ state: "awaiting" }));
+    const client = createIdentityClient({ apiUrl: "https://realms.test/api", fetch });
+
+    expect(
+      await client.quoteLayerswapPayment({
+        chainId: "0x1",
+        gameId: 7,
+        target: { kind: "pack", packId: "expedition" },
+        family: "evm",
+        sourceAddress: "0x2222222222222222222222222222222222222222",
+      }),
+    ).toEqual(quote);
+    expect(await client.authorizeLayerswapDeposit("q-ls", "0x5c")).toEqual({ state: "awaiting" });
+    const [[quoteUrl, quoteInit], [authorizeUrl, authorizeInit]] = fetch.mock.calls as [string, RequestInit][];
+    expect(quoteUrl).toBe("https://realms.test/api/shop/external/quote");
+    expect(JSON.parse(String(quoteInit.body))).toEqual({
+      chain: "0x1",
+      game: 7,
+      target: { kind: "pack", packId: "expedition" },
+      rail: "layerswap",
+      family: "evm",
+      sourceAddress: "0x2222222222222222222222222222222222222222",
+    });
+    expect(authorizeUrl).toBe("https://realms.test/api/shop/layerswap/authorize");
+    expect(JSON.parse(String(authorizeInit.body))).toEqual({ quoteId: "q-ls", signature: "0x5c" });
+  });
+
   it("offers the pay tokens it knows, drops one a newer server lists, and offers no rail left without a token", async () => {
     const usdc = { key: "usdc" as const, symbol: "USDC", decimals: 6 };
     const eth = { key: "eth" as const, symbol: "ETH", decimals: 18 };
@@ -454,6 +514,7 @@ describe("decoded identity boundary", () => {
         evm: { chainId: 1, tokens: [usdc, unknown, eth], privyAppId: "privy-app" },
         solana: { cluster: "mainnet-beta", tokens: [unknown], privyAppId: "privy-app" },
         stripe: null,
+        layerswap: null,
       }),
     );
     const client = createIdentityClient({ apiUrl: "https://realms.test/api", fetch });
@@ -462,6 +523,7 @@ describe("decoded identity boundary", () => {
       evm: { chainId: 1, tokens: [usdc, eth], privyAppId: "privy-app" },
       solana: null,
       stripe: null,
+      layerswap: null,
     });
   });
 
@@ -485,13 +547,16 @@ describe("decoded identity boundary", () => {
         privyAppId: "privy-app",
       },
       stripe: null,
+      layerswap: null,
     };
     const fetch = vi
       .fn<typeof globalThis.fetch>()
       .mockResolvedValueOnce(Response.json(stagingMethods))
-      .mockResolvedValueOnce(Response.json({ starknet: true, evm: { chainId: 8453 }, solana: null, stripe: null }))
       .mockResolvedValueOnce(
-        Response.json({ starknet: true, evm: null, solana: { cluster: "testnet" }, stripe: null }),
+        Response.json({ starknet: true, evm: { chainId: 8453 }, solana: null, stripe: null, layerswap: null }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({ starknet: true, evm: null, solana: { cluster: "testnet" }, stripe: null, layerswap: null }),
       );
     const client = createIdentityClient({ apiUrl: "https://realms.test/api", fetch });
     expect(await client.shopPaymentMethods()).toEqual(stagingMethods);

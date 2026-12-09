@@ -4,7 +4,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CHAT_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 // The app's own pages and frame, signed in or not; the chat's sockets never answer, and the store is the real one.
 const session = vi.hoisted(() => ({
@@ -121,7 +121,7 @@ describe("chat in the app, on a phone", () => {
   it("asks a player not signed in to sign in, and opens no chat", async () => {
     session.current = null;
     await open("/chat", 390);
-    expect(host.querySelector('[data-band="body"]')!.textContent).toContain(CHAT_WORDS.signInToChat);
+    expect(host.querySelector('[data-band="body"]')!.textContent).toContain(words.chat.signInToChat);
     expect(useRealtimeChatStore.getState().client).toBeNull();
   });
 });
@@ -188,7 +188,7 @@ describe("chat in the app, page or pane, never both", () => {
   it("asks a desktop player not signed in to sign in from the dock's strip, and opens no chat", async () => {
     session.current = null;
     await open("/", 1440);
-    expect(strip()!.textContent).toContain(CHAT_WORDS.signInToChat);
+    expect(strip()!.textContent).toContain(words.chat.signInToChat);
     act(() => strip()!.click());
     expect(chats()).toEqual([]);
   });

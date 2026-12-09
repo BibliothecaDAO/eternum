@@ -1,6 +1,6 @@
 import { buildingOpensAtLevel, isOathResearch, logisticsStamina, loreOpensAtLevel } from "@bibliothecadao/eternum";
 import type { IconMeaning, IconMark } from "@/ui/design-system/icon";
-import { RESEARCH_TREE, SHRINE, SPIRE, type RankedWords, type Tier, WELL } from "@/ui/design-system/kit/words";
+import { words, type RankedWords, type Tier } from "@/ui/design-system/kit/words";
 import { nativeResearchConstants as research, nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
 import { BuildingType, formatExact, formatFigure, formatPercent, rankName } from "@bibliothecadao/types";
 
@@ -38,13 +38,13 @@ export interface RealmResearchFacts {
   laborStore: (level: number) => number;
 }
 
-export type Branch = keyof typeof RESEARCH_TREE.branches;
+export type Branch = keyof typeof words.researchTree.branches;
 type ResearchEra = 0 | 1 | 2;
 export const RESEARCH_ERAS: readonly ResearchEra[] = [0, 1, 2];
 export const researchEraForLevel = (level: number): ResearchEra =>
   RESEARCH_ERAS[Math.min(RESEARCH_ERAS.length - 1, Math.max(0, level))]!;
 /** done: nothing left to buy; ready: buyable now; short: open, the Essence or labor not held yet; locked: waits on a step. */
-export type NodeState = keyof typeof RESEARCH_TREE.states;
+export type NodeState = keyof typeof words.researchTree.states;
 
 export type ResearchLinkState = "done" | "ready" | "locked";
 
@@ -203,7 +203,7 @@ export const readResearchTree = (realm: RealmResearchFacts): TreeNode[] => {
       (tier) => ({ line, ...outputStep(tier) }),
       (tier) => {
         const step = outputStep(tier);
-        return step.next ? RESEARCH_TREE.step(step.now, step.next) : step.now;
+        return step.next ? words.researchTree.step(step.now, step.next) : step.now;
       },
       {
         figures: (tier) => [{ icon, name, line, ...outputStep(tier) }],
@@ -211,26 +211,26 @@ export const readResearchTree = (realm: RealmResearchFacts): TreeNode[] => {
     );
 
   const rows = {
-    ROW_FARM: [outputRow(ROWS.farm, BuildingType.ResourceWheat, "fields", RESEARCH_TREE.outputs.fields)],
-    ROW_WORKSHOP: [outputRow(ROWS.workshop, BuildingType.ResourceLabor, "tools", RESEARCH_TREE.outputs.tools)],
+    ROW_FARM: [outputRow(ROWS.farm, BuildingType.ResourceWheat, "fields", words.researchTree.outputs.fields)],
+    ROW_WORKSHOP: [outputRow(ROWS.workshop, BuildingType.ResourceLabor, "tools", words.researchTree.outputs.tools)],
     ROW_CONSCRIPTION: [
       buildingNode(
         research.ROW_CONSCRIPTION,
         BuildingType.ConscriptionCamp,
         "army",
-        (tier) => ({ line: RESEARCH_TREE.conscriptionLine, ...conscriptionStep(tier, realm.board) }),
+        (tier) => ({ line: words.researchTree.conscriptionLine, ...conscriptionStep(tier, realm.board) }),
         (tier) =>
-          RESEARCH_TREE.shortEffects.troops(
+          words.researchTree.shortEffects.troops(
             troopsAnHourAt(tier, realm.board),
             tier < 5 ? troopsAnHourAt(tier + 1, realm.board) : undefined,
           ),
         {
-          job: RESEARCH_TREE.conscriptionLine,
+          job: words.researchTree.conscriptionLine,
           figures: (tier) => [
             {
               icon: "troops",
-              name: RESEARCH_TREE.troopsAnHour,
-              line: RESEARCH_TREE.atEach(buildingName(BuildingType.ResourceKnightT1)),
+              name: words.researchTree.troopsAnHour,
+              line: words.researchTree.atEach(buildingName(BuildingType.ResourceKnightT1)),
               ...conscriptionFigure(tier, realm.board),
             },
           ],
@@ -242,19 +242,19 @@ export const readResearchTree = (realm: RealmResearchFacts): TreeNode[] => {
         research.ROW_RATIONS,
         BuildingType.RationsDepot,
         "army",
-        (tier) => ({ line: RESEARCH_TREE.rationsLine, ...rationsStep(tier, realm.board) }),
+        (tier) => ({ line: words.researchTree.rationsLine, ...rationsStep(tier, realm.board) }),
         (tier) =>
-          RESEARCH_TREE.shortEffects.rations(
+          words.researchTree.shortEffects.rations(
             wheatATroopAt(tier, realm.board),
             tier < 5 ? wheatATroopAt(tier + 1, realm.board) : undefined,
           ),
         {
-          job: RESEARCH_TREE.rationsLine,
+          job: words.researchTree.rationsLine,
           figures: (tier) => [
             {
               icon: "wheat",
-              name: RESEARCH_TREE.wheatATroop,
-              line: RESEARCH_TREE.onEachDeploy,
+              name: words.researchTree.wheatATroop,
+              line: words.researchTree.onEachDeploy,
               ...rationsFigure(tier, realm.board),
             },
           ],
@@ -275,9 +275,9 @@ export const readResearchTree = (realm: RealmResearchFacts): TreeNode[] => {
         research.ROW_SUPPLY_YARD,
         BuildingType.SupplyYard,
         "army",
-        (tier) => ({ line: RESEARCH_TREE.newArmiesStart("Logistics"), ...logisticsStep(tier, realm.board) }),
+        (tier) => ({ line: words.researchTree.newArmiesStart("Logistics"), ...logisticsStep(tier, realm.board) }),
         (tier) =>
-          RESEARCH_TREE.shortEffects.logistics(
+          words.researchTree.shortEffects.logistics(
             logisticsStaminaAt(tier, realm.board),
             tier < 5 ? logisticsStaminaAt(tier + 1, realm.board) : undefined,
           ),
@@ -286,7 +286,7 @@ export const readResearchTree = (realm: RealmResearchFacts): TreeNode[] => {
             {
               icon: "stamina",
               name: "Logistics",
-              line: RESEARCH_TREE.everyNewArmy,
+              line: words.researchTree.everyNewArmy,
               ...logisticsStep(tier, realm.board),
             },
           ],
@@ -310,30 +310,30 @@ export const readResearchTree = (realm: RealmResearchFacts): TreeNode[] => {
     }[] = [
       {
         key: "well",
-        site: WELL,
+        site: words.well,
         icon: "well",
         tier: research.LORE_WELLS,
-        line: RESEARCH_TREE.loreDescriptions.well(wellPercent),
-        now: RESEARCH_TREE.loreEffects.well(wellPercent),
-        shortEffect: () => RESEARCH_TREE.shortEffects.well(wellPercent),
+        line: words.researchTree.loreDescriptions.well(wellPercent),
+        now: words.researchTree.loreEffects.well(wellPercent),
+        shortEffect: () => words.researchTree.shortEffects.well(wellPercent),
       },
       {
         key: "shrine",
-        site: SHRINE,
+        site: words.shrine,
         icon: "shrine",
         tier: research.LORE_SHRINES,
-        line: RESEARCH_TREE.loreDescriptions.shrine,
-        now: RESEARCH_TREE.loreEffects.shrine,
-        shortEffect: () => RESEARCH_TREE.shortEffects.shrine,
+        line: words.researchTree.loreDescriptions.shrine,
+        now: words.researchTree.loreEffects.shrine,
+        shortEffect: () => words.researchTree.shortEffects.shrine,
       },
       {
         key: "spire",
-        site: SPIRE,
+        site: words.spireWord,
         icon: "spire",
         tier: research.LORE_SPIRES,
-        line: RESEARCH_TREE.loreDescriptions.spire,
-        now: RESEARCH_TREE.loreEffects.spire,
-        shortEffect: () => RESEARCH_TREE.shortEffects.spire,
+        line: words.researchTree.loreDescriptions.spire,
+        now: words.researchTree.loreEffects.spire,
+        shortEffect: () => words.researchTree.shortEffects.spire,
       },
     ];
     return ladder.map((step, index) => {
@@ -345,7 +345,7 @@ export const readResearchTree = (realm: RealmResearchFacts): TreeNode[] => {
               {
                 kind: "tier" as const,
                 met: learned(ROWS.lore).tier >= previous.tier,
-                node: RESEARCH_TREE.lore(previous.site),
+                node: words.researchTree.lore(previous.site),
                 icon: previous.icon,
               },
             ]
@@ -357,7 +357,7 @@ export const readResearchTree = (realm: RealmResearchFacts): TreeNode[] => {
       return castleNode(
         step.key,
         ROWS.lore,
-        RESEARCH_TREE.lore(step.site),
+        words.researchTree.lore(step.site),
         step.icon,
         { line: step.line, now: step.now },
         step.shortEffect,
@@ -371,23 +371,26 @@ export const readResearchTree = (realm: RealmResearchFacts): TreeNode[] => {
 
   function oathNode(row: number, category: BuildingType): TreeNode[] {
     const step = (tier: number) => ({
-      now: RESEARCH_TREE.oathSlots(tier + research.OATH_SLOTS_BASE),
-      next: tier < research.OATH_SLOTS_STEPS ? RESEARCH_TREE.oathSlots(tier + research.OATH_SLOTS_BASE + 1) : undefined,
+      now: words.researchTree.oathSlots(tier + research.OATH_SLOTS_BASE),
+      next:
+        tier < research.OATH_SLOTS_STEPS
+          ? words.researchTree.oathSlots(tier + research.OATH_SLOTS_BASE + 1)
+          : undefined,
     });
     return [
       buildingNode(
         row,
         category,
         "army",
-        (tier) => ({ line: RESEARCH_TREE.newArmiesStart(RESEARCH_TREE.oaths), ...step(tier) }),
+        (tier) => ({ line: words.researchTree.newArmiesStart(words.researchTree.oaths), ...step(tier) }),
         (tier) =>
-          RESEARCH_TREE.shortEffects.oaths(
+          words.researchTree.shortEffects.oaths(
             tier + research.OATH_SLOTS_BASE,
             tier < research.OATH_SLOTS_STEPS ? tier + research.OATH_SLOTS_BASE + 1 : undefined,
           ),
         {
           figures: (tier) => [
-            { icon: "troops", name: RESEARCH_TREE.oaths, line: RESEARCH_TREE.everyNewArmy, ...step(tier) },
+            { icon: "troops", name: words.researchTree.oaths, line: words.researchTree.everyNewArmy, ...step(tier) },
           ],
         },
       ),
@@ -446,18 +449,18 @@ const rationsFigure = (tier: number, board: RealmResearchFacts["board"]): Pick<F
   next: tier < 5 ? wheatATroopAt(tier + 1, board) : undefined,
 });
 const conscriptionStep = (tier: number, board: RealmResearchFacts["board"]): Pick<Figure, "now" | "next"> => {
-  const at = (rank: number) => RESEARCH_TREE.effects.troops(troopsAnHourAt(rank, board));
+  const at = (rank: number) => words.researchTree.effects.troops(troopsAnHourAt(rank, board));
   return { now: at(tier), next: tier < 5 ? at(tier + 1) : undefined };
 };
 const rationsStep = (
   tier: number,
   board: RealmResearchFacts["board"],
 ): Pick<TreeNode["gives"], "now" | "next" | "direction"> => {
-  const at = (rank: number) => RESEARCH_TREE.effects.rations(wheatATroopAt(rank, board));
+  const at = (rank: number) => words.researchTree.effects.rations(wheatATroopAt(rank, board));
   return { now: at(tier), next: tier < 5 ? at(tier + 1) : undefined, direction: "lower" };
 };
 const logisticsStep = (tier: number, board: RealmResearchFacts["board"]): Pick<Figure, "now" | "next"> => {
-  const effect = (level: number) => RESEARCH_TREE.effects.logistics(logisticsStaminaAt(level, board));
+  const effect = (level: number) => words.researchTree.effects.logistics(logisticsStaminaAt(level, board));
   return { now: effect(tier), next: tier < 5 ? effect(tier + 1) : undefined };
 };
 
@@ -480,18 +483,22 @@ export const firstMissing = (node: TreeNode): Need | undefined => node.needs.fin
 export const needLine = (need: Need): string => {
   switch (need.kind) {
     case "level":
-      return need.met ? RESEARCH_TREE.rankMet(need.level) : RESEARCH_TREE.needsLevel(need.level);
+      return need.met ? words.researchTree.rankMet(need.level) : words.researchTree.needsLevel(need.level);
     case "stands":
-      return need.met ? RESEARCH_TREE.stands(need.building) : RESEARCH_TREE.needsBuilding(need.building);
+      return need.met ? words.researchTree.stands(need.building) : words.researchTree.needsBuilding(need.building);
     case "tier":
-      return need.met ? need.node : RESEARCH_TREE.needsFirst(need.node);
+      return need.met ? need.node : words.researchTree.needsFirst(need.node);
     case "store":
-      return RESEARCH_TREE.store(formatExact(need.limit), formatExact(need.need), need.level);
+      return words.researchTree.store(formatExact(need.limit), formatExact(need.need), need.level);
     case "essence":
     case "labor":
       return need.met
-        ? RESEARCH_TREE.held(RESEARCH_TREE.nouns[need.kind], formatExact(Math.floor(need.have)), formatExact(need.need))
-        : RESEARCH_TREE.needsResource(formatExact(need.need), RESEARCH_TREE.nouns[need.kind]);
+        ? words.researchTree.held(
+            words.researchTree.nouns[need.kind],
+            formatExact(Math.floor(need.have)),
+            formatExact(need.need),
+          )
+        : words.researchTree.needsResource(formatExact(need.need), words.researchTree.nouns[need.kind]);
   }
 };
 
@@ -500,12 +507,12 @@ export const canResearchNow = (nodes: readonly TreeNode[] | undefined): boolean 
   nodes?.some(({ state }) => state === "ready") ?? false;
 
 export const researchVerb = (row: number): string =>
-  isOathResearch(row) ? `${RESEARCH_TREE.upgrade} ${RESEARCH_TREE.oaths}` : RESEARCH_TREE.upgrade;
+  isOathResearch(row) ? `${words.researchTree.upgrade} ${words.researchTree.oaths}` : words.researchTree.upgrade;
 
 export const researchActionName = (node: Pick<TreeNode, "row" | "name">): string =>
   isOathResearch(node.row)
-    ? `${RESEARCH_TREE.upgrade} ${node.name} ${RESEARCH_TREE.oaths}`
-    : `${RESEARCH_TREE.upgrade} ${node.name}`;
+    ? `${words.researchTree.upgrade} ${node.name} ${words.researchTree.oaths}`
+    : `${words.researchTree.upgrade} ${node.name}`;
 
 const formatPickEffectStep = (
   now: RankedWords | string,
@@ -513,9 +520,9 @@ const formatPickEffectStep = (
   direction: "higher" | "lower" = "higher",
 ): RankedWords | string => {
   if (!next) return now;
-  const step = RESEARCH_TREE.step(now, next);
+  const step = words.researchTree.step(now, next);
   if (direction !== "lower") return step;
-  return typeof step === "string" ? `${step} ${RESEARCH_TREE.less}` : [...step, ` ${RESEARCH_TREE.less}`];
+  return typeof step === "string" ? `${step} ${words.researchTree.less}` : [...step, ` ${words.researchTree.less}`];
 };
 
 export const researchEffectLine = (node: Pick<TreeNode, "gives">): RankedWords | string =>

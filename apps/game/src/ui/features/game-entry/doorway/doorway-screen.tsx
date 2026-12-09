@@ -10,7 +10,7 @@ import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
 import { AppButton, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
 import { clockIcon, clockLine } from "@/ui/design-system/kit/clock-chip";
-import { DOORWAY_WORDS, TRY_AGAIN, WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import type { DoorwayView } from "./doorway-view";
 import { LoadingStage, type DoorwayGame, type DoorwayRealm } from "./loading-stage";
@@ -122,15 +122,15 @@ const Hold = ({
   );
   const retry = (kind: "primary" | "secondary") => (
     <AppButton kind={kind} size="lg" icon="refresh" step={kind === "primary"} onClick={onRetry}>
-      {TRY_AGAIN}
+      {words.tryAgain}
     </AppButton>
   );
   switch (view.blocker?.kind) {
     case "sign-in":
       return hold(
-        <AppNotice line={DOORWAY_WORDS.signInToPlay} />,
+        <AppNotice line={words.doorway.signInToPlay} />,
         <AppButton kind="primary" size="lg" icon="person" step onClick={onSignIn}>
-          {WORDS.signIn}
+          {words.app.signIn}
         </AppButton>,
       );
     case "waiting": {
@@ -144,7 +144,7 @@ const Hold = ({
         ? hold(
             <AppNotice tone="bad" line={view.blocker.line} />,
             <AppButton kind="primary" size="lg" icon="realm" step onClick={onOpenRealm}>
-              {DOORWAY_WORDS.openRealm}
+              {words.doorway.openRealm}
             </AppButton>,
             retry("secondary"),
           )
@@ -155,10 +155,10 @@ const Hold = ({
       return hold(
         <AppNotice
           tone="bad"
-          line={DOORWAY_WORDS.deviceLimit}
+          line={words.doorway.deviceLimit}
           actions={
             <a href={DEVICES_PATH} target="_blank" rel="noopener noreferrer" className="text-app-accent underline">
-              {DOORWAY_WORDS.removeDevice}
+              {words.doorway.removeDevice}
             </a>
           }
         />,
@@ -167,9 +167,9 @@ const Hold = ({
   }
   if (view.spectating === "results" && results)
     return hold(
-      <AppNotice line={DOORWAY_WORDS.ended} />,
+      <AppNotice line={words.doorway.ended} />,
       <AppButton kind="primary" size="lg" icon="victory" step onClick={() => navigate(results)}>
-        {WORDS.results}
+        {words.app.results}
       </AppButton>,
     );
   return null;
@@ -180,7 +180,7 @@ const WaitingHold = ({ startsAt }: { startsAt?: number }) => {
   return (
     <div className="flex w-full flex-col items-stretch gap-4">
       <div className="flex flex-col items-center gap-1.5 text-center">
-        <p className="text-app-heading text-app-ink">{DOORWAY_WORDS.notStarted}</p>
+        <p className="text-app-heading text-app-ink">{words.doorway.notStarted}</p>
         {startsAt != null && startsAt > 0 && (
           <p className="flex items-center justify-center gap-1.5 text-app-body text-app-muted tabular-nums">
             <Icon name={clockIcon({ prefix: "starts", at: startsAt, now })} size={16} />
@@ -189,7 +189,7 @@ const WaitingHold = ({ startsAt }: { startsAt?: number }) => {
         )}
       </div>
       <AppButton kind="primary" size="lg" icon="play" step to="/">
-        {DOORWAY_WORDS.backToPlay}
+        {words.doorway.backToPlay}
       </AppButton>
     </div>
   );

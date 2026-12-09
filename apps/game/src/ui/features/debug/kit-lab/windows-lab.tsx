@@ -18,7 +18,11 @@ import { BuildSheet } from "@/ui/features/frontier/build/build-sheet";
 import { HelpModal } from "@/ui/features/military/components/help-modal";
 import { SettingsPanel } from "@/ui/modules/settings/settings";
 import { createGameViews, type GameClient, structureMapPosition } from "@bibliothecadao/eternum";
-import type { GameClientSetup, NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import {
+  type GameClientSetup,
+  type NativeFactStore,
+  nativeResearchConstants,
+} from "@bibliothecadao/eternum/game-client";
 import {
   ActorType,
   BuildingType,
@@ -128,15 +132,15 @@ const armyRelics = (): unknown[] => [
     .map((rule) => ({ model: "ResourceRule", key: `0x5${rule.resource_type}`, value: { ...rule, game_id: 1 } })),
 ];
 
-/** Frontier's real build sheet on the lab realm, two farms standing. */
 const FrontierBuild = () => {
   const {
     setup: { store },
   } = useGame();
+  const realm = store.require("Structure", { game_id: 1, entity_id: REALM });
   return (
     <div className="mx-auto w-[22rem] p-3">
       <BuildSheet
-        realm={store.require("Structure", { game_id: 1, entity_id: REALM })}
+        realm={{ ...realm, base: { ...realm.base, level: nativeResearchConstants.SUPPLY_YARD_LEVEL } }}
         plot={{ col: 11, row: 10 }}
         onClose={() => undefined}
       />
@@ -144,15 +148,14 @@ const FrontierBuild = () => {
   );
 };
 
-/** The lab realm's board with two farms standing: a farm's price is then above its first. */
-const twoFarms = (): unknown[] => [
+const farmsAndSupplyYard = (): unknown[] => [
   {
     model: "StructureBuildings",
     key: "0x9d0",
     value: {
       game_id: 1,
       entity_id: REALM,
-      ...buildingCounts(BuildingType.ResourceWheat, 2),
+      ...buildingCounts({ [BuildingType.ResourceWheat]: 2, [BuildingType.SupplyYard]: 1 }),
       population: { current: 2, max: 6 },
     },
   },
@@ -312,7 +315,7 @@ export const WindowsLab = () => {
       })),
     ] as never);
     if (surface === "transfer-holdings") fixture.applyFacts(holdingsOfEveryKind() as never);
-    if (surface === "frontier-build") fixture.applyFacts(twoFarms() as never);
+    if (surface === "frontier-build") fixture.applyFacts(farmsAndSupplyYard() as never);
     if (surface === "army-to-army")
       fixture.applyFacts([...labArmyOut(fixture), ...secondArmyAndRelics(fixture)] as never);
     if (surface === "army-transfer") fixture.applyFacts([...labArmyOut(fixture), ...armyRelics()] as never);

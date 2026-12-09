@@ -681,7 +681,7 @@
   },
   "faceted/rift": {
     "verdict": "beats shipped",
-    "reason": "Stone basin and violet pool from the rift model."
+    "reason": "Owner asked for the rift painted from the game's procedural rift tile; replaces the model render in place."
   },
   "faceted/spire": {
     "verdict": "beats shipped",
@@ -907,6 +907,36 @@
     "reason": "Nothing shipped for SOL before; the Fragments page's Solana checkout pays in SOL. Solana's coin mark from the Solana token list's native SOL entry, colours unchanged, its square field cut to the coin's circle and set in an SVG frame (the lead's ruling of 2026-11-20: each token's official mark, as-is).",
     "officialSource": "https://raw.githubusercontent.com/solana-labs/token-list/main/assets/mainnet/So11111111111111111111111111111111111111112/logo.png"
   },
+  "official/brand-card": {
+    "verdict": "beats shipped",
+    "reason": "The checkout's card method showed a painted card the owner did not ask for; the common payment-card glyph (body, stripe, chip), flat as the Apple and Google marks it stands beside (the owner's ruling of 2026-12-08: a typical card icon).",
+    "officialSource": "the generic payment-card glyph, drawn flat in an SVG frame"
+  },
+  "official/brand-apple-pay": {
+    "verdict": "beats shipped",
+    "reason": "The checkout's card method named Apple Pay in words only; the owner asked for its mark beside the card glyph (the owner's ruling of 2026-12-08: the three marks, official as published, unmodified).",
+    "officialSource": "Apple's Apple Pay Mark kit, developer.apple.com/apple-pay/marketing/Apple-Pay-Mark.zip, SVG/Apple_Pay_Mark_RGB_041619.svg, unmodified"
+  },
+  "official/brand-google-pay": {
+    "verdict": "beats shipped",
+    "reason": "The checkout's card method named Google Pay in words only; the owner asked for its mark beside the card glyph (the owner's ruling of 2026-12-08: the three marks, official as published, unmodified).",
+    "officialSource": "Google's Google Pay acceptance kit, developers.google.com/static/pay/api/download-assets/Google-Pay-Acceptance.zip, Google Pay Mark/google-pay-mark_800.svg, unmodified"
+  },
+  "official/brand-ready": {
+    "verdict": "beats shipped",
+    "reason": "Nothing shipped for Ready before; the wallet picker showed the backpack for every wallet. Ready's mark as its extension ships it in get-starknet's wallet list, unmodified (the lead's ruling of 2026-12-08: each wallet's official mark, as its owner ships it).",
+    "officialSource": "@starknet-io/get-starknet-wallets@5.0.0 dist/wallets.mjs, the argentX entry's icon"
+  },
+  "official/brand-braavos": {
+    "verdict": "beats shipped",
+    "reason": "Nothing shipped for Braavos before; the wallet picker showed the backpack for every wallet. Braavos's mark as its extension ships it in get-starknet's wallet list, unmodified (the lead's ruling of 2026-12-08: each wallet's official mark, as its owner ships it).",
+    "officialSource": "@starknet-io/get-starknet-wallets@5.0.0 dist/wallets.mjs, the braavos entry's icon"
+  },
+  "official/brand-bramble": {
+    "verdict": "beats shipped",
+    "reason": "Nothing shipped for Bramble before; it joins the wallets a player links and pays from. Bramble's mark as its site ships it, its drawing unmodified and the signing metadata its site embeds removed (the lead's ruling of 2026-12-08: each wallet's official mark, as its owner ships it).",
+    "officialSource": "https://bramble.fi/favicon.svg"
+  },
   "official/brand-survivor": {
     "verdict": "beats shipped",
     "reason": "Nothing shipped for SURVIVOR before; the Fragments page's Starknet checkout pays in it. Loot Survivor's coin as its token list names it, unchanged but for its size, set in an SVG frame (the lead's ruling of 2026-11-20: each token's official mark, as-is).",
@@ -952,7 +982,7 @@
   },
   "faceted/beast-dark-fey": {
     "verdict": "beats shipped",
-    "reason": "Distinct painted portrait matches the selected creature silhouette and fills its HUD frame."
+    "reason": "Owner asked for the fairy painted from the new rigged fairy model in the game; replaces the old dark fey painting in place."
   },
   "faceted/devcon-realm-0": {
     "verdict": "equal",
@@ -1325,5 +1355,41 @@
   "faceted/shop": {
     "verdict": "beats shipped",
     "reason": "Owner-requested Ivory relief shopfront for Shop navigation tiles; matches utility nav glyphs and stays separate from Trade and Fragments currency."
+  },
+  "faceted/bane-stand": {
+    "verdict": "beats shipped",
+    "reason": "The Stand bane's own painting, in the Bane family's style, replacing the generic Defend relief on its quest."
+  },
+  "faceted/bane-lights": {
+    "verdict": "beats shipped",
+    "reason": "The Lights bane's own painting, in the Bane family's style, replacing the generic Sun relief on its quest."
+  },
+  "faceted/bane-cull": {
+    "verdict": "beats shipped",
+    "reason": "The Cull bane's own painting, in the Bane family's style, replacing the generic Skull relief on its quest."
+  },
+  "faceted/quest-pathfinders": {
+    "verdict": "beats shipped",
+    "reason": "Pathfinders' own painting, a scout's spyglass, replacing the generic Eye relief on its quest."
+  },
+  "faceted/quest-cartographers": {
+    "verdict": "beats shipped",
+    "reason": "Cartographers' own painting, replacing the generic Explore relief on its quest."
+  },
+  "faceted/triumph-clear-mist": {
+    "verdict": "beats shipped",
+    "reason": "Clear Mist Triumph painting: the eye that parts the mist. One of four Triumph paintings in the bane paintings' style, gold where the banes are crimson; replaces the generic relief the Triumph chips borrowed."
+  },
+  "faceted/triumph-second-wind": {
+    "verdict": "beats shipped",
+    "reason": "Second Wind Triumph painting: the bolt in a golden wind. One of four Triumph paintings in the bane paintings' style, gold where the banes are crimson; replaces the generic relief the Triumph chips borrowed."
+  },
+  "faceted/triumph-pale-moon": {
+    "verdict": "beats shipped",
+    "reason": "Pale Moon Triumph painting: the crescent over a cracked guard helm. One of four Triumph paintings in the bane paintings' style, gold where the banes are crimson; replaces the generic relief the Triumph chips borrowed."
+  },
+  "faceted/triumph-spoils": {
+    "verdict": "beats shipped",
+    "reason": "Spoils Triumph painting: the overflowing treasure chest. One of four Triumph paintings in the bane paintings' style, gold where the banes are crimson; replaces the generic relief the Triumph chips borrowed."
   }
 }

@@ -22,6 +22,7 @@ import { describeBuildingGives } from "./building-gives";
 import { getConstructionBuildingGroups, resolveBuildingRequirements } from "./construction-groups";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
 import { type ActionFailure, actionFailure } from "@/ui/features/event-feed/notify";
+import { words } from "@/ui/design-system/kit/words";
 
 export interface PlotConstructionTarget {
   entityId: number;
@@ -100,7 +101,7 @@ export function usePlotConstruction(target: PlotConstructionTarget) {
     if (!canIssueOrders() || !isOwner || !target.isCurrentTarget() || pending) return;
     const state = buildability(type);
     if (!state.canSubmit) {
-      setError({ refused: false, reason: state.reason ?? "Building cannot be submitted." });
+      setError({ refused: false, reason: state.reason ?? words.construction.cannotSubmit });
       return;
     }
     setError(null);

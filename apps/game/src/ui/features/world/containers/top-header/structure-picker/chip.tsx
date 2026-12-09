@@ -1,6 +1,6 @@
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 import type { HomePaintingKind } from "@/ui/design-system/home-icons";
-import { heldAgainstNeed } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { describeCastleLevel } from "@/ui/modules/entity-details/realm/castle-level";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
 import { ResourceIcon } from "@/ui/design-system/molecules/resource-icon";
@@ -52,17 +52,19 @@ export type StructureWithMetadata = Structure & {
  */
 export const LevelUpRequirements = ({ step }: { step: RealmLevelUp }) => {
   if (step.mode === "max") {
-    return <div className="text-hud-body text-hud-muted">Castle fully upgraded.</div>;
+    return <div className="text-hud-body text-hud-muted">{words.topBar.castleMaxed}</div>;
   }
 
   return (
     <div className="min-w-56 space-y-2 text-hud-ink">
       <div className="flex items-center justify-between">
-        <span className="text-hud-body text-hud-muted">Upgrade</span>
-        {step.nextLevelName && <span className="text-hud-body text-hud-muted">to {step.nextLevelName}</span>}
+        <span className="text-hud-body text-hud-muted">{words.upgrade}</span>
+        {step.nextLevelName && (
+          <span className="text-hud-body text-hud-muted">{words.topBar.toLevel(step.nextLevelName)}</span>
+        )}
       </div>
       {step.refusal && <p className="text-hud-body text-hud-bad">{step.refusal}</p>}
-      {step.requirements.length === 0 && <p className="text-hud-body text-hud-ink">Nothing to pay for this level.</p>}
+      {step.requirements.length === 0 && <p className="text-hud-body text-hud-ink">{words.topBar.nothingToPay}</p>}
       <div className="space-y-1">
         {step.requirements.map((req) => {
           const isMet = req.current !== undefined && req.current >= req.amount;
@@ -75,13 +77,15 @@ export const LevelUpRequirements = ({ step }: { step: RealmLevelUp }) => {
                 <ResourceIcon resource={req.resource} size="xs" withTooltip={false} />
                 <span className="flex-1 text-hud-body text-hud-ink">{resourceName(req.resource, false)}</span>
                 <span className={clsx("text-hud-strong ", isMet ? "text-hud-ink" : "text-hud-bad")}>
-                  {heldAgainstNeed(req.current, req.amount)}
+                  {words.heldAgainstNeed(req.current, req.amount)}
                 </span>
               </div>
               {req.incoming && (
                 <div className="pl-6 text-hud-body text-hud-good">
-                  +{formatExact(Math.floor(req.incoming.amount))} in transit,{" "}
-                  {formatIncomingEta(req.incoming.etaSeconds)}
+                  {words.topBar.inTransit(
+                    formatExact(Math.floor(req.incoming.amount)),
+                    formatIncomingEta(req.incoming.etaSeconds),
+                  )}
                 </div>
               )}
             </div>
@@ -90,7 +94,7 @@ export const LevelUpRequirements = ({ step }: { step: RealmLevelUp }) => {
       </div>
       {step.nextLevel > 0 && (
         <p className="text-hud-body text-hud-muted">
-          {step.nextLevelName ?? "It"} gives {describeCastleLevel(step.nextLevel)}.
+          {words.topBar.levelGives(step.nextLevelName, describeCastleLevel(step.nextLevel))}
         </p>
       )}
     </div>
@@ -163,7 +167,7 @@ export const StructureRealmActions = ({ structureEntityId, className }: Structur
       </HudButton>
       <HudIconButton
         icon="info"
-        label="View upgrade requirements"
+        label={words.topBar.viewUpgradeRequirements}
         kind="quiet"
         size="sm"
         onMouseEnter={showRequirementsTooltip}

@@ -1,13 +1,20 @@
-import { deepAxialToTile, deepGateTiles, deepLayout, deepSiteCount } from "@bibliothecadao/eternum/game-client";
+import {
+  ACTION_ANSWER_WINDOW_MS,
+  deepAxialToTile,
+  deepGateTiles,
+  deepLayout,
+  deepSiteCount,
+  TransactionNoAnswerError,
+} from "@bibliothecadao/eternum/game-client";
 import { ECONOMY_STEPS } from "./economy-steps.mjs";
 import { balanceChange, troopChange } from "./lab-answers.mjs";
 import {
+  sharedWords,
   aspects,
   DEEP_BEASTS,
   deepSites,
-  FRONTIER_TROOP_NAMES,
-  LAYER_NAMES,
   layerName,
+  REALM_LEVELS,
   TroopType,
   ResourcesIds,
   RESOURCE_PRECISION,
@@ -50,6 +57,7 @@ import {
 import { walletSendStep } from "./wallet-send.mjs";
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import {
+  nativeBaneConstants as baneRules,
   nativeOathConstants as oathRules,
   nativeResearchConstants as researchRules,
   nativeRuleConstants as rules,
@@ -89,8 +97,8 @@ const SCENE_WAIT_MS = 15_000;
 const SCENE_HOLD_MS = 3_000;
 const PLACE_PRESSES = 2;
 const PLAYABLE_WAIT_MS = 30_000;
-const DEPLOY = wordAt("DEPLOY");
-const PLACE_WORDS = { Map: [wordAt("WORLD"), layerName(0)], Realm: [wordAt("REALM")] };
+const DEPLOY = wordAt("deployWord");
+const PLACE_WORDS = { Map: [wordAt("world"), layerName(0)], Realm: [wordAt("realm")] };
 const CONTROL_ROLES = { button: 'button, [role="button"]', tab: '[role="tab"]' };
 const POLL_MS = 500;
 const TAP_PASSES = 2;
@@ -137,16 +145,16 @@ const NEIGHBOUR_RING = [
  * seated in it can Enter.
  */
 const HUD_WORDS = {
-  menu: wordAt("MENU"),
-  season: wordAt("SEASON"),
-  feed: wordAt("EVENTS_WORDS.feed"),
-  research: wordAt("RESEARCH"),
-  close: wordAt("CLOSE"),
-  ok: wordAt("OK"),
-  chat: wordAt("CHAT"),
-  settings: wordAt("SETTINGS"),
-  today: wordAt("TODAY"),
-  skipTutorial: wordAt("OPENING_WORDS.skipTutorial"),
+  menu: wordAt("menu"),
+  season: wordAt("seasonWord"),
+  feed: wordAt("events.feed"),
+  research: wordAt("research"),
+  close: wordAt("close"),
+  ok: wordAt("ok"),
+  chat: wordAt("chatWord"),
+  settings: wordAt("settingsWord"),
+  today: wordAt("todayWord"),
+  skipTutorial: wordAt("opening.skipTutorial"),
 };
 
 const PHONE_PLACE_PRESSES = {
@@ -376,6 +384,16 @@ const builtBuilding = ({ actionLatency }) => {
  * explore (its tile's terrain presented) and a move (the army's walk started); in the realm, the castle raised a level
  * (its sheet naming exactly the next level) and a building placed (that building, on that plot, drawn).
  */
+const UNANSWERED_ORDER_STEPS = [
+  { name: "open-map", play: goTo("Map", "map"), watchMs: 3_000, verify: inScene("map") },
+  {
+    name: "order-unanswered",
+    play: (input) => (onADesktop() ? { desktop: true } : orderWithNoAnswer(input)),
+    watchMs: 2_000,
+    verify: judgeUnansweredOrder,
+  },
+];
+
 const ACTION_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   clickToResultStep("explore", "Explore", exploreBesideArmy, exploredTile),
@@ -413,6 +431,80 @@ async function enterTheVeilFromItsCard({ browser }) {
   };
   return { armyId, locate };
 }
+
+const mapSignsSteps = (place) => [
+  {
+    name: "enter-on-map",
+    play: place === "Map" ? undefined : diveToOwnArmy(place),
+    watchMs: 3_000,
+    verify: inScene("map", place),
+  },
+  { name: "zoom-in", play: zoomAllTheWayIn, watchMs: 2_000, verify: zoomedAllTheWayIn(inScene("map", place)) },
+  { name: "map-zoom", play: zoomAllTheWayOut, watchMs: 2_000, verify: zoomedAllTheWayOut(inScene("map", place)) },
+];
+
+function diveToOwnArmy(place) {
+  return async (context) => {
+    const dive = await chooseLayer(place)(context);
+    const [army] = context.browser.armies();
+    await pickArmy(context.browser, army.label);
+    await closePickedArmy(context.browser);
+    return dive;
+  };
+}
+
+const BANE_LIFT_WAIT_MS = 90_000;
+const BANE_LIFT_FRAMES = [
+  ["burst", 0],
+  ["clearing", 700],
+  ["lifted", 1_500],
+  ["clear", 3_000],
+];
+const SCENE_LIGHT = `(() => {
+  const manager = window.__gameRenderer.sceneManager;
+  const scene = manager.getSceneByName(manager.getCurrentScene()).getScene();
+  let sun = 0;
+  scene.traverse((node) => { if (node.isDirectionalLight) sun = Math.max(sun, node.intensity); });
+  const sky = scene.background;
+  return JSON.stringify({ sun, red: sky.r, blue: sky.b });
+})()`;
+
+const HIDE_DEV_OVERLAYS = `(() => {
+  const style = document.createElement("style");
+  style.textContent = ".lil-gui, [data-testid='dev-sync-overlay'] { display: none !important; }";
+  document.head.appendChild(style);
+  return true;
+})()`;
+
+const baneLiftSteps = (place) => [
+  {
+    name: "enter-on-map",
+    play: place === "Map" ? undefined : diveToOwnArmy(place),
+    watchMs: 3_000,
+    verify: inScene("map", place),
+  },
+  { name: "bane-lifts", play: filmTheBaneLift, watchMs: 0, verify: baneLifted },
+];
+
+async function filmTheBaneLift({ browser, extraScreenshot }) {
+  browser.read(HIDE_DEV_OVERLAYS);
+  extraScreenshot("baned");
+  const light = () => browser.read(SCENE_LIGHT);
+  const baned = light();
+  const burst = await readUntil(light, (now) => now.sun > baned.sun + 1, BANE_LIFT_WAIT_MS, { everyMs: 100 });
+  let filmedAt = 0;
+  for (const [name, at] of BANE_LIFT_FRAMES) {
+    await watchFor(at - filmedAt);
+    filmedAt = at;
+    extraScreenshot(name);
+  }
+  return { baned, burst, clear: light() };
+}
+
+const baneLifted = ({ played }) =>
+  played.burst.sun > played.baned.sun + 1 && played.clear.blue > played.baned.blue
+    ? completed(played)
+    : failed("the red day did not lift with a burst of light", played);
 
 const RELIC_FORECAST_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
@@ -479,6 +571,75 @@ const RELIC_FORECAST_STEPS = [
  */
 const BATTLE_TARGET_STEPS = battleTargetSteps(attackFromTheSiteCard, "Map");
 const DEEP_BATTLE_TARGET_STEPS = battleTargetSteps(attackFromTheDeepCard, "Deep");
+const TAKE = wordAt("deep.take");
+const DEEP_TAKE_STATE = `JSON.stringify({
+  sheet: document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null,
+  take: [...(document.querySelector("[data-kit-sheet]")?.querySelectorAll("button") ?? [])].some((button) => (button.getAttribute("aria-label") || button.textContent.trim()) === ${JSON.stringify(TAKE)}),
+  survivors: document.querySelector("[data-kit-sheet] [data-guard-survivors-count]")?.textContent ?? null,
+  ticked: document.querySelector('[data-kit-sheet] [data-guard-survivors] [role="checkbox"]')?.getAttribute("aria-checked") ?? null,
+  guards: [...document.querySelectorAll("[data-kit-sheet] [data-guard-slot] [data-slot-count]")].map((tile) => tile.textContent),
+  sent: (window.__labChain?.sent ?? []).filter(({ answered }) => answered.length > 0).map(({ command }) => command.kind),
+})`;
+
+async function openTheTakeCard({ browser, extraScreenshot }) {
+  await parkThePointer(browser);
+  const before = browser.read(DEEP_HELD_SITE_STATE);
+  if (!before.site) return { before };
+  if (onADesktop()) browser.rightClick(before.site);
+  else browser.tap(before.site);
+  const card = await readUntil(
+    () => browser.read(DEEP_TAKE_STATE),
+    (state) => state.take,
+    SHEET_WAIT_MS,
+  );
+  extraScreenshot("take-card");
+  return { card };
+}
+
+async function takeAndGuard({ browser, extraScreenshot }) {
+  const before = browser.read(DEEP_TAKE_STATE);
+  browser.click(TAKE);
+  extraScreenshot("take-and-guard-pending");
+  await readUntil(
+    () => browser.read(DEEP_TAKE_STATE),
+    (state) => state.sent.includes("ManageTroops"),
+    MERGE_WAIT_MS,
+  );
+  const site = browser.read(DEEP_HELD_SITE_STATE).site;
+  if (onADesktop()) browser.rightClick(site);
+  else browser.tap(site);
+  const card = await readUntil(
+    () => browser.read(DEEP_TAKE_STATE),
+    (state) => state.sheet === HELD_SITE.name && state.guards.length > 0,
+    SHEET_WAIT_MS,
+  );
+  extraScreenshot("taken-and-guarded");
+  return { before, card };
+}
+
+const DEEP_TAKE_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map", "Deep") },
+  { name: "select-army", play: selectTheReadiestArmy, watchMs: 1_500, verify: armySelected },
+  {
+    name: "take-card",
+    watchMs: 0,
+    play: openTheTakeCard,
+    verify: ({ played }) =>
+      played.card?.sheet === HELD_SITE.name && played.card.survivors && played.card.ticked === "true"
+        ? completed(played)
+        : failed("An empty site beside the army must offer Take with Guard with survivors ticked", played),
+  },
+  {
+    name: "take-and-guard",
+    watchMs: 0,
+    play: takeAndGuard,
+    verify: ({ played }) =>
+      played.card.sent.slice(-2).join() === "BattleGuard,ManageTroops" &&
+      played.card.guards.includes(played.before.survivors)
+        ? completed(played)
+        : failed("One press must take the site, then guard it with the survivors it showed", played),
+  },
+];
 const DEEP_ARMY_BATTLE_STEPS = battleTargetSteps(
   (context) => attackFromTheSiteCard(context, "Battle"),
   "Deep",
@@ -556,7 +717,7 @@ const FIGHT_LOST_STEPS = [
   { name: "attack-lost", play: attackAndReadTheLoss, watchMs: 500, verify: lossShown },
   { name: "loss-closes", play: readTheLossClose, watchMs: 500, verify: lossClosed },
 ];
-const armyLost = () => wordAt("FIGHT_WORDS.armyLost");
+const armyLost = () => wordAt("fight.armyLost");
 /** Past the loss's moment in the panel (ArmyLostSheet's ARMY_LOST_MS, 3 s), with room for a slow frame. */
 const LOSS_CLOSES_WAIT_MS = 6_000;
 
@@ -766,7 +927,7 @@ const SCOUT_DEPLOY_STEPS = [
   clickToResultStep(
     "deploy-scouts",
     "CreateExplorer",
-    (context) => deployFromTheDock(context, 400, FRONTIER_TROOP_NAMES[TroopType.Paladin].many),
+    (context) => deployFromTheDock(context, 400, sharedWords.frontierTroopNames[TroopType.Paladin].other),
     scoutsDeployed,
   ),
 ];
@@ -776,7 +937,7 @@ const TOWN_DEPLOY_STEPS = [
   clickToResultStep(
     "deploy-archers",
     "CreateExplorer",
-    (context) => deployFromTheDock(context, 400, FRONTIER_TROOP_NAMES[TroopType.Archer].many),
+    (context) => deployFromTheDock(context, 400, sharedWords.frontierTroopNames[TroopType.Archer].other),
     archersDeployed,
   ),
 ];
@@ -869,7 +1030,7 @@ const chooseFirstOrder = async (browser) => {
     PLAYABLE_WAIT_MS,
   );
   browser.click(orders[0].label);
-  const foundLabel = wordAt("HOME_STEP_WORDS.found");
+  const foundLabel = wordAt("homeStep.found");
   await readUntil(() => browser.read(buttonLabelled(`^${foundLabel}$`)), Boolean, PLAYABLE_WAIT_MS);
   browser.click(foundLabel);
   return orders;
@@ -918,7 +1079,7 @@ const ASPECT_SETTLE_INVITED_STEPS = [
           ["Join Havoc", null],
           ["Join Insight", null],
         ]) &&
-      played.line === wordTemplateAt("ASPECT_STEP_WORDS.invitedTo", ["Linden", "Luminary"]) &&
+      played.line === wordTemplateAt("aspectStep.invitedTo", ["Linden", "Luminary"]) &&
       played.settles.length === 1 &&
       JSON.stringify(played.settles[0]) === JSON.stringify(["1", "0", played.orders?.[0]?.order]) &&
       JSON.stringify(played.aspects) === JSON.stringify([2])
@@ -1003,7 +1164,7 @@ async function offeredDeploy(browser) {
 
 function offersItsKnightsOut(deploy) {
   return (
-    deploy?.sheet === DEPLOY && deploy.offered && !String(deploy.notice ?? "").startsWith(wordAt("NO_TROOPS_AT_HOME"))
+    deploy?.sheet === DEPLOY && deploy.offered && !String(deploy.notice ?? "").startsWith(wordAt("noTroopsAtHome"))
   );
 }
 
@@ -1061,7 +1222,7 @@ const SHOP_ACTION_STEPS = [
   clickToResultStep("get-pass", "BuySeal", getThePass, ({ played }) => played.watching && { watch: "pass-held" }),
 ];
 
-const REFILL_HELD = `^${wordTemplateAt("SHOP_WORDS.itemShort", [wordAt("SHOP_ITEM_WORDS.StaminaRefill.short"), wordTemplateAt("heldCount", ["[0-9,]+"])])}`;
+const REFILL_HELD = `^${wordTemplateAt("shop.itemShort", [wordAt("shop.items.StaminaRefill.short"), wordTemplateAt("shop.heldCount", ["[0-9,]+"])])}`;
 
 async function refillTheArmy({ browser, extraScreenshot }) {
   const panel = await openTheArmyPanel(browser);
@@ -1103,7 +1264,7 @@ async function getThePass({ browser }) {
   const card = await readUntil(() => browser.read(SEAL_CARD), Boolean, SHEET_WAIT_MS);
   if (!card) return { shop: shop.name, card };
   browser.tap(card.offset);
-  const pay = `^${wordTemplateAt("SHOP_WORDS.payFragments", ["[0-9,]+ \\S+"])}$`;
+  const pay = `^${wordTemplateAt("shop.payFragments", ["[0-9,]+ \\S+"])}$`;
   const pass = await readUntil(() => browser.read(sheetButton(pay, "[data-shop-confirm]")), Boolean, SHEET_WAIT_MS);
   if (!pass) return { shop: shop.name, card: card.name, pass };
   reportTheFirstFrame(browser, "pass-held", passHeld);
@@ -1111,12 +1272,12 @@ async function getThePass({ browser }) {
   return {
     shop: shop.name,
     watching: true,
-    region: browser.read(sheetRegion('[data-kit-sheet] [data-shop-offer="seal"]')),
+    region: browser.read(sheetRegion('[data-shop-vault] [data-shop-offer="seal"]')),
   };
 }
 
 const SEAL_CARD = `JSON.stringify((() => {
-  const card = document.querySelector('[data-kit-sheet] [data-offer-buy="seal"]');
+  const card = document.querySelector('[data-shop-vault] [data-offer-buy="seal"]');
   if (!card) return null;
   card.scrollIntoView({ block: "nearest" });
   const rect = card.getBoundingClientRect();
@@ -1129,7 +1290,7 @@ const SEAL_CARD = `JSON.stringify((() => {
 const passHeld = `(() => {
   const answer = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "BuySeal").at(-1);
   return answer?.answered.some(({ model }) => model === "Seal") === true &&
-    document.querySelector('[data-kit-sheet] [data-shop-offer="seal"]')?.hasAttribute("data-owned") === true;
+    document.querySelector('[data-shop-vault] [data-shop-offer="seal"]')?.hasAttribute("data-owned") === true;
 })()`;
 
 function deleteOathArmyStep() {
@@ -1172,7 +1333,7 @@ function deleteOathArmyStep() {
         }) };
       })())`);
       extraScreenshot("delete-oath-confirmation");
-      if (!confirmation.fits || !confirmation.text?.includes(wordAt("ARMY_MANAGEMENT.loss")))
+      if (!confirmation.fits || !confirmation.text?.includes(wordAt("armyManagement.loss")))
         return { before, confirmation };
       await press(browser, "Cancel", true);
       const retained = browser.read(`(() =>
@@ -1252,6 +1413,9 @@ function rerollOathStep() {
       const before = browser.read("Number(document.querySelector('[data-oath-pick]')?.dataset.oathPick)");
       const redraw = browser.read(elementAt('[data-reroll-oath="0"]'));
       if (!redraw) return { before, missing: true };
+      browser.tap(redraw.offset);
+      const confirm = await readUntil(() => browser.read(elementAt(OATH_CONFIRM_VERB)), Boolean, SHEET_WAIT_MS);
+      if (!confirm) return { before, unasked: true };
       reportTheFirstFrame(
         browser,
         "oath-rerolled",
@@ -1262,7 +1426,7 @@ function rerollOathStep() {
         return row && Number(row.oath_pick) === shown && shown !== ${before} && !document.querySelector('[data-reroll-oath="0"]');
       })()`,
       );
-      browser.tap(redraw.offset);
+      browser.tap(confirm.offset);
       return { before, watching: true };
     },
     ({ played, actionLatency }) => {
@@ -1348,8 +1512,11 @@ function oathPickSteps(full, layer = "Map") {
         if (!replace) return { chosen, missing: true };
         const replaced = browser.read("Number(document.querySelector('[data-replace-oath]')?.dataset.replaceOath)");
         const expected = (held & ~(1 << (replaced - 1))) | (1 << (chosen - 1));
-        watchChoice(expected);
         browser.tap(replace.offset);
+        const confirm = await readUntil(() => browser.read(elementAt(OATH_CONFIRM_VERB)), Boolean, SHEET_WAIT_MS);
+        if (!confirm) return { chosen, unasked: true };
+        watchChoice(expected);
+        browser.tap(confirm.offset);
         return { chosen, expected, watching: true };
       },
       ({ played, actionLatency }) => {
@@ -1452,10 +1619,9 @@ const OATH_SLOTS_STEPS = [
     verify: ({ played }) =>
       played.footer &&
       played.prices.length === 2 &&
-      played.actions.length === 2 &&
-      /^Upgrade the Castle$/.test(played.actions[0]) &&
+      played.actions.length === 1 &&
       played.blocked.length === 1 &&
-      played.blocked[0] === played.actions[1] &&
+      played.blocked[0] === played.actions[0] &&
       played.overlaps.length === 0 &&
       played.clipped.length === 0 &&
       played.outside.length === 0 &&
@@ -1582,16 +1748,16 @@ const DAILY_QUEST_STEPS = [
         () =>
           browser.read(`JSON.stringify((() => {
         const panel = document.querySelector('[data-daily-quest]');
-        return { text: panel?.textContent, collect: [...(panel?.querySelectorAll('button') ?? [])].some(b => b.textContent === 'Collect' && !b.disabled) };
+        return { text: panel?.textContent, collect: [...(panel?.querySelectorAll('button') ?? [])].some(b => b.textContent === ${JSON.stringify(wordAt("dayBanner.claim"))} && !b.disabled) };
       })())`),
         (value) => value.collect,
         PLAYABLE_WAIT_MS,
       );
       const before = extraScreenshot("quest-ready");
       if (!ready?.collect) return { ready, before };
-      browser.click("Collect");
+      browser.click(wordAt("dayBanner.claim"));
       const collected = await readUntil(
-        () => browser.read(`Boolean(document.querySelector('[data-daily-quest] [aria-label="Collected"]'))`),
+        () => browser.read(`Boolean(document.querySelector('[data-daily-quest] [data-quest-check]'))`),
         Boolean,
         PLAYABLE_WAIT_MS,
       );
@@ -1618,39 +1784,37 @@ const DAILY_QUEST_STEPS = [
         balanceChange(sent, ResourcesIds.Labor) === BigInt(receipt.amount) &&
         balanceChange(sent, ResourcesIds.Essence) === BigInt(receipt.essence)
         ? completed(played)
-        : failed("Collect must send the exact home/day and display its confirmed reward receipt", played);
+        : failed("Claim must send the exact home/day and display its confirmed reward receipt", played);
     },
   },
 ];
 
+const ASH_FALL = sharedWords.baneNames[baneRules.ASH_FALL];
+
 const BANE_COLLECTIONS = {
   world: {
-    button: "Collect",
+    button: wordAt("dayBanner.claim"),
     receipts: ["LaborGrant"],
-    quest: "The Cull",
     count: "2,500 of 2,500",
-    head: wordTemplateAt("DAY_BANNER_WORDS.worldBaneTitle", ["Ash Fall"]),
+    head: ASH_FALL,
   },
   again: {
-    button: wordAt("DAY_BANNER_WORDS.collectAgain"),
+    button: wordAt("dayBanner.claimTwice"),
     receipts: ["BaneGrant"],
-    quest: "The Cull",
     count: "2,500 of 2,500",
-    head: wordTemplateAt("DAY_BANNER_WORDS.worldBaneTitle", ["Ash Fall"]),
+    head: ASH_FALL,
   },
   late: {
-    button: "Collect",
+    button: wordAt("dayBanner.claim"),
     receipts: ["LaborGrant", "BaneGrant"],
-    quest: "The Cull",
     count: "2,500 of 2,500",
-    head: wordTemplateAt("DAY_BANNER_WORDS.worldBaneTitle", ["Ash Fall"]),
+    head: ASH_FALL,
   },
   team: {
-    button: "Collect",
+    button: wordAt("dayBanner.claim"),
     receipts: ["LaborGrant"],
-    quest: "The Stand",
     count: "3 of 3",
-    head: wordTemplateAt("DAY_BANNER_WORDS.teamBaneTitle", ["Prowess"]),
+    head: "Prowess",
   },
 };
 
@@ -1675,7 +1839,7 @@ const baneCollectionSteps = (expected) => [
       if (!ready?.collect) return { ready, before };
       browser.click(expected.button);
       const collected = await readUntil(
-        () => browser.read(`Boolean(document.querySelector('[data-daily-quest] [aria-label="Collected"]'))`),
+        () => browser.read(`Boolean(document.querySelector('[data-daily-quest] [data-quest-check]'))`),
         Boolean,
         PLAYABLE_WAIT_MS,
       );
@@ -1693,7 +1857,7 @@ const baneCollectionSteps = (expected) => [
         played.ready?.collect &&
         played.collected &&
         played.grants?.length === 1 &&
-        [expected.quest, expected.count, expected.head].every((text) => played.ready.text?.includes(text)) &&
+        [expected.count, expected.head].every((text) => played.ready.text?.includes(text)) &&
         Number(sent.command.fields.home) === 7 &&
         Number(sent.command.fields.day) === 1 &&
         receipts.length === expected.receipts.length &&
@@ -1712,7 +1876,7 @@ const baneCollectionSteps = (expected) => [
           receipts.reduce((sum, { value }) => sum + BigInt(value.essence), 0n);
       return exact
         ? completed(played)
-        : failed("Bane collection must name the recorded quest and credit each exact receipt once", played);
+        : failed("Bane collection must name the bane and its count and credit each exact receipt once", played);
     },
   },
 ];
@@ -1881,7 +2045,6 @@ const sheetRegion = (selector) => `JSON.stringify((() => {
   return { left: Math.round(rect.left), top: Math.round(rect.top), width: Math.round(rect.width), height: Math.round(rect.height) };
 })())`;
 
-const REALM_LEVELS = ["Settlement", "City", "Kingdom", "Empire"];
 const CASTLE_SHEET_TEXT = `document.querySelector('[data-kit-sheet][aria-label="Castle"]')?.textContent ?? ""`;
 const SHEET_NAME = `JSON.stringify(document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null)`;
 const ARMY_SHEET = "[data-kit-sheet]:has([data-army-step])";
@@ -2022,15 +2185,22 @@ function inScene(scene, place = scene === "map" ? "Map" : "Realm") {
       ? completed({ scene })
       : failed(
           `expected the ${scene} scene drawn with ${place} lit, saw the route on ${seen.scene ?? "no scene"}, ` +
-            `${seen.rendered ?? "no scene"} drawn, ${seen.place ?? "nothing"} lit`,
+            `${seen.rendered ?? "no scene"} drawn ${describeLastDraw(seen.drawnMsAgo)}, ${seen.place ?? "nothing"} lit`,
         );
 }
+
+const SCENE_DRAWN_WITHIN_MS = 1_000;
+
+const isDrawing = (seen) => seen.drawnMsAgo !== null && seen.drawnMsAgo <= SCENE_DRAWN_WITHIN_MS;
+
+const describeLastDraw = (drawnMsAgo) => (drawnMsAgo === null ? "never" : `${drawnMsAgo} ms ago`);
 
 /** The route, the scene drawn and the lit place agree: a route on the map over a realm still drawn is not the map. */
 const isIn = (seen, place, scene) =>
   seen.scene === scene &&
   seen.rendered === scene &&
-  [place, ...(PLACE_WORDS[place] ?? []), ...(place === "Map" ? LAYER_NAMES : [])].some((name) =>
+  isDrawing(seen) &&
+  [place, ...(PLACE_WORDS[place] ?? []), ...(place === "Map" ? sharedWords.layerNames : [])].some((name) =>
     Boolean(name && seen.place?.startsWith(name)),
   );
 
@@ -2425,7 +2595,7 @@ function seasonReadAndClosed({ played }) {
   return completed(played);
 }
 
-const seasonBoardTitle = (desktop) => wordAt(desktop ? "SEASON_BOARD_WORDS.title" : "SEASON_BOARD_WORDS.phoneTitle");
+const seasonBoardTitle = (desktop) => wordAt(desktop ? "seasonBoard.title" : "seasonBoard.phoneTitle");
 
 const WHEAT_STORE = '.frontier-realm-card [data-store="wheat"]';
 
@@ -2468,12 +2638,7 @@ const PICKED_IN_TRAY = `JSON.stringify(document.querySelector("[data-picked-army
 async function pickArmy(browser, army) {
   const inTray = browser.read(PICKED_IN_TRAY);
   if (inTray === army) return;
-  if (inTray !== null) {
-    browser.read(
-      `(() => { document.querySelector('[data-picked-army] button[aria-label="${HUD_WORDS.close}"]')?.click(); return true; })()`,
-    );
-    await waitFor(browser, () => browser.read(PICKED_IN_TRAY) === null, SHEET_WAIT_MS);
-  }
+  if (inTray !== null) await closePickedArmy(browser);
   browser.click(army);
   await readUntil(
     () => browser.read(SELECTED_ARMY),
@@ -2481,6 +2646,13 @@ async function pickArmy(browser, army) {
     SHEET_WAIT_MS,
   );
   await cameraAtRest(browser);
+}
+
+async function closePickedArmy(browser) {
+  browser.read(
+    `(() => { document.querySelector('[data-picked-army] button[aria-label="${HUD_WORDS.close}"]')?.click(); return true; })()`,
+  );
+  await waitFor(browser, () => browser.read(PICKED_IN_TRAY) === null, SHEET_WAIT_MS);
 }
 
 const SELECTED_ARMY = `JSON.stringify(window.__eternumMapSelection?.army ?? null)`;
@@ -3545,7 +3717,7 @@ const LAB_DOUBLE_CLICK_STEPS = [
   { name: "double-click-camp", play: doubleClickTheTileOffering("Attack"), watchMs: 0, verify: leftTheMapAsItWas },
   {
     name: "double-click-spire",
-    play: doubleClickTheTileOffering(wordAt("SPIRE_WORDS.order")),
+    play: doubleClickTheTileOffering(wordAt("spire.order")),
     watchMs: 0,
     verify: viewWentIntoTheEtherealBelow,
   },
@@ -3590,7 +3762,7 @@ function viewWentIntoTheEtherealBelow({ played, seen }) {
 const LAB_LAYERS_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   { name: "into-ethereal-ii", play: chooseLayer(HOLLOW), watchMs: 0, verify: cameraInLayer(2) },
-  { name: "back-to-world", play: chooseLayer(LAYER_NAMES[0]), watchMs: 0, verify: cameraInLayer(0) },
+  { name: "back-to-world", play: chooseLayer(sharedWords.layerNames[0]), watchMs: 0, verify: cameraInLayer(0) },
   { name: "ethereal-ii-again", play: chooseLayer(HOLLOW), watchMs: 0, verify: cameraInLayer(2) },
   { name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") },
   { name: "open-map", play: goTo("Map", "map"), watchMs: 3_000, verify: inScene("map") },
@@ -3601,7 +3773,7 @@ function chooseLayer(word) {
   return async ({ browser }) => {
     const before = browser.read(MAP_CAMERA);
     openThePlaceMenu(browser);
-    const choices = word === LAYER_NAMES[0] ? null : browser.viewChoices();
+    const choices = word === sharedWords.layerNames[0] ? null : browser.viewChoices();
     browser.clickTab(word);
     const moved = (camera) => camera !== null && hexesApart(camera, before) > FRAMED_WITHIN_HEXES;
     await readUntil(() => browser.read(MAP_CAMERA), moved, SPIRE_WAIT_MS);
@@ -3622,7 +3794,7 @@ function cameraAtRest(browser) {
 /** What the switch that opens the views says: the view shown. */
 const VIEW_SWITCH_WORD = `JSON.stringify(document.querySelector('[data-place-switch]')?.dataset.place ?? document.querySelector('[data-surface-deep-switch] [role="tab"][aria-selected="true"]')?.textContent.trim() ?? null)`;
 
-const LAB_LAYERS = LAYER_NAMES.slice(1);
+const LAB_LAYERS = sharedWords.layerNames.slice(1);
 const REGION_ROWS = 100;
 
 const VEIL_WATER_STEPS = [
@@ -3645,7 +3817,12 @@ const LAYER_LOOK_STEPS = [
 ];
 
 const DEEP_LOOK_STEPS = [
-  { name: "deep-play", play: chooseLayer(LAYER_NAMES[3]), watchMs: 3_000, verify: switchSays(LAYER_NAMES[3]) },
+  {
+    name: "deep-play",
+    play: chooseLayer(sharedWords.layerNames[3]),
+    watchMs: 3_000,
+    verify: switchSays(sharedWords.layerNames[3]),
+  },
   { name: "deep-edge", play: zoomCloser(-2), watchMs: 2_000, verify: inScene("map") },
   { name: "deep-close", play: zoomCloser(3), watchMs: 1_500, verify: inScene("map") },
 ];
@@ -3772,14 +3949,14 @@ function labCosmeticsSteps() {
     { name: "enter", ...resumeWithSkin("wonder", "wonder") },
     {
       name: "equip-base",
-      play: equipOnTheCosmeticsPage("base", "COSMETICS_WORDS.equip", '[data-skin="base"]'),
+      play: equipOnTheCosmeticsPage("base", wordAt("cosmetics.equip"), '[data-skin="base"]'),
       watchMs: 0,
       verify: wornOnTheCosmeticsPage,
     },
     { name: "resume-wearing-base", ...resumeWithSkin("base", "realm") },
     {
       name: "use-auto",
-      play: equipOnTheCosmeticsPage("base", "COSMETICS_WORDS.useAuto", '[data-skin="wonder"]'),
+      play: equipOnTheCosmeticsPage("base", wordAt("cosmetics.useAuto"), '[data-skin="wonder"]'),
       watchMs: 0,
       verify: wornOnTheCosmeticsPage,
     },
@@ -3812,18 +3989,17 @@ const resumeWithSkin = (family, icon) => {
 
 const openTheCosmeticsPage = async (browser) => {
   if (onADesktop()) {
-    browser.run(["find", "role", "link", "click", "--name", wordAt("COSMETICS_WORDS.title"), "--exact"]);
+    browser.run(["find", "role", "link", "click", "--name", wordAt("cosmetics.title"), "--exact"]);
     return;
   }
-  browser.run(["find", "role", "link", "click", "--name", wordAt("WORDS.you"), "--exact"]);
-  const open = await readUntil(() => browser.read(buttonNamed(wordAt("COSMETICS_WORDS.open"))), Boolean, SHEET_WAIT_MS);
-  if (open) browser.click(wordAt("COSMETICS_WORDS.open"));
+  browser.run(["find", "role", "link", "click", "--name", wordAt("app.you"), "--exact"]);
+  const open = await readUntil(() => browser.read(buttonNamed(wordAt("cosmetics.open"))), Boolean, SHEET_WAIT_MS);
+  if (open) browser.click(wordAt("cosmetics.open"));
 };
 
 const equipOnTheCosmeticsPage =
-  (skin, wordPath, wornCards) =>
+  (skin, word, wornCards) =>
   async ({ browser, owner }) => {
-    const word = wordAt(wordPath);
     const left = await leaveByBack({ browser, owner });
     await openTheCosmeticsPage(browser);
     const card = await readUntil(
@@ -3837,7 +4013,7 @@ const equipOnTheCosmeticsPage =
     if (!offered) return { left, missing: `the ${skin} skin offers no ${word}` };
     browser.click(word);
     const worn = await readUntil(() => browser.read(wornSkin(wornCards)), Boolean, SKIN_WAIT_MS);
-    browser.run(["find", "role", "link", "click", "--name", wordAt("WORDS.play"), "--exact"]);
+    browser.run(["find", "role", "link", "click", "--name", wordAt("app.play"), "--exact"]);
     return { left, pressed: word, wornCards, worn };
   };
 
@@ -3879,7 +4055,7 @@ async function applySealCode({ browser }) {
     `window.__playtest?.watch("seal-held", ${JSON.stringify(`document.querySelector('[data-seal-code="held"]') !== null`)})`,
   ]);
   const pressedAt = Math.round(browser.read("JSON.stringify(performance.now())"));
-  browser.click(wordAt("SEAL_CODE_WORDS.redeem"));
+  browser.click(wordAt("sealCode.redeem"));
   const held =
     (await readUntil(
       () => browser.read(SEAL_CODE_STATE),
@@ -3906,7 +4082,7 @@ const equipTimed =
       (found) => found.length > 0,
       SKIN_WAIT_MS,
     );
-    const equip = wordAt("COSMETICS_WORDS.equip");
+    const equip = wordAt("cosmetics.equip");
     for (const skin of skins) {
       browser.run(["click", `[data-skin="${skin}"]`]);
       if (!(await readUntil(() => browser.read(buttonNamed(equip)), Boolean, SKIN_WAIT_MS))) continue;
@@ -4874,8 +5050,8 @@ const LAB_REINFORCE_STEPS = [
 const LAB_MAP_SITES_STEPS = [
   { name: "enter-on-map", watchMs: 3000, verify: inScene("map") },
   { name: "pick-army", play: pickTheSpireArmy, watchMs: 0, verify: spireArmyPicked },
-  { name: "use-well", play: (context) => useTheSite(context, "WELL"), watchMs: 0, verify: wellUsed },
-  { name: "use-shrine", play: (context) => useTheSite(context, "SHRINE"), watchMs: 0, verify: shrineUsed },
+  { name: "use-well", play: (context) => useTheSite(context, wordAt("well")), watchMs: 0, verify: wellUsed },
+  { name: "use-shrine", play: (context) => useTheSite(context, wordAt("shrine")), watchMs: 0, verify: shrineUsed },
 ];
 
 const interactSiteAnswer = (before) => `JSON.stringify((() => {
@@ -4883,8 +5059,7 @@ const interactSiteAnswer = (before) => `JSON.stringify((() => {
   return sent ? sent.answered.map(({ model, value }) => ({ model, gone: value === null, story: value?.story ?? null })) : null;
 })())`;
 
-async function useTheSite({ browser, extraScreenshot }, site) {
-  const name = wordAt(site);
+async function useTheSite({ browser, extraScreenshot }, name) {
   for (const [dx, dy] of NEIGHBOUR_RING) {
     await pickTheSpireArmy({ browser });
     const armyAt = armyOnScreen(browser, PICKED_ARMY);
@@ -4899,9 +5074,9 @@ async function useTheSite({ browser, extraScreenshot }, site) {
       browser.press("Escape");
       continue;
     }
-    extraScreenshot(`${site.toLowerCase()}-card`);
+    extraScreenshot(`${name.toLowerCase()}-card`);
     const before = browser.read(LAB_CHAIN_LENGTH) ?? 0;
-    browser.click(wordAt("USE"));
+    browser.click(wordAt("use"));
     const answer = await readUntil(
       () => browser.read(interactSiteAnswer(before)),
       (shown) => shown !== null,
@@ -5041,7 +5216,7 @@ const REFUSED_ORDER = `JSON.stringify((() => {
 const REFUSAL_WAIT_MS = 2_000;
 const PHONE_TIP = `JSON.stringify(document.querySelector('[role="tooltip"][aria-hidden="false"] .ui-tip__line')?.textContent.trim() ?? null)`;
 const WHEAT_SHORT_TIP = new RegExp(
-  `^${wordTemplateAt("needsHave", ["(?<need>[0-9.,]+)", resourceName(ResourcesIds.Wheat, false), "(?<held>[0-9.,]+)"])} · (?<wait>${wordAt("NO_PRODUCTION")}|${wordTemplateAt("inTime", [".+"])})$`,
+  `^${wordTemplateAt("needsHave", ["(?<need>[0-9.,]+)", resourceName(ResourcesIds.Wheat, false), "(?<held>[0-9.,]+)"])} · (?<wait>${wordAt("noProduction")}|${wordTemplateAt("inTime", [".+"])})$`,
 );
 
 const phoneWheatRefusal = (line) => {
@@ -5919,7 +6094,7 @@ const RECORDED_DAY_2 = {
 /** Day 2 past the history read: each total a dash, and the card says why. */
 const DAY_2_OUT_OF_REACH = {
   totals: ["—Reveals", "—Sites cleared", "—Labor", "—Essence"],
-  notice: wordAt("DAY_TOTALS_UNKNOWN"),
+  notice: wordAt("dayTotalsUnknown"),
 };
 /** Realm 7's site on day 3 of the lab's calendar: its region's column, four regions a day down (contract hexes). */
 const LAB_DAY_3_SITE = { col: 650, row: 850 };
@@ -6531,6 +6706,46 @@ const perfSessionSteps = (moves, labScenario = null) => [
   { name: "session", play: playSession(moves, GAME_SESSION_MS), watchMs: 0, verify: sessionPlayed(inScene("map")) },
 ];
 
+const MEMORY_CHECKPOINT_MINUTES = [0, 10, 30];
+
+async function saveHeapSnapshot({ base, devTools }) {
+  const chunks = [];
+  const stopListening = devTools.onEvent(({ method, params }) => {
+    if (method === "HeapProfiler.addHeapSnapshotChunk") chunks.push(params.chunk);
+  });
+  try {
+    await devTools.send("HeapProfiler.takeHeapSnapshot", { reportProgress: false });
+  } finally {
+    stopListening();
+  }
+  const snapshot = chunks.join("");
+  writeFileSync(`${base}.heapsnapshot`, snapshot);
+  return { heapSnapshot: `${base}.heapsnapshot`, bytes: snapshot.length };
+}
+
+const heapSnapshotSaved = ({ played }) =>
+  played.bytes > 0 ? completed({ heapSnapshot: played.heapSnapshot }) : failed("no heap snapshot was written");
+
+const memorySessionSteps = (moves) =>
+  MEMORY_CHECKPOINT_MINUTES.flatMap((minute, index) => {
+    const heap = { name: `heap-${minute}`, play: saveHeapSnapshot, watchMs: 0, verify: heapSnapshotSaved };
+    if (index === 0) return [heap];
+    const playedMs = (minute - MEMORY_CHECKPOINT_MINUTES[index - 1]) * 60_000;
+    const session = { name: `play-to-${minute}`, play: playSession(moves, playedMs), watchMs: 0 };
+    return [{ ...session, verify: sessionPlayed(inScene("map")) }, heap];
+  });
+
+const RELOADS_IN_A_ROW = 10;
+
+const reloadsInARow = () =>
+  Array.from({ length: RELOADS_IN_A_ROW }, (_, index) => ({
+    name: `reload-${index + 1}`,
+    play: reloadOn("Map", "map"),
+    watchMs: 0,
+    opensPage: true,
+    verify: inScene("map"),
+  }));
+
 const LAB_PAGE_PERF_STEPS = [
   { name: "page-still", play: withLabPageReady(holdStill), watchMs: 0, verify: labPageDrawn },
   { name: "reload-page", play: reloadTheLabPage, watchMs: 0, opensPage: true, verify: labPageDrawn },
@@ -6545,21 +6760,27 @@ const LAB_PAGE_PERF_STEPS = [
 const BACK_WATCH_MS = 60_000;
 const OTHER_DEVICE_MOVES = [exploreBesideTheArmy, panTheMapForTheSession];
 
-async function leaveTheTab({ browser, devTools }, asleep) {
-  browser.run(["tab", "new"]);
+async function leaveTheTab({ devTools }, asleep) {
+  await setWindowState(devTools, "minimized");
+  await tabShown(devTools, "hidden");
   if (!asleep) return;
   await devTools.send("Network.enable");
   await devTools.send("Network.emulateNetworkConditions", OFFLINE);
   await devTools.send("Page.setWebLifecycleState", { state: "frozen" });
 }
 
-async function comeBackToTheTab({ browser, devTools }, asleep) {
+async function comeBackToTheTab({ browser, devTools }, { asleep, inAnotherTab }) {
   if (asleep) {
     await devTools.send("Page.setWebLifecycleState", { state: "active" });
     await devTools.send("Network.emulateNetworkConditions", { ...OFFLINE, offline: false });
   }
-  browser.run(["tab", "close"]);
-  browser.run(["tab", "0"]);
+  if (inAnotherTab) {
+    browser.run(["tab", "close"]);
+    browser.run(["tab", "0"]);
+  } else {
+    await setWindowState(devTools, "normal");
+    await tabShown(devTools, "visible");
+  }
   const backAt = browser.read("performance.now()");
   await watchFor(BACK_WATCH_MS);
   return { backAt };
@@ -6606,17 +6827,43 @@ const awaySteps = ({ name, asleep, ms, elsewhere = null, inAnotherTab = false })
     {
       name: `back-${name}`,
       play: async (context) => ({
-        ...(await comeBackToTheTab(context, asleep)),
+        ...(await comeBackToTheTab(context, { asleep, inAnotherTab })),
         reopened: pageOrigin(context.browser) !== left.timeOrigin,
       }),
       watchMs: 0,
       opensPage: true,
-      verify: inScene("map"),
+      verify: liveAgain(inScene("map")),
     },
   ];
 };
 
+const LIVE_HEAD_WITHIN_MS = 5_000;
+
+const liveAgain = (verifyScene) => (context) => {
+  const scene = verifyScene(context);
+  if (scene.status !== "completed") return scene;
+  const { backAt } = context.played;
+  const heads = context.probe.messages.filter(
+    (message) => message.type === "head" && message.arrived >= backAt && Number.isFinite(message.block),
+  );
+  const last = heads.at(-1);
+  const stream = {
+    headsAfterBack: heads.length,
+    firstHeadAfterMs: heads[0] ? Math.round(heads[0].arrived - backAt) : null,
+    lastHeadBeforeEndMs: last ? Math.round(context.probe.now - last.arrived) : null,
+    blocks: last ? [heads[0].block, last.block] : null,
+  };
+  if (!last || context.probe.now - last.arrived > LIVE_HEAD_WITHIN_MS || last.block <= heads[0].block)
+    return failed(`Herald's stream did not come back live within ${BACK_WATCH_MS} ms of the tab's return`, { stream });
+  return completed({ ...scene, stream });
+};
+
 const resumeSteps = (aways) => [...entrySteps(), ...aways.flatMap(awaySteps)];
+
+const IDLE_AWAYS = [
+  { name: "hidden-15min", asleep: false, ms: 15 * 60_000 },
+  { name: "asleep-15min", asleep: true, ms: 15 * 60_000 },
+];
 
 const reloadWatchSteps = (moves) => [
   { name: "idle", play: idleThenHideTheTab, watchMs: 0, verify: inScene("map") },
@@ -6714,7 +6961,7 @@ function armyManagementSteps() {
           });
         })())`);
         extraScreenshot("delete-confirmation");
-        if (!fits || !loss?.includes(wordAt("ARMY_MANAGEMENT.loss"))) return { loss, fits };
+        if (!fits || !loss?.includes(wordAt("armyManagement.loss"))) return { loss, fits };
         await press(browser, "Cancel", true);
         const retained = count(browser) === "10";
         if (!retained) return { armyId, loss, retained };
@@ -6758,20 +7005,20 @@ const BUILD_BARRACKS_STEP = {
 };
 
 const REHEARSAL_WORDS = {
-  startAdventure: wordAt("SHARED_LINK_WORDS.play"),
-  copyLink: wordAt("INVITE_WORDS.copy"),
-  join: (aspect) => wordTemplateAt("ASPECT_STEP_WORDS.join", [aspect]),
-  invited: wordAt("ASPECT_STEP_WORDS.invited"),
-  enter: wordAt("SPIRE_WORDS.enter"),
-  move: wordAt("MOVE"),
-  explore: wordAt("EXPLORE"),
-  attack: wordAt("DEEP_WORDS.attack"),
+  startAdventure: wordAt("sharedLink.play"),
+  copyLink: wordAt("invite.copy"),
+  join: (aspect) => wordTemplateAt("aspectStep.join", [aspect]),
+  invited: wordAt("aspectStep.invited"),
+  enter: wordAt("spire.enter"),
+  move: wordAt("move"),
+  explore: wordAt("explore"),
+  attack: wordAt("deep.attack"),
   forecasts: {
-    lost: wordAt("FIGHT_WORDS.armyLost"),
-    holds: wordAt("FIGHT_WORDS.holds"),
-    victory: wordAt("FIGHT_RESULT.victory"),
+    lost: wordAt("fight.armyLost"),
+    holds: wordAt("fight.holds"),
+    victory: wordAt("fightResult.victory"),
   },
-  take: wordAt("DEEP_WORDS.take"),
+  take: wordAt("deep.take"),
 };
 const JOIN_PREFIX = REHEARSAL_WORDS.join("");
 
@@ -6969,7 +7216,7 @@ const REFERRALS_INVITE = "[data-referrals-invite]";
 const REFERRALS_LINES = `JSON.stringify([...document.querySelectorAll(${JSON.stringify(`${REFERRALS_INVITE} p`)})].map((line) => line.textContent))`;
 
 function readerOfTheAspectFriendsStartIn() {
-  const startsIn = aspects.map(({ name }) => ({ name, line: wordTemplateAt("REFERRALS_WORDS.startsIn", [name]) }));
+  const startsIn = aspects.map(({ name }) => ({ name, line: wordTemplateAt("referrals.startsIn", [name]) }));
   return (lines) => startsIn.find(({ line }) => lines?.includes(line))?.name ?? null;
 }
 
@@ -7238,6 +7485,7 @@ const OATH_WAITING = "[data-oath-waiting]";
 const OATH_CARD = "[data-oath-id]";
 const OATH_SWEAR = "[data-oath-swear]";
 const OATH_REDRAW = "[data-reroll-oath]";
+const OATH_CONFIRM_VERB = '[data-oath-pick] [role="alertdialog"] footer button:last-child';
 const OATH_CARD_TEXTS = `JSON.stringify([...document.querySelectorAll(${JSON.stringify(OATH_CARD)})].map((card) => card.textContent.trim()))`;
 
 const REROLL_OATH = "RerollOath";
@@ -7626,6 +7874,7 @@ export const STEP_SETS = {
     ],
   },
   actions: { game: FRONTIER, steps: ACTION_STEPS },
+  "order-unanswered": { game: FRONTIER, steps: UNANSWERED_ORDER_STEPS },
   "ownership-rings": { game: FRONTIER, steps: OWNERSHIP_RING_STEPS },
   "blitz-orders": { game: BLITZ, steps: BLITZ_ORDER_STEPS },
   "blitz-spectator": { game: BLITZ, steps: BLITZ_SPECTATOR_STEPS },
@@ -7649,7 +7898,7 @@ export const STEP_SETS = {
   "lab-spire-on-water": { game: labSpireGame("spire-on-water"), steps: VEIL_WATER_STEPS },
   "lab-merge-loses-training": {
     game: labSpireGame("merge-loses-training"),
-    steps: labMergeSteps(() => wordTemplateAt("TRANSFER_TROOPS.mergeQuestion", ["1,498", "2,517 Knights"])),
+    steps: labMergeSteps(() => wordTemplateAt("transferTroops.mergeQuestion", ["1,498", "2,517 Knights"])),
   },
   "lab-merge-keeps-tapped": { game: labSpireGame("merge-keeps-tapped"), steps: labMergeSteps(null) },
   "lab-supply-post": { game: labSpireGame("supply-post"), steps: LAB_SUPPLY_POST_STEPS },
@@ -7667,6 +7916,7 @@ export const STEP_SETS = {
   "lab-actions-transfer": { game: labSpireGame("merge-loses-training"), steps: transferActionSteps() },
   "lab-battle-target": { game: labSpireGame("battle-target"), steps: BATTLE_TARGET_STEPS },
   "lab-deep-battle-target": { game: labSpireGame("deep-battle-target"), steps: DEEP_BATTLE_TARGET_STEPS },
+  "lab-deep-take": { game: labSpireGame("deep-take"), steps: DEEP_TAKE_STEPS },
   "lab-deep-army-battle": { game: labSpireGame("deep-army-battle"), steps: DEEP_ARMY_BATTLE_STEPS },
   "lab-oath-battle-target": {
     game: labSpireGame("oath-battle-target"),
@@ -7689,6 +7939,24 @@ export const STEP_SETS = {
   ),
   "lab-far-place": { game: labSpireGame("far-place"), steps: FAR_PLACE_STEPS, devOverlays: true },
   "lab-relic-forecasts": { game: labSpireGame("relics"), steps: RELIC_FORECAST_STEPS },
+  "lab-map-signs": { game: labSpireGame("map-signs"), steps: mapSignsSteps("Map") },
+  "lab-map-signs-snow": { game: labSpireGame("map-signs-snow"), steps: mapSignsSteps("Map") },
+  "lab-map-signs-deep": { game: labSpireGame("map-signs-deep"), steps: mapSignsSteps("Deep") },
+  "lab-map-signs-new": { game: LAB_SPIRE, steps: mapSignsSteps("Map") },
+  "lab-map-signs-dawn": { game: labSpireGame("map-signs-dawn"), steps: mapSignsSteps("Map") },
+  "lab-map-signs-dusk": { game: labSpireGame("map-signs-dusk"), steps: mapSignsSteps("Map") },
+  "lab-map-signs-lifting": {
+    game: labSpireGame("map-signs-lifting"),
+    steps: baneLiftSteps("Map"),
+    devOverlays: true,
+  },
+  "lab-map-signs-deep-new": { game: labSpireGame("deep"), steps: mapSignsSteps("Deep") },
+  "lab-map-signs-deep-baned": { game: labSpireGame("map-signs-deep-baned"), steps: mapSignsSteps("Deep") },
+  "lab-map-signs-deep-lifting": {
+    game: labSpireGame("map-signs-deep-lifting"),
+    steps: baneLiftSteps("Deep"),
+    devOverlays: true,
+  },
   "lab-race": { game: labSpireGame("race"), steps: raceBoardSteps(null) },
   "lab-realm-world": {
     game: labSpireGame("realm-world"),
@@ -7712,7 +7980,7 @@ export const STEP_SETS = {
             menuButton: Boolean(document.querySelector('.frontier-bar > button[data-hud-menu][aria-label="${HUD_WORDS.menu}"]')),
             questChip: Boolean(document.querySelector('[data-daily-quest-chip]')),
             depthSwitch: Boolean(document.querySelector('[data-surface-deep-switch]')),
-            realmWorld: [...document.querySelectorAll('[aria-label="${wordAt("MAP_VIEW")}"] :is([role="tab"], [aria-pressed], .frontier-place-switch__realm)')].map((tab) => tab.getAttribute('aria-label') || tab.textContent?.trim()),
+            realmWorld: [...document.querySelectorAll('[aria-label="${wordAt("mapView")}"] :is([role="tab"], [aria-pressed], .frontier-place-switch__realm)')].map((tab) => tab.getAttribute('aria-label') || tab.textContent?.trim()),
             armies: document.querySelectorAll('nav[aria-label="Armies"] button').length,
             desktopStores: [...document.querySelectorAll('.frontier-realm-card [aria-label="Stores"] [data-store]')].map((tile) => tile.dataset.store),
             realmCard: Boolean(document.querySelector('.frontier-realm-card')),
@@ -7725,9 +7993,9 @@ export const STEP_SETS = {
           const base = inScene("map", layerName(3))({ seen, played });
           if (base.status !== "completed") return base;
           const h = played.worldHud;
-          const realm = wordAt("REALM");
-          const mapView = wordAt("MAP_VIEW");
-          const hasAllLayers = LAYER_NAMES.every((name) => h.realmWorld.includes(name));
+          const realm = wordAt("realm");
+          const mapView = wordAt("mapView");
+          const hasAllLayers = sharedWords.layerNames.every((name) => h.realmWorld.includes(name));
           const ok = onADesktop()
             ? h.realmCard &&
               h.places.includes(HUD_WORDS.research) &&
@@ -8103,9 +8371,11 @@ export const STEP_SETS = {
       {
         name: "enter-on-map",
         play: ({ browser }) =>
-          browser.read(VIEW_SWITCH_WORD) === LAYER_NAMES[2] ? null : chooseLayer(LAYER_NAMES[2])({ browser }),
+          browser.read(VIEW_SWITCH_WORD) === sharedWords.layerNames[2]
+            ? null
+            : chooseLayer(sharedWords.layerNames[2])({ browser }),
         watchMs: 3_000,
-        verify: inScene("map", LAYER_NAMES[2]),
+        verify: inScene("map", sharedWords.layerNames[2]),
       },
       ...LAB_SPIRE_STEPS.slice(1, 3),
       {
@@ -8199,6 +8469,16 @@ export const STEP_SETS = {
     answersStandingPrompts: true,
     steps: [...firstEntrySteps(), ...perfSessionSteps(PLAYER_SESSION_MOVES)],
   },
+  "player-reloads": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: [...firstEntrySteps(), ...reloadsInARow()],
+  },
+  "player-memory-session": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: [...firstEntrySteps(), ...memorySessionSteps(PLAYER_SESSION_MOVES)],
+  },
   "cosmetics-equip": {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,
@@ -8217,6 +8497,18 @@ export const STEP_SETS = {
       { name: "asleep-5min", asleep: true, ms: 5 * 60_000 },
       { name: "asleep-30min", asleep: true, ms: 30 * 60_000 },
     ]),
+  },
+  "resume-idle": { game: FRONTIER, steps: resumeSteps(IDLE_AWAYS) },
+  "resume-idle-player": {
+    game: FRONTIER,
+    steps: [
+      ENTER_ON_MAP,
+      ...IDLE_AWAYS.flatMap((away) => [
+        ...awaySteps(away),
+        { name: `select-army-${away.name}`, play: selectTheReadiestArmy, watchMs: 3_000, verify: armySelected },
+        { name: `explore-${away.name}`, play: exploreBesideArmy, watchMs: 6_000, verify: explored },
+      ]),
+    ],
   },
   "resume-long": { game: FRONTIER, steps: resumeSteps([{ name: "asleep-2h", asleep: true, ms: 120 * 60_000 }]) },
   "other-tab": {
@@ -8416,7 +8708,7 @@ function withOrderInFlight(whileInFlight, { refuse, needsOther }) {
   return async ({ browser, devTools, extraScreenshot }) => {
     const army = await focusTheReadiestArmy(browser);
     if (!army) return { army };
-    const { scanned, targets } = await findOrderTiles(browser, army, needsOther);
+    const { scanned, targets } = await findOrderTiles(browser, army, needsOther ? threeOrderTiles : orderTiles);
     if (!targets) return { army, scanned };
     const gate = await openOrderSendGate(devTools);
     try {
@@ -8437,16 +8729,93 @@ function withOrderInFlight(whileInFlight, { refuse, needsOther }) {
   };
 }
 
+const NO_ANSWER_LINE = new TransactionNoAnswerError("0x0").message;
+const WATCH_FOR_NO_ANSWER = `(() => {
+  const line = ${JSON.stringify(NO_ANSWER_LINE)};
+  const seen = (window.__noAnswerSeen = { lostAt: performance.now(), logged: null, shown: null });
+  const logError = console.error;
+  console.error = (...parts) => {
+    if (seen.logged === null && parts.some((part) => part?.name === "TransactionNoAnswerError")) seen.logged = performance.now();
+    logError(...parts);
+  };
+  const shown = () => {
+    if (seen.shown === null && document.body.textContent.includes(line)) seen.shown = performance.now();
+  };
+  new MutationObserver(shown).observe(document.body, { subtree: true, childList: true, characterData: true });
+  return true;
+})()`;
+const NO_ANSWER_SEEN = `JSON.stringify((({ lostAt, logged, shown }) => ({
+  loggedAfterMs: logged === null ? null : Math.round(logged - lostAt),
+  shownAfterMs: shown === null ? null : Math.round(shown - lostAt),
+}))(window.__noAnswerSeen))`;
+const NO_ANSWER_SAID_WITHIN_MS = ACTION_ANSWER_WINDOW_MS + 15_000;
+
+async function orderWithNoAnswer({ browser, devTools, extraScreenshot, owner }) {
+  const { army, scanned, targets, deployed } = await armyWithAnOrder(browser, owner);
+  if (!targets) return { army, scanned, deployed };
+  const gate = await openOrderSendGate(devTools);
+  try {
+    browser.tap(targets.first);
+    browser.press("Enter");
+    const firstSent = await readUntil(() => gate.held() > 0, Boolean, ORDER_SEND_WAIT_MS);
+    if (!firstSent) return { army, scanned, targets, firstSent };
+    extraScreenshot("held");
+    browser.read(WATCH_FOR_NO_ANSWER);
+    let said = null;
+    const lines = await linesLoggedDuring(browser, async () => {
+      await gate.lose();
+      said = await readUntil(
+        () => browser.read(NO_ANSWER_SEEN),
+        (seen) => seen.shownAfterMs !== null,
+        NO_ANSWER_SAID_WITHIN_MS,
+        {
+          pause: owner.sleep,
+        },
+      );
+    });
+    said ??= browser.read(NO_ANSWER_SEEN);
+    extraScreenshot("after");
+    const ordersOffered = browser.observe().selection?.army?.orders ?? null;
+    return { army, targets, firstSent, said, ordersOffered, provokedErrors: refusalErrors(lines) };
+  } finally {
+    await gate.close();
+  }
+}
+
+async function armyWithAnOrder(browser, owner) {
+  const army = await focusTheReadiestArmy(browser);
+  const found = army ? await findOrderTiles(browser, army, oneOrderTile) : { scanned: [], targets: null };
+  if (found.targets) return { army, ...found };
+  await closePickedArmy(browser);
+  const deployed = await deployFromTheDock({ browser });
+  const fresh = deployed.locate
+    ? await readUntil(deployed.locate, Boolean, ORDER_OUTCOME_WAIT_MS, { pause: owner.sleep })
+    : null;
+  if (!fresh) return { army, ...found, deployed: { sheet: deployed.sheet, arrived: false } };
+  const freshArmy = await focusTheReadiestArmy(browser);
+  return { army: freshArmy, ...(await findOrderTiles(browser, freshArmy, oneOrderTile)), deployed: { arrived: true } };
+}
+
+function judgeUnansweredOrder({ played }) {
+  if (played.desktop) return blocked(DESKTOP_ORDERS);
+  if (!played.army) return blocked("no army to order");
+  if (!played.targets) return blocked("no tile beside the army offered an order", played);
+  if (!played.firstSent) return failed("the order never left for the network", played);
+  if (played.said?.shownAfterMs == null)
+    return failed(`no answer came and the page did not say so within ${NO_ANSWER_SAID_WITHIN_MS} ms`, played);
+  return completed(played);
+}
+
 /**
  * Tiles that offer the army an order: two beside each other, and another one for a step that needs it. Its paths are
  * planned once it is selected, slower than a tap at 4x: a pass that finds none is tried once more.
  */
-async function findOrderTiles(browser, army, needsOther) {
+async function findOrderTiles(browser, army, pick) {
   let scanned = [];
   for (let pass = 1; pass <= TAP_PASSES; pass += 1) {
     scanned = await scanTheRing(browser, army);
-    const targets = orderTiles(scanned);
-    if (targets && (!needsOther || targets.other)) return { scanned, targets };
+    const targets = pick(scanned);
+    if (targets) return { scanned, targets };
     await waitFor(browser, ordersPlanned, BURST_SELECT_WAIT_MS);
   }
   return { scanned, targets: null };
@@ -8500,6 +8869,16 @@ function orderTiles(scanned) {
 }
 
 const offersOrder = ({ verb }) => verb === "Explore" || verb === "Move";
+
+const threeOrderTiles = (scanned) => {
+  const targets = orderTiles(scanned);
+  return targets?.other ? targets : null;
+};
+
+const oneOrderTile = (scanned) => {
+  const tile = scanned.find(offersOrder);
+  return tile ? { first: tile.offset } : null;
+};
 
 async function queueTheTileAfter({ browser, targets, extraScreenshot }) {
   browser.tap(targets.after);

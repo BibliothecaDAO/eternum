@@ -133,7 +133,7 @@ import { ORDER_STANDARD_NAME } from "../structures/order-standard";
 import { FRONTIER_BEASTS } from "../structures/frontier-beast";
 import { deepSitePlatePay } from "@/ui/features/frontier/deep/deep-site-faces";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { DEEP_WORDS, ownerAndAspect } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { getPlayerDisplayName } from "@/services/identity/player-profiles";
 import { MapSiteManager } from "./map-site-manager";
 import { PLATE_CLEARANCE } from "./structure-visible-presentation";
@@ -545,7 +545,7 @@ describe("the Deep's sites on the map", () => {
     expect(claimed(10)).toEqual([
       "ally",
       true,
-      ownerAndAspect(getPlayerDisplayName(0x222n), aspectName(2)),
+      words.ownerAndAspect(getPlayerDisplayName(0x222n), aspectName(2)),
       ringKinds[0]!.name,
       2,
       [knights(1_000), knights(500)],
@@ -553,7 +553,7 @@ describe("the Deep's sites on the map", () => {
     expect(claimed(11)).toEqual([
       "enemy",
       true,
-      ownerAndAspect(getPlayerDisplayName(0x333n), aspectName(3)),
+      words.ownerAndAspect(getPlayerDisplayName(0x333n), aspectName(3)),
       ringKinds[1]!.name,
       3,
       [knights(500)],
@@ -561,7 +561,7 @@ describe("the Deep's sites on the map", () => {
     expect(claimed(12)).toEqual([
       "own",
       true,
-      ownerAndAspect(getPlayerDisplayName(0x111n), aspectName(2)),
+      words.ownerAndAspect(getPlayerDisplayName(0x111n), aspectName(2)),
       ringKinds[2]!.name,
       2,
       [],
@@ -574,12 +574,12 @@ describe("the Deep's sites on the map", () => {
       undefined,
       ringKinds.find(({ key }) => key === "altar")!.name,
       beastMeaning(basilisk),
-      DEEP_WORDS.altarPlate,
+      words.deep.altarPlate,
       [{ type: "archer", tier: null, count: 5_000, beast: basilisk }],
     ]);
     expect(
       deepSitePlatePay(store as never, gameId, { kind: nativeRuleConstants.DEEP_FOUNDATION, buildingPay: 3 }),
-    ).toBe(DEEP_WORDS.foundationPlate(3));
+    ).toBe(words.deep.foundationPlate(3));
     rows.BaneRules = [];
     rows.RaceRules = [];
     expect(

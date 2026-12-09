@@ -6,19 +6,19 @@
 // @vitest-environment jsdom
 // @vitest-environment jsdom
 // @vitest-environment jsdom
-import { RESEARCH_TREE } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { HUD_QUERIES } from "@/tokens";
 import { rankName } from "@bibliothecadao/types";
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
+import { nativeResearchConstants as research, nativeStructureConstants } from "@bibliothecadao/eternum/game-client";
 
 import { EARLY_REALM, MID_REALM } from "./progression-fixture";
 import { ResearchPanel } from "./research-panel";
 import { CastleResearch } from "../upgrade/castle-view";
-import { readResearchTree, RESEARCH_ERAS, type TreeNode } from "./research-tree";
+import { readResearchTree, RESEARCH_ERAS, type RealmResearchFacts, type TreeNode } from "./research-tree";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -108,7 +108,12 @@ it("researches the Farm's next tier", () => {
 
 it("holds a locked node's verb, says why, and offers the step that opens it", () => {
   const onFix = vi.fn();
-  const limited = readResearchTree({ ...MID_REALM, learned: { ...MID_REALM.learned, 5: { tier: 4 } } });
+  const realm: RealmResearchFacts = {
+    ...MID_REALM,
+    laborStore: (level) => nativeStructureConstants.LABOR_STORES[level]!,
+    learned: { ...MID_REALM.learned, 5: { tier: 4 } },
+  };
+  const limited = readResearchTree(realm);
   act(() =>
     root.render(
       <ResearchPanel
@@ -123,9 +128,9 @@ it("holds a locked node's verb, says why, and offers the step that opens it", ()
       />,
     ),
   );
-  const storeCap = MID_REALM.laborStore(MID_REALM.castleLevel).toLocaleString("en-US");
+  const storeCap = realm.laborStore(realm.castleLevel).toLocaleString("en-US");
   const tierLabor = MID_REALM.price(research.ROW_SUPPLY_YARD, 5).labor.toLocaleString("en-US");
-  expect(host.textContent).toContain(RESEARCH_TREE.store(storeCap, tierLabor, "Kingdom"));
+  expect(host.textContent).toContain(words.researchTree.store(storeCap, tierLabor, "Kingdom"));
   expect(host.querySelector("[data-node='row-5'] button[aria-label^='Upgrade ']")).toBeNull();
   expect(host.querySelector<HTMLButtonElement>("button[aria-label='Upgrade Supply yard']")?.disabled).toBe(true);
   expect(
@@ -158,12 +163,12 @@ it("states why each locked or short row is held back in plain words without repe
     ),
   );
   const campRow = host.querySelector(`[data-node='row-${research.ROW_CONSCRIPTION}']`)!;
-  expect(campRow.querySelector("[data-lock-reason]")?.textContent).toBe(RESEARCH_TREE.needsLevel(rankName(1)));
+  expect(campRow.querySelector("[data-lock-reason]")?.textContent).toBe(words.researchTree.needsLevel(rankName(1)));
   const campChoice = host.querySelector("[data-lab='node-choice']")!;
   const campReason = campChoice.querySelector("[data-lock-reason]")!.textContent;
   const campButton = campChoice.querySelector<HTMLButtonElement>("[data-research-footer] button")!.textContent;
-  expect(campReason).toBe(RESEARCH_TREE.needsLevel(rankName(1)));
-  expect(campButton).toBe(RESEARCH_TREE.levelUpCastle);
+  expect(campReason).toBe(words.researchTree.needsLevel(rankName(1)));
+  expect(campButton).toBe(words.researchTree.levelUpCastle);
   expect(campReason).not.toBe(campButton);
 
   const city = readResearchTree({ ...EARLY_REALM, castleLevel: 1 });
@@ -212,9 +217,9 @@ describe("the picked building's choice, at the panel's foot (the owner's pick C)
 
   it("keeps what a finished node gives: the Shrine researched, a Farm at Legendary", () => {
     draw("shrine");
-    expect(choice()!.textContent).toContain(`Shrine lore · ${RESEARCH_TREE.loreEffects.shrine}`);
+    expect(choice()!.textContent).toContain(`Shrine lore · ${words.researchTree.loreEffects.shrine}`);
     expect(choice()!.querySelector("[data-choice-description]")?.textContent).toBe(
-      RESEARCH_TREE.loreDescriptions.shrine,
+      words.researchTree.loreDescriptions.shrine,
     );
     const legendaryFarm = readResearchTree({
       ...MID_REALM,
@@ -258,7 +263,7 @@ describe("the picked building's choice, at the panel's foot (the owner's pick C)
   it("says to tap a node while none is picked, and opens on the tile tapped", () => {
     const onPick = vi.fn();
     draw(null, vi.fn(), onPick);
-    expect(host.querySelector(".research-bar-idle")?.textContent).toBe(RESEARCH_TREE.promptPick);
+    expect(host.querySelector(".research-bar-idle")?.textContent).toBe(words.researchTree.promptPick);
     expect(choice()).toBeNull();
     expect(host.querySelectorAll("[data-node]")).toHaveLength(nodes.length);
     act(() => host.querySelector<HTMLButtonElement>("[data-node='row-1']")!.click());
@@ -403,7 +408,7 @@ it("keeps cards free of inline Upgrade buttons and routes upgrading through the 
     ),
   );
   const cue = host.querySelector(".research-head__cue")!.textContent;
-  expect([cue.includes(RESEARCH_TREE.states.done), cue.includes("18.3K")]).toEqual([true, false]);
+  expect([cue.includes(words.researchTree.states.done), cue.includes("18.3K")]).toEqual([true, false]);
   expect(host.querySelector("[data-era='1'][data-current-era]")).not.toBeNull();
   const upgrades = [...host.querySelectorAll<HTMLButtonElement>("button[aria-label='Upgrade Barracks Oath slots']")];
   expect(upgrades).toHaveLength(1);
@@ -664,13 +669,15 @@ it("shows release-aware Spire rank requirements and real lore descriptions witho
   );
   const choice = host.querySelector("[data-lab='node-choice']")!;
   expect(choice.querySelector("[data-choice-summary]")?.textContent).toBe(
-    `Spire lore · ${RESEARCH_TREE.loreEffects.spire}`,
+    `Spire lore · ${words.researchTree.loreEffects.spire}`,
   );
-  expect(choice.querySelector("[data-choice-description]")?.textContent).toBe(RESEARCH_TREE.loreDescriptions.spire);
+  expect(choice.querySelector("[data-choice-description]")?.textContent).toBe(
+    words.researchTree.loreDescriptions.spire,
+  );
   expect(choice.textContent).not.toContain("Closed");
   const unmet = [...choice.querySelectorAll("[data-lock-reason]")].map((el) => el.textContent);
-  expect(unmet).toContain(RESEARCH_TREE.needsFirst("Shrine lore"));
-  expect(unmet).toContain(RESEARCH_TREE.needsLevel(rankName(research.SPIRE_LORE_LEVEL)));
+  expect(unmet).toContain(words.researchTree.needsFirst("Shrine lore"));
+  expect(unmet).toContain(words.researchTree.needsLevel(rankName(research.SPIRE_LORE_LEVEL)));
 
   const kingdomWithoutShrine = readResearchTree({ ...EARLY_REALM, castleLevel: research.SPIRE_LORE_LEVEL });
   act(() =>
@@ -688,7 +695,7 @@ it("shows release-aware Spire rank requirements and real lore descriptions witho
     ),
   );
   expect(host.querySelector("[data-lab='node-choice'] [data-met-requirement]")?.textContent).toBe(
-    RESEARCH_TREE.rankMet(rankName(research.SPIRE_LORE_LEVEL)),
+    words.researchTree.rankMet(rankName(research.SPIRE_LORE_LEVEL)),
   );
 
   const release24Spire = kingdomWithoutShrine.map((item) =>
@@ -725,7 +732,7 @@ it("lays a phone's research out as one scroll of rank bands, with no branch row 
 it("keeps a desktop's branch tracks, each headed by its branch", () => {
   draw(null);
   expect([...host.querySelectorAll("[data-branch-head]")].map((head) => head.getAttribute("data-branch-head"))).toEqual(
-    Object.keys(RESEARCH_TREE.branches),
+    Object.keys(words.researchTree.branches),
   );
 });
 
@@ -753,7 +760,7 @@ it("bands the mobile research tree by realm rank from RESEARCH_ERAS and marks lo
   );
   expect(bands.map((band) => band.hasAttribute("data-current-era"))).toEqual([true, false, false]);
   expect(bands.map((band) => band.hasAttribute("data-era-locked"))).toEqual([false, true, true]);
-  expect(bands[0]!.querySelector(".research-era-head__current")?.textContent).toBe(RESEARCH_TREE.currentEra);
+  expect(bands[0]!.querySelector(".research-era-head__current")?.textContent).toBe(words.researchTree.currentEra);
   expect(
     [...bands[1]!.querySelectorAll("[data-node]")].map((node) => node.getAttribute("data-node")).toSorted(),
   ).toEqual([`row-${research.ROW_CONSCRIPTION}`, "shrine"].toSorted());

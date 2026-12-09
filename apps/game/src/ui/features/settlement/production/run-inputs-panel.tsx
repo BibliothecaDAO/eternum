@@ -1,8 +1,8 @@
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { AmountInput, HudButton } from "@/ui/design-system/kit/hud-elements";
-import { heldAgainstNeed } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { ResourceIcon } from "@/ui/design-system/molecules/resource-icon";
-import { resourceName, UNKNOWN } from "@bibliothecadao/types";
+import { sharedWords, resourceName } from "@bibliothecadao/types";
 
 /** One input of a run as the panel shows it: what is held, what the run burns, and the budget typed into it, if any. */
 export interface RunInput {
@@ -34,13 +34,13 @@ export const RunInputsPanel = ({
 }) => (
   <div className="cursor-pointer space-y-1" onClick={onSelect}>
     <div className="text-hud-label text-hud-muted">{title}</div>
-    {inputs === undefined && <div className="text-hud-strong">{UNKNOWN}</div>}
+    {inputs === undefined && <div className="text-hud-strong">{sharedWords.unknown}</div>}
     {inputs?.map((input) => (
       <RunInputRow key={input.resource} input={input} onBudget={(amount) => onBudget(input.resource, amount)} />
     ))}
     {inputs !== undefined && (
       <HudButton kind="secondary" size="sm" onClick={onMax}>
-        Max
+        {words.production.max}
       </HudButton>
     )}
   </div>
@@ -50,15 +50,15 @@ export const RunInputsPanel = ({
 const RunInputRow = ({ input, onBudget }: { input: RunInput; onBudget: (amount: number) => void }) => (
   <div
     role="group"
-    aria-label={`${resourceName(input.resource, false)} for this run`}
+    aria-label={words.production.forThisRun(resourceName(input.resource, false))}
     className="flex items-center gap-2 py-0.5"
   >
     <ResourceIcon resource={input.resource} size="sm" withTooltip={false} />
     <span className={cn("w-28 shrink-0 tabular-nums text-hud-strong", input.short && "text-hud-bad")}>
-      {heldAgainstNeed(input.held, input.burn)}
+      {words.heldAgainstNeed(input.held, input.burn)}
     </span>
     <AmountInput
-      label={`${resourceName(input.resource, false)} to spend`}
+      label={words.production.toSpend(resourceName(input.resource, false))}
       value={input.budget ?? input.burn}
       max={Number.POSITIVE_INFINITY}
       decimals

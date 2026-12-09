@@ -25,6 +25,7 @@ import { cutStoneBlock, combineParts, type KitPart, piece } from "./realm-kit-pr
 import { seededRandom } from "../utils/seeded-random";
 import { createHoveringCrystalMaterial, phasedShard } from "./procgen-vfx";
 import { bentHorn, DEEP_TRIM_GOLD, stoneBeam } from "./deep-kit-shapes";
+import { BANE_HEX } from "@/tokens";
 
 const GROUND_LIGHT_REACH = 1.3;
 const HEX_TURN = Math.PI / 6;
@@ -35,7 +36,6 @@ const ROOT = "#1b1519";
 const IVORY = "#d8cdb0";
 const SANDSTONE = ["#d9ccae", "#cfc19f", "#e2d6ba", "#d4c6a6"];
 const TIMBER = "#6a4c35";
-const BANE = "#ff2e5c";
 const ESSENCE = "#a46bff";
 const EGG_HOLLOW = "#3c1a6e";
 const ARCHIVE_GLOW = "#e8bc58";
@@ -54,10 +54,10 @@ export function createDeepAltarKit(): SiteKit {
   const parts = newParts();
   addAltarDais(parts);
   addAltarHorns(parts);
-  addCrystalCluster(parts, BANE, new Vector3(0, 0.6, 0), 0.12);
+  addCrystalCluster(parts, BANE_HEX, new Vector3(0, 0.6, 0), 0.12);
   parts.gem.push(piece(socketGem(), DEEP_PALETTE.gold, 0, 0.28, 0.4));
   addRoots(parts, 0.55, 0.06);
-  return assemble("deep-site-kit-altar", parts, BANE);
+  return assemble("deep-site-kit-altar", parts, BANE_HEX);
 }
 
 export function createDeepArchiveKit(): SiteKit {

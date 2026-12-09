@@ -1,7 +1,7 @@
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 
 import { TONE_TEXT, type Tone } from "./tone";
-import { type ClockPhrase, dayEnds, dayLeft, tomorrowLasts } from "./words";
+import { words as wordTable, type ClockPhrase } from "./words";
 
 /**
  * The clock line, ruled to stay in words: "Day ends 21:40 · 7h 14m left · Tomorrow lasts 12h". Days run 8 to 24 hours,
@@ -24,13 +24,13 @@ export const ClockLine = ({
     role="timer"
     className={cn("flex flex-wrap items-baseline justify-center gap-x-1 text-sm font-semibold", TONE_TEXT[tone])}
   >
-    <Phrase phrase={dayEnds(endsAt)} />
+    <Phrase phrase={wordTable.dayEnds(endsAt)} />
     <span aria-hidden>·</span>
-    <Phrase phrase={dayLeft(secondsLeft)} />
+    <Phrase phrase={wordTable.dayLeft(secondsLeft)} />
     <span aria-hidden className="px-1">
       ·
     </span>
-    <Phrase phrase={tomorrowLasts(tomorrowSeconds)} />
+    <Phrase phrase={wordTable.tomorrowLasts(tomorrowSeconds)} />
   </p>
 );
 

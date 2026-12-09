@@ -85,6 +85,7 @@ test("only what the sheet is made of passes in the kit: its elements, the sheet'
   assert.deepEqual(
     [
       "ui/design-system/kit/hud-elements.tsx",
+      "ui/design-system/kit/quest-panel.tsx",
       "ui/design-system/kit/sheet-closes.tsx",
       "ui/design-system/kit/named-tips.tsx",
       "ui/design-system/kit/order-emblem.tsx",
@@ -93,7 +94,7 @@ test("only what the sheet is made of passes in the kit: its elements, the sheet'
       "ui/design-system/kit/price-faces.ts",
       "ui/design-system/atoms/button-group.tsx",
     ].map(isRetired),
-    [false, false, false, false, false, false, false, false],
+    [false, false, false, false, false, false, false, false, false],
   ));
 
 test("an area that renders a kit control through another area's child fails, the way there named", () => {

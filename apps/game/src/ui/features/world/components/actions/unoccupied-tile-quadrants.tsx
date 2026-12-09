@@ -8,8 +8,16 @@ import { HudButton, HudChip, HudPanel, HudRow } from "@/ui/design-system/kit/hud
 
 import { formatBiomeBonus } from "@/ui/features/military";
 import { BattleLab } from "@/ui/features/military/battle/battle-lab";
-import { configManager, getTroopResourceId } from "@bibliothecadao/eternum";
-import { BiomeType, TROOP_TYPES, TROOP_WORDS, TroopTier, type TroopType } from "@bibliothecadao/types";
+import { configManager } from "@bibliothecadao/eternum";
+import {
+  sharedWords,
+  BiomeType,
+  TROOP_TYPES,
+  TroopTier,
+  type TroopType,
+  getTroopResourceId,
+} from "@bibliothecadao/types";
+import { words } from "@/ui/design-system/kit/words";
 
 /** A biome's bonus for a troop as the row says it: its word, in the tone it has for the army. */
 const resolveBiomeBonusCardTone = (bonus: number) => {
@@ -20,7 +28,10 @@ const resolveBiomeBonusCardTone = (bonus: number) => {
 
 const buildBiomeTroopBonusCards = (biome: BiomeType) => {
   return TROOP_TYPES.map((troopType) => {
-    const config = { resourceId: getTroopResourceId(troopType, TroopTier.T1), label: TROOP_WORDS[troopType].many };
+    const config = {
+      resourceId: getTroopResourceId(troopType, TroopTier.T1),
+      label: sharedWords.troop[troopType].other,
+    };
     const bonus = configManager.getBiomeCombatBonus(troopType, biome);
     const tone = resolveBiomeBonusCardTone(bonus);
 
@@ -73,17 +84,17 @@ export const BiomeSummaryCard = ({
         size="sm"
         icon="target"
         onClick={onSimulateBattle}
-        title="Simulate a battle in this biome"
-        aria-label="Simulate battle"
+        title={words.tilePanel.simulateTip}
+        aria-label={words.tilePanel.simulate}
       >
-        Battle
+        {words.tilePanel.battle}
       </HudButton>
     ) : undefined;
 
   return (
     <HudPanel
       collapsible={false}
-      title={coordsLabel ?? "Biome"}
+      title={coordsLabel ?? words.tilePanel.biome}
       icon={"trees" as const}
       cue={
         <span className="flex items-center gap-1">
@@ -98,7 +109,7 @@ export const BiomeSummaryCard = ({
           {biomeLabel}
         </span>
         {configManager.hasBiomeCombatEffects() && (
-          <div aria-label="Army bonuses" className="flex w-full flex-col gap-1.5" role="list">
+          <div aria-label={words.tilePanel.armyBonuses} className="flex w-full flex-col gap-1.5" role="list">
             {orderedBonuses.map(({ troopType, config, tone, displayBonus }) => {
               const isHighlighted = highlightTroopType !== undefined && troopType === highlightTroopType;
               return (
@@ -109,7 +120,7 @@ export const BiomeSummaryCard = ({
                     title={
                       <span className="flex items-center gap-1">
                         {config.label}
-                        {isHighlighted && <HudChip>Your army</HudChip>}
+                        {isHighlighted && <HudChip>{words.tilePanel.yourArmy}</HudChip>}
                       </span>
                     }
                     detail={<span className={tone.textClassName}>{tone.stateLabel}</span>}

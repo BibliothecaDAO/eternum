@@ -16,7 +16,7 @@ import {
   summarizeGpuMemory,
 } from "./evidence.mjs";
 import { wordAt } from "../words-table.mjs";
-import { LAYER_NAMES } from "@bibliothecadao/types";
+import { sharedWords } from "@bibliothecadao/types";
 import { GRAPHICS_QUALITIES, writeGraphicsPreferences } from "../../src/three/graphics-preferences.ts";
 import { CAMERA_ZOOM_STORAGE_KEY } from "../../src/hooks/store/use-camera-zoom-store.ts";
 
@@ -222,10 +222,10 @@ const pressAt = (selector) => `(() => {
   return pressedAt;
 })()`;
 
-const REALM = wordAt("REALM");
-const CHAT = wordAt("CHAT");
+const REALM = wordAt("realm");
+const CHAT = wordAt("chatWord");
 const CHAT_TOGGLE = `(document.querySelector('.frontier-chat-dock button[aria-expanded]') ?? document.querySelector('nav[aria-label="Places"] button[aria-label="${CHAT}"]'))`;
-const [SURFACE, ...LOWER_LAYERS] = LAYER_NAMES;
+const [SURFACE, ...LOWER_LAYERS] = sharedWords.layerNames;
 const REALM_BUTTON = `[data-place-switch] button[aria-label="${REALM}"]`;
 const OPEN_LAYER_MENU = `document.querySelector('[data-place-pill][aria-expanded="false"]')?.click() ?? null`;
 const layerRow = (word) => `[data-surface-deep-switch] [role="tab"][aria-label="${word}"]:not(:disabled)`;

@@ -32,6 +32,7 @@ import {
   formatAmount,
 } from "@bibliothecadao/types";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
+import { words } from "@/ui/design-system/kit/words";
 
 type ProductionItem = StructureProductionSummary["items"][number];
 
@@ -187,8 +188,10 @@ export const MergedResourcePanel = memo(
                     ? "border-hud-gold bg-hud-gold text-hud-dark"
                     : "border-hud-divider bg-hud-well text-hud-muted cursor-not-allowed opacity-70",
                 )}
-                title={buildEnabled ? `Build ${label}` : (buildReason ?? "Cannot build")}
-                aria-label={`Build ${label}`}
+                title={
+                  buildEnabled ? words.construction.buildName(label) : (buildReason ?? words.structurePanel.cannotBuild)
+                }
+                aria-label={words.construction.buildName(label)}
               >
                 <SemanticIcon name="plus" className="h-2.5 w-2.5" />
               </button>
@@ -216,7 +219,7 @@ export const MergedResourcePanel = memo(
     const tokens = useMemo(() => ringOrder.map(renderToken).filter(Boolean), [ringOrder, renderToken]);
 
     if (tokens.length === 0) {
-      return <p className="text-hud-label italic text-hud-muted">No resources yet.</p>;
+      return <p className="text-hud-label italic text-hud-muted">{words.structurePanel.noResourcesYet}</p>;
     }
 
     return (

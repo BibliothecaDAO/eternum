@@ -1,12 +1,10 @@
 import { readFileSync, readdirSync } from "node:fs";
-import { createRequire } from "node:module";
-import { NodeIO } from "@gltf-transform/core";
-import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconDefinition } from "@/ui/design-system/icon-meaning";
 import { describe, expect, it } from "vitest";
 import { basename } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   BEASTS,
   DEEP_BEASTS,
@@ -15,6 +13,7 @@ import {
   beastsOfFamily,
   RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
+import { createModelIO } from "../../../scripts/lib/model-io.mjs";
 import { getStructureModelPaths } from "../constants/scene-constants";
 import { MODE_MODEL_PATHS } from "../constants/mode-model-paths";
 import { Mesh, Vector3 } from "three";
@@ -106,23 +105,16 @@ describe("Frontier guard identity", () => {
   });
 
   it("ships static beasts through the Tripo pipeline and rigged beasts with skeletons and clips", async () => {
-    const { createDecoderModule } = createRequire(import.meta.url)("draco3dgltf");
-    const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
-      "draco3d.decoder": await createDecoderModule(),
-    });
+    const io = await createModelIO();
     for (const species of STATIC_FRONTIER_BEAST_SPECIES) {
       const entry = FRONTIER_BEASTS[species];
-      const root = (
-        await io.readBinary(readFileSync(new URL(`../../../public${entry.path}`, import.meta.url)))
-      ).getRoot();
+      const root = (await io.read(fileURLToPath(new URL(`../../../public${entry.path}`, import.meta.url)))).getRoot();
       const meshNode = root.listNodes().find((node) => node.getMesh());
       expect(meshNode?.getExtras()?.assetKind, `${species} missing assetKind="beast"`).toBe("beast");
     }
     for (const species of RIGGED_FRONTIER_BEAST_SPECIES) {
       const entry = FRONTIER_BEASTS[species];
-      const root = (
-        await io.readBinary(readFileSync(new URL(`../../../public${entry.path}`, import.meta.url)))
-      ).getRoot();
+      const root = (await io.read(fileURLToPath(new URL(`../../../public${entry.path}`, import.meta.url)))).getRoot();
       expect(root.listSkins().length, `${species} missing skin`).toBeGreaterThan(0);
       expect(root.listAnimations().map((animation) => animation.getName())).toEqual(
         expect.arrayContaining(["idle", "attack", "death"]),

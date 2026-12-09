@@ -41,7 +41,7 @@ const powModP = (base: bigint, exponent: bigint): bigint => {
 const ED25519_D = modP(-121665n * powModP(121666n, ED25519_P - 2n));
 const ED25519_SQRT_M1 = powModP(2n, (ED25519_P - 1n) / 4n);
 
-interface SolanaPayer {
+export interface SolanaPayer {
   readonly address: string;
   signAndSendTransaction: (input: {
     transaction: Uint8Array;
@@ -378,8 +378,33 @@ export const sendSolanaPayment = async (
   payer: SolanaPayer,
   cluster: AllowedSolanaPaymentCluster,
   payment: Omit<SolanaPayment, "payer">,
+): Promise<string> =>
+  sendSolanaTransaction(payer, cluster, buildSolanaPaymentTransaction({ payer: payer.address, ...payment }));
+
+const decodeShortVec = (bytes: Uint8Array): { value: number; length: number } => {
+  let value = 0;
+  for (let index = 0; index < 3; index += 1) {
+    const byte = bytes[index];
+    if (byte === undefined) break;
+    value |= (byte & 0x7f) << (7 * index);
+    if ((byte & 0x80) === 0) return { value, length: index + 1 };
+  }
+  throw new Error("Invalid Solana short vector");
+};
+
+export const signableSolanaTransaction = (serialized: Uint8Array): Uint8Array => {
+  const slots = decodeShortVec(serialized);
+  const message = serialized.subarray(slots.length + 64 * slots.value);
+  const required = message[0];
+  if (required === undefined || required === 0) throw new Error("Solana transaction names no signer");
+  return concatBytes([encodeShortVec(required), new Uint8Array(64 * required), message]);
+};
+
+export const sendSolanaTransaction = async (
+  payer: SolanaPayer,
+  cluster: AllowedSolanaPaymentCluster,
+  transaction: Uint8Array,
 ): Promise<string> => {
-  const transaction = buildSolanaPaymentTransaction({ payer: payer.address, ...payment });
   const { signature } = await payer.signAndSendTransaction({ transaction, chain: SOLANA_WALLET_CHAINS[cluster] });
   if (signature.length === 0) throw new Error("Solana wallet did not return a signature");
   return encodeBase58(signature);

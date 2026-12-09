@@ -9,17 +9,9 @@ import { useQuery } from "@/hooks/helpers/use-query";
 import { useAllInFlight, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 
-import { PRICE_FACES, type Price, type PriceKind } from "@/ui/design-system/kit/price-faces";
+import type { Price } from "@/ui/design-system/kit/price-faces";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
-import {
-  makes,
-  ONE_A_REALM,
-  priceRaised,
-  requiresRank,
-  startsNewArmies,
-  storesMore,
-  type RankedWords,
-} from "@/ui/design-system/kit/words";
+import { words, type RankedWords } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import { knownAmount } from "@/ui/utils/utils";
 import { plotKey, sendBuilding, useStillShowing } from "@/ui/features/settlement/construction/send-building";
@@ -48,7 +40,7 @@ import { useEffect, useMemo, useState } from "react";
 import { realmShortfall, realmWait } from "@/ui/design-system/kit/reasons";
 import { realmPerHour } from "../hud/army-order";
 
-import { FRONTIER_STORES, madeStore, STORE_KINDS } from "../stores";
+import { FRONTIER_STORES, madeStore, storePriceKind } from "../stores";
 import { BaneFigure } from "../day/bane-mark";
 import { usePartShown } from "../opening/opening-context";
 import { type BuildOption, readBuildOptions } from "./build-options";
@@ -184,14 +176,14 @@ export const BuildSheet = ({
   const held = (resource: number) =>
     knownAmount(getBalance(safeInteger(realm.entity_id), resource, tick, setup.store, realm.game_id).balance);
   const standing = (option: BuildOption): Refusal | undefined => {
-    if (option.standing === "built") return { reason: { kind: "failed", line: ONE_A_REALM } };
+    if (option.standing === "built") return { reason: { kind: "failed", line: words.oneARealm } };
     if (option.standing !== "open")
-      return { reason: { kind: "failed", line: requiresRank(rankName(option.standing.level)) } };
+      return { reason: { kind: "failed", line: words.requiresRank(rankName(option.standing.level)) } };
     const shortCost = option.cost.find(({ resource, amount }) => (held(resource) ?? 0) < amount);
     if (shortCost) {
       const perHour = realmPerHour(setup.store, realmId, shortCost.resource, tick);
       return {
-        reason: realmShortfall(priceKind(shortCost.resource), held(shortCost.resource), shortCost.amount, perHour),
+        reason: realmShortfall(storePriceKind(shortCost.resource), held(shortCost.resource), shortCost.amount, perHour),
       };
     }
     const verdict = resolveConstructionBuildability({
@@ -225,17 +217,8 @@ export const BuildSheet = ({
   );
 };
 
-/** A price's resource as the kit draws it, the realm store that holds it; a building priced in anything else is loud. */
-const priceKind = (resource: number): PriceKind => {
-  const kind = STORE_KINDS.find((store) => FRONTIER_STORES[store].resource === resource);
-  if (!kind || !isPriceKind(kind)) throw new Error(`A Frontier building is priced in resource ${resource}`);
-  return kind;
-};
-
-const isPriceKind = (kind: string): kind is PriceKind => kind in PRICE_FACES;
-
 const optionPrices = (option: BuildOption): Price[] =>
-  option.cost.map(({ resource, amount }) => ({ of: priceKind(resource), amount }));
+  option.cost.map(({ resource, amount }) => ({ of: storePriceKind(resource), amount }));
 
 type Holdings = {
   held: (resource: number) => number | undefined;
@@ -259,14 +242,14 @@ const standingOf = (option: BuildOption, { held, perHour }: Holdings): BuildTile
   const missing = option.cost.find(({ resource, amount }) => (held(resource) ?? 0) < amount);
   const short: Extract<BuildTile["standing"], { kind: "price" }>["short"] = missing
     ? {
-        of: priceKind(missing.resource),
+        of: storePriceKind(missing.resource),
         wait: realmWait(held(missing.resource), missing.amount, perHour(missing.resource)),
       }
     : undefined;
   return {
     kind: "price",
     prices: option.cost.map(({ resource, amount }) => ({
-      of: priceKind(resource),
+      of: storePriceKind(resource),
       amount,
       short: (held(resource) ?? 0) < amount,
     })),
@@ -280,16 +263,16 @@ const buildRate = (effect: Extract<BuildOption["effect"], { kind: "produces" }>)
 
 const buildingDoes = ({ effect, tier }: BuildOption): RankedWords =>
   effect.kind === "produces"
-    ? [makes(FRONTIER_STORES[madeStore(effect.resource)].word, buildRate(effect))]
+    ? [words.makes(FRONTIER_STORES[madeStore(effect.resource)].word, buildRate(effect))]
     : effect.kind === "trains"
-      ? startsNewArmies(effect.attribute, tier)
+      ? words.startsNewArmies(effect.attribute, tier)
       : effect.kind === "research"
         ? [effect.line]
-        : [storesMore(storageShare(effect.shareBps))];
+        : [words.storesMore(storageShare(effect.shareBps))];
 
 /** Why a price is above its first: the copies standing raise it. None when no copy stands yet. */
 const riseLine = (option: BuildOption): string | undefined =>
-  option.rise.times > 1 ? priceRaised(formatAmount(option.rise.standing)) : undefined;
+  option.rise.times > 1 ? words.priceRaised(formatAmount(option.rise.standing)) : undefined;
 
 const storageShare = (bps: number) => formatPercent(bps / 10_000, { signed: true });
 

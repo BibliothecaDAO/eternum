@@ -18,6 +18,7 @@ import { useTransferAutomationStore } from "./store/use-transfer-automation-stor
 import { assessDonkeyCapacity, buildSendResourcesArgs, planTransferAmounts } from "./transfer-automation-planner";
 import { accountAddress } from "@/hooks/store/use-account-store";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
+import { words } from "@/ui/design-system/kit/words";
 
 type PlannedDebits = Map<string, number>;
 
@@ -136,13 +137,13 @@ export const useTransferAutomationRunner = () => {
                 }
 
                 if (!isEntityOwnedByAccount(store, sourceId, account.address)) {
-                  toast.warning("Transfer skipped: source no longer yours.");
+                  toast.warning(words.transferAutomation.sourceLost);
                   scheduleNext(entry.id, nowMs);
                   continue;
                 }
 
                 if (!isEntityOwnedByAccount(store, destId, account.address)) {
-                  toast.warning("Transfer skipped: destination no longer yours.");
+                  toast.warning(words.transferAutomation.destinationLost);
                   scheduleNext(entry.id, nowMs);
                   continue;
                 }
@@ -159,8 +160,8 @@ export const useTransferAutomationRunner = () => {
                   if (!validTransfer) {
                     toast.warning(
                       mode.id === "blitz"
-                        ? "Transfer skipped: only between your structures."
-                        : "Transfer skipped: troops move only Realm ↔ Realm.",
+                        ? words.transferAutomation.onlyBetweenStructures
+                        : words.transferAutomation.troopsRealmToRealm,
                     );
                     scheduleNext(entry.id, nowMs);
                     continue;
@@ -187,7 +188,7 @@ export const useTransferAutomationRunner = () => {
 
                 const capacity = assessDonkeyCapacity(transferList, donkeyBalHuman);
                 if (!capacity.ok) {
-                  toast.error("Scheduled transfer blocked: insufficient donkeys at source.");
+                  toast.error(words.transferAutomation.noDonkeys);
                   scheduleNext(entry.id, nowMs);
                   continue;
                 }
@@ -213,14 +214,14 @@ export const useTransferAutomationRunner = () => {
                   return;
                 }
                 scheduleNext(entry.id, nowMs);
-                toast.failed(err, "Scheduled transfer failed.");
+                toast.failed(err, words.transferAutomation.failed);
               }
             }
           },
         );
       } catch (error) {
         if (!signal.aborted)
-          toast.warning(error instanceof Error ? error.message : "Transfer automation is unavailable.", {
+          toast.warning(error instanceof Error ? error.message : words.transferAutomation.unavailable, {
             id: "transfer-automation-pending",
           });
       } finally {

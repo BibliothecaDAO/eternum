@@ -1,6 +1,6 @@
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 import { HudSheet } from "@/ui/design-system/kit/hud-elements";
-import { FIGHT_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { useEffect, useRef } from "react";
 
 /** How long the loss stands in the panel before it closes by itself: long enough to read its two lines. */
@@ -21,10 +21,10 @@ export const ArmyLostSheet = ({ onClose }: { onClose: () => void }) => {
     return () => clearTimeout(closes);
   }, []);
   return (
-    <HudSheet label={FIGHT_WORDS.armyLost} onClose={onClose}>
+    <HudSheet label={words.fight.armyLost} onClose={onClose}>
       <p className="flex items-center gap-3 text-hud-body text-hud-ink" role="status">
         <SemanticIcon name="skull" size={48} />
-        {FIGHT_WORDS.armyLostNext}
+        {words.fight.armyLostNext}
       </p>
     </HudSheet>
   );

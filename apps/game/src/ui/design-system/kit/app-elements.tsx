@@ -20,6 +20,7 @@ import { paintingSources, type Painting } from "./paintings";
 import { HudPlaceMedal } from "./hud-elements";
 import { revealOwnPlace } from "./own-place";
 import { useModalLayer } from "./modal-layer";
+import { words as wordTable } from "./words";
 import { SealHolderMark } from "@/ui/shared/components/seal-holder-mark";
 
 /**
@@ -248,7 +249,7 @@ export const AppTopBar = ({
 }) => (
   <header data-band="bar" className="app-bar">
     <span data-role="lockup">{mark}</span>
-    <nav aria-label="Tabs" className="app-bar__places">
+    <nav aria-label={wordTable.appState.tabs} className="app-bar__places">
       {places.map((place) => (
         <AppBarLink key={place.to} place={place} />
       ))}
@@ -385,7 +386,7 @@ export const AppTabs = <K extends string | number>({
           >
             {tab.lead}
             {tab.label}
-            {tab.dot && <i className="app-tabs__dot" aria-label="Something of yours" />}
+            {tab.dot && <i className="app-tabs__dot" aria-label={wordTable.appState.somethingOfYours} />}
           </button>
         ))}
       </div>

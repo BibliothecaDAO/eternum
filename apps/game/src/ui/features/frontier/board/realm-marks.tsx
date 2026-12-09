@@ -3,7 +3,7 @@ import { usePlayerName, usePlayerProfile } from "@/hooks/use-player-profile";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
 import { Icon } from "@/ui/design-system/icon";
 import { HudAspectName, HudPortrait } from "@/ui/design-system/kit/hud-elements";
-import { COSMETICS_WORDS, YOU } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { isWonderPainting, type HomePaintingKind } from "@/ui/design-system/home-icons";
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { SealHolderMark } from "@/ui/shared/components/seal-holder-mark";
@@ -24,7 +24,7 @@ export const RealmBadge = ({
 }) => {
   const step = Math.min(depth, 3);
   const showsWonder = isWonderPainting(painting);
-  const name = showsWonder ? `${COSMETICS_WORDS.families.wonder} · ${rankName(level)}` : rankName(level);
+  const name = showsWonder ? `${words.cosmetics.families.wonder} · ${rankName(level)}` : rankName(level);
   const line = step === 0 ? name : `${name} · ${layerName(step)}`;
   return (
     <span role="img" aria-label={line} data-tip={line} className="relative inline-flex size-7 shrink-0">
@@ -61,7 +61,7 @@ export const LordName = ({
   const profile = usePlayerProfile(account);
   const reading = usePlayerName(account)!;
   const resolvedAspect = usePlayerAspect(account, aspect);
-  const name = you ? YOU : reading.text;
+  const name = you ? words.you : reading.text;
   const shownAspect = playerNamePresentation(reading, resolvedAspect, you);
   return (
     <span className="inline-flex min-w-0 max-w-full items-center gap-2">

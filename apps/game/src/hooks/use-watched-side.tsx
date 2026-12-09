@@ -1,5 +1,5 @@
 import { configManager } from "@bibliothecadao/eternum";
-import { fetchHeraldGameHistory, requireShard } from "@bibliothecadao/eternum/game-client";
+import { heraldGameHistoryPages, requireShard } from "@bibliothecadao/eternum/game-client";
 import type { HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
 import { ContractAddress } from "@bibliothecadao/types";
 import { useQuery } from "@tanstack/react-query";
@@ -47,18 +47,10 @@ const OPEN_SEATS_REFRESH_MS = 30_000;
 
 /** Every realm created in a game, page by page from Herald's history: each a `RealmCreatedStory` event. */
 const fetchRealmsCreated = async (game: number): Promise<HeraldHistoryEvent[]> => {
-  const shard = requireShard();
   const stories: HeraldHistoryEvent[] = [];
-  for (let offset = 0; ; offset += HISTORY_PAGE) {
-    const page = await fetchHeraldGameHistory(shard, game, {
-      model: "StoryEvent",
-      story: "RealmCreatedStory",
-      limit: HISTORY_PAGE,
-      offset,
-    });
-    stories.push(...page.items);
-    if (page.items.length === 0 || offset + HISTORY_PAGE >= page.total) return stories;
-  }
+  const read = { model: "StoryEvent", story: "RealmCreatedStory", limit: HISTORY_PAGE };
+  for await (const page of heraldGameHistoryPages(requireShard(), game, read)) stories.push(...page.items);
+  return stories;
 };
 
 export const useOpenGameSeats = (): void => {

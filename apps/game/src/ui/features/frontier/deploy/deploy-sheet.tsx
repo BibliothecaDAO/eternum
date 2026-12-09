@@ -9,9 +9,9 @@ import { showDeployOnMap } from "@/three/scenes/worldmap-deploy-request";
 import { toast } from "@/ui/features/event-feed/notify";
 import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deployment";
 import { useDeployRing } from "@/ui/features/military/components/unified-army-creation-modal/use-deploy-ring";
-import { type ExpeditionRules, getTroopResourceId, ResourceManager } from "@bibliothecadao/eternum";
+import { type ExpeditionRules, ResourceManager } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { FRONTIER_TROOP_NAMES, TROOP_TYPES, type TroopType, type Direction } from "@bibliothecadao/types";
+import { sharedWords, TROOP_TYPES, type TroopType, type Direction, getTroopResourceId } from "@bibliothecadao/types";
 import { useEffect, useRef, useState } from "react";
 
 import { useGoToFrontierPlace } from "../frontier-home";
@@ -30,8 +30,10 @@ import {
 } from "./deploy-plan";
 import { DeployView, type DeployTroopChoiceView } from "./deploy-view";
 import { troopFigures } from "./troop-figures";
+import { useTroopCount } from "./troop-count";
 import { useDeployPlan } from "./use-deploy-plan";
 import { playOnApplied } from "@/audio/sound-cues";
+import { words } from "@/ui/design-system/kit/words";
 
 /**
  * Deploy over the game's facts: the realm's plan, the count the player sets, the tile, and the Deploy command. The
@@ -52,7 +54,6 @@ export const DeploySheet = ({
   const defaultTick = useCurrentDefaultTick();
   const [troopType, setTroopType] = useState<TroopType>();
   const plan = useDeployPlan(realm, troopType);
-  const [count, setCount] = useState<number | "max">("max");
   const { center, ring } = useDeployRing(realm);
   const ordered = useUIStore((state) => state.pendingMilitaryAction?.direction ?? null);
   const direction = deployDirection(ring, ordered);
@@ -61,7 +62,7 @@ export const DeploySheet = ({
     pickedSlot === undefined ? bestOpenSlot(plan?.open ?? []) : plan?.open.find((slot) => slot.slot === pickedSlot);
   const march = start?.start && marchOn(start.start, 0);
   const range = plan ? deployRange(plan, march) : { troopsMax: 0, wheatMax: 0, max: 0 };
-  const shown = count === "max" ? range.max : Math.min(count, range.wheatMax);
+  const { count: shown, choose, backToMax } = useTroopCount(range);
   const preview = plan ? previewDeploy(plan, march, shown) : null;
   const wheatStop = wheatStopsAt(range, shown);
   const pickSlot = (slot: number) =>
@@ -103,7 +104,7 @@ export const DeploySheet = ({
         return sent;
       }).then(playOnApplied("unit.march"));
     } catch (error) {
-      toast.failed(error, "The army could not deploy.");
+      toast.failed(error, words.deploy.deployFailed);
     }
   };
 
@@ -111,7 +112,7 @@ export const DeploySheet = ({
     plan?.choices.map((troops) => {
       return {
         category: troops.type,
-        name: FRONTIER_TROOP_NAMES[troops.type].many,
+        name: sharedWords.frontierTroopNames[troops.type].other,
         art: armyArt({ category: troops.type, tier: troops.tier }),
         atHome: troops.atHome,
       };
@@ -124,7 +125,7 @@ export const DeploySheet = ({
         selected: plan?.troops?.type,
         onPick: (type) => {
           setTroopType(type);
-          setCount("max");
+          backToMax();
         },
         figures: troopFigures(setup.store, realm.game_id),
       }}
@@ -132,7 +133,7 @@ export const DeploySheet = ({
       troopsAtHome={plan ? (plan.troops?.atHome ?? 0) : undefined}
       count={preview?.count}
       amount={{ most: range.wheatMax, max: range.max }}
-      onCount={(next) => setCount(range.max > 0 && next === range.max ? "max" : next)}
+      onCount={choose}
       start={start}
       slots={{ open: plan?.open, onPick: pickSlot }}
       troopsWait={nextTroopIn}

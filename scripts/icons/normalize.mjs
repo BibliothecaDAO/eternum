@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import sharp from "sharp";
 
 const SUBJECT_ALPHA = 128;
@@ -9,7 +10,7 @@ const MIN_ICON_FILL = 0.85;
 export const DELIVERY_WEBP = { quality: 90, alphaQuality: 100, effort: 5 };
 
 /** Measure connected subject pixels; isolated export specks and faint glow cannot set the crop. */
-async function iconBounds(file) {
+async function iconBounds(file, { refuseTile }) {
   const image = sharp(file);
   const metadata = await image.metadata();
   if (!metadata.hasAlpha) throw new Error(`Transparent master required: ${typeof file === "string" ? file : "image"}`);
@@ -26,7 +27,8 @@ async function iconBounds(file) {
       opaque++;
     }
   }
-  if (!opaque || clear < pixels * 0.02) throw new Error("Empty or opaque icon; supply transparent subject artwork.");
+  if (!opaque) throw new Error("Empty icon; supply subject artwork.");
+  if (refuseTile && clear < pixels * 0.02) throw new Error("Opaque icon; supply transparent subject artwork.");
   const stack = new Int32Array(pixels);
   let left = info.width,
     top = info.height,
@@ -80,8 +82,16 @@ async function iconBounds(file) {
   return { left, top, width, height, fill: Math.max(width, height) / Math.max(info.width, info.height) };
 }
 
-export async function assertIconFill(file, label = "icon") {
-  const bounds = await iconBounds(file);
+export const assertIconFill = async (file, label = "icon") =>
+  assertFill(await iconBounds(file, { refuseTile: true }), label);
+
+export async function assertOfficialMark(file, label = "mark") {
+  if (/<metadata[\s>]/.test(await readFile(file, "utf8")))
+    throw new Error(`Embedded metadata in ${label}: ship the owner's drawing alone, its <metadata> block removed.`);
+  return assertFill(await iconBounds(file, { refuseTile: false }), label);
+}
+
+function assertFill(bounds, label) {
   if (bounds.fill < MIN_ICON_FILL)
     throw new Error(
       `Undersized icon ${label}: ${(bounds.fill * 100).toFixed(1)}% subject fill; minimum 85%. Rebuild with normalizeMaster; remove any tile or base around the subject.`,
@@ -90,7 +100,7 @@ export async function assertIconFill(file, label = "icon") {
 }
 
 export async function normalizeMaster(file) {
-  const { left, top, width, height } = await iconBounds(file);
+  const { left, top, width, height } = await iconBounds(file, { refuseTile: true });
   const square = await sharp(file)
     .extract({ left, top, width, height })
     .resize(920, 920, { fit: "contain", background: "#00000000" })
@@ -106,7 +116,7 @@ export async function normalizeMaster(file) {
 
 export async function deliverIcon(master, size, label) {
   const preview = await sharp(master).resize(size, size).png().toBuffer();
-  const bounds = await iconBounds(preview);
+  const bounds = await iconBounds(preview, { refuseTile: true });
   const metadata = await sharp(master).metadata();
   const scale = metadata.width / size;
   const left = Math.floor(bounds.left * scale),

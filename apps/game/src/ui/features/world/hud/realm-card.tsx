@@ -1,4 +1,4 @@
-import { automationRefusal, presetLine } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { useAutomationStore } from "@/hooks/store/use-automation-store";
@@ -42,8 +42,8 @@ export const RealmCard = ({ holding }: { holding: StructureWithMetadata | null }
   const isVillage = isVillageLikeStructureCategory(detail.structure.base.category);
   return (
     <HudPanel
-      label="Selected holding"
-      title={detail.structureName ?? detail.typeLabel ?? "Holding"}
+      label={words.holdings.selectedHolding}
+      title={detail.structureName ?? detail.typeLabel ?? words.holdings.holding}
       cue={<RenameButton entityId={entityId} />}
       className="flex min-h-0 flex-col"
       bodyClassName="min-h-0 overflow-y-auto scrollbar-thin"
@@ -64,7 +64,13 @@ export const RealmCard = ({ holding }: { holding: StructureWithMetadata | null }
 const RenameButton = ({ entityId }: { entityId: ID }) => {
   const rename = useUIStore((state) => state.setPendingRenameStructureEntityId);
   return (
-    <HudIconButton icon="edit" label="Rename" kind="quiet" size="sm" onClick={() => rename(safeInteger(entityId))} />
+    <HudIconButton
+      icon="edit"
+      label={words.holdings.rename}
+      kind="quiet"
+      size="sm"
+      onClick={() => rename(safeInteger(entityId))}
+    />
   );
 };
 
@@ -110,7 +116,7 @@ const HoldingStats = ({ holding }: { holding: StructureWithMetadata }) => {
       {tiles && (
         <span
           className="flex items-center gap-1.5"
-          data-tip={`Building slots ${holding.buildingTilesOccupied} of ${holding.buildingTilesTotal}`}
+          data-tip={words.holdings.buildingSlots(holding.buildingTilesOccupied, holding.buildingTilesTotal)}
         >
           <Icon name="hexagon" size={16} />
           {tiles}
@@ -128,7 +134,7 @@ const AutomationSelect = ({ entityId, entityType }: { entityId: ID; entityType: 
   const ordersAllowed = useUIStore(canIssueOrders);
   if (!showAutomation) return null;
   const current = inferRealmPreset(automation);
-  const refusal = automationRefusal(ordersAllowed, hydrated);
+  const refusal = words.automationRefusal(ordersAllowed, hydrated);
   const choose = (presetId: RealmPresetId) => {
     const store = useAutomationStore.getState();
     store.upsertRealm(realmId, { entityType, presetId });
@@ -136,12 +142,12 @@ const AutomationSelect = ({ entityId, entityType }: { entityId: ID; entityType: 
   };
   return (
     <HudSelect
-      label="Production automation"
+      label={words.production.automation}
       value={current}
       options={REALM_PRESETS.map((preset) => ({ value: preset.id, label: preset.label }))}
       onChange={choose}
       disabled={refusal !== null}
-      tip={refusal ?? presetLine(REALM_PRESETS.find((preset) => preset.id === current)!)}
+      tip={refusal ?? words.presetLine(REALM_PRESETS.find((preset) => preset.id === current)!)}
     />
   );
 };
@@ -190,7 +196,8 @@ const ResourceRings = ({
 }) => {
   const readings = useResourceReadings(resources, summary);
   const frontier = useGameModeConfig().id === "frontier";
-  if (readings.length === 0) return <p className="text-hud-body text-hud-muted">No resources yet.</p>;
+  if (readings.length === 0)
+    return <p className="text-hud-body text-hud-muted">{words.structurePanel.noResourcesYet}</p>;
   return (
     <ul aria-label="Resources" className="grid grid-cols-5 justify-items-center gap-y-5 pb-2 pt-2">
       {readings.map((reading) => (
@@ -211,6 +218,6 @@ const ResourceRings = ({
 /** "Wheat · 12,400 held · 3 buildings": what the holding has of it; the ring inside reads its production. */
 const describeResource = ({ resourceId, held, buildings }: ResourceReading, frontier: boolean): string => {
   const parts = [`${resourceName(resourceId, frontier)} · ${formatExact(Math.floor(held))} held`];
-  if (buildings > 0) parts.push(formatCount(buildings, "building"));
+  if (buildings > 0) parts.push(formatCount(buildings, words.count.building));
   return parts.join(" · ");
 };

@@ -1,4 +1,4 @@
-import { DOORWAY_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { configureGameplayAccountSubmits } from "@bibliothecadao/eternum/game-client";
 import { identityClient, useIdentitySession } from "@/hooks/context/identity-session";
@@ -109,7 +109,7 @@ export const isAccountStatePrompt = (provisioningError: string | null): boolean 
 const ACCOUNT_SETUP_FAILED = "Your account could not be set up.";
 
 /** Both entry routes use the same device-limit recovery. */
-export const DEVICE_LIMIT_REACHED = DOORWAY_WORDS.deviceLimit;
+export const DEVICE_LIMIT_REACHED = words.doorway.deviceLimit;
 
 const ACCOUNT_REFUSALS: Record<string, string> = {
   device_revoked: DEVICE_REMOVED,

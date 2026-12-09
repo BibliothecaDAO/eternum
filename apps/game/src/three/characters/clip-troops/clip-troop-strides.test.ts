@@ -1,20 +1,16 @@
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { type AnimationSampler, type Node, NodeIO } from "@gltf-transform/core";
-import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
+import { fileURLToPath } from "node:url";
+import type { AnimationSampler, Node } from "@gltf-transform/core";
 import { Matrix4, Quaternion, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
+import { createModelIO } from "../../../../scripts/lib/model-io.mjs";
 import { T1_CLIP_TROOP_MODELS, TROOP_CLIPS } from "./clip-troop-models";
 
 const SAMPLES = 240;
 
 const readModel = async (file: string) => {
-  const { createDecoderModule } = createRequire(import.meta.url)("draco3dgltf");
-  const io = new NodeIO()
-    .registerExtensions(ALL_EXTENSIONS)
-    .registerDependencies({ "draco3d.decoder": await createDecoderModule() });
-  return io.readBinary(readFileSync(new URL(`../../../../public/models/${file}`, import.meta.url)));
+  const io = await createModelIO();
+  return io.read(fileURLToPath(new URL(`../../../../public/models/${file}`, import.meta.url)));
 };
 
 const sampleAt = (sampler: AnimationSampler, time: number): number[] => {

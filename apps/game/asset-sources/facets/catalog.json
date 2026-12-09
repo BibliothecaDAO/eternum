@@ -2570,17 +2570,8 @@
       "family": "Structures",
       "prompt": "prompts/rift.txt",
       "source": {
-        "model": "procedural:reward-tile:rift-tile",
-        "inputs": {
-          "apps/game/src/three/structures/reward-tile-kit.ts": "dbaf19a08379c5e64af4d70a4548c58402e239069c092a9cd372da8d3d78504a",
-          "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
-          "apps/game/src/three/structures/rift-kit.ts": "0ab3d07780416a84e097deadfbb399225e96eeb466c07b26d2c7be6d44115a85",
-          "apps/game/src/three/terrain/terrain-rift.ts": "071f486dbbfeadd7110fe6e2d7e9aad60602d2ed827d418ade754efda27a0db1",
-          "apps/game/src/three/terrain/terrain-rift-node.ts": "fa63f76368cfa57899df04d2f0e7f015cb1c16bfcf59089aadbfff44ae2526ae",
-          "apps/game/src/three/terrain/terrain-rift-shell.ts": "f6c696ea6e744de8623599a5cccb3c19cc22f21063f5f9b7e2a5c103b22b2b7f",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
-        },
-        "sha256": "575f7b4b104080a24473073defaacff760b2b6c03f35bc7d18e0115e50aea66b"
+        "kind": "painted",
+        "sha256": "9f85226d76fbe58dbb8ee399cb0b7a84fbdf3240800358b2bd8b27c5908c1bb1"
       }
     },
     {
@@ -2624,7 +2615,7 @@
       "source": {
         "model": "/models/new-buildings-opt/farm.glb",
         "inputs": {
-          "apps/game/public/models/new-buildings-opt/farm.glb": "29bdee8dc0e9db8e45afc730b7092cfc794d9fef07dc145d67afcf1d197c4187",
+          "apps/game/public/models/new-buildings-opt/farm.glb": "074cf27667933b5dc12923660e1bda6cf616140ef3083c26f52e7113e20ea4e3",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
         },
         "sha256": "b5dae52cc40030b7bdf9788defb0070ae9e6630740bd5e3edcfc34e092ef3568"
@@ -2637,7 +2628,7 @@
       "source": {
         "model": "/models/new-buildings-opt/workshop.glb",
         "inputs": {
-          "apps/game/public/models/new-buildings-opt/workshop.glb": "f9b2864946c7d9122de26ee471447b2aeb042c0cc2a4bb4467bfe997b8298210",
+          "apps/game/public/models/new-buildings-opt/workshop.glb": "dcb3e1896eb4f075a9147f0e34cc46d8590a1ff4f1547d673053f8f8f5bd6d23",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
         },
         "sha256": "b4e88a332b13a62fa3a78a207f9608b0e3b8fa044ddef072d0b7debed2e95aa1"
@@ -2657,7 +2648,7 @@
       "source": {
         "model": "/models/new-buildings-opt/workers_hut.glb",
         "inputs": {
-          "apps/game/public/models/new-buildings-opt/workers_hut.glb": "1b158f385d0c420e0cb0516a097c905bb9f621da01a665d43713162b8018d353",
+          "apps/game/public/models/new-buildings-opt/workers_hut.glb": "bb85dd53824d2ac14d8a51364bd3d441eda2027a05f14d61d64907aaff90dde5",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
         },
         "sha256": "9495de6067634afad03bd5239def44324332cf708d4e8d846bafe2cf92d01dca"
@@ -3078,7 +3069,7 @@
       "prompt": "prompts/beast-dark-fey.txt",
       "source": {
         "kind": "painted",
-        "sha256": "fb42992e25b5433cef42aa42b63724029db28d34473e55a6b3938556f77e66c5"
+        "sha256": "f5f1754fd64077d290d68e39e9fc6efbedf67aea8291d719ccece4ab8cdd4491"
       }
     },
     {
@@ -3089,7 +3080,7 @@
       "source": {
         "model": "procedural:devcon-realm:devcon:0",
         "inputs": {
-          "apps/game/src/three/structures/devcon-realm-kit.ts": "c476184e7987b76cd3d0596b4cd17d9bca009d09db072f04b6a5e4dc851779b8",
+          "apps/game/src/three/structures/devcon-realm-kit.ts": "a538f2ebc1f5f83b59622cb4dcef52fef527e31ef2d98f3251528cbca8b5c13b",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "7eb1bec42b2a2bc46bb1f1d2cb26a7a435dae40308b9c8131aa48eae64a3c006",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
@@ -3105,7 +3096,7 @@
       "source": {
         "model": "procedural:devcon-realm:devcon:1",
         "inputs": {
-          "apps/game/src/three/structures/devcon-realm-kit.ts": "c476184e7987b76cd3d0596b4cd17d9bca009d09db072f04b6a5e4dc851779b8",
+          "apps/game/src/three/structures/devcon-realm-kit.ts": "a538f2ebc1f5f83b59622cb4dcef52fef527e31ef2d98f3251528cbca8b5c13b",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "7eb1bec42b2a2bc46bb1f1d2cb26a7a435dae40308b9c8131aa48eae64a3c006",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
@@ -3121,7 +3112,7 @@
       "source": {
         "model": "procedural:devcon-realm:devcon:2",
         "inputs": {
-          "apps/game/src/three/structures/devcon-realm-kit.ts": "c476184e7987b76cd3d0596b4cd17d9bca009d09db072f04b6a5e4dc851779b8",
+          "apps/game/src/three/structures/devcon-realm-kit.ts": "a538f2ebc1f5f83b59622cb4dcef52fef527e31ef2d98f3251528cbca8b5c13b",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "7eb1bec42b2a2bc46bb1f1d2cb26a7a435dae40308b9c8131aa48eae64a3c006",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
@@ -3137,7 +3128,7 @@
       "source": {
         "model": "procedural:devcon-realm:devcon:3",
         "inputs": {
-          "apps/game/src/three/structures/devcon-realm-kit.ts": "c476184e7987b76cd3d0596b4cd17d9bca009d09db072f04b6a5e4dc851779b8",
+          "apps/game/src/three/structures/devcon-realm-kit.ts": "a538f2ebc1f5f83b59622cb4dcef52fef527e31ef2d98f3251528cbca8b5c13b",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "7eb1bec42b2a2bc46bb1f1d2cb26a7a435dae40308b9c8131aa48eae64a3c006",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
@@ -3153,7 +3144,7 @@
       "source": {
         "model": "procedural:devcon-realm:golden:0",
         "inputs": {
-          "apps/game/src/three/structures/devcon-realm-kit.ts": "c476184e7987b76cd3d0596b4cd17d9bca009d09db072f04b6a5e4dc851779b8",
+          "apps/game/src/three/structures/devcon-realm-kit.ts": "a538f2ebc1f5f83b59622cb4dcef52fef527e31ef2d98f3251528cbca8b5c13b",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "7eb1bec42b2a2bc46bb1f1d2cb26a7a435dae40308b9c8131aa48eae64a3c006",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
@@ -3169,7 +3160,7 @@
       "source": {
         "model": "procedural:devcon-realm:golden:1",
         "inputs": {
-          "apps/game/src/three/structures/devcon-realm-kit.ts": "c476184e7987b76cd3d0596b4cd17d9bca009d09db072f04b6a5e4dc851779b8",
+          "apps/game/src/three/structures/devcon-realm-kit.ts": "a538f2ebc1f5f83b59622cb4dcef52fef527e31ef2d98f3251528cbca8b5c13b",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "7eb1bec42b2a2bc46bb1f1d2cb26a7a435dae40308b9c8131aa48eae64a3c006",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
@@ -3185,7 +3176,7 @@
       "source": {
         "model": "procedural:devcon-realm:golden:2",
         "inputs": {
-          "apps/game/src/three/structures/devcon-realm-kit.ts": "c476184e7987b76cd3d0596b4cd17d9bca009d09db072f04b6a5e4dc851779b8",
+          "apps/game/src/three/structures/devcon-realm-kit.ts": "a538f2ebc1f5f83b59622cb4dcef52fef527e31ef2d98f3251528cbca8b5c13b",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "7eb1bec42b2a2bc46bb1f1d2cb26a7a435dae40308b9c8131aa48eae64a3c006",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
@@ -3201,7 +3192,7 @@
       "source": {
         "model": "procedural:devcon-realm:golden:3",
         "inputs": {
-          "apps/game/src/three/structures/devcon-realm-kit.ts": "c476184e7987b76cd3d0596b4cd17d9bca009d09db072f04b6a5e4dc851779b8",
+          "apps/game/src/three/structures/devcon-realm-kit.ts": "a538f2ebc1f5f83b59622cb4dcef52fef527e31ef2d98f3251528cbca8b5c13b",
           "apps/game/src/three/structures/realm-kit-primitives.ts": "7eb1bec42b2a2bc46bb1f1d2cb26a7a435dae40308b9c8131aa48eae64a3c006",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
@@ -3968,6 +3959,96 @@
       "source": {
         "kind": "ivory-relief",
         "sha256": "2ebd80c5708e78456ed23626743c54dbe325e93d32c44d9fb4964c9b4ed0dc5e"
+      }
+    },
+    {
+      "id": "bane-stand",
+      "label": "The Stand",
+      "family": "Banes",
+      "prompt": "prompts/bane-stand.txt",
+      "source": {
+        "kind": "painted",
+        "sha256": "2b67ebf1c9c6ca60f84d4c897684c0f3b6af7af900452faaf159b6465a4fd672"
+      }
+    },
+    {
+      "id": "bane-lights",
+      "label": "The Lights",
+      "family": "Banes",
+      "prompt": "prompts/bane-lights.txt",
+      "source": {
+        "kind": "painted",
+        "sha256": "967fefdab18d998b871477a269988211644e4c7b994b5dac01d8e9dfe60e03b3"
+      }
+    },
+    {
+      "id": "bane-cull",
+      "label": "The Cull",
+      "family": "Banes",
+      "prompt": "prompts/bane-cull.txt",
+      "source": {
+        "kind": "painted",
+        "sha256": "bfe3a50c6db2337751de10a4f1cb9e2ed9d20aea487bb40801222371e7bb00d8"
+      }
+    },
+    {
+      "id": "quest-pathfinders",
+      "label": "Pathfinders",
+      "family": "Quests",
+      "prompt": "prompts/quest-pathfinders.txt",
+      "source": {
+        "kind": "painted",
+        "sha256": "2a55842a000b7b2a6aec3a8aab8a7dfb5a41619ad1b3c6a06ed1101f7022c1bd"
+      }
+    },
+    {
+      "id": "quest-cartographers",
+      "label": "Cartographers",
+      "family": "Quests",
+      "prompt": "prompts/quest-cartographers.txt",
+      "source": {
+        "kind": "painted",
+        "sha256": "1ded63a52dc953759e4da289403da8156d51fcdcbdba78b309bd8e8731a41ad9"
+      }
+    },
+    {
+      "id": "triumph-clear-mist",
+      "label": "Clear Mist",
+      "family": "Triumphs",
+      "prompt": "prompts/triumph-clear-mist.txt",
+      "source": {
+        "kind": "painted",
+        "sha256": "6a4a2e14b7bf1cb42063b1925cfb85fead1cd7be4d31b0c90a475b2409696a0d"
+      }
+    },
+    {
+      "id": "triumph-second-wind",
+      "label": "Second Wind",
+      "family": "Triumphs",
+      "prompt": "prompts/triumph-second-wind.txt",
+      "source": {
+        "kind": "painted",
+        "sha256": "842e6da792b4b82e69a5e8daf501ab2ed4cc0ede7bf967f7567c35c9747cff7f"
+      }
+    },
+    {
+      "id": "triumph-pale-moon",
+      "label": "Pale Moon",
+      "family": "Triumphs",
+      "prompt": "prompts/triumph-pale-moon.txt",
+      "source": {
+        "kind": "painted",
+        "sha256": "decd9e62a2e20536571e1c5ec928f1cc80fcf13142fc5ada0be82dcc07e6b48e"
+      }
+    },
+    {
+      "id": "triumph-spoils",
+      "label": "Spoils",
+      "family": "Triumphs",
+      "prompt": "prompts/triumph-spoils.txt",
+      "source": {
+        "kind": "painted",
+        "sha256": "5914b29dd324aeb49b3a2743f4dae53e195adafbb5be27c18fb319f5d5196857"
       }
     }
   ]

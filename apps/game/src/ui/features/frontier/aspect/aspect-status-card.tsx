@@ -6,7 +6,7 @@ import { useState, type CSSProperties } from "react";
 import { aspectVariables } from "@/tokens";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
-import { ASPECT_PAGE_WORDS, OF, SEASON_BOARD_WORDS, SEASON_WORDS, TRIUMPH_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import {
   completedStagesOf,
@@ -45,7 +45,7 @@ export const AspectStatusCard = ({ card, compact = false }: AspectStatusCardProp
           ? "hyper-tile hyper-tile--compact aspect-card aspect-card--shell aspect-card--compact"
           : "hyper-tile aspect-card aspect-card--shell"
       }
-      aria-label={ASPECT_PAGE_WORDS.height(card.height, card.finishHeight)}
+      aria-label={words.aspectPage.height(card.height, card.finishHeight)}
     >
       <div className="season-aspect__head aspect-card__head">
         <span className="aspect-card__who">
@@ -54,7 +54,7 @@ export const AspectStatusCard = ({ card, compact = false }: AspectStatusCardProp
         </span>
         <span className="aspect-card__bar-meta">
           <b className="aspect-card__count">{formatExact(card.height)}</b>
-          <span className="aspect-card__goal">{`${OF} ${formatExact(card.finishHeight)}`}</span>
+          <span className="aspect-card__goal">{`${words.of} ${formatExact(card.finishHeight)}`}</span>
         </span>
       </div>
 
@@ -65,7 +65,7 @@ export const AspectStatusCard = ({ card, compact = false }: AspectStatusCardProp
           <div
             className="season-aspect__stages aspect-card__pips"
             data-stage-triumphs
-            aria-label={ASPECT_PAGE_WORDS.stage(card.stage, card.stages)}
+            aria-label={words.aspectPage.stage(card.stage, card.stages)}
           >
             {Array.from({ length: card.stages }, (_, index) => (
               <StagePip
@@ -94,9 +94,9 @@ export const AspectStatusCard = ({ card, compact = false }: AspectStatusCardProp
             data-threshold={card.altar.threshold}
           >
             <div className="aspect-card__bane-head">
-              <span className="aspect-card__bane-label">{SEASON_BOARD_WORDS.altar}</span>
+              <span className="aspect-card__bane-label">{words.seasonBoard.altar}</span>
               <span className="aspect-card__bane-val">
-                {SEASON_BOARD_WORDS.altarCharge(card.altar.charge, card.altar.threshold)}
+                {words.seasonBoard.altarCharge(card.altar.charge, card.altar.threshold)}
               </span>
             </div>
             <span className="aspect-card__bane-track" aria-hidden="true">
@@ -107,7 +107,7 @@ export const AspectStatusCard = ({ card, compact = false }: AspectStatusCardProp
       </div>
 
       <div className="season-aspect__foot aspect-card__foot">
-        <span className="aspect-card__stage-word">{ASPECT_PAGE_WORDS.stage(card.stage, card.stages)}</span>
+        <span className="aspect-card__stage-word">{words.aspectPage.stage(card.stage, card.stages)}</span>
         {card.members !== null && (
           <span className="season-aspect__members aspect-card__members">
             <Icon name="people" size={14} />
@@ -166,7 +166,7 @@ const AspectBadges = ({ badges, unknownStatus }: { badges: readonly AspectStatus
         className="aspect-card__badge aspect-card__badge--unknown"
         data-state="unknown"
         aria-busy="true"
-        aria-label={TRIUMPH_WORDS.statusLoading}
+        aria-label={words.triumph.statusLoading}
       />
     )}
   </div>
@@ -198,9 +198,9 @@ const StagePip = ({
   onClose: () => void;
 }) => {
   const icon: IconMeaning = triumph ? TRIUMPH_ICONS[triumph.stage] : "crown";
-  const title = triumph ? triumph.name : ASPECT_PAGE_WORDS.race;
+  const title = triumph ? triumph.name : words.aspectPage.race;
   const height = triumph ? triumph.height : finishHeight;
-  const heightLabel = SEASON_WORDS.stageAtHeight(height);
+  const heightLabel = words.season.stageAtHeight(height);
   const timing = triumph ? triumphTimingLine(triumph) : null;
   const summary = [title, heightLabel, triumph?.rule, timing].filter(Boolean).join(" · ");
   const edge = index === 0 ? "start" : index === stages - 1 ? "end" : "center";

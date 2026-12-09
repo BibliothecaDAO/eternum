@@ -8,11 +8,11 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import { configManager, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
-import { StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { GuardSlot, sharedWords, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import rowFixture from "../../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import { TransferTroopsContainer } from "./transfer-troops-container";
 import { TransferDirection } from "./transfer-troops/transfer-direction";
-import { TRANSFER_TROOPS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { HudWindow } from "@/ui/design-system/kit/hud-elements";
 
 beforeEach(() => onChainClock(350));
@@ -79,7 +79,7 @@ const reinforce = (
         account={{ address: "0x111" } as never}
       >
         {/* In its window, as the game opens it: the window's foot holds the verb. */}
-        <HudWindow title="Transfer Troops & Relics" size="page" onClose={() => {}}>
+        <HudWindow title={words.troopTransfer.title} size="page" onClose={() => {}}>
           <TransferTroopsContainer
             selectedEntityId={EXPLORER}
             targetEntityId={armyBeside ? ARMY : HYPERSTRUCTURE}
@@ -106,7 +106,7 @@ const reinforce = (
         .filter((element) => !element.closest("button"))
         .map((element) => element.textContent),
     send: () => [...host.querySelectorAll("button")].at(-1)!,
-    transfer: () => button("Transfer Troops"),
+    transfer: () => button(words.troopTransfer.troops),
     choose: (slotName: string) => act(() => button(slotName)!.click()),
     sendMax: () => act(() => button("Max")!.click()),
     /** The troop count as it reads, after typing `text` into it as a player does. */
@@ -130,10 +130,10 @@ describe("reinforcing a structure from an adjacent army", () => {
     const view = reinforce();
     expect(view.errors()).toEqual([]);
     expect(view.text()).not.toMatch(/please select/i);
-    expect(view.send().textContent).toBe("Choose an amount");
+    expect(view.send().textContent).toBe(words.troopTransfer.chooseAmount);
     expect(view.send().disabled).toBe(true);
     view.sendMax();
-    expect(view.send().textContent).toBe("Transfer Troops");
+    expect(view.send().textContent).toBe(words.troopTransfer.troops);
     expect(view.send().disabled).toBe(false);
     view.unmount();
   });
@@ -143,7 +143,7 @@ describe("reinforcing a structure from an adjacent army", () => {
     expect(view.typeCount("-500")).toBe("0");
     expect(view.typeCount("1.5")).toBe("1");
     expect(view.typeCount("250")).toBe("250");
-    expect(view.send().textContent).toBe("Transfer Troops");
+    expect(view.send().textContent).toBe(words.troopTransfer.troops);
     view.unmount();
   });
 
@@ -166,7 +166,7 @@ describe("reinforcing a structure from an adjacent army", () => {
   it("refuses T1 knights into a slot holding T2 paladins, and names both types", () => {
     const paladins = troops(500n, "Paladin", "T2");
     const view = reinforce({ 0: paladins, 1: paladins, 2: paladins, 3: paladins });
-    view.choose("Inner Wall");
+    view.choose(sharedWords.guardSlotNames[GuardSlot.Delta]);
     view.sendMax();
     expect(view.text()).toContain("Troops differ");
     expect(view.text()).toContain("T1 Knight ≠ T2 Paladin");
@@ -187,7 +187,7 @@ describe("a destination already at its deployment cap", () => {
     const view = reinforce({ 0: full, 1: full, 2: full, 3: full });
     expect(view.errors()).toEqual([]);
     expect(view.text()).toContain("is full:");
-    expect(view.send().textContent).toBe("Transfer Troops");
+    expect(view.send().textContent).toBe(words.troopTransfer.troops);
     expect(view.send().disabled).toBe(true);
     view.unmount();
   });
@@ -196,14 +196,14 @@ describe("a destination already at its deployment cap", () => {
     const view = reinforce({}, troops(cap()));
     expect(view.errors()).toEqual([]);
     expect(view.text()).toContain("The army is full");
-    expect(view.send().textContent).toBe("Transfer Troops");
+    expect(view.send().textContent).toBe(words.troopTransfer.troops);
     expect(view.send().disabled).toBe(true);
     view.unmount();
   });
 
   it("tells, without an error, that the amount chosen fills the destination", () => {
     const view = reinforce({ 0: troops(cap() - 10n) }, undefined);
-    view.choose("Inner Wall");
+    view.choose(sharedWords.guardSlotNames[GuardSlot.Delta]);
     view.sendMax();
     expect(view.errors()).toEqual([]);
     expect(view.text()).toContain("will hit its deployment cap");
@@ -219,7 +219,7 @@ it("leaves Deep slots to the Deep site sheet", () => {
       set("0x900", "Structure", { ...site, base: { ...site.base, category: StructureType.DeepSite } }),
     ] as never);
   });
-  expect(view.text()).toContain(TRANSFER_TROOPS.deepSite);
+  expect(view.text()).toContain(words.transferTroops.deepSite);
   expect(view.transfer()).toBeUndefined();
   expect(view.systemCalls.explorer_guard_swap).not.toHaveBeenCalled();
   view.unmount();

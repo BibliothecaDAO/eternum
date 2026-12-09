@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import {
   copyFileSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -15,7 +16,13 @@ import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { oversizedTextures, textureSizeLimit } from "./model-texture-sizes.mjs";
+import {
+  geometryCompressionOf,
+  hasGeometryCompression,
+  oversizedTextures,
+  textureImages,
+  textureSizeLimit,
+} from "./shipped-model-rules.mjs";
 
 const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const modelsRoot = resolve(appRoot, "public/models");
@@ -23,6 +30,8 @@ const gltfTransform = resolve(appRoot, "node_modules/.bin/gltf-transform");
 const technicalTextureSlots = "{normalTexture,occlusionTexture,metallicRoughnessTexture}";
 const colorTextureSlots = "{baseColorTexture,emissiveTexture}";
 const maxModelPayloadBytes = 80 * 1_024 * 1_024;
+const sharedTexturesFolder = "shared-textures";
+const binaryChunkType = 0x004e4942;
 
 main();
 
@@ -47,7 +56,7 @@ function main() {
   requireTool(gltfTransform, "Install workspace dependencies before compressing models.");
   requireCommand("ktx", "Install Khronos KTX-Software and put `ktx` on PATH.");
 
-  const beforeBytes = sumFileSizes(modelPaths);
+  const beforeBytes = payloadBytes(modelPaths);
   // Keep the completed output beside the source tree so each final rename is
   // atomic and cannot fail at the cross-filesystem boundary of the OS temp dir.
   const outputParent = requestedModel ? dirname(modelPaths[0]) : dirname(modelsRoot);
@@ -62,7 +71,7 @@ function main() {
       process.stdout.write(`[models ${index + 1}/${modelPaths.length}] ${relativePath}\n`);
       transformModel(modelPath, outputPath, relativePath);
       stampTextureContentHashes(outputPath);
-      assertCompressedTextures(outputPath, relativePath);
+      assertCompressedTextures(outputPath, relativePath, dirname(modelPath));
       transformed.push({ outputPath, modelPath });
     }
 
@@ -73,8 +82,9 @@ function main() {
     for (const { outputPath, modelPath } of transformed) {
       renameSync(outputPath, modelPath);
     }
+    shareIdenticalTextures(modelPaths);
 
-    const afterBytes = sumFileSizes(modelPaths);
+    const afterBytes = payloadBytes(modelPaths);
     process.stdout.write(
       `${JSON.stringify({
         afterBytes,
@@ -114,6 +124,174 @@ function stampTextureContentHashes(modelPath) {
   return { changed, textureCount: stampedTextureCount };
 }
 
+function shareIdenticalTextures(modelPaths) {
+  const folders = new Set(modelPaths.map((modelPath) => dirname(modelPath)).filter(isShippedFolder));
+  for (const folder of folders) shareFolderTextures(folder);
+}
+
+function isShippedFolder(folder) {
+  return folder === modelsRoot || folder.startsWith(`${modelsRoot}/`);
+}
+
+function shareFolderTextures(folder) {
+  const images = listFolderModels(folder).flatMap((modelPath) =>
+    textureImages(readFileSync(modelPath), sharedTextureReader(folder)).map((image) => ({ ...image, modelPath })),
+  );
+  const sharedByModel = new Map();
+  for (const copies of groupBy(images, (image) => texturePixelsKey(image.content)).values()) {
+    if (copies.length < 2) continue;
+    const kept = copies.reduce((best, image) => (isPreferredSharedCopy(image, best) ? image : best));
+    const shared = writeSharedTexture(folder, kept.content);
+    for (const { modelPath, index } of copies) {
+      if (!sharedByModel.has(modelPath)) sharedByModel.set(modelPath, new Map());
+      sharedByModel.get(modelPath).set(index, shared);
+    }
+  }
+  for (const [modelPath, shared] of sharedByModel) pointImagesAtSharedTextures(modelPath, shared);
+  removeUnnamedSharedTextures(folder);
+}
+
+function listFolderModels(folder) {
+  return readdirSync(folder, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".glb"))
+    .map((entry) => join(folder, entry.name))
+    .sort();
+}
+
+function sharedTextureReader(folder) {
+  return (uri) => readFileSync(join(folder, uri));
+}
+
+function contentHashOf(content) {
+  return createHash("sha256").update(content).digest("hex");
+}
+
+function isPreferredSharedCopy(image, best) {
+  if (image.content.length !== best.content.length) return image.content.length < best.content.length;
+  return contentHashOf(image.content) < contentHashOf(best.content);
+}
+
+function groupBy(items, keyOf) {
+  const groups = new Map();
+  for (const item of items) {
+    const key = keyOf(item);
+    groups.set(key, [...(groups.get(key) ?? []), item]);
+  }
+  return groups;
+}
+
+function texturePixelsKey(content) {
+  const workspace = mkdtempSync(join(tmpdir(), "eternum-texture-"));
+  try {
+    const texturePath = join(workspace, "texture.ktx2");
+    const levelsPath = join(workspace, "levels");
+    writeFileSync(texturePath, content);
+    mkdirSync(levelsPath);
+    const result = spawnSync("ktx", ["extract", "--transcode", "rgba8", "--level", "all", texturePath, levelsPath], {
+      encoding: "utf8",
+    });
+    if (result.status !== 0) throw new Error(`ktx extract failed:\n${result.stdout}${result.stderr}`);
+    const key = createHash("sha256").update(textureEncodingOf(content));
+    for (const level of readdirSync(levelsPath).sort()) key.update(readFileSync(join(levelsPath, level)));
+    return key.digest("hex");
+  } finally {
+    rmSync(workspace, { recursive: true, force: true });
+  }
+}
+
+function textureEncodingOf(content) {
+  const descriptorAt = content.readUInt32LE(48);
+  return Buffer.concat([
+    content.subarray(12, 16),
+    content.subarray(44, 48),
+    content.subarray(descriptorAt + 12, descriptorAt + 16),
+  ]);
+}
+
+function writeSharedTexture(folder, content) {
+  const contentHash = contentHashOf(content);
+  const uri = `${sharedTexturesFolder}/${contentHash.slice(0, 16)}.ktx2`;
+  mkdirSync(join(folder, sharedTexturesFolder), { recursive: true });
+  if (!existsSync(join(folder, uri))) writeFileSync(join(folder, uri), content);
+  return { uri, contentHash };
+}
+
+function pointImagesAtSharedTextures(modelPath, shared) {
+  const glb = readGlb(modelPath);
+  let changed = false;
+  for (const [index, { uri, contentHash }] of shared) {
+    const image = glb.json.images[index];
+    if (image.uri === uri && image.extras?.eternumContentHash === contentHash) continue;
+    delete image.bufferView;
+    Object.assign(image, { uri, extras: { ...image.extras, eternumContentHash: contentHash } });
+    changed = true;
+  }
+  if (!changed) return;
+  dropUnnamedBufferViews(glb);
+  writeGlb(modelPath, glb);
+}
+
+function dropUnnamedBufferViews(glb) {
+  const named = new Set();
+  visitBufferViewIndices(glb.json, (holder, key) => named.add(holder[key]));
+  const keptIndices = (glb.json.bufferViews ?? []).flatMap((_, index) => (named.has(index) ? [index] : []));
+  const newIndexOf = new Map(keptIndices.map((oldIndex, newIndex) => [oldIndex, newIndex]));
+  visitBufferViewIndices(glb.json, (holder, key) => {
+    holder[key] = newIndexOf.get(holder[key]);
+  });
+  glb.json.bufferViews = keptIndices.map((index) => glb.json.bufferViews[index]);
+  packBinaryChunk(glb);
+}
+
+function visitBufferViewIndices(value, visit) {
+  if (!value || typeof value !== "object") return;
+  for (const [key, child] of Object.entries(value)) {
+    if (key === "bufferView" && Number.isInteger(child)) visit(value, key);
+    else visitBufferViewIndices(child, visit);
+  }
+}
+
+function packBinaryChunk(glb) {
+  const chunk = glb.chunks.find(({ type }) => type === binaryChunkType);
+  const regions = groupBy(
+    (glb.json.bufferViews ?? []).flatMap((view) =>
+      [view, view.extensions?.EXT_meshopt_compression].filter((range) => range && (range.buffer ?? 0) === 0),
+    ),
+    (range) => `${range.byteOffset ?? 0}:${range.byteLength}`,
+  );
+  const parts = [];
+  let length = 0;
+  let previousEnd = 0;
+  for (const ranges of [...regions.values()].sort((left, right) => offsetOf(left[0]) - offsetOf(right[0]))) {
+    const [from, byteLength] = [offsetOf(ranges[0]), ranges[0].byteLength];
+    if (from < previousEnd) throw new Error("Cannot pack a GLB whose buffer views partly overlap");
+    previousEnd = from + byteLength;
+    const padding = (16 - (length % 16)) % 16;
+    parts.push(Buffer.alloc(padding), chunk.data.subarray(from, from + byteLength));
+    for (const range of ranges) range.byteOffset = length + padding;
+    length += padding + byteLength;
+  }
+  glb.json.buffers[0].byteLength = length;
+  chunk.data = Buffer.concat([...parts, Buffer.alloc((4 - (length % 4)) % 4)]);
+}
+
+function offsetOf(range) {
+  return range.byteOffset ?? 0;
+}
+
+function removeUnnamedSharedTextures(folder) {
+  const texturesPath = join(folder, sharedTexturesFolder);
+  if (!existsSync(texturesPath)) return;
+  const named = new Set(
+    listFolderModels(folder).flatMap((modelPath) =>
+      (readGlb(modelPath).json.images ?? []).flatMap((image) => (typeof image.uri === "string" ? [image.uri] : [])),
+    ),
+  );
+  for (const file of readdirSync(texturesPath)) {
+    if (file.endsWith(".ktx2") && !named.has(`${sharedTexturesFolder}/${file}`)) rmSync(join(texturesPath, file));
+  }
+}
+
 function registerSignalCleanup(outputRoot) {
   const handleInterrupt = () => {
     rmSync(outputRoot, { recursive: true, force: true });
@@ -132,25 +310,41 @@ function transformModel(modelPath, outputPath, relativePath) {
   const workspace = mkdtempSync(join(tmpdir(), "eternum-model-"));
   try {
     const sourcePath = repairDanglingTextureReferences(modelPath, join(workspace, "repaired.glb"));
-    const modelProfile = inspectModelProfile(sourcePath);
-    if (modelProfile.isFullyCompressed || modelProfile.textureSlots.size === 0) {
-      copyFileSync(sourcePath, outputPath);
-      return;
-    }
-
-    const normalizedPath = normalizeTextureInput(sourcePath, workspace, modelProfile);
-    const resizedPath = resizeTextureInput(
-      normalizedPath,
-      workspace,
-      textureSizeLimit(relativePath, readGlb(modelPath).json),
-    );
-    const technicalPath = compressTechnicalTextures(resizedPath, workspace, modelProfile);
-    const textureOutputPath = join(workspace, "compressed-textures.glb");
-    compressColorTextures(technicalPath, textureOutputPath, modelProfile);
-    restoreGeometryCompression(textureOutputPath, outputPath, modelProfile);
+    const texturedPath = compressTextures(sourcePath, workspace, relativePath);
+    compressUncompressedGeometry(texturedPath, outputPath);
   } finally {
     rmSync(workspace, { recursive: true, force: true });
   }
+}
+
+function compressTextures(sourcePath, workspace, relativePath) {
+  const modelProfile = inspectModelProfile(sourcePath);
+  if (modelProfile.isFullyCompressed || modelProfile.textureSlots.size === 0) return sourcePath;
+
+  const normalizedPath = normalizeTextureInput(sourcePath, workspace, modelProfile);
+  const resizedPath = resizeTextureInput(
+    normalizedPath,
+    workspace,
+    textureSizeLimit(relativePath, readGlb(sourcePath).json),
+  );
+  const technicalPath = compressTechnicalTextures(resizedPath, workspace, modelProfile);
+  const colorPath = join(workspace, "compressed-textures.glb");
+  compressColorTextures(technicalPath, colorPath, modelProfile);
+  const texturedPath = join(workspace, "textured.glb");
+  restoreGeometryCompression(colorPath, texturedPath, modelProfile);
+  return texturedPath;
+}
+
+function compressUncompressedGeometry(inputPath, outputPath) {
+  const gltf = readGlb(inputPath).json;
+  if (hasGeometryCompression(gltf)) {
+    copyFileSync(inputPath, outputPath);
+    return;
+  }
+
+  if (geometryCompressionOf(gltf) === "meshopt")
+    runGltfTransform(["meshopt", inputPath, outputPath, "--level", "medium"]);
+  else runGltfTransform(["draco", inputPath, outputPath]);
 }
 
 function normalizeTextureInput(sourcePath, workspace, modelProfile) {
@@ -294,12 +488,12 @@ function assertModelPayloadTarget(outputPaths) {
   }
 }
 
-function assertCompressedTextures(modelPath, relativePath) {
+function assertCompressedTextures(modelPath, relativePath, folder) {
   const profile = inspectModelProfile(modelPath);
   if (profile.textureSlots.size > 0 && !profile.isFullyCompressed) {
     throw new Error(`Model still contains non-KTX2 material textures after conversion: ${relativePath}`);
   }
-  const oversized = oversizedTextures(relativePath, readFileSync(modelPath));
+  const oversized = oversizedTextures(relativePath, readFileSync(modelPath), sharedTextureReader(folder));
   if (oversized.length > 0) throw new Error(oversized.join("\n"));
 }
 
@@ -407,6 +601,13 @@ function readRequestedModel(args) {
     throw new Error("--only requires a public model path or an absolute review GLB path");
   }
   return args[onlyIndex + 1];
+}
+
+function payloadBytes(modelPaths) {
+  const sharedTextures = [...new Set(modelPaths.map((modelPath) => join(dirname(modelPath), sharedTexturesFolder)))]
+    .filter((texturesPath) => existsSync(texturesPath))
+    .flatMap((texturesPath) => readdirSync(texturesPath).map((file) => join(texturesPath, file)));
+  return sumFileSizes([...modelPaths, ...sharedTextures]);
 }
 
 function sumFileSizes(paths) {

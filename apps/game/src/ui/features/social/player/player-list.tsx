@@ -7,6 +7,7 @@ import clsx from "clsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HudTableHead, HudTableRow } from "@/ui/design-system/kit/hud-elements";
 import { revealOwnPlace } from "@/ui/design-system/kit/own-place";
+import { words } from "@/ui/design-system/kit/words";
 
 export interface PlayerCustom extends PlayerInfo {
   isUser: boolean;
@@ -71,7 +72,7 @@ export const PlayerList = ({ players, viewPlayerInfo, focusOwnPlayer = false }: 
   return (
     <div className="flex flex-col">
       <HudTableHead cols={GRID.cols} colsWide={GRID.colsWide}>
-        <span className="text-left text-hud-body text-hud-accent">Name</span>
+        <span className="text-left text-hud-body text-hud-accent">{words.profile.name}</span>
       </HudTableHead>
 
       <div className="mt-1">
@@ -91,7 +92,7 @@ export const PlayerList = ({ players, viewPlayerInfo, focusOwnPlayer = false }: 
         ) : (
           <div className="flex flex-col items-center justify-center h-32 text-hud-muted">
             <SemanticIcon name="person" className="w-8 h-8 mb-2 opacity-50" />
-            <p className="text-hud-body">No players found</p>
+            <p className="text-hud-body">{words.players.noneFound}</p>
           </div>
         )}
       </div>
@@ -130,7 +131,7 @@ const PlayerRow = ({
             <img
               className="h-7 w-7 rounded-full border border-hud-line object-cover"
               src={playerPortraitUrl(player.address, profile.portrait)}
-              alt={`${player.name} avatar`}
+              alt={words.players.avatar(player.name)}
             />
           )}
           <span className="block min-w-0 truncate text-hud-strong">{player.name}</span>

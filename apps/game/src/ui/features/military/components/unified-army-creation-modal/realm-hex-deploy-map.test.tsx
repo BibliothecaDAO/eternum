@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 
 import { type DeployTile, RealmHexDeployMap } from "./realm-hex-deploy-map";
+import { words } from "@/ui/design-system/kit/words";
 
 /** A realm's six neighbours as spawnRing reads them: free, one taken (north-west), one unexplored (south-east). */
 const ring = (open: (direction: Direction) => boolean): DeployTile[] =>
@@ -74,7 +75,7 @@ it("draws only the realm and the six tiles an army can deploy onto, each named b
   expect(mark("Upper right, unexplored").textContent).toBe("?");
   expect(host.textContent).toContain("free");
   expect(host.textContent).toContain("occupied");
-  expect(host.textContent).toContain("? unexplored");
+  expect(host.textContent).toContain(words.armyCreation.unexplored);
 
   // Only a free tile can be picked, and it picks its direction.
   act(() => mark("Lower left, occupied").dispatchEvent(new MouseEvent("click", { bubbles: true })));

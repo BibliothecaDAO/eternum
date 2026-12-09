@@ -1,5 +1,6 @@
 import { HudNotice, HudTabs } from "@/ui/design-system/kit/hud-elements";
-import { formatCount, UNKNOWN } from "@bibliothecadao/types";
+import { sharedWords } from "@bibliothecadao/types";
+import { words } from "@/ui/design-system/kit/words";
 
 interface ArmyTypeToggleProps {
   armyType: boolean;
@@ -30,11 +31,11 @@ export const ArmyTypeToggle = ({
   // A full cap is where the realm stands, not a mistake: said plainly, with what lifts it.
   const limitMessage = armyType
     ? maxExplorers === undefined
-      ? "This structure's army limit is unknown."
-      : `Your ${formatCount(maxExplorers, "field army slot is", "field army slots are")} in use`
+      ? words.armyCreation.limitUnknown
+      : words.armyCreation.fieldSlotsInUse(maxExplorers)
     : hasDefenseArmies
-      ? `Your ${formatCount(maxGuards, "defense slot holds", "defense slots hold")} troops`
-      : `This structure has no defense slots.`;
+      ? words.armyCreation.defenseSlotsHold(maxGuards)
+      : words.armyCreation.noDefenseSlots;
 
   const shouldShowLimitWarning = (armyType && !canCreateAttackArmy) || (!armyType && !canCreateDefenseArmy);
 
@@ -44,13 +45,13 @@ export const ArmyTypeToggle = ({
         tabs={[
           {
             key: "attack",
-            label: `Attack ${currentExplorersCount}/${maxExplorers ?? UNKNOWN}`,
-            title: `Field armies: ${currentExplorersCount} of ${maxExplorers ?? UNKNOWN}`,
+            label: words.armyCreation.attackTab(currentExplorersCount, maxExplorers ?? sharedWords.unknown),
+            title: words.armyCreation.attackTitle(currentExplorersCount, maxExplorers ?? sharedWords.unknown),
           },
           {
             key: "defense",
-            label: `Defense ${currentGuardsCount ?? UNKNOWN}/${maxGuards}`,
-            title: `Guard slots filled: ${currentGuardsCount ?? UNKNOWN} of ${maxGuards}`,
+            label: words.armyCreation.defenseTab(currentGuardsCount ?? sharedWords.unknown, maxGuards),
+            title: words.armyCreation.defenseTitle(currentGuardsCount ?? sharedWords.unknown, maxGuards),
             disabled: !canInteractWithDefense,
           },
         ]}

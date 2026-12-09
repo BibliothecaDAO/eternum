@@ -2,6 +2,7 @@ import { WORLD_ATMOSPHERE_PRESETS, type TimeOfDayColors } from "./world-atmosphe
 import type { LayerPlace } from "@bibliothecadao/types";
 import { DAY_PHASE_PROGRESS, resolveDayPhase } from "@/utils/cycle-progress";
 import { placeKeyLight } from "./key-light";
+import { setMistBane } from "../terrain/terrain-mist-node";
 import type GUI from "lil-gui";
 import {
   Scene,
@@ -28,6 +29,7 @@ interface WorldAtmosphereParams {
 interface WorldAtmosphereUpdateOptions {
   snap?: boolean;
   environment?: AtmosphereEnvironment;
+  baned?: boolean;
 }
 
 const LAYER_LIGHTS = {
@@ -35,6 +37,7 @@ const LAYER_LIGHTS = {
   hollow: WORLD_ATMOSPHERE_PRESETS.hollowLayer,
   deep: WORLD_ATMOSPHERE_PRESETS.deepArena,
 } as const satisfies Record<LayerPlace, TimeOfDayColors>;
+const LAYER_DAY_SHARE = 0.35;
 
 export type AtmosphereEnvironment = "world" | "ethereal" | LayerPlace;
 
@@ -57,6 +60,16 @@ const WEATHER_LIMITS = {
 } as const;
 
 const WORLD_ORIGIN = new Vector3();
+
+const BANE_LIGHT = {
+  filter: 0xff7366,
+  easeInMs: 4_000,
+  easeOutMs: 2_500,
+  liftMs: 1_500,
+  liftSunColor: 0xfff6e0,
+  liftSun: 2,
+  liftAmbient: 0.4,
+} as const;
 
 export class WorldAtmosphereController {
   private scene: Scene;
@@ -86,6 +99,7 @@ export class WorldAtmosphereController {
   private readonly targetSunTarget: Vector3 = new Vector3();
   private readonly tempColor1: Color = new Color();
   private readonly tempColor2: Color = new Color();
+  private readonly tempColor3: Color = new Color();
   private readonly tempHSL: { h: number; s: number; l: number } = { h: 0, s: 0, l: 0 };
   private readonly stormTint: Color = new Color(0x606880);
   private readonly lastUpdateSkyColor: Color = new Color();
@@ -99,6 +113,10 @@ export class WorldAtmosphereController {
   private readonly fullRotation: number = Math.PI * 2;
   private isDisposed = false;
   private environment: AtmosphereEnvironment = "world";
+  private baned = false;
+  private baneWeight = 0;
+  private baneCheckedAt: number | null = null;
+  private liftStartedAt: number | null = null;
 
   // Store original lighting values to restore when disabled
   private originalLightingState: {
@@ -167,17 +185,24 @@ export class WorldAtmosphereController {
 
     // Get target colors for current time, then grade nighttime toward cooler tones
     const layerLight = this.layerLight();
-    const targetColors =
-      layerLight ??
-      this.applyNightTemperatureGrading(this.getInterpolatedTimeColors(progressFrame.progress), progressFrame.progress);
+    const dayColors = this.applyNightTemperatureGrading(
+      this.getInterpolatedTimeColors(progressFrame.progress),
+      progressFrame.progress,
+    );
+    const targetColors = layerLight ? this.lerpTimeColors(layerLight, dayColors, LAYER_DAY_SHARE) : dayColors;
+
+    const now = performance.now();
+    this.followBane(options.baned === true, now);
+    const shownColors = this.withBane(targetColors);
 
     // Smoothly transition current colors toward target colors
     this.currentColors = progressFrame.snapVisualState
-      ? targetColors
-      : this.lerpTimeColors(this.currentColors, targetColors, this.params.colorTransitionSpeed);
+      ? shownColors
+      : this.lerpTimeColors(this.currentColors, shownColors, this.params.colorTransitionSpeed);
 
     // Update lighting with smoothed colors
-    this.updateLighting(this.currentColors);
+    this.updateLighting(this.withLiftFlash(this.currentColors, now));
+    setMistBane(this.baneWeight);
 
     // Store baseline values so applyWeatherModulation can darken non-destructively
     this.lastUpdateSkyColor.copy(this.scene.background as Color);
@@ -188,7 +213,56 @@ export class WorldAtmosphereController {
 
     // Update sun position (relative to camera target if provided)
     this.updateSunPosition(cameraTarget, progressFrame.snapVisualState);
-    this.updateMoonLighting(layerLight ? DAY_PHASE_PROGRESS.afternoon : progressFrame.progress);
+    this.updateMoonLighting(progressFrame.progress, layerLight ? LAYER_DAY_SHARE : 1);
+  }
+
+  private followBane(baned: boolean, now: number): void {
+    const checkedAt = this.baneCheckedAt;
+    this.baneCheckedAt = now;
+    if (this.baned && !baned) this.liftStartedAt = now;
+    this.baned = baned;
+    if (checkedAt === null) {
+      this.baneWeight = baned ? 1 : 0;
+      return;
+    }
+    const elapsed = now - checkedAt;
+    this.baneWeight = baned
+      ? Math.min(1, this.baneWeight + elapsed / BANE_LIGHT.easeInMs)
+      : Math.max(0, this.baneWeight - elapsed / BANE_LIGHT.easeOutMs);
+  }
+
+  private withBane(colors: TimeOfDayColors): TimeOfDayColors {
+    if (this.baneWeight === 0) return colors;
+    return {
+      ...colors,
+      skyColor: this.banedColor(colors.skyColor),
+      groundColor: this.banedColor(colors.groundColor),
+      sunColor: this.banedColor(colors.sunColor),
+      ambientColor: this.banedColor(colors.ambientColor),
+      fogColor: this.banedColor(colors.fogColor),
+    };
+  }
+
+  private banedColor(hex: number): number {
+    this.tempColor1.setHex(hex);
+    this.tempColor2.copy(this.tempColor1).multiply(this.tempColor3.setHex(BANE_LIGHT.filter));
+    return this.tempColor1.lerp(this.tempColor2, this.baneWeight).getHex();
+  }
+
+  private withLiftFlash(colors: TimeOfDayColors, now: number): TimeOfDayColors {
+    if (this.liftStartedAt === null) return colors;
+    const left = 1 - (now - this.liftStartedAt) / BANE_LIGHT.liftMs;
+    if (left <= 0) {
+      this.liftStartedAt = null;
+      return colors;
+    }
+    const flash = left * left;
+    return {
+      ...colors,
+      sunColor: this.lerpColor(colors.sunColor, BANE_LIGHT.liftSunColor, flash),
+      sunIntensity: colors.sunIntensity + BANE_LIGHT.liftSun * flash,
+      ambientIntensity: colors.ambientIntensity + BANE_LIGHT.liftAmbient * flash,
+    };
   }
 
   private layerLight(): TimeOfDayColors | null {
@@ -226,7 +300,7 @@ export class WorldAtmosphereController {
       { progress: DAY_PHASE_PROGRESS.lateAfternoon, preset: "afternoon" },
       { progress: DAY_PHASE_PROGRESS.dusk, preset: "dusk" },
       { progress: DAY_PHASE_PROGRESS.evening, preset: "evening" },
-      { progress: 100, preset: "deepNight" },
+      { progress: DAY_PHASE_PROGRESS.night, preset: "deepNight" },
     ];
 
     // Find the two key points to interpolate between
@@ -415,9 +489,9 @@ export class WorldAtmosphereController {
   }
 
   /** The moon is the night's key light: it stands where the sun does, in its own cool colour. */
-  private updateMoonLighting(progress: number): void {
+  private updateMoonLighting(progress: number, share: number): void {
     const nightToneFactor = this.params.moonEnabled ? this.resolveNightToneFactor(progress) : 0;
-    this.moonLight.intensity = 0.95 * nightToneFactor;
+    this.moonLight.intensity = 0.95 * nightToneFactor * share;
     this.lastUpdateMoonIntensity = this.moonLight.intensity;
     this.moonLight.color.setHex(0xb3ccff);
     this.moonLight.position.copy(this.currentSunPosition);

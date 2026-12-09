@@ -1,7 +1,7 @@
 import { HexMinimap } from "@/ui/features/world/components/bottom-right-panel/hex-minimap";
 import { useMinimapReading } from "@/ui/features/world/components/bottom-right-panel";
 import { HudIconButton, HudMinimapFrame } from "@/ui/design-system/kit/hud-elements";
-import { MINIMAP_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
@@ -24,7 +24,7 @@ const WorldMinimap = ({ className }: { className?: string }) => {
     <HudMinimapFrame
       loading={isLoading}
       className={cn("aspect-square overflow-hidden", className)}
-      corner={<HudIconButton icon="close" size="sm" label={MINIMAP_WORDS.hide} onClick={() => setMinimap(false)} />}
+      corner={<HudIconButton icon="close" size="sm" label={words.minimap.hide} onClick={() => setMinimap(false)} />}
     >
       <HexMinimap look="badges" tiles={tiles} selectedHex={selectedHex} cameraTargetHex={cameraTargetHex} />
     </HudMinimapFrame>
@@ -35,7 +35,7 @@ const ShowMinimap = () => {
   const setMinimap = useWorldAppearanceStore((state) => state.setMinimap);
   return (
     <div className="pointer-events-auto mt-auto self-start">
-      <HudIconButton icon="map" label={MINIMAP_WORDS.show} onClick={() => setMinimap(true)} />
+      <HudIconButton icon="map" label={words.minimap.show} onClick={() => setMinimap(true)} />
     </div>
   );
 };

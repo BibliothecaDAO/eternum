@@ -3,7 +3,7 @@ import type { ShopItemKind } from "@bibliothecadao/eternum/game-client";
 import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
 import { HudButton } from "@/ui/design-system/kit/hud-elements";
-import { SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { useFragmentCommandEnabled } from "../value/fragments";
 import type { HeldItemCommands, HeldItemPress } from "./held-item-press";
@@ -44,8 +44,8 @@ export const HeldItemButton = ({
       data-held-item-press={press.action}
       onClick={uses ? onUse : onShop}
     >
-      <span className="tabular-nums">{SHOP_WORDS.itemShort(item, press.held)}</span>
-      {!uses && <Icon name="shop" size={14} alt={SHOP_WORDS.title} />}
+      <span className="tabular-nums">{words.shop.itemShort(item, press.held)}</span>
+      {!uses && <Icon name="shop" size={14} alt={words.shop.title} />}
     </HudButton>
   );
 };

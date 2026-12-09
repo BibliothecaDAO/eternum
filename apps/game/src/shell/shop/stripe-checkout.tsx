@@ -3,7 +3,7 @@ import type { StripePaymentIntent } from "@realms-world/identity";
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { AppButton, AppFigure, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
-import { FRAGMENTS_PAGE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { CheckoutFailure, type CheckoutStep } from "./checkout-failure";
 import { purchaseSummary, shopRefusalOf, type ShopGameRef, cancelCheckoutLabel } from "./fragment-payment";
@@ -32,7 +32,9 @@ const StripeCheckout = ({ game, fragments, target, publishableKey, onPaid, onCan
   const [attempt, setAttempt] = useState(0);
 
   const { chainId, gameId } = game;
-  const targetKey = target ? (target.kind === "pack" ? `pack:${target.packId}` : "seal") : `fragments:${fragments}`;
+  const targetKey = target
+    ? `${target.kind === "pack" ? `pack:${target.packId}` : "seal"}${target.gift ? ":gift" : ""}`
+    : `fragments:${fragments}`;
   const summary = purchaseSummary(fragments, target);
   const refusal = shopRefusalOf(loadFailure?.error);
 
@@ -84,7 +86,7 @@ const StripeCheckout = ({ game, fragments, target, publishableKey, onPaid, onCan
         redirect: "if_required",
       });
       if (result.error) {
-        setDecline(result.error.message ?? FRAGMENTS_PAGE_WORDS.stripeUnavailable);
+        setDecline(result.error.message ?? words.fragmentsPage.stripeUnavailable);
         setSubmitting(false);
         return;
       }
@@ -100,19 +102,19 @@ const StripeCheckout = ({ game, fragments, target, publishableKey, onPaid, onCan
         at: Date.now(),
       });
     } catch (caught) {
-      setDecline(caught instanceof Error ? caught.message : FRAGMENTS_PAGE_WORDS.stripeUnavailable);
+      setDecline(caught instanceof Error ? caught.message : words.fragmentsPage.stripeUnavailable);
       setSubmitting(false);
     }
   };
 
   return (
-    <AppPanel icon={summary.icon} title={FRAGMENTS_PAGE_WORDS.stripeHeading}>
+    <AppPanel icon={summary.icon} title={words.fragmentsPage.stripeHeading}>
       <form className="flex flex-col gap-3" data-stripe-checkout onSubmit={(event) => void submit(event)}>
-        <AppFigure tone="gold" value={FRAGMENTS_PAGE_WORDS.price(summary.cents)} label={summary.label} />
-        {!ready && loadFailure === null && <AppNotice line={FRAGMENTS_PAGE_WORDS.stripeLoading} />}
+        <AppFigure tone="gold" value={words.fragmentsPage.price(summary.cents)} label={summary.label} />
+        {!ready && loadFailure === null && <AppNotice line={words.fragmentsPage.stripeLoading} />}
         <div ref={mountRef} className="shop-stripe-element" data-stripe-element />
         {decline && <AppNotice tone="bad" line={decline} />}
-        {refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />}
+        {refusal && <AppNotice tone="warn" line={words.fragmentsPage.refused[refusal]} />}
         {loadFailure && !refusal && (
           <CheckoutFailure
             step={loadFailure.step}
@@ -127,9 +129,9 @@ const StripeCheckout = ({ game, fragments, target, publishableKey, onPaid, onCan
             type="submit"
             icon={summary.icon}
             disabled={!ready || submitting}
-            busy={submitting ? FRAGMENTS_PAGE_WORDS.stripeProcessing : undefined}
+            busy={submitting ? words.fragmentsPage.stripeProcessing : undefined}
           >
-            {FRAGMENTS_PAGE_WORDS.pay(summary.cents)}
+            {words.fragmentsPage.pay(summary.cents)}
           </AppButton>
           <AppButton kind="quiet" onClick={onCancel}>
             {cancelCheckoutLabel(target)}

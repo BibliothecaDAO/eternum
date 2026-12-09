@@ -8,7 +8,7 @@ import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
 import { AppButton } from "@/ui/design-system/kit/app-elements";
 import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
-import { HOME_STEP_WORDS, REALM_SIDE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { aspectOfOrder, type AspectOffer } from "./aspect-picker";
 
@@ -52,8 +52,8 @@ export const RealmSideWarning = ({
       </div>
       <h2 className="realm-side__title">
         {side.kind === "kept"
-          ? REALM_SIDE_WORDS.kept(aspect, realms)
-          : REALM_SIDE_WORDS.invited(side.offer.sender, aspect, realms)}
+          ? words.realmSide.kept(aspect, realms)
+          : words.realmSide.invited(side.offer.sender, aspect, realms)}
       </h2>
       <div className="realm-side__card">
         <OrderEmblem order={realm.order} size={44} />
@@ -63,24 +63,24 @@ export const RealmSideWarning = ({
           </span>
           {questBonus !== null && settledRealmBonus(questBonus, realmId) > 0 && (
             <span className="realm-side__note">
-              {HOME_STEP_WORDS.questBonus(settledRealmBonus(questBonus, realmId))}
+              {words.homeStep.questBonus(settledRealmBonus(questBonus, realmId))}
             </span>
           )}
         </span>
         <AspectMark aspect={realmAspect} size={32} decorative />
       </div>
       <AppButton kind="primary" size="lg" icon="realm" step className="w-full" onClick={onPlayRealm}>
-        {REALM_SIDE_WORDS.playRealm}
+        {words.realmSide.playRealm}
       </AppButton>
       <p className="realm-side__note">
         {side.kind === "kept"
-          ? REALM_SIDE_WORDS.keeps
-          : `${REALM_SIDE_WORDS.keeps} ${REALM_SIDE_WORDS.apart(side.offer.sender)}`}
+          ? words.realmSide.keeps
+          : `${words.realmSide.keeps} ${words.realmSide.apart(side.offer.sender)}`}
       </p>
       <AppButton kind="secondary" size="lg" className="w-full" onClick={onJoinFree}>
-        {HOME_STEP_WORDS.playFreeTab}
+        {words.homeStep.playFreeTab}
       </AppButton>
-      <p className="realm-side__note">{REALM_SIDE_WORDS.loses}</p>
+      <p className="realm-side__note">{words.realmSide.loses}</p>
     </section>
   );
 };

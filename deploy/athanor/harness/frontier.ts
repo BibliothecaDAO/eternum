@@ -4,7 +4,7 @@ import { safeInteger } from "../../../packages/core/src/utils/safe-integer";
 import { entityHomeNamespace } from "@bibliothecadao/eternum/expeditions";
 import { attachAcceptedBlocks } from "./gas-collector";
 import { setTimeout as sleep } from "node:timers/promises";
-import { fetchHeraldGameHistory } from "@bibliothecadao/eternum/game-client";
+import { heraldGameHistoryPages } from "@bibliothecadao/eternum/game-client";
 import {
   ArmyActionManager,
   canPayTroopRaise,
@@ -292,13 +292,11 @@ export async function resolveFrontierSiteCapture(
   if (!transactionHash || confirmedBlock === null)
     throw new Error("Off-scope capture requires a confirmed transaction");
   // Current facts stay in the native store; the receipt's immutable story answers a historical outcome after scope loss.
-  for (let offset = 0; ; ) {
-    const page = await fetchHeraldGameHistory(client.shard, client.gameId, {
-      model: "StoryEvent",
-      entityId: siteId,
-      limit: 500,
-      offset,
-    });
+  for await (const page of heraldGameHistoryPages(client.shard, client.gameId, {
+    model: "StoryEvent",
+    entityId: siteId,
+    limit: 500,
+  })) {
     if (page.complete_through_block === null || page.complete_through_block < confirmedBlock)
       throw new Error(`Capture history is incomplete for site ${siteId}`);
     for (const event of page.items) {
@@ -308,10 +306,8 @@ export async function resolveFrontierSiteCapture(
       if (capture) return BigInt(String(capture.new_owner)) === BigInt(owner);
       if (story.SitePayout) return BigInt(String(event.value.owner)) === BigInt(owner);
     }
-    offset += page.items.length;
-    if (offset >= page.total) return false;
-    if (!page.items.length) throw new Error("Capture history ended before its declared total");
   }
+  return false;
 }
 
 /**
@@ -477,13 +473,11 @@ export function frontierPlayerFacts(player: Player) {
 /** A ruin's chest pays at its clear, as the LORDS reward of the ruin's SitePayout story. */
 async function readRuinChestHistory(client: GameClient, confirmedBlock: number) {
   const chests: Array<{ player: bigint; epoch: number; lords: number }> = [];
-  for (let offset = 0; ; ) {
-    const page = await fetchHeraldGameHistory(client.shard, client.gameId, {
-      model: "StoryEvent",
-      story: "SitePayout",
-      limit: 500,
-      offset,
-    });
+  for await (const page of heraldGameHistoryPages(client.shard, client.gameId, {
+    model: "StoryEvent",
+    story: "SitePayout",
+    limit: 500,
+  })) {
     if (page.complete_through_block === null || page.complete_through_block < confirmedBlock)
       throw new Error("Site history has not reached the final confirmed action");
     for (const event of page.items) {
@@ -498,10 +492,8 @@ async function readRuinChestHistory(client: GameClient, confirmedBlock: number) 
         lords: Number(BigInt(reward.amount) / precision),
       });
     }
-    offset += page.items.length;
-    if (offset >= page.total) return chests;
-    if (page.items.length === 0) throw new Error("Site history ended before its declared total");
   }
+  return chests;
 }
 
 /** Settles every bot before the workload, a few at a time; a founding that fails stops the run. */

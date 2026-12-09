@@ -1,6 +1,6 @@
 import { etherealSurfaceAt } from "../terrain/ethereal-depths";
 import type { EtherealSurface } from "../terrain/ethereal-depths";
-import { ORDER_BUSY, rankedText } from "@/ui/design-system/kit/words";
+import { words, rankedText } from "@/ui/design-system/kit/words";
 import { veilIsNear, type endgameFrame } from "../effects/endgame/sequence";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { resolveExplorerTroops } from "@bibliothecadao/eternum/troop-stamina";
@@ -284,6 +284,7 @@ import {
   readDeployOnMap,
 } from "./worldmap-deploy-request";
 import { cameraHexOf, type CameraNavigation } from "./worldmap-camera-target";
+import { onKeyboardOpened } from "@/hooks/use-keyboard-inset";
 import { offerSelectedArmyOrdersAtOutcome, sendSelectedArmyTravel } from "./worldmap-army-order-selection";
 import { dropNextOrder, queueNextOrder, takeNextOrder } from "./worldmap-next-order";
 import { whenEntryDestinationSettled } from "@/game-entry/entry-destination";
@@ -512,8 +513,6 @@ const ENTRY_MODELS_WAIT_MS = 10_000;
 const EXPLORE_PREWARM_STEP_GAP_MS = 200;
 /** A tile the selected army's routes never reached: out of reach, as the planner says of a target beyond its step. */
 const BEYOND_REACH: OrderRefusal = { reason: "too-far" };
-/** What a refused order says when its error names no reason. */
-const ORDER_NOT_SENT = "The order was not sent.";
 const SHORTCUT_NAVIGATION_DURATION_SECONDS = 0;
 const WORLDMAP_CHUNK_PHASE_TIMEOUT_MS = 12_000;
 // Give an exact preparation that is already finishing one render opportunity
@@ -838,6 +837,7 @@ export default class WorldmapScene extends WarpTravel {
     const tile = readOrderRequest(event);
     if (tile) this.actAtHex(tile);
   };
+  private keyboardOpenedOff: (() => void) | null = null;
   private deployOnMapHandler = (event: Event) => {
     if (this.sceneManager.getCurrentScene() !== SceneName.WorldMap || !this.isFrontierHud()) return;
     this.showDeployOrder(readDeployOnMap(event));
@@ -1626,7 +1626,7 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   private initializeWorldmapInteractionRuntime(): void {
-    this.selectedHexManager = new SelectedHexManager(this.scene, this.getTerrainSurface());
+    this.selectedHexManager = new SelectedHexManager(this.scene, this.getTerrainSurface(), this.getGroundLights());
     this.orderTargetRing = new HoverHexManager(this.scene, this.getTerrainSurface());
     this.ownershipRings = new OwnershipRingLayer(this.scene, this.getTerrainSurface());
     this.interactionAdapter = createWorldmapInteractionAdapter({
@@ -1665,6 +1665,7 @@ export default class WorldmapScene extends WarpTravel {
     window.addEventListener(LAYER_VIEW_REQUEST_EVENT, this.layerViewRequestHandler);
     window.addEventListener(ORDER_REQUEST_EVENT, this.orderRequestHandler);
     window.addEventListener(DEPLOY_ON_MAP_EVENT, this.deployOnMapHandler);
+    this.keyboardOpenedOff = onKeyboardOpened(() => this.frameDeployOverKeyboard());
     this.controls.addEventListener("change", this.handleWorldmapControlsChange);
     window.addEventListener("resize", this.handleTerrainViewportResize);
     publishCameraView(this.controls.target, this.getCurrentCameraDistance());
@@ -1685,7 +1686,7 @@ export default class WorldmapScene extends WarpTravel {
     this.shortcutManager.registerShortcut({
       id: "cycle-armies",
       key: "Tab",
-      description: "Cycle through armies",
+      description: words.hud.cycleArmies,
       sceneRestriction: SceneName.WorldMap,
       condition: () => {
         if (shouldCycleStructuresForTab()) {
@@ -1706,7 +1707,7 @@ export default class WorldmapScene extends WarpTravel {
       id: "cycle-structures",
       key: "Tab",
       modifiers: { shift: true },
-      description: "Cycle through structures",
+      description: words.hud.cycleStructures,
       sceneRestriction: SceneName.WorldMap,
       condition: () => this.playerStructures.length > 0,
       action: () => this.selectNextStructure(),
@@ -1715,7 +1716,7 @@ export default class WorldmapScene extends WarpTravel {
     this.shortcutManager.registerShortcut({
       id: "toggle-view",
       key: "v",
-      description: "Toggle between world and local view",
+      description: words.hud.toggleView,
       sceneRestriction: SceneName.WorldMap,
       action: () => toggleMapHexView(),
     });
@@ -1723,7 +1724,7 @@ export default class WorldmapScene extends WarpTravel {
     this.shortcutManager.registerShortcut({
       id: "escape-handler",
       key: "Escape",
-      description: "Back out one step",
+      description: words.hud.backOut,
       sceneRestriction: SceneName.WorldMap,
       action: () => this.backOutOneStep(),
     });
@@ -3011,7 +3012,7 @@ export default class WorldmapScene extends WarpTravel {
     }
     if (!actionPaths.has(ActionPaths.posKey(nextOrder.hex, true))) {
       dropNextOrder("out-of-reach", entityId);
-      toast.info("This order is out of reach now");
+      toast.info(words.orderOutOfReach);
       return;
     }
     const hex = takeNextOrder(entityId);
@@ -3020,7 +3021,7 @@ export default class WorldmapScene extends WarpTravel {
 
   private onArmyMovement(actionPath: ActionPath[], selectedEntityId: ID) {
     if (actionPath.length > 0 && this.hasOrderInFlight(selectedEntityId)) {
-      toast.info(ORDER_BUSY);
+      toast.info(words.orderBusy);
       this.state.updateEntityActionHoveredHex(null);
       this.clearMovementActionOptionsForSelectedArmy(selectedEntityId);
       return;
@@ -3121,8 +3122,8 @@ export default class WorldmapScene extends WarpTravel {
           if (exploreLatencyActionId) recordClientActionFailed(exploreLatencyActionId, error);
           this.pendingExploreLatencyActions.delete(selectedEntityId);
           this.disposePendingMovementVisualLifecycle(selectedEntityId);
-          toast.failed(error, ORDER_NOT_SENT);
-          this.pointerOrderTip.sayRefusal(order.to, extractReadableErrorMessage(error, ORDER_NOT_SENT));
+          toast.failed(error, words.orderNotSent);
+          this.pointerOrderTip.sayRefusal(order.to, extractReadableErrorMessage(error, words.orderNotSent));
         },
       });
       return;
@@ -3405,6 +3406,16 @@ export default class WorldmapScene extends WarpTravel {
    * click to deploy an army stop centering the camera on the realm"). Closed, a selection the map made for the sheet
    * goes with it.
    */
+  private frameDeployOverKeyboard(): void {
+    if (this.sceneManager.getCurrentScene() !== SceneName.WorldMap) return;
+    const order = this.deployShown?.order;
+    const tile = order ? this.deployTileOf(order.structureId) : null;
+    if (!tile) return;
+    requestAnimationFrame(() =>
+      this.frameOnOpenMap([Position.fromNormalized({ x: tile.col, y: tile.row })], "keyboard"),
+    );
+  }
+
   private showDeployOrder(order: DeployOnMap): void {
     const shown = this.deployShown;
     if (!order) {
@@ -7509,6 +7520,8 @@ export default class WorldmapScene extends WarpTravel {
     window.removeEventListener(LAYER_VIEW_REQUEST_EVENT, this.layerViewRequestHandler);
     window.removeEventListener(ORDER_REQUEST_EVENT, this.orderRequestHandler);
     window.removeEventListener(DEPLOY_ON_MAP_EVENT, this.deployOnMapHandler);
+    this.keyboardOpenedOff?.();
+    this.keyboardOpenedOff = null;
     this.clearCache();
 
     this.hoverLabelManager.dispose();

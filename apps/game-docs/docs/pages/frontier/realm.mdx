@@ -23,8 +23,8 @@ A new realm starts with {FRONTIER.realm.troops} {FRONTIER.troops.knight} waiting
 
 Upgrade your castle for {FRONTIER.realm.castleLabor[0]}, {FRONTIER.realm.castleLabor[1]}, then
 {FRONTIER.realm.castleLabor[2]} labor. Each level's labor store holds the full price of the next upgrade. Raising your
-castle opens another ring of plots, adds an army slot, raises the max troops per deploy, raises castle labor, and
-expands storage.
+castle opens another ring of plots, adds an army slot, and raises the max troops per deploy. Every level up to
+{FRONTIER.realm.catchUpLevel} makes castle labor and stores wheat and labor as that level does.
 
 | Castle level                     | Plots                     | Armies in the field        | Troops per deploy              | Castle labor/h                       | Wheat stored                | Labor stored                     | Labor with Storeroom                      |
 | -------------------------------- | ------------------------- | -------------------------- | ------------------------------ | ------------------------------------ | --------------------------- | -------------------------------- | ----------------------------------------- |
@@ -83,9 +83,9 @@ lore** unlocks at **{FRONTIER.research.lore[1].opensAt}**, and **Spire lore** un
 
 ## Daily quests
 
-Complete today's quest, then press **Collect** to receive {FRONTIER.quest.labor} labor and {FRONTIER.quest.essence}
-Essence at {FRONTIER.realm.castleLevelInline[0]}, multiplying by {FRONTIER.quest.levelStep} at each higher castle level.
-A home settled on a **Realm NFT** boosts quest labor and Essence by {FRONTIER.quest.realmBonusExtra}; a home settled on
-a **Wonder Realm NFT**, the **Ancient Seal**, or an active **Welcome Pack** boosts both by {FRONTIER.quest.bonusExtra}
-(the highest applies). The **Ancient Seal** also adds +{FRONTIER.quest.sealDailyFragments} Fragments per daily quest.
-See [Daily quests](/frontier/quests) for all {FRONTIER.quest.count} quests and rewards.
+Complete today's quest, then press **Collect** to receive {FRONTIER.quest.catchUpPay} at every castle level up to
+{FRONTIER.realm.catchUpLevel}. A home settled on a **Realm NFT** boosts quest labor and Essence by
+{FRONTIER.quest.realmBonusExtra}; a home settled on a **Wonder Realm NFT**, the **Ancient Seal**, or an active **Welcome
+Pack** boosts both by {FRONTIER.quest.bonusExtra} (the highest applies). The **Ancient Seal** also adds
++{FRONTIER.quest.sealDailyFragments} Fragments per daily quest. See [Daily quests](/frontier/quests) for all
+{FRONTIER.quest.count} quests and rewards.

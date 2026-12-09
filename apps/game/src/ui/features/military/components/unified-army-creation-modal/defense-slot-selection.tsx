@@ -1,6 +1,12 @@
 import { ResourceIcon } from "@/ui/design-system/molecules/resource-icon";
-import { getTroopResourceId } from "@bibliothecadao/eternum";
-import { DISPLAYED_SLOT_NUMBER_MAP, TroopTier, formatExact, guardSlotName, GuardSlot } from "@bibliothecadao/types";
+import {
+  DISPLAYED_SLOT_NUMBER_MAP,
+  TroopTier,
+  formatExact,
+  guardSlotName,
+  GuardSlot,
+  getTroopResourceId,
+} from "@bibliothecadao/types";
 import clsx from "clsx";
 
 import { useMemo } from "react";
@@ -10,6 +16,7 @@ import { GuardStaminaBar } from "../guard-stamina-bar";
 import { HudNotice } from "@/ui/design-system/kit/hud-elements";
 import type { GuardSummary, SelectedTroopCombo } from "./types";
 import { TierChip } from "../../utils/tier-chip";
+import { words } from "@/ui/design-system/kit/words";
 
 interface DefenseSlotSelectionProps {
   guardSlot: number;
@@ -117,7 +124,9 @@ export const DefenseSlotSelection = ({
                 ) : cooldownSeconds > 0 ? (
                   <GuardCooldownBadge seconds={cooldownSeconds} />
                 ) : (
-                  <div className={clsx("text-hud-label", isSelected ? "text-hud-accent" : "text-hud-muted")}>Empty</div>
+                  <div className={clsx("text-hud-label", isSelected ? "text-hud-accent" : "text-hud-muted")}>
+                    {words.slotEmpty}
+                  </div>
                 )}
               </div>
             </button>
@@ -125,7 +134,9 @@ export const DefenseSlotSelection = ({
         })}
       </div>
       {sortedSlots.length === 0 && (
-        <div className="mt-1 text-hud-label text-center text-hud-muted uppercase">Upgrade to unlock slots</div>
+        <div className="mt-1 text-hud-label text-center text-hud-muted uppercase">
+          {words.armyCreation.upgradeToUnlock}
+        </div>
       )}
       {defenseSlotInfoMessage && (
         <div className="mt-1">

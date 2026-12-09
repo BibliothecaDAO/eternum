@@ -70,14 +70,15 @@
   font-size: var(--hud-text-badge);
   font-style: normal;
 }
-.today-sheet__quest[data-collected] {
-  border-color: color-mix(in srgb, var(--hud-good) 60%, transparent);
+.today-sheet__quest:not([data-standing="running"]) {
+  border-color: color-mix(in srgb, var(--standing) 70%, transparent);
+  background: color-mix(in srgb, var(--standing) 14%, var(--hud-well));
 }
 .today-sheet__quest[data-week-day="today"] {
   border-color: var(--hud-selected);
   box-shadow: 0 0 0 1px var(--hud-selected);
 }
-.today-sheet__quest:is([data-collected], [data-week-day="today"]) img {
+.today-sheet__quest:is(:not([data-standing="running"]), [data-week-day="today"]) img {
   opacity: 1;
 }
 [data-hud-form="tablet"] .today-sheet:has(.today-sheet__weekly) {

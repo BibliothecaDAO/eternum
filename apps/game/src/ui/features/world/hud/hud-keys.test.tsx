@@ -26,6 +26,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { getShortcutManager } from "@/utils/shortcuts/centralized-shortcut-manager";
 import { useHudKeys } from "./hud-keys";
 import { idleArmiesRefusal, idleArmyIds, nextIdleArmy } from "./idle-armies";
+import { words } from "@/ui/design-system/kit/words";
 
 /** The HUD's keys, with the idle armies as the hook reads them in the view given. */
 const Keys = ({ idle = [], onWorldMap = true }: { idle?: number[]; onWorldMap?: boolean }) => {
@@ -120,7 +121,7 @@ describe("the desktop HUD's keys", () => {
       getShortcutManager()
         .getShortcuts()
         .find(({ key }) => key === "i")?.description,
-    ).toBe("Select the next idle army");
+    ).toBe(words.hud.nextIdleArmy);
   });
 
   it("selects no army from the realm view: I passes", () => {

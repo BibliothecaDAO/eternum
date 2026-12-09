@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   formatAmount,
+  formatFullAmount,
   formatDollars,
   formatGain,
   formatCharge,
@@ -28,14 +29,13 @@ import {
   typedNumberText,
 } from "./amount";
 import { formatCount } from "./count";
+import { sharedWords } from "./table";
 import { ageLine } from "./modes";
 import {
   asRanked,
   buildingName,
-  FRONTIER_TROOP_NAMES,
   frontierTroopName,
   guardSlotName,
-  LAYER_NAMES,
   rankedText,
   rankName,
   resourceName,
@@ -45,8 +45,15 @@ import {
   troopName,
   troopPlural,
 } from "./nouns";
-import { TROOP_TIERS, TROOP_TYPES, TroopType, troopTierIndex } from "../types/common";
-import { BuildingType, BuildingTypeToString } from "../constants/structures";
+import {
+  getTroopResourceId,
+  TROOP_TIERS,
+  TROOP_TYPES,
+  troopOfResource,
+  TroopType,
+  troopTierIndex,
+} from "../types/common";
+import { BuildingType } from "../constants/structures";
 import {
   formatAgo,
   formatClockTime,
@@ -66,6 +73,16 @@ describe("numbers", () => {
     expect(formatAmount(-0.4)).toBe("-<1");
     expect(formatAmount(0)).toBe("0");
     expect(formatAmount(1.4)).toBe("1");
+  });
+
+  it("writes a full amount exact at any size, under a unit as <1 and unknown as a dash", () => {
+    expect(formatFullAmount(12_000)).toBe("12,000");
+    expect(formatFullAmount(1_250_000)).toBe("1,250,000");
+    expect(formatFullAmount(8_000)).toBe("8,000");
+    expect(formatFullAmount(0.4)).toBe("<1");
+    expect(formatFullAmount(-0.4)).toBe("-<1");
+    expect(formatFullAmount(0)).toBe("0");
+    expect(formatFullAmount(undefined)).toBe("—");
   });
 
   it("writes a gain signed, and one under a unit as under 1, never as +<1 or nothing", () => {
@@ -101,6 +118,9 @@ describe("numbers", () => {
     expect(formatShort(1_000, { signed: true })).toBe("+1K");
     expect(formatShort(1_000)).toBe("1K");
     expect(formatShort(13_940)).toBe("13.9K");
+    expect(formatShort(108_400)).toBe("108K");
+    expect(formatShort(142_800, { signed: true })).toBe("+143K");
+    expect(formatShort(1_234_567)).toBe("1.2M");
     expect(formatShort(999)).toBe("999");
     expect(formatShort(12, { signed: true })).toBe("+12");
     expect(formatShort(0.4, { signed: true })).toBe("under 1");
@@ -197,12 +217,25 @@ describe("numbers", () => {
   });
 
   it("counts a noun in its right number, through the one plural rule", () => {
-    expect(formatCount(1, "field army slot")).toBe("1 field army slot");
-    expect(formatCount(0, "field army slot")).toBe("0 field army slots");
-    expect(formatCount(3, "army", "armies")).toBe("3 armies");
-    expect(formatCount(12_500, "relic")).toBe("12,500 relics");
-    expect(formatCount(1, "slot is", "slots are")).toBe("1 slot is");
-    expect(formatCount(2, "slot is", "slots are")).toBe("2 slots are");
+    const slot = { one: "field army slot", other: "field army slots" };
+    const slotIs = { one: "slot is", other: "slots are" };
+    expect(formatCount(1, slot)).toBe("1 field army slot");
+    expect(formatCount(0, slot)).toBe("0 field army slots");
+    expect(formatCount(3, { one: "army", other: "armies" })).toBe("3 armies");
+    expect(formatCount(12_500, { one: "relic", other: "relics" })).toBe("12,500 relics");
+    expect(formatCount(1, slotIs)).toBe("1 slot is");
+    expect(formatCount(2, slotIs)).toBe("2 slots are");
+  });
+
+  it("picks a noun's form by its locale's plural rule, so a language with more forms than two is a row of forms", () => {
+    const army = { one: "armia", few: "armie", many: "armii", other: "armii" };
+    expect([1, 2, 5, 22].map((count) => formatCount(count, army, "pl"))).toEqual([
+      "1 armia",
+      "2 armie",
+      "5 armii",
+      "22 armie",
+    ]);
+    expect(formatCount(2, { one: "army", other: "armies" }, "pl")).toBe("2 armies");
   });
 });
 
@@ -293,27 +326,36 @@ describe("nouns", () => {
     expect(resourceName(9_999, false)).toBe("—");
   });
 
-  it("names Frontier's troops by Frontier's names alone, one or many: never a Paladin, never a tier", () => {
+  it("names Frontier's troops by Frontier's names alone, one or other: never a Paladin, never a tier", () => {
     for (const troop of TROOP_TYPES) {
-      const words = FRONTIER_TROOP_NAMES[troop];
-      expect(troopName(troop, "T3", true)).toBe(words.many);
+      const words = sharedWords.frontierTroopNames[troop];
+      expect(troopName(troop, "T3", true)).toBe(words.other);
       expect(frontierTroopName(troop, 1)).toBe(words.one);
-      expect(frontierTroopName(troop, 2)).toBe(words.many);
-      expect(frontierTroopName(troop)).toBe(words.many);
+      expect(frontierTroopName(troop, 2)).toBe(words.other);
+      expect(frontierTroopName(troop)).toBe(words.other);
     }
     const frontierNames = resources.map(({ id }) => resourceName(id, true));
     expect(frontierNames.filter((name) => /Paladin|\bT[123]\b|Tier/.test(name))).toEqual([]);
-    expect(resourceName(ResourcesIds.Paladin, true)).toBe(FRONTIER_TROOP_NAMES[TroopType.Paladin].many);
+    expect(resourceName(ResourcesIds.Paladin, true)).toBe(sharedWords.frontierTroopNames[TroopType.Paladin].other);
     expect(resourceName(ResourcesIds.Wheat, true)).toBe(resourceName(ResourcesIds.Wheat, false));
     expect(troopName(TroopType.Paladin, "T2", false)).toBe(`${TroopType.Paladin} T2`);
   });
 
+  it("finds each troop's resource and each troop resource's troop in one table, and no troop in another resource", () => {
+    for (const troopType of TROOP_TYPES)
+      for (const troopTier of TROOP_TIERS)
+        expect(troopOfResource(getTroopResourceId(troopType, troopTier))).toEqual({ troopType, troopTier });
+    expect(getTroopResourceId(TroopType.Knight, "T2")).toBe(ResourcesIds.KnightT2);
+    expect(troopOfResource(ResourcesIds.Wood)).toBeNull();
+    expect(resourceName(ResourcesIds.ArcherT3, false)).toBe(troopName(TroopType.Archer, "T3", false));
+  });
+
   it("writes a quest's objective by its verb and many of its unit, and its line one or many by the target", () => {
     for (const quest of questCatalog) {
-      expect(questObjective(quest)).toBe([quest.verb, quest.unit.many].join(" "));
+      expect(questObjective(quest)).toBe([quest.verb, quest.unit.other].join(" "));
       expect(questLine(quest, 1)).toBe([quest.verb, "1", quest.unit.one].join(" "));
-      expect(questLine(quest, 2_500)).toBe([quest.verb, "2,500", quest.unit.many].join(" "));
-      expect(quest.unit.one).not.toBe(quest.unit.many);
+      expect(questLine(quest, 2_500)).toBe([quest.verb, "2,500", quest.unit.other].join(" "));
+      expect(quest.unit.one).not.toBe(quest.unit.other);
     }
   });
 
@@ -329,7 +371,7 @@ describe("nouns", () => {
     expect(buildingName(BuildingType.ResourceKnightT1, true)).toBe("Barracks");
     expect(buildingName(BuildingType.ResourceKnightT1, false)).toBe("Knight T1");
     for (const type of [BuildingType.RationsDepot, BuildingType.ConscriptionCamp])
-      expect(buildingName(type, true)).toBe(BuildingTypeToString[type]);
+      expect(buildingName(type, true)).toBe(sharedWords.buildingNames[type]);
     expect(buildingName(BuildingType.ResourceArcherT1, true)).toBe("Range");
     expect([true, false].map((frontier) => buildingName(BuildingType.WorkersHut, frontier))).toEqual([
       "Workers Hut",
@@ -392,7 +434,7 @@ describe("the voice rules", () => {
       "Ethereal reach III",
     ])
       expect(refused(words)).toEqual({ words, refused: true });
-    for (const words of [...LAYER_NAMES, "Ethereal Layer", "Map depth", "deepest depth", "depth-1"])
+    for (const words of [...sharedWords.layerNames, "Ethereal Layer", "Map depth", "deepest depth", "depth-1"])
       expect(refused(words)).toEqual({ words, refused: false });
   });
 

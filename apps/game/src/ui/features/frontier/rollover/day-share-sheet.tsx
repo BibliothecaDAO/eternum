@@ -16,7 +16,7 @@ import { useShareLink, useShareTally } from "@/shell/share/own-shares";
 import { usePreparedCard } from "@/shell/share/prepared-card";
 import { shareHint, StepNumber, useShareSteps } from "@/shell/share/share-steps";
 import { HudButton, HudIconButton, HudModalLayer, HudNotice } from "@/ui/design-system/kit/hud-elements";
-import { CLOSE, DAY_SHARE_WORDS, SHARE_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { CARD_CUTS, canShareCardFile, cardJpeg, type CardCut } from "@/utils/card-image";
 
 import type { usePlayerDay } from "../log/player-day";
@@ -51,7 +51,7 @@ export const DayShareSheet = ({ shared, onClose }: { shared: SharedDay; onClose:
   const drawnFrom = [JSON.stringify(shared), names];
   const publish = useCardPublication(link, cut === "wide" ? card : wideOutOfSight, drawnFrom, drawn);
   const line = dayPostText({ ...shared, game: ageOf("frontier").name });
-  const fileName = DAY_SHARE_WORDS.fileName(shared.day);
+  const fileName = words.dayShare.fileName(shared.day);
   const steps = useShareSteps({
     card,
     size,
@@ -66,11 +66,11 @@ export const DayShareSheet = ({ shared, onClose }: { shared: SharedDay; onClose:
   });
   return (
     <HudModalLayer onClose={onClose}>
-      <section role="dialog" aria-modal="true" aria-label={DAY_SHARE_WORDS.share} className="day-share">
+      <section role="dialog" aria-modal="true" aria-label={words.dayShare.share} className="day-share">
         <div className="day-share__layout">
           <header className="day-share__head">
-            <h1 className="text-hud-display">{DAY_SHARE_WORDS.share}</h1>
-            <HudIconButton icon="close" label={CLOSE} kind="quiet" onClick={onClose} />
+            <h1 className="text-hud-display">{words.dayShare.share}</h1>
+            <HudIconButton icon="close" label={words.close} kind="quiet" onClick={onClose} />
           </header>
           <div
             ref={frame}
@@ -118,9 +118,9 @@ export const DayShareSheet = ({ shared, onClose }: { shared: SharedDay; onClose:
                 onClick={steps.post}
               >
                 <StepNumber number={2} />
-                {SHARE_WORDS.post}
+                {words.share.post}
               </HudButton>
-              {steps.failed && <HudNotice tone="bad" line={SHARE_WORDS.failed} />}
+              {steps.failed && <HudNotice tone="bad" line={words.share.failed} />}
             </span>
           </footer>
         </div>
@@ -209,7 +209,7 @@ const ShareTally = () => {
   if (!tally || tally.visits === 0) return null;
   return (
     <p className="day-share__tally text-hud-label text-hud-gold">
-      {DAY_SHARE_WORDS.brought(formatShort(tally.visits), formatShort(tally.joined))}
+      {words.dayShare.brought(formatShort(tally.visits), formatShort(tally.joined))}
     </p>
   );
 };

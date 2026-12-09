@@ -1,11 +1,11 @@
-import { formatExact, UNKNOWN } from "@bibliothecadao/types";
+import { sharedWords, formatExact } from "@bibliothecadao/types";
 import type { HeraldFrontierLeaderboard } from "@bibliothecadao/eternum/game-sync";
 
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { Icon } from "@/ui/design-system/icon";
 import { HudPlaceMedal } from "@/ui/design-system/kit/hud-elements";
 import { PlayerName } from "@/ui/design-system/kit/player-name";
-import { POOL_NOT_PUBLISHED, PRIZE_UNHELD, SEASON_PRIZES } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { boardEntryAspect, type PodiumPlace, seasonPodium } from "@/ui/features/frontier/board/season-pool";
 
 /**
@@ -29,7 +29,7 @@ export const SeasonPodium = ({
   if (podium?.length === 0 || (podium === null && over)) return null;
   const places: PodiumPlace[] = podium ?? [1, 2, 3].map((place) => ({ place, lords: Number.NaN, holder: "open" }));
   return (
-    <ol aria-label={SEASON_PRIZES} className="grid grid-cols-3 items-end gap-2 px-4 py-3">
+    <ol aria-label={words.seasonPrizes} className="grid grid-cols-3 items-end gap-2 px-4 py-3">
       {[places[1], places[0], ...places.slice(2)].map(
         (place) =>
           place && (
@@ -44,7 +44,7 @@ export const SeasonPodium = ({
               <HudPlaceMedal place={place.place} size={place.place === 1 ? 34 : 28} below={`#${place.place}`} />
               <span className="inline-flex items-center gap-1 text-app-strong tabular-nums text-app-gold">
                 <Icon name="lords" size={18} />
-                {Number.isNaN(place.lords) ? UNKNOWN : formatExact(place.lords)}
+                {Number.isNaN(place.lords) ? sharedWords.unknown : formatExact(place.lords)}
               </span>
               {podium !== null && (
                 <span
@@ -54,7 +54,7 @@ export const SeasonPodium = ({
                   )}
                 >
                   {typeof place.holder === "string" ? (
-                    PRIZE_UNHELD[place.holder]
+                    words.prizeUnheld[place.holder]
                   ) : (
                     <PlayerName
                       account={place.holder.address}
@@ -68,7 +68,7 @@ export const SeasonPodium = ({
           ),
       )}
       {podium === null && (
-        <li className="col-span-3 text-center text-app-label text-app-muted">{POOL_NOT_PUBLISHED}</li>
+        <li className="col-span-3 text-center text-app-label text-app-muted">{words.poolNotPublished}</li>
       )}
     </ol>
   );

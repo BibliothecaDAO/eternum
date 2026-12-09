@@ -2,12 +2,12 @@ import "./phone-hud.css";
 
 import { Icon } from "@/ui/design-system/icon";
 import { SheetDock } from "@/ui/design-system/kit/hud-elements";
-import { MENU } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { useLandedValue } from "@/ui/motion/landing-hold";
 import { TickNumber } from "@/ui/motion/tick-number";
 import type { ExpeditionRules } from "@bibliothecadao/eternum";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
-import { formatShort, UNKNOWN } from "@bibliothecadao/types";
+import { sharedWords, formatShort } from "@bibliothecadao/types";
 import type { ReactNode } from "react";
 
 import { FRONTIER_STORES, type StoreKind } from "../stores";
@@ -52,8 +52,15 @@ type TopBarMenu = {
   onOpen: () => void;
 };
 
+type Fragments = {
+  held: number | null;
+  open: boolean;
+  onShop: () => void;
+};
+
 type TopBarViewProps = {
   stocks: Stocks;
+  fragments?: Fragments;
   clock: ReactNode;
   menu?: TopBarMenu;
   quest?: ReactNode;
@@ -66,6 +73,7 @@ type TopBarViewProps = {
 
 export const TopBarView = ({
   stocks,
+  fragments,
   clock,
   menu,
   quest,
@@ -79,6 +87,7 @@ export const TopBarView = ({
     <div className="frontier-phone-top__row">
       <div className="ui-popover frontier-bar pointer-events-auto">
         <StockChips {...stocks} />
+        {fragments && <FragmentsChip {...fragments} />}
         <div className="frontier-bar__day">{clock}</div>
         {menu && <PhoneMenuButton {...menu} />}
       </div>
@@ -103,7 +112,7 @@ export const TopBarView = ({
 const PhoneMenuButton = ({ open = false, dot, onOpen }: TopBarMenu) => (
   <button
     type="button"
-    aria-label={MENU}
+    aria-label={words.menu}
     aria-current={open ? "page" : undefined}
     aria-expanded={open}
     data-hud-menu=""
@@ -111,10 +120,30 @@ const PhoneMenuButton = ({ open = false, dot, onOpen }: TopBarMenu) => (
     className="frontier-menu-btn"
     onClick={onOpen}
   >
-    <Icon name={open ? "close" : "menu"} size={18} loading="eager" decoding="sync" />
+    <Icon name="menu" size={18} loading="eager" decoding="sync" />
     {dot && <span className="frontier-menu-btn__dot" data-dot="" aria-label={dot} />}
   </button>
 );
+
+const FragmentsChip = ({ held, open, onShop }: Fragments) => {
+  const line = held === null ? sharedWords.fragments.other : words.shop.fragments(held);
+  return (
+    <button
+      type="button"
+      aria-label={line}
+      aria-expanded={open}
+      data-tip={line}
+      data-store="fragments"
+      data-hud-part=""
+      className="frontier-fragments-chip"
+      onClick={onShop}
+    >
+      <Icon name="fragment" size={20} />
+      <span className="frontier-stock-chip__value">{held === null ? sharedWords.unknown : formatShort(held)}</span>
+      <span className="frontier-fragments-chip__plus" aria-hidden="true" />
+    </button>
+  );
+};
 
 const TodayUnderBar = ({ card }: { card: ReactNode }) => (
   <div className="frontier-phone-today">
@@ -154,7 +183,7 @@ const StockChip = ({ store }: { store: StoreReading }) => {
         <Icon name={FRONTIER_STORES[store.kind].icon} size={20} />
       </span>
       <span className={`frontier-stock-chip__value ${STORE_TONES[store.tone].text}`}>
-        {shown === undefined ? UNKNOWN : <TickNumber value={shown} format={formatShort} />}
+        {shown === undefined ? sharedWords.unknown : <TickNumber value={shown} format={formatShort} />}
       </span>
     </span>
   );

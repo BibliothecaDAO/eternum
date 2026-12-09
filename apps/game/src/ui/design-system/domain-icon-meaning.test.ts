@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getTroopResourceId, REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
+import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import {
   aspectName,
   aspects,
@@ -11,6 +11,7 @@ import {
   TroopTier,
   TroopType,
   RESOURCE_PRECISION_BIGINT,
+  getTroopResourceId,
 } from "@bibliothecadao/types";
 import { campBeside, SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { nativeStoryVariants } from "../../../../../contracts/l3/world-native/schema/client.gen";

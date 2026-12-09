@@ -44,16 +44,17 @@ it from here.
    on +Z: check it on a capture of the model.
 3. **The player owns the camera and the input.** The camera moves only for a reason `CameraNavigation` names
    (`src/three/scenes/worldmap-camera-target.ts:20`): the map's first view, an address or a link, the minimap, a
-   shortcut key, a HUD control that shows an army, a spire's view switch. A tap or a selection on the map and every
-   order (explore, move, attack, build, deploy, claim) leave the camera where the player put it;
-   `src/three/scenes/worldmap-camera-stays.test.tsx:205` holds it for Frontier's and Blitz's orders. One panel stands at
-   a time: among Frontier's HUD surfaces, the map's selection card and the deploy order, opening one puts the others
-   away (`useOnePanel`, `src/ui/features/frontier/hud/one-panel.ts:37`), and the playtest's `hud-layout` step fails a
-   HUD part drawn over another. A notice over the map stands long enough to read, then goes by itself. An army's loss is
-   one: its notice closes after 3 s, sooner by its × or a new pick on the map
-   (`src/ui/features/frontier/army/army-lost.tsx:12`, `:20`). Pages outside a match, such as Results, are left by their
-   own buttons (`src/shell/season-tab/results-page.tsx:140`). Not yet: Frontier's day turn. A summary that is shown
-   covers the map and takes every press until Continue (`src/ui/features/frontier/rollover/day-end-screen.tsx:36`,
+   shortcut key, a HUD control that shows an army, a spire's view switch, and the on-screen keyboard opening for an
+   order: Deploy's amount typed on a phone frames the order's tile in the map left above the sheet. A tap or a selection
+   on the map and every order (explore, move, attack, build, deploy, claim) leave the camera where the player put it;
+   `src/three/scenes/worldmap-camera-stays.test.tsx` holds it for Frontier's and Blitz's orders and allows the
+   keyboard's framing alone. One panel stands at a time: among Frontier's HUD surfaces, the map's selection card and the
+   deploy order, opening one puts the others away (`useOnePanel`, `src/ui/features/frontier/hud/one-panel.ts:37`), and
+   the playtest's `hud-layout` step fails a HUD part drawn over another. A notice over the map stands long enough to
+   read, then goes by itself. An army's loss is one: its notice closes after 3 s, sooner by its × or a new pick on the
+   map (`src/ui/features/frontier/army/army-lost.tsx:12`, `:20`). Pages outside a match, such as Results, are left by
+   their own buttons (`src/shell/season-tab/results-page.tsx:140`). Not yet: Frontier's day turn. A summary that is
+   shown covers the map and takes every press until Continue (`src/ui/features/frontier/rollover/day-end-screen.tsx:36`,
    `src/hooks/store/use-day-end-store.ts:115`), and the day's turn then brings the camera onto the realm's new site,
    with or without a summary (`src/ui/features/world/components/expeditions/expedition-rollover.tsx:75`). The playtest's
    `lab-day-*` and `lab-season-opens` steps below require both, so a change to it changes the summary's input, its
@@ -225,6 +226,14 @@ on SwiftShader), and releases everything it started. Run it from a stopped clien
   the node refusing the transaction, a JSON-RPC validation failure, without it reaching the node): a tile tapped beside
   the first runs once the first applies (run), a second tap replaces it (replaced), Cancel and Escape drop it, a refused
   first order drops it (refused), and leaving the map drops it (deselect).
+- **An order with no answer.** `--steps order-unanswered` (with `--player`, at `--viewport 390x844`) opens the map,
+  takes the readiest army (deploying one from the dock when no tile beside it offers an order), taps a tile and Enter,
+  then fails its send at the network as a lost connection: the step passes only when the page says the order got no
+  answer within the answer window and 15 s, and records when the client ended the order and when its words showed.
+- **Coming back to an idle tab.** `--steps resume-idle` (a spectator) leaves the tab on the map hidden 15 min (its
+  window minimized), then asleep 15 min (minimized, offline and frozen); each return must hear Herald's heads again
+  within its 60 s watch, the last within 5 s of its end. `--steps resume-idle-player` (with `--player`) does the same
+  and explores after each return; `resume`, `resume-long` and `other-device` are the same returns at other lengths.
 - **The game.** Each step list names its game's mode (Frontier, or Blitz for `--steps blitz-orders`): the newest live
   game of that mode, or `--chain-id`/`--game-id` (refused if it is not a listed game of that mode). Before the first
   step the run asserts the route is in that game, and refuses to send any order elsewhere.
@@ -254,9 +263,9 @@ Every landing plays the lab scenarios listed in `LANDING_SCENARIOS` (`scripts/ru
 flow kind, `build.sh playtest-landing`: `pnpm --dir apps/game playtest:landing` builds and serves the client once, then
 plays each scenario at 1920x1080 and 390x844, each in its own fresh browser by the playtest above, `--width` runs at
 once (default one for every four cores), its evidence and `run.log` in `<run>/<scenario>/<viewport>/` and every verdict
-in `<run>/verdicts.json`. It fails naming each scenario and viewport that failed (128 when every failure only refused
-the machine's load). Scenario names play those alone: `pnpm --dir apps/game playtest:landing lab-oath-slots`. The kind
-runs on every landing, so a proof every landing needs only joins `LANDING_SCENARIOS`.
+in `<run>/verdicts.json`. It fails (exit 1) naming each scenario and viewport that failed. Scenario names play those
+alone: `pnpm --dir apps/game playtest:landing lab-oath-slots`. The kind runs on every landing, so a proof every landing
+needs only joins `LANDING_SCENARIOS`.
 
 Options: `--channel web|play|app-store` (default web: the app the client is played in, launched as that app launches the
 site, `src/runtime/distribution-channel.ts`: `play` opens the run's page with `?channel=play`, `app-store` appends
@@ -459,9 +468,9 @@ Each invocation writes to a new directory, `<root>/<time>-<role>`, and never int
 
 The gate fails (exit 1) on no run played, a failed start or a cancel, a run that did not boot cleanly or threw, a step
 not played or failed, entry or world-interactive over 30 s, browser errors (only the lines naming the one transaction a
-step had refused are kept apart, as `provokedErrors`), a WebGPU fallback without a reason, or a maximum sampled load
-average over 12 (the machine is shared: such a run is not evidence). A blocked step and a page reload during a step are
-warnings, the reload with its cost.
+step had refused are kept apart, as `provokedErrors`), or a WebGPU fallback without a reason. The machine's load does
+not fail a run: it only keeps a loaded run's timings out of the summary's medians. A blocked step and a page reload
+during a step are warnings, the reload with its cost.
 
 The shared Deep is reached through the spire's Deep entry or the map layer menu. Select a field army, then a Deep site:
 its card offers Attack against a beast or a rival Aspect's garrison, or Take for an empty site; to a player of the
@@ -673,16 +682,19 @@ capacity.
 An earned Oath offers three cards, drawn at random from the Oaths the army does not hold, and blocks that army's
 commands until answered. It waits as a shrine on the army's token (after the clear's Victory burst at the fight) and
 opens when the army is picked. Choose a card and Swear it with the gold button; with full slots, choose the held Oath it
-replaces, or Discard the pick for no reward. The open pick cannot be dismissed by Escape, Back or an outside press. Each
-card has one Swap: it replaces that card with an Oath neither held nor shown, for the Fragments its own button shows
-(none in the Deep), and marks only that card New while the others keep their Swap; the head reads Rerolls used once all
-three are spent. An offer swapped under Release 33 reads as spent, with no card marked New. The playtest swaps the first
-card before it chooses. `lab-actions-oath-pick` and `lab-actions-oath-replace` play `/lab/game?scenario=oath-pick` and
-`oath-replace` on desktop and phone, recording the signed choice and resulting held Oath. Each path opens Delete, checks
-the Oath loss warning, cancels to retain the army, then confirms and checks the army and Oath record disappear. The
-freed slot retains its stamina. Native tests cover Shrine uses, persistence, deletion and remustering with an empty Oath
-record; these browser proofs use recorded offers. `lab-oath-decline` checks discarding an offer retains held Oaths and
-grants no stamina.
+replaces, which asks first, naming the Oath lost and the Oath sworn, or Discard the pick for no reward. The open pick
+cannot be dismissed by Escape, Back or an outside press. Each card has one Reroll, its round button: it asks first, with
+the price, then replaces that card with an Oath neither held nor shown, and marks only that card New while the others
+keep theirs. The head shows the price once (an owned Oath Reroll is used before Fragments; none in the Deep) while a
+card can still reroll. The question stands in place of the pick's buttons until its Cancel, or its verb's answer is
+applied. An offer rerolled under Release 33 reads as spent, with no card marked New. The playtest rerolls the first card
+before it chooses. `pnpm --dir apps/game prove:hud <base-url> <out-dir> oath-pick,oath-replace-rerolls` shoots the pick,
+a reroll and a replace with their questions, on a phone and a desktop. `lab-actions-oath-pick` and
+`lab-actions-oath-replace` play `/lab/game?scenario=oath-pick` and `oath-replace` on desktop and phone, recording the
+signed choice and resulting held Oath. Each path opens Delete, checks the Oath loss warning, cancels to retain the army,
+then confirms and checks the army and Oath record disappear. The freed slot retains its stamina. Native tests cover
+Shrine uses, persistence, deletion and remustering with an empty Oath record; these browser proofs use recorded offers.
+`lab-oath-decline` checks discarding an offer retains held Oaths and grants no stamina.
 
 Vitriol changes the Deep's field army loss to its generated rule value. `/lab/game?scenario=oath-vitriol` and
 `lab-oath-vitriol` choose it through the Oath panel, read the reduced field drain, and visit the Deep sites on desktop
@@ -708,3 +720,14 @@ same one in the forecast.
 
 A stronger beast band at a personal depth holds an Oath: its site card shows "Oath" (the Shrine's painting) beside its
 pay, read from the same band rule the contract uses to open a pick on its clear.
+
+The map HUD's stills: `pnpm --dir apps/game prove:hud <base-url> <out-dir> [scenario,...]` (against a running dev
+server) opens `/lab/game?scenario=spire` (a new player's realm) and `scenario=hud-crowded` (six armies, every store past
+100,000, on the first bane day with a World Bane and a Triumph) and `scenario=hud-deploy` (999,999 Knights to deploy),
+each on a Galaxy S22+ at its pixel ratio (384×832 and 384×740), a 360×740 phone and a 1440×900 desktop, writes a still
+of each, judges each as the playtest's `hud-layout` step does and fails when a phone's top-bar store runs into the day
+clock, when the shop has no entry (a phone's Fragments in the top bar, a desktop's Shop place) or a phone has a Shop
+tab, or when hud-crowded lacks its bane or Triumph medallion; on hud-crowded it then shoots Today opened and closed, the
+Shop and the Menu (a desktop's Settings); on a phone's `hud-deploy` it opens Deploy and a 336 px keyboard over its
+amount, and fails when the sheet does not sit on the keyboard, leaves the map less than `keyboard-min-map` above it, or
+cuts the amount short.

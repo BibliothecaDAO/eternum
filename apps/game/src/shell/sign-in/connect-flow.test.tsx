@@ -27,7 +27,7 @@ import { accountAnswers, leaveThePage } from "../standing-prompts-fixture";
 import { ConnectFlow } from "./connect-flow";
 import { APP_WAIT_MS, discordAndroidIntent, discordAppUrl } from "./discord-app";
 import { forgetSocialStart, pendingSocialStart, rememberSocialStart } from "./social-pending";
-import { SIGN_IN_WORDS, WALLET_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { REALMS_MARK } from "@/ui/design-system/icon-meaning";
 
 const NEXT = "/g/0x5245414c4d53/1/map?col=4&row=9&spectate=true";
@@ -168,7 +168,7 @@ describe("Connect", () => {
       const name = ui.query<HTMLInputElement>('input[autocomplete="nickname"]')!;
       expect(name.value).toBe("");
       expect(name.getAttribute("aria-invalid")).toBeNull();
-      expect(ui.window()?.textContent).toContain(SIGN_IN_WORDS.pickName);
+      expect(ui.window()?.textContent).toContain(words.signIn.pickName);
       expect(ui.query<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(true);
 
       await ui.type('input[autocomplete="nickname"]', "Ysolde");
@@ -405,7 +405,7 @@ describe("Your wallet", () => {
     try {
       expect(settings.window()).toBeNull();
       await act(async () => settings.query<HTMLAnchorElement>('[data-testid="needs-wallet"]')!.click());
-      expect(settings.query('[data-payout-wallet="none"]')?.textContent).toContain(WALLET_WORDS.createWallet);
+      expect(settings.query('[data-payout-wallet="none"]')?.textContent).toContain(words.wallet.createWallet);
     } finally {
       await settings.unmount();
     }
@@ -433,7 +433,7 @@ describe("Connect with a provider", () => {
     const left = navigations();
     const asked = await mount("/", NEXT);
     try {
-      await press(asked, SIGN_IN_WORDS.continueWith("google"));
+      await press(asked, words.signIn.continueWith("google"));
       expect(start).toHaveBeenLastCalledWith("google", NEXT);
       expect(left.mock.calls).toEqual([[PROVIDER]]);
     } finally {
@@ -444,7 +444,7 @@ describe("Connect with a provider", () => {
     forgetSocialStart();
     const here = await mount("/season?tab=frontier");
     try {
-      await press(here, SIGN_IN_WORDS.continueWith("discord"));
+      await press(here, words.signIn.continueWith("discord"));
       expect(start).toHaveBeenLastCalledWith("discord", "/season?tab=frontier");
     } finally {
       await here.unmount();
@@ -462,9 +462,9 @@ describe("Connect with a provider", () => {
       .mockResolvedValue(sessionOf({ name: "Ysolde", image: "04" }));
     const ui = await mount("/", NEXT);
     try {
-      await press(ui, SIGN_IN_WORDS.continueWith("twitter"));
+      await press(ui, words.signIn.continueWith("twitter"));
       expect(ui.window()?.getAttribute("aria-label")).toBe("X");
-      expect(ui.container.textContent).toContain(SIGN_IN_WORDS.handoff("twitter"));
+      expect(ui.container.textContent).toContain(words.signIn.handoff("twitter"));
       await ui.type('input[autocomplete="one-time-code"]', "111111");
       await act(async () => {});
       expect(ui.container.textContent).toContain("Wrong code.");
@@ -489,7 +489,7 @@ describe("Connect with a provider", () => {
       .spyOn(identityClient, "claimSocialHandoff")
       .mockResolvedValue(sessionOf({ name: "Ysolde", image: "04" }));
     const before = await mount("/", NEXT);
-    await press(before, SIGN_IN_WORDS.continueWith("apple"));
+    await press(before, words.signIn.continueWith("apple"));
     await before.unmount();
     // A reload: the page and its memory are gone; only what the browser keeps is left.
     useConnectStore.setState({ request: null, nameDismissed: false });
@@ -576,7 +576,7 @@ describe("Connect with a provider", () => {
         expect(providerButtons().map((button) => button.dataset.kind)).toEqual(buttons.map(() => "secondary"));
         expect(view.query('input[type="email"]')).not.toBeNull();
         // Most visitors from a flyer are new: the one sheet says their first sign-in is their sign-up, whichever way in.
-        expect(document.body.textContent).toContain(SIGN_IN_WORDS.firstSignIn);
+        expect(document.body.textContent).toContain(words.signIn.firstSignIn);
       } finally {
         await view.unmount();
       }
@@ -592,8 +592,8 @@ describe("Connect with a provider", () => {
       await view.ask();
       await act(async () => {});
       expect(providerButtons().map((button) => button.textContent)).toEqual([
-        SIGN_IN_WORDS.continueWith("google"),
-        SIGN_IN_WORDS.continueWith("discord"),
+        words.signIn.continueWith("google"),
+        words.signIn.continueWith("discord"),
       ]);
     } finally {
       await view.unmount();
@@ -676,7 +676,7 @@ describe("Connect with Discord on a phone", () => {
       expect(asked.mock.calls).toEqual([["discord", NEXT]]);
       await slow.send(WEB);
       act(() => {
-        button(SIGN_IN_WORDS.continueWith("discord"))!.click();
+        button(words.signIn.continueWith("discord"))!.click();
         // Inside the tap itself: no wait between the press and the app's address.
         expect(opened.mock.calls).toEqual([[discordAppUrl(WEB)]]);
       });
@@ -698,26 +698,26 @@ describe("Connect with Discord on a phone", () => {
       const { ui, opened } = await openOn(userAgent);
       const codeBoxes = () => ui.query('input[autocomplete="one-time-code"]');
       try {
-        await press(SIGN_IN_WORDS.continueWith("discord"));
+        await press(words.signIn.continueWith("discord"));
         expect(opened).toHaveBeenCalledTimes(1);
         expect(ui.window()?.getAttribute("aria-label")).toBe("Connect");
         expect(codeBoxes()).toBeNull();
         // Discord's button waits with the kit's spinner while the app comes up.
-        expect(button(SIGN_IN_WORDS.continueWith("discord"))).toBeUndefined();
+        expect(button(words.signIn.continueWith("discord"))).toBeUndefined();
         expect(button("Opening Discord…")?.disabled).toBe(true);
         expect(button("Opening Discord…")?.getAttribute("aria-busy")).toBe("true");
         expect(button("Opening Discord…")?.querySelector(".ui-spinner")).not.toBeNull();
-        expect(button(SIGN_IN_WORDS.continueWith("google"))?.disabled).toBe(false);
+        expect(button(words.signIn.continueWith("google"))?.disabled).toBe(false);
 
         // In the Discord app: the page behind it is hidden, then the player comes back without a sign-in here.
         await setVisibility("hidden");
         expect(codeBoxes()).toBeNull();
         await setVisibility("visible");
         expect(ui.window()?.getAttribute("aria-label")).toBe("Discord");
-        expect(ui.container.textContent).toContain(SIGN_IN_WORDS.handoff("discord"));
+        expect(ui.container.textContent).toContain(words.signIn.handoff("discord"));
         expect(codeBoxes()).not.toBeNull();
         expect(button("Try Discord again")).toBeDefined();
-        expect(button(SIGN_IN_WORDS.continueInBrowser)).toBeDefined();
+        expect(button(words.signIn.continueInBrowser)).toBeDefined();
         expect(button("Opening Discord…")).toBeUndefined();
         expect(opened).toHaveBeenCalledTimes(1);
       } finally {
@@ -735,9 +735,9 @@ describe("Connect with Discord on a phone", () => {
       await slow.send(WEB);
       expect(opened).not.toHaveBeenCalled();
       expect(pendingSocialStart()).toBeNull();
-      expect(button(SIGN_IN_WORDS.continueWith("discord"))?.disabled).toBe(false);
+      expect(button(words.signIn.continueWith("discord"))?.disabled).toBe(false);
       act(() => {
-        button(SIGN_IN_WORDS.continueWith("discord"))!.click();
+        button(words.signIn.continueWith("discord"))!.click();
         expect(opened.mock.calls).toEqual([[discordAndroidIntent(WEB)]]);
       });
       expect(asked).toHaveBeenCalledTimes(1);
@@ -752,11 +752,11 @@ describe("Connect with Discord on a phone", () => {
     try {
       await slow.fail(new IdentityRequestError(503, "unavailable"));
       asked.mockImplementation(async () => WEB);
-      await press(SIGN_IN_WORDS.continueWith("discord"));
+      await press(words.signIn.continueWith("discord"));
       expect(asked).toHaveBeenCalledTimes(2);
       expect(opened).not.toHaveBeenCalled();
       act(() => {
-        button(SIGN_IN_WORDS.continueWith("discord"))!.click();
+        button(words.signIn.continueWith("discord"))!.click();
         expect(opened.mock.calls).toEqual([[discordAndroidIntent(WEB)]]);
       });
       expect(asked).toHaveBeenCalledTimes(2);
@@ -770,7 +770,7 @@ describe("Connect with Discord on a phone", () => {
     const { ui, asked, opened } = await openOn(ANDROID);
     const LATER = WEB.replace("state=first", "state=later");
     try {
-      await press(SIGN_IN_WORDS.continueWith("discord"));
+      await press(words.signIn.continueWith("discord"));
       await setVisibility("hidden");
       await setVisibility("visible");
       await wait(8 * 60_000);
@@ -791,7 +791,7 @@ describe("Connect with Discord on a phone", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
     const { ui, opened } = await openOn(IPHONE);
     try {
-      await press(SIGN_IN_WORDS.continueWith("discord"));
+      await press(words.signIn.continueWith("discord"));
       await wait(APP_WAIT_MS - 1);
       await act(async () => ui.query<HTMLButtonElement>('button[aria-label="Close"]')!.click());
       expect(ui.window()).toBeNull();
@@ -807,7 +807,7 @@ describe("Connect with Discord on a phone", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
     const { ui, asked, opened } = await openOn(IPHONE);
     try {
-      await press(SIGN_IN_WORDS.continueWith("discord"));
+      await press(words.signIn.continueWith("discord"));
       await wait(1000);
       // The busy button takes no second tap.
       await press("Opening Discord…");
@@ -841,7 +841,7 @@ describe("Connect with Discord on a phone", () => {
       await ui.ask();
       await act(async () => {});
       expect(asked).not.toHaveBeenCalled();
-      await press(SIGN_IN_WORDS.continueWith("google"));
+      await press(words.signIn.continueWith("google"));
       expect(asked).toHaveBeenCalledTimes(1);
       await act(async () => ui.query<HTMLButtonElement>('button[aria-label="Close"]')!.click());
       await slow.send(WEB);
@@ -857,7 +857,7 @@ describe("Connect with Discord on a phone", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
     const { ui, asked, opened } = await openOn(IPHONE);
     try {
-      await press(SIGN_IN_WORDS.continueWith("discord"));
+      await press(words.signIn.continueWith("discord"));
       await setVisibility("hidden");
       await setVisibility("visible");
       await wait(APP_WAIT_MS * 4);
@@ -865,7 +865,7 @@ describe("Connect with Discord on a phone", () => {
       expect(ui.window()?.getAttribute("aria-label")).toBe("Discord");
       expect(ui.query('input[autocomplete="one-time-code"]')).not.toBeNull();
 
-      await press(SIGN_IN_WORDS.continueInBrowser);
+      await press(words.signIn.continueInBrowser);
       expect(opened.mock.calls).toEqual([[discordAppUrl(WEB)], [WEB]]);
       expect(asked).toHaveBeenCalledTimes(1);
       expect(pendingSocialStart()?.next).toBe(NEXT);
@@ -881,12 +881,12 @@ describe("Connect with Discord on a phone", () => {
     const { ui, asked, opened } = await openOn(IPHONE);
     asked.mockImplementation(async (provider) => (provider === "google" ? google.answer : WEB));
     try {
-      await press(SIGN_IN_WORDS.continueWith("discord"));
+      await press(words.signIn.continueWith("discord"));
       await wait(1000);
       // Google's address takes longer than the iPhone's wait has left.
-      await press(SIGN_IN_WORDS.continueWith("google"));
+      await press(words.signIn.continueWith("google"));
       expect(button("Opening Discord…")).toBeUndefined();
-      expect(button(SIGN_IN_WORDS.continueWith("discord"))).toBeDefined();
+      expect(button(words.signIn.continueWith("discord"))).toBeDefined();
       await wait(APP_WAIT_MS * 4);
       expect(opened.mock.calls).toEqual([[discordAppUrl(WEB)]]);
       await google.send(GOOGLE);
@@ -919,7 +919,7 @@ describe("Connect with Discord on a phone", () => {
       const { ui, asked, opened } = await openOn(IPHONE);
       try {
         await ui.type('input[type="email"]', "you@mail.test");
-        await press(SIGN_IN_WORDS.continueWith("discord"));
+        await press(words.signIn.continueWith("discord"));
         await sendCode(ui);
         await wait(APP_WAIT_MS * 4);
         if (held) await email.send();
@@ -941,10 +941,10 @@ describe("Connect with Discord on a phone", () => {
     const { ui, asked, opened } = await openOn(ANDROID);
     try {
       await ui.type('input[type="email"]', "you@mail.test");
-      await press(SIGN_IN_WORDS.continueWith("discord"));
+      await press(words.signIn.continueWith("discord"));
       await sendCode(ui);
       expect(button("Opening Discord…")).toBeUndefined();
-      expect(button(SIGN_IN_WORDS.continueWith("discord"))).toBeDefined();
+      expect(button(words.signIn.continueWith("discord"))).toBeDefined();
       await setVisibility("hidden");
       await setVisibility("visible");
       expect(ui.window()?.getAttribute("aria-label")).toBe("Connect");
@@ -965,10 +965,10 @@ describe("Connect with Discord on a phone", () => {
   it("on Android, Continue in browser opens the website of the attempt the app was handed", async () => {
     const { ui, asked, opened } = await openOn(ANDROID);
     try {
-      await press(SIGN_IN_WORDS.continueWith("discord"));
+      await press(words.signIn.continueWith("discord"));
       await setVisibility("hidden");
       await setVisibility("visible");
-      await press(SIGN_IN_WORDS.continueInBrowser);
+      await press(words.signIn.continueInBrowser);
       expect(opened.mock.calls).toEqual([[discordAndroidIntent(WEB)], [WEB]]);
       expect(asked).toHaveBeenCalledTimes(1);
     } finally {
@@ -981,14 +981,14 @@ describe("Connect with Discord on a phone", () => {
     const { ui, asked, opened } = await openOn(ANDROID);
     asked.mockImplementation(async (provider) => (provider === "google" ? GOOGLE : WEB));
     try {
-      await press(SIGN_IN_WORDS.continueWith("google"));
+      await press(words.signIn.continueWith("google"));
       expect(asked.mock.calls).toEqual([
         ["discord", NEXT],
         ["google", NEXT],
       ]);
       expect(opened.mock.calls).toEqual([[GOOGLE]]);
       expect(ui.window()?.getAttribute("aria-label")).toBe("Google");
-      expect(button(SIGN_IN_WORDS.continueInBrowser)).toBeUndefined();
+      expect(button(words.signIn.continueInBrowser)).toBeUndefined();
       expect(pendingSocialStart()?.provider).toBe("google");
     } finally {
       await ui.unmount();
@@ -1007,7 +1007,7 @@ describe("Connect with Discord on a phone", () => {
         ["discord", NEXT],
       ]);
       act(() => {
-        button(SIGN_IN_WORDS.continueWith("discord"))!.click();
+        button(words.signIn.continueWith("discord"))!.click();
         expect(opened.mock.calls).toEqual([[discordAndroidIntent(RENEWED)]]);
       });
     } finally {
@@ -1023,7 +1023,7 @@ describe("Connect with Discord on a phone", () => {
     asked.mockImplementation(async (provider) => (provider === "google" ? google.answer : WEB));
     try {
       await wait(8 * 60_000 - 1000);
-      await press(SIGN_IN_WORDS.continueWith("google"));
+      await press(words.signIn.continueWith("google"));
       await wait(2000);
       await google.send(GOOGLE);
       expect(asked.mock.calls).toEqual([
@@ -1047,9 +1047,9 @@ describe("Connect with Discord on a phone", () => {
     try {
       await ui.ask();
       await act(async () => {});
-      await press(SIGN_IN_WORDS.continueWith("discord"));
+      await press(words.signIn.continueWith("discord"));
       expect(opened.mock.calls).toEqual([[WEB]]);
-      expect(button(SIGN_IN_WORDS.continueInBrowser)).toBeUndefined();
+      expect(button(words.signIn.continueInBrowser)).toBeUndefined();
     } finally {
       await ui.unmount();
     }

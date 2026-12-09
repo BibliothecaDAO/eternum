@@ -12,7 +12,9 @@ import { armyRelicReward, setBlockTimestampSource } from "@bibliothecadao/eternu
 import {
   BiomeType,
   BiomeTypeToId,
+  catchUpLevel,
   deepSites,
+  RealmLevels,
   ResourcesIds,
   TroopTier,
   TroopType,
@@ -121,7 +123,8 @@ describe("Frontier's tile card", () => {
 it("shows only the camp reward that fits in the home labor store", () => {
   const { store, site, structure, attack } = campBeside();
   const home = attack({ col: 41, row: 12, alt: false }).army.owner;
-  const limit = BigInt(nativeStructureConstants.LABOR_STORES[0]!) * RESOURCE_PRECISION_BIGINT;
+  const limit =
+    BigInt(nativeStructureConstants.LABOR_STORES[catchUpLevel(RealmLevels.Settlement)]!) * RESOURCE_PRECISION_BIGINT;
   store.applyFacts([
     {
       model: "ResourceBalance",
@@ -214,7 +217,7 @@ it("says a stronger band holds an Oath, as the contract offers a pick on its cle
 it("shows a herd's wheat from initial guards as its resource payout", () => {
   const { store, site, structure, attack } = campBeside("Beasts");
   const own = attack({ col: 41, row: 12, alt: false });
-  const limit = BigInt(store.require("BoardRules", { game_id: 1 }).settlement_resource_cap) * RESOURCE_PRECISION_BIGINT;
+  const limit = BigInt(store.require("BoardRules", { game_id: 1 }).empire_resource_cap) * RESOURCE_PRECISION_BIGINT;
   store.applyFacts([
     {
       model: "ResourceBalance",
@@ -277,7 +280,8 @@ it("forecasts Blade, Ward and Plunder at the attack second and drops them exactl
 it("clips the Plunder reward after applying its bonus and leaves wheat unchanged", () => {
   const { store, site, structure, attack } = campBeside();
   const action = attack({ col: 41, row: 12, alt: false });
-  const limit = BigInt(nativeStructureConstants.LABOR_STORES[0]!) * RESOURCE_PRECISION_BIGINT;
+  const limit =
+    BigInt(nativeStructureConstants.LABOR_STORES[catchUpLevel(RealmLevels.Settlement)]!) * RESOURCE_PRECISION_BIGINT;
   const keys = { game_id: 1, entity_id: action.army.owner, resource_type: ResourcesIds.Labor };
   store.applyFacts([
     relicEffectFact("Plunder"),

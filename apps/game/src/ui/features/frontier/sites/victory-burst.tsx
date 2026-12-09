@@ -4,7 +4,7 @@ import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { followOpenMapArea, type ScreenArea } from "@/three/utils/labels/hud-clearance";
 import { Icon } from "@/ui/design-system/icon";
-import { FIGHT_RESULT, SUPPLY_POST, TROOPS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { configManager, isSupplyPost, siteDisplayName } from "@bibliothecadao/eternum";
 import { formatShort } from "@bibliothecadao/types";
 import { type CSSProperties, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -55,21 +55,21 @@ const BurstAtFight = ({ burst: { clear, at } }: { burst: Burst }) => {
       <div
         ref={block}
         role="status"
-        aria-label={`${FIGHT_RESULT.victory}: ${siteDisplayName(Number(clear.siteId))} ${FIGHT_RESULT.cleared}`}
+        aria-label={`${words.fightResult.victory}: ${siteDisplayName(Number(clear.siteId))} ${words.fightResult.cleared}`}
         className="victory-burst"
         data-victory-burst
         style={{ ...place?.block, "--victory-burst-ms": `${VICTORY_BURST_MS}ms` } as CSSProperties}
       >
         <span className="victory-burst__ring" aria-hidden="true" />
-        <b className="victory-burst__word">{FIGHT_RESULT.victory}</b>
+        <b className="victory-burst__word">{words.fightResult.victory}</b>
         {opensPost && (
           <span className="victory-burst__figure" data-tone="gold">
             <Icon name="flag" size={18} />
-            {SUPPLY_POST.open}
+            {words.supplyPost.open}
           </span>
         )}
         {clear.troopsLost > 0 && (
-          <span className="victory-burst__figure" data-tone="bad" aria-label={TROOPS}>
+          <span className="victory-burst__figure" data-tone="bad" aria-label={words.troops}>
             <Icon name="troops" size={18} />
             {formatShort(-clear.troopsLost, { signed: true })}
           </span>

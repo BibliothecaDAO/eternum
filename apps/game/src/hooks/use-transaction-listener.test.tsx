@@ -12,7 +12,7 @@ vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
 }));
 
 const { revertLine, TransactionType } = await import("@bibliothecadao/provider");
-const { REVERT_WORDS } = await import("@bibliothecadao/types");
+const { sharedWords } = await import("@bibliothecadao/types");
 const { useEventFeedStore } = await import("@/ui/features/event-feed/event-feed-store");
 const { useTransactionStore } = await import("@/hooks/store/use-transaction-store");
 const { useTransactionListener } = await import("./use-transaction-listener");
@@ -74,7 +74,7 @@ it.each([
       error: new Error(`Transaction failed with reason: ${line}`),
     });
     expect(shownNotices()).toEqual([line]);
-    expect(Object.values(REVERT_WORDS)).toContain(line);
+    expect(Object.values(sharedWords.revert)).toContain(line);
     expect(logged).not.toHaveBeenCalled();
     logged.mockRestore();
   },

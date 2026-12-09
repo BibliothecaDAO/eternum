@@ -4,31 +4,39 @@
  * never zero.
  */
 import { RESOURCE_PRECISION, RESOURCE_PRECISION_BIGINT } from "../constants/utils";
-import { formatCount } from "./count";
-import { POINT, POINTS, UNKNOWN } from "./nouns";
+import { formatCount, joinWords, type PluralForms } from "./count";
+import { sharedWords } from "./table";
+import { NUMBER_LOCALE } from "./language";
 
-const exact = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+const exact = new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: 0 });
 // Nine places: the resource precision every balance and charge settles to, which a typed amount keeps.
-const typed = new Intl.NumberFormat("en-US", { maximumFractionDigits: 9 });
-const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
-const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const typed = new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: 9 });
+const compact = new Intl.NumberFormat(NUMBER_LOCALE, { notation: "compact", maximumFractionDigits: 1 });
+const dollars = new Intl.NumberFormat(NUMBER_LOCALE, { style: "currency", currency: "USD" });
 
 /**
  * A known amount, exact while a player still counts it against a price ("1,250 labor") and compact past ten
  * thousand; one held but under a unit is "<1", so it never reads as nothing; an unknown one is "—", never zero.
  */
 export const formatAmount = (value: number | undefined): string => {
-  if (value === undefined) return UNKNOWN;
-  if (value !== 0 && Math.abs(value) < 1) return value < 0 ? "-<1" : "<1";
+  if (value === undefined) return sharedWords.unknown;
+  if (isUnderUnit(value)) return underUnit(value);
   return Math.abs(value) < 10_000 ? exact.format(value) : compact.format(value);
 };
+
+export const formatFullAmount = (value: number | undefined): string => {
+  if (value === undefined) return sharedWords.unknown;
+  return isUnderUnit(value) ? underUnit(value) : exact.format(value);
+};
+const isUnderUnit = (value: number) => value !== 0 && Math.abs(value) < 1;
+const underUnit = (value: number) => (value < 0 ? "-<1" : "<1");
 
 /**
  * A whole count, exact at any size ("10,000 wheat held", "12 donkeys"), a bigint past Number's range included: it rounds
  * to the unit, so never a price, a cost or anything a transaction moves; those are charges (formatCharge).
  */
 export const formatExact = (value: number | bigint | undefined): string =>
-  value === undefined ? UNKNOWN : exact.format(value);
+  value === undefined ? sharedWords.unknown : exact.format(value);
 
 /**
  * A charge: a cost, a price, an order's amount and total, a swap's debit and credit, a fee, and a reward shown beside
@@ -46,13 +54,12 @@ export const formatCharge = (value: number | undefined): string => formatAmount(
  * here, never as "+" before an amount (lint-guards.mjs).
  */
 export const formatGain = (value: number | undefined): string => {
-  if (value === undefined) return UNKNOWN;
-  if (value > 0 && value < 1) return UNDER_ONE;
+  if (value === undefined) return sharedWords.unknown;
+  if (value > 0 && value < 1) return sharedWords.amount.underOne;
   return Math.abs(value) < 10_000 ? signedExact.format(value) : signedCompact.format(value);
 };
-const UNDER_ONE = "under 1";
-const signedExact = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0, signDisplay: "always" });
-const signedCompact = new Intl.NumberFormat("en-US", {
+const signedExact = new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: 0, signDisplay: "always" });
+const signedCompact = new Intl.NumberFormat(NUMBER_LOCALE, {
   notation: "compact",
   maximumFractionDigits: 1,
   signDisplay: "always",
@@ -63,13 +70,22 @@ const signedCompact = new Intl.NumberFormat("en-US", {
  * 1000"): compact from a thousand ("1K", "13.9K"), whole below it, signed when it is a gain ("+1K"). Under a unit it
  * reads as an amount and a gain do ("<1", "under 1").
  */
+const THREE_FIGURES = {
+  notation: "compact",
+  maximumFractionDigits: 1,
+  maximumSignificantDigits: 3,
+  roundingPriority: "lessPrecision",
+} as const;
+const shortCompact = new Intl.NumberFormat(NUMBER_LOCALE, THREE_FIGURES);
+const signedShortCompact = new Intl.NumberFormat(NUMBER_LOCALE, { ...THREE_FIGURES, signDisplay: "always" });
+
 export const formatShort = (value: number | undefined, { signed = false } = {}): string => {
-  if (value === undefined) return UNKNOWN;
-  if (Math.abs(value) >= 1_000) return (signed ? signedCompact : compact).format(value);
+  if (value === undefined) return sharedWords.unknown;
+  if (Math.abs(value) >= 1_000) return (signed ? signedShortCompact : shortCompact).format(value);
   return signed ? formatGain(value) : formatAmount(value);
 };
 
-const groupedWhole = new Intl.NumberFormat("en-US");
+const groupedWhole = new Intl.NumberFormat(NUMBER_LOCALE);
 const TOKEN_DUST = "<0.0001";
 
 export const tokenBalanceFractionDigits = (whole: bigint): number => (whole === 0n ? 4 : 2);
@@ -83,10 +99,10 @@ export const formatTokenBalance = (exact: string): string => {
 };
 
 const SHORT_TOKEN_SCALES = [
-  { at: 10n ** 12n, suffix: "T" },
-  { at: 10n ** 9n, suffix: "B" },
-  { at: 10n ** 6n, suffix: "M" },
-  { at: 10n ** 3n, suffix: "K" },
+  { at: 10n ** 12n, suffix: sharedWords.amount.trillions },
+  { at: 10n ** 9n, suffix: sharedWords.amount.billions },
+  { at: 10n ** 6n, suffix: sharedWords.amount.millions },
+  { at: 10n ** 3n, suffix: sharedWords.amount.thousands },
 ] as const;
 
 export const formatTokenShort = (exact: string): string => {
@@ -119,7 +135,7 @@ export const scaledToUnits = (scaled: bigint): number =>
 // From whole units to the resource's last unit: the precisions a short pair steps through until its two sides differ.
 const PAIR_PRECISIONS = Array.from(
   { length: 10 },
-  (_, places) => new Intl.NumberFormat("en-US", { maximumFractionDigits: places }),
+  (_, places) => new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: places }),
 );
 
 /**
@@ -164,7 +180,7 @@ export const readTypedNumber = (text: string, { whole = false } = {}): number | 
 };
 
 const SIGN = (digits: Intl.NumberFormatOptions) =>
-  new Intl.NumberFormat("en-US", { ...digits, signDisplay: "exceptZero" });
+  new Intl.NumberFormat(NUMBER_LOCALE, { ...digits, signDisplay: "exceptZero" });
 const WHOLE = { maximumFractionDigits: 0 };
 const ONE_PLACE = { maximumFractionDigits: 1 };
 const TWO_FIGURES = { maximumSignificantDigits: 2 };
@@ -176,9 +192,9 @@ const figures = (magnitude: number) => (magnitude >= 10 ? WHOLE : magnitude >= 1
  * figures below ("12", "2.5", "0.25"), signed when it is a change ("+2.5").
  */
 export const formatFigure = (value: number | undefined, { signed = false } = {}): string => {
-  if (value === undefined) return UNKNOWN;
+  if (value === undefined) return sharedWords.unknown;
   const digits = figures(Math.abs(value));
-  return signed ? SIGN(digits).format(value) : new Intl.NumberFormat("en-US", digits).format(value);
+  return signed ? SIGN(digits).format(value) : new Intl.NumberFormat(NUMBER_LOCALE, digits).format(value);
 };
 
 /**
@@ -186,26 +202,32 @@ export const formatFigure = (value: number | undefined, { signed = false } = {})
  * a bonus or a malus ("+10%", "-5%").
  */
 export const formatPercent = (fraction: number | undefined, { signed = false } = {}): string => {
-  if (fraction === undefined) return UNKNOWN;
+  if (fraction === undefined) return sharedWords.unknown;
   const percent = fraction * 100;
   const digits = Math.abs(percent) >= 10 ? WHOLE : ONE_PLACE;
-  const text = signed ? SIGN(digits).format(percent) : new Intl.NumberFormat("en-US", digits).format(percent);
+  const text = signed ? SIGN(digits).format(percent) : new Intl.NumberFormat(NUMBER_LOCALE, digits).format(percent);
   return `${text}%`;
 };
 
 export const formatRate = (perSecond: number | undefined): string =>
-  perSecond === undefined ? UNKNOWN : `${formatFigure(perSecond * 60, { signed: true })}/min`;
+  perSecond === undefined
+    ? sharedWords.unknown
+    : sharedWords.amount.perMinute(formatFigure(perSecond * 60, { signed: true }));
 
-const ORDINAL = new Intl.PluralRules("en-US", { type: "ordinal" });
-const ORDINAL_ENDINGS: Record<string, string> = { one: "st", two: "nd", few: "rd", other: "th" };
+const ORDINAL = new Intl.PluralRules(NUMBER_LOCALE, { type: "ordinal" });
+const ORDINAL_ENDINGS: PluralForms = sharedWords.amount.ordinalEndings;
 
 /** A place in a ranking: "1st", "2nd", "23rd", "11th". */
 export const formatOrdinal = (place: number | undefined): string =>
-  place === undefined ? UNKNOWN : `${exact.format(place)}${ORDINAL_ENDINGS[ORDINAL.select(place)]}`;
+  place === undefined
+    ? sharedWords.unknown
+    : `${exact.format(place)}${ORDINAL_ENDINGS[ORDINAL.select(place)] ?? ORDINAL_ENDINGS.other}`;
 
 /** Points, always exact: a player counts them to the unit against the one above. "1 point", "1,250 points". */
 export const formatPoints = (points: number | undefined): string =>
-  points === undefined ? `${UNKNOWN} ${POINTS}` : formatCount(points, POINT, POINTS);
+  points === undefined
+    ? joinWords([sharedWords.unknown, sharedWords.points.other])
+    : formatCount(points, sharedWords.points);
 
 /** A count read off the chain or a holding's metadata, written whole: unknown or below zero is none. */
 const wholeCount = (value: number) => exact.format(Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : 0);
@@ -219,6 +241,6 @@ export const formatPopulation = (used: number, capacity: number): string =>
 
 /** The same in words, on a hover or in a line: "Population 5 of 6". */
 export const formatPopulationInWords = (used: number, capacity: number): string =>
-  `Population ${wholeCount(used)} of ${wholeCount(capacity)}`;
+  sharedWords.amount.population(wholeCount(used), wholeCount(capacity));
 
 export const formatDollars = (cents: number): string => dollars.format(cents / 100);

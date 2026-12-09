@@ -1,4 +1,4 @@
-import { SIGN_IN_WORDS } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 import { SIGN_IN_CODE_LENGTH } from "@realms-world/identity";
 import { useState } from "react";
@@ -41,8 +41,8 @@ export const CodeStep = ({
   const now = useWallClockSeconds();
   const expired = expiresAt !== undefined && now >= expiresAt;
   const newCode = (
-    <AppButton kind="secondary" icon="mail" onClick={onNewCode} busy={sending ? SIGN_IN_WORDS.sending : undefined}>
-      {SIGN_IN_WORDS.newCode}
+    <AppButton kind="secondary" icon="mail" onClick={onNewCode} busy={sending ? words.signIn.sending : undefined}>
+      {words.signIn.newCode}
     </AppButton>
   );
 
@@ -65,7 +65,7 @@ export const CodeStep = ({
         <SemanticIcon name="edit" size={20} />
       </button>
       <AppCode
-        label={SIGN_IN_WORDS.code}
+        label={words.signIn.code}
         code={code}
         length={SIGN_IN_CODE_LENGTH}
         refused={error !== null}
@@ -75,7 +75,7 @@ export const CodeStep = ({
       {expired ? (
         newCode
       ) : checking ? (
-        <p className="text-app-strong text-app-muted">{SIGN_IN_WORDS.checking}</p>
+        <p className="text-app-strong text-app-muted">{words.signIn.checking}</p>
       ) : (
         <AppClockChip prefix="expires" at={expiresAt} now={now} />
       )}

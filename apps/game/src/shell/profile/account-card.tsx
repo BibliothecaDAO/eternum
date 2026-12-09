@@ -1,5 +1,5 @@
-import { UNKNOWN } from "@bibliothecadao/types";
-import { KEEP, PROFILE_WORDS, SIGN_IN_PROVIDER_NAMES, SIGN_IN_WORDS } from "@/ui/design-system/kit/words";
+import { sharedWords } from "@bibliothecadao/types";
+import { words } from "@/ui/design-system/kit/words";
 import { nameRuleViolation, SOCIAL_PROVIDERS, type Session } from "@realms-world/identity";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
@@ -34,7 +34,7 @@ export const AccountCard = ({ session }: { session: Session }) => {
   const { card, leaveName } = useNameFocusReturn(open);
   return (
     <div ref={card} className="flex flex-col gap-4">
-      <AppPanel title={PROFILE_WORDS.account} icon="person" flush>
+      <AppPanel title={words.profile.account} icon="person" flush>
         {open === "name" ? (
           <NameRow
             current={identityUsername(session) ?? session.user.suggestedName ?? ""}
@@ -44,16 +44,16 @@ export const AccountCard = ({ session }: { session: Session }) => {
         ) : (
           <AppSetting
             icon="person"
-            name={PROFILE_WORDS.name}
-            value={account ? <PlayerName account={account} /> : (identityUsername(session) ?? UNKNOWN)}
+            name={words.profile.name}
+            value={account ? <PlayerName account={account} /> : (identityUsername(session) ?? sharedWords.unknown)}
             onClick={() => setOpen("name")}
           />
         )}
-        <AppSetting icon="edit" name={PROFILE_WORDS.portrait} onClick={() => setOpen("portrait")} />
-        <AppSetting icon="lock" name={PROFILE_WORDS.signInMethods} value={<SignInMethods session={session} />} />
+        <AppSetting icon="edit" name={words.profile.portrait} onClick={() => setOpen("portrait")} />
+        <AppSetting icon="lock" name={words.profile.signInMethods} value={<SignInMethods session={session} />} />
       </AppPanel>
       {open === "portrait" && (
-        <ShellWindow title={PROFILE_WORDS.portrait} onClose={close}>
+        <ShellWindow title={words.profile.portrait} onClose={close}>
           <PortraitSheet current={session.user.image ?? null} onDone={done} />
         </ShellWindow>
       )}
@@ -85,24 +85,24 @@ export const SignOut = () => {
   return (
     <>
       <AppButton kind="secondary" icon="exit" onClick={() => setAsking(true)}>
-        {PROFILE_WORDS.signOut}
+        {words.profile.signOut}
       </AppButton>
       {asking && (
         <AppDialog
-          title={PROFILE_WORDS.signOutAsk}
+          title={words.profile.signOutAsk}
           onClose={() => setAsking(false)}
           actions={
             <>
               <AppButton kind="quiet" onClick={() => setAsking(false)}>
-                {KEEP}
+                {words.keep}
               </AppButton>
               <AppButton kind="secondary" onClick={() => void signOutIdentitySession().catch(reportSignOutFailure)}>
-                {PROFILE_WORDS.signOut}
+                {words.profile.signOut}
               </AppButton>
             </>
           }
         >
-          {PROFILE_WORDS.signOutCost}
+          {words.profile.signOutCost}
         </AppDialog>
       )}
     </>
@@ -125,15 +125,15 @@ const SignInMethods = ({ session }: { session: Session }) => {
       active = false;
     };
   }, [session.user.id]);
-  if (providers === null) return UNKNOWN;
+  if (providers === null) return sharedWords.unknown;
   const methods: { icon: IconMeaning; name: string }[] = [
     ...SOCIAL_PROVIDERS.filter((provider) => providers.includes(provider)).map((provider) => ({
       icon: SIGN_IN_PROVIDER_MARKS[provider],
-      name: SIGN_IN_PROVIDER_NAMES[provider],
+      name: words.signInProviderNames[provider],
     })),
-    ...(session.user.emailVerified ? [{ icon: "mail" as const, name: PROFILE_WORDS.email }] : []),
+    ...(session.user.emailVerified ? [{ icon: "mail" as const, name: words.profile.email }] : []),
   ];
-  if (methods.length === 0) return UNKNOWN;
+  if (methods.length === 0) return sharedWords.unknown;
   return (
     <span className="flex items-center gap-2" data-sign-in-methods>
       {methods.map((method) => (
@@ -189,9 +189,9 @@ const NameRow = ({ current, onDone, onCancel }: { current: string; onDone: () =>
       type="submit"
       icon="check"
       disabled={!valid || !changed}
-      busy={saving ? SIGN_IN_WORDS.saving : undefined}
+      busy={saving ? words.signIn.saving : undefined}
     >
-      {SIGN_IN_WORDS.claimName}
+      {words.signIn.claimName}
     </AppButton>
   );
   // A phone's row is too narrow for the field and the verb side by side: the verb stands under the field.

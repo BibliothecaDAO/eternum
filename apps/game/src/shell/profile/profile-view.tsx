@@ -18,17 +18,7 @@ import { CardGrid } from "@/ui/design-system/kit/hud-elements";
 import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
 import { PlayerName } from "@/ui/design-system/kit/player-name";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
-import {
-  FRAGMENTS_PAGE_WORDS,
-  HOME_STEP_WORDS,
-  LORDS_EARNED,
-  PROFILE_WORDS,
-  RANK,
-  SEASON_WORDS,
-  SITES_CLEARED,
-  YOUR_REALMS,
-  numberedRealm,
-} from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { findOwnEntry, wholeLords } from "@/ui/features/frontier/board/standings";
 import { HomeArt } from "@/ui/shared/components/home-art";
 
@@ -118,7 +108,7 @@ export const PlayerCard = ({
               {aspect && <AspectMark aspect={aspect} size={20} decorative />}
               <OrderEmblem order={standing.order} size={20} />
               <b className="text-app-gold">{`#${standing.rank}`}</b>
-              {SEASON_WORDS.of} {formatAmount(field)}
+              {words.season.of} {formatAmount(field)}
             </span>
           ) : home && aspect !== null ? (
             <span className="flex items-center gap-1.5">
@@ -156,7 +146,7 @@ export const PlayerCard = ({
                   </span>
                 </div>
               ) : (
-                <p className="text-app-label text-app-muted">{SEASON_WORDS.notOnBoard}</p>
+                <p className="text-app-label text-app-muted">{words.season.notOnBoard}</p>
               )}
             </div>
           </div>
@@ -168,21 +158,21 @@ export const PlayerCard = ({
                     <Icon name="crown" size={18} />
                     {`#${standing.rank}`}
                   </span>
-                  <span className="profile-stat__label">{RANK}</span>
+                  <span className="profile-stat__label">{words.rank}</span>
                 </div>
                 <div className="profile-stat">
                   <span className="profile-stat__value">
                     <Icon name="attack" size={18} />
                     {formatAmount(standing.sites_cleared.total)}
                   </span>
-                  <span className="profile-stat__label">{SITES_CLEARED}</span>
+                  <span className="profile-stat__label">{words.sitesCleared}</span>
                 </div>
                 <div className="profile-stat">
                   <span className="profile-stat__value">
                     <Icon name="lords" size={18} />
                     {formatAmount(wholeLords(standing.rewards.lords))}
                   </span>
-                  <span className="profile-stat__label">{LORDS_EARNED}</span>
+                  <span className="profile-stat__label">{words.lordsEarned}</span>
                 </div>
               </div>
               <div className="profile-crests">
@@ -203,7 +193,7 @@ export const PlayerCard = ({
             <div className="profile-actions">
               {SEASON_SPENDS_FRAGMENTS && (
                 <AppButton kind="primary" icon="fragment" to={FRAGMENTS_PATH} className="w-full">
-                  {FRAGMENTS_PAGE_WORDS.title}
+                  {words.fragmentsPage.title}
                 </AppButton>
               )}
               <InviteFriendsButton className="w-full" />
@@ -224,13 +214,13 @@ export const RealmsShowcase = ({ onLinkWallet }: { onLinkWallet?: () => void }) 
   const [allOpen, setAllOpen] = useState(false);
   if (wallet === null) {
     return (
-      <AppPanel title={YOUR_REALMS} icon="realm">
+      <AppPanel title={words.yourRealms} icon="realm">
         <div className="flex flex-col gap-3">
-          <p className="text-app-body text-app-muted">{PROFILE_WORDS.noWallet}</p>
+          <p className="text-app-body text-app-muted">{words.profile.noWallet}</p>
           {onLinkWallet && (
             <div>
               <AppButton kind="secondary" icon="lock" onClick={onLinkWallet}>
-                {FRAGMENTS_PAGE_WORDS.linkWallet}
+                {words.fragmentsPage.linkWallet}
               </AppButton>
             </div>
           )}
@@ -240,7 +230,7 @@ export const RealmsShowcase = ({ onLinkWallet }: { onLinkWallet?: () => void }) 
   }
   if (held.isError || held.data?.length === 0)
     return (
-      <AppPanel title={YOUR_REALMS} icon="realm">
+      <AppPanel title={words.yourRealms} icon="realm">
         <RealmsStatus held={held} />
       </AppPanel>
     );
@@ -249,12 +239,12 @@ export const RealmsShowcase = ({ onLinkWallet }: { onLinkWallet?: () => void }) 
   return (
     <>
       <AppPanel
-        title={HOME_STEP_WORDS.yourRealmsCount(realms.length)}
+        title={words.homeStep.yourRealmsCount(realms.length)}
         icon="realm"
         cue={
           realms.length > SHOWCASE_REALMS ? (
             <AppButton kind="secondary" onClick={() => setAllOpen(true)}>
-              {HOME_STEP_WORDS.all(realms.length)}
+              {words.homeStep.all(realms.length)}
             </AppButton>
           ) : undefined
         }
@@ -269,7 +259,7 @@ export const RealmsShowcase = ({ onLinkWallet }: { onLinkWallet?: () => void }) 
                   <HomeArt map={map} icon="realm" size={32} />
                 </span>
                 <div className="profile-realm-tile__body">
-                  <span className="profile-realm-tile__name">{numberedRealm(realmId, info?.name)}</span>
+                  <span className="profile-realm-tile__name">{words.numberedRealm(realmId, info?.name)}</span>
                   {order && (
                     <span className="profile-realm-tile__order">
                       <OrderEmblem order={order.orderId} size={14} />
@@ -279,7 +269,7 @@ export const RealmsShowcase = ({ onLinkWallet }: { onLinkWallet?: () => void }) 
                   {questBonus !== null && settledRealmBonus(questBonus, realmId) > 0 && (
                     <span className="profile-realm-tile__bonus">
                       <Icon name="reward" size={12} />
-                      {HOME_STEP_WORDS.questBonus(settledRealmBonus(questBonus, realmId))}
+                      {words.homeStep.questBonus(settledRealmBonus(questBonus, realmId))}
                     </span>
                   )}
                 </div>
@@ -306,12 +296,12 @@ const History = ({ account, own, titled = false }: { account: string; own: boole
   const frontierGames = history.data.games.filter((game) => game.mode === "frontier");
   if (frontierGames.length === 0)
     return titled ? (
-      <AppPanel title={PROFILE_WORDS.recentGames} icon="victory">
-        <p className="text-app-body text-app-muted">{own ? PROFILE_WORDS.noGamesOwn : PROFILE_WORDS.noGames}</p>
+      <AppPanel title={words.profile.recentGames} icon="victory">
+        <p className="text-app-body text-app-muted">{own ? words.profile.noGamesOwn : words.profile.noGames}</p>
       </AppPanel>
     ) : null;
   return (
-    <AppPanel title={PROFILE_WORDS.recentGames} icon="victory" flush>
+    <AppPanel title={words.profile.recentGames} icon="victory" flush>
       {frontierGames.map((game) => (
         <HistoryRow key={`${game.chainId}:${game.game_id}`} game={game} player={account} now={now} />
       ))}

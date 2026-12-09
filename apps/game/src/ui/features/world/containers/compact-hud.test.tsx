@@ -29,6 +29,7 @@ vi.mock("@/ui/features/world/hud/out-of-game", () => ({
 
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { CompactHud } from "./compact-hud";
+import { words } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -63,9 +64,9 @@ const tab = (name: string) =>
 it("draws the Details tab's empty state with the explore painting, not a broken image named after it", () => {
   act(() => tab("Details").click());
   const sheet = host.querySelector('section[aria-label="HUD sheet"]')!;
-  expect(sheet.textContent).toContain("No tile selected");
+  expect(sheet.textContent).toContain(words.hud.noTileSelected);
   const painting = [...sheet.querySelectorAll("img")].find((img) =>
-    img.parentElement?.textContent?.includes("No tile selected"),
+    img.parentElement?.textContent?.includes(words.hud.noTileSelected),
   )!;
   expect(painting.dataset.icon).toBe("explore");
   expect(painting.getAttribute("src")).toMatch(/^\/icons\/facets\/\d+\/explore\.webp$/);
@@ -79,7 +80,7 @@ it("tells a player out of the game so in the Empire sheet, which a spectator has
   viewer.outOfGame = true;
   act(() => useUIStore.setState({}));
   act(() => tab("Empire").click());
-  expect(host.querySelector('section[aria-label="HUD sheet"]')!.textContent).toContain("You hold no realm.");
+  expect(host.querySelector('section[aria-label="HUD sheet"]')!.textContent).toContain(words.outOfGame);
   viewer.ordersAllowed = false;
   act(() => useUIStore.setState({}));
   const tabs = [...host.querySelectorAll('nav[aria-label="HUD tabs"] button')].map((button) => button.textContent);

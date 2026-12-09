@@ -8,19 +8,11 @@ import { SeasonDetailSheet } from "./season-detail";
 import { SeasonList, type SeasonListRow } from "./season-list";
 import { seasonPodium } from "./season-pool";
 import { TARGET_MARKS } from "../sites/site-marks";
-import { aspectName, catalogOrder, LAYER_NAMES, LORDS, orderAspect } from "@bibliothecadao/types";
-import {
-  CHESTS,
-  ESSENCE,
-  LABOR,
-  LORDS_EARNED,
-  POOL_NOT_PUBLISHED,
-  SEASON_CLIMB,
-  SEASON_ERROR,
-  SITES_CLEARED,
-} from "@/ui/design-system/kit/words";
+import { sharedWords, aspectName, catalogOrder, orderAspect } from "@bibliothecadao/types";
+import { words } from "@/ui/design-system/kit/words";
 
-const namesALayerBelow = (host: HTMLElement) => LAYER_NAMES.slice(1).some((name) => host.textContent?.includes(name));
+const namesALayerBelow = (host: HTMLElement) =>
+  sharedWords.layerNames.slice(1).some((name) => host.textContent?.includes(name));
 
 const render = (node: ReactNode) => {
   const host = document.createElement("div");
@@ -91,7 +83,7 @@ describe("the season list", () => {
     ]);
     expect(
       [...host.querySelectorAll(".ui-table-head > [data-tip]")].map((head) => head.getAttribute("data-tip")),
-    ).toEqual([SEASON_CLIMB.rule, LORDS_EARNED]);
+    ).toEqual([words.seasonClimb.rule, words.lordsEarned]);
     const own = host.querySelector("button[aria-current='true']")!;
     expect(own.textContent).toContain("Realm 12");
     expect(host.querySelector("[aria-label='Season #12']")).not.toBeNull();
@@ -138,7 +130,7 @@ describe("the season list", () => {
     const { host, unmount } = render(
       <SeasonList rank={undefined} rows={[]} state="failed" onRetry={onRetry} onOpen={vi.fn()} onClose={vi.fn()} />,
     );
-    expect(host.textContent).toContain(SEASON_ERROR);
+    expect(host.textContent).toContain(words.seasonError);
     expect(host.querySelector("[aria-label='Season —']")).not.toBeNull();
     act(() => button(host, "Try again").click());
     expect(onRetry).toHaveBeenCalled();
@@ -157,7 +149,7 @@ describe("the season list", () => {
         ends={{ at: 30 * 86_400, day: 1, lastDay: 180 }}
       />,
     );
-    expect(failed.host.textContent).toContain(SEASON_ERROR);
+    expect(failed.host.textContent).toContain(words.seasonError);
     expect(failed.host.textContent).not.toContain("1970");
     expect(failed.host.textContent).not.toContain("180");
     failed.unmount();
@@ -216,11 +208,11 @@ describe("the season list", () => {
     expect(other.host.querySelector("[data-realm-aspect]")?.getAttribute("data-tip")).toBe(
       catalogOrder(detail.order).fullOrderName,
     );
-    expect(other.host.textContent).toContain(SITES_CLEARED);
-    expect(other.host.textContent).toContain(CHESTS);
-    expect(other.host.textContent).toContain(LORDS);
-    expect(other.host.textContent).toContain(ESSENCE);
-    expect(other.host.textContent).toContain(LABOR);
+    expect(other.host.textContent).toContain(words.sitesCleared);
+    expect(other.host.textContent).toContain(words.chests);
+    expect(other.host.textContent).toContain(sharedWords.lords);
+    expect(other.host.textContent).toContain(words.essence);
+    expect(other.host.textContent).toContain(words.labor);
     expect(other.host.textContent).not.toContain("=");
     expect(other.host.querySelector("[aria-label='Ruin 9']")).not.toBeNull();
     // No Ethereal layer is drawn until the realm has gone through its spire.
@@ -229,7 +221,7 @@ describe("the season list", () => {
     expect(onVisit).toHaveBeenCalled();
     other.unmount();
     const own = render(<SeasonDetailSheet detail={{ ...detail, depth: 2 }} label="You" onClose={vi.fn()} />);
-    expect(own.host.textContent).toContain(LAYER_NAMES[2]);
+    expect(own.host.textContent).toContain(sharedWords.layerNames[2]);
     expect(button(own.host, "Visit")).toBeUndefined();
     own.unmount();
   });
@@ -343,7 +335,7 @@ describe("the season's prizes in game", () => {
       }
       expect(tiles(unpublished.host)).toEqual(["2—", "1—", "3—"]);
       expect(unpublished.host.querySelector('ol[aria-label="Season prizes"]')!.textContent).toContain(
-        POOL_NOT_PUBLISHED,
+        words.poolNotPublished,
       );
       unpublished.unmount();
       const none = sheet([], width);

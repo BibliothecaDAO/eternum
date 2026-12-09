@@ -10,10 +10,17 @@ import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { ResourceIcon } from "@/ui/design-system/molecules/resource-icon";
 import { TierChip } from "../utils/tier-chip";
 import { knownAmount } from "@/ui/utils/utils";
-import { getGuardSlotCooldownRemaining, getGuardsByStructure, getTroopResourceId } from "@bibliothecadao/eternum";
-import { DISPLAYED_SLOT_NUMBER_MAP, GuardSlot, TroopTier, TroopType, formatAmount } from "@bibliothecadao/types";
+import { getGuardSlotCooldownRemaining, getGuardsByStructure } from "@bibliothecadao/eternum";
+import {
+  DISPLAYED_SLOT_NUMBER_MAP,
+  GuardSlot,
+  TroopTier,
+  TroopType,
+  formatAmount,
+  getTroopResourceId,
+} from "@bibliothecadao/types";
 import { useState } from "react";
-import { SLOT_ADD, SLOT_EMPTY } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 
 import { getGuardStaminaSnapshot } from "../utils/guard-stamina";
 import { GuardStaminaBar } from "./guard-stamina-bar";
@@ -100,10 +107,10 @@ const GuardSlotTile = ({ slot, guard, canOpenPicker, chosen, onOpen }: GuardSlot
   );
   const title =
     cooldownSeconds > 0
-      ? `Defense Slot ${slotNumber} is rebuilding`
+      ? words.guard.slotRebuilding(slotNumber)
       : isEmpty
-        ? `Defense Slot ${slotNumber} is empty`
-        : `Defense Slot ${slotNumber}`;
+        ? words.guard.slotEmpty(slotNumber)
+        : words.guard.slotTitle(slotNumber);
   const content =
     cooldownSeconds > 0 ? (
       <GuardCooldownBadge seconds={cooldownSeconds} />
@@ -162,7 +169,7 @@ const EmptySlot = ({ canAdd }: { canAdd: boolean }) => (
         canAdd ? "text-hud-accent" : "text-hud-muted",
       )}
     >
-      {canAdd ? SLOT_ADD : SLOT_EMPTY}
+      {canAdd ? words.slotAdd : words.slotEmpty}
     </span>
   </>
 );

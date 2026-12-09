@@ -66,6 +66,13 @@
   content: "·";
   margin-left: 5px;
 }
+.frontier-realm-card__catch-up {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--hud-good);
+  font-weight: 600;
+}
 .frontier-realm-card__aspect {
   display: inline-flex;
   min-width: 0;

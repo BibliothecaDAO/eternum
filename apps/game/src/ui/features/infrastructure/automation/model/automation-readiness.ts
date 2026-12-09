@@ -3,6 +3,7 @@ import { RESOURCE_PRECISION, ResourcesIds, resourceName } from "@bibliothecadao/
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
+import { words } from "@/ui/design-system/kit/words";
 
 export class AutomationUnavailable extends Data.TaggedError("AutomationUnavailable")<{
   message: string;
@@ -17,8 +18,7 @@ export const readAutomationGameId = () =>
           const season = configManager.getSeasonConfig();
           return `${season.startSettlingAt}-${season.startMainAt}-${season.endAt}`;
         },
-        catch: (cause) =>
-          new AutomationUnavailable({ message: "Game configuration is not ready for automation.", cause }),
+        catch: (cause) => new AutomationUnavailable({ message: words.automationRunner.configNotReady, cause }),
       }),
     ),
   );
