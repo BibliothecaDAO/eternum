@@ -139,7 +139,7 @@ vi.mock("../profile/profile-pages", () => ({
   }) => (sessionSignedIn.current ? children("realms-1", "realms-1") : fallback(<div data-sign-in-card />)),
 }));
 
-import { LAYERSWAP_WALLET_FAMILIES, splitLordsPayment } from "@realms-world/chain";
+import { splitLordsPayment } from "@realms-world/chain";
 import { createIdentityClient, IdentityRequestError, type DefaultWallet } from "@realms-world/identity";
 import { sharedWords, aspects, formatCharge } from "@bibliothecadao/types";
 import {
@@ -165,7 +165,6 @@ import { FragmentsPage } from "./fragments-page";
 import { FRAGMENTS_PATH } from "./fragments-route";
 import { DEFAULT_FRAGMENT_BUNDLE, useInGameShopCheckoutStore } from "./in-game-checkout-store";
 import { InGameShopCheckoutHost } from "./shop-checkout-drawer";
-import { WALLET_FAMILY_MARKS } from "./payment-method-marks";
 import { words } from "@/ui/design-system/kit/words";
 
 const WALLET = "0x4a1";
@@ -669,9 +668,10 @@ it("defaults FragmentsPage open on dev even before Stripe keys are configured an
     "wallet",
   ]);
   const walletRow = page.querySelector('[data-rail="wallet"]')!;
-  expect([...walletRow.querySelectorAll("[data-icon]")].map((mark) => mark.getAttribute("data-icon"))).toEqual(
-    LAYERSWAP_WALLET_FAMILIES.map((family) => WALLET_FAMILY_MARKS[family]),
-  );
+  expect([...walletRow.querySelectorAll("[data-icon]")].map((mark) => mark.getAttribute("data-icon"))).toEqual([
+    "brand-eth",
+    "brand-sol",
+  ]);
 });
 
 it("lets a player without a linked wallet browse packs and apply a Seal code, prompting wallet link only at Pay", async () => {
