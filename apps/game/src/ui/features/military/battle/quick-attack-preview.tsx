@@ -2,7 +2,7 @@ import { type MouseEvent, useEffect, useMemo, useState } from "react";
 
 import { playUnitCommandSound } from "@/audio/unit-command-audio";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { HudActions, HudButton, HudCheck, HudIconButton, HudNotice } from "@/ui/design-system/kit/hud-elements";
+import { HudActions, HudButton, HudIconButton, HudNotice } from "@/ui/design-system/kit/hud-elements";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { ResourceIcon } from "@/ui/design-system/molecules/resource-icon";
 import { usePopoverStore } from "@/hooks/store/use-popover-store";
@@ -25,7 +25,8 @@ import { CombatModal } from "./combat-modal";
 import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
 import { FightSide } from "@/ui/features/frontier/sites/fight-side";
-import { combatTitle, describeFightCost, wholeTroops } from "./fight-forecast";
+import { combatTitle, describeFightCost, survivorsToGuard, wholeTroops } from "./fight-forecast";
+import { GuardSurvivorsRow } from "./guard-survivors-row";
 import { useAttackTargetData } from "./hooks/use-attack-target";
 import { AttackTarget, TargetType } from "./types";
 
@@ -150,11 +151,8 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
   const garrisonTroopCount = useMemo(() => {
     const structureLevel = targetData?.structureLevel;
     if (!willCaptureStructure || !attackerTroops || structureLevel == null) return 0;
-    const survivors = attackerKept ?? attackerTroopsTotal;
-    const buffered = Math.floor(survivors * 0.99);
-    const maxArmySize = configManager.getMaxArmySize(structureLevel, attackerTroops.tier);
-    return Math.max(0, Math.min(buffered, maxArmySize));
-  }, [willCaptureStructure, attackerTroops, attackerKept, attackerTroopsTotal, targetData]);
+    return survivorsToGuard(forecast, configManager.getMaxArmySize(structureLevel, attackerTroops.tier));
+  }, [willCaptureStructure, attackerTroops, forecast, targetData]);
 
   const canGarrison = !ethereal && willCaptureStructure && garrisonGuardSlot !== null && garrisonTroopCount >= 1;
 
@@ -344,17 +342,7 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
       )}
 
       {canGarrison && (
-        <div className="modal-no-drag mt-1.5 flex items-center justify-between rounded-md border border-hud-line bg-hud-well px-3 py-2">
-          <label className="flex items-center gap-2 text-hud-body">
-            <HudCheck
-              checked={garrisonEnabled}
-              label={words.quickAttack.guardSurvivors}
-              onChange={setGarrisonEnabled}
-            />
-            {words.quickAttack.guardSurvivors}
-          </label>
-          <span className="tabular-nums text-hud-strong">{formatTroopValue(garrisonTroopCount)}</span>
-        </div>
+        <GuardSurvivorsRow count={garrisonTroopCount} checked={garrisonEnabled} onChange={setGarrisonEnabled} />
       )}
 
       {certainLoss && (

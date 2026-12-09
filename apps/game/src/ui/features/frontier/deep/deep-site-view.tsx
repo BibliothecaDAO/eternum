@@ -55,6 +55,7 @@ import {
 } from "../troop-transfer-review";
 
 import { DEEP_SITE_FACES } from "./deep-site-faces";
+import { GuardSurvivorsRow } from "@/ui/features/military/battle/guard-survivors-row";
 
 export interface DeepRates {
   tickSeconds: number;
@@ -131,7 +132,14 @@ export type DeepTransfer = {
 };
 
 export type DeepOrder =
-  | { kind: "attack"; verb: "attack" | "take"; stamina?: number; busy?: string; onAct: () => void }
+  | {
+      kind: "attack";
+      verb: "attack" | "take";
+      stamina?: number;
+      guardSurvivors?: number;
+      busy?: string;
+      onAct: (guarding: boolean) => void;
+    }
   | { kind: "short"; line: string }
   | {
       kind: "guard";
@@ -181,6 +189,7 @@ export const DeepSiteView = ({
 }: DeepSiteProps) => {
   const name = siteName(site);
   const [picking, setPicking] = useState<Picking | null>(null);
+  const [guarding, setGuarding] = useState(true);
   const orders = typeof order === "object" && order.kind === "guard" ? order : undefined;
   const pick = (want: Picking["kind"], targetSlot?: number) => {
     const chosen =
@@ -223,6 +232,9 @@ export const DeepSiteView = ({
           orders={orders}
           onPick={orders ? pick : undefined}
         />
+        {typeof order === "object" && order.kind === "attack" && order.guardSurvivors !== undefined && (
+          <GuardSurvivorsRow count={order.guardSurvivors} checked={guarding} onChange={setGuarding} />
+        )}
         {picking && activeTransfer && (
           <TransferPicker
             key={`${picking.kind}:${picking.slot}`}
@@ -237,7 +249,7 @@ export const DeepSiteView = ({
           </p>
         )}
       </div>
-      {(!picking || paused) && <OrderFoot order={order} guard={guard} site={site} onPick={pick} />}
+      {(!picking || paused) && <OrderFoot order={order} guard={guard} site={site} guarding={guarding} onPick={pick} />}
       {typeof order === "object" && order.kind === "short" && <HudNotice tone="bad" line={order.line} />}
     </HudSheet>
   );
@@ -568,7 +580,9 @@ const GuardTile = ({
           <Icon name={art} size={32} className="size-full" />
           <BeastMarkBadge category={slot.troops.category} />
         </span>
-        <b className="deep-tile__count">{formatExact(slot.count)}</b>
+        <b data-slot-count className="deep-tile__count">
+          {formatExact(slot.count)}
+        </b>
         <HudAspectName aspect={slot.aspectId} className="deep-tile__owner">
           {ownerName}
         </HudAspectName>
@@ -905,11 +919,13 @@ const OrderFoot = ({
   order,
   guard,
   site,
+  guarding,
   onPick,
 }: {
   order: DeepOrder | DeepBlock;
   guard: DeepGuard;
   site: DeepSiteProps["site"];
+  guarding: boolean;
   onPick: (want: Picking["kind"]) => void;
 }) => {
   const phone = useHudLayout() !== "desktop";
@@ -946,7 +962,7 @@ const OrderFoot = ({
             icon="attack"
             aria-label={order.busy ? undefined : attackWord}
             busy={order.busy}
-            onClick={order.onAct}
+            onClick={() => order.onAct(guarding)}
           >
             {attackWord}
             {order.stamina !== undefined && order.stamina > 0 && <AttackStamina stamina={order.stamina} />}

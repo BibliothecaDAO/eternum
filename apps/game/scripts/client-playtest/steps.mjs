@@ -571,6 +571,75 @@ const RELIC_FORECAST_STEPS = [
  */
 const BATTLE_TARGET_STEPS = battleTargetSteps(attackFromTheSiteCard, "Map");
 const DEEP_BATTLE_TARGET_STEPS = battleTargetSteps(attackFromTheDeepCard, "Deep");
+const TAKE = wordAt("deep.take");
+const DEEP_TAKE_STATE = `JSON.stringify({
+  sheet: document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null,
+  take: [...(document.querySelector("[data-kit-sheet]")?.querySelectorAll("button") ?? [])].some((button) => (button.getAttribute("aria-label") || button.textContent.trim()) === ${JSON.stringify(TAKE)}),
+  survivors: document.querySelector("[data-kit-sheet] [data-guard-survivors-count]")?.textContent ?? null,
+  ticked: document.querySelector('[data-kit-sheet] [data-guard-survivors] [role="checkbox"]')?.getAttribute("aria-checked") ?? null,
+  guards: [...document.querySelectorAll("[data-kit-sheet] [data-guard-slot] [data-slot-count]")].map((tile) => tile.textContent),
+  sent: (window.__labChain?.sent ?? []).filter(({ answered }) => answered.length > 0).map(({ command }) => command.kind),
+})`;
+
+async function openTheTakeCard({ browser, extraScreenshot }) {
+  await parkThePointer(browser);
+  const before = browser.read(DEEP_HELD_SITE_STATE);
+  if (!before.site) return { before };
+  if (onADesktop()) browser.rightClick(before.site);
+  else browser.tap(before.site);
+  const card = await readUntil(
+    () => browser.read(DEEP_TAKE_STATE),
+    (state) => state.take,
+    SHEET_WAIT_MS,
+  );
+  extraScreenshot("take-card");
+  return { card };
+}
+
+async function takeAndGuard({ browser, extraScreenshot }) {
+  const before = browser.read(DEEP_TAKE_STATE);
+  browser.click(TAKE);
+  extraScreenshot("take-and-guard-pending");
+  await readUntil(
+    () => browser.read(DEEP_TAKE_STATE),
+    (state) => state.sent.includes("ManageTroops"),
+    MERGE_WAIT_MS,
+  );
+  const site = browser.read(DEEP_HELD_SITE_STATE).site;
+  if (onADesktop()) browser.rightClick(site);
+  else browser.tap(site);
+  const card = await readUntil(
+    () => browser.read(DEEP_TAKE_STATE),
+    (state) => state.sheet === HELD_SITE.name && state.guards.length > 0,
+    SHEET_WAIT_MS,
+  );
+  extraScreenshot("taken-and-guarded");
+  return { before, card };
+}
+
+const DEEP_TAKE_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map", "Deep") },
+  { name: "select-army", play: selectTheReadiestArmy, watchMs: 1_500, verify: armySelected },
+  {
+    name: "take-card",
+    watchMs: 0,
+    play: openTheTakeCard,
+    verify: ({ played }) =>
+      played.card?.sheet === HELD_SITE.name && played.card.survivors && played.card.ticked === "true"
+        ? completed(played)
+        : failed("An empty site beside the army must offer Take with Guard with survivors ticked", played),
+  },
+  {
+    name: "take-and-guard",
+    watchMs: 0,
+    play: takeAndGuard,
+    verify: ({ played }) =>
+      played.card.sent.slice(-2).join() === "BattleGuard,ManageTroops" &&
+      played.card.guards.includes(played.before.survivors)
+        ? completed(played)
+        : failed("One press must take the site, then guard it with the survivors it showed", played),
+  },
+];
 const DEEP_ARMY_BATTLE_STEPS = battleTargetSteps(
   (context) => attackFromTheSiteCard(context, "Battle"),
   "Deep",
@@ -7847,6 +7916,7 @@ export const STEP_SETS = {
   "lab-actions-transfer": { game: labSpireGame("merge-loses-training"), steps: transferActionSteps() },
   "lab-battle-target": { game: labSpireGame("battle-target"), steps: BATTLE_TARGET_STEPS },
   "lab-deep-battle-target": { game: labSpireGame("deep-battle-target"), steps: DEEP_BATTLE_TARGET_STEPS },
+  "lab-deep-take": { game: labSpireGame("deep-take"), steps: DEEP_TAKE_STEPS },
   "lab-deep-army-battle": { game: labSpireGame("deep-army-battle"), steps: DEEP_ARMY_BATTLE_STEPS },
   "lab-oath-battle-target": {
     game: labSpireGame("oath-battle-target"),
