@@ -340,6 +340,23 @@ describe("home ring", () => {
     },
   );
 
+  it("gives every scope of a game one set of the aspects' homes, taken again once a home joins", () => {
+    const { native, fold } = frontierWorld();
+    const join = (home: number, block: number) =>
+      native.applyReceipt(fold, receipt([rowEvent("HomeAspect", ["1", String(home)], { aspect: 1 })]), block, 0);
+    const homesOf = (actor: string) => fold.subscriptionScope("1", actor, MID_DAY).expedition!.homes;
+
+    join(1, 12);
+    const first = homesOf("0xa");
+    expect([...first]).toEqual(["1"]);
+    expect(homesOf("0xb")).toBe(first);
+
+    join(2, 13);
+    const joined = homesOf("0xb");
+    expect([...joined].sort()).toEqual(["1", "2"]);
+    expect(homesOf("0xa")).toBe(joined);
+  });
+
   it("includes a post-start settlement in a watched snapshot without exposing unwatched rows", () => {
     const { live, native, fold } = frontierWorld();
     const player = "0xbb";

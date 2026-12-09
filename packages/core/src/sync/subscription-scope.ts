@@ -88,9 +88,7 @@ export function deriveGameSyncScope(
   )) {
     entities.add(syncScalar(value.home));
   }
-  const memberHomes = new Set(
-    read("HomeAspect", spacing, everyAspectsHomes).map(({ value }) => syncScalar(value.home)),
-  );
+  const memberHomes = homesOf(read("HomeAspect", spacing, everyAspectsHomes));
   for (const { value } of read("TileOccupancy", spacing, [...regions].map(scopeLookup.occupancyIn))) {
     if (hasSingleTilePosition({ entity_id: syncScalar(value.entity_id), category: syncScalar(value.category) }))
       entities.add(syncScalar(value.entity_id));
@@ -142,7 +140,20 @@ export const scopeLookup = {
   army: (entity: unknown) => `ExplorerTroops.entity:${syncScalar(entity)}`,
 };
 
-export const everyAspectsHomes = aspects.map(({ id }) => scopeLookup.aspectHomes(id));
+const everyAspectsHomes = aspects.map(({ id }) => scopeLookup.aspectHomes(id));
+
+export const sharedScopeLookups: readonly string[] = [scopeLookup.deepSites, ...everyAspectsHomes];
+
+const homesByRows = new WeakMap<object, ReadonlySet<string>>();
+
+function homesOf(rows: ReturnType<ScopeRowReader>): ReadonlySet<string> {
+  let homes = homesByRows.get(rows);
+  if (!homes) {
+    homes = new Set(rows.map(({ value }) => syncScalar(value.home)));
+    homesByRows.set(rows, homes);
+  }
+  return homes;
+}
 
 /** The lookups that can find this row; a region key needs the expedition spacing, and without one there is none. */
 export function scopeInputKeys(model: string, row: Record<string, unknown>, spacing: number | undefined): string[] {

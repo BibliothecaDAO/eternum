@@ -149,6 +149,46 @@ describe("GameSubscription", () => {
     expect(subscriptionScope).toHaveBeenCalledTimes(3);
   });
 
+  it("keeps the keys a subscription is reached by when a change every scope reads leaves its scope as it was", () => {
+    let scope = expeditionScope(["800"]);
+    const subscriptionScope = vi.fn(() => scope);
+    const fold = {
+      subscriptionScope,
+      scopeValidUntil: () => 86_400,
+      subscriptionSnapshot: () => ({ confirmed_block: 1, game_id: "1", models: [] }),
+      scopeKeyRows: () => [],
+      currentRow: () => undefined,
+    } as unknown as WorldFold;
+    const subscription = new GameSubscription(
+      "1",
+      "0x111",
+      () => fold,
+      () => 1,
+      () => 100,
+      setup().decoder.registry,
+    );
+    subscription.snapshot();
+    const keys = subscription.interest();
+    const site = {
+      model: "DeepSite",
+      key: "site",
+      value: { game_id: "1", entity_id: "800", kind: 0, ring: 0, day: "0" },
+    };
+    const siteChanges = () =>
+      subscription.project({ type: "diff", block: 2, preconfirmed: true, set: [site], del: [] });
+
+    scope = expeditionScope(["800"]);
+    expect(siteChanges()).toEqual([{ type: "diff", block: 2, preconfirmed: true, set: [site], del: [] }]);
+    expect(subscriptionScope).toHaveBeenCalledTimes(2);
+    expect(subscription.interest()).toBe(keys);
+
+    scope = expeditionScope(["800", "801"]);
+    siteChanges();
+    expect(subscriptionScope).toHaveBeenCalledTimes(3);
+    expect(subscription.interest()).not.toBe(keys);
+    expect(subscription.interest().has("entities:801")).toBe(true);
+  });
+
   it("rebases once while confirmed and preconfirmed scopes alternate", () => {
     const initial = expeditionScope();
     const mustered = { ...initial, expedition: { ...initial.expedition!, entities: new Set(["7", "70", "80"]) } };

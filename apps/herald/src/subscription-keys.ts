@@ -1,11 +1,11 @@
 import {
-  everyAspectsHomes,
   scopeLookup,
   scopeInputKeys,
   gameSyncRowKeys,
   gameSyncScopeKeys,
   SCOPE_INPUT_MODELS as SCOPE_INPUTS,
   SCOPE_RULE_MODELS as SCOPE_RULES,
+  sharedScopeLookups,
   type GameSyncScope,
 } from "@bibliothecadao/eternum/game-sync-models";
 import type { DecodedRecord } from "./types";
@@ -24,8 +24,7 @@ export function scopeInputInterest(scope: GameSyncScope): Set<string> {
   const expedition = scope.expedition;
   if (!expedition) return new Set();
   return new Set([
-    scopeLookup.deepSites,
-    ...everyAspectsHomes,
+    ...sharedScopeLookups,
     ...(scope.actor === undefined ? [] : [scopeLookup.entryOf(scope.actor)]),
     ...(scope.visit === undefined ? [] : [scopeLookup.entryOf(scope.visit)]),
     ...[...expedition.owners].map(scopeLookup.structuresOf),
