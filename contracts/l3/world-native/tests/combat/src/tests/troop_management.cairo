@@ -406,7 +406,9 @@ fn only_an_owner_whose_account_holds_the_starknet_wallet_credit_wears_the_proof_
     let wear = Command::SetRealmSkin(SetRealmSkin { entity_id: realm, family: STARKNET_WALLET_REALM_SKIN });
     let credit = |account: starknet::ContractAddress| {
         let id = crate::logic::fragments::starknet_wallet_credit_id(account);
-        set_fixture(d.games, selector!("entry"), selector!("fragment_credits"), array![3, id].span(), Some((account, 100_u128)));
+        set_fixture(
+            d.games, selector!("entry"), selector!("fragment_credits"), array![3, id].span(), Some((account, 100_u128)),
+        );
     };
     credit(0x123.try_into().unwrap());
     assert_terminal_rejection(d, wear, NOW);
