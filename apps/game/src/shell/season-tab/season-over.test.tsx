@@ -15,17 +15,19 @@ vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/runtime/distribution-channel")>()),
   distributionChannel: () => "web",
 }));
+const raceStore = vi.hoisted(() => ({
+  get: (model: string) => (model === "RaceRules" && facts.race ? {} : undefined),
+}));
 vi.mock("@/hooks/helpers/use-native-facts", () => ({
   useNativeRevision: () => 0,
+  useNativeSelection: (_models: unknown, select: (store: unknown) => unknown) => select(raceStore),
   useOptionalNativeSelection: (_models: unknown, _select: unknown, fallback: unknown) => fallback,
 }));
 vi.mock("@/hooks/context/game-context", () => ({
   useOptionalGame: () => null,
   useGame: () => ({
     setup: {
-      store: {
-        get: (model: string) => (model === "RaceRules" && facts.race ? {} : undefined),
-      },
+      store: raceStore,
     },
   }),
 }));
