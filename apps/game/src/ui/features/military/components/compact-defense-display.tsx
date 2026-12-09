@@ -10,8 +10,15 @@ import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { ResourceIcon } from "@/ui/design-system/molecules/resource-icon";
 import { TierChip } from "../utils/tier-chip";
 import { knownAmount } from "@/ui/utils/utils";
-import { getGuardSlotCooldownRemaining, getGuardsByStructure, getTroopResourceId } from "@bibliothecadao/eternum";
-import { DISPLAYED_SLOT_NUMBER_MAP, GuardSlot, TroopTier, TroopType, formatAmount } from "@bibliothecadao/types";
+import { getGuardSlotCooldownRemaining, getGuardsByStructure } from "@bibliothecadao/eternum";
+import {
+  DISPLAYED_SLOT_NUMBER_MAP,
+  GuardSlot,
+  TroopTier,
+  TroopType,
+  formatAmount,
+  getTroopResourceId,
+} from "@bibliothecadao/types";
 import { useState } from "react";
 import { words } from "@/ui/design-system/kit/words";
 

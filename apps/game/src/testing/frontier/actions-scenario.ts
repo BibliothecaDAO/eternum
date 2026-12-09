@@ -3,7 +3,6 @@ import {
   entityHomeNamespace,
   expeditionRealmSite,
   getExplorerInfoFromTileOccupier,
-  getTroopResourceId,
   readExpeditionRules,
   readTroopRaiseCost,
   researchTier,
@@ -19,6 +18,7 @@ import {
   TROOP_TYPES,
   TROOP_TIERS,
   RESOURCE_PRECISION_BIGINT,
+  getTroopResourceId,
 } from "@bibliothecadao/types";
 
 import { exploreStaminaCost, musterStamina, openArmySlots } from "@bibliothecadao/eternum/troop-stamina";

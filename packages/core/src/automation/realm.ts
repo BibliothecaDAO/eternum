@@ -17,8 +17,8 @@ import {
   TROOP_TYPES,
   type TroopType,
   BUILDINGS_CENTER,
+  getTroopResourceId,
 } from "@bibliothecadao/types";
-import { getTroopResourceId } from "../utils/army";
 import {
   buildBlitzRealmSuggestions,
   type BlitzArmyState,

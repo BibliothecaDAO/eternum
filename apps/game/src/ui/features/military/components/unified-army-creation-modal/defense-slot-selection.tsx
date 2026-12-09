@@ -1,6 +1,12 @@
 import { ResourceIcon } from "@/ui/design-system/molecules/resource-icon";
-import { getTroopResourceId } from "@bibliothecadao/eternum";
-import { DISPLAYED_SLOT_NUMBER_MAP, TroopTier, formatExact, guardSlotName, GuardSlot } from "@bibliothecadao/types";
+import {
+  DISPLAYED_SLOT_NUMBER_MAP,
+  TroopTier,
+  formatExact,
+  guardSlotName,
+  GuardSlot,
+  getTroopResourceId,
+} from "@bibliothecadao/types";
 import clsx from "clsx";
 
 import { useMemo } from "react";

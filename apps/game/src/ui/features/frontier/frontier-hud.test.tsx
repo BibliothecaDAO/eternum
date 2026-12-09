@@ -97,7 +97,7 @@ const { FrontierAspectPage } = await import("./aspect/aspect-page");
 const { setActiveGame } = await import("@/runtime/world");
 const SEASON_PAGE = `section[aria-label="${wordTable.seasonBoard.title}"]`;
 const { FrontierHud } = await import("./frontier-hud");
-const { aspects, BuildingType, BUILDINGS_CENTER, StructureType } = await import("@bibliothecadao/types");
+const { aspects, BuildingType, BUILDINGS_CENTER, rankName, StructureType } = await import("@bibliothecadao/types");
 const { acceptGameSyncStoryEvent, resetGameSyncStoryEvents } = await import("@/hooks/store/use-story-events-store");
 const { buildingName } = await import("./build/building-names");
 
@@ -476,7 +476,7 @@ it("draws Season ranks and depths outside streamed scope", async () => {
       .map((badge) => badge.getAttribute("aria-label"))
       .filter((label) => /Settlement|City|Kingdom|Empire/.test(label ?? ""));
   await vi.waitFor(() =>
-    expect(badges()).toEqual(["Empire · Deep", "City · Hollow", "Settlement", "Wonder · Kingdom · Veil"]),
+    expect(badges()).toEqual(["Empire · Deep", "City · Hollow", rankName(0), "Wonder · Kingdom · Veil"]),
   );
   const paintings = [...host.querySelectorAll('section[aria-label="Season"] [role="img"]')]
     .filter((badge) => /Settlement|City|Kingdom|Empire/.test(badge.getAttribute("aria-label") ?? ""))

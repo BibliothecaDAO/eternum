@@ -13,7 +13,6 @@ import {
   configManager,
   forecastAttack,
   projectedFightOf,
-  getTroopResourceId,
   oathAttackStamina,
   StaminaManager,
 } from "@bibliothecadao/eternum";
@@ -37,6 +36,7 @@ import {
   type ID,
   formatWait,
   formatExact,
+  getTroopResourceId,
 } from "@bibliothecadao/types";
 import { TierChip } from "../utils/tier-chip";
 import { toast } from "@/ui/features/event-feed/notify";

@@ -16,7 +16,7 @@ import { panelOf } from "@/ui/design-system/molecules/surface-panel-testing";
 import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-game-client";
 import { type GameClient, readBuildingTiles } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
-import { BuildingType } from "@bibliothecadao/types";
+import { BuildingType, ResourcesIds, sharedWords } from "@bibliothecadao/types";
 
 import { BLITZ_PLOT, BLITZ_REALM_ID, installBlitzBuildRealm } from "../../../../testing/frontier/blitz-build-fixture";
 import { PLAYER } from "../../../../testing/frontier/fixture-game";
@@ -139,7 +139,7 @@ describe("the panel hanging from a plot", () => {
     }));
     // The panel's height is its open tab's: the resources' grid stands taller than the economy's rows.
     vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(function (this: HTMLElement) {
-      return this.textContent?.includes("Ironwood") ? 490 : 380;
+      return this.textContent?.includes(sharedWords.resourceNames[ResourcesIds.Ironwood]) ? 490 : 380;
     });
     let contentResized = () => {};
     vi.stubGlobal(

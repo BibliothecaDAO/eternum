@@ -127,6 +127,37 @@ export const TroopType = NativeTroopType;
 /** The troop catalog: every type and every tier, read from the two above. A list of troops is built from these. */
 export const TROOP_TYPES: readonly TroopType[] = Object.values(TroopType);
 export const TROOP_TIERS: readonly TroopTier[] = Object.values(TroopTier);
+export type TroopResource =
+  | ResourcesIds.Knight
+  | ResourcesIds.KnightT2
+  | ResourcesIds.KnightT3
+  | ResourcesIds.Archer
+  | ResourcesIds.ArcherT2
+  | ResourcesIds.ArcherT3
+  | ResourcesIds.Paladin
+  | ResourcesIds.PaladinT2
+  | ResourcesIds.PaladinT3;
+type TroopKind = { readonly troopType: TroopType; readonly troopTier: TroopTier };
+const TROOP_RESOURCES: Readonly<Record<TroopResource, TroopKind>> = {
+  [ResourcesIds.Knight]: { troopType: TroopType.Knight, troopTier: TroopTier.T1 },
+  [ResourcesIds.KnightT2]: { troopType: TroopType.Knight, troopTier: TroopTier.T2 },
+  [ResourcesIds.KnightT3]: { troopType: TroopType.Knight, troopTier: TroopTier.T3 },
+  [ResourcesIds.Archer]: { troopType: TroopType.Archer, troopTier: TroopTier.T1 },
+  [ResourcesIds.ArcherT2]: { troopType: TroopType.Archer, troopTier: TroopTier.T2 },
+  [ResourcesIds.ArcherT3]: { troopType: TroopType.Archer, troopTier: TroopTier.T3 },
+  [ResourcesIds.Paladin]: { troopType: TroopType.Paladin, troopTier: TroopTier.T1 },
+  [ResourcesIds.PaladinT2]: { troopType: TroopType.Paladin, troopTier: TroopTier.T2 },
+  [ResourcesIds.PaladinT3]: { troopType: TroopType.Paladin, troopTier: TroopTier.T3 },
+};
+export const troopOfResource = (resourceId: number): TroopKind | null =>
+  (TROOP_RESOURCES as Partial<Record<number, TroopKind>>)[resourceId] ?? null;
+export const getTroopResourceId = (troopType: TroopType, troopTier: TroopTier): ResourcesIds => {
+  const found = Object.entries(TROOP_RESOURCES).find(
+    ([, troop]) => troop.troopType === troopType && troop.troopTier === troopTier,
+  );
+  if (!found) throw new Error(`No resource holds ${troopType} ${troopTier}`);
+  return Number(found[0]) as ResourcesIds;
+};
 /** A troop category's wire index, as generated from the native ABI. */
 export const troopTypeIndex = (category: TroopType): number => {
   const index = TROOP_TYPES.indexOf(category);
@@ -143,7 +174,6 @@ export const troopTierIndex = (tier: TroopTier): number => {
 
 /// RESOURCES
 export interface Resources {
-  trait: string;
   value: number;
   colour: string;
   id: number;

@@ -1,7 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { sharedWords, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { sharedWords, RESOURCE_PRECISION_BIGINT, getTroopResourceId } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
 // The home ring as the map knows it: explored and empty (one tile maybe taken), or not yet synced.
@@ -41,7 +41,6 @@ import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-g
 import { DEPLOY_ON_MAP_EVENT, type DeployOnMap, readDeployOnMap } from "@/three/scenes/worldmap-deploy-request";
 import {
   type GameClient,
-  getTroopResourceId,
   readExpeditionRules,
   setBlockTimestampSource,
   setChainProvenTimestampSource,

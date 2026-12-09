@@ -3,6 +3,7 @@ import {
   aspectName,
   DEEP_BEASTS,
   deepSites,
+  GuardSlot,
   ResourcesIds,
   siteName,
   StructureType,
@@ -316,11 +317,12 @@ it.each([
 });
 
 it.each([
-  [0, "Delta", "Inner Wall"],
-  [1, "Gamma", "Castle Wall"],
-  [2, "Beta", "Outer Wall"],
-  [3, "Alpha", "Watchtower"],
-])("names slot %i by its wall, for numeric and named stories alike", (slot, name, label) => {
+  [0, "Delta"],
+  [1, "Gamma"],
+  [2, "Beta"],
+  [3, "Alpha"],
+])("names slot %i by its wall, for numeric and named stories alike", (slot, name) => {
+  const label = sharedWords.guardSlotNames[slot as GuardSlot];
   for (const value of [slot, name]) {
     const result = buildStoryEventPresentation(
       story("TroopsTransferred", {

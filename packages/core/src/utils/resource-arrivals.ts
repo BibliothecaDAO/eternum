@@ -1,5 +1,13 @@
 import { safeInteger } from "./safe-integer";
-import { ID, ResourceArrivalInfo, ResourcesIds, TickIds, TroopTier, TroopType } from "@bibliothecadao/types";
+import {
+  ID,
+  ResourceArrivalInfo,
+  ResourcesIds,
+  TickIds,
+  TroopTier,
+  troopOfResource,
+  TroopType,
+} from "@bibliothecadao/types";
 import { type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeArrivalConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { configManager } from "../managers/config-manager";
@@ -23,33 +31,6 @@ const TROOP_TIER_PRIORITY: Record<TroopTier, number> = {
   [TroopTier.T3]: 3,
 };
 
-export const resolveTroopDescriptorFromResourceId = (
-  resourceId: ResourcesIds,
-): { troopType: TroopType; troopTier: TroopTier } | null => {
-  switch (resourceId) {
-    case ResourcesIds.Knight:
-      return { troopType: TroopType.Knight, troopTier: TroopTier.T1 };
-    case ResourcesIds.KnightT2:
-      return { troopType: TroopType.Knight, troopTier: TroopTier.T2 };
-    case ResourcesIds.KnightT3:
-      return { troopType: TroopType.Knight, troopTier: TroopTier.T3 };
-    case ResourcesIds.Paladin:
-      return { troopType: TroopType.Paladin, troopTier: TroopTier.T1 };
-    case ResourcesIds.PaladinT2:
-      return { troopType: TroopType.Paladin, troopTier: TroopTier.T2 };
-    case ResourcesIds.PaladinT3:
-      return { troopType: TroopType.Paladin, troopTier: TroopTier.T3 };
-    case ResourcesIds.Archer:
-      return { troopType: TroopType.Archer, troopTier: TroopTier.T1 };
-    case ResourcesIds.ArcherT2:
-      return { troopType: TroopType.Archer, troopTier: TroopTier.T2 };
-    case ResourcesIds.ArcherT3:
-      return { troopType: TroopType.Archer, troopTier: TroopTier.T3 };
-    default:
-      return null;
-  }
-};
-
 export const summarizeIncomingTroopArrivals = (
   arrivals: ResourceArrivalInfo[],
   nowSeconds: number,
@@ -68,7 +49,7 @@ export const summarizeIncomingTroopArrivals = (
         return;
       }
 
-      const troopDescriptor = resolveTroopDescriptorFromResourceId(resource.resourceId);
+      const troopDescriptor = troopOfResource(resource.resourceId);
       if (!troopDescriptor) {
         return;
       }

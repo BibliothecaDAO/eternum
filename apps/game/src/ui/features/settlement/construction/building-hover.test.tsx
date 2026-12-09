@@ -4,7 +4,7 @@ import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import { configManager } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
-import { BuildingType, ResourcesIds } from "@bibliothecadao/types";
+import { BuildingType, ResourcesIds, sharedWords } from "@bibliothecadao/types";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
@@ -88,7 +88,7 @@ it("says a free building is free and leaves out the burn line where production b
   const card = draw(
     <BuildingCard
       buildingId={BuildingType.WorkersHut}
-      buildingName="Workers Hut"
+      buildingName={sharedWords.buildingNames[BuildingType.WorkersHut]}
       onClick={() => {}}
       active={false}
       useSimpleCost={false}

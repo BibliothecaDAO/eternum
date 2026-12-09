@@ -42,7 +42,7 @@ import {
   FRIEND_GLORY,
   formatClockTime,
   formatDuration,
-  getRelicInfo,
+  relicName,
   ResourcesIds,
   formatCharge,
   formatRate,
@@ -2476,9 +2476,7 @@ const formatFoodBlock = (block: {
 
 /** "Damage Relic I" reads "Damage I": the word "Relic" is the chip's shape already. */
 const relicShortName = (relicId: ResourcesIds): string => {
-  const relic = getRelicInfo(relicId);
-  if (!relic) throw new Error(`Resource ${relicId} is not a relic`);
-  return relic.name.replace(" Relic", "");
+  return relicName(relicId).replace(" Relic", "");
 };
 
 // A realm's automation.

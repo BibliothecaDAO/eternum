@@ -1,5 +1,5 @@
 import { HOME_KINDS, homeIcon, wonderPainting, type HomeKind } from "@/ui/design-system/home-icons";
-import { aspects } from "@bibliothecadao/types";
+import { aspects, rankName } from "@bibliothecadao/types";
 // @vitest-environment jsdom
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -69,7 +69,7 @@ describe("a lord and a realm's Order on the HUD", () => {
     expect(deep.querySelector('[data-icon="depth-2"]')).not.toBeNull();
     expect(deep.textContent).toBe("");
     const home = render(<RealmBadge level={0} depth={0} />);
-    expect(home.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Settlement");
+    expect(home.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe(rankName(0));
     expect(home.textContent).toBe("");
   });
 

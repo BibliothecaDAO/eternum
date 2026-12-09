@@ -1,6 +1,6 @@
 import { reinforcementSource } from "@/ui/features/frontier/army/reinforce-plan";
 import { SPIRE_ARMY, SPIRE_DAY_NOW } from "@/ui/features/frontier/spire-fixture";
-import { expeditionSpires, getTroopResourceId, readTroopRaiseCost } from "@bibliothecadao/eternum";
+import { expeditionSpires, readTroopRaiseCost } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import {
   getNeighborHexes,
@@ -8,6 +8,7 @@ import {
   type TroopTier,
   type TroopType,
   RESOURCE_PRECISION_BIGINT,
+  getTroopResourceId,
 } from "@bibliothecadao/types";
 
 import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";

@@ -44,8 +44,15 @@ import {
   troopName,
   troopPlural,
 } from "./nouns";
-import { TROOP_TIERS, TROOP_TYPES, TroopType, troopTierIndex } from "../types/common";
-import { BuildingType, BuildingTypeToString } from "../constants/structures";
+import {
+  getTroopResourceId,
+  TROOP_TIERS,
+  TROOP_TYPES,
+  troopOfResource,
+  TroopType,
+  troopTierIndex,
+} from "../types/common";
+import { BuildingType } from "../constants/structures";
 import {
   formatAgo,
   formatClockTime,
@@ -323,6 +330,15 @@ describe("nouns", () => {
     expect(troopName(TroopType.Paladin, "T2", false)).toBe(`${TroopType.Paladin} T2`);
   });
 
+  it("finds each troop's resource and each troop resource's troop in one table, and no troop in another resource", () => {
+    for (const troopType of TROOP_TYPES)
+      for (const troopTier of TROOP_TIERS)
+        expect(troopOfResource(getTroopResourceId(troopType, troopTier))).toEqual({ troopType, troopTier });
+    expect(getTroopResourceId(TroopType.Knight, "T2")).toBe(ResourcesIds.KnightT2);
+    expect(troopOfResource(ResourcesIds.Wood)).toBeNull();
+    expect(resourceName(ResourcesIds.ArcherT3, false)).toBe(troopName(TroopType.Archer, "T3", false));
+  });
+
   it("writes a quest's objective by its verb and many of its unit, and its line one or many by the target", () => {
     for (const quest of questCatalog) {
       expect(questObjective(quest)).toBe([quest.verb, quest.unit.other].join(" "));
@@ -344,7 +360,7 @@ describe("nouns", () => {
     expect(buildingName(BuildingType.ResourceKnightT1, true)).toBe("Barracks");
     expect(buildingName(BuildingType.ResourceKnightT1, false)).toBe("Knight T1");
     for (const type of [BuildingType.RationsDepot, BuildingType.ConscriptionCamp])
-      expect(buildingName(type, true)).toBe(BuildingTypeToString[type]);
+      expect(buildingName(type, true)).toBe(sharedWords.buildingNames[type]);
     expect(buildingName(BuildingType.ResourceArcherT1, true)).toBe("Range");
     expect([true, false].map((frontier) => buildingName(BuildingType.WorkersHut, frontier))).toEqual([
       "Workers Hut",

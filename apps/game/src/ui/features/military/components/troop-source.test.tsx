@@ -9,6 +9,7 @@ vi.mock("@/hooks/use-world-spatial-tiles", () => ({ useWorldSpatialTiles: () => 
 import { GameProvider } from "@/hooks/context/game-context";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import { setBlockTimestampSource } from "@bibliothecadao/eternum";
+import { troopName, TroopType } from "@bibliothecadao/types";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { useArmyCreation } from "./unified-army-creation-modal/use-army-creation";
 import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";
@@ -92,7 +93,7 @@ describe("where troops come from, once a realm has none", () => {
     // The fixture's Knight T1: one trained from 2 wheat, by the labor-paid (simple) path only.
     const { store } = frontierDay();
     expect(sourceLineAfterKnightsRunOut(store).onceGone).toBe(
-      words.armyCreation.trainedAt("Knight T1", words.armyCreation.fromEach(["2 wheat"])),
+      words.armyCreation.trainedAt(troopName(TroopType.Knight, "T1", false), words.armyCreation.fromEach(["2 wheat"])),
     );
   });
 });

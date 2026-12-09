@@ -4,11 +4,13 @@ import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
 
 import { HudWindow } from "@/ui/design-system/kit/hud-elements";
-import { getTroopResourceId } from "@bibliothecadao/eternum";
-import { TroopTier, TroopType } from "@bibliothecadao/types";
+import { troopName, TroopTier, TroopType, getTroopResourceId } from "@bibliothecadao/types";
 import { DeployTroops, DeployVerb } from "./deploy-form";
 import type { useArmyCreation } from "./use-army-creation";
 import { words } from "@/ui/design-system/kit/words";
+
+const KNIGHT_T1 = troopName(TroopType.Knight, "T1", false);
+const PALADIN_T3 = troopName(TroopType.Paladin, "T3", false);
 
 type Form = ReturnType<typeof useArmyCreation>;
 
@@ -76,9 +78,9 @@ describe("the deploy form on the sheet", () => {
   it("chooses a held stack by its column and tier", () => {
     const chosen = form();
     const host = render(<DeployTroops form={chosen} />);
-    act(() => stack(host, "Paladin T3").click());
+    act(() => stack(host, PALADIN_T3).click());
     expect(chosen.handleTroopSelect).toHaveBeenCalledWith(TroopType.Paladin, TroopTier.T3);
-    expect(stack(host, "Knight T1").getAttribute("aria-pressed")).toBe("true");
+    expect(stack(host, KNIGHT_T1).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("takes only the troop a held guard slot holds, the realm's other troops shut", () => {
@@ -89,8 +91,8 @@ describe("the deploy form on the sheet", () => {
       selectedTroopCombo: { type: TroopType.Paladin, tier: TroopTier.T3 },
     });
     const host = render(<DeployTroops form={locked} />);
-    expect(stack(host, "Knight T1").disabled).toBe(true);
-    expect(stack(host, "Paladin T3").disabled).toBe(false);
+    expect(stack(host, KNIGHT_T1).disabled).toBe(true);
+    expect(stack(host, PALADIN_T3).disabled).toBe(false);
   });
 
   it("puts Deploy in the window's foot with its cost beside it, never on it, and its one reason there when it cannot go", () => {

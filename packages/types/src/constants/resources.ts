@@ -1,5 +1,5 @@
 import type { Resources } from "../types";
-import { relicEffect, relicName } from "./relics";
+import { relicEffect } from "./relics";
 import { ResourcesIds } from "./resource-ids";
 
 export const STEALABLE_RESOURCES = [
@@ -56,7 +56,6 @@ export const STEALABLE_RESOURCES = [
 
 export const resources: Array<Resources> = [
   {
-    trait: "Stone",
     value: 3941,
     colour: "#e0e0e0",
     id: ResourcesIds.Stone,
@@ -64,7 +63,6 @@ export const resources: Array<Resources> = [
     ticker: "$STONE",
   },
   {
-    trait: "Coal",
     value: 3833,
     colour: "#757575",
     id: ResourcesIds.Coal,
@@ -73,7 +71,6 @@ export const resources: Array<Resources> = [
     ticker: "$COAL",
   },
   {
-    trait: "Wood",
     value: 5015,
     colour: "#78350f",
     id: ResourcesIds.Wood,
@@ -81,7 +78,6 @@ export const resources: Array<Resources> = [
     ticker: "$WOOD",
   },
   {
-    trait: "Copper",
     value: 2643,
     colour: "#f59e0b",
     id: ResourcesIds.Copper,
@@ -90,7 +86,6 @@ export const resources: Array<Resources> = [
     ticker: "$COPPER",
   },
   {
-    trait: "Ironwood",
     value: 1179,
     colour: "#b91c1c",
     id: ResourcesIds.Ironwood,
@@ -99,7 +94,6 @@ export const resources: Array<Resources> = [
     ticker: "$IRNWD",
   },
   {
-    trait: "Obsidian",
     value: 2216,
     colour: "#000000",
     id: ResourcesIds.Obsidian,
@@ -108,7 +102,6 @@ export const resources: Array<Resources> = [
     ticker: "$OBS",
   },
   {
-    trait: "Gold",
     value: 914,
     colour: "#fcd34d",
     id: ResourcesIds.Gold,
@@ -116,7 +109,6 @@ export const resources: Array<Resources> = [
     ticker: "$GOLD",
   },
   {
-    trait: "Silver",
     value: 1741,
     colour: "#eeeeee",
     id: ResourcesIds.Silver,
@@ -124,7 +116,6 @@ export const resources: Array<Resources> = [
     ticker: "$SILVER",
   },
   {
-    trait: "Mithral",
     value: 37,
     colour: "#60a5fa",
     id: ResourcesIds.Mithral,
@@ -133,7 +124,6 @@ export const resources: Array<Resources> = [
     ticker: "$MITHRL",
   },
   {
-    trait: "Alchemical Silver",
     value: 93,
     colour: "#bdbdbd",
     id: ResourcesIds.AlchemicalSilver,
@@ -142,7 +132,6 @@ export const resources: Array<Resources> = [
     ticker: "$ALCHMY",
   },
   {
-    trait: "Cold Iron",
     value: 957,
     colour: "#fca5a5",
     id: ResourcesIds.ColdIron,
@@ -151,7 +140,6 @@ export const resources: Array<Resources> = [
     ticker: "$CLDIRN",
   },
   {
-    trait: "Deep Crystal",
     value: 239,
     colour: "#93c5fd",
     id: ResourcesIds.DeepCrystal,
@@ -160,7 +148,6 @@ export const resources: Array<Resources> = [
     ticker: "$CRYSTL",
   },
   {
-    trait: "Ruby",
     value: 239,
     colour: "#dc2626",
     id: ResourcesIds.Ruby,
@@ -169,7 +156,6 @@ export const resources: Array<Resources> = [
     ticker: "$RUBY",
   },
   {
-    trait: "Diamonds",
     value: 300,
     colour: "#ccbcfb",
     id: ResourcesIds.Diamonds,
@@ -178,7 +164,6 @@ export const resources: Array<Resources> = [
     ticker: "$DMND",
   },
   {
-    trait: "Hartwood",
     value: 594,
     colour: "#fca5a5",
     id: ResourcesIds.Hartwood,
@@ -187,7 +172,6 @@ export const resources: Array<Resources> = [
     ticker: "$HRTWD",
   },
   {
-    trait: "Ignium",
     value: 172,
     colour: "#ef4444",
     id: ResourcesIds.Ignium,
@@ -196,7 +180,6 @@ export const resources: Array<Resources> = [
     ticker: "$IGNIUM",
   },
   {
-    trait: "Twilight Quartz",
     value: 111,
     colour: "#6d28d9",
     id: ResourcesIds.TwilightQuartz,
@@ -205,7 +188,6 @@ export const resources: Array<Resources> = [
     ticker: "$QUARTZ",
   },
   {
-    trait: "True Ice",
     value: 139,
     colour: "#ffffff",
     id: ResourcesIds.TrueIce,
@@ -214,7 +196,6 @@ export const resources: Array<Resources> = [
     ticker: "$TRUICE",
   },
   {
-    trait: "Adamantine",
     value: 55,
     colour: "#1e3a8a",
     id: ResourcesIds.Adamantine,
@@ -223,7 +204,6 @@ export const resources: Array<Resources> = [
     ticker: "$ADMT",
   },
   {
-    trait: "Sapphire",
     value: 247,
     colour: "#3b82f6",
     id: ResourcesIds.Sapphire,
@@ -232,7 +212,6 @@ export const resources: Array<Resources> = [
     ticker: "$SPHR",
   },
   {
-    trait: "Ethereal Silica",
     value: 162,
     colour: "#10b981",
     id: ResourcesIds.EtherealSilica,
@@ -241,7 +220,6 @@ export const resources: Array<Resources> = [
     ticker: "$SILICA",
   },
   {
-    trait: "Dragonhide",
     value: 22,
     colour: "#ec4899",
     id: ResourcesIds.Dragonhide,
@@ -250,7 +228,6 @@ export const resources: Array<Resources> = [
     ticker: "$DRGNHD",
   },
   {
-    trait: "Labor",
     value: 23,
     colour: "#ec4899",
     id: ResourcesIds.Labor,
@@ -258,7 +235,6 @@ export const resources: Array<Resources> = [
     ticker: "$LABOR",
   },
   {
-    trait: "Ancient Fragment",
     value: 29,
     colour: "#ec4899",
     id: ResourcesIds.AncientFragment,
@@ -266,7 +242,6 @@ export const resources: Array<Resources> = [
     ticker: "$FRAGMENT",
   },
   {
-    trait: "Donkey",
     value: 249,
     colour: "#ec4899",
     id: ResourcesIds.Donkey,
@@ -274,7 +249,6 @@ export const resources: Array<Resources> = [
     ticker: "$DONKEY",
   },
   {
-    trait: "Knight",
     value: 250,
     colour: "#ec4899",
     id: ResourcesIds.Knight,
@@ -282,7 +256,6 @@ export const resources: Array<Resources> = [
     ticker: "$KNIGHT1",
   },
   {
-    trait: "KnightT2",
     value: 251,
     colour: "#ec4899",
     id: ResourcesIds.KnightT2,
@@ -290,7 +263,6 @@ export const resources: Array<Resources> = [
     ticker: "$KNIGHT2",
   },
   {
-    trait: "KnightT3",
     value: 252,
     colour: "#ec4899",
     id: ResourcesIds.KnightT3,
@@ -298,7 +270,6 @@ export const resources: Array<Resources> = [
     ticker: "$KNIGHT3",
   },
   {
-    trait: "Archer",
     value: 253,
     colour: "#ec4899",
     id: ResourcesIds.Archer,
@@ -306,7 +277,6 @@ export const resources: Array<Resources> = [
     ticker: "$ARCH1",
   },
   {
-    trait: "ArcherT2",
     value: 254,
     colour: "#ec4899",
     id: ResourcesIds.ArcherT2,
@@ -314,7 +284,6 @@ export const resources: Array<Resources> = [
     ticker: "$ARCH2",
   },
   {
-    trait: "ArcherT3",
     value: 255,
     colour: "#ec4899",
     id: ResourcesIds.ArcherT3,
@@ -322,7 +291,6 @@ export const resources: Array<Resources> = [
     ticker: "$ARCH3",
   },
   {
-    trait: "Paladin",
     value: 256,
     colour: "#ec4899",
     id: ResourcesIds.Paladin,
@@ -330,7 +298,6 @@ export const resources: Array<Resources> = [
     ticker: "$PLDN1",
   },
   {
-    trait: "PaladinT2",
     value: 257,
     colour: "#ec4899",
     id: ResourcesIds.PaladinT2,
@@ -338,7 +305,6 @@ export const resources: Array<Resources> = [
     ticker: "$PLDN2",
   },
   {
-    trait: "PaladinT3",
     value: 258,
     colour: "#ec4899",
     id: ResourcesIds.PaladinT3,
@@ -346,7 +312,6 @@ export const resources: Array<Resources> = [
     ticker: "$PLDN3",
   },
   {
-    trait: "Wheat",
     value: 259,
     colour: "#F5DEB3",
     id: ResourcesIds.Wheat,
@@ -354,7 +319,6 @@ export const resources: Array<Resources> = [
     ticker: "$WHEAT",
   },
   {
-    trait: "Fish",
     value: 260,
     colour: "#87CEEB",
     id: ResourcesIds.Fish,
@@ -362,7 +326,6 @@ export const resources: Array<Resources> = [
     ticker: "$FISH",
   },
   {
-    trait: "Lords",
     value: 261,
     colour: "#ec4899",
     id: ResourcesIds.Lords,
@@ -371,7 +334,6 @@ export const resources: Array<Resources> = [
   },
 
   {
-    trait: "Essence",
     value: 38,
     colour: "#ec4899",
     id: ResourcesIds.Essence,
@@ -379,7 +341,6 @@ export const resources: Array<Resources> = [
     ticker: "$ESSENCE",
   },
   {
-    trait: "Research",
     value: 57,
     colour: "#8b5cf6",
     id: ResourcesIds.Research,
@@ -388,7 +349,6 @@ export const resources: Array<Resources> = [
   },
 
   {
-    trait: "SAT",
     value: 58,
     colour: "#f7931a",
     id: ResourcesIds.SAT,
@@ -398,7 +358,6 @@ export const resources: Array<Resources> = [
 
   // Relics - Army Enhancement Items
   {
-    trait: relicName(ResourcesIds.StaminaRelic1),
     value: 39,
     colour: "#4ade80",
     id: ResourcesIds.StaminaRelic1,
@@ -406,7 +365,6 @@ export const resources: Array<Resources> = [
     ticker: "$STAM1",
   },
   {
-    trait: relicName(ResourcesIds.StaminaRelic2),
     value: 40,
     colour: "#22c55e",
     id: ResourcesIds.StaminaRelic2,
@@ -414,7 +372,6 @@ export const resources: Array<Resources> = [
     ticker: "$STAM2",
   },
   {
-    trait: relicName(ResourcesIds.DamageRelic1),
     value: 41,
     colour: "#f87171",
     id: ResourcesIds.DamageRelic1,
@@ -422,7 +379,6 @@ export const resources: Array<Resources> = [
     ticker: "$DMG1",
   },
   {
-    trait: relicName(ResourcesIds.DamageRelic2),
     value: 42,
     colour: "#ef4444",
     id: ResourcesIds.DamageRelic2,
@@ -430,7 +386,6 @@ export const resources: Array<Resources> = [
     ticker: "$DMG2",
   },
   {
-    trait: relicName(ResourcesIds.DamageReductionRelic1),
     value: 43,
     colour: "#60a5fa",
     id: ResourcesIds.DamageReductionRelic1,
@@ -438,7 +393,6 @@ export const resources: Array<Resources> = [
     ticker: "$DEF1",
   },
   {
-    trait: relicName(ResourcesIds.DamageReductionRelic2),
     value: 44,
     colour: "#3b82f6",
     id: ResourcesIds.DamageReductionRelic2,
@@ -446,7 +400,6 @@ export const resources: Array<Resources> = [
     ticker: "$DEF2",
   },
   {
-    trait: relicName(ResourcesIds.ExplorationRelic1),
     value: 45,
     colour: "#a78bfa",
     id: ResourcesIds.ExplorationRelic1,
@@ -454,7 +407,6 @@ export const resources: Array<Resources> = [
     ticker: "$EXP1",
   },
   {
-    trait: relicName(ResourcesIds.ExplorationRelic2),
     value: 46,
     colour: "#8b5cf6",
     id: ResourcesIds.ExplorationRelic2,
@@ -462,7 +414,6 @@ export const resources: Array<Resources> = [
     ticker: "$EXP2",
   },
   {
-    trait: relicName(ResourcesIds.ExplorationRewardRelic1),
     value: 47,
     colour: "#fbbf24",
     id: ResourcesIds.ExplorationRewardRelic1,
@@ -470,7 +421,6 @@ export const resources: Array<Resources> = [
     ticker: "$EXPR1",
   },
   {
-    trait: relicName(ResourcesIds.ExplorationRewardRelic2),
     value: 48,
     colour: "#f59e0b",
     id: ResourcesIds.ExplorationRewardRelic2,
@@ -480,7 +430,6 @@ export const resources: Array<Resources> = [
 
   // Relics - Structure Enhancement Items
   {
-    trait: relicName(ResourcesIds.StructureDamageReductionRelic1),
     value: 49,
     colour: "#94a3b8",
     id: ResourcesIds.StructureDamageReductionRelic1,
@@ -488,7 +437,6 @@ export const resources: Array<Resources> = [
     ticker: "$SDEF1",
   },
   {
-    trait: relicName(ResourcesIds.StructureDamageReductionRelic2),
     value: 50,
     colour: "#64748b",
     id: ResourcesIds.StructureDamageReductionRelic2,
@@ -496,7 +444,6 @@ export const resources: Array<Resources> = [
     ticker: "$SDEF2",
   },
   {
-    trait: relicName(ResourcesIds.ProductionRelic1),
     value: 51,
     colour: "#10b981",
     id: ResourcesIds.ProductionRelic1,
@@ -504,7 +451,6 @@ export const resources: Array<Resources> = [
     ticker: "$PROD1",
   },
   {
-    trait: relicName(ResourcesIds.ProductionRelic2),
     value: 52,
     colour: "#059669",
     id: ResourcesIds.ProductionRelic2,
@@ -512,7 +458,6 @@ export const resources: Array<Resources> = [
     ticker: "$PROD2",
   },
   {
-    trait: relicName(ResourcesIds.LaborProductionRelic1),
     value: 53,
     colour: "#f472b6",
     id: ResourcesIds.LaborProductionRelic1,
@@ -520,7 +465,6 @@ export const resources: Array<Resources> = [
     ticker: "$LAB1",
   },
   {
-    trait: relicName(ResourcesIds.LaborProductionRelic2),
     value: 54,
     colour: "#ec4899",
     id: ResourcesIds.LaborProductionRelic2,
@@ -528,7 +472,6 @@ export const resources: Array<Resources> = [
     ticker: "$LAB2",
   },
   {
-    trait: relicName(ResourcesIds.TroopProductionRelic1),
     value: 55,
     colour: "#fb923c",
     id: ResourcesIds.TroopProductionRelic1,
@@ -536,7 +479,6 @@ export const resources: Array<Resources> = [
     ticker: "$TROOP1",
   },
   {
-    trait: relicName(ResourcesIds.TroopProductionRelic2),
     value: 56,
     colour: "#ea580c",
     id: ResourcesIds.TroopProductionRelic2,
@@ -579,19 +521,8 @@ export const RESOURCE_RARITY: { [key in ResourcesIds]?: number } = {
   [ResourcesIds.Research]: 1,
 };
 
-/** Each group of the resource tiers by the name players read over it, in either game. */
-export const RESOURCE_TIER_NAMES: Record<keyof typeof BLITZ_RESOURCE_TIERS, string> = {
-  lords: "Lords & Fragments",
-  relics: "Relics",
-  essence: "Essence",
-  labor: "Labor",
-  military: "Military",
-  transport: "Transport",
-  food: "Food",
-  materials: "Materials",
-};
-
 export const getResourceTiers = () => BLITZ_RESOURCE_TIERS;
+export type ResourceTier = keyof typeof BLITZ_RESOURCE_TIERS;
 
 const BLITZ_RESOURCE_TIERS = {
   lords: [ResourcesIds.Lords, ResourcesIds.SAT],

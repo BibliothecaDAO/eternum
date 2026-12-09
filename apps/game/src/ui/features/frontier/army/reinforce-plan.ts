@@ -1,17 +1,11 @@
-import {
-  configManager,
-  getBalance,
-  getTroopResourceId,
-  realmLearned,
-  structureMapPosition,
-  isSupplyPost,
-} from "@bibliothecadao/eternum";
+import { configManager, getBalance, realmLearned, structureMapPosition, isSupplyPost } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
   getDirectionBetweenAdjacentHexes,
   type TroopTier,
   type TroopType,
   RESOURCE_PRECISION_BIGINT,
+  getTroopResourceId,
 } from "@bibliothecadao/types";
 
 import { type March, readTroopRaise, troopRange, type TroopRaise, type TroopRange } from "../deploy/deploy-plan";

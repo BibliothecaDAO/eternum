@@ -6,7 +6,6 @@ import {
   configManager,
   type GameActions,
   getBalance,
-  getTroopResourceId,
   canPayTroopRaise,
   readTroopRaiseCost,
   realmLearned,
@@ -30,6 +29,7 @@ import {
   type TroopTier,
   type TroopType,
   RESOURCE_PRECISION_BIGINT,
+  getTroopResourceId,
 } from "@bibliothecadao/types";
 
 /**

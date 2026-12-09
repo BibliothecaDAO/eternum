@@ -1,12 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ResourcesIds, TroopTier, TroopType, type ResourceArrivalInfo } from "@bibliothecadao/types";
 import { configManager } from "../managers/config-manager";
-import {
-  deliveryLandsAt,
-  formatArrivals,
-  resolveTroopDescriptorFromResourceId,
-  summarizeIncomingTroopArrivals,
-} from "./resource-arrivals";
+import { deliveryLandsAt, formatArrivals, summarizeIncomingTroopArrivals } from "./resource-arrivals";
 
 const makeArrival = (overrides: Partial<ResourceArrivalInfo> = {}): ResourceArrivalInfo => ({
   structureEntityId: 101,
@@ -48,14 +43,6 @@ describe("resource-arrivals troop summaries", () => {
         slot: 46n,
       },
     ]);
-  });
-
-  it("resolves troop descriptors from military resource ids", () => {
-    expect(resolveTroopDescriptorFromResourceId(ResourcesIds.KnightT2)).toEqual({
-      troopType: TroopType.Knight,
-      troopTier: TroopTier.T2,
-    });
-    expect(resolveTroopDescriptorFromResourceId(ResourcesIds.Wood)).toBeNull();
   });
 
   it("keeps only pending military arrivals and flattens each troop resource into a separate stack", () => {

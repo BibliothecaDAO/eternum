@@ -8,7 +8,7 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import { configManager, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
-import { StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { GuardSlot, sharedWords, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import rowFixture from "../../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import { TransferTroopsContainer } from "./transfer-troops-container";
 import { TransferDirection } from "./transfer-troops/transfer-direction";
@@ -166,7 +166,7 @@ describe("reinforcing a structure from an adjacent army", () => {
   it("refuses T1 knights into a slot holding T2 paladins, and names both types", () => {
     const paladins = troops(500n, "Paladin", "T2");
     const view = reinforce({ 0: paladins, 1: paladins, 2: paladins, 3: paladins });
-    view.choose("Inner Wall");
+    view.choose(sharedWords.guardSlotNames[GuardSlot.Delta]);
     view.sendMax();
     expect(view.text()).toContain("Troops differ");
     expect(view.text()).toContain("T1 Knight ≠ T2 Paladin");
@@ -203,7 +203,7 @@ describe("a destination already at its deployment cap", () => {
 
   it("tells, without an error, that the amount chosen fills the destination", () => {
     const view = reinforce({ 0: troops(cap() - 10n) }, undefined);
-    view.choose("Inner Wall");
+    view.choose(sharedWords.guardSlotNames[GuardSlot.Delta]);
     view.sendMax();
     expect(view.errors()).toEqual([]);
     expect(view.text()).toContain("will hit its deployment cap");

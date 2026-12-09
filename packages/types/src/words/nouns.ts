@@ -8,19 +8,12 @@
  * troops, structures, ranks, guard walls and the three ages. Never a table's raw value ("KnightT2") or an enum's key
  * ("AncientFragment"); unknown is a dash.
  */
-import { RealmLevelNames } from "../constants/realmLevels";
 import { ResourcesIds } from "../constants/resource-ids";
-import { resources } from "../constants/resources";
-import {
-  BuildingType,
-  BuildingTypeToString,
-  getMinePresentation,
-  StructureTypeToNameMapping,
-} from "../constants/structures";
-import { GUARD_SLOT_NAMES, type GuardSlot } from "../constants/troops";
+import { BuildingType } from "../constants/structures";
+import type { GuardSlot } from "../constants/troops";
 import { StructureType } from "../constants/structure-type";
 import { deepSites } from "../constants/deep-sites";
-import { TROOP_TYPES, TroopType } from "../types/common";
+import { troopOfResource, TroopType } from "../types/common";
 import type { QuestLine } from "../constants/quests";
 import { formatCount, nounFor, type PluralForms } from "./count";
 import { sharedWords } from "./table";
@@ -45,12 +38,7 @@ export const rankedText = (words: RankedWords | string): string =>
     : words.map((part) => (typeof part === "string" ? part : part.rank === 0 ? "0" : tierNumeral(part.rank))).join("");
 
 /** A realm's ranks, by level. */
-export const REALM_LEVELS = [
-  RealmLevelNames.Settlement,
-  RealmLevelNames.City,
-  RealmLevelNames.Kingdom,
-  RealmLevelNames.Empire,
-] as const;
+export const REALM_LEVELS: readonly string[] = Object.values(sharedWords.realmLevelNames);
 
 /** A realm's rank by its level: "City", never "Level 2". */
 export const rankName = (level: number | undefined): string =>
@@ -67,25 +55,24 @@ export const troopPlural = (troop: TroopType | string): string | undefined =>
 export const troopName = (troop: TroopType, tier: string, frontier: boolean): string =>
   frontier ? sharedWords.frontierTroopNames[troop].other : `${troop} ${tier}`;
 
-const TROOP_RESOURCE = new RegExp(`^(${TROOP_TYPES.join("|")})(T[23])?$`);
-
-/**
- * A resource by its id, as a player reads it: its name in the game's table, a troop with its tier ("Knight T2", where
- * the table says "KnightT2"), LORDS in capitals. Unknown is a dash.
- */
 export const resourceName = (id: ResourcesIds | number | undefined, frontier: boolean): string => {
   if (id === undefined) return sharedWords.unknown;
   if (id === ResourcesIds.Lords) return sharedWords.lords;
-  const name = resources.find((resource) => resource.id === id)?.trait;
-  if (!name) return sharedWords.unknown;
-  const troop = TROOP_RESOURCE.exec(name);
-  return troop ? troopName(troop[1] as TroopType, troop[2] ?? "T1", frontier) : name;
+  const troop = troopOfResource(id);
+  if (troop) return troopName(troop.troopType, troop.troopTier, frontier);
+  return (sharedWords.resourceNames as Partial<Record<number, string>>)[id] ?? sharedWords.unknown;
+};
+
+const mineName = (kind: number): string => {
+  const name = (sharedWords.mineNames as Partial<Record<number, string>>)[kind];
+  if (!name) throw new Error(`Unknown mine kind ${kind}`);
+  return name;
 };
 
 export const structureName = (type: StructureType, mineKind?: number): string =>
   type === StructureType.Mine && mineKind !== undefined
-    ? getMinePresentation(mineKind).name
-    : (StructureTypeToNameMapping[type] ?? sharedWords.unknown);
+    ? mineName(mineKind)
+    : (sharedWords.structureNames[type] ?? sharedWords.unknown);
 
 /** The same category names for list headings and discovery choices. */
 export const structurePlural = (type: StructureType, mineKind?: number): string => {
@@ -98,8 +85,8 @@ const FRONTIER_NAMED = sharedWords.frontierBuildingNames;
 const FRONTIER_BUILDINGS = new Map<BuildingType, string>([
   [BuildingType.ResourceWheat, FRONTIER_NAMED[BuildingType.ResourceWheat].one],
   [BuildingType.ResourceLabor, FRONTIER_NAMED[BuildingType.ResourceLabor].one],
-  [BuildingType.ConscriptionCamp, BuildingTypeToString[BuildingType.ConscriptionCamp]],
-  [BuildingType.RationsDepot, BuildingTypeToString[BuildingType.RationsDepot]],
+  [BuildingType.ConscriptionCamp, sharedWords.buildingNames[BuildingType.ConscriptionCamp]],
+  [BuildingType.RationsDepot, sharedWords.buildingNames[BuildingType.RationsDepot]],
   [BuildingType.SupplyYard, FRONTIER_NAMED[BuildingType.SupplyYard].one],
   [BuildingType.ResourceKnightT1, FRONTIER_NAMED[BuildingType.ResourceKnightT1].one],
   [BuildingType.ScoutsLodge, FRONTIER_NAMED[BuildingType.ScoutsLodge].one],
@@ -121,11 +108,11 @@ export const isFrontierBuilding = (category: number): boolean => FRONTIER_BUILDI
  */
 export const buildingName = (category: BuildingType | number, frontier: boolean): string =>
   (frontier ? FRONTIER_BUILDINGS.get(category as BuildingType) : undefined) ??
-  BuildingTypeToString[category as BuildingType] ??
+  sharedWords.buildingNames[category as BuildingType] ??
   sharedWords.unknown;
 
 /** A guard slot by its wall, never its internal name: "Castle Wall", not "Gamma". */
-export const guardSlotName = (slot: GuardSlot): string => GUARD_SLOT_NAMES[slot] ?? sharedWords.unknown;
+export const guardSlotName = (slot: GuardSlot): string => sharedWords.guardSlotNames[slot] ?? sharedWords.unknown;
 
 export type MapLayer = 0 | 1 | 2 | 3;
 export type LayerPlace = "veil" | "hollow" | "deep";

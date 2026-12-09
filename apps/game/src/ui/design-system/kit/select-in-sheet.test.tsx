@@ -1,6 +1,7 @@
 import { act, type ReactNode, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { troopName, TroopType } from "@bibliothecadao/types";
 
 import { COMPACT_HUD_MEDIA_QUERY } from "@/hooks/helpers/use-compact-hud";
 import { usePopoverStore } from "@/hooks/store/use-popover-store";
@@ -9,6 +10,8 @@ import { SurfaceFrame, SurfaceHost } from "@/ui/design-system/molecules/popover"
 import { AppDialog } from "./app-elements";
 import { HudSelect, HudSheet } from "./hud-elements";
 import { Sheet } from "./sheet";
+
+const ARCHER_T1 = troopName(TroopType.Archer, "T1", false);
 
 vi.mock("@/utils/can-issue-orders", () => ({ refusedBeforePlay: () => false }));
 vi.mock("@/audio/hooks/useAudio", async (importOriginal) => ({
@@ -37,7 +40,7 @@ const ResourceSelect = ({ onChange }: { onChange: (value: string) => void }) => 
     options={[
       { value: "", label: "Select a resource" },
       { value: "labor", label: "Labor" },
-      { value: "archer-t1", label: "Archer T1" },
+      { value: "archer-t1", label: ARCHER_T1 },
     ]}
     onChange={onChange}
   />
@@ -179,7 +182,7 @@ describe.each(Object.entries(SCREENS))("on a %s", (_, screen) => {
     await surface.open(<ResourceSelect onChange={chosen} />, closed);
 
     const items = await openList();
-    const archer = items.find((item) => item.textContent === "Archer T1")!;
+    const archer = items.find((item) => item.textContent === ARCHER_T1)!;
     await tap(archer);
     expect([chosen.mock.calls, closed.mock.calls.length, surface.isOpen()]).toEqual([[["archer-t1"]], 0, true]);
 

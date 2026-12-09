@@ -10,7 +10,6 @@ import {
   divideByPrecision,
   getGuardSlotCooldownRemaining,
   getGuardsByStructure,
-  getTroopResourceId,
   readTroopRaiseCost,
   ResourceManager,
 } from "@bibliothecadao/eternum";
@@ -32,6 +31,7 @@ import {
   TroopTier,
   TroopType,
   formatWait,
+  getTroopResourceId,
 } from "@bibliothecadao/types";
 import { useEffect, useMemo, useRef, useState } from "react";
 

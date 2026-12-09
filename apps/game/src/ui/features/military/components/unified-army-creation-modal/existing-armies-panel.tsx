@@ -6,12 +6,19 @@ import { ResourceIcon } from "@/ui/design-system/molecules/resource-icon";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { knownAmount } from "@/ui/utils/utils";
-import { armyOaths, configManager, getTroopResourceId, StaminaManager } from "@bibliothecadao/eternum";
+import { armyOaths, configManager, StaminaManager } from "@bibliothecadao/eternum";
 import { useGame } from "@/hooks/context/game-context";
 import { requireActiveGameClient } from "@/sync/active-game-client";
 import { useExplorersByStructure } from "@/hooks/helpers/use-armies";
 import { useSelectArmyOnMap } from "@/hooks/helpers/use-navigate";
-import { type ArmyInfo, type ID, type TroopTier, type TroopType, formatAmount } from "@bibliothecadao/types";
+import {
+  type ArmyInfo,
+  type ID,
+  type TroopTier,
+  type TroopType,
+  formatAmount,
+  getTroopResourceId,
+} from "@bibliothecadao/types";
 
 import { memo, useMemo, useState } from "react";
 import { useConfirmFor, useConfirmsLoss } from "@/hooks/helpers/use-confirm-for";

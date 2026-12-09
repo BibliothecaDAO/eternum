@@ -23,16 +23,16 @@ test("finds each kind of number, time and naming work a player reads, and the fu
     "const big = (n: number) => `${(n / 1_000).toFixed(1)}K`;", // 4
     "const when = (d: Date) => d.toLocaleTimeString();", // 5
     "const label = <b>{ResourcesIds[id]}</b>;", // 6
-    "const name = <i title={findResourceById(id)?.trait} />;", // 7
+    "const name = <i title={sharedWords.resourceNames[id]} />;",
     "const rank = <b>{RealmLevelNames.City}</b>;", // 8
     "const crop = <span>Wheat</span>;", // 9
     "const rate = `+${amount}/h`;", // 10
     "const tip = <p>{amount} points/s</p>;", // 11
     "const share = <p>{Math.round(share * 100)}%</p>;", // 12
     "const ago = `${minutes} min ago`;", // 13
-    'const label = findResourceById(id)?.trait ?? "";', // 14: a name through a variable
-    "const wall = GUARD_SLOT_NAMES[slot];", // 15
-    "const mine = getMinePresentation(kind).name;", // 16
+    'const label = sharedWords.resourceNames[id] ?? "";',
+    "const wall = sharedWords.guardSlotNames[slot];",
+    "const mine = sharedWords.mineNames[kind];",
     "const tip = <b data-tip={`${ResourcesIds[id]} — need 5`} />;", // 17: a tooltip is read
     "const paid = parseFloat(shown.replace(/,/g, ''));", // 18: a written figure parsed back
     "const cost = Number(formatAmount(raw));", // 19
@@ -89,14 +89,14 @@ test("finds each kind of number, time and naming work a player reads, and the fu
     "5 formatter",
     "5 time.locale",
     "6 name.enumKey",
-    "7 name.trait",
+    "7 name.table",
     "8 name.table",
     "9 name.literal",
     "10 number.rate",
     "11 number.rate",
     "12 number.percent",
     "13 time.ago",
-    "14 name.trait",
+    "14 name.table",
     "15 name.table",
     "16 name.table",
     "17 name.enumKey",

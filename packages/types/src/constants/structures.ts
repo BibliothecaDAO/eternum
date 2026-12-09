@@ -1,29 +1,16 @@
 import { ResourcesIds } from "./resource-ids";
-import { StructureType } from "./structure-type";
 
 export { StructureType } from "./structure-type";
 
-export const StructureTypeToNameMapping: Record<StructureType, string> = {
-  [StructureType.Realm]: "Realm",
-  [StructureType.Hyperstructure]: "Hyperstructure",
-  [StructureType.Bank]: "Bank",
-  [StructureType.Mine]: "Mine",
-  [StructureType.Village]: "Village",
-  [StructureType.Camp]: "Camp",
-  [StructureType.Rift]: "Rift",
-  [StructureType.Ruin]: "Ruin",
-  [StructureType.Beasts]: "Beasts",
-  [StructureType.DeepSite]: "Deep Site",
-};
-
 export const MineKinds = {
-  1: { name: "Rift", model: "procedural:reward-tile:rift" },
-  2: { name: "Fragment Mine", model: "/models/new-buildings-opt/mine.glb" },
+  1: { model: "procedural:reward-tile:rift" },
+  2: { model: "/models/new-buildings-opt/mine.glb" },
 } as const;
 
 /** The mine kind that is a Rift: it holds Essence, and changes hands with it. */
 export const RIFT_MINE_KIND = 1 satisfies keyof typeof MineKinds;
 export const FRAGMENT_MINE_KIND = 2 satisfies keyof typeof MineKinds;
+export type MineKind = keyof typeof MineKinds;
 
 export function getMinePresentation(kind: number) {
   const presentation = MineKinds[kind as keyof typeof MineKinds];
@@ -80,54 +67,6 @@ export enum BuildingType {
   ScoutsLodge = 43,
   ConscriptionCamp = 44,
 }
-
-export const BuildingTypeToString: Record<BuildingType, string> = {
-  [BuildingType.None]: "None",
-  [BuildingType.WorkersHut]: "Workers Hut",
-  [BuildingType.Storehouse]: "Storehouse",
-  [BuildingType.ResourceStone]: "Stone",
-  [BuildingType.ResourceCoal]: "Coal",
-  [BuildingType.ResourceWood]: "Wood",
-  [BuildingType.ResourceCopper]: "Copper",
-  [BuildingType.ResourceIronwood]: "Ironwood",
-  [BuildingType.ResourceObsidian]: "Obsidian",
-  [BuildingType.ResourceGold]: "Gold",
-  [BuildingType.ResourceSilver]: "Silver",
-  [BuildingType.ResourceMithral]: "Mithral",
-  [BuildingType.ResourceAlchemicalSilver]: "Alchemical Silver",
-  [BuildingType.ResourceColdIron]: "Cold Iron",
-  [BuildingType.ResourceDeepCrystal]: "Deep Crystal",
-  [BuildingType.ResourceRuby]: "Ruby",
-  [BuildingType.ResourceDiamonds]: "Diamonds",
-  [BuildingType.ResourceHartwood]: "Hartwood",
-  [BuildingType.ResourceIgnium]: "Ignium",
-  [BuildingType.ResourceTwilightQuartz]: "Twilight Quartz",
-  [BuildingType.ResourceTrueIce]: "True Ice",
-  [BuildingType.ResourceAdamantine]: "Adamantine",
-  [BuildingType.ResourceSapphire]: "Sapphire",
-  [BuildingType.ResourceEtherealSilica]: "Ethereal Silica",
-  [BuildingType.ResourceDragonhide]: "Dragonhide",
-  [BuildingType.ResourceLabor]: "Workshop",
-  [BuildingType.ResourceAncientFragment]: "Ancient Fragment",
-  [BuildingType.ResourceDonkey]: "Market",
-  [BuildingType.ResourceKnightT1]: "Knight T1",
-  [BuildingType.ResourceKnightT2]: "Knight T2",
-  [BuildingType.ResourceKnightT3]: "Knight T3",
-  [BuildingType.ResourceArcherT1]: "Archer T1",
-  [BuildingType.ResourceArcherT2]: "Archer T2",
-  [BuildingType.ResourceArcherT3]: "Archer T3",
-  [BuildingType.ResourcePaladinT1]: "Paladin T1",
-  [BuildingType.ResourcePaladinT2]: "Paladin T2",
-  [BuildingType.ResourcePaladinT3]: "Paladin T3",
-  [BuildingType.ResourceWheat]: "Farm",
-  [BuildingType.ResourceFish]: "Fishing Village",
-  [BuildingType.ResourceEssence]: "Essence Mine",
-  [BuildingType.ResourceResearch]: "Research Lab",
-  [BuildingType.RationsDepot]: "Rations Depot",
-  [BuildingType.SupplyYard]: "Supply Yard",
-  [BuildingType.ScoutsLodge]: "Scouts' Lodge",
-  [BuildingType.ConscriptionCamp]: "Conscription Camp",
-};
 
 export function getBuildingFromResource(resourceId: ResourcesIds): BuildingType {
   switch (resourceId) {

@@ -22,11 +22,14 @@ import { setBlockTimestampSource } from "@bibliothecadao/eternum";
 import type { GameClientSetup, NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deployment";
 import type { TroopStack } from "@/ui/features/military/components/unified-army-creation-modal/types";
-import { ResourcesIds, TroopTier, TroopType } from "@bibliothecadao/types";
+import { ResourcesIds, troopName, TroopTier, TroopType } from "@bibliothecadao/types";
 import { MilitaryModal } from "./military-modal";
 import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";
 import { HUD_QUERIES } from "@/tokens";
 import { words } from "@/ui/design-system/kit/words";
+
+const KNIGHT_T1 = troopName(TroopType.Knight, "T1", false);
+const ARCHER_T1 = troopName(TroopType.Archer, "T1", false);
 
 /** The viewport's width class as the HUD reads it: compact (a phone) or the desktop, and a way to cross `lg`. */
 const viewport = (compact: boolean) => {
@@ -64,7 +67,7 @@ const open = (prepare?: (store: NativeFactStore) => void) => {
     host,
     tab,
     press: (name: string) => act(() => tab(name)!.click()),
-    count: (troop = "Knight T1") => host.querySelector<HTMLInputElement>(`input[aria-label="${troop}"]`),
+    count: (troop = KNIGHT_T1) => host.querySelector<HTMLInputElement>(`input[aria-label="${troop}"]`),
     deploy: () => host.querySelector<HTMLButtonElement>(".ui-window__foot button[data-kind=primary]"),
     armies: () => host.textContent!.includes("Existing armies of the realm"),
     close: () => {
@@ -156,7 +159,7 @@ it.each([
 it("opens on the stack the order named, not the first one held, when the realm holds two", () => {
   viewport(false);
   const window = open(raiseOrder({ type: TroopType.Knight, tier: TroopTier.T1, count: 420 }, 100));
-  expect(window.count("Knight T1")?.value).toBe("420");
-  expect(window.count("Archer T1")).toBeNull();
+  expect(window.count(KNIGHT_T1)?.value).toBe("420");
+  expect(window.count(ARCHER_T1)).toBeNull();
   window.close();
 });

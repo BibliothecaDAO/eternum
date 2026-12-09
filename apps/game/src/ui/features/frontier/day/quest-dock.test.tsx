@@ -17,6 +17,7 @@ import {
   ResourcesIds,
   worldBanes,
   RESOURCE_PRECISION_BIGINT,
+  sharedWords,
 } from "@bibliothecadao/types";
 import { nativeBaneConstants, nativeQuestConstants, safeInteger } from "@bibliothecadao/eternum/game-client";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
@@ -238,7 +239,7 @@ describe("bane collection", () => {
     game.draw();
     expect(host.querySelector("[data-quest-undrawn]")?.textContent).toBe(words.dayBanner.undrawnLine);
     expect(host.textContent).not.toContain("Loading today's quest");
-    expect(host.textContent).not.toContain("The Cull");
+    expect(host.textContent).not.toContain(sharedWords.quests[nativeQuestConstants.CULL].name);
     expect(host.querySelector("[data-reward]")).toBeNull();
     expect(collect()).toBeUndefined();
     expect(collectAgain()).toBeUndefined();

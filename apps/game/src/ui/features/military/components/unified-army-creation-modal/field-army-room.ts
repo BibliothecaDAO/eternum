@@ -1,7 +1,7 @@
 import { knownAmount } from "@/ui/utils/utils";
-import { configManager, getBalance, getTroopResourceId, liveHomeArmies } from "@bibliothecadao/eternum";
+import { configManager, getBalance, liveHomeArmies } from "@bibliothecadao/eternum";
 import { type NativeFactStore, type NativeRows, safeInteger } from "@bibliothecadao/eternum/game-client";
-import { type ID, type ResourcesIds, TroopType, type TroopTier } from "@bibliothecadao/types";
+import { type ID, type ResourcesIds, TroopType, type TroopTier, getTroopResourceId } from "@bibliothecadao/types";
 
 import { resolveArmyTroopAvailability } from "./army-creation-policy";
 

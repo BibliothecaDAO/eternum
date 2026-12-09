@@ -1,3 +1,4 @@
+import { sharedWords } from "../words/table";
 import { ResourcesIds } from "./resource-ids";
 
 export enum RelicRecipientType {
@@ -7,7 +8,6 @@ export enum RelicRecipientType {
 
 export interface RelicInfo {
   id: ResourcesIds;
-  name: string;
   type: "Stamina" | "Damage" | "Damage Reduction" | "Exploration" | "Production";
   recipientType: RelicRecipientType;
   level: 1 | 2;
@@ -44,35 +44,23 @@ const relic = (
   words: RelicEffectWords,
 ): RelicInfo => ({ ...info, rateBps, effectWords: words, ...words(rateBps) });
 
-/**
- * Every relic, the one source of its name, rate and effect: the presets read each rate from here (see
- * config/source/common/native-data.ts), and every surface words the effect from the same rate.
- */
 export const RELICS: RelicInfo[] = [
   relic(
-    { id: ResourcesIds.StaminaRelic1, name: "Stamina Relic I", type: "Stamina", level: 1, ...explorerRelic },
+    { id: ResourcesIds.StaminaRelic1, type: "Stamina", level: 1, ...explorerRelic },
     5000,
     raises("stamina regeneration"),
   ),
   relic(
-    { id: ResourcesIds.StaminaRelic2, name: "Stamina Relic II", type: "Stamina", level: 2, ...explorerRelic },
+    { id: ResourcesIds.StaminaRelic2, type: "Stamina", level: 2, ...explorerRelic },
     10000,
     raises("stamina regeneration"),
   ),
-  relic(
-    { id: ResourcesIds.DamageRelic1, name: "Damage Relic I", type: "Damage", level: 1, ...explorerRelic },
-    2000,
-    raises("damage"),
-  ),
-  relic(
-    { id: ResourcesIds.DamageRelic2, name: "Damage Relic II", type: "Damage", level: 2, ...explorerRelic },
-    4000,
-    raises("damage"),
-  ),
+  relic({ id: ResourcesIds.DamageRelic1, type: "Damage", level: 1, ...explorerRelic }, 2000, raises("damage")),
+  relic({ id: ResourcesIds.DamageRelic2, type: "Damage", level: 2, ...explorerRelic }, 4000, raises("damage")),
   relic(
     {
       id: ResourcesIds.DamageReductionRelic1,
-      name: "Damage Reduction Relic I",
+
       type: "Damage Reduction",
       level: 1,
       ...explorerRelic,
@@ -83,7 +71,7 @@ export const RELICS: RelicInfo[] = [
   relic(
     {
       id: ResourcesIds.DamageReductionRelic2,
-      name: "Damage Reduction Relic II",
+
       type: "Damage Reduction",
       level: 2,
       ...explorerRelic,
@@ -94,7 +82,7 @@ export const RELICS: RelicInfo[] = [
   relic(
     {
       id: ResourcesIds.ExplorationRelic1,
-      name: "Exploration Relic I",
+
       type: "Exploration",
       level: 1,
       ...explorerRelic,
@@ -105,7 +93,7 @@ export const RELICS: RelicInfo[] = [
   relic(
     {
       id: ResourcesIds.ExplorationRelic2,
-      name: "Exploration Relic II",
+
       type: "Exploration",
       level: 2,
       ...explorerRelic,
@@ -116,7 +104,7 @@ export const RELICS: RelicInfo[] = [
   relic(
     {
       id: ResourcesIds.ExplorationRewardRelic1,
-      name: "Exploration Reward Relic I",
+
       type: "Exploration",
       level: 1,
       ...explorerRelic,
@@ -127,7 +115,7 @@ export const RELICS: RelicInfo[] = [
   relic(
     {
       id: ResourcesIds.ExplorationRewardRelic2,
-      name: "Exploration Reward Relic II",
+
       type: "Exploration",
       level: 2,
       ...explorerRelic,
@@ -138,7 +126,7 @@ export const RELICS: RelicInfo[] = [
   relic(
     {
       id: ResourcesIds.StructureDamageReductionRelic1,
-      name: "Structure Defense Relic I",
+
       type: "Damage Reduction",
       level: 1,
       ...guardRelic,
@@ -149,7 +137,7 @@ export const RELICS: RelicInfo[] = [
   relic(
     {
       id: ResourcesIds.StructureDamageReductionRelic2,
-      name: "Structure Defense Relic II",
+
       type: "Damage Reduction",
       level: 2,
       ...guardRelic,
@@ -158,14 +146,14 @@ export const RELICS: RelicInfo[] = [
     lowers("attacker damage to the structure"),
   ),
   relic(
-    { id: ResourcesIds.ProductionRelic1, name: "Production Relic I", type: "Production", level: 1, ...productionRelic },
+    { id: ResourcesIds.ProductionRelic1, type: "Production", level: 1, ...productionRelic },
     2000,
     raises("resource production rate"),
   ),
   relic(
     {
       id: ResourcesIds.ProductionRelic2,
-      name: "Production Relic II",
+
       type: "Production",
       level: 2,
       ...productionRelic,
@@ -176,7 +164,7 @@ export const RELICS: RelicInfo[] = [
   relic(
     {
       id: ResourcesIds.LaborProductionRelic1,
-      name: "Labor Production Relic I",
+
       type: "Production",
       level: 1,
       ...productionRelic,
@@ -187,7 +175,7 @@ export const RELICS: RelicInfo[] = [
   relic(
     {
       id: ResourcesIds.LaborProductionRelic2,
-      name: "Labor Production Relic II",
+
       type: "Production",
       level: 2,
       ...productionRelic,
@@ -198,7 +186,7 @@ export const RELICS: RelicInfo[] = [
   relic(
     {
       id: ResourcesIds.TroopProductionRelic1,
-      name: "Troop Production Relic I",
+
       type: "Production",
       level: 1,
       ...productionRelic,
@@ -209,7 +197,7 @@ export const RELICS: RelicInfo[] = [
   relic(
     {
       id: ResourcesIds.TroopProductionRelic2,
-      name: "Troop Production Relic II",
+
       type: "Production",
       level: 2,
       ...productionRelic,
@@ -226,9 +214,8 @@ export const getRelicInfo = (relicId: ResourcesIds): RelicInfo | undefined => {
 
 /** A relic's name, the one every surface shows: its panel, its resource row and the game's history. */
 export const relicName = (relicId: ResourcesIds): string => {
-  const relic = getRelicInfo(relicId);
-  if (!relic) throw new Error(`Resource ${relicId} is not a relic`);
-  return relic.name;
+  if (!isRelic(relicId)) throw new Error(`Resource ${relicId} is not a relic`);
+  return (sharedWords.resourceNames as Partial<Record<number, string>>)[relicId] ?? sharedWords.unknown;
 };
 
 export const isRelic = (resourceId: ResourcesIds): boolean => {

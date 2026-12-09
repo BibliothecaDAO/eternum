@@ -1,4 +1,4 @@
-import { sharedWords, getResourceTiers, RESOURCE_TIER_NAMES } from "@bibliothecadao/types";
+import { sharedWords, getResourceTiers, type ResourceTier } from "@bibliothecadao/types";
 import { knownAmount } from "@/ui/utils/utils";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 import { realmLevelNumber } from "@/ui/lib/realm-level";
@@ -377,7 +377,7 @@ export const EntityResourceTableNew = React.memo(({ entityId }: EntityResourceTa
                           onClick={() => handleToggleTierVisibility(tier)}
                           className="flex w-full items-center justify-between text-left"
                         >
-                          <span>{RESOURCE_TIER_NAMES[tier as keyof typeof RESOURCE_TIER_NAMES] ?? tier}</span>
+                          <span>{sharedWords.resourceTierNames[tier as ResourceTier] ?? tier}</span>
                           <span className="flex items-center gap-2 text-hud-cue">
                             {rows.length}
                             {isCollapsed ? (

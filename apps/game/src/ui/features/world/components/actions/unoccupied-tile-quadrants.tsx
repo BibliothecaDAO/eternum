@@ -8,8 +8,15 @@ import { HudButton, HudChip, HudPanel, HudRow } from "@/ui/design-system/kit/hud
 
 import { formatBiomeBonus } from "@/ui/features/military";
 import { BattleLab } from "@/ui/features/military/battle/battle-lab";
-import { configManager, getTroopResourceId } from "@bibliothecadao/eternum";
-import { sharedWords, BiomeType, TROOP_TYPES, TroopTier, type TroopType } from "@bibliothecadao/types";
+import { configManager } from "@bibliothecadao/eternum";
+import {
+  sharedWords,
+  BiomeType,
+  TROOP_TYPES,
+  TroopTier,
+  type TroopType,
+  getTroopResourceId,
+} from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
 /** A biome's bonus for a troop as the row says it: its word, in the tone it has for the army. */

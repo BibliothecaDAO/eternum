@@ -1,4 +1,4 @@
-import { getResourceTiers, RESOURCE_TIER_NAMES } from "@bibliothecadao/types";
+import { getResourceTiers, sharedWords, type ResourceTier } from "@bibliothecadao/types";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { ResourceChip } from "@/ui/features/economy/resources";
@@ -121,7 +121,7 @@ export const EntityResourceTableOld = React.memo(
                   className="flex w-full items-center justify-between border-b border-hud-divider px-1 pb-1 text-left"
                 >
                   <span className="text-hud-label text-hud-muted">
-                    {RESOURCE_TIER_NAMES[tier as keyof typeof RESOURCE_TIER_NAMES]}
+                    {sharedWords.resourceTierNames[tier as ResourceTier]}
                   </span>
                   <span className="flex items-center gap-1 text-hud-label text-hud-cue">
                     {resourcesForTier.length}

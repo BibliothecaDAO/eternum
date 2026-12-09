@@ -61,8 +61,8 @@ const CATEGORIES = {
   "time.units": "a duration built by hand (`${h}h ${m}m`, minutes, seconds)",
   "time.ago": 'an "ago" built by hand',
   "name.enumKey": "an enum key shown as a name (ResourcesIds[id], StructureType[type])",
-  "name.trait": "a resource's name read from its table's .trait",
-  "name.table": "a name read from a noun table (GUARD_SLOT_NAMES, getMinePresentation…) or a key table shown",
+  "name.table":
+    "a name read from a noun table (sharedWords.guardSlotNames, sharedWords.mineNames…) or a key table shown",
   "name.literal": "a game noun spelled by hand where a player reads it",
   formatter: "a local formatter: a named function that does any of the number or time work above",
   retired: "a retired words file back, or an import of one: its words live in the words module now",
@@ -101,13 +101,20 @@ const importsRetired = (specifier, fileName) => {
 const NAME_ENUMS = new Set(["ResourcesIds", "StructureType", "RealmLevels", "BuildingType", "GuardSlot", "TroopTier"]);
 // Tables that only hold names: any read outside the words module is a name written on its own, wherever it goes.
 const NAME_TABLES = new Set([
-  "StructureTypeToNameMapping",
-  "getMinePresentation",
-  "GUARD_SLOT_NAMES",
-  "BuildingTypeToString",
+  "resourceNames",
+  "structureNames",
+  "mineNames",
+  "buildingNames",
+  "guardSlotNames",
+  "realmLevelNames",
 ]);
 // Tables whose values are also keys (models, icons): a read counts only where a player reads it.
-const KEY_TABLES = new Set(["RealmLevelNames", "MineKinds"]);
+const KEY_TABLES = new Set(["RealmLevelNames"]);
+const isNameTableRead = (node) =>
+  ts.isPropertyAccessExpression(node) &&
+  ts.isIdentifier(node.expression) &&
+  node.expression.text === "sharedWords" &&
+  NAME_TABLES.has(node.name.text);
 const UNIT = /^(?:h|m|s|d|min|mins|sec|secs|hr|hrs)(?![A-Za-z])|^ (?:hours?|minutes?|seconds?|days?)\b/;
 const TIME_HINT =
   /Math\.(?:floor|ceil|round)|%|\/\s*60|3600|86_?400|\b(?:hours?|minutes?|mins?|seconds?|secs?|days?)\b/i;
@@ -121,11 +128,11 @@ const AMOUNT_HINT = /\/\s*1_?000|1e[369]|toFixed|compact|thousand|million/i;
 const types = await import("@bibliothecadao/types");
 export const gameNouns = () =>
   new Set([
-    ...types.resources.map((resource) => resource.trait).filter((trait) => /^[A-Z][A-Za-z ]+$/.test(trait)),
-    ...Object.values(types.StructureTypeToNameMapping),
-    ...Object.values(types.MineKinds).map((kind) => kind.name),
-    ...Object.values(types.RealmLevelNames),
-    ...Object.values(types.GUARD_SLOT_NAMES),
+    ...Object.values(types.sharedWords.resourceNames).filter((name) => /^[A-Z][A-Za-z ]+$/.test(name)),
+    ...Object.values(types.sharedWords.structureNames),
+    ...Object.values(types.sharedWords.mineNames),
+    ...Object.values(types.sharedWords.realmLevelNames),
+    ...Object.values(types.sharedWords.guardSlotNames),
     ...types.aspects.map((aspect) => aspect.name),
     "Archer",
     "Blitz",
@@ -722,10 +729,7 @@ export function scanSource(source, fileName, { nouns, voiceRules }) {
       const fromName = ts.isAsExpression(node.argumentExpression) || ts.isStringLiteral(node.argumentExpression);
       if (!fromName && readsAsText(node)) hit("name.enumKey", node);
     }
-    // A resource's .trait is only ever its name, so every read goes through resourceName.
-    if (ts.isPropertyAccessExpression(node) && node.name.text === "trait") hit("name.trait", node);
-    if (ts.isIdentifier(node) && NAME_TABLES.has(node.text) && !ts.isImportSpecifier(node.parent))
-      hit("name.table", node);
+    if (isNameTableRead(node)) hit("name.table", node);
     if (ts.isIdentifier(node) && KEY_TABLES.has(node.text) && !ts.isImportSpecifier(node.parent)) {
       const parent = node.parent;
       const read =

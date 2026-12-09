@@ -9,9 +9,9 @@ import { showDeployOnMap } from "@/three/scenes/worldmap-deploy-request";
 import { toast } from "@/ui/features/event-feed/notify";
 import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deployment";
 import { useDeployRing } from "@/ui/features/military/components/unified-army-creation-modal/use-deploy-ring";
-import { type ExpeditionRules, getTroopResourceId, ResourceManager } from "@bibliothecadao/eternum";
+import { type ExpeditionRules, ResourceManager } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { sharedWords, TROOP_TYPES, type TroopType, type Direction } from "@bibliothecadao/types";
+import { sharedWords, TROOP_TYPES, type TroopType, type Direction, getTroopResourceId } from "@bibliothecadao/types";
 import { useEffect, useRef, useState } from "react";
 
 import { useGoToFrontierPlace } from "../frontier-home";

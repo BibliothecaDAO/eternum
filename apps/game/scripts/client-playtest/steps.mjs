@@ -14,6 +14,7 @@ import {
   DEEP_BEASTS,
   deepSites,
   layerName,
+  REALM_LEVELS,
   TroopType,
   ResourcesIds,
   RESOURCE_PRECISION,
@@ -56,7 +57,9 @@ import {
 import { walletSendStep } from "./wallet-send.mjs";
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import {
+  nativeBaneConstants as baneRules,
   nativeOathConstants as oathRules,
+  nativeQuestConstants as questRules,
   nativeResearchConstants as researchRules,
   nativeRuleConstants as rules,
 } from "../../../../contracts/l3/world-native/schema/balance.gen.ts";
@@ -1696,32 +1699,36 @@ const DAILY_QUEST_STEPS = [
   },
 ];
 
+const CULL = sharedWords.quests[questRules.CULL].name;
+const STAND = sharedWords.quests[questRules.STAND].name;
+const ASH_FALL = sharedWords.baneNames[baneRules.ASH_FALL];
+
 const BANE_COLLECTIONS = {
   world: {
     button: "Collect",
     receipts: ["LaborGrant"],
-    quest: "The Cull",
+    quest: CULL,
     count: "2,500 of 2,500",
-    head: wordTemplateAt("dayBanner.worldBaneTitle", ["Ash Fall"]),
+    head: wordTemplateAt("dayBanner.worldBaneTitle", [ASH_FALL]),
   },
   again: {
     button: wordAt("dayBanner.collectAgain"),
     receipts: ["BaneGrant"],
-    quest: "The Cull",
+    quest: CULL,
     count: "2,500 of 2,500",
-    head: wordTemplateAt("dayBanner.worldBaneTitle", ["Ash Fall"]),
+    head: wordTemplateAt("dayBanner.worldBaneTitle", [ASH_FALL]),
   },
   late: {
     button: "Collect",
     receipts: ["LaborGrant", "BaneGrant"],
-    quest: "The Cull",
+    quest: CULL,
     count: "2,500 of 2,500",
-    head: wordTemplateAt("dayBanner.worldBaneTitle", ["Ash Fall"]),
+    head: wordTemplateAt("dayBanner.worldBaneTitle", [ASH_FALL]),
   },
   team: {
     button: "Collect",
     receipts: ["LaborGrant"],
-    quest: "The Stand",
+    quest: STAND,
     count: "3 of 3",
     head: wordTemplateAt("dayBanner.teamBaneTitle", ["Prowess"]),
   },
@@ -1954,7 +1961,6 @@ const sheetRegion = (selector) => `JSON.stringify((() => {
   return { left: Math.round(rect.left), top: Math.round(rect.top), width: Math.round(rect.width), height: Math.round(rect.height) };
 })())`;
 
-const REALM_LEVELS = ["Settlement", "City", "Kingdom", "Empire"];
 const CASTLE_SHEET_TEXT = `document.querySelector('[data-kit-sheet][aria-label="Castle"]')?.textContent ?? ""`;
 const SHEET_NAME = `JSON.stringify(document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null)`;
 const ARMY_SHEET = "[data-kit-sheet]:has([data-army-step])";

@@ -10,7 +10,6 @@ import {
   divideByPrecision,
   getGuardSlotCooldownRemaining,
   getGuardsByStructure,
-  getTroopResourceId,
   multiplyByPrecision,
 } from "@bibliothecadao/eternum";
 import { useGame } from "@/hooks/context/game-context";
@@ -32,6 +31,7 @@ import {
   StructureType,
   TroopTier,
   TroopType,
+  getTroopResourceId,
 } from "@bibliothecadao/types";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
