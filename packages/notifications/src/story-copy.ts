@@ -1,4 +1,4 @@
-import { ARMY_RELIC_KIND_NAMES, tierNumeral } from "@bibliothecadao/types";
+import { sharedWords, tierNumeral } from "@bibliothecadao/types";
 
 /** What a story's alert says: its title, and its line after the game's name ("Blitz: your army beat the enemy."). */
 export interface NotificationCopy {
@@ -31,9 +31,9 @@ const enumVariant = (value: unknown): string | undefined =>
 export const relicCollectionCopy: StoryCopy = ({ payload }) => {
   const kind = enumVariant(payload.kind);
   const outcome = enumVariant(payload.outcome);
-  if (!kind || !Object.hasOwn(ARMY_RELIC_KIND_NAMES, kind)) throw new Error("Incomplete relic story");
+  if (!kind || !Object.hasOwn(sharedWords.armyRelicKindNames, kind)) throw new Error("Incomplete relic story");
 
-  const label = ARMY_RELIC_KIND_NAMES[kind as keyof typeof ARMY_RELIC_KIND_NAMES];
+  const label = sharedWords.armyRelicKindNames[kind as keyof typeof sharedWords.armyRelicKindNames];
   const relic = (rank: unknown) => `${label} ${tierNumeral(Number(integer(rank)))}`;
   const result = relic(payload.result_rank);
   switch (outcome) {

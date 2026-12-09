@@ -10,7 +10,7 @@ const server = await createServer({ configFile: false, logLevel: "silent", appTy
 const mod = await server.ssrLoadModule(join(app, "docs/utils/dashboard-data.ts"));
 const { ASPECT_HEX } = await server.ssrLoadModule(join(app, "../game/src/tokens.ts"));
 const { words } = await server.ssrLoadModule(join(app, "../game/src/ui/design-system/kit/words.ts"));
-const { ANCIENT_SEAL } = await server.ssrLoadModule(join(app, "../../packages/types/src/words/nouns.ts"));
+const { sharedWords } = await server.ssrLoadModule(join(app, "../../packages/types/src/words/table.ts"));
 await server.close();
 
 const devRelease = JSON.parse(readFileSync(join(app, "../../deploy/release/dev.json"), "utf8"));
@@ -172,7 +172,7 @@ test("summarizeRevenue keeps the public route's dollars and names each rail and 
     byItem: [
       { key: "gift", label: words.shop.giftsHeading, count: 1, cents: 999 },
       { key: "pack", label: words.shop.packsHeading, count: 1, cents: 499 },
-      { key: "seal", label: ANCIENT_SEAL, count: 1, cents: 999 },
+      { key: "seal", label: sharedWords.ancientSeal, count: 1, cents: 999 },
     ],
   });
 });

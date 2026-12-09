@@ -1,4 +1,4 @@
-import { formatClockTime, formatDate, formatDuration, UNKNOWN, validUnixSeconds } from "@bibliothecadao/types";
+import { sharedWords, formatClockTime, formatDate, formatDuration, validUnixSeconds } from "@bibliothecadao/types";
 import { AppChip } from "./app-elements";
 import { Pill } from "./pill";
 import { words } from "./words";
@@ -48,7 +48,7 @@ export const ClockChip = (moment: ClockMoment) => (
 export const countdownLine = (prefix: ClockPrefix, at: number, now: number): string => {
   const valid = validUnixSeconds(at);
   return valid === null
-    ? `${words.clock[prefix]} ${UNKNOWN}`
+    ? `${words.clock[prefix]} ${sharedWords.unknown}`
     : `${words.clock[prefix]} ${countdown(prefix, valid - now)}`;
 };
 

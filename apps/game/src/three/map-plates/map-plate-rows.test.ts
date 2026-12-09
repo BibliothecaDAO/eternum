@@ -1,12 +1,4 @@
-import {
-  aspectName,
-  deepSites,
-  formatCount,
-  FRAGMENT,
-  FRAGMENTS,
-  rankedText,
-  type RankedWords,
-} from "@bibliothecadao/types";
+import { sharedWords, aspectName, deepSites, formatCount, rankedText, type RankedWords } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 import { relicName, relicRankedName } from "@/ui/features/frontier/relics/relic-catalog";
 import { describe, expect, it } from "vitest";
@@ -190,7 +182,7 @@ describe("what a map plate says opened (three rows at most, never an id; at rest
     };
     const ruinCache: StructurePlate = {
       ...ruinRelic,
-      reward: formatCount(120, FRAGMENT, FRAGMENTS),
+      reward: formatCount(120, sharedWords.fragments),
     };
     const wraith: StructurePlate = {
       ...rift,
@@ -204,7 +196,7 @@ describe("what a map plate says opened (three rows at most, never an id; at rest
     expect(read(ruinCache)).toEqual([
       "Wyrmreach Ruin",
       "Minotaur",
-      `Tnull 9,050 | ${formatCount(120, FRAGMENT, FRAGMENTS)}`,
+      `Tnull 9,050 | ${formatCount(120, sharedWords.fragments)}`,
     ]);
     expect(read(wraith)).toEqual(["Misthold Wraith", "Kitsune", `Tnull 5,930 | ${words.siteOath.label}`]);
     for (const plate of [ruinRelic, ruinCache, wraith]) {

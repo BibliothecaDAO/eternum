@@ -441,7 +441,7 @@ const sendWords = ({
   }
   const to = destinations > 1 ? words.transferWindow.toHoldings(destinations) : "";
   const repeat = every === null ? "" : words.transferWindow.everyMinutes(every);
-  return words.transferWindow.send(formatCount(goods, "good"), to, landsText(landsIn), repeat);
+  return words.transferWindow.send(formatCount(goods, words.count.good), to, landsText(landsIn), repeat);
 };
 
 /** Each destination's goods in whole units, as much as the source holds now. */

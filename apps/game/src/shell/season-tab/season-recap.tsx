@@ -2,13 +2,13 @@ import "@/ui/design-system/kit/app-sheet.css";
 import "./season-recap.css";
 
 import {
+  sharedWords,
   aspectName,
   aspects,
   formatAmount,
   formatExact,
   formatShort,
   layerName,
-  LORDS,
   orderAspect,
 } from "@bibliothecadao/types";
 import type { HeraldFrontierLeaderboard, HeraldFrontierLeaderboardEntry } from "@bibliothecadao/eternum/game-sync";
@@ -399,7 +399,7 @@ const PlaceCard = ({ own, field, prize }: { own: Entry; field: number; prize: nu
       {prize !== undefined && (
         <span className="season-card__prize">
           <Icon name="victory" size={30} />
-          {`${words.recap.prize} · ${formatExact(prize)} ${LORDS}`}
+          {`${words.recap.prize} · ${formatExact(prize)} ${sharedWords.lords}`}
         </span>
       )}
     </Card>
@@ -518,7 +518,7 @@ const HaulCard = ({ own }: { own: Entry }) => (
   <Card name="haul">
     <div className="season-card__tiles">
       <CardTile icon="reward-chest" value={formatShort(own.chests_earned)} label={words.result.chests} />
-      <CardTile icon="lords" value={formatShort(wholeLords(own.rewards.lords))} label={LORDS} />
+      <CardTile icon="lords" value={formatShort(wholeLords(own.rewards.lords))} label={sharedWords.lords} />
       <CardTile icon="essence" value={formatShort(earnedResource(own.rewards.essence))} label={words.essence} />
       <CardTile icon="labor" value={formatShort(earnedResource(own.rewards.labor))} label={words.labor} />
     </div>
@@ -668,7 +668,7 @@ const SpectatorBoardGrid = ({ board, viewer }: { board: HeraldFrontierLeaderboar
         <span className="season-card__step">{words.recap.overviewCardNames.haul}</span>
         <div className="season-card__tiles">
           <CardTile icon="reward-chest" value={formatShort(totals.chests)} label={words.result.chests} />
-          <CardTile icon="lords" value={formatShort(totals.lords)} label={LORDS} />
+          <CardTile icon="lords" value={formatShort(totals.lords)} label={sharedWords.lords} />
           <CardTile icon="essence" value={formatShort(totals.essence)} label={words.essence} />
           <CardTile icon="labor" value={formatShort(totals.labor)} label={words.labor} />
         </div>

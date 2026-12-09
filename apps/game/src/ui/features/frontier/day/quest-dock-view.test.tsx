@@ -157,9 +157,9 @@ describe("the quest dock", () => {
   it("writes every quest's line with its target, one at a target of 1 and many above", () => {
     for (const entry of questCatalog) {
       expect(questLine(entry, 1)).toBe(`${entry.verb} 1 ${entry.unit.one}`);
-      expect(questLine(entry, 15)).toBe(`${entry.verb} 15 ${entry.unit.many}`);
+      expect(questLine(entry, 15)).toBe(`${entry.verb} 15 ${entry.unit.other}`);
       expect(words.dayBanner.count(0, 1, entry.unit)).toBe(`0 of 1 ${entry.unit.one}`);
-      expect(words.dayBanner.count(3, 12, entry.unit)).toBe(`3 of 12 ${entry.unit.many}`);
+      expect(words.dayBanner.count(3, 12, entry.unit)).toBe(`3 of 12 ${entry.unit.other}`);
     }
   });
 

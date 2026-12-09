@@ -1,4 +1,4 @@
-import { formatCharge, LORDS } from "@bibliothecadao/types";
+import { sharedWords, formatCharge } from "@bibliothecadao/types";
 import type { IconMeaning } from "@/ui/design-system/icon";
 
 import { words } from "./words";
@@ -12,7 +12,7 @@ export const PRICE_FACES: Record<PriceKind, { word: string; icon?: IconMeaning }
   labor: { word: words.labor, icon: "labor" },
   wheat: { word: words.wheat, icon: "wheat" },
   troops: { word: words.troops, icon: "troops" },
-  lords: { word: LORDS, icon: "lords" },
+  lords: { word: sharedWords.lords, icon: "lords" },
   stamina: { word: words.stamina, icon: "stamina" },
 };
 

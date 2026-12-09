@@ -1,10 +1,10 @@
-import { UNKNOWN } from "@bibliothecadao/types";
+import { sharedWords } from "@bibliothecadao/types";
 import { useConnectionStore } from "@/hooks/store/use-connection-store";
 import { DEV_MODE_ENABLED } from "@/utils/dev-mode";
 import { useWallClockSeconds } from "@/shell/use-now";
 
 const formatAge = (timestamp: number, now: number): string => {
-  if (!timestamp) return UNKNOWN;
+  if (!timestamp) return sharedWords.unknown;
   const seconds = Math.max(0, Math.round((now - timestamp) / 1000));
   if (seconds < 60) return `${seconds}s`;
   return `${Math.floor(seconds / 60)}m${(seconds % 60).toString().padStart(2, "0")}s`;

@@ -1,7 +1,7 @@
 import type { Abi, AccountInterface } from "starknet";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import bindings from "../../../contracts/l3/world-native/schema/bindings.json";
-import { REVERT_WORDS } from "@bibliothecadao/types";
+import { sharedWords } from "@bibliothecadao/types";
 import { EternumProvider, TransactionNotSentError } from "./index";
 import type { TransactionStreamWaiter } from "./types";
 
@@ -72,7 +72,7 @@ describe("provider submission boundary", () => {
       signerAddress: "0x111",
       stage: "revert",
       transactionHash: "0x1",
-      message: REVERT_WORDS.refused,
+      message: sharedWords.revert.refused,
       revertReason: "not enough stamina",
     });
   });

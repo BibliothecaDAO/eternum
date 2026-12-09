@@ -11,7 +11,7 @@ import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deplo
 import { useDeployRing } from "@/ui/features/military/components/unified-army-creation-modal/use-deploy-ring";
 import { type ExpeditionRules, getTroopResourceId, ResourceManager } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { FRONTIER_TROOP_NAMES, TROOP_TYPES, type TroopType, type Direction } from "@bibliothecadao/types";
+import { sharedWords, TROOP_TYPES, type TroopType, type Direction } from "@bibliothecadao/types";
 import { useEffect, useRef, useState } from "react";
 
 import { useGoToFrontierPlace } from "../frontier-home";
@@ -112,7 +112,7 @@ export const DeploySheet = ({
     plan?.choices.map((troops) => {
       return {
         category: troops.type,
-        name: FRONTIER_TROOP_NAMES[troops.type].many,
+        name: sharedWords.frontierTroopNames[troops.type].other,
         art: armyArt({ category: troops.type, tier: troops.tier }),
         atHome: troops.atHome,
       };

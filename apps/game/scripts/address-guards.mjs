@@ -58,7 +58,7 @@ const isStringOfAccount = (call) =>
     STRING_METHODS.has(call.callee.property.name) &&
     isAccountText(call.callee.object));
 
-const WORDS_TABLE = /^(?:words|wordTable|\w*WORDS)$/;
+const WORDS_TABLE = /^(?:words|wordTable|sharedWords|\w*WORDS)$/;
 const rootOf = (node) => (node.type === "MemberExpression" ? rootOf(node.object) : node);
 const isTableRead = (node) => rootOf(node).type === "Identifier" && WORDS_TABLE.test(rootOf(node).name);
 

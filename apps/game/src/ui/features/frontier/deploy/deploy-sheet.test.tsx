@@ -1,7 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { REVERT_WORDS, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { sharedWords, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
 // The home ring as the map knows it: explored and empty (one tile maybe taken), or not yet synced.
@@ -443,7 +443,7 @@ describe("the Deploy sheet", () => {
     await act(async () =>
       settle({ hash: "0x1", block: 9, status: "REJECTED", revertReason: "insufficient resource balance" }),
     );
-    expect(refused.mock.lastCall?.[0]).toBe(REVERT_WORDS.insufficientResources);
+    expect(refused.mock.lastCall?.[0]).toBe(sharedWords.revert.insufficientResources);
     expect(inFlight("deploy", 7)).toBeUndefined();
     expect(deployButton(host)?.disabled).toBe(false);
     act(() => root.unmount());

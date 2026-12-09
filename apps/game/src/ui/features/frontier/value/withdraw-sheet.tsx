@@ -1,4 +1,4 @@
-import { formatExact, LORDS, formatShort, formatShortChange } from "@bibliothecadao/types";
+import { sharedWords, formatExact, formatShort, formatShortChange } from "@bibliothecadao/types";
 import type { ReactNode } from "react";
 import { Icon as SemanticIcon, type IconMeaning } from "@/ui/design-system/icon";
 import { shortAddress } from "@/ui/design-system/kit/address";
@@ -126,9 +126,23 @@ const Pick = ({
       }}
     >
       <Hero icon="lords">
-        <AmountInput display label={LORDS} value={amount} max={held ?? 0} disabled={!held} onChange={onAmount} />
+        <AmountInput
+          display
+          label={sharedWords.lords}
+          value={amount}
+          max={held ?? 0}
+          disabled={!held}
+          onChange={onAmount}
+        />
       </Hero>
-      <AmountRange label={LORDS} icon="lords" value={amount} max={held ?? 0} disabled={!held} onChange={onAmount} />
+      <AmountRange
+        label={sharedWords.lords}
+        icon="lords"
+        value={amount}
+        max={held ?? 0}
+        disabled={!held}
+        onChange={onAmount}
+      />
       <Flow before={held} after={held === undefined ? undefined : held - amount} address={address} />
       {notApplied && <HudNotice tone="warn" line={notApplied} />}
       <HudButton kind="primary" type="submit" disabled={!ready}>
@@ -243,7 +257,7 @@ const Paid = ({
 /** The count left in the game, and the wallet the LORDS are on their way to. */
 const Leaving = ({ held, wallet }: { held: number | undefined; wallet: string | null }) => (
   <div className="flex items-center justify-center gap-1.5">
-    <HudChip icons={["lords"]} label={LORDS}>
+    <HudChip icons={["lords"]} label={sharedWords.lords}>
       {formatShort(held)}
     </HudChip>
     <span aria-hidden className="text-hud-muted">
@@ -263,7 +277,7 @@ const Flow = ({
   address: string;
 }) => (
   <div className="flex flex-col items-center gap-1.5">
-    <HudChip icons={["lords"]} label={LORDS}>
+    <HudChip icons={["lords"]} label={sharedWords.lords}>
       {formatShortChange(before, after)}
     </HudChip>
     <span className="flex items-center gap-1.5">

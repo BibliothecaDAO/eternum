@@ -68,7 +68,7 @@ import {
 import { useInGameShopCheckoutStore, DEFAULT_FRAGMENT_BUNDLE } from "@/shell/shop/in-game-checkout-store";
 import { ShopCodeField, ShopSheet, ShopView, type ShopViewProps } from "./shop-sheet";
 import { SHOP_TABS, type ShopTab } from "./shop-offers";
-import { ANCIENT_SEAL, formatCharge, formatDollars, STORE_PRODUCTS } from "@bibliothecadao/types";
+import { sharedWords, formatCharge, formatDollars, STORE_PRODUCTS } from "@bibliothecadao/types";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 import { NATIVE_RELEASES } from "../../../../../../../deploy/release/native-release";
 
@@ -187,7 +187,7 @@ describe("the shop", () => {
     for (const perk of purchaseItems({ kind: "seal" }, 50)) expect(card("seal")?.textContent).toContain(perk.line);
     expect(card("Welcome")?.textContent).toContain(wordTable.shop.oncePerSeason);
     expect(card("seal")?.textContent).toContain(wordTable.shop.oncePerSeason);
-    expect(card("seal")?.textContent).toContain(ANCIENT_SEAL);
+    expect(card("seal")?.textContent).toContain(sharedWords.ancientSeal);
     expect(text()).not.toContain("Founder");
     expect(host.querySelector("[data-shop-items]")?.closest("section")?.querySelector("h3")?.textContent).toBe(
       wordTable.shop.gameSupplies,
@@ -900,17 +900,17 @@ describe("the shop", () => {
 
   it("tells a Seal holder on the Welcome Pack that the Seal gives its quest bonus already, and nobody without one", () => {
     renderShop([SEAL_ROW]);
-    expect(card("Welcome")?.textContent).toContain(wordTable.shop.bonusHeld(ANCIENT_SEAL));
+    expect(card("Welcome")?.textContent).toContain(wordTable.shop.bonusHeld(sharedWords.ancientSeal));
     renderShop([]);
-    expect(card("Welcome")?.textContent).not.toContain(wordTable.shop.bonusHeld(ANCIENT_SEAL));
+    expect(card("Welcome")?.textContent).not.toContain(wordTable.shop.bonusHeld(sharedWords.ancientSeal));
     expect(card("Welcome")?.textContent).not.toContain(
       wordTable.shop.bonusRaised(wordTable.questBonusHolders.realm, 25, 50),
     );
   });
 
   it("gives no such notice on a Welcome Pack the player owns, which only offers a gift", () => {
-    view({ bonusNote: wordTable.shop.bonusHeld(ANCIENT_SEAL), welcomeClaimed: true });
-    expect(card("Welcome")?.textContent).not.toContain(wordTable.shop.bonusHeld(ANCIENT_SEAL));
+    view({ bonusNote: wordTable.shop.bonusHeld(sharedWords.ancientSeal), welcomeClaimed: true });
+    expect(card("Welcome")?.textContent).not.toContain(wordTable.shop.bonusHeld(sharedWords.ancientSeal));
   });
 
   it("offers only fragment-spend actions whose command bit is enabled in SliceRules.command_mask while keeping cash-only packs", () => {

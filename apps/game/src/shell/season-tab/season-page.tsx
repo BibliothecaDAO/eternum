@@ -1,6 +1,7 @@
 import "./season-page.css";
 
 import {
+  sharedWords,
   aspectName,
   aspects,
   formatAmount,
@@ -10,7 +11,6 @@ import {
   formatExact,
   orderAspect,
   type AspectId,
-  UNKNOWN,
 } from "@bibliothecadao/types";
 import { useState, type CSSProperties } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -137,7 +137,7 @@ const AspectSeasonView = ({
                 {[seasonTitle(season), dayText].filter(Boolean).join(" · ")}
               </AppChip>
             )}
-            <AppChip icon="people">{formatCount(season.player_count, words.play.player)}</AppChip>
+            <AppChip icon="people">{formatCount(season.player_count, words.count.player)}</AppChip>
           </span>
         }
       >
@@ -261,7 +261,7 @@ const AspectStandingActions = ({ season }: { season: AspectSeasonGame }) => (
 const FrontierDay = ({ season }: { season: DirectoryGame }) => {
   const now = useWallClockSeconds();
   return (
-    <AppChip icon="hourglass">{`${seasonTitle(season)} · ${words.day} ${directoryDay(season, now).day ?? UNKNOWN}`}</AppChip>
+    <AppChip icon="hourglass">{`${seasonTitle(season)} · ${words.day} ${directoryDay(season, now).day ?? sharedWords.unknown}`}</AppChip>
   );
 };
 

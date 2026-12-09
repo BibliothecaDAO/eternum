@@ -9,11 +9,10 @@ import {
 import { ECONOMY_STEPS } from "./economy-steps.mjs";
 import { balanceChange, troopChange } from "./lab-answers.mjs";
 import {
+  sharedWords,
   aspects,
   DEEP_BEASTS,
   deepSites,
-  FRONTIER_TROOP_NAMES,
-  LAYER_NAMES,
   layerName,
   TroopType,
   ResourcesIds,
@@ -841,7 +840,7 @@ const SCOUT_DEPLOY_STEPS = [
   clickToResultStep(
     "deploy-scouts",
     "CreateExplorer",
-    (context) => deployFromTheDock(context, 400, FRONTIER_TROOP_NAMES[TroopType.Paladin].many),
+    (context) => deployFromTheDock(context, 400, sharedWords.frontierTroopNames[TroopType.Paladin].other),
     scoutsDeployed,
   ),
 ];
@@ -851,7 +850,7 @@ const TOWN_DEPLOY_STEPS = [
   clickToResultStep(
     "deploy-archers",
     "CreateExplorer",
-    (context) => deployFromTheDock(context, 400, FRONTIER_TROOP_NAMES[TroopType.Archer].many),
+    (context) => deployFromTheDock(context, 400, sharedWords.frontierTroopNames[TroopType.Archer].other),
     archersDeployed,
   ),
 ];
@@ -2111,7 +2110,7 @@ const isIn = (seen, place, scene) =>
   seen.scene === scene &&
   seen.rendered === scene &&
   isDrawing(seen) &&
-  [place, ...(PLACE_WORDS[place] ?? []), ...(place === "Map" ? LAYER_NAMES : [])].some((name) =>
+  [place, ...(PLACE_WORDS[place] ?? []), ...(place === "Map" ? sharedWords.layerNames : [])].some((name) =>
     Boolean(name && seen.place?.startsWith(name)),
   );
 
@@ -3673,7 +3672,7 @@ function viewWentIntoTheEtherealBelow({ played, seen }) {
 const LAB_LAYERS_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   { name: "into-ethereal-ii", play: chooseLayer(HOLLOW), watchMs: 0, verify: cameraInLayer(2) },
-  { name: "back-to-world", play: chooseLayer(LAYER_NAMES[0]), watchMs: 0, verify: cameraInLayer(0) },
+  { name: "back-to-world", play: chooseLayer(sharedWords.layerNames[0]), watchMs: 0, verify: cameraInLayer(0) },
   { name: "ethereal-ii-again", play: chooseLayer(HOLLOW), watchMs: 0, verify: cameraInLayer(2) },
   { name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") },
   { name: "open-map", play: goTo("Map", "map"), watchMs: 3_000, verify: inScene("map") },
@@ -3684,7 +3683,7 @@ function chooseLayer(word) {
   return async ({ browser }) => {
     const before = browser.read(MAP_CAMERA);
     openThePlaceMenu(browser);
-    const choices = word === LAYER_NAMES[0] ? null : browser.viewChoices();
+    const choices = word === sharedWords.layerNames[0] ? null : browser.viewChoices();
     browser.clickTab(word);
     const moved = (camera) => camera !== null && hexesApart(camera, before) > FRAMED_WITHIN_HEXES;
     await readUntil(() => browser.read(MAP_CAMERA), moved, SPIRE_WAIT_MS);
@@ -3705,7 +3704,7 @@ function cameraAtRest(browser) {
 /** What the switch that opens the views says: the view shown. */
 const VIEW_SWITCH_WORD = `JSON.stringify(document.querySelector('[data-place-switch]')?.dataset.place ?? document.querySelector('[data-surface-deep-switch] [role="tab"][aria-selected="true"]')?.textContent.trim() ?? null)`;
 
-const LAB_LAYERS = LAYER_NAMES.slice(1);
+const LAB_LAYERS = sharedWords.layerNames.slice(1);
 const REGION_ROWS = 100;
 
 const VEIL_WATER_STEPS = [
@@ -3728,7 +3727,12 @@ const LAYER_LOOK_STEPS = [
 ];
 
 const DEEP_LOOK_STEPS = [
-  { name: "deep-play", play: chooseLayer(LAYER_NAMES[3]), watchMs: 3_000, verify: switchSays(LAYER_NAMES[3]) },
+  {
+    name: "deep-play",
+    play: chooseLayer(sharedWords.layerNames[3]),
+    watchMs: 3_000,
+    verify: switchSays(sharedWords.layerNames[3]),
+  },
   { name: "deep-edge", play: zoomCloser(-2), watchMs: 2_000, verify: inScene("map") },
   { name: "deep-close", play: zoomCloser(3), watchMs: 1_500, verify: inScene("map") },
 ];
@@ -7894,7 +7898,7 @@ export const STEP_SETS = {
           const h = played.worldHud;
           const realm = wordAt("realm");
           const mapView = wordAt("mapView");
-          const hasAllLayers = LAYER_NAMES.every((name) => h.realmWorld.includes(name));
+          const hasAllLayers = sharedWords.layerNames.every((name) => h.realmWorld.includes(name));
           const ok = onADesktop()
             ? h.realmCard &&
               h.places.includes(HUD_WORDS.research) &&
@@ -8270,9 +8274,11 @@ export const STEP_SETS = {
       {
         name: "enter-on-map",
         play: ({ browser }) =>
-          browser.read(VIEW_SWITCH_WORD) === LAYER_NAMES[2] ? null : chooseLayer(LAYER_NAMES[2])({ browser }),
+          browser.read(VIEW_SWITCH_WORD) === sharedWords.layerNames[2]
+            ? null
+            : chooseLayer(sharedWords.layerNames[2])({ browser }),
         watchMs: 3_000,
-        verify: inScene("map", LAYER_NAMES[2]),
+        verify: inScene("map", sharedWords.layerNames[2]),
       },
       ...LAB_SPIRE_STEPS.slice(1, 3),
       {

@@ -8,7 +8,7 @@ import { Icon } from "@/ui/design-system/icon";
 import { HudAspectName, HudPortrait, HudStamina } from "@/ui/design-system/kit/hud-elements";
 import { RealmAspectLine } from "@/ui/design-system/kit/order-emblem";
 import { words } from "@/ui/design-system/kit/words";
-import { type AspectId, formatDuration, FRONTIER_TROOP_NAMES } from "@bibliothecadao/types";
+import { sharedWords, type AspectId, formatDuration } from "@bibliothecadao/types";
 
 import { LordName } from "../board/realm-marks";
 import { BaneFigure, BaneLine } from "../day/bane-mark";
@@ -66,7 +66,7 @@ export const ArmyDetail = ({
           <UnitDetailsTrigger
             subject={{
               role: side === "enemy" ? "enemyArmy" : "player",
-              name: FRONTIER_TROOP_NAMES[army.category].many,
+              name: sharedWords.frontierTroopNames[army.category].other,
               art: army.art,
               category: army.category,
               strength: army.troops,

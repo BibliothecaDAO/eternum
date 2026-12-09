@@ -5,5 +5,6 @@ export * from "./modes";
 export * from "./names";
 export * from "./nouns";
 export * from "./reverts";
+export * from "./table";
 export * from "./time";
 export * from "./voice";

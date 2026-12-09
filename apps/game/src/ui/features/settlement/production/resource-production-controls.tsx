@@ -10,13 +10,13 @@ import { configManager, getBuildingQuantity } from "@bibliothecadao/eternum";
 import { useGame } from "@/hooks/context/game-context";
 import { useResourceManager } from "@/hooks/helpers/use-resources";
 import {
+  sharedWords,
   getBuildingFromResource,
   RealmInfo,
   formatWait,
   resourceName,
   formatCharge,
   formatTypedNumber,
-  UNKNOWN,
 } from "@bibliothecadao/types";
 import { useState } from "react";
 import {
@@ -116,7 +116,7 @@ export const ResourceProductionControls = ({
         </span>
         <p className="text-hud-label">
           {run === undefined
-            ? UNKNOWN
+            ? sharedWords.unknown
             : words.production.madeFrom(
                 runOutputLine(run, selectedResource),
                 run.inputs.map(
@@ -177,7 +177,7 @@ export const ResourceProductionControls = ({
         {failure && <ActionFailureNotice failure={failure} />}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hud-divider pt-3">
           <span className="flex items-center gap-1.5 text-hud-strong">
-            {run ? runOutputLine(run, selectedResource) : UNKNOWN}
+            {run ? runOutputLine(run, selectedResource) : sharedWords.unknown}
             <ResourceIcon resource={selectedResource} size="xs" withTooltip={false} />
           </span>
           <span className="text-hud-label text-hud-cue">{words.production.timeRequired(timeRequired)}</span>

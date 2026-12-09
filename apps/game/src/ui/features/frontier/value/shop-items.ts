@@ -10,7 +10,7 @@ import {
   type ShopItemKind,
   type ShopPackId,
 } from "@bibliothecadao/eternum/game-client";
-import { FRAGMENT_CENTS, FRAGMENTS, formatExact, RealmLevels } from "@bibliothecadao/types";
+import { sharedWords, FRAGMENT_CENTS, formatExact, RealmLevels } from "@bibliothecadao/types";
 
 import { useGame } from "@/hooks/context/game-context";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
@@ -81,7 +81,7 @@ const sealItems = (questBonusPercent: number | null): readonly OfferItem[] => [
 export const fragmentsItem = (fragments: number): OfferItem => ({
   icon: "fragment",
   figure: `+${formatExact(fragments)}`,
-  label: FRAGMENTS,
+  label: sharedWords.fragments.other,
   line: words.fragmentsPage.pack(fragments),
 });
 

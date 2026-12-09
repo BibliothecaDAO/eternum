@@ -6,7 +6,7 @@ import { Icon } from "@/ui/design-system/icon";
 import { words } from "@/ui/design-system/kit/words";
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { baneBroken, DAILY_QUEST_MODELS, readDailyQuest, UNROLLED_WORLD_DAY } from "@bibliothecadao/eternum";
-import { questLine, UNKNOWN } from "@bibliothecadao/types";
+import { sharedWords, questLine } from "@bibliothecadao/types";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 
 import { baneFace, useBaneToday } from "../day/bane-face";
@@ -41,7 +41,7 @@ export const DailyQuestChip = ({ realm }: { realm: NativeRows["Structure"] }) =>
   const target = reading ? safeInteger(reading.target) : 0;
   const standing = reading ? questStanding(reading, now) : "running";
   const look = QUEST_STANDINGS[standing];
-  const count = reading ? words.dayBanner.fraction(progress, target) : UNKNOWN;
+  const count = reading ? words.dayBanner.fraction(progress, target) : sharedWords.unknown;
   const baneLifted = reading?.bane ? baneBroken(reading.bane, now) : false;
   const undrawn = today.reading.unknown === UNROLLED_WORLD_DAY;
   const icon = bane ? bane.icon : (face?.icon ?? "hourglass");

@@ -39,7 +39,7 @@ import {
   armyRealmSpire,
   setBlockTimestampSource,
 } from "@bibliothecadao/eternum";
-import { aspectName, layerName, REVERT_WORDS, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { sharedWords, aspectName, layerName, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { attachMapSelectionPositions } from "@/hooks/store/map-selection";
 import { useArmyPanelOpens } from "./army/army-opens";
 import { useArmySpireStatus } from "./spire-card";
@@ -397,7 +397,7 @@ it("surfaces the settling refusal inside the Spire card and keeps it open for re
     expect([...host.querySelectorAll("[data-kit-sheet]")].map((sheet) => sheet.getAttribute("aria-label"))).toEqual([
       words.spire.title,
     ]);
-    expect(host.querySelector('[role="alert"]')?.textContent).toBe(REVERT_WORDS.deepSettling);
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe(sharedWords.revert.deepSettling);
     expect(enterButton()?.disabled).toBe(false);
     expect(errorSpy).toHaveBeenCalledTimes(1);
   } finally {

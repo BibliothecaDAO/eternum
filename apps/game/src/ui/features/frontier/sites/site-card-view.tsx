@@ -1,5 +1,5 @@
 import type { FrontierBeast } from "@/three/structures/frontier-beast";
-import { FRONTIER_TROOP_NAMES, type Troops, type TroopType, formatShort } from "@bibliothecadao/types";
+import { sharedWords, type Troops, type TroopType, formatShort } from "@bibliothecadao/types";
 import { beastMeaning, troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { Icon as SemanticIcon, type IconMeaning } from "@/ui/design-system/icon";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
@@ -107,7 +107,7 @@ export const SiteCardView = ({
   const armylessEnemyDetails: UnitDetailsSubject | undefined = enemyCategory
     ? {
         role: beast ? "beast" : "enemyArmy",
-        name: beast?.name ?? FRONTIER_TROOP_NAMES[enemyCategory].many,
+        name: beast?.name ?? sharedWords.frontierTroopNames[enemyCategory].other,
         art: guardIcon,
         category: enemyCategory,
         strength: typeof guard === "number" ? guard : undefined,
@@ -290,7 +290,7 @@ const FightPanel = ({
             details: army.category
               ? {
                   role: "player",
-                  name: FRONTIER_TROOP_NAMES[army.category].many,
+                  name: sharedWords.frontierTroopNames[army.category].other,
                   art: army.art,
                   category: army.category,
                   strength: army.troops,
@@ -314,7 +314,7 @@ const FightPanel = ({
             details: enemyCategory
               ? {
                   role: beast ? "beast" : "enemyArmy",
-                  name: beast?.name ?? FRONTIER_TROOP_NAMES[enemyCategory].many,
+                  name: beast?.name ?? sharedWords.frontierTroopNames[enemyCategory].other,
                   art: guardIcon,
                   category: enemyCategory,
                   strength: typeof guard === "number" ? guard : undefined,

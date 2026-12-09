@@ -7,7 +7,7 @@ import { useLandedValue } from "@/ui/motion/landing-hold";
 import { TickNumber } from "@/ui/motion/tick-number";
 import type { ExpeditionRules } from "@bibliothecadao/eternum";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
-import { formatShort, UNKNOWN } from "@bibliothecadao/types";
+import { sharedWords, formatShort } from "@bibliothecadao/types";
 import type { ReactNode } from "react";
 
 import { FRONTIER_STORES, type StoreKind } from "../stores";
@@ -154,7 +154,7 @@ const StockChip = ({ store }: { store: StoreReading }) => {
         <Icon name={FRONTIER_STORES[store.kind].icon} size={20} />
       </span>
       <span className={`frontier-stock-chip__value ${STORE_TONES[store.tone].text}`}>
-        {shown === undefined ? UNKNOWN : <TickNumber value={shown} format={formatShort} />}
+        {shown === undefined ? sharedWords.unknown : <TickNumber value={shown} format={formatShort} />}
       </span>
     </span>
   );

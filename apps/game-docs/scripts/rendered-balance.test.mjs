@@ -15,7 +15,7 @@ import {
   missingPhrases,
   pageLine,
 } from "./check-rendered-balance.mjs";
-import { LAYER_NAMES } from "@bibliothecadao/types";
+import { sharedWords } from "@bibliothecadao/types";
 
 const dist = fileURLToPath(new URL("../dist", import.meta.url));
 const scratch = mkdtempSync(join(tmpdir(), "rendered-balance-"));
@@ -41,7 +41,7 @@ test("built current guides match the active preset, including its balance overri
 });
 
 test("the expedition and beasts guides give reveal pay and guards for the personal depths only, never the shared Deep", () => {
-  const deepName = LAYER_NAMES.at(-1);
+  const deepName = sharedWords.layerNames.at(-1);
   assert.ok(current.deep, "the current preset has a shared Deep");
   const expedition = pageLine(readFileSync(join(dist, "frontier/expedition", "index.html"), "utf8"));
   const beasts = pageLine(readFileSync(join(dist, "frontier/beasts", "index.html"), "utf8"));

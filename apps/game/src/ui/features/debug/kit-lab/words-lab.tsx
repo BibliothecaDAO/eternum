@@ -1,5 +1,5 @@
 import {
-  AGES,
+  sharedWords,
   ageLine,
   armyName,
   formatAgo,
@@ -31,7 +31,6 @@ import {
   StructureType,
   structureName,
   TROOP_TYPES,
-  TROOP_WORDS,
   VOICE_RULES,
 } from "@bibliothecadao/types";
 import type { ReactNode } from "react";
@@ -221,9 +220,9 @@ const Numbers = () => (
       rows={[0, 1, 3, 12_500].map((count) => ({
         input: String(count),
         cells: [
-          formatCount(count, "field army slot"),
-          formatCount(count, "army", "armies"),
-          `Your ${formatCount(count, "slot is", "slots are")} in use`,
+          formatCount(count, { one: "field army slot", other: "field army slots" }),
+          formatCount(count, words.count.army),
+          `Your ${formatCount(count, { one: "slot is", other: "slots are" })} in use`,
         ],
       }))}
     />
@@ -316,10 +315,10 @@ const Nouns = () => (
     <div>
       <p className="text-[#b9ab8e]">Troops</p>
       <p className="mt-1 font-semibold">
-        {TROOP_TYPES.map((troop) => TROOP_WORDS[troop].one).join(" · ")}, each T1 to T3: Knight T1
+        {TROOP_TYPES.map((troop) => sharedWords.troop[troop].one).join(" · ")}, each T1 to T3: Knight T1
       </p>
       <p className="mt-4 text-[#b9ab8e]">The three ages</p>
-      {(Object.keys(AGES) as (keyof typeof AGES)[]).map((game) => (
+      {(Object.keys(sharedWords.ages) as (keyof typeof sharedWords.ages)[]).map((game) => (
         <p key={game} className="mt-1 font-semibold">
           {ageLine(game)}
         </p>

@@ -78,10 +78,10 @@ import { MapContextSection } from "./map-context-section";
 import { DeviceContext, Element, type Device } from "./sheet-element";
 import type { GameClientSetup, NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import {
+  sharedWords,
   aspectName,
   catalogAspectId,
   DEEP_BEASTS,
-  DEEP_CAPTURE_LINES,
   deepSites,
   ResourcesIds,
   siteName,
@@ -1344,7 +1344,7 @@ const EventsSection = ({ store }: { store: NativeFactStore }) => (
             icon="flame"
             eyebrow={words.deepCapture.eyebrow(aspectName(2))}
             title={words.deepCapture.taken(LAB_DEEP_SITE)}
-            line={`Kael${words.deepCapture.sentence(DEEP_CAPTURE_LINES.slew(aspectName(2), DEEP_BEASTS.altar.name, LAB_DEEP_SITE))}`}
+            line={`Kael${words.deepCapture.sentence(sharedWords.deepCaptureLines.slew(aspectName(2), DEEP_BEASTS.altar.name, LAB_DEEP_SITE))}`}
             ceremony={{ lastsMs: 8_000, pip: <AspectMark aspect={catalogAspectId(2)} size={18} decorative /> }}
           />
           <HudBanner
@@ -1352,7 +1352,7 @@ const EventsSection = ({ store }: { store: NativeFactStore }) => (
             icon="hyperstructure"
             eyebrow={words.deepCapture.siteLost}
             title={words.deepCapture.lost(LAB_DEEP_ARCHIVE)}
-            line={`Vex${words.deepCapture.sentence(DEEP_CAPTURE_LINES.seized(aspectName(3), LAB_DEEP_ARCHIVE, aspectName(2)))}`}
+            line={`Vex${words.deepCapture.sentence(sharedWords.deepCaptureLines.seized(aspectName(3), LAB_DEEP_ARCHIVE, aspectName(2)))}`}
             ceremony={{ lastsMs: 8_000, pip: <AspectMark aspect={catalogAspectId(3)} size={18} decorative /> }}
           />
         </div>

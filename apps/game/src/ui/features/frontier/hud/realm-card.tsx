@@ -10,15 +10,13 @@ import { words } from "@/ui/design-system/kit/words";
 import { useLandedValue } from "@/ui/motion/landing-hold";
 import { TickNumber } from "@/ui/motion/tick-number";
 import {
+  sharedWords,
   aspectName,
   CATCH_UP_LEVEL,
   catchesUp,
-  FRAGMENTS,
   formatShort,
-  LORDS,
   rankName,
   type AspectId,
-  UNKNOWN,
 } from "@bibliothecadao/types";
 import type { ReactNode } from "react";
 
@@ -136,10 +134,10 @@ export const RealmCard = ({
         <li data-store="fragments">
           <Cell
             icon={<Icon name="fragment" size={30} />}
-            value={fragments === null ? UNKNOWN : formatShort(fragments)}
+            value={fragments === null ? sharedWords.unknown : formatShort(fragments)}
             caption={words.shop.title}
             tone="gold"
-            label={fragments === null ? FRAGMENTS : words.shop.fragments(fragments)}
+            label={fragments === null ? sharedWords.fragments.other : words.shop.fragments(fragments)}
             onPress={onShop}
           />
         </li>
@@ -147,7 +145,7 @@ export const RealmCard = ({
           <Cell
             icon={<Icon name="lords" size={30} />}
             value={lordsValue(lords)}
-            caption={lords === "failed" ? words.realmCard.noAnswer : LORDS}
+            caption={lords === "failed" ? words.realmCard.noAnswer : sharedWords.lords}
             tone={lords === "failed" ? "bad" : undefined}
             label={lordsLine(lords)}
           />
@@ -231,7 +229,7 @@ const StoreValue = ({ store }: { store: StoreReading }) => {
   const shown = useLandedValue(store.flyTarget, store.amount);
   return (
     <span className={STORE_TONES[store.tone].text}>
-      {shown === undefined ? UNKNOWN : <TickNumber value={shown} format={formatShort} />}
+      {shown === undefined ? sharedWords.unknown : <TickNumber value={shown} format={formatShort} />}
     </span>
   );
 };
@@ -332,12 +330,12 @@ const lordsValue = (lords: LordsReading | null) =>
   ) : lords === "reading" ? (
     <span className="ui-spinner" aria-hidden="true" />
   ) : (
-    UNKNOWN
+    sharedWords.unknown
   );
 
 const lordsLine = (lords: LordsReading | null) =>
   lords === null
-    ? LORDS
+    ? sharedWords.lords
     : typeof lords === "bigint"
-      ? `${LORDS} ${lordsShortTextOf(lords)}`
-      : `${LORDS}: ${lords === "failed" ? words.realmCard.lordsUnread : words.realmCard.lordsReading}`;
+      ? `${sharedWords.lords} ${lordsShortTextOf(lords)}`
+      : `${sharedWords.lords}: ${lords === "failed" ? words.realmCard.lordsUnread : words.realmCard.lordsReading}`;

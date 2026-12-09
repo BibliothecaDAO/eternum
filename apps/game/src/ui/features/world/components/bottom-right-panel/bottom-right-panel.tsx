@@ -4,13 +4,13 @@ import { words } from "@/ui/design-system/kit/words";
 import { useFactView } from "@/hooks/use-fact-view";
 import { playerStructuresView } from "@/sync/fact-views";
 import {
+  sharedWords,
   formatExact,
   formatFigure,
   formatGain,
   formatRate,
   resourceName,
   structureName,
-  UNKNOWN,
 } from "@bibliothecadao/types";
 import { canIssueOrders } from "@/utils/can-issue-orders";
 import { InlineProduction } from "@/ui/features/settlement/production/inline-production";
@@ -487,7 +487,7 @@ const LocalTilePanel = () => {
 
           {ongoingCost === undefined && (
             <SectionRow label={words.buildingPanel.burnsACycle}>
-              <span className="text-hud-muted">{UNKNOWN}</span>
+              <span className="text-hud-muted">{sharedWords.unknown}</span>
             </SectionRow>
           )}
           {ongoingCost !== undefined && ongoingCost.length > 0 && (
@@ -518,7 +518,9 @@ const LocalTilePanel = () => {
 
           {canManageBuilding && (
             <>
-              {nextBuildCost === undefined && <SectionRow label={words.construction.buildCost}>{UNKNOWN}</SectionRow>}
+              {nextBuildCost === undefined && (
+                <SectionRow label={words.construction.buildCost}>{sharedWords.unknown}</SectionRow>
+              )}
               {buildCost.length > 0 && (
                 <SectionRow label={words.construction.buildCost}>
                   {buildCost.map((entry, index) => {

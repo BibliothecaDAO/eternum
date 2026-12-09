@@ -1,4 +1,4 @@
-import { UNKNOWN } from "@bibliothecadao/types";
+import { sharedWords } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 import { nameRuleViolation, SOCIAL_PROVIDERS, type Session } from "@realms-world/identity";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -45,7 +45,7 @@ export const AccountCard = ({ session }: { session: Session }) => {
           <AppSetting
             icon="person"
             name={words.profile.name}
-            value={account ? <PlayerName account={account} /> : (identityUsername(session) ?? UNKNOWN)}
+            value={account ? <PlayerName account={account} /> : (identityUsername(session) ?? sharedWords.unknown)}
             onClick={() => setOpen("name")}
           />
         )}
@@ -125,7 +125,7 @@ const SignInMethods = ({ session }: { session: Session }) => {
       active = false;
     };
   }, [session.user.id]);
-  if (providers === null) return UNKNOWN;
+  if (providers === null) return sharedWords.unknown;
   const methods: { icon: IconMeaning; name: string }[] = [
     ...SOCIAL_PROVIDERS.filter((provider) => providers.includes(provider)).map((provider) => ({
       icon: SIGN_IN_PROVIDER_MARKS[provider],
@@ -133,7 +133,7 @@ const SignInMethods = ({ session }: { session: Session }) => {
     })),
     ...(session.user.emailVerified ? [{ icon: "mail" as const, name: words.profile.email }] : []),
   ];
-  if (methods.length === 0) return UNKNOWN;
+  if (methods.length === 0) return sharedWords.unknown;
   return (
     <span className="flex items-center gap-2" data-sign-in-methods>
       {methods.map((method) => (

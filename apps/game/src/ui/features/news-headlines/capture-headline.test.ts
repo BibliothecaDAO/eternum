@@ -1,10 +1,10 @@
 import { expect, it } from "vitest";
 import { CAPTURE_AFTERMATH } from "@bibliothecadao/eternum";
 import {
+  sharedWords,
   aspectName,
   catalogAspectId,
   DEEP_BEASTS,
-  DEEP_CAPTURE_LINES,
   deepSites,
   NEUTRAL_OWNER_NAME,
 } from "@bibliothecadao/types";
@@ -67,14 +67,14 @@ it("tells a Deep site taken from its beast, naming the beast it slew, in the gol
   expect(told(deepCapture(undefined, [2]))).toEqual([
     { icon: "flame", eyebrow: words.deepCapture.eyebrow(aspectName(2)), aspect: catalogAspectId(2) },
     words.deepCapture.taken(SITE),
-    [{ player: CAPTOR }, words.deepCapture.sentence(DEEP_CAPTURE_LINES.slew(aspectName(2), BEAST, SITE))],
+    [{ player: CAPTOR }, words.deepCapture.sentence(sharedWords.deepCaptureLines.slew(aspectName(2), BEAST, SITE))],
   ]);
 });
 
 it("tells a Deep site seized from another Aspect: lost in red to that Aspect, seized in gold to everyone else", () => {
   const seized = [
     { player: CAPTOR },
-    words.deepCapture.sentence(DEEP_CAPTURE_LINES.seized(aspectName(2), SITE, aspectName(3))),
+    words.deepCapture.sentence(sharedWords.deepCaptureLines.seized(aspectName(2), SITE, aspectName(3))),
   ];
   expect(told(deepCapture(3, [3]))).toEqual([
     { icon: "flame", eyebrow: words.deepCapture.siteLost, tone: "bad", aspect: catalogAspectId(2) },

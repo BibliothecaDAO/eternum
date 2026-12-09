@@ -1,11 +1,11 @@
-import { GAME_MODE_NAMES } from "@bibliothecadao/types";
+import { sharedWords } from "@bibliothecadao/types";
 import { buildEntryHref } from "@/play/navigation/play-route";
 
 import type { DirectoryGame } from "./herald";
 import type { Painting } from "@/ui/design-system/kit/paintings";
 import { ageOf } from "./play/ages";
 
-export const modeLabel = (game: Pick<DirectoryGame, "mode">): string => GAME_MODE_NAMES[game.mode];
+export const modeLabel = (game: Pick<DirectoryGame, "mode">): string => sharedWords.gameModeNames[game.mode];
 
 export const gamePainting = (game: Pick<DirectoryGame, "mode">): Painting => ageOf(game.mode).painting;
 

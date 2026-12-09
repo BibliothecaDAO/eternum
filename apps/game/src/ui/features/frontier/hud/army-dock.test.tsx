@@ -18,12 +18,13 @@ import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { frontierDay } from "../deploy/deploy-fixture";
 import { ArmyDock, readArmySlots } from "./army-dock";
 import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
-import { LAYER_NAMES, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { sharedWords, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
 beforeEach(() => onChainClock(350));
 
-const BELOW_SURFACE = LAYER_NAMES.slice(1)
+const BELOW_SURFACE = sharedWords.layerNames
+  .slice(1)
   .map((name) => `[aria-label="${name}"]`)
   .join(",");
 

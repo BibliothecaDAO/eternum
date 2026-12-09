@@ -1,6 +1,6 @@
 import {
+  sharedWords,
   BiomeType,
-  LAYER_NAMES,
   LAYER_PLACES,
   StructureType,
   TROOP_TIERS,
@@ -28,7 +28,7 @@ interface BiomesLabLayer {
   place: LayerPlace | null;
 }
 
-export const BIOMES_LAB_LAYERS: readonly BiomesLabLayer[] = LAYER_NAMES.map((name, depth) => ({
+export const BIOMES_LAB_LAYERS: readonly BiomesLabLayer[] = sharedWords.layerNames.map((name, depth) => ({
   depth: depth as MapLayer,
   name,
   place: LAYER_PLACES[depth as MapLayer],

@@ -74,7 +74,7 @@ const declaredType = (object) => {
 };
 
 const IMAGE_PATH = /^\/(images|icons|tokens)\//;
-const LAYER_CATALOG = new URL("../../../packages/types/src/words/nouns.ts", import.meta.url);
+const LAYER_CATALOG = new URL("../../../packages/types/src/words/table.ts", import.meta.url);
 const ORDERS_CATALOG = new URL("../../../packages/types/src/constants/orders.ts", import.meta.url);
 const ASPECTS_CATALOG = new URL("../../../packages/types/src/constants/aspects.ts", import.meta.url);
 const writtenText = (node) => {
@@ -108,7 +108,7 @@ const propertyText = (element, key) => {
 export const readLayerNames = (source = readFileSync(LAYER_CATALOG, "utf8")) => {
   const declarations = tseslint.parser
     .parseForESLint(source)
-    .ast.body.flatMap((node) => node.declaration?.declarations ?? []);
+    .ast.body.flatMap((node) => node.declaration?.declarations ?? node.declarations ?? []);
   const eternumNames = tupleElements(declarations, "ETERNUM_MAP_NAMES").filter((node) => !readsLayerName(node));
   return [
     ...writtenNames("LAYER_NAMES", tupleElements(declarations, "LAYER_NAMES")),

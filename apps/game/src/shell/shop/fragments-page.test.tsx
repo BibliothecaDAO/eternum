@@ -148,7 +148,7 @@ vi.mock("../profile/profile-pages", () => ({
 
 import { LAYERSWAP_WALLET_FAMILIES, splitLordsPayment } from "@realms-world/chain";
 import { createIdentityClient, IdentityRequestError, type DefaultWallet } from "@realms-world/identity";
-import { ANCIENT_SEAL, aspects, formatCharge } from "@bibliothecadao/types";
+import { sharedWords, aspects, formatCharge } from "@bibliothecadao/types";
 import {
   nativeFragmentConstants,
   SEAL_PRICE_CENTS,
@@ -784,7 +784,7 @@ it("tells a Seal holder on the Welcome Pack that the Seal gives its quest reward
     const page = await mount("/shop");
     const welcome = page.querySelector('[data-shop-offer="Welcome"]');
     expect(welcome).not.toBeNull();
-    expect(welcome!.textContent!.includes(words.shop.bonusHeld(ANCIENT_SEAL))).toBe(held);
+    expect(welcome!.textContent!.includes(words.shop.bonusHeld(sharedWords.ancientSeal))).toBe(held);
   }
 });
 

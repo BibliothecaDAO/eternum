@@ -5,13 +5,13 @@ import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { BuildingThumbnail } from "./building-thumbnail";
 import { BuildingHover } from "./building-hover";
 import {
+  sharedWords,
   BuildingType,
   formatCharge,
   getProducedResource,
   resourceName,
   ResourcesIds,
   type TroopType,
-  UNKNOWN,
 } from "@bibliothecadao/types";
 import { useEffect, useState } from "react";
 import { usePopoverStore } from "@/hooks/store/use-popover-store";
@@ -206,7 +206,7 @@ const PaintedCost = ({ requirements }: { requirements: Choice["requirements"] })
   const frontier = useGameModeConfig().id === "frontier";
   return (
     <span className="flex flex-wrap gap-x-2 gap-y-1 tabular-nums">
-      {requirements === undefined && UNKNOWN}
+      {requirements === undefined && sharedWords.unknown}
       {requirements?.map((cost) => (
         <span
           key={cost.resource}

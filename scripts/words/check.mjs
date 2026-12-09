@@ -11,6 +11,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import ts from "typescript";
+import { wordFormsAt } from "../../apps/game/scripts/words-table.mjs";
 import {
   calleeName,
   inConsole,
@@ -31,6 +32,7 @@ const GAME = join(REPO, "apps/game");
 const ROOTS = { client: join(GAME, "src"), core: join(REPO, "packages/core/src") };
 const WORDS_MODULE = ["src/ui/design-system/kit/words.ts"];
 const RULES = join(REPO, "packages/types/src/words");
+const SHARED_TABLE = join(RULES, "table.ts");
 
 const CATEGORIES = {
   "number.locale": "toLocaleString (a number, or a date, in the device's language)",
@@ -183,7 +185,7 @@ const chargeByOtherWriter = (node) =>
 // ({price}); a field read off a record ({resource.amount}) is checked.
 const BARE_AMOUNT_NAME =
   /^(?:amount|cost|price|fee|paid|reward|gain|yield)s?$|(?:Amount|Cost|Price|Fee|Paid|Reward|Gain|Yield)s?$/;
-const TABLE_ROOT = /^(?:words|wordTable|[A-Z][A-Z0-9_]+)$/;
+const TABLE_ROOT = /^(?:words|wordTable|sharedWords|[A-Z][A-Z0-9_]+)$/;
 const tableRootOf = (node) => (ts.isPropertyAccessExpression(node) ? tableRootOf(node.expression) : node);
 const isWordsTableEntry = (node) =>
   ts.isPropertyAccessExpression(node) && ts.isIdentifier(tableRootOf(node)) && TABLE_ROOT.test(tableRootOf(node).text);
@@ -433,12 +435,29 @@ const WRITTEN_TAIL = new Map([
   ["formatPercent", /^\s*percent\b/],
 ]);
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-/** The noun formatCount writes, from its literal arguments: formatCount(n, "slot") writes "slot" or "slots". */
+const accessPath = (node) => {
+  if (ts.isIdentifier(node)) return [node.text];
+  if (!ts.isPropertyAccessExpression(node)) return null;
+  const head = accessPath(node.expression);
+  return head && [...head, node.name.text];
+};
+const tableForms = ([root, ...keys]) => {
+  if (root === "sharedWords") return wordFormsAt(["en", ...keys].join("."), readFileSync(SHARED_TABLE, "utf8"));
+  if (root === "words" || root === "wordTable") return wordFormsAt(keys.join("."));
+  return null;
+};
+const formNouns = (forms) => {
+  if (ts.isObjectLiteralExpression(forms))
+    return forms.properties.flatMap((form) =>
+      ts.isPropertyAssignment(form) && ts.isStringLiteralLike(form.initializer) ? [form.initializer.text] : [],
+    );
+  const path = accessPath(forms);
+  return path && path.length > 1 ? tableForms(path) : null;
+};
 const countTail = (call) => {
-  const [, singular, plural] = call.arguments;
-  if (!singular || !ts.isStringLiteralLike(singular)) return null;
-  const nouns = [singular.text, plural && ts.isStringLiteralLike(plural) ? plural.text : `${singular.text}s`];
-  return new RegExp(`^\\s*(?:${nouns.map(escape).join("|")})\\b`);
+  const forms = call.arguments[1];
+  const nouns = forms ? formNouns(forms) : null;
+  return nouns?.length ? new RegExp(`^\\s*(?:${nouns.map(escape).join("|")})\\b`) : null;
 };
 /** The text written right after a call: the template's next literal, a + "…" after it, or JSX text beside it. */
 const textAfter = (node) => {

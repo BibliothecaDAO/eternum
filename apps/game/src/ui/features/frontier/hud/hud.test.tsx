@@ -7,7 +7,7 @@ import { useConnectionStore } from "@/hooks/store/use-connection-store";
 import { realmWait } from "@/ui/design-system/kit/reasons";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { dayOf } from "@bibliothecadao/eternum";
-import { CATCH_UP_LEVEL, FRONTIER_TROOP_NAMES, rankName, RealmLevels, TroopType } from "@bibliothecadao/types";
+import { sharedWords, CATCH_UP_LEVEL, rankName, RealmLevels, TroopType } from "@bibliothecadao/types";
 
 import { OpeningProvider } from "../opening/opening-context";
 import { EARLY_REALM, MID_REALM } from "../research/progression-fixture";
@@ -502,8 +502,8 @@ describe("the phone tab bar", () => {
   });
 
   it("names an army by its troops, and the picked army by that name alone, with no chip for the count", () => {
-    expect(armyName(TroopType.Paladin, 6_938)).toBe(`6,938 ${FRONTIER_TROOP_NAMES[TroopType.Paladin].many}`);
-    expect(armyName(TroopType.Archer, 1)).toBe(`1 ${FRONTIER_TROOP_NAMES[TroopType.Archer].one}`);
+    expect(armyName(TroopType.Paladin, 6_938)).toBe(`6,938 ${sharedWords.frontierTroopNames[TroopType.Paladin].other}`);
+    expect(armyName(TroopType.Archer, 1)).toBe(`1 ${sharedWords.frontierTroopNames[TroopType.Archer].one}`);
     act(() =>
       root.render(
         <PickedArmy

@@ -218,6 +218,6 @@ const ResourceRings = ({
 /** "Wheat · 12,400 held · 3 buildings": what the holding has of it; the ring inside reads its production. */
 const describeResource = ({ resourceId, held, buildings }: ResourceReading, frontier: boolean): string => {
   const parts = [`${resourceName(resourceId, frontier)} · ${formatExact(Math.floor(held))} held`];
-  if (buildings > 0) parts.push(formatCount(buildings, "building"));
+  if (buildings > 0) parts.push(formatCount(buildings, words.count.building));
   return parts.join(" · ");
 };

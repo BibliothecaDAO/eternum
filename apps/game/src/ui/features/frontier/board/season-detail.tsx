@@ -1,5 +1,5 @@
 import type { SiteKind } from "@bibliothecadao/eternum";
-import { LORDS, formatShort, layerName, orderAspect } from "@bibliothecadao/types";
+import { sharedWords, formatShort, layerName, orderAspect } from "@bibliothecadao/types";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { HudAspectName, HudButton, HudChip, HudSheet } from "@/ui/design-system/kit/hud-elements";
 import { TARGET_MARKS } from "../sites/site-marks";
@@ -86,7 +86,7 @@ export const SeasonDetailSheet = ({
       </section>
       <div className="grid grid-cols-2 gap-1.5">
         <DetailStat icon="chest" label={words.chests} value={formatShort(detail.chests)} boxed />
-        <DetailStat icon="lords" label={LORDS} value={formatShort(detail.lords)} boxed />
+        <DetailStat icon="lords" label={sharedWords.lords} value={formatShort(detail.lords)} boxed />
         <DetailStat icon="essence" label={words.essence} value={formatShort(detail.essence, { signed: true })} boxed />
         <DetailStat icon="labor" label={words.labor} value={formatShort(detail.labor, { signed: true })} boxed />
         {detail.depth > 0 && (

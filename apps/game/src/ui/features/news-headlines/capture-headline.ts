@@ -1,11 +1,5 @@
 import { CAPTURE_AFTERMATH, isViewerOwner } from "@bibliothecadao/eternum";
-import {
-  aspectName,
-  catalogAspectId,
-  DEEP_CAPTURE_LINES,
-  NEUTRAL_OWNER_NAME,
-  StructureType,
-} from "@bibliothecadao/types";
+import { sharedWords, aspectName, catalogAspectId, NEUTRAL_OWNER_NAME, StructureType } from "@bibliothecadao/types";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { words } from "@/ui/design-system/kit/words";
 import type { Headline, HeadlinePart } from "./headline-types";
@@ -95,8 +89,8 @@ export function buildDeepCaptureHeadline(capture: DeepCapture): Headline {
       { player: capture.newOwner },
       words.deepCapture.sentence(
         holder === undefined
-          ? DEEP_CAPTURE_LINES.slew(takerName, capture.site.beast, site)
-          : DEEP_CAPTURE_LINES.seized(takerName, site, aspectName(holder)),
+          ? sharedWords.deepCaptureLines.slew(takerName, capture.site.beast, site)
+          : sharedWords.deepCaptureLines.seized(takerName, site, aspectName(holder)),
       ),
     ],
     location: capture.site.at ? { ...capture.site.at, entityId: capture.structureId } : undefined,

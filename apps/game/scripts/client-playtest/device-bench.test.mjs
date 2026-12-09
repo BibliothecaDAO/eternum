@@ -1,7 +1,7 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { LAYER_NAMES } from "@bibliothecadao/types";
+import { sharedWords } from "@bibliothecadao/types";
 import { JSDOM } from "jsdom";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -11,7 +11,7 @@ import { runDevicePasses } from "./device-bench.mjs";
 const BASE_URL = "https://play.example";
 const GAME_URL = `${BASE_URL}/g/0x1/7/map`;
 
-const [SURFACE, ...LOWER_LAYERS] = LAYER_NAMES;
+const [SURFACE, ...LOWER_LAYERS] = sharedWords.layerNames;
 
 const toggleLayerMenu = (document, pressed) => {
   const pill = document.querySelector("[data-place-pill]");

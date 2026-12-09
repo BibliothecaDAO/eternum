@@ -1,4 +1,5 @@
-import { GAME_MODE_NAMES, type GameModeName } from "../../types/src/words/modes";
+import type { GameModeName } from "../../types/src/words/modes";
+import { sharedWords } from "../../types/src/words/table";
 
 /** What a push needs to name its game: the directory's mode. */
 export interface PushGame {
@@ -10,4 +11,4 @@ export interface PushGame {
  * name, which is an id ("frontier-1793451600"), nor a season's number; a game the directory no longer lists is "Realms".
  */
 export const pushGameName = (game: PushGame | undefined): string =>
-  game?.mode ? GAME_MODE_NAMES[game.mode] : "Realms";
+  game?.mode ? sharedWords.gameModeNames[game.mode] : "Realms";

@@ -12,7 +12,7 @@ import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { openTransfer } from "@/ui/features/economy/transfers/transfer-window";
 import { buildVillageTimerSummary } from "@/ui/shared/lib/village-timers";
-import { ID, StructureType, formatWait, UNKNOWN } from "@bibliothecadao/types";
+import { sharedWords, ID, StructureType, formatWait } from "@bibliothecadao/types";
 import { configManager, toHexString } from "@bibliothecadao/eternum";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
 import { usePlayerProfile } from "@/hooks/use-player-profile";
@@ -103,7 +103,7 @@ export const StructureBannerEntityDetail = memo(
       ? villageTimerSummary.militiaUnlockRemainingSeconds > 0
         ? formatWait(villageTimerSummary.militiaUnlockRemainingSeconds)
         : words.entityDetail.ready
-      : UNKNOWN;
+      : sharedWords.unknown;
     const canOpenTransferPanel =
       isMine &&
       configManager.isCommandEnabled("SendResources") &&
@@ -112,7 +112,7 @@ export const StructureBannerEntityDetail = memo(
     const ownerInitial = (ownerDisplayName || "?").charAt(0).toUpperCase();
     const guardCue =
       guards === undefined
-        ? UNKNOWN
+        ? sharedWords.unknown
         : `${guards.filter((guard) => guard.troops.count > 0n).length}/${guardSlots.length}`;
 
     return (

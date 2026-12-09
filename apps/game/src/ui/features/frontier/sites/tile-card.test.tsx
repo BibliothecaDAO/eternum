@@ -22,7 +22,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { ActionPaths, ActionType, setBlockTimestampSource, setEntityNameLocalStorage } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
-import { REVERT_WORDS, siteName, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { sharedWords, siteName, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { letGoOfClearedSite, letGoOfLostSelection } from "@/three/scenes/worldmap-lost-selection";
@@ -292,7 +292,7 @@ describe("an attack in flight on the tile card", () => {
     const { host, button, settle, unmount } = attackInFlight();
     await act(async () => button("Attack")!.click());
     await settle({ hash: "0x1", block: 9, status: "REJECTED", revertReason: CHAIN_REASON });
-    expect(host.querySelector('[role="status"]')?.textContent).toBe(REVERT_WORDS.refused);
+    expect(host.querySelector('[role="status"]')?.textContent).toBe(sharedWords.revert.refused);
     expect(inFlight("army", 201)).toBeUndefined();
     expect(button("Attack")?.disabled).toBe(false);
     // The next attack takes the line away.
@@ -585,7 +585,7 @@ describe("after the player's attack (owner, 30 October 2026: 'I'd like the army 
     const { host, store, button, unmount } = renderCard("beside");
     act(() => useUIStore.getState().selectOnMap(ON_THE_SITE));
     await act(async () => button("Attack")!.click());
-    expect(host.querySelector('[role="status"]')?.textContent).toBe(REVERT_WORDS.refused);
+    expect(host.querySelector('[role="status"]')?.textContent).toBe(sharedWords.revert.refused);
     act(() => store.applyFacts([...ARMY_GONE, gone("Guard", "0x73")] as never));
     expect(selection()).toEqual(ON_THE_SITE);
     noResult(host);

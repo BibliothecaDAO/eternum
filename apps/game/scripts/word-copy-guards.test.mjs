@@ -34,6 +34,7 @@ const SCREEN = "apps/game/src/ui/features/zz-guard-probe.tsx";
 const WORDS_FILE = "apps/game/src/ui/design-system/kit/words.ts";
 const TYPES_AMOUNT = "packages/types/src/words/amount.ts";
 const TYPES_NOUNS = "packages/types/src/words/nouns.ts";
+const TYPES_TABLE = "packages/types/src/words/table.ts";
 const CORE_STORY = "packages/core/src/systems/story-event-formatter.ts";
 const quoted = (text) => JSON.stringify(text);
 
@@ -99,8 +100,8 @@ describe("the em-dash guard", () => {
     expect(await hits(SCREEN, 'const fallback = value ?? "\u2014";')).toBe(1);
   });
 
-  it("allows only the single UNKNOWN constant in nouns.ts, references to UNKNOWN, and comments", async () => {
-    expect(await hits(TYPES_NOUNS, 'export const UNKNOWN = "\u2014";')).toBe(0);
+  it("allows only the single UNKNOWN constant in table.ts, references to UNKNOWN, and comments", async () => {
+    expect(await hits(TYPES_TABLE, 'const UNKNOWN = "\u2014";')).toBe(0);
     expect(await hits(SCREEN, "export const View = () => <span>{UNKNOWN}</span>;")).toBe(0);
     expect(await hits(SCREEN, "const fallback = value ?? UNKNOWN;")).toBe(0);
     expect(await hits(SCREEN, "const title = `Guards: ${UNKNOWN}`;")).toBe(0);

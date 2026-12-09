@@ -8,10 +8,11 @@ import { SeasonDetailSheet } from "./season-detail";
 import { SeasonList, type SeasonListRow } from "./season-list";
 import { seasonPodium } from "./season-pool";
 import { TARGET_MARKS } from "../sites/site-marks";
-import { aspectName, catalogOrder, LAYER_NAMES, LORDS, orderAspect } from "@bibliothecadao/types";
+import { sharedWords, aspectName, catalogOrder, orderAspect } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
-const namesALayerBelow = (host: HTMLElement) => LAYER_NAMES.slice(1).some((name) => host.textContent?.includes(name));
+const namesALayerBelow = (host: HTMLElement) =>
+  sharedWords.layerNames.slice(1).some((name) => host.textContent?.includes(name));
 
 const render = (node: ReactNode) => {
   const host = document.createElement("div");
@@ -209,7 +210,7 @@ describe("the season list", () => {
     );
     expect(other.host.textContent).toContain(words.sitesCleared);
     expect(other.host.textContent).toContain(words.chests);
-    expect(other.host.textContent).toContain(LORDS);
+    expect(other.host.textContent).toContain(sharedWords.lords);
     expect(other.host.textContent).toContain(words.essence);
     expect(other.host.textContent).toContain(words.labor);
     expect(other.host.textContent).not.toContain("=");
@@ -220,7 +221,7 @@ describe("the season list", () => {
     expect(onVisit).toHaveBeenCalled();
     other.unmount();
     const own = render(<SeasonDetailSheet detail={{ ...detail, depth: 2 }} label="You" onClose={vi.fn()} />);
-    expect(own.host.textContent).toContain(LAYER_NAMES[2]);
+    expect(own.host.textContent).toContain(sharedWords.layerNames[2]);
     expect(button(own.host, "Visit")).toBeUndefined();
     own.unmount();
   });

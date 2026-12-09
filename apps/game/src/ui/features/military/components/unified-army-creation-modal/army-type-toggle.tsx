@@ -1,5 +1,5 @@
 import { HudNotice, HudTabs } from "@/ui/design-system/kit/hud-elements";
-import { UNKNOWN } from "@bibliothecadao/types";
+import { sharedWords } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
 interface ArmyTypeToggleProps {
@@ -45,13 +45,13 @@ export const ArmyTypeToggle = ({
         tabs={[
           {
             key: "attack",
-            label: words.armyCreation.attackTab(currentExplorersCount, maxExplorers ?? UNKNOWN),
-            title: words.armyCreation.attackTitle(currentExplorersCount, maxExplorers ?? UNKNOWN),
+            label: words.armyCreation.attackTab(currentExplorersCount, maxExplorers ?? sharedWords.unknown),
+            title: words.armyCreation.attackTitle(currentExplorersCount, maxExplorers ?? sharedWords.unknown),
           },
           {
             key: "defense",
-            label: words.armyCreation.defenseTab(currentGuardsCount ?? UNKNOWN, maxGuards),
-            title: words.armyCreation.defenseTitle(currentGuardsCount ?? UNKNOWN, maxGuards),
+            label: words.armyCreation.defenseTab(currentGuardsCount ?? sharedWords.unknown, maxGuards),
+            title: words.armyCreation.defenseTitle(currentGuardsCount ?? sharedWords.unknown, maxGuards),
             disabled: !canInteractWithDefense,
           },
         ]}
