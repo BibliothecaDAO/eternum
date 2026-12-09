@@ -862,21 +862,7 @@ const LAB_PRIVY_APP_ID = "cmx3f0meg02150hl91l66m76o";
 export const LAB_PAYMENT_METHODS: ShopPaymentMethods = {
   starknet: true,
   stripe: { publishableKey: "pk_test_lab" },
-  layerswap: null,
-  evm: {
-    chainId: 11155111,
-    tokens: [
-      { key: "usdc", symbol: "USDC", decimals: 6 },
-      { key: "eth", symbol: "ETH", decimals: 18 },
-    ],
-    privyAppId: LAB_PRIVY_APP_ID,
-  },
-  solana: {
-    cluster: "devnet",
-    tokens: [
-      { key: "usdc", symbol: "USDC", decimals: 6 },
-      { key: "sol", symbol: "SOL", decimals: 9 },
-    ],
-    privyAppId: LAB_PRIVY_APP_ID,
-  },
+  layerswap: { families: ["evm", "solana"], privyAppId: LAB_PRIVY_APP_ID },
+  evm: { chainId: 1, tokens: [{ key: "lords", symbol: "LORDS", decimals: 18 }], privyAppId: LAB_PRIVY_APP_ID },
+  solana: null,
 };
