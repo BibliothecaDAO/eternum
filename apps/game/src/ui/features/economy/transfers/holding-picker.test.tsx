@@ -1,7 +1,5 @@
 // @vitest-environment jsdom
 import { StructureType } from "@bibliothecadao/types";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -17,6 +15,7 @@ vi.mock("@/ui/features/world/containers/top-header/structure-picker/use-structur
 }));
 vi.mock("@/ui/design-system/icon", () => ({ Icon: () => null }));
 
+import { installHudSheet } from "@/ui/design-system/kit/hud-sheet-test-support";
 import { HoldingPicker } from "./holding-picker";
 import { InGame } from "@/testing/in-game";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
@@ -49,13 +48,7 @@ beforeEach(() => {
     ...several(30, 3, StructureType.Mine, "Rift"),
     holding(40, StructureType.Hyperstructure, "Mythical Hyperstructure"),
   ];
-  // The HUD's own style sheet, its build-time theme() values read as 0: what this reads is its rules, not its sizes.
-  sheet = document.createElement("style");
-  sheet.textContent = readFileSync(join(__dirname, "../../../design-system/kit/hud-sheet.css"), "utf8").replace(
-    /theme\([^)]*\)/g,
-    "0",
-  );
-  document.head.append(sheet);
+  sheet = installHudSheet();
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);

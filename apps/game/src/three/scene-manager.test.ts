@@ -4,6 +4,7 @@ import { SceneManager } from "./scene-manager";
 import { HexagonScene, type SceneSetupContext } from "./scenes/hexagon-scene";
 import { SceneName } from "./types";
 import { usePlayRouteReadinessStore } from "@/game-entry/play-route-readiness-store";
+import { flushTransitionWork } from "@/testing/settles";
 
 interface Deferred<T> {
   promise: Promise<T>;
@@ -38,12 +39,6 @@ function createTransitionHarness(events?: string[]) {
     sceneManager: new SceneManager(transitionManager as unknown as TransitionManager),
     transitionManager,
   };
-}
-
-async function flushTransitionWork() {
-  await Promise.resolve();
-  await Promise.resolve();
-  await Promise.resolve();
 }
 
 async function completeFade(fadeOut: Deferred<boolean>) {

@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { screen } from "@/testing/screen";
 
 /** Where the army and the site stand on screen: the test puts them in the map's open area or out of it. */
 const onScreen = vi.hoisted(() => ({ point: { x: 700, y: 450 } }));
@@ -24,18 +25,6 @@ const inSight = (desktop: boolean) => (desktop ? { x: 720, y: 400 } : { x: 195, 
 const OUT_OF_SIGHT = { x: -500, y: -500 };
 
 /** The screen: a desktop at 1440×900, or a phone at 390×844 below the HUD's desktop width. */
-const screen = (desktop: boolean) => {
-  const [width, height] = desktop ? [1440, 900] : [390, 844];
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: desktop && query.includes("min-width"),
-    media: query,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  }));
-  vi.stubGlobal("innerWidth", width);
-  vi.stubGlobal("innerHeight", height);
-};
-
 /** The world map taking the HUD's request as its handler does: the scene's own selection and camera run. */
 const mapTakesRequest = async (world: ReturnType<typeof worldMapCamera>, frontier: boolean) => {
   Object.assign(world.scene, { isFrontierHud: () => frontier });

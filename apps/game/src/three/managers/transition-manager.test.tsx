@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SceneName } from "../types";
+import { flushTransitionWork } from "@/testing/settles";
 
 const setIsLoadingScreenEnabled = vi.fn();
 const setTooltip = vi.fn();
@@ -23,12 +24,6 @@ function createDeferred<T>() {
     resolve = resolvePromise;
   });
   return { promise, resolve };
-}
-
-async function flushTransitionWork() {
-  await Promise.resolve();
-  await Promise.resolve();
-  await Promise.resolve();
 }
 
 describe("TransitionManager lifecycle", () => {
