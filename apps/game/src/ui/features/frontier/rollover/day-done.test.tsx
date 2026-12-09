@@ -445,7 +445,7 @@ describe("the alerts popup, which waits for the day's end", () => {
     expect(popup()?.textContent).toContain(
       "A push for each day's opening, Deep sites you can take, rested armies, fights, results and messages.",
     );
-    expect([...answers.seen]).toEqual(["alerts-popup"]);
+    expect([...answers.seen]).toEqual([NEWEST_NOTE_LINE, "alerts-popup"]);
   });
 
   it("gives the screen to a day's end that begins while it stands unanswered", async () => {
