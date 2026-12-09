@@ -243,12 +243,15 @@ const EMPIRE = "Empire";
 /** The places: the nav's words. */
 const REALM = "Realm";
 const COSMETICS_YOURS = "Yours";
+const STARKNET_BUNKER = "Starknet Bunker";
+
 const COSMETICS_WORDS = {
   title: "Cosmetics",
   families: { wonder: "Wonder", "season-1": "Season 1", devcon: "Devcon", starknet: "Starknet", base: "Base" },
   devcon: "Devcon",
   goldenDevcon: "Golden Devcon",
-  starknetBunker: "Starknet Bunker",
+  starknetBunker: STARKNET_BUNKER,
+  bunkerReveal: { title: `${STARKNET_BUNKER} is yours`, figure: formatExact(1), label: "Realm skin" },
   courtyardKeep: "Courtyard Keep",
   realms: "Realms",
   armies: "Armies",
