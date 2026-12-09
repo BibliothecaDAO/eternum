@@ -435,7 +435,7 @@ const FamilyAction = ({
   }
   if (standing === "wallet") {
     return (
-      <AppButton kind="secondary" icon="wallet" to={WALLET_PATH}>
+      <AppButton kind="secondary" icon="backpack" to={WALLET_PATH}>
         {words.cosmetics.connectWallet}
       </AppButton>
     );

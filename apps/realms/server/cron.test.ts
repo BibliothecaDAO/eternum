@@ -12,7 +12,10 @@ vi.mock("./wallet-changes", () => ({
   deliverWalletNotices: () => Effect.promise(step("notices")),
 }));
 vi.mock("./wallet-notices", () => ({ resendWalletNotices: () => ({}) }));
-vi.mock("./directory", () => ({ superviseNotifiers: step("notifiers") }));
+vi.mock("./directory", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./directory")>()),
+  superviseNotifiers: step("notifiers"),
+}));
 vi.mock("./auth", () => ({ walletChainServicesOf: () => ({ paymaster: { canSponsor: false } }) }));
 vi.mock("./account-deletion", () => ({ finishAccountDeletions: step("deletions") }));
 vi.mock("./seal-codes", () => ({

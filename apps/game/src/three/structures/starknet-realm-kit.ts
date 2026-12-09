@@ -13,7 +13,8 @@ import {
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { BASE_REALM_PERIMETER, POINTY_HEX_PERIMETER } from "./base-realm-kit";
 import {
-  assembleKitGltf,
+  assembleRealmKit,
+  dressKitGltf,
   cutStoneBlock,
   type KitParts,
   piece,
@@ -246,8 +247,7 @@ export function parseStarknetRealmKitPath(path: string): RealmLevels | null {
 export function resolveStarknetRealmKit(path: string): GLTF | null {
   const level = parseStarknetRealmKitPath(path);
   if (level === null) return null;
-  const blueprint = starknetRealmKitBlueprint(level);
-  return blueprint.assemble(blueprint.parts);
+  return assembleRealmKit(starknetRealmKitBlueprint(level));
 }
 
 function starknetRealmKitBlueprint(level: RealmLevels): RealmKitBlueprint {
@@ -257,7 +257,7 @@ function starknetRealmKitBlueprint(level: RealmLevels): RealmKitBlueprint {
   return {
     parts,
     perimeter: BASE_REALM_PERIMETER,
-    assemble: (kept) => assembleKitGltf(`starknet-realm-${level}`, kept),
+    dress: (geometry) => dressKitGltf(`starknet-realm-${level}`, geometry),
   };
 }
 
