@@ -37,8 +37,12 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { configManager, type FragmentSpendCommand } from "@bibliothecadao/eternum";
 import {
   assertReleaseReadable,
+  BEST_VALUE_PACK,
   GameOnOlderNumbersError,
   nativeFragmentConstants,
+  packRetailCents,
+  packSavingsPercent,
+  REPEATABLE_SHOP_PACKS,
   SEAL_PRICE_CENTS,
   SHOP_ITEM_KINDS,
   SHOP_ITEM_PRICE,
@@ -57,14 +61,7 @@ import { toast } from "@/ui/features/event-feed/notify";
 import { wire } from "@/testing/frontier/facts";
 import { labQuestRulesFact } from "@/testing/frontier/quest-scenario";
 import { transferArmies } from "../army/transfer-fixture";
-import {
-  BEST_VALUE_PACK,
-  packRetailCents,
-  packSavingsPercent,
-  REPEATABLE_SHOP_PACKS,
-  useAccountItemCount,
-  purchaseItems,
-} from "../value/shop-items";
+import { useAccountItemCount, purchaseItems } from "../value/shop-items";
 import { useInGameShopCheckoutStore, DEFAULT_FRAGMENT_BUNDLE } from "@/shell/shop/in-game-checkout-store";
 import { ShopCodeField, ShopSheet, ShopView, type ShopViewProps } from "./shop-sheet";
 import { SHOP_TABS, type ShopTab } from "./shop-offers";

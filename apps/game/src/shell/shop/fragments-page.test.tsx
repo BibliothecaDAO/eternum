@@ -151,6 +151,7 @@ import { createIdentityClient, IdentityRequestError, type DefaultWallet } from "
 import { sharedWords, aspects, formatCharge } from "@bibliothecadao/types";
 import {
   nativeFragmentConstants,
+  REPEATABLE_SHOP_PACKS,
   SEAL_PRICE_CENTS,
   SHOP_ITEM_KINDS,
   SHOP_ITEM_PRICE,
@@ -161,7 +162,7 @@ import { identityClient } from "@/hooks/context/identity-session";
 import { holdOnce } from "@/hooks/store/use-actions-in-flight";
 import { paySealOnce } from "@/hooks/store/use-seal-payment";
 import { SEAL_ART_URL, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
-import { packContents, REPEATABLE_SHOP_PACKS, purchaseItems } from "@/ui/features/frontier/value/shop-items";
+import { packContents, purchaseItems } from "@/ui/features/frontier/value/shop-items";
 import { installWallet } from "@/ui/modules/identity/test-wallet.test-support";
 
 import { setViewportWidth } from "../frame/test-viewport";

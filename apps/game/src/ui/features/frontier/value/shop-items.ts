@@ -1,10 +1,6 @@
 import { configManager } from "@bibliothecadao/eternum";
 import {
-  BEST_VALUE_PACK,
   nativeFragmentConstants,
-  packRetailCents,
-  packSavingsPercent,
-  REPEATABLE_SHOP_PACKS,
   SHOP_ITEM_KINDS,
   SHOP_PACK_CONTENTS,
   type NativeFactStore,
@@ -22,8 +18,6 @@ import type { IconMeaning } from "@/ui/design-system/icon";
 import { words } from "@/ui/design-system/kit/words";
 
 export const ACCOUNT_ITEM_MODELS = ["AccountItem", "GameRelease"] as const;
-
-export { BEST_VALUE_PACK, packRetailCents, packSavingsPercent, REPEATABLE_SHOP_PACKS };
 
 export interface OfferItem {
   readonly icon: IconMeaning;

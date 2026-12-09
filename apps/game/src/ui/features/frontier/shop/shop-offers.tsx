@@ -1,7 +1,13 @@
 import "./shop-offers.css";
 
 import type { CSSProperties, ReactNode } from "react";
-import { SHOP_PACK_PRICE_CENTS, type ShopItemKind, type ShopPackId } from "@bibliothecadao/eternum/game-client";
+import {
+  BEST_VALUE_PACK,
+  packSavingsPercent,
+  SHOP_PACK_PRICE_CENTS,
+  type ShopItemKind,
+  type ShopPackId,
+} from "@bibliothecadao/eternum/game-client";
 import { formatCharge, formatDollars, formatExact, STORE_PRODUCTS } from "@bibliothecadao/types";
 
 import { fragmentBundleArt, shopItemMeaning, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
@@ -9,13 +15,7 @@ import type { DirectPurchaseTarget } from "@/shell/shop/fragments-route";
 import { Icon } from "@/ui/design-system/icon";
 import { words } from "@/ui/design-system/kit/words";
 
-import {
-  BEST_VALUE_PACK,
-  packContents,
-  packHoldsSeveralKinds,
-  packSavingsPercent,
-  type OfferItem,
-} from "../value/shop-items";
+import { packContents, packHoldsSeveralKinds, type OfferItem } from "../value/shop-items";
 
 export type ShopTab = keyof typeof words.shop.tabs;
 
