@@ -1,13 +1,11 @@
-import { encodeNativeCommand } from "@bibliothecadao/provider";
-import { nativeRuleConstants, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { nativeBindings } from "@/runtime/world/native-bindings";
+import { nativeOathConstants as oaths, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
+import { answerTroopTransfer } from "@/testing/frontier/troop-transfer";
 import { deepBattleTargetScenario } from "./battle-target-scenario";
 import { HELD_SITE, siteId } from "./deep-scenario";
 import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 
 const SITE = siteId(HELD_SITE);
-const GUARD_SLOT = nativeRuleConstants.DEEP_GUARD_SLOTS - 1;
 
 export function deepTakeScenario(): LabScenario {
   const game = deepBattleTargetScenario();
@@ -19,10 +17,11 @@ export function deepTakeScenario(): LabScenario {
         .map(([, row]) => ({ model, key: store.wireKeyOf(model, row)!, value: null })),
     ),
   );
+  store.applyFacts([swornOaths(store)]);
   return {
     ...game,
     answer: (command, chain, now) =>
-      answerTake(command, chain) ?? answerGuard(command, chain) ?? game.answer(command, chain, now),
+      answerTake(command, chain) ?? answerTroopTransfer(command, chain, now) ?? game.answer(command, chain, now),
   };
 }
 
@@ -43,59 +42,12 @@ function answerTake(command: LabCommand, chain: NativeFactStore): LabFact[] | nu
   ];
 }
 
-function answerGuard(command: LabCommand, chain: NativeFactStore): LabFact[] | null {
-  const amount = guardedAmount(command);
-  if (amount === null) return null;
+function swornOaths(store: NativeFactStore) {
   const key = { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) };
-  const army = chain.require("ExplorerTroops", key);
-  return [
-    {
-      model: "ExplorerTroops",
-      key: chain.wireKeyOf("ExplorerTroops", key)!,
-      value: wire({ ...army, troops: { ...army.troops, count: army.troops.count - amount } }),
-    },
-    {
-      model: "Guard",
-      key: "0xd7a1",
-      value: wire({
-        game_id: 1,
-        structure_id: SITE,
-        slot: GUARD_SLOT,
-        troops: { ...army.troops, count: amount },
-        destroyed_tick: 0,
-        oaths: 0,
-      }),
-    },
-    {
-      model: "GarrisonSlot",
-      key: "0xd7a2",
-      value: { game_id: 1, structure_id: String(SITE), slot: GUARD_SLOT, home: String(army.owner) },
-    },
-  ];
+  const progress = store.require("ArmyProgress", key);
+  return {
+    model: "ArmyProgress",
+    key: store.wireKeyOf("ArmyProgress", key)!,
+    value: wire({ ...progress, oath_slots: 4, oaths: (1 << (oaths.POWER - 1)) | (1 << (oaths.GIANTS - 1)) }),
+  };
 }
-
-function guardedAmount(command: LabCommand): bigint | null {
-  if (command.kind !== "ManageTroops") return null;
-  const [one, two] = [1n, 2n].map((amount) => transferInto(amount));
-  const at = one!.findIndex((field, index) => field !== two![index]);
-  const sent = command.span.map(BigInt);
-  const matches =
-    sent.length === one!.length && sent.every((field, index) => index === at || field === BigInt(one![index]!));
-  return matches ? sent[at]! : null;
-}
-
-const transferInto = (amount: bigint) =>
-  encodeNativeCommand(nativeBindings.commandAbi, {
-    kind: "ManageTroops",
-    value: {
-      kind: "Transfer",
-      value: {
-        source: { kind: "Explorer", value: SPIRE_ARMY },
-        target: { kind: "Guard", value: { structure_id: SITE, slot: GUARD_SLOT } },
-        amount,
-        expected_source_ends: false,
-        expected_target_empty: true,
-        expected_loadout: 0,
-      },
-    },
-  });
