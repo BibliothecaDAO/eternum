@@ -728,6 +728,9 @@ importers:
       starknet:
         specifier: catalog:web
         version: 9.4.2(typescript@5.9.3)(zod@4.6.7)
+      viem:
+        specifier: catalog:web
+        version: 2.55.19(bufferutil@4.1.0)(typescript@5.9.3)(utf-8-validate@5.0.10)(zod@4.6.7)
       zod:
         specifier: catalog:web
         version: 4.6.7

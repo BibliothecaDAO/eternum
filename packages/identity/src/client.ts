@@ -27,6 +27,25 @@ import type { SiwsTypedData } from "./siws";
 import { buildSiwsMessage, payoutWalletStatement } from "./siws";
 import type { IdentityChainId, Session } from "./types";
 
+export const PARTNERS = ["clash-of-coins"] as const;
+export type Partner = (typeof PARTNERS)[number];
+
+export const PARTNER_NAMES = { "clash-of-coins": "Clash of Coins" } as const satisfies Record<Partner, string>;
+
+export const PARTNER_CHAIN_IDS = { "clash-of-coins": 8453 } as const satisfies Record<Partner, number>;
+
+export const isPartner = (value: string): value is Partner => (PARTNERS as readonly string[]).includes(value);
+
+export const EVM_WALLET_PATTERN = /^0x[0-9a-fA-F]{40}$/;
+
+export const partnerCheckMessage = ({ partner, name, wallet }: { partner: Partner; name: string; wallet: string }) =>
+  [
+    `Confirm that you play ${PARTNER_NAMES[partner]} on Realms.`,
+    `Account: ${name}`,
+    `Wallet: ${wallet}`,
+    "This only confirms you own this wallet. It costs nothing and moves no funds.",
+  ].join("\n");
+
 export type SignTypedData = (message: SiwsTypedData) => Promise<string[]>;
 
 /** One device change on the player's gameplay account on one shard, for the guardian to approve. */
@@ -153,7 +172,7 @@ export const OPENING_MOMENT_KEY_PATTERN = /^[a-z][a-z0-9-]{0,39}$/;
 const OPENING_MOMENTS_PER_POST = 64;
 export const OPENING_KINDS = ["reached", "seen"] as const;
 export const GAME_OPENS = ["game-opened-1", "game-opened-2", "game-opened-3"] as const;
-export const STANDING_PROMPTS = ["alerts-popup", "invite-popup", "gift-reveal", "whats-new"] as const;
+export const STANDING_PROMPTS = ["alerts-popup", "invite-popup", "gift-reveal", "whats-new", "partner-check"] as const;
 export const ACCOUNT_OPENING_MOMENTS = [...STANDING_PROMPTS, ...GAME_OPENS] as const;
 export const whatsNewLine = (noteDate: string) => `whats-new-${noteDate}`;
 const GIFT_LINE = "gift-";
@@ -282,6 +301,24 @@ const accountHistorySchema = Schema.Struct({
   redeemed: Schema.Array(Schema.Struct({ kind: Schema.Literals(REDEEM_CODE_KINDS), redeemedAt: Schema.Number })),
 });
 export type AccountHistory = typeof accountHistorySchema.Type;
+const partnerTagSchema = Schema.Struct({ wallet: Schema.String, verifiedAt: Schema.Number });
+const accountPartnersSchema = Schema.Struct({
+  privyAppId: Schema.NullOr(Schema.String),
+  partners: Schema.Array(
+    Schema.Struct({
+      partner: Schema.Literals(PARTNERS),
+      invited: Schema.Boolean,
+      tag: Schema.NullOr(partnerTagSchema),
+    }),
+  ),
+});
+export type AccountPartners = typeof accountPartnersSchema.Type;
+export type AccountPartner = AccountPartners["partners"][number];
+const partnerCheckSchema = Schema.Union([
+  Schema.Struct({ verdict: Schema.Literal("verified"), ...partnerTagSchema.fields }),
+  Schema.Struct({ verdict: Schema.Literals(["not_listed", "wallet_taken", "unproven"]) }),
+]);
+export type PartnerCheck = typeof partnerCheckSchema.Type;
 export const SEAL_CODE_REFUSALS = [
   "invalid_code",
   "code_unavailable",
@@ -895,6 +932,16 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
   };
   const accountHistory = async (): Promise<AccountHistory> =>
     readJson(await request("/account/history", { method: "GET", cache: "no-store" }), decode(accountHistorySchema));
+  const accountPartners = async (): Promise<AccountPartners> =>
+    readJson(await request("/partners", { method: "GET", cache: "no-store" }), decode(accountPartnersSchema));
+  const checkPartnerWallet = async (
+    partner: Partner,
+    proof: { wallet: string; signature: string },
+  ): Promise<PartnerCheck> =>
+    readJson(
+      await request(`/partners/${partner}/check`, { method: "POST", body: JSON.stringify(proof) }),
+      decode(partnerCheckSchema),
+    );
   const redeemSealCode = async (code: string): Promise<SealCode> =>
     readJson(await request("/seal-code", { method: "POST", body: JSON.stringify({ code }) }), decode(sealCodeSchema));
 
@@ -1146,6 +1193,8 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
     getSealCode,
     giftedSealCodes,
     accountHistory,
+    accountPartners,
+    checkPartnerWallet,
     redeemSealCode,
     createShare,
     sharePosted,

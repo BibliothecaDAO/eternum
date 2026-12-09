@@ -1,6 +1,6 @@
 import "./standing-popup-card.css";
 
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { HudButton, HudModalLayer } from "@/ui/design-system/kit/hud-elements";
@@ -16,15 +16,17 @@ export const StandingPopupCard = ({
   medal,
   lines,
   action,
+  dismiss = words.notNow,
   close,
 }: {
   prompt: StandingPrompt;
   title: string;
   painting: Painting;
   focus: string;
-  medal: IconMeaning;
+  medal: IconMeaning | ReactElement;
   lines: ReactNode;
   action?: ReactNode;
+  dismiss?: string;
   close: () => void;
 }) => (
   <HudModalLayer onClose={close}>
@@ -39,7 +41,7 @@ export const StandingPopupCard = ({
         <div className="standing-popup__art">
           <img {...paintingSources(painting)} sizes="26rem" alt="" style={{ objectPosition: focus }} />
           <span className="standing-popup__medal" data-popup-medal>
-            <Icon name={medal} size={52} />
+            {typeof medal === "string" ? <Icon name={medal} size={52} /> : medal}
           </span>
         </div>
         <div className="ui-confirm__body standing-popup__body">
@@ -53,7 +55,7 @@ export const StandingPopupCard = ({
         {action ? (
           <>
             <HudButton kind="secondary" onClick={close}>
-              {words.notNow}
+              {dismiss}
             </HudButton>
             {action}
           </>

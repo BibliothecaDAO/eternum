@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), "../src");
 
 const WALLET_MODULES = [
+  "shell/partners/partner-profile.tsx",
   "shell/profile/payout-wallet-panel.tsx",
   "shell/profile/realms-wallet-funds.tsx",
   "shell/shop/external-pay-tokens.tsx",

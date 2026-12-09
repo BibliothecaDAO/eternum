@@ -902,9 +902,22 @@ the switch (`useAlertsPopup`, `shell/profile/alerts-ask.ts`; `frontier/alerts-po
 on the account across devices) the invite popup shows once: the citadel painting with a Fragment, "Earn Fragments with
 friends", the reward per friend who reaches 1 Glory, then **Not now** and **Invite friends**, which opens Referral
 program (`useInvitePopup`, `shell/referrals/invite-ask.ts`; `frontier/invite-popup.tsx`; lab:
-`/lab/kit/hud/invite-popup`; proof: `--steps s1-invite-popup`). The standing popups open one at a time: one due while
-another stands waits for it to close (`shell/standing-prompts.ts`). Code: `hooks/store/use-day-end-store.ts`,
-`ExpeditionRollover`, `rollover/day-done.tsx` and `day-end-screen.tsx`.
+`/lab/kit/hud/invite-popup`; proof: `--steps s1-invite-popup`). A partner's player check (Clash of Coins): an account
+that came by the partner's invite link (production `/s/CLASHRLM`) gets one popup on the clear map, the partner's icon in
+its medal, "Confirm Clash of Coins wallet", **Not now** and **Check wallet**, which opens the wallet chooser at once
+(EVM wallets, Privy), switches it to the partner's chain (Base), asks it to sign a message (no cost, no transaction),
+checks the signature (a key wallet's offline; a smart wallet's, deployed or not, on Base through `BASE_RPC_URL`), checks
+the partner's list and tags the account; the same card says each step and each end (verified, not on the list, wallet
+used by another account, wallet not supported, signing canceled, check failed). You > Profile shows a row per partner
+(the icon, **Check wallet**, or Verified with the short wallet) and the icon badge under the player's name once tagged.
+Nothing shows until the partner's list is loaded
+(`PUT /api/operator/partners/<partner>/wallets?account=<the partner's Realms account>`, the file is the list) and its
+icon is in `PARTNER_MARKS`; tagged accounts: `GET /api/operator/partners/<partner>/tags`
+(`shell/partners/partner-check.tsx`, `apps/realms/server/partner-checks.ts`; lab:
+`/lab/app/home/partner/<ask|connecting|signing|checking|verified|not-listed|taken|unproven|declined|failed|rows|rows-tagged>`).
+The standing popups open one at a time: one due while another stands waits for it to close
+(`shell/standing-prompts.ts`). Code: `hooks/store/use-day-end-store.ts`, `ExpeditionRollover`, `rollover/day-done.tsx`
+and `day-end-screen.tsx`.
 
 **Share your day**, on the day-done card, and on Today's page of an earlier day the player played (the dial opens Today,
 ← steps back; a day missed at its end is shared from there), once the day's totals are whole: the day's card in the

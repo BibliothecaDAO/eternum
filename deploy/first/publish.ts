@@ -11,7 +11,7 @@ import {
   type Secrets,
   type Worker,
 } from "./platform";
-import { verifyAdvertisedPaymentMethods } from "./payment-rpcs";
+import { verifyAdvertisedPaymentMethods } from "./evm-rpcs";
 import { appleSignInKeyOf } from "./apple-sign-in";
 import { clientSite, shardInputs, type PagesSite } from "./settings";
 import { NATIVE_RELEASES } from "../release/native-release";

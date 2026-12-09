@@ -11,6 +11,7 @@ import {
 import {
   apnsCredentialsOf,
   decodeIdentityEnv,
+  baseRpcUrlOf,
   evmRpcUrlOf,
   socialProvidersOf,
   stripeCredentialsOf,
@@ -240,6 +241,11 @@ it("requires the generated push pair but no sign-in provider or duplicated const
     "https://eth.example",
   );
   expect(() => decodeIdentityEnv({ ...settings, EVM_RPC_URL: "http://eth.example" })).toThrow("EVM_RPC_URL");
+  expect(baseRpcUrlOf(decoded)).toBeNull();
+  expect(baseRpcUrlOf(decodeIdentityEnv({ ...settings, BASE_RPC_URL: "https://base.example" }))).toBe(
+    "https://base.example",
+  );
+  expect(() => decodeIdentityEnv({ ...settings, BASE_RPC_URL: "http://base.example" })).toThrow("BASE_RPC_URL");
 });
 
 it("reads a payment once its block is closed, with the block's time, and an unknown or unclosed one as not yet there", async () => {

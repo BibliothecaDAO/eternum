@@ -46,10 +46,13 @@ export const PrivyWallets = ({
   );
 };
 
-export const useOtherWallet = (chains: OtherWalletChains) => {
+export const useOtherWallet = (chains: OtherWalletChains, onClosed?: () => void) => {
   const [wallet, setWallet] = useState<OtherWallet | null>(null);
   const { ready } = usePrivy();
-  const { connectWallet } = useConnectWallet({ onSuccess: ({ wallet: connected }) => setWallet(connected) });
+  const { connectWallet } = useConnectWallet({
+    onSuccess: ({ wallet: connected }) => setWallet(connected),
+    onError: () => onClosed?.(),
+  });
   const walletChainType = walletChainTypeOf(chains);
   const opened = useRef(false);
   useEffect(() => {

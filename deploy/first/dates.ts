@@ -1,7 +1,7 @@
 import { assertFrontierSeason, CalendarConflict } from "../../apps/launch-service/src/calendar";
 
 import { PublicError } from "./errors";
-import { validatePaymentRpcInputs } from "./payment-rpcs";
+import { validateEvmRpcInputs } from "./evm-rpcs";
 import { apnsKeyOf, signInClientsOf, type Inputs, type Target } from "./settings";
 export interface SeasonDates {
   frontierStart: string;
@@ -73,7 +73,7 @@ export function validateInputs(input: Inputs, target: Target) {
     throw new PublicError("Discord sign-in needs its client ID and secret in inputs.json");
   signInClientsOf(input);
   apnsKeyOf(input);
-  validatePaymentRpcInputs(input);
+  validateEvmRpcInputs(input);
   if (input.avnuPaymasterApiKey !== undefined && !input.avnuPaymasterApiKey.trim())
     throw new PublicError("Set avnuPaymasterApiKey to AVNU's paymaster key, or remove it from inputs.json");
   if (!sendsAlerts(target) && input.alertEmail !== undefined)

@@ -31,6 +31,10 @@ setup's apply and `deploy:cloudflare` install the identity Worker's `EVM_RPC_URL
 `inputs.json`, refuse to deploy without it, and `deploy:cloudflare` verifies `/api/shop/payment-methods` advertises the
 rail after deploy.
 
+A partner wallet check proves a smart wallet (Coinbase Smart Wallet, Safe) on Base through `BASE_RPC_URL`, which setup's
+apply and `deploy:cloudflare` install from `baseRpcUrl` in `inputs.json` when it is set. Without it, wallets with their
+own key are still checked and a smart wallet's check answers that it cannot be checked.
+
 Setup does not ask for the APNs key either. To push alerts to the iOS app, add the App Store team's APNs signing key to
 `inputs.json` as `apnsTeamId` (the Apple Team ID), `apnsKeyId` (the key's ID) and `apnsPrivateKey` (the downloaded
 `AuthKey_<key id>.p8` file's whole PEM text), then run setup's apply or a Cloudflare publish: either installs them as

@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { validateInputs } from "./dates";
-import { paymentRailSecrets, verifyAdvertisedPaymentMethods } from "./payment-rpcs";
+import { paymentRailSecrets, verifyAdvertisedPaymentMethods } from "./evm-rpcs";
 import { Platform, workerSecrets, workers, type Secrets } from "./platform";
 import { PrivateStore } from "./private-store";
 import * as processTools from "./process";
@@ -42,7 +42,7 @@ afterEach(() => {
 });
 
 function makePlatform(environment: keyof typeof environments, inputs: Inputs = baseInputs) {
-  const base = mkdtempSync(join(tmpdir(), "payment-rpcs-test-"));
+  const base = mkdtempSync(join(tmpdir(), "evm-rpcs-test-"));
   temporary.push(base);
   mkdirSync(join(base, "repository"));
   const store = new PrivateStore(join(base, "private"), join(base, "repository"), true);
@@ -115,6 +115,7 @@ test("deploy:cloudflare installs a sign-in pair, the APNs key, the paymaster key
     apnsKeyId: "KEY1234567",
     apnsPrivateKey: "fake-apns-key",
     avnuPaymasterApiKey: "fake-avnu-key",
+    baseRpcUrl: "https://base-mainnet.example/private-key",
   };
   const value = makePlatform("dev", added);
   writeFileSync(join(value.store.directory, "layerswap-api-key"), "fake-layerswap-key\n", { mode: 0o600 });
@@ -141,25 +142,27 @@ test("deploy:cloudflare installs a sign-in pair, the APNs key, the paymaster key
     APNS_KEY_ID: "KEY1234567",
     APNS_PRIVATE_KEY: "fake-apns-key",
     AVNU_PAYMASTER_API_KEY: "fake-avnu-key",
+    BASE_RPC_URL: "https://base-mainnet.example/private-key",
     LAYERSWAP_API_KEY: "fake-layerswap-key",
     LAYERSWAP_WEBHOOK_SECRET: "fake-layerswap-hook",
   });
   expect(value.store.read<Secrets>("secrets.json")).toEqual(secrets);
 });
 
-test("an evmRpcUrl that is not HTTPS is refused without leaking it", () => {
+test("an evmRpcUrl or baseRpcUrl that is not HTTPS is refused without leaking it", () => {
   const secretToken = "super-secret-api-key-123";
-  for (const bad of ["", "  ", `http://rpc.example/${secretToken}`, `not-a-url-${secretToken}`]) {
-    let caught: unknown;
-    try {
-      validateInputs({ ...baseInputs, evmRpcUrl: bad }, environments.dev);
-    } catch (error) {
-      caught = error;
+  for (const input of ["evmRpcUrl", "baseRpcUrl"] as const)
+    for (const bad of ["", "  ", `http://rpc.example/${secretToken}`, `not-a-url-${secretToken}`]) {
+      let caught: unknown;
+      try {
+        validateInputs({ ...baseInputs, [input]: bad }, environments.dev);
+      } catch (error) {
+        caught = error;
+      }
+      expect(caught).toBeInstanceOf(Error);
+      expect(String(caught)).toContain(input);
+      expect(String(caught)).not.toContain(secretToken);
     }
-    expect(caught).toBeInstanceOf(Error);
-    expect(String(caught)).toContain("evmRpcUrl");
-    expect(String(caught)).not.toContain(secretToken);
-  }
 });
 
 test("production refuses to deploy before its Ethereum RPC is set", async () => {

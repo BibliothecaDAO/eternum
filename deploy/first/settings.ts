@@ -87,6 +87,7 @@ export interface Inputs extends SeasonDates, SignInClients, ApnsKeyInputs {
    */
   avnuPaymasterApiKey?: string;
   evmRpcUrl?: string;
+  baseRpcUrl?: string;
   /** Where the status monitor emails incidents: production's only, required there and refused on dev. */
   alertEmail?: string;
   admin?: string;
