@@ -52,7 +52,7 @@ import { linkWalletHref } from "../profile/settings-route";
 import { nextOf } from "../return-path";
 import { SEASON_SPENDS_FRAGMENTS, questBonusOf } from "../season";
 import { useShopGameEntry, type ShopGameRef } from "./fragment-payment";
-import { namedShopGameOf, shopGameOf, type DirectPurchaseTarget } from "./fragments-route";
+import { namedShopGameOf, sellsNothingIn, shopGameOf, type DirectPurchaseTarget } from "./fragments-route";
 import { APP_CONFIRM_SURFACE } from "./app-confirm-surface";
 import { APP_GIFT_SURFACE } from "./app-gift-surface";
 import { GiftedSealCodesList } from "./gifted-seal-codes-list";
@@ -129,6 +129,7 @@ const SignedInShopPage = ({ account, owner }: { account: string; owner: string }
           account={account}
           owner={owner}
           game={game}
+          sellsNothing={game !== null && sellsNothingIn(game, games)}
           questBonusPercent={questBonusPercent}
           directoryFailure={directoryFailure}
           wallet={wallet}
@@ -163,6 +164,7 @@ const ShopWorkspace = ({
   account,
   owner,
   game,
+  sellsNothing,
   questBonusPercent,
   directoryFailure,
   wallet,
@@ -172,6 +174,7 @@ const ShopWorkspace = ({
   account: string;
   owner: string;
   game: ShopGameRef | null;
+  sellsNothing: boolean;
   questBonusPercent: number | null;
   directoryFailure: DirectoryFailure | null;
   wallet: CheckoutWalletState;
@@ -188,7 +191,7 @@ const ShopWorkspace = ({
     webCheckout,
     initialSelection: null,
   });
-  const canBuyNow = webCheckout && game !== null;
+  const canBuyNow = webCheckout && game !== null && !sellsNothing;
   const offSeason = !directoryFailure && game === null;
   const owned = useOwnedOffers(game);
 
@@ -214,6 +217,11 @@ const ShopWorkspace = ({
     <div className="shop-gallery" data-shop-page data-shop-layout="option-b">
       {directoryFailure && (
         <ServiceFailure service="season" error={directoryFailure.error} retry={directoryFailure.retry} />
+      )}
+      {sellsNothing && (
+        <div data-shop-sells-nothing>
+          <AppNotice line={words.fragmentsPage.refused.no_shop_outside_a_frontier_game} />
+        </div>
       )}
       {offSeason && (
         <div className="shop-offseason-banner" data-shop-offseason>
