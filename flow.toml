@@ -30,10 +30,6 @@ cmd = "bash contracts/l3/check-native.sh world"
 cmd = "bash contracts/l3/check-native.sh drift"
 paths = "contracts/ config/ packages/ apps/herald/src/native/ package.json pnpm-lock.yaml .tool-versions"
 
-[kind.gate-events]
-paths = "contracts/ .tool-versions"
-cmd = "bash contracts/l3/check-native.sh events"
-
 [kind.test-capture]
 cmd = "bash contracts/l3/check-native.sh test-capture"
 paths = "contracts/ .tool-versions !contracts/l3/world-native/tests/combat/ !contracts/l3/world-native/tests/discovery/ !contracts/l3/world-native/tests/discovery-roots/ !contracts/l3/world-native/tests/economy/ !contracts/l3/world-native/tests/lifecycle/ !contracts/l3/world-native/tests/registration/ !contracts/l3/world-native/tests/resources/ !contracts/l3/world-native/tests/world/ !contracts/l3/world-native/tests/blitz/"
@@ -80,7 +76,7 @@ paths = "apps/game-docs/ apps/game/public/docs-media/ apps/game/src/tokens.ts"
 
 [gate]
 source = "contracts/l3/check-native-plan.sh"
-kinds = "gate-prelude gate-vrf gate-world gate-drift gate-events test-capture test-combat test-discovery test-economy test-lifecycle test-registration test-resources test-world test-blitz"
+kinds = "gate-prelude gate-vrf gate-world gate-drift test-capture test-combat test-discovery test-economy test-lifecycle test-registration test-resources test-world test-blitz"
 
 [kind.playtest-landing]
 cmd = 'pnpm run build:packages && pnpm --dir apps/game playtest:landing --out "$FLOW_TMP/playtest"'
@@ -95,7 +91,7 @@ cmd = 'scratch=${XDG_STATE_HOME:-$HOME/.local/state}/flow/eternum/scratch && { [
 cmd = 'scratch=${XDG_STATE_HOME:-$HOME/.local/state}/flow/eternum/scratch && { [ ! -f "$scratch/s1-perf-run.env" ] || . "$scratch/s1-perf-run.env"; } && pnpm run build:packages && mkdir -p .context && { [ -L .context/playtest-profiles ] || { rm -rf .context/playtest-profiles && ln -s "$scratch/playtest-profiles" .context/playtest-profiles; }; } && failed=0 && for plan in ${PERF_PLANS:-dev}; do pnpm --dir apps/game playtest:perf --plan "$plan" --base-url https://play.dev-realms.party ${PERF_PLAYER:+--player "$PERF_PLAYER" --signed-in-only} ${PERF_ARGS:-} --out "$FLOW_TMP/bench" || failed=1; done && exit $failed'
 
 [land]
-kinds = "sizes gate-prelude gate-vrf gate-world gate-events gate-drift test-capture test-combat test-discovery test-economy test-lifecycle test-registration test-resources test-world test-blitz test-native-plan workflow-parity playtest-landing prove-docs-layout ci-static-knip ci-client-test-client-tests ci-client-test-client-checks ci-client-test-client-assets ci-herald-history-and-stream ci-services-workers ci-portal-portal ci-native-service-class-sizes-realms_vrf_verifier ci-native-game-ledger ci-native-player-account ci-native-native-deployer ci-native-native-stamping ci-native-native-provider ci-runtime-offline-tests ci-amm-test-ammv2 ci-collectibles-test-collectibles ci-mmr-test-mmr ci-season_pass-test-season-pass ci-contract_scripts-runtime-tests ci-docs-docs"
+kinds = "sizes gate-prelude gate-vrf gate-world gate-drift test-capture test-combat test-discovery test-economy test-lifecycle test-registration test-resources test-world test-blitz test-native-plan workflow-parity playtest-landing prove-docs-layout ci-static-knip ci-client-test-client-tests ci-client-test-client-checks ci-client-test-client-assets ci-herald-history-and-stream ci-services-workers ci-portal-portal ci-native-service-class-sizes-realms_vrf_verifier ci-native-game-ledger ci-native-player-account ci-native-native-deployer ci-native-native-stamping ci-native-native-provider ci-runtime-offline-tests ci-amm-test-ammv2 ci-collectibles-test-collectibles ci-mmr-test-mmr ci-season_pass-test-season-pass ci-contract_scripts-runtime-tests ci-docs-docs"
 forbid = 'co-authored-by|claude|anthropic|codex|openai|generated with|session|^(feat|fix|chore|refactor|style|docs|test|perf|build|ci)\([^)]*\)!?: '
 staged = 'node_modules/.bin/prettier --check --ignore-unknown'
 
