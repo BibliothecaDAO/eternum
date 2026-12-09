@@ -20,7 +20,7 @@ import {
   HudButton,
   HudCheck,
   HudCard,
-  HudDial,
+  HudMedallion,
   HudChip,
   HudConfirm,
   HudCost,
@@ -659,7 +659,7 @@ const SettingsSection = () => {
 const MeterSection = () => (
   <Element
     name="Meter"
-    rule="How full a thing is: production, a load; the fill in a tone. Stamina is the meter cut into a segment per explore (20 stamina), the same bar on every army, slot, guard and map plate. A dial is a number in a ring that drains (the day, as today runs out), toned near its end."
+    rule="How full a thing is: production, a load; the fill in a tone. Stamina is the meter cut into a segment per explore (20 stamina), the same bar on every army, slot, guard and map plate. A medallion is a sign of the day: its painting in a ring that drains with its time left, its time a badge at the bottom right; the day toned near its end, a Triumph green, a bane crimson."
     sheet={
       <div className="flex max-w-xs flex-col gap-3">
         <HudStamina stamina={{ current: 86, max: 140, perExplore: 20 }} />
@@ -669,9 +669,10 @@ const MeterSection = () => (
         <HudMeter share={0.9} tone="warn" label="Storage" />
         <HudMeter share={0.1} tone="bad" label="Food" />
         <div className="flex gap-3">
-          <HudDial value={4} share={0.7} label="Day 4" />
-          <HudDial value={4} share={0.08} tone="warn" label="Day 4" />
-          <HudDial value={4} share={0.02} tone="bad" label="Day 4" />
+          <HudMedallion icon="sun" label="Today" share={0.7} tone="calm" badge="3h" size="md" />
+          <HudMedallion icon="sun" label="Today" share={0.08} tone="ember" badge="20m" size="md" />
+          <HudMedallion icon="stamina" label="Second Wind" share={0.6} tone="good" badge="3h" />
+          <HudMedallion icon="bane-world" label="World Bane" share={0.6} tone="bane" badge="3h" />
         </div>
       </div>
     }

@@ -1,13 +1,11 @@
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
-import { dayOf, readExpeditionRules } from "@bibliothecadao/eternum";
-import { nativeBaneConstants, nativeRaceConstants, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { nativeBaneConstants, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { withWorldBane } from "@/testing/frontier/bane-scenario";
-import { raceRules } from "@/testing/frontier/race-scenario";
-import { besideOnOpenLand } from "@/testing/frontier/spire-scenario";
-import { empireArmiesScenario } from "./reinforce-scenario";
+import { staminaScenario } from "@/testing/frontier/stamina-scenario";
+import { asEmpire } from "./reinforce-scenario";
 
 const CROWDED_ARMIES = [202, 203, 204, 205, 206];
 const CROWDED_TROOPS = [9_850n, 6_120n, 8_400n, 5_300n, 4_910n];
@@ -18,23 +16,20 @@ const CROWDED_STOCKS = [
 ] as const;
 
 export const hudCrowdedScenario = (): LabScenario => {
-  const scenario = empireArmiesScenario();
+  const scenario = asEmpire(staminaScenario(true));
   const { store } = scenario;
   CROWDED_ARMIES.forEach((explorerId, index) =>
     store.applyFacts(armyLike(store, explorerId, index + 1, CROWDED_TROOPS[index]) as never),
   );
-  store.applyFacts([
-    ...CROWDED_STOCKS.map(([resource, amount]) => stock(store, resource, amount)),
-    ...triumphToday(scenario),
-  ] as never);
-  return withWorldBane(scenario, nativeBaneConstants.ASH_FALL);
+  store.applyFacts(CROWDED_STOCKS.map(([resource, amount]) => stock(store, resource, amount)) as never);
+  return withWorldBane(scenario, nativeBaneConstants.MIST_TIDE);
 };
 
 const armyLike = (store: NativeFactStore, explorerId: number, slot: number, troops: bigint): LabFact[] => {
   const [troopsKey, army] = [...store.entries("ExplorerTroops")].find(
     ([, row]) => row.explorer_id === BigInt(SPIRE_ARMY),
   )!;
-  const tile = besideOnOpenLand(store, store.entityOccupancy(1, SPIRE_ARMY)!);
+  const tile = nearestOpenLand(store, store.entityOccupancy(1, SPIRE_ARMY)!);
   return [
     {
       model: "ExplorerTroops",
@@ -53,6 +48,17 @@ const armyLike = (store: NativeFactStore, explorerId: number, slot: number, troo
       value: { game_id: 1, alt: false, ...tile, entity_id: explorerId, category: 15, is_structure: false },
     },
   ];
+};
+
+const nearestOpenLand = (store: NativeFactStore, from: { col: number; row: number }) => {
+  const taken = new Set([...store.entries("TileOccupancy")].map(([, row]) => `${row.col},${row.row}`));
+  const distance = ({ col, row }: { col: number; row: number }) => Math.abs(col - from.col) + Math.abs(row - from.row);
+  const open = [...store.entries("TileOpt")]
+    .map(([, row]) => row)
+    .filter((row) => !row.alt && !taken.has(`${row.col},${row.row}`))
+    .sort((a, b) => distance(a) - distance(b))[0];
+  if (!open) throw new Error("The lab finds no open land for the crowded HUD's armies");
+  return { col: open.col, row: open.row };
 };
 
 const armySlot = (store: NativeFactStore, home: bigint, slot: number, explorerId: number): LabFact => {
@@ -81,18 +87,4 @@ const stock = (store: NativeFactStore, resource: ResourcesIds, amount: bigint): 
     key: store.wireKeyOf("ResourceBalance", keys) ?? `0x5d${resource}`,
     value: wire({ ...keys, balance: amount * RESOURCE_PRECISION_BIGINT }),
   };
-};
-
-const triumphToday = ({ store, startsAt }: LabScenario): LabFact[] => {
-  const { index: day } = dayOf(readExpeditionRules(store, 1)!, startsAt)!;
-  const aspect = store.get("HomeAspect", { game_id: 1, home: 7 })?.aspect ?? 1;
-  return [
-    { model: "RaceRules", key: "0x5e1", value: wire(raceRules()) },
-    { model: "HomeAspect", key: "0x5e2", value: { game_id: 1, home: "7", aspect } },
-    {
-      model: "TriumphDay",
-      key: "0x5e3",
-      value: { game_id: 1, aspect, stage: nativeRaceConstants.SECOND_WIND_STAGE, day },
-    },
-  ];
 };

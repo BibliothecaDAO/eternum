@@ -486,7 +486,6 @@ describe("bane collection", () => {
     expect(chip().hasAttribute("data-waits")).toBe(true);
     expect(badge()).toBe("chest");
     expect(chip().querySelector("[data-fill-share]")?.getAttribute("data-fill-share")).toBe("100");
-    expect(host.querySelector(".frontier-quest-orb__kicker")?.textContent).toBe(words.dayBanner.baneLifted);
 
     act(() => game.store.applyFacts([game.grant("LaborGrant"), game.grant("BaneGrant", 0, 0)]));
     expect(chip().getAttribute("data-standing")).toBe("bane-collected");

@@ -7,7 +7,7 @@ import { useConnectionStore } from "@/hooks/store/use-connection-store";
 import { realmWait } from "@/ui/design-system/kit/reasons";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { dayOf } from "@bibliothecadao/eternum";
-import { sharedWords, CATCH_UP_LEVEL, rankName, RealmLevels, TroopType } from "@bibliothecadao/types";
+import { sharedWords, CATCH_UP_LEVEL, formatShort, rankName, RealmLevels, TroopType } from "@bibliothecadao/types";
 
 import { OpeningProvider } from "../opening/opening-context";
 import { EARLY_REALM, MID_REALM } from "../research/progression-fixture";
@@ -21,7 +21,7 @@ import { useOnePanel } from "./one-panel";
 import { MenuPage } from "./menu-page";
 import { OrderBar } from "./order-bar";
 import { PickedArmy } from "./picked-army";
-import { DayPill } from "./day-pill";
+import { DayMedallion, DayPill } from "./day-pill";
 import { RealmCard } from "./realm-card";
 import { TopBarView } from "./phone-top-bar";
 import { phoneMenuProps, PhoneTabBar } from "./frontier-nav";
@@ -169,10 +169,12 @@ describe("the status strip", () => {
     );
     const onOpenRealm = vi.fn();
     const onOpenMenu = vi.fn();
+    const onShop = vi.fn();
     act(() =>
       root.render(
         <TopBarView
-          clock={<DayPill clock={day} compact />}
+          clock={<DayMedallion clock={day} />}
+          fragments={{ held: 1_250, open: false, onShop }}
           menu={{ open: false, dot: "2 unread feed events", onOpen: onOpenMenu }}
           stocks={{
             realmName: "Duskbite",
@@ -192,9 +194,18 @@ describe("the status strip", () => {
     const bar = host.querySelector(".frontier-bar")!;
     expect([...bar.children].map((part) => part.getAttribute("aria-label") || part.textContent)).toEqual([
       "Duskbite",
-      "Day 111h",
+      wordTable.shop.fragments(1_250),
+      wordTable.dayLeftCompact(day.secondsLeft),
       "Menu",
     ]);
+    const sun = bar.querySelector<HTMLElement>("[data-medallion]")!;
+    expect(sun.querySelector("[data-fill-share]")?.getAttribute("data-fill-share")).toBe(
+      String(Math.round(day.shareLeft! * 100)),
+    );
+    const fragments = bar.querySelector<HTMLButtonElement>('button[data-store="fragments"]')!;
+    expect(fragments.textContent).toBe(formatShort(1_250));
+    act(() => fragments.click());
+    expect(onShop).toHaveBeenCalledTimes(1);
     const menu = bar.querySelector<HTMLButtonElement>(':scope > button[aria-label="Menu"]')!;
     expect(menu.hasAttribute("data-hud-menu")).toBe(true);
     expect(menu.classList.contains("ui-popover")).toBe(false);
@@ -477,14 +488,16 @@ describe("the phone tab bar", () => {
     expect(barButtons()).toEqual(["Realm", "Map view, Surface", "Research", "Season", "Chat"]);
     expect(host.querySelector('button[aria-label="Season"]')!.getAttribute("aria-current")).toBe("page");
     expect(host.querySelector('button[aria-label="Menu"]')).toBeNull();
-    const menuState = phoneMenuProps({ surface: "today", onSurface, feedUnread: 2, form: "phone" });
+    const menuState = phoneMenuProps({ surface: "settings", onSurface, feedUnread: 2, form: "phone" });
+    expect(phoneMenuProps({ surface: "today", onSurface, feedUnread: 0, form: "phone" }).open).toBe(false);
+    expect(phoneMenuProps({ surface: "shop", onSurface, feedUnread: 0, form: "phone" }).open).toBe(false);
     expect([menuState.open, menuState.dot]).toEqual([true, wordTable.unreadFeedEvents(2)]);
     expect(phoneMenuProps({ surface: null, onSurface, feedUnread: 0, form: "phone" }).dot).toBeUndefined();
     act(() => root.render(<TopBarView clock={<span>Day</span>} stocks={{ stores: [] }} menu={menuState} />));
     const menuButton = host.querySelector<HTMLButtonElement>('[data-hud-menu][aria-label="Menu"]')!;
     expect(menuButton.getAttribute("aria-current")).toBe("page");
     expect(menuButton.getAttribute("aria-expanded")).toBe("true");
-    expect(menuButton.querySelector('[data-icon="close"]')).not.toBeNull();
+    expect(menuButton.querySelector('[data-icon="menu"]')).not.toBeNull();
     expect(menuButton.querySelector("[data-dot]")?.getAttribute("aria-label")).toBe(wordTable.unreadFeedEvents(2));
     act(() => menuButton.click());
     expect(onSurface).toHaveBeenLastCalledWith("menu");

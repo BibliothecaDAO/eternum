@@ -67,7 +67,7 @@ export const BuildView = ({
   return (
     <HudSheet
       label={wordTable.build}
-      beside={
+      cue={
         plots && (
           <HudChip icons={["hexagon"]} tip={wordTable.plotsUsed(plots.used, plots.total)}>
             {`${plots.used} / ${plots.total}`}

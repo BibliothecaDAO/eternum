@@ -65,12 +65,12 @@
   border-radius: var(--hud-radius-control);
   padding: 0 theme(spacing.3) 3px 4px;
 }
-.frontier-crown .frontier-quest-orb .frontier-progress-ring--lg {
+.frontier-crown .frontier-quest-orb .ui-dial[data-size="lg"] {
   width: 30px;
   height: 30px;
   box-shadow: none;
 }
-.frontier-crown .frontier-quest-orb .frontier-progress-ring--lg img {
+.frontier-crown .frontier-quest-orb .ui-dial[data-size="lg"] img {
   width: 18px;
   height: 18px;
 }

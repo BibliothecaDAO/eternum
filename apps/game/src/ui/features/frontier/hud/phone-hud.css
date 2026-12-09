@@ -429,3 +429,61 @@ button.frontier-stock-chips[aria-expanded="true"] {
 [data-hud-form="tablet"] :is([data-opening-notice], .frontier-phone-top > .frontier-realm-card) {
   width: calc(100% - theme(spacing.hud-tablet-rail) - theme(spacing.2));
 }
+.frontier-fragments-chip {
+  position: relative;
+  display: inline-flex;
+  height: 36px;
+  flex: none;
+  align-items: center;
+  gap: theme(spacing.1);
+  margin-right: theme(spacing[1.5]);
+  border: 1px solid rgb(var(--hud-gold) / 0.45);
+  border-radius: var(--hud-radius-round);
+  background: rgb(var(--hud-gold) / 0.08);
+  padding: 0 theme(spacing[1.5]) 0 theme(spacing.1);
+  color: rgb(var(--hud-gold));
+  font-size: var(--hud-text-body);
+  line-height: 1;
+  font-weight: var(--hud-weight-strong);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.frontier-fragments-chip:hover,
+.frontier-fragments-chip[aria-expanded="true"] {
+  border-color: rgb(var(--hud-gold));
+  background: var(--hud-chosen);
+}
+.frontier-fragments-chip img {
+  width: 18px;
+  height: 18px;
+}
+.frontier-fragments-chip__plus {
+  display: inline-grid;
+  width: 14px;
+  height: 14px;
+  place-items: center;
+  border-radius: var(--hud-radius-round);
+  background: rgb(var(--hud-gold));
+}
+.frontier-fragments-chip__plus img {
+  width: 10px;
+  height: 10px;
+}
+.frontier-bar__day .ui-medallion {
+  margin: 0 theme(spacing[2.5]) 0 theme(spacing.2);
+}
+@media (max-width: 440px) {
+  .frontier-fragments-chip {
+    gap: 2px;
+    margin-right: theme(spacing.1);
+    padding: 0 theme(spacing.1) 0 2px;
+    font-size: var(--hud-text-label);
+  }
+  .frontier-fragments-chip img {
+    width: 15px;
+    height: 15px;
+  }
+  .frontier-bar__day .ui-medallion {
+    margin: 0 theme(spacing[1.5]) 0 theme(spacing[1.5]);
+  }
+}

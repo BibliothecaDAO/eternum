@@ -956,7 +956,7 @@ const OPENING_WORDS = {
   actions: {
     "season0-welcome": "Open Season to check the race.",
     oath: `Pick one Oath or ${OATH_PICK.discard.toLowerCase()}.`,
-    bane: `Open the ${DAY_BANNER_WORDS.bane} pill at the top.`,
+    bane: `Open the red ${DAY_BANNER_WORDS.bane} icon at the top.`,
     "day-end": "Your realm, research and Glory stay",
     deep: `Hold a ${DEEP} site or withdraw in time.`,
     aspects: "Open Season to check standings.",

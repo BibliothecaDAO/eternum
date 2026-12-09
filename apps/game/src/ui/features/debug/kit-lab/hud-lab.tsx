@@ -105,7 +105,7 @@ import { LAB_QUEST_BONUS } from "@/shell/lab/app-lab-fixtures";
 import { RedeemedReveal } from "@/ui/features/frontier/shop/reward-reveal";
 import { ShopCodeField, ShopView } from "@/ui/features/frontier/shop/shop-sheet";
 import { labQuestRulesFact } from "@/testing/frontier/quest-scenario";
-import { DayPill } from "@/ui/features/frontier/hud/day-pill";
+import { DayMedallion, DayPill } from "@/ui/features/frontier/hud/day-pill";
 import { DailyQuestChip } from "@/ui/features/frontier/hud/daily-quest-chip";
 import { QUEST_DOCK_CASES } from "@/ui/features/frontier/day/quest-dock-fixtures";
 import { QuestDockView } from "@/ui/features/frontier/day/quest-dock-view";
@@ -941,7 +941,7 @@ export const HudLab = () => {
         strip={
           <TopBarView
             stocks={{ stores: [...lab.stores], realmName: LAB_REALM_NAME, onOpenRealm: noop }}
-            clock={<DayPill clock={lab.clock} compact />}
+            clock={<DayMedallion clock={lab.clock} />}
             menu={phoneMenu}
             quest={<LabDailyQuest />}
             questCard={lab.quest && <QuestDockView {...QUEST_DOCK_CASES[lab.quest]} layout="phone" />}

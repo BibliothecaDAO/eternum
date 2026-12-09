@@ -80,6 +80,40 @@ const OPEN_SHOP = [
   },
 ];
 
+const SETTINGS = wordAt("settingsWord");
+const OPEN_TODAY = press(".frontier-day-wrap button");
+const PANELS = [
+  { name: "today", act: OPEN_TODAY },
+  { name: "today-closed", act: OPEN_TODAY },
+  {
+    name: "shop",
+    act: press('.frontier-bar button[data-store="fragments"]'),
+    or: [pressNamed(".frontier-place", SHOP)],
+  },
+  { name: "menu", act: press("[data-hud-menu]"), or: [pressNamed(".frontier-place", SETTINGS)] },
+];
+
+const SHOP_ENTRY = `(() => {
+  const fragments = document.querySelector('.frontier-bar button[data-store="fragments"]') !== null;
+  const place = [...document.querySelectorAll(".frontier-place")].some((tab) => tab.getAttribute("aria-label") === ${JSON.stringify(SHOP)});
+  const tab = [...document.querySelectorAll(".frontier-tab")].some((tab) => tab.getAttribute("aria-label") === ${JSON.stringify(SHOP)});
+  return { fragments, place, tab };
+})()`;
+
+const MEDALLIONS = `[...document.querySelectorAll("[data-medallion]")].map((medallion) => medallion.dataset.tone)`;
+
+const shopEntryCheck = (entry, phone) => ({
+  check: phone ? "the top bar opens the shop from Fragments, and no tab is the shop" : "the shop is a place",
+  ok: phone ? entry.fragments && !entry.tab : entry.place && !entry.fragments,
+  entry,
+});
+
+const signsCheck = (tones) => ({
+  check: "the bane and the Triumph stand as medallions",
+  ok: tones.includes("bane") && tones.includes("good"),
+  tones,
+});
+
 const STANDING = `document.querySelector("[data-daily-quest-chip]")?.dataset.standing ?? null`;
 const QUEST_CARD = { name: "quest-card", act: press("[data-daily-quest-chip]") };
 const collect = (word, standing) => ({
@@ -131,6 +165,7 @@ const FLOWS = {
   ],
   race: [OPEN_SEASON, NEWS, OLDER_UPDATE, OLDER_UPDATE],
   "race-crowded": [{ name: "day-end-passed", until: DAY_END_PASSED }, OPEN_SEASON],
+  "hud-crowded": PANELS,
   "bane-blood-moon": [{ ...QUEST_CARD, standing: "bane" }],
   quest: [{ ...QUEST_CARD, standing: "completed" }, collect("claim", "collected")],
   "bane-world": [{ ...QUEST_CARD, standing: "bane-held" }],
@@ -225,6 +260,8 @@ const proveStill = async (b, devTools, baseUrl, out, scenario, size) => {
   record.checks.push({ check: "the HUD's layout holds", ok: status === "completed", reason });
   record.checks.push(imagesCheck(b.evaluate(BROKEN_IMAGES)));
   if (size.phone) record.checks.push(...topBarChecks(b.evaluate(TOP_BAR)));
+  record.checks.push(shopEntryCheck(b.evaluate(SHOP_ENTRY), size.phone));
+  if (scenario === "hud-crowded") record.checks.push(signsCheck(b.evaluate(MEDALLIONS)));
   if (FLOWS[scenario]) await playFlow(b, devTools, out, record);
   return record;
 };

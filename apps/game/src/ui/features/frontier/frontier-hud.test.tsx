@@ -663,6 +663,9 @@ it("lays a phone's 5 tabs (Realm, Surface, Research, Season, Chat) at the bottom
   await pressPlace("Research");
   expect(surfaceNamed("Research")).toBeNull();
   await fromMenu("Today");
+  expect(menuButton().getAttribute("aria-current")).toBeNull();
+  expect(host.querySelector('[data-medallion][aria-label="Today"]')?.getAttribute("aria-expanded")).toBe("true");
+  await fromMenu(wordTable.settingsWord);
   expect(menuButton().getAttribute("aria-current")).toBe("page");
 });
 
@@ -1295,14 +1298,14 @@ it("keeps Chat reachable from its strip at the bottom right while visiting anoth
   }
 });
 
-it("orders the desktop places as Research, Feed, Season, Settings, sets Realm beside the four layers' menu, and returns to Realm on the crest", async () => {
+it("orders the desktop places as Research, Feed, Season, Shop, Settings, sets Realm beside the four layers' menu, and returns to Realm on the crest", async () => {
   viewport.set(1440);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
   const labels = [...host.querySelectorAll('nav[aria-label="Places"] button')].map((button) =>
     button.getAttribute("aria-label"),
   );
-  expect(labels).toEqual(["Research", "Feed", "Season", "Settings"]);
+  expect(labels).toEqual(["Research", "Feed", "Season", "Shop", "Settings"]);
   expect(host.querySelector('button[aria-label="Relics"]')).toBeNull();
   await act(async () => host.querySelector<HTMLButtonElement>("[data-place-pill]")!.click());
   const placeTabs = [...document.querySelectorAll('[aria-label="Map view"] :is([role="tab"], [aria-pressed])')].map(

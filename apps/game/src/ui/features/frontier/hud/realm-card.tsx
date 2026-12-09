@@ -135,7 +135,7 @@ export const RealmCard = ({
           <Cell
             icon={<Icon name="fragment" size={30} />}
             value={fragments === null ? sharedWords.unknown : formatShort(fragments)}
-            caption={words.shop.title}
+            caption={sharedWords.fragments.other}
             tone="gold"
             label={fragments === null ? sharedWords.fragments.other : words.shop.fragments(fragments)}
             onPress={onShop}

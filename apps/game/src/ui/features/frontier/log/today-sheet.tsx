@@ -38,7 +38,7 @@ export const TodaySheet = ({
         ? words.dayOfSeason(formatAmount(day), formatAmount(lastDay))
         : `${words.day} ${formatAmount(day)}`
     }
-    beside={
+    cue={
       <HudChip
         tone={STORE_TONES[clock.tone].meter}
         icons={["hourglass"]}
