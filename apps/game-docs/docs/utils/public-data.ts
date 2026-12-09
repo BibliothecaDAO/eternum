@@ -2,6 +2,7 @@ import { RESOURCE_PRECISION, aspects } from "@bibliothecadao/types";
 import type { HeraldAspectRosterMember } from "@bibliothecadao/eternum/game-sync";
 import productionRelease from "../../../../deploy/release/production.json";
 import {
+  HISTORY_OFFSET_LIMIT,
   HISTORY_PAGE_DEFAULT,
   HISTORY_PAGE_LIMIT,
   ROSTER_PAGE_DEFAULT,
@@ -61,7 +62,7 @@ export const LEADERBOARD_RULE =
 export const RATE_ETIQUETTE = [
   `Most Herald routes set Cache-Control: no-store (/games/:id/stats sets public, max-age=${STATS_CACHE_SECONDS}), so cache responses on your side for at least 60 seconds (or 1 hour for dashboards and spreadsheets).`,
   `Pass ?models=... (or ?actor=...) on /snapshot: without ?actor, a read naming no models is refused (400 snapshot_models_required), and one over ${SNAPSHOT_ROW_LIMIT.toLocaleString("en-US")} rows too (413 snapshot_too_large).`,
-  `Use the maximum page size (limit=${ROSTER_PAGE_LIMIT} on /members, limit=${HISTORY_PAGE_LIMIT} on /history) and page sequentially rather than firing dozens of concurrent offsets.`,
+  `Use the maximum page size (limit=${ROSTER_PAGE_LIMIT} on /members, limit=${HISTORY_PAGE_LIMIT} on /history) and page sequentially rather than firing dozens of concurrent offsets. /history refuses an offset past ${HISTORY_OFFSET_LIMIT.toLocaleString("en-US")}: read further back through /history/story-events?after=.`,
   "Subscribe to GET /games/updates (SSE) instead of polling /games every second.",
   "Do not scan tens of thousands of historical blocks over RPC from a browser; read Herald's folded /snapshot and /history routes instead.",
 ] as const;
