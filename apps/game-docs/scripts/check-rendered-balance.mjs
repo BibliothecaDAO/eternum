@@ -568,19 +568,24 @@ export const frontierPhrases = (
   ];
 };
 
-export const payoutWalletPhrases = (changeHoldSeconds, claimWindowSeconds) => [
-  {
-    page: "account/payout-wallet",
-    phrases: [
-      `A wallet is paid once it has been linked for ${changeHoldSeconds / 3600} hours, your first wallet too.`,
-      `the first Frontier payout to the new wallet also waits ${changeHoldSeconds / 3600} hours from when it is requested`,
-    ],
-  },
-  {
-    page: "account/lords",
-    phrases: [`link one within ${claimWindowSeconds / 86400} days after the results are posted`],
-  },
-];
+export const payoutWalletPhrases = (changeHoldSeconds, claimWindowSeconds, walletWords) => {
+  const walletNames = [walletWords.ready, walletWords.braavos, walletWords.bramble, walletWords.controller];
+  const wallets = `${walletNames.slice(0, -1).join(", ")}, or ${walletNames.at(-1)}`;
+  return [
+    {
+      page: "account/payout-wallet",
+      phrases: [
+        `Tap I have a wallet to connect ${wallets} (Ready was formerly Argent).`,
+        `A wallet is paid once it has been linked for ${changeHoldSeconds / 3600} hours, your first wallet too.`,
+        `the first Frontier payout to the new wallet also waits ${changeHoldSeconds / 3600} hours from when it is requested`,
+      ],
+    },
+    {
+      page: "account/lords",
+      phrases: [`link one within ${claimWindowSeconds / 86400} days after the results are posted`],
+    },
+  ];
+};
 
 /** The phrases every rules page that states a stamina, guard, chest or points number must show. */
 export const publicDataPhrases = (release, heraldLimits, dashboardOrigins, publicData) => {
@@ -1040,7 +1045,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const llm = readFileSync(join(dist, "llm.txt"), "utf8");
   const phrases = [
     ...expectedPhrases(frontierConfig, frontierPreset, nativeRules, nativeFragments, nativeOaths, nativeRace, sources),
-    ...payoutWalletPhrases(payoutWalletChangeSeconds, raceClaimWindowSeconds),
+    ...payoutWalletPhrases(payoutWalletChangeSeconds, raceClaimWindowSeconds, sources.walletWords),
     ...publicDataPhrases(sources.productionRelease, sources.heraldLimits, sources.dashboardOrigins, sources.publicData),
   ];
   const missing = [
