@@ -94,9 +94,11 @@ export const frontierPhrases = (
     cosmeticsWords,
     desktopAppPlaces,
     desktopAppPlaceWords,
+    fragmentsPageWords,
     relicWords,
     settingsWords,
     shopWords,
+    walletWords,
     relicKinds,
     commandBits,
     seasonDayUnitSeconds,
@@ -117,6 +119,10 @@ export const frontierPhrases = (
     depthRewardPercent,
     logisticsStamina,
     mainnetTokens,
+    externalPayTokens,
+    railPayTokens,
+    layerswapSources,
+    directRailTokensOf,
     oathEffectDescription,
     relicEffect,
     triumphHead,
@@ -180,11 +186,38 @@ export const frontierPhrases = (
     )
     .join("; ");
   const allPayTokens = listOr(Object.values(mainnetTokens).map((token) => token.symbol));
-  const swapPayTokens = listOr(
-    Object.entries(mainnetTokens)
-      .filter(([key]) => key !== "lords")
-      .map(([, token]) => token.symbol),
+  const layerswapNetworkNames = {
+    BASE_MAINNET: "Base",
+    ARBITRUM_MAINNET: "Arbitrum",
+    OPTIMISM_MAINNET: "Optimism",
+    POLYGON_MAINNET: "Polygon",
+    ETHEREUM_MAINNET: "Ethereum",
+    BSC_MAINNET: "BNB Chain",
+    SOLANA_MAINNET: "Solana",
+  };
+  const layerswapRouteGroups = new Map();
+  for (const source of layerswapSources) {
+    const network = layerswapNetworkNames[source.network];
+    if (!network) throw new Error(`Missing Layerswap network name for ${source.network}`);
+    layerswapRouteGroups.set(source.token, [...(layerswapRouteGroups.get(source.token) ?? []), network]);
+  }
+  const layerswapRoutes = [...layerswapRouteGroups.entries()]
+    .map(([token, networks]) => `${token} on ${listAnd(networks)}`)
+    .join("; ");
+  const directEvmTokens = listOr(
+    directRailTokensOf(
+      "evm",
+      railPayTokens.evm.map((key) => externalPayTokens[key]),
+      true,
+    ).map((token) => token.symbol),
   );
+  const starknetWalletsOr = listOr([
+    walletWords.ready,
+    walletWords.braavos,
+    walletWords.bramble,
+    walletWords.controller,
+  ]);
+  const shopTabsAnd = listAnd(Object.values(shopWords.tabs));
   const rerollRule = `Spend a held Oath Reroll item or ${n(nativeFragments.ITEM_PRICE_OATH_REROLL)} Fragments to reroll one offered Oath once per pick on the ${personalLayersAnd}.`;
   const staminaPerMinute = `+${Number(((stamina.staminaGainPerTick * 60) / tick).toFixed(2))}/min`;
   const bit = (id) => 1 << (id - 1);
@@ -499,8 +532,13 @@ export const frontierPhrases = (
       page: "frontier/shop-and-referrals",
       phrases: [
         anySpendEnabled ? `Spending Fragments is on.` : `Spending Fragments is turned off.`,
+        `three tabs (${shopTabsAnd}; any empty tab is hidden)`,
         `Fragment bundles cost $${(FRAGMENT_CENTS / 100).toFixed(2)} per Fragment, up to ${n(FRAGMENTS_A_DAY)} Fragments per day`,
-        `or ${allPayTokens} from your linked`,
+        `${fragmentsPageWords.methods.stripe} (Apple Pay and Google Pay): ${fragmentsPageWords.stripeHeading}.`,
+        `${fragmentsPageWords.methods.starknet}: lists your ${walletWords.realmsWallet} first`,
+        `(${starknetWalletsOr}). Accepts ${allPayTokens}.`,
+        `${fragmentsPageWords.methods.wallet} (${fragmentsPageWords.methodNotes.wallet}):`,
+        `Through Layerswap, it accepts ${layerswapRoutes} (plus ${directEvmTokens} on Ethereum).`,
         `${n(nativeFragments.SEAL_FRAGMENTS)} Fragments / $${(SEAL_PRICE_CENTS / 100).toFixed(2)}`,
         `Lasts the whole season. Gives +${n(preset.dailyQuest.bonusPercent - 100)}% daily quest labor and Essence, +${n(nativeFragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest`,
         `Realm NFT (your home settled on it) +${n(nativeQuest.REALM_BONUS_PERCENT - 100)}%`,
@@ -524,7 +562,7 @@ export const frontierPhrases = (
     {
       page: "account/lords",
       phrases: [
-        `The Shop takes ${mainnetTokens.lords.symbol} (or swaps ${swapPayTokens} into ${mainnetTokens.lords.symbol} through Ekubo) for Fragments.`,
+        `When paying from a Starknet wallet, the Shop accepts ${allPayTokens} for Fragments, packs, and the Ancient Seal (card and other wallets are also supported).`,
       ],
     },
   ];
@@ -686,9 +724,11 @@ export const loadBalanceSources = async () => {
         chat: chatWords,
         cosmetics: cosmeticsWords,
         desktopAppPlace: desktopAppPlaceWords,
+        fragmentsPage: fragmentsPageWords,
         relic: relicWords,
         settings: settingsWords,
         shop: shopWords,
+        wallet: walletWords,
         app: appWords,
       },
       DESKTOP_APP_PLACES: desktopAppPlaces,
@@ -723,8 +763,13 @@ export const loadBalanceSources = async () => {
     const { logisticsStamina } = await server.ssrLoadModule(
       join(here, "../../../packages/core/src/utils/attribute-tiers.ts"),
     );
-    const { MAINNET_TOKENS: mainnetTokens } = await server.ssrLoadModule(
-      join(here, "../../../packages/chain/src/tokens.ts"),
+    const {
+      EXTERNAL_PAY_TOKENS: externalPayTokens,
+      MAINNET_TOKENS: mainnetTokens,
+      RAIL_PAY_TOKENS: railPayTokens,
+    } = await server.ssrLoadModule(join(here, "../../../packages/chain/src/tokens.ts"));
+    const { LAYERSWAP_SOURCES: layerswapSources, directRailTokensOf } = await server.ssrLoadModule(
+      join(here, "../../../packages/chain/src/layerswap.ts"),
     );
     const { oathEffectDescription } = await server.ssrLoadModule(
       join(here, "../../game/src/ui/features/frontier/army/oath-details.ts"),
@@ -774,9 +819,11 @@ export const loadBalanceSources = async () => {
       cosmeticsWords,
       desktopAppPlaces,
       desktopAppPlaceWords,
+      fragmentsPageWords,
       relicWords,
       settingsWords,
       shopWords,
+      walletWords,
       relicKinds,
       commandBits,
       aspectMeaning,
@@ -798,6 +845,10 @@ export const loadBalanceSources = async () => {
       depthRewardPercent,
       logisticsStamina,
       mainnetTokens,
+      externalPayTokens,
+      railPayTokens,
+      layerswapSources,
+      directRailTokensOf,
       oathEffectDescription,
       relicEffect,
       triumphHead,

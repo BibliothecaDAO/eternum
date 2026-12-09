@@ -10,34 +10,58 @@ import { GameIcon } from "@/components/GameIcon";
 
 > {FRONTIER.shop.statusNote}
 
-## Fragments
+## Opening the Shop
+
+- **In a match (desktop):** click your **Fragments** count (or any item or Seal in your bag) on your realm card to open
+  the Shop as a sheet in the right rail.
+- **In a match (phone):** tap **Menu → Shop** at the top right, or tap your stores bar to open your realm card and tap
+  **Fragments**; the Shop opens as a full page.
+- **Outside a match:** open **Shop** in the app top bar on desktop or the bottom bar on a phone.
+
+Inside a match, the Shop has three tabs ({FRONTIER.shop.tabsList}; any empty tab is hidden):
+
+- **{FRONTIER.shop.tabs.featured}:** offers you can still get for yourself (the Welcome Pack, the Ancient Seal, and the
+  Expedition Pack).
+- **{FRONTIER.shop.tabs.packs}:** single consumable items (Fragments only), value packs, and Fragment bundles.
+- **{FRONTIER.shop.tabs.gifts}:** offers you already own that you can buy as gift codes (Welcome Pack and Ancient Seal),
+  any gift codes you bought (copy code, share link, Ready or Used), and the code field to redeem a code.
+
+## Fragments and how to pay
 
 <GameIcon name="fragment" /> **Fragments** are the optional in-game currency for Season 1. Fragments stay on your
 account, cannot be sent or withdrawn, and never become LORDS. You do not need Fragments to play, enter the Deep, or earn
-LORDS. In a match, click your **Fragments** count on your realm card (desktop) or stores bar (phone) to open the Shop.
+LORDS.
 
 - Fragment bundles cost {FRONTIER.shop.fragmentPrice} per Fragment, up to {FRONTIER.shop.dailyCap} Fragments per day:
   {FRONTIER.shop.packs[0].fragments} ({FRONTIER.shop.packs[0].price}), {FRONTIER.shop.packs[1].fragments}
   ({FRONTIER.shop.packs[1].price}), and {FRONTIER.shop.packs[2].fragments} ({FRONTIER.shop.packs[2].price}).
-- On the web, you can buy the **Ancient Seal** either with **Fragments** or directly with crypto
-  ({FRONTIER.shop.ethereumPayTokens} on Ethereum, {FRONTIER.shop.solanaPayTokens} on Solana, or
-  {FRONTIER.shop.payTokens} from your linked [Payout wallet](/account/payout-wallet); non-LORDS Starknet tokens swap
-  into LORDS through Ekubo) without converting to Fragments first. All five **Packs** are bought directly, priced in
-  dollars, and single consumable items are Fragments-only.
+- On the web, you can buy Fragment bundles, the **Ancient Seal** (for yourself or as a gift), and all five **Packs**
+  directly in dollars without converting to Fragments first. Single consumable items are Fragments-only.
+
+Checkout offers three ways to pay:
+
+1. **{FRONTIER.shop.cardMethod} (Apple Pay and Google Pay):** {FRONTIER.shop.cardHeading}. Needs no wallet. Gifts can
+   also be paid by card.
+2. **{FRONTIER.shop.starknetMethod}:** lists your **{FRONTIER.shop.realmsWallet}** first, then your linked
+   [Payout wallet](/account/payout-wallet) ({FRONTIER.shop.starknetWallets}). Accepts {FRONTIER.shop.payTokens}.
+3. **{FRONTIER.shop.otherWalletMethod} ({FRONTIER.shop.otherWalletNote}):** tap **Pay**, then **Choose wallet** to
+   connect an EVM or Solana wallet (the chain follows the wallet you connect). Through Layerswap, it accepts
+   {FRONTIER.shop.layerswapRoutes} (plus {FRONTIER.shop.directEvmTokens} on Ethereum).
 
 ### What Fragments buy
 
 | Use                                                             | Cost                                                                | Rule                           |
 | --------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------ |
 | <GameIcon name="final-seal" /> **The Ancient Seal**             | {FRONTIER.shop.sealFragments} Fragments / {FRONTIER.shop.sealPrice} | {FRONTIER.shop.sealRule}       |
-| <GameIcon name="final-seal" /> **{FRONTIER.shop.giftSealName}** | {FRONTIER.shop.sealFragments} Fragments                             | {FRONTIER.shop.giftSealRule}   |
+| <GameIcon name="final-seal" /> **{FRONTIER.shop.giftSealName}** | {FRONTIER.shop.sealFragments} Fragments / {FRONTIER.shop.sealPrice} | {FRONTIER.shop.giftSealRule}   |
 | <GameIcon name="item-stamina-refill" /> **Stamina Refill**      | {FRONTIER.shop.staminaRefillFragments} Fragments                    | {FRONTIER.shop.staminaRule}    |
 | <GameIcon name="item-oath-reroll" /> **Oath Reroll**            | {FRONTIER.shop.oathRerollFragments} Fragments                       | {FRONTIER.oaths.rerollNote}    |
 | <GameIcon name="item-fill-relics" /> **Fill Relics**            | {FRONTIER.shop.fillRelicsFragments} Fragments                       | {FRONTIER.shop.fillRelicsRule} |
 
 ### Packs
 
-All five packs are bought directly with **crypto** on the web, priced in dollars.
+All five packs are bought directly on the web, priced in dollars (by card, Starknet wallet, or another wallet). Once you
+claim the **Welcome Pack**, you can buy it again as a gift code from the **{FRONTIER.shop.tabs.gifts}** tab.
 
 | Pack                                                                                     | Cost                                  | Contents                                            |
 | ---------------------------------------------------------------------------------------- | ------------------------------------- | --------------------------------------------------- |
