@@ -1,9 +1,7 @@
 {
   "apps/game/src/game-entry/play-scene-handoff.tsx": 1,
-  "apps/game/src/shell/season-tab/season-over.tsx": 1,
   "apps/game/src/ui/action-runners.tsx": 1,
   "apps/game/src/ui/features/event-feed/story-feed-row.tsx": 1,
-  "apps/game/src/ui/features/event-feed/use-site-beast.ts": 1,
   "apps/game/src/ui/features/frontier/army/reinforce.tsx": 1,
   "apps/game/src/ui/features/frontier/army/transfer-troops.tsx": 1,
   "apps/game/src/ui/features/frontier/aspect/triumph-announcements.tsx": 1,
@@ -11,15 +9,12 @@
   "apps/game/src/ui/features/frontier/day/quest-dock.tsx": 1,
   "apps/game/src/ui/features/frontier/deep/deep-site-card.tsx": 1,
   "apps/game/src/ui/features/frontier/frontier-hud.tsx": 1,
-  "apps/game/src/ui/features/frontier/hud/army-order.ts": 2,
   "apps/game/src/ui/features/frontier/log/frontier-today.tsx": 1,
-  "apps/game/src/ui/features/frontier/music/frontier-music.tsx": 1,
   "apps/game/src/ui/features/frontier/relics/army-fill-relics.tsx": 1,
   "apps/game/src/ui/features/frontier/relics/army-relic-slots.tsx": 1,
   "apps/game/src/ui/features/frontier/relics/ruin-relic-choice.ts": 1,
   "apps/game/src/ui/features/frontier/shop/shop-sheet.tsx": 2,
   "apps/game/src/ui/features/frontier/sites/map-site-card.tsx": 1,
-  "apps/game/src/ui/features/frontier/sites/selected-army.ts": 1,
   "apps/game/src/ui/features/frontier/sites/site-receipt.tsx": 1,
   "apps/game/src/ui/features/frontier/sites/supply-post-sheet.tsx": 1,
   "apps/game/src/ui/features/frontier/spire-card.tsx": 1,
@@ -28,6 +23,5 @@
   "apps/game/src/ui/features/settlement/construction/use-plot-construction.ts": 1,
   "apps/game/src/ui/features/settlement/production/inline-production.tsx": 1,
   "apps/game/src/ui/features/world/components/bottom-right-panel/bottom-right-panel.tsx": 1,
-  "apps/game/src/ui/modules/entity-details/realm/realm-details.tsx": 1,
-  "apps/game/src/ui/modules/settings/settings.tsx": 1
+  "apps/game/src/ui/modules/entity-details/realm/realm-details.tsx": 1
 }
