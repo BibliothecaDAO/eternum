@@ -15,7 +15,7 @@ import {
   type ShopRelayRefusal,
   type SocialProvider,
 } from "@realms-world/identity";
-import { LAYERSWAP_WALLET_FAMILIES, type LayerswapWalletFamily } from "@realms-world/chain";
+import { LAYERSWAP_WALLET_FAMILIES, type LayerswapWalletFamily, type WalletPayNetwork } from "@realms-world/chain";
 import type { NotificationKind, NotificationLevel } from "@bibliothecadao/notifications";
 import type { AttackRefusal, CombatMark } from "@bibliothecadao/eternum";
 import {
@@ -1571,10 +1571,41 @@ const PAY_RAIL_NAMES = {
 
 const WALLET_FAMILY_NAMES = { evm: "EVM", solana: "Solana" } as const satisfies Record<LayerswapWalletFamily, string>;
 
+const WALLET_PAY_CHAIN_NAMES = {
+  BASE_MAINNET: "Base",
+  ARBITRUM_MAINNET: "Arbitrum",
+  OPTIMISM_MAINNET: "Optimism",
+  POLYGON_MAINNET: "Polygon",
+  ETHEREUM_MAINNET: "Ethereum",
+  BSC_MAINNET: "BNB Chain",
+  SOLANA_MAINNET: "Solana",
+  ETHEREUM_SEPOLIA: "Ethereum Sepolia",
+} as const satisfies Record<WalletPayNetwork, string>;
+
+const WALLET_PAY_WORDS = {
+  title: "Pay from your wallet",
+  wallet: (wallet: string, address: string) => `${wallet} · ${address}`,
+  switchWallet: "Switch wallet",
+  pick: "Choose a token",
+  chains: WALLET_PAY_CHAIN_NAMES,
+  token: (token: string, chain: string) => `${token} on ${chain}`,
+  balance: (held: string, token: string) => `Balance: ${held} ${token}`,
+  noFee: "No network fee",
+  pay: (cents: number, token: string, chain: string) => `Pay ${formatDollars(cents)} with ${token} on ${chain}`,
+  back: "Back to Shop",
+  nothingPayable: (cents: number) =>
+    `This wallet does not have ${formatDollars(cents)} in a supported token. Add funds or switch wallet.`,
+  priceFailed: "Could not prepare this payment. Try again in a minute, or choose another token.",
+  declined: "Payment canceled in your wallet. Nothing was charged. Press Pay to try again.",
+  switchChain: (chain: string) => `Switch your wallet to ${chain}, then press Pay again.`,
+  readFailed: "Could not check your wallet balance. Try again.",
+} as const;
+
 const FRAGMENTS_PAGE_WORDS = {
   title: `Get ${sharedWords.fragments.other}`,
   noWalletNote: "No wallet linked yet. Clicking Pay links a wallet once. Browsing and codes need no wallet.",
   walletPending: "Checking your wallet…",
+  walletPay: WALLET_PAY_WORDS,
   webCheckoutOnly: `${sharedWords.fragments.other} purchases are available on the web.`,
   paymentMethodLabel: "Pay with",
   rails: PAY_RAIL_NAMES,
@@ -1594,7 +1625,8 @@ const FRAGMENTS_PAGE_WORDS = {
   stripeLoading: "Loading card checkout…",
   stripeUnavailable: "Card checkout could not load right now.",
   stripeProcessing: "Processing payment…",
-  evmHeading: (testnet: boolean) => (testnet ? "Ethereum Sepolia" : "Ethereum"),
+  evmHeading: (testnet: boolean) =>
+    testnet ? WALLET_PAY_CHAIN_NAMES.ETHEREUM_SEPOLIA : WALLET_PAY_CHAIN_NAMES.ETHEREUM_MAINNET,
   evmWrongChain: (testnet: boolean) =>
     testnet
       ? "Switch your wallet to Ethereum Sepolia to continue."
@@ -1611,8 +1643,6 @@ const FRAGMENTS_PAGE_WORDS = {
   },
   solanaHeading: (testnet: boolean) => (testnet ? "Solana Devnet" : "Solana"),
   chooseToken: "Pay with",
-  payingFrom: (wallet: string, address: string) => `Paying from ${wallet} · ${address}`,
-  changeWallet: "Change wallet",
   payIn: (cents: number, symbol: string) => `Pay ${formatDollars(cents)} in ${symbol}`,
   confirmingBlocks: (confirmations: number, needed: number) =>
     `Confirming your payment: block ${formatExact(confirmations)} of ${formatExact(needed)}`,

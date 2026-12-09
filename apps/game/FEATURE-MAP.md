@@ -1033,15 +1033,18 @@ quoted across available payment rails (Starknet LORDS, Stripe, EVM, Solana) and 
 checkout shows its art, name, price and **You get** list above **Pay with**, three methods at most: **Card** (the card
 glyph beside the official Apple Pay and Google Pay marks, each kept clear of the next), **Starknet wallet**, and
 **Another wallet** (one mark and one caption name per Layerswap wallet family, EVM & Solana, `[data-rail="wallet"]`),
-which after **Pay** asks to **Choose wallet** (`[data-other-wallet-connect]`, one Privy picker for both chains) and then
-pays on the connected wallet's chain, through Layerswap where the server offers that family; the Starknet method lists
-the wallets it pays from, each with its address (what it holds shows per token after Pay), the Realms wallet first and
-the linked payout wallet only when the account has one; while a payment is confirming or delivering, the drawer says it
-is safe to close. On delivery the purchase opens over the screen, each item landing as a card (a gift instead shows the
-code it wrote, with **Copy code** and **Share link**), and **Collect** (a gift's **Done**) closes the drawer back to the
-open shop. Web checkout obeys `allowsWebCheckout()` (hidden in store shells). Lab: `/lab/app/fragments/shop` and
-`/lab/game?scenario=shop`; stills: `pnpm --dir apps/game prove:app <base-url> <out-dir> opening` (`fragments-packs`,
-`fragments-pay`, desktop and phone); the in-game store and checkout, step by step on a Galaxy S22+ and a desktop:
+whose **Pay** opens one Privy picker for both chains at once (closed without a wallet, it leaves **Choose wallet**,
+`[data-other-wallet-connect]`), then lists every token the connected wallet can pay the price with, each with its chain
+and balance (`[data-wallet-pay-option]`, the first that covers chosen), and **Pay** sends the chosen one through
+Layerswap or, for LORDS, straight on Ethereum (each state as a still: `/lab/app/fragments/checkout/wallet/<state>`); the
+Starknet method lists the wallets it pays from, each with its address (what it holds shows per token after Pay), the
+Realms wallet first and the linked payout wallet only when the account has one; while a payment is confirming or
+delivering, the drawer says it is safe to close. On delivery the purchase opens over the screen, each item landing as a
+card (a gift instead shows the code it wrote, with **Copy code** and **Share link**), and **Collect** (a gift's
+**Done**) closes the drawer back to the open shop. Web checkout obeys `allowsWebCheckout()` (hidden in store shells).
+Lab: `/lab/app/fragments/shop` and `/lab/game?scenario=shop`; stills:
+`pnpm --dir apps/game prove:app <base-url> <out-dir> opening` (`fragments-packs`, `fragments-pay`, desktop and phone);
+the in-game store and checkout, step by step on a Galaxy S22+ and a desktop:
 `pnpm --dir apps/game prove:hud <base-url> <out-dir> shop,bag`.
 
 `pnpm --dir apps/game playtest --steps lab-no-lords --iterations 1 --out <evidence>` checks the army panel and HUD.

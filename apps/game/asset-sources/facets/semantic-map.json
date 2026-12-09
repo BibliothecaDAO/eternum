@@ -1933,5 +1933,35 @@
     "art": "triumph-spoils",
     "label": "Spoils",
     "family": "Triumphs"
+  },
+  "brand-usdt": {
+    "token": "brand-usdt",
+    "label": "USDT",
+    "family": "Brands"
+  },
+  "brand-base": {
+    "token": "brand-base",
+    "label": "Base",
+    "family": "Brands"
+  },
+  "brand-arbitrum": {
+    "token": "brand-arbitrum",
+    "label": "Arbitrum",
+    "family": "Brands"
+  },
+  "brand-optimism": {
+    "token": "brand-optimism",
+    "label": "Optimism",
+    "family": "Brands"
+  },
+  "brand-polygon": {
+    "token": "brand-polygon",
+    "label": "Polygon",
+    "family": "Brands"
+  },
+  "brand-bnb": {
+    "token": "brand-bnb",
+    "label": "BNB Chain",
+    "family": "Brands"
   }
 }

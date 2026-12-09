@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { BaseConnectedEthereumWallet } from "@privy-io/react-auth";
-import type { OfferedPayToken } from "@realms-world/identity";
-import { isTestnetEvmPaymentChain, type AllowedEvmPaymentChainId } from "@realms-world/chain";
+import type { ExternalPaymentQuote, OfferedPayToken } from "@realms-world/identity";
+import { isTestnetEvmPaymentChain, type AllowedEvmPaymentChainId, type ExternalPayTokenKey } from "@realms-world/chain";
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { AppButton, AppFigure, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
@@ -9,7 +9,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { CheckoutFailure, evmShortfallLine, type CheckoutStep } from "./checkout-failure";
 import { EvmChainRefusedError, EvmFundsShortError, sendEvmPayment } from "./evm-wallet";
-import { EXTERNAL_PAY_TOKEN_ICONS, PayTokenPicker, PayingFrom } from "./external-pay-tokens";
+import { externalPayTokenIcon, PayTokenPicker, PayingFrom } from "./external-pay-tokens";
 import { purchaseSummary, shopRefusalOf, type ShopGameRef, cancelCheckoutLabel } from "./fragment-payment";
 import type { CheckoutStage, PaymentInFlight } from "./payment-in-flight";
 import { WALLET_FAMILY_MARKS } from "./payment-method-marks";
@@ -30,6 +30,51 @@ interface EvmPaymentProps {
 
 export type DirectEvmRail = Pick<EvmPaymentProps, "chainId" | "tokens">;
 
+interface DirectEvmOrder {
+  readonly game: ShopGameRef;
+  readonly chainId: AllowedEvmPaymentChainId;
+  readonly token: ExternalPayTokenKey;
+  readonly fragments: number;
+  readonly target?: DirectPurchaseTarget | undefined;
+}
+
+export const quoteDirectEvm = ({ game, chainId, token, fragments, target }: DirectEvmOrder) =>
+  identityClient.quoteExternalPayment(
+    target
+      ? { chainId: game.chainId, gameId: game.gameId, target, rail: "evm", token, networkChainId: chainId }
+      : { chainId: game.chainId, gameId: game.gameId, fragments, rail: "evm", token, networkChainId: chainId },
+  );
+
+export const sendDirectEvmPayment = async (
+  payer: BaseConnectedEthereumWallet,
+  { quote }: ExternalPaymentQuote,
+  { chainId, fragments, target }: DirectEvmOrder,
+): Promise<PaymentInFlight> => {
+  if (quote.chainId !== chainId) {
+    throw new Error(`EVM payment quote chainId ${quote.chainId} does not match configured chain ${chainId}`);
+  }
+  const hash = await sendEvmPayment(await payer.getEthereumProvider(), {
+    chainId,
+    token: quote.token,
+    symbol: quote.symbol,
+    decimals: quote.decimals,
+    treasury: quote.treasury,
+    units: quote.units,
+    memo: quote.memo,
+  });
+  return {
+    quoteId: quote.id,
+    rail: "evm",
+    fragments: target ? 0 : fragments,
+    ...(target ? { target } : {}),
+    owner: null,
+    nonce: null,
+    hash,
+    expiresAt: quote.expiresAt,
+    at: Date.now(),
+  };
+};
+
 export const EvmPayment = (props: EvmPaymentProps) => {
   const payment = useEvmPayment(props);
   return (
@@ -42,7 +87,7 @@ export const EvmPayment = (props: EvmPaymentProps) => {
           disabled={payment.stage !== "idle"}
           onChange={props.onChangeWallet}
         />
-        <EvmTokenChoice payment={payment} kind="primary" />
+        <EvmTokenChoice payment={payment} />
         <AppButton kind="quiet" onClick={props.onCancel}>
           {cancelCheckoutLabel(props.target)}
         </AppButton>
@@ -51,25 +96,13 @@ export const EvmPayment = (props: EvmPaymentProps) => {
   );
 };
 
-export const EvmTokenPay = (props: EvmPaymentProps) => (
-  <div className="flex flex-col gap-3" data-evm-checkout>
-    <EvmTokenChoice payment={useEvmPayment(props)} kind="secondary" />
-  </div>
-);
-
-const EvmTokenChoice = ({
-  payment,
-  kind,
-}: {
-  payment: ReturnType<typeof useEvmPayment>;
-  kind: "primary" | "secondary";
-}) => (
+const EvmTokenChoice = ({ payment }: { payment: ReturnType<typeof useEvmPayment> }) => (
   <>
     <PayTokenPicker
       tokens={payment.tokens}
       chosenKey={payment.token.key}
       disabled={payment.stage !== "idle"}
-      iconOf={({ key }) => EXTERNAL_PAY_TOKEN_ICONS[key]}
+      iconOf={({ key }) => externalPayTokenIcon(key)}
       onChoose={payment.setToken}
     />
     {payment.chainRefused && <AppNotice tone="warn" line={words.fragmentsPage.evmWrongChain(payment.isTestnet)} />}
@@ -79,9 +112,9 @@ const EvmTokenChoice = ({
       <CheckoutFailure step={payment.failure.step} error={payment.failure.error} retry={payment.press} />
     )}
     <AppButton
-      kind={kind}
+      kind="primary"
       size="lg"
-      icon={EXTERNAL_PAY_TOKEN_ICONS[payment.token.key]}
+      icon={externalPayTokenIcon(payment.token.key)}
       data-external-pay={payment.token.key}
       disabled={payment.stage !== "idle"}
       busy={payment.stage === "sending" ? words.wallet.checkWallet : undefined}
@@ -110,19 +143,8 @@ const useEvmPayment = ({
   const summary = purchaseSummary(fragments, target);
   const refusal = shopRefusalOf(failure?.error);
 
-  const askQuote = () =>
-    identityClient.quoteExternalPayment(
-      target
-        ? { chainId: game.chainId, gameId: game.gameId, target, rail: "evm", token: token.key, networkChainId: chainId }
-        : {
-            chainId: game.chainId,
-            gameId: game.gameId,
-            fragments,
-            rail: "evm",
-            token: token.key,
-            networkChainId: chainId,
-          },
-    );
+  const order = { game, chainId, token: token.key, fragments, target };
+  const askQuote = () => quoteDirectEvm(order);
 
   const pay = async (payer: BaseConnectedEthereumWallet, quoting: ReturnType<typeof askQuote>) => {
     if (stage !== "idle") return;
@@ -132,31 +154,9 @@ const useEvmPayment = ({
     setStage("sending");
     let step: CheckoutStep = "price";
     try {
-      const { quote } = await quoting;
-      if (quote.chainId !== chainId) {
-        throw new Error(`EVM payment quote chainId ${quote.chainId} does not match configured chain ${chainId}`);
-      }
+      const quote = await quoting;
       step = "wallet";
-      const hash = await sendEvmPayment(await payer.getEthereumProvider(), {
-        chainId,
-        token: quote.token,
-        symbol: quote.symbol,
-        decimals: quote.decimals,
-        treasury: quote.treasury,
-        units: quote.units,
-        memo: quote.memo,
-      });
-      onPaid({
-        quoteId: quote.id,
-        rail: "evm",
-        fragments: target ? 0 : fragments,
-        ...(target ? { target } : {}),
-        owner: null,
-        nonce: null,
-        hash: hash,
-        expiresAt: quote.expiresAt,
-        at: Date.now(),
-      });
+      onPaid(await sendDirectEvmPayment(payer, quote, order));
     } catch (caught) {
       if (caught instanceof EvmChainRefusedError) {
         setChainRefused(true);

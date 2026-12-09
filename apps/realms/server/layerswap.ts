@@ -1,7 +1,7 @@
 import {
   LAYERSWAP_DESTINATION,
   LAYERSWAP_SOURCES,
-  layerswapSourcesOf,
+  type LayerswapRoute,
   type LayerswapSource,
   type LayerswapWalletFamily,
 } from "@realms-world/chain";
@@ -74,7 +74,13 @@ export interface SourceChoice {
   gasless: boolean;
 }
 
-export type SourcePick = { picked: SourceChoice } | { short: true } | { unread: true };
+interface PayableSource extends SourceChoice {
+  source: LayerswapRoute;
+  held: bigint;
+  decimals: number;
+}
+
+export type SourceRead = PayableSource | null | "unread";
 
 interface NetworkToken {
   symbol: string;
@@ -91,59 +97,69 @@ interface Network {
   tokens: readonly NetworkToken[];
 }
 
-export async function pickLayerswapSource(
-  rail: LayerswapRail,
-  wallet: { family: LayerswapWalletFamily; address: string; cents: number },
-  fetchImpl: typeof fetch = fetch,
-): Promise<SourcePick> {
-  const networks = await layerswapCall<readonly Network[]>(rail, "/networks", fetchImpl, { method: "GET" });
-  const reads = await Promise.all(
-    layerswapSourcesOf(wallet.family).map((source) => coveringChoice(networks, source, wallet, fetchImpl)),
-  );
-  const picked = reads.find((read): read is SourceChoice => read !== null && read !== "unread");
-  if (picked) return { picked };
-  return reads.some((read) => read === "unread") ? { unread: true } : { short: true };
+export interface PayingWallet {
+  family: LayerswapWalletFamily;
+  address: string;
+  cents: number;
 }
 
-async function coveringChoice(
+export async function readLayerswapSources(
+  rail: LayerswapRail,
+  wallet: PayingWallet,
+  sources: readonly LayerswapRoute[],
+  fetchImpl: typeof fetch = fetch,
+): Promise<SourceRead[]> {
+  const networks = await layerswapCall<readonly Network[]>(rail, "/networks", fetchImpl, { method: "GET" });
+  return Promise.all(sources.map((source) => payableSourceOf(networks, source, wallet, fetchImpl)));
+}
+
+async function payableSourceOf(
   networks: readonly Network[],
-  source: LayerswapSource,
-  wallet: { address: string; cents: number },
+  source: LayerswapRoute,
+  wallet: PayingWallet,
   fetchImpl: typeof fetch,
-): Promise<SourceChoice | null | "unread"> {
+): Promise<SourceRead> {
   const network = networks.find((listed) => listed.name === source.network);
   const token = network?.tokens.find((listed) => listed.symbol === source.token);
   if (!network || !token) return null;
   const amount = sourceAmountOf(token, wallet.cents);
-  const choice = { source, amount, gasless: token.supports_gasless_deposit };
+  const coin = {
+    family: source.family,
+    nodeUrl: network.node_url,
+    contract: token.contract,
+    gasless: token.supports_gasless_deposit,
+  };
   try {
-    return (await paysWithFee(source.family, network.node_url, token, wallet.address, amount, fetchImpl))
-      ? choice
-      : null;
+    const held = await heldIfCovers(coin, wallet.address, baseUnitsOf(amount, token.decimals), fetchImpl);
+    return held === null ? null : { source, amount, gasless: coin.gasless, held, decimals: token.decimals };
   } catch (error) {
     console.warn("[shop] a wallet balance could not be read", source.network, source.token, error);
     return "unread";
   }
 }
 
+interface WalletCoin {
+  family: LayerswapWalletFamily;
+  nodeUrl: string;
+  contract: string | null;
+  gasless: boolean;
+}
+
 const DEPOSIT_GAS = 100_000n;
 const SOLANA_FEE_RESERVE_LAMPORTS = 1_000_000n;
 
-async function paysWithFee(
-  family: LayerswapWalletFamily,
-  nodeUrl: string,
-  token: NetworkToken,
+export async function heldIfCovers(
+  coin: WalletCoin,
   address: string,
-  amount: number,
+  spent: bigint,
   fetchImpl: typeof fetch,
-): Promise<boolean> {
-  const spent = baseUnitsOf(amount, token.decimals);
-  const held = await balanceOf(family, nodeUrl, token.contract, address, fetchImpl);
-  if (held < spent) return false;
-  if (token.supports_gasless_deposit) return true;
-  const native = token.contract === null;
-  const nativeLeft = native ? held - spent : await balanceOf(family, nodeUrl, null, address, fetchImpl);
-  return nativeLeft >= (await depositFeeOf(family, nodeUrl, fetchImpl));
+): Promise<bigint | null> {
+  const held = await balanceOf(coin.family, coin.nodeUrl, coin.contract, address, fetchImpl);
+  if (held < spent) return null;
+  if (coin.gasless) return held;
+  const nativeLeft =
+    coin.contract === null ? held - spent : await balanceOf(coin.family, coin.nodeUrl, null, address, fetchImpl);
+  return nativeLeft >= (await depositFeeOf(coin.family, coin.nodeUrl, fetchImpl)) ? held : null;
 }
 
 const depositFeeOf = async (

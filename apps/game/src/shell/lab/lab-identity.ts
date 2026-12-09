@@ -53,6 +53,7 @@ const SIGNED_OUT = {
   shopPaymentMethods: unauthorized,
   quoteExternalPayment: unauthorized,
   quoteLayerswapPayment: unauthorized,
+  walletSources: unauthorized,
   authorizeLayerswapDeposit: unauthorized,
   payExternalPayment: unauthorized,
   externalQuoteStatus: unauthorized,

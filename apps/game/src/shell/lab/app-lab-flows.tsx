@@ -30,6 +30,16 @@ import { CodeStep } from "../sign-in/code-step";
 import { ProfileStep } from "../sign-in/profile-step";
 import { StartStep } from "../sign-in/start-step";
 import { useWallClockSeconds } from "../use-now";
+import { useLayout } from "../frame/layout";
+import { FragmentsPage } from "../shop/fragments-page";
+import { purchaseSummary } from "../shop/fragment-payment";
+import { CheckoutDrawer } from "../shop/shop-checkout-drawer";
+import {
+  WalletPayPanel,
+  type WalletPayOption,
+  type WalletPayPanelProps,
+  type WalletPayView,
+} from "../shop/wallet-pay-panel";
 import {
   LAB_CHAIN,
   LAB_DOORWAYS,
@@ -361,5 +371,71 @@ const LabAspectStep = () => {
         }}
       />
     </>
+  );
+};
+
+const LAB_EVM_WALLET = { name: "Rabby Wallet", address: "0xbbe30497bff3c3ecaf0291635142fdc04d4943bc" };
+const LAB_SOLANA_WALLET = { name: "Solflare", address: "9JKLWyKA3FrTae4wRcaSK6TDu8n1GNdhJSjpBAPrcpNQ" };
+
+const LAB_EVM_OPTIONS: readonly WalletPayOption[] = [
+  { key: "BASE_MAINNET:USDC", network: "BASE_MAINNET", token: "USDC", held: "12.40", gasless: true },
+  { key: "ARBITRUM_MAINNET:USDC", network: "ARBITRUM_MAINNET", token: "USDC", held: "3.15", gasless: true },
+  { key: "BSC_MAINNET:USDT", network: "BSC_MAINNET", token: "USDT", held: "25.00", gasless: false },
+  { key: "ETHEREUM_MAINNET:ETH", network: "ETHEREUM_MAINNET", token: "ETH", held: "0.0123", gasless: false },
+  { key: "ETHEREUM_MAINNET:LORDS", network: "ETHEREUM_MAINNET", token: "LORDS", held: "40", gasless: false },
+];
+const LAB_SOLANA_OPTIONS: readonly WalletPayOption[] = [
+  { key: "SOLANA_MAINNET:USDC", network: "SOLANA_MAINNET", token: "USDC", held: "8.00", gasless: false },
+  { key: "SOLANA_MAINNET:SOL", network: "SOLANA_MAINNET", token: "SOL", held: "0.21", gasless: false },
+];
+
+const picking = (
+  options: readonly WalletPayOption[],
+  more: Partial<Extract<WalletPayView, { kind: "pick" }>> = {},
+): WalletPayView => ({ kind: "pick", options, chosen: options[0]!.key, sending: false, problem: null, ...more });
+
+const LAB_WALLET_PAY_STATES = {
+  pick: { wallet: LAB_EVM_WALLET, view: picking(LAB_EVM_OPTIONS) },
+  "pick-one": { wallet: LAB_EVM_WALLET, view: picking(LAB_EVM_OPTIONS.slice(3, 4)) },
+  "pick-solana": { wallet: LAB_SOLANA_WALLET, view: picking(LAB_SOLANA_OPTIONS) },
+  sending: { wallet: LAB_EVM_WALLET, view: picking(LAB_EVM_OPTIONS, { sending: true }) },
+  reading: { wallet: LAB_EVM_WALLET, view: { kind: "reading" } },
+  nothing: { wallet: LAB_EVM_WALLET, view: { kind: "nothing" } },
+  "read-failed": { wallet: LAB_EVM_WALLET, view: { kind: "readFailed" } },
+  "price-failed": { wallet: LAB_EVM_WALLET, view: picking(LAB_EVM_OPTIONS, { problem: { kind: "priceFailed" } }) },
+  declined: { wallet: LAB_EVM_WALLET, view: picking(LAB_EVM_OPTIONS, { problem: { kind: "declined" } }) },
+  "switch-chain": {
+    wallet: LAB_EVM_WALLET,
+    view: picking(LAB_EVM_OPTIONS, { chosen: "BSC_MAINNET:USDT", problem: { kind: "switchChain" } }),
+  },
+} satisfies Record<string, { wallet: WalletPayPanelProps["wallet"]; view: WalletPayView }>;
+
+export const LabWalletPay = () => {
+  const { state } = useParams();
+  const phone = useLayout() === "phone";
+  const shown =
+    state !== undefined && Object.hasOwn(LAB_WALLET_PAY_STATES, state)
+      ? LAB_WALLET_PAY_STATES[state as keyof typeof LAB_WALLET_PAY_STATES]
+      : null;
+  const [chosen, setChosen] = useState<string | null>(null);
+  if (!shown) return <NotFoundPage />;
+  const view = shown.view.kind === "pick" && chosen ? { ...shown.view, chosen } : shown.view;
+  return (
+    <PageAddress.Provider value="/shop">
+      <FragmentsPage />
+      <CheckoutDrawer phone={phone} onClose={noop}>
+        <WalletPayPanel
+          cents={100}
+          label={purchaseSummary(100, undefined).label}
+          wallet={shown.wallet}
+          view={view}
+          onChoose={setChosen}
+          onPay={noop}
+          onRetry={noop}
+          onSwitchWallet={noop}
+          onCancel={noop}
+        />
+      </CheckoutDrawer>
+    </PageAddress.Provider>
   );
 };

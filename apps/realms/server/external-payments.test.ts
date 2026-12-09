@@ -16,6 +16,7 @@ import {
   handleExternalPay,
   handleExternalQuoteStatus,
   handleExternalQuote,
+  handleWalletSources,
   settleExternalPayments,
   type ExternalPaymentWorld,
 } from "./external-payments";
@@ -133,6 +134,14 @@ const harness = async (
     );
     return [response.status, await response.json()] as [number, Record<string, unknown>];
   };
+  const sources = async (body: Record<string, unknown>) => {
+    const response = await handleWalletSources(
+      new Request("https://realms.test/api/shop/external/sources", { method: "POST", body: JSON.stringify(body) }),
+      signedIn(OWNER),
+      world,
+    );
+    return [response.status, await response.json()] as [number, Record<string, unknown>];
+  };
   const pay = async (quoteId: string, txHash: string, realmsId = OWNER) => {
     const response = await handleExternalPay(
       new Request("https://realms.test/api/shop/external/pay", {
@@ -166,6 +175,7 @@ const harness = async (
     recentPaid,
     namedBy,
     quote,
+    sources,
     pay,
     status,
     relay: (up: boolean) => {
@@ -1213,8 +1223,17 @@ interface RecordedNetwork {
   tokens: { symbol: string; contract: string | null }[];
 }
 
+const DIRECT_EVM_NODE: RecordedNetwork = {
+  name: "DIRECT_ETHEREUM",
+  node_url: "https://eth.example",
+  tokens: [
+    { symbol: "ETH", contract: null },
+    { symbol: "LORDS", contract: EVM_LORDS },
+  ],
+};
+
 const NETWORK_AT_NODE = new Map<string, RecordedNetwork>(
-  recordedNetworks.data.map((network) => [network.node_url, network]),
+  [...recordedNetworks.data, DIRECT_EVM_NODE].map((network) => [network.node_url, network]),
 );
 
 const heldBy = (network: RecordedNetwork, contract: string | null, balances: Record<string, bigint>) => {
@@ -1293,14 +1312,15 @@ const EVM_QUOTE = {
   sourceAddress: EVM_WALLET,
 };
 const SOL_QUOTE = { ...EVM_QUOTE, family: "solana", sourceAddress: SOL_WALLET };
+const paying = (quote: typeof EVM_QUOTE, network: string, token: string) => ({ ...quote, source: { network, token } });
 
-it("opens a Layerswap swap of the exact price from the first USDC network the EVM wallet holds enough on, gasless where Layerswap offers it, and keeps it on the quote", async () => {
+it("opens a Layerswap swap of the exact price from the source the player chose, gasless where Layerswap offers it, and keeps it on the quote", async () => {
   const layerswap = layerswapAnswering({
     swap: recordedSwaps.baseUsdcGasless,
     balances: { "BASE_MAINNET:USDC": 999_999n, "ARBITRUM_MAINNET:USDC": 1_000_000n, "BASE_MAINNET:ETH": 10n ** 18n },
   });
   const { world, quote } = await harness({ layerswap: layerswap.fetchImpl });
-  const [status, body] = await quote(EVM_QUOTE);
+  const [status, body] = await quote(paying(EVM_QUOTE, "ARBITRUM_MAINNET", "USDC"));
 
   expect(status).toBe(200);
   const recorded = recordedSwaps.baseUsdcGasless.data;
@@ -1344,13 +1364,13 @@ it("opens a Layerswap swap of the exact price from the first USDC network the EV
   });
 });
 
-it("pays from ETH at Layerswap's listed price, rounded up to the token's precision, when the wallet holds too little USDC", async () => {
+it("pays from ETH at Layerswap's listed price, rounded up to the token's precision", async () => {
   const layerswap = layerswapAnswering({
     swap: recordedSwaps.arbitrumEth,
     balances: { "ARBITRUM_MAINNET:USDC": 400_000n, "ARBITRUM_MAINNET:ETH": 705_290_000_000_000n + ETH_DEPOSIT_FEE_WEI },
   });
   const { quote } = await harness({ layerswap: layerswap.fetchImpl });
-  const [status, body] = await quote(EVM_QUOTE);
+  const [status, body] = await quote(paying(EVM_QUOTE, "ARBITRUM_MAINNET", "ETH"));
 
   expect(status).toBe(200);
   expect(body.quote).toMatchObject({ source: { network: "ARBITRUM_MAINNET", token: "ETH" }, receiveUnits: "930676" });
@@ -1366,7 +1386,7 @@ it("pays from SOL for a Solana wallet holding no USDC, its price lasting as long
   const recorded = recordedSwaps.solanaSol;
   const layerswap = layerswapAnswering({ swap: recorded, balances: { "SOLANA_MAINNET:SOL": 20_000_000n } });
   const { quote } = await harness({ layerswap: layerswap.fetchImpl });
-  const [status, body] = await quote(SOL_QUOTE);
+  const [status, body] = await quote(paying(SOL_QUOTE, "SOLANA_MAINNET", "SOL"));
 
   expect(status).toBe(200);
   expect(body.quote).toMatchObject({
@@ -1385,13 +1405,13 @@ it("pays from SOL for a Solana wallet holding no USDC, its price lasting as long
   });
 });
 
-it("tells a wallet holding too little of every token so, opening no swap and keeping no quote", async () => {
+it("tells a wallet holding too little of the chosen token so, opening no swap and keeping no quote", async () => {
   const layerswap = layerswapAnswering({
     swap: recordedSwaps.baseUsdcGasless,
     balances: { "BASE_MAINNET:USDC": 999_999n, "ETHEREUM_MAINNET:ETH": 705_289_999_999_999n },
   });
   const { world, quote } = await harness({ layerswap: layerswap.fetchImpl });
-  expect(await quote(EVM_QUOTE)).toEqual([409, { error: "wallet_short" }]);
+  expect(await quote(paying(EVM_QUOTE, "BASE_MAINNET", "USDC"))).toEqual([409, { error: "wallet_short" }]);
   expect(layerswap.swapCalls()).toEqual([]);
   expect(await world.db.prepare(`SELECT count(*) AS "n" FROM "external_payment_quotes"`).first("n")).toBe(0);
 });
@@ -1401,26 +1421,23 @@ it("counts a deposit's network fee: ETH or SOL that covers only the price, or So
     swap: recordedSwaps.baseUsdcGasless,
     balances: { "ARBITRUM_MAINNET:ETH": 705_290_000_000_000n + ETH_DEPOSIT_FEE_WEI - 1n },
   });
-  expect(await (await harness({ layerswap: evm.fetchImpl })).quote(EVM_QUOTE)).toEqual([
-    409,
-    { error: "wallet_short" },
-  ]);
+  expect(
+    await (await harness({ layerswap: evm.fetchImpl })).quote(paying(EVM_QUOTE, "ARBITRUM_MAINNET", "ETH")),
+  ).toEqual([409, { error: "wallet_short" }]);
   const solOnly = layerswapAnswering({
     swap: recordedSwaps.solanaSol,
     balances: { "SOLANA_MAINNET:SOL": 16_963_593n + 999_999n },
   });
-  expect(await (await harness({ layerswap: solOnly.fetchImpl })).quote(SOL_QUOTE)).toEqual([
-    409,
-    { error: "wallet_short" },
-  ]);
+  expect(
+    await (await harness({ layerswap: solOnly.fetchImpl })).quote(paying(SOL_QUOTE, "SOLANA_MAINNET", "SOL")),
+  ).toEqual([409, { error: "wallet_short" }]);
   const usdcWithoutSol = layerswapAnswering({
     swap: recordedSwaps.solanaSol,
     balances: { "SOLANA_MAINNET:USDC": 5_000_000n, "SOLANA_MAINNET:SOL": 999_999n },
   });
-  expect(await (await harness({ layerswap: usdcWithoutSol.fetchImpl })).quote(SOL_QUOTE)).toEqual([
-    409,
-    { error: "wallet_short" },
-  ]);
+  expect(
+    await (await harness({ layerswap: usdcWithoutSol.fetchImpl })).quote(paying(SOL_QUOTE, "SOLANA_MAINNET", "USDC")),
+  ).toEqual([409, { error: "wallet_short" }]);
   expect([...evm.swapCalls(), ...solOnly.swapCalls(), ...usdcWithoutSol.swapCalls()]).toEqual([]);
 });
 
@@ -1435,7 +1452,7 @@ it("takes a token Layerswap cannot deposit gaslessly only when the wallet also h
       balances: { "ETHEREUM_MAINNET:USDC": 5_000_000n, "ETHEREUM_MAINNET:ETH": eth },
     });
     const { quote } = await harness({ layerswap: layerswap.fetchImpl });
-    return { answer: await quote(EVM_QUOTE), swaps: layerswap.swapCalls() };
+    return { answer: await quote(paying(EVM_QUOTE, "ETHEREUM_MAINNET", "USDC")), swaps: layerswap.swapCalls() };
   };
 
   const short = await quoteWith(ETH_DEPOSIT_FEE_WEI - 1n);
@@ -1452,7 +1469,7 @@ it("takes a token Layerswap cannot deposit gaslessly only when the wallet also h
   });
 });
 
-it("answers unavailable, not short, when no source covers the price and a balance could not be read", async () => {
+it("answers unavailable, not short, when the chosen source's balance could not be read", async () => {
   for (const downNetworks of [recordedNetworks.data.map(({ name }) => name), ["BASE_MAINNET"]]) {
     const layerswap = layerswapAnswering({
       swap: recordedSwaps.baseUsdcGasless,
@@ -1460,7 +1477,7 @@ it("answers unavailable, not short, when no source covers the price and a balanc
       balances: { "BASE_MAINNET:USDC": 5_000_000n },
     });
     const { quote } = await harness({ layerswap: layerswap.fetchImpl });
-    expect(await quote(EVM_QUOTE)).toEqual([503, { error: "layerswap_unavailable" }]);
+    expect(await quote(paying(EVM_QUOTE, "BASE_MAINNET", "USDC"))).toEqual([503, { error: "layerswap_unavailable" }]);
     expect(layerswap.swapCalls()).toEqual([]);
   }
 });
@@ -1471,18 +1488,88 @@ it("names a route Layerswap refuses and keeps no quote", async () => {
     balances: { "SOLANA_MAINNET:USDC": 1_000_000n, "SOLANA_MAINNET:SOL": 1_000_000n },
   });
   const { world, quote } = await harness({ layerswap: layerswap.fetchImpl });
-  expect(await quote(SOL_QUOTE)).toEqual([422, { error: "route_refused", code: "ROUTE_NOT_FOUND_ERROR" }]);
+  expect(await quote(paying(SOL_QUOTE, "SOLANA_MAINNET", "USDC"))).toEqual([
+    422,
+    { error: "route_refused", code: "ROUTE_NOT_FOUND_ERROR" },
+  ]);
   expect(await world.db.prepare(`SELECT count(*) AS "n" FROM "external_payment_quotes"`).first("n")).toBe(0);
 });
 
-it("asks Layerswap nothing for a wallet family we do not offer, an address of another family, or a rail with no key", async () => {
+it("asks Layerswap nothing for a wallet family we do not offer, an address of another family, a source of another family, no source, or a rail with no key", async () => {
   const layerswap = layerswapAnswering({ swap: recordedSwaps.baseUsdcGasless });
   const { quote } = await harness({ layerswap: layerswap.fetchImpl });
-  expect(await quote({ ...EVM_QUOTE, family: "bitcoin" })).toEqual([400, { error: "unsupported_token" }]);
-  expect(await quote({ ...EVM_QUOTE, family: "solana" })).toEqual([400, { error: "invalid_source_address" }]);
+  const baseUsdc = paying(EVM_QUOTE, "BASE_MAINNET", "USDC");
+  expect(await quote({ ...baseUsdc, family: "bitcoin" })).toEqual([400, { error: "unsupported_token" }]);
+  expect(await quote({ ...baseUsdc, family: "solana" })).toEqual([400, { error: "invalid_source_address" }]);
+  expect(await quote(paying(EVM_QUOTE, "SOLANA_MAINNET", "USDC"))).toEqual([400, { error: "unsupported_token" }]);
+  expect(await quote(EVM_QUOTE)).toEqual([400, { error: "unsupported_token" }]);
   expect(layerswap.calls).toEqual([]);
   const keyless = await harness();
-  expect(await keyless.quote(EVM_QUOTE)).toEqual([503, { error: "rail_disabled" }]);
+  expect(await keyless.quote(baseUsdc)).toEqual([503, { error: "rail_disabled" }]);
+});
+
+it("lists every token the wallet holds enough of to pay, with its balance, in the order sources are offered, LORDS paid straight on Ethereum last", async () => {
+  const layerswap = layerswapAnswering({
+    swap: recordedSwaps.baseUsdcGasless,
+    balances: {
+      "BASE_MAINNET:USDC": 12_400_000n,
+      "ARBITRUM_MAINNET:USDC": 999_999n,
+      "POLYGON_MAINNET:USDC": 3_150_000n,
+      "DIRECT_ETHEREUM:LORDS": 60n * WEI_PER_LORDS,
+      "DIRECT_ETHEREUM:ETH": ETH_DEPOSIT_FEE_WEI,
+    },
+  });
+  const { sources } = await harness({ layerswap: layerswap.fetchImpl });
+
+  expect(await sources(EVM_QUOTE)).toEqual([
+    200,
+    {
+      sources: [
+        { rail: "layerswap", network: "BASE_MAINNET", token: "USDC", held: "12400000", decimals: 6, gasless: true },
+        { rail: "layerswap", network: "POLYGON_MAINNET", token: "USDC", held: "3150000", decimals: 6, gasless: true },
+        {
+          rail: "evm",
+          key: "lords",
+          network: "ETHEREUM_MAINNET",
+          token: "LORDS",
+          held: (60n * WEI_PER_LORDS).toString(),
+          decimals: 18,
+          gasless: false,
+        },
+      ],
+    },
+  ]);
+  expect(layerswap.swapCalls()).toEqual([]);
+});
+
+it("leaves out LORDS the wallet cannot send for want of ETH for the fee, and offers a Solana wallet no LORDS", async () => {
+  const layerswap = layerswapAnswering({
+    swap: recordedSwaps.solanaSol,
+    balances: {
+      "DIRECT_ETHEREUM:LORDS": 60n * WEI_PER_LORDS,
+      "DIRECT_ETHEREUM:ETH": ETH_DEPOSIT_FEE_WEI - 1n,
+      "SOLANA_MAINNET:SOL": 20_000_000n,
+    },
+  });
+  const { sources } = await harness({ layerswap: layerswap.fetchImpl });
+
+  expect(await sources(EVM_QUOTE)).toEqual([200, { sources: [] }]);
+  expect(await sources(SOL_QUOTE)).toEqual([
+    200,
+    {
+      sources: [
+        { rail: "layerswap", network: "SOLANA_MAINNET", token: "SOL", held: "20000000", decimals: 9, gasless: false },
+      ],
+    },
+  ]);
+});
+
+it("answers unread, not empty, when nothing covers the price and a balance could not be read", async () => {
+  const layerswap = layerswapAnswering({ swap: recordedSwaps.solanaSol, downNetworks: ["SOLANA_MAINNET"] });
+  const { sources } = await harness({ layerswap: layerswap.fetchImpl });
+  expect(await sources(SOL_QUOTE)).toEqual([503, { error: "wallet_unread" }]);
+  const keyless = await harness();
+  expect(await keyless.sources(EVM_QUOTE)).toEqual([503, { error: "rail_disabled" }]);
 });
 
 const DEPOSIT_SIGNATURE = `0x${"5c".repeat(65)}`;
@@ -1594,6 +1681,7 @@ const swapHarness = async () => {
       rail: "layerswap",
       family: "evm",
       sourceAddress: EVM_WALLET,
+      source: { network: "BASE_MAINNET", token: "USDC" },
     });
     return (body.quote as { id: string }).id;
   };
@@ -1718,6 +1806,7 @@ it("lists a Layerswap payment that owes a refund on its source network, and reco
     rail: "layerswap",
     family: "evm",
     sourceAddress: EVM_WALLET,
+    source: { network: "BASE_MAINNET", token: "USDC" },
   });
   const quoteId = (body.quote as { id: string }).id;
   world.readEntitlements = async () => ({ sealHeld: true, claimedPacks: new Set() });

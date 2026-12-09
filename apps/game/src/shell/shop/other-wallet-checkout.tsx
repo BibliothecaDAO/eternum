@@ -6,11 +6,11 @@ import { words } from "@/ui/design-system/kit/words";
 import { EvmPayment } from "./evm-checkout";
 import { cancelCheckoutLabel, otherWalletChainsOf, type ShopGameRef } from "./fragment-payment";
 import type { DirectPurchaseTarget } from "./fragments-route";
-import { LayerswapPayment, layerswapFamilyOf } from "./layerswap-checkout";
 import { useCheckoutStage, type PaymentInFlight } from "./payment-in-flight";
 import { PaymentMethodMarks } from "./payment-method-marks";
 import { PrivyWallets, useOtherWallet, type OtherWalletChains } from "./privy-wallet";
 import { SolanaPayment } from "./solana-checkout";
+import { WalletPayCheckout, walletFamilyOf } from "./wallet-pay-checkout";
 
 interface OtherWalletCheckoutProps {
   readonly game: ShopGameRef;
@@ -40,10 +40,11 @@ const OtherWalletPayment = ({
 }: OtherWalletCheckoutProps & { readonly chains: OtherWalletChains }) => {
   const { wallet, connect } = useOtherWallet(chains);
   const checkout = useCheckoutStage();
-  if (wallet && methods.layerswap?.families.includes(layerswapFamilyOf(wallet))) {
+  if (wallet && methods.layerswap?.families.includes(walletFamilyOf(wallet))) {
     return (
-      <LayerswapPayment
+      <WalletPayCheckout
         {...order}
+        key={wallet.address}
         wallet={wallet}
         onChangeWallet={connect}
         checkout={checkout}

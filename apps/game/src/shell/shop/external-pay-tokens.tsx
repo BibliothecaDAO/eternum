@@ -1,16 +1,20 @@
-import type { ExternalPayTokenKey } from "@realms-world/chain";
+import { EXTERNAL_PAY_TOKENS, type ExternalPayTokenKey, type WalletPayToken } from "@realms-world/chain";
 
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { AppButton, AppChoice } from "@/ui/design-system/kit/app-elements";
 import { words } from "@/ui/design-system/kit/words";
 
-export const EXTERNAL_PAY_TOKEN_ICONS = {
-  usdc: "brand-usdc",
-  eth: "brand-eth",
-  lords: "lords",
-  sol: "brand-sol",
-} as const satisfies Record<ExternalPayTokenKey, IconMeaning>;
+export const PAY_TOKEN_MARKS = {
+  USDC: "brand-usdc",
+  USDT: "brand-usdt",
+  ETH: "brand-eth",
+  SOL: "brand-sol",
+  LORDS: "lords",
+} as const satisfies Record<WalletPayToken, IconMeaning>;
+
+export const externalPayTokenIcon = (key: ExternalPayTokenKey): IconMeaning =>
+  PAY_TOKEN_MARKS[EXTERNAL_PAY_TOKENS[key].symbol];
 
 export const PayTokenPicker = <T extends { readonly key: string; readonly symbol: string }>({
   tokens,
@@ -61,12 +65,12 @@ export const PayingFrom = ({
   disabled: boolean;
   onChange: () => void;
 }) => (
-  <div className="flex items-center justify-between gap-2" data-paying-from>
+  <div className="flex flex-wrap items-center justify-between gap-2" data-paying-from>
     <span className="text-app-label text-app-muted">
-      {words.fragmentsPage.payingFrom(wallet, shortAddress(address))}
+      {words.fragmentsPage.walletPay.wallet(wallet, shortAddress(address))}
     </span>
-    <AppButton kind="quiet" disabled={disabled} onClick={onChange}>
-      {words.fragmentsPage.changeWallet}
+    <AppButton kind="secondary" disabled={disabled} onClick={onChange}>
+      {words.fragmentsPage.walletPay.switchWallet}
     </AppButton>
   </div>
 );

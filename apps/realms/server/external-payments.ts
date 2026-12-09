@@ -1,5 +1,9 @@
 import {
   assertAllowedEvmPaymentChain,
+  directRailTokensOf,
+  EVM_NATIVE_TOKEN,
+  EVM_PAYMENT_NETWORKS,
+  EXTERNAL_PAY_TOKENS,
   evmPaymentRail,
   solanaPaymentRail,
   type AllowedEvmPaymentChainId,
@@ -7,6 +11,8 @@ import {
   type ExternalPayToken,
   type ExternalPayTokenKey,
   type SolanaPaymentRail,
+  type WalletPayNetwork,
+  type WalletPayToken,
 } from "@realms-world/chain";
 
 import type { IdentityAuth } from "./auth";
@@ -55,7 +61,14 @@ import {
 } from "./shop-quote";
 import { giftCodeMinterOf, type BoughtGift } from "./seal-codes";
 import { claimUnreported, openQuotesOf, type UnreportedRail } from "./unreported-payments";
-import { authorizeShop, namedGame, shopEntitlementsOf, type ReadShopEntitlements, type ShopAccess } from "./shop-game";
+import {
+  authorizeShop,
+  namedGame,
+  shopEntitlementsOf,
+  type NamedGame,
+  type ReadShopEntitlements,
+  type ShopAccess,
+} from "./shop-game";
 import {
   deliverDirectShopFulfillments,
   parseDirectTargetBody,
@@ -77,11 +90,15 @@ import {
 import { signedInRealmsId } from "./session";
 import { purchaseRefusal } from "./shop-admission";
 import { recordExternalPurchase } from "./external-purchases";
+import { heldIfCovers, type SourceRead } from "./layerswap";
 import {
   handleLayerswapQuote,
   handleLayerswapQuoteStatus,
+  readWalletSources,
   settleLayerswapPayments,
+  sourceWalletOf,
   type LayerswapWorld,
+  type SourceWallet,
 } from "./layerswap-payments";
 import { readPaymentReceipt } from "./l2";
 
@@ -267,11 +284,18 @@ const externalReceiptId = (rail: ExternalRail, networkChainId: number | null, tx
   return `sol:${txHash}`;
 };
 
-export async function handleExternalQuote(
+interface AdmittedPurchase {
+  owner: string;
+  game: NamedGame;
+  purchase: ResolvedDirectPurchase;
+  body: QuoteBody;
+}
+
+async function admitPurchase(
   request: Request,
   auth: IdentityAuth,
   world: ExternalPaymentWorld,
-): Promise<Response> {
+): Promise<AdmittedPurchase | Response> {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   if (!world.access) return json({ error: "shop_unavailable" }, 503);
   const body = await readQuoteBody(request);
@@ -283,8 +307,18 @@ export async function handleExternalQuote(
   if ("error" in parsed) return json({ error: parsed.error }, 400);
   const refusal = await purchaseRefusal(world, seat.owner, game!, parsed);
   if (refusal) return refusal;
-  if (body.rail === "layerswap")
-    return handleLayerswapQuote(world, { owner: seat.owner, game: game!, purchase: parsed }, body.raw);
+  return { owner: seat.owner, game: game!, purchase: parsed, body };
+}
+
+export async function handleExternalQuote(
+  request: Request,
+  auth: IdentityAuth,
+  world: ExternalPaymentWorld,
+): Promise<Response> {
+  const admitted = await admitPurchase(request, auth, world);
+  if (admitted instanceof Response) return admitted;
+  const { owner, game, purchase: parsed, body } = admitted;
+  if (body.rail === "layerswap") return handleLayerswapQuote(world, { owner, game, purchase: parsed }, body.raw);
   const config = body.rail === "evm" ? world.evm : world.solana;
   if (!config) return json({ error: "rail_disabled" }, 503);
   const token = payTokenOf(config, body.token);
@@ -304,8 +338,8 @@ export async function handleExternalQuote(
   if (current === null) return json({ error: "price_unavailable" }, 503);
   return json(
     await quoteExternalPurchase(world, {
-      owner: seat.owner,
-      game: game!,
+      owner,
+      game,
       purchase: parsed,
       rail: body.rail,
       config,
@@ -314,6 +348,95 @@ export async function handleExternalQuote(
       recentBlockhash,
     }),
   );
+}
+
+export type WalletSourceOffer = {
+  network: WalletPayNetwork;
+  token: WalletPayToken;
+  held: string;
+  decimals: number;
+  gasless: boolean;
+} & ({ rail: "layerswap" } | { rail: "evm"; key: ExternalPayTokenKey });
+
+type DirectRead = Extract<WalletSourceOffer, { rail: "evm" }> | null | "unread";
+
+export async function handleWalletSources(
+  request: Request,
+  auth: IdentityAuth,
+  world: ExternalPaymentWorld,
+): Promise<Response> {
+  const admitted = await admitPurchase(request, auth, world);
+  if (admitted instanceof Response) return admitted;
+  if (!world.layerswap) return json({ error: "rail_disabled" }, 503);
+  const wallet = sourceWalletOf(admitted.body.raw);
+  if (wallet instanceof Response) return wallet;
+  const cents = admitted.purchase.cents;
+  const [bridged, direct] = await Promise.all([
+    readWalletSources(world.layerswap, wallet, cents).catch((error: unknown) => {
+      console.error("[shop] layerswap networks could not be read", error);
+      return ["unread" as const];
+    }),
+    readDirectEvmSources(world, wallet, cents),
+  ]);
+  const reads = [...bridged.map(layerswapOfferOf), ...direct];
+  const sources = reads.filter((read): read is WalletSourceOffer => read !== null && read !== "unread");
+  if (sources.length === 0 && reads.includes("unread")) return json({ error: "wallet_unread" }, 503);
+  return json({ sources });
+}
+
+const layerswapOfferOf = (read: SourceRead): WalletSourceOffer | null | "unread" =>
+  read === null || read === "unread"
+    ? read
+    : {
+        rail: "layerswap",
+        network: read.source.network,
+        token: read.source.token,
+        held: read.held.toString(),
+        decimals: read.decimals,
+        gasless: read.gasless,
+      };
+
+const readDirectEvmSources = (
+  world: ExternalPaymentWorld,
+  wallet: SourceWallet,
+  cents: number,
+): Promise<DirectRead[]> => {
+  const rail = world.evm;
+  if (!rail || wallet.family !== "evm") return Promise.resolve([]);
+  const tokens = directRailTokensOf("evm", rail.tokens, true);
+  return Promise.all(tokens.map((token) => readDirectEvmSource(world, rail, token, wallet.sourceAddress, cents)));
+};
+
+async function readDirectEvmSource(
+  world: ExternalPaymentWorld,
+  rail: EvmPaymentRail & { rpcUrl: string },
+  token: ExternalPayToken,
+  address: string,
+  cents: number,
+): Promise<DirectRead> {
+  const coin = {
+    family: "evm" as const,
+    nodeUrl: rail.rpcUrl,
+    contract: token.address === EVM_NATIVE_TOKEN ? null : token.address,
+    gasless: false,
+  };
+  try {
+    const units = await unitsReaderOf(world, token.key)(cents);
+    const held = await heldIfCovers(coin, address, units, world.layerswap?.fetch ?? fetch);
+    if (held === null) return null;
+    return {
+      rail: "evm",
+      key: token.key,
+      network: EVM_PAYMENT_NETWORKS[rail.chainId],
+      token: EXTERNAL_PAY_TOKENS[token.key].symbol,
+      held: held.toString(),
+      decimals: token.decimals,
+      gasless: false,
+    };
+  } catch (error) {
+    console.warn("[shop] a direct wallet balance could not be read", token.symbol, error);
+    return "unread";
+  }
 }
 
 const isRailEvmChain = (networkChainId: number | undefined, rail: EvmPaymentRail) => {
@@ -875,14 +998,16 @@ const isOverdue = (world: ExternalPaymentWorld, quote: ExternalQuoteRow) =>
 const normalizeHashForRail = (rail: ExternalRail, txHash: unknown): string | null =>
   rail === "evm" ? normalizeEvmTxHash(txHash) : normalizeSolanaSignature(txHash);
 
-async function readQuoteBody(request: Request): Promise<{
+interface QuoteBody {
   chain: unknown;
   game: unknown;
   raw: Record<string, unknown>;
   rail: ExternalRail | "layerswap";
   token: unknown;
   networkChainId?: number | undefined;
-} | null> {
+}
+
+async function readQuoteBody(request: Request): Promise<QuoteBody | null> {
   try {
     const body = JSON.parse(await readBody(request, PAYMENT_BODY_BYTES)) as Record<string, unknown>;
     if (body.rail !== "evm" && body.rail !== "solana" && body.rail !== "layerswap") return null;

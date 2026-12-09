@@ -1,3 +1,6 @@
+import type { ExternalPayTokenKey } from "./tokens";
+import { EXTERNAL_PAY_TOKENS } from "./tokens";
+
 export type LayerswapWalletFamily = "evm" | "solana";
 
 export interface LayerswapSource {
@@ -24,6 +27,28 @@ export const LAYERSWAP_SOURCES = [
   { network: "SOLANA_MAINNET", token: "SOL", family: "solana" },
 ] as const satisfies readonly LayerswapSource[];
 
+export type LayerswapRoute = (typeof LAYERSWAP_SOURCES)[number];
+
+export type LayerswapNetwork = LayerswapRoute["network"];
+
+export type WalletPayNetwork = LayerswapNetwork | "ETHEREUM_SEPOLIA";
+
+export const WALLET_PAY_NETWORKS: readonly WalletPayNetwork[] = [
+  ...new Set(LAYERSWAP_SOURCES.map((source) => source.network)),
+  "ETHEREUM_SEPOLIA",
+];
+
+export type WalletPayToken =
+  | LayerswapRoute["token"]
+  | (typeof EXTERNAL_PAY_TOKENS)[ExternalPayTokenKey]["symbol"];
+
+export const WALLET_PAY_TOKENS: readonly WalletPayToken[] = [
+  ...new Set<WalletPayToken>([
+    ...LAYERSWAP_SOURCES.map((source) => source.token),
+    ...Object.values(EXTERNAL_PAY_TOKENS).map((token) => token.symbol),
+  ]),
+];
+
 export const LAYERSWAP_WALLET_FAMILIES = [
   "evm",
   "solana",
@@ -36,7 +61,7 @@ export const LAYERSWAP_DESTINATION = {
 
 export const layerswapSourcesOf = (
   family: LayerswapWalletFamily,
-): readonly LayerswapSource[] =>
+): readonly LayerswapRoute[] =>
   LAYERSWAP_SOURCES.filter((source) => source.family === family);
 
 export const isLayerswapWalletFamily = (

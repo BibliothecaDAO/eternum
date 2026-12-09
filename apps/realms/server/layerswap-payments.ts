@@ -2,8 +2,10 @@ import {
   isRevertedPayment,
   isSettledPayment,
   isLayerswapWalletFamily,
+  layerswapSourcesOf,
   MAINNET_TOKENS,
   tokenPaidBy,
+  type LayerswapRoute,
   type LayerswapWalletFamily,
   type PaymentReceipt,
 } from "@realms-world/chain";
@@ -23,11 +25,13 @@ import {
   authorizeLayerswapDeposit,
   createLayerswapSwap,
   LayerswapRefusal,
-  pickLayerswapSource,
+  readLayerswapSources,
   readLayerswapSwap,
   type LayerswapRail,
   type LayerswapSwap,
+  type PayingWallet,
   type SourceChoice,
+  type SourceRead,
 } from "./layerswap";
 import { keepRefusedPayment } from "./refused-payments";
 import { signedInRealmsId } from "./session";
@@ -93,9 +97,13 @@ export interface LayerswapBuyer {
   purchase: ResolvedDirectPurchase;
 }
 
-interface LayerswapQuoteRequest extends LayerswapBuyer {
+export interface SourceWallet {
   family: LayerswapWalletFamily;
   sourceAddress: string;
+}
+
+interface LayerswapQuoteRequest extends LayerswapBuyer, SourceWallet {
+  source: LayerswapRoute;
 }
 
 type ChosenSwap = LayerswapQuoteRequest & SourceChoice;
@@ -110,19 +118,47 @@ const QUOTE_SECONDS_OF = {
   solana: SOLANA_BLOCKHASH_SECONDS,
 } as const satisfies Record<LayerswapWalletFamily, number>;
 
+export function sourceWalletOf(body: Record<string, unknown>): SourceWallet | Response {
+  const family = body.family;
+  if (!isLayerswapWalletFamily(family)) return json({ error: "unsupported_token" }, 400);
+  const sourceAddress = body.sourceAddress;
+  if (typeof sourceAddress !== "string" || !SOURCE_ADDRESS_PATTERNS[family].test(sourceAddress))
+    return json({ error: "invalid_source_address" }, 400);
+  return { family, sourceAddress };
+}
+
+export async function readWalletSources(
+  rail: ConfiguredRail,
+  wallet: SourceWallet,
+  cents: number,
+): Promise<SourceRead[]> {
+  return readLayerswapSources(rail, payingWalletOf(wallet, cents), layerswapSourcesOf(wallet.family), rail.fetch);
+}
+
 export async function handleLayerswapQuote(
   world: LayerswapWorld,
   buyer: LayerswapBuyer,
   body: Record<string, unknown>,
 ): Promise<Response> {
   if (!world.layerswap) return json({ error: "rail_disabled" }, 503);
-  const family = body.family;
-  if (!isLayerswapWalletFamily(family)) return json({ error: "unsupported_token" }, 400);
-  const sourceAddress = body.sourceAddress;
-  if (typeof sourceAddress !== "string" || !SOURCE_ADDRESS_PATTERNS[family].test(sourceAddress))
-    return json({ error: "invalid_source_address" }, 400);
-  return quoteLayerswapPurchase(world, world.layerswap, { ...buyer, family, sourceAddress });
+  const wallet = sourceWalletOf(body);
+  if (wallet instanceof Response) return wallet;
+  const source = layerswapSourceOf(wallet.family, body.source);
+  if (!source) return json({ error: "unsupported_token" }, 400);
+  return quoteLayerswapPurchase(world, world.layerswap, { ...buyer, ...wallet, source });
 }
+
+const payingWalletOf = (wallet: SourceWallet, cents: number): PayingWallet => ({
+  family: wallet.family,
+  address: wallet.sourceAddress,
+  cents,
+});
+
+const layerswapSourceOf = (family: LayerswapWalletFamily, asked: unknown): LayerswapRoute | null => {
+  if (typeof asked !== "object" || asked === null) return null;
+  const { network, token } = asked as Record<string, unknown>;
+  return layerswapSourcesOf(family).find((source) => source.network === network && source.token === token) ?? null;
+};
 
 async function quoteLayerswapPurchase(
   world: LayerswapWorld,
@@ -151,14 +187,14 @@ async function quoteLayerswapPurchase(
 }
 
 async function chooseSource(rail: ConfiguredRail, asked: LayerswapQuoteRequest): Promise<ChosenSwap | Response> {
-  const wallet = { family: asked.family, address: asked.sourceAddress, cents: asked.purchase.cents };
-  const pick = await pickLayerswapSource(rail, wallet, rail.fetch).catch((error: unknown) => {
+  const wallet = payingWalletOf(asked, asked.purchase.cents);
+  const [read] = await readLayerswapSources(rail, wallet, [asked.source], rail.fetch).catch((error: unknown) => {
     console.error("[shop] layerswap networks could not be read", error);
-    return { unread: true } as const;
+    return ["unread" as const];
   });
-  if ("picked" in pick) return { ...asked, ...pick.picked };
-  if ("short" in pick) return json({ error: "wallet_short" }, 409);
-  return json({ error: "layerswap_unavailable" }, 503);
+  if (read === "unread" || read === undefined) return json({ error: "layerswap_unavailable" }, 503);
+  if (read === null) return json({ error: "wallet_short" }, 409);
+  return { ...asked, source: read.source, amount: read.amount, gasless: read.gasless };
 }
 
 async function openSwap(rail: ConfiguredRail, chosen: ChosenSwap): Promise<LayerswapSwap | Response> {
