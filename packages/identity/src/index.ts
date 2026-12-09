@@ -7,6 +7,7 @@ export * from "./first-touch";
 export * from "./gift-lines";
 export * from "./holdings";
 export * from "./operator";
+export * from "./partners";
 export * from "./profiles";
 export * from "./revenue";
 export * from "./season-thanks";
