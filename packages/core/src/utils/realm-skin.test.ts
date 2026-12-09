@@ -8,6 +8,7 @@ import {
   devconHoldingOf,
   equippedRealmSkin,
   holdsRealmSkin,
+  holdsStarknetWalletGrant,
   realmAspect,
   realmOrderAspect,
   REALM_SKIN_FAMILIES,
@@ -16,6 +17,7 @@ import {
   showsWonder,
   wornRealmSkinFamily,
 } from "./realm-skin";
+import { starknetWalletCreditId } from "./starknet-wallet-grant";
 
 const {
   DEFAULT_REALM_SKIN,
@@ -24,6 +26,7 @@ const {
   WONDER_REALM_SKIN,
   DEVCON_REALM_SKIN,
   GOLDEN_DEVCON_REALM_SKIN,
+  STARKNET_REALM_SKIN,
 } = REALM_SKIN_FAMILIES;
 
 const realm = (hasWonder: boolean, order = 1, owner = 99n) =>
@@ -65,20 +68,24 @@ describe("the families a realm holds, as the chain decides them", () => {
       .trim()
       .split(/\s+/)
       .map(Number);
-    expect(fields).toHaveLength(3584);
+    expect(fields).toHaveLength(9216);
     while (fields.length) {
-      const [seal, aspect, wonder, devcon, goldenDevcon, devUnlocked, family, held] = fields.splice(0, 8) as number[];
+      const [seal, aspect, wonder, devcon, goldenDevcon, starknet, devUnlocked, family, held] = fields.splice(
+        0,
+        9,
+      ) as number[];
       const state = {
         sealHeld: seal === 1,
         aspect: aspect!,
         hasWonder: wonder === 1,
         devconHeld: devcon === 1,
         goldenDevconHeld: goldenDevcon === 1,
+        starknetHeld: starknet === 1,
         devUnlocked: devUnlocked === 1,
       };
       expect(
         holdsRealmSkin(state, family!),
-        `${seal} ${aspect} ${wonder} ${devcon} ${goldenDevcon} ${devUnlocked} ${family}`,
+        `${seal} ${aspect} ${wonder} ${devcon} ${goldenDevcon} ${starknet} ${devUnlocked} ${family}`,
       ).toBe(held === 1);
     }
   });
@@ -102,6 +109,34 @@ describe("the families a realm holds, as the chain decides them", () => {
     expect(devconHoldingOf(99n)).toEqual({ devconHeld: false, goldenDevconHeld: false });
     expect(devconHoldingOf(null)).toEqual({ devconHeld: false, goldenDevconHeld: false });
     expect(devconHoldingOf("")).toEqual({ devconHeld: false, goldenDevconHeld: false });
+  });
+});
+
+describe("the Proof Dome, held through the Starknet wallet credit", () => {
+  const creditedStore = (credited: bigint, owner: bigint, family = DEFAULT_REALM_SKIN) => ({
+    get: (model: string, key: { game_id: number; entity_id?: bigint; id?: bigint }) => {
+      if (model === "FragmentCredit" && key.game_id === 1 && key.id === starknetWalletCreditId(owner)) {
+        return { game_id: 1, id: key.id, account: credited, amount: 100n };
+      }
+      if (model === "RealmSkin" && key.game_id === 1 && key.entity_id === 7n) return { family };
+      return undefined;
+    },
+  });
+
+  it("is held by the account its credit names and by no other", () => {
+    expect(holdsStarknetWalletGrant(creditedStore(99n, 99n) as never, 1, 99n)).toBe(true);
+    expect(holdsStarknetWalletGrant(creditedStore(98n, 99n) as never, 1, 99n)).toBe(false);
+    expect(holdsStarknetWalletGrant(creditedStore(99n, 99n) as never, 1, 98n)).toBe(false);
+    expect(holdsStarknetWalletGrant(creditedStore(99n, 99n) as never, 2, 99n)).toBe(false);
+  });
+
+  it("is worn by a credited realm that equips it, and falls back to the base skin without the credit", () => {
+    expect(realmWornSkinFamily(creditedStore(99n, 99n, STARKNET_REALM_SKIN) as never, realm(false))).toBe(
+      STARKNET_REALM_SKIN,
+    );
+    expect(realmWornSkinFamily(creditedStore(98n, 99n, STARKNET_REALM_SKIN) as never, realm(false))).toBe(
+      BASE_REALM_SKIN,
+    );
   });
 });
 

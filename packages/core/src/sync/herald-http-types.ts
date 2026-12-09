@@ -89,6 +89,7 @@ export interface HeraldPlayerGameState {
   fragments: number | null;
   fragment_spends?: FragmentSpendCommand[];
   ancient_seal: boolean;
+  starknet_skin?: boolean;
   welcome_pack?: boolean;
 }
 

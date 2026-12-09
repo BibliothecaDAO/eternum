@@ -54,6 +54,10 @@
       "types": "./dist/account/device-signer.d.ts",
       "import": "./dist/account/device-signer.js"
     },
+    "./starknet-wallet-grant": {
+      "types": "./dist/utils/starknet-wallet-grant.d.ts",
+      "import": "./dist/utils/starknet-wallet-grant.js"
+    },
     "./realms-account": {
       "types": "./dist/account/realms-account.d.ts",
       "import": "./dist/account/realms-account.js"
