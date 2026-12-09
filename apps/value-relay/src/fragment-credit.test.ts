@@ -1,5 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { CairoCustomEnum, CallData, hash } from "starknet";
+import { starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
 import { gamesAbi } from "../../../packages/value-ledger/test-support/abi";
 import { creditFriendFragments, creditFriendPack, grantDirectSeal, grantStarknetWallet } from "./fragment-credit";
 
@@ -50,7 +51,7 @@ it("credits a Starknet wallet's 100 Fragments under the id the contract reads th
   admin.mockReset();
   admin.mockImplementation(async (method: string, args: never) => void new CallData(gamesAbi).compile(method, args));
   const grant = { chainId: "0x1", gameId: 7, realmsId: "0x2" };
-  const id = BigInt(hash.computePoseidonHashOnElements([6, "0x123"])).toString();
+  const id = starknetWalletCredit(0x123n).id.toString();
   expect(await grantStarknetWallet(target("0x123"), grant)).toEqual({ id, account: "0x123", amount: 100 });
   await grantStarknetWallet(target("0x123"), grant);
   const sent = { game_id: 7, credit: { id, account: "0x123", amount: 100 } };

@@ -1,4 +1,5 @@
 use snforge_std::EventSpyTrait;
+use snforge_std::fs::{FileTrait, read_txt};
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use crate::army_relics::RelicKind;
 use crate::fragments::{
@@ -740,4 +741,18 @@ fn buy_gift_seal_records_monotonic_persistent_rows_and_emits_story_even_when_hol
             .span(),
     );
     assert_eq!(stories, 2);
+}
+
+#[test]
+fn starknet_wallet_credit_ids_match_the_client_vectors() {
+    let values = read_txt(@FileTrait::new("../fixtures/starknet-wallet-credits.txt"));
+    assert_eq!(values.len(), 9);
+    let mut values = values.span();
+    let skin: u8 = (*values.pop_front().unwrap()).try_into().unwrap();
+    assert_eq!(skin, crate::logic::fragments::STARKNET_WALLET_REALM_SKIN);
+    while !values.is_empty() {
+        let account: starknet::ContractAddress = (*values.pop_front().unwrap()).try_into().unwrap();
+        let id = *values.pop_front().unwrap();
+        assert_eq!(crate::logic::fragments::starknet_wallet_credit_id(account), id);
+    }
 }
