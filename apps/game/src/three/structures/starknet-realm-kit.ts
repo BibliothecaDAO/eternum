@@ -10,10 +10,8 @@ import {
   TorusGeometry,
   Vector2,
 } from "three";
-import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { BASE_REALM_PERIMETER, POINTY_HEX_PERIMETER } from "./base-realm-kit";
 import {
-  assembleRealmKit,
   dressKitGltf,
   cutStoneBlock,
   type KitParts,
@@ -244,13 +242,7 @@ export function parseStarknetRealmKitPath(path: string): RealmLevels | null {
   return REALM_KIT_LEVELS.find((rank) => String(rank) === levelText) ?? null;
 }
 
-export function resolveStarknetRealmKit(path: string): GLTF | null {
-  const level = parseStarknetRealmKitPath(path);
-  if (level === null) return null;
-  return assembleRealmKit(starknetRealmKitBlueprint(level));
-}
-
-function starknetRealmKitBlueprint(level: RealmLevels): RealmKitBlueprint {
+export function starknetRealmKitBlueprint(level: RealmLevels): RealmKitBlueprint {
   const parts: RealmKitParts = { masonry: [], glow: [], anchors: [], smokeAnchors: [] };
   buildProofDome(parts, PROOF_DOMES[level]);
   buildBlastWall(parts, PROOF_DOMES[level].wall, PROOF_DOMES[level].portal.width + 0.06);
