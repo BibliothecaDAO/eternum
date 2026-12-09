@@ -79,6 +79,14 @@ jobs:
         with:
           sparse-checkout: .github/actions
       - uses: ./.github/actions/checkout-without-media
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+      - uses: oven-sh/setup-bun@v2
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
       # The account package pins its own toolchain: its compiler fixes the account class every player address derives from.
       - uses: software-mansion/setup-scarb@v1
         with:
@@ -88,10 +96,13 @@ jobs:
         with:
           tool-versions: contracts/l3/player-account/.tool-versions
       - uses: software-mansion/setup-universal-sierra-compiler@v1
-      - name: Build and test the player account
+      - name: Build, pin and test the player account
         working-directory: contracts/l3/player-account
         run: |
           scarb fmt --check
+          scarb build
+          bun test check-class-hash.test.ts
+          bun check-class-hash.ts
           snforge test
 
   native-deployer:

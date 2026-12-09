@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { FLOW_DRIFT, kindName, parityProblems, validationPaths } from "./flow";
+import { FLOW_DRIFT, directScarb, kindName, parityProblems, validationPaths } from "./flow";
 import { interpolate, root, runtimeMatches, runtimePin, selectedStep, validationJobs } from "./jobs";
 
 const source = readFileSync(resolve(root, "flow.toml"), "utf8");
@@ -33,6 +33,23 @@ test("refuses the old partial harness command and a narrower dependency scope", 
 test("refuses a hand-written kind below the generated marker, which --write would drop", () => {
   const appended = `${source}\n[kind.playtest-by-hand]\ncmd = "true"\n`;
   expect(parityProblems(appended, jobs, paths)).toEqual([FLOW_DRIFT]);
+});
+
+test.each([
+  "cd contracts/l2/ledger && scarb build",
+  "cd contracts/l3/player-account && snforge test",
+  "bash contracts/l3/test-native.sh --package world_tests_combat*",
+])("refuses a hand-written kind that runs Scarb outside the runners that split its cache by version: %s", (cmd) => {
+  const direct = source.replace("[land]", `[kind.by-hand]\ncmd = '${cmd}'\n\n[land]`);
+  expect(parityProblems(direct, jobs, paths)).toEqual([directScarb("by-hand")]);
+});
+
+test("accepts a hand-written kind that runs Scarb through the native gate or the CI runner", () => {
+  const routed = source.replace(
+    "[land]",
+    `[kind.through-gate]\ncmd = "bash contracts/l3/check-native.sh ledger-abi"\npaths = "contracts/l3/world-native/toolchain/snforge.py"\n\n[land]`,
+  );
+  expect(parityProblems(routed, jobs, paths)).toEqual([]);
 });
 
 test("a new workflow job cannot inherit a passing result from an existing job", () => {

@@ -4,20 +4,21 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 world=contracts/l3/world-native
 verifier=contracts/l3/vrf-verifier
-account=contracts/l3/player-account
+export SCARB_CACHE_ROOT=${SCARB_CACHE_ROOT:-${SCARB_CACHE:-$HOME/.cache/scarb}}
+
+use_scarb_of() {
+  ASDF_SCARB_VERSION=$(awk '$1 == "scarb" { print $2 }' "$1")
+  export ASDF_SCARB_VERSION SCARB_CACHE="$SCARB_CACHE_ROOT/$ASDF_SCARB_VERSION"
+}
+use_scarb_of "$world/.tool-versions"
 
 prelude() {
   python3 "$world/toolchain/snforge.py" resolve > /dev/null
   node --test contracts/l3/check-native-plan.test.mjs
   python3 -m unittest discover -s "$world/toolchain" -p test_snforge.py
-  bash contracts/l2/ledger/check.sh
-  (cd "$account" && "${LEDGER_SCARB:-scarb}" build)
-  bun test "$account/check-class-hash.test.ts"
-  bun "$account/check-class-hash.ts"
 }
 
 verify_randomness() {
-  export ASDF_SCARB_VERSION=2.17.0
   local runner
   runner=$(python3 "$world/toolchain/snforge.py" resolve)
   (cd "$verifier" && scarb build)
@@ -68,10 +69,19 @@ check_drift() {
   build_blitz
   pnpm run schema:native
   pnpm run fixtures:native
+  format_world
+  git diff --exit-code -- "$world/schema" "$world/src" "$world/storage" "$world/tests"
+}
+
+format_world() {
   (cd "$world" && scarb fmt)
   (cd "$world/tests" && scarb fmt)
   (cd "$world/tests/blitz" && scarb fmt)
-  git diff --exit-code -- "$world/schema" "$world/src" "$world/storage" "$world/tests"
+}
+
+write_ledger_abi() {
+  use_scarb_of .tool-versions
+  (cd contracts/l2/ledger && scarb build && node generate-abi.mjs)
 }
 
 test_package() {
@@ -108,5 +118,7 @@ case "${1:-all}" in
   test-capture|test-combat|test-discovery|test-economy|test-lifecycle|test-registration|test-resources|test-world)
     test_package "${1#test-}" ;;
   test-blitz) test_blitz ;;
+  format) format_world ;;
+  ledger-abi) write_ledger_abi ;;
   *) echo "Unknown native gate stage: $1" >&2; exit 2 ;;
 esac

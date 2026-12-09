@@ -1,6 +1,6 @@
 import { readFileSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { delimiter, join, resolve } from "node:path";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import {
   interpolate,
   root,
@@ -76,6 +76,10 @@ function installToolchain(step: Step, context: Record<string, Environment>, env:
   const directory = command(["asdf", "where", tool, version], env, root, true);
   env.PATH = [join(directory, "bin"), env.PATH].join(delimiter);
   env[tool === "scarb" ? "ASDF_SCARB_VERSION" : "ASDF_STARKNET_FOUNDRY_VERSION"] = version;
+  if (tool === "scarb") {
+    env.SCARB_CACHE_ROOT = inherited.SCARB_CACHE_ROOT ?? inherited.SCARB_CACHE ?? join(homedir(), ".cache", "scarb");
+    env.SCARB_CACHE = join(env.SCARB_CACHE_ROOT, version);
+  }
 }
 
 async function startPostgres(job: ValidationJob, env: Environment): Promise<() => void> {

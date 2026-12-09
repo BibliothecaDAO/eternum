@@ -96,13 +96,13 @@ cmd = 'bash contracts/l3/check-native.sh build && bash contracts/l3/check-native
 cmd = 'pnpm run build:packages && bun contracts/l3/world-native/scripts/balance-modules.ts && git add -N contracts/l3/world-native/src && git diff --binary > "$FLOW_TMP/balance.patch"'
 
 [kind.ledger-abi-write]
-cmd = 'cd contracts/l2/ledger && scarb build && node generate-abi.mjs && git add -N schema && git diff --binary -- schema > "$FLOW_TMP/ledger-abi.patch"'
+cmd = 'bash contracts/l3/check-native.sh ledger-abi && git add -N contracts/l2/ledger/schema && git diff --binary -- contracts/l2/ledger/schema > "$FLOW_TMP/ledger-abi.patch"'
 
 [kind.render-model-icons-write]
 cmd = 'pnpm run build:packages && node scripts/icons/render-models.mjs "" "$FLOW_TMP/icon-models" && node scripts/icons/build.mjs && git add -N apps/game/asset-sources/facets apps/game/public/icons && git diff --binary > "$FLOW_TMP/icons.patch"'
 
 [kind.format-write]
-cmd = 'pnpm run format && (cd contracts/l3/world-native && scarb fmt) && (cd contracts/l3/world-native/tests && scarb fmt) && git diff --binary > "$FLOW_TMP/format.patch"'
+cmd = 'pnpm run format && bash contracts/l3/check-native.sh format && git diff --binary > "$FLOW_TMP/format.patch"'
 
 [kind.test-native-plan]
 cmd = "node --test contracts/l3/check-native-plan.test.mjs"
