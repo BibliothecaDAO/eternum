@@ -25,7 +25,6 @@ import { SETTLE_RESET, settledPage } from "./proof-wait.mjs";
 
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_OUT = resolve(SCRIPTS_DIR, "../../../.context/panel-sweep");
-const DEFAULT_PORT = 4192;
 export const PANEL_SWEEP_VIEWPORTS = ["desktop", "phone"];
 const RENDERER_MODE = "webgpu-force-webgl";
 const ROUTE_WAIT_MS = 20_000;
@@ -56,7 +55,6 @@ export function readPanelSweepOptions(argv, callerDir = process.cwd()) {
   let baseUrl = null;
   let fallbackBaseUrl = null;
   let profile = null;
-  let port = DEFAULT_PORT;
   let outDir = DEFAULT_OUT;
   let only = null;
   let viewports = PANEL_SWEEP_VIEWPORTS;
@@ -69,7 +67,6 @@ export function readPanelSweepOptions(argv, callerDir = process.cwd()) {
     else if (arg === "--url" || arg === "--base-url") baseUrl = argv[++i]?.replace(/\/$/, "");
     else if (arg === "--fallback-base-url") fallbackBaseUrl = argv[++i]?.replace(/\/$/, "");
     else if (arg === "--profile") profile = resolve(callerDir, argv[++i]);
-    else if (arg === "--port") port = Number(argv[++i]);
     else if (arg === "--out") outDir = resolve(callerDir, argv[++i]);
     else if (arg === "--only") only = argv[++i].split(",").filter(Boolean);
     else if (arg === "--viewports") viewports = argv[++i].split(",").filter(Boolean);
@@ -80,7 +77,6 @@ export function readPanelSweepOptions(argv, callerDir = process.cwd()) {
 
   if (target !== "local" && target !== "dev") throw new Error(`--target must be local or dev, got ${target}`);
   if (target === "dev" && !baseUrl) throw new Error("--target dev requires --url <dev-url>");
-  if (!Number.isInteger(port) || port < 1) throw new Error("--port must be a positive integer");
   const normalizedViewports = [...new Set(viewports.map(normalizeViewportKey))];
   for (const vp of normalizedViewports) {
     if (!SWEEP_VIEWPORTS[vp]) throw new Error(`Unknown viewport: ${vp}`);
@@ -95,7 +91,6 @@ export function readPanelSweepOptions(argv, callerDir = process.cwd()) {
     baseUrl,
     fallbackBaseUrl,
     profile,
-    port,
     outDir,
     panelIds: only ?? allIds,
     viewports: normalizedViewports,
@@ -780,7 +775,7 @@ export async function runPanelSweep(options) {
   try {
     let baseUrl = options.baseUrl;
     if (options.target === "local" && !baseUrl) {
-      const client = await startClient({ owner, port: options.port, runDir: options.outDir });
+      const client = await startClient({ owner, runDir: options.outDir });
       baseUrl = client.baseUrl;
     }
 

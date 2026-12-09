@@ -12,7 +12,6 @@ const arg = (name, fallback) => {
   return index < 0 ? fallback : process.argv[index + 1];
 };
 const base = arg("--base-url", null);
-const port = arg("--port", "4432");
 const fps = Number(arg("--fps", "30"));
 const out = resolve(arg("--out", `.context/studio-${Date.now()}`));
 const frameArg = arg("--frame", "all");
@@ -167,7 +166,7 @@ function mountStudio(browser, out) {
 try {
   const receiver = await receiveFrames();
   try {
-    await withDevClient({ base, port, out }, async (urlBase) => {
+    await withDevClient({ base, out }, async (urlBase) => {
       const profile = mkdtempSync(join(out, "profile-"));
       const browser = createBrowserSession(`studio-${Date.now().toString(36)}`, { profile, headed: false });
       try {

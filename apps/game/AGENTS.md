@@ -120,16 +120,17 @@ Resolve conflicts in YOUR files only If conflict is in a file you didn't modify,
 | An already-playing lab scenario supplies its linked wallet when onboarding is outside its proof; missing-wallet scenarios retain wallet setup. | `src/lab/game/lab-chain-wallet.test.tsx` renders the real connection window, including its portal, for both fixture states. |
 | Playing lab scenarios seed discovery facts before an action and preserve native payout units.                                                  | `src/lab/game/ruin-fight-scenario.test.ts` checks the card before attack and the exact balance afterward.                   |
 
-`pnpm --dir apps/game playtest --port <your port>` builds the client as players get it (`vite build` into its own
-`.context/playtest-builds/<run>` directory), serves it with `vite preview` on that port, plays the newest live game of
-its steps' mode (Frontier by default) in a browser on the machine's GPU (Vulkan; headless Chrome would otherwise render
-on SwiftShader), and releases everything it started. Run it from a stopped client and reuse it; extend its steps in
-`scripts/client-playtest/steps.mjs` rather than writing another runner. The build needs no RPC key.
+`pnpm --dir apps/game playtest` builds the client as players get it (`vite build` into its own
+`.context/playtest-builds/<run>` directory), serves it with `vite preview` on a port the system picks (so runs at once
+never share one), plays the newest live game of its steps' mode (Frontier by default) in a browser on the machine's GPU
+(Vulkan; headless Chrome would otherwise render on SwiftShader), and releases everything it started. Run it from a
+stopped client and reuse it; extend its steps in `scripts/client-playtest/steps.mjs` rather than writing another runner.
+The build needs no RPC key.
 
 - **What it owns.** One owner holds the build, the preview, each browser with its DevTools connection and temporary
-  profile, and releases them last-acquired first, each awaited, on every exit. A port already in use fails the start
-  before anything is built; the server holding it is never driven or stopped. The client counts as served only once its
-  own preview announced the port, still runs, and answers. A preview that dies cancels the run.
+  profile, and releases them last-acquired first, each awaited, on every exit. The client counts as served only once its
+  own preview announced its address, still runs, and that address answers. No runner or flow kind serves on a fixed
+  port: `scripts/client-playtest/client-server.test.mjs` fails on one. A preview that dies cancels the run.
 - **Cancelling.** SIGINT or SIGTERM stops a client build in progress at once, otherwise cancels at the next checkpoint,
   and unwinds through the same path as a normal end: the current step is kept with what it attempted and the error, the
   run's transcript and `summary.json` are written, and everything is released.
@@ -254,8 +255,8 @@ meets too: a short cost, no army) or failed:
   confirmed, and one that ran is the tile last queued; a queued tap that never left fails.
 
 ```bash
-pnpm --dir apps/game playtest --port 4174 --iterations 3
-pnpm --dir apps/game playtest --port 4174 --player <email>
+pnpm --dir apps/game playtest --iterations 3
+pnpm --dir apps/game playtest --player <email>
 pnpm --dir apps/game playtest --base-url https://127.0.0.1:4174 --iterations 1   # a client you already serve
 ```
 
@@ -282,10 +283,10 @@ started, played in a tab of its own that the run closes, the browser left runnin
 tab, and on any exit closes every tab not open when it started and removes its forward; it is known by its page's touch
 points and played at the run's viewport at the phone's own pixel ratio, tapped with DevTools touch;
 `scripts/remote-browser.sh <ssh host> <port> --gpu <vendor:device> -- <command>` starts one headless on another
-machine's GPU, tunnels its DevTools here and the client's port there; both hand the address to the command in
-`PLAYTEST_CDP`, which the playtest and `playtest:perf` take as their `--cdp`), `--steps frame-budget` (the lab's actions
-game, each player action its own frame window: the map still, panned, zoomed, the army picked, an explore, a move, each
-HUD sheet held open, the realm still, a level, a building, back on the map;
+machine's GPU, tunnels its DevTools here and the port of a client you serve (the command's `--base-url`) there; both
+hand the address to the command in `PLAYTEST_CDP`, which the playtest and `playtest:perf` take as their `--cdp`),
+`--steps frame-budget` (the lab's actions game, each player action its own frame window: the map still, panned, zoomed,
+the army picked, an explore, a move, each HUD sheet held open, the realm still, a level, a building, back on the map;
 `pnpm --dir apps/game playtest:perf --plan frame-budget` plays it with `--steps frame-census` and `lab-day-turn` on each
 renderer and prints each step's frame, script and GPU time, draws, triangles, long frames, programs and heap falls as
 median [min-max] over runs), `--steps frame-census` (the same game with the dev overlays: on the map and in the realm,

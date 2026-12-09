@@ -46,7 +46,6 @@ const SCENARIO_VIEWPORTS = {
   "lab-share-cards": ["1920x1080"],
 };
 const RENDERER_MODE = "webgpu-force-webgl";
-const DEFAULT_PORT = 4188;
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
 const RUNNER = join(SCRIPTS_DIR, "run-client-playtest.mjs");
 const PANEL_SWEEP_RUNNER = join(SCRIPTS_DIR, "run-panel-sweep.mjs");
@@ -59,23 +58,20 @@ export const defaultWidth = (cores = availableParallelism()) => Math.max(1, Math
 
 export function readLandingOptions(argv, callerDir = process.cwd()) {
   const named = [];
-  let port = DEFAULT_PORT;
   let outRoot = DEFAULT_OUT;
   let width = defaultWidth();
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
-    if (argument === "--port") port = Number(argv[++index]);
-    else if (argument === "--out") outRoot = resolve(callerDir, argv[++index]);
+    if (argument === "--out") outRoot = resolve(callerDir, argv[++index]);
     else if (argument === "--width") width = Number(argv[++index]);
     else if (argument.startsWith("--"))
-      throw new Error(`playtest:landing takes scenario names, --port, --out and --width, not ${argument}`);
+      throw new Error(`playtest:landing takes scenario names, --out and --width, not ${argument}`);
     else named.push(argument);
   }
-  if (!Number.isInteger(port) || port < 1) throw new Error("--port must be a port number");
   if (!Number.isInteger(width) || width < 1) throw new Error("--width must be a whole number of runs, at least 1");
   const unknown = named.filter((scenario) => !STEP_SETS[scenario]);
   if (unknown.length > 0) throw new Error(`no playtest step list is named ${unknown.join(", ")}`);
-  return { scenarios: named.length > 0 ? named : LANDING_SCENARIOS, port, outRoot, width };
+  return { scenarios: named.length > 0 ? named : LANDING_SCENARIOS, outRoot, width };
 }
 
 const panelSweepRuns = (runDir) =>
@@ -145,7 +141,7 @@ async function main(argv) {
   let verdicts = [];
   let stopped = null;
   try {
-    const client = await startClient({ owner, port: options.port, runDir });
+    const client = await startClient({ owner, runDir });
     const play = (run) => playRun({ owner, run, args: buildRunArgs(client.baseUrl, run) });
     verdicts = await playEach(landingRuns(options.scenarios, runDir), options.width, play, () => owner.cancelledBy);
     owner.throwIfCancelled();
