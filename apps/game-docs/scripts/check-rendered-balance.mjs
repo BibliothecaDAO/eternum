@@ -8,10 +8,12 @@
  */
 import {
   ACTION_ANSWER_WINDOW_MS,
+  BEST_VALUE_PACK,
   deepGateRadius,
   deepMapRadius,
   deepMapTileCount,
   deepSiteCount,
+  ONCE_ONLY_SHOP_PACKS,
   TransactionNoAnswerError,
 } from "@bibliothecadao/eternum/game-client";
 import fg from "fast-glob";
@@ -106,6 +108,7 @@ export const frontierPhrases = (
     settingsWords,
     shopWords,
     walletWords,
+    starknetWallets,
     relicKinds,
     commandBits,
     seasonDayUnitSeconds,
@@ -166,9 +169,17 @@ export const frontierPhrases = (
   const anySpendEnabled = FRAGMENT_SPEND_COMMANDS.some((name) => commandOn(name));
   const logisticsBonus = logisticsStamina(nativeRules.ATTRIBUTE_CAP);
   const listAnd = (items) =>
-    items.length > 1 ? `${items.slice(0, -1).join(", ")}, and ${items.at(-1)}` : (items[0] ?? "");
+    items.length > 2
+      ? `${items.slice(0, -1).join(", ")}, and ${items.at(-1)}`
+      : items.length === 2
+        ? `${items[0]} and ${items[1]}`
+        : (items[0] ?? "");
   const listOr = (items) =>
-    items.length > 1 ? `${items.slice(0, -1).join(", ")}, or ${items.at(-1)}` : (items[0] ?? "");
+    items.length > 2
+      ? `${items.slice(0, -1).join(", ")}, or ${items.at(-1)}`
+      : items.length === 2
+        ? `${items[0]} or ${items[1]}`
+        : (items[0] ?? "");
   const personalLayers = sharedWords.layerNames.slice(0, 3);
   const personalLayersAnd = listAnd(personalLayers);
   const personalLayersOr = listOr(personalLayers);
@@ -218,13 +229,11 @@ export const frontierPhrases = (
       true,
     ).map((token) => token.symbol),
   );
-  const starknetWalletsOr = listOr([
-    walletWords.ready,
-    walletWords.braavos,
-    walletWords.bramble,
-    walletWords.controller,
-  ]);
+  const starknetWalletsOr = listOr([...new Set(starknetWallets.map(({ name }) => name))]);
   const shopTabsAnd = listAnd(Object.values(shopWords.tabs));
+  const onceOnlyOfferNames = ONCE_ONLY_SHOP_PACKS.map((packId) => shopWords.packs[packId]);
+  const featuredOffersAnd = listAnd([...onceOnlyOfferNames, shopWords.pass, shopWords.packs[BEST_VALUE_PACK]]);
+  const giftOffersAnd = listAnd([...onceOnlyOfferNames, shopWords.pass]);
   const rerollRule = `Spend a held Oath Reroll item or ${n(nativeFragments.ITEM_PRICE_OATH_REROLL)} Fragments to reroll one offered Oath once per pick on the ${personalLayersAnd}.`;
   const staminaPerMinute = `+${Number(((stamina.staminaGainPerTick * 60) / tick).toFixed(2))}/min`;
   const bit = (id) => 1 << (id - 1);
@@ -542,8 +551,10 @@ export const frontierPhrases = (
       phrases: [
         anySpendEnabled ? `Spending Fragments is on.` : `Spending Fragments is turned off.`,
         `three tabs (${shopTabsAnd}; any empty tab is hidden)`,
+        `${shopWords.tabs.featured}: offers you can still get for yourself (${featuredOffersAnd}).`,
+        `${shopWords.tabs.gifts}: offers you already own that you can buy as gift codes (${giftOffersAnd})`,
         `Fragment bundles cost $${(FRAGMENT_CENTS / 100).toFixed(2)} per Fragment, up to ${n(FRAGMENTS_A_DAY)} Fragments per day`,
-        `${fragmentsPageWords.methods.stripe} (Apple Pay and Google Pay): ${fragmentsPageWords.stripeHeading}.`,
+        `${fragmentsPageWords.methods.stripe}: ${fragmentsPageWords.stripeHeading}.`,
         `${fragmentsPageWords.methods.starknet}: lists your ${walletWords.realmsWallet} first`,
         `(${starknetWalletsOr}). Accepts ${allPayTokens}.`,
         `${fragmentsPageWords.methods.wallet} (${fragmentsPageWords.methodNotes.wallet}):`,
@@ -577,9 +588,12 @@ export const frontierPhrases = (
   ];
 };
 
-export const payoutWalletPhrases = (changeHoldSeconds, claimWindowSeconds, walletWords) => {
-  const walletNames = [walletWords.ready, walletWords.braavos, walletWords.bramble, walletWords.controller];
-  const wallets = `${walletNames.slice(0, -1).join(", ")}, or ${walletNames.at(-1)}`;
+export const payoutWalletPhrases = (changeHoldSeconds, claimWindowSeconds, starknetWallets) => {
+  const walletNames = [...new Set(starknetWallets.map(({ name }) => name))];
+  const wallets =
+    walletNames.length > 2
+      ? `${walletNames.slice(0, -1).join(", ")}, or ${walletNames.at(-1)}`
+      : walletNames.join(" or ");
   return [
     {
       page: "account/payout-wallet",
@@ -747,6 +761,9 @@ export const loadBalanceSources = async () => {
       },
       DESKTOP_APP_PLACES: desktopAppPlaces,
     } = await server.ssrLoadModule(join(here, "../../game/src/ui/design-system/kit/words.ts"));
+    const { STARKNET_WALLETS: starknetWallets } = await server.ssrLoadModule(
+      join(here, "../../game/src/ui/modules/identity/starknet-wallets.ts"),
+    );
     const { aspectMeaning, iconUrl } = await server.ssrLoadModule(
       join(here, "../../game/src/ui/design-system/icon-meaning.ts"),
     );
@@ -838,6 +855,7 @@ export const loadBalanceSources = async () => {
       settingsWords,
       shopWords,
       walletWords,
+      starknetWallets,
       relicKinds,
       commandBits,
       aspectMeaning,
@@ -1054,7 +1072,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const llm = readFileSync(join(dist, "llm.txt"), "utf8");
   const phrases = [
     ...expectedPhrases(frontierConfig, frontierPreset, nativeRules, nativeFragments, nativeOaths, nativeRace, sources),
-    ...payoutWalletPhrases(payoutWalletChangeSeconds, raceClaimWindowSeconds, sources.walletWords),
+    ...payoutWalletPhrases(payoutWalletChangeSeconds, raceClaimWindowSeconds, sources.starknetWallets),
     ...publicDataPhrases(sources.productionRelease, sources.heraldLimits, sources.dashboardOrigins, sources.publicData),
   ];
   const missing = [

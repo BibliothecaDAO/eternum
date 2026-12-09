@@ -1,16 +1,17 @@
 import { configManager } from "@bibliothecadao/eternum";
 import {
+  BEST_VALUE_PACK,
   nativeFragmentConstants,
+  packRetailCents,
+  packSavingsPercent,
+  REPEATABLE_SHOP_PACKS,
   SHOP_ITEM_KINDS,
-  SHOP_ITEM_PRICE,
   SHOP_PACK_CONTENTS,
-  SHOP_PACK_IDS,
-  SHOP_PACK_PRICE_CENTS,
   type NativeFactStore,
   type ShopItemKind,
   type ShopPackId,
 } from "@bibliothecadao/eternum/game-client";
-import { sharedWords, FRAGMENT_CENTS, formatExact, RealmLevels } from "@bibliothecadao/types";
+import { sharedWords, formatExact, RealmLevels } from "@bibliothecadao/types";
 
 import { useGame } from "@/hooks/context/game-context";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
@@ -22,9 +23,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 export const ACCOUNT_ITEM_MODELS = ["AccountItem", "GameRelease"] as const;
 
-export const REPEATABLE_SHOP_PACKS: readonly Exclude<ShopPackId, "Welcome">[] = SHOP_PACK_IDS.filter(
-  (packId): packId is Exclude<ShopPackId, "Welcome"> => !SHOP_PACK_CONTENTS[packId].onceOnly,
-);
+export { BEST_VALUE_PACK, packRetailCents, packSavingsPercent, REPEATABLE_SHOP_PACKS };
 
 export interface OfferItem {
   readonly icon: IconMeaning;
@@ -93,23 +92,6 @@ export const packHoldsSeveralKinds = (packId: ShopPackId): boolean =>
 
 export const packContents = (packId: ShopPackId): readonly { kind: ShopItemKind; count: number }[] =>
   SHOP_PACK_CONTENTS[packId].items;
-
-export const packRetailCents = (packId: ShopPackId): number => {
-  const content = SHOP_PACK_CONTENTS[packId];
-  const items = content.items.reduce((sum, { kind, count }) => sum + SHOP_ITEM_PRICE[kind] * count, 0);
-  return (content.fragments + items + content.dailyDripFragments * content.boostDays) * FRAGMENT_CENTS;
-};
-
-export const packSavingsPercent = (packId: ShopPackId): number | null => {
-  const retail = packRetailCents(packId);
-  const price = SHOP_PACK_PRICE_CENTS[packId];
-  if (retail <= price || retail === 0) return null;
-  return Math.round(((retail - price) / retail) * 100);
-};
-
-export const BEST_VALUE_PACK: ShopPackId = REPEATABLE_SHOP_PACKS.reduce((best, packId) =>
-  (packSavingsPercent(packId) ?? 0) > (packSavingsPercent(best) ?? 0) ? packId : best,
-);
 
 const readAccountItemCount = (
   store: Pick<NativeFactStore, "get">,

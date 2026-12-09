@@ -1,5 +1,5 @@
-import type { IconMeaning } from "@/ui/design-system/icon-meaning";
-import { words } from "@/ui/design-system/kit/words";
+import type { IconMeaning } from "../../design-system/icon-meaning";
+import { words } from "../../design-system/kit/words";
 
 export const STARKNET_WALLETS = [
   { id: "argentX", name: words.wallet.ready, note: words.wallet.extension, icon: "brand-ready", extension: true },

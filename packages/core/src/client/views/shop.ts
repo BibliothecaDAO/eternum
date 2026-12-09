@@ -1,4 +1,4 @@
-import { SEAL_PRICE_CENTS } from "@bibliothecadao/types";
+import { FRAGMENT_CENTS, SEAL_PRICE_CENTS } from "@bibliothecadao/types";
 import { nativeFragmentConstants } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeFactModels, type NativeRows } from "../../../../../contracts/l3/world-native/schema/client.gen";
 
@@ -86,3 +86,24 @@ export const SHOP_PACK_CONTENTS = {
 export const isOnceOnlyShopPack = (packId: ShopPackId): boolean => SHOP_PACK_CONTENTS[packId].onceOnly;
 
 export const ONCE_ONLY_SHOP_PACKS: readonly ShopPackId[] = SHOP_PACK_IDS.filter(isOnceOnlyShopPack);
+
+export const REPEATABLE_SHOP_PACKS: readonly Exclude<ShopPackId, "Welcome">[] = SHOP_PACK_IDS.filter(
+  (packId): packId is Exclude<ShopPackId, "Welcome"> => !SHOP_PACK_CONTENTS[packId].onceOnly,
+);
+
+export const packRetailCents = (packId: ShopPackId): number => {
+  const content = SHOP_PACK_CONTENTS[packId];
+  const items = content.items.reduce((sum, { kind, count }) => sum + SHOP_ITEM_PRICE[kind] * count, 0);
+  return (content.fragments + items + content.dailyDripFragments * content.boostDays) * FRAGMENT_CENTS;
+};
+
+export const packSavingsPercent = (packId: ShopPackId): number | null => {
+  const retail = packRetailCents(packId);
+  const price = SHOP_PACK_PRICE_CENTS[packId];
+  if (retail <= price || retail === 0) return null;
+  return Math.round(((retail - price) / retail) * 100);
+};
+
+export const BEST_VALUE_PACK: ShopPackId = REPEATABLE_SHOP_PACKS.reduce((best, packId) =>
+  (packSavingsPercent(packId) ?? 0) > (packSavingsPercent(best) ?? 0) ? packId : best,
+);

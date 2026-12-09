@@ -16,10 +16,12 @@ import {
 import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
 import {
   ACTION_ANSWER_WINDOW_MS,
+  BEST_VALUE_PACK,
   deepGateRadius,
   deepMapRadius,
   deepMapTileCount,
   deepSiteCount,
+  ONCE_ONLY_SHOP_PACKS,
   SEAL_PRICE_CENTS,
   SHOP_PACK_PRICE_CENTS,
   TransactionNoAnswerError,
@@ -93,6 +95,7 @@ import {
 } from "@bibliothecadao/types";
 import { ETERNUM_CONFIG } from "./config";
 import { depthRewardPercent } from "./contract-constants";
+import { PAYOUT_WALLET } from "./payout-wallet";
 
 const SEAL_EARN_BACK_DAYS = Math.ceil(fragments.SEAL_FRAGMENTS / fragments.SEAL_DAILY_QUEST_FRAGMENTS);
 
@@ -111,9 +114,17 @@ const range = (lower: number, upper: number) => `${n(lower)}–${n(upper)}`;
 const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 const perHour = (ratePerSecond: number) => n(Math.round(ratePerSecond * 3600));
 const listAnd = (items: readonly string[]) =>
-  items.length > 1 ? `${items.slice(0, -1).join(", ")}, and ${items.at(-1)}` : (items[0] ?? "");
+  items.length > 2
+    ? `${items.slice(0, -1).join(", ")}, and ${items.at(-1)}`
+    : items.length === 2
+      ? `${items[0]} and ${items[1]}`
+      : (items[0] ?? "");
 const listOr = (items: readonly string[]) =>
-  items.length > 1 ? `${items.slice(0, -1).join(", ")}, or ${items.at(-1)}` : (items[0] ?? "");
+  items.length > 2
+    ? `${items.slice(0, -1).join(", ")}, or ${items.at(-1)}`
+    : items.length === 2
+      ? `${items[0]} or ${items[1]}`
+      : (items[0] ?? "");
 const personalLayers = sharedWords.layerNames.slice(0, 3);
 const personalLayersAnd = listAnd(personalLayers);
 const refillsADay =
@@ -150,13 +161,10 @@ const directEvmTokens = listOr(
     true,
   ).map((token) => token.symbol),
 );
-const starknetWalletsOr = listOr([
-  words.wallet.ready,
-  words.wallet.braavos,
-  words.wallet.bramble,
-  words.wallet.controller,
-]);
 const shopTabsAnd = listAnd(Object.values(words.shop.tabs));
+const onceOnlyOfferNames = ONCE_ONLY_SHOP_PACKS.map((packId) => words.shop.packs[packId]);
+const featuredOffersAnd = listAnd([...onceOnlyOfferNames, words.shop.pass, words.shop.packs[BEST_VALUE_PACK]]);
+const giftOffersAnd = listAnd([...onceOnlyOfferNames, words.shop.pass]);
 const chestOdds = (chest: (typeof frontierPreset.depths)[number]["chest"]) =>
   Object.entries(chest)
     .filter(([, bps]) => bps > 0)
@@ -1058,13 +1066,15 @@ export const FRONTIER = {
     payTokens: allPayTokens,
     tabsList: shopTabsAnd,
     tabs: words.shop.tabs,
+    featuredOffers: featuredOffersAnd,
+    giftOffers: giftOffersAnd,
     cardMethod: words.fragmentsPage.methods.stripe,
     cardHeading: words.fragmentsPage.stripeHeading,
     starknetMethod: words.fragmentsPage.methods.starknet,
     otherWalletMethod: words.fragmentsPage.methods.wallet,
     otherWalletNote: words.fragmentsPage.methodNotes.wallet,
     realmsWallet: words.wallet.realmsWallet,
-    starknetWallets: starknetWalletsOr,
+    starknetWallets: PAYOUT_WALLET.wallets,
     layerswapRoutes,
     directEvmTokens,
     lordsNote: `When paying from a Starknet wallet, the Shop accepts ${allPayTokens} for Fragments, packs, and the Ancient Seal (card and other wallets are also supported).`,
