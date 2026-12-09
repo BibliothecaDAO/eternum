@@ -46,7 +46,7 @@ it("keeps waiting for a Fragments gift's code while the list holds only a code b
     ),
   );
   await vi.waitFor(() => expect(container.textContent).toBe("BUYS2345"));
-  await vi.waitFor(() => expect(container.textContent).toBe("BUYS2345,FRAG2345"), { timeout: 4_500 });
+  await vi.waitFor(() => expect(container.textContent).toBe("BUYS2345,FRAG2345"));
   expect(list).toHaveBeenCalledTimes(2);
   await act(async () => root.unmount());
 });

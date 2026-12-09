@@ -8,7 +8,11 @@ import { FileTimeBudget } from "./scripts/vitest-file-budget.mjs";
 import { SceneReachBudget } from "./scripts/vitest-scene-budget.mjs";
 
 /** Every client test file's setup, whatever pool runs it. */
-export const CLIENT_TEST_SETUP = "./src/setupTests.ts";
+export const CLIENT_TEST_SETUP = [
+  "../../tooling/vitest/wait-budget.ts",
+  "./src/setupTests.ts",
+  "./src/test-isolation/react-roots.setup.ts",
+];
 
 const NODE_TEST_FILES = [
   "src/three/**/*.test.ts",
@@ -65,7 +69,7 @@ export default defineConfig({
       ...NODE_TEST_FILES.map((glob): [string, "node"] => [glob, "node"]),
     ],
     // The vm pool's file boundary comes after the common setup, which gives jsdom its performance timeline.
-    setupFiles: [CLIENT_TEST_SETUP, "./src/test-isolation/file-boundary.setup.ts"],
+    setupFiles: [...CLIENT_TEST_SETUP, "./src/test-isolation/file-boundary.setup.ts"],
     css: true,
   },
   resolve: {
