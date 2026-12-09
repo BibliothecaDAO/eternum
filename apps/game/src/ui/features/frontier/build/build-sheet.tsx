@@ -4,7 +4,7 @@ import { AudioManager } from "@/audio/core/AudioManager";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeFacts, useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { useNativeFacts, useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { useAllInFlight, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -25,7 +25,7 @@ import {
   resolveUseSimpleCost,
 } from "@bibliothecadao/eternum";
 import { resolveConstructionBuildability } from "@bibliothecadao/eternum/automation";
-import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
   BUILDINGS_CENTER,
   BuildingType,
@@ -35,7 +35,7 @@ import {
   getHexDistance,
   type HexPosition,
 } from "@bibliothecadao/types";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { realmShortfall, realmWait } from "@/ui/design-system/kit/reasons";
 import { realmPerHour } from "../hud/army-order";
@@ -66,16 +66,21 @@ const BUILD_MODELS = [
  * the ring the realm's level opens. Anything else is not the build sheet's.
  */
 export const useOpenPlot = (realm: NativeRows["Structure"] | null): HexPosition | null => {
-  const { setup } = useGame();
   const { isMapView } = useQuery();
   const selected = useUIStore((state) => state.selectedBuildingHex);
   const ordersAllowed = useUIStore(canIssueOrders);
-  useNativeRevision(["Building"]);
-  if (isMapView || !ordersAllowed || !realm || !selected || selected.structureId !== safeInteger(realm.entity_id))
-    return null;
-  const plot = { col: selected.innerCol, row: selected.innerRow };
-  return isOpenPlot(setup.store, realm, plot) ? plot : null;
+  const tapped =
+    !isMapView && ordersAllowed && realm && selected?.structureId === safeInteger(realm.entity_id) ? selected : null;
+  const select = useCallback(
+    (store: NativeFactStore) =>
+      realm !== null && tapped !== null && isOpenPlot(store, realm, { col: tapped.innerCol, row: tapped.innerRow }),
+    [realm, tapped],
+  );
+  const open = useNativeSelection(OPEN_PLOT_MODELS, select);
+  return open && tapped ? { col: tapped.innerCol, row: tapped.innerRow } : null;
 };
+
+const OPEN_PLOT_MODELS = ["Building"] as const;
 
 const CASTLE_PLOT: HexPosition = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
 

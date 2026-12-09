@@ -1,7 +1,7 @@
 import { sharedWords } from "@bibliothecadao/types";
 import { useGame } from "@/hooks/context/game-context";
 import { useGoToStructure } from "@/hooks/helpers/use-navigate";
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { usePlayerAspect } from "@/hooks/use-player-aspect";
 import { usePlayerDisplayName } from "@/hooks/use-player-profile";
 import { leaveRealmVisit, type RealmVisit, useRealmVisit, type VisitPlace } from "@/sync/active-game-client";
@@ -9,22 +9,27 @@ import { Icon } from "@/ui/design-system/icon";
 import { HudAspectName, HudPill } from "@/ui/design-system/kit/hud-elements";
 import { LordName } from "./realm-marks";
 import { configManager, Position, structureMapPosition } from "@bibliothecadao/eternum";
-import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useLatest } from "@/hooks/use-latest";
 
 import { VisitFoot } from "./visit-foot";
 
 /** The visited realm's row, once the visit's scope has brought it into the store. */
 export const useVisitedRealm = (visit: RealmVisit | null): NativeRows["Structure"] | null => {
-  const { setup } = useGame();
-  useNativeRevision(["Structure"]);
-  if (!visit) return null;
-  return (
-    setup.store.get("Structure", { game_id: configManager.getActiveGameId(), entity_id: visit.structureId }) ?? null
+  const structureId = visit?.structureId ?? null;
+  const select = useCallback(
+    (store: NativeFactStore) =>
+      structureId === null
+        ? null
+        : (store.get("Structure", { game_id: configManager.getActiveGameId(), entity_id: structureId }) ?? null),
+    [structureId],
   );
+  return useNativeSelection(VISITED_MODELS, select);
 };
+
+const VISITED_MODELS = ["Structure"] as const;
 
 /**
  * A visit's way in and out, held once above the HUD's layouts (FrontierHud), so a desktop<->phone change, which remounts
