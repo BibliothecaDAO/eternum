@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { STARKNET_WALLET_FRAGMENTS, starknetWalletCreditId } from "@bibliothecadao/eternum/starknet-wallet-grant";
+import { starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
 import { ShardOperator, type ShardTarget } from "@realms-world/value-ledger/shard";
 import { CairoCustomEnum, hash } from "starknet";
 import { nativeFactModels, type NativeRows } from "../../../contracts/l3/world-native/schema/client.gen";
@@ -118,11 +118,8 @@ export async function grantDirectSeal(target: FragmentCreditTarget, grant: Direc
 
 export async function grantStarknetWallet(target: FragmentCreditTarget, grant: StarknetWalletGrant) {
   const { account, operator } = await resolveOperator(target, grant.chainId, grant.realmsId);
-  const onChain = {
-    id: starknetWalletCreditId(BigInt(account)).toString(),
-    account,
-    amount: STARKNET_WALLET_FRAGMENTS,
-  };
+  const credit = starknetWalletCredit(BigInt(account));
+  const onChain = { id: credit.id.toString(), account, amount: credit.amount };
   try {
     await operator.admin("credit_fragments", { game_id: grant.gameId, credit: onChain });
   } catch (error) {
@@ -131,5 +128,5 @@ export async function grantStarknetWallet(target: FragmentCreditTarget, grant: S
       invalid: "invalid_fragment_credit",
     });
   }
-  return { id: onChain.id, account };
+  return onChain;
 }

@@ -1,4 +1,3 @@
-import { STARKNET_WALLET_FRAGMENTS } from "@bibliothecadao/eternum/starknet-wallet-grant";
 import { STARKNET_WALLET_GRANT, starknetWalletGrantId } from "@realms-world/identity";
 
 import type { IdentityEnv } from "./env";
@@ -33,16 +32,17 @@ export async function grantStarknetWallets(world: StarknetWalletGrantWorld): Pro
 async function grantAccount(world: StarknetWalletGrantWorld, game: NamedGame, realmsId: string) {
   const response = await world.grant({ ...game, realmsId });
   if (!response.ok) return;
-  await recordOperatorCredit(world.db, grantRecordOf(game, realmsId), world.now(), "done");
+  const { amount } = (await response.json()) as { amount: number };
+  await recordOperatorCredit(world.db, grantRecordOf(game, realmsId, amount), world.now(), "done");
 }
 
-const grantRecordOf = (game: NamedGame, realmsId: string) => ({
+const grantRecordOf = (game: NamedGame, realmsId: string, amount: number) => ({
   id: starknetWalletGrantId(realmsId),
   realmsId,
   chainId: game.chainId,
   gameId: game.gameId,
   kind: "fragments" as const,
-  amount: STARKNET_WALLET_FRAGMENTS,
+  amount,
   packId: null,
   codeKind: null,
   label: STARKNET_WALLET_GRANT.label,

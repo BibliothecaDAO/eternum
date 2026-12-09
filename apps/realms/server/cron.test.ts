@@ -22,6 +22,10 @@ vi.mock("./seal-codes", () => ({
   mintBoughtGiftSeals: step("gifts"),
   sealCodeWorldOf: () => ({}),
 }));
+vi.mock("./starknet-wallet-grants", () => ({
+  grantStarknetWallets: step("starknet"),
+  starknetWalletGrantWorldOf: () => ({}),
+}));
 vi.mock("./shares", () => ({ settleShareInvites: step("shares"), shareWorldOf: () => ({}) }));
 vi.mock("./referral-leaders", () => ({
   settleLeaderFriends: step("leader friends"),
@@ -38,6 +42,7 @@ const everyStep = [
   "gifts",
   "seals",
   "packs",
+  "starknet",
   "shares",
   "leader friends",
   "leader gifts",

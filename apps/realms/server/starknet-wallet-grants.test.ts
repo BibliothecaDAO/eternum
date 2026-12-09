@@ -28,7 +28,7 @@ const setup = async () => {
     linked("0xd4", "0xw2", 5),
     linked("0xc3", "0xW2", null),
   ]);
-  const grant = vi.fn(async (_grant: unknown) => Response.json({ entry: { id: "0x1" } }));
+  const grant = vi.fn(async (_grant: unknown) => Response.json({ id: "0x1", account: "0x123", amount: 100 }));
   const world: StarknetWalletGrantWorld = { db, openGames: async () => [GAME], grant, now: () => 1_800_000_000 };
   return { db, grant, world };
 };

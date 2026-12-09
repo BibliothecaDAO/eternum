@@ -6,7 +6,7 @@ import {
   REGULAR_DEVCON_HOLDERS,
 } from "../../../../contracts/l3/world-native/schema/devcon-holders.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
-import { STARKNET_REALM_SKIN, starknetWalletCreditId } from "./starknet-wallet-grant";
+import { STARKNET_REALM_SKIN, starknetWalletCredit } from "./starknet-wallet-grant";
 
 export const REALM_SKIN_FAMILIES = {
   ...nativeIdentifiers.realmSkin,
@@ -56,7 +56,7 @@ export const holdsStarknetWalletGrant = (
 ): boolean => {
   const account = parseOwnerAddress(owner);
   if (account === null) return false;
-  const credit = store.get("FragmentCredit", { game_id: gameId, id: starknetWalletCreditId(account) });
+  const credit = store.get("FragmentCredit", { game_id: gameId, id: starknetWalletCredit(account).id });
   return credit !== undefined && BigInt(credit.account) === account;
 };
 

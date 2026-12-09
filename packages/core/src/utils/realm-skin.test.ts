@@ -17,7 +17,7 @@ import {
   showsWonder,
   wornRealmSkinFamily,
 } from "./realm-skin";
-import { starknetWalletCreditId } from "./starknet-wallet-grant";
+import { starknetWalletCredit } from "./starknet-wallet-grant";
 
 const {
   DEFAULT_REALM_SKIN,
@@ -115,7 +115,7 @@ describe("the families a realm holds, as the chain decides them", () => {
 describe("the Proof Dome, held through the Starknet wallet credit", () => {
   const creditedStore = (credited: bigint, owner: bigint, family = DEFAULT_REALM_SKIN) => ({
     get: (model: string, key: { game_id: number; entity_id?: bigint; id?: bigint }) => {
-      if (model === "FragmentCredit" && key.game_id === 1 && key.id === starknetWalletCreditId(owner)) {
+      if (model === "FragmentCredit" && key.game_id === 1 && key.id === starknetWalletCredit(owner).id) {
         return { game_id: 1, id: key.id, account: credited, amount: 100n };
       }
       if (model === "RealmSkin" && key.game_id === 1 && key.entity_id === 7n) return { family };
