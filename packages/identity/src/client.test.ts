@@ -564,6 +564,40 @@ describe("decoded identity boundary", () => {
     await expect(client.accountHistory()).rejects.toBeInstanceOf(IdentityInvalidResponse);
   });
 
+  it("posts a partner check's proof and reads its verdict, and refuses a partner the game does not know", async () => {
+    const tag = { wallet: "0x19e7e376e7c213b7e7e7e46cc70a5dd086daff2a", verifiedAt: 1_800_000_000 };
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(Response.json({ verdict: "verified", ...tag }))
+      .mockResolvedValueOnce(Response.json({ verdict: "wallet_taken" }))
+      .mockResolvedValueOnce(Response.json({ verdict: "unproven" }))
+      .mockResolvedValueOnce(
+        Response.json({ privyAppId: null, partners: [{ partner: "clash-of-coins", invited: true, tag }] }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({ privyAppId: null, partners: [{ partner: "other-game", invited: false, tag: null }] }),
+      );
+    const client = createIdentityClient({ apiUrl: "https://realms.test/api", fetch });
+
+    expect(await client.checkPartnerWallet("clash-of-coins", { wallet: tag.wallet, signature: "0x01" })).toEqual({
+      verdict: "verified",
+      ...tag,
+    });
+    expect(fetch.mock.calls[0]?.[0]).toBe("https://realms.test/api/partners/clash-of-coins/check");
+    expect(fetch.mock.calls[0]?.[1]?.body).toBe(JSON.stringify({ wallet: tag.wallet, signature: "0x01" }));
+    expect(await client.checkPartnerWallet("clash-of-coins", { wallet: tag.wallet, signature: "0x01" })).toEqual({
+      verdict: "wallet_taken",
+    });
+    expect(await client.checkPartnerWallet("clash-of-coins", { wallet: tag.wallet, signature: "0x01" })).toEqual({
+      verdict: "unproven",
+    });
+    expect(await client.accountPartners()).toEqual({
+      privyAppId: null,
+      partners: [{ partner: "clash-of-coins", invited: true, tag }],
+    });
+    await expect(client.accountPartners()).rejects.toBeInstanceOf(IdentityInvalidResponse);
+  });
+
   it("offers the pay tokens it knows, drops one a newer server lists, and refuses an EVM chain it does not pay on", async () => {
     const lords = { key: "lords" as const, symbol: "LORDS", decimals: 18 };
     const unknown = { key: "doge", symbol: "DOGE", decimals: 8 };

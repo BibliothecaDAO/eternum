@@ -10,7 +10,9 @@ import {
   SHARED_MOMENT_WORDS,
   INVITE_CODE_DAYS,
   sharerName,
+  PARTNER_NAMES,
   type InvitedFriendState,
+  type Partner,
   type SealCodeRefusal,
   type PurchaseRail,
   type ShopRelayRefusal,
@@ -3341,6 +3343,35 @@ const TOP_BAR_WORDS = {
 
 const OUT_OF_GAME = "You hold no realm.";
 
+const partnerName = (partner: Partner) => PARTNER_NAMES[partner];
+const PARTNER_CHECK_WORDS = {
+  title: (partner: Partner) => `Confirm ${partnerName(partner)} wallet`,
+  line: (partner: Partner) => `Tag your account as a ${partnerName(partner)} player for special events later.`,
+  check: "Check wallet",
+  connecting: "Choose your wallet to connect…",
+  sign: "Check your wallet and sign the message. No cost and no transaction.",
+  checking: (partner: Partner) => `Checking ${partnerName(partner)} list…`,
+  verifiedTitle: (partner: Partner) => `${partnerName(partner)} verified`,
+  verifiedLine: (partner: Partner) => `Your account is now tagged as a ${partnerName(partner)} player.`,
+  notListedTitle: "Wallet not found",
+  notListedLine: (partner: Partner) =>
+    `This wallet is not on the ${partnerName(partner)} list. Try the wallet you play ${partnerName(partner)} with.`,
+  takenTitle: "Wallet already used",
+  takenLine: "This wallet is already linked to another Realms account. Use another wallet or contact support.",
+  unprovenTitle: "Wallet not supported",
+  unprovenLine: "Realms cannot check this wallet type. Try a standard wallet like MetaMask, Rabby, or Trust.",
+  declined: "Signing was canceled. Nothing was shared.",
+  failed: "Could not check your wallet right now. Try again.",
+  tryAnother: "Try another wallet",
+  tryAgain: TRY_AGAIN,
+  close: CLOSE,
+  cancel: CANCEL,
+  notNow: NOT_NOW,
+  ok: OK,
+  player: "player",
+  verified: (shortWallet: string) => `Verified · ${shortWallet}`,
+} as const;
+
 const HOLDINGS_WORDS = {
   findHolding: "Find a holding",
   holdNothing: "You hold nothing.",
@@ -3667,6 +3698,7 @@ const en = {
   topBar: TOP_BAR_WORDS,
   outOfGame: OUT_OF_GAME,
   holdings: HOLDINGS_WORDS,
+  partnerCheck: PARTNER_CHECK_WORDS,
 } as const;
 
 type Words = Translation<typeof en>;

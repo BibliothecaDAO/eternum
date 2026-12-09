@@ -17,6 +17,7 @@
     "better-auth": "1.5.3",
     "effect": "4.0.4",
     "starknet": "catalog:web",
+    "viem": "catalog:web",
     "zod": "catalog:web",
     "@bibliothecadao/notifications": "workspace:*",
     "@bibliothecadao/eternum": "workspace:*",

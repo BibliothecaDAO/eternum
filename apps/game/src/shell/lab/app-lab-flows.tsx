@@ -2,7 +2,7 @@ import { AspectPicker } from "@/ui/features/game-entry/aspect-picker";
 import type { AspectId } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 import { failureSentence } from "@/ui/modules/identity/identity-failures";
-import { IdentityRequestError, SOCIAL_PROVIDERS } from "@realms-world/identity";
+import { IdentityRequestError, SOCIAL_PROVIDERS, type AccountPartner } from "@realms-world/identity";
 import { useEffect, useState, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 
@@ -26,6 +26,9 @@ import { cardTextFaults, type TextFault } from "./share-card-overlaps";
 import { SignInStage } from "../sign-in/sign-in-stage";
 import { HandoffStep } from "../sign-in/handoff-step";
 import { NotFoundPage } from "../not-found";
+import { PageFrame } from "../frame/page-frame";
+import { PartnerCheckCard, type PartnerCheckStep } from "../partners/partner-check";
+import { PartnerBadges, PartnerRows } from "../partners/partner-profile";
 import { CodeStep } from "../sign-in/code-step";
 import { ProfileStep } from "../sign-in/profile-step";
 import { StartStep } from "../sign-in/start-step";
@@ -436,6 +439,51 @@ export const LabWalletPay = () => {
           onCancel={noop}
         />
       </CheckoutDrawer>
+    </PageAddress.Provider>
+  );
+};
+
+const LAB_PARTNER_STEPS = {
+  ask: "ask",
+  connecting: "connecting",
+  signing: "signing",
+  checking: "checking",
+  verified: "verified",
+  "not-listed": "notListed",
+  taken: "taken",
+  unproven: "unproven",
+  declined: "declined",
+  failed: "failed",
+} as const satisfies Record<string, PartnerCheckStep>;
+const LAB_PARTNER_TAG = { wallet: "0xbbe3a1c09d2f4e7b8c55a6f0e91d2c3b5a7f43bc", verifiedAt: 1_765_300_000 };
+const LAB_PARTNER_ROWS = {
+  rows: [{ partner: "clash-of-coins", invited: true, tag: null }],
+  "rows-tagged": [{ partner: "clash-of-coins", invited: true, tag: LAB_PARTNER_TAG }],
+} as const satisfies Record<string, readonly AccountPartner[]>;
+
+export const LabPartnerCheck = () => {
+  const { state = "" } = useParams();
+  if (Object.hasOwn(LAB_PARTNER_ROWS, state)) {
+    const partners = LAB_PARTNER_ROWS[state as keyof typeof LAB_PARTNER_ROWS];
+    return (
+      <PageFrame>
+        <div className="flex max-w-column flex-col gap-4">
+          <PartnerBadges partners={partners} />
+          <PartnerRows partners={partners} onCheck={noop} />
+        </div>
+      </PageFrame>
+    );
+  }
+  if (!Object.hasOwn(LAB_PARTNER_STEPS, state)) return <NotFoundPage />;
+  return (
+    <PageAddress.Provider value="/">
+      <PlayPage />
+      <PartnerCheckCard
+        partner="clash-of-coins"
+        step={LAB_PARTNER_STEPS[state as keyof typeof LAB_PARTNER_STEPS]}
+        onCheck={noop}
+        onClose={noop}
+      />
     </PageAddress.Provider>
   );
 };

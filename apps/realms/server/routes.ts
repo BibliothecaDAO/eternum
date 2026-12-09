@@ -1,5 +1,5 @@
 import { handlePayoutIdentity } from "./payout-identity";
-import { presentsOperatorToken, SHARE_PATH } from "@realms-world/identity";
+import { isPartner, presentsOperatorToken, SHARE_PATH, type Partner } from "@realms-world/identity";
 
 import { handleAccountDeletion } from "./account-deletion";
 import { handleAccountHistory } from "./account-history";
@@ -15,7 +15,7 @@ import {
   handleRegisterShard,
   handleRemoveShard,
 } from "./directory";
-import { ACCOUNT_CLASS_HASH, socialProvidersOf, type IdentityEnv } from "./env";
+import { ACCOUNT_CLASS_HASH, baseRpcUrlOf, socialProvidersOf, type IdentityEnv } from "./env";
 import { json } from "./http";
 import { handleOperatorCredit } from "./fragment-credit";
 import { handleOperatorAward } from "./operator-credits";
@@ -78,6 +78,14 @@ import {
   shareWorldOf,
 } from "./shares";
 import { signedInRealmsId } from "./session";
+import {
+  handleAccountPartners,
+  handleOperatorPartnerTags,
+  handleOperatorPartnerWallets,
+  handlePartnerCheck,
+  type PartnerWorld,
+} from "./partner-checks";
+import { walletSignaturesOnBase } from "./wallet-signatures";
 import { handleLeaderGift, handleOperatorLeaders, handleReferralCashouts } from "./referral-leaders";
 
 /** What the Worker reaches outside its bindings: the colo cache and the shards' Heralds. */
@@ -189,6 +197,14 @@ export const routeIdentityRequest = async (
     );
   }
   if (pathname === "/api/account/history") return handleAccountHistory(request, auth, env.DB);
+  if (pathname === "/api/partners" && request.method === "GET")
+    return handleAccountPartners(request, auth, partnerWorldOf(env));
+  const partnerCheck = partnerOf(pathname, PARTNER_CHECK_PATH);
+  if (partnerCheck) return handlePartnerCheck(request, auth, partnerWorldOf(env), partnerCheck);
+  const partnerWallets = partnerOf(pathname, OPERATOR_PARTNER_WALLETS_PATH);
+  if (partnerWallets) return handleOperatorPartnerWallets(request, env.DB, partnerWallets);
+  const partnerTags = partnerOf(pathname, OPERATOR_PARTNER_TAGS_PATH);
+  if (partnerTags && request.method === "GET") return handleOperatorPartnerTags(env.DB, partnerTags);
   if (pathname === "/api/operator/awards") {
     return handleOperatorAward(request, {
       db: env.DB,
@@ -327,6 +343,21 @@ const nowSeconds = () => Math.floor(Date.now() / 1000);
 const isOperatorRoute = (pathname: string) =>
   pathname.startsWith("/api/operator/") || ["/api/devices/bots", "/api/directory/shard"].includes(pathname);
 const OPERATOR_CREDITS_PATH = "/api/operator/credits/";
+const PARTNER_CHECK_PATH = /^\/api\/partners\/([a-z-]{1,40})\/check$/;
+const OPERATOR_PARTNER_WALLETS_PATH = /^\/api\/operator\/partners\/([a-z-]{1,40})\/wallets$/;
+const OPERATOR_PARTNER_TAGS_PATH = /^\/api\/operator\/partners\/([a-z-]{1,40})\/tags$/;
+
+const partnerOf = (pathname: string, path: RegExp): Partner | null => {
+  const named = path.exec(pathname)?.[1];
+  return named !== undefined && isPartner(named) ? named : null;
+};
+
+const partnerWorldOf = (env: IdentityEnv): PartnerWorld => ({
+  db: env.DB,
+  privyAppId: env.PRIVY_APP_ID ?? null,
+  now: nowSeconds,
+  signatures: walletSignaturesOnBase(baseRpcUrlOf(env)),
+});
 
 /**
  * Shared links: a player's link for a moment and its post (signed in), a friend's visit (public, on the per-client

@@ -7,7 +7,7 @@ import { environments, root, type Inputs } from "./settings";
 import { deploymentEnvironment, reportFailure } from "./deploy";
 import { PublicError, deploymentStage } from "./errors";
 import { ADMIN_ACCESS, type AdminAccess } from "./admin-access";
-import { paymentRailSecrets } from "./payment-rpcs";
+import { paymentRailSecrets } from "./evm-rpcs";
 import type { Platform } from "./platform";
 
 /**

@@ -1,7 +1,7 @@
 import { PublicError } from "./errors";
 import { addressBook, type Inputs, type Target } from "./settings";
 
-type PaymentRpcInputs = Pick<Inputs, "evmRpcUrl">;
+type EvmRpcInputs = Pick<Inputs, "evmRpcUrl" | "baseRpcUrl">;
 
 function parseHttpsUrl(label: string, value: string): string {
   if (!value || value !== value.trim()) throw new PublicError(`Set ${label} to an HTTPS URL`);
@@ -15,16 +15,22 @@ function parseHttpsUrl(label: string, value: string): string {
   return value;
 }
 
-export function validatePaymentRpcInputs(inputs: PaymentRpcInputs): void {
+export function validateEvmRpcInputs(inputs: EvmRpcInputs): void {
   if (inputs.evmRpcUrl !== undefined) parseHttpsUrl("evmRpcUrl in inputs.json", inputs.evmRpcUrl);
+  if (inputs.baseRpcUrl !== undefined) parseHttpsUrl("baseRpcUrl in inputs.json", inputs.baseRpcUrl);
+}
+
+export function partnerCheckSecrets(inputs: EvmRpcInputs): { BASE_RPC_URL?: string } {
+  validateEvmRpcInputs(inputs);
+  return inputs.baseRpcUrl === undefined ? {} : { BASE_RPC_URL: inputs.baseRpcUrl };
 }
 
 export function paymentRailSecrets(
   target: Target,
-  inputs: PaymentRpcInputs,
+  inputs: EvmRpcInputs,
   book: Record<string, unknown> = addressBook(target),
 ): { EVM_RPC_URL?: string } {
-  validatePaymentRpcInputs(inputs);
+  validateEvmRpcInputs(inputs);
   if (book.evm === undefined || book.evm === null) return {};
   if (inputs.evmRpcUrl === undefined) {
     throw new PublicError(

@@ -34,6 +34,7 @@ import { HistoryRow } from "../season-tab/history-row";
 import { FRAGMENTS_PATH } from "../shop/fragments-route";
 import { useWallClockSeconds } from "../use-now";
 import { RealmsSheet, RealmsStatus } from "./holdings-strip";
+import { OwnPartnerBadges } from "../partners/partner-profile";
 
 const useCardProfile = (account: string, own: boolean) => {
   const identity = useIdentitySession();
@@ -137,6 +138,7 @@ export const PlayerCard = ({
               <h2 data-player-name className="profile-hero__name max-w-full">
                 <PlayerName account={account} aspect={aspect} profile={profile.known ? profile : undefined} />
               </h2>
+              {own && <OwnPartnerBadges />}
               {order ? (
                 <div className="profile-hero__sub">
                   {aspect && <span className="profile-hero__aspect">{aspectName(aspect)}</span>}

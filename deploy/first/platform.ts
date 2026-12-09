@@ -7,7 +7,7 @@ import { apnsKeyOf, pagesSites, root, signInClientsOf, type Inputs, type PagesSi
 import type { PrivateStore } from "./private-store";
 import { command } from "./process";
 import { PublicError } from "./errors";
-import { paymentRailSecrets } from "./payment-rpcs";
+import { partnerCheckSecrets, paymentRailSecrets } from "./evm-rpcs";
 import {
   appleSecretFor,
   appleSignInKeyOf,
@@ -153,6 +153,7 @@ export const identityInputSecrets = (target: Target, inputs: Inputs, secrets: Se
   ...apnsSecrets(inputs),
   ...(inputs.avnuPaymasterApiKey ? { AVNU_PAYMASTER_API_KEY: inputs.avnuPaymasterApiKey } : {}),
   ...paymentRailSecrets(target, inputs),
+  ...partnerCheckSecrets(inputs),
   ...secrets.layerswap,
 });
 

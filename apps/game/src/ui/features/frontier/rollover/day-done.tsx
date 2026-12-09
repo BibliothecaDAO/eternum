@@ -10,6 +10,7 @@ import { AlertsPopup } from "../alerts-popup";
 import { GiftReveal } from "../gifts/gift-reveal";
 import { InvitePopup } from "../invite-popup";
 import { WhatsNewPopup } from "../whats-new-popup";
+import { PartnerCheckPopup } from "@/shell/partners/partner-check";
 import { endedHomeArmies } from "../frontier-home";
 import { dayClock, dayToRecap, endedDay, nextDayOf } from "../hud/day-clock";
 import { useGloryHeld } from "../log/day-gains";
@@ -111,6 +112,7 @@ export const DayDone = ({
       <AlertsPopup clear={clear} />
       <InvitePopup clear={clear} />
       <GiftReveal player={player} clear={clear} />
+      <PartnerCheckPopup clear={clear} />
     </>
   );
 };
