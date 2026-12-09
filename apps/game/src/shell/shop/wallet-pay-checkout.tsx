@@ -46,8 +46,7 @@ type SourceList =
   | { readonly kind: "notice"; readonly line: string }
   | { readonly kind: "listed"; readonly sources: readonly ListedSource[] };
 
-export const walletFamilyOf = (wallet: PayingWallet): LayerswapWalletFamily =>
-  wallet.type === "ethereum" ? "evm" : "solana";
+const walletFamilyOf = (wallet: PayingWallet): LayerswapWalletFamily => (wallet.type === "ethereum" ? "evm" : "solana");
 
 export const WalletPayCheckout = (props: WalletPayCheckoutProps) => {
   const pay = useWalletPay(props);

@@ -9,7 +9,7 @@ export interface SolanaPayer {
   }) => Promise<{ readonly signature: Uint8Array }>;
 }
 
-export const encodeBase58 = (bytes: Uint8Array): string => {
+const encodeBase58 = (bytes: Uint8Array): string => {
   if (bytes.length === 0) return "";
   let value = 0n;
   for (const byte of bytes) value = (value << 8n) + BigInt(byte);
