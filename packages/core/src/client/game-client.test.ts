@@ -13,6 +13,7 @@ import type { HeraldSocket } from "../sync/herald-game-sync-transport";
 import { HERALD_GAME_FINALIZED_CLOSE } from "../sync/herald-http-types";
 import { createManualGameSyncScheduler } from "../sync/scheduler";
 import { createGameClient, type CreateGameClientInput } from "./game-client";
+import { TransactionNoAnswerError } from "./transaction-answer";
 import * as shardMetadata from "./shard";
 import retiredTown from "./fixtures/retired-town.json";
 import { researchTier, troopOathSlots } from "../utils/realm-research";
@@ -357,6 +358,34 @@ describe("createGameClient", () => {
     await expect(client.waitForAction("0xa1")).resolves.toMatchObject({ hash: "0xa2", status: "SUCCEEDED" });
     expect(execute).toHaveBeenCalledTimes(2);
     expect(failed).toEqual([]);
+    client.dispose();
+  });
+
+  it("answers a resent stale action within the first send's answer window, never a fresh one from the resend", async () => {
+    const harness = createHarness({ actor: "0x5e6" });
+    const client = await bootClient(harness);
+    const socket = harness.sockets[0]!;
+    vi.useFakeTimers();
+    const { account, execute } = numberedAccount("0x5e6");
+    const provider = client.setup.network.provider;
+    const failed: { error?: unknown }[] = [];
+    provider.on("transactionFailed", (payload) => failed.push(payload));
+    void provider.submitCommand(account, explore, TransactionType.EXPLORE).catch(() => undefined);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(execute).toHaveBeenCalledOnce();
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    releaseMoves(socket, 1);
+    staleReleaseReverted(socket, 2, "0xa1");
+    await harness.settle(Promise.resolve());
+    await vi.advanceTimersByTimeAsync(0);
+    expect(execute).toHaveBeenCalledTimes(2);
+
+    await vi.advanceTimersByTimeAsync(3_900);
+    expect(failed).toEqual([]);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(failed).toHaveLength(1);
+    expect((failed[0]!.error as Error).message).toBe(new TransactionNoAnswerError("0xa2").message);
     client.dispose();
   });
 
