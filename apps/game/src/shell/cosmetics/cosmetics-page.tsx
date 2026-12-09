@@ -32,7 +32,7 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { AccountStatePrompt } from "../account-state";
 import { useLayout } from "../frame/layout";
 import { PageFrame } from "../frame/page-frame";
-import { PROFILE_PATH } from "../profile/settings-route";
+import { PROFILE_PATH, WALLET_PATH } from "../profile/settings-route";
 import { FRAGMENTS_PATH } from "../shop/fragments-route";
 import { useRequestSignIn } from "../sign-in/connect";
 import { type CosmeticStanding, useCosmeticStanding } from "./cosmetic-facts";
@@ -41,18 +41,16 @@ import { useRealmSkinEquip } from "./realm-skin-equip";
 
 const isRank = (level: number | null): level is RealmLevels => REALM_RANKS.some((rank) => rank === level);
 
-const shownFamiliesOf = (facts: RealmSkinFacts) =>
-  WARDROBE_SKIN_FAMILIES.filter((family) => wardrobeFamilyStanding(family, facts) !== "wallet");
-
 const ownedFamiliesOf = (facts: RealmSkinFacts) =>
-  shownFamiliesOf(facts).filter((family) => wardrobeFamilyStanding(family, facts) === "owned");
+  WARDROBE_SKIN_FAMILIES.filter((family) => wardrobeFamilyStanding(family, facts) === "owned");
 
 const lockedFamiliesOf = (facts: RealmSkinFacts) =>
-  shownFamiliesOf(facts).filter((family) => wardrobeFamilyStanding(family, facts) !== "owned");
+  WARDROBE_SKIN_FAMILIES.filter((family) => wardrobeFamilyStanding(family, facts) !== "owned");
 
 const lockedSubtitleOf = (standing: RealmSkinStanding) => {
   if (standing === "pass") return words.cosmetics.unlockInPass;
   if (standing === "event") return words.cosmetics.eventExclusive;
+  if (standing === "wallet") return words.cosmetics.connectStarknetWallet;
   return words.cosmetics.wonderOnly;
 };
 
@@ -139,7 +137,7 @@ const Wardrobe = ({ standing: { facts, rank, game, realm } }: { standing: Cosmet
           <WardrobeShelf
             shelf="owned"
             title={words.cosmetics.yourSkins}
-            cue={words.cosmetics.unlockedOf(owned.length, shownFamiliesOf(facts).length)}
+            cue={words.cosmetics.unlockedOf(owned.length, WARDROBE_SKIN_FAMILIES.length)}
             families={owned}
             facts={facts}
             rank={cardRank}
@@ -435,6 +433,13 @@ const FamilyAction = ({
       </AppButton>
     );
   }
+  if (standing === "wallet") {
+    return (
+      <AppButton kind="secondary" icon="backpack" to={WALLET_PATH}>
+        {words.cosmetics.connectWallet}
+      </AppButton>
+    );
+  }
   return (
     <AppButton kind="secondary" icon="lock" disabled>
       {words.cosmetics.wonderOnly}
@@ -547,7 +552,7 @@ export const RealmCosmeticsShortcut = ({ onOpen }: { onOpen: () => void }) => {
         <Icon name={realmSkinIcon(wornRealmSkin(facts), isRank(rank) ? rank : RealmLevels.Kingdom)} size={56} />
         <span>
           <strong>{words.cosmetics.shortcutTitle}</strong>
-          <span>{words.cosmetics.shortcutLine(unlocked, shownFamiliesOf(facts).length)}</span>
+          <span>{words.cosmetics.shortcutLine(unlocked, WARDROBE_SKIN_FAMILIES.length)}</span>
         </span>
         <AppButton kind="primary" onClick={onOpen}>
           {words.cosmetics.open}
