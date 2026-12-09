@@ -182,6 +182,7 @@ const WORD_COPY_FILES = [
   "packages/*/src/**/*.test.{ts,tsx}",
   "apps/game/scripts/**/*.test.mjs",
   "apps/game/scripts/**/*steps*.mjs",
+  "apps/game/scripts/client-playtest/steps/*.mjs",
 ];
 
 const NO_EM_DASH_FILES = [

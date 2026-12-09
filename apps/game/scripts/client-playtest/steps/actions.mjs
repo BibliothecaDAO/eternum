@@ -1,0 +1,688 @@
+import { REALM_LEVELS } from "@bibliothecadao/types";
+import { blocked, completed, failed } from "../evidence.mjs";
+import { MAP_CAMERA } from "../../proof-wait.mjs";
+import { readUntil } from "../wait.mjs";
+import { wordAt, wordTemplateAt } from "../../words-table.mjs";
+import { VIEWPORT } from "../browser-session.mjs";
+import {
+  FRAMED_WITHIN_HEXES,
+  HUD_SHEETS,
+  HUD_WORDS,
+  MERGE_CONFIRM_BUTTON,
+  MERGE_STATE,
+  SHEET_NAME,
+  SHEET_WAIT_MS,
+  VEIL,
+  armyDeployed,
+  armyOnScreen,
+  armyRegion,
+  armySelected,
+  armyToken,
+  arrives,
+  attackFromTheSiteCard,
+  buildOnAnOpenPlot,
+  buttonLabelled,
+  buttonNamed,
+  cameraAtRest,
+  clickToResultStep,
+  deployFromTheDock,
+  elementAt,
+  exploreBesideArmy,
+  findOrderTile,
+  goTo,
+  hexesApart,
+  holdStill,
+  hudPartsAtRest,
+  hudWithANewPart,
+  inScene,
+  mergeCardOpen,
+  onADesktop,
+  openPlace,
+  openTheArmyPanel,
+  openTheMerge,
+  opensAPartBeyond,
+  orderBesideArmy,
+  panTheMapForTheSession,
+  pickTheSpireArmy,
+  playFromTheHomeCard,
+  pressSpire,
+  reportTheFirstFrame,
+  selectTheReadiestArmy,
+  sheetButton,
+  sheetRegion,
+  spireArmyPicked,
+  spireCardOffersDepths,
+  tileRegion,
+  tokensShowTheChainsCounts,
+  zoomOutAndIn,
+  zoomedOutAndIn,
+} from "./shared.mjs";
+
+const SETTLE_RESULT_MS = 25_000;
+
+const exploredTile = ({ played, actionLatency, since }) => {
+  const record = (actionLatency.clientActions ?? []).find(
+    (action) => action.operation === "explore_reveal" && action.phases.click >= since && action.targetHex,
+  );
+  return (
+    record && {
+      presented: `explore:${record.targetHex.col},${record.targetHex.row}`,
+      target: played.target && tileInterior(played.target),
+    }
+  );
+};
+
+const builtBuilding = ({ actionLatency }) => {
+  const building = (actionLatency.chainAnswers ?? [])
+    .filter(({ kind }) => kind === "CreateBuilding")
+    .at(-1)
+    ?.answered.find(({ model }) => model === "Building")?.value;
+  return building && { presented: `building:${building.inner_col},${building.inner_row}:${building.category}` };
+};
+
+export const ACTION_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  clickToResultStep("explore", "Explore", exploreBesideArmy, exploredTile),
+  clickToResultStep(
+    "move",
+    "Move",
+    (context) => orderBesideArmy(context, "Move"),
+    ({ played }) => played.armyId && { presented: `walk:${played.armyId}` },
+  ),
+  { name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") },
+  clickToResultStep("level-up", "LevelUp", raiseTheCastle, ({ played }) => played.raisedTo && { watch: "level-up" }),
+  clickToResultStep("build", "CreateBuilding", buildOnAnOpenPlot, builtBuilding),
+  { name: "back-to-map", play: backToTheMap, watchMs: 3_000, verify: backOnTheMap },
+];
+
+export const SPIRE_ACTION_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  { name: "select-army", play: selectTheReadiestArmy, watchMs: 1_500, verify: armySelected },
+  { name: "spire-card", play: pressSpire, watchMs: 0, verify: spireCardOffersDepths },
+  clickToResultStep(
+    "enter-depth",
+    "EnterDepth",
+    enterTheVeilFromItsCard,
+    ({ played }) => played.armyId && { presented: `army-shown:${played.armyId}` },
+  ),
+];
+
+async function enterTheVeilFromItsCard({ browser }) {
+  const armyId = browser.observe().selection?.army?.id ?? null;
+  browser.click(`Enter ${VEIL}`);
+  const locate = () => {
+    const armyAt = armyOnScreen(browser, armyId);
+    return armyAt && armyRegion(armyAt);
+  };
+  return { armyId, locate };
+}
+
+export const FIGHT_ACTION_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  { name: "select-army", play: selectTheReadiestArmy, watchMs: 1_500, verify: armySelected },
+  clickToResultStep(
+    "attack",
+    "BattleGuard",
+    attackFromTheSiteCard,
+    ({ played }) => played.watching && { watch: "fought" },
+  ),
+];
+
+export const FIGHT_LOST_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  { name: "select-army", play: selectTheReadiestArmy, watchMs: 1_500, verify: armySelected },
+  { name: "attack-lost", play: attackAndReadTheLoss, watchMs: 500, verify: lossShown },
+  { name: "loss-closes", play: readTheLossClose, watchMs: 500, verify: lossClosed },
+];
+
+const armyLost = () => wordAt("fight.armyLost");
+
+const LOSS_CLOSES_WAIT_MS = 6_000;
+
+async function attackAndReadTheLoss(context) {
+  const attacked = await attackFromTheSiteCard(context);
+  const shown = await readUntil(
+    () => context.browser.read(MERGE_STATE),
+    (state) => state.sheet === armyLost(),
+    SHEET_WAIT_MS,
+  );
+  return { ...attacked, sheet: shown.sheet, sent: shown.sent, destroyed: shown.destroyed };
+}
+
+function lossShown({ played }) {
+  if (!played.sent?.includes("BattleGuard"))
+    return failed(`no attack was sent (offered ${played.offered?.join(", ")})`);
+  if (!played.destroyed?.includes(played.army)) return failed(`the chain did not answer ${played.army} lost`);
+  return played.sheet === armyLost()
+    ? completed({ army: played.army, sheet: played.sheet })
+    : failed(`expected "${armyLost()}" in the panel, saw ${played.sheet ?? "no sheet"}`);
+}
+
+async function readTheLossClose({ browser }) {
+  const shown = await readUntil(
+    () => browser.read(MERGE_STATE),
+    (state) => state.sheet === null,
+    LOSS_CLOSES_WAIT_MS,
+  );
+  return { sheet: shown.sheet, selected: browser.observe().selection?.army ?? null };
+}
+
+function lossClosed({ played }) {
+  if (played.sheet !== null) return failed(`expected the panel closed after the loss, saw ${played.sheet}`);
+  return played.selected === null
+    ? completed({ closed: true })
+    : failed(`expected no army selected after its loss, saw ${JSON.stringify(played.selected)}`);
+}
+
+export function mergeActionSteps() {
+  const tiles = { byArmy: null };
+  return [
+    { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+    { name: "pick-army", play: pickTheSpireArmy, watchMs: 0, verify: spireArmyPicked },
+    { name: "open-merge", play: (context) => openTheMerge(context, tiles), watchMs: 0, verify: mergeCardOpen },
+    clickToResultStep("merge", "ManageTroops", (context) => mergeTheArmies(context, tiles), mergedAway),
+  ];
+}
+
+async function mergeTheArmies({ browser }, tiles) {
+  const merge = browser.read(MERGE_BUTTON);
+  if (!merge) return { merge, tiles: tiles.byArmy };
+  browser.tap(merge.offset);
+  const confirm = await readUntil(() => browser.read(MERGE_CONFIRM_BUTTON), Boolean, SHEET_WAIT_MS);
+  if (confirm) browser.tap(confirm.offset);
+  return { merge, confirm, tiles: tiles.byArmy };
+}
+
+const MERGE_BUTTON = sheetButton("merge into");
+
+export function transferActionSteps() {
+  const tiles = { byArmy: null };
+  return [
+    { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+    { name: "pick-army", play: pickTheSpireArmy, watchMs: 0, verify: spireArmyPicked },
+    { name: "open-transfer", play: (context) => openTheMerge(context, tiles), watchMs: 0, verify: mergeCardOpen },
+    clickToResultStep(
+      "transfer",
+      "ManageTroops",
+      (context) => sendSomeTroops(context, tiles),
+      ({ played }) => played.watching && { watch: "transferred" },
+    ),
+  ];
+}
+
+const TROOPS_SENT = 500;
+
+const TRANSFER_AMOUNT = '[data-kit-sheet] input[aria-label^="Troops "]';
+
+async function sendSomeTroops({ browser }, tiles) {
+  browser.run(["fill", TRANSFER_AMOUNT, String(TROOPS_SENT)]);
+  const move = await readUntil(() => browser.read(sheetButton("^Move ")), Boolean, SHEET_WAIT_MS);
+  if (!move) return { move };
+  const tokens = Object.keys(tiles.byArmy ?? {}).map((army) => browser.read(armyToken(army))?.region);
+  if (tokens.length !== 2 || !tokens.every(Boolean)) return { move: move.name, tokens };
+  reportTheFirstFrame(browser, "transferred", tokensShowTheChainsCounts(browser, "ManageTroops"));
+  browser.tap(move.offset);
+  return { move: move.name, watching: true, region: boxAround(tokens) };
+}
+
+const boxAround = (regions) => {
+  const left = Math.min(...regions.map((region) => region.left));
+  const top = Math.min(...regions.map((region) => region.top));
+  const right = Math.max(...regions.map((region) => region.left + region.width));
+  const bottom = Math.max(...regions.map((region) => region.top + region.height));
+  return { left, top, width: right - left, height: bottom - top };
+};
+
+export const DEPLOY_ACTION_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  clickToResultStep("deploy", "CreateExplorer", deployFromTheDock, armyDeployed),
+];
+
+export const SETTLE_ACTION_STEPS = [
+  clickToResultStep("settle", "SettleSeason", playFromTheHomeCard, enteredOnTheRealm, { watchMs: SETTLE_RESULT_MS }),
+];
+
+function enteredOnTheRealm({ played }) {
+  const third = Math.floor(VIEWPORT.height / 3);
+  return (
+    played.entry && {
+      presented: "entered",
+      target: { left: 0, top: VIEWPORT.height - third, width: VIEWPORT.width, height: third },
+    }
+  );
+}
+
+export const RESEARCH_ACTION_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  clickToResultStep(
+    "research",
+    "Research",
+    researchWellLore,
+    ({ played }) => played.watching && { watch: "researched" },
+  ),
+];
+
+export const SHOP_ACTION_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  clickToResultStep("refill", "UseItem", refillTheArmy, ({ played }) => played.watching && { watch: "refilled" }),
+  clickToResultStep("get-pass", "BuySeal", getThePass, ({ played }) => played.watching && { watch: "pass-held" }),
+];
+
+const REFILL_HELD = `^${wordTemplateAt("shop.itemShort", [wordAt("shop.items.StaminaRefill.short"), wordTemplateAt("shop.heldCount", ["[0-9,]+"])])}`;
+
+async function refillTheArmy({ browser, extraScreenshot }) {
+  const panel = await openTheArmyPanel(browser);
+  if (!panel.region) return { panel };
+  const refill = await readUntil(() => browser.read(buttonLabelled(REFILL_HELD)), Boolean, SHEET_WAIT_MS);
+  if (!refill) return { panel, refill };
+  extraScreenshot("refill-offered");
+  reportTheFirstFrame(browser, "refilled", staminaRefilled);
+  browser.tap(refill.offset);
+  return { bought: refill.name, watching: true, region: panel.region };
+}
+
+const staminaRefilled = `(() => {
+  const answer = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "UseItem").at(-1);
+  const bought = answer?.answered.find(({ model }) => model === "ArmySlot")?.value.stamina.amount;
+  const meter = document.querySelector('[data-kit-sheet] [data-stamina-line] [role="meter"]');
+  if (bought === undefined || !meter?.hasAttribute("aria-valuenow")) return false;
+  return Number(meter.getAttribute("aria-valuenow")) >= Math.min(Number(bought), Number(meter.getAttribute("aria-valuemax")));
+})()`;
+
+async function getThePass({ browser }) {
+  while (browser.read(SHEET_NAME) !== null) {
+    browser.press("Escape");
+    await readUntil(
+      () => browser.read(SHEET_NAME),
+      (name) => name === null,
+      SHEET_WAIT_MS,
+    );
+  }
+  let shop = null;
+  if (onADesktop()) {
+    shop = await readUntil(() => browser.read(buttonLabelled("^Fragments [0-9,]+$")), Boolean, SHEET_WAIT_MS);
+    if (!shop) return { shop };
+    browser.tap(shop.offset);
+  } else {
+    browser.tapPlace("Shop");
+    shop = { name: "Shop" };
+  }
+  const card = await readUntil(() => browser.read(SEAL_CARD), Boolean, SHEET_WAIT_MS);
+  if (!card) return { shop: shop.name, card };
+  browser.tap(card.offset);
+  const pay = `^${wordTemplateAt("shop.payFragments", ["[0-9,]+ \\S+"])}$`;
+  const pass = await readUntil(() => browser.read(sheetButton(pay, "[data-shop-confirm]")), Boolean, SHEET_WAIT_MS);
+  if (!pass) return { shop: shop.name, card: card.name, pass };
+  reportTheFirstFrame(browser, "pass-held", passHeld);
+  browser.tap(pass.offset);
+  return {
+    shop: shop.name,
+    watching: true,
+    region: browser.read(sheetRegion('[data-shop-vault] [data-shop-offer="seal"]')),
+  };
+}
+
+const SEAL_CARD = `JSON.stringify((() => {
+  const card = document.querySelector('[data-shop-vault] [data-offer-buy="seal"]');
+  if (!card) return null;
+  card.scrollIntoView({ block: "nearest" });
+  const rect = card.getBoundingClientRect();
+  return {
+    name: card.getAttribute("data-offer-buy"),
+    offset: [Math.round(rect.left + rect.width / 2 - innerWidth / 2), Math.round(rect.top + rect.height / 2 - innerHeight / 2)],
+  };
+})())`;
+
+const passHeld = `(() => {
+  const answer = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "BuySeal").at(-1);
+  return answer?.answered.some(({ model }) => model === "Seal") === true &&
+    document.querySelector('[data-shop-vault] [data-shop-offer="seal"]')?.hasAttribute("data-owned") === true;
+})()`;
+
+const WELL_LORE_NODE = '[data-node="well"]';
+
+async function researchWellLore({ browser }) {
+  await openPlace(browser, HUD_WORDS.research);
+  const node = await readUntil(() => browser.read(elementAt(WELL_LORE_NODE)), Boolean, SHEET_WAIT_MS);
+  if (!node || node.state !== "ready") return { node };
+  browser.tap(node.offset);
+  const research = await readUntil(() => browser.read(buttonNamed("Upgrade Well lore")), Boolean, SHEET_WAIT_MS);
+  if (!research) return { node, research };
+  reportTheFirstFrame(browser, "researched", wellLoreResearched);
+  browser.tap(research.offset);
+  return { node: node.state, watching: true, region: node.region };
+}
+
+const wellLoreResearched = `(() => {
+  const answer = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "Research").at(-1);
+  const learned = answer?.answered.find(({ model }) => model === "RealmKnowledge")?.value.learned;
+  return learned !== undefined &&
+    document.querySelector(${JSON.stringify(WELL_LORE_NODE)})?.dataset.state === "done";
+})()`;
+
+export const DEMOLISH_ACTION_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  { name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") },
+  clickToResultStep("demolish", "DestroyBuilding", demolishABuilding, buildingDemolished),
+];
+
+async function demolishABuilding({ browser }) {
+  browser.press("Escape");
+  const tapped = [];
+  for (const offset of FIRST_RING_CANDIDATES) {
+    browser.tap(offset);
+    const remove = await readUntil(() => browser.read(sheetButton("^Delete$")), Boolean, SHEET_WAIT_MS);
+    tapped.push({ offset, sheet: browser.read(SHEET_NAME) });
+    if (remove) {
+      browser.tap(remove.offset);
+      const confirm = await readUntil(() => browser.read(sheetButton("^Confirm delete$")), Boolean, SHEET_WAIT_MS);
+      if (!confirm) return { tapped, confirm };
+      browser.tap(confirm.offset);
+      return { tapped, plot: offset, region: tileRegion(offset) };
+    }
+    if (browser.read(SHEET_NAME) !== null) browser.press("Escape");
+  }
+  return { tapped };
+}
+
+const FIRST_RING = [
+  [-80, -120],
+  [75, -120],
+  [160, -5],
+  [90, 110],
+  [-90, 110],
+  [-170, -20],
+];
+
+const FIRST_RING_CANDIDATES = [
+  ...FIRST_RING,
+  ...FIRST_RING.map(([dx, dy]) => [Math.round(dx * 0.6), Math.round(dy * 0.6)]),
+];
+
+function buildingDemolished({ actionLatency }) {
+  const removed = (actionLatency.chainAnswers ?? [])
+    .filter(({ kind }) => kind === "DestroyBuilding")
+    .at(-1)
+    ?.answered.find(({ model, value }) => model === "Building" && value === null);
+  const [, , col, row] = removed?.key.split(":") ?? [];
+  return col && { presented: `building-gone:${col},${row}` };
+}
+
+const mergedAway = ({ played, actionLatency }) => {
+  const removed = (actionLatency.chainAnswers ?? [])
+    .filter(({ kind }) => kind === "ManageTroops")
+    .at(-1)
+    ?.answered.find(({ model, value }) => model === "ExplorerTroops" && value === null);
+  const army = removed?.key.split(":").at(-1);
+  const tile = army && played.tiles?.[army];
+  return tile && { presented: `army-gone:${army}`, region: tileRegion(tile) };
+};
+
+const CASTLE_SHEET_TEXT = `document.querySelector('[data-kit-sheet][aria-label="Castle"]')?.textContent ?? ""`;
+
+async function raiseTheCastle({ browser }) {
+  browser.tap([0, 0]);
+  const sheet = await readUntil(
+    () => browser.read(SHEET_NAME),
+    (name) => name === "Castle",
+    SHEET_WAIT_MS,
+  );
+  if (sheet !== "Castle") return { sheet };
+  const shown = browser.read(`JSON.stringify(${CASTLE_SHEET_TEXT})`);
+  const level = REALM_LEVELS.findIndex((word) => shown.includes(word));
+  const raisedTo = REALM_LEVELS[level + 1];
+  if (level === -1 || !raisedTo) return { sheet, level: REALM_LEVELS[level] ?? null };
+  const after = REALM_LEVELS[level + 2];
+  const nowRaised = [
+    `!text.includes(${JSON.stringify(REALM_LEVELS[level])})`,
+    `text.includes(${JSON.stringify(raisedTo)})`,
+    ...(after ? [`text.includes(${JSON.stringify(after)})`] : []),
+  ].join(" && ");
+  reportTheFirstFrame(browser, "level-up", `((text) => text !== "" && ${nowRaised})(${CASTLE_SHEET_TEXT})`);
+  const region = browser.read(SHEET_REGION);
+  browser.click("Upgrade");
+  return { sheet, level: REALM_LEVELS[level], raisedTo, region };
+}
+
+const SHEET_REGION = sheetRegion('[data-kit-sheet][aria-label="Castle"]');
+
+async function backToTheMap({ browser }) {
+  const { timeOrigin: startedOn, scene: from } = browser.observe();
+  if (from !== "hex") return { from };
+  browser.run(["back"]);
+  const arrived = await arrives(browser, "Map", "map");
+  return {
+    from,
+    arrived,
+    path: browser.read("JSON.stringify(location.pathname)"),
+    reloaded: browser.observe().timeOrigin !== startedOn,
+  };
+}
+
+function backOnTheMap({ seen, played }) {
+  if (played.from !== "hex") return blocked("no realm was open to go back from", played);
+  return played.reloaded ? failed("the system Back loaded the page afresh", played) : inScene("map")({ seen });
+}
+
+function tileInterior([dx, dy]) {
+  return { left: VIEWPORT.width / 2 + dx - 32, top: VIEWPORT.height / 2 + dy - 25, width: 64, height: 50 };
+}
+
+export const LAB_DOUBLE_CLICK_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  { name: "pick-army", play: pickTheSpireArmy, watchMs: 1_500, verify: spireArmyPicked },
+  { name: "double-click-camp", play: doubleClickTheTileOffering("Attack"), watchMs: 0, verify: leftTheMapAsItWas },
+  {
+    name: "double-click-spire",
+    play: doubleClickTheTileOffering(wordAt("spire.order")),
+    watchMs: 0,
+    verify: viewWentIntoTheEtherealBelow,
+  },
+];
+
+function doubleClickTheTileOffering(verb) {
+  return async ({ browser }) => {
+    const army = browser.observe().selection?.army ?? null;
+    const { target, scanned } = await findOrderTile(browser, [verb], armyOnScreen(browser, army?.id) ?? [0, 0]);
+    if (!target) return { verb, tile: null, scanned };
+    const before = browser.read(MAP_CAMERA);
+    browser.doubleClick(target.offset);
+    const moved = (camera) => hexesApart(camera, before) > 1;
+    await readUntil(() => browser.read(MAP_CAMERA), moved, DOUBLE_CLICK_WAIT_MS);
+    return { verb, tile: target.offset, army: army?.hex ?? null, before, after: await cameraAtRest(browser) };
+  };
+}
+
+function leftTheMapAsItWas({ played, seen }) {
+  if (!played.tile) return failed(`no tile beside the army offers ${played.verb}`, played);
+  const scene = inScene("map")({ seen });
+  if (scene.status !== "completed") return failed(`a double-click on the camp left the map: ${scene.reason}`, played);
+  if (played.after === null || hexesApart(played.after, played.before) > 1)
+    return failed("a double-click on the camp moved the camera", played);
+  return completed(played);
+}
+
+function viewWentIntoTheEtherealBelow({ played, seen }) {
+  if (!played.tile) return failed(`no tile beside the army offers ${played.verb}`, played);
+  const scene = inScene("map")({ seen });
+  if (scene.status !== "completed") return failed(`a double-click on the spire left the map: ${scene.reason}`, played);
+  const below = { col: played.army.col, row: played.army.row + 100 };
+  if (played.after === null || hexesApart(played.after, below) > FRAMED_WITHIN_HEXES)
+    return failed(`the camera looks at ${JSON.stringify(played.after)}, not Veil below the spire`, played);
+  return completed(played);
+}
+
+const DOUBLE_CLICK_WAIT_MS = 2_000;
+
+const CENSUS_BENCH_FRAMES = 20;
+
+const CENSUS_BENCH_ROUNDS = 5;
+
+const FRAME_CENSUS = `window.__frameCensus ??= (() => {
+  const game = window.__gameRenderer;
+  const held = {};
+  const sceneNow = () => game.sceneManager.getSceneByName(game.sceneManager.getCurrentScene()).getScene();
+  const weigh = (root) => {
+    let triangles = 0;
+    let meshes = 0;
+    root.traverseVisible((node) => {
+      if (!node.isMesh || !node.geometry) return;
+      const geometry = node.geometry;
+      const vertices = geometry.index ? geometry.index.count : (geometry.attributes.position?.count ?? 0);
+      triangles += (vertices / 3) * (node.isInstancedMesh ? node.count : 1);
+      meshes += 1;
+    });
+    return { triangles: Math.round(triangles), meshes };
+  };
+  const nameOf = (node, index) => {
+    const named = node.name || node.children.find((child) => child.name)?.name || "";
+    return index + ":" + node.type + (named ? ":" + named : "");
+  };
+  const hold = (id, apply) => {
+    apply();
+    held[id] = setInterval(apply, 50);
+  };
+  const release = (id) => {
+    clearInterval(held[id]);
+    delete held[id];
+  };
+  const switches = {
+    output: (on) => {
+      const renderer = game.renderer;
+      if (!on) held.output = [renderer.toneMapping, renderer.outputColorSpace];
+      [renderer.toneMapping, renderer.outputColorSpace] = on ? held.output : [0, "srgb-linear"];
+    },
+    pixel: (on) => {
+      held.pixelRatio ??= game.renderer.getPixelRatio();
+      game.renderer.setPixelRatio(on ? held.pixelRatio : held.pixelRatio * 0.8);
+    },
+  };
+  const gpuFinished = async () => {
+    const backend = game.renderer.backend;
+    if (backend.device) return backend.device.queue.onSubmittedWorkDone();
+    backend.gl.readPixels(0, 0, 1, 1, backend.gl.RGBA, backend.gl.UNSIGNED_BYTE, new Uint8Array(4));
+  };
+  const median = (values) => Math.round(values.toSorted((left, right) => left - right)[values.length >> 1] * 100) / 100;
+  return {
+    parts: () => {
+      const partsOf = (parent, path) =>
+        parent.children.flatMap((node, index) => {
+          if (!node.visible) return [];
+          const id = [...path, index];
+          const part = { id: "child:" + id.join("/"), label: id.slice(0, -1).map((at) => at + "/").join("") + nameOf(node, index), ...weigh(node) };
+          return path.length === 0 ? [part, ...partsOf(node, id)] : [part];
+        });
+      return JSON.stringify([
+        ...partsOf(sceneNow(), []),
+        { id: "output", label: "tone map and sRGB output pass", ownDraws: 1 },
+        { id: "pixel", label: "pixel ratio x0.8", ownDraws: 0 },
+      ]);
+    },
+    set: (id, on) => {
+      if (id.startsWith("child:")) {
+        const node = id.slice(6).split("/").reduce((parent, at) => parent.children[Number(at)], sceneNow());
+        if (on) release(id), (node.visible = true);
+        else hold(id, () => (node.visible = false));
+      } else switches[id](on);
+      return true;
+    },
+    bench: async (frames, rounds) => {
+      const scene = sceneNow();
+      const render = () => game.renderer.render(scene, game.camera);
+      await game.renderer.compileAsync(scene, game.camera);
+      render();
+      await gpuFinished();
+      const cpu = [];
+      const whole = [];
+      for (let round = 0; round < rounds; round += 1) {
+        const start = performance.now();
+        for (let frame = 0; frame < frames; frame += 1) render();
+        cpu.push((performance.now() - start) / frames);
+        await gpuFinished();
+        whole.push((performance.now() - start) / frames);
+      }
+      return { cpuMs: median(cpu), frameMs: median(whole), draws: game.renderer.info.render.drawCalls ?? game.renderer.info.render.calls };
+    },
+  };
+})(), true`;
+
+async function benchTheScene(devTools) {
+  const { result, exceptionDetails } = await devTools.send("Runtime.evaluate", {
+    expression: `window.__frameCensus.bench(${CENSUS_BENCH_FRAMES}, ${CENSUS_BENCH_ROUNDS})`,
+    awaitPromise: true,
+    returnByValue: true,
+  });
+  if (exceptionDetails) throw new Error(`the scene's bench threw: ${exceptionDetails.exception?.description}`);
+  return result.value;
+}
+
+async function weighEachPart({ browser, devTools }) {
+  if (!browser.read("Boolean(window.__gameRenderer)")) return { missing: "window.__gameRenderer" };
+  browser.read(FRAME_CENSUS);
+  const parts = browser.read("window.__frameCensus.parts()");
+  const whole = await benchTheScene(devTools);
+  const weighed = [];
+  for (const part of parts) {
+    browser.read(`window.__frameCensus.set(${JSON.stringify(part.id)}, false)`);
+    const off = await benchTheScene(devTools);
+    browser.read(`window.__frameCensus.set(${JSON.stringify(part.id)}, true)`);
+    const on = await benchTheScene(devTools);
+    weighed.push({ ...part, on, off, savedMs: Math.round((on.frameMs - off.frameMs) * 100) / 100 });
+  }
+  return {
+    whole,
+    parts: weighed.filter(drawsWhatItOwns).toSorted((left, right) => right.savedMs - left.savedMs),
+    unweighed: weighed.filter((part) => !drawsWhatItOwns(part)),
+  };
+}
+
+const drawsWhatItOwns = (part) => part.ownDraws === undefined || part.on.draws - part.off.draws === part.ownDraws;
+
+const weighedEachPart = (onScene) => (context) => {
+  if (context.played.missing)
+    return blocked(`the page reports no renderer (${context.played.missing})`, context.played);
+  if (!context.played.parts?.length) return failed("no part of the scene was weighed", context.played);
+  const scene = onScene(context);
+  return scene.status === "completed" ? completed(context.played) : scene;
+};
+
+const holdAPanelOpen = ([name, open]) => ({
+  name: `panel-${name}`,
+  play: async ({ browser }) => {
+    browser.press("Escape");
+    const before = await hudPartsAtRest(browser);
+    await open(browser);
+    const layout = await hudWithANewPart(browser, before).catch(() => null);
+    await holdStill();
+    browser.press("Escape");
+    return { opened: Boolean(layout && opensAPartBeyond(before)(layout)) };
+  },
+  watchMs: 1_000,
+  verify: ({ played }) => (played.opened ? completed(played) : blocked(`the ${name} panel did not open`, played)),
+});
+
+const [ENTER_LAB_MAP, LAB_EXPLORE, LAB_MOVE, OPEN_LAB_REALM, LAB_LEVEL_UP, LAB_BUILD, LAB_BACK_TO_MAP] = ACTION_STEPS;
+
+export const FRAME_BUDGET_STEPS = [
+  ENTER_LAB_MAP,
+  { name: "map-still", play: holdStill, watchMs: 0, verify: inScene("map") },
+  { ...panTheMapForTheSession, watchMs: 1_000, verify: inScene("map") },
+  { name: "zoom", play: zoomOutAndIn, watchMs: 1_000, verify: zoomedOutAndIn(inScene("map")) },
+  { name: "select-army", play: selectTheReadiestArmy, watchMs: 3_000, verify: armySelected },
+  LAB_EXPLORE,
+  LAB_MOVE,
+  ...HUD_SHEETS.map(holdAPanelOpen),
+  OPEN_LAB_REALM,
+  { name: "realm-still", play: holdStill, watchMs: 0, verify: inScene("hex") },
+  LAB_LEVEL_UP,
+  LAB_BUILD,
+  LAB_BACK_TO_MAP,
+  { name: "map-after", play: holdStill, watchMs: 0, verify: inScene("map") },
+];
+
+export const FRAME_CENSUS_STEPS = [
+  ENTER_LAB_MAP,
+  { name: "map-census", play: weighEachPart, watchMs: 0, verify: weighedEachPart(inScene("map")) },
+  OPEN_LAB_REALM,
+  { name: "realm-census", play: weighEachPart, watchMs: 0, verify: weighedEachPart(inScene("hex")) },
+];

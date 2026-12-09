@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
 import { commandRoutes } from "../../../../../contracts/l3/world-native/schema/command-routes.mjs";
 import { nativeCommandBits } from "../../../../../contracts/l3/world-native/schema/commands.gen";
-import { STEP_SETS, UNMEASURED_COMMANDS } from "../../../scripts/client-playtest/steps.mjs";
+import { STEP_SETS } from "../../../scripts/client-playtest/steps.mjs";
+import { UNMEASURED_COMMANDS } from "../../../scripts/client-playtest/steps/shared.mjs";
 
 const frontierCommands = (commandRoutes as { name: keyof typeof nativeCommandBits }[])
   .map(({ name }) => name)

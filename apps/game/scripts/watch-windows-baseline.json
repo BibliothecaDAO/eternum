@@ -2,9 +2,14 @@
   "apps/game/scripts/client-playtest/browser-session.mjs": 1,
   "apps/game/scripts/client-playtest/device-bench.mjs": 5,
   "apps/game/scripts/client-playtest/frames.mjs": 1,
-  "apps/game/scripts/client-playtest/probe.js": 2,
   "apps/game/scripts/client-playtest/player-screens.mjs": 1,
-  "apps/game/scripts/client-playtest/steps.mjs": 17,
+  "apps/game/scripts/client-playtest/probe.js": 2,
+  "apps/game/scripts/client-playtest/steps/day-turn.mjs": 1,
+  "apps/game/scripts/client-playtest/steps/lab-deep.mjs": 1,
+  "apps/game/scripts/client-playtest/steps/lab.mjs": 1,
+  "apps/game/scripts/client-playtest/steps/play.mjs": 1,
+  "apps/game/scripts/client-playtest/steps/shared.mjs": 5,
+  "apps/game/scripts/client-playtest/steps/watching.mjs": 8,
   "apps/game/scripts/prove-motion.mjs": 1,
   "apps/game/scripts/run-client-playtest.mjs": 1
 }

@@ -1,7 +1,9 @@
 {
   "apps/game/scripts/client-playtest/panel-sweep.test.mjs": 2,
-  "apps/game/scripts/client-playtest/steps.mjs": 5,
   "apps/game/scripts/client-playtest/steps.test.mjs": 9,
+  "apps/game/scripts/client-playtest/steps/actions.mjs": 1,
+  "apps/game/scripts/client-playtest/steps/lab-deep.mjs": 2,
+  "apps/game/scripts/client-playtest/steps/shared.mjs": 2,
   "apps/game/scripts/prove-play-game.test.mjs": 1,
   "apps/game/scripts/prove-shell.test.mjs": 4,
   "apps/game/scripts/tripo/ship-model.test.mjs": 8,
