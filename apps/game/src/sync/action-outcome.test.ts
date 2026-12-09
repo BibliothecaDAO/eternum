@@ -13,7 +13,7 @@ vi.mock("./active-game-client", async (importOriginal) => ({
 }));
 vi.mock("@bibliothecadao/eternum/game-client", async (original) => ({
   ...(await original<typeof import("@bibliothecadao/eternum/game-client")>()),
-  waitForConfirmedActionReceipt: askReceipt,
+  waitForSettledActionReceipt: askReceipt,
 }));
 
 import { TransactionNoAnswerError } from "@bibliothecadao/eternum/game-client";
@@ -78,24 +78,6 @@ describe("an action no answer came for", () => {
     block: 9,
     status,
     revertReason: CHAIN_REASON,
-  });
-
-  it("stays unanswered, asking for its receipt by hash, until a receipt says it applied", async () => {
-    vi.useFakeTimers();
-    waitForAction.mockRejectedValue(new TransactionNoAnswerError("0xabc"));
-    askReceipt
-      .mockRejectedValueOnce(new TransactionNoAnswerError("0xabc"))
-      .mockRejectedValueOnce(new Error("the node is away"))
-      .mockResolvedValueOnce(receipt("SUCCEEDED"));
-    const settled = vi.fn();
-    const answered = untilSettled(sent).then(settled);
-    await vi.advanceTimersByTimeAsync(5_000);
-    expect(askReceipt.mock.calls.map((call) => call[2])).toEqual(["0xabc", "0xabc"]);
-    expect(settled).not.toHaveBeenCalled();
-    await vi.advanceTimersByTimeAsync(5_000);
-    await answered;
-    expect(settled).toHaveBeenCalledWith("0xabc");
-    vi.useRealTimers();
   });
 
   it("failed once its receipt says the game refused it, with the game's reason", async () => {

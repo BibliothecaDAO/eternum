@@ -76,7 +76,7 @@ vi.mock("@/init/bootstrap", () => ({
 }));
 vi.mock("@bibliothecadao/eternum/game-client", async (original) => ({
   ...(await original<typeof import("@bibliothecadao/eternum/game-client")>()),
-  waitForConfirmedActionReceipt: async (_provider: unknown, _world: string, hash: string) => chainAnswer(hash),
+  waitForSettledActionReceipt: async (_provider: unknown, _world: string, hash: string) => chainAnswer(hash),
 }));
 vi.mock("@/ui/layouts/game-entry-timeline", () => ({ markGameEntryMilestone: state.milestone }));
 

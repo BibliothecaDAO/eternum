@@ -1,9 +1,5 @@
 import { expect, it } from "vitest";
-import {
-  resolveRendererEnvironmentPolicy,
-  resolveLabelRenderDecision,
-  resolveLabelRenderIntervalMs,
-} from "./game-renderer-policy";
+import { resolveLabelRenderDecision, resolveLabelRenderIntervalMs } from "./game-renderer-policy";
 import { nonEmpty } from "@/testing/non-empty";
 
 it("resolveLabelRenderIntervalMs holds to each of its rules", () => {
@@ -99,47 +95,5 @@ it("resolveLabelRenderDecision holds to each of its rules", () => {
   ];
   for (const [rule, input, expected] of nonEmpty(cases)) {
     expect(resolveLabelRenderDecision(...input), rule).toEqual(expected);
-  }
-});
-
-it("resolveRendererEnvironmentPolicy holds to each of its rules", () => {
-  const cases: [string, Parameters<typeof resolveRendererEnvironmentPolicy>, unknown][] = [
-    [
-      "applies environment IBL with the requested intensity when the backend supports it",
-      [
-        {
-          capabilities: { supportsEnvironmentIbl: true },
-          intensity: 0.55,
-        },
-      ],
-      {
-        degradations: [],
-        intensity: 0.55,
-        shouldApplyEnvironment: true,
-      },
-    ],
-    [
-      "reports an explicit fallback lighting degradation when environment IBL is unavailable",
-      [
-        {
-          capabilities: { supportsEnvironmentIbl: false },
-          intensity: 0.45,
-        },
-      ],
-      {
-        degradations: [
-          {
-            detail: "Using scene key/fill fallback lighting policy at target environment intensity 0.45",
-            feature: "environmentIbl",
-            reason: "unsupported-backend",
-          },
-        ],
-        intensity: 0.45,
-        shouldApplyEnvironment: false,
-      },
-    ],
-  ];
-  for (const [rule, input, expected] of nonEmpty(cases)) {
-    expect(resolveRendererEnvironmentPolicy(...input), rule).toEqual(expected);
   }
 });

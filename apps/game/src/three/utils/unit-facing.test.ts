@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { Group, Matrix4, Object3D, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
+
+import { parseGlb } from "../../../scripts/lib/model-io.mjs";
 import { T1_CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
 import { RIGGED_BEAST_SPECS } from "../structures/rigged-beasts";
 import { worldYawBetween, worldYawFromDirection } from "./unit-facing";
@@ -22,8 +24,7 @@ interface GltfJson {
 
 function readGlbHierarchy(relativePublicPath: string): Group {
   const bytes = readFileSync(new URL(`../../../public/${relativePublicPath}`, import.meta.url));
-  const jsonLength = bytes.readUInt32LE(12);
-  const gltf = JSON.parse(bytes.subarray(20, 20 + jsonLength).toString("utf8")) as GltfJson;
+  const gltf = parseGlb(bytes).json as GltfJson;
   const objects = (gltf.nodes ?? []).map((node, index) => {
     const object = new Object3D();
     object.name = node.name ?? `node_${index}`;

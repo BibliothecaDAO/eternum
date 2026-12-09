@@ -19,18 +19,6 @@ export interface RendererAdapterInfo {
   vendor: string;
 }
 
-export interface RendererBackendCapabilities {
-  supportsEnvironmentIbl: boolean;
-}
-
-export type RendererCapabilityFeature = "environmentIbl";
-
-export interface RendererFeatureDegradation {
-  detail?: string;
-  feature: RendererCapabilityFeature;
-  reason: "disabled-by-profile" | "disabled-by-user" | "fallback-active" | "unsupported-backend";
-}
-
 export interface RendererInitDiagnostics {
   activeMode: RendererActiveMode;
   adapterInfo?: RendererAdapterInfo;
@@ -47,7 +35,6 @@ export interface RendererDeviceLostEvent {
 }
 
 export interface RendererBackend {
-  readonly capabilities: RendererBackendCapabilities;
   readonly renderer?: RendererSurfaceLike;
   applyRenderVisuals(input: { pixelRatio: number; shadows: boolean; width: number; height: number }): void;
   compileObjectAsync?(object: Object3D, camera: Camera, targetScene: Scene): Promise<void>;

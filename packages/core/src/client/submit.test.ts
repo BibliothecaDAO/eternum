@@ -21,7 +21,7 @@ import {
   type SendStage,
   type SentGameplayTransaction,
 } from "./submit";
-import { waitForActionOutcome } from "./transaction-outcome";
+import { waitForSettledActionReceipt } from "./transaction-outcome";
 
 const CALL = { contractAddress: "0x1", entrypoint: "play", calldata: [] };
 const OTHER_CALL = { contractAddress: "0x1", entrypoint: "play", calldata: ["0x2"] };
@@ -906,7 +906,6 @@ describe("a send's stages, as the game client reports them", () => {
 });
 
 describe("a play the node dropped", () => {
-  const silentHerald = { waitForTransaction: () => silence(), subscribeResynced: () => () => {} };
   const noReceipts = {
     getTransactionReceipt: async (): Promise<never> => {
       throw Object.assign(new Error("Transaction hash not found"), { baseError: { code: 29 } });
@@ -915,7 +914,7 @@ describe("a play the node dropped", () => {
   const outcomeOf = (transactionHash: string) => {
     const client = new AbortController();
     endWithTest.push(() => client.abort(new Error("test ended")));
-    const outcome = waitForActionOutcome(silentHerald, noReceipts, "0x77", transactionHash, client.signal);
+    const outcome = waitForSettledActionReceipt(noReceipts, "0x77", transactionHash, client.signal);
     const seen: { ended: boolean; error?: unknown } = { ended: false };
     void outcome.then(
       () => (seen.ended = true),

@@ -13,7 +13,7 @@ import { isWonderModelPath } from "../structures/realm-design";
 import { RealmLivingAura } from "../structures/realm-living-aura";
 import { realmCastleKitPath, realmViewSource, realmWallKitPath } from "../structures/realm-view-kit";
 import { HexceptionModels, buildingTurnY, disposeBuildingModel, prepareBuildingModel } from "./hexception-models";
-import { enterRealmView } from "./realm-entry-readiness";
+import { settledWithinVisibleTime } from "./visible-time-limit";
 import { SettlementAnimation } from "../structures/settlement-animation";
 import { HyperstructureModel } from "../structures/hyperstructure-model";
 import {
@@ -807,14 +807,10 @@ export default class HexceptionScene extends HexagonScene {
     this.isInitialized = true;
     this.lastRealmKey = realmKey;
     if (realmChanged) this.prepareLocalPresentation();
-    await enterRealmView({
-      presentation: this.localPresentation,
-      isEntered: () => this.isEntered && !this.destroyed,
-      markRealmReady: () => {
-        this.reconcileAllBuildingInstances(this.tileManager.structureType());
-        usePlayRouteReadinessStore.getState().markHexReady(getCurrentPlayRouteBootToken());
-      },
-    });
+    await settledWithinVisibleTime(this.localPresentation, "The realm view's grid");
+    if (!this.isEntered || this.destroyed) return;
+    this.reconcileAllBuildingInstances(this.tileManager.structureType());
+    usePlayRouteReadinessStore.getState().markHexReady(getCurrentPlayRouteBootToken());
   }
 
   onSwitchOff(_nextSceneName?: SceneName) {

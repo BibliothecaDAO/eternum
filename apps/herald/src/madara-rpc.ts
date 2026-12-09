@@ -1,5 +1,6 @@
 import { hash, num, type BigNumberish } from "starknet";
 import type { RpcBlockWithReceipts, RpcHead, RpcEvent, RpcTransaction, RpcReceipt } from "./types";
+import { backoff } from "@bibliothecadao/types";
 import { normalizeFelt } from "./model-registry";
 import { transactionScopes } from "./native/transactions";
 import { setTimeout as delay } from "node:timers/promises";
@@ -9,6 +10,7 @@ const TRANSACTION_READ_CONCURRENCY = 16;
 const REQUEST_ATTEMPTS = 3;
 const BLOCK_ATTEMPTS = 3;
 const BACKOFF_MS = 100;
+const BACKOFF_MAX_MS = 400;
 
 class RpcReadFailure extends Error {
   constructor(
@@ -135,7 +137,7 @@ export class MadaraRpc {
             attempt,
           }),
         );
-        await delay(BACKOFF_MS * 2 ** (attempt - 1), undefined, { signal: this.stopped.signal });
+        await delay(backoff(attempt - 1, BACKOFF_MS, BACKOFF_MAX_MS), undefined, { signal: this.stopped.signal });
       }
     }
     throw new Error("Block attempts exhausted");
@@ -344,7 +346,7 @@ export class MadaraRpc {
               );
         console.warn(JSON.stringify({ event: "herald_rpc_read_failed", method, code: failure.code, attempt }));
         if (attempt === REQUEST_ATTEMPTS) throw failure;
-        await delay(BACKOFF_MS * 2 ** (attempt - 1), undefined, { signal: this.stopped.signal });
+        await delay(backoff(attempt - 1, BACKOFF_MS, BACKOFF_MAX_MS), undefined, { signal: this.stopped.signal });
       }
     }
     throw new Error("Request attempts exhausted");

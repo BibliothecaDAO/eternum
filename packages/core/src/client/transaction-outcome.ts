@@ -1,7 +1,7 @@
-import { gameplayRejection } from "@bibliothecadao/provider";
+import { gameplayRejection, TransactionNotSentError } from "@bibliothecadao/provider";
 import type { GetTransactionReceiptResponse, RpcProvider } from "starknet";
 
-import { untilPlayDropped } from "./submit";
+import { isPlayDropped } from "./submit";
 import { pause, transactionAnswer, TransactionNoAnswerError } from "./transaction-answer";
 
 import type { GameSyncRuntime } from "../sync/game-sync-runtime";
@@ -41,40 +41,24 @@ export async function waitForActionOutcome(
     .catch(silent);
   const outcome = herald.then((status) => outcomeFromHerald(status, transactionHash));
   const readNode = async (fallbackUntil: AbortSignal) => {
-    const receipt = await rpc.getTransactionReceipt(transactionHash).catch(() => undefined);
-    if (!receipt) throw new TransactionNoAnswerError(transactionHash);
-    return outcomeFromReceipt(runtime, rpc, games, transactionHash, Promise.resolve(receipt), fallbackUntil);
+    for (;;) {
+      const receipt = await rpc.getTransactionReceipt(transactionHash).catch(() => undefined);
+      if (receipt)
+        return outcomeFromReceipt(runtime, rpc, games, transactionHash, Promise.resolve(receipt), fallbackUntil);
+      await pause(RECEIPT_READ_MS, fallbackUntil);
+    }
   };
-  const dropped = untilPlayDropped(transactionHash, until);
-  void dropped.catch(() => {});
-  const answer = (since?: number) =>
-    Promise.race([transactionAnswer(transactionHash, outcome, readNode, until, since), dropped]);
   try {
-    return await untilAnswered(
-      Promise.race([
-        answer(startedAt),
-        inBlock?.then(silent, (error) => {
-          if (reported) return outcome;
-          throw error;
-        }) ?? silent(),
-      ]),
-      () => answer(),
-    );
+    return await Promise.race([
+      transactionAnswer(transactionHash, outcome, readNode, until, startedAt),
+      inBlock?.then(silent, (error) => {
+        if (reported) return outcome;
+        if (error instanceof TransactionNoAnswerError) return silent();
+        throw error;
+      }) ?? silent(),
+    ]);
   } finally {
     settled.abort();
-  }
-}
-
-async function untilAnswered(
-  first: Promise<ActionOutcome>,
-  again: () => Promise<ActionOutcome>,
-): Promise<ActionOutcome> {
-  for (let attempt = first; ; attempt = again()) {
-    try {
-      return await attempt;
-    } catch (error) {
-      if (!(error instanceof TransactionNoAnswerError)) throw error;
-    }
   }
 }
 
@@ -124,17 +108,43 @@ export const waitForConfirmedActionReceipt = (
     async (until) => {
       for (;;) {
         until.throwIfAborted();
-        const receipt = await rpc.getTransactionReceipt(hash).catch(() => undefined);
-        const preconfirmed =
-          receipt && "finality_status" in receipt && String(receipt.finality_status) === "PRE_CONFIRMED";
-        const block = receipt && !preconfirmed ? blockOf(receipt) : null;
-        if (receipt && block !== null) return refusalIn(receipt, games, hash) ?? succeeded(hash, block);
-        await pause(1_000, until);
+        const outcome = await readConfirmedReceipt(rpc, games, hash);
+        if (outcome) return outcome;
+        await pause(RECEIPT_READ_MS, until);
       }
     },
     stopped,
     startedAt,
   );
+
+export async function waitForSettledActionReceipt(
+  rpc: Rpc,
+  games: string,
+  hash: string,
+  stopped: AbortSignal = new AbortController().signal,
+): Promise<ActionOutcome> {
+  let droppedSince: number | null = null;
+  for (;;) {
+    stopped.throwIfAborted();
+    const outcome = await readConfirmedReceipt(rpc, games, hash);
+    if (outcome) return outcome;
+    droppedSince = (await isPlayDropped(hash)) ? (droppedSince ?? Date.now()) : null;
+    if (droppedSince !== null && Date.now() - droppedSince >= DROP_CONFIRM_MS)
+      throw new TransactionNotSentError(hash, { reason: "dropped" });
+    await pause(SETTLE_READ_MS, stopped);
+  }
+}
+
+const RECEIPT_READ_MS = 1_000;
+const SETTLE_READ_MS = 3_000;
+const DROP_CONFIRM_MS = 12_000;
+
+async function readConfirmedReceipt(rpc: Rpc, games: string, hash: string): Promise<ActionOutcome | null> {
+  const receipt = await rpc.getTransactionReceipt(hash).catch(() => undefined);
+  const preconfirmed = receipt && "finality_status" in receipt && String(receipt.finality_status) === "PRE_CONFIRMED";
+  const block = receipt && !preconfirmed ? blockOf(receipt) : null;
+  return receipt && block !== null ? (refusalIn(receipt, games, hash) ?? succeeded(hash, block)) : null;
+}
 
 const blockOf = (receipt: GetTransactionReceiptResponse): number | null =>
   "block_number" in receipt && typeof receipt.block_number === "number" ? receipt.block_number : null;

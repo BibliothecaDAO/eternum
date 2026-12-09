@@ -12,7 +12,7 @@ vi.mock("@/init/bootstrap", () => ({
 }));
 vi.mock("@bibliothecadao/eternum/game-client", async (original) => ({
   ...(await original<typeof import("@bibliothecadao/eternum/game-client")>()),
-  waitForConfirmedActionReceipt: answers.askReceipt,
+  waitForSettledActionReceipt: answers.askReceipt,
 }));
 
 import { TransactionNoAnswerError } from "@bibliothecadao/eternum/game-client";

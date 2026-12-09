@@ -16,7 +16,7 @@ import {
   FRONTIER_PAINTED_BUILDINGS,
   frontierPaintedBuildingPath,
 } from "../../src/three/structures/frontier-painted-buildings";
-import { createModelIO } from "../lib/model-io.mjs";
+import { createModelIO, parseGlb } from "../lib/model-io.mjs";
 import { MODEL_BUDGETS, assertDeliveredAsset, readHexFit, shipTripoModel } from "./ship-model.mjs";
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -296,8 +296,7 @@ describe("ship-model pipeline", () => {
     expect(deliveredMaterial.getEmissiveFactor()).toEqual([0, 0, 0]);
     expect(deliveredMaterial.getExtras().tripoMaterial).toBe(true);
 
-    const glbJsonLength = secondBytes.readUInt32LE(12);
-    const glbJson = JSON.parse(secondBytes.toString("utf8", 20, 20 + glbJsonLength));
+    const glbJson = parseGlb(secondBytes).json;
     expect(glbJson.images[0].extras?.eternumContentHash).toMatch(/^[0-9a-f]{64}$/);
   });
 

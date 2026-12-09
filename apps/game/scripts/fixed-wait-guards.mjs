@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 
 export const FIXED_WAIT_RULE = "fixed-wait/no-fixed-wait";
 export const WATCH_WINDOW_RULE = "fixed-wait/watch-window";
+export const SLEEP_CALLS = ["sleep", "pause", "setTimeout"];
 
 const SCRIPTS = ["apps/game/scripts/**/*.{js,mjs}"];
 
@@ -17,7 +18,7 @@ const isNamed = (callee, names) =>
   (callee.type === "MemberExpression" && callee.property.type === "Identifier" && names.includes(callee.property.name));
 
 const isFixedWait = (callee) =>
-  (callee.type === "Identifier" && ["sleep", "pause", "setTimeout"].includes(callee.name)) ||
+  (callee.type === "Identifier" && SLEEP_CALLS.includes(callee.name)) ||
   (callee.type === "MemberExpression" &&
     callee.property.type === "Identifier" &&
     ["sleep", "waitForTimeout"].includes(callee.property.name));

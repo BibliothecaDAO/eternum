@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { Matrix3, Matrix4, Vector3 } from "three";
 
 import { BEAST_BUDGET } from "../frontier-beasts/beast-budget.mjs";
-import { createModelIO } from "../lib/model-io.mjs";
+import { createModelIO, parseGlb } from "../lib/model-io.mjs";
 import { resolveTripoPbr } from "../../src/three/materials/tripo-pbr-rules.mjs";
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -541,8 +541,7 @@ function compressAsset(fittedPath, compressedPath, workDir) {
 
 function inspectGlbTextureProfile(glbPath) {
   const bytes = readFileSync(glbPath);
-  const jsonLength = bytes.readUInt32LE(12);
-  const json = JSON.parse(bytes.toString("utf8", 20, 20 + jsonLength));
+  const { json } = parseGlb(bytes);
   const images = json.images ?? [];
   const textures = json.textures ?? [];
   const imageOfTexture = (textureIndex) => {

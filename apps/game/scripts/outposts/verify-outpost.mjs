@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 
-import { createModelIO } from "../lib/model-io.mjs";
+import { createModelIO, parseGlb } from "../lib/model-io.mjs";
 
 const path = process.argv[2];
 if (!path) throw new Error("Provide a compressed outpost GLB");
 const io = await createModelIO();
 const document = await io.read(path);
 const bytes = readFileSync(path);
-const json = JSON.parse(bytes.toString("utf8", 20, 20 + bytes.readUInt32LE(12)));
+const { json } = parseGlb(bytes);
 const primitives = document
   .getRoot()
   .listMeshes()

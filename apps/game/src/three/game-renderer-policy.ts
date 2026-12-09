@@ -1,5 +1,3 @@
-import type { RendererBackendCapabilities, RendererFeatureDegradation } from "./renderer-backend";
-
 type LabelRenderView = "close" | "medium" | "far" | undefined;
 
 interface LabelRenderDecisionInput {
@@ -16,41 +14,6 @@ interface LabelRenderDecision {
   nextLabelsDirty: boolean;
   nextLastLabelsActive: boolean;
   nextLastLabelRenderTime: number;
-}
-
-interface RendererEnvironmentPolicyInput {
-  capabilities: RendererBackendCapabilities;
-  intensity: number;
-}
-
-interface RendererEnvironmentPolicyResult {
-  degradations: RendererFeatureDegradation[];
-  intensity: number;
-  shouldApplyEnvironment: boolean;
-}
-
-export function resolveRendererEnvironmentPolicy(
-  input: RendererEnvironmentPolicyInput,
-): RendererEnvironmentPolicyResult {
-  if (input.capabilities.supportsEnvironmentIbl) {
-    return {
-      degradations: [],
-      intensity: input.intensity,
-      shouldApplyEnvironment: true,
-    };
-  }
-
-  return {
-    degradations: [
-      {
-        detail: `Using scene key/fill fallback lighting policy at target environment intensity ${input.intensity}`,
-        feature: "environmentIbl",
-        reason: "unsupported-backend",
-      },
-    ],
-    intensity: input.intensity,
-    shouldApplyEnvironment: false,
-  };
 }
 
 export function resolveLabelRenderIntervalMs(view: LabelRenderView, isMobileDevice: boolean): number {

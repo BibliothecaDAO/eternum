@@ -43,7 +43,6 @@ import {
   FRIEND_GLORY,
   formatClockTime,
   formatDuration,
-  relicName,
   ResourcesIds,
   formatCharge,
   formatRate,
@@ -2508,7 +2507,7 @@ const formatFoodBlock = (block: {
 
 /** "Damage Relic I" reads "Damage I": the word "Relic" is the chip's shape already. */
 const relicShortName = (relicId: ResourcesIds): string => {
-  return relicName(relicId).replace(" Relic", "");
+  return resourceName(relicId, false).replace(" Relic", "");
 };
 
 // A realm's automation.

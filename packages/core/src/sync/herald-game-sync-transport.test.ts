@@ -732,7 +732,7 @@ describe("HeraldGameSyncTransport", () => {
     await vi.advanceTimersByTimeAsync(10_200);
     expect(stalled.close).toHaveBeenCalledOnce();
     expect(harness.sockets).toHaveLength(2);
-    expect(warning).toHaveBeenCalledWith(expect.stringContaining("No hello within 10000ms"));
+    expect(warning).toHaveBeenCalledWith(expect.stringContaining("Nothing heard for 10000ms"));
     staleMessage({ data: JSON.stringify(hello("stale", 0)) });
     expect(harness.sockets[1]!.sent).toEqual([]);
     const current = harness.sockets[1]!;
