@@ -1329,6 +1329,9 @@ function rerollOathStep() {
       const before = browser.read("Number(document.querySelector('[data-oath-pick]')?.dataset.oathPick)");
       const redraw = browser.read(elementAt('[data-reroll-oath="0"]'));
       if (!redraw) return { before, missing: true };
+      browser.tap(redraw.offset);
+      const confirm = await readUntil(() => browser.read(elementAt(OATH_CONFIRM_VERB)), Boolean, SHEET_WAIT_MS);
+      if (!confirm) return { before, unasked: true };
       reportTheFirstFrame(
         browser,
         "oath-rerolled",
@@ -1339,7 +1342,7 @@ function rerollOathStep() {
         return row && Number(row.oath_pick) === shown && shown !== ${before} && !document.querySelector('[data-reroll-oath="0"]');
       })()`,
       );
-      browser.tap(redraw.offset);
+      browser.tap(confirm.offset);
       return { before, watching: true };
     },
     ({ played, actionLatency }) => {
@@ -1425,8 +1428,11 @@ function oathPickSteps(full, layer = "Map") {
         if (!replace) return { chosen, missing: true };
         const replaced = browser.read("Number(document.querySelector('[data-replace-oath]')?.dataset.replaceOath)");
         const expected = (held & ~(1 << (replaced - 1))) | (1 << (chosen - 1));
-        watchChoice(expected);
         browser.tap(replace.offset);
+        const confirm = await readUntil(() => browser.read(elementAt(OATH_CONFIRM_VERB)), Boolean, SHEET_WAIT_MS);
+        if (!confirm) return { chosen, unasked: true };
+        watchChoice(expected);
+        browser.tap(confirm.offset);
         return { chosen, expected, watching: true };
       },
       ({ played, actionLatency }) => {
@@ -7401,6 +7407,7 @@ const OATH_WAITING = "[data-oath-waiting]";
 const OATH_CARD = "[data-oath-id]";
 const OATH_SWEAR = "[data-oath-swear]";
 const OATH_REDRAW = "[data-reroll-oath]";
+const OATH_CONFIRM_VERB = '[data-oath-pick] [role="alertdialog"] footer button:last-child';
 const OATH_CARD_TEXTS = `JSON.stringify([...document.querySelectorAll(${JSON.stringify(OATH_CARD)})].map((card) => card.textContent.trim()))`;
 
 const REROLL_OATH = "RerollOath";

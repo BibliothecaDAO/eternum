@@ -88,7 +88,22 @@ const collect = (word, standing) => ({
   standing,
 });
 
+const OPEN_OATH = { name: "oath-pick", act: press("[data-oath-waiting]") };
+const CONFIRM_OATH = {
+  name: "confirmed",
+  act: press('[data-oath-pick] [role="alertdialog"] footer button:last-child'),
+};
+
 const FLOWS = {
+  "oath-pick": [OPEN_OATH, { name: "reroll", act: press('[data-reroll-oath="0"]') }, CONFIRM_OATH],
+  "oath-replace-rerolls": [
+    OPEN_OATH,
+    { name: "reroll", act: press('[data-reroll-oath="1"]') },
+    CONFIRM_OATH,
+    { name: "swear", act: press("[data-oath-swear]") },
+    { name: "replace", act: press("[data-replace-oath]") },
+    CONFIRM_OATH,
+  ],
   "bane-blood-moon": [{ ...QUEST_CARD, standing: "bane" }],
   quest: [{ ...QUEST_CARD, standing: "completed" }, collect("collect", "collected")],
   "bane-world": [{ ...QUEST_CARD, standing: "bane-held" }],

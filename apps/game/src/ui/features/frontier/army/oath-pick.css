@@ -85,7 +85,7 @@
   background:
     radial-gradient(120% 70% at 50% 0%, rgb(var(--hud-aspect, var(--hud-gold)) / 0.16), transparent 70%),
     var(--hud-surface-to);
-  padding: 22px 6px 8px;
+  padding: 4px 4px 8px;
   transition:
     transform 140ms ease,
     border-color 140ms ease,
@@ -122,7 +122,11 @@
   border-color: var(--hud-good);
   box-shadow: 0 0 18px color-mix(in srgb, var(--hud-good) 18%, transparent);
 }
-.oath-pick[data-replacing] .oath-choice:hover {
+.oath-pick[data-replacing] .oath-choice {
+  padding-top: 14px;
+}
+.oath-pick[data-replacing] .oath-choice:hover,
+.oath-pick[data-replacing] .oath-choice[data-asked] {
   border-color: var(--hud-bad);
   background:
     radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--hud-bad) 18%, transparent), transparent 70%),
@@ -214,21 +218,28 @@
 .oath-choice__unit::first-letter {
   text-transform: uppercase;
 }
+.oath-choice__bar {
+  display: flex;
+  min-height: 26px;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
 .oath-choice__selected {
   pointer-events: none;
-  position: absolute;
-  top: 5px;
-  left: 50%;
-  transform: translateX(-50%);
   display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   border: 1px solid rgb(var(--hud-aspect, var(--hud-gold)));
   border-radius: var(--hud-radius-round);
-  padding: 1px 6px;
+  padding: 1px 4px;
   color: rgb(var(--hud-aspect, var(--hud-gold)));
   font-size: var(--hud-text-badge);
   line-height: 1.2;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -239,41 +250,40 @@
   font-size: var(--hud-text-badge);
   font-weight: 700;
 }
-.oath-choice__swap {
+.oath-choice__reroll {
   display: flex;
-  width: 100%;
-  min-height: var(--hud-control);
+  width: 26px;
+  height: 26px;
   flex: none;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 0 theme(spacing.1);
+  margin-left: auto;
   border: 1px solid var(--hud-line-strong);
-  border-radius: 8px;
+  border-radius: var(--hud-radius-round);
   background: var(--hud-well);
-  color: rgb(var(--hud-ink));
+  padding: 0;
   cursor: pointer;
 }
-.oath-choice__swap > img {
-  width: 13px;
-  height: 13px;
+.oath-choice__reroll > img {
+  width: 16px;
+  height: 16px;
 }
-.oath-choice__swap > i {
-  color: var(--hud-muted);
-  font-size: var(--hud-text-badge);
-  font-style: normal;
+.oath-choice__reroll[data-asked] {
+  border-color: rgb(var(--hud-gold));
+  box-shadow: 0 0 10px rgb(var(--hud-gold) / 0.45);
 }
-.oath-choice__swap > b {
-  font-size: var(--hud-text-badge);
-  font-variant-numeric: tabular-nums;
-}
-.oath-choice__swap:disabled {
+.oath-choice__reroll:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 .oath-choice__new {
   display: flex;
-  justify-content: center;
+  margin-left: auto;
+}
+.oath-pick > .ui-confirm {
+  width: auto;
+  flex: none;
+  margin: 0 theme(spacing.2) theme(spacing.2);
 }
 .oath-pick__foot {
   display: flex;
@@ -343,11 +353,7 @@
   padding-top: 18px;
 }
 .oath-pick[data-spread] .oath-choice__bar {
-  display: flex;
   min-height: 28px;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
   gap: 6px;
   margin-bottom: 10px;
 }
@@ -403,31 +409,12 @@
   line-height: var(--hud-leading-body);
 }
 .oath-pick[data-spread] .oath-choice__selected {
-  position: static;
-  transform: none;
   padding: 2px 8px;
-  font-size: var(--hud-text-badge);
+  letter-spacing: 0.06em;
 }
-.oath-pick[data-spread] .oath-choice__swap {
-  position: static;
-  margin-left: auto;
-  width: auto;
-  min-height: 0;
-  height: 26px;
-  gap: 4px;
-  border-radius: 10px;
-  padding: 0 8px;
-}
-.oath-pick[data-spread] .oath-choice__swap > img {
-  width: 14px;
-  height: 14px;
-}
-.oath-pick[data-spread] .oath-choice__swap > b {
-  font-size: var(--hud-text-label);
-}
-.oath-pick[data-spread] .oath-choice__new {
-  position: static;
-  margin-left: auto;
+.oath-pick[data-spread] .oath-choice__reroll {
+  width: 28px;
+  height: 28px;
 }
 .oath-pick[data-spread] .oath-choice__cue {
   display: none;

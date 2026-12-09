@@ -5,7 +5,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { sharedWords, formatCount, formatShort } from "@bibliothecadao/types";
+import { sharedWords, formatCount } from "@bibliothecadao/types";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import type { DockArmy } from "../hud/dock-armies";
 
@@ -328,9 +328,14 @@ it("redraws the card at its place for its Fragments, once a pick, never short of
     ["2", false],
   ]);
   const rageRedraw = redraws()[2]!;
-  expect(rageRedraw.getAttribute("aria-label")).toBe(`Swap Rage for ${formatCount(price, sharedWords.fragments)}`);
-  expect(rageRedraw.textContent).toBe(`${words.oathPick.swap} ·${formatShort(price)}`);
+  expect(rageRedraw.getAttribute("aria-label")).toBe(
+    words.oathPick.rerollFor("Rage", formatCount(price, sharedWords.fragments)),
+  );
   await act(async () => redraws()[2]!.click());
+  expect(game.rerollOath).not.toHaveBeenCalled();
+  await act(async () =>
+    host.querySelector<HTMLButtonElement>('[role="alertdialog"] footer button:last-child')!.click(),
+  );
   expect(game.rerollOath).toHaveBeenCalledWith({
     signer: game.signer,
     explorerId: army.explorerId,
