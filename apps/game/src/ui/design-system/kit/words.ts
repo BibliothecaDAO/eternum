@@ -12,6 +12,7 @@ import {
   sharerName,
   type InvitedFriendState,
   type SealCodeRefusal,
+  type PurchaseRail,
   type ShopRelayRefusal,
   type SocialProvider,
 } from "@realms-world/identity";
@@ -1573,7 +1574,8 @@ const PAY_RAIL_NAMES = {
   starknet: "Starknet wallet",
   evm: "Ethereum",
   solana: "Solana",
-} as const;
+  layerswap: "Another wallet",
+} as const satisfies Record<PurchaseRail, string>;
 
 const WALLET_FAMILY_NAMES = { evm: "EVM", solana: "Solana" } as const satisfies Record<LayerswapWalletFamily, string>;
 
@@ -1618,7 +1620,7 @@ const FRAGMENTS_PAGE_WORDS = {
   methods: {
     stripe: PAY_RAIL_NAMES.stripe,
     starknet: PAY_RAIL_NAMES.starknet,
-    wallet: "Another wallet",
+    wallet: PAY_RAIL_NAMES.layerswap,
   },
   methodNotes: {
     stripe: "Visa, Mastercard",

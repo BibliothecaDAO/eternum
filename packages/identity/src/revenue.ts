@@ -1,4 +1,4 @@
-export const PURCHASE_RAILS = ["starknet", "evm", "solana", "stripe"] as const;
+export const PURCHASE_RAILS = ["starknet", "evm", "solana", "layerswap", "stripe"] as const;
 export type PurchaseRail = (typeof PURCHASE_RAILS)[number];
 
 export type RevenueItem = "fragments" | "pack" | "seal" | "gift";

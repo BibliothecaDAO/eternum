@@ -33,6 +33,7 @@ import { handleShopRefunded, handleShopRefunds } from "./fragment-payments";
 import type { SolanaTransferVerification } from "./solana-payments";
 import recordedNetworks from "./fixtures/layerswap-networks.json";
 import recordedSwaps from "./fixtures/layerswap-swaps.json";
+import { handleAccountHistory, type AccountHistory } from "./account-history";
 import { createTestD1, seedSettledFragments } from "./test-d1";
 import { migrationStatements } from "./workerd-harness";
 
@@ -1728,6 +1729,20 @@ it("credits a Layerswap swap once, when Layerswap says it completed and its Star
       .bind(quoteId)
       .first(),
   ).toEqual({ txHash: OUTPUT_HASH, payer: EVM_WALLET, paidUnits: "946851" });
+  const history = await handleAccountHistory(
+    new Request("https://realms.test/api/account/history"),
+    signedIn(OWNER),
+    world.db,
+  );
+  expect(history.status).toBe(200);
+  expect(((await history.json()) as AccountHistory).purchases).toEqual([
+    expect.objectContaining({
+      id: quoteId,
+      rail: "layerswap",
+      target: { kind: "fragments", fragments: 100 },
+      cents: 100,
+    }),
+  ]);
 });
 
 it("refuses a Layerswap delivery below the swap's minimum and keeps it for the operator", async () => {

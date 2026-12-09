@@ -14,6 +14,7 @@ import {
   type WalletPayNetwork,
   type WalletPayToken,
 } from "@realms-world/chain";
+import type { PurchaseRail } from "@realms-world/identity";
 
 import type { IdentityAuth } from "./auth";
 import { evmRpcUrlOf, layerswapRailOf, solanaRpcUrlOf, type IdentityEnv } from "./env";
@@ -104,7 +105,7 @@ import { readPaymentReceipt } from "./l2";
 
 const USDC_UNITS_PER_CENT = 10_000n;
 
-type ExternalRail = "evm" | "solana";
+type ExternalRail = Extract<PurchaseRail, "evm" | "solana">;
 
 const EXTERNAL_RAIL_ROWS = `"rail" IN ('evm', 'solana')`;
 

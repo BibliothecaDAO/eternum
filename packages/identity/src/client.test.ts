@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { createIdentityClient, IdentityInvalidResponse, IdentityRequestError } from "./client";
+import { PURCHASE_RAILS } from "./revenue";
 import { encodeFirstTouch, FIRST_TOUCH_HEADER } from "./first-touch";
 
 describe("identity client", () => {
@@ -544,6 +545,31 @@ describe("decoded identity boundary", () => {
       sourceAddress: "0x2222222222222222222222222222222222222222",
     });
     await expect(client.walletSources(purchase)).rejects.toBeInstanceOf(IdentityInvalidResponse);
+  });
+
+  it("reads an account history holding a purchase paid on each rail, and refuses a rail it does not know", async () => {
+    const history = {
+      purchases: PURCHASE_RAILS.map((rail, index) => ({
+        id: `paid-${rail}`,
+        rail,
+        target: { kind: "fragments", fragments: 100 },
+        cents: 100,
+        paidAt: 1_800_000_000 + index,
+        refunded: false,
+      })),
+      credits: [],
+      redeemed: [],
+    };
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(Response.json(history))
+      .mockResolvedValueOnce(
+        Response.json({ ...history, purchases: [{ ...history.purchases[0], rail: "carrier-pigeon" }] }),
+      );
+    const client = createIdentityClient({ apiUrl: "https://realms.test/api", fetch });
+
+    expect(await client.accountHistory()).toEqual(history);
+    await expect(client.accountHistory()).rejects.toBeInstanceOf(IdentityInvalidResponse);
   });
 
   it("offers the pay tokens it knows, drops one a newer server lists, and offers no rail left without a token", async () => {
