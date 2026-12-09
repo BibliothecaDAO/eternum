@@ -301,16 +301,6 @@ export class WorldFold {
     return this.registry.worldAddress;
   }
 
-  public checkpoint(): FoldCheckpoint {
-    return {
-      ...this.checkpointHeader(),
-      models: this.checkpointEntries().map(({ model, entries }) => ({
-        model,
-        rows: entries.map(checkpointRow).sort((left, right) => compareRowKeys(left.entity_id, right.entity_id)),
-      })),
-    };
-  }
-
   public async checkpointJson(pause: () => Promise<void>): Promise<string> {
     const models: string[] = [];
     for (const { model, entries } of this.checkpointEntries()) {

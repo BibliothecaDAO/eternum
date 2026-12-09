@@ -25,7 +25,7 @@ import { LiveWorld } from "../live-world";
 import type { MadaraRpc } from "../madara-rpc";
 import { WorldFold } from "../world-fold";
 import type { RpcEvent } from "../types";
-import { gameRegistryEvent, manifest, receipt, rowEvent, schema, setup } from "./fixtures";
+import { gameRegistryEvent, manifest, receipt, rowEvent, schema, setup, savedCheckpoint } from "./fixtures";
 import { NativeDecoder } from "./decoder";
 import { NativeIngestion } from "./ingestion";
 import { loadNativeWorld } from "./load";
@@ -222,20 +222,20 @@ describe("a release's rule rows", () => {
     expect(BigInt(settlement.registration_limit as string)).toBe(0n);
   });
 
-  it("refuses a launch whose release has no rule definition, without partial state", () => {
+  it("refuses a launch whose release has no rule definition, without partial state", async () => {
     const preset = registration();
     const world = setup(presetRelease(5, 2).definitions);
-    const before = world.fold.checkpoint();
+    const before = await savedCheckpoint(world.fold);
     expect(() => world.native.applyReceipt(world.fold, receipt(launch(preset)), 11, 0)).toThrow(
       "No rule definition for release 1",
     );
-    expect(world.fold.checkpoint()).toEqual(before);
+    expect(await savedCheckpoint(world.fold)).toEqual(before);
   });
 
-  it("derives the same launch on an overlay and after a checkpoint restore", () => {
+  it("derives the same launch on an overlay and after a checkpoint restore", async () => {
     const preset = registration();
     const world = setup(preset.definitions);
-    const restored = WorldFold.restore(world.decoder.registry, world.fold.checkpoint());
+    const restored = WorldFold.restore(world.decoder.registry, await savedCheckpoint(world.fold));
     const overlay = restored.overlay();
     world.native.applyReceipt(overlay, receipt(launch(preset)), null, 0);
     expect(restored.gameRows("ResourceRule", "1")).toHaveLength(0);
@@ -271,7 +271,7 @@ describe("a release's rule rows", () => {
   it("rolls a replay back whole when a later block fails", async () => {
     const preset = registration();
     const world = setup(preset.definitions);
-    const before = world.fold.checkpoint();
+    const before = await savedCheckpoint(world.fold);
     const launched = {
       block_number: 10,
       timestamp: 1800,
@@ -290,7 +290,7 @@ describe("a release's rule rows", () => {
         toBlock: 11,
       }),
     ).rejects.toThrow("block unavailable");
-    expect(world.fold.checkpoint()).toEqual(before);
+    expect(await savedCheckpoint(world.fold)).toEqual(before);
   });
 
   it("reads back exactly the definition the generator writes, and refuses a file that names no release", () => {
@@ -735,7 +735,7 @@ describe("a game's rule rows follow its release", () => {
     const checkpointStore = {
       initialize: vi.fn(),
       load: vi.fn(async () => ({
-        fold: WorldFold.restore(restarted.decoder.registry, saved.fold.checkpoint()),
+        fold: WorldFold.restore(restarted.decoder.registry, await savedCheckpoint(saved.fold)),
         confirmedBlock: 12,
       })),
       save: vi.fn(),

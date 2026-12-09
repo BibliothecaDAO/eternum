@@ -38,6 +38,7 @@ import {
   schema,
   setup,
   shardManifest,
+  savedCheckpoint,
 } from "./fixtures";
 
 function gameEvent(game = "1", settled = "0", dev = "0", mode: GameType = "blitz", name = "Blitz") {
@@ -289,7 +290,7 @@ describe("native directory", () => {
     const review = fold.reviewSnapshot(1, 13);
     fold.evictFinalizedGames();
     const dropped = new Set(["GameRelease", "SettledRealm"]);
-    const saved = fold.checkpoint();
+    const saved = await savedCheckpoint(fold);
     const beforeItKeptThem = {
       ...saved,
       finalized_models: undefined,
@@ -334,7 +335,7 @@ describe("native directory", () => {
     expect(names(filled.fold)).toEqual([getRealmNameById(538)]);
     expect(filled.metrics.finalized_rows_filled).toBe(2);
     expect(filled.fold.gameRows("SettledRealm", "1").map(({ value }) => BigInt(value.home as string))).toEqual([7n]);
-    expect(filled.fold.checkpoint().finalized_models).toEqual([...FINALIZED_GAME_MODELS].sort());
+    expect((await savedCheckpoint(filled.fold)).finalized_models).toEqual([...FINALIZED_GAME_MODELS].sort());
 
     reviewModelRows.mockClear();
     expect((await load([...FINALIZED_GAME_MODELS])).metrics.finalized_rows_filled).toBe(0);
@@ -518,7 +519,7 @@ describe("native directory", () => {
     });
   });
 
-  it("keeps the player's directory and the clear receipt when a Frontier site and its guard are removed", () => {
+  it("keeps the player's directory and the clear receipt when a Frontier site and its guard are removed", async () => {
     const { fold, native, decoder } = world();
     const site = {
       category: 9,
@@ -588,7 +589,7 @@ describe("native directory", () => {
     // Read by its entity, whichever region it stands in: the Feed names a fight's beast far from the player.
     expect(fold.expeditionSite("1", "6")).toEqual(retained[0]!.value);
     expect(fold.expeditionSite("1", "7")).toBeUndefined();
-    const restored = WorldFold.restore(decoder.registry, fold.checkpoint());
+    const restored = WorldFold.restore(decoder.registry, await savedCheckpoint(fold));
     expect(restored.modelRows("ExpeditionSite")).toEqual(retained);
     expect(buildNativeDirectory({ ...input, fold: restored })).toEqual(buildNativeDirectory(input));
     native.applyReceipt(fold, receipt([gameEvent("1", "1", "0", "frontier")]), 13, 0);
@@ -1044,7 +1045,7 @@ describe("native directory", () => {
 
 it.each(["Blitz", "check-blitz-abc"])(
   "finalizes and evicts %s identically live and on replay, keeping a running season",
-  (name) => {
+  async (name) => {
     const tileData = (game: string) => {
       const model = schema.models.find(({ name }) => name === "TileOpt")!;
       const layout = schema.games.events.find(({ name }) => name === "RowMemberSet")!;
@@ -1089,17 +1090,17 @@ it.each(["Blitz", "check-blitz-abc"])(
     replay.native.applyReceipt(replay.fold, receipt(finalized), 11, 0);
     replay.native.applyReceipt(replay.fold, receipt([tileData("1"), tileData("2")]), 12, 0);
     replay.fold.evictFinalizedGames();
-    expect(replay.fold.checkpoint()).toEqual(live.fold.checkpoint());
+    expect(await savedCheckpoint(replay.fold)).toEqual(await savedCheckpoint(live.fold));
 
-    const restored = WorldFold.restore(live.decoder.registry, live.fold.checkpoint());
+    const restored = WorldFold.restore(live.decoder.registry, await savedCheckpoint(live.fold));
     live.native.applyReceipt(restored, receipt([tileData("1")]), 13, 0);
-    expect(restored.checkpoint()).toEqual(live.fold.checkpoint());
+    expect(await savedCheckpoint(restored)).toEqual(await savedCheckpoint(live.fold));
   },
 );
 
 it.each(["Frontier", "check-frontier-abc"])(
   "finalizes %s and keeps custody facts through checkpoint recovery",
-  (name) => {
+  async (name) => {
     const state = world();
     const models = ["ChestRules", "LordsBudget", "LordsWithdrawal", "FrontierPrize"];
     const chests = {
@@ -1144,7 +1145,7 @@ it.each(["Frontier", "check-frontier-abc"])(
     state.fold.evictFinalizedGames();
     expect(state.fold.finalizedGameIds()).toContain("1");
     expect(state.fold.snapshot("1", 12, models).models).toEqual(before);
-    const restored = WorldFold.restore(state.decoder.registry, state.fold.checkpoint());
+    const restored = WorldFold.restore(state.decoder.registry, await savedCheckpoint(state.fold));
     expect(restored.snapshot("1", 12, models).models).toEqual(before);
     state.native.applyReceipt(
       restored,

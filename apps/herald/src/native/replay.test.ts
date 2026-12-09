@@ -1,4 +1,4 @@
-import { storyTag } from "./fixtures";
+import { storyTag, savedCheckpoint } from "./fixtures";
 import { presetRelease, presetLaunch } from "./preset-fixtures";
 import { createNativeWorldIngestion } from "./world-ingestion";
 import { loadNativeWorld } from "./load";
@@ -11,7 +11,7 @@ import { LiveWorld } from "../live-world";
 import { WorldFold } from "../world-fold";
 import { createHeraldRequestHandler } from "../http";
 import type { MadaraRpc } from "../madara-rpc";
-import type { RpcEvent, RpcBlockWithReceipts } from "../types";
+import type { FoldCheckpoint, RpcEvent, RpcBlockWithReceipts } from "../types";
 import { battleEvent, receipt, schema, setup, rowEvent, shardManifest } from "./fixtures";
 
 function block(number: number, events: RpcEvent[]): RpcBlockWithReceipts {
@@ -35,7 +35,7 @@ describe("native confirmed replay and transaction delivery", () => {
     const history = wireHistory();
     const rpc = { readBlock: vi.fn(async (number: number) => history[number - 10]) };
     await native.replay({ fold, rpc, fromBlock: 10, toBlock: 11 });
-    const restored = WorldFold.restore(decoder.registry, fold.checkpoint());
+    const restored = WorldFold.restore(decoder.registry, await savedCheckpoint(fold));
     await native.replay({ fold: restored, rpc, fromBlock: 12, toBlock: 13 });
     const uninterrupted = new WorldFold(decoder.registry);
     await native.replay({ fold: uninterrupted, rpc, fromBlock: 10, toBlock: 13 });
@@ -73,7 +73,7 @@ describe("native confirmed replay and transaction delivery", () => {
   });
   it("does not keep partial replay state if a later block fetch fails", async () => {
     const { native, fold } = setup(BLITZ.definitions);
-    const before = fold.checkpoint();
+    const before = await savedCheckpoint(fold);
     const rpc = {
       readBlock: vi.fn(async (number: number) => {
         if (number === 11) throw new Error("disconnected");
@@ -81,7 +81,7 @@ describe("native confirmed replay and transaction delivery", () => {
       }),
     };
     await expect(native.replay({ fold, rpc, fromBlock: 10, toBlock: 11 })).rejects.toThrow("disconnected");
-    expect(fold.checkpoint()).toEqual(before);
+    expect(await savedCheckpoint(fold)).toEqual(before);
   });
   it("publishes both domains in one diff only after the full receipt arrives, sampling its latency once", () => {
     const { native, decoder, fold } = setup(BLITZ.definitions);
@@ -162,8 +162,8 @@ it("confirms a receipt from its pre-confirmed decode at the confirmed position, 
       { receipt: pending, transaction: { type: "INVOKE" } },
     ],
   };
-  const confirm = (preconfirmed?: () => typeof earlier) => {
-    const copy = WorldFold.restore(decoder.registry, fold.checkpoint());
+  const confirm = async (preconfirmed?: () => typeof earlier) => {
+    const copy = WorldFold.restore(decoder.registry, await savedCheckpoint(fold));
     const rpc = { readBlock: async () => confirmed };
     return native
       .replay({ fold: copy, rpc, fromBlock: 11, toBlock: 11, preconfirmed })
@@ -176,7 +176,7 @@ it("confirms a receipt from its pre-confirmed decode at the confirmed position, 
   expect(decode).toHaveBeenCalledTimes(1);
   expect(reused.result.events).toEqual(fresh.result.events);
   expect(reused.result.events.at(-1)!.position).toMatchObject({ blockNumber: 11, transactionIndex: 1, eventIndex: 1 });
-  expect(reused.copy.checkpoint()).toEqual(fresh.copy.checkpoint());
+  expect(await savedCheckpoint(reused.copy)).toEqual(await savedCheckpoint(fresh.copy));
 
   decode.mockClear();
   const differing = await confirm(() => ({ ...earlier, events: [setFixture.raw] }));
@@ -260,7 +260,7 @@ it("reports a member write to a row it does not hold once, skips it, and keeps f
 
 it("halts a confirmed rejection at the last checkpoint without killing receipt subscriptions or startup", async () => {
   const { native, decoder, fold } = setup(BLITZ.definitions);
-  const before = fold.checkpoint();
+  const before = await savedCheckpoint(fold);
   const rpc = {
     blockNumber: vi.fn(async () => 10),
     readBlock: vi.fn(async () => block(10, [setFixture.raw, malformed.raw])),
@@ -278,7 +278,7 @@ it("halts a confirmed rejection at the last checkpoint without killing receipt s
   };
   const loaded = await loadNativeWorld({ chain: "madara", checkpointStore, history, native, rpc });
   expect(loaded.confirmedBlock).toBe(9);
-  expect(loaded.fold.checkpoint()).toEqual(before);
+  expect(await savedCheckpoint(loaded.fold)).toEqual(before);
   expect(native.halted).toMatchObject({ block: 10 });
   expect(native.receiptFailures).toBe(1);
   const live = new LiveWorld({
@@ -300,7 +300,7 @@ it("halts a confirmed rejection at the last checkpoint without killing receipt s
 
 it("halts a live confirmed fold atomically while leaving the process available", async () => {
   const { native, decoder, fold } = setup(BLITZ.definitions);
-  const before = fold.checkpoint();
+  const before = await savedCheckpoint(fold);
   const rpc = {
     readBlock: vi.fn(async () => block(10, [setFixture.raw, malformed.raw])),
   } as unknown as MadaraRpc;
@@ -317,7 +317,7 @@ it("halts a live confirmed fold atomically while leaving the process available",
   await expect(live.acceptSubscribedHead({ block_number: 10, timestamp: 2160 })).resolves.toBeUndefined();
   expect(native.halted).toMatchObject({ block: 10 });
   expect(live.confirmedBlock).toBe(9);
-  expect(fold.checkpoint()).toEqual(before);
+  expect(await savedCheckpoint(fold)).toEqual(before);
   const handler = createHeraldRequestHandler({
     chain: "madara",
     manifest: shardManifest,
@@ -438,7 +438,7 @@ it("retains only one 64-block cold-replay window and no receipts, checkpointing 
 
 it("keeps a completed startup window when the next window rejects a receipt and resumes from it", async () => {
   const { native, decoder } = setup(BLITZ.definitions);
-  let saved: ReturnType<WorldFold["checkpoint"]> | undefined;
+  let saved: FoldCheckpoint | undefined;
   let historyThrough = -1;
   let broken = true;
   const rpc = {
@@ -450,7 +450,7 @@ it("keeps a completed startup window when the next window rejects a receipt and 
     load: async () => (saved ? { confirmedBlock: 63, fold: WorldFold.restore(decoder.registry, saved) } : undefined),
     save: async (_chain: string, head: number, fold: WorldFold) => {
       expect(historyThrough).toBe(head);
-      saved = fold.checkpoint();
+      saved = await savedCheckpoint(fold);
     },
   };
   const history = {
@@ -465,7 +465,7 @@ it("keeps a completed startup window when the next window rejects a receipt and 
   const failed = await loadNativeWorld({ chain: "madara", native, rpc, checkpointStore, history });
   expect(failed.confirmedBlock).toBe(63);
   expect(failed.checkpointBlock).toBe(63);
-  expect(failed.fold.checkpoint()).toEqual(saved);
+  expect(await savedCheckpoint(failed.fold)).toEqual(saved);
   expect(native.halted?.block).toBe(70);
   broken = false;
   const restarted = setup(BLITZ.definitions).native;

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { receipt, rowEvent, setup } from "./native/fixtures";
+import { receipt, rowEvent, setup, savedCheckpoint } from "./native/fixtures";
 import { CHECKPOINT_SLICE_ROWS, WorldFold } from "./world-fold";
 
 it("writes its checkpoint a slice of rows per turn, as the fold stood when the write began", async () => {
@@ -8,7 +8,7 @@ it("writes its checkpoint a slice of rows per turn, as the fold stood when the w
     rowEvent("ResourceBalance", ["1", String(entity + 1), "28"], { balance: 100n }),
   );
   native.applyReceipt(fold, receipt(balances), 10, 0);
-  const before = fold.checkpoint();
+  const before = await savedCheckpoint(fold);
   let pauses = 0;
 
   const json = await fold.checkpointJson(async () => {
@@ -16,8 +16,8 @@ it("writes its checkpoint a slice of rows per turn, as the fold stood when the w
       native.applyReceipt(fold, receipt([rowEvent("ResourceBalance", ["1", "1", "28"], { balance: 1n })]), 11, 0);
   });
 
-  expect(WorldFold.restore(decoder.registry, JSON.parse(json)).checkpoint()).toEqual(before);
-  expect(fold.checkpoint()).not.toEqual(before);
+  expect(await savedCheckpoint(WorldFold.restore(decoder.registry, JSON.parse(json)))).toEqual(before);
+  expect(await savedCheckpoint(fold)).not.toEqual(before);
   expect(pauses).toBe(
     before.models.reduce((slices, { rows }) => slices + Math.ceil(rows.length / CHECKPOINT_SLICE_ROWS), 0),
   );

@@ -11,7 +11,7 @@ import {
 } from "../../realms/server/fixtures/shard-world";
 import { LiveWorld } from "./live-world";
 import { WorldFold } from "./world-fold";
-import { setup, schema, receipt, rowEvent } from "./native/fixtures";
+import { setup, schema, receipt, rowEvent, savedCheckpoint } from "./native/fixtures";
 import { nativeRowKey } from "./native/row-key";
 import type { MadaraRpc } from "./madara-rpc";
 import { releaseLine } from "../../../packages/core/src/test-support/releases";
@@ -28,7 +28,7 @@ async function heldMine(now: number) {
     },
     now,
   );
-  const checkpoint = fold.checkpoint();
+  const checkpoint = await savedCheckpoint(fold);
   for (const model of checkpoint.models) {
     const rows = facts.models.find((row) => row.model === model.model)?.rows ?? [];
     const keys = schema.models.find(({ name }) => name === model.model)?.keys;

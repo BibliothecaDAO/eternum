@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { NativeDecoder } from "../../apps/herald/src/native/decoder";
-import { manifest } from "../../apps/herald/src/native/fixtures";
+import { manifest, savedCheckpoint } from "../../apps/herald/src/native/fixtures";
 import type { FoldCheckpoint, FoldCheckpointRow } from "../../apps/herald/src/types";
 import { WorldFold } from "../../apps/herald/src/world-fold";
 import { diffFacts, gameFacts, type GameFacts } from "./game-facts";
@@ -112,7 +112,7 @@ test("a game the checkpoint does not hold is refused", () => {
   expect(() => gameFacts(checkpoint(), at(100), 99)).toThrow("Game 99 is not in this checkpoint");
 });
 
-function settledFrontierGame(evict: boolean): FoldCheckpoint {
+async function settledFrontierGame(evict: boolean): Promise<FoldCheckpoint> {
   const rows: Record<string, FoldCheckpointRow[]> = {
     GameRegistry: [{ ...registry(1, OLD_END, true), key: { game_id: "1" } }],
     SliceRules: [{ entity_id: "0x1", key: { game_id: "1" }, value: { day_unit_seconds: "3600" } }],
@@ -129,12 +129,12 @@ function settledFrontierGame(evict: boolean): FoldCheckpoint {
     })),
   });
   if (evict) fold.evictFinalizedGames();
-  return fold.checkpoint();
+  return savedCheckpoint(fold);
 }
 
-test("a finalized game is refused, before Herald evicts its rows and after", () => {
-  const kept = settledFrontierGame(false);
-  const evicted = settledFrontierGame(true);
+test("a finalized game is refused, before Herald evicts its rows and after", async () => {
+  const kept = await settledFrontierGame(false);
+  const evicted = await settledFrontierGame(true);
   const armies = (checkpoint: FoldCheckpoint) =>
     checkpoint.models.find(({ model }) => model === "ExplorerTroops")!.rows;
   expect([armies(kept).length, armies(evicted).length]).toEqual([1, 0]);
