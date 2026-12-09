@@ -3,7 +3,13 @@ import "./fragments-page.css";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { sharedWords, STORE_PRODUCTS } from "@bibliothecadao/types";
-import { SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
+import {
+  packRetailCents,
+  packSavingsPercent,
+  REPEATABLE_SHOP_PACKS,
+  SEAL_PRICE_CENTS,
+  SHOP_PACK_PRICE_CENTS,
+} from "@bibliothecadao/eternum/game-client";
 
 import type { SealCall } from "@/hooks/store/use-actions-in-flight";
 import { allowsWebCheckout } from "@/runtime/distribution-channel";
@@ -30,12 +36,7 @@ import {
   sealSales,
   type SealFor,
 } from "@/ui/features/frontier/shop/shop-confirm";
-import {
-  packRetailCents,
-  packSavingsPercent,
-  REPEATABLE_SHOP_PACKS,
-  purchaseItems,
-} from "@/ui/features/frontier/value/shop-items";
+import { purchaseItems } from "@/ui/features/frontier/value/shop-items";
 import { AppButton, AppChip, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";

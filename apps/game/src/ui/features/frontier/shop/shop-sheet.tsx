@@ -7,9 +7,13 @@ import type { Account } from "starknet";
 import type { RedeemCodeKind } from "@realms-world/identity";
 import { configManager, readQuestBonus, readSeasonPass } from "@bibliothecadao/eternum";
 import {
+  BEST_VALUE_PACK,
+  packRetailCents,
+  packSavingsPercent,
   questBonusFrom,
   questBonusPercent,
   questBonusPercents,
+  REPEATABLE_SHOP_PACKS,
   SHOP_ITEM_KINDS,
   SHOP_ITEM_PRICE,
   SHOP_PACK_PRICE_CENTS,
@@ -56,16 +60,7 @@ import { toast } from "@/ui/features/event-feed/notify";
 import { playOnApplied } from "@/audio/sound-cues";
 
 import { useFragmentCommandEnabled, useFragmentsHeld, useFragmentsSold } from "../value/fragments";
-import {
-  BEST_VALUE_PACK,
-  packRetailCents,
-  packSavingsPercent,
-  readAccountItems,
-  readGiftSealPurchaseCount,
-  readPackClaimed,
-  REPEATABLE_SHOP_PACKS,
-  purchaseItems,
-} from "../value/shop-items";
+import { readAccountItems, readGiftSealPurchaseCount, readPackClaimed, purchaseItems } from "../value/shop-items";
 import { RedeemedReveal } from "./reward-reveal";
 import {
   firstSealFor,

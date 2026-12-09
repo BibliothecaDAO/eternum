@@ -6,7 +6,16 @@
  * drifted) fails the build. The text export (llm.txt) must state the same numbers, with no expression left as code.
  * Run after `vocs build`: node scripts/check-rendered-balance.mjs <dist>
  */
-import { deepGateRadius, deepMapRadius, deepMapTileCount, deepSiteCount } from "@bibliothecadao/eternum/game-client";
+import {
+  ACTION_ANSWER_WINDOW_MS,
+  BEST_VALUE_PACK,
+  deepGateRadius,
+  deepMapRadius,
+  deepMapTileCount,
+  deepSiteCount,
+  ONCE_ONLY_SHOP_PACKS,
+  TransactionNoAnswerError,
+} from "@bibliothecadao/eternum/game-client";
 import fg from "fast-glob";
 import { remark } from "remark";
 import remarkGfm from "remark-gfm";
@@ -94,9 +103,12 @@ export const frontierPhrases = (
     cosmeticsWords,
     desktopAppPlaces,
     desktopAppPlaceWords,
+    fragmentsPageWords,
     relicWords,
     settingsWords,
     shopWords,
+    walletWords,
+    starknetWallets,
     relicKinds,
     commandBits,
     seasonDayUnitSeconds,
@@ -117,6 +129,10 @@ export const frontierPhrases = (
     depthRewardPercent,
     logisticsStamina,
     mainnetTokens,
+    externalPayTokens,
+    railPayTokens,
+    layerswapSources,
+    directRailTokensOf,
     oathEffectDescription,
     relicEffect,
     triumphHead,
@@ -153,9 +169,17 @@ export const frontierPhrases = (
   const anySpendEnabled = FRAGMENT_SPEND_COMMANDS.some((name) => commandOn(name));
   const logisticsBonus = logisticsStamina(nativeRules.ATTRIBUTE_CAP);
   const listAnd = (items) =>
-    items.length > 1 ? `${items.slice(0, -1).join(", ")}, and ${items.at(-1)}` : (items[0] ?? "");
+    items.length > 2
+      ? `${items.slice(0, -1).join(", ")}, and ${items.at(-1)}`
+      : items.length === 2
+        ? `${items[0]} and ${items[1]}`
+        : (items[0] ?? "");
   const listOr = (items) =>
-    items.length > 1 ? `${items.slice(0, -1).join(", ")}, or ${items.at(-1)}` : (items[0] ?? "");
+    items.length > 2
+      ? `${items.slice(0, -1).join(", ")}, or ${items.at(-1)}`
+      : items.length === 2
+        ? `${items[0]} or ${items[1]}`
+        : (items[0] ?? "");
   const personalLayers = sharedWords.layerNames.slice(0, 3);
   const personalLayersAnd = listAnd(personalLayers);
   const personalLayersOr = listOr(personalLayers);
@@ -180,11 +204,36 @@ export const frontierPhrases = (
     )
     .join("; ");
   const allPayTokens = listOr(Object.values(mainnetTokens).map((token) => token.symbol));
-  const swapPayTokens = listOr(
-    Object.entries(mainnetTokens)
-      .filter(([key]) => key !== "lords")
-      .map(([, token]) => token.symbol),
+  const layerswapNetworkNames = {
+    BASE_MAINNET: "Base",
+    ARBITRUM_MAINNET: "Arbitrum",
+    OPTIMISM_MAINNET: "Optimism",
+    POLYGON_MAINNET: "Polygon",
+    ETHEREUM_MAINNET: "Ethereum",
+    BSC_MAINNET: "BNB Chain",
+    SOLANA_MAINNET: "Solana",
+  };
+  const layerswapRouteGroups = new Map();
+  for (const source of layerswapSources) {
+    const network = layerswapNetworkNames[source.network];
+    if (!network) throw new Error(`Missing Layerswap network name for ${source.network}`);
+    layerswapRouteGroups.set(source.token, [...(layerswapRouteGroups.get(source.token) ?? []), network]);
+  }
+  const layerswapRoutes = [...layerswapRouteGroups.entries()]
+    .map(([token, networks]) => `${token} on ${listAnd(networks)}`)
+    .join("; ");
+  const directEvmTokens = listOr(
+    directRailTokensOf(
+      "evm",
+      railPayTokens.evm.map((key) => externalPayTokens[key]),
+      true,
+    ).map((token) => token.symbol),
   );
+  const starknetWalletsOr = listOr([...new Set(starknetWallets.map(({ name }) => name))]);
+  const shopTabsAnd = listAnd(Object.values(shopWords.tabs));
+  const onceOnlyOfferNames = ONCE_ONLY_SHOP_PACKS.map((packId) => shopWords.packs[packId]);
+  const featuredOffersAnd = listAnd([...onceOnlyOfferNames, shopWords.pass, shopWords.packs[BEST_VALUE_PACK]]);
+  const giftOffersAnd = listAnd([...onceOnlyOfferNames, shopWords.pass]);
   const rerollRule = `Spend a held Oath Reroll item or ${n(nativeFragments.ITEM_PRICE_OATH_REROLL)} Fragments to reroll one offered Oath once per pick on the ${personalLayersAnd}.`;
   const staminaPerMinute = `+${Number(((stamina.staminaGainPerTick * 60) / tick).toFixed(2))}/min`;
   const bit = (id) => 1 << (id - 1);
@@ -225,6 +274,7 @@ export const frontierPhrases = (
         `all ${relicKinds.length} relic kinds`,
         `switch between ${allLayersAnd}`,
         `graphics quality (${settingsQualitiesOr})`,
+        `If an order gets no answer within ${n(ACTION_ANSWER_WINDOW_MS / 1000)} seconds, the pending marker clears and a notice tells you on both desktop and phone ("${new TransactionNoAnswerError("").message}")`,
         `app top bar on desktop holds ${desktopAppPlacesAnd}, with ${chatWords.chat} docked at the bottom right. On a phone, ${cosmeticsWords.title} lives under ${appWords.you} → ${cosmeticsWords.title}.`,
       ],
     },
@@ -283,6 +333,7 @@ export const frontierPhrases = (
           `${n(contract.herdGuardMultiplier)}x its starting guard on the ${sharedWords.layerNames[0]}`,
           `${n(campBps / 100)}% of its starting guard on the ${sharedWords.layerNames[0]}, ${n(depthRewardPercent(1))}% of that in the ${sharedWords.layerNames[1]}, ${n(depthRewardPercent(2))}% in the ${sharedWords.layerNames[2]}`,
           `${n(riftBps / 100)}% of its starting guard on the ${sharedWords.layerNames[0]}`,
+          `Each personal layer has a fixed map edge around your realm: armies are not offered moves or reveals past that edge, and an order past it is refused ("${sharedWords.revert.mapEdge}").`,
           `Appears on the tile until any adjacent army presses Use, opening a pick of ${n(contract.oathDrawCount)} Oaths and removing the Shrine.`,
           `Each ruin holds either a relic or a Fragment cache, never both.`,
           `${nativeFragments.SURFACE_CACHE_PERCENT}% on the ${sharedWords.layerNames[0]}`,
@@ -499,8 +550,15 @@ export const frontierPhrases = (
       page: "frontier/shop-and-referrals",
       phrases: [
         anySpendEnabled ? `Spending Fragments is on.` : `Spending Fragments is turned off.`,
+        `three tabs (${shopTabsAnd}; any empty tab is hidden)`,
+        `${shopWords.tabs.featured}: offers you can still get for yourself (${featuredOffersAnd}).`,
+        `${shopWords.tabs.gifts}: offers you already own that you can buy as gift codes (${giftOffersAnd})`,
         `Fragment bundles cost $${(FRAGMENT_CENTS / 100).toFixed(2)} per Fragment, up to ${n(FRAGMENTS_A_DAY)} Fragments per day`,
-        `or ${allPayTokens} from your linked`,
+        `${fragmentsPageWords.methods.stripe}: ${fragmentsPageWords.stripeHeading}.`,
+        `${fragmentsPageWords.methods.starknet}: lists your ${walletWords.realmsWallet} first`,
+        `(${starknetWalletsOr}). Accepts ${allPayTokens}.`,
+        `${fragmentsPageWords.methods.wallet} (${fragmentsPageWords.methodNotes.wallet}):`,
+        `Through Layerswap, it accepts ${layerswapRoutes} (plus ${directEvmTokens} on Ethereum).`,
         `${n(nativeFragments.SEAL_FRAGMENTS)} Fragments / $${(SEAL_PRICE_CENTS / 100).toFixed(2)}`,
         `Lasts the whole season. Gives +${n(preset.dailyQuest.bonusPercent - 100)}% daily quest labor and Essence, +${n(nativeFragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest`,
         `Realm NFT (your home settled on it) +${n(nativeQuest.REALM_BONUS_PERCENT - 100)}%`,
@@ -524,25 +582,33 @@ export const frontierPhrases = (
     {
       page: "account/lords",
       phrases: [
-        `The Shop takes ${mainnetTokens.lords.symbol} (or swaps ${swapPayTokens} into ${mainnetTokens.lords.symbol} through Ekubo) for Fragments.`,
+        `When paying from a Starknet wallet, the Shop accepts ${allPayTokens} for Fragments, packs, and the Ancient Seal (card and other wallets are also supported).`,
       ],
     },
   ];
 };
 
-export const payoutWalletPhrases = (changeHoldSeconds, claimWindowSeconds) => [
-  {
-    page: "account/payout-wallet",
-    phrases: [
-      `A wallet is paid once it has been linked for ${changeHoldSeconds / 3600} hours, your first wallet too.`,
-      `the first Frontier payout to the new wallet also waits ${changeHoldSeconds / 3600} hours from when it is requested`,
-    ],
-  },
-  {
-    page: "account/lords",
-    phrases: [`link one within ${claimWindowSeconds / 86400} days after the results are posted`],
-  },
-];
+export const payoutWalletPhrases = (changeHoldSeconds, claimWindowSeconds, starknetWallets) => {
+  const walletNames = [...new Set(starknetWallets.map(({ name }) => name))];
+  const wallets =
+    walletNames.length > 2
+      ? `${walletNames.slice(0, -1).join(", ")}, or ${walletNames.at(-1)}`
+      : walletNames.join(" or ");
+  return [
+    {
+      page: "account/payout-wallet",
+      phrases: [
+        `Tap I have a wallet to connect ${wallets} (Ready was formerly Argent).`,
+        `A wallet is paid once it has been linked for ${changeHoldSeconds / 3600} hours, your first wallet too.`,
+        `the first Frontier payout to the new wallet also waits ${changeHoldSeconds / 3600} hours from when it is requested`,
+      ],
+    },
+    {
+      page: "account/lords",
+      phrases: [`link one within ${claimWindowSeconds / 86400} days after the results are posted`],
+    },
+  ];
+};
 
 /** The phrases every rules page that states a stamina, guard, chest or points number must show. */
 export const publicDataPhrases = (release, heraldLimits, dashboardOrigins, publicData) => {
@@ -686,13 +752,18 @@ export const loadBalanceSources = async () => {
         chat: chatWords,
         cosmetics: cosmeticsWords,
         desktopAppPlace: desktopAppPlaceWords,
+        fragmentsPage: fragmentsPageWords,
         relic: relicWords,
         settings: settingsWords,
         shop: shopWords,
+        wallet: walletWords,
         app: appWords,
       },
       DESKTOP_APP_PLACES: desktopAppPlaces,
     } = await server.ssrLoadModule(join(here, "../../game/src/ui/design-system/kit/words.ts"));
+    const { STARKNET_WALLETS: starknetWallets } = await server.ssrLoadModule(
+      join(here, "../../game/src/ui/modules/identity/starknet-wallets.ts"),
+    );
     const { aspectMeaning, iconUrl } = await server.ssrLoadModule(
       join(here, "../../game/src/ui/design-system/icon-meaning.ts"),
     );
@@ -723,8 +794,13 @@ export const loadBalanceSources = async () => {
     const { logisticsStamina } = await server.ssrLoadModule(
       join(here, "../../../packages/core/src/utils/attribute-tiers.ts"),
     );
-    const { MAINNET_TOKENS: mainnetTokens } = await server.ssrLoadModule(
-      join(here, "../../../packages/chain/src/tokens.ts"),
+    const {
+      EXTERNAL_PAY_TOKENS: externalPayTokens,
+      MAINNET_TOKENS: mainnetTokens,
+      RAIL_PAY_TOKENS: railPayTokens,
+    } = await server.ssrLoadModule(join(here, "../../../packages/chain/src/tokens.ts"));
+    const { LAYERSWAP_SOURCES: layerswapSources, directRailTokensOf } = await server.ssrLoadModule(
+      join(here, "../../../packages/chain/src/layerswap.ts"),
     );
     const { oathEffectDescription } = await server.ssrLoadModule(
       join(here, "../../game/src/ui/features/frontier/army/oath-details.ts"),
@@ -774,9 +850,12 @@ export const loadBalanceSources = async () => {
       cosmeticsWords,
       desktopAppPlaces,
       desktopAppPlaceWords,
+      fragmentsPageWords,
       relicWords,
       settingsWords,
       shopWords,
+      walletWords,
+      starknetWallets,
       relicKinds,
       commandBits,
       aspectMeaning,
@@ -798,6 +877,10 @@ export const loadBalanceSources = async () => {
       depthRewardPercent,
       logisticsStamina,
       mainnetTokens,
+      externalPayTokens,
+      railPayTokens,
+      layerswapSources,
+      directRailTokensOf,
       oathEffectDescription,
       relicEffect,
       triumphHead,
@@ -989,7 +1072,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const llm = readFileSync(join(dist, "llm.txt"), "utf8");
   const phrases = [
     ...expectedPhrases(frontierConfig, frontierPreset, nativeRules, nativeFragments, nativeOaths, nativeRace, sources),
-    ...payoutWalletPhrases(payoutWalletChangeSeconds, raceClaimWindowSeconds),
+    ...payoutWalletPhrases(payoutWalletChangeSeconds, raceClaimWindowSeconds, sources.starknetWallets),
     ...publicDataPhrases(sources.productionRelease, sources.heraldLimits, sources.dashboardOrigins, sources.publicData),
   ];
   const missing = [

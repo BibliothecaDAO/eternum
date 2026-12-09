@@ -15,14 +15,19 @@ import {
 } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
 import {
+  ACTION_ANSWER_WINDOW_MS,
+  BEST_VALUE_PACK,
   deepGateRadius,
   deepMapRadius,
   deepMapTileCount,
   deepSiteCount,
+  ONCE_ONLY_SHOP_PACKS,
   SEAL_PRICE_CENTS,
   SHOP_PACK_PRICE_CENTS,
+  TransactionNoAnswerError,
 } from "@bibliothecadao/eternum/game-client";
 import { EXTERNAL_PAY_TOKENS, MAINNET_TOKENS, RAIL_PAY_TOKENS } from "../../../../packages/chain/src/tokens";
+import { directRailTokensOf, LAYERSWAP_SOURCES } from "../../../../packages/chain/src/layerswap";
 import { logisticsStamina } from "../../../../packages/core/src/utils/attribute-tiers";
 import { buildablePlotCount } from "../../../../packages/core/src/utils/castle-reach";
 import {
@@ -90,6 +95,7 @@ import {
 } from "@bibliothecadao/types";
 import { ETERNUM_CONFIG } from "./config";
 import { depthRewardPercent } from "./contract-constants";
+import { PAYOUT_WALLET } from "./payout-wallet";
 
 const SEAL_EARN_BACK_DAYS = Math.ceil(fragments.SEAL_FRAGMENTS / fragments.SEAL_DAILY_QUEST_FRAGMENTS);
 
@@ -108,9 +114,17 @@ const range = (lower: number, upper: number) => `${n(lower)}–${n(upper)}`;
 const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 const perHour = (ratePerSecond: number) => n(Math.round(ratePerSecond * 3600));
 const listAnd = (items: readonly string[]) =>
-  items.length > 1 ? `${items.slice(0, -1).join(", ")}, and ${items.at(-1)}` : (items[0] ?? "");
+  items.length > 2
+    ? `${items.slice(0, -1).join(", ")}, and ${items.at(-1)}`
+    : items.length === 2
+      ? `${items[0]} and ${items[1]}`
+      : (items[0] ?? "");
 const listOr = (items: readonly string[]) =>
-  items.length > 1 ? `${items.slice(0, -1).join(", ")}, or ${items.at(-1)}` : (items[0] ?? "");
+  items.length > 2
+    ? `${items.slice(0, -1).join(", ")}, or ${items.at(-1)}`
+    : items.length === 2
+      ? `${items[0]} or ${items[1]}`
+      : (items[0] ?? "");
 const personalLayers = sharedWords.layerNames.slice(0, 3);
 const personalLayersAnd = listAnd(personalLayers);
 const refillsADay =
@@ -123,13 +137,34 @@ const buildGroupsList = listAnd(Object.values(words.buildGroups));
 const settingsQualitiesOr = listOr(Object.values(words.settings.qualities));
 const desktopAppPlacesAnd = listAnd(DESKTOP_APP_PLACES.map((place) => words.desktopAppPlace[place]));
 const allPayTokens = listOr(Object.values(MAINNET_TOKENS).map((token) => token.symbol));
-const railPayTokens = (rail: keyof typeof RAIL_PAY_TOKENS) =>
-  RAIL_PAY_TOKENS[rail].map((key) => EXTERNAL_PAY_TOKENS[key].symbol).join(" or ");
-const swapPayTokens = listOr(
-  Object.entries(MAINNET_TOKENS)
-    .filter(([key]) => key !== "lords")
-    .map(([, token]) => token.symbol),
+const LAYERSWAP_NETWORK_NAMES = {
+  BASE_MAINNET: "Base",
+  ARBITRUM_MAINNET: "Arbitrum",
+  OPTIMISM_MAINNET: "Optimism",
+  POLYGON_MAINNET: "Polygon",
+  ETHEREUM_MAINNET: "Ethereum",
+  BSC_MAINNET: "BNB Chain",
+  SOLANA_MAINNET: "Solana",
+} as const satisfies Record<(typeof LAYERSWAP_SOURCES)[number]["network"], string>;
+const layerswapRouteGroups = new Map<string, string[]>();
+for (const source of LAYERSWAP_SOURCES) {
+  const network = LAYERSWAP_NETWORK_NAMES[source.network];
+  layerswapRouteGroups.set(source.token, [...(layerswapRouteGroups.get(source.token) ?? []), network]);
+}
+const layerswapRoutes = [...layerswapRouteGroups.entries()]
+  .map(([token, networks]) => `${token} on ${listAnd(networks)}`)
+  .join("; ");
+const directEvmTokens = listOr(
+  directRailTokensOf(
+    "evm",
+    RAIL_PAY_TOKENS.evm.map((key) => EXTERNAL_PAY_TOKENS[key]),
+    true,
+  ).map((token) => token.symbol),
 );
+const shopTabsAnd = listAnd(Object.values(words.shop.tabs));
+const onceOnlyOfferNames = ONCE_ONLY_SHOP_PACKS.map((packId) => words.shop.packs[packId]);
+const featuredOffersAnd = listAnd([...onceOnlyOfferNames, words.shop.pass, words.shop.packs[BEST_VALUE_PACK]]);
+const giftOffersAnd = listAnd([...onceOnlyOfferNames, words.shop.pass]);
 const chestOdds = (chest: (typeof frontierPreset.depths)[number]["chest"]) =>
   Object.entries(chest)
     .filter(([, bps]) => bps > 0)
@@ -752,6 +787,9 @@ export const FRONTIER = {
     cosmetics: words.cosmetics.title,
     you: words.app.you,
   },
+  orderAnswerSeconds: n(ACTION_ANSWER_WINDOW_MS / 1000),
+  orderNoAnswer: new TransactionNoAnswerError("").message,
+  mapEdgeRefusal: sharedWords.revert.mapEdge,
   depths: frontierPreset.depths.map((depth, index) => ({
     name: sharedWords.layerNames[index],
     revealPercent: `${depth.revealPercent}%`,
@@ -1026,16 +1064,27 @@ export const FRONTIER = {
   },
   shop: {
     payTokens: allPayTokens,
-    ethereumPayTokens: railPayTokens("evm"),
-    solanaPayTokens: railPayTokens("solana"),
-    lordsNote: `The Shop takes ${MAINNET_TOKENS.lords.symbol} (or swaps ${swapPayTokens} into ${MAINNET_TOKENS.lords.symbol} through Ekubo) for Fragments.`,
+    tabsList: shopTabsAnd,
+    tabs: words.shop.tabs,
+    featuredOffers: featuredOffersAnd,
+    giftOffers: giftOffersAnd,
+    cardMethod: words.fragmentsPage.methods.stripe,
+    cardHeading: words.fragmentsPage.stripeHeading,
+    starknetMethod: words.fragmentsPage.methods.starknet,
+    otherWalletMethod: words.fragmentsPage.methods.wallet,
+    otherWalletNote: words.fragmentsPage.methodNotes.wallet,
+    realmsWallet: words.wallet.realmsWallet,
+    starknetWallets: PAYOUT_WALLET.wallets,
+    layerswapRoutes,
+    directEvmTokens,
+    lordsNote: `When paying from a Starknet wallet, the Shop accepts ${allPayTokens} for Fragments, packs, and the Ancient Seal (card and other wallets are also supported).`,
     statusNote: anySpendEnabled ? "Spending Fragments is on." : "Spending Fragments is turned off.",
-    sealRule: `Lasts the whole season. Gives +${n(questPreset.bonusPercent - 100)}% daily quest labor and Essence, +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${words.shop.sealPaysNext(SEAL_EARN_BACK_DAYS)}), and the Season 1 Realm skin. Buy with Fragments or directly with crypto without converting first; you can also gift an Ancient Seal (${n(fragments.SEAL_FRAGMENTS)} Fragments) or apply a code.`,
+    sealRule: `Lasts the whole season. Gives +${n(questPreset.bonusPercent - 100)}% daily quest labor and Essence, +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${words.shop.sealPaysNext(SEAL_EARN_BACK_DAYS)}), and the Season 1 Realm skin. Buy with Fragments or directly in dollars (card, Starknet wallet, or another wallet); you can also gift an Ancient Seal or redeem a code.`,
     sealPaysNext: words.shop.sealPaysNext(SEAL_EARN_BACK_DAYS),
     staminaRule: `Fills an army's stamina bar, ${refillsADay} per army each game day, on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item; Fragments only). Does not work inside the ${sharedWords.layerNames[3]}.`,
     fillRelicsRule: `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${sharedWords.layerNames[3]}.`,
     giftSealName: words.shop.giftPass,
-    giftSealRule: `Creates a shareable Ancient Seal code you can copy or send to another player.`,
+    giftSealRule: `Creates a shareable Ancient Seal code you can copy or send to another player. Buy with Fragments or directly in dollars (including by card).`,
     fragmentPrice: dollars(FRAGMENT_CENTS),
     dailyCap: n(FRAGMENTS_A_DAY),
     sealFragments: n(fragments.SEAL_FRAGMENTS),

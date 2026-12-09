@@ -335,6 +335,7 @@ AREAS = {
         "apps/game/src/ui/features/frontier/day/day-bane-face.ts",
         "apps/game/src/ui/features/frontier/pick-effect-format.ts",
         "apps/game/src/ui/features/frontier/relics/relic-catalog.ts",
+        "apps/game/src/ui/modules/identity/starknet-wallets.ts",
         "apps/game/src/services/home-claim-rules.ts",
         "apps/game/src/shell/generated/patch-notes.ts",
         "apps/game/src/shell/news/patch-note.ts"
