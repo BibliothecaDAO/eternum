@@ -5,7 +5,7 @@ import {
   isMainnetLords,
   lordsSplitCalls,
   MAINNET_TOKENS,
-  shopReceiverOf,
+  shopReceiver,
   splitLordsPayment,
   withSlippageDown,
   type ConvertRoute,
@@ -100,7 +100,7 @@ const writeConversion = (world: ShopConversionWorld, conversion: Conversion) =>
 export const shopConversionWorldOf = (
   env: WalletChainEnv & Pick<IdentityEnv, "DB" | "SHOP_RECEIVER_KEY">,
 ): ShopConversionWorld | null => {
-  const receiver = shopReceiverOf(env.ENVIRONMENT);
+  const receiver = shopReceiver();
   if (!receiver || !env.SHOP_RECEIVER_KEY) return null;
   const payee = lordsPayeeOf(env);
   if (!isMainnetLords(payee.token)) return null;

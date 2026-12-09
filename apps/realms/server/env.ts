@@ -1,6 +1,6 @@
 import playerAccount from "../../../contracts/l3/player-account/class-hash.json";
 import { SOCIAL_PROVIDERS, type SocialProvider } from "@realms-world/identity";
-import { shopReceiverOf } from "@realms-world/chain";
+import { shopReceiver } from "@realms-world/chain";
 import { Schema } from "effect";
 import { identityL2Configuration } from "./l2";
 import type { Guardian } from "@realms-world/guardian";
@@ -163,7 +163,7 @@ export const stripeCredentialsOf = (
 export const layerswapRailOf = (
   env: Pick<IdentityEnv, "ENVIRONMENT" | "LAYERSWAP_API_KEY" | "LAYERSWAP_WEBHOOK_SECRET">,
 ): { apiKey: string; receiver: string; webhookSecret: string | null } | null => {
-  const receiver = shopReceiverOf(env.ENVIRONMENT);
+  const receiver = shopReceiver();
   if (!env.LAYERSWAP_API_KEY || !receiver) return null;
   return { apiKey: env.LAYERSWAP_API_KEY, receiver, webhookSecret: env.LAYERSWAP_WEBHOOK_SECRET || null };
 };

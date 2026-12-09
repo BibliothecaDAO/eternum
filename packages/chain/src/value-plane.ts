@@ -97,8 +97,8 @@ export const valuePlaneAddress = (
 export const veLordsBurnerOf = (environment: ValueEnvironment): string | null =>
   deployedOrNull("veLordsBurner", environment);
 
-export const shopReceiverOf = (environment: ValueEnvironment): string | null =>
-  deployedOrNull("shopReceiver", environment);
+export const shopReceiver = (): string | null =>
+  deployedOrNull("shopReceiver", "production");
 
 export const isVeLordsBurner = (address: string): boolean =>
   Object.values(addressBooks).some(

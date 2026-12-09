@@ -11,6 +11,7 @@ import {
   isVeLordsBurner,
   ledgerDeploymentBlock,
   raceRewardsBeside,
+  shopReceiver,
   valuePlaneAddress,
   veLordsBurnerOf,
 } from "./value-plane";
@@ -101,6 +102,11 @@ describe("the veLORDS share's address", () => {
     expect(veLordsBurnerOf("staging")).toBeNull();
     expect(isVeLordsBurner(burner)).toBe(true);
     expect(isVeLordsBurner(rewardPool)).toBe(false);
+  });
+
+  it("names one shop receiver, production's, which dev pays too", () => {
+    expect(shopReceiver()).toBe(production.shopReceiver);
+    expect(dev).not.toHaveProperty("shopReceiver");
   });
 });
 

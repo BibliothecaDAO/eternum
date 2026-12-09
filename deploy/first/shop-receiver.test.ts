@@ -6,7 +6,7 @@ import * as chain from "./chain";
 import { PrivateStore } from "./private-store";
 import { runSteps } from "./run";
 import { environments, root } from "./settings";
-import { shopReceiverSteps, type ShopReceiverContext } from "./shop-receiver";
+import { main, shopReceiverSteps, type ShopReceiverContext } from "./shop-receiver";
 
 const temporary: string[] = [];
 afterEach(() => {
@@ -24,7 +24,7 @@ function shopReceiver() {
   const installed: Record<string, string>[] = [];
   const books: Record<string, string>[] = [{ treasury: "0x7" }];
   const context: ShopReceiverContext = {
-    target: environments.dev,
+    target: environments.production,
     store,
     platform: {
       secretsPresent: async (_worker, desired) =>
@@ -58,6 +58,12 @@ test("makes the shop key once, names its account in the address book and install
   expect(books).toHaveLength(2);
   expect(installed).toHaveLength(1);
   expect(lines.filter((line) => line.includes(key.slice(2)))).toEqual([]);
+});
+
+test("makes a receiver for production alone, the one shop receiver dev pays too", async () => {
+  await expect(main(["dev", "/absolute/private", "--apply"])).rejects.toThrow(
+    "Usage: pnpm run shop-receiver production /absolute/private-directory [--apply]",
+  );
 });
 
 test("refuses an address book that names another shop receiver", async () => {
