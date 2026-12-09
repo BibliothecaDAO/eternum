@@ -1,6 +1,8 @@
 import { whatsNewLine } from "@realms-world/identity";
 
-import { seeLine, useOpeningOwner, useOpeningStore } from "@/ui/features/frontier/opening/opening-store";
+import { seeLine, useOpeningStore } from "@/ui/features/frontier/opening/opening-store";
+
+import { useOpeningOwner } from "../standing-prompts";
 
 import { patchNotes } from "../generated/patch-notes";
 import { PATCH_KINDS, type PatchChange, type PatchMode, type PatchNote } from "./patch-note";

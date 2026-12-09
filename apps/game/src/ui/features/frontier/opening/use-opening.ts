@@ -27,6 +27,7 @@ import { catalogAspectId, getNeighborHexes, RealmLevels, ResourcesIds } from "@b
 import { useCallback, useEffect } from "react";
 import { sameValue, useKept } from "@/hooks/use-kept";
 
+import { useOpeningOwner } from "@/shell/standing-prompts";
 import type { OpeningRules } from "@/ui/design-system/kit/words";
 import { FIRST_BUILD } from "../build/first-build";
 import { baneFace } from "../day/bane-face";
@@ -59,7 +60,6 @@ import {
   clearConfirmedTutorial,
   commitTutorialStep,
   flush,
-  useOpeningOwner,
   reachMoments,
   seeLine,
   skipTutorial,

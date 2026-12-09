@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { create } from "zustand";
 
-import { seeLine, useOpeningOwner, useOpeningStore } from "@/ui/features/frontier/opening/opening-store";
+import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
+import { loadOpening, seeLine, useOpeningStore } from "@/ui/features/frontier/opening/opening-store";
 import type { STANDING_PROMPTS } from "@realms-world/identity";
 
 export type StandingPrompt = (typeof STANDING_PROMPTS)[number];
@@ -13,6 +14,16 @@ const useStanding = create<{ prompt: StandingPrompt | null; told: readonly strin
 
 const release = (prompt: StandingPrompt) => {
   if (useStanding.getState().prompt === prompt) useStanding.setState({ prompt: null, told: [] });
+};
+
+export const useOpeningOwner = (): string | null => {
+  const identity = useIdentitySession();
+  const owner = identity.status === "signed-in" ? notificationOwnerOf(identity.session) || null : null;
+  useEffect(() => {
+    if (identity.status === "loading") return;
+    void loadOpening(owner);
+  }, [identity.status, owner]);
+  return owner;
 };
 
 export const useAccountOpening = () => {
