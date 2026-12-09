@@ -92,6 +92,7 @@ test("the native runner selects one package and retains its worker limit", () =>
       [[], "world_tests_*", "1"],
       [["--package", "world_tests_discovery"], "world_tests_discovery", "1"],
       [["--package", "world_tests_discovery_roots"], "world_tests_discovery_roots", "4"],
+      [["--package", "world_tests_lifecycle*"], "world_tests_lifecycle*", "2"],
     ]) {
       const result = run(args);
       assert.equal(result.status, 0, result.stderr);
