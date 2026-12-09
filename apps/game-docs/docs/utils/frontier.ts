@@ -15,12 +15,14 @@ import {
 } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
 import {
+  ACTION_ANSWER_WINDOW_MS,
   deepGateRadius,
   deepMapRadius,
   deepMapTileCount,
   deepSiteCount,
   SEAL_PRICE_CENTS,
   SHOP_PACK_PRICE_CENTS,
+  TransactionNoAnswerError,
 } from "@bibliothecadao/eternum/game-client";
 import { EXTERNAL_PAY_TOKENS, MAINNET_TOKENS, RAIL_PAY_TOKENS } from "../../../../packages/chain/src/tokens";
 import { directRailTokensOf, LAYERSWAP_SOURCES } from "../../../../packages/chain/src/layerswap";
@@ -777,6 +779,9 @@ export const FRONTIER = {
     cosmetics: words.cosmetics.title,
     you: words.app.you,
   },
+  orderAnswerSeconds: n(ACTION_ANSWER_WINDOW_MS / 1000),
+  orderNoAnswer: new TransactionNoAnswerError("").message,
+  mapEdgeRefusal: sharedWords.revert.mapEdge,
   depths: frontierPreset.depths.map((depth, index) => ({
     name: sharedWords.layerNames[index],
     revealPercent: `${depth.revealPercent}%`,

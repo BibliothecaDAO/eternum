@@ -6,7 +6,14 @@
  * drifted) fails the build. The text export (llm.txt) must state the same numbers, with no expression left as code.
  * Run after `vocs build`: node scripts/check-rendered-balance.mjs <dist>
  */
-import { deepGateRadius, deepMapRadius, deepMapTileCount, deepSiteCount } from "@bibliothecadao/eternum/game-client";
+import {
+  ACTION_ANSWER_WINDOW_MS,
+  deepGateRadius,
+  deepMapRadius,
+  deepMapTileCount,
+  deepSiteCount,
+  TransactionNoAnswerError,
+} from "@bibliothecadao/eternum/game-client";
 import fg from "fast-glob";
 import { remark } from "remark";
 import remarkGfm from "remark-gfm";
@@ -258,6 +265,7 @@ export const frontierPhrases = (
         `all ${relicKinds.length} relic kinds`,
         `switch between ${allLayersAnd}`,
         `graphics quality (${settingsQualitiesOr})`,
+        `If an order gets no answer within ${n(ACTION_ANSWER_WINDOW_MS / 1000)} seconds, the pending marker clears and a notice tells you on both desktop and phone ("${new TransactionNoAnswerError("").message}")`,
         `app top bar on desktop holds ${desktopAppPlacesAnd}, with ${chatWords.chat} docked at the bottom right. On a phone, ${cosmeticsWords.title} lives under ${appWords.you} → ${cosmeticsWords.title}.`,
       ],
     },
@@ -316,6 +324,7 @@ export const frontierPhrases = (
           `${n(contract.herdGuardMultiplier)}x its starting guard on the ${sharedWords.layerNames[0]}`,
           `${n(campBps / 100)}% of its starting guard on the ${sharedWords.layerNames[0]}, ${n(depthRewardPercent(1))}% of that in the ${sharedWords.layerNames[1]}, ${n(depthRewardPercent(2))}% in the ${sharedWords.layerNames[2]}`,
           `${n(riftBps / 100)}% of its starting guard on the ${sharedWords.layerNames[0]}`,
+          `Each personal layer has a fixed map edge around your realm: armies are not offered moves or reveals past that edge, and an order past it is refused ("${sharedWords.revert.mapEdge}").`,
           `Appears on the tile until any adjacent army presses Use, opening a pick of ${n(contract.oathDrawCount)} Oaths and removing the Shrine.`,
           `Each ruin holds either a relic or a Fragment cache, never both.`,
           `${nativeFragments.SURFACE_CACHE_PERCENT}% on the ${sharedWords.layerNames[0]}`,

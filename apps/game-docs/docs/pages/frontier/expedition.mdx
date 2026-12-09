@@ -13,7 +13,9 @@ import { Shot, Video } from "@/components/Media";
 
 Every game day starts with a new hidden map. Your realm appears with its six neighboring tiles already explored. Each
 reveal opens exactly 1 tile — the tile your army moves into; no relic or Oath reveals multiple tiles at once. Walking
-over explored tiles costs {FRONTIER.stamina.step} stamina per step and finds nothing.
+over explored tiles costs {FRONTIER.stamina.step} stamina per step and finds nothing. Each personal layer has a fixed
+map edge around your realm: armies are not offered moves or reveals past that edge, and an order past it is refused
+("{FRONTIER.mapEdgeRefusal}").
 
 <Video
   name="frontier/explore"
@@ -94,5 +96,5 @@ day. Send {FRONTIER.troops.scout} ahead to find each Spire cheaply, then move yo
 <Shot
   name="frontier/places"
   frame="phone"
-  caption="Tap the layer dropdown beside Realm at the top left on a phone (top center on desktop) to switch between the Surface and each deeper layer you open."
+  caption="Tap the layer dropdown beside Realm in the bottom bar on a phone (top center on desktop) to switch between the Surface and each deeper layer you open."
 />
