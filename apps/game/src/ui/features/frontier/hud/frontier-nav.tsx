@@ -28,7 +28,7 @@ type PlacesState = {
   placeTabs?: ReactNode;
 };
 
-const BASE_MENU_SURFACES: readonly HudSurface[] = ["menu", "today", "settings", "shop"];
+const BASE_MENU_SURFACES: readonly HudSurface[] = ["menu", "settings"];
 
 const isMenuSurface = (surface: HudSurface | null, feedInMenu: boolean): boolean =>
   surface !== null && (BASE_MENU_SURFACES.includes(surface) || (feedInMenu && surface === "feed"));

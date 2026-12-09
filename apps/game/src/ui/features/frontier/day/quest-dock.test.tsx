@@ -21,6 +21,7 @@ import {
 import { nativeBaneConstants, nativeQuestConstants, safeInteger } from "@bibliothecadao/eternum/game-client";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { useBaneToday } from "./bane-face";
+import { BaneMedallion } from "./bane-medallion";
 import { QuestDock } from "./quest-dock";
 import { DailyQuestChip } from "../hud/daily-quest-chip";
 import { dayQuestFace } from "./day-quest-face";
@@ -182,7 +183,7 @@ function worldDay(aspect: AspectId = 2) {
         value: { game_id: 1, aspect, day: BANE_DAY, completed: 2, ended_at: start + 10 },
       },
     ]);
-  return { ...fixtureGame, grant, win };
+  return { ...fixtureGame, grant, win, aspect };
 }
 const collectAgain = () =>
   [...host.querySelectorAll("button")].find((button) => button.textContent === words.dayBanner.claimTwice);
@@ -292,6 +293,27 @@ describe("bane collection", () => {
     expect(host.textContent).toMatch(/^Ash Fall: production 50% until broken or \d\d:\d\d$/);
     act(game.win);
     expect(host.textContent).toBe("none");
+  });
+
+  it("counts on the bane's medallion the players who did it against those it needs, its ring filled by that share, and shows none once broken", () => {
+    const game = worldDay();
+    const medallion = () => host.querySelector<HTMLElement>("[data-medallion]");
+    game.drawWith(<BaneMedallion realm={game.realm()} size="lg" />);
+    expect(medallion()?.textContent).toBe(words.dayBanner.fraction(0, 2));
+    expect(medallion()?.querySelector("[data-fill-share]")?.getAttribute("data-fill-share")).toBe("0");
+    act(() =>
+      game.store.applyFacts([
+        {
+          model: "BaneProgress",
+          key: "0xd005",
+          value: { game_id: 1, aspect: game.aspect, day: BANE_DAY, completed: 1, ended_at: 0 },
+        },
+      ]),
+    );
+    expect(medallion()?.textContent).toBe(words.dayBanner.fraction(1, 2));
+    expect(medallion()?.querySelector("[data-fill-share]")?.getAttribute("data-fill-share")).toBe("50");
+    act(game.win);
+    expect(medallion()).toBeNull();
   });
 
   it("shows what a world bane cuts and how far the Aspect is from breaking it, with no time left", () => {
@@ -486,7 +508,6 @@ describe("bane collection", () => {
     expect(chip().hasAttribute("data-waits")).toBe(true);
     expect(badge()).toBe("chest");
     expect(chip().querySelector("[data-fill-share]")?.getAttribute("data-fill-share")).toBe("100");
-    expect(host.querySelector(".frontier-quest-orb__kicker")?.textContent).toBe(words.dayBanner.baneLifted);
 
     act(() => game.store.applyFacts([game.grant("LaborGrant"), game.grant("BaneGrant", 0, 0)]));
     expect(chip().getAttribute("data-standing")).toBe("bane-collected");

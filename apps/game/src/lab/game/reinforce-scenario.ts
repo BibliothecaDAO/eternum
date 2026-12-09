@@ -46,8 +46,9 @@ export const reinforceScenario = (): LabScenario => {
   };
 };
 
-export const empireArmiesScenario = (): LabScenario => {
-  const game = reinforceScenario();
+export const empireArmiesScenario = (): LabScenario => asEmpire(reinforceScenario());
+
+export const asEmpire = (game: LabScenario): LabScenario => {
   const realm = game.store.require("Structure", { game_id: 1, entity_id: 7 });
   const slots = game.store.require("SliceRules", { game_id: 1 }).troop_limit_config.empire_armies;
   game.store.applyFacts([

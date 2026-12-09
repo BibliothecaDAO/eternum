@@ -49,7 +49,7 @@
   border: 0;
   background: transparent;
 }
-.frontier-quest-orb .frontier-progress-ring--lg {
+.frontier-quest-orb .ui-dial[data-size="lg"] {
   width: 46px;
   height: 46px;
   border: 1.5px solid var(--hud-line-strong);
@@ -89,14 +89,14 @@
   border-radius: inherit;
   background: rgb(var(--hud-accent));
 }
-.frontier-quest-orb:hover .frontier-progress-ring--lg,
-.frontier-quest-orb[aria-expanded="true"] .frontier-progress-ring--lg {
+.frontier-quest-orb:hover .ui-dial[data-size="lg"],
+.frontier-quest-orb[aria-expanded="true"] .ui-dial[data-size="lg"] {
   border-color: rgb(var(--hud-gold));
 }
-.frontier-quest-orb:not([data-standing="running"]) .frontier-progress-ring--lg {
+.frontier-quest-orb:not([data-standing="running"]) .ui-dial[data-size="lg"] {
   border-color: var(--standing);
 }
-.frontier-quest-orb:not([data-standing="running"]) .frontier-progress-ring__fill {
+.frontier-quest-orb:not([data-standing="running"]) .ui-dial__fill {
   stroke: var(--standing);
 }
 .frontier-quest-orb:not([data-standing="running"]) .frontier-quest-orb__share > i {
@@ -114,7 +114,7 @@
   background: var(--standing);
   color: rgb(var(--hud-dark));
 }
-.frontier-quest-orb[data-waits] .frontier-progress-ring--lg,
+.frontier-quest-orb[data-waits] .ui-dial[data-size="lg"],
 .frontier-quest-orb[data-waits] .frontier-quest-orb__count {
   box-shadow: 0 0 14px color-mix(in srgb, var(--standing) 75%, transparent);
 }
@@ -124,7 +124,7 @@
 .frontier-quest-orb:not(.ui-popover):focus-visible {
   outline: none;
 }
-.frontier-quest-orb:not(.ui-popover):focus-visible .frontier-progress-ring--lg {
+.frontier-quest-orb:not(.ui-popover):focus-visible .ui-dial[data-size="lg"] {
   box-shadow: var(--hud-focus);
 }
 .frontier-popover {
@@ -196,12 +196,12 @@
   padding: 0 theme(spacing.3) 0 theme(spacing[1.5]);
   white-space: nowrap;
 }
-.frontier-day-pill__ring.frontier-progress-ring {
+.frontier-day-pill__ring.ui-dial {
   width: 22px;
   height: 22px;
 }
-.frontier-day-pill__ring .frontier-progress-ring__track,
-.frontier-day-pill__ring .frontier-progress-ring__fill {
+.frontier-day-pill__ring .ui-dial__track,
+.frontier-day-pill__ring .ui-dial__fill {
   stroke-width: 6;
 }
 .frontier-day-pill__day {
@@ -239,55 +239,6 @@
 .frontier-day-pill[data-tone="ember"] .frontier-day-pill__share {
   background: var(--hud-bad);
 }
-.frontier-day-pill[data-compact] {
-  height: 36px;
-  gap: 5px;
-  padding: 0 theme(spacing.2) 0 9px;
-  transition: background var(--hud-fast) var(--hud-ease);
-}
-.frontier-day-trigger:hover .frontier-day-pill[data-compact] {
-  background: var(--hud-hover);
-}
-.frontier-day-trigger:is(:active, [aria-expanded="true"]) .frontier-day-pill[data-compact] {
-  background: var(--hud-chosen);
-}
-.frontier-day-pill[data-compact] .frontier-day-pill__ring.frontier-progress-ring {
-  width: 19px;
-  height: 19px;
-}
-.frontier-day-pill[data-compact] .frontier-day-pill__day {
-  letter-spacing: 0.05em;
-}
-.frontier-day-pill[data-compact] .frontier-day-pill__left {
-  padding-left: 5px;
-  font-size: var(--hud-text-label);
-}
-@media (max-width: 440px) {
-  .frontier-day-pill[data-compact] {
-    gap: 4px;
-    padding: 0 7px 0 8px;
-  }
-  .frontier-day-pill[data-compact] .frontier-day-pill__ring.frontier-progress-ring {
-    width: 17px;
-    height: 17px;
-  }
-  .frontier-day-pill[data-compact] .frontier-day-pill__ring img {
-    width: 10px;
-    height: 10px;
-  }
-  .frontier-day-pill[data-compact] .frontier-day-pill__day {
-    letter-spacing: 0.04em;
-  }
-  .frontier-day-pill[data-compact] .frontier-day-pill__day,
-  .frontier-day-pill[data-compact] .frontier-day-pill__numeral,
-  .frontier-day-pill[data-compact] .frontier-day-pill__left {
-    font-size: var(--hud-text-badge);
-  }
-  .frontier-day-pill[data-compact] .frontier-day-pill__left {
-    padding-left: 4px;
-  }
-}
-
 .frontier-place-switch {
   display: inline-flex;
   height: 40px;
@@ -324,87 +275,4 @@
 .frontier-place-row__check {
   margin-left: auto;
   flex: none;
-}
-.frontier-progress-ring {
-  position: relative;
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--hud-radius-round);
-  background: var(--hud-well);
-}
-.frontier-progress-ring--sm {
-  width: 26px;
-  height: 26px;
-}
-.frontier-progress-ring--md {
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--hud-line-strong);
-  background: var(--hud-surface-to);
-}
-.frontier-progress-ring--lg {
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--hud-line-strong);
-  background: var(--hud-surface-to);
-}
-.frontier-progress-ring__svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.frontier-progress-ring__track {
-  fill: none;
-  stroke: var(--hud-line);
-  stroke-width: 3;
-}
-.frontier-progress-ring__fill {
-  fill: none;
-  stroke: rgb(var(--hud-gold));
-  stroke-width: 3;
-  stroke-linecap: round;
-  transition: stroke-dashoffset var(--hud-fast) var(--hud-ease);
-}
-.frontier-progress-ring[data-tone="amber"] .frontier-progress-ring__fill {
-  stroke: var(--hud-warn);
-}
-.frontier-progress-ring[data-tone="ember"] .frontier-progress-ring__fill {
-  stroke: var(--hud-bad);
-}
-.frontier-progress-ring__center {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.frontier-progress-ring__badge {
-  position: absolute;
-  top: calc(theme(spacing.1) * -1);
-  right: calc(theme(spacing.1) * -1);
-  display: inline-flex;
-  min-width: theme(spacing.4);
-  height: theme(spacing.4);
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--hud-line-strong);
-  border-radius: var(--hud-radius-round);
-  background: var(--hud-surface-to);
-  padding: 0 theme(spacing.1);
-  color: rgb(var(--hud-ink));
-  font-size: var(--hud-text-badge);
-  line-height: 1;
-  font-weight: var(--hud-weight-badge);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.frontier-progress-ring__badge[data-tone="warn"] {
-  border-color: var(--hud-warn);
-  color: var(--hud-warn);
-}
-.frontier-progress-ring__badge[data-tone="bad"] {
-  border-color: var(--hud-bad);
-  color: var(--hud-bad);
 }

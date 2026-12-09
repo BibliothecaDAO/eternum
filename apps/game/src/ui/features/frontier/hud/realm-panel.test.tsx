@@ -198,7 +198,7 @@ it("shows every stock with its rate, Fragments opening the shop, and the next ra
   expect(card.textContent).not.toContain("Pop");
   expect(card.querySelector('[data-store="labor"]')?.textContent).toBe("0+10/min");
   expect(card.querySelector('[data-store="lords"]')?.textContent).toBe("320LORDS");
-  expect(card.querySelector('[data-store="fragments"]')?.textContent).toBe("250Shop");
+  expect(card.querySelector('[data-store="fragments"]')?.textContent).toBe("250Fragments");
   act(() => card.querySelector<HTMLButtonElement>('[aria-label="Fragments 250"]')!.click());
   expect(onShop).toHaveBeenCalledTimes(1);
   expect(card.querySelector(".frontier-realm-card__next")?.textContent).toBe("Next rank CityUpgrade");
@@ -219,7 +219,7 @@ it("shows every stock with its rate, Fragments opening the shop, and the next ra
     ),
   );
   expect(host.querySelector("[data-realm-castle]")).toBeNull();
-  expect(host.querySelector('[data-store="fragments"]')?.textContent).toBe("—Shop");
+  expect(host.querySelector('[data-store="fragments"]')?.textContent).toBe("—Fragments");
   act(() => host.querySelector<HTMLButtonElement>('[aria-label="Fragments"]')!.click());
   expect(onShop).toHaveBeenCalledTimes(2);
 });

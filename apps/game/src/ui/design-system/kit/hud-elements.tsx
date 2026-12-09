@@ -40,6 +40,7 @@ import {
 import { createPortal } from "react-dom";
 
 import { useModalLayer } from "./modal-layer";
+import type { Tone as ClockTone } from "./tone";
 import { PRICE_FACES, type Price } from "./price-faces";
 import { useMarkFrameOpen } from "./open-frames";
 import { revealOwnPlace } from "./own-place";
@@ -283,6 +284,8 @@ const heldBetween = (typed: number | null, min: number, max: number): number | n
  * least, `min`: it says so at once and stays blank while it has focus, so its caller never still holds the amount it
  * showed before. A `display` one is the amount a sheet is about, typed where it is shown large.
  */
+const AMOUNT_LEAST_CHARS = 3;
+
 export const AmountInput = ({
   label,
   value,
@@ -305,8 +308,9 @@ export const AmountInput = ({
   onChange: (amount: number) => void;
 }) => {
   const [draft, setDraft] = useState<string | null>(null);
+  const chars = { "--amount-chars": Math.max(AMOUNT_LEAST_CHARS, formatTypedNumber(max).length) } as CSSProperties;
   return (
-    <label className="ui-field" data-size={display ? "display" : undefined}>
+    <label className="ui-field" data-amount="" data-size={display ? "display" : undefined} style={chars}>
       <span className="sr-only">{label}</span>
       <input
         aria-label={label}
@@ -762,14 +766,11 @@ type HeadPress =
 const PanelHead = ({
   title,
   icon,
-  beside,
   cue,
   press,
 }: {
   title: ReactNode;
   icon?: IconMeaning;
-  /** A quiet control right after the name, at the band's left (an army's Delete), away from the way out. */
-  beside?: ReactNode;
   cue?: ReactNode;
   press: HeadPress | null;
 }) => {
@@ -801,14 +802,7 @@ const PanelHead = ({
     );
   return (
     <header className="ui-panel__head">
-      {beside ? (
-        <span className="ui-panel__lead">
-          {named}
-          {beside}
-        </span>
-      ) : (
-        named
-      )}
+      {named}
       {cue !== undefined && <span className="ui-panel__cue">{cue}</span>}
     </header>
   );
@@ -994,6 +988,100 @@ export const HudChip = ({
   );
 };
 
+const RING_RADIUS = 19;
+const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
+type DialTone = ClockTone | "good" | "bane";
+
+export const HudDial = ({
+  size = "md",
+  share,
+  tone,
+  className,
+  children,
+}: {
+  size?: "sm" | "md" | "lg";
+  share?: number;
+  tone: DialTone;
+  className?: string;
+  children?: ReactNode;
+}) => {
+  const clamped = share === undefined ? undefined : Math.min(1, Math.max(0, share));
+  return (
+    <span
+      className={cn("ui-dial", className)}
+      data-size={size}
+      data-tone={tone}
+      data-fill-share={clamped === undefined ? undefined : String(Math.round(clamped * 100))}
+    >
+      <svg viewBox="0 0 44 44" className="ui-dial__svg" aria-hidden="true">
+        <circle cx="22" cy="22" r={RING_RADIUS} className="ui-dial__track" />
+        {clamped !== undefined && (
+          <circle
+            cx="22"
+            cy="22"
+            r={RING_RADIUS}
+            className="ui-dial__fill"
+            strokeDasharray={RING_CIRCUMFERENCE}
+            strokeDashoffset={RING_CIRCUMFERENCE * (1 - clamped)}
+            transform="rotate(-90 22 22)"
+          />
+        )}
+      </svg>
+      <span className="ui-dial__center">{children}</span>
+    </span>
+  );
+};
+
+const MEDALLION_ICON = { lg: 30, md: 18, sm: 20 } as const;
+
+export const HudMedallion = ({
+  icon,
+  label,
+  tip,
+  share,
+  tone,
+  badge,
+  size = "lg",
+  expanded,
+  onClick,
+}: {
+  icon: IconMeaning;
+  label: string;
+  tip?: string;
+  share?: number;
+  tone: DialTone;
+  badge?: string;
+  size?: keyof typeof MEDALLION_ICON;
+  expanded?: boolean;
+  onClick?: () => void;
+}) => {
+  const inside = (
+    <>
+      <HudDial size="lg" share={share} tone={tone}>
+        <Icon name={icon} size={MEDALLION_ICON[size]} />
+      </HudDial>
+      {badge && <span className="ui-medallion__badge">{badge}</span>}
+    </>
+  );
+  const look = {
+    className: "ui-medallion",
+    "data-medallion": "",
+    "data-tone": tone,
+    "data-size": size,
+    "data-tip": tip ?? label,
+  };
+  return onClick ? (
+    <button {...look} type="button" aria-label={label} aria-expanded={expanded} data-hud-part="" onClick={onClick}>
+      {inside}
+    </button>
+  ) : (
+    <span {...look} role="img" aria-label={label} data-hud-part="">
+      {inside}
+    </span>
+  );
+};
+
 /** The words a chip's children say, for its name: its strings and numbers, joined. */
 const textOf = (node: ReactNode): string =>
   typeof node === "string" || typeof node === "number"
@@ -1056,38 +1144,6 @@ export const rankedTip = (words: RankedWords | string) =>
   typeof words === "string"
     ? { "data-tip": words }
     : { "data-tip": rankedText(words), "data-tip-ranks": JSON.stringify(words) };
-
-/**
- * A number in a ring that drains (the day, as today runs out): the ring is the share left, from 1 to 0, and takes a
- * tone near its end. `label` is all it says for assistive technology.
- */
-export const HudDial = ({
-  value,
-  share,
-  tone,
-  label,
-}: {
-  value: ReactNode;
-  share: number;
-  tone?: Tone;
-  label: string;
-}) => (
-  <span className="ui-dial" data-tone={tone} role="img" aria-label={label}>
-    <svg viewBox="0 0 40 40" aria-hidden="true">
-      <circle className="ui-dial__track" cx="20" cy="20" r="15" />
-      <circle
-        className="ui-dial__left"
-        cx="20"
-        cy="20"
-        r="15"
-        pathLength={1}
-        strokeDasharray={1}
-        strokeDashoffset={1 - Math.min(1, Math.max(0, share))}
-      />
-    </svg>
-    <span aria-hidden="true">{value}</span>
-  </span>
-);
 
 /**
  * A painting in a round well with its numbers on the rim, all in one badge: buildings top left, the time left top
@@ -1686,8 +1742,6 @@ type FrameParts = {
   icon?: IconMeaning;
   /** What the head says or offers beside the name (a lens, the player's rank), before the way out. */
   cue?: ReactNode;
-  /** A quiet control right after the name (PanelHead's beside). */
-  beside?: ReactNode;
   onClose: () => void;
   children: ReactNode;
   openSound?: SoundId;
@@ -1713,19 +1767,7 @@ const SurfaceFrame = forwardRef<
   FrameParts & { bodyClassName?: string } & Omit<HTMLAttributes<HTMLElement>, "children" | "title">
 >(
   (
-    {
-      label,
-      title,
-      icon,
-      cue,
-      beside,
-      onClose,
-      bodyClassName,
-      className,
-      children,
-      openSound = "ui.modal_open",
-      ...rest
-    },
+    { label, title, icon, cue, onClose, bodyClassName, className, children, openSound = "ui.modal_open", ...rest },
     ref,
   ) => {
     const [foot, setFoot] = useState<HTMLElement | null>(null);
@@ -1740,7 +1782,6 @@ const SurfaceFrame = forwardRef<
           <PanelHead
             title={title ?? label}
             icon={icon}
-            beside={beside}
             cue={
               <span className="flex items-center gap-1">
                 {cue}
@@ -1797,7 +1838,6 @@ export const HudSheet = ({
   label,
   title,
   icon,
-  beside,
   cue,
   onClose,
   children,
@@ -1806,8 +1846,6 @@ export const HudSheet = ({
   label: string;
   title?: ReactNode;
   icon?: IconMeaning;
-  /** A quiet control right after the sheet's name, out of the body's flow and away from the cross (an army's Delete). */
-  beside?: ReactNode;
   cue?: ReactNode;
   onClose: () => void;
   children: ReactNode;
@@ -1820,7 +1858,6 @@ export const HudSheet = ({
       label={label}
       title={title}
       icon={icon}
-      beside={beside}
       cue={cue}
       onClose={onClose}
       openSound={openSound}

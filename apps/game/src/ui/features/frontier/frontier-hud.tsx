@@ -44,7 +44,8 @@ import { FrontierOathPick } from "./army/oath-pick";
 import { preloadTroopPortraits } from "./sites/fight-side";
 import { VictoryBurst } from "./sites/victory-burst";
 import { TriumphAnnouncements } from "./aspect/triumph-announcements";
-import { TriumphHudPill } from "./aspect/triumph-hud-pill";
+import { TriumphMedallion } from "./aspect/triumph-medallion";
+import { BaneMedallion } from "./day/bane-medallion";
 import { useSelectionCard } from "./frontier-selection-sheet";
 import { FrontierSurfaces } from "./frontier-surfaces";
 import { type ArmyOrder, useArmyOrder } from "./hud/army-order";
@@ -371,12 +372,14 @@ function FrontierHudBodyView({
         realmOpen: realmVisible,
         onOpenRealm: () => setSurface(surface === "realm" ? null : "realm"),
       }}
+      fragments={own ? { held: fragmentsHeld, open: surface === "shop", onShop: openShop } : undefined}
       menu={phoneMenu}
       quest={
         own ? (
           <>
+            <BaneMedallion realm={own} size="lg" />
+            <TriumphMedallion realm={own} rules={rules} size="lg" />
             <DailyQuestChip realm={own} />
-            <TriumphHudPill realm={own} rules={rules} compact />
           </>
         ) : undefined
       }
@@ -446,7 +449,8 @@ function FrontierHudBodyView({
         own ? (
           <>
             <DailyQuestChip realm={own} />
-            <TriumphHudPill realm={own} rules={rules} />
+            <BaneMedallion realm={own} size="sm" />
+            <TriumphMedallion realm={own} rules={rules} size="sm" />
           </>
         ) : undefined
       }
@@ -467,6 +471,7 @@ function FrontierHudBodyView({
           surface={surface}
           onSurface={setSurface}
           research={own ? researchReady : undefined}
+          shop={Boolean(own)}
           glory={hudGlory}
           lead={spectatorLead}
         />

@@ -958,7 +958,6 @@ describe("the shop", () => {
     const headHoldsTitleAndClose = () => {
       const head = document.querySelector(`[aria-label="${wordTable.shop.title}"] .ui-frame__head`)!;
       expect(head.querySelector(".ui-panel__name")?.textContent).toBe(wordTable.shop.title);
-      expect(head.querySelector(".ui-panel__lead")).toBeNull();
       expect(head.querySelector(".ui-chip")).toBeNull();
       expect([...head.querySelectorAll("button")].map((button) => button.getAttribute("aria-label"))).toEqual([
         wordTable.close,

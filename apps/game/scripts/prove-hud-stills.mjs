@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { HUD_LAYOUT_EXPRESSION, judgeHudLayout } from "./client-playtest/hud-layout.mjs";
@@ -7,10 +7,12 @@ import { PAGE_AT_REST, settle, waitFor, WORLD_INTERACTIVE } from "./proof-wait.m
 import { runProof } from "./prove-run.mjs";
 import { wordAt } from "./words-table.mjs";
 
-const SCENARIOS = ["spire", "hud-crowded"];
+const SCENARIOS = ["spire", "hud-crowded", "hud-deploy"];
+const KEYBOARD_SCENARIO = "hud-deploy";
 const SIZES = [
   { name: "s22", width: 384, height: 832, scale: 2.8125, phone: true },
   { name: "s22-chrome", width: 384, height: 740, scale: 2.8125, phone: true },
+  { name: "narrow", width: 360, height: 740, scale: 3, phone: true },
   { name: "desktop", width: 1440, height: 900, scale: 1, phone: false },
 ];
 const FLOW_SIZES = SIZES.filter((size) => size.name !== "s22-chrome");
@@ -21,6 +23,12 @@ const NOTICE_MS = 15_000;
 const PASSING_NOTICES_GONE = `document.querySelector("[data-triumph-banner]") === null`;
 const SKIP_PRESSES = 2;
 const SKIP_TUTORIAL = wordAt("opening.skipTutorial");
+const DEPLOY_BUTTON = `button[aria-label=${JSON.stringify(wordAt("deployWord"))}]`;
+const AMOUNT_FIELD = "[data-kit-sheet] .size-row input:not([type=range])";
+const KEYBOARD_PX = 336;
+const KEYBOARD_MIN_MAP = Number(
+  readFileSync(new URL("../src/tokens.ts", import.meta.url), "utf8").match(/"keyboard-min-map": "(\d+)px"/)[1],
+);
 
 const pressSkipTutorial = `(() => {
   const skip = [...document.querySelectorAll("[data-tutorial-dock] button")]
@@ -80,6 +88,47 @@ const OPEN_SHOP = [
   },
 ];
 
+const SETTINGS = wordAt("settingsWord");
+const OPEN_TODAY = press(".frontier-day-wrap button");
+const PANELS = [
+  { name: "today", act: OPEN_TODAY },
+  { name: "today-closed", act: OPEN_TODAY },
+  {
+    name: "shop",
+    act: press('.frontier-bar button[data-store="fragments"]'),
+    or: [pressNamed(".frontier-place", SHOP)],
+  },
+  { name: "menu", act: press("[data-hud-menu]"), or: [pressNamed(".frontier-place", SETTINGS)] },
+  { name: "menu-closed", act: press("[data-hud-menu]"), or: [pressNamed(".frontier-place", SETTINGS)] },
+  { name: "quest-card", act: press("[data-daily-quest-chip]") },
+  {
+    name: "army",
+    act: press('nav[aria-label="Armies"] button'),
+    or: [press('.frontier-slot[data-slot-state="army"]')],
+  },
+].map((step) => ({ ...step, laidOut: true }));
+
+const SHOP_ENTRY = `(() => {
+  const fragments = document.querySelector('.frontier-bar button[data-store="fragments"]') !== null;
+  const place = [...document.querySelectorAll(".frontier-place")].some((tab) => tab.getAttribute("aria-label") === ${JSON.stringify(SHOP)});
+  const tab = [...document.querySelectorAll(".frontier-tab")].some((tab) => tab.getAttribute("aria-label") === ${JSON.stringify(SHOP)});
+  return { fragments, place, tab };
+})()`;
+
+const MEDALLIONS = `[...document.querySelectorAll("[data-medallion]")].map((medallion) => medallion.dataset.tone)`;
+
+const shopEntryCheck = (entry, phone) => ({
+  check: phone ? "the top bar opens the shop from Fragments, and no tab is the shop" : "the shop is a place",
+  ok: phone ? entry.fragments && !entry.tab : entry.place && !entry.fragments,
+  entry,
+});
+
+const signsCheck = (tones) => ({
+  check: "the bane and the Triumph stand as medallions",
+  ok: tones.includes("bane") && tones.includes("good"),
+  tones,
+});
+
 const STANDING = `document.querySelector("[data-daily-quest-chip]")?.dataset.standing ?? null`;
 const QUEST_CARD = { name: "quest-card", act: press("[data-daily-quest-chip]") };
 const collect = (word, standing) => ({
@@ -131,6 +180,7 @@ const FLOWS = {
   ],
   race: [OPEN_SEASON, NEWS, OLDER_UPDATE, OLDER_UPDATE],
   "race-crowded": [{ name: "day-end-passed", until: DAY_END_PASSED }, OPEN_SEASON],
+  "hud-crowded": PANELS,
   "bane-blood-moon": [{ ...QUEST_CARD, standing: "bane" }],
   quest: [{ ...QUEST_CARD, standing: "completed" }, collect("claim", "collected")],
   "bane-world": [{ ...QUEST_CARD, standing: "bane-held" }],
@@ -163,6 +213,10 @@ const shoot = async (devTools, out, name) => {
 };
 
 const DAY_END_MS = 30_000;
+const layoutCheck = (b, check) => {
+  const { status, reason } = judgeHudLayout(JSON.parse(b.evaluate(HUD_LAYOUT_EXPRESSION)));
+  return { check, ok: status === "completed", reason };
+};
 
 const playFlow = async (b, devTools, out, record) => {
   for (const [index, step] of FLOWS[record.scenario].entries()) {
@@ -187,11 +241,57 @@ const playFlow = async (b, devTools, out, record) => {
         words,
       });
     }
+    if (step.laidOut) record.checks.push(layoutCheck(b, `the HUD's layout holds after ${step.name}`));
     if (step.standing) {
       const standing = b.evaluate(STANDING);
       record.checks.push({ check: `the quest stands ${step.standing}`, ok: standing === step.standing, standing });
     }
   }
+};
+
+const keyboardUp = (height) => `(() => {
+  document.querySelector(${JSON.stringify(AMOUNT_FIELD)})?.focus();
+  Object.defineProperty(visualViewport, "height", { configurable: true, get: () => ${height} });
+  visualViewport.dispatchEvent(new Event("resize"));
+  return document.documentElement.dataset.keyboard ?? null;
+})()`;
+
+const KEYBOARD_DOWN = `(() => {
+  document.activeElement?.blur();
+  delete visualViewport.height;
+  visualViewport.dispatchEvent(new Event("resize"));
+  return document.documentElement.dataset.keyboard ?? null;
+})()`;
+
+const DEPLOY_SHEET = `(() => {
+  const sheet = document.querySelector("[data-kit-sheet]")?.getBoundingClientRect();
+  const field = document.querySelector(${JSON.stringify(AMOUNT_FIELD)});
+  const row = field?.closest(".size-row");
+  return {
+    top: sheet ? Math.round(sheet.top) : null,
+    bottom: sheet ? Math.round(sheet.bottom) : null,
+    amount: field?.value ?? null,
+    amountWhole: field ? field.scrollWidth <= field.clientWidth : false,
+    rowWhole: row ? row.scrollWidth <= row.clientWidth : false,
+  };
+})()`;
+
+const keyboardChecks = (sheet, keyboardTop) => [
+  { check: "the deploy sheet sits on the keyboard", ok: Math.abs(sheet.bottom - keyboardTop) <= 1, sheet, keyboardTop },
+  { check: "the map keeps its least band over the sheet", ok: sheet.top >= KEYBOARD_MIN_MAP, sheet },
+  { check: "the amount stands whole", ok: sheet.amountWhole && sheet.rowWhole, sheet },
+];
+
+const proveDeployOnKeyboard = async (b, devTools, out, record, size) => {
+  const name = `${record.scenario}-${record.size}`;
+  b.evaluate(press(DEPLOY_BUTTON));
+  await settle(b, PAGE_AT_REST, 10_000);
+  const opened = b.evaluate(keyboardUp(size.height - KEYBOARD_PX)) === "open";
+  await settle(b, PAGE_AT_REST, 10_000);
+  const still = await shoot(devTools, out, `${name}-keyboard`);
+  record.checks.push({ check: "the keyboard opens on the amount", ok: opened, still });
+  record.checks.push(...keyboardChecks(b.evaluate(DEPLOY_SHEET), size.height - KEYBOARD_PX));
+  b.evaluate(KEYBOARD_DOWN);
 };
 
 const holdSize = (devTools, size) =>
@@ -221,11 +321,13 @@ const proveStill = async (b, devTools, baseUrl, out, scenario, size) => {
   await waitFor(b, PASSING_NOTICES_GONE, NOTICE_MS);
   await settle(b, PAGE_AT_REST, 15_000);
   record.still = await shoot(devTools, out, `${scenario}-${size.name}`);
-  const { status, reason } = judgeHudLayout(JSON.parse(b.evaluate(HUD_LAYOUT_EXPRESSION)));
-  record.checks.push({ check: "the HUD's layout holds", ok: status === "completed", reason });
+  record.checks.push(layoutCheck(b, "the HUD's layout holds"));
   record.checks.push(imagesCheck(b.evaluate(BROKEN_IMAGES)));
   if (size.phone) record.checks.push(...topBarChecks(b.evaluate(TOP_BAR)));
+  record.checks.push(shopEntryCheck(b.evaluate(SHOP_ENTRY), size.phone));
+  if (scenario === "hud-crowded") record.checks.push(signsCheck(b.evaluate(MEDALLIONS)));
   if (FLOWS[scenario]) await playFlow(b, devTools, out, record);
+  if (size.phone && scenario === KEYBOARD_SCENARIO) await proveDeployOnKeyboard(b, devTools, out, record, size);
   return record;
 };
 

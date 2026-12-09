@@ -16,7 +16,7 @@ import { raceScenario } from "@/testing/frontier/race-scenario";
 import { dayClock } from "../hud/day-clock";
 import { buildAspectTriumphs, triumphTimingLine } from "./aspect-status-model";
 import { TriumphAnnouncements } from "./triumph-announcements";
-import { TriumphHudPill } from "./triumph-hud-pill";
+import { TriumphMedallion } from "./triumph-medallion";
 
 const context = { store: null as unknown as NativeFactStore, now: 0 };
 const inGame = (ui: ReactNode) => <InGame store={context.store}>{ui}</InGame>;
@@ -48,14 +48,14 @@ beforeEach(() => {
   useEventFeedStore.setState({ notices: [] });
 });
 
-describe("Triumph HUD pill and announcements", () => {
-  it("hides the Active Today pill when no own Triumph runs today, and shows effect + countdown when active", () => {
+describe("Triumph medallion and announcements", () => {
+  it("hides the Triumph medallion when no own Triumph runs today, and shows its time left, draining ring and effect when active", () => {
     const { store, rules, home } = setupTriumphFixture();
     const host = document.body.appendChild(document.createElement("div"));
     const root = createRoot(host);
 
-    act(() => root.render(inGame(<TriumphHudPill realm={home} rules={rules} />)));
-    expect(host.querySelector("[data-triumph-hud-pill]")).toBeNull();
+    act(() => root.render(inGame(<TriumphMedallion realm={home} rules={rules} size="lg" />)));
+    expect(host.querySelector("[data-medallion]")).toBeNull();
 
     store.applyFacts([
       {
@@ -64,7 +64,7 @@ describe("Triumph HUD pill and announcements", () => {
         value: { game_id: 1, aspect: 1, stage: 2, day: 0 },
       },
     ]);
-    act(() => root.render(inGame(<TriumphHudPill realm={home} rules={rules} />)));
+    act(() => root.render(inGame(<TriumphMedallion realm={home} rules={rules} size="lg" />)));
     const expectedLeft = words.dayLeftCompact(dayClock(rules, context.now).secondsLeft);
     const expectedRule = words.dayBanner.triumphRule[2](store.require("RaceRules", { game_id: 1 }).second_wind_percent);
     const expectedTip = words.triumph.hudPillLabel(
@@ -72,10 +72,13 @@ describe("Triumph HUD pill and announcements", () => {
       expectedRule,
       words.triumph.activeLeft(expectedLeft),
     );
-    const pill = host.querySelector<HTMLButtonElement>("[data-triumph-hud-pill]");
+    const pill = host.querySelector<HTMLElement>("[data-medallion]");
     expect(pill).not.toBeNull();
-    expect(pill?.textContent).toContain(words.aspectPage.triumph[2]);
-    expect(pill?.textContent).toContain(expectedLeft);
+    expect(pill?.getAttribute("data-tone")).toBe("good");
+    expect(pill?.textContent).toBe(expectedLeft);
+    expect(pill?.querySelector("[data-fill-share]")?.getAttribute("data-fill-share")).toBe(
+      String(Math.round(dayClock(rules, context.now).shareLeft! * 100)),
+    );
     expect(pill?.getAttribute("data-tip")).toBe(expectedTip);
     expect(pill?.getAttribute("aria-label")).toBe(expectedTip);
     expect(pill?.querySelector('[role="tooltip"]')).toBeNull();

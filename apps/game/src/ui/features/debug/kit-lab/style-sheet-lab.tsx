@@ -20,7 +20,7 @@ import {
   HudButton,
   HudCheck,
   HudCard,
-  HudDial,
+  HudMedallion,
   HudChip,
   HudConfirm,
   HudCost,
@@ -659,7 +659,7 @@ const SettingsSection = () => {
 const MeterSection = () => (
   <Element
     name="Meter"
-    rule="How full a thing is: production, a load; the fill in a tone. Stamina is the meter cut into a segment per explore (20 stamina), the same bar on every army, slot, guard and map plate. A dial is a number in a ring that drains (the day, as today runs out), toned near its end."
+    rule="How full a thing is: production, a load; the fill in a tone. Stamina is the meter cut into a segment per explore (20 stamina), the same bar on every army, slot, guard and map plate. A medallion is a sign of the day: its painting in a ring, a badge at the bottom right. The sun's ring fills with the day gone, its hours left the badge, toned near the day's end; a Triumph's ring drains with its time left, green; a bane's ring fills with the players who broke it, the badge counting them against those it needs, crimson."
     sheet={
       <div className="flex max-w-xs flex-col gap-3">
         <HudStamina stamina={{ current: 86, max: 140, perExplore: 20 }} />
@@ -669,9 +669,36 @@ const MeterSection = () => (
         <HudMeter share={0.9} tone="warn" label="Storage" />
         <HudMeter share={0.1} tone="bad" label="Food" />
         <div className="flex gap-3">
-          <HudDial value={4} share={0.7} label="Day 4" />
-          <HudDial value={4} share={0.08} tone="warn" label="Day 4" />
-          <HudDial value={4} share={0.02} tone="bad" label="Day 4" />
+          <HudMedallion
+            icon="sun"
+            label="Today"
+            share={0.3}
+            tone="calm"
+            badge={words.dayLeftCompact(3 * 3600)}
+            size="md"
+          />
+          <HudMedallion
+            icon="sun"
+            label="Today"
+            share={0.92}
+            tone="ember"
+            badge={words.dayLeftCompact(20 * 60)}
+            size="md"
+          />
+          <HudMedallion
+            icon="stamina"
+            label="Second Wind"
+            share={0.6}
+            tone="good"
+            badge={words.dayLeftCompact(3 * 3600)}
+          />
+          <HudMedallion
+            icon="bane-world"
+            label="World Bane"
+            share={0.5}
+            tone="bane"
+            badge={words.dayBanner.fraction(1, 2)}
+          />
         </div>
       </div>
     }

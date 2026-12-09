@@ -43,13 +43,6 @@ button[class^="ui"] {
   line-height: var(--hud-leading-title);
   font-weight: var(--hud-weight-title);
 }
-/* The name with a quiet control right after it (an army's Delete), together at the band's left. */
-.ui-panel__lead {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: theme(spacing.1);
-}
 /* The panel's name: its chevron (when it folds), its icon and its title, one line. */
 .ui-panel__name {
   display: flex;
@@ -291,6 +284,9 @@ a.ui-button {
   font-variant-numeric: tabular-nums;
   outline: none;
 }
+.ui-field[data-amount] input {
+  width: calc(var(--amount-chars) * 1ch);
+}
 .ui-field:has(input:disabled) {
   opacity: 0.45;
 }
@@ -491,6 +487,159 @@ a.ui-button {
   color: rgb(var(--hud-ink));
 }
 
+.ui-dial {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--hud-radius-round);
+  background: var(--hud-well);
+}
+.ui-dial[data-size="sm"] {
+  width: 26px;
+  height: 26px;
+}
+.ui-dial[data-size="md"] {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--hud-line-strong);
+  background: var(--hud-surface-to);
+}
+.ui-dial[data-size="lg"] {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--hud-line-strong);
+  background: var(--hud-surface-to);
+}
+.ui-dial__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ui-dial__track {
+  fill: none;
+  stroke: var(--hud-line);
+  stroke-width: 3;
+}
+.ui-dial__fill {
+  fill: none;
+  stroke: rgb(var(--hud-gold));
+  stroke-width: 3;
+  stroke-linecap: round;
+  transition: stroke-dashoffset var(--hud-fast) var(--hud-ease);
+}
+.ui-dial[data-tone="amber"] .ui-dial__fill {
+  stroke: var(--hud-warn);
+}
+.ui-dial[data-tone="ember"] .ui-dial__fill {
+  stroke: var(--hud-bad);
+}
+.ui-dial__center {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.ui-dial[data-tone="good"] .ui-dial__fill {
+  stroke: var(--hud-good);
+}
+.ui-dial[data-tone="bane"] .ui-dial__fill {
+  stroke: var(--hud-bane);
+}
+.ui-medallion {
+  --medallion-tone: var(--hud-line-strong);
+  --medallion-size: 46px;
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  border: 0;
+  background: transparent;
+  padding: 0 5px 3px 0;
+  color: rgb(var(--hud-ink));
+  pointer-events: auto;
+}
+.ui-medallion[data-tone="good"] {
+  --medallion-tone: var(--hud-good);
+}
+.ui-medallion[data-tone="bane"] {
+  --medallion-tone: var(--hud-bane);
+}
+.ui-medallion[data-tone="calm"] {
+  --medallion-tone: rgb(var(--hud-gold));
+}
+.ui-medallion[data-tone="amber"] {
+  --medallion-tone: var(--hud-warn);
+}
+.ui-medallion[data-tone="ember"] {
+  --medallion-tone: var(--hud-bad);
+}
+.ui-medallion[data-size="md"] {
+  --medallion-size: 34px;
+}
+.ui-medallion[data-size="sm"] {
+  --medallion-size: 34px;
+}
+button.ui-medallion {
+  cursor: pointer;
+}
+.ui-medallion .ui-dial {
+  width: var(--medallion-size);
+  height: var(--medallion-size);
+  border: 1.5px solid color-mix(in srgb, var(--medallion-tone) 60%, transparent);
+  background: radial-gradient(circle at 50% 35%, var(--hud-surface-from), var(--hud-surface-to));
+}
+.ui-medallion[data-size="lg"] .ui-dial {
+  box-shadow:
+    var(--hud-shadow-panel),
+    0 0 12px color-mix(in srgb, var(--medallion-tone) 45%, transparent);
+}
+.ui-medallion .ui-dial__track,
+.ui-medallion .ui-dial__fill {
+  stroke-width: 3.5;
+}
+button.ui-medallion:hover .ui-dial,
+button.ui-medallion[aria-expanded="true"] .ui-dial {
+  border-color: var(--medallion-tone);
+}
+button.ui-medallion[aria-expanded="true"] .ui-dial {
+  background: var(--hud-chosen);
+}
+button.ui-medallion:focus-visible {
+  outline: none;
+}
+button.ui-medallion:focus-visible .ui-dial {
+  box-shadow: var(--hud-focus);
+}
+.ui-medallion__badge {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: inline-flex;
+  min-width: theme(spacing.4);
+  height: theme(spacing.4);
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--medallion-tone);
+  border-radius: var(--hud-radius-round);
+  background: var(--hud-surface-to);
+  padding: 0 theme(spacing.1);
+  color: var(--medallion-tone);
+  font-size: var(--hud-text-badge);
+  line-height: 1;
+  font-weight: var(--hud-weight-badge);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ui-medallion:is([data-size="sm"], [data-size="md"]) {
+  padding: 0 7px 4px 0;
+}
+.ui-medallion:is([data-size="sm"], [data-size="md"]) .ui-medallion__badge {
+  height: 14px;
+  padding: 0 3px;
+}
+
 /* ── Chip: a small tag: a count, a state, a troop tier. ── */
 .ui-chip {
   display: inline-flex;
@@ -567,49 +716,6 @@ button.ui-chip:disabled {
   background: rgb(var(--hud-dark));
 }
 /* ── Dial: a number in a ring that drains, in a tone near its end. ── */
-.ui-dial {
-  position: relative;
-  display: inline-flex;
-  width: 40px;
-  height: 40px;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  color: rgb(var(--hud-ink));
-  font-size: var(--hud-text-strong);
-  line-height: var(--hud-leading-strong);
-  font-weight: var(--hud-weight-strong);
-  font-variant-numeric: tabular-nums;
-}
-.ui-dial > svg {
-  position: absolute;
-  inset: 0;
-  transform: rotate(-90deg);
-}
-.ui-dial circle {
-  fill: none;
-  stroke-width: 4;
-}
-.ui-dial__track {
-  stroke: var(--hud-divider);
-}
-.ui-dial__left {
-  stroke: rgb(var(--hud-accent));
-  stroke-linecap: round;
-}
-.ui-dial[data-tone="warn"] {
-  color: var(--hud-warn);
-}
-.ui-dial[data-tone="warn"] .ui-dial__left {
-  stroke: var(--hud-warn);
-}
-.ui-dial[data-tone="bad"] {
-  color: var(--hud-bad);
-}
-.ui-dial[data-tone="bad"] .ui-dial__left {
-  stroke: var(--hud-bad);
-}
-
 .ui-chip[data-tier] {
   border-color: rgb(var(--tier) / 0.45);
   background: linear-gradient(180deg, rgb(var(--tier) / 0.3), rgb(var(--tier) / 0.1));
@@ -1099,6 +1205,12 @@ span.ui-row__choose {
   visibility: visible;
 }
 
+@media (orientation: portrait) and (max-width: 1439px) {
+  html[data-keyboard] .ui-sheet {
+    max-height: calc(100dvh - theme(spacing.hud-keyboard) - theme(spacing.hud-keyboard-min-map));
+  }
+}
+
 /* ── Frame: the one frame every surface wears, a page as much as a sheet (HudPage, HudSheet): its head, one row with its
    name, cue and way out; its body, which scrolls; its foot under a rule. A page fills the place its host gives it. ── */
 .ui-frame {
@@ -1142,6 +1254,9 @@ span.ui-row__choose {
 }
 .ui-frame__body[data-more-below] {
   mask-image: linear-gradient(to bottom, #000 calc(100% - theme(spacing.8)), transparent);
+}
+.ui-frame__body :is(input, textarea) {
+  scroll-margin-block: theme(spacing.8);
 }
 /* A screen held sideways: the sheet stands in the HUD's right column, under its strip (HudBands). */
 @media (max-width: 1023px) and (orientation: landscape) {
@@ -1461,12 +1576,8 @@ button.ui-relic:focus-visible {
   align-items: center;
   gap: theme(spacing.2);
 }
-.ui-amount__line > .ui-field {
-  min-width: 3.5rem;
-  flex: 0 1 6rem;
-}
-.ui-amount__line > .ui-field input {
-  width: 100%;
+.ui-amount__line > * {
+  flex: none;
 }
 /* Deploying an army: a column per troop, its tiers under its name, then the amount. */
 .ui-deploy {

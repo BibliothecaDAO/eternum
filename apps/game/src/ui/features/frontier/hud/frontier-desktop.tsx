@@ -120,7 +120,7 @@ const FrontierRail = ({
   </aside>
 );
 
-const DESKTOP_PLACE_ORDER = ["research", "feed", "season", "settings"] as const satisfies readonly HudSurface[];
+const DESKTOP_PLACE_ORDER = ["research", "feed", "season", "shop", "settings"] as const satisfies readonly HudSurface[];
 
 const SETTINGS_PLACE = {
   key: "settings",
@@ -129,16 +129,25 @@ const SETTINGS_PLACE = {
   icon: "settings",
 } as const;
 
+const SHOP_PLACE = {
+  key: "shop",
+  label: words.shop.title,
+  ariaLabel: words.shop.title,
+  icon: "shop",
+} as const;
+
 export const FrontierPlaces = ({
   surface,
   onSurface,
   research,
+  shop = false,
   glory,
   lead,
 }: {
   surface: HudSurface | null;
   onSurface: (surface: HudSurface | null) => void;
   research?: boolean;
+  shop?: boolean;
   glory?: HudGloryState | null;
   lead?: ReactNode;
 }) => {
@@ -147,6 +156,7 @@ export const FrontierPlaces = ({
     useHudPlaces({ researchReady: research, feedUnread: unread, chatUnread: 0 }).map((place) => [place.key, place]),
   );
   places.set("settings", SETTINGS_PLACE);
+  if (shop) places.set("shop", SHOP_PLACE);
   const tabs = DESKTOP_PLACE_ORDER.flatMap((key) => places.get(key) ?? []);
   const toggle = (key: HudSurface) => onSurface(surface === key ? null : key);
   const seasonGlory = showHudGlory(glory) ? glory : null;

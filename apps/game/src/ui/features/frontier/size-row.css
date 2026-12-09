@@ -40,7 +40,6 @@
   flex: none;
 }
 .size-row > .ui-field input {
-  width: 5ch;
   font-size: var(--hud-text-title);
   font-weight: 800;
   text-align: right;
