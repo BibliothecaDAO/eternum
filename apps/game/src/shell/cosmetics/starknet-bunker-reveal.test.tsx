@@ -23,6 +23,7 @@ let root: ReturnType<typeof createRoot>;
 
 beforeEach(() => {
   service = accountAnswers();
+  client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   vi.spyOn(identityClient, "getSession").mockResolvedValue(SESSION);
   vi.spyOn(identityClient, "addOpeningProgress").mockImplementation((additions) => service.add(additions));
   useIdentitySessionStore.getState().applySession(SESSION);
@@ -37,11 +38,14 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
+let client = new QueryClient();
+
 const showWithGrant = async (granted: boolean) => {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
-  client.setQueryData(["shell", "directory", PLAYER], {
-    games: [{ chainId: "0x1", game_id: 1, player_state: { starknet_skin: granted } }],
-  });
+  await act(async () =>
+    client.setQueryData(["shell", "directory", PLAYER], {
+      games: [{ chainId: "0x1", game_id: 1, player_state: { starknet_skin: granted } }],
+    }),
+  );
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
@@ -72,6 +76,6 @@ it("reveals the Starknet Bunker and its 100 Fragments once the grant shows, and 
 
   await act(async () => root.unmount());
   root = createRoot(container);
-  await leaveThePage("same");
+  await leaveThePage("another");
   expect(await showWithGrant(true)).toBeNull();
 });
