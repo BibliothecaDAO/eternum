@@ -1,4 +1,5 @@
-import { identityClient } from "@/hooks/context/identity-session";
+import { useEffect } from "react";
+import { identityClient, notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
 import { gameKey, getActiveGame } from "@/runtime/world/store";
 import { OPENING_MOMENT_KEY_PATTERN } from "@realms-world/identity";
 import { create } from "zustand";
@@ -131,6 +132,16 @@ export const loadOpening = (rawOwner: string | null): Promise<void> => {
     onDevice: device.onDevice,
   });
   return flush();
+};
+
+export const useOpeningOwner = (): string | null => {
+  const identity = useIdentitySession();
+  const owner = identity.status === "signed-in" ? notificationOwnerOf(identity.session) || null : null;
+  useEffect(() => {
+    if (identity.status === "loading") return;
+    void loadOpening(owner);
+  }, [identity.status, owner]);
+  return owner;
 };
 
 export const reachMoments = (moments: readonly string[]): Promise<void> => record({ reached: moments, seen: [] });

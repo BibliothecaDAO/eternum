@@ -1,4 +1,3 @@
-import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
 import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { isSeasonZeroPlayer } from "@/shell/season-tab/archive/archive";
@@ -60,7 +59,7 @@ import {
   clearConfirmedTutorial,
   commitTutorialStep,
   flush,
-  loadOpening,
+  useOpeningOwner,
   reachMoments,
   seeLine,
   skipTutorial,
@@ -99,12 +98,7 @@ export function useOpening(
   skipAll: () => void;
   offerDue: boolean;
 } {
-  const identity = useIdentitySession();
-  const owner = identity.status === "signed-in" ? notificationOwnerOf(identity.session) || null : null;
-  useEffect(() => {
-    if (identity.status === "loading") return;
-    void loadOpening(owner);
-  }, [identity.status, owner]);
+  const owner = useOpeningOwner();
   useEffect(() => {
     const retry = () => void flush();
     const timer = setInterval(retry, RETRY_MS);
