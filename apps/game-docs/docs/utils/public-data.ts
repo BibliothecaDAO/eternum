@@ -61,7 +61,8 @@ export const LEADERBOARD_RULE =
 export const RATE_ETIQUETTE = [
   `Most Herald routes set Cache-Control: no-store (/games/:id/stats sets public, max-age=${STATS_CACHE_SECONDS}), so cache responses on your side for at least 60 seconds (or 1 hour for dashboards and spreadsheets).`,
   `Pass ?models=... (or ?actor=...) on /snapshot: without ?actor, a read naming no models is refused (400 snapshot_models_required), and one over ${SNAPSHOT_ROW_LIMIT.toLocaleString("en-US")} rows too (413 snapshot_too_large).`,
-  `Use the maximum page size (limit=${ROSTER_PAGE_LIMIT} on /members, limit=${HISTORY_PAGE_LIMIT} on /history) and page sequentially rather than firing dozens of concurrent offsets.`,
+  `Use the maximum page size (limit=${ROSTER_PAGE_LIMIT} on /members, limit=${HISTORY_PAGE_LIMIT} on /history) and page sequentially rather than firing dozens of concurrent requests.`,
+  "/history pages by cursor: pass each page's next_cursor as before= for the next older page, and stop when it is null. It takes no offset and returns no total; /games/:id/stats counts transactions, tiles explored and battles.",
   "Subscribe to GET /games/updates (SSE) instead of polling /games every second.",
   "Do not scan tens of thousands of historical blocks over RPC from a browser; read Herald's folded /snapshot and /history routes instead.",
 ] as const;
@@ -107,8 +108,8 @@ export const PUBLIC_ROUTES: readonly PublicRouteSpec[] = [
     method: "GET",
     base: "herald",
     path: "/games/:id/history",
-    params: `?model=StoryEvent or BattleEvent, optional &story=..., &owner=0x..., &entity_id=..., &limit=0..${HISTORY_PAGE_LIMIT} (default ${HISTORY_PAGE_DEFAULT})&offset=0`,
-    returns: "complete_through_block, total, limit, offset, and items[] newest first",
+    params: `?model=StoryEvent or BattleEvent, optional &story=..., &owner=0x..., &entity_id=..., &limit=1..${HISTORY_PAGE_LIMIT} (default ${HISTORY_PAGE_DEFAULT}), &before=<next_cursor>`,
+    returns: "complete_through_block, limit, next_cursor (null on the oldest page), and items[] newest first",
   },
   {
     method: "GET",
@@ -122,7 +123,7 @@ export const PUBLIC_ROUTES: readonly PublicRouteSpec[] = [
     base: "herald",
     path: "/games/:id/stats",
     params: "none",
-    returns: `game_id, players, realms, and transactions ({ total, days: [{ day, transactions }] }); Cache-Control: public, max-age=${STATS_CACHE_SECONDS} (${statsCacheText}s)`,
+    returns: `game_id, players, realms, tiles_explored, battles, and transactions ({ total, days: [{ day, transactions }] }); Cache-Control: public, max-age=${STATS_CACHE_SECONDS} (${statsCacheText}s)`,
   },
   {
     method: "GET",
@@ -247,11 +248,11 @@ for (const entry of snap.models) console.log(entry.model, entry.rows.length);`,
   "${heraldUrl}/games/1/aspects/${sampleAspectId}/members?limit=${ROSTER_PAGE_DEFAULT}&offset=0",
 ).then((r) => r.json());
 console.log(roster.total, roster.members);`,
-    historyCurl: `curl -sS "${heraldUrl}/games/1/history?model=StoryEvent&story=RealmCreatedStory&limit=${HISTORY_PAGE_DEFAULT}&offset=0"`,
-    historyJs: `const url =
-  "${heraldUrl}/games/1/history?model=StoryEvent&story=RealmCreatedStory&limit=${HISTORY_PAGE_DEFAULT}&offset=0";
+    historyCurl: `curl -sS "${heraldUrl}/games/1/history?model=StoryEvent&story=RealmCreatedStory&limit=${HISTORY_PAGE_DEFAULT}"`,
+    historyJs: `const url = "${heraldUrl}/games/1/history?model=StoryEvent&story=RealmCreatedStory&limit=${HISTORY_PAGE_DEFAULT}";
 const page = await fetch(url).then((r) => r.json());
-console.log(page.complete_through_block, page.total, page.items.length);`,
+const older = page.next_cursor && (await fetch(\`\${url}&before=\${page.next_cursor}\`).then((r) => r.json()));
+console.log(page.complete_through_block, page.items.length, older?.items.length ?? 0);`,
     siteCurl: `curl -sS "${heraldUrl}/games/1/sites/1"`,
     siteJs: `const response = await fetch("${heraldUrl}/games/1/sites/1");
 console.log(response.status, await response.json());`,
@@ -319,15 +320,15 @@ const dir = await fetch(\`\${HERALD}/games\`).then((r) => r.json());
 const game = dir.games.find((g) => /^frontier-\\d+$/.test(g.name)) ?? dir.games[0];
 
 const counts = {};
-for (let offset = 0; ; offset += ${HISTORY_PAGE_LIMIT}) {
-  const page = await fetch(
-    \`\${HERALD}/games/\${game.game_id}/history?model=StoryEvent&story=RealmCreatedStory&limit=${HISTORY_PAGE_LIMIT}&offset=\${offset}\`,
-  ).then((r) => r.json());
+const realms = \`\${HERALD}/games/\${game.game_id}/history?model=StoryEvent&story=RealmCreatedStory&limit=${HISTORY_PAGE_LIMIT}\`;
+for (let before = ""; ; ) {
+  const page = await fetch(before ? \`\${realms}&before=\${before}\` : realms).then((r) => r.json());
   for (const item of page.items) {
     const day = new Date(Number(BigInt(item.value.timestamp)) * 1000).toISOString().slice(0, 10);
     counts[day] = (counts[day] ?? 0) + 1;
   }
-  if (offset + page.limit >= page.total) break;
+  if (!page.next_cursor) break;
+  before = page.next_cursor;
 }
 
 console.log(JSON.stringify(counts, null, 2));`,

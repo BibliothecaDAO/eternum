@@ -167,7 +167,7 @@ vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => ({
     await herald.withheld;
     const named = read.owner && BigInt(read.owner).toString(16);
     const items = herald.history.filter((event) => !named || JSON.stringify(event.value).includes(named));
-    return { items: items.slice(0, read.limit), complete_through_block: 166_316, limit: read.limit, offset: 0 };
+    return { items: items.slice(0, read.limit), complete_through_block: 166_316, limit: read.limit, next_cursor: null };
   },
   // Prod's closing ranks: the player led both days.
   fetchHeraldDayRanks: async () => ({ entries: [{ rank: 1, address: RECORDED_DAY.player }] }),

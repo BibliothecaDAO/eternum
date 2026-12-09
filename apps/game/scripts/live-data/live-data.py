@@ -77,14 +77,8 @@ def pull(base="https://herald.realms.party", game=1):
     entry = next(g for g in directory["games"] if g["game_id"] == int(game))
     save(folder, "game.json", entry)
     save(folder, "games.json", directory)
-    items, offset = [], 0
-    while True:
-        page = get(f"{base}/games/{game}/history?limit=100&offset={offset}")
-        items += page["items"]
-        offset += 100
-        if offset >= page["total"]:
-            break
-    save(folder, "history.json", {"complete_through_block": page["complete_through_block"], "items": items})
+    complete_through_block, items = history_of(base, game)
+    save(folder, "history.json", {"complete_through_block": complete_through_block, "items": items})
     save(folder, "leaderboard.json", get(f"{base}/games/{game}/leaderboard"))
     ranks = {}
     for day in range(int(entry.get("day_index") or 0)):
@@ -139,13 +133,13 @@ BLITZ_MODELS = (
 
 
 def history_of(base, game):
-    items, offset = [], 0
+    items, before = [], ""
     while True:
-        page = get(f"{base}/games/{game}/history?limit=100&offset={offset}")
+        page = get(f"{base}/games/{game}/history?limit=500" + (f"&before={before}" if before else ""))
         items += page["items"]
-        offset += 100
-        if offset >= page["total"]:
+        if not page["next_cursor"]:
             return page["complete_through_block"], items
+        before = page["next_cursor"]
 
 
 def pull_blitz(folder, base):

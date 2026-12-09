@@ -31,9 +31,13 @@ import {
   type PlayFrame,
 } from "@bibliothecadao/eternum/game-client";
 import {
+  compareStoryHistoryCursors,
   deriveGameSyncScope,
+  encodeStoryHistoryCursor,
+  parseStoryHistoryCursor,
   type HeraldAspectRace,
   type HeraldHistoryEvent,
+  type HeraldHistoryPage,
   rowInGameSyncScope,
   scopeInputKeys,
 } from "@bibliothecadao/eternum/game-sync";
@@ -437,6 +441,12 @@ const LAB_BLOCK_MS = 300;
 /** Herald's largest history page. */
 const HISTORY_PAGE = 500;
 
+const positionOf = (event: HeraldHistoryEvent) => ({
+  block: event.block_number,
+  transaction: event.transaction_index,
+  event: event.event_index,
+});
+
 /**
  * The lab shard's Herald reads: the game's history as Herald's history filters it (a player's events: the ones naming
  * them; then one story or model, newest first, a page at a time), each closed day's ranks, the lab's player first, and
@@ -457,24 +467,28 @@ const answerHeraldRead = (
         setTimeout(() => answered(answerHeraldRead(url, scenario, chain, now, confirmedBlock)), heldFor * 1_000),
       );
     const query = url.searchParams;
+    if (query.has("offset")) throw new Error("Herald history pages by before=<next_cursor>, not offset");
     // Herald takes one owner or several: an event names any of them.
     const named = query.getAll("owner").map((owner) => `"0x${BigInt(owner).toString(16)}"`);
     const limit = Math.min(Number(query.get("limit") ?? 100), HISTORY_PAGE);
-    const offset = Number(query.get("offset") ?? 0);
-    const items = (scenario.history ?? []).filter(
-      (event) =>
-        hasHappened(event, now()) &&
-        (named.length === 0 || named.some((owner) => JSON.stringify(event.value).includes(owner))) &&
-        (!query.get("model") || event.model === query.get("model")) &&
-        (!query.get("story") || storyOf(event) === query.get("story")),
-    );
+    const before = query.has("before") ? parseStoryHistoryCursor(query.get("before")) : undefined;
+    const items = (scenario.history ?? [])
+      .filter(
+        (event) =>
+          hasHappened(event, now()) &&
+          (!before || compareStoryHistoryCursors(positionOf(event), before) < 0) &&
+          (named.length === 0 || named.some((owner) => JSON.stringify(event.value).includes(owner))) &&
+          (!query.get("model") || event.model === query.get("model")) &&
+          (!query.get("story") || storyOf(event) === query.get("story")),
+      )
+      .toSorted((a, b) => compareStoryHistoryCursors(positionOf(b), positionOf(a)));
+    const page = items.slice(0, limit);
     return {
       complete_through_block: confirmedBlock,
-      items: items.slice(offset, offset + limit),
+      items: page,
       limit,
-      offset,
-      total: items.length,
-    };
+      next_cursor: items.length > limit ? encodeStoryHistoryCursor(positionOf(page.at(-1)!)) : null,
+    } satisfies HeraldHistoryPage;
   }
   const site = url.pathname.match(new RegExp(`^${game}/sites/(\\d+)$`));
   if (site) {

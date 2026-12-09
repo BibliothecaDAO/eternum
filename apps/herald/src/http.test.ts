@@ -95,11 +95,10 @@ const httpState: Parameters<typeof createHeraldRequestHandler>[0] = {
         },
       ],
       limit: query.limit,
-      offset: query.offset,
-      total: 1,
+      next_cursor: query.before ? null : "11:1:2",
     }),
     reviewSnapshot: async () => snapshot,
-    gameTransactions: async () => ({ total: 0, days: [] }),
+    gameActivity: async () => ({ transactions: { total: 0, days: [] }, tiles_explored: 0, battles: 0 }),
   },
   undecodableEventCount: () => 2,
   nodeHealth: () => null,
@@ -166,17 +165,23 @@ describe("herald HTTP", () => {
     expect((await handler(new Request("http://herald/games?player=not-an-address"))).status).toBe(400);
   });
 
-  it("serves paginated history", async () => {
-    const history = await (
-      await handler(new Request("http://herald/games/7/history?model=StoryEvent&limit=25&offset=5"))
-    ).json();
-    expect(history).toMatchObject({
+  it("pages history by its cursor, newest first, and refuses an offset or a malformed cursor", async () => {
+    const first = await (await handler(new Request("http://herald/games/7/history?model=StoryEvent&limit=25"))).json();
+    expect(first).toMatchObject({
       complete_through_block: 12,
       items: [{ game_id: "7", model: "StoryEvent", transaction_hash: "0xabc" }],
       limit: 25,
-      offset: 5,
-      total: 1,
+      next_cursor: "11:1:2",
     });
+    expect(first).not.toHaveProperty("total");
+    const next = await handler(new Request(`http://herald/games/7/history?limit=25&before=${first.next_cursor}`));
+    expect(await next.json()).toMatchObject({ next_cursor: null });
+    for (const query of ["offset=0", "offset=500", "before=11:1", "before=-1:0:0", "limit=0"]) {
+      const refused = await handler(new Request(`http://herald/games/7/history?${query}`));
+      expect(refused.status).toBe(400);
+    }
+    const offset = await handler(new Request("http://herald/games/7/history?offset=500"));
+    expect((await offset.json()).error).toBe("Herald history pages by before=<next_cursor>, not offset");
   });
 
   it("serves a site's row by its entity, and none for an entity that is no site", async () => {
@@ -317,7 +322,7 @@ describe("an Aspect's members in a Season 1 game, ranked by Glory", () => {
 
   it("reads an Aspect's stories by its members' owners, none for an Aspect with no member, and refuses one outside the catalog", async () => {
     rows = seasonRows();
-    const queryEvents = vi.fn(async () => ({ items: [], total: 0, limit: 100, offset: 0, complete_through_block: 12 }));
+    const queryEvents = vi.fn(async () => ({ items: [], limit: 100, next_cursor: null, complete_through_block: 12 }));
     const handler = createHeraldRequestHandler({
       ...httpState,
       confirmedBlock: () => head,
@@ -357,7 +362,7 @@ describe("an Aspect's members in a Season 1 game, ranked by Glory", () => {
 });
 
 it("passes a battle-only history filter to the store before pagination", async () => {
-  const queryEvents = vi.fn(async () => ({ items: [], total: 0, limit: 350, offset: 0, complete_through_block: 12 }));
+  const queryEvents = vi.fn(async () => ({ items: [], limit: 350, next_cursor: null, complete_through_block: 12 }));
   const battleHandler = createHeraldRequestHandler({
     chain: "madara",
     manifest: shardManifest,
@@ -381,7 +386,7 @@ it("passes a battle-only history filter to the store before pagination", async (
       }),
       queryEvents,
       reviewSnapshot: async () => snapshot,
-      gameTransactions: async () => ({ total: 0, days: [] }),
+      gameActivity: async () => ({ transactions: { total: 0, days: [] }, tiles_explored: 0, battles: 0 }),
     },
   });
   const response = await battleHandler(
@@ -389,12 +394,12 @@ it("passes a battle-only history filter to the store before pagination", async (
   );
   expect(response.status).toBe(200);
   expect(queryEvents).toHaveBeenCalledWith(
-    expect.objectContaining({ gameId: "7", model: "StoryEvent", story: "BattleStory", limit: 350, offset: 0 }),
+    expect.objectContaining({ gameId: "7", model: "StoryEvent", story: "BattleStory", limit: 350 }),
   );
 });
 
 it("passes every requested owner to the store, so one read serves an Aspect's fights", async () => {
-  const queryEvents = vi.fn(async () => ({ items: [], total: 0, limit: 100, offset: 0, complete_through_block: 12 }));
+  const queryEvents = vi.fn(async () => ({ items: [], limit: 100, next_cursor: null, complete_through_block: 12 }));
   const handler = createHeraldRequestHandler({
     ...httpState,
     history: { ...httpState.history!, queryEvents },
@@ -635,15 +640,19 @@ it("serves Frontier history at one confirmed head, caches successes only and kee
   expect(frontierHistory).toHaveBeenCalledTimes(4);
 });
 
-it("serves a listed game's stats for an hour: its players and realms as the directory counts them, and its transactions", async () => {
+it("serves a listed game's stats for an hour: its players and realms as the directory counts them, its transactions, tiles explored and battles", async () => {
   const realm = (entity: number, owner: string) => ({
     key: `0x${entity}`,
     value: { game_id: "7", entity_id: entity, owner, base: { category: 1, level: 1 }, metadata: {} },
   });
-  const gameTransactions = vi
+  const gameActivity = vi
     .fn()
     .mockRejectedValueOnce(new Error("pool closed"))
-    .mockResolvedValue({ total: 3, days: [{ day: "2026-11-24", transactions: 3 }] });
+    .mockResolvedValue({
+      transactions: { total: 3, days: [{ day: "2026-11-24", transactions: 3 }] },
+      tiles_explored: 41,
+      battles: 6,
+    });
   const read = createHeraldRequestHandler({
     ...httpState,
     fold: {
@@ -651,7 +660,7 @@ it("serves a listed game's stats for an hour: its players and realms as the dire
       modelRows: (model) =>
         model === "Structure" ? [realm(1, "0xa"), realm(2, "0xb"), realm(3, "0xa")] : httpState.fold.modelRows(model),
     },
-    history: { ...httpState.history!, gameTransactions },
+    history: { ...httpState.history!, gameActivity },
   });
   const stats = () => read(new Request("http://herald/games/7/stats"));
   expect((await stats()).status).toBe(503);
@@ -663,10 +672,12 @@ it("serves a listed game's stats for an hour: its players and realms as the dire
     players: 2,
     realms: 3,
     transactions: { total: 3, days: [{ day: "2026-11-24", transactions: 3 }] },
+    tiles_explored: 41,
+    battles: 6,
   });
   await stats();
-  expect(gameTransactions).toHaveBeenCalledTimes(2);
-  expect(gameTransactions).toHaveBeenCalledWith("7");
+  expect(gameActivity).toHaveBeenCalledTimes(2);
+  expect(gameActivity).toHaveBeenCalledWith("7");
   const unlisted = await read(new Request("http://herald/games/8/stats"));
   expect([unlisted.status, await unlisted.json()]).toEqual([404, { error: "unknown_game" }]);
 });

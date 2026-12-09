@@ -9,6 +9,7 @@
     "measure:paged-blocks": "bun scripts/measure-paged-blocks.ts",
     "measure:load": "bun scripts/measure-load.ts",
     "measure:reconnects": "bun scripts/measure-reconnects.ts",
+    "measure:history-walk": "bun scripts/measure-history-walk.ts",
     "start": "bun run src/server.ts",
     "test": "vitest run && bun test .bun.test",
     "typecheck": "tsc -p tsconfig.json --noEmit"

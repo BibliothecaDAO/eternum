@@ -79,7 +79,7 @@ beforeEach(() => {
   useConnectionStore.setState(connectedAtStart, true);
   Object.assign(world, { now: 60, end: 100 });
   history.mockReset();
-  history.mockImplementation(async () => ({ items: [], complete_through_block: 30, limit: 100, offset: 0, total: 0 }));
+  history.mockImplementation(async () => ({ items: [], complete_through_block: 30, limit: 100, next_cursor: null }));
 });
 afterEach(async () => {
   await act(async () => {
@@ -114,7 +114,7 @@ it("does not reuse pre-disconnect live hits for an own-sortie cooldown in the re
   history.mockImplementation(
     () =>
       new Promise((resolve) =>
-        releases.push(() => resolve({ items: [], complete_through_block: 110, limit: 100, offset: 0, total: 0 })),
+        releases.push(() => resolve({ items: [], complete_through_block: 110, limit: 100, next_cursor: null })),
       ),
   );
   await act(async () => {
@@ -162,8 +162,7 @@ const historyWithHostileHit =
         : [],
     complete_through_block: through,
     limit: 100,
-    offset: 0,
-    total: read.model === "BattleEvent" ? 1 : 0,
+    next_cursor: null,
   });
 
 const attackedAfterReload = async (historyThrough: number) => {
@@ -286,7 +285,7 @@ it("does not read an unchanged answer behind the snapshot again without a new he
 const stuckAnswers = {
   "history stuck behind the snapshot": { read: historyWithHostileHit(30, 34), readsPerHead: 3 },
   "history whose coverage Herald does not know": {
-    read: async () => ({ items: [], complete_through_block: null, limit: 100, offset: 0, total: 0 }),
+    read: async () => ({ items: [], complete_through_block: null, limit: 100, next_cursor: null }),
     readsPerHead: 0,
   },
   "a failed history read": {

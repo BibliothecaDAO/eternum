@@ -126,6 +126,30 @@ class SharedModels(unittest.TestCase):
         self.assertEqual(models, json.loads(evaluated.stdout))
 
 
+class History(unittest.TestCase):
+    def test_the_history_pull_walks_every_page_by_its_cursor_until_herald_gives_none(self):
+        pages = {
+            "": {"complete_through_block": 9, "items": [{"block_number": 9}], "next_cursor": "9:0:0"},
+            "9:0:0": {"complete_through_block": 9, "items": [{"block_number": 7}], "next_cursor": "7:1:2"},
+            "7:1:2": {"complete_through_block": 9, "items": [{"block_number": 3}], "next_cursor": None},
+        }
+        asked = []
+
+        def answer(url):
+            asked.append(url)
+            return pages[url.partition("&before=")[2]]
+
+        with tempfile.TemporaryDirectory() as cwd:
+            live_data = load_live_data(cwd)
+            with patch.object(live_data, "get", answer):
+                through, items = live_data.history_of("https://herald.test", 1)
+        self.assertEqual((through, [item["block_number"] for item in items]), (9, [9, 7, 3]))
+        self.assertEqual(asked[1:], [
+            "https://herald.test/games/1/history?limit=500&before=9:0:0",
+            "https://herald.test/games/1/history?limit=500&before=7:1:2",
+        ])
+
+
 class CurrentSnapshot(unittest.TestCase):
     def test_analyse_reads_current_facts_without_network_or_muster_history(self):
         folder = Path(HERE) / "fixtures" / "current-pull"
