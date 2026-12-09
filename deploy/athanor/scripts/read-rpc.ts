@@ -92,8 +92,8 @@ function writeRefusals() {
  * creates it and reopen removes it; its verify recognises the refusal by this message.
  */
 
-function refuse(code: number, message: string, status = 200, data?: object): Response {
-  logRefusal({ code, message, status, ...data });
+function refuse(code: number, message: string, status = 200, data?: object, logged?: object): Response {
+  logRefusal({ code, message, status, ...data, ...logged });
   return Response.json(
     { jsonrpc: "2.0", id: null, error: { code, message, ...(data ? { data } : {}) } },
     { status, headers: CORS },
@@ -101,8 +101,21 @@ function refuse(code: number, message: string, status = 200, data?: object): Res
 }
 
 /** A write refused before the node took it, naming the rule (play-refusal.ts): never a detail of the box. */
-function refuseTransaction(reason: PlayRefusalReason, status: number): Response {
-  return refuse(PLAY_REFUSED_CODE, "Transaction refused", status, { reason });
+function refuseTransaction(reason: PlayRefusalReason, status: number, logged?: object): Response {
+  return refuse(PLAY_REFUSED_CODE, "Transaction refused", status, { reason }, logged);
+}
+
+type UnreadBody = "client_closed" | "timed_out" | "unreadable";
+
+const unreadBodyOf = (request: Request, preparation: Preparation): UnreadBody =>
+  request.signal.aborted ? "client_closed" : preparation.signal.aborted ? "timed_out" : "unreadable";
+
+function refuseUnreadBody(request: Request, preparation: Preparation, startedAt: number): Response {
+  return refuseTransaction("deadline", 408, {
+    body: unreadBodyOf(request, preparation),
+    declaredBytes: request.headers.get("content-length"),
+    elapsedMs: Math.round(performance.now() - startedAt),
+  });
 }
 
 function privateNode(upstream: string): URL {
@@ -209,8 +222,9 @@ async function handlePublicRequest(
   readAccountClass: AccountClassReader,
   writesClosed: () => boolean,
 ): Promise<Response> {
+  const startedAt = performance.now();
   const preparation: Preparation = {
-    deadline: performance.now() + PREPARATION_TIMEOUT_MS,
+    deadline: startedAt + PREPARATION_TIMEOUT_MS,
     signal: AbortSignal.any([request.signal, AbortSignal.timeout(PREPARATION_TIMEOUT_MS)]),
   };
   const path = new URL(request.url).pathname;
@@ -219,10 +233,15 @@ async function handlePublicRequest(
   if (request.headers.has("upgrade")) return refuse(-32601, "RPC upgrades are not public", 403);
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (request.method !== "POST") return refuse(-32600, "POST required", 405);
+  let raw: ArrayBuffer;
+  try {
+    raw = await untilAborted(request.arrayBuffer(), preparation.signal);
+  } catch {
+    return refuseUnreadBody(request, preparation, startedAt);
+  }
+  if (raw.byteLength > MAX_REQUEST_BYTES) return refuseTransaction("validation", 413);
   let payload: unknown;
   try {
-    const raw = await untilAborted(request.arrayBuffer(), preparation.signal);
-    if (raw.byteLength > MAX_REQUEST_BYTES) return refuseTransaction("validation", 413);
     payload = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(raw));
   } catch {
     return refuse(-32700, "Invalid JSON", 400);

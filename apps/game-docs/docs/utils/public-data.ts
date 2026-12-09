@@ -6,6 +6,7 @@ import {
   HISTORY_PAGE_LIMIT,
   ROSTER_PAGE_DEFAULT,
   ROSTER_PAGE_LIMIT,
+  SNAPSHOT_ROW_LIMIT,
   STATS_CACHE_SECONDS,
 } from "../../../herald/src/http-limits";
 import { aspectMeaning } from "../../../game/src/ui/design-system/icon-meaning";
@@ -59,7 +60,7 @@ export const LEADERBOARD_RULE =
 
 export const RATE_ETIQUETTE = [
   `Most Herald routes set Cache-Control: no-store (/games/:id/stats sets public, max-age=${STATS_CACHE_SECONDS}), so cache responses on your side for at least 60 seconds (or 1 hour for dashboards and spreadsheets).`,
-  "Always pass ?models=... on /snapshot instead of requesting the whole world.",
+  `Pass ?models=... (or ?actor=...) on /snapshot: without ?actor, a read naming no models is refused (400 snapshot_models_required), and one over ${SNAPSHOT_ROW_LIMIT.toLocaleString("en-US")} rows too (413 snapshot_too_large).`,
   `Use the maximum page size (limit=${ROSTER_PAGE_LIMIT} on /members, limit=${HISTORY_PAGE_LIMIT} on /history) and page sequentially rather than firing dozens of concurrent offsets.`,
   "Subscribe to GET /games/updates (SSE) instead of polling /games every second.",
   "Do not scan tens of thousands of historical blocks over RPC from a browser; read Herald's folded /snapshot and /history routes instead.",

@@ -1,4 +1,5 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
+import { connect } from "node:net";
 import { hash } from "starknet";
 import { identity, invoke } from "../vrf/fixtures";
 import { STAMP_TAG, type PlayInvoke } from "../vrf/transaction";
@@ -131,6 +132,57 @@ test("every refusal is logged once with its reason, and an accepted play logs no
     accepted.close();
   }
 });
+
+test("a body that does not arrive within the preparation window is refused as never sent, and logged as such", async () => {
+  await Bun.sleep(20);
+  const logged = spyOn(console, "log").mockImplementation(() => undefined);
+  const f = await fixture();
+  try {
+    const body = JSON.stringify({
+      jsonrpc: "2.0",
+      id: 42,
+      method: "starknet_addInvokeTransaction",
+      params: [invoke()],
+    });
+    const reply = await lateBody(f.proxy.port!, body, 2_500);
+    expect(JSON.parse(reply.slice(reply.indexOf("\r\n\r\n") + 4))).toEqual({
+      jsonrpc: "2.0",
+      id: null,
+      error: { code: -32010, message: "Transaction refused", data: { reason: "deadline" } },
+    });
+    expect(reply.startsWith("HTTP/1.1 408")).toBe(true);
+    expect(f.writes).toHaveLength(0);
+    for (const deadline = Date.now() + 1000; !logged.mock.calls.length && Date.now() < deadline; ) await Bun.sleep(1);
+    const [refusal] = logged.mock.calls.map(([line]) => JSON.parse(String(line)));
+    expect(refusal).toMatchObject({
+      event: "rpc_refused",
+      code: -32010,
+      reason: "deadline",
+      status: 408,
+      body: "timed_out",
+      declaredBytes: String(Buffer.byteLength(body)),
+    });
+    expect(refusal.elapsedMs).toBeGreaterThanOrEqual(2_000);
+  } finally {
+    logged.mockRestore();
+    f.close();
+  }
+});
+
+function lateBody(port: number, body: string, delayMs: number): Promise<string> {
+  return new Promise((resolve, reject) => {
+    let reply = "";
+    const socket = connect(port, "127.0.0.1", () => {
+      socket.write(
+        `POST / HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: ${Buffer.byteLength(body)}\r\nConnection: close\r\n\r\n`,
+      );
+      setTimeout(() => socket.write(body), delayMs);
+    });
+    socket.on("data", (chunk) => (reply += chunk.toString()));
+    socket.on("close", () => resolve(reply));
+    socket.on("error", reject);
+  });
+}
 
 for (const [name, answer] of [
   [

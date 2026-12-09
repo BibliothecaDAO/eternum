@@ -163,6 +163,10 @@ export class LiveWorld {
     return owner === undefined ? snapshot : this.confirmedFold.ownedBy(gameId, snapshot, owner);
   }
 
+  public gameRowCount(model: string, gameId: string): number {
+    return this.confirmedFold.gameRowCount(model, gameId);
+  }
+
   public structurePosition(gameId: string, entityId: string) {
     return this.confirmedFold.structurePosition(gameId, entityId);
   }

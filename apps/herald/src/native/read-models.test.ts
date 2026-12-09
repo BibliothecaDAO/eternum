@@ -1174,6 +1174,7 @@ describe("the player directory over HTTP", () => {
         modelRows: (model) => fold.modelRows(model),
         structurePosition: (game, entity) => fold.structurePosition(game, entity),
         expeditionSite: (game, entity) => fold.expeditionSite(game, entity),
+        gameRowCount: (model, game) => fold.gameRowCount(model, game),
         directoryRevision: () => fold.directoryRevision(),
         snapshot: () => {
           throw new Error("the directory reads no snapshot");

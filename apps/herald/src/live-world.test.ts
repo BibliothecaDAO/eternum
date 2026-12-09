@@ -490,6 +490,11 @@ describe("native live publication", () => {
         ?.rows.some((row) => Number(row.value.category) === 34),
     ).toBe(false);
     expect(today.models.find((model) => model.model === "Structure")?.rows).toHaveLength(1);
+    for (const model of ["Structure", "TileOpt", "TileOccupancy"]) {
+      const served = live.snapshot("1", [model]).models.find((rows) => rows.model === model)!.rows;
+      expect([live.gameRowCount(model, "1"), live.gameRowCount(model, "0x1")]).toEqual([served.length, served.length]);
+    }
+    expect(live.gameRowCount("Structure", "2")).toBe(0);
     expect(
       today.models
         .find((model) => model.model === "ResourceProduction")

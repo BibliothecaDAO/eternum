@@ -760,13 +760,16 @@ export function collectBrowserErrors(browserErrors, consoleOutput, provoked = []
  * transactions among them the step cannot tell its own, and none is its.
  */
 export function refusalErrors(lines) {
-  const refused = new Set(lines.flatMap((line) => REFUSED_TRANSACTION.exec(line)?.[1] ?? []));
+  const refused = new Set(
+    lines.flatMap((line) => (REFUSED_TRANSACTION.exec(line) ?? UNANSWERED_TRANSACTION.exec(line))?.[1] ?? []),
+  );
   if (refused.size !== 1) return [];
   const [hash] = refused;
   return lines.filter((line) => line.startsWith("[error]") && line.includes(hash));
 }
 
 const REFUSED_TRANSACTION = /Transaction (0x[0-9a-fA-F]+) not sent \(refused\)/;
+const UNANSWERED_TRANSACTION = /transactionHash: "(0x[0-9a-fA-F]+)", name: "TransactionNoAnswerError"/;
 
 /**
  * The client's log of a WebGL context a step lost on purpose (a phone's tab put away): three's own report and the game's

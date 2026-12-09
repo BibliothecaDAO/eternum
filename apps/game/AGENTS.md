@@ -225,6 +225,10 @@ on SwiftShader), and releases everything it started. Run it from a stopped clien
   the node refusing the transaction, a JSON-RPC validation failure, without it reaching the node): a tile tapped beside
   the first runs once the first applies (run), a second tap replaces it (replaced), Cancel and Escape drop it, a refused
   first order drops it (refused), and leaving the map drops it (deselect).
+- **An order with no answer.** `--steps order-unanswered` (with `--player`, at `--viewport 390x844`) opens the map,
+  takes the readiest army (deploying one from the dock when no tile beside it offers an order), taps a tile and Enter,
+  then fails its send at the network as a lost connection: the step passes only when the page says the order got no
+  answer within the answer window and 15 s, and records when the client ended the order and when its words showed.
 - **The game.** Each step list names its game's mode (Frontier, or Blitz for `--steps blitz-orders`): the newest live
   game of that mode, or `--chain-id`/`--game-id` (refused if it is not a listed game of that mode). Before the first
   step the run asserts the route is in that game, and refuses to send any order elsewhere.

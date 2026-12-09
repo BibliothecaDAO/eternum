@@ -15,7 +15,7 @@ import { SETTINGS } from "@/ui/design-system/kit/words";
 import { HudChatWindow, useGameChat } from "@/ui/features/world/containers/hud-chat-window";
 import { IdentityChip } from "@/ui/features/world/containers/top-header/identity-chip";
 import { HudSheet } from "@/ui/design-system/kit/hud-elements";
-import { useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
+import { FeedToasts, useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
 import { SettingsPanel } from "@/ui/modules/settings/settings";
 import { configManager, realmAspect, REALM_SKIN_MODELS } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
@@ -391,6 +391,7 @@ function FrontierHudBodyView({
   const notices = (
     <>
       {noticeAtFoot && openingNotice}
+      {!desktop && <FeedToasts />}
       <SceneFailureNotice />
       <ReopenedNotice />
     </>

@@ -1,5 +1,5 @@
-import { type SentCommand, untilApplied, untilSettled } from "@/sync/action-outcome";
-import { ACTION_ANSWER_WINDOW_MS } from "@bibliothecadao/eternum/game-client";
+import { type SentCommand, sentTransactionHash, untilApplied, untilSettled } from "@/sync/action-outcome";
+import { ACTION_ANSWER_WINDOW_MS, TransactionNoAnswerError } from "@bibliothecadao/eternum/game-client";
 import type { ShopItemKind } from "@bibliothecadao/eternum/game-client";
 import type { BuildingType } from "@bibliothecadao/types";
 import { useMemo } from "react";
@@ -93,24 +93,27 @@ export const sendOnce = async <S extends Subject>(
   const hold = take(idOf(subject, key), what);
   if (!hold) return null;
   let applied = false;
-  let unanswered: ReturnType<typeof freeOnceUnanswered> | undefined;
   try {
-    const sent = send();
-    unanswered = freeOnceUnanswered(sent, hold);
-    const transactionHash = await untilApplied(sent);
+    const transactionHash = await appliedWithinAnswerWindow(send());
     applied = true;
     return transactionHash;
   } finally {
-    clearTimeout(await unanswered);
     free(hold, applied);
   }
 };
 
-const freeOnceUnanswered = (sent: Promise<SentCommand>, hold: Hold) =>
-  sent.then(
-    () => setTimeout(() => free(hold, false), ACTION_ANSWER_WINDOW_MS),
-    () => undefined,
-  );
+const appliedWithinAnswerWindow = async (sent: Promise<SentCommand>): Promise<string> => {
+  const transactionHash = sentTransactionHash(await sent);
+  let expiry: ReturnType<typeof setTimeout> | undefined;
+  const unanswered = new Promise<never>((_, reject) => {
+    expiry = setTimeout(() => reject(new TransactionNoAnswerError(transactionHash)), ACTION_ANSWER_WINDOW_MS);
+  });
+  try {
+    return await Promise.race([untilApplied(sent), unanswered]);
+  } finally {
+    clearTimeout(expiry);
+  }
+};
 
 export const payOnce = <S extends Subject>(
   subject: S,

@@ -73,7 +73,10 @@ vi.mock("@/hooks/context/game-context", () => ({
     account: { account: game.signer },
   }),
 }));
-vi.mock("@/sync/action-outcome", () => ({ untilApplied: async (sent: Promise<unknown>) => (await sent, "0x7") }));
+vi.mock("@/sync/action-outcome", async (original) => ({
+  ...(await original<typeof import("@/sync/action-outcome")>()),
+  untilApplied: async (sent: Promise<unknown>) => (await sent, "0x7"),
+}));
 vi.mock("@/hooks/helpers/use-native-facts", () => {
   const store = { get: (model: string) => (model === "ArmyProgress" ? game.progress : undefined) };
   return {

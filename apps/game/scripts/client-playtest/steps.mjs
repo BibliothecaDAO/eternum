@@ -1,4 +1,11 @@
-import { deepAxialToTile, deepGateTiles, deepLayout, deepSiteCount } from "@bibliothecadao/eternum/game-client";
+import {
+  ACTION_ANSWER_WINDOW_MS,
+  deepAxialToTile,
+  deepGateTiles,
+  deepLayout,
+  deepSiteCount,
+  TransactionNoAnswerError,
+} from "@bibliothecadao/eternum/game-client";
 import { ECONOMY_STEPS } from "./economy-steps.mjs";
 import { balanceChange, troopChange } from "./lab-answers.mjs";
 import {
@@ -376,6 +383,16 @@ const builtBuilding = ({ actionLatency }) => {
  * explore (its tile's terrain presented) and a move (the army's walk started); in the realm, the castle raised a level
  * (its sheet naming exactly the next level) and a building placed (that building, on that plot, drawn).
  */
+const UNANSWERED_ORDER_STEPS = [
+  { name: "open-map", play: goTo("Map", "map"), watchMs: 3_000, verify: inScene("map") },
+  {
+    name: "order-unanswered",
+    play: (input) => (onADesktop() ? { desktop: true } : orderWithNoAnswer(input)),
+    watchMs: 2_000,
+    verify: judgeUnansweredOrder,
+  },
+];
+
 const ACTION_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   clickToResultStep("explore", "Explore", exploreBesideArmy, exploredTile),
@@ -7732,6 +7749,7 @@ export const STEP_SETS = {
     ],
   },
   actions: { game: FRONTIER, steps: ACTION_STEPS },
+  "order-unanswered": { game: FRONTIER, steps: UNANSWERED_ORDER_STEPS },
   "ownership-rings": { game: FRONTIER, steps: OWNERSHIP_RING_STEPS },
   "blitz-orders": { game: BLITZ, steps: BLITZ_ORDER_STEPS },
   "blitz-spectator": { game: BLITZ, steps: BLITZ_SPECTATOR_STEPS },
@@ -8545,7 +8563,7 @@ function withOrderInFlight(whileInFlight, { refuse, needsOther }) {
   return async ({ browser, devTools, extraScreenshot }) => {
     const army = await focusTheReadiestArmy(browser);
     if (!army) return { army };
-    const { scanned, targets } = await findOrderTiles(browser, army, needsOther);
+    const { scanned, targets } = await findOrderTiles(browser, army, needsOther ? threeOrderTiles : orderTiles);
     if (!targets) return { army, scanned };
     const gate = await openOrderSendGate(devTools);
     try {
@@ -8566,16 +8584,93 @@ function withOrderInFlight(whileInFlight, { refuse, needsOther }) {
   };
 }
 
+const NO_ANSWER_LINE = new TransactionNoAnswerError("0x0").message;
+const WATCH_FOR_NO_ANSWER = `(() => {
+  const line = ${JSON.stringify(NO_ANSWER_LINE)};
+  const seen = (window.__noAnswerSeen = { lostAt: performance.now(), logged: null, shown: null });
+  const logError = console.error;
+  console.error = (...parts) => {
+    if (seen.logged === null && parts.some((part) => part?.name === "TransactionNoAnswerError")) seen.logged = performance.now();
+    logError(...parts);
+  };
+  const shown = () => {
+    if (seen.shown === null && document.body.textContent.includes(line)) seen.shown = performance.now();
+  };
+  new MutationObserver(shown).observe(document.body, { subtree: true, childList: true, characterData: true });
+  return true;
+})()`;
+const NO_ANSWER_SEEN = `JSON.stringify((({ lostAt, logged, shown }) => ({
+  loggedAfterMs: logged === null ? null : Math.round(logged - lostAt),
+  shownAfterMs: shown === null ? null : Math.round(shown - lostAt),
+}))(window.__noAnswerSeen))`;
+const NO_ANSWER_SAID_WITHIN_MS = ACTION_ANSWER_WINDOW_MS + 15_000;
+
+async function orderWithNoAnswer({ browser, devTools, extraScreenshot, owner }) {
+  const { army, scanned, targets, deployed } = await armyWithAnOrder(browser, owner);
+  if (!targets) return { army, scanned, deployed };
+  const gate = await openOrderSendGate(devTools);
+  try {
+    browser.tap(targets.first);
+    browser.press("Enter");
+    const firstSent = await readUntil(() => gate.held() > 0, Boolean, ORDER_SEND_WAIT_MS);
+    if (!firstSent) return { army, scanned, targets, firstSent };
+    extraScreenshot("held");
+    browser.read(WATCH_FOR_NO_ANSWER);
+    let said = null;
+    const lines = await linesLoggedDuring(browser, async () => {
+      await gate.lose();
+      said = await readUntil(
+        () => browser.read(NO_ANSWER_SEEN),
+        (seen) => seen.shownAfterMs !== null,
+        NO_ANSWER_SAID_WITHIN_MS,
+        {
+          pause: owner.sleep,
+        },
+      );
+    });
+    said ??= browser.read(NO_ANSWER_SEEN);
+    extraScreenshot("after");
+    const ordersOffered = browser.observe().selection?.army?.orders ?? null;
+    return { army, targets, firstSent, said, ordersOffered, provokedErrors: refusalErrors(lines) };
+  } finally {
+    await gate.close();
+  }
+}
+
+async function armyWithAnOrder(browser, owner) {
+  const army = await focusTheReadiestArmy(browser);
+  const found = army ? await findOrderTiles(browser, army, oneOrderTile) : { scanned: [], targets: null };
+  if (found.targets) return { army, ...found };
+  await closePickedArmy(browser);
+  const deployed = await deployFromTheDock({ browser });
+  const fresh = deployed.locate
+    ? await readUntil(deployed.locate, Boolean, ORDER_OUTCOME_WAIT_MS, { pause: owner.sleep })
+    : null;
+  if (!fresh) return { army, ...found, deployed: { sheet: deployed.sheet, arrived: false } };
+  const freshArmy = await focusTheReadiestArmy(browser);
+  return { army: freshArmy, ...(await findOrderTiles(browser, freshArmy, oneOrderTile)), deployed: { arrived: true } };
+}
+
+function judgeUnansweredOrder({ played }) {
+  if (played.desktop) return blocked(DESKTOP_ORDERS);
+  if (!played.army) return blocked("no army to order");
+  if (!played.targets) return blocked("no tile beside the army offered an order", played);
+  if (!played.firstSent) return failed("the order never left for the network", played);
+  if (played.said?.shownAfterMs == null)
+    return failed(`no answer came and the page did not say so within ${NO_ANSWER_SAID_WITHIN_MS} ms`, played);
+  return completed(played);
+}
+
 /**
  * Tiles that offer the army an order: two beside each other, and another one for a step that needs it. Its paths are
  * planned once it is selected, slower than a tap at 4x: a pass that finds none is tried once more.
  */
-async function findOrderTiles(browser, army, needsOther) {
+async function findOrderTiles(browser, army, pick) {
   let scanned = [];
   for (let pass = 1; pass <= TAP_PASSES; pass += 1) {
     scanned = await scanTheRing(browser, army);
-    const targets = orderTiles(scanned);
-    if (targets && (!needsOther || targets.other)) return { scanned, targets };
+    const targets = pick(scanned);
+    if (targets) return { scanned, targets };
     await waitFor(browser, ordersPlanned, BURST_SELECT_WAIT_MS);
   }
   return { scanned, targets: null };
@@ -8629,6 +8724,16 @@ function orderTiles(scanned) {
 }
 
 const offersOrder = ({ verb }) => verb === "Explore" || verb === "Move";
+
+const threeOrderTiles = (scanned) => {
+  const targets = orderTiles(scanned);
+  return targets?.other ? targets : null;
+};
+
+const oneOrderTile = (scanned) => {
+  const tile = scanned.find(offersOrder);
+  return tile ? { first: tile.offset } : null;
+};
 
 async function queueTheTileAfter({ browser, targets, extraScreenshot }) {
   browser.tap(targets.after);

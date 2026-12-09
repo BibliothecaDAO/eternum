@@ -412,6 +412,12 @@ export async function openOrderSendGate(devTools) {
       Promise.all(
         held.splice(0).map(({ requestId, id }) => devTools.send("Fetch.fulfillRequest", refusal(requestId, id))),
       ),
+    lose: () =>
+      Promise.all(
+        held
+          .splice(0)
+          .map(({ requestId }) => devTools.send("Fetch.failRequest", { requestId, errorReason: "ConnectionReset" })),
+      ),
     close: async () => {
       if (closed) return;
       closed = true;
