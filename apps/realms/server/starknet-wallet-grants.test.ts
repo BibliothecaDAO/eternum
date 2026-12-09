@@ -1,10 +1,12 @@
 import { expect, it, vi } from "vitest";
 
+import { grantStarknetWalletOf } from "./fragment-credit";
 import { grantStarknetWallets, type StarknetWalletGrantWorld } from "./starknet-wallet-grants";
 import { createTestD1 } from "./test-d1";
 import { migrationStatements } from "./workerd-harness";
 
 const GAME = { chainId: "0x1", gameId: 7 };
+const LISTED_GAME = { ...GAME, shardUrl: "https://shard.test", season: true };
 
 const setup = async () => {
   const db = createTestD1();
@@ -53,4 +55,14 @@ it("keeps an account the relay refused for the next run", async () => {
   await grantStarknetWallets(world);
   await grantStarknetWallets(world);
   expect(grant.mock.calls).toEqual([[{ ...GAME, realmsId: "0xa1" }], [{ ...GAME, realmsId: "0xa1" }]]);
+});
+
+it("sends the relay only the grant's own fields when the open game carries more", async () => {
+  const { world } = await setup();
+  const grantStarknetWallet = vi.fn(async (_grant: unknown) => ({
+    entry: { id: "0x1", account: "0x123", amount: 100 },
+  }));
+  const relay = { VALUE_RELAY: { grantStarknetWallet } } as unknown as Parameters<typeof grantStarknetWalletOf>[0];
+  await grantStarknetWallets({ ...world, openGames: async () => [LISTED_GAME], grant: grantStarknetWalletOf(relay) });
+  expect(grantStarknetWallet.mock.calls).toEqual([[{ ...GAME, realmsId: "0xa1" }]]);
 });
