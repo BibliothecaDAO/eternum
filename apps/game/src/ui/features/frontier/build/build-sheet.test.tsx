@@ -522,17 +522,19 @@ describe("the build sheet", () => {
       }),
     ] as never);
     const built = open(store, atKingdom(realm));
-    const builtCard = built.card("Supply yard").closest(".ui-card")!;
-    expect(builtCard.hasAttribute("data-done")).toBe(true);
-    expect(builtCard.querySelector(".ui-painting-mark")?.getAttribute("data-tone")).toBe("done");
+    const builtCard = built.card(buildingName(BuildingType.SupplyYard, true));
+    expect(builtCard.closest("[data-done]")?.querySelector('[data-tone="done"]')).not.toBeNull();
     expect(builtCard.textContent).toBe(buildingName(BuildingType.SupplyYard, true));
-    expect(builtCard.querySelector(".ui-card__corner")).toBeNull();
     expect(price(built, "Supply yard")).toBeNull();
-    act(() => built.card(buildingName(BuildingType.SupplyYard, true)).click());
-    const chosen = built.host.querySelector("[data-build-chosen]");
-    expect(chosen?.textContent).toContain(buildingName(BuildingType.SupplyYard, true));
-    expect(chosen?.querySelector("[data-build-does]")?.textContent).not.toBe("");
-    expect(built.host.textContent).toContain(words.oneARealm);
+    expect(builtCard.tagName).toBe("DIV");
+    act(() => builtCard.click());
+    expect(built.host.querySelector("[data-build-chosen]")).toBeNull();
+    const farm = built.card(buildingName(BuildingType.ResourceWheat, true));
+    expect(farm.tagName).toBe("BUTTON");
+    act(() => farm.click());
+    expect(built.host.querySelector("[data-build-chosen]")?.textContent).toContain(
+      buildingName(BuildingType.ResourceWheat, true),
+    );
     built.close();
   });
 

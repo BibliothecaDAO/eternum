@@ -536,8 +536,6 @@ const heldAgainstNeed = (held: number | undefined, need: number): string => {
   const pair = formatHeldAgainst(held, need);
   return `${pair.held} / ${pair.need}`;
 };
-/** A training building already standing: a realm holds one of each. */
-const ONE_A_REALM = "Built. Limit 1 per Realm.";
 /** Why a price is above its first, on the arrow beside it, in one line and no sum: "Costs more with each one standing: 2". */
 const priceRaised = (standing: string) => `Price rises per copy built: ${standing}`;
 /** What a building does, in one line on its card's tooltip: "Wheat +5/min". */
@@ -3460,7 +3458,6 @@ const en = {
   noProduction: NO_PRODUCTION,
   costLine: costLine,
   heldAgainstNeed: heldAgainstNeed,
-  oneARealm: ONE_A_REALM,
   priceRaised: priceRaised,
   makes: makes,
   storesMore: storesMore,

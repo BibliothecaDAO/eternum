@@ -2092,6 +2092,17 @@ const SHEET_REGION = sheetRegion('[data-kit-sheet][aria-label="Castle"]');
  * requested building, or its first offer.
  */
 async function buildOnAnOpenPlot({ browser }, building) {
+  const { tapped, plot } = await openTheBuildSheet(browser);
+  if (!plot) return { tapped };
+  const offers = browser.read(SHEET_BUTTONS);
+  const choice = browser.read(sheetButton(building ? `^${building}` : ".", "[data-build-grid]"));
+  if (!choice) throw new Error(`No ${building ?? "building"} in the Build sheet`);
+  browser.tap(choice.offset);
+  browser.click("Build");
+  return { tapped, offers, plot, region: tileRegion(plot) };
+}
+
+async function openTheBuildSheet(browser) {
   browser.press("Escape");
   const tapped = [];
   for (const offset of PLOT_CANDIDATES) {
@@ -2102,18 +2113,51 @@ async function buildOnAnOpenPlot({ browser }, building) {
       SHEET_WAIT_MS,
     );
     tapped.push({ offset, sheet });
-    if (sheet === "Build") {
-      const offers = browser.read(SHEET_BUTTONS);
-      const choice = browser.read(sheetButton(building ? `^${building}` : ".", "[data-build-grid]"));
-      if (!choice) throw new Error(`No ${building ?? "building"} in the Build sheet`);
-      browser.tap(choice.offset);
-      browser.click("Build");
-      return { tapped, offers, plot: offset, region: tileRegion(offset) };
-    }
+    if (sheet === "Build") return { tapped, plot: offset };
     if (sheet !== null) browser.press("Escape");
   }
   return { tapped };
 }
+
+const BUILT_CARD = `JSON.stringify((() => {
+  const card = document.querySelector("[data-build-grid] [data-done]");
+  if (!card) return null;
+  card.scrollIntoView({ block: "nearest" });
+  const rect = card.getBoundingClientRect();
+  return [Math.round(rect.left + rect.width / 2 - innerWidth / 2), Math.round(rect.top + rect.height / 2 - innerHeight / 2)];
+})())`;
+const CHOICE_WAIT_MS = 1_000;
+const BUILD_CHOSEN = `JSON.stringify(document.querySelector("[data-kit-sheet] [data-build-chosen]")?.textContent.trim() ?? null)`;
+
+async function tapTheBuiltUnique({ browser, extraScreenshot }) {
+  const { tapped, plot } = await openTheBuildSheet(browser);
+  if (!plot) return { tapped };
+  const card = browser.read(BUILT_CARD);
+  extraScreenshot("build-sheet");
+  if (!card) return { tapped, card };
+  browser.tap(card);
+  const chosen = await readUntil(
+    () => browser.read(BUILD_CHOSEN),
+    (name) => name !== null,
+    CHOICE_WAIT_MS,
+  );
+  extraScreenshot("built-unique-tapped");
+  return { tapped, card, chosen };
+}
+
+const UNIQUE_BUILT_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  { name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") },
+  {
+    name: "built-unique",
+    watchMs: 0,
+    play: tapTheBuiltUnique,
+    verify: ({ played }) =>
+      played.card && played.chosen === null
+        ? completed(played)
+        : failed("A built unique building's card must offer no pick", played),
+  },
+];
 
 const PLOT_CANDIDATES = [...[-230, -210, -190, -170, -150, -130].map((dy) => [0, dy]), [-60, -90], [60, -90]];
 
@@ -7901,6 +7945,7 @@ export const STEP_SETS = {
   "lab-layer-looks": { game: { ...LAB_SPIRE, lab: "ethereal-depths" }, steps: LAYER_LOOK_STEPS },
   "lab-deep-looks": { game: labSpireGame("deep-grown"), steps: DEEP_LOOK_STEPS },
   "lab-region-edge": { game: labSpireGame("region-edge"), steps: REGION_EDGE_STEPS },
+  "lab-unique-built": { game: labSpireGame("unique-built"), steps: UNIQUE_BUILT_STEPS },
   "lab-ethereal-1": { game: { ...LAB_SPIRE, lab: "ethereal-depths" }, steps: LAB_VEIL_STEPS },
   "lab-spire-on-water": { game: labSpireGame("spire-on-water"), steps: VEIL_WATER_STEPS },
   "lab-merge-loses-training": {
