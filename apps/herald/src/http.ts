@@ -23,6 +23,7 @@ import type { ShardManifest } from "@bibliothecadao/eternum/game-sync";
 import { isDevShardChain } from "@realms-world/value-ledger/dev-shard";
 import {
   HISTORY_PAGE_DEFAULT,
+  HISTORY_OFFSET_LIMIT,
   HISTORY_PAGE_LIMIT,
   ROSTER_PAGE_DEFAULT,
   ROSTER_PAGE_LIMIT,
@@ -120,9 +121,13 @@ const paginationValue = (
   const raw = url.searchParams.get(name);
   if (raw === null) return fallback;
   const value = Number(raw);
-  const maximum = name === "limit" ? pageLimit : Number.MAX_SAFE_INTEGER;
+  const maximum = name === "limit" ? pageLimit : HISTORY_OFFSET_LIMIT;
   if (!Number.isSafeInteger(value) || value < 0 || value > maximum) {
-    throw new Error(`Herald history ${name} must be an integer from 0 to ${maximum}`);
+    throw new Error(
+      name === "limit"
+        ? `Herald history limit must be an integer from 0 to ${maximum}`
+        : `Herald history offset must be an integer from 0 to ${maximum}; read further back through /history/story-events?after=`,
+    );
   }
   return value;
 };
