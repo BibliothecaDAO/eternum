@@ -51,7 +51,7 @@ const showWithGrant = async (granted: boolean) => {
   );
   await act(async () => {});
   await act(async () => {});
-  return document.querySelector<HTMLElement>(".reward-reveal");
+  return document.querySelector<HTMLElement>('[role="dialog"]');
 };
 
 it("reveals the Starknet Bunker and its 100 Fragments once the grant shows, and never again for the account", async () => {
@@ -59,7 +59,7 @@ it("reveals the Starknet Bunker and its 100 Fragments once the grant shows, and 
 
   const reveal = await showWithGrant(true);
   expect(reveal?.getAttribute("aria-label")).toBe(words.cosmetics.bunkerReveal.title);
-  expect([...reveal!.querySelectorAll(".reward-reveal__card")].map((card) => card.textContent)).toEqual([
+  expect([...reveal!.querySelectorAll("li")].map((card) => card.textContent)).toEqual([
     `${words.cosmetics.bunkerReveal.figure}${words.cosmetics.bunkerReveal.label}`,
     `${fragmentsItem(100).figure}${fragmentsItem(100).label}`,
   ]);
@@ -68,7 +68,7 @@ it("reveals the Starknet Bunker and its 100 Fragments once the grant shows, and 
   await act(async () =>
     [...reveal!.querySelectorAll("button")].find((b) => b.textContent === words.shop.collect)!.click(),
   );
-  expect(document.querySelector(".reward-reveal")).toBeNull();
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
 
   await act(async () => root.unmount());
   root = createRoot(container);
