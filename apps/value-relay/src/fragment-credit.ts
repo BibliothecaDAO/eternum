@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { STARKNET_WALLET_FRAGMENTS, starknetWalletCreditId } from "@bibliothecadao/eternum/starknet-wallet-grant";
 import { ShardOperator, type ShardTarget } from "@realms-world/value-ledger/shard";
 import { CairoCustomEnum, hash } from "starknet";
 import { nativeFactModels, type NativeRows } from "../../../contracts/l3/world-native/schema/client.gen";
@@ -35,6 +36,13 @@ export const DirectSealGrant = Schema.Struct({
   id: Schema.String.pipe(Schema.check(Schema.isPattern(/^[!-~]{1,200}$/))),
 });
 export type DirectSealGrant = typeof DirectSealGrant.Type;
+
+export const StarknetWalletGrant = Schema.Struct({
+  chainId: Schema.String.pipe(Schema.check(Schema.isPattern(HEX_ID))),
+  gameId: Schema.Int.pipe(Schema.check(Schema.isBetween({ minimum: 1, maximum: 0xffffffff }))),
+  realmsId: Schema.String.pipe(Schema.check(Schema.isPattern(HEX_ID))),
+});
+export type StarknetWalletGrant = typeof StarknetWalletGrant.Type;
 
 interface FragmentCreditTarget {
   connection: ShardConnection;
@@ -106,4 +114,22 @@ export async function grantDirectSeal(target: FragmentCreditTarget, grant: Direc
     });
   }
   return { id: onChain.id, granted: true, account };
+}
+
+export async function grantStarknetWallet(target: FragmentCreditTarget, grant: StarknetWalletGrant) {
+  const { account, operator } = await resolveOperator(target, grant.chainId, grant.realmsId);
+  const onChain = {
+    id: starknetWalletCreditId(BigInt(account)).toString(),
+    account,
+    amount: STARKNET_WALLET_FRAGMENTS,
+  };
+  try {
+    await operator.admin("credit_fragments", { game_id: grant.gameId, credit: onChain });
+  } catch (error) {
+    throw mapOperatorChainError(error, {
+      unavailable: "fragment_credit_unavailable",
+      invalid: "invalid_fragment_credit",
+    });
+  }
+  return { id: onChain.id, account };
 }

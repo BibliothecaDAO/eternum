@@ -40,12 +40,19 @@ export interface DirectSealGrant {
   id: string;
 }
 
+export interface StarknetWalletGrant {
+  chainId: string;
+  gameId: number;
+  realmsId: string;
+}
+
 type RelayAnswer = { entry: unknown } | { error: { status: number; code: string } };
 
 export interface ValueOperatorPort {
   creditFragments(credit: unknown): Promise<RelayAnswer>;
   creditPack(credit: unknown): Promise<RelayAnswer>;
   grantDirectSeal(grant: unknown): Promise<RelayAnswer>;
+  grantStarknetWallet(grant: unknown): Promise<RelayAnswer>;
 }
 
 const OPERATOR_CREDITS = {
@@ -138,6 +145,11 @@ export const grantDirectSealOf =
   (env: Pick<IdentityEnv, "VALUE_RELAY">) =>
   (grant: DirectSealGrant): Promise<Response> =>
     relayResponse(() => env.VALUE_RELAY.grantDirectSeal(grant));
+
+export const grantStarknetWalletOf =
+  (env: Pick<IdentityEnv, "VALUE_RELAY">) =>
+  (grant: StarknetWalletGrant): Promise<Response> =>
+    relayResponse(() => env.VALUE_RELAY.grantStarknetWallet(grant));
 
 async function relayResponse(answer: () => Promise<RelayAnswer>): Promise<Response> {
   const result = await answer().catch(() => ({ error: { status: 503, code: "value_service_unavailable" } }));

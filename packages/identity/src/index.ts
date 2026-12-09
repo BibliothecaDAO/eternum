@@ -9,6 +9,7 @@ export * from "./operator";
 export * from "./profiles";
 export * from "./revenue";
 export * from "./season-thanks";
+export * from "./starknet-wallet-grant";
 export * from "./shares";
 export * from "./siws";
 export * from "./types";

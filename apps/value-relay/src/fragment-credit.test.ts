@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { CairoCustomEnum, CallData, hash } from "starknet";
 import { gamesAbi } from "../../../packages/value-ledger/test-support/abi";
-import { creditFriendFragments, creditFriendPack, grantDirectSeal } from "./fragment-credit";
+import { creditFriendFragments, creditFriendPack, grantDirectSeal, grantStarknetWallet } from "./fragment-credit";
 
 const admin = vi.hoisted(() => vi.fn());
 vi.mock("@realms-world/value-ledger/shard", async (importOriginal) => ({
@@ -44,6 +44,21 @@ it("credits the sharer's account under the payout's own id as a friend's Fragmen
     ["credit_fragments", sent],
     ["credit_fragments", sent],
   ]);
+});
+
+it("credits a Starknet wallet's 100 Fragments under the id the contract reads the Proof Dome by, the same id on every retry", async () => {
+  admin.mockReset();
+  admin.mockImplementation(async (method: string, args: never) => void new CallData(gamesAbi).compile(method, args));
+  const grant = { chainId: "0x1", gameId: 7, realmsId: "0x2" };
+  const id = BigInt(hash.computePoseidonHashOnElements([6, "0x123"])).toString();
+  expect(await grantStarknetWallet(target("0x123"), grant)).toEqual({ id, account: "0x123" });
+  await grantStarknetWallet(target("0x123"), grant);
+  const sent = { game_id: 7, credit: { id, account: "0x123", amount: 100 } };
+  expect(admin.mock.calls).toEqual([
+    ["credit_fragments", sent],
+    ["credit_fragments", sent],
+  ]);
+  await expect(grantStarknetWallet(target(null), grant)).rejects.toMatchObject({ status: 404 });
 });
 
 it("returns 503 only on transient outages, maps chain reverts in error.cause to 409, and credits nothing for an unknown account or another chain", async () => {
