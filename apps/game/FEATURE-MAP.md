@@ -131,6 +131,12 @@ the desktop and a phone's viewport, both as this machine runs them (a phone's ow
 runs each, the time from a click on Season to every row drawn, the frame Herald's refresh lands in, and a scroll's
 frames, with the machine's load beside each and a summary of each field and device (median and range).
 
+`prove:app <base-url> <out-dir> landing` shoots Play and the Season tab on a Galaxy S22+ (384×832) and a 1440×900
+desktop, best (`season-running`) and worst (`season-crowded` with 1,000 players: a Bane on every Aspect), each once the
+race has drawn, with the page's word count; then presses the What's new book beside the season day and shoots the card
+it opens. Each Aspect card's Triumph and Bane chips and the altar ring round its mark open their line on a tap; the
+race's goal stands once on the race.
+
 `prove:app <base-url> <out-dir> phone` plays every surface that had a Back link or a row arrow as a phone: 390×844 with
 touch and an iPhone's safe area (47 px notch, 34 px home indicator) through DevTools. It checks no Back control and
 nothing a finger aims at in the notch or over the home indicator; a page left by the system back; a sheet closed by a

@@ -58,7 +58,7 @@ it.each([
     expect(container.querySelector("button")).toBeNull();
     await act(async () => root.render(<MemoryRouter>{card({ ...season, error: undefined })}</MemoryRouter>));
     expect(container.textContent).not.toContain("unavailable.");
-    expect(container.querySelector("button")?.textContent).toBe(verb);
+    expect([...container.querySelectorAll("button")].map((button) => button.textContent)).toContain(verb);
   } finally {
     await act(async () => root.unmount());
   }

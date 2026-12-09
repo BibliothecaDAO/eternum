@@ -759,12 +759,10 @@ it.each([1440, 390])(
         "0",
         "0",
       ]);
-      expect(cards.map((card) => card.querySelector(".aspect-card__goal")?.textContent)).toEqual([
-        "of 7,500",
-        "of 7,500",
-        "of 7,500",
-        "of 7,500",
+      expect([...container.querySelectorAll("[data-race-goal]")].map((goal) => goal.textContent)).toEqual([
+        words.seasonBoard.goal(7_500),
       ]);
+      expect(container.querySelectorAll(`button[aria-label="${words.app.whatsNew}"]`)).toHaveLength(1);
       expect(cards.map((card) => card.querySelectorAll(".aspect-card__pip[data-done]").length)).toEqual([4, 2, 0, 0]);
       expect(cards.map((card) => card.querySelector(".aspect-card__members")?.textContent)).toEqual([
         "40",

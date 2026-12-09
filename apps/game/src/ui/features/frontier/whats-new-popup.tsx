@@ -1,4 +1,5 @@
 import { formatContentDay, formatExact } from "@bibliothecadao/types";
+import { createPortal } from "react-dom";
 import { useState } from "react";
 
 import { frontierChanges, frontierNotes, hasReadNewestNote, markNewestNoteRead } from "@/shell/news/newest-note";
@@ -66,7 +67,7 @@ export const WhatsNewButton = () => {
       <span className="whats-new-button" data-unread={read ? undefined : ""}>
         <HudIconButton icon="book" label={words.app.whatsNew} onClick={() => setOpen(true)} />
       </span>
-      {open && <WhatsNewPopupCard ask={{ thanks: null, close }} />}
+      {open && createPortal(<WhatsNewPopupCard ask={{ thanks: null, close }} />, document.body)}
     </>
   );
 };
