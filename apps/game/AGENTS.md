@@ -229,6 +229,10 @@ on SwiftShader), and releases everything it started. Run it from a stopped clien
   takes the readiest army (deploying one from the dock when no tile beside it offers an order), taps a tile and Enter,
   then fails its send at the network as a lost connection: the step passes only when the page says the order got no
   answer within the answer window and 15 s, and records when the client ended the order and when its words showed.
+- **Coming back to an idle tab.** `--steps resume-idle` (a spectator) leaves the tab on the map hidden 15 min (its
+  window minimized), then asleep 15 min (minimized, offline and frozen); each return must hear Herald's heads again
+  within its 60 s watch, the last within 5 s of its end. `--steps resume-idle-player` (with `--player`) does the same
+  and explores after each return; `resume`, `resume-long` and `other-device` are the same returns at other lengths.
 - **The game.** Each step list names its game's mode (Frontier, or Blitz for `--steps blitz-orders`): the newest live
   game of that mode, or `--chain-id`/`--game-id` (refused if it is not a listed game of that mode). Before the first
   step the run asserts the route is in that game, and refuses to send any order elsewhere.
