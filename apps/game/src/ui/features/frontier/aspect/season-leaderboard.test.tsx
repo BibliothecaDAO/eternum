@@ -342,7 +342,6 @@ const browse = (holder: Element) => {
       [...holder.querySelectorAll(".standing-popup__changes > li")].length,
     ],
     older: () => press(words.news.olderUpdate),
-    newer: () => press(words.news.newerUpdate),
     latest: () => press(words.news.latestUpdate),
     can: (label: string) => holder.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)?.disabled === false,
   };
@@ -352,20 +351,15 @@ const noteShown = (index: number) => {
   return [noteHead(note), frontierChanges(note).length];
 };
 
-it("shows a desktop the newest update under the race, browsed older and newer, and back to the latest", () => {
+it("shows a desktop the newest update under the race, browsed older, and back to the latest", () => {
   const { host, unmount } = renderBoard({}, "desktop");
   expect(host.querySelector(".whats-new-button")).toBeNull();
   const note = browse(host.querySelector(".season-news")!);
-  expect([note.shown(), note.can(words.news.newerUpdate), note.can(words.news.latestUpdate)]).toEqual([
-    noteShown(0),
-    false,
-    false,
-  ]);
+  expect([note.shown(), note.can(words.news.latestUpdate)]).toEqual([noteShown(0), false]);
   note.older();
+  expect(note.shown()).toEqual(noteShown(1));
   note.older();
   expect([note.shown(), note.can(words.news.latestUpdate)]).toEqual([noteShown(2), true]);
-  note.newer();
-  expect(note.shown()).toEqual(noteShown(1));
   note.latest();
   expect([note.shown(), note.can(words.news.latestUpdate)]).toEqual([noteShown(0), false]);
   unmount();
