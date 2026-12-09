@@ -25,9 +25,22 @@ function definitions(jobs: ValidationJob[], paths: Record<string, string[]>): st
 export const FLOW_DRIFT =
   "flow.toml differs from what bun scripts/ci/flow.ts --write writes: run it, and keep hand-written kinds above its marker";
 
+export const directScarb = (kind: string) =>
+  `[kind.${kind}] runs Scarb itself: run it through bash contracts/l3/check-native.sh or bun scripts/ci/run.ts, which give each Scarb version its own cache`;
+
 export function parityProblems(source: string, jobs = validationJobs(), paths = validationPaths()): string[] {
-  return writeFlow(source, jobs, paths) === source ? [] : [FLOW_DRIFT];
+  return [...(writeFlow(source, jobs, paths) === source ? [] : [FLOW_DRIFT]), ...directScarbKinds(source)];
 }
+
+function directScarbKinds(source: string): string[] {
+  const handWritten = source.split(marker)[0]!;
+  return [...handWritten.matchAll(/^\[kind\.([^\]]+)\]\n((?:(?!^\[).*\n?)*)/gm)]
+    .filter(([, , body]) => runsScarb(body!))
+    .map(([, kind]) => directScarb(kind!));
+}
+
+const runsScarb = (body: string) =>
+  /\b(scarb|snforge)\b|test-native\.sh/.test(body.replace(/^(paths|source) = .*$/gm, ""));
 
 function writeFlow(source: string, jobs: ValidationJob[], paths: Record<string, string[]>): string {
   const base = source.split(marker)[0]!.trimEnd();
