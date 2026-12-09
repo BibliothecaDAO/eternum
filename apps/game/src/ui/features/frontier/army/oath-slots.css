@@ -9,6 +9,21 @@
   border-top: 1px solid var(--hud-divider);
   padding-top: theme(spacing.2);
 }
+.oath-sockets__label {
+  display: inline-flex;
+  align-self: stretch;
+  align-items: center;
+  gap: theme(spacing.1);
+  margin-right: theme(spacing[1.5]);
+  font-size: var(--hud-text-label);
+  font-weight: var(--hud-weight-strong);
+  color: rgb(var(--hud-ink));
+  white-space: nowrap;
+}
+.oath-sockets__label b {
+  color: var(--hud-muted);
+  font-variant-numeric: tabular-nums;
+}
 .oath-socket {
   display: inline-flex;
   width: 36px;

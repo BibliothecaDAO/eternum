@@ -60,6 +60,9 @@ export function OathSockets({
   const [hint, setHint] = useState(false);
   return (
     <div role="group" aria-label={words.researchTree.oathSlots(slots)} data-oath-slots={slots} className="oath-sockets">
+      <span className="oath-sockets__label" aria-hidden="true">
+        {words.unitDetails.oaths} <b>{words.researchTree.oathsHeld(oaths.length, slots)}</b>
+      </span>
       {Array.from({ length: OATH_SLOTS_MAX }, (_, index) => {
         const oath = oaths[index];
         if (oath)

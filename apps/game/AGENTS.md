@@ -732,7 +732,7 @@ server) opens `/lab/game?scenario=spire` (a new player's realm) and `scenario=hu
 each on a Galaxy S22+ at its pixel ratio (384×832 and 384×740), a 360×740 phone and a 1440×900 desktop, writes a still
 of each, judges each as the playtest's `hud-layout` step does and fails when a phone's top-bar store runs into the day
 clock, when the shop has no entry (a phone's Fragments in the top bar, a desktop's Shop place) or a phone has a Shop
-tab, or when hud-crowded lacks its bane or Triumph medallion; on hud-crowded it then shoots Today opened and closed, the
-Shop and the Menu (a desktop's Settings); on a phone's `hud-deploy` it opens Deploy and a 336 px keyboard over its
-amount, and fails when the sheet does not sit on the keyboard, leaves the map less than `keyboard-min-map` above it, or
-cuts the amount short.
+tab, or when hud-crowded's quest orb does not wear the bane or it lacks its Triumph medallion; on hud-crowded it then
+shoots Today opened and closed, the Shop and the Menu (a desktop's Settings); on a phone's `hud-deploy` it opens Deploy
+and a 336 px keyboard over its amount, and fails when the sheet does not sit on the keyboard, leaves the map less than
+`keyboard-min-map` above it, or cuts the amount short.

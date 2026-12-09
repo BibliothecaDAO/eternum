@@ -66,15 +66,11 @@ it.each(["phone", "desktop"])("shows every open slot and its start on %s, and op
     const slots = [...host.querySelectorAll<HTMLButtonElement>('button[aria-label="Deploy"]')];
     const startOf = (slot: HTMLButtonElement) => {
       const row = slot.closest<HTMLElement>(".frontier-slot") ?? slot;
-      return [
-        row.dataset.tip,
-        row.querySelector('[role="meter"]')?.getAttribute("aria-valuenow"),
-        row.querySelector(".frontier-slot__detail"),
-      ];
+      return [row.dataset.tip, row.querySelector('[role="meter"]'), row.querySelector(".frontier-slot__detail")];
     };
     expect(slots.map(startOf)).toEqual([
-      [`${words.startsOn("Army 2", "150/150", true)}.`, "150", null],
-      [`${words.startsOn("Army 3", "7/150", false)}.`, "7", null],
+      [`${words.startsOn("Army 2", "150/150", true)}.`, null, null],
+      [`${words.startsOn("Army 3", "7/150", false)}.`, null, null],
     ]);
     if (mode === "desktop") {
       expect(slots.map((slot) => slot.dataset.kind)).toEqual(["secondary", "secondary"]);
@@ -238,13 +234,13 @@ it.each(["phone", "desktop"] as const)(
         const row = slot.closest<HTMLElement>(".frontier-slot") ?? slot;
         return [row.querySelector('[role="meter"]') !== null, row.querySelector(".frontier-slot__detail")];
       };
-      expect(slots.map(start)).toEqual(slots.map(() => [true, null]));
+      expect(slots.map(start)).toEqual(slots.map(() => [false, null]));
       if (size === "desktop") {
         expect(slots.map((slot) => slot.dataset.kind)).toEqual(slots.map(() => "secondary"));
       }
-      expect(
-        (slots[0].closest(".frontier-slot") ?? slots[0]).querySelector('[role="meter"]')?.getAttribute("aria-valuenow"),
-      ).toBe("150");
+      expect((slots[0].closest<HTMLElement>(".frontier-slot") ?? slots[0]).dataset.tip).toBe(
+        `${words.startsOn("Army 1", "150/150", false)}.`,
+      );
       act(() => slots[0].click());
       expect(useUIStore.getState().pendingMilitaryAction).toMatchObject({ structureId: 7, slot: 0 });
     } finally {

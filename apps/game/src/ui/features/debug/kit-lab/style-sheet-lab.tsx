@@ -692,13 +692,6 @@ const MeterSection = () => (
             tone="good"
             badge={words.dayLeftCompact(3 * 3600)}
           />
-          <HudMedallion
-            icon="bane-world"
-            label="World Bane"
-            share={0.5}
-            tone="bane"
-            badge={words.dayBanner.fraction(1, 2)}
-          />
         </div>
       </div>
     }

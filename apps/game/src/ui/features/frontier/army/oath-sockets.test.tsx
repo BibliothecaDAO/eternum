@@ -41,6 +41,9 @@ it("draws every Oath socket of an army: its Oaths as icons, each open one explai
       "Locked",
       "Locked",
     ]);
+    expect(host.querySelector("[data-oath-slots]")?.firstElementChild?.textContent).toBe(
+      `${words.unitDetails.oaths} ${words.researchTree.oathsHeld(2, 3)}`,
+    );
     const tips = [...host.querySelectorAll(".oath-socket[data-filled]")].map((socket) =>
       socket.getAttribute("data-tip"),
     );

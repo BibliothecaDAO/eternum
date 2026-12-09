@@ -150,7 +150,6 @@ const HUD_WORDS = {
   feed: wordAt("events.feed"),
   research: wordAt("research"),
   close: wordAt("close"),
-  ok: wordAt("ok"),
   chat: wordAt("chatWord"),
   settings: wordAt("settingsWord"),
   today: wordAt("todayWord"),
@@ -4622,7 +4621,9 @@ function raceBoardSteps(result) {
               for (let attempt = 0; attempt < 16 && state.lines.length > 0; attempt += 1) {
                 const line = state.lines[0];
                 told.push(line);
-                browser.click(HUD_WORDS.ok);
+                browser.read(
+                  `(() => { document.querySelector('[data-tutorial-dock] button[aria-label=${JSON.stringify(HUD_WORDS.close)}]')?.click(); return true; })()`,
+                );
                 state = await readUntil(
                   () => browser.read(OPENING_STATE),
                   (shown) => shown.lines[0] !== line,
@@ -4672,7 +4673,7 @@ function raceBoardSteps(result) {
       play: async ({ browser, extraScreenshot }) => {
         if (result === null) {
           browser.read(
-            `(() => { [...document.querySelectorAll('[data-daily-quest] button')].find((button) => button.textContent === ${JSON.stringify(HUD_WORDS.ok)})?.click(); return true; })()`,
+            `(() => { document.querySelector('[data-daily-quest] button[aria-label=${JSON.stringify(HUD_WORDS.close)}]')?.click(); return true; })()`,
           );
           await openPlace(browser, HUD_WORDS.season);
         }

@@ -81,10 +81,12 @@
 }
 .army-tray__verbs {
   display: flex;
-  margin-left: auto;
+  flex: 1 1 100%;
   align-items: center;
-  justify-content: flex-end;
   gap: theme(spacing[1.5]);
+}
+.army-tray__verbs > * {
+  flex: 1 1 0;
 }
 .army-tray__verbs:empty {
   display: none;

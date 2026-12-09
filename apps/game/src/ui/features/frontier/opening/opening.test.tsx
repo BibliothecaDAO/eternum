@@ -129,7 +129,9 @@ describe("the interface that opens as you play", () => {
     const onDismiss = vi.fn();
     const onSkipAll = vi.fn();
     renderMoment("essence", onDismiss, onSkipAll);
-    act(() => [...host.querySelectorAll("button")].find((each) => each.textContent === wordTable.ok)!.click());
+    act(() =>
+      [...host.querySelectorAll("button")].find((each) => each.getAttribute("aria-label") === wordTable.close)!.click(),
+    );
     expect(onDismiss).toHaveBeenCalledTimes(1);
     const pressSkip = () =>
       act(() =>

@@ -80,6 +80,9 @@ export type MadeStore = {
   [K in StoreKind]: (typeof FRONTIER_STORES)[K] extends { made: object } ? K : never;
 }[StoreKind];
 export const isTroopStore = (kind: StoreKind): boolean => "troop" in FRONTIER_STORES[kind];
+export const FRONTIER_TROOPS: readonly TroopType[] = Object.values(FRONTIER_STORES).flatMap((store) =>
+  "troop" in store ? [store.troop] : [],
+);
 
 export const isMadeStore = (kind: string): kind is MadeStore =>
   kind in FRONTIER_STORES && "made" in FRONTIER_STORES[kind as StoreKind];

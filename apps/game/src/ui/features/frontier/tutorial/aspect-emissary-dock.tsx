@@ -7,7 +7,7 @@ import { useOpenFrames } from "@/ui/design-system/kit/open-frames";
 import {
   HudQuestControl,
   HudQuestLine,
-  HudQuestOk,
+  HudQuestClose,
   HudQuestPanel,
   HudQuestDone,
 } from "@/ui/design-system/kit/quest-panel";
@@ -110,7 +110,7 @@ export function AspectEmissaryDock({
         controls={
           <>
             {skipControls(HudQuestControl)}
-            {!askingSkip && <HudQuestOk onClose={onDismiss} />}
+            {!askingSkip && <HudQuestClose onClose={onDismiss} />}
           </>
         }
         attributes={lessonDock}
@@ -143,7 +143,7 @@ export function AspectEmissaryDock({
           >
             ▾
           </button>
-          <EmissaryOk onClose={onDismiss} />
+          <HudQuestClose onClose={onDismiss} />
         </>
       ) : (
         <>
@@ -157,19 +157,13 @@ export function AspectEmissaryDock({
           <span className="emissary-dock__controls">
             {done}
             {skipControls(StripButton)}
-            {completed && <EmissaryOk onClose={onDismiss} />}
+            {completed && <HudQuestClose onClose={onDismiss} />}
           </span>
         </>
       )}
     </aside>
   );
 }
-
-const EmissaryOk = ({ onClose }: { onClose: () => void }) => (
-  <button type="button" className="emissary-dock__btn emissary-dock__ok" onClick={onClose}>
-    {words.ok}
-  </button>
-);
 
 const dockForm = (dock: {
   phone: boolean;

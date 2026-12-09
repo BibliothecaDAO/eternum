@@ -111,7 +111,10 @@ const SHOP_ENTRY = `(() => {
   return { fragments, place, tab };
 })()`;
 
-const MEDALLIONS = `[...document.querySelectorAll("[data-medallion]")].map((medallion) => medallion.dataset.tone)`;
+const SIGNS = `({
+  tones: [...document.querySelectorAll("[data-medallion]")].map((medallion) => medallion.dataset.tone),
+  baneOrb: document.querySelector("[data-daily-quest-chip]")?.dataset.standing?.startsWith("bane") ?? false,
+})`;
 
 const shopEntryCheck = (entry, phone) => ({
   check: phone ? "the top bar opens the shop from Fragments, and no tab is the shop" : "the shop is a place",
@@ -119,10 +122,10 @@ const shopEntryCheck = (entry, phone) => ({
   entry,
 });
 
-const signsCheck = (tones) => ({
-  check: "the bane and the Triumph stand as medallions",
-  ok: tones.includes("bane") && tones.includes("good"),
-  tones,
+const signsCheck = (signs) => ({
+  check: "the quest orb wears the bane, and the Triumph stands as a medallion",
+  ok: signs.baneOrb && signs.tones.includes("good") && !signs.tones.includes("bane"),
+  signs,
 });
 
 const STANDING = `document.querySelector("[data-daily-quest-chip]")?.dataset.standing ?? null`;
@@ -303,7 +306,7 @@ const proveStill = async (b, devTools, baseUrl, out, scenario, size) => {
   record.checks.push(imagesCheck(b.evaluate(BROKEN_IMAGES)));
   if (size.phone) record.checks.push(...topBarChecks(b.evaluate(TOP_BAR)));
   record.checks.push(shopEntryCheck(b.evaluate(SHOP_ENTRY), size.phone));
-  if (scenario === "hud-crowded") record.checks.push(signsCheck(b.evaluate(MEDALLIONS)));
+  if (scenario === "hud-crowded") record.checks.push(signsCheck(b.evaluate(SIGNS)));
   if (FLOWS[scenario]) await playFlow(b, devTools, out, record);
   if (size.phone && scenario === KEYBOARD_SCENARIO) await proveDeployOnKeyboard(b, devTools, out, record, size);
   return record;

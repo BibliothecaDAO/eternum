@@ -87,7 +87,7 @@ export const ArmyDock = ({
     );
   }
   return (
-    <nav aria-label="Armies" className="pointer-events-auto flex items-end gap-1.5">
+    <nav aria-label="Armies" className="pointer-events-auto flex items-stretch gap-1.5">
       {entries}
       {pending}
     </nav>
@@ -196,10 +196,6 @@ const useWellRefillShown = (army: DockArmy) => {
   return army.stamina && { ...army.stamina, current: shown * army.stamina.max };
 };
 
-/**
- * An open slot, with the bar it starts its army on; the first one carries the wait of the army being deployed once the
- * Deploy sheet has closed. Each free slot remains available on desktop and phone.
- */
 const DeploySlot = ({
   realm,
   slot,
@@ -214,19 +210,12 @@ const DeploySlot = ({
 }) => {
   const deploying = useInFlight("deploy", safeInteger(realm.entity_id));
   const filling = slot && deploying === slot.slot ? words.deploying : undefined;
-  const start = slot && slotStart(slot);
+  const start = slot ? slotStart(slot) : undefined;
   const onDeploy = () =>
     openArmyDeployment({ structureId: safeInteger(realm.entity_id), isExplorer: true, slot: slot?.slot });
   return wide ? (
-    <OpenSlotCard number={slot?.number} filling={filling} start={start} onDeploy={onDeploy} />
+    <OpenSlotCard number={slot?.number} filling={filling} tip={start} onDeploy={onDeploy} />
   ) : (
-    <OpenSlot
-      label={words.deployWord}
-      filling={filling}
-      pulse={pulse}
-      tip={start?.words}
-      bar={start?.bar}
-      onDeploy={onDeploy}
-    />
+    <OpenSlot label={words.deployWord} filling={filling} pulse={pulse} tip={start} onDeploy={onDeploy} />
   );
 };
