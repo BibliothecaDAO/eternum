@@ -1,7 +1,7 @@
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
 import { rowsOf, type LabFact, type LabScenario } from "@/testing/frontier/facts";
-import { spireScenario } from "../../lab/game/spire-scenario";
+import { spireScenario } from "./spire-scenario";
 
 /** The realm the player founds, as the spire's day holds it. */
 const REALM = 7n;

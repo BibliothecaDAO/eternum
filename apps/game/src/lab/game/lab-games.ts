@@ -4,42 +4,33 @@ import { spireAtEdgeScenario, spireTwoRingsScenario } from "./spire-at-edge-scen
 import { BiomeType, RESOURCE_PRECISION_BIGINT, ResourcesIds, TroopType } from "@bibliothecadao/types";
 import { oathPickScenario } from "./oath-pick-scenario";
 import { oathSlotsScenario } from "./oath-slots-scenario";
-import {
-  battleTargetScenario,
-  deepArmyBattleScenario,
-  deepBattleTargetScenario,
-} from "../../lab/game/battle-target-scenario";
-import { deepTakeScenario } from "../../lab/game/deep-take-scenario";
+import { battleTargetScenario, deepArmyBattleScenario, deepBattleTargetScenario } from "./battle-target-scenario";
+import { deepTakeScenario } from "./deep-take-scenario";
 import { townScenario } from "./town-scenario";
-import { scoutsScenario } from "../../lab/game/scouts-scenario";
-import { siteEffectsScenario } from "../../lab/game/site-effects-scenario";
-import { baneEconomyScenario, baneScenario, bloodMoonScenario, withWorldBane } from "../../lab/game/bane-scenario";
-import { staminaScenario } from "../../lab/game/stamina-scenario";
-import { questScenario } from "../../lab/game/quest-scenario";
+import { scoutsScenario } from "./scouts-scenario";
+import { siteEffectsScenario } from "./site-effects-scenario";
+import { baneEconomyScenario, baneScenario, bloodMoonScenario, withWorldBane } from "./bane-scenario";
+import { staminaScenario } from "./stamina-scenario";
+import { questScenario } from "./quest-scenario";
 import { aspectSettleInvitedScenario, aspectSettleScenario } from "./aspect-settle-scenario";
-import { deepScenario, deepSpireScenario } from "../../lab/game/deep-scenario";
-import { expiredRaceScenario, raceScenario } from "../../lab/game/race-scenario";
+import { deepScenario, deepSpireScenario } from "./deep-scenario";
+import { expiredRaceScenario, raceScenario } from "./race-scenario";
 import { mapSitesScenario } from "./map-sites-scenario";
 import { raceCrowdedScenario } from "./race-crowded-scenario";
-import { actionsScenario } from "../../lab/game/actions-scenario";
+import { actionsScenario } from "./actions-scenario";
 import { economyScenario } from "./economy-scenario";
 import { panelsScenario } from "./panels-scenario";
-import { relicsScenario } from "../../lab/game/relics-scenario";
-import { mapSignsDeepScenario, mapSignsScenario } from "../../lab/game/map-signs-scenario";
+import { relicsScenario } from "./relics-scenario";
+import { mapSignsDeepScenario, mapSignsScenario } from "./map-signs-scenario";
 import { etherealDepthsScenario } from "./ethereal-depths-scenario";
 import { layerSitesScenario } from "./layer-sites-scenario";
-import { dayEndScenario } from "../../lab/game/day-end-scenario";
-import {
-  afterBattleScenario,
-  fightLostScenario,
-  fightScenario,
-  pointSpentScenario,
-} from "../../lab/game/after-battle-scenario";
+import { dayEndScenario } from "./day-end-scenario";
+import { afterBattleScenario, fightLostScenario, fightScenario, pointSpentScenario } from "./after-battle-scenario";
 import { campScenario } from "./camp-scenario";
 import { clearedCampScenario } from "./cleared-camp-scenario";
-import { dayTurnScenario } from "../../lab/game/day-turn-scenario";
-import { exploreScenario } from "../../lab/game/explore-scenario";
-import { regionEdgeScenario } from "../../lab/game/region-edge-scenario";
+import { dayTurnScenario } from "./day-turn-scenario";
+import { exploreScenario } from "./explore-scenario";
+import { regionEdgeScenario } from "./region-edge-scenario";
 import { discoveryScenario } from "./discovery-scenario";
 import { busyChatScenario } from "./busy-chat-scenario";
 import { farPlaceScenario } from "./far-place-scenario";
@@ -53,12 +44,12 @@ import { realmScenario, realmWorldScenario, uniqueBuiltScenario, withBarracks } 
 import { supplyPostScenario } from "./supply-post-scenario";
 import { empireArmiesScenario, reinforceScenario } from "./reinforce-scenario";
 import { researchScenario } from "./research-scenario";
-import { bagScenario, shopScenario } from "../../lab/game/shop-scenario";
+import { bagScenario, shopScenario } from "./shop-scenario";
 import { ruinFarScenario, ruinFightOathScenario, ruinFightScenario } from "./ruin-fight-scenario";
 import { seasonOpensScenario } from "./season-opens-scenario";
 import { settleScenario } from "./settle-scenario";
-import { discoveredSpireScenario, HIGH_GROUND, spireScenario } from "../../lab/game/spire-scenario";
-import { upkeepScenario } from "../../lab/game/upkeep-scenario";
+import { discoveredSpireScenario, HIGH_GROUND, spireScenario } from "./spire-scenario";
+import { upkeepScenario } from "./upkeep-scenario";
 import { visitScenario } from "./visit-scenario";
 import { wonderSkinScenario } from "./wonder-skin-scenario";
 import { devconSkinScenario, goldenDevconSkinScenario } from "./devcon-skin-scenario";

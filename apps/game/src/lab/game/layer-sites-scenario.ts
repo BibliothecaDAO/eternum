@@ -10,7 +10,7 @@ import {
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { wire, type LabFact, type LabScenario } from "@/testing/frontier/facts";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
-import { armyProgress, revealedTile } from "../../lab/game/spire-scenario";
+import { armyProgress, revealedTile } from "./spire-scenario";
 import { layerBiomeAt, type PersonalLayer } from "@/three/terrain/layer-biomes";
 import { etherealDepthsScenario } from "./ethereal-depths-scenario";
 

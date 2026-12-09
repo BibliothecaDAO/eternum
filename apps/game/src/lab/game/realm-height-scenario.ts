@@ -9,7 +9,7 @@ import { getGameModeConfig } from "@/config/game-modes";
 import { MODE_MODEL_PATHS } from "@/three/constants/mode-model-paths";
 import { resolveBuildingModelSelection } from "@/three/scenes/hexception-building-model";
 import { LAB_GAME, type LabFact, wire } from "@/testing/frontier/facts";
-import { spireScenario } from "../../lab/game/spire-scenario";
+import { spireScenario } from "./spire-scenario";
 
 /** Every building kind on a snowy Empire board: low roofs expose placement below the raised terrain. */
 export function realmHeightScenario() {

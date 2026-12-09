@@ -2,7 +2,7 @@ import { getNeighborHexes } from "@bibliothecadao/types";
 import { expect, it } from "vitest";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 
-import { exploreScenario } from "../../lab/game/explore-scenario";
+import { exploreScenario } from "./explore-scenario";
 
 it("stands the spire's army on revealed land with fog beside it", () => {
   const { store } = exploreScenario();

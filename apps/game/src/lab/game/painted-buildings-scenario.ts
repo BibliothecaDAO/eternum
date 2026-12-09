@@ -9,8 +9,8 @@ import {
   RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
-import { packedCounts } from "../../lab/game/realm-scenario";
-import { spireScenario } from "../../lab/game/spire-scenario";
+import { packedCounts } from "./realm-scenario";
+import { spireScenario } from "./spire-scenario";
 
 /** A built Kingdom and its nearby sites, using the game's own board, map and placement controls, on the given ground. */
 export const paintedBuildingsScenario = (): LabScenario => {

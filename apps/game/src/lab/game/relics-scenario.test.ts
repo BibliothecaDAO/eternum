@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 
 import { chainOf, type LabCommand } from "@/testing/frontier/facts";
 import { keyedAsHeldOnChain } from "@/testing/frontier/facts";
-import { relicsScenario } from "../../lab/game/relics-scenario";
+import { relicsScenario } from "./relics-scenario";
 
 const applyRelic = (kindIndex: number, expectedRank: number): LabCommand => ({
   kind: "ApplyRelic",

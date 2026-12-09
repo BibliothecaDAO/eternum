@@ -2,8 +2,8 @@ import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { StructureType, TileOccupier, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
-import { actionsScenario, exploreTile } from "../../lab/game/actions-scenario";
-import { siteAt } from "../../lab/game/after-battle-scenario";
+import { actionsScenario, exploreTile } from "./actions-scenario";
+import { siteAt } from "./after-battle-scenario";
 import { wire, type LabFact, type LabScenario } from "@/testing/frontier/facts";
 
 type Hex = { col: number; row: number };

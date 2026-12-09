@@ -2,7 +2,7 @@ import { learnResearch } from "@bibliothecadao/eternum";
 import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
 import { RESOURCE_PRECISION, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
-import { actionsScenario } from "../../lab/game/actions-scenario";
+import { actionsScenario } from "./actions-scenario";
 import { wire, type LabScenario } from "@/testing/frontier/facts";
 
 export function townScenario(): LabScenario {

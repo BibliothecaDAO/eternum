@@ -9,7 +9,7 @@ import {
 import { getNeighborHexes, TileOccupier } from "@bibliothecadao/types";
 
 import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
-import { armySpent, spireScenario } from "../../lab/game/spire-scenario";
+import { armySpent, spireScenario } from "./spire-scenario";
 
 type Hex = { col: number; row: number };
 

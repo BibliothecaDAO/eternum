@@ -10,9 +10,9 @@ import type { TroopType } from "@bibliothecadao/types";
 import { nativeBindings } from "@/runtime/world/native-bindings";
 import { currentArmy, currentResourceWeight, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
-import { spireScenario } from "../../lab/game/spire-scenario";
+import { spireScenario } from "./spire-scenario";
 import { wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
-import { accountItemHeld, fragmentsSpent, holdFragments } from "../../lab/game/shop-scenario";
+import { accountItemHeld, fragmentsSpent, holdFragments } from "./shop-scenario";
 
 const FRAGMENTS_HELD = 100n;
 
