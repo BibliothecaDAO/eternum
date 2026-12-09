@@ -17,6 +17,8 @@ export const STARKNET_WALLETS = [
 
 type StarknetWallet = (typeof STARKNET_WALLETS)[number];
 
+export type StarknetWalletId = StarknetWallet["id"];
+
 export type BrowserExtensionId = Extract<StarknetWallet, { extension: true }>["id"];
 
 export const BROWSER_EXTENSIONS = STARKNET_WALLETS.flatMap((wallet) =>

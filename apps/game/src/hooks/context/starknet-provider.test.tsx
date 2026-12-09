@@ -36,9 +36,7 @@ const connectorsIn = async (userAgent: string) => {
 
 // One page makes one Controller (its package keeps the first), so the web stands for both channels that open wallets.
 it("offers every wallet a player links on the web, one connector for each wallet of the table", async () => {
-  expect([...((await connectorsIn(navigator.userAgent)) ?? [])].sort()).toEqual(
-    STARKNET_WALLETS.map(({ id }) => id).sort(),
-  );
+  expect(await connectorsIn(navigator.userAgent)).toEqual(STARKNET_WALLETS.map(({ id }) => id));
 });
 
 it("offers no wallet inside the iOS app, so none is listed or prompted there", async () => {
