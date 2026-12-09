@@ -129,7 +129,6 @@ const valueOperator: ValueOperatorPort = {
   creditFragments: async (credit) => relayAnswer(await relay("creditFragments", credit)),
   creditPack: async (credit) => relayAnswer(await relay("creditPack", credit)),
   grantDirectSeal: async (grant) => relayAnswer(await relay("grantDirectSeal", grant)),
-  grantStarknetWallet: async (grant) => relayAnswer(await relay("grantStarknetWallet", grant)),
 };
 let env: IdentityEnv;
 const notifierCalls: [string, string][] = [];

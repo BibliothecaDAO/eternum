@@ -285,8 +285,6 @@ const COSMETICS_WORDS = {
   equipUnavailable: "Equipping unavailable in this game",
   unlockInPass: "Unlock in Season 1 Pass",
   eventExclusive: "Event exclusive",
-  connectStarknetWallet: "Connect a Starknet wallet",
-  connectWallet: "Connect wallet",
   wonderOnly: "Wonder Realms only",
   shortcutTitle: "Realm Cosmetics",
   shortcutLine: (unlocked: number, total: number) => `${unlocked} of ${total} unlocked · change look & icon`,
