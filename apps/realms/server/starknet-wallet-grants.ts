@@ -31,10 +31,13 @@ export async function grantStarknetWallets(world: StarknetWalletGrantWorld): Pro
 
 async function grantAccount(world: StarknetWalletGrantWorld, game: NamedGame, realmsId: string) {
   const response = await world.grant({ ...game, realmsId });
-  if (!response.ok) return;
+  if (!response.ok) return warnRefusedGrant(realmsId, response);
   const { amount } = (await response.json()) as { amount: number };
   await recordOperatorCredit(world.db, grantRecordOf(game, realmsId, amount), world.now(), "done");
 }
+
+const warnRefusedGrant = async (realmsId: string, response: Response) =>
+  console.warn("[starknet-wallet] the relay refused a grant", realmsId, response.status, await response.text());
 
 const grantRecordOf = (game: NamedGame, realmsId: string, amount: number) => ({
   id: starknetWalletGrantId(realmsId),

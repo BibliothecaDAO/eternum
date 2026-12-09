@@ -133,23 +133,23 @@ const recordOf = (
 
 export const creditFragmentsOf =
   (env: Pick<IdentityEnv, "VALUE_RELAY">) =>
-  (credit: FragmentCredit): Promise<Response> =>
-    relayResponse(() => env.VALUE_RELAY.creditFragments(credit));
+  ({ chainId, gameId, realmsId, id, amount }: FragmentCredit): Promise<Response> =>
+    relayResponse(() => env.VALUE_RELAY.creditFragments({ chainId, gameId, realmsId, id, amount }));
 
 export const creditPackOf =
   (env: Pick<IdentityEnv, "VALUE_RELAY">) =>
-  (credit: PackCredit): Promise<Response> =>
-    relayResponse(() => env.VALUE_RELAY.creditPack(credit));
+  ({ chainId, gameId, realmsId, id, packId }: PackCredit): Promise<Response> =>
+    relayResponse(() => env.VALUE_RELAY.creditPack({ chainId, gameId, realmsId, id, packId }));
 
 export const grantDirectSealOf =
   (env: Pick<IdentityEnv, "VALUE_RELAY">) =>
-  (grant: DirectSealGrant): Promise<Response> =>
-    relayResponse(() => env.VALUE_RELAY.grantDirectSeal(grant));
+  ({ chainId, gameId, realmsId, id }: DirectSealGrant): Promise<Response> =>
+    relayResponse(() => env.VALUE_RELAY.grantDirectSeal({ chainId, gameId, realmsId, id }));
 
 export const grantStarknetWalletOf =
   (env: Pick<IdentityEnv, "VALUE_RELAY">) =>
-  (grant: StarknetWalletGrant): Promise<Response> =>
-    relayResponse(() => env.VALUE_RELAY.grantStarknetWallet(grant));
+  ({ chainId, gameId, realmsId }: StarknetWalletGrant): Promise<Response> =>
+    relayResponse(() => env.VALUE_RELAY.grantStarknetWallet({ chainId, gameId, realmsId }));
 
 async function relayResponse(answer: () => Promise<RelayAnswer>): Promise<Response> {
   const result = await answer().catch(() => ({ error: { status: 503, code: "value_service_unavailable" } }));
