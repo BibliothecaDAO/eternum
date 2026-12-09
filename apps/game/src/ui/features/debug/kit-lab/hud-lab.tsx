@@ -1482,7 +1482,7 @@ const LabDock = ({ lab }: { lab: LabState }) => {
           />
         ))}
         {labSlots(lab).map((slot) => (
-          <OpenSlotCard key={slot.number} number={slot.number} start={slot.start} onDeploy={noop} />
+          <OpenSlotCard key={slot.number} number={slot.number} tip={slot.start} onDeploy={noop} />
         ))}
         {!lab.visiting && slotRule?.nextLocked && <LockedSlotLine {...slotRule.nextLocked} />}
       </ArmySlotsCard>
@@ -1502,14 +1502,7 @@ const LabDock = ({ lab }: { lab: LabState }) => {
         />
       ))}
       {labSlots(lab).map((slot) => (
-        <OpenSlot
-          key={slot.number}
-          label="Deploy"
-          pulse={slot.pulse}
-          tip={slot.start?.words}
-          bar={slot.start?.bar}
-          onDeploy={noop}
-        />
+        <OpenSlot key={slot.number} label="Deploy" pulse={slot.pulse} tip={slot.start} onDeploy={noop} />
       ))}
     </nav>
   );

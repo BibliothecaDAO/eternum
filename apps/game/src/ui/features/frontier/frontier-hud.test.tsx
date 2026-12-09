@@ -562,8 +562,10 @@ it.each([390, 1440])(
   },
 );
 
-const okIn = (root: ParentNode) =>
-  [...root.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === "OK") ?? null;
+const closeIn = (root: ParentNode) =>
+  [...root.querySelectorAll<HTMLButtonElement>("button")].find(
+    (button) => button.getAttribute("aria-label") === wordTable.close,
+  ) ?? null;
 
 it.each([390, 1440])(
   "opens Today from the day control at %i px, under the day pill on a desktop or under the phone's bar, the map uncovered",
@@ -1622,14 +1624,14 @@ it.each([
       expect(confirmed).not.toBeNull();
       expect(confirmed?.textContent).toContain(wordTable.opening.completed.explore.title);
 
-      const closeConfirmed = okIn(confirmed!);
+      const closeConfirmed = closeIn(confirmed!);
       expect(closeConfirmed).not.toBeNull();
       await act(async () => closeConfirmed!.click());
       const raceNext = host.querySelector<HTMLElement>(
         '[data-tutorial-dock="aspects"][data-tutorial-status="showing"]',
       );
       expect(raceNext?.textContent).toContain(wordTable.opening.titles.aspects());
-      await act(async () => okIn(raceNext!)!.click());
+      await act(async () => closeIn(raceNext!)!.click());
       expect(host.querySelector("[data-tutorial-dock]")).toBeNull();
 
       await act(async () => {
@@ -1769,7 +1771,7 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
       '[data-tutorial-dock="day-end"][data-tutorial-status="completed"]',
     );
     expect(dayEndConfirmed).not.toBeNull();
-    expect(dayEndConfirmed!.querySelector('button[aria-label="Close"]')).toBeNull();
+    expect(dayEndConfirmed!.querySelectorAll('button[aria-label="Close"]')).toHaveLength(1);
     await act(async () => clearConfirmedTutorial());
     expect(host.querySelector('[data-tutorial-dock="day-end"]')).toBeNull();
 
@@ -1847,7 +1849,7 @@ it.each([1920, 390])(
         const dock = host.querySelector<HTMLElement>("[data-tutorial-dock]");
         if (!dock) break;
         told.push(dock.dataset.tutorialDock ?? "");
-        await act(async () => okIn(dock)!.click());
+        await act(async () => closeIn(dock)!.click());
         await vi.waitFor(() =>
           expect(host.querySelector<HTMLElement>("[data-tutorial-dock]")?.dataset.tutorialDock).not.toBe(told.at(-1)),
         );

@@ -11,12 +11,12 @@ import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deplo
 import { useDeployRing } from "@/ui/features/military/components/unified-army-creation-modal/use-deploy-ring";
 import { type ExpeditionRules, ResourceManager } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { sharedWords, TROOP_TYPES, type TroopType, type Direction, getTroopResourceId } from "@bibliothecadao/types";
+import { sharedWords, type TroopType, type Direction, getTroopResourceId } from "@bibliothecadao/types";
 import { useEffect, useRef, useState } from "react";
 
 import { useGoToFrontierPlace } from "../frontier-home";
 import { useRealmStores } from "../realm-stores";
-import { madeStoreOf } from "../stores";
+import { FRONTIER_TROOPS, madeStoreOf } from "../stores";
 import { realmWait } from "@/ui/design-system/kit/reasons";
 import { armyArt } from "../hud/dock-armies";
 import {
@@ -79,7 +79,7 @@ export const DeploySheet = ({
   const deploying = useInFlight("deploy", realmId) !== undefined;
   const wheatPerHour = new ResourceManager(setup.store, realmId).wheatPerHour(defaultTick);
   const stores = useRealmStores(realm, rules);
-  const troopWaits = TROOP_TYPES.flatMap((type) => {
+  const troopWaits = FRONTIER_TROOPS.flatMap((type) => {
     const kind = madeStoreOf(getTroopResourceId(type, FRONTIER_TROOP_TIER));
     const wait = kind ? stores?.[kind].nextIn : undefined;
     return wait === undefined ? [] : [wait];

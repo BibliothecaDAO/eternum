@@ -57,6 +57,7 @@ export const ResearchPanel = ({
   const links = useMemo(() => readResearchLinks(nodes), [nodes]);
   const readyCount = useMemo(() => nodes.filter((item) => item.state === "ready").length, [nodes]);
   const currentEra = researchEraForLevel(castleLevel);
+  const layout = useHudLayout();
 
   return (
     <HudPage
@@ -83,7 +84,7 @@ export const ResearchPanel = ({
           onResearch={() => onResearch(node)}
         />
       ) : (
-        <div className="research-bar-idle">{words.researchTree.promptPick}</div>
+        <div className="research-bar-idle">{words.researchTree.promptPick[layout]}</div>
       )}
     </HudPage>
   );

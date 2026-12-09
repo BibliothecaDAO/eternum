@@ -158,16 +158,11 @@ export const ArmyToken = ({
 /** A token's frame, an army's and an open slot's alike; the picked one wears the kit's chosen look (ui-pick). */
 const TOKEN_LOOK = cn(TOKEN_FRAME, "border border-hud-line bg-hud-surface");
 
-/**
- * An open army slot: a plus in a dashed ring that opens Deploy, and under it the stamina the slot starts its army on,
- * in the same segments an army's token carries, said in words when asked. The first one pulses while no army is out.
- */
 export const OpenSlot = ({
   label,
   pulse,
   filling,
   tip,
-  bar,
   selected,
   onDeploy,
 }: {
@@ -178,7 +173,6 @@ export const OpenSlot = ({
   /** An army is on its way into this slot, by the word that says so: the slot cannot be pressed until it is known. */
   filling?: string;
   tip?: string;
-  bar?: StaminaBar;
   onDeploy: () => void;
 }) => (
   <button
@@ -190,10 +184,9 @@ export const OpenSlot = ({
     data-tip={filling === undefined ? tip : undefined}
     data-pulse={pulse ? "" : undefined}
     onClick={onDeploy}
-    className={cn("ui-pick", TOKEN_LOOK, "border-dashed")}
+    className={cn("ui-pick", TOKEN_LOOK, "justify-center border-dashed")}
   >
     <SlotRing pulse={pulse} filling={filling} />
-    {bar && filling === undefined && <TokenStamina stamina={bar} />}
   </button>
 );
 

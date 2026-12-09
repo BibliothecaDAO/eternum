@@ -991,7 +991,7 @@ export const HudChip = ({
 const RING_RADIUS = 19;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
-type DialTone = ClockTone | "good" | "bane";
+type DialTone = ClockTone | "good";
 
 export const HudDial = ({
   size = "md",
@@ -1033,7 +1033,7 @@ export const HudDial = ({
   );
 };
 
-const MEDALLION_ICON = { lg: 30, md: 18, sm: 20 } as const;
+export const MEDALLION_ICON = { lg: 30, md: 18, sm: 20 } as const;
 
 export const HudMedallion = ({
   icon,

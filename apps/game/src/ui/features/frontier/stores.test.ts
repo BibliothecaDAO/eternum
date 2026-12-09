@@ -1,10 +1,11 @@
 import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { researchRowCategory } from "@bibliothecadao/eternum";
-import { getProducedResource, ResourcesIds, TroopType } from "@bibliothecadao/types";
+import { getProducedResource, ResourcesIds, TROOP_TYPES, TroopType } from "@bibliothecadao/types";
 import { expect, it } from "vitest";
 
 import {
   FRONTIER_STORES,
+  FRONTIER_TROOPS,
   isTroopStore,
   MADE_STORES,
   STORE_KINDS,
@@ -49,4 +50,8 @@ it("draws a realm price in whichever store the preset asks, wheat as well as lab
     [ResourcesIds.Labor, ResourcesIds.Essence, ResourcesIds.Wheat, ResourcesIds.Knight].map(storePriceKind),
   ).toEqual(["labor", "essence", "wheat", "troops"]);
   expect(() => storePriceKind(ResourcesIds.Lords)).toThrow("has no store");
+});
+
+it("holds every troop type once in the one Frontier troop order", () => {
+  expect([...FRONTIER_TROOPS].sort()).toEqual([...TROOP_TYPES].sort());
 });

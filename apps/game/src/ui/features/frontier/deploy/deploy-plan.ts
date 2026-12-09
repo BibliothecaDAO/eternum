@@ -25,12 +25,12 @@ import {
   ResourcesIds,
   TickIds,
   TROOP_TIERS,
-  TROOP_TYPES,
   type TroopTier,
   type TroopType,
   RESOURCE_PRECISION_BIGINT,
   getTroopResourceId,
 } from "@bibliothecadao/types";
+import { FRONTIER_TROOPS } from "../stores";
 
 /**
  * An open army slot and the stamina a new army starts on in it (the owner, 20 October 2026: "stamina is slot tied"):
@@ -179,7 +179,7 @@ const readTroopsAtHome = (
 ): { type: TroopType; tier: TroopTier; atHome: number; cap: number }[] | undefined => {
   const choices: { type: TroopType; tier: TroopTier; atHome: number; cap: number }[] = [];
   for (const tier of TROOP_TIERS)
-    for (const type of TROOP_TYPES) {
+    for (const type of FRONTIER_TROOPS) {
       const stock = getBalance(
         safeInteger(realm.entity_id),
         getTroopResourceId(type, tier),

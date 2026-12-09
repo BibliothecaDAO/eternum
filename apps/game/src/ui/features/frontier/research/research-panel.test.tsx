@@ -260,10 +260,17 @@ describe("the picked building's choice, at the panel's foot (the owner's pick C)
     );
   });
 
-  it("says to tap a node while none is picked, and opens on the tile tapped", () => {
+  it("says to click a node on a desktop and to tap one on a phone while none is picked, and opens on the tile tapped", () => {
+    const prompt = () => host.querySelector(".research-bar-idle")?.textContent;
+    layoutAt(false);
+    draw(null);
+    expect(prompt()).toBe(words.researchTree.promptPick.phone);
+    layoutAt(true);
+    act(() => root.unmount());
+    root = createRoot(host);
     const onPick = vi.fn();
     draw(null, vi.fn(), onPick);
-    expect(host.querySelector(".research-bar-idle")?.textContent).toBe(words.researchTree.promptPick);
+    expect(prompt()).toBe(words.researchTree.promptPick.desktop);
     expect(choice()).toBeNull();
     expect(host.querySelectorAll("[data-node]")).toHaveLength(nodes.length);
     act(() => host.querySelector<HTMLButtonElement>("[data-node='row-1']")!.click());

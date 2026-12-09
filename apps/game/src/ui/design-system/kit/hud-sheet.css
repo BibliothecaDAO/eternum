@@ -545,9 +545,6 @@ a.ui-button {
 .ui-dial[data-tone="good"] .ui-dial__fill {
   stroke: var(--hud-good);
 }
-.ui-dial[data-tone="bane"] .ui-dial__fill {
-  stroke: var(--hud-bane);
-}
 .ui-medallion {
   --medallion-tone: var(--hud-line-strong);
   --medallion-size: 46px;
@@ -562,9 +559,6 @@ a.ui-button {
 }
 .ui-medallion[data-tone="good"] {
   --medallion-tone: var(--hud-good);
-}
-.ui-medallion[data-tone="bane"] {
-  --medallion-tone: var(--hud-bane);
 }
 .ui-medallion[data-tone="calm"] {
   --medallion-tone: rgb(var(--hud-gold));

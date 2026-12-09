@@ -68,7 +68,7 @@
 .frontier-crown .frontier-quest-orb .ui-dial[data-size="lg"] {
   width: 30px;
   height: 30px;
-  box-shadow: none;
+  border: 1.5px solid var(--hud-line-strong);
 }
 .frontier-crown .frontier-quest-orb .ui-dial[data-size="lg"] img {
   width: 18px;

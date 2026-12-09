@@ -45,7 +45,6 @@ import { preloadTroopPortraits } from "./sites/fight-side";
 import { VictoryBurst } from "./sites/victory-burst";
 import { TriumphAnnouncements } from "./aspect/triumph-announcements";
 import { TriumphMedallion } from "./aspect/triumph-medallion";
-import { BaneMedallion } from "./day/bane-medallion";
 import { useSelectionCard } from "./frontier-selection-sheet";
 import { FrontierSurfaces } from "./frontier-surfaces";
 import { type ArmyOrder, useArmyOrder } from "./hud/army-order";
@@ -377,7 +376,6 @@ function FrontierHudBodyView({
       quest={
         own ? (
           <>
-            <BaneMedallion realm={own} size="lg" />
             <TriumphMedallion realm={own} rules={rules} size="lg" />
             <DailyQuestChip realm={own} />
           </>
@@ -449,7 +447,6 @@ function FrontierHudBodyView({
         own ? (
           <>
             <DailyQuestChip realm={own} />
-            <BaneMedallion realm={own} size="sm" />
             <TriumphMedallion realm={own} rules={rules} size="sm" />
           </>
         ) : undefined
