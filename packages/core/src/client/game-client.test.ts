@@ -151,7 +151,7 @@ const createHarness = (overrides: Partial<CreateGameClientInput> = {}) => {
     const tracked = promise.finally(() => {
       settled = true;
     });
-    for (let round = 0; round < 50 && !settled; round += 1) {
+    for (let round = 0; round < 50 && (!settled || scheduler.pendingCount() > 0); round += 1) {
       scheduler.flushNext();
       await flushMicrotasks();
     }
