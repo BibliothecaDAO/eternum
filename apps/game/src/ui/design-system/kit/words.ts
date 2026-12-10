@@ -2315,8 +2315,7 @@ const NEWS_WORDS = {
   /** The link from the patch notes to the game's full rules, on the docs site. */
   fullRules: "Full rules",
   olderUpdate: "Older update",
-  latest: "Latest",
-  latestUpdate: "Latest update",
+  newerUpdate: "Newer update",
   newest: (title: string, day: string) => `${title} · ${day}`,
 } as const;
 

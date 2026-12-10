@@ -83,7 +83,12 @@ import { StoreCard, type StoreLine } from "@/ui/features/frontier/production/sto
 import { FRONTIER_STORES, STORE_KINDS } from "@/ui/features/frontier/stores";
 import { type StoreReading } from "@/ui/features/frontier/hud/status-strip";
 import { useParams, useSearchParams } from "react-router-dom";
-import { bestOpenSlot, type SlotStart, wheatStopsAt } from "@/ui/features/frontier/deploy/deploy-plan";
+import {
+  bestOpenSlot,
+  openSlotsByStamina,
+  type SlotStart,
+  wheatStopsAt,
+} from "@/ui/features/frontier/deploy/deploy-plan";
 import { slotStart } from "@/ui/features/frontier/deploy/slot-start";
 import { TodaySheet } from "@/ui/features/frontier/log/today-sheet";
 import { SeasonList, type SeasonListRow, type SeasonPodiumPlace } from "@/ui/features/frontier/board/season-list";
@@ -1525,7 +1530,7 @@ const LabDock = ({ lab }: { lab: LabState }) => {
           />
         ))}
         {labSlots(lab).map((slot) => (
-          <OpenSlotCard key={slot.number} number={slot.number} tip={slot.start} onDeploy={noop} />
+          <OpenSlotCard key={slot.number} number={slot.number} start={slot.start} onDeploy={noop} />
         ))}
         {!lab.visiting && slotRule?.nextLocked && <LockedSlotLine {...slotRule.nextLocked} />}
       </ArmySlotsCard>
@@ -1545,7 +1550,14 @@ const LabDock = ({ lab }: { lab: LabState }) => {
         />
       ))}
       {labSlots(lab).map((slot) => (
-        <OpenSlot key={slot.number} label="Deploy" pulse={slot.pulse} tip={slot.start} onDeploy={noop} />
+        <OpenSlot
+          key={slot.number}
+          label="Deploy"
+          pulse={slot.pulse}
+          tip={slot.start?.words}
+          bar={slot.start?.bar}
+          onDeploy={noop}
+        />
       ))}
     </nav>
   );
@@ -1568,8 +1580,8 @@ const labOpenSlots = (lab: LabState): SlotStart[] =>
 
 /** The open slots as the dock draws them, the first pulsing while no army is out. */
 const labSlots = (lab: LabState) => {
-  const open = labOpenSlots(lab);
-  const next = bestOpenSlot(open);
+  const open = openSlotsByStamina(labOpenSlots(lab));
+  const next = open[0];
   return open.map((slot) => ({
     number: slot.number,
     pulse: slot === next && lab.armies.length === 0,

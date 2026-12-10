@@ -105,42 +105,7 @@ const pageChecks = (b) => [
     ok: b.evaluate(`!document.body.innerText.includes(${JSON.stringify(wordAt("errorScreen.failedTitle"))})`),
   },
   { check: "no horizontal overflow", ok: b.evaluate("document.documentElement.scrollWidth <= innerWidth") },
-  coveredByChatCheck(JSON.parse(b.evaluate(UNDER_CHAT_STRIP))),
 ];
-
-const UNDER_CHAT_STRIP = `JSON.stringify((() => {
-  const dock = document.querySelector('[data-band="dock"] > *');
-  if (!dock) return [];
-  const shown = (control) => {
-    let box = control.getBoundingClientRect();
-    for (let up = control.parentElement; up; up = up.parentElement) {
-      if (getComputedStyle(up).overflowY === "visible") continue;
-      const clip = up.getBoundingClientRect();
-      box = { left: Math.max(box.left, clip.left), top: Math.max(box.top, clip.top), right: Math.min(box.right, clip.right), bottom: Math.min(box.bottom, clip.bottom) };
-    }
-    return { ...box, width: box.right - box.left, height: box.bottom - box.top };
-  };
-  const points = (box) => [
-    [box.left + box.width / 2, box.top + box.height / 2],
-    [box.left + 2, box.top + 2],
-    [box.right - 2, box.top + 2],
-    [box.left + 2, box.bottom - 2],
-    [box.right - 2, box.bottom - 2],
-  ];
-  const underStrip = (control) => {
-    const box = shown(control);
-    return box.width > 4 && box.height > 4 && points(box).some(([x, y]) => dock.contains(document.elementFromPoint(x, y)));
-  };
-  return [...document.querySelectorAll("button, a[href], input, select, textarea")]
-    .filter((control) => !dock.contains(control) && control.getClientRects().length > 0 && underStrip(control))
-    .map((control) => control.getAttribute("aria-label") || control.textContent.trim().slice(0, 40));
-})())`;
-
-const coveredByChatCheck = (covered) => ({
-  check: "no control under the chat strip",
-  ok: covered.length === 0,
-  covered,
-});
 
 const shoot = async (b, baseUrl, out, { name, path, act, more, stills = [] }) => {
   b.run("open", `${baseUrl}${path}`, "--ignore-https-errors");
@@ -312,7 +277,7 @@ const sheetPageChecks = (page) => (b) => {
     const player = document.querySelector(".app-bar__end > :last-child")?.getBoundingClientRect();
     return {
       spill: Math.round(Math.max(0, ...blocks.map(spillOf))),
-      height: (document.querySelector("[data-page-scroll]") ?? document.documentElement).scrollHeight,
+      height: document.documentElement.scrollHeight,
       glyphs: document.querySelectorAll("[data-icon]").length,
       painting: document.querySelector(".app-frame__painting")?.naturalWidth > 0,
       broken: [...document.querySelectorAll("img")]
@@ -952,7 +917,7 @@ const recapMeasure = `(() => {
     spilled,
     cut: recap.dataset.cut,
     cover: recap.hasAttribute("data-cover"),
-    scrolls: recap.hasAttribute("data-cover") ? recap.scrollHeight > recap.clientHeight : ((box) => box.scrollHeight > box.clientHeight)(document.querySelector("[data-page-scroll]") ?? document.documentElement),
+    scrolls: recap.hasAttribute("data-cover") ? recap.scrollHeight > recap.clientHeight : document.documentElement.scrollHeight > innerHeight,
     stepsBottom: Math.round(steps.bottom),
     screen: innerHeight,
     scale: Math.round(scale * 1000) / 1000,

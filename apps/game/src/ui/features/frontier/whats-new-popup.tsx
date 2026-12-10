@@ -12,7 +12,7 @@ import {
 import { useStandingPrompt } from "@/shell/standing-prompts";
 import type { PatchChange } from "@/shell/news/patch-note";
 import { Icon } from "@/ui/design-system/icon";
-import { HudButton, HudIconButton } from "@/ui/design-system/kit/hud-elements";
+import { HudIconButton } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 
 import { StandingPopupCard } from "./standing-popup-card";
@@ -58,26 +58,42 @@ export const WhatsNewNote = () => {
   return (
     <div className="whats-new-note" data-note={note.date}>
       <span className="whats-new-note__browse">
-        <HudIconButton
-          icon="arrow-left"
-          label={words.news.olderUpdate}
-          size="sm"
-          disabled={shown === frontierNotes.length - 1}
-          onClick={() => setShown(shown + 1)}
-        />
+        <span data-browse="older">
+          <NoteArrow
+            icon="arrow-left"
+            label={words.news.olderUpdate}
+            to={shown < frontierNotes.length - 1 ? shown + 1 : null}
+            onBrowse={setShown}
+          />
+        </span>
         <b className="standing-popup__note" data-note-title>
           {words.news.newest(note.title, formatContentDay(note.date))}
         </b>
-        {shown > 0 && (
-          <HudButton kind="quiet" size="sm" aria-label={words.news.latestUpdate} onClick={() => setShown(0)}>
-            {words.news.latest}
-          </HudButton>
-        )}
+        <span data-browse="newer">
+          <NoteArrow
+            icon="arrow-right"
+            label={words.news.newerUpdate}
+            to={shown > 0 ? shown - 1 : null}
+            onBrowse={setShown}
+          />
+        </span>
       </span>
       <NoteChanges changes={frontierChanges(note)} />
     </div>
   );
 };
+
+const NoteArrow = ({
+  icon,
+  label,
+  to,
+  onBrowse,
+}: {
+  icon: "arrow-left" | "arrow-right";
+  label: string;
+  to: number | null;
+  onBrowse: (note: number) => void;
+}) => (to === null ? null : <HudIconButton icon={icon} label={label} size="sm" onClick={() => onBrowse(to)} />);
 
 const NoteChanges = ({ changes }: { changes: readonly PatchChange[] }) => (
   <ul className="standing-popup__changes">

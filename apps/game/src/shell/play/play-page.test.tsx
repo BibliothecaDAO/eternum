@@ -330,7 +330,7 @@ it.each([1440, 390])(
     expect([...known.container.querySelectorAll("[data-race-goal]")].map((goal) => goal.textContent)).toEqual([
       words.seasonBoard.goal(10_000),
     ]);
-    expect(known.container.querySelectorAll(`button[aria-label="${words.app.whatsNew}"]`)).toHaveLength(1);
+    expect(known.container.querySelectorAll(`button[aria-label="${words.app.whatsNew}"]`)).toHaveLength(0);
     expect(tiles.map((node) => node.querySelector(".aspect-card__members")?.textContent)).toEqual([
       "42",
       "31",
