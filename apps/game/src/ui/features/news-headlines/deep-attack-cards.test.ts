@@ -4,8 +4,7 @@ import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
 import { setGameScope } from "@bibliothecadao/eternum/game-client";
 import { deepSites, sharedWords } from "@bibliothecadao/types";
 
-import { buildDeepAttackHeadline } from "./capture-headline";
-import { deepAttackOf, tellsDeepAttack } from "./deep-attack-headlines";
+import { deepAttackCards } from "./deep-attack-cards";
 
 const HELD = deepSites.find(({ key }) => key === HELD_SITE)!;
 const START = Date.UTC(2026, 11, 10, 12);
@@ -21,10 +20,9 @@ const cardsFor = (fights: (viewer: string) => ProcessedStoryEvent[]) => {
   setGameScope(1);
   const { store, player } = deepScenario();
   const lastCard = new Map<string, number>();
-  return fights(player)
-    .map((battle) => deepAttackOf(store, battle, BigInt(player)))
-    .filter((attack) => attack !== null && tellsDeepAttack(lastCard, attack))
-    .map((attack) => buildDeepAttackHeadline(attack!).title);
+  return fights(player).flatMap((battle) =>
+    deepAttackCards(store, [battle], BigInt(player), lastCard).cards.map((card) => card.title),
+  );
 };
 
 it("tells a guard that fell ten minutes after it was attacked, though both cards say Your guard", () => {
