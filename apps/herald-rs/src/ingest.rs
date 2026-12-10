@@ -1,5 +1,6 @@
-use crate::decode::{Decoded, Decoder};
-use crate::fold::Fold;
+use crate::decode::{Decoded, Decoder, Position};
+use crate::fold::{Change, Fold};
+use crate::outcome::{BlockOutline, outline};
 use crate::rpc::{Block, Rpc};
 use crate::rules::{ReleaseDefinitions, apply_release_rules, rule_changes};
 use crate::schema::Registry;
@@ -22,7 +23,9 @@ type BlockReceipts = Vec<(String, Vec<Decoded>)>;
 
 pub struct Window {
     pub through_block: u64,
+    pub timestamp: Option<u64>,
     pub decoded_events: usize,
+    pub outlines: Vec<BlockOutline>,
     receipts: Vec<(u64, BlockReceipts)>,
 }
 
@@ -34,8 +37,10 @@ pub struct Ingestion<'a> {
 impl<'a> Ingestion<'a> {
     pub async fn read_window(&self, rpc: &Rpc, from: u64, to: u64) -> Result<Window, ReplayError> {
         let mut receipts = Vec::new();
+        let mut outlines = Vec::new();
         let mut events = 0usize;
         let mut through = to;
+        let mut timestamp = None;
         for number in from.max(self.registry.deployment_block)..=to {
             let block = rpc
                 .read_block(number, self.registry.world)
@@ -46,30 +51,41 @@ impl<'a> Ingestion<'a> {
                 number,
                 self.decode_block(&block).map_err(ReplayError::Rejected)?,
             ));
+            outlines.push(outline(&block).map_err(|(transaction_hash, reason)| {
+                ReplayError::Rejected(Rejected { block: number, transaction_hash, reason })
+            })?);
             through = number;
+            timestamp = Some(block.timestamp);
             if events >= REPLAY_EVENT_BUDGET {
                 break;
             }
         }
         Ok(Window {
             through_block: through,
+            timestamp,
             decoded_events: events,
+            outlines,
             receipts,
         })
     }
 
-    pub fn apply_window(&self, fold: &mut Fold, window: &Window) -> Result<(), Rejected> {
+    pub fn apply_window(&self, fold: &mut Fold, window: &Window) -> Result<Vec<(u64, Vec<Change>)>, Rejected> {
+        let mut blocks = Vec::new();
         for (block, receipts) in &window.receipts {
+            let mut changes = Vec::new();
             for (transaction_hash, receipt) in receipts {
-                self.apply_receipt(fold, receipt)
+                self.apply_receipt(fold, receipt, &mut changes)
                     .map_err(|reason| Rejected {
                         block: *block,
                         transaction_hash: transaction_hash.clone(),
                         reason,
                     })?;
             }
+            if !changes.is_empty() {
+                blocks.push((*block, changes));
+            }
         }
-        Ok(())
+        Ok(blocks)
     }
 
     fn decode_block(&self, block: &Block) -> Result<BlockReceipts, Rejected> {
@@ -80,10 +96,14 @@ impl<'a> Ingestion<'a> {
             .transactions
             .iter()
             .zip(&block.hashes)
-            .map(|(transaction, hash)| {
+            .enumerate()
+            .map(|(transaction_index, (transaction, hash))| {
                 let decoded = transaction
                     .iter()
-                    .map(|event| decoder.decode(&event.keys, &event.data, self.registry.world))
+                    .map(|event| {
+                        let position = Position { block: block.number, transaction_hash: hash, transaction_index, event_index: event.index };
+                        decoder.decode(&event.keys, &event.data, self.registry.world, &position)
+                    })
                     .collect::<Result<Vec<_>, _>>()
                     .map_err(|reason| Rejected {
                         block: block.number,
@@ -95,12 +115,12 @@ impl<'a> Ingestion<'a> {
             .collect()
     }
 
-    fn apply_receipt(&self, fold: &mut Fold, decoded: &[Decoded]) -> Result<(), String> {
+    fn apply_receipt(&self, fold: &mut Fold, decoded: &[Decoded], changes: &mut Vec<Change>) -> Result<(), String> {
         for event in decoded {
-            fold.apply(self.registry, event)?;
+            changes.extend(fold.apply(self.registry, event)?);
         }
         for game in rule_changes(decoded, self.registry)? {
-            apply_release_rules(self.registry, self.definitions, fold, game)?;
+            apply_release_rules(self.registry, self.definitions, fold, game, changes)?;
         }
         Ok(())
     }

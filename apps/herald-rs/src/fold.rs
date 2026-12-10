@@ -9,6 +9,7 @@ use crate::decode::{Decoded, Fields, scalar_field, write_fields};
 use crate::felt::Felt;
 use crate::directory_index::DirectoryIndex;
 use crate::schema::{Registry, Scope};
+use crate::tables::TABLES;
 use crate::scope::{self, ExpeditionRules};
 use crate::troops::normalize_archived_troops;
 
@@ -96,6 +97,14 @@ impl Row {
 
 type Table = OrdMap<Arc<str>, Arc<Row>>;
 
+pub struct Change {
+    pub game: Option<u32>,
+    pub model: Arc<str>,
+    pub entity: Arc<str>,
+    pub row: Option<Arc<Row>>,
+    pub previous: Option<Arc<Row>>,
+}
+
 #[derive(Clone, Default)]
 struct ScopeIndex {
     spacing: Option<i64>,
@@ -113,9 +122,9 @@ pub struct Fold {
     games: OrdMap<u32, GameTables>,
     models: usize,
     pub invariant_violations: u64,
-    names: Arc<Vec<String>>,
+    names: Arc<Vec<Arc<str>>>,
     index_models: Arc<Vec<bool>>,
-    rule_models: [usize; 3],
+    rule_models: Vec<usize>,
     pub directory: DirectoryIndex,
 }
 
@@ -165,10 +174,13 @@ impl Fold {
             games: OrdMap::new(),
             models: registry.models.len(),
             invariant_violations: 0,
-            names: Arc::new(registry.models.iter().map(|model| model.name.clone()).collect()),
+            names: Arc::new(registry.models.iter().map(|model| Arc::from(model.name.as_str())).collect()),
             index_models: Arc::new(registry.models.iter().map(|model| scope::is_index_model(&model.name)).collect()),
-            rule_models: ["SliceRules", "GameRegistry", "SettlementRules"]
-                .map(|name| registry.model(name).expect("rule model in schema")),
+            rule_models: TABLES
+                .scope_rule_models
+                .iter()
+                .map(|name| registry.model(name).unwrap_or_else(|| panic!("{name} is absent from the schema")))
+                .collect(),
             directory: DirectoryIndex::default(),
         }
     }
@@ -237,10 +249,11 @@ impl Fold {
     }
 
     pub fn expedition_rules(&self, game: u32) -> Result<Option<ExpeditionRules>, String> {
-        let [slice, registry, settlement] = self
-            .rule_models
-            .map(|model| self.game_rows(model, game).next().map(|row| row.value()));
-        ExpeditionRules::read(slice.as_ref(), registry.as_ref(), settlement.as_ref())
+        let rule = |name: &str| {
+            let model = self.rule_models.iter().copied().find(|model| &*self.names[*model] == name)?;
+            self.game_rows(model, game).next().map(|row| row.value())
+        };
+        ExpeditionRules::read(rule("SliceRules").as_ref(), rule("GameRegistry").as_ref(), rule("SettlementRules").as_ref())
     }
 
     fn rebuild_index(&mut self, owner: u32) -> Result<(), String> {
@@ -362,6 +375,10 @@ impl Fold {
         self.games.values().flat_map(move |tables| tables.tables[model].values())
     }
 
+    pub fn model_name(&self, model: usize) -> Arc<str> {
+        self.names[model].clone()
+    }
+
     pub fn game_row_count(&self, model: usize, game: u32) -> usize {
         self.games.get(&game).map_or(0, |tables| tables.tables[model].len())
     }
@@ -374,33 +391,25 @@ impl Fold {
         (0..self.models).map(|model| self.model_row_count(model)).sum()
     }
 
-    pub fn apply(&mut self, registry: &Registry, decoded: &Decoded) -> Result<(), String> {
-        let Some(model) = decoded.model() else {
-            return Ok(());
+    pub fn apply(&mut self, registry: &Registry, decoded: &Decoded) -> Result<Option<Change>, String> {
+        if let Decoded::Event { name, game, entity, fields } = decoded {
+            let entity: Arc<str> = Arc::from(entity.as_str());
+            let row = Row::new(entity.clone(), game.unwrap_or(0), &Vec::new(), fields);
+            return Ok(Some(Change { game: *game, model: Arc::from(name.as_str()), entity, row: Some(Arc::new(row)), previous: None }));
+        }
+        let model = decoded.model().expect("a store event names its model");
+        let (entity, key) = match decoded {
+            Decoded::Set { entity, key, .. } | Decoded::Delete { entity, key, .. } | Decoded::Member { entity, key, .. } => (entity, key),
+            Decoded::Event { .. } => unreachable!("handled above"),
         };
-        match decoded {
-            Decoded::Set {
-                entity, key, value, ..
-            } => {
-                let game = game_of(registry, model, key)?;
-                self.put(
-                    model,
-                    Arc::new(Row::new(Arc::from(entity.as_str()), game, key, value)),
-                )?;
-            }
-            Decoded::Delete { entity, key, .. } => {
-                let game = game_of(registry, model, key)?;
-                self.take(model, game, entity)?;
-            }
-            Decoded::Member {
-                entity,
-                key,
-                member,
-                value,
-                ..
-            } => {
-                let game = game_of(registry, model, key)?;
-                let Some(existing) = self.current(model, game, entity).cloned() else {
+        let game = game_of(registry, model, key)?;
+        let previous = self.current(model, game, entity).cloned();
+        let row = match decoded {
+            Decoded::Set { value, .. } => Some(Arc::new(Row::new(Arc::from(entity.as_str()), game, key, value))),
+            Decoded::Delete { .. } if previous.is_none() => return Ok(None),
+            Decoded::Delete { .. } => None,
+            Decoded::Member { member, value, .. } => {
+                let Some(existing) = &previous else {
                     self.invariant_violations += 1;
                     eprintln!(
                         "{}",
@@ -411,13 +420,24 @@ impl Fold {
                             "reason": "write to a row the fold does not hold",
                         })
                     );
-                    return Ok(());
+                    return Ok(None);
                 };
-                self.put(model, Arc::new(existing.with_member(member, value)))?;
+                Some(Arc::new(existing.with_member(member, value)))
             }
-            Decoded::Event => {}
+            Decoded::Event { .. } => unreachable!("handled above"),
+        };
+        match &row {
+            Some(row) => self.put(model, row.clone())?,
+            None => self.take(model, game, entity)?,
         }
-        Ok(())
+        let deployment = registry.models[model].scope == Scope::Deployment;
+        Ok(Some(Change {
+            game: (!deployment).then_some(game),
+            model: self.names[model].clone(),
+            entity: Arc::from(entity.as_str()),
+            row,
+            previous,
+        }))
     }
 
     pub fn checkpoint_json(&self, registry: &Registry) -> String {

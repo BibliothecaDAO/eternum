@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::decode::{Decoded, Decoder, row_key, span_element, tuple_types};
 use crate::felt::Felt;
-use crate::fold::Fold;
+use crate::fold::{Change, Fold};
 use crate::schema::{Registry, TypeDefinition};
 use crate::troops::normalize_stamina;
 
@@ -95,7 +95,7 @@ pub fn restore_release_rules(
         .collect();
     for (game, release) in games {
         if definitions.has(release) {
-            apply_release_rules(registry, definitions, fold, game)?;
+            apply_release_rules(registry, definitions, fold, game, &mut Vec::new())?;
         }
     }
     Ok(())
@@ -106,9 +106,10 @@ pub fn apply_release_rules(
     definitions: &ReleaseDefinitions,
     fold: &mut Fold,
     game: Felt,
+    changes: &mut Vec<Change>,
 ) -> Result<(), String> {
     for event in release_rules(registry, definitions, fold, game)? {
-        fold.apply(registry, &event)?;
+        changes.extend(fold.apply(registry, &event)?);
     }
     Ok(())
 }

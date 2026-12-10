@@ -13,12 +13,17 @@ mod live;
 mod manifest;
 mod names;
 mod node;
+mod outcome;
 mod quests;
 mod roster;
 mod rpc;
 mod rules;
 mod schema;
+mod home_ring;
 mod scope;
+mod socket;
+mod stream;
+mod subscription;
 mod tables;
 mod troops;
 mod values;
@@ -33,6 +38,7 @@ use tokio::sync::{Mutex, oneshot};
 use checkpoint::CheckpointStore;
 use felt::Felt;
 use fold::Fold;
+use home_ring::HomeRing;
 use ingest::{Ingestion, REPLAY_WINDOW_BLOCKS, ReplayError};
 use live::{Checkpoints, Follower, Shared};
 use rpc::Rpc;
@@ -234,11 +240,15 @@ async fn run() -> Result<(), String> {
     let world = World {
         fold: loaded.fold,
         confirmed_block: loaded.confirmed_block,
+        confirmed_timestamp: None,
+        preconfirmed_block: None,
         clock: 0,
         halted: loaded.halted,
         undecodable_events: u64::from(halted),
     };
-    let shared = Arc::new(Shared::new(registry, definitions, loaded.chain, manifest, schemas, world.clone()));
+    let (ring, ring_requests) = HomeRing::new();
+    let shared = Arc::new(Shared::new(registry, definitions, loaded.chain, manifest, schemas, world.clone(), ring));
+    let reading_rings = tokio::spawn(live::read_rings(shared.clone(), Arc::new(Rpc::new(&config.rpc_url)), ring_requests));
     let checkpoints = Arc::new(Mutex::new(Checkpoints::new(
         loaded.store,
         loaded.checkpoint_block.unwrap_or(0),
@@ -272,6 +282,7 @@ async fn run() -> Result<(), String> {
     };
     following.abort();
     serving.abort();
+    reading_rings.abort();
     checkpoints.lock().await.save_now(&shared).await?;
     outcome
 }

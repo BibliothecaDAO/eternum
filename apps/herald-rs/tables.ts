@@ -1,3 +1,4 @@
+import { hash } from "starknet";
 import { CONTRACT } from "../../packages/types/src/constants/contract-constants";
 import { aspects } from "../../packages/types/src/constants/aspects";
 import { questCatalog, worldBanes } from "../../packages/types/src/constants/quests";
@@ -14,18 +15,22 @@ import { STARKNET_REALM_SKIN } from "../../packages/core/src/utils/starknet-wall
 import { BAG_ORDERS, DAY_BAG, DAY_UNITS_PER_BAG, DAYS_PER_BAG } from "../../packages/core/src/utils/days";
 import { DAILY_QUEST_SALT } from "../../packages/core/src/utils/daily-quest";
 import { EXPEDITION_LAYERS } from "../../packages/core/src/utils/expeditions";
-import { SCOPE_INPUT_MODELS } from "../../packages/core/src/sync/model-manifest";
+import { SCOPE_INPUT_MODELS, SCOPE_RULE_MODELS } from "../../packages/core/src/sync/model-manifest";
+import { worldView } from "../../packages/core/src/client/world-view";
+import schema from "../../contracts/l3/world-native/schema/schema.json";
 import { GAME_FAMILIES } from "../../config/source/common/native-preset-modes";
 import { frontierSeasonOnePreset } from "../../config/source/frontier/season-one";
 import { QUEST_MODEL_SELECTOR } from "../herald/src/native/quest-models";
 import { ROSTER_PAGE_DEFAULT, ROSTER_PAGE_LIMIT, SNAPSHOT_ROW_LIMIT } from "../herald/src/http-limits";
 import { NODE_HEALTH_FILE } from "../herald/src/node-health";
+import { PLAY } from "../herald/src/native/transactions";
+import { GAMEPLAY_REJECTED } from "../../packages/provider/src/native-receipt";
 import {
   nativeFragmentConstants,
   nativeQuestConstants,
   nativeRaceConstants,
 } from "../../contracts/l3/world-native/schema/balance.gen";
-import { nativeReleaseConstants } from "../../contracts/l3/world-native/schema/client.gen";
+import { nativeReleaseConstants, nativeTilePackingConstants } from "../../contracts/l3/world-native/schema/client.gen";
 import { nativeCommandBits } from "../../contracts/l3/world-native/schema/commands.gen";
 
 const fieldNames = new Proxy({}, { get: (_, field) => field }) as Record<string, never>;
@@ -33,6 +38,7 @@ const fieldNames = new Proxy({}, { get: (_, field) => field }) as Record<string,
 const tables = {
   aspects: aspects.map(({ id }) => id),
   scopeInputModels: SCOPE_INPUT_MODELS,
+  scopeRuleModels: SCOPE_RULE_MODELS,
   nodeHealthFile: NODE_HEALTH_FILE,
   days: {
     perBag: DAYS_PER_BAG,
@@ -50,6 +56,13 @@ const tables = {
   fragment: nativeFragmentConstants,
   race: nativeRaceConstants,
   release: nativeReleaseConstants,
+  homeRingSelector: hash.getSelectorFromName(worldView(schema, "expedition_home_ring")),
+  playSelector: `0x${PLAY.toString(16)}`,
+  gameplayRejectedSelector: `0x${GAMEPLAY_REJECTED.toString(16)}`,
+  tilePacking: {
+    biomeScale: BigInt(nativeTilePackingConstants.BIOME_SCALE).toString(),
+    rewardExtractedFlag: BigInt(nativeTilePackingConstants.REWARD_EXTRACTED_FLAG).toString(),
+  },
   commandBits: nativeCommandBits,
   questIds: questCatalog.map(({ id }) => id),
   dailyQuestSalt: DAILY_QUEST_SALT,

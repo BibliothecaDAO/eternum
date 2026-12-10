@@ -82,6 +82,7 @@ function block(number: number, events: ReturnType<typeof launchEvents>) {
       transaction_index: 0,
       event_index: index,
     })),
+    transactions: events.length > 0 ? [{ transaction_hash: transaction, type: "INVOKE", calldata: [] }] : [],
   };
 }
 

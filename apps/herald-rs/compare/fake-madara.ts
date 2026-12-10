@@ -10,9 +10,16 @@ interface RecordedEvent {
   data: string[];
 }
 
-interface RecordedBlock {
+interface RecordedTransaction {
+  transaction_hash: string;
+  status?: unknown;
+  [field: string]: unknown;
+}
+
+export interface RecordedBlock {
   header: { block_number: number; block_hash: string; transactions: string[]; [field: string]: unknown };
   events: RecordedEvent[];
+  transactions?: RecordedTransaction[];
 }
 
 type BlockId = { block_number: number } | { block_hash: string } | "latest" | "pre_confirmed";
@@ -26,6 +33,7 @@ interface FakeMadara {
   url: string;
   head(): number;
   setHead(block: number): void;
+  addBlock(block: RecordedBlock): void;
   requests(): Record<string, number>;
   stop(): void;
 }
@@ -45,10 +53,21 @@ export function startFakeMadara(input: {
   blocks: Map<number, RecordedBlock>;
   chainId: string;
   head: number;
+  call?: (calldata: string[]) => string[];
 }): FakeMadara {
   let head = input.head;
   const counts: Record<string, number> = {};
   const byHash = new Map([...input.blocks.values()].map((block) => [block.header.block_hash, block]));
+  const transactions = new Map(
+    [...input.blocks.values()].flatMap((block) =>
+      (block.transactions ?? []).map((transaction) => [BigInt(transaction.transaction_hash), transaction] as const),
+    ),
+  );
+  const transaction = (hash: string): RecordedTransaction => {
+    const found = transactions.get(BigInt(hash));
+    if (!found) throw { code: 29, message: "Transaction hash not found" };
+    return found;
+  };
   const subscribers = new Set<Subscriber>();
   const preconfirmed = (): RecordedBlock => {
     const parent = input.blocks.get(head)!.header;
@@ -96,12 +115,19 @@ export function startFakeMadara(input: {
       const next = offset + page.length;
       return next < events.length ? { events: page, continuation_token: String(next) } : { events: page };
     },
-    starknet_getTransactionByHash: ([hash]) => ({
-      type: "INVOKE",
-      transaction_hash: hash,
-      version: "0x3",
-      calldata: [],
-    }),
+    starknet_call: ([request]) => {
+      if (!input.call) throw { code: -32601, message: "Method not found" };
+      return input.call(request.calldata);
+    },
+    starknet_getTransactionByHash: ([hash]) => {
+      const { status: _, ...recorded } = transaction(hash);
+      return recorded;
+    },
+    starknet_getTransactionStatus: ([hash]) => {
+      const { status } = transaction(hash);
+      if (!status) throw { code: 29, message: "The recording holds no status for a transaction with world events" };
+      return status;
+    },
   };
   const notifyHead = (subscriber: Subscriber, number: number) => {
     const { transactions: _, ...header } = input.blocks.get(number)!.header;
@@ -162,6 +188,11 @@ export function startFakeMadara(input: {
       head = block;
       for (let number = previous + 1; number <= block; number++)
         for (const subscriber of subscribers) if (subscriber.heads) notifyHead(subscriber, number);
+    },
+    addBlock: (added) => {
+      input.blocks.set(added.header.block_number, added);
+      byHash.set(added.header.block_hash, added);
+      for (const recorded of added.transactions ?? []) transactions.set(BigInt(recorded.transaction_hash), recorded);
     },
     requests: () => ({ ...counts }),
     stop: () => server.stop(true),

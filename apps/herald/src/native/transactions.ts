@@ -1,7 +1,7 @@
 import { hash } from "starknet";
 import type { NativeManifest } from "./schema";
 
-const PLAY = BigInt(hash.getSelectorFromName("play"));
+export const PLAY = BigInt(hash.getSelectorFromName("play"));
 
 /**
  * Receipt routing only: which game a transaction belongs to and who sent it. A game action is the sender account's

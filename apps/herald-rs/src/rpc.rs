@@ -7,7 +7,9 @@ use std::time::Duration;
 use crate::felt::Felt;
 
 const EVENT_CHUNK_SIZE: u64 = 1000;
-const ATTEMPTS: u32 = 5;
+const ATTEMPTS: u32 = 3;
+const BACKOFF_MS: u64 = 100;
+const BACKOFF_MAX_MS: u64 = 400;
 
 pub struct Rpc {
     client: reqwest::Client,
@@ -42,12 +44,15 @@ struct EventPage {
 }
 
 pub struct RawEvent {
+    pub index: u64,
     pub keys: Vec<Felt>,
     pub data: Vec<Felt>,
 }
 
 pub struct Block {
     pub number: u64,
+    pub timestamp: u64,
+    pub status: Option<String>,
     pub hashes: Vec<String>,
     pub transactions: Vec<Vec<RawEvent>>,
 }
@@ -79,7 +84,7 @@ impl Rpc {
         let mut last = String::new();
         for attempt in 0..ATTEMPTS {
             if attempt > 0 {
-                tokio::time::sleep(Duration::from_millis(250 << attempt)).await;
+                tokio::time::sleep(Duration::from_millis((BACKOFF_MS << (attempt - 1)).min(BACKOFF_MAX_MS))).await;
             }
             let response = match self.client.post(&self.url).json(&body).send().await {
                 Ok(response) => response,
@@ -96,7 +101,8 @@ impl Rpc {
                 }
             };
             if let Some(error) = reply.get("error") {
-                return Err(format!("{method}: {error}"));
+                last = error.to_string();
+                continue;
             }
             return serde_json::from_value(reply["result"].clone())
                 .map_err(|error| format!("{method}: {error}"));
@@ -125,6 +131,10 @@ impl Rpc {
         Ok(header)
     }
 
+    pub async fn preconfirmed_header(&self) -> Result<BlockHeader, String> {
+        self.request("starknet_getBlockWithTxHashes", json!(["pre_confirmed"])).await
+    }
+
     pub async fn read_block(&self, block: u64, emitter: Felt) -> Result<Block, String> {
         let header = self.header(block).await?;
         let mut grouped = self.read_events(&header, emitter).await?;
@@ -145,6 +155,8 @@ impl Rpc {
             .collect();
         Ok(Block {
             number: header.block_number,
+            timestamp: header.timestamp,
+            status: header.status.clone(),
             hashes: header
                 .transactions
                 .iter()
@@ -196,6 +208,7 @@ impl Rpc {
                     .entry(event.transaction_index)
                     .or_default()
                     .push(RawEvent {
+                        index: event.event_index,
                         keys: felts(&event.keys)?,
                         data: felts(&event.data)?,
                     });

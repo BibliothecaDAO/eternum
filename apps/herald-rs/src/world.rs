@@ -23,10 +23,14 @@ pub struct Halt {
 pub struct World {
     pub fold: Fold,
     pub confirmed_block: u64,
+    pub confirmed_timestamp: Option<i64>,
+    pub preconfirmed_block: Option<u64>,
     pub clock: i64,
     pub halted: Option<Halt>,
     pub undecodable_events: u64,
 }
+
+pub type ModelRows<'a> = Vec<(usize, Vec<&'a Arc<Row>>)>;
 
 pub enum Refusal {
     Status(u16, Value),
@@ -51,6 +55,11 @@ impl ScopeReader for GameReader<'_> {
             .map(|row| row.value())
             .collect())
     }
+}
+
+fn refusal_text(refusal: Refusal) -> String {
+    let Refusal::Status(_, body) = refusal;
+    body.to_string()
 }
 
 fn bad_request(message: impl Into<String>) -> Refusal {
@@ -125,21 +134,62 @@ impl World {
         game: u32,
         actor: Option<&str>,
     ) -> Result<Scope, String> {
-        let Some(actor) = actor else {
-            return Ok(Scope::default());
-        };
+        match actor {
+            Some(actor) => self.stream_scope(registry, game, Some(actor), None),
+            None => Ok(Scope::default()),
+        }
+    }
+
+    pub fn stream_scope(
+        &self,
+        registry: &Registry,
+        game: u32,
+        actor: Option<&str>,
+        visit: Option<&str>,
+    ) -> Result<Scope, String> {
         let reader = GameReader {
             fold: &self.fold,
             registry,
             game,
         };
-        derive_scope(
-            Some(actor),
-            self.clock,
-            self.fold.expedition_rules(game)?,
-            &reader,
-            None,
-        )
+        derive_scope(actor, self.clock, self.fold.expedition_rules(game)?, &reader, visit)
+    }
+
+    pub fn has_game(&self, registry: &Registry, game: u32) -> bool {
+        registry
+            .model("GameRegistry")
+            .is_some_and(|model| self.fold.game_row_count(model, game) > 0)
+    }
+
+    pub fn scope_snapshot(
+        &self,
+        registry: &Registry,
+        game: u32,
+        scope: &Scope,
+        only: Option<&[usize]>,
+    ) -> Result<ModelRows<'_>, String> {
+        let keys = scope.keys()?;
+        let models = match only {
+            Some(only) => self.snapshot_models(registry, &[]).map_err(refusal_text)?.into_iter().filter(|model| only.contains(model)).collect(),
+            None => self.snapshot_models(registry, &[]).map_err(refusal_text)?,
+        };
+        models
+            .into_iter()
+            .map(|model| Ok((model, self.scoped_rows(registry, model, game, scope, &keys)?)))
+            .collect()
+    }
+
+    pub fn scope_key_rows(&self, registry: &Registry, game: u32, keys: &HashSet<String>, models: &[usize]) -> Vec<(usize, &Arc<Row>)> {
+        if keys.is_empty() {
+            return Vec::new();
+        }
+        let lookups: Vec<String> = keys.iter().cloned().collect();
+        models
+            .iter()
+            .flat_map(|&model| {
+                self.fold.scope_rows(model, owner_of(registry, model, game), &lookups).into_iter().map(move |row| (model, row))
+            })
+            .collect()
     }
 
     pub fn snapshot(

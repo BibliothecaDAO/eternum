@@ -5,6 +5,13 @@ use std::sync::LazyLock;
 const TABLES_JSON: &str = include_str!(concat!(env!("OUT_DIR"), "/tables.json"));
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TilePacking {
+    pub biome_scale: String,
+    pub reward_extracted_flag: String,
+}
+
+#[derive(Deserialize)]
 pub struct Limits {
     #[serde(rename = "rosterDefault")]
     pub roster_default: i64,
@@ -56,6 +63,7 @@ pub enum QuestRows {
 pub struct Tables {
     pub aspects: Vec<i64>,
     pub scope_input_models: Vec<String>,
+    pub scope_rule_models: Vec<String>,
     pub node_health_file: String,
     pub days: Days,
     pub expedition_layers: Vec<i64>,
@@ -64,6 +72,10 @@ pub struct Tables {
     pub fragment: HashMap<String, i64>,
     pub race: HashMap<String, i64>,
     pub release: HashMap<String, i64>,
+    pub tile_packing: TilePacking,
+    pub home_ring_selector: String,
+    pub play_selector: String,
+    pub gameplay_rejected_selector: String,
     pub command_bits: HashMap<String, String>,
     pub quest_ids: Vec<i64>,
     pub daily_quest_salt: String,

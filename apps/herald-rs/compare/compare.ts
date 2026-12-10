@@ -2,8 +2,10 @@ import { SQL } from "bun";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
-import { readRecording, startFakeMadara } from "./fake-madara";
+import { readRecording, startFakeMadara, type RecordedBlock } from "./fake-madara";
 import { releaseRulesChain } from "./release-rules";
+import { uncoveredSources } from "./sources";
+import { activeSenders, homeRingAnswer, streamSubjects, untilSettled, watchStreams } from "./streams";
 import {
   canonical,
   compareRoutes,
@@ -250,6 +252,7 @@ async function livePhase(
   urls: Record<Herald, string>,
   env: Record<string, string>,
   fake: ReturnType<typeof startFakeMadara>,
+  liveBlocks: RecordedBlock[],
 ) {
   fake.setHead(start);
   const bases = { ts: `http://127.0.0.1:${env.PORT_ts}`, rs: `http://127.0.0.1:${env.PORT_rs}` };
@@ -258,21 +261,35 @@ async function livePhase(
   const confirmations: { head: number; ts: number; rs: number }[] = [];
   const streams = { ts: watchDirectory(), rs: watchDirectory() };
   const streamSteps: StreamStep[] = [];
+  const subjects = streamSubjects(facts.games, facts.players, activeSenders(liveBlocks));
+  const games = watchStreams(subjects, bases);
+  const unheard: string[] = [];
   try {
     const ready = await untilConfirmed(running, bases, start);
     streams.ts.open(bases.ts);
     streams.rs.open(bases.rs);
+    games.openWatched();
+    const unsnapshotted = await games.watchedSnapshotted();
+    await untilSettled(() => fake.requests().starknet_call ?? 0);
+    games.openResumers();
+    const unresumed = await games.resumersSnapshotted();
+    if (unsnapshotted + unresumed > 0) unheard.push(`${unsnapshotted + unresumed} game streams sent no snapshot`);
     streamSteps.push({ head: start, ...(await untilStreamed(streams, { ts: 0, rs: 0 })) });
-    for (const step of [0, ...LIVE_STEPS]) {
+    for (const [index, step] of [0, ...LIVE_STEPS].entries()) {
       const head = Math.min(start + step, last);
       if (step > 0) {
         const before = { ts: streams.ts.seen.messages, rs: streams.rs.seen.messages };
         fake.setHead(head);
         confirmations.push({ head, ...(await untilConfirmed(running, bases, head)) });
         streamSteps.push({ head, ...(await untilStreamed(streams, before)) });
+        const missing = await games.heard(head);
+        if (missing > 0) unheard.push(`${missing} game streams never heard head ${head}`);
       }
+      games.step(index);
       routes.push(await compareRoutes(head, routePaths(facts, head === last), bases));
     }
+    const gameStreams = await games.compare();
+    gameStreams.differences.unshift(...unheard);
     const stream = {
       header: { ts: streams.ts.seen.header, rs: streams.rs.seen.header },
       steps: streamSteps,
@@ -295,10 +312,100 @@ async function livePhase(
       shutdown.differences.push(
         `shutdown checkpoint blocks ts ${saved.ts!.block} rs ${saved.rs!.block}, expected ${last}`,
       );
-    return { ready, confirmations, routes, stream, peak, shutdown };
+    return { ready, confirmations, routes, stream, gameStreams, peak, shutdown };
   } finally {
+    games.stop();
     streams.ts.stop();
     streams.rs.stop();
+    await Promise.all([running.ts.stop("SIGKILL"), running.rs.stop("SIGKILL")]);
+  }
+}
+
+const HALT_WAIT_MS = 60_000;
+const UNKNOWN_MODEL = "0xdead";
+
+function rejectedBlock(previous: RecordedBlock, world: string): RecordedBlock {
+  const schema = JSON.parse(readFileSync(join(root, "contracts/l3/world-native/schema/schema.json"), "utf8"));
+  const rowSet = schema.games.events.find((event: { name: string }) => event.name === "RowSet");
+  const number = previous.header.block_number + 1;
+  const transaction = `0x${number.toString(16).padStart(62, "a")}`;
+  return {
+    header: {
+      ...previous.header,
+      block_number: number,
+      block_hash: `0x${number.toString(16).padStart(62, "b")}`,
+      parent_hash: previous.header.block_hash,
+      timestamp: Number(previous.header.timestamp) + 1,
+      transactions: [transaction],
+    },
+    events: [
+      {
+        block_number: number,
+        transaction_hash: transaction,
+        transaction_index: 0,
+        event_index: 0,
+        from_address: world,
+        keys: [...rowSet.prefix, "0x1", UNKNOWN_MODEL],
+        data: ["0x0", "0x0"],
+      },
+    ],
+    transactions: [{ transaction_hash: transaction, type: "INVOKE", sender_address: world, calldata: [] }],
+  };
+}
+
+async function untilHalted(running: Record<Herald, ReturnType<typeof startHerald>>, bases: Record<Herald, string>) {
+  const started = performance.now();
+  const health = async (herald: Herald) => {
+    if (running[herald].child.exitCode !== null)
+      throw new Error(`${herald} exited ${running[herald].child.exitCode}; see ${running[herald].log}.err`);
+    const response = await fetch(`${bases[herald]}/health`).catch(async (error) => {
+      await Promise.race([running[herald].child.exited, Bun.sleep(5_000)]);
+      throw new Error(
+        `${herald} stopped answering (${error}), exit ${running[herald].child.exitCode}; see ${running[herald].log}.err`,
+      );
+    });
+    return { status: response.status, body: canonical(await response.json()) };
+  };
+  while (performance.now() - started < HALT_WAIT_MS) {
+    const answers = { ts: await health("ts"), rs: await health("rs") };
+    if (answers.ts.status === 503 && answers.rs.status === 503) return answers;
+    await Bun.sleep(100);
+  }
+  return { ts: await health("ts"), rs: await health("rs") };
+}
+
+async function rejectionPhase(
+  last: number,
+  blocks: Map<number, RecordedBlock>,
+  world: string,
+  urls: Record<Herald, string>,
+  env: Record<string, string>,
+  fake: ReturnType<typeof startFakeMadara>,
+) {
+  fake.addBlock(rejectedBlock(blocks.get(last)!, world));
+  fake.setHead(last);
+  const bases = { ts: `http://127.0.0.1:${env.PORT_ts}`, rs: `http://127.0.0.1:${env.PORT_rs}` };
+  const running = {
+    ts: startHerald("ts", "rejection", env, urls.ts),
+    rs: startHerald("rs", "rejection", env, urls.rs),
+  };
+  try {
+    await untilConfirmed(running, bases, last);
+    fake.setHead(last + 1);
+    const health = await untilHalted(running, bases);
+    await Promise.all([running.ts.stop("SIGTERM"), running.rs.stop("SIGTERM")]);
+    const saved = { ts: await savedCheckpoint(urls.ts), rs: await savedCheckpoint(urls.rs) };
+    const differences = [
+      ...(["ts", "rs"] as const)
+        .filter((herald) => health[herald].status !== 503)
+        .map((herald) => `rejection: ${herald} health ${health[herald].status}, not halted`),
+      ...(health.ts.body === health.rs.body ? [] : [`rejection: health ts ${health.ts.body} rs ${health.rs.body}`]),
+      ...(["ts", "rs"] as const)
+        .filter((herald) => saved[herald]?.block !== last)
+        .map((herald) => `rejection: ${herald} saved its checkpoint at ${saved[herald]?.block}, not ${last}`),
+    ];
+    return { block: last + 1, health: health.ts.body, differences };
+  } finally {
     await Promise.all([running.ts.stop("SIGKILL"), running.rs.stop("SIGKILL")]);
   }
 }
@@ -380,8 +487,51 @@ async function rulesPhase(postgres: Awaited<ReturnType<typeof startPostgres>>, p
   }
 }
 
+const liveBlocks = (blocks: Map<number, RecordedBlock>, start: number) =>
+  [...blocks.values()].filter((block) => block.header.block_number > start);
+
+type PhaseResult = Awaited<ReturnType<typeof phase>>;
+
+function reportPhase<Result extends PhaseResult>(result: Result): Result {
+  console.log(
+    `${result.phase} block ${result.target}: ${result.models} models, ${result.rows} rows, ${result.mismatches} mismatches; ` +
+      `ts ${result.ts.reachedMs} ms ${result.ts.peakRssMiB} MiB, rs ${result.rs.reachedMs} ms ${result.rs.peakRssMiB} MiB`,
+  );
+  return result;
+}
+
+function reportLive(live: Awaited<ReturnType<typeof livePhase>>, liveStart: number, last: number) {
+  const paths = live.routes.reduce((sum, route) => sum + route.paths, 0);
+  const mismatches = live.routes.reduce((sum, route) => sum + route.mismatches.length, 0);
+  const sweep = live.routes.at(-1)!;
+  const streams = live.gameStreams;
+  console.log(
+    `live ${live.routes.length} heads ${liveStart}-${last}: ${paths} route reads, ${mismatches} mismatches; ` +
+      `full sweep at ${sweep.head} (${sweep.paths} paths) ts ${sweep.ms.ts} ms rs ${sweep.ms.rs} ms; ` +
+      `directory stream ${live.stream.steps.filter((step) => step.ts).length}/${live.stream.steps.length} heads changed, ${live.stream.differences.length} mismatches; ` +
+      `game streams ${streams.subjects} subjects (${streams.resumed} killed and resumed), messages ts ${streams.messages.ts} rs ${streams.messages.rs} (both: ${streams.kinds}; clock heads ts ${streams.clockHeads.ts} rs ${streams.clockHeads.rs}, set aside: they race the head notification; epoch set aside: random per process), ${streams.differences.length} mismatches; ` +
+      `shutdown checkpoint ${live.shutdown.rows} rows ${live.shutdown.differences.length} mismatches; ` +
+      `peak ts ${live.peak.ts} MiB rs ${live.peak.rs} MiB`,
+  );
+  return live;
+}
+
+function reportRejection(rejection: Awaited<ReturnType<typeof rejectionPhase>>) {
+  console.log(
+    `rejection block ${rejection.block}: ${rejection.differences.length} mismatches; health ${rejection.health.slice(0, 300)}`,
+  );
+  return rejection;
+}
+
 async function main() {
   mkdirSync(out, { recursive: true });
+  const uncovered = uncoveredSources(root, out);
+  if (uncovered.length > 0) {
+    for (const source of uncovered)
+      console.log(`flow.toml: the herald-rs kind's paths miss ${source}, which the harness loads`);
+    process.exitCode = 1;
+    return;
+  }
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
   const chain = manifest.shard.chainId as string;
   const world = `0x${BigInt(manifest.world.address).toString(16)}`;
@@ -391,7 +541,12 @@ async function main() {
   const recording = pinned.map((line) => line.split(/\s+/)[1]!).filter((file) => file.endsWith(".jsonl"));
   const blocks = readRecording(recording.map((file) => join(data, file)));
   const last = Math.max(...blocks.keys());
-  const fake = startFakeMadara({ blocks, chainId: chain, head: CHECKPOINT_BLOCK + 1 });
+  let liveFacts: ReturnType<typeof readFacts> | undefined;
+  const call = (calldata: string[]) => {
+    if (!liveFacts) throw { code: 40, message: "Contract error: no home ring before the live phase" };
+    return homeRingAnswer(liveFacts, calldata);
+  };
+  const fake = startFakeMadara({ blocks, chainId: chain, head: CHECKPOINT_BLOCK + 1, call });
   own(() => fake.stop());
   try {
     const postgres = await startPostgres();
@@ -407,40 +562,34 @@ async function main() {
     };
     const liveStart = last - LIVE_BLOCKS;
     const results = [
-      await rulesPhase(postgres, { PORT_ts: env.PORT_ts, PORT_rs: env.PORT_rs }),
-      await phase("restore", CHECKPOINT_BLOCK + 1, urls, env, fake),
-      await phase("replay", liveStart, urls, env, fake),
+      reportPhase(await rulesPhase(postgres, { PORT_ts: env.PORT_ts, PORT_rs: env.PORT_rs })),
+      reportPhase(await phase("restore", CHECKPOINT_BLOCK + 1, urls, env, fake)),
+      reportPhase(await phase("replay", liveStart, urls, env, fake)),
     ];
     const replayed = JSON.parse(gunzipSync((await savedCheckpoint(urls.ts))!.payload).toString("utf8"));
-    const live = await livePhase(liveStart, last, readFacts(root, replayed), urls, env, fake);
+    liveFacts = readFacts(root, replayed);
+    const live = reportLive(
+      await livePhase(liveStart, last, liveFacts, urls, env, fake, liveBlocks(blocks, liveStart)),
+      liveStart,
+      last,
+    );
+    const rejection = reportRejection(await rejectionPhase(last, blocks, world, urls, env, fake));
     const report = {
       checkpointBlock: CHECKPOINT_BLOCK,
       replayedBlocks: liveStart - CHECKPOINT_BLOCK,
       results,
       live,
+      rejection,
       rpc: fake.requests(),
     };
     writeFileSync(join(out, "fold.json"), JSON.stringify(report, null, 2) + "\n");
-    for (const result of results)
-      console.log(
-        `${result.phase} block ${result.target}: ${result.models} models, ${result.rows} rows, ${result.mismatches} mismatches; ` +
-          `ts ${result.ts.reachedMs} ms ${result.ts.peakRssMiB} MiB, rs ${result.rs.reachedMs} ms ${result.rs.peakRssMiB} MiB`,
-      );
-    const routeMismatches = live.routes.flatMap((route) => route.mismatches);
-    const paths = live.routes.reduce((sum, route) => sum + route.paths, 0);
-    const sweep = live.routes.at(-1)!;
-    console.log(
-      `live ${live.routes.length} heads ${liveStart}-${last}: ${paths} route reads, ${routeMismatches.length} mismatches; ` +
-        `full sweep at ${sweep.head} (${sweep.paths} paths) ts ${sweep.ms.ts} ms rs ${sweep.ms.rs} ms; ` +
-        `directory stream ${live.stream.steps.filter((step) => step.ts).length}/${live.stream.steps.length} heads changed, ${live.stream.differences.length} mismatches; ` +
-        `shutdown checkpoint ${live.shutdown.rows} rows ${live.shutdown.differences.length} mismatches; ` +
-        `peak ts ${live.peak.ts} MiB rs ${live.peak.rs} MiB`,
-    );
     const examples = [
       ...results.flatMap((result) => result.examples),
-      ...routeMismatches,
+      ...live.routes.flatMap((route) => route.mismatches),
       ...live.stream.differences,
+      ...live.gameStreams.differences,
       ...live.shutdown.differences,
+      ...rejection.differences,
     ];
     for (const example of examples.slice(0, 40)) console.log(example);
     if (examples.length > 0) process.exitCode = 1;

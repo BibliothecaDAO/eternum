@@ -1,0 +1,152 @@
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+
+use parking_lot::Mutex;
+use serde_json::{Value, json};
+use tokio::sync::mpsc;
+
+use crate::decode::{Decoded, Decoder, row_key};
+use crate::felt::Felt;
+use crate::fold::Fold;
+use crate::schema::Registry;
+use crate::scope::{Scope, entity_home_namespace};
+use crate::stream::SetRow;
+use crate::tables::TABLES;
+
+pub const RING_MODEL: &str = "TileOpt";
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub struct RingDay {
+    pub game: u32,
+    pub region: i64,
+    pub day: i64,
+}
+
+#[derive(Default)]
+struct Rings {
+    rings: HashMap<RingDay, Vec<SetRow>>,
+    by_key: HashMap<Arc<str>, SetRow>,
+    fetching: HashSet<RingDay>,
+    failed: HashMap<RingDay, i64>,
+}
+
+pub struct HomeRing {
+    rings: Mutex<Rings>,
+    requests: mpsc::UnboundedSender<(RingDay, i64)>,
+}
+
+impl HomeRing {
+    pub fn new() -> (HomeRing, mpsc::UnboundedReceiver<(RingDay, i64)>) {
+        let (requests, received) = mpsc::unbounded_channel();
+        (HomeRing { rings: Mutex::default(), requests }, received)
+    }
+
+    pub fn rows(&self, game: u32, scope: &Scope, timestamp: i64) -> Result<Vec<SetRow>, String> {
+        let Some(expedition) = scope.expedition.as_ref().filter(|expedition| expedition.day >= 0) else {
+            return Ok(Vec::new());
+        };
+        let mut rows = Vec::new();
+        let mut rings = self.rings.lock();
+        for home in &expedition.realms {
+            let region = entity_home_namespace(&Value::String(home.clone()))?;
+            let day = RingDay { game, region, day: expedition.day };
+            match rings.rings.get(&day) {
+                Some(cached) => rows.extend(cached.iter().cloned()),
+                None => self.fetch(&mut rings, day, timestamp),
+            }
+        }
+        Ok(rows)
+    }
+
+    pub fn row(&self, key: &str) -> Option<SetRow> {
+        self.rings.lock().by_key.get(key).cloned()
+    }
+
+    pub fn retry(&self, streamed: &[u32]) {
+        let mut rings = self.rings.lock();
+        rings.failed.retain(|day, _| streamed.contains(&day.game));
+        let failed: Vec<(RingDay, i64)> = rings.failed.iter().map(|(day, timestamp)| (*day, *timestamp)).collect();
+        for (day, timestamp) in failed {
+            self.fetch(&mut rings, day, timestamp);
+        }
+    }
+
+    fn fetch(&self, rings: &mut Rings, day: RingDay, timestamp: i64) {
+        if rings.fetching.insert(day) {
+            let _ = self.requests.send((day, timestamp));
+        }
+    }
+
+    pub fn accept(&self, day: RingDay, rows: Vec<SetRow>) {
+        let mut rings = self.rings.lock();
+        rings.fetching.remove(&day);
+        rings.failed.remove(&day);
+        let earlier: Vec<RingDay> = rings
+            .rings
+            .keys()
+            .filter(|ring| ring.game == day.game && ring.region == day.region && ring.day < day.day - 1)
+            .copied()
+            .collect();
+        for ring in earlier {
+            for row in rings.rings.remove(&ring).unwrap_or_default() {
+                rings.by_key.remove(&row.row.key);
+            }
+        }
+        for row in &rows {
+            rings.by_key.insert(row.row.key.clone(), row.clone());
+        }
+        rings.rings.insert(day, rows);
+    }
+
+    pub fn fail(&self, day: RingDay, timestamp: i64, error: &str) {
+        let mut rings = self.rings.lock();
+        rings.fetching.remove(&day);
+        rings.failed.insert(day, timestamp);
+        eprintln!(
+            "{}",
+            json!({ "event": "herald_home_ring_failed", "gameId": day.game.to_string(), "regionId": day.region, "error": error })
+        );
+    }
+}
+
+pub fn ring_call(registry: &Registry, day: RingDay, timestamp: i64, block: u64) -> Value {
+    json!([
+        {
+            "contract_address": registry.world.hex(),
+            "entry_point_selector": TABLES.home_ring_selector,
+            "calldata": [format!("{:#x}", day.game), format!("{:#x}", day.region), format!("{:#x}", timestamp)],
+        },
+        { "block_number": block },
+    ])
+}
+
+pub fn ring_rows(registry: &Registry, game: u32, felts: &[Felt]) -> Result<Vec<SetRow>, String> {
+    let count = felts.first().and_then(Felt::low_u64).map(|count| count as usize);
+    let Some(count) = count.filter(|count| felts.len() == 1 + count * 4) else {
+        return Err(format!("expedition_home_ring returned {} felts, not a length and its tiles", felts.len()));
+    };
+    let model_index = registry.model(RING_MODEL).ok_or("TileOpt is absent from the schema")?;
+    let model = &registry.models[model_index];
+    let decoder = Decoder { registry };
+    let scale: u128 = TABLES.tile_packing.biome_scale.parse().map_err(|_| "Invalid biome scale")?;
+    let flag: u128 = TABLES.tile_packing.reward_extracted_flag.parse().map_err(|_| "Invalid reward flag")?;
+    let mut fold = Fold::new(registry);
+    let model_name: Arc<str> = Arc::from(RING_MODEL);
+    (0..count)
+        .map(|index| {
+            let tile = &felts[1 + index * 4..5 + index * 4];
+            let biome = tile[3].low_u64().ok_or("Ring biome exceeds u64")? as u128;
+            let data = Felt::parse(&format!("{:#x}", biome * scale + flag)).ok_or("Ring tile data is not a felt")?;
+            let key_felts = [Felt::from_u64(game as u64), Felt::from_u64(0), tile[1], tile[2]];
+            let tile_row = Decoded::Set {
+                model: model_index,
+                entity: row_key(&key_felts)?,
+                key: decoder.decode_members(&model.keys, &key_felts)?,
+                value: decoder.decode_members(&model.members, &[data])?,
+            };
+            let row = fold.apply(registry, &tile_row)?.and_then(|change| change.row);
+            let row = row.ok_or_else(|| format!("Home ring tile {},{} decoded to no row", tile[1].decimal(), tile[2].decimal()))?;
+            Ok(SetRow::new(model_name.clone(), row))
+        })
+        .collect()
+}

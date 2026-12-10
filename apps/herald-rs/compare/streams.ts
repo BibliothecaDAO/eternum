@@ -1,0 +1,344 @@
+import { getNeighborHexes } from "../../../packages/types/src/constants/hex";
+import { expeditionRealmSite, readExpeditionRules } from "../../../packages/core/src/utils/expeditions";
+import type { RecordedBlock } from "./fake-madara";
+import { canonical, type readFacts } from "./routes";
+
+type Herald = "ts" | "rs";
+type Message = Record<string, unknown> & { type: string; seq?: number; epoch?: string };
+
+interface Subject {
+  game: string;
+  actor?: string;
+}
+
+const SUBJECTS_PER_GAME = 3;
+const HEAD_WAIT_MS = 10_000;
+
+const identity = (row: unknown) => {
+  const { model, key } = row as { model?: string; key: string };
+  return `${model ?? ""}:${key}`;
+};
+
+const isClockHead = (message: Message) => message.type === "head" && message.preconfirmed === true;
+const SEQUENCED = new Set(["diff", "head", "tx"]);
+
+function comparable(messages: Message[]): string[] {
+  return messages.filter((message) => !isClockHead(message)).map(normalized);
+}
+
+function seqGap(messages: Message[]): string | undefined {
+  let last: number | undefined;
+  for (const message of messages) {
+    if (message.type === "hello") last = message.seq;
+    else if (SEQUENCED.has(message.type)) {
+      if (last !== undefined && message.seq !== last + 1) return `seq ${message.seq} after ${last}`;
+      last = message.seq;
+    }
+  }
+  return undefined;
+}
+
+function normalized(message: Message): string {
+  const { epoch: _, seq: __, ...rest } = message as Record<string, unknown>;
+  for (const field of ["rows", "set", "del"])
+    if (Array.isArray(rest[field]))
+      rest[field] = [...(rest[field] as unknown[])].sort((a, b) => identity(a).localeCompare(identity(b)));
+  return canonical(rest);
+}
+
+interface ResumeRequest {
+  epoch: string;
+  seq: number;
+}
+
+interface Plan {
+  name: string;
+  killAfter: number | "snapshot";
+  resumeAfter: number;
+  request: (client: StreamClient) => ResumeRequest;
+  snapshot: boolean;
+}
+
+const RESUME_PLANS: Plan[] = [
+  {
+    name: "killed between diffs",
+    killAfter: 1,
+    resumeAfter: 3,
+    request: (client) => ({ epoch: client.epoch, seq: client.seq }),
+    snapshot: false,
+  },
+  {
+    name: "killed during its snapshot",
+    killAfter: "snapshot",
+    resumeAfter: 2,
+    request: () => ({ epoch: "", seq: 0 }),
+    snapshot: true,
+  },
+  {
+    name: "resumed with an epoch the Herald never issued",
+    killAfter: 1,
+    resumeAfter: 3,
+    request: (client) => ({ epoch: "stale", seq: client.seq }),
+    snapshot: true,
+  },
+];
+
+class StreamClient {
+  messages: Message[] = [];
+  closes: string[] = [];
+  epoch = "";
+  seq = 0;
+  resumedFrom = 0;
+  private socket?: WebSocket;
+
+  constructor(
+    private readonly url: string,
+    private readonly killOnSnapshot = false,
+  ) {}
+
+  open(request: ResumeRequest = { epoch: "", seq: 0 }, killOnSnapshot = this.killOnSnapshot) {
+    const socket = new WebSocket(this.url);
+    socket.onmessage = (event) => {
+      if (this.socket !== socket) return;
+      const message = JSON.parse(String(event.data)) as Message;
+      this.messages.push(message);
+      if (typeof message.epoch === "string") this.epoch = message.epoch;
+      if (typeof message.seq === "number") this.seq = message.seq;
+      if (message.type === "hello") socket.send(JSON.stringify({ type: "resume", ...request }));
+      if (killOnSnapshot && message.type === "snapshot") this.kill();
+    };
+    socket.onclose = (event) => {
+      if (this.socket === socket) this.closes.push(`${event.code} ${event.reason}`);
+    };
+    this.socket = socket;
+  }
+
+  resume(request: ResumeRequest) {
+    this.resumedFrom = this.messages.length;
+    this.open(request, false);
+  }
+
+  kill() {
+    const socket = this.socket;
+    this.socket = undefined;
+    socket?.close();
+  }
+
+  heard(block: number) {
+    return this.messages.some((message) => message.type === "head" && message.block === block);
+  }
+
+  snapshotEnded() {
+    return this.messages.some((message) => message.type === "snapshot_end");
+  }
+
+  afterResume() {
+    return this.messages.slice(this.resumedFrom);
+  }
+
+  state(): Map<string, string> {
+    const rows = new Map<string, string>();
+    let previous: Message | undefined;
+    for (const message of this.messages) {
+      if (message.type === "snapshot" && previous?.type !== "snapshot") rows.clear();
+      if (message.type === "snapshot")
+        for (const row of message.rows as { key: string; value: unknown }[])
+          rows.set(`${message.model}:${row.key}`, canonical(row.value));
+      if (message.type === "diff") {
+        for (const row of message.set as { model: string; key: string; value: unknown }[])
+          rows.set(identity(row), canonical(row.value));
+        for (const row of message.del as { model: string; key: string }[]) rows.delete(identity(row));
+      }
+      previous = message;
+    }
+    return rows;
+  }
+}
+
+async function routeSnapshot(base: string, subject: Subject): Promise<Map<string, string>> {
+  const response = await fetch(`${base}/games/${subject.game}/snapshot?actor=${subject.actor}`);
+  const body = (await response.json()) as { models: { model: string; rows: { key: string; value: unknown }[] }[] };
+  return new Map(
+    body.models.flatMap(({ model, rows }) => rows.map((row) => [`${model}:${row.key}`, canonical(row.value)] as const)),
+  );
+}
+
+function unlikeSnapshot(state: Map<string, string>, snapshot: Map<string, string>): string[] {
+  const models = new Set([...snapshot.keys()].map((key) => key.split(":")[0]));
+  const shown = [...state.keys()].filter((key) => models.has(key.split(":")[0]) && !key.startsWith("TileOpt:"));
+  return [...new Set([...snapshot.keys(), ...shown])].filter((key) => state.get(key) !== snapshot.get(key));
+}
+
+const hex = (value: number) => `0x${value.toString(16)}`;
+
+export function homeRingAnswer(facts: ReturnType<typeof readFacts>, calldata: string[]): string[] {
+  const [game, region, timestamp] = calldata.map((felt) => Number(BigInt(felt)));
+  const rows = facts.rules.get(String(game));
+  const rules = rows ? readExpeditionRules((model) => rows[model], game!) : null;
+  const site = rules ? expeditionRealmSite(rules, region!, timestamp!) : null;
+  if (!site) throw { code: 40, message: "Contract error: no home ring for this day" };
+  const tiles = [site, ...getNeighborHexes(site.col, site.row)];
+  return [
+    hex(tiles.length),
+    ...tiles.flatMap(({ col, row }) => ["0x0", hex(col), hex(row), hex(((col * 7 + row * 13) % 20) + 1)]),
+  ];
+}
+
+export function activeSenders(blocks: Iterable<RecordedBlock>): string[] {
+  const sent = new Map<string, number>();
+  for (const block of blocks)
+    for (const transaction of block.transactions ?? []) {
+      if (typeof transaction.sender_address !== "string") continue;
+      const sender = `0x${BigInt(transaction.sender_address).toString(16)}`;
+      sent.set(sender, (sent.get(sender) ?? 0) + 1);
+    }
+  return [...sent].sort(([, left], [, right]) => right - left).map(([sender]) => sender);
+}
+
+export function streamSubjects(games: string[], players: Map<string, string[]>, active: string[]): Subject[] {
+  return games.flatMap((game) => {
+    const joined = new Set(players.get(game) ?? []);
+    const actors = [...new Set([...active.filter((sender) => joined.has(sender)), ...joined])];
+    return [{ game }, ...actors.slice(0, SUBJECTS_PER_GAME).map((actor) => ({ game, actor }))];
+  });
+}
+
+const SETTLED_MS = 500;
+
+export async function untilSettled(count: () => number) {
+  const started = performance.now();
+  let seen = count();
+  let since = performance.now();
+  while (performance.now() - started < HEAD_WAIT_MS && performance.now() - since < SETTLED_MS) {
+    await Bun.sleep(50);
+    if (count() !== seen) [seen, since] = [count(), performance.now()];
+  }
+}
+
+async function until(clients: StreamClient[], done: (client: StreamClient) => boolean) {
+  const started = performance.now();
+  while (performance.now() - started < HEAD_WAIT_MS && !clients.every(done)) await Bun.sleep(50);
+  return clients.filter((client) => !done(client)).length;
+}
+
+const counts = (messages: Message[]) =>
+  Object.entries(Object.groupBy(messages, (message) => message.type))
+    .map(([type, list]) => `${type} ${list!.length}`)
+    .sort()
+    .join(", ");
+
+const label = (subject: Subject) => `game ${subject.game} actor ${subject.actor ?? "none"}`;
+
+export function watchStreams(subjects: Subject[], bases: Record<Herald, string>) {
+  const url = (herald: Herald, subject: Subject) =>
+    `${bases[herald].replace("http", "ws")}/games/${subject.game}${subject.actor ? `?actor=${subject.actor}` : ""}`;
+  const watched = {
+    ts: subjects.map((subject) => new StreamClient(url("ts", subject))),
+    rs: subjects.map((subject) => new StreamClient(url("rs", subject))),
+  };
+  const resumed = subjects
+    .filter((subject) => subject.actor)
+    .map((subject, index) => ({ subject, plan: RESUME_PLANS[index % RESUME_PLANS.length]! }));
+  const resumers = {
+    ts: resumed.map(({ subject, plan }) => new StreamClient(url("ts", subject), plan.killAfter === "snapshot")),
+    rs: resumed.map(({ subject, plan }) => new StreamClient(url("rs", subject), plan.killAfter === "snapshot")),
+  };
+  const both = <T>(pick: (herald: Herald) => T[]) => [...pick("ts"), ...pick("rs")];
+  const every = () => both((herald) => [...watched[herald], ...resumers[herald]]);
+  const unbroken = (herald: Herald, subject: Subject) => watched[herald][subjects.indexOf(subject)]!;
+  return {
+    openWatched() {
+      for (const client of both((herald) => watched[herald])) client.open();
+    },
+    openResumers() {
+      for (const client of both((herald) => resumers[herald])) client.open();
+    },
+    step(index: number) {
+      resumed.forEach(({ plan }, position) => {
+        for (const herald of ["ts", "rs"] as const) {
+          const client = resumers[herald][position]!;
+          if (plan.killAfter === index) client.kill();
+          if (plan.resumeAfter === index) client.resume(plan.request(client));
+        }
+      });
+    },
+    async watchedSnapshotted() {
+      return await until(
+        both((herald) => watched[herald]),
+        (client) => client.snapshotEnded(),
+      );
+    },
+    async resumersSnapshotted() {
+      const expected = both((herald) =>
+        resumers[herald].filter((_, position) => resumed[position]!.plan.killAfter !== "snapshot"),
+      );
+      return await until(expected, (client) => client.snapshotEnded());
+    },
+    async heard(block: number) {
+      return await until(
+        both((herald) => watched[herald]),
+        (client) => client.heard(block),
+      );
+    },
+    async compare() {
+      const differences: string[] = [];
+      subjects.forEach((subject, index) => {
+        const ts = comparable(watched.ts[index]!.messages);
+        const rs = comparable(watched.rs[index]!.messages);
+        for (const herald of ["ts", "rs"] as const) {
+          const gap = seqGap(watched[herald][index]!.messages);
+          if (gap) differences.push(`stream ${herald} ${label(subject)}: ${gap}`);
+        }
+        const first = ts.findIndex((message, position) => message !== rs[position]);
+        if (first >= 0 || ts.length !== rs.length)
+          differences.push(
+            `stream ${label(subject)} message ${first < 0 ? Math.min(ts.length, rs.length) : first} of ts ${ts.length} rs ${rs.length}: ts ${(ts[first] ?? "none").slice(0, 400)} rs ${(rs[first] ?? "none").slice(0, 400)}; ts sent ${counts(watched.ts[index]!.messages)}, rs ${counts(watched.rs[index]!.messages)}`,
+          );
+      });
+      for (const [position, { subject, plan }] of resumed.entries()) {
+        const named = `${label(subject)} ${plan.name}`;
+        for (const herald of ["ts", "rs"] as const) {
+          const client = resumers[herald][position]!;
+          const snapshotted = client.afterResume().some((message) => message.type === "snapshot");
+          if (snapshotted !== plan.snapshot)
+            differences.push(`resume ${herald} ${named}: ${snapshotted ? "sent" : "did not send"} a snapshot`);
+          const continuous = unbroken(herald, subject).state();
+          const rejoined = client.state();
+          const unequal = [...new Set([...continuous.keys(), ...rejoined.keys()])].filter(
+            (key) => continuous.get(key) !== rejoined.get(key),
+          );
+          if (unequal.length > 0)
+            differences.push(
+              `resume ${herald} ${named}: ${unequal.length} rows differ from the unbroken stream, e.g. ${unequal[0]}`,
+            );
+          const snapshot = await routeSnapshot(bases[herald], subject);
+          const unlike = unlikeSnapshot(rejoined, snapshot);
+          if (unlike.length > 0)
+            differences.push(
+              `resume ${herald} ${named}: ${unlike.length} rows differ from the snapshot route, e.g. ${unlike[0]}`,
+            );
+        }
+        const ts = comparable(resumers.ts[position]!.afterResume());
+        const rs = comparable(resumers.rs[position]!.afterResume());
+        if (canonical(ts) !== canonical(rs))
+          differences.push(`resume ${named}: ts sent ${ts.length} messages after resuming, rs ${rs.length}, unequal`);
+      }
+      for (const herald of ["ts", "rs"] as const)
+        for (const client of watched[herald])
+          for (const close of client.closes) differences.push(`stream ${herald} closed ${close}`);
+      const total = (herald: Herald, pick: (message: Message) => boolean) =>
+        watched[herald].reduce((sum, client) => sum + client.messages.filter(pick).length, 0);
+      return {
+        subjects: subjects.length,
+        messages: { ts: total("ts", () => true), rs: total("rs", () => true) },
+        clockHeads: { ts: total("ts", isClockHead), rs: total("rs", isClockHead) },
+        kinds: counts(both((herald) => watched[herald]).flatMap((client) => client.messages)),
+        resumed: resumed.length,
+        differences,
+      };
+    },
+    stop() {
+      for (const client of every()) client.kill();
+    },
+  };
+}

@@ -71,6 +71,29 @@ async function windowEvents(from: number, to: number): Promise<RecordedEvent[]> 
   return events;
 }
 
+interface RecordedTransaction {
+  transaction_hash: string;
+  type: string;
+  sender_address?: string;
+  contract_address?: string;
+  calldata?: string[];
+  status?: { finality_status: string; execution_status?: string; failure_reason?: string };
+}
+
+async function blockTransactions(hashes: string[], events: RecordedEvent[]): Promise<RecordedTransaction[]> {
+  const transactions: RecordedTransaction[] = [];
+  for (const [index, hash] of hashes.entries()) {
+    const value = await rpc<RecordedTransaction>("starknet_getTransactionByHash", [hash]);
+    if (BigInt(value.transaction_hash) !== BigInt(hash)) throw new Error(`transaction ${hash} answered as another`);
+    const { type, sender_address, contract_address, calldata } = value;
+    const recorded: RecordedTransaction = { transaction_hash: hash, type, sender_address, contract_address, calldata };
+    if (!events.some((event) => event.transaction_index === index))
+      recorded.status = await rpc<RecordedTransaction["status"]>("starknet_getTransactionStatus", [hash]);
+    transactions.push(recorded);
+  }
+  return transactions;
+}
+
 async function recordWindow(from: number, to: number): Promise<void> {
   const events = await windowEvents(from, to);
   for (let block = from; block <= to; block++) {
@@ -82,7 +105,8 @@ async function recordWindow(from: number, to: number): Promise<void> {
     for (const event of own)
       if (BigInt(header.transactions[event.transaction_index] ?? -1) !== BigInt(event.transaction_hash))
         throw new Error(`block ${block}: event of ${event.transaction_hash} is not at its transaction index`);
-    appendFileSync(out, `${JSON.stringify({ header, events: own })}\n`);
+    const transactions = await blockTransactions(header.transactions, own);
+    appendFileSync(out, `${JSON.stringify({ header, events: own, transactions })}\n`);
   }
   console.log(JSON.stringify({ recorded: to, events: events.length }));
 }

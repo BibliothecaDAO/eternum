@@ -84,7 +84,7 @@ impl<'r> FactStore<'r> {
             let (scope, scope_keys) = self.subscription_scope()?;
             return Ok(row_in_scope(model, &row, scope, scope_keys)?);
         }
-        let scope = Scope { actor: Some(self.actor.clone()), expedition: None };
+        let scope = Scope { actor: Some(self.actor.clone()), visit: None, expedition: None };
         Ok(row_in_scope(model, &row, &scope, &scope.keys()?)?)
     }
 

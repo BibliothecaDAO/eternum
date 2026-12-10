@@ -22,7 +22,19 @@ pub enum Decoded {
         entity: String,
         key: Fields,
     },
-    Event,
+    Event {
+        name: String,
+        game: Option<u32>,
+        entity: String,
+        fields: Fields,
+    },
+}
+
+pub struct Position<'a> {
+    pub block: u64,
+    pub transaction_hash: &'a str,
+    pub transaction_index: usize,
+    pub event_index: u64,
 }
 
 impl Decoded {
@@ -31,7 +43,7 @@ impl Decoded {
             Decoded::Set { model, .. }
             | Decoded::Member { model, .. }
             | Decoded::Delete { model, .. } => Some(*model),
-            Decoded::Event => None,
+            Decoded::Event { .. } => None,
         }
     }
 }
@@ -113,7 +125,7 @@ impl<'a> Decoder<'a> {
         Ok(fields)
     }
 
-    pub fn decode(&self, keys: &[Felt], data: &[Felt], from: Felt) -> Result<Decoded, String> {
+    pub fn decode(&self, keys: &[Felt], data: &[Felt], from: Felt, position: &Position) -> Result<Decoded, String> {
         if from != self.registry.world {
             return Err(format!("Foreign native emitter {}", from.hex()));
         }
@@ -132,7 +144,7 @@ impl<'a> Decoder<'a> {
             .ok_or("Unknown native event prefix")?;
         let header = &keys[layout.prefix.len()..];
         if layout.projection.is_some() {
-            self.decode_event(index, header, data)
+            self.decode_event(index, header, data, position)
         } else {
             self.decode_row(&layout.name, header, data)
         }
@@ -226,6 +238,7 @@ impl<'a> Decoder<'a> {
         layout_index: usize,
         header: &[Felt],
         data: &[Felt],
+        position: &Position,
     ) -> Result<Decoded, String> {
         let layout = &self.registry.layouts[layout_index];
         let (scope, version) = layout.projection.expect("event layout");
@@ -256,8 +269,30 @@ impl<'a> Decoder<'a> {
             .filter(|m| m.kind.as_deref() == Some("data"))
             .cloned()
             .collect();
-        self.decode_members(&data_members, data)?;
-        Ok(Decoded::Event)
+        let value = self.decode_members(&data_members, data)?;
+        let game = match scalar_field(&value, "game_id") {
+            Some(game) => Some(game),
+            None if scope == Scope::Deployment => None,
+            None => Some(scalar_field(&key, "game_id").ok_or_else(|| format!("{} has no scalar game_id", layout.name))?),
+        }
+        .map(|game| game.low_u64().and_then(|id| u32::try_from(id).ok()).ok_or("Native event game id exceeds u32"))
+        .transpose()?;
+        let hash = Felt::parse(position.transaction_hash).ok_or("Event transaction hash is not a felt")?;
+        let event_position = serde_json::json!({
+            "block_number": position.block,
+            "transaction_hash": hash.hex(),
+            "transaction_index": position.transaction_index,
+            "event_index": position.event_index,
+        });
+        let mut fields = key;
+        fields.extend(value);
+        fields.push(("event_position".into(), event_position.to_string()));
+        Ok(Decoded::Event {
+            name: layout.name.clone(),
+            game,
+            entity: row_key(&[hash, Felt::from_u64(position.event_index)])?,
+            fields,
+        })
     }
 }
 

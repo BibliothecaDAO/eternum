@@ -179,7 +179,7 @@ pub fn row_keys(model: &str, row: &Fact, spacing: Option<i64>) -> Result<RowKeys
     }
 }
 
-#[derive(Default)]
+#[derive(Default, Clone, PartialEq)]
 pub struct Expedition {
     pub day: i64,
     pub spacing: i64,
@@ -191,9 +191,10 @@ pub struct Expedition {
     pub regions: BTreeSet<String>,
 }
 
-#[derive(Default)]
+#[derive(Default, Clone, PartialEq)]
 pub struct Scope {
     pub actor: Option<String>,
+    pub visit: Option<String>,
     pub expedition: Option<Expedition>,
 }
 
@@ -465,6 +466,7 @@ pub fn derive_scope(
     }
     let mut scope = Scope {
         actor: actor.map(str::to_string),
+        visit: visit.map(str::to_string),
         expedition: None,
     };
     let Some(rules) = rules else { return Ok(scope) };

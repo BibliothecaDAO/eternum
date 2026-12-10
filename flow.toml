@@ -76,7 +76,7 @@ paths = "apps/game-docs/ apps/game/public/docs-media/ apps/game/src/tokens.ts"
 
 [kind.herald-rs]
 cmd = "bash apps/herald-rs/compare/run.sh"
-paths = "apps/herald/ apps/herald-rs/ packages/types/src/ packages/core/src/sync/ packages/core/src/utils/ packages/core/src/client/ packages/core/src/data/canonical-realms.json contracts/l3/world-native/schema/ config/source/"
+paths = "apps/herald/ apps/herald-rs/ packages/types/src/ packages/core/src/ packages/provider/src/ packages/chain/src/ packages/identity/src/ contracts/l3/world-native/schema/ config/source/"
 
 [gate]
 source = "contracts/l3/check-native-plan.sh"

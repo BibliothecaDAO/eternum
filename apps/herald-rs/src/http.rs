@@ -9,6 +9,7 @@ use std::sync::Arc;
 use crate::directory::directory_for_player;
 use crate::felt::Felt;
 use crate::live::Shared;
+use crate::socket::{self, StreamRequest};
 use crate::tables::TABLES;
 use crate::world::Refusal;
 
@@ -132,7 +133,7 @@ fn positive_address(raw: Option<&String>) -> Result<Option<Felt>, ()> {
     }
 }
 
-fn scope_address(raw: Option<&String>) -> Result<Option<String>, ()> {
+pub fn scope_address(raw: Option<&String>) -> Result<Option<String>, ()> {
     let Some(raw) = raw else { return Ok(None) };
     let hex = raw
         .strip_prefix("0x")
@@ -146,6 +147,10 @@ fn scope_address(raw: Option<&String>) -> Result<Option<String>, ()> {
         return Err(());
     }
     Ok(Some(address.hex()))
+}
+
+fn stream_game(path: &str) -> Option<&str> {
+    path.strip_prefix("/games/").filter(|game| !game.is_empty() && game.bytes().all(|byte| byte.is_ascii_digit()))
 }
 
 fn game_number(game: &str) -> Option<u32> {
@@ -179,6 +184,22 @@ pub async fn answer(State(shared): State<Arc<Shared>>, request: Request) -> Resp
             .header(header::CONTENT_TYPE, "text/plain;charset=utf-8")
             .body(Body::from("Invalid gameplay account"))
             .expect("response");
+    }
+    if let Some(game) = stream_game(request.uri().path()) {
+        let Some(number) = game_number(game).filter(|number| shared.head().world.has_game(&shared.registry, *number)) else {
+            return answer_json(404, json!({ "error": "unknown_game", "game_id": game }));
+        };
+        let Ok(visit) = scope_address(query.get("visit")) else {
+            return public_headers(Response::builder().status(400))
+                .header(header::CONTENT_TYPE, "text/plain;charset=utf-8")
+                .body(Body::from("Invalid gameplay account"))
+                .expect("response");
+        };
+        if request.headers().contains_key(header::UPGRADE) {
+            let actor = scope_address(query.get("actor")).ok().flatten();
+            let stream = StreamRequest { game: number, actor, visit };
+            return socket::upgrade(shared, stream, request).await;
+        }
     }
     if request.method() == Method::OPTIONS {
         return public_headers(Response::builder().status(StatusCode::NO_CONTENT))

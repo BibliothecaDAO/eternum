@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { SCOPE_RULE_MODELS } from "../../../packages/core/src/sync/model-manifest";
 
 interface CheckpointRows {
   native_schema_identity: string;
@@ -14,6 +15,7 @@ interface Facts {
   buyers: Map<string, string[]>;
   sites: Map<string, string[]>;
   aspects: number[];
+  rules: Map<string, Record<string, Record<string, unknown>>>;
 }
 
 export interface RouteResult {
@@ -44,6 +46,16 @@ function byGame(rows: CheckpointRows["models"][number]["rows"], field: string): 
   return new Map([...found].map(([game, values]) => [game, [...values].sort()]));
 }
 
+function gameRules(rows: (model: string) => CheckpointRows["models"][number]["rows"]) {
+  const rules = new Map<string, Record<string, Record<string, unknown>>>();
+  for (const model of SCOPE_RULE_MODELS)
+    for (const { key, value } of rows(model)) {
+      const game = BigInt(String(key.game_id)).toString();
+      rules.set(game, { ...rules.get(game), [model]: { ...key, ...value } });
+    }
+  return rules;
+}
+
 export function readFacts(root: string, checkpoint: CheckpointRows): Facts {
   const tables = JSON.parse(readFileSync(join(root, "contracts/l3/world-native/schema/native-tables.json"), "utf8"));
   const aspectsSource = readFileSync(join(root, "packages/types/src/constants/aspects.ts"), "utf8");
@@ -59,6 +71,7 @@ export function readFacts(root: string, checkpoint: CheckpointRows): Facts {
     buyers: byGame(rows("GiftSealPurchase"), "buyer"),
     sites: byGame(rows("ExpeditionSite"), "entity_id"),
     aspects: [...aspectsSource.matchAll(/\bid:\s*(\d+)/g)].map((match) => Number(match[1])),
+    rules: gameRules(rows),
   };
 }
 

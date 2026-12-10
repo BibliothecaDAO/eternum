@@ -5,13 +5,19 @@ use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::sync::{Mutex, oneshot, watch};
+use tokio::sync::{Mutex, mpsc, oneshot, watch};
 use tokio::task::JoinHandle;
 use tokio_tungstenite::tungstenite::Message;
 
 use crate::checkpoint::CheckpointStore;
 use crate::directory::{DirectoryCache, DirectoryInput};
-use crate::ingest::{Ingestion, REPLAY_WINDOW_BLOCKS, ReplayError};
+use crate::felt::Felt;
+use crate::fold::Change;
+use crate::outcome::{Outcome, read_outcomes};
+use crate::home_ring::{HomeRing, RingDay, ring_call, ring_rows};
+use crate::ingest::{Ingestion, ReplayError, Window};
+use crate::stream::{DelRow, Diff, Hello, Hub, Outgoing, SetRow};
+use crate::subscription::View;
 use crate::roster::{RosterMember, build_aspect_roster};
 use crate::rpc::Rpc;
 use crate::rules::ReleaseDefinitions;
@@ -20,6 +26,7 @@ use crate::world::{Halt, World};
 
 const CHECKPOINT_EVERY_BLOCKS: u64 = 100;
 const RECONNECT: Duration = Duration::from_millis(200);
+const CHAIN_CLOCK: Duration = Duration::from_millis(500);
 
 pub struct Shared {
     pub registry: Registry,
@@ -29,6 +36,8 @@ pub struct Shared {
     pub manifest: String,
     pub schemas: HashMap<String, String>,
     pub heads: watch::Sender<u64>,
+    pub hub: parking_lot::Mutex<Hub>,
+    ring: HomeRing,
 }
 
 type Roster = Arc<Option<Vec<RosterMember>>>;
@@ -69,8 +78,37 @@ impl Head {
 }
 
 impl Shared {
-    pub fn new(registry: Registry, definitions: ReleaseDefinitions, chain: String, manifest: String, schemas: HashMap<String, String>, world: World) -> Shared {
-        Shared { registry, definitions, head: ArcSwap::from_pointee(Head::new(world)), chain, manifest, schemas, heads: watch::channel(0).0 }
+    pub fn new(registry: Registry, definitions: ReleaseDefinitions, chain: String, manifest: String, schemas: HashMap<String, String>, world: World, ring: HomeRing) -> Shared {
+        Shared { registry, definitions, head: ArcSwap::from_pointee(Head::new(world)), chain, manifest, schemas, heads: watch::channel(0).0, hub: Default::default(), ring }
+    }
+
+    fn view<'a>(&'a self, head: &'a Head) -> View<'a> {
+        View { head, registry: &self.registry, ring: &self.ring }
+    }
+
+    async fn read_ring(&self, rpc: &Rpc, day: RingDay, timestamp: i64) {
+        let block = self.head().world.confirmed_block;
+        let read = rpc
+            .request::<Vec<String>>("starknet_call", ring_call(&self.registry, day, timestamp, block))
+            .await
+            .and_then(|felts| felts.iter().map(|felt| Felt::parse(felt).ok_or_else(|| format!("Invalid felt {felt}"))).collect::<Result<Vec<_>, _>>())
+            .and_then(|felts| ring_rows(&self.registry, day.game, &felts));
+        let rows = match read {
+            Ok(rows) => rows,
+            Err(error) => return self.ring.fail(day, timestamp, &error),
+        };
+        self.ring.accept(day, rows.clone());
+        let mut hub = self.hub.lock();
+        let head = self.head();
+        let diff = Diff { block: Some(head.world.confirmed_block), preconfirmed: false, transaction_hash: None, set: rows, del: Vec::new() };
+        let published = head
+            .world
+            .fold
+            .expedition_rules(day.game)
+            .and_then(|rules| hub.publish_diff(day.game, diff, &[], rules.map(|rules| rules.spacing), &self.view(&head)));
+        if let Err(error) = published {
+            eprintln!("{}", json!({ "event": "herald_home_ring_failed", "gameId": day.game.to_string(), "regionId": day.region, "error": error }));
+        }
     }
 
     pub fn head(&self) -> Arc<Head> {
@@ -80,6 +118,121 @@ impl Shared {
     fn publish(&self, world: &World) {
         self.head.store(Arc::new(Head::new(world.clone())));
     }
+
+    pub fn attach(&self, game: u32, actor: Option<String>, visit: Option<String>, sender: mpsc::Sender<Outgoing>) -> Result<u64, String> {
+        let mut hub = self.hub.lock();
+        let head = self.head();
+        let hello = Hello { confirmed_block: head.world.confirmed_block, confirmed_timestamp: head.world.confirmed_timestamp, preconfirmed_block: head.world.preconfirmed_block };
+        hub.attach(game, actor, visit, sender, hello, &self.view(&head))
+    }
+
+    pub fn resume(&self, session: u64, epoch: &str, seq: u64) -> Result<(), String> {
+        let mut hub = self.hub.lock();
+        let head = self.head();
+        hub.resume(session, epoch, seq, &self.view(&head))
+    }
+
+    pub fn select_actor(&self, session: u64, actor: String, visit: Option<String>) -> Result<(), String> {
+        let mut hub = self.hub.lock();
+        let head = self.head();
+        hub.select_actor(session, actor, visit, &self.view(&head))
+    }
+
+    fn publish_changes(&self, hub: &mut Hub, blocks: Vec<(u64, Vec<Change>)>) -> Result<(), String> {
+        let streamed = hub.streamed_games();
+        if streamed.is_empty() {
+            return Ok(());
+        }
+        let head = self.head();
+        let view = self.view(&head);
+        for (block, changes) in blocks {
+            for (game, (set, del, previous)) in group_by_game(collapse(changes), &streamed) {
+                let spacing = head.world.fold.expedition_rules(game)?.map(|rules| rules.spacing);
+                let diff = Diff { block: Some(block), preconfirmed: false, transaction_hash: None, set, del };
+                hub.publish_diff(game, diff, &previous, spacing, &view)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn publish_outcomes(&self, hub: &mut Hub, outcomes: Vec<Outcome>) {
+        let head = self.head();
+        let view = self.view(&head);
+        for outcome in outcomes {
+            let mut games: Vec<u32> = outcome.scopes.iter().map(|(game, _)| *game).collect();
+            games.dedup();
+            for game in games {
+                let actors: Vec<&str> = outcome.scopes.iter().filter(|(scoped, _)| *scoped == game).map(|(_, actor)| actor.as_str()).collect();
+                hub.publish_tx(game, outcome.message.clone(), &actors, &view);
+            }
+        }
+    }
+
+    fn publish_heads(&self, hub: &mut Hub, block: u64, timestamp: i64, preconfirmed: bool) {
+        let head = self.head();
+        let view = self.view(&head);
+        for game in hub.streamed_games() {
+            hub.publish_head(game, block, timestamp, preconfirmed, &view);
+        }
+        self.ring.retry(&hub.streamed_games());
+    }
+}
+
+pub async fn read_rings(shared: Arc<Shared>, rpc: Arc<Rpc>, mut requests: mpsc::UnboundedReceiver<(RingDay, i64)>) {
+    while let Some((day, timestamp)) = requests.recv().await {
+        let shared = shared.clone();
+        let rpc = rpc.clone();
+        tokio::spawn(async move { shared.read_ring(&rpc, day, timestamp).await });
+    }
+}
+
+fn collapse(changes: Vec<Change>) -> Vec<Change> {
+    let mut order: Vec<(Arc<str>, Arc<str>)> = Vec::new();
+    let mut latest: HashMap<(Arc<str>, Arc<str>), Change> = HashMap::new();
+    for change in changes {
+        let identity = (change.model.clone(), change.entity.clone());
+        match latest.get_mut(&identity) {
+            Some(first) => {
+                let previous = first.previous.take().or(change.previous.clone());
+                *first = Change { previous, ..change };
+            }
+            None => {
+                order.push(identity.clone());
+                latest.insert(identity, change);
+            }
+        }
+    }
+    order.into_iter().filter_map(|identity| latest.remove(&identity)).collect()
+}
+
+type GameChanges = (Vec<SetRow>, Vec<DelRow>, Vec<SetRow>);
+
+fn group_by_game(changes: Vec<Change>, streamed: &[u32]) -> Vec<(u32, GameChanges)> {
+    let mut order: Vec<u32> = Vec::new();
+    let mut grouped: HashMap<u32, GameChanges> = HashMap::new();
+    for change in changes {
+        let games: Vec<u32> = match change.game {
+            Some(game) if streamed.contains(&game) => vec![game],
+            Some(_) => continue,
+            None => streamed.to_vec(),
+        };
+        let set = change.row.map(|row| SetRow::new(change.model.clone(), row));
+        let previous = change.previous.map(|row| SetRow::new(change.model.clone(), row));
+        for game in games {
+            let entry = grouped.entry(game).or_insert_with(|| {
+                order.push(game);
+                Default::default()
+            });
+            match &set {
+                Some(row) => entry.0.push(row.clone()),
+                None => entry.1.push(DelRow { model: change.model.clone(), key: change.entity.clone() }),
+            }
+            if let Some(row) = &previous {
+                entry.2.push(row.clone());
+            }
+        }
+    }
+    order.into_iter().map(|game| (game, grouped.remove(&game).expect("grouped game"))).collect()
 }
 
 pub struct Checkpoints {
@@ -171,45 +324,90 @@ pub struct Follower {
 
 impl Follower {
     async fn reconcile(&self, head: ChainHead) -> Result<(), String> {
-        if self.world.lock().halted.is_some() {
+        if !self.accepts(&head) {
             return Ok(());
         }
         let ingestion = Ingestion {
             registry: &self.shared.registry,
             definitions: &self.shared.definitions,
         };
-        loop {
-            let confirmed = self.world.lock().confirmed_block;
-            if confirmed >= head.block_number {
-                break;
+        while let Some(window) = self.next_window(&ingestion, &head).await? {
+            let outcomes = self.window_outcomes(&window).await?;
+            self.commit_window(&ingestion, &window, outcomes, head.timestamp)?;
+        }
+        if self.world.lock().halted.is_some() {
+            return Ok(());
+        }
+        let preconfirmed = self.rpc.preconfirmed_header().await?;
+        self.world.lock().preconfirmed_block = Some(preconfirmed.block_number);
+        self.publish_confirmed_head(&head);
+        self.shared.heads.send_replace(head.block_number);
+        self.checkpoints.lock().await.save_if_due(&self.shared)
+    }
+
+    fn accepts(&self, head: &ChainHead) -> bool {
+        let mut world = self.world.lock();
+        if world.halted.is_some() || head.block_number < world.confirmed_block {
+            return false;
+        }
+        if head.block_number == world.confirmed_block {
+            world.confirmed_timestamp = Some(head.timestamp as i64);
+        }
+        true
+    }
+
+    async fn next_window(&self, ingestion: &Ingestion<'_>, head: &ChainHead) -> Result<Option<Window>, String> {
+        let confirmed = {
+            let world = self.world.lock();
+            if world.halted.is_some() || world.confirmed_block >= head.block_number {
+                return Ok(None);
             }
-            let to = (confirmed + REPLAY_WINDOW_BLOCKS).min(head.block_number);
-            let window = match ingestion.read_window(&self.rpc, confirmed + 1, to).await {
-                Ok(window) => window,
-                Err(ReplayError::Read(error)) => return Err(error),
-                Err(ReplayError::Rejected(rejected)) => {
-                    self.halt(rejected.block, rejected.transaction_hash, rejected.reason);
-                    return Ok(());
-                }
-            };
-            let mut world = self.world.lock();
-            let mut fold = world.fold.clone();
-            if let Err(rejected) = ingestion.apply_window(&mut fold, &window) {
+            world.confirmed_block
+        };
+        match ingestion.read_window(&self.rpc, confirmed + 1, head.block_number).await {
+            Ok(window) => Ok(Some(window)),
+            Err(ReplayError::Read(error)) => Err(error),
+            Err(ReplayError::Rejected(rejected)) => {
+                self.halt(rejected.block, rejected.transaction_hash, rejected.reason);
+                Ok(None)
+            }
+        }
+    }
+
+    async fn window_outcomes(&self, window: &Window) -> Result<Vec<Outcome>, String> {
+        if self.shared.hub.lock().streamed_games().is_empty() {
+            return Ok(Vec::new());
+        }
+        read_outcomes(&self.rpc, self.shared.registry.world, &window.outlines).await
+    }
+
+    fn commit_window(&self, ingestion: &Ingestion<'_>, window: &Window, outcomes: Vec<Outcome>, head_timestamp: u64) -> Result<(), String> {
+        let mut world = self.world.lock();
+        let mut fold = world.fold.clone();
+        let changes = match ingestion.apply_window(&mut fold, window) {
+            Ok(changes) => changes,
+            Err(rejected) => {
                 drop(world);
                 self.halt(rejected.block, rejected.transaction_hash, rejected.reason);
                 return Ok(());
             }
-            world.fold = fold;
-            world.confirmed_block = window.through_block;
-            self.shared.publish(&world);
-        }
-        {
-            let mut world = self.world.lock();
-            world.clock = world.clock.max(head.timestamp as i64);
-            self.shared.publish(&world);
-        }
-        self.shared.heads.send_replace(head.block_number);
-        self.checkpoints.lock().await.save_if_due(&self.shared)
+        };
+        world.fold = fold;
+        world.confirmed_block = window.through_block;
+        world.confirmed_timestamp = Some(window.timestamp.unwrap_or(head_timestamp) as i64);
+        let mut hub = self.shared.hub.lock();
+        self.shared.publish(&world);
+        self.shared.publish_changes(&mut hub, changes)?;
+        self.shared.publish_outcomes(&mut hub, outcomes);
+        Ok(())
+    }
+
+    fn publish_confirmed_head(&self, head: &ChainHead) {
+        let mut world = self.world.lock();
+        world.clock = world.clock.max(head.timestamp as i64);
+        let mut hub = self.shared.hub.lock();
+        self.shared.publish(&world);
+        self.shared.publish_heads(&mut hub, head.block_number, head.timestamp as i64, false);
     }
 
     fn halt(&self, block: u64, transaction_hash: String, error: String) {
@@ -256,7 +454,16 @@ impl Follower {
             }
             let mut pending: Vec<ChainHead> = Vec::new();
             let mut subscribed = false;
-            while let Some(Ok(message)) = stream.next().await {
+            let mut clock = tokio::time::interval(CHAIN_CLOCK);
+            loop {
+                let message = tokio::select! {
+                    message = stream.next() => message,
+                    _ = clock.tick(), if subscribed => {
+                        self.publish_clock().await;
+                        continue;
+                    }
+                };
+                let Some(Ok(message)) = message else { break };
                 let Message::Text(text) = message else {
                     continue;
                 };
@@ -301,6 +508,24 @@ impl Follower {
             }
             tokio::time::sleep(RECONNECT).await;
         }
+    }
+
+    async fn publish_clock(&self) {
+        if self.world.lock().halted.is_some() || self.shared.hub.lock().streamed_games().is_empty() {
+            return;
+        }
+        let header = match self.rpc.preconfirmed_header().await {
+            Ok(header) => header,
+            Err(error) => return eprintln!("{}", json!({ "event": "herald_chain_clock_failed", "error": error })),
+        };
+        let mut world = self.world.lock();
+        if header.timestamp as i64 <= world.clock {
+            return;
+        }
+        world.clock = header.timestamp as i64;
+        let mut hub = self.shared.hub.lock();
+        self.shared.publish(&world);
+        self.shared.publish_heads(&mut hub, header.block_number, header.timestamp as i64, true);
     }
 
     async fn accept_head(&self, head: ChainHead) -> Result<(), String> {
