@@ -48,6 +48,11 @@ export const useAlertSettings = () => {
     groups: alertGroups(choices),
     ready: identity.status !== "loading" && preferences.status === "ready",
     toggle: (kind: NotificationKind) => void preferences.save({ ...choices, [kind]: !pushesKind(choices, kind) }),
+    turnOn: (kinds: readonly NotificationKind[]) => {
+      if (kinds.every((kind) => pushesKind(choices, kind))) return;
+      void preferences.save({ ...choices, ...Object.fromEntries(kinds.map((kind) => [kind, true])) });
+    },
+    owner,
     device,
     preferences,
     remind: owner !== null && preferences.saved !== null && device.state === "off" && wantsAnyAlert(choices),

@@ -4,6 +4,7 @@ import {
   parseNotificationPreferences,
   type NotificationChoices,
 } from "@bibliothecadao/notifications";
+import { inChunks, placeholders } from "./d1-lists";
 
 const MAX_REVISION = 2147483647;
 
@@ -46,14 +47,17 @@ function createNotificationPreferenceStore(db: D1Database) {
   const choices = (owners: readonly string[]) =>
     Effect.tryPromise({
       try: async () => {
-        if (owners.length === 0) return new Map<string, NotificationChoices>();
-        const { results } = await db
-          .prepare(
-            `SELECT "owner", "choices" FROM "notification_preferences" WHERE "owner" IN (${owners.map(() => "?").join(", ")})`,
-          )
-          .bind(...owners)
-          .all<{ owner: string; choices: string }>();
-        return new Map(results.map((row) => [row.owner, parseNotificationChoices(JSON.parse(row.choices))]));
+        const choices = new Map<string, NotificationChoices>();
+        for (const chunk of inChunks(owners)) {
+          const { results } = await db
+            .prepare(
+              `SELECT "owner", "choices" FROM "notification_preferences" WHERE "owner" IN (${placeholders(chunk)})`,
+            )
+            .bind(...chunk)
+            .all<{ owner: string; choices: string }>();
+          for (const row of results) choices.set(row.owner, parseNotificationChoices(JSON.parse(row.choices)));
+        }
+        return choices;
       },
       catch: (cause) => new NotificationPreferenceStorageError({ operation: "read", cause }),
     });

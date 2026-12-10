@@ -63,8 +63,6 @@ const ALERT_CARDS = {
   guardFell: { kicker: "Your guard" },
   aspectSiteAttacked: { kicker: "Aspect site", title: "Site under attack" },
   aspectSiteAttackedLine: (site: string) => `${site} is under attack. Help defend it.`,
-  siteLost: { kicker: "Aspect site" },
-  rivalStage: { kicker: "Season race" },
   notice: { refused: "Blocked", done: "Done", warning: "Warning", news: "Notice" },
 } as const;
 

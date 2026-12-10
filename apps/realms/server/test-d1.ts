@@ -124,13 +124,22 @@ const queryOf = (statement: D1PreparedStatement): Query => {
 const preparedStatement = (send: (request: D1Request) => Promise<unknown>, query: Query): D1PreparedStatement => {
   const statement = {
     bind: (...params: unknown[]) =>
-      preparedStatement(send, { sql: query.sql, params: params.map(bindable).map(withinPatternLimit(query.sql)) }),
+      preparedStatement(send, {
+        sql: query.sql,
+        params: withinParameterLimit(params).map(bindable).map(withinPatternLimit(query.sql)),
+      }),
     first: (column?: string) => send({ op: "first", queries: [query], column }),
     all: () => send({ op: "all", queries: [query] }),
     run: () => send({ op: "run", queries: [query] }),
   };
   queries.set(statement, query);
   return statement as unknown as D1PreparedStatement;
+};
+
+const BOUND_PARAMETERS = 100;
+const withinParameterLimit = (params: unknown[]) => {
+  if (params.length > BOUND_PARAMETERS) throw new Error("D1_ERROR: too many SQL variables");
+  return params;
 };
 
 const LIKE_PATTERN_BYTES = 50;

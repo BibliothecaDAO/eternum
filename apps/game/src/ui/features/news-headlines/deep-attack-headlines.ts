@@ -10,7 +10,7 @@ import { mergeWindowOf } from "@bibliothecadao/notifications";
 import { deepSites } from "@bibliothecadao/types";
 import { useEffect, useRef } from "react";
 
-import { buildDeepAttackHeadline } from "./capture-headline";
+import { buildDeepAttackHeadline, type DeepAttack } from "./capture-headline";
 import { announceHeadline } from "./headline-queue";
 
 const FRESH_MS = 20_000;
@@ -28,20 +28,27 @@ export const DeepAttackHeadlines = () => {
     if (!previous || !viewer) return;
     for (const battle of battles) {
       if (previous.has(storyActionIdentity(battle)) || Date.now() - battle.timestampMs > FRESH_MS) continue;
-      const headline = deepAttackHeadline(store, battle, BigInt(viewer));
-      if (!headline) continue;
+      const attack = deepAttackOf(store, battle, BigInt(viewer));
+      if (!attack) continue;
       useAttackSeen.getState().see();
-      const key = `${headline.location?.entityId}:${headline.look.eyebrow}`;
-      const last = lastCard.current.get(key) ?? -Infinity;
-      if (battle.timestampMs - last < (mergeWindowOf("guard-attacked") ?? 0)) continue;
-      lastCard.current.set(key, battle.timestampMs);
-      announceHeadline(headline);
+      if (tellsDeepAttack(lastCard.current, attack)) announceHeadline(buildDeepAttackHeadline(attack));
     }
   }, [battles, store, viewer]);
   return null;
 };
 
-const deepAttackHeadline = (store: NativeFactStore, battle: ProcessedStoryEvent, viewer: bigint) => {
+export const tellsDeepAttack = (lastCard: Map<string, number>, attack: DeepAttack): boolean => {
+  const key = `${attack.structureId}:${attack.target}`;
+  if (attack.at - (lastCard.get(key) ?? -Infinity) < (mergeWindowOf(attack.target) ?? 0)) return false;
+  lastCard.set(key, attack.at);
+  return true;
+};
+
+export const deepAttackOf = (
+  store: NativeFactStore,
+  battle: ProcessedStoryEvent,
+  viewer: bigint,
+): DeepAttack | null => {
   const gameId = getScopedGameId();
   const payload = battle.storyPayload;
   const defender = payload.defender as { player?: unknown; after?: unknown } | undefined;
@@ -53,11 +60,11 @@ const deepAttackHeadline = (store: NativeFactStore, battle: ProcessedStoryEvent,
   const ownGuard = defender?.player !== undefined && BigInt(String(defender.player)) === viewer;
   if (!ownGuard && !viewerAspects(store, gameId, viewer).has(site.aspect)) return null;
   const fell = ownGuard && BigInt(String(defender?.after ?? 1)) === 0n;
-  return buildDeepAttackHeadline({
+  return {
     structureId: siteId,
     site: { name: kind.name, icon: DEEP_SITE_FACES[kind.key].icon, at: structureMapPosition(store, structure) },
-    target: fell ? "own-guard-fell" : ownGuard ? "own-guard" : "aspect-site",
+    target: fell ? "guard-fell" : ownGuard ? "guard-attacked" : "aspect-site-attacked",
     aspect: site.aspect,
     at: battle.timestampMs,
-  });
+  };
 };

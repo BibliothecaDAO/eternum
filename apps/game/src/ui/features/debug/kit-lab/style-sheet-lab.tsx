@@ -62,7 +62,11 @@ import { FeedRowLine } from "@/ui/features/event-feed/feed-row-line";
 import { NoticeCardView } from "@/ui/features/event-feed/quick-feed";
 import { TriumphBanner } from "@/ui/features/frontier/aspect/triumph-announcements";
 import { DEEP_SITE_FACES } from "@/ui/features/frontier/deep/deep-site-faces";
-import { buildDeepAttackHeadline, buildDeepCaptureHeadline } from "@/ui/features/news-headlines/capture-headline";
+import {
+  buildDeepAttackHeadline,
+  buildDeepCaptureHeadline,
+  type DeepAttackKind,
+} from "@/ui/features/news-headlines/capture-headline";
 import { HeadlineCard } from "@/ui/features/news-headlines/news-headline-banner";
 import { gameStartHeadline } from "@/ui/features/news-headlines/news-headline-bridge";
 import { HoldingsList, useHoldings } from "@/ui/features/world/hud/holdings";
@@ -95,7 +99,7 @@ import { staminaShortfall } from "@/ui/design-system/kit/reasons";
 const LAB_DEEP_SITE = deepSites.find(({ key }) => key === "altar")!.name;
 const LAB_DEEP_ARCHIVE = deepSites.find(({ key }) => key === "foundation")!.name;
 const LAB_TAKER = 0x111n;
-const labAttack = (target: "own-guard" | "own-guard-fell" | "aspect-site") =>
+const labAttack = (target: DeepAttackKind) =>
   buildDeepAttackHeadline({
     structureId: 1,
     site: { name: LAB_DEEP_SITE, icon: DEEP_SITE_FACES.altar.icon, at: null },
@@ -104,9 +108,9 @@ const labAttack = (target: "own-guard" | "own-guard-fell" | "aspect-site") =>
     at: 0,
   });
 const LAB_HEADLINES = [
-  labAttack("own-guard"),
-  labAttack("aspect-site"),
-  labAttack("own-guard-fell"),
+  labAttack("guard-attacked"),
+  labAttack("aspect-site-attacked"),
+  labAttack("guard-fell"),
   buildDeepCaptureHeadline({
     structureId: 2,
     site: { name: LAB_DEEP_SITE, icon: DEEP_SITE_FACES.altar.icon, beast: DEEP_BEASTS.altar.name, at: null },

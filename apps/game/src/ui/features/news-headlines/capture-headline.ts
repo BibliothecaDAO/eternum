@@ -1,5 +1,6 @@
 import { CAPTURE_AFTERMATH, isViewerOwner } from "@bibliothecadao/eternum";
 import { sharedWords, aspectName, catalogAspectId, NEUTRAL_OWNER_NAME, StructureType } from "@bibliothecadao/types";
+import type { NotificationKind } from "@bibliothecadao/notifications";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { words } from "@/ui/design-system/kit/words";
 import type { DeepHeadline, Headline, HeadlinePart } from "./headline-types";
@@ -97,10 +98,12 @@ export function buildDeepCaptureHeadline(capture: DeepCapture): DeepHeadline {
   };
 }
 
-interface DeepAttack {
+export type DeepAttackKind = Extract<NotificationKind, "guard-attacked" | "guard-fell" | "aspect-site-attacked">;
+
+export interface DeepAttack {
   structureId: number;
   site: { name: string; icon: IconMeaning; at: { x: number; y: number } | null };
-  target: "own-guard" | "own-guard-fell" | "aspect-site";
+  target: DeepAttackKind;
   aspect: number;
   at: number;
 }
@@ -120,8 +123,7 @@ export function buildDeepAttackHeadline(attack: DeepAttack): DeepHeadline {
 
 const deepAttackCard = (target: DeepAttack["target"], site: string) => {
   const cards = sharedWords.alerts.cards;
-  if (target === "own-guard-fell")
-    return { kicker: cards.guardFell.kicker, ...sharedWords.alerts.pushes.guardFell(site) };
-  if (target === "own-guard") return { ...cards.guardAttacked, line: cards.guardAttackedLine(site, 1) };
+  if (target === "guard-fell") return { kicker: cards.guardFell.kicker, ...sharedWords.alerts.pushes.guardFell(site) };
+  if (target === "guard-attacked") return { ...cards.guardAttacked, line: cards.guardAttackedLine(site, 1) };
   return { ...cards.aspectSiteAttacked, line: cards.aspectSiteAttackedLine(site) };
 };

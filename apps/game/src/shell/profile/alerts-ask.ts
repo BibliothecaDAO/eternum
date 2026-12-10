@@ -1,27 +1,46 @@
-import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
 import { useInstall } from "@/pwa/install-state";
+import { groupOf, listedKinds, pushesKind, type NotificationKind } from "@bibliothecadao/notifications";
 import { create } from "zustand";
 import { useStandingPrompt } from "../standing-prompts";
 import { useAlertSettings } from "./alert-settings";
-import { useThisDevice } from "./this-device";
+
+type AlertsPrompt = "alerts-popup" | "attack-alerts";
 
 type AlertsAsk = { kind: "remind" | "install"; act: () => void } | null;
 
-const useAlertsAsk = (): AlertsAsk => {
-  const identity = useIdentitySession();
-  const owner = identity.status === "signed-in" ? notificationOwnerOf(identity.session) : null;
-  const device = useThisDevice(owner);
+const ASKED_KINDS = {
+  "alerts-popup": listedKinds().filter((kind) => pushesKind({}, kind)),
+  "attack-alerts": listedKinds().filter((kind) => groupOf(kind) === "attacks"),
+} satisfies Record<AlertsPrompt, NotificationKind[]>;
+
+const useAlertsAsk = (prompt: AlertsPrompt): AlertsAsk => {
+  const { owner, device, turnOn } = useAlertSettings();
   const { install } = useInstall();
   if (!owner) return null;
-  if (device.state === "install") return { kind: "install", act: () => void install() };
-  if (device.state === "off") return { kind: "remind", act: () => void device.toggle() };
+  const turnOnAsked = () => turnOn(ASKED_KINDS[prompt]);
+  if (device.state === "install")
+    return {
+      kind: "install",
+      act: () => {
+        turnOnAsked();
+        void install();
+      },
+    };
+  if (device.state === "off")
+    return {
+      kind: "remind",
+      act: () => {
+        turnOnAsked();
+        void device.toggle();
+      },
+    };
   return null;
 };
 
 export type AlertsPopupAsk = { kind: "remind" | "install"; act: () => void; notNow: () => void };
 
-const useAskPopup = (prompt: "alerts-popup" | "attack-alerts", due: boolean): AlertsPopupAsk | null => {
-  const ask = useAlertsAsk();
+const useAskPopup = (prompt: AlertsPrompt, due: boolean): AlertsPopupAsk | null => {
+  const ask = useAlertsAsk(prompt);
   const standing = useStandingPrompt(prompt, due && ask !== null);
   if (!standing.open || !ask) return null;
   return {

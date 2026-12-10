@@ -820,39 +820,36 @@ const dayOpenAlerts = async (env: IdentityEnv, shard: Required<WatchedShard>, op
   // Eligibility ends at this confirmed enrollment read. Later joins hear of the next day, never this one.
   const accounts = await readEnrolledAccounts(shard.url, opening.gameId);
   const entries: OutboxEntry[] = [];
-  // D1 permits 100 bound parameters. Enrollment can be larger than a story page.
-  for (let offset = 0; offset < accounts.length; offset += 100) {
-    const realmsIds = await realmsIdsOfAccounts(env.DB, accounts.slice(offset, offset + 100));
-    const { choices, devices } = await Effect.runPromise(
-      Effect.gen(function* () {
-        const owners = [...new Set(realmsIds.values())];
-        return {
-          choices: yield* (yield* NotificationPreferenceStore).choices(owners),
-          devices: yield* (yield* PushSubscriptionStore).gameAlertDevices(owners),
-        };
-      }).pipe(
-        Effect.provide(NotificationPreferenceStore.layer(env.DB)),
-        Effect.provide(PushSubscriptionStore.layer(env.DB)),
-      ),
-    );
-    for (const owner of realmsIds.values()) {
-      const owned = devices.filter((device) => device.owner === owner);
-      if (owned.length === 0 || !pushesKind(choices.get(owner) ?? {}, "day-open")) continue;
-      const push: DayOpenPush = {
-        ...opening,
-        chainId: shard.chainId,
-        worldAddress: shard.worldAddress,
-        owner,
+  const realmsIds = await realmsIdsOfAccounts(env.DB, accounts);
+  const { choices, devices } = await Effect.runPromise(
+    Effect.gen(function* () {
+      const owners = [...new Set(realmsIds.values())];
+      return {
+        choices: yield* (yield* NotificationPreferenceStore).choices(owners),
+        devices: yield* (yield* PushSubscriptionStore).gameAlertDevices(owners),
       };
-      for (const device of owned) {
-        const notification = buildDayOpen({ ...push, sendAt: push.opensAt, timeZone: device.timeZone });
-        entries.push(
-          ...alertsForDevices(owner, [device], notification, push.opensAt).map((entry) => ({
-            ...entry,
-            dayOpen: push,
-          })),
-        );
-      }
+    }).pipe(
+      Effect.provide(NotificationPreferenceStore.layer(env.DB)),
+      Effect.provide(PushSubscriptionStore.layer(env.DB)),
+    ),
+  );
+  for (const owner of realmsIds.values()) {
+    const owned = devices.filter((device) => device.owner === owner);
+    if (owned.length === 0 || !pushesKind(choices.get(owner) ?? {}, "day-open")) continue;
+    const push: DayOpenPush = {
+      ...opening,
+      chainId: shard.chainId,
+      worldAddress: shard.worldAddress,
+      owner,
+    };
+    for (const device of owned) {
+      const notification = buildDayOpen({ ...push, sendAt: push.opensAt, timeZone: device.timeZone });
+      entries.push(
+        ...alertsForDevices(owner, [device], notification, push.opensAt).map((entry) => ({
+          ...entry,
+          dayOpen: push,
+        })),
+      );
     }
   }
   return entries;
@@ -991,34 +988,31 @@ async function siteWatchesForGame(
   let catalogue: ReleaseCatalogue | undefined;
   const planned = new Map<string, DeepSiteWatch>();
   const actors = new Set<string>();
-  for (let offset = 0; offset < accounts.length; offset += 100) {
-    const owners = await realmsIdsOfAccounts(env.DB, accounts.slice(offset, offset + 100));
-    const wanted = await Effect.runPromise(
-      Effect.gen(function* () {
-        const ids = [...new Set(owners.values())];
-        const choices = yield* (yield* NotificationPreferenceStore).choices(ids);
-        const devices = yield* (yield* PushSubscriptionStore).gameAlertDevices(ids);
-        return new Set(
-          ids.filter(
-            (owner) =>
-              pushesKind(choices.get(owner) ?? {}, "site-vulnerable") &&
-              devices.some((device) => device.owner === owner),
-          ),
-        );
-      }).pipe(
-        Effect.provide(NotificationPreferenceStore.layer(env.DB)),
-        Effect.provide(PushSubscriptionStore.layer(env.DB)),
-      ),
-    );
-    for (const [actor, owner] of owners) {
-      if (!wanted.has(owner)) continue;
-      actors.add(actor);
-      catalogue ??= await readReleaseCatalogue(shard.url);
-      const alerts = await readDeepAlerts(shard.url, { gameId, actor, owner }, Date.now(), catalogue);
-      for (const watch of alerts) {
-        const previous = planned.get(siteWatchKey(watch));
-        if (!previous || previous.dueAt > watch.dueAt) planned.set(siteWatchKey(watch), watch);
-      }
+  const owners = await realmsIdsOfAccounts(env.DB, accounts);
+  const wanted = await Effect.runPromise(
+    Effect.gen(function* () {
+      const ids = [...new Set(owners.values())];
+      const choices = yield* (yield* NotificationPreferenceStore).choices(ids);
+      const devices = yield* (yield* PushSubscriptionStore).gameAlertDevices(ids);
+      return new Set(
+        ids.filter(
+          (owner) =>
+            pushesKind(choices.get(owner) ?? {}, "site-vulnerable") && devices.some((device) => device.owner === owner),
+        ),
+      );
+    }).pipe(
+      Effect.provide(NotificationPreferenceStore.layer(env.DB)),
+      Effect.provide(PushSubscriptionStore.layer(env.DB)),
+    ),
+  );
+  for (const [actor, owner] of owners) {
+    if (!wanted.has(owner)) continue;
+    actors.add(actor);
+    catalogue ??= await readReleaseCatalogue(shard.url);
+    const alerts = await readDeepAlerts(shard.url, { gameId, actor, owner }, Date.now(), catalogue);
+    for (const watch of alerts) {
+      const previous = planned.get(siteWatchKey(watch));
+      if (!previous || previous.dueAt > watch.dueAt) planned.set(siteWatchKey(watch), watch);
     }
   }
   return { watches: [...planned.values()], actors };

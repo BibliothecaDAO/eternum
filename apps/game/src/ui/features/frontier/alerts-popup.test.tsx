@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const device = vi.hoisted(() => ({ state: "off" as "off" | "on" | "install" | "blocked", toggle: vi.fn() }));
-const account = vi.hoisted(() => ({ save: vi.fn(), install: vi.fn() }));
+const account = vi.hoisted(() => ({ save: vi.fn(), install: vi.fn(), choices: {} as Record<string, boolean> }));
 vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
   useIdentitySession: () => ({ status: "signed-in", session: { user: { realmsId: "0x7" } } }),
@@ -13,7 +13,7 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
 vi.mock("@/hooks/use-notification-preferences", () => ({
   useNotificationPreferences: () => ({
     status: "ready",
-    saved: { choices: {}, revision: 1, owner: "0x7" },
+    saved: { choices: account.choices, revision: 1, owner: "0x7" },
     save: account.save,
   }),
 }));
@@ -25,6 +25,7 @@ import { alertGroups } from "@/shell/profile/alert-settings";
 import { useAttackSeen } from "@/shell/profile/alerts-ask";
 import { AlertsPopup, AttackAlertsPopup } from "./alerts-popup";
 import { words } from "@/ui/design-system/kit/words";
+import { listedKinds } from "@bibliothecadao/notifications";
 
 let service = accountAnswers();
 const brings = () => words.alertsPopup.brings(alertGroups({}).map((group) => group.label));
@@ -38,6 +39,7 @@ beforeEach(() => {
   device.toggle.mockClear();
   account.save.mockClear();
   account.install.mockClear();
+  account.choices = {};
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -117,6 +119,46 @@ it("turns this device on in the tap, leaves the chosen kinds as they are, and cl
   expect(device.toggle).toHaveBeenCalledOnce();
   expect(account.save).not.toHaveBeenCalled();
   expect(read()).toBeNull();
+});
+
+const allOff = () => Object.fromEntries(listedKinds().map((kind) => [kind, false]));
+
+it("turns every alert back on for an account that had all of them off, with the device", async () => {
+  account.choices = allOff();
+  await open();
+  await press(words.alertsPopup.turnOn);
+  expect(device.toggle).toHaveBeenCalledOnce();
+  expect(account.save).toHaveBeenCalledWith({
+    "guard-attacked": true,
+    "guard-fell": true,
+    "aspect-site-attacked": true,
+    "site-lost": true,
+    "day-open": true,
+    "army-rested": true,
+    "site-vulnerable": true,
+    "direct-message": true,
+    mention: true,
+  });
+});
+
+it("turns the attack alerts on for an account that had all of them off, and leaves the rest off", async () => {
+  account.choices = allOff();
+  await act(async () => root.render(<AttackAlertsPopup clear />));
+  await act(async () => useAttackSeen.getState().see());
+  await act(async () => {});
+  await press(words.alertsPopup.turnOn);
+  expect(device.toggle).toHaveBeenCalledOnce();
+  expect(account.save).toHaveBeenCalledWith({
+    "guard-attacked": true,
+    "guard-fell": true,
+    "aspect-site-attacked": true,
+    "site-lost": true,
+    "day-open": false,
+    "army-rested": false,
+    "site-vulnerable": false,
+    "direct-message": false,
+    mention: false,
+  });
 });
 
 it("tells an iPhone's browser to install first, and its button installs", async () => {
