@@ -26,6 +26,35 @@ function comparable(messages: Message[]): string[] {
   return messages.filter((message) => !isClockHead(message)).map(normalized);
 }
 
+const sorted = (messages: string[]) => [...messages].sort();
+
+const ABSENT = "absent";
+
+function flickers(messages: Message[]): string[] {
+  const histories = new Map<string, string[]>();
+  const show = (row: string, value: string) => {
+    const history = histories.get(row) ?? [ABSENT];
+    if (history.at(-1) !== value) history.push(value);
+    histories.set(row, history);
+  };
+  for (const message of messages) {
+    if (message.type === "snapshot")
+      for (const row of message.rows as { key: string; value: unknown }[])
+        histories.set(`${message.model}:${row.key}`, [canonical(row.value)]);
+    if (message.type !== "diff") continue;
+    for (const row of message.set as { model: string; key: string; value: unknown }[])
+      show(identity(row), canonical(row.value));
+    for (const row of message.del as { model: string; key: string }[]) show(identity(row), ABSENT);
+  }
+  return [...histories].flatMap(([row, history]) =>
+    history.some(
+      (value, index) => index >= 3 && value === history[index - 2] && history[index - 1] === history[index - 3],
+    )
+      ? [row]
+      : [],
+  );
+}
+
 function seqGap(messages: Message[]): string | undefined {
   let last: number | undefined;
   for (const message of messages) {
@@ -143,9 +172,16 @@ class StreamClient {
   }
 
   state(): Map<string, string> {
+    return this.statesAtHeads().at(-1)?.rows ?? new Map();
+  }
+
+  statesAtHeads(): { block: number | "end"; rows: Map<string, string> }[] {
+    const states: { block: number | "end"; rows: Map<string, string> }[] = [];
     const rows = new Map<string, string>();
     let previous: Message | undefined;
     for (const message of this.messages) {
+      if (message.type === "head" && !isClockHead(message))
+        states.push({ block: message.block as number, rows: new Map(rows) });
       if (message.type === "snapshot" && previous?.type !== "snapshot") rows.clear();
       if (message.type === "snapshot")
         for (const row of message.rows as { key: string; value: unknown }[])
@@ -157,7 +193,8 @@ class StreamClient {
       }
       previous = message;
     }
-    return rows;
+    states.push({ block: "end", rows });
+    return states;
   }
 }
 
@@ -235,7 +272,31 @@ const counts = (messages: Message[]) =>
 
 const label = (subject: Subject) => `game ${subject.game} actor ${subject.actor ?? "none"}`;
 
-export function watchStreams(subjects: Subject[], bases: Record<Herald, string>) {
+function unequalHeads(ts: StreamClient, rs: StreamClient): string | undefined {
+  const [left, right] = [ts.statesAtHeads(), rs.statesAtHeads()];
+  if (left.length !== right.length) return `ts saw ${left.length - 1} confirmed heads, rs ${right.length - 1}`;
+  for (const [index, { block, rows }] of left.entries()) {
+    const other = right[index]!;
+    const keys = [...new Set([...rows.keys(), ...other.rows.keys()])].filter(
+      (key) => rows.get(key) !== other.rows.get(key),
+    );
+    if (block !== other.block || keys.length > 0)
+      return `state at head ${block} (rs ${other.block}): ${keys.length} rows differ, e.g. ${keys[0]}: ts ${(rows.get(keys[0]!) ?? ABSENT).slice(0, 300)} rs ${(other.rows.get(keys[0]!) ?? ABSENT).slice(0, 300)}`;
+  }
+  return undefined;
+}
+
+function unequalMessages(ts: Message[], rs: Message[]): string | undefined {
+  const [left, right] = [sorted(comparable(ts)), sorted(comparable(rs))];
+  const missing = left.filter((message) => !right.includes(message));
+  const extra = right.filter((message) => !left.includes(message));
+  if (left.length === right.length && missing.length === 0 && extra.length === 0) return undefined;
+  return `ts sent ${left.length} messages, rs ${right.length}; only ts ${missing.length}, e.g. ${(missing[0] ?? "none").slice(0, 300)}; only rs ${extra.length}, e.g. ${(extra[0] ?? "none").slice(0, 300)}`;
+}
+
+export type Comparison = "in order" | "by head";
+
+export function watchStreams(subjects: Subject[], bases: Record<Herald, string>, comparison: Comparison = "in order") {
   const url = (herald: Herald, subject: Subject) =>
     `${bases[herald].replace("http", "ws")}/games/${subject.game}${subject.actor ? `?actor=${subject.actor}` : ""}`;
   const watched = {
@@ -298,6 +359,17 @@ export function watchStreams(subjects: Subject[], bases: Record<Herald, string>)
           const gap = seqGap(watched[herald][index]!.messages);
           if (gap) differences.push(`stream ${herald} ${label(subject)}: ${gap}`);
         }
+        if (comparison === "by head") {
+          const [tsClient, rsClient] = [watched.ts[index]!, watched.rs[index]!];
+          const heads = unequalHeads(tsClient, rsClient);
+          if (heads) differences.push(`stream ${label(subject)} ${heads}`);
+          const messages = unequalMessages(tsClient.messages, rsClient.messages);
+          if (messages) differences.push(`stream ${label(subject)} ${messages}`);
+          const flickered = flickers(rsClient.messages);
+          if (flickered.length > 0)
+            differences.push(`stream rs ${label(subject)}: ${flickered.length} rows flickered, e.g. ${flickered[0]}`);
+          return;
+        }
         const first = ts.findIndex((message, position) => message !== rs[position]);
         if (first >= 0 || ts.length !== rs.length)
           differences.push(
@@ -330,7 +402,8 @@ export function watchStreams(subjects: Subject[], bases: Record<Herald, string>)
         }
         const ts = comparable(resumers.ts[position]!.afterResume());
         const rs = comparable(resumers.rs[position]!.afterResume());
-        if (canonical(ts) !== canonical(rs))
+        const order = comparison === "by head" ? sorted : (messages: string[]) => messages;
+        if (canonical(order(ts)) !== canonical(order(rs)))
           differences.push(`resume ${named}: ts sent ${ts.length} messages after resuming, rs ${rs.length}, unequal`);
       }
       for (const herald of ["ts", "rs"] as const)
@@ -345,6 +418,10 @@ export function watchStreams(subjects: Subject[], bases: Record<Herald, string>)
         kinds: counts(both((herald) => watched[herald]).flatMap((client) => client.messages)),
         preconfirmedDiffs: total("ts", (message) => message.type === "diff" && message.preconfirmed === true),
         statuses: total("ts", (message) => message.type === "tx"),
+        flickers: {
+          ts: watched.ts.reduce((sum, client) => sum + flickers(client.messages).length, 0),
+          rs: watched.rs.reduce((sum, client) => sum + flickers(client.messages).length, 0),
+        },
         resumed: resumed.length,
         differences,
       };

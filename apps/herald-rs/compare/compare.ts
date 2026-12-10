@@ -407,7 +407,7 @@ async function overlayPhase(
   };
   const bases = { ts: `http://127.0.0.1:${env.PORT_ts}`, rs: `http://127.0.0.1:${env.PORT_rs}` };
   const running = { ts: startHerald("ts", "overlay", env, urls.ts), rs: startHerald("rs", "overlay", env, urls.rs) };
-  const games = watchStreams(streamSubjects(facts.games, facts.players, recording.senders), bases);
+  const games = watchStreams(streamSubjects(facts.games, facts.players, recording.senders), bases, "by head");
   try {
     await untilConfirmed(running, bases, start);
     games.openWatched();
@@ -425,6 +425,9 @@ async function overlayPhase(
       gameStreams.differences.push(
         `the overlay phase streamed ${gameStreams.preconfirmedDiffs} pre-confirmed diffs and ${gameStreams.statuses} transaction statuses; it proves nothing without both`,
       );
+    const acting = await actingPath(bases.rs);
+    if (acting.receipt_to_socket_ms.samples === 0)
+      gameStreams.differences.push("the overlay phase never reached an acting player's stream, so it measured nothing");
     const peak = { ts: running.ts.peak(), rs: running.rs.peak() };
     await Promise.all([running.ts.stop("SIGTERM"), running.rs.stop("SIGTERM")]);
     const saved = { ts: await savedCheckpoint(urls.ts), rs: await savedCheckpoint(urls.rs) };
@@ -434,7 +437,7 @@ async function overlayPhase(
       shutdown.differences.push(
         `overlay shutdown checkpoint blocks ts ${saved.ts!.block} rs ${saved.rs!.block}, expected ${recording.lastHead}`,
       );
-    return { recording, heads: replayed.heads, gameStreams, shutdown, peak, rpc: fake.requests() };
+    return { recording, heads: replayed.heads, gameStreams, acting, shutdown, peak, rpc: fake.requests() };
   } finally {
     games.stop();
     await Promise.all([running.ts.stop("SIGKILL"), running.rs.stop("SIGKILL")]);
@@ -442,11 +445,24 @@ async function overlayPhase(
   }
 }
 
+interface ActingPath {
+  receipts: number;
+  sender_unknown: number;
+  receipt_to_socket_ms: { samples: number; p50: number | null; p99: number | null };
+}
+
+async function actingPath(base: string): Promise<ActingPath> {
+  const health = (await (await fetch(`${base}/health`)).json()) as { acting: ActingPath };
+  return health.acting;
+}
+
 function reportOverlay(overlay: Awaited<ReturnType<typeof overlayPhase>>) {
-  const { recording, gameStreams: streams, shutdown, peak } = overlay;
+  const { recording, gameStreams: streams, acting, shutdown, peak } = overlay;
+  const latency = acting.receipt_to_socket_ms;
   console.log(
     `overlay heads ${recording.firstHead}-${recording.lastHead}: ${overlay.heads} heads, ${recording.notifications} pre-confirmed notifications (${recording.failedReads} recorded reads failed); ` +
-      `game streams ${streams.subjects} subjects (${streams.resumed} killed and resumed), messages ts ${streams.messages.ts} rs ${streams.messages.rs} (both: ${streams.kinds}; ${streams.preconfirmedDiffs} pre-confirmed diffs and ${streams.statuses} statuses per Herald; clock heads ts ${streams.clockHeads.ts} rs ${streams.clockHeads.rs}, set aside), ${streams.differences.length} mismatches; ` +
+      `game streams ${streams.subjects} subjects (${streams.resumed} killed and resumed), messages ts ${streams.messages.ts} rs ${streams.messages.rs} (both: ${streams.kinds}; ${streams.preconfirmedDiffs} pre-confirmed diffs and ${streams.statuses} statuses per Herald; clock heads ts ${streams.clockHeads.ts} rs ${streams.clockHeads.rs}, set aside), compared by state at each head and message set, rows that flickered ts ${streams.flickers.ts} rs ${streams.flickers.rs}, ${streams.differences.length} mismatches; ` +
+      `acting player (rs): ${acting.receipts} pre-confirmed receipts, ${acting.sender_unknown} before their transaction named the sender, receipt to socket p50 ${latency.p50} ms p99 ${latency.p99} ms over ${latency.samples} sends; ` +
       `shutdown checkpoint ${shutdown.rows} rows ${shutdown.differences.length} mismatches; peak ts ${peak.ts} MiB rs ${peak.rs} MiB`,
   );
   return overlay;
@@ -495,7 +511,8 @@ async function untilHalted(running: Record<Herald, ReturnType<typeof startHerald
         `${herald} stopped answering (${error}), exit ${running[herald].child.exitCode}; see ${running[herald].log}.err`,
       );
     });
-    return { status: response.status, body: canonical(await response.json()) };
+    const { acting: _, ...body } = (await response.json()) as Record<string, unknown>;
+    return { status: response.status, body: canonical(body) };
   };
   while (performance.now() - started < HALT_WAIT_MS) {
     const answers = { ts: await health("ts"), rs: await health("rs") };

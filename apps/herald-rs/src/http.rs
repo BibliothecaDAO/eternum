@@ -331,6 +331,7 @@ fn health(shared: &Shared) -> Response {
     answer.insert("success".into(), json!(world.halted.is_none()));
     answer.insert("undecodable_events".into(), json!(world.undecodable_events));
     answer.insert("node".into(), crate::node::read_node_health());
+    answer.insert("acting".into(), shared.hub.lock().acting_health());
     answer_json(
         if world.halted.is_some() { 503 } else { 200 },
         Value::Object(answer),

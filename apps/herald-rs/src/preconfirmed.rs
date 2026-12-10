@@ -2,17 +2,17 @@ use futures_util::future::join_all;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::sync::Arc;
+use std::time::Instant;
 
-use crate::decode::Decoded;
 use crate::felt::Felt;
 use crate::fold::{Change, Fold, Row};
 use crate::ingest::Ingestion;
 use crate::live::{Follower, Pending, collapse};
 use crate::outcome::{Transaction, gameplay_rejection, transaction_scopes};
-use crate::overlay::{Held, OverlayTransaction, Publication, ReceiptStatus};
+use crate::overlay::{Held, Publication, Receipt, ReceiptStatus};
 use crate::rpc::{Block, RawEvent, Rpc};
 use crate::schema::Registry;
-use crate::stream::Hub;
+use crate::stream::{Acting, Hub};
 use crate::world::World;
 
 const TRANSACTION_READ_CONCURRENCY: usize = 16;
@@ -35,8 +35,6 @@ struct SubscribedReceipt {
     events: Vec<ReceiptEvent>,
 }
 
-type Prepared = Vec<(String, Vec<Decoded>)>;
-
 fn felt_hex(value: &str) -> String {
     Felt::parse(value).map_or_else(|| value.to_string(), |felt| felt.hex())
 }
@@ -56,7 +54,7 @@ fn world_events(registry: &Registry, events: &[ReceiptEvent]) -> Result<Vec<RawE
     Ok(owned)
 }
 
-fn confirmed_row(registry: &Registry, confirmed: &Fold, held: &Held) -> Option<Arc<Row>> {
+pub fn confirmed_row(registry: &Registry, confirmed: &Fold, held: &Held) -> Option<Arc<Row>> {
     let model = registry.model(&held.model)?;
     confirmed.current(model, held.game.unwrap_or(0), &held.key).cloned()
 }
@@ -87,6 +85,15 @@ async fn read_transactions(rpc: &Rpc, hashes: &[String]) -> Result<Vec<Transacti
     Ok(transactions)
 }
 
+struct Arrival {
+    receipt: SubscribedReceipt,
+    hash: String,
+    events: Vec<RawEvent>,
+    received: Instant,
+}
+
+type Refolded = Vec<(Receipt, Vec<Change>)>;
+
 impl Follower {
     fn ingestion(&self) -> Ingestion<'_> {
         Ingestion { registry: &self.shared.registry, definitions: &self.shared.definitions }
@@ -96,24 +103,73 @@ impl Follower {
         let block = self.rpc.read_preconfirmed(self.shared.registry.world).await?;
         let transactions = read_transactions(&self.rpc, &block.hashes).await?;
         let mut world = self.world.lock();
+        if world.halted.is_some() {
+            return Ok(());
+        }
         let mut pending = self.pending.lock();
         let mut hub = self.shared.hub.lock();
+        let prepared = self.prepare(&world.fold, &block).unwrap_or_else(|(hash, error)| {
+            self.reject(&mut world, Some(block.number), &hash, &error);
+            Vec::new()
+        });
         let confirmed = world.fold.clone();
-        world.overlay.reset(&confirmed);
+        let held = world.overlay.restart(&confirmed);
+        world.overlay.block = Some(block.number);
+        self.shared.publish(&world);
+        for (hash, transaction) in block.hashes.iter().zip(&transactions) {
+            let publications = self.record_route(&mut pending, hash, transaction);
+            self.shared.publish_statuses(&mut hub, publications);
+        }
+        let carried = held.into_iter().filter(|receipt| !prepared.iter().any(|block_receipt| block_receipt.hash == receipt.hash));
+        let receipts = prepared.iter().cloned().chain(carried).collect();
+        let refolded = self.refold(&mut world, &mut pending, receipts);
+        self.shared.publish(&world);
+        self.publish_refolded(&world, &mut pending, &mut hub, refolded)
+    }
+
+    pub fn carry_overlay(&self, world: &mut World, pending: &mut Pending) -> Refolded {
+        let confirmed = world.fold.clone();
+        let held = world.overlay.restart(&confirmed);
+        let receipts = held.into_iter().filter(|receipt| !pending.confirmed.contains(&receipt.hash)).collect();
+        self.refold(world, pending, receipts)
+    }
+
+    fn refold(&self, world: &mut World, pending: &mut Pending, receipts: Vec<Receipt>) -> Refolded {
+        let registry = &self.shared.registry;
         pending.ledger.reset();
-        match self.prepare(&world.overlay.fold, &block) {
-            Ok(prepared) => self.apply_block(&mut world, &mut pending, &mut hub, &block, &transactions, prepared)?,
-            Err((hash, error)) => self.reject(&mut world, Some(block.number), &hash, &error),
+        let mut refolded = Vec::new();
+        for receipt in receipts {
+            let Some(changes) = self.apply(world, &receipt) else { continue };
+            let delta = pending.ledger.delta(changes.clone(), |held| confirmed_row(registry, &world.fold, held));
+            world.overlay.record(receipt.clone(), changes);
+            refolded.push((receipt, delta));
+        }
+        refolded
+    }
+
+    pub fn publish_refolded(&self, world: &World, pending: &mut Pending, hub: &mut Hub, refolded: Refolded) -> Result<(), String> {
+        for (receipt, delta) in refolded {
+            self.shared.broadcast(hub, delta, receipt.block, true, Some(&receipt.hash), None)?;
         }
         let registry = &self.shared.registry;
         let reverts = pending.ledger.settle_reverts(|held| confirmed_row(registry, &world.fold, held));
-        self.shared.publish(&world);
-        self.shared.broadcast(&mut hub, reverts, world.overlay.block, true, None)
+        self.shared.broadcast(hub, reverts, world.overlay.block, true, None, None)
     }
 
-    fn prepare(&self, overlay: &Fold, block: &Block) -> Result<Prepared, (String, String)> {
+    fn apply(&self, world: &mut World, receipt: &Receipt) -> Option<Vec<Change>> {
+        let mut fold = world.overlay.fold.clone();
+        let mut changes = Vec::new();
+        if let Err(error) = self.ingestion().apply_receipt(&mut fold, &receipt.decoded, &mut changes) {
+            self.reject(world, receipt.block, &receipt.hash, &error);
+            return None;
+        }
+        world.overlay.fold = fold;
+        Some(collapse(changes))
+    }
+
+    fn prepare(&self, confirmed: &Fold, block: &Block) -> Result<Vec<Receipt>, (String, String)> {
         let ingestion = self.ingestion();
-        let mut preview = overlay.clone();
+        let mut preview = confirmed.clone();
         let mut prepared = Vec::new();
         for (index, (hash, events)) in block.hashes.iter().zip(&block.transactions).enumerate() {
             if events.is_empty() {
@@ -121,62 +177,63 @@ impl Follower {
             }
             let decoded = ingestion.decode_receipt(Some(block.number), hash, index, events).map_err(|error| (hash.clone(), error))?;
             ingestion.apply_receipt(&mut preview, &decoded, &mut Vec::new()).map_err(|error| (hash.clone(), error))?;
-            prepared.push((hash.clone(), decoded));
+            prepared.push(Receipt { hash: hash.clone(), block: Some(block.number), decoded: Arc::new(decoded) });
         }
         Ok(prepared)
     }
 
-    fn apply_block(&self, world: &mut World, pending: &mut Pending, hub: &mut Hub, block: &Block, transactions: &[Transaction], prepared: Prepared) -> Result<(), String> {
-        world.overlay.block = Some(block.number);
-        self.shared.publish(world);
-        for (hash, transaction) in block.hashes.iter().zip(transactions) {
-            let publications = self.record_route(pending, hash, transaction);
-            self.shared.publish_statuses(hub, publications);
-        }
-        for (hash, decoded) in prepared {
-            let mut changes = Vec::new();
-            self.ingestion().apply_receipt(&mut world.overlay.fold, &decoded, &mut changes)?;
-            self.publish_overlay_transaction(world, pending, hub, Some(block.number), hash, changes)?;
-        }
-        Ok(())
-    }
-
-    pub fn accept_receipt(&self, message: Value) -> Result<(), String> {
+    pub fn accept_receipt(&self, message: Value, received: Instant) -> Result<(), String> {
         let receipt: SubscribedReceipt = serde_json::from_value(message).map_err(|error| format!("Madara sent a malformed receipt: {error}"))?;
         let mut world = self.world.lock();
         if world.halted.is_some() || receipt.finality_status != "PRE_CONFIRMED" {
             return Ok(());
         }
-        let hash = felt_hex(&receipt.transaction_hash);
-        let events = world_events(&self.shared.registry, &receipt.events)?;
+        let arrival = Arrival {
+            hash: felt_hex(&receipt.transaction_hash),
+            events: world_events(&self.shared.registry, &receipt.events)?,
+            receipt,
+            received,
+        };
         let mut pending = self.pending.lock();
-        let mut hub = self.shared.hub.lock();
-        if !world.overlay.holds(&hash) && !self.apply_receipt(&mut world, &mut pending, &mut hub, &receipt, &hash, &events)? {
+        if pending.confirmed.contains(&arrival.hash) {
             return Ok(());
         }
-        let status = receipt_status(&receipt, &events, &hash)?;
-        let publications: Vec<Publication> = pending.routes.receipt(&hash, status).into_iter().collect();
+        let mut hub = self.shared.hub.lock();
+        if !world.overlay.holds(&arrival.hash) && !self.fold_receipt(&mut world, &mut pending, &mut hub, &arrival)? {
+            return Ok(());
+        }
+        let status = receipt_status(&arrival.receipt, &arrival.events, &arrival.hash)?;
+        let publications: Vec<Publication> = pending.routes.receipt(&arrival.hash, status).into_iter().collect();
         self.shared.publish_statuses(&mut hub, publications);
         Ok(())
     }
 
-    fn apply_receipt(&self, world: &mut World, pending: &mut Pending, hub: &mut Hub, receipt: &SubscribedReceipt, hash: &str, events: &[RawEvent]) -> Result<bool, String> {
-        let ingestion = self.ingestion();
-        let reverted = receipt.execution_status.as_deref() == Some("REVERTED");
-        let mut fold = world.overlay.fold.clone();
-        let mut changes = Vec::new();
-        let applied = if reverted { Ok(Vec::new()) } else { ingestion.decode_receipt(None, hash, 0, events) }
-            .and_then(|decoded| ingestion.apply_receipt(&mut fold, &decoded, &mut changes));
-        if let Err(error) = applied {
-            self.reject(world, None, hash, &error);
+    fn fold_receipt(&self, world: &mut World, pending: &mut Pending, hub: &mut Hub, arrival: &Arrival) -> Result<bool, String> {
+        let hash = arrival.hash.as_str();
+        let reverted = arrival.receipt.execution_status.as_deref() == Some("REVERTED");
+        let decoded = if reverted { Ok(Vec::new()) } else { self.ingestion().decode_receipt(None, hash, 0, &arrival.events) };
+        let decoded = match decoded {
+            Ok(decoded) => decoded,
+            Err(error) => {
+                self.reject(world, None, hash, &error);
+                self.shared.publish(world);
+                return Ok(false);
+            }
+        };
+        let receipt = Receipt { hash: hash.to_string(), block: None, decoded: Arc::new(decoded) };
+        let Some(changes) = self.apply(world, &receipt) else {
             self.shared.publish(world);
             return Ok(false);
-        }
-        world.overlay.fold = fold;
-        self.publish_overlay_transaction(world, pending, hub, None, hash.to_string(), changes)?;
+        };
+        let registry = &self.shared.registry;
+        let delta = pending.ledger.delta(changes.clone(), |held| confirmed_row(registry, &world.fold, held));
+        world.overlay.record(receipt, changes);
+        self.shared.publish(world);
+        let acting = pending.routes.sender(hash).map(|actor| Acting { actor, received: arrival.received });
+        hub.count_receipt(acting.is_some());
+        self.shared.broadcast(hub, delta, None, true, Some(hash), acting.as_ref())?;
         Ok(true)
     }
-
     pub fn accept_transaction(&self, message: Value) -> Result<(), String> {
         let body = message.get("transaction").filter(|transaction| transaction.is_object()).unwrap_or(&message);
         let transaction: Transaction = serde_json::from_value(body.clone()).map_err(|error| format!("Madara sent a malformed transaction: {error}"))?;
@@ -199,18 +256,6 @@ impl Follower {
             .inspect_err(|error| eprintln!("{}", json!({ "event": "herald_native_transaction_routing_failed", "transactionHash": hash, "error": error })))
             .ok();
         pending.routes.record(hash, transaction.sender(), scopes)
-    }
-
-    fn publish_overlay_transaction(&self, world: &mut World, pending: &mut Pending, hub: &mut Hub, block: Option<u64>, hash: String, changes: Vec<Change>) -> Result<(), String> {
-        let registry = &self.shared.registry;
-        let changes = collapse(changes);
-        world.overlay.record(registry, OverlayTransaction { block, hash: hash.clone(), changes: changes.clone() });
-        self.shared.publish(world);
-        if changes.is_empty() {
-            return Ok(());
-        }
-        let delta = pending.ledger.delta(changes, |held| confirmed_row(registry, &world.fold, held));
-        self.shared.broadcast(hub, delta, block, true, Some(&hash))
     }
 
     fn reject(&self, world: &mut World, block: Option<u64>, hash: &str, error: &str) {

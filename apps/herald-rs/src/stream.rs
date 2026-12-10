@@ -14,10 +14,52 @@ use crate::values::Fact;
 const REPLAY_BYTES: usize = 256 * 1024 * 1024;
 const REPLAY_MAX_AGE: Duration = Duration::from_secs(10 * 60);
 pub const SOCKET_FRAMES: usize = 4096;
+const ACTING_SAMPLES: usize = 4096;
 
 pub enum Outgoing {
     Text(Arc<str>),
     Close(u16, String),
+}
+
+pub struct Acting {
+    pub actor: String,
+    pub received: Instant,
+}
+
+#[derive(Default)]
+struct ActingPath {
+    receipts: u64,
+    sender_unknown: u64,
+    samples: VecDeque<Duration>,
+}
+
+impl ActingPath {
+    fn record(&mut self, elapsed: Duration) {
+        if self.samples.len() == ACTING_SAMPLES {
+            self.samples.pop_front();
+        }
+        self.samples.push_back(elapsed);
+    }
+
+    fn percentile(sorted: &[Duration], share: f64) -> Option<f64> {
+        let last = sorted.len().checked_sub(1)?;
+        let index = ((last as f64) * share).round() as usize;
+        Some((sorted[index].as_secs_f64() * 10_000.0).round() / 10.0)
+    }
+
+    fn health(&self) -> Value {
+        let mut sorted: Vec<Duration> = self.samples.iter().copied().collect();
+        sorted.sort_unstable();
+        json!({
+            "receipts": self.receipts,
+            "sender_unknown": self.sender_unknown,
+            "receipt_to_socket_ms": {
+                "samples": sorted.len(),
+                "p50": ActingPath::percentile(&sorted, 0.5),
+                "p99": ActingPath::percentile(&sorted, 0.99),
+            },
+        })
+    }
 }
 
 #[derive(Clone)]
@@ -190,6 +232,7 @@ pub struct Hub {
     sessions: HashMap<u64, Session>,
     replay: VecDeque<Retained>,
     replay_bytes: usize,
+    acting: ActingPath,
 }
 
 fn decimal(account: &str) -> String {
@@ -216,6 +259,7 @@ impl Default for Hub {
             sessions: HashMap::new(),
             replay: VecDeque::new(),
             replay_bytes: 0,
+            acting: ActingPath::default(),
         }
     }
 }
@@ -336,7 +380,16 @@ impl Hub {
         self.sessions.remove(&session);
     }
 
-    pub fn publish_diff(&mut self, game: u32, diff: Diff, previous: &[SetRow], spacing: Option<i64>, view: &View) -> Result<(), String> {
+    pub fn count_receipt(&mut self, sender_known: bool) {
+        self.acting.receipts += 1;
+        self.acting.sender_unknown += u64::from(!sender_known);
+    }
+
+    pub fn acting_health(&self) -> Value {
+        self.acting.health()
+    }
+
+    pub fn publish_diff(&mut self, game: u32, diff: Diff, previous: &[SetRow], spacing: Option<i64>, view: &View, acting: Option<&Acting>) -> Result<(), String> {
         let Some(streams) = self.games.get(&game) else { return Ok(()) };
         let mut named: Option<Vec<u64>> = Some(Vec::new());
         for row in diff.set.iter().chain(previous) {
@@ -358,7 +411,7 @@ impl Hub {
             states.dedup();
             states
         });
-        self.publish(game, Body::Diff(diff), recipients, view);
+        self.publish(game, Body::Diff(diff), recipients, view, acting);
         Ok(())
     }
 
@@ -370,19 +423,30 @@ impl Hub {
             .copied()
             .filter(|id| self.states[id].actor.as_deref().is_some_and(|actor| actors.contains(&decimal(actor).as_str())))
             .collect();
-        self.publish(game, Body::Tx(message), Some(recipients), view);
+        self.publish(game, Body::Tx(message), Some(recipients), view, None);
     }
 
     pub fn publish_head(&mut self, game: u32, block: u64, timestamp: i64, preconfirmed: bool, view: &View) {
-        self.publish(game, Body::Head { block, timestamp, preconfirmed }, None, view);
+        self.publish(game, Body::Head { block, timestamp, preconfirmed }, None, view, None);
     }
 
-    fn publish(&mut self, game: u32, body: Body, recipients: Option<Vec<u64>>, view: &View) {
+    fn acting_first(&self, states: Vec<u64>, acting: Option<&Acting>) -> (Vec<u64>, usize) {
+        let Some(actor) = acting.map(|acting| decimal(&acting.actor)) else { return (states, 0) };
+        let (mut first, rest): (Vec<u64>, Vec<u64>) =
+            states.into_iter().partition(|id| self.states.get(id).and_then(|state| state.actor.as_deref()).is_some_and(|own| decimal(own) == actor));
+        let acting_states = first.len();
+        first.extend(rest);
+        (first, acting_states)
+    }
+
+    fn publish(&mut self, game: u32, body: Body, recipients: Option<Vec<u64>>, view: &View, acting: Option<&Acting>) {
         let states = match recipients {
             Some(states) => states,
             None => self.current_states(game),
         };
-        for id in states {
+        let (states, acting_states) = self.acting_first(states, acting);
+        let mut reached_actor = false;
+        for (position, id) in states.into_iter().enumerate() {
             let Some(state) = self.states.get_mut(&id) else { continue };
             let projections = match state.subscription.project(&body, view) {
                 Ok(projections) => projections,
@@ -401,6 +465,10 @@ impl Hub {
                 for session in subscribers {
                     if self.sessions.get(&session).is_some_and(|session| session.active) {
                         self.transmit(session, text.clone());
+                        if position < acting_states && !reached_actor {
+                            reached_actor = true;
+                            self.acting.record(acting.expect("acting states imply an actor").received.elapsed());
+                        }
                     }
                 }
             }

@@ -319,13 +319,6 @@ impl Fold {
         self.refresh_rules(model, game)
     }
 
-    pub fn write(&mut self, model: usize, game: u32, entity: &str, row: Option<Arc<Row>>) -> Result<(), String> {
-        match row {
-            Some(row) => self.put(model, row),
-            None => self.take(model, game, entity),
-        }
-    }
-
     fn take(&mut self, model: usize, game: u32, entity: &str) -> Result<(), String> {
         let Some(previous) = self.current(model, game, entity).cloned() else {
             return Ok(());

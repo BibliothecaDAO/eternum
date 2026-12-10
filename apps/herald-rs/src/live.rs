@@ -4,7 +4,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tokio::sync::{Mutex, mpsc, oneshot, watch};
 use tokio::task::JoinHandle;
 use tokio_tungstenite::tungstenite::Message;
@@ -14,10 +14,10 @@ use crate::directory::{DirectoryCache, DirectoryInput};
 use crate::felt::Felt;
 use crate::fold::Change;
 use crate::outcome::{Outcome, read_outcomes};
-use crate::overlay::{Ledger, Publication, Routes};
+use crate::overlay::{Confirmed, Ledger, Publication, Routes};
 use crate::home_ring::{HomeRing, RingDay, ring_call, ring_rows};
 use crate::ingest::{Ingestion, ReplayError, Window};
-use crate::stream::{DelRow, Diff, Hello, Hub, Outgoing, SetRow};
+use crate::stream::{Acting, DelRow, Diff, Hello, Hub, Outgoing, SetRow};
 use crate::subscription::View;
 use crate::roster::{RosterMember, build_aspect_roster};
 use crate::rpc::Rpc;
@@ -107,7 +107,7 @@ impl Shared {
             .world
             .fold
             .expedition_rules(day.game)
-            .and_then(|rules| hub.publish_diff(day.game, diff, &[], rules.map(|rules| rules.spacing), &self.view(&head)));
+            .and_then(|rules| hub.publish_diff(day.game, diff, &[], rules.map(|rules| rules.spacing), &self.view(&head), None));
         if let Err(error) = published {
             eprintln!("{}", json!({ "event": "herald_home_ring_failed", "gameId": day.game.to_string(), "regionId": day.region, "error": error }));
         }
@@ -140,7 +140,7 @@ impl Shared {
         hub.select_actor(session, actor, visit, &self.view(&head))
     }
 
-    pub fn broadcast(&self, hub: &mut Hub, changes: Vec<Change>, block: Option<u64>, preconfirmed: bool, hash: Option<&str>) -> Result<(), String> {
+    pub fn broadcast(&self, hub: &mut Hub, changes: Vec<Change>, block: Option<u64>, preconfirmed: bool, hash: Option<&str>, acting: Option<&Acting>) -> Result<(), String> {
         let streamed = hub.streamed_games();
         if streamed.is_empty() || changes.is_empty() {
             return Ok(());
@@ -150,7 +150,7 @@ impl Shared {
         for (game, (set, del, previous)) in group_by_game(changes, &streamed) {
             let spacing = head.world.fold.expedition_rules(game)?.map(|rules| rules.spacing);
             let diff = Diff { block, preconfirmed, transaction_hash: hash.map(str::to_string), set, del };
-            hub.publish_diff(game, diff, &previous, spacing, &view)?;
+            hub.publish_diff(game, diff, &previous, spacing, &view, acting)?;
         }
         Ok(())
     }
@@ -365,6 +365,12 @@ impl Checkpoints {
 pub struct Pending {
     pub ledger: Ledger,
     pub routes: Routes,
+    pub confirmed: Confirmed,
+}
+
+enum HeadWork {
+    Current,
+    Head(ChainHead),
 }
 
 pub struct Follower {
@@ -447,21 +453,21 @@ impl Follower {
         world.fold = fold;
         world.confirmed_block = window.through_block;
         world.confirmed_timestamp = Some(window.timestamp.unwrap_or(head_timestamp) as i64);
-        let confirmed = world.fold.clone();
-        world.overlay.rebase(&confirmed)?;
         let mut pending = self.pending.lock();
         let mut hub = self.shared.hub.lock();
+        for hash in window.outlines.iter().flat_map(|outline| outline.hashes()) {
+            pending.routes.forget(hash);
+            pending.confirmed.insert(hash);
+        }
+        let carried = self.carry_overlay(&mut world, &mut pending);
         self.shared.publish(&world);
         let registry = &self.shared.registry;
         for (block, changes) in changes {
             let settled = pending.ledger.settle_confirmed(collapse(changes), |model| registry.model(model).is_none());
-            self.shared.broadcast(&mut hub, settled, Some(block), false, None)?;
+            self.shared.broadcast(&mut hub, settled, Some(block), false, None, None)?;
         }
         self.shared.publish_outcomes(&mut hub, outcomes);
-        for hash in window.outlines.iter().flat_map(|outline| outline.hashes()) {
-            pending.routes.forget(hash);
-        }
-        Ok(())
+        self.publish_refolded(&world, &mut pending, &mut hub, carried)
     }
 
     fn publish_confirmed_head(&self, head: &ChainHead) {
@@ -498,9 +504,13 @@ impl Follower {
     }
 
     pub async fn follow(self, ws_url: String, ready: oneshot::Sender<()>) -> Result<(), String> {
-        let mut ready = Some(ready);
+        let (heads, queued) = mpsc::unbounded_channel();
+        tokio::try_join!(self.read_node(&ws_url, heads), self.reconcile_heads(queued, ready)).map(|_| ())
+    }
+
+    async fn read_node(&self, ws_url: &str, heads: mpsc::UnboundedSender<HeadWork>) -> Result<(), String> {
         loop {
-            let Ok((socket, _)) = tokio_tungstenite::connect_async(ws_url.as_str()).await else {
+            let Ok((socket, _)) = tokio_tungstenite::connect_async(ws_url).await else {
                 tokio::time::sleep(RECONNECT).await;
                 continue;
             };
@@ -514,28 +524,19 @@ impl Follower {
                 tokio::time::sleep(RECONNECT).await;
                 continue;
             }
-            let mut held: Vec<Value> = Vec::new();
+            let mut held: Vec<(Value, Instant)> = Vec::new();
             let mut acknowledged: Vec<u64> = Vec::new();
-            let mut clock = tokio::time::interval(CHAIN_CLOCK);
-            loop {
-                let subscribed = acknowledged.len() == SUBSCRIPTIONS;
-                let message = tokio::select! {
-                    message = stream.next() => message,
-                    _ = clock.tick(), if subscribed => {
-                        self.publish_clock().await;
-                        continue;
-                    }
-                };
-                let Some(Ok(message)) = message else { break };
+            while let Some(Ok(message)) = stream.next().await {
+                let received = Instant::now();
                 let Message::Text(text) = message else {
                     continue;
                 };
                 let payload: Value = serde_json::from_str(&text).map_err(|error| error.to_string())?;
                 if payload.get("id").is_none() {
-                    if subscribed {
-                        self.dispatch(payload).await?;
+                    if acknowledged.len() == SUBSCRIPTIONS {
+                        self.dispatch(payload, received, &heads)?;
                     } else {
-                        held.push(payload);
+                        held.push((payload, received));
                     }
                     continue;
                 }
@@ -543,19 +544,39 @@ impl Follower {
                 if acknowledged.len() < SUBSCRIPTIONS {
                     continue;
                 }
-                self.reconcile_current().await?;
-                if let Some(ready) = ready.take() {
-                    let _ = ready.send(());
-                }
-                for payload in held.drain(..) {
-                    self.dispatch(payload).await?;
+                heads.send(HeadWork::Current).map_err(|error| error.to_string())?;
+                for (payload, received) in held.drain(..) {
+                    self.dispatch(payload, received, &heads)?;
                 }
             }
             tokio::time::sleep(RECONNECT).await;
         }
     }
 
-    async fn dispatch(&self, payload: Value) -> Result<(), String> {
+    async fn reconcile_heads(&self, mut queued: mpsc::UnboundedReceiver<HeadWork>, ready: oneshot::Sender<()>) -> Result<(), String> {
+        let mut ready = Some(ready);
+        let mut clock = tokio::time::interval(CHAIN_CLOCK);
+        loop {
+            let work = tokio::select! {
+                work = queued.recv() => work.ok_or("The node reader stopped")?,
+                _ = clock.tick(), if ready.is_none() => {
+                    self.publish_clock().await;
+                    continue;
+                }
+            };
+            match work {
+                HeadWork::Current => {
+                    self.reconcile_current().await?;
+                    if let Some(ready) = ready.take() {
+                        let _ = ready.send(());
+                    }
+                }
+                HeadWork::Head(head) => self.accept_head(head).await?,
+            }
+        }
+    }
+
+    fn dispatch(&self, payload: Value, received: Instant, heads: &mpsc::UnboundedSender<HeadWork>) -> Result<(), String> {
         let method = payload["method"].as_str().unwrap_or("an unnamed notification").to_string();
         let result = payload["params"]["result"].clone();
         if result.is_null() {
@@ -564,9 +585,9 @@ impl Follower {
         match method.as_str() {
             "starknet_subscriptionNewHeads" => {
                 let head: ChainHead = serde_json::from_value(result).map_err(|error| format!("Madara sent a malformed head: {error}"))?;
-                self.accept_head(head).await
+                heads.send(HeadWork::Head(head)).map_err(|error| error.to_string())
             }
-            "starknet_subscriptionNewTransactionReceipts" => self.accept_receipt(result),
+            "starknet_subscriptionNewTransactionReceipts" => self.accept_receipt(result, received),
             "starknet_subscriptionNewTransaction" | "starknet_subscriptionNewTransactions" => self.accept_transaction(result),
             other => Err(format!("Unexpected Madara notification {other}")),
         }

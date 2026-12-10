@@ -1,9 +1,8 @@
 use indexmap::IndexMap;
-use std::collections::HashSet;
 use std::sync::Arc;
 
+use crate::decode::Decoded;
 use crate::fold::{Change, Fold, Row};
-use crate::schema::Registry;
 
 const MAX_TRANSACTION_ENTRIES: usize = 2_048;
 const MAX_RECEIPTS_PER_TRANSACTION: usize = 4;
@@ -15,55 +14,40 @@ pub struct OverlayTransaction {
 }
 
 #[derive(Clone)]
-struct Write {
-    model: usize,
-    game: u32,
-    entity: Arc<str>,
-    row: Option<Arc<Row>>,
+pub struct Receipt {
+    pub hash: String,
+    pub block: Option<u64>,
+    pub decoded: Arc<Vec<Decoded>>,
 }
 
 #[derive(Clone)]
 pub struct Overlay {
     pub block: Option<u64>,
     pub fold: Fold,
-    receipts: HashSet<String>,
-    writes: Vec<Write>,
+    receipts: Vec<Receipt>,
     pub transactions: Vec<Arc<OverlayTransaction>>,
 }
 
 impl Overlay {
     pub fn new(confirmed: &Fold) -> Overlay {
-        Overlay { block: None, fold: confirmed.clone(), receipts: HashSet::new(), writes: Vec::new(), transactions: Vec::new() }
-    }
-
-    pub fn reset(&mut self, confirmed: &Fold) {
-        *self = Overlay { block: self.block, ..Overlay::new(confirmed) };
-    }
-
-    pub fn rebase(&mut self, confirmed: &Fold) -> Result<(), String> {
-        let mut fold = confirmed.clone();
-        for write in &self.writes {
-            fold.write(write.model, write.game, &write.entity, write.row.clone())?;
-        }
-        self.fold = fold;
-        Ok(())
+        Overlay { block: None, fold: confirmed.clone(), receipts: Vec::new(), transactions: Vec::new() }
     }
 
     pub fn holds(&self, hash: &str) -> bool {
-        self.receipts.contains(hash)
+        self.receipts.iter().any(|receipt| receipt.hash == hash)
     }
 
-    pub fn record(&mut self, registry: &Registry, transaction: OverlayTransaction) {
-        self.receipts.insert(transaction.hash.clone());
-        for change in &transaction.changes {
-            if let Some(model) = registry.model(&change.model) {
-                let game = change.game.unwrap_or(0);
-                self.writes.push(Write { model, game, entity: change.entity.clone(), row: change.row.clone() });
-            }
+    pub fn restart(&mut self, confirmed: &Fold) -> Vec<Receipt> {
+        let receipts = std::mem::take(&mut self.receipts);
+        *self = Overlay { block: self.block, ..Overlay::new(confirmed) };
+        receipts
+    }
+
+    pub fn record(&mut self, receipt: Receipt, changes: Vec<Change>) {
+        if !changes.is_empty() {
+            self.transactions.push(Arc::new(OverlayTransaction { block: receipt.block, hash: receipt.hash.clone(), changes }));
         }
-        if !transaction.changes.is_empty() {
-            self.transactions.push(Arc::new(transaction));
-        }
+        self.receipts.push(receipt);
     }
 }
 
@@ -122,7 +106,10 @@ impl Ledger {
         let mut published = Vec::new();
         for change in changes {
             let identity = (change.model.clone(), change.entity.clone());
-            let shown = self.held.shift_remove(&identity);
+            if self.held.contains_key(&identity) {
+                continue;
+            }
+            let shown = self.before_reset.shift_remove(&identity);
             if is_event(&change.model) || !shown.as_ref().is_some_and(|shown| same_row(&shown.row, &change.row)) {
                 published.push(held_before(change, shown.as_ref()));
             }
@@ -182,6 +169,21 @@ impl<V> Bounded<V> {
     }
 }
 
+#[derive(Default)]
+pub struct Confirmed {
+    hashes: Bounded<()>,
+}
+
+impl Confirmed {
+    pub fn insert(&mut self, hash: &str) {
+        self.hashes.set(hash.to_string(), ());
+    }
+
+    pub fn contains(&self, hash: &str) -> bool {
+        self.hashes.entries.contains_key(hash)
+    }
+}
+
 pub struct Publication {
     pub hash: String,
     pub scopes: Vec<(u32, String)>,
@@ -215,6 +217,10 @@ impl Routes {
             return None;
         }
         Some(self.publication(hash, status))
+    }
+
+    pub fn sender(&self, hash: &str) -> Option<String> {
+        self.senders.entries.get(hash).cloned().flatten()
     }
 
     pub fn forget(&mut self, hash: &str) {
