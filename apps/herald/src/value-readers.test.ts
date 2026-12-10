@@ -125,7 +125,6 @@ async function heraldServingSeasonOne(timestamp: number, settled = false) {
   const handler = createHeraldRequestHandler({
     chain: target.chainId,
     manifest: shardManifest,
-    schemas: {},
     worldAddress: target.gamesAddress,
     confirmedBlock: () => live.confirmedBlock,
     chainTimestamp: () => live.chainTimestamp,
