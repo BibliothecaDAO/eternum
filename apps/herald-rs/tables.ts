@@ -18,7 +18,13 @@ import { SCOPE_INPUT_MODELS } from "../../packages/core/src/sync/model-manifest"
 import { GAME_FAMILIES } from "../../config/source/common/native-preset-modes";
 import { frontierSeasonOnePreset } from "../../config/source/frontier/season-one";
 import { QUEST_MODEL_SELECTOR } from "../herald/src/native/quest-models";
-import { HISTORY_PAGE_LIMIT, ROSTER_PAGE_DEFAULT, ROSTER_PAGE_LIMIT } from "../herald/src/http-limits";
+import {
+  HISTORY_PAGE_LIMIT,
+  ROSTER_PAGE_DEFAULT,
+  ROSTER_PAGE_LIMIT,
+  SNAPSHOT_ROW_LIMIT,
+} from "../herald/src/http-limits";
+import { NODE_HEALTH_FILE } from "../herald/src/node-health";
 import {
   nativeBaneConstants,
   nativeFragmentConstants,
@@ -33,6 +39,7 @@ const fieldNames = new Proxy({}, { get: (_, field) => field }) as Record<string,
 const tables = {
   aspects: aspects.map(({ id }) => id),
   scopeInputModels: SCOPE_INPUT_MODELS,
+  nodeHealthFile: NODE_HEALTH_FILE,
   days: {
     perBag: DAYS_PER_BAG,
     unitsPerBag: DAY_UNITS_PER_BAG,
@@ -40,7 +47,12 @@ const tables = {
     bagSalt: `0x${DAY_BAG.toString(16)}`,
   },
   expeditionLayers: EXPEDITION_LAYERS,
-  limits: { history: HISTORY_PAGE_LIMIT, rosterDefault: ROSTER_PAGE_DEFAULT, roster: ROSTER_PAGE_LIMIT },
+  limits: {
+    history: HISTORY_PAGE_LIMIT,
+    rosterDefault: ROSTER_PAGE_DEFAULT,
+    roster: ROSTER_PAGE_LIMIT,
+    snapshotRows: SNAPSHOT_ROW_LIMIT,
+  },
   quest: nativeQuestConstants,
   bane: nativeBaneConstants,
   fragment: nativeFragmentConstants,

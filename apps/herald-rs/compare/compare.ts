@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { readRecording, startFakeMadara } from "./fake-madara";
+import { releaseRulesChain } from "./release-rules";
 import {
   canonical,
   compareRoutes,
@@ -65,7 +66,8 @@ async function startPostgres() {
           await Bun.sleep(500);
         }
       }
-      for (const herald of ["ts", "rs"]) await admin.unsafe(`CREATE DATABASE herald_${herald}`);
+      for (const database of ["herald_ts", "herald_rs", "herald_ts_rules", "herald_rs_rules"])
+        await admin.unsafe(`CREATE DATABASE ${database}`);
       await admin.close();
       return { url, stop };
     }
@@ -75,7 +77,7 @@ async function startPostgres() {
   throw new Error("Postgres did not become ready");
 }
 
-async function seed(url: string, chain: string, world: string) {
+async function createTables(url: string) {
   const sql = new SQL(url);
   await sql.unsafe(`CREATE TABLE herald_fold_checkpoints (
     chain TEXT NOT NULL, world_address TEXT NOT NULL, confirmed_block BIGINT NOT NULL, payload BYTEA NOT NULL,
@@ -83,6 +85,12 @@ async function seed(url: string, chain: string, world: string) {
   await sql.unsafe(`CREATE TABLE herald_history_progress (
     chain TEXT NOT NULL, world_address TEXT NOT NULL, complete_through_block BIGINT NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), frontier_ranks_through_block BIGINT, PRIMARY KEY (chain, world_address))`);
+  await sql.close();
+}
+
+async function seed(url: string, chain: string, world: string) {
+  await createTables(url);
+  const sql = new SQL(url);
   const payload = readFileSync(join(data, "fold.json.gz"));
   await sql`INSERT INTO herald_fold_checkpoints (chain, world_address, confirmed_block, payload) VALUES (${chain}, ${world}, ${CHECKPOINT_BLOCK}, ${payload})`;
   await sql`INSERT INTO herald_history_progress (chain, world_address, complete_through_block, frontier_ranks_through_block) VALUES (${chain}, ${world}, ${CHECKPOINT_BLOCK}, ${CHECKPOINT_BLOCK})`;
@@ -314,6 +322,27 @@ function freePort(): number {
   return port;
 }
 
+async function rulesPhase(postgres: Awaited<ReturnType<typeof startPostgres>>, ports: Record<string, string>) {
+  const chain = releaseRulesChain();
+  const manifest = join(out, "release-rules-world.json");
+  writeFileSync(manifest, JSON.stringify(chain.document));
+  const fake = startFakeMadara({ blocks: chain.blocks, chainId: chain.chainId, head: 0 });
+  try {
+    const urls = { ts: postgres.url("herald_ts_rules"), rs: postgres.url("herald_rs_rules") };
+    await createTables(urls.ts);
+    await createTables(urls.rs);
+    const env = {
+      ...ports,
+      HERALD_RPC_URL: fake.url,
+      HERALD_PUBLIC_RPC_URL: fake.url,
+      NATIVE_WORLD_MANIFEST: manifest,
+    };
+    return await phase("rules", chain.last, urls, env, fake);
+  } finally {
+    fake.stop();
+  }
+}
+
 async function main() {
   mkdirSync(out, { recursive: true });
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
@@ -340,6 +369,7 @@ async function main() {
     };
     const liveStart = last - LIVE_BLOCKS;
     const results = [
+      await rulesPhase(postgres, { PORT_ts: env.PORT_ts, PORT_rs: env.PORT_rs }),
       await phase("restore", CHECKPOINT_BLOCK + 1, urls, env, fake),
       await phase("replay", liveStart, urls, env, fake),
     ];

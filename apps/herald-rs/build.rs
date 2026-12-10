@@ -1,8 +1,9 @@
 use std::process::Command;
 
-const SOURCES: [&str; 10] = [
+const SOURCES: [&str; 11] = [
     "tables.ts",
     "../herald/src/http-limits.ts",
+    "../herald/src/node-health.ts",
     "../herald/src/native/quest-models.ts",
     "../../packages/types/src",
     "../../packages/core/src/client/views",

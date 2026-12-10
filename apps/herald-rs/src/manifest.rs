@@ -1,4 +1,5 @@
 use serde_json::{Map, Value, json};
+use std::collections::HashMap;
 
 fn hex_at_most(value: &Value, digits: usize) -> Option<&str> {
     let text = value.as_str()?;
@@ -54,4 +55,10 @@ pub fn build_shard_manifest(document: &str, rpc_url: &str) -> Result<String, Str
         "l2GasBound": shard["l2GasBound"],
     })
     .to_string())
+}
+
+pub fn published_schemas(document: &str) -> Result<HashMap<String, String>, String> {
+    let document: Value = serde_json::from_str(document).map_err(|error| error.to_string())?;
+    let schemas = document["native"]["schemas"].as_object().ok_or("The native release publishes no schemas")?;
+    Ok(schemas.iter().map(|(identity, schema)| (identity.clone(), schema.to_string())).collect())
 }

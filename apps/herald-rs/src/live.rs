@@ -2,6 +2,7 @@ use futures_util::{FutureExt, SinkExt, StreamExt};
 use parking_lot::RwLock;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::{Mutex, oneshot, watch};
@@ -25,6 +26,7 @@ pub struct Shared {
     pub world: RwLock<World>,
     pub chain: String,
     pub manifest: String,
+    pub schemas: HashMap<String, String>,
     pub directory: parking_lot::Mutex<DirectoryCache>,
     pub directory_rows: RowCache,
     pub heads: watch::Sender<u64>,

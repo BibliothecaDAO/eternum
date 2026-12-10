@@ -15,6 +15,7 @@ use crate::world::Refusal;
 
 enum Route {
     Manifest,
+    Schema(String),
     Health,
     Site(String, String),
     Leaderboard(String),
@@ -39,6 +40,9 @@ fn match_route(path: &str) -> Option<Route> {
         "/games/updates" => return Some(Route::DirectoryUpdates),
         "/history/story-events" => return Some(Route::Later),
         _ => {}
+    }
+    if let Some(identity) = path.strip_prefix("/schemas/") {
+        return Some(Route::Schema(identity.to_string()));
     }
     let segments: Vec<&str> = path.strip_prefix("/games/")?.split('/').collect();
     let game = digits(segments[0])?;
@@ -202,6 +206,10 @@ pub async fn answer(State(shared): State<Arc<Shared>>, request: Request) -> Resp
 fn route_answer(shared: &Shared, route: Route, query: &HashMap<String, String>) -> Response {
     match route {
         Route::Manifest => body(200, shared.manifest.clone(), None),
+        Route::Schema(identity) => match shared.schemas.get(&identity) {
+            Some(schema) => body(200, schema.clone(), None),
+            None => error(404, "UNKNOWN_RELEASE_SCHEMA"),
+        },
         Route::Health => health(shared),
         Route::Site(game, site) => {
             let world = shared.world.read();

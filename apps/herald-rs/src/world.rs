@@ -6,9 +6,9 @@ use crate::felt::Felt;
 use crate::fold::{Fold, Row};
 use crate::schema::{Registry, Scope as ModelScope};
 use crate::scope::{self, Scope, ScopeReader, derive_scope, row_in_scope};
+use crate::tables::TABLES;
 use crate::values::{Fact, felt, field};
 
-pub const SNAPSHOT_ROW_LIMIT: usize = 100_000;
 const STREAMING_PRIORITY: [&str; 3] = ["TileOpt", "TileOccupancy", "Structure"];
 
 pub struct Halt {
@@ -158,10 +158,10 @@ impl World {
                 .iter()
                 .map(|model| self.game_row_count(registry, model, game))
                 .sum();
-            if rows > SNAPSHOT_ROW_LIMIT {
+            if rows > TABLES.limits.snapshot_rows {
                 return Err(Refusal::Status(
                     413,
-                    json!({ "error": "snapshot_too_large", "rows": rows, "limit": SNAPSHOT_ROW_LIMIT }),
+                    json!({ "error": "snapshot_too_large", "rows": rows, "limit": TABLES.limits.snapshot_rows }),
                 ));
             }
         }

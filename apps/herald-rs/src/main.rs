@@ -227,6 +227,7 @@ async fn run() -> Result<(), String> {
         .map_err(|error| format!("{}: {error}", config.manifest_path))?;
     let registry = load_registry(&document)?;
     let manifest = manifest::build_shard_manifest(&document, &config.public_rpc_url)?;
+    let schemas = manifest::published_schemas(&document)?;
     let definitions = ReleaseDefinitions::load()?;
     let loaded = load_world(&config, &registry, &definitions).await?;
     let halted = loaded.halted.is_some();
@@ -235,6 +236,7 @@ async fn run() -> Result<(), String> {
         definitions,
         chain: loaded.chain,
         manifest,
+        schemas,
         directory: Default::default(),
         directory_rows: Default::default(),
         heads: tokio::sync::watch::channel(0).0,

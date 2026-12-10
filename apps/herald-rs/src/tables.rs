@@ -9,6 +9,8 @@ pub struct Limits {
     #[serde(rename = "rosterDefault")]
     pub roster_default: i64,
     pub roster: i64,
+    #[serde(rename = "snapshotRows")]
+    pub snapshot_rows: usize,
 }
 
 #[derive(Deserialize)]
@@ -54,6 +56,7 @@ pub enum QuestRows {
 pub struct Tables {
     pub aspects: Vec<i64>,
     pub scope_input_models: Vec<String>,
+    pub node_health_file: String,
     pub days: Days,
     pub expedition_layers: Vec<i64>,
     pub limits: Limits,

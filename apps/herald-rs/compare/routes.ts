@@ -2,10 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 interface CheckpointRows {
+  native_schema_identity: string;
   models: { model: string; rows: { key: Record<string, unknown>; value: Record<string, unknown> }[] }[];
 }
 
 interface Facts {
+  schema: string;
   games: string[];
   clientModels: string[];
   players: Map<string, string[]>;
@@ -48,6 +50,7 @@ export function readFacts(root: string, checkpoint: CheckpointRows): Facts {
   const rows = (model: string) => checkpoint.models.find((entry) => entry.model === model)?.rows ?? [];
   const present = new Set(checkpoint.models.map(({ model }) => model));
   return {
+    schema: checkpoint.native_schema_identity,
     games: [...new Set(rows("GameRegistry").map(({ key }) => BigInt(String(key.game_id)).toString()))],
     clientModels: Object.entries(tables.syncScopes as Record<string, unknown>)
       .filter(([model, rule]) => rule !== "internal" && present.has(model))
@@ -62,6 +65,7 @@ export function readFacts(root: string, checkpoint: CheckpointRows): Facts {
 export function routePaths(facts: Facts, full: boolean): string[] {
   const paths = ["/manifest", "/health", "/nowhere", "/games/1/snapshot?actor=0x0"];
   const everyPlayer = [...new Set([...facts.players.values()].flat())].sort();
+  paths.push(`/schemas/${facts.schema}`, "/schemas/unpublished", "/schemas/__proto__", "/schemas/");
   paths.push("/games", "/games?player=0", "/games?player=nope", "/games?player=0x1");
   for (const player of full ? everyPlayer : everyPlayer.slice(0, ACTOR_SAMPLE)) paths.push(`/games?player=${player}`);
   for (const game of facts.games) {
