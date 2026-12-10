@@ -15,6 +15,7 @@ import {
   resolveRealmViewKit,
 } from "./realm-view-kit";
 import { trianglesOf } from "../test-utils/triangles";
+import RECORDED_DIGESTS from "./realm-view-digests.json";
 
 const centre = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
 
@@ -78,6 +79,10 @@ describe("the realm view's castle and walls, cut from each realm's world model",
     expect(REALM_PATHS.map((path) => realmViewSource(realmCastleKitPath(path)))).toEqual(REALM_PATHS);
     expect(REALM_PATHS.map((path) => realmViewSource(realmWallKitPath(path, 3)))).toEqual(REALM_PATHS);
     expect(realmViewSource(REALM_PATHS[0]!)).toBeNull();
+  });
+
+  it("cuts every realm's castle and walls by the side each builder put its parts on, and leaves its world model whole", () => {
+    expect(Object.fromEntries(REALM_PATHS.map((path) => [path, realmViewDigestOf(path)]))).toEqual(RECORDED_DIGESTS);
   });
 
   it("refuses a wall ring with no radius and a path that is not a realm", () => {
@@ -189,4 +194,25 @@ function trianglesWithin(mesh: Mesh, area: Box3): number[] {
     }
   }
   return kept;
+}
+
+function digestOf(scene: Object3D): string {
+  const meshes: string[] = [];
+  scene.traverse((node) => {
+    if (!(node instanceof Mesh)) return;
+    const box = new Box3().setFromObject(node);
+    const corners = [box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z].map(
+      (value) => Math.round(value * 1000) / 1000,
+    );
+    meshes.push(`${node.name.split(":").at(-1)} v${node.geometry.attributes.position.count} [${corners.join(",")}]`);
+  });
+  return `${meshes.sort().join(" | ")} | flags ${(scene.userData.flagAnchors ?? []).length}`;
+}
+
+function realmViewDigestOf(path: string): { castle: string; walls: string; world: string } {
+  return {
+    castle: digestOf(resolveRealmViewKit(realmCastleKitPath(path))!.scene),
+    walls: digestOf(resolveRealmViewKit(realmWallKitPath(path, 3))!.scene),
+    world: digestOf(resolveProceduralRealmKit(path)!.scene),
+  };
 }
