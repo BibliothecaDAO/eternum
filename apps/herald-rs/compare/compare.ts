@@ -52,9 +52,18 @@ async function startPostgres() {
     "postgres:17",
   ]);
   const stop = () => Bun.spawnSync(["docker", "rm", "--force", id], { stdout: "ignore", stderr: "ignore" });
-  const port = command(["docker", "port", id, "5432/tcp"]).split(":").at(-1);
+  try {
+    return { url: await openDatabases(id), stop };
+  } catch (error) {
+    stop();
+    throw error;
+  }
+}
+
+async function openDatabases(container: string) {
+  const port = command(["docker", "port", container, "5432/tcp"]).split(":").at(-1);
   for (let attempt = 0; attempt < 60; attempt++) {
-    if (Bun.spawnSync(["docker", "exec", id, "pg_isready", "-U", "postgres"]).exitCode === 0) {
+    if (Bun.spawnSync(["docker", "exec", container, "pg_isready", "-U", "postgres"]).exitCode === 0) {
       const url = (database: string) => `postgres://postgres:herald@127.0.0.1:${port}/${database}`;
       const admin = new SQL(url("postgres"));
       for (let ready = 0; ; ready++) {
@@ -69,11 +78,10 @@ async function startPostgres() {
       for (const database of ["herald_ts", "herald_rs", "herald_ts_rules", "herald_rs_rules"])
         await admin.unsafe(`CREATE DATABASE ${database}`);
       await admin.close();
-      return { url, stop };
+      return url;
     }
     await Bun.sleep(1000);
   }
-  stop();
   throw new Error("Postgres did not become ready");
 }
 
