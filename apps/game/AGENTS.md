@@ -526,7 +526,7 @@ path as shown above.
 
 ```bash
 mkdir -p .context/agent-browser-login-profile
-npx -y agent-browser --session game-check \
+pnpm --dir apps/game exec agent-browser --session game-check \
   --profile "$PWD/.context/agent-browser-login-profile" \
   --headed open https://127.0.0.1:4174/ --ignore-https-errors
 ```
@@ -577,19 +577,19 @@ Run these commands in a separate shell while dev server is running:
 
 ```bash
 # Open local client
-npx -y agent-browser --session spectator-check --headed open https://127.0.0.1:4173 --ignore-https-errors
+pnpm --dir apps/game exec agent-browser --session spectator-check --headed open https://127.0.0.1:4173 --ignore-https-errors
 
 # Inspect and enter spectate flow
-npx -y agent-browser --session spectator-check snapshot -i
-npx -y agent-browser --session spectator-check find text "Spectate" click
-npx -y agent-browser --session spectator-check wait 2500
+pnpm --dir apps/game exec agent-browser --session spectator-check snapshot -i
+pnpm --dir apps/game exec agent-browser --session spectator-check find text "Spectate" click
+pnpm --dir apps/game exec agent-browser --session spectator-check wait 2500
 
 # Assertions
-npx -y agent-browser --session spectator-check get url
-npx -y agent-browser --session spectator-check eval "Boolean(document.getElementById('main-canvas'))"
-npx -y agent-browser --session spectator-check get count "text=Unable to Start"
-npx -y agent-browser --session spectator-check console
-npx -y agent-browser --session spectator-check errors
+pnpm --dir apps/game exec agent-browser --session spectator-check get url
+pnpm --dir apps/game exec agent-browser --session spectator-check eval "Boolean(document.getElementById('main-canvas'))"
+pnpm --dir apps/game exec agent-browser --session spectator-check get count "text=Unable to Start"
+pnpm --dir apps/game exec agent-browser --session spectator-check console
+pnpm --dir apps/game exec agent-browser --session spectator-check errors
 ```
 
 Expected pass signals:
@@ -608,7 +608,7 @@ Known environment caveat:
 Capture a full-page screenshot and copy to workspace artifacts:
 
 ```bash
-npx -y agent-browser --session spectator-check screenshot --full
+pnpm --dir apps/game exec agent-browser --session spectator-check screenshot --full
 mkdir -p .context/spectator-browser
 cp ~/.agent-browser/tmp/screenshots/<latest-file>.png .context/spectator-browser/spectator-map-full.png
 ```
@@ -616,8 +616,8 @@ cp ~/.agent-browser/tmp/screenshots/<latest-file>.png .context/spectator-browser
 Optionally collect console diagnostics:
 
 ```bash
-npx -y agent-browser --session spectator-check console
-npx -y agent-browser --session spectator-check errors
+pnpm --dir apps/game exec agent-browser --session spectator-check console
+pnpm --dir apps/game exec agent-browser --session spectator-check errors
 ```
 
 ## Painted icon contract

@@ -59,7 +59,8 @@ const UNPINNED_AGENT_BROWSER = [
   {
     selector:
       ":matches(Literal[value=/^agent-browser(@|$)/], Literal[value=/npx( -y)? agent-browser/], TemplateElement[value.raw=/npx( -y)? agent-browser/])",
-    message: "agent-browser runs at the version lib/agent-browser.mjs pins: spawn `npx -y ${AGENT_BROWSER}`.",
+    message:
+      "agent-browser runs from the package the lockfile pins, never npx: spawn it with spawnAgentBrowser (lib/agent-browser.mjs).",
   },
 ];
 
@@ -393,7 +394,6 @@ const eslint = new ESLint({
     },
     {
       files: SCRIPTS,
-      ignores: ["apps/game/scripts/lib/agent-browser.mjs"],
       linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: "off" },
       languageOptions: { globals: { ...globals.node, ...globals.browser } },
       rules: { "no-restricted-syntax": ["error", ...UNPINNED_AGENT_BROWSER], "no-undef": "error" },

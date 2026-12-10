@@ -46,7 +46,7 @@ it("drives a browser already running through its DevTools address in a tab of it
   browser.run(["get", "url"]);
   browser.close();
 
-  expect(spawnSync.mock.calls.map(([, args]) => args.slice(2))).toEqual([
+  expect(spawnSync.mock.calls.map(([, args]) => args.slice(args.indexOf("--session")))).toEqual([
     ["--session", "remote-proof", "--cdp", "http://127.0.0.1:9400", "--init-script", "/probe.js", "tab", "new"],
     ["--session", "remote-proof", "--cdp", "http://127.0.0.1:9400", "--init-script", "/probe.js", "get", "url"],
     ["--session", "remote-proof", "--cdp", "http://127.0.0.1:9400", "--init-script", "/probe.js", "tab", "close"],

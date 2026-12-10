@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import LAUNCH_ARGS from "../../game/scripts/lib/browser-launch-args.json" with { type: "json" };
+
 const here = fileURLToPath(new URL(".", import.meta.url));
 const OUT = join(here, "../../game/public/docs-media");
 const MEDIA = JSON.parse(readFileSync(join(here, "../media.json"), "utf8"));
@@ -40,13 +42,9 @@ async function launchBrowser(executable) {
       "--remote-debugging-port=0",
       `--user-data-dir=${profile}`,
       "--ignore-certificate-errors",
-      "--ignore-gpu-blocklist",
-      "--enable-gpu",
-      "--use-angle=vulkan",
-      "--enable-features=Vulkan",
-      "--enable-unsafe-webgpu",
+      ...LAUNCH_ARGS.gpu,
+      ...LAUNCH_ARGS.every,
       "--hide-scrollbars",
-      "--mute-audio",
       "--no-first-run",
       "about:blank",
     ],

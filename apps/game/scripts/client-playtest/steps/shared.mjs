@@ -226,7 +226,7 @@ export function battleTargetSteps(
     .map(Number);
   const values = fields.filter((_, index) => !withOaths || index % 10 >= 6);
   return [
-    { name: "enter-on-map", watchMs: 3_000, verify: inScene("map", place) },
+    enterOnMap(place),
     { name: "select-army", play: selectTheReadiestArmy, watchMs: 1_500, verify: armySelected },
     ...[
       ["first-attack", values[offset + 2], values[offset + 3]],
@@ -553,7 +553,7 @@ function rerollOathStep() {
 
 export function oathPickSteps(full, layer = "Map") {
   return [
-    { name: "enter-on-map", watchMs: 3000, verify: inScene("map", layer) },
+    enterOnMap(layer),
     {
       name: "open-oath-pick",
       play: async ({ browser }) => {
@@ -772,6 +772,28 @@ export function goTo(place, scene) {
     }
     return { presses: PLACE_PRESSES, reloaded: browser.observe().timeOrigin !== startedOn };
   };
+}
+
+export function enterOnMap(place, reach = null) {
+  return {
+    name: "enter-on-map",
+    play: async (context) => {
+      const reached = (await reach?.(context)) ?? {};
+      const shown = (seen) => seen.playable && isIn(seen, place, "map");
+      return { ...reached, settled: await settlesOn(context.browser, shown, SCENE_WAIT_MS) };
+    },
+    watchMs: 3_000,
+    verify: inScene("map", place),
+  };
+}
+
+async function settlesOn(browser, shown, timeoutMs) {
+  let shownSince = null;
+  const held = () => {
+    shownSince = shown(browser.observe()) ? (shownSince ?? Date.now()) : null;
+    return shownSince !== null && Date.now() - shownSince >= SCENE_HOLD_MS;
+  };
+  return readUntil(held, Boolean, timeoutMs);
 }
 
 export async function arrives(browser, place, scene) {
@@ -1495,6 +1517,23 @@ export function chooseLayer(word) {
   };
 }
 
+export function chooseLayerUnlessShown(word) {
+  const choose = chooseLayer(word);
+  return async (context) => (isIn(await sceneAtRest(context.browser), word, "map") ? null : choose(context));
+}
+
+async function sceneAtRest(browser) {
+  let resting = { key: null, since: 0, seen: null };
+  const atRest = () => {
+    const seen = browser.observe();
+    const key = seen.playable ? `${seen.scene}:${seen.place}` : null;
+    resting = key === resting.key ? { ...resting, seen } : { key, since: Date.now(), seen };
+    return key !== null && Date.now() - resting.since >= SCENE_HOLD_MS;
+  };
+  await readUntil(atRest, Boolean, SCENE_WAIT_MS);
+  return resting.seen;
+}
+
 export function cameraAtRest(browser) {
   return readUntilStill(() => browser.read(MAP_CAMERA), SPIRE_WAIT_MS, {
     same: sameCameraHex,
@@ -1502,7 +1541,7 @@ export function cameraAtRest(browser) {
   });
 }
 
-export const VIEW_SWITCH_WORD = `JSON.stringify(document.querySelector('[data-place-switch]')?.dataset.place ?? document.querySelector('[data-surface-deep-switch] [role="tab"][aria-selected="true"]')?.textContent.trim() ?? null)`;
+const VIEW_SWITCH_WORD = `JSON.stringify(document.querySelector('[data-place-switch]')?.dataset.place ?? document.querySelector('[data-surface-deep-switch] [role="tab"][aria-selected="true"]')?.textContent.trim() ?? null)`;
 
 const CLOSER_NOTCHES = 4;
 

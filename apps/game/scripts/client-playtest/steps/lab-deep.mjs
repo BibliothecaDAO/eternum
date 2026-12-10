@@ -35,7 +35,6 @@ import {
   READ_GATES,
   SHEET_WAIT_MS,
   SITE_MODEL_BELOW_PLATE,
-  VIEW_SWITCH_WORD,
   ZOOM_IN_NOTCHES,
   armyDeployed,
   armySelected,
@@ -45,6 +44,7 @@ import {
   buttonNamed,
   cameraAtRest,
   chooseLayer,
+  chooseLayerUnlessShown,
   clickToResultStep,
   closePickedArmy,
   deployFromTheDock,
@@ -52,6 +52,7 @@ import {
   drawn,
   elementAt,
   exactly,
+  enterOnMap,
   inScene,
   oathPickSteps,
   onADesktop,
@@ -83,12 +84,7 @@ const KNIGHT_OATH_TIER_ONE_PRICE = release.definition.structures.research.find(
 if (!KNIGHT_OATH_TIER_ONE_PRICE) throw new Error("Release definition missing Knight Oath tier-1 price");
 
 export const mapSignsSteps = (place) => [
-  {
-    name: "enter-on-map",
-    play: place === "Map" ? undefined : diveToOwnArmy(place),
-    watchMs: 3_000,
-    verify: inScene("map", place),
-  },
+  enterOnMap(place, place === "Map" ? null : diveToOwnArmy(place)),
   { name: "zoom-in", play: zoomAllTheWayIn, watchMs: 2_000, verify: zoomedAllTheWayIn(inScene("map", place)) },
   { name: "map-zoom", play: zoomAllTheWayOut, watchMs: 2_000, verify: zoomedAllTheWayOut(inScene("map", place)) },
 ];
@@ -129,12 +125,7 @@ const HIDE_DEV_OVERLAYS = `(() => {
 })()`;
 
 export const baneLiftSteps = (place) => [
-  {
-    name: "enter-on-map",
-    play: place === "Map" ? undefined : diveToOwnArmy(place),
-    watchMs: 3_000,
-    verify: inScene("map", place),
-  },
+  enterOnMap(place, place === "Map" ? null : diveToOwnArmy(place)),
   { name: "bane-lifts", play: filmTheBaneLift, watchMs: 0, verify: baneLifted },
 ];
 
@@ -225,7 +216,7 @@ async function takeAndGuard({ browser, extraScreenshot }) {
 }
 
 export const DEEP_TAKE_STEPS = [
-  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map", "Deep") },
+  enterOnMap("Deep"),
   { name: "select-army", play: selectTheReadiestArmy, watchMs: 1_500, verify: armySelected },
   {
     name: "take-card",
@@ -541,7 +532,7 @@ const RANK_REQUESTS = `JSON.stringify(performance.getEntriesByType("resource").m
 export function raceBoardSteps(result) {
   const scenario = result === null ? "race" : result === "won" ? "race-finished" : "race-expired";
   return [
-    { name: "enter-on-map", watchMs: 3_000, verify: inScene("map", "Deep") },
+    enterOnMap("Deep"),
     ...(result === null
       ? [
           {
@@ -751,6 +742,11 @@ async function attackFromTheDeepCard({ browser, extraScreenshot }) {
     Boolean,
     MERGE_WAIT_MS,
   );
+  await readUntil(
+    () => browser.read(DEEP_HELD_SITE_STATE),
+    (state) => state.sheet !== HELD_SITE.name,
+    SHEET_WAIT_MS,
+  );
   if (onADesktop()) browser.rightClick(before.site);
   else browser.tap(before.site);
   await readUntil(
@@ -775,7 +771,7 @@ export const deepLossVectors = readFileSync(
 export const EVERY_DEEP_SITE = [...DEEP_SITE_NAMES.filter((each) => each !== HELD_SITE), HELD_SITE];
 
 export const deepSitesSteps = (lossPerTick = deepLossVectors[1] / RESOURCE_PRECISION, sites = EVERY_DEEP_SITE) => [
-  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map", "Deep") },
+  enterOnMap("Deep"),
   {
     name: "ally-is-marked",
     watchMs: 0,
@@ -894,13 +890,7 @@ export const deepSitesSteps = (lossPerTick = deepLossVectors[1] / RESOURCE_PRECI
 ];
 
 export const deepBoardSteps = (label, assertBoard, frame) => [
-  {
-    name: "enter-on-map",
-    play: ({ browser }) =>
-      browser.read(VIEW_SWITCH_WORD) === DEEP_LAYER ? null : chooseLayer(DEEP_LAYER)({ browser }),
-    watchMs: 3_000,
-    verify: inScene("map", DEEP_LAYER),
-  },
+  enterOnMap(DEEP_LAYER, chooseLayerUnlessShown(DEEP_LAYER)),
   {
     name: label,
     play: async ({ browser, extraScreenshot }) => {

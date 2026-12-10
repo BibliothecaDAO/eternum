@@ -1,9 +1,8 @@
-import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 
-import { AGENT_BROWSER } from "../lib/agent-browser.mjs";
+import LAUNCH_ARGS from "../lib/browser-launch-args.json" with { type: "json" };
+import { spawnAgentBrowser } from "../lib/agent-browser.mjs";
 import { holdPageTouch } from "../lib/page-touch.mjs";
 import { DESKTOP_MIN_WIDTH, HUD_LAYOUT_EXPRESSION, MAP_SHARE_EXPRESSION } from "./hud-layout.mjs";
 import { backOffSync, watchFor } from "./wait.mjs";
@@ -16,20 +15,6 @@ const TRANSIENT_FAILURE_PATTERNS = [
   "Failed to read: Resource temporarily unavailable",
   "daemon may be busy or unresponsive",
 ];
-/**
- * agent-browser never started: npx was rewriting its cache, which every run on the machine shares, under this command.
- * Nothing ran, so any command, a tap too, is given again once the install has had time to finish.
- */
-// Node names a missing module MODULE_NOT_FOUND (ERR_MODULE_NOT_FOUND from an ES import), and a file of the cache
-// removed under it ENOENT.
-const NOT_LAUNCHED_PATTERNS = [
-  /MODULE_NOT_FOUND/,
-  /No binary found for/,
-  /Error executing binary/,
-  /ENOENT[^\n]*\/_npx\/[^\n]*agent-browser/,
-];
-const NOT_LAUNCHED_RETRIES = 12;
-const NOT_LAUNCHED_RETRY_DELAY_MS = 5_000;
 /** The page's size, 1920 by 1080 unless the run asks for another (`--viewport`); steps read it as they play. */
 export const VIEWPORT = { width: 1920, height: 1080 };
 
@@ -40,13 +25,7 @@ export const setViewport = ({ width, height }) => Object.assign(VIEWPORT, { widt
  * The machine's GPU through Vulkan, with WebGPU on: headless Chrome otherwise renders on SwiftShader and hides WebGPU.
  * Every session's browser starts with them.
  */
-const GPU_ARGS = [
-  "--ignore-gpu-blocklist",
-  "--enable-gpu",
-  "--use-angle=vulkan",
-  "--enable-features=Vulkan",
-  "--enable-unsafe-webgpu",
-];
+const SESSION_ARGS = [...LAUNCH_ARGS.gpu, ...LAUNCH_ARGS.every];
 
 /** agent-browser's options that launch the browser; createBrowserSession gives them, never one command. */
 const LAUNCH_OPTIONS = new Set([
@@ -86,19 +65,13 @@ export function createBrowserSession(
         profile,
         "--ignore-https-errors",
         "--args",
-        [...GPU_ARGS, ...chromeArgs].join(","),
+        [...SESSION_ARGS, ...chromeArgs].join(","),
         ...(initScript ? ["--init-script", initScript] : []),
         ...(executablePath ? ["--executable-path", executablePath] : []),
         ...(headed ? ["--headed"] : []),
       ];
   let finger = null;
-  const invoke = (commandArgs) =>
-    spawnSync("npx", ["-y", AGENT_BROWSER, ...sessionArgs, ...commandArgs], {
-      cwd: process.env.RUNNER_TEMP || process.env.TMPDIR || tmpdir(),
-      encoding: "utf8",
-      maxBuffer: 256 * 1024 * 1024,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
+  const invoke = (commandArgs) => spawnAgentBrowser([...sessionArgs, ...commandArgs], { maxBuffer: 256 * 1024 * 1024 });
 
   const run = (commandArgs, { allowFailure = false } = {}) => {
     const launchOption = commandArgs.find((arg) => LAUNCH_OPTIONS.has(arg));
@@ -106,18 +79,12 @@ export function createBrowserSession(
       throw new Error(`${launchOption} launches the browser: give it to createBrowserSession, not one command`);
     }
     let result = invoke(commandArgs);
-    for (let retry = 1; retry <= NOT_LAUNCHED_RETRIES && neverLaunched(result); retry += 1) {
-      backOffSync(NOT_LAUNCHED_RETRY_DELAY_MS);
-      result = invoke(commandArgs);
-    }
     for (let retry = 1; retry <= AGENT_BROWSER_RETRIES && isTransientFailure(commandArgs, result); retry += 1) {
       backOffSync(AGENT_BROWSER_RETRY_DELAY_MS * retry);
       result = invoke(commandArgs);
     }
     if (result.status !== 0 && !allowFailure) {
-      throw new Error(
-        withoutNpmNoise(result.stderr) || withoutNpmNoise(result.stdout) || `agent-browser ${commandArgs[0]} failed`,
-      );
+      throw new Error(result.stderr.trim() || result.stdout.trim() || `agent-browser ${commandArgs[0]} failed`);
     }
     return result.stdout.trim();
   };
@@ -170,14 +137,6 @@ export function createBrowserSession(
     },
   };
 }
-
-/** npx prints its own config warnings before the command's output; they are never the reason a command failed. */
-const withoutNpmNoise = (output) =>
-  output
-    .split("\n")
-    .filter((line) => !line.startsWith("npm warn"))
-    .join("\n")
-    .trim();
 
 /** A point given from the page's centre, in whole pixels: agent-browser's mouse takes no fraction (an odd size's centre). */
 export const screenPoint = ([dx, dy]) => [Math.round(VIEWPORT.width / 2 + dx), Math.round(VIEWPORT.height / 2 + dy)];
@@ -261,14 +220,6 @@ const ORDER_BAR_EXPRESSION = `JSON.stringify((() => {
   );
   return bar ? { verb: bar.getAttribute("aria-label"), short: Boolean(bar.querySelector('[data-tone="bad"]')) } : null;
 })())`;
-
-/** Whether the command failed because agent-browser never started (NOT_LAUNCHED_PATTERNS). */
-function neverLaunched(result) {
-  const output = `${result.stderr}\n${result.stdout}`;
-  return result.status !== 0 && NOT_LAUNCHED_PATTERNS.some((pattern) => pattern.test(output));
-}
-
-/** Blocks this synchronous runner between attempts. */
 
 /** A busy machine times out CDP calls now and then; a read can be asked again, an action cannot. */
 function isTransientFailure(commandArgs, result) {

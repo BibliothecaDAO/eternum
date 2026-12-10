@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { createReadStream, existsSync, mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
+import { createReadStream, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { homedir, tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
+
+import LAUNCH_ARGS from "../../game/scripts/lib/browser-launch-args.json" with { type: "json" };
 
 const DIST = fileURLToPath(new URL("../dist", import.meta.url));
 const WIDTHS = [320, 360, 390, 414, 768];
@@ -130,7 +132,7 @@ async function startDirectChrome(executable, profile) {
       "--remote-debugging-port=0",
       `--user-data-dir=${profile}`,
       "--hide-scrollbars",
-      "--mute-audio",
+      ...LAUNCH_ARGS.every,
       "--no-first-run",
       "about:blank",
     ],
@@ -148,6 +150,7 @@ async function startDirectChrome(executable, profile) {
   });
   return {
     wsUrl,
+    pid: child.pid,
     stop: async () => {
       try {
         process.kill(-child.pid, "SIGTERM");
@@ -198,6 +201,7 @@ async function launchBrowser() {
   return {
     page,
     evaluate,
+    pid: runtime.pid,
     close: async () => {
       socket.close();
       await runtime.stop();
@@ -285,6 +289,12 @@ before(async () => {
 after(async () => {
   await browser?.close();
   host?.server.close();
+});
+
+test("its browser starts muted, with every browser's launch arguments", () => {
+  const launched = readFileSync(`/proc/${browser.pid}/cmdline`, "utf8").split("\0");
+  assert.ok(launched.includes("--mute-audio"));
+  for (const arg of LAUNCH_ARGS.every) assert.ok(launched.includes(arg), arg);
 });
 
 test("every built docs page fits inside 320, 360, 390, 414 and 768 viewports without sideways scroll or clipped elements", async () => {

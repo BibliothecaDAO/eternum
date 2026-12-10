@@ -1,29 +1,32 @@
 import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 
-/**
- * The agent-browser every script runs, at one version: spawn it as `npx -y ${AGENT_BROWSER}`. Unpinned, npx fetches
- * the newest on each run, and a release can change how the browser launches overnight (0.42.0, 10 November, turned the
- * terrain gallery's captures blank). lint-guards refuses an agent-browser spawned any other way.
- */
-export const AGENT_BROWSER = "agent-browser@0.41.2";
+import LAUNCH_ARGS from "./browser-launch-args.json" with { type: "json" };
 
-function resolveAgentBrowserWorkingDirectory(env = process.env) {
-  return env.RUNNER_TEMP || env.TMPDIR || tmpdir();
+const require = createRequire(import.meta.url);
+
+function installedAgentBrowser() {
+  const manifest = require.resolve("agent-browser/package.json");
+  return [process.execPath, join(dirname(manifest), "bin", "agent-browser.js")];
+}
+
+export function spawnAgentBrowser(args, options = {}) {
+  const [executable, ...lead] = process.env.AGENT_BROWSER_BIN
+    ? [process.env.AGENT_BROWSER_BIN]
+    : installedAgentBrowser();
+  return spawnSync(executable, [...lead, ...args], {
+    cwd: process.env.RUNNER_TEMP || process.env.TMPDIR || tmpdir(),
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    ...options,
+  });
 }
 
 export function runAgentBrowser(session, commandArgs, { headed = false } = {}) {
-  const configuredExecutable = process.env.AGENT_BROWSER_BIN;
-  const executable = configuredExecutable || "npx";
-  const baseArgs = configuredExecutable ? ["--session", session] : ["-y", AGENT_BROWSER, "--session", session];
-  if (headed) {
-    baseArgs.push("--headed");
-  }
-
-  const result = spawnSync(executable, [...baseArgs, ...commandArgs], {
-    cwd: resolveAgentBrowserWorkingDirectory(),
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
+  const sessionArgs = ["--session", session, "--args", LAUNCH_ARGS.every.join(","), ...(headed ? ["--headed"] : [])];
+  const result = spawnAgentBrowser([...sessionArgs, ...commandArgs], {
     maxBuffer: 8 * 1024 * 1024,
     timeout: 30_000,
     killSignal: "SIGKILL",
