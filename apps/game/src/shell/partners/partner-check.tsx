@@ -1,8 +1,6 @@
-import "./partner-check.css";
-
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { AccountPartner, Partner } from "@realms-world/identity";
+import type { Partner } from "@realms-world/identity";
 
 import { identityClient, useIdentitySession } from "@/hooks/context/identity-session";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
@@ -12,7 +10,7 @@ import { StandingPopupCard } from "@/ui/features/frontier/standing-popup-card";
 
 import { useStandingPrompt } from "../standing-prompts";
 
-const PARTNER_MARKS = { "clash-of-coins": null } as const satisfies Record<Partner, IconMeaning | null>;
+const PARTNER_MARKS = { "clash-of-coins": "brand-clash-of-coins" } as const satisfies Record<Partner, IconMeaning>;
 
 const PartnerWalletProof = lazy(() => import("./partner-wallet-proof"));
 
@@ -32,27 +30,18 @@ const WAITING: readonly PartnerCheckStep[] = ["connecting", "signing", "checking
 
 export const partnersKey = (owner: string) => ["accountPartners", owner] as const;
 
-const hasMark = (partner: AccountPartner) => PARTNER_MARKS[partner.partner] !== null;
-
 export const usePartners = (owner: string | null) => {
   const read = useQuery({
     queryKey: partnersKey(owner ?? ""),
     queryFn: () => identityClient.accountPartners(),
     enabled: owner !== null,
   });
-  return read.data
-    ? { privyAppId: read.data.privyAppId, partners: read.data.partners.filter(hasMark) }
-    : { privyAppId: null, partners: [] };
+  return read.data ?? { privyAppId: null, partners: [] };
 };
 
-export const PartnerMark = ({ partner, size }: { partner: Partner; size: number }) => {
-  const mark: IconMeaning | null = PARTNER_MARKS[partner];
-  return mark ? (
-    <Icon name={mark} size={size} />
-  ) : (
-    <span className="partner-mark-slot" style={{ width: size, height: size }} data-partner-mark-slot={partner} />
-  );
-};
+export const PartnerMark = ({ partner, size }: { partner: Partner; size: number }) => (
+  <Icon name={PARTNER_MARKS[partner]} size={size} />
+);
 
 interface CardView {
   title: string;
