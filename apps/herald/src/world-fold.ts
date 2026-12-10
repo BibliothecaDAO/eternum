@@ -15,6 +15,7 @@ import {
 import { toJsonValue, type ModelRegistry } from "./model-registry";
 import { directoryFact, FINALIZED_GAME_MODELS } from "./native/read-models";
 import { normalizeArchivedTroopValues } from "./native/release-definition";
+import { nativeRowKey } from "./native/row-key";
 import { rowStreamKeys } from "./subscription-keys";
 import type {
   DecodedRecord,
@@ -167,8 +168,7 @@ export class WorldFold {
 
   /** A site's row by its entity, whichever region it stands in: its kind, place and starting guard never change. */
   public expeditionSite(gameId: string, entityId: string): Record<string, unknown> | undefined {
-    const entity = BigInt(entityId);
-    return this.gameRows("ExpeditionSite", gameId).find((row) => BigInt(String(row.value.entity_id)) === entity)?.value;
+    return this.currentRow("ExpeditionSite", nativeRowKey([gameId, entityId]))?.value;
   }
 
   public structurePosition(gameId: string, entityId: string): Record<string, unknown> | undefined {
