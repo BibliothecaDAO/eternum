@@ -63,7 +63,6 @@ export const ALERT_ICONS = {
   "army-rested": "stamina",
   "site-vulnerable": "deep-crystal",
   deliveries: "transfer",
-  "gift-arrived": "chest",
   "season-results": "crown",
   "direct-message": "chat",
   mention: "chat",

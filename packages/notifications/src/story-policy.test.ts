@@ -134,7 +134,8 @@ it("pushes the story path's fights only in Blitz and Eternum: a Frontier guard f
       expect(includesStoryNotification({}, story, mode), `${story} in ${mode}`).toBe(true);
     expect(includesStoryNotification(EVERY_KIND_OFF, story, "blitz")).toBe(false);
   }
-  expect(includesStoryNotification({}, "BlitzFinalized", "frontier")).toBe(true);
+  expect(includesStoryNotification({}, "BlitzFinalized", "frontier")).toBe(false);
+  expect(includesStoryNotification({}, "BlitzFinalized", "blitz")).toBe(true);
   expect(includesStoryNotification({ deliveries: true }, "ResourceTransferStory", "frontier")).toBe(false);
   expect(includesStoryNotification({}, "ResourceTransferStory", "eternum")).toBe(false);
   expect(includesStoryNotification({ deliveries: true }, "ResourceTransferStory", "eternum")).toBe(true);

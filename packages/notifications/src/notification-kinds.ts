@@ -25,8 +25,7 @@ export const NOTIFICATION_CATALOG = {
   "army-rested": { group: "day", on: true, lifetimeMs: 48 * HOUR },
   "site-vulnerable": { group: "day", on: true, lifetimeMs: 48 * HOUR },
   deliveries: { group: "day", on: false, lifetimeMs: HOUR, modes: ["blitz", "eternum"] },
-  "gift-arrived": { group: "rewards", on: true, lifetimeMs: 24 * HOUR },
-  "season-results": { group: "rewards", on: true, lifetimeMs: 24 * HOUR },
+  "season-results": { group: "rewards", on: true, lifetimeMs: 24 * HOUR, modes: ["blitz", "eternum"] },
   "direct-message": { group: "chat", on: true, lifetimeMs: HOUR },
   mention: { group: "chat", on: true, lifetimeMs: HOUR },
 } as const satisfies Record<NotificationKind, KindRule>;

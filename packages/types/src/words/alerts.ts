@@ -14,7 +14,6 @@ const ALERT_SETTINGS = {
   "army-rested": "Army stamina full",
   "site-vulnerable": "Site ready to take",
   deliveries: "Deliveries arriving",
-  "gift-arrived": "Gift arrived",
   "season-results": "Season results",
   "direct-message": "Direct messages",
   mention: "Chat mentions",
@@ -47,8 +46,6 @@ const ALERT_PUSHES = {
     title: `${site} can be taken`,
     line: "Your army is strong enough to capture it today.",
   }),
-  giftArrived: { title: "A gift is waiting", line: "Open the game to claim your reward." },
-  seasonResults: { title: "Season ended", line: "See where you and your Aspect finished." },
   directMessage: (player: string | undefined) => ({
     title: `Message from ${player ?? ANOTHER_PLAYER}`,
     line: "Open chat to read it.",
