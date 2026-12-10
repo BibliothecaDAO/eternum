@@ -423,6 +423,11 @@ const declarations = [
   `export const nativeSyncScopes = ${JSON.stringify(validatedSyncScopes(), null, 2)} as const;`,
 ];
 await writeText("schema/client.gen.ts", declarations.join("\n") + "\n");
+await writeJson("schema/native-tables.json", {
+  syncScopes: validatedSyncScopes(),
+  structureCategories: taxonomy.structureCategories,
+  tileOccupiers: taxonomy.tileOccupiers,
+});
 const devconHolders = await readDevconHolders(root);
 await writeText(
   "schema/devcon-holders.gen.ts",
