@@ -1,7 +1,0 @@
-.partner-mark-slot {
-  display: inline-block;
-  flex: none;
-  border: 2px dashed rgb(var(--hud-gold));
-  border-radius: 50%;
-  background: rgb(var(--hud-gold) / 0.08);
-}

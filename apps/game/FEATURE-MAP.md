@@ -911,9 +911,10 @@ the partner's list and tags the account; the same card says each step and each e
 used by another account, wallet not supported, signing canceled, check failed). You > Profile shows a row per partner
 (the icon, **Check wallet**, or Verified with the short wallet) and the icon badge under the player's name once tagged.
 Nothing shows until the partner's list is loaded
-(`PUT /api/operator/partners/<partner>/wallets?account=<the partner's Realms account>`, the file is the list) and its
-icon is in `PARTNER_MARKS`; tagged accounts: `GET /api/operator/partners/<partner>/tags`
-(`shell/partners/partner-check.tsx`, `apps/realms/server/partner-checks.ts`; lab:
+(`PUT /api/operator/partners/<partner>/wallets?account=<the partner's Realms account>`, the file is the list); the icon
+is the partner's own brand kit mark (`brand-clash-of-coins`, `PARTNER_MARKS`); tagged accounts:
+`GET /api/operator/partners/<partner>/tags` (`shell/partners/partner-check.tsx`, `apps/realms/server/partner-checks.ts`;
+lab:
 `/lab/app/home/partner/<ask|connecting|signing|checking|verified|not-listed|taken|unproven|declined|failed|rows|rows-tagged>`).
 The standing popups open one at a time: one due while another stands waits for it to close
 (`shell/standing-prompts.ts`). Code: `hooks/store/use-day-end-store.ts`, `ExpeditionRollover`, `rollover/day-done.tsx`
