@@ -80,7 +80,7 @@ export const FINALIZED_GAME_MODELS: ReadonlySet<string> = new Set([
 ]);
 
 import { integer, number, address, record, gameRows, required, type Row } from "./values";
-import { sealHolders, starknetSkinHolders } from "./seal-holders";
+import { holdsSeal, holdsStarknetSkin } from "./seal-holders";
 
 type DailyQuestModel = (typeof DAILY_QUEST_MODELS)[number];
 type QuestRowSelector = "game" | "home" | "entity" | "account" | "bane-game" | "bane-aspect" | "unused";
@@ -247,8 +247,8 @@ function directoryPlayerState(
     today_quest: todayQuestOf(number(game.game_id), structures, facts, input, player),
     fragments: fragmentsOf(game, facts, player),
     fragment_spends: fragmentCommandsSold(...fragmentRulesOf(game, facts)),
-    ancient_seal: sealHolders(facts.seals, game.game_id).has(player),
-    starknet_skin: starknetSkinHolders(facts.fragmentCredits, game.game_id).has(player),
+    ancient_seal: holdsSeal(facts.seals, game.game_id, player),
+    starknet_skin: holdsStarknetSkin(facts.fragmentCredits, game.game_id, player),
     welcome_pack: gameRows(facts.packClaims, game.game_id).some(
       (row) => address(row.account) === player && toJsonValue(row.pack_id) === "Welcome" && row.claimed === true,
     ),
