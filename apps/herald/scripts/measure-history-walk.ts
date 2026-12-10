@@ -135,6 +135,7 @@ function heraldServingHistory(history: HistoryStore) {
   return createHeraldRequestHandler({
     chain: CHAIN,
     manifest: { chainId: CHAIN },
+    schemas: {},
     worldAddress: WORLD,
     confirmedBlock: () => 0,
     chainTimestamp: () => 0,

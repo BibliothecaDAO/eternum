@@ -53,6 +53,7 @@ interface HeraldHttpState {
   ingestionFailure?: () => { block: number | null; transactionHash: string; error: string } | undefined;
   chain: string;
   manifest: ShardManifest;
+  schemas: Record<string, unknown>;
   worldAddress: string;
   confirmedBlock: () => number;
   chainTimestamp: () => number;
@@ -263,6 +264,11 @@ export const createHeraldRequestHandler = (state: HeraldHttpState): ((request: R
       return streamDirectoryUpdates(request, state, directory.revision);
     }
     if (route.name === "manifest") return jsonResponse(state.manifest);
+    if (route.name === "schema") {
+      const identity = route.params[0];
+      const schema = Object.hasOwn(state.schemas, identity) ? state.schemas[identity] : undefined;
+      return schema ? jsonResponse(schema) : jsonResponse({ error: "UNKNOWN_RELEASE_SCHEMA" }, 404);
+    }
     if (route.name === "health") {
       const failure = state.ingestionFailure?.();
       return jsonResponse(

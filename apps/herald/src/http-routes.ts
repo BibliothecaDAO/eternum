@@ -7,6 +7,7 @@ interface HeraldRouteEntry {
 const HERALD_GET_ROUTES = [
   { name: "updates", pattern: "/games/updates", publicFrontierDoc: true },
   { name: "manifest", pattern: "/manifest", publicFrontierDoc: true },
+  { name: "schema", pattern: /^\/schemas\/(.*)$/, publicFrontierDoc: false },
   { name: "health", pattern: "/health", publicFrontierDoc: true },
   { name: "directory", pattern: "/games", publicFrontierDoc: true },
   { name: "dayRanks", pattern: /^\/games\/([0-9]+)\/days\/([0-9]+)\/ranks$/, publicFrontierDoc: true },

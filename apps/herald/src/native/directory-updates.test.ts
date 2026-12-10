@@ -86,6 +86,7 @@ it("an army move does not notify directory clients; structure moves and empty-bl
   const handler = createHeraldRequestHandler({
     chain: "madara",
     manifest: shardManifest,
+    schemas: {},
     worldAddress: manifest.world.address,
     confirmedBlock: () => live.confirmedBlock,
     chainTimestamp: () => live.chainTimestamp,

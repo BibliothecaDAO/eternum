@@ -1120,6 +1120,7 @@ describe("the player directory over HTTP", () => {
     createHeraldRequestHandler({
       chain: "madara",
       manifest: shardManifest,
+      schemas: {},
       worldAddress: manifest.world.address,
       confirmedBlock: () => 13,
       chainTimestamp: () => 30,
