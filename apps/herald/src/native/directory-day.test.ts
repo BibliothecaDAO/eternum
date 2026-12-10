@@ -1,10 +1,9 @@
-import { savedCheckpoint } from "./fixtures";
+import { rowsFold, savedCheckpoint } from "./fixtures";
 import { shortString } from "starknet";
 import { expect, it } from "vitest";
 import { dayOf } from "../../../../packages/core/src/utils/days";
 import { buildNativeDirectory } from "./read-models";
 import type { DirectoryInput } from "../game-directory";
-import type { FoldRow } from "../types";
 import { gameRegistryRow } from "../../../../packages/core/src/test-support/game-registry";
 import { GAME_FAMILIES } from "../../../../config/source/common/native-preset-modes";
 
@@ -51,11 +50,7 @@ const input = (timestamp: number): DirectoryInput => {
     chain: "0xa",
     confirmedBlock: 10,
     timestamp,
-    fold: {
-      modelRows: (model) => (rows[model] ?? []).map((value, index) => ({ key: String(index), value })) as FoldRow[],
-      structurePosition: () => undefined,
-      directoryRevision: () => 0,
-    },
+    fold: rowsFold(rows),
   };
 };
 

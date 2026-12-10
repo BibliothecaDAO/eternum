@@ -45,7 +45,7 @@ import {
   StructureType,
 } from "@bibliothecadao/types";
 import { isCheckGame, resolveDirectoryStatus, type DirectoryInput } from "../game-directory";
-import { toJsonValue } from "../model-registry";
+import { nativeRowKey } from "./row-key";
 import type { FoldRow } from "../types";
 
 /** The game-scoped facts a finalized game's directory entry and standings read; its review snapshot keeps the rest. */
@@ -80,7 +80,9 @@ export const FINALIZED_GAME_MODELS: ReadonlySet<string> = new Set([
 ]);
 
 import { integer, number, address, record, gameRows, required, type Row } from "./values";
-import { holdsSeal, holdsStarknetSkin } from "./seal-holders";
+import { holdsStarknetSkin } from "./seal-holders";
+import { starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
+import { nativeFactModels, type NativeModelName } from "../../../../contracts/l3/world-native/schema/client.gen";
 
 type DailyQuestModel = (typeof DAILY_QUEST_MODELS)[number];
 type QuestRowSelector = "game" | "home" | "entity" | "account" | "bane-game" | "bane-aspect" | "unused";
@@ -116,6 +118,25 @@ const QUEST_MODEL_SELECTOR = {
 
 const DAILY_QUEST_MODEL_LIST: readonly DailyQuestModel[] = [...new Set(DAILY_QUEST_MODELS)];
 
+const SELECTOR_KEYS: Partial<Record<QuestRowSelector, string>> = {
+  entity: "entity_id",
+  home: "home",
+  account: "account",
+};
+
+function keyedSelection(
+  model: DailyQuestModel,
+  selector: QuestRowSelector,
+  ids: { game: bigint; home: bigint; player: bigint },
+): [bigint, bigint] | null {
+  const field = SELECTOR_KEYS[selector];
+  const keys: readonly string[] = nativeFactModels[model].keys;
+  if (field === undefined || keys.length !== 2 || keys[1] !== field) return null;
+  return [ids.game, field === "account" ? ids.player : ids.home];
+}
+
+const WELCOME_PACK = BigInt(nativeFactModels.PackClaimed.fields.pack_id.enum.indexOf("Welcome"));
+
 interface DirectoryRows {
   structures: FoldRow[];
   position: DirectoryInput["fold"]["structurePosition"];
@@ -140,13 +161,7 @@ interface DirectoryRows {
   baneProgress: FoldRow[];
   aspectActivity: FoldRow[];
   releases: FoldRow[];
-  fragments: FoldRow[];
-  seals: FoldRow[];
-  fragmentCredits: FoldRow[];
-  packClaims: FoldRow[];
-  homeAspects: FoldRow[];
-  realmSkins: FoldRow[];
-  settledRealms: FoldRow[];
+  row: DirectoryInput["fold"]["keyedRow"];
 }
 
 const FIRST_SEASON = 1;
@@ -215,13 +230,7 @@ function directoryRows(input: DirectoryInput): DirectoryRows {
     baneProgress: rows("BaneProgress"),
     aspectActivity: rows("AspectActivity"),
     releases: rows("GameRelease"),
-    fragments: rows("Fragments"),
-    seals: rows("Seal"),
-    fragmentCredits: rows("FragmentCredit"),
-    packClaims: rows("PackClaimed"),
-    homeAspects: rows("HomeAspect"),
-    realmSkins: rows("RealmSkin"),
-    settledRealms: rows("SettledRealm"),
+    row: (model, keys) => input.fold.keyedRow(model, keys),
   };
 }
 
@@ -232,9 +241,11 @@ function directoryPlayerState(
 ): HeraldGameDirectoryEntry["player_state"] {
   if (!input.playerAddress) return null;
   const player = address(input.playerAddress);
+  const playerRow = (model: NativeModelName, ...keys: readonly bigint[]) =>
+    facts.row(model, [integer(game.game_id), integer(player), ...keys]);
   const structures = gameRows(facts.structures, game.game_id).filter((row) => address(row.owner) === player);
   const entitlements = gameRows(facts.entitlements, game.game_id);
-  const own = entitlements.find((row) => address(row.owner) === player);
+  const own = playerRow("EntryEntitlement");
   const held = own && number(own.pass_kind) === 2 ? own : null;
   const settlement = required(facts.settlementRules, game.game_id, "SettlementRules");
   return {
@@ -245,18 +256,18 @@ function directoryPlayerState(
     taken_realm_ids: entitlements.filter((row) => number(row.pass_kind) === 2).map((row) => number(row.realm_id)),
     structures: structures.map((row) => playerStructure(row, game, settlement, facts, input.timestamp)),
     today_quest: todayQuestOf(number(game.game_id), structures, facts, input, player),
-    fragments: fragmentsOf(game, facts, player),
+    fragments: fragmentsOf(game, facts, playerRow("Fragments")),
     fragment_spends: fragmentCommandsSold(...fragmentRulesOf(game, facts)),
-    ancient_seal: holdsSeal(facts.seals, game.game_id, player),
-    starknet_skin: holdsStarknetSkin(facts.fragmentCredits, game.game_id, player),
-    welcome_pack: gameRows(facts.packClaims, game.game_id).some(
-      (row) => address(row.account) === player && toJsonValue(row.pack_id) === "Welcome" && row.claimed === true,
+    ancient_seal: playerRow("Seal") !== undefined,
+    starknet_skin: holdsStarknetSkin(
+      facts.row("FragmentCredit", [integer(game.game_id), starknetWalletCredit(integer(player)).id]),
+      player,
     ),
+    welcome_pack: playerRow("PackClaimed", WELCOME_PACK)?.claimed === true,
   };
 }
 
-function fragmentsOf(game: Row, facts: DirectoryRows, player: string): number | null {
-  const own = gameRows(facts.fragments, game.game_id).find((row) => address(row.account) === player);
+function fragmentsOf(game: Row, facts: DirectoryRows, own: Row | undefined): number | null {
   const balance = own ? number(own.balance) : 0;
   return visibleFragmentsBalance(balance, sellsFragments(...fragmentRulesOf(game, facts)));
 }
@@ -295,15 +306,18 @@ function todayQuestOf(
   };
   if (rowsForGame("QuestRules").length === 0) return null;
   const hasBaneRules = rowsForGame("BaneRules").length > 0;
-  const homeAspectRow = hasBaneRules
-    ? rowsForGame("HomeAspect").find(({ value }) => integer(value.home) === homeId)
-    : undefined;
-  const aspect = homeAspectRow ? number(homeAspectRow.value.aspect) : null;
+  const homeAspectRow = hasBaneRules ? directory.row("HomeAspect", [targetGame, homeId]) : undefined;
+  const aspect = homeAspectRow ? number(homeAspectRow.aspect) : null;
   const facts = DAILY_QUEST_MODEL_LIST.flatMap((model) => {
     const selector = QUEST_MODEL_SELECTOR[model];
     if (selector === "unused") return [];
     if ((selector === "bane-game" || selector === "bane-aspect") && !hasBaneRules) return [];
     if (selector === "bane-aspect" && aspect === null) return [];
+    const selected = keyedSelection(model, selector, { game: targetGame, home: homeId, player: integer(player) });
+    if (selected) {
+      const value = directory.row(model, selected);
+      return value ? [{ model, key: nativeRowKey(selected), value }] : [];
+    }
     const rows = rowsForGame(model).filter(({ value }) => {
       switch (selector) {
         case "game":
@@ -612,14 +626,14 @@ function playerStructure(
     resources_packed: integer(row.resources_packed).toString(),
     aspect: homeAspectOf(facts, game.game_id, row.entity_id),
     has_wonder: Boolean(record(row.metadata).has_wonder),
-    realm_skin: equippedRealmSkin(gameRows(facts.realmSkins, game.game_id), row.entity_id),
+    realm_skin: equippedRealmSkin(facts.row("RealmSkin", [integer(game.game_id), integer(row.entity_id)])),
   };
 }
 
 function homeNameOf(row: Row, game: Row, facts: DirectoryRows): string {
   const metadata = record(row.metadata);
   const realmId = number(metadata.realm_id);
-  const settled = gameRows(facts.settledRealms, game.game_id).find((each) => number(each.realm_id) === realmId);
+  const settled = facts.row("SettledRealm", [integer(game.game_id), BigInt(realmId)]);
   return homeName({
     realmId,
     homeId: integer(row.entity_id),
@@ -630,12 +644,11 @@ function homeNameOf(row: Row, game: Row, facts: DirectoryRows): string {
 }
 
 function homeAspectOf(facts: DirectoryRows, gameId: unknown, home: unknown): AspectId | null {
-  const row = gameRows(facts.homeAspects, gameId).find((each) => integer(each.home) === integer(home));
+  const row = facts.row("HomeAspect", [integer(gameId), integer(home)]);
   return row ? catalogAspectId(number(row.aspect)) : null;
 }
 
-export function equippedRealmSkin(skins: Row[], realm: unknown): number {
-  const row = skins.find((each) => integer(each.entity_id) === integer(realm));
+export function equippedRealmSkin(row: Row | undefined): number {
   return row ? number(row.family) : REALM_SKIN_FAMILIES.DEFAULT_REALM_SKIN;
 }
 
