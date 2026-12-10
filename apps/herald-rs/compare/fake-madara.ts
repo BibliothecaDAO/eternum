@@ -17,6 +17,11 @@ interface RecordedBlock {
 
 type BlockId = { block_number: number } | { block_hash: string } | "latest" | "pre_confirmed";
 
+interface Subscriber {
+  send(message: string): void;
+  heads?: string;
+}
+
 interface FakeMadara {
   url: string;
   head(): number;
@@ -44,9 +49,26 @@ export function startFakeMadara(input: {
   let head = input.head;
   const counts: Record<string, number> = {};
   const byHash = new Map([...input.blocks.values()].map((block) => [block.header.block_hash, block]));
+  const subscribers = new Set<Subscriber>();
+  const preconfirmed = (): RecordedBlock => {
+    const parent = input.blocks.get(head)!.header;
+    return {
+      header: {
+        block_number: head + 1,
+        block_hash: "",
+        parent_hash: parent.block_hash,
+        timestamp: parent.timestamp,
+        status: "PRE_CONFIRMED",
+        transactions: [],
+      },
+      events: [],
+    };
+  };
   const block = (id: BlockId): RecordedBlock => {
+    if (id === "pre_confirmed" || (typeof id === "object" && "block_number" in id && id.block_number === head + 1))
+      return preconfirmed();
     const found =
-      id === "latest" || id === "pre_confirmed"
+      id === "latest"
         ? input.blocks.get(head)
         : "block_number" in id
           ? id.block_number <= head
@@ -63,7 +85,7 @@ export function startFakeMadara(input: {
     starknet_getBlockWithTxHashes: ([id]) => block(id).header,
     starknet_getEvents: ([filter]) => {
       const from = block(filter.from_block).header.block_number;
-      const to = block(filter.to_block).header.block_number;
+      const to = Math.min(block(filter.to_block).header.block_number, head);
       const address = BigInt(filter.address);
       const events: RecordedEvent[] = [];
       for (let number = from; number <= to; number++)
@@ -81,10 +103,44 @@ export function startFakeMadara(input: {
       calldata: [],
     }),
   };
+  const notifyHead = (subscriber: Subscriber, number: number) => {
+    const { transactions: _, ...header } = input.blocks.get(number)!.header;
+    subscriber.send(
+      JSON.stringify({
+        jsonrpc: "2.0",
+        method: "starknet_subscriptionNewHeads",
+        params: { subscription_id: subscriber.heads, result: header },
+      }),
+    );
+  };
+  const subscriptions = new WeakMap<object, Subscriber>();
   const server = Bun.serve({
     port: 0,
     hostname: "127.0.0.1",
-    async fetch(request) {
+    websocket: {
+      open(socket) {
+        const subscriber: Subscriber = { send: (message) => socket.send(message) };
+        subscriptions.set(socket, subscriber);
+        subscribers.add(subscriber);
+      },
+      message(socket, message) {
+        const subscriber = subscriptions.get(socket)!;
+        const body = JSON.parse(String(message)) as { id: number; method: string };
+        counts[body.method] = (counts[body.method] ?? 0) + 1;
+        const id = String(body.id);
+        if (body.method === "starknet_subscribeNewHeads") subscriber.heads = id;
+        socket.send(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: id }));
+      },
+      close(socket) {
+        const subscriber = subscriptions.get(socket);
+        if (subscriber) subscribers.delete(subscriber);
+      },
+    },
+    async fetch(request, server) {
+      if (request.headers.get("upgrade") === "websocket") {
+        if (server.upgrade(request)) return undefined;
+        return new Response("upgrade failed", { status: 400 });
+      }
       if (request.method !== "POST") return new Response("not found", { status: 404 });
       const body = (await request.json()) as { id: unknown; method: string; params: any[] };
       counts[body.method] = (counts[body.method] ?? 0) + 1;
@@ -102,7 +158,10 @@ export function startFakeMadara(input: {
     url: `http://127.0.0.1:${server.port}/`,
     head: () => head,
     setHead: (block) => {
+      const previous = head;
       head = block;
+      for (let number = previous + 1; number <= block; number++)
+        for (const subscriber of subscribers) if (subscriber.heads) notifyHead(subscriber, number);
     },
     requests: () => ({ ...counts }),
     stop: () => server.stop(true),

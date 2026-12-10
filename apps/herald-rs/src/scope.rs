@@ -1,0 +1,669 @@
+use serde_json::Value;
+use std::collections::{BTreeSet, HashMap, HashSet};
+use std::sync::LazyLock;
+
+use crate::days::{Calendar, day_of};
+use crate::felt::Felt;
+use crate::values::{Fact, field, number, scalar};
+
+const TABLES_JSON: &str =
+    include_str!("../../../contracts/l3/world-native/schema/native-tables.json");
+const ASPECTS_TS: &str = include_str!("../../../packages/types/src/constants/aspects.ts");
+
+const SYNC_SETS: [&str; 5] = ["owners", "entities", "realms", "realmTraits", "homes"];
+
+pub enum Rule {
+    Shared,
+    Actor,
+    Internal,
+    Keyed {
+        sets: Vec<(&'static str, Vec<String>)>,
+        regions: Vec<[String; 3]>,
+        epoch: Option<String>,
+    },
+}
+
+pub struct Tables {
+    rules: HashMap<String, Rule>,
+    pub realm_category: i64,
+    pub ruin_category: i64,
+    chest_occupier: i64,
+    spire_occupier: i64,
+    pub aspects: Vec<i64>,
+}
+
+fn parse_rule(value: &Value) -> Rule {
+    match value {
+        Value::String(name) if name == "shared" => Rule::Shared,
+        Value::String(name) if name == "actor" => Rule::Actor,
+        Value::String(name) if name == "internal" => Rule::Internal,
+        Value::Object(rule) => Rule::Keyed {
+            sets: SYNC_SETS
+                .iter()
+                .filter_map(|set| {
+                    rule.get(*set).and_then(Value::as_array).map(|fields| {
+                        (
+                            *set,
+                            fields
+                                .iter()
+                                .filter_map(|f| f.as_str().map(str::to_string))
+                                .collect(),
+                        )
+                    })
+                })
+                .collect(),
+            regions: rule
+                .get("regions")
+                .and_then(Value::as_array)
+                .map(|regions| {
+                    regions
+                        .iter()
+                        .map(|region| {
+                            ["alt", "x", "y"]
+                                .map(|axis| region[axis].as_str().expect("region axis").to_string())
+                        })
+                        .collect()
+                })
+                .unwrap_or_default(),
+            epoch: rule
+                .get("epoch")
+                .and_then(Value::as_str)
+                .map(str::to_string),
+        },
+        other => panic!("Unknown sync rule {other}"),
+    }
+}
+
+fn parse_aspects(source: &str) -> Vec<i64> {
+    let block = source
+        .split("export const aspects = [")
+        .nth(1)
+        .and_then(|rest| rest.split("] as const").next())
+        .expect("aspects catalog");
+    let ids: Vec<i64> = block
+        .split("id:")
+        .skip(1)
+        .map(|entry| {
+            entry
+                .trim_start()
+                .split(|c: char| !c.is_ascii_digit())
+                .next()
+                .and_then(|digits| digits.parse().ok())
+                .expect("aspect id")
+        })
+        .collect();
+    assert!(!ids.is_empty(), "aspects catalog lists no aspect");
+    ids
+}
+
+pub static TABLES: LazyLock<Tables> = LazyLock::new(|| {
+    let tables: Value = serde_json::from_str(TABLES_JSON).expect("native tables are JSON");
+    let id = |family: &str, name: &str| {
+        tables[family][name]
+            .as_i64()
+            .unwrap_or_else(|| panic!("{family} names no {name}"))
+    };
+    Tables {
+        rules: tables["syncScopes"]
+            .as_object()
+            .expect("sync scopes")
+            .iter()
+            .map(|(model, rule)| (model.clone(), parse_rule(rule)))
+            .collect(),
+        realm_category: id("structureCategories", "Realm"),
+        ruin_category: id("structureCategories", "Ruin"),
+        chest_occupier: id("tileOccupiers", "Chest"),
+        spire_occupier: id("tileOccupiers", "Spire"),
+        aspects: parse_aspects(ASPECTS_TS),
+    }
+});
+
+pub fn rule(model: &str) -> &'static Rule {
+    TABLES
+        .rules
+        .get(model)
+        .unwrap_or_else(|| panic!("No subscription scope for {model}"))
+}
+
+pub fn is_client_model(model: &str) -> bool {
+    !matches!(rule(model), Rule::Internal)
+}
+
+pub fn is_scoped_model(model: &str, expedition: bool) -> bool {
+    match rule(model) {
+        Rule::Actor => true,
+        Rule::Keyed { .. } => expedition,
+        _ => false,
+    }
+}
+
+pub const SCOPE_INPUT_MODELS: [&str; 13] = [
+    "SliceRules",
+    "GameRegistry",
+    "SettlementRules",
+    "DeepSite",
+    "AspectHyperstructure",
+    "HomeAspect",
+    "GarrisonSlot",
+    "ArmyDay",
+    "PlayerEntry",
+    "Structure",
+    "ExplorerTroops",
+    "TileOccupancy",
+    "ExpeditionSite",
+];
+
+pub fn is_index_model(model: &str) -> bool {
+    is_scoped_model(model, true) || SCOPE_INPUT_MODELS.contains(&model)
+}
+
+pub fn region(alt: &Value, x: &Value, y: &Value, spacing: i64) -> Option<String> {
+    if alt == &Value::Bool(true) {
+        return None;
+    }
+    Some(format!(
+        "{}:{}",
+        number(x).div_euclid(spacing),
+        number(y).div_euclid(spacing)
+    ))
+}
+
+fn is_shared_chest_story(row: &Fact) -> bool {
+    row.get("story")
+        .and_then(|story| story.get("SitePayout"))
+        .and_then(|payout| payout.get("category"))
+        .is_some_and(|category| number(category) == TABLES.ruin_category)
+}
+
+pub enum RowKeys {
+    Shared,
+    Keys(Vec<String>),
+}
+
+pub fn row_keys(model: &str, row: &Fact, spacing: Option<i64>) -> Result<RowKeys, String> {
+    match rule(model) {
+        Rule::Internal => Ok(RowKeys::Keys(Vec::new())),
+        Rule::Shared => Ok(RowKeys::Shared),
+        _ if model == "StoryEvent" && is_shared_chest_story(row) => Ok(RowKeys::Shared),
+        Rule::Actor => Ok(RowKeys::Keys(vec![format!(
+            "actor:{}",
+            scalar(field(row, "actor"))?
+        )])),
+        Rule::Keyed {
+            sets,
+            regions,
+            epoch,
+        } => {
+            let epoch = epoch.as_ref().map_or(String::new(), |name| {
+                format!("@{}", number(field(row, name)))
+            });
+            let mut keys = vec!["*".to_string()];
+            for (set, fields) in sets {
+                for name in fields {
+                    keys.push(format!("{set}:{}{epoch}", scalar(field(row, name))?));
+                }
+            }
+            if let Some(spacing) = spacing {
+                for [alt, x, y] in regions {
+                    if let Some(key) =
+                        region(field(row, alt), field(row, x), field(row, y), spacing)
+                    {
+                        keys.push(format!("regions:{key}{epoch}"));
+                    }
+                }
+            }
+            Ok(RowKeys::Keys(keys))
+        }
+    }
+}
+
+#[derive(Default)]
+pub struct Expedition {
+    pub day: i64,
+    pub spacing: i64,
+    pub owners: BTreeSet<String>,
+    pub realms: BTreeSet<String>,
+    pub entities: BTreeSet<String>,
+    pub realm_traits: BTreeSet<String>,
+    pub homes: BTreeSet<String>,
+    pub regions: BTreeSet<String>,
+}
+
+#[derive(Default)]
+pub struct Scope {
+    pub actor: Option<String>,
+    pub expedition: Option<Expedition>,
+}
+
+impl Scope {
+    pub fn keys(&self) -> Result<HashSet<String>, String> {
+        let mut keys = HashSet::new();
+        if let Some(actor) = &self.actor {
+            keys.insert(format!("actor:{}", scalar(&Value::String(actor.clone()))?));
+        }
+        match &self.expedition {
+            None => {
+                keys.insert("*".to_string());
+            }
+            Some(expedition) => {
+                for (set, values) in [
+                    ("owners", &expedition.owners),
+                    ("entities", &expedition.entities),
+                    ("realms", &expedition.realms),
+                    ("realmTraits", &expedition.realm_traits),
+                    ("homes", &expedition.homes),
+                    ("regions", &expedition.regions),
+                ] {
+                    for value in values {
+                        keys.insert(format!("{set}:{value}"));
+                        keys.insert(format!("{set}:{value}@{}", expedition.day));
+                    }
+                }
+            }
+        }
+        Ok(keys)
+    }
+}
+
+pub fn row_in_scope(
+    model: &str,
+    row: &Fact,
+    scope: &Scope,
+    scope_keys: &HashSet<String>,
+) -> Result<bool, String> {
+    let rule = rule(model);
+    if matches!(rule, Rule::Internal) {
+        return Ok(false);
+    }
+    if !matches!(rule, Rule::Actor) && scope.expedition.is_none() {
+        return Ok(true);
+    }
+    Ok(
+        match row_keys(model, row, scope.expedition.as_ref().map(|e| e.spacing))? {
+            RowKeys::Shared => true,
+            RowKeys::Keys(keys) => keys.iter().any(|key| scope_keys.contains(key)),
+        },
+    )
+}
+
+pub fn has_single_tile_position(entity: &Value, category: &Value) -> bool {
+    crate::values::felt(entity).is_some_and(|felt| !felt.is_zero())
+        && number(category) != TABLES.chest_occupier
+        && number(category) != TABLES.spire_occupier
+}
+
+pub mod lookup {
+    use super::*;
+    pub const DEEP_SITES: &str = "DeepSite.all";
+    pub fn home_aspect(home: &Value) -> Result<String, String> {
+        Ok(format!("HomeAspect.home:{}", scalar(home)?))
+    }
+    pub fn aspect_homes(aspect: &Value) -> Result<String, String> {
+        Ok(format!("HomeAspect.aspect:{}", scalar(aspect)?))
+    }
+    pub fn garrisons_at(entity: &Value) -> Result<String, String> {
+        Ok(format!("GarrisonSlot.site:{}", scalar(entity)?))
+    }
+    pub fn entry_of(player: &Value) -> Result<String, String> {
+        Ok(format!("PlayerEntry.player:{}", scalar(player)?))
+    }
+    pub fn structures_of(owner: &Value) -> Result<String, String> {
+        Ok(format!("Structure.owner:{}", scalar(owner)?))
+    }
+    pub fn structure(entity: &Value) -> Result<String, String> {
+        Ok(format!("Structure.entity:{}", scalar(entity)?))
+    }
+    pub fn sites_in(region: &str) -> String {
+        format!("ExpeditionSite.region:{region}")
+    }
+    pub fn occupancy_in(region: &str) -> String {
+        format!("TileOccupancy.region:{region}")
+    }
+    pub fn occupancy_of(entity: &Value) -> Result<String, String> {
+        Ok(format!("TileOccupancy.entity:{}", scalar(entity)?))
+    }
+    pub fn armies_of(home: &Value) -> Result<String, String> {
+        Ok(format!("ExplorerTroops.owner:{}", scalar(home)?))
+    }
+    pub fn army_day(entity: &Value) -> Result<String, String> {
+        Ok(format!("ArmyDay.entity:{}", scalar(entity)?))
+    }
+    pub fn army(entity: &Value) -> Result<String, String> {
+        Ok(format!("ExplorerTroops.entity:{}", scalar(entity)?))
+    }
+    pub fn every_aspects_homes() -> Vec<String> {
+        TABLES
+            .aspects
+            .iter()
+            .map(|id| format!("HomeAspect.aspect:{id}"))
+            .collect()
+    }
+}
+
+pub fn scope_input_keys(
+    model: &str,
+    row: &Fact,
+    spacing: Option<i64>,
+) -> Result<Vec<String>, String> {
+    let at = |name: &str| field(row, name);
+    let region_of = || spacing.and_then(|spacing| region(at("alt"), at("col"), at("row"), spacing));
+    Ok(match model {
+        "DeepSite" => vec![lookup::DEEP_SITES.to_string()],
+        "HomeAspect" => vec![
+            lookup::home_aspect(at("home"))?,
+            lookup::aspect_homes(at("aspect"))?,
+        ],
+        "GarrisonSlot" => vec![lookup::garrisons_at(at("structure_id"))?],
+        "ArmyDay" => vec![lookup::army_day(at("explorer_id"))?],
+        "PlayerEntry" => vec![lookup::entry_of(at("player"))?],
+        "ExplorerTroops" => vec![
+            lookup::armies_of(at("owner"))?,
+            lookup::army(at("explorer_id"))?,
+        ],
+        "Structure" => vec![
+            lookup::structures_of(at("owner"))?,
+            lookup::structure(at("entity_id"))?,
+        ],
+        "ExpeditionSite" => region_of()
+            .map(|region| vec![lookup::sites_in(&region)])
+            .unwrap_or_default(),
+        "TileOccupancy" => {
+            let mut keys = Vec::new();
+            if has_single_tile_position(at("entity_id"), at("category")) {
+                keys.push(lookup::occupancy_of(at("entity_id"))?);
+            }
+            if let Some(region) = region_of() {
+                keys.push(lookup::occupancy_in(&region));
+            }
+            keys
+        }
+        _ => Vec::new(),
+    })
+}
+
+pub fn index_keys(model: &str, row: &Fact, spacing: Option<i64>) -> Result<Vec<String>, String> {
+    let mut keys = scope_input_keys(model, row, spacing)?;
+    if let RowKeys::Keys(held) = row_keys(model, row, spacing)? {
+        keys.extend(held.into_iter().filter(|key| key != "*"));
+    }
+    Ok(keys)
+}
+
+#[derive(Clone, Copy)]
+pub struct ExpeditionRules {
+    pub spacing: i64,
+    pub calendar: Calendar,
+}
+
+impl ExpeditionRules {
+    pub fn read(
+        slice: Option<&Fact>,
+        game: Option<&Fact>,
+        settlement: Option<&Fact>,
+    ) -> Result<Option<ExpeditionRules>, String> {
+        if slice.is_none() && game.is_some() {
+            return Err("Game subscription requires its rules".into());
+        }
+        let Some(slice) = slice else { return Ok(None) };
+        let day_unit_seconds = number(field(slice, "day_unit_seconds"));
+        if day_unit_seconds == 0 {
+            return Ok(None);
+        }
+        let (Some(game), Some(settlement)) = (game, settlement) else {
+            return Err("Expedition scope requires game and settlement rules".into());
+        };
+        let spacing = number(field(settlement, "spacing"));
+        if spacing <= 0 {
+            return Err("Expedition scope requires game and settlement rules".into());
+        }
+        Ok(Some(ExpeditionRules {
+            spacing,
+            calendar: Calendar {
+                seed: crate::values::felt(field(game, "seed")).unwrap_or_default(),
+                start_main_at: number(field(game, "start_main_at")),
+                end_at: number(field(game, "end_at")),
+                scheduled_end_at: number(field(game, "scheduled_end_at")),
+                day_unit_seconds,
+            },
+        }))
+    }
+
+    pub fn season_day(&self, timestamp: i64) -> Result<Option<i64>, String> {
+        Ok(day_of(&self.calendar, timestamp)?.map(|day| day.index))
+    }
+
+    fn depth(&self, row: i64) -> i64 {
+        row.div_euclid(self.spacing) % 4
+    }
+
+    pub fn realm_site(&self, region_id: i64, timestamp: i64) -> Result<Option<(i64, i64)>, String> {
+        Ok(self.season_day(timestamp)?.map(|day| {
+            let half = self.spacing.div_euclid(2);
+            (
+                (region_id - 1) * self.spacing + half,
+                day * 4 * self.spacing + half,
+            )
+        }))
+    }
+
+    pub fn view_in_layer(&self, (col, row): (i64, i64), layer: i64) -> (i64, i64) {
+        (col, row + (layer - self.depth(row)) * self.spacing)
+    }
+}
+
+pub fn entity_home_namespace(entity: &Value) -> Result<i64, String> {
+    let value = crate::values::felt(entity).ok_or("Invalid home entity id")?;
+    let raw = value
+        .low_u64()
+        .filter(|raw| *raw > 0)
+        .ok_or("Invalid home entity id")?;
+    Ok(if raw < 0x1_0000_0000 {
+        raw as i64
+    } else {
+        (raw >> 32) as i64
+    })
+}
+
+pub trait ScopeReader {
+    fn read(&self, model: &str, keys: &[String]) -> Result<Vec<Fact>, String>;
+}
+
+fn valid_account(account: &str) -> Result<(), String> {
+    let felt = Felt::parse(account).ok_or("Invalid gameplay account")?;
+    if felt.is_zero() || !felt.is_address() {
+        return Err("Invalid gameplay account".into());
+    }
+    Ok(())
+}
+
+fn resolve_owners(
+    account: Option<&str>,
+    read: &dyn ScopeReader,
+) -> Result<BTreeSet<String>, String> {
+    let Some(account) = account else {
+        return Ok(BTreeSet::new());
+    };
+    let account_value = Value::String(account.to_string());
+    let mut owners = BTreeSet::from([scalar(&account_value)?]);
+    for entry in read.read("PlayerEntry", &[lookup::entry_of(&account_value)?])? {
+        owners.insert(scalar(field(&entry, "owner"))?);
+    }
+    Ok(owners)
+}
+
+pub fn derive_scope(
+    actor: Option<&str>,
+    timestamp: i64,
+    rules: Option<ExpeditionRules>,
+    read: &dyn ScopeReader,
+    visit: Option<&str>,
+) -> Result<Scope, String> {
+    for account in [actor, visit].into_iter().flatten() {
+        valid_account(account)?;
+    }
+    let mut scope = Scope {
+        actor: actor.map(str::to_string),
+        expedition: None,
+    };
+    let Some(rules) = rules else { return Ok(scope) };
+    let spacing = rules.spacing;
+    let position = |entity: &Value| -> Result<(Value, Value, Value), String> {
+        let positions = read.read("TileOccupancy", &[lookup::occupancy_of(entity)?])?;
+        if positions.len() != 1 {
+            return Err(format!(
+                "Expected one position for scope entity {}",
+                scalar(entity)?
+            ));
+        }
+        let row = &positions[0];
+        Ok((
+            field(row, "alt").clone(),
+            field(row, "col").clone(),
+            field(row, "row").clone(),
+        ))
+    };
+    let today = rules.season_day(timestamp)?.unwrap_or(-1);
+    let viewing_owners = resolve_owners(actor.or(visit), read)?;
+    let mut owners = viewing_owners.clone();
+    owners.extend(resolve_owners(visit, read)?);
+    let owner_keys: Vec<String> = owners
+        .iter()
+        .map(|owner| format!("Structure.owner:{owner}"))
+        .collect();
+    let homes: Vec<Fact> = read
+        .read("Structure", &owner_keys)?
+        .into_iter()
+        .filter(|home| number(&home["base"]["category"]) == TABLES.realm_category)
+        .collect();
+    let viewing_homes: Vec<&Fact> = homes
+        .iter()
+        .filter(|home| {
+            scalar(field(home, "owner")).is_ok_and(|owner| viewing_owners.contains(&owner))
+        })
+        .collect();
+    let viewing_realms: BTreeSet<String> = viewing_homes
+        .iter()
+        .map(|home| scalar(field(home, "entity_id")))
+        .collect::<Result<_, _>>()?;
+    let realms: BTreeSet<String> = homes
+        .iter()
+        .map(|home| scalar(field(home, "entity_id")))
+        .collect::<Result<_, _>>()?;
+    let realm_traits: BTreeSet<String> = homes
+        .iter()
+        .map(|home| scalar(&home["metadata"]["realm_id"]))
+        .collect::<Result<_, _>>()?;
+    let mut regions = BTreeSet::new();
+    for site in read.read("DeepSite", &[lookup::DEEP_SITES.to_string()])? {
+        let (alt, x, y) = position(field(&site, "entity_id"))?;
+        regions
+            .insert(region(&alt, &x, &y, spacing).ok_or("Deep site stands on an alternate tile")?);
+    }
+    let army_keys: Vec<String> = realms
+        .iter()
+        .map(|realm| format!("ExplorerTroops.owner:{realm}"))
+        .collect();
+    let mut armies = Vec::new();
+    for army in read.read("ExplorerTroops", &army_keys)? {
+        if crate::values::felt(&army["troops"]["count"]).is_none_or(|count| count.is_zero()) {
+            continue;
+        }
+        let days = read.read("ArmyDay", &[lookup::army_day(field(&army, "explorer_id"))?])?;
+        if days.len() != 1 {
+            return Err(format!(
+                "Missing army day for scope entity {}",
+                scalar(field(&army, "explorer_id"))?
+            ));
+        }
+        let day = number(field(&days[0], "day"));
+        if rules.season_day(timestamp)? == Some(day) {
+            armies.push(army);
+        }
+    }
+    if today >= 0 {
+        for home in &viewing_homes {
+            let namespace = entity_home_namespace(field(home, "entity_id"))?;
+            let Some(site) = rules.realm_site(namespace, timestamp)? else {
+                continue;
+            };
+            for layer in 0..=3 {
+                let (col, row) = rules.view_in_layer(site, layer);
+                regions.insert(format!(
+                    "{}:{}",
+                    col.div_euclid(spacing),
+                    row.div_euclid(spacing)
+                ));
+            }
+        }
+    }
+    for army in armies.iter().filter(|army| {
+        scalar(field(army, "owner")).is_ok_and(|owner| viewing_realms.contains(&owner))
+    }) {
+        let (alt, x, y) = position(field(army, "explorer_id"))?;
+        if let Some(key) = region(&alt, &x, &y, spacing) {
+            regions.insert(key);
+        }
+    }
+    let mut entities: BTreeSet<String> = realms.clone();
+    for army in &armies {
+        entities.insert(scalar(field(army, "explorer_id"))?);
+    }
+    let realm_aspect_keys: Vec<String> = realms
+        .iter()
+        .map(|realm| format!("HomeAspect.home:{realm}"))
+        .collect();
+    let memberships = read.read("HomeAspect", &realm_aspect_keys)?;
+    let aspect_keys: Vec<String> = memberships
+        .iter()
+        .map(|row| lookup::aspect_homes(field(row, "aspect")))
+        .collect::<Result<_, _>>()?;
+    for row in read.read("HomeAspect", &aspect_keys)? {
+        entities.insert(scalar(field(&row, "home"))?);
+    }
+    let member_homes: BTreeSet<String> = read
+        .read("HomeAspect", &lookup::every_aspects_homes())?
+        .iter()
+        .map(|row| scalar(field(row, "home")))
+        .collect::<Result<_, _>>()?;
+    let region_keys: Vec<String> = regions
+        .iter()
+        .map(|region| lookup::occupancy_in(region))
+        .collect();
+    for row in read.read("TileOccupancy", &region_keys)? {
+        if has_single_tile_position(field(&row, "entity_id"), field(&row, "category")) {
+            entities.insert(scalar(field(&row, "entity_id"))?);
+        }
+    }
+    let garrison_keys: Vec<String> = entities
+        .iter()
+        .map(|entity| format!("GarrisonSlot.site:{entity}"))
+        .collect();
+    for row in read.read("GarrisonSlot", &garrison_keys)? {
+        entities.insert(scalar(field(&row, "home"))?);
+    }
+    let army_entity_keys: Vec<String> = entities
+        .iter()
+        .map(|entity| format!("ExplorerTroops.entity:{entity}"))
+        .collect();
+    for row in read.read("ExplorerTroops", &army_entity_keys)? {
+        entities.insert(scalar(field(&row, "owner"))?);
+    }
+    let site_keys: Vec<String> = regions
+        .iter()
+        .map(|region| lookup::sites_in(region))
+        .collect();
+    for row in read.read("ExpeditionSite", &site_keys)? {
+        entities.insert(scalar(field(&row, "entity_id"))?);
+    }
+    scope.expedition = Some(Expedition {
+        day: today,
+        spacing,
+        owners,
+        realms,
+        entities,
+        realm_traits,
+        homes: member_homes,
+        regions,
+    });
+    Ok(scope)
+}

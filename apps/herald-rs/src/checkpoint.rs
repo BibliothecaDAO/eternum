@@ -4,8 +4,9 @@ use flate2::write::GzEncoder;
 use std::io::{Read, Write};
 use tokio_postgres::{Client, NoTls};
 
+#[derive(Clone)]
 pub struct CheckpointStore {
-    client: Client,
+    client: std::sync::Arc<Client>,
 }
 
 pub struct StoredCheckpoint {
@@ -53,7 +54,9 @@ impl CheckpointStore {
             )
             .await
             .map_err(|error| error.to_string())?;
-        Ok(CheckpointStore { client })
+        Ok(CheckpointStore {
+            client: std::sync::Arc::new(client),
+        })
     }
 
     pub async fn load(&self, chain: &str, world: &str) -> Result<Option<StoredCheckpoint>, String> {

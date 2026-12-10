@@ -48,6 +48,7 @@ pub struct RawEvent {
 
 pub struct Block {
     pub number: u64,
+    pub hashes: Vec<String>,
     pub transactions: Vec<Vec<RawEvent>>,
 }
 
@@ -144,6 +145,11 @@ impl Rpc {
             .collect();
         Ok(Block {
             number: header.block_number,
+            hashes: header
+                .transactions
+                .iter()
+                .map(|hash| Felt::parse(hash).map_or_else(|| hash.clone(), |felt| felt.hex()))
+                .collect(),
             transactions,
         })
     }

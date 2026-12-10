@@ -9,7 +9,7 @@ const REPLAY_EVENT_BUDGET: usize = 16_384;
 
 pub struct Rejected {
     pub block: u64,
-    pub transaction_index: usize,
+    pub transaction_hash: String,
     pub reason: String,
 }
 
@@ -18,9 +18,12 @@ pub enum ReplayError {
     Read(String),
 }
 
+type BlockReceipts = Vec<(String, Vec<Decoded>)>;
+
 pub struct Window {
     pub through_block: u64,
     pub decoded_events: usize,
+    receipts: Vec<(u64, BlockReceipts)>,
 }
 
 pub struct Ingestion<'a> {
@@ -29,14 +32,8 @@ pub struct Ingestion<'a> {
 }
 
 impl<'a> Ingestion<'a> {
-    pub async fn replay_window(
-        &self,
-        rpc: &Rpc,
-        fold: &mut Fold,
-        from: u64,
-        to: u64,
-    ) -> Result<Window, ReplayError> {
-        let mut blocks = Vec::new();
+    pub async fn read_window(&self, rpc: &Rpc, from: u64, to: u64) -> Result<Window, ReplayError> {
+        let mut receipts = Vec::new();
         let mut events = 0usize;
         let mut through = to;
         for number in from.max(self.registry.deployment_block)..=to {
@@ -44,62 +41,61 @@ impl<'a> Ingestion<'a> {
                 .read_block(number, self.registry.world)
                 .await
                 .map_err(ReplayError::Read)?;
-            events += block
-                .transactions
-                .iter()
-                .map(|transaction| transaction.len())
-                .sum::<usize>();
-            blocks.push(block);
+            events += block.transactions.iter().map(Vec::len).sum::<usize>();
+            receipts.push((
+                number,
+                self.decode_block(&block).map_err(ReplayError::Rejected)?,
+            ));
             through = number;
             if events >= REPLAY_EVENT_BUDGET {
                 break;
             }
         }
-        let decoded: Vec<Vec<Vec<Decoded>>> = blocks
-            .iter()
-            .map(|block| self.decode_block(block))
-            .collect::<Result<_, _>>()
-            .map_err(ReplayError::Rejected)?;
-        for (block, receipts) in blocks.iter().zip(decoded) {
-            for (transaction_index, receipt) in receipts.iter().enumerate() {
-                self.apply_receipt(fold, receipt).map_err(|reason| {
-                    ReplayError::Rejected(Rejected {
-                        block: block.number,
-                        transaction_index,
-                        reason,
-                    })
-                })?;
-            }
-        }
         Ok(Window {
             through_block: through,
             decoded_events: events,
+            receipts,
         })
     }
 
-    fn decode_block(&self, block: &Block) -> Result<Vec<Vec<Decoded>>, Rejected> {
+    pub fn apply_window(&self, fold: &mut Fold, window: &Window) -> Result<(), Rejected> {
+        for (block, receipts) in &window.receipts {
+            for (transaction_hash, receipt) in receipts {
+                self.apply_receipt(fold, receipt)
+                    .map_err(|reason| Rejected {
+                        block: *block,
+                        transaction_hash: transaction_hash.clone(),
+                        reason,
+                    })?;
+            }
+        }
+        Ok(())
+    }
+
+    fn decode_block(&self, block: &Block) -> Result<BlockReceipts, Rejected> {
         let decoder = Decoder {
             registry: self.registry,
         };
-        let mut receipts = Vec::with_capacity(block.transactions.len());
-        for (index, transaction) in block.transactions.iter().enumerate() {
-            let mut decoded = Vec::with_capacity(transaction.len());
-            for event in transaction {
-                let value = decoder
-                    .decode(&event.keys, &event.data, self.registry.world)
+        block
+            .transactions
+            .iter()
+            .zip(&block.hashes)
+            .map(|(transaction, hash)| {
+                let decoded = transaction
+                    .iter()
+                    .map(|event| decoder.decode(&event.keys, &event.data, self.registry.world))
+                    .collect::<Result<Vec<_>, _>>()
                     .map_err(|reason| Rejected {
                         block: block.number,
-                        transaction_index: index,
+                        transaction_hash: hash.clone(),
                         reason,
                     })?;
-                decoded.push(value);
-            }
-            receipts.push(decoded);
-        }
-        Ok(receipts)
+                Ok((hash.clone(), decoded))
+            })
+            .collect()
     }
 
-    pub fn apply_receipt(&self, fold: &mut Fold, decoded: &[Decoded]) -> Result<(), String> {
+    fn apply_receipt(&self, fold: &mut Fold, decoded: &[Decoded]) -> Result<(), String> {
         for event in decoded {
             fold.apply(self.registry, event)?;
         }

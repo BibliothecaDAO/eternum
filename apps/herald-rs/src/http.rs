@@ -1,0 +1,341 @@
+use axum::body::Body;
+use axum::extract::{Request, State};
+use axum::http::{Method, StatusCode, header};
+use axum::response::Response;
+use serde_json::{Value, json};
+use std::collections::HashMap;
+use std::sync::{Arc, LazyLock};
+
+use crate::felt::Felt;
+use crate::live::Shared;
+use crate::roster::build_aspect_roster;
+use crate::scope::TABLES;
+use crate::world::Refusal;
+
+const LIMITS_TS: &str = include_str!("../../herald/src/http-limits.ts");
+
+struct Limits {
+    roster_default: i64,
+    roster_limit: i64,
+}
+
+static LIMITS: LazyLock<Limits> = LazyLock::new(|| {
+    let constant = |name: &str| -> i64 {
+        LIMITS_TS
+            .split(&format!("export const {name} = "))
+            .nth(1)
+            .and_then(|rest| rest.split(';').next())
+            .and_then(|value| value.trim().replace('_', "").parse().ok())
+            .unwrap_or_else(|| panic!("http-limits.ts defines no {name}"))
+    };
+    Limits {
+        roster_default: constant("ROSTER_PAGE_DEFAULT"),
+        roster_limit: constant("ROSTER_PAGE_LIMIT"),
+    }
+});
+
+enum Route {
+    Manifest,
+    Health,
+    Site(String, String),
+    Leaderboard(String),
+    Roster(String, String),
+    GiftSeals(String),
+    Snapshot(String),
+    Later,
+}
+
+fn digits(segment: &str) -> Option<String> {
+    (!segment.is_empty() && segment.bytes().all(|byte| byte.is_ascii_digit()))
+        .then(|| segment.to_string())
+}
+
+fn match_route(path: &str) -> Option<Route> {
+    match path {
+        "/manifest" => return Some(Route::Manifest),
+        "/health" => return Some(Route::Health),
+        "/games/updates" | "/games" | "/history/story-events" => return Some(Route::Later),
+        _ => {}
+    }
+    let segments: Vec<&str> = path.strip_prefix("/games/")?.split('/').collect();
+    let game = digits(segments[0])?;
+    match segments[1..] {
+        ["days", day, "ranks"] => digits(day).map(|_| Route::Later),
+        ["sites", site] => digits(site).map(|site| Route::Site(game, site)),
+        ["leaderboard"] => Some(Route::Leaderboard(game)),
+        ["stats"] | ["history"] => Some(Route::Later),
+        ["aspects", aspect, "members"] => digits(aspect).map(|aspect| Route::Roster(game, aspect)),
+        ["gift-seals"] => Some(Route::GiftSeals(game)),
+        ["review", "snapshot"] => Some(Route::Later),
+        ["snapshot"] => Some(Route::Snapshot(game)),
+        _ => None,
+    }
+}
+
+fn public_headers(builder: axum::http::response::Builder) -> axum::http::response::Builder {
+    builder
+        .header("access-control-allow-methods", "GET, OPTIONS")
+        .header("access-control-allow-origin", "*")
+        .header(header::CACHE_CONTROL, "no-store")
+}
+
+fn body(status: u16, text: String, confirmed: Option<u64>) -> Response {
+    let mut builder = public_headers(Response::builder().status(status))
+        .header(header::CONTENT_TYPE, "application/json;charset=utf-8");
+    if let Some(block) = confirmed {
+        builder = builder.header("x-confirmed-block", block.to_string());
+    }
+    builder.body(Body::from(text)).expect("response")
+}
+
+fn answer_json(status: u16, value: Value) -> Response {
+    body(status, value.to_string(), None)
+}
+
+fn error(status: u16, message: impl Into<String>) -> Response {
+    answer_json(status, json!({ "error": message.into() }))
+}
+
+fn refusal(refused: Refusal) -> Response {
+    let Refusal::Status(status, value) = refused;
+    answer_json(status, value)
+}
+
+fn js_number(raw: &str) -> Option<f64> {
+    let text = raw.trim();
+    if text.is_empty() {
+        return Some(0.0);
+    }
+    if let Some(hex) = text.strip_prefix("0x").or_else(|| text.strip_prefix("0X")) {
+        return u64::from_str_radix(hex, 16).ok().map(|value| value as f64);
+    }
+    if text
+        .chars()
+        .any(|c| c.is_ascii_alphabetic() && c != 'e' && c != 'E')
+    {
+        return None;
+    }
+    text.parse().ok()
+}
+
+fn page_value(
+    query: &HashMap<String, String>,
+    name: &str,
+    fallback: i64,
+    limit: i64,
+) -> Option<i64> {
+    let Some(raw) = query.get(name) else {
+        return Some(fallback);
+    };
+    let value = js_number(raw)?;
+    let (minimum, maximum) = if name == "limit" {
+        (1.0, limit as f64)
+    } else {
+        (0.0, 9_007_199_254_740_991.0)
+    };
+    (value.fract() == 0.0 && value >= minimum && value <= maximum).then_some(value as i64)
+}
+
+fn positive_address(raw: Option<&String>) -> Result<Option<Felt>, ()> {
+    let Some(raw) = raw.filter(|raw| !raw.is_empty()) else {
+        return Ok(None);
+    };
+    match Felt::parse(raw.trim()) {
+        Some(value) if !value.is_zero() => Ok(Some(value)),
+        _ => Err(()),
+    }
+}
+
+fn scope_address(raw: Option<&String>) -> Result<Option<String>, ()> {
+    let Some(raw) = raw else { return Ok(None) };
+    let hex = raw
+        .strip_prefix("0x")
+        .or_else(|| raw.strip_prefix("0X"))
+        .ok_or(())?;
+    if hex.is_empty() || hex.len() > 64 || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err(());
+    }
+    let address = Felt::parse(raw).ok_or(())?;
+    if address.is_zero() || !address.is_address() {
+        return Err(());
+    }
+    Ok(Some(address.hex()))
+}
+
+fn game_number(game: &str) -> Option<u32> {
+    game.trim_start_matches('0')
+        .parse()
+        .ok()
+        .or(game.bytes().all(|byte| byte == b'0').then_some(0))
+}
+
+fn parse_query(request: &Request) -> (HashMap<String, String>, Vec<(String, String)>) {
+    let pairs: Vec<(String, String)> = request
+        .uri()
+        .query()
+        .map(|query| {
+            form_urlencoded::parse(query.as_bytes())
+                .into_owned()
+                .collect()
+        })
+        .unwrap_or_default();
+    let mut first = HashMap::new();
+    for (name, value) in &pairs {
+        first.entry(name.clone()).or_insert_with(|| value.clone());
+    }
+    (first, pairs)
+}
+
+pub async fn answer(State(shared): State<Arc<Shared>>, request: Request) -> Response {
+    let (query, _) = parse_query(&request);
+    if scope_address(query.get("actor")).is_err() {
+        return public_headers(Response::builder().status(400))
+            .header(header::CONTENT_TYPE, "text/plain;charset=utf-8")
+            .body(Body::from("Invalid gameplay account"))
+            .expect("response");
+    }
+    if request.method() == Method::OPTIONS {
+        return public_headers(Response::builder().status(StatusCode::NO_CONTENT))
+            .body(Body::empty())
+            .expect("response");
+    }
+    let route = if request.method() == Method::GET {
+        match_route(request.uri().path())
+    } else {
+        None
+    };
+    let Some(route) = route else {
+        return error(404, "not_found");
+    };
+    let shared = shared.clone();
+    tokio::task::spawn_blocking(move || route_answer(&shared, route, &query))
+        .await
+        .unwrap_or_else(|failure| error(500, failure.to_string()))
+}
+
+fn route_answer(shared: &Shared, route: Route, query: &HashMap<String, String>) -> Response {
+    match route {
+        Route::Manifest => body(200, shared.manifest.clone(), None),
+        Route::Health => health(shared),
+        Route::Site(game, site) => {
+            let world = shared.world.read();
+            match game_number(&game)
+                .and_then(|game| world.expedition_site(&shared.registry, game, &site))
+            {
+                Some(row) => body(200, row, None),
+                None => error(404, "unknown_site"),
+            }
+        }
+        Route::Leaderboard(game) => {
+            let world = shared.world.read();
+            let season_one = game_number(&game)
+                .is_some_and(|game| world.game_row_count(&shared.registry, "RaceRules", game) > 0);
+            if season_one {
+                error(404, "season_one_ranks_aspects")
+            } else {
+                error(501, "not_built")
+            }
+        }
+        Route::Roster(game, aspect) => roster(shared, &game, &aspect, query),
+        Route::GiftSeals(game) => gift_seals(shared, &game, query),
+        Route::Snapshot(game) => snapshot(shared, &game, query),
+        Route::Later => error(501, "not_built"),
+    }
+}
+
+fn health(shared: &Shared) -> Response {
+    let world = shared.world.read();
+    let mut answer = serde_json::Map::new();
+    if let Some(halt) = &world.halted {
+        answer.insert("ingestion_failure".into(), json!({ "block": halt.block, "transactionHash": halt.transaction_hash, "error": halt.error }));
+    }
+    answer.insert("confirmed_block".into(), json!(world.confirmed_block));
+    answer.insert("decoded_models".into(), json!(shared.registry.models.len()));
+    answer.insert("service".into(), json!("herald"));
+    answer.insert("success".into(), json!(world.halted.is_none()));
+    answer.insert("undecodable_events".into(), json!(world.undecodable_events));
+    answer.insert("node".into(), crate::node::read_node_health());
+    answer_json(
+        if world.halted.is_some() { 503 } else { 200 },
+        Value::Object(answer),
+    )
+}
+
+fn roster(shared: &Shared, game: &str, aspect: &str, query: &HashMap<String, String>) -> Response {
+    let Some(aspect) = aspect
+        .parse::<i64>()
+        .ok()
+        .filter(|aspect| TABLES.aspects.contains(aspect))
+    else {
+        return error(400, "unknown_aspect");
+    };
+    let limits = &*LIMITS;
+    let (Some(limit), Some(offset)) = (
+        page_value(query, "limit", limits.roster_default, limits.roster_limit),
+        page_value(query, "offset", 0, limits.roster_limit),
+    ) else {
+        return error(400, "invalid_roster_page");
+    };
+    let Some(game) = game_number(game) else {
+        return error(404, "no_aspect_race");
+    };
+    let world = shared.world.read();
+    let members = match build_aspect_roster(&world.fold, &shared.registry, game, aspect) {
+        Ok(Some(members)) => members,
+        Ok(None) => return error(404, "no_aspect_race"),
+        Err(message) => return error(503, message),
+    };
+    let start = (offset as usize).min(members.len());
+    let end = start.saturating_add(limit as usize).min(members.len());
+    let answer = json!({
+        "game_id": game.to_string(),
+        "aspect": aspect,
+        "total": members.len(),
+        "limit": limit,
+        "offset": offset,
+        "members": &members[start..end],
+    });
+    body(200, answer.to_string(), Some(world.confirmed_block))
+}
+
+fn gift_seals(shared: &Shared, game: &str, query: &HashMap<String, String>) -> Response {
+    let Ok(buyer) = positive_address(query.get("buyer")) else {
+        return error(400, "invalid_buyer");
+    };
+    let world = shared.world.read();
+    let Some(game) = game_number(game) else {
+        return error(400, "invalid_game");
+    };
+    body(
+        200,
+        world.gift_seals(&shared.registry, game, buyer).to_string(),
+        Some(world.confirmed_block),
+    )
+}
+
+fn snapshot(shared: &Shared, game: &str, query: &HashMap<String, String>) -> Response {
+    let models: Vec<String> = query
+        .get("models")
+        .map(|models| {
+            models
+                .split(',')
+                .map(str::trim)
+                .filter(|model| !model.is_empty())
+                .map(str::to_string)
+                .collect()
+        })
+        .unwrap_or_default();
+    let actor = query
+        .get("actor")
+        .filter(|actor| !actor.is_empty())
+        .map(String::as_str);
+    let owner = query.get("owner").map(String::as_str);
+    let Some(game) = game_number(game) else {
+        return error(400, "invalid_game");
+    };
+    let world = shared.world.read();
+    match world.snapshot(&shared.registry, game, &models, actor, owner) {
+        Ok(text) => body(200, text, None),
+        Err(refused) => refusal(refused),
+    }
+}

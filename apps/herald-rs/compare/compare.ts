@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { readRecording, startFakeMadara } from "./fake-madara";
+import { compareRoutes, readFacts, routePaths, type RouteResult } from "./routes";
 
 const root = resolve(import.meta.dir, "../../..");
 const data = process.env.HERALD_RS_DATA!;
@@ -11,6 +12,8 @@ const binary = join(root, "apps/herald-rs/target/release/herald-rs");
 const manifestPath = join(data, "native-world.json");
 const CHECKPOINT_BLOCK = 722_442;
 const WAIT_MS = 20 * 60_000;
+const LIVE_BLOCKS = 600;
+const LIVE_STEPS = [1, 2, 3, 10, 50, 150, 300, LIVE_BLOCKS];
 
 type Herald = "ts" | "rs";
 interface Checkpoint {
@@ -96,6 +99,27 @@ function peakRssMiB(pid: number): number | undefined {
   }
 }
 
+function startHerald(herald: Herald, phase: string, env: Record<string, string>, databaseUrl: string) {
+  const log = join(out, `${herald}-${phase}.log`);
+  const args = herald === "ts" ? ["bun", "run", "src/server.ts"] : [binary];
+  const child = Bun.spawn(args, {
+    cwd: herald === "ts" ? join(root, "apps/herald") : root,
+    env: { ...process.env, ...env, DATABASE_URL: databaseUrl, PORT: env[`PORT_${herald}`]! },
+    stdout: Bun.file(log),
+    stderr: Bun.file(`${log}.err`),
+  });
+  let peak: number | undefined;
+  return {
+    child,
+    log,
+    peak: () => (peak = peakRssMiB(child.pid) ?? peak),
+    stop: async (signal: "SIGKILL" | "SIGTERM") => {
+      child.kill(signal);
+      await child.exited;
+    },
+  };
+}
+
 async function runHerald(
   herald: Herald,
   phase: string,
@@ -103,30 +127,91 @@ async function runHerald(
   databaseUrl: string,
   target: number,
 ) {
-  const log = join(out, `${herald}-${phase}.log`);
-  const args = herald === "ts" ? ["bun", "run", "src/server.ts"] : [binary];
   const started = performance.now();
-  const child = Bun.spawn(args, {
-    cwd: herald === "ts" ? join(root, "apps/herald") : root,
-    env: { ...process.env, ...env, DATABASE_URL: databaseUrl },
-    stdout: Bun.file(log),
-    stderr: Bun.file(`${log}.err`),
-  });
-  let peak: number | undefined;
+  const running = startHerald(herald, phase, env, databaseUrl);
   try {
     while (performance.now() - started < WAIT_MS) {
-      peak = peakRssMiB(child.pid) ?? peak;
+      running.peak();
       const saved = await savedCheckpoint(databaseUrl).catch(() => undefined);
       if (saved?.block === target)
-        return { ms: Math.round(performance.now() - started), peakRssMiB: peak, payload: saved.payload };
-      if (child.exitCode !== null && saved?.block !== target)
-        throw new Error(`${herald} exited ${child.exitCode} before block ${target}; see ${log}.err`);
+        return { ms: Math.round(performance.now() - started), peakRssMiB: running.peak(), payload: saved.payload };
+      if (running.child.exitCode !== null)
+        throw new Error(`${herald} exited ${running.child.exitCode} before block ${target}; see ${running.log}.err`);
       await Bun.sleep(250);
     }
     throw new Error(`${herald} did not reach block ${target} in ${WAIT_MS} ms`);
   } finally {
-    child.kill("SIGKILL");
-    await child.exited;
+    await running.stop("SIGKILL");
+  }
+}
+
+async function confirmedBlock(base: string): Promise<number | undefined> {
+  try {
+    const health = (await (await fetch(`${base}/health`)).json()) as { confirmed_block?: number };
+    return health.confirmed_block;
+  } catch {
+    return undefined;
+  }
+}
+
+async function untilConfirmed(
+  running: Record<Herald, ReturnType<typeof startHerald>>,
+  bases: Record<Herald, string>,
+  head: number,
+) {
+  const started = performance.now();
+  const reached: Partial<Record<Herald, number>> = {};
+  while (performance.now() - started < WAIT_MS) {
+    for (const herald of ["ts", "rs"] as const) {
+      running[herald].peak();
+      if (running[herald].child.exitCode !== null)
+        throw new Error(
+          `${herald} exited ${running[herald].child.exitCode} at head ${head}; see ${running[herald].log}.err`,
+        );
+      if (reached[herald] === undefined && (await confirmedBlock(bases[herald])) === head)
+        reached[herald] = Math.round(performance.now() - started);
+    }
+    if (reached.ts !== undefined && reached.rs !== undefined) return reached as Record<Herald, number>;
+    await Bun.sleep(50);
+  }
+  throw new Error(`Heralds did not confirm head ${head} in ${WAIT_MS} ms`);
+}
+
+async function livePhase(
+  start: number,
+  last: number,
+  facts: ReturnType<typeof readFacts>,
+  urls: Record<Herald, string>,
+  env: Record<string, string>,
+  fake: ReturnType<typeof startFakeMadara>,
+) {
+  fake.setHead(start);
+  const bases = { ts: `http://127.0.0.1:${env.PORT_ts}`, rs: `http://127.0.0.1:${env.PORT_rs}` };
+  const running = { ts: startHerald("ts", "live", env, urls.ts), rs: startHerald("rs", "live", env, urls.rs) };
+  const routes: RouteResult[] = [];
+  const confirmations: { head: number; ts: number; rs: number }[] = [];
+  try {
+    const ready = await untilConfirmed(running, bases, start);
+    for (const step of [0, ...LIVE_STEPS]) {
+      const head = Math.min(start + step, last);
+      if (step > 0) {
+        fake.setHead(head);
+        confirmations.push({ head, ...(await untilConfirmed(running, bases, head)) });
+      }
+      routes.push(await compareRoutes(head, routePaths(facts, head === last), bases));
+    }
+    const peak = { ts: running.ts.peak(), rs: running.rs.peak() };
+    await Promise.all([running.ts.stop("SIGTERM"), running.rs.stop("SIGTERM")]);
+    const saved = { ts: await savedCheckpoint(urls.ts), rs: await savedCheckpoint(urls.rs) };
+    const parse = (payload: Buffer) => JSON.parse(gunzipSync(payload).toString("utf8")) as Checkpoint;
+    const shutdown = compareCheckpoints(parse(saved.ts!.payload), parse(saved.rs!.payload));
+    if (saved.ts!.block !== last || saved.rs!.block !== last)
+      shutdown.differences.push(
+        `shutdown checkpoint blocks ts ${saved.ts!.block} rs ${saved.rs!.block}, expected ${last}`,
+      );
+    return { ready, confirmations, routes, peak, shutdown };
+  } finally {
+    await Promise.all([running.ts.stop("SIGKILL"), running.rs.stop("SIGKILL")]);
   }
 }
 
@@ -205,20 +290,26 @@ async function main() {
     const urls = { ts: postgres.url("herald_ts"), rs: postgres.url("herald_rs") };
     await seed(urls.ts, chain, world);
     await seed(urls.rs, chain, world);
+    const port = 20_000 + Math.floor(Math.random() * 20_000);
     const env = {
       HERALD_RPC_URL: fake.url,
       HERALD_PUBLIC_RPC_URL: fake.url,
       NATIVE_WORLD_MANIFEST: manifestPath,
-      PORT: String(20_000 + Math.floor(Math.random() * 20_000)),
+      PORT_ts: String(port),
+      PORT_rs: String(port + 1),
     };
+    const liveStart = last - LIVE_BLOCKS;
     const results = [
       await phase("restore", CHECKPOINT_BLOCK + 1, urls, env, fake),
-      await phase("replay", last, urls, env, fake),
+      await phase("replay", liveStart, urls, env, fake),
     ];
+    const replayed = JSON.parse(gunzipSync((await savedCheckpoint(urls.ts))!.payload).toString("utf8"));
+    const live = await livePhase(liveStart, last, readFacts(root, replayed), urls, env, fake);
     const report = {
       checkpointBlock: CHECKPOINT_BLOCK,
-      replayedBlocks: last - CHECKPOINT_BLOCK,
+      replayedBlocks: liveStart - CHECKPOINT_BLOCK,
       results,
+      live,
       rpc: fake.requests(),
     };
     writeFileSync(join(out, "fold.json"), JSON.stringify(report, null, 2) + "\n");
@@ -227,8 +318,22 @@ async function main() {
         `${result.phase} block ${result.target}: ${result.models} models, ${result.rows} rows, ${result.mismatches} mismatches; ` +
           `ts ${result.ts.reachedMs} ms ${result.ts.peakRssMiB} MiB, rs ${result.rs.reachedMs} ms ${result.rs.peakRssMiB} MiB`,
       );
-    for (const example of results.flatMap((result) => result.examples)) console.log(example);
-    if (results.some((result) => result.mismatches > 0)) process.exit(1);
+    const routeMismatches = live.routes.flatMap((route) => route.mismatches);
+    const paths = live.routes.reduce((sum, route) => sum + route.paths, 0);
+    const sweep = live.routes.at(-1)!;
+    console.log(
+      `live ${live.routes.length} heads ${liveStart}-${last}: ${paths} route reads, ${routeMismatches.length} mismatches; ` +
+        `full sweep at ${sweep.head} (${sweep.paths} paths) ts ${sweep.ms.ts} ms rs ${sweep.ms.rs} ms; ` +
+        `shutdown checkpoint ${live.shutdown.rows} rows ${live.shutdown.differences.length} mismatches; ` +
+        `peak ts ${live.peak.ts} MiB rs ${live.peak.rs} MiB`,
+    );
+    const examples = [
+      ...results.flatMap((result) => result.examples),
+      ...routeMismatches,
+      ...live.shutdown.differences,
+    ];
+    for (const example of examples.slice(0, 40)) console.log(example);
+    if (examples.length > 0) process.exit(1);
   } finally {
     postgres.stop();
     fake.stop();

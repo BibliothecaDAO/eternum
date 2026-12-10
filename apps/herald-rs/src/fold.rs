@@ -7,6 +7,7 @@ use std::sync::Arc;
 use crate::decode::{Decoded, Fields, scalar_field, write_fields};
 use crate::felt::Felt;
 use crate::schema::{Registry, Scope};
+use crate::scope::{self, ExpeditionRules};
 use crate::troops::normalize_archived_troops;
 
 pub struct Row {
@@ -96,9 +97,18 @@ pub struct ModelTable {
     pub order: BTreeSet<(u32, Arc<str>)>,
 }
 
+struct ScopeIndex {
+    spacing: Option<i64>,
+    entries: HashMap<(usize, String), BTreeSet<Arc<str>>>,
+}
+
 pub struct Fold {
     pub tables: Vec<ModelTable>,
     pub invariant_violations: u64,
+    names: Vec<String>,
+    index_models: Vec<bool>,
+    rule_models: [usize; 3],
+    indexes: HashMap<u32, ScopeIndex>,
 }
 
 #[derive(Deserialize)]
@@ -153,6 +163,19 @@ impl Fold {
                 })
                 .collect(),
             invariant_violations: 0,
+            names: registry
+                .models
+                .iter()
+                .map(|model| model.name.clone())
+                .collect(),
+            index_models: registry
+                .models
+                .iter()
+                .map(|model| scope::is_index_model(&model.name))
+                .collect(),
+            rule_models: ["SliceRules", "GameRegistry", "SettlementRules"]
+                .map(|name| registry.model(name).expect("rule model in schema")),
+            indexes: HashMap::new(),
         }
     }
 
@@ -211,7 +234,135 @@ impl Fold {
                 fold.insert(index, stored);
             }
         }
+        let owners: BTreeSet<u32> = fold
+            .tables
+            .iter()
+            .flat_map(|table| table.order.iter().map(|(game, _)| *game))
+            .collect();
+        for owner in owners {
+            fold.rebuild_index(owner)?;
+        }
         Ok(fold)
+    }
+
+    pub fn expedition_rules(&self, game: u32) -> Result<Option<ExpeditionRules>, String> {
+        let [slice, registry, settlement] = self
+            .rule_models
+            .map(|model| self.game_rows(model, game).next().map(|row| row.value()));
+        ExpeditionRules::read(slice.as_ref(), registry.as_ref(), settlement.as_ref())
+    }
+
+    fn rebuild_index(&mut self, owner: u32) -> Result<(), String> {
+        let spacing = if owner == 0 {
+            None
+        } else {
+            self.expedition_rules(owner)?.map(|rules| rules.spacing)
+        };
+        let mut index = ScopeIndex {
+            spacing,
+            entries: HashMap::new(),
+        };
+        for (model, table) in self.tables.iter().enumerate() {
+            if !self.index_models[model] {
+                continue;
+            }
+            for (_, key) in table
+                .order
+                .range((owner, Arc::from(""))..)
+                .take_while(|(game, _)| *game == owner)
+            {
+                let row = &table.rows[key];
+                for index_key in scope::index_keys(&self.names[model], &row.value(), spacing)? {
+                    index
+                        .entries
+                        .entry((model, index_key))
+                        .or_default()
+                        .insert(row.key.clone());
+                }
+            }
+        }
+        self.indexes.insert(owner, index);
+        Ok(())
+    }
+
+    fn index_row(&mut self, model: usize, row: &Row, add: bool) -> Result<(), String> {
+        if !self.index_models[model] {
+            return Ok(());
+        }
+        let Some(index) = self.indexes.get_mut(&row.game) else {
+            return Ok(());
+        };
+        for index_key in scope::index_keys(&self.names[model], &row.value(), index.spacing)? {
+            if add {
+                index
+                    .entries
+                    .entry((model, index_key))
+                    .or_default()
+                    .insert(row.key.clone());
+            } else if let Some(entities) = index.entries.get_mut(&(model, index_key)) {
+                entities.remove(&row.key);
+            }
+        }
+        Ok(())
+    }
+
+    fn put(&mut self, model: usize, row: Arc<Row>) -> Result<(), String> {
+        if let Some(previous) = self.current(model, &row.key).cloned() {
+            self.index_row(model, &previous, false)?;
+        } else {
+            self.indexes.entry(row.game).or_insert_with(|| ScopeIndex {
+                spacing: None,
+                entries: HashMap::new(),
+            });
+        }
+        self.index_row(model, &row, true)?;
+        let game = row.game;
+        self.insert(model, row);
+        self.refresh_rules(model, game)
+    }
+
+    fn take(&mut self, model: usize, entity: &str) -> Result<(), String> {
+        let Some(previous) = self.current(model, entity).cloned() else {
+            return Ok(());
+        };
+        self.index_row(model, &previous, false)?;
+        self.remove(model, entity);
+        self.refresh_rules(model, previous.game)
+    }
+
+    fn refresh_rules(&mut self, model: usize, game: u32) -> Result<(), String> {
+        if game == 0 || !self.rule_models.contains(&model) {
+            return Ok(());
+        }
+        let spacing = self
+            .expedition_rules(game)
+            .ok()
+            .flatten()
+            .map(|rules| rules.spacing);
+        if self
+            .indexes
+            .get(&game)
+            .is_some_and(|index| index.spacing == spacing)
+        {
+            return Ok(());
+        }
+        self.rebuild_index(game)
+    }
+
+    pub fn scope_rows(&self, model: usize, game: u32, keys: &[String]) -> Vec<&Arc<Row>> {
+        let Some(index) = self.indexes.get(&game) else {
+            return Vec::new();
+        };
+        let mut entities: BTreeSet<&Arc<str>> = BTreeSet::new();
+        for key in keys {
+            if let Some(found) = index.entries.get(&(model, key.clone())) {
+                entities.extend(found.iter());
+            }
+        }
+        entities
+            .into_iter()
+            .filter_map(|entity| self.tables[model].rows.get(entity))
+            .collect()
     }
 
     fn insert(&mut self, model: usize, row: Arc<Row>) {
@@ -264,14 +415,14 @@ impl Fold {
                 entity, key, value, ..
             } => {
                 let game = game_of(registry, model, key)?;
-                self.insert(
+                self.put(
                     model,
                     Arc::new(Row::new(Arc::from(entity.as_str()), game, key, value)),
-                );
+                )?;
             }
             Decoded::Delete { entity, key, .. } => {
                 game_of(registry, model, key)?;
-                self.remove(model, entity);
+                self.take(model, entity)?;
             }
             Decoded::Member {
                 entity,
@@ -294,7 +445,7 @@ impl Fold {
                     );
                     return Ok(());
                 };
-                self.insert(model, Arc::new(existing.with_member(member, value)));
+                self.put(model, Arc::new(existing.with_member(member, value)))?;
             }
             Decoded::Event => {}
         }
