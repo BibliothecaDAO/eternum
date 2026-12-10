@@ -3,7 +3,12 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const device = vi.hoisted(() => ({ state: "off" as "off" | "on" | "install" | "blocked", toggle: vi.fn() }));
-const account = vi.hoisted(() => ({ save: vi.fn(), install: vi.fn(), choices: {} as Record<string, boolean> }));
+const account = vi.hoisted(() => ({
+  save: vi.fn(),
+  install: vi.fn(),
+  choices: {} as Record<string, boolean>,
+  read: "ready" as "ready" | "error",
+}));
 vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
   useIdentitySession: () => ({ status: "signed-in", session: { user: { realmsId: "0x7" } } }),
@@ -12,8 +17,8 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
 }));
 vi.mock("@/hooks/use-notification-preferences", () => ({
   useNotificationPreferences: () => ({
-    status: "ready",
-    saved: { choices: account.choices, revision: 1, owner: "0x7" },
+    status: account.read,
+    saved: account.read === "ready" ? { choices: account.choices, revision: 1, owner: "0x7" } : null,
     save: account.save,
   }),
 }));
@@ -40,6 +45,7 @@ beforeEach(() => {
   account.save.mockClear();
   account.install.mockClear();
   account.choices = {};
+  account.read = "ready";
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -159,6 +165,12 @@ it("turns the attack alerts on for an account that had all of them off, and leav
     "direct-message": false,
     mention: false,
   });
+});
+
+it("waits to ask until the account's choices are read, so its yes can turn them on", async () => {
+  account.read = "error";
+  expect(await open()).toBeNull();
+  expect([...service.seen]).toEqual([]);
 });
 
 it("tells an iPhone's browser to install first, and its button installs", async () => {

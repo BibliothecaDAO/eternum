@@ -14,9 +14,9 @@ const ASKED_KINDS = {
 } satisfies Record<AlertsPrompt, NotificationKind[]>;
 
 const useAlertsAsk = (prompt: AlertsPrompt): AlertsAsk => {
-  const { owner, device, turnOn } = useAlertSettings();
+  const { owner, ready, device, turnOn } = useAlertSettings();
   const { install } = useInstall();
-  if (!owner) return null;
+  if (!owner || !ready) return null;
   const turnOnAsked = () => turnOn(ASKED_KINDS[prompt]);
   if (device.state === "install")
     return {
