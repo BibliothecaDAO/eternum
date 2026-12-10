@@ -10,8 +10,8 @@ const READ_CONCURRENCY: usize = 8;
 const FINALITIES: [&str; 3] = ["PRE_CONFIRMED", "ACCEPTED_ON_L2", "ACCEPTED_ON_L1"];
 
 pub struct Rejection {
-    status_class: String,
-    reason: String,
+    pub status_class: String,
+    pub reason: String,
 }
 
 pub struct Receipt {
@@ -32,10 +32,18 @@ pub struct Outcome {
 }
 
 #[derive(Deserialize)]
-struct Transaction {
-    transaction_hash: Option<String>,
-    sender_address: Option<String>,
-    calldata: Option<Vec<String>>,
+pub struct Transaction {
+    pub transaction_hash: Option<String>,
+    pub sender_address: Option<String>,
+    pub contract_address: Option<String>,
+    pub calldata: Option<Vec<String>>,
+}
+
+impl Transaction {
+    pub fn sender(&self) -> Option<String> {
+        let address = self.sender_address.as_ref().or(self.contract_address.as_ref())?;
+        Some(Felt::parse(address).map_or_else(|| address.clone(), |felt| felt.hex()))
+    }
 }
 
 #[derive(Deserialize)]
@@ -43,6 +51,12 @@ struct TransactionStatus {
     finality_status: String,
     execution_status: Option<String>,
     failure_reason: Option<String>,
+}
+
+impl BlockOutline {
+    pub fn hashes(&self) -> impl Iterator<Item = &str> {
+        self.receipts.iter().map(|receipt| receipt.hash.as_str())
+    }
 }
 
 pub fn outline(block: &Block) -> Result<BlockOutline, (String, String)> {
@@ -118,7 +132,7 @@ async fn read_outcome(rpc: &Rpc, world: Felt, block: &BlockOutline, receipt: &Re
     Ok(Outcome { scopes, message })
 }
 
-fn transaction_scopes(world: Felt, transaction: &Transaction) -> Result<Vec<(u32, String)>, String> {
+pub fn transaction_scopes(world: Felt, transaction: &Transaction) -> Result<Vec<(u32, String)>, String> {
     let (Some(calldata), Some(sender)) = (&transaction.calldata, &transaction.sender_address) else {
         return Ok(Vec::new());
     };
@@ -175,7 +189,7 @@ fn bounded_length(value: &Felt, limit: usize) -> Result<usize, String> {
         .ok_or_else(|| "Malformed account calldata".into())
 }
 
-fn gameplay_rejection(events: &[RawEvent], hash: &str) -> Result<Option<Rejection>, String> {
+pub fn gameplay_rejection(events: &[RawEvent], hash: &str) -> Result<Option<Rejection>, String> {
     let selector = Felt::parse(&TABLES.gameplay_rejected_selector).ok_or("Invalid rejection selector")?;
     let transaction = Felt::parse(hash).ok_or("Invalid transaction hash")?;
     let found: Vec<&RawEvent> = events

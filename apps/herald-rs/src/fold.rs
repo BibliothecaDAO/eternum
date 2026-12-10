@@ -97,6 +97,7 @@ impl Row {
 
 type Table = OrdMap<Arc<str>, Arc<Row>>;
 
+#[derive(Clone)]
 pub struct Change {
     pub game: Option<u32>,
     pub model: Arc<str>,
@@ -316,6 +317,13 @@ impl Fold {
         let game = row.game;
         self.insert(model, row);
         self.refresh_rules(model, game)
+    }
+
+    pub fn write(&mut self, model: usize, game: u32, entity: &str, row: Option<Arc<Row>>) -> Result<(), String> {
+        match row {
+            Some(row) => self.put(model, row),
+            None => self.take(model, game, entity),
+        }
     }
 
     fn take(&mut self, model: usize, game: u32, entity: &str) -> Result<(), String> {

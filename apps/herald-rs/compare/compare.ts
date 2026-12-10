@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { readRecording, startFakeMadara, type RecordedBlock } from "./fake-madara";
 import { releaseRulesChain } from "./release-rules";
+import { readPreconfirmed, type PreconfirmedRecording } from "./preconfirmed";
 import { uncoveredSources } from "./sources";
 import { activeSenders, homeRingAnswer, streamSubjects, untilSettled, watchStreams } from "./streams";
 import {
@@ -100,7 +101,14 @@ async function openDatabases(container: string) {
           await Bun.sleep(500);
         }
       }
-      for (const database of ["herald_ts", "herald_rs", "herald_ts_rules", "herald_rs_rules"])
+      for (const database of [
+        "herald_ts",
+        "herald_rs",
+        "herald_ts_rules",
+        "herald_rs_rules",
+        "herald_ts_overlay",
+        "herald_rs_overlay",
+      ])
         await admin.unsafe(`CREATE DATABASE ${database}`);
       await admin.close();
       return url;
@@ -121,12 +129,12 @@ async function createTables(url: string) {
   await sql.close();
 }
 
-async function seed(url: string, chain: string, world: string) {
+async function seed(url: string, chain: string, world: string, file = "fold.json.gz", block = CHECKPOINT_BLOCK) {
   await createTables(url);
   const sql = new SQL(url);
-  const payload = readFileSync(join(data, "fold.json.gz"));
-  await sql`INSERT INTO herald_fold_checkpoints (chain, world_address, confirmed_block, payload) VALUES (${chain}, ${world}, ${CHECKPOINT_BLOCK}, ${payload})`;
-  await sql`INSERT INTO herald_history_progress (chain, world_address, complete_through_block, frontier_ranks_through_block) VALUES (${chain}, ${world}, ${CHECKPOINT_BLOCK}, ${CHECKPOINT_BLOCK})`;
+  const payload = readFileSync(join(data, file));
+  await sql`INSERT INTO herald_fold_checkpoints (chain, world_address, confirmed_block, payload) VALUES (${chain}, ${world}, ${block}, ${payload})`;
+  await sql`INSERT INTO herald_history_progress (chain, world_address, complete_through_block, frontier_ranks_through_block) VALUES (${chain}, ${world}, ${block}, ${block})`;
   await sql.close();
 }
 
@@ -319,6 +327,129 @@ async function livePhase(
     streams.rs.stop();
     await Promise.all([running.ts.stop("SIGKILL"), running.rs.stop("SIGKILL")]);
   }
+}
+
+interface OverlaySet {
+  checkpoint: string;
+  block: number;
+  blocks: string[];
+}
+
+const PRECONFIRMED_RECORDING = "preconfirmed.jsonl";
+const OVERLAY_RESUME_HEADS = [0, 2, 10, 40];
+
+function recordingSets(files: string[]) {
+  const checkpoint = files.find((file) => /^fold-\d+\.json\.gz$/.test(file));
+  if (!checkpoint || !files.includes(PRECONFIRMED_RECORDING))
+    throw new Error(`data.sha256 pins no fold-<block>.json.gz beside ${PRECONFIRMED_RECORDING}`);
+  const block = Number(checkpoint.match(/\d+/)![0]);
+  const blockFiles = files.filter((file) => /^txs-\d+.*\.jsonl$/.test(file));
+  const firstBlock = (file: string) => Number(file.match(/^txs-(\d+)/)![1]);
+  const overlay: OverlaySet = { checkpoint, block, blocks: blockFiles.filter((file) => firstBlock(file) >= block) };
+  return { replay: blockFiles.filter((file) => firstBlock(file) < block), overlay };
+}
+
+async function replayRecording(
+  recording: PreconfirmedRecording,
+  fake: ReturnType<typeof startFakeMadara>,
+  running: Record<Herald, ReturnType<typeof startHerald>>,
+  bases: Record<Herald, string>,
+  games: ReturnType<typeof watchStreams>,
+) {
+  const unheard: string[] = [];
+  let heads = 0;
+  for (const step of recording.steps) {
+    if ("notification" in step) {
+      fake.push(step.notification);
+      continue;
+    }
+    fake.setPreconfirmed(step.preconfirmed);
+    fake.setHead(step.head);
+    await untilConfirmed(running, bases, step.head);
+    const missing = await games.heard(step.head);
+    if (missing > 0) unheard.push(`${missing} game streams never heard head ${step.head}`);
+    heads++;
+    const mark = OVERLAY_RESUME_HEADS.indexOf(heads);
+    if (mark > 0) games.step(mark);
+  }
+  await untilSettled(() => games.received());
+  return { heads, unheard };
+}
+
+async function overlayPhase(
+  set: OverlaySet,
+  chain: string,
+  world: string,
+  postgres: Awaited<ReturnType<typeof startPostgres>>,
+) {
+  const checkpoint = JSON.parse(gunzipSync(readFileSync(join(data, set.checkpoint))).toString("utf8"));
+  const facts = readFacts(root, checkpoint);
+  const recording = readPreconfirmed(join(data, PRECONFIRMED_RECORDING));
+  const blocks = readRecording(set.blocks.map((file) => join(data, file)));
+  const start = recording.firstHead - 1;
+  const fake = startFakeMadara({
+    blocks,
+    chainId: chain,
+    head: start,
+    call: (calldata) => homeRingAnswer(facts, calldata),
+  });
+  const stopFake = own(() => fake.stop());
+  fake.setPreconfirmed(recording.initial);
+  const urls = { ts: postgres.url("herald_ts_overlay"), rs: postgres.url("herald_rs_overlay") };
+  await seed(urls.ts, chain, world, set.checkpoint, set.block);
+  await seed(urls.rs, chain, world, set.checkpoint, set.block);
+  const env = {
+    HERALD_RPC_URL: fake.url,
+    HERALD_PUBLIC_RPC_URL: fake.url,
+    NATIVE_WORLD_MANIFEST: manifestPath,
+    PORT_ts: String(freePort()),
+    PORT_rs: String(freePort()),
+  };
+  const bases = { ts: `http://127.0.0.1:${env.PORT_ts}`, rs: `http://127.0.0.1:${env.PORT_rs}` };
+  const running = { ts: startHerald("ts", "overlay", env, urls.ts), rs: startHerald("rs", "overlay", env, urls.rs) };
+  const games = watchStreams(streamSubjects(facts.games, facts.players, recording.senders), bases);
+  try {
+    await untilConfirmed(running, bases, start);
+    games.openWatched();
+    const unsnapshotted = await games.watchedSnapshotted();
+    await untilSettled(() => fake.requests().starknet_call ?? 0);
+    games.openResumers();
+    const unresumed = await games.resumersSnapshotted();
+    games.step(0);
+    const replayed = await replayRecording(recording, fake, running, bases, games);
+    const gameStreams = await games.compare();
+    if (unsnapshotted + unresumed > 0)
+      replayed.unheard.push(`${unsnapshotted + unresumed} game streams sent no snapshot`);
+    gameStreams.differences.unshift(...replayed.unheard);
+    if (gameStreams.preconfirmedDiffs === 0 || gameStreams.statuses === 0)
+      gameStreams.differences.push(
+        `the overlay phase streamed ${gameStreams.preconfirmedDiffs} pre-confirmed diffs and ${gameStreams.statuses} transaction statuses; it proves nothing without both`,
+      );
+    const peak = { ts: running.ts.peak(), rs: running.rs.peak() };
+    await Promise.all([running.ts.stop("SIGTERM"), running.rs.stop("SIGTERM")]);
+    const saved = { ts: await savedCheckpoint(urls.ts), rs: await savedCheckpoint(urls.rs) };
+    const parse = (payload: Buffer) => JSON.parse(gunzipSync(payload).toString("utf8")) as Checkpoint;
+    const shutdown = compareCheckpoints(parse(saved.ts!.payload), parse(saved.rs!.payload));
+    if (saved.ts!.block !== recording.lastHead || saved.rs!.block !== recording.lastHead)
+      shutdown.differences.push(
+        `overlay shutdown checkpoint blocks ts ${saved.ts!.block} rs ${saved.rs!.block}, expected ${recording.lastHead}`,
+      );
+    return { recording, heads: replayed.heads, gameStreams, shutdown, peak, rpc: fake.requests() };
+  } finally {
+    games.stop();
+    await Promise.all([running.ts.stop("SIGKILL"), running.rs.stop("SIGKILL")]);
+    stopFake();
+  }
+}
+
+function reportOverlay(overlay: Awaited<ReturnType<typeof overlayPhase>>) {
+  const { recording, gameStreams: streams, shutdown, peak } = overlay;
+  console.log(
+    `overlay heads ${recording.firstHead}-${recording.lastHead}: ${overlay.heads} heads, ${recording.notifications} pre-confirmed notifications (${recording.failedReads} recorded reads failed); ` +
+      `game streams ${streams.subjects} subjects (${streams.resumed} killed and resumed), messages ts ${streams.messages.ts} rs ${streams.messages.rs} (both: ${streams.kinds}; ${streams.preconfirmedDiffs} pre-confirmed diffs and ${streams.statuses} statuses per Herald; clock heads ts ${streams.clockHeads.ts} rs ${streams.clockHeads.rs}, set aside), ${streams.differences.length} mismatches; ` +
+      `shutdown checkpoint ${shutdown.rows} rows ${shutdown.differences.length} mismatches; peak ts ${peak.ts} MiB rs ${peak.rs} MiB`,
+  );
+  return overlay;
 }
 
 const HALT_WAIT_MS = 60_000;
@@ -538,8 +669,8 @@ async function main() {
   const pinned = readFileSync(join(import.meta.dir, "data.sha256"), "utf8")
     .trim()
     .split("\n");
-  const recording = pinned.map((line) => line.split(/\s+/)[1]!).filter((file) => file.endsWith(".jsonl"));
-  const blocks = readRecording(recording.map((file) => join(data, file)));
+  const sets = recordingSets(pinned.map((line) => line.split(/\s+/)[1]!));
+  const blocks = readRecording(sets.replay.map((file) => join(data, file)));
   const last = Math.max(...blocks.keys());
   let liveFacts: ReturnType<typeof readFacts> | undefined;
   const call = (calldata: string[]) => {
@@ -574,12 +705,14 @@ async function main() {
       last,
     );
     const rejection = reportRejection(await rejectionPhase(last, blocks, world, urls, env, fake));
+    const overlay = reportOverlay(await overlayPhase(sets.overlay, chain, world, postgres));
     const report = {
       checkpointBlock: CHECKPOINT_BLOCK,
       replayedBlocks: liveStart - CHECKPOINT_BLOCK,
       results,
       live,
       rejection,
+      overlay,
       rpc: fake.requests(),
     };
     writeFileSync(join(out, "fold.json"), JSON.stringify(report, null, 2) + "\n");
@@ -590,6 +723,8 @@ async function main() {
       ...live.gameStreams.differences,
       ...live.shutdown.differences,
       ...rejection.differences,
+      ...overlay.gameStreams.differences,
+      ...overlay.shutdown.differences,
     ];
     for (const example of examples.slice(0, 40)) console.log(example);
     if (examples.length > 0) process.exitCode = 1;

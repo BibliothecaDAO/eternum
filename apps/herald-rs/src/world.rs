@@ -5,6 +5,7 @@ use std::sync::Arc;
 use crate::decode::row_key;
 use crate::felt::Felt;
 use crate::fold::{Fold, Row};
+use crate::overlay::Overlay;
 use crate::schema::{Registry, Scope as ModelScope};
 use crate::scope::{self, Scope, ScopeReader, derive_scope, row_in_scope};
 use crate::tables::TABLES;
@@ -24,7 +25,7 @@ pub struct World {
     pub fold: Fold,
     pub confirmed_block: u64,
     pub confirmed_timestamp: Option<i64>,
-    pub preconfirmed_block: Option<u64>,
+    pub overlay: Overlay,
     pub clock: i64,
     pub halted: Option<Halt>,
     pub undecodable_events: u64,
@@ -75,6 +76,10 @@ fn owner_of(registry: &Registry, model: usize, game: u32) -> u32 {
 }
 
 impl World {
+    pub fn preconfirmed(&self) -> World {
+        World { fold: self.overlay.fold.clone(), ..self.clone() }
+    }
+
     pub fn game_row_count(&self, registry: &Registry, model: &str, game: u32) -> usize {
         match registry.model(model) {
             Some(index) if registry.models[index].scope == ModelScope::Game => {

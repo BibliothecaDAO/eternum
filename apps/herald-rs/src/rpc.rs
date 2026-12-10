@@ -10,6 +10,7 @@ const EVENT_CHUNK_SIZE: u64 = 1000;
 const ATTEMPTS: u32 = 3;
 const BACKOFF_MS: u64 = 100;
 const BACKOFF_MAX_MS: u64 = 400;
+const BLOCK_ATTEMPTS: u32 = 3;
 
 pub struct Rpc {
     client: reqwest::Client,
@@ -166,12 +167,48 @@ impl Rpc {
         })
     }
 
+    pub async fn read_preconfirmed(&self, emitter: Felt) -> Result<Block, String> {
+        let mut attempt = 1;
+        loop {
+            match self.try_read_preconfirmed(emitter).await {
+                Ok(block) => return Ok(block),
+                Err(error) if attempt == BLOCK_ATTEMPTS => return Err(error),
+                Err(_) => {
+                    tokio::time::sleep(Duration::from_millis((BACKOFF_MS << (attempt - 1)).min(BACKOFF_MAX_MS))).await;
+                    attempt += 1;
+                }
+            }
+        }
+    }
+
+    async fn try_read_preconfirmed(&self, emitter: Felt) -> Result<Block, String> {
+        let header = self.preconfirmed_header().await?;
+        let mut grouped = self.read_events(&header, emitter).await?;
+        let mut end = self.preconfirmed_header().await?;
+        if end.block_number != header.block_number {
+            end = self.header(header.block_number).await?;
+        }
+        let prefix = end.transactions.len() >= header.transactions.len()
+            && header.transactions.iter().zip(&end.transactions).all(|(read, again)| Felt::parse(read) == Felt::parse(again));
+        if end.timestamp != header.timestamp || !prefix {
+            return Err("starknet_getBlockWithTxHashes: changed_header".into());
+        }
+        Ok(Block {
+            number: header.block_number,
+            timestamp: header.timestamp,
+            status: Some("PRE_CONFIRMED".into()),
+            transactions: (0..header.transactions.len() as u64).map(|index| grouped.remove(&index).unwrap_or_default()).collect(),
+            hashes: header.transactions.iter().map(|hash| Felt::parse(hash).map_or_else(|| hash.clone(), |felt| felt.hex())).collect(),
+        })
+    }
+
     async fn read_events(
         &self,
         header: &BlockHeader,
         emitter: Felt,
     ) -> Result<BTreeMap<u64, Vec<RawEvent>>, String> {
-        let bound = match &header.block_hash {
+        let hash = header.block_hash.as_deref().filter(|hash| !hash.is_empty());
+        let bound = match hash {
             Some(hash) => json!({ "block_hash": hash }),
             None => json!({ "block_number": header.block_number }),
         };
@@ -190,7 +227,8 @@ impl Rpc {
             }
             for event in page.events {
                 let position = (event.transaction_index, event.event_index);
-                if event.block_number != Some(header.block_number)
+                let preconfirmed = hash.is_none() && event.block_number.is_none();
+                if (event.block_number != Some(header.block_number) && !preconfirmed)
                     || Felt::parse(&event.from_address) != Some(emitter)
                     || previous.is_some_and(|earlier| position <= earlier)
                 {

@@ -31,7 +31,7 @@ pub enum Decoded {
 }
 
 pub struct Position<'a> {
-    pub block: u64,
+    pub block: Option<u64>,
     pub transaction_hash: &'a str,
     pub transaction_index: usize,
     pub event_index: u64,

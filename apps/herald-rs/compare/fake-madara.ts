@@ -22,11 +22,31 @@ export interface RecordedBlock {
   transactions?: RecordedTransaction[];
 }
 
+interface PreconfirmedReceipt {
+  transaction_hash: string;
+  execution_status?: string;
+  revert_reason?: string;
+  events: { from_address: string; keys: string[]; data: string[] }[];
+}
+
+export interface PreconfirmedBlock {
+  block_number: number;
+  timestamp: number;
+  transactions: { transaction: RecordedTransaction; receipt: PreconfirmedReceipt }[];
+}
+
 type BlockId = { block_number: number } | { block_hash: string } | "latest" | "pre_confirmed";
 
 interface Subscriber {
   send(message: string): void;
   heads?: string;
+  receipts?: string;
+  transactions?: string;
+}
+
+export interface Notification {
+  method: string;
+  params: { result: unknown };
 }
 
 interface FakeMadara {
@@ -34,6 +54,8 @@ interface FakeMadara {
   head(): number;
   setHead(block: number): void;
   addBlock(block: RecordedBlock): void;
+  setPreconfirmed(block: PreconfirmedBlock | undefined): void;
+  push(notification: Notification): void;
   requests(): Record<string, number>;
   stop(): void;
 }
@@ -69,7 +91,36 @@ export function startFakeMadara(input: {
     return found;
   };
   const subscribers = new Set<Subscriber>();
+  let recorded: PreconfirmedBlock | undefined;
+  const recordedReceipt = (hash: string) =>
+    recorded?.transactions.find(({ receipt }) => BigInt(receipt.transaction_hash) === BigInt(hash));
+  const recordedEvents = (address: bigint): RecordedEvent[] =>
+    recorded!.transactions.flatMap(({ receipt }, transaction_index) =>
+      receipt.events.flatMap((event, event_index) =>
+        BigInt(event.from_address) === address
+          ? [
+              {
+                ...event,
+                block_number: recorded!.block_number,
+                transaction_hash: receipt.transaction_hash,
+                transaction_index,
+                event_index,
+              },
+            ]
+          : [],
+      ),
+    );
   const preconfirmed = (): RecordedBlock => {
+    if (recorded?.block_number === head + 1)
+      return {
+        header: {
+          block_number: recorded.block_number,
+          block_hash: "",
+          timestamp: recorded.timestamp,
+          transactions: recorded.transactions.map(({ receipt }) => receipt.transaction_hash),
+        },
+        events: [],
+      };
     const parent = input.blocks.get(head)!.header;
     return {
       header: {
@@ -106,7 +157,8 @@ export function startFakeMadara(input: {
       const from = block(filter.from_block).header.block_number;
       const to = Math.min(block(filter.to_block).header.block_number, head);
       const address = BigInt(filter.address);
-      const events: RecordedEvent[] = [];
+      const events: RecordedEvent[] =
+        from === head + 1 && recorded?.block_number === from ? recordedEvents(address) : [];
       for (let number = from; number <= to; number++)
         for (const event of input.blocks.get(number)?.events ?? [])
           if (BigInt(event.from_address) === address) events.push(event);
@@ -120,10 +172,20 @@ export function startFakeMadara(input: {
       return input.call(request.calldata);
     },
     starknet_getTransactionByHash: ([hash]) => {
-      const { status: _, ...recorded } = transaction(hash);
-      return recorded;
+      const pending = recordedReceipt(hash);
+      if (pending && recorded!.block_number > head)
+        return { ...pending.transaction, transaction_hash: pending.receipt.transaction_hash };
+      const { status: _, ...found } = transaction(hash);
+      return found;
     },
     starknet_getTransactionStatus: ([hash]) => {
+      const pending = recordedReceipt(hash);
+      if (pending && recorded!.block_number > head)
+        return {
+          finality_status: "PRE_CONFIRMED",
+          execution_status: pending.receipt.execution_status,
+          failure_reason: pending.receipt.revert_reason,
+        };
       const { status } = transaction(hash);
       if (!status) throw { code: 29, message: "The recording holds no status for a transaction with world events" };
       return status;
@@ -155,6 +217,8 @@ export function startFakeMadara(input: {
         counts[body.method] = (counts[body.method] ?? 0) + 1;
         const id = String(body.id);
         if (body.method === "starknet_subscribeNewHeads") subscriber.heads = id;
+        if (body.method === "starknet_subscribeNewTransactionReceipts") subscriber.receipts = id;
+        if (body.method === "starknet_subscribeNewTransactions") subscriber.transactions = id;
         socket.send(JSON.stringify({ jsonrpc: "2.0", id: body.id, result: id }));
       },
       close(socket) {
@@ -193,6 +257,19 @@ export function startFakeMadara(input: {
       input.blocks.set(added.header.block_number, added);
       byHash.set(added.header.block_hash, added);
       for (const recorded of added.transactions ?? []) transactions.set(BigInt(recorded.transaction_hash), recorded);
+    },
+    setPreconfirmed: (block) => {
+      recorded = block;
+    },
+    push: ({ method, params }) => {
+      const receipts = method === "starknet_subscriptionNewTransactionReceipts";
+      for (const subscriber of subscribers) {
+        const subscription = receipts ? subscriber.receipts : subscriber.transactions;
+        if (subscription)
+          subscriber.send(
+            JSON.stringify({ jsonrpc: "2.0", method, params: { ...params, subscription_id: subscription } }),
+          );
+      }
     },
     requests: () => ({ ...counts }),
     stop: () => server.stop(true),

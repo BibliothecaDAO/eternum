@@ -1,7 +1,7 @@
 use crate::decode::{Decoded, Decoder, Position};
 use crate::fold::{Change, Fold};
 use crate::outcome::{BlockOutline, outline};
-use crate::rpc::{Block, Rpc};
+use crate::rpc::{Block, RawEvent, Rpc};
 use crate::rules::{ReleaseDefinitions, apply_release_rules, rule_changes};
 use crate::schema::Registry;
 
@@ -89,33 +89,34 @@ impl<'a> Ingestion<'a> {
     }
 
     fn decode_block(&self, block: &Block) -> Result<BlockReceipts, Rejected> {
-        let decoder = Decoder {
-            registry: self.registry,
-        };
         block
             .transactions
             .iter()
             .zip(&block.hashes)
             .enumerate()
-            .map(|(transaction_index, (transaction, hash))| {
-                let decoded = transaction
-                    .iter()
-                    .map(|event| {
-                        let position = Position { block: block.number, transaction_hash: hash, transaction_index, event_index: event.index };
-                        decoder.decode(&event.keys, &event.data, self.registry.world, &position)
-                    })
-                    .collect::<Result<Vec<_>, _>>()
-                    .map_err(|reason| Rejected {
-                        block: block.number,
-                        transaction_hash: hash.clone(),
-                        reason,
-                    })?;
+            .map(|(transaction_index, (events, hash))| {
+                let decoded = self.decode_receipt(Some(block.number), hash, transaction_index, events).map_err(|reason| Rejected {
+                    block: block.number,
+                    transaction_hash: hash.clone(),
+                    reason,
+                })?;
                 Ok((hash.clone(), decoded))
             })
             .collect()
     }
 
-    fn apply_receipt(&self, fold: &mut Fold, decoded: &[Decoded], changes: &mut Vec<Change>) -> Result<(), String> {
+    pub fn decode_receipt(&self, block: Option<u64>, hash: &str, transaction_index: usize, events: &[RawEvent]) -> Result<Vec<Decoded>, String> {
+        let decoder = Decoder { registry: self.registry };
+        events
+            .iter()
+            .map(|event| {
+                let position = Position { block, transaction_hash: hash, transaction_index, event_index: event.index };
+                decoder.decode(&event.keys, &event.data, self.registry.world, &position)
+            })
+            .collect()
+    }
+
+    pub fn apply_receipt(&self, fold: &mut Fold, decoded: &[Decoded], changes: &mut Vec<Change>) -> Result<(), String> {
         for event in decoded {
             changes.extend(fold.apply(self.registry, event)?);
         }

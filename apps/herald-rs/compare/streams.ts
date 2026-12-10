@@ -125,7 +125,9 @@ class StreamClient {
   }
 
   heard(block: number) {
-    return this.messages.some((message) => message.type === "head" && message.block === block);
+    return (
+      this.closes.length > 0 || this.messages.some((message) => message.type === "head" && message.block === block)
+    );
   }
 
   snapshotEnded() {
@@ -134,6 +136,10 @@ class StreamClient {
 
   afterResume() {
     return this.messages.slice(this.resumedFrom);
+  }
+
+  snapshotModels(): Set<string> {
+    return new Set(this.messages.flatMap((message) => (message.type === "snapshot" ? [message.model as string] : [])));
   }
 
   state(): Map<string, string> {
@@ -274,6 +280,9 @@ export function watchStreams(subjects: Subject[], bases: Record<Herald, string>)
       );
       return await until(expected, (client) => client.snapshotEnded());
     },
+    received() {
+      return every().reduce((sum, client) => sum + client.messages.length, 0);
+    },
     async heard(block: number) {
       return await until(
         both((herald) => watched[herald]),
@@ -304,8 +313,9 @@ export function watchStreams(subjects: Subject[], bases: Record<Herald, string>)
             differences.push(`resume ${herald} ${named}: ${snapshotted ? "sent" : "did not send"} a snapshot`);
           const continuous = unbroken(herald, subject).state();
           const rejoined = client.state();
+          const persistent = new Set([...unbroken(herald, subject).snapshotModels(), ...client.snapshotModels()]);
           const unequal = [...new Set([...continuous.keys(), ...rejoined.keys()])].filter(
-            (key) => continuous.get(key) !== rejoined.get(key),
+            (key) => persistent.has(key.split(":")[0]!) && continuous.get(key) !== rejoined.get(key),
           );
           if (unequal.length > 0)
             differences.push(
@@ -333,6 +343,8 @@ export function watchStreams(subjects: Subject[], bases: Record<Herald, string>)
         messages: { ts: total("ts", () => true), rs: total("rs", () => true) },
         clockHeads: { ts: total("ts", isClockHead), rs: total("rs", isClockHead) },
         kinds: counts(both((herald) => watched[herald]).flatMap((client) => client.messages)),
+        preconfirmedDiffs: total("ts", (message) => message.type === "diff" && message.preconfirmed === true),
+        statuses: total("ts", (message) => message.type === "tx"),
         resumed: resumed.length,
         differences,
       };

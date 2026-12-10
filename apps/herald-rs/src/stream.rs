@@ -152,6 +152,7 @@ struct Session {
     boundary: u64,
     capture: Capture,
     snapshot: Option<Snapshot>,
+    overlay: Vec<Diff>,
     sender: mpsc::Sender<Outgoing>,
 }
 
@@ -235,10 +236,11 @@ impl Hub {
     ) -> Result<u64, String> {
         let mut subscription = Subscription::new(game, actor.clone(), visit.clone());
         let snapshot = subscription.snapshot(view)?;
+        let overlay = subscription.overlay(view.overlay_diffs(game), view)?;
         let (state, capture) = self.state_for(game, actor, visit, subscription, view)?;
         let id = self.next_id();
         let boundary = self.states[&state].seq;
-        self.sessions.insert(id, Session { state, active: false, boundary, capture, snapshot: Some(snapshot), sender });
+        self.sessions.insert(id, Session { state, active: false, boundary, capture, snapshot: Some(snapshot), overlay, sender });
         self.join(id, state);
         let epoch = self.states[&state].epoch.clone();
         self.send(
@@ -265,10 +267,11 @@ impl Hub {
         let can_resume = self.can_resume(state, epoch, seq);
         if !can_resume && !self.holds_after(state, self.sessions[&session].boundary) {
             let boundary = self.states[&state].seq;
-            let snapshot = self.recapture(session, view)?;
+            let (snapshot, overlay) = self.recapture(session, view)?;
             let current = self.sessions.get_mut(&session).expect("session");
             current.boundary = boundary;
             current.snapshot = Some(snapshot);
+            current.overlay = overlay;
             if !self.holds_after(state, boundary) {
                 self.close(session, 1013, "snapshot_replay_expired");
                 return Ok(());
@@ -281,6 +284,7 @@ impl Hub {
         let current = self.sessions.get_mut(&session).expect("session");
         current.active = true;
         current.snapshot = None;
+        current.overlay = Vec::new();
         current.capture = Capture::State;
         let entries: Vec<Arc<str>> = self.states[&state].ring.range(resume_from + 1..).map(|(_, (text, _))| text.clone()).collect();
         for text in entries {
@@ -298,6 +302,7 @@ impl Hub {
         let mut subscription = Subscription::new(game, Some(actor.clone()), visit.clone());
         let expedition = subscription.expedition(view)?;
         let snapshot = subscription.snapshot(view)?;
+        let overlay = subscription.overlay(view.overlay_diffs(game), view)?;
         let (state, _) = self.state_for(game, Some(actor.clone()), visit.clone(), subscription, view)?;
         self.leave(session);
         let seq = self.states[&state].seq;
@@ -319,6 +324,10 @@ impl Hub {
         write_rows(&mut out, &set, true);
         out.push('}');
         self.transmit(session, Arc::from(out));
+        let epoch = self.states[&state].epoch.clone();
+        for diff in overlay {
+            self.transmit(session, Arc::from(wire(&Body::Diff(diff), &epoch, seq)));
+        }
         Ok(())
     }
 
@@ -444,12 +453,16 @@ impl Hub {
         Ok((id, Capture::State))
     }
 
-    fn recapture(&mut self, session: u64, view: &View) -> Result<Snapshot, String> {
+    fn recapture(&mut self, session: u64, view: &View) -> Result<(Snapshot, Vec<Diff>), String> {
         let state = self.sessions[&session].state;
-        match &mut self.sessions.get_mut(&session).expect("session").capture {
-            Capture::Own(subscription) => subscription.snapshot(view),
-            Capture::State => self.states.get_mut(&state).expect("state").subscription.snapshot(view),
-        }
+        let game = self.states[&state].game;
+        let subscription = match &mut self.sessions.get_mut(&session).expect("session").capture {
+            Capture::Own(subscription) => subscription,
+            Capture::State => &mut self.states.get_mut(&state).expect("state").subscription,
+        };
+        let snapshot = subscription.snapshot(view)?;
+        let overlay = subscription.overlay(view.overlay_diffs(game), view)?;
+        Ok((snapshot, overlay))
     }
 
     fn join(&mut self, session: u64, state: u64) {
@@ -566,6 +579,9 @@ impl Hub {
             self.transmit(session, Arc::from(out));
         }
         self.transmit(session, Arc::from(format!("{{\"type\":\"snapshot_end\",\"epoch\":{},\"seq\":{boundary}}}", quoted(&epoch))));
+        for diff in self.sessions[&session].overlay.clone() {
+            self.transmit(session, Arc::from(wire(&Body::Diff(diff), &epoch, boundary)));
+        }
     }
 
     fn retain(&mut self, state: u64, seq: u64, text: Arc<str>) {
