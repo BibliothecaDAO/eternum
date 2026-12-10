@@ -5,7 +5,7 @@ import { CATCH_UP_LEVEL } from "../../packages/types/src/constants/realmLevels";
 import { CHECK_GAME_PREFIX, seasonGameName } from "../../packages/types/src/constants/seasons";
 import { FRAGMENT_SPEND_COMMANDS } from "../../packages/types/src/constants/shop";
 import { RESOURCE_PRECISION } from "../../packages/types/src/constants/utils";
-import { REALM_FIRST, REALM_LAST, REALM_MIDDLE } from "../../packages/types/src/words/names";
+import { realmSyllables } from "../../packages/types/src/words/names";
 import { NO_WORLD_BANE, worldBanePercent } from "../../packages/core/src/client/views/banes";
 import { triumphPercentsOf } from "../../packages/core/src/client/views/triumphs";
 import { FIRST_RELEASE_NAMING_UNHELD_HOMES } from "../../packages/core/src/utils/realm";
@@ -66,7 +66,7 @@ const tables = {
   gameFamilies: GAME_FAMILIES,
   seasonNamePrefix: seasonGameName(0).slice(0, -1),
   checkGamePrefix: CHECK_GAME_PREFIX,
-  realmSyllables: { first: REALM_FIRST, middle: REALM_MIDDLE, last: REALM_LAST },
+  realmSyllables: realmSyllables(),
   firstReleaseNamingUnheldHomes: FIRST_RELEASE_NAMING_UNHELD_HOMES,
 };
 
