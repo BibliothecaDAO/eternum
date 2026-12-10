@@ -1,5 +1,4 @@
 import { aspectName, formatCount } from "@bibliothecadao/types";
-import { WhatsNewButton } from "@/ui/features/frontier/whats-new-popup";
 import type { CSSProperties } from "react";
 
 import { primeGameEntry } from "@/game-entry-preload";
@@ -180,7 +179,6 @@ const FrontierHeroCard = ({ item, now, signedIn, className }: ItemProps & { clas
             {item.game.status === "Live" && (
               <AppChip icon="people">{formatCount(item.game.player_count, words.count.player)}</AppChip>
             )}
-            {item.game.status === "Live" && !item.game.error && <WhatsNewButton />}
           </div>
           <h2 className="play-hero__title">
             <img src={AGE_LOCKUP.frontier} alt={age.name} className="play-hero__lockup" />

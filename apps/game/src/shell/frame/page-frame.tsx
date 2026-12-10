@@ -134,22 +134,20 @@ const DesktopFrame = ({
 }: PageFrameProps) => {
   useDesktopKeys();
   return (
-    <div className="app-frame h-dvh" data-stage={stage || undefined}>
+    <div className="app-frame min-h-dvh" data-stage={stage || undefined}>
       <img aria-hidden {...paintingSources(painting)} sizes="100vw" alt="" className="app-frame__painting" />
-      <div data-page-scroll className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        <DesktopBar notice={notice} />
-        <div className="app-frame__page">
-          {title ? (
-            <div data-band="title">
-              <AppPageHead title={title} aside={aside} />
-            </div>
-          ) : null}
-          <main data-band="body" className={fill ? "h-[min(48rem,calc(100dvh-18rem))] min-w-0" : "min-w-0"}>
-            {children}
-          </main>
-          {foot ? <div data-band="foot">{foot}</div> : null}
-          <AppFooter />
-        </div>
+      <DesktopBar notice={notice} />
+      <div className="app-frame__page">
+        {title ? (
+          <div data-band="title">
+            <AppPageHead title={title} aside={aside} />
+          </div>
+        ) : null}
+        <main data-band="body" className={fill ? "h-[min(48rem,calc(100dvh-18rem))] min-w-0" : "min-w-0"}>
+          {children}
+        </main>
+        {foot ? <div data-band="foot">{foot}</div> : null}
+        <AppFooter />
       </div>
       <AppChatDock />
     </div>

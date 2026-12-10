@@ -163,6 +163,7 @@ export const OpenSlot = ({
   pulse,
   filling,
   tip,
+  bar,
   selected,
   onDeploy,
 }: {
@@ -173,6 +174,7 @@ export const OpenSlot = ({
   /** An army is on its way into this slot, by the word that says so: the slot cannot be pressed until it is known. */
   filling?: string;
   tip?: string;
+  bar?: StaminaBar;
   onDeploy: () => void;
 }) => (
   <button
@@ -184,9 +186,10 @@ export const OpenSlot = ({
     data-tip={filling === undefined ? tip : undefined}
     data-pulse={pulse ? "" : undefined}
     onClick={onDeploy}
-    className={cn("ui-pick", TOKEN_LOOK, "justify-center border-dashed")}
+    className={cn("ui-pick", TOKEN_LOOK, "border-dashed", !bar && "justify-center")}
   >
     <SlotRing pulse={pulse} filling={filling} />
+    {bar && filling === undefined && <TokenStamina stamina={bar} />}
   </button>
 );
 
