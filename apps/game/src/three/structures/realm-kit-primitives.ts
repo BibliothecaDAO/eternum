@@ -56,8 +56,16 @@ export interface RealmKitGeometry extends KitGeometry {
   readonly smokeAnchors: Array<readonly [number, number, number]>;
 }
 
-export interface RealmKitBlueprint {
-  readonly parts: RealmKitParts;
+export interface RealmKitSides {
+  readonly keep: RealmKitParts;
+  readonly wall: RealmKitParts;
+}
+
+export interface RealmKitBuild extends RealmKitSides {
+  readonly whole: RealmKitParts;
+}
+
+export interface RealmKitBlueprint extends RealmKitBuild {
   readonly perimeter: RealmPerimeter;
   dress(geometry: RealmKitGeometry): GLTF;
 }
@@ -156,7 +164,36 @@ function combineRealmKit(parts: RealmKitParts): RealmKitGeometry {
   };
 }
 
-export function assembleRealmKit(blueprint: RealmKitBlueprint, parts: RealmKitParts = blueprint.parts): GLTF {
+class SideList<T> extends Array<T> {
+  static override get [Symbol.species](): ArrayConstructor {
+    return Array;
+  }
+
+  public constructor(private readonly whole: T[]) {
+    super();
+  }
+
+  public override push(...items: T[]): number {
+    this.whole.push(...items);
+    return super.push(...items);
+  }
+}
+
+function sideOf(whole: RealmKitParts): RealmKitParts {
+  return {
+    masonry: new SideList(whole.masonry),
+    glow: new SideList(whole.glow),
+    anchors: new SideList(whole.anchors),
+    smokeAnchors: new SideList(whole.smokeAnchors),
+  };
+}
+
+export function emptyRealmKit(): RealmKitBuild {
+  const whole: RealmKitParts = { masonry: [], glow: [], anchors: [], smokeAnchors: [] };
+  return { whole, keep: sideOf(whole), wall: sideOf(whole) };
+}
+
+export function assembleRealmKit(blueprint: RealmKitBlueprint, parts: RealmKitParts = blueprint.whole): GLTF {
   return blueprint.dress(combineRealmKit(parts));
 }
 

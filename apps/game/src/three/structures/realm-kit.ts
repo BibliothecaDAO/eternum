@@ -31,7 +31,8 @@ import {
   REALM_KIT_LEVELS,
   type RealmKitBlueprint,
   type RealmKitGeometry,
-  type RealmKitParts,
+  type RealmKitSides,
+  emptyRealmKit,
   type RealmPerimeter,
   type WallSegment,
 } from "./realm-kit-primitives";
@@ -105,7 +106,7 @@ const ASPECT_PALETTES = {
   },
 } as const satisfies Record<AspectId, AspectKitPalette>;
 
-type AspectKitBuilder = (parts: KitParts, palette: AspectKitPalette) => void;
+type AspectKitBuilder = (kit: RealmKitSides, palette: AspectKitPalette) => void;
 
 const KIT_BUILDERS = {
   0: {
@@ -288,11 +289,11 @@ function aspectKitBlueprint(
   level: RealmLevels,
 ): RealmKitBlueprint {
   const palette = ASPECT_PALETTES[aspect];
-  const parts: RealmKitParts = { masonry: [], glow: [], anchors: [], smokeAnchors: [] };
-  build(parts, palette);
+  const kit = emptyRealmKit();
+  build(kit, palette);
   const name = `${family}-${aspectName(aspect).toLowerCase()}-${level}`;
   return {
-    parts,
+    ...kit,
     perimeter: ASPECT_REALM_PERIMETER,
     dress: (geometry) => dressAspectKit(name, aspect, geometry, palette),
   };
@@ -314,8 +315,8 @@ function dressAspectKit(name: string, aspect: AspectId, geometry: RealmKitGeomet
   return asProceduralGltf(scene);
 }
 
-function buildProwessSettlement(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildProwessSettlement(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.33,
     thickness: 0.09,
     wallColor: palette.stone,
@@ -324,11 +325,11 @@ function buildProwessSettlement(parts: KitParts, palette: AspectKitPalette): voi
     trimY: 0.3,
     bandY: 0.16,
   });
-  addPerimeterPilasters(parts, 0.38, 0.13, palette.timber, palette.trim, true);
-  addClosedBastionGate(parts, palette);
-  addWallBannerRails(parts, palette.rail, SETTLEMENT_BANNER_Y);
+  addPerimeterPilasters(kit.wall, 0.38, 0.13, palette.timber, palette.trim, true);
+  addClosedBastionGate(kit.wall, palette);
+  addWallBannerRails(kit.wall, palette.rail, SETTLEMENT_BANNER_Y);
 
-  addPitchedHut(parts, {
+  addPitchedHut(kit.keep, {
     x: -0.28,
     z: -0.09,
     width: 0.48,
@@ -345,7 +346,7 @@ function buildProwessSettlement(parts: KitParts, palette: AspectKitPalette): voi
     windowGlow: true,
     finial: "spear",
   });
-  addPitchedHut(parts, {
+  addPitchedHut(kit.keep, {
     x: 0.29,
     z: -0.04,
     width: 0.44,
@@ -364,16 +365,16 @@ function buildProwessSettlement(parts: KitParts, palette: AspectKitPalette): voi
   });
 
   for (const side of [-1, 1]) {
-    parts.masonry.push(piece(cutStoneBlock(0.08, 0.1, 0.08), palette.stoneShade, side * 0.25, 0.22, 0.67));
-    parts.glow.push(
+    kit.wall.masonry.push(piece(cutStoneBlock(0.08, 0.1, 0.08), palette.stoneShade, side * 0.25, 0.22, 0.67));
+    kit.wall.glow.push(
       piece(new OctahedronGeometry(0.042, 0).scale(0.85, 1.25, 0.85), palette.gem, side * 0.25, 0.23, 0.69),
     );
   }
-  parts.glow.push(piece(new OctahedronGeometry(0.052, 0).scale(0.9, 1.35, 0.7), palette.gem, 0, 0.43, 0.66));
+  kit.wall.glow.push(piece(new OctahedronGeometry(0.052, 0).scale(0.9, 1.35, 0.7), palette.gem, 0, 0.43, 0.66));
 }
 
-function buildLuminarySettlement(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildLuminarySettlement(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.33,
     thickness: 0.095,
     wallColor: palette.stone,
@@ -382,11 +383,11 @@ function buildLuminarySettlement(parts: KitParts, palette: AspectKitPalette): vo
     trimY: 0.31,
     bandY: 0.12,
   });
-  addPerimeterPilasters(parts, 0.38, 0.135, palette.stone, palette.trim, false);
-  addArchedGatehouse(parts, palette.stone, palette.trim, palette.gem, "orb");
-  addWallBannerRails(parts, palette.rail, SETTLEMENT_BANNER_Y);
+  addPerimeterPilasters(kit.wall, 0.38, 0.135, palette.stone, palette.trim, false);
+  addArchedGatehouse(kit.wall, palette.stone, palette.trim, palette.gem, "orb");
+  addWallBannerRails(kit.wall, palette.rail, SETTLEMENT_BANNER_Y);
 
-  addVaultedSanctuaryHut(parts, {
+  addVaultedSanctuaryHut(kit.keep, {
     x: -0.28,
     z: -0.09,
     width: 0.48,
@@ -396,7 +397,7 @@ function buildLuminarySettlement(parts: KitParts, palette: AspectKitPalette): vo
     palette,
     hasLanternTop: true,
   });
-  addVaultedSanctuaryHut(parts, {
+  addVaultedSanctuaryHut(kit.keep, {
     x: 0.29,
     z: -0.04,
     width: 0.44,
@@ -408,12 +409,12 @@ function buildLuminarySettlement(parts: KitParts, palette: AspectKitPalette): vo
   });
 }
 
-function buildHavocSettlement(parts: KitParts, palette: AspectKitPalette): void {
-  addSpikedPalisade(parts, palette);
-  addOpenTimberGate(parts, palette);
-  addWallBannerRails(parts, palette.rail, SETTLEMENT_BANNER_Y);
+function buildHavocSettlement(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addSpikedPalisade(kit.wall, palette);
+  addOpenTimberGate(kit.wall, palette);
+  addWallBannerRails(kit.wall, palette.rail, SETTLEMENT_BANNER_Y);
 
-  addPitchedHut(parts, {
+  addPitchedHut(kit.keep, {
     x: -0.29,
     z: -0.13,
     width: 0.48,
@@ -430,7 +431,7 @@ function buildHavocSettlement(parts: KitParts, palette: AspectKitPalette): void 
     windowGlow: false,
     finial: "horns",
   });
-  addPitchedHut(parts, {
+  addPitchedHut(kit.keep, {
     x: 0.29,
     z: -0.07,
     width: 0.44,
@@ -448,18 +449,18 @@ function buildHavocSettlement(parts: KitParts, palette: AspectKitPalette): void 
     finial: "horns",
   });
 
-  addCrystalBrazier(parts, -0.28, 0.27, palette);
-  addCrystalBrazier(parts, 0.28, 0.27, palette);
+  addCrystalBrazier(kit.keep, -0.28, 0.27, palette);
+  addCrystalBrazier(kit.keep, 0.28, 0.27, palette);
   for (const side of [-1, 1]) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(cutStoneBlock(0.11, 0.14, 0.04), palette.stoneShade, side * 0.56, 0.2, 0.66),
       piece(new OctahedronGeometry(0.036, 0).scale(0.8, 1.3, 0.5), palette.trim, side * 0.56, 0.2, 0.68),
     );
   }
 }
 
-function buildInsightSettlement(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildInsightSettlement(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.33,
     thickness: 0.095,
     wallColor: palette.stone,
@@ -468,11 +469,11 @@ function buildInsightSettlement(parts: KitParts, palette: AspectKitPalette): voi
     trimY: 0.3,
     bandY: 0.16,
   });
-  addPerimeterPilasters(parts, 0.38, 0.13, palette.stone, palette.trim, false);
-  addArchedGatehouse(parts, palette.stone, palette.trim, palette.gem, "astrolabe");
-  addWallBannerRails(parts, palette.rail, SETTLEMENT_BANNER_Y);
+  addPerimeterPilasters(kit.wall, 0.38, 0.13, palette.stone, palette.trim, false);
+  addArchedGatehouse(kit.wall, palette.stone, palette.trim, palette.gem, "astrolabe");
+  addWallBannerRails(kit.wall, palette.rail, SETTLEMENT_BANNER_Y);
 
-  addPitchedHut(parts, {
+  addPitchedHut(kit.keep, {
     x: -0.28,
     z: -0.09,
     width: 0.48,
@@ -490,7 +491,7 @@ function buildInsightSettlement(parts: KitParts, palette: AspectKitPalette): voi
     finial: "oculus",
     oculusRingColor: palette.trim,
   });
-  addPitchedHut(parts, {
+  addPitchedHut(kit.keep, {
     x: 0.29,
     z: -0.05,
     width: 0.44,
@@ -510,8 +511,8 @@ function buildInsightSettlement(parts: KitParts, palette: AspectKitPalette): voi
   });
 }
 
-function buildProwessCity(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildProwessCity(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.46,
     thickness: 0.105,
     wallColor: palette.stone,
@@ -520,15 +521,15 @@ function buildProwessCity(parts: KitParts, palette: AspectKitPalette): void {
     trimY: 0.44,
     bandY: 0.24,
   });
-  addWallCrenelations(parts, 0.46, 0.105, palette.stone, palette.trim, "flat");
-  addPerimeterPilasters(parts, 0.53, 0.16, palette.stone, palette.trim, true);
-  addProwessCityGate(parts, palette);
-  addWallBannerRails(parts, palette.rail, 0.41, CITY_BANNER_Z, CITY_BANNER_X, CITY_BANNER_WIDTH);
-  addProwessCrossHall(parts, palette);
+  addWallCrenelations(kit.wall, 0.46, 0.105, palette.stone, palette.trim, "flat");
+  addPerimeterPilasters(kit.wall, 0.53, 0.16, palette.stone, palette.trim, true);
+  addProwessCityGate(kit.wall, palette);
+  addWallBannerRails(kit.wall, palette.rail, 0.41, CITY_BANNER_Z, CITY_BANNER_X, CITY_BANNER_WIDTH);
+  addProwessCrossHall(kit.keep, palette);
 }
 
-function buildLuminaryCity(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildLuminaryCity(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.44,
     thickness: 0.1,
     wallColor: palette.stone,
@@ -537,20 +538,20 @@ function buildLuminaryCity(parts: KitParts, palette: AspectKitPalette): void {
     trimY: 0.42,
     bandY: 0.14,
   });
-  addWallArcades(parts, palette.stoneShade, palette.accent);
-  addPerimeterPilasters(parts, 0.5, 0.15, palette.stone, palette.accent, false);
+  addWallArcades(kit.wall, palette.stoneShade, palette.accent);
+  addPerimeterPilasters(kit.wall, 0.5, 0.15, palette.stone, palette.accent, false);
   for (const [x, z] of HEX_PERIMETER_POINTS) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(new SphereGeometry(0.068, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), palette.roof, x, 0.53, z),
     );
   }
-  addLuminaryCityGate(parts, palette);
-  addWallBannerRails(parts, palette.rail, 0.39, CITY_BANNER_Z, CITY_BANNER_X, CITY_BANNER_WIDTH);
-  addLuminaryCrossVault(parts, palette);
+  addLuminaryCityGate(kit.wall, palette);
+  addWallBannerRails(kit.wall, palette.rail, 0.39, CITY_BANNER_Z, CITY_BANNER_X, CITY_BANNER_WIDTH);
+  addLuminaryCrossVault(kit.keep, palette);
 }
 
-function buildHavocCity(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildHavocCity(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.47,
     thickness: 0.115,
     wallColor: palette.stone,
@@ -559,22 +560,22 @@ function buildHavocCity(parts: KitParts, palette: AspectKitPalette): void {
     trimY: 0.44,
     bandY: 0.23,
   });
-  addWallCrenelations(parts, 0.47, 0.115, palette.stoneShade, palette.stone, "jagged");
-  addWallStuds(parts, 0.33, 0.115, palette.trim);
+  addWallCrenelations(kit.wall, 0.47, 0.115, palette.stoneShade, palette.stone, "jagged");
+  addWallStuds(kit.wall, 0.33, 0.115, palette.trim);
   for (const [x, z] of HEX_PERIMETER_POINTS) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(cutStoneBlock(0.17, 0.54, 0.17), palette.stone, x, 0.27, z),
       piece(cutStoneBlock(0.19, 0.055, 0.19), palette.stoneShade, x, 0.54, z),
       piece(new ConeGeometry(0.08, 0.14, 4), palette.stoneShade, x, 0.62, z, Math.PI / 4),
     );
   }
-  addHavocCityGate(parts, palette);
-  addWallBannerRails(parts, palette.rail, 0.4, 0.685, CITY_BANNER_X, CITY_BANNER_WIDTH);
-  addHavocCityHall(parts, palette);
+  addHavocCityGate(kit.wall, palette);
+  addWallBannerRails(kit.wall, palette.rail, 0.4, 0.685, CITY_BANNER_X, CITY_BANNER_WIDTH);
+  addHavocCityHall(kit.keep, palette);
 }
 
-function buildInsightCity(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildInsightCity(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.44,
     thickness: 0.105,
     wallColor: palette.stone,
@@ -588,7 +589,7 @@ function buildInsightCity(parts: KitParts, palette: AspectKitPalette): void {
     const dz = to[1] - from[1];
     const length = Math.hypot(dx, dz);
     const yaw = Math.atan2(dx, dz);
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(
         cutStoneBlock(0.116, 0.028, length + 0.02),
         palette.accent,
@@ -599,14 +600,14 @@ function buildInsightCity(parts: KitParts, palette: AspectKitPalette): void {
       ),
     );
   }
-  addPerimeterPilasters(parts, 0.5, 0.15, palette.trim, palette.accent, false);
-  addInsightCityGate(parts, palette);
-  addWallBannerRails(parts, palette.rail, 0.39, CITY_BANNER_Z, CITY_BANNER_X, CITY_BANNER_WIDTH);
-  addInsightObservatory(parts, palette);
+  addPerimeterPilasters(kit.wall, 0.5, 0.15, palette.trim, palette.accent, false);
+  addInsightCityGate(kit.wall, palette);
+  addWallBannerRails(kit.wall, palette.rail, 0.39, CITY_BANNER_Z, CITY_BANNER_X, CITY_BANNER_WIDTH);
+  addInsightObservatory(kit.keep, palette);
 }
 
-function buildProwessKingdom(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildProwessKingdom(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.54,
     thickness: 0.11,
     wallColor: palette.stone,
@@ -615,15 +616,15 @@ function buildProwessKingdom(parts: KitParts, palette: AspectKitPalette): void {
     trimY: 0.52,
     bandY: 0.28,
   });
-  addWallCrenelations(parts, 0.54, 0.11, palette.stone, palette.trim, "flat");
-  addPerimeterPilasters(parts, 0.62, 0.16, palette.stone, palette.trim, true);
-  addProwessCityGate(parts, palette);
-  addWallBannerRails(parts, palette.rail, 0.45, KINGDOM_BANNER_Z, KINGDOM_BANNER_X, KINGDOM_BANNER_WIDTH);
-  addProwessTwinTowers(parts, palette);
+  addWallCrenelations(kit.wall, 0.54, 0.11, palette.stone, palette.trim, "flat");
+  addPerimeterPilasters(kit.wall, 0.62, 0.16, palette.stone, palette.trim, true);
+  addProwessCityGate(kit.wall, palette);
+  addWallBannerRails(kit.wall, palette.rail, 0.45, KINGDOM_BANNER_Z, KINGDOM_BANNER_X, KINGDOM_BANNER_WIDTH);
+  addProwessTwinTowers(kit.keep, palette);
 }
 
-function buildLuminaryKingdom(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildLuminaryKingdom(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.52,
     thickness: 0.105,
     wallColor: palette.stone,
@@ -632,15 +633,15 @@ function buildLuminaryKingdom(parts: KitParts, palette: AspectKitPalette): void 
     trimY: 0.5,
     bandY: 0.15,
   });
-  addWallArcades(parts, palette.stoneShade, palette.accent);
-  addPerimeterPilasters(parts, 0.58, 0.155, palette.stone, palette.accent, false);
-  addLuminaryCityGate(parts, palette);
-  addWallBannerRails(parts, palette.rail, 0.43, KINGDOM_BANNER_Z, KINGDOM_BANNER_X, KINGDOM_BANNER_WIDTH);
-  addLuminaryTwinTowers(parts, palette);
+  addWallArcades(kit.wall, palette.stoneShade, palette.accent);
+  addPerimeterPilasters(kit.wall, 0.58, 0.155, palette.stone, palette.accent, false);
+  addLuminaryCityGate(kit.wall, palette);
+  addWallBannerRails(kit.wall, palette.rail, 0.43, KINGDOM_BANNER_Z, KINGDOM_BANNER_X, KINGDOM_BANNER_WIDTH);
+  addLuminaryTwinTowers(kit.keep, palette);
 }
 
-function buildHavocKingdom(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildHavocKingdom(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.55,
     thickness: 0.115,
     wallColor: palette.stone,
@@ -649,22 +650,22 @@ function buildHavocKingdom(parts: KitParts, palette: AspectKitPalette): void {
     trimY: 0.52,
     bandY: 0.27,
   });
-  addWallCrenelations(parts, 0.55, 0.115, palette.stoneShade, palette.stone, "jagged");
-  addWallStuds(parts, 0.37, 0.115, palette.trim);
+  addWallCrenelations(kit.wall, 0.55, 0.115, palette.stoneShade, palette.stone, "jagged");
+  addWallStuds(kit.wall, 0.37, 0.115, palette.trim);
   for (const [x, z] of HEX_PERIMETER_POINTS) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(cutStoneBlock(0.17, 0.63, 0.17), palette.stone, x, 0.315, z),
       piece(cutStoneBlock(0.19, 0.055, 0.19), palette.stoneShade, x, 0.63, z),
       piece(new ConeGeometry(0.082, 0.16, 4), palette.stoneShade, x, 0.72, z, Math.PI / 4),
     );
   }
-  addHavocCityGate(parts, palette);
-  addWallBannerRails(parts, palette.rail, 0.44, 0.69, KINGDOM_BANNER_X, KINGDOM_BANNER_WIDTH);
-  addHavocTwinTowers(parts, palette);
+  addHavocCityGate(kit.wall, palette);
+  addWallBannerRails(kit.wall, palette.rail, 0.44, 0.69, KINGDOM_BANNER_X, KINGDOM_BANNER_WIDTH);
+  addHavocTwinTowers(kit.keep, palette);
 }
 
-function buildInsightKingdom(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildInsightKingdom(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.52,
     thickness: 0.105,
     wallColor: palette.stone,
@@ -678,7 +679,7 @@ function buildInsightKingdom(parts: KitParts, palette: AspectKitPalette): void {
     const dz = to[1] - from[1];
     const length = Math.hypot(dx, dz);
     const yaw = Math.atan2(dx, dz);
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(
         cutStoneBlock(0.116, 0.028, length + 0.02),
         palette.accent,
@@ -689,14 +690,14 @@ function buildInsightKingdom(parts: KitParts, palette: AspectKitPalette): void {
       ),
     );
   }
-  addPerimeterPilasters(parts, 0.58, 0.15, palette.trim, palette.accent, false);
-  addInsightCityGate(parts, palette);
-  addWallBannerRails(parts, palette.rail, 0.43, KINGDOM_BANNER_Z, KINGDOM_BANNER_X, KINGDOM_BANNER_WIDTH);
-  addInsightTwinTowers(parts, palette);
+  addPerimeterPilasters(kit.wall, 0.58, 0.15, palette.trim, palette.accent, false);
+  addInsightCityGate(kit.wall, palette);
+  addWallBannerRails(kit.wall, palette.rail, 0.43, KINGDOM_BANNER_Z, KINGDOM_BANNER_X, KINGDOM_BANNER_WIDTH);
+  addInsightTwinTowers(kit.keep, palette);
 }
 
-function buildProwessEmpire(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildProwessEmpire(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.56,
     thickness: 0.115,
     wallColor: palette.stone,
@@ -705,15 +706,15 @@ function buildProwessEmpire(parts: KitParts, palette: AspectKitPalette): void {
     trimY: 0.54,
     bandY: 0.29,
   });
-  addWallCrenelations(parts, 0.56, 0.115, palette.stone, palette.trim, "flat");
-  addPerimeterPilasters(parts, 0.64, 0.165, palette.stone, palette.trim, true);
-  addProwessCityGate(parts, palette);
-  addWallBannerRails(parts, palette.rail, 0.46, EMPIRE_BANNER_Z, EMPIRE_BANNER_X, EMPIRE_BANNER_WIDTH);
-  addProwessEmpireSpire(parts, palette);
+  addWallCrenelations(kit.wall, 0.56, 0.115, palette.stone, palette.trim, "flat");
+  addPerimeterPilasters(kit.wall, 0.64, 0.165, palette.stone, palette.trim, true);
+  addProwessCityGate(kit.wall, palette);
+  addWallBannerRails(kit.wall, palette.rail, 0.46, EMPIRE_BANNER_Z, EMPIRE_BANNER_X, EMPIRE_BANNER_WIDTH);
+  addProwessEmpireSpire(kit.keep, palette);
 }
 
-function buildLuminaryEmpire(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildLuminaryEmpire(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.54,
     thickness: 0.11,
     wallColor: palette.stone,
@@ -722,15 +723,15 @@ function buildLuminaryEmpire(parts: KitParts, palette: AspectKitPalette): void {
     trimY: 0.52,
     bandY: 0.16,
   });
-  addWallArcades(parts, palette.stoneShade, palette.accent);
-  addPerimeterPilasters(parts, 0.6, 0.16, palette.stone, palette.accent, false);
-  addLuminaryCityGate(parts, palette);
-  addWallBannerRails(parts, palette.rail, 0.44, EMPIRE_BANNER_Z, EMPIRE_BANNER_X, EMPIRE_BANNER_WIDTH);
-  addLuminaryEmpireSpire(parts, palette);
+  addWallArcades(kit.wall, palette.stoneShade, palette.accent);
+  addPerimeterPilasters(kit.wall, 0.6, 0.16, palette.stone, palette.accent, false);
+  addLuminaryCityGate(kit.wall, palette);
+  addWallBannerRails(kit.wall, palette.rail, 0.44, EMPIRE_BANNER_Z, EMPIRE_BANNER_X, EMPIRE_BANNER_WIDTH);
+  addLuminaryEmpireSpire(kit.keep, palette);
 }
 
-function buildHavocEmpire(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildHavocEmpire(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.58,
     thickness: 0.12,
     wallColor: palette.stone,
@@ -739,22 +740,22 @@ function buildHavocEmpire(parts: KitParts, palette: AspectKitPalette): void {
     trimY: 0.55,
     bandY: 0.28,
   });
-  addWallCrenelations(parts, 0.58, 0.12, palette.stoneShade, palette.stone, "jagged");
-  addWallStuds(parts, 0.39, 0.12, palette.trim);
+  addWallCrenelations(kit.wall, 0.58, 0.12, palette.stoneShade, palette.stone, "jagged");
+  addWallStuds(kit.wall, 0.39, 0.12, palette.trim);
   for (const [x, z] of HEX_PERIMETER_POINTS) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(cutStoneBlock(0.18, 0.68, 0.18), palette.stone, x, 0.34, z),
       piece(cutStoneBlock(0.2, 0.055, 0.2), palette.stoneShade, x, 0.68, z),
       piece(new ConeGeometry(0.088, 0.18, 4), palette.stoneShade, x, 0.78, z, Math.PI / 4),
     );
   }
-  addHavocCityGate(parts, palette);
-  addWallBannerRails(parts, palette.rail, 0.45, 0.69, EMPIRE_BANNER_X, EMPIRE_BANNER_WIDTH);
-  addHavocEmpireSpire(parts, palette);
+  addHavocCityGate(kit.wall, palette);
+  addWallBannerRails(kit.wall, palette.rail, 0.45, 0.69, EMPIRE_BANNER_X, EMPIRE_BANNER_WIDTH);
+  addHavocEmpireSpire(kit.keep, palette);
 }
 
-function buildInsightEmpire(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildInsightEmpire(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.54,
     thickness: 0.11,
     wallColor: palette.stone,
@@ -768,7 +769,7 @@ function buildInsightEmpire(parts: KitParts, palette: AspectKitPalette): void {
     const dz = to[1] - from[1];
     const length = Math.hypot(dx, dz);
     const yaw = Math.atan2(dx, dz);
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(
         cutStoneBlock(0.122, 0.03, length + 0.02),
         palette.accent,
@@ -779,10 +780,10 @@ function buildInsightEmpire(parts: KitParts, palette: AspectKitPalette): void {
       ),
     );
   }
-  addPerimeterPilasters(parts, 0.6, 0.155, palette.trim, palette.accent, false);
-  addInsightCityGate(parts, palette);
-  addWallBannerRails(parts, palette.rail, 0.44, EMPIRE_BANNER_Z, EMPIRE_BANNER_X, EMPIRE_BANNER_WIDTH);
-  addInsightEmpireSpire(parts, palette);
+  addPerimeterPilasters(kit.wall, 0.6, 0.155, palette.trim, palette.accent, false);
+  addInsightCityGate(kit.wall, palette);
+  addWallBannerRails(kit.wall, palette.rail, 0.44, EMPIRE_BANNER_Z, EMPIRE_BANNER_X, EMPIRE_BANNER_WIDTH);
+  addInsightEmpireSpire(kit.keep, palette);
 }
 
 const EMPIRE_TURRET_SLOTS: readonly (readonly [number, number, number])[] = [
@@ -1879,8 +1880,8 @@ function addInsightObservatory(parts: KitParts, palette: AspectKitPalette): void
   parts.glow.push(piece(new OctahedronGeometry(0.075, 0).scale(0.82, 1.35, 0.82), palette.gem, 0, gyroY, gyroZ));
 }
 
-function buildProwessWonderSettlement(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildProwessWonderSettlement(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.34,
     thickness: 0.095,
     wallColor: palette.stone,
@@ -1889,19 +1890,19 @@ function buildProwessWonderSettlement(parts: KitParts, palette: AspectKitPalette
     trimY: 0.32,
     bandY: 0.17,
   });
-  addWonderBastionGate(parts, palette.stone, palette.trim, palette.timber, palette.stoneShade);
-  addWallBannerRails(parts, palette.rail, SETTLEMENT_BANNER_Y);
+  addWonderBastionGate(kit.wall, palette.stone, palette.trim, palette.timber, palette.stoneShade);
+  addWallBannerRails(kit.wall, palette.rail, SETTLEMENT_BANNER_Y);
 
   for (const [x, z] of HEX_PERIMETER_POINTS) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(cutStoneBlock(0.14, 0.4, 0.14), palette.stone, x, 0.2, z),
       piece(cutStoneBlock(0.165, 0.06, 0.165), palette.trim, x, 0.03, z),
       piece(cutStoneBlock(0.165, 0.05, 0.165), palette.trim, x, 0.41, z),
     );
-    parts.glow.push(piece(new OctahedronGeometry(0.05, 0).scale(0.85, 1.35, 0.85), palette.gem, x, 0.485, z));
+    kit.wall.glow.push(piece(new OctahedronGeometry(0.05, 0).scale(0.85, 1.35, 0.85), palette.gem, x, 0.485, z));
   }
 
-  parts.masonry.push(
+  kit.keep.masonry.push(
     piece(new CylinderGeometry(0.42, 0.46, 0.13, 8), palette.stoneShade, 0, 0.065, -0.03),
     piece(new CylinderGeometry(0.435, 0.445, 0.035, 8), palette.trim, 0, 0.135, -0.03),
     piece(new CylinderGeometry(0.34, 0.38, 0.13, 8), palette.stone, 0, 0.205, -0.03),
@@ -1909,7 +1910,7 @@ function buildProwessWonderSettlement(parts: KitParts, palette: AspectKitPalette
     piece(new CylinderGeometry(0.25, 0.29, 0.08, 8), palette.stoneShade, 0, 0.32, -0.03),
     piece(new TorusGeometry(0.23, 0.03, 6, 16).rotateX(Math.PI / 2), palette.trim, 0, 0.365, -0.03),
   );
-  parts.glow.push(
+  kit.keep.glow.push(
     piece(new CylinderGeometry(0.19, 0.19, 0.03, 8), palette.gem, 0, 0.355, -0.03),
     piece(new IcosahedronGeometry(0.165, 1), palette.gem, 0, 0.565, -0.03),
   );
@@ -1921,15 +1922,15 @@ function buildProwessWonderSettlement(parts: KitParts, palette: AspectKitPalette
     const foot = new Vector3(dx * 0.27, 0.35, -0.03 + dz * 0.27);
     const waist = new Vector3(dx * 0.21, 0.48, -0.03 + dz * 0.21);
     const tip = new Vector3(dx * 0.185, 0.62, -0.03 + dz * 0.185);
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(beamBetween(foot, waist, 0.034), palette.trim),
       piece(beamBetween(waist, tip, 0.028), palette.trim),
     );
   }
 }
 
-function buildLuminaryWonderSettlement(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildLuminaryWonderSettlement(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.37,
     thickness: 0.095,
     wallColor: palette.stone,
@@ -1938,8 +1939,8 @@ function buildLuminaryWonderSettlement(parts: KitParts, palette: AspectKitPalett
     trimY: 0.355,
     bandY: 0.2,
   });
-  addWonderBastionGate(parts, palette.stone, palette.accent, palette.roof, palette.stoneShade);
-  addWallBannerRails(parts, palette.rail, SETTLEMENT_BANNER_Y);
+  addWonderBastionGate(kit.wall, palette.stone, palette.accent, palette.roof, palette.stoneShade);
+  addWallBannerRails(kit.wall, palette.rail, SETTLEMENT_BANNER_Y);
 
   const turretCorners: readonly (readonly [number, number])[] = [
     [-0.6, 0.62],
@@ -1948,7 +1949,7 @@ function buildLuminaryWonderSettlement(parts: KitParts, palette: AspectKitPalett
     [0.72, -0.38],
   ];
   for (const [x, z] of turretCorners) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(new CylinderGeometry(0.088, 0.098, 0.52, 6), palette.stone, x, 0.26, z),
       piece(new CylinderGeometry(0.105, 0.105, 0.05, 6), palette.accent, x, 0.025, z),
       piece(new CylinderGeometry(0.105, 0.098, 0.045, 6), palette.roof, x, 0.525, z),
@@ -1961,7 +1962,7 @@ function buildLuminaryWonderSettlement(parts: KitParts, palette: AspectKitPalett
     [-0.3, -0.72],
     [0.3, -0.72],
   ] as const) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(cutStoneBlock(0.13, 0.42, 0.13), palette.stone, x, 0.21, z),
       piece(cutStoneBlock(0.15, 0.05, 0.15), palette.accent, x, 0.43, z),
     );
@@ -1969,7 +1970,7 @@ function buildLuminaryWonderSettlement(parts: KitParts, palette: AspectKitPalett
 
   const centerZ = -0.02;
   const drumHeight = 0.4;
-  parts.masonry.push(
+  kit.keep.masonry.push(
     piece(new CylinderGeometry(0.34, 0.37, 0.08, 8), palette.accent, 0, 0.04, centerZ),
     piece(new CylinderGeometry(0.31, 0.32, drumHeight, 8), palette.stone, 0, drumHeight / 2 + 0.02, centerZ),
     piece(new CylinderGeometry(0.34, 0.33, 0.05, 8), palette.roof, 0, drumHeight + 0.03, centerZ),
@@ -1979,7 +1980,7 @@ function buildLuminaryWonderSettlement(parts: KitParts, palette: AspectKitPalett
     const angle = (side * Math.PI) / 4;
     const outX = Math.sin(angle);
     const outZ = Math.cos(angle);
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(
         cutStoneBlock(0.055, drumHeight + 0.02, 0.055),
         palette.stoneShade,
@@ -1989,11 +1990,11 @@ function buildLuminaryWonderSettlement(parts: KitParts, palette: AspectKitPalett
         angle,
       ),
     );
-    parts.glow.push(
+    kit.keep.glow.push(
       piece(cutStoneBlock(0.068, 0.14, 0.025), palette.gem, outX * 0.305, 0.25, centerZ + outZ * 0.305, angle),
     );
   }
-  parts.glow.push(piece(new IcosahedronGeometry(0.16, 1), palette.gem, 0, 0.56, centerZ));
+  kit.keep.glow.push(piece(new IcosahedronGeometry(0.16, 1), palette.gem, 0, 0.56, centerZ));
 
   const apexY = 0.815;
   for (let rib = 0; rib < 4; rib++) {
@@ -2004,20 +2005,20 @@ function buildLuminaryWonderSettlement(parts: KitParts, palette: AspectKitPalett
     const p1 = new Vector3(dx * 0.33, 0.59, centerZ + dz * 0.33);
     const p2 = new Vector3(dx * 0.21, 0.75, centerZ + dz * 0.21);
     const p3 = new Vector3(dx * 0.06, apexY, centerZ + dz * 0.06);
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(beamBetween(p0, p1, 0.044), palette.stone),
       piece(beamBetween(p1, p2, 0.04), palette.stone),
       piece(beamBetween(p2, p3, 0.036), palette.roof),
     );
   }
-  parts.masonry.push(
+  kit.keep.masonry.push(
     piece(new CylinderGeometry(0.075, 0.09, 0.065, 6), palette.accent, 0, apexY + 0.01, centerZ),
     piece(new ConeGeometry(0.06, 0.055, 6), palette.roof, 0, apexY + 0.065, centerZ),
   );
 }
 
-function buildHavocWonderSettlement(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildHavocWonderSettlement(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.36,
     thickness: 0.095,
     wallColor: palette.stone,
@@ -2026,8 +2027,8 @@ function buildHavocWonderSettlement(parts: KitParts, palette: AspectKitPalette):
     trimY: 0.285,
     bandY: 0.12,
   });
-  addWonderBastionGate(parts, palette.stone, palette.accent, palette.timber, palette.stoneShade);
-  addWallBannerRails(parts, palette.rail, SETTLEMENT_BANNER_Y);
+  addWonderBastionGate(kit.wall, palette.stone, palette.accent, palette.timber, palette.stoneShade);
+  addWallBannerRails(kit.wall, palette.rail, SETTLEMENT_BANNER_Y);
 
   for (const { from, to } of HEX_WALL_SEGMENTS) {
     const dx = to[0] - from[0];
@@ -2038,7 +2039,7 @@ function buildHavocWonderSettlement(parts: KitParts, palette: AspectKitPalette):
     const cz = (from[1] + to[1]) / 2;
     const outX = dz / length;
     const outZ = -dx / length;
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(cutStoneBlock(0.115, 0.06, length * 0.32), palette.stoneShade, cx, 0.385, cz, yaw),
       piece(
         new OctahedronGeometry(0.036, 0).scale(0.65, 1.15, 0.95),
@@ -2052,16 +2053,16 @@ function buildHavocWonderSettlement(parts: KitParts, palette: AspectKitPalette):
   }
 
   for (const [x, z] of HEX_PERIMETER_POINTS) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(cutStoneBlock(0.145, 0.42, 0.145), palette.stone, x, 0.21, z),
       piece(cutStoneBlock(0.165, 0.05, 0.165), palette.accent, x, 0.31, z),
       piece(cutStoneBlock(0.135, 0.05, 0.135), palette.stoneShade, x, 0.43, z),
     );
-    parts.glow.push(piece(new OctahedronGeometry(0.048, 0).scale(0.75, 1.55, 0.75), palette.gem, x, 0.51, z));
+    kit.wall.glow.push(piece(new OctahedronGeometry(0.048, 0).scale(0.75, 1.55, 0.75), palette.gem, x, 0.51, z));
   }
 
   const centerZ = -0.03;
-  parts.masonry.push(
+  kit.keep.masonry.push(
     piece(new CylinderGeometry(0.35, 0.39, 0.1, 8), palette.stoneShade, 0, 0.05, centerZ),
     piece(new CylinderGeometry(0.27, 0.34, 0.34, 8), palette.stone, 0, 0.26, centerZ),
     piece(new TorusGeometry(0.31, 0.025, 5, 12).rotateX(Math.PI / 2), palette.accent, 0, 0.24, centerZ),
@@ -2073,10 +2074,10 @@ function buildHavocWonderSettlement(parts: KitParts, palette: AspectKitPalette):
     const dz = Math.sin(angle);
     const bottom = new Vector3(dx * 0.35, 0.08, centerZ + dz * 0.35);
     const top = new Vector3(dx * 0.27, 0.43, centerZ + dz * 0.27);
-    parts.masonry.push(piece(beamBetween(bottom, top, 0.038), palette.accent));
+    kit.keep.masonry.push(piece(beamBetween(bottom, top, 0.038), palette.accent));
     if (rib % 2 === 0) {
       const slitAngle = angle + Math.PI / 8;
-      parts.glow.push(
+      kit.keep.glow.push(
         piece(
           cutStoneBlock(0.036, 0.16, 0.028),
           palette.gem,
@@ -2095,13 +2096,13 @@ function buildHavocWonderSettlement(parts: KitParts, palette: AspectKitPalette):
     const base = new Vector3(dx * 0.25, 0.4, centerZ + dz * 0.25);
     const mid = new Vector3(dx * 0.29, 0.51, centerZ + dz * 0.29);
     const tip = new Vector3(dx * 0.19, 0.61, centerZ + dz * 0.19);
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(beamBetween(base, mid, 0.042), palette.stoneShade),
       piece(beamBetween(mid, tip, 0.03), palette.stoneShade),
     );
   }
 
-  parts.glow.push(
+  kit.keep.glow.push(
     piece(new CylinderGeometry(0.095, 0.13, 0.3, 6), palette.gem, 0, 0.54, centerZ),
     piece(new ConeGeometry(0.095, 0.17, 6), palette.gem, 0, 0.775, centerZ),
   );
@@ -2109,7 +2110,7 @@ function buildHavocWonderSettlement(parts: KitParts, palette: AspectKitPalette):
     const angle = (shard * Math.PI) / 2;
     const sx = Math.cos(angle) * 0.14;
     const sz = centerZ + Math.sin(angle) * 0.14;
-    parts.glow.push(
+    kit.keep.glow.push(
       piece(
         new OctahedronGeometry(0.055, 0).scale(0.75, 1.7, 0.75).rotateZ(-Math.cos(angle) * 0.22),
         palette.gem,
@@ -2121,8 +2122,8 @@ function buildHavocWonderSettlement(parts: KitParts, palette: AspectKitPalette):
   }
 }
 
-function buildInsightWonderSettlement(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildInsightWonderSettlement(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.35,
     thickness: 0.095,
     wallColor: palette.stone,
@@ -2131,8 +2132,8 @@ function buildInsightWonderSettlement(parts: KitParts, palette: AspectKitPalette
     trimY: 0.2,
     bandY: 0.33,
   });
-  addWonderBastionGate(parts, palette.stone, palette.roof, palette.accent, palette.stoneShade);
-  addWallBannerRails(parts, palette.rail, SETTLEMENT_BANNER_Y);
+  addWonderBastionGate(kit.wall, palette.stone, palette.roof, palette.accent, palette.stoneShade);
+  addWallBannerRails(kit.wall, palette.rail, SETTLEMENT_BANNER_Y);
 
   for (const { from, to } of HEX_WALL_SEGMENTS) {
     const dx = to[0] - from[0];
@@ -2141,10 +2142,10 @@ function buildInsightWonderSettlement(parts: KitParts, palette: AspectKitPalette
     const yaw = Math.atan2(dx, dz);
     const cx = (from[0] + to[0]) / 2;
     const cz = (from[1] + to[1]) / 2;
-    parts.masonry.push(piece(cutStoneBlock(0.025, 0.025, length), palette.accent, cx, 0.395, cz, yaw));
+    kit.wall.masonry.push(piece(cutStoneBlock(0.025, 0.025, length), palette.accent, cx, 0.395, cz, yaw));
   }
   for (const [x, z] of HEX_PERIMETER_POINTS) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(cutStoneBlock(0.135, 0.39, 0.135), palette.stone, x, 0.195, z),
       piece(cutStoneBlock(0.145, 0.055, 0.145), palette.roof, x, 0.2, z),
       piece(cutStoneBlock(0.04, 0.06, 0.04), palette.accent, x, 0.4, z),
@@ -2154,11 +2155,11 @@ function buildInsightWonderSettlement(parts: KitParts, palette: AspectKitPalette
     [-0.6, 0.62],
     [0.6, 0.62],
   ] as const) {
-    parts.glow.push(piece(cutStoneBlock(0.032, 0.12, 0.032), palette.gem, x, 0.11, z + 0.06));
+    kit.wall.glow.push(piece(cutStoneBlock(0.032, 0.12, 0.032), palette.gem, x, 0.11, z + 0.06));
   }
 
   const centerZ = -0.04;
-  parts.masonry.push(
+  kit.keep.masonry.push(
     piece(new CylinderGeometry(0.41, 0.44, 0.14, 8), palette.stoneShade, 0, 0.07, centerZ),
     piece(new CylinderGeometry(0.42, 0.425, 0.038, 8), palette.roof, 0, 0.155, centerZ),
     piece(new CylinderGeometry(0.32, 0.35, 0.14, 8), palette.stone, 0, 0.23, centerZ),
@@ -2168,21 +2169,21 @@ function buildInsightWonderSettlement(parts: KitParts, palette: AspectKitPalette
     piece(new TorusGeometry(0.195, 0.018, 6, 18).rotateY(Math.PI / 3).rotateX(0.38), palette.accent, 0, 0.56, centerZ),
     piece(new TorusGeometry(0.18, 0.016, 6, 18).rotateY(-Math.PI / 3).rotateX(-0.34), palette.roof, 0, 0.56, centerZ),
   );
-  parts.glow.push(piece(new IcosahedronGeometry(0.135, 1), palette.gem, 0, 0.56, centerZ));
+  kit.keep.glow.push(piece(new IcosahedronGeometry(0.135, 1), palette.gem, 0, 0.56, centerZ));
 
   for (const side of [-1, 1]) {
     const px = side * 0.35;
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(new CylinderGeometry(0.055, 0.072, 0.22, 6), palette.stoneShade, px, 0.24, centerZ),
       piece(new CylinderGeometry(0.065, 0.065, 0.04, 6), palette.roof, px, 0.35, centerZ),
       piece(new CylinderGeometry(0.022, 0.05, 0.42, 6), palette.stone, px, 0.57, centerZ),
     );
-    parts.glow.push(piece(new OctahedronGeometry(0.042, 0).scale(0.75, 1.45, 0.75), palette.gem, px, 0.82, centerZ));
+    kit.keep.glow.push(piece(new OctahedronGeometry(0.042, 0).scale(0.75, 1.45, 0.75), palette.gem, px, 0.82, centerZ));
   }
 }
 
-function buildProwessWonderCity(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildProwessWonderCity(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.44,
     thickness: 0.1,
     wallColor: palette.stone,
@@ -2191,8 +2192,8 @@ function buildProwessWonderCity(parts: KitParts, palette: AspectKitPalette): voi
     trimY: 0.415,
     bandY: 0.22,
   });
-  addWonderBastionGate(parts, palette.stone, palette.trim, palette.timber, palette.stoneShade, 0.5);
-  addWallBannerRails(parts, palette.rail, 0.36, CITY_BANNER_Z, CITY_BANNER_X, CITY_BANNER_WIDTH);
+  addWonderBastionGate(kit.wall, palette.stone, palette.trim, palette.timber, palette.stoneShade, 0.5);
+  addWallBannerRails(kit.wall, palette.rail, 0.36, CITY_BANNER_Z, CITY_BANNER_X, CITY_BANNER_WIDTH);
 
   for (const { from, to } of HEX_WALL_SEGMENTS) {
     const dx = to[0] - from[0];
@@ -2201,21 +2202,21 @@ function buildProwessWonderCity(parts: KitParts, palette: AspectKitPalette): voi
     const yaw = Math.atan2(dx, dz);
     const cx = (from[0] + to[0]) / 2;
     const cz = (from[1] + to[1]) / 2;
-    parts.masonry.push(piece(cutStoneBlock(0.115, 0.065, length * 0.36), palette.stoneShade, cx, 0.47, cz, yaw));
+    kit.wall.masonry.push(piece(cutStoneBlock(0.115, 0.065, length * 0.36), palette.stoneShade, cx, 0.47, cz, yaw));
   }
 
   for (const [x, z] of HEX_PERIMETER_POINTS) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(cutStoneBlock(0.155, 0.56, 0.155), palette.stone, x, 0.28, z),
       piece(cutStoneBlock(0.18, 0.065, 0.18), palette.trim, x, 0.032, z),
       piece(cutStoneBlock(0.17, 0.04, 0.17), palette.trim, x, 0.34, z),
       piece(cutStoneBlock(0.18, 0.055, 0.18), palette.trim, x, 0.57, z),
     );
-    parts.glow.push(piece(new OctahedronGeometry(0.058, 0).scale(0.85, 1.45, 0.85), palette.gem, x, 0.67, z));
+    kit.wall.glow.push(piece(new OctahedronGeometry(0.058, 0).scale(0.85, 1.45, 0.85), palette.gem, x, 0.67, z));
   }
 
   const centerZ = -0.03;
-  parts.masonry.push(
+  kit.keep.masonry.push(
     piece(new CylinderGeometry(0.45, 0.49, 0.14, 8), palette.stoneShade, 0, 0.07, centerZ),
     piece(new CylinderGeometry(0.465, 0.475, 0.038, 8), palette.trim, 0, 0.145, centerZ),
     piece(new CylinderGeometry(0.36, 0.4, 0.15, 8), palette.stone, 0, 0.225, centerZ),
@@ -2223,14 +2224,14 @@ function buildProwessWonderCity(parts: KitParts, palette: AspectKitPalette): voi
     piece(new CylinderGeometry(0.28, 0.31, 0.08, 8), palette.stoneShade, 0, 0.355, centerZ),
     piece(new TorusGeometry(0.255, 0.032, 6, 16).rotateX(Math.PI / 2), palette.trim, 0, 0.4, centerZ),
   );
-  parts.glow.push(
+  kit.keep.glow.push(
     piece(new CylinderGeometry(0.21, 0.21, 0.03, 8), palette.gem, 0, 0.39, centerZ),
     piece(new IcosahedronGeometry(0.2, 1), palette.gem, 0, 0.83, centerZ),
   );
 
   const ringY = 1.24;
   const ringRadius = 0.23;
-  parts.masonry.push(
+  kit.keep.masonry.push(
     piece(new TorusGeometry(ringRadius, 0.038, 6, 18).rotateX(Math.PI / 2), palette.trim, 0, ringY, centerZ),
     piece(new CylinderGeometry(0.11, 0.11, 0.12, 8), palette.stoneShade, 0, ringY - 0.01, centerZ),
     piece(new CylinderGeometry(0.025, 0.025, 0.18, 6), palette.trim, 0, ringY - 0.14, centerZ),
@@ -2243,7 +2244,7 @@ function buildProwessWonderCity(parts: KitParts, palette: AspectKitPalette): voi
     const p1 = new Vector3(dx * 0.54, 0.78, centerZ + dz * 0.54);
     const p2 = new Vector3(dx * 0.39, 1.07, centerZ + dz * 0.39);
     const p3 = new Vector3(dx * ringRadius, ringY, centerZ + dz * ringRadius);
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(beamBetween(p0, p1, 0.052), palette.trim),
       piece(beamBetween(p1, p2, 0.048), palette.trim),
       piece(beamBetween(p2, p3, 0.044), palette.trim),
@@ -2259,8 +2260,8 @@ function buildProwessWonderCity(parts: KitParts, palette: AspectKitPalette): voi
   }
 }
 
-function buildLuminaryWonderCity(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildLuminaryWonderCity(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.48,
     thickness: 0.1,
     wallColor: palette.stone,
@@ -2269,8 +2270,8 @@ function buildLuminaryWonderCity(parts: KitParts, palette: AspectKitPalette): vo
     trimY: 0.46,
     bandY: 0.25,
   });
-  addWonderBastionGate(parts, palette.stone, palette.accent, palette.roof, palette.stoneShade, 0.54);
-  addWallBannerRails(parts, palette.rail, 0.37, CITY_BANNER_Z, CITY_BANNER_X, CITY_BANNER_WIDTH);
+  addWonderBastionGate(kit.wall, palette.stone, palette.accent, palette.roof, palette.stoneShade, 0.54);
+  addWallBannerRails(kit.wall, palette.rail, 0.37, CITY_BANNER_Z, CITY_BANNER_X, CITY_BANNER_WIDTH);
 
   const turretCorners: readonly (readonly [number, number])[] = [
     [-0.6, 0.62],
@@ -2281,7 +2282,7 @@ function buildLuminaryWonderCity(parts: KitParts, palette: AspectKitPalette): vo
     [0.72, -0.38],
   ];
   for (const [x, z] of turretCorners) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(new CylinderGeometry(0.095, 0.105, 0.7, 6), palette.stone, x, 0.35, z),
       piece(new CylinderGeometry(0.115, 0.115, 0.055, 6), palette.accent, x, 0.028, z),
       piece(new CylinderGeometry(0.112, 0.112, 0.045, 6), palette.accent, x, 0.5, z),
@@ -2293,7 +2294,7 @@ function buildLuminaryWonderCity(parts: KitParts, palette: AspectKitPalette): vo
     [-0.3, -0.72],
     [0.3, -0.72],
   ] as const) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(cutStoneBlock(0.14, 0.54, 0.14), palette.stone, x, 0.27, z),
       piece(cutStoneBlock(0.16, 0.05, 0.16), palette.accent, x, 0.55, z),
     );
@@ -2301,7 +2302,7 @@ function buildLuminaryWonderCity(parts: KitParts, palette: AspectKitPalette): vo
 
   const centerZ = -0.02;
   const drumHeight = 0.58;
-  parts.masonry.push(
+  kit.keep.masonry.push(
     piece(new CylinderGeometry(0.45, 0.48, 0.12, 8), palette.accent, 0, 0.06, centerZ),
     piece(new CylinderGeometry(0.43, 0.44, 0.32, 8), palette.stone, 0, 0.26, centerZ),
     piece(new CylinderGeometry(0.45, 0.44, 0.05, 8), palette.roof, 0, 0.43, centerZ),
@@ -2313,7 +2314,7 @@ function buildLuminaryWonderCity(parts: KitParts, palette: AspectKitPalette): vo
     const angle = (side * Math.PI) / 4;
     const outX = Math.sin(angle);
     const outZ = Math.cos(angle);
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(
         cutStoneBlock(0.06, drumHeight + 0.02, 0.06),
         palette.stoneShade,
@@ -2323,11 +2324,11 @@ function buildLuminaryWonderCity(parts: KitParts, palette: AspectKitPalette): vo
         angle,
       ),
     );
-    parts.glow.push(
+    kit.keep.glow.push(
       piece(cutStoneBlock(0.075, 0.18, 0.028), palette.gem, outX * 0.35, 0.44, centerZ + outZ * 0.35, angle),
     );
   }
-  parts.glow.push(piece(new IcosahedronGeometry(0.195, 1), palette.gem, 0, 0.81, centerZ));
+  kit.keep.glow.push(piece(new IcosahedronGeometry(0.195, 1), palette.gem, 0, 0.81, centerZ));
 
   const apexY = 1.2;
   for (let rib = 0; rib < 4; rib++) {
@@ -2338,20 +2339,20 @@ function buildLuminaryWonderCity(parts: KitParts, palette: AspectKitPalette): vo
     const p1 = new Vector3(dx * 0.45, 0.82, centerZ + dz * 0.45);
     const p2 = new Vector3(dx * 0.29, 1.09, centerZ + dz * 0.29);
     const p3 = new Vector3(dx * 0.08, apexY, centerZ + dz * 0.08);
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(beamBetween(p0, p1, 0.054), palette.stone),
       piece(beamBetween(p1, p2, 0.048), palette.stone),
       piece(beamBetween(p2, p3, 0.044), palette.roof),
     );
   }
-  parts.masonry.push(
+  kit.keep.masonry.push(
     piece(new CylinderGeometry(0.095, 0.115, 0.08, 6), palette.accent, 0, apexY + 0.015, centerZ),
     piece(new ConeGeometry(0.08, 0.075, 6), palette.roof, 0, apexY + 0.09, centerZ),
   );
 }
 
-function buildHavocWonderCity(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildHavocWonderCity(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.46,
     thickness: 0.1,
     wallColor: palette.stone,
@@ -2360,8 +2361,8 @@ function buildHavocWonderCity(parts: KitParts, palette: AspectKitPalette): void 
     trimY: 0.365,
     bandY: 0.14,
   });
-  addWonderBastionGate(parts, palette.stone, palette.accent, palette.timber, palette.stoneShade, 0.52);
-  addWallBannerRails(parts, palette.rail, 0.36, CITY_BANNER_Z, CITY_BANNER_X, CITY_BANNER_WIDTH);
+  addWonderBastionGate(kit.wall, palette.stone, palette.accent, palette.timber, palette.stoneShade, 0.52);
+  addWallBannerRails(kit.wall, palette.rail, 0.36, CITY_BANNER_Z, CITY_BANNER_X, CITY_BANNER_WIDTH);
 
   for (const { from, to } of HEX_WALL_SEGMENTS) {
     const dx = to[0] - from[0];
@@ -2372,7 +2373,7 @@ function buildHavocWonderCity(parts: KitParts, palette: AspectKitPalette): void 
     const cz = (from[1] + to[1]) / 2;
     const outX = dz / length;
     const outZ = -dx / length;
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(cutStoneBlock(0.125, 0.08, length * 0.34), palette.stoneShade, cx, 0.495, cz, yaw),
       piece(
         new OctahedronGeometry(0.042, 0).scale(0.65, 1.15, 0.95),
@@ -2386,19 +2387,19 @@ function buildHavocWonderCity(parts: KitParts, palette: AspectKitPalette): void 
   }
 
   for (const [x, z] of HEX_PERIMETER_POINTS) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(cutStoneBlock(0.16, 0.56, 0.16), palette.stone, x, 0.28, z),
       piece(cutStoneBlock(0.18, 0.055, 0.18), palette.accent, x, 0.39, z),
       piece(cutStoneBlock(0.155, 0.055, 0.155), palette.stoneShade, x, 0.575, z),
     );
-    parts.glow.push(
+    kit.wall.glow.push(
       piece(new OctahedronGeometry(0.056, 0).scale(0.75, 1.65, 0.75), palette.gem, x, 0.675, z),
       piece(new OctahedronGeometry(0.036, 0).scale(0.75, 1.4, 0.75), palette.gem, x * 0.88, 0.64, z * 0.88),
     );
   }
 
   const centerZ = -0.03;
-  parts.masonry.push(
+  kit.keep.masonry.push(
     piece(new CylinderGeometry(0.41, 0.45, 0.14, 8), palette.stoneShade, 0, 0.07, centerZ),
     piece(new CylinderGeometry(0.32, 0.4, 0.5, 8), palette.stone, 0, 0.38, centerZ),
     piece(new TorusGeometry(0.37, 0.03, 5, 12).rotateX(Math.PI / 2), palette.accent, 0, 0.35, centerZ),
@@ -2410,9 +2411,9 @@ function buildHavocWonderCity(parts: KitParts, palette: AspectKitPalette): void 
     const dz = Math.sin(angle);
     const bottom = new Vector3(dx * 0.41, 0.11, centerZ + dz * 0.41);
     const top = new Vector3(dx * 0.32, 0.64, centerZ + dz * 0.32);
-    parts.masonry.push(piece(beamBetween(bottom, top, 0.044), palette.accent));
+    kit.keep.masonry.push(piece(beamBetween(bottom, top, 0.044), palette.accent));
     const slitAngle = angle + Math.PI / 8;
-    parts.glow.push(
+    kit.keep.glow.push(
       piece(
         cutStoneBlock(0.04, 0.15, 0.03),
         palette.gem,
@@ -2438,13 +2439,13 @@ function buildHavocWonderCity(parts: KitParts, palette: AspectKitPalette): void 
     const base = new Vector3(dx * 0.29, 0.58, centerZ + dz * 0.29);
     const elbow = new Vector3(dx * 0.42, 0.76, centerZ + dz * 0.42);
     const tip = new Vector3(dx * 0.28, 0.96, centerZ + dz * 0.28);
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(beamBetween(base, elbow, 0.056), palette.stoneShade),
       piece(beamBetween(elbow, tip, 0.04), palette.stoneShade),
     );
   }
 
-  parts.glow.push(
+  kit.keep.glow.push(
     piece(new CylinderGeometry(0.11, 0.155, 0.46, 6), palette.gem, 0, 0.83, centerZ),
     piece(new ConeGeometry(0.11, 0.24, 6), palette.gem, 0, 1.18, centerZ),
   );
@@ -2452,7 +2453,7 @@ function buildHavocWonderCity(parts: KitParts, palette: AspectKitPalette): void 
     const angle = (shard * Math.PI) / 2;
     const sx = Math.cos(angle) * 0.18;
     const sz = centerZ + Math.sin(angle) * 0.18;
-    parts.glow.push(
+    kit.keep.glow.push(
       piece(
         new OctahedronGeometry(0.065, 0).scale(0.75, 1.75, 0.75).rotateZ(-Math.cos(angle) * 0.22),
         palette.gem,
@@ -2464,8 +2465,8 @@ function buildHavocWonderCity(parts: KitParts, palette: AspectKitPalette): void 
   }
 }
 
-function buildInsightWonderCity(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildInsightWonderCity(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.46,
     thickness: 0.1,
     wallColor: palette.stone,
@@ -2474,8 +2475,8 @@ function buildInsightWonderCity(parts: KitParts, palette: AspectKitPalette): voi
     trimY: 0.26,
     bandY: 0.435,
   });
-  addWonderBastionGate(parts, palette.stone, palette.roof, palette.accent, palette.stoneShade, 0.52);
-  addWallBannerRails(parts, palette.rail, 0.36, CITY_BANNER_Z, CITY_BANNER_X, CITY_BANNER_WIDTH);
+  addWonderBastionGate(kit.wall, palette.stone, palette.roof, palette.accent, palette.stoneShade, 0.52);
+  addWallBannerRails(kit.wall, palette.rail, 0.36, CITY_BANNER_Z, CITY_BANNER_X, CITY_BANNER_WIDTH);
 
   for (const { from, to } of HEX_WALL_SEGMENTS) {
     const dx = to[0] - from[0];
@@ -2484,7 +2485,7 @@ function buildInsightWonderCity(parts: KitParts, palette: AspectKitPalette): voi
     const yaw = Math.atan2(dx, dz);
     const cx = (from[0] + to[0]) / 2;
     const cz = (from[1] + to[1]) / 2;
-    parts.masonry.push(piece(cutStoneBlock(0.028, 0.028, length), palette.accent, cx, 0.515, cz, yaw));
+    kit.wall.masonry.push(piece(cutStoneBlock(0.028, 0.028, length), palette.accent, cx, 0.515, cz, yaw));
   }
 
   const domeTurrets: readonly (readonly [number, number])[] = [
@@ -2494,14 +2495,14 @@ function buildInsightWonderCity(parts: KitParts, palette: AspectKitPalette): voi
     [0.72, -0.38],
   ];
   for (const [x, z] of domeTurrets) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(new CylinderGeometry(0.115, 0.125, 0.66, 8), palette.stone, x, 0.33, z),
       piece(new CylinderGeometry(0.132, 0.132, 0.06, 8), palette.roof, x, 0.26, z),
       piece(new CylinderGeometry(0.132, 0.125, 0.045, 8), palette.accent, x, 0.665, z),
       piece(new SphereGeometry(0.13, 12, 7, 0, Math.PI * 2, 0, Math.PI / 2), palette.roof, x, 0.675, z),
       piece(new TorusGeometry(0.13, 0.018, 5, 14).rotateX(Math.PI / 2), palette.accent, x, 0.68, z),
     );
-    parts.glow.push(piece(new OctahedronGeometry(0.048, 0).scale(0.8, 1.45, 0.8), palette.gem, x, 0.855, z));
+    kit.wall.glow.push(piece(new OctahedronGeometry(0.048, 0).scale(0.8, 1.45, 0.8), palette.gem, x, 0.855, z));
   }
   for (const [x, z] of [
     [-0.78, 0.18],
@@ -2509,7 +2510,7 @@ function buildInsightWonderCity(parts: KitParts, palette: AspectKitPalette): voi
     [-0.3, -0.72],
     [0.3, -0.72],
   ] as const) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(cutStoneBlock(0.14, 0.5, 0.14), palette.stone, x, 0.25, z),
       piece(cutStoneBlock(0.15, 0.055, 0.15), palette.roof, x, 0.26, z),
       piece(cutStoneBlock(0.045, 0.06, 0.045), palette.accent, x, 0.515, z),
@@ -2519,11 +2520,11 @@ function buildInsightWonderCity(parts: KitParts, palette: AspectKitPalette): voi
     [-0.6, 0.62],
     [0.6, 0.62],
   ] as const) {
-    parts.glow.push(piece(cutStoneBlock(0.036, 0.15, 0.036), palette.gem, x, 0.13, z + 0.11));
+    kit.wall.glow.push(piece(cutStoneBlock(0.036, 0.15, 0.036), palette.gem, x, 0.13, z + 0.11));
   }
 
   const centerZ = -0.04;
-  parts.masonry.push(
+  kit.keep.masonry.push(
     piece(new CylinderGeometry(0.45, 0.48, 0.18, 8), palette.stoneShade, 0, 0.09, centerZ),
     piece(new CylinderGeometry(0.46, 0.465, 0.042, 8), palette.roof, 0, 0.195, centerZ),
     piece(new CylinderGeometry(0.37, 0.4, 0.2, 8), palette.stone, 0, 0.31, centerZ),
@@ -2533,7 +2534,7 @@ function buildInsightWonderCity(parts: KitParts, palette: AspectKitPalette): voi
     piece(new TorusGeometry(0.248, 0.021, 6, 18).rotateY(Math.PI / 3).rotateX(0.38), palette.accent, 0, 0.77, centerZ),
     piece(new TorusGeometry(0.232, 0.019, 6, 18).rotateY(-Math.PI / 3).rotateX(-0.34), palette.roof, 0, 0.77, centerZ),
   );
-  parts.glow.push(piece(new IcosahedronGeometry(0.175, 1), palette.gem, 0, 0.77, centerZ));
+  kit.keep.glow.push(piece(new IcosahedronGeometry(0.175, 1), palette.gem, 0, 0.77, centerZ));
 
   const pylonCoords: readonly (readonly [number, number])[] = [
     [-0.36, centerZ - 0.12],
@@ -2541,17 +2542,17 @@ function buildInsightWonderCity(parts: KitParts, palette: AspectKitPalette): voi
     [0, centerZ - 0.37],
   ];
   for (const [px, pz] of pylonCoords) {
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(new CylinderGeometry(0.058, 0.078, 0.28, 6), palette.stoneShade, px, 0.34, pz),
       piece(new CylinderGeometry(0.068, 0.068, 0.045, 6), palette.roof, px, 0.49, pz),
       piece(new CylinderGeometry(0.024, 0.055, 0.72, 6), palette.stone, px, 0.87, pz),
     );
-    parts.glow.push(piece(new OctahedronGeometry(0.048, 0).scale(0.75, 1.5, 0.75), palette.gem, px, 1.255, pz));
+    kit.keep.glow.push(piece(new OctahedronGeometry(0.048, 0).scale(0.75, 1.5, 0.75), palette.gem, px, 1.255, pz));
   }
 }
 
-function buildProwessWonderKingdom(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildProwessWonderKingdom(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.48,
     thickness: 0.1,
     wallColor: palette.stone,
@@ -2560,8 +2561,8 @@ function buildProwessWonderKingdom(parts: KitParts, palette: AspectKitPalette): 
     trimY: 0.455,
     bandY: 0.24,
   });
-  addWonderBastionGate(parts, palette.stone, palette.trim, palette.timber, palette.stoneShade, 0.54);
-  addWallBannerRails(parts, palette.rail, 0.38, KINGDOM_BANNER_Z, KINGDOM_BANNER_X, KINGDOM_BANNER_WIDTH);
+  addWonderBastionGate(kit.wall, palette.stone, palette.trim, palette.timber, palette.stoneShade, 0.54);
+  addWallBannerRails(kit.wall, palette.rail, 0.38, KINGDOM_BANNER_Z, KINGDOM_BANNER_X, KINGDOM_BANNER_WIDTH);
 
   for (const { from, to } of HEX_WALL_SEGMENTS) {
     const dx = to[0] - from[0];
@@ -2570,21 +2571,21 @@ function buildProwessWonderKingdom(parts: KitParts, palette: AspectKitPalette): 
     const yaw = Math.atan2(dx, dz);
     const cx = (from[0] + to[0]) / 2;
     const cz = (from[1] + to[1]) / 2;
-    parts.masonry.push(piece(cutStoneBlock(0.12, 0.07, length * 0.36), palette.stoneShade, cx, 0.515, cz, yaw));
+    kit.wall.masonry.push(piece(cutStoneBlock(0.12, 0.07, length * 0.36), palette.stoneShade, cx, 0.515, cz, yaw));
   }
 
   for (const [x, z] of HEX_PERIMETER_POINTS) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(cutStoneBlock(0.16, 0.66, 0.16), palette.stone, x, 0.33, z),
       piece(cutStoneBlock(0.185, 0.07, 0.185), palette.trim, x, 0.035, z),
       piece(cutStoneBlock(0.175, 0.042, 0.175), palette.trim, x, 0.4, z),
       piece(cutStoneBlock(0.185, 0.055, 0.185), palette.trim, x, 0.67, z),
     );
-    parts.glow.push(piece(new OctahedronGeometry(0.06, 0).scale(0.85, 1.45, 0.85), palette.gem, x, 0.775, z));
+    kit.wall.glow.push(piece(new OctahedronGeometry(0.06, 0).scale(0.85, 1.45, 0.85), palette.gem, x, 0.775, z));
   }
 
   const centerZ = -0.04;
-  parts.masonry.push(
+  kit.keep.masonry.push(
     piece(new CylinderGeometry(0.41, 0.46, 0.22, 8), palette.stoneShade, 0, 0.11, centerZ),
     piece(new CylinderGeometry(0.35, 0.42, 0.24, 8), palette.stone, 0, 0.32, centerZ),
     piece(new CylinderGeometry(0.37, 0.38, 0.055, 8), palette.trim, 0, 0.455, centerZ),
@@ -2596,7 +2597,7 @@ function buildProwessWonderKingdom(parts: KitParts, palette: AspectKitPalette): 
     const angle = (side * Math.PI) / 4;
     const dx = Math.cos(angle);
     const dz = Math.sin(angle);
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(
         cutStoneBlock(0.045, 0.34, 0.032),
         palette.trim,
@@ -2624,7 +2625,7 @@ function buildProwessWonderKingdom(parts: KitParts, palette: AspectKitPalette): 
     const p1 = new Vector3(dx * 0.56, 0.98, centerZ + dz * 0.56);
     const p2 = new Vector3(dx * 0.42, 1.44, centerZ + dz * 0.42);
     const p3 = new Vector3(dx * 0.25, 1.75, centerZ + dz * 0.25);
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(beamBetween(p0, p1, 0.058), palette.trim),
       piece(beamBetween(p1, p2, 0.052), palette.trim),
       piece(beamBetween(p2, p3, 0.046), palette.trim),
@@ -2635,16 +2636,16 @@ function buildProwessWonderKingdom(parts: KitParts, palette: AspectKitPalette): 
     const angle = (prong * Math.PI) / 3;
     const px = Math.cos(angle) * 0.245;
     const pz = centerZ + Math.sin(angle) * 0.245;
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(cutStoneBlock(0.058, 0.3, 0.036), palette.trim, px, 2.01, pz, -angle + Math.PI / 2),
       piece(new ConeGeometry(0.038, 0.14, 4), palette.trim, px, 2.22, pz, -angle + Math.PI / 4),
     );
   }
-  parts.glow.push(piece(new IcosahedronGeometry(0.185, 1), palette.gem, 0, 1.98, centerZ));
+  kit.keep.glow.push(piece(new IcosahedronGeometry(0.185, 1), palette.gem, 0, 1.98, centerZ));
 }
 
-function buildLuminaryWonderKingdom(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildLuminaryWonderKingdom(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.52,
     thickness: 0.1,
     wallColor: palette.stone,
@@ -2653,8 +2654,8 @@ function buildLuminaryWonderKingdom(parts: KitParts, palette: AspectKitPalette):
     trimY: 0.5,
     bandY: 0.27,
   });
-  addWonderBastionGate(parts, palette.stone, palette.accent, palette.roof, palette.stoneShade, 0.58);
-  addWallBannerRails(parts, palette.rail, 0.38, KINGDOM_BANNER_Z, KINGDOM_BANNER_X, KINGDOM_BANNER_WIDTH);
+  addWonderBastionGate(kit.wall, palette.stone, palette.accent, palette.roof, palette.stoneShade, 0.58);
+  addWallBannerRails(kit.wall, palette.rail, 0.38, KINGDOM_BANNER_Z, KINGDOM_BANNER_X, KINGDOM_BANNER_WIDTH);
 
   const spireCorners: readonly (readonly [number, number])[] = [
     [-0.6, 0.62],
@@ -2663,7 +2664,7 @@ function buildLuminaryWonderKingdom(parts: KitParts, palette: AspectKitPalette):
     [0.72, -0.38],
   ];
   for (const [x, z] of spireCorners) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(new CylinderGeometry(0.11, 0.125, 0.68, 6), palette.stone, x, 0.34, z),
       piece(new CylinderGeometry(0.135, 0.135, 0.06, 6), palette.accent, x, 0.03, z),
       piece(new CylinderGeometry(0.13, 0.13, 0.05, 6), palette.accent, x, 0.68, z),
@@ -2671,7 +2672,7 @@ function buildLuminaryWonderKingdom(parts: KitParts, palette: AspectKitPalette):
       piece(new CylinderGeometry(0.115, 0.108, 0.055, 6), palette.roof, x, 1.2, z),
       piece(new ConeGeometry(0.102, 0.62, 6), palette.accent, x, 1.535, z),
     );
-    parts.glow.push(piece(cutStoneBlock(0.04, 0.2, 0.04), palette.gem, x, 0.94, z + 0.088));
+    kit.wall.glow.push(piece(cutStoneBlock(0.04, 0.2, 0.04), palette.gem, x, 0.94, z + 0.088));
   }
   for (const [x, z] of [
     [-0.78, 0.18],
@@ -2679,7 +2680,7 @@ function buildLuminaryWonderKingdom(parts: KitParts, palette: AspectKitPalette):
     [-0.3, -0.72],
     [0.3, -0.72],
   ] as const) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(cutStoneBlock(0.145, 0.58, 0.145), palette.stone, x, 0.29, z),
       piece(cutStoneBlock(0.165, 0.055, 0.165), palette.accent, x, 0.59, z),
     );
@@ -2687,7 +2688,7 @@ function buildLuminaryWonderKingdom(parts: KitParts, palette: AspectKitPalette):
 
   const centerZ = -0.02;
   const drumHeight = 0.82;
-  parts.masonry.push(
+  kit.keep.masonry.push(
     piece(new CylinderGeometry(0.45, 0.49, 0.14, 8), palette.accent, 0, 0.07, centerZ),
     piece(new CylinderGeometry(0.41, 0.44, drumHeight, 8), palette.stone, 0, drumHeight / 2 + 0.04, centerZ),
     piece(new CylinderGeometry(0.44, 0.43, 0.06, 8), palette.roof, 0, drumHeight + 0.06, centerZ),
@@ -2699,7 +2700,7 @@ function buildLuminaryWonderKingdom(parts: KitParts, palette: AspectKitPalette):
     const angle = (side * Math.PI) / 4;
     const dx = Math.sin(angle);
     const dz = Math.cos(angle);
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(
         cutStoneBlock(0.065, drumHeight + 0.02, 0.065),
         palette.stoneShade,
@@ -2709,14 +2710,14 @@ function buildLuminaryWonderKingdom(parts: KitParts, palette: AspectKitPalette):
         angle,
       ),
     );
-    parts.glow.push(
+    kit.keep.glow.push(
       piece(cutStoneBlock(0.085, 0.22, 0.03), palette.gem, dx * 0.405, 0.62, centerZ + dz * 0.405, angle),
     );
     const cage0 = new Vector3(dx * 0.39, drumHeight + 0.11, centerZ + dz * 0.39);
     const cage1 = new Vector3(dx * 0.35, 1.22, centerZ + dz * 0.35);
     const cage2 = new Vector3(dx * 0.24, 1.52, centerZ + dz * 0.24);
     const cage3 = new Vector3(dx * 0.08, 1.72, centerZ + dz * 0.08);
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(beamBetween(cage0, cage1, 0.03), palette.accent),
       piece(beamBetween(cage1, cage2, 0.028), palette.accent),
       piece(beamBetween(cage2, cage3, 0.026), palette.roof),
@@ -2730,22 +2731,22 @@ function buildLuminaryWonderKingdom(parts: KitParts, palette: AspectKitPalette):
     const b0 = new Vector3(dx * 0.56, 0.48, centerZ + dz * 0.56);
     const b1 = new Vector3(dx * 0.45, 0.98, centerZ + dz * 0.45);
     const b2 = new Vector3(dx * 0.36, 1.38, centerZ + dz * 0.36);
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(beamBetween(b0, b1, 0.056), palette.stone),
       piece(beamBetween(b1, b2, 0.048), palette.stone),
     );
   }
 
-  parts.glow.push(piece(new IcosahedronGeometry(0.24, 1), palette.gem, 0, 1.18, centerZ));
-  parts.masonry.push(
+  kit.keep.glow.push(piece(new IcosahedronGeometry(0.24, 1), palette.gem, 0, 1.18, centerZ));
+  kit.keep.masonry.push(
     piece(new CylinderGeometry(0.11, 0.13, 0.08, 8), palette.accent, 0, 1.74, centerZ),
     piece(new TorusGeometry(0.32, 0.038, 6, 20).rotateX(Math.PI / 2), palette.stone, 0, 1.88, centerZ),
     piece(new TorusGeometry(0.32, 0.018, 5, 20).rotateX(Math.PI / 2), palette.trim, 0, 1.91, centerZ),
   );
 }
 
-function buildHavocWonderKingdom(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildHavocWonderKingdom(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.5,
     thickness: 0.1,
     wallColor: palette.stone,
@@ -2754,8 +2755,8 @@ function buildHavocWonderKingdom(parts: KitParts, palette: AspectKitPalette): vo
     trimY: 0.39,
     bandY: 0.15,
   });
-  addWonderBastionGate(parts, palette.stone, palette.accent, palette.timber, palette.stoneShade, 0.56);
-  addWallBannerRails(parts, palette.rail, 0.37, KINGDOM_BANNER_Z, KINGDOM_BANNER_X, KINGDOM_BANNER_WIDTH);
+  addWonderBastionGate(kit.wall, palette.stone, palette.accent, palette.timber, palette.stoneShade, 0.56);
+  addWallBannerRails(kit.wall, palette.rail, 0.37, KINGDOM_BANNER_Z, KINGDOM_BANNER_X, KINGDOM_BANNER_WIDTH);
 
   for (const { from, to } of HEX_WALL_SEGMENTS) {
     const dx = to[0] - from[0];
@@ -2766,7 +2767,7 @@ function buildHavocWonderKingdom(parts: KitParts, palette: AspectKitPalette): vo
     const cz = (from[1] + to[1]) / 2;
     const outX = dz / length;
     const outZ = -dx / length;
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(cutStoneBlock(0.125, 0.085, length * 0.34), palette.stoneShade, cx, 0.535, cz, yaw),
       piece(
         new OctahedronGeometry(0.044, 0).scale(0.65, 1.15, 0.95),
@@ -2780,12 +2781,12 @@ function buildHavocWonderKingdom(parts: KitParts, palette: AspectKitPalette): vo
   }
 
   for (const [x, z] of HEX_PERIMETER_POINTS) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(cutStoneBlock(0.16, 0.64, 0.16), palette.stone, x, 0.32, z),
       piece(cutStoneBlock(0.18, 0.055, 0.18), palette.accent, x, 0.42, z),
       piece(cutStoneBlock(0.155, 0.055, 0.155), palette.stoneShade, x, 0.65, z),
     );
-    parts.glow.push(piece(new OctahedronGeometry(0.058, 0).scale(0.75, 1.7, 0.75), palette.gem, x, 0.76, z));
+    kit.wall.glow.push(piece(new OctahedronGeometry(0.058, 0).scale(0.75, 1.7, 0.75), palette.gem, x, 0.76, z));
   }
 
   const centerZ = -0.04;
@@ -2797,14 +2798,14 @@ function buildHavocWonderKingdom(parts: KitParts, palette: AspectKitPalette): vo
     const h1 = new Vector3(dx * 0.76, 0.72, centerZ + dz * 0.76);
     const h2 = new Vector3(dx * 0.64, 1.16, centerZ + dz * 0.64);
     const h3 = new Vector3(dx * 0.44, 1.44, centerZ + dz * 0.44);
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(beamBetween(h0, h1, 0.1), palette.stoneShade),
       piece(beamBetween(h1, h2, 0.082), palette.stoneShade),
       piece(beamBetween(h2, h3, 0.052), palette.stoneShade),
     );
   }
 
-  parts.masonry.push(
+  kit.keep.masonry.push(
     piece(new CylinderGeometry(0.43, 0.47, 0.18, 8), palette.stoneShade, 0, 0.09, centerZ),
     piece(new CylinderGeometry(0.35, 0.43, 0.68, 8), palette.stone, 0, 0.5, centerZ),
     piece(new CylinderGeometry(0.28, 0.35, 0.66, 8), palette.stone, 0, 1.15, centerZ),
@@ -2818,14 +2819,14 @@ function buildHavocWonderKingdom(parts: KitParts, palette: AspectKitPalette): vo
     const r0 = new Vector3(dx * 0.44, 0.16, centerZ + dz * 0.44);
     const r1 = new Vector3(dx * 0.36, 0.84, centerZ + dz * 0.36);
     const r2 = new Vector3(dx * 0.29, 1.48, centerZ + dz * 0.29);
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(beamBetween(r0, r1, 0.052), palette.accent),
       piece(beamBetween(r1, r2, 0.044), palette.accent),
     );
     const slitAngle = angle + Math.PI / 8;
     const sx = Math.cos(slitAngle);
     const sz = Math.sin(slitAngle);
-    parts.glow.push(
+    kit.keep.glow.push(
       piece(
         cutStoneBlock(0.042, 0.24, 0.03),
         palette.gem,
@@ -2843,7 +2844,7 @@ function buildHavocWonderKingdom(parts: KitParts, palette: AspectKitPalette): vo
         -slitAngle + Math.PI / 2,
       ),
     );
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(
         new OctahedronGeometry(0.042, 0).scale(0.65, 1.15, 0.95),
         palette.trim,
@@ -2862,20 +2863,20 @@ function buildHavocWonderKingdom(parts: KitParts, palette: AspectKitPalette): vo
     const c0 = new Vector3(dx * 0.27, 1.44, centerZ + dz * 0.27);
     const c1 = new Vector3(dx * 0.45, 1.66, centerZ + dz * 0.45);
     const c2 = new Vector3(dx * 0.38, 2.12, centerZ + dz * 0.38);
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(beamBetween(c0, c1, 0.065), palette.stoneShade),
       piece(beamBetween(c1, c2, 0.044), palette.stoneShade),
     );
   }
 
-  parts.glow.push(
+  kit.keep.glow.push(
     piece(new CylinderGeometry(0.115, 0.165, 0.56, 6), palette.gem, 0, 1.72, centerZ),
     piece(new ConeGeometry(0.115, 0.28, 6), palette.gem, 0, 2.14, centerZ),
   );
 }
 
-function buildInsightWonderKingdom(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildInsightWonderKingdom(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.49,
     thickness: 0.1,
     wallColor: palette.stone,
@@ -2884,8 +2885,8 @@ function buildInsightWonderKingdom(parts: KitParts, palette: AspectKitPalette): 
     trimY: 0.28,
     bandY: 0.465,
   });
-  addWonderBastionGate(parts, palette.stone, palette.roof, palette.accent, palette.stoneShade, 0.55);
-  addWallBannerRails(parts, palette.rail, 0.37, KINGDOM_BANNER_Z, KINGDOM_BANNER_X, KINGDOM_BANNER_WIDTH);
+  addWonderBastionGate(kit.wall, palette.stone, palette.roof, palette.accent, palette.stoneShade, 0.55);
+  addWallBannerRails(kit.wall, palette.rail, 0.37, KINGDOM_BANNER_Z, KINGDOM_BANNER_X, KINGDOM_BANNER_WIDTH);
 
   for (const { from, to } of HEX_WALL_SEGMENTS) {
     const dx = to[0] - from[0];
@@ -2894,7 +2895,7 @@ function buildInsightWonderKingdom(parts: KitParts, palette: AspectKitPalette): 
     const yaw = Math.atan2(dx, dz);
     const cx = (from[0] + to[0]) / 2;
     const cz = (from[1] + to[1]) / 2;
-    parts.masonry.push(piece(cutStoneBlock(0.028, 0.028, length), palette.accent, cx, 0.545, cz, yaw));
+    kit.wall.masonry.push(piece(cutStoneBlock(0.028, 0.028, length), palette.accent, cx, 0.545, cz, yaw));
   }
 
   const domeTurrets: readonly (readonly [number, number])[] = [
@@ -2904,14 +2905,14 @@ function buildInsightWonderKingdom(parts: KitParts, palette: AspectKitPalette): 
     [0.72, -0.38],
   ];
   for (const [x, z] of domeTurrets) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(new CylinderGeometry(0.12, 0.13, 0.72, 8), palette.stone, x, 0.36, z),
       piece(new CylinderGeometry(0.138, 0.138, 0.065, 8), palette.roof, x, 0.28, z),
       piece(new CylinderGeometry(0.138, 0.13, 0.048, 8), palette.accent, x, 0.725, z),
       piece(new SphereGeometry(0.135, 12, 7, 0, Math.PI * 2, 0, Math.PI / 2), palette.roof, x, 0.735, z),
       piece(new TorusGeometry(0.135, 0.018, 5, 14).rotateX(Math.PI / 2), palette.accent, x, 0.74, z),
     );
-    parts.glow.push(piece(new OctahedronGeometry(0.05, 0).scale(0.8, 1.45, 0.8), palette.gem, x, 0.92, z));
+    kit.wall.glow.push(piece(new OctahedronGeometry(0.05, 0).scale(0.8, 1.45, 0.8), palette.gem, x, 0.92, z));
   }
   for (const [x, z] of [
     [-0.78, 0.18],
@@ -2919,7 +2920,7 @@ function buildInsightWonderKingdom(parts: KitParts, palette: AspectKitPalette): 
     [-0.3, -0.72],
     [0.3, -0.72],
   ] as const) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(cutStoneBlock(0.145, 0.54, 0.145), palette.stone, x, 0.27, z),
       piece(cutStoneBlock(0.155, 0.055, 0.155), palette.roof, x, 0.28, z),
       piece(cutStoneBlock(0.045, 0.06, 0.045), palette.accent, x, 0.555, z),
@@ -2929,11 +2930,11 @@ function buildInsightWonderKingdom(parts: KitParts, palette: AspectKitPalette): 
     [-0.6, 0.62],
     [0.6, 0.62],
   ] as const) {
-    parts.glow.push(piece(cutStoneBlock(0.036, 0.16, 0.036), palette.gem, x, 0.14, z + 0.115));
+    kit.wall.glow.push(piece(cutStoneBlock(0.036, 0.16, 0.036), palette.gem, x, 0.14, z + 0.115));
   }
 
   const centerZ = -0.04;
-  parts.masonry.push(
+  kit.keep.masonry.push(
     piece(new CylinderGeometry(0.39, 0.43, 0.2, 8), palette.stoneShade, 0, 0.1, centerZ),
     piece(new CylinderGeometry(0.28, 0.37, 1.38, 8), palette.stone, 0, 0.88, centerZ),
     piece(new CylinderGeometry(0.335, 0.34, 0.085, 8), palette.roof, 0, 1.14, centerZ),
@@ -2946,14 +2947,14 @@ function buildInsightWonderKingdom(parts: KitParts, palette: AspectKitPalette): 
     const angle = (side * Math.PI) / 4;
     const dx = Math.sin(angle);
     const dz = Math.cos(angle);
-    parts.glow.push(
+    kit.keep.glow.push(
       piece(cutStoneBlock(0.038, 0.72, 0.03), palette.gem, dx * 0.345, 0.72, centerZ + dz * 0.345, angle),
       piece(cutStoneBlock(0.034, 0.3, 0.03), palette.gem, dx * 0.3, 1.38, centerZ + dz * 0.3, angle),
     );
   }
 
   const orreryY = 2.02;
-  parts.masonry.push(
+  kit.keep.masonry.push(
     piece(new TorusGeometry(0.245, 0.022, 6, 18), palette.accent, 0, orreryY, centerZ),
     piece(new TorusGeometry(0.23, 0.02, 6, 18).rotateY(Math.PI / 3).rotateX(0.38), palette.accent, 0, orreryY, centerZ),
     piece(
@@ -2964,22 +2965,22 @@ function buildInsightWonderKingdom(parts: KitParts, palette: AspectKitPalette): 
       centerZ,
     ),
   );
-  parts.glow.push(piece(new IcosahedronGeometry(0.165, 1), palette.gem, 0, orreryY, centerZ));
+  kit.keep.glow.push(piece(new IcosahedronGeometry(0.165, 1), palette.gem, 0, orreryY, centerZ));
 
   for (let prong = 0; prong < 4; prong++) {
     const angle = (prong * Math.PI) / 2 + Math.PI / 4;
     const px = Math.cos(angle) * 0.32;
     const pz = centerZ + Math.sin(angle) * 0.32;
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(new CylinderGeometry(0.042, 0.06, 0.24, 6), palette.stoneShade, px, 1.72, pz),
       piece(new CylinderGeometry(0.018, 0.044, 0.56, 6), palette.stone, px, 2.06, pz),
     );
-    parts.glow.push(piece(new OctahedronGeometry(0.042, 0).scale(0.75, 1.5, 0.75), palette.gem, px, 2.38, pz));
+    kit.keep.glow.push(piece(new OctahedronGeometry(0.042, 0).scale(0.75, 1.5, 0.75), palette.gem, px, 2.38, pz));
   }
 }
 
-function buildProwessWonderEmpire(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildProwessWonderEmpire(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.5,
     thickness: 0.1,
     wallColor: palette.stone,
@@ -2988,8 +2989,8 @@ function buildProwessWonderEmpire(parts: KitParts, palette: AspectKitPalette): v
     trimY: 0.475,
     bandY: 0.25,
   });
-  addWonderBastionGate(parts, palette.stone, palette.trim, palette.timber, palette.stoneShade, 0.56);
-  addWallBannerRails(parts, palette.rail, 0.39, EMPIRE_BANNER_Z, EMPIRE_BANNER_X, EMPIRE_BANNER_WIDTH);
+  addWonderBastionGate(kit.wall, palette.stone, palette.trim, palette.timber, palette.stoneShade, 0.56);
+  addWallBannerRails(kit.wall, palette.rail, 0.39, EMPIRE_BANNER_Z, EMPIRE_BANNER_X, EMPIRE_BANNER_WIDTH);
 
   for (const { from, to } of HEX_WALL_SEGMENTS) {
     const dx = to[0] - from[0];
@@ -2998,21 +2999,21 @@ function buildProwessWonderEmpire(parts: KitParts, palette: AspectKitPalette): v
     const yaw = Math.atan2(dx, dz);
     const cx = (from[0] + to[0]) / 2;
     const cz = (from[1] + to[1]) / 2;
-    parts.masonry.push(piece(cutStoneBlock(0.125, 0.072, length * 0.36), palette.stoneShade, cx, 0.535, cz, yaw));
+    kit.wall.masonry.push(piece(cutStoneBlock(0.125, 0.072, length * 0.36), palette.stoneShade, cx, 0.535, cz, yaw));
   }
 
   for (const [x, z] of HEX_PERIMETER_POINTS) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(cutStoneBlock(0.16, 0.94, 0.16), palette.stone, x, 0.47, z),
       piece(cutStoneBlock(0.185, 0.07, 0.185), palette.trim, x, 0.035, z),
       piece(cutStoneBlock(0.175, 0.045, 0.175), palette.trim, x, 0.48, z),
       piece(cutStoneBlock(0.185, 0.055, 0.185), palette.trim, x, 0.95, z),
     );
-    parts.glow.push(piece(new OctahedronGeometry(0.064, 0).scale(0.85, 1.5, 0.85), palette.gem, x, 1.07, z));
+    kit.wall.glow.push(piece(new OctahedronGeometry(0.064, 0).scale(0.85, 1.5, 0.85), palette.gem, x, 1.07, z));
   }
 
   const centerZ = -0.04;
-  parts.masonry.push(
+  kit.keep.masonry.push(
     piece(new CylinderGeometry(0.42, 0.48, 0.24, 8), palette.stoneShade, 0, 0.12, centerZ),
     piece(new CylinderGeometry(0.36, 0.43, 0.26, 8), palette.stone, 0, 0.36, centerZ),
     piece(new CylinderGeometry(0.38, 0.39, 0.06, 8), palette.trim, 0, 0.505, centerZ),
@@ -3026,7 +3027,7 @@ function buildProwessWonderEmpire(parts: KitParts, palette: AspectKitPalette): v
     const angle = (side * Math.PI) / 4;
     const dx = Math.cos(angle);
     const dz = Math.sin(angle);
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(
         cutStoneBlock(0.048, 0.52, 0.034),
         palette.trim,
@@ -3053,7 +3054,7 @@ function buildProwessWonderEmpire(parts: KitParts, palette: AspectKitPalette): v
     const s0 = new Vector3(dx * 0.64, 0.46, centerZ + dz * 0.64);
     const s1 = new Vector3(dx * 0.5, 1.38, centerZ + dz * 0.5);
     const s2 = new Vector3(dx * 0.28, 2.34, centerZ + dz * 0.28);
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(beamBetween(s0, s1, 0.064), palette.trim),
       piece(beamBetween(s1, s2, 0.056), palette.trim),
     );
@@ -3063,16 +3064,16 @@ function buildProwessWonderEmpire(parts: KitParts, palette: AspectKitPalette): v
     const angle = (blade * Math.PI) / 3;
     const bx = Math.cos(angle) * 0.29;
     const bz = centerZ + Math.sin(angle) * 0.29;
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(cutStoneBlock(0.088, 0.54, 0.05), palette.trim, bx, 2.74, bz, -angle + Math.PI / 2),
       piece(new ConeGeometry(0.058, 0.22, 4), palette.trim, bx, 3.11, bz, -angle + Math.PI / 4),
     );
   }
-  parts.glow.push(piece(new IcosahedronGeometry(0.255, 1), palette.gem, 0, 2.7, centerZ));
+  kit.keep.glow.push(piece(new IcosahedronGeometry(0.255, 1), palette.gem, 0, 2.7, centerZ));
 }
 
-function buildLuminaryWonderEmpire(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildLuminaryWonderEmpire(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.54,
     thickness: 0.1,
     wallColor: palette.stone,
@@ -3081,8 +3082,8 @@ function buildLuminaryWonderEmpire(parts: KitParts, palette: AspectKitPalette): 
     trimY: 0.52,
     bandY: 0.28,
   });
-  addWonderBastionGate(parts, palette.stone, palette.accent, palette.roof, palette.stoneShade, 0.6);
-  addWallBannerRails(parts, palette.rail, 0.39, EMPIRE_BANNER_Z, EMPIRE_BANNER_X, EMPIRE_BANNER_WIDTH);
+  addWonderBastionGate(kit.wall, palette.stone, palette.accent, palette.roof, palette.stoneShade, 0.6);
+  addWallBannerRails(kit.wall, palette.rail, 0.39, EMPIRE_BANNER_Z, EMPIRE_BANNER_X, EMPIRE_BANNER_WIDTH);
 
   const spireCorners: readonly (readonly [number, number])[] = [
     [-0.6, 0.62],
@@ -3091,7 +3092,7 @@ function buildLuminaryWonderEmpire(parts: KitParts, palette: AspectKitPalette): 
     [0.72, -0.38],
   ];
   for (const [x, z] of spireCorners) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(new CylinderGeometry(0.115, 0.13, 0.72, 6), palette.stone, x, 0.36, z),
       piece(new CylinderGeometry(0.14, 0.14, 0.06, 6), palette.accent, x, 0.03, z),
       piece(new CylinderGeometry(0.135, 0.135, 0.055, 6), palette.accent, x, 0.72, z),
@@ -3101,7 +3102,7 @@ function buildLuminaryWonderEmpire(parts: KitParts, palette: AspectKitPalette): 
       piece(new CylinderGeometry(0.118, 0.11, 0.055, 6), palette.roof, x, 1.75, z),
       piece(new ConeGeometry(0.108, 0.8, 6), palette.accent, x, 2.175, z),
     );
-    parts.glow.push(
+    kit.wall.glow.push(
       piece(cutStoneBlock(0.042, 0.22, 0.042), palette.gem, x, 0.99, z + 0.092),
       piece(cutStoneBlock(0.038, 0.2, 0.038), palette.gem, x, 1.5, z + 0.085),
     );
@@ -3112,7 +3113,7 @@ function buildLuminaryWonderEmpire(parts: KitParts, palette: AspectKitPalette): 
     [-0.3, -0.72],
     [0.3, -0.72],
   ] as const) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(cutStoneBlock(0.15, 0.6, 0.15), palette.stone, x, 0.3, z),
       piece(cutStoneBlock(0.17, 0.055, 0.17), palette.accent, x, 0.61, z),
     );
@@ -3120,7 +3121,7 @@ function buildLuminaryWonderEmpire(parts: KitParts, palette: AspectKitPalette): 
 
   const centerZ = -0.02;
   const drumHeight = 0.88;
-  parts.masonry.push(
+  kit.keep.masonry.push(
     piece(new CylinderGeometry(0.46, 0.5, 0.14, 8), palette.accent, 0, 0.07, centerZ),
     piece(new CylinderGeometry(0.43, 0.45, drumHeight, 8), palette.stone, 0, drumHeight / 2 + 0.04, centerZ),
     piece(new CylinderGeometry(0.46, 0.45, 0.06, 8), palette.roof, 0, drumHeight + 0.06, centerZ),
@@ -3129,7 +3130,7 @@ function buildLuminaryWonderEmpire(parts: KitParts, palette: AspectKitPalette): 
     const angle = (side * Math.PI) / 4;
     const dx = Math.sin(angle);
     const dz = Math.cos(angle);
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(
         cutStoneBlock(0.065, drumHeight + 0.02, 0.065),
         palette.stoneShade,
@@ -3139,11 +3140,11 @@ function buildLuminaryWonderEmpire(parts: KitParts, palette: AspectKitPalette): 
         angle,
       ),
     );
-    parts.glow.push(
+    kit.keep.glow.push(
       piece(cutStoneBlock(0.085, 0.24, 0.03), palette.gem, dx * 0.425, 0.64, centerZ + dz * 0.425, angle),
     );
   }
-  parts.glow.push(piece(new IcosahedronGeometry(0.25, 1), palette.gem, 0, 1.18, centerZ));
+  kit.keep.glow.push(piece(new IcosahedronGeometry(0.25, 1), palette.gem, 0, 1.18, centerZ));
 
   const upperY = 2.34;
   const cageRadius = 0.37;
@@ -3155,15 +3156,15 @@ function buildLuminaryWonderEmpire(parts: KitParts, palette: AspectKitPalette): 
     const p1 = new Vector3(dx * 0.53, 1.38, centerZ + dz * 0.53);
     const p2 = new Vector3(dx * 0.42, 2.08, centerZ + dz * 0.42);
     const p3 = new Vector3(dx * 0.39, 2.34, centerZ + dz * 0.39);
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(beamBetween(p0, p1, 0.064), palette.stone),
       piece(beamBetween(p1, p2, 0.056), palette.stone),
       piece(beamBetween(p2, p3, 0.05), palette.stone),
     );
   }
 
-  parts.glow.push(piece(new IcosahedronGeometry(0.285, 1), palette.gem, 0, upperY, centerZ));
-  parts.masonry.push(
+  kit.keep.glow.push(piece(new IcosahedronGeometry(0.285, 1), palette.gem, 0, upperY, centerZ));
+  kit.keep.masonry.push(
     piece(new CylinderGeometry(0.14, 0.17, 0.08, 8), palette.accent, 0, upperY - cageRadius - 0.02, centerZ),
     piece(new CylinderGeometry(0.13, 0.16, 0.08, 8), palette.accent, 0, upperY + cageRadius + 0.01, centerZ),
     piece(
@@ -3187,14 +3188,14 @@ function buildLuminaryWonderEmpire(parts: KitParts, palette: AspectKitPalette): 
     piece(new TorusGeometry(0.41, 0.018, 5, 22).rotateX(Math.PI / 2), palette.trim, 0, 2.93, centerZ),
   );
   for (let rib = 0; rib < 4; rib++) {
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(new TorusGeometry(cageRadius, 0.026, 5, 20), palette.accent, 0, upperY, centerZ, (rib * Math.PI) / 4),
     );
   }
 }
 
-function buildHavocWonderEmpire(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildHavocWonderEmpire(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.52,
     thickness: 0.1,
     wallColor: palette.stone,
@@ -3203,8 +3204,8 @@ function buildHavocWonderEmpire(parts: KitParts, palette: AspectKitPalette): voi
     trimY: 0.41,
     bandY: 0.16,
   });
-  addWonderBastionGate(parts, palette.stone, palette.accent, palette.timber, palette.stoneShade, 0.58);
-  addWallBannerRails(parts, palette.rail, 0.39, EMPIRE_BANNER_Z, EMPIRE_BANNER_X, EMPIRE_BANNER_WIDTH);
+  addWonderBastionGate(kit.wall, palette.stone, palette.accent, palette.timber, palette.stoneShade, 0.58);
+  addWallBannerRails(kit.wall, palette.rail, 0.39, EMPIRE_BANNER_Z, EMPIRE_BANNER_X, EMPIRE_BANNER_WIDTH);
 
   for (const { from, to } of HEX_WALL_SEGMENTS) {
     const dx = to[0] - from[0];
@@ -3215,7 +3216,7 @@ function buildHavocWonderEmpire(parts: KitParts, palette: AspectKitPalette): voi
     const cz = (from[1] + to[1]) / 2;
     const outX = dz / length;
     const outZ = -dx / length;
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(cutStoneBlock(0.125, 0.09, length * 0.34), palette.stoneShade, cx, 0.555, cz, yaw),
       piece(
         new OctahedronGeometry(0.046, 0).scale(0.65, 1.15, 0.95),
@@ -3229,12 +3230,12 @@ function buildHavocWonderEmpire(parts: KitParts, palette: AspectKitPalette): voi
   }
 
   for (const [x, z] of HEX_PERIMETER_POINTS) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(cutStoneBlock(0.165, 0.72, 0.165), palette.stone, x, 0.36, z),
       piece(cutStoneBlock(0.185, 0.058, 0.185), palette.accent, x, 0.45, z),
       piece(cutStoneBlock(0.16, 0.055, 0.16), palette.stoneShade, x, 0.73, z),
     );
-    parts.glow.push(piece(new OctahedronGeometry(0.062, 0).scale(0.75, 1.75, 0.75), palette.gem, x, 0.85, z));
+    kit.wall.glow.push(piece(new OctahedronGeometry(0.062, 0).scale(0.75, 1.75, 0.75), palette.gem, x, 0.85, z));
   }
 
   const centerZ = -0.04;
@@ -3246,14 +3247,14 @@ function buildHavocWonderEmpire(parts: KitParts, palette: AspectKitPalette): voi
     const h1 = new Vector3(dx * 0.79, 0.92, centerZ + dz * 0.79);
     const h2 = new Vector3(dx * 0.7, 1.5, centerZ + dz * 0.7);
     const h3 = new Vector3(dx * 0.48, 1.9, centerZ + dz * 0.48);
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(beamBetween(h0, h1, 0.112), palette.stoneShade),
       piece(beamBetween(h1, h2, 0.09), palette.stoneShade),
       piece(beamBetween(h2, h3, 0.058), palette.stoneShade),
     );
   }
 
-  parts.masonry.push(
+  kit.keep.masonry.push(
     piece(new CylinderGeometry(0.44, 0.49, 0.2, 8), palette.stoneShade, 0, 0.1, centerZ),
     piece(new CylinderGeometry(0.36, 0.44, 0.82, 8), palette.stone, 0, 0.58, centerZ),
     piece(new CylinderGeometry(0.29, 0.36, 0.8, 8), palette.stone, 0, 1.38, centerZ),
@@ -3267,14 +3268,14 @@ function buildHavocWonderEmpire(parts: KitParts, palette: AspectKitPalette): voi
     const r0 = new Vector3(dx * 0.45, 0.18, centerZ + dz * 0.45);
     const r1 = new Vector3(dx * 0.37, 0.98, centerZ + dz * 0.37);
     const r2 = new Vector3(dx * 0.3, 1.78, centerZ + dz * 0.3);
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(beamBetween(r0, r1, 0.056), palette.accent),
       piece(beamBetween(r1, r2, 0.048), palette.accent),
     );
     const slitAngle = angle + Math.PI / 8;
     const sx = Math.cos(slitAngle);
     const sz = Math.sin(slitAngle);
-    parts.glow.push(
+    kit.keep.glow.push(
       piece(
         cutStoneBlock(0.044, 0.28, 0.03),
         palette.gem,
@@ -3292,7 +3293,7 @@ function buildHavocWonderEmpire(parts: KitParts, palette: AspectKitPalette): voi
         -slitAngle + Math.PI / 2,
       ),
     );
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(
         new OctahedronGeometry(0.044, 0).scale(0.65, 1.15, 0.95),
         palette.trim,
@@ -3305,7 +3306,7 @@ function buildHavocWonderEmpire(parts: KitParts, palette: AspectKitPalette): voi
   }
 
   const crownY = 2.34;
-  parts.masonry.push(
+  kit.keep.masonry.push(
     piece(new TorusGeometry(0.3, 0.062, 6, 16).rotateX(Math.PI / 2), palette.stoneShade, 0, crownY, centerZ),
     piece(new TorusGeometry(0.305, 0.026, 5, 16).rotateX(Math.PI / 2), palette.accent, 0, crownY - 0.03, centerZ),
   );
@@ -3315,7 +3316,7 @@ function buildHavocWonderEmpire(parts: KitParts, palette: AspectKitPalette): voi
     const dz = Math.sin(angle);
     const s0 = new Vector3(dx * 0.32, crownY, centerZ + dz * 0.32);
     const s1 = new Vector3(dx * 0.48, crownY - 0.06, centerZ + dz * 0.48);
-    parts.masonry.push(piece(beamBetween(s0, s1, 0.05), palette.stoneShade));
+    kit.keep.masonry.push(piece(beamBetween(s0, s1, 0.05), palette.stoneShade));
   }
   for (let horn = 0; horn < 6; horn++) {
     const angle = (horn * Math.PI) / 3;
@@ -3324,21 +3325,21 @@ function buildHavocWonderEmpire(parts: KitParts, palette: AspectKitPalette): voi
     const c0 = new Vector3(dx * 0.31, crownY + 0.02, centerZ + dz * 0.31);
     const c1 = new Vector3(dx * 0.48, crownY + 0.26, centerZ + dz * 0.48);
     const c2 = new Vector3(dx * 0.38, crownY + 0.62, centerZ + dz * 0.38);
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(beamBetween(c0, c1, 0.064), palette.stoneShade),
       piece(beamBetween(c1, c2, 0.042), palette.stoneShade),
     );
   }
 
-  parts.glow.push(
+  kit.keep.glow.push(
     piece(new CylinderGeometry(0.24, 0.14, 0.5, 6), palette.gem, 0, 2.04, centerZ),
     piece(new CylinderGeometry(0.15, 0.23, 0.68, 6), palette.gem, 0, 2.62, centerZ),
     piece(new ConeGeometry(0.15, 0.36, 6), palette.gem, 0, 3.14, centerZ),
   );
 }
 
-function buildInsightWonderEmpire(parts: KitParts, palette: AspectKitPalette): void {
-  addHexCurtainWall(parts, {
+function buildInsightWonderEmpire(kit: RealmKitSides, palette: AspectKitPalette): void {
+  addHexCurtainWall(kit.wall, {
     height: 0.51,
     thickness: 0.1,
     wallColor: palette.stone,
@@ -3347,8 +3348,8 @@ function buildInsightWonderEmpire(parts: KitParts, palette: AspectKitPalette): v
     trimY: 0.29,
     bandY: 0.485,
   });
-  addWonderBastionGate(parts, palette.stone, palette.roof, palette.accent, palette.stoneShade, 0.57);
-  addWallBannerRails(parts, palette.rail, 0.39, EMPIRE_BANNER_Z, EMPIRE_BANNER_X, EMPIRE_BANNER_WIDTH);
+  addWonderBastionGate(kit.wall, palette.stone, palette.roof, palette.accent, palette.stoneShade, 0.57);
+  addWallBannerRails(kit.wall, palette.rail, 0.39, EMPIRE_BANNER_Z, EMPIRE_BANNER_X, EMPIRE_BANNER_WIDTH);
 
   for (const { from, to } of HEX_WALL_SEGMENTS) {
     const dx = to[0] - from[0];
@@ -3357,7 +3358,7 @@ function buildInsightWonderEmpire(parts: KitParts, palette: AspectKitPalette): v
     const yaw = Math.atan2(dx, dz);
     const cx = (from[0] + to[0]) / 2;
     const cz = (from[1] + to[1]) / 2;
-    parts.masonry.push(piece(cutStoneBlock(0.03, 0.03, length), palette.accent, cx, 0.565, cz, yaw));
+    kit.wall.masonry.push(piece(cutStoneBlock(0.03, 0.03, length), palette.accent, cx, 0.565, cz, yaw));
   }
 
   const domeTurrets: readonly (readonly [number, number])[] = [
@@ -3367,14 +3368,14 @@ function buildInsightWonderEmpire(parts: KitParts, palette: AspectKitPalette): v
     [0.72, -0.38],
   ];
   for (const [x, z] of domeTurrets) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(new CylinderGeometry(0.125, 0.135, 0.78, 8), palette.stone, x, 0.39, z),
       piece(new CylinderGeometry(0.142, 0.142, 0.068, 8), palette.roof, x, 0.29, z),
       piece(new CylinderGeometry(0.142, 0.135, 0.05, 8), palette.accent, x, 0.785, z),
       piece(new SphereGeometry(0.14, 12, 7, 0, Math.PI * 2, 0, Math.PI / 2), palette.roof, x, 0.795, z),
       piece(new TorusGeometry(0.14, 0.02, 5, 14).rotateX(Math.PI / 2), palette.accent, x, 0.8, z),
     );
-    parts.glow.push(piece(new OctahedronGeometry(0.052, 0).scale(0.8, 1.5, 0.8), palette.gem, x, 0.99, z));
+    kit.wall.glow.push(piece(new OctahedronGeometry(0.052, 0).scale(0.8, 1.5, 0.8), palette.gem, x, 0.99, z));
   }
   for (const [x, z] of [
     [-0.78, 0.18],
@@ -3382,7 +3383,7 @@ function buildInsightWonderEmpire(parts: KitParts, palette: AspectKitPalette): v
     [-0.3, -0.72],
     [0.3, -0.72],
   ] as const) {
-    parts.masonry.push(
+    kit.wall.masonry.push(
       piece(cutStoneBlock(0.15, 0.56, 0.15), palette.stone, x, 0.28, z),
       piece(cutStoneBlock(0.16, 0.058, 0.16), palette.roof, x, 0.29, z),
       piece(cutStoneBlock(0.048, 0.062, 0.048), palette.accent, x, 0.575, z),
@@ -3392,11 +3393,11 @@ function buildInsightWonderEmpire(parts: KitParts, palette: AspectKitPalette): v
     [-0.6, 0.62],
     [0.6, 0.62],
   ] as const) {
-    parts.glow.push(piece(cutStoneBlock(0.038, 0.18, 0.038), palette.gem, x, 0.15, z + 0.12));
+    kit.wall.glow.push(piece(cutStoneBlock(0.038, 0.18, 0.038), palette.gem, x, 0.15, z + 0.12));
   }
 
   const centerZ = -0.04;
-  parts.masonry.push(
+  kit.keep.masonry.push(
     piece(new CylinderGeometry(0.41, 0.45, 0.22, 8), palette.stoneShade, 0, 0.11, centerZ),
     piece(new CylinderGeometry(0.285, 0.39, 1.82, 8), palette.stone, 0, 1.11, centerZ),
     piece(new CylinderGeometry(0.345, 0.35, 0.095, 8), palette.roof, 0, 1.38, centerZ),
@@ -3410,17 +3411,17 @@ function buildInsightWonderEmpire(parts: KitParts, palette: AspectKitPalette): v
     const angle = (side * Math.PI) / 4;
     const dx = Math.sin(angle);
     const dz = Math.cos(angle);
-    parts.glow.push(
+    kit.keep.glow.push(
       piece(cutStoneBlock(0.042, 0.88, 0.03), palette.gem, dx * 0.355, 0.84, centerZ + dz * 0.355, angle),
       piece(cutStoneBlock(0.038, 0.4, 0.03), palette.gem, dx * 0.305, 1.66, centerZ + dz * 0.305, angle),
     );
     const corbel0 = new Vector3(dx * 0.28, 1.88, centerZ + dz * 0.28);
     const corbel1 = new Vector3(dx * 0.42, 2.18, centerZ + dz * 0.42);
-    parts.masonry.push(piece(beamBetween(corbel0, corbel1, 0.068), palette.stoneShade));
+    kit.keep.masonry.push(piece(beamBetween(corbel0, corbel1, 0.068), palette.stoneShade));
   }
 
   const orreryY = 2.74;
-  parts.masonry.push(
+  kit.keep.masonry.push(
     piece(new TorusGeometry(0.33, 0.028, 6, 20), palette.accent, 0, orreryY, centerZ),
     piece(
       new TorusGeometry(0.31, 0.025, 6, 20).rotateY(Math.PI / 3).rotateX(0.38),
@@ -3437,17 +3438,17 @@ function buildInsightWonderEmpire(parts: KitParts, palette: AspectKitPalette): v
       centerZ,
     ),
   );
-  parts.glow.push(piece(new IcosahedronGeometry(0.23, 1), palette.gem, 0, orreryY, centerZ));
+  kit.keep.glow.push(piece(new IcosahedronGeometry(0.23, 1), palette.gem, 0, orreryY, centerZ));
 
   for (let prong = 0; prong < 4; prong++) {
     const angle = (prong * Math.PI) / 2 + Math.PI / 4;
     const px = Math.cos(angle) * 0.4;
     const pz = centerZ + Math.sin(angle) * 0.4;
-    parts.masonry.push(
+    kit.keep.masonry.push(
       piece(new CylinderGeometry(0.052, 0.072, 0.34, 6), palette.stoneShade, px, 2.26, pz),
       piece(new CylinderGeometry(0.02, 0.054, 0.88, 6), palette.stone, px, 2.86, pz),
     );
-    parts.glow.push(piece(new OctahedronGeometry(0.048, 0).scale(0.75, 1.55, 0.75), palette.gem, px, 3.34, pz));
+    kit.keep.glow.push(piece(new OctahedronGeometry(0.048, 0).scale(0.75, 1.55, 0.75), palette.gem, px, 3.34, pz));
   }
 }
 

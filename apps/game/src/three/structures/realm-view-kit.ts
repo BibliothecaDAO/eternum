@@ -19,7 +19,6 @@ import {
 
 const REALM_CASTLE_PREFIX = "procedural:realm-castle:";
 const REALM_WALL_PREFIX = "procedural:realm-wall:";
-const KEEP_RADIUS = 0.6;
 const SIDE_REACH = 0.12;
 const SIDE_TRIM = 0.12;
 const CORNER_REACH = 0.14;
@@ -91,7 +90,7 @@ export function isRealmViewKitPath(path: string): boolean {
 export function resolveRealmViewKit(path: string): GLTF | null {
   if (path.startsWith(REALM_CASTLE_PREFIX)) {
     const blueprint = realmKitBlueprint(path.slice(REALM_CASTLE_PREFIX.length));
-    return blueprint ? assembleRealmKit(blueprint, keepOf(blueprint.parts)) : null;
+    return blueprint ? assembleRealmKit(blueprint, blueprint.keep) : null;
   }
   if (!path.startsWith(REALM_WALL_PREFIX)) return null;
   const [radiusText, ...rest] = path.slice(REALM_WALL_PREFIX.length).split(":");
@@ -99,16 +98,6 @@ export function resolveRealmViewKit(path: string): GLTF | null {
   const blueprint = realmKitBlueprint(rest.join(":"));
   if (!blueprint || !Number.isInteger(radius) || radius < 1) return null;
   return blueprint.dress(fortificationOf(blueprint, radius));
-}
-
-function keepOf(parts: RealmKitParts): RealmKitParts {
-  const inside = (x: number, z: number) => Math.hypot(x, z) < KEEP_RADIUS;
-  return {
-    masonry: parts.masonry.filter((part) => inside(...centreOf(part))),
-    glow: parts.glow.filter((part) => inside(...centreOf(part))),
-    anchors: parts.anchors.filter(({ top }) => inside(top[0], top[2])),
-    smokeAnchors: parts.smokeAnchors.filter(([x, , z]) => inside(x, z)),
-  };
 }
 
 function fortificationOf(blueprint: RealmKitBlueprint, radius: number): RealmKitGeometry {
@@ -202,8 +191,7 @@ function gateJointOf(edges: readonly BoardEdge[], gateWidth: number): GateJoint 
 }
 
 function wallModulesOf(blueprint: RealmKitBlueprint): WallModules {
-  const { parts, perimeter } = blueprint;
-  const ring = (list: readonly KitPart[]) => list.filter((part) => Math.hypot(...centreOf(part)) >= KEEP_RADIUS);
+  const { wall, perimeter } = blueprint;
   const from = { x: perimeter.side.from[0], z: perimeter.side.from[1] };
   const to = { x: perimeter.side.to[0], z: perimeter.side.to[1] };
   const sideMiddle = { x: (from.x + to.x) / 2, z: (from.z + to.z) / 2 };
@@ -219,14 +207,10 @@ function wallModulesOf(blueprint: RealmKitBlueprint): WallModules {
   const near = (point: Planar, reach: number) => (x: number, z: number) => Math.hypot(x - point.x, z - point.z) < reach;
   const atGate = (x: number, z: number) => z > perimeter.gateZ - 0.17 && Math.abs(x) < GATE_REACH;
   const module = (keep: (x: number, z: number) => boolean, frame: Frame): RealmKitParts => ({
-    masonry: ring(parts.masonry)
-      .filter((part) => keep(...centreOf(part)))
-      .map((part) => intoFrame(part, frame)),
-    glow: ring(parts.glow)
-      .filter((part) => keep(...centreOf(part)))
-      .map((part) => intoFrame(part, frame)),
-    anchors: parts.anchors
-      .filter(({ top }) => Math.hypot(top[0], top[2]) >= KEEP_RADIUS && keep(top[0], top[2]))
+    masonry: wall.masonry.filter((part) => keep(...centreOf(part))).map((part) => intoFrame(part, frame)),
+    glow: wall.glow.filter((part) => keep(...centreOf(part))).map((part) => intoFrame(part, frame)),
+    anchors: wall.anchors
+      .filter(({ top }) => keep(top[0], top[2]))
       .map((anchor) => anchorIn(anchor, frameMatrix(frame).invert(), -headingOf(frame))),
     smokeAnchors: [],
   });
