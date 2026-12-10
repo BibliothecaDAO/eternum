@@ -1,5 +1,6 @@
 import { pageNavigation } from "@/utils/page-navigation";
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
+import { lazyComponent } from "@/utils/lazy-component";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import { loadGameRouteForPlayEntry } from "./game-entry-preload";
@@ -15,7 +16,7 @@ import { GameEntryModal } from "./ui/features/game-entry/game-entry-modal";
 import { useBootDocumentState } from "./ui/modules/boot-loader";
 import { resolveSpectateIntent } from "./utils/spectator-session";
 
-const LazyGameRoute = lazy(loadGameRouteForPlayEntry);
+const LazyGameRoute = lazyComponent(loadGameRouteForPlayEntry, "default");
 
 /** Everything under `/g/:chain/:game`: the entry into a game, then its scenes. */
 export const GameClientApp = () => {

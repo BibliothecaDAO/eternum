@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { lazyComponent } from "@/utils/lazy-component";
 import { useQuery } from "@tanstack/react-query";
 import type { Partner } from "@realms-world/identity";
 
@@ -12,7 +13,7 @@ import { useStandingPrompt } from "../standing-prompts";
 
 const PARTNER_MARKS = { "clash-of-coins": "brand-clash-of-coins" } as const satisfies Record<Partner, IconMeaning>;
 
-const PartnerWalletProof = lazy(() => import("./partner-wallet-proof"));
+const PartnerWalletProof = lazyComponent(() => import("./partner-wallet-proof"), "default");
 
 export type PartnerCheckStep =
   | "ask"

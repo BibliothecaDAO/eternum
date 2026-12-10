@@ -5,16 +5,15 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { HudButton, HudLoading } from "@/ui/design-system/kit/hud-elements";
 import { ID, RealmInfo, ResourcesIds } from "@bibliothecadao/types";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazyComponent } from "@/utils/lazy-component";
 import { ProductionPopupShell } from "./production-popup-shell";
 import { resolveInitialSelectedRealm, resolveSelectedRealm } from "./production-selection";
 import { words } from "@/ui/design-system/kit/words";
 
-const ProductionSidebar = lazy(() =>
-  import("./production-sidebar").then((module) => ({ default: module.ProductionSidebar })),
-);
+const ProductionSidebar = lazyComponent(() => import("./production-sidebar"), "ProductionSidebar");
 
-const ProductionBody = lazy(() => import("./production-body").then((module) => ({ default: module.ProductionBody })));
+const ProductionBody = lazyComponent(() => import("./production-body"), "ProductionBody");
 
 const ProductionContainer = ({
   playerStructures,

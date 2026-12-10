@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
+import { lazyComponent } from "@/utils/lazy-component";
 import { useQueries, useQuery } from "@tanstack/react-query";
 
 import { AppNotice } from "@/ui/design-system/kit/app-elements";
@@ -19,9 +20,7 @@ import {
   type PayToken,
 } from "./pay-tokens";
 
-const WalletSign = lazy(() =>
-  import("@/shell/value/wallet-actions").then((module) => ({ default: module.WalletSign })),
-);
+const WalletSign = lazyComponent(() => import("@/shell/value/wallet-actions"), "WalletSign");
 
 type Quote = FragmentQuote;
 

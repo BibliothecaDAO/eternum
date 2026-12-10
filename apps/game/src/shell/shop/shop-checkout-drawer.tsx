@@ -1,7 +1,8 @@
 import "@/ui/design-system/kit/app-sheet.css";
 import "./fragments-page.css";
 
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { lazyComponent } from "@/utils/lazy-component";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { IdentityRequestError, type ShopPaymentMethods } from "@realms-world/identity";
@@ -60,8 +61,8 @@ import { PayWith } from "./pay-with";
 import { CheckoutProduct } from "@/ui/features/frontier/shop/shop-offers";
 import { GiftReveal, RewardReveal } from "@/ui/features/frontier/shop/reward-reveal";
 
-const StripeCheckout = lazy(() => import("./stripe-checkout"));
-const OtherWalletCheckout = lazy(() => import("./other-wallet-checkout"));
+const StripeCheckout = lazyComponent(() => import("./stripe-checkout"), "default");
+const OtherWalletCheckout = lazyComponent(() => import("./other-wallet-checkout"), "default");
 
 const PACKS = Object.values(STORE_PRODUCTS);
 const POLL_MS = 3_000;

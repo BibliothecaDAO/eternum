@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
+import { lazyComponent } from "@/utils/lazy-component";
 
 /**
  * Music outside a match (ruled 8 October 2026): off until the player turns it on, then remembered on this device. The
@@ -35,7 +36,7 @@ export const setAppMusic = (on: boolean) => {
   listeners.forEach((listener) => listener());
 };
 
-const MusicPlayer = lazy(() => import("./music-player"));
+const MusicPlayer = lazyComponent(() => import("./music-player"), "default");
 
 export const AppMusic = () => {
   const on = useAppMusic();

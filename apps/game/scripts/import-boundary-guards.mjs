@@ -1,4 +1,5 @@
 export const IMPORT_BOUNDARY_RULE = "no-restricted-imports";
+export const LAZY_PROPERTY_RULE = "no-restricted-properties";
 
 const BENCH_SCRIPTS = {
   group: ["**/scripts/client-playtest/**"],
@@ -18,20 +19,40 @@ const SERVER_MAIL = {
     "The package's root is what the client reads; mail and its art are the servers' own, read from @bibliothecadao/notifications/email and /player-emails.",
 };
 
+const LAZY_COMPONENT = {
+  name: "react",
+  importNames: ["lazy"],
+  message:
+    "A component loads with its chunk through lazyComponent (src/utils/lazy-component.ts): a chunk the page reloads for resolves to nothing, and React's own lazy throws on it.",
+};
+
+const REACT_LAZY_PROPERTY = { object: "React", property: "lazy", message: LAZY_COMPONENT.message };
+
 const CLIENT_SOURCES = "apps/game/src/**/*.{ts,tsx}";
+const LAZY_COMPONENT_SOURCE = "apps/game/src/utils/lazy-component.ts";
 const CONFIG_SOURCES = "apps/game/src/config/**/*.{ts,tsx}";
 const TESTS = "**/*.test.{ts,tsx}";
 
 export const importBoundaryGuardConfigs = [
   {
     files: [CLIENT_SOURCES],
-    ignores: [TESTS, CONFIG_SOURCES],
+    ignores: [TESTS, CONFIG_SOURCES, LAZY_COMPONENT_SOURCE],
+    rules: {
+      [IMPORT_BOUNDARY_RULE]: ["error", { paths: [LAZY_COMPONENT], patterns: [BENCH_SCRIPTS] }],
+      [LAZY_PROPERTY_RULE]: ["error", REACT_LAZY_PROPERTY],
+    },
+  },
+  {
+    files: [LAZY_COMPONENT_SOURCE],
     rules: { [IMPORT_BOUNDARY_RULE]: ["error", { patterns: [BENCH_SCRIPTS] }] },
   },
   {
     files: [CONFIG_SOURCES],
     ignores: [TESTS],
-    rules: { [IMPORT_BOUNDARY_RULE]: ["error", { patterns: [BENCH_SCRIPTS, RENDERER] }] },
+    rules: {
+      [IMPORT_BOUNDARY_RULE]: ["error", { paths: [LAZY_COMPONENT], patterns: [BENCH_SCRIPTS, RENDERER] }],
+      [LAZY_PROPERTY_RULE]: ["error", REACT_LAZY_PROPERTY],
+    },
   },
   {
     files: [`apps/game/src/config/${TESTS}`],

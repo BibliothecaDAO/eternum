@@ -92,7 +92,8 @@ import {
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { RELIC_KINDS, relicMeaning, type RelicKind } from "@/ui/design-system/domain-icon-meaning";
 import { relicCompactStat, relicName } from "@/ui/features/frontier/relics/relic-catalog";
-import { lazy, Suspense, type ReactNode, useRef, useState } from "react";
+import { Suspense, type ReactNode, useRef, useState } from "react";
+import { lazyComponent } from "@/utils/lazy-component";
 import { useSearchParams } from "react-router-dom";
 
 import { eventStories, installFixtureGame, PLAYER } from "../../../../testing/frontier/fixture-game";
@@ -101,9 +102,7 @@ import { staminaShortfall } from "@/ui/design-system/kit/reasons";
 const LAB_DEEP_SITE = deepSites.find(({ key }) => key === "altar")!.name;
 const LAB_DEEP_ARCHIVE = deepSites.find(({ key }) => key === "foundation")!.name;
 
-const MapContextWorld = lazy(() =>
-  import("@/lab/sheet-map/view").then((module) => ({ default: module.MapContextWorld })),
-);
+const MapContextWorld = lazyComponent(() => import("@/lab/sheet-map/view"), "MapContextWorld");
 
 const STATES = ["rest", "hover", "pressed", "focus", "disabled"] as const;
 

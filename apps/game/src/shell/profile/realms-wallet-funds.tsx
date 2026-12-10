@@ -2,7 +2,8 @@ import { words } from "@/ui/design-system/kit/words";
 import { MAINNET_TOKENS, type MainnetToken } from "@realms-world/chain";
 import { isSameStarknetAddress } from "@realms-world/identity";
 import { useQueryClient } from "@tanstack/react-query";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { lazyComponent } from "@/utils/lazy-component";
 
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { AppButton, AppField, AppNotice } from "@/ui/design-system/kit/app-elements";
@@ -15,9 +16,7 @@ import { invalidateWalletBalances } from "../value/use-lords-balance";
 import { ConvertForm, convertLineOf, isConvertible, type ConvertReview } from "./realms-wallet-convert";
 import { decimalsOf, symbolOf, useHoldings, WalletHoldings, type Holding } from "./wallet-holdings";
 
-const WalletSign = lazy(() =>
-  import("@/shell/value/wallet-actions").then((module) => ({ default: module.WalletSign })),
-);
+const WalletSign = lazyComponent(() => import("@/shell/value/wallet-actions"), "WalletSign");
 
 type Stage =
   | { kind: "view" }
