@@ -35,3 +35,10 @@ pub fn number(value: &Value) -> i64 {
 pub fn field<'a>(fact: &'a Fact, name: &str) -> &'a Value {
     fact.get(name).unwrap_or(&Value::Null)
 }
+
+pub fn amount(value: &Value) -> u128 {
+    felt(value).map_or(0, |felt| {
+        let bytes = felt.to_bytes_be();
+        u128::from_be_bytes(bytes[16..].try_into().expect("sixteen bytes"))
+    })
+}

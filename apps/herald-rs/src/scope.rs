@@ -4,11 +4,11 @@ use std::sync::LazyLock;
 
 use crate::days::{Calendar, day_of};
 use crate::felt::Felt;
+use crate::tables::TABLES;
 use crate::values::{Fact, field, number, scalar};
 
 const TABLES_JSON: &str =
     include_str!("../../../contracts/l3/world-native/schema/native-tables.json");
-const ASPECTS_TS: &str = include_str!("../../../packages/types/src/constants/aspects.ts");
 
 const SYNC_SETS: [&str; 5] = ["owners", "entities", "realms", "realmTraits", "homes"];
 
@@ -23,13 +23,13 @@ pub enum Rule {
     },
 }
 
-pub struct Tables {
+pub struct ScopeTables {
     rules: HashMap<String, Rule>,
     pub realm_category: i64,
+    pub village_category: i64,
     pub ruin_category: i64,
     chest_occupier: i64,
     spire_occupier: i64,
-    pub aspects: Vec<i64>,
 }
 
 fn parse_rule(value: &Value) -> Rule {
@@ -74,36 +74,14 @@ fn parse_rule(value: &Value) -> Rule {
     }
 }
 
-fn parse_aspects(source: &str) -> Vec<i64> {
-    let block = source
-        .split("export const aspects = [")
-        .nth(1)
-        .and_then(|rest| rest.split("] as const").next())
-        .expect("aspects catalog");
-    let ids: Vec<i64> = block
-        .split("id:")
-        .skip(1)
-        .map(|entry| {
-            entry
-                .trim_start()
-                .split(|c: char| !c.is_ascii_digit())
-                .next()
-                .and_then(|digits| digits.parse().ok())
-                .expect("aspect id")
-        })
-        .collect();
-    assert!(!ids.is_empty(), "aspects catalog lists no aspect");
-    ids
-}
-
-pub static TABLES: LazyLock<Tables> = LazyLock::new(|| {
+pub static SCOPE: LazyLock<ScopeTables> = LazyLock::new(|| {
     let tables: Value = serde_json::from_str(TABLES_JSON).expect("native tables are JSON");
     let id = |family: &str, name: &str| {
         tables[family][name]
             .as_i64()
             .unwrap_or_else(|| panic!("{family} names no {name}"))
     };
-    Tables {
+    ScopeTables {
         rules: tables["syncScopes"]
             .as_object()
             .expect("sync scopes")
@@ -111,15 +89,15 @@ pub static TABLES: LazyLock<Tables> = LazyLock::new(|| {
             .map(|(model, rule)| (model.clone(), parse_rule(rule)))
             .collect(),
         realm_category: id("structureCategories", "Realm"),
+        village_category: id("structureCategories", "Village"),
         ruin_category: id("structureCategories", "Ruin"),
         chest_occupier: id("tileOccupiers", "Chest"),
         spire_occupier: id("tileOccupiers", "Spire"),
-        aspects: parse_aspects(ASPECTS_TS),
     }
 });
 
 pub fn rule(model: &str) -> &'static Rule {
-    TABLES
+    SCOPE
         .rules
         .get(model)
         .unwrap_or_else(|| panic!("No subscription scope for {model}"))
@@ -137,24 +115,8 @@ pub fn is_scoped_model(model: &str, expedition: bool) -> bool {
     }
 }
 
-pub const SCOPE_INPUT_MODELS: [&str; 13] = [
-    "SliceRules",
-    "GameRegistry",
-    "SettlementRules",
-    "DeepSite",
-    "AspectHyperstructure",
-    "HomeAspect",
-    "GarrisonSlot",
-    "ArmyDay",
-    "PlayerEntry",
-    "Structure",
-    "ExplorerTroops",
-    "TileOccupancy",
-    "ExpeditionSite",
-];
-
 pub fn is_index_model(model: &str) -> bool {
-    is_scoped_model(model, true) || SCOPE_INPUT_MODELS.contains(&model)
+    is_scoped_model(model, true) || TABLES.scope_input_models.iter().any(|input| input == model)
 }
 
 pub fn region(alt: &Value, x: &Value, y: &Value, spacing: i64) -> Option<String> {
@@ -172,7 +134,7 @@ fn is_shared_chest_story(row: &Fact) -> bool {
     row.get("story")
         .and_then(|story| story.get("SitePayout"))
         .and_then(|payout| payout.get("category"))
-        .is_some_and(|category| number(category) == TABLES.ruin_category)
+        .is_some_and(|category| number(category) == SCOPE.ruin_category)
 }
 
 pub enum RowKeys {
@@ -288,8 +250,8 @@ pub fn row_in_scope(
 
 pub fn has_single_tile_position(entity: &Value, category: &Value) -> bool {
     crate::values::felt(entity).is_some_and(|felt| !felt.is_zero())
-        && number(category) != TABLES.chest_occupier
-        && number(category) != TABLES.spire_occupier
+        && number(category) != SCOPE.chest_occupier
+        && number(category) != SCOPE.spire_occupier
 }
 
 pub mod lookup {
@@ -433,7 +395,7 @@ impl ExpeditionRules {
     }
 
     fn depth(&self, row: i64) -> i64 {
-        row.div_euclid(self.spacing) % 4
+        row.div_euclid(self.spacing) % TABLES.expedition_layers.len() as i64
     }
 
     pub fn realm_site(&self, region_id: i64, timestamp: i64) -> Result<Option<(i64, i64)>, String> {
@@ -533,7 +495,7 @@ pub fn derive_scope(
     let homes: Vec<Fact> = read
         .read("Structure", &owner_keys)?
         .into_iter()
-        .filter(|home| number(&home["base"]["category"]) == TABLES.realm_category)
+        .filter(|home| number(&home["base"]["category"]) == SCOPE.realm_category)
         .collect();
     let viewing_homes: Vec<&Fact> = homes
         .iter()
@@ -586,7 +548,7 @@ pub fn derive_scope(
             let Some(site) = rules.realm_site(namespace, timestamp)? else {
                 continue;
             };
-            for layer in 0..=3 {
+            for &layer in &TABLES.expedition_layers {
                 let (col, row) = rules.view_in_layer(site, layer);
                 regions.insert(format!(
                     "{}:{}",

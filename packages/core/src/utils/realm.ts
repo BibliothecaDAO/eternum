@@ -17,7 +17,7 @@ export const getRealmNameById = (realmId: ID): string => {
   }
 };
 
-const FIRST_RELEASE_NAMING_UNHELD_HOMES = 3;
+export const FIRST_RELEASE_NAMING_UNHELD_HOMES = 3;
 
 interface RealmHome {
   realmId: number;

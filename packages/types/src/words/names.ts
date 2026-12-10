@@ -120,7 +120,7 @@ export const armyName = (entityId: number): string => {
 };
 
 // Syllables from the canonical Realm names; the full combinations are checked against the catalogue.
-const REALM_FIRST = [
+export const REALM_FIRST = [
   "Stol",
   "Het",
   "Egon",
@@ -138,8 +138,8 @@ const REALM_FIRST = [
   "Wind",
   "Men",
 ];
-const REALM_MIDDLE = ["kam", "le", "nu", "go", "mi", "pou", "sha", "ti"];
-const REALM_LAST = ["rin", "nos", "li", "pen", "dor", "kum", "nel", "mok"];
+export const REALM_MIDDLE = ["kam", "le", "nu", "go", "mi", "pou", "sha", "ti"];
+export const REALM_LAST = ["rin", "nos", "li", "pen", "dor", "kum", "nel", "mok"];
 
 /** A home founded without a held Realm has its own name, fixed by its whole entity id. */
 export const realmName = (homeId: number): string => {

@@ -1,13 +1,11 @@
 use parking_lot::Mutex;
-use starknet_crypto::{Felt as StarkFelt, poseidon_hash_many};
+use starknet_crypto::Felt as StarkFelt;
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use crate::felt::Felt;
-
-const DAYS_PER_BAG: i64 = 5;
-const DAY_UNITS_PER_BAG: i64 = 20;
-const BAG_ORDERS: u64 = 96;
+use crate::hash::{poseidon, remainder, stark, stark_hex};
+use crate::tables::TABLES;
 
 #[derive(Clone, Copy)]
 pub struct Calendar {
@@ -38,24 +36,12 @@ type DrawnBags = Mutex<HashMap<(Felt, i64), [i64; 5]>>;
 
 static DRAWN: LazyLock<DrawnBags> = LazyLock::new(|| Mutex::new(HashMap::new()));
 
-fn short_string(text: &str) -> StarkFelt {
-    StarkFelt::from_bytes_be_slice(text.as_bytes())
-}
-
 fn bag_lengths(seed: Felt, bag: i64) -> [i64; 5] {
     if let Some(lengths) = DRAWN.lock().get(&(seed, bag)) {
         return *lengths;
     }
-    let draw = poseidon_hash_many(&[
-        StarkFelt::from_bytes_be(&seed.to_bytes_be()),
-        short_string("day bag"),
-        StarkFelt::from(bag as u64),
-    ]);
-    let bytes = draw.to_bytes_be();
-    let remainder = bytes
-        .iter()
-        .fold(0u64, |acc, byte| (acc * 256 + *byte as u64) % BAG_ORDERS);
-    let lengths = order_lengths(remainder as usize);
+    let draw = poseidon(&[stark(seed), stark_hex(&TABLES.days.bag_salt), StarkFelt::from(bag as u64)]);
+    let lengths = order_lengths(remainder(draw, TABLES.days.bag_orders) as usize);
     DRAWN.lock().insert((seed, bag), lengths);
     lengths
 }
@@ -78,9 +64,10 @@ pub fn day_of(calendar: &Calendar, timestamp: i64) -> Result<Option<SeasonDay>, 
     let season_units = (calendar.scheduled_end_at - start_main_at).div_euclid(unit);
     let final_day_probe = season_units - season_units.min(2);
     let at = ((timestamp - start_main_at).div_euclid(unit)).min(final_day_probe);
-    let bag = at.div_euclid(DAY_UNITS_PER_BAG);
-    let mut start = bag * DAY_UNITS_PER_BAG;
-    for (index, length) in (bag * DAYS_PER_BAG..).zip(bag_lengths(calendar.seed, bag)) {
+    let days = &TABLES.days;
+    let bag = at.div_euclid(days.units_per_bag);
+    let mut start = bag * days.units_per_bag;
+    for (index, length) in (bag * days.per_bag..).zip(bag_lengths(calendar.seed, bag)) {
         let end = start + length;
         if at < end {
             return Ok(Some(SeasonDay {
@@ -96,4 +83,25 @@ pub fn day_of(calendar: &Calendar, timestamp: i64) -> Result<Option<SeasonDay>, 
         start = end;
     }
     Err("A bag's days cover the bag".into())
+}
+
+pub fn day_at_index(calendar: &Calendar, index: i64) -> Result<SeasonDay, String> {
+    if index < 0 {
+        return Err("Invalid day index".into());
+    }
+    let days = &TABLES.days;
+    let bag = index.div_euclid(days.per_bag);
+    let lengths = bag_lengths(calendar.seed, bag);
+    let units = bag * days.units_per_bag + lengths[..(index % days.per_bag) as usize].iter().sum::<i64>();
+    match day_of(calendar, calendar.start_main_at + units * calendar.day_unit_seconds)? {
+        Some(day) if day.index == index => Ok(day),
+        _ => Err("Day index outside season".into()),
+    }
+}
+
+pub fn total_season_days(calendar: &Calendar) -> Option<i64> {
+    if calendar.day_unit_seconds <= 0 || calendar.end_at <= calendar.start_main_at || calendar.scheduled_end_at < calendar.end_at {
+        return None;
+    }
+    day_of(calendar, calendar.end_at - 1).ok().flatten().map(|day| day.index + 1)
 }

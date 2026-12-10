@@ -77,6 +77,18 @@ pub struct Model {
     pub derived_from: Option<String>,
     #[serde(default)]
     pub emitter_key: Option<String>,
+    #[serde(default)]
+    pub absence: Option<Absence>,
+}
+
+#[derive(Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct Absence {
+    pub value: String,
+    #[serde(default)]
+    pub parent: Option<String>,
+    #[serde(default)]
+    pub parent_keys: serde_json::Map<String, Value>,
 }
 
 #[derive(Deserialize)]
@@ -118,6 +130,7 @@ pub struct ModelInfo {
     pub member_ids: Vec<Felt>,
     pub derived: bool,
     pub emitter_key: Option<String>,
+    pub absence: Option<Absence>,
 }
 
 pub struct LayoutInfo {
@@ -176,6 +189,7 @@ impl Registry {
                     .collect(),
                 derived: model.derived_from.is_some(),
                 emitter_key: model.emitter_key.clone(),
+                absence: model.absence.clone(),
             })
             .collect();
         let layouts = schema

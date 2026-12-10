@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use crate::decode::{Decoded, Fields, scalar_field, write_fields};
 use crate::felt::Felt;
+use crate::directory_index::DirectoryIndex;
 use crate::schema::{Registry, Scope};
 use crate::scope::{self, ExpeditionRules};
 use crate::troops::normalize_archived_troops;
@@ -109,6 +110,7 @@ pub struct Fold {
     index_models: Vec<bool>,
     rule_models: [usize; 3],
     indexes: HashMap<u32, ScopeIndex>,
+    pub directory: DirectoryIndex,
 }
 
 #[derive(Deserialize)]
@@ -176,6 +178,7 @@ impl Fold {
             rule_models: ["SliceRules", "GameRegistry", "SettlementRules"]
                 .map(|name| registry.model(name).expect("rule model in schema")),
             indexes: HashMap::new(),
+            directory: DirectoryIndex::default(),
         }
     }
 
@@ -231,6 +234,7 @@ impl Fold {
                     row.key.get(),
                     &value,
                 ));
+                fold.directory.update(&registry.models[index].name, None, Some(&stored));
                 fold.insert(index, stored);
             }
         }
@@ -307,7 +311,9 @@ impl Fold {
     }
 
     fn put(&mut self, model: usize, row: Arc<Row>) -> Result<(), String> {
-        if let Some(previous) = self.current(model, &row.key).cloned() {
+        let previous = self.current(model, &row.key).cloned();
+        self.directory.update(&self.names[model], previous.as_deref(), Some(&row));
+        if let Some(previous) = previous {
             self.index_row(model, &previous, false)?;
         } else {
             self.indexes.entry(row.game).or_insert_with(|| ScopeIndex {
@@ -325,6 +331,7 @@ impl Fold {
         let Some(previous) = self.current(model, entity).cloned() else {
             return Ok(());
         };
+        self.directory.update(&self.names[model], Some(&previous), None);
         self.index_row(model, &previous, false)?;
         self.remove(model, entity);
         self.refresh_rules(model, previous.game)

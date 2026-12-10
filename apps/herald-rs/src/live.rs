@@ -4,11 +4,12 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::sync::{Mutex, oneshot};
+use tokio::sync::{Mutex, oneshot, watch};
 use tokio::task::JoinHandle;
 use tokio_tungstenite::tungstenite::Message;
 
 use crate::checkpoint::CheckpointStore;
+use crate::directory::{DirectoryCache, DirectoryInput, RowCache};
 use crate::ingest::{Ingestion, REPLAY_WINDOW_BLOCKS, ReplayError};
 use crate::rpc::Rpc;
 use crate::rules::ReleaseDefinitions;
@@ -24,6 +25,15 @@ pub struct Shared {
     pub world: RwLock<World>,
     pub chain: String,
     pub manifest: String,
+    pub directory: parking_lot::Mutex<DirectoryCache>,
+    pub directory_rows: RowCache,
+    pub heads: watch::Sender<u64>,
+}
+
+impl Shared {
+    pub fn directory_input<'w>(&'w self, world: &'w World) -> DirectoryInput<'w> {
+        DirectoryInput { rows: &self.directory_rows, fold: &world.fold, registry: &self.registry, chain: &self.chain, confirmed_block: world.confirmed_block, timestamp: world.clock }
+    }
 }
 
 pub struct Checkpoints {
@@ -151,6 +161,7 @@ impl Follower {
             let mut world = self.shared.world.write();
             world.clock = world.clock.max(head.timestamp as i64);
         }
+        self.shared.heads.send_replace(head.block_number);
         self.checkpoints.lock().await.save_if_due(&self.shared)
     }
 

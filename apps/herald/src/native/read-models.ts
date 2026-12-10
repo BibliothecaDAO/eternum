@@ -83,38 +83,7 @@ import { integer, number, address, record, gameRows, required, type Row } from "
 import { holdsStarknetSkin } from "./seal-holders";
 import { starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
 import { nativeFactModels, type NativeModelName } from "../../../../contracts/l3/world-native/schema/client.gen";
-
-type DailyQuestModel = (typeof DAILY_QUEST_MODELS)[number];
-type QuestRowSelector = "game" | "home" | "entity" | "account" | "bane-game" | "bane-aspect" | "unused";
-
-const QUEST_MODEL_SELECTOR = {
-  GameRegistry: "game",
-  SliceRules: "game",
-  SettlementRules: "game",
-  QuestRules: "game",
-  Structure: "entity",
-  QuestProgress: "home",
-  LaborGrant: "home",
-  BaneGrant: "home",
-  Seal: "account",
-  QuestBoost: "account",
-  SettledRealm: "home",
-  HomeAspect: "home",
-  BaneRules: "bane-game",
-  FirstTeamBane: "bane-game",
-  WorldBane: "bane-game",
-  TeamBane: "bane-aspect",
-  BaneProgress: "bane-aspect",
-  AspectActivity: "bane-aspect",
-  DeepSite: "unused",
-  AspectHyperstructure: "unused",
-  GarrisonSlot: "unused",
-  ArmyDay: "unused",
-  PlayerEntry: "unused",
-  ExplorerTroops: "unused",
-  TileOccupancy: "unused",
-  ExpeditionSite: "unused",
-} as const satisfies Record<DailyQuestModel, QuestRowSelector>;
+import { QUEST_MODEL_SELECTOR, type DailyQuestModel } from "./quest-models";
 
 const DAILY_QUEST_MODEL_LIST: readonly DailyQuestModel[] = [...new Set(DAILY_QUEST_MODELS)];
 

@@ -3,7 +3,15 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { readRecording, startFakeMadara } from "./fake-madara";
-import { compareRoutes, readFacts, routePaths, type RouteResult } from "./routes";
+import {
+  canonical,
+  compareRoutes,
+  readFacts,
+  routePaths,
+  watchDirectory,
+  type RouteResult,
+  type StreamStep,
+} from "./routes";
 
 const root = resolve(import.meta.dir, "../../..");
 const data = process.env.HERALD_RS_DATA!;
@@ -12,6 +20,7 @@ const binary = join(root, "apps/herald-rs/target/release/herald-rs");
 const manifestPath = join(data, "native-world.json");
 const CHECKPOINT_BLOCK = 722_442;
 const WAIT_MS = 20 * 60_000;
+const STREAM_WAIT_MS = 2_000;
 const LIVE_BLOCKS = 600;
 const LIVE_STEPS = [1, 2, 3, 10, 50, 150, 300, LIVE_BLOCKS];
 
@@ -177,6 +186,19 @@ async function untilConfirmed(
   throw new Error(`Heralds did not confirm head ${head} in ${WAIT_MS} ms`);
 }
 
+async function untilStreamed(
+  streams: Record<Herald, ReturnType<typeof watchDirectory>>,
+  before: Record<Herald, number>,
+): Promise<Record<Herald, boolean>> {
+  const changed = () => ({
+    ts: streams.ts.seen.messages > before.ts,
+    rs: streams.rs.seen.messages > before.rs,
+  });
+  const started = performance.now();
+  while (performance.now() - started < STREAM_WAIT_MS && !(changed().ts && changed().rs)) await Bun.sleep(25);
+  return changed();
+}
+
 async function livePhase(
   start: number,
   last: number,
@@ -190,16 +212,36 @@ async function livePhase(
   const running = { ts: startHerald("ts", "live", env, urls.ts), rs: startHerald("rs", "live", env, urls.rs) };
   const routes: RouteResult[] = [];
   const confirmations: { head: number; ts: number; rs: number }[] = [];
+  const streams = { ts: watchDirectory(), rs: watchDirectory() };
+  const streamSteps: StreamStep[] = [];
   try {
     const ready = await untilConfirmed(running, bases, start);
+    streams.ts.open(bases.ts);
+    streams.rs.open(bases.rs);
+    streamSteps.push({ head: start, ...(await untilStreamed(streams, { ts: 0, rs: 0 })) });
     for (const step of [0, ...LIVE_STEPS]) {
       const head = Math.min(start + step, last);
       if (step > 0) {
+        const before = { ts: streams.ts.seen.messages, rs: streams.rs.seen.messages };
         fake.setHead(head);
         confirmations.push({ head, ...(await untilConfirmed(running, bases, head)) });
+        streamSteps.push({ head, ...(await untilStreamed(streams, before)) });
       }
       routes.push(await compareRoutes(head, routePaths(facts, head === last), bases));
     }
+    const stream = {
+      header: { ts: streams.ts.seen.header, rs: streams.rs.seen.header },
+      steps: streamSteps,
+      differences: [
+        ...streamSteps
+          .filter((step, index) => step.ts !== step.rs || (index === 0 && !step.ts))
+          .map((step) => `stream at ${step.head}: ts changed ${step.ts}, rs changed ${step.rs}`),
+        ...(streams.ts.seen.header === streams.rs.seen.header
+          ? []
+          : [`stream header ts ${streams.ts.seen.header} rs ${streams.rs.seen.header}`]),
+        ...[...streams.ts.seen.unexpected, ...streams.rs.seen.unexpected].map((message) => `stream sent ${message}`),
+      ],
+    };
     const peak = { ts: running.ts.peak(), rs: running.rs.peak() };
     await Promise.all([running.ts.stop("SIGTERM"), running.rs.stop("SIGTERM")]);
     const saved = { ts: await savedCheckpoint(urls.ts), rs: await savedCheckpoint(urls.rs) };
@@ -209,20 +251,12 @@ async function livePhase(
       shutdown.differences.push(
         `shutdown checkpoint blocks ts ${saved.ts!.block} rs ${saved.rs!.block}, expected ${last}`,
       );
-    return { ready, confirmations, routes, peak, shutdown };
+    return { ready, confirmations, routes, stream, peak, shutdown };
   } finally {
+    streams.ts.stop();
+    streams.rs.stop();
     await Promise.all([running.ts.stop("SIGKILL"), running.rs.stop("SIGKILL")]);
   }
-}
-
-function canonical(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
-  if (value && typeof value === "object")
-    return `{${Object.keys(value)
-      .sort()
-      .map((key) => `${JSON.stringify(key)}:${canonical((value as Record<string, unknown>)[key])}`)
-      .join(",")}}`;
-  return JSON.stringify(value);
 }
 
 function compareCheckpoints(ts: Checkpoint, rs: Checkpoint) {
@@ -273,6 +307,13 @@ async function phase(
   };
 }
 
+function freePort(): number {
+  const probe = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data() {} } });
+  const port = probe.port;
+  probe.stop(true);
+  return port;
+}
+
 async function main() {
   mkdirSync(out, { recursive: true });
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
@@ -290,13 +331,12 @@ async function main() {
     const urls = { ts: postgres.url("herald_ts"), rs: postgres.url("herald_rs") };
     await seed(urls.ts, chain, world);
     await seed(urls.rs, chain, world);
-    const port = 20_000 + Math.floor(Math.random() * 20_000);
     const env = {
       HERALD_RPC_URL: fake.url,
       HERALD_PUBLIC_RPC_URL: fake.url,
       NATIVE_WORLD_MANIFEST: manifestPath,
-      PORT_ts: String(port),
-      PORT_rs: String(port + 1),
+      PORT_ts: String(freePort()),
+      PORT_rs: String(freePort()),
     };
     const liveStart = last - LIVE_BLOCKS;
     const results = [
@@ -324,12 +364,14 @@ async function main() {
     console.log(
       `live ${live.routes.length} heads ${liveStart}-${last}: ${paths} route reads, ${routeMismatches.length} mismatches; ` +
         `full sweep at ${sweep.head} (${sweep.paths} paths) ts ${sweep.ms.ts} ms rs ${sweep.ms.rs} ms; ` +
+        `directory stream ${live.stream.steps.filter((step) => step.ts).length}/${live.stream.steps.length} heads changed, ${live.stream.differences.length} mismatches; ` +
         `shutdown checkpoint ${live.shutdown.rows} rows ${live.shutdown.differences.length} mismatches; ` +
         `peak ts ${live.peak.ts} MiB rs ${live.peak.rs} MiB`,
     );
     const examples = [
       ...results.flatMap((result) => result.examples),
       ...routeMismatches,
+      ...live.stream.differences,
       ...live.shutdown.differences,
     ];
     for (const example of examples.slice(0, 40)) console.log(example);

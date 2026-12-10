@@ -4,35 +4,14 @@ use axum::http::{Method, StatusCode, header};
 use axum::response::Response;
 use serde_json::{Value, json};
 use std::collections::HashMap;
-use std::sync::{Arc, LazyLock};
+use std::sync::Arc;
 
+use crate::directory::directory_for_player;
 use crate::felt::Felt;
 use crate::live::Shared;
 use crate::roster::build_aspect_roster;
-use crate::scope::TABLES;
+use crate::tables::TABLES;
 use crate::world::Refusal;
-
-const LIMITS_TS: &str = include_str!("../../herald/src/http-limits.ts");
-
-struct Limits {
-    roster_default: i64,
-    roster_limit: i64,
-}
-
-static LIMITS: LazyLock<Limits> = LazyLock::new(|| {
-    let constant = |name: &str| -> i64 {
-        LIMITS_TS
-            .split(&format!("export const {name} = "))
-            .nth(1)
-            .and_then(|rest| rest.split(';').next())
-            .and_then(|value| value.trim().replace('_', "").parse().ok())
-            .unwrap_or_else(|| panic!("http-limits.ts defines no {name}"))
-    };
-    Limits {
-        roster_default: constant("ROSTER_PAGE_DEFAULT"),
-        roster_limit: constant("ROSTER_PAGE_LIMIT"),
-    }
-});
 
 enum Route {
     Manifest,
@@ -42,6 +21,8 @@ enum Route {
     Roster(String, String),
     GiftSeals(String),
     Snapshot(String),
+    Directory,
+    DirectoryUpdates,
     Later,
 }
 
@@ -54,7 +35,9 @@ fn match_route(path: &str) -> Option<Route> {
     match path {
         "/manifest" => return Some(Route::Manifest),
         "/health" => return Some(Route::Health),
-        "/games/updates" | "/games" | "/history/story-events" => return Some(Route::Later),
+        "/games" => return Some(Route::Directory),
+        "/games/updates" => return Some(Route::DirectoryUpdates),
+        "/history/story-events" => return Some(Route::Later),
         _ => {}
     }
     let segments: Vec<&str> = path.strip_prefix("/games/")?.split('/').collect();
@@ -207,6 +190,9 @@ pub async fn answer(State(shared): State<Arc<Shared>>, request: Request) -> Resp
     let Some(route) = route else {
         return error(404, "not_found");
     };
+    if matches!(route, Route::DirectoryUpdates) {
+        return directory_updates(shared);
+    }
     let shared = shared.clone();
     tokio::task::spawn_blocking(move || route_answer(&shared, route, &query))
         .await
@@ -239,8 +225,67 @@ fn route_answer(shared: &Shared, route: Route, query: &HashMap<String, String>) 
         Route::Roster(game, aspect) => roster(shared, &game, &aspect, query),
         Route::GiftSeals(game) => gift_seals(shared, &game, query),
         Route::Snapshot(game) => snapshot(shared, &game, query),
+        Route::Directory => directory(shared, query),
+        Route::DirectoryUpdates => unreachable!("the directory stream is answered before the blocking pool"),
         Route::Later => error(501, "not_built"),
     }
+}
+
+fn directory(shared: &Shared, query: &HashMap<String, String>) -> Response {
+    let Ok(player) = positive_address(query.get("player")) else {
+        return error(400, "Herald directory player must be a positive address");
+    };
+    let world = shared.world.read();
+    let input = shared.directory_input(&world);
+    let read = shared.directory.lock().read(&input).and_then(|directory| match player {
+        Some(player) => directory_for_player(&input, &directory, player),
+        None => Ok((*directory).clone()),
+    });
+    match read {
+        Ok(mut answer) => {
+            answer["world_address"] = json!(shared.registry.world.hex());
+            answer_json(200, answer)
+        }
+        Err(message) => {
+            eprintln!("{}", json!({ "event": "herald_directory_failed", "error": message, "player": player.map(|player| player.hex()) }));
+            error(500, message)
+        }
+    }
+}
+
+const DIRECTORY_CHANGED: &[u8] = b"data: changed\n\n";
+
+fn directory_revision(shared: &Shared) -> Result<String, String> {
+    let world = shared.world.read();
+    shared.directory_input(&world).revision()
+}
+
+fn directory_updates(shared: Arc<Shared>) -> Response {
+    let previous = match directory_revision(&shared) {
+        Ok(revision) => revision,
+        Err(failure) => return error(503, failure),
+    };
+    let heads = shared.heads.subscribe();
+    let changes = futures_util::stream::unfold((shared, heads, previous, true), |(shared, mut heads, mut previous, first)| async move {
+        if !first {
+            loop {
+                heads.changed().await.ok()?;
+                match directory_revision(&shared) {
+                    Ok(current) if current != previous => {
+                        previous = current;
+                        break;
+                    }
+                    _ => continue,
+                }
+            }
+        }
+        Some((Ok::<_, std::convert::Infallible>(DIRECTORY_CHANGED), (shared, heads, previous, false)))
+    });
+    public_headers(Response::builder().status(200))
+        .header(header::CONTENT_TYPE, "text/event-stream")
+        .header("x-accel-buffering", "no")
+        .body(Body::from_stream(changes))
+        .expect("response")
 }
 
 fn health(shared: &Shared) -> Response {
@@ -269,10 +314,10 @@ fn roster(shared: &Shared, game: &str, aspect: &str, query: &HashMap<String, Str
     else {
         return error(400, "unknown_aspect");
     };
-    let limits = &*LIMITS;
+    let limits = &TABLES.limits;
     let (Some(limit), Some(offset)) = (
-        page_value(query, "limit", limits.roster_default, limits.roster_limit),
-        page_value(query, "offset", 0, limits.roster_limit),
+        page_value(query, "limit", limits.roster_default, limits.roster),
+        page_value(query, "offset", 0, limits.roster),
     ) else {
         return error(400, "invalid_roster_page");
     };

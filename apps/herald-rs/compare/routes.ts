@@ -21,6 +21,12 @@ export interface RouteResult {
   ms: { ts: number; rs: number };
 }
 
+export interface StreamStep {
+  head: number;
+  ts: boolean;
+  rs: boolean;
+}
+
 const ACTOR_SAMPLE = 25;
 const SITE_SAMPLE = 20;
 const CONCURRENCY = 8;
@@ -55,6 +61,9 @@ export function readFacts(root: string, checkpoint: CheckpointRows): Facts {
 
 export function routePaths(facts: Facts, full: boolean): string[] {
   const paths = ["/manifest", "/health", "/nowhere", "/games/1/snapshot?actor=0x0"];
+  const everyPlayer = [...new Set([...facts.players.values()].flat())].sort();
+  paths.push("/games", "/games?player=0", "/games?player=nope", "/games?player=0x1");
+  for (const player of full ? everyPlayer : everyPlayer.slice(0, ACTOR_SAMPLE)) paths.push(`/games?player=${player}`);
   for (const game of facts.games) {
     const base = `/games/${game}`;
     paths.push(`${base}/snapshot`, `${base}/snapshot?models=NoSuchModel`, `${base}/leaderboard`);
@@ -82,7 +91,7 @@ export function routePaths(facts: Facts, full: boolean): string[] {
   return paths;
 }
 
-function canonical(value: unknown): string {
+export function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
   if (value && typeof value === "object")
     return `{${Object.keys(value)
@@ -102,6 +111,33 @@ async function read(base: string, path: string): Promise<{ status: number; body:
   } catch {
     return { status: response.status, body: text, ms };
   }
+}
+
+export function watchDirectory() {
+  const controller = new AbortController();
+  const seen = { header: "", messages: 0, unexpected: [] as string[] };
+  const open = (base: string) =>
+    void (async () => {
+      const response = await fetch(`${base}/games/updates`, { signal: controller.signal });
+      seen.header = `${response.status} ${response.headers.get("content-type")}`;
+      const reader = response.body!.getReader();
+      const decoder = new TextDecoder();
+      let pending = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) return;
+        pending += decoder.decode(value, { stream: true });
+        for (let end = pending.indexOf("\n\n"); end >= 0; end = pending.indexOf("\n\n")) {
+          const message = pending.slice(0, end);
+          if (message === "data: changed") seen.messages++;
+          else seen.unexpected.push(message);
+          pending = pending.slice(end + 2);
+        }
+      }
+    })().catch((error) => {
+      if (!controller.signal.aborted) seen.unexpected.push(String(error));
+    });
+  return { seen, open, stop: () => controller.abort() };
 }
 
 export async function compareRoutes(

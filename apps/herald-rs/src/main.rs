@@ -1,18 +1,25 @@
 mod checkpoint;
 mod days;
 mod decode;
+mod directory;
+mod directory_index;
+mod facts;
 mod felt;
 mod fold;
+mod hash;
 mod http;
 mod ingest;
 mod live;
 mod manifest;
+mod names;
 mod node;
+mod quests;
 mod roster;
 mod rpc;
 mod rules;
 mod schema;
 mod scope;
+mod tables;
 mod troops;
 mod values;
 mod world;
@@ -228,6 +235,9 @@ async fn run() -> Result<(), String> {
         definitions,
         chain: loaded.chain,
         manifest,
+        directory: Default::default(),
+        directory_rows: Default::default(),
+        heads: tokio::sync::watch::channel(0).0,
         world: RwLock::new(World {
             fold: loaded.fold,
             confirmed_block: loaded.confirmed_block,

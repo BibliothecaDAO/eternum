@@ -12,6 +12,8 @@ export function dailyQuest(seed: bigint, day: number): number {
   return bag[index];
 }
 
+export const DAILY_QUEST_SALT = shortString.encodeShortString("daily-quest");
+
 const bags = new Map<string, readonly number[]>();
 
 function shuffledBag(seed: bigint, week: number): readonly number[] {
@@ -23,7 +25,7 @@ function shuffledBag(seed: bigint, week: number): readonly number[] {
 
 function shuffleBag(seed: bigint, week: number): number[] {
   const bag = Array.from({ length: quest.QUEST_COUNT }, (_, index) => index);
-  const root = BigInt(poseidonOf([seed, week, shortString.encodeShortString("daily-quest")]));
+  const root = BigInt(poseidonOf([seed, week, DAILY_QUEST_SALT]));
   const low = root & ((1n << 128n) - 1n);
   const high = root >> 128n;
   for (let remaining = quest.QUEST_COUNT; remaining > 1; remaining--) {
