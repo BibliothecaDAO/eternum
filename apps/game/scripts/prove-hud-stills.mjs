@@ -95,13 +95,12 @@ const LAST_ALERT = wordAt(
 );
 
 const NOT_NOW = wordAt("notNow");
-const reachSwitch = (label, scrollToEnd) => `(() => {
+const reachSwitch = (label) => `(() => {
   const control = [...document.querySelectorAll('[role="switch"]')].find((node) => node.getAttribute("aria-label") === ${JSON.stringify(label)});
   if (!control) return { found: false };
   let list = control.parentElement;
   while (list && !(/(auto|scroll)/.test(getComputedStyle(list).overflowY) && list.scrollHeight > list.clientHeight)) list = list.parentElement;
-  if (list && ${scrollToEnd}) list.scrollTop = list.scrollHeight;
-  if (list && !${scrollToEnd}) list.scrollTop += control.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 2;
+  if (list) list.scrollTop += control.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 2;
   const box = control.getBoundingClientRect();
   const x = box.left + box.width / 2;
   const y = box.top + box.height / 2;
@@ -217,7 +216,7 @@ const ALERT_SETTINGS = [
     name: "settings",
     act: pressNamed(".menu-tile", SETTINGS),
     or: [`document.querySelector('[role="switch"][aria-label=${JSON.stringify(THIS_DEVICE)}]') !== null`],
-    reach: { label: THIS_DEVICE, scrollToEnd: false },
+    reach: { label: THIS_DEVICE },
   },
   {
     name: "device-off",
@@ -240,7 +239,7 @@ const ALERT_SETTINGS = [
       expression: alertSection({ open: true, notices: 0 }),
     },
   },
-  { name: "last-alert", act: "true", reach: { label: LAST_ALERT, scrollToEnd: true, last: true } },
+  { name: "last-alert", act: "true", reach: { label: LAST_ALERT, last: true } },
   {
     name: "blocked",
     permission: "denied",
@@ -329,7 +328,7 @@ const playFlow = async (b, devTools, out, record, baseUrl) => {
     if (step.laidOut) record.checks.push(layoutCheck(b, `the HUD's layout holds after ${step.name}`));
     if (step.holds) record.checks.push({ check: step.holds.check, ...b.evaluate(step.holds.expression) });
     if (step.reach) {
-      const reach = b.evaluate(reachSwitch(step.reach.label, step.reach.scrollToEnd));
+      const reach = b.evaluate(reachSwitch(step.reach.label));
       await settle(b, PAGE_AT_REST, 10_000);
       record.checks.push({ ...reachCheck(step, reach), still: await shootPage(devTools, out, `${name}-reached`) });
     }
