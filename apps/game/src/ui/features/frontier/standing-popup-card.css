@@ -99,7 +99,7 @@
   text-align: center;
 }
 
-.whats-new-note__browse > [data-browse="newer"] {
+.whats-new-note__browse > [data-browse="next"] {
   justify-self: end;
 }
 

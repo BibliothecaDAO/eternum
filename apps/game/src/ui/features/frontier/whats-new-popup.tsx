@@ -69,10 +69,10 @@ export const WhatsNewNote = () => {
         <b className="standing-popup__note" data-note-title>
           {words.news.newest(note.title, formatContentDay(note.date))}
         </b>
-        <span data-browse="newer">
+        <span data-browse="next">
           <NoteArrow
             icon="arrow-right"
-            label={words.news.newerUpdate}
+            label={words.news.nextUpdate}
             to={shown > 0 ? shown - 1 : null}
             onBrowse={setShown}
           />
