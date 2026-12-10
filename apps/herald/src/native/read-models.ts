@@ -83,7 +83,7 @@ import { integer, number, address, record, gameRows, required, type Row } from "
 import { holdsStarknetSkin } from "./seal-holders";
 import { starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
 import { nativeFactModels, type NativeModelName } from "../../../../contracts/l3/world-native/schema/client.gen";
-import { QUEST_MODEL_SELECTOR, type DailyQuestModel } from "./quest-models";
+import { QUEST_MODEL_SELECTOR, type DailyQuestModel, type QuestRowSelector } from "./quest-models";
 
 const DAILY_QUEST_MODEL_LIST: readonly DailyQuestModel[] = [...new Set(DAILY_QUEST_MODELS)];
 

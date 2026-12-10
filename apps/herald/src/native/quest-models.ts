@@ -1,7 +1,7 @@
 import type { DAILY_QUEST_MODELS } from "@bibliothecadao/eternum";
 
 export type DailyQuestModel = (typeof DAILY_QUEST_MODELS)[number];
-type QuestRowSelector = "game" | "home" | "entity" | "account" | "bane-game" | "bane-aspect" | "unused";
+export type QuestRowSelector = "game" | "home" | "entity" | "account" | "bane-game" | "bane-aspect" | "unused";
 
 export const QUEST_MODEL_SELECTOR = {
   GameRegistry: "game",
