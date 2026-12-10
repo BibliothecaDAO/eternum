@@ -1,18 +1,20 @@
 import { readFileSync } from "node:fs";
 import { expect, it, vi } from "vitest";
 import { includesStoryNotification, storyNotificationRule, storyRecipients } from "./story-policy";
-import { NOTIFICATION_LEVELS, parseNotificationPreferenceChange, parseNotificationPreferences } from "./preferences";
+import { EVERY_KIND_OFF, parseNotificationPreferenceChange, parseNotificationPreferences } from "./preferences";
 
-it("covers every native story and tests every cumulative level", () => {
+it("covers every native story with the catalog kind that carries it", () => {
   const schema = JSON.parse(
     readFileSync(new URL("../../../contracts/l3/world-native/schema/schema.json", import.meta.url), "utf8"),
   );
   const event = schema.events.find((event: { name: string }) => event.name === "StoryEvent");
   const storyType = event.event.members.find((member: { name: string }) => member.name === "story").type;
   const variants = schema.types[storyType].variants.map((variant: { name: string }) => variant.name);
-  const nativeLevels = {
-    important: ["BattleEvent", "RaidEvent", "StructureCapturedStory", "BlitzFinalized"],
-    all: ["ResourceReceiveArrivalStory", "ResourceTransferStory", "RelicCollected"],
+  const nativeKinds = {
+    "guard-attacked": ["BattleEvent", "RaidEvent"],
+    "site-lost": ["StructureCapturedStory"],
+    "season-results": ["BlitzFinalized"],
+    deliveries: ["ResourceReceiveArrivalStory", "ResourceTransferStory"],
     // The player's own taps: the Feed and the Log tell them.
     excluded: [
       "ProductionStory",
@@ -24,6 +26,7 @@ it("covers every native story and tests every cumulative level", () => {
       "GuardAddStory",
       "GuardDeleteStory",
       "SitePayout",
+      "RelicCollected",
       "ExplorationReward",
       "TroopsTransferred",
       "RealmCreatedStory",
@@ -35,16 +38,14 @@ it("covers every native story and tests every cumulative level", () => {
       "GiftSealBought",
     ],
   };
-  expect([...variants, "BattleEvent", "RaidEvent"].sort()).toEqual(Object.values(nativeLevels).flat().sort());
-  for (const [minimum, stories] of Object.entries(nativeLevels)) {
+  expect([...variants, "BattleEvent", "RaidEvent"].sort()).toEqual(Object.values(nativeKinds).flat().sort());
+  for (const [kind, stories] of Object.entries(nativeKinds)) {
     for (const story of stories) {
-      expect(storyNotificationRule(story)).toBeDefined();
-      for (const level of NOTIFICATION_LEVELS) {
-        const expected =
-          minimum !== "excluded" && NOTIFICATION_LEVELS.indexOf(level) >= NOTIFICATION_LEVELS.indexOf(minimum as "all");
-        const mode = story === "RelicCollected" ? "frontier" : "blitz";
-        expect(includesStoryNotification(level, story, mode), `${story} at ${level}`).toBe(expected);
-      }
+      const rule = storyNotificationRule(story);
+      expect("excluded" in rule ? "excluded" : rule.kind, story).toBe(kind);
+      if (kind === "excluded") continue;
+      expect(includesStoryNotification({ [kind]: true }, story, "eternum"), `${story} on`).toBe(true);
+      expect(includesStoryNotification({ [kind]: false }, story, "eternum"), `${story} off`).toBe(false);
     }
   }
 });
@@ -84,17 +85,17 @@ it("uses event-time recipients, normalizes duplicates, and excludes neutral addr
 });
 
 it("validates the versioned preference boundary without accepting owner overrides or invalid revisions", () => {
-  expect(parseNotificationPreferences({ owner: "0x1", level: "off", revision: 0 })).toEqual({
+  expect(parseNotificationPreferences({ owner: "0x1", choices: { "guard-fell": false }, revision: 0 })).toEqual({
     owner: "0x1",
-    level: "off",
+    choices: { "guard-fell": false },
     revision: 0,
   });
   for (const change of [
-    { level: "urgent", revision: 0 },
-    { level: "all", revision: -1 },
-    { level: "all", revision: 0.5 },
-    { level: "all", revision: "1" },
-    { level: "off", revision: 0, owner: "0x2" },
+    { choices: { "guard-fell": "yes" }, revision: 0 },
+    { choices: {}, revision: -1 },
+    { choices: {}, revision: 0.5 },
+    { choices: {}, revision: "1" },
+    { level: "all", revision: 0 },
   ]) {
     expect(() => parseNotificationPreferenceChange(change)).toThrow("invalid_preferences");
   }
@@ -103,17 +104,17 @@ it("validates the versioned preference boundary without accepting owner override
 it("excludes unknown variants in production and diagnoses them in development", () => {
   try {
     vi.stubEnv("NODE_ENV", "production");
-    expect(includesStoryNotification("all", "FutureStory", "blitz")).toBe(false);
+    expect(includesStoryNotification({}, "FutureStory", "blitz")).toBe(false);
     expect(storyRecipients("FutureStory", "0x1", {})).toEqual([]);
     vi.stubEnv("NODE_ENV", "development");
-    expect(() => includesStoryNotification("all", "FutureStory", "blitz")).toThrow("Unknown notification story");
+    expect(() => includesStoryNotification({}, "FutureStory", "blitz")).toThrow("Unknown notification story");
   } finally {
     vi.unstubAllEnvs();
   }
 });
 
 it("routes native battles and raids to the owners recorded in the event", () => {
-  expect(includesStoryNotification("important", "BattleEvent", "blitz")).toBe(true);
+  expect(includesStoryNotification({}, "BattleEvent", "blitz")).toBe(true);
   expect(storyRecipients("BattleEvent", null, { attacker: { player: "0x11" }, defender: { player: "0x12" } })).toEqual([
     "0x11",
     "0x12",
@@ -126,58 +127,15 @@ it("notifies both owners for player capture, excluding the zero bandit owner", (
   expect(storyRecipients("StructureCapturedStory", "0x222", { previous_owner: "0x0" })).toEqual(["0x222"]);
 });
 
-it("pushes fights between players only where players fight: never in Frontier, whatever the level", () => {
+it("pushes the story path's fights only in Blitz and Eternum: a Frontier guard fight is told by the Deep attack alerts", () => {
   for (const story of ["BattleEvent", "RaidEvent", "StructureCapturedStory"]) {
-    for (const level of NOTIFICATION_LEVELS) expect(includesStoryNotification(level, story, "frontier")).toBe(false);
+    expect(includesStoryNotification({}, story, "frontier")).toBe(false);
     for (const mode of ["blitz", "eternum"] as const)
-      expect(includesStoryNotification("important", story, mode), `${story} in ${mode}`).toBe(true);
+      expect(includesStoryNotification({}, story, mode), `${story} in ${mode}`).toBe(true);
+    expect(includesStoryNotification(EVERY_KIND_OFF, story, "blitz")).toBe(false);
   }
-  // Everything else a Frontier player is pushed is the same as anywhere.
-  expect(includesStoryNotification("important", "BlitzFinalized", "frontier")).toBe(true);
-  expect(includesStoryNotification("all", "ResourceTransferStory", "frontier")).toBe(true);
-});
-
-it("tells the owner whether a found relic extended or ended an active effect", () => {
-  const rule = storyNotificationRule("RelicCollected");
-  if ("excluded" in rule) throw new Error(rule.excluded);
-  expect(includesStoryNotification("all", "RelicCollected", "blitz")).toBe(false);
-  expect(storyRecipients("RelicCollected", "0x0003", {})).toEqual(["0x3"]);
-  const copy = (outcome: string, found: number, previous: number, result: number) =>
-    rule.copy({
-      payload: {
-        kind: { StaminaRegen: {} },
-        outcome: { [outcome]: {} },
-        found_rank: found,
-        previous_rank: previous,
-        result_rank: result,
-      },
-    });
-  expect(copy("ExtendedActive", 3, 3, 3)).toEqual({
-    title: "Relic extended",
-    body: "your active Stamina III gained time.",
-  });
-  expect(copy("ReplacedActive", 4, 3, 4)).toEqual({
-    title: "Active relic ended",
-    body: "your active Stamina III ended; the Stamina IV found is carried unused.",
-  });
-  expect(copy("DiscardedActive", 3, 5, 5)).toEqual({
-    title: "Relic lost",
-    body: "the Stamina III found was lost; your active Stamina V continues.",
-  });
-  expect(copy("Merged", 3, 3, 4)).toEqual({
-    title: "Relics merged",
-    body: "your army now carries Stamina IV.",
-  });
-  expect(copy("Replaced", 4, 3, 4)).toEqual({
-    title: "Relic replaced",
-    body: "your army now carries Stamina IV, replacing Stamina III.",
-  });
-  expect(copy("Discarded", 3, 5, 5)).toEqual({
-    title: "Relic lost",
-    body: "the Stamina III found was lost; your army keeps Stamina V.",
-  });
-  expect(copy("Collected", 4, 0, 4)).toEqual({
-    title: "Relic collected",
-    body: "your army now carries Stamina IV.",
-  });
+  expect(includesStoryNotification({}, "BlitzFinalized", "frontier")).toBe(true);
+  expect(includesStoryNotification({ deliveries: true }, "ResourceTransferStory", "frontier")).toBe(false);
+  expect(includesStoryNotification({}, "ResourceTransferStory", "eternum")).toBe(false);
+  expect(includesStoryNotification({ deliveries: true }, "ResourceTransferStory", "eternum")).toBe(true);
 });

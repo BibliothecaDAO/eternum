@@ -1,5 +1,9 @@
 import { Context, Data, Effect, Layer } from "effect";
-import { parseNotificationPreferences, type NotificationLevel } from "@bibliothecadao/notifications";
+import {
+  parseNotificationChoices,
+  parseNotificationPreferences,
+  type NotificationChoices,
+} from "@bibliothecadao/notifications";
 
 const MAX_REVISION = 2147483647;
 
@@ -8,54 +12,59 @@ function createNotificationPreferenceStore(db: D1Database) {
     Effect.tryPromise({
       try: async () => {
         const row = await db
-          .prepare('SELECT "owner", "level", "revision" FROM "notification_preferences" WHERE "owner" = ?')
+          .prepare('SELECT "owner", "choices", "revision" FROM "notification_preferences" WHERE "owner" = ?')
           .bind(owner)
-          .first();
-        return parseNotificationPreferences(row ?? { owner, level: "off", revision: 0 });
+          .first<{ owner: string; choices: string; revision: number }>();
+        return parseNotificationPreferences(row ? storedPreferences(row) : { owner, choices: {}, revision: 0 });
       },
       catch: (cause) => new NotificationPreferenceStorageError({ operation: "read", cause }),
     });
 
-  const save = (owner: string, level: NotificationLevel, revision: number) =>
+  const save = (owner: string, choices: NotificationChoices, revision: number) =>
     Effect.tryPromise({
       try: async () => {
         // Revision zero also represents an account that has never saved preferences. Concurrent first saves race on the PK.
         if (revision === 0) {
           const created = await db
             .prepare(
-              'INSERT INTO "notification_preferences" ("owner", "level", "revision") VALUES (?, ?, 1) ON CONFLICT DO NOTHING RETURNING *',
+              'INSERT INTO "notification_preferences" ("owner", "choices", "revision") VALUES (?, ?, 1) ON CONFLICT DO NOTHING RETURNING *',
             )
-            .bind(owner, level)
-            .first();
-          if (created) return parseNotificationPreferences(created);
+            .bind(owner, JSON.stringify(choices))
+            .first<{ owner: string; choices: string; revision: number }>();
+          if (created) return parseNotificationPreferences(storedPreferences(created));
         }
         const updated = await db
           .prepare(
-            'UPDATE "notification_preferences" SET "level" = ?, "revision" = "revision" + 1 WHERE "owner" = ? AND "revision" = ? AND "revision" < ? RETURNING *',
+            'UPDATE "notification_preferences" SET "choices" = ?, "revision" = "revision" + 1 WHERE "owner" = ? AND "revision" = ? AND "revision" < ? RETURNING *',
           )
-          .bind(level, owner, revision, MAX_REVISION)
-          .first();
-        return updated ? parseNotificationPreferences(updated) : null;
+          .bind(JSON.stringify(choices), owner, revision, MAX_REVISION)
+          .first<{ owner: string; choices: string; revision: number }>();
+        return updated ? parseNotificationPreferences(storedPreferences(updated)) : null;
       },
       catch: (cause) => new NotificationPreferenceStorageError({ operation: "save", cause }),
     });
-  /** Each account's level; an account that never saved one is off. */
-  const levels = (owners: readonly string[]) =>
+  const choices = (owners: readonly string[]) =>
     Effect.tryPromise({
       try: async () => {
-        if (owners.length === 0) return new Map<string, NotificationLevel>();
+        if (owners.length === 0) return new Map<string, NotificationChoices>();
         const { results } = await db
           .prepare(
-            `SELECT "owner", "level" FROM "notification_preferences" WHERE "owner" IN (${owners.map(() => "?").join(", ")})`,
+            `SELECT "owner", "choices" FROM "notification_preferences" WHERE "owner" IN (${owners.map(() => "?").join(", ")})`,
           )
           .bind(...owners)
-          .all<{ owner: string; level: NotificationLevel }>();
-        return new Map(results.map((row) => [row.owner, row.level]));
+          .all<{ owner: string; choices: string }>();
+        return new Map(results.map((row) => [row.owner, parseNotificationChoices(JSON.parse(row.choices))]));
       },
       catch: (cause) => new NotificationPreferenceStorageError({ operation: "read", cause }),
     });
-  return { read, save, levels };
+  return { read, save, choices };
 }
+
+const storedPreferences = (row: { owner: string; choices: string; revision: number }) => ({
+  owner: row.owner,
+  choices: JSON.parse(row.choices),
+  revision: row.revision,
+});
 
 class NotificationPreferenceStorageError extends Data.TaggedError("NotificationPreferenceStorageError")<{
   readonly operation: "read" | "save";

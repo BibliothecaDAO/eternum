@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { sharedWords } from "@bibliothecadao/types";
 
 import { buildMentionNotification } from "./mention-notification";
 
@@ -16,12 +17,12 @@ it("names who mentioned the player and where, never the message, opening the app
     id: `mention:${input.messageId}`,
     tag: "mention:global",
     owner: "0x2",
-    title: "Lady Ada mentioned you",
-    body: "In Global chat. Open Realms to read it.",
+    title: sharedWords.alerts.pushes.mention("Lady Ada").title,
+    body: sharedWords.alerts.pushes.mention("Lady Ada").line,
     target: "/chat",
     createdAt: 1_000,
     expiresAt: 3_601_000,
-    kind: "messages",
+    kind: "mention",
   });
 });
 
@@ -29,14 +30,13 @@ it("opens a Blitz lobby's mention in that lobby, one alert per lobby", () => {
   const lobby = buildMentionNotification({ ...input, place: { kind: "lobby", slot: "blitz-1630" } }, 1_100);
   expect(lobby).toMatchObject({
     tag: "mention:lobby:blitz-1630",
-    body: "In a Blitz lobby. Open Realms to read it.",
     target: "/blitz/slot-blitz-1630",
   });
 });
 
 it("names an unnamed sender plainly, and takes no message text, no other place and no invalid owner", () => {
   expect(buildMentionNotification({ ...input, senderDisplayName: undefined }, 1_100).title).toBe(
-    "Another player mentioned you",
+    sharedWords.alerts.pushes.mention(undefined).title,
   );
   expect(() => buildMentionNotification({ ...input, content: "secret" }, 1_100)).toThrow();
   expect(() => buildMentionNotification({ ...input, place: { kind: "game" } }, 1_100)).toThrow();

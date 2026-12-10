@@ -11,3 +11,5 @@ export * from "./day-open";
 export * from "./clock";
 export * from "./game-name";
 export * from "./notification-kinds";
+export * from "./deep-attack";
+export * from "./daily-cap";

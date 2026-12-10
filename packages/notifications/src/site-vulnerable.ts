@@ -1,5 +1,6 @@
 import { gamePath, parseNotificationPayload, type LocalNotificationPayload } from "./delivery";
 import { kindTag } from "./notification-kinds";
+import { sharedWords } from "@bibliothecadao/types";
 
 interface DeepPlace {
   chainId: string;
@@ -15,9 +16,10 @@ interface DeepPlace {
 export function buildSiteVulnerableNotification(
   input: DeepPlace & { kind: number; siteName: string },
 ): LocalNotificationPayload | null {
+  const copy = sharedWords.alerts.pushes.siteVulnerable(input.siteName);
   return deepAlert(input, `site:v1:${input.chainId}:${input.gameId}:${input.owner}:${input.kind}:${input.day}`, {
-    title: `${input.siteName} can be taken`,
-    body: "Your army can take it today.",
+    title: copy.title,
+    body: copy.line,
   });
 }
 

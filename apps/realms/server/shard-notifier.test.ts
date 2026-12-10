@@ -17,9 +17,10 @@ import {
   TODAY,
 } from "./fixtures/shard-world";
 import { dayOf } from "@bibliothecadao/eternum/expeditions";
+import { sharedWords } from "@bibliothecadao/types";
 import { nativeBaneConstants } from "@bibliothecadao/eternum/game-client";
 import type { HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
-import type { PushEnvelope } from "@bibliothecadao/notifications";
+import { EVERY_KIND_OFF, type PushEnvelope } from "@bibliothecadao/notifications";
 import { Response as SocketResponse, WebSocketPair } from "miniflare";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -353,6 +354,18 @@ const createHerald = (now: () => number) => {
  * The Worker in workerd over storage that survives a restart, a fake Herald, and push services answering `status`: a
  * browser's, and APNs for the iOS app.
  */
+const siteWords = (site: string) => {
+  const copy = sharedWords.alerts.pushes.siteVulnerable(site);
+  return `${copy.title} / ${copy.line}`;
+};
+const restedWords = (armies: number) => {
+  const copy = sharedWords.alerts.pushes.armyRested(armies);
+  return `${copy.title} / Frontier: ${copy.line}`;
+};
+
+const choicesOf = (level: string) =>
+  JSON.stringify(level === "off" ? EVERY_KIND_OFF : level === "all" ? { deliveries: true } : {});
+
 const createHarness = async (level: "off" | "important" | "all") => {
   const storage = newStorage();
   const clock = testClock([{ binding: "SHARD_NOTIFIER", name: SHARD }]);
@@ -444,8 +457,8 @@ const seed = async (db: D1Database, level: string, device: { p256dh: string; aut
       .bind(new Date(now).toISOString(), new Date(now).toISOString(), OWNER),
     db.prepare(`INSERT INTO "realms_accounts" ("address", "realmsId") VALUES (?, ?)`).bind(PLAYER_ACCOUNT, OWNER),
     db
-      .prepare(`INSERT INTO "notification_preferences" ("owner", "level", "revision") VALUES (?, ?, 1)`)
-      .bind(OWNER, level),
+      .prepare(`INSERT INTO "notification_preferences" ("owner", "choices", "revision") VALUES (?, ?, 1)`)
+      .bind(OWNER, choicesOf(level)),
     db
       .prepare(
         `INSERT INTO "notification_push_subscriptions" ("id", "owner", "endpoint", "p256dh", "auth", "revocationHash", "gameAlertsEnabledAt", "createdAt") VALUES (?, ?, ?, ?, ?, 'x', ?, ?)`,
@@ -477,7 +490,7 @@ describe.concurrent("shard notifications", () => {
         await clock.advance(earliest - 100 - clock.now());
         await clock.waitFor(() => push.received.length === 1, ticks(2) + polls(3));
         expect(push.times[0]).toBeGreaterThanOrEqual(earliest);
-        expect(await push.words()).toEqual(["Ethereal mine can be taken / Your army can take it today."]);
+        expect(await push.words()).toEqual([siteWords("Ethereal mine")]);
         await clock.advance(polls(3));
         expect(push.received).toEqual([201]);
       } finally {
@@ -542,7 +555,7 @@ describe.concurrent("shard notifications", () => {
     herald.siteChanged(false, "DeepDay");
     await clock.waitFor(() => push.received.length === 1, 20000);
     expect(herald.state.requestedModels.some((models) => models.split(",").includes("DeepDay"))).toBe(true);
-    expect(await push.words()).toEqual(["Ethereal mine can be taken / Your army can take it today."]);
+    expect(await push.words()).toEqual([siteWords("Ethereal mine")]);
     herald.siteChanged();
     await clock.advance(polls(2));
     expect(push.received).toEqual([201]);
@@ -565,7 +578,7 @@ describe.concurrent("shard notifications", () => {
       await clock.advance(polls(2));
       expect(push.received).toEqual([]);
       await clock.waitFor(() => push.received.length === 1, 60000);
-      expect(await push.words()).toEqual(["Ethereal mine can be taken / Your army can take it today."]);
+      expect(await push.words()).toEqual([siteWords("Ethereal mine")]);
     } finally {
       await worker.dispose();
     }
@@ -656,7 +669,7 @@ describe.concurrent("shard notifications", () => {
     await clock.advance(firstWake + polls(2) + 1 - clock.now());
     await clock.waitFor(() => push.received.length >= 1, 60_000);
     expect(push.times[0]).toBeGreaterThan(firstWake + polls(2));
-    expect(await push.words()).toEqual(["Your armies are rested / Frontier: their stamina is full."]);
+    expect(await push.words()).toEqual([restedWords(2)]);
     await clock.advance(polls(10));
     expect(push.received).toEqual([201]);
 
@@ -692,7 +705,7 @@ describe.concurrent("shard notifications", () => {
       try {
         await clock.waitFor(() => push.received.length >= 1, 90_000);
         expect(herald.state.publishAfterPlayerRead).toBeNull();
-        expect(await push.words()).toEqual(["Your army is rested / Frontier: its stamina is full."]);
+        expect(await push.words()).toEqual([restedWords(1)]);
         await clock.advance(polls(5));
         expect(push.received).toEqual([201]);
       } finally {
@@ -742,7 +755,7 @@ describe.concurrent("shard notifications", () => {
       await clock.waitFor(() => push.received.length > 0, 15_000);
       expect(push.times[0]).toBeGreaterThanOrEqual(fullAt * 1000);
       expect(push.times[0]).toBeLessThan((spentAt + 2 * REST_TICKS * ARMIES_TICK_SECONDS) * 1000);
-      expect(await push.words()).toEqual(["Your army is rested / Frontier: its stamina is full."]);
+      expect(await push.words()).toEqual([restedWords(1)]);
       expect(
         herald.state.requestedModels.some((models) => models.includes("BaneProgress") && models.includes("TriumphDay")),
       ).toBe(true);
@@ -765,7 +778,7 @@ describe.concurrent("shard notifications", () => {
       await clock.waitFor(() => push.received.length > 0, 45_000);
       expect(clock.now() / 1000).toBeGreaterThanOrEqual(spentAt + REST_TICKS * ARMIES_TICK_SECONDS);
       expect(clock.now() / 1000).toBeLessThan(spentAt + 2 * REST_TICKS * ARMIES_TICK_SECONDS);
-      expect(await push.words()).toEqual(["Your army is rested / Frontier: its stamina is full."]);
+      expect(await push.words()).toEqual([restedWords(1)]);
     } finally {
       await worker.dispose();
     }
@@ -963,8 +976,8 @@ describe.concurrent("shard notifications", () => {
         .bind(new Date(now).toISOString(), new Date(now).toISOString(), owner),
       worker.db.prepare('INSERT INTO "realms_accounts" ("address", "realmsId") VALUES (?, ?)').bind(account, owner),
       worker.db
-        .prepare('INSERT INTO "notification_preferences" ("owner", "level", "revision") VALUES (?, ?, 1)')
-        .bind(owner, "all"),
+        .prepare('INSERT INTO "notification_preferences" ("owner", "choices", "revision") VALUES (?, ?, 1)')
+        .bind(owner, choicesOf("all")),
       worker.db
         .prepare(
           `INSERT INTO "notification_push_subscriptions"
@@ -998,7 +1011,7 @@ describe.concurrent("shard notifications", () => {
       await clock.waitFor(() => herald.state.snapshotReads > 0, 4000);
       expect(herald.state.snapshotReads).toBeGreaterThan(0);
       if (cancelledBy === "off")
-        await worker.db.prepare('UPDATE "notification_preferences" SET "level" = ?').bind("off").run();
+        await worker.db.prepare('UPDATE "notification_preferences" SET "choices" = ?').bind(choicesOf("off")).run();
       else herald.state.status = "Settled";
       await clock.advance(Math.max(0, opensAt + 1500 - clock.now()));
       expect(push.received).toEqual([]);
@@ -1070,7 +1083,7 @@ describe.concurrent("shard notifications", () => {
           .prepare('INSERT INTO "realms_accounts" ("address","realmsId") VALUES (?,?)')
           .bind(player.account, player.owner),
         worker.db
-          .prepare(`INSERT INTO "notification_preferences" ("owner","level","revision") VALUES (?,'important',1)`)
+          .prepare(`INSERT INTO "notification_preferences" ("owner","choices","revision") VALUES (?,'{}',1)`)
           .bind(player.owner),
         worker.db
           .prepare(
@@ -1142,7 +1155,7 @@ describe.concurrent("shard notifications", () => {
     await clock.waitFor(() => push.received.length >= 1, 30_000);
     await clock.advance(polls(10));
     expect(push.received).toEqual([201]);
-    expect(await push.tags()).toEqual([`fights:/g/${CHAIN_ID}/${GAME_ID}`]);
+    expect(await push.tags()).toEqual([`guard-attacked:/g/${CHAIN_ID}/${GAME_ID}`]);
     herald.battle(); // a later fight, once the first push went, buzzes again
     await clock.waitFor(() => push.received.length >= 2, 30_000);
     expect(push.received).toEqual([201, 201]);
@@ -1179,7 +1192,7 @@ describe.concurrent("shard notifications", () => {
       expect(push.apns.received).toEqual([200]);
       expect(push.apns.tokens).toEqual([phone.token]);
       expect(push.apns.notifications()).toEqual(await push.notifications());
-      expect(await push.tags()).toEqual([`fights:/g/${CHAIN_ID}/${GAME_ID}`]);
+      expect(await push.tags()).toEqual([`guard-attacked:/g/${CHAIN_ID}/${GAME_ID}`]);
       expect(push.apns.collapseIds).toEqual(push.topics);
 
       push.apns.status = 410; // the player deleted the app

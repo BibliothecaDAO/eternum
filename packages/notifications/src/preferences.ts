@@ -1,28 +1,40 @@
 import * as Schema from "effect/Schema";
 import { decodeNotification } from "./validation";
+import { isOnByDefault, NOTIFICATION_KINDS, type NotificationKind } from "./notification-kinds";
 
-/** The three levels Settings offers; each carries the kinds NOTIFICATION_KIND_RULES gives it and every level below. */
-export const NOTIFICATION_LEVELS = ["off", "important", "all"] as const;
-export type NotificationLevel = (typeof NOTIFICATION_LEVELS)[number];
+export type NotificationChoices = Partial<Record<NotificationKind, boolean>>;
 
 export interface NotificationPreferences {
   owner: string;
-  level: NotificationLevel;
+  choices: NotificationChoices;
   revision: number;
 }
 
-const levelSchema = Schema.Literals(NOTIFICATION_LEVELS);
+const choicesSchema = Schema.Struct(
+  Object.fromEntries(NOTIFICATION_KINDS.map((kind) => [kind, Schema.optional(Schema.Boolean)])) as Record<
+    NotificationKind,
+    Schema.optional<Schema.Boolean>
+  >,
+);
 const preferenceChangeSchema = Schema.Struct({
-  level: levelSchema,
+  choices: choicesSchema,
   revision: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 2147483647 })),
 });
 const preferencesSchema = Schema.Struct({
   owner: Schema.String.check(Schema.isMinLength(1)),
   ...preferenceChangeSchema.fields,
 });
-export const isNotificationLevel = Schema.is(levelSchema);
 
-export function parseNotificationPreferenceChange(value: unknown): { level: NotificationLevel; revision: number } {
+export const pushesKind = (choices: NotificationChoices, kind: NotificationKind): boolean =>
+  choices[kind] ?? isOnByDefault(kind);
+
+export const EVERY_KIND_OFF: NotificationChoices = Object.fromEntries(NOTIFICATION_KINDS.map((kind) => [kind, false]));
+
+export function parseNotificationChoices(value: unknown): NotificationChoices {
+  return decodeNotification(choicesSchema, value, "invalid_preferences");
+}
+
+export function parseNotificationPreferenceChange(value: unknown): { choices: NotificationChoices; revision: number } {
   return decodeNotification(preferenceChangeSchema, value, "invalid_preferences");
 }
 

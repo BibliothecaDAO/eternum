@@ -1,3 +1,4 @@
+import { sharedWords } from "@bibliothecadao/types";
 import { expect, it } from "vitest";
 import { buildDayOpen } from "./day-open";
 import { buildArmyRestedNotification } from "./army-rested";
@@ -75,13 +76,13 @@ it("tells a player each time their armies are all rested, until their day ends, 
     })!;
   expect(rested(opensAt)).toMatchObject({
     kind: "army-rested",
-    title: "Your armies are rested",
-    body: "Frontier: their stamina is full.",
+    title: sharedWords.alerts.pushes.armyRested(2).title,
+    body: `Frontier: ${sharedWords.alerts.pushes.armyRested(2).line}`,
     tag: "army-rested:/g/0xa/6",
     createdAt: opensAt,
     expiresAt: opensAt + 6 * HOUR,
   });
-  expect(rested(opensAt, 1)).toMatchObject({ title: "Your army is rested", body: "Frontier: its stamina is full." });
+  expect(rested(opensAt, 1)).toMatchObject({ title: sharedWords.alerts.pushes.armyRested(1).title });
   // A second refill the same day is a second alert, under the same tag: it replaces the first on the phone.
   expect(rested(opensAt + 2 * HOUR).id).not.toBe(rested(opensAt).id);
   expect(rested(opensAt + 2 * HOUR).tag).toBe(rested(opensAt).tag);

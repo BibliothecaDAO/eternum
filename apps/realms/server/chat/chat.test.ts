@@ -465,7 +465,7 @@ it("drops a blocked player's direct messages before socket and push, and deliver
   const device = await deviceKeys();
   await worker.db.batch([
     worker.db
-      .prepare(`INSERT INTO "notification_preferences" ("owner", "level", "revision") VALUES (?, 'important', 1)`)
+      .prepare(`INSERT INTO "notification_preferences" ("owner", "choices", "revision") VALUES (?, '{}', 1)`)
       .bind(recipient.realmsId),
     worker.db
       .prepare(
@@ -559,7 +559,7 @@ it("tells a player mentioned in Global on each device not showing them the room,
     worker.db.prepare('UPDATE "user" SET "name" = ? WHERE "realmsId" = ?').bind("Ser Ada", sender.realmsId),
     worker.db.prepare('UPDATE "user" SET "name" = ? WHERE "realmsId" = ?').bind("Isolde", mentioned.realmsId),
     worker.db
-      .prepare(`INSERT INTO "notification_preferences" ("owner", "level", "revision") VALUES (?, 'important', 1)`)
+      .prepare(`INSERT INTO "notification_preferences" ("owner", "choices", "revision") VALUES (?, '{}', 1)`)
       .bind(mentioned.realmsId),
     device(DESKTOP_ID, DESKTOP, desktop),
     device(PHONE_ID, PHONE, phone),
