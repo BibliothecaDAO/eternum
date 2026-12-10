@@ -11,8 +11,9 @@ if [[ "${1:-}" == "--package" ]]; then
   package=$2
   shift 2
 fi
-threads=1
-if [[ "$package" == "world_tests_discovery_roots" ]]; then
-  threads=4
-fi
+case "$package" in
+  world_tests_discovery_roots) threads=4 ;;
+  world_tests_lifecycle*) threads=2 ;;
+  *) threads=1 ;;
+esac
 exec "$runner" test --package "$package" --max-threads "$threads" "$@"

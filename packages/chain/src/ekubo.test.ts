@@ -16,6 +16,7 @@ import {
   LORDS_ADDRESS,
   withSlippage,
 } from "./ekubo";
+import { answering } from "./fixtures/answering";
 import strkIntoUsdc from "./fixtures/ekubo-exact-in/strk-usdc.json";
 import survivorIntoUsdc from "./fixtures/ekubo-exact-in/survivor-usdc.json";
 import lordsForUsdc from "./fixtures/ekubo-lords-usdc-quote.json";
@@ -26,15 +27,6 @@ const STRK = MAINNET_TOKENS.strk.address;
 const QUOTER = "https://prod-api-quoter.ekubo.org/23448594291968334";
 const LORDS_300 = 300n * 10n ** 18n;
 const STRK_IN = 39_691_850_349_597_192_141n;
-
-const answering = (body: unknown, status = 200) => {
-  const asked: { url: string; init?: RequestInit }[] = [];
-  const get = (async (url: string, init?: RequestInit) => {
-    asked.push({ url: String(url), init });
-    return Response.json(body, { status });
-  }) as typeof fetch;
-  return { get, asked };
-};
 
 const withSplit = (
   change: (split: Record<string, unknown>) => Record<string, unknown>,

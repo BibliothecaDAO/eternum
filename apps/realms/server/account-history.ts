@@ -1,9 +1,10 @@
-import type { RedeemCodeKind } from "@realms-world/identity";
+import type { RedeemCodeKind, SentGift } from "@realms-world/identity";
 
 import type { IdentityAuth } from "./auth";
 import { json } from "./http";
 import { readOperatorCredits, type OperatorCreditRecord } from "./operator-credits";
 import { readPaidPurchases, type PaidPurchase } from "./paid-purchases";
+import { readSentGifts } from "./sent-gifts";
 import { signedInRealmsId } from "./session";
 
 type AccountPurchase = Omit<PaidPurchase, "owner">;
@@ -16,6 +17,7 @@ interface AccountRedeemedCode {
 export interface AccountHistory {
   purchases: AccountPurchase[];
   credits: OperatorCreditRecord[];
+  gifts: SentGift[];
   redeemed: AccountRedeemedCode[];
 }
 
@@ -47,6 +49,7 @@ export async function handleAccountHistory(request: Request, auth: IdentityAuth,
   const history: AccountHistory = {
     purchases: await readPurchases(db, owner),
     credits: await readOperatorCredits(db, owner),
+    gifts: await readSentGifts(db, owner),
     redeemed: await readRedeemedCodes(db, owner),
   };
   return json(history);

@@ -1,10 +1,9 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { HudButton } from "@/ui/design-system/kit/hud-elements";
+import { installHudSheet } from "@/ui/design-system/kit/hud-sheet-test-support";
 import { words } from "@/ui/design-system/kit/words";
 import { HudBands } from "./hud-bands";
 
@@ -12,34 +11,9 @@ let host: HTMLDivElement;
 let root: Root;
 let sheet: HTMLStyleElement;
 
-/**
- * The HUD's own style sheet as the game loads it, with the one Tailwind utility the bands are drawn with: the bands let
- * the pointer through to the map. Its build-time theme() values are not what this reads, and the test DOM cannot parse
- * them.
- */
-const hudSheet = () =>
-  readFileSync(join(__dirname, "../../../design-system/kit/hud-sheet.css"), "utf8")
-    .replace(/theme\([^)]*\)/g, "0")
-    .concat("\n.pointer-events-none { pointer-events: none; }");
-
-/** The test DOM's selector engine cannot read a few of the sheet's selectors (`:is()` lists); every other rule stays. */
-const dropRulesTheTestDomCannotMatch = (rules: CSSStyleSheet) => {
-  for (let index = rules.cssRules.length - 1; index >= 0; index--) {
-    const rule = rules.cssRules[index];
-    if (!(rule instanceof CSSStyleRule)) continue;
-    try {
-      document.querySelector(rule.selectorText);
-    } catch {
-      rules.deleteRule(index);
-    }
-  }
-};
-
 beforeEach(() => {
-  sheet = document.createElement("style");
-  sheet.textContent = hudSheet();
-  document.head.append(sheet);
-  dropRulesTheTestDomCannotMatch(sheet.sheet!);
+  sheet = installHudSheet();
+  sheet.sheet!.insertRule(".pointer-events-none { pointer-events: none; }", sheet.sheet!.cssRules.length);
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);

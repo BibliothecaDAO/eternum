@@ -36,6 +36,8 @@ const SIGNED_OUT = {
   getSealCode: unauthorized,
   giftedSealCodes: unauthorized,
   accountHistory: unauthorized,
+  accountPartners: unauthorized,
+  checkPartnerWallet: unauthorized,
   redeemSealCode: unauthorized,
   createShare: unauthorized,
   sharePosted: unauthorized,

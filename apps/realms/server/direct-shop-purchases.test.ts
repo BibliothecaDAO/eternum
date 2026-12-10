@@ -1,4 +1,5 @@
 import { expect, it, vi } from "vitest";
+import { creditIdOf } from "@realms-world/identity/account";
 import { evmPaymentRail, splitLordsPayment } from "@realms-world/chain";
 
 import { nativeFragmentConstants, SEAL_PRICE_CENTS, type ShopPackId } from "@bibliothecadao/eternum/game-client";
@@ -30,6 +31,8 @@ import {
 } from "./stripe-payments";
 import { createTestD1 } from "./test-d1";
 import { migrationStatements } from "./workerd-harness";
+import { signWebhook } from "./fixtures/stripe-signature";
+import { giftLine, sealGiftLine } from "@realms-world/identity";
 
 const OWNER = "0xa1";
 const WALLET = "0xb0b";
@@ -51,16 +54,6 @@ const CREDS = {
 
 const signedIn = (realmsId: string) =>
   ({ api: { getSession: async () => ({ user: { realmsId } }) } }) as unknown as IdentityAuth;
-
-async function signWebhook(payload: string, secret: string, timestamp: number): Promise<string> {
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, [
-    "sign",
-  ]);
-  const digest = await crypto.subtle.sign("HMAC", key, encoder.encode(`${timestamp}.${payload}`));
-  const hex = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-  return `t=${timestamp},v1=${hex}`;
-}
 
 const payingLords = (wei: bigint): SettledReceipt => {
   const split = splitLordsPayment({ treasury: TREASURY, veLords: VELORDS }, wei);
@@ -213,6 +206,8 @@ const setup = async (entitlements = { sealHeld: false, welcomePackClaimed: false
   };
 };
 
+const packLineOf = (credit: PackCredit) => giftLine(credit.gameId, creditIdOf(credit.id));
+
 it("prices and fulfills a direct Stripe Welcome Pack via credit_pack, hands back the open unpaid intent on a retry, and blocks repurchase once succeeded", async () => {
   const { db, stripeWorld, externalWorld, fragmentCredits, packCredits } = await setup();
   const cancelledUrls: string[] = [];
@@ -324,7 +319,7 @@ it("prices and fulfills a direct Stripe Welcome Pack via credit_pack, hands back
   );
   expect([poll.status, await poll.json()]).toEqual([
     200,
-    { state: "delivered", target: { kind: "pack", packId: "Welcome" } },
+    { state: "delivered", target: { kind: "pack", packId: "Welcome" }, giftLine: packLineOf(packCredits.at(-1)!) },
   ]);
 });
 
@@ -367,7 +362,7 @@ it("fulfills direct FillRelics10 and direct Seal over Ethereum LORDS without cal
   );
   expect([evmPay.status, await evmPay.json()]).toEqual([
     200,
-    { state: "delivered", target: { kind: "pack", packId: "FillRelics10" } },
+    { state: "delivered", target: { kind: "pack", packId: "FillRelics10" }, giftLine: packLineOf(packCredits.at(-1)!) },
   ]);
 
   const solQuoteResp = await handleExternalQuote(
@@ -397,10 +392,16 @@ it("fulfills direct FillRelics10 and direct Seal over Ethereum LORDS without cal
     signedIn(OWNER),
     externalWorld,
   );
-  expect([solPay.status, await solPay.json()]).toEqual([200, { state: "delivered", target: { kind: "seal" } }]);
+  expect([solPay.status, await solPay.json()]).toEqual([
+    200,
+    { state: "delivered", target: { kind: "seal" }, giftLine: sealGiftLine(7) },
+  ]);
 
   const solPoll = await externalStatus(externalWorld, SEAL_HASH);
-  expect([solPoll.status, await solPoll.json()]).toEqual([200, { state: "delivered", target: { kind: "seal" } }]);
+  expect([solPoll.status, await solPoll.json()]).toEqual([
+    200,
+    { state: "delivered", target: { kind: "seal" }, giftLine: sealGiftLine(7) },
+  ]);
 
   expect(fragmentCredits).toEqual([]);
   expect(packCredits).toEqual([
@@ -458,13 +459,13 @@ it("prices and fulfills a direct LORDS Expedition pack and refuses already-held 
   );
   expect([paid.status, await paid.json()]).toEqual([
     200,
-    { state: "delivered", target: { kind: "pack", packId: "Expedition" } },
+    { state: "delivered", target: { kind: "pack", packId: "Expedition" }, giftLine: packLineOf(packCredits.at(-1)!) },
   ]);
 
   const polled = await lordsStatus(lordsWorld, "0x999");
   expect([polled.status, await polled.json()]).toEqual([
     200,
-    { state: "delivered", target: { kind: "pack", packId: "Expedition" } },
+    { state: "delivered", target: { kind: "pack", packId: "Expedition" }, giftLine: packLineOf(packCredits.at(-1)!) },
   ]);
 
   expect(fragmentCredits).toEqual([]);
@@ -565,7 +566,7 @@ it("delivers pending direct fulfillments on the minute settlement loop", async (
   const afterCron = await lordsStatus(lordsWorld, "0x777");
   expect([afterCron.status, await afterCron.json()]).toEqual([
     200,
-    { state: "delivered", target: { kind: "pack", packId: "Refills10" } },
+    { state: "delivered", target: { kind: "pack", packId: "Refills10" }, giftLine: packLineOf(packCredits.at(-1)!) },
   ]);
   expect(packCredits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: "lords:0x777", packId: "Refills10" }]);
 });
@@ -961,9 +962,12 @@ it("keeps direct Pack and Seal fulfillments retryable on transient 409 shard_cha
   const sealDone = await lordsStatus(lordsWorld, "0x952");
   expect([packDone.status, await packDone.json()]).toEqual([
     200,
-    { state: "delivered", target: { kind: "pack", packId: "Expedition" } },
+    { state: "delivered", target: { kind: "pack", packId: "Expedition" }, giftLine: packLineOf(packCredits.at(-1)!) },
   ]);
-  expect([sealDone.status, await sealDone.json()]).toEqual([200, { state: "delivered", target: { kind: "seal" } }]);
+  expect([sealDone.status, await sealDone.json()]).toEqual([
+    200,
+    { state: "delivered", target: { kind: "seal" }, giftLine: sealGiftLine(7) },
+  ]);
   expect(packCredits).toEqual([
     { chainId: "0x1", gameId: 7, realmsId: OWNER, id: "lords:0x951", packId: "Expedition" },
   ]);

@@ -302,6 +302,32 @@ it("draws the race on a desktop as four lanes, each Aspect's altar ring, Triumph
   unmount();
 });
 
+it("shows a desktop each Aspect's height and LORDS and each row's LORDS in full, and a phone the short forms", () => {
+  const figures = (on: "phone" | "desktop") => {
+    const { host, unmount } = renderBoard({}, on);
+    const shown = {
+      heights: [...host.querySelectorAll("[data-race-height]")].map((height) => height.textContent),
+      pools: RACE.map(
+        (aspect) => host.querySelector(`[aria-label="${words.seasonBoard.pool(aspect.pool)}"]`)?.textContent,
+      ),
+      lords: tableRows(host).map((row) => row.querySelector("[data-lords]")?.textContent),
+    };
+    unmount();
+    return shown;
+  };
+  const lords = boardRows(nativeRosters(SMALL), OWN_HOME).map((row) => ESTIMATES.get(row.key) ?? 0);
+  expect(figures("desktop")).toEqual({
+    heights: ["6,400", "5,200", "2,800", "900"],
+    pools: ["64,000", "52,000", "28,000", "9,000"],
+    lords: lords.map((amount) => amount.toLocaleString("en-US")),
+  });
+  expect(figures("phone")).toEqual({
+    heights: ["6.4K", "5.2K", "2.8K", "900"],
+    pools: ["64K", "52K", "28K", "9K"],
+    lords: lords.map((amount) => formatShort(amount)),
+  });
+});
+
 it("pins Go to Deep in the panel's foot, once, and a locked Deep's reason and fix there too", () => {
   const go = vi.fn();
   const open = renderBoard({ goToDeep: { go } });
@@ -343,8 +369,11 @@ const browse = (holder: Element) => {
       [...holder.querySelectorAll(".standing-popup__changes > li")].length,
     ],
     older: () => press(words.news.olderUpdate),
-    latest: () => press(words.news.latestUpdate),
-    can: (label: string) => holder.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)?.disabled === false,
+    next: () => press(words.news.nextUpdate),
+    arrows: () =>
+      [words.news.olderUpdate, words.news.nextUpdate].filter((label) =>
+        holder.querySelector(`[aria-label="${label}"]`),
+      ),
   };
 };
 const noteShown = (index: number) => {
@@ -352,25 +381,17 @@ const noteShown = (index: number) => {
   return [noteHead(note), frontierChanges(note).length];
 };
 
-it("shows a desktop the newest update under the race, browsed older, and back to the latest", () => {
+it("shows a desktop the newest update under the race, browsed older and back, with no next arrow on the newest and no older arrow on the oldest", () => {
   const { host, unmount } = renderBoard({}, "desktop");
   expect(host.querySelector(".whats-new-button")).toBeNull();
   const note = browse(host.querySelector(".season-news")!);
-  expect([note.shown(), note.can(words.news.latestUpdate)]).toEqual([noteShown(0), false]);
+  expect([note.shown(), note.arrows()]).toEqual([noteShown(0), [words.news.olderUpdate]]);
   note.older();
-  expect(note.shown()).toEqual(noteShown(1));
-  note.older();
-  expect([note.shown(), note.can(words.news.latestUpdate)]).toEqual([noteShown(2), true]);
-  note.latest();
-  expect([note.shown(), note.can(words.news.latestUpdate)]).toEqual([noteShown(0), false]);
-  unmount();
-});
-
-it("stops the older arrow at the first update", () => {
-  const { host, unmount } = renderBoard({}, "desktop");
-  const note = browse(host.querySelector(".season-news")!);
-  frontierNotes.slice(1).forEach(() => note.older());
-  expect([note.shown(), note.can(words.news.olderUpdate)]).toEqual([noteShown(frontierNotes.length - 1), false]);
+  expect([note.shown(), note.arrows()]).toEqual([noteShown(1), [words.news.olderUpdate, words.news.nextUpdate]]);
+  frontierNotes.slice(2).forEach(() => note.older());
+  expect([note.shown(), note.arrows()]).toEqual([noteShown(frontierNotes.length - 1), [words.news.nextUpdate]]);
+  note.next();
+  expect(note.shown()).toEqual(noteShown(frontierNotes.length - 2));
   unmount();
 });
 
@@ -386,7 +407,7 @@ it("opens What's new on a phone from the book in the panel's head, browsed the s
   expect(note.shown()).toEqual(noteShown(0));
   note.older();
   expect(note.shown()).toEqual(noteShown(1));
-  note.latest();
+  note.next();
   expect(note.shown()).toEqual(noteShown(0));
   const foot = [...card.querySelectorAll<HTMLButtonElement>("footer button")];
   expect(foot.map((button) => button.textContent)).toEqual([words.ok]);

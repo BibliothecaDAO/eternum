@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { creditIdOf } from "@realms-world/identity/account";
 import {
   EVM_NATIVE_TOKEN,
   evmPaymentRail,
@@ -34,15 +35,18 @@ import recordedSwaps from "./fixtures/layerswap-swaps.json";
 import { handleAccountHistory, type AccountHistory } from "./account-history";
 import { createTestD1, seedSettledFragments } from "./test-d1";
 import { migrationStatements } from "./workerd-harness";
+import { giftLine } from "@realms-world/identity";
 
 const OWNER = "0xa1";
 const OTHER = "0xb2";
 const NOW = 1_000_000;
-const deliveredFragments = (fragments: number) => ({
+const deliveredFragments = (fragments: number, line: unknown = expect.stringMatching(/^gift-\d+-[0-9a-f]{24}$/)) => ({
   state: "delivered",
   fragments,
+  giftLine: line,
   stages: { confirmedAt: expect.any(Number), creditedAt: expect.any(Number) },
 });
+const paidLine = (receipt: string) => giftLine(7, creditIdOf(receipt));
 const EVM_RAIL = { ...evmPaymentRail("production")!, rpcUrl: "https://eth.example" };
 const EVM_LORDS = EVM_RAIL.tokens.find((token) => token.key === "lords")!.address;
 const ETHEREUM_USDC = "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48";
@@ -218,7 +222,7 @@ it("quotes, settles, and idempotently credits Ethereum LORDS with receipt evm:1:
   relay(true);
   await settleExternalPayments(world);
   await settleExternalPayments(world);
-  expect(await status(EVM_HASH)).toEqual([200, deliveredFragments(1_000)]);
+  expect(await status(EVM_HASH)).toEqual([200, deliveredFragments(1_000, paidLine(`evm:1:${EVM_HASH}`))]);
   expect(await pay(offer.id, EVM_HASH.toUpperCase().replace("0X", "0x"))).toEqual([200, deliveredFragments(1_000)]);
   expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${EVM_HASH}`, amount: 1_000 }]);
 });

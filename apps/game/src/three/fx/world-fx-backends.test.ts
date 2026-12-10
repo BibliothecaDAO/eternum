@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resolveRendererFxCapabilities } from "../renderer-fx-capabilities";
 import { createWorldFxBackend } from "./world-fx-backends";
+import { collectObjectTypes } from "@/testing/three-tree";
 
 function createTexture(): THREE.Texture {
   return new THREE.Texture();
@@ -18,14 +19,6 @@ function createNaturalDimensionTexture(naturalWidth: number, naturalHeight: numb
   const texture = new THREE.Texture();
   texture.image = { height: 0, naturalHeight, naturalWidth, width: 0 };
   return texture;
-}
-
-function collectObjectTypes(root: THREE.Object3D): string[] {
-  const types: string[] = [];
-  root.traverse((node) => {
-    types.push(node.type);
-  });
-  return types;
 }
 
 function findFirstMesh(root: THREE.Object3D): THREE.Mesh | undefined {

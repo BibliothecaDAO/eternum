@@ -1,4 +1,5 @@
 import { FRAGMENTS_A_DAY } from "@bibliothecadao/types";
+import { creditIdOf } from "@realms-world/identity/account";
 import {
   isRevertedPayment,
   isSettledPayment,
@@ -9,6 +10,7 @@ import {
   type PaymentReceipt,
   type RAIL_PAY_TOKENS,
 } from "@realms-world/chain";
+import { giftLine, sealGiftLine } from "@realms-world/identity";
 
 import type { IdentityAuth } from "./auth";
 import { readDefaultWallet } from "./default-wallets";
@@ -806,6 +808,17 @@ const giftCodeOfDelivery = async (
 ): Promise<{ giftEventId?: string }> =>
   fulfillment.gift === 1 ? { giftEventId: await boughtGiftEventId({ receipt, ...fulfillment }) } : {};
 
+const ownDeliveryLine = (
+  receipt: string,
+  outcome: "pack" | "seal",
+  fulfillment: { gameId: number; gift: number },
+): { giftLine?: string } => {
+  if (fulfillment.gift === 1) return {};
+  return {
+    giftLine: outcome === "seal" ? sealGiftLine(fulfillment.gameId) : giftLine(fulfillment.gameId, creditIdOf(receipt)),
+  };
+};
+
 export async function paymentStatusResponse(
   db: D1Database,
   input: {
@@ -827,17 +840,18 @@ export async function paymentStatusResponse(
     if (outcome === "fragments") {
       const credit = await db
         .prepare(
-          `SELECT c."status", r."received_at" AS "confirmedAt", c."delivered_at" AS "creditedAt"
+          `SELECT c."status", c."game_id" AS "gameId", r."received_at" AS "confirmedAt", c."delivered_at" AS "creditedAt"
            FROM "fragment_credits" c JOIN "store_receipts" r ON r."receipt" = c."receipt" WHERE c."receipt" = ?`,
         )
         .bind(input.receipt!)
-        .first<{ status: string; confirmedAt: number; creditedAt: number | null }>();
+        .first<{ status: string; gameId: number; confirmedAt: number; creditedAt: number | null }>();
       return credit?.status === "delivered"
         ? json(
             {
               state: "delivered",
               fragments: input.fragments,
               stages: { confirmedAt: credit.confirmedAt, creditedAt: credit.creditedAt },
+              giftLine: giftLine(credit.gameId, creditIdOf(input.receipt!)),
             },
             200,
           )
@@ -853,7 +867,12 @@ export async function paymentStatusResponse(
       if (fulfillment?.status === "refused") return json({ error: "refund_due", refund: input.refund }, 409);
       if (fulfillment?.status !== "delivered") return json({ state: "delivering", target: input.target }, 202);
       return json(
-        { state: "delivered", target: input.target, ...(await giftCodeOfDelivery(input.receipt!, fulfillment)) },
+        {
+          state: "delivered",
+          target: input.target,
+          ...(await giftCodeOfDelivery(input.receipt!, fulfillment)),
+          ...ownDeliveryLine(input.receipt!, outcome, fulfillment),
+        },
         200,
       );
     }

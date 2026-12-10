@@ -1,6 +1,6 @@
 import { sharedWords } from "@bibliothecadao/types";
-import { hash } from "starknet";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
+import { poseidonOf } from "./hashing";
 
 type RelicKind = NativeRows["ArmyRelicEffect"]["kind"];
 type Relic = { kind: RelicKind; rank: number };
@@ -48,7 +48,7 @@ function transferLoadoutCommitment(source: TransferBody, target: TransferBody): 
   } else if (target.kind === "deep-slot" && target.count > 0) {
     words.push(...loadoutWords(target));
   }
-  return hash.computePoseidonHashOnElements(words);
+  return poseidonOf(words);
 }
 
 export function troopTransferOutcome(source: TransferBody, target: TransferBody, amount: number) {

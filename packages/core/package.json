@@ -10,10 +10,6 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./game-entity-keys": {
-      "types": "./dist/managers/game-entity-keys.d.ts",
-      "import": "./dist/managers/game-entity-keys.js"
-    },
     "./troop-stamina": {
       "types": "./dist/managers/troop-stamina.d.ts",
       "import": "./dist/managers/troop-stamina.js"

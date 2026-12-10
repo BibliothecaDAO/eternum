@@ -33,6 +33,7 @@ import { noBackGuardConfigs } from "./no-back-guards.mjs";
 import { findBannedInDocs, PLAIN_WORDS_RULE, plainWordsGuardConfigs } from "./plain-words-guards.mjs";
 import { threeDebugGuardConfigs } from "./three-debug-guards.mjs";
 import { webSocketGuardConfigs } from "./web-socket-guards.mjs";
+import { hashGuardConfigs } from "./hash-guards.mjs";
 import { unknownStateGuardConfigs } from "./unknown-state-guards.mjs";
 import {
   EVERY_TEST,
@@ -403,6 +404,7 @@ const eslint = new ESLint({
     ...noBackGuardConfigs,
     ...threeDebugGuardConfigs,
     ...webSocketGuardConfigs,
+    ...hashGuardConfigs,
     ...unknownStateGuardConfigs,
     ...modelUrlGuardConfigs,
     ...catalogGuardConfigs,

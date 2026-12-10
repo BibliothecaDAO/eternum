@@ -9,6 +9,7 @@ import {
 } from "@realms-world/identity";
 
 import { identityClient } from "@/hooks/context/identity-session";
+import { seeLine } from "@/ui/features/frontier/opening/opening-store";
 import { playSound } from "@/audio/sound-cues";
 import { shopPackMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon";
@@ -48,6 +49,7 @@ export const useRedeemSealCode = (
       if (saved.invite) void invalidateOwnShares(client);
       if (!saved.granted) return;
       playSound("shop.reward");
+      if (saved.giftLine) void seeLine(saved.giftLine);
       onGranted?.(saved.granted);
     },
   });

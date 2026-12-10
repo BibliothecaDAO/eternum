@@ -1,9 +1,12 @@
 import { Data, Effect } from "effect";
+import { creditIdOf } from "@realms-world/identity/account";
 import {
   fragmentGiftEventId,
+  giftLine,
   normalizeStarknetAddress,
   REDEEM_CODE_KINDS,
   type RedeemCodeKind,
+  sealGiftLine,
   type SealCodeRefusal,
   type ShopRelayRefusal,
 } from "@realms-world/identity";
@@ -152,12 +155,19 @@ export async function deliverQueuedWelcomePacks(world: SealCodeWorld): Promise<v
   for (const { owner } of queued.results) await deliverWelcomePack(world, owner);
 }
 
-const deliverGrant = (world: SealCodeWorld, owner: string, kind: RedeemCodeKind) =>
-  kind === "seal"
-    ? deliverSeals(world, owner).catch((error: unknown) =>
-        console.warn("[seal-code] a redeemed Seal waits for the next cron", owner, error),
-      )
-    : deliverWelcomePack(world, owner);
+const deliverGrant = async (
+  world: SealCodeWorld,
+  owner: string,
+  kind: RedeemCodeKind,
+  hashes: SealCodeHashes,
+): Promise<string | null> => {
+  if (kind === "welcome-pack") return deliverWelcomePack(world, owner);
+  await deliverSeals(world, owner).catch((error: unknown) =>
+    console.warn("[seal-code] a redeemed Seal waits for the next cron", owner, error),
+  );
+  const { season } = grantedSeasonOf(await redeemedCode(world.db, hashes));
+  return season ? sealGiftLine(season.gameId) : null;
+};
 
 export const isSealCode = async (db: D1Database, code: string, hashKey: string): Promise<boolean> => {
   const hashes = await sealCodeHashes(code, hashKey);
@@ -217,8 +227,8 @@ function serveSealCode(request: Request, auth: IdentityAuth, world: SealCodeWorl
           ...(granted === "seal" ? yield* redeemedSeasonOf(world, hashes) : {}),
         },
       });
-    yield* Effect.promise(() => deliverGrant(world, owner, granted));
-    return json({ ...(yield* sealCodeOf(world, owner)), granted });
+    const line = yield* Effect.promise(() => deliverGrant(world, owner, granted, hashes));
+    return json({ ...(yield* sealCodeOf(world, owner)), granted, ...(line ? { giftLine: line } : {}) });
   });
 }
 
@@ -381,26 +391,26 @@ const moveCodeTo = async (db: D1Database, code: HeldSealCode, game: NamedGame): 
   return moved.meta.changes === 1;
 };
 
-const deliverWelcomePack = async (world: SealCodeWorld, owner: string) => {
+const deliverWelcomePack = async (world: SealCodeWorld, owner: string): Promise<string | null> => {
   try {
     const held = await world.db
       .prepare(`SELECT "code_hash" AS "codeHash" FROM "seal_codes" WHERE "owner" = ? AND "kind" = 'welcome-pack'`)
       .bind(owner)
       .first<{ codeHash: string }>();
-    if (!held) return;
+    if (!held) return null;
     const game = (await boundWelcomeGame(world.db, owner)) ?? (await bindWelcomeGame(world, owner));
-    if (!game) return;
-    const sent = await world.creditPack({
-      ...game,
-      realmsId: owner,
-      id: `welcome-pack-code:${held.codeHash}`,
-      packId: "Welcome",
-    });
-    if (sent.ok || (await isDeliveredPack(sent))) return await clearWelcomePackGrant(world.db, owner);
+    if (!game) return null;
+    const id = `welcome-pack-code:${held.codeHash}`;
+    const sent = await world.creditPack({ ...game, realmsId: owner, id, packId: "Welcome" });
+    if (sent.ok || (await isDeliveredPack(sent))) {
+      await clearWelcomePackGrant(world.db, owner);
+      return giftLine(game.gameId, creditIdOf(id));
+    }
     if (await isPermanentRelayRefusal(sent)) await refuseWelcomeGame(world.db, owner, game);
   } catch (error) {
     console.warn("[seal-code] a held code's Welcome Pack waits for the next cron", owner, error);
   }
+  return null;
 };
 
 const boundWelcomeGame = async (db: D1Database, owner: string): Promise<NamedGame | null> => {
@@ -508,16 +518,20 @@ const sealCodeOf = (world: SealCodeWorld, owner: string) =>
     return season ? { held: true, season } : { held: false };
   });
 
+const redeemedCode = (db: D1Database, hashes: SealCodeHashes) =>
+  db
+    .prepare(`SELECT ${CODE_SEASON} FROM "seal_codes" WHERE "code_hash" IN (?, ?)`)
+    .bind(hashes.keyed, hashes.legacy)
+    .first<CodeSeason>();
+
+const grantedSeasonOf = (code: CodeSeason | null): { season?: NamedGame } =>
+  code?.grantedAt === null ? {} : boundSeason(code);
+
 const redeemedSeasonOf = (world: SealCodeWorld, hashes: SealCodeHashes) =>
   Effect.gen(function* () {
-    const code = yield* sealStorage(() =>
-      world.db
-        .prepare(`SELECT ${CODE_SEASON} FROM "seal_codes" WHERE "code_hash" IN (?, ?)`)
-        .bind(hashes.keyed, hashes.legacy)
-        .first<CodeSeason>(),
-    );
-    const { season } = boundSeason(code);
-    if (!season || code?.grantedAt === null) return {};
+    const code = yield* sealStorage(() => redeemedCode(world.db, hashes));
+    const { season } = grantedSeasonOf(code);
+    if (!season) return {};
     return { season: { ...season, open: (yield* openSeasonAmong(world, [code!])) !== undefined } };
   });
 

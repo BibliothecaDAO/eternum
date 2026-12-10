@@ -63,6 +63,7 @@ const HISTORY: AccountHistory = {
       createdAt: 1_800_000_200,
     },
   ],
+  gifts: [],
   redeemed: [{ kind: "welcome-pack", redeemedAt: 1_799_000_000 }],
 };
 
@@ -119,7 +120,7 @@ it("lists what the player bought with its price, rail and date, what was credite
 });
 
 it("names a credited pack as the pack it was, never as the Welcome Pack", async () => {
-  const { container, done } = await render({ purchases: [], credits: [EXPEDITION_CREDIT], redeemed: [] });
+  const { container, done } = await render({ purchases: [], credits: [EXPEDITION_CREDIT], gifts: [], redeemed: [] });
   const row = container.querySelector(`[data-credit="${EXPEDITION_CREDIT.id}"]`)?.textContent;
   expect(row).toContain(purchaseSummary({ kind: "pack", packId: "Expedition" }).label);
   expect(row).not.toContain(purchaseSummary({ kind: "pack", packId: "Welcome" }).label);
@@ -127,7 +128,7 @@ it("names a credited pack as the pack it was, never as the Welcome Pack", async 
 });
 
 it("says plainly when nothing was bought or credited yet", async () => {
-  const { container, done } = await render({ purchases: [], credits: [], redeemed: [] });
+  const { container, done } = await render({ purchases: [], credits: [], gifts: [], redeemed: [] });
   expect(container.textContent).toContain(words.purchases.nothingBought);
   expect(container.textContent).toContain(words.purchases.nothingCredited);
   await done();

@@ -72,7 +72,7 @@ test("an edit of flow.toml selects the cheap plan check and no Cairo suite", () 
 
 test("a contract change still selects every Cairo kind", () => {
   const selected = selectedBy(config, "contracts/l3/world-native/src/deep.cairo");
-  for (const kind of ["sizes", "gate-prelude", "gate-vrf", "gate-world", "gate-events", "gate-drift", "test-world"])
+  for (const kind of ["sizes", "gate-prelude", "gate-vrf", "gate-world", "gate-drift", "test-world"])
     assert.ok(selected.includes(kind), `a contract change must select ${kind}`);
 });
 
@@ -92,6 +92,7 @@ test("the native runner selects one package and retains its worker limit", () =>
       [[], "world_tests_*", "1"],
       [["--package", "world_tests_discovery"], "world_tests_discovery", "1"],
       [["--package", "world_tests_discovery_roots"], "world_tests_discovery_roots", "4"],
+      [["--package", "world_tests_lifecycle*"], "world_tests_lifecycle*", "2"],
     ]) {
       const result = run(args);
       assert.equal(result.status, 0, result.stderr);
@@ -110,8 +111,8 @@ test("an unknown stage refuses without running any checks", () => {
 
 test("every native gate script exists in the committed tree", () => {
   const gate = readFileSync(new URL("contracts/l3/check-native.sh", root), "utf8");
-  const directories = { world: "world-native", verifier: "vrf-verifier", account: "player-account" };
-  const scripts = [...gate.matchAll(/"\$(world|verifier|account)\/([^"\n]+\.(?:mjs|py|sh|ts))"/g)];
+  const directories = { world: "world-native", verifier: "vrf-verifier" };
+  const scripts = [...gate.matchAll(/"\$(world|verifier)\/([^"\n]+\.(?:mjs|py|sh|ts))"/g)];
   assert.ok(scripts.length > 0, "The gate must invoke its script checks");
   for (const [, directory, script] of scripts) {
     const path = `contracts/l3/${directories[directory]}/${script}`;

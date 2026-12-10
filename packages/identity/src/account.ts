@@ -1,4 +1,4 @@
-import { computeHashOnElements, poseidonHashMany } from "@scure/starknet";
+import { computeHashOnElements, keccak, poseidonHashMany } from "@scure/starknet";
 
 /**
  * The arithmetic of a Realms account, shared by the identity Worker, the guardian, the launch Worker and every tool
@@ -73,3 +73,5 @@ export const deviceChangeHash = (change: DeviceChange): string =>
       BigInt(change.counter),
     ]),
   );
+
+export const creditIdOf = (senderId: string): bigint => keccak(new TextEncoder().encode(senderId));

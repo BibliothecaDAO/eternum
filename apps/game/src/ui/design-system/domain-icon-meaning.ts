@@ -270,6 +270,7 @@ const SHOP_PACK_ART = {
 export const shopPackArt = (packId: ShopPackId): string => SHOP_PACK_ART[packId];
 
 export const SEAL_ART_URL = "/images/shop/seal.webp";
+export const STARKNET_BUNKER_ICON = "starknet-realm-3" satisfies IconMeaning;
 
 const FRAGMENT_BUNDLE_ART = {
   "fragments-100": "/images/shop/fragments-100.webp",

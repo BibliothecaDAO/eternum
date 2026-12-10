@@ -8,7 +8,8 @@ import { nonEmpty } from "@/testing/non-empty";
 import panelRegistry from "@/ui/features/frontier/hud/panel-registry.json";
 import { mapSite } from "@/ui/features/frontier/sites/map-site-plan";
 
-import { PICKED_ARMY, STEP_SETS } from "../../../scripts/client-playtest/steps.mjs";
+import { STEP_SETS } from "../../../scripts/client-playtest/steps.mjs";
+import { PICKED_ARMY } from "../../../scripts/client-playtest/steps/shared.mjs";
 import { LANDING_SCENARIOS } from "../../../scripts/run-landing-playtest.mjs";
 import { LAB_SCENARIOS } from "./lab-games";
 

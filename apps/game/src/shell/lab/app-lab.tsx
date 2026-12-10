@@ -86,13 +86,12 @@ import {
   LAB_SHARE_CODE,
   type LabScreen,
 } from "./app-lab-fixtures";
-import { LabConnect, LabDayShare, LabDoorway, LabShareCards, LabWalletPay } from "./app-lab-flows";
+import { LabConnect, LabDayShare, LabDoorway, LabPartnerCheck, LabShareCards, LabWalletPay } from "./app-lab-flows";
 import { answerLabChat } from "./lab-chat";
 import { AppChatConnection } from "../chat/app-chat";
 import { ChatPage } from "../chat/chat-page";
 import { seasonRealm } from "../season-pick";
 import { seasonRewardLedgerKey, seasonRewardRosterKey, type SeasonRewardLedgerRead } from "../value/season-reward";
-import { StarknetBunkerReveal } from "../cosmetics/starknet-bunker-reveal";
 import { SeasonRewardProvider } from "../value/season-reward-popup";
 import { useRaceSceneHeld } from "@/ui/features/frontier/aspect/race-scene";
 import { RACE_CLAIM_WINDOW_SECONDS } from "@realms-world/value-ledger/codecs";
@@ -124,7 +123,6 @@ const LabScreenView = ({ screen }: { screen: LabScreen }) => {
       <LabPages screen={screen} />
       {/* The app shell's one chat connection, for a signed-in screen, over the lab's answered sockets. */}
       {LAB_SCREENS[screen].signedIn && <AppChatConnection />}
-      {LAB_SCREENS[screen].signedIn && <StarknetBunkerReveal clear />}
     </QueryClientProvider>
   );
 };
@@ -156,6 +154,7 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
           <Route path="share/day" element={<LabDayShare />} />
           <Route path="share/cards" element={<LabShareCards />} />
           <Route path="checkout/wallet/:state" element={<LabWalletPay />} />
+          <Route path="partner/:state" element={<LabPartnerCheck />} />
           <Route path={SHELL_ROUTE_PATHS.cosmetics.slice(1)} element={<CosmeticsPage />} />
           <Route path={SHELL_ROUTE_PATHS.referrals.slice(1)} element={<ReferralsPage />} />
           <Route path={SHELL_ROUTE_PATHS.shop.slice(1)} element={<FragmentsPage />} />
@@ -477,11 +476,7 @@ const answerIdentity = (screen: LabScreen): (() => void) => {
 
 const labSeen = new Map<LabScreen, Set<string>>();
 const labOpening = (screen: LabScreen, seen: readonly string[]) => {
-  const held =
-    labSeen.get(screen) ??
-    new Set<string>(
-      ACCOUNT_OPENING_MOMENTS.filter((moment) => screen !== "dome-unlocked" || moment !== "starknet-bunker"),
-    );
+  const held = labSeen.get(screen) ?? new Set<string>(ACCOUNT_OPENING_MOMENTS);
   for (const moment of seen) held.add(moment);
   labSeen.set(screen, held);
   return { reached: [], seen: [...held] };

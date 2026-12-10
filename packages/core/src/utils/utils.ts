@@ -1,8 +1,5 @@
 import { RESOURCE_PRECISION, ResourceMiningTypes, ResourcesIds } from "@bibliothecadao/types";
-import { getEntityIdFromKeys } from "../managers/game-entity-keys";
 import { configManager } from "../managers/config-manager";
-
-export { getEntityIdFromKeys };
 
 export const FELT_CENTER = () => configManager.getMapCenter();
 

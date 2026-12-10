@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { creditIdOf } from "@realms-world/identity/account";
 import { splitLordsPayment, veLordsBurnerOf } from "@realms-world/chain";
 
 import type { IdentityAuth } from "./auth";
@@ -18,6 +19,7 @@ import {
 import { UNSEEN_PAYMENT_SECONDS } from "./shop-quote";
 import { createTestD1, seedSettledFragments } from "./test-d1";
 import { migrationStatements } from "./workerd-harness";
+import { giftLine } from "@realms-world/identity";
 
 const OWNER = "0xa1";
 const OTHER = "0xb2";
@@ -28,11 +30,13 @@ const VELORDS = "0x91b";
 const BURNER = "0xb0e";
 const TRANSFER = "0x99cd8bde557814842a3121e8ddfd433a539b8c9f14bf31ebf108d12e6196e9";
 const NOW = 1_000_000;
-const deliveredFragments = (fragments: number) => ({
+const deliveredFragments = (fragments: number, line: unknown = expect.stringMatching(/^gift-\d+-[0-9a-f]{24}$/)) => ({
   state: "delivered",
   fragments,
+  giftLine: line,
   stages: { confirmedAt: expect.any(Number), creditedAt: expect.any(Number) },
 });
+const paidLine = (receipt: string) => giftLine(7, creditIdOf(receipt));
 const WEI_PER_LORDS = 10n ** 18n;
 
 interface Offer {
@@ -290,7 +294,7 @@ it("delivers a paid quote's Fragments to its game once, under the payment's own 
   const { quote, pay, status, receipts, credits, settle } = await shop();
   const [, { quote: offer }] = await quote(1_000);
   receipts.set("0xabc", settle(paying(BigInt(offer.lordsWei))));
-  expect(await pay(offer.id, "0xabc")).toEqual([200, deliveredFragments(1_000)]);
+  expect(await pay(offer.id, "0xabc")).toEqual([200, deliveredFragments(1_000, paidLine("lords:0xabc"))]);
   expect(await pay(offer.id, "0xABC")).toEqual([200, deliveredFragments(1_000)]);
   expect(await status("0xabc")).toEqual([200, deliveredFragments(1_000)]);
   expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: "lords:0xabc", amount: 1_000 }]);
@@ -310,7 +314,12 @@ it("keeps delivering a payment the chain has not settled or the relay did not ta
   await settleFragmentPayments(world);
   expect(await pay(offer.id, "0x1")).toEqual([
     200,
-    { state: "delivered", fragments: 500, stages: { confirmedAt: NOW, creditedAt: NOW + 60 } },
+    {
+      state: "delivered",
+      fragments: 500,
+      giftLine: paidLine("lords:0x1"),
+      stages: { confirmedAt: NOW, creditedAt: NOW + 60 },
+    },
   ]);
   expect(credits.map(({ id }) => id)).toEqual(["lords:0x1"]);
 });

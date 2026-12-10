@@ -1,4 +1,5 @@
 import { act } from "react";
+import { creditIdOf } from "@realms-world/identity/account";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { notifyManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -8,7 +9,7 @@ import { DAY_END_TIMING, RESTING, useDayEndStore } from "@/hooks/store/use-day-e
 import { accountAnswers, leaveThePage } from "@/shell/standing-prompts-fixture";
 import { readsSettled, stateSettles } from "@/testing/settles";
 import { dayOf, Position } from "@bibliothecadao/eternum";
-import { formatContentDay } from "@bibliothecadao/types";
+import { formatContentDay, formatExact } from "@bibliothecadao/types";
 
 import { endedDay } from "../hud/day-clock";
 
@@ -16,9 +17,17 @@ import { RECORDED_DAY } from "./recorded-day-history";
 import { frontierNotes, NEWEST_NOTE_LINE } from "@/shell/news/newest-note";
 import { PATCH_KINDS } from "@/shell/news/patch-note";
 import { seasonThanksRows } from "@/lab/game/season-thanks-scenario";
-import { SEASON_THANKS } from "@realms-world/identity";
+import { wire, wireKey } from "@/testing/frontier/facts";
+import {
+  creditKeyOf,
+  giftLine,
+  SEASON_THANKS,
+  seasonThanksCreditId,
+  type AccountHistory,
+  type SentGift,
+} from "@realms-world/identity";
+import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { WhatsNewPopupCard } from "../whats-new-popup";
 import { words } from "@/ui/design-system/kit/words";
 
 /** Herald's history, answered as prod's answers it: a player's read keeps the events naming them, newest first. */
@@ -40,9 +49,11 @@ const facts = vi.hoisted(() => ({
     if (model === "SliceRules") return { day_unit_seconds: 4 * 3_600 };
     if (model === "SettlementRules") return { spacing: 100 };
     if (model === "Structure" && key?.entity_id === 7n) return REALM_7;
-    if (model === "FragmentCredit" || model === "PackCredit") return facts.credits?.get(model as never, key as never);
+    if (model === "FragmentCredit" || model === "PackCredit" || model === "Seal")
+      return facts.credits?.get(model as never, key as never);
     return undefined;
   },
+  rows: (model: string) => facts.credits?.rows(model as never) ?? [],
   credits: null as null | NativeFactStore,
   // A game whose complete snapshot holds no race rules ranks players by the sites they cleared.
   absenceKnown: () => ({ known: {} }),
@@ -83,6 +94,9 @@ vi.mock("@/utils/card-image", async (original) => ({
 }));
 /** The card's PNG as a phone's share sheet takes it. */
 const CARD_FILE = vi.hoisted(() => new File(["card"], "day-card.png", { type: "image/png" }));
+const accountHistory = vi.hoisted(() => ({
+  current: { purchases: [], credits: [], gifts: [], redeemed: [] } as AccountHistory,
+}));
 /** The signed-in Realms account whose links the share sheet makes. */
 const SIGNED_IN = vi.hoisted(() => ({ status: "signed-in" as const, session: { user: { realmsId: "0xa11ce" } } }));
 vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
@@ -92,6 +106,7 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
   identityClient: {
     ...shares,
     addOpeningProgress: (additions: { seen?: string[] }) => answers.add(additions),
+    accountHistory: async () => accountHistory.current,
   },
 }));
 vi.mock("@/hooks/use-notification-preferences", () => ({
@@ -172,7 +187,7 @@ vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => ({
 }));
 
 const { DayDone } = await import("./day-done");
-const { useOpeningStore } = await import("../opening/opening-store");
+const { seeLine, useOpeningStore } = await import("../opening/opening-store");
 const { cardJpeg } = await import("@/utils/card-image");
 const { setViewportWidth } = await import("@/shell/frame/test-viewport");
 const { watchDayTurn } = await import("@/ui/features/world/components/expeditions/expedition-rollover");
@@ -200,6 +215,7 @@ beforeEach(() => {
   herald.game = { end_at: "1793439960" };
   alerts.owner = null;
   facts.credits = null;
+  accountHistory.current = { purchases: [], credits: [], gifts: [], redeemed: [] };
   for (const call of Object.values(shares)) call.mockClear();
   answers = accountAnswers();
   host = document.createElement("div");
@@ -522,73 +538,6 @@ describe("the newest patch note, shown once to each account", () => {
     expect(card()).toBeNull();
   });
 
-  it("opens on the season's thanks for an account the thanks route credited, even once the note was read, and only once", async () => {
-    facts.credits = new NativeFactStore();
-    facts.credits.applyFacts(seasonThanksRows(RECORDED_DAY.player, SIGNED_IN.session.user.realmsId) as never);
-    day2Seen();
-    answers.seen.add(NEWEST_NOTE_LINE);
-    await enter();
-    const thanked = document.body.querySelector("[role='dialog'][data-standing-popup='whats-new']");
-    expect([
-      thanked?.querySelector("[data-season-thanks] > b")?.textContent,
-      thanked?.querySelectorAll("li").length,
-    ]).toEqual([
-      words.news.thanks(SEASON_THANKS.fragments, words.shop.packs[SEASON_THANKS.packId]),
-      newest.modes.all.length + newest.modes.frontier.length,
-    ]);
-    await act(async () => [...thanked!.querySelectorAll("button")].find((b) => b.textContent === words.ok)!.click());
-    await reload();
-    expect(document.body.querySelector("[role='dialog'][data-standing-popup='whats-new']")).toBeNull();
-  });
-
-  it("still thanks a second account on this device after the first closed their thanks", async () => {
-    const first = SIGNED_IN.session.user.realmsId;
-    const second = "0xb0b";
-    facts.credits = new NativeFactStore();
-    facts.credits.applyFacts([
-      ...seasonThanksRows(RECORDED_DAY.player, first),
-      ...seasonThanksRows(RECORDED_DAY.player, second),
-    ] as never);
-    day2Seen();
-    await enter();
-    await act(async () => button(words.ok).click());
-    SIGNED_IN.session.user.realmsId = second;
-    alerts.owner = second;
-    answers = accountAnswers();
-    try {
-      await reload();
-      expect(card()?.querySelector("[data-season-thanks]")).not.toBeNull();
-    } finally {
-      SIGNED_IN.session.user.realmsId = first;
-    }
-  });
-
-  it("heads the thanks with the season's players as Herald counts them", async () => {
-    const thanks = {
-      fragments: 100,
-      packId: "Expedition" as const,
-      season: { name: "Spring cup", players: 512 },
-    };
-    await act(async () =>
-      root.render(
-        <MemoryRouter>
-          <WhatsNewPopupCard ask={{ thanks, close: () => {} }} />
-        </MemoryRouter>,
-      ),
-    );
-    expect(document.body.querySelector("[data-standing-popup='whats-new']")?.getAttribute("aria-label")).toBe(
-      words.news.seasonPlayers(512, "Spring cup"),
-    );
-  });
-
-  it("shows no thanks to an account it did not credit, whoever else it credited", async () => {
-    facts.credits = new NativeFactStore();
-    facts.credits.applyFacts(seasonThanksRows("0x7b", SIGNED_IN.session.user.realmsId) as never);
-    day2Seen();
-    await enter();
-    expect([card() !== null, card()?.querySelector("[data-season-thanks]") ?? null]).toEqual([true, null]);
-  });
-
   it("waits while the day's summary is up", async () => {
     await openTheGame();
     expect(card()).toBeNull();
@@ -598,6 +547,122 @@ describe("the newest patch note, shown once to each account", () => {
     day2Seen();
     await enter(true);
     expect(card()).toBeNull();
+  });
+});
+
+describe("the gift reveal, once for each credit into the account", () => {
+  beforeEach(() => {
+    alerts.owner = "0x7";
+    window.localStorage.setItem(`frontier.day-done.1.${RECORDED_DAY.player}`, "2");
+    answers.seen.add(NEWEST_NOTE_LINE);
+    answers.seen.add("alerts-popup");
+    answers.seen.add("starknet-bunker-ask");
+    useInGameShopCheckoutStore.getState().close();
+  });
+  const reveal = () => document.body.querySelector("[role='dialog'][data-fragments-delivered]") ?? giftDialog();
+  const giftDialog = () =>
+    document.body.querySelector(`[role='dialog'][aria-label="${words.gifts.one}"]`) ??
+    document.body.querySelector(`[role='dialog'][aria-label="${words.gifts.several}"]`);
+  const cards = () =>
+    [...(giftDialog()?.querySelectorAll("li") ?? [])].map((card) => [
+      card.querySelector("b")?.textContent,
+      card.querySelector("em")?.textContent ?? null,
+    ]);
+  const enter = async () => {
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await act(async () => draw());
+    await readsSettled(client);
+    await stateSettles(() => expect(useOpeningStore.getState()).toMatchObject({ owner: "0x7", status: "ready" }));
+  };
+  const reload = async () => {
+    act(() => root.unmount());
+    root = createRoot(host);
+    await enter();
+  };
+  const collect = async () =>
+    act(async () =>
+      [...(giftDialog()?.querySelectorAll("button") ?? [])].find((b) => b.textContent === words.shop.collect)!.click(),
+    );
+  const sent = (sender: string, gift: Partial<SentGift> = {}): SentGift => ({
+    credit: creditKeyOf(creditIdOf(sender)),
+    chainId: "0x1",
+    gameId: 1,
+    past: false,
+    reason: null,
+    ...gift,
+  });
+  const listGifts = (...gifts: SentGift[]) => {
+    accountHistory.current = { ...accountHistory.current, gifts };
+  };
+  const thanks = (past: boolean) =>
+    (["fragments", "pack"] as const).map((kind) =>
+      sent(seasonThanksCreditId(kind, SIGNED_IN.session.user.realmsId), {
+        past,
+        reason: { kind: "label", label: SEASON_THANKS.label },
+      }),
+    );
+  const holdThanks = () => {
+    facts.credits = new NativeFactStore();
+    facts.credits.applyFacts(seasonThanksRows(RECORDED_DAY.player, SIGNED_IN.session.user.realmsId) as never);
+    return facts.credits;
+  };
+  const credit = (sender: string, amount: number) => {
+    const id = creditIdOf(sender);
+    return {
+      model: "FragmentCredit",
+      key: wireKey("FragmentCredit", `1:${id}`),
+      value: wire({ game_id: 1, id, account: BigInt(RECORDED_DAY.player), amount: BigInt(amount) }),
+    };
+  };
+  const reasonShown = () => [giftDialog()?.getAttribute("aria-label"), giftDialog()?.querySelector("p")?.textContent];
+
+  it("groups the account's new gifts in one reveal, each with what the sender said it was for, and opens it once", async () => {
+    holdThanks();
+    listGifts(...thanks(false));
+    await enter();
+    expect(giftDialog()?.getAttribute("aria-label")).toBe(words.gifts.several);
+    expect(cards()).toEqual([
+      [`+${SEASON_THANKS.fragments}`, SEASON_THANKS.label],
+      [`+${formatExact(1)}`, SEASON_THANKS.label],
+    ]);
+    await collect();
+    expect(giftDialog()).toBeNull();
+    await reload();
+    expect(reveal()).toBeNull();
+  });
+
+  it("shows nothing sent before the reveal came, and opens a gift that lands while the player is in the game with what it was for", async () => {
+    const held = holdThanks();
+    listGifts(...thanks(true));
+    await enter();
+    expect(reveal()).toBeNull();
+    listGifts(...thanks(true), sent("friend:0xf00", { reason: { kind: "friend", friend: "Mira" } }));
+    await act(async () => {
+      held.applyFacts([credit("friend:0xf00", 100)] as never);
+      draw();
+    });
+    await vi.waitFor(() => expect(reasonShown()).toEqual([words.gifts.one, words.gifts.friendReached("Mira")]));
+  });
+
+  it("waits while a checkout is open, then opens only the purchase whose checkout closed before showing it", async () => {
+    facts.credits = new NativeFactStore();
+    facts.credits.applyFacts([credit("stripe:pi_shown", 1_000), credit("stripe:pi_left", 500)] as never);
+    listGifts(sent("stripe:pi_shown"), sent("stripe:pi_left"));
+    act(() => useInGameShopCheckoutStore.getState().open({ chainId: "0x1", gameId: 1 }, null, null));
+    await enter();
+    expect(reveal()).toBeNull();
+    await act(() => seeLine(giftLine(1, creditIdOf("stripe:pi_shown"))));
+    act(() => useInGameShopCheckoutStore.getState().close());
+    await vi.waitFor(() => expect(cards()).toEqual([[`+${formatExact(500)}`, null]]));
+  });
+
+  it("opens no credit the account's service never sent it, and no gift of another account's", async () => {
+    facts.credits = new NativeFactStore();
+    facts.credits.applyFacts([credit("bought-in-game", 100)] as never);
+    facts.credits.applyFacts(seasonThanksRows("0x7b", SIGNED_IN.session.user.realmsId) as never);
+    listGifts(...thanks(false));
+    await enter();
+    expect(reveal()).toBeNull();
   });
 });
 

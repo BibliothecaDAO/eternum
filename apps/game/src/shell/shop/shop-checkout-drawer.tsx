@@ -8,6 +8,7 @@ import { IdentityRequestError, type ShopPaymentMethods } from "@realms-world/ide
 import { STORE_PRODUCTS } from "@bibliothecadao/types";
 
 import { playSound } from "@/audio/sound-cues";
+import { seeLine } from "@/ui/features/frontier/opening/opening-store";
 import { identityClient } from "@/hooks/context/identity-session";
 import { allowsWebCheckout } from "@/runtime/distribution-channel";
 import { Icon } from "@/ui/design-system/icon";
@@ -834,9 +835,13 @@ const Delivery = ({
   const refusal = shopRefusalOf(payment.error);
   const terminalRefusal = refusal !== null && refusal !== "quote_expired";
   const delivered = payment.data?.state === "delivered";
+  const giftLine = payment.data?.giftLine;
   useEffect(() => {
     if (delivered) playSound("shop.reward");
   }, [delivered]);
+  useEffect(() => {
+    if (giftLine) void seeLine(giftLine);
+  }, [giftLine]);
   useEffect(() => {
     if (delivered || terminalRefusal) onSettled();
   }, [delivered, terminalRefusal, onSettled]);

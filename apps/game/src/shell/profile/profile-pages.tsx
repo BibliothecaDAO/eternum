@@ -39,6 +39,7 @@ import { PlayerCard, ProfileView, RealmsShowcase, RecentGames, useOwnSeasonStand
 import { hubTabFromLocation, PROFILE_TAB_HASH, PURCHASES_ID, type ProfileHubTab } from "./settings-route";
 import { useCurrentSeasonReward } from "../value/season-reward-context";
 import { WhatsNewRow } from "../news/whats-new-row";
+import { ProfilePartnerRows } from "../partners/partner-profile";
 
 type HubEntry = ProfileHubTab | "referrals";
 
@@ -111,6 +112,7 @@ const AccountHub = ({ account, tab }: { account: string; tab: ProfileHubTab }) =
     <div className="you-workspace" data-you-tab={tab}>
       {tab === "overview" && (
         <>
+          <ProfilePartnerRows owner={owner} />
           <RealmsShowcase onLinkWallet={() => openTab("wallet")} />
           {!desktop && <RealmCosmeticsShortcut onOpen={() => openTab("cosmetics")} />}
           <RecentGames account={account} own />

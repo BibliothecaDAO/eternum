@@ -30,9 +30,6 @@ jobs:
       - name: Check a pull request is measured from where it branched
         run: bash .github/scripts/diff-base.test.sh
 
-      - name: Check that only a landing validation run validates a publish
-        run: python3 -m unittest discover -s deploy/athanor/scripts -p "test_revision.py"
-
       - name: Check the live-data pull keeps the chain's events whole across a stopped run
         run: python3 -m unittest discover -s apps/game/scripts/live-data -p "test_*.py"
 

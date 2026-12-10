@@ -222,13 +222,13 @@ const routeActionOutcomes = (
       inBlock,
       startedAt,
     );
-  const wait = async (transactionHash: string, inBlock?: Promise<void>, startedAt?: number) => {
+  const wait = async (transactionHash: string, inBlock?: Promise<void>, startedAt = Date.now()) => {
     const outcome = await outcomeOf(transactionHash, inBlock, startedAt).catch((error: unknown) => {
       play.resendIfStale(transactionHash, undefined);
       throw error;
     });
     const resent = await play.resendIfStale(transactionHash, outcome);
-    return resent ? outcomeOf(resent.transaction_hash, resent.inBlock) : outcome;
+    return resent ? outcomeOf(resent.transaction_hash, resent.inBlock, startedAt) : outcome;
   };
   provider.setTransactionStreamWaiter(wait, (transactionHash) => runtime.recordSubmittedTransaction(transactionHash));
   return wait;

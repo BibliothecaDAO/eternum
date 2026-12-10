@@ -169,9 +169,6 @@
         "@bibliothecadao/eternum/automation": [
           "../../packages/core/src/automation/index.ts"
         ],
-        "@bibliothecadao/eternum/game-entity-keys": [
-          "../../packages/core/src/managers/game-entity-keys.ts"
-        ],
         "@bibliothecadao/eternum/game-sync": [
           "../../packages/core/src/sync/index.ts"
         ],

@@ -1,4 +1,4 @@
-import type { RedeemCodeKind } from "@realms-world/identity";
+import { SEASON_THANKS, type RedeemCodeKind } from "@realms-world/identity";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
 import { buildingOpensAtLevel, buildStoryEventPresentation } from "@bibliothecadao/eternum";
 import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
@@ -11,6 +11,7 @@ import {
   castleLaborScale,
   catchUpLevel,
   formatRate,
+  FRIEND_FRAGMENTS,
   rankName,
   RealmLevels,
   RESOURCE_PRECISION,
@@ -58,6 +59,7 @@ import { SiteCardView } from "@/ui/features/frontier/sites/site-card-view";
 import { SpireCard } from "@/ui/features/frontier/sites/tile-object-cards";
 import { AlertsPopupCard } from "@/ui/features/frontier/alerts-popup";
 import { InvitePopupCard } from "@/ui/features/frontier/invite-popup";
+import { StarknetBunkerAskCard } from "@/shell/cosmetics/starknet-bunker-ask";
 import { DayDoneCard } from "@/ui/features/frontier/rollover/day-done-card";
 import type { SharedDay } from "@/shell/share/day-card";
 import { DayShareSheet } from "@/ui/features/frontier/rollover/day-share-sheet";
@@ -72,13 +74,22 @@ import { ResearchPanel } from "@/ui/features/frontier/research/research-panel";
 import { BuildingCardView, type CardMakes } from "@/ui/features/frontier/building/building-card";
 import { troopForBuilding } from "@/ui/features/frontier/troops/troop-traits-card";
 import { buildingIcon, buildingName } from "@/ui/features/frontier/build/building-names";
-import { nativeResearchConstants as research, nativeStructureConstants } from "@bibliothecadao/eternum/game-client";
+import {
+  nativeFragmentConstants,
+  nativeResearchConstants as research,
+  nativeStructureConstants,
+} from "@bibliothecadao/eternum/game-client";
 import { type RealmResearchFacts, readResearchTree } from "@/ui/features/frontier/research/research-tree";
 import { StoreCard, type StoreLine } from "@/ui/features/frontier/production/store-card";
 import { FRONTIER_STORES, STORE_KINDS } from "@/ui/features/frontier/stores";
 import { type StoreReading } from "@/ui/features/frontier/hud/status-strip";
 import { useParams, useSearchParams } from "react-router-dom";
-import { bestOpenSlot, type SlotStart, wheatStopsAt } from "@/ui/features/frontier/deploy/deploy-plan";
+import {
+  bestOpenSlot,
+  openSlotsByStamina,
+  type SlotStart,
+  wheatStopsAt,
+} from "@/ui/features/frontier/deploy/deploy-plan";
 import { slotStart } from "@/ui/features/frontier/deploy/slot-start";
 import { TodaySheet } from "@/ui/features/frontier/log/today-sheet";
 import { SeasonList, type SeasonListRow, type SeasonPodiumPlace } from "@/ui/features/frontier/board/season-list";
@@ -103,6 +114,8 @@ import { heldItemPress } from "@/ui/features/frontier/shop/held-item-press";
 import { OathSockets } from "@/ui/features/frontier/army/oath-slots";
 import { LAB_QUEST_BONUS } from "@/shell/lab/app-lab-fixtures";
 import { RedeemedReveal } from "@/ui/features/frontier/shop/reward-reveal";
+import { GiftRevealCard } from "@/ui/features/frontier/gifts/gift-reveal";
+import type { AccountGift } from "@/ui/features/frontier/gifts/account-gifts";
 import { ShopCodeField, ShopView } from "@/ui/features/frontier/shop/shop-sheet";
 import { labQuestRulesFact } from "@/lab/game/quest-scenario";
 import { DayMedallion, DayPill } from "@/ui/features/frontier/hud/day-pill";
@@ -589,7 +602,13 @@ const STATES = {
   "alerts-popup": { clock: CLOCK, stores: STORES, armies: ARMIES, alertsPopup: "remind" },
   "alerts-popup-install": { clock: CLOCK, stores: STORES, armies: ARMIES, alertsPopup: "install" },
   "whats-new": { clock: CLOCK, stores: STORES, armies: ARMIES, whatsNew: true },
+  "gift-one": { clock: CLOCK, stores: STORES, armies: ARMIES, gifts: "one" },
+  "gift-grouped": { clock: CLOCK, stores: STORES, armies: ARMIES, gifts: "grouped" },
+  "gift-referral": { clock: CLOCK, stores: STORES, armies: ARMIES, gifts: "referral" },
+  "gift-giveaway": { clock: CLOCK, stores: STORES, armies: ARMIES, gifts: "giveaway" },
+  "gift-bunker": { clock: CLOCK, stores: STORES, armies: ARMIES, gifts: "bunker" },
   "invite-popup": { clock: CLOCK, stores: STORES, armies: ARMIES, invitePopup: true },
+  "starknet-bunker-ask": { clock: CLOCK, stores: STORES, armies: ARMIES, bunkerAsk: true },
   "armies-open": { clock: CLOCK, stores: STORES, armies: ARMIES.slice(0, 2) },
   "armies-ethereal": { clock: CLOCK, stores: STORES, armies: ETHEREAL_ARMIES },
   "selected-ethereal": { clock: CLOCK, stores: STORES, armies: ETHEREAL_ARMIES, selected: 1, army: { ethereal: 2 } },
@@ -858,6 +877,7 @@ type LabState = {
   storeCard?: StoreLine;
   army?: LabArmySheet;
   shop?: { fragments: number; held: boolean; granted?: RedeemCodeKind };
+  gifts?: keyof typeof LAB_GIFTS;
   picked?: "owner";
   realmView?: "build" | "build-early" | "build-short" | "castle" | "castle-short";
   /** A building tapped on the realm's board: its own card. */
@@ -869,6 +889,7 @@ type LabState = {
   alertsPopup?: AlertsPopupAsk["kind"];
   whatsNew?: boolean;
   invitePopup?: boolean;
+  bunkerAsk?: boolean;
   lastHour?: boolean;
   order?: LabOrder;
   site?: LabSite;
@@ -892,6 +913,33 @@ type LabState = {
   purse?: { lords: number; gain?: number };
   withdraw?: LabWithdraw;
 };
+
+const LAB_GIFTS = {
+  one: [{ kind: "fragments", amount: 500, reason: "Gift from Ovrr", line: "gift-1-1" }],
+  grouped: [
+    { kind: "pack", packId: "Expedition", reason: SEASON_THANKS.label, line: "gift-1-1" },
+    { kind: "fragments", amount: SEASON_THANKS.fragments, reason: SEASON_THANKS.label, line: "gift-1-2" },
+    { kind: "fragments", amount: FRIEND_FRAGMENTS, reason: words.gifts.friendReached("Mira"), line: "gift-1-3" },
+    {
+      kind: "bunker",
+      amount: nativeFragmentConstants.STARKNET_WALLET_FRAGMENTS,
+      reason: words.gifts.starknetWallet,
+      line: "gift-1-4",
+    },
+  ],
+  referral: [
+    { kind: "fragments", amount: FRIEND_FRAGMENTS, reason: words.gifts.friendReached("Mira"), line: "gift-1-1" },
+  ],
+  giveaway: [{ kind: "pack", packId: "Welcome", reason: "Gift from Clash of Coins", line: "gift-1-1" }],
+  bunker: [
+    {
+      kind: "bunker",
+      amount: nativeFragmentConstants.STARKNET_WALLET_FRAGMENTS,
+      reason: words.gifts.starknetWallet,
+      line: "gift-1-1",
+    },
+  ],
+} satisfies Record<string, readonly AccountGift[]>;
 
 /** Every state the HUD lab draws, by the name in its address: the HUD room lists them. */
 export const HUD_LAB_STATES = Object.keys(STATES);
@@ -1050,8 +1098,9 @@ export const HudLab = () => {
         {lab.dayDone && <LabDaySummary card={lab.dayDone} />}
         {lab.dayShare && <DayShareSheet shared={lab.dayShare} onClose={noop} />}
         {lab.alertsPopup && <AlertsPopupCard ask={{ kind: lab.alertsPopup, act: noop, notNow: noop }} />}
-        {lab.whatsNew && <WhatsNewPopupCard ask={{ thanks: null, close: noop }} />}
+        {lab.whatsNew && <WhatsNewPopupCard close={noop} />}
         {lab.invitePopup && <InvitePopupCard ask={{ close: noop }} />}
+        {lab.bunkerAsk && <StarknetBunkerAskCard ask={{ close: noop }} />}
         {lab.army && <LabArmy army={lab.army} />}
         {lab.shop && (
           <ShopView
@@ -1073,6 +1122,9 @@ export const HudLab = () => {
             onGetFragments={noop}
             onClose={noop}
           />
+        )}
+        {lab.gifts && (
+          <GiftRevealCard gifts={LAB_GIFTS[lab.gifts]} questBonusPercent={LAB_QUEST_BONUS.full} onCollect={noop} />
         )}
         {lab.shop?.granted && (
           <RedeemedReveal granted={lab.shop.granted} questBonusPercent={LAB_QUEST_BONUS.full} onCollect={noop} />
@@ -1482,7 +1534,7 @@ const LabDock = ({ lab }: { lab: LabState }) => {
           />
         ))}
         {labSlots(lab).map((slot) => (
-          <OpenSlotCard key={slot.number} number={slot.number} tip={slot.start} onDeploy={noop} />
+          <OpenSlotCard key={slot.number} number={slot.number} start={slot.start} onDeploy={noop} />
         ))}
         {!lab.visiting && slotRule?.nextLocked && <LockedSlotLine {...slotRule.nextLocked} />}
       </ArmySlotsCard>
@@ -1502,7 +1554,14 @@ const LabDock = ({ lab }: { lab: LabState }) => {
         />
       ))}
       {labSlots(lab).map((slot) => (
-        <OpenSlot key={slot.number} label="Deploy" pulse={slot.pulse} tip={slot.start} onDeploy={noop} />
+        <OpenSlot
+          key={slot.number}
+          label="Deploy"
+          pulse={slot.pulse}
+          tip={slot.start?.words}
+          bar={slot.start?.bar}
+          onDeploy={noop}
+        />
       ))}
     </nav>
   );
@@ -1525,8 +1584,8 @@ const labOpenSlots = (lab: LabState): SlotStart[] =>
 
 /** The open slots as the dock draws them, the first pulsing while no army is out. */
 const labSlots = (lab: LabState) => {
-  const open = labOpenSlots(lab);
-  const next = bestOpenSlot(open);
+  const open = openSlotsByStamina(labOpenSlots(lab));
+  const next = open[0];
   return open.map((slot) => ({
     number: slot.number,
     pulse: slot === next && lab.armies.length === 0,

@@ -12,7 +12,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { rankName, TroopTier } from "@bibliothecadao/types";
 import type { Rank } from "@/ui/design-system/kit/words";
 
-import { bestOpenSlot, type SlotStart } from "../deploy/deploy-plan";
+import { openSlotsByStamina, type SlotStart } from "../deploy/deploy-plan";
 import { slotStart } from "../deploy/slot-start";
 import { useOpenSlots } from "../deploy/use-deploy-plan";
 import { useWellRefill } from "../sites/well-refill";
@@ -47,12 +47,12 @@ export const ArmyDock = ({
     ? (openSlots?.length ?? Math.max(0, realm.base.troop_max_explorer_count - armies.length))
     : 0;
   const desktop = useHudLayout() === "desktop";
-  const free = ordersAllowed ? (openSlots ?? []).toSorted((left, right) => left.slot - right.slot) : [];
-  const next = bestOpenSlot(free);
+  const free = ordersAllowed ? openSlotsByStamina(openSlots ?? []) : [];
+  const next = free[0];
   const slots = [
-    ...armies.map((army) => ({ number: army.number, army })),
-    ...free.map((slot) => ({ number: slot.number, slot })),
-  ].toSorted((left, right) => left.number - right.number);
+    ...armies.toSorted((left, right) => left.number - right.number).map((army) => ({ army })),
+    ...free.map((slot) => ({ slot })),
+  ];
   if (desktop && armies.length === 0 && openCount === 0) return null;
   const entries = slots.map((entry) => {
     if ("army" in entry) {
@@ -214,8 +214,15 @@ const DeploySlot = ({
   const onDeploy = () =>
     openArmyDeployment({ structureId: safeInteger(realm.entity_id), isExplorer: true, slot: slot?.slot });
   return wide ? (
-    <OpenSlotCard number={slot?.number} filling={filling} tip={start} onDeploy={onDeploy} />
+    <OpenSlotCard number={slot?.number} filling={filling} start={start} onDeploy={onDeploy} />
   ) : (
-    <OpenSlot label={words.deployWord} filling={filling} pulse={pulse} tip={start} onDeploy={onDeploy} />
+    <OpenSlot
+      label={words.deployWord}
+      filling={filling}
+      pulse={pulse}
+      tip={start?.words}
+      bar={start?.bar}
+      onDeploy={onDeploy}
+    />
   );
 };

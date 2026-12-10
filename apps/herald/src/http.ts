@@ -75,6 +75,8 @@ const PUBLIC_READ_HEADERS = {
   "cache-control": "no-store",
 } as const;
 
+const JSON_READ_HEADERS = { ...PUBLIC_READ_HEADERS, "content-type": "application/json;charset=utf-8" } as const;
+
 const jsonResponse = (body: unknown, status = 200): Response =>
   Response.json(body, { headers: PUBLIC_READ_HEADERS, status });
 
@@ -149,6 +151,7 @@ const historyAspect = (url: URL): number => {
 export const createHeraldRequestHandler = (state: HeraldHttpState): ((request: Request) => Promise<Response>) => {
   const readModels = state.readModels ?? { directory: buildNativeDirectory };
   const directory = cachedDirectory(state, readModels.directory);
+  const snapshotAnswers = perConfirmedBlock<string>(state);
   const leaderboard = cachedLeaderboard(state);
   const roster = cachedAspectRosters(state);
   const activity = cachedGameActivity(state);
@@ -383,15 +386,12 @@ export const createHeraldRequestHandler = (state: HeraldHttpState): ((request: R
       const refusal = unscopedReadRefusal(url, route.params[0]);
       if (refusal) return refusal;
       try {
-        const models = requestedModels(url);
-        const snapshot = state.fold.snapshot(
-          route.params[0],
-          state.confirmedBlock(),
-          models,
-          url.searchParams.get("actor") ?? undefined,
-          url.searchParams.get("owner") ?? undefined,
-        );
-        return jsonResponse(selectModels(snapshot, models));
+        const gameId = route.params[0];
+        const answer = () => snapshotBody(state, gameId, url);
+        const body = url.searchParams.has("actor")
+          ? answer()
+          : snapshotAnswers(`${gameId}?${url.searchParams}`, answer);
+        return new Response(body, { headers: JSON_READ_HEADERS, status: 200 });
       } catch (error) {
         if (error instanceof GameFinalizedError)
           return jsonResponse({ error: "game_finalized", game_id: error.gameId, message: error.message }, 409);
@@ -496,6 +496,35 @@ function cachedAspectRosters(state: HeraldHttpState) {
   };
 }
 
+function snapshotBody(state: HeraldHttpState, gameId: string, url: URL): string {
+  const models = requestedModels(url);
+  const snapshot = state.fold.snapshot(
+    gameId,
+    state.confirmedBlock(),
+    models,
+    url.searchParams.get("actor") ?? undefined,
+    url.searchParams.get("owner") ?? undefined,
+  );
+  return JSON.stringify(selectModels(snapshot, models));
+}
+
+function perConfirmedBlock<Answer>(state: Pick<HeraldHttpState, "confirmedBlock" | "fold">) {
+  let generation: string | undefined;
+  const answers = new Map<string, Answer>();
+  return (request: string, build: () => Answer): Answer => {
+    const current = `${state.confirmedBlock()}:${state.fold.directoryRevision()}`;
+    if (current !== generation) {
+      answers.clear();
+      generation = current;
+    }
+    const known = answers.get(request);
+    if (known !== undefined) return known;
+    const built = build();
+    answers.set(request, built);
+    return built;
+  };
+}
+
 /** One cache generation per confirmed head, shared by all readers and directory subscribers. */
 function cachedDirectory(state: HeraldHttpState, build: WorldReadModels["directory"]) {
   let block = -1;
@@ -503,25 +532,17 @@ function cachedDirectory(state: HeraldHttpState, build: WorldReadModels["directo
   let timestamp = -1;
   let foldRevision = -1;
   let response: ReturnType<typeof buildNativeDirectory> | undefined;
-  const rows = new Map<string, ReturnType<GameDirectorySource["modelRows"]>>();
+  const rows = perConfirmedBlock<ReturnType<GameDirectorySource["modelRows"]>>(state);
   const fold: GameDirectorySource = {
     structurePosition: (game, entity) => state.fold.structurePosition(game, entity),
     directoryRevision: () => state.fold.directoryRevision(),
-    modelRows: (model) => {
-      let value = rows.get(model);
-      if (!value) {
-        value = state.fold.modelRows(model);
-        rows.set(model, value);
-      }
-      return value;
-    },
+    modelRows: (model) => rows(model, () => state.fold.modelRows(model)),
   };
   const refresh = () => {
     const nextBlock = state.confirmedBlock();
     const nextTimestamp = state.chainTimestamp();
     const nextFoldRevision = state.fold.directoryRevision();
     if (block === nextBlock && timestamp === nextTimestamp && foldRevision === nextFoldRevision) return;
-    if (block !== nextBlock || foldRevision !== nextFoldRevision) rows.clear();
     const nextRevision = `${nextFoldRevision}:${directoryClock({ ...state, fold })}`;
     if (block !== nextBlock || revision !== nextRevision) response = undefined;
     revision = nextRevision;

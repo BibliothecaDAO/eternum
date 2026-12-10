@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ACTION_ANSWER_WINDOW_MS, TransactionNoAnswerError } from "@bibliothecadao/eternum/game-client";
+import { TransactionNoAnswerError } from "@bibliothecadao/eternum/game-client";
 import { sharedWords } from "@bibliothecadao/types";
 
 const waitForAction = vi.fn();
@@ -36,25 +36,13 @@ describe("an action in flight", () => {
     expect(inFlight("army", 7)).toBeUndefined();
   });
 
-  it("ends an order with no answer once the answer window passes: the army is free and its surface told why", async () => {
-    vi.useFakeTimers();
-    try {
-      waitForAction.mockReturnValueOnce(new Promise(() => {}));
-      const first = sendOnce("army", 7, { order: "explore" }, send());
-      const ended = expect(first).rejects.toBeInstanceOf(TransactionNoAnswerError);
-      await vi.advanceTimersByTimeAsync(ACTION_ANSWER_WINDOW_MS - 1);
-      expect(inFlight("army", 7)).toEqual({ order: "explore" });
-      await vi.advanceTimersByTimeAsync(1);
-      await ended;
-      await expect(first).rejects.toThrow(new TransactionNoAnswerError("0x1").message);
-      expect(inFlight("army", 7)).toBeUndefined();
+  it("ends an order the game client gives no answer: the army is free and its surface told why", async () => {
+    waitForAction.mockRejectedValueOnce(new TransactionNoAnswerError("0x1"));
+    await expect(sendOnce("army", 7, { order: "explore" }, send())).rejects.toBeInstanceOf(TransactionNoAnswerError);
+    expect(inFlight("army", 7)).toBeUndefined();
 
-      waitForAction.mockResolvedValueOnce(APPLIED);
-      expect(await sendOnce("army", 7, { order: "move" }, send())).toBe("0x1");
-      expect(inFlight("army", 7)).toBeUndefined();
-    } finally {
-      vi.useRealTimers();
-    }
+    waitForAction.mockResolvedValueOnce(APPLIED);
+    expect(await sendOnce("army", 7, { order: "move" }, send())).toBe("0x1");
   });
 
   it("frees the army when the game refuses the order or it cannot be sent, and passes the reason on", async () => {

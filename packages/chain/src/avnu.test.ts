@@ -1,20 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { avnuUsdPrices } from "./avnu";
+import { answering } from "./fixtures/answering";
 import { MAINNET_TOKENS } from "./tokens";
 
 afterEach(() => vi.useRealTimers());
 
 const LORDS_ADDRESS = MAINNET_TOKENS.lords.address;
-
-const answering = (body: unknown, status = 200) => {
-  const asked: { url: string; init?: RequestInit }[] = [];
-  const get = (async (url: string, init?: RequestInit) => {
-    asked.push({ url: String(url), init });
-    return Response.json(body, { status });
-  }) as typeof fetch;
-  return { get, asked };
-};
 
 describe("AVNU prices", () => {
   it("prices each token in dollars from its Starknet market, matching addresses without their leading zeros", async () => {

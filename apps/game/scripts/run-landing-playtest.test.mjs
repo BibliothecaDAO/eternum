@@ -10,6 +10,8 @@ import {
   playEach,
   readLandingOptions,
 } from "./run-landing-playtest.mjs";
+import { nonEmpty } from "../src/testing/non-empty.ts";
+import panelRegistry from "../src/ui/features/frontier/hud/panel-registry.json" with { type: "json" };
 import { PANEL_SWEEP_VIEWPORTS } from "./run-panel-sweep.mjs";
 
 describe("readLandingOptions", () => {
@@ -57,20 +59,36 @@ describe("playEach", () => {
     ]);
   });
 
-  it("starts every landing with the panel sweep, one run for each of its viewports, before the scenarios", () => {
+  it("starts every landing with the panel sweep, two runs for each of its viewports, before the scenarios", () => {
     const runs = landingRuns(LANDING_SCENARIOS, "/run");
-    expect(runs.slice(0, 3).map(({ out }) => out)).toEqual([
-      "/run/panel-sweep/desktop",
-      "/run/panel-sweep/phone",
-      "/run/lab-oath-vitriol/1920x1080",
+    expect(runs.slice(0, 5).map(({ scenario, out }) => [scenario, out])).toEqual([
+      ["panel-sweep 1/2", "/run/panel-sweep/desktop/1"],
+      ["panel-sweep 2/2", "/run/panel-sweep/desktop/2"],
+      ["panel-sweep 1/2", "/run/panel-sweep/phone/1"],
+      ["panel-sweep 2/2", "/run/panel-sweep/phone/2"],
+      ["lab-oath-vitriol", "/run/lab-oath-vitriol/1920x1080"],
     ]);
-    expect(runs.filter(({ scenario }) => scenario === "panel-sweep")).toHaveLength(PANEL_SWEEP_VIEWPORTS.length);
   });
 
-  it("gives lab-realm-world all three target viewports", () => {
+  it("sweeps every panel once at each viewport, a lab scenario's panels all in the same run", () => {
+    const sweeps = landingRuns(LANDING_SCENARIOS, "/run").filter(({ panels }) => panels);
+    const allPanels = Object.keys(panelRegistry).toSorted();
+    for (const viewport of nonEmpty(PANEL_SWEEP_VIEWPORTS)) {
+      const parts = sweeps.filter((run) => run.viewport === viewport).map(({ panels }) => panels);
+      expect(parts).toHaveLength(2);
+      expect(parts.flat().toSorted()).toEqual(allPanels);
+      const runOf = (id) => parts.findIndex((panels) => panels.includes(id));
+      const scenarios = Map.groupBy(
+        allPanels.filter((id) => panelRegistry[id].local.kind === "lab-game"),
+        (id) => panelRegistry[id].local.scenario,
+      );
+      for (const ids of nonEmpty(scenarios.values())) expect(new Set(ids.map(runOf)).size).toBe(1);
+    }
+  });
+
+  it("gives lab-realm-world a laptop's desktop and a phone", () => {
     expect(landingRuns(["lab-realm-world"], "/run").map(({ out }) => out)).toEqual([
       "/run/lab-realm-world/1440x900",
-      "/run/lab-realm-world/1920x1080",
       "/run/lab-realm-world/390x844",
     ]);
   });
@@ -140,8 +158,9 @@ describe("judgeLanding", () => {
     ).toEqual({ failures: ["lab-town at 390x844 (exit 1)", "lab-scouts at 1920x1080 (exit 2)"], status: 1 });
   });
 
-  it("builds local panel-sweep runner arguments for one viewport, reusing the landing client server", () => {
-    const args = buildPanelSweepArgs("https://127.0.0.1:4188", "phone", "/run/panel-sweep/phone");
+  it("builds local panel-sweep runner arguments for one viewport and its panels, reusing the landing client server", () => {
+    const run = { viewport: "phone", panels: ["army", "shop"], out: "/run/panel-sweep/phone/1" };
+    const args = buildPanelSweepArgs("https://127.0.0.1:4188", run);
     expect(args[0]).toMatch(/run-panel-sweep\.mjs$/);
     expect(args.slice(1)).toEqual([
       "--target",
@@ -150,8 +169,10 @@ describe("judgeLanding", () => {
       "https://127.0.0.1:4188",
       "--viewports",
       "phone",
+      "--only",
+      "army,shop",
       "--out",
-      "/run/panel-sweep/phone",
+      "/run/panel-sweep/phone/1",
     ]);
   });
 });

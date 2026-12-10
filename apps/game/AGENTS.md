@@ -124,8 +124,9 @@ Resolve conflicts in YOUR files only If conflict is in a file you didn't modify,
 `.context/playtest-builds/<run>` directory), serves it with `vite preview` on a port the system picks (so runs at once
 never share one), plays the newest live game of its steps' mode (Frontier by default) in a browser on the machine's GPU
 (Vulkan; headless Chrome would otherwise render on SwiftShader), and releases everything it started. Run it from a
-stopped client and reuse it; extend its steps in `scripts/client-playtest/steps.mjs` rather than writing another runner.
-The build needs no RPC key.
+stopped client and reuse it; extend its steps rather than writing another runner: the step lists are `STEP_SETS` in
+`scripts/client-playtest/steps.mjs`, their steps in `scripts/client-playtest/steps/`, a family's own beside the ones
+families share (`shared.mjs`). The build needs no RPC key.
 
 - **What it owns.** One owner holds the build, the preview, each browser with its DevTools connection and temporary
   profile, and releases them last-acquired first, each awaited, on every exit. The client counts as served only once its
@@ -262,10 +263,10 @@ pnpm --dir apps/game playtest --base-url https://127.0.0.1:4174 --iterations 1  
 
 Every landing plays the lab scenarios listed in `LANDING_SCENARIOS` (`scripts/run-landing-playtest.mjs`) through one
 flow kind, `build.sh playtest-landing`: `pnpm --dir apps/game playtest:landing` builds and serves the client once, then
-plays the panel sweep first, one run for each of its viewports, and each scenario at 1920x1080 and 390x844 beside it,
-each in its own fresh browser by the playtest above, `--width` runs at once (default one for every two cores), its
-evidence and `run.log` in `<run>/<scenario>/<viewport>/` and every verdict in `<run>/verdicts.json`. It fails (exit 1)
-naming each scenario and viewport that failed. Scenario names play those alone:
+plays the panel sweep first, two runs for each of its viewports, half its lab scenarios each, and each scenario at
+1920x1080 and 390x844 beside it, each in its own fresh browser by the playtest above, `--width` runs at once (default
+one for every two cores), its evidence and `run.log` in `<run>/<scenario>/<viewport>/` and every verdict in
+`<run>/verdicts.json`. It fails (exit 1) naming each scenario and viewport that failed. Scenario names play those alone:
 `pnpm --dir apps/game playtest:landing lab-oath-slots`. The kind runs on every landing, so a proof every landing needs
 only joins `LANDING_SCENARIOS`.
 
@@ -704,7 +705,7 @@ Shrine uses, persistence, deletion and remustering with an empty Oath record; th
 `lab-oath-decline` checks discarding an offer retains held Oaths and grants no stamina.
 
 Vitriol changes the Deep's field army loss to its generated rule value. `/lab/game?scenario=oath-vitriol` and
-`lab-oath-vitriol` choose it through the Oath panel, read the reduced field drain, and visit the Deep sites on desktop
+`lab-oath-vitriol` choose it through the Oath panel, read the reduced field drain, and visit one Deep site on desktop
 and phone. Native command tests prove the old rate settles before a choice or replacement and the new rate applies only
 to later ticks; shared vectors check exact troop counts in the contract and client.
 

@@ -22,10 +22,12 @@ import {
 import { SOCIAL_PROVIDERS, type SocialProvider } from "./account-rules";
 import { FIRST_TOUCH_HEADER } from "./first-touch";
 import { DAY_SHARE_KINDS, INVITED_FRIEND_STATES, SHARE_CARD, type ShareChannel, type ShareKind } from "./shares";
+import { isGiftLine } from "./gift-lines";
 import { PURCHASE_RAILS } from "./revenue";
 import type { SiwsTypedData } from "./siws";
 import { buildSiwsMessage, payoutWalletStatement } from "./siws";
 import type { IdentityChainId, Session } from "./types";
+import { PARTNERS, type Partner } from "./partners";
 
 export type SignTypedData = (message: SiwsTypedData) => Promise<string[]>;
 
@@ -153,12 +155,20 @@ export const OPENING_MOMENT_KEY_PATTERN = /^[a-z][a-z0-9-]{0,39}$/;
 const OPENING_MOMENTS_PER_POST = 64;
 export const OPENING_KINDS = ["reached", "seen"] as const;
 export const GAME_OPENS = ["game-opened-1", "game-opened-2", "game-opened-3"] as const;
-export const STANDING_PROMPTS = ["alerts-popup", "invite-popup", "starknet-bunker", "whats-new"] as const;
-export const SEASON_THANKED = "season-thanked";
-export const ACCOUNT_OPENING_MOMENTS = [...STANDING_PROMPTS, SEASON_THANKED, ...GAME_OPENS] as const;
+export const STANDING_PROMPTS = [
+  "alerts-popup",
+  "invite-popup",
+  "gift-reveal",
+  "starknet-bunker-ask",
+  "whats-new",
+  "partner-check",
+] as const;
+export const ACCOUNT_OPENING_MOMENTS = [...STANDING_PROMPTS, ...GAME_OPENS] as const;
 export const whatsNewLine = (noteDate: string) => `whats-new-${noteDate}`;
 export const isAccountOpeningMoment = (moment: string): boolean =>
-  (ACCOUNT_OPENING_MOMENTS as readonly string[]).includes(moment) || moment.startsWith(whatsNewLine(""));
+  (ACCOUNT_OPENING_MOMENTS as readonly string[]).includes(moment) ||
+  moment.startsWith(whatsNewLine("")) ||
+  isGiftLine(moment);
 export const OPENING_SEASON_PATTERN = /^0x[0-9a-fA-F]{1,64}:[0-9]{1,10}$/;
 
 /** The moments an account's interface has opened to and the lines it has been told, as sets of the game's own names. */
@@ -207,6 +217,7 @@ const sealCodeSchema = Schema.Struct({
   held: Schema.Boolean,
   season: Schema.optional(codeSeasonSchema),
   granted: Schema.optional(Schema.Literals(REDEEM_CODE_KINDS)),
+  giftLine: Schema.optional(Schema.String),
   invite: Schema.optional(Schema.Struct({ name: Schema.NullOr(Schema.String) })),
   redeemed: Schema.optional(
     Schema.Struct({
@@ -253,12 +264,43 @@ const accountCreditSchema = Schema.Struct({
   createdAt: Schema.Number,
 });
 export type AccountCredit = typeof accountCreditSchema.Type;
+const giftReasonSchema = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal("label"), label: Schema.String }),
+  Schema.Struct({ kind: Schema.Literal("friend"), friend: Schema.NullOr(Schema.String) }),
+]);
+const sentGiftSchema = Schema.Struct({
+  credit: Schema.String,
+  chainId: Schema.NullOr(Schema.String),
+  gameId: Schema.NullOr(Schema.Number),
+  past: Schema.Boolean,
+  reason: Schema.NullOr(giftReasonSchema),
+});
+export type SentGift = typeof sentGiftSchema.Type;
 const accountHistorySchema = Schema.Struct({
   purchases: Schema.Array(accountPurchaseSchema),
   credits: Schema.Array(accountCreditSchema),
+  gifts: Schema.Array(sentGiftSchema),
   redeemed: Schema.Array(Schema.Struct({ kind: Schema.Literals(REDEEM_CODE_KINDS), redeemedAt: Schema.Number })),
 });
 export type AccountHistory = typeof accountHistorySchema.Type;
+const partnerTagSchema = Schema.Struct({ wallet: Schema.String, verifiedAt: Schema.Number });
+const accountPartnersSchema = Schema.Struct({
+  privyAppId: Schema.NullOr(Schema.String),
+  partners: Schema.Array(
+    Schema.Struct({
+      partner: Schema.Literals(PARTNERS),
+      invited: Schema.Boolean,
+      tag: Schema.NullOr(partnerTagSchema),
+    }),
+  ),
+});
+export type AccountPartners = typeof accountPartnersSchema.Type;
+export type AccountPartner = AccountPartners["partners"][number];
+const partnerCheckSchema = Schema.Union([
+  Schema.Struct({ verdict: Schema.Literal("verified"), ...partnerTagSchema.fields }),
+  Schema.Struct({ verdict: Schema.Literals(["not_listed", "wallet_taken", "unproven"]) }),
+]);
+export type PartnerCheck = typeof partnerCheckSchema.Type;
 export const SEAL_CODE_REFUSALS = [
   "invalid_code",
   "code_unavailable",
@@ -421,6 +463,7 @@ const fragmentPaymentSchema = Schema.Struct({
   fragments: Schema.optional(Schema.Number),
   target: Schema.optional(directShopTargetSchema),
   giftEventId: Schema.optional(Schema.String),
+  giftLine: Schema.optional(Schema.String),
   progress: Schema.optional(Schema.Struct({ confirmations: Schema.Number, needed: Schema.Number })),
 });
 export type FragmentPayment = typeof fragmentPaymentSchema.Type;
@@ -871,6 +914,16 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
   };
   const accountHistory = async (): Promise<AccountHistory> =>
     readJson(await request("/account/history", { method: "GET", cache: "no-store" }), decode(accountHistorySchema));
+  const accountPartners = async (): Promise<AccountPartners> =>
+    readJson(await request("/partners", { method: "GET", cache: "no-store" }), decode(accountPartnersSchema));
+  const checkPartnerWallet = async (
+    partner: Partner,
+    proof: { wallet: string; signature: string },
+  ): Promise<PartnerCheck> =>
+    readJson(
+      await request(`/partners/${partner}/check`, { method: "POST", body: JSON.stringify(proof) }),
+      decode(partnerCheckSchema),
+    );
   const redeemSealCode = async (code: string): Promise<SealCode> =>
     readJson(await request("/seal-code", { method: "POST", body: JSON.stringify({ code }) }), decode(sealCodeSchema));
 
@@ -1122,6 +1175,8 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
     getSealCode,
     giftedSealCodes,
     accountHistory,
+    accountPartners,
+    checkPartnerWallet,
     redeemSealCode,
     createShare,
     sharePosted,

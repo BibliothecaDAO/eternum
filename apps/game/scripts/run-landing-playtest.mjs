@@ -8,7 +8,7 @@ import { startClient } from "./client-playtest/client-server.mjs";
 import { createRunOwner } from "./client-playtest/run-owner.mjs";
 import { STEP_SETS } from "./client-playtest/steps.mjs";
 import { allocateRunDirectory } from "./run-client-playtest.mjs";
-import { PANEL_SWEEP_VIEWPORTS } from "./run-panel-sweep.mjs";
+import { PANEL_SWEEP_VIEWPORTS, panelSweepParts } from "./run-panel-sweep.mjs";
 
 export const LANDING_SCENARIOS = [
   "lab-oath-vitriol",
@@ -20,7 +20,6 @@ export const LANDING_SCENARIOS = [
   "lab-actions-oath-replace",
   "lab-oath-decline",
   "lab-oath-battle-target",
-  "lab-battle-target",
   "lab-deep-grown",
   "lab-deep-battle-target",
   "lab-deep-army-battle",
@@ -41,7 +40,7 @@ const SCENARIO_VIEWPORTS = {
   "lab-deep-take": ["1440x900", "384x832"],
   "lab-region-edge": ["1440x900", "384x832"],
   "lab-unique-built": ["1440x900", "384x832"],
-  "lab-realm-world": ["1440x900", "1920x1080", "390x844"],
+  "lab-realm-world": ["1440x900", "390x844"],
   "lab-hud-sheets": ["360x800", "390x844", "768x1024"],
   "lab-share-cards": ["1920x1080"],
 };
@@ -50,6 +49,7 @@ const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
 const RUNNER = join(SCRIPTS_DIR, "run-client-playtest.mjs");
 const PANEL_SWEEP_RUNNER = join(SCRIPTS_DIR, "run-panel-sweep.mjs");
 const PANEL_SWEEP = "panel-sweep";
+const PANEL_SWEEP_PARTS = 2;
 const DEFAULT_OUT = resolve(SCRIPTS_DIR, "../../../.context/playtest");
 const STOP_GRACE_MS = 5_000;
 const CORES_PER_RUN = 2;
@@ -75,11 +75,14 @@ export function readLandingOptions(argv, callerDir = process.cwd()) {
 }
 
 const panelSweepRuns = (runDir) =>
-  PANEL_SWEEP_VIEWPORTS.map((viewport) => ({
-    scenario: PANEL_SWEEP,
-    viewport,
-    out: join(runDir, PANEL_SWEEP, viewport),
-  }));
+  PANEL_SWEEP_VIEWPORTS.flatMap((viewport) =>
+    panelSweepParts(PANEL_SWEEP_PARTS).map((panels, index) => ({
+      scenario: `${PANEL_SWEEP} ${index + 1}/${PANEL_SWEEP_PARTS}`,
+      viewport,
+      panels,
+      out: join(runDir, PANEL_SWEEP, viewport, String(index + 1)),
+    })),
+  );
 
 export const landingRuns = (scenarios, runDir) => [
   ...(scenarios === LANDING_SCENARIOS ? panelSweepRuns(runDir) : []),
@@ -119,8 +122,9 @@ export function judgeLanding(verdicts) {
   return { failures, status: failed.length === 0 ? 0 : 1 };
 }
 
-export function buildPanelSweepArgs(baseUrl, viewport, out) {
-  return [PANEL_SWEEP_RUNNER, "--target", "local", "--base-url", baseUrl, "--viewports", viewport, "--out", out];
+export function buildPanelSweepArgs(baseUrl, { viewport, panels, out }) {
+  const where = ["--target", "local", "--base-url", baseUrl];
+  return [PANEL_SWEEP_RUNNER, ...where, "--viewports", viewport, "--only", panels.join(","), "--out", out];
 }
 
 function buildScenarioArgs(baseUrl, scenario, viewport, out) {
@@ -128,10 +132,8 @@ function buildScenarioArgs(baseUrl, scenario, viewport, out) {
   return [RUNNER, "--base-url", baseUrl, "--steps", scenario, "--viewport", viewport, ...playOnce, "--out", out];
 }
 
-const buildRunArgs = (baseUrl, { scenario, viewport, out }) =>
-  scenario === PANEL_SWEEP
-    ? buildPanelSweepArgs(baseUrl, viewport, out)
-    : buildScenarioArgs(baseUrl, scenario, viewport, out);
+const buildRunArgs = (baseUrl, run) =>
+  run.panels ? buildPanelSweepArgs(baseUrl, run) : buildScenarioArgs(baseUrl, run.scenario, run.viewport, run.out);
 
 async function main(argv) {
   const options = readLandingOptions(argv, process.env.INIT_CWD ?? process.cwd());

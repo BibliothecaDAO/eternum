@@ -41,17 +41,23 @@ test("an unindexed old class cannot supply missing coverage or hide wire drift",
   );
 });
 
-test("checks every test package and rejects conflicts between packages", async (t) => {
-  const directory = await fixture(t, { "first.json": current, "second.json": current }, ["first.json"]);
+test("reads the capture suite's build alone, so a stale package beside it neither covers a type nor conflicts", async (t) => {
+  const directory = await fixture(t, { "first.json": current, "second.json": stale }, ["first.json"]);
   await writeFile(
-    new URL("second.test.starknet_artifacts.json", directory),
+    new URL("world_tests_combat_contracts.test.starknet_artifacts.json", directory),
     JSON.stringify({
       contracts: [{ artifacts: { sierra: "second.json" } }],
     }),
   );
   assert.equal(await checkFactWire(directory, [current]), 1);
-  await writeFile(new URL("second.json", directory), JSON.stringify({ abi: [stale] }));
-  await assert.rejects(checkFactWire(directory, [current]), /Conflicting test ABI/);
+  const uncovered = await fixture(t, { "second.json": current }, []);
+  await writeFile(
+    new URL("world_tests_combat_contracts.test.starknet_artifacts.json", uncovered),
+    JSON.stringify({
+      contracts: [{ artifacts: { sierra: "second.json" } }],
+    }),
+  );
+  await assert.rejects(checkFactWire(uncovered, [current]), /Missing test ABI coverage/);
 });
 
 test("compares a type the world declares, in its module file or an enclosing one, and leaves Herald's own rows", async (t) => {

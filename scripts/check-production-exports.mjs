@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { posix, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import ts from "typescript";
 
+const ROOT = resolve(import.meta.dirname, "..");
 const BASELINE = resolve(import.meta.dirname, "production-exports-baseline.json");
 
 const SOURCES = {
@@ -14,9 +16,18 @@ const SOURCES = {
   "apps/admin": "src",
   "apps/guardian": "src",
   "apps/status-monitor": "src",
+  "packages/ammv2-sdk": "src",
+  "packages/chain": "src",
+  "packages/core": "src",
+  "packages/db": "src",
+  "packages/identity": "src",
+  "packages/notifications": "src",
+  "packages/provider": "src",
+  "packages/types": "src",
+  "packages/value-ledger": "src",
 };
 
-const knipArguments = (workspace) => [
+const KNIP_ARGUMENTS = [
   "dlx",
   "knip@5.80.0",
   "--config",
@@ -24,14 +35,12 @@ const knipArguments = (workspace) => [
   "--production",
   "--include",
   "exports,files",
-  "--workspace",
-  workspace,
   "--reporter",
   "json",
   "--no-exit-code",
 ];
 
-const APP_CODE = new RegExp(
+const SOURCE_CODE = new RegExp(
   `^(${Object.entries(SOURCES)
     .map(([workspace, source]) => `${workspace}/${source}/`)
     .join("|")})`,
@@ -39,13 +48,13 @@ const APP_CODE = new RegExp(
 const TEST_SUPPORT =
   /(^|\/)(testing|test-utils|test-isolation|fixtures)\/|(fixtures?|test-support|harness|testing|mock)[^/]*$|setupTests\.ts$/;
 
-const isAppCode = (file) => APP_CODE.test(file);
+const isSourceCode = (file) => SOURCE_CODE.test(file);
 
 export function exportsOnlyTestsReach(report) {
   const counts = [
-    ...report.files.filter((file) => isAppCode(file) && !TEST_SUPPORT.test(file)).map((file) => [file, 1]),
+    ...report.files.filter((file) => isSourceCode(file) && !TEST_SUPPORT.test(file)).map((file) => [file, 1]),
     ...report.issues
-      .filter((issue) => isAppCode(issue.file) && issue.exports.length > 0)
+      .filter((issue) => isSourceCode(issue.file) && issue.exports.length > 0)
       .map((issue) => [issue.file, issue.exports.length]),
   ];
   return Object.fromEntries(counts.sort(([a], [b]) => a.localeCompare(b)));
@@ -55,28 +64,53 @@ export function filesGainingExports(counts, baseline) {
   return Object.keys(counts).filter((file) => counts[file] > (baseline[file] ?? 0));
 }
 
-const readWorkspaceReport = (workspace) =>
+const runtimeTargets = (exports) =>
+  Object.values(exports ?? {}).flatMap((target) =>
+    typeof target === "string"
+      ? [target]
+      : Object.entries(target)
+          .filter(([condition, path]) => condition !== "types" && typeof path === "string")
+          .map(([, path]) => path),
+  );
+
+export function exportsKnipCannotTrace({ exports, outDir, tracked }) {
+  const builtInto = outDir === undefined ? null : `${posix.normalize(outDir)}/`;
+  return runtimeTargets(exports)
+    .map((target) => posix.normalize(target))
+    .filter((target) => !tracked.has(target) && !(builtInto && target.startsWith(builtInto)));
+}
+
+const resolvedOutDir = (workspace) => {
+  const directory = resolve(ROOT, workspace);
+  const { config } = ts.readConfigFile(resolve(directory, "tsconfig.json"), ts.sys.readFile);
+  const { outDir } = ts.parseJsonConfigFileContent(config, ts.sys, directory).options;
+  return outDir === undefined ? undefined : posix.relative(directory, outDir);
+};
+
+const packageSettings = (workspace) => ({
+  exports: JSON.parse(readFileSync(resolve(ROOT, workspace, "package.json"), "utf8")).exports,
+  outDir: resolvedOutDir(workspace),
+  tracked: new Set(execFileSync("git", ["ls-files"], { cwd: resolve(ROOT, workspace), encoding: "utf8" }).split("\n")),
+});
+
+export const packageExportsKnipCannotTrace = () =>
+  Object.keys(SOURCES)
+    .filter((workspace) => workspace.startsWith("packages/"))
+    .flatMap((workspace) =>
+      exportsKnipCannotTrace(packageSettings(workspace)).map((target) => `${workspace}/${target}`),
+    );
+
+const readReport = () =>
   JSON.parse(
-    execFileSync("pnpm", knipArguments(workspace), {
+    execFileSync("pnpm", KNIP_ARGUMENTS, {
       encoding: "utf8",
-      maxBuffer: 64 * 1024 * 1024,
+      maxBuffer: 256 * 1024 * 1024,
       env: { ...process.env, NODE_OPTIONS: "--max-old-space-size=8192" },
     })
       .trim()
       .split("\n")
       .at(-1),
   );
-
-const ownReport = (workspace) => {
-  const report = readWorkspaceReport(workspace);
-  const owns = (file) => file.startsWith(`${workspace}/${SOURCES[workspace]}/`);
-  return { files: report.files.filter(owns), issues: report.issues.filter((issue) => owns(issue.file)) };
-};
-
-const readReport = () => {
-  const reports = Object.keys(SOURCES).map(ownReport);
-  return { files: reports.flatMap((report) => report.files), issues: reports.flatMap((report) => report.issues) };
-};
 
 const lowered = (counts, baseline) =>
   Object.fromEntries(
@@ -86,6 +120,13 @@ const lowered = (counts, baseline) =>
   );
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  const untraced = packageExportsKnipCannotTrace();
+  for (const target of untraced) {
+    console.error(
+      `${target}: knip cannot trace this package export to its source, so every file behind it counts as reached only by tests; name the folder it is built into as outDir in the package's tsconfig`,
+    );
+  }
+  if (untraced.length > 0) process.exit(1);
   const counts = exportsOnlyTestsReach(readReport());
   const baseline = JSON.parse(readFileSync(BASELINE, "utf8"));
   const gaining = filesGainingExports(counts, baseline);
@@ -99,5 +140,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     writeFileSync(BASELINE, `${JSON.stringify(lowered(counts, baseline), null, 2)}\n`);
   }
   const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
-  console.log(`${total} exports in ${Object.keys(counts).length} app files reached only by tests, none new`);
+  console.log(`${total} exports in ${Object.keys(counts).length} source files reached only by tests, none new`);
 }

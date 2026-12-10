@@ -1,10 +1,8 @@
 import type { ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { CODE_PURCHASES, type AccountCredit, type AccountHistory, type AccountPurchase } from "@realms-world/identity";
 import { formatDollars } from "@bibliothecadao/types";
 import { SHOP_PACK_IDS, type ShopPackId } from "@bibliothecadao/eternum/game-client";
 
-import { identityClient } from "@/hooks/context/identity-session";
 import { type IconMeaning, Icon } from "@/ui/design-system/icon";
 import { AppChip, AppEmpty, AppPanel, AppRow, AppSkeleton } from "@/ui/design-system/kit/app-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
@@ -17,11 +15,7 @@ import { APP_GIFT_SURFACE } from "../shop/app-gift-surface";
 import { purchaseSummary } from "../shop/fragment-payment";
 import type { DirectPurchaseTarget, ShopOrder } from "../shop/fragments-route";
 import { GiftedSealCodesList } from "../shop/gifted-seal-codes-list";
-
-const accountHistoryKey = (owner: string) => ["accountHistory", owner] as const;
-
-const useAccountHistory = (owner: string) =>
-  useQuery({ queryKey: accountHistoryKey(owner), queryFn: () => identityClient.accountHistory() });
+import { useAccountHistory } from "./account-history";
 
 export const BoughtPanel = ({ owner }: { owner: string }) => {
   const history = useAccountHistory(owner);

@@ -467,6 +467,7 @@ const LAB_DOME_HISTORY: AccountHistory = {
       createdAt: NOW - 600,
     },
   ],
+  gifts: [],
   redeemed: [],
 };
 
@@ -525,9 +526,10 @@ export const labAccountHistory = (screen: LabScreen): AccountHistory =>
               createdAt: NOW - 7_100,
             },
           ],
+          gifts: [],
           redeemed: [{ kind: "welcome-pack", redeemedAt: NOW - 3 * 86_400 }],
         }
-      : { purchases: [], credits: [], redeemed: [] };
+      : { purchases: [], credits: [], gifts: [], redeemed: [] };
 
 export const labLeaderEvent = (_code: string, index: number) => `award:0x1ab9:1:${index + 1}`;
 

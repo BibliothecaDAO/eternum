@@ -10,7 +10,9 @@ import {
   SHARED_MOMENT_WORDS,
   INVITE_CODE_DAYS,
   sharerName,
+  PARTNER_NAMES,
   type InvitedFriendState,
+  type Partner,
   type SealCodeRefusal,
   type PurchaseRail,
   type ShopRelayRefusal,
@@ -251,7 +253,12 @@ const COSMETICS_WORDS = {
   devcon: "Devcon",
   goldenDevcon: "Golden Devcon",
   starknetBunker: STARKNET_BUNKER,
-  bunkerReveal: { title: `${STARKNET_BUNKER} is yours`, figure: formatExact(1), label: "Realm skin" },
+  bunkerSkin: { figure: formatExact(1), label: "Realm skin" },
+  bunkerAsk: {
+    title: `Free ${STARKNET_BUNKER} skin`,
+    line: (fragments: number) =>
+      `Connect a Starknet wallet to get this ${REALM} skin and ${formatCount(fragments, sharedWords.fragments)}.`,
+  },
   courtyardKeep: "Courtyard Keep",
   realms: "Realms",
   armies: "Armies",
@@ -285,6 +292,8 @@ const COSMETICS_WORDS = {
   equipUnavailable: "Equipping unavailable in this game",
   unlockInPass: "Unlock in Season 1 Pass",
   eventExclusive: "Event exclusive",
+  connectStarknetWallet: "Connect a Starknet wallet",
+  connectWallet: "Connect wallet",
   wonderOnly: "Wonder Realms only",
   shortcutTitle: "Realm Cosmetics",
   shortcutLine: (unlocked: number, total: number) => `${unlocked} of ${total} unlocked · change look & icon`,
@@ -1878,6 +1887,14 @@ const DESKTOP_APP_PLACE_WORDS: Record<DesktopAppPlace, string> = {
   shop: WORDS.shop,
 };
 
+const GIFT_WORDS = {
+  one: "A gift for you",
+  several: "Gifts for you",
+  friendReached: (friend: string | null) =>
+    `${friend ?? REFERRALS_WORDS.unnamed} reached ${REFERRALS_WORDS.glory(FRIEND_GLORY)}`,
+  starknetWallet: "For connecting a Starknet wallet",
+} as const;
+
 /** A Blitz lobby's chat: its panel, its field and the lines that stand where a message cannot go. */
 const PLAYERS_WORDS = {
   title: "Players",
@@ -2305,11 +2322,7 @@ const NEWS_WORDS = {
   /** The link from the patch notes to the game's full rules, on the docs site. */
   fullRules: "Full rules",
   olderUpdate: "Older update",
-  latest: "Latest",
-  latestUpdate: "Latest update",
-  seasonPlayers: (players: number, season: string) => `${formatCount(players, COUNT_WORDS.player)} in ${season}`,
-  thanks: (fragments: number, pack: string) =>
-    `Thank you: ${formatCount(fragments, sharedWords.fragments)} and ${formatCount(1, { other: pack })} are yours`,
+  nextUpdate: "Next update",
   newest: (title: string, day: string) => `${title} · ${day}`,
 } as const;
 
@@ -3336,6 +3349,35 @@ const TOP_BAR_WORDS = {
 
 const OUT_OF_GAME = "You hold no realm.";
 
+const partnerName = (partner: Partner) => PARTNER_NAMES[partner];
+const PARTNER_CHECK_WORDS = {
+  title: (partner: Partner) => `Confirm ${partnerName(partner)} wallet`,
+  line: (partner: Partner) => `Tag your account as a ${partnerName(partner)} player for special events later.`,
+  check: "Check wallet",
+  connecting: "Choose your wallet to connect…",
+  sign: "Check your wallet and sign the message. No cost and no transaction.",
+  checking: (partner: Partner) => `Checking ${partnerName(partner)} list…`,
+  verifiedTitle: (partner: Partner) => `${partnerName(partner)} verified`,
+  verifiedLine: (partner: Partner) => `Your account is now tagged as a ${partnerName(partner)} player.`,
+  notListedTitle: "Wallet not found",
+  notListedLine: (partner: Partner) =>
+    `This wallet is not on the ${partnerName(partner)} list. Try the wallet you play ${partnerName(partner)} with.`,
+  takenTitle: "Wallet already used",
+  takenLine: "This wallet is already linked to another Realms account. Use another wallet or contact support.",
+  unprovenTitle: "Wallet not supported",
+  unprovenLine: "Realms cannot check this wallet type. Try a standard wallet like MetaMask, Rabby, or Trust.",
+  declined: "Signing was canceled. Nothing was shared.",
+  failed: "Could not check your wallet right now. Try again.",
+  tryAnother: "Try another wallet",
+  tryAgain: TRY_AGAIN,
+  close: CLOSE,
+  cancel: CANCEL,
+  notNow: NOT_NOW,
+  ok: OK,
+  player: "player",
+  verified: (shortWallet: string) => `Verified · ${shortWallet}`,
+} as const;
+
 const HOLDINGS_WORDS = {
   findHolding: "Find a holding",
   holdNothing: "You hold nothing.",
@@ -3550,6 +3592,7 @@ const en = {
   share: SHARE_WORDS,
   dayShare: DAY_SHARE_WORDS,
   referrals: REFERRALS_WORDS,
+  gifts: GIFT_WORDS,
   sharedLink: SHARED_LINK_WORDS,
   seasonEndings: SEASON_ENDINGS,
   seasonError: SEASON_ERROR,
@@ -3661,6 +3704,7 @@ const en = {
   topBar: TOP_BAR_WORDS,
   outOfGame: OUT_OF_GAME,
   holdings: HOLDINGS_WORDS,
+  partnerCheck: PARTNER_CHECK_WORDS,
 } as const;
 
 type Words = Translation<typeof en>;

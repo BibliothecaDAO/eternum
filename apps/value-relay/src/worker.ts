@@ -12,7 +12,9 @@ import {
   DirectSealGrant,
   FriendCredit,
   grantDirectSeal,
+  grantStarknetWallet,
   PackCredit,
+  StarknetWalletGrant,
 } from "./fragment-credit";
 import { PlayerRequestError } from "./player-request";
 import { joinShardOperator } from "./shard-account";
@@ -442,6 +444,19 @@ export class ValueRelay extends DurableObject<RelayEnv> {
       ),
     );
   }
+  grantStarknetWallet(grant: StarknetWalletGrant) {
+    return this.operateShard(grant.chainId, (shard) =>
+      grantStarknetWallet(
+        {
+          connection: shardConnection(shard),
+          operatorAddress: relayAccountAddress(shard),
+          privateKey: this.env.SHARD_LEDGER_OPERATOR_PRIVATE_KEY,
+          identity: this.env.IDENTITY,
+        },
+        grant,
+      ),
+    );
+  }
   grantDirectSeal(grant: DirectSealGrant) {
     return this.operateShard(grant.chainId, (shard) =>
       grantDirectSeal(
@@ -619,6 +634,11 @@ export class ValueOperator extends WorkerEntrypoint<RelayEnv> {
   grantDirectSeal(grant: unknown) {
     return operateRelay(this.env, DirectSealGrant, "invalid_direct_seal", grant, (relay, valid) =>
       relay.grantDirectSeal(valid),
+    );
+  }
+  grantStarknetWallet(grant: unknown) {
+    return operateRelay(this.env, StarknetWalletGrant, "invalid_fragment_credit", grant, (relay, valid) =>
+      relay.grantStarknetWallet(valid),
     );
   }
 }
