@@ -15,7 +15,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { HudChatWindow, useGameChat } from "@/ui/features/world/containers/hud-chat-window";
 import { IdentityChip } from "@/ui/features/world/containers/top-header/identity-chip";
 import { HudSheet } from "@/ui/design-system/kit/hud-elements";
-import { FeedToasts, useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
+import { useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
 import { SettingsPanel } from "@/ui/modules/settings/settings";
 import { configManager, realmAspect, REALM_SKIN_MODELS } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
@@ -78,6 +78,7 @@ import { useHowToPlay } from "@/ui/modules/leave-game-links";
 import { useFragmentsHeld } from "./value/fragments";
 import { ShopOpener, ShopSheet, useReturnToShop } from "./shop/shop-sheet";
 import { homeIcon, isWonderPainting, realmSkinPainting, type HomeKind } from "@/ui/design-system/home-icons";
+import { AnnouncementLane } from "./hud/announcement-lane";
 import { ReopenedNotice } from "./hud/reopened-notice";
 import { SceneFailureNotice } from "./hud/scene-failure-notice";
 import { NextOrderBar, OrderBar } from "./hud/order-bar";
@@ -392,7 +393,6 @@ function FrontierHudBodyView({
   const notices = (
     <>
       {noticeAtFoot && openingNotice}
-      {!desktop && <FeedToasts />}
       <SceneFailureNotice />
       <ReopenedNotice />
     </>
@@ -430,7 +430,9 @@ function FrontierHudBodyView({
       <BuildingsInFlight />
       <FrontierOathPick realm={realm} />
       <VictoryBurst />
-      <TriumphAnnouncements realm={own} rules={rules} layout={desktop ? "desktop" : "phone"} />
+      <AnnouncementLane
+        banner={<TriumphAnnouncements realm={own} rules={rules} layout={desktop ? "desktop" : "phone"} />}
+      />
     </>
   );
 

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import type { Session } from "@realms-world/identity";
 
-import { useStandingPrompt } from "./standing-prompts";
+import { useAnnouncedBanner, useStandingPrompt } from "./standing-prompts";
 import { accountAnswers, leaveThePage } from "./standing-prompts-fixture";
 
 const PLAYER = "0x7";
@@ -20,6 +20,10 @@ const Popup = ({ prompt, due }: { prompt: Prompt; due: boolean }) => {
   const standing = useStandingPrompt(prompt, due);
   return standing.open ? <button onClick={standing.close}>{prompt}</button> : null;
 };
+
+const Banner = ({ id }: { id: string | null }) => (useAnnouncedBanner(id) ? <b>{id}</b> : null);
+
+const shown = () => [...container.querySelectorAll("button, b")].map((node) => node.textContent);
 
 let service = accountAnswers();
 let container: HTMLDivElement;
@@ -74,4 +78,45 @@ it("lets a popup due later open once the one standing is no longer due", async (
   expect(await draw({ alerts: true, invite: false })).toEqual(["alerts-popup"]);
   expect(await draw({ alerts: true, invite: true })).toEqual(["alerts-popup"]);
   expect(await draw({ alerts: false, invite: true })).toEqual(["invite-popup"]);
+});
+
+it("opens the prompts waiting on a banner in their written order, whichever was drawn first", async () => {
+  const draw = async (banner: string | null) => {
+    await act(async () =>
+      root.render(
+        <>
+          <Banner id={banner} />
+          <Popup prompt="invite-popup" due />
+          <Popup prompt="alerts-popup" due />
+        </>,
+      ),
+    );
+    await act(async () => {});
+    await act(async () => {});
+    return shown();
+  };
+  expect(await draw("stage")).toEqual(["stage"]);
+  expect(await draw(null)).toEqual(["alerts-popup"]);
+});
+
+it("keeps a prompt waiting while an Aspect's banner stands, and a banner waiting while a prompt is open", async () => {
+  const draw = async (banner: string | null, alerts: boolean) => {
+    await act(async () =>
+      root.render(
+        <>
+          <Banner id={banner} />
+          <Popup prompt="alerts-popup" due={alerts} />
+        </>,
+      ),
+    );
+    await act(async () => {});
+    await act(async () => {});
+    return shown();
+  };
+  expect(await draw("stage", false)).toEqual(["stage"]);
+  expect(await draw("stage", true)).toEqual(["stage"]);
+  expect(await draw(null, true)).toEqual(["alerts-popup"]);
+  expect(await draw("next stage", true)).toEqual(["alerts-popup"]);
+  await close("alerts-popup");
+  expect(shown()).toEqual(["next stage"]);
 });

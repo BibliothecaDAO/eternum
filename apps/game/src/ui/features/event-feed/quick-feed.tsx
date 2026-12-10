@@ -94,38 +94,30 @@ export const UnreadFeedBadge = ({ count }: { count: number }) =>
 /** The game's capture headlines: a story tells each capture, so only the other milestones show as toasts. */
 const TOLD_BY_STORIES = new Set<ThemedHeadlineType>(["hyper-capture", "realm-fall"]);
 
-/**
- * The client's own toasts, which no layout hides and no story tells: the red offline row, the notices still within
- * their time (a refusal, a warning), and the game clock's milestones in their tick (its start and what scores, its last
- * five minutes, its end).
- */
 export const FeedToasts = () => {
   const notices = useLiveNotices();
   const nowMs = useNowMs();
   const headlines = useHeadlineFeedStore((state) => state.headlines);
-  const milestones = orderHeadlineFeed(headlines, nowMs, Number(configManager.getTick(TickIds.Armies))).pinned.filter(
+  const milestone = orderHeadlineFeed(headlines, nowMs, Number(configManager.getTick(TickIds.Armies))).pinned.find(
     (headline) => !TOLD_BY_STORIES.has(headline.type),
   );
+  const notice = notices[0];
+  if (notice)
+    return (
+      <ToastRow
+        icon={noticeIcon(notice.kind)}
+        tone={NOTICE_TONES[notice.kind]}
+        text={notice.title}
+        place={notice.location ?? null}
+      />
+    );
+  if (!milestone) return null;
   return (
-    <>
-      {milestones.map((headline) => (
-        <ToastRow
-          key={headline.id}
-          icon={headlineIcon(headline.type)}
-          text={<HeadlineLine parts={headline.description} />}
-          place={headline.location ?? null}
-        />
-      ))}
-      {notices.map((notice) => (
-        <ToastRow
-          key={notice.id}
-          icon={noticeIcon(notice.kind)}
-          tone={NOTICE_TONES[notice.kind]}
-          text={notice.title}
-          place={notice.location ?? null}
-        />
-      ))}
-    </>
+    <ToastRow
+      icon={headlineIcon(milestone.type)}
+      text={<HeadlineLine parts={milestone.description} />}
+      place={milestone.location ?? null}
+    />
   );
 };
 

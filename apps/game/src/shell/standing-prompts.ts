@@ -3,18 +3,42 @@ import { create } from "zustand";
 
 import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
 import { loadOpening, seeLine, useOpeningStore } from "@/ui/features/frontier/opening/opening-store";
-import type { STANDING_PROMPTS } from "@realms-world/identity";
+import { STANDING_PROMPTS } from "@realms-world/identity";
 
 export type StandingPrompt = (typeof STANDING_PROMPTS)[number];
 
-const useStanding = create<{ prompt: StandingPrompt | null; told: readonly string[] }>(() => ({
-  prompt: null,
-  told: [],
-}));
+interface Turn {
+  id: string;
+  rank: number;
+  told: readonly string[];
+}
 
-const release = (prompt: StandingPrompt) => {
-  if (useStanding.getState().prompt === prompt) useStanding.setState({ prompt: null, told: [] });
+const BANNER_RANK = STANDING_PROMPTS.length;
+
+const useTurns = create<{ holder: Turn | null; waiting: readonly Turn[] }>(() => ({ holder: null, waiting: [] }));
+
+const grant = () => {
+  const { holder, waiting } = useTurns.getState();
+  if (holder !== null || waiting.length === 0) return;
+  const next = waiting.reduce((first, turn) => (turn.rank < first.rank ? turn : first));
+  useTurns.setState({ holder: next, waiting: waiting.filter((turn) => turn !== next) });
 };
+
+const want = (turn: Turn) => {
+  useTurns.setState(({ waiting }) => ({ waiting: [...waiting.filter((other) => other.id !== turn.id), turn] }));
+  grant();
+};
+
+const release = (id: string) => {
+  useTurns.setState(({ holder, waiting }) => ({
+    holder: holder?.id === id ? null : holder,
+    waiting: waiting.filter((turn) => turn.id !== id),
+  }));
+  grant();
+};
+
+const stopWaiting = (id: string) =>
+  useTurns.setState(({ waiting }) => ({ waiting: waiting.filter((turn) => turn.id !== id) }));
 
 export const useOpeningOwner = (): string | null => {
   const identity = useIdentitySession();
@@ -40,17 +64,29 @@ export const useStandingPrompt = (
 ): { open: boolean; told: readonly string[]; close: () => void } => {
   const opening = useAccountOpening();
   const unseen = opening === null ? "" : lines.filter((line) => !opening.seen.has(line)).join(" ");
-  const standing = useStanding();
+  const holder = useTurns((turns) => turns.holder);
   useEffect(() => {
     if (!due) return release(prompt);
-    if (unseen === "" || useStanding.getState().prompt !== null) return;
-    const told = unseen.split(" ");
-    useStanding.setState({ prompt, told });
-    for (const line of told) void seeLine(line);
-  }, [due, prompt, unseen, standing.prompt]);
+    if (unseen === "") return stopWaiting(prompt);
+    if (useTurns.getState().holder?.id !== prompt)
+      want({ id: prompt, rank: STANDING_PROMPTS.indexOf(prompt), told: unseen.split(" ") });
+  }, [due, prompt, unseen]);
+  useEffect(() => {
+    if (holder?.id === prompt) for (const line of holder.told) void seeLine(line);
+  }, [holder, prompt]);
   useEffect(() => {
     return () => release(prompt);
   }, [prompt]);
-  const open = standing.prompt === prompt && due;
-  return { open, told: open ? standing.told : [], close: () => release(prompt) };
+  const open = holder?.id === prompt && due;
+  return { open, told: open ? holder.told : [], close: () => release(prompt) };
+};
+
+export const useAnnouncedBanner = (banner: string | null): boolean => {
+  const holder = useTurns((turns) => turns.holder);
+  useEffect(() => {
+    if (banner === null) return;
+    want({ id: banner, rank: BANNER_RANK, told: [] });
+    return () => release(banner);
+  }, [banner]);
+  return banner !== null && holder?.id === banner;
 };

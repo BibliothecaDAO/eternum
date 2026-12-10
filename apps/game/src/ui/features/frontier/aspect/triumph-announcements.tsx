@@ -1,6 +1,5 @@
-import "./triumph-announcements.css";
-
 import { useGame } from "@/hooks/context/game-context";
+import { useAnnouncedBanner } from "@/shell/standing-prompts";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { triggerTriumphTroopVfx } from "@/three/effects/triumph-troop-vfx";
@@ -10,7 +9,7 @@ import { toast } from "@/ui/features/event-feed/notify";
 import type { ExpeditionRules } from "@bibliothecadao/eternum";
 import { TRIUMPH_MODELS, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { aspectName } from "@bibliothecadao/types";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { TRIUMPH_ICONS } from "./aspect-status-model";
 import { resolveAspectEmissary } from "../tutorial/aspect-emissaries";
@@ -38,7 +37,10 @@ export const TriumphAnnouncements = ({
   const { setup } = useGame();
   const now = useNowSeconds();
   useNativeRevision(TRIUMPH_MODELS);
-  const [banner, setBanner] = useState<TriumphBannerState | null>(null);
+  const [banners, setBanners] = useState<readonly (TriumphBannerState & { key: string })[]>([]);
+  const announce = (banner: TriumphBannerState & { key: string }) => setBanners((queued) => [...queued, banner]);
+  const finish = useCallback(() => setBanners(([, ...rest]) => rest), []);
+  const banner = banners[0] ?? null;
   const primedGameRef = useRef<number | null>(null);
   const seenScheduledRef = useRef<Set<string>>(new Set());
   const seenActiveRef = useRef<Set<string>>(new Set());
@@ -58,40 +60,32 @@ export const TriumphAnnouncements = ({
       const key = entryKey(gameId, "scheduled", entry);
       if (seenScheduledRef.current.has(key)) continue;
       seenScheduledRef.current.add(key);
-      toast.info(words.triumph.stageFeedTitle(aspectName(entry.aspectId), entry.stage, entry.name), {
-        id: `triumph-scheduled-${key}`,
-        description: words.triumph.stageFeedDetail(entry.rule),
-      });
-      if (entry.aspectId === state.ownAspect) {
-        setBanner({ phase: "scheduled", entry });
-      }
+      if (entry.aspectId === state.ownAspect) announce({ phase: "scheduled", entry, key });
+      else
+        toast.info(words.triumph.stageFeedTitle(aspectName(entry.aspectId), entry.stage, entry.name), {
+          id: `triumph-scheduled-${key}`,
+          description: words.triumph.stageFeedDetail(entry.rule),
+        });
     }
 
     for (const entry of state.activeOwn) {
       const key = entryKey(gameId, "active", entry);
       if (seenActiveRef.current.has(key)) continue;
       seenActiveRef.current.add(key);
-      toast.success(words.triumph.activeFeedTitle(entry.name), {
-        id: `triumph-active-${key}`,
-        description: words.triumph.activeFeedDetail(entry.rule, entry.timeLeft),
-      });
-      setBanner({ phase: "active", entry });
+      announce({ phase: "active", entry, key });
       triggerTriumphTroopVfx(entry.aspectId);
     }
   }, [realm, state]);
 
+  const shown = useAnnouncedBanner(banner && `triumph:${banner.key}`);
   useEffect(() => {
-    if (!banner) return;
-    const timer = setTimeout(() => setBanner(null), TRIUMPH_BANNER_MS);
+    if (!shown) return;
+    const timer = setTimeout(finish, TRIUMPH_BANNER_MS);
     return () => clearTimeout(timer);
-  }, [banner]);
+  }, [shown, banner?.key, finish]);
 
-  if (!banner) return null;
-  return (
-    <div className="triumph-banner">
-      <TriumphBanner phase={banner.phase} entry={banner.entry} layout={layout} onClose={() => setBanner(null)} />
-    </div>
-  );
+  if (!banner || !shown) return null;
+  return <TriumphBanner phase={banner.phase} entry={banner.entry} layout={layout} onClose={finish} />;
 };
 
 export const TriumphBanner = ({

@@ -5,7 +5,7 @@ import { HUD_COLUMN_MARK } from "@/three/utils/labels/hud-clearance";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { SheetDock } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
-import { FeedToasts, useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
+import { useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
 import { FollowingArmyPill } from "@/ui/features/world/containers/top-header/following-army-pill";
 import { HudFoot } from "@/ui/features/world/hud/desktop-hud";
 import { HudMinimap } from "@/ui/features/world/hud/minimap";
@@ -56,13 +56,6 @@ export const FrontierDesktop = ({
             {quest}
           </header>
           {places}
-        </div>
-        <div
-          aria-label="Notices"
-          role="status"
-          className="ui ui-panel frontier-notices pointer-events-auto empty:hidden"
-        >
-          <FeedToasts />
         </div>
         <aside
           {...HUD_COLUMN_MARK}

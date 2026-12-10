@@ -671,6 +671,7 @@ export const HUD_LAYOUT = {
  * them; then what opens over the whole HUD: a loading line, a popover or window, a menu over it, the app's one tooltip.
  */
 export const HUD_LAYERS = {
+  map: "10",
   column: "20",
   foot: "26",
   rail: "30",

@@ -921,9 +921,14 @@ is the partner's own brand kit mark (`brand-clash-of-coins`, `PARTNER_MARKS`); t
 `GET /api/operator/partners/<partner>/tags` (`shell/partners/partner-check.tsx`, `apps/realms/server/partner-checks.ts`;
 lab:
 `/lab/app/home/partner/<ask|connecting|signing|checking|verified|not-listed|taken|unproven|declined|failed|rows|rows-tagged>`).
-The standing popups open one at a time: one due while another stands waits for it to close
-(`shell/standing-prompts.ts`). Code: `hooks/store/use-day-end-store.ts`, `ExpeditionRollover`, `rollover/day-done.tsx`
-and `day-end-screen.tsx`.
+The standing popups and your Aspect's Triumph banner take one turn at a time: one due while another stands waits for it
+to close, popups waiting together open in the order of `STANDING_PROMPTS` (a gift reveal arriving under a banner opens
+when the banner ends; `shell/standing-prompts.ts`). Announcements stand in one lane at the top centre of the map, under
+the top bar (`hud/announcement-lane.tsx`): the banner, then one toast line (the newest notice, else the tick's
+milestone; older notices stay in the Feed). Your own Aspect's Triumph is the banner alone, and a second one waits for
+the first; another Aspect's is a toast. A line the map draws at a tile (an order, why none) stands under every HUD part
+(`HUD_LAYERS.map`). Lab: `/lab/game?scenario=race` with a `TriumphDay` written through `window.__labChain.writeBlock`.
+Code: `hooks/store/use-day-end-store.ts`, `ExpeditionRollover`, `rollover/day-done.tsx` and `day-end-screen.tsx`.
 
 **Share your day**, on the day-done card, and on Today's page of an earlier day the player played (the dial opens Today,
 ← steps back; a day missed at its end is shared from there), once the day's totals are whole: the day's card in the
