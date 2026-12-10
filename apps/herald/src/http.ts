@@ -33,8 +33,6 @@ import { matchHeraldGetRoute } from "./http-routes";
 import { loopWork } from "./loop-stall";
 
 interface SnapshotSource extends GameDirectorySource {
-  /** A site's row by its entity, outside any player's scope: the Feed names a fight's beast far from the player. */
-  expeditionSite: (gameId: string, entityId: string) => Record<string, unknown> | undefined;
   gameRowCount: (model: string, gameId: string) => number;
   snapshot: (
     gameId: string,
@@ -321,7 +319,7 @@ export const createHeraldRequestHandler = (state: HeraldHttpState): ((request: R
     }
 
     if (route.name === "site") {
-      const site = state.fold.expeditionSite(route.params[0], route.params[1]);
+      const site = state.fold.keyedRow("ExpeditionSite", [route.params[0], route.params[1]]);
       return site ? jsonResponse(site) : jsonResponse({ error: "unknown_site" }, 404);
     }
 
@@ -537,6 +535,7 @@ function cachedDirectory(state: HeraldHttpState, build: WorldReadModels["directo
   const rows = perConfirmedBlock<ReturnType<GameDirectorySource["modelRows"]>>(state);
   const fold: GameDirectorySource = {
     structurePosition: (game, entity) => state.fold.structurePosition(game, entity),
+    keyedRow: (model, keys) => state.fold.keyedRow(model, keys),
     directoryRevision: () => state.fold.directoryRevision(),
     modelRows: (model) => rows(model, () => state.fold.modelRows(model)),
   };

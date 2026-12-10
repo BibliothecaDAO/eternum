@@ -3,7 +3,10 @@ import setFixture from "../../../../contracts/l3/world-native/schema/fixtures/ro
 import { WorldFold } from "../world-fold";
 import type { DecodedRecord, FoldCheckpoint, RpcEvent, RpcReceipt } from "../types";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
+import type { GameDirectorySource } from "../game-directory";
+import type { FoldRow } from "../types";
 import { decodeMembers, encodeMembers } from "./serde";
+import { nativeRowKey } from "./row-key";
 import { CairoCustomEnum } from "starknet";
 import { NativeDecoder } from "./decoder";
 import { NativeIngestion } from "./ingestion";
@@ -210,3 +213,22 @@ export function storyTag(name: string): string {
   if (variant?.wireId === undefined) throw new Error(`Unknown story wire ID ${name}`);
   return String(variant.wireId);
 }
+
+const schemaModel = (name: string) => {
+  const model = schema.models.find((each) => each.name === name);
+  if (!model) throw new Error(`Fold has no row collection for ${name}`);
+  return model;
+};
+
+const rowKeyOf = (name: string, value: Record<string, unknown>): string =>
+  nativeRowKey(encodeMembers(schema, schemaModel(name).keys, value as DecodedRecord));
+
+export const rowsFold = (rows: Record<string, Record<string, unknown>[]>): GameDirectorySource => ({
+  modelRows: (model) => (rows[model] ?? []).map((value, index) => ({ key: String(index), value })) as FoldRow[],
+  keyedRow: (model, keys) => {
+    schemaModel(model);
+    return (rows[model] ?? []).find((value) => rowKeyOf(model, value) === nativeRowKey(keys));
+  },
+  structurePosition: () => undefined,
+  directoryRevision: () => 0,
+});
