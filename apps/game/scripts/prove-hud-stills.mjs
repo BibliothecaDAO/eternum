@@ -218,6 +218,14 @@ const ALERT_SETTINGS = [
     act: pressNamed(".menu-tile", SETTINGS),
     or: [`document.querySelector('[role="switch"][aria-label=${JSON.stringify(THIS_DEVICE)}]') !== null`],
     reach: { label: THIS_DEVICE, scrollToEnd: false },
+  },
+  {
+    name: "device-off",
+    act: `(() => {
+      const device = document.querySelector('[role="switch"][aria-label=${JSON.stringify(THIS_DEVICE)}]');
+      if (device?.getAttribute("aria-checked") === "true") device.click();
+      return device !== null;
+    })()`,
     holds: {
       check: "the alert list stands folded while this device is off",
       expression: alertSection({ open: false, notices: 1 }),
