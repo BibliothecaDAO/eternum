@@ -3,6 +3,7 @@ import { loadNativePresetConfiguration } from "../../../../config/deployer/clean
 import { GAME_FAMILIES } from "../../../../config/source/common/native-preset-modes";
 import type { GameType } from "../../../../config/source/common/types";
 import { CairoCustomEnum, CairoOption, CairoOptionVariant } from "starknet";
+import { starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
 import { createHeraldRequestHandler } from "../http";
 import { WorldFold } from "../world-fold";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -205,6 +206,40 @@ it("serves the player's Fragments and Ancient Seal per game, keeping positive ba
   expect(state(1, "0x111").fragment_spends).toEqual([]);
   expect(state(1, "0x111").fragments).toBe(1_500);
   expect(state(1, "0x222").fragments).toBeNull();
+});
+
+it("answers a player's Starknet skin from that player's own credit alone, never reading another account's", () => {
+  const accountsRead: string[] = [];
+  const credit = (account: string, id = starknetWalletCredit(BigInt(account)).id) => ({
+    game_id: 1,
+    id,
+    amount: 5n,
+    get account() {
+      accountsRead.push(account);
+      return account;
+    },
+  });
+  const rows: Record<string, Record<string, unknown>[]> = {
+    GameRegistry: [gameRegistryRow({ game_id: 1, name: "0x" + Buffer.from("frontier-1").toString("hex") })],
+    SliceRules: [{ game_id: 1, day_unit_seconds: 0, command_mask: 0n }],
+    SettlementRules: [{ game_id: 1, registration_limit: 0, registration_start: 0, mode: "Single", spacing: 8 }],
+    GameRelease: [{ game_id: 1, release_id: 40, created_release_id: 40 }],
+    FragmentCredit: [credit("0x333"), credit("0x111"), credit("0x444"), credit("0x222", 77n)],
+  };
+  const fold = {
+    modelRows: (model: string) =>
+      (rows[model] ?? []).map((value, index) => ({ key: String(index), value })) as FoldRow[],
+    structurePosition: () => undefined,
+    directoryRevision: () => 0,
+  };
+  const skin = (playerAddress: string) => {
+    accountsRead.length = 0;
+    const held = buildNativeDirectory({ chain: "0xa", confirmedBlock: 10, timestamp: 30, fold, playerAddress })
+      .games[0]!.player_state!.starknet_skin;
+    return [held, [...accountsRead]];
+  };
+  expect(skin("0x111")).toEqual([true, ["0x111"]]);
+  expect(skin("0x222")).toEqual([false, []]);
 });
 
 it("restores a player's held Realm registration before a settlement exists", () => {

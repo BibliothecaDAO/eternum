@@ -2,6 +2,8 @@ import malformedRow from "../../../contracts/l3/world-native/schema/fixtures/mal
 import { CairoCustomEnum } from "starknet";
 import { dayOf } from "@bibliothecadao/eternum/expeditions";
 import { describe, expect, it, vi } from "vitest";
+import { DiffLatencyMonitor } from "./diff-latency";
+import { awaitIo } from "./head-phases";
 import { LiveWorld } from "./live-world";
 import type { HistoryStore } from "./history-store";
 import type { MadaraRpc } from "./madara-rpc";
@@ -19,7 +21,7 @@ import {
 import type { HeraldStreamMessage } from "./stream-protocol";
 import type { RpcBlockWithReceipts } from "./types";
 
-function fixture(historyStore?: HistoryStore) {
+function fixture(historyStore?: HistoryStore, diffLatency?: DiffLatencyMonitor) {
   const { native, fold, decoder } = setup();
   const tile = (value: string) => rowEvent("TileOpt", ["1", "0", "12", "34"], { data: value });
   const confirmed: RpcBlockWithReceipts = { block_number: 10, timestamp: 100, transactions: [] };
@@ -40,6 +42,7 @@ function fixture(historyStore?: HistoryStore) {
     confirmedFold: fold,
     rpc,
     historyStore,
+    diffLatency,
   });
   const messages: Array<Record<string, unknown>> = [];
   const connection = live.attach("1", { send: (text) => messages.push(JSON.parse(text)) });
@@ -49,7 +52,7 @@ function fixture(historyStore?: HistoryStore) {
     live.acceptReceipt({ ...receipt([tile(value)], hash), finality_status: "PRE_CONFIRMED" });
   const confirm = (value: string) =>
     confirmed.transactions.push({ receipt: receipt([tile(value)]), transaction: { type: "INVOKE" } });
-  return { live, messages, submit, confirm, confirmed, pending, fold, native, tile, decoder };
+  return { live, messages, submit, confirm, confirmed, pending, fold, native, tile, decoder, rpc };
 }
 
 /** A Frontier game on its day 0, one second before the rollover, with two players (0xa, 0xb) attached. */
@@ -265,6 +268,48 @@ describe("native live publication", () => {
     await live.acceptSubscribedHead({ block_number: 10, timestamp: 100 });
     expect(changed).toHaveBeenCalledWith(new Set(["TileOpt"]));
     unsubscribe();
+  });
+
+  it("splits a slow confirmed head's time: its own work is loop time, its waits and what runs during them are io time", async () => {
+    const slowHead = async (slow: (world: ReturnType<typeof fixture>) => void) => {
+      const log = { info: vi.fn(), warn: vi.fn() };
+      const world = fixture(undefined, new DiffLatencyMonitor(undefined, log));
+      slow(world);
+      world.confirm("1");
+      await world.live.acceptSubscribedHead({ block_number: 10, timestamp: 100 });
+      return log.warn.mock.calls.map(([line]) => JSON.parse(line as string));
+    };
+    const busyFor = (ms: number) => {
+      const until = performance.now() + ms;
+      while (performance.now() < until);
+    };
+    const slowRead = (afterReply: () => void, whileWaiting?: () => void) => (world: ReturnType<typeof fixture>) => {
+      world.rpc.readBlock = (async (block: unknown) => {
+        if (block === "pre_confirmed") return world.pending;
+        if (whileWaiting) setTimeout(whileWaiting, 10);
+        await awaitIo(new Promise((resolve) => setTimeout(resolve, 50)));
+        afterReply();
+        return world.confirmed;
+      }) as typeof world.rpc.readBlock;
+    };
+
+    const [reader] = await slowHead(({ live }) => live.subscribeConfirmedChanges(() => busyFor(300)));
+    expect(reader).toMatchObject({ event: "herald_diff_slow", kind: "confirmed" });
+    expect([reader.publishMs, reader.loopMs].every((ms) => ms >= 300)).toBe(true);
+    expect([reader.foldMs, reader.overlayMs, reader.ioMs].every((ms) => ms < 100)).toBe(true);
+
+    const [stalledByAnother] = await slowHead(
+      slowRead(
+        () => {},
+        () => busyFor(300),
+      ),
+    );
+    expect([stalledByAnother.foldMs, stalledByAnother.ioMs].every((ms) => ms >= 300)).toBe(true);
+    expect(stalledByAnother.loopMs).toBeLessThan(100);
+
+    const [ownReading] = await slowHead(slowRead(() => busyFor(300)));
+    expect([ownReading.foldMs, ownReading.loopMs].every((ms) => ms >= 300)).toBe(true);
+    expect(ownReading.ioMs).toBeLessThan(100);
   });
 
   it("reverts a provisional row missing from the rebuilt block", async () => {

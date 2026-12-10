@@ -1,3 +1,5 @@
+import type { HeadSplit } from "./head-phases";
+
 const DIFF_KINDS = ["preconfirmed", "confirmed"] as const;
 type DiffKind = (typeof DIFF_KINDS)[number];
 
@@ -32,9 +34,9 @@ export class DiffLatencyMonitor {
   ) {}
 
   /** `invariantViolations` counts the chain events this diff's fold skipped (see WorldFold.invariantViolations). */
-  public record(kind: DiffKind, durationMs: number, invariantViolations = 0): void {
+  public record(kind: DiffKind, durationMs: number, invariantViolations = 0, split?: HeadSplit): void {
     if (durationMs > SLOW_DIFF_MS) {
-      this.log.warn(JSON.stringify({ durationMs: Math.round(durationMs), event: "herald_diff_slow", kind }));
+      this.log.warn(JSON.stringify({ durationMs: Math.round(durationMs), event: "herald_diff_slow", kind, ...split }));
     }
     const now = this.now();
     this.windowStartedAt ??= now;
