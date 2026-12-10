@@ -556,6 +556,8 @@ describe("native directory", () => {
     expect(fold.expeditionSite("1", "7")).toBeUndefined();
     const restored = WorldFold.restore(decoder.registry, await savedCheckpoint(fold));
     expect(restored.modelRows("ExpeditionSite")).toEqual(retained);
+    expect(restored.expeditionSite("1", "6")).toEqual(retained[0]!.value);
+    expect(fold.overlay().expeditionSite("1", "6")).toEqual(retained[0]!.value);
     expect(buildNativeDirectory({ ...input, fold: restored })).toEqual(buildNativeDirectory(input));
     native.applyReceipt(fold, receipt([gameEvent("1", "1", "0", "frontier")]), 13, 0);
     fold.evictFinalizedGames();
