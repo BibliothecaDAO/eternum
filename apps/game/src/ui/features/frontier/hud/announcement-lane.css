@@ -12,7 +12,7 @@
 .announcement-lane > * {
   pointer-events: auto;
 }
-@media (min-width: 1024px) {
+@media (min-width: 1024px) and (orientation: landscape), (min-width: 1440px) {
   .announcement-lane {
     top: max(7.5rem, calc(theme(spacing.hud-header) + var(--hud-notice-band, 0px)));
   }
