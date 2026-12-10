@@ -27,4 +27,17 @@ describe("new rigged beasts", () => {
     expect(clip.tracks[1].times[0]).toBeCloseTo(0.27);
     expect(clip.duration).toBeCloseTo(1.14);
   });
+
+  it("shifts a times array that several tracks share only once", () => {
+    const times = new Float32Array([1.87, 2.5, 4.17]);
+    const clip = new AnimationClip("attack", -1, [
+      new NumberKeyframeTrack(".a", times, [0, 1, 0]),
+      new NumberKeyframeTrack(".b", times, [1, 0, 1]),
+      new NumberKeyframeTrack(".c", times, [0, 0, 1]),
+    ]);
+    startClipAtZero(clip);
+    expect(clip.tracks.every((track) => track.times === times)).toBe(true);
+    expect(times[0]).toBeCloseTo(0);
+    expect(clip.duration).toBeCloseTo(2.3);
+  });
 });

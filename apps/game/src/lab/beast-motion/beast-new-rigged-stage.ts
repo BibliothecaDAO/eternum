@@ -108,7 +108,13 @@ const isLoopingClip = (clipName: string) => actionOfClip(clipName) === "idle";
 export function startClipAtZero(clip: AnimationClip): AnimationClip {
   const start = Math.min(...clip.tracks.map((track) => track.times[0] ?? 0));
   if (start > 0) {
-    for (const track of clip.tracks) track.shift(-start);
+    // GLTFLoader hands every track read from one glTF sampler input the same times array, so shift each array once.
+    const shifted = new Set<ArrayLike<number>>();
+    for (const track of clip.tracks) {
+      if (shifted.has(track.times)) continue;
+      shifted.add(track.times);
+      track.shift(-start);
+    }
   }
   clip.resetDuration();
   return clip;
