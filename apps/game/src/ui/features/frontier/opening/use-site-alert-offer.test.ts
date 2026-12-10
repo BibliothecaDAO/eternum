@@ -12,20 +12,15 @@ vi.mock("./opening-store", () => ({ seeLine: vi.fn() }));
 import type { ThisDeviceState } from "@/shell/profile/this-device";
 import { turnOnSiteAlert } from "./use-site-alert-offer";
 
-const attempt = (input: {
-  levelCarries?: boolean;
-  saved?: boolean;
-  state: ThisDeviceState;
-  settles?: ThisDeviceState;
-}) => {
-  const saveLevel = vi.fn(async () => input.saved ?? true);
+const attempt = (input: { carried?: boolean; saved?: boolean; state: ThisDeviceState; settles?: ThisDeviceState }) => {
+  const carry = vi.fn(async () => input.saved ?? true);
   const toggle = vi.fn(async () => input.settles ?? "on");
   return {
-    saveLevel,
+    carry,
     toggle,
     outcome: turnOnSiteAlert({
-      levelCarries: input.levelCarries ?? false,
-      saveLevel,
+      carried: input.carried ?? false,
+      carry,
       device: { state: input.state, toggle },
     }),
   };
@@ -34,12 +29,12 @@ const attempt = (input: {
 it("is on only once the level is saved and the device is delivering", async () => {
   const done = attempt({ state: "off" });
   expect(await done.outcome).toBe("on");
-  expect(done.saveLevel).toHaveBeenCalledWith("important");
+  expect(done.carry).toHaveBeenCalled();
   expect(done.toggle).toHaveBeenCalledTimes(1);
   // A level that already carries the alert is not saved again; a device already on is not toggled.
-  const already = attempt({ levelCarries: true, state: "on" });
+  const already = attempt({ carried: true, state: "on" });
   expect(await already.outcome).toBe("on");
-  expect(already.saveLevel).not.toHaveBeenCalled();
+  expect(already.carry).not.toHaveBeenCalled();
   expect(already.toggle).not.toHaveBeenCalled();
 });
 

@@ -601,6 +601,13 @@ const STATES = {
   // The alerts popup over the map on entering (owner's pick A of reports/push-popup-1.md), and on an iPhone's browser.
   "alerts-popup": { clock: CLOCK, stores: STORES, armies: ARMIES, alertsPopup: "remind" },
   "alerts-popup-install": { clock: CLOCK, stores: STORES, armies: ARMIES, alertsPopup: "install" },
+  "attack-alerts-popup": {
+    clock: CLOCK,
+    stores: STORES,
+    armies: ARMIES,
+    alertsPopup: "remind",
+    alertsReason: "attack",
+  },
   "whats-new": { clock: CLOCK, stores: STORES, armies: ARMIES, whatsNew: true },
   "gift-one": { clock: CLOCK, stores: STORES, armies: ARMIES, gifts: "one" },
   "gift-grouped": { clock: CLOCK, stores: STORES, armies: ARMIES, gifts: "grouped" },
@@ -887,6 +894,7 @@ type LabState = {
   dayShare?: SharedDay;
   /** The alerts popup as this device or an iPhone's browser sees it. */
   alertsPopup?: AlertsPopupAsk["kind"];
+  alertsReason?: "calm" | "attack";
   whatsNew?: boolean;
   invitePopup?: boolean;
   bunkerAsk?: boolean;
@@ -1097,7 +1105,12 @@ export const HudLab = () => {
         )}
         {lab.dayDone && <LabDaySummary card={lab.dayDone} />}
         {lab.dayShare && <DayShareSheet shared={lab.dayShare} onClose={noop} />}
-        {lab.alertsPopup && <AlertsPopupCard ask={{ kind: lab.alertsPopup, act: noop, notNow: noop }} />}
+        {lab.alertsPopup && (
+          <AlertsPopupCard
+            ask={{ kind: lab.alertsPopup, act: noop, notNow: noop }}
+            reason={lab.alertsReason ?? "calm"}
+          />
+        )}
         {lab.whatsNew && <WhatsNewPopupCard close={noop} />}
         {lab.invitePopup && <InvitePopupCard ask={{ close: noop }} />}
         {lab.bunkerAsk && <StarknetBunkerAskCard ask={{ close: noop }} />}

@@ -3,6 +3,7 @@ import "./phone-hud.css";
 import { Icon as SemanticIcon, type IconMeaning } from "@/ui/design-system/icon";
 import { HudPage } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
+import { useAlertsReminder } from "@/shell/profile/alerts-ask";
 import { GuideTile } from "@/ui/modules/leave-game-links";
 import { formatAmount } from "@bibliothecadao/types";
 
@@ -30,6 +31,7 @@ export const MenuPage = ({
   onClose: () => void;
 }) => {
   const showFeed = !feedInBar(useHudNavForm());
+  const remind = useAlertsReminder();
   return (
     <HudPage label={words.menu} icon="menu" onClose={onClose}>
       <nav className="menu-tiles">
@@ -43,7 +45,12 @@ export const MenuPage = ({
         )}
         <MenuTile icon="calendar" label={words.todayWord} onClick={onToday} />
         {onShop && <MenuTile icon="shop" label={words.shop.title} onClick={onShop} />}
-        <MenuTile icon="settings" label={words.settingsWord} onClick={onSettings} />
+        <MenuTile
+          icon="settings"
+          label={words.settingsWord}
+          dot={remind ? words.alertSettings.reminder : undefined}
+          onClick={onSettings}
+        />
         <GuideTile guide={guide} className="menu-tile" />
         <MenuTile icon="exit" label={words.exit} onClick={onExit} />
       </nav>
@@ -55,11 +62,13 @@ const MenuTile = ({
   icon,
   label,
   badge,
+  dot,
   onClick,
 }: {
   icon: IconMeaning;
   label: string;
   badge?: { count: string; label: string };
+  dot?: string;
   onClick: () => void;
 }) => (
   <button type="button" className="menu-tile" aria-label={label} onClick={onClick}>
@@ -70,5 +79,6 @@ const MenuTile = ({
         {badge.count}
       </span>
     )}
+    {dot && <span className="menu-tile__dot" data-dot="" aria-label={dot} />}
   </button>
 );

@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const device = vi.hoisted(() => ({ state: "off" as "off" | "on" | "install" | "blocked", toggle: vi.fn() }));
-const account = vi.hoisted(() => ({ level: "off", save: vi.fn(), install: vi.fn() }));
+const account = vi.hoisted(() => ({ save: vi.fn(), install: vi.fn() }));
 vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
   useIdentitySession: () => ({ status: "signed-in", session: { user: { realmsId: "0x7" } } }),
@@ -13,7 +13,7 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
 vi.mock("@/hooks/use-notification-preferences", () => ({
   useNotificationPreferences: () => ({
     status: "ready",
-    saved: { level: account.level, revision: 1 },
+    saved: { choices: {}, revision: 1, owner: "0x7" },
     save: account.save,
   }),
 }));
@@ -21,17 +21,20 @@ vi.mock("@/shell/profile/this-device", () => ({ useThisDevice: () => device }));
 vi.mock("@/pwa/install-state", () => ({ useInstall: () => ({ install: account.install }) }));
 
 import { accountAnswers, leaveThePage } from "@/shell/standing-prompts-fixture";
-import { AlertsPopup } from "./alerts-popup";
+import { alertGroups } from "@/shell/profile/alert-settings";
+import { useAttackSeen } from "@/shell/profile/alerts-ask";
+import { AlertsPopup, AttackAlertsPopup } from "./alerts-popup";
 import { words } from "@/ui/design-system/kit/words";
 
 let service = accountAnswers();
+const brings = () => words.alertsPopup.brings(alertGroups({}).map((group) => group.label));
 
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
   service = accountAnswers();
   device.state = "off";
-  account.level = "off";
+  useAttackSeen.setState({ seen: false });
   device.toggle.mockClear();
   account.save.mockClear();
   account.install.mockClear();
@@ -79,14 +82,11 @@ const key = async (name: string, shiftKey = false) => {
   });
 };
 
-it("opens once the map is clear, saying what the Important level pushes, with Not now and Turn on alerts", async () => {
+it("opens once the map is clear, saying which groups of alerts it brings, with Not now and Turn on alerts", async () => {
   expect(await open(false)).toBeNull();
   expect(await open()).toEqual({
     title: "Know when to come back",
-    lines: [
-      "Know when to come back",
-      "A push for each day's opening, Deep sites you can take, rested armies, fights, results and messages.",
-    ],
+    lines: ["Know when to come back", brings()],
     buttons: ["Not now", "Turn on alerts"],
   });
   expect([...service.seen]).toEqual(["alerts-popup"]);
@@ -111,11 +111,11 @@ it("stays closed on a device that cannot read what the account answered", async 
   expect(await open()).toBeNull();
 });
 
-it("turns this device on and lifts an Off level to Important in the tap, and closes", async () => {
+it("turns this device on in the tap, leaves the chosen kinds as they are, and closes", async () => {
   await open();
   await press(words.alertsPopup.turnOn);
   expect(device.toggle).toHaveBeenCalledOnce();
-  expect(account.save).toHaveBeenCalledWith("important");
+  expect(account.save).not.toHaveBeenCalled();
   expect(read()).toBeNull();
 });
 
@@ -123,11 +123,7 @@ it("tells an iPhone's browser to install first, and its button installs", async 
   device.state = "install";
   expect(await open()).toEqual({
     title: "Know when to come back",
-    lines: [
-      "Know when to come back",
-      "A push for each day's opening, Deep sites you can take, rested armies, fights, results and messages.",
-      "On an iPhone, alerts need Realms on your Home Screen first.",
-    ],
+    lines: ["Know when to come back", brings(), "On an iPhone, alerts need Realms on your Home Screen first."],
     buttons: ["Not now", "Add to Home Screen"],
   });
   await press(words.addToHomeScreen);
@@ -137,7 +133,6 @@ it("tells an iPhone's browser to install first, and its button installs", async 
 
 it("asks nothing of a device that gets the push already, or that blocked alerts, and spends nothing", async () => {
   device.state = "on";
-  account.level = "important";
   expect(await open()).toBeNull();
   device.state = "blocked";
   expect(await open()).toBeNull();
@@ -180,4 +175,26 @@ it("takes Escape as Not now: it closes", async () => {
   await key("Escape");
   expect(read()).toBeNull();
   expect(await open()).toBeNull();
+});
+
+it("asks for attack alerts once, only after the first attack seen while this device is off", async () => {
+  await act(async () => root.render(<AttackAlertsPopup clear />));
+  await act(async () => {});
+  expect(read()).toBeNull();
+  await act(async () => useAttackSeen.getState().see());
+  await act(async () => {});
+  expect(read()).toEqual({
+    title: words.attackAlertsAsk.title,
+    lines: [words.attackAlertsAsk.title, words.attackAlertsAsk.line],
+    buttons: ["Not now", words.alertsPopup.turnOn],
+  });
+  await press(words.alertsPopup.turnOn);
+  expect(device.toggle).toHaveBeenCalledOnce();
+  expect([...service.seen]).toEqual(["attack-alerts"]);
+  await act(async () => root.unmount());
+  await leaveThePage("same");
+  root = createRoot(container);
+  await act(async () => root.render(<AttackAlertsPopup clear />));
+  await act(async () => {});
+  expect(read()).toBeNull();
 });

@@ -369,6 +369,18 @@ button.frontier-stock-chips[aria-expanded="true"] {
   text-align: center;
   text-transform: uppercase;
 }
+.menu-tile__dot {
+  position: absolute;
+  top: theme(spacing.3);
+  right: theme(spacing.3);
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--hud-surface-to);
+  border-radius: var(--hud-radius-round);
+  background: rgb(var(--hud-gold));
+  box-shadow: 0 0 6px rgb(var(--hud-gold) / 0.65);
+}
+
 .menu-tile__badge {
   position: absolute;
   top: theme(spacing.2);

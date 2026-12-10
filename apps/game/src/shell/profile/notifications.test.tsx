@@ -1,16 +1,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import {
-  includesArmyRestedNotification,
-  includesKind,
-  includesStoryNotification,
-  NOTIFICATION_KINDS,
-  NOTIFICATION_LEVELS,
-  storyNotificationRule,
-} from "@bibliothecadao/notifications";
-import { nativeStoryVariants } from "../../../../../contracts/l3/world-native/schema/client.gen";
-import { words } from "@/ui/design-system/kit/words";
+import { listedKinds, NOTIFICATION_KINDS, pushesKind } from "@bibliothecadao/notifications";
+import { sharedWords } from "@bibliothecadao/types";
 
 const save = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
@@ -22,56 +14,53 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
 vi.mock("@/hooks/use-notification-preferences", () => ({
   useNotificationPreferences: () => ({
     status: "ready",
-    saved: { level: "important", revision: 1 },
+    saved: { choices: { "army-rested": false, mention: true }, revision: 1, owner: "0x7" },
     save,
     reload: vi.fn(),
   }),
 }));
 
-import { levelMeaning } from "./level-meaning";
+import { alertGroups } from "./alert-settings";
 import { NotificationsCard } from "./notifications";
 
-it("offers three levels, lights the saved one with what it brings, and saves the level tapped", async () => {
+const switches = (container: HTMLElement) =>
+  [...container.querySelectorAll<HTMLButtonElement>('[role="switch"]')].map((control) => ({
+    label: control.getAttribute("aria-label"),
+    on: control.getAttribute("aria-checked") === "true",
+    control,
+  }));
+
+it("lists This device first, then one switch per listed kind under its group, lit from the saved choices", async () => {
   const container = document.createElement("div");
   const root = createRoot(container);
   await act(async () => root.render(<NotificationsCard />));
   try {
-    const levels = [...container.querySelectorAll('[role="tab"]')];
-    expect(levels.map((level) => level.textContent)).toEqual(["Off", "Important", "All"]);
-    expect(levels.filter((level) => level.getAttribute("aria-selected") === "true").map((l) => l.textContent)).toEqual([
-      "Important",
+    const shown = switches(container);
+    const kinds = listedKinds();
+    expect(shown.map((row) => row.label)).toEqual([
+      expect.stringMatching(/./),
+      ...kinds.map((kind) => sharedWords.alerts.settings[kind]),
     ]);
-    expect(container.textContent).toContain(
-      "Each day's opening, Deep sites you can take, rested armies, fights, results and messages",
-    );
-    await act(async () => (levels[2] as HTMLButtonElement).click());
-    expect(save).toHaveBeenCalledWith("all");
-    expect(container.textContent).toContain("This device");
+    const rested = shown.find((row) => row.label === sharedWords.alerts.settings["army-rested"])!;
+    expect(rested.on).toBe(false);
+    expect(shown.find((row) => row.label === sharedWords.alerts.settings["guard-attacked"])!.on).toBe(true);
+    for (const group of alertGroups({})) expect(container.textContent).toContain(group.label);
+    await act(async () => rested.control.click());
+    expect(save).toHaveBeenCalledWith({ "army-rested": true, mention: true });
   } finally {
     await act(async () => root.unmount());
   }
 });
 
-/** Every kind a level's line names, with the lines of the levels below it, which it carries too. */
-const namedAt = (level: (typeof NOTIFICATION_LEVELS)[number]) => {
-  const lines = NOTIFICATION_LEVELS.slice(0, NOTIFICATION_LEVELS.indexOf(level) + 1)
-    .map(levelMeaning)
-    .join(" / ")
-    .toLowerCase();
-  return NOTIFICATION_KINDS.filter((kind) => lines.includes(words.notificationKind[kind].toLowerCase()));
-};
+it("groups every listed kind exactly once and hides the kinds no Frontier event sends", () => {
+  const rows = alertGroups({}).flatMap((group) => group.rows.map((row) => row.kind));
+  expect(rows.toSorted()).toEqual(listedKinds().toSorted());
+  expect(rows).not.toContain("deliveries");
+  expect(NOTIFICATION_KINDS).toContain("deliveries");
+});
 
-it("names, at each level, exactly the kinds the server pushes at that level", () => {
-  for (const level of NOTIFICATION_LEVELS) {
-    const pushed = NOTIFICATION_KINDS.filter((kind) => includesKind(level, kind));
-    expect(namedAt(level), level).toEqual(pushed);
-    // The server's own deciders, story by story and for rested armies, agree with what Settings names.
-    for (const story of [...nativeStoryVariants, "BattleEvent", "RaidEvent"]) {
-      const rule = storyNotificationRule(story);
-      if ("excluded" in rule) continue;
-      const mode = rule.modes?.[0] ?? "blitz";
-      expect(includesStoryNotification(level, story, mode), `${story} at ${level}`).toBe(pushed.includes(rule.kind));
-    }
-    expect(includesArmyRestedNotification(level)).toBe(pushed.includes("army-rested"));
-  }
+it("shows each switch as the server reads the same choices", () => {
+  const choices = { "guard-attacked": false, deliveries: true };
+  for (const group of alertGroups(choices))
+    for (const row of group.rows) expect(row.on, row.kind).toBe(pushesKind(choices, row.kind));
 });
