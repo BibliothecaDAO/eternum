@@ -151,11 +151,12 @@ async fn load_world(
                 break;
             }
         };
-        if let Err(rejected) = ingestion.apply_window(&mut fold, &window) {
-            confirmed = Some(rejected.block - 1);
+        let mut applied = fold.clone();
+        if let Err(rejected) = ingestion.apply_window(&mut applied, &window) {
             halted = Some(reject(rejected));
             break;
         }
+        fold = applied;
         decoded_events += window.decoded_events;
         store
             .save(

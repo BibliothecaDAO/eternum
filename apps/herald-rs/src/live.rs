@@ -193,15 +193,14 @@ impl Follower {
                 }
             };
             let mut world = self.world.lock();
-            match ingestion.apply_window(&mut world.fold, &window) {
-                Ok(()) => world.confirmed_block = window.through_block,
-                Err(rejected) => {
-                    world.confirmed_block = rejected.block - 1;
-                    drop(world);
-                    self.halt(rejected.block, rejected.transaction_hash, rejected.reason);
-                    return Ok(());
-                }
+            let mut fold = world.fold.clone();
+            if let Err(rejected) = ingestion.apply_window(&mut fold, &window) {
+                drop(world);
+                self.halt(rejected.block, rejected.transaction_hash, rejected.reason);
+                return Ok(());
             }
+            world.fold = fold;
+            world.confirmed_block = window.through_block;
             self.shared.publish(&world);
         }
         {
