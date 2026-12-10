@@ -952,22 +952,32 @@ async function panToHex(browser, target, tolerance = HEX_CLOSE) {
   const determinant = right[0] * up[1] - right[1] * up[0];
   if (determinant === 0)
     throw new Error(`The camera's keys move it along one line only: ${JSON.stringify([right, up])}`);
+  const axes = [
+    { key: "KeyD", opposite: "KeyA", share: 1, heading: 0 },
+    { key: "KeyW", opposite: "KeyS", share: 1, heading: 0 },
+  ];
   for (let attempt = 0; attempt < PAN_BURSTS; attempt += 1) {
     const at = camera();
     const miss = [target.col - at.col, target.row - at.row];
     const distance = Math.hypot(...miss);
     if (distance <= tolerance) return;
     const maxHold = distance <= HEX_CLOSE ? PAN_TAP_MS : PAN_MS;
-    const rights = (miss[0] * up[1] - miss[1] * up[0]) / determinant;
-    const ups = (right[0] * miss[1] - right[1] * miss[0]) / determinant;
-    for (const [key, opposite, amount] of [
-      ["KeyD", "KeyA", rights],
-      ["KeyW", "KeyS", ups],
-    ]) {
-      const ticks = Math.min(Math.round(Math.abs(amount) * PAN_MS), maxHold);
-      if (ticks > 0) await burst(amount > 0 ? key : opposite, ticks);
+    const amounts = [
+      (miss[0] * up[1] - miss[1] * up[0]) / determinant,
+      (right[0] * miss[1] - right[1] * miss[0]) / determinant,
+    ];
+    for (const [index, axis] of axes.entries()) {
+      const heading = Math.sign(amounts[index]);
+      if (heading !== 0 && axis.heading !== 0 && heading !== axis.heading) axis.share /= 2;
+      if (heading !== 0) axis.heading = heading;
+      const ticks = Math.round(Math.min(Math.abs(amounts[index]) * PAN_MS, maxHold) * axis.share);
+      if (ticks > 0) await burst(heading > 0 ? axis.key : axis.opposite, ticks);
     }
   }
+  const at = camera();
+  throw new Error(
+    `The camera did not come within ${tolerance} of hex ${target.col},${target.row} in ${PAN_BURSTS} bursts: it stands at ${at.col},${at.row}`,
+  );
 }
 
 const BOARD_FIGURES = { lanes: formatExact, towers: formatShort };
