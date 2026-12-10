@@ -30,6 +30,7 @@ import {
   STATS_CACHE_SECONDS,
 } from "./http-limits";
 import { matchHeraldGetRoute } from "./http-routes";
+import { loopWork } from "./loop-stall";
 
 interface SnapshotSource extends GameDirectorySource {
   /** A site's row by its entity, outside any player's scope: the Feed names a fight's beast far from the player. */
@@ -259,6 +260,7 @@ export const createHeraldRequestHandler = (state: HeraldHttpState): ((request: R
     if (request.method === "OPTIONS") return new Response(null, { headers: PUBLIC_READ_HEADERS, status: 204 });
     const route = request.method === "GET" ? matchHeraldGetRoute(url.pathname) : null;
     if (!route) return jsonResponse({ error: "not_found" }, 404);
+    loopWork.mark(`http:${route.name}`);
 
     if (route.name === "updates") {
       return streamDirectoryUpdates(request, state, directory.revision);

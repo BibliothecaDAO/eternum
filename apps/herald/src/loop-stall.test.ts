@@ -1,19 +1,25 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { LOOP_SAMPLE_MS, LoopStallWatch } from "./loop-stall";
+import { LOOP_SAMPLE_MS, LoopStallWatch, LoopWork } from "./loop-stall";
 
 const MIB = 1024 * 1024;
 
+const memorySample = (mib: Record<"heapUsed" | "heapTotal" | "external" | "arrayBuffers" | "rss", number>) =>
+  Object.fromEntries(Object.entries(mib).map(([field, value]) => [field, value * MIB])) as typeof mib;
+
 const watchFixture = () => {
   let now = 0;
-  let memory = { heapUsed: 3_400 * MIB, rss: 3_600 * MIB };
+  let memory = memorySample({ heapUsed: 3_400, heapTotal: 3_500, external: 300, arrayBuffers: 40, rss: 3_600 });
   const log = { warn: vi.fn() };
+  const work = new LoopWork(() => now);
   const watch = new LoopStallWatch(
     () => now,
     () => memory,
     log,
+    work,
   );
   return {
+    work,
     tickAfter: (ms: number, next = memory) => {
       now += ms;
       memory = next;
@@ -33,19 +39,31 @@ describe("LoopStallWatch", () => {
     expect(stalls()).toEqual([]);
   });
 
-  it("names a stall with its length and the heap and resident memory on either side of it", () => {
-    const { stalls, tickAfter } = watchFixture();
+  it("names a stall with its length, the memory on either side split by kind, and the work last started before it ended", () => {
+    const { stalls, tickAfter, work } = watchFixture();
 
     tickAfter(LOOP_SAMPLE_MS);
-    tickAfter(LOOP_SAMPLE_MS + 4_125, { heapUsed: 1_200 * MIB, rss: 3_500 * MIB });
+    work.mark("http:snapshot");
+    tickAfter(
+      LOOP_SAMPLE_MS + 4_125,
+      memorySample({ heapUsed: 1_200, heapTotal: 1_900, external: 1_450, arrayBuffers: 1_100, rss: 4_700 }),
+    );
 
     expect(stalls()).toEqual([
       {
+        arrayBuffersAfterMib: 1_100,
+        arrayBuffersBeforeMib: 40,
         event: "herald_loop_stall",
+        externalAfterMib: 1_450,
+        externalBeforeMib: 300,
         heapAfterMib: 1_200,
         heapBeforeMib: 3_400,
+        heapTotalAfterMib: 1_900,
+        heapTotalBeforeMib: 3_500,
         lagMs: 4_125,
-        rssAfterMib: 3_500,
+        lastWork: "http:snapshot",
+        lastWorkAgoMs: 4_225,
+        rssAfterMib: 4_700,
         rssBeforeMib: 3_600,
       },
     ]);

@@ -2,6 +2,7 @@ import { HERALD_GAME_FINALIZED_CLOSE } from "@bibliothecadao/eternum/game-sync";
 import type { GameStreamSession } from "./game-stream";
 import type { LiveWorld } from "./live-world";
 import type { ResumeRequest } from "./stream-protocol";
+import { loopWork } from "./loop-stall";
 import { GameFinalizedError } from "./world-fold";
 
 // A failure while serving one request or stream ends that request or stream, by name. It never reaches the process:
@@ -117,6 +118,7 @@ const parseResume = (message: string | Buffer): ResumeRequest => {
 };
 
 function guardStream(socket: HeraldSocket, step: "open" | "message" | "close", run: () => void): void {
+  loopWork.mark(`stream:${step}`);
   try {
     run();
   } catch (error) {

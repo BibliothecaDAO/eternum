@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { loopWork } from "./loop-stall";
 
 type HeadPhase = "fold" | "publish" | "overlay";
 
@@ -20,6 +21,7 @@ export class ConfirmedHeadPhases {
   }
 
   public async time<T>(phase: HeadPhase, run: () => T | Promise<T>): Promise<T> {
+    loopWork.mark(`head:${phase}`);
     const startedAt = performance.now();
     try {
       return await run();

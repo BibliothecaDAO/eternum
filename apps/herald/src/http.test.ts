@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import { readNodeHealth } from "./node-health";
 import { describe, expect, it, vi } from "vitest";
+import { loopWork } from "./loop-stall";
 
 import { buildNativeDirectory } from "./native/read-models";
 import { createHeraldRequestHandler } from "./http";
@@ -212,6 +213,7 @@ describe("herald HTTP", () => {
     block = 13;
     await read("models=Structure");
     expect(builds).toHaveBeenCalledTimes(5);
+    expect(loopWork.last().label).toBe("http:snapshot");
   });
 
   it("refuses an unbounded read: a snapshot names its player, or models within the row limit", async () => {
