@@ -20,6 +20,7 @@ vi.mock("@/hooks/use-notification-preferences", () => ({
   }),
 }));
 
+import { nonEmpty } from "@/testing/non-empty";
 import { alertGroups } from "./alert-settings";
 import { NotificationsCard } from "./notifications";
 
@@ -44,7 +45,7 @@ it("lists This device first, then one switch per listed kind under its group, li
     const rested = shown.find((row) => row.label === sharedWords.alerts.settings["army-rested"])!;
     expect(rested.on).toBe(false);
     expect(shown.find((row) => row.label === sharedWords.alerts.settings["guard-attacked"])!.on).toBe(true);
-    for (const group of alertGroups({})) expect(container.textContent).toContain(group.label);
+    for (const group of nonEmpty(alertGroups({}))) expect(container.textContent).toContain(group.label);
     await act(async () => rested.control.click());
     expect(save).toHaveBeenCalledWith({ "army-rested": true, mention: true });
   } finally {
@@ -61,6 +62,6 @@ it("groups every listed kind exactly once and hides the kinds no Frontier event 
 
 it("shows each switch as the server reads the same choices", () => {
   const choices = { "guard-attacked": false, deliveries: true };
-  for (const group of alertGroups(choices))
-    for (const row of group.rows) expect(row.on, row.kind).toBe(pushesKind(choices, row.kind));
+  for (const row of nonEmpty(alertGroups(choices).flatMap((group) => group.rows)))
+    expect(row.on, row.kind).toBe(pushesKind(choices, row.kind));
 });

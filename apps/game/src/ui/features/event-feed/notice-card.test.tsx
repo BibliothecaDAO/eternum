@@ -10,15 +10,9 @@ import { NoticeCard } from "./quick-feed";
 afterEach(() => useEventFeedStore.setState({ notices: [] }));
 
 const card = (host: HTMLElement) => {
-  const banner = host.querySelector<HTMLElement>(".ui-banner");
+  const banner = host.querySelector<HTMLElement>('[role="status"]');
   return (
-    banner && {
-      kicker: banner.querySelector(".ui-banner__eyebrow")?.textContent,
-      title: banner.querySelector(".ui-banner__title")?.textContent,
-      line: banner.querySelector(".ui-banner__line")?.textContent ?? null,
-      tone: banner.dataset.tone ?? null,
-      timed: banner.querySelector(".ui-banner__timer") !== null,
-    }
+    banner && { title: banner.getAttribute("aria-label"), words: banner.textContent, tone: banner.dataset.tone ?? null }
   );
 };
 
@@ -30,19 +24,15 @@ it("shows the newest notice as the announcement card, its kicker named by its ki
     expect(card(host)).toBeNull();
     await act(async () => void toast.error("Army is out of stamina", { description: "Wait for it to rest." }));
     expect(card(host)).toEqual({
-      kicker: sharedWords.alerts.cards.notice.refused,
       title: "Army is out of stamina",
-      line: "Wait for it to rest.",
+      words: `${sharedWords.alerts.cards.notice.refused}Army is out of staminaWait for it to rest.`,
       tone: "bad",
-      timed: true,
     });
     await act(async () => void toast.success("Sent"));
     expect(card(host)).toEqual({
-      kicker: sharedWords.alerts.cards.notice.done,
       title: "Sent",
-      line: null,
+      words: `${sharedWords.alerts.cards.notice.done}Sent`,
       tone: "good",
-      timed: true,
     });
   } finally {
     await act(async () => root.unmount());

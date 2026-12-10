@@ -40,7 +40,7 @@ const ALERT_PUSHES = {
   }),
   armyRested: (armies: number) => ({
     title: armies > 1 ? "Your armies are rested" : "Your army is rested",
-    line: "Stamina is full and ready to march.",
+    line: "Stamina is full and ready to move.",
   }),
   siteVulnerable: (site: string) => ({
     title: `${site} can be taken`,

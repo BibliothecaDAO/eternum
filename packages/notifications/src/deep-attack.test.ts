@@ -57,7 +57,7 @@ it("words each Deep attack kind from the words table", () => {
     pushes.siteLost("Ethereal mine", "Havoc").title,
     `Frontier: ${pushes.siteLost("Ethereal mine", "Havoc").line}`,
   ]);
-  expect(() => words("site-lost")).toThrow();
+  expect(() => words("site-lost")).toThrow("A lost site names the Aspect that took it");
 });
 
 it("sends nothing once the attack is older than its kind lives", () => {

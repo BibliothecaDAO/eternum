@@ -14,7 +14,7 @@ vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
 }));
 
 import { GameProvider } from "@/hooks/context/game-context";
-import { acceptGameSyncStoryEvent, resetGameSyncStoryEvents } from "@/hooks/store/use-story-events-store";
+import { resetGameSyncStoryEvents } from "@/hooks/store/use-story-events-store";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { configManager, DEEP_DEPTH, readExpeditionRules } from "@bibliothecadao/eternum";
 import { RELIC_KINDS } from "@/ui/design-system/domain-icon-meaning";
