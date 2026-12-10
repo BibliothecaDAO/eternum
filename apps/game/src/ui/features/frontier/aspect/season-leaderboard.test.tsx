@@ -343,9 +343,9 @@ const browse = (holder: Element) => {
       [...holder.querySelectorAll(".standing-popup__changes > li")].length,
     ],
     older: () => press(words.news.olderUpdate),
-    newer: () => press(words.news.newerUpdate),
+    next: () => press(words.news.nextUpdate),
     arrows: () =>
-      [words.news.olderUpdate, words.news.newerUpdate].filter((label) =>
+      [words.news.olderUpdate, words.news.nextUpdate].filter((label) =>
         holder.querySelector(`[aria-label="${label}"]`),
       ),
   };
@@ -355,16 +355,16 @@ const noteShown = (index: number) => {
   return [noteHead(note), frontierChanges(note).length];
 };
 
-it("shows a desktop the newest update under the race, browsed older and newer, with no newer arrow on the newest and no older arrow on the oldest", () => {
+it("shows a desktop the newest update under the race, browsed older and back, with no next arrow on the newest and no older arrow on the oldest", () => {
   const { host, unmount } = renderBoard({}, "desktop");
   expect(host.querySelector(".whats-new-button")).toBeNull();
   const note = browse(host.querySelector(".season-news")!);
   expect([note.shown(), note.arrows()]).toEqual([noteShown(0), [words.news.olderUpdate]]);
   note.older();
-  expect([note.shown(), note.arrows()]).toEqual([noteShown(1), [words.news.olderUpdate, words.news.newerUpdate]]);
+  expect([note.shown(), note.arrows()]).toEqual([noteShown(1), [words.news.olderUpdate, words.news.nextUpdate]]);
   frontierNotes.slice(2).forEach(() => note.older());
-  expect([note.shown(), note.arrows()]).toEqual([noteShown(frontierNotes.length - 1), [words.news.newerUpdate]]);
-  note.newer();
+  expect([note.shown(), note.arrows()]).toEqual([noteShown(frontierNotes.length - 1), [words.news.nextUpdate]]);
+  note.next();
   expect(note.shown()).toEqual(noteShown(frontierNotes.length - 2));
   unmount();
 });
@@ -381,7 +381,7 @@ it("opens What's new on a phone from the book in the panel's head, browsed the s
   expect(note.shown()).toEqual(noteShown(0));
   note.older();
   expect(note.shown()).toEqual(noteShown(1));
-  note.newer();
+  note.next();
   expect(note.shown()).toEqual(noteShown(0));
   const foot = [...card.querySelectorAll<HTMLButtonElement>("footer button")];
   expect(foot.map((button) => button.textContent)).toEqual([words.ok]);
