@@ -85,6 +85,32 @@ const OPEN_SHOP = [
 ];
 
 const SETTINGS = wordAt("settingsWord");
+const THIS_DEVICE = wordAt("profile.thisDevice");
+const LAST_ALERT = wordAt(
+  "ALERT_SETTINGS.mention",
+  readFileSync(new URL("../../../packages/types/src/words/alerts.ts", import.meta.url), "utf8"),
+);
+
+const NOT_NOW = wordAt("notNow");
+const reachSwitch = (label, scrollToEnd) => `(() => {
+  const control = [...document.querySelectorAll('[role="switch"]')].find((node) => node.getAttribute("aria-label") === ${JSON.stringify(label)});
+  if (!control) return { found: false };
+  let list = control.parentElement;
+  while (list && !(/(auto|scroll)/.test(getComputedStyle(list).overflowY) && list.scrollHeight > list.clientHeight)) list = list.parentElement;
+  if (list && ${scrollToEnd}) list.scrollTop = list.scrollHeight;
+  if (list && !${scrollToEnd}) list.scrollTop += control.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 2;
+  const box = control.getBoundingClientRect();
+  const x = box.left + box.width / 2;
+  const y = box.top + box.height / 2;
+  const hit = document.elementFromPoint(x, y);
+  return {
+    found: true,
+    scrolls: list !== null,
+    last: control === [...document.querySelectorAll('[role="switch"]')].at(-1),
+    inView: box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth,
+    reached: hit !== null && control.contains(hit),
+  };
+})()`;
 const OPEN_TODAY = press(".frontier-day-wrap button");
 const PANELS = [
   { name: "today", act: OPEN_TODAY },
@@ -167,7 +193,26 @@ const NEWS = {
 };
 const OLDER_UPDATE = { name: "older-update", act: press(`[aria-label="${wordAt("news.olderUpdate")}"]`) };
 
+const ALERT_SETTINGS = [
+  { name: "popup-answered", act: pressNamed('[role="dialog"] button', NOT_NOW), or: ["true"] },
+  { name: "menu", act: press("[data-hud-menu]"), or: [pressNamed(".frontier-place", SETTINGS)] },
+  {
+    name: "settings",
+    act: pressNamed(".menu-tile", SETTINGS),
+    or: [`document.querySelector('[role="switch"][aria-label=${JSON.stringify(THIS_DEVICE)}]') !== null`],
+    reach: { label: THIS_DEVICE, scrollToEnd: false },
+  },
+  { name: "last-alert", act: "true", reach: { label: LAST_ALERT, scrollToEnd: true, last: true } },
+];
+
+const reachCheck = (step, reach) => ({
+  check: `${step.reach.label} stands in view and takes a press${step.reach.last ? ", as the list's last switch" : ""}`,
+  ok: reach.found && reach.inView && reach.reached && (!step.reach.last || reach.last),
+  reach,
+});
+
 const FLOWS = {
+  "alert-settings": ALERT_SETTINGS,
   "oath-pick": [OPEN_OATH, { name: "reroll", act: press('[data-reroll-oath="0"]') }, CONFIRM_OATH],
   "oath-replace-rerolls": [
     OPEN_OATH,
@@ -234,6 +279,11 @@ const playFlow = async (b, devTools, out, record) => {
       });
     }
     if (step.laidOut) record.checks.push(layoutCheck(b, `the HUD's layout holds after ${step.name}`));
+    if (step.reach) {
+      const reach = b.evaluate(reachSwitch(step.reach.label, step.reach.scrollToEnd));
+      await settle(b, PAGE_AT_REST, 10_000);
+      record.checks.push({ ...reachCheck(step, reach), still: await shootPage(devTools, out, `${name}-reached`) });
+    }
     if (step.standing) {
       const standing = b.evaluate(STANDING);
       record.checks.push({ check: `the quest stands ${step.standing}`, ok: standing === step.standing, standing });
