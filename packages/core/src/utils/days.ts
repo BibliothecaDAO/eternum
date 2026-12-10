@@ -1,4 +1,5 @@
-import { hash, shortString } from "starknet";
+import { shortString } from "starknet";
+import { poseidonOf } from "./hashing";
 
 /**
  * The season's days, as contracts/l3/world-native/src/days.cairo finds them. A normal day lasts 2 to 6 units of the preset's
@@ -46,7 +47,7 @@ export const bagLengths = (seed: bigint, bag: number): number[] => {
   const key = `${seed}:${bag}`;
   let lengths = drawnBags.get(key);
   if (!lengths) {
-    const draw = BigInt(hash.computePoseidonHashOnElements([seed, DAY_BAG, BigInt(bag)]));
+    const draw = BigInt(poseidonOf([seed, DAY_BAG, BigInt(bag)]));
     lengths = orderLengths(Number(draw % BAG_ORDERS));
     drawnBags.set(key, lengths);
   }

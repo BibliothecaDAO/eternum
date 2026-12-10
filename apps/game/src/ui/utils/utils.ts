@@ -1,7 +1,4 @@
 import { divideByPrecision } from "@bibliothecadao/eternum";
-import { getEntityIdFromKeys } from "@bibliothecadao/eternum";
-
-export { getEntityIdFromKeys };
 
 /**
  * A raw balance or amount, divided out exactly and never floored: an affordability check sees 28.2 wheat held against a

@@ -15,9 +15,6 @@
       "@bibliothecadao/eternum": [
         "../../../packages/core/src/index.ts"
       ],
-      "@bibliothecadao/eternum/game-entity-keys": [
-        "../../../packages/core/src/managers/game-entity-keys.ts"
-      ],
       "@bibliothecadao/eternum/troop-stamina": [
         "../../../packages/core/src/managers/troop-stamina.ts"
       ],

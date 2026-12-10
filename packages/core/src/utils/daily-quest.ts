@@ -1,5 +1,6 @@
-import { hash, shortString } from "starknet";
+import { shortString } from "starknet";
 import { nativeQuestConstants as quest } from "../../../../contracts/l3/world-native/schema/balance.gen";
+import { poseidonOf } from "./hashing";
 
 /** The contract's seven-quest bag, including its boundary swap. Day indices start at zero. */
 export function dailyQuest(seed: bigint, day: number): number {
@@ -22,11 +23,11 @@ function shuffledBag(seed: bigint, week: number): readonly number[] {
 
 function shuffleBag(seed: bigint, week: number): number[] {
   const bag = Array.from({ length: quest.QUEST_COUNT }, (_, index) => index);
-  const root = BigInt(hash.computePoseidonHashOnElements([seed, week, shortString.encodeShortString("daily-quest")]));
+  const root = BigInt(poseidonOf([seed, week, shortString.encodeShortString("daily-quest")]));
   const low = root & ((1n << 128n) - 1n);
   const high = root >> 128n;
   for (let remaining = quest.QUEST_COUNT; remaining > 1; remaining--) {
-    const chosen = Number(BigInt(hash.computePoseidonHashOnElements([low, high, remaining])) % BigInt(remaining));
+    const chosen = Number(BigInt(poseidonOf([low, high, remaining])) % BigInt(remaining));
     [bag[chosen], bag[remaining - 1]] = [bag[remaining - 1], bag[chosen]];
   }
   return bag;
