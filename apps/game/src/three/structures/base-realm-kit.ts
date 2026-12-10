@@ -43,6 +43,8 @@ import {
   type RealmKitBlueprint,
   type RealmKitGeometry,
   type RealmKitParts,
+  type RealmKitSides,
+  emptyRealmKit,
   type RealmPerimeter,
   type WallSegment,
 } from "./realm-kit-primitives";
@@ -157,7 +159,7 @@ const BASE_REALM_BUILDERS = {
   [RealmLevels.City]: buildCity,
   [RealmLevels.Kingdom]: buildKingdom,
   [RealmLevels.Empire]: buildEmpire,
-} as const satisfies Record<RealmLevels, (parts: RealmKitParts) => void>;
+} as const satisfies Record<RealmLevels, (kit: RealmKitSides) => void>;
 
 export const BASE_REALM_KIT_LEVELS = REALM_KIT_LEVELS;
 
@@ -190,10 +192,10 @@ export function createBaseRealmKit(level: RealmLevels): GLTF {
 }
 
 export function baseRealmKitBlueprint(level: RealmLevels): RealmKitBlueprint {
-  const parts: RealmKitParts = { masonry: [], glow: [], anchors: [], smokeAnchors: [] };
-  BASE_REALM_BUILDERS[level](parts);
+  const kit = emptyRealmKit();
+  BASE_REALM_BUILDERS[level](kit);
   return {
-    parts,
+    ...kit,
     perimeter: BASE_REALM_PERIMETER,
     dress: (geometry) => dressBaseRealmKit(`base-realm-${BASE_REALM_META[level].id}`, geometry),
   };
@@ -214,10 +216,10 @@ function dressBaseRealmKit(name: string, geometry: RealmKitGeometry): GLTF {
   return gltf;
 }
 
-function buildSettlement(parts: RealmKitParts): void {
-  addTimberPalisade(parts);
-  addTimberGatePosts(parts);
-  addWallBanners(parts, {
+function buildSettlement(kit: RealmKitSides): void {
+  addTimberPalisade(kit.wall);
+  addTimberGatePosts(kit.wall);
+  addWallBanners(kit.wall, {
     slots: [
       { x: -0.24, y: 0.36, z: 0.78 },
       { x: 0.24, y: 0.36, z: 0.78 },
@@ -227,7 +229,7 @@ function buildSettlement(parts: RealmKitParts): void {
     withPost: true,
   });
 
-  addTimberCottage(parts, {
+  addTimberCottage(kit.keep, {
     x: -0.28,
     z: -0.14,
     width: 0.38,
@@ -237,7 +239,7 @@ function buildSettlement(parts: RealmKitParts): void {
     yaw: 0.16,
     hasPorch: false,
   });
-  addTimberCottage(parts, {
+  addTimberCottage(kit.keep, {
     x: 0.28,
     z: -0.1,
     width: 0.36,
@@ -248,25 +250,25 @@ function buildSettlement(parts: RealmKitParts): void {
     hasPorch: true,
   });
 
-  addMarketStall(parts, -0.38, 0.32, 0.28, BASE_PALETTE.canvas, BASE_PALETTE.canvasShade);
-  addCampfireCourtyard(parts, 0.04, 0.26);
-  addCourtyardClutter(parts, 0.46, 0.34);
+  addMarketStall(kit.keep, -0.38, 0.32, 0.28, BASE_PALETTE.canvas, BASE_PALETTE.canvasShade);
+  addCampfireCourtyard(kit.keep, 0.04, 0.26);
+  addCourtyardClutter(kit.keep, 0.46, 0.34);
 }
 
-function buildCity(parts: RealmKitParts): void {
-  addPointyHexCurtainWall(parts, {
+function buildCity(kit: RealmKitSides): void {
+  addPointyHexCurtainWall(kit.wall, {
     height: 0.38,
     thickness: 0.095,
     wallColor: BASE_PALETTE.travertine,
     capColor: BASE_PALETTE.travertineLight,
   });
-  addCornerTurrets(parts, {
+  addCornerTurrets(kit.wall, {
     height: 0.48,
     width: 0.18,
     wallColor: BASE_PALETTE.travertine,
     capColor: BASE_PALETTE.travertineLight,
   });
-  addSouthGatehouse(parts, {
+  addSouthGatehouse(kit.wall, {
     height: 0.5,
     width: 0.42,
     depth: 0.2,
@@ -274,12 +276,12 @@ function buildCity(parts: RealmKitParts): void {
     capColor: BASE_PALETTE.travertineLight,
   });
 
-  addCityBasilica(parts);
-  addCitySideHouse(parts, 0.38, -0.06);
-  addMarketStall(parts, -0.34, 0.26, 0.18, BASE_PALETTE.canvas, BASE_PALETTE.canvasLight);
-  addMarketStall(parts, 0.36, 0.32, -0.22, BASE_PALETTE.canvasShade, BASE_PALETTE.canvas);
+  addCityBasilica(kit.keep);
+  addCitySideHouse(kit.keep, 0.38, -0.06);
+  addMarketStall(kit.keep, -0.34, 0.26, 0.18, BASE_PALETTE.canvas, BASE_PALETTE.canvasLight);
+  addMarketStall(kit.keep, 0.36, 0.32, -0.22, BASE_PALETTE.canvasShade, BASE_PALETTE.canvas);
 
-  addWallBanners(parts, {
+  addWallBanners(kit.wall, {
     slots: [
       { x: -0.38, y: 0.43, z: 0.71 },
       { x: 0.38, y: 0.43, z: 0.71 },
@@ -289,20 +291,20 @@ function buildCity(parts: RealmKitParts): void {
   });
 }
 
-function buildKingdom(parts: RealmKitParts): void {
-  addPointyHexCurtainWall(parts, {
+function buildKingdom(kit: RealmKitSides): void {
+  addPointyHexCurtainWall(kit.wall, {
     height: 0.42,
     thickness: 0.1,
     wallColor: BASE_PALETTE.limestone,
     capColor: BASE_PALETTE.limestoneLight,
   });
-  addCornerTurrets(parts, {
+  addCornerTurrets(kit.wall, {
     height: 0.54,
     width: 0.185,
     wallColor: BASE_PALETTE.limestone,
     capColor: BASE_PALETTE.limestoneLight,
   });
-  addSouthGatehouse(parts, {
+  addSouthGatehouse(kit.wall, {
     height: 0.64,
     width: 0.48,
     depth: 0.22,
@@ -311,25 +313,25 @@ function buildKingdom(parts: RealmKitParts): void {
     goldBandY: 0.44,
   });
 
-  addKingdomSpireKeep(parts, {
+  addKingdomSpireKeep(kit.keep, {
     x: -0.28,
     z: -0.1,
     size: 0.38,
     shaftHeight: 1.32,
     roofHeight: 0.52,
   });
-  addKingdomSpireKeep(parts, {
+  addKingdomSpireKeep(kit.keep, {
     x: 0.28,
     z: -0.04,
     size: 0.34,
     shaftHeight: 1.06,
     roofHeight: 0.44,
   });
-  addCentralKeepHall(parts);
-  addBarbicanViaduct(parts);
-  addRearSlateHall(parts);
+  addCentralKeepHall(kit.keep);
+  addBarbicanViaduct(kit.wall);
+  addRearSlateHall(kit.keep);
 
-  addWallBanners(parts, {
+  addWallBanners(kit.wall, {
     slots: [
       { x: -0.23, y: 0.58, z: 0.805 },
       { x: 0.23, y: 0.58, z: 0.805 },
@@ -339,16 +341,16 @@ function buildKingdom(parts: RealmKitParts): void {
   });
 }
 
-function buildEmpire(parts: RealmKitParts): void {
-  addPointyHexCurtainWall(parts, {
+function buildEmpire(kit: RealmKitSides): void {
+  addPointyHexCurtainWall(kit.wall, {
     height: 0.52,
     thickness: 0.11,
     wallColor: BASE_PALETTE.imperialMarble,
     capColor: BASE_PALETTE.imperialLight,
     goldBandY: 0.34,
   });
-  addEmpireCornerBastions(parts);
-  addSouthGatehouse(parts, {
+  addEmpireCornerBastions(kit.wall);
+  addSouthGatehouse(kit.wall, {
     height: 0.68,
     width: 0.5,
     depth: 0.24,
@@ -357,12 +359,12 @@ function buildEmpire(parts: RealmKitParts): void {
     goldBandY: 0.48,
   });
 
-  addImperialCitadelDome(parts);
-  addImperialSpireTurret(parts, -0.58, -0.14, 1.2);
-  addImperialSpireTurret(parts, 0.58, -0.14, 1.2);
-  addImperialSpireTurret(parts, 0, -0.58, 1.32);
+  addImperialCitadelDome(kit.keep);
+  addImperialSpireTurret(kit.keep, -0.58, -0.14, 1.2);
+  addImperialSpireTurret(kit.keep, 0.58, -0.14, 1.2);
+  addImperialSpireTurret(kit.keep, 0, -0.58, 1.32);
 
-  addWallBanners(parts, {
+  addWallBanners(kit.wall, {
     slots: [
       { x: -0.25, y: 0.72, z: 0.825 },
       { x: 0.25, y: 0.72, z: 0.825 },

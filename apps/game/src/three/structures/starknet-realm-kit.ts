@@ -14,6 +14,7 @@ import { BASE_REALM_PERIMETER, POINTY_HEX_PERIMETER } from "./base-realm-kit";
 import {
   dressKitGltf,
   cutStoneBlock,
+  emptyRealmKit,
   type KitParts,
   piece,
   REALM_KIT_LEVELS,
@@ -243,11 +244,11 @@ export function parseStarknetRealmKitPath(path: string): RealmLevels | null {
 }
 
 export function starknetRealmKitBlueprint(level: RealmLevels): RealmKitBlueprint {
-  const parts: RealmKitParts = { masonry: [], glow: [], anchors: [], smokeAnchors: [] };
-  buildProofDome(parts, PROOF_DOMES[level]);
-  buildBlastWall(parts, PROOF_DOMES[level].wall, PROOF_DOMES[level].portal.width + 0.06);
+  const kit = emptyRealmKit();
+  buildProofDome(kit.keep, PROOF_DOMES[level]);
+  buildBlastWall(kit.wall, PROOF_DOMES[level].wall, PROOF_DOMES[level].portal.width + 0.06);
   return {
-    parts,
+    ...kit,
     perimeter: BASE_REALM_PERIMETER,
     dress: (geometry) => dressKitGltf(`starknet-realm-${level}`, geometry),
   };

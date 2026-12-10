@@ -23,7 +23,8 @@ import {
   REALM_KIT_LEVELS,
   type RealmKitBlueprint,
   type RealmKitGeometry,
-  type RealmKitParts,
+  type RealmKitSides,
+  emptyRealmKit,
   type RealmPerimeter,
   type WallSegment,
 } from "./realm-kit-primitives";
@@ -92,7 +93,7 @@ const DEVCON_REALM_BUILDERS = {
   [RealmLevels.City]: buildDevconCity,
   [RealmLevels.Kingdom]: buildDevconKingdom,
   [RealmLevels.Empire]: buildDevconEmpire,
-} as const satisfies Record<RealmLevels, (parts: RealmKitParts, palette: DevconPalette) => void>;
+} as const satisfies Record<RealmLevels, (kit: RealmKitSides, palette: DevconPalette) => void>;
 
 const FORT_OUTLINE: readonly (readonly [number, number])[] = [
   [-0.22, 0.64],
@@ -145,10 +146,10 @@ export function parseDevconRealmKitPath(path: string): { variant: DevconRealmVar
 }
 
 export function devconRealmKitBlueprint(variant: DevconRealmVariant, level: RealmLevels): RealmKitBlueprint {
-  const parts: RealmKitParts = { masonry: [], glow: [], anchors: [], smokeAnchors: [] };
-  DEVCON_REALM_BUILDERS[level](parts, DEVCON_PALETTES[variant]);
+  const kit = emptyRealmKit();
+  DEVCON_REALM_BUILDERS[level](kit, DEVCON_PALETTES[variant]);
   return {
-    parts,
+    ...kit,
     perimeter: FORT_PERIMETER,
     dress: (geometry): GLTF => dressDevconKit(`devcon-realm-${variant}-${level}`, geometry, variant),
   };
@@ -165,41 +166,49 @@ function dressDevconKit(name: string, geometry: RealmKitGeometry, variant: Devco
   return gltf;
 }
 
-function buildDevconSettlement(parts: RealmKitParts, palette: DevconPalette): void {
-  addFortWall(parts, palette, { height: 0.32, merlonEvery: 0.2 });
-  addCornerPiers(parts, palette, { height: 0.4, width: 0.17 });
-  addGate(parts, palette, { height: 0.42, width: 0.36, steps: 2 });
+function buildDevconSettlement(kit: RealmKitSides, palette: DevconPalette): void {
+  addFortWall(kit.wall, palette, { height: 0.32, merlonEvery: 0.2 });
+  addCornerPiers(kit.wall, palette, { height: 0.4, width: 0.17 });
+  addGate(kit.wall, palette, { height: 0.42, width: 0.36, steps: 2 });
 
-  addPlasterHouse(parts, palette, { x: -0.22, z: -0.2, width: 0.4, depth: 0.32, height: 0.3 });
-  addPlasterHouse(parts, palette, { x: 0.3, z: 0.02, width: 0.24, depth: 0.22, height: 0.22 });
-  addCanvasShade(parts, palette, { x: -0.06, z: 0.18, width: 0.32, depth: 0.22, height: 0.26 });
-  addWatchKiosk(parts, palette, { x: 0.28, z: -0.3 });
-  addStair(parts, palette.wall, { x: -0.5, z: 0.12, y: 0, width: 0.12, rise: 0.3, steps: 6, yaw: Math.PI });
-  addCrates(parts, palette, 0.22, 0.36);
-  addEthBanner(parts, palette, { x: -0.38, z: 0.44, y: 0, poleHeight: 0.62 });
+  addPlasterHouse(kit.keep, palette, { x: -0.22, z: -0.2, width: 0.4, depth: 0.32, height: 0.3 });
+  addPlasterHouse(kit.keep, palette, { x: 0.3, z: 0.02, width: 0.24, depth: 0.22, height: 0.22 });
+  addCanvasShade(kit.keep, palette, { x: -0.06, z: 0.18, width: 0.32, depth: 0.22, height: 0.26 });
+  addWatchKiosk(kit.keep, palette, { x: 0.28, z: -0.3 });
+  addStair(kit.keep, palette.wall, { x: -0.5, z: 0.12, y: 0, width: 0.12, rise: 0.3, steps: 6, yaw: Math.PI });
+  addCrates(kit.keep, palette, 0.22, 0.36);
+  addEthBanner(kit.keep, palette, { x: -0.38, z: 0.44, y: 0, poleHeight: 0.62 });
 }
 
-function buildDevconCity(parts: RealmKitParts, palette: DevconPalette): void {
-  addFortWall(parts, palette, { height: 0.38, merlonEvery: 0.16 });
-  addCornerPiers(parts, palette, { height: 0.46, width: 0.17 });
-  addGate(parts, palette, { height: 0.48, width: 0.4, steps: 3 });
+function buildDevconCity(kit: RealmKitSides, palette: DevconPalette): void {
+  addFortWall(kit.wall, palette, { height: 0.38, merlonEvery: 0.16 });
+  addCornerPiers(kit.wall, palette, { height: 0.46, width: 0.17 });
+  addGate(kit.wall, palette, { height: 0.48, width: 0.4, steps: 3 });
 
-  addTier(parts, palette, { width: 0.82, depth: 0.6, y: 0, height: 0.26, z: -0.1, color: palette.wall, merlons: true });
-  addHall(parts, palette, { width: 0.58, depth: 0.4, y: 0.26, height: 0.34, z: -0.14, windows: 3 });
-  addHipRoof(parts, palette, { x: 0, z: -0.14, y: 0.6, halfX: 0.38, halfZ: 0.28, height: 0.4 });
-  addPavilion(parts, palette, { x: -0.33, z: 0.12, y: 0.26, size: 0.16, postHeight: 0.16, roofHeight: 0.16 });
-  addPavilion(parts, palette, { x: 0.33, z: 0.12, y: 0.26, size: 0.16, postHeight: 0.16, roofHeight: 0.16 });
-  addPool(parts, palette, { x: 0, z: 0.4, width: 0.3, depth: 0.14 });
-  addStair(parts, palette.trim, { x: 0, z: 0.25, y: 0, width: 0.18, rise: 0.26, steps: 6, yaw: 0 });
-  addEthBanner(parts, palette, { x: 0.2, z: 0.02, y: 0.26, poleHeight: 0.62 });
+  addTier(kit.keep, palette, {
+    width: 0.82,
+    depth: 0.6,
+    y: 0,
+    height: 0.26,
+    z: -0.1,
+    color: palette.wall,
+    merlons: true,
+  });
+  addHall(kit.keep, palette, { width: 0.58, depth: 0.4, y: 0.26, height: 0.34, z: -0.14, windows: 3 });
+  addHipRoof(kit.keep, palette, { x: 0, z: -0.14, y: 0.6, halfX: 0.38, halfZ: 0.28, height: 0.4 });
+  addPavilion(kit.keep, palette, { x: -0.33, z: 0.12, y: 0.26, size: 0.16, postHeight: 0.16, roofHeight: 0.16 });
+  addPavilion(kit.keep, palette, { x: 0.33, z: 0.12, y: 0.26, size: 0.16, postHeight: 0.16, roofHeight: 0.16 });
+  addPool(kit.keep, palette, { x: 0, z: 0.4, width: 0.3, depth: 0.14 });
+  addStair(kit.keep, palette.trim, { x: 0, z: 0.25, y: 0, width: 0.18, rise: 0.26, steps: 6, yaw: 0 });
+  addEthBanner(kit.keep, palette, { x: 0.2, z: 0.02, y: 0.26, poleHeight: 0.62 });
 }
 
-function buildDevconKingdom(parts: RealmKitParts, palette: DevconPalette): void {
-  addFortWall(parts, palette, { height: 0.42, merlonEvery: 0.15 });
-  addCornerPiers(parts, palette, { height: 0.52, width: 0.18 });
-  addGate(parts, palette, { height: 0.54, width: 0.42, steps: 3 });
+function buildDevconKingdom(kit: RealmKitSides, palette: DevconPalette): void {
+  addFortWall(kit.wall, palette, { height: 0.42, merlonEvery: 0.15 });
+  addCornerPiers(kit.wall, palette, { height: 0.52, width: 0.18 });
+  addGate(kit.wall, palette, { height: 0.54, width: 0.42, steps: 3 });
 
-  addTier(parts, palette, {
+  addTier(kit.keep, palette, {
     width: 0.86,
     depth: 0.72,
     y: 0,
@@ -208,7 +217,7 @@ function buildDevconKingdom(parts: RealmKitParts, palette: DevconPalette): void 
     color: palette.wall,
     merlons: true,
   });
-  addTier(parts, palette, {
+  addTier(kit.keep, palette, {
     width: 0.62,
     depth: 0.52,
     y: 0.32,
@@ -217,25 +226,40 @@ function buildDevconKingdom(parts: RealmKitParts, palette: DevconPalette): void 
     color: palette.wall,
     merlons: false,
   });
-  addArchRow(parts, palette, { y: 0.4, z: 0.14, span: 0.44, count: 3, size: 0.08 });
-  addBalustrade(parts, palette.trimLight, { x: 0, z: 0.15, y: 0.64, length: 0.62 });
-  addHall(parts, palette, { width: 0.4, depth: 0.32, y: 0.64, height: 0.6, z: -0.14, windows: 3 });
-  addHipRoof(parts, palette, { x: 0, z: -0.14, y: 1.24, halfX: 0.31, halfZ: 0.26, height: 0.48 });
+  addArchRow(kit.keep, palette, { y: 0.4, z: 0.14, span: 0.44, count: 3, size: 0.08 });
+  addBalustrade(kit.keep, palette.trimLight, { x: 0, z: 0.15, y: 0.64, length: 0.62 });
+  addHall(kit.keep, palette, { width: 0.4, depth: 0.32, y: 0.64, height: 0.6, z: -0.14, windows: 3 });
+  addHipRoof(kit.keep, palette, { x: 0, z: -0.14, y: 1.24, halfX: 0.31, halfZ: 0.26, height: 0.48 });
   for (const side of [-1, 1]) {
-    addRoofedTower(parts, palette, { x: side * 0.33, z: 0.12, y: 0.32, size: 0.15, height: 0.5, roofHeight: 0.24 });
-    addPavilion(parts, palette, { x: side * 0.24, z: -0.34, y: 0.64, size: 0.12, postHeight: 0.14, roofHeight: 0.14 });
+    addRoofedTower(kit.keep, palette, { x: side * 0.33, z: 0.12, y: 0.32, size: 0.15, height: 0.5, roofHeight: 0.24 });
+    addPavilion(kit.keep, palette, {
+      x: side * 0.24,
+      z: -0.34,
+      y: 0.64,
+      size: 0.12,
+      postHeight: 0.14,
+      roofHeight: 0.14,
+    });
   }
-  addStair(parts, palette.trim, { x: 0, z: 0.4, y: 0, width: 0.18, rise: 0.32, steps: 7, yaw: 0 });
-  addEthBanner(parts, palette, { x: -0.36, z: -0.3, y: 0.32, poleHeight: 0.66 });
+  addStair(kit.keep, palette.trim, { x: 0, z: 0.4, y: 0, width: 0.18, rise: 0.32, steps: 7, yaw: 0 });
+  addEthBanner(kit.keep, palette, { x: -0.36, z: -0.3, y: 0.32, poleHeight: 0.66 });
 }
 
-function buildDevconEmpire(parts: RealmKitParts, palette: DevconPalette): void {
-  addFortWall(parts, palette, { height: 0.5, merlonEvery: 0.14 });
-  addCornerPiers(parts, palette, { height: 0.62, width: 0.19 });
-  addGate(parts, palette, { height: 0.64, width: 0.46, steps: 4 });
+function buildDevconEmpire(kit: RealmKitSides, palette: DevconPalette): void {
+  addFortWall(kit.wall, palette, { height: 0.5, merlonEvery: 0.14 });
+  addCornerPiers(kit.wall, palette, { height: 0.62, width: 0.19 });
+  addGate(kit.wall, palette, { height: 0.64, width: 0.46, steps: 4 });
 
-  addTier(parts, palette, { width: 0.92, depth: 0.8, y: 0, height: 0.4, z: -0.06, color: palette.wall, merlons: true });
-  addTier(parts, palette, {
+  addTier(kit.keep, palette, {
+    width: 0.92,
+    depth: 0.8,
+    y: 0,
+    height: 0.4,
+    z: -0.06,
+    color: palette.wall,
+    merlons: true,
+  });
+  addTier(kit.keep, palette, {
     width: 0.7,
     depth: 0.6,
     y: 0.4,
@@ -244,8 +268,8 @@ function buildDevconEmpire(parts: RealmKitParts, palette: DevconPalette): void {
     color: palette.wall,
     merlons: true,
   });
-  addArchRow(parts, palette, { y: 0.48, z: 0.2, span: 0.52, count: 4, size: 0.08 });
-  addTier(parts, palette, {
+  addArchRow(kit.keep, palette, { y: 0.48, z: 0.2, span: 0.52, count: 4, size: 0.08 });
+  addTier(kit.keep, palette, {
     width: 0.5,
     depth: 0.44,
     y: 0.76,
@@ -254,18 +278,25 @@ function buildDevconEmpire(parts: RealmKitParts, palette: DevconPalette): void {
     color: palette.wall,
     merlons: true,
   });
-  addColonnade(parts, palette, { width: 0.44, depth: 0.36, y: 1.1, height: 0.44, z: -0.12 });
-  addHipRoof(parts, palette, { x: 0, z: -0.12, y: 1.54, halfX: 0.44, halfZ: 0.37, height: 0.36 });
-  addHall(parts, palette, { width: 0.28, depth: 0.24, y: 1.76, height: 0.26, z: -0.12, windows: 1 });
-  addHipRoof(parts, palette, { x: 0, z: -0.12, y: 2.02, halfX: 0.27, halfZ: 0.23, height: 0.54 });
+  addColonnade(kit.keep, palette, { width: 0.44, depth: 0.36, y: 1.1, height: 0.44, z: -0.12 });
+  addHipRoof(kit.keep, palette, { x: 0, z: -0.12, y: 1.54, halfX: 0.44, halfZ: 0.37, height: 0.36 });
+  addHall(kit.keep, palette, { width: 0.28, depth: 0.24, y: 1.76, height: 0.26, z: -0.12, windows: 1 });
+  addHipRoof(kit.keep, palette, { x: 0, z: -0.12, y: 2.02, halfX: 0.27, halfZ: 0.23, height: 0.54 });
   for (const side of [-1, 1]) {
-    addPavilion(parts, palette, { x: side * 0.38, z: 0.26, y: 0.4, size: 0.13, postHeight: 0.16, roofHeight: 0.16 });
-    addPavilion(parts, palette, { x: side * 0.28, z: 0.12, y: 0.76, size: 0.12, postHeight: 0.15, roofHeight: 0.15 });
+    addPavilion(kit.keep, palette, { x: side * 0.38, z: 0.26, y: 0.4, size: 0.13, postHeight: 0.16, roofHeight: 0.16 });
+    addPavilion(kit.keep, palette, {
+      x: side * 0.28,
+      z: 0.12,
+      y: 0.76,
+      size: 0.12,
+      postHeight: 0.15,
+      roofHeight: 0.15,
+    });
   }
-  addStair(parts, palette.trim, { x: 0, z: 0.46, y: 0, width: 0.2, rise: 0.4, steps: 9, yaw: 0 });
-  addStair(parts, palette.trim, { x: 0, z: 0.25, y: 0.4, width: 0.16, rise: 0.36, steps: 8, yaw: 0 });
-  addEthBanner(parts, palette, { x: -0.38, z: -0.36, y: 0.4, poleHeight: 0.74 });
-  addEthBanner(parts, palette, { x: 0.38, z: -0.36, y: 0.4, poleHeight: 0.74 });
+  addStair(kit.keep, palette.trim, { x: 0, z: 0.46, y: 0, width: 0.2, rise: 0.4, steps: 9, yaw: 0 });
+  addStair(kit.keep, palette.trim, { x: 0, z: 0.25, y: 0.4, width: 0.16, rise: 0.36, steps: 8, yaw: 0 });
+  addEthBanner(kit.keep, palette, { x: -0.38, z: -0.36, y: 0.4, poleHeight: 0.74 });
+  addEthBanner(kit.keep, palette, { x: 0.38, z: -0.36, y: 0.4, poleHeight: 0.74 });
 }
 
 function addFortWall(parts: KitParts, palette: DevconPalette, options: { height: number; merlonEvery: number }): void {
