@@ -79,6 +79,7 @@ import { useFragmentsHeld } from "./value/fragments";
 import { ShopOpener, ShopSheet, useReturnToShop } from "./shop/shop-sheet";
 import { homeIcon, isWonderPainting, realmSkinPainting, type HomeKind } from "@/ui/design-system/home-icons";
 import { AnnouncementLane } from "./hud/announcement-lane";
+import { DeepAttackHeadlines } from "@/ui/features/news-headlines";
 import { ReopenedNotice } from "./hud/reopened-notice";
 import { SceneFailureNotice } from "./hud/scene-failure-notice";
 import { NextOrderBar, OrderBar } from "./hud/order-bar";
@@ -430,9 +431,8 @@ function FrontierHudBodyView({
       <BuildingsInFlight />
       <FrontierOathPick realm={realm} />
       <VictoryBurst />
-      <AnnouncementLane
-        banner={<TriumphAnnouncements realm={own} rules={rules} layout={desktop ? "desktop" : "phone"} />}
-      />
+      <AnnouncementLane banner={<TriumphAnnouncements realm={own} rules={rules} />} />
+      <DeepAttackHeadlines />
     </>
   );
 

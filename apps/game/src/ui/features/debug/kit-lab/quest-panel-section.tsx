@@ -52,10 +52,10 @@ export const QuestPanelSection = () => {
             </State>
           ))}
           <State label="Triumph active">
-            <TriumphBanner phase="active" entry={TRIUMPH} layout={layout} onClose={noop} />
+            <TriumphBanner phase="active" entry={TRIUMPH} />
           </State>
           <State label="Triumph reached">
-            <TriumphBanner phase="scheduled" entry={TRIUMPH} layout={layout} onClose={noop} />
+            <TriumphBanner phase="scheduled" entry={TRIUMPH} />
           </State>
         </div>
       }

@@ -149,41 +149,6 @@
   white-space: nowrap;
 }
 
-.relic-slot[data-merge-beat="1"] {
-  border-color: rgb(var(--hud-gold));
-  animation: relic-merge-lock 350ms ease-out;
-}
-
-.relic-slot[data-merge-beat="2"] {
-  border-color: rgb(var(--hud-gold));
-  box-shadow: 0 0 16px rgb(var(--hud-gold) / 0.65);
-  animation: relic-merge-burst 450ms cubic-bezier(0.2, 0.9, 0.25, 1.15);
-}
-
-.relic-slot[data-merge-beat="3"] {
-  border-color: rgb(var(--hud-gold));
-  box-shadow: 0 0 10px rgb(var(--hud-gold) / 0.4);
-  overflow: hidden;
-}
-
-.relic-slot[data-merge-beat="3"]::after {
-  content: "";
-  position: absolute;
-  inset: -20%;
-  background: linear-gradient(120deg, transparent 35%, rgb(var(--hud-gold) / 0.35) 50%, transparent 65%);
-  animation: relic-merge-shimmer 500ms ease-out;
-  pointer-events: none;
-}
-
-.relic-slot__burst {
-  position: absolute;
-  inset: -4px;
-  border: 2px solid rgb(var(--hud-gold));
-  border-radius: var(--hud-radius-control);
-  animation: relic-merge-ring 450ms ease-out forwards;
-  pointer-events: none;
-}
-
 .relic-tray {
   position: relative;
   display: flex;
@@ -326,45 +291,6 @@
   color: var(--hud-muted);
 }
 
-.relic-moment {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: theme(spacing.2);
-  padding: theme(spacing.1) theme(spacing.2);
-  border: 1px solid var(--hud-line-strong);
-  border-radius: var(--hud-radius-control);
-  background: var(--hud-well);
-  font-size: var(--hud-text-label);
-  color: rgb(var(--hud-ink));
-}
-
-.relic-moment[data-relic-collect-badge="Merged"] {
-  border-color: rgb(var(--hud-gold));
-  box-shadow: 0 0 12px rgb(var(--hud-gold) / 0.35);
-}
-
-.relic-moment__body {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  flex-direction: column;
-  gap: theme(spacing[0.5]);
-}
-
-.relic-moment__headline {
-  display: flex;
-  align-items: center;
-  gap: theme(spacing.1);
-  font-weight: var(--hud-weight-strong);
-  color: rgb(var(--hud-gold));
-}
-
-.relic-moment__jump {
-  font-size: var(--hud-text-micro);
-  color: var(--hud-good);
-}
-
 .relic-outcome-note {
   display: inline-flex;
   align-items: center;
@@ -391,47 +317,6 @@
 .relic-outcome-note[data-relic-outcome="ReplacedActive"] {
   border-color: color-mix(in srgb, var(--hud-warn) 45%, transparent);
   color: var(--hud-warn);
-}
-
-@keyframes relic-merge-lock {
-  0% {
-    transform: scale(0.96);
-  }
-  100% {
-    transform: scale(1.04);
-  }
-}
-
-@keyframes relic-merge-burst {
-  0% {
-    transform: scale(1.04);
-  }
-  50% {
-    transform: scale(1.12);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-@keyframes relic-merge-ring {
-  0% {
-    opacity: 0.9;
-    transform: scale(0.95);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.22);
-  }
-}
-
-@keyframes relic-merge-shimmer {
-  0% {
-    transform: translateX(-100%);
-  }
-  100% {
-    transform: translateX(100%);
-  }
 }
 
 @media (max-width: 400px) {

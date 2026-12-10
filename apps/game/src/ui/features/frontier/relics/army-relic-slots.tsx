@@ -1,16 +1,15 @@
 import "./army-relic-slots.css";
 
-import { configManager, type RelicCollectOutcome } from "@bibliothecadao/eternum";
+import { configManager } from "@bibliothecadao/eternum";
 import { nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
-import { formatDuration, formatShortDuration, tierNumeral } from "@bibliothecadao/types";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { formatDuration, formatShortDuration } from "@bibliothecadao/types";
+import { useState } from "react";
 import type { Account } from "starknet";
 
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
-import { useStreamedStoryEvents } from "@/hooks/store/use-story-events-store";
 import { RELIC_KINDS, relicMeaning, type RelicKind } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
 import { HudButton, HudTier } from "@/ui/design-system/kit/hud-elements";
@@ -22,22 +21,10 @@ import { ARMY_RELIC_MODELS, hasArmyRelics, readArmyRelics, type ArmyRelicSlot } 
 import { relicCompactStat, relicDuration, relicEffect, relicName, relicSeconds } from "./relic-catalog";
 import { playOnApplied } from "@/audio/sound-cues";
 
-interface RelicCollectionMoment {
-  id: string;
-  kind: RelicKind;
-  foundRank: number;
-  previousRank: number;
-  resultRank: number;
-  outcome: RelicCollectOutcome;
-}
-
 const RANKS: readonly Rank[] = Array.from(
   { length: nativeRuleConstants.ATTRIBUTE_CAP },
   (_, index) => (index + 1) as Rank,
 );
-const MERGE_BEAT_2_MS = 350;
-const MERGE_BEAT_3_MS = 800;
-const MOMENT_DURATION_MS = 4_500;
 
 export const ArmyRelicSlots = ({ explorerId, readOnly = false }: { explorerId: number; readOnly?: boolean }) => {
   const { setup, account } = useGame();
@@ -48,15 +35,9 @@ export const ArmyRelicSlots = ({ explorerId, readOnly = false }: { explorerId: n
   const gameId = configManager.getActiveGameId();
   const relics = readArmyRelics(setup.store, gameId, explorerId, now);
   const rules = setup.store.get("SliceRules", { game_id: gameId });
-  const moment = useRecentRelicCollection(explorerId);
-  const mergeBeat = useMergeBeat(moment);
   const [selectedKind, setSelectedKind] = useState<RelicKind | null>(null);
   const [pressingKind, setPressingKind] = useState<RelicKind | null>(null);
   const [ladderOpen, setLadderOpen] = useState(false);
-
-  useEffect(() => {
-    if (!readOnly && moment) setSelectedKind(moment.kind);
-  }, [moment, readOnly]);
 
   if (!relics) return null;
 
@@ -99,7 +80,6 @@ export const ArmyRelicSlots = ({ explorerId, readOnly = false }: { explorerId: n
             slot={slot}
             secondsPerRank={rules?.relic_seconds_per_rank}
             selected={selected !== null && slot.kind === selected.kind}
-            mergeBeat={moment?.kind === slot.kind && moment.outcome === "Merged" ? mergeBeat : null}
             onSelect={() => {
               setSelectedKind((current) => (!hasAnyRelics && current === slot.kind ? null : slot.kind));
               setLadderOpen(false);
@@ -107,18 +87,6 @@ export const ArmyRelicSlots = ({ explorerId, readOnly = false }: { explorerId: n
           />
         ))}
       </div>
-      {!readOnly && moment && (
-        <RelicCollectMoment
-          moment={moment}
-          mergeBeat={mergeBeat}
-          secondsPerRank={rules?.relic_seconds_per_rank}
-          canActivate={relics.byKind.some(
-            (slot) => slot.kind === moment.kind && slot.carriedRank === moment.resultRank,
-          )}
-          switching={switching}
-          onActivate={() => activate(moment.kind, moment.resultRank)}
-        />
-      )}
       {selected && (
         <RelicActionTray
           slot={selected}
@@ -141,13 +109,11 @@ const RelicSlotButton = ({
   slot,
   secondsPerRank,
   selected,
-  mergeBeat,
   onSelect,
 }: {
   slot: ArmyRelicSlot;
   secondsPerRank: number | undefined;
   selected: boolean;
-  mergeBeat: 1 | 2 | 3 | null;
   onSelect: () => void;
 }) => {
   const displayRank = slot.carriedRank || slot.active?.rank || 0;
@@ -171,11 +137,9 @@ const RelicSlotButton = ({
       data-empty={empty ? "true" : undefined}
       data-active={slot.active ? "true" : undefined}
       data-selected={selected ? "true" : undefined}
-      data-merge-beat={mergeBeat ?? undefined}
       className="ui-tab relic-slot"
       onClick={onSelect}
     >
-      {mergeBeat === 2 && <span className="relic-slot__burst" aria-hidden="true" />}
       <span className="relic-slot__head">
         <span className="relic-slot__art">
           <Icon name={relicMeaning(slot.kind)} size={22} />
@@ -327,146 +291,3 @@ const RelicTierLadder = ({
     <p className="relic-ladder__hint">{words.relic.mergeHint}</p>
   </div>
 );
-
-const RelicCollectMoment = ({
-  moment,
-  mergeBeat,
-  secondsPerRank,
-  canActivate,
-  switching,
-  onActivate,
-}: {
-  moment: RelicCollectionMoment;
-  mergeBeat: 1 | 2 | 3 | null;
-  secondsPerRank: number | undefined;
-  canActivate: boolean;
-  switching: boolean;
-  onActivate: () => void;
-}) => {
-  if (moment.outcome === "Merged") {
-    const from = tierNumeral(moment.previousRank as Rank);
-    const to = tierNumeral(moment.resultRank as Rank);
-    const duration =
-      secondsPerRank !== undefined
-        ? words.relic.lasts(
-            relicDuration({ kind: moment.kind, rank: moment.resultRank }, { relic_seconds_per_rank: secondsPerRank }),
-          )
-        : undefined;
-    return (
-      <div className="relic-moment" data-relic-collect-badge="Merged" data-merge-beat={mergeBeat ?? 3}>
-        <div className="relic-moment__body">
-          <div className="relic-moment__headline">
-            <HudTier tier={(mergeBeat === 1 ? moment.previousRank : moment.resultRank) as Rank} size="line" />
-            <span>{words.relic.mergedCallout(from, to)}</span>
-          </div>
-          <span className="relic-moment__jump">
-            {[
-              `${relicCompactStat({ kind: moment.kind, rank: moment.previousRank })} → ${relicCompactStat({
-                kind: moment.kind,
-                rank: moment.resultRank,
-              })}`,
-              duration,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
-        </div>
-        {canActivate && (
-          <HudButton kind="primary" size="sm" disabled={switching} onClick={onActivate}>
-            {words.relic.switchOn}
-          </HudButton>
-        )}
-      </div>
-    );
-  }
-  const fromTier = () => tierNumeral(moment.previousRank as Rank);
-  const toTier = () => tierNumeral(moment.resultRank as Rank);
-  const badges = {
-    Collected: () => words.relic.outcomeCollected,
-    Replaced: () => words.relic.outcomeReplaced(fromTier(), toTier()),
-    Discarded: () => words.relic.outcomeDiscarded,
-    ExtendedActive: () => words.relic.outcomeExtended,
-    ReplacedActive: () => words.relic.outcomeReplacedActive(fromTier(), toTier()),
-    DiscardedActive: () => words.relic.outcomeDiscardedActive,
-  } satisfies Record<Exclude<RelicCollectOutcome, "Merged">, () => string>;
-  return (
-    <div className="relic-moment" data-relic-collect-badge={moment.outcome}>
-      <span>{`${words.relic.kinds[moment.kind]} · ${badges[moment.outcome]()}`}</span>
-    </div>
-  );
-};
-
-const parseEnumVariant = (value: unknown): string | null => {
-  if (typeof value === "string") return value;
-  if (value && typeof value === "object") {
-    const [key] = Object.keys(value as Record<string, unknown>);
-    return key ?? null;
-  }
-  return null;
-};
-
-const useRecentRelicCollection = (explorerId: number): RelicCollectionMoment | null => {
-  const events = useStreamedStoryEvents("RelicCollected");
-  const seenRef = useRef<Set<string> | null>(null);
-  const [active, setActive] = useState<RelicCollectionMoment | null>(null);
-
-  const matching = useMemo(
-    () =>
-      events.filter((event) => {
-        const id = event.storyPayload.explorer_id;
-        return id !== undefined && id !== null && Number(id) === explorerId;
-      }),
-    [events, explorerId],
-  );
-
-  useEffect(() => {
-    if (seenRef.current === null) {
-      seenRef.current = new Set(matching.map((event) => event.event_id));
-      return;
-    }
-    const fresh = matching.find((event) => !seenRef.current!.has(event.event_id));
-    if (!fresh) return;
-    seenRef.current.add(fresh.event_id);
-    const kind = parseEnumVariant(fresh.storyPayload.kind) as RelicKind | null;
-    const outcome = parseEnumVariant(fresh.storyPayload.outcome) as RelicCollectOutcome | null;
-    if (!kind || !outcome || !RELIC_KINDS.includes(kind)) return;
-    const next: RelicCollectionMoment = {
-      id: fresh.event_id,
-      kind,
-      foundRank: Number(fresh.storyPayload.found_rank ?? 0),
-      previousRank: Number(fresh.storyPayload.previous_rank ?? 0),
-      resultRank: Number(fresh.storyPayload.result_rank ?? 0),
-      outcome,
-    };
-    setActive(next);
-  }, [matching]);
-
-  useEffect(() => {
-    if (!active) return;
-    const clear = window.setTimeout(
-      () => setActive((current) => (current?.id === active.id ? null : current)),
-      MOMENT_DURATION_MS,
-    );
-    return () => window.clearTimeout(clear);
-  }, [active]);
-
-  return active;
-};
-
-const useMergeBeat = (moment: RelicCollectionMoment | null): 1 | 2 | 3 | null => {
-  const [beat, setBeat] = useState<1 | 2 | 3 | null>(null);
-  useEffect(() => {
-    if (!moment || moment.outcome !== "Merged") {
-      setBeat(null);
-      return;
-    }
-    setBeat(1);
-    const beat2 = window.setTimeout(() => setBeat(2), MERGE_BEAT_2_MS);
-    const beat3 = window.setTimeout(() => setBeat(3), MERGE_BEAT_3_MS);
-    return () => {
-      window.clearTimeout(beat2);
-      window.clearTimeout(beat3);
-    };
-  }, [moment]);
-  return beat;
-};
