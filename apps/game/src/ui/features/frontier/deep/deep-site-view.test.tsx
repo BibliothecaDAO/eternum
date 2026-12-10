@@ -144,6 +144,24 @@ describe("a Deep site's card", () => {
     );
     expect(tiles()).toEqual([
       {
+        kind: "disabled",
+        first: false,
+        count: undefined,
+        owner: undefined,
+        drain: undefined,
+        button: true,
+        disabled: true,
+      },
+      {
+        kind: "disabled",
+        first: false,
+        count: undefined,
+        owner: undefined,
+        drain: undefined,
+        button: true,
+        disabled: true,
+      },
+      {
         kind: "ally",
         first: true,
         count: formatExact(800),
@@ -160,24 +178,6 @@ describe("a Deep site's card", () => {
         drain: vitriolDrain,
         button: false,
         disabled: false,
-      },
-      {
-        kind: "disabled",
-        first: false,
-        count: undefined,
-        owner: undefined,
-        drain: undefined,
-        button: true,
-        disabled: true,
-      },
-      {
-        kind: "disabled",
-        first: false,
-        count: undefined,
-        owner: undefined,
-        drain: undefined,
-        button: true,
-        disabled: true,
       },
     ]);
     expect(
@@ -267,10 +267,10 @@ describe("a Deep site's card", () => {
     expect(note()).toBe(words.deep.alreadyGuarding);
     expect(labels([words.deep.reinforceShort, words.deep.guardShort, words.deep.withdraw])).toHaveLength(0);
     expect(tiles().map((tile) => [tile.kind, tile.button, tile.disabled])).toEqual([
+      ["disabled", true, true],
+      ["disabled", true, true],
       ["ally", false, false],
       ["own", false, false],
-      ["disabled", true, true],
-      ["disabled", true, true],
     ]);
 
     const onNewSlot = vi.fn();
@@ -289,10 +289,10 @@ describe("a Deep site's card", () => {
       },
     });
     expect(tiles().map((tile) => [tile.kind, tile.button, tile.disabled])).toEqual([
+      ["add", true, false],
+      ["empty", false, false],
       ["ally", false, false],
-      ["add", true, false],
-      ["add", true, false],
-      ["add", true, false],
+      ["empty", false, false],
     ]);
     act(() => document.querySelector<HTMLButtonElement>('[data-empty="add"]')!.click());
     typeTransfer(1_200);
@@ -595,22 +595,17 @@ describe("a Deep site's card", () => {
     );
     expect(document.querySelector("[data-deep-undefended]")?.textContent).toBe(words.deep.undefendedLine);
     expect(document.querySelector("[data-deep-glory-won]")?.getAttribute("data-tip")).toBe(words.deep.gloryIdleTip);
-    expect(tiles()).toEqual(
-      Array.from({ length: 4 }, () => ({
-        kind: "add",
-        first: false,
-        count: undefined,
-        owner: undefined,
-        drain: undefined,
-        button: true,
-        disabled: false,
-      })),
-    );
-    expect([...document.querySelectorAll('[data-empty="add"]')].map((node) => node.textContent)).toEqual([
+    expect(tiles().map((tile) => [tile.kind, tile.button])).toEqual([
+      ["add", true],
+      ["empty", false],
+      ["empty", false],
+      ["empty", false],
+    ]);
+    expect([...document.querySelectorAll("[data-empty]")].map((node) => node.textContent)).toEqual([
       words.slotAdd,
-      words.slotAdd,
-      words.slotAdd,
-      words.slotAdd,
+      words.slotEmpty,
+      words.slotEmpty,
+      words.slotEmpty,
     ]);
     expect(labels([words.deep.addGuard])).toHaveLength(1);
   });
@@ -627,10 +622,10 @@ describe("a Deep site's card", () => {
   it("shows a rival's guards with muted empty tiles, no Glory of the player's, and Attack on the first guard", () => {
     draw(DEEP_SITE_CASES["Altar of banes held by a rival Aspect, attack ready"]);
     expect(tiles().map((tile) => [tile.kind, tile.first, tile.button])).toEqual([
+      ["empty", false, false],
+      ["empty", false, false],
       ["rival", true, false],
       ["rival", false, false],
-      ["empty", false, false],
-      ["empty", false, false],
     ]);
     expect(document.querySelectorAll("[data-empty]")[0]?.textContent).toBe(words.slotEmpty);
     expect(document.querySelector(".deep-guards__head")?.textContent).toBe(
@@ -639,6 +634,30 @@ describe("a Deep site's card", () => {
     expect(document.querySelector("[data-deep-glory-won]")).toBeNull();
     expect(labels([words.deep.attack])).toHaveLength(1);
     expect(document.querySelector("[data-attack-stamina='30']")).not.toBeNull();
+  });
+
+  it("keeps each guard's tile where it is fought when later guards enter, and marks the one fought first", () => {
+    const full = DEEP_SITE_CASES["Hyperstructure archive, every guard slot full"];
+    if (full.guard.kind !== "taken") throw new Error("Every slot of this archive is held");
+    const alone = {
+      ...full,
+      guard: { ...full.guard, slots: full.guard.slots.filter((slot) => slot.ownerName === "Mira") },
+    };
+    const row = () => tiles().map((tile) => [tile.owner, tile.first]);
+    draw(alone);
+    expect(row()).toEqual([
+      [undefined, false],
+      [undefined, false],
+      ["Mira", true],
+      [undefined, false],
+    ]);
+    draw(full);
+    expect(row()).toEqual([
+      ["Arn", true],
+      ["Bel", false],
+      ["Mira", false],
+      ["Kael", false],
+    ]);
   });
 
   it("says what a player of the holder's Aspect needs when no army stands beside or every slot is full", () => {
