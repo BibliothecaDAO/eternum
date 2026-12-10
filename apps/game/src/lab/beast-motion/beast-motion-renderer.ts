@@ -90,6 +90,7 @@ import {
   resolveFamilyMembers,
   type BeastFamilyShowcaseId,
 } from "./beast-family-stage";
+import { BeastNewRiggedStage } from "./beast-new-rigged-stage";
 import { BeastRiggedStage } from "./beast-rigged-stage";
 
 interface BeastRosterEntry {
@@ -141,7 +142,7 @@ export interface BeastMotionStats {
 
 export interface BeastMotionMeasurement {
   species: FrontierSpecies;
-  way: BeastMotionWay | "compare" | "families" | "rigged";
+  way: BeastMotionWay | "compare" | "families" | "rigged" | "newRigged";
   count: number;
   action: BeastMotionAction;
   layer: BeastMotionLayer;
@@ -193,6 +194,8 @@ interface MountBeastMotionInput {
   signal: AbortSignal;
   onStats(stats: BeastMotionStats): void;
   onLabels(labels: BeastMotionLabel[]): void;
+  /** The takes the new rigged beasts on stage can play, once they have loaded. */
+  onClipNames(names: string[]): void;
 }
 
 interface LoopRenderer extends RendererSurfaceLike {
@@ -448,6 +451,7 @@ class BeastMotionStage implements BeastMotionRendererHandle {
   private readonly emberPool: InstancedMesh;
   private readonly familyStage = new BeastFamilyStage();
   private readonly riggedStage = new BeastRiggedStage(this.scene, this.camera);
+  private readonly newRiggedStage = new BeastNewRiggedStage();
   private readonly assetCache = new Map<FrontierSpecies, LoadedBeastAsset>();
 
   private activeAsset: LoadedBeastAsset;
@@ -493,7 +497,13 @@ class BeastMotionStage implements BeastMotionRendererHandle {
     this.continuousEvaluator.setGpuTimerSupported(this.gpuTimer.supported);
 
     this.scene.background = new Color(LAYER_BG[this.state.layer]);
-    this.scene.add(this.stageGroup, this.hexOutlineGroup, this.familyStage.group, this.riggedStage.group);
+    this.scene.add(
+      this.stageGroup,
+      this.hexOutlineGroup,
+      this.familyStage.group,
+      this.riggedStage.group,
+      this.newRiggedStage.group,
+    );
     this.environment = new BeastMotionEnvironment(this.scene);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -534,9 +544,11 @@ class BeastMotionStage implements BeastMotionRendererHandle {
       speciesChanged ||
       previous.mode !== next.mode ||
       (next.mode === "bench" && (previous.way !== next.way || previous.count !== next.count)) ||
-      (next.mode === "families" && previous.family !== next.family);
+      (next.mode === "families" && previous.family !== next.family) ||
+      (next.mode === "newRigged" && previous.newBeasts !== next.newBeasts);
     const cameraChanged = topologyChanged || previous.camera !== next.camera;
     const actionChanged = previous.action !== next.action;
+    const clipChanged = previous.clip !== next.clip;
 
     if (speciesChanged && !isBeastShowcaseMode(next.mode)) {
       this.ensureSpeciesLoaded(next.species);
@@ -555,6 +567,9 @@ class BeastMotionStage implements BeastMotionRendererHandle {
       if (isBeastShowcaseMode(this.state.mode)) {
         this.triggerFamilyAction(next.action);
       }
+    }
+    if (clipChanged && next.mode === "newRigged") {
+      this.newRiggedStage.playClip(next.clip);
     }
     if (cameraChanged && this.speciesLoaded) {
       this.resetCamera();
@@ -605,7 +620,9 @@ class BeastMotionStage implements BeastMotionRendererHandle {
     const centerY = groundY + Math.max(0.46, (bounds.min.y + bounds.max.y) * 0.5);
     if (isBeastShowcaseMode(this.state.mode)) {
       const isDeep = this.state.mode === "rigged" || this.state.family === "deep";
-      if (this.state.camera === "phoneMap") {
+      if (this.state.mode === "newRigged" && this.state.camera !== "phoneMap") {
+        this.frameNewRiggedLineUp(groundY);
+      } else if (this.state.camera === "phoneMap") {
         this.controls.target.set(0, groundY + 0.55, 0);
         this.camera.position.set(0, groundY + (isDeep ? 17.5 : 15.2), isDeep ? 15.4 : 13.4);
       } else {
@@ -689,6 +706,7 @@ class BeastMotionStage implements BeastMotionRendererHandle {
     this.clearHexOutlines();
     this.familyStage.dispose();
     this.riggedStage.dispose();
+    this.newRiggedStage.dispose();
     this.emberPool.geometry.dispose();
     (this.emberPool.material as { dispose(): void }).dispose();
     this.emberPool.dispose();
@@ -767,15 +785,18 @@ class BeastMotionStage implements BeastMotionRendererHandle {
         ? `families:${family}`
         : this.state.mode === "rigged"
           ? "rigged"
-          : this.state.mode === "compare"
-            ? `compare:${this.activeAsset.species}`
-            : `bench:${this.activeAsset.species}:${this.state.way}:${this.state.count}`;
+          : this.state.mode === "newRigged"
+            ? `newRigged:${this.state.newBeasts}`
+            : this.state.mode === "compare"
+              ? `compare:${this.activeAsset.species}`
+              : `bench:${this.activeAsset.species}:${this.state.way}:${this.state.count}`;
     if (signature === this.stageSignature) return;
     this.stageSignature = signature;
     this.clearStageActors();
     this.clearHexOutlines();
     this.familyStage.clear();
     this.riggedStage.clear();
+    this.newRiggedStage.clear();
     this.familyLoaded = false;
     this.familyActionTimer = 0;
 
@@ -783,13 +804,10 @@ class BeastMotionStage implements BeastMotionRendererHandle {
       this.emberPool.count = 0;
       const expected = signature;
       const sampleGroundY = (x: number, z: number) => this.environment.terrain.sampleHeight(x, z);
-      const loading =
-        this.state.mode === "rigged"
-          ? this.riggedStage.load(sampleGroundY)
-          : this.familyStage.loadFamily(family, sampleGroundY);
-      void loading.then(() => {
+      void this.loadShowcase(family, sampleGroundY).then(() => {
         if (this.disposed || this.stageSignature !== expected) return;
         this.familyLoaded = true;
+        if (this.state.mode === "newRigged") this.input.onClipNames(this.newRiggedStage.getClipNames());
         this.triggerFamilyAction(this.activeAction);
         this.resetCamera();
       });
@@ -1000,11 +1018,35 @@ class BeastMotionStage implements BeastMotionRendererHandle {
     this.uniforms.phoenixEnabled.value = this.state.phoenix ? 1 : 0;
   }
 
-  private get showcase(): BeastFamilyStage | BeastRiggedStage {
-    return this.state.mode === "rigged" ? this.riggedStage : this.familyStage;
+  private loadShowcase(family: BeastFamilyShowcaseId, sampleGroundY: (x: number, z: number) => number): Promise<void> {
+    if (this.state.mode === "rigged") return this.riggedStage.load(sampleGroundY);
+    if (this.state.mode === "newRigged") return this.newRiggedStage.load(this.state.newBeasts, sampleGroundY);
+    return this.familyStage.loadFamily(family, sampleGroundY);
+  }
+
+  /** Frames the three rows of new beasts, or the one row of a group, whole and from the front. */
+  private frameNewRiggedLineUp(groundY: number): void {
+    if (this.state.newBeasts === "all") {
+      this.controls.target.set(0, groundY + 0.4, 2.4);
+      this.camera.position.set(0.35, groundY + 11, 16.2);
+      return;
+    }
+    this.controls.target.set(0, groundY + 0.5, 0.3);
+    this.camera.position.set(0.35, groundY + 5.2, 11);
+  }
+
+  private get showcase(): BeastFamilyStage | BeastRiggedStage | BeastNewRiggedStage {
+    if (this.state.mode === "rigged") return this.riggedStage;
+    if (this.state.mode === "newRigged") return this.newRiggedStage;
+    return this.familyStage;
   }
 
   private triggerFamilyAction(action: BeastMotionAction): void {
+    // The new rigged beasts play the take picked by name, and replay it themselves.
+    if (this.state.mode === "newRigged") {
+      this.newRiggedStage.playClip(this.state.clip);
+      return;
+    }
     if (action === "attack" || action === "hit" || action === "death") {
       this.showcase.triggerAction(action);
     } else {
@@ -1015,7 +1057,7 @@ class BeastMotionStage implements BeastMotionRendererHandle {
   private stepActors(delta: number): void {
     if (isBeastShowcaseMode(this.state.mode)) {
       if (this.familyLoaded) {
-        if (delta > 0) {
+        if (delta > 0 && this.state.mode !== "newRigged") {
           this.familyActionTimer += delta;
           if (this.activeAction === "attack" && this.familyActionTimer >= 1.35) {
             this.familyActionTimer = 0;

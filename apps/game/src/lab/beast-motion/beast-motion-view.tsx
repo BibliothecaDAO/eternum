@@ -32,6 +32,11 @@ import {
   type BeastMotionRendererHandle,
   type BeastMotionStats,
 } from "./beast-motion-renderer";
+import {
+  NEW_RIGGED_BEAST_FILTERS,
+  NEW_RIGGED_BEAST_FILTER_LABELS,
+  type NewRiggedBeastFilter,
+} from "./beast-new-rigged-stage";
 import { BEAST_FAMILY_LABELS, BEAST_FAMILY_SHOWCASE_IDS, type BeastFamilyShowcaseId } from "./beast-family-stage";
 
 interface BeastMotionDebugBridge {
@@ -85,7 +90,45 @@ function readInitialState(params: URLSearchParams): BeastMotionState {
   const camera = BEAST_MOTION_CAMERAS.includes(rawCamera as BeastMotionCamera)
     ? (rawCamera as BeastMotionCamera)
     : BEAST_MOTION_DEFAULTS.camera;
-  return { mode, way, count, action, layer, phoenix, paused, camera, family, species };
+  const rawNewBeasts = params.get("beasts");
+  const newBeasts = NEW_RIGGED_BEAST_FILTERS.includes(rawNewBeasts as NewRiggedBeastFilter)
+    ? (rawNewBeasts as NewRiggedBeastFilter)
+    : BEAST_MOTION_DEFAULTS.newBeasts;
+  const clip = params.get("clip") ?? BEAST_MOTION_DEFAULTS.clip;
+  return { mode, way, count, action, layer, phoenix, paused, camera, family, species, newBeasts, clip };
+}
+
+interface ButtonPickerProps<T extends string> {
+  readonly title: string;
+  readonly options: readonly T[];
+  readonly selected: T;
+  readonly label: (option: T) => string;
+  readonly onPick: (option: T) => void;
+}
+
+function ButtonPicker<T extends string>({ title, options, selected, label, onPick }: ButtonPickerProps<T>) {
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-xs font-semibold uppercase tracking-wide text-stone-400">{title}</span>
+      <div className="flex max-w-3xl flex-wrap gap-1">
+        {options.map((option) => (
+          <button
+            key={option}
+            type="button"
+            onClick={() => onPick(option)}
+            className={cn(
+              "border px-2.5 py-1.5 text-xs font-semibold",
+              selected === option
+                ? "border-amber-300 bg-amber-500/20 text-amber-100"
+                : "border-white/15 bg-stone-950 text-stone-300",
+            )}
+          >
+            {label(option)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export const BeastMotionView = () => {
@@ -102,6 +145,7 @@ export const BeastMotionView = () => {
   const [measurement, setMeasurement] = useState<BeastMotionMeasurement | null>(null);
   const [measuring, setMeasuring] = useState(false);
   const [labels, setLabels] = useState<BeastMotionLabel[]>([]);
+  const [clipNames, setClipNames] = useState<string[]>([]);
 
   useEffect(() => {
     stateRef.current = state;
@@ -119,6 +163,7 @@ export const BeastMotionView = () => {
       signal: abort.signal,
       onStats: setStats,
       onLabels: setLabels,
+      onClipNames: setClipNames,
     })
       .then((handle) => {
         if (abort.signal.aborted) {
@@ -206,7 +251,15 @@ export const BeastMotionView = () => {
             </div>
           </div>
 
-          {state.mode === "rigged" ? null : state.mode === "families" ? (
+          {state.mode === "rigged" ? null : state.mode === "newRigged" ? (
+            <ButtonPicker
+              title="Group"
+              options={NEW_RIGGED_BEAST_FILTERS}
+              selected={state.newBeasts}
+              label={(filter) => NEW_RIGGED_BEAST_FILTER_LABELS[filter]}
+              onPick={(newBeasts) => patchState({ newBeasts })}
+            />
+          ) : state.mode === "families" ? (
             <div className="flex flex-col gap-1">
               <span className="text-xs font-semibold uppercase tracking-wide text-stone-400">Family</span>
               <div className="flex gap-1">
@@ -290,26 +343,36 @@ export const BeastMotionView = () => {
             </>
           )}
 
-          <div className="flex flex-col gap-1">
-            <span className="text-xs font-semibold uppercase tracking-wide text-stone-400">Action</span>
-            <div className="flex gap-1">
-              {BEAST_MOTION_ACTIONS.map((action) => (
-                <button
-                  key={action}
-                  type="button"
-                  onClick={() => patchState({ action })}
-                  className={cn(
-                    "border px-2.5 py-1.5 text-xs font-semibold capitalize",
-                    state.action === action
-                      ? "border-amber-300 bg-amber-500/20 text-amber-100"
-                      : "border-white/15 bg-stone-950 text-stone-300",
-                  )}
-                >
-                  {action}
-                </button>
-              ))}
+          {state.mode === "newRigged" ? (
+            <ButtonPicker
+              title="Clip"
+              options={clipNames}
+              selected={state.clip}
+              label={(clip) => clip}
+              onPick={(clip) => patchState({ clip })}
+            />
+          ) : (
+            <div className="flex flex-col gap-1">
+              <span className="text-xs font-semibold uppercase tracking-wide text-stone-400">Action</span>
+              <div className="flex gap-1">
+                {BEAST_MOTION_ACTIONS.map((action) => (
+                  <button
+                    key={action}
+                    type="button"
+                    onClick={() => patchState({ action })}
+                    className={cn(
+                      "border px-2.5 py-1.5 text-xs font-semibold capitalize",
+                      state.action === action
+                        ? "border-amber-300 bg-amber-500/20 text-amber-100"
+                        : "border-white/15 bg-stone-950 text-stone-300",
+                    )}
+                  >
+                    {action}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="flex flex-col gap-1">
             <span className="text-xs font-semibold uppercase tracking-wide text-stone-400">Layer &amp; Phoenix</span>

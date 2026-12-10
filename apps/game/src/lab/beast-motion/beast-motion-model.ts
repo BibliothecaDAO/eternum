@@ -17,13 +17,14 @@ import { FRONTIER_BEASTS, type FrontierSpecies } from "@/three/structures/fronti
 import { type BeastLayer } from "@/three/structures/frontier-model";
 import { HEX_SIZE } from "@/three/constants/scene-constants";
 import type { BeastFamilyShowcaseId } from "./beast-family-stage";
+import { NEW_RIGGED_BEAST_COUNT, type NewRiggedBeastFilter } from "./beast-new-rigged-stage";
 import { RIGGED_BEAST_COUNT } from "./beast-rigged-stage";
 
 export type BeastMotionAction = "idle" | "walk" | "attack" | "hit" | "death";
 export type BeastMotionWay = "maths" | "rig" | "hybrid";
 export type BeastMotionCount = 1 | 20 | 100;
 export type BeastMotionLayer = BeastLayer;
-export type BeastMotionMode = "compare" | "bench" | "families" | "rigged";
+export type BeastMotionMode = "compare" | "bench" | "families" | "rigged" | "newRigged";
 export type BeastMotionCamera = "threeQuarter" | "phoneMap" | "close";
 
 export interface BeastMotionState {
@@ -37,6 +38,10 @@ export interface BeastMotionState {
   camera: BeastMotionCamera;
   family: BeastFamilyShowcaseId;
   species: FrontierSpecies;
+  /** Which group of the new rigged beasts stands on stage. */
+  newBeasts: NewRiggedBeastFilter;
+  /** The take the new rigged beasts play, by its name in the GLB (`idle`, `attack_3`...). */
+  clip: string;
 }
 
 interface BeastMotionSample {
@@ -55,7 +60,7 @@ interface BeastMotionSample {
   deathProgress: number;
 }
 
-export const BEAST_MOTION_MODES: readonly BeastMotionMode[] = ["compare", "bench", "families", "rigged"];
+export const BEAST_MOTION_MODES: readonly BeastMotionMode[] = ["compare", "bench", "families", "rigged", "newRigged"];
 export const BEAST_MOTION_CAMERAS: readonly BeastMotionCamera[] = ["threeQuarter", "phoneMap", "close"];
 export const BEAST_MOTION_ACTIONS: readonly BeastMotionAction[] = ["idle", "walk", "attack", "hit", "death"];
 export const BEAST_MOTION_WAYS: readonly BeastMotionWay[] = ["maths", "rig", "hybrid"];
@@ -67,14 +72,15 @@ export const BEAST_MOTION_CYCLE_SECONDS = 2.4;
 const BEAST_MOTION_HEX_STRIDE = HEX_SIZE * 1.5;
 
 /** The stages that line beasts up side by side, each under its name, instead of one species under test. */
-export const isBeastShowcaseMode = (mode: BeastMotionMode): mode is "families" | "rigged" =>
-  mode === "families" || mode === "rigged";
+export const isBeastShowcaseMode = (mode: BeastMotionMode): mode is "families" | "rigged" | "newRigged" =>
+  mode === "families" || mode === "rigged" || mode === "newRigged";
 
 export const BEAST_MOTION_MODE_LABELS = {
   compare: "Side-by-side (a/b/c)",
   bench: "Benchmark (1/20/100)",
   families: `Families (${BEAST_MOTION_SPECIES_LIST.length} beasts)`,
   rigged: `Rigged in Blender (${RIGGED_BEAST_COUNT})`,
+  newRigged: `New beasts (${NEW_RIGGED_BEAST_COUNT})`,
 } satisfies Record<BeastMotionMode, string>;
 
 export const BEAST_MOTION_CAMERA_LABELS = {
@@ -108,6 +114,8 @@ export const BEAST_MOTION_DEFAULTS: BeastMotionState = {
   camera: "threeQuarter",
   family: "ruin",
   species: BEAST_MOTION_SPECIES,
+  newBeasts: "all",
+  clip: "idle",
 };
 
 interface BoneSpec {
