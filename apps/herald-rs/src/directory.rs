@@ -67,7 +67,8 @@ fn short_string(value: &Value) -> String {
 }
 
 fn is_check_game(game: &Fact) -> bool {
-    felt(field(game, "name")).unwrap_or_default().hex().trim_start_matches("0x").starts_with("636865636b2d")
+    let prefix: String = TABLES.check_game_prefix.bytes().map(|byte| format!("{byte:02x}")).collect();
+    felt(field(game, "name")).unwrap_or_default().hex().trim_start_matches("0x").starts_with(&prefix)
 }
 
 fn game_mode(game: &Fact) -> Result<&'static str, String> {

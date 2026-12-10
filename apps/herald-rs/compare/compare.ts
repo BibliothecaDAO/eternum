@@ -405,7 +405,7 @@ async function main() {
       ...live.shutdown.differences,
     ];
     for (const example of examples.slice(0, 40)) console.log(example);
-    if (examples.length > 0) process.exit(1);
+    if (examples.length > 0) process.exitCode = 1;
   } finally {
     postgres.stop();
     fake.stop();

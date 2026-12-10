@@ -79,6 +79,7 @@ pub struct Tables {
     pub resource_precision: i64,
     pub game_families: HashMap<String, i64>,
     pub season_name_prefix: String,
+    pub check_game_prefix: String,
     pub realm_syllables: RealmSyllables,
     pub first_release_naming_unheld_homes: i64,
 }

@@ -1,4 +1,5 @@
 import type { HeraldGameDirectoryEntry, HeraldGameStatus } from "@bibliothecadao/eternum/game-sync";
+import { CHECK_GAME_PREFIX } from "@bibliothecadao/types";
 import type { FoldRow } from "./types";
 import type { NativeModelName } from "../../../contracts/l3/world-native/schema/client.gen";
 export interface GameDirectorySource {
@@ -36,5 +37,5 @@ export function resolveDirectoryStatus(
 export function isCheckGame(game: Record<string, unknown>): boolean {
   return BigInt(game.name as string | bigint | number)
     .toString(16)
-    .startsWith("636865636b2d");
+    .startsWith(Buffer.from(CHECK_GAME_PREFIX).toString("hex"));
 }
