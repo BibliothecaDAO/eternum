@@ -25,7 +25,6 @@ mod values;
 mod world;
 
 use mimalloc::MiMalloc;
-use parking_lot::RwLock;
 use serde_json::json;
 use std::sync::Arc;
 use std::time::Instant;
@@ -231,28 +230,20 @@ async fn run() -> Result<(), String> {
     let definitions = ReleaseDefinitions::load()?;
     let loaded = load_world(&config, &registry, &definitions).await?;
     let halted = loaded.halted.is_some();
-    let shared = Arc::new(Shared {
-        registry,
-        definitions,
-        chain: loaded.chain,
-        manifest,
-        schemas,
-        directory: Default::default(),
-        directory_rows: Default::default(),
-        heads: tokio::sync::watch::channel(0).0,
-        world: RwLock::new(World {
-            fold: loaded.fold,
-            confirmed_block: loaded.confirmed_block,
-            clock: 0,
-            halted: loaded.halted,
-            undecodable_events: u64::from(halted),
-        }),
-    });
+    let world = World {
+        fold: loaded.fold,
+        confirmed_block: loaded.confirmed_block,
+        clock: 0,
+        halted: loaded.halted,
+        undecodable_events: u64::from(halted),
+    };
+    let shared = Arc::new(Shared::new(registry, definitions, loaded.chain, manifest, schemas, world.clone()));
     let checkpoints = Arc::new(Mutex::new(Checkpoints::new(
         loaded.store,
         loaded.checkpoint_block.unwrap_or(0),
     )));
     let follower = Follower {
+        world: parking_lot::Mutex::new(world),
         shared: shared.clone(),
         rpc: Rpc::new(&config.rpc_url),
         checkpoints: checkpoints.clone(),
@@ -272,7 +263,7 @@ async fn run() -> Result<(), String> {
     let serving = tokio::spawn(async move { axum::serve(listener, app).await });
     println!(
         "{}",
-        json!({ "event": "herald_ready", "chain": shared.chain, "confirmedBlock": shared.world.read().confirmed_block, "port": config.port })
+        json!({ "event": "herald_ready", "chain": shared.chain, "confirmedBlock": shared.head().world.confirmed_block, "port": config.port })
     );
     let outcome = tokio::select! {
         _ = shutdown_signal() => Ok(()),

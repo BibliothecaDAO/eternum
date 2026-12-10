@@ -1,7 +1,7 @@
 use serde_json::{Map, Value, json};
 use parking_lot::Mutex;
 use std::collections::{BTreeSet, HashMap};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use crate::days::{Calendar, SeasonDay, day_of, total_season_days};
 use crate::facts::{FactStore, Miss};
@@ -19,20 +19,22 @@ type GameRows = HashMap<(String, u32), Arc<Vec<Fact>>>;
 
 #[derive(Default)]
 pub struct RowCache {
-    rows: Mutex<(u64, GameRows)>,
+    rows: Mutex<GameRows>,
 }
 
 impl RowCache {
     fn game_rows(&self, input: &DirectoryInput, model: &str, game: u32) -> Arc<Vec<Fact>> {
-        let mut cache = self.rows.lock();
-        if cache.0 != input.confirmed_block {
-            *cache = (input.confirmed_block, HashMap::new());
-        }
         let decoded = || {
             let index = input.registry.model(model).unwrap_or_else(|| panic!("{model} is absent from the schema"));
             Arc::new(input.fold.game_rows(index, game).map(|row| row.value()).collect())
         };
-        cache.1.entry((model.to_string(), game)).or_insert_with(decoded).clone()
+        let key = (model.to_string(), game);
+        if let Some(rows) = self.rows.lock().get(&key) {
+            return rows.clone();
+        }
+        let rows: Arc<Vec<Fact>> = decoded();
+        self.rows.lock().insert(key, rows.clone());
+        rows
     }
 }
 
@@ -396,7 +398,7 @@ impl<'a> Game<'a> {
         }
         let entity = felt(field(row, "entity_id")).unwrap_or_default();
         let occupancy = self.input.registry.model("TileOccupancy").ok_or("TileOccupancy is absent from the schema")?;
-        let tile = self.input.fold.directory.structure_tile(self.id, entity).and_then(|tile| self.input.fold.current(occupancy, tile));
+        let tile = self.input.fold.directory.structure_tile(self.id, entity).and_then(|tile| self.input.fold.current(occupancy, self.id, tile));
         if let Some(tile) = tile {
             let tile = tile.value();
             return Ok(Some((number(field(&tile, "col")), number(field(&tile, "row")))));
@@ -540,30 +542,23 @@ pub fn directory_clock(input: &DirectoryInput) -> Result<String, String> {
 
 #[derive(Default)]
 pub struct DirectoryCache {
-    block: u64,
-    revision: String,
-    directory: Option<Arc<Value>>,
+    pub rows: RowCache,
+    directory: OnceLock<Result<Arc<Value>, String>>,
+    revision: OnceLock<Result<String, String>>,
+}
+
+impl DirectoryCache {
+    pub fn directory(&self, input: &DirectoryInput) -> Result<Arc<Value>, String> {
+        self.directory.get_or_init(|| build_directory(input).map(Arc::new)).clone()
+    }
+
+    pub fn revision(&self, input: &DirectoryInput) -> Result<String, String> {
+        self.revision.get_or_init(|| input.revision()).clone()
+    }
 }
 
 impl DirectoryInput<'_> {
     pub fn revision(&self) -> Result<String, String> {
         Ok(format!("{}:{}", self.fold.directory.revision, directory_clock(self)?))
-    }
-}
-
-impl DirectoryCache {
-    pub fn read(&mut self, input: &DirectoryInput) -> Result<Arc<Value>, String> {
-        let revision = input.revision()?;
-        if self.block != input.confirmed_block || self.revision != revision {
-            self.directory = None;
-        }
-        self.block = input.confirmed_block;
-        self.revision = revision;
-        if let Some(directory) = &self.directory {
-            return Ok(directory.clone());
-        }
-        let directory = Arc::new(build_directory(input)?);
-        self.directory = Some(directory.clone());
-        Ok(directory)
     }
 }

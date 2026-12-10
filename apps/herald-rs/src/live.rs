@@ -1,5 +1,5 @@
 use futures_util::{FutureExt, SinkExt, StreamExt};
-use parking_lot::RwLock;
+use arc_swap::ArcSwap;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -10,8 +10,9 @@ use tokio::task::JoinHandle;
 use tokio_tungstenite::tungstenite::Message;
 
 use crate::checkpoint::CheckpointStore;
-use crate::directory::{DirectoryCache, DirectoryInput, RowCache};
+use crate::directory::{DirectoryCache, DirectoryInput};
 use crate::ingest::{Ingestion, REPLAY_WINDOW_BLOCKS, ReplayError};
+use crate::roster::{RosterMember, build_aspect_roster};
 use crate::rpc::Rpc;
 use crate::rules::ReleaseDefinitions;
 use crate::schema::Registry;
@@ -23,18 +24,61 @@ const RECONNECT: Duration = Duration::from_millis(200);
 pub struct Shared {
     pub registry: Registry,
     pub definitions: ReleaseDefinitions,
-    pub world: RwLock<World>,
+    head: ArcSwap<Head>,
     pub chain: String,
     pub manifest: String,
     pub schemas: HashMap<String, String>,
-    pub directory: parking_lot::Mutex<DirectoryCache>,
-    pub directory_rows: RowCache,
     pub heads: watch::Sender<u64>,
 }
 
+type Roster = Arc<Option<Vec<RosterMember>>>;
+
+pub struct Head {
+    pub world: World,
+    pub directory: DirectoryCache,
+    rosters: parking_lot::Mutex<HashMap<(u32, i64), Roster>>,
+}
+
+impl Head {
+    fn new(world: World) -> Head {
+        Head { world, directory: DirectoryCache::default(), rosters: Default::default() }
+    }
+
+    pub fn roster(&self, registry: &Registry, game: u32, aspect: i64) -> Result<Roster, String> {
+        if let Some(roster) = self.rosters.lock().get(&(game, aspect)) {
+            return Ok(roster.clone());
+        }
+        let roster = Arc::new(build_aspect_roster(&self.world.fold, registry, game, aspect)?);
+        if roster.is_some() {
+            self.rosters.lock().insert((game, aspect), roster.clone());
+        }
+        Ok(roster)
+    }
+
+    pub fn directory_input<'h>(&'h self, shared: &'h Shared) -> DirectoryInput<'h> {
+        let world = &self.world;
+        DirectoryInput {
+            rows: &self.directory.rows,
+            fold: &world.fold,
+            registry: &shared.registry,
+            chain: &shared.chain,
+            confirmed_block: world.confirmed_block,
+            timestamp: world.clock,
+        }
+    }
+}
+
 impl Shared {
-    pub fn directory_input<'w>(&'w self, world: &'w World) -> DirectoryInput<'w> {
-        DirectoryInput { rows: &self.directory_rows, fold: &world.fold, registry: &self.registry, chain: &self.chain, confirmed_block: world.confirmed_block, timestamp: world.clock }
+    pub fn new(registry: Registry, definitions: ReleaseDefinitions, chain: String, manifest: String, schemas: HashMap<String, String>, world: World) -> Shared {
+        Shared { registry, definitions, head: ArcSwap::from_pointee(Head::new(world)), chain, manifest, schemas, heads: watch::channel(0).0 }
+    }
+
+    pub fn head(&self) -> Arc<Head> {
+        self.head.load_full()
+    }
+
+    fn publish(&self, world: &World) {
+        self.head.store(Arc::new(Head::new(world.clone())));
     }
 }
 
@@ -45,7 +89,7 @@ pub struct Checkpoints {
 }
 
 #[derive(Deserialize)]
-struct Head {
+struct ChainHead {
     block_number: u64,
     timestamp: u64,
 }
@@ -80,7 +124,8 @@ impl Checkpoints {
                 .expect("finished write")
                 .map_err(|error| error.to_string())??;
         }
-        let block = shared.world.read().confirmed_block;
+        let head = shared.head();
+        let block = head.world.confirmed_block;
         if block - self.last_block < CHECKPOINT_EVERY_BLOCKS {
             return Ok(());
         }
@@ -89,7 +134,10 @@ impl Checkpoints {
         let store = self.store.clone();
         self.in_flight = Some(tokio::spawn(async move {
             let started = std::time::Instant::now();
-            let json = shared.world.read().fold.checkpoint_json(&shared.registry);
+            let registry = shared.clone();
+            let json = tokio::task::spawn_blocking(move || head.world.fold.checkpoint_json(&registry.registry))
+                .await
+                .map_err(|error| error.to_string())?;
             store
                 .save(&shared.chain, &shared.registry.world.hex(), block, json)
                 .await?;
@@ -104,13 +152,8 @@ impl Checkpoints {
 
     pub async fn save_now(&mut self, shared: &Shared) -> Result<(), String> {
         self.settle().await?;
-        let (block, json) = {
-            let world = shared.world.read();
-            (
-                world.confirmed_block,
-                world.fold.checkpoint_json(&shared.registry),
-            )
-        };
+        let head = shared.head();
+        let (block, json) = (head.world.confirmed_block, head.world.fold.checkpoint_json(&shared.registry));
         self.store
             .save(&shared.chain, &shared.registry.world.hex(), block, json)
             .await?;
@@ -120,14 +163,15 @@ impl Checkpoints {
 }
 
 pub struct Follower {
+    pub world: parking_lot::Mutex<World>,
     pub shared: Arc<Shared>,
     pub rpc: Rpc,
     pub checkpoints: Arc<Mutex<Checkpoints>>,
 }
 
 impl Follower {
-    async fn reconcile(&self, head: Head) -> Result<(), String> {
-        if self.shared.world.read().halted.is_some() {
+    async fn reconcile(&self, head: ChainHead) -> Result<(), String> {
+        if self.world.lock().halted.is_some() {
             return Ok(());
         }
         let ingestion = Ingestion {
@@ -135,7 +179,7 @@ impl Follower {
             definitions: &self.shared.definitions,
         };
         loop {
-            let confirmed = self.shared.world.read().confirmed_block;
+            let confirmed = self.world.lock().confirmed_block;
             if confirmed >= head.block_number {
                 break;
             }
@@ -148,7 +192,7 @@ impl Follower {
                     return Ok(());
                 }
             };
-            let mut world = self.shared.world.write();
+            let mut world = self.world.lock();
             match ingestion.apply_window(&mut world.fold, &window) {
                 Ok(()) => world.confirmed_block = window.through_block,
                 Err(rejected) => {
@@ -158,10 +202,12 @@ impl Follower {
                     return Ok(());
                 }
             }
+            self.shared.publish(&world);
         }
         {
-            let mut world = self.shared.world.write();
+            let mut world = self.world.lock();
             world.clock = world.clock.max(head.timestamp as i64);
+            self.shared.publish(&world);
         }
         self.shared.heads.send_replace(head.block_number);
         self.checkpoints.lock().await.save_if_due(&self.shared)
@@ -172,19 +218,20 @@ impl Follower {
             "{}",
             json!({ "event": "herald_native_receipt_rejected", "block": block, "transactionHash": transaction_hash, "error": error, "confirmed": true, "foldHalted": true })
         );
-        let mut world = self.shared.world.write();
+        let mut world = self.world.lock();
         world.undecodable_events += 1;
         world.halted = Some(Halt {
             block,
             transaction_hash,
             error,
         });
+        self.shared.publish(&world);
     }
 
     async fn reconcile_current(&self) -> Result<(), String> {
         let number = self.rpc.block_number().await?;
         let header = self.rpc.header(number).await?;
-        self.reconcile(Head {
+        self.reconcile(ChainHead {
             block_number: header.block_number,
             timestamp: header.timestamp,
         })
@@ -208,7 +255,7 @@ impl Follower {
                 tokio::time::sleep(RECONNECT).await;
                 continue;
             }
-            let mut pending: Vec<Head> = Vec::new();
+            let mut pending: Vec<ChainHead> = Vec::new();
             let mut subscribed = false;
             while let Some(Ok(message)) = stream.next().await {
                 let Message::Text(text) = message else {
@@ -245,7 +292,7 @@ impl Follower {
                         payload["method"]
                     ));
                 }
-                let head: Head = serde_json::from_value(payload["params"]["result"].clone())
+                let head: ChainHead = serde_json::from_value(payload["params"]["result"].clone())
                     .map_err(|error| format!("Madara sent a head without a result: {error}"))?;
                 if subscribed {
                     self.accept_head(head).await?;
@@ -257,8 +304,8 @@ impl Follower {
         }
     }
 
-    async fn accept_head(&self, head: Head) -> Result<(), String> {
-        if head.block_number <= self.shared.world.read().confirmed_block {
+    async fn accept_head(&self, head: ChainHead) -> Result<(), String> {
+        if head.block_number <= self.world.lock().confirmed_block {
             return Ok(());
         }
         self.reconcile(head).await

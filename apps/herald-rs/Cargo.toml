@@ -19,6 +19,8 @@ starknet-crypto = "0.8"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "net", "time", "sync"] }
 tokio-postgres = "0.7"
 tokio-tungstenite = "0.26"
+imbl = "7"
+arc-swap = "1"
 
 [profile.release]
 lto = "thin"

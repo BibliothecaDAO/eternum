@@ -1,5 +1,4 @@
 use serde_json::{Value, json};
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use crate::felt::Felt;
@@ -7,9 +6,9 @@ use crate::fold::Row;
 use crate::scope::has_single_tile_position;
 use crate::values::{Fact, felt, field};
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct DirectoryIndex {
-    tiles: HashMap<(u32, Felt), Arc<str>>,
+    tiles: imbl::HashMap<(u32, Felt), Arc<str>>,
     pub revision: u64,
 }
 

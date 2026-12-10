@@ -120,10 +120,12 @@ fn release_rules(
     game: Felt,
 ) -> Result<Vec<Decoded>, String> {
     let entity = row_key(&[game])?;
+    let game_id =
+        u32::try_from(game.low_u64().ok_or("Game id exceeds u32")?).map_err(|e| e.to_string())?;
     let current = |name: &str| {
         registry
             .model(name)
-            .and_then(|model| fold.current(model, &entity))
+            .and_then(|model| fold.current(model, game_id, &entity))
             .map(|row| row.value())
     };
     let Some(overrides) = current("GameOverrides") else {
@@ -156,8 +158,6 @@ fn release_rules(
             _ => None,
         })
         .collect();
-    let game_id =
-        u32::try_from(game.low_u64().ok_or("Game id exceeds u32")?).map_err(|e| e.to_string())?;
     let mut events = Vec::new();
     for (index, model) in registry.models.iter().enumerate() {
         if !model.derived {

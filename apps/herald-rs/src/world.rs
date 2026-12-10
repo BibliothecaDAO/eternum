@@ -2,6 +2,7 @@ use serde_json::{Value, json};
 use std::collections::{BTreeSet, HashSet};
 use std::sync::Arc;
 
+use crate::decode::row_key;
 use crate::felt::Felt;
 use crate::fold::{Fold, Row};
 use crate::schema::{Registry, Scope as ModelScope};
@@ -11,12 +12,14 @@ use crate::values::{Fact, felt, field};
 
 const STREAMING_PRIORITY: [&str; 3] = ["TileOpt", "TileOccupancy", "Structure"];
 
+#[derive(Clone)]
 pub struct Halt {
     pub block: u64,
     pub transaction_hash: String,
     pub error: String,
 }
 
+#[derive(Clone)]
 pub struct World {
     pub fold: Fold,
     pub confirmed_block: u64,
@@ -66,9 +69,9 @@ impl World {
     pub fn game_row_count(&self, registry: &Registry, model: &str, game: u32) -> usize {
         match registry.model(model) {
             Some(index) if registry.models[index].scope == ModelScope::Game => {
-                self.fold.game_rows(index, game).count()
+                self.fold.game_row_count(index, game)
             }
-            Some(index) => self.fold.tables[index].rows.len(),
+            Some(index) => self.fold.model_row_count(index),
             None => 0,
         }
     }
@@ -252,23 +255,20 @@ impl World {
         let structure = registry
             .model("Structure")
             .ok_or("Structure is absent from the schema")?;
+        let owned = [scope::lookup::structures_of(&Value::String(owner.hex()))?];
         let structures = self
             .fold
-            .game_rows(structure, game)
-            .map(|row| row.value())
-            .filter(|fact| felt(field(fact, "owner")) == Some(owner))
-            .filter_map(|fact| felt(field(&fact, "entity_id")))
+            .scope_rows(structure, game, &owned)
+            .into_iter()
+            .filter_map(|row| felt(field(&row.value(), "entity_id")))
             .collect();
         Ok((owner, structures))
     }
 
     pub fn expedition_site(&self, registry: &Registry, game: u32, entity: &str) -> Option<String> {
         let model = registry.model("ExpeditionSite")?;
-        let entity = Felt::parse(entity)?;
-        self.fold
-            .game_rows(model, game)
-            .find(|row| felt(field(&row.value(), "entity_id")) == Some(entity))
-            .map(|row| row.json.to_string())
+        let key = row_key(&[Felt::from_u64(game as u64), Felt::parse(entity)?]).ok()?;
+        self.fold.current(model, game, &key).map(|row| row.json.to_string())
     }
 
     pub fn gift_seals(&self, registry: &Registry, game: u32, buyer: Option<Felt>) -> Value {
@@ -277,9 +277,8 @@ impl World {
             .expect("GiftSealPurchase in schema");
         let mut purchases: Vec<(Felt, Value)> = self
             .fold
-            .model_rows(model)
+            .game_rows(model, game)
             .map(|row| row.value())
-            .filter(|fact| felt(field(fact, "game_id")) == Some(Felt::from_u64(game as u64)))
             .filter(|fact| buyer.is_none_or(|buyer| felt(field(fact, "buyer")) == Some(buyer)))
             .map(|fact| {
                 let id = felt(field(&fact, "id")).unwrap_or_default();

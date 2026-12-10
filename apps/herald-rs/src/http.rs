@@ -9,7 +9,6 @@ use std::sync::Arc;
 use crate::directory::directory_for_player;
 use crate::felt::Felt;
 use crate::live::Shared;
-use crate::roster::build_aspect_roster;
 use crate::tables::TABLES;
 use crate::world::Refusal;
 
@@ -212,7 +211,8 @@ fn route_answer(shared: &Shared, route: Route, query: &HashMap<String, String>) 
         },
         Route::Health => health(shared),
         Route::Site(game, site) => {
-            let world = shared.world.read();
+            let head = shared.head();
+    let world = &head.world;
             match game_number(&game)
                 .and_then(|game| world.expedition_site(&shared.registry, game, &site))
             {
@@ -221,7 +221,8 @@ fn route_answer(shared: &Shared, route: Route, query: &HashMap<String, String>) 
             }
         }
         Route::Leaderboard(game) => {
-            let world = shared.world.read();
+            let head = shared.head();
+    let world = &head.world;
             let season_one = game_number(&game)
                 .is_some_and(|game| world.game_row_count(&shared.registry, "RaceRules", game) > 0);
             if season_one {
@@ -243,9 +244,9 @@ fn directory(shared: &Shared, query: &HashMap<String, String>) -> Response {
     let Ok(player) = positive_address(query.get("player")) else {
         return error(400, "Herald directory player must be a positive address");
     };
-    let world = shared.world.read();
-    let input = shared.directory_input(&world);
-    let read = shared.directory.lock().read(&input).and_then(|directory| match player {
+    let head = shared.head();
+    let input = head.directory_input(shared);
+    let read = head.directory.directory(&input).and_then(|directory| match player {
         Some(player) => directory_for_player(&input, &directory, player),
         None => Ok((*directory).clone()),
     });
@@ -264,8 +265,8 @@ fn directory(shared: &Shared, query: &HashMap<String, String>) -> Response {
 const DIRECTORY_CHANGED: &[u8] = b"data: changed\n\n";
 
 fn directory_revision(shared: &Shared) -> Result<String, String> {
-    let world = shared.world.read();
-    shared.directory_input(&world).revision()
+    let head = shared.head();
+    head.directory.revision(&head.directory_input(shared))
 }
 
 fn directory_updates(shared: Arc<Shared>) -> Response {
@@ -297,7 +298,8 @@ fn directory_updates(shared: Arc<Shared>) -> Response {
 }
 
 fn health(shared: &Shared) -> Response {
-    let world = shared.world.read();
+    let head = shared.head();
+    let world = &head.world;
     let mut answer = serde_json::Map::new();
     if let Some(halt) = &world.halted {
         answer.insert("ingestion_failure".into(), json!({ "block": halt.block, "transactionHash": halt.transaction_hash, "error": halt.error }));
@@ -332,11 +334,14 @@ fn roster(shared: &Shared, game: &str, aspect: &str, query: &HashMap<String, Str
     let Some(game) = game_number(game) else {
         return error(404, "no_aspect_race");
     };
-    let world = shared.world.read();
-    let members = match build_aspect_roster(&world.fold, &shared.registry, game, aspect) {
-        Ok(Some(members)) => members,
-        Ok(None) => return error(404, "no_aspect_race"),
+    let head = shared.head();
+    let world = &head.world;
+    let roster = match head.roster(&shared.registry, game, aspect) {
+        Ok(roster) => roster,
         Err(message) => return error(503, message),
+    };
+    let Some(members) = roster.as_ref() else {
+        return error(404, "no_aspect_race");
     };
     let start = (offset as usize).min(members.len());
     let end = start.saturating_add(limit as usize).min(members.len());
@@ -355,7 +360,8 @@ fn gift_seals(shared: &Shared, game: &str, query: &HashMap<String, String>) -> R
     let Ok(buyer) = positive_address(query.get("buyer")) else {
         return error(400, "invalid_buyer");
     };
-    let world = shared.world.read();
+    let head = shared.head();
+    let world = &head.world;
     let Some(game) = game_number(game) else {
         return error(400, "invalid_game");
     };
@@ -386,7 +392,8 @@ fn snapshot(shared: &Shared, game: &str, query: &HashMap<String, String>) -> Res
     let Some(game) = game_number(game) else {
         return error(400, "invalid_game");
     };
-    let world = shared.world.read();
+    let head = shared.head();
+    let world = &head.world;
     match world.snapshot(&shared.registry, game, &models, actor, owner) {
         Ok(text) => body(200, text, None),
         Err(refused) => refusal(refused),
