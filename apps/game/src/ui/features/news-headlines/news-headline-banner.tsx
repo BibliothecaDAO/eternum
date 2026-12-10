@@ -51,7 +51,7 @@ export function NewsHeadlineBanner({ headline }: { headline: Headline | null }) 
   );
 }
 
-const HeadlineCard = ({ headline }: { headline: Headline }) => {
+export const HeadlineCard = ({ headline }: { headline: Headline }) => {
   const look = cardLook(headline);
   return (
     <HudBanner

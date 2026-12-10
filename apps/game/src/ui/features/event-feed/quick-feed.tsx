@@ -123,19 +123,23 @@ export const FeedToasts = () => {
 
 export const NoticeCard = () => {
   const notice = useLiveNotices()[0];
-  if (!notice) return null;
-  return (
-    <HudBanner
-      key={notice.id}
-      tone={NOTICE_TONES[notice.kind]}
-      icon={noticeIcon(notice.kind)}
-      eyebrow={sharedWords.alerts.cards.notice[NOTICE_KICKERS[notice.kind]]}
-      title={notice.title}
-      line={notice.description}
-      ceremony={{ lastsMs: notice.ttlMs }}
-    />
-  );
+  return notice ? <NoticeCardView key={notice.id} notice={notice} /> : null;
 };
+
+export const NoticeCardView = ({
+  notice,
+}: {
+  notice: { kind: NoticeKind; title: string; description?: string; ttlMs: number };
+}) => (
+  <HudBanner
+    tone={NOTICE_TONES[notice.kind]}
+    icon={noticeIcon(notice.kind)}
+    eyebrow={sharedWords.alerts.cards.notice[NOTICE_KICKERS[notice.kind]]}
+    title={notice.title}
+    line={notice.description}
+    ceremony={{ lastsMs: notice.ttlMs }}
+  />
+);
 
 const NOTICE_KICKERS = {
   info: "news",

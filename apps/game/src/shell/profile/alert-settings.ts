@@ -12,13 +12,13 @@ import { sharedWords } from "@bibliothecadao/types";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { useThisDevice } from "./this-device";
 
-export interface AlertRow {
+interface AlertRow {
   kind: NotificationKind;
   label: string;
   on: boolean;
 }
 
-export interface AlertGroup {
+interface AlertGroup {
   group: NotificationGroup;
   label: string;
   rows: AlertRow[];
@@ -35,7 +35,7 @@ export const alertGroups = (choices: NotificationChoices): AlertGroup[] =>
     }))
     .filter((group) => group.rows.length > 0);
 
-export const wantsAnyAlert = (choices: NotificationChoices): boolean =>
+const wantsAnyAlert = (choices: NotificationChoices): boolean =>
   listedKinds().some((kind) => pushesKind(choices, kind));
 
 export const useAlertSettings = () => {
@@ -50,7 +50,7 @@ export const useAlertSettings = () => {
     toggle: (kind: NotificationKind) => void preferences.save({ ...choices, [kind]: !pushesKind(choices, kind) }),
     device,
     preferences,
-    remind: preferences.saved !== null && device.state === "off" && wantsAnyAlert(choices),
+    remind: owner !== null && preferences.saved !== null && device.state === "off" && wantsAnyAlert(choices),
   };
 };
 

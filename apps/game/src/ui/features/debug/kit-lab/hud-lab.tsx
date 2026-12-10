@@ -608,6 +608,8 @@ const STATES = {
     alertsPopup: "remind",
     alertsReason: "attack",
   },
+  "alerts-reminder": { clock: CLOCK, stores: STORES, armies: ARMIES, remind: true },
+  "alerts-reminder-menu": { clock: CLOCK, stores: STORES, armies: ARMIES, remind: true, menu: true },
   "whats-new": { clock: CLOCK, stores: STORES, armies: ARMIES, whatsNew: true },
   "gift-one": { clock: CLOCK, stores: STORES, armies: ARMIES, gifts: "one" },
   "gift-grouped": { clock: CLOCK, stores: STORES, armies: ARMIES, gifts: "grouped" },
@@ -895,6 +897,7 @@ type LabState = {
   /** The alerts popup as this device or an iPhone's browser sees it. */
   alertsPopup?: AlertsPopupAsk["kind"];
   alertsReason?: "calm" | "attack";
+  remind?: boolean;
   whatsNew?: boolean;
   invitePopup?: boolean;
   bunkerAsk?: boolean;
@@ -975,7 +978,7 @@ export const HudLab = () => {
   const chatPane = useRef<HTMLElement>(null);
   const chat = lab.chat && <ChatPage rooms={[GLOBAL_ROOM]} signedIn onSignIn={noop} pane={chatPane} onClose={noop} />;
   const places = labPlaces(lab);
-  const phoneMenu = usePhoneMenuProps(places);
+  const phoneMenu = usePhoneMenuProps({ ...places, remind: lab.remind });
   if (lab.merge)
     return (
       <div data-lab="frontier-merge" className="ui min-h-screen bg-hud-surface flex items-center justify-center p-3">
@@ -1031,6 +1034,7 @@ export const HudLab = () => {
               guide={HOW_TO_PLAY_BY_MODE.frontier}
               onExit={noop}
               onClose={noop}
+              remind={lab.remind}
             />
           ) : lab.season ? (
             // A realm's detail stands in the list's place, as FrontierSeason shows it.
@@ -1478,7 +1482,14 @@ const LabBands = ({
               </>
             }
             places={
-              !lab.visiting && <FrontierPlaces surface={labSurface(lab)} onSurface={noop} research={!lab.offline} />
+              !lab.visiting && (
+                <FrontierPlaces
+                  surface={labSurface(lab)}
+                  onSurface={noop}
+                  research={!lab.offline}
+                  remind={lab.remind}
+                />
+              )
             }
           >
             {slots.children}

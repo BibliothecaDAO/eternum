@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 
-import { useAlertsReminder } from "@/shell/profile/alerts-ask";
 import { words } from "@/ui/design-system/kit/words";
 
 import { feedInBar, feedPlaceDot, useHudNavForm, useHudPlaces, type HudNavForm } from "./hud-places";
@@ -51,8 +50,9 @@ export const phoneMenuProps = ({
   };
 };
 
-export const usePhoneMenuProps = (state: Pick<PlacesState, "surface" | "onSurface" | "feedUnread">) =>
-  phoneMenuProps({ ...state, form: useHudNavForm(), remind: useAlertsReminder() });
+export const usePhoneMenuProps = (
+  state: Pick<PlacesState, "surface" | "onSurface" | "feedUnread"> & { remind?: boolean },
+) => phoneMenuProps({ ...state, form: useHudNavForm() });
 
 const usePlaces = ({ surface, researchReady, feedUnread, chatUnread }: PlacesState) =>
   useHudPlaces({

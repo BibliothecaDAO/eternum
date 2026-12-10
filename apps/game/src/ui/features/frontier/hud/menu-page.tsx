@@ -3,7 +3,6 @@ import "./phone-hud.css";
 import { Icon as SemanticIcon, type IconMeaning } from "@/ui/design-system/icon";
 import { HudPage } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
-import { useAlertsReminder } from "@/shell/profile/alerts-ask";
 import { GuideTile } from "@/ui/modules/leave-game-links";
 import { formatAmount } from "@bibliothecadao/types";
 
@@ -20,6 +19,7 @@ export const MenuPage = ({
   guide,
   onExit,
   onClose,
+  remind = false,
 }: {
   onFeed: () => void;
   onShop?: () => void;
@@ -29,9 +29,9 @@ export const MenuPage = ({
   guide: string;
   onExit: () => void;
   onClose: () => void;
+  remind?: boolean;
 }) => {
   const showFeed = !feedInBar(useHudNavForm());
-  const remind = useAlertsReminder();
   return (
     <HudPage label={words.menu} icon="menu" onClose={onClose}>
       <nav className="menu-tiles">

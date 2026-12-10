@@ -1,11 +1,9 @@
 import { type ReactNode, useContext } from "react";
 
-import { TriumphBanner } from "@/ui/features/frontier/aspect/triumph-announcements";
 import { QUEST_DOCK_CASES } from "@/ui/features/frontier/day/quest-dock-fixtures";
 import { QuestDockView } from "@/ui/features/frontier/day/quest-dock-view";
 import { OPENING_RULES } from "@/ui/features/frontier/opening/opening-fixtures";
 import { AspectEmissaryDock } from "@/ui/features/frontier/tutorial/aspect-emissary-dock";
-import { words } from "@/ui/design-system/kit/words";
 
 import { DeviceContext, Element } from "./sheet-element";
 
@@ -17,21 +15,12 @@ const LESSONS = [
   ["Last lesson done", "explore", "completed"],
 ] as const;
 
-const TRIUMPH = {
-  aspectId: 2,
-  stage: 2,
-  name: words.aspectPage.triumph[2],
-  rule: words.dayBanner.triumphRule[2](150),
-  dayIndex: 4,
-  timeLeft: "5h",
-} as const;
-
 export const QuestPanelSection = () => {
   const layout = useContext(DeviceContext) === "phone" ? "phone" : "desktop";
   return (
     <Element
       name="Quest panel"
-      rule="One panel for the day's quest, a bane, a lesson and a Triumph: the state colours the whole card (a bane red, orange, green, then yellow) and the picture fills its left side; a quest reads its objective with its count beside it, a thin bar under them, then its rewards with Claim at the row's end, where a check mark replaces it once claimed, so one quest keeps its height in every state; rewards read in full (8,000) unless the row does not fit, then short (8K)."
+      rule="One panel for the day's quest, a bane and a lesson: the state colours the whole card (a bane red, orange, green, then yellow) and the picture fills its left side; a quest reads its objective with its count beside it, a thin bar under them, then its rewards with Claim at the row's end, where a check mark replaces it once claimed, so one quest keeps its height in every state; rewards read in full (8,000) unless the row does not fit, then short (8K)."
       sheet={
         <div className="flex flex-col gap-4">
           {Object.entries(QUEST_DOCK_CASES).map(([state, props]) => (
@@ -51,12 +40,6 @@ export const QuestPanelSection = () => {
               />
             </State>
           ))}
-          <State label="Triumph active">
-            <TriumphBanner phase="active" entry={TRIUMPH} />
-          </State>
-          <State label="Triumph reached">
-            <TriumphBanner phase="scheduled" entry={TRIUMPH} />
-          </State>
         </div>
       }
     />

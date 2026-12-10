@@ -1,6 +1,5 @@
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words, rankedText } from "@/ui/design-system/kit/words";
-import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { GameProvider } from "@/hooks/context/game-context";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
 import { useDocumentClass } from "@/hooks/use-document-class";
@@ -16,7 +15,6 @@ import { Tooltip } from "@/ui/design-system/molecules/tooltip";
 import {
   HudActions,
   HudBubble,
-  HudBanner,
   HudButton,
   HudCheck,
   HudCard,
@@ -61,6 +59,12 @@ import { LoadingAnimation } from "@/ui/design-system/molecules/loading-animation
 import { playerReadings } from "@/ui/features/world/containers/top-header/identity-chip";
 import { HUD_DERIVED, HUD_MODES, HUD_SHEET, HUD_TYPE, type HudMode } from "@/tokens";
 import { FeedRowLine } from "@/ui/features/event-feed/feed-row-line";
+import { NoticeCardView } from "@/ui/features/event-feed/quick-feed";
+import { TriumphBanner } from "@/ui/features/frontier/aspect/triumph-announcements";
+import { DEEP_SITE_FACES } from "@/ui/features/frontier/deep/deep-site-faces";
+import { buildDeepAttackHeadline, buildDeepCaptureHeadline } from "@/ui/features/news-headlines/capture-headline";
+import { HeadlineCard } from "@/ui/features/news-headlines/news-headline-banner";
+import { gameStartHeadline } from "@/ui/features/news-headlines/news-headline-bridge";
 import { HoldingsList, useHoldings } from "@/ui/features/world/hud/holdings";
 import { Medallion } from "@/ui/features/world/hud/medallion";
 import { ProductionStatusBadge } from "@/ui/shared";
@@ -78,17 +82,7 @@ import { MapContextSection } from "./map-context-section";
 import { QuestPanelSection } from "./quest-panel-section";
 import { DeviceContext, Element, type Device } from "./sheet-element";
 import type { GameClientSetup, NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import {
-  sharedWords,
-  aspectName,
-  buildingName,
-  BuildingType,
-  catalogAspectId,
-  DEEP_BEASTS,
-  deepSites,
-  ResourcesIds,
-  siteName,
-} from "@bibliothecadao/types";
+import { buildingName, BuildingType, DEEP_BEASTS, deepSites, ResourcesIds, siteName } from "@bibliothecadao/types";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { RELIC_KINDS, relicMeaning, type RelicKind } from "@/ui/design-system/domain-icon-meaning";
 import { relicCompactStat, relicName } from "@/ui/features/frontier/relics/relic-catalog";
@@ -100,6 +94,58 @@ import { staminaShortfall } from "@/ui/design-system/kit/reasons";
 
 const LAB_DEEP_SITE = deepSites.find(({ key }) => key === "altar")!.name;
 const LAB_DEEP_ARCHIVE = deepSites.find(({ key }) => key === "foundation")!.name;
+const LAB_TAKER = 0x111n;
+const labAttack = (target: "own-guard" | "own-guard-fell" | "aspect-site") =>
+  buildDeepAttackHeadline({
+    structureId: 1,
+    site: { name: LAB_DEEP_SITE, icon: DEEP_SITE_FACES.altar.icon, at: null },
+    target,
+    aspect: 2,
+    at: 0,
+  });
+const LAB_HEADLINES = [
+  labAttack("own-guard"),
+  labAttack("aspect-site"),
+  labAttack("own-guard-fell"),
+  buildDeepCaptureHeadline({
+    structureId: 2,
+    site: { name: LAB_DEEP_SITE, icon: DEEP_SITE_FACES.altar.icon, beast: DEEP_BEASTS.altar.name, at: null },
+    newOwner: LAB_TAKER,
+    takerAspect: 2,
+    holderAspect: undefined,
+    viewerAspects: new Set([2]),
+    at: 0,
+  }),
+  buildDeepCaptureHeadline({
+    structureId: 3,
+    site: {
+      name: LAB_DEEP_ARCHIVE,
+      icon: DEEP_SITE_FACES.foundation.icon,
+      beast: DEEP_BEASTS.foundation.name,
+      at: null,
+    },
+    newOwner: LAB_TAKER,
+    takerAspect: 3,
+    holderAspect: 2,
+    viewerAspects: new Set([2]),
+    at: 0,
+  }),
+  gameStartHeadline(0),
+];
+const LAB_TRIUMPH = {
+  aspectId: 2,
+  stage: 2,
+  name: words.aspectPage.triumph[2],
+  rule: words.dayBanner.triumphRule[2](150),
+  dayIndex: 4,
+  timeLeft: "5h",
+} as const;
+const LAB_NOTICES = [
+  { kind: "error", title: staminaShortfall(10, 30, 24), ttlMs: 6_000 },
+  { kind: "success", title: "Transfer sent", description: "Arrives in 4m", ttlMs: 6_000 },
+  { kind: "warning", title: "Wheat storage full", ttlMs: 6_000 },
+  { kind: "info", title: "Day 2 opens in 1h", ttlMs: 6_000 },
+] as const;
 
 const MapContextWorld = lazy(() =>
   import("@/lab/sheet-map/view").then((module) => ({ default: module.MapContextWorld })),
@@ -1360,30 +1406,14 @@ const EventsSection = ({ store }: { store: NativeFactStore }) => (
           <HudNotice tone="bad" line={staminaShortfall(10, 30, 24)} />
           <HudNotice tone="bad" line={failureLine("notifications")} retry={() => undefined} />
         </div>
-        <div className="mt-4 flex flex-col gap-2">
-          <HudBanner
-            tone="bad"
-            icon="realm"
-            eyebrow="War Report"
-            title="Xeswet has fallen"
-            line="Moonhand took it from Kestrel."
-          />
-          <HudBanner tone="warn" icon="hourglass" eyebrow="Timer Warning" title="Five minutes left" />
-          <HudBanner
-            icon="flame"
-            eyebrow={words.deepCapture.eyebrow(aspectName(2))}
-            title={words.deepCapture.taken(LAB_DEEP_SITE)}
-            line={`Kael${words.deepCapture.sentence(sharedWords.deepCaptureLines.slew(aspectName(2), DEEP_BEASTS.altar.name, LAB_DEEP_SITE))}`}
-            ceremony={{ lastsMs: 8_000, pip: <AspectMark aspect={catalogAspectId(2)} size={18} decorative /> }}
-          />
-          <HudBanner
-            tone="bad"
-            icon="hyperstructure"
-            eyebrow={words.deepCapture.siteLost}
-            title={words.deepCapture.lost(LAB_DEEP_ARCHIVE)}
-            line={`Vex${words.deepCapture.sentence(sharedWords.deepCaptureLines.seized(aspectName(3), LAB_DEEP_ARCHIVE, aspectName(2)))}`}
-            ceremony={{ lastsMs: 8_000, pip: <AspectMark aspect={catalogAspectId(3)} size={18} decorative /> }}
-          />
+        <div className="mt-4 flex flex-col gap-2" data-announcement-cards>
+          {LAB_HEADLINES.map((headline) => (
+            <HeadlineCard key={headline.id} headline={headline} />
+          ))}
+          <TriumphBanner phase="active" entry={LAB_TRIUMPH} />
+          {LAB_NOTICES.map((notice) => (
+            <NoticeCardView key={notice.kind} notice={notice} />
+          ))}
         </div>
       </div>
     }

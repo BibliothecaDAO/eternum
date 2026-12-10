@@ -190,14 +190,6 @@ export const acceptGameSyncStoryEvent = (
 
 export const resetGameSyncStoryEvents = (): void => useStoryEventsStore.getState().reset();
 
-export const useStreamedStoryEvents = (story: string): StreamStoryEvent[] => {
-  const ofStory = useCallback(
-    (streamed: StreamStoryEvent[]) => streamed.filter((event) => event.story === story),
-    [story],
-  );
-  return useStoryEventsStore(useKeptSelector(streamedOf, ofStory, sameStories));
-};
-
 const streamedOf = (state: StoryEventsState) => state.streamed;
 
 /**

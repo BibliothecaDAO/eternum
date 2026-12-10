@@ -401,7 +401,7 @@ it("keeps a refused order in sight on a desktop, over the feed and over a panel 
   const { useEventFeedStore } = await import("@/ui/features/event-feed/event-feed-store");
   viewport.set(1920);
   await renderHud();
-  const notices = () => host.querySelector('[aria-label="Notices"]');
+  const notices = () => host.querySelector('[data-announcements] [role="status"]');
   try {
     await act(async () => toast.error(wordTable.attackRefusal["insufficient-stamina"]));
     expect(notices()?.closest("[data-frontier-rail]")).toBeNull();
@@ -442,7 +442,7 @@ it.each([390, 1920])("shows one notice at a time at %ipx, the newest, the older 
   const { useEventFeedStore } = await import("@/ui/features/event-feed/event-feed-store");
   viewport.set(width);
   await renderHud();
-  const notices = () => host.querySelector('[aria-label="Notices"]')?.textContent;
+  const notices = () => host.querySelector('[data-announcements] [role="status"]')?.getAttribute("aria-label");
   const [older, newer] = Object.values(wordTable.attackRefusal);
   try {
     await act(async () => toast.error(older));

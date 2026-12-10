@@ -5,7 +5,6 @@ import { HUD_COLUMN_MARK } from "@/three/utils/labels/hud-clearance";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { SheetDock } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
-import { useAlertsReminder } from "@/shell/profile/alerts-ask";
 import { useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
 import { FollowingArmyPill } from "@/ui/features/world/containers/top-header/following-army-pill";
 import { HudFoot } from "@/ui/features/world/hud/desktop-hud";
@@ -137,7 +136,9 @@ export const FrontierPlaces = ({
   shop = false,
   glory,
   lead,
+  remind = false,
 }: {
+  remind?: boolean;
   surface: HudSurface | null;
   onSurface: (surface: HudSurface | null) => void;
   research?: boolean;
@@ -149,7 +150,6 @@ export const FrontierPlaces = ({
   const places = new Map<HudSurface, PlaceTab>(
     useHudPlaces({ researchReady: research, feedUnread: unread, chatUnread: 0 }).map((place) => [place.key, place]),
   );
-  const remind = useAlertsReminder();
   places.set("settings", remind ? { ...SETTINGS_PLACE, dot: words.alertSettings.reminder } : SETTINGS_PLACE);
   if (shop) places.set("shop", SHOP_PLACE);
   const tabs = DESKTOP_PLACE_ORDER.flatMap((key) => places.get(key) ?? []);
