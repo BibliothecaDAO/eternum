@@ -26,6 +26,8 @@
         "deploy/athanor/scripts/warm-native-classes.ts",
         "deploy/athanor/scripts/read-rpc.ts",
         "docs/taskmarket/*/check.mjs",
+        "apps/herald-rs/compare/compare.ts",
+        "apps/herald-rs/compare/record.ts",
         "scripts/ci/run.ts"
       ],
       "paths": {

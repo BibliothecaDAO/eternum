@@ -1,0 +1,110 @@
+import { readFileSync } from "node:fs";
+
+interface RecordedEvent {
+  block_number: number;
+  transaction_hash: string;
+  transaction_index: number;
+  event_index: number;
+  from_address: string;
+  keys: string[];
+  data: string[];
+}
+
+interface RecordedBlock {
+  header: { block_number: number; block_hash: string; transactions: string[]; [field: string]: unknown };
+  events: RecordedEvent[];
+}
+
+type BlockId = { block_number: number } | { block_hash: string } | "latest" | "pre_confirmed";
+
+interface FakeMadara {
+  url: string;
+  head(): number;
+  setHead(block: number): void;
+  requests(): Record<string, number>;
+  stop(): void;
+}
+
+export function readRecording(paths: string[]): Map<number, RecordedBlock> {
+  const blocks = new Map<number, RecordedBlock>();
+  for (const path of paths)
+    for (const line of readFileSync(path, "utf8").split("\n")) {
+      if (!line) continue;
+      const block = JSON.parse(line) as RecordedBlock;
+      blocks.set(block.header.block_number, block);
+    }
+  return blocks;
+}
+
+export function startFakeMadara(input: {
+  blocks: Map<number, RecordedBlock>;
+  chainId: string;
+  head: number;
+}): FakeMadara {
+  let head = input.head;
+  const counts: Record<string, number> = {};
+  const byHash = new Map([...input.blocks.values()].map((block) => [block.header.block_hash, block]));
+  const block = (id: BlockId): RecordedBlock => {
+    const found =
+      id === "latest" || id === "pre_confirmed"
+        ? input.blocks.get(head)
+        : "block_number" in id
+          ? id.block_number <= head
+            ? input.blocks.get(id.block_number)
+            : undefined
+          : byHash.get(id.block_hash);
+    if (!found || found.header.block_number > head) throw { code: 24, message: "Block not found" };
+    return found;
+  };
+  const methods: Record<string, (params: any[]) => unknown> = {
+    starknet_chainId: () => input.chainId,
+    starknet_specVersion: () => "0.10.2",
+    starknet_blockNumber: () => head,
+    starknet_getBlockWithTxHashes: ([id]) => block(id).header,
+    starknet_getEvents: ([filter]) => {
+      const from = block(filter.from_block).header.block_number;
+      const to = block(filter.to_block).header.block_number;
+      const address = BigInt(filter.address);
+      const events: RecordedEvent[] = [];
+      for (let number = from; number <= to; number++)
+        for (const event of input.blocks.get(number)?.events ?? [])
+          if (BigInt(event.from_address) === address) events.push(event);
+      const offset = Number(filter.continuation_token ?? 0);
+      const page = events.slice(offset, offset + filter.chunk_size);
+      const next = offset + page.length;
+      return next < events.length ? { events: page, continuation_token: String(next) } : { events: page };
+    },
+    starknet_getTransactionByHash: ([hash]) => ({
+      type: "INVOKE",
+      transaction_hash: hash,
+      version: "0x3",
+      calldata: [],
+    }),
+  };
+  const server = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    async fetch(request) {
+      if (request.method !== "POST") return new Response("not found", { status: 404 });
+      const body = (await request.json()) as { id: unknown; method: string; params: any[] };
+      counts[body.method] = (counts[body.method] ?? 0) + 1;
+      const method = methods[body.method];
+      if (!method)
+        return Response.json({ jsonrpc: "2.0", id: body.id, error: { code: -32601, message: "Method not found" } });
+      try {
+        return Response.json({ jsonrpc: "2.0", id: body.id, result: method(body.params) });
+      } catch (error) {
+        return Response.json({ jsonrpc: "2.0", id: body.id, error });
+      }
+    },
+  });
+  return {
+    url: `http://127.0.0.1:${server.port}/`,
+    head: () => head,
+    setHead: (block) => {
+      head = block;
+    },
+    requests: () => ({ ...counts }),
+    stop: () => server.stop(true),
+  };
+}
