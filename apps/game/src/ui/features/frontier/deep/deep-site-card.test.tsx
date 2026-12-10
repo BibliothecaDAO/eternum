@@ -339,7 +339,7 @@ describe("the Deep site's live native binding", () => {
       hud.render();
       expect(hud.host.querySelector("[data-deep-holder]")?.getAttribute("data-side")).toBe("own");
       expect(hud.host.querySelectorAll("[data-guard-slot]")).toHaveLength(0);
-      expect(hud.host.querySelectorAll('[data-empty="add"]')).toHaveLength(nativeRuleConstants.DEEP_GUARD_SLOTS);
+      expect(hud.host.querySelectorAll('[data-empty="add"]')).toHaveLength(1);
       expect(hud.host.querySelector("[data-deep-undefended]")?.textContent).toBe(words.deep.undefendedLine);
       expect(hud.button(words.deep.addGuard)).toBeDefined();
       act(() => useUIStore.getState().selectOnMap(null));
@@ -413,6 +413,47 @@ describe("the Deep site's live native binding", () => {
           count: 50 * RESOURCE_PRECISION,
         }),
       );
+    } finally {
+      hud.unmount();
+    }
+  });
+
+  it("offers a newcomer the first empty tile in fight order, past a hole a fallen guard left, and moves no guard when one enters", () => {
+    const hud = draw();
+    try {
+      const site = () =>
+        deepSitesInLab(hud.store, hud.scenario.startsAt, 1).find((candidate) => candidate.kind === HELD)!;
+      const ally = site().garrisons[0]!;
+      const guard = hud.store.require("Guard", { game_id: 1, structure_id: site().id, slot: ally.slot });
+      const seat = (slot: number, key: string) => [
+        {
+          model: "GarrisonSlot" as const,
+          key: `${key}a`,
+          value: { game_id: 1, structure_id: site().id, slot, home: ally.home },
+        },
+        { model: "Guard" as const, key: `${key}b`, value: { ...guard, slot } },
+      ];
+      const row = () =>
+        [...hud.host.querySelectorAll("[data-deep-guards] [data-guard-slot], [data-deep-guards] [data-empty]")].map(
+          (tile) => tile.getAttribute("data-guard-slot") ?? tile.getAttribute("data-empty"),
+        );
+      const first = () => hud.host.querySelector("[data-first]")?.getAttribute("data-guard-slot");
+      act(() =>
+        hud.store.applyFacts([
+          {
+            model: "GarrisonSlot",
+            key: hud.store.wireKeyOf("GarrisonSlot", { game_id: 1, structure_id: site().id, slot: ally.slot })!,
+            value: null,
+          },
+          ...seat(0, "0xd0"),
+          ...seat(2, "0xd2"),
+        ]),
+      );
+      hud.render();
+      expect([row(), first()]).toEqual([["add", "2", "empty", "0"], "2"]);
+      act(() => hud.store.applyFacts(seat(3, "0xd3")));
+      hud.render();
+      expect([row(), first()]).toEqual([["3", "2", "add", "0"], "3"]);
     } finally {
       hud.unmount();
     }

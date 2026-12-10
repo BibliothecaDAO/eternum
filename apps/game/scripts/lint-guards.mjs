@@ -47,6 +47,7 @@ import { importBoundaryGuardConfigs } from "./import-boundary-guards.mjs";
 import { INLINE_PHRASE_RULE, inlinePhraseGuardConfigs } from "./inline-phrase-guards.mjs";
 import { SHORT_WORD_COPY_RULE, wordCopyGuardConfigs } from "./word-copy-guards.mjs";
 import { TEST_DOUBLE_FILES, TEST_DOUBLE_RULE, testDoubleGuardConfigs } from "./test-double-guards.mjs";
+import { MODULE_RESET_RULE, moduleResetGuardConfigs } from "./module-reset-guards.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const SOURCES = ["apps/game/src/**/*.{ts,tsx}", "packages/*/src/**/*.{ts,tsx}"];
@@ -423,6 +424,7 @@ const eslint = new ESLint({
     ...vacuousCheckGuardConfigs,
     ...importBoundaryGuardConfigs,
     ...testDoubleGuardConfigs,
+    ...moduleResetGuardConfigs,
     {
       files: ["apps/game/src/**/*.{ts,tsx}"],
       ignores: ["**/*.test.{ts,tsx}", "apps/game/src/ui/design-system/kit/sheet-closes.tsx"],
@@ -455,6 +457,7 @@ const BASELINES = [
   { rule: UNSWEPT_NOISE_RULE, file: "unswept-noise-baseline.json", flag: "--write-unswept-noise-baseline" },
   { rule: POINT_LIGHT_RULE, file: "point-lights-baseline.json", flag: "--write-point-lights-baseline" },
   { rule: TEST_DOUBLE_RULE, file: "test-doubles-baseline.json", flag: "--write-test-doubles-baseline" },
+  { rule: MODULE_RESET_RULE, file: "module-resets-baseline.json", flag: "--write-module-resets-baseline" },
 ];
 const isBaselined = ({ message }) => BASELINES.some(({ rule }) => rule === message.ruleId);
 

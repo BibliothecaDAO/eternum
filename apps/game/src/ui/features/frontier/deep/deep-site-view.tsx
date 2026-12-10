@@ -192,12 +192,12 @@ export const DeepSiteView = ({
   const [picking, setPicking] = useState<Picking | null>(null);
   const [guarding, setGuarding] = useState(false);
   const orders = typeof order === "object" && order.kind === "guard" ? order : undefined;
-  const pick = (want: Picking["kind"], targetSlot?: number) => {
+  const pick = (want: Picking["kind"]) => {
     const chosen =
       want === "withdraw" ? (orders?.withdraw ? "withdraw" : "guard") : orders?.guard ? "guard" : "withdraw";
     const available = chosen === "withdraw" ? orders?.withdraw : orders?.guard;
     if (!available || !orders) return;
-    setPicking({ kind: chosen, slot: targetSlot ?? available.slot, troops: orders.troops, transfer: available });
+    setPicking({ kind: chosen, slot: available.slot, troops: orders.troops, transfer: available });
   };
   const paused = order === "syncing" || order === "settling";
   const activeTransfer =
@@ -364,7 +364,7 @@ const GuardRow = ({
   rates: DeepRates | null;
   figures: TroopFigures | undefined;
   orders: Extract<DeepOrder, { kind: "guard" }> | undefined;
-  onPick: ((want: Picking["kind"], targetSlot?: number) => void) | undefined;
+  onPick: ((want: Picking["kind"]) => void) | undefined;
 }) => {
   const held = guard.kind === "taken" ? inFightOrder(guard.slots) : [];
   const filled = guard.kind === "beast" ? 1 : held.length;
@@ -374,11 +374,8 @@ const GuardRow = ({
       : guard.kind === "taken" && guard.side === "rival"
         ? words.deep.slotOrder.seize
         : words.deep.slotOrder.cue;
-  const occupied = new Set(held.map((slot) => slot.slot));
-  const emptySlots =
-    guard.kind === "taken"
-      ? FIGHT_SLOTS.filter((slot) => !occupied.has(slot))
-      : Array.from({ length: SLOTS - filled }, (_, index) => index);
+  const heldBySlot = new Map(held.map((slot) => [slot.slot, slot]));
+  const tileSlots = guard.kind === "taken" ? FIGHT_SLOTS : Array.from({ length: SLOTS - filled }, (_, index) => index);
   const hasOwnSlot = held.some((slot) => slot.side === "own");
   const canAdd = Boolean(orders?.guard && onPick && !hasOwnSlot);
   const showUndefended =
@@ -391,28 +388,31 @@ const GuardRow = ({
       </div>
       <div className="deep-guards__row">
         {guard.kind === "beast" && <BeastTile site={site} guard={guard} figures={figures} />}
-        {held.map((slot, index) => {
+        {tileSlots.map((slotNumber) => {
+          const slot = heldBySlot.get(slotNumber);
+          if (!slot) {
+            return (
+              <EmptyTile
+                key={slotNumber}
+                guard={guard}
+                hasOwnSlot={hasOwnSlot}
+                onAdd={canAdd && slotNumber === orders?.guard?.slot ? () => onPick!("guard") : undefined}
+              />
+            );
+          }
           const ownMatch = orders !== undefined && matchesOwnArmy(slot, orders.troops) && Boolean(onPick);
           return (
             <GuardTile
-              key={slot.slot}
+              key={slotNumber}
               slot={slot}
-              first={index === 0}
+              first={slot === held[0]}
               rates={rates}
               figures={figures}
-              onReinforce={ownMatch && orders?.guard ? () => onPick!("guard", slot.slot) : undefined}
-              onWithdraw={ownMatch && orders?.withdraw ? () => onPick!("withdraw", slot.slot) : undefined}
+              onReinforce={ownMatch && orders?.guard ? () => onPick!("guard") : undefined}
+              onWithdraw={ownMatch && orders?.withdraw ? () => onPick!("withdraw") : undefined}
             />
           );
         })}
-        {emptySlots.map((slotNumber) => (
-          <EmptyTile
-            key={slotNumber}
-            guard={guard}
-            hasOwnSlot={hasOwnSlot}
-            onAdd={canAdd ? () => onPick!("guard", slotNumber) : undefined}
-          />
-        ))}
       </div>
       {showUndefended && (
         <p data-deep-undefended className="deep-guards__undefended">
