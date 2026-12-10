@@ -7,6 +7,7 @@ import { normalizeFelt, type ModelRegistry } from "./model-registry";
 import type { CheckpointStore } from "./checkpoint-store";
 import { DiffLatencyMonitor } from "./diff-latency";
 import { ConfirmedHeadPhases } from "./head-phases";
+import { loopWork } from "./loop-stall";
 import { GameStreamHub, type GameStreamSession, type SnapshotOverlayDiff, type StreamSocket } from "./game-stream";
 import { MadaraRpc } from "./madara-rpc";
 import { collapseChanges, OverlayLedger } from "./overlay-ledger";
@@ -314,6 +315,7 @@ export class LiveWorld {
   }
 
   private async publishClock(): Promise<void> {
+    loopWork.mark("clock");
     if (this.hub.streamedGames().length === 0) return;
     const header = await this.input.rpc.getPreconfirmedHeader();
     if (header.timestamp <= this.lastClockTimestamp) return;
@@ -501,6 +503,7 @@ export class LiveWorld {
     if (this.confirmedBlockValue - this.lastCheckpointBlock < this.input.checkpointEveryBlocks) return;
     const confirmedBlock = this.confirmedBlockValue;
     const startedAt = performance.now();
+    loopWork.mark("checkpoint");
     this.lastCheckpointBlock = confirmedBlock;
     this.checkpointInFlight = true;
     this.checkpointWrite = this.input.checkpointStore
@@ -579,6 +582,7 @@ export class LiveWorld {
 
   /** Applies a pre-confirmed receipt to the overlay, recording its arrival-to-publish latency the first time. */
   private publishPreconfirmedReceipt(receipt: RpcReceipt): boolean {
+    loopWork.mark("preconfirmed");
     const arrivedAt = performance.now();
     const firstArrival = !this.overlayReceipts.has(overlayIdentity(receipt));
     if (!this.applyOverlayReceipt(receipt, null, 0)) return false;
