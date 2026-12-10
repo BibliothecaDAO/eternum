@@ -2,6 +2,7 @@ import { getNeighborHexes } from "../../../packages/types/src/constants/hex";
 import { expeditionRealmSite, readExpeditionRules } from "../../../packages/core/src/utils/expeditions";
 import type { RecordedBlock } from "./fake-madara";
 import { canonical, type readFacts } from "./routes";
+import { felt } from "./preconfirmed";
 
 type Herald = "ts" | "rs";
 type Message = Record<string, unknown> & { type: string; seq?: number; epoch?: string };
@@ -30,29 +31,140 @@ const sorted = (messages: string[]) => [...messages].sort();
 
 const ABSENT = "absent";
 
+interface Shown {
+  value: string;
+  by: string;
+  preconfirmed?: boolean;
+  transaction?: string;
+}
+
+const isStepBack = (shown: Shown, earlier: Shown[]) =>
+  earlier.some(
+    (before) =>
+      before.value === shown.value && (shown.transaction === undefined || shown.transaction === before.transaction),
+  );
+
 function flickers(messages: Message[]): string[] {
-  const histories = new Map<string, string[]>();
-  const show = (row: string, value: string) => {
-    const history = histories.get(row) ?? [ABSENT];
-    if (history.at(-1) !== value) history.push(value);
+  const histories = new Map<string, Shown[]>();
+  const show = (row: string, shown: Shown) => {
+    const history = histories.get(row) ?? [{ value: ABSENT, by: "start" }];
+    if (history.at(-1)!.value !== shown.value) history.push(shown);
     histories.set(row, history);
   };
   for (const message of messages) {
     if (message.type === "snapshot")
       for (const row of message.rows as { key: string; value: unknown }[])
-        histories.set(`${message.model}:${row.key}`, [canonical(row.value)]);
+        histories.set(`${message.model}:${row.key}`, [{ value: canonical(row.value), by: "snapshot" }]);
     if (message.type !== "diff") continue;
+    const transaction = typeof message.transaction_hash === "string" ? message.transaction_hash : undefined;
+    const by = `${message.preconfirmed ? "pre-confirmed" : "confirmed"} block ${message.block} tx ${transaction ?? "none"}`;
+    const preconfirmed = message.preconfirmed === true;
     for (const row of message.set as { model: string; key: string; value: unknown }[])
-      show(identity(row), canonical(row.value));
-    for (const row of message.del as { model: string; key: string }[]) show(identity(row), ABSENT);
+      show(identity(row), { value: canonical(row.value), by, preconfirmed, transaction });
+    for (const row of message.del as { model: string; key: string }[])
+      show(identity(row), { value: ABSENT, by, preconfirmed, transaction });
   }
-  return [...histories].flatMap(([row, history]) =>
-    history.some(
-      (value, index) => index >= 3 && value === history[index - 2] && history[index - 1] === history[index - 3],
-    )
-      ? [row]
-      : [],
-  );
+  return [...histories].flatMap(([row, history]) => {
+    const at = history.findIndex(
+      (shown, index) =>
+        index >= 2 &&
+        history[index - 1]!.preconfirmed === true &&
+        isStepBack(shown, history.slice(0, index - 1)) &&
+        history[index + 1]?.value === history[index - 1]!.value,
+    );
+    return at < 0
+      ? []
+      : [
+          `${row} shown by ${history
+            .slice(0, at + 2)
+            .map((shown) => shown.by)
+            .join(", then ")}`,
+        ];
+  });
+}
+
+const FLICKER_CASES: { name: string; values: [number, string | undefined, boolean][]; flickers: boolean }[] = [
+  {
+    name: "a revert between two pre-confirmed facts",
+    values: [
+      [1, "t1", true],
+      [2, "t2", true],
+      [0, undefined, true],
+      [2, "t2", true],
+    ],
+    flickers: true,
+  },
+  {
+    name: "a carried receipt re-sent before the last",
+    values: [
+      [1, "t1", true],
+      [2, "t2", true],
+      [1, "t1", true],
+      [2, "t2", true],
+    ],
+    flickers: true,
+  },
+  {
+    name: "a revert before its confirmation",
+    values: [
+      [1, "t1", true],
+      [0, undefined, true],
+      [1, undefined, false],
+    ],
+    flickers: true,
+  },
+  {
+    name: "a confirmed head before its receipt returns",
+    values: [
+      [1, "t1", true],
+      [0, undefined, false],
+      [1, "t1", true],
+    ],
+    flickers: true,
+  },
+  {
+    name: "three pre-confirmed moves",
+    values: [
+      [1, "t1", true],
+      [0, "t2", true],
+      [1, "t3", true],
+    ],
+    flickers: false,
+  },
+  {
+    name: "three confirmed moves",
+    values: [
+      [1, undefined, false],
+      [0, undefined, false],
+      [1, undefined, false],
+    ],
+    flickers: false,
+  },
+  {
+    name: "a pre-confirmed fact confirmed",
+    values: [
+      [1, "t1", true],
+      [1, undefined, false],
+    ],
+    flickers: false,
+  },
+];
+
+export function misjudgedFlickers(): string[] {
+  const snapshot: Message = { type: "snapshot", model: "M", rows: [{ key: "k", value: 0 }] };
+  return FLICKER_CASES.filter(({ values, flickers: expected }) => {
+    const diffs = values.map(
+      ([value, transaction_hash, preconfirmed]): Message => ({
+        type: "diff",
+        block: 1,
+        preconfirmed,
+        transaction_hash,
+        set: [{ model: "M", key: "k", value }],
+        del: [],
+      }),
+    );
+    return flickers([snapshot, ...diffs]).length > 0 !== expected;
+  }).map(({ name, flickers: expected }) => `the flicker check ${expected ? "misses" : "flags"} ${name}`);
 }
 
 function seqGap(messages: Message[]): string | undefined {
@@ -114,10 +226,12 @@ const RESUME_PLANS: Plan[] = [
 
 class StreamClient {
   messages: Message[] = [];
+  arrivals: number[] = [];
   closes: string[] = [];
   epoch = "";
   seq = 0;
   resumedFrom = 0;
+  resumedAt = 0;
   private socket?: WebSocket;
 
   constructor(
@@ -131,6 +245,7 @@ class StreamClient {
       if (this.socket !== socket) return;
       const message = JSON.parse(String(event.data)) as Message;
       this.messages.push(message);
+      this.arrivals.push(performance.now());
       if (typeof message.epoch === "string") this.epoch = message.epoch;
       if (typeof message.seq === "number") this.seq = message.seq;
       if (message.type === "hello") socket.send(JSON.stringify({ type: "resume", ...request }));
@@ -144,6 +259,7 @@ class StreamClient {
 
   resume(request: ResumeRequest) {
     this.resumedFrom = this.messages.length;
+    this.resumedAt = request.seq;
     this.open(request, false);
   }
 
@@ -175,8 +291,8 @@ class StreamClient {
     return this.statesAtHeads().at(-1)?.rows ?? new Map();
   }
 
-  statesAtHeads(): { block: number | "end"; rows: Map<string, string> }[] {
-    const states: { block: number | "end"; rows: Map<string, string> }[] = [];
+  statesAtHeads(): HeadState[] {
+    const states: HeadState[] = [];
     const rows = new Map<string, string>();
     let previous: Message | undefined;
     for (const message of this.messages) {
@@ -272,6 +388,11 @@ const counts = (messages: Message[]) =>
 
 const label = (subject: Subject) => `game ${subject.game} actor ${subject.actor ?? "none"}`;
 
+interface HeadState {
+  block: number | "end";
+  rows: Map<string, string>;
+}
+
 function unequalHeads(ts: StreamClient, rs: StreamClient): string | undefined {
   const [left, right] = [ts.statesAtHeads(), rs.statesAtHeads()];
   if (left.length !== right.length) return `ts saw ${left.length - 1} confirmed heads, rs ${right.length - 1}`;
@@ -284,6 +405,21 @@ function unequalHeads(ts: StreamClient, rs: StreamClient): string | undefined {
       return `state at head ${block} (rs ${other.block}): ${keys.length} rows differ, e.g. ${keys[0]}: ts ${(rows.get(keys[0]!) ?? ABSENT).slice(0, 300)} rs ${(other.rows.get(keys[0]!) ?? ABSENT).slice(0, 300)}`;
   }
   return undefined;
+}
+
+function unequalAfterResume(resumer: StreamClient, unbroken: StreamClient): string | undefined {
+  const after = resumer.afterResume();
+  const snapshotEnd = after.findLast((message) => message.type === "snapshot_end");
+  const boundary = (snapshotEnd?.seq as number | undefined) ?? resumer.resumedAt;
+  const sequenced = (messages: Message[]) =>
+    messages.filter((message) => SEQUENCED.has(message.type) && (message.seq as number) > boundary);
+  const replayed = sequenced(after);
+  const gap = replayed.findIndex((message, position) => message.seq !== boundary + 1 + position);
+  if (gap >= 0) return `seq ${replayed[gap]!.seq} where ${boundary + 1 + gap} was due`;
+  const [rejoined, continuous] = [replayed.map(normalized), sequenced(unbroken.messages).map(normalized)];
+  const first = continuous.findIndex((message, position) => message !== rejoined[position]);
+  if (first < 0 && rejoined.length === continuous.length) return undefined;
+  return `after seq ${boundary} it got ${rejoined.length} sequenced messages, the unbroken stream ${continuous.length}; first unlike at ${first < 0 ? Math.min(rejoined.length, continuous.length) : first}: resumed ${(rejoined[first] ?? "none").slice(0, 300)} unbroken ${(continuous[first] ?? "none").slice(0, 300)}`;
 }
 
 function unequalMessages(ts: Message[], rs: Message[]): string | undefined {
@@ -341,6 +477,27 @@ export function watchStreams(subjects: Subject[], bases: Record<Herald, string>,
       );
       return await until(expected, (client) => client.snapshotEnded());
     },
+    actingLatency(pushed: Map<string, number>, senderOf: Map<string, string>) {
+      const measure = (herald: Herald) => {
+        const samples = subjects.flatMap((subject, index) => {
+          if (!subject.actor) return [];
+          const client = watched[herald][index]!;
+          const first = new Map<string, number>();
+          client.messages.forEach((message, position) => {
+            const hash = typeof message.transaction_hash === "string" ? felt(message.transaction_hash) : undefined;
+            if (message.type !== "diff" || !message.preconfirmed || !hash || first.has(hash)) return;
+            if (senderOf.get(hash) === felt(subject.actor!) && pushed.has(hash))
+              first.set(hash, client.arrivals[position]! - pushed.get(hash)!);
+          });
+          return [...first.values()];
+        });
+        samples.sort((left, right) => left - right);
+        const at = (share: number) =>
+          samples.length === 0 ? null : Math.round(samples[Math.round((samples.length - 1) * share)]! * 10) / 10;
+        return { samples: samples.length, p50: at(0.5), p99: at(0.99), max: at(1) };
+      };
+      return { ts: measure("ts"), rs: measure("rs") };
+    },
     received() {
       return every().reduce((sum, client) => sum + client.messages.length, 0);
     },
@@ -393,6 +550,8 @@ export function watchStreams(subjects: Subject[], bases: Record<Herald, string>,
             differences.push(
               `resume ${herald} ${named}: ${unequal.length} rows differ from the unbroken stream, e.g. ${unequal[0]}`,
             );
+          const continued = unequalAfterResume(client, unbroken(herald, subject));
+          if (continued) differences.push(`resume ${herald} ${named}: ${continued}`);
           const snapshot = await routeSnapshot(bases[herald], subject);
           const unlike = unlikeSnapshot(rejoined, snapshot);
           if (unlike.length > 0)
@@ -400,11 +559,6 @@ export function watchStreams(subjects: Subject[], bases: Record<Herald, string>,
               `resume ${herald} ${named}: ${unlike.length} rows differ from the snapshot route, e.g. ${unlike[0]}`,
             );
         }
-        const ts = comparable(resumers.ts[position]!.afterResume());
-        const rs = comparable(resumers.rs[position]!.afterResume());
-        const order = comparison === "by head" ? sorted : (messages: string[]) => messages;
-        if (canonical(order(ts)) !== canonical(order(rs)))
-          differences.push(`resume ${named}: ts sent ${ts.length} messages after resuming, rs ${rs.length}, unequal`);
       }
       for (const herald of ["ts", "rs"] as const)
         for (const client of watched[herald])

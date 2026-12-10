@@ -13,6 +13,28 @@ use crate::tables::TABLES;
 use crate::scope::{self, ExpeditionRules};
 use crate::troops::normalize_archived_troops;
 
+struct Named<'n>(&'n str);
+
+impl<'de> serde::de::Visitor<'de> for Named<'_> {
+    type Value = Value;
+
+    fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
+        formatter.write_str("a stored row")
+    }
+
+    fn visit_map<A: serde::de::MapAccess<'de>>(self, mut access: A) -> Result<Self::Value, A::Error> {
+        let mut named = Value::Null;
+        while let Some(name) = access.next_key::<std::borrow::Cow<'de, str>>()? {
+            if name == self.0 {
+                named = access.next_value()?;
+            } else {
+                access.next_value::<serde::de::IgnoredAny>()?;
+            }
+        }
+        Ok(named)
+    }
+}
+
 pub struct Row {
     pub key: Arc<str>,
     pub game: u32,
@@ -77,6 +99,11 @@ impl Row {
             Ok(Value::Object(map)) => map,
             _ => unreachable!("stored rows are JSON objects"),
         }
+    }
+
+    pub fn member(&self, name: &str) -> Value {
+        let mut deserializer = serde_json::Deserializer::from_str(&self.json);
+        serde::Deserializer::deserialize_map(&mut deserializer, Named(name)).expect("stored rows are JSON objects")
     }
 
     fn with_member(&self, member: &str, value: &str) -> Row {
@@ -344,17 +371,24 @@ impl Fold {
         self.rebuild_index(game)
     }
 
-    pub fn scope_rows(&self, model: usize, game: u32, keys: &[String]) -> Vec<&Arc<Row>> {
+    pub fn scope_entities(&self, model: usize, game: u32, keys: &[String]) -> BTreeSet<&Arc<str>> {
+        let mut entities = BTreeSet::new();
         let Some(tables) = self.games.get(&game) else {
-            return Vec::new();
+            return entities;
         };
-        let mut entities: BTreeSet<&Arc<str>> = BTreeSet::new();
         for key in keys {
             if let Some(found) = tables.index.entries.get(&(model, key.clone())) {
                 entities.extend(found.iter());
             }
         }
         entities
+    }
+
+    pub fn scope_rows(&self, model: usize, game: u32, keys: &[String]) -> Vec<&Arc<Row>> {
+        let Some(tables) = self.games.get(&game) else {
+            return Vec::new();
+        };
+        self.scope_entities(model, game, keys)
             .into_iter()
             .filter_map(|entity| tables.tables[model].get(entity))
             .collect()

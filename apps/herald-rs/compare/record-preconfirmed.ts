@@ -5,7 +5,6 @@ if (!rpcUrl || !minutesArg || !out)
   throw new Error("usage: bun record-preconfirmed.ts <rpc-url> <minutes> <out.jsonl>");
 if (existsSync(out)) throw new Error(`${out} exists; a recording is one unbroken run`);
 
-const CLOCK_MS = 500;
 const SUBSCRIPTIONS = [
   { id: 1, method: "starknet_subscribeNewHeads", params: {} },
   { id: 3, method: "starknet_subscribeNewTransactionReceipts", params: { finality_status: ["PRE_CONFIRMED"] } },
@@ -38,14 +37,10 @@ function websocketUrl(url: string): string {
   return parsed.toString();
 }
 
-function read(kind: string, method: string, params: unknown): void {
-  reads = reads
-    .then(async () => write(kind, await rpc(method, params)))
-    .catch((error: Error) => write("read_failed", { kind, error: error.message }));
-}
-
 function readPreconfirmedBlock(): void {
-  read("preconfirmed_block", "starknet_getBlockWithReceipts", ["pre_confirmed"]);
+  reads = reads
+    .then(async () => write("preconfirmed_block", await rpc("starknet_getBlockWithReceipts", ["pre_confirmed"])))
+    .catch((error: Error) => write("read_failed", { kind: "preconfirmed_block", error: error.message }));
 }
 
 function acceptMessage(data: string): void {
@@ -69,13 +64,7 @@ socket.onclose = (event) => {
   process.exit(1);
 };
 
-const clock = setInterval(
-  () => read("preconfirmed_header", "starknet_getBlockWithTxHashes", ["pre_confirmed"]),
-  CLOCK_MS,
-);
-
 await Bun.sleep(Number(minutesArg) * 60_000);
-clearInterval(clock);
 socket.onclose = null;
 socket.close();
 await reads;

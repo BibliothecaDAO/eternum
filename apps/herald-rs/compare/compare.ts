@@ -4,14 +4,22 @@ import { join, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { readRecording, startFakeMadara, type RecordedBlock } from "./fake-madara";
 import { releaseRulesChain } from "./release-rules";
-import { readPreconfirmed, type PreconfirmedRecording } from "./preconfirmed";
+import { felt, readPreconfirmed, type PreconfirmedRecording } from "./preconfirmed";
 import { uncoveredSources } from "./sources";
-import { activeSenders, homeRingAnswer, streamSubjects, untilSettled, watchStreams } from "./streams";
+import {
+  activeSenders,
+  homeRingAnswer,
+  misjudgedFlickers,
+  streamSubjects,
+  untilSettled,
+  watchStreams,
+} from "./streams";
 import {
   canonical,
   compareRoutes,
   readFacts,
   routePaths,
+  sharedHealth,
   watchDirectory,
   type RouteResult,
   type StreamStep,
@@ -336,6 +344,7 @@ interface OverlaySet {
 }
 
 const PRECONFIRMED_RECORDING = "preconfirmed.jsonl";
+const NOTIFICATION_GAP_MS = 20;
 const OVERLAY_RESUME_HEADS = [0, 2, 10, 40];
 
 function recordingSets(files: string[]) {
@@ -357,10 +366,17 @@ async function replayRecording(
   games: ReturnType<typeof watchStreams>,
 ) {
   const unheard: string[] = [];
+  const pushed = new Map<string, number>();
   let heads = 0;
+  let last: number | undefined;
   for (const step of recording.steps) {
     if ("notification" in step) {
+      await Bun.sleep(Math.min(Math.max(step.at - (last ?? step.at), 0), NOTIFICATION_GAP_MS));
+      last = step.at;
       fake.push(step.notification);
+      const result = step.notification.params.result as { transaction_hash?: string };
+      if (step.notification.method === "starknet_subscriptionNewTransactionReceipts" && result.transaction_hash)
+        pushed.set(felt(result.transaction_hash), performance.now());
       continue;
     }
     fake.setPreconfirmed(step.preconfirmed);
@@ -373,7 +389,7 @@ async function replayRecording(
     if (mark > 0) games.step(mark);
   }
   await untilSettled(() => games.received());
-  return { heads, unheard };
+  return { heads, unheard, pushed };
 }
 
 async function overlayPhase(
@@ -426,6 +442,7 @@ async function overlayPhase(
         `the overlay phase streamed ${gameStreams.preconfirmedDiffs} pre-confirmed diffs and ${gameStreams.statuses} transaction statuses; it proves nothing without both`,
       );
     const acting = await actingPath(bases.rs);
+    const seen = games.actingLatency(replayed.pushed, recording.senderOf);
     if (acting.receipt_to_socket_ms.samples === 0)
       gameStreams.differences.push("the overlay phase never reached an acting player's stream, so it measured nothing");
     const peak = { ts: running.ts.peak(), rs: running.rs.peak() };
@@ -437,7 +454,7 @@ async function overlayPhase(
       shutdown.differences.push(
         `overlay shutdown checkpoint blocks ts ${saved.ts!.block} rs ${saved.rs!.block}, expected ${recording.lastHead}`,
       );
-    return { recording, heads: replayed.heads, gameStreams, acting, shutdown, peak, rpc: fake.requests() };
+    return { recording, heads: replayed.heads, gameStreams, acting, seen, shutdown, peak, rpc: fake.requests() };
   } finally {
     games.stop();
     await Promise.all([running.ts.stop("SIGKILL"), running.rs.stop("SIGKILL")]);
@@ -457,12 +474,15 @@ async function actingPath(base: string): Promise<ActingPath> {
 }
 
 function reportOverlay(overlay: Awaited<ReturnType<typeof overlayPhase>>) {
-  const { recording, gameStreams: streams, acting, shutdown, peak } = overlay;
+  const { recording, gameStreams: streams, acting, seen, shutdown, peak } = overlay;
   const latency = acting.receipt_to_socket_ms;
+  const client = (herald: Herald) =>
+    `${herald} p50 ${seen[herald].p50} ms p99 ${seen[herald].p99} ms max ${seen[herald].max} ms over ${seen[herald].samples}`;
   console.log(
     `overlay heads ${recording.firstHead}-${recording.lastHead}: ${overlay.heads} heads, ${recording.notifications} pre-confirmed notifications (${recording.failedReads} recorded reads failed); ` +
       `game streams ${streams.subjects} subjects (${streams.resumed} killed and resumed), messages ts ${streams.messages.ts} rs ${streams.messages.rs} (both: ${streams.kinds}; ${streams.preconfirmedDiffs} pre-confirmed diffs and ${streams.statuses} statuses per Herald; clock heads ts ${streams.clockHeads.ts} rs ${streams.clockHeads.rs}, set aside), compared by state at each head and message set, rows that flickered ts ${streams.flickers.ts} rs ${streams.flickers.rs}, ${streams.differences.length} mismatches; ` +
-      `acting player (rs): ${acting.receipts} pre-confirmed receipts, ${acting.sender_unknown} before their transaction named the sender, receipt to socket p50 ${latency.p50} ms p99 ${latency.p99} ms over ${latency.samples} sends; ` +
+      `acting player, node push to the sender's client (receipts paced at their recorded gaps up to ${NOTIFICATION_GAP_MS} ms): ${client("ts")}, ${client("rs")}; ` +
+      `acting player (rs /health): ${acting.receipts} pre-confirmed receipts, ${acting.sender_unknown} before their transaction named the sender, receipt to socket p50 ${latency.p50} ms p99 ${latency.p99} ms over ${latency.samples} sends; ` +
       `shutdown checkpoint ${shutdown.rows} rows ${shutdown.differences.length} mismatches; peak ts ${peak.ts} MiB rs ${peak.rs} MiB`,
   );
   return overlay;
@@ -511,8 +531,7 @@ async function untilHalted(running: Record<Herald, ReturnType<typeof startHerald
         `${herald} stopped answering (${error}), exit ${running[herald].child.exitCode}; see ${running[herald].log}.err`,
       );
     });
-    const { acting: _, ...body } = (await response.json()) as Record<string, unknown>;
-    return { status: response.status, body: canonical(body) };
+    return { status: response.status, body: canonical(sharedHealth(await response.json())) };
   };
   while (performance.now() - started < HALT_WAIT_MS) {
     const answers = { ts: await health("ts"), rs: await health("rs") };
@@ -677,6 +696,12 @@ async function main() {
   if (uncovered.length > 0) {
     for (const source of uncovered)
       console.log(`flow.toml: the herald-rs kind's paths miss ${source}, which the harness loads`);
+    process.exitCode = 1;
+    return;
+  }
+  const misjudged = misjudgedFlickers();
+  if (misjudged.length > 0) {
+    for (const misjudgement of misjudged) console.log(misjudgement);
     process.exitCode = 1;
     return;
   }

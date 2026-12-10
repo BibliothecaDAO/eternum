@@ -1,6 +1,7 @@
 use futures_util::future::join_all;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -137,14 +138,22 @@ impl Follower {
     fn refold(&self, world: &mut World, pending: &mut Pending, receipts: Vec<Receipt>) -> Refolded {
         let registry = &self.shared.registry;
         pending.ledger.reset();
-        let mut refolded = Vec::new();
+        let mut applied = Vec::new();
         for receipt in receipts {
             let Some(changes) = self.apply(world, &receipt) else { continue };
-            let delta = pending.ledger.delta(changes.clone(), |held| confirmed_row(registry, &world.fold, held));
-            world.overlay.record(receipt.clone(), changes);
-            refolded.push((receipt, delta));
+            world.overlay.record(receipt.clone(), changes.clone());
+            applied.push((receipt, changes));
         }
-        refolded
+        let last_writer: HashMap<(Arc<str>, Arc<str>), usize> =
+            applied.iter().enumerate().flat_map(|(position, (_, changes))| changes.iter().map(move |change| ((change.model.clone(), change.entity.clone()), position))).collect();
+        applied
+            .into_iter()
+            .enumerate()
+            .map(|(position, (receipt, changes))| {
+                let last = changes.into_iter().filter(|change| last_writer[&(change.model.clone(), change.entity.clone())] == position).collect();
+                (receipt, pending.ledger.delta(last, |held| confirmed_row(registry, &world.fold, held)))
+            })
+            .collect()
     }
 
     pub fn publish_refolded(&self, world: &World, pending: &mut Pending, hub: &mut Hub, refolded: Refolded) -> Result<(), String> {
