@@ -57,14 +57,7 @@ function resolveDeliveryContext(scope: StoryEventScope) {
   const identity = notificationOwnerOf(useIdentitySessionStore.getState().session);
   const account = useAccountStore.getState().account?.address;
   const preferences = useNotificationPreferenceStore.getState();
-  if (
-    !identity ||
-    !account ||
-    preferences.status !== "ready" ||
-    preferences.saved?.owner !== identity ||
-    preferences.saved.level === "off"
-  )
-    return null;
+  if (!identity || !account || preferences.status !== "ready" || preferences.saved?.owner !== identity) return null;
   if (localNotificationCapability() || Notification.permission !== "granted") return null;
   const world = getActiveGame();
   const route = parsePlayRoute(window.location);
@@ -96,7 +89,7 @@ function isCurrentDeliveryContext(scope: StoryEventScope, expected: DeliveryCont
 function buildEligibleNotification(value: Record<string, unknown>, scope: StoryEventScope, context: DeliveryContext) {
   const { story, payload } = readNotificationStory(value);
   if (
-    !includesStoryNotification(context.preference.level, story, getGameModeId()) ||
+    !includesStoryNotification(context.preference.choices, story, getGameModeId()) ||
     !storyRecipients(story, value.owner, payload).includes(`0x${BigInt(context.account).toString(16)}`)
   )
     return null;

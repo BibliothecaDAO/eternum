@@ -2,7 +2,7 @@ import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identit
 import { useNotificationPreferences } from "@/hooks/use-notification-preferences";
 import { type ThisDeviceState, useThisDevice } from "@/shell/profile/this-device";
 import { words } from "@/ui/design-system/kit/words";
-import { includesKind, type NotificationLevel } from "@bibliothecadao/notifications";
+import { pushesKind } from "@bibliothecadao/notifications";
 import { useState } from "react";
 
 import { seeLine } from "./opening-store";
@@ -13,17 +13,12 @@ export const SITE_ALERT_OFFER = "site-alert";
 /** What turning the alert on came to: delivering, or what stood in its way. */
 type AlertOutcome = "on" | "preferences" | "device" | "blocked" | "install" | "unavailable";
 
-/**
- * Turns the site alert on: the account's level raised to the one that carries it, and this device delivering. Each step is
- * an explicit outcome, never assumed: a level that did not save, a permission refused, a registration that failed, a
- * phone that needs the installed app and a browser that cannot show alerts each come back as theirs.
- */
 export async function turnOnSiteAlert(input: {
-  levelCarries: boolean;
-  saveLevel: (level: NotificationLevel) => Promise<boolean>;
+  carried: boolean;
+  carry: () => Promise<boolean>;
   device: { state: ThisDeviceState; toggle: () => Promise<ThisDeviceState> };
 }): Promise<AlertOutcome> {
-  if (!input.levelCarries && !(await input.saveLevel("important"))) return "preferences";
+  if (!input.carried && !(await input.carry())) return "preferences";
   const { state } = input.device;
   if (state === "on") return "on";
   if (state === "install" || state === "blocked" || state === "unavailable") return state;
@@ -56,10 +51,11 @@ export function useSiteAlertOffer(due: boolean): SiteAlertOffer | undefined {
   const device = useThisDevice(owner);
   const [problem, setProblem] = useState<AlertOutcome | null>(null);
   const [busy, setBusy] = useState(false);
-  const level = preferences.saved?.level;
-  if (!due || !owner || level === undefined) return undefined;
-  const levelCarries = includesKind(level, "site-vulnerable");
-  if (levelCarries && device.state === "on") return undefined;
+  const choices = preferences.saved?.choices;
+  if (!due || !owner || choices === undefined) return undefined;
+  const carried = pushesKind(choices, "site-vulnerable");
+  if (carried && device.state === "on") return undefined;
+  const carry = () => preferences.save({ ...choices, "site-vulnerable": true });
   return {
     line: words.opening.alertOffer,
     accept: problem === null ? words.opening.alertOn : words.opening.alertRetry,
@@ -68,7 +64,7 @@ export function useSiteAlertOffer(due: boolean): SiteAlertOffer | undefined {
     busy,
     onAccept: () => {
       setBusy(true);
-      void turnOnSiteAlert({ levelCarries, saveLevel: preferences.save, device })
+      void turnOnSiteAlert({ carried, carry, device })
         .then((outcome) => {
           setProblem(outcome);
           if (outcome === "on") return seeLine(SITE_ALERT_OFFER);

@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { buildMentionNotification, includesKind } from "@bibliothecadao/notifications";
+import { buildMentionNotification, pushesKind } from "@bibliothecadao/notifications";
 import type { MentionPlace } from "@bibliothecadao/notifications";
 import { GLOBAL_CHAT_CHANNEL_ID } from "@bibliothecadao/types";
 import { mentionCandidates, profileOfIdentityUser } from "@realms-world/identity";
@@ -79,10 +79,10 @@ export const pushMentions = async (
   if (targets.length === 0) return;
   await Effect.runPromise(
     Effect.gen(function* () {
-      const levels = yield* (yield* NotificationPreferenceStore).levels(targets);
+      const choices = yield* (yield* NotificationPreferenceStore).choices(targets);
       const store = yield* PushSubscriptionStore;
       for (const owner of targets) {
-        if (!includesKind(levels.get(owner) ?? "off", "messages")) continue;
+        if (!pushesKind(choices.get(owner) ?? {}, "mention")) continue;
         const { blocked } = yield* Effect.promise(() => inboxOf(env, owner).blockList());
         if (blocked.includes(message.senderId)) continue;
         const notification = buildMentionNotification(

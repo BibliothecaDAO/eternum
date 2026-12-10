@@ -1,43 +1,57 @@
-import { NOTIFICATION_LEVELS, type NotificationLevel } from "./preferences";
+import { sharedWords } from "@bibliothecadao/types";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
-/**
- * Every kind of alert the game pushes, the level that first carries it and how long an alert of it may live: while it
- * is still true. The server, the live page and Settings all read this table; nothing names a kind's level elsewhere.
- * - Day open lives until an hour before its day ends, an army rested until its day ends: each alert carries its own
- *   end, and the bound here is longer than any game day.
- * - A repeat of a kind in one game replaces the alert still shown (one tag per game and kind) instead of stacking.
- */
-export const NOTIFICATION_KIND_RULES = {
-  "day-open": { level: "important", lifetimeMs: 48 * HOUR },
-  "site-vulnerable": { level: "important", lifetimeMs: 48 * HOUR },
-  "army-rested": { level: "important", lifetimeMs: 48 * HOUR },
-  fights: { level: "important", lifetimeMs: HOUR },
-  results: { level: "important", lifetimeMs: 24 * HOUR },
-  messages: { level: "important", lifetimeMs: HOUR },
-  deliveries: { level: "all", lifetimeMs: HOUR },
-  relics: { level: "all", lifetimeMs: HOUR },
-} as const satisfies Record<string, { level: Exclude<NotificationLevel, "off">; lifetimeMs: number }>;
+export type NotificationKind = keyof typeof sharedWords.alerts.settings;
+export type NotificationGroup = keyof typeof sharedWords.alerts.groups;
+export type StoryGameMode = "blitz" | "eternum" | "frontier" | null;
 
-export type NotificationKind = keyof typeof NOTIFICATION_KIND_RULES;
-export const NOTIFICATION_KINDS = Object.keys(NOTIFICATION_KIND_RULES) as NotificationKind[];
+interface KindRule {
+  group: NotificationGroup;
+  on: boolean;
+  lifetimeMs: number;
+  mergeMs?: number;
+  dailyCap?: number;
+  modes?: readonly StoryGameMode[];
+}
 
-/** A notice that is not one of the game's kinds (Alerts are on) lives two minutes. */
+export const NOTIFICATION_CATALOG = {
+  "guard-attacked": { group: "attacks", on: true, lifetimeMs: HOUR, mergeMs: 30 * MINUTE },
+  "guard-fell": { group: "attacks", on: true, lifetimeMs: HOUR },
+  "aspect-site-attacked": { group: "attacks", on: true, lifetimeMs: HOUR, mergeMs: 30 * MINUTE, dailyCap: 4 },
+  "site-lost": { group: "attacks", on: true, lifetimeMs: HOUR },
+  "day-open": { group: "day", on: true, lifetimeMs: 48 * HOUR },
+  "army-rested": { group: "day", on: true, lifetimeMs: 48 * HOUR },
+  "site-vulnerable": { group: "day", on: true, lifetimeMs: 48 * HOUR },
+  deliveries: { group: "day", on: false, lifetimeMs: HOUR, modes: ["blitz", "eternum"] },
+  "season-results": { group: "rewards", on: true, lifetimeMs: 24 * HOUR, modes: ["blitz", "eternum"] },
+  "direct-message": { group: "chat", on: true, lifetimeMs: HOUR },
+  mention: { group: "chat", on: true, lifetimeMs: HOUR },
+} as const satisfies Record<NotificationKind, KindRule>;
+
+export const NOTIFICATION_KINDS = Object.keys(NOTIFICATION_CATALOG) as NotificationKind[];
+
+export const DAILY_ALERT_CAP = 8;
+
 export const NOTICE_LIFETIME_MS = 2 * MINUTE;
 
-/** Whether a player at this level is pushed alerts of this kind. */
-export const includesKind = (level: NotificationLevel, kind: NotificationKind): boolean =>
-  NOTIFICATION_LEVELS.indexOf(level) >= NOTIFICATION_LEVELS.indexOf(NOTIFICATION_KIND_RULES[kind].level);
+const rule = (kind: NotificationKind): KindRule => NOTIFICATION_CATALOG[kind];
 
-/** The kinds a level carries, in the table's order: what Settings says the level brings. */
-export const kindsAtLevel = (level: NotificationLevel): NotificationKind[] =>
-  NOTIFICATION_KINDS.filter((kind) => includesKind(level, kind));
+export const listedKinds = (): NotificationKind[] =>
+  NOTIFICATION_KINDS.filter((kind) => rule(kind).modes?.includes("frontier") ?? true);
 
-/** How long an alert of this kind may live; a notice with no kind, two minutes. */
+export const pushedInMode = (kind: NotificationKind, mode: StoryGameMode): boolean =>
+  rule(kind).modes?.includes(mode) ?? true;
+
+export const countsTowardDailyCap = (kind: NotificationKind): boolean => rule(kind).group !== "chat";
+
 export const lifetimeOf = (kind: NotificationKind | undefined): number =>
-  kind === undefined ? NOTICE_LIFETIME_MS : NOTIFICATION_KIND_RULES[kind].lifetimeMs;
+  kind === undefined ? NOTICE_LIFETIME_MS : rule(kind).lifetimeMs;
 
-/** The one alert a game keeps shown per kind: a newer one of the kind replaces it. */
+export const mergeWindowOf = (kind: NotificationKind): number | undefined => rule(kind).mergeMs;
+export const dailyCapOf = (kind: NotificationKind): number | undefined => rule(kind).dailyCap;
+export const groupOf = (kind: NotificationKind): NotificationGroup => rule(kind).group;
+export const isOnByDefault = (kind: NotificationKind): boolean => rule(kind).on;
+
 export const kindTag = (kind: NotificationKind, target: string): string => `${kind}:${target}`;

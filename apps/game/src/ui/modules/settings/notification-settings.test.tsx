@@ -17,6 +17,10 @@ vi.mock("@/shell/profile/this-device", () => ({ useThisDevice: () => device }));
 
 import { useNotificationPreferenceStore } from "@/hooks/use-notification-preferences";
 
+import { sharedWords } from "@bibliothecadao/types";
+import { failureLine } from "@/ui/design-system/kit/failure-lines";
+import { words } from "@/ui/design-system/kit/words";
+
 import { NotificationSettings } from "./notification-settings";
 
 let host: HTMLDivElement;
@@ -37,59 +41,62 @@ afterEach(async () => {
   host.remove();
 });
 
-const select = () => host.querySelector<HTMLButtonElement>(".ui-select")!;
-const tryAgain = () => [...host.querySelectorAll("button")].find((button) => button.textContent === "Try again");
+const RESTED = sharedWords.alerts.settings["army-rested"];
+const rested = () =>
+  [...host.querySelectorAll<HTMLButtonElement>('[role="switch"]')].find(
+    (control) => control.getAttribute("aria-label") === RESTED,
+  )!;
+const isOn = () => rested().getAttribute("aria-checked") === "true";
+const tryAgain = () => [...host.querySelectorAll("button")].find((button) => button.textContent === words.tryAgain);
 const failures = () => [...host.querySelectorAll('[role="alert"]')].map((notice) => notice.textContent);
-const choose = async (word: string) => {
-  await act(async () => select().click());
-  const item = [...document.querySelectorAll<HTMLButtonElement>(".ui-select__layer .ui-menu__item")].find(
-    (option) => option.textContent === word,
-  );
-  await act(async () => item!.click());
-};
+const UNAVAILABLE = failureLine("notifications");
 
-it("offers Try again on a failed read, recovers to the saved level on it, then saves the next level chosen", async () => {
+it("offers Try again on a failed read, recovers to the saved choices on it, then saves the next switch pressed", async () => {
   client.getNotificationPreferences
     .mockRejectedValueOnce(new Error("temporary failure"))
-    .mockResolvedValueOnce({ owner: "0x7", level: "important", revision: 3 });
-  client.saveNotificationPreferences.mockResolvedValueOnce({ owner: "0x7", level: "all", revision: 4 });
+    .mockResolvedValueOnce({ owner: "0x7", choices: { "army-rested": false }, revision: 3 });
+  client.saveNotificationPreferences.mockResolvedValueOnce({ owner: "0x7", choices: {}, revision: 4 });
   await act(async () => root.render(<NotificationSettings />));
 
-  expect(failures()).toEqual(["Notifications unavailable.Try again"]);
-  expect(select().disabled).toBe(true);
+  expect(failures()).toEqual([`${UNAVAILABLE}${words.tryAgain}`]);
+  expect(rested().disabled).toBe(true);
 
   await act(async () => tryAgain()!.click());
   expect(client.getNotificationPreferences).toHaveBeenCalledTimes(2);
   expect(failures()).toEqual([]);
-  expect(select().disabled).toBe(false);
-  expect(select().textContent).toBe("Important");
+  expect(rested().disabled).toBe(false);
+  expect(isOn()).toBe(false);
 
-  await choose("All");
-  expect(client.saveNotificationPreferences).toHaveBeenCalledWith({ owner: "0x7", level: "all", revision: 3 });
-  expect(select().textContent).toBe("All");
+  await act(async () => rested().click());
+  expect(client.saveNotificationPreferences).toHaveBeenCalledWith({
+    owner: "0x7",
+    choices: { "army-rested": true },
+    revision: 3,
+  });
+  expect(isOn()).toBe(true);
 });
 
-it("offers Try again on a failed save, and reads the saved level back on it", async () => {
+it("offers Try again on a failed save, and reads the saved choices back on it", async () => {
   client.getNotificationPreferences
-    .mockResolvedValueOnce({ owner: "0x7", level: "off", revision: 1 })
-    .mockResolvedValueOnce({ owner: "0x7", level: "off", revision: 1 });
+    .mockResolvedValueOnce({ owner: "0x7", choices: {}, revision: 1 })
+    .mockResolvedValueOnce({ owner: "0x7", choices: {}, revision: 1 });
   client.saveNotificationPreferences.mockRejectedValueOnce(new Error("temporary failure"));
   await act(async () => root.render(<NotificationSettings />));
 
-  await choose("All");
-  expect(failures()).toEqual(["Notifications unavailable.Try again"]);
+  await act(async () => rested().click());
+  expect(failures()).toEqual([`${UNAVAILABLE}${words.tryAgain}`]);
 
   await act(async () => tryAgain()!.click());
   expect(failures()).toEqual([]);
-  expect(select().textContent).toBe("Off");
+  expect(isOn()).toBe(true);
 });
 
-it("names a device failure without Try again: the levels still read and save", async () => {
-  client.getNotificationPreferences.mockResolvedValueOnce({ owner: "0x7", level: "off", revision: 1 });
+it("names a device failure without Try again: the switches still read and save", async () => {
+  client.getNotificationPreferences.mockResolvedValueOnce({ owner: "0x7", choices: {}, revision: 1 });
   device.failed = true;
   await act(async () => root.render(<NotificationSettings />));
 
-  expect(failures()).toEqual(["Notifications unavailable."]);
+  expect(failures()).toEqual([UNAVAILABLE]);
   expect(tryAgain()).toBeUndefined();
-  expect(select().disabled).toBe(false);
+  expect(rested().disabled).toBe(false);
 });

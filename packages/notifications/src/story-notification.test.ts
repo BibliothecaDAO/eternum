@@ -13,18 +13,18 @@ const input = {
 it("builds shared display content from the original event clock, alive while its kind is news", () => {
   expect(buildStoryNotification(input)).toMatchObject({
     id: input.sourceId,
-    kind: "results",
+    kind: "season-results",
     title: "Your Blitz ended",
     body: "Frontier: see where you finished.",
-    tag: "results:/g/0xa1/7",
+    tag: "season-results:/g/0xa1/7",
     createdAt: 1000,
     expiresAt: 1000 + 24 * 3_600_000,
   });
   expect(buildStoryNotification({ ...input, now: 1000 + 24 * 3_600_000 })).toBeNull();
   const fight = { ...input, value: { timestamp: "0x1", story: { StructureCapturedStory: { structure_id: 1 } } } };
   expect(buildStoryNotification({ ...fight, now: 1000 + 3_599_000 })).toMatchObject({
-    kind: "fights",
-    tag: "fights:/g/0xa1/7",
+    kind: "site-lost",
+    tag: "site-lost:/g/0xa1/7",
     expiresAt: 1000 + 3_600_000,
   });
 });
@@ -82,7 +82,7 @@ const PAYLOADS: Record<string, Record<string, unknown>> = {
   ResourceTransferStory: { to_entity_id: 11, travel_time: 0 },
 };
 const DELIVERED = [...nativeStoryVariants, "BattleEvent", "RaidEvent"].filter((story) =>
-  includesStoryNotification("all", story, "blitz"),
+  includesStoryNotification({ deliveries: true }, story, "eternum"),
 );
 
 it("puts every delivered story into its own words, in production as in development", () => {

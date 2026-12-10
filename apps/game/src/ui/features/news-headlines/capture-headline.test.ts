@@ -9,7 +9,12 @@ import {
   NEUTRAL_OWNER_NAME,
 } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
-import { buildCaptureHeadline, buildDeepCaptureHeadline } from "./capture-headline";
+import {
+  buildCaptureHeadline,
+  buildDeepAttackHeadline,
+  buildDeepCaptureHeadline,
+  type DeepAttackKind,
+} from "./capture-headline";
 
 const TOOK = words.headline.took("Stolsli");
 const AFTERMATH = `. ${CAPTURE_AFTERMATH}.`;
@@ -86,4 +91,37 @@ it("tells a Deep site seized from another Aspect: lost in red to that Aspect, se
     words.deepCapture.seized(SITE),
     seized,
   ]);
+});
+
+it("tells an attack on a Deep site of yours in red under your Aspect's mark: your guard, your guard fallen, or your Aspect's site", () => {
+  const attack = (target: DeepAttackKind) =>
+    buildDeepAttackHeadline({
+      structureId: 9,
+      site: { name: "Bane Altar", icon: "deep-crystal", at: { x: 4, y: 7 } },
+      target,
+      aspect: 3,
+      at: 1_000,
+    });
+  const cards = sharedWords.alerts.cards;
+  const read = (target: Parameters<typeof attack>[0]) => {
+    const headline = attack(target);
+    return [headline.look.eyebrow, headline.title, headline.description, headline.look.tone, headline.look.aspect];
+  };
+  expect(read("guard-attacked")).toEqual([
+    cards.guardAttacked.kicker,
+    cards.guardAttacked.title,
+    [cards.guardAttackedLine("Bane Altar", 1)],
+    "bad",
+    catalogAspectId(3),
+  ]);
+  const fell = sharedWords.alerts.pushes.guardFell("Bane Altar");
+  expect(read("guard-fell")).toEqual([cards.guardFell.kicker, fell.title, [fell.line], "bad", catalogAspectId(3)]);
+  expect(read("aspect-site-attacked")).toEqual([
+    cards.aspectSiteAttacked.kicker,
+    cards.aspectSiteAttacked.title,
+    [cards.aspectSiteAttackedLine("Bane Altar")],
+    "bad",
+    catalogAspectId(3),
+  ]);
+  expect(attack("aspect-site-attacked").location).toEqual({ x: 4, y: 7, entityId: 9 });
 });

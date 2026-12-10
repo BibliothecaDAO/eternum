@@ -1,6 +1,6 @@
 .announcement-lane {
   position: fixed;
-  top: 7.5rem;
+  top: max(7.5rem, calc(theme(spacing.hud-phone-header) + var(--hud-notice-band, 0px)));
   inset-inline: theme(spacing.4);
   z-index: theme(zIndex.hud-notice);
   display: flex;
@@ -12,8 +12,8 @@
 .announcement-lane > * {
   pointer-events: auto;
 }
-.announcement-lane__toast {
-  width: max-content;
-  max-width: min(440px, 100%);
-  padding: theme(spacing.2) theme(spacing.3);
+@media (min-width: 1024px) and (orientation: landscape), (min-width: 1440px) {
+  .announcement-lane {
+    top: max(7.5rem, calc(theme(spacing.hud-header) + var(--hud-notice-band, 0px)));
+  }
 }

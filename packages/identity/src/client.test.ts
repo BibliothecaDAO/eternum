@@ -6,7 +6,7 @@ import { encodeFirstTouch, FIRST_TOUCH_HEADER } from "./first-touch";
 
 describe("identity client", () => {
   it("uses the credentialed identity transport for preference reads and conditional saves", async () => {
-    const preferences = { owner: "0x1", level: "all", revision: 2 };
+    const preferences = { owner: "0x1", choices: { mention: false }, revision: 2 };
     const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => Response.json(preferences));
     const client = createIdentityClient({ apiUrl: "https://realms.test/api", fetch });
     expect(await client.getNotificationPreferences()).toEqual(preferences);
@@ -14,14 +14,14 @@ describe("identity client", () => {
       "https://realms.test/api/notifications/preferences",
       expect.objectContaining({ credentials: "include", cache: "no-store", method: "GET" }),
     ]);
-    await client.saveNotificationPreferences({ owner: "0x1", level: "all", revision: 1 });
+    await client.saveNotificationPreferences({ owner: "0x1", choices: { mention: false }, revision: 1 });
     expect(fetch.mock.calls[1]?.[1]).toMatchObject({
       credentials: "include",
       method: "POST",
-      body: JSON.stringify({ owner: "0x1", level: "all", revision: 1 }),
+      body: JSON.stringify({ owner: "0x1", choices: { mention: false }, revision: 1 }),
     });
     fetch.mockResolvedValueOnce(Response.json({ error: "preference_conflict" }, { status: 409 }));
-    await expect(client.saveNotificationPreferences({ owner: "0x1", level: "off", revision: 1 })).rejects.toThrow(
+    await expect(client.saveNotificationPreferences({ owner: "0x1", choices: {}, revision: 1 })).rejects.toThrow(
       "another device",
     );
   });
@@ -30,7 +30,9 @@ describe("identity client", () => {
     const client = createIdentityClient({ apiUrl: "https://realms.test/api", fetch });
     await client.readDefaultWallet();
     expect(fetch.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
-    await client.saveNotificationPreferences({ owner: "0x1", level: "all", revision: 1 }).catch(() => undefined);
+    await client
+      .saveNotificationPreferences({ owner: "0x1", choices: { mention: false }, revision: 1 })
+      .catch(() => undefined);
     expect(fetch.mock.calls[1]?.[1]?.signal).toBeInstanceOf(AbortSignal);
   });
   it("signs the server nonce and returns the resulting session", async () => {

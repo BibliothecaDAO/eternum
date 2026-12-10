@@ -8,6 +8,7 @@ import { type RefObject, useLayoutEffect, useRef } from "react";
 import { HeadlineLine } from "./headline-line";
 import { type Headline, HEADLINE_DISPLAY_MS, type ThemedHeadlineType } from "./headline-types";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
+import type { AspectId } from "@bibliothecadao/types";
 
 /** Each kind of news: its painting and its tone (none reads in the age's accent); its eyebrow is the words module's. */
 const HEADLINE_THEME_MAP: Record<ThemedHeadlineType, { icon: IconMeaning; tone?: "good" | "bad" | "warn" }> = {
@@ -42,33 +43,37 @@ export function NewsHeadlineBanner({ headline }: { headline: Headline | null }) 
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
             className="flex w-full justify-center"
           >
-            {headline.type === "deep-capture" ? (
-              <HudBanner
-                tone={headline.look.tone}
-                icon={headline.look.icon}
-                eyebrow={headline.look.eyebrow}
-                title={headline.title}
-                line={<HeadlineLine parts={headline.description} />}
-                ceremony={{
-                  lastsMs: HEADLINE_DISPLAY_MS,
-                  pip: <AspectMark aspect={headline.look.aspect} size={18} decorative />,
-                }}
-              />
-            ) : (
-              <HudBanner
-                tone={HEADLINE_THEME_MAP[headline.icon].tone}
-                icon={HEADLINE_THEME_MAP[headline.icon].icon}
-                eyebrow={words.headlineEyebrows[headline.icon]}
-                title={headline.title}
-                line={<HeadlineLine parts={headline.description} />}
-              />
-            )}
+            <HeadlineCard headline={headline} />
           </motion.div>
         )}
       </AnimatePresence>
     </div>
   );
 }
+
+export const HeadlineCard = ({ headline }: { headline: Headline }) => {
+  const look = cardLook(headline);
+  return (
+    <HudBanner
+      tone={look.tone}
+      icon={look.icon}
+      eyebrow={look.eyebrow}
+      title={headline.title}
+      line={<HeadlineLine parts={headline.description} />}
+      ceremony={{
+        lastsMs: HEADLINE_DISPLAY_MS,
+        pip: look.aspect === undefined ? undefined : <AspectMark aspect={look.aspect} size={18} decorative />,
+      }}
+    />
+  );
+};
+
+const cardLook = (
+  headline: Headline,
+): { icon: IconMeaning; eyebrow: string; tone?: "good" | "bad" | "warn"; aspect?: AspectId } =>
+  "look" in headline
+    ? headline.look
+    : { ...HEADLINE_THEME_MAP[headline.icon], eyebrow: words.headlineEyebrows[headline.icon] };
 
 const NOTICE_BAND = "--hud-notice-band";
 

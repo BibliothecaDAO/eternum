@@ -116,10 +116,10 @@ it("lets each kind live as long as it is news, and a notice with no kind two min
     parseNotificationPayload({ ...notification, ...(kind ? { kind } : {}), expiresAt: now + lifetime }, now);
   const hour = 3_600_000;
   expect(living("army-rested", 12 * hour).kind).toBe("army-rested");
-  expect(living("results", 24 * hour).kind).toBe("results");
-  expect(living("fights", hour).kind).toBe("fights");
-  expect(() => living("fights", hour + 1)).toThrow();
-  expect(() => living("results", 24 * hour + 1)).toThrow();
+  expect(living("season-results", 24 * hour).kind).toBe("season-results");
+  expect(living("guard-attacked", hour).kind).toBe("guard-attacked");
+  expect(() => living("guard-attacked", hour + 1)).toThrow();
+  expect(() => living("season-results", 24 * hour + 1)).toThrow();
   expect(() => living(undefined, 120_001)).toThrow();
   expect(() => living("standard", 60_000)).toThrow();
 });

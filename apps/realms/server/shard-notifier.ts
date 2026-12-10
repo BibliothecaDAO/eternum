@@ -14,13 +14,19 @@ import { backoff } from "@bibliothecadao/types";
 import {
   buildArmyRestedNotification,
   buildSiteVulnerableNotification,
-  includesKind,
+  buildDeepAttackNotification,
+  claimDailyAlert,
+  joinWave,
+  mergeWindowOf,
+  NO_DAILY_ALERTS,
+  type DailyAlerts,
+  type DeepWave,
   buildDayOpen,
   buildStoryNotification,
   type DayOpenPush,
   gamePath,
-  includesArmyRestedNotification,
   includesStoryNotification,
+  pushesKind,
   kindTag,
   readHistoryStory,
   storyRecipients,
@@ -40,7 +46,8 @@ import {
 import { readHerald } from "./herald-read";
 import { followDeepSites } from "./deep-site-stream";
 import { ShardReleaseMismatchError } from "@bibliothecadao/eternum/game-client";
-import { readReleaseCatalogue, type ReleaseCatalogue } from "./game-facts";
+import { readGameFacts, readReleaseCatalogue, type ReleaseCatalogue } from "./game-facts";
+import { DEEP_ATTACK_MODELS, planDeepAttacks, readDeepEvent, type DeepAttack } from "./deep-attacks";
 import { readDeepAlerts, type DeepSiteWatch } from "./deep-site-watch";
 import { decodeIdentityEnv, type IdentityEnv } from "./env";
 import { planDayOpenings, readEnrolledAccounts, type DayOpening } from "./day-open";
@@ -66,6 +73,7 @@ interface OutboxEntry {
   /** A Day open push's facts: it is worded again as it goes, by the phone's clock then. */
   dayOpen?: DayOpenPush;
   siteWatch?: DeepSiteWatch;
+  capKey?: string;
   attempts: number;
   dueAt: number;
 }
@@ -194,14 +202,17 @@ export class ShardNotifier extends DurableObject<Record<string, unknown>> {
     if (BigInt(page.chain) !== BigInt(shard.chainId)) throw new Error(`${shard.url} served chain ${page.chain}`);
     let entries: OutboxEntry[] = [];
     let resting: { actor: RestingActor; watches: RestWatch[] }[] = [];
+    let deep: DeepPlan = { entries: [], waves: [] };
     try {
       entries = cursor ? await planAlerts(env, shard, page) : [];
       resting = cursor ? await watchRestingArmies(env, shard, page) : [];
+      deep = cursor ? await this.planDeepAttackAlerts(env, shard, page) : deep;
     } catch (error) {
       if (!(await this.givesUpPage(shard, cursor!, page, error))) return false;
     }
     await this.ctx.storage.transaction(async (txn) => {
-      for (const entry of entries) await putNewest(txn, entry);
+      for (const entry of [...entries, ...deep.entries]) await putNewest(txn, entry);
+      for (const [key, wave] of deep.waves) await txn.put(key, wave);
       // A player's action replaces every wake time of theirs (a moved army gets a new one, a gone army none) and ends a
       // rested alert still waiting to go: its armies are no longer resting.
       for (const { actor, watches } of resting) {
@@ -264,6 +275,10 @@ export class ShardNotifier extends DurableObject<Record<string, unknown>> {
         if (!running.has(watch.gameId) || watch.until <= Date.now()) await txn.delete(key);
       for (const [key, until] of await txn.list<number>({ prefix: "site-notified:" }))
         if (until <= Date.now()) await txn.delete(key);
+      for (const [key, wave] of await txn.list<DeepWave>({ prefix: "deep-wave:" }))
+        if (wave.until <= Date.now()) await txn.delete(key);
+      for (const key of (await txn.list({ prefix: "alert-day:" })).keys())
+        if (key < dailyAlertsKey("")) await txn.delete(key);
     });
   }
 
@@ -482,7 +497,49 @@ export class ShardNotifier extends DurableObject<Record<string, unknown>> {
   }
 
   /** One attempt: sent, tried again later while the alert lives, or ended with its reason, logged when it is a loss. */
+  private async planDeepAttackAlerts(
+    env: IdentityEnv,
+    shard: Required<WatchedShard>,
+    page: HeraldStoryHistoryPage,
+  ): Promise<DeepPlan> {
+    const events = page.items.flatMap((item) =>
+      perStory(shard, item, () => {
+        const event = readDeepEvent(item.model, item.value);
+        return event ? [event] : [];
+      }),
+    );
+    if (events.length === 0) return { entries: [], waves: [] };
+    const games = await gameDirectory(shard.url);
+    const catalogue = await readReleaseCatalogue(shard.url);
+    const attacks: DeepAttack[] = [];
+    for (const gameId of new Set(events.map((event) => event.gameId))) {
+      if (games.get(gameId)?.mode !== "frontier") continue;
+      const ofGame = events.filter((event) => event.gameId === gameId);
+      const first = ofGame[0]!;
+      const actor = first.type === "fight" ? first.defender : first.previousOwner;
+      const store = await readGameFacts(shard.url, gameId, DEEP_ATTACK_MODELS, Date.now(), { actor }, catalogue);
+      attacks.push(...planDeepAttacks(store, ofGame));
+    }
+    return deepAttackEntries(env, shard, attacks, games, (key) => this.ctx.storage.get<DeepWave>(key));
+  }
+
+  private async claimDailySlot(entry: OutboxEntry): Promise<boolean> {
+    const notification = entry.envelope.notification;
+    if (!notification.kind) return true;
+    const key = dailyAlertsKey(entry.owner);
+    const day = (await this.ctx.storage.get<DailyAlerts>(key)) ?? NO_DAILY_ALERTS;
+    const claimed = claimDailyAlert(day, notification.kind, entry.capKey ?? notification.id);
+    if (!claimed) return false;
+    if (claimed !== day) await this.ctx.storage.put(key, claimed);
+    return true;
+  }
+
   private async deliverEntry(env: IdentityEnv, key: string, entry: OutboxEntry): Promise<void> {
+    if (!(await this.claimDailySlot(entry))) {
+      await this.ctx.storage.delete(key);
+      console.info("shard_notifier_alert_capped", entry.envelope.notification.id, `device ${entry.subscriptionId}`);
+      return;
+    }
     const outcome = await deliver(env, entry, Date.now()).catch((error: unknown): Delivery => {
       console.error(
         "shard_notifier_delivery_failed",
@@ -526,7 +583,6 @@ const perStory = <T>(shard: Required<WatchedShard>, item: HistoryItem, step: () 
   }
 };
 
-/** Every alert a page of stories owes: each story's recipients, by their level, to their opted-in devices. */
 const planAlerts = (env: IdentityEnv, shard: Required<WatchedShard>, page: HeraldStoryHistoryPage) =>
   Effect.runPromise(
     Effect.gen(function* () {
@@ -541,7 +597,7 @@ const planAlerts = (env: IdentityEnv, shard: Required<WatchedShard>, page: Heral
         realmsIdsOfAccounts(env.DB, [...new Set(recipientsByStory.flatMap((entry) => entry.recipients))]),
       );
       const owners = [...new Set(realmsIds.values())];
-      const levels = yield* (yield* NotificationPreferenceStore).levels(owners);
+      const choices = yield* (yield* NotificationPreferenceStore).choices(owners);
       const devices = yield* (yield* PushSubscriptionStore).gameAlertDevices(owners);
       const games = owners.length > 0 ? yield* Effect.promise(() => gameDirectory(shard.url)) : new Map<number, Game>();
       const now = Date.now();
@@ -551,7 +607,7 @@ const planAlerts = (env: IdentityEnv, shard: Required<WatchedShard>, page: Heral
             const owner = realmsIds.get(account);
             const gameId = Number(item.value.game_id);
             const game = games.get(gameId);
-            if (!owner || !includesStoryNotification(levels.get(owner) ?? "off", story, game?.mode ?? null)) return [];
+            if (!owner || !includesStoryNotification(choices.get(owner) ?? {}, story, game?.mode ?? null)) return [];
             const notification = buildStoryNotification({
               sourceId: historyStoryIdentity(
                 { chainId: shard.chainId, worldAddress: shard.worldAddress, gameId },
@@ -575,6 +631,67 @@ const planAlerts = (env: IdentityEnv, shard: Required<WatchedShard>, page: Heral
     ),
   );
 
+interface DeepPlan {
+  entries: OutboxEntry[];
+  waves: [string, DeepWave][];
+}
+
+const dailyAlertsKey = (owner: string) => `alert-day:${new Date().toISOString().slice(0, 10)}:${owner}`;
+
+const deepWaveKey = (attack: DeepAttack, owner: string) =>
+  `deep-wave:${attack.kind}:${attack.gameId}:${attack.siteId}:${owner}`;
+
+const deepAttackEntries = (
+  env: IdentityEnv,
+  shard: Required<WatchedShard>,
+  attacks: readonly DeepAttack[],
+  games: Map<number, Game>,
+  readWave: (key: string) => Promise<DeepWave | undefined>,
+): Promise<DeepPlan> =>
+  Effect.runPromise(
+    Effect.gen(function* () {
+      const realmsIds = yield* Effect.promise(() =>
+        realmsIdsOfAccounts(env.DB, [...new Set(attacks.map((attack) => attack.account))]),
+      );
+      const owners = [...new Set(realmsIds.values())];
+      const choices = yield* (yield* NotificationPreferenceStore).choices(owners);
+      const devices = yield* (yield* PushSubscriptionStore).gameAlertDevices(owners);
+      const waves = new Map<string, DeepWave>();
+      const entries: OutboxEntry[] = [];
+      const now = Date.now();
+      for (const attack of attacks) {
+        const owner = realmsIds.get(attack.account);
+        if (!owner || !pushesKind(choices.get(owner) ?? {}, attack.kind)) continue;
+        if (!devices.some((device) => device.owner === owner)) continue;
+        const mergeMs = mergeWindowOf(attack.kind);
+        let wave: DeepWave = { start: attack.at, attacks: 1, until: attack.at };
+        if (mergeMs !== undefined) {
+          const key = deepWaveKey(attack, owner);
+          const joined = joinWave(waves.get(key) ?? (yield* Effect.promise(() => readWave(key))), attack.at, mergeMs);
+          waves.set(key, joined.wave);
+          wave = joined.wave;
+          if (!joined.fresh && attack.kind === "aspect-site-attacked") continue;
+        }
+        const notification = buildDeepAttackNotification({
+          ...attack,
+          chainId: shard.chainId,
+          owner,
+          wave: wave.start,
+          attacks: wave.attacks,
+          game: games.get(attack.gameId),
+          now,
+        });
+        if (!notification) continue;
+        const capKey = `${attack.kind}:${attack.gameId}:${attack.siteId}:${wave.start}`;
+        entries.push(...alertsForDevices(owner, devices, notification, now).map((entry) => ({ ...entry, capKey })));
+      }
+      return { entries, waves: [...waves] };
+    }).pipe(
+      Effect.provide(NotificationPreferenceStore.layer(env.DB)),
+      Effect.provide(PushSubscriptionStore.layer(env.DB)),
+    ),
+  );
+
 /** What one attempt left: the alert to try again later, or how it ended. */
 type Delivery = { next: OutboxEntry } | { ended: "sent" | "unwanted" | "expired" | "refused" | "device-gone" };
 /** Endings where the player never got news they wanted: logged, never silent. */
@@ -591,10 +708,10 @@ const deliver = (env: IdentityEnv, entry: OutboxEntry, now: number): Promise<Del
       if (notification.expiresAt <= now) return { ended: "expired" } as const;
       const store = yield* PushSubscriptionStore;
       const device = yield* store.find(entry.owner, entry.subscriptionId);
-      const levels = yield* (yield* NotificationPreferenceStore).levels([entry.owner]);
+      const choices = (yield* (yield* NotificationPreferenceStore).choices([entry.owner])).get(entry.owner) ?? {};
       if (!device || device.gameAlertsEnabledAt === null || device.gameAlertsEnabledAt > notification.createdAt)
         return { ended: "unwanted" } as const;
-      if (!wantsGameAlerts(device, now) || (levels.get(entry.owner) ?? "off") === "off")
+      if (!wantsGameAlerts(device, now) || (notification.kind && !pushesKind(choices, notification.kind)))
         return { ended: "unwanted" } as const;
       const outcome = yield* Effect.promise(() => sendToDevice(env, device, envelopeAt(entry, now, device)));
       if (outcome === "expired") yield* store.expire(entry.owner, entry.subscriptionId);
@@ -699,47 +816,40 @@ const alertsForDevices = (
       dueAt: now,
     }));
 
-/**
- * Every enrolled player who wants game alerts gets the day's push on each opted-in device, timed and worded by the
- * device's own clock, with what their home claims that day. The level is checked again at dispatch.
- */
 const dayOpenAlerts = async (env: IdentityEnv, shard: Required<WatchedShard>, opening: DayOpening) => {
   // Eligibility ends at this confirmed enrollment read. Later joins hear of the next day, never this one.
   const accounts = await readEnrolledAccounts(shard.url, opening.gameId);
   const entries: OutboxEntry[] = [];
-  // D1 permits 100 bound parameters. Enrollment can be larger than a story page.
-  for (let offset = 0; offset < accounts.length; offset += 100) {
-    const realmsIds = await realmsIdsOfAccounts(env.DB, accounts.slice(offset, offset + 100));
-    const { levels, devices } = await Effect.runPromise(
-      Effect.gen(function* () {
-        const owners = [...new Set(realmsIds.values())];
-        return {
-          levels: yield* (yield* NotificationPreferenceStore).levels(owners),
-          devices: yield* (yield* PushSubscriptionStore).gameAlertDevices(owners),
-        };
-      }).pipe(
-        Effect.provide(NotificationPreferenceStore.layer(env.DB)),
-        Effect.provide(PushSubscriptionStore.layer(env.DB)),
-      ),
-    );
-    for (const owner of realmsIds.values()) {
-      const owned = devices.filter((device) => device.owner === owner);
-      if (owned.length === 0 || (levels.get(owner) ?? "off") === "off") continue;
-      const push: DayOpenPush = {
-        ...opening,
-        chainId: shard.chainId,
-        worldAddress: shard.worldAddress,
-        owner,
+  const realmsIds = await realmsIdsOfAccounts(env.DB, accounts);
+  const { choices, devices } = await Effect.runPromise(
+    Effect.gen(function* () {
+      const owners = [...new Set(realmsIds.values())];
+      return {
+        choices: yield* (yield* NotificationPreferenceStore).choices(owners),
+        devices: yield* (yield* PushSubscriptionStore).gameAlertDevices(owners),
       };
-      for (const device of owned) {
-        const notification = buildDayOpen({ ...push, sendAt: push.opensAt, timeZone: device.timeZone });
-        entries.push(
-          ...alertsForDevices(owner, [device], notification, push.opensAt).map((entry) => ({
-            ...entry,
-            dayOpen: push,
-          })),
-        );
-      }
+    }).pipe(
+      Effect.provide(NotificationPreferenceStore.layer(env.DB)),
+      Effect.provide(PushSubscriptionStore.layer(env.DB)),
+    ),
+  );
+  for (const owner of realmsIds.values()) {
+    const owned = devices.filter((device) => device.owner === owner);
+    if (owned.length === 0 || !pushesKind(choices.get(owner) ?? {}, "day-open")) continue;
+    const push: DayOpenPush = {
+      ...opening,
+      chainId: shard.chainId,
+      worldAddress: shard.worldAddress,
+      owner,
+    };
+    for (const device of owned) {
+      const notification = buildDayOpen({ ...push, sendAt: push.opensAt, timeZone: device.timeZone });
+      entries.push(
+        ...alertsForDevices(owner, [device], notification, push.opensAt).map((entry) => ({
+          ...entry,
+          dayOpen: push,
+        })),
+      );
     }
   }
   return entries;
@@ -757,13 +867,12 @@ const watchRestingArmies = (env: IdentityEnv, shard: Required<WatchedShard>, pag
         ),
       );
       const owners = [...new Set(realmsIds.values())];
-      const levels = yield* (yield* NotificationPreferenceStore).levels(owners);
+      const choices = yield* (yield* NotificationPreferenceStore).choices(owners);
       const devices = yield* (yield* PushSubscriptionStore).gameAlertDevices(owners);
       const wanted = new Set(
         owners.filter(
           (owner) =>
-            includesArmyRestedNotification(levels.get(owner) ?? "off") &&
-            devices.some((device) => device.owner === owner),
+            pushesKind(choices.get(owner) ?? {}, "army-rested") && devices.some((device) => device.owner === owner),
         ),
       );
       const now = Date.now();
@@ -816,8 +925,8 @@ const restedAlerts = (
 ): Promise<OutboxEntry[]> =>
   Effect.runPromise(
     Effect.gen(function* () {
-      const levels = yield* (yield* NotificationPreferenceStore).levels([watch.owner]);
-      if (!includesArmyRestedNotification(levels.get(watch.owner) ?? "off")) return [];
+      const choices = yield* (yield* NotificationPreferenceStore).choices([watch.owner]);
+      if (!pushesKind(choices.get(watch.owner) ?? {}, "army-rested")) return [];
       const devices = yield* (yield* PushSubscriptionStore).gameAlertDevices([watch.owner]);
       const game = (yield* Effect.promise(() => gameDirectory(shard.url))).get(watch.gameId);
       const notification = buildArmyRestedNotification({
@@ -879,34 +988,31 @@ async function siteWatchesForGame(
   let catalogue: ReleaseCatalogue | undefined;
   const planned = new Map<string, DeepSiteWatch>();
   const actors = new Set<string>();
-  for (let offset = 0; offset < accounts.length; offset += 100) {
-    const owners = await realmsIdsOfAccounts(env.DB, accounts.slice(offset, offset + 100));
-    const wanted = await Effect.runPromise(
-      Effect.gen(function* () {
-        const ids = [...new Set(owners.values())];
-        const levels = yield* (yield* NotificationPreferenceStore).levels(ids);
-        const devices = yield* (yield* PushSubscriptionStore).gameAlertDevices(ids);
-        return new Set(
-          ids.filter(
-            (owner) =>
-              includesKind(levels.get(owner) ?? "off", "site-vulnerable") &&
-              devices.some((device) => device.owner === owner),
-          ),
-        );
-      }).pipe(
-        Effect.provide(NotificationPreferenceStore.layer(env.DB)),
-        Effect.provide(PushSubscriptionStore.layer(env.DB)),
-      ),
-    );
-    for (const [actor, owner] of owners) {
-      if (!wanted.has(owner)) continue;
-      actors.add(actor);
-      catalogue ??= await readReleaseCatalogue(shard.url);
-      const alerts = await readDeepAlerts(shard.url, { gameId, actor, owner }, Date.now(), catalogue);
-      for (const watch of alerts) {
-        const previous = planned.get(siteWatchKey(watch));
-        if (!previous || previous.dueAt > watch.dueAt) planned.set(siteWatchKey(watch), watch);
-      }
+  const owners = await realmsIdsOfAccounts(env.DB, accounts);
+  const wanted = await Effect.runPromise(
+    Effect.gen(function* () {
+      const ids = [...new Set(owners.values())];
+      const choices = yield* (yield* NotificationPreferenceStore).choices(ids);
+      const devices = yield* (yield* PushSubscriptionStore).gameAlertDevices(ids);
+      return new Set(
+        ids.filter(
+          (owner) =>
+            pushesKind(choices.get(owner) ?? {}, "site-vulnerable") && devices.some((device) => device.owner === owner),
+        ),
+      );
+    }).pipe(
+      Effect.provide(NotificationPreferenceStore.layer(env.DB)),
+      Effect.provide(PushSubscriptionStore.layer(env.DB)),
+    ),
+  );
+  for (const [actor, owner] of owners) {
+    if (!wanted.has(owner)) continue;
+    actors.add(actor);
+    catalogue ??= await readReleaseCatalogue(shard.url);
+    const alerts = await readDeepAlerts(shard.url, { gameId, actor, owner }, Date.now(), catalogue);
+    for (const watch of alerts) {
+      const previous = planned.get(siteWatchKey(watch));
+      if (!previous || previous.dueAt > watch.dueAt) planned.set(siteWatchKey(watch), watch);
     }
   }
   return { watches: [...planned.values()], actors };
@@ -931,8 +1037,8 @@ async function deepAlerts(
   if (!notification) return [];
   return Effect.runPromise(
     Effect.gen(function* () {
-      const levels = yield* (yield* NotificationPreferenceStore).levels([owner]);
-      if (!includesKind(levels.get(owner) ?? "off", "site-vulnerable")) return [];
+      const choices = yield* (yield* NotificationPreferenceStore).choices([owner]);
+      if (!pushesKind(choices.get(owner) ?? {}, "site-vulnerable")) return [];
       const devices = yield* (yield* PushSubscriptionStore).gameAlertDevices([owner]);
       return alertsForDevices(owner, devices, notification, now);
     }).pipe(

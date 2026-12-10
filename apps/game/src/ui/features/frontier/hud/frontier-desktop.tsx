@@ -136,7 +136,9 @@ export const FrontierPlaces = ({
   shop = false,
   glory,
   lead,
+  remind = false,
 }: {
+  remind?: boolean;
   surface: HudSurface | null;
   onSurface: (surface: HudSurface | null) => void;
   research?: boolean;
@@ -148,7 +150,7 @@ export const FrontierPlaces = ({
   const places = new Map<HudSurface, PlaceTab>(
     useHudPlaces({ researchReady: research, feedUnread: unread, chatUnread: 0 }).map((place) => [place.key, place]),
   );
-  places.set("settings", SETTINGS_PLACE);
+  places.set("settings", remind ? { ...SETTINGS_PLACE, dot: words.alertSettings.reminder } : SETTINGS_PLACE);
   if (shop) places.set("shop", SHOP_PLACE);
   const tabs = DESKTOP_PLACE_ORDER.flatMap((key) => places.get(key) ?? []);
   const toggle = (key: HudSurface) => onSurface(surface === key ? null : key);
@@ -174,6 +176,7 @@ export const FrontierPlaces = ({
               <Icon name={tab.icon} size={16} />
               <span>{tab.label}</span>
               {withGlory && <SeasonGloryReadout glory={seasonGlory} />}
+              {tab.dot && <span className="frontier-place__dot" data-dot="" aria-label={tab.dot} />}
               {tab.count !== undefined && (
                 <span
                   className="frontier-place__badge"
@@ -212,4 +215,5 @@ type PlaceTab = {
   count?: number;
   countLabel?: string;
   countTone?: "good";
+  dot?: string;
 };

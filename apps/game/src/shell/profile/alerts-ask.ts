@@ -1,71 +1,68 @@
-import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
-import { useNotificationPreferences } from "@/hooks/use-notification-preferences";
 import { useInstall } from "@/pwa/install-state";
-import type { NotificationLevel } from "@bibliothecadao/notifications";
+import { groupOf, listedKinds, pushesKind, type NotificationKind } from "@bibliothecadao/notifications";
+import { create } from "zustand";
 import { useStandingPrompt } from "../standing-prompts";
-import { useThisDevice } from "./this-device";
+import { useAlertSettings } from "./alert-settings";
 
-/** The level a tap on the ask lifts an Off account to: the one Settings offers for the day's push. */
-export const ASKED_LEVEL: NotificationLevel = "important";
+type AlertsPrompt = "alerts-popup" | "attack-alerts";
 
-/**
- * The game's ask to turn alerts on: what its button does; "on" once this device gets the day's push; null when nothing
- * can be asked (signed out, its preferences unread, a device that blocks alerts or cannot show them).
- */
-type AlertsAsk = { kind: "remind" | "install"; busy: boolean; act: () => void } | { kind: "on" } | null;
+type AlertsAsk = { kind: "remind" | "install"; act: () => void } | null;
 
-/**
- * Offered while this device would not get the day's push: alerts off on it, or the account's level Off. One tap turns
- * this device on (its permission asked inside the tap) and lifts an Off level to Important, the level Settings offers
- * for the day's push. An iPhone's browser installs first; a device that blocks alerts or cannot show them is not asked.
- */
-const useAlertsAsk = (): AlertsAsk => {
-  const identity = useIdentitySession();
-  const owner = identity.status === "signed-in" ? notificationOwnerOf(identity.session) : null;
-  const preferences = useNotificationPreferences(owner);
-  const device = useThisDevice(owner);
+const ASKED_KINDS = {
+  "alerts-popup": listedKinds().filter((kind) => pushesKind({}, kind)),
+  "attack-alerts": listedKinds().filter((kind) => groupOf(kind) === "attacks"),
+} satisfies Record<AlertsPrompt, NotificationKind[]>;
+
+const useAlertsAsk = (prompt: AlertsPrompt): AlertsAsk => {
+  const { owner, ready, device, turnOn } = useAlertSettings();
   const { install } = useInstall();
-  if (identity.status !== "signed-in" || !owner || (preferences.status !== "ready" && preferences.status !== "saving"))
-    return null;
-  const levelOff = (preferences.saved?.level ?? "off") === "off";
-  const raiseLevel = () => {
-    if (levelOff) void preferences.save(ASKED_LEVEL);
-  };
-  switch (device.state) {
-    case "install":
-      return { kind: "install", busy: false, act: () => void install() };
-    case "saving":
-      return { kind: "remind", busy: true, act: () => {} };
-    case "off":
-      return {
-        kind: "remind",
-        busy: preferences.status === "saving",
-        act: () => {
-          void device.toggle();
-          raiseLevel();
-        },
-      };
-    case "on":
-      return levelOff ? { kind: "remind", busy: preferences.status === "saving", act: raiseLevel } : { kind: "on" };
-    default:
-      return null;
-  }
+  if (!owner || !ready) return null;
+  const turnOnAsked = () => turnOn(ASKED_KINDS[prompt]);
+  if (device.state === "install")
+    return {
+      kind: "install",
+      act: () => {
+        turnOnAsked();
+        void install();
+      },
+    };
+  if (device.state === "off")
+    return {
+      kind: "remind",
+      act: () => {
+        turnOnAsked();
+        void device.toggle();
+      },
+    };
+  return null;
 };
 
-/** The popup while it stands: what its verb does (it closes the popup too) and its Not now. */
 export type AlertsPopupAsk = { kind: "remind" | "install"; act: () => void; notNow: () => void };
 
-export const useAlertsPopup = (clear: boolean): AlertsPopupAsk | null => {
-  const ask = useAlertsAsk();
-  const asking = ask !== null && ask.kind !== "on" ? ask : null;
-  const prompt = useStandingPrompt("alerts-popup", clear && asking !== null);
-  if (!prompt.open || !asking) return null;
+const useAskPopup = (prompt: AlertsPrompt, due: boolean): AlertsPopupAsk | null => {
+  const ask = useAlertsAsk(prompt);
+  const standing = useStandingPrompt(prompt, due && ask !== null);
+  if (!standing.open || !ask) return null;
   return {
-    kind: asking.kind,
+    kind: ask.kind,
     act: () => {
-      asking.act();
-      prompt.close();
+      ask.act();
+      standing.close();
     },
-    notNow: prompt.close,
+    notNow: standing.close,
   };
 };
+
+export const useAlertsPopup = (clear: boolean) => useAskPopup("alerts-popup", clear);
+
+export const useAttackSeen = create<{ seen: boolean; see: () => void }>((set) => ({
+  seen: false,
+  see: () => set({ seen: true }),
+}));
+
+export const useAttackAlertsPopup = (clear: boolean) => {
+  const attacked = useAttackSeen((state) => state.seen);
+  return useAskPopup("attack-alerts", clear && attacked);
+};
+
+export const useAlertsReminder = (): boolean => useAlertSettings().remind;

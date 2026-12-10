@@ -36,7 +36,7 @@ function serveNotificationPreferences(request: Request, auth: IdentityAuth) {
     });
     // Ownership is authenticated; this field prevents an account switch from retargeting an in-flight save.
     if (change.owner !== owner) return json({ error: "owner_changed" }, 403);
-    const saved = yield* store.save(owner, change.level, change.revision);
+    const saved = yield* store.save(owner, change.choices, change.revision);
     return saved ? json(saved) : json({ error: "preference_conflict" }, 409);
   });
 }

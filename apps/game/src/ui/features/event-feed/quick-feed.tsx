@@ -1,11 +1,11 @@
-import { HudChip } from "@/ui/design-system/kit/hud-elements";
+import { HudBanner, HudChip } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { useNowMs } from "@/hooks/helpers/use-block-timestamp";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useEventsFilter } from "@/hooks/store/use-events-filter-store";
 import { type ProcessedStoryEvent, useStoryReads } from "@/hooks/store/use-story-events-store";
 import { configManager } from "@bibliothecadao/eternum";
-import { TickIds } from "@bibliothecadao/types";
+import { sharedWords, TickIds } from "@bibliothecadao/types";
 
 import { useEffect, useMemo, useState } from "react";
 import { orderHeadlineFeed, useHeadlineFeedStore } from "../news-headlines/headline-feed-store";
@@ -120,6 +120,33 @@ export const FeedToasts = () => {
     />
   );
 };
+
+export const NoticeCard = () => {
+  const notice = useLiveNotices()[0];
+  return notice ? <NoticeCardView key={notice.id} notice={notice} /> : null;
+};
+
+export const NoticeCardView = ({
+  notice,
+}: {
+  notice: { kind: NoticeKind; title: string; description?: string; ttlMs: number };
+}) => (
+  <HudBanner
+    tone={NOTICE_TONES[notice.kind]}
+    icon={noticeIcon(notice.kind)}
+    eyebrow={sharedWords.alerts.cards.notice[NOTICE_KICKERS[notice.kind]]}
+    title={notice.title}
+    line={notice.description}
+    ceremony={{ lastsMs: notice.ttlMs }}
+  />
+);
+
+const NOTICE_KICKERS = {
+  info: "news",
+  success: "done",
+  error: "refused",
+  warning: "warning",
+} as const satisfies Record<NoticeKind, keyof typeof sharedWords.alerts.cards.notice>;
 
 /** The notices still within their time, newest first; the list redraws as the next one's time ends. */
 const useLiveNotices = () => {

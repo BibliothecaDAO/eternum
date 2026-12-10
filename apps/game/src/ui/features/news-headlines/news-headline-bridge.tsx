@@ -11,18 +11,18 @@ import { createBuildingMilestones } from "./building-milestones";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { useHeadlineFeedStore } from "./headline-feed-store";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import { structureMapPosition } from "@bibliothecadao/eternum";
 import { getActiveGameSyncRuntime } from "@bibliothecadao/eternum/game-sync";
 import { DEEP_BEASTS, deepSites, StructureType } from "@bibliothecadao/types";
 import { useGame } from "@/hooks/context/game-context";
 
-import { AudioManager } from "@/audio/core/AudioManager";
-
 import { type Headline, HEADLINE_DISPLAY_MS, type ThemedHeadline } from "./headline-types";
 import { NewsHeadlineBanner } from "./news-headline-banner";
 import { buildCaptureHeadline, buildDeepCaptureHeadline, NEWSWORTHY_CAPTURES } from "./capture-headline";
+import { announceHeadline, clearHeadlines, finishHeadline, useHeadlineQueue } from "./headline-queue";
+import { useAnnouncedBanner } from "@/shell/standing-prompts";
 import { DEEP_SITE_FACES } from "@/ui/features/frontier/deep/deep-site-faces";
 import { createWorldEventEntityReader } from "../story-events/world-event-entity-reader";
 import { usePlayerNames } from "@/hooks/use-player-profile";
@@ -41,42 +41,25 @@ export function NewsHeadlineBridge() {
   const nowSeconds = useCurrentBlockTimestamp();
   const wasBeforeStart = useRef(false);
 
-  // Queue state
-  const [queue, setQueue] = useState<Headline[]>([]);
-  const currentHeadline = queue[0] ?? null;
-
-  // Dedup
-  const shownIdsRef = useRef(new Set<string>());
-
-  // --- Banner, then the feed ---
-  const announce = useCallback((headline: Headline) => {
-    if (shownIdsRef.current.has(headline.id)) return;
-    shownIdsRef.current.add(headline.id);
-    setQueue((prev) => [...prev, headline]);
-    try {
-      AudioManager.getInstance().play("news.headline");
-    } catch {
-      // audio not critical
-    }
-  }, []);
-  const enqueue = useCallback(
-    (headline: ThemedHeadline) => {
-      announce(headline);
-      useHeadlineFeedStore.getState().publish(headline);
-    },
-    [announce],
-  );
-
-  useEffect(() => {
-    return () => useHeadlineFeedStore.setState({ headlines: [] });
+  const currentHeadline = useHeadlineQueue((state) => state.queue[0] ?? null);
+  const enqueue = useCallback((headline: ThemedHeadline) => {
+    announceHeadline(headline);
+    useHeadlineFeedStore.getState().publish(headline);
   }, []);
 
-  // Each headline shows for its time, then gives way to the next: the only way it leaves.
   useEffect(() => {
-    if (!currentHeadline) return;
-    const timer = setTimeout(() => setQueue((prev) => prev.slice(1)), HEADLINE_DISPLAY_MS);
+    return () => {
+      useHeadlineFeedStore.setState({ headlines: [] });
+      clearHeadlines();
+    };
+  }, []);
+
+  const shown = useAnnouncedBanner(currentHeadline && `news:${currentHeadline.id}`);
+  useEffect(() => {
+    if (!shown) return;
+    const timer = setTimeout(finishHeadline, HEADLINE_DISPLAY_MS);
     return () => clearTimeout(timer);
-  }, [currentHeadline]);
+  }, [shown, currentHeadline]);
 
   // Ownership headlines follow the native row transition for realms and hyperstructures. A capture's row in the feed is
   // its story, which history keeps for a player who was away; the headline is only the banner.
@@ -85,7 +68,7 @@ export function NewsHeadlineBridge() {
       for (const change of changes) {
         if (change.model === "DeepSite") {
           const deep = deepCapture(setup.store, change.current, change.previous, address);
-          if (deep) announce(deep);
+          if (deep) announceHeadline(deep);
           continue;
         }
         if (change.model !== "Structure") continue;
@@ -96,7 +79,7 @@ export function NewsHeadlineBridge() {
         const structureId = safeInteger(current.entity_id);
         const site = structureMapPosition(setup.store, current);
         if (!entityReader) continue;
-        announce(
+        announceHeadline(
           buildCaptureHeadline({
             structureId,
             isHyperstructure: current.base.category === StructureType.Hyperstructure,
@@ -110,7 +93,7 @@ export function NewsHeadlineBridge() {
         );
       }
     });
-  }, [setup.store, entityReader, address, announce]);
+  }, [setup.store, entityReader, address]);
 
   useEffect(() => {
     if (!startAt) return;
@@ -148,18 +131,7 @@ export function NewsHeadlineBridge() {
     });
   }, [setup.store, entityReader, enqueue]);
 
-  // --- Prune old IDs ---
-  useEffect(() => {
-    if (shownIdsRef.current.size > 500) {
-      const entries = Array.from(shownIdsRef.current);
-      const toRemove = entries.slice(0, entries.length - 200);
-      for (const id of toRemove) {
-        shownIdsRef.current.delete(id);
-      }
-    }
-  }, [queue]);
-
-  return <NewsHeadlineBanner headline={currentHeadline} />;
+  return <NewsHeadlineBanner headline={shown ? currentHeadline : null} />;
 }
 
 export const gameStartHeadline = (startAt: number): ThemedHeadline => ({

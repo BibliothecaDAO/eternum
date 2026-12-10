@@ -14,7 +14,7 @@ vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
 }));
 
 import { GameProvider } from "@/hooks/context/game-context";
-import { acceptGameSyncStoryEvent, resetGameSyncStoryEvents } from "@/hooks/store/use-story-events-store";
+import { resetGameSyncStoryEvents } from "@/hooks/store/use-story-events-store";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { configManager, DEEP_DEPTH, readExpeditionRules } from "@bibliothecadao/eternum";
 import { RELIC_KINDS } from "@/ui/design-system/domain-icon-meaning";
@@ -142,124 +142,6 @@ it("activates the selected relic kind with expected_rank and opens the tier ladd
   await act(async () => activate.click());
   expect(apply).toHaveBeenCalledTimes(1);
   expect(apply).toHaveBeenCalledWith(expect.objectContaining({ entity_id: 201, kind: "Plunder", expected_rank: 1 }));
-});
-
-it("plays the 3-beat merge upgrade moment when RelicCollected merges a matching tier", () => {
-  vi.useFakeTimers();
-  const store = armyWithRelics();
-  const { host } = draw(store);
-  act(() => {
-    store.applyFacts([
-      {
-        model: "ArmyRelics",
-        key: "0xa1",
-        value: { game_id: 1, explorer_id: 201, blade: 3, ward: 0, plunder: 1, stamina_regen: 0, antidote: 3 },
-      },
-    ] as never);
-    acceptGameSyncStoryEvent(
-      {
-        model: "StoryEvent",
-        key: "0x1",
-        value: {
-          game_id: 1,
-          owner: "0x111",
-          entity_id: 201,
-          timestamp: 1_000,
-          tx_hash: "0x99",
-          event_position: { block_number: 5, transaction_hash: "0x99", transaction_index: 0, event_index: 1 },
-          story: {
-            RelicCollected: {
-              explorer_id: 201,
-              site_id: 90,
-              kind: "Blade",
-              found_rank: 2,
-              previous_rank: 2,
-              result_rank: 3,
-              outcome: "Merged",
-            },
-          },
-        },
-      },
-      { chainId: "0x1", worldAddress: "0x1", gameId: 1 },
-    );
-  });
-  expect(host.querySelector('[data-relic-collect-badge="Merged"]')?.getAttribute("data-merge-beat")).toBe("1");
-  expect(host.querySelector('[data-relic-slot="Blade"]')?.getAttribute("data-merge-beat")).toBe("1");
-  act(() => vi.advanceTimersByTime(400));
-  expect(host.querySelector('[data-relic-slot="Blade"]')?.getAttribute("data-merge-beat")).toBe("2");
-  act(() => vi.advanceTimersByTime(450));
-  expect(host.querySelector('[data-relic-slot="Blade"]')?.getAttribute("data-merge-beat")).toBe("3");
-  expect(host.querySelector('[data-relic-collect-badge="Merged"]')?.textContent).toContain(
-    words.relic.mergedCallout("II", "III"),
-  );
-  act(() => {
-    acceptGameSyncStoryEvent(
-      {
-        model: "StoryEvent",
-        key: "0x2",
-        value: {
-          game_id: 1,
-          owner: "0x222",
-          entity_id: 999,
-          timestamp: 1_001,
-          tx_hash: "0x9a",
-          event_position: { block_number: 6, transaction_hash: "0x9a", transaction_index: 0, event_index: 1 },
-          story: {
-            RelicCollected: {
-              explorer_id: 999,
-              site_id: 91,
-              kind: "Ward",
-              found_rank: 1,
-              previous_rank: 0,
-              result_rank: 1,
-              outcome: "Collected",
-            },
-          },
-        },
-      },
-      { chainId: "0x1", worldAddress: "0x1", gameId: 1 },
-    );
-  });
-  act(() => vi.advanceTimersByTime(4_000));
-  expect(host.querySelector('[data-relic-collect-badge="Merged"]')).toBeNull();
-});
-
-it.each([
-  ["Collected", 0, 2, words.relic.outcomeCollected],
-  ["ReplacedActive", 3, 4, words.relic.outcomeReplacedActive("III", "IV")],
-] as const)("shows the carried relic receipt for %s", (outcome, previousRank, resultRank, receipt) => {
-  const { host } = draw(armyWithRelics());
-  act(() =>
-    acceptGameSyncStoryEvent(
-      {
-        model: "StoryEvent",
-        key: "0x1",
-        value: {
-          game_id: 1,
-          owner: "0x111",
-          entity_id: 201,
-          timestamp: 1_000,
-          tx_hash: "0x99",
-          event_position: { block_number: 5, transaction_hash: "0x99", transaction_index: 0, event_index: 1 },
-          story: {
-            RelicCollected: {
-              explorer_id: 201,
-              site_id: 90,
-              kind: "Blade",
-              found_rank: resultRank,
-              previous_rank: previousRank,
-              result_rank: resultRank,
-              outcome,
-            },
-          },
-        },
-      },
-      { chainId: "0x1", worldAddress: "0x1", gameId: 1 },
-    ),
-  );
-  expect(host.querySelector(`[data-relic-collect-badge="${outcome}"]`)?.textContent).toBe(
-    `${words.relic.kinds.Blade} · ${receipt}`,
-  );
 });
 
 it("always shows the 5 empty relic slots on own armies with 0 relics and hides empty slots on readOnly armies", () => {

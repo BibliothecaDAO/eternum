@@ -1,19 +1,9 @@
-import type { NotificationLevel } from "./preferences";
-import { includesKind, type NotificationKind } from "./notification-kinds";
-import {
-  battleCopy,
-  captureStoryCopy,
-  raidStoryCopy,
-  relicCollectionCopy,
-  says,
-  type StoryCopy,
-  transferStoryCopy,
-} from "./story-copy";
+import { pushesKind, type NotificationChoices } from "./preferences";
+import { pushedInMode, type NotificationKind, type StoryGameMode } from "./notification-kinds";
+import { battleCopy, captureStoryCopy, raidStoryCopy, says, type StoryCopy, transferStoryCopy } from "./story-copy";
 import type { NativeStoryVariant } from "../../../contracts/l3/world-native/schema/client.gen";
 
 type RecipientSource = "capture" | "owner" | "transferReceiver" | "nativeBattle" | "raid";
-/** A game's mode, as its shard's directory names it. */
-export type StoryGameMode = "blitz" | "eternum" | "frontier" | null;
 /**
  * A delivered story's kind (which names its level and how long it lives), who it is for, the game modes it is pushed in
  * (every mode when absent), and what its alert says; a story is delivered with its words or not at all.
@@ -27,18 +17,17 @@ type StoryRule =
     }
   | { excluded: string };
 
-/** Fights between players. Frontier ships none: its battles are the player's own taps against beasts and camps. */
 const PLAYER_FIGHTS: readonly StoryGameMode[] = ["blitz", "eternum"];
 
 // Recipient fields are emitted with the action. Never resolve them from present-day structure ownership.
 const OWN_ACTION = "The player's own action: the Feed and the Log show it";
 const STORY_RULES = {
   // What happens to the player without their tap.
-  BattleEvent: { kind: "fights", recipients: "nativeBattle", copy: battleCopy, modes: PLAYER_FIGHTS },
-  StructureCapturedStory: { kind: "fights", recipients: "capture", copy: captureStoryCopy, modes: PLAYER_FIGHTS },
-  RaidEvent: { kind: "fights", recipients: "raid", copy: raidStoryCopy, modes: PLAYER_FIGHTS },
+  BattleEvent: { kind: "guard-attacked", recipients: "nativeBattle", copy: battleCopy, modes: PLAYER_FIGHTS },
+  StructureCapturedStory: { kind: "site-lost", recipients: "capture", copy: captureStoryCopy, modes: PLAYER_FIGHTS },
+  RaidEvent: { kind: "guard-attacked", recipients: "raid", copy: raidStoryCopy, modes: PLAYER_FIGHTS },
   BlitzFinalized: {
-    kind: "results",
+    kind: "season-results",
     recipients: "owner",
     copy: says("Your Blitz ended", "see where you finished."),
   },
@@ -48,10 +37,10 @@ const STORY_RULES = {
     copy: says("Your caravan arrived", "the resources are in your stores."),
   },
   ResourceTransferStory: { kind: "deliveries", recipients: "transferReceiver", copy: transferStoryCopy },
-  RelicCollected: { kind: "relics", recipients: "owner", copy: relicCollectionCopy, modes: ["frontier"] },
 
   // The player's own taps: the Feed and the Log tell them, a push would only echo them.
   SitePayout: { excluded: OWN_ACTION },
+  RelicCollected: { excluded: OWN_ACTION },
   ExplorationReward: { excluded: OWN_ACTION },
   ProductionStory: { excluded: OWN_ACTION },
   BuildingPaymentStory: { excluded: OWN_ACTION },
@@ -80,11 +69,13 @@ export function storyNotificationRule(story: string): StoryRule {
   return STORY_RULES[story as keyof typeof STORY_RULES];
 }
 
-/** Whether a player at this level is pushed this story in a game of this mode. */
-export function includesStoryNotification(level: NotificationLevel, story: string, mode: StoryGameMode): boolean {
+export function includesStoryNotification(choices: NotificationChoices, story: string, mode: StoryGameMode): boolean {
   const rule = storyNotificationRule(story);
   return (
-    !("excluded" in rule) && (rule.modes === undefined || rule.modes.includes(mode)) && includesKind(level, rule.kind)
+    !("excluded" in rule) &&
+    (rule.modes === undefined || rule.modes.includes(mode)) &&
+    pushedInMode(rule.kind, mode) &&
+    pushesKind(choices, rule.kind)
   );
 }
 

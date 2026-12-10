@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { sharedWords } from "@bibliothecadao/types";
 import { buildDirectMessageNotification, parseDirectMessageNotificationInput } from "./direct-message-notification";
 
 const input = {
@@ -15,18 +16,18 @@ it("names the sender, never the message, with a per-thread collapse tag", () => 
     id: `direct-message:${input.messageId}`,
     tag: `direct-thread:${input.threadId}`,
     owner: "0x2",
-    title: "Message from Lady Ada",
-    body: "Open Realms to read it.",
+    title: sharedWords.alerts.pushes.directMessage("Lady Ada").title,
+    body: sharedWords.alerts.pushes.directMessage("Lady Ada").line,
     target: "/",
     createdAt: 1_000,
     expiresAt: 3_601_000,
-    kind: "messages",
+    kind: "direct-message",
   });
 });
 
 it("names an unnamed sender plainly, without accepting private content or invalid owners", () => {
   expect(buildDirectMessageNotification({ ...input, senderDisplayName: undefined }, 1_100).title).toBe(
-    "Message from another player",
+    sharedWords.alerts.pushes.directMessage(undefined).title,
   );
   expect(() => parseDirectMessageNotificationInput({ ...input, content: "secret" })).toThrow();
   expect(() => parseDirectMessageNotificationInput({ ...input, recipientOwner: "player-two" })).toThrow();

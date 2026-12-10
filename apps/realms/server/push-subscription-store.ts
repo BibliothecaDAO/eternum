@@ -1,5 +1,6 @@
 import { Context, Data, Effect, Layer } from "effect";
 import type { PushRegistration } from "@bibliothecadao/notifications";
+import { inChunks, placeholders } from "./d1-lists";
 
 const PUSH_FOREGROUND_LEASE_MS = 60_000;
 const DEVICES_PER_OWNER = 10;
@@ -43,14 +44,17 @@ function createPushSubscriptionStore(db: D1Database) {
     /** Devices of these accounts that opted in to game alerts. */
     gameAlertDevices: (owners: readonly string[]) =>
       storeEffect(async () => {
-        if (owners.length === 0) return [];
-        const { results } = await db
-          .prepare(
-            `SELECT * FROM "notification_push_subscriptions" WHERE "gameAlertsEnabledAt" IS NOT NULL AND "owner" IN (${owners.map(() => "?").join(", ")})`,
-          )
-          .bind(...owners)
-          .all<PushSubscriptionRow>();
-        return results;
+        const devices: PushSubscriptionRow[] = [];
+        for (const chunk of inChunks(owners)) {
+          const { results } = await db
+            .prepare(
+              `SELECT * FROM "notification_push_subscriptions" WHERE "gameAlertsEnabledAt" IS NOT NULL AND "owner" IN (${placeholders(chunk)})`,
+            )
+            .bind(...chunk)
+            .all<PushSubscriptionRow>();
+          devices.push(...results);
+        }
+        return devices;
       }),
     /**
      * Devices of this account that opted in to chat alerts (a private message, a mention: the consent a device gives as

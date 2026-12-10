@@ -362,20 +362,26 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   (`shell/profile/realms-wallet-recovery.tsx`; `apps/realms/server/wallet-recovery.ts`). Recovery steps are sponsored,
   `SPONSORED_STEPS_PER_DAY` a day per account (a start needs room for its cancel); past that, a start or cancel says to
   try again tomorrow.
-- **Notifications** (Settings, You or in game): Off, Important or All, and **This device**; under the levels, one line
-  says what the chosen one brings. Important sends one push as each Frontier game day opens ("Day 2 is open / Frontier:
-  day ends at 20:00."), "Your armies are rested" each time the armies the player left spent are all full again (the next
-  only after they play again), a Blitz's end, fights between players outside Frontier, and messages; All adds
-  deliveries. Each kind, its level and how long it lives come from one table
-  (`packages/notifications/src/notification-kinds.ts`). The phone's own night setting decides when one sounds; the game
-  keeps no quiet hours and no daily cap: a newer push of a kind in a game replaces the one shown. Each names its game by
-  its mode as the app labels it ("Frontier", "Blitz"), never a season's number or an id
-  (`packages/notifications/src/game-name.ts`, reading `GAME_MODE_NAMES`), and shows the installed app's icon, with the
-  small globe as the status bar's badge. None for the player's own taps (the Feed and the Log have them). Server:
-  `apps/realms/server/shard-notifier.ts`. In the iOS app, **This device** turns on the app's own push (iOS asks once;
-  APNs delivers), revoked on sign-out or another account's sign-in; a tapped alert opens its game, or chat on what it is
-  about (`src/pwa/ios-app-push.ts`).
-- **Deep site opportunities**: Settings → Notifications → Important (or All), then enable **This device**. A push opens
+- **Notifications** (Settings, You or in game): **This device** first, then one switch per alert under its group
+  (Attacks: your guard under attack or defeated, your Aspect's site attacked or lost; Your day: the day opening, armies
+  rested, a site ready to take; Chat: messages and mentions). The list scrolls on every size;
+  `pnpm --dir apps/game prove:hud <base-url> <out-dir> alert-settings` opens it on two phones and a desktop and fails
+  unless This device and the last switch stand in view and take a press. Each kind, its group, whether it starts on, how
+  long it lives, its merge window and daily cap come from one catalog
+  (`packages/notifications/src/notification-kinds.ts`), its words from `@bibliothecadao/types`' alerts table; a kind no
+  Frontier event sends (deliveries, a Blitz's results) is not listed there. Attacks on your guard merge into one alert
+  per site for 30 min, your Aspect's site attacked sends the first of each wave, at most 4 a day; all alerts but chat
+  stop at 8 a day per account. While this device is off and any kind is on, a gold dot stands on the Menu (a desktop's
+  Settings) and on the Menu's Settings tile, and Settings says so; the first attack seen in game on your guard or your
+  Aspect's site asks once, "Get attack alerts" (`attack-alerts`, `shell/profile/alerts-ask.ts`; lab:
+  `/lab/kit/hud/attack-alerts-popup`). The phone's own night setting decides when one sounds; a newer push of a kind in
+  a game replaces the one shown. Each names its game by its mode as the app labels it ("Frontier", "Blitz"), never a
+  season's number or an id (`packages/notifications/src/game-name.ts`, reading `GAME_MODE_NAMES`), and shows the
+  installed app's icon, with the small globe as the status bar's badge. None for the player's own taps (the Feed and the
+  Log have them). Server: `apps/realms/server/shard-notifier.ts`. In the iOS app, **This device** turns on the app's own
+  push (iOS asks once; APNs delivers), revoked on sign-out or another account's sign-in; a tapped alert opens its game,
+  or chat on what it is about (`src/pwa/ios-app-push.ts`).
+- **Deep site opportunities**: Settings → Notifications → **Site ready to take**, with **This device** on. A push opens
   a rival site on the map when the player's largest army outside the Deep can clear its remaining guards, at most once
   per site per game day. A foreground device stays quiet. `build.sh test-deep-alerts` exercises the confirmed watcher,
   timed wake, retry cancellation and restart through the real notifier. The site card's payment is at
@@ -897,38 +903,41 @@ page booting again before then plays the end again), so the camera comes onto th
 went through it. The summary shows only until the player acts in the new day (owner, 2026-10-25): once their history
 holds a story of theirs after the day's end, from any device, a device arriving later goes through the black without it.
 Once no day's end is owed, on the player's own map while a next day is coming, a device that would not get the day's
-push gets the alerts popup over the dimmed map: a painting with the bell, "Know when to come back", what the Important
-level pushes from the same notification-kind catalog as Settings, then **Not now** and **Turn on alerts** (an iPhone's
-browser is told to put Realms on its Home Screen first, with **Add to Home Screen**). It shows once for the account, on
-any device (the same answered prompts as Your wallet), and stands on its page until answered; after that Settings keeps
-the switch (`useAlertsPopup`, `shell/profile/alerts-ask.ts`; `frontier/alerts-popup.tsx`; lab:
-`/lab/kit/hud/alerts-popup`, `alerts-popup-install`). On the same clear map, the third time the account opens the game
-(a visit to the map, or the game back in view, at least ten minutes after the last open counted on that device; counted
-on the account across devices) the invite popup shows once: the citadel painting with a Fragment, "Earn Fragments with
-friends", the reward per friend who reaches 1 Glory, then **Not now** and **Invite friends**, which opens Referral
-program (`useInvitePopup`, `shell/referrals/invite-ask.ts`; `frontier/invite-popup.tsx`; lab:
-`/lab/kit/hud/invite-popup`; proof: `--steps s1-invite-popup`). A partner's player check (Clash of Coins): an account
-that came by the partner's invite link (production `/s/CLASHRLM`) gets one popup on the clear map, the partner's icon in
-its medal, "Confirm Clash of Coins wallet", **Not now** and **Check wallet**, which opens the wallet chooser at once
-(EVM wallets, Privy), switches it to the partner's chain (Base), asks it to sign a message (no cost, no transaction),
-checks the signature (a key wallet's offline; a smart wallet's, deployed or not, on Base through `BASE_RPC_URL`), checks
-the partner's list and tags the account; the same card says each step and each end (verified, not on the list, wallet
-used by another account, wallet not supported, signing canceled, check failed). You > Profile shows a row per partner
-(the icon, **Check wallet**, or Verified with the short wallet) and the icon badge under the player's name once tagged.
-Nothing shows until the partner's list is loaded
-(`PUT /api/operator/partners/<partner>/wallets?account=<the partner's Realms account>`, the file is the list); the icon
-is the partner's own brand kit mark (`brand-clash-of-coins`, `PARTNER_MARKS`); tagged accounts:
-`GET /api/operator/partners/<partner>/tags` (`shell/partners/partner-check.tsx`, `apps/realms/server/partner-checks.ts`;
-lab:
+push gets the alerts popup over the dimmed map: a painting with the bell, "Know when to come back", the groups of alerts
+Settings lists, from the same catalog, then **Not now** and **Turn on alerts** (an iPhone's browser is told to put
+Realms on its Home Screen first, with **Add to Home Screen**). It shows once for the account, on any device (the same
+answered prompts as Your wallet), and stands on its page until answered; after that Settings keeps the switch
+(`useAlertsPopup`, `shell/profile/alerts-ask.ts`; `frontier/alerts-popup.tsx`; lab: `/lab/kit/hud/alerts-popup`,
+`alerts-popup-install`). On the same clear map, the third time the account opens the game (a visit to the map, or the
+game back in view, at least ten minutes after the last open counted on that device; counted on the account across
+devices) the invite popup shows once: the citadel painting with a Fragment, "Earn Fragments with friends", the reward
+per friend who reaches 1 Glory, then **Not now** and **Invite friends**, which opens Referral program (`useInvitePopup`,
+`shell/referrals/invite-ask.ts`; `frontier/invite-popup.tsx`; lab: `/lab/kit/hud/invite-popup`; proof:
+`--steps s1-invite-popup`). A partner's player check (Clash of Coins): an account that came by the partner's invite link
+(production `/s/CLASHRLM`) gets one popup on the clear map, the partner's icon in its medal, "Confirm Clash of Coins
+wallet", **Not now** and **Check wallet**, which opens the wallet chooser at once (EVM wallets, Privy), switches it to
+the partner's chain (Base), asks it to sign a message (no cost, no transaction), checks the signature (a key wallet's
+offline; a smart wallet's, deployed or not, on Base through `BASE_RPC_URL`), checks the partner's list and tags the
+account; the same card says each step and each end (verified, not on the list, wallet used by another account, wallet
+not supported, signing canceled, check failed). You > Profile shows a row per partner (the icon, **Check wallet**, or
+Verified with the short wallet) and the icon badge under the player's name once tagged. Nothing shows until the
+partner's list is loaded (`PUT /api/operator/partners/<partner>/wallets?account=<the partner's Realms account>`, the
+file is the list); the icon is the partner's own brand kit mark (`brand-clash-of-coins`, `PARTNER_MARKS`); tagged
+accounts: `GET /api/operator/partners/<partner>/tags` (`shell/partners/partner-check.tsx`,
+`apps/realms/server/partner-checks.ts`; lab:
 `/lab/app/home/partner/<ask|connecting|signing|checking|verified|not-listed|taken|unproven|declined|failed|rows|rows-tagged>`).
 The standing popups and your Aspect's Triumph banner take one turn at a time: one due while another stands waits for it
 to close, popups waiting together open in the order of `STANDING_PROMPTS` (a gift reveal arriving under a banner opens
-when the banner ends; `shell/standing-prompts.ts`). Announcements stand in one lane at the top centre of the map, under
-the top bar (`hud/announcement-lane.tsx`): the banner, then one toast line (the newest notice, else the tick's
-milestone; older notices stay in the Feed). Your own Aspect's Triumph is the banner alone, and a second one waits for
-the first; another Aspect's is a toast. A line the map draws at a tile (an order, why none) stands under every HUD part
-(`HUD_LAYERS.map`). Lab: `/lab/game?scenario=race` with a `TriumphDay` written through `window.__labChain.writeBlock`.
-Code: `hooks/store/use-day-end-store.ts`, `ExpeditionRollover`, `rollover/day-done.tsx` and `day-end-screen.tsx`.
+when the banner ends; `shell/standing-prompts.ts`). News cards take the same turn. Every announcement is one card
+(`HudBanner` with its timer bar: icon, Aspect mark where it has one, kicker, title, line): news under the top bar
+(`news-headlines/news-headline-banner.tsx`), then the lane under it (`hud/announcement-lane.tsx`): your Aspect's
+Triumph, then the newest notice, its kicker by its kind (Blocked, Done, Warning, Notice; older notices stay in the
+Feed). In Frontier a fight at a Deep site of yours is a card: your guard under attack or fallen, your Aspect's site
+under attack, one per site per 30 min (`news-headlines/deep-attack-headlines.ts`). Your own Aspect's Triumph is the card
+alone, and a second one waits for the first; another Aspect's is a notice. A line the map draws at a tile (an order, why
+none) stands under every HUD part (`HUD_LAYERS.map`). Lab: `/lab/game?scenario=race` with a `TriumphDay` written through
+`window.__labChain.writeBlock`. Code: `hooks/store/use-day-end-store.ts`, `ExpeditionRollover`, `rollover/day-done.tsx`
+and `day-end-screen.tsx`.
 
 **Share your day**, on the day-done card, and on Today's page of an earlier day the player played (the dial opens Today,
 ← steps back; a day missed at its end is shared from there), once the day's totals are whole: the day's card in the

@@ -19,6 +19,7 @@ export const MenuPage = ({
   guide,
   onExit,
   onClose,
+  remind = false,
 }: {
   onFeed: () => void;
   onShop?: () => void;
@@ -28,6 +29,7 @@ export const MenuPage = ({
   guide: string;
   onExit: () => void;
   onClose: () => void;
+  remind?: boolean;
 }) => {
   const showFeed = !feedInBar(useHudNavForm());
   return (
@@ -43,7 +45,12 @@ export const MenuPage = ({
         )}
         <MenuTile icon="calendar" label={words.todayWord} onClick={onToday} />
         {onShop && <MenuTile icon="shop" label={words.shop.title} onClick={onShop} />}
-        <MenuTile icon="settings" label={words.settingsWord} onClick={onSettings} />
+        <MenuTile
+          icon="settings"
+          label={words.settingsWord}
+          dot={remind ? words.alertSettings.reminder : undefined}
+          onClick={onSettings}
+        />
         <GuideTile guide={guide} className="menu-tile" />
         <MenuTile icon="exit" label={words.exit} onClick={onExit} />
       </nav>
@@ -55,11 +62,13 @@ const MenuTile = ({
   icon,
   label,
   badge,
+  dot,
   onClick,
 }: {
   icon: IconMeaning;
   label: string;
   badge?: { count: string; label: string };
+  dot?: string;
   onClick: () => void;
 }) => (
   <button type="button" className="menu-tile" aria-label={label} onClick={onClick}>
@@ -70,5 +79,6 @@ const MenuTile = ({
         {badge.count}
       </span>
     )}
+    {dot && <span className="menu-tile__dot" data-dot="" aria-label={dot} />}
   </button>
 );

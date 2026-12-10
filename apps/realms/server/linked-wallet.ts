@@ -1,10 +1,9 @@
 import { normalizeStarknetAddress } from "@realms-world/identity";
+import { inChunks, placeholders } from "./d1-lists";
 
 /** Always read the current link, never the caller's session copy. */
 export const readLinkedWallet = (db: D1Database, realmsId: string) =>
   db.prepare('SELECT "address" FROM "user" WHERE "realmsId" = ?').bind(realmsId).first<{ address: string | null }>();
-
-const ACCOUNTS_PER_READ = 90;
 
 export const linkedWalletsOfAccounts = async (
   db: D1Database,
@@ -12,12 +11,11 @@ export const linkedWalletsOfAccounts = async (
 ): Promise<Record<string, string | null>> => {
   const keys = [...new Set(accounts.map(normalizeStarknetAddress))];
   const wallets = new Map<string, string | null>();
-  for (let start = 0; start < keys.length; start += ACCOUNTS_PER_READ) {
-    const chunk = keys.slice(start, start + ACCOUNTS_PER_READ);
+  for (const chunk of inChunks(keys)) {
     const { results } = await db
       .prepare(
         `SELECT a."address" AS "account", u."address" AS "wallet" FROM "realms_accounts" a
-         JOIN "user" u ON u."realmsId" = a."realmsId" WHERE a."address" IN (${chunk.map(() => "?").join(", ")})`,
+         JOIN "user" u ON u."realmsId" = a."realmsId" WHERE a."address" IN (${placeholders(chunk)})`,
       )
       .bind(...chunk)
       .all<{ account: string; wallet: string | null }>();
