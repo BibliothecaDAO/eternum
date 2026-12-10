@@ -1558,7 +1558,8 @@ export const RACE_BOARD_STATE = `JSON.stringify((() => {
   };
   return { race: read('[data-season-board] .season-board__aspects'), members: read('[data-season-board] .season-board__rows'),
     banner: read('[data-daily-quest]'),
-    scopes: window.__labChain?.scopes ?? [], ended: document.querySelector('[data-season-board] [data-race-ended]')?.dataset.raceEnded ?? null };
+    scopes: window.__labChain?.scopes ?? [], ended: document.querySelector('[data-season-board] [data-race-ended]')?.dataset.raceEnded ?? null,
+    layout: document.querySelector('[data-season-board]')?.dataset.seasonBoard ?? null };
 })())`;
 
 const UNFOLD_TUTORIAL = `JSON.stringify((() => { const fold = document.querySelector('[data-tutorial-form="reminder"] .emissary-dock__fold-btn'); fold?.click(); return Boolean(fold); })())`;

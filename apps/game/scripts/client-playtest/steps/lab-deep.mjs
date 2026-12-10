@@ -1,6 +1,13 @@
 import { deepGateTiles, deepLayout, deepSiteCount } from "@bibliothecadao/eternum/game-client";
 import { balanceChange } from "../lab-answers.mjs";
-import { sharedWords, deepSites, ResourcesIds, RESOURCE_PRECISION } from "@bibliothecadao/types";
+import {
+  sharedWords,
+  deepSites,
+  formatExact,
+  formatShort,
+  ResourcesIds,
+  RESOURCE_PRECISION,
+} from "@bibliothecadao/types";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -655,10 +662,10 @@ export function raceBoardSteps(result) {
           race.text.includes("Prowess") &&
           race.text.includes("Havoc") &&
           race.text.includes("Insight") &&
-          race.text.includes(result === "won" ? "10K" : "6.4K") &&
+          race.text.includes(boardFigure(played.race.layout, result === "won" ? 10_000 : 6_400)) &&
           (result !== "expired" || played.race.ended === "none") &&
-          members.text.includes("1,250") &&
-          members.text.includes("3,750") &&
+          members.text.includes(formatExact(1_250)) &&
+          members.text.includes(formatExact(3_750)) &&
           scoped.includes(7) &&
           scoped.includes(9) &&
           (result === null || played.race.ended)
@@ -961,4 +968,10 @@ async function panToHex(browser, target, tolerance = HEX_CLOSE) {
       if (ticks > 0) await burst(amount > 0 ? key : opposite, ticks);
     }
   }
+}
+
+const BOARD_FIGURES = { lanes: formatExact, towers: formatShort };
+
+function boardFigure(layout, figure) {
+  return BOARD_FIGURES[layout]?.(figure) ?? null;
 }

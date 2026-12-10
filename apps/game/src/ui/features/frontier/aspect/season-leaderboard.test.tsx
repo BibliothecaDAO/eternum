@@ -302,6 +302,32 @@ it("draws the race on a desktop as four lanes, each Aspect's altar ring, Triumph
   unmount();
 });
 
+it("shows a desktop each Aspect's height and LORDS and each row's LORDS in full, and a phone the short forms", () => {
+  const figures = (on: "phone" | "desktop") => {
+    const { host, unmount } = renderBoard({}, on);
+    const shown = {
+      heights: [...host.querySelectorAll("[data-race-height]")].map((height) => height.textContent),
+      pools: RACE.map(
+        (aspect) => host.querySelector(`[aria-label="${words.seasonBoard.pool(aspect.pool)}"]`)?.textContent,
+      ),
+      lords: tableRows(host).map((row) => row.querySelector("[data-lords]")?.textContent),
+    };
+    unmount();
+    return shown;
+  };
+  const lords = boardRows(nativeRosters(SMALL), OWN_HOME).map((row) => ESTIMATES.get(row.key) ?? 0);
+  expect(figures("desktop")).toEqual({
+    heights: ["6,400", "5,200", "2,800", "900"],
+    pools: ["64,000", "52,000", "28,000", "9,000"],
+    lords: lords.map((amount) => amount.toLocaleString("en-US")),
+  });
+  expect(figures("phone")).toEqual({
+    heights: ["6.4K", "5.2K", "2.8K", "900"],
+    pools: ["64K", "52K", "28K", "9K"],
+    lords: lords.map((amount) => formatShort(amount)),
+  });
+});
+
 it("pins Go to Deep in the panel's foot, once, and a locked Deep's reason and fix there too", () => {
   const go = vi.fn();
   const open = renderBoard({ goToDeep: { go } });

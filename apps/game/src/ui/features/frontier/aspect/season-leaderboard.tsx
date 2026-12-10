@@ -1,6 +1,13 @@
 import "./season-leaderboard.css";
 
-import { sharedWords, aspectName, formatShort, type AspectId } from "@bibliothecadao/types";
+import {
+  sharedWords,
+  aspectName,
+  formatExact,
+  formatFullAmount,
+  formatShort,
+  type AspectId,
+} from "@bibliothecadao/types";
 import type { CSSProperties, ReactNode } from "react";
 
 import { boardRows, type GloryRoster, type GloryRow, unnamedMembers } from "@/shell/season-tab/glory-rows";
@@ -82,6 +89,7 @@ export const SeasonLeaderboard = (props: SeasonLeaderboardProps) => {
           estimates={props.estimates}
           names={props.names}
           onVisit={props.onVisit}
+          lords={phone ? formatShort : formatFullAmount}
         />
       </div>
       {props.goToDeep && (
@@ -113,7 +121,9 @@ const RaceTowers = ({ race, finishHeight, stages }: SeasonLeaderboardProps) => (
             <img src={aspectCardUrl(aspect.aspectId)} alt="" className="season-towers__art" />
             <img src={aspectCardUrl(aspect.aspectId)} alt="" className="season-towers__art season-towers__art--lit" />
             <span className="season-towers__fill">
-              <b className="season-towers__height">{formatShort(aspect.height)}</b>
+              <b className="season-towers__height" data-race-height>
+                {formatShort(aspect.height)}
+              </b>
             </span>
             <StageNotches stages={stages} axis="bottom" />
             <span className="season-towers__medal">
@@ -127,7 +137,7 @@ const RaceTowers = ({ race, finishHeight, stages }: SeasonLeaderboardProps) => (
             </AltarRing>
             <AspectEffectChips effects={aspect.effects} />
           </span>
-          <AspectPool pool={aspect.pool} />
+          <AspectPool pool={aspect.pool} shown={formatShort(aspect.pool)} />
         </li>
       ))}
     </ol>
@@ -153,7 +163,7 @@ const RaceLanes = ({ race, finishHeight, stages }: SeasonLeaderboardProps) => (
           <span className="season-lanes__head">
             <b className="season-board__aspect-name">{aspectName(aspect.aspectId)}</b>
             <AspectEffectChips effects={aspect.effects} />
-            <AspectPool pool={aspect.pool} />
+            <AspectPool pool={aspect.pool} shown={formatFullAmount(aspect.pool)} />
           </span>
           <span
             className="season-lanes__bar"
@@ -162,7 +172,9 @@ const RaceLanes = ({ race, finishHeight, stages }: SeasonLeaderboardProps) => (
           >
             <i className="season-lanes__fill" />
             <StageNotches stages={stages} axis="left" />
-            <span className="season-lanes__height">{formatShort(aspect.height)}</span>
+            <span className="season-lanes__height" data-race-height>
+              {formatExact(aspect.height)}
+            </span>
             <Icon name="hyperstructure" size={22} className="season-lanes__finish" />
           </span>
         </span>
@@ -189,10 +201,10 @@ const StageNotches = ({ stages, axis }: { stages: number; axis: "bottom" | "left
   </span>
 );
 
-const AspectPool = ({ pool }: { pool: number }) => (
+const AspectPool = ({ pool, shown }: { pool: number; shown: string }) => (
   <span className="season-board__pool" aria-label={words.seasonBoard.pool(pool)}>
     <Icon name="lords" size={18} />
-    {formatShort(pool)}
+    {shown}
   </span>
 );
 
@@ -238,7 +250,10 @@ const GloryTable = ({
   estimates,
   names,
   onVisit,
-}: Pick<SeasonLeaderboardProps, "rosters" | "ownHome" | "estimates" | "names" | "onVisit">) => {
+  lords,
+}: Pick<SeasonLeaderboardProps, "rosters" | "ownHome" | "estimates" | "names" | "onVisit"> & {
+  lords: (amount: number) => string;
+}) => {
   const unnamed = unnamedMembers(rosters);
   return (
     <section className="season-board__rows" role="table" aria-label={words.season.gloryLeaderboard}>
@@ -258,7 +273,7 @@ const GloryTable = ({
         <GloryTableRow
           key={row.key}
           row={row}
-          lords={estimates.get(row.key) ?? 0}
+          lords={lords(estimates.get(row.key) ?? 0)}
           onVisit={row.own ? undefined : () => onVisit(row)}
         />
       ))}
@@ -280,7 +295,7 @@ const GloryTable = ({
   );
 };
 
-const GloryTableRow = ({ row, lords, onVisit }: { row: GloryRow; lords: number; onVisit?: () => void }) => (
+const GloryTableRow = ({ row, lords, onVisit }: { row: GloryRow; lords: string; onVisit?: () => void }) => (
   <HudTableRow cols={TABLE_COLS} colsWide={TABLE_COLS} label={`${row.rank}`} own={row.own} onClick={onVisit}>
     <span className="flex justify-center">
       <HudPlaceMedal place={row.rank} size={24} below={row.rank} />
@@ -293,7 +308,7 @@ const GloryTableRow = ({ row, lords, onVisit }: { row: GloryRow; lords: number; 
       {row.glory}
     </span>
     <span className="season-board__figure season-board__lords" data-lords>
-      {formatShort(lords)}
+      {lords}
     </span>
   </HudTableRow>
 );
