@@ -10,7 +10,7 @@ import type { ThisDeviceState } from "./this-device";
 
 export const NotificationsCard = () => {
   const settings = useAlertSettings();
-  const { device, preferences } = settings;
+  const { device } = settings;
   return (
     <section className="flex flex-col gap-3">
       <p className="text-app-body text-app-muted">{words.alertSettings.line}</p>
@@ -21,12 +21,7 @@ export const NotificationsCard = () => {
           control={<DeviceEnd state={device.state} onToggle={device.toggle} />}
         />
       </div>
-      {settings.remind && <p className="text-app-body text-app-warn">{words.alertSettings.reminder}</p>}
-      {device.state === "blocked" && <p className="text-app-body text-app-warn">{words.profile.blockedLine}</p>}
-      {preferences.status === "error" && (
-        <ServiceFailure service="notifications" error={preferences.error} retry={() => void preferences.reload()} />
-      )}
-      {device.failed && <ServiceFailure service="notifications" error={null} />}
+      <AlertNoticeLine notice={settings.notice} />
       {settings.groups.map((group) => (
         <section key={group.group} aria-label={group.label} className={cn(!settings.ready && "opacity-50")}>
           <h3 className="text-app-label uppercase tracking-wide text-app-muted">{group.label}</h3>
@@ -70,4 +65,12 @@ const DeviceEnd = ({ state, onToggle }: { state: ThisDeviceState; onToggle: () =
     default:
       return <AppSwitch label={words.profile.thisDevice} checked={state === "on"} onChange={() => void onToggle()} />;
   }
+};
+
+const AlertNoticeLine = ({ notice }: { notice: ReturnType<typeof useAlertSettings>["notice"] }) => {
+  if (!notice) return null;
+  if (notice.kind === "failed")
+    return <ServiceFailure service="notifications" error={notice.error} retry={notice.retry} />;
+  const line = notice.kind === "blocked" ? words.profile.blockedLine : words.alertSettings.reminder;
+  return <p className="text-app-body text-app-warn">{line}</p>;
 };

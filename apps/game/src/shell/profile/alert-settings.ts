@@ -38,12 +38,31 @@ export const alertGroups = (choices: NotificationChoices): AlertGroup[] =>
 const wantsAnyAlert = (choices: NotificationChoices): boolean =>
   listedKinds().some((kind) => pushesKind(choices, kind));
 
+type AlertNotice =
+  | { kind: "blocked" }
+  | { kind: "failed"; error: unknown; retry: (() => void) | undefined }
+  | { kind: "remind" }
+  | null;
+
+const alertNoticeOf = (
+  device: ReturnType<typeof useThisDevice>,
+  preferences: ReturnType<typeof useNotificationPreferences>,
+  remind: boolean,
+): AlertNotice => {
+  if (device.state === "blocked") return { kind: "blocked" };
+  if (preferences.status === "error")
+    return { kind: "failed", error: preferences.error, retry: () => void preferences.reload() };
+  if (device.failed) return { kind: "failed", error: null, retry: undefined };
+  return remind ? { kind: "remind" } : null;
+};
+
 export const useAlertSettings = () => {
   const identity = useIdentitySession();
   const owner = identity.status === "signed-in" ? notificationOwnerOf(identity.session) : null;
   const preferences = useNotificationPreferences(owner);
   const device = useThisDevice(owner);
   const choices = preferences.saved?.choices ?? {};
+  const remind = owner !== null && preferences.saved !== null && device.state === "off" && wantsAnyAlert(choices);
   return {
     groups: alertGroups(choices),
     ready: identity.status !== "loading" && preferences.status === "ready",
@@ -55,7 +74,8 @@ export const useAlertSettings = () => {
     owner,
     device,
     preferences,
-    remind: owner !== null && preferences.saved !== null && device.state === "off" && wantsAnyAlert(choices),
+    remind,
+    notice: alertNoticeOf(device, preferences, remind),
   };
 };
 
