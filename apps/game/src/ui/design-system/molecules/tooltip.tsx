@@ -292,7 +292,8 @@ const HoverTooltip = ({ className }: TooltipProps) => {
         transform: isVisible ? "translate3d(0, 0, 0)" : hiddenTransform,
       }}
       className={clsx(
-        "ui ui-tip pointer-events-none fixed z-hud-tip select-none",
+        "ui ui-tip pointer-events-none fixed select-none",
+        tooltip.fixed ? "z-hud-map" : "z-hud-tip",
         // A held name is there the moment the hold is long enough; a hovered one eases in.
         !tooltip.held && "transition-all duration-150 ease-out",
         className,

@@ -97,7 +97,7 @@ describe("Triumph medallion and announcements", () => {
     expect(triumphTimingLine(chips[0]!)).toBeNull();
   });
 
-  it("announces rival stage crossings in Feed, renders own banner with no tooltip, and triggers troops-only VFX on activation", () => {
+  it("announces a rival's stage crossing as a toast and the player's own stage and active day as banners alone, one after the other, with no tooltip, and triggers troops-only VFX on activation", () => {
     const { store, rules, home } = setupTriumphFixture();
     const vfxAspects: number[] = [];
     const unsub = subscribeTriumphTroopVfx((aspect) => vfxAspects.push(aspect));
@@ -123,6 +123,12 @@ describe("Triumph medallion and announcements", () => {
       );
     expect(rivalNotice).toBeDefined();
 
+    store.applyFacts([{ model: "TriumphDay", key: "0x9912", value: { game_id: 1, aspect: 1, stage: 3, day: 1 } }]);
+    act(() => root.render(inGame(<TriumphAnnouncements realm={home} rules={rules} layout="desktop" />)));
+    expect(host.querySelector('[data-triumph-banner="scheduled"]')?.textContent).toContain(words.aspectPage.triumph[3]);
+    const notices = () => useEventFeedStore.getState().notices.map((notice) => notice.title);
+    expect(notices()).toEqual([rivalNotice!.title]);
+
     store.applyFacts([
       {
         model: "TriumphDay",
@@ -131,11 +137,16 @@ describe("Triumph medallion and announcements", () => {
       },
     ]);
     act(() => root.render(inGame(<TriumphAnnouncements realm={home} rules={rules} layout="desktop" />)));
+    expect(host.querySelector('[data-triumph-banner="scheduled"]')?.textContent).toContain(words.aspectPage.triumph[3]);
+    act(() =>
+      host.querySelector<HTMLButtonElement>(`[data-triumph-banner] button[aria-label="${words.close}"]`)!.click(),
+    );
     const banner = host.querySelector('[data-triumph-banner="active"]');
     expect(banner).not.toBeNull();
     expect(banner?.textContent).toContain(words.aspectPage.triumph[2]);
     expect(banner?.querySelector('[role="tooltip"]')).toBeNull();
     expect(vfxAspects).toEqual([1]);
+    expect(notices()).toEqual([rivalNotice!.title]);
 
     unsub();
     act(() => root.unmount());

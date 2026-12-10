@@ -1043,8 +1043,6 @@ const TRIUMPH_WORDS = {
   stageFeedTitle: (aspect: string, stage: number, name: string) =>
     `${aspect} reached Stage ${formatExact(stage)}: ${name}`,
   stageFeedDetail: (rule: string) => `Starts tomorrow · ${rule} all day`,
-  activeFeedTitle: (name: string) => `${name} is active today`,
-  activeFeedDetail: (rule: string, left?: string) => (left ? `${rule} · ${left} left` : `${rule} · all day`),
   hudPillLabel: (name: string, rule: string, timing: string) => `${name} · ${rule} · ${timing}`,
   baneBadge: (name: string, left?: string) => (left ? `${name} · ${left}` : name),
   statusLoading: "Loading status…",
@@ -3574,6 +3572,7 @@ const en = {
   transferTroops: TRANSFER_TROOPS,
   reinforce: REINFORCE,
   armies: ARMIES,
+  notices: "Notices",
   armySlot: ARMY_SLOT_WORDS,
   madeBy: MADE_BY,
   storeMakers: STORE_MAKERS,

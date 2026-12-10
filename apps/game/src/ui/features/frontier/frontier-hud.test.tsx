@@ -437,6 +437,28 @@ it("tells a phone's player a refused order in words, as the desktop does", async
   }
 });
 
+it.each([390, 1920])("shows one notice at a time at %ipx, the newest, the older kept for the Feed", async (width) => {
+  const { toast } = await import("@/ui/features/event-feed/notify");
+  const { useEventFeedStore } = await import("@/ui/features/event-feed/event-feed-store");
+  viewport.set(width);
+  await renderHud();
+  const notices = () => host.querySelector('[aria-label="Notices"]')?.textContent;
+  const [older, newer] = Object.values(wordTable.attackRefusal);
+  try {
+    await act(async () => toast.error(older));
+    await act(async () => toast.error(newer));
+    expect(notices()).toBe(newer);
+    expect(
+      useEventFeedStore
+        .getState()
+        .notices.map((notice) => notice.title)
+        .slice(0, 2),
+    ).toEqual([newer, older]);
+  } finally {
+    useEventFeedStore.getState().dismiss();
+  }
+});
+
 it("draws Season ranks and depths outside streamed scope", async () => {
   const entry = (rank: number, level: number, depth: number) => ({
     has_wonder: rank === 4,
