@@ -42,6 +42,8 @@ export interface BeastMotionState {
   newBeasts: NewRiggedBeastFilter;
   /** The take the new rigged beasts play, by its name in the GLB (`idle`, `attack_3`...). */
   clip: string;
+  /** The lab's playback rate for the new rigged beasts, on top of each beast's own idle speed. */
+  speed: number;
 }
 
 interface BeastMotionSample {
@@ -116,7 +118,15 @@ export const BEAST_MOTION_DEFAULTS: BeastMotionState = {
   species: BEAST_MOTION_SPECIES,
   newBeasts: "all",
   clip: "idle",
+  speed: 1,
 };
+
+export const BEAST_MOTION_SPEED_RANGE = { min: 0.25, max: 1.5, step: 0.05 } as const;
+
+export const clampBeastMotionSpeed = (speed: number): number =>
+  Number.isFinite(speed)
+    ? Math.min(BEAST_MOTION_SPEED_RANGE.max, Math.max(BEAST_MOTION_SPEED_RANGE.min, speed))
+    : BEAST_MOTION_DEFAULTS.speed;
 
 interface BoneSpec {
   readonly name: string;

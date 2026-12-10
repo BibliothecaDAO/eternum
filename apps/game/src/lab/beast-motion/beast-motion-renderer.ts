@@ -549,6 +549,7 @@ class BeastMotionStage implements BeastMotionRendererHandle {
     const cameraChanged = topologyChanged || previous.camera !== next.camera;
     const actionChanged = previous.action !== next.action;
     const clipChanged = previous.clip !== next.clip;
+    const speedChanged = previous.speed !== next.speed;
 
     if (speciesChanged && !isBeastShowcaseMode(next.mode)) {
       this.ensureSpeciesLoaded(next.species);
@@ -570,6 +571,9 @@ class BeastMotionStage implements BeastMotionRendererHandle {
     }
     if (clipChanged && next.mode === "newRigged") {
       this.newRiggedStage.playClip(next.clip);
+    }
+    if (speedChanged) {
+      this.newRiggedStage.setPlaybackSpeed(next.speed);
     }
     if (cameraChanged && this.speciesLoaded) {
       this.resetCamera();
@@ -1020,7 +1024,10 @@ class BeastMotionStage implements BeastMotionRendererHandle {
 
   private loadShowcase(family: BeastFamilyShowcaseId, sampleGroundY: (x: number, z: number) => number): Promise<void> {
     if (this.state.mode === "rigged") return this.riggedStage.load(sampleGroundY);
-    if (this.state.mode === "newRigged") return this.newRiggedStage.load(this.state.newBeasts, sampleGroundY);
+    if (this.state.mode === "newRigged") {
+      this.newRiggedStage.setPlaybackSpeed(this.state.speed);
+      return this.newRiggedStage.load(this.state.newBeasts, sampleGroundY);
+    }
     return this.familyStage.loadFamily(family, sampleGroundY);
   }
 

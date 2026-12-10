@@ -23,24 +23,29 @@ interface NewRiggedBeast {
   readonly file: string;
   readonly name: string;
   readonly group: NewRiggedBeastGroup;
+  /**
+   * How fast the `idle` take plays by default. The exports' idles run 1.8 to 10 s and the short ones read as
+   * fidgety, so each is slowed to a cycle of about 4 s; the GLB keeps its own timing.
+   */
+  readonly idleSpeed: number;
 }
 
 /** The second batch of Blender-rigged beasts, each exported with several takes of every action. */
 const NEW_RIGGED_BEASTS: readonly NewRiggedBeast[] = [
-  { file: "balrog", name: "Balrog", group: "brute" },
-  { file: "cyclops", name: "Cyclops", group: "brute" },
-  { file: "ettin", name: "Ettin", group: "brute" },
-  { file: "golem", name: "Golem", group: "brute" },
-  { file: "kappa", name: "Kappa", group: "brute" },
-  { file: "minotaur", name: "Minotaur", group: "brute" },
-  { file: "banshee", name: "Banshee", group: "floating" },
-  { file: "lich", name: "Lich", group: "floating" },
-  { file: "warlock", name: "Warlock", group: "floating" },
-  { file: "ammit", name: "Ammit", group: "special" },
-  { file: "basilisk", name: "Basilisk", group: "special" },
-  { file: "hydra", name: "Hydra", group: "special" },
-  { file: "kitsune", name: "Kitsune", group: "special" },
-  { file: "tarrasque", name: "Tarrasque", group: "special" },
+  { file: "balrog", name: "Balrog", group: "brute", idleSpeed: 0.5 },
+  { file: "cyclops", name: "Cyclops", group: "brute", idleSpeed: 0.75 },
+  { file: "ettin", name: "Ettin", group: "brute", idleSpeed: 1 },
+  { file: "golem", name: "Golem", group: "brute", idleSpeed: 1 },
+  { file: "kappa", name: "Kappa", group: "brute", idleSpeed: 1 },
+  { file: "minotaur", name: "Minotaur", group: "brute", idleSpeed: 0.45 },
+  { file: "banshee", name: "Banshee", group: "floating", idleSpeed: 0.45 },
+  { file: "lich", name: "Lich", group: "floating", idleSpeed: 0.45 },
+  { file: "warlock", name: "Warlock", group: "floating", idleSpeed: 0.45 },
+  { file: "ammit", name: "Ammit", group: "special", idleSpeed: 0.75 },
+  { file: "basilisk", name: "Basilisk", group: "special", idleSpeed: 1 },
+  { file: "hydra", name: "Hydra", group: "special", idleSpeed: 1 },
+  { file: "kitsune", name: "Kitsune", group: "special", idleSpeed: 1 },
+  { file: "tarrasque", name: "Tarrasque", group: "special", idleSpeed: 1 },
 ];
 
 const NEW_RIGGED_BEAST_GROUPS: readonly NewRiggedBeastGroup[] = ["brute", "floating", "special"];
@@ -163,6 +168,8 @@ export class BeastNewRiggedStage {
   private readonly mounted: MountedNewRiggedBeast[] = [];
   private generation = 0;
   private clipName = "idle";
+  /** The lab's playback rate, on top of each beast's own idle speed. */
+  private playbackSpeed = 1;
 
   public async load(filter: NewRiggedBeastFilter, sampleGroundY: (x: number, z: number) => number): Promise<void> {
     const token = ++this.generation;
@@ -217,8 +224,22 @@ export class BeastNewRiggedStage {
     this.playClip(action);
   }
 
+  /** Sets the lab's playback rate and applies it at once to the takes playing. */
+  public setPlaybackSpeed(speed: number): void {
+    this.playbackSpeed = speed;
+    for (const beast of this.mounted) {
+      if (beast.playing) beast.playing.timeScale = this.resolveTimeScale(beast, beast.playing);
+    }
+  }
+
+  private resolveTimeScale(mounted: MountedNewRiggedBeast, action: AnimationAction): number {
+    const ownSpeed = action.getClip().name === "idle" ? mounted.beast.idleSpeed : 1;
+    return ownSpeed * this.playbackSpeed;
+  }
+
   private start(beast: MountedNewRiggedBeast, next: AnimationAction, looping: boolean): void {
     next.reset();
+    next.timeScale = this.resolveTimeScale(beast, next);
     next.setLoop(looping ? LoopRepeat : LoopOnce, looping ? Infinity : 1);
     next.clampWhenFinished = !looping;
     if (beast.playing && beast.playing !== next) next.crossFadeFrom(beast.playing, CROSSFADE_SECONDS, false);

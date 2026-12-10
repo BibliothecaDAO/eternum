@@ -13,6 +13,8 @@ import {
   BEAST_MOTION_MODES,
   BEAST_MOTION_MODE_LABELS,
   BEAST_MOTION_SPECIES_LIST,
+  BEAST_MOTION_SPEED_RANGE,
+  clampBeastMotionSpeed,
   BEAST_MOTION_WAY_LABELS,
   BEAST_MOTION_WAYS,
   isBeastShowcaseMode,
@@ -95,7 +97,9 @@ function readInitialState(params: URLSearchParams): BeastMotionState {
     ? (rawNewBeasts as NewRiggedBeastFilter)
     : BEAST_MOTION_DEFAULTS.newBeasts;
   const clip = params.get("clip") ?? BEAST_MOTION_DEFAULTS.clip;
-  return { mode, way, count, action, layer, phoenix, paused, camera, family, species, newBeasts, clip };
+  const rawSpeed = params.get("speed");
+  const speed = rawSpeed === null ? BEAST_MOTION_DEFAULTS.speed : clampBeastMotionSpeed(Number(rawSpeed));
+  return { mode, way, count, action, layer, phoenix, paused, camera, family, species, newBeasts, clip, speed };
 }
 
 interface ButtonPickerProps<T extends string> {
@@ -344,13 +348,30 @@ export const BeastMotionView = () => {
           )}
 
           {state.mode === "newRigged" ? (
-            <ButtonPicker
-              title="Clip"
-              options={clipNames}
-              selected={state.clip}
-              label={(clip) => clip}
-              onPick={(clip) => patchState({ clip })}
-            />
+            <>
+              <ButtonPicker
+                title="Clip"
+                options={clipNames}
+                selected={state.clip}
+                label={(clip) => clip}
+                onPick={(clip) => patchState({ clip })}
+              />
+              <label className="flex flex-col gap-1">
+                <span className="text-xs font-semibold uppercase tracking-wide text-stone-400">
+                  Speed {state.speed.toFixed(2)}x
+                </span>
+                <input
+                  type="range"
+                  aria-label="Playback speed"
+                  min={BEAST_MOTION_SPEED_RANGE.min}
+                  max={BEAST_MOTION_SPEED_RANGE.max}
+                  step={BEAST_MOTION_SPEED_RANGE.step}
+                  value={state.speed}
+                  onChange={(event) => patchState({ speed: clampBeastMotionSpeed(Number(event.target.value)) })}
+                  className="w-48 accent-amber-400"
+                />
+              </label>
+            </>
           ) : (
             <div className="flex flex-col gap-1">
               <span className="text-xs font-semibold uppercase tracking-wide text-stone-400">Action</span>
