@@ -2,6 +2,7 @@ import { hash, num, type BigNumberish } from "starknet";
 import type { RpcBlockWithReceipts, RpcHead, RpcEvent, RpcTransaction, RpcReceipt } from "./types";
 import { backoff } from "@bibliothecadao/types";
 import { normalizeFelt } from "./model-registry";
+import { awaitIo } from "./head-phases";
 import { transactionScopes } from "./native/transactions";
 import { setTimeout as delay } from "node:timers/promises";
 
@@ -137,7 +138,9 @@ export class MadaraRpc {
             attempt,
           }),
         );
-        await delay(backoff(attempt - 1, BACKOFF_MS, BACKOFF_MAX_MS), undefined, { signal: this.stopped.signal });
+        await awaitIo(
+          delay(backoff(attempt - 1, BACKOFF_MS, BACKOFF_MAX_MS), undefined, { signal: this.stopped.signal }),
+        );
       }
     }
     throw new Error("Block attempts exhausted");
@@ -346,7 +349,9 @@ export class MadaraRpc {
               );
         console.warn(JSON.stringify({ event: "herald_rpc_read_failed", method, code: failure.code, attempt }));
         if (attempt === REQUEST_ATTEMPTS) throw failure;
-        await delay(backoff(attempt - 1, BACKOFF_MS, BACKOFF_MAX_MS), undefined, { signal: this.stopped.signal });
+        await awaitIo(
+          delay(backoff(attempt - 1, BACKOFF_MS, BACKOFF_MAX_MS), undefined, { signal: this.stopped.signal }),
+        );
       }
     }
     throw new Error("Request attempts exhausted");
@@ -354,14 +359,16 @@ export class MadaraRpc {
 
   private async requestOnce<Result>(method: string, params: unknown[]): Promise<Result> {
     const id = ++this.requestId;
-    const response = await fetch(this.url, {
-      body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
-      headers: { "content-type": "application/json" },
-      method: "POST",
-      signal: AbortSignal.any([this.stopped.signal, AbortSignal.timeout(5000)]),
-    });
+    const response = await awaitIo(
+      fetch(this.url, {
+        body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
+        headers: { "content-type": "application/json" },
+        method: "POST",
+        signal: AbortSignal.any([this.stopped.signal, AbortSignal.timeout(5000)]),
+      }),
+    );
     if (!response.ok) throw new RpcReadFailure(method, `http_${response.status}`);
-    const payload = (await response.json()) as JsonRpcSuccess<Result> | JsonRpcFailure;
+    const payload = JSON.parse(await awaitIo(response.text())) as JsonRpcSuccess<Result> | JsonRpcFailure;
     if (!payload || payload.jsonrpc !== "2.0" || payload.id !== id) throw new RpcReadFailure(method, "invalid_reply");
     if ("error" in payload)
       throw new RpcReadFailure(

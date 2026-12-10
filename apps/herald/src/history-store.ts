@@ -15,6 +15,7 @@ import type {
   HeraldGameActivity,
 } from "@bibliothecadao/eternum/game-sync";
 
+import { awaitIo } from "./head-phases";
 import { normalizeFelt, toJsonValue } from "./model-registry";
 import type { DecodedRecord, DecodedWorldEvent } from "./types";
 import { FRONTIER_REWARD_STORIES } from "./native/frontier-rewards";
@@ -114,7 +115,8 @@ export class HistoryStore {
   }
 
   public async initialize(): Promise<void> {
-    await this.pool.query(`
+    await awaitIo(
+      this.pool.query(`
       CREATE TABLE IF NOT EXISTS herald_history_events (
         chain TEXT NOT NULL,
         world_address TEXT NOT NULL,
@@ -177,13 +179,18 @@ export class HistoryStore {
         frozen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
         PRIMARY KEY (chain, world_address, game_id)
       );
-    `);
-    await this.pool.query(
-      `ALTER TABLE herald_game_review_snapshots ADD COLUMN IF NOT EXISTS finalized BOOLEAN NOT NULL DEFAULT false`,
+    `),
     );
-    const frozen = await this.pool.query<{ game_id: string }>(
-      `SELECT game_id::text FROM herald_game_review_snapshots WHERE chain = $1 AND world_address = $2 AND finalized`,
-      [this.chain, this.worldAddress],
+    await awaitIo(
+      this.pool.query(
+        `ALTER TABLE herald_game_review_snapshots ADD COLUMN IF NOT EXISTS finalized BOOLEAN NOT NULL DEFAULT false`,
+      ),
+    );
+    const frozen = await awaitIo(
+      this.pool.query<{ game_id: string }>(
+        `SELECT game_id::text FROM herald_game_review_snapshots WHERE chain = $1 AND world_address = $2 AND finalized`,
+        [this.chain, this.worldAddress],
+      ),
     );
     for (const { game_id } of frozen.rows) this.frozenReviews.add(game_id);
   }
@@ -199,18 +206,18 @@ export class HistoryStore {
     });
     if (rows.length === 0 && completeThroughBlock === undefined && !frontierDays?.length) return;
 
-    const client = await this.pool.connect();
+    const client = await awaitIo(this.pool.connect());
     try {
-      await client.query("BEGIN");
+      await awaitIo(client.query("BEGIN"));
       await this.insertNewHistory(client, rows);
       await this.insertFrontierDays(client, frontierDays ?? []);
       if (completeThroughBlock !== undefined) {
         await this.advanceHistoryProgress(client, completeThroughBlock);
         if (frontierDays !== undefined) await this.advanceFrontierRanksProgress(client, completeThroughBlock);
       }
-      await client.query("COMMIT");
+      await awaitIo(client.query("COMMIT"));
     } catch (error) {
-      await client.query("ROLLBACK");
+      await awaitIo(client.query("ROLLBACK"));
       throw error;
     } finally {
       client.release();
@@ -219,26 +226,31 @@ export class HistoryStore {
 
   private async insertFrontierDays(client: PoolClient, days: readonly HeraldFrontierDayRanks[]) {
     for (const day of days) {
-      await client.query(
-        `INSERT INTO herald_frontier_day_ranks (chain, world_address, game_id, day_index, confirmed_block, ranks)
+      await awaitIo(
+        client.query(
+          `INSERT INTO herald_frontier_day_ranks (chain, world_address, game_id, day_index, confirmed_block, ranks)
          VALUES ($1, $2, $3, $4, $5, $6::jsonb) ON CONFLICT DO NOTHING`,
-        [this.chain, this.worldAddress, day.game_id, day.day_index, day.confirmed_block, JSON.stringify(day)],
+          [this.chain, this.worldAddress, day.game_id, day.day_index, day.confirmed_block, JSON.stringify(day)],
+        ),
       );
     }
   }
 
   private async advanceFrontierRanksProgress(client: PoolClient, block: number) {
-    await client.query(
-      `UPDATE herald_history_progress SET frontier_ranks_through_block = GREATEST(frontier_ranks_through_block, $3)
+    await awaitIo(
+      client.query(
+        `UPDATE herald_history_progress SET frontier_ranks_through_block = GREATEST(frontier_ranks_through_block, $3)
        WHERE chain = $1 AND world_address = $2`,
-      [this.chain, this.worldAddress, block],
+        [this.chain, this.worldAddress, block],
+      ),
     );
   }
 
   private async insertNewHistory(client: PoolClient, rows: StoredHistoryEvent[]) {
     if (rows.length === 0) return;
-    await client.query(
-      `INSERT INTO herald_history_events (
+    await awaitIo(
+      client.query(
+        `INSERT INTO herald_history_events (
              chain, world_address, model, game_id, block_number, transaction_hash,
              transaction_index, event_index, owner, entity_id, participants, entities, value
            )
@@ -249,13 +261,15 @@ export class HistoryStore {
              transaction_index integer, event_index integer, owner text, entity_id text, participants text[], entities text[], value jsonb
            )
            ON CONFLICT DO NOTHING`,
-      [this.chain, this.worldAddress, JSON.stringify(rows)],
+        [this.chain, this.worldAddress, JSON.stringify(rows)],
+      ),
     );
   }
 
   private async advanceHistoryProgress(client: PoolClient, completeThroughBlock: number): Promise<void> {
-    await client.query(
-      `INSERT INTO herald_history_progress (chain, world_address, complete_through_block, updated_at)
+    await awaitIo(
+      client.query(
+        `INSERT INTO herald_history_progress (chain, world_address, complete_through_block, updated_at)
            VALUES ($1, $2, $3, now())
            ON CONFLICT (chain, world_address) DO UPDATE
            SET complete_through_block = GREATEST(
@@ -263,7 +277,8 @@ export class HistoryStore {
                  EXCLUDED.complete_through_block
                ),
                updated_at = now()`,
-      [this.chain, this.worldAddress, completeThroughBlock],
+        [this.chain, this.worldAddress, completeThroughBlock],
+      ),
     );
   }
 
@@ -271,35 +286,41 @@ export class HistoryStore {
     if (this.frozenReviews.has(gameId)) return;
     const snapshot = createSnapshot();
     if (snapshot.game_id !== gameId) throw new Error("Review snapshot game mismatch");
-    await this.pool.query(
-      `INSERT INTO herald_game_review_snapshots (
+    await awaitIo(
+      this.pool.query(
+        `INSERT INTO herald_game_review_snapshots (
          chain, world_address, game_id, confirmed_block, snapshot, finalized
        ) VALUES ($1, $2, $3, $4, $5::jsonb, true)
        ON CONFLICT (chain, world_address, game_id) DO UPDATE
        SET confirmed_block = EXCLUDED.confirmed_block, snapshot = EXCLUDED.snapshot, finalized = true, frozen_at = now()
        WHERE NOT herald_game_review_snapshots.finalized`,
-      [this.chain, this.worldAddress, gameId, snapshot.confirmed_block, JSON.stringify(snapshot)],
+        [this.chain, this.worldAddress, gameId, snapshot.confirmed_block, JSON.stringify(snapshot)],
+      ),
     );
     this.frozenReviews.add(gameId);
   }
 
   public async reviewSnapshot(gameId: string): Promise<HeraldGameSnapshot | null> {
-    const result = await this.pool.query<{ snapshot: HeraldGameSnapshot }>(
-      `SELECT snapshot
+    const result = await awaitIo(
+      this.pool.query<{ snapshot: HeraldGameSnapshot }>(
+        `SELECT snapshot
        FROM herald_game_review_snapshots
        WHERE chain = $1 AND world_address = $2 AND game_id = $3 AND finalized`,
-      [this.chain, this.worldAddress, gameId],
+        [this.chain, this.worldAddress, gameId],
+      ),
     );
     const snapshot = result.rows[0]?.snapshot ?? null;
     return snapshot ? normalizeArchivedTroopValues(snapshot) : null;
   }
 
   public async historyProgress(requireFrontierRanks = false): Promise<number | null> {
-    const result = await this.pool.query<{ complete_through_block: string }>(
-      `SELECT ${requireFrontierRanks ? "frontier_ranks_through_block" : "complete_through_block"} AS complete_through_block
+    const result = await awaitIo(
+      this.pool.query<{ complete_through_block: string }>(
+        `SELECT ${requireFrontierRanks ? "frontier_ranks_through_block" : "complete_through_block"} AS complete_through_block
        FROM herald_history_progress
        WHERE chain = $1 AND world_address = $2`,
-      [this.chain, this.worldAddress],
+        [this.chain, this.worldAddress],
+      ),
     );
     const value = result.rows[0]?.complete_through_block;
     return value == null ? null : Number(value);
@@ -312,10 +333,12 @@ export class HistoryStore {
   ): Promise<HeraldFrontierDayRanks | null> {
     const complete = await this.historyProgress(true);
     if (complete === null || complete < confirmedBlock) throw new Error("Frontier closing ranks are incomplete");
-    const result = await this.pool.query<{ ranks: HeraldFrontierDayRanks }>(
-      `SELECT ranks FROM herald_frontier_day_ranks WHERE chain = $1 AND world_address = $2
+    const result = await awaitIo(
+      this.pool.query<{ ranks: HeraldFrontierDayRanks }>(
+        `SELECT ranks FROM herald_frontier_day_ranks WHERE chain = $1 AND world_address = $2
        AND game_id = $3 AND day_index = $4 AND confirmed_block < $5`,
-      [this.chain, this.worldAddress, gameId, dayIndex, confirmedBlock],
+        [this.chain, this.worldAddress, gameId, dayIndex, confirmedBlock],
+      ),
     );
     return result.rows[0]?.ranks ?? null;
   }
@@ -324,33 +347,39 @@ export class HistoryStore {
   public async frontierHistory(gameId: string, confirmedBlock: number): Promise<HeraldHistoryEvent[]> {
     const complete = await this.historyProgress();
     if (complete === null || complete < confirmedBlock) throw new Error("Frontier history is incomplete");
-    const result = await this.pool.query<HeraldHistoryEvent>(
-      `SELECT block_number::integer, transaction_index, event_index, game_id::text,
+    const result = await awaitIo(
+      this.pool.query<HeraldHistoryEvent>(
+        `SELECT block_number::integer, transaction_index, event_index, game_id::text,
               model, transaction_hash, value
        FROM herald_history_events
        WHERE chain = $1 AND world_address = $2 AND game_id = $3 AND block_number <= $4
          AND model = 'StoryEvent' AND value->'story' ?| $5::text[]
        ORDER BY block_number, transaction_index, event_index`,
-      [this.chain, this.worldAddress, gameId, confirmedBlock, FRONTIER_REWARD_STORIES],
+        [this.chain, this.worldAddress, gameId, confirmedBlock, FRONTIER_REWARD_STORIES],
+      ),
     );
     return result.rows.map((row) => ({ ...row, value: normalizeArchivedTroopValues(row.value) }));
   }
 
   public async gameActivity(gameId: string): Promise<HeraldGameActivity> {
-    const days = await this.pool.query<{ day: string; transactions: string }>(
-      `SELECT ('x' || lpad(substr(value->>'timestamp', 3), 16, '0'))::bit(64)::bigint / 86400 AS day,
+    const days = await awaitIo(
+      this.pool.query<{ day: string; transactions: string }>(
+        `SELECT ('x' || lpad(substr(value->>'timestamp', 3), 16, '0'))::bit(64)::bigint / 86400 AS day,
               COUNT(DISTINCT transaction_hash) AS transactions
        FROM herald_history_events
        WHERE chain = $1 AND world_address = $2 AND game_id = $3 AND value ? 'timestamp'
        GROUP BY day ORDER BY day`,
-      [this.chain, this.worldAddress, gameId],
+        [this.chain, this.worldAddress, gameId],
+      ),
     );
-    const counts = await this.pool.query<{ tiles_explored: string; battles: string }>(
-      `SELECT COUNT(*) FILTER (WHERE model = 'StoryEvent' AND value->'story' ? 'ExplorationReward') AS tiles_explored,
+    const counts = await awaitIo(
+      this.pool.query<{ tiles_explored: string; battles: string }>(
+        `SELECT COUNT(*) FILTER (WHERE model = 'StoryEvent' AND value->'story' ? 'ExplorationReward') AS tiles_explored,
               COUNT(*) FILTER (WHERE model = 'BattleEvent') AS battles
        FROM herald_history_events
        WHERE chain = $1 AND world_address = $2 AND game_id = $3`,
-      [this.chain, this.worldAddress, gameId],
+        [this.chain, this.worldAddress, gameId],
+      ),
     );
     const daily = days.rows.map((row) => ({
       day: new Date(Number(row.day) * 86_400_000).toISOString().slice(0, 10),
@@ -378,22 +407,24 @@ export class HistoryStore {
     if (!after) return page;
     const cursor = parseStoryHistoryCursor(after);
     if (cursor.block > head) throw new Error("Story history head regressed behind the consumer");
-    const result = await this.pool.query<HeraldHistoryEvent>(
-      `SELECT block_number::float8, transaction_index, event_index, game_id::text, model, transaction_hash, value
+    const result = await awaitIo(
+      this.pool.query<HeraldHistoryEvent>(
+        `SELECT block_number::float8, transaction_index, event_index, game_id::text, model, transaction_hash, value
        FROM herald_history_events
        WHERE chain = $1 AND world_address = $2 AND model = ANY($8::text[]) AND block_number <= $3
          AND (block_number, transaction_index, event_index) > ($4, $5, $6)
        ORDER BY block_number, transaction_index, event_index LIMIT $7`,
-      [
-        this.chain,
-        this.worldAddress,
-        head,
-        cursor.block,
-        cursor.transaction,
-        cursor.event,
-        limit + 1,
-        this.codec.storyModels,
-      ],
+        [
+          this.chain,
+          this.worldAddress,
+          head,
+          cursor.block,
+          cursor.transaction,
+          cursor.event,
+          limit + 1,
+          this.codec.storyModels,
+        ],
+      ),
     );
     page.items = result.rows.slice(0, limit).map((row) => ({ ...row, value: normalizeArchivedTroopValues(row.value) }));
     if (result.rows.length > limit) {
@@ -434,21 +465,23 @@ export class HistoryStore {
     // stories committed between the two reads that the rows never saw.
     const completeThroughBlock = await this.historyProgress();
     values.push(query.limit + 1);
-    const rows = await this.pool.query<{
-      block_number: string;
-      event_index: number;
-      game_id: string;
-      model: string;
-      transaction_hash: string;
-      transaction_index: number;
-      value: DecodedRecord;
-    }>(
-      `SELECT block_number, event_index, game_id::text, model, transaction_hash, transaction_index, value
+    const rows = await awaitIo(
+      this.pool.query<{
+        block_number: string;
+        event_index: number;
+        game_id: string;
+        model: string;
+        transaction_hash: string;
+        transaction_index: number;
+        value: DecodedRecord;
+      }>(
+        `SELECT block_number, event_index, game_id::text, model, transaction_hash, transaction_index, value
        FROM herald_history_events
        WHERE ${filters.join(" AND ")}
        ORDER BY block_number DESC, transaction_index DESC, event_index DESC
        LIMIT $${values.length}`,
-      values,
+        values,
+      ),
     );
 
     const items = rows.rows.slice(0, query.limit).map((row) => ({

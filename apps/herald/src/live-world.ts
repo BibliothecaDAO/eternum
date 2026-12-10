@@ -6,6 +6,7 @@ import { NativeReceiptRejected, type NativeIngestion, type PreconfirmedDecode } 
 import { normalizeFelt, type ModelRegistry } from "./model-registry";
 import type { CheckpointStore } from "./checkpoint-store";
 import { DiffLatencyMonitor } from "./diff-latency";
+import { ConfirmedHeadPhases } from "./head-phases";
 import { GameStreamHub, type GameStreamSession, type SnapshotOverlayDiff, type StreamSocket } from "./game-stream";
 import { MadaraRpc } from "./madara-rpc";
 import { collapseChanges, OverlayLedger } from "./overlay-ledger";
@@ -349,39 +350,51 @@ export class LiveWorld {
   private async reconcileHead(head: RpcHead): Promise<void> {
     if (this.checkpointFailure) throw this.checkpointFailure;
     if (head.block_number < this.confirmedBlockValue) return;
-    const startedAt = performance.now();
+    const phases = new ConfirmedHeadPhases();
+    await phases.run(() => this.reconcileHeadPhases(head, phases));
+    this.homeRing.retry(this.hub.streamedGames());
+    this.checkpointIfDue();
+  }
+
+  private async reconcileHeadPhases(head: RpcHead, phases: ConfirmedHeadPhases): Promise<void> {
     const violationsBefore = this.confirmedFold.invariantViolations;
 
     let publishedChanges = false;
     const models = new Set<string>();
     do {
-      const confirmed = await this.applyConfirmedThrough(head.block_number);
-      this.confirmedHeadTimestamp = confirmed.timestamp ?? head.timestamp;
-      await this.archiveFinalizedGames();
-      for (const [block, changes] of confirmed.changes) {
-        this.broadcastConfirmedChanges(changes, block);
-        publishedChanges ||= changes.length > 0;
-        for (const change of changes) models.add((change.set ?? change.del)!.model);
-      }
-      for (const { receipt, transaction } of confirmed.transactions) {
-        this.pendingReceipts.delete(normalizeFelt(receipt.transaction_hash));
-        this.recordTransactionSender(receipt.transaction_hash, transaction);
-        this.publishReceiptStatus(receipt);
-      }
+      const confirmed = await phases.time("fold", async () => {
+        const folded = await this.applyConfirmedThrough(head.block_number);
+        this.confirmedHeadTimestamp = folded.timestamp ?? head.timestamp;
+        await this.archiveFinalizedGames();
+        return folded;
+      });
+      await phases.time("publish", () => {
+        for (const [block, changes] of confirmed.changes) {
+          this.broadcastConfirmedChanges(changes, block);
+          publishedChanges ||= changes.length > 0;
+          for (const change of changes) models.add((change.set ?? change.del)!.model);
+        }
+        for (const { receipt, transaction } of confirmed.transactions) {
+          this.pendingReceipts.delete(normalizeFelt(receipt.transaction_hash));
+          this.recordTransactionSender(receipt.transaction_hash, transaction);
+          this.publishReceiptStatus(receipt);
+        }
+      });
       // Each committed event-budget window can be released before reading the next one.
     } while (this.confirmedBlockValue < head.block_number);
-    this.resetOverlay();
-    await this.rebuildOverlay();
-    this.publishOverlayReverts();
-    // An empty head publishes no diff, so it is not a confirmed sample unless it skipped an event.
+    await phases.time("overlay", async () => {
+      this.resetOverlay();
+      await this.rebuildOverlay();
+      this.publishOverlayReverts();
+    });
+    this.lastClockTimestamp = Math.max(this.lastClockTimestamp, head.timestamp);
+    await phases.time("publish", () => {
+      for (const listener of this.changeListeners) listener(models);
+      for (const gameId of this.hub.streamedGames()) this.hub.publishHead(gameId, head.block_number, head.timestamp);
+    });
     const violations = this.confirmedFold.invariantViolations - violationsBefore;
     if (publishedChanges || violations > 0)
-      this.diffLatency.record("confirmed", performance.now() - startedAt, violations);
-    this.lastClockTimestamp = Math.max(this.lastClockTimestamp, head.timestamp);
-    for (const listener of this.changeListeners) listener(models);
-    for (const gameId of this.hub.streamedGames()) this.hub.publishHead(gameId, head.block_number, head.timestamp);
-    this.homeRing.retry(this.hub.streamedGames());
-    this.checkpointIfDue();
+      this.diffLatency.record("confirmed", phases.elapsedMs(), violations, phases.split());
   }
 
   private broadcastConfirmedChanges(changes: FoldChange[], block: number): void {

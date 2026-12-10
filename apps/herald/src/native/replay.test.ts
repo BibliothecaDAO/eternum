@@ -253,7 +253,7 @@ it("reports a member write to a row it does not hold once, skips it, and keeps f
   expect(fold.modelRows("ExplorerTroops").length).toBeGreaterThan(0);
   expect(native.halted).toBeUndefined();
   expect(live.confirmedBlock).toBe(10);
-  expect(diffLatency.record).toHaveBeenCalledWith("confirmed", expect.any(Number), 1);
+  expect(diffLatency.record).toHaveBeenCalledWith("confirmed", expect.any(Number), 1, expect.any(Object));
   error.mockRestore();
 });
 
