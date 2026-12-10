@@ -33,6 +33,29 @@ interface Checkpoint {
   models: { model: string; rows: { entity_id: string; key: unknown; value: unknown }[] }[];
 }
 
+const owned = new Set<() => unknown>();
+
+function own(stop: () => unknown): () => unknown {
+  owned.add(stop);
+  return () => {
+    owned.delete(stop);
+    return stop();
+  };
+}
+
+async function releaseOwned() {
+  for (const stop of [...owned].reverse()) {
+    owned.delete(stop);
+    await stop();
+  }
+}
+
+for (const [signal, code] of [
+  ["SIGINT", 130],
+  ["SIGTERM", 143],
+] as const)
+  process.once(signal, () => void releaseOwned().finally(() => process.exit(code)));
+
 function command(args: string[]): string {
   const result = Bun.spawnSync(args, { stdout: "pipe", stderr: "pipe" });
   if (result.exitCode !== 0) throw new Error(`${args.join(" ")}: ${result.stderr.toString()}`);
@@ -51,9 +74,9 @@ async function startPostgres() {
     "POSTGRES_PASSWORD=herald",
     "postgres:17",
   ]);
-  const stop = () => Bun.spawnSync(["docker", "rm", "--force", id], { stdout: "ignore", stderr: "ignore" });
+  const stop = own(() => Bun.spawnSync(["docker", "rm", "--force", id], { stdout: "ignore", stderr: "ignore" }));
   try {
-    return { url: await openDatabases(id), stop };
+    return { url: await openDatabases(id) };
   } catch (error) {
     stop();
     throw error;
@@ -133,6 +156,10 @@ function startHerald(herald: Herald, phase: string, env: Record<string, string>,
     stdout: Bun.file(log),
     stderr: Bun.file(`${log}.err`),
   });
+  const release = own(() => {
+    child.kill("SIGKILL");
+    return child.exited;
+  });
   let peak: number | undefined;
   return {
     child,
@@ -141,6 +168,7 @@ function startHerald(herald: Herald, phase: string, env: Record<string, string>,
     stop: async (signal: "SIGKILL" | "SIGTERM") => {
       child.kill(signal);
       await child.exited;
+      await release();
     },
   };
 }
@@ -335,6 +363,7 @@ async function rulesPhase(postgres: Awaited<ReturnType<typeof startPostgres>>, p
   const manifest = join(out, "release-rules-world.json");
   writeFileSync(manifest, JSON.stringify(chain.document));
   const fake = startFakeMadara({ blocks: chain.blocks, chainId: chain.chainId, head: 0 });
+  const stopFake = own(() => fake.stop());
   try {
     const urls = { ts: postgres.url("herald_ts_rules"), rs: postgres.url("herald_rs_rules") };
     await createTables(urls.ts);
@@ -347,7 +376,7 @@ async function rulesPhase(postgres: Awaited<ReturnType<typeof startPostgres>>, p
     };
     return await phase("rules", chain.last, urls, env, fake);
   } finally {
-    fake.stop();
+    stopFake();
   }
 }
 
@@ -363,8 +392,9 @@ async function main() {
   const blocks = readRecording(recording.map((file) => join(data, file)));
   const last = Math.max(...blocks.keys());
   const fake = startFakeMadara({ blocks, chainId: chain, head: CHECKPOINT_BLOCK + 1 });
-  const postgres = await startPostgres();
+  own(() => fake.stop());
   try {
+    const postgres = await startPostgres();
     const urls = { ts: postgres.url("herald_ts"), rs: postgres.url("herald_rs") };
     await seed(urls.ts, chain, world);
     await seed(urls.rs, chain, world);
@@ -415,8 +445,7 @@ async function main() {
     for (const example of examples.slice(0, 40)) console.log(example);
     if (examples.length > 0) process.exitCode = 1;
   } finally {
-    postgres.stop();
-    fake.stop();
+    await releaseOwned();
   }
 }
 
