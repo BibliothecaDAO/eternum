@@ -193,6 +193,27 @@ describe("herald HTTP", () => {
     await expect(none.json()).resolves.toEqual({ error: "unknown_site" });
   });
 
+  it("builds the same unscoped snapshot read once per confirmed block, and again in the next block", async () => {
+    let block = 12;
+    const builds = vi.fn(() => snapshot);
+    const reads = createHeraldRequestHandler({
+      ...httpState,
+      confirmedBlock: () => block,
+      fold: { ...httpState.fold, snapshot: builds },
+    });
+    const read = async (query: string) => (await reads(new Request(`http://herald/games/7/snapshot?${query}`))).json();
+
+    const answers = await Promise.all([1, 2, 3, 4].map(() => read("models=Structure")));
+    expect([builds.mock.calls.length, answers.every((answer) => answer.game_id === "7")]).toEqual([1, true]);
+    await read("models=Structure&owner=0xa1");
+    await read("actor=0xa1&models=Structure");
+    await read("actor=0xa1&models=Structure");
+    expect(builds).toHaveBeenCalledTimes(4);
+    block = 13;
+    await read("models=Structure");
+    expect(builds).toHaveBeenCalledTimes(5);
+  });
+
   it("refuses an unbounded read: a snapshot names its player, or models within the row limit", async () => {
     const whole = await handler(new Request("http://herald/games/7/snapshot"));
     expect([whole.status, await whole.json()]).toEqual([400, { error: "snapshot_models_required" }]);
