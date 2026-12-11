@@ -10,7 +10,7 @@ import { HERALD_GAME_FINALIZED_CLOSE } from "../../../packages/core/src/sync/her
 import { felt, readPreconfirmed, type PreconfirmedRecording } from "./preconfirmed";
 import { compareHistoryTables } from "./history";
 import { uncoveredSources } from "./sources";
-import { shadowRound } from "./shadow";
+import { headClocks, shadowRound } from "./shadow";
 import {
   advanceHeads,
   clientUrls,
@@ -318,7 +318,8 @@ async function livePhase(
     const unresumed = await games.resumersSnapshotted();
     if (unsnapshotted + unresumed > 0) unheard.push(`${unsnapshotted + unresumed} game streams sent no snapshot`);
     streamSteps.push({ head: start, ...(await untilStreamed(streams, { ts: 0, rs: 0 })) });
-    const shadowing = shadowRound(bases, SHADOW_WATCH_MS).then(shadowResult, (error: unknown) => ({
+    const clocks = headClocks(bases);
+    const shadowing = shadowRound(bases, clocks, SHADOW_WATCH_MS).then(shadowResult, (error: unknown) => ({
       round: undefined,
       differences: [`the shadow round failed: ${error}`],
     }));
@@ -336,6 +337,7 @@ async function livePhase(
       routes.push(await compareRoutes(head, routePaths(facts, head === last), bases));
     }
     const shadow = await shadowing;
+    clocks.close();
     const { unsnapshotted: refusedModels, ...query } = await compareQueries(facts, bases);
     const gameStreams = await games.compare();
     gameStreams.differences.unshift(...unheard);
@@ -955,12 +957,14 @@ function shadowResult(round: Awaited<ReturnType<typeof shadowRound>>) {
   const differences = [...round.routes.mismatches, ...round.streams.differences];
   if (round.streams.heads === 0)
     differences.push("the shadow round's streams reached no confirmed head on both Heralds");
+  if (round.headsBehind.ts.count === 0)
+    differences.push("the shadow round's head clocks timed no head on both Heralds");
   return { round, differences };
 }
 
 function shadowSummary(round: Awaited<ReturnType<typeof shadowRound>> | undefined) {
   if (!round) return "failed";
-  return `${round.games} games, ${round.routes.paths} sampled route reads (${round.routes.unaligned} never at one head), ${round.streams.subjects} streams per Herald compared at ${round.streams.heads} common heads`;
+  return `${round.games} games, ${round.routes.paths} sampled route reads (${round.routes.unaligned} never at one head), ${round.streams.subjects} streams per Herald compared at ${round.streams.heads} common heads, ${round.headsBehind.ts.count} head arrivals timed (behind the other Herald: ts p50 ${round.headsBehind.ts.p50} max ${round.headsBehind.ts.max} ms, rs p50 ${round.headsBehind.rs.p50} max ${round.headsBehind.rs.max} ms)`;
 }
 
 function reportLive(live: Awaited<ReturnType<typeof livePhase>>, liveStart: number, last: number) {

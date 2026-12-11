@@ -101,6 +101,14 @@ async function readJson<T>(url: string): Promise<T> {
   return (await response.json()) as T;
 }
 
+async function liveRows(base: string, game: string, model: string) {
+  const response = await fetch(`${base}/games/${game}/snapshot?models=${model}`);
+  const body = (await response.json()) as HeraldGameSnapshot & { error?: string };
+  if (response.status === 409 && body.error === "game_finalized") return [];
+  if (!response.ok) throw new Error(`${base} answered ${response.status} for game ${game}'s ${model}`);
+  return body.models.find((entry) => entry.model === model)?.rows ?? [];
+}
+
 export async function factsFromRoutes(base: string): Promise<RouteFacts> {
   const manifest = await readJson<ShardManifest>(`${base}/manifest`);
   const directory = await readJson<HeraldGameDirectory>(`${base}/games`);
@@ -109,17 +117,14 @@ export async function factsFromRoutes(base: string): Promise<RouteFacts> {
     keyof typeof FACT_MODELS,
     Map<string, string[]>
   >;
-  const models = Object.values(FACT_MODELS).map(([model]) => model);
-  for (const game of games) {
-    const snapshot = await readJson<HeraldGameSnapshot>(`${base}/games/${game}/snapshot?models=${models.join(",")}`);
+  for (const game of games)
     for (const [name, [model, field]] of Object.entries(FACT_MODELS)) {
-      const rows = snapshot.models.find((entry) => entry.model === model)?.rows ?? [];
+      const rows = await liveRows(base, game, model);
       byModel[name as keyof typeof FACT_MODELS].set(
         game,
         [...new Set(rows.map(({ value }) => hexFelt(value[field])))].sort(),
       );
     }
-  }
   return {
     schemas: [...new Set(Object.values(manifest.releases).map(({ schema }) => schema))],
     games,
@@ -196,14 +201,21 @@ async function read(base: string, path: string): Promise<Read> {
   const response = await fetch(base + path);
   const text = await response.text();
   const ms = performance.now() - started;
-  const block = response.headers.get("x-confirmed-block");
+  const header = response.headers.get("x-confirmed-block");
   try {
     const parsed = JSON.parse(text);
     const body = canonical(path === "/health" ? sharedHealth(parsed) : parsed);
-    return { status: response.status, block, body, parsed, ms };
+    return { status: response.status, block: header ?? blockInBody(parsed), body, parsed, ms };
   } catch {
-    return { status: response.status, block, body: text, ms };
+    return { status: response.status, block: header, body: text, ms };
   }
+}
+
+function blockInBody(parsed: unknown): string | null {
+  if (!parsed || typeof parsed !== "object") return null;
+  const { confirmed_block: confirmed, complete_through_block: complete } = parsed as Record<string, unknown>;
+  const block = confirmed ?? complete;
+  return block === undefined || block === null ? null : String(block);
 }
 
 async function readAligned(path: string, bases: { ts: string; rs: string }): Promise<{ ts: Read; rs: Read }> {

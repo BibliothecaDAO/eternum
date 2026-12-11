@@ -7,10 +7,13 @@ import { felt } from "./preconfirmed";
 type Herald = "ts" | "rs";
 type Message = Record<string, unknown> & { type: string; seq?: number; epoch?: string };
 
-interface Subject {
+export interface Subject {
   game: string;
   actor?: string;
 }
+
+export const streamUrl = (base: string, subject: Subject) =>
+  `${base.replace("http", "ws")}/games/${subject.game}${subject.actor ? `?actor=${subject.actor}` : ""}`;
 
 const SUBJECTS_PER_GAME = 3;
 const HEAD_WAIT_MS = 10_000;
@@ -169,12 +172,15 @@ export function misjudgedFlickers(): string[] {
 
 function seqGap(messages: Message[]): string | undefined {
   let last: number | undefined;
+  let overlayOpen = false;
   for (const message of messages) {
     if (message.type === "hello") last = message.seq;
-    else if (SEQUENCED.has(message.type)) {
-      if (last !== undefined && message.seq !== last + 1) return `seq ${message.seq} after ${last}`;
-      last = message.seq;
-    }
+    if (message.type === "snapshot_end") overlayOpen = true;
+    if (!SEQUENCED.has(message.type)) continue;
+    if (overlayOpen && message.type === "diff" && message.preconfirmed === true && message.seq === last) continue;
+    overlayOpen = false;
+    if (last !== undefined && message.seq !== last + 1) return `seq ${message.seq} after ${last}`;
+    last = message.seq;
   }
   return undefined;
 }
@@ -412,8 +418,7 @@ function unequalHeads(ts: StreamClient, rs: StreamClient): string | undefined {
 }
 
 export async function compareLiveStreams(subjects: Subject[], bases: Record<Herald, string>, watchMs: number) {
-  const url = (herald: Herald, subject: Subject) =>
-    `${bases[herald].replace("http", "ws")}/games/${subject.game}${subject.actor ? `?actor=${subject.actor}` : ""}`;
+  const url = (herald: Herald, subject: Subject) => streamUrl(bases[herald], subject);
   const pairs = subjects.map((subject) => ({
     subject,
     ts: new StreamClient(url("ts", subject)),
@@ -469,8 +474,7 @@ function unequalMessages(ts: Message[], rs: Message[]): string | undefined {
 export type Comparison = "in order" | "by head";
 
 export function watchStreams(subjects: Subject[], bases: Record<Herald, string>, comparison: Comparison = "in order") {
-  const url = (herald: Herald, subject: Subject) =>
-    `${bases[herald].replace("http", "ws")}/games/${subject.game}${subject.actor ? `?actor=${subject.actor}` : ""}`;
+  const url = (herald: Herald, subject: Subject) => streamUrl(bases[herald], subject);
   const watched = {
     ts: subjects.map((subject) => new StreamClient(url("ts", subject))),
     rs: subjects.map((subject) => new StreamClient(url("rs", subject))),
