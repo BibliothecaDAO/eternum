@@ -35,8 +35,6 @@ import { discoveryScenario } from "./discovery-scenario";
 import { busyChatScenario } from "./busy-chat-scenario";
 import { farPlaceScenario } from "./far-place-scenario";
 import { LAB_LINKED_WALLET, type LabScenario, wire } from "@/testing/frontier/facts";
-import { seasonThanksRows } from "@/lab/game/season-thanks-scenario";
-import { LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
 import { mergeScenario } from "./merge-scenario";
 import { paintedBuildingsScenario } from "./painted-buildings-scenario";
 import { realmHeightScenario } from "./realm-height-scenario";
@@ -55,7 +53,6 @@ import { wonderSkinScenario } from "./wonder-skin-scenario";
 import { devconSkinScenario, goldenDevconSkinScenario } from "./devcon-skin-scenario";
 import { starknetSkinScenario } from "./starknet-skin-scenario";
 
-const SEASON_PLAYERS = 512;
 const BANE_LIFTS_AFTER_SECONDS = 45;
 const OATH_REROLLS_HELD = 3;
 
@@ -84,11 +81,6 @@ const wheatShort = (scenario: LabScenario): LabScenario => {
     },
   ] as never);
   return scenario;
-};
-
-const thankedPlayer = (scenario: LabScenario): LabScenario => {
-  scenario.store.applyFacts(seasonThanksRows(scenario.player, LAB_SESSION.user.realmsId) as never);
-  return { ...scenario, asks: ["whats-new"], players: SEASON_PLAYERS };
 };
 
 /** The games the lab plays, by name: each a fixture and the chain's answers to the commands it proves. */
@@ -131,7 +123,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "layer-sites-dusk": () => layerSitesScenario(0.98),
   /** The spire's game opened on the home page, entered by its card's Resume: a way back home there is the app's own. */
   "from-home": () => ({ ...withBarracks(spireScenario()), entersFromHome: true }),
-  "whats-new": () => thankedPlayer(withBarracks(spireScenario())),
+  "whats-new": () => ({ ...withBarracks(spireScenario()), asks: ["whats-new"] }),
   "wheat-short": () => wheatShort(withBarracks(spireScenario())),
   "wonder-skin": wonderSkinScenario,
   "devcon-skin": devconSkinScenario,

@@ -184,7 +184,6 @@ const installOnce = async (makeScenario: () => LabScenario, startedAt: number): 
     // entered from there has its clock in wall seconds, the lab chain's offset from it added.
     scenario.entersFromHome ? Math.floor(startedAt / 1000) - scenario.startsAt : 0,
     scenario.held ?? [],
-    scenario.players ?? 1,
   );
   answerAccountJoin(LAB_SHARD_RPC, LAB_ACCOUNT_CLASS);
   answerHeraldSocket(herald);
@@ -243,7 +242,6 @@ const answerDirectory = (
   playerStateNow: () => ReturnType<typeof playerState>,
   clockOffset: number,
   held: readonly HeldRealm[],
-  players: number,
 ) => {
   const network = window.fetch.bind(window);
   const manifest = {
@@ -281,7 +279,7 @@ const answerDirectory = (
       ? { day_unit_seconds: rules.day_unit_seconds, seed: String(registry.seed) }
       : null,
     clock,
-    player_count: players,
+    player_count: 1,
     season_number: 1,
     get aspect_members() {
       if (!chain.get("AspectRules", { game_id: LAB_GAME.gameId })) return null;

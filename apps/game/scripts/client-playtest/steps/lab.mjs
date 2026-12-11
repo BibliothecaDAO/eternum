@@ -1457,7 +1457,6 @@ const WHATS_NEW_SHOWN = `JSON.stringify((() => {
   const card = document.querySelector(${JSON.stringify(WHATS_NEW_POPUP)});
   return card && {
     title: card.getAttribute("aria-label"),
-    thanks: Boolean(card.querySelector("[data-season-thanks]")),
     changes: card.querySelectorAll("li").length,
   };
 })())`;
@@ -1501,9 +1500,9 @@ export const WHATS_NEW_STEPS = [
     verify: ({ played, seen }) =>
       !isIn(seen, "Map", "map")
         ? inScene("map")({ seen })
-        : played.card?.thanks && played.card.changes > 0
+        : played.card?.changes > 0
           ? completed(played)
-          : failed("no season's thanks and newest note with its changes opened over the map on entry", played),
+          : failed("the newest note with its changes did not open over the map on entry", played),
   },
   {
     name: "note-scrolls-whole",
