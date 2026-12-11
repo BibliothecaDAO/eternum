@@ -221,11 +221,21 @@ function blockInBody(parsed: unknown): string | null {
   return block === undefined || block === null ? null : String(block);
 }
 
-async function readAligned(path: string, bases: { ts: string; rs: string }): Promise<{ ts: Read; rs: Read }> {
-  let pair = { ts: await read(bases.ts, path), rs: await read(bases.rs, path) };
-  for (let tries = 1; tries < ALIGN_READS && pair.ts.block !== pair.rs.block; tries++) {
+async function readPair(path: string, bases: { ts: string; rs: string }) {
+  const pair = { ts: await read(bases.ts, path), rs: await read(bases.rs, path) };
+  if (pair.ts.block !== null || pair.rs.block !== null) return { ...pair, aligned: pair.ts.block === pair.rs.block };
+  const again = await read(bases.ts, path);
+  return { ...pair, aligned: again.status === pair.ts.status && again.body === pair.ts.body };
+}
+
+async function readAligned(
+  path: string,
+  bases: { ts: string; rs: string },
+): Promise<{ ts: Read; rs: Read; aligned: boolean }> {
+  let pair = await readPair(path, bases);
+  for (let tries = 1; tries < ALIGN_READS && !pair.aligned; tries++) {
     await Bun.sleep(ALIGN_PAUSE_MS);
-    pair = { ts: await read(bases.ts, path), rs: await read(bases.rs, path) };
+    pair = await readPair(path, bases);
   }
   return pair;
 }
@@ -278,12 +288,12 @@ export async function compareRoutes(
   const worker = async () => {
     while (next < paths.length) {
       const path = paths[next++]!;
-      const { ts, rs } = await readAligned(path, bases);
+      const { ts, rs, aligned } = await readAligned(path, bases);
       ms.ts += ts.ms;
       ms.rs += rs.ms;
       const following = nextPagePath(path, ts.parsed);
       if (following) paths.push(following);
-      if (ts.block !== rs.block) {
+      if (!aligned) {
         unaligned++;
         mismatches.push(`${head} ${path}: never read at one confirmed block, ts at ${ts.block} rs at ${rs.block}`);
       } else if (ts.status !== rs.status || ts.body !== rs.body)
