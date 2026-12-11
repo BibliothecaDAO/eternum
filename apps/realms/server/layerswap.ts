@@ -7,6 +7,9 @@ import {
   type LayerswapWalletFamily,
 } from "@realms-world/chain";
 
+import { messageOf } from "./error-message";
+import type { EvmNodeUrlOf } from "./evm-nodes";
+
 const LAYERSWAP_API = "https://api.layerswap.io/api/v2";
 const USDC_DECIMALS = 6;
 
@@ -14,6 +17,7 @@ export interface LayerswapRail {
   apiKey: string;
   receiver: string;
   webhookSecret: string | null;
+  evmNodeUrlOf: EvmNodeUrlOf;
 }
 
 export interface LayerswapSwap {
@@ -111,10 +115,11 @@ export async function readLayerswapSources(
   fetchImpl: typeof fetch = fetch,
 ): Promise<SourceRead[]> {
   const networks = await layerswapCall<readonly Network[]>(rail, "/networks", fetchImpl, { method: "GET" });
-  return Promise.all(sources.map((source) => payableSourceOf(networks, source, wallet, fetchImpl)));
+  return Promise.all(sources.map((source) => payableSourceOf(rail, networks, source, wallet, fetchImpl)));
 }
 
 async function payableSourceOf(
+  rail: LayerswapRail,
   networks: readonly Network[],
   source: LayerswapRoute,
   wallet: PayingWallet,
@@ -126,7 +131,7 @@ async function payableSourceOf(
   const amount = sourceAmountOf(token, wallet.cents);
   const coin = {
     family: source.family,
-    nodeUrl: network.node_url,
+    nodeUrl: source.family === "evm" ? rail.evmNodeUrlOf(source.network) : network.node_url,
     contract: token.contract,
     gasless: token.supports_gasless_deposit,
   };
@@ -134,7 +139,7 @@ async function payableSourceOf(
     const held = await heldIfCovers(coin, wallet.address, baseUnitsOf(amount, token.decimals), fetchImpl);
     return held === null ? null : { source, amount, gasless: coin.gasless, held, decimals: token.decimals };
   } catch (error) {
-    console.warn("[shop] a wallet balance could not be read", source.network, source.token, error);
+    console.warn("[shop] a wallet balance could not be read", source.network, source.token, messageOf(error));
     return "unread";
   }
 }

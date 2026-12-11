@@ -490,6 +490,7 @@ const privateDirectory = () => {
 const inputs: Inputs = {
   cloudflareToken: "fake-cloudflare",
   rpc: "https://starknet-mainnet.g.alchemy.com/v2/throwaway",
+  evmRpcUrl: "https://eth-mainnet.g.alchemy.com/v2/evm-throwaway",
   resend: "fake-resend",
   discordClientId: "fake-discord-id",
   cosignerPublicKey: "0x123",

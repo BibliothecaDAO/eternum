@@ -1,8 +1,9 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { creditIdOf } from "@realms-world/identity/account";
 import {
   EVM_NATIVE_TOKEN,
   evmPaymentRail,
+  layerswapSourcesOf,
   MAINNET_TOKENS,
   TRANSFER_SELECTOR,
   type PaymentReceipt,
@@ -64,6 +65,8 @@ const SVIX_SECRET = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw";
 const signedIn = (realmsId: string) =>
   ({ api: { getSession: async () => ({ user: { realmsId } }) } }) as unknown as IdentityAuth;
 
+const ourNodeOf = (network: string) => `https://${network.toLowerCase()}.our-nodes.test`;
+
 const harness = async (
   options: {
     evmEnabled?: boolean;
@@ -94,7 +97,13 @@ const harness = async (
     readEntitlements: async () => ({ sealHeld: false, claimedPacks: new Set() }),
     evm: options.evmEnabled === false ? null : EVM_RAIL,
     layerswap: options.layerswap
-      ? { apiKey: LAYERSWAP_KEY, receiver: SHOP_RECEIVER, webhookSecret: SVIX_SECRET, fetch: options.layerswap }
+      ? {
+          apiKey: LAYERSWAP_KEY,
+          receiver: SHOP_RECEIVER,
+          webhookSecret: SVIX_SECRET,
+          evmNodeUrlOf: ourNodeOf,
+          fetch: options.layerswap,
+        }
       : null,
     readReceipt: async (transactionHash) => starknetReceipts.get(transactionHash) ?? null,
     verifyEvm: async ({ txHash }) => evmAnswers.get(txHash) ?? { status: "pending" },
@@ -1145,8 +1154,11 @@ const DIRECT_EVM_NODE: RecordedNetwork = {
   ],
 };
 
+const nodeReadFor = ({ name, node_url }: RecordedNetwork) =>
+  layerswapSourcesOf("evm").some(({ network }) => network === name) ? ourNodeOf(name) : node_url;
+
 const NETWORK_AT_NODE = new Map<string, RecordedNetwork>(
-  [...recordedNetworks.data, DIRECT_EVM_NODE].map((network) => [network.node_url, network]),
+  [...recordedNetworks.data, DIRECT_EVM_NODE].map((network) => [nodeReadFor(network), network]),
 );
 
 const heldBy = (network: RecordedNetwork, contract: string | null, balances: Record<string, bigint>) => {
@@ -1483,6 +1495,34 @@ it("answers unread, not empty, when nothing covers the price and a balance could
   expect(await sources(SOL_QUOTE)).toEqual([503, { error: "wallet_unread" }]);
   const keyless = await harness();
   expect(await keyless.sources(EVM_QUOTE)).toEqual([503, { error: "rail_disabled" }]);
+});
+
+it("reads an EVM wallet from our own nodes alone, and logs which network failed with its error code", async () => {
+  const layerswap = layerswapAnswering({ swap: recordedSwaps.baseUsdcGasless, downNetworks: ["BASE_MAINNET"] });
+  const hosts = new Set<string>();
+  const { sources } = await harness({
+    layerswap: (input, init) => {
+      hosts.add(new URL(String(input)).hostname);
+      return layerswap.fetchImpl(input, init);
+    },
+  });
+  const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+  expect(await sources(EVM_QUOTE)).toEqual([503, { error: "wallet_unread" }]);
+  expect([...hosts].sort()).toEqual([
+    "api.layerswap.io",
+    "arbitrum_mainnet.our-nodes.test",
+    "base_mainnet.our-nodes.test",
+    "eth.example",
+    "ethereum_mainnet.our-nodes.test",
+    "optimism_mainnet.our-nodes.test",
+    "polygon_mainnet.our-nodes.test",
+  ]);
+  expect(warned.mock.calls).toEqual([
+    ["[shop] a wallet balance could not be read", "BASE_MAINNET", "USDC", "rpc_http_502"],
+    ["[shop] a wallet balance could not be read", "BASE_MAINNET", "ETH", "rpc_http_502"],
+  ]);
+  warned.mockRestore();
 });
 
 const DEPOSIT_SIGNATURE = `0x${"5c".repeat(65)}`;

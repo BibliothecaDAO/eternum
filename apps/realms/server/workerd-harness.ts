@@ -109,6 +109,7 @@ export const startWorker = async (options: {
       BETTER_AUTH_SECRET: "workerd-test-secret-workerd-test-secret",
       MARKETPLACE_API_URL: "https://market.test/api/marketplace",
       L2_RPC_URL: "https://starknet-mainnet.g.alchemy.com/v2/test",
+      EVM_RPC_URL: "https://eth-mainnet.g.alchemy.com/v2/test",
       OPERATOR_TOKEN,
       RESEND_API_KEY: "unused",
       WEB_PUSH_VAPID_PUBLIC_KEY: options.vapid.publicKey,

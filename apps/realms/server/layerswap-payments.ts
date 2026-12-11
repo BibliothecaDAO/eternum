@@ -11,6 +11,7 @@ import {
 } from "@realms-world/chain";
 
 import type { IdentityAuth } from "./auth";
+import { messageOf } from "./error-message";
 import { recordExternalPurchase } from "./external-purchases";
 import { quoteOutcome, railQuote, railQuotes, type RailQuote } from "./external-quotes";
 import type { FragmentCredit } from "./fragment-credit";
@@ -159,7 +160,7 @@ async function quoteLayerswapPurchase(
 async function chooseSource(rail: ConfiguredRail, asked: LayerswapQuoteRequest): Promise<ChosenSwap | Response> {
   const wallet = payingWalletOf(asked, asked.purchase.cents);
   const [read] = await readLayerswapSources(rail, wallet, [asked.source], rail.fetch).catch((error: unknown) => {
-    console.error("[shop] layerswap networks could not be read", error);
+    console.error("[shop] layerswap networks could not be read", messageOf(error));
     return ["unread" as const];
   });
   if (read === "unread" || read === undefined) return json({ error: "layerswap_unavailable" }, 503);

@@ -74,6 +74,7 @@ export const apnsKeyOf = (inputs: ApnsKeyInputs) => {
 export interface Inputs extends SeasonDates, SignInClients, ApnsKeyInputs {
   cloudflareToken: string;
   rpc: string;
+  evmRpcUrl: string;
   cosignerPublicKey: string;
   cosignerUrl: string;
   cosignerToken: string;
@@ -86,8 +87,6 @@ export interface Inputs extends SeasonDates, SignInClients, ApnsKeyInputs {
    * receive, and recovery is refused. Setup never asks for it; the owner adds it to inputs.json.
    */
   avnuPaymasterApiKey?: string;
-  evmRpcUrl?: string;
-  baseRpcUrl?: string;
   /** Where the status monitor emails incidents: production's only, required there and refused on dev. */
   alertEmail?: string;
   admin?: string;

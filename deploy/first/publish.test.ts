@@ -24,6 +24,7 @@ import { releaseLine } from "../../packages/core/src/test-support/releases";
 const revision = "a".repeat(40);
 const input = {
   rpc: "https://starknet-mainnet.g.alchemy.com/v2/throwaway",
+  evmRpcUrl: "https://eth-mainnet.g.alchemy.com/v2/evm-throwaway",
   cloudflareToken: "test-cloudflare",
   resend: "test-resend",
   discordClientId: "test-discord-id",
@@ -182,11 +183,10 @@ test("Worker secrets go only to their own Worker through stdin", async () => {
   value.secretNames = async () => [];
   value.wrangler = async (worker, args, body) => {
     expect(args).toEqual(["secret", "bulk"]);
-    expect(JSON.parse(body!)).toEqual(workerSecrets(worker, input, secrets, keys, access, value.target));
+    expect(JSON.parse(body!)).toEqual(workerSecrets(worker, input, secrets, keys, access));
     return "";
   };
-  for (const worker of workers)
-    await value.installSecrets(worker, workerSecrets(worker, input, secrets, keys, access, value.target));
+  for (const worker of workers) await value.installSecrets(worker, workerSecrets(worker, input, secrets, keys, access));
 });
 test.each(["dev", "production"] as const)(
   "%s docs build as validation builds them, publish to their own project, then prove their origin serves them",
@@ -408,23 +408,21 @@ test("on the listed chain the launch Worker and the client's build come before t
   expect(order.findIndex((step) => step.includes("wrangler pages deploy dist"))).toBeGreaterThan(Math.max(...readers));
 });
 
-test("an identity input the owner left half set stops the publish before any Worker changes", async () => {
+test.each([
+  ["a half-set APNs key", { apnsTeamId: "TEAM123456", apnsKeyId: "KEY1234567" }, "apnsPrivateKey"],
+  ["no EVM key", { evmRpcUrl: undefined }, "Set evmRpcUrl"],
+])("%s stops the publish before any Worker changes", async (_, owner, refusal) => {
   const base = mkdtempSync(join(tmpdir(), "publish-test-"));
   temporary.push(base);
   mkdirSync(join(base, "repository"));
   const store = new PrivateStore(join(base, "private"), join(base, "repository"), true);
   store.write("secrets.json", { operator: "operator-test" } as Secrets);
-  const value = new Platform(
-    environments.dev,
-    { ...input, apnsTeamId: "TEAM123456", apnsKeyId: "KEY1234567" },
-    store,
-    true,
-  );
+  const value = new Platform(environments.dev, { ...input, ...owner } as Inputs, store, true);
   value.accountId = async () => "test-account";
   const calls = commands();
   const order = deployOrder(value);
 
-  await expect(publishCloudflare(value, revision)).rejects.toThrow("apnsPrivateKey");
+  await expect(publishCloudflare(value, revision)).rejects.toThrow(refusal);
   expect(order).toEqual([]);
   expect(calls).toEqual([]);
 });

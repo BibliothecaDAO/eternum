@@ -4,7 +4,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::net::IpAddr;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 use tokio::sync::{Mutex, Semaphore, mpsc, oneshot, watch};
 use tokio::task::JoinHandle;
@@ -15,7 +15,7 @@ use crate::frontier::{DayClosing, opening_timestamp};
 use crate::history::History;
 use crate::review_freeze;
 use crate::query::Queries;
-use crate::directory::{DirectoryCache, DirectoryInput};
+use crate::directory::{DirectoryCache, DirectoryInput, RowCache};
 use crate::felt::Felt;
 use crate::fold::{Change, Fold};
 use crate::outcome::{Outcome, read_outcomes};
@@ -55,34 +55,46 @@ pub struct Shared {
 }
 
 type Roster = Arc<Option<Vec<RosterMember>>>;
+type Rosters = parking_lot::Mutex<HashMap<(u32, i64), Arc<OnceLock<Result<Roster, String>>>>>;
 
 pub struct Head {
     pub world: World,
     pub preconfirmed: World,
-    pub directory: DirectoryCache,
-    rosters: parking_lot::Mutex<HashMap<(u32, i64), Roster>>,
+    pub directory: Arc<DirectoryCache>,
+    directory_rows: Arc<RowCache>,
+    rosters: Arc<Rosters>,
 }
 
 impl Head {
     fn new(world: World) -> Head {
-        Head { preconfirmed: world.preconfirmed(), world, directory: DirectoryCache::default(), rosters: Default::default() }
+        Head { preconfirmed: world.preconfirmed(), world, directory: Default::default(), directory_rows: Default::default(), rosters: Default::default() }
+    }
+
+    fn after(&self, world: World) -> Head {
+        let same_rows = self.world.fold.shares_rows(&world.fold);
+        let same_directory = same_rows && self.world.confirmed_block == world.confirmed_block && self.world.clock == world.clock;
+        Head {
+            preconfirmed: world.preconfirmed(),
+            directory: if same_directory { self.directory.clone() } else { Default::default() },
+            directory_rows: if same_rows { self.directory_rows.clone() } else { Default::default() },
+            rosters: if same_rows { self.rosters.clone() } else { Default::default() },
+            world,
+        }
     }
 
     pub fn roster(&self, registry: &Registry, game: u32, aspect: i64) -> Result<Roster, String> {
-        if let Some(roster) = self.rosters.lock().get(&(game, aspect)) {
-            return Ok(roster.clone());
+        let built = self.rosters.lock().entry((game, aspect)).or_default().clone();
+        let roster = built.get_or_init(|| build_aspect_roster(&self.world.fold, registry, game, aspect).map(Arc::new)).clone();
+        if !matches!(&roster, Ok(members) if members.is_some()) {
+            self.rosters.lock().remove(&(game, aspect));
         }
-        let roster = Arc::new(build_aspect_roster(&self.world.fold, registry, game, aspect)?);
-        if roster.is_some() {
-            self.rosters.lock().insert((game, aspect), roster.clone());
-        }
-        Ok(roster)
+        roster
     }
 
     pub fn directory_input<'h>(&'h self, shared: &'h Shared) -> DirectoryInput<'h> {
         let world = &self.world;
         DirectoryInput {
-            rows: &self.directory.rows,
+            rows: &self.directory_rows,
             fold: &world.fold,
             registry: &shared.registry,
             chain: &shared.chain,
@@ -153,7 +165,8 @@ impl Shared {
     }
 
     pub fn publish(&self, world: &World) {
-        self.head.store(Arc::new(Head::new(world.clone())));
+        let head = self.head.load().after(world.clone());
+        self.head.store(Arc::new(head));
     }
 
     pub async fn attach(self: &Arc<Self>, game: u32, actor: Option<String>, visit: Option<String>, sender: mpsc::Sender<Outgoing>) -> Result<u64, String> {
