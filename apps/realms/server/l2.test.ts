@@ -8,20 +8,13 @@ import {
   fetchIdentityRpc,
   readPaymentReceipt,
 } from "./l2";
-import {
-  apnsCredentialsOf,
-  decodeIdentityEnv,
-  baseRpcUrlOf,
-  evmRpcUrlOf,
-  socialProvidersOf,
-  stripeCredentialsOf,
-  vapidKeysOf,
-} from "./env";
+import { apnsCredentialsOf, decodeIdentityEnv, socialProvidersOf, stripeCredentialsOf, vapidKeysOf } from "./env";
 import { verifyWalletOnL2 } from "./wallet-signature";
 
 const env = {
   ENVIRONMENT: "staging" as const,
   L2_RPC_URL: "https://starknet-mainnet.g.alchemy.com/v2/test",
+  EVM_RPC_URL: "https://eth-mainnet.g.alchemy.com/v2/test",
   MARKETPLACE_API_URL: "https://market.test/api/marketplace",
 };
 afterEach(() => vi.restoreAllMocks());
@@ -190,6 +183,7 @@ it("requires the generated push pair but no sign-in provider or duplicated const
   });
   for (const name of ["WEB_PUSH_VAPID_PUBLIC_KEY", "WEB_PUSH_VAPID_PRIVATE_KEY", "MARKETPLACE_API_URL"])
     expect(() => decodeIdentityEnv({ ...settings, [name]: undefined })).toThrow("identity_environment_invalid");
+  expect(() => decodeIdentityEnv({ ...settings, EVM_RPC_URL: undefined })).toThrow("EVM_RPC_URL");
   expect(() => decodeIdentityEnv({ ...settings, APPLE_CLIENT_SECRET: "jwt" })).toThrow("APPLE_CLIENT_ID and");
   expect(apnsCredentialsOf(decoded)).toBeNull();
   const apns = { APNS_TEAM_ID: "team", APNS_KEY_ID: "key", APNS_PRIVATE_KEY: "pem" };
@@ -236,16 +230,6 @@ it("requires the generated push pair but no sign-in provider or duplicated const
   expect(() =>
     decodeIdentityEnv({ ...settings, ENVIRONMENT: "production", ...liveStripe, STRIPE_PUBLISHABLE_KEY: "pk_test_123" }),
   ).toThrow("production requires live Stripe keys");
-  expect(evmRpcUrlOf(decoded)).toBeNull();
-  expect(evmRpcUrlOf(decodeIdentityEnv({ ...settings, EVM_RPC_URL: "https://eth.example" }))).toBe(
-    "https://eth.example",
-  );
-  expect(() => decodeIdentityEnv({ ...settings, EVM_RPC_URL: "http://eth.example" })).toThrow("EVM_RPC_URL");
-  expect(baseRpcUrlOf(decoded)).toBeNull();
-  expect(baseRpcUrlOf(decodeIdentityEnv({ ...settings, BASE_RPC_URL: "https://base.example" }))).toBe(
-    "https://base.example",
-  );
-  expect(() => decodeIdentityEnv({ ...settings, BASE_RPC_URL: "http://base.example" })).toThrow("BASE_RPC_URL");
 });
 
 it("reads a payment once its block is closed, with the block's time, and an unknown or unclosed one as not yet there", async () => {

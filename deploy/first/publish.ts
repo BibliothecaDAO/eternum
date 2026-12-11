@@ -11,7 +11,7 @@ import {
   type Secrets,
   type Worker,
 } from "./platform";
-import { verifyAdvertisedPaymentMethods } from "./evm-rpcs";
+import { verifyAdvertisedPaymentMethods } from "./payment-methods";
 import { appleSignInKeyOf } from "./apple-sign-in";
 import { clientSite, shardInputs, type PagesSite } from "./settings";
 import { NATIVE_RELEASES } from "../release/native-release";
@@ -41,7 +41,7 @@ export async function buildPackages(platform: Platform) {
 const identityInputsOf = (platform: Platform) => {
   const secrets = currentSecrets(platform.store, platform.inputs);
   if (!secrets) throw new PublicError("Service credentials are missing; run setup with --apply before publishing");
-  return { secrets, installed: identityInputSecrets(platform.target, platform.inputs, secrets) };
+  return { secrets, installed: identityInputSecrets(platform.inputs, secrets) };
 };
 async function syncIdentityInputSecrets(platform: Platform, worker: Worker) {
   const { secrets, installed } = identityInputsOf(platform);

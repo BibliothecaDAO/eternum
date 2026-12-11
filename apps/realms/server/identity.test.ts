@@ -258,6 +258,7 @@ beforeAll(async () => {
     RATING_READER: {} as IdentityEnv["RATING_READER"],
     MARKETPLACE_API_URL: "https://market.test/api/marketplace",
     L2_RPC_URL: "https://starknet-mainnet.g.alchemy.com/v2/test",
+    EVM_RPC_URL: "https://eth-mainnet.g.alchemy.com/v2/test",
     OPERATOR_TOKEN: OPERATOR_TOKEN,
     GOOGLE_CLIENT_ID: "google-client",
     GOOGLE_CLIENT_SECRET: "google-secret",

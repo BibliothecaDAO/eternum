@@ -381,14 +381,7 @@ export function preparationSteps(context: Deployment): Step[] {
           }
           complete &&= await context.platform.secretsPresent(
             worker,
-            workerSecrets(
-              worker,
-              context.inputs,
-              context.secrets,
-              context.keys,
-              context.store.read(ADMIN_ACCESS),
-              context.target,
-            ),
+            workerSecrets(worker, context.inputs, context.secrets, context.keys, context.store.read(ADMIN_ACCESS)),
           );
           if (worker.id === "guardian")
             complete &&= (await context.platform.secretNames(worker)).includes("GUARDIAN_PRIVATE_KEY");
@@ -404,14 +397,7 @@ export function preparationSteps(context: Deployment): Step[] {
         for (const worker of workers)
           await context.platform!.installSecrets(
             worker,
-            workerSecrets(
-              worker,
-              context.inputs!,
-              context.secrets!,
-              context.keys!,
-              context.store.read(ADMIN_ACCESS),
-              context.target,
-            ),
+            workerSecrets(worker, context.inputs!, context.secrets!, context.keys!, context.store.read(ADMIN_ACCESS)),
           );
       },
     },

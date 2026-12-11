@@ -5,6 +5,7 @@ import { walletChainServicesOf } from "./auth";
 import { superviseNotifiers } from "./directory";
 import { fragmentPaymentWorldOf, settleFragmentPayments } from "./fragment-payments";
 import type { IdentityEnv } from "./env";
+import { messageOf } from "./error-message";
 import { identityL2Configuration } from "./l2";
 import { checkLayerswapRoutesWhenDue, routeCheckWorldOf } from "./layerswap-routes";
 import { deliverLeaderGifts, settleLeaderFriends } from "./referral-leaders";
@@ -69,8 +70,6 @@ export async function runCronSteps(steps: CronSteps): Promise<void> {
   }
   if (failed.length > 0) throw new Error(`identity_cron_steps_failed: ${failed.join(", ")}`);
 }
-
-const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 const finishWalletRecoveries = async (env: IdentityEnv) => {
   const chain = walletChainServicesOf(env);

@@ -45,10 +45,12 @@ chain does not answer is a retry, not a refusal. The wallet's Realm list for the
 lookup selects the environment book directly.
 
 The client and Workers share the address book through `environmentL2`. The deployment workflow does not override its
-chain or ledger. The single `L2_RPC_URL` secret serves the Worker and the browser build. Each sign-in provider (Google,
-Apple, Discord, X) is offered only when both its credentials are configured, and one set alone fails the environment;
-email code sign-in uses the required Resend key. The deployment script supplies the required generated VAPID pair; the
-push contact, notifier interval and account class are code constants. Operators configure and deploy the environment.
+chain or ledger. The `L2_RPC_URL` secret serves the Worker's Starknet reads and the browser build. The `EVM_RPC_URL`
+secret, also required, is an Alchemy URL whose key reads every EVM network the shop offers (`server/evm-nodes.ts`); a
+missing or invalid one fails environment initialization. Each sign-in provider (Google, Apple, Discord, X) is offered
+only when both its credentials are configured, and one set alone fails the environment; email code sign-in uses the
+required Resend key. The deployment script supplies the required generated VAPID pair; the push contact, notifier
+interval and account class are code constants. Operators configure and deploy the environment.
 
 ## Shared links
 

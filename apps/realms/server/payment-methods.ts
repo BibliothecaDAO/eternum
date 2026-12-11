@@ -1,6 +1,6 @@
 import { evmPaymentRail, LAYERSWAP_WALLET_FAMILIES, type ExternalPayToken } from "@realms-world/chain";
 
-import { evmRpcUrlOf, layerswapRailOf, stripeCredentialsOf, type IdentityEnv } from "./env";
+import { layerswapRailOf, stripeCredentialsOf, type IdentityEnv } from "./env";
 import { json } from "./http";
 
 type PaymentMethodsEnv = Pick<
@@ -31,7 +31,7 @@ const offeredTokens = (tokens: readonly ExternalPayToken[]) =>
 
 const directEvmMethodOf = (env: PaymentMethodsEnv, privyAppId: string) => {
   const rail = evmPaymentRail(env.ENVIRONMENT);
-  return rail && evmRpcUrlOf(env) ? { chainId: rail.chainId, tokens: offeredTokens(rail.tokens), privyAppId } : null;
+  return rail ? { chainId: rail.chainId, tokens: offeredTokens(rail.tokens), privyAppId } : null;
 };
 
 export async function handlePaymentMethods(request: Request, env: PaymentMethodsEnv): Promise<Response> {

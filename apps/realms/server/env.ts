@@ -2,18 +2,12 @@ import playerAccount from "../../../contracts/l3/player-account/class-hash.json"
 import { SOCIAL_PROVIDERS, type SocialProvider } from "@realms-world/identity";
 import { shopReceiver } from "@realms-world/chain";
 import { Schema } from "effect";
+import { evmNodeUrlsOf } from "./evm-nodes";
 import { identityL2Configuration } from "./l2";
+import type { LayerswapRail } from "./layerswap";
 import type { Guardian } from "@realms-world/guardian";
 import type { ApnsCredentials } from "./apns-push";
 
-/**
- * The identity Worker's environment. Plain values are decoded loudly, so a misconfigured deployment fails on its first
- * request instead of answering with defaults. Secrets (`BETTER_AUTH_SECRET`, `L2_RPC_URL`,
- * `OPERATOR_TOKEN`, the `WEB_PUSH_VAPID_*` keys, the `APNS_*` key, each sign-in provider's `<PROVIDER>_CLIENT_ID` and
- * `<PROVIDER>_CLIENT_SECRET`, `RESEND_API_KEY`) are set per environment and never committed. `AVNU_PAYMASTER_API_KEY` sponsors default wallets' recovery steps; setup's
- * apply installs it from `avnuPaymasterApiKey` in the environment's inputs.json when present. Without it a default wallet
- * still receives and sends (paying its own fee in LORDS), and a recovery is refused with SPONSOR_UNAVAILABLE.
- */
 const IdentityVars = Schema.Struct({
   ENVIRONMENT: Schema.Literals(["staging", "production"]),
   /** The app's origin; identity is served under its /api. */
@@ -21,6 +15,7 @@ const IdentityVars = Schema.Struct({
   BETTER_AUTH_SECRET: Schema.NonEmptyString,
   /** Only the configured chain's HTTPS Alchemy RPC is accepted. */
   L2_RPC_URL: Schema.NonEmptyString,
+  EVM_RPC_URL: Schema.NonEmptyString,
   /** The marketplace API (its base, before `/v1`): the Realm holdings index, and at `/rpc` the relay for point reads. */
   MARKETPLACE_API_URL: Schema.String.pipe(Schema.check(Schema.isPattern(/^https:\/\/[^/]+/))),
   OPERATOR_TOKEN: Schema.NonEmptyString,
@@ -46,8 +41,6 @@ const IdentityVars = Schema.Struct({
   APNS_PRIVATE_KEY: Schema.optional(Schema.String),
   /** AVNU's paymaster key: it sponsors default wallets' recovery steps (server/paymaster.ts). */
   AVNU_PAYMASTER_API_KEY: Schema.optional(Schema.NonEmptyString),
-  EVM_RPC_URL: Schema.optional(Schema.String),
-  BASE_RPC_URL: Schema.optional(Schema.String),
   STRIPE_SECRET_KEY: Schema.optional(Schema.String),
   STRIPE_WEBHOOK_SECRET: Schema.optional(Schema.String),
   STRIPE_PUBLISHABLE_KEY: Schema.optional(Schema.String),
@@ -85,12 +78,11 @@ const decodeIdentityVars = Schema.decodeUnknownSync(IdentityVars, { onExcessProp
 export const decodeIdentityEnv = (raw: Record<string, unknown>): IdentityEnv => {
   // Validate private RPC configuration without putting its value in a schema error.
   identityL2Configuration(raw as unknown as IdentityEnv);
+  evmNodeUrlsOf(raw as unknown as IdentityEnv);
   const vars = decodeWithoutValues(raw);
   socialProvidersOf(vars);
   apnsCredentialsOf(vars);
   stripeCredentialsOf(vars);
-  evmRpcUrlOf(vars);
-  baseRpcUrlOf(vars);
   return {
     ...vars,
     DB: raw.DB as D1Database,
@@ -163,29 +155,16 @@ export const stripeCredentialsOf = (
 };
 
 export const layerswapRailOf = (
-  env: Pick<IdentityEnv, "ENVIRONMENT" | "LAYERSWAP_API_KEY" | "LAYERSWAP_WEBHOOK_SECRET">,
-): { apiKey: string; receiver: string; webhookSecret: string | null } | null => {
+  env: Pick<IdentityEnv, "ENVIRONMENT" | "EVM_RPC_URL" | "LAYERSWAP_API_KEY" | "LAYERSWAP_WEBHOOK_SECRET">,
+): LayerswapRail | null => {
   const receiver = shopReceiver();
   if (!env.LAYERSWAP_API_KEY || !receiver) return null;
-  return { apiKey: env.LAYERSWAP_API_KEY, receiver, webhookSecret: env.LAYERSWAP_WEBHOOK_SECRET || null };
-};
-
-export const evmRpcUrlOf = (env: Pick<IdentityEnv, "EVM_RPC_URL">): string | null =>
-  optionalHttpsUrl("EVM_RPC_URL", env.EVM_RPC_URL);
-
-export const baseRpcUrlOf = (env: Pick<IdentityEnv, "BASE_RPC_URL">): string | null =>
-  optionalHttpsUrl("BASE_RPC_URL", env.BASE_RPC_URL);
-
-const optionalHttpsUrl = (name: string, value: string | undefined): string | null => {
-  if (!value) return null;
-  let parsed: URL;
-  try {
-    parsed = new URL(value);
-  } catch {
-    throw new Error(`identity_environment_invalid: ${name} must be an HTTPS URL`);
-  }
-  if (parsed.protocol !== "https:") throw new Error(`identity_environment_invalid: ${name} must be an HTTPS URL`);
-  return value;
+  return {
+    apiKey: env.LAYERSWAP_API_KEY,
+    receiver,
+    webhookSecret: env.LAYERSWAP_WEBHOOK_SECRET || null,
+    evmNodeUrlOf: evmNodeUrlsOf(env),
+  };
 };
 
 export const ACCOUNT_CLASS_HASH = playerAccount.accountClassHash;

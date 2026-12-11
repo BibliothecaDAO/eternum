@@ -1,19 +1,18 @@
-import { afterEach, expect, mock, spyOn, test } from "bun:test";
+import { afterEach, expect, mock, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { validateInputs } from "./dates";
-import { paymentRailSecrets, verifyAdvertisedPaymentMethods } from "./evm-rpcs";
-import { Platform, workerSecrets, workers, type Secrets } from "./platform";
+import { Platform, workers, type Secrets } from "./platform";
+import { verifyAdvertisedPaymentMethods } from "./payment-methods";
 import { PrivateStore } from "./private-store";
-import * as processTools from "./process";
-import { deployWorkers, publishCloudflare } from "./publish";
-import { addressBook, environments, type Inputs } from "./settings";
+import { deployWorkers } from "./publish";
+import { environments, type Inputs } from "./settings";
 
 const revision = "a".repeat(40);
 const baseInputs: Inputs = {
   cloudflareToken: "test-cloudflare",
   rpc: "https://starknet-mainnet.g.alchemy.com/v2/throwaway",
+  evmRpcUrl: "https://eth-mainnet.g.alchemy.com/v2/evm-throwaway",
   resend: "test-resend",
   cosignerPublicKey: "0x123",
   cosignerUrl: "https://cosigner.test",
@@ -30,7 +29,6 @@ const secrets: Secrets = {
   vapidPrivate: "test-private",
   guardian: "0x128",
 };
-const keys = { deployer: "0x123", relay: "0x124", monitor: "0x125", launcher: "0x126", shardRelay: "0x127" };
 const identityWorker = workers.find((worker) => worker.id === "identity")!;
 const temporary: string[] = [];
 const originalFetch = globalThis.fetch;
@@ -42,7 +40,7 @@ afterEach(() => {
 });
 
 function makePlatform(environment: keyof typeof environments, inputs: Inputs = baseInputs) {
-  const base = mkdtempSync(join(tmpdir(), "evm-rpcs-test-"));
+  const base = mkdtempSync(join(tmpdir(), "payment-methods-test-"));
   temporary.push(base);
   mkdirSync(join(base, "repository"));
   const store = new PrivateStore(join(base, "private"), join(base, "repository"), true);
@@ -52,30 +50,7 @@ function makePlatform(environment: keyof typeof environments, inputs: Inputs = b
   return value;
 }
 
-test("production sends its Ethereum RPC only to identity, and dev, naming no direct rail, sends none", () => {
-  expect(addressBook(environments.dev)).not.toHaveProperty("evm");
-  expect(paymentRailSecrets(environments.dev, baseInputs)).toEqual({});
-
-  const mainnetInputs: Inputs = { ...baseInputs, evmRpcUrl: "https://eth-mainnet.example/private-key" };
-  const resolved = paymentRailSecrets(environments.production, mainnetInputs);
-  expect(resolved).toEqual({ EVM_RPC_URL: mainnetInputs.evmRpcUrl });
-
-  const identitySecrets = workerSecrets(
-    identityWorker,
-    mainnetInputs,
-    secrets,
-    keys,
-    undefined,
-    environments.production,
-  );
-  expect(identitySecrets).toMatchObject(resolved);
-  for (const worker of workers.filter((entry) => entry.id !== "identity" && entry.id !== "admin")) {
-    const otherSecrets = workerSecrets(worker, mainnetInputs, secrets, keys, undefined, environments.production);
-    expect(Object.keys(otherSecrets)).not.toContain("EVM_RPC_URL");
-  }
-});
-
-test("deploy:cloudflare on dev uploads no payment RPC and verifies /api/shop/payment-methods", async () => {
+test("deploy:cloudflare on dev uploads the EVM key the owner saved and verifies /api/shop/payment-methods", async () => {
   const value = makePlatform("dev");
   const uploaded: Record<string, string>[] = [];
   const uploadedNames = new Set<string>();
@@ -101,7 +76,11 @@ test("deploy:cloudflare on dev uploads no payment RPC and verifies /api/shop/pay
 
   await deployWorkers(value, revision, [identityWorker]);
   expect(uploaded).toEqual([
-    { DISCORD_CLIENT_ID: baseInputs.discordClientId, DISCORD_CLIENT_SECRET: baseInputs.discordClientSecret },
+    {
+      EVM_RPC_URL: baseInputs.evmRpcUrl,
+      DISCORD_CLIENT_ID: baseInputs.discordClientId,
+      DISCORD_CLIENT_SECRET: baseInputs.discordClientSecret,
+    },
   ]);
   expect(asked.some((url) => url.endsWith("/api/shop/payment-methods"))).toBe(true);
 });
@@ -115,7 +94,6 @@ test("deploy:cloudflare installs a sign-in pair, the APNs key, the paymaster key
     apnsKeyId: "KEY1234567",
     apnsPrivateKey: "fake-apns-key",
     avnuPaymasterApiKey: "fake-avnu-key",
-    baseRpcUrl: "https://base-mainnet.example/private-key",
   };
   const value = makePlatform("dev", added);
   writeFileSync(join(value.store.directory, "layerswap-api-key"), "fake-layerswap-key\n", { mode: 0o600 });
@@ -142,43 +120,10 @@ test("deploy:cloudflare installs a sign-in pair, the APNs key, the paymaster key
     APNS_KEY_ID: "KEY1234567",
     APNS_PRIVATE_KEY: "fake-apns-key",
     AVNU_PAYMASTER_API_KEY: "fake-avnu-key",
-    BASE_RPC_URL: "https://base-mainnet.example/private-key",
     LAYERSWAP_API_KEY: "fake-layerswap-key",
     LAYERSWAP_WEBHOOK_SECRET: "fake-layerswap-hook",
   });
   expect(value.store.read<Secrets>("secrets.json")).toEqual(secrets);
-});
-
-test("an evmRpcUrl or baseRpcUrl that is not HTTPS is refused without leaking it", () => {
-  const secretToken = "super-secret-api-key-123";
-  for (const input of ["evmRpcUrl", "baseRpcUrl"] as const)
-    for (const bad of ["", "  ", `http://rpc.example/${secretToken}`, `not-a-url-${secretToken}`]) {
-      let caught: unknown;
-      try {
-        validateInputs({ ...baseInputs, [input]: bad }, environments.dev);
-      } catch (error) {
-        caught = error;
-      }
-      expect(caught).toBeInstanceOf(Error);
-      expect(String(caught)).toContain(input);
-      expect(String(caught)).not.toContain(secretToken);
-    }
-});
-
-test("production refuses to deploy before its Ethereum RPC is set", async () => {
-  expect(() => paymentRailSecrets(environments.production, baseInputs)).toThrow(
-    "contracts/common/addresses/production.json configures the Ethereum LORDS rail, but EVM_RPC_URL is missing; set evmRpcUrl in inputs.json",
-  );
-  const calls: processTools.Command[] = [];
-  spyOn(processTools, "command").mockImplementation(async (spec) => {
-    calls.push(spec);
-    return "";
-  });
-  await expect(publishCloudflare(makePlatform("production", baseInputs), revision)).rejects.toThrow(
-    "EVM_RPC_URL is missing",
-  );
-  expect(calls).toEqual([]);
-  expect(paymentRailSecrets(environments.dev, {}, { l2Chain: "SN_MAIN" })).toEqual({});
 });
 
 test("the post-deploy check needs production's Ethereum LORDS rail advertised on chain 1, and Starknet everywhere", () => {
@@ -189,7 +134,7 @@ test("the post-deploy check needs production's Ethereum LORDS rail advertised on
     layerswap: { families: ["evm", "solana"], privyAppId: "privy-app" },
   });
   expect(() => verifyAdvertisedPaymentMethods(environments.production, advertising({ chainId: 1 }))).not.toThrow();
-  expect(() => verifyAdvertisedPaymentMethods(environments.production, advertising(null))).toThrow("EVM_RPC_URL");
+  expect(() => verifyAdvertisedPaymentMethods(environments.production, advertising(null))).toThrow("PRIVY_APP_ID");
   expect(() => verifyAdvertisedPaymentMethods(environments.production, advertising({ chainId: 11155111 }))).toThrow(
     "chainId 1",
   );
