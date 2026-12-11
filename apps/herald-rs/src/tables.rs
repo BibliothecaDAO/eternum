@@ -26,6 +26,28 @@ pub struct Limits {
 }
 
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WatchEvents {
+    pub http_slow: String,
+    pub diff_slow: String,
+    pub digest: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WatchLines {
+    pub slow_answer_ms: u64,
+    pub slow_diff_ms: u64,
+    pub digest_window_ms: u64,
+    pub samples_per_window: usize,
+    pub events: WatchEvents,
+    #[cfg(test)]
+    pub http_slow_fields: Vec<String>,
+    #[cfg(test)]
+    pub head_split_fields: Vec<String>,
+}
+
+#[derive(Deserialize)]
 pub struct Days {
     #[serde(rename = "perBag")]
     pub per_bag: i64,
@@ -138,6 +160,7 @@ pub struct Tables {
     pub check_game_prefix: String,
     pub realm_syllables: RealmSyllables,
     pub first_release_naming_unheld_homes: i64,
+    pub watch: WatchLines,
 }
 
 pub static TABLES: LazyLock<Tables> = LazyLock::new(|| serde_json::from_str(TABLES_JSON).expect("tables.json matches the table export"));

@@ -14,7 +14,7 @@ use crate::overlay::{Held, Publication, Receipt, ReceiptStatus};
 use crate::rpc::{Block, RawEvent, Rpc};
 use crate::schema::Registry;
 use crate::stream::{Acting, Hub};
-use crate::watch::DiffKind;
+use crate::watch::{HeadPhases, Phase};
 use crate::world::World;
 
 const TRANSACTION_READ_CONCURRENCY: usize = 16;
@@ -101,9 +101,13 @@ impl Follower {
         Ingestion { registry: &self.shared.registry, definitions: &self.shared.definitions }
     }
 
-    pub async fn rebuild_overlay(&self) -> Result<(), String> {
-        let block = self.rpc.read_preconfirmed(self.shared.registry.world).await?;
-        let transactions = read_transactions(&self.rpc, &block.hashes).await?;
+    pub async fn rebuild_overlay(&self, phases: &HeadPhases) -> Result<(), String> {
+        let block = phases.wait(Phase::Overlay, self.rpc.read_preconfirmed(self.shared.registry.world)).await?;
+        let transactions = phases.wait(Phase::Overlay, read_transactions(&self.rpc, &block.hashes)).await?;
+        phases.time(Phase::Overlay, || self.fold_overlay(block, transactions))
+    }
+
+    fn fold_overlay(&self, block: Block, transactions: Vec<Transaction>) -> Result<(), String> {
         let mut world = self.world.lock();
         if world.halted.is_some() {
             return Ok(());
@@ -218,7 +222,7 @@ impl Follower {
         self.shared.publish_statuses(&mut hub, publications);
         drop((hub, pending, world));
         if first {
-            self.shared.latency.record(DiffKind::Preconfirmed, received.elapsed(), 0);
+            self.shared.latency.record_receipt(received.elapsed());
         }
         Ok(())
     }

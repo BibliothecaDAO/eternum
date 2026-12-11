@@ -31,6 +31,7 @@ import {
 } from "./http-limits";
 import { matchHeraldGetRoute } from "./http-routes";
 import { loopWork } from "./loop-stall";
+import { WATCH_LINES, type HttpSlowLine } from "./watch-lines";
 
 interface SnapshotSource extends GameDirectorySource {
   gameRowCount: (model: string, gameId: string) => number;
@@ -412,7 +413,6 @@ export const createHeraldRequestHandler = (state: HeraldHttpState): ((request: R
   };
 };
 
-const SLOW_ANSWER_MS = 200;
 const CALLER_SALT = randomUUID();
 
 const callerOf = (request: Request): string | null => {
@@ -421,18 +421,18 @@ const callerOf = (request: Request): string | null => {
 };
 
 function logSlowAnswer(request: Request, status: number, elapsedMs: number): void {
-  if (elapsedMs < SLOW_ANSWER_MS) return;
+  if (elapsedMs < WATCH_LINES.slowAnswerMs) return;
   const url = new URL(request.url);
   console.info(
     JSON.stringify({
-      event: "herald_http_slow",
+      event: WATCH_LINES.events.httpSlow,
       path: url.pathname,
       query: url.search,
       status,
       durationMs: Math.round(elapsedMs),
       userAgent: request.headers.get("user-agent"),
       caller: callerOf(request),
-    }),
+    } satisfies HttpSlowLine),
   );
 }
 

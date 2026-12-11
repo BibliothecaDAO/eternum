@@ -27,7 +27,7 @@ use crate::roster::{RosterMember, build_aspect_roster};
 use crate::rpc::Rpc;
 use crate::rules::ReleaseDefinitions;
 use crate::schema::Registry;
-use crate::watch::{DiffKind, DiffLatency};
+use crate::watch::{DiffLatency, HeadPhases, Phase};
 use crate::world::{Halt, World};
 
 const CHECKPOINT_EVERY_BLOCKS: u64 = 100;
@@ -431,31 +431,31 @@ impl Follower {
         if !self.accepts(&head) {
             return Ok(());
         }
-        let started = Instant::now();
+        let phases = HeadPhases::start();
         let violations_before = self.world.lock().fold.invariant_violations;
         let mut published = false;
         let ingestion = Ingestion {
             registry: &self.shared.registry,
             definitions: &self.shared.definitions,
         };
-        while let Some(window) = self.next_window(&ingestion, &head).await? {
-            let outcomes = self.window_outcomes(&window).await?;
-            let mut closing = DayClosing::new(self.opening_timestamp(&window).await?);
-            let Some((mut fold, changes)) = self.apply_window(&ingestion, &window, &mut closing) else { continue };
+        while let Some(window) = phases.wait(Phase::Fold, self.next_window(&ingestion, &head)).await? {
+            let outcomes = phases.wait(Phase::Fold, self.window_outcomes(&window)).await?;
+            let mut closing = DayClosing::new(phases.wait(Phase::Fold, self.opening_timestamp(&window)).await?);
+            let Some((mut fold, changes)) = phases.time(Phase::Fold, || self.apply_window(&ingestion, &window, &mut closing)) else { continue };
             published |= changes.iter().any(|(_, block)| !block.is_empty());
             let history = &self.shared.history;
-            history.record_window(&self.shared.registry, &window, &closing).await?;
+            phases.wait(Phase::Fold, history.record_window(&self.shared.registry, &window, &closing)).await?;
             history.archive_finalized(&self.shared.registry, &mut fold, window.through_block).await?;
-            self.commit_window(&window, (fold, changes), outcomes, head.timestamp)?;
+            phases.time(Phase::Publish, || self.commit_window(&window, (fold, changes), outcomes, head.timestamp))?;
         }
         if self.world.lock().halted.is_some() {
             return Ok(());
         }
-        self.rebuild_overlay().await?;
-        self.publish_confirmed_head(&head);
+        self.rebuild_overlay(&phases).await?;
+        phases.time(Phase::Publish, || self.publish_confirmed_head(&head));
         let violations = self.world.lock().fold.invariant_violations - violations_before;
         if published || violations > 0 {
-            self.shared.latency.record(DiffKind::Confirmed, started.elapsed(), violations);
+            self.shared.latency.record_head(&phases, violations);
         }
         self.shared.heads.send_replace(head.block_number);
         self.checkpoints.lock().await.save_if_due(&self.shared)

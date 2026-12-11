@@ -1,20 +1,25 @@
 use std::collections::hash_map::RandomState;
+use std::future::Future;
 use std::hash::BuildHasher;
 use std::net::IpAddr;
 use std::sync::LazyLock;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use parking_lot::Mutex;
 use serde_json::{Value, json};
 
-const SLOW: Duration = Duration::from_millis(200);
-const DIGEST_WINDOW: Duration = Duration::from_secs(60);
-const SAMPLES_PER_WINDOW: usize = 2_048;
+use crate::tables::TABLES;
+
 const KINDS: [DiffKind; 2] = [DiffKind::Preconfirmed, DiffKind::Confirmed];
 static CALLER_SALT: LazyLock<RandomState> = LazyLock::new(RandomState::new);
 
+fn milliseconds(duration: Duration) -> u64 {
+    duration.as_millis() as u64
+}
+
 #[derive(Clone, Copy, PartialEq)]
-pub enum DiffKind {
+enum DiffKind {
     Preconfirmed,
     Confirmed,
 }
@@ -38,17 +43,81 @@ pub struct SlowAnswer<'a> {
 }
 
 pub fn slow_answer(answer: &SlowAnswer) -> Option<Value> {
-    (answer.elapsed >= SLOW).then(|| {
+    (milliseconds(answer.elapsed) >= TABLES.watch.slow_answer_ms).then(|| {
         json!({
-            "event": "herald_http_slow",
+            "event": TABLES.watch.events.http_slow,
             "path": answer.path,
             "query": answer.query.map(|query| format!("?{query}")).unwrap_or_default(),
             "status": answer.status,
-            "durationMs": answer.elapsed.as_millis() as u64,
+            "durationMs": milliseconds(answer.elapsed),
             "userAgent": answer.user_agent,
             "caller": format!("{:016x}", CALLER_SALT.hash_one(answer.caller))[..12].to_string(),
         })
     })
+}
+
+#[derive(Clone, Copy)]
+pub enum Phase {
+    Fold,
+    Publish,
+    Overlay,
+}
+
+pub struct HeadPhases {
+    started: Instant,
+    spent: [AtomicU64; 3],
+    io: AtomicU64,
+}
+
+impl HeadPhases {
+    pub fn start() -> HeadPhases {
+        HeadPhases { started: Instant::now(), spent: Default::default(), io: AtomicU64::new(0) }
+    }
+
+    pub fn time<T>(&self, phase: Phase, run: impl FnOnce() -> T) -> T {
+        let began = Instant::now();
+        let value = run();
+        self.add(&self.spent[phase as usize], began);
+        value
+    }
+
+    pub async fn phase<T>(&self, phase: Phase, run: impl Future<Output = T>) -> T {
+        let began = Instant::now();
+        let value = run.await;
+        self.add(&self.spent[phase as usize], began);
+        value
+    }
+
+    pub async fn io<T>(&self, io: impl Future<Output = T>) -> T {
+        let began = Instant::now();
+        let value = io.await;
+        self.add(&self.io, began);
+        value
+    }
+
+    pub async fn wait<T>(&self, phase: Phase, io: impl Future<Output = T>) -> T {
+        self.phase(phase, self.io(io)).await
+    }
+
+    pub fn elapsed(&self) -> Duration {
+        self.started.elapsed()
+    }
+
+    fn add(&self, counter: &AtomicU64, began: Instant) {
+        counter.fetch_add(began.elapsed().as_nanos() as u64, Ordering::Relaxed);
+    }
+
+    fn split(&self, elapsed: Duration) -> Value {
+        let spent = |counter: &AtomicU64| Duration::from_nanos(counter.load(Ordering::Relaxed));
+        let io = spent(&self.io);
+        json!({
+            "foldMs": milliseconds(spent(&self.spent[Phase::Fold as usize])),
+            "publishMs": milliseconds(spent(&self.spent[Phase::Publish as usize])),
+            "overlayMs": milliseconds(spent(&self.spent[Phase::Overlay as usize])),
+            "ioMs": milliseconds(io),
+            "loopMs": milliseconds(elapsed.saturating_sub(io)),
+        })
+    }
 }
 
 #[derive(Default)]
@@ -70,27 +139,41 @@ pub struct DiffLatency {
 }
 
 impl DiffLatency {
-    pub fn record(&self, kind: DiffKind, elapsed: Duration, invariant_violations: u64) {
-        for line in self.lines(kind, elapsed, invariant_violations, Instant::now()) {
+    pub fn record_receipt(&self, elapsed: Duration) {
+        self.print(self.lines(DiffKind::Preconfirmed, elapsed, 0, None, Instant::now()));
+    }
+
+    pub fn record_head(&self, phases: &HeadPhases, invariant_violations: u64) {
+        let elapsed = phases.elapsed();
+        self.print(self.lines(DiffKind::Confirmed, elapsed, invariant_violations, Some(phases.split(elapsed)), Instant::now()));
+    }
+
+    fn print(&self, lines: Vec<Value>) {
+        for line in lines {
             println!("{line}");
         }
     }
 
-    fn lines(&self, kind: DiffKind, elapsed: Duration, invariant_violations: u64, now: Instant) -> Vec<Value> {
+    fn lines(&self, kind: DiffKind, elapsed: Duration, invariant_violations: u64, split: Option<Value>, now: Instant) -> Vec<Value> {
+        let watch = &TABLES.watch;
         let mut lines = Vec::new();
-        if elapsed > SLOW {
-            lines.push(json!({ "durationMs": elapsed.as_millis() as u64, "event": "herald_diff_slow", "kind": kind.name() }));
+        if milliseconds(elapsed) > watch.slow_diff_ms {
+            let mut line = json!({ "durationMs": milliseconds(elapsed), "event": watch.events.diff_slow, "kind": kind.name() });
+            if let (Some(Value::Object(split)), Value::Object(fields)) = (split, &mut line) {
+                fields.extend(split);
+            }
+            lines.push(line);
         }
         let mut windows = self.windows.lock();
         let started = *windows.started.get_or_insert(now);
         let window = &mut windows.kinds[KINDS.iter().position(|known| *known == kind).expect("a listed kind")];
         window.count += 1;
         window.invariant_violations += invariant_violations;
-        if window.samples.len() < SAMPLES_PER_WINDOW {
+        if window.samples.len() < watch.samples_per_window {
             window.samples.push(elapsed);
         }
         let open = now.duration_since(started);
-        if open < DIGEST_WINDOW {
+        if milliseconds(open) < watch.digest_window_ms {
             return lines;
         }
         let closed = std::mem::take(&mut *windows);
@@ -103,9 +186,9 @@ impl DiffLatency {
 fn digest(kind: DiffKind, mut window: Window, open: Duration) -> Value {
     let mut line = json!({
         "count": window.count,
-        "event": "herald_diff_latency_digest",
+        "event": TABLES.watch.events.digest,
         "kind": kind.name(),
-        "windowMs": open.as_millis() as u64,
+        "windowMs": milliseconds(open),
     });
     if window.invariant_violations > 0 {
         line["invariantViolations"] = json!(window.invariant_violations);
@@ -114,8 +197,8 @@ fn digest(kind: DiffKind, mut window: Window, open: Duration) -> Value {
         return line;
     }
     window.samples.sort();
-    let rank = |quantile: f64| window.samples[(quantile * window.samples.len() as f64).ceil() as usize - 1].as_millis() as u64;
-    line["maxMs"] = json!(window.samples.last().expect("a sample").as_millis() as u64);
+    let rank = |quantile: f64| milliseconds(window.samples[(quantile * window.samples.len() as f64).ceil() as usize - 1]);
+    line["maxMs"] = json!(milliseconds(*window.samples.last().expect("a sample")));
     line["p50Ms"] = json!(rank(0.5));
     line["p95Ms"] = json!(rank(0.95));
     line
@@ -124,18 +207,31 @@ fn digest(kind: DiffKind, mut window: Window, open: Duration) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeSet;
 
     const MS: fn(u64) -> Duration = Duration::from_millis;
 
+    fn keys(line: &Value) -> BTreeSet<String> {
+        line.as_object().expect("an object").keys().cloned().collect()
+    }
+
+    fn fields(names: &[String], extra: &[&str]) -> BTreeSet<String> {
+        names.iter().cloned().chain(extra.iter().map(|name| name.to_string())).collect()
+    }
+
     #[test]
-    fn a_slow_diff_is_logged_at_once() {
+    fn a_slow_diff_is_logged_at_once_with_the_heads_split() {
         let latency = DiffLatency::default();
         let now = Instant::now();
-        assert_eq!(latency.lines(DiffKind::Confirmed, MS(150), 0, now), Vec::<Value>::new());
+        assert_eq!(latency.lines(DiffKind::Preconfirmed, MS(150), 0, None, now), Vec::<Value>::new());
         assert_eq!(
-            latency.lines(DiffKind::Confirmed, MS(250), 0, now),
-            vec![json!({ "durationMs": 250, "event": "herald_diff_slow", "kind": "confirmed" })]
+            latency.lines(DiffKind::Preconfirmed, MS(250), 0, None, now),
+            vec![json!({ "durationMs": 250, "event": "herald_diff_slow", "kind": "preconfirmed" })]
         );
+        let phases = HeadPhases::start();
+        let slow = latency.lines(DiffKind::Confirmed, MS(300), 0, Some(phases.split(MS(300))), now);
+        assert_eq!(keys(&slow[0]), fields(&TABLES.watch.head_split_fields, &["durationMs", "event", "kind"]));
+        assert_eq!((slow[0]["loopMs"].clone(), slow[0]["ioMs"].clone()), (json!(300), json!(0)));
     }
 
     #[test]
@@ -143,9 +239,9 @@ mod tests {
         let latency = DiffLatency::default();
         let opened = Instant::now();
         for millis in [10, 20, 30, 40] {
-            latency.lines(DiffKind::Preconfirmed, MS(millis), 0, opened);
+            latency.lines(DiffKind::Preconfirmed, MS(millis), 0, None, opened);
         }
-        let lines = latency.lines(DiffKind::Preconfirmed, MS(50), 2, opened + Duration::from_secs(61));
+        let lines = latency.lines(DiffKind::Preconfirmed, MS(50), 2, None, opened + Duration::from_secs(61));
         assert_eq!(
             lines,
             vec![
@@ -153,11 +249,11 @@ mod tests {
                 json!({ "count": 0, "event": "herald_diff_latency_digest", "kind": "confirmed", "windowMs": 61_000 }),
             ]
         );
-        assert_eq!(latency.lines(DiffKind::Preconfirmed, MS(10), 0, opened + Duration::from_secs(62)), Vec::<Value>::new());
+        assert_eq!(latency.lines(DiffKind::Preconfirmed, MS(10), 0, None, opened + Duration::from_secs(62)), Vec::<Value>::new());
     }
 
     #[test]
-    fn an_answer_over_two_hundred_ms_is_logged_with_its_request() {
+    fn an_answer_over_two_hundred_ms_is_logged_with_the_typescript_heralds_fields() {
         let answer = |elapsed| SlowAnswer {
             path: "/games/1/snapshot",
             query: Some("models=Structure"),
@@ -168,9 +264,9 @@ mod tests {
         };
         assert_eq!(slow_answer(&answer(MS(199))), None);
         let line = slow_answer(&answer(MS(240))).expect("a slow answer");
+        assert_eq!(keys(&line), fields(&TABLES.watch.http_slow_fields, &[]));
         let caller = line["caller"].as_str().expect("a caller").to_string();
         assert_eq!(caller.len(), 12);
-        assert_ne!(caller, "203.0.113.7");
         assert_eq!(
             line,
             json!({ "event": "herald_http_slow", "path": "/games/1/snapshot", "query": "?models=Structure", "status": 200, "durationMs": 240, "userAgent": "bot", "caller": caller })
