@@ -10,6 +10,7 @@ import { HERALD_GAME_FINALIZED_CLOSE } from "../../../packages/core/src/sync/her
 import { felt, readPreconfirmed, type PreconfirmedRecording } from "./preconfirmed";
 import { compareHistoryTables } from "./history";
 import { uncoveredSources } from "./sources";
+import { headClocks, shadowRound } from "./shadow";
 import {
   advanceHeads,
   clientUrls,
@@ -38,6 +39,7 @@ import {
 import {
   canonical,
   compareRoutes,
+  confirmedBlock,
   readFacts,
   routePaths,
   sharedHealth,
@@ -56,6 +58,7 @@ const WAIT_MS = 20 * 60_000;
 const STREAM_WAIT_MS = 2_000;
 const LIVE_BLOCKS = 600;
 const LIVE_STEPS = [1, 2, 3, 10, 50, 150, 300, LIVE_BLOCKS];
+const SHADOW_WATCH_MS = 10_000;
 
 type Herald = "ts" | "rs";
 interface Checkpoint {
@@ -249,15 +252,6 @@ async function runHerald(
   }
 }
 
-async function confirmedBlock(base: string): Promise<number | undefined> {
-  try {
-    const health = (await (await fetch(`${base}/health`)).json()) as { confirmed_block?: number };
-    return health.confirmed_block;
-  } catch {
-    return undefined;
-  }
-}
-
 async function untilConfirmed(
   running: Record<Herald, ReturnType<typeof startHerald>>,
   bases: Record<Herald, string>,
@@ -324,6 +318,11 @@ async function livePhase(
     const unresumed = await games.resumersSnapshotted();
     if (unsnapshotted + unresumed > 0) unheard.push(`${unsnapshotted + unresumed} game streams sent no snapshot`);
     streamSteps.push({ head: start, ...(await untilStreamed(streams, { ts: 0, rs: 0 })) });
+    const clocks = headClocks(bases);
+    const shadowing = shadowRound(bases, clocks, SHADOW_WATCH_MS).then(shadowResult, (error: unknown) => ({
+      round: undefined,
+      differences: [`the shadow round failed: ${error}`],
+    }));
     for (const [index, step] of [0, ...LIVE_STEPS].entries()) {
       const head = Math.min(start + step, last);
       if (step > 0) {
@@ -337,6 +336,8 @@ async function livePhase(
       games.step(index);
       routes.push(await compareRoutes(head, routePaths(facts, head === last), bases));
     }
+    const shadow = await shadowing;
+    clocks.close();
     const { unsnapshotted: refusedModels, ...query } = await compareQueries(facts, bases);
     const gameStreams = await games.compare();
     gameStreams.differences.unshift(...unheard);
@@ -374,6 +375,7 @@ async function livePhase(
       query: { ...query, checkpointed },
       stream,
       gameStreams,
+      shadow,
       peak,
       shutdown,
       history: history.rows,
@@ -448,7 +450,7 @@ async function overlayPhase(
   postgres: Awaited<ReturnType<typeof startPostgres>>,
 ) {
   const checkpoint = JSON.parse(gunzipSync(readFileSync(join(data, set.checkpoint))).toString("utf8"));
-  const facts = readFacts(root, checkpoint);
+  const facts = readFacts(checkpoint);
   const recording = readPreconfirmed(join(data, PRECONFIRMED_RECORDING));
   const blocks = readRecording(set.blocks.map((file) => join(data, file)));
   const start = recording.firstHead - 1;
@@ -951,6 +953,20 @@ function historyCounts(rows: Record<string, number>): string {
     .join(" ");
 }
 
+function shadowResult(round: Awaited<ReturnType<typeof shadowRound>>) {
+  const differences = [...round.routes.mismatches, ...round.streams.differences];
+  if (round.streams.heads === 0)
+    differences.push("the shadow round's streams reached no confirmed head on both Heralds");
+  if (round.headsBehind.ts.count === 0)
+    differences.push("the shadow round's head clocks timed no head on both Heralds");
+  return { round, differences };
+}
+
+function shadowSummary(round: Awaited<ReturnType<typeof shadowRound>> | undefined) {
+  if (!round) return "failed";
+  return `${round.games} games, ${round.routes.paths} sampled route reads (${round.routes.unaligned} never at one head), ${round.streams.subjects} streams per Herald compared at ${round.streams.heads} common heads, ${round.headsBehind.ts.count} head arrivals timed (behind the other Herald: ts p50 ${round.headsBehind.ts.p50} max ${round.headsBehind.ts.max} ms, rs p50 ${round.headsBehind.rs.p50} max ${round.headsBehind.rs.max} ms)`;
+}
+
 function reportLive(live: Awaited<ReturnType<typeof livePhase>>, liveStart: number, last: number) {
   const paths = live.routes.reduce((sum, route) => sum + route.paths, 0);
   const mismatches = live.routes.reduce((sum, route) => sum + route.mismatches.length, 0);
@@ -963,6 +979,7 @@ function reportLive(live: Awaited<ReturnType<typeof livePhase>>, liveStart: numb
       `game streams ${streams.subjects} subjects (${streams.resumed} killed and resumed), messages ts ${streams.messages.ts} rs ${streams.messages.rs} (both: ${streams.kinds}; clock heads ts ${streams.clockHeads.ts} rs ${streams.clockHeads.rs}, set aside: they race the head notification; epoch set aside: random per process), ${streams.differences.length} mismatches; ` +
       `query: ${live.query.checks} checks against the TypeScript routes it would replace (every queryable model paged to the end vs its snapshot, or vs the TypeScript checkpoint where the snapshot refuses it: ${live.query.checkpointed.join(", ") || "none"}; sites, gift seals) plus refusals and the budget (callers as the box's read RPC rule names them: one caller refused with retry-after, each forwarded client budgeted alone, forged prefixes and other peers' headers ignored), ${live.query.differences.length} mismatches, ${live.query.ms} ms; ` +
       `shutdown checkpoint ${live.shutdown.rows} rows, history ${historyCounts(live.history)}, ${live.shutdown.differences.length} mismatches; ` +
+      `shadow round ${shadowSummary(live.shadow.round)}, ${live.shadow.differences.length} mismatches; ` +
       `peak ts ${live.peak.ts} MiB rs ${live.peak.rs} MiB`,
   );
   return live;
@@ -1026,7 +1043,7 @@ async function main() {
     ];
     const frontier = reportFrontier(await frontierPhase(postgres, { PORT_ts: env.PORT_ts, PORT_rs: env.PORT_rs }));
     const replayed = JSON.parse(gunzipSync((await savedCheckpoint(urls.ts))!.payload).toString("utf8"));
-    liveFacts = readFacts(root, replayed);
+    liveFacts = readFacts(replayed);
     const live = reportLive(
       await livePhase(liveStart, last, liveFacts, urls, env, fake, liveBlocks(blocks, liveStart)),
       liveStart,
@@ -1035,7 +1052,7 @@ async function main() {
     const rejection = reportRejection(await rejectionPhase(last, blocks, world, urls, env, fake));
     const overlay = reportOverlay(await overlayPhase(sets.overlay, chain, world, postgres));
     const checkpoint = JSON.parse(gunzipSync(readFileSync(join(data, "fold.json.gz"))).toString("utf8"));
-    const load = await loadPhase({ chain, world, checkpoint, blocks, facts: readFacts(root, checkpoint), postgres });
+    const load = await loadPhase({ chain, world, checkpoint, blocks, facts: readFacts(checkpoint), postgres });
     const report = {
       checkpointBlock: CHECKPOINT_BLOCK,
       replayedBlocks: liveStart - CHECKPOINT_BLOCK,
@@ -1055,6 +1072,7 @@ async function main() {
       ...live.query.differences,
       ...live.stream.differences,
       ...live.gameStreams.differences,
+      ...live.shadow.differences,
       ...live.shutdown.differences,
       ...rejection.differences,
       ...overlay.gameStreams.differences,

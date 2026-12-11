@@ -26,7 +26,8 @@ def deployed_compose(config=None, environment=None):
         shutil.copy(shard.ROOT / "deploy/shard/compose.yml", Path(directory) / "compose.yml")
         (Path(directory) / ".env").write_text(deploy.render_environment(inputs, images))
         return json.loads(subprocess.check_output(
-            ["docker", "compose", "--project-directory", directory, "--profile", "harness", "config", "--format", "json"],
+            ["docker", "compose", "--project-directory", directory, "--profile", "harness", "--profile", "shadow", "config",
+             "--format", "json"],
             env={**shard.os.environ, **(environment or {})}, text=True))
 
 
@@ -173,6 +174,13 @@ class ShardTest(unittest.TestCase):
         self.assertEqual(harness["user"], f"{shard.os.getuid()}:{shard.os.getgid()}")
         self.assertNotIn("cpuset", harness)
         self.assertEqual(harness["profiles"], ["harness"])
+
+    def test_the_shadow_herald_starts_only_when_asked_and_serves_no_one(self):
+        services = deployed_compose(environment={"BIND_ADDRESS": "0.0.0.0"})["services"]
+        self.assertEqual([services[name]["profiles"] for name in ("herald-rs", "herald-rs-database")], [["shadow"]] * 2)
+        herald = services["herald-rs"]
+        self.assertEqual([port["host_ip"] for port in herald["ports"]], ["127.0.0.1"])
+        self.assertEqual((int(herald["mem_limit"]), herald["cpus"]), (4 * 2**30, 4))
 
     def test_package_init_derives_the_trusted_proxy_only_behind_loopback_bindings(self):
         package = load_package_script("init")
@@ -480,10 +488,13 @@ class ShardTest(unittest.TestCase):
             container.mkdir(parents=True)
             stats = container / "cpu.stat"
             stats.write_text("usage_usec 120\nuser_usec 80\nsystem_usec 40\nnr_periods 5\nnr_throttled 2\nthrottled_usec 7\n")
+            (container / "memory.current").write_text("900000000\n")
+            (container / "memory.stat").write_text("anon 700000000\ninactive_file 200000000\n")
             previous = sampler.append_samples(root, output, {})
             stats.write_text("usage_usec 220\nuser_usec 140\nsystem_usec 80\nnr_periods 6\nnr_throttled 3\nthrottled_usec 9\n")
             sampler.append_samples(root, output, previous)
-            stats.unlink()
+            for counters in container.iterdir():
+                counters.unlink()
             container.rmdir()
             replacement = root / "docker" / ("b" * 64)
             replacement.mkdir(parents=True)
@@ -499,6 +510,7 @@ class ShardTest(unittest.TestCase):
             self.assertEqual(metrics["container.cpu.usage.total"]["sum"]["dataPoints"][0]["asInt"], "120000")
             self.assertEqual(metrics["container.cpu.throttling_data.throttled_time"]["sum"]["dataPoints"][0]["asInt"], "7000")
             self.assertEqual(metrics["container.cpu.throttling_data.throttled_periods"]["sum"]["dataPoints"][0]["asInt"], "2")
+            self.assertEqual(metrics["container.memory.working_set"]["gauge"]["dataPoints"][0]["asInt"], "700000000")
             self.assertEqual(set(current), {"b" * 64})
             last_metrics = lines[-1]["resourceMetrics"][0]["scopeMetrics"][0]["metrics"]
             self.assertEqual(len(last_metrics), 3)  # Disabled bandwidth controller: omit unavailable counters.

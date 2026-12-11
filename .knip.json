@@ -30,6 +30,7 @@
         "apps/herald-rs/compare/record.ts",
         "apps/herald-rs/compare/record-preconfirmed.ts",
         "apps/herald-rs/tables.ts",
+        "apps/herald-rs/play.ts",
         "scripts/ci/run.ts"
       ],
       "paths": {

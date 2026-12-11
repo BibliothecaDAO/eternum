@@ -1,6 +1,11 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import tables from "../../../contracts/l3/world-native/schema/native-tables.json";
+import { aspects } from "../../../packages/types/src/constants/aspects";
 import { SCOPE_RULE_MODELS } from "../../../packages/core/src/sync/model-manifest";
+import type {
+  HeraldGameDirectory,
+  HeraldGameSnapshot,
+  ShardManifest,
+} from "../../../packages/core/src/sync/herald-http-types";
 import { STORY_PATHS, historyPaths, nextPagePath } from "./history";
 
 interface CheckpointRows {
@@ -8,20 +13,24 @@ interface CheckpointRows {
   models: { model: string; rows: { key: Record<string, unknown>; value: Record<string, unknown> }[] }[];
 }
 
-export interface Facts {
-  schema: string;
+export interface RouteFacts {
+  schemas: string[];
   games: string[];
   clientModels: string[];
   players: Map<string, string[]>;
   buyers: Map<string, string[]>;
   sites: Map<string, string[]>;
   aspects: number[];
+}
+
+export interface Facts extends RouteFacts {
   rules: Map<string, Record<string, Record<string, unknown>>>;
 }
 
 export interface RouteResult {
   head: number;
   paths: number;
+  unaligned: number;
   mismatches: string[];
   ms: { ts: number; rs: number };
 }
@@ -35,17 +44,32 @@ export interface StreamStep {
 const ACTOR_SAMPLE = 25;
 export const SITE_SAMPLE = 20;
 const CONCURRENCY = 8;
+const ALIGN_READS = 10;
+const ALIGN_PAUSE_MS = 200;
+const ASPECTS = aspects.map(({ id }) => id);
+const FACT_MODELS = {
+  players: ["PlayerEntry", "player"],
+  buyers: ["GiftSealPurchase", "buyer"],
+  sites: ["ExpeditionSite", "entity_id"],
+} as const;
+
+const hexFelt = (value: unknown) => `0x${BigInt(String(value)).toString(16)}`;
 
 function byGame(rows: CheckpointRows["models"][number]["rows"], field: string): Map<string, string[]> {
   const found = new Map<string, Set<string>>();
   for (const { key, value } of rows) {
     const game = BigInt(String(key.game_id ?? value.game_id)).toString();
     const entry = found.get(game) ?? new Set<string>();
-    entry.add(`0x${BigInt(String(value[field] ?? key[field])).toString(16)}`);
+    entry.add(hexFelt(value[field] ?? key[field]));
     found.set(game, entry);
   }
   return new Map([...found].map(([game, values]) => [game, [...values].sort()]));
 }
+
+const clientModelsAmong = (present: Set<string>) =>
+  Object.entries(tables.syncScopes as Record<string, unknown>)
+    .filter(([model, rule]) => rule !== "internal" && present.has(model))
+    .map(([model]) => model);
 
 function gameRules(rows: (model: string) => CheckpointRows["models"][number]["rows"]) {
   const rules = new Map<string, Record<string, Record<string, unknown>>>();
@@ -57,29 +81,71 @@ function gameRules(rows: (model: string) => CheckpointRows["models"][number]["ro
   return rules;
 }
 
-export function readFacts(root: string, checkpoint: CheckpointRows): Facts {
-  const tables = JSON.parse(readFileSync(join(root, "contracts/l3/world-native/schema/native-tables.json"), "utf8"));
-  const aspectsSource = readFileSync(join(root, "packages/types/src/constants/aspects.ts"), "utf8");
+export function readFacts(checkpoint: CheckpointRows): Facts {
   const rows = (model: string) => checkpoint.models.find((entry) => entry.model === model)?.rows ?? [];
-  const present = new Set(checkpoint.models.map(({ model }) => model));
   return {
-    schema: checkpoint.native_schema_identity,
+    schemas: [checkpoint.native_schema_identity],
     games: [...new Set(rows("GameRegistry").map(({ key }) => BigInt(String(key.game_id)).toString()))],
-    clientModels: Object.entries(tables.syncScopes as Record<string, unknown>)
-      .filter(([model, rule]) => rule !== "internal" && present.has(model))
-      .map(([model]) => model),
-    players: byGame(rows("PlayerEntry"), "player"),
-    buyers: byGame(rows("GiftSealPurchase"), "buyer"),
-    sites: byGame(rows("ExpeditionSite"), "entity_id"),
-    aspects: [...aspectsSource.matchAll(/\bid:\s*(\d+)/g)].map((match) => Number(match[1])),
+    clientModels: clientModelsAmong(new Set(checkpoint.models.map(({ model }) => model))),
+    players: byGame(rows(FACT_MODELS.players[0]), FACT_MODELS.players[1]),
+    buyers: byGame(rows(FACT_MODELS.buyers[0]), FACT_MODELS.buyers[1]),
+    sites: byGame(rows(FACT_MODELS.sites[0]), FACT_MODELS.sites[1]),
+    aspects: ASPECTS,
     rules: gameRules(rows),
   };
 }
 
-export function routePaths(facts: Facts, full: boolean): string[] {
+async function readJson<T>(url: string): Promise<T> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url} answered ${response.status}`);
+  return (await response.json()) as T;
+}
+
+async function liveRows(base: string, game: string, model: string) {
+  const response = await fetch(`${base}/games/${game}/snapshot?models=${model}`);
+  const body = (await response.json()) as HeraldGameSnapshot & { error?: string };
+  if (response.status === 409 && body.error === "game_finalized") return [];
+  if (!response.ok) throw new Error(`${base} answered ${response.status} for game ${game}'s ${model}`);
+  return body.models.find((entry) => entry.model === model)?.rows ?? [];
+}
+
+const gameId = ({ game_id }: { game_id: number }) => BigInt(String(game_id)).toString();
+
+export async function factsFromRoutes(base: string): Promise<RouteFacts & { openGames: string[] }> {
+  const manifest = await readJson<ShardManifest>(`${base}/manifest`);
+  const directory = await readJson<HeraldGameDirectory>(`${base}/games`);
+  const games = directory.games.map(gameId);
+  const byModel = { players: new Map(), buyers: new Map(), sites: new Map() } satisfies Record<
+    keyof typeof FACT_MODELS,
+    Map<string, string[]>
+  >;
+  for (const game of games)
+    for (const [name, [model, field]] of Object.entries(FACT_MODELS)) {
+      const rows = await liveRows(base, game, model);
+      byModel[name as keyof typeof FACT_MODELS].set(
+        game,
+        [...new Set(rows.map(({ value }) => hexFelt(value[field])))].sort(),
+      );
+    }
+  return {
+    schemas: [...new Set(Object.values(manifest.releases).map(({ schema }) => schema))],
+    games,
+    clientModels: clientModelsAmong(new Set(Object.keys(tables.syncScopes))),
+    ...byModel,
+    aspects: ASPECTS,
+    openGames: directory.games.filter(({ status }) => status !== "Settled").map(gameId),
+  };
+}
+
+export function routePaths(facts: RouteFacts, full: boolean): string[] {
   const paths = ["/manifest", "/health", "/nowhere", "/games/1/snapshot?actor=0x0"];
   const everyPlayer = [...new Set([...facts.players.values()].flat())].sort();
-  paths.push(`/schemas/${facts.schema}`, "/schemas/unpublished", "/schemas/__proto__", "/schemas/");
+  paths.push(
+    ...facts.schemas.map((schema) => `/schemas/${schema}`),
+    "/schemas/unpublished",
+    "/schemas/__proto__",
+    "/schemas/",
+  );
   paths.push("/games", "/games?player=0", "/games?player=nope", "/games?player=0x1", ...STORY_PATHS);
   for (const player of full ? everyPlayer : everyPlayer.slice(0, ACTOR_SAMPLE)) paths.push(`/games?player=${player}`);
   for (const game of facts.games) {
@@ -125,19 +191,51 @@ export function sharedHealth(health: Record<string, unknown>): Record<string, un
   return shared;
 }
 
-async function read(
-  base: string,
-  path: string,
-): Promise<{ status: number; body: string; parsed?: unknown; ms: number }> {
+interface Read {
+  status: number;
+  block: string | null;
+  body: string;
+  parsed?: unknown;
+  ms: number;
+}
+
+async function read(base: string, path: string): Promise<Read> {
   const started = performance.now();
   const response = await fetch(base + path);
   const text = await response.text();
   const ms = performance.now() - started;
+  const header = response.headers.get("x-confirmed-block");
   try {
     const parsed = JSON.parse(text);
-    return { status: response.status, body: canonical(path === "/health" ? sharedHealth(parsed) : parsed), parsed, ms };
+    const body = canonical(path === "/health" ? sharedHealth(parsed) : parsed);
+    return { status: response.status, block: header ?? blockInBody(parsed), body, parsed, ms };
   } catch {
-    return { status: response.status, body: text, ms };
+    return { status: response.status, block: header, body: text, ms };
+  }
+}
+
+function blockInBody(parsed: unknown): string | null {
+  if (!parsed || typeof parsed !== "object") return null;
+  const { confirmed_block: confirmed, complete_through_block: complete } = parsed as Record<string, unknown>;
+  const block = confirmed ?? complete;
+  return block === undefined || block === null ? null : String(block);
+}
+
+async function readAligned(path: string, bases: { ts: string; rs: string }): Promise<{ ts: Read; rs: Read }> {
+  let pair = { ts: await read(bases.ts, path), rs: await read(bases.rs, path) };
+  for (let tries = 1; tries < ALIGN_READS && pair.ts.block !== pair.rs.block; tries++) {
+    await Bun.sleep(ALIGN_PAUSE_MS);
+    pair = { ts: await read(bases.ts, path), rs: await read(bases.rs, path) };
+  }
+  return pair;
+}
+
+export async function confirmedBlock(base: string): Promise<number | undefined> {
+  try {
+    const health = (await (await fetch(`${base}/health`)).json()) as { confirmed_block?: number };
+    return health.confirmed_block;
+  } catch {
+    return undefined;
   }
 }
 
@@ -175,22 +273,25 @@ export async function compareRoutes(
 ): Promise<RouteResult> {
   const mismatches: string[] = [];
   const ms = { ts: 0, rs: 0 };
+  let unaligned = 0;
   let next = 0;
   const worker = async () => {
     while (next < paths.length) {
       const path = paths[next++]!;
-      const ts = await read(bases.ts, path);
-      const rs = await read(bases.rs, path);
+      const { ts, rs } = await readAligned(path, bases);
       ms.ts += ts.ms;
       ms.rs += rs.ms;
       const following = nextPagePath(path, ts.parsed);
       if (following) paths.push(following);
-      if (ts.status !== rs.status || ts.body !== rs.body)
+      if (ts.block !== rs.block) {
+        unaligned++;
+        mismatches.push(`${head} ${path}: never read at one confirmed block, ts at ${ts.block} rs at ${rs.block}`);
+      } else if (ts.status !== rs.status || ts.body !== rs.body)
         mismatches.push(
           `${head} ${path}: ts ${ts.status} ${ts.body.slice(0, 300)} | rs ${rs.status} ${rs.body.slice(0, 300)}`,
         );
     }
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
-  return { head, paths: paths.length, mismatches, ms: { ts: Math.round(ms.ts), rs: Math.round(ms.rs) } };
+  return { head, paths: paths.length, unaligned, mismatches, ms: { ts: Math.round(ms.ts), rs: Math.round(ms.rs) } };
 }

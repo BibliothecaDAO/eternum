@@ -7,10 +7,13 @@ import { felt } from "./preconfirmed";
 type Herald = "ts" | "rs";
 type Message = Record<string, unknown> & { type: string; seq?: number; epoch?: string };
 
-interface Subject {
+export interface Subject {
   game: string;
   actor?: string;
 }
+
+export const streamUrl = (base: string, subject: Subject) =>
+  `${base.replace("http", "ws")}/games/${subject.game}${subject.actor ? `?actor=${subject.actor}` : ""}`;
 
 const SUBJECTS_PER_GAME = 3;
 const HEAD_WAIT_MS = 10_000;
@@ -169,12 +172,15 @@ export function misjudgedFlickers(): string[] {
 
 function seqGap(messages: Message[]): string | undefined {
   let last: number | undefined;
+  let overlayOpen = false;
   for (const message of messages) {
     if (message.type === "hello") last = message.seq;
-    else if (SEQUENCED.has(message.type)) {
-      if (last !== undefined && message.seq !== last + 1) return `seq ${message.seq} after ${last}`;
-      last = message.seq;
-    }
+    if (message.type === "snapshot_end") overlayOpen = true;
+    if (!SEQUENCED.has(message.type)) continue;
+    if (overlayOpen && message.type === "diff" && message.preconfirmed === true && message.seq === last) continue;
+    overlayOpen = false;
+    if (last !== undefined && message.seq !== last + 1) return `seq ${message.seq} after ${last}`;
+    last = message.seq;
   }
   return undefined;
 }
@@ -394,18 +400,52 @@ interface HeadState {
   rows: Map<string, string>;
 }
 
+function unequalRows(ts: Map<string, string>, rs: Map<string, string>): string | undefined {
+  const keys = [...new Set([...ts.keys(), ...rs.keys()])].filter((key) => ts.get(key) !== rs.get(key));
+  if (keys.length === 0) return undefined;
+  return `${keys.length} rows differ, e.g. ${keys[0]}: ts ${(ts.get(keys[0]!) ?? ABSENT).slice(0, 300)} rs ${(rs.get(keys[0]!) ?? ABSENT).slice(0, 300)}`;
+}
+
 function unequalHeads(ts: StreamClient, rs: StreamClient): string | undefined {
   const [left, right] = [ts.statesAtHeads(), rs.statesAtHeads()];
   if (left.length !== right.length) return `ts saw ${left.length - 1} confirmed heads, rs ${right.length - 1}`;
   for (const [index, { block, rows }] of left.entries()) {
     const other = right[index]!;
-    const keys = [...new Set([...rows.keys(), ...other.rows.keys()])].filter(
-      (key) => rows.get(key) !== other.rows.get(key),
-    );
-    if (block !== other.block || keys.length > 0)
-      return `state at head ${block} (rs ${other.block}): ${keys.length} rows differ, e.g. ${keys[0]}: ts ${(rows.get(keys[0]!) ?? ABSENT).slice(0, 300)} rs ${(other.rows.get(keys[0]!) ?? ABSENT).slice(0, 300)}`;
+    const unlike = unequalRows(rows, other.rows);
+    if (block !== other.block || unlike) return `state at head ${block} (rs ${other.block}): ${unlike ?? "same rows"}`;
   }
   return undefined;
+}
+
+export async function compareLiveStreams(subjects: Subject[], bases: Record<Herald, string>, watchMs: number) {
+  const url = (herald: Herald, subject: Subject) => streamUrl(bases[herald], subject);
+  const pairs = subjects.map((subject) => ({
+    subject,
+    ts: new StreamClient(url("ts", subject)),
+    rs: new StreamClient(url("rs", subject)),
+  }));
+  for (const { ts, rs } of pairs) [ts, rs].forEach((client) => client.open());
+  await Bun.sleep(watchMs);
+  for (const { ts, rs } of pairs) [ts, rs].forEach((client) => client.kill());
+  const differences: string[] = [];
+  let heads = 0;
+  for (const { subject, ts, rs } of pairs) {
+    for (const herald of ["ts", "rs"] as const) {
+      const client = herald === "ts" ? ts : rs;
+      const gap = seqGap(client.messages);
+      if (gap) differences.push(`stream ${herald} ${label(subject)}: ${gap}`);
+      if (client.closes.length > 0) differences.push(`stream ${herald} ${label(subject)} closed: ${client.closes[0]}`);
+    }
+    const reached = new Map(rs.statesAtHeads().map(({ block, rows }) => [block, rows]));
+    for (const { block, rows } of ts.statesAtHeads()) {
+      const other = reached.get(block);
+      if (block === "end" || !other) continue;
+      heads++;
+      const unlike = unequalRows(rows, other);
+      if (unlike) differences.push(`stream ${label(subject)} at head ${block}: ${unlike}`);
+    }
+  }
+  return { subjects: subjects.length, heads, differences };
 }
 
 function unequalAfterResume(resumer: StreamClient, unbroken: StreamClient): string | undefined {
@@ -434,8 +474,7 @@ function unequalMessages(ts: Message[], rs: Message[]): string | undefined {
 export type Comparison = "in order" | "by head";
 
 export function watchStreams(subjects: Subject[], bases: Record<Herald, string>, comparison: Comparison = "in order") {
-  const url = (herald: Herald, subject: Subject) =>
-    `${bases[herald].replace("http", "ws")}/games/${subject.game}${subject.actor ? `?actor=${subject.actor}` : ""}`;
+  const url = (herald: Herald, subject: Subject) => streamUrl(bases[herald], subject);
   const watched = {
     ts: subjects.map((subject) => new StreamClient(url("ts", subject))),
     rs: subjects.map((subject) => new StreamClient(url("rs", subject))),

@@ -44,7 +44,6 @@ export interface LabScenario {
   startDevice?: () => void;
   wallet?: string;
   asks?: readonly StandingPrompt[];
-  players?: number;
   held?: HeldRealm[];
   entersFromHome?: boolean;
   joined?: JoinedShare;
