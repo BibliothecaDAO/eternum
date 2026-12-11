@@ -1,5 +1,5 @@
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
-import type { GiftedSealCode, HeldRealm, JoinedShare } from "@realms-world/identity";
+import { STANDING_PROMPTS, type GiftedSealCode, type HeldRealm, type JoinedShare } from "@realms-world/identity";
 import type { NotificationChoices, NotificationPreferences } from "@bibliothecadao/notifications";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { LAB_GUARDIAN, LAB_PAYMENT_METHODS, LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
@@ -391,11 +391,10 @@ const signInLabPlayer = (wallet: string | undefined, joined: JoinedShare, gifted
   useIdentitySessionStore.getState().applySession(session);
 };
 
-const labLinesSeen = (scenario: LabScenario): string[] => [
-  ...(scenario.noteUnread ? [] : [NEWEST_NOTE_LINE]),
-  ...(scenario.bunkerAsk ? [] : (["starknet-bunker-ask"] satisfies StandingPrompt[])),
-  ...(["alerts-popup", "attack-alerts"] satisfies StandingPrompt[]),
-];
+const answeredLine = (prompt: StandingPrompt): string => (prompt === "whats-new" ? NEWEST_NOTE_LINE : prompt);
+
+const labLinesSeen = (scenario: LabScenario): string[] =>
+  STANDING_PROMPTS.filter((prompt) => !scenario.asks?.includes(prompt)).map(answeredLine);
 
 /**
  * The lab account's opening progress as its identity service keeps it: sets that only grow, kept for the tab (it outlives

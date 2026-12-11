@@ -88,7 +88,7 @@ const wheatShort = (scenario: LabScenario): LabScenario => {
 
 const thankedPlayer = (scenario: LabScenario): LabScenario => {
   scenario.store.applyFacts(seasonThanksRows(scenario.player, LAB_SESSION.user.realmsId) as never);
-  return { ...scenario, noteUnread: true, players: SEASON_PLAYERS };
+  return { ...scenario, asks: ["whats-new"], players: SEASON_PLAYERS };
 };
 
 /** The games the lab plays, by name: each a fixture and the chain's answers to the commands it proves. */
@@ -137,7 +137,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "devcon-skin": devconSkinScenario,
   "devcon-golden-skin": goldenDevconSkinScenario,
   "starknet-skin": starknetSkinScenario,
-  "bunker-ask": () => ({ ...withBarracks(spireScenario()), bunkerAsk: true }),
+  "bunker-ask": () => ({ ...withBarracks(spireScenario()), asks: ["starknet-bunker-ask"] }),
   "alert-settings": () => withBarracks(spireScenario()),
   actions: actionsScenario,
   scouts: scoutsScenario,
