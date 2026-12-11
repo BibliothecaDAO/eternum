@@ -18,7 +18,7 @@ export const NotificationSettings = () => {
       <HudPanel
         key={deviceOn ? "on" : "off"}
         kind="section"
-        title={words.alertSettings.line}
+        title={words.alertSettings.fold}
         defaultCollapsed={!deviceOn}
       >
         <AlertSwitches settings={settings} />

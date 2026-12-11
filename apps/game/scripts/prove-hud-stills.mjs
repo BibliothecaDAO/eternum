@@ -195,7 +195,7 @@ const NEWS = {
 };
 const OLDER_UPDATE = { name: "older-update", act: press(`[aria-label="${wordAt("news.olderUpdate")}"]`) };
 
-const ALERT_LIST = wordAt("alertSettings.line");
+const ALERT_LIST = wordAt("alertSettings.fold");
 
 const alertSection = (expect) => `(() => {
   const fold = [...document.querySelectorAll("button[aria-expanded]")].find(
@@ -243,7 +243,14 @@ const ALERT_SETTINGS = [
   {
     name: "blocked",
     permission: "denied",
-    act: '(window.dispatchEvent(new Event("focus")), true)',
+    act: `(() => {
+      const fold = [...document.querySelectorAll("button[aria-expanded]")].find(
+        (button) => button.textContent === ${JSON.stringify(ALERT_LIST)},
+      );
+      fold?.closest(".ui-section")?.parentElement?.firstElementChild?.scrollIntoView({ block: "center" });
+      window.dispatchEvent(new Event("focus"));
+      return fold !== undefined;
+    })()`,
     holds: { check: "a blocked device says so in one notice", expression: alertSection({ open: false, notices: 1 }) },
   },
 ];

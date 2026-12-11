@@ -53,7 +53,7 @@ const UNAVAILABLE = failureLine("notifications");
 const notices = () => [...host.querySelectorAll('[role="alert"], [role="status"]')].map((notice) => notice.textContent);
 const fold = () =>
   [...host.querySelectorAll<HTMLButtonElement>("button[aria-expanded]")].find(
-    (button) => button.textContent === words.alertSettings.line,
+    (button) => button.textContent === words.alertSettings.fold,
   )!;
 const render = () => act(async () => root.render(<NotificationSettings />));
 

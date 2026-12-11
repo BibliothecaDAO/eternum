@@ -364,9 +364,9 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   try again tomorrow.
 - **Notifications** (Settings, You or in game): **This device** first, then one switch per alert under its group
   (Attacks: your guard under attack or defeated, your Aspect's site attacked or lost; Your day: the day opening, armies
-  rested, a site ready to take; Chat: messages and mentions). In game the list folds under **Choose which alerts reach
-  this device.**: folded while the device is off, open once it is on, a tap folds or opens it. One notice at most stands
-  under This device: blocked, unavailable, or the reminder. The list scrolls on every size;
+  rested, a site ready to take; Chat: messages and mentions). In game the list folds under **Choose alerts**: folded
+  while the device is off, open once it is on, a tap folds or opens it. One notice at most stands under This device:
+  blocked, unavailable, or the reminder. The list scrolls on every size;
   `pnpm --dir apps/game prove:hud build <out-dir> alert-settings` opens it on two phones and a desktop and fails unless
   it stands folded, opens when This device is turned on, This device and the last switch stand in view and take a press,
   and a blocked device says so once. Each kind, its group, whether it starts on, how long it lives, its merge window and
