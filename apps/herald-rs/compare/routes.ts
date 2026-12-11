@@ -121,7 +121,7 @@ export function canonical(value: unknown): string {
 }
 
 export function sharedHealth(health: Record<string, unknown>): Record<string, unknown> {
-  const { acting: _, ...shared } = health;
+  const { acting: _acting, snapshots: _snapshots, ...shared } = health;
   return shared;
 }
 

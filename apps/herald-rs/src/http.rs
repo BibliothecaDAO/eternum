@@ -330,7 +330,10 @@ fn health(shared: &Shared) -> Response {
     answer.insert("success".into(), json!(world.halted.is_none()));
     answer.insert("undecodable_events".into(), json!(world.undecodable_events));
     answer.insert("node".into(), crate::node::read_node_health());
-    answer.insert("acting".into(), shared.hub.lock().acting_health());
+    let hub = shared.hub.lock();
+    answer.insert("acting".into(), hub.acting_health());
+    answer.insert("snapshots".into(), hub.snapshot_health());
+    drop(hub);
     answer_json(
         if world.halted.is_some() { 503 } else { 200 },
         Value::Object(answer),
