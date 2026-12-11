@@ -394,6 +394,7 @@ const signInLabPlayer = (wallet: string | undefined, joined: JoinedShare, gifted
 const labLinesSeen = (scenario: LabScenario): string[] => [
   ...(scenario.noteUnread ? [] : [NEWEST_NOTE_LINE]),
   ...(scenario.bunkerAsk ? [] : (["starknet-bunker-ask"] satisfies StandingPrompt[])),
+  ...(["alerts-popup", "attack-alerts"] satisfies StandingPrompt[]),
 ];
 
 /**
