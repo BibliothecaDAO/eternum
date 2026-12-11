@@ -12,7 +12,7 @@ pub struct RosterMember {
     rank: usize,
     entity_id: String,
     realm_id: i64,
-    owner: String,
+    pub owner: String,
     glory: String,
     ancient_seal: bool,
 }

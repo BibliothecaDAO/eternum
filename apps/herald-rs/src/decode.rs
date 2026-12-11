@@ -27,7 +27,16 @@ pub enum Decoded {
         game: Option<u32>,
         entity: String,
         fields: Fields,
+        key_fields: usize,
+        place: EventPlace,
     },
+}
+
+pub struct EventPlace {
+    pub block: Option<u64>,
+    pub transaction_hash: Felt,
+    pub transaction_index: usize,
+    pub event_index: u64,
 }
 
 pub struct Position<'a> {
@@ -284,6 +293,7 @@ impl<'a> Decoder<'a> {
             "transaction_index": position.transaction_index,
             "event_index": position.event_index,
         });
+        let key_fields = key.len();
         let mut fields = key;
         fields.extend(value);
         fields.push(("event_position".into(), event_position.to_string()));
@@ -292,6 +302,13 @@ impl<'a> Decoder<'a> {
             game,
             entity: row_key(&[hash, Felt::from_u64(position.event_index)])?,
             fields,
+            key_fields,
+            place: EventPlace {
+                block: position.block,
+                transaction_hash: hash,
+                transaction_index: position.transaction_index,
+                event_index: position.event_index,
+            },
         })
     }
 }

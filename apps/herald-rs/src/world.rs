@@ -78,6 +78,14 @@ impl ScopeReader for GameReader<'_> {
     }
 }
 
+pub fn finalized(game: u32, models: &[&str]) -> String {
+    format!("Game {game} is finalized; its review snapshot holds {}", models.join(", "))
+}
+
+pub fn is_finalized(error: &str) -> bool {
+    error.starts_with("Game ") && error.contains(" is finalized; its review snapshot holds ")
+}
+
 fn refusal_text(refusal: Refusal) -> String {
     let Refusal::Status(_, body) = refusal;
     body.to_string()
@@ -85,6 +93,61 @@ fn refusal_text(refusal: Refusal) -> String {
 
 fn bad_request(message: impl Into<String>) -> Refusal {
     Refusal::Status(400, json!({ "error": message.into() }))
+}
+
+fn snapshot_models(
+    registry: &Registry,
+    requested: &[String],
+) -> Result<Vec<usize>, Refusal> {
+    let client: Vec<usize> = (0..registry.models.len())
+        .filter(|index| scope::is_client_model(&registry.models[*index].name))
+        .collect();
+    let chosen: Vec<usize> = if requested.is_empty() {
+        client
+    } else {
+        let available: HashSet<&str> = client
+            .iter()
+            .map(|index| registry.models[*index].name.as_str())
+            .collect();
+        let mut missing: Vec<&str> = Vec::new();
+        for model in requested {
+            if !available.contains(model.as_str()) && !missing.contains(&model.as_str()) {
+                missing.push(model);
+            }
+        }
+        if !missing.is_empty() {
+            return Err(bad_request(format!(
+                "Unknown snapshot models: {}",
+                missing.join(", ")
+            )));
+        }
+        client
+            .into_iter()
+            .filter(|index| requested.contains(&registry.models[*index].name))
+            .collect()
+    };
+    let rank = |index: &usize| {
+        STREAMING_PRIORITY
+            .iter()
+            .position(|name| *name == registry.models[*index].name)
+            .unwrap_or(STREAMING_PRIORITY.len())
+    };
+    let mut ordered = chosen;
+    ordered.sort_by_key(rank);
+    Ok(ordered)
+}
+
+pub fn review_snapshot(fold: &Fold, registry: &Registry, game: u32, confirmed_block: u64) -> String {
+    let models = snapshot_models(registry, &[]).unwrap_or_else(|_| unreachable!("every client model is available"));
+    let mut out = format!("{{\"game_id\":\"{game}\",\"confirmed_block\":{confirmed_block},\"models\":[");
+    for (position, model) in models.iter().enumerate() {
+        if position > 0 {
+            out.push(',');
+        }
+        write_model_rows(&mut out, &registry.models[*model].name, fold.game_rows(*model, owner_of(registry, *model, game)));
+    }
+    out.push_str("]}");
+    out
 }
 
 fn owner_of(registry: &Registry, model: usize, game: u32) -> u32 {
@@ -110,47 +173,13 @@ impl World {
         }
     }
 
-    fn snapshot_models(
-        &self,
-        registry: &Registry,
-        requested: &[String],
-    ) -> Result<Vec<usize>, Refusal> {
-        let client: Vec<usize> = (0..registry.models.len())
-            .filter(|index| scope::is_client_model(&registry.models[*index].name))
+    fn refuse_evicted(&self, registry: &Registry, game: u32, models: &[usize]) -> Result<(), String> {
+        let evicted: Vec<&str> = models
+            .iter()
+            .filter(|model| registry.models[**model].scope == ModelScope::Game && self.fold.is_evicted(**model, game))
+            .map(|model| registry.models[*model].name.as_str())
             .collect();
-        let chosen: Vec<usize> = if requested.is_empty() {
-            client
-        } else {
-            let available: HashSet<&str> = client
-                .iter()
-                .map(|index| registry.models[*index].name.as_str())
-                .collect();
-            let mut missing: Vec<&str> = Vec::new();
-            for model in requested {
-                if !available.contains(model.as_str()) && !missing.contains(&model.as_str()) {
-                    missing.push(model);
-                }
-            }
-            if !missing.is_empty() {
-                return Err(bad_request(format!(
-                    "Unknown snapshot models: {}",
-                    missing.join(", ")
-                )));
-            }
-            client
-                .into_iter()
-                .filter(|index| requested.contains(&registry.models[*index].name))
-                .collect()
-        };
-        let rank = |index: &usize| {
-            STREAMING_PRIORITY
-                .iter()
-                .position(|name| *name == registry.models[*index].name)
-                .unwrap_or(STREAMING_PRIORITY.len())
-        };
-        let mut ordered = chosen;
-        ordered.sort_by_key(rank);
-        Ok(ordered)
+        if evicted.is_empty() { Ok(()) } else { Err(finalized(game, &evicted)) }
     }
 
     pub fn scope(
@@ -194,27 +223,26 @@ impl World {
         only: Option<&[usize]>,
     ) -> Result<ModelRows<'_>, String> {
         let keys = scope.keys()?;
-        let models = match only {
-            Some(only) => self.snapshot_models(registry, &[]).map_err(refusal_text)?.into_iter().filter(|model| only.contains(model)).collect(),
-            None => self.snapshot_models(registry, &[]).map_err(refusal_text)?,
+        let models: Vec<usize> = match only {
+            Some(only) => snapshot_models(registry, &[]).map_err(refusal_text)?.into_iter().filter(|model| only.contains(model)).collect(),
+            None => snapshot_models(registry, &[]).map_err(refusal_text)?,
         };
+        self.refuse_evicted(registry, game, &models)?;
         models
             .into_iter()
             .map(|model| Ok((model, self.scoped_rows(registry, model, game, scope, &keys)?)))
             .collect()
     }
 
-    pub fn scope_key_rows(&self, registry: &Registry, game: u32, keys: &HashSet<String>, models: &[usize]) -> Vec<(usize, &Arc<Row>)> {
-        if keys.is_empty() {
-            return Vec::new();
-        }
+    pub fn scope_key_rows(&self, registry: &Registry, game: u32, keys: &HashSet<String>, models: &[usize]) -> Result<Vec<(usize, &Arc<Row>)>, String> {
+        self.refuse_evicted(registry, game, models)?;
         let lookups: Vec<String> = keys.iter().cloned().collect();
-        models
+        Ok(models
             .iter()
             .flat_map(|&model| {
                 self.fold.scope_rows(model, owner_of(registry, model, game), &lookups).into_iter().map(move |row| (model, row))
             })
-            .collect()
+            .collect())
     }
 
     pub fn snapshot(
@@ -243,7 +271,10 @@ impl World {
                 ));
             }
         }
-        let models = self.snapshot_models(registry, requested)?;
+        let models = snapshot_models(registry, requested)?;
+        self.refuse_evicted(registry, game, &models).map_err(|message| {
+            Refusal::Status(409, json!({ "error": "game_finalized", "game_id": game.to_string(), "message": message }))
+        })?;
         let scope = self.scope(registry, game, actor).map_err(bad_request)?;
         let scope_keys = scope.keys().map_err(bad_request)?;
         let owned = match owner {
@@ -253,41 +284,14 @@ impl World {
             ),
             None => None,
         };
-        let mut out = String::with_capacity(1 << 20);
-        out.push_str(&format!(
-            "{{\"game_id\":\"{game}\",\"confirmed_block\":{},\"models\":[",
-            self.confirmed_block
-        ));
+        let mut out = format!("{{\"game_id\":\"{game}\",\"confirmed_block\":{},\"models\":[", self.confirmed_block);
         for (position, model) in models.iter().enumerate() {
             if position > 0 {
                 out.push(',');
             }
-            let name = &registry.models[*model].name;
-            out.push_str("{\"model\":");
-            out.push_str(&serde_json::to_string(name).expect("string"));
-            out.push_str(",\"rows\":[");
-            let mut first = true;
-            for row in self
-                .scoped_rows(registry, *model, game, &scope, &scope_keys)
-                .map_err(bad_request)?
-            {
-                let fact = row.value();
-                if let Some((account, structures)) = &owned {
-                    if !owns(&fact, account, structures) {
-                        continue;
-                    }
-                }
-                if !first {
-                    out.push(',');
-                }
-                first = false;
-                out.push_str("{\"key\":");
-                out.push_str(&serde_json::to_string(&*row.key).expect("string"));
-                out.push_str(",\"value\":");
-                out.push_str(&row.json);
-                out.push('}');
-            }
-            out.push_str("]}");
+            let rows = self.scoped_rows(registry, *model, game, &scope, &scope_keys).map_err(bad_request)?;
+            let held = rows.into_iter().filter(|row| owned.as_ref().is_none_or(|(account, structures)| owns(&row.value(), account, structures)));
+            write_model_rows(&mut out, &registry.models[*model].name, held);
         }
         out.push_str("]}");
         Ok(out)
@@ -368,6 +372,23 @@ impl World {
             "purchases": purchases.into_iter().map(|(_, purchase)| purchase).collect::<Vec<_>>(),
         })
     }
+}
+
+fn write_model_rows<'r>(out: &mut String, name: &str, rows: impl Iterator<Item = &'r Arc<Row>>) {
+    out.push_str("{\"model\":");
+    out.push_str(&serde_json::to_string(name).expect("string"));
+    out.push_str(",\"rows\":[");
+    for (position, row) in rows.enumerate() {
+        if position > 0 {
+            out.push(',');
+        }
+        out.push_str("{\"key\":");
+        out.push_str(&serde_json::to_string(&*row.key).expect("string"));
+        out.push_str(",\"value\":");
+        out.push_str(&row.json);
+        out.push('}');
+    }
+    out.push_str("]}");
 }
 
 fn owns(fact: &Fact, account: &Felt, structures: &BTreeSet<Felt>) -> bool {

@@ -1,0 +1,167 @@
+use axum::http::{HeaderValue, header};
+use axum::response::Response;
+use serde_json::{Value, json};
+use std::collections::HashMap;
+
+use crate::felt::Felt;
+use crate::frontier;
+use crate::history::{Cursor, HistoryQuery};
+use crate::http::{answer_json, body, error, page_value};
+use crate::live::Shared;
+use crate::tables::TABLES;
+
+pub enum HistoryRoute {
+    Events(String),
+    Stories,
+    Stats(String),
+    Review(String),
+    DayRanks(String, String),
+    Leaderboard(String),
+}
+
+type Query = (HashMap<String, String>, Vec<(String, String)>);
+
+pub async fn answer(shared: &Shared, route: HistoryRoute, query: &Query) -> Response {
+    match route {
+        HistoryRoute::Events(game) => match events(shared, &decimal(&game), query).await {
+            Ok(page) => answer_json(200, page),
+            Err(message) => error(400, message),
+        },
+        HistoryRoute::Stories => stories(shared, &query.0).await,
+        HistoryRoute::Stats(game) => stats(shared, &decimal(&game)).await,
+        HistoryRoute::Review(game) => match shared.history.review_snapshot(&decimal(&game)).await {
+            Ok(Some(snapshot)) => body(200, snapshot, None),
+            Ok(None) => error(404, "review_snapshot_not_frozen"),
+            Err(message) => error(500, message),
+        },
+        HistoryRoute::DayRanks(game, day) => day_ranks(shared, &decimal(&game), &day).await,
+        HistoryRoute::Leaderboard(game) => leaderboard(shared, &decimal(&game)).await,
+    }
+}
+
+fn decimal(game: &str) -> String {
+    Felt::parse(game).expect("route games are digits").decimal()
+}
+
+async fn leaderboard(shared: &Shared, game: &str) -> Response {
+    let head = shared.head();
+    let Ok(game) = game.parse::<u32>() else { return error(503, format!("Missing native SliceRules for game {game}")) };
+    if head.world.game_row_count(&shared.registry, "RaceRules", game) > 0 {
+        return error(404, "season_one_ranks_aspects");
+    }
+    let world = &head.world;
+    match frontier::leaderboard(&shared.history, &world.fold, &shared.registry, game, world.confirmed_block, world.undecodable_events > 0).await {
+        Ok(board) => body(200, board.to_string(), Some(world.confirmed_block)),
+        Err(message) => error(503, message),
+    }
+}
+
+fn is_undecodable(shared: &Shared) -> bool {
+    shared.head().world.undecodable_events > 0
+}
+
+async fn events(shared: &Shared, game: &str, (first, pairs): &Query) -> Result<Value, String> {
+    let aspect_owners = match first.get("aspect") {
+        Some(aspect) => Some(aspect_owners(shared, game, aspect)?),
+        None => None,
+    };
+    let page = shared.history.events(&history_query(game, first, pairs, aspect_owners.clone())?).await?;
+    Ok(match aspect_owners {
+        Some(owners) => {
+            let mut page = page;
+            page["owners"] = json!(owners);
+            page
+        }
+        None => page,
+    })
+}
+
+fn aspect_owners(shared: &Shared, game: &str, aspect: &str) -> Result<Vec<String>, String> {
+    let aspect = aspect.trim().parse::<i64>().ok().filter(|aspect| TABLES.aspects.contains(aspect));
+    let aspect = aspect.ok_or("Herald history aspect must be one of the Aspects")?;
+    let Ok(game) = game.parse::<u32>() else { return Ok(Vec::new()) };
+    let roster = shared.head().roster(&shared.registry, game, aspect)?;
+    Ok(roster.as_ref().iter().flatten().map(|member| member.owner.clone()).collect())
+}
+
+fn history_query(game: &str, first: &HashMap<String, String>, pairs: &[(String, String)], aspect_owners: Option<Vec<String>>) -> Result<HistoryQuery, String> {
+    if first.contains_key("offset") {
+        return Err("Herald history pages by before=<next_cursor>, not offset".into());
+    }
+    let before = first.get("before").map(|before| Cursor::parse(before).ok_or("Invalid story cursor")).transpose()?;
+    let limits = &TABLES.limits;
+    let limit = page_value(first, "limit", limits.history_default, limits.history)
+        .ok_or_else(|| format!("Herald history limit must be an integer from 1 to {}", limits.history))?;
+    let named = |name: &str| first.get(name).filter(|value| !value.is_empty()).cloned();
+    let owners = match aspect_owners {
+        Some(owners) => Some(owners),
+        None if first.contains_key("owner") => Some(pairs.iter().filter(|(name, _)| name == "owner").map(|(_, owner)| big_int(owner).map(|owner| owner.hex())).collect::<Result<_, _>>()?),
+        None => None,
+    };
+    let entity = named("entity_id").map(|entity| big_int(&entity).map(|entity| entity.decimal())).transpose()?;
+    Ok(HistoryQuery { game: game.to_string(), model: named("model"), story: named("story"), owners, entity, before, limit })
+}
+
+fn big_int(text: &str) -> Result<Felt, String> {
+    if text.trim().is_empty() {
+        return Ok(Felt::from_u64(0));
+    }
+    Felt::parse(text).ok_or_else(|| "Failed to parse String to BigInt".to_string())
+}
+
+async fn stories(shared: &Shared, query: &HashMap<String, String>) -> Response {
+    if is_undecodable(shared) {
+        return error(503, "story_history_unavailable");
+    }
+    let after = match query.get("after").map(|after| Cursor::parse(after)) {
+        Some(None) => return error(400, "invalid_story_cursor"),
+        Some(cursor) => cursor,
+        None => None,
+    };
+    let Some(limit) = page_value(query, "limit", TABLES.limits.history_default, TABLES.limits.history) else {
+        return error(400, "invalid_story_cursor");
+    };
+    match shared.history.story_page(after, limit).await {
+        Ok(page) => answer_json(200, page),
+        Err(_) => error(503, "story_history_unavailable"),
+    }
+}
+
+async fn stats(shared: &Shared, game: &str) -> Response {
+    let entry = match directory_entry(shared, game) {
+        Ok(Some(entry)) => entry,
+        Ok(None) => return error(404, "unknown_game"),
+        Err(_) => return error(503, "stats_unavailable"),
+    };
+    let Ok(activity) = shared.history.activity(game).await else {
+        return error(503, "stats_unavailable");
+    };
+    let mut answer = json!({ "game_id": game, "players": entry["player_count"], "realms": entry["settled_realms_count"] });
+    answer.as_object_mut().expect("an object").extend(activity.as_object().expect("an object").clone());
+    let mut response = answer_json(200, answer);
+    let cache = format!("public, max-age={}", TABLES.limits.stats_cache_seconds);
+    response.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_str(&cache).expect("a header value"));
+    response
+}
+
+fn directory_entry(shared: &Shared, game: &str) -> Result<Option<Value>, String> {
+    let head = shared.head();
+    let directory = head.directory.directory(&head.directory_input(shared))?;
+    let rendered = |id: &Value| match id {
+        Value::String(text) => text.clone(),
+        other => other.to_string(),
+    };
+    Ok(directory["games"].as_array().into_iter().flatten().find(|entry| rendered(&entry["game_id"]) == game).cloned())
+}
+
+async fn day_ranks(shared: &Shared, game: &str, day: &str) -> Response {
+    if is_undecodable(shared) {
+        return error(503, "day_ranks_unavailable");
+    }
+    let Ok(day) = day.parse::<i32>() else { return error(503, "day_ranks_unavailable") };
+    match shared.history.day_ranks(game, day, shared.head().world.confirmed_block).await {
+        Ok(Some(ranks)) => body(200, ranks, None),
+        Ok(None) => error(404, "day_ranks_not_closed"),
+        Err(_) => error(503, "day_ranks_unavailable"),
+    }
+}

@@ -18,6 +18,11 @@ pub struct Limits {
     pub roster: i64,
     #[serde(rename = "snapshotRows")]
     pub snapshot_rows: usize,
+    #[serde(rename = "historyDefault")]
+    pub history_default: i64,
+    pub history: i64,
+    #[serde(rename = "statsCacheSeconds")]
+    pub stats_cache_seconds: u64,
 }
 
 #[derive(Deserialize)]
@@ -59,6 +64,39 @@ pub enum QuestRows {
 }
 
 #[derive(Deserialize)]
+pub struct SiteKind {
+    pub category: i64,
+    pub kind: String,
+}
+
+#[derive(Deserialize)]
+pub struct StoryParticipants {
+    pub owners: StoryOwners,
+    pub entities: StoryEntities,
+}
+
+#[derive(Deserialize)]
+pub struct StoryOwners {
+    pub value: Vec<String>,
+    pub sides: Vec<String>,
+    pub payload: Vec<String>,
+}
+
+#[derive(Deserialize)]
+pub struct StoryEntities {
+    pub value: Vec<String>,
+    pub payload: Vec<String>,
+    pub armies: Vec<String>,
+}
+
+#[derive(Deserialize)]
+pub struct FrontierRewardResources {
+    pub lords: i64,
+    pub essence: i64,
+    pub labor: i64,
+}
+
+#[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Tables {
     pub aspects: Vec<i64>,
@@ -89,6 +127,12 @@ pub struct Tables {
     pub quest_level_step: i64,
     pub catch_up_level: i64,
     pub resource_precision: i64,
+    pub finalized_game_models: Vec<String>,
+    pub finalized_close: u16,
+    pub frontier_reward_stories: Vec<String>,
+    pub frontier_reward_resources: FrontierRewardResources,
+    pub site_kinds: Vec<SiteKind>,
+    pub story_participants: StoryParticipants,
     pub game_families: HashMap<String, i64>,
     pub season_name_prefix: String,
     pub check_game_prefix: String,
