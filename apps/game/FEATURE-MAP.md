@@ -364,23 +364,25 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   try again tomorrow.
 - **Notifications** (Settings, You or in game): **This device** first, then one switch per alert under its group
   (Attacks: your guard under attack or defeated, your Aspect's site attacked or lost; Your day: the day opening, armies
-  rested, a site ready to take; Chat: messages and mentions). The list scrolls on every size;
-  `pnpm --dir apps/game prove:hud <base-url> <out-dir> alert-settings` opens it on two phones and a desktop and fails
-  unless This device and the last switch stand in view and take a press. Each kind, its group, whether it starts on, how
-  long it lives, its merge window and daily cap come from one catalog
-  (`packages/notifications/src/notification-kinds.ts`), its words from `@bibliothecadao/types`' alerts table; a kind no
-  Frontier event sends (deliveries, a Blitz's results) is not listed there. Attacks on your guard merge into one alert
-  per site for 30 min, your Aspect's site attacked sends the first of each wave, at most 4 a day; all alerts but chat
-  stop at 8 a day per account. While this device is off and any kind is on, a gold dot stands on the Menu (a desktop's
-  Settings) and on the Menu's Settings tile, and Settings says so; the first attack seen in game on your guard or your
-  Aspect's site asks once, "Get attack alerts" (`attack-alerts`, `shell/profile/alerts-ask.ts`; lab:
-  `/lab/kit/hud/attack-alerts-popup`). The phone's own night setting decides when one sounds; a newer push of a kind in
-  a game replaces the one shown. Each names its game by its mode as the app labels it ("Frontier", "Blitz"), never a
-  season's number or an id (`packages/notifications/src/game-name.ts`, reading `GAME_MODE_NAMES`), and shows the
-  installed app's icon, with the small globe as the status bar's badge. None for the player's own taps (the Feed and the
-  Log have them). Server: `apps/realms/server/shard-notifier.ts`. In the iOS app, **This device** turns on the app's own
-  push (iOS asks once; APNs delivers), revoked on sign-out or another account's sign-in; a tapped alert opens its game,
-  or chat on what it is about (`src/pwa/ios-app-push.ts`).
+  rested, a site ready to take; Chat: messages and mentions). In game the list folds under **Choose alerts**: folded
+  while the device is off, open once it is on, a tap folds or opens it. One notice at most stands under This device:
+  blocked, unavailable, or the reminder. The list scrolls on every size;
+  `pnpm --dir apps/game prove:hud build <out-dir> alert-settings` opens it on two phones and a desktop and fails unless
+  it stands folded, opens when This device is turned on, This device and the last switch stand in view and take a press,
+  and a blocked device says so once. Each kind, its group, whether it starts on, how long it lives, its merge window and
+  daily cap come from one catalog (`packages/notifications/src/notification-kinds.ts`), its words from
+  `@bibliothecadao/types`' alerts table; a kind no Frontier event sends (deliveries, a Blitz's results) is not listed
+  there. Attacks on your guard merge into one alert per site for 30 min, your Aspect's site attacked sends the first of
+  each wave, at most 4 a day; all alerts but chat stop at 8 a day per account. While this device is off and any kind is
+  on, a gold dot stands on the Menu (a desktop's Settings) and on the Menu's Settings tile, and Settings says so; the
+  first attack seen in game on your guard or your Aspect's site asks once, "Get attack alerts" (`attack-alerts`,
+  `shell/profile/alerts-ask.ts`; lab: `/lab/kit/hud/attack-alerts-popup`). The phone's own night setting decides when
+  one sounds; a newer push of a kind in a game replaces the one shown. Each names its game by its mode as the app labels
+  it ("Frontier", "Blitz"), never a season's number or an id (`packages/notifications/src/game-name.ts`, reading
+  `GAME_MODE_NAMES`), and shows the installed app's icon, with the small globe as the status bar's badge. None for the
+  player's own taps (the Feed and the Log have them). Server: `apps/realms/server/shard-notifier.ts`. In the iOS app,
+  **This device** turns on the app's own push (iOS asks once; APNs delivers), revoked on sign-out or another account's
+  sign-in; a tapped alert opens its game, or chat on what it is about (`src/pwa/ios-app-push.ts`).
 - **Deep site opportunities**: Settings → Notifications → **Site ready to take**, with **This device** on. A push opens
   a rival site on the map when the player's largest army outside the Deep can clear its remaining guards, at most once
   per site per game day. A foreground device stays quiet. `build.sh test-deep-alerts` exercises the confirmed watcher,

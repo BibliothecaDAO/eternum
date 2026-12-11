@@ -1,5 +1,6 @@
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
-import type { GiftedSealCode, HeldRealm, JoinedShare } from "@realms-world/identity";
+import { STANDING_PROMPTS, type GiftedSealCode, type HeldRealm, type JoinedShare } from "@realms-world/identity";
+import type { NotificationChoices, NotificationPreferences } from "@bibliothecadao/notifications";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { LAB_GUARDIAN, LAB_PAYMENT_METHODS, LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
 import { answerIdentityInTab } from "@/shell/lab/lab-identity";
@@ -183,7 +184,6 @@ const installOnce = async (makeScenario: () => LabScenario, startedAt: number): 
     // entered from there has its clock in wall seconds, the lab chain's offset from it added.
     scenario.entersFromHome ? Math.floor(startedAt / 1000) - scenario.startsAt : 0,
     scenario.held ?? [],
-    scenario.players ?? 1,
   );
   answerAccountJoin(LAB_SHARD_RPC, LAB_ACCOUNT_CLASS);
   answerHeraldSocket(herald);
@@ -242,7 +242,6 @@ const answerDirectory = (
   playerStateNow: () => ReturnType<typeof playerState>,
   clockOffset: number,
   held: readonly HeldRealm[],
-  players: number,
 ) => {
   const network = window.fetch.bind(window);
   const manifest = {
@@ -280,7 +279,7 @@ const answerDirectory = (
       ? { day_unit_seconds: rules.day_unit_seconds, seed: String(registry.seed) }
       : null,
     clock,
-    player_count: players,
+    player_count: 1,
     season_number: 1,
     get aspect_members() {
       if (!chain.get("AspectRules", { game_id: LAB_GAME.gameId })) return null;
@@ -383,14 +382,17 @@ const signInLabPlayer = (wallet: string | undefined, joined: JoinedShare, gifted
     inviteClaimOpen: async () => false,
     getOrderIntent: async () => ({ order: null, members: {} }),
     addOpeningProgress: labOpeningProgress,
+    getNotificationPreferences: async () => labNotificationPreferences(),
+    saveNotificationPreferences: async ({ choices }) => keepLabNotificationPreferences(choices),
+    getPushConfiguration: async () => ({ enabled: false }),
   });
   useIdentitySessionStore.getState().applySession(session);
 };
 
-const labLinesSeen = (scenario: LabScenario): string[] => [
-  ...(scenario.noteUnread ? [] : [NEWEST_NOTE_LINE]),
-  ...(scenario.bunkerAsk ? [] : (["starknet-bunker-ask"] satisfies StandingPrompt[])),
-];
+const answeredLine = (prompt: StandingPrompt): string => (prompt === "whats-new" ? NEWEST_NOTE_LINE : prompt);
+
+const labLinesSeen = (scenario: LabScenario): string[] =>
+  STANDING_PROMPTS.filter((prompt) => !scenario.asks?.includes(prompt)).map(answeredLine);
 
 /**
  * The lab account's opening progress as its identity service keeps it: sets that only grow, kept for the tab (it outlives
@@ -407,6 +409,21 @@ const labOpeningProgress: typeof identityClient.addOpeningProgress = async (addi
     seen: [...new Set([...held.seen, ...(additions.seen ?? [])])],
   };
   sessionStorage.setItem(key, JSON.stringify(next));
+  return next;
+};
+
+const LAB_NOTIFICATIONS_KEY = "lab:notifications";
+
+const labNotificationPreferences = (): NotificationPreferences =>
+  JSON.parse(
+    sessionStorage.getItem(LAB_NOTIFICATIONS_KEY) ??
+      JSON.stringify({ owner: LAB_SESSION.user.realmsId, choices: {}, revision: 0 }),
+  ) as NotificationPreferences;
+
+const keepLabNotificationPreferences = (choices: NotificationChoices): NotificationPreferences => {
+  const kept = { ...labNotificationPreferences(), choices };
+  const next = { ...kept, revision: kept.revision + 1 };
+  sessionStorage.setItem(LAB_NOTIFICATIONS_KEY, JSON.stringify(next));
   return next;
 };
 

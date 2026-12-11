@@ -16,8 +16,8 @@ import { endedDay } from "../hud/day-clock";
 import { RECORDED_DAY } from "./recorded-day-history";
 import { frontierNotes, NEWEST_NOTE_LINE } from "@/shell/news/newest-note";
 import { PATCH_KINDS } from "@/shell/news/patch-note";
-import { seasonThanksRows } from "@/lab/game/season-thanks-scenario";
-import { wire, wireKey } from "@/testing/frontier/facts";
+import { seasonThanksCredits, type SeasonThanksCreditOf } from "@realms-world/identity";
+import { LAB_GAME, wire, wireKey, type LabFact } from "@/testing/frontier/facts";
 import {
   creditKeyOf,
   giftLine,
@@ -30,6 +30,21 @@ import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store"
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { words } from "@/ui/design-system/kit/words";
 import { alertGroups } from "@/shell/profile/alert-settings";
+
+const chainRowOf = ({ kind, body }: SeasonThanksCreditOf, account: bigint): LabFact => {
+  const id = creditIdOf(body.id);
+  const model = kind === "fragments" ? "FragmentCredit" : "PackCredit";
+  const row =
+    "amount" in body
+      ? { game_id: body.gameId, id, account, amount: BigInt(body.amount) }
+      : { game_id: body.gameId, id, account, pack_id: body.packId };
+  return { model, key: wireKey(model, `${body.gameId}:${id}`), value: wire(row) };
+};
+
+const seasonThanksRows = (player: string, realmsId: string): LabFact[] =>
+  seasonThanksCredits({ chainId: LAB_GAME.chainId, gameId: LAB_GAME.gameId, realmsId }).map((credit) =>
+    chainRowOf(credit, BigInt(player)),
+  );
 
 /** Herald's history, answered as prod's answers it: a player's read keeps the events naming them, newest first. */
 const herald = vi.hoisted(() => ({

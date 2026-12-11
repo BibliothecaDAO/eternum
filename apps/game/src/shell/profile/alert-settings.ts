@@ -38,12 +38,35 @@ export const alertGroups = (choices: NotificationChoices): AlertGroup[] =>
 const wantsAnyAlert = (choices: NotificationChoices): boolean =>
   listedKinds().some((kind) => pushesKind(choices, kind));
 
+type AlertNotice =
+  | { kind: "blocked" }
+  | { kind: "failed"; error: unknown; retry: (() => void) | undefined }
+  | { kind: "remind" };
+
+const deviceNoticeOf = (device: ReturnType<typeof useThisDevice>, remind: boolean): AlertNotice | null => {
+  if (device.state === "blocked") return { kind: "blocked" };
+  if (device.failed) return { kind: "failed", error: null, retry: undefined };
+  return remind ? { kind: "remind" } : null;
+};
+
+const alertNoticesOf = (
+  device: ReturnType<typeof useThisDevice>,
+  preferences: ReturnType<typeof useNotificationPreferences>,
+  remind: boolean,
+): AlertNotice[] => {
+  const deviceNotice = deviceNoticeOf(device, remind);
+  if (preferences.status !== "error") return deviceNotice ? [deviceNotice] : [];
+  const readFailed: AlertNotice = { kind: "failed", error: preferences.error, retry: () => void preferences.reload() };
+  return deviceNotice?.kind === "blocked" ? [deviceNotice, readFailed] : [readFailed];
+};
+
 export const useAlertSettings = () => {
   const identity = useIdentitySession();
   const owner = identity.status === "signed-in" ? notificationOwnerOf(identity.session) : null;
   const preferences = useNotificationPreferences(owner);
   const device = useThisDevice(owner);
   const choices = preferences.saved?.choices ?? {};
+  const remind = owner !== null && preferences.saved !== null && device.state === "off" && wantsAnyAlert(choices);
   return {
     groups: alertGroups(choices),
     ready: identity.status !== "loading" && preferences.status === "ready",
@@ -55,7 +78,8 @@ export const useAlertSettings = () => {
     owner,
     device,
     preferences,
-    remind: owner !== null && preferences.saved !== null && device.state === "off" && wantsAnyAlert(choices),
+    remind,
+    notices: alertNoticesOf(device, preferences, remind),
   };
 };
 

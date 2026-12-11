@@ -1717,6 +1717,7 @@ const ATTACK_ALERTS_ASK = {
 } as const;
 const ALERT_SETTINGS = {
   line: "Choose which alerts reach this device.",
+  fold: "Choose alerts",
   reminder: "Turn on alerts so you never miss an attack.",
 } as const;
 const NOTIFICATION_SAVE_FAILED = "Could not save notification preferences.";
