@@ -7,7 +7,8 @@ import {
   SITE_LANDMARK_MODEL_INDEX,
   ruinVariantModelIndex,
 } from "./frontier-beast";
-import { FrontierModel, frontierModelKind } from "./frontier-model";
+import { RuinModel } from "./ruin-model";
+import { createStructureModel } from "./structure-model-factory";
 import { createProcgenMasonryMaterial, isProcgenMasonryMaterial } from "./procgen-masonry-material";
 import {
   RUIN_KIT_PATHS,
@@ -41,7 +42,6 @@ describe("procedural Fallen Realm ruin kit", () => {
       expect(isRuinKitPath(path)).toBe(true);
       expect(parseRuinKitPath(path)).toBe(variant);
       expect(FALLEN_REALM_MODEL_PATHS[ruinVariantModelIndex(variant)]).toBe(path);
-      expect(frontierModelKind(path)).toBe("ruin");
     }
     expect(ruinVariantModelIndex(0)).toBe(SITE_LANDMARK_MODEL_INDEX);
     expect(FALLEN_REALM_VARIANT_MODEL_INDICES).toHaveLength(RUIN_VARIANT_COUNT);
@@ -119,7 +119,8 @@ describe("procedural Fallen Realm ruin kit", () => {
       expect(maxApothem).toBeLessThanOrEqual(HEX_APOTHEM);
       expect(minWallRadius).toBeGreaterThan(0.7);
 
-      const frontierModel = new FrontierModel(kit!, 4, "ruin");
+      const frontierModel = createStructureModel(kit!, ruinKitPath(variant), 4, "ruin");
+      expect(frontierModel).toBeInstanceOf(RuinModel);
       expect(frontierModel.instancedMeshes).toHaveLength(1);
       expect(isProcgenMasonryMaterial(frontierModel.instancedMeshes[0]!.material as Material)).toBe(true);
       const mist = frontierModel.group.getObjectByName("Ruin ground mist") as InstancedMesh;

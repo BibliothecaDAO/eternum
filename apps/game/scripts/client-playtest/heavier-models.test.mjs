@@ -57,14 +57,14 @@ it("writes a game model with four times its triangles at its path below models, 
   made.push(out);
 
   const { reports } = JSON.parse(
-    execFileSync("node", [GENERATOR, "--triangles", "4", "--out", out, "frontier/beast-hydra.glb"], {
+    execFileSync("node", [GENERATOR, "--triangles", "4", "--out", out, "new-buildings-opt/market.glb"], {
       encoding: "utf8",
     }),
   );
 
   expect(reports[0].triangles.after).toBe(reports[0].triangles.before * 4);
   const io = await createModelIO();
-  const written = await io.read(join(out, "frontier/beast-hydra.glb"));
+  const written = await io.read(join(out, "new-buildings-opt/market.glb"));
   const triangles = written
     .getRoot()
     .listMeshes()

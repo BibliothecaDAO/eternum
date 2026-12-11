@@ -10,57 +10,36 @@ export const FALLEN_REALM_RUIN_PATH = ruinKitPath(0);
 export const FRONTIER_CAMP_MODEL_PATH = CAMP_KIT_PATHS.occupied;
 export const SUPPLY_POST_MODEL_PATH = CAMP_KIT_PATHS.freed;
 
-interface FrontierBeastEntry {
-  readonly path: string;
-  readonly rigged?: true;
-}
+const riggedBeastPath = (species: FrontierSpecies) => modelPath(`frontier/rigged/beast-${species}.glb`);
 
 export const FRONTIER_BEASTS = {
-  troll: { path: modelPath("frontier/rigged/beast-orc.glb"), rigged: true },
-  wyvern: { path: modelPath("frontier/rigged/beast-dragon.glb"), rigged: true },
-  hydra: { path: modelPath("frontier/beast-hydra.glb") },
-  wraith: { path: modelPath("frontier/rigged/beast-wraith.glb"), rigged: true },
-  cyclops: { path: modelPath("frontier/rigged/beast-brute.glb"), rigged: true },
-  ammit: { path: modelPath("frontier/beast-ammit.glb") },
-  basilisk: { path: modelPath("frontier/beast-basilisk.glb") },
-  "dark-fey": { path: modelPath("frontier/rigged/beast-dark-fey.glb"), rigged: true },
-  balrog: { path: modelPath("frontier/beast-balrog.glb") },
-  colossus: { path: modelPath("frontier/beast-colossus.glb") },
-  warlock: { path: modelPath("frontier/beast-warlock.glb") },
-  banshee: { path: modelPath("frontier/beast-banshee.glb") },
-  golem: { path: modelPath("frontier/rigged/beast-golem.glb"), rigged: true },
-  kappa: { path: modelPath("frontier/beast-kappa.glb") },
-  tarrasque: { path: modelPath("frontier/beast-tarrasque.glb") },
-  lich: { path: modelPath("frontier/beast-lich.glb") },
-  ettin: { path: modelPath("frontier/beast-ettin.glb") },
-  kitsune: { path: modelPath("frontier/beast-kitsune.glb") },
-  minotaur: { path: modelPath("frontier/beast-minotaur.glb") },
-} as const satisfies Record<FrontierSpecies, FrontierBeastEntry>;
+  troll: { path: riggedBeastPath("troll") },
+  wyvern: { path: riggedBeastPath("wyvern") },
+  hydra: { path: riggedBeastPath("hydra") },
+  wraith: { path: riggedBeastPath("wraith") },
+  cyclops: { path: riggedBeastPath("cyclops") },
+  ammit: { path: riggedBeastPath("ammit") },
+  basilisk: { path: riggedBeastPath("basilisk") },
+  "dark-fey": { path: riggedBeastPath("dark-fey") },
+  balrog: { path: riggedBeastPath("balrog") },
+  colossus: { path: riggedBeastPath("colossus") },
+  warlock: { path: riggedBeastPath("warlock") },
+  banshee: { path: riggedBeastPath("banshee") },
+  golem: { path: riggedBeastPath("golem") },
+  kappa: { path: riggedBeastPath("kappa") },
+  tarrasque: { path: riggedBeastPath("tarrasque") },
+  lich: { path: riggedBeastPath("lich") },
+  ettin: { path: riggedBeastPath("ettin") },
+  kitsune: { path: riggedBeastPath("kitsune") },
+  minotaur: { path: riggedBeastPath("minotaur") },
+} as const satisfies Record<FrontierSpecies, { readonly path: string }>;
 
-export type RiggedBeastSpecies = {
-  [K in FrontierSpecies]: (typeof FRONTIER_BEASTS)[K] extends { readonly rigged: true } ? K : never;
-}[FrontierSpecies];
+export const FRONTIER_BEAST_SPECIES = Object.keys(FRONTIER_BEASTS) as FrontierSpecies[];
 
-type StaticBeastSpecies = Exclude<FrontierSpecies, RiggedBeastSpecies>;
-
-const BEAST_ORDER = Object.keys(FRONTIER_BEASTS) as FrontierSpecies[];
-
-export const isRiggedBeastSpecies = (species: FrontierSpecies): species is RiggedBeastSpecies =>
-  "rigged" in FRONTIER_BEASTS[species] && FRONTIER_BEASTS[species].rigged === true;
-
-export const RIGGED_FRONTIER_BEAST_SPECIES: readonly RiggedBeastSpecies[] = BEAST_ORDER.filter(isRiggedBeastSpecies);
-
-export const STATIC_FRONTIER_BEAST_SPECIES: readonly StaticBeastSpecies[] = BEAST_ORDER.filter(
-  (species): species is StaticBeastSpecies => !isRiggedBeastSpecies(species),
-);
-
-export const FRONTIER_BEAST_PATHS = BEAST_ORDER.map((beast) => FRONTIER_BEASTS[beast].path);
-export const FALLEN_REALM_MODEL_PATHS = [FALLEN_REALM_RUIN_PATH, ...FRONTIER_BEAST_PATHS, ...RUIN_KIT_PATHS.slice(1)];
+export const FALLEN_REALM_MODEL_PATHS = RUIN_KIT_PATHS;
 export const SITE_LANDMARK_MODEL_INDEX = 0;
-export const SUPPLY_POST_MODEL_INDEX = 1 + FRONTIER_BEAST_PATHS.length;
-export const frontierBeastModelIndex = (beast: FrontierSpecies): number => 1 + BEAST_ORDER.indexOf(beast);
-export const ruinVariantModelIndex = (variant: RuinVariant): number =>
-  variant === 0 ? SITE_LANDMARK_MODEL_INDEX : 1 + FRONTIER_BEAST_PATHS.length + (variant - 1);
+export const SUPPLY_POST_MODEL_INDEX = 1;
+export const ruinVariantModelIndex = (variant: RuinVariant): number => variant;
 export const FALLEN_REALM_VARIANT_MODEL_INDICES: readonly number[] = RUIN_VARIANTS.map(ruinVariantModelIndex);
 
 export interface FrontierSiteComposition {

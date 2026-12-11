@@ -47,13 +47,25 @@ function readGlbHierarchy(relativePublicPath: string): Group {
   return root;
 }
 
-function findWorldPosition(root: Object3D, pattern: RegExp): Vector3 {
+function findBone(root: Object3D, pattern: RegExp): Object3D | undefined {
   let matched: Object3D | undefined;
   root.traverse((object) => {
     if (!matched && pattern.test(object.name)) matched = object;
   });
+  return matched;
+}
+
+function findWorldPosition(root: Object3D, pattern: RegExp): Vector3 {
+  const matched = findBone(root, pattern);
   if (!matched) throw new Error(`Expected bone matching ${pattern}`);
   return matched.getWorldPosition(new Vector3());
+}
+
+const LEFT_SHOULDER = /(leftarm|leftshoulder|l_upperarm|l_clavicle)$/i;
+
+function headingOverHips(root: Object3D): number {
+  const heading = findWorldPosition(root, /head$/i).sub(findWorldPosition(root, /(hips|pelvis)$/i));
+  return new Vector3(heading.x, 0, heading.z).normalize().z;
 }
 
 const UP = new Vector3(0, 1, 0);
@@ -72,7 +84,7 @@ describe("unit facing convention", () => {
     expect(worldYawBetween({ x: 2, z: 3 }, { x: 2, z: 3 }, -0.7)).toBe(-0.7);
   });
 
-  it("matches the +Z forward axis of every shipped rigged T1 troop and Frontier beast GLB", () => {
+  it("matches the +Z forward axis of every shipped rigged T1 troop and Frontier beast GLB, a beast without arms by its head over its hips", () => {
     const riggedAssets = [
       ...Object.values(T1_CLIP_TROOP_MODELS).map((model) => `models/${model.file}`),
       ...Object.values(RIGGED_BEAST_SPECS).map((spec) => spec.path.replace(/^\//, "")),
@@ -80,7 +92,11 @@ describe("unit facing convention", () => {
 
     for (const assetPath of riggedAssets) {
       const root = readGlbHierarchy(assetPath);
-      const leftShoulder = findWorldPosition(root, /(leftarm|leftshoulder|l_upperarm|l_clavicle)$/i);
+      if (!findBone(root, LEFT_SHOULDER)) {
+        expect({ assetPath, headForward: headingOverHips(root) > 0.98 }).toEqual({ assetPath, headForward: true });
+        continue;
+      }
+      const leftShoulder = findWorldPosition(root, LEFT_SHOULDER);
       const rightShoulder = findWorldPosition(root, /(rightarm|rightshoulder|r_upperarm|r_clavicle)$/i);
       const forward = new Vector3().crossVectors(leftShoulder.sub(rightShoulder), UP).normalize();
       expect({ assetPath, forwardZ: Number(forward.z.toFixed(3)) }).toEqual({ assetPath, forwardZ: 1 });

@@ -1,11 +1,27 @@
-import { Scene, Group, ImageLoader, InstancedMesh, Mesh, BoxGeometry, MeshBasicMaterial } from "three";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  Scene,
+  Group,
+  ImageLoader,
+  InstancedMesh,
+  Mesh,
+  BoxGeometry,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  Object3D,
+  PerspectiveCamera,
+} from "three";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { load, models, mode, beasts, beastTroops, clock, publish, viewer } = vi.hoisted(() => ({
+const { load, models, mode, beastTroops, clock, publish, viewer } = vi.hoisted(() => ({
   mode: { id: "frontier" },
   load: vi.fn(),
-  models: [] as Array<{ name: string; scene: string; count: number; setCount: (count: number) => void }>,
-  beasts: [] as Array<{ species: string; count: number; scales: number[]; layers: number[] }>,
+  models: [] as Array<{
+    name: string;
+    scene: string;
+    count: number;
+    setCount: (count: number) => void;
+    group: { parent: unknown };
+  }>,
   beastTroops: new Map<number, bigint>(),
   clock: { tick: 0 as number | undefined, day: 86_400 },
   publish: vi.fn(),
@@ -52,36 +68,7 @@ vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => {
     },
   };
 });
-vi.mock("../structures/frontier-model", async () => {
-  const { Group } = await import("three");
-  return {
-    FrontierModel: class {
-      group = new Group();
-      count = 0;
-      scales: number[] = [];
-      layers: number[] = [];
-      constructor(
-        _gltf: unknown,
-        _capacity: number,
-        public species: string,
-      ) {
-        beasts.push(this);
-      }
-      getCount = () => this.count;
-      setCount = (count: number) => void (this.count = count);
-      setMatrixAt = (index: number, matrix: { elements: number[] }) => void (this.scales[index] = matrix.elements[0]);
-      setLayerAt = (index: number, layer: number) => void (this.layers[index] = layer);
-      removeInstance = () => {};
-      needsUpdate = () => {};
-      dispose = () => {};
-    },
-  };
-});
 vi.mock("@/config/game-modes", () => ({ getGameModeConfig: () => mode }));
-vi.mock("../utils/utils", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../utils/utils")>()),
-  gltfLoader: { loadAsync: load },
-}));
 vi.mock("@/three/map-layer", () => ({ activeMapLayer: () => false }));
 vi.mock("@/ui/config", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/ui/config")>()),
@@ -130,13 +117,20 @@ import { deepGateTiles, nativeRuleConstants } from "@bibliothecadao/eternum/game
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { DeepLandmarkModel } from "../structures/deep-landmarks";
 import { ORDER_STANDARD_NAME } from "../structures/order-standard";
-import { FRONTIER_BEASTS } from "../structures/frontier-beast";
+import { FRONTIER_BEASTS, type FrontierSpecies } from "../structures/frontier-beast";
+import { riggedBeastHeight, riggedBeastRenderScale } from "../structures/rigged-beasts";
 import { deepSitePlatePay } from "@/ui/features/frontier/deep/deep-site-faces";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { words } from "@/ui/design-system/kit/words";
 import { getPlayerDisplayName } from "@/services/identity/player-profiles";
 import { MapSiteManager } from "./map-site-manager";
 import { PLATE_CLEARANCE } from "./structure-visible-presentation";
+import { getWorldPositionForHex } from "../utils";
+import { gltfLoader } from "../utils/gltf-loader";
+
+beforeEach(() => {
+  vi.spyOn(gltfLoader, "loadAsync").mockImplementation((path: string) => load(path));
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -167,10 +161,7 @@ describe("the Deep's sites on the map", () => {
     mode.id = "frontier";
     models.length = 0;
     load.mockReset();
-    load.mockImplementation(async (path: string) => ({
-      path,
-      scene: new Mesh(new BoxGeometry(1, 1.4, 1), new MeshBasicMaterial()),
-    }));
+    load.mockImplementation(siteOrBeastModelOfHeight(1.4));
     const tiles = deepSites.map((_, index) => tile(10 + index, TileOccupier.DeepSite));
     const projection = { getTiles: () => tiles, subscribeTiles: () => () => {} };
     const plates = { setLabel: vi.fn(), retainOnly: vi.fn(), dispose: vi.fn(), setHover: vi.fn(), clearHover: vi.fn() };
@@ -185,6 +176,7 @@ describe("the Deep's sites on the map", () => {
     };
     const manager = new MapSiteManager(
       new Scene(),
+      new PerspectiveCamera(),
       projection as never,
       store as never,
       plates as never,
@@ -200,12 +192,8 @@ describe("the Deep's sites on the map", () => {
     mode.id = "frontier";
     clock.tick = 100;
     models.length = 0;
-    beasts.length = 0;
     load.mockReset();
-    load.mockImplementation(async (path: string) => ({
-      path,
-      scene: new Mesh(new BoxGeometry(1, 2, 1), new MeshBasicMaterial()),
-    }));
+    load.mockImplementation(siteOrBeastModelOfHeight(2));
     beastTroops.clear();
     deepSites.forEach((_, index) => beastTroops.set(10 + index, 5_000n));
     const core = 10 + deepSites.findIndex(({ key }) => key === "core");
@@ -228,55 +216,71 @@ describe("the Deep's sites on the map", () => {
         return () => {};
       },
     };
+    const scene = new Scene();
     const manager = new MapSiteManager(
-      new Scene(),
+      scene,
+      new PerspectiveCamera(),
       projection as never,
       store as never,
       plates as never,
       noGates() as never,
     );
-    await vi.waitFor(() =>
-      expect(beasts.map(({ species }) => species).toSorted()).toEqual(["balrog", "basilisk", "colossus"]),
+    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(deepBeastsOf("mine", "altar", "foundation")));
+    expect(load).toHaveBeenCalledWith(FRONTIER_BEASTS[beastModel(DEEP_BEASTS.altar)].path);
+    expect(load).not.toHaveBeenCalledWith(FRONTIER_BEASTS[beastModel(DEEP_BEASTS.core)].path);
+    const basilisk = standingBeast(scene, beastModel(DEEP_BEASTS.altar))!;
+    expect(basilisk.position.x).toBeCloseTo(getWorldPositionForHex({ col: altar, row: 0 }).x);
+    expect(basilisk.scale.x).toBeCloseTo(
+      riggedBeastRenderScale(beastModel(DEEP_BEASTS.altar), DEEP_BEASTS.altar.scale),
     );
-    expect(load).toHaveBeenCalledWith(FRONTIER_BEASTS.basilisk.path);
-    expect(load).not.toHaveBeenCalledWith(FRONTIER_BEASTS.warlock.path);
-    const basilisk = beasts.find(({ species }) => species === "basilisk")!;
-    expect(basilisk.count).toBe(1);
-    expect(basilisk.scales[0]).toBeCloseTo(DEEP_BEASTS.altar.scale);
-    expect(basilisk.layers[0]).toBe(3);
     expect(models.map(({ name }) => name)).toEqual(["Essence core"]);
     const altarPlate = plates.setLabel.mock.calls.findLast(([plate]) => plate.entityId === altar)![0];
-    expect(altarPlate.position.y).toBeCloseTo(DEEP_BEASTS.altar.scale + PLATE_CLEARANCE);
+    expect(altarPlate.position.y).toBeCloseTo(
+      riggedBeastHeight(beastModel(DEEP_BEASTS.altar), DEEP_BEASTS.altar.scale) + PLATE_CLEARANCE,
+    );
     const published = publish.mock.lastCall![0];
     expect(published.drawnSites).toMatchObject({ "deep:altar": 1, "deep:core": 1 });
     expect(published.siteHexes).toMatchObject({ "deep:altar": { col: altar, row: 0, entity: altar } });
     beastTroops.set(altar, 0n);
     for (const listener of listeners)
       listener([{ model: "Guard", key: "altar", current: { structure_id: BigInt(altar) } }]);
-    expect(basilisk.count).toBe(0);
+    expect(standingBeasts(scene)).toEqual(deepBeastsOf("mine", "foundation"));
     await vi.waitFor(() => expect(models.map(({ name }) => name).toSorted()).toEqual(["Bane altar", "Essence core"]));
     manager.destroy();
   });
 
   it("waits for the clock before adding the Deep's models, then keeps the drawn sites during sync", async () => {
-    const { manager } = guardedSites(undefined);
+    const { manager, scene } = guardedSites(undefined);
     expect(models).toEqual([]);
-    expect(beasts).toEqual([]);
+    expect(standingBeasts(scene)).toEqual([]);
     headAt(100);
-    await vi.waitFor(() => expect(standingBeasts()).toEqual(["balrog", "basilisk", "colossus", "warlock"]));
+    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(deepBeastsOf("mine", "altar", "foundation", "core")));
     clock.tick = undefined;
     useChainTimeStore.setState({ nowMs: 0 });
-    expect(standingBeasts()).toEqual(["balrog", "basilisk", "colossus", "warlock"]);
+    expect(standingBeasts(scene)).toEqual(deepBeastsOf("mine", "altar", "foundation", "core"));
+    manager.destroy();
+  });
+
+  it("counts a guarded Deep site as drawn only once its beast stands on it", async () => {
+    const { manager, scene } = guardedSites(undefined);
+    const altarBeast = FRONTIER_BEASTS[beastModel(DEEP_BEASTS.altar)].path;
+    const drawModel = siteOrBeastModelOfHeight(2);
+    load.mockImplementation((path: string) => (path === altarBeast ? new Promise(() => {}) : drawModel(path)));
+    headAt(100);
+    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(deepBeastsOf("mine", "foundation", "core")));
+    expect(publish.mock.lastCall![0].drawnSites).toEqual(
+      Object.fromEntries(deepSites.map(({ key }) => [`deep:${key}`, key === "altar" ? 0 : 1])),
+    );
     manager.destroy();
   });
 
   it("stands a beast beaten yesterday back on its site when the day turns, with no site fact arriving", async () => {
     const altar = 10 + deepSites.findIndex(({ key }) => key === "altar");
-    const { manager } = guardedSites(100, ["altar"]);
-    await vi.waitFor(() => expect(standingBeasts()).toEqual(["balrog", "colossus", "warlock"]));
+    const { manager, scene } = guardedSites(100, ["altar"]);
+    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(deepBeastsOf("mine", "foundation", "core")));
     beastTroops.set(altar, 5_000n);
     headAt(clock.day + 100);
-    await vi.waitFor(() => expect(standingBeasts()).toEqual(["balrog", "basilisk", "colossus", "warlock"]));
+    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(deepBeastsOf("mine", "altar", "foundation", "core")));
     manager.destroy();
     clock.tick = 0;
   });
@@ -318,6 +322,7 @@ describe("the Deep's sites on the map", () => {
     };
     const manager = new MapSiteManager(
       new Scene(),
+      new PerspectiveCamera(),
       projection as never,
       store as never,
       plates as never,
@@ -381,6 +386,7 @@ describe("the Deep's sites on the map", () => {
     };
     const manager = new MapSiteManager(
       new Scene(),
+      new PerspectiveCamera(),
       projection as never,
       store as never,
       plates as never,
@@ -413,10 +419,7 @@ describe("the Deep's sites on the map", () => {
     mode.id = "frontier";
     models.length = 0;
     load.mockReset();
-    load.mockImplementation(async (path: string) => ({
-      path,
-      scene: new Mesh(new BoxGeometry(1, 1.4, 1), new MeshBasicMaterial()),
-    }));
+    load.mockImplementation(siteOrBeastModelOfHeight(1.4));
     beastTroops.clear();
     clock.tick = 100;
     const context = { fillRect: vi.fn(), drawImage: vi.fn(), fillStyle: "" };
@@ -529,7 +532,14 @@ describe("the Deep's sites on the map", () => {
       subscribe: () => () => {},
     };
     const scene = new Scene();
-    const manager = new MapSiteManager(scene, projection as never, store as never, plates as never, noGates() as never);
+    const manager = new MapSiteManager(
+      scene,
+      new PerspectiveCamera(),
+      projection as never,
+      store as never,
+      plates as never,
+      noGates() as never,
+    );
     await vi.waitFor(() => {
       expect(heldSpy).toHaveBeenCalledWith(0, SIDE_HEX.ally);
       expect(heldSpy).toHaveBeenCalledWith(0, SIDE_HEX.enemy);
@@ -587,6 +597,7 @@ describe("the Deep's sites on the map", () => {
     ).toBeUndefined();
     const noRulesManager = new MapSiteManager(
       new Scene(),
+      new PerspectiveCamera(),
       projection as never,
       store as never,
       plates as never,
@@ -662,6 +673,7 @@ describe("the Deep's sites on the map", () => {
       () =>
         new MapSiteManager(
           new Scene(),
+          new PerspectiveCamera(),
           projection as never,
           missingRulesStore as never,
           plates as never,
@@ -681,6 +693,7 @@ describe("the Deep's sites on the map", () => {
       () =>
         new MapSiteManager(
           new Scene(),
+          new PerspectiveCamera(),
           projection as never,
           missingCalendarStore as never,
           plates as never,
@@ -714,6 +727,7 @@ describe("the Deep's sites on the map", () => {
     };
     const manager = new MapSiteManager(
       new Scene(),
+      new PerspectiveCamera(),
       projection as never,
       incompleteSyncStore as never,
       plates as never,
@@ -748,6 +762,7 @@ describe("the Deep's sites on the map", () => {
 
     const manager = new MapSiteManager(
       scene,
+      new PerspectiveCamera(),
       projection as never,
       store as never,
       plates as never,
@@ -757,10 +772,11 @@ describe("the Deep's sites on the map", () => {
     );
 
     await vi.waitFor(() => expect(compilePipelines).toHaveBeenCalledOnce());
-    expect(scene.children).toHaveLength(0);
+    const well = models.at(-1)!;
+    expect(well.group.parent).toBeNull();
 
     finishCompile();
-    await vi.waitFor(() => expect(scene.children).toHaveLength(1));
+    await vi.waitFor(() => expect(well.group.parent).toBe(scene));
     manager.destroy();
   });
 });
@@ -768,12 +784,8 @@ describe("the Deep's sites on the map", () => {
 function guardedSites(tick: number | undefined, beaten: string[] = []) {
   mode.id = "frontier";
   models.length = 0;
-  beasts.length = 0;
   load.mockReset();
-  load.mockImplementation(async (path: string) => ({
-    path,
-    scene: new Mesh(new BoxGeometry(1, 2, 1), new MeshBasicMaterial()),
-  }));
+  load.mockImplementation(siteOrBeastModelOfHeight(2));
   clock.tick = tick;
   beastTroops.clear();
   deepSites.forEach(({ key }, index) => {
@@ -791,9 +803,18 @@ function guardedSites(tick: number | undefined, beaten: string[] = []) {
     inGame: () => [],
     subscribe: () => () => {},
   };
+  const scene = new Scene();
   return {
-    manager: new MapSiteManager(new Scene(), projection as never, store as never, plates as never, noGates() as never),
+    manager: new MapSiteManager(
+      scene,
+      new PerspectiveCamera(),
+      projection as never,
+      store as never,
+      plates as never,
+      noGates() as never,
+    ),
     plates,
+    scene,
   };
 }
 
@@ -804,8 +825,29 @@ function headAt(tick: number) {
 
 const ALL_KIND_NAMES = deepSites.map(({ name }) => name).toSorted();
 
-const standingBeasts = () =>
-  beasts
-    .filter(({ count }) => count > 0)
-    .map(({ species }) => species)
+const BEAST_BONES = ["mixamorigRightHandMiddle1", "mixamorigRightHandIndex1", "mixamorigSpine2"];
+
+function siteOrBeastModelOfHeight(height: number) {
+  return async (path: string) => {
+    const scene = new Mesh(new BoxGeometry(1, height, 1), new MeshStandardMaterial());
+    scene.name = path;
+    for (const name of BEAST_BONES) scene.add(Object.assign(new Object3D(), { name }));
+    return { path, scene, animations: [] };
+  };
+}
+
+const speciesOfPath = (path: string) =>
+  (Object.keys(FRONTIER_BEASTS) as FrontierSpecies[]).find((species) => FRONTIER_BEASTS[species].path === path);
+
+const beastsOn = (scene: Scene) => scene.getObjectByName("rigged-frontier-beasts")?.children ?? [];
+
+const deepBeastsOf = (...keys: (typeof deepSites)[number]["key"][]) =>
+  keys.map((key) => beastModel(DEEP_BEASTS[key])).toSorted();
+
+const standingBeasts = (scene: Scene) =>
+  beastsOn(scene)
+    .map(({ name }) => speciesOfPath(name))
     .toSorted();
+
+const standingBeast = (scene: Scene, species: FrontierSpecies) =>
+  beastsOn(scene).find(({ name }) => speciesOfPath(name) === species);

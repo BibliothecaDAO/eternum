@@ -2,7 +2,7 @@
 // @vitest-environment jsdom
 import { setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { StructureType, TileOccupier, orderAspect, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
-import { Matrix4, Object3D, Quaternion, Vector3 } from "three";
+import { Matrix4, Object3D, Vector3 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import rowFixture from "../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
@@ -15,12 +15,9 @@ import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import type { StructurePlate } from "../map-plates/map-plate-model";
 import { CameraView } from "../scenes/camera-view";
-import { worldYawBetween } from "../utils/unit-facing";
 import {
   SITE_LANDMARK_MODEL_INDEX,
-  STATIC_FRONTIER_BEAST_SPECIES,
   SUPPLY_POST_MODEL_INDEX,
-  frontierBeastModelIndex,
   frontierSiteComposition,
   ruinVariantModelIndex,
 } from "../structures/frontier-beast";
@@ -214,8 +211,6 @@ describe("Frontier camp and supply post models", () => {
       structureInstanceSlots: new Map(),
       structureInstanceFreeSlots: new Map(),
       structureModelDrawCounts: new Map(),
-      staticBeasts: new Map(),
-      staticBeastCombatYaw: new Map(),
       dummy,
       scratchPosition: new Vector3(),
       resolveVisibleStructureRotationY: () => 0,
@@ -229,20 +224,19 @@ describe("Frontier camp and supply post models", () => {
     return manager;
   };
 
-  it("composes a guarded camp with both its camp model and its beast guard at the composed offset", () => {
+  it("composes a guarded camp from its camp model and its rigged beast guard at the composed offset", () => {
     const campModel = makeModel();
-    const ettinModel = makeModel();
     const composition = frontierSiteComposition(StructureType.Camp);
-    const manager = bindManager(
-      new Map([
-        [
-          StructureType.Camp,
-          new Map([
-            [SITE_LANDMARK_MODEL_INDEX, campModel],
-            [frontierBeastModelIndex("ettin"), ettinModel],
-          ]),
-        ],
-      ]),
+    const mounted: Array<{ position: Vector3; rotationY: number; catalogScale: number; species: string }> = [];
+    const manager = Object.assign(
+      bindManager(new Map([[StructureType.Camp, new Map([[SITE_LANDMARK_MODEL_INDEX, campModel]])]])),
+      {
+        beastLayerOf: () => 0,
+        riggedBeasts: {
+          mount: (_id: number, placement: (typeof mounted)[number]) =>
+            mounted.push({ ...placement, position: placement.position.clone() }),
+        },
+      },
     );
     const structure = {
       entityId: SITE,
@@ -257,25 +251,24 @@ describe("Frontier camp and supply post models", () => {
       hasWonder: false,
       frontierBeast: { beast: "ettin" as const, name: "Ettin", scale: 0.85 },
     };
-    expect(manager.getStructureModelIndices(structure)).toEqual([
-      SITE_LANDMARK_MODEL_INDEX,
-      frontierBeastModelIndex("ettin"),
-    ]);
+    expect(manager.getStructureModelIndices(structure)).toEqual([SITE_LANDMARK_MODEL_INDEX]);
     manager.addVisibleStructureInstance(structure, new Set(), new Set());
     expect(campModel.matrices).toHaveLength(1);
-    expect(ettinModel.matrices).toHaveLength(1);
     expect(placementOf(campModel.matrices[0])).toEqual({
       x: 0,
       y: 0,
       z: composition.baseZ,
       scale: composition.baseScale,
     });
-    expect(placementOf(ettinModel.matrices[0])).toEqual({
-      x: 0,
-      y: composition.beastY,
-      z: composition.beastZ,
-      scale: 0.85,
-    });
+    expect(mounted).toEqual([
+      {
+        species: "ettin",
+        position: new Vector3(0, composition.beastY, composition.beastZ),
+        rotationY: 0,
+        catalogScale: 0.85,
+        layer: 0,
+      },
+    ]);
     expect(manager.dummy.position.toArray()).toEqual([0, 0, 0]);
     expect(manager.dummy.scale.toArray()).toEqual([1, 1, 1]);
   });
@@ -297,19 +290,14 @@ describe("Frontier camp and supply post models", () => {
       hasWonder: false,
       frontierBeast: { beast: "wyvern" as const, name: "Wyvern", scale: 1.35 },
     };
-    const guardedStatic = {
-      ...guardedRigged,
-      frontierBeast: { beast: "ammit" as const, name: "Ammit", scale: 1.2 },
-    };
     const cleared = { ...guardedRigged, frontierBeast: undefined };
     expect(manager.getStructureModelIndices(guardedRigged)).toEqual([expectedIndex]);
-    expect(manager.getStructureModelIndices(guardedStatic)).toEqual([expectedIndex, frontierBeastModelIndex("ammit")]);
     expect(manager.getStructureModelIndices(cleared)).toEqual([expectedIndex]);
   });
 
-  it("prewarms both static Beasts FrontierModel and rigged beasts through prewarmExploreModels", async () => {
+  it("prewarms the explore sites' models and the beasts' attack effects, loading no beast before one is seen", async () => {
     const ensured: Array<[StructureType, number]> = [];
-    const prewarmAll = vi.fn(async () => {});
+    const prewarmEffects = vi.fn(async () => {});
     const manager = Object.assign(Object.create(StructureManager.prototype), {
       isDestroyed: false,
       structureModelPaths: MODE_MODEL_PATHS[mode.id].structureModelPaths,
@@ -317,15 +305,17 @@ describe("Frontier camp and supply post models", () => {
       ensureStructureModel: vi.fn(async (type: StructureType, index: number) => {
         ensured.push([type, index]);
       }),
-      riggedBeasts: { prewarmAll },
+      riggedBeasts: { prewarmEffects },
     }) as { prewarmExploreModels(): Promise<void> };
 
     await manager.prewarmExploreModels();
 
     expect(ensured).toContainEqual([StructureType.Camp, SITE_LANDMARK_MODEL_INDEX]);
     expect(ensured).toContainEqual([StructureType.Camp, SUPPLY_POST_MODEL_INDEX]);
-    expect(ensured).toContainEqual([StructureType.Beasts, frontierBeastModelIndex(STATIC_FRONTIER_BEAST_SPECIES[0])]);
-    expect(prewarmAll).toHaveBeenCalledTimes(1);
+    expect(new Set(ensured.map(([type]) => type))).toEqual(
+      new Set([StructureType.Camp, StructureType.Rift, StructureType.Ruin]),
+    );
+    expect(prewarmEffects).toHaveBeenCalledTimes(1);
   });
 
   it("keeps a rigged beast mounted across a guard-row refresh so an active attack is not cut off", () => {
@@ -378,27 +368,15 @@ describe("Frontier camp and supply post models", () => {
     expect(unmount).toHaveBeenCalledWith(SITE);
   });
 
-  it("faces resting beasts on non-camp and camp sites toward the camera, turns static beasts toward attackers during combat, and returns them to camera-facing once the fight ends", () => {
+  it("stands resting beasts on camp and ruin sites facing the camera and hands their fights to the rigged layer", () => {
     const campModel = Object.assign(makeModel(), { removeInstance: vi.fn() });
     const ruinModel = Object.assign(makeModel(), { removeInstance: vi.fn() });
-    const ettinModel = Object.assign(makeModel(), { removeInstance: vi.fn() });
     const riggedMount = vi.fn();
+    const fighter = vi.fn();
     const base = bindManager(
       new Map([
-        [
-          StructureType.Camp,
-          new Map([
-            [SITE_LANDMARK_MODEL_INDEX, campModel],
-            [frontierBeastModelIndex("ettin"), ettinModel],
-          ]),
-        ],
-        [
-          StructureType.Ruin,
-          new Map([
-            [ruinVariantModelIndex(ruinVariantForHex(23, 29)), ruinModel],
-            [frontierBeastModelIndex("ettin"), ettinModel],
-          ]),
-        ],
+        [StructureType.Camp, new Map([[SITE_LANDMARK_MODEL_INDEX, campModel]])],
+        [StructureType.Ruin, new Map([[ruinVariantModelIndex(ruinVariantForHex(13, 19)), ruinModel]])],
       ]),
     );
     const manager = Object.assign(base, {
@@ -414,15 +392,13 @@ describe("Frontier camp and supply post models", () => {
       beastLayerOf: () => 0,
       applyPendingModelBounds: vi.fn(),
       finalizeVisibleStructurePass: vi.fn(),
-      isChunkVisible: () => false,
-      riggedBeasts: { mount: riggedMount, unmount: vi.fn(), fighter: () => undefined },
+      riggedBeasts: { mount: riggedMount, unmount: vi.fn(), fighter },
     }) as unknown as {
       commitVisibleStructureDiff(
         snapshot: Record<string, never>,
         diff: { visibleIds: number[]; leaving: number[]; entering: unknown[] },
       ): boolean;
       combatFighter(entityId: number, foe: Vector3, fallsInFight: boolean): unknown;
-      updateAnimations(deltaTime: number, visibility?: unknown, animationsPaused?: boolean): void;
     };
 
     const guardedCamp = {
@@ -438,7 +414,7 @@ describe("Frontier camp and supply post models", () => {
       hasWonder: false,
       frontierBeast: { beast: "ettin" as const, name: "Ettin", scale: 1.25 },
     };
-    const guardedRuinRigged = {
+    const guardedRuin = {
       ...guardedCamp,
       entityId: SITE + 1,
       structureName: "Wyvern Ruin",
@@ -446,56 +422,17 @@ describe("Frontier camp and supply post models", () => {
       structureType: StructureType.Ruin,
       frontierBeast: { beast: "wyvern" as const, name: "Wyvern", scale: 1.35 },
     };
-    const guardedRuinStatic = {
-      ...guardedCamp,
-      entityId: SITE + 2,
-      structureName: "Ettin Ruin",
-      hexCoords: { col: 23, row: 29 },
-      structureType: StructureType.Ruin,
-    };
-
-    const yawOf = (matrix: Matrix4) => {
-      const rotation = new Quaternion();
-      matrix.decompose(new Vector3(), rotation, new Vector3());
-      const forward = new Vector3(0, 0, 1).applyQuaternion(rotation);
-      return Math.atan2(forward.x, forward.z);
-    };
-
-    const attackerPos = new Vector3(-3, 0, 0);
-    manager.commitVisibleStructureDiff(
-      {},
-      {
-        visibleIds: [SITE, SITE + 1, SITE + 2],
-        leaving: [],
-        entering: [guardedCamp, guardedRuinRigged, guardedRuinStatic],
-      },
-    );
-    expect(yawOf(ettinModel.matrices[0]!)).toBeCloseTo(0, 3);
-    expect(yawOf(ettinModel.matrices[1]!)).toBeCloseTo(0, 3);
-    expect(riggedMount).toHaveBeenCalledWith(SITE + 1, expect.objectContaining({ rotationY: 0 }));
-
-    const beastPos = new Vector3().setFromMatrixPosition(ettinModel.matrices[0]!);
-    manager.combatFighter(SITE, attackerPos, false);
-
-    const expectedYaw = worldYawBetween(beastPos, attackerPos);
-    expect(yawOf(ettinModel.matrices.at(-1)!)).toBeCloseTo(expectedYaw, 3);
-
-    manager.updateAnimations(0.5);
-    manager.commitVisibleStructureDiff(
-      {},
-      { visibleIds: [SITE, SITE + 1, SITE + 2], leaving: [SITE], entering: [guardedCamp] },
-    );
-    expect(yawOf(ettinModel.matrices.at(-1)!)).toBeCloseTo(expectedYaw, 3);
-    expect(yawOf(campModel.matrices.at(-1)!)).toBeCloseTo(0, 3);
-
-    manager.updateAnimations(1.5);
-    expect(yawOf(ettinModel.matrices.at(-1)!)).toBeCloseTo(0, 3);
 
     manager.commitVisibleStructureDiff(
       {},
-      { visibleIds: [SITE, SITE + 1, SITE + 2], leaving: [SITE], entering: [guardedCamp] },
+      { visibleIds: [SITE, SITE + 1], leaving: [], entering: [guardedCamp, guardedRuin] },
     );
-    expect(yawOf(ettinModel.matrices.at(-1)!)).toBeCloseTo(0, 3);
+    expect(riggedMount).toHaveBeenCalledWith(SITE, expect.objectContaining({ species: "ettin", rotationY: 0 }));
+    expect(riggedMount).toHaveBeenCalledWith(SITE + 1, expect.objectContaining({ species: "wyvern", rotationY: 0 }));
+
+    const attacker = new Vector3(-3, 0, 0);
+    manager.combatFighter(SITE, attacker, true);
+    expect(fighter).toHaveBeenCalledWith(SITE, attacker, true);
   });
 
   it("swaps an occupied camp and standing beast guard live to the freed camp flying its holder's Order banner in their Aspect to every viewer", async () => {

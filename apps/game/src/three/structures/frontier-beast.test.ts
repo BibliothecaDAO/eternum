@@ -4,7 +4,6 @@ import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconDefinition } from "@/ui/design-system/icon-meaning";
 import { describe, expect, it } from "vitest";
 import { basename } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   BEASTS,
   DEEP_BEASTS,
@@ -13,21 +12,11 @@ import {
   beastsOfFamily,
   RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
-import { createModelIO } from "../../../scripts/lib/model-io.mjs";
-import { getStructureModelPaths } from "../constants/scene-constants";
 import { MODE_MODEL_PATHS } from "../constants/mode-model-paths";
 import { Mesh, Vector3 } from "three";
 import { resolveProceduralModel } from "./procedural-model-resolver";
 import { resolveStructureRotationY } from "./structure-orientation";
-import {
-  FRONTIER_BEASTS,
-  RIGGED_FRONTIER_BEAST_SPECIES,
-  STATIC_FRONTIER_BEAST_SPECIES,
-  beastBand,
-  frontierBeast,
-  frontierBeastModelIndex,
-  frontierSiteComposition,
-} from "./frontier-beast";
+import { FRONTIER_BEASTS, beastBand, frontierBeast, frontierSiteComposition } from "./frontier-beast";
 import { readStandingFrontierBeast } from "@bibliothecadao/eternum";
 
 const DEPTH_BOUNDS = [
@@ -104,29 +93,6 @@ describe("Frontier guard identity", () => {
     );
   });
 
-  it("ships static beasts through the Tripo pipeline and rigged beasts with skeletons and clips", async () => {
-    const io = await createModelIO();
-    for (const species of STATIC_FRONTIER_BEAST_SPECIES) {
-      const entry = FRONTIER_BEASTS[species];
-      const root = (await io.read(fileURLToPath(new URL(`../../../public${entry.path}`, import.meta.url)))).getRoot();
-      const meshNode = root.listNodes().find((node) => node.getMesh());
-      expect(meshNode?.getExtras()?.assetKind, `${species} missing assetKind="beast"`).toBe("beast");
-    }
-    for (const species of RIGGED_FRONTIER_BEAST_SPECIES) {
-      const entry = FRONTIER_BEASTS[species];
-      const root = (await io.read(fileURLToPath(new URL(`../../../public${entry.path}`, import.meta.url)))).getRoot();
-      expect(root.listSkins().length, `${species} missing skin`).toBeGreaterThan(0);
-      expect(root.listAnimations().map((animation) => animation.getName())).toEqual(
-        expect.arrayContaining(["idle", "attack", "death"]),
-      );
-    }
-    const sources = readdirSync(new URL("../../../asset-sources/frontier-beasts", import.meta.url), {
-      recursive: true,
-      encoding: "utf8",
-    }).filter((file) => file.endsWith(".blend"));
-    expect(sources).toEqual([]);
-  });
-
   it("keeps one ruin beast a layer and refuses a layer the table has no beast for", () => {
     expect([0, 1, 2].map((depth) => frontierBeast(depth).name)).toEqual(["Wyvern", "Ammit", "Minotaur"]);
     expect(() => frontierBeast(3)).toThrow("No ruin beast on layer 3");
@@ -185,9 +151,6 @@ describe("Frontier guard identity", () => {
       expect(identity.name).toBe(
         category === StructureType.Camp ? "Golem" : category === StructureType.Rift ? "Kappa" : "Ammit",
       );
-      expect(getStructureModelPaths()[category][frontierBeastModelIndex(identity.beast)]).toBe(
-        FRONTIER_BEASTS[identity.beast].path,
-      );
       expect(readStandingFrontierBeast(facts(category, 1, 325, 0, true), 1, 9)).toBeUndefined();
     },
   );
@@ -236,9 +199,6 @@ describe("Frontier guard identity", () => {
             readStandingFrontierBeast(facts(StructureType.Beasts, depth, initial, remaining, cleared), 1, 9);
           const identity = read(initial)!;
           expect(identity).toEqual({ beast: species, name, scale });
-          expect(getStructureModelPaths()[StructureType.Beasts][frontierBeastModelIndex(identity.beast)]).toBe(
-            FRONTIER_BEASTS[species].path,
-          );
           expect(iconDefinition(beastMeaning(identity.beast)).art).toBe(`beast-${identity.beast}`);
           expect(read(1)).toEqual(identity);
           expect(read(0)).toEqual(identity);

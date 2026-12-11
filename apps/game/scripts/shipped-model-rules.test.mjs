@@ -5,14 +5,19 @@ import { fileURLToPath } from "node:url";
 
 import { expect, it } from "vitest";
 
-import { encodeGlb, glbWithBinary, parseGlb } from "./lib/model-io.mjs";
+import { Document } from "@gltf-transform/core";
+
+import { createModelIO, encodeGlb, glbWithBinary, parseGlb } from "./lib/model-io.mjs";
+import { nonEmpty } from "../src/testing/non-empty";
 
 import { MODEL_TYPE_TO_FILE } from "../src/three/constants/army-constants";
 import { isProceduralShipPath } from "../src/three/characters/ships/ship-kit";
 import {
   geometryCompressionOf,
   hasGeometryCompression,
+  lateClipStarts,
   oversizedTextures,
+  stillChannelNames,
   textureImages,
 } from "./shipped-model-rules.mjs";
 
@@ -105,8 +110,8 @@ it("names a texture over its model's size, and lets a creature keep 1,024 px", (
   expect(
     oversizedTextures("biome-creatures/moose.glb", glbWithKtx2Image({ skins: [{ joints: [] }] }, 1_024, 512)),
   ).toEqual([]);
-  expect(oversizedTextures("frontier/beast-hydra.glb", glbWithKtx2Image({}, 2_048, 2_048))).toEqual([
-    "frontier/beast-hydra.glb: KTX2 image 0 is 2048x2048, over 1024px",
+  expect(oversizedTextures("frontier/rigged/beast-hydra.glb", glbWithKtx2Image({}, 2_048, 2_048))).toEqual([
+    "frontier/rigged/beast-hydra.glb: KTX2 image 0 is 2048x2048, over 1024px",
   ]);
 });
 
@@ -138,4 +143,61 @@ it("gives meshopt to a skinned model, drawn as its whole scene, and Draco to a s
   expect(geometryCompressionOf({ skins: [{ joints: [0] }] })).toBe("meshopt");
   expect(geometryCompressionOf({ skins: [] })).toBe("draco");
   expect(geometryCompressionOf({})).toBe("draco");
+});
+
+it("ships every model's animation clips starting at their first frame, so no clip opens on a held pose", () => {
+  const late = shippedModels(MODELS_DIR).flatMap((path) =>
+    lateClipStarts(gltfOf(path)).map((clip) => `${relative(MODELS_DIR, path)}: ${clip}`),
+  );
+  expect(late).toEqual([]);
+});
+
+it("names a clip whose keys start past a twentieth of a second, and passes one that starts at zero", () => {
+  const clipFrom = (name, start) => ({ name, samplers: [{ input: start === 0 ? 0 : 1 }] });
+  const gltf = {
+    accessors: [{ min: [0] }, { min: [4.5] }],
+    animations: [clipFrom("idle", 0), clipFrom("attack", 4.5)],
+  };
+  expect(lateClipStarts(gltf)).toEqual(["clip attack starts at 4.50 s"]);
+  expect(
+    lateClipStarts({ accessors: [{ min: [0.04] }], animations: [{ name: "idle", samplers: [{ input: 0 }] }] }),
+  ).toEqual([]);
+});
+
+it("ships no meshopt model with an animation channel that only holds its bone's rest pose", async () => {
+  const io = await createModelIO();
+  const animated = shippedModels(MODELS_DIR).filter((path) => {
+    const gltf = gltfOf(path);
+    return (gltf.animations ?? []).length > 0 && (gltf.extensionsUsed ?? []).includes("EXT_meshopt_compression");
+  });
+  const still = await Promise.all(
+    nonEmpty(animated).map(async (path) =>
+      stillChannelNames(await io.read(path)).map((channel) => `${relative(MODELS_DIR, path)}: ${channel}`),
+    ),
+  );
+  expect(still.flat()).toEqual([]);
+});
+
+it("names a channel whose every key is its bone's rest pose, and passes one that moves", () => {
+  const document = new Document();
+  const buffer = document.createBuffer();
+  const times = document
+    .createAccessor()
+    .setType("SCALAR")
+    .setArray(new Float32Array([0, 1]))
+    .setBuffer(buffer);
+  const clip = document.createAnimation("idle");
+  const channelOf = (name, values) => {
+    const node = document.createNode(name).setTranslation([0, 1, 0]);
+    const output = document.createAccessor().setType("VEC3").setArray(new Float32Array(values)).setBuffer(buffer);
+    const sampler = document.createAnimationSampler().setInput(times).setOutput(output);
+    clip
+      .addSampler(sampler)
+      .addChannel(
+        document.createAnimationChannel().setTargetNode(node).setTargetPath("translation").setSampler(sampler),
+      );
+  };
+  channelOf("Spine", [0, 1, 0, 0, 1.00005, 0]);
+  channelOf("Hips", [0, 1, 0, 0, 1.2, 0]);
+  expect(stillChannelNames(document)).toEqual(["Spine.translation"]);
 });
