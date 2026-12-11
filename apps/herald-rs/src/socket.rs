@@ -1,12 +1,20 @@
 use std::sync::Arc;
 
-use axum::extract::FromRequestParts;
+use axum::body::Body;
 use axum::extract::Request;
-use axum::extract::ws::{CloseFrame, Message, WebSocket, WebSocketUpgrade};
+use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use futures_util::{SinkExt, StreamExt};
+use futures_util::{Sink, SinkExt, StreamExt};
+use hyper::upgrade::OnUpgrade;
+use hyper_util::rt::TokioIo;
 use serde_json::{Value, json};
 use tokio::sync::mpsc;
+use tokio_tungstenite::WebSocketStream;
+use tokio_tungstenite::tungstenite::handshake::derive_accept_key;
+use tokio_tungstenite::tungstenite::protocol::frame::coding::{Data, OpCode};
+use tokio_tungstenite::tungstenite::protocol::frame::{CloseFrame, Frame};
+use tokio_tungstenite::tungstenite::protocol::{Role, WebSocketConfig};
+use tokio_tungstenite::tungstenite::{Error, Message};
 
 use crate::live::Shared;
 use crate::stream::{Outgoing, SOCKET_FRAMES};
@@ -14,6 +22,7 @@ use crate::tables::TABLES;
 use crate::world::is_finalized;
 
 const READ_BUFFER: usize = 4 * 1024;
+const FRAME_BYTES: usize = 60 * 1024;
 
 pub struct StreamRequest {
     pub game: u32,
@@ -23,10 +32,43 @@ pub struct StreamRequest {
 
 pub async fn upgrade(shared: Arc<Shared>, stream: StreamRequest, request: Request) -> Response {
     let (mut parts, _) = request.into_parts();
-    match WebSocketUpgrade::from_request_parts(&mut parts, &()).await {
-        Ok(upgrade) => upgrade.read_buffer_size(READ_BUFFER).on_upgrade(move |socket| serve(shared, stream, socket)),
-        Err(rejection) => rejection.into_response(),
+    let (Some(accept), Some(upgrading)) = (accept_key(&parts.headers), parts.extensions.remove::<OnUpgrade>()) else {
+        return (StatusCode::BAD_REQUEST, "Expected a WebSocket upgrade").into_response();
+    };
+    tokio::spawn(async move {
+        let Ok(upgraded) = upgrading.await else { return };
+        let config = WebSocketConfig::default().read_buffer_size(READ_BUFFER);
+        let socket = WebSocketStream::from_raw_socket(TokioIo::new(upgraded), Role::Server, Some(config)).await;
+        serve(shared, stream, socket).await;
+    });
+    Response::builder()
+        .status(StatusCode::SWITCHING_PROTOCOLS)
+        .header(header::CONNECTION, "upgrade")
+        .header(header::UPGRADE, "websocket")
+        .header(header::SEC_WEBSOCKET_ACCEPT, accept)
+        .body(Body::empty())
+        .expect("response")
+}
+
+fn accept_key(headers: &HeaderMap) -> Option<String> {
+    let text = |name: header::HeaderName| headers.get(name).and_then(|value| value.to_str().ok());
+    let upgrades = text(header::UPGRADE)?.eq_ignore_ascii_case("websocket");
+    let connects = text(header::CONNECTION)?.split(',').any(|token| token.trim().eq_ignore_ascii_case("upgrade"));
+    let versioned = text(header::SEC_WEBSOCKET_VERSION)? == "13";
+    let key = headers.get(header::SEC_WEBSOCKET_KEY)?;
+    (upgrades && connects && versioned).then(|| derive_accept_key(key.as_bytes()))
+}
+
+async fn send_text<S: Sink<Message, Error = Error> + Unpin>(sink: &mut S, text: &str) -> Result<(), Error> {
+    if text.len() <= FRAME_BYTES {
+        return sink.send(Message::text(text)).await;
     }
+    let last = text.len().div_ceil(FRAME_BYTES) - 1;
+    for (index, piece) in text.as_bytes().chunks(FRAME_BYTES).enumerate() {
+        let opcode = OpCode::Data(if index == 0 { Data::Text } else { Data::Continue });
+        sink.send(Message::Frame(Frame::message(piece.to_vec(), opcode, index == last))).await?;
+    }
+    Ok(())
 }
 
 fn refuse(stream: &StreamRequest, step: &str, error: &str) {
@@ -36,7 +78,7 @@ fn refuse(stream: &StreamRequest, step: &str, error: &str) {
     );
 }
 
-async fn serve(shared: Arc<Shared>, stream: StreamRequest, socket: WebSocket) {
+async fn serve(shared: Arc<Shared>, stream: StreamRequest, socket: WebSocketStream<TokioIo<hyper::upgrade::Upgraded>>) {
     let (sender, mut outgoing) = mpsc::channel(SOCKET_FRAMES);
     let (mut sink, mut incoming) = socket.split();
     let session = match shared.attach(stream.game, stream.actor.clone(), stream.visit.clone(), sender).await {
@@ -51,7 +93,7 @@ async fn serve(shared: Arc<Shared>, stream: StreamRequest, socket: WebSocket) {
         tokio::select! {
             message = outgoing.recv() => match message {
                 Some(Outgoing::Text(text)) => {
-                    if sink.send(Message::Text(String::from(&*text).into())).await.is_err() {
+                    if send_text(&mut sink, &text).await.is_err() {
                         break;
                     }
                 }
@@ -69,7 +111,7 @@ async fn serve(shared: Arc<Shared>, stream: StreamRequest, socket: WebSocket) {
                         break;
                     }
                 }
-                Some(Ok(Message::Binary(_) | Message::Ping(_) | Message::Pong(_))) => {}
+                Some(Ok(Message::Binary(_) | Message::Ping(_) | Message::Pong(_) | Message::Frame(_))) => {}
                 Some(Ok(Message::Close(_)) | Err(_)) | None => break,
             },
         }
@@ -83,7 +125,7 @@ fn refusal(error: &str) -> Message {
 
 fn close(code: u16, reason: &str) -> Message {
     let reason: String = reason.chars().take(120).collect();
-    Message::Close(Some(CloseFrame { code, reason: reason.into() }))
+    Message::Close(Some(CloseFrame { code: code.into(), reason: reason.into() }))
 }
 
 fn scope_address(value: Option<&Value>) -> Result<Option<String>, String> {
