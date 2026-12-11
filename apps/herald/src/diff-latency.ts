@@ -67,7 +67,9 @@ function digest(kind: DiffKind, window: LatencyWindow, windowMs: number) {
     kind,
     windowMs: Math.round(windowMs),
     // Present only when a skipped event needs attention, so a healthy digest reads as before.
-    ...(window.invariantViolations > 0 ? { invariantViolations: window.invariantViolations } : {}),
+    ...(window.invariantViolations > 0
+      ? ({ invariantViolations: window.invariantViolations } satisfies Partial<DigestLine>)
+      : {}),
   } satisfies Partial<DigestLine>;
   if (window.count === 0) return base;
   const sorted = [...window.samples].sort((left, right) => left - right);
