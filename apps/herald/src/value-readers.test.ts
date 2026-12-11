@@ -97,15 +97,37 @@ function finishedRace() {
   ];
 }
 
-async function heraldServingSeasonOne(timestamp: number, settled = false) {
+const today = { structures: 42_355, aspectHomes: 1_036, racers: 101 };
+
+function finishedRaceAt(scale: number) {
+  const homes = Array.from({ length: scale * today.aspectHomes - 1 }, (_, index) => racer.home + 1 + index);
+  const plain = rowEvent("Structure", ["1", "0"], { ...structureValue, owner: 0x99n });
+  const plainStructures = Array.from({ length: scale * today.structures - homes.length - 1 }, (_, index) => ({
+    ...plain,
+    data: [plain.data[0]!, "1", String(1_000_000 + index), ...plain.data.slice(3)],
+  }));
+  return [
+    ...finishedRace(),
+    ...homes.flatMap((home, index) => [
+      rowEvent("HomeAspect", ["1", String(home)], { aspect: aspects[index % aspects.length]!.id }),
+      rowEvent("Structure", ["1", String(home)], { ...structureValue, owner: BigInt(home) }),
+      ...(index < scale * today.racers
+        ? [rowEvent("RaceMember", ["1", String(home)], { glory: racer.glory, contribution: 0n })]
+        : []),
+    ]),
+    ...plainStructures,
+  ];
+}
+
+async function heraldServingSeasonOne(timestamp: number, settled = false, race = finishedRace()) {
   const decoder = new NativeDecoder({
     ...manifest,
     native: { ...manifest.native, releaseId: release, releases: releaseLine(schema.identity, [release]) },
   });
   const fold = new WorldFold(decoder.registry);
   const native = new NativeIngestion(decoder);
-  native.applyReceipt(fold, receipt([...seasonOneLaunch(settled), ...(settled ? finishedRace() : [])]), 9, 0);
-  fold.evictFinalizedGames();
+  native.applyReceipt(fold, receipt([...seasonOneLaunch(settled), ...(settled ? race : [])]), 9, 0);
+  fold.evictFinalizedGames(fold.finalizedGameIds());
   const head = { block_number: 10, timestamp, transactions: [] };
   const live = new LiveWorld({
     native,
@@ -134,9 +156,9 @@ async function heraldServingSeasonOne(timestamp: number, settled = false) {
       modelRows: (model) => live.modelRows(model),
       structurePosition: (game, entity) => live.structurePosition(game, entity),
       keyedRow: (model, keys) => live.keyedRow(model, keys),
-      gameRowCount: (model, game) => live.gameRowCount(model, game),
+      gameRowCount: (model, game, aspectMembers) => live.gameRowCount(model, game, aspectMembers),
       directoryRevision: () => live.directoryRevision(),
-      snapshot: (gameId, _confirmedBlock, models, actor, owner) => live.snapshot(gameId, models, actor, owner),
+      snapshot: (gameId, _confirmedBlock, models, actor, narrowing) => live.snapshot(gameId, models, actor, narrowing),
     },
     undecodableEventCount: () => 0,
     nodeHealth: () => null,
@@ -201,3 +223,24 @@ it("pays the race of a settled Season game from the rows Herald keeps once it ev
     },
   });
 });
+
+it("pays a race on a world three times today's size, reading only the homes that belong to an Aspect", async () => {
+  shardNode.time = season.end;
+  const herald = await heraldServingSeasonOne(season.end, true, finishedRaceAt(3));
+  vi.stubGlobal("fetch", herald);
+  await expect(herald(`${heraldUrl}/games/1/snapshot?models=Structure`)).resolves.toHaveProperty("status", 413);
+  const raceRead = await herald(`${heraldUrl}/games/1/snapshot?models=Structure,RaceMember&aspect_members`);
+  const served = (await raceRead.json()) as { models: { model: string; rows: unknown[] }[] };
+  expect(Object.fromEntries(served.models.map(({ model, rows }) => [model, rows.length]))).toEqual({
+    RaceMember: 3 * today.racers + 1,
+    Structure: 3 * today.aspectHomes,
+  });
+
+  expect(await runTickJobs()).toEqual([]);
+  expect(ledgerSettlesRace).toHaveBeenCalledOnce();
+  const { rewards } = ledgerSettlesRace.mock.calls[0]![0].race as { rewards: { home: bigint; owner: string }[] };
+  expect(rewards.length).toBeGreaterThan(today.racers / aspects.length);
+  expect(rewards).toContainEqual(expect.objectContaining({ home: BigInt(racer.home), owner: "0x77" }));
+  for (const { home, owner } of rewards.filter(({ home }) => home !== BigInt(racer.home)))
+    expect(owner).toBe(`0x${home.toString(16)}`);
+}, 60_000);

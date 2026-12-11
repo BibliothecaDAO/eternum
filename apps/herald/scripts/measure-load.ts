@@ -267,9 +267,10 @@ function reviews() {
   const frozen = new Set<string>();
   return {
     appendEvents: async () => {},
-    freezeReviewSnapshot: async (gameId: string, snapshot: () => unknown) => {
+    isReviewFrozen: (gameId: string) => frozen.has(gameId),
+    freezeReviewSnapshot: async (gameId: string, snapshot: () => Promise<unknown>) => {
       if (frozen.has(gameId)) return;
-      snapshot();
+      await snapshot();
       frozen.add(gameId);
     },
   } as never;

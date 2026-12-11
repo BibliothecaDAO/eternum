@@ -440,12 +440,13 @@ fn snapshot(shared: &Shared, game: &str, query: &HashMap<String, String>) -> Res
         .filter(|actor| !actor.is_empty())
         .map(String::as_str);
     let owner = query.get("owner").map(String::as_str);
+    let aspect_members = query.contains_key("aspect_members");
     let Some(game) = game_number(game) else {
         return error(400, "invalid_game");
     };
     let head = shared.head();
     let world = &head.world;
-    match world.snapshot(&shared.registry, game, &models, actor, owner) {
+    match world.snapshot(&shared.registry, game, &models, actor, owner, aspect_members) {
         Ok(text) => body(200, text, None),
         Err(refused) => refusal(refused),
     }

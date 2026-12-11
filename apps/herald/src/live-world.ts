@@ -7,7 +7,7 @@ import { normalizeFelt, type ModelRegistry } from "./model-registry";
 import type { CheckpointStore } from "./checkpoint-store";
 import { DiffLatencyMonitor } from "./diff-latency";
 import { ConfirmedHeadPhases } from "./head-phases";
-import { loopWork } from "./loop-stall";
+import { loopWork, nextTurn } from "./loop-stall";
 import { GameStreamHub, type GameStreamSession, type SnapshotOverlayDiff, type StreamSocket } from "./game-stream";
 import { MadaraRpc } from "./madara-rpc";
 import { collapseChanges, OverlayLedger } from "./overlay-ledger";
@@ -17,6 +17,7 @@ import type {
   FoldDelete,
   FoldSet,
   GameSnapshot,
+  SnapshotNarrowing,
   RpcHead,
   RpcReceipt,
   RpcSubscribedTransaction,
@@ -56,6 +57,7 @@ interface OverlayTransaction {
 }
 
 const MAX_PENDING_TRANSACTION_ENTRIES = 2_048;
+const REVIEW_FREEZE_RETRY_MS = 60_000;
 const MAX_RECEIPTS_PER_TRANSACTION = 4;
 
 const setBoundedTransactionEntry = <Value>(map: Map<string, Value>, key: string, value: Value): void => {
@@ -95,6 +97,10 @@ export class LiveWorld {
   private checkpointInFlight = false;
 
   private checkpointWrite = Promise.resolve();
+
+  private reviewFreezeInFlight = false;
+
+  private reviewFreezeRetryAt = 0;
 
   /** Receipts the overlay holds, with the decode that confirmation reuses; cleared at each confirmed head. */
   private readonly overlayReceipts = new Map<string, PreconfirmedDecode>();
@@ -159,15 +165,21 @@ export class LiveWorld {
    * server-side readers (payout relay, co-signer, monitor, day-open mail) count from. With an owner, models that carry
    * an owner narrow to that account's rows.
    */
-  public snapshot(gameId: string, models?: readonly string[], actor?: string, owner?: string): GameSnapshot {
+  public snapshot(
+    gameId: string,
+    models?: readonly string[],
+    actor?: string,
+    { owner, aspectMembers }: SnapshotNarrowing = {},
+  ): GameSnapshot {
     const scope =
       actor === undefined ? {} : this.confirmedFold.subscriptionScope(gameId, actor, this.lastClockTimestamp);
     const snapshot = this.confirmedFold.subscriptionSnapshot(gameId, this.confirmedBlockValue, scope, models);
-    return owner === undefined ? snapshot : this.confirmedFold.ownedBy(gameId, snapshot, owner);
+    const owned = owner === undefined ? snapshot : this.confirmedFold.ownedBy(gameId, snapshot, owner);
+    return aspectMembers ? this.confirmedFold.aspectMembersOnly(gameId, owned) : owned;
   }
 
-  public gameRowCount(model: string, gameId: string): number {
-    return this.confirmedFold.gameRowCount(model, gameId);
+  public gameRowCount(model: string, gameId: string, aspectMembers = false): number {
+    return this.confirmedFold.gameRowCount(model, gameId, aspectMembers);
   }
 
   public structurePosition(gameId: string, entityId: string) {
@@ -186,19 +198,40 @@ export class LiveWorld {
     return this.confirmedFold.modelRows(model);
   }
 
-  /** Freezes each finalized game's review snapshot, then evicts the rows only that snapshot still needs. */
-  public async archiveFinalizedGames(): Promise<void> {
-    if (!this.input.historyStore) return;
-    await Promise.all(
-      this.confirmedFold
-        .finalizedGameIds()
-        .map((gameId) =>
-          this.input.historyStore!.freezeReviewSnapshot(gameId, () =>
-            this.confirmedFold.reviewSnapshot(gameId, this.confirmedBlockValue),
-          ),
-        ),
-    );
-    this.confirmedFold.evictFinalizedGames();
+  public archiveFinalizedGames(): void {
+    const store = this.input.historyStore;
+    if (!store) return;
+    const finalized = this.confirmedFold.finalizedGameIds();
+    this.confirmedFold.evictFinalizedGames(finalized.filter((gameId) => store.isReviewFrozen(gameId)));
+    const unfrozen = finalized.filter((gameId) => !store.isReviewFrozen(gameId));
+    if (unfrozen.length > 0) this.freezeReviewsOffLoop(store, unfrozen);
+  }
+
+  private freezeReviewsOffLoop(store: HistoryStore, gameIds: readonly string[]): void {
+    if (this.reviewFreezeInFlight || Date.now() < this.reviewFreezeRetryAt) return;
+    this.reviewFreezeInFlight = true;
+    void this.freezeReviews(store, gameIds).finally(() => {
+      this.reviewFreezeInFlight = false;
+    });
+  }
+
+  private async freezeReviews(store: HistoryStore, gameIds: readonly string[]): Promise<void> {
+    for (const gameId of gameIds) {
+      try {
+        await store.freezeReviewSnapshot(gameId, () =>
+          this.confirmedFold.reviewSnapshot(gameId, this.confirmedBlockValue, nextTurn),
+        );
+      } catch (error) {
+        this.reviewFreezeRetryAt = Date.now() + REVIEW_FREEZE_RETRY_MS;
+        console.error(
+          JSON.stringify({
+            event: "herald_review_freeze_failed",
+            gameId,
+            error: error instanceof Error ? error.message : String(error),
+          }),
+        );
+      }
+    }
   }
 
   /** Whether the shard holds this game, confirmed or pre-confirmed: a stream is only ever opened for one it does. */
@@ -368,7 +401,7 @@ export class LiveWorld {
       const confirmed = await phases.time("fold", async () => {
         const folded = await this.applyConfirmedThrough(head.block_number);
         this.confirmedHeadTimestamp = folded.timestamp ?? head.timestamp;
-        await this.archiveFinalizedGames();
+        this.archiveFinalizedGames();
         return folded;
       });
       await phases.time("publish", () => {

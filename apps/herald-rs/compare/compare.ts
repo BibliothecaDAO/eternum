@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { readRecording, startFakeMadara, type RecordedBlock } from "./fake-madara";
 import { releaseRulesChain } from "./release-rules";
-import { FRONTIER_PATHS, frontierChain, streamClose } from "./frontier";
+import { FRONTIER_PATHS, FRONTIER_PLAYER_REVIEW, FRONTIER_REVIEW_PATHS, frontierChain, streamClose } from "./frontier";
 import { checkpointDifferences, compareQueries, TRUSTED_PROXY } from "./query";
 import { HERALD_GAME_FINALIZED_CLOSE } from "../../../packages/core/src/sync/herald-http-types";
 import { felt, readPreconfirmed, type PreconfirmedRecording } from "./preconfirmed";
@@ -275,6 +275,18 @@ async function untilConfirmed(
     await Bun.sleep(50);
   }
   throw new Error(`Heralds did not confirm head ${head} in ${WAIT_MS} ms`);
+}
+
+async function untilReviewsFrozen(bases: Record<Herald, string>): Promise<string[]> {
+  const started = performance.now();
+  const status = async (base: string) => (await fetch(`${base}${FRONTIER_PLAYER_REVIEW}`)).status;
+  let answers = { ts: 0, rs: 0 };
+  while (performance.now() - started < WAIT_MS) {
+    answers = { ts: await status(bases.ts), rs: await status(bases.rs) };
+    if (answers.ts === 200 && answers.rs === 200) return [];
+    await Bun.sleep(50);
+  }
+  return [`the finished game's review was not served to a player: ts ${answers.ts} rs ${answers.rs}`];
 }
 
 async function untilStreamed(
@@ -804,13 +816,15 @@ async function frontierHeads(
       await untilConfirmed(running, bases, head);
       routes.push(await compareRoutes(head, [...FRONTIER_PATHS], bases));
     }
+    const frozen = await untilReviewsFrozen(bases);
+    routes.push(await compareRoutes(chain.last, [...FRONTIER_REVIEW_PATHS], bases));
     const closes = { ts: await streamClose(bases.ts), rs: await streamClose(bases.rs) };
     await Promise.all([running.ts.stop("SIGTERM"), running.rs.stop("SIGTERM")]);
     const saved = { ts: await savedCheckpoint(urls.ts), rs: await savedCheckpoint(urls.rs) };
     const parse = (payload: Buffer) => JSON.parse(gunzipSync(payload).toString("utf8")) as Checkpoint;
     const shutdown = compareCheckpoints(parse(saved.ts!.payload), parse(saved.rs!.payload));
     const history = await compareHistoryTables(urls);
-    const differences = [...shutdown.differences, ...history.differences];
+    const differences = [...shutdown.differences, ...history.differences, ...frozen];
     if (closes.ts !== closes.rs || !closes.ts.startsWith(`${HERALD_GAME_FINALIZED_CLOSE} `))
       differences.push(`finalized stream close: ts ${closes.ts} | rs ${closes.rs}`);
     if (history.rows.herald_frontier_day_ranks === 0 || history.rows.herald_game_review_snapshots === 0)
@@ -833,7 +847,7 @@ async function frontierRestart(
   };
   try {
     await untilConfirmed(running, bases, last);
-    return await compareRoutes(last, [...FRONTIER_PATHS], bases);
+    return await compareRoutes(last, [...FRONTIER_PATHS, ...FRONTIER_REVIEW_PATHS], bases);
   } finally {
     await Promise.all([running.ts.stop("SIGKILL"), running.rs.stop("SIGKILL")]);
   }

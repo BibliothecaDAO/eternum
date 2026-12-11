@@ -22,7 +22,12 @@ const HISTORY_TABLES = [
   {
     table: "herald_game_review_snapshots",
     key: "game_id::text",
-    columns: "chain, world_address, game_id, confirmed_block, snapshot, finalized",
+    columns: "chain, world_address, game_id, confirmed_block, finalized, models",
+  },
+  {
+    table: "herald_game_review_rows",
+    key: "game_id || ':' || model_index || ':' || row_index",
+    columns: "chain, world_address, game_id, model_index, row_index, model, fact, scope_keys, input_keys",
   },
 ];
 

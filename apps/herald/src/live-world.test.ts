@@ -221,6 +221,51 @@ describe("native live publication", () => {
     expect(messages.some((message) => message.type === "head")).toBe(true);
   });
 
+  it("keeps serving when a finished game's review fails to store, retries it later, and evicts the game once stored", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const frozen = new Set<string>();
+    const freezeReviewSnapshot = vi.fn(async (gameId: string, review: () => Promise<unknown>) => {
+      await review();
+      if (freezeReviewSnapshot.mock.calls.length === 1) throw new Error("total size of jsonb array elements exceeds");
+      frozen.add(gameId);
+    });
+    const history = {
+      appendEvents: async () => {},
+      freezeReviewSnapshot,
+      isReviewFrozen: (id: string) => frozen.has(id),
+    };
+    const { live, confirmed, tile, fold, decoder } = fixture(history as unknown as HistoryStore);
+    const rules = decoder.decodeRowSet("SliceRules", ["1"], rulesEvent().data.slice(3));
+    if (rules.kind !== "set") throw new Error("Expected rules row");
+    fold.apply(rules);
+    const head = async (block: number) => {
+      confirmed.block_number = block;
+      await live.acceptSubscribedHead({ block_number: block, timestamp: 100 + block });
+    };
+    confirmed.transactions.push({
+      receipt: receipt([gameRegistryEvent({ settled: true }), tile("1")]),
+      transaction: { type: "INVOKE" },
+    });
+
+    await head(10);
+    await vi.waitFor(() => expect(errors).toHaveBeenCalledWith(expect.stringContaining("herald_review_freeze_failed")));
+    confirmed.transactions.length = 0;
+    await head(11);
+    expect(live.confirmedBlock).toBe(11);
+    expect(freezeReviewSnapshot).toHaveBeenCalledOnce();
+    expect(live.snapshot("1", ["TileOpt"]).models[0]!.rows).toHaveLength(1);
+
+    vi.setSystemTime(Date.now() + 60_000);
+    await head(12);
+    await vi.waitFor(() => expect(frozen).toContain("1"));
+    await head(13);
+    expect(() => live.snapshot("1", ["TileOpt"])).toThrow("Game 1 is finalized");
+    expect(live.snapshot("1", ["GameRegistry"]).models[0]!.rows).toHaveLength(1);
+    vi.useRealTimers();
+    errors.mockRestore();
+  });
+
   it("advances history and closing-rank completeness even when the confirmed block has no story events", async () => {
     const appendEvents = vi.fn(async () => {});
     const { live } = fixture({ appendEvents, freezeReviewSnapshot: vi.fn() } as unknown as HistoryStore);

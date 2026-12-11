@@ -91,22 +91,11 @@ describe("a history page's completeness marker", () => {
     };
     pool.query = vi.fn(async (sql: string) => {
       if (sql.includes("FROM herald_history_progress")) return { rows: [{ complete_through_block: "41" }] };
-      if (sql.includes("FROM herald_game_review_snapshots")) {
+      if (sql.includes("FROM herald_game_review_snapshots"))
+        return { rows: [{ game_id: "1", confirmed_block: "41", models: ["ExplorerTroops"] }] };
+      if (sql.includes("FROM herald_game_review_rows")) {
         return {
-          rows: [
-            {
-              snapshot: {
-                game_id: "1",
-                confirmed_block: 41,
-                models: [
-                  {
-                    model: "ExplorerTroops",
-                    rows: [{ key: "0x7", value: { troops: { category: archivedCategory } } }],
-                  },
-                ],
-              },
-            },
-          ],
+          rows: [{ model: "ExplorerTroops", fact: { key: "0x7", value: { troops: { category: archivedCategory } } } }],
         };
       }
       if (sql.includes("FROM herald_history_events")) return { rows: [storedStory, storedBattle] };

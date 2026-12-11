@@ -418,7 +418,8 @@ Standard Starknet JSON-RPC endpoint for block numbers, block timestamps, and tra
 Herald also exposes `GET /games/:id/stats` (game KPIs, tiles explored, battles and daily transaction counts),
 `GET /games/updates` (a Server-Sent Events stream that emits `data: changed` when the game directory changes),
 `GET /games/:id/days/:day/ranks` (closed Frontier day ranks, `404` until a day closes), and
-`GET /games/:id/review/snapshot` (frozen snapshot after a game ends, `404` while live).
+`GET /games/:id/review/snapshot` (after a game ends, its frozen rows within the scope of `?actor=` and `&visit=`, as the
+live stream held them, a spectator's without them; `404` while live).
 
 ## Rate etiquette
 

@@ -168,6 +168,9 @@ export function routePaths(facts: RouteFacts, full: boolean): string[] {
     paths.push(...historyPaths(base, players, facts.sites.get(game) ?? [], facts.aspects));
     for (const player of full ? players : players.slice(0, ACTOR_SAMPLE))
       paths.push(`${base}/snapshot?actor=${player}`);
+    paths.push(
+      `${base}/snapshot?models=RaceResult,AspectHyperstructure,HomeAspect,RaceMember,Structure&aspect_members`,
+    );
     for (const player of players.slice(0, 5)) {
       paths.push(`${base}/snapshot?actor=${player}&models=Structure,ExplorerTroops`);
       paths.push(`${base}/snapshot?models=Structure,ExplorerTroops&owner=${player}`);

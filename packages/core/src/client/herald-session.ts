@@ -134,7 +134,7 @@ export function createHeraldGameSyncSession(
     snapshotModels: input.entityModels,
     store: input.store,
     transport: new HeraldGameSyncTransport({
-      finalState: () => fetchHeraldGameReviewSnapshot({ url: input.baseUrl }, input.gameId),
+      finalState: (selection) => fetchHeraldGameReviewSnapshot({ url: input.baseUrl }, input.gameId, selection),
       modelDefinition: input.modelDefinition,
       onConnection: observer.onConnection,
       gameId: input.gameId,

@@ -8,6 +8,7 @@ import {
   HeraldGameSyncTransport,
   type HeraldGameSyncTransportOptions,
   type HeraldSocket,
+  type ScopeSelection,
 } from "./herald-game-sync-transport";
 import { HERALD_GAME_FINALIZED_CLOSE, HeraldHttpError, type HeraldGameSnapshot } from "./herald-http-types";
 import type {
@@ -290,7 +291,7 @@ describe("HeraldGameSyncTransport", () => {
 
     /** A spectator's start on the final state, its gate open. */
     const startedOnFinalState = async () => {
-      const finalState = vi.fn(async () => REVIEW);
+      const finalState = vi.fn(async (_selection: ScopeSelection) => REVIEW);
       const harness = streamHarness({ finalState });
       const gates: GameSyncSnapshotState[] = [];
       harness.handlers.onSnapshotState = (state) => void gates.push(state);
@@ -302,36 +303,54 @@ describe("HeraldGameSyncTransport", () => {
     };
 
     it.each([
-      { label: "an account connecting", actor: "0x123", visit: undefined, after: { actor: "0x123" } },
+      {
+        label: "an account connecting",
+        actor: "0x123",
+        visit: undefined,
+        after: { actor: "0x123" },
+        read: { actor: "0x123", visit: null },
+      },
       {
         label: "a realm visited (Frontier watches the leader)",
         actor: undefined,
         visit: "0x222",
         after: { actor: null, visit: "0x222" },
+        read: { actor: null, visit: "0x222" },
       },
-    ])("keeps the finished game whole through $label: no stream, no second read", async ({ actor, visit, after }) => {
+    ])("reads the finished game again in $label's own scope, with no stream", async ({ actor, visit, after, read }) => {
       const { finalState, gates, harness } = await startedOnFinalState();
+      const spectator = { actor: null, visit: null };
       harness.transport.selectActor(actor, visit);
-      await Promise.resolve();
-      expect(gates.at(-1)).toEqual({ gameId: 1, complete: true, timestamp: 1_792_400_000, ...after });
-      // And back: the account leaves, the visit ends.
+      expect(gates.at(-1)?.complete).toBe(false);
+      await vi.waitFor(() =>
+        expect(gates.at(-1)).toEqual({ gameId: 1, complete: true, timestamp: 1_792_400_000, ...after }),
+      );
       harness.transport.selectActor(undefined);
-      await Promise.resolve();
-      expect(gates.at(-1)).toEqual({ gameId: 1, complete: true, actor: null, timestamp: 1_792_400_000 });
-      expect(finalState).toHaveBeenCalledTimes(1);
+      await vi.waitFor(() =>
+        expect(gates.at(-1)).toEqual({ gameId: 1, complete: true, actor: null, timestamp: 1_792_400_000 }),
+      );
+      expect(finalState.mock.calls.map(([selection]) => selection)).toEqual([spectator, read, spectator]);
       expect(harness.sockets).toHaveLength(1);
       expect(harness.sockets[0].sent.filter((message) => message.type === "select_actor")).toEqual([]);
     });
 
-    it("opens the final state on the selection made while it was read", async () => {
-      let answer!: (snapshot: HeraldGameSnapshot) => void;
-      const harness = streamHarness({ finalState: () => new Promise((resolve) => (answer = resolve)) });
+    it("opens the final state on the selection made while it was read, read for that selection", async () => {
+      const reads: { selection: ScopeSelection; answer: (snapshot: HeraldGameSnapshot) => void }[] = [];
+      const harness = streamHarness({
+        finalState: (selection) => new Promise((answer) => reads.push({ selection, answer })),
+      });
       const gates: GameSyncSnapshotState[] = [];
       harness.handlers.onSnapshotState = (state) => void gates.push(state);
       const subscribed = harness.transport.subscribe(harness.handlers);
       closeAsFinalized(harness.sockets.at(-1)!);
       harness.transport.selectActor("0x123");
-      answer(REVIEW);
+      reads[0]!.answer(REVIEW);
+      await vi.waitFor(() => expect(reads).toHaveLength(2));
+      reads[1]!.answer(REVIEW);
+      expect(reads.map(({ selection }) => selection)).toEqual([
+        { actor: null, visit: null },
+        { actor: "0x123", visit: null },
+      ]);
       await subscribed;
       await vi.waitFor(() => expect(gates.at(-1)?.complete).toBe(true));
       expect(gates.at(-1)).toEqual({ gameId: 1, complete: true, actor: "0x123", timestamp: 1_792_400_000 });
@@ -361,10 +380,8 @@ describe("HeraldGameSyncTransport", () => {
       closeAsFinalized(socket);
       await vi.waitFor(() => expect(gates.at(-1)?.complete).toBe(true));
       expect(gates.at(-1)).toEqual({ gameId: 1, complete: true, actor: "0x123", timestamp: 350 });
-      // The player leaves the account: the finished game stays whole.
       harness.transport.selectActor(undefined);
-      await Promise.resolve();
-      expect(gates.at(-1)).toEqual({ gameId: 1, complete: true, actor: null, timestamp: 350 });
+      await vi.waitFor(() => expect(gates.at(-1)).toEqual({ gameId: 1, complete: true, actor: null, timestamp: 350 }));
     });
 
     it("never fails a replacement subscription with an earlier start's final-state failure", async () => {

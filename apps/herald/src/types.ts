@@ -147,6 +147,11 @@ export interface SnapshotModel {
   rows: FoldRow[];
 }
 
+export interface SnapshotNarrowing {
+  owner?: string;
+  aspectMembers?: boolean;
+}
+
 export interface GameSnapshot {
   game_id: string;
   confirmed_block: number;

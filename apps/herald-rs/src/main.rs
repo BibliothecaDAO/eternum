@@ -22,6 +22,7 @@ mod outcome;
 mod overlay;
 mod preconfirmed;
 mod quests;
+mod review_freeze;
 mod roster;
 mod rpc;
 mod rules;
@@ -211,7 +212,7 @@ async fn load_world(
             "invariant_violations": fold.invariant_violations,
         })
     );
-    history.archive_finalized(registry, &mut fold, confirmed.unwrap_or(0)).await?;
+    review_freeze::evict_frozen(&history, registry, &mut fold)?;
     Ok(Loaded {
         fold,
         confirmed_block: confirmed.unwrap_or(0),

@@ -13,6 +13,7 @@ use tokio_tungstenite::tungstenite::Message;
 use crate::checkpoint::CheckpointStore;
 use crate::frontier::{DayClosing, opening_timestamp};
 use crate::history::History;
+use crate::review_freeze;
 use crate::query::Queries;
 use crate::directory::{DirectoryCache, DirectoryInput};
 use crate::felt::Felt;
@@ -466,10 +467,7 @@ impl Follower {
             while let Err(error) = phases.wait(Phase::Fold, history.record_window(&self.shared.registry, &window, &closing)).await {
                 self.shared.recover_store(error, &mut retried).await?;
             }
-            let mut retried = false;
-            while let Err(error) = phases.wait(Phase::Fold, history.archive_finalized(&self.shared.registry, &mut fold, window.through_block)).await {
-                self.shared.recover_store(error, &mut retried).await?;
-            }
+            phases.time(Phase::Fold, || review_freeze::archive_finalized(&self.shared, &mut fold, window.through_block))?;
             phases.time(Phase::Publish, || self.commit_window(&window, (fold, changes), outcomes, head.timestamp))?;
         }
         if self.world.lock().halted.is_some() {

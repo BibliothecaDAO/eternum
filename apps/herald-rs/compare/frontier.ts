@@ -172,10 +172,20 @@ export async function frontierChain() {
   };
 }
 
+const FRONTIER_REVIEW = `/games/${GAME}/review/snapshot`;
+
+export const FRONTIER_PLAYER_REVIEW = `${FRONTIER_REVIEW}?actor=0x3`;
+
+export const FRONTIER_REVIEW_PATHS = [
+  FRONTIER_REVIEW,
+  FRONTIER_PLAYER_REVIEW,
+  `${FRONTIER_REVIEW}?actor=0x1&visit=0x3`,
+  `${FRONTIER_REVIEW}?actor=nope`,
+];
+
 export const FRONTIER_PATHS = [
   `/games/${GAME}/leaderboard`,
   ...[0, 1, 2, 3, 4, 5].map((day) => `/games/${GAME}/days/${day}/ranks`),
-  `/games/${GAME}/review/snapshot`,
   `/games/${GAME}/snapshot?models=GameRegistry,Structure,FrontierPrize`,
   `/games/${GAME}/snapshot?actor=0x1`,
   `/games/${GAME}/history?model=StoryEvent`,

@@ -46,12 +46,17 @@ describe("createHeraldGameSyncSession", () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify(review), { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     const session = createSession();
-    const finalState = (session.transport as unknown as { options: { finalState: () => Promise<unknown> } }).options
-      .finalState;
-    await expect(finalState()).resolves.toEqual(review);
-    expect(String((fetchMock.mock.calls[0] as unknown[])[0])).toBe(
+    const finalState = (
+      session.transport as unknown as {
+        options: { finalState: (selection: { actor: string | null; visit: string | null }) => Promise<unknown> };
+      }
+    ).options.finalState;
+    await expect(finalState({ actor: null, visit: null })).resolves.toEqual(review);
+    await finalState({ actor: "0x111", visit: "0x222" });
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toEqual([
       "https://herald.realms.test/games/54/review/snapshot",
-    );
+      "https://herald.realms.test/games/54/review/snapshot?actor=0x111&visit=0x222",
+    ]);
     vi.unstubAllGlobals();
   });
 

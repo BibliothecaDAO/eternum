@@ -29,10 +29,14 @@ describe("Herald HTTP client", () => {
     mockFetch
       .mockResolvedValueOnce(new Response(JSON.stringify({ error: "review_snapshot_not_frozen" }), { status: 404 }))
       .mockResolvedValueOnce(new Response("", { status: 503 }));
-    const refused = await fetchHeraldGameReviewSnapshot(world, 7).catch((error: unknown) => error);
+    const refused = await fetchHeraldGameReviewSnapshot(world, 7, { actor: null, visit: null }).catch(
+      (error: unknown) => error,
+    );
     expect(refused).toBeInstanceOf(HeraldHttpError);
     expect(refused).toMatchObject({ status: 404, code: "review_snapshot_not_frozen", permanent: true });
-    const unavailable = await fetchHeraldGameReviewSnapshot(world, 7).catch((error: unknown) => error);
+    const unavailable = await fetchHeraldGameReviewSnapshot(world, 7, { actor: null, visit: null }).catch(
+      (error: unknown) => error,
+    );
     expect(unavailable).toMatchObject({ status: 503, code: undefined, permanent: false });
   });
 
