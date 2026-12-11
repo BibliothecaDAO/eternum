@@ -37,7 +37,9 @@ export async function renderModel(model: string, pixels = 384) {
       object.add(...built.instancedMeshes);
       disposeModel = () => built.dispose();
     } else {
-      object = (await gltfLoader.loadAsync(model)).scene;
+      const gltf = await gltfLoader.loadAsync(model);
+      poseAtIdle(gltf.scene, gltf.animations);
+      object = gltf.scene;
     }
     if (model === PROCEDURAL_CHEST_PATH) {
       const { ChestPresentation } = await import("@/three/rewards/chest-presentation");
@@ -96,4 +98,13 @@ export async function renderModel(model: string, pixels = 384) {
     renderer.dispose();
     renderer.domElement.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
   }
+}
+
+function poseAtIdle(scene: T.Object3D, clips: T.AnimationClip[]) {
+  const idle = clips.find((clip) => clip.name === "idle");
+  if (!idle) return;
+  const mixer = new T.AnimationMixer(scene);
+  mixer.clipAction(idle).play();
+  mixer.update(0);
+  scene.updateMatrixWorld(true);
 }

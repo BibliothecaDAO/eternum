@@ -1,51 +1,36 @@
 # Frontier beast models
 
-All nineteen production beasts (Surface five, Veil five, Hollow five, and Deep four) ship through the Tripo pipeline
-(`pnpm --dir apps/game ship:model --kind beast`) from committed editable sources under
-`apps/game/asset-sources/tripo/frontier/beast-<species>/{source.glb,fit.json}`. Each delivered GLB under
-`public/models/frontier/beast-*.glb` embeds `assetKind: "beast"`, `sourceSha256`, and `fitSha256` matching its committed
-`source.glb` and `fit.json`. Retired legacy `.blend` sculpts and their Blender export scripts have been removed; concept
-paintings remain under `apps/game/asset-sources/frontier-beasts/refined/` as references.
+All nineteen production beasts (Surface five, Veil five, Hollow five, and Deep four) ship rigged, one file each at
+`public/models/frontier/rigged/beast-<species>.glb`, from the contributor's Blender rigs (Mixamo skeletons, an `idle`
+loop, `attack` takes, `hit` and `death`). Concept paintings remain under
+`apps/game/asset-sources/frontier-beasts/refined/` as references.
 
 ## Rebuild and validate
 
-From the repository root, with workspace dependencies and `ktx` installed:
+From `apps/game`, with workspace dependencies and `ktx` installed, compress a rig's Blender export in place:
 
 ```sh
-pnpm --dir apps/game ship:model \
-  --input apps/game/asset-sources/tripo/frontier/beast-<species>/source.glb \
-  --fit apps/game/asset-sources/tripo/frontier/beast-<species>/fit.json \
-  --kind beast \
-  --out apps/game/public/models/frontier/beast-<species>.glb
-pnpm --dir apps/game verify:beasts
+node scripts/compress-models.mjs --only frontier/rigged/beast-<species>.glb
+pnpm verify:beasts
 ```
 
-`verify:beasts` runs `assertDeliveredAsset` from `apps/game/scripts/tripo/ship-model.mjs` against `BEAST_BUDGET`,
-checking budgets, grounded footprint at each species' maximum runtime scale, unit transforms, UVs, KTX2 encoding,
-`tripoMaterial` tags, and exact `sourceSha256`/`fitSha256` equality against the committed files in
-`asset-sources/tripo/`. The lab is `/lab/biomes?beasts=1&structures=1`: every species and site on each biome and layer.
+The pipeline starts every clip at its first frame (Blender exports all takes on one timeline), merges untextured
+materials into one palette draw, encodes colour as ETC1S and technical maps as UASTC KTX2 at 1,024 px at most, and
+compresses the skinned geometry with meshopt. `verify:beasts` checks each rig's skeleton, clips, effect bones, textures,
+idle height and hex fit at its largest catalogue scale. The lab is `/lab/biomes?beasts=1&structures=1`: every species
+and site on each biome and layer; `/lab/motion` plays each beast's clips.
 
 ## Runtime identity and placement
 
-Models are static, delivered Y-up facing +Z with baked transforms. Each origin is the tile's ground center. Deliveries
-use Draco geometry, ETC1S color/emissive and UASTC technical textures. Terrain belongs to the scene.
-
 `packages/core/src/utils/frontier-beast.ts` resolves each site's beast and scale from the one table by family and layer
-(`BEASTS`, `packages/types/src/words/nouns.ts`), and each Deep site's beast by its kind (`DEEP_BEASTS`, read by the
-map's Deep sites). Every species ships its own model with no fallback stand-ins. No combat tier or count rule is derived
-from this art. The client beast catalog owns delivery paths and site offsets.
+(`BEASTS`, `packages/types/src/words/nouns.ts`), and each Deep site's beast by its kind (`DEEP_BEASTS`). Every species
+ships its own model with no fallback stand-in. No combat tier or count rule is derived from this art.
 
-All beast deliveries remain static primitives. `FrontierModel` adds small vertex-shader idle displacements using the
-shared animation clock and different phases per instance. Grounded beasts breathe above planted feet, the Wraith lifts
-through its shroud, and the fey retains hover and wing motion. No bones, animation textures, extra draws or per-frame
-instance-matrix uploads are added.
-
-The fey delivery remains one static primitive; `FrontierModel` animates hover and wing membrane displacement on the GPU,
-using the game's shared animation clock. It retains the painted color and normal maps. The rift and fey share a tile
-center; runtime height offset is 0.2, above the landmark scaled to 0.5. Its small authored hovering foot clearance is
-retained in the source. No duplicate animated delivery is needed.
+`RIGGED_BEAST_SPECS` (`src/three/structures/rigged-beasts.ts`) gives each species its fit to the hex, idle height, idle
+pace and attack effect. `RiggedBeastLayer` loads a species the first time one is seen, plays its idle loop and its fight
+clips, and lights a beast below the Surface with its layer's glow over its own colours. The structure manager mounts
+site guards on it, the map's Deep sites their beasts.
 
 The [outpost ruin](../outposts/SOURCE.md) keeps its masonry, with the violet residue removed from the packed source.
-`FrontierModel` adds one instanced six-triangle mist draw per ruin batch. Clearing the ruin removes that instance and
-its mist. The lab uses the same class and material path. `verify:fallen-realm` remains a read-only decoded-triangle
-gate.
+`RuinModel` adds one instanced mist draw per ruin batch. Clearing the ruin removes that instance and its mist.
+`verify:fallen-realm` remains a read-only decoded-triangle gate.

@@ -17,13 +17,17 @@ import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  clipStartSeconds,
+  GEOMETRY_COMPRESSION,
   geometryCompressionOf,
   hasGeometryCompression,
+  lateClipStarts,
   oversizedTextures,
+  stillChannels,
   textureImages,
   textureSizeLimit,
 } from "./shipped-model-rules.mjs";
-import { binaryChunkOf, encodeGlb, parseGlb } from "./lib/model-io.mjs";
+import { binaryChunkOf, createModelIO, encodeGlb, parseGlb } from "./lib/model-io.mjs";
 
 const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const modelsRoot = resolve(appRoot, "public/models");
@@ -33,9 +37,9 @@ const colorTextureSlots = "{baseColorTexture,emissiveTexture}";
 const maxModelPayloadBytes = 80 * 1_024 * 1_024;
 const sharedTexturesFolder = "shared-textures";
 
-main();
+await main();
 
-function main() {
+async function main() {
   const args = process.argv.slice(2);
   const requestedModel = readRequestedModel(args);
   const modelPaths = listModelPaths(requestedModel);
@@ -69,7 +73,7 @@ function main() {
       const relativePath = relative(modelsRoot, modelPath);
       const outputPath = join(outputRoot, `${index}.glb`);
       process.stdout.write(`[models ${index + 1}/${modelPaths.length}] ${relativePath}\n`);
-      transformModel(modelPath, outputPath, relativePath);
+      await transformModel(modelPath, outputPath, relativePath);
       stampTextureContentHashes(outputPath);
       assertCompressedTextures(outputPath, relativePath, dirname(modelPath));
       transformed.push({ outputPath, modelPath });
@@ -306,15 +310,96 @@ function registerSignalCleanup(outputRoot) {
   };
 }
 
-function transformModel(modelPath, outputPath, relativePath) {
+async function transformModel(modelPath, outputPath, relativePath) {
   const workspace = mkdtempSync(join(tmpdir(), "eternum-model-"));
   try {
-    const sourcePath = repairDanglingTextureReferences(modelPath, join(workspace, "repaired.glb"));
+    const repairedPath = repairDanglingTextureReferences(modelPath, join(workspace, "repaired.glb"));
+    const timedPath = startClipsAtZero(repairedPath, join(workspace, "timed.glb"), relativePath);
+    const movingPath = await dropStillChannels(timedPath, workspace);
+    const sourcePath = mergeUntexturedMaterials(movingPath, workspace);
     const texturedPath = compressTextures(sourcePath, workspace, relativePath);
     compressUncompressedGeometry(texturedPath, outputPath);
   } finally {
     rmSync(workspace, { recursive: true, force: true });
   }
+}
+
+function startClipsAtZero(inputPath, outputPath, relativePath) {
+  const glb = readGlb(inputPath);
+  if (lateClipStarts(glb.json).length === 0) return inputPath;
+  if (hasGeometryCompression(glb.json)) {
+    throw new Error(`${relativePath}: ${lateClipStarts(glb.json).join(", ")}; compress it again from its source`);
+  }
+  const binary = binaryChunkOf(glb).data;
+  for (const animation of glb.json.animations) shiftClip(glb.json, binary, animation);
+  writeGlb(outputPath, glb);
+  return outputPath;
+}
+
+function shiftClip(gltf, binary, animation) {
+  const start = clipStartSeconds(gltf, animation);
+  for (const input of new Set(animation.samplers.map((sampler) => sampler.input))) {
+    const accessor = gltf.accessors[input];
+    const at = (gltf.bufferViews[accessor.bufferView].byteOffset ?? 0) + (accessor.byteOffset ?? 0);
+    for (let index = 0; index < accessor.count; index++) {
+      binary.writeFloatLE(binary.readFloatLE(at + index * 4) - start, at + index * 4);
+    }
+    accessor.min = [accessor.min[0] - start];
+    accessor.max = [accessor.max[0] - start];
+  }
+}
+
+async function dropStillChannels(inputPath, workspace) {
+  if (!hasAnimationToTrim(readGlb(inputPath).json)) return inputPath;
+  const io = await createModelIO();
+  const document = await io.read(inputPath);
+  const still = stillChannels(document);
+  if (still.length === 0) return inputPath;
+  for (const channel of still) removeChannel(channel);
+  document.getRoot().listExtensionsUsed().find(isGeometryCompression)?.dispose();
+  const movingPath = join(workspace, "moving.glb");
+  const sharedPath = join(workspace, "shared-keys.glb");
+  await io.write(movingPath, document);
+  runGltfTransform(["dedup", movingPath, sharedPath]);
+  return sharedPath;
+}
+
+function removeChannel(channel) {
+  const sampler = channel.getSampler();
+  channel.dispose();
+  if (sampler.listParents().some((parent) => parent.propertyType === "AnimationChannel")) return;
+  const accessors = [sampler.getInput(), sampler.getOutput()];
+  sampler.dispose();
+  for (const accessor of accessors) if (isUnused(accessor)) accessor.dispose();
+}
+
+function hasAnimationToTrim(gltf) {
+  return (gltf.animations ?? []).length > 0 && !(gltf.extensionsUsed ?? []).includes("KHR_draco_mesh_compression");
+}
+
+function isGeometryCompression(extension) {
+  return GEOMETRY_COMPRESSION.includes(extension.extensionName);
+}
+
+function isUnused(property) {
+  return property.listParents().every((parent) => parent.propertyType === "Root");
+}
+
+function mergeUntexturedMaterials(inputPath, workspace) {
+  const { json } = readGlb(inputPath);
+  const untextured = (json.materials ?? []).filter((material) => !hasTextureSlot(material));
+  if ((json.skins ?? []).length === 0 || untextured.length < 2) return inputPath;
+  const palettedPath = join(workspace, "paletted.glb");
+  const joinedPath = join(workspace, "joined.glb");
+  runGltfTransform(["palette", inputPath, palettedPath, "--min", "2"]);
+  runGltfTransform(["join", palettedPath, joinedPath, "--keepMeshes", "true"]);
+  return joinedPath;
+}
+
+function hasTextureSlot(material) {
+  const slots = new Set();
+  collectTextureSlots(material, slots);
+  return slots.size > 0;
 }
 
 function compressTextures(sourcePath, workspace, relativePath) {

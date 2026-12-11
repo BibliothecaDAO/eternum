@@ -1,6 +1,6 @@
 import { GUARD_MODELS } from "@bibliothecadao/eternum/game-client";
 import { publishMapSelection } from "@/observability/map-selection";
-import { FrontierModel, frontierModelKind, type BeastLayer } from "../structures/frontier-model";
+import type { BeastLayer } from "../structures/beast-layer-material";
 import { nextFrameOrTimeout } from "@/utils/frame-or-timeout";
 import { realmModelIndex } from "../structures/realm-design";
 import { ruinVariantForHex } from "../structures/ruin-kit";
@@ -23,13 +23,10 @@ import {
   FALLEN_REALM_VARIANT_MODEL_INDICES,
   FRONTIER_BEASTS,
   SITE_LANDMARK_MODEL_INDEX,
-  STATIC_FRONTIER_BEAST_SPECIES,
   SUPPLY_POST_MODEL_INDEX,
-  frontierBeastModelIndex,
   frontierSiteComposition,
-  isRiggedBeastSpecies,
   ruinVariantModelIndex,
-  type RiggedBeastSpecies,
+  type FrontierSpecies,
 } from "../structures/frontier-beast";
 import { RiggedBeastLayer, riggedBeastHeight } from "../structures/rigged-beasts";
 import { projectionChangesForLayer } from "@bibliothecadao/eternum/game-sync";
@@ -41,7 +38,6 @@ import { resolveRewardNightAmount } from "../rewards/reward-lighting";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { resolveStructureRotationY } from "../structures/structure-orientation";
 import type { Fighter } from "../combat/fight-choreography";
-import { worldYawBetween } from "../utils/unit-facing";
 import { SettlementModel } from "../structures/settlement-model";
 import { createStructureModel, type StructureModel } from "../structures/structure-model-factory";
 import { resolveSettlementRelationship } from "../structures/settlement-appearance";
@@ -207,17 +203,9 @@ interface VisibleStructureWindow {
 }
 
 /** Scratch state shared by every slice of one visible pass. */
-const STATIC_BEAST_COMBAT_RETURN_SECONDS = 1.6;
-
-interface StaticBeastCombatFacing {
-  yaw: number;
-  remainingSeconds: number;
-}
-
 interface VisibleStructurePassScratch {
   dirtyModels: Set<StructureModel>;
   retainedRiggedBeastIds: Set<ID>;
-  retainedStaticBeastIds: Set<ID>;
 }
 
 function isWithinBounds(hexCoords: { col: number; row: number }, bounds: WorldSpatialBounds): boolean {
@@ -277,11 +265,6 @@ export class StructureManager {
     { attackedFromDegrees?: number; attackedTowardDegrees?: number }
   >();
   private readonly riggedBeasts: RiggedBeastLayer;
-  private readonly staticBeasts = new Map<
-    ID,
-    { model: StructureModel; instanceIndex: number; position: Vector3; scale: Vector3 }
-  >();
-  private readonly staticBeastCombatYaw = new Map<ID, StaticBeastCombatFacing>();
   // Scratch vectors for performVisibleStructuresUpdate to avoid allocations
   private readonly scratchPosition: Vector3 = new Vector3();
   private readonly scratchCompactLabelPosition: Vector3 = new Vector3();
@@ -822,8 +805,6 @@ export class StructureManager {
       this.removeStructurePresentation(entityId);
     }
     this.riggedBeasts?.clear();
-    this.staticBeasts.clear();
-    this.staticBeastCombatYaw.clear();
     this.updateVisibleStructureModelCounts(dirtyModels);
     this.previousVisibleIds.clear();
     this.structureInfoCache.clear();
@@ -865,8 +846,6 @@ export class StructureManager {
 
     this.realmBanes.dispose();
     this.riggedBeasts?.dispose();
-    this.staticBeasts.clear();
-    this.staticBeastCombatYaw.clear();
 
     this.forEachStructureModel((model) => {
       if (typeof model.dispose === "function") {
@@ -946,24 +925,21 @@ export class StructureManager {
       const isExploreShell =
         structureType === StructureType.Camp ||
         structureType === StructureType.Rift ||
-        structureType === StructureType.Beasts ||
-        Boolean(basePath && frontierModelKind(basePath));
+        structureType === StructureType.Ruin;
       if (!Number.isFinite(structureType) || !basePath || !isExploreShell) continue;
       const indices =
         structureType === StructureType.Ruin
           ? FALLEN_REALM_VARIANT_MODEL_INDICES
           : structureType === StructureType.Camp
             ? [SITE_LANDMARK_MODEL_INDEX, SUPPLY_POST_MODEL_INDEX]
-            : structureType === StructureType.Beasts
-              ? [frontierBeastModelIndex(STATIC_FRONTIER_BEAST_SPECIES[0])]
-              : [SITE_LANDMARK_MODEL_INDEX];
+            : [SITE_LANDMARK_MODEL_INDEX];
       for (const index of indices) {
         if (this.isDestroyed) return;
         if (this.structureModels.get(structureType)?.has(index)) continue;
         await this.ensureStructureModel(structureType, index);
       }
     }
-    await this.riggedBeasts?.prewarmAll();
+    await this.riggedBeasts?.prewarmEffects();
   }
 
   private async ensureStructureModel(structureType: StructureType, modelIndex: number): Promise<StructureModel> {
@@ -1283,10 +1259,7 @@ export class StructureManager {
     const models = this.structureModels.get(structure.structureType);
     const composition = frontierSiteComposition(structure.structureType);
     const landmark = (models?.get(this.getBaseStructureModelIndex(structure))?.height ?? 0) * composition.baseScale;
-    const guard = isRiggedBeastSpecies(structure.frontierBeast.beast)
-      ? riggedBeastHeight(structure.frontierBeast.beast, structure.frontierBeast.scale)
-      : (models?.get(frontierBeastModelIndex(structure.frontierBeast.beast))?.height ?? 0) *
-        structure.frontierBeast.scale;
+    const guard = riggedBeastHeight(structure.frontierBeast.beast, structure.frontierBeast.scale);
     return Math.max(landmark, guard + composition.beastY + (structure.frontierBeast.beast === "dark-fey" ? 0.04 : 0));
   }
 
@@ -1299,7 +1272,7 @@ export class StructureManager {
   }
 
   private isStructureRenderable(structure: StructureInfo): boolean {
-    if (structure.frontierBeast && isRiggedBeastSpecies(structure.frontierBeast.beast)) {
+    if (structure.frontierBeast) {
       if (!this.riggedBeasts?.hasSpecies(structure.frontierBeast.beast)) return false;
       return frontierSiteComposition(structure.structureType).baseScale === 0
         ? true
@@ -1313,10 +1286,7 @@ export class StructureManager {
     if (structure.structureType === StructureType.Ruin) {
       return ruinVariantModelIndex(ruinVariantForHex(structure.hexCoords.col, structure.hexCoords.row));
     }
-    if (structure.frontierBeast)
-      return frontierSiteComposition(structure.structureType).baseScale === 0
-        ? frontierBeastModelIndex(structure.frontierBeast.beast)
-        : SITE_LANDMARK_MODEL_INDEX;
+    if (structure.frontierBeast) return SITE_LANDMARK_MODEL_INDEX;
     if (structure.structureType === StructureType.Hyperstructure) return 0;
     if (structure.structureType === StructureType.Mine) {
       const index = Object.keys(MineKinds).map(Number).indexOf(structure.mineKind!);
@@ -1336,12 +1306,7 @@ export class StructureManager {
   private getStructureModelIndices(structure: StructureInfo): number[] {
     const base = this.getBaseStructureModelIndex(structure);
     if (structure.supplyPost) return [base];
-    if (structure.frontierBeast) {
-      if (isRiggedBeastSpecies(structure.frontierBeast.beast)) {
-        return frontierSiteComposition(structure.structureType).baseScale === 0 ? [] : [base];
-      }
-      return [...new Set([base, frontierBeastModelIndex(structure.frontierBeast.beast)])];
-    }
+    if (structure.frontierBeast) return frontierSiteComposition(structure.structureType).baseScale === 0 ? [] : [base];
     return [base];
   }
 
@@ -1436,10 +1401,10 @@ export class StructureManager {
     preloadPlan: StructureModelPreloadPlan<StructureType>,
     visibleStructures: readonly StructureInfo[] = [],
   ): Promise<void> {
-    const missingRiggedSpecies = new Set<RiggedBeastSpecies>();
+    const missingRiggedSpecies = new Set<FrontierSpecies>();
     for (const structure of visibleStructures) {
       const species = structure.frontierBeast?.beast;
-      if (species && isRiggedBeastSpecies(species) && !this.riggedBeasts?.hasSpecies(species)) {
+      if (species && !this.riggedBeasts?.hasSpecies(species)) {
         missingRiggedSpecies.add(species);
       }
     }
@@ -1512,12 +1477,7 @@ export class StructureManager {
         diff: visibilityDiff,
         isCurrent: () => !this.shouldDiscardVisibleStructurePass(snapshot),
         remove: (entityId) =>
-          this.removeVisibleStructureInstance(
-            entityId,
-            pass.dirtyModels,
-            pass.retainedRiggedBeastIds,
-            pass.retainedStaticBeastIds,
-          ),
+          this.removeVisibleStructureInstance(entityId, pass.dirtyModels, pass.retainedRiggedBeastIds),
         add: (structure) => this.addVisibleStructureInstance(structure, pass.dirtyModels),
         commitVisibleIds: (visibleIds) => this.commitVisibleStructureIds(visibleIds, pass),
       });
@@ -1539,12 +1499,7 @@ export class StructureManager {
       getEntityId: (structure) => structure.entityId,
       isCurrent: () => !this.shouldDiscardVisibleStructurePass(snapshot),
       remove: (entityId) =>
-        this.removeVisibleStructureInstance(
-          entityId,
-          pass.dirtyModels,
-          pass.retainedRiggedBeastIds,
-          pass.retainedStaticBeastIds,
-        ),
+        this.removeVisibleStructureInstance(entityId, pass.dirtyModels, pass.retainedRiggedBeastIds),
       add: (structure) => this.addVisibleStructureInstance(structure, pass.dirtyModels),
       commitVisibleIds: (visibleIds) => this.commitVisibleStructureIds(visibleIds, pass),
       schedule: (work, owner) => scheduleFrameBudgetWork(this.chunkWorkScheduler, lane, work, owner),
@@ -1558,21 +1513,10 @@ export class StructureManager {
     visibilityDiff: ManagerVisibilityDiff<StructureInfo, ID>,
   ): VisibleStructurePassScratch {
     const retainedRiggedBeastIds = new Set<ID>();
-    const retainedStaticBeastIds = new Set<ID>();
     for (const structure of visibilityDiff.entering) {
-      if (!this.hasCosmeticSkin(structure) && structure.frontierBeast) {
-        if (isRiggedBeastSpecies(structure.frontierBeast.beast)) {
-          retainedRiggedBeastIds.add(structure.entityId);
-        } else {
-          retainedStaticBeastIds.add(structure.entityId);
-        }
-      }
+      if (!this.hasCosmeticSkin(structure) && structure.frontierBeast) retainedRiggedBeastIds.add(structure.entityId);
     }
-    return {
-      dirtyModels: new Set<StructureModel>(),
-      retainedRiggedBeastIds,
-      retainedStaticBeastIds,
-    };
+    return { dirtyModels: new Set<StructureModel>(), retainedRiggedBeastIds };
   }
 
   /** Each slice's structures become drawable at its end; only the world bounds wait for the whole pass. */
@@ -1626,9 +1570,7 @@ export class StructureManager {
     structure: StructureInfo,
     dirtyModels: Set<StructureModel>,
   ): StructureInstanceBinding[] {
-    if (structure.frontierBeast && isRiggedBeastSpecies(structure.frontierBeast.beast)) {
-      return this.addVisibleRiggedBeastStructureInstances(structure, dirtyModels);
-    }
+    if (structure.frontierBeast) return this.addVisibleRiggedBeastStructureInstances(structure, dirtyModels);
 
     const models = this.structureModels.get(structure.structureType);
     if (!models) {
@@ -1640,43 +1582,7 @@ export class StructureManager {
       return [];
     }
 
-    if (structure.supplyPost || !structure.frontierBeast)
-      return [this.bindStructureInstance(model, structure.entityId, dirtyModels)].filter(isBoundStructureInstance);
-    const composition = frontierSiteComposition(structure.structureType);
-    const bindings: (StructureInstanceBinding | undefined)[] = [];
-    if (composition.baseScale > 0)
-      bindings.push(
-        this.bindSitePart(model, structure.entityId, dirtyModels, composition.baseScale, composition.baseZ),
-      );
-    const beastModel = models.get(frontierBeastModelIndex(structure.frontierBeast.beast));
-    if (beastModel) {
-      const combatYaw = this.staticBeastCombatYaw?.get(structure.entityId)?.yaw;
-      const placed: { position?: Vector3; scale?: Vector3 } = {};
-      const beast = this.bindSitePart(
-        beastModel,
-        structure.entityId,
-        dirtyModels,
-        structure.frontierBeast.scale,
-        composition.beastZ,
-        composition.beastY,
-        0,
-        combatYaw,
-        placed,
-      );
-      if (beast && placed.position && placed.scale) {
-        this.staticBeasts?.set(structure.entityId, {
-          model: beastModel,
-          instanceIndex: beast.instanceIndex,
-          position: placed.position,
-          scale: placed.scale,
-        });
-      }
-      if (beast && beastModel instanceof FrontierModel) {
-        beastModel.setLayerAt(beast.instanceIndex, this.beastLayerOf(structure));
-      }
-      bindings.push(beast);
-    }
-    return bindings.filter(isBoundStructureInstance);
+    return [this.bindStructureInstance(model, structure.entityId, dirtyModels)].filter(isBoundStructureInstance);
   }
 
   private addVisibleRiggedBeastStructureInstances(
@@ -1684,7 +1590,7 @@ export class StructureManager {
     dirtyModels: Set<StructureModel>,
   ): StructureInstanceBinding[] {
     const frontierBeast = structure.frontierBeast;
-    if (!frontierBeast || !isRiggedBeastSpecies(frontierBeast.beast)) return [];
+    if (!frontierBeast) return [];
 
     const composition = frontierSiteComposition(structure.structureType);
     const bindings: (StructureInstanceBinding | undefined)[] = [];
@@ -1734,30 +1640,17 @@ export class StructureManager {
     dirtyModels: Set<StructureModel>,
     scale: number,
     z: number,
-    y = 0,
-    x = 0,
-    rotationY?: number,
-    placed?: { position?: Vector3; scale?: Vector3 },
   ): StructureInstanceBinding | undefined {
     const originalScale = this.dummy.scale.clone();
     const originalPosition = this.dummy.position.clone();
-    const originalRotationY = this.dummy.rotation.y;
-    this.dummy.translateX(x);
     this.dummy.translateZ(z);
-    this.dummy.translateY(y);
-    if (rotationY !== undefined) this.dummy.rotation.y = rotationY;
     this.dummy.scale.multiplyScalar(scale);
     this.dummy.updateMatrix();
-    if (placed) {
-      placed.position = this.dummy.position.clone();
-      placed.scale = this.dummy.scale.clone();
-    }
     try {
       return this.bindStructureInstance(model, entityId, dirtyModels);
     } finally {
       this.dummy.scale.copy(originalScale);
       this.dummy.position.copy(originalPosition);
-      this.dummy.rotation.y = originalRotationY;
       this.dummy.updateMatrix();
     }
   }
@@ -1831,15 +1724,10 @@ export class StructureManager {
     entityId: ID,
     dirtyModels: Set<StructureModel>,
     retainedRiggedBeastIds?: ReadonlySet<ID>,
-    retainedStaticBeastIds?: ReadonlySet<ID>,
   ): void {
     this.hexagonScene?.getGroundLights()?.remove(groundLightKey(entityId));
     if (!retainedRiggedBeastIds?.has(entityId)) {
       this.riggedBeasts?.unmount(entityId);
-    }
-    this.staticBeasts?.delete(entityId);
-    if (!retainedStaticBeastIds?.has(entityId)) {
-      this.staticBeastCombatYaw?.delete(entityId);
     }
     const bindings = this.structureInstanceBindings.get(entityId);
     if (!bindings) {
@@ -2053,10 +1941,6 @@ export class StructureManager {
   }
 
   updateAnimations(deltaTime: number, visibility?: AnimationVisibilityContext, animationsPaused = false) {
-    if (!animationsPaused && deltaTime > 0) {
-      this.tickStaticBeastCombatFacing(deltaTime);
-    }
-
     if (!this.isChunkVisible()) {
       return;
     }
@@ -2076,56 +1960,7 @@ export class StructureManager {
   }
 
   public combatFighter(entityId: ID, foe: Readonly<Vector3>, fallsInFight: boolean): Fighter | undefined {
-    return this.riggedBeasts?.fighter(entityId, foe, fallsInFight) ?? this.staticBeastFighter(entityId, foe);
-  }
-
-  private staticBeastFighter(entityId: ID, foe: Readonly<Vector3>): Fighter | undefined {
-    const beast = this.staticBeasts?.get(entityId);
-    if (!beast) return undefined;
-    const turn = () => {
-      const yaw = worldYawBetween(beast.position, foe, this.staticBeastCombatYaw?.get(entityId)?.yaw ?? 0);
-      this.staticBeastCombatYaw?.set(entityId, { yaw, remainingSeconds: STATIC_BEAST_COMBAT_RETURN_SECONDS });
-      this.applyStaticBeastYaw(beast, yaw);
-    };
-    turn();
-    return {
-      timing: { reach: "melee", strikes: [], hitSeconds: 0, fallLiesAt: 0 },
-      strike: turn,
-      flinch: turn,
-      fall: () => this.staticBeastCombatYaw?.delete(entityId),
-    };
-  }
-
-  private tickStaticBeastCombatFacing(deltaTime: number): void {
-    if (!this.staticBeastCombatYaw || this.staticBeastCombatYaw.size === 0) return;
-    for (const [entityId, state] of this.staticBeastCombatYaw) {
-      state.remainingSeconds -= deltaTime;
-      if (state.remainingSeconds > 0) continue;
-      this.staticBeastCombatYaw.delete(entityId);
-      const beast = this.staticBeasts?.get(entityId);
-      if (beast) this.applyStaticBeastYaw(beast, 0);
-    }
-  }
-
-  private applyStaticBeastYaw(
-    beast: { model: StructureModel; instanceIndex: number; position: Vector3; scale: Vector3 },
-    yaw: number,
-  ): void {
-    const originalPosition = this.dummy.position.clone();
-    const originalRotation = this.dummy.rotation.clone();
-    const originalScale = this.dummy.scale.clone();
-    this.dummy.position.copy(beast.position);
-    this.dummy.rotation.set(0, yaw, 0);
-    this.dummy.scale.copy(beast.scale);
-    this.dummy.updateMatrix();
-    try {
-      beast.model.setMatrixAt(beast.instanceIndex, this.dummy.matrix);
-    } finally {
-      this.dummy.position.copy(originalPosition);
-      this.dummy.rotation.copy(originalRotation);
-      this.dummy.scale.copy(originalScale);
-      this.dummy.updateMatrix();
-    }
+    return this.riggedBeasts?.fighter(entityId, foe, fallsInFight);
   }
 
   private resolveAnimationVisibilityContext(

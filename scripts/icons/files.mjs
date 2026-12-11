@@ -15,12 +15,19 @@ export async function validateIconFiles(icons, source, output) {
   );
 }
 
+const MODEL_RENDERER = "src/ui/features/debug/kit-lab/render-model.ts";
+
+function modelSourceFiles(model) {
+  if (model.startsWith("/models/")) return [`public${model}`, MODEL_RENDERER];
+  return proceduralModelSourceFiles(model) ?? [];
+}
+
 async function validateIcon({ id, source: origin }, source, output) {
   const master = `${source}/masters/${id}.png`;
   await access(master);
   if (origin) {
     if (hash(await readFile(master)) !== origin.sha256) throw new Error(`Source master changed: ${id}`);
-    for (const file of proceduralModelSourceFiles(origin.model ?? "") ?? []) {
+    for (const file of modelSourceFiles(origin.model ?? "")) {
       if (!Object.hasOwn(origin.inputs ?? {}, `apps/game/${file}`))
         throw new Error(`Icon ${id} does not pin apps/game/${file}, a source of ${origin.model}`);
     }

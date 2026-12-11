@@ -30,8 +30,8 @@ import { gltfLoader } from "@/three/utils/gltf-loader";
 import { warnIfModelLoadStalls } from "@/three/utils/model-load-watch";
 import { worldYawBetween } from "@/three/utils/unit-facing";
 import { clipVariantsOf, pickClipVariant } from "../characters/clip-variants";
-import { FRONTIER_BEASTS, RIGGED_FRONTIER_BEAST_SPECIES, type RiggedBeastSpecies } from "./frontier-beast";
-import { createRiggedBeastLayerMaterial, type BeastLayer } from "./frontier-model";
+import { FRONTIER_BEASTS, type FrontierSpecies } from "./frontier-beast";
+import { createRiggedBeastLayerMaterial, type BeastLayer } from "./beast-layer-material";
 import { RiggedBeastEffects, type SpellSchool } from "./rigged-beast-effects";
 
 const BEAST_MOTION_ACTIONS = ["idle", "attack", "hit", "death"] as const;
@@ -58,10 +58,11 @@ export type RiggedAttackEffect =
     };
 
 export interface RiggedBeastSpec {
-  readonly species: RiggedBeastSpecies;
+  readonly species: FrontierSpecies;
   readonly path: string;
   readonly fitScale: number;
   readonly idleHeight: number;
+  readonly idleRate: number;
   readonly attack: RiggedAttackEffect;
   readonly attackVariants?: Readonly<Record<string, RiggedAttackEffect>>;
   readonly aura?: { readonly school: SpellSchool; readonly bone: string };
@@ -73,6 +74,7 @@ export const RIGGED_BEAST_SPECS = {
     path: FRONTIER_BEASTS.troll.path,
     fitScale: 1.7 / 0.85,
     idleHeight: 0.57,
+    idleRate: 1,
     attack: { kind: "blow", at: 0.97, point: [0.329, 0.077, 0.374] },
     attackVariants: {
       attack_2: { kind: "blow", at: 1.5, point: [-0.029, 0.034, -0.254] },
@@ -84,13 +86,15 @@ export const RIGGED_BEAST_SPECS = {
     path: FRONTIER_BEASTS.cyclops.path,
     fitScale: 1.35,
     idleHeight: 0.577,
+    idleRate: 0.75,
     attack: { kind: "blow", at: 1.33, point: [-0.142, 0.143, 0.696] },
   },
-  golem: {
-    species: "golem",
-    path: FRONTIER_BEASTS.golem.path,
-    fitScale: 1.5 / 0.85,
+  colossus: {
+    species: "colossus",
+    path: FRONTIER_BEASTS.colossus.path,
+    fitScale: 2,
     idleHeight: 0.66,
+    idleRate: 1,
     attack: { kind: "blow", at: 1.33, point: [-0.145, 0.343, 0.756] },
   },
   wyvern: {
@@ -98,6 +102,7 @@ export const RIGGED_BEAST_SPECS = {
     path: FRONTIER_BEASTS.wyvern.path,
     fitScale: 0.85,
     idleHeight: 0.924,
+    idleRate: 1,
     attack: { kind: "breath", bone: "mixamorigHead", mouth: [10.7, 5.3, -5.9], from: 0.85, to: 1.85 },
   },
   "dark-fey": {
@@ -105,6 +110,7 @@ export const RIGGED_BEAST_SPECS = {
     path: FRONTIER_BEASTS["dark-fey"].path,
     fitScale: 1,
     idleHeight: 1.337,
+    idleRate: 1,
     attack: {
       kind: "spell",
       school: "fey",
@@ -120,6 +126,7 @@ export const RIGGED_BEAST_SPECS = {
     path: FRONTIER_BEASTS.wraith.path,
     fitScale: 1,
     idleHeight: 1.031,
+    idleRate: 1,
     attack: {
       kind: "spell",
       school: "shade",
@@ -130,17 +137,145 @@ export const RIGGED_BEAST_SPECS = {
     },
     aura: { school: "shade", bone: "mixamorigSpine2" },
   },
-} as const satisfies Record<RiggedBeastSpecies, RiggedBeastSpec>;
+  golem: {
+    species: "golem",
+    path: FRONTIER_BEASTS.golem.path,
+    fitScale: 2,
+    idleHeight: 0.583,
+    idleRate: 1,
+    attack: { kind: "blow", at: 1.33, point: [-0.078, 0.28, 0.366] },
+  },
+  ettin: {
+    species: "ettin",
+    path: FRONTIER_BEASTS.ettin.path,
+    fitScale: 2.2,
+    idleHeight: 0.533,
+    idleRate: 1,
+    attack: { kind: "blow", at: 1.33, point: [-0.091, 0.241, 0.407] },
+  },
+  kappa: {
+    species: "kappa",
+    path: FRONTIER_BEASTS.kappa.path,
+    fitScale: 1.8,
+    idleHeight: 0.629,
+    idleRate: 1,
+    attack: { kind: "blow", at: 1.33, point: [-0.125, 0.183, 0.405] },
+  },
+  balrog: {
+    species: "balrog",
+    path: FRONTIER_BEASTS.balrog.path,
+    fitScale: 1.7,
+    idleHeight: 0.663,
+    idleRate: 0.5,
+    attack: { kind: "blow", at: 0.35, point: [0.15, 0.3, 0.4] },
+  },
+  minotaur: {
+    species: "minotaur",
+    path: FRONTIER_BEASTS.minotaur.path,
+    fitScale: 1.5,
+    idleHeight: 0.583,
+    idleRate: 0.45,
+    attack: { kind: "blow", at: 0.85, point: [0.038, 0.321, 0.619] },
+  },
+  ammit: {
+    species: "ammit",
+    path: FRONTIER_BEASTS.ammit.path,
+    fitScale: 1,
+    idleHeight: 0.827,
+    idleRate: 0.75,
+    attack: { kind: "blow", at: 0.7, point: [0.075, 0.464, 0.392] },
+  },
+  basilisk: {
+    species: "basilisk",
+    path: FRONTIER_BEASTS.basilisk.path,
+    fitScale: 1.55,
+    idleHeight: 0.743,
+    idleRate: 1,
+    attack: { kind: "blow", at: 0.8, point: [-0.174, 0.279, 0.367] },
+  },
+  hydra: {
+    species: "hydra",
+    path: FRONTIER_BEASTS.hydra.path,
+    fitScale: 1,
+    idleHeight: 0.737,
+    idleRate: 1,
+    attack: { kind: "blow", at: 0.73, point: [0.015, 0.256, 0.611] },
+  },
+  kitsune: {
+    species: "kitsune",
+    path: FRONTIER_BEASTS.kitsune.path,
+    fitScale: 1,
+    idleHeight: 1.148,
+    idleRate: 1,
+    attack: { kind: "blow", at: 1.13, point: [-0.002, 0.14, 0.455] },
+  },
+  tarrasque: {
+    species: "tarrasque",
+    path: FRONTIER_BEASTS.tarrasque.path,
+    fitScale: 1,
+    idleHeight: 0.94,
+    idleRate: 1,
+    attack: { kind: "blow", at: 0.83, point: [0.088, 0.349, 0.717] },
+  },
+  banshee: {
+    species: "banshee",
+    path: FRONTIER_BEASTS.banshee.path,
+    fitScale: 0.95,
+    idleHeight: 1.208,
+    idleRate: 0.45,
+    attack: {
+      kind: "spell",
+      school: "fey",
+      bone: "mixamorigRightHandIndex1",
+      chargeFrom: 0.3,
+      releaseAt: 0.8,
+      endAt: 1.4,
+    },
+    aura: { school: "fey", bone: "mixamorigSpine2" },
+  },
+  lich: {
+    species: "lich",
+    path: FRONTIER_BEASTS.lich.path,
+    fitScale: 0.95,
+    idleHeight: 1.219,
+    idleRate: 0.45,
+    attack: {
+      kind: "spell",
+      school: "shade",
+      bone: "mixamorigRightHandMiddle1",
+      chargeFrom: 0.3,
+      releaseAt: 0.8,
+      endAt: 1.4,
+    },
+    aura: { school: "shade", bone: "mixamorigSpine2" },
+  },
+  warlock: {
+    species: "warlock",
+    path: FRONTIER_BEASTS.warlock.path,
+    fitScale: 0.95,
+    idleHeight: 1.198,
+    idleRate: 0.45,
+    attack: {
+      kind: "spell",
+      school: "shade",
+      bone: "mixamorigRightHandMiddle1",
+      chargeFrom: 0.3,
+      releaseAt: 0.8,
+      endAt: 1.4,
+    },
+    aura: { school: "shade", bone: "mixamorigSpine2" },
+  },
+} as const satisfies Record<FrontierSpecies, RiggedBeastSpec>;
 
-export function riggedBeastRenderScale(species: RiggedBeastSpecies, catalogScale: number): number {
+export function riggedBeastRenderScale(species: FrontierSpecies, catalogScale: number): number {
   return catalogScale * RIGGED_BEAST_SPECS[species].fitScale;
 }
 
-export function riggedBeastHeight(species: RiggedBeastSpecies, catalogScale: number): number {
+export function riggedBeastHeight(species: FrontierSpecies, catalogScale: number): number {
   return RIGGED_BEAST_SPECS[species].idleHeight * riggedBeastRenderScale(species, catalogScale);
 }
 
-export function riggedBeastCatalogName(species: RiggedBeastSpecies): string {
+export function riggedBeastCatalogName(species: FrontierSpecies): string {
   return beastOfModel(species).name;
 }
 
@@ -156,7 +291,7 @@ const DIRECTION_TMP = new Vector3();
 
 let nextCasterId = 1;
 
-function requireBone(root: Object3D, bone: string, species: RiggedBeastSpecies): Object3D {
+function requireBone(root: Object3D, bone: string, species: FrontierSpecies): Object3D {
   const found = root.getObjectByName(bone);
   if (!found) throw new Error(`Rigged beast ${species} has no bone named ${bone}`);
   return found;
@@ -261,11 +396,7 @@ export class RiggedBeastActor {
   private fallWaitedSeconds = 0;
   private disposed = false;
 
-  constructor(
-    template: GLTF,
-    species: RiggedBeastSpecies,
-    options: { castShadow?: boolean; phaseOffset?: number } = {},
-  ) {
+  constructor(template: GLTF, species: FrontierSpecies, options: { castShadow?: boolean; phaseOffset?: number } = {}) {
     this.template = template;
     this.spec = RIGGED_BEAST_SPECS[species];
     this.root = SkeletonUtils.clone(template.scene);
@@ -328,7 +459,7 @@ export class RiggedBeastActor {
     next.setLoop(looping ? LoopRepeat : LoopOnce, looping ? Infinity : 1);
     next.clampWhenFinished = !looping;
     if (this.playing && this.playing !== next) next.crossFadeFrom(this.playing, CROSSFADE_SECONDS, false);
-    next.timeScale = options.rate ?? 1;
+    next.timeScale = options.rate ?? (looping ? this.spec.idleRate : 1);
     next.play();
     this.playing = next;
     this.activeAction = next === this.clips.get(variant) ? action : "idle";
@@ -507,7 +638,7 @@ export class RiggedBeastActor {
 const hasLanded = (death: AnimationAction): boolean => death.time >= fallLandsTime(death.getClip());
 
 export interface WorldRiggedBeastPlacement {
-  readonly species: RiggedBeastSpecies;
+  readonly species: FrontierSpecies;
   readonly position: Readonly<Vector3>;
   readonly rotationY: number;
   readonly catalogScale: number;
@@ -524,8 +655,8 @@ const phaseOffsetForEntity = (entityId: ID): number => ((Number(entityId) * 2.39
 
 export class RiggedBeastLayer {
   public readonly group = new Group();
-  private readonly templates = new Map<RiggedBeastSpecies, GLTF>();
-  private readonly templatePromises = new Map<RiggedBeastSpecies, Promise<GLTF>>();
+  private readonly templates = new Map<FrontierSpecies, GLTF>();
+  private readonly templatePromises = new Map<FrontierSpecies, Promise<GLTF>>();
   private readonly actors = new Map<ID, RiggedBeastActor>();
   private readonly dying = new Set<RiggedBeastActor>();
   private readonly compilePipelines?: PipelineCompiler;
@@ -546,21 +677,16 @@ export class RiggedBeastLayer {
     this.effects = new RiggedBeastEffects(scene, options.camera);
   }
 
-  public hasSpecies(species: RiggedBeastSpecies): boolean {
+  public hasSpecies(species: FrontierSpecies): boolean {
     return this.templates.has(species);
   }
 
-  public async prewarmAll(): Promise<void> {
+  public async prewarmEffects(): Promise<void> {
     if (this.disposed) return;
     await this.ensureEffectsCompiled();
-    for (const species of RIGGED_FRONTIER_BEAST_SPECIES) {
-      if (this.disposed) return;
-      if (this.templates.has(species)) continue;
-      await this.ensureSpecies(species);
-    }
   }
 
-  public async ensureSpecies(species: RiggedBeastSpecies): Promise<GLTF | undefined> {
+  public async ensureSpecies(species: FrontierSpecies): Promise<GLTF | undefined> {
     if (this.disposed) return undefined;
     const cached = this.templates.get(species);
     if (cached) return cached;

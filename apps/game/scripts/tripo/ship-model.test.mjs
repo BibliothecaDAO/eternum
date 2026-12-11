@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,7 +11,6 @@ import sharp from "sharp";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MODEL_TYPE_TO_FILE } from "../../src/three/constants/army-constants";
-import { FRONTIER_BEASTS, STATIC_FRONTIER_BEAST_SPECIES } from "../../src/three/structures/frontier-beast";
 import {
   FRONTIER_PAINTED_BUILDINGS,
   frontierPaintedBuildingPath,
@@ -22,7 +21,9 @@ import { MODEL_BUDGETS, assertDeliveredAsset, readHexFit, shipTripoModel } from 
 vi.setConfig({ testTimeout: 30_000 });
 
 const CLI = fileURLToPath(new URL("./ship-model.mjs", import.meta.url));
-const SAMPLE_KTX2_MODEL = fileURLToPath(new URL("../../public/models/frontier/beast-hydra.glb", import.meta.url));
+const SAMPLE_KTX2_MODEL = fileURLToPath(
+  new URL("../../public/models/frontier/rigged/beast-hydra.glb", import.meta.url),
+);
 const createdDirs = [];
 
 afterEach(() => {
@@ -57,7 +58,7 @@ async function extractKtx2Sample() {
     .getRoot()
     .listTextures()
     .find((entry) => entry.getMimeType() === "image/ktx2");
-  if (!texture) throw new Error("Expected a KTX2 texture in beast-hydra.glb");
+  if (!texture) throw new Error("Expected a KTX2 texture in the rigged beast-hydra.glb");
   return Buffer.from(texture.getImage());
 }
 
@@ -346,18 +347,12 @@ describe("ship-model pipeline", () => {
         .find((node) => node.getMesh());
       if (meshNode?.getExtras()?.assetKind === "troop") troopPaths.push(`/models/${file}`);
     }
-    const expectedStems = [
-      ...buildingPaths,
-      ...troopPaths,
-      ...STATIC_FRONTIER_BEAST_SPECIES.map((species) => FRONTIER_BEASTS[species].path),
-    ]
+    const expectedStems = [...buildingPaths, ...troopPaths]
       .map((publicPath) => publicPath.replace(/^\/models\//, "").replace(/\.glb$/, ""))
       .sort();
 
-    const committed = readdirSync(new URL("../../asset-sources/tripo", import.meta.url), {
-      recursive: true,
-      encoding: "utf8",
-    })
+    const sources = new URL("../../asset-sources/tripo", import.meta.url);
+    const committed = (existsSync(sources) ? readdirSync(sources, { recursive: true, encoding: "utf8" }) : [])
       .filter((file) => file.endsWith("/source.glb") || file.endsWith("/fit.json"))
       .sort();
 

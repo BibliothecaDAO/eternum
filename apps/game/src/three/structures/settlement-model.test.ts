@@ -1,4 +1,4 @@
-import { FRONTIER_BEAST_PATHS, FRONTIER_BEASTS, SUPPLY_POST_MODEL_PATH } from "./frontier-beast";
+import { SUPPLY_POST_MODEL_PATH } from "./frontier-beast";
 import {
   BoxGeometry,
   Group,
@@ -65,15 +65,8 @@ function fixture(kind: "village" | "realm" = "village") {
 describe("gameplay villages", () => {
   it("selects the approved model in world and local views", () => {
     expect(getStructureModelPaths()[StructureType.Village]).toEqual([VILLAGE_MODEL_PATH]);
-    expect(getStructureModelPaths()[StructureType.Camp]).toEqual([
-      CAMP_MODEL_PATH,
-      ...FRONTIER_BEAST_PATHS,
-      SUPPLY_POST_MODEL_PATH,
-    ]);
-    expect(getStructureModelPaths()[StructureType.Beasts]).toEqual([
-      FRONTIER_BEASTS.cyclops.path,
-      ...FRONTIER_BEAST_PATHS,
-    ]);
+    expect(getStructureModelPaths()[StructureType.Camp]).toEqual([CAMP_MODEL_PATH, SUPPLY_POST_MODEL_PATH]);
+    expect(getStructureModelPaths()[StructureType.Beasts]).toEqual([]);
     expect(new Set([VILLAGE_MODEL_PATH, CAMP_MODEL_PATH]).size).toBe(2);
     expect(buildingModelPaths()[BUILDINGS_GROUPS.VILLAGE][StructureType.Village]).toBe(VILLAGE_MODEL_PATH);
     expect(buildingModelPaths()[BUILDINGS_GROUPS.VILLAGE][StructureType.Camp]).toBe(CAMP_MODEL_PATH);

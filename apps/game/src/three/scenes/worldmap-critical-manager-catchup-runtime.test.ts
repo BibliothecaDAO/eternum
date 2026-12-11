@@ -48,14 +48,14 @@ it("still reports a manager whose own pass stalls once its models are in", async
 
 it("warns once, by the model's name, about a model load that never settles", async () => {
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-  void warnIfModelLoadStalls(never(), "/models/frontier/beast-troll.glb");
+  void warnIfModelLoadStalls(never(), "/models/frontier/rigged/beast-troll.glb");
 
   await vi.advanceTimersByTimeAsync(MODEL_LOAD_WARNING_MS - 1);
   expect(warn).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(1);
   await vi.advanceTimersByTimeAsync(10 * MODEL_LOAD_WARNING_MS);
 
-  expect(warn.mock.calls).toEqual([["[ModelLoad] /models/frontier/beast-troll.glb has not loaded after 60s"]]);
+  expect(warn.mock.calls).toEqual([["[ModelLoad] /models/frontier/rigged/beast-troll.glb has not loaded after 60s"]]);
 });
 
 it("says nothing about a model load that settles in time, and hands its result through", async () => {
