@@ -4,6 +4,7 @@ import { randomBytes, createECDH, createHash } from "node:crypto";
 import { PUBLIC_L2_RPC_URL } from "../../packages/chain/src/endpoints";
 import { accountIdentity, newKey, type Keys } from "./chain";
 import { apnsKeyOf, pagesSites, root, signInClientsOf, type Inputs, type PagesSite, type Target } from "./settings";
+import { evmRpcUrlOf } from "./evm-rpc";
 import type { PrivateStore } from "./private-store";
 import { command } from "./process";
 import { PublicError } from "./errors";
@@ -147,6 +148,7 @@ export const shopReceiverSecrets = (keys: Keys): Record<string, string> =>
   keys.shopReceiver ? { SHOP_RECEIVER_KEY: keys.shopReceiver } : {};
 
 export const identityInputSecrets = (inputs: Inputs, secrets: Secrets): Record<string, string> => ({
+  EVM_RPC_URL: evmRpcUrlOf(inputs),
   ...signInClientSecrets(inputs, secrets),
   ...apnsSecrets(inputs),
   ...(inputs.avnuPaymasterApiKey ? { AVNU_PAYMASTER_API_KEY: inputs.avnuPaymasterApiKey } : {}),

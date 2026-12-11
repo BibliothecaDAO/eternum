@@ -74,6 +74,7 @@ export const apnsKeyOf = (inputs: ApnsKeyInputs) => {
 export interface Inputs extends SeasonDates, SignInClients, ApnsKeyInputs {
   cloudflareToken: string;
   rpc: string;
+  evmRpcUrl: string;
   cosignerPublicKey: string;
   cosignerUrl: string;
   cosignerToken: string;

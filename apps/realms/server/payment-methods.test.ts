@@ -12,13 +12,13 @@ const NO_RAILS = {
   LAYERSWAP_WEBHOOK_SECRET: undefined,
 };
 
-type MethodsEnv = Pick<IdentityEnv, "ENVIRONMENT" | "L2_RPC_URL"> & {
+type MethodsEnv = Pick<IdentityEnv, "ENVIRONMENT" | "EVM_RPC_URL"> & {
   [Key in keyof typeof NO_RAILS]: string | undefined;
 };
 
 const PRODUCTION_RAILS: MethodsEnv = {
   ENVIRONMENT: "production",
-  L2_RPC_URL: "https://starknet-mainnet.g.alchemy.com/v2/rpc-never-expose",
+  EVM_RPC_URL: "https://eth-mainnet.g.alchemy.com/v2/rpc-never-expose",
   STRIPE_SECRET_KEY: "sk_live_never_expose",
   STRIPE_WEBHOOK_SECRET: "whsec_never_expose",
   STRIPE_PUBLISHABLE_KEY: "pk_live_public",

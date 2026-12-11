@@ -12,6 +12,7 @@ const revision = "a".repeat(40);
 const baseInputs: Inputs = {
   cloudflareToken: "test-cloudflare",
   rpc: "https://starknet-mainnet.g.alchemy.com/v2/throwaway",
+  evmRpcUrl: "https://eth-mainnet.g.alchemy.com/v2/evm-throwaway",
   resend: "test-resend",
   cosignerPublicKey: "0x123",
   cosignerUrl: "https://cosigner.test",
@@ -49,7 +50,7 @@ function makePlatform(environment: keyof typeof environments, inputs: Inputs = b
   return value;
 }
 
-test("deploy:cloudflare on dev uploads no payment RPC and verifies /api/shop/payment-methods", async () => {
+test("deploy:cloudflare on dev uploads the EVM key the owner saved and verifies /api/shop/payment-methods", async () => {
   const value = makePlatform("dev");
   const uploaded: Record<string, string>[] = [];
   const uploadedNames = new Set<string>();
@@ -75,7 +76,11 @@ test("deploy:cloudflare on dev uploads no payment RPC and verifies /api/shop/pay
 
   await deployWorkers(value, revision, [identityWorker]);
   expect(uploaded).toEqual([
-    { DISCORD_CLIENT_ID: baseInputs.discordClientId, DISCORD_CLIENT_SECRET: baseInputs.discordClientSecret },
+    {
+      EVM_RPC_URL: baseInputs.evmRpcUrl,
+      DISCORD_CLIENT_ID: baseInputs.discordClientId,
+      DISCORD_CLIENT_SECRET: baseInputs.discordClientSecret,
+    },
   ]);
   expect(asked.some((url) => url.endsWith("/api/shop/payment-methods"))).toBe(true);
 });

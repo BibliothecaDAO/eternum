@@ -52,6 +52,7 @@ const secrets: Secrets = {
 const input: Inputs = {
   cloudflareToken: "fake-cloudflare",
   rpc: "https://starknet-mainnet.g.alchemy.com/v2/throwaway",
+  evmRpcUrl: "https://eth-mainnet.g.alchemy.com/v2/evm-throwaway",
   resend: "fake-resend",
   discordClientId: "fake-discord-id",
   cosignerPublicKey: "0x123",
@@ -112,6 +113,10 @@ test.each([
   "https://starknet-sepolia.g.alchemy.com/a",
 ])("refuses RPC %s", (rpc) => {
   expect(() => validateInputs({ ...input, rpc }, environments.dev)).toThrow();
+});
+
+test.each([undefined, "", "https://public-node.test", input.rpc])("refuses EVM RPC %s", (evmRpcUrl) => {
+  expect(() => validateInputs({ ...input, evmRpcUrl } as Inputs, environments.dev)).toThrow("Set evmRpcUrl");
 });
 
 test("production's ledger admin and funding payer is its deployer whatever its entry says, and it still names its treasury", () => {
@@ -456,6 +461,7 @@ test("setup asks for an alert email on production only, and dev's inputs can nev
   expect(asked("dev")).toEqual([
     "cloudflareToken",
     "rpc",
+    "evmRpcUrl",
     "resend",
     "cosignerPublicKey",
     "cosignerUrl",

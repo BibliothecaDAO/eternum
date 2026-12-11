@@ -13,12 +13,12 @@ creates no directory, key, contract, secret, release, calendar or transaction. I
 than guessing their values. A fresh dry run cannot inspect Alchemy or Cloudflare until their credentials have been
 entered; it reports those steps as unavailable. Later dry runs use the saved credentials and inspect remote results.
 
-The first apply asks for the Cloudflare token, one Alchemy mainnet URL, the Resend key, the Discord application's client
-ID and secret (every environment offers Discord sign-in), and two UTC dates: Frontier start and end. Dates use
-`YYYY-MM-DDTHH:MM:SSZ`; none has a default. The Frontier start must be on its army tick, with a positive duration.
-Invalid dates are rejected without changing it. Both dates are shown before transactions. Production additionally asks
-for its **public** treasury address, never its key: the treasury is fixed in the ledger's constructor. The deployer is
-the ledger's admin on dev and production, and setup refuses a saved `admin`.
+The first apply asks for the Cloudflare token, one Alchemy mainnet URL, one Alchemy Ethereum URL, the Resend key, the
+Discord application's client ID and secret (every environment offers Discord sign-in), and two UTC dates: Frontier start
+and end. Dates use `YYYY-MM-DDTHH:MM:SSZ`; none has a default. The Frontier start must be on its army tick, with a
+positive duration. Invalid dates are rejected without changing it. Both dates are shown before transactions. Production
+additionally asks for its **public** treasury address, never its key: the treasury is fixed in the ledger's constructor.
+The deployer is the ledger's admin on dev and production, and setup refuses a saved `admin`.
 
 Setup does not ask for AVNU's paymaster key. To let the identity Worker sponsor default wallets' recovery steps, add it
 to the environment's `inputs.json` as `avnuPaymasterApiKey`, then run setup's apply
@@ -29,9 +29,11 @@ Every wallet coin pays through Layerswap, except LORDS on Ethereum, which pays s
 environment's address book (`contracts/common/addresses/<book>`) configures `evm` (production does, dev does not),
 `deploy:cloudflare` verifies `/api/shop/payment-methods` advertises the rail after deploy.
 
-The one Alchemy URL's key also reads every EVM network the shop offers (Ethereum, Base, Arbitrum, Optimism, Polygon, BNB
-Chain) and checks partners' smart wallets on Base: `apps/realms/server/evm-nodes.ts` maps each network to its Alchemy
-host. Enable all of them on the key's Alchemy app; a network left off answers 403, and its balances cannot be read.
+The Alchemy Ethereum URL (`evmRpcUrl` in `inputs.json`) is the identity Worker's `EVM_RPC_URL`, installed by setup's
+apply and by a Cloudflare publish, which refuses to start without it. Its key reads every EVM network the shop offers
+(Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain) and checks partners' smart wallets on Base:
+`apps/realms/server/evm-nodes.ts` maps each network to its Alchemy host. Enable all of them on the key's Alchemy app; a
+network left off answers 403, and its balances cannot be read.
 
 Setup does not ask for the APNs key either. To push alerts to the iOS app, add the App Store team's APNs signing key to
 `inputs.json` as `apnsTeamId` (the Apple Team ID), `apnsKeyId` (the key's ID) and `apnsPrivateKey` (the downloaded
@@ -75,8 +77,8 @@ compressed by a zone Compression Rule that setup keeps). Turn on Cloudflare Zero
 plan; any team name): the admin page sits behind Access. Enable R2 on the account once. Prerequisites read D1, Pages,
 R2, the zone, Workers scripts and the zone’s rulesets list before any STRK is spent; these reads cannot verify write
 permissions. Refusals name the resource family, HTTP status and numeric Cloudflare codes, never the response text. The
-Resend key needs the environment's verified email sending domain. The one Alchemy URL is also used in the browser build
-and is therefore public to players.
+Resend key needs the environment's verified email sending domain. The Alchemy mainnet URL is also used in the browser
+build and is therefore public to players.
 
 Before setup, install the [independent payout co-signer](../athanor/README.md#independent-payout-co-signer) on the box.
 Setup asks for `cosignerPublicKey`, `cosignerUrl` and `cosignerToken`. Generate and retain its private key only on that

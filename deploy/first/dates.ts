@@ -1,6 +1,7 @@
 import { assertFrontierSeason, CalendarConflict } from "../../apps/launch-service/src/calendar";
 
 import { PublicError } from "./errors";
+import { evmRpcUrlOf } from "./evm-rpc";
 import { apnsKeyOf, signInClientsOf, type Inputs, type Target } from "./settings";
 export interface SeasonDates {
   frontierStart: string;
@@ -34,6 +35,7 @@ export function setupQuestions(target: Target): [keyof Inputs, string][] {
   return [
     ["cloudflareToken", "Cloudflare token"],
     ["rpc", "Alchemy mainnet URL"],
+    ["evmRpcUrl", "Alchemy Ethereum URL (its key reads every EVM network the shop offers)"],
     ["resend", "Resend key"],
     ["cosignerPublicKey", "Independent box co-signer public key (never its private key)"],
     ["cosignerUrl", "Independent box co-signer HTTPS URL"],
@@ -72,6 +74,7 @@ export function validateInputs(input: Inputs, target: Target) {
     throw new PublicError("Discord sign-in needs its client ID and secret in inputs.json");
   signInClientsOf(input);
   apnsKeyOf(input);
+  evmRpcUrlOf(input);
   if (input.avnuPaymasterApiKey !== undefined && !input.avnuPaymasterApiKey.trim())
     throw new PublicError("Set avnuPaymasterApiKey to AVNU's paymaster key, or remove it from inputs.json");
   if (!sendsAlerts(target) && input.alertEmail !== undefined)

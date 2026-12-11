@@ -6,7 +6,7 @@ import { json } from "./http";
 type PaymentMethodsEnv = Pick<
   IdentityEnv,
   | "ENVIRONMENT"
-  | "L2_RPC_URL"
+  | "EVM_RPC_URL"
   | "STRIPE_SECRET_KEY"
   | "STRIPE_WEBHOOK_SECRET"
   | "STRIPE_PUBLISHABLE_KEY"

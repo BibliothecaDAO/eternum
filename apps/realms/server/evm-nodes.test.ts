@@ -3,11 +3,8 @@ import { expect, it } from "vitest";
 
 import { evmNodeUrlsOf } from "./evm-nodes";
 
-it("reads every EVM network the shop offers from our own provider, on the one key of L2_RPC_URL", () => {
-  const nodeUrlOf = evmNodeUrlsOf({
-    ENVIRONMENT: "production",
-    L2_RPC_URL: "https://starknet-mainnet.g.alchemy.com/starknet/version/rpc/v0_10/our-key",
-  });
+it("reads every EVM network the shop offers from our own provider, on the one key of EVM_RPC_URL", () => {
+  const nodeUrlOf = evmNodeUrlsOf({ EVM_RPC_URL: "https://eth-mainnet.g.alchemy.com/v2/our-key" });
   const nodes = Object.fromEntries(
     LAYERSWAP_SOURCES.flatMap((source) =>
       source.family === "evm" ? [[source.network, nodeUrlOf(source.network)] as const] : [],
@@ -21,4 +18,18 @@ it("reads every EVM network the shop offers from our own provider, on the one ke
     ETHEREUM_MAINNET: "https://eth-mainnet.g.alchemy.com/v2/our-key",
     BSC_MAINNET: "https://bnb-mainnet.g.alchemy.com/v2/our-key",
   });
+});
+
+it("refuses a missing key or another provider's URL without showing the value", () => {
+  for (const EVM_RPC_URL of [
+    undefined,
+    "",
+    "https://eth-mainnet.g.alchemy.com/v2/",
+    "http://eth-mainnet.g.alchemy.com/v2/private",
+    "https://starknet-mainnet.g.alchemy.com/v2/private",
+    "https://ethereum.public.test/private",
+  ])
+    expect(() => evmNodeUrlsOf({ EVM_RPC_URL } as { EVM_RPC_URL: string })).toThrow(
+      /^EVM_RPC_URL requires an HTTPS Alchemy endpoint of an EVM network the shop reads$/,
+    );
 });

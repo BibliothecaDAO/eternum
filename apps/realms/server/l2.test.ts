@@ -14,6 +14,7 @@ import { verifyWalletOnL2 } from "./wallet-signature";
 const env = {
   ENVIRONMENT: "staging" as const,
   L2_RPC_URL: "https://starknet-mainnet.g.alchemy.com/v2/test",
+  EVM_RPC_URL: "https://eth-mainnet.g.alchemy.com/v2/test",
   MARKETPLACE_API_URL: "https://market.test/api/marketplace",
 };
 afterEach(() => vi.restoreAllMocks());
@@ -182,6 +183,7 @@ it("requires the generated push pair but no sign-in provider or duplicated const
   });
   for (const name of ["WEB_PUSH_VAPID_PUBLIC_KEY", "WEB_PUSH_VAPID_PRIVATE_KEY", "MARKETPLACE_API_URL"])
     expect(() => decodeIdentityEnv({ ...settings, [name]: undefined })).toThrow("identity_environment_invalid");
+  expect(() => decodeIdentityEnv({ ...settings, EVM_RPC_URL: undefined })).toThrow("EVM_RPC_URL");
   expect(() => decodeIdentityEnv({ ...settings, APPLE_CLIENT_SECRET: "jwt" })).toThrow("APPLE_CLIENT_ID and");
   expect(apnsCredentialsOf(decoded)).toBeNull();
   const apns = { APNS_TEAM_ID: "team", APNS_KEY_ID: "key", APNS_PRIVATE_KEY: "pem" };

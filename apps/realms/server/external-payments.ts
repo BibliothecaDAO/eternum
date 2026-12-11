@@ -126,6 +126,7 @@ export const externalPaymentWorldOf = (
     | "OPERATOR_TOKEN"
     | "BETTER_AUTH_SECRET"
     | "L2_RPC_URL"
+    | "EVM_RPC_URL"
     | "LAYERSWAP_API_KEY"
     | "LAYERSWAP_WEBHOOK_SECRET"
   >,
@@ -152,7 +153,7 @@ export const externalPaymentWorldOf = (
 
 type DirectEvmRail = EvmPaymentRail & { rpcUrl: string };
 
-const directEvmRailOf = (env: Pick<IdentityEnv, "ENVIRONMENT" | "L2_RPC_URL">): DirectEvmRail | null => {
+const directEvmRailOf = (env: Pick<IdentityEnv, "ENVIRONMENT" | "EVM_RPC_URL">): DirectEvmRail | null => {
   const rail = evmPaymentRail(env.ENVIRONMENT);
   return rail && { ...rail, rpcUrl: evmNodeUrlsOf(env)(EVM_PAYMENT_NETWORKS[rail.chainId]) };
 };
@@ -641,7 +642,7 @@ const evmQuoteById = (db: D1Database, id: string) => railQuote(db, "evm", `q."id
 const quoteByHash = (db: D1Database, txHash: string) => railQuote(db, "evm", `q."tx_hash" = ?2`, txHash);
 
 const readTreasuryPaymentsOf = async (
-  env: Pick<IdentityEnv, "ENVIRONMENT" | "L2_RPC_URL">,
+  env: Pick<IdentityEnv, "ENVIRONMENT" | "EVM_RPC_URL">,
   after: number | null,
   tokens: readonly string[],
 ): Promise<TreasuryScan> => {
@@ -659,7 +660,7 @@ const readTreasuryPaymentsOf = async (
 type QuoteNamer = (quote: EvmQuote) => boolean;
 
 const readQuoteNamerOf = async (
-  env: Pick<IdentityEnv, "ENVIRONMENT" | "L2_RPC_URL">,
+  env: Pick<IdentityEnv, "ENVIRONMENT" | "EVM_RPC_URL">,
   txHash: string,
 ): Promise<QuoteNamer> => {
   const rail = directEvmRailOf(env);

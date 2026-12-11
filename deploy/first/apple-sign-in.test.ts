@@ -23,6 +23,7 @@ const key = appleSignInKeyOf(apple)!;
 const input = {
   cloudflareToken: "fake-cloudflare",
   rpc: "https://starknet-mainnet.g.alchemy.com/v2/throwaway",
+  evmRpcUrl: "https://eth-mainnet.g.alchemy.com/v2/evm-throwaway",
   resend: "fake-resend",
   discordClientId: "fake-discord-id",
   discordClientSecret: "fake-discord-secret",

@@ -109,6 +109,7 @@ export const fragmentPaymentWorldOf = (
     | "GUARDIAN"
     | "ENVIRONMENT"
     | "L2_RPC_URL"
+    | "EVM_RPC_URL"
     | "VALUE_RELAY"
     | "OPERATOR_TOKEN"
     | "BETTER_AUTH_SECRET"

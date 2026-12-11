@@ -11,7 +11,7 @@ export interface RouteCheckWorld {
 }
 
 export const routeCheckWorldOf = (
-  env: Pick<IdentityEnv, "DB" | "ENVIRONMENT" | "L2_RPC_URL" | "LAYERSWAP_API_KEY" | "LAYERSWAP_WEBHOOK_SECRET">,
+  env: Pick<IdentityEnv, "DB" | "ENVIRONMENT" | "EVM_RPC_URL" | "LAYERSWAP_API_KEY" | "LAYERSWAP_WEBHOOK_SECRET">,
 ): RouteCheckWorld => ({ db: env.DB, rail: layerswapRailOf(env), now: () => Math.floor(Date.now() / 1000) });
 
 interface StoredRouteCheck {
