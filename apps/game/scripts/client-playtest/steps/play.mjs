@@ -57,7 +57,7 @@ export const SPECTATOR_STEPS = [
   { name: "enter-on-map", watchMs: 8_000, verify: inScene("map") },
   { name: "hud-layout", play: readTheHudLayout, watchMs: 0, verify: hudLaidOut(inScene("map")) },
   { name: "map-idle", play: keepTheViewBefore, watchMs: 10_000, verify: idledOn(inScene("map")) },
-  { name: "pan", play: panTheMap, watchMs: 17_000, verify: panned(inScene("map")) },
+  { name: "pan", play: panTheMap, watchMs: 1_000, verify: panned(inScene("map")) },
   { name: "zoom", play: zoomOutAndIn, watchMs: 1_000, verify: zoomedOutAndIn(inScene("map")) },
   { name: "season", play: readTheSeason, watchMs: 1_000, verify: seasonReadAndClosed },
   { name: "open-feed-event", play: openAFeedEvent, watchMs: 3_000, verify: openedInThePage },
@@ -233,7 +233,7 @@ export const OWNERSHIP_RING_STEPS = [
   { name: "unselected-idle", play: clearTheSelection, watchMs: 10_000, verify: nothingSelected },
   { name: "select-realm", play: tapTheCentre, watchMs: 5_000, verify: ownRealmSelected },
   { name: "selected-idle", watchMs: 10_000, verify: ownRealmSelected },
-  { name: "selected-pan", play: panTheMap, watchMs: 17_000, verify: pannedWithOwnRealmSelected },
+  { name: "selected-pan", play: panTheMap, watchMs: 1_000, verify: pannedWithOwnRealmSelected },
   { name: "cleared-idle", play: clearTheSelection, watchMs: 10_000, verify: nothingSelected },
 ];
 

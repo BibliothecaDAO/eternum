@@ -59,6 +59,7 @@ import {
   openPlace,
   openTheArmyPanel,
   panInto,
+  panWithKeys,
   parkThePointer,
   pickArmy,
   pickTheSpireArmy,
@@ -943,7 +944,7 @@ async function panToHex(browser, target, tolerance = HEX_CLOSE) {
   const camera = () => browser.read(`window.__eternumMapSelection?.camera ?? null`);
   const burst = async (key, ticks) => {
     const from = camera();
-    browser.eval(`window.__playtest.pan(["${key}"], ${ticks}).then(() => true)`);
+    await panWithKeys(browser, [key], ticks);
     const to = await cameraAtRest(browser);
     return [to.col - from.col, to.row - from.row];
   };

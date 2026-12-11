@@ -64,7 +64,7 @@ export const BLITZ_BURST_STEPS = [
 export const BLITZ_SPECTATOR_STEPS = [
   { name: "open-world", play: toTheWorldMap, watchMs: 3_000, verify: drawn("map") },
   { name: "map-idle", play: keepTheViewBefore, watchMs: 10_000, verify: idledOn(drawn("map")) },
-  { name: "pan", play: panTheMap, watchMs: 17_000, verify: panned(drawn("map")) },
+  { name: "pan", play: panTheMap, watchMs: 1_000, verify: panned(drawn("map")) },
   { name: "zoom", play: zoomOutAndIn, watchMs: 1_000, verify: zoomedOutAndIn(drawn("map")) },
   { name: "steady", watchMs: 60_000, verify: drawn("map") },
 ];

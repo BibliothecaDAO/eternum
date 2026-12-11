@@ -849,9 +849,26 @@ export const openThePlaceMenu = (browser) =>
     `(() => { const pill = document.querySelector('[data-place-pill][aria-expanded="false"]'); pill?.click(); return Boolean(pill); })()`,
   );
 
+const MAP_PAN_KEYS = ["KeyD", "KeyS", "KeyA", "KeyD", "KeyS", "KeyD", "KeyS", "KeyD"];
+
+const MAP_PAN_KEY_MS = 2_000;
+
+const PAN_END_WAIT_MS = 60_000;
+
+export async function panWithKeys(browser, keys, msPerKey) {
+  browser.run(["eval", `void window.__playtest.pan(${JSON.stringify(keys)}, ${msPerKey})`]);
+  const ended = await readUntil(
+    () => browser.read("window.__playtest.panning()") === false,
+    Boolean,
+    keys.length * msPerKey + PAN_END_WAIT_MS,
+    { everyMs: HOVER_POLL_MS },
+  );
+  if (!ended) throw new Error(`The page was still holding ${keys.join(", ")} long after the pan's length`);
+}
+
 export async function panTheMap({ browser, extraScreenshot }) {
   const before = extraScreenshot("before");
-  browser.run(["eval", `void window.__playtest.pan(["KeyD","KeyS","KeyA","KeyD","KeyS","KeyD","KeyS","KeyD"], 2000)`]);
+  await panWithKeys(browser, MAP_PAN_KEYS, MAP_PAN_KEY_MS);
   return { before };
 }
 
@@ -1609,7 +1626,7 @@ export async function panInto(browser, axis, band, keys, readPoint) {
   let last = readPoint();
   for (let burst = 0; burst < PAN_BURSTS && last && (last[axis] < band[0] || last[axis] > band[1]); burst += 1) {
     const ahead = last[axis] < band[0];
-    browser.eval(`window.__playtest.pan(["${ahead ? forward : back}"], ${PAN_TAP_MS}).then(() => true)`);
+    await panWithKeys(browser, [ahead ? forward : back], PAN_TAP_MS);
     await cameraAtRest(browser);
     const now = readPoint();
     if (now && (ahead ? now[axis] < last[axis] : now[axis] > last[axis])) [forward, back] = [back, forward];
@@ -1737,16 +1754,9 @@ export function reloadOn(place, scene, labScenario = null) {
   };
 }
 
-const SESSION_PAN_KEYS = ["KeyD", "KeyS", "KeyA", "KeyD", "KeyS", "KeyD", "KeyS", "KeyD"];
-
-const SESSION_PAN_KEY_MS = 2_000;
-
 export const panTheMapForTheSession = {
   name: "pan",
-  play: async ({ browser }) => {
-    browser.run(["eval", `void window.__playtest.pan(${JSON.stringify(SESSION_PAN_KEYS)}, ${SESSION_PAN_KEY_MS})`]);
-    await watchFor(SESSION_PAN_KEYS.length * SESSION_PAN_KEY_MS + POLL_MS);
-  },
+  play: ({ browser }) => panWithKeys(browser, MAP_PAN_KEYS, MAP_PAN_KEY_MS),
 };
 
 export const firstEntrySteps = () => {
