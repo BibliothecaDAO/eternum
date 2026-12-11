@@ -1,6 +1,6 @@
 import { DeviceSigner } from "@bibliothecadao/eternum/device-signer";
 import { batchRemaining } from "@bibliothecadao/provider/batch-progress";
-import { Account, CallData, ec, type Abi, type BlockIdentifier, type RpcProvider } from "starknet";
+import { Account, CallData, ec, type Abi, type BlockIdentifier, type Call, type RpcProvider } from "starknet";
 import { encodeNativeCommand, gameplayRejection } from "@bibliothecadao/provider";
 import { resolveGameTransactionResourceBounds } from "@bibliothecadao/eternum/shard-fees";
 import { readConfirmedLedgerHead } from "./codecs";
@@ -75,7 +75,13 @@ export class ShardOperator {
     ) as A;
   }
   async admin(entrypoint: AdminEntrypointName, args: Record<string, unknown>) {
-    return this.invoke(entrypoint, ...(await this.adminCall(entrypoint, args)));
+    return this.invokeGames(entrypoint, ...(await this.adminCall(entrypoint, args)));
+  }
+  async revokeDevice(account: string, deviceKey: string, signature: readonly [string, string]) {
+    return this.invoke(
+      { contractAddress: account, entrypoint: "revoke_device", calldata: [deviceKey, ...signature] },
+      await this.gasBound(),
+    );
   }
   private async adminCall(entrypoint: AdminEntrypointName, args: Record<string, unknown>): Promise<[string[], bigint]> {
     this.adminAbi ??= this.head().then(({ block_number }) =>
@@ -113,15 +119,16 @@ export class ShardOperator {
     }
   }
   private play(pins: PlayPins, name: AdminPlay) {
-    return this.invoke("play", playCalldata(pins, name), pins.l2GasBound);
+    return this.invokeGames("play", playCalldata(pins, name), pins.l2GasBound);
   }
   private async codec(head: BlockIdentifier) {
     return new CallData(await readShardAbi(this.provider, this.target.gamesAddress, head));
   }
-  private async invoke(entrypoint: GameEntrypointName, calldata: string[], bound: bigint) {
-    const submitted = await oneTransactionAtATime(this.target, () =>
-      this.submitInNonceOrder(entrypoint, calldata, bound),
-    );
+  private invokeGames(entrypoint: GameEntrypointName, calldata: string[], bound: bigint) {
+    return this.invoke({ contractAddress: this.target.gamesAddress, entrypoint, calldata }, bound);
+  }
+  private async invoke(call: Call, bound: bigint) {
+    const submitted = await oneTransactionAtATime(this.target, () => this.submitInNonceOrder(call, bound));
     const receipt = await closedBlockReceipt(this.provider, submitted.transaction_hash).catch((error: unknown) => {
       if (error instanceof Error && error.message === RECEIPT_UNAVAILABLE) nextNonces.delete(signerKey(this.target));
       throw error;
@@ -130,13 +137,13 @@ export class ShardOperator {
     if (refusal) throw new Error(`gameplay_refused:${refusal.reason}`);
     return { transactionHash: submitted.transaction_hash, events: receipt.events };
   }
-  private async submitInNonceOrder(entrypoint: GameEntrypointName, calldata: string[], bound: bigint) {
+  private async submitInNonceOrder(call: Call, bound: bigint) {
     const key = signerKey(this.target);
     const nonce =
       nextNonces.get(key) ??
       BigInt(await this.provider.getNonceForAddress(this.target.accountAddress, "pre_confirmed"));
     try {
-      const submitted = await this.submit(entrypoint, calldata, bound, nonce);
+      const submitted = await this.submit(call, bound, nonce);
       nextNonces.set(key, nonce + 1n);
       return submitted;
     } catch (error) {
@@ -144,19 +151,16 @@ export class ShardOperator {
       throw error;
     }
   }
-  private submit(entrypoint: GameEntrypointName, calldata: string[], bound: bigint, nonce: bigint) {
-    return this.account.execute(
-      { contractAddress: this.target.gamesAddress, entrypoint, calldata },
-      {
-        nonce,
-        tip: 0,
-        resourceBounds: resolveGameTransactionResourceBounds(bound),
-        paymasterData: [],
-        accountDeploymentData: [],
-        nonceDataAvailabilityMode: "L1",
-        feeDataAvailabilityMode: "L1",
-      },
-    );
+  private submit(call: Call, bound: bigint, nonce: bigint) {
+    return this.account.execute(call, {
+      nonce,
+      tip: 0,
+      resourceBounds: resolveGameTransactionResourceBounds(bound),
+      paymasterData: [],
+      accountDeploymentData: [],
+      nonceDataAvailabilityMode: "L1",
+      feeDataAvailabilityMode: "L1",
+    });
   }
 }
 

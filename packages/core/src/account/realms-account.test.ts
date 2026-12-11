@@ -1,6 +1,6 @@
 import { Account, RpcError, RpcProvider, hash, num, type ProviderInterface } from "starknet";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { realmsAccountAddress } from "@realms-world/identity/account";
+import { realmsAccountAddress, type DeviceChange } from "@realms-world/identity/account";
 
 import { executeGameplayAccountTransaction } from "../client/submit";
 import {
@@ -168,22 +168,18 @@ describe("the account's devices on the official chain", () => {
     await expect(readAccountDevices("0x9", deadShard("https://dead.test"))).rejects.toThrow("node unreachable");
   });
 
-  it("revokes a device, joining first when this device never signed on the chain", async () => {
-    const execute = vi.spyOn(Account.prototype, "execute").mockResolvedValue({ transaction_hash: "0x8" });
-    vi.spyOn(Account.prototype, "waitForTransaction").mockResolvedValue({} as never);
-    const guardian = vi.fn(async () => ["0x5", "0x6"]);
-    await revokeAccountDevice({
-      shard: accountShard("https://never-joined.test", { signs: false }),
-      realmsId: "0x9",
-      device,
-      deviceKey: "0xa1",
-      approve: guardian,
+  it("asks for a device's removal at the account's next change, from a device the account never took", async () => {
+    const execute = vi.spyOn(Account.prototype, "execute");
+    const revoke = vi.fn(async (_change: DeviceChange) => {});
+    const full = accountShard("https://full.test", {
+      devices: Array.from({ length: 8 }, (_, index) => num.toHex(index + 100)),
+      signs: false,
     });
-    const revocations = execute.mock.calls.filter(
-      ([call]) => (call as { entrypoint: string }).entrypoint === "revoke_device",
-    );
-    expect(revocations).toHaveLength(1);
-    expect(guardian.mock.calls.map(([change]) => change.action).sort()).toEqual(["ADD", "REVOKE"]);
+    await revokeAccountDevice({ shard: full, account: "0x9", deviceKey: "0x64", revoke });
+    expect(revoke.mock.calls).toEqual([
+      [{ chainId: full.chainId, account: "0x9", action: "REVOKE", deviceKey: "0x64", counter: 2 }],
+    ]);
+    expect(execute).not.toHaveBeenCalled();
   });
 });
 
@@ -351,32 +347,6 @@ describe("a device change while a play of this browser is held", () => {
     expect(node.landed()).toEqual([
       [7n, "play"],
       [8n, "is_device"],
-    ]);
-  });
-
-  it("revoking a device takes the nonce after the held play, and both land", async () => {
-    vi.useFakeTimers();
-    const realmsId = "0x78";
-    const node = heldNode(realmsAccountAddress(realmsId, shard.accountClassHash, shard.guardianPublicKey), 4);
-    const play = node.play();
-    await vi.advanceTimersByTimeAsync(10);
-    const revoked = revokeAccountDevice({
-      shard: { ...shard, url: "https://dev.test", provider: node.provider(true) },
-      realmsId,
-      device,
-      deviceKey: "0xa1",
-      approve,
-    });
-    await vi.advanceTimersByTimeAsync(5_000);
-    await expect(revoked).resolves.toBeUndefined();
-    await expect((await play).inBlock).resolves.toBeUndefined();
-    expect(node.sent()).toEqual([
-      [7n, "play"],
-      [8n, "revoke_device"],
-    ]);
-    expect(node.landed()).toEqual([
-      [7n, "play"],
-      [8n, "revoke_device"],
     ]);
   });
 });

@@ -5,6 +5,14 @@ vi.mock("./race-rewards", async (original) => ({
   ...(await original<typeof import("./race-rewards")>()),
   settleFinishedRaces: races,
 }));
+const revoked = vi.hoisted(() => vi.fn(async (..._sent: unknown[]) => "0xabc"));
+vi.mock("@realms-world/value-ledger/shard", async (original) => ({
+  ...(await original<typeof import("@realms-world/value-ledger/shard")>()),
+  ShardOperator: class {
+    constructor(private target: { accountAddress: string; rpcUrl: string }) {}
+    revokeDevice = (...call: unknown[]) => revoked(this.target.accountAddress, this.target.rpcUrl, ...call);
+  },
+}));
 const address = vi.hoisted(() => vi.fn(() => "0x10"));
 vi.mock("./environment", async (original) => ({
   ...(await original<typeof import("./environment")>()),
@@ -631,6 +639,26 @@ it("credits a friend's Fragments and passes its id through unchanged", async () 
   expect(credit).not.toHaveBeenCalled();
   expect(await operator.creditFragments(body)).toEqual({ entry: { id: "0x77" } });
   expect(credit).toHaveBeenCalledExactlyOnceWith(body);
+});
+
+it("removes a device while the relay's value stream is halted, and refuses a removal it cannot read", async () => {
+  const data = new Map<string, unknown>();
+  const storage = { get: async (key: string) => data.get(key), list: async () => new Map() };
+  const relay = new ValueRelay(
+    { storage } as unknown as DurableObjectState,
+    { ...operatorEnv({}), IDENTITY: {} } as never,
+  );
+  data.set("progress", { nextBlock: 1, page: null, halted: "0xfault", reason: "test" });
+  const operator = operatorOf(relay as never);
+  const removal = { chainId: "0x1", account: "0x123", deviceKey: "0xdead", signature: ["0x5", "0x6"] };
+  expect(
+    await operator.creditFragments({ chainId: "0x1", gameId: 7, realmsId: "0x2", id: "friend:1", amount: 1 }),
+  ).toEqual({ error: { status: 503, code: "value_service_unavailable" } });
+  expect(await operator.removeDevice(removal)).toEqual({ entry: { deviceKey: "0xdead" } });
+  expect(revoked.mock.calls).toEqual([["0x5", "https://shard.test", "0x123", "0xdead", ["0x5", "0x6"]]]);
+  expect(await operator.removeDevice({ ...removal, signature: ["0x5"] })).toEqual({
+    error: { status: 400, code: "invalid_device_removal" },
+  });
 });
 
 it("answers chain refusals with their codes, and a relay that cannot be reached as unavailable", async () => {
