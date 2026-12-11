@@ -964,7 +964,7 @@ function shadowResult(round: Awaited<ReturnType<typeof shadowRound>>) {
 
 function shadowSummary(round: Awaited<ReturnType<typeof shadowRound>> | undefined) {
   if (!round) return "failed";
-  return `${round.games} games, ${round.routes.paths} sampled route reads (${round.routes.unaligned} never at one head), ${round.streams.subjects} streams per Herald compared at ${round.streams.heads} common heads, ${round.headsBehind.ts.count} head arrivals timed (behind the other Herald: ts p50 ${round.headsBehind.ts.p50} max ${round.headsBehind.ts.max} ms, rs p50 ${round.headsBehind.rs.p50} max ${round.headsBehind.rs.max} ms)`;
+  return `${round.games} games, ${round.routes.paths} sampled route reads (${round.routes.unaligned} never at one head), ${round.streams.subjects} streams per Herald compared at ${round.streams.heads} common heads (${round.streams.setAside} rows set aside at their head: a later block's pre-confirmed diff had touched them), ${round.headsBehind.ts.count} head arrivals timed (behind the other Herald: ts p50 ${round.headsBehind.ts.p50} max ${round.headsBehind.ts.max} ms, rs p50 ${round.headsBehind.rs.p50} max ${round.headsBehind.rs.max} ms)`;
 }
 
 function reportLive(live: Awaited<ReturnType<typeof livePhase>>, liveStart: number, last: number) {
