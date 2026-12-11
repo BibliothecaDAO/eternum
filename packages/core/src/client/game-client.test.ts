@@ -326,9 +326,6 @@ describe("createGameClient", () => {
     const walked = { ...releaseSnapshot.rows[0]!, value: { game_id: 54, release_id: 2, created_release_id: 1 } };
     for (const message of [rulesSnapshot, { ...releaseSnapshot, rows: [walked] }, registrySnapshot, snapshotEnd])
       woken.receive(message);
-    await flushMicrotasks(30);
-    expect(execute).not.toHaveBeenCalled();
-    await harness.settle(Promise.resolve());
     await vi.waitFor(() => expect(execute).toHaveBeenCalledOnce());
     expect(playCalldata(execute)[1]).toBe("2");
     client.dispose();

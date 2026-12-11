@@ -73,14 +73,8 @@ export class FactIngestQueue {
     if (this.disposed || (facts.length === 0 && !options.retain)) return Promise.resolve();
     const operationId = this.nextOperationId++;
     this.steps.push({ type: "facts", facts, retain: options.retain, operationId });
-    if (options.immediate) {
-      this.flushThroughOperationId = Math.max(this.flushThroughOperationId, operationId);
-      this.cancelScheduledFlush?.();
-      this.cancelScheduledFlush = null;
-      void this.flush();
-    } else {
-      this.scheduleFlush();
-    }
+    if (options.immediate) this.flushNowThrough(operationId);
+    else this.scheduleFlush();
     return this.waitForOperation(operationId);
   }
 
@@ -103,6 +97,11 @@ export class FactIngestQueue {
     return this.waitForOperation(this.nextOperationId - 1);
   }
 
+  public writeQueuedNow(): Promise<void> {
+    this.flushNowThrough(this.nextOperationId - 1);
+    return this.drain();
+  }
+
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
@@ -121,6 +120,13 @@ export class FactIngestQueue {
     return new Promise<void>((resolve, reject) => {
       this.drainWaiters.push({ operationId, resolve, reject });
     });
+  }
+
+  private flushNowThrough(operationId: number): void {
+    this.flushThroughOperationId = Math.max(this.flushThroughOperationId, operationId);
+    this.cancelScheduledFlush?.();
+    this.cancelScheduledFlush = null;
+    void this.flush();
   }
 
   private scheduleFlush(): void {
