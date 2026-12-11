@@ -173,7 +173,7 @@ impl World {
         }
     }
 
-    fn refuse_evicted(&self, registry: &Registry, game: u32, models: &[usize]) -> Result<(), String> {
+    pub fn refuse_evicted(&self, registry: &Registry, game: u32, models: &[usize]) -> Result<(), String> {
         let evicted: Vec<&str> = models
             .iter()
             .filter(|model| registry.models[**model].scope == ModelScope::Game && self.fold.is_evicted(**model, game))
@@ -377,7 +377,13 @@ impl World {
 fn write_model_rows<'r>(out: &mut String, name: &str, rows: impl Iterator<Item = &'r Arc<Row>>) {
     out.push_str("{\"model\":");
     out.push_str(&serde_json::to_string(name).expect("string"));
-    out.push_str(",\"rows\":[");
+    out.push_str(",\"rows\":");
+    write_rows(out, rows);
+    out.push('}');
+}
+
+pub fn write_rows<'r>(out: &mut String, rows: impl Iterator<Item = &'r Arc<Row>>) {
+    out.push('[');
     for (position, row) in rows.enumerate() {
         if position > 0 {
             out.push(',');
@@ -388,7 +394,7 @@ fn write_model_rows<'r>(out: &mut String, name: &str, rows: impl Iterator<Item =
         out.push_str(&row.json);
         out.push('}');
     }
-    out.push_str("]}");
+    out.push(']');
 }
 
 fn owns(fact: &Fact, account: &Felt, structures: &BTreeSet<Felt>) -> bool {

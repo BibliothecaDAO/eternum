@@ -12,6 +12,7 @@ use tokio_tungstenite::tungstenite::Message;
 use crate::checkpoint::CheckpointStore;
 use crate::frontier::{DayClosing, opening_timestamp};
 use crate::history::History;
+use crate::query::Queries;
 use crate::directory::{DirectoryCache, DirectoryInput};
 use crate::felt::Felt;
 use crate::fold::{Change, Fold};
@@ -41,6 +42,7 @@ pub struct Shared {
     pub heads: watch::Sender<u64>,
     pub hub: parking_lot::Mutex<Hub>,
     pub history: History,
+    pub queries: Queries,
     ring: HomeRing,
 }
 
@@ -85,7 +87,7 @@ impl Head {
 impl Shared {
     pub fn new(registry: Registry, definitions: ReleaseDefinitions, history: History, manifest: String, schemas: HashMap<String, String>, world: World, ring: HomeRing) -> Shared {
         let chain = history.chain.clone();
-        Shared { registry, definitions, head: ArcSwap::from_pointee(Head::new(world)), chain, manifest, schemas, heads: watch::channel(0).0, hub: Default::default(), history, ring }
+        Shared { registry, definitions, head: ArcSwap::from_pointee(Head::new(world)), chain, manifest, schemas, heads: watch::channel(0).0, hub: Default::default(), history, queries: Queries::new(), ring }
     }
 
     fn view<'a>(&'a self, head: &'a Head) -> View<'a> {

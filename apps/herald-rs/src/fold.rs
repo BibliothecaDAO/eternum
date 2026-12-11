@@ -3,6 +3,7 @@ use serde_json::value::RawValue;
 use serde_json::{Map, Value};
 use imbl::{OrdMap, OrdSet};
 use std::collections::BTreeSet;
+use std::ops::Bound;
 use std::sync::Arc;
 
 use crate::decode::{Decoded, Fields, scalar_field, write_fields};
@@ -434,6 +435,18 @@ impl Fold {
 
     pub fn current(&self, model: usize, game: u32, entity: &str) -> Option<&Arc<Row>> {
         self.games.get(&game)?.tables[model].get(entity)
+    }
+
+    pub fn table_keys<'f>(&'f self, model: usize, game: u32, start: Bound<&str>) -> impl Iterator<Item = &'f Arc<str>> {
+        self.games.get(&game).into_iter().flat_map(move |tables| tables.tables[model].range::<_, str>((start, Bound::Unbounded)).map(|(key, _)| key))
+    }
+
+    pub fn indexed_keys<'f>(&'f self, model: usize, game: u32, index: &str, start: Bound<&str>) -> impl Iterator<Item = &'f Arc<str>> {
+        self.games
+            .get(&game)
+            .and_then(|tables| tables.index.entries.get(&(model, index.to_string())))
+            .into_iter()
+            .flat_map(move |keys| keys.range::<_, str>((start, Bound::Unbounded)))
     }
 
     pub fn game_rows(&self, model: usize, game: u32) -> impl Iterator<Item = &Arc<Row>> {

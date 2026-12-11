@@ -8,7 +8,7 @@ interface CheckpointRows {
   models: { model: string; rows: { key: Record<string, unknown>; value: Record<string, unknown> }[] }[];
 }
 
-interface Facts {
+export interface Facts {
   schema: string;
   games: string[];
   clientModels: string[];
@@ -33,7 +33,7 @@ export interface StreamStep {
 }
 
 const ACTOR_SAMPLE = 25;
-const SITE_SAMPLE = 20;
+export const SITE_SAMPLE = 20;
 const CONCURRENCY = 8;
 
 function byGame(rows: CheckpointRows["models"][number]["rows"], field: string): Map<string, string[]> {
