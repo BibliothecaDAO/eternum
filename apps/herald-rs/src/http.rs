@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::sync::Arc;
+use std::time::Instant;
 
 use crate::directory::directory_for_player;
 use crate::felt::Felt;
@@ -14,6 +15,7 @@ use crate::live::Shared;
 use crate::query;
 use crate::socket::{self, StreamRequest};
 use crate::tables::TABLES;
+use crate::watch::{SlowAnswer, slow_answer};
 use crate::world::Refusal;
 
 enum Route {
@@ -183,6 +185,26 @@ fn parse_query(request: &Request) -> (HashMap<String, String>, Vec<(String, Stri
 }
 
 pub async fn answer(State(shared): State<Arc<Shared>>, ConnectInfo(peer): ConnectInfo<SocketAddr>, request: Request) -> Response {
+    let started = Instant::now();
+    let uri = request.uri().clone();
+    let user_agent = request.headers().get(header::USER_AGENT).cloned();
+    let caller = shared.queries.caller(peer.ip(), request.headers());
+    let response = respond(shared, peer, request).await;
+    let slow = SlowAnswer {
+        path: uri.path(),
+        query: uri.query(),
+        status: response.status().as_u16(),
+        elapsed: started.elapsed(),
+        user_agent: user_agent.as_ref().and_then(|agent| agent.to_str().ok()),
+        caller,
+    };
+    if let Some(line) = slow_answer(&slow) {
+        println!("{line}");
+    }
+    response
+}
+
+async fn respond(shared: Arc<Shared>, peer: SocketAddr, request: Request) -> Response {
     let (query, pairs) = parse_query(&request);
     if scope_address(query.get("actor")).is_err() {
         return public_headers(Response::builder().status(400))

@@ -27,6 +27,7 @@ use crate::roster::{RosterMember, build_aspect_roster};
 use crate::rpc::Rpc;
 use crate::rules::ReleaseDefinitions;
 use crate::schema::Registry;
+use crate::watch::{DiffKind, DiffLatency};
 use crate::world::{Halt, World};
 
 const CHECKPOINT_EVERY_BLOCKS: u64 = 100;
@@ -47,6 +48,7 @@ pub struct Shared {
     pub queries: Queries,
     ring: HomeRing,
     snapshot_workers: Semaphore,
+    pub latency: DiffLatency,
 }
 
 type Roster = Arc<Option<Vec<RosterMember>>>;
@@ -91,7 +93,7 @@ impl Shared {
     pub fn new(registry: Registry, definitions: ReleaseDefinitions, history: History, manifest: String, schemas: HashMap<String, String>, world: World, trusted_proxy: Option<IpAddr>) -> (Shared, RingRequests) {
         let chain = history.chain.clone();
         let (ring, requests) = HomeRing::new();
-        let shared = Shared { registry, definitions, head: ArcSwap::from_pointee(Head::new(world)), chain, manifest, schemas, heads: watch::channel(0).0, hub: Default::default(), history, queries: Queries::new(trusted_proxy), ring, snapshot_workers: Semaphore::new(SNAPSHOT_WORKERS) };
+        let shared = Shared { registry, definitions, head: ArcSwap::from_pointee(Head::new(world)), chain, manifest, schemas, heads: watch::channel(0).0, hub: Default::default(), history, queries: Queries::new(trusted_proxy), ring, snapshot_workers: Semaphore::new(SNAPSHOT_WORKERS), latency: DiffLatency::default() };
         (shared, requests)
     }
 
@@ -429,6 +431,9 @@ impl Follower {
         if !self.accepts(&head) {
             return Ok(());
         }
+        let started = Instant::now();
+        let violations_before = self.world.lock().fold.invariant_violations;
+        let mut published = false;
         let ingestion = Ingestion {
             registry: &self.shared.registry,
             definitions: &self.shared.definitions,
@@ -437,6 +442,7 @@ impl Follower {
             let outcomes = self.window_outcomes(&window).await?;
             let mut closing = DayClosing::new(self.opening_timestamp(&window).await?);
             let Some((mut fold, changes)) = self.apply_window(&ingestion, &window, &mut closing) else { continue };
+            published |= changes.iter().any(|(_, block)| !block.is_empty());
             let history = &self.shared.history;
             history.record_window(&self.shared.registry, &window, &closing).await?;
             history.archive_finalized(&self.shared.registry, &mut fold, window.through_block).await?;
@@ -447,6 +453,10 @@ impl Follower {
         }
         self.rebuild_overlay().await?;
         self.publish_confirmed_head(&head);
+        let violations = self.world.lock().fold.invariant_violations - violations_before;
+        if published || violations > 0 {
+            self.shared.latency.record(DiffKind::Confirmed, started.elapsed(), violations);
+        }
         self.shared.heads.send_replace(head.block_number);
         self.checkpoints.lock().await.save_if_due(&self.shared)
     }

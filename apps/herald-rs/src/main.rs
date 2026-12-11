@@ -33,6 +33,7 @@ mod subscription;
 mod tables;
 mod troops;
 mod values;
+mod watch;
 mod world;
 
 use mimalloc::MiMalloc;

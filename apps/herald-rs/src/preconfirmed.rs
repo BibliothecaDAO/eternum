@@ -14,6 +14,7 @@ use crate::overlay::{Held, Publication, Receipt, ReceiptStatus};
 use crate::rpc::{Block, RawEvent, Rpc};
 use crate::schema::Registry;
 use crate::stream::{Acting, Hub};
+use crate::watch::DiffKind;
 use crate::world::World;
 
 const TRANSACTION_READ_CONCURRENCY: usize = 16;
@@ -208,12 +209,17 @@ impl Follower {
             return Ok(());
         }
         let mut hub = self.shared.hub.lock();
-        if !world.overlay.holds(&arrival.hash) && !self.fold_receipt(&mut world, &mut pending, &mut hub, &arrival)? {
+        let first = !world.overlay.holds(&arrival.hash);
+        if first && !self.fold_receipt(&mut world, &mut pending, &mut hub, &arrival)? {
             return Ok(());
         }
         let status = receipt_status(&arrival.receipt, &arrival.events, &arrival.hash)?;
         let publications: Vec<Publication> = pending.routes.receipt(&arrival.hash, status).into_iter().collect();
         self.shared.publish_statuses(&mut hub, publications);
+        drop((hub, pending, world));
+        if first {
+            self.shared.latency.record(DiffKind::Preconfirmed, received.elapsed(), 0);
+        }
         Ok(())
     }
 
