@@ -142,3 +142,15 @@ it("says a blocked device once, even when its last try failed", async () => {
 
   expect(notices()).toEqual([words.profile.blockedLine]);
 });
+
+it("keeps Try again for the account's choices beside a blocked device's one notice", async () => {
+  client.getNotificationPreferences
+    .mockRejectedValueOnce(new Error("temporary failure"))
+    .mockResolvedValueOnce({ owner: "0x7", choices: {}, revision: 1 });
+  Object.assign(device, { state: "blocked", failed: true });
+  await render();
+
+  expect(notices()).toEqual([words.profile.blockedLine, `${UNAVAILABLE}${words.tryAgain}`]);
+  await act(async () => tryAgain()!.click());
+  expect(notices()).toEqual([words.profile.blockedLine]);
+});

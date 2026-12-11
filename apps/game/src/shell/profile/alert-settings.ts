@@ -41,19 +41,23 @@ const wantsAnyAlert = (choices: NotificationChoices): boolean =>
 type AlertNotice =
   | { kind: "blocked" }
   | { kind: "failed"; error: unknown; retry: (() => void) | undefined }
-  | { kind: "remind" }
-  | null;
+  | { kind: "remind" };
 
-const alertNoticeOf = (
+const deviceNoticeOf = (device: ReturnType<typeof useThisDevice>, remind: boolean): AlertNotice | null => {
+  if (device.state === "blocked") return { kind: "blocked" };
+  if (device.failed) return { kind: "failed", error: null, retry: undefined };
+  return remind ? { kind: "remind" } : null;
+};
+
+const alertNoticesOf = (
   device: ReturnType<typeof useThisDevice>,
   preferences: ReturnType<typeof useNotificationPreferences>,
   remind: boolean,
-): AlertNotice => {
-  if (device.state === "blocked") return { kind: "blocked" };
-  if (preferences.status === "error")
-    return { kind: "failed", error: preferences.error, retry: () => void preferences.reload() };
-  if (device.failed) return { kind: "failed", error: null, retry: undefined };
-  return remind ? { kind: "remind" } : null;
+): AlertNotice[] => {
+  const deviceNotice = deviceNoticeOf(device, remind);
+  if (preferences.status !== "error") return deviceNotice ? [deviceNotice] : [];
+  const readFailed: AlertNotice = { kind: "failed", error: preferences.error, retry: () => void preferences.reload() };
+  return deviceNotice?.kind === "blocked" ? [deviceNotice, readFailed] : [readFailed];
 };
 
 export const useAlertSettings = () => {
@@ -75,7 +79,7 @@ export const useAlertSettings = () => {
     device,
     preferences,
     remind,
-    notice: alertNoticeOf(device, preferences, remind),
+    notices: alertNoticesOf(device, preferences, remind),
   };
 };
 

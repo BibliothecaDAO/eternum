@@ -14,7 +14,9 @@ export const NotificationSettings = () => {
       <HudSetting name={words.profile.thisDevice}>
         <DeviceEnd state={device.state} onToggle={device.toggle} />
       </HudSetting>
-      <AlertNoticeLine notice={settings.notice} />
+      {settings.notices.map((notice) => (
+        <AlertNoticeLine key={notice.kind} notice={notice} />
+      ))}
       <HudPanel
         key={deviceOn ? "on" : "off"}
         kind="section"
@@ -27,8 +29,7 @@ export const NotificationSettings = () => {
   );
 };
 
-const AlertNoticeLine = ({ notice }: { notice: ReturnType<typeof useAlertSettings>["notice"] }) => {
-  if (!notice) return null;
+const AlertNoticeLine = ({ notice }: { notice: ReturnType<typeof useAlertSettings>["notices"][number] }) => {
   if (notice.kind === "blocked") return <HudNotice tone="warn" line={words.profile.blockedLine} />;
   if (notice.kind === "remind")
     return <HudNotice tone="warn" icon="notifications" line={words.alertSettings.reminder} />;

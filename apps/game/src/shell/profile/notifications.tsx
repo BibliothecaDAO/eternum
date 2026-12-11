@@ -21,7 +21,9 @@ export const NotificationsCard = () => {
           control={<DeviceEnd state={device.state} onToggle={device.toggle} />}
         />
       </div>
-      <AlertNoticeLine notice={settings.notice} />
+      {settings.notices.map((notice) => (
+        <AlertNoticeLine key={notice.kind} notice={notice} />
+      ))}
       {settings.groups.map((group) => (
         <section key={group.group} aria-label={group.label} className={cn(!settings.ready && "opacity-50")}>
           <h3 className="text-app-label uppercase tracking-wide text-app-muted">{group.label}</h3>
@@ -67,8 +69,7 @@ const DeviceEnd = ({ state, onToggle }: { state: ThisDeviceState; onToggle: () =
   }
 };
 
-const AlertNoticeLine = ({ notice }: { notice: ReturnType<typeof useAlertSettings>["notice"] }) => {
-  if (!notice) return null;
+const AlertNoticeLine = ({ notice }: { notice: ReturnType<typeof useAlertSettings>["notices"][number] }) => {
   if (notice.kind === "failed")
     return <ServiceFailure service="notifications" error={notice.error} retry={notice.retry} />;
   const line = notice.kind === "blocked" ? words.profile.blockedLine : words.alertSettings.reminder;
