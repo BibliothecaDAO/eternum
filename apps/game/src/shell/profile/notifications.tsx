@@ -69,9 +69,15 @@ const DeviceEnd = ({ state, onToggle }: { state: ThisDeviceState; onToggle: () =
   }
 };
 
+const noticeLines = {
+  blocked: words.profile.blockedLine,
+  "brave-push-off": words.profile.bravePushOff,
+  remind: words.alertSettings.reminder,
+};
+
 const AlertNoticeLine = ({ notice }: { notice: ReturnType<typeof useAlertSettings>["notices"][number] }) => {
   if (notice.kind === "failed")
     return <ServiceFailure service="notifications" error={notice.error} retry={notice.retry} />;
-  const line = notice.kind === "blocked" ? words.profile.blockedLine : words.alertSettings.reminder;
+  const line = noticeLines[notice.kind];
   return <p className="text-app-body text-app-warn">{line}</p>;
 };

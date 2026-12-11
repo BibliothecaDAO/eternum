@@ -6,6 +6,15 @@ export function isAppleMobile(): boolean {
   );
 }
 
+export function isBravePushOff(cause: unknown): boolean {
+  return (
+    "brave" in navigator &&
+    cause instanceof DOMException &&
+    cause.name === "AbortError" &&
+    /push service/i.test(cause.message)
+  );
+}
+
 export function isMacSafari(): boolean {
   return navigator.platform === "MacIntel" && /Version\/[\d.]+ Safari\//.test(navigator.userAgent);
 }

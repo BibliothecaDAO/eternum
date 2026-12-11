@@ -2081,6 +2081,8 @@ const PROFILE_WORDS = {
   renameFailed: "Could not change the username",
   blocked: "Blocked",
   blockedLine: "Notifications are off in your device settings. Turn them on to get alerts.",
+  bravePushOff:
+    'Brave blocks alerts by default. Turn on "Use Google services for push messaging" in Brave Privacy settings, then try again.',
   install: "Install",
 } as const;
 

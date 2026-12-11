@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { identityClient } from "@/hooks/context/identity-session";
-import { isAppleMobile, isInstalledApp, runsServiceWorker } from "@/pwa/browser-capabilities";
+import { isAppleMobile, isBravePushOff, isInstalledApp, runsServiceWorker } from "@/pwa/browser-capabilities";
 import { notificationWorkerRequest, readLocalNotificationDevice } from "@/pwa/local-notification-client";
 import { disablePushNotifications, enablePushNotifications, readPushDevice } from "@/pwa/push-notification-client";
 import { iosAppBridge } from "@/pwa/ios-app-bridge";
@@ -13,6 +13,8 @@ import type { PushConfiguration } from "@bibliothecadao/notifications";
  * (an iPhone browser needs the installed app; a browser that blocks alerts; one that cannot show them).
  */
 export type ThisDeviceState = "on" | "off" | "saving" | "install" | "blocked" | "unavailable";
+
+type DeviceFailure = "brave-push-off" | "failed";
 
 const blockerOf = (): ThisDeviceState | null => {
   if (isAppleMobile() && !isInstalledApp()) return "install";
@@ -35,7 +37,7 @@ const readOn = async (owner: string): Promise<boolean> => {
 export const useThisDevice = (owner: string | null) => {
   const [state, setState] = useState<ThisDeviceState>(() => (iosAppBridge() ? "off" : (blockerOf() ?? "off")));
   const [config, setConfig] = useState<PushConfiguration | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<DeviceFailure | null>(null);
 
   /** Reads what this device does now, shows it and returns it. */
   const refresh = useCallback(async (): Promise<ThisDeviceState> => {
@@ -79,7 +81,7 @@ export const useThisDevice = (owner: string | null) => {
       }
     } catch (cause) {
       console.error("notification_device_failed", { error: cause instanceof Error ? cause.message : cause });
-      setFailure(turningOn ? "on" : "off");
+      setFailure(turningOn && isBravePushOff(cause) ? "brave-push-off" : "failed");
     }
     return refresh().catch(() => {
       const fallback = turningOn ? "off" : "on";
@@ -88,5 +90,5 @@ export const useThisDevice = (owner: string | null) => {
     });
   };
 
-  return { state, toggle, failed: failure !== null };
+  return { state, toggle, failure };
 };
