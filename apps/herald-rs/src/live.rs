@@ -365,13 +365,6 @@ impl Checkpoints {
         }
     }
 
-    async fn settle(&mut self) -> Result<(), String> {
-        match self.in_flight.take() {
-            Some(write) => write.await.map_err(|error| error.to_string())?,
-            None => Ok(()),
-        }
-    }
-
     fn save_if_due(&mut self, shared: &Arc<Shared>) -> Result<(), String> {
         if self
             .in_flight
@@ -415,7 +408,9 @@ impl Checkpoints {
     }
 
     pub async fn save_now(&mut self, shared: &Shared) -> Result<(), String> {
-        self.settle().await?;
+        if let Some(write) = self.in_flight.take() {
+            write.abort();
+        }
         let head = shared.head();
         let (block, json) = (head.world.confirmed_block, head.world.fold.checkpoint_json(&shared.registry));
         self.store
@@ -471,6 +466,7 @@ impl Follower {
             while let Err(error) = phases.wait(Phase::Fold, history.record_window(&self.shared.registry, &window, &closing)).await {
                 self.shared.recover_store(error, &mut retried).await?;
             }
+            let mut retried = false;
             while let Err(error) = phases.wait(Phase::Fold, history.archive_finalized(&self.shared.registry, &mut fold, window.through_block)).await {
                 self.shared.recover_store(error, &mut retried).await?;
             }
