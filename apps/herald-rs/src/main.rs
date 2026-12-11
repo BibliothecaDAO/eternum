@@ -1,4 +1,5 @@
 mod checkpoint;
+mod database;
 mod days;
 mod decode;
 mod directory;
@@ -21,6 +22,7 @@ mod outcome;
 mod overlay;
 mod preconfirmed;
 mod quests;
+mod review_freeze;
 mod roster;
 mod rpc;
 mod rules;
@@ -33,6 +35,7 @@ mod subscription;
 mod tables;
 mod troops;
 mod values;
+mod watch;
 mod world;
 
 use mimalloc::MiMalloc;
@@ -190,7 +193,7 @@ async fn load_world(
                 &chain,
                 &world,
                 window.through_block,
-                fold.checkpoint_json(registry),
+                std::sync::Arc::new(fold.checkpoint_json(registry)),
             )
             .await?;
         confirmed = Some(window.through_block);
@@ -209,7 +212,7 @@ async fn load_world(
             "invariant_violations": fold.invariant_violations,
         })
     );
-    history.archive_finalized(registry, &mut fold, confirmed.unwrap_or(0)).await?;
+    review_freeze::evict_frozen(&history, registry, &mut fold)?;
     Ok(Loaded {
         fold,
         confirmed_block: confirmed.unwrap_or(0),

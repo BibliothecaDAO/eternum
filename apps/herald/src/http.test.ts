@@ -8,6 +8,7 @@ import { loopWork } from "./loop-stall";
 
 import { buildNativeDirectory } from "./native/read-models";
 import { createHeraldRequestHandler } from "./http";
+import { ReviewScopeError } from "./history-store";
 import { HERALD_PUBLIC_GET_ROUTES, matchHeraldGetRoute } from "./http-routes";
 import { SNAPSHOT_ROW_LIMIT } from "./http-limits";
 import { shardManifest } from "./native/fixtures";
@@ -864,4 +865,24 @@ it("names a read that held Herald past 200 ms, with its query, and stays silent 
   } finally {
     vi.restoreAllMocks();
   }
+});
+
+it("reads a finished game's review for the asking actor and visit, and refuses a selection it cannot scope", async () => {
+  const reviewSnapshot = vi.fn(async (gameId: string, selection: { actor?: string; visit?: string }) => {
+    if (selection.actor === "nope") throw new ReviewScopeError("Invalid actor nope");
+    return gameId === "7" ? snapshot : null;
+  });
+  const reviewHandler = createHeraldRequestHandler({
+    ...httpState,
+    history: { ...httpState.history!, reviewSnapshot },
+  });
+  const read = (path: string) => reviewHandler(new Request(`http://herald${path}`));
+
+  expect((await read("/games/7/review/snapshot?actor=0xa&visit=0xb")).status).toBe(200);
+  expect(reviewSnapshot).toHaveBeenLastCalledWith("7", { actor: "0xa", visit: "0xb" });
+  expect((await read("/games/7/review/snapshot")).status).toBe(200);
+  expect(reviewSnapshot).toHaveBeenLastCalledWith("7", { actor: undefined, visit: undefined });
+  expect(await (await read("/games/8/review/snapshot")).json()).toEqual({ error: "review_snapshot_not_frozen" });
+  const refused = await read("/games/7/review/snapshot?actor=nope");
+  expect([refused.status, await refused.json()]).toEqual([400, { error: "Invalid actor nope" }]);
 });

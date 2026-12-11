@@ -1,14 +1,16 @@
 use serde_json::{Map, Value, json};
 use std::collections::{HashMap, HashSet};
+use std::cell::RefCell;
 use std::time::{Duration, Instant};
-use tokio_postgres::{Client, NoTls, Row};
+use tokio_postgres::Row;
 
+use crate::database::{Database, Writer};
 use crate::decode::Decoded;
-use crate::fold::Fold;
 use crate::frontier::{DayClosing, closing_ranks};
 use crate::ingest::Window;
 use crate::schema::Registry;
-use crate::world::review_snapshot;
+use crate::scope::{ExpeditionRules, RowKeys, ScopeReader, ScopeRow, derive_scope, row_keys, scope_input_keys};
+use crate::values::{Fact, field, number};
 use crate::felt::Felt;
 use crate::tables::{StoryParticipants, TABLES};
 use crate::troops::normalize_archived_troops;
@@ -67,12 +69,30 @@ const SCHEMA: &str = "
     world_address TEXT NOT NULL,
     game_id NUMERIC NOT NULL,
     confirmed_block BIGINT NOT NULL,
-    snapshot JSONB NOT NULL,
     frozen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (chain, world_address, game_id)
   );
   ALTER TABLE herald_game_review_snapshots ADD COLUMN IF NOT EXISTS finalized BOOLEAN NOT NULL DEFAULT false;
+  ALTER TABLE herald_game_review_snapshots ADD COLUMN IF NOT EXISTS models TEXT[] NOT NULL DEFAULT '{}';
+  CREATE TABLE IF NOT EXISTS herald_game_review_rows (
+    chain TEXT NOT NULL,
+    world_address TEXT NOT NULL,
+    game_id NUMERIC NOT NULL,
+    model_index INTEGER NOT NULL,
+    row_index INTEGER NOT NULL,
+    model TEXT NOT NULL,
+    fact JSONB NOT NULL,
+    scope_keys TEXT[] NOT NULL,
+    input_keys TEXT[] NOT NULL,
+    PRIMARY KEY (chain, world_address, game_id, model_index, row_index)
+  );
+  CREATE INDEX IF NOT EXISTS herald_game_review_scope ON herald_game_review_rows USING GIN (scope_keys) WITH (fastupdate = off);
+  CREATE INDEX IF NOT EXISTS herald_game_review_inputs ON herald_game_review_rows USING GIN (input_keys) WITH (fastupdate = off);
 ";
+
+pub const REVIEW_ROWS_PER_WRITE: usize = 5_000;
+const REVIEW_FREEZE_RETRY: Duration = Duration::from_secs(60);
+const SHARED_REVIEW_KEY: &str = "shared";
 
 const PAGE_COLUMNS: &str =
     "block_number, transaction_index, event_index, game_id::text, model, transaction_hash, value::text";
@@ -128,32 +148,134 @@ pub struct HistoryQuery {
 pub struct History {
     pub chain: String,
     world: String,
+    database_url: String,
     story_models: Vec<String>,
-    writer: tokio::sync::Mutex<Client>,
-    reader: Client,
+    writer: Writer,
+    reader: Database,
     activity: parking_lot::Mutex<HashMap<String, (Instant, Value)>>,
     frozen: parking_lot::Mutex<HashSet<u32>>,
+    freezing: parking_lot::Mutex<Freezing>,
 }
 
-async fn connect(database_url: &str) -> Result<Client, String> {
-    let (client, connection) = tokio_postgres::connect(database_url, NoTls).await.map_err(|error| error.to_string())?;
-    tokio::spawn(async move {
-        if let Err(error) = connection.await {
-            eprintln!("{}", json!({ "event": "herald_database_lost", "error": error.to_string() }));
+#[derive(Default)]
+struct Freezing {
+    in_flight: bool,
+    retry_at: Option<Instant>,
+}
+
+fn review_models(review: &Value) -> Result<Vec<(&str, &Vec<Value>)>, String> {
+    review["models"]
+        .as_array()
+        .ok_or("Review snapshot has no models")?
+        .iter()
+        .map(|entry| {
+            let model = entry["model"].as_str().ok_or("Review model has no name")?;
+            Ok((model, entry["rows"].as_array().ok_or("Review model has no rows")?))
+        })
+        .collect()
+}
+
+fn review_spacing(models: &[(&str, &Vec<Value>)]) -> Result<Option<i64>, String> {
+    let rule = |name: &str| {
+        models
+            .iter()
+            .find(|(model, _)| *model == name)
+            .and_then(|(_, rows)| rows.first())
+            .and_then(|row| row["value"].as_object())
+    };
+    Ok(ExpeditionRules::read(rule("SliceRules"), rule("GameRegistry"), rule("SettlementRules"))?.map(|rules| rules.spacing))
+}
+
+pub fn review_batch(model_index: usize, model: &str, start: usize, facts: &[Value], spacing: Option<i64>) -> Result<String, String> {
+    let mut batch = Vec::with_capacity(facts.len());
+    for (offset, fact) in facts.iter().enumerate() {
+        let value = fact["value"].as_object().ok_or("Review row has no value")?;
+        let keys = match row_keys(model, value, spacing)? {
+            RowKeys::Shared => vec![SHARED_REVIEW_KEY.to_string()],
+            RowKeys::Keys(keys) => keys,
+        };
+        let inputs: Vec<String> =
+            scope_input_keys(model, value, spacing)?.into_iter().map(|key| input_key(model, &key)).collect();
+        batch.push(json!({
+            "model_index": model_index,
+            "row_index": start + offset,
+            "model": model,
+            "fact": fact,
+            "scope_keys": keys,
+            "input_keys": inputs,
+        }));
+    }
+    Ok(Value::from(batch).to_string())
+}
+
+fn stored_review_batches(review: &Value) -> Result<(Vec<String>, Vec<String>), String> {
+    let models = review_models(review)?;
+    let spacing = review_spacing(&models)?;
+    let mut batches = Vec::new();
+    for (model_index, (model, rows)) in models.iter().enumerate() {
+        for (chunk, facts) in rows.chunks(REVIEW_ROWS_PER_WRITE).enumerate() {
+            batches.push(review_batch(model_index, model, chunk * REVIEW_ROWS_PER_WRITE, facts, spacing)?);
         }
-    });
-    Ok(client)
+    }
+    Ok((models.into_iter().map(|(model, _)| model.to_string()).collect(), batches))
+}
+
+pub enum ReviewError {
+    Scope(String),
+    Store(String),
+}
+
+fn review_value(text: &str) -> Result<(String, Fact), String> {
+    let fact: Value = serde_json::from_str(text).map_err(|error| error.to_string())?;
+    let key = fact["key"].as_str().ok_or("Review row has no key")?.to_string();
+    let Value::Object(value) = fact["value"].clone() else { return Err("Review row has no value".into()) };
+    Ok((key, value))
+}
+
+fn input_key(model: &str, key: &str) -> String {
+    format!("{model}|{key}")
+}
+
+type FoundInputs = HashMap<String, Vec<(String, Fact)>>;
+
+struct ReviewReader<'f> {
+    found: &'f FoundInputs,
+    missing: RefCell<Vec<String>>,
+}
+
+impl ScopeReader for ReviewReader<'_> {
+    fn read(&self, model: &str, keys: &[String]) -> Result<Vec<ScopeRow>, String> {
+        let mut seen = HashSet::new();
+        let mut rows = Vec::new();
+        for key in keys {
+            let key = input_key(model, key);
+            let Some(hits) = self.found.get(&key) else {
+                self.missing.borrow_mut().push(key);
+                continue;
+            };
+            for (row_key, fact) in hits {
+                if seen.insert(row_key) {
+                    rows.push(ScopeRow::Fact(fact.clone()));
+                }
+            }
+        }
+        Ok(rows)
+    }
 }
 
 fn failed(error: tokio_postgres::Error) -> String {
-    error.to_string()
+    match error.as_db_error() {
+        Some(database) => format!("{error}: {}", database.message()),
+        None => error.to_string(),
+    }
 }
 
 impl History {
     pub async fn connect(database_url: &str, chain: &str, world: &str, story_models: Vec<String>) -> Result<History, String> {
-        let writer = connect(database_url).await?;
-        writer.batch_execute(SCHEMA).await.map_err(failed)?;
-        let frozen = writer
+        let writer = Writer::connect(database_url).await?;
+        let client = writer.lock().await.map_err(failed)?;
+        client.batch_execute(SCHEMA).await.map_err(failed)?;
+        let frozen = client
             .query(
                 "SELECT game_id::text FROM herald_game_review_snapshots WHERE chain = $1 AND world_address = $2 AND finalized",
                 &[&chain, &world],
@@ -163,19 +285,28 @@ impl History {
             .iter()
             .map(|row| row.get::<_, String>(0).parse::<u32>().map_err(|error| error.to_string()))
             .collect::<Result<_, _>>()?;
-        Ok(History {
+        drop(client);
+        let history = History {
             chain: chain.to_string(),
             world: world.to_string(),
+            database_url: database_url.to_string(),
             story_models,
-            writer: tokio::sync::Mutex::new(writer),
-            reader: connect(database_url).await?,
+            writer,
+            reader: Database::connect(database_url).await?,
             activity: Default::default(),
             frozen: parking_lot::Mutex::new(frozen),
-        })
+            freezing: Default::default(),
+        };
+        history.move_whole_reviews().await?;
+        Ok(history)
+    }
+
+    pub async fn reachable(&self) -> bool {
+        self.writer.reachable().await
     }
 
     async fn append(&self, events: &[Value], days: &[Value], through_block: u64) -> Result<(), String> {
-        let mut writer = self.writer.lock().await;
+        let mut writer = self.writer.lock().await.map_err(failed)?;
         let transaction = writer.transaction().await.map_err(failed)?;
         let through = through_block as i64;
         if !events.is_empty() {
@@ -237,11 +368,21 @@ impl History {
         self.append(&events, &days, window.through_block).await
     }
 
-    pub async fn archive_finalized(&self, registry: &Registry, fold: &mut Fold, confirmed_block: u64) -> Result<(), String> {
-        for game in fold.finalized_games(registry) {
-            self.freeze(game, || review_snapshot(fold, registry, game, confirmed_block)).await?;
+    pub fn is_frozen(&self, game: u32) -> bool {
+        self.frozen.lock().contains(&game)
+    }
+
+    pub fn claim_freeze(&self) -> bool {
+        let mut freezing = self.freezing.lock();
+        if freezing.in_flight || freezing.retry_at.is_some_and(|at| Instant::now() < at) {
+            return false;
         }
-        fold.evict_finalized(registry)
+        freezing.in_flight = true;
+        true
+    }
+
+    pub fn release_freeze(&self, failed: bool) {
+        *self.freezing.lock() = Freezing { in_flight: false, retry_at: failed.then(|| Instant::now() + REVIEW_FREEZE_RETRY) };
     }
 
     pub async fn frontier_history(&self, game: u32, through_block: u64) -> Result<Vec<Value>, String> {
@@ -273,25 +414,106 @@ impl History {
             .collect()
     }
 
-    pub async fn freeze(&self, game: u32, review: impl FnOnce() -> String) -> Result<(), String> {
-        if self.frozen.lock().contains(&game) {
+    pub async fn freeze(
+        &self,
+        game: u32,
+        confirmed_block: u64,
+        models: &[String],
+        batches: impl Iterator<Item = Result<String, String>> + Send,
+    ) -> Result<(), String> {
+        self.write_review(game, confirmed_block as i64, models, batches).await?;
+        self.frozen.lock().insert(game);
+        Ok(())
+    }
+
+    async fn write_review(
+        &self,
+        game: u32,
+        confirmed_block: i64,
+        models: &[String],
+        batches: impl Iterator<Item = Result<String, String>> + Send,
+    ) -> Result<(), String> {
+        let game_id = game.to_string();
+        let freeze = Writer::connect(&self.database_url).await?;
+        let mut writer = freeze.lock().await.map_err(failed)?;
+        let transaction = writer.transaction().await.map_err(failed)?;
+        transaction
+            .execute(
+                "DELETE FROM herald_game_review_rows WHERE chain = $1 AND world_address = $2 AND game_id = $3::text::numeric",
+                &[&self.chain, &self.world, &game_id],
+            )
+            .await
+            .map_err(failed)?;
+        for rows in batches {
+            transaction
+                .execute(
+                    "INSERT INTO herald_game_review_rows
+                       (chain, world_address, game_id, model_index, row_index, model, fact, scope_keys, input_keys)
+                     SELECT $1, $2, $3::text::numeric, row.model_index, row.row_index, row.model, row.fact, row.scope_keys, row.input_keys
+                     FROM jsonb_to_recordset($4::text::jsonb)
+                       AS row(model_index integer, row_index integer, model text, fact jsonb, scope_keys text[], input_keys text[])",
+                    &[&self.chain, &self.world, &game_id, &rows?],
+                )
+                .await
+                .map_err(failed)?;
+        }
+        transaction
+            .execute(
+                "INSERT INTO herald_game_review_snapshots (chain, world_address, game_id, confirmed_block, models, finalized)
+                 VALUES ($1, $2, $3::text::numeric, $4, $5, true)
+                 ON CONFLICT (chain, world_address, game_id) DO UPDATE
+                 SET confirmed_block = EXCLUDED.confirmed_block, models = EXCLUDED.models, finalized = true, frozen_at = now()",
+                &[&self.chain, &self.world, &game_id, &confirmed_block, &models],
+            )
+            .await
+            .map_err(failed)?;
+        transaction.commit().await.map_err(failed)?;
+        writer.batch_execute("ANALYZE herald_game_review_rows").await.map_err(failed)
+    }
+
+    async fn move_whole_reviews(&self) -> Result<(), String> {
+        let whole_column = self
+            .reader
+            .query_opt(
+                "SELECT 1 FROM information_schema.columns
+                 WHERE table_schema = current_schema() AND table_name = 'herald_game_review_snapshots' AND column_name = 'snapshot'",
+                &[],
+            )
+            .await
+            .map_err(failed)?;
+        if whole_column.is_none() {
             return Ok(());
         }
         self.writer
             .lock()
             .await
-            .execute(
-                "INSERT INTO herald_game_review_snapshots (chain, world_address, game_id, confirmed_block, snapshot, finalized)
-                 SELECT $1, $2, $3::text::numeric, (snapshot->>'confirmed_block')::bigint, snapshot, true FROM (SELECT $4::text::jsonb AS snapshot) AS review
-                 ON CONFLICT (chain, world_address, game_id) DO UPDATE
-                 SET confirmed_block = EXCLUDED.confirmed_block, snapshot = EXCLUDED.snapshot, finalized = true, frozen_at = now()
-                 WHERE NOT herald_game_review_snapshots.finalized",
-                &[&self.chain, &self.world, &game.to_string(), &review()],
+            .map_err(failed)?
+            .batch_execute("ALTER TABLE herald_game_review_snapshots ALTER COLUMN snapshot DROP NOT NULL")
+            .await
+            .map_err(failed)?;
+        let whole = self
+            .reader
+            .query(
+                "SELECT game_id::text, snapshot::text FROM herald_game_review_snapshots
+                 WHERE chain = $1 AND world_address = $2 AND finalized ORDER BY game_id",
+                &[&self.chain, &self.world],
             )
             .await
             .map_err(failed)?;
-        self.frozen.lock().insert(game);
-        Ok(())
+        for review in &whole {
+            let game = review.get::<_, String>(0).parse::<u32>().map_err(|error| error.to_string())?;
+            let snapshot: Value = serde_json::from_str(review.get(1)).map_err(|error| error.to_string())?;
+            let confirmed_block = snapshot["confirmed_block"].as_i64().ok_or("Review snapshot has no confirmed block")?;
+            let (models, batches) = stored_review_batches(&snapshot)?;
+            self.write_review(game, confirmed_block, &models, batches.into_iter().map(Ok)).await?;
+        }
+        self.writer
+            .lock()
+            .await
+            .map_err(failed)?
+            .batch_execute("ALTER TABLE herald_game_review_snapshots DROP COLUMN snapshot")
+            .await
+            .map_err(failed)
     }
 
     pub async fn progress(&self, frontier_ranks: bool) -> Result<Option<u64>, String> {
@@ -425,17 +647,102 @@ impl History {
         }))
     }
 
-    pub async fn review_snapshot(&self, game: &str) -> Result<Option<String>, String> {
-        let row = self
+    pub async fn review_snapshot(&self, game: &str, actor: Option<&str>, visit: Option<&str>) -> Result<Option<String>, ReviewError> {
+        let Some(review) = self
             .reader
             .query_opt(
-                "SELECT snapshot::text FROM herald_game_review_snapshots
+                "SELECT game_id::text, confirmed_block, models FROM herald_game_review_snapshots
                  WHERE chain = $1 AND world_address = $2 AND game_id = $3::text::numeric AND finalized",
                 &[&self.chain, &self.world, &game],
             )
             .await
+            .map_err(|error| ReviewError::Store(error.to_string()))?
+        else {
+            return Ok(None);
+        };
+        let scope_keys = self.review_scope_keys(game, actor, visit).await?;
+        let keys: Vec<String> = std::iter::once(SHARED_REVIEW_KEY.to_string()).chain(scope_keys).collect();
+        let facts = self
+            .reader
+            .query(
+                "SELECT model, fact::text FROM herald_game_review_rows
+                 WHERE chain = $1 AND world_address = $2 AND game_id = $3::text::numeric AND scope_keys && (SELECT $4::text[])
+                 ORDER BY model_index, row_index",
+                &[&self.chain, &self.world, &game, &keys],
+            )
+            .await
+            .map_err(|error| ReviewError::Store(error.to_string()))?;
+        let names: Vec<String> = review.get(2);
+        let mut rows: HashMap<String, Vec<Value>> = names.iter().map(|model| (model.clone(), Vec::new())).collect();
+        for fact in &facts {
+            let model: String = fact.get(0);
+            let value: Value = serde_json::from_str(fact.get(1)).map_err(|error| ReviewError::Store(error.to_string()))?;
+            rows.get_mut(&model).ok_or(ReviewError::Store("Review row of an unlisted model".into()))?.push(value);
+        }
+        let models: Vec<Value> =
+            names.iter().map(|model| json!({ "model": model, "rows": rows.remove(model).unwrap_or_default() })).collect();
+        let snapshot = json!({
+            "game_id": review.get::<_, String>(0),
+            "confirmed_block": review.get::<_, i64>(1),
+            "models": models,
+        });
+        Ok(Some(normalize_archived_troops(&snapshot.to_string())))
+    }
+
+    async fn review_scope_keys(&self, game: &str, actor: Option<&str>, visit: Option<&str>) -> Result<HashSet<String>, ReviewError> {
+        let rules = self.review_rules(game).await.map_err(ReviewError::Store)?;
+        let expedition = ExpeditionRules::read(rules.get("SliceRules"), rules.get("GameRegistry"), rules.get("SettlementRules"))
+            .map_err(ReviewError::Scope)?;
+        let end_at = rules.get("GameRegistry").map_or(0, |registry| number(field(registry, "end_at")));
+        let mut found = FoundInputs::new();
+        loop {
+            let reader = ReviewReader { found: &found, missing: RefCell::default() };
+            let derived = derive_scope(actor, end_at, expedition, &reader, visit).and_then(|scope| scope.keys());
+            let missing = reader.missing.into_inner();
+            if missing.is_empty() {
+                return derived.map_err(ReviewError::Scope);
+            }
+            self.read_scope_inputs(game, missing, &mut found).await.map_err(ReviewError::Store)?;
+        }
+    }
+
+    async fn review_rules(&self, game: &str) -> Result<HashMap<String, Fact>, String> {
+        let rows = self
+            .reader
+            .query(
+                "SELECT DISTINCT ON (model) model, fact::text FROM herald_game_review_rows
+                 WHERE chain = $1 AND world_address = $2 AND game_id = $3::text::numeric AND model = ANY($4::text[])
+                 ORDER BY model, row_index",
+                &[&self.chain, &self.world, &game, &TABLES.scope_rule_models],
+            )
+            .await
             .map_err(failed)?;
-        Ok(row.map(|row| normalize_archived_troops(row.get(0))))
+        rows.iter().map(|row| Ok((row.get(0), review_value(row.get(1))?.1))).collect()
+    }
+
+    async fn read_scope_inputs(&self, game: &str, keys: Vec<String>, found: &mut FoundInputs) -> Result<(), String> {
+        let rows = self
+            .reader
+            .query(
+                "SELECT fact::text, input_keys FROM herald_game_review_rows
+                 WHERE chain = $1 AND world_address = $2 AND game_id = $3::text::numeric AND input_keys && (SELECT $4::text[])
+                 ORDER BY model_index, row_index",
+                &[&self.chain, &self.world, &game, &keys],
+            )
+            .await
+            .map_err(failed)?;
+        for key in keys {
+            found.insert(key, Vec::new());
+        }
+        for row in &rows {
+            let fact = review_value(row.get(0))?;
+            for key in row.get::<_, Vec<String>>(1) {
+                if let Some(hits) = found.get_mut(&key) {
+                    hits.push(fact.clone());
+                }
+            }
+        }
+        Ok(())
     }
 
     pub async fn day_ranks(&self, game: &str, day: i32, confirmed_block: u64) -> Result<Option<String>, String> {

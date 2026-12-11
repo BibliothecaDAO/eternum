@@ -2068,6 +2068,7 @@ const PROFILE_WORDS = {
   removeAsk: (device: string) => `Remove ${device}?`,
   removeCost: "Signs out device",
   thisDevice: "This device",
+  notAdded: "Not added yet",
   /** A device the account knows but that has no name yet. */
   device: (lastFour: string) => `Device ${lastFour}`,
   deviceRemoved: "This device was removed",

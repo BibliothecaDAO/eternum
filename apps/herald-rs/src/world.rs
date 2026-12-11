@@ -137,17 +137,12 @@ fn snapshot_models(
     Ok(ordered)
 }
 
-pub fn review_snapshot(fold: &Fold, registry: &Registry, game: u32, confirmed_block: u64) -> String {
+pub fn review_rows<'a>(fold: &'a Fold, registry: &'a Registry, game: u32) -> Vec<(&'a str, Vec<&'a Arc<Row>>)> {
     let models = snapshot_models(registry, &[]).unwrap_or_else(|_| unreachable!("every client model is available"));
-    let mut out = format!("{{\"game_id\":\"{game}\",\"confirmed_block\":{confirmed_block},\"models\":[");
-    for (position, model) in models.iter().enumerate() {
-        if position > 0 {
-            out.push(',');
-        }
-        write_model_rows(&mut out, &registry.models[*model].name, fold.game_rows(*model, owner_of(registry, *model, game)));
-    }
-    out.push_str("]}");
-    out
+    models
+        .into_iter()
+        .map(|model| (&*registry.models[model].name, fold.game_rows(model, owner_of(registry, model, game)).collect()))
+        .collect()
 }
 
 fn owner_of(registry: &Registry, model: usize, game: u32) -> u32 {
@@ -252,6 +247,7 @@ impl World {
         requested: &[String],
         actor: Option<&str>,
         owner: Option<&str>,
+        aspect_members: bool,
     ) -> Result<String, Refusal> {
         if actor.is_none() {
             if requested.is_empty() {
@@ -260,9 +256,13 @@ impl World {
                     json!({ "error": "snapshot_models_required" }),
                 ));
             }
+            let homes = self.game_row_count(registry, "HomeAspect", game);
             let rows: usize = requested
                 .iter()
-                .map(|model| self.game_row_count(registry, model, game))
+                .map(|model| {
+                    let count = self.game_row_count(registry, model, game);
+                    if aspect_members && keyed_by_entity(registry, model) { count.min(homes) } else { count }
+                })
                 .sum();
             if rows > TABLES.limits.snapshot_rows {
                 return Err(Refusal::Status(
@@ -284,13 +284,18 @@ impl World {
             ),
             None => None,
         };
+        let members = aspect_members.then(|| self.aspect_homes(registry, game));
         let mut out = format!("{{\"game_id\":\"{game}\",\"confirmed_block\":{},\"models\":[", self.confirmed_block);
         for (position, model) in models.iter().enumerate() {
             if position > 0 {
                 out.push(',');
             }
             let rows = self.scoped_rows(registry, *model, game, &scope, &scope_keys).map_err(bad_request)?;
-            let held = rows.into_iter().filter(|row| owned.as_ref().is_none_or(|(account, structures)| owns(&row.value(), account, structures)));
+            let homes = members.as_ref().filter(|_| keyed_by_entity(registry, &registry.models[*model].name));
+            let held = rows
+                .into_iter()
+                .filter(|row| owned.as_ref().is_none_or(|(account, structures)| owns(&row.value(), account, structures)))
+                .filter(|row| homes.is_none_or(|homes| felt(field(&row.value(), "entity_id")).is_some_and(|entity| homes.contains(&entity))));
             write_model_rows(&mut out, &registry.models[*model].name, held);
         }
         out.push_str("]}");
@@ -320,6 +325,13 @@ impl World {
             }
         }
         Ok(held)
+    }
+
+    fn aspect_homes(&self, registry: &Registry, game: u32) -> BTreeSet<Felt> {
+        registry
+            .model("HomeAspect")
+            .map(|model| self.fold.game_rows(model, game).filter_map(|row| felt(field(&row.value(), "home"))).collect())
+            .unwrap_or_default()
     }
 
     fn owned_by(
@@ -395,6 +407,12 @@ pub fn write_rows<'r>(out: &mut String, rows: impl Iterator<Item = &'r Arc<Row>>
         out.push('}');
     }
     out.push(']');
+}
+
+fn keyed_by_entity(registry: &Registry, model: &str) -> bool {
+    registry
+        .model(model)
+        .is_some_and(|index| registry.models[index].keys.iter().any(|key| key.name == "entity_id"))
 }
 
 fn owns(fact: &Fact, account: &Felt, structures: &BTreeSet<Felt>) -> bool {

@@ -722,10 +722,10 @@ comparison-atlas byte counts after the client build. `pnpm icons:review <new-dir
 sheets.
 
 Device-limit recovery: game entry on a ninth device says the account is on eight devices after a refused join and a
-chain-local device count, with a **Remove a device** link. Open `/profile#devices` on an already signed-in device,
-remove a device with the existing confirmation, then press **Try again** at the original doorway. The link opens
-separately so the game entry remains available. Both `/g/:chain/:game` and its play routes use the same recovery. A
-ninth device cannot submit a revocation itself.
+chain-local device count, with a **Remove a device** link. The link opens `/profile#devices` in its own tab, on that
+same ninth device: **This device** reads "Not added yet" above the eight, each with **Remove**. Remove one, confirm,
+then press **Try again** at the original doorway. Both `/g/:chain/:game` and its play routes use the same recovery.
+Removal works from any signed-in device: the identity Worker signs it and the value relay's account sends it.
 
 ## Construction model thumbnails
 

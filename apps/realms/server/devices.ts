@@ -6,6 +6,7 @@ import type { Guardian } from "@realms-world/guardian";
 
 import { hasVerifiedSignIn, type IdentityAuth } from "./auth";
 import { directoryShardOf } from "./directory";
+import type { ValueOperatorPort } from "./fragment-credit";
 import { json } from "./http";
 import { recordApprovedAccount } from "./realms-accounts";
 import { isSessionRefusal, signedInSession } from "./session";
@@ -33,6 +34,7 @@ interface DeviceChangeDependencies {
   db: D1Database;
   guardian: Guardian;
   accountClassHash: string;
+  relay: Pick<ValueOperatorPort, "removeDevice">;
 }
 
 /**
@@ -48,7 +50,10 @@ export const handleDeviceChange = (request: Request, dependencies: DeviceChangeD
     ),
   );
 
-const approveDeviceChange = (request: Request, { auth, db, guardian, accountClassHash }: DeviceChangeDependencies) =>
+const approveDeviceChange = (
+  request: Request,
+  { auth, db, guardian, accountClassHash, relay }: DeviceChangeDependencies,
+) =>
   Effect.gen(function* () {
     const session = yield* Effect.promise(() => signedInSession(request, auth));
     if (isSessionRefusal(session))
@@ -71,7 +76,10 @@ const approveDeviceChange = (request: Request, { auth, db, guardian, accountClas
       yield* Effect.promise(() => recordApprovedAccount(db, ownAccount, realmsId));
       yield* recordDeviceSession(db, realmsId, change.deviceKey, session.session.id);
     }
-    if (change.action === "REVOKE") yield* removeDevice(db, realmsId, change.deviceKey);
+    if (change.action === "REVOKE") {
+      yield* recordRemovedDevice(db, realmsId, change.deviceKey, session.session.id);
+      yield* removeDeviceOnShard(relay, change, signature);
+    }
     return { ...change, signature: [signature.r, signature.s] };
   });
 
@@ -171,7 +179,7 @@ const recordDeviceSession = (db: D1Database, realmsId: string, deviceKey: string
  * Revokes the key for the whole Realms account and signs out every session that obtained an approval for it, in one
  * write. A removed browser keeps its cookie, and a live session could mint a new key and ask for its approval.
  */
-const removeDevice = (db: D1Database, realmsId: string, deviceKey: string) =>
+const recordRemovedDevice = (db: D1Database, realmsId: string, deviceKey: string, removedBy: string) =>
   Effect.promise(() =>
     db.batch([
       db
@@ -181,8 +189,21 @@ const removeDevice = (db: D1Database, realmsId: string, deviceKey: string) =>
         .bind(realmsId, canonicalFelt(deviceKey), Date.now()),
       db
         .prepare(
-          'DELETE FROM "session" WHERE "id" IN (SELECT "sessionId" FROM "device_sessions" WHERE "realmsId" = ? AND "deviceKey" = ?)',
+          'DELETE FROM "session" WHERE "id" <> ? AND "id" IN (SELECT "sessionId" FROM "device_sessions" WHERE "realmsId" = ? AND "deviceKey" = ?)',
         )
-        .bind(realmsId, canonicalFelt(deviceKey)),
+        .bind(removedBy, realmsId, canonicalFelt(deviceKey)),
     ]),
   );
+
+const removeDeviceOnShard = (
+  relay: DeviceChangeDependencies["relay"],
+  { chainId, account, deviceKey }: DeviceChange,
+  { r, s }: { r: string; s: string },
+) =>
+  Effect.gen(function* () {
+    const answer = yield* Effect.tryPromise({
+      try: () => relay.removeDevice({ chainId, account, deviceKey, signature: [r, s] }),
+      catch: () => new DeviceRequestError({ code: "device_removal_unavailable", status: 503 }),
+    });
+    if ("error" in answer) return yield* new DeviceRequestError(answer.error);
+  });

@@ -84,7 +84,7 @@ test("a browser may keep the RPC's CORS preflight for two hours", async () => {
   }
 });
 
-test("only manifest-bound deploys and one self join/revoke pass the public transaction boundary", async () => {
+test("only manifest-bound deploys, a self join and a revocation between player accounts pass the public transaction boundary", async () => {
   const identity = playIdentity;
   const forwarded: string[] = [];
   const node = Bun.serve({
@@ -121,6 +121,7 @@ test("only manifest-bound deploys and one self join/revoke pass the public trans
     calldata: ["0x1", "0x42", hash.starknetKeccak("revoke_device").toString(), "0x3", "0x1", "0x2", "0x3"],
     signature: ["0x1", "0x2", "0x3"],
   };
+  const relayedRevoke = { ...revoke, calldata: ["0x1", "0x43", ...revoke.calldata.slice(2)] };
   const submit = async (method: string, tx: unknown) =>
     await (
       await fetch(proxy.url, { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: [tx] }) })
@@ -139,6 +140,10 @@ test("only manifest-bound deploys and one self join/revoke pass the public trans
       { ...join, calldata: ["0x2", ...join.calldata.slice(1), ...join.calldata.slice(1)] },
       { ...join, sender_address: "0x99", calldata: ["0x1", "0x99", ...join.calldata.slice(2)] },
       { ...join, tip: "0x1" },
+      { ...join, calldata: ["0x1", "0x43", ...join.calldata.slice(2)] },
+      { ...relayedRevoke, sender_address: "0x99" },
+      { ...relayedRevoke, calldata: ["0x1", "0x99", ...relayedRevoke.calldata.slice(2)] },
+      { ...relayedRevoke, signature: deploy.signature },
     ])
       expect((await submit("starknet_addInvokeTransaction", tx)).error.code).toBe(-32601);
     expect(forwarded).toHaveLength(0);
@@ -146,6 +151,7 @@ test("only manifest-bound deploys and one self join/revoke pass the public trans
       ["starknet_addDeployAccountTransaction", deploy],
       ["starknet_addInvokeTransaction", join],
       ["starknet_addInvokeTransaction", revoke],
+      ["starknet_addInvokeTransaction", relayedRevoke],
     ] as const) {
       expect((await submit(method, tx)).result.transaction_hash).toBe("0x777");
     }
@@ -166,7 +172,7 @@ test("only manifest-bound deploys and one self join/revoke pass the public trans
     expect((await estimate.json()).result).toBeDefined();
     expect((await submit("starknet_addInvokeTransaction", { ...join, signature: [] })).error.code).toBe(-32601);
     expect((await submit("starknet_estimateFee", [query])).error.code).toBe(-32601);
-    expect(forwarded).toHaveLength(5);
+    expect(forwarded).toHaveLength(6);
   } finally {
     proxy.stop(true);
     node.stop(true);

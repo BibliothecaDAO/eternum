@@ -54,6 +54,179 @@ describe("existing history progress", () => {
   });
 });
 
+describe("stored reviews", () => {
+  it("moves a review stored whole into parts, once, and serves it unchanged", async () => {
+    const admin = new Pool({ connectionString: databaseUrl });
+    const schema = `review_parts_${randomUUID().replaceAll("-", "")}`;
+    await admin.query(`CREATE SCHEMA ${schema}`);
+    const url = new URL(databaseUrl!);
+    url.searchParams.set("options", `-c search_path=${schema}`);
+    const review = {
+      game_id: "3",
+      confirmed_block: 40,
+      models: [
+        { model: "Structure", rows: [{ key: "0x1", value: { entity_id: "1", owner: "0xa" } }] },
+        { model: "TileOpt", rows: [] },
+      ],
+    };
+    await admin.query(`CREATE TABLE ${schema}.herald_game_review_snapshots (
+      chain TEXT NOT NULL, world_address TEXT NOT NULL, game_id NUMERIC NOT NULL, confirmed_block BIGINT NOT NULL,
+      snapshot JSONB NOT NULL, frozen_at TIMESTAMPTZ NOT NULL DEFAULT now(), finalized BOOLEAN NOT NULL DEFAULT false,
+      PRIMARY KEY (chain, world_address, game_id))`);
+    await admin.query(
+      `INSERT INTO ${schema}.herald_game_review_snapshots (chain, world_address, game_id, confirmed_block, snapshot, finalized)
+       VALUES ('madara', '0x123', 3, 40, $1::jsonb, true)`,
+      [JSON.stringify(review)],
+    );
+    const open = async () => {
+      const store = new HistoryStore(url.toString(), "madara", "0x123", createNativeHistoryCodec(nativeSchema));
+      await store.initialize();
+      return store;
+    };
+    try {
+      for (let start = 0; start < 2; start++) {
+        const store = await open();
+        expect(store.isReviewFrozen("3")).toBe(true);
+        expect(await store.reviewSnapshot("3")).toEqual(review);
+        await store.close();
+      }
+      const columns = await admin.query(
+        `SELECT column_name FROM information_schema.columns WHERE table_schema = $1 AND table_name = 'herald_game_review_snapshots'`,
+        [schema],
+      );
+      expect(columns.rows.map(({ column_name }) => column_name)).not.toContain("snapshot");
+    } finally {
+      await admin.query(`DROP SCHEMA ${schema} CASCADE`);
+      await admin.end();
+    }
+  });
+});
+
+describe("finished game reads", () => {
+  it("serves a settled world three times today's size only through the reader's scope, as its live stream held it", async () => {
+    const {
+      setup,
+      receipt,
+      rowEvent,
+      gameRegistryEvent,
+      rulesEvent,
+      structureValue,
+      shardManifest,
+      manifest,
+      chainRowsAfterSeeding,
+    } = await import("./native/fixtures");
+    const { createHeraldRequestHandler } = await import("./http");
+    const admin = new Pool({ connectionString: databaseUrl });
+    const namespace = `review_scope_${randomUUID().replaceAll("-", "")}`;
+    await admin.query(`CREATE SCHEMA ${namespace}`);
+    const url = new URL(databaseUrl!);
+    url.searchParams.set("options", `-c search_path=${namespace}`);
+    const store = new HistoryStore(
+      url.toString(),
+      "madara",
+      manifest.world.address,
+      createNativeHistoryCodec(nativeSchema),
+    );
+    const { native, fold, decoder } = setup();
+    const account = 0xan;
+    const home = (id: number, owner: bigint) =>
+      rowEvent("Structure", ["1", String(id)], {
+        ...structureValue,
+        owner,
+        base: { ...structureValue.base, category: 1 },
+        metadata: { ...structureValue.metadata, realm_id: id },
+      });
+    const plain = home(0, 0x99n);
+    const structures = Array.from({ length: 3 * 42_355 }, (_, index) => ({
+      ...plain,
+      data: [plain.data[0]!, "1", String(1_000 + index), ...plain.data.slice(3)],
+    }));
+    native.applyReceipt(
+      fold,
+      receipt(
+        chainRowsAfterSeeding(fold, decoder, [
+          gameRegistryEvent({ settled: true, seed: "7" }),
+          rulesEvent("1", "14400"),
+          rowEvent("SettlementRules", ["1"], {
+            registration_start: 0n,
+            registration_limit: 0n,
+            mode: new CairoCustomEnum({ Single: {} }),
+            spacing: 100n,
+          }),
+          home(7, account),
+          rowEvent("HomeAspect", ["1", "7"], { aspect: 1 }),
+          rowEvent("DeepSite", ["1", "900"], { kind: 1, ring: 1, day: 0n, aspect: 1 }),
+          ...[
+            [900, 250],
+            [500, 251],
+            [501, 5000],
+          ].map(([entity, col]) =>
+            rowEvent("TileOccupancy", ["1", "0", String(col), "250"], {
+              entity_id: String(entity),
+              category: "15",
+              is_structure: false,
+            }),
+          ),
+          ...structures,
+        ]),
+      ),
+      10,
+      0,
+    );
+    const end = Number(fold.gameRows("GameRegistry", "1")[0]!.value.end_at);
+    const live = (actor?: string) => fold.snapshot("1", 10, undefined, fold.subscriptionScope("1", actor, end));
+    const held = { player: live("0xa"), spectator: live(undefined) };
+    const rowsOf = (snapshot: { models: { rows: unknown[] }[] }) =>
+      snapshot.models.reduce((sum, { rows }) => sum + rows.length, 0);
+    const handler = createHeraldRequestHandler({
+      chain: "madara",
+      manifest: shardManifest,
+      schemas: {},
+      worldAddress: manifest.world.address,
+      confirmedBlock: () => 10,
+      chainTimestamp: () => end,
+      decodedModelCount: 0,
+      fold: {
+        modelRows: (model) => fold.modelRows(model),
+        structurePosition: (game, entity) => fold.structurePosition(game, entity),
+        keyedRow: (model, keys) => fold.keyedRow(model, keys),
+        gameRowCount: (model, game) => fold.gameRowCount(model, game),
+        directoryRevision: () => fold.directoryRevision(),
+        snapshot: (game, block, models) => fold.snapshot(game, block, models),
+      },
+      history: store,
+      undecodableEventCount: () => 0,
+      nodeHealth: () => null,
+    });
+    const review = async (query: string) => {
+      const response = await handler(new Request(`http://herald/games/1/review/snapshot${query}`));
+      expect(response.status).toBe(200);
+      return (await response.json()) as { models: { model: string; rows: unknown[] }[] };
+    };
+    try {
+      await store.initialize();
+      await store.freezeReviewSnapshot("1", () => fold.reviewSnapshot(1, 10));
+      fold.evictFinalizedGames(fold.finalizedGameIds());
+
+      const player = await review("?actor=0xa");
+      const spectator = await review("");
+      expect(player.models).toEqual(held.player.models);
+      expect(spectator.models).toEqual(held.spectator.models);
+      const tiles = (snapshot: typeof player) => snapshot.models.find(({ model }) => model === "TileOccupancy")!.rows;
+      expect(player.models.find(({ model }) => model === "Structure")!.rows.length).toBeGreaterThan(0);
+      expect(tiles(player)).toHaveLength(2);
+      expect(fold.gameRowCount("DeepSite", "1")).toBe(0);
+      expect(rowsOf(player)).toBeLessThan(100);
+      expect(rowsOf(spectator)).toBeLessThan(100);
+      expect(fold.gameRowCount("Structure", "1")).toBe(3 * 42_355 + 1);
+    } finally {
+      await store.close();
+      await admin.query(`DROP SCHEMA ${namespace} CASCADE`);
+      await admin.end();
+    }
+  }, 120_000);
+});
+
 // Uses persisted receipt positions: ties within a block must not skip events at a page boundary.
 describe("confirmed story cursor", () => {
   it("initializes at head, pages ties, and drains ended-game records without rewinding history", async () => {
@@ -131,13 +304,13 @@ describe("native confirmed history", () => {
       await store.appendEvents(result.events, 10);
       await store.appendEvents(result.events, 10);
       expect((await store.queryStoryCursor(cursor, 10)).items.map(({ model }) => model)).toEqual(["BattleEvent"]);
-      const snapshot = fold.reviewSnapshot(1, 10);
-      await store.freezeReviewSnapshot(snapshot.game_id, () => snapshot);
+      const snapshot = await fold.reviewSnapshot(1, 10);
+      await store.freezeReviewSnapshot(snapshot.game_id, async () => snapshot);
       await store.close();
       store = new HistoryStore(url.toString(), "madara", manifest.world.address, nativeHistoryCodec);
       await store.initialize();
       expect(await store.reviewSnapshot("1")).toEqual(snapshot);
-      const repeated = vi.fn(() => {
+      const repeated = vi.fn(async () => {
         throw new Error("Finalized review must not be rebuilt");
       });
       for (let head = 11; head < 20; head++) await store.freezeReviewSnapshot("1", repeated);

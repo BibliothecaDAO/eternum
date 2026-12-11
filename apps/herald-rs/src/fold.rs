@@ -227,9 +227,12 @@ impl Fold {
         self.evicted.contains(&game) && !self.kept_when_finalized[model]
     }
 
-    pub fn evict_finalized(&mut self, registry: &Registry) -> Result<(), String> {
+    pub fn evict_games(&mut self, games: &[u32]) -> Result<(), String> {
         let kept = self.kept_when_finalized.clone();
-        for game in self.finalized_games(registry) {
+        for &game in games {
+            if self.evicted.contains(&game) {
+                continue;
+            }
             self.evicted.insert(game);
             let held: Vec<usize> = (0..self.models).filter(|model| !kept[*model] && self.game_row_count(*model, game) > 0).collect();
             if held.is_empty() {
@@ -307,7 +310,6 @@ impl Fold {
         for owner in owners {
             fold.rebuild_index(owner)?;
         }
-        fold.evicted = fold.finalized_games(registry).into_iter().collect();
         Ok(fold)
     }
 

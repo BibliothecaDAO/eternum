@@ -7,6 +7,7 @@ import {
   type HeraldGameSnapshot,
   type HeraldHistoryPage,
 } from "../sync/herald-http-types";
+import type { ScopeSelection } from "../sync/herald-game-sync-transport";
 
 import type { Shard } from "./shard";
 
@@ -78,14 +79,14 @@ export const fetchHeraldGameSnapshot = async (
 export const fetchHeraldGameReviewSnapshot = async (
   shard: Pick<Shard, "url">,
   gameId: number,
+  selection: ScopeSelection,
 ): Promise<HeraldGameSnapshot> => {
   if (!Number.isSafeInteger(gameId) || gameId <= 0) {
     throw new Error(`Herald review snapshot requires a positive game id; received ${gameId}`);
   }
-  return fetchHeraldJson(
-    buildHeraldUrl(shard, `/games/${gameId}/review/snapshot`),
-    `Herald review snapshot for ${shard.url} game ${gameId}`,
-  );
+  const url = new URL(buildHeraldUrl(shard, `/games/${gameId}/review/snapshot`));
+  for (const [name, account] of Object.entries(selection)) if (account !== null) url.searchParams.set(name, account);
+  return fetchHeraldJson(url.toString(), `Herald review snapshot for ${shard.url} game ${gameId}`);
 };
 
 interface HeraldHistoryRead {

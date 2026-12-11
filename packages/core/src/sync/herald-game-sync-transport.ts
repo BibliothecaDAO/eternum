@@ -73,12 +73,7 @@ interface Deferred<Value> {
 }
 
 export interface HeraldGameSyncTransportOptions {
-  /**
-   * A finalized game's final state, every row of it (Herald's review snapshot), read once Herald closes the stream as
-   * finalized: a session already showing the game ends whole on it, and a spectator opening a finished game starts on
-   * it. A player opening a finished game is refused (its results hold it).
-   */
-  finalState?: () => Promise<HeraldGameSnapshot>;
+  finalState?: (selection: ScopeSelection) => Promise<HeraldGameSnapshot>;
   gameId: number;
   modelDefinition: (name: string) => GameSyncModelDefinition;
   /** Herald greeted the stream (true), or the socket was lost and is being retried (false). */
@@ -150,7 +145,7 @@ const endOf = (snapshot: HeraldGameSnapshot): number | undefined => {
 };
 
 /** Who the stream serves: the acting account (null for a spectator) and the player whose realm it visits, if any. */
-interface ScopeSelection {
+export interface ScopeSelection {
   actor: string | null;
   visit: string | null;
 }
@@ -304,9 +299,10 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
   private selectInFinalState(selection: ScopeSelection): void {
     this.options.url = withSelection(this.options.url, selection);
     if (this.completeActor === undefined) return;
-    this.completeActor = selection.actor;
-    this.completeVisit = selection.visit;
+    this.completeActor = undefined;
+    this.actorSnapshotGeneration++;
     void this.publishSnapshotState();
+    void this.applyFinalState({ clock: this.scopeTimestamp });
   }
 
   private sendActorSelection(): void {
@@ -419,10 +415,14 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
     const read = this.options.finalState;
     if (!handlers || !read) return refuse();
     let final: HeraldGameSnapshot;
+    let selection = selectionOf(this.options.url);
     for (let failures = 0; ; failures += 1) {
       try {
-        final = await read();
-        break;
+        final = await read(selection);
+        if (sameSelection(selection, selectionOf(this.options.url))) break;
+        selection = selectionOf(this.options.url);
+        failures = -1;
+        continue;
       } catch (error) {
         if (!current()) return;
         if (error instanceof HeraldHttpError && error.permanent) {
@@ -459,7 +459,7 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
     });
     this.firstSnapshotEnded = true;
     if ((await handlers.onSnapshotEnd(final.confirmed_block)) !== true || !current()) return;
-    const { actor, visit } = selectionOf(this.options.url);
+    const { actor, visit } = selection;
     this.scopeTimestamp = clock;
     this.completeActor = actor;
     this.completeVisit = visit;

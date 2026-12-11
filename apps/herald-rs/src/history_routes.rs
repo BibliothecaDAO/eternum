@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use crate::felt::Felt;
 use crate::frontier;
-use crate::history::{Cursor, HistoryQuery};
+use crate::history::{Cursor, HistoryQuery, ReviewError};
 use crate::http::{answer_json, body, error, page_value};
 use crate::live::Shared;
 use crate::tables::TABLES;
@@ -29,13 +29,19 @@ pub async fn answer(shared: &Shared, route: HistoryRoute, query: &Query) -> Resp
         },
         HistoryRoute::Stories => stories(shared, &query.0).await,
         HistoryRoute::Stats(game) => stats(shared, &decimal(&game)).await,
-        HistoryRoute::Review(game) => match shared.history.review_snapshot(&decimal(&game)).await {
-            Ok(Some(snapshot)) => body(200, snapshot, None),
-            Ok(None) => error(404, "review_snapshot_not_frozen"),
-            Err(message) => error(500, message),
-        },
+        HistoryRoute::Review(game) => review(shared, &decimal(&game), &query.0).await,
         HistoryRoute::DayRanks(game, day) => day_ranks(shared, &decimal(&game), &day).await,
         HistoryRoute::Leaderboard(game) => leaderboard(shared, &decimal(&game)).await,
+    }
+}
+
+async fn review(shared: &Shared, game: &str, query: &HashMap<String, String>) -> Response {
+    let selection = |name: &str| query.get(name).map(String::as_str);
+    match shared.history.review_snapshot(game, selection("actor"), selection("visit")).await {
+        Ok(Some(snapshot)) => body(200, snapshot, None),
+        Ok(None) => error(404, "review_snapshot_not_frozen"),
+        Err(ReviewError::Scope(message)) => error(400, message),
+        Err(ReviewError::Store(message)) => error(500, message),
     }
 }
 

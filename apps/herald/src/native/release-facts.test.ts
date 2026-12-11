@@ -743,6 +743,7 @@ describe("a game's rule rows follow its release", () => {
     const rpc = { blockNumber: vi.fn(async () => 12), readBlock: vi.fn() } as unknown as MadaraRpc;
     const history = {
       frontierHistory: async () => [],
+      isReviewFrozen: () => false,
       appendEvents: vi.fn(),
       historyProgress: vi.fn(async () => 12),
     };

@@ -13,6 +13,7 @@ use tokio_tungstenite::tungstenite::Message;
 use crate::checkpoint::CheckpointStore;
 use crate::frontier::{DayClosing, opening_timestamp};
 use crate::history::History;
+use crate::review_freeze;
 use crate::query::Queries;
 use crate::directory::{DirectoryCache, DirectoryInput};
 use crate::felt::Felt;
@@ -27,11 +28,13 @@ use crate::roster::{RosterMember, build_aspect_roster};
 use crate::rpc::Rpc;
 use crate::rules::ReleaseDefinitions;
 use crate::schema::Registry;
+use crate::watch::{DiffLatency, HeadPhases, Phase};
 use crate::world::{Halt, World};
 
 const CHECKPOINT_EVERY_BLOCKS: u64 = 100;
 const SNAPSHOT_WORKERS: usize = 4;
 const RECONNECT: Duration = Duration::from_millis(200);
+const DATABASE_RETRY: Duration = Duration::from_secs(1);
 const CHAIN_CLOCK: Duration = Duration::from_millis(500);
 
 pub struct Shared {
@@ -47,6 +50,8 @@ pub struct Shared {
     pub queries: Queries,
     ring: HomeRing,
     snapshot_workers: Semaphore,
+    pub latency: DiffLatency,
+    database_failure: parking_lot::Mutex<Option<String>>,
 }
 
 type Roster = Arc<Option<Vec<RosterMember>>>;
@@ -88,10 +93,29 @@ impl Head {
 }
 
 impl Shared {
+    pub fn database_failure(&self) -> Option<String> {
+        self.database_failure.lock().clone()
+    }
+
+    pub async fn recover_store(&self, error: String, retried: &mut bool) -> Result<(), String> {
+        if self.history.reachable().await {
+            return if std::mem::replace(retried, true) { Err(error) } else { Ok(()) };
+        }
+        eprintln!("{}", json!({ "event": "herald_database_unreachable", "error": error }));
+        *self.database_failure.lock() = Some(error);
+        while !self.history.reachable().await {
+            tokio::time::sleep(DATABASE_RETRY).await;
+        }
+        *self.database_failure.lock() = None;
+        println!("{}", json!({ "event": "herald_database_reachable" }));
+        *retried = false;
+        Ok(())
+    }
+
     pub fn new(registry: Registry, definitions: ReleaseDefinitions, history: History, manifest: String, schemas: HashMap<String, String>, world: World, trusted_proxy: Option<IpAddr>) -> (Shared, RingRequests) {
         let chain = history.chain.clone();
         let (ring, requests) = HomeRing::new();
-        let shared = Shared { registry, definitions, head: ArcSwap::from_pointee(Head::new(world)), chain, manifest, schemas, heads: watch::channel(0).0, hub: Default::default(), history, queries: Queries::new(trusted_proxy), ring, snapshot_workers: Semaphore::new(SNAPSHOT_WORKERS) };
+        let shared = Shared { registry, definitions, head: ArcSwap::from_pointee(Head::new(world)), chain, manifest, schemas, heads: watch::channel(0).0, hub: Default::default(), history, queries: Queries::new(trusted_proxy), ring, snapshot_workers: Semaphore::new(SNAPSHOT_WORKERS), latency: DiffLatency::default(), database_failure: Default::default() };
         (shared, requests)
     }
 
@@ -342,13 +366,6 @@ impl Checkpoints {
         }
     }
 
-    async fn settle(&mut self) -> Result<(), String> {
-        match self.in_flight.take() {
-            Some(write) => write.await.map_err(|error| error.to_string())?,
-            None => Ok(()),
-        }
-    }
-
     fn save_if_due(&mut self, shared: &Arc<Shared>) -> Result<(), String> {
         if self
             .in_flight
@@ -377,9 +394,11 @@ impl Checkpoints {
             let json = tokio::task::spawn_blocking(move || head.world.fold.checkpoint_json(&registry.registry))
                 .await
                 .map_err(|error| error.to_string())?;
-            store
-                .save(&shared.chain, &shared.registry.world.hex(), block, json)
-                .await?;
+            let json = Arc::new(json);
+            let mut retried = false;
+            while let Err(error) = store.save(&shared.chain, &shared.registry.world.hex(), block, json.clone()).await {
+                shared.recover_store(error, &mut retried).await?;
+            }
             println!(
                 "{}",
                 json!({ "confirmedBlock": block, "durationMs": started.elapsed().as_millis(), "event": "herald_checkpoint_saved" })
@@ -390,11 +409,13 @@ impl Checkpoints {
     }
 
     pub async fn save_now(&mut self, shared: &Shared) -> Result<(), String> {
-        self.settle().await?;
+        if let Some(write) = self.in_flight.take() {
+            write.abort();
+        }
         let head = shared.head();
         let (block, json) = (head.world.confirmed_block, head.world.fold.checkpoint_json(&shared.registry));
         self.store
-            .save(&shared.chain, &shared.registry.world.hex(), block, json)
+            .save(&shared.chain, &shared.registry.world.hex(), block, Arc::new(json))
             .await?;
         self.last_block = block;
         Ok(())
@@ -429,24 +450,35 @@ impl Follower {
         if !self.accepts(&head) {
             return Ok(());
         }
+        let phases = HeadPhases::start();
+        let violations_before = self.world.lock().fold.invariant_violations;
+        let mut published = false;
         let ingestion = Ingestion {
             registry: &self.shared.registry,
             definitions: &self.shared.definitions,
         };
-        while let Some(window) = self.next_window(&ingestion, &head).await? {
-            let outcomes = self.window_outcomes(&window).await?;
-            let mut closing = DayClosing::new(self.opening_timestamp(&window).await?);
-            let Some((mut fold, changes)) = self.apply_window(&ingestion, &window, &mut closing) else { continue };
+        while let Some(window) = phases.wait(Phase::Fold, self.next_window(&ingestion, &head)).await? {
+            let outcomes = phases.wait(Phase::Fold, self.window_outcomes(&window)).await?;
+            let mut closing = DayClosing::new(phases.wait(Phase::Fold, self.opening_timestamp(&window)).await?);
+            let Some((mut fold, changes)) = phases.time(Phase::Fold, || self.apply_window(&ingestion, &window, &mut closing)) else { continue };
+            published |= changes.iter().any(|(_, block)| !block.is_empty());
             let history = &self.shared.history;
-            history.record_window(&self.shared.registry, &window, &closing).await?;
-            history.archive_finalized(&self.shared.registry, &mut fold, window.through_block).await?;
-            self.commit_window(&window, (fold, changes), outcomes, head.timestamp)?;
+            let mut retried = false;
+            while let Err(error) = phases.wait(Phase::Fold, history.record_window(&self.shared.registry, &window, &closing)).await {
+                self.shared.recover_store(error, &mut retried).await?;
+            }
+            phases.time(Phase::Fold, || review_freeze::archive_finalized(&self.shared, &mut fold, window.through_block))?;
+            phases.time(Phase::Publish, || self.commit_window(&window, (fold, changes), outcomes, head.timestamp))?;
         }
         if self.world.lock().halted.is_some() {
             return Ok(());
         }
-        self.rebuild_overlay().await?;
-        self.publish_confirmed_head(&head);
+        self.rebuild_overlay(&phases).await?;
+        phases.time(Phase::Publish, || self.publish_confirmed_head(&head));
+        let violations = self.world.lock().fold.invariant_violations - violations_before;
+        if published || violations > 0 {
+            self.shared.latency.record_head(&phases, violations);
+        }
         self.shared.heads.send_replace(head.block_number);
         self.checkpoints.lock().await.save_if_due(&self.shared)
     }

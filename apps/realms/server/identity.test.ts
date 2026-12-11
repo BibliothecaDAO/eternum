@@ -132,6 +132,7 @@ const valueOperator: ValueOperatorPort = {
   creditPack: async (credit) => relayAnswer(await relay("creditPack", credit)),
   grantDirectSeal: async (grant) => relayAnswer(await relay("grantDirectSeal", grant)),
   grantStarknetWallet: async (grant) => relayAnswer(await relay("grantStarknetWallet", grant)),
+  removeDevice: async (removal) => relayAnswer(await relay("removeDevice", removal)),
 };
 let env: IdentityEnv;
 const notifierCalls: [string, string][] = [];
@@ -1272,6 +1273,47 @@ describe("identity Worker", () => {
     expect((await removed.request("/api/devices", { body: freshKey })).status).toBe(401);
     expect(await removed.session()).toBeNull();
     expect((await kept.request("/api/devices", { body: freshKey })).status).toBe(200);
+  });
+
+  it("has the relay remove a device under the guardian's signature, and says when the shard did not take it", async () => {
+    const browser = createBrowser();
+    await signInWithCode(browser, "remover@realms.test");
+    const added = deviceChangeFor((await browser.session())!.user.realmsId, { counter: 1 });
+    expect((await browser.request("/api/devices", { body: added })).status).toBe(200);
+
+    const removal = { ...added, action: "REVOKE" as const, counter: 2 };
+    relay.mockClear();
+    relay.mockResolvedValueOnce(Response.json({ error: "value_service_unavailable" }, { status: 503 }));
+    const refused = await browser.request("/api/devices", { body: removal });
+    expect([refused.status, await refused.json()]).toEqual([503, { error: "value_service_unavailable" }]);
+
+    expect((await browser.request("/api/devices", { body: removal })).status).toBe(200);
+    expect(relay).toHaveBeenCalledTimes(2);
+    const [operation, sent] = relay.mock.lastCall as [string, { signature: [string, string] }];
+    const { signature, ...target } = sent;
+    expect([operation, target]).toEqual([
+      "removeDevice",
+      { chainId: removal.chainId, account: removal.account, deviceKey: removal.deviceKey },
+    ]);
+    expect(
+      ec.starkCurve.verify(
+        new ec.starkCurve.Signature(BigInt(signature[0]), BigInt(signature[1])),
+        deviceChangeHash(removal),
+        ec.starkCurve.getPublicKey(GUARDIAN_KEY),
+      ),
+    ).toBe(true);
+  });
+
+  it("keeps the player signed in when they remove a key this same browser lost", async () => {
+    const browser = createBrowser();
+    await signInWithCode(browser, "lost-key@realms.test");
+    const lost = deviceChangeFor((await browser.session())!.user.realmsId, { counter: 1 });
+    expect((await browser.request("/api/devices", { body: lost })).status).toBe(200);
+    expect((await browser.request("/api/devices", { body: { ...lost, action: "REVOKE", counter: 2 } })).status).toBe(
+      200,
+    );
+    const fresh = { ...lost, deviceKey: "0xf4e5", counter: 3 };
+    expect((await browser.request("/api/devices", { body: fresh })).status).toBe(200);
   });
 
   it("approves only a bot's first device, only for the operator and only on the account its label places", async () => {

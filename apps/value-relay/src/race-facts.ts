@@ -19,7 +19,9 @@ export async function readFinishedRace(
   gameId: number,
   network: typeof fetch = fetch,
 ): Promise<FinishedRace | null> {
-  const snapshot = await readConfirmedSnapshot(connection, heraldUrl, gameId, RACE_MODELS, network);
+  const snapshot = await readConfirmedSnapshot(connection, heraldUrl, gameId, RACE_MODELS, network, {
+    aspectMembers: true,
+  });
   const result = optionalRow(snapshot, "RaceResult");
   if (!result) return null;
   const confirmed = await new ShardReader(connection).header(snapshot.confirmed_block);

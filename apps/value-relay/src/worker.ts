@@ -16,6 +16,7 @@ import {
   PackCredit,
   StarknetWalletGrant,
 } from "./fragment-credit";
+import { DeviceRemoval, removeDevice } from "./device-removal";
 import { PlayerRequestError } from "./player-request";
 import { joinShardOperator } from "./shard-account";
 import { decodeRelaySettings, ledgerAddress, ledgerContractOf, type RelaySettings } from "./environment";
@@ -25,6 +26,7 @@ import {
   officialChain,
   requireActiveChain,
   readRegisteredShard,
+  serviceFailure,
   type ShardDirectory,
   type LedgerSlotKey,
 } from "@realms-world/value-ledger";
@@ -51,8 +53,9 @@ import { presentsOperatorToken } from "@realms-world/identity";
 import { identityAdapter } from "./adapters";
 import { runRelay } from "./relay";
 import { DurableRelayStore } from "./state";
-import { RelayFailure, relayOperation, type RelayPorts } from "./ports";
+import { RelayFailure, relayOperation, relayServiceErrors, type RelayPorts } from "./ports";
 
+type RegisteredShard = Awaited<ReturnType<typeof readRegisteredShard>>;
 interface RelayEnv extends RelaySettings {
   IDENTITY_HTTP: Fetcher;
   ROSTER_MONITOR: {
@@ -269,13 +272,16 @@ export class ValueRelay extends DurableObject<RelayEnv> {
     if (reconciling) await retryCause(this.ctx.storage, reconciling, RECONCILE_RETRY_SECONDS);
     return observation;
   }
-  private async runShardJobs(chainId: string) {
-    const shard = await readRegisteredShard(this.env.IDENTITY, chainId);
-    const target = {
+  private shardTarget(shard: RegisteredShard) {
+    return {
       ...shardConnection(shard),
       accountAddress: relayAccountAddress(shard),
       privateKey: this.env.SHARD_LEDGER_OPERATOR_PRIVATE_KEY,
     };
+  }
+  private async runShardJobs(chainId: string) {
+    const shard = await readRegisteredShard(this.env.IDENTITY, chainId);
+    const target = this.shardTarget(shard);
     const finals = durableFinalFacts(this.ctx.storage);
     return runShardJobs(
       {
@@ -470,14 +476,26 @@ export class ValueRelay extends DurableObject<RelayEnv> {
       ),
     );
   }
-  private async operateShard<T>(
-    chainId: string,
-    operate: (shard: Awaited<ReturnType<typeof readRegisteredShard>>) => Promise<T>,
-  ) {
+  removeDevice(removal: DeviceRemoval) {
+    return this.answerShard(removal.chainId, (shard) =>
+      removeDevice(this.shardTarget(shard), removal).catch((error: unknown) => {
+        console.error(
+          "device_removal_failed",
+          serviceFailure(error, relayServiceErrors, "device_removal_failed", secretsOf(this.env)),
+        );
+        throw error;
+      }),
+    );
+  }
+  private operateShard<T>(chainId: string, operate: (shard: RegisteredShard) => Promise<T>) {
+    return this.answerShard(chainId, async (shard) => {
+      if ((await this.store.progress()).halted) throw new Error("relay_halted_or_wrong_chain");
+      return operate(shard);
+    });
+  }
+  private async answerShard<T>(chainId: string, operate: (shard: RegisteredShard) => Promise<T>) {
     try {
       await this.portsFor(chainId);
-      const progress = await this.store.progress();
-      if (progress.halted) throw new Error("relay_halted_or_wrong_chain");
       return { entry: await operate(await readRegisteredShard(this.env.IDENTITY, chainId)) };
     } catch (error) {
       return {
@@ -522,7 +540,7 @@ export class ValueRelay extends DurableObject<RelayEnv> {
 }
 
 type LedgerPermit = <A>(effect: import("./ports").RelayEffect<A>) => import("./ports").RelayEffect<A>;
-const relayPortsOf = (env: RelayEnv, shard: Awaited<ReturnType<typeof readRegisteredShard>>): RelayPorts => {
+const relayPortsOf = (env: RelayEnv, shard: RegisteredShard): RelayPorts => {
   const reader = new ShardReader(shardConnection(shard));
   return {
     identity: identityAdapter(env.IDENTITY),
@@ -634,6 +652,11 @@ export class ValueOperator extends WorkerEntrypoint<RelayEnv> {
   grantDirectSeal(grant: unknown) {
     return operateRelay(this.env, DirectSealGrant, "invalid_direct_seal", grant, (relay, valid) =>
       relay.grantDirectSeal(valid),
+    );
+  }
+  removeDevice(removal: unknown) {
+    return operateRelay(this.env, DeviceRemoval, "invalid_device_removal", removal, (relay, valid) =>
+      relay.removeDevice(valid),
     );
   }
   grantStarknetWallet(grant: unknown) {

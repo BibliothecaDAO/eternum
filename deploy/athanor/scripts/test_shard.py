@@ -26,7 +26,7 @@ def deployed_compose(config=None, environment=None):
         shutil.copy(shard.ROOT / "deploy/shard/compose.yml", Path(directory) / "compose.yml")
         (Path(directory) / ".env").write_text(deploy.render_environment(inputs, images))
         return json.loads(subprocess.check_output(
-            ["docker", "compose", "--project-directory", directory, "--profile", "harness", "--profile", "shadow", "config",
+            ["docker", "compose", "--project-directory", directory, "--profile", "harness", "config",
              "--format", "json"],
             env={**shard.os.environ, **(environment or {})}, text=True))
 
@@ -175,12 +175,14 @@ class ShardTest(unittest.TestCase):
         self.assertNotIn("cpuset", harness)
         self.assertEqual(harness["profiles"], ["harness"])
 
-    def test_the_shadow_herald_starts_only_when_asked_and_serves_no_one(self):
-        services = deployed_compose(environment={"BIND_ADDRESS": "0.0.0.0"})["services"]
-        self.assertEqual([services[name]["profiles"] for name in ("herald-rs", "herald-rs-database")], [["shadow"]] * 2)
-        herald = services["herald-rs"]
-        self.assertEqual([port["host_ip"] for port in herald["ports"]], ["127.0.0.1"])
-        self.assertEqual((int(herald["mem_limit"]), herald["cpus"]), (4 * 2**30, 4))
+    def test_both_heralds_and_their_comparer_run_with_every_deploy_the_typescript_one_on_the_public_port(self):
+        services = deployed_compose()["services"]
+        heralds = ("herald", "herald-rs", "herald-rs-database", "herald-compare")
+        self.assertEqual([services[name].get("profiles") for name in heralds], [None] * 4)
+        published = {name: [(port["host_ip"], port["published"]) for port in services[name]["ports"]]
+                     for name in ("herald", "herald-rs")}
+        self.assertEqual(published, {"herald": [("127.0.0.1", "8081")], "herald-rs": [("127.0.0.1", "8082")]})
+        self.assertEqual((int(services["herald-rs"]["mem_limit"]), services["herald-rs"].get("cpus")), (8 * 2**30, None))
 
     def test_package_init_derives_the_trusted_proxy_only_behind_loopback_bindings(self):
         package = load_package_script("init")

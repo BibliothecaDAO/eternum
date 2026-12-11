@@ -143,8 +143,9 @@ export const PUBLIC_ROUTES: readonly PublicRouteSpec[] = [
     method: "GET",
     base: "herald",
     path: "/games/:id/review/snapshot",
-    params: "none",
-    returns: "frozen end-of-game snapshot (404 while the game is live)",
+    params: "optional ?actor=0x... and &visit=0x...",
+    returns:
+      "the finished game's frozen rows within that reader's scope, as its live stream held them: a spectator's without ?actor (404 while the game is live)",
   },
   {
     method: "POST",

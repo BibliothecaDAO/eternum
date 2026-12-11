@@ -5,7 +5,7 @@ import {
   type StoryHistoryCursor,
   type HeraldStoryHistoryPage,
 } from "@bibliothecadao/eternum/game-sync";
-import { Pool, type PoolClient } from "pg";
+import { Client, Pool, type ClientBase, type PoolClient } from "pg";
 
 import type {
   HeraldGameSnapshot,
@@ -14,6 +14,15 @@ import type {
   HeraldFrontierDayRanks,
   HeraldGameActivity,
 } from "@bibliothecadao/eternum/game-sync";
+
+import { readExpeditionRules } from "@bibliothecadao/eternum/expeditions";
+import {
+  deriveGameSyncScope,
+  gameSyncRowKeys,
+  gameSyncScopeKeys,
+  SCOPE_RULE_MODELS,
+  scopeInputKeys,
+} from "@bibliothecadao/eternum/game-sync-models";
 
 import { awaitIo } from "./head-phases";
 import { normalizeFelt, toJsonValue } from "./model-registry";
@@ -49,6 +58,95 @@ export interface HistoryQuery {
   story?: string;
   owner?: string | readonly string[];
 }
+
+const REVIEW_ROWS_PER_WRITE = 5_000;
+const SHARED_REVIEW_KEY = "shared";
+
+const REVIEW_SCHEMA = `
+  CREATE TABLE IF NOT EXISTS herald_game_review_snapshots (
+    chain TEXT NOT NULL,
+    world_address TEXT NOT NULL,
+    game_id NUMERIC NOT NULL,
+    confirmed_block BIGINT NOT NULL,
+    frozen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (chain, world_address, game_id)
+  );
+  ALTER TABLE herald_game_review_snapshots ADD COLUMN IF NOT EXISTS finalized BOOLEAN NOT NULL DEFAULT false;
+  ALTER TABLE herald_game_review_snapshots ADD COLUMN IF NOT EXISTS models TEXT[] NOT NULL DEFAULT '{}';
+  CREATE TABLE IF NOT EXISTS herald_game_review_rows (
+    chain TEXT NOT NULL,
+    world_address TEXT NOT NULL,
+    game_id NUMERIC NOT NULL,
+    model_index INTEGER NOT NULL,
+    row_index INTEGER NOT NULL,
+    model TEXT NOT NULL,
+    fact JSONB NOT NULL,
+    scope_keys TEXT[] NOT NULL,
+    input_keys TEXT[] NOT NULL,
+    PRIMARY KEY (chain, world_address, game_id, model_index, row_index)
+  );
+  CREATE INDEX IF NOT EXISTS herald_game_review_scope ON herald_game_review_rows USING GIN (scope_keys) WITH (fastupdate = off);
+  CREATE INDEX IF NOT EXISTS herald_game_review_inputs ON herald_game_review_rows USING GIN (input_keys) WITH (fastupdate = off);
+`;
+
+type ReviewModels = HeraldGameSnapshot["models"];
+
+type ReviewFact = ReviewModels[number]["rows"][number];
+
+interface ReviewRow {
+  model_index: number;
+  row_index: number;
+  model: string;
+  fact: ReviewFact;
+  scope_keys: string[];
+  input_keys: string[];
+}
+
+function* reviewRowWrites(snapshot: HeraldGameSnapshot): Generator<ReviewRow[]> {
+  const rules = (model: string) => snapshot.models.find((entry) => entry.model === model)?.rows[0]?.value;
+  const spacing = readExpeditionRules(rules, Number(snapshot.game_id))?.spacing;
+  for (const [modelIndex, { model, rows }] of snapshot.models.entries())
+    for (let start = 0; start < rows.length; start += REVIEW_ROWS_PER_WRITE)
+      yield rows.slice(start, start + REVIEW_ROWS_PER_WRITE).map((fact, offset) => {
+        const keys = gameSyncRowKeys(model, fact.value, spacing);
+        return {
+          model_index: modelIndex,
+          row_index: start + offset,
+          model,
+          fact,
+          scope_keys: keys === "shared" ? [SHARED_REVIEW_KEY] : keys,
+          input_keys: scopeInputKeys(model, fact.value, spacing).map((key) => inputKey(model, key)),
+        };
+      });
+}
+
+const inputKey = (model: string, key: string) => `${model}|${key}`;
+
+export interface ReviewSelection {
+  actor?: string;
+  visit?: string;
+}
+
+export class ReviewScopeError extends Error {}
+
+const scopeFailure = (error: unknown) => new ReviewScopeError(error instanceof Error ? error.message : String(error));
+
+const reviewScopeReader = (found: ReadonlyMap<string, readonly ReviewFact[]>, missing: Set<string>) =>
+  ((model, _spacing, keys) => {
+    const rows = new Map<string, ReviewFact>();
+    for (const key of keys) {
+      const hits = found.get(inputKey(model, key));
+      if (!hits) missing.add(inputKey(model, key));
+      for (const row of hits ?? []) rows.set(row.key, row);
+    }
+    return [...rows.values()];
+  }) satisfies Parameters<typeof deriveGameSyncScope>[3];
+
+const scopedReview = (models: readonly string[], rows: readonly Pick<ReviewRow, "model" | "fact">[]): ReviewModels => {
+  const byModel = new Map<string, ReviewModels[number]["rows"]>(models.map((model) => [model, []]));
+  for (const { model, fact } of rows) byModel.get(model)!.push(fact);
+  return models.map((model) => ({ model, rows: byModel.get(model)! }));
+};
 
 const scalarString = (value: unknown): string | null => {
   if (typeof value !== "string" && typeof value !== "number" && typeof value !== "bigint") return null;
@@ -106,7 +204,7 @@ export class HistoryStore {
   private readonly frozenReviews = new Set<string>();
 
   constructor(
-    databaseUrl: string,
+    private readonly databaseUrl: string,
     private readonly chain: string,
     private readonly worldAddress: string,
     private readonly codec: HistoryCodec,
@@ -170,22 +268,10 @@ export class HistoryStore {
 
       DROP TABLE IF EXISTS herald_game_transactions;
 
-      CREATE TABLE IF NOT EXISTS herald_game_review_snapshots (
-        chain TEXT NOT NULL,
-        world_address TEXT NOT NULL,
-        game_id NUMERIC NOT NULL,
-        confirmed_block BIGINT NOT NULL,
-        snapshot JSONB NOT NULL,
-        frozen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-        PRIMARY KEY (chain, world_address, game_id)
-      );
+      ${REVIEW_SCHEMA}
     `),
     );
-    await awaitIo(
-      this.pool.query(
-        `ALTER TABLE herald_game_review_snapshots ADD COLUMN IF NOT EXISTS finalized BOOLEAN NOT NULL DEFAULT false`,
-      ),
-    );
+    await this.moveWholeReviews();
     const frozen = await awaitIo(
       this.pool.query<{ game_id: string }>(
         `SELECT game_id::text FROM herald_game_review_snapshots WHERE chain = $1 AND world_address = $2 AND finalized`,
@@ -193,6 +279,34 @@ export class HistoryStore {
       ),
     );
     for (const { game_id } of frozen.rows) this.frozenReviews.add(game_id);
+  }
+
+  private async moveWholeReviews(): Promise<void> {
+    const column = await awaitIo(
+      this.pool.query(
+        `SELECT 1 FROM information_schema.columns
+       WHERE table_schema = current_schema() AND table_name = 'herald_game_review_snapshots' AND column_name = 'snapshot'`,
+      ),
+    );
+    if (column.rows.length === 0) return;
+    await awaitIo(this.pool.query(`ALTER TABLE herald_game_review_snapshots ALTER COLUMN snapshot DROP NOT NULL`));
+    const whole = await awaitIo(
+      this.pool.query<{ game_id: string }>(
+        `SELECT game_id::text AS game_id FROM herald_game_review_snapshots
+       WHERE chain = $1 AND world_address = $2 AND finalized ORDER BY game_id`,
+        [this.chain, this.worldAddress],
+      ),
+    );
+    for (const { game_id } of whole.rows) {
+      const review = await awaitIo(
+        this.pool.query<{ snapshot: HeraldGameSnapshot }>(
+          `SELECT snapshot FROM herald_game_review_snapshots WHERE chain = $1 AND world_address = $2 AND game_id = $3`,
+          [this.chain, this.worldAddress, game_id],
+        ),
+      );
+      await this.writeReview({ ...review.rows[0]!.snapshot, game_id });
+    }
+    await awaitIo(this.pool.query(`ALTER TABLE herald_game_review_snapshots DROP COLUMN snapshot`));
   }
 
   public async appendEvents(
@@ -282,35 +396,151 @@ export class HistoryStore {
     );
   }
 
-  public async freezeReviewSnapshot(gameId: string, createSnapshot: () => HeraldGameSnapshot): Promise<void> {
+  public isReviewFrozen(gameId: string): boolean {
+    return this.frozenReviews.has(gameId);
+  }
+
+  public async freezeReviewSnapshot(gameId: string, createSnapshot: () => Promise<HeraldGameSnapshot>): Promise<void> {
     if (this.frozenReviews.has(gameId)) return;
-    const snapshot = createSnapshot();
+    const snapshot = await createSnapshot();
     if (snapshot.game_id !== gameId) throw new Error("Review snapshot game mismatch");
-    await awaitIo(
-      this.pool.query(
-        `INSERT INTO herald_game_review_snapshots (
-         chain, world_address, game_id, confirmed_block, snapshot, finalized
-       ) VALUES ($1, $2, $3, $4, $5::jsonb, true)
-       ON CONFLICT (chain, world_address, game_id) DO UPDATE
-       SET confirmed_block = EXCLUDED.confirmed_block, snapshot = EXCLUDED.snapshot, finalized = true, frozen_at = now()
-       WHERE NOT herald_game_review_snapshots.finalized`,
-        [this.chain, this.worldAddress, gameId, snapshot.confirmed_block, JSON.stringify(snapshot)],
-      ),
-    );
+    await this.writeReview(snapshot);
     this.frozenReviews.add(gameId);
   }
 
-  public async reviewSnapshot(gameId: string): Promise<HeraldGameSnapshot | null> {
-    const result = await awaitIo(
-      this.pool.query<{ snapshot: HeraldGameSnapshot }>(
-        `SELECT snapshot
+  private async writeReview(snapshot: HeraldGameSnapshot): Promise<void> {
+    const game = [this.chain, this.worldAddress, snapshot.game_id];
+    const client = new Client({ connectionString: this.databaseUrl });
+    client.on("error", (error) =>
+      console.error(JSON.stringify({ event: "herald_review_freeze_connection_lost", error: error.message })),
+    );
+    await awaitIo(client.connect());
+    try {
+      await awaitIo(client.query("BEGIN"));
+      await awaitIo(
+        client.query(
+          `DELETE FROM herald_game_review_rows WHERE chain = $1 AND world_address = $2 AND game_id = $3`,
+          game,
+        ),
+      );
+      for (const rows of reviewRowWrites(snapshot)) await this.insertReviewRows(client, game, rows);
+      await this.markReviewFrozen(client, snapshot);
+      await awaitIo(client.query("COMMIT"));
+      await awaitIo(client.query("ANALYZE herald_game_review_rows"));
+    } catch (error) {
+      await awaitIo(client.query("ROLLBACK"));
+      throw error;
+    } finally {
+      await client.end();
+    }
+  }
+
+  private async insertReviewRows(client: ClientBase, game: string[], rows: readonly ReviewRow[]): Promise<void> {
+    await awaitIo(
+      client.query(
+        `INSERT INTO herald_game_review_rows
+         (chain, world_address, game_id, model_index, row_index, model, fact, scope_keys, input_keys)
+       SELECT $1, $2, $3, row.model_index, row.row_index, row.model, row.fact, row.scope_keys, row.input_keys
+       FROM jsonb_to_recordset($4::jsonb)
+         AS row(model_index integer, row_index integer, model text, fact jsonb, scope_keys text[], input_keys text[])`,
+        [...game, JSON.stringify(rows)],
+      ),
+    );
+  }
+
+  private async markReviewFrozen(client: ClientBase, snapshot: HeraldGameSnapshot): Promise<void> {
+    await awaitIo(
+      client.query(
+        `INSERT INTO herald_game_review_snapshots (chain, world_address, game_id, confirmed_block, models, finalized)
+       VALUES ($1, $2, $3, $4, $5, true)
+       ON CONFLICT (chain, world_address, game_id) DO UPDATE
+       SET confirmed_block = EXCLUDED.confirmed_block, models = EXCLUDED.models, finalized = true, frozen_at = now()`,
+        [
+          this.chain,
+          this.worldAddress,
+          snapshot.game_id,
+          snapshot.confirmed_block,
+          snapshot.models.map(({ model }) => model),
+        ],
+      ),
+    );
+  }
+
+  private async reviewScopeKeys(gameId: string, { actor, visit }: ReviewSelection): Promise<ReadonlySet<string>> {
+    const rules = await this.reviewRules(gameId);
+    const first = (model: string) => rules.get(model)?.value;
+    const end = Number(first("GameRegistry")?.end_at);
+    let expedition: ReturnType<typeof readExpeditionRules>;
+    try {
+      expedition = readExpeditionRules(first, Number(gameId));
+    } catch (error) {
+      throw scopeFailure(error);
+    }
+    const found = new Map<string, ReviewFact[]>();
+    for (;;) {
+      const missing = new Set<string>();
+      let scope: ReturnType<typeof deriveGameSyncScope> | undefined;
+      try {
+        scope = deriveGameSyncScope(actor, end, expedition, reviewScopeReader(found, missing), visit);
+      } catch (error) {
+        if (missing.size === 0) throw scopeFailure(error);
+      }
+      if (missing.size === 0) return gameSyncScopeKeys(scope!);
+      await this.readScopeInputs(gameId, missing, found);
+    }
+  }
+
+  private async reviewRules(gameId: string): Promise<Map<string, ReviewFact>> {
+    const rows = await awaitIo(
+      this.pool.query<Pick<ReviewRow, "model" | "fact">>(
+        `SELECT DISTINCT ON (model) model, fact FROM herald_game_review_rows
+       WHERE chain = $1 AND world_address = $2 AND game_id = $3 AND model = ANY($4::text[])
+       ORDER BY model, row_index`,
+        [this.chain, this.worldAddress, gameId, SCOPE_RULE_MODELS],
+      ),
+    );
+    return new Map(rows.rows.map(({ model, fact }) => [model, fact]));
+  }
+
+  private async readScopeInputs(gameId: string, keys: ReadonlySet<string>, found: Map<string, ReviewFact[]>) {
+    const rows = await awaitIo(
+      this.pool.query<Pick<ReviewRow, "fact" | "input_keys">>(
+        `SELECT fact, input_keys FROM herald_game_review_rows
+       WHERE chain = $1 AND world_address = $2 AND game_id = $3 AND input_keys && (SELECT $4::text[])
+       ORDER BY model_index, row_index`,
+        [this.chain, this.worldAddress, gameId, [...keys]],
+      ),
+    );
+    for (const key of keys) found.set(key, []);
+    for (const { fact, input_keys } of rows.rows) for (const key of input_keys) found.get(key)?.push(fact);
+  }
+
+  public async reviewSnapshot(gameId: string, selection: ReviewSelection = {}): Promise<HeraldGameSnapshot | null> {
+    const review = await awaitIo(
+      this.pool.query<{ game_id: string; confirmed_block: string; models: string[] }>(
+        `SELECT game_id::text AS game_id, confirmed_block::text AS confirmed_block, models
        FROM herald_game_review_snapshots
        WHERE chain = $1 AND world_address = $2 AND game_id = $3 AND finalized`,
         [this.chain, this.worldAddress, gameId],
       ),
     );
-    const snapshot = result.rows[0]?.snapshot ?? null;
-    return snapshot ? normalizeArchivedTroopValues(snapshot) : null;
+    const frozen = review.rows[0];
+    if (!frozen) return null;
+    const scopeKeys = await this.reviewScopeKeys(gameId, selection);
+    const rows = await awaitIo(
+      this.pool.query<Pick<ReviewRow, "model" | "fact">>(
+        `SELECT model, fact
+       FROM herald_game_review_rows
+       WHERE chain = $1 AND world_address = $2 AND game_id = $3 AND scope_keys && (SELECT $4::text[])
+       ORDER BY model_index, row_index`,
+        [this.chain, this.worldAddress, gameId, [SHARED_REVIEW_KEY, ...scopeKeys]],
+      ),
+    );
+    return normalizeArchivedTroopValues({
+      game_id: frozen.game_id,
+      confirmed_block: Number(frozen.confirmed_block),
+      models: scopedReview(frozen.models, rows.rows),
+    });
   }
 
   public async historyProgress(requireFrontierRanks = false): Promise<number | null> {

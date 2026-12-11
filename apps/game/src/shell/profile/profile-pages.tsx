@@ -149,7 +149,7 @@ const AccountHub = ({ account, tab }: { account: string; tab: ProfileHubTab }) =
               <AccountCard session={session} />
               <div id="devices" className="scroll-mt-4">
                 <AppPanel title={words.profile.devices} icon="monitor" flush>
-                  <DevicesCard realmsId={owner} />
+                  <DevicesCard />
                 </AppPanel>
               </div>
               <AppPanel flush>
