@@ -221,17 +221,24 @@ mod tests {
 
     #[test]
     fn a_slow_diff_is_logged_at_once_with_the_heads_split() {
+        let watch = &TABLES.watch;
         let latency = DiffLatency::default();
         let now = Instant::now();
         assert_eq!(latency.lines(DiffKind::Preconfirmed, MS(150), 0, None, now), Vec::<Value>::new());
-        assert_eq!(
-            latency.lines(DiffKind::Preconfirmed, MS(250), 0, None, now),
-            vec![json!({ "durationMs": 250, "event": "herald_diff_slow", "kind": "preconfirmed" })]
-        );
+        let receipt = latency.lines(DiffKind::Preconfirmed, MS(250), 0, None, now);
+        assert_eq!(receipt, vec![json!({ "durationMs": 250, "event": "herald_diff_slow", "kind": "preconfirmed" })]);
+        assert_eq!(keys(&receipt[0]), fields(&watch.diff_slow_fields, &[]));
         let phases = HeadPhases::start();
-        let slow = latency.lines(DiffKind::Confirmed, MS(300), 0, Some(phases.split(MS(300))), now);
-        assert_eq!(keys(&slow[0]), fields(&TABLES.watch.head_split_fields, &["durationMs", "event", "kind"]));
-        assert_eq!((slow[0]["loopMs"].clone(), slow[0]["ioMs"].clone()), (json!(300), json!(0)));
+        let head = latency.lines(DiffKind::Confirmed, MS(300), 0, Some(phases.split(MS(300))), now);
+        let split: Vec<String> = watch.diff_slow_fields.iter().chain(&watch.head_split_fields).cloned().collect();
+        assert_eq!(keys(&head[0]), fields(&split, &[]));
+        assert_eq!((head[0]["loopMs"].clone(), head[0]["ioMs"].clone()), (json!(300), json!(0)));
+    }
+
+    #[test]
+    fn the_diff_kinds_are_the_typescript_heralds() {
+        let names: BTreeSet<String> = KINDS.iter().map(|kind| kind.name().to_string()).collect();
+        assert_eq!(names, fields(&TABLES.watch.diff_kinds, &[]));
     }
 
     #[test]
@@ -249,6 +256,7 @@ mod tests {
                 json!({ "count": 0, "event": "herald_diff_latency_digest", "kind": "confirmed", "windowMs": 61_000 }),
             ]
         );
+        assert_eq!(keys(&lines[0]), fields(&TABLES.watch.digest_fields, &[]));
         assert_eq!(latency.lines(DiffKind::Preconfirmed, MS(10), 0, None, opened + Duration::from_secs(62)), Vec::<Value>::new());
     }
 

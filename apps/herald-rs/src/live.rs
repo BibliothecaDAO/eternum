@@ -445,7 +445,7 @@ impl Follower {
             published |= changes.iter().any(|(_, block)| !block.is_empty());
             let history = &self.shared.history;
             phases.wait(Phase::Fold, history.record_window(&self.shared.registry, &window, &closing)).await?;
-            history.archive_finalized(&self.shared.registry, &mut fold, window.through_block).await?;
+            phases.wait(Phase::Fold, history.archive_finalized(&self.shared.registry, &mut fold, window.through_block)).await?;
             phases.time(Phase::Publish, || self.commit_window(&window, (fold, changes), outcomes, head.timestamp))?;
         }
         if self.world.lock().halted.is_some() {

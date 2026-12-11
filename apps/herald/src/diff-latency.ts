@@ -1,7 +1,6 @@
-import { WATCH_LINES, type HeadSplit } from "./watch-lines";
+import { WATCH_LINES, type DiffKind, type DiffSlowLine, type DigestLine, type HeadSplit } from "./watch-lines";
 
-const DIFF_KINDS = ["preconfirmed", "confirmed"] as const;
-type DiffKind = (typeof DIFF_KINDS)[number];
+const DIFF_KINDS = WATCH_LINES.diffKinds;
 
 interface LatencyWindow {
   count: number;
@@ -39,7 +38,10 @@ export class DiffLatencyMonitor {
   public record(kind: DiffKind, durationMs: number, invariantViolations = 0, split?: HeadSplit): void {
     if (durationMs > SLOW_DIFF_MS) {
       this.log.warn(
-        JSON.stringify({ durationMs: Math.round(durationMs), event: WATCH_LINES.events.diffSlow, kind, ...split }),
+        JSON.stringify({
+          ...({ durationMs: Math.round(durationMs), event: WATCH_LINES.events.diffSlow, kind } satisfies DiffSlowLine),
+          ...split,
+        }),
       );
     }
     const now = this.now();
@@ -66,7 +68,7 @@ function digest(kind: DiffKind, window: LatencyWindow, windowMs: number) {
     windowMs: Math.round(windowMs),
     // Present only when a skipped event needs attention, so a healthy digest reads as before.
     ...(window.invariantViolations > 0 ? { invariantViolations: window.invariantViolations } : {}),
-  };
+  } satisfies Partial<DigestLine>;
   if (window.count === 0) return base;
   const sorted = [...window.samples].sort((left, right) => left - right);
   return {
@@ -74,5 +76,5 @@ function digest(kind: DiffKind, window: LatencyWindow, windowMs: number) {
     maxMs: Math.round(sorted.at(-1)!),
     p50Ms: Math.round(nearestRank(sorted, 0.5)),
     p95Ms: Math.round(nearestRank(sorted, 0.95)),
-  };
+  } satisfies Partial<DigestLine>;
 }

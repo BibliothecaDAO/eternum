@@ -42,9 +42,15 @@ pub struct WatchLines {
     pub samples_per_window: usize,
     pub events: WatchEvents,
     #[cfg(test)]
+    pub diff_kinds: Vec<String>,
+    #[cfg(test)]
     pub http_slow_fields: Vec<String>,
     #[cfg(test)]
+    pub diff_slow_fields: Vec<String>,
+    #[cfg(test)]
     pub head_split_fields: Vec<String>,
+    #[cfg(test)]
+    pub digest_fields: Vec<String>,
 }
 
 #[derive(Deserialize)]
