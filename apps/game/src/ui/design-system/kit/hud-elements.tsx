@@ -42,6 +42,7 @@ import { createPortal } from "react-dom";
 import { useModalLayer } from "./modal-layer";
 import type { Tone as ClockTone } from "./tone";
 import { PRICE_FACES, type Price } from "./price-faces";
+import { useMarksMoreBelow } from "./more-below";
 import { useMarkFrameOpen } from "./open-frames";
 import { revealOwnPlace } from "./own-place";
 import { useDragDownCloses, useSheetCloses } from "./sheet-closes";
@@ -1802,31 +1803,6 @@ const SurfaceFrame = forwardRef<
   },
 );
 SurfaceFrame.displayName = "SurfaceFrame";
-
-const useMarksMoreBelow = () => {
-  const [body, setBody] = useState<HTMLDivElement | null>(null);
-  useEffect(() => {
-    if (!body) return;
-    const mark = () =>
-      body.toggleAttribute("data-more-below", body.scrollTop + body.clientHeight < body.scrollHeight - 1);
-    const resized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(mark);
-    const watch = () => [body, ...body.children].forEach((element) => resized?.observe(element));
-    const changed = new MutationObserver(() => {
-      watch();
-      mark();
-    });
-    watch();
-    mark();
-    changed.observe(body, { childList: true, subtree: true });
-    body.addEventListener("scroll", mark, { passive: true });
-    return () => {
-      resized?.disconnect();
-      changed.disconnect();
-      body.removeEventListener("scroll", mark);
-    };
-  }, [body]);
-  return setBody;
-};
 
 /**
  * A sheet over the stage, in the one frame, closed by its cross wherever it opened from. On a phone it rises from

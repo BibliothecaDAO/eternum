@@ -1,0 +1,3 @@
+[data-more-below] {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - theme(spacing.8)), transparent);
+}
