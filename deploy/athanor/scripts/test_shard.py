@@ -182,7 +182,8 @@ class ShardTest(unittest.TestCase):
         published = {name: [(port["host_ip"], port["published"]) for port in services[name]["ports"]]
                      for name in ("herald", "herald-rs")}
         self.assertEqual(published, {"herald": [("127.0.0.1", "8081")], "herald-rs": [("127.0.0.1", "8082")]})
-        self.assertEqual((int(services["herald-rs"]["mem_limit"]), services["herald-rs"].get("cpus")), (8 * 2**30, None))
+        limits = [services[name].get(key) for name in ("herald", "herald-rs") for key in ("mem_limit", "cpus")]
+        self.assertEqual(limits, [None] * 4)
 
     def test_package_init_derives_the_trusted_proxy_only_behind_loopback_bindings(self):
         package = load_package_script("init")
