@@ -7,7 +7,7 @@ vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
   distributionChannel: () => app.channel,
 }));
 
-import { isInstalledApp, runsServiceWorker } from "./browser-capabilities";
+import { isBravePushOff, isInstalledApp, runsServiceWorker } from "./browser-capabilities";
 import { localNotificationCapability } from "./local-notification-client";
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)";
@@ -49,5 +49,21 @@ describe("browser capabilities by channel", () => {
     expect(localNotificationCapability()).toBe("Install the game to your Home Screen.");
     app.channel = "app-store";
     expect(localNotificationCapability()).toBe("Device notifications are unavailable in this browser.");
+  });
+});
+
+describe("Brave's push setting", () => {
+  const refused = new DOMException("Registration failed - push service error", "AbortError");
+
+  it("reads Brave's push service refusal as its Google push setting being off", () => {
+    vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (X11; Linux x86_64) Chrome/143", brave: {} });
+    expect(isBravePushOff(refused)).toBe(true);
+    expect(isBravePushOff(new DOMException("The operation was aborted.", "AbortError"))).toBe(false);
+    expect(isBravePushOff(new Error("Registration failed - push service error"))).toBe(false);
+  });
+
+  it("leaves the same refusal in another browser to its own failure", () => {
+    vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (X11; Linux x86_64) Chrome/143" });
+    expect(isBravePushOff(refused)).toBe(false);
   });
 });

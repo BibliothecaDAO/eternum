@@ -31,6 +31,7 @@ export const NotificationSettings = () => {
 
 const AlertNoticeLine = ({ notice }: { notice: ReturnType<typeof useAlertSettings>["notices"][number] }) => {
   if (notice.kind === "blocked") return <HudNotice tone="warn" line={words.profile.blockedLine} />;
+  if (notice.kind === "brave-push-off") return <HudNotice tone="warn" line={words.profile.bravePushOff} />;
   if (notice.kind === "remind")
     return <HudNotice tone="warn" icon="notifications" line={words.alertSettings.reminder} />;
   return <HudNotice tone="bad" line={failureLine("notifications")} retry={notice.retry} />;

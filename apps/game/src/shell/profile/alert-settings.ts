@@ -40,12 +40,14 @@ const wantsAnyAlert = (choices: NotificationChoices): boolean =>
 
 type AlertNotice =
   | { kind: "blocked" }
+  | { kind: "brave-push-off" }
   | { kind: "failed"; error: unknown; retry: (() => void) | undefined }
   | { kind: "remind" };
 
 const deviceNoticeOf = (device: ReturnType<typeof useThisDevice>, remind: boolean): AlertNotice | null => {
   if (device.state === "blocked") return { kind: "blocked" };
-  if (device.failed) return { kind: "failed", error: null, retry: undefined };
+  if (device.failure === "brave-push-off") return { kind: "brave-push-off" };
+  if (device.failure === "failed") return { kind: "failed", error: null, retry: undefined };
   return remind ? { kind: "remind" } : null;
 };
 
