@@ -261,6 +261,19 @@ describe("the Deep's sites on the map", () => {
     manager.destroy();
   });
 
+  it("counts a guarded Deep site as drawn only once its beast stands on it", async () => {
+    const { manager, scene } = guardedSites(undefined);
+    const altarBeast = FRONTIER_BEASTS[beastModel(DEEP_BEASTS.altar)].path;
+    const drawModel = siteOrBeastModelOfHeight(2);
+    load.mockImplementation((path: string) => (path === altarBeast ? new Promise(() => {}) : drawModel(path)));
+    headAt(100);
+    await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(deepBeastsOf("mine", "foundation", "core")));
+    expect(publish.mock.lastCall![0].drawnSites).toEqual(
+      Object.fromEntries(deepSites.map(({ key }) => [`deep:${key}`, key === "altar" ? 0 : 1])),
+    );
+    manager.destroy();
+  });
+
   it("stands a beast beaten yesterday back on its site when the day turns, with no site fact arriving", async () => {
     const altar = 10 + deepSites.findIndex(({ key }) => key === "altar");
     const { manager, scene } = guardedSites(100, ["altar"]);

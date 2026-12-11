@@ -281,9 +281,15 @@ export class MapSiteManager {
 
   private drawnKinds(): Record<string, number> {
     const drawn = (key: string) => this.models.get(key)?.getCount() ?? 0;
-    return Object.fromEntries(
-      deepSites.map(({ key, id }) => [`deep:${key}`, drawn(`deep:${key}`) + this.guardedHexes(id).length]),
-    );
+    const standing = this.standingBeastIds();
+    const beasts = (kind: number) => this.guardedHexes(kind).filter((hex) => standing.has(hex.entityId)).length;
+    return Object.fromEntries(deepSites.map(({ key, id }) => [`deep:${key}`, drawn(`deep:${key}`) + beasts(id)]));
+  }
+
+  private standingBeastIds(): Set<number> {
+    const standing = new Set<number>();
+    this.beasts.forEachMountedEntityId((entityId) => standing.add(entityId));
+    return standing;
   }
 
   private kindHexes(): Record<string, { col: number; row: number; entity: number }> {
