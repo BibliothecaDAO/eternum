@@ -1,9 +1,10 @@
 use axum::body::Body;
-use axum::extract::{Request, State};
+use axum::extract::{ConnectInfo, Request, State};
 use axum::http::{Method, StatusCode, header};
 use axum::response::Response;
 use serde_json::{Value, json};
 use std::collections::HashMap;
+use std::net::SocketAddr;
 use std::sync::Arc;
 
 use crate::directory::directory_for_player;
@@ -181,7 +182,7 @@ fn parse_query(request: &Request) -> (HashMap<String, String>, Vec<(String, Stri
     (first, pairs)
 }
 
-pub async fn answer(State(shared): State<Arc<Shared>>, request: Request) -> Response {
+pub async fn answer(State(shared): State<Arc<Shared>>, ConnectInfo(peer): ConnectInfo<SocketAddr>, request: Request) -> Response {
     let (query, pairs) = parse_query(&request);
     if scope_address(query.get("actor")).is_err() {
         return public_headers(Response::builder().status(400))
@@ -221,7 +222,10 @@ pub async fn answer(State(shared): State<Arc<Shared>>, request: Request) -> Resp
     let route = match route {
         Route::DirectoryUpdates => return directory_updates(shared),
         Route::History(route) => return history_routes::answer(&shared, route, &(query, pairs)).await,
-        Route::Query(game) => return query::answer(shared, game, query::caller(request.headers()), query).await,
+        Route::Query(game) => {
+            let caller = shared.queries.caller(peer.ip(), request.headers());
+            return query::answer(shared, game, caller, query).await;
+        }
         route => route,
     };
     let shared = shared.clone();

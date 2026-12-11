@@ -2,6 +2,7 @@ use axum::http::{HeaderMap, HeaderValue, header};
 use axum::response::Response;
 use serde_json::json;
 use std::collections::HashMap;
+use std::net::IpAddr;
 use std::ops::Bound;
 use std::sync::Arc;
 use std::time::Instant;
@@ -23,8 +24,9 @@ const ROWS_PER_SECOND: f64 = 5_000.0;
 const CALLERS_HELD: usize = 10_000;
 
 pub struct Queries {
+    trusted_proxy: Option<IpAddr>,
     workers: Semaphore,
-    budgets: parking_lot::Mutex<HashMap<String, Budget>>,
+    budgets: parking_lot::Mutex<HashMap<IpAddr, Budget>>,
 }
 
 struct Budget {
@@ -58,11 +60,20 @@ impl Budget {
 }
 
 impl Queries {
-    pub fn new() -> Queries {
-        Queries { workers: Semaphore::new(WORKERS), budgets: Default::default() }
+    pub fn new(trusted_proxy: Option<IpAddr>) -> Queries {
+        Queries { trusted_proxy, workers: Semaphore::new(WORKERS), budgets: Default::default() }
     }
 
-    fn admit(&self, caller: &str) -> Result<(), u64> {
+    pub fn caller(&self, peer: IpAddr, headers: &HeaderMap) -> IpAddr {
+        let peer = peer.to_canonical();
+        let forwarded = || headers.get("x-forwarded-for")?.to_str().ok()?.rsplit(',').next()?.trim().parse::<IpAddr>().ok();
+        match self.trusted_proxy {
+            Some(proxy) if proxy == peer => forwarded().unwrap_or(peer),
+            _ => peer,
+        }
+    }
+
+    fn admit(&self, caller: IpAddr) -> Result<(), u64> {
         let now = Instant::now();
         let mut budgets = self.budgets.lock();
         if budgets.len() >= CALLERS_HELD {
@@ -71,7 +82,7 @@ impl Queries {
                 !budget.is_full()
             });
         }
-        let budget = budgets.entry(caller.to_string()).or_insert_with(|| Budget::full(now));
+        let budget = budgets.entry(caller).or_insert_with(|| Budget::full(now));
         budget.refill(now);
         if let Some(wait) = budget.wait_seconds() {
             return Err(wait);
@@ -80,23 +91,15 @@ impl Queries {
         Ok(())
     }
 
-    fn charge(&self, caller: &str, rows: usize) {
-        if let Some(budget) = self.budgets.lock().get_mut(caller) {
+    fn charge(&self, caller: IpAddr, rows: usize) {
+        if let Some(budget) = self.budgets.lock().get_mut(&caller) {
             budget.rows -= rows as f64;
         }
     }
 }
 
-pub fn caller(headers: &HeaderMap) -> String {
-    ["cf-connecting-ip", "x-forwarded-for"]
-        .iter()
-        .find_map(|name| headers.get(*name).and_then(|value| value.to_str().ok()))
-        .and_then(|value| value.split(',').next())
-        .map_or_else(|| "direct".to_string(), |address| address.trim().to_string())
-}
-
-pub async fn answer(shared: Arc<Shared>, game: String, caller: String, query: HashMap<String, String>) -> Response {
-    if let Err(wait) = shared.queries.admit(&caller) {
+pub async fn answer(shared: Arc<Shared>, game: String, caller: IpAddr, query: HashMap<String, String>) -> Response {
+    if let Err(wait) = shared.queries.admit(caller) {
         return too_many(wait);
     }
     let Ok(_worker) = shared.queries.workers.acquire().await else {
@@ -106,7 +109,7 @@ pub async fn answer(shared: Arc<Shared>, game: String, caller: String, query: Ha
     let page = tokio::task::spawn_blocking(move || read_page(&reader, &game, &query)).await;
     match page {
         Ok(Ok(page)) => {
-            shared.queries.charge(&caller, page.rows);
+            shared.queries.charge(caller, page.rows);
             body(200, page.json, Some(page.block))
         }
         Ok(Err(Refusal::Status(status, refusal))) => answer_json(status, refusal),

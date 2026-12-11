@@ -3,6 +3,7 @@ use arc_swap::ArcSwap;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::HashMap;
+use std::net::IpAddr;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::sync::{Mutex, mpsc, oneshot, watch};
@@ -18,7 +19,7 @@ use crate::felt::Felt;
 use crate::fold::{Change, Fold};
 use crate::outcome::{Outcome, read_outcomes};
 use crate::overlay::{Confirmed, Ledger, Publication, Routes};
-use crate::home_ring::{HomeRing, RingDay, ring_call, ring_rows};
+use crate::home_ring::{HomeRing, RingDay, RingRequests, ring_call, ring_rows};
 use crate::ingest::{Ingestion, ReplayError, Window};
 use crate::stream::{Acting, DelRow, Diff, Hello, Hub, Outgoing, SetRow};
 use crate::subscription::View;
@@ -85,9 +86,11 @@ impl Head {
 }
 
 impl Shared {
-    pub fn new(registry: Registry, definitions: ReleaseDefinitions, history: History, manifest: String, schemas: HashMap<String, String>, world: World, ring: HomeRing) -> Shared {
+    pub fn new(registry: Registry, definitions: ReleaseDefinitions, history: History, manifest: String, schemas: HashMap<String, String>, world: World, trusted_proxy: Option<IpAddr>) -> (Shared, RingRequests) {
         let chain = history.chain.clone();
-        Shared { registry, definitions, head: ArcSwap::from_pointee(Head::new(world)), chain, manifest, schemas, heads: watch::channel(0).0, hub: Default::default(), history, queries: Queries::new(), ring }
+        let (ring, requests) = HomeRing::new();
+        let shared = Shared { registry, definitions, head: ArcSwap::from_pointee(Head::new(world)), chain, manifest, schemas, heads: watch::channel(0).0, hub: Default::default(), history, queries: Queries::new(trusted_proxy), ring };
+        (shared, requests)
     }
 
     fn view<'a>(&'a self, head: &'a Head) -> View<'a> {
@@ -208,7 +211,7 @@ impl Shared {
     }
 }
 
-pub async fn read_rings(shared: Arc<Shared>, rpc: Arc<Rpc>, mut requests: mpsc::UnboundedReceiver<(RingDay, i64)>) {
+pub async fn read_rings(shared: Arc<Shared>, rpc: Arc<Rpc>, mut requests: RingRequests) {
     while let Some((day, timestamp)) = requests.recv().await {
         let shared = shared.clone();
         let rpc = rpc.clone();

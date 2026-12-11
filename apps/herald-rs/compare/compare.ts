@@ -5,7 +5,7 @@ import { gunzipSync } from "node:zlib";
 import { readRecording, startFakeMadara, type RecordedBlock } from "./fake-madara";
 import { releaseRulesChain } from "./release-rules";
 import { FRONTIER_PATHS, frontierChain, streamClose } from "./frontier";
-import { checkpointDifferences, compareQueries } from "./query";
+import { checkpointDifferences, compareQueries, TRUSTED_PROXY } from "./query";
 import { HERALD_GAME_FINALIZED_CLOSE } from "../../../packages/core/src/sync/herald-http-types";
 import { felt, readPreconfirmed, type PreconfirmedRecording } from "./preconfirmed";
 import { compareHistoryTables } from "./history";
@@ -179,7 +179,13 @@ function startHerald(herald: Herald, phase: string, env: Record<string, string>,
   const args = herald === "ts" ? ["bun", "run", "src/server.ts"] : [binary];
   const child = Bun.spawn(args, {
     cwd: herald === "ts" ? join(root, "apps/herald") : root,
-    env: { ...process.env, ...env, DATABASE_URL: databaseUrl, PORT: env[`PORT_${herald}`]! },
+    env: {
+      ...process.env,
+      ...env,
+      DATABASE_URL: databaseUrl,
+      PORT: env[`PORT_${herald}`]!,
+      RPC_TRUSTED_PROXY: TRUSTED_PROXY,
+    },
     stdout: Bun.file(log),
     stderr: Bun.file(`${log}.err`),
   });
@@ -797,7 +803,7 @@ function reportLive(live: Awaited<ReturnType<typeof livePhase>>, liveStart: numb
       `full sweep at ${sweep.head} (${sweep.paths} paths) ts ${sweep.ms.ts} ms rs ${sweep.ms.rs} ms; ` +
       `directory stream ${live.stream.steps.filter((step) => step.ts).length}/${live.stream.steps.length} heads changed, ${live.stream.differences.length} mismatches; ` +
       `game streams ${streams.subjects} subjects (${streams.resumed} killed and resumed), messages ts ${streams.messages.ts} rs ${streams.messages.rs} (both: ${streams.kinds}; clock heads ts ${streams.clockHeads.ts} rs ${streams.clockHeads.rs}, set aside: they race the head notification; epoch set aside: random per process), ${streams.differences.length} mismatches; ` +
-      `query: ${live.query.checks} checks against the TypeScript routes it would replace (every queryable model paged to the end vs its snapshot, or vs the TypeScript checkpoint where the snapshot refuses it: ${live.query.checkpointed.join(", ") || "none"}; sites, gift seals) plus refusals and the budget, ${live.query.differences.length} mismatches, ${live.query.ms} ms; ` +
+      `query: ${live.query.checks} checks against the TypeScript routes it would replace (every queryable model paged to the end vs its snapshot, or vs the TypeScript checkpoint where the snapshot refuses it: ${live.query.checkpointed.join(", ") || "none"}; sites, gift seals) plus refusals and the budget (callers as the box's read RPC rule names them: one caller refused with retry-after, each forwarded client budgeted alone, forged prefixes and other peers' headers ignored), ${live.query.differences.length} mismatches, ${live.query.ms} ms; ` +
       `shutdown checkpoint ${live.shutdown.rows} rows, history ${historyCounts(live.history)}, ${live.shutdown.differences.length} mismatches; ` +
       `peak ts ${live.peak.ts} MiB rs ${live.peak.rs} MiB`,
   );
