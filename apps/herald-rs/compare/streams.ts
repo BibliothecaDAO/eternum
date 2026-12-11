@@ -5,7 +5,7 @@ import { canonical, type readFacts } from "./routes";
 import { felt } from "./preconfirmed";
 
 type Herald = "ts" | "rs";
-type Message = Record<string, unknown> & { type: string; seq?: number; epoch?: string };
+export type Message = Record<string, unknown> & { type: string; seq?: number; epoch?: string };
 
 export interface Subject {
   game: string;
@@ -299,26 +299,55 @@ class StreamClient {
   }
 
   statesAtHeads(): HeadState[] {
-    const states: HeadState[] = [];
-    const rows = new Map<string, string>();
-    let previous: Message | undefined;
-    for (const message of this.messages) {
-      if (message.type === "head" && !isClockHead(message))
-        states.push({ block: message.block as number, rows: new Map(rows) });
-      if (message.type === "snapshot" && previous?.type !== "snapshot") rows.clear();
-      if (message.type === "snapshot")
-        for (const row of message.rows as { key: string; value: unknown }[])
-          rows.set(`${message.model}:${row.key}`, canonical(row.value));
-      if (message.type === "diff") {
-        for (const row of message.set as { model: string; key: string; value: unknown }[])
-          rows.set(identity(row), canonical(row.value));
-        for (const row of message.del as { model: string; key: string }[]) rows.delete(identity(row));
-      }
-      previous = message;
-    }
-    states.push({ block: "end", rows });
-    return states;
+    return headStates(this.messages, this.arrivals);
   }
+}
+
+interface Touch {
+  seq: number;
+  block: number | null;
+  preconfirmed: boolean;
+  at: number;
+}
+
+const touchedKeys = (diff: Message) => [
+  ...(diff.set as { model: string; key: string }[]).map(identity),
+  ...(diff.del as { model: string; key: string }[]).map(identity),
+];
+
+export function headStates(messages: Message[], arrivals: number[]): HeadState[] {
+  const states: HeadState[] = [];
+  const rows = new Map<string, string>();
+  const touched = new Map<string, Touch>();
+  const inFlight = new Map<string, number>();
+  let confirmed = 0;
+  let previous: Message | undefined;
+  for (const [index, message] of messages.entries()) {
+    if (message.type === "head" && !isClockHead(message)) {
+      confirmed = message.block as number;
+      const ahead = new Set([...inFlight].filter(([, block]) => block > confirmed).map(([key]) => key));
+      states.push({ block: confirmed, rows: new Map(rows), ahead, touched: new Map(touched), at: arrivals[index]! });
+      for (const [key, block] of inFlight) if (block <= confirmed) inFlight.delete(key);
+    }
+    if (message.type === "snapshot" && previous?.type !== "snapshot") rows.clear();
+    if (message.type === "snapshot")
+      for (const row of message.rows as { key: string; value: unknown }[])
+        rows.set(`${message.model}:${row.key}`, canonical(row.value));
+    if (message.type === "diff") {
+      for (const row of message.set as { model: string; key: string; value: unknown }[])
+        rows.set(identity(row), canonical(row.value));
+      for (const row of message.del as { model: string; key: string }[]) rows.delete(identity(row));
+      const block = typeof message.block === "number" ? message.block : null;
+      const touch = { seq: message.seq!, block, preconfirmed: message.preconfirmed === true, at: arrivals[index]! };
+      for (const key of touchedKeys(message)) {
+        touched.set(key, touch);
+        if (touch.preconfirmed) inFlight.set(key, Math.max(inFlight.get(key) ?? 0, block ?? confirmed + 1));
+      }
+    }
+    previous = message;
+  }
+  states.push({ block: "end", rows, ahead: new Set(), touched, at: arrivals.at(-1) ?? 0 });
+  return states;
 }
 
 async function routeSnapshot(base: string, subject: Subject): Promise<Map<string, string>> {
@@ -398,6 +427,38 @@ const label = (subject: Subject) => `game ${subject.game} actor ${subject.actor 
 interface HeadState {
   block: number | "end";
   rows: Map<string, string>;
+  ahead: Set<string>;
+  touched: Map<string, Touch>;
+  at: number;
+}
+
+const touchLine = (state: HeadState, key: string) => {
+  const touch = state.touched.get(key);
+  if (!touch) return "never touched by a diff";
+  const kind = touch.preconfirmed ? "pre-confirmed" : "confirmed";
+  return `last ${kind} diff seq ${touch.seq} block ${touch.block ?? "none"}, ${Math.round(state.at - touch.at)} ms before the head`;
+};
+
+function unequalAtHead(ts: HeadState, rs: HeadState): { setAside: number; unlike?: string } {
+  const aside = new Set([...ts.ahead, ...rs.ahead]);
+  const settled = (rows: Map<string, string>) => new Map([...rows].filter(([key]) => !aside.has(key)));
+  const unlike = unequalRows(settled(ts.rows), settled(rs.rows));
+  if (!unlike) return { setAside: aside.size };
+  const key = [...new Set([...ts.rows.keys(), ...rs.rows.keys()])].find(
+    (key) => !aside.has(key) && ts.rows.get(key) !== rs.rows.get(key),
+  )!;
+  return { setAside: aside.size, unlike: `${unlike}; ts ${touchLine(ts, key)}; rs ${touchLine(rs, key)}` };
+}
+
+export function compareHeadStates(ts: HeadState[], rs: HeadState[]) {
+  const reached = new Map(rs.map((state) => [state.block, state]));
+  const compared = ts.filter((state) => state.block !== "end" && reached.has(state.block));
+  const results = compared.map((state) => ({ block: state.block, ...unequalAtHead(state, reached.get(state.block)!) }));
+  return {
+    heads: results.length,
+    setAside: results.reduce((sum, { setAside }) => sum + setAside, 0),
+    differences: results.flatMap(({ block, unlike }) => (unlike ? [`at head ${block}: ${unlike}`] : [])),
+  };
 }
 
 function unequalRows(ts: Map<string, string>, rs: Map<string, string>): string | undefined {
@@ -429,6 +490,7 @@ export async function compareLiveStreams(subjects: Subject[], bases: Record<Hera
   for (const { ts, rs } of pairs) [ts, rs].forEach((client) => client.kill());
   const differences: string[] = [];
   let heads = 0;
+  let setAside = 0;
   for (const { subject, ts, rs } of pairs) {
     for (const herald of ["ts", "rs"] as const) {
       const client = herald === "ts" ? ts : rs;
@@ -436,16 +498,12 @@ export async function compareLiveStreams(subjects: Subject[], bases: Record<Hera
       if (gap) differences.push(`stream ${herald} ${label(subject)}: ${gap}`);
       if (client.closes.length > 0) differences.push(`stream ${herald} ${label(subject)} closed: ${client.closes[0]}`);
     }
-    const reached = new Map(rs.statesAtHeads().map(({ block, rows }) => [block, rows]));
-    for (const { block, rows } of ts.statesAtHeads()) {
-      const other = reached.get(block);
-      if (block === "end" || !other) continue;
-      heads++;
-      const unlike = unequalRows(rows, other);
-      if (unlike) differences.push(`stream ${label(subject)} at head ${block}: ${unlike}`);
-    }
+    const compared = compareHeadStates(ts.statesAtHeads(), rs.statesAtHeads());
+    heads += compared.heads;
+    setAside += compared.setAside;
+    differences.push(...compared.differences.map((difference) => `stream ${label(subject)} ${difference}`));
   }
-  return { subjects: subjects.length, heads, differences };
+  return { subjects: subjects.length, heads, setAside, differences };
 }
 
 function unequalAfterResume(resumer: StreamClient, unbroken: StreamClient): string | undefined {
