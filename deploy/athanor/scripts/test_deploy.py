@@ -204,7 +204,7 @@ class ReleasePreflightTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(commands[0][-5:], ["run", "--rm", "--no-deps", "init", "preflight"])
         self.assertEqual(commands[1][-4:], ["run", "--rm", "--no-deps", "prepare"])
-        self.assertIn(["up", "-d"], [command[-2:] for command in commands])
+        self.assertIn(["up", "-d", "--remove-orphans"], [command[-3:] for command in commands])
 
 
 class RestartUnfinishedTest(unittest.TestCase):
