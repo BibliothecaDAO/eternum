@@ -7,6 +7,7 @@ import importlib.util
 import shard
 import operator_token
 import catch_up_castles
+import serve_herald
 
 spec = importlib.util.spec_from_file_location("shard_operator", Path(__file__).with_name("operator-command.py"))
 operator = importlib.util.module_from_spec(spec)
@@ -84,3 +85,47 @@ class CatchUpCastlesTest(unittest.TestCase):
         for arguments in ([], ["0"], ["03"], ["3", "5"], ["x"]):
             with self.subTest(arguments=arguments), self.assertRaisesRegex(ValueError, "one game id"):
                 init.game_id_of(arguments)
+
+
+class ServeHeraldTest(unittest.TestCase):
+    def test_only_an_environment_and_a_herald_are_accepted(self):
+        for arguments in ([], ["production"], ["staging", "rs"], ["production", "go"], ["production", "rs", "now"]):
+            with self.subTest(arguments=arguments), patch.object(operator, "operator_environment") as credential:
+                with self.assertRaisesRegex(ValueError, "serve-herald takes dev or production and ts or rs"):
+                    operator.run("serve-herald", arguments)
+                credential.assert_not_called()
+
+    def serve(self, directory, herald, published):
+        with (
+            patch.object(serve_herald, "run_directory", return_value=directory),
+            patch.object(serve_herald.shard, "isolated_stack_lock"),
+            patch.object(serve_herald.deploy, "load_inputs", return_value={"public_herald_url": "https://herald.test"}),
+            patch.object(serve_herald.subprocess, "check_output", return_value=published) as port,
+            patch.object(serve_herald, "service_json", return_value={"success": True}) as health,
+            patch.object(serve_herald.subprocess, "run") as run,
+        ):
+            serve_herald.run(["production", herald])
+        self.assertEqual(port.call_args.args[0][-3:], ["port", serve_herald.SERVICES[herald], "3003"])
+        self.assertEqual(health.call_args.args[0], "https://herald.test/health")
+        return [call.args[0][len(serve_herald.deploy.compose(directory)):] for call in run.call_args_list]
+
+    def test_the_switch_moves_the_public_port_and_a_second_run_changes_nothing(self):
+        switched = [["stop", "herald", "herald-rs"], ["up", "-d", "--no-deps", "herald", "herald-rs"]]
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            (directory / ".env").write_text("SHARD_NAME=realms-production\nCHAIN_ID=REALMS\n")
+            self.assertEqual(self.serve(directory, "ts", "127.0.0.1:8081"), [])
+            self.assertEqual(self.serve(directory, "rs", "127.0.0.1:8081"), switched)
+            self.assertEqual((directory / ".env").read_text(),
+                             "SHARD_NAME=realms-production\nCHAIN_ID=REALMS\nHERALD_PORT=8082\nHERALD_RS_PORT=8081\n")
+            self.assertEqual(self.serve(directory, "rs", "127.0.0.1:8081"), [])
+            self.assertEqual(self.serve(directory, "ts", "127.0.0.1:8081"), switched)
+            self.assertEqual((directory / ".env").read_text(),
+                             "SHARD_NAME=realms-production\nCHAIN_ID=REALMS\nHERALD_PORT=8081\nHERALD_RS_PORT=8082\n")
+
+    def test_a_herald_left_on_the_standby_port_stops_the_switch(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            (directory / ".env").write_text("HERALD_PORT=8082\nHERALD_RS_PORT=8081\n")
+            with self.assertRaisesRegex(RuntimeError, "herald-rs publishes 127.0.0.1:8082, not port 8081"):
+                self.serve(directory, "rs", "127.0.0.1:8082")
