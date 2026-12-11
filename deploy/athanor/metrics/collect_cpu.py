@@ -1,4 +1,4 @@
-"""Collect cgroup CPU samples, report sustained node block-close degradation from the existing OTLP export, and keep the
+"""Collect cgroup CPU and memory samples, report sustained node block-close degradation from the existing OTLP export, and keep the
 node's memory where Herald's /health publishes it."""
 
 import json
@@ -168,8 +168,12 @@ def append_samples(root, output, previous):
             except FileNotFoundError:
                 # A container can stop between directory discovery and reading its counters.
                 continue
+            try:
+                memory = working_set_bytes(path.parent)
+            except FileNotFoundError:
+                memory = None
             key = identity['container.id']
-            sample = cpu_sample(identity, counters, now, elapsed_clock, previous.get(key))
+            sample = container_sample(identity, counters, memory, now, elapsed_clock, previous.get(key))
             stream.write(json.dumps(sample, separators=(',', ':')) + '\n')
             current[key] = (elapsed_clock, counters['usage_usec'])
     return current
@@ -230,7 +234,7 @@ def container_identity(directory, root):
             'cgroup.path': str(directory.relative_to(root))}
 
 
-def cpu_sample(identity, counters, now, elapsed_clock, previous):
+def container_sample(identity, counters, memory, now, elapsed_clock, previous):
     metrics = []
     for field, name, unit, scale in COUNTERS:
         if field not in counters:
@@ -246,6 +250,10 @@ def cpu_sample(identity, counters, now, elapsed_clock, previous):
             metrics.append({'name': 'container.cpu.utilization', 'unit': '1', 'gauge': {'dataPoints': [{
                 'timeUnixNano': str(now), 'asDouble': delta * 1000 / (elapsed_clock - then) * 100,
             }]}})
+    if memory is not None:
+        metrics.append({'name': 'container.memory.working_set', 'unit': 'By', 'gauge': {'dataPoints': [{
+            'timeUnixNano': str(now), 'asInt': str(memory),
+        }]}})
     attributes = [{'key': key, 'value': {'stringValue': value}} for key, value in identity.items()]
     return {'resourceMetrics': [{'resource': {'attributes': attributes}, 'scopeMetrics': [{
         'scope': {'name': 'shard.cgroup_cpu'}, 'metrics': metrics,

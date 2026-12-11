@@ -49,11 +49,19 @@ RUN version=$(awk '$1=="scarb" {print $2}' /app/contracts/l3/world-native/.tool-
     export PATH="/tools/$version/bin:$PATH" && \
     mkdir -p /release && bun contracts/l3/world-native/scripts/generate-schema.mjs --check && \
     bun deploy/release/facts.ts > /release/release-facts.json && \
-    bun build apps/herald/src/server.ts --target=bun --outfile=/release/herald.js
+    bun build apps/herald/src/server.ts --target=bun --outfile=/release/herald.js && \
+    bun build apps/herald-rs/compare/shadow.ts --target=bun --outfile=/release/herald-compare.js
+
+FROM rust:1.89-bookworm@sha256:948f9b08a66e7fe01b03a98ef1c7568292e07ec2e4fe90d88c07bb14563c84ff AS herald-rs-build
+COPY --from=oven/bun@sha256:e0ee68d16ccb9927bf02aa7dd8fd4bf3369ee6d46da04faa72b05ce8bfd135f6 /usr/local/bin/bun /usr/local/bin/bun
+COPY --from=build /app /app
+WORKDIR /app/apps/herald-rs
+RUN taskset -c 8-11 cargo build --release --locked
 
 FROM oven/bun@sha256:e0ee68d16ccb9927bf02aa7dd8fd4bf3369ee6d46da04faa72b05ce8bfd135f6 AS herald
 WORKDIR /app
-COPY --from=build /release/herald.js /app/herald.js
+COPY --from=build /release/herald.js /release/herald-compare.js /app/
+COPY --from=herald-rs-build /app/apps/herald-rs/target/release/herald-rs /app/herald-rs
 COPY --from=proxy-assets /proxy/ /app/
 COPY --from=vrf-build /prover/target/release/librealms_vrf_prover.so /app/prover/target/release/librealms_vrf_prover.so
 USER bun
