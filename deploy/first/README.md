@@ -26,14 +26,12 @@ to the environment's `inputs.json` as `avnuPaymasterApiKey`, then run setup's ap
 Worker's `AVNU_PAYMASTER_API_KEY`. Without the key, wallets still send and receive, and recovery is refused.
 
 Every wallet coin pays through Layerswap, except LORDS on Ethereum, which pays straight to the treasury. When the
-environment's address book (`contracts/common/addresses/<book>`) configures `evm` (production does, dev does not), both
-setup's apply and `deploy:cloudflare` install the identity Worker's `EVM_RPC_URL` from `evmRpcUrl` in the private
-`inputs.json`, refuse to deploy without it, and `deploy:cloudflare` verifies `/api/shop/payment-methods` advertises the
-rail after deploy.
+environment's address book (`contracts/common/addresses/<book>`) configures `evm` (production does, dev does not),
+`deploy:cloudflare` verifies `/api/shop/payment-methods` advertises the rail after deploy.
 
-A partner wallet check proves a smart wallet (Coinbase Smart Wallet, Safe) on Base through `BASE_RPC_URL`, which setup's
-apply and `deploy:cloudflare` install from `baseRpcUrl` in `inputs.json` when it is set. Without it, wallets with their
-own key are still checked and a smart wallet's check answers that it cannot be checked.
+The one Alchemy URL's key also reads every EVM network the shop offers (Ethereum, Base, Arbitrum, Optimism, Polygon, BNB
+Chain) and checks partners' smart wallets on Base: `apps/realms/server/evm-nodes.ts` maps each network to its Alchemy
+host. Enable all of them on the key's Alchemy app; a network left off answers 403, and its balances cannot be read.
 
 Setup does not ask for the APNs key either. To push alerts to the iOS app, add the App Store team's APNs signing key to
 `inputs.json` as `apnsTeamId` (the Apple Team ID), `apnsKeyId` (the key's ID) and `apnsPrivateKey` (the downloaded

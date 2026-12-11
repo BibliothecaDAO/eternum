@@ -15,8 +15,9 @@ import {
   handleRegisterShard,
   handleRemoveShard,
 } from "./directory";
-import { ACCOUNT_CLASS_HASH, baseRpcUrlOf, socialProvidersOf, type IdentityEnv } from "./env";
+import { ACCOUNT_CLASS_HASH, socialProvidersOf, type IdentityEnv } from "./env";
 import { json } from "./http";
+import { evmNodeUrlsOf } from "./evm-nodes";
 import { handleOperatorCredit } from "./fragment-credit";
 import { handleOperatorAward } from "./operator-credits";
 import { keepBrowser, noteBrowser } from "./browsers";
@@ -357,7 +358,7 @@ const partnerWorldOf = (env: IdentityEnv): PartnerWorld => ({
   db: env.DB,
   privyAppId: env.PRIVY_APP_ID ?? null,
   now: nowSeconds,
-  signatures: walletSignaturesOnBase(baseRpcUrlOf(env)),
+  signatures: walletSignaturesOnBase(evmNodeUrlsOf(env)("BASE_MAINNET")),
 });
 
 /**

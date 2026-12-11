@@ -1,6 +1,7 @@
 import { FRAGMENTS_A_DAY } from "@bibliothecadao/types";
 import { creditIdOf } from "@realms-world/identity/account";
 import {
+  evmPaymentRail,
   isRevertedPayment,
   isSettledPayment,
   lordsSplitPaidBy,
@@ -23,7 +24,7 @@ import {
   type FragmentCredit,
   type PackCredit,
 } from "./fragment-credit";
-import { evmRpcUrlOf, layerswapRailOf, type IdentityEnv } from "./env";
+import { layerswapRailOf, type IdentityEnv } from "./env";
 import { normalizeEvmTxHash } from "./evm-payments";
 import { externalPaymentWorldOf, settleExternalPayments } from "./external-payments";
 import { json, readBody } from "./http";
@@ -111,7 +112,6 @@ export const fragmentPaymentWorldOf = (
     | "VALUE_RELAY"
     | "OPERATOR_TOKEN"
     | "BETTER_AUTH_SECRET"
-    | "EVM_RPC_URL"
     | "LAYERSWAP_API_KEY"
     | "LAYERSWAP_WEBHOOK_SECRET"
   >,
@@ -133,7 +133,9 @@ export const fragmentPaymentWorldOf = (
     mintGiftCode: giftCodeMinterOf(env),
     readEntitlements: shopEntitlementsOf(env, now),
     settleExternal:
-      evmRpcUrlOf(env) || layerswapRailOf(env) ? () => settleExternalPayments(externalPaymentWorldOf(env)) : undefined,
+      evmPaymentRail(env.ENVIRONMENT) || layerswapRailOf(env)
+        ? () => settleExternalPayments(externalPaymentWorldOf(env))
+        : undefined,
     readLordsQuote: ekuboQuote,
     now,
   };

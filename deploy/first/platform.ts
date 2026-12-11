@@ -7,7 +7,6 @@ import { apnsKeyOf, pagesSites, root, signInClientsOf, type Inputs, type PagesSi
 import type { PrivateStore } from "./private-store";
 import { command } from "./process";
 import { PublicError } from "./errors";
-import { partnerCheckSecrets, paymentRailSecrets } from "./evm-rpcs";
 import {
   appleSecretFor,
   appleSignInKeyOf,
@@ -99,7 +98,6 @@ export function workerSecrets(
   secrets: Secrets,
   keys: Keys,
   access: AdminAccess | undefined,
-  target: Target,
 ): Record<string, string> {
   switch (worker.id) {
     case "guardian":
@@ -112,7 +110,7 @@ export function workerSecrets(
         OPERATOR_TOKEN: secrets.operator,
         WEB_PUSH_VAPID_PUBLIC_KEY: secrets.vapidPublic,
         WEB_PUSH_VAPID_PRIVATE_KEY: secrets.vapidPrivate,
-        ...identityInputSecrets(target, inputs, secrets),
+        ...identityInputSecrets(inputs, secrets),
         ...shopReceiverSecrets(keys),
       };
     case "launch":
@@ -148,12 +146,10 @@ export function workerSecrets(
 export const shopReceiverSecrets = (keys: Keys): Record<string, string> =>
   keys.shopReceiver ? { SHOP_RECEIVER_KEY: keys.shopReceiver } : {};
 
-export const identityInputSecrets = (target: Target, inputs: Inputs, secrets: Secrets): Record<string, string> => ({
+export const identityInputSecrets = (inputs: Inputs, secrets: Secrets): Record<string, string> => ({
   ...signInClientSecrets(inputs, secrets),
   ...apnsSecrets(inputs),
   ...(inputs.avnuPaymasterApiKey ? { AVNU_PAYMASTER_API_KEY: inputs.avnuPaymasterApiKey } : {}),
-  ...paymentRailSecrets(target, inputs),
-  ...partnerCheckSecrets(inputs),
   ...secrets.layerswap,
 });
 

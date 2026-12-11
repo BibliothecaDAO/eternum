@@ -59,7 +59,7 @@ const partnerWorld = async (): Promise<PartnerWorld> => {
       .bind(PARTNER_ACCOUNT),
     db.prepare(`INSERT INTO "share_joins" ("friend", "code", "joined_at") VALUES (?, 'CLASHRLM', 2)`).bind(PLAYER),
   ]);
-  return { db, privyAppId: "privy-app", now: () => 1_700, signatures: walletSignaturesOnBase(null) };
+  return { db, privyAppId: "privy-app", now: () => 1_700, signatures: walletSignaturesOnBase(BASE_RPC, baseReverting) };
 };
 
 const loadList = (world: PartnerWorld, file: string, account = PARTNER_ACCOUNT) =>
@@ -298,15 +298,6 @@ describe("a player's check", () => {
 
     for (const { wallet, signature } of [BASE_SIGNED.deployed, BASE_SIGNED.undeployed])
       expect(await (await check(world, OTHER, wallet, signature)).json()).toEqual({ verdict: "unproven" });
-    expect((await tagsOf(world)).tagged).toBe(0);
-  });
-
-  it("answers a smart wallet's signature as unproven while no Base RPC is configured", async () => {
-    const world = await partnerWorld();
-    await loadList(world, SMART_FILE);
-
-    for (const { wallet, signature } of [BASE_SIGNED.deployed, BASE_SIGNED.undeployed])
-      expect(await (await check(world, PLAYER, wallet, signature)).json()).toEqual({ verdict: "unproven" });
     expect((await tagsOf(world)).tagged).toBe(0);
   });
 

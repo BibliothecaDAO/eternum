@@ -919,7 +919,7 @@ per friend who reaches 1 Glory, then **Not now** and **Invite friends**, which o
 (production `/s/CLASHRLM`) gets one popup on the clear map, the partner's icon in its medal, "Confirm Clash of Coins
 wallet", **Not now** and **Check wallet**, which opens the wallet chooser at once (EVM wallets, Privy), switches it to
 the partner's chain (Base), asks it to sign a message (no cost, no transaction), checks the signature (a key wallet's
-offline; a smart wallet's, deployed or not, on Base through `BASE_RPC_URL`), checks the partner's list and tags the
+offline; a smart wallet's, deployed or not, on Base through our Alchemy key), checks the partner's list and tags the
 account; the same card says each step and each end (verified, not on the list, wallet used by another account, wallet
 not supported, signing canceled, check failed). You > Profile shows a row per partner (the icon, **Check wallet**, or
 Verified with the short wallet) and the icon badge under the player's name once tagged. Nothing shows until the

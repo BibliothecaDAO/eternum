@@ -12,7 +12,9 @@ import {
 } from "@realms-world/chain";
 
 import type { IdentityAuth } from "./auth";
-import { evmRpcUrlOf, layerswapRailOf, type IdentityEnv } from "./env";
+import { layerswapRailOf, type IdentityEnv } from "./env";
+import { messageOf } from "./error-message";
+import { evmNodeUrlsOf } from "./evm-nodes";
 import {
   EVM_MIN_CONFIRMATIONS,
   evmQuoteCalldataSuffix,
@@ -85,7 +87,7 @@ export interface ExternalPaymentWorld extends LayerswapWorld {
   db: D1Database;
   access?: ShopAccess | undefined;
   readEntitlements: ReadShopEntitlements;
-  evm: (EvmPaymentRail & { rpcUrl: string }) | null;
+  evm: DirectEvmRail | null;
   verifyEvm?: (options: {
     rpcUrl: string;
     chainId: number;
@@ -120,7 +122,6 @@ export const externalPaymentWorldOf = (
     | "DB"
     | "GUARDIAN"
     | "ENVIRONMENT"
-    | "EVM_RPC_URL"
     | "VALUE_RELAY"
     | "OPERATOR_TOKEN"
     | "BETTER_AUTH_SECRET"
@@ -130,14 +131,12 @@ export const externalPaymentWorldOf = (
   >,
   access?: ShopAccess,
 ): ExternalPaymentWorld => {
-  const evmRpcUrl = evmRpcUrlOf(env);
-  const evm = evmPaymentRail(env.ENVIRONMENT);
   const now = () => Math.floor(Date.now() / 1000);
   return {
     db: env.DB,
     access,
     readEntitlements: shopEntitlementsOf(env, now),
-    evm: evm && evmRpcUrl ? { ...evm, rpcUrl: evmRpcUrl } : null,
+    evm: directEvmRailOf(env),
     layerswap: layerswapRailOf(env),
     readReceipt: (transactionHash) => readPaymentReceipt(env, transactionHash),
     readRecentTreasuryPayments: (after, tokens) => readTreasuryPaymentsOf(env, after, tokens),
@@ -149,6 +148,13 @@ export const externalPaymentWorldOf = (
     mintGiftCode: giftCodeMinterOf(env),
     now,
   };
+};
+
+type DirectEvmRail = EvmPaymentRail & { rpcUrl: string };
+
+const directEvmRailOf = (env: Pick<IdentityEnv, "ENVIRONMENT" | "L2_RPC_URL">): DirectEvmRail | null => {
+  const rail = evmPaymentRail(env.ENVIRONMENT);
+  return rail && { ...rail, rpcUrl: evmNodeUrlsOf(env)(EVM_PAYMENT_NETWORKS[rail.chainId]) };
 };
 
 const payTokenOf = (config: EvmPaymentRail, key: unknown): ExternalPayToken | null =>
@@ -268,7 +274,7 @@ export async function handleWalletSources(
   const cents = admitted.purchase.cents;
   const [bridged, direct] = await Promise.all([
     readWalletSources(world.layerswap, wallet, cents).catch((error: unknown) => {
-      console.error("[shop] layerswap networks could not be read", error);
+      console.error("[shop] layerswap networks could not be read", messageOf(error));
       return ["unread" as const];
     }),
     readDirectEvmSources(world, wallet, cents),
@@ -303,7 +309,7 @@ const readDirectEvmSources = (
 
 async function readDirectEvmSource(
   world: ExternalPaymentWorld,
-  rail: EvmPaymentRail & { rpcUrl: string },
+  rail: DirectEvmRail,
   token: ExternalPayToken,
   address: string,
   cents: number,
@@ -323,7 +329,7 @@ async function readDirectEvmSource(
       gasless: false,
     };
   } catch (error) {
-    console.warn("[shop] a direct wallet balance could not be read", token.symbol, error);
+    console.warn("[shop] a direct wallet balance could not be read", token.symbol, messageOf(error));
     return "unread";
   }
 }
@@ -635,15 +641,14 @@ const evmQuoteById = (db: D1Database, id: string) => railQuote(db, "evm", `q."id
 const quoteByHash = (db: D1Database, txHash: string) => railQuote(db, "evm", `q."tx_hash" = ?2`, txHash);
 
 const readTreasuryPaymentsOf = async (
-  env: Pick<IdentityEnv, "ENVIRONMENT" | "EVM_RPC_URL">,
+  env: Pick<IdentityEnv, "ENVIRONMENT" | "L2_RPC_URL">,
   after: number | null,
   tokens: readonly string[],
 ): Promise<TreasuryScan> => {
-  const rpcUrl = evmRpcUrlOf(env);
-  const rail = evmPaymentRail(env.ENVIRONMENT);
-  if (!rpcUrl || !rail) return { payments: [], through: after };
+  const rail = directEvmRailOf(env);
+  if (!rail) return { payments: [], through: after };
   return readEvmTreasuryPayments({
-    rpcUrl,
+    rpcUrl: rail.rpcUrl,
     treasury: rail.treasury,
     tokens: tokens.map((address) => ({ address })),
     seconds: UNSEEN_PAYMENT_SECONDS,
@@ -653,10 +658,13 @@ const readTreasuryPaymentsOf = async (
 
 type QuoteNamer = (quote: EvmQuote) => boolean;
 
-const readQuoteNamerOf = async (env: Pick<IdentityEnv, "EVM_RPC_URL">, txHash: string): Promise<QuoteNamer> => {
-  const rpcUrl = evmRpcUrlOf(env);
-  if (!rpcUrl) return () => false;
-  const names = await readEvmQuoteNamer({ rpcUrl, txHash });
+const readQuoteNamerOf = async (
+  env: Pick<IdentityEnv, "ENVIRONMENT" | "L2_RPC_URL">,
+  txHash: string,
+): Promise<QuoteNamer> => {
+  const rail = directEvmRailOf(env);
+  if (!rail) return () => false;
+  const names = await readEvmQuoteNamer({ rpcUrl: rail.rpcUrl, txHash });
   return (quote) => names(quote.id);
 };
 

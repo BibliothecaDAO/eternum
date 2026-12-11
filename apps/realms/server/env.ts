@@ -2,7 +2,9 @@ import playerAccount from "../../../contracts/l3/player-account/class-hash.json"
 import { SOCIAL_PROVIDERS, type SocialProvider } from "@realms-world/identity";
 import { shopReceiver } from "@realms-world/chain";
 import { Schema } from "effect";
+import { evmNodeUrlsOf } from "./evm-nodes";
 import { identityL2Configuration } from "./l2";
+import type { LayerswapRail } from "./layerswap";
 import type { Guardian } from "@realms-world/guardian";
 import type { ApnsCredentials } from "./apns-push";
 
@@ -46,8 +48,6 @@ const IdentityVars = Schema.Struct({
   APNS_PRIVATE_KEY: Schema.optional(Schema.String),
   /** AVNU's paymaster key: it sponsors default wallets' recovery steps (server/paymaster.ts). */
   AVNU_PAYMASTER_API_KEY: Schema.optional(Schema.NonEmptyString),
-  EVM_RPC_URL: Schema.optional(Schema.String),
-  BASE_RPC_URL: Schema.optional(Schema.String),
   STRIPE_SECRET_KEY: Schema.optional(Schema.String),
   STRIPE_WEBHOOK_SECRET: Schema.optional(Schema.String),
   STRIPE_PUBLISHABLE_KEY: Schema.optional(Schema.String),
@@ -89,8 +89,6 @@ export const decodeIdentityEnv = (raw: Record<string, unknown>): IdentityEnv => 
   socialProvidersOf(vars);
   apnsCredentialsOf(vars);
   stripeCredentialsOf(vars);
-  evmRpcUrlOf(vars);
-  baseRpcUrlOf(vars);
   return {
     ...vars,
     DB: raw.DB as D1Database,
@@ -163,29 +161,16 @@ export const stripeCredentialsOf = (
 };
 
 export const layerswapRailOf = (
-  env: Pick<IdentityEnv, "ENVIRONMENT" | "LAYERSWAP_API_KEY" | "LAYERSWAP_WEBHOOK_SECRET">,
-): { apiKey: string; receiver: string; webhookSecret: string | null } | null => {
+  env: Pick<IdentityEnv, "ENVIRONMENT" | "L2_RPC_URL" | "LAYERSWAP_API_KEY" | "LAYERSWAP_WEBHOOK_SECRET">,
+): LayerswapRail | null => {
   const receiver = shopReceiver();
   if (!env.LAYERSWAP_API_KEY || !receiver) return null;
-  return { apiKey: env.LAYERSWAP_API_KEY, receiver, webhookSecret: env.LAYERSWAP_WEBHOOK_SECRET || null };
-};
-
-export const evmRpcUrlOf = (env: Pick<IdentityEnv, "EVM_RPC_URL">): string | null =>
-  optionalHttpsUrl("EVM_RPC_URL", env.EVM_RPC_URL);
-
-export const baseRpcUrlOf = (env: Pick<IdentityEnv, "BASE_RPC_URL">): string | null =>
-  optionalHttpsUrl("BASE_RPC_URL", env.BASE_RPC_URL);
-
-const optionalHttpsUrl = (name: string, value: string | undefined): string | null => {
-  if (!value) return null;
-  let parsed: URL;
-  try {
-    parsed = new URL(value);
-  } catch {
-    throw new Error(`identity_environment_invalid: ${name} must be an HTTPS URL`);
-  }
-  if (parsed.protocol !== "https:") throw new Error(`identity_environment_invalid: ${name} must be an HTTPS URL`);
-  return value;
+  return {
+    apiKey: env.LAYERSWAP_API_KEY,
+    receiver,
+    webhookSecret: env.LAYERSWAP_WEBHOOK_SECRET || null,
+    evmNodeUrlOf: evmNodeUrlsOf(env),
+  };
 };
 
 export const ACCOUNT_CLASS_HASH = playerAccount.accountClassHash;

@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { appleSecretFor, appleSignInKeyOf, needsNewAppleSecret, signAppleSecret } from "./apple-sign-in";
 import { PrivateStore } from "./private-store";
 import { currentSecrets, workerSecrets, workers, type Secrets } from "./platform";
-import { environments, type Inputs } from "./settings";
+import type { Inputs } from "./settings";
 import type { Keys } from "./chain";
 
 const DAY = 24 * 60 * 60;
@@ -104,14 +104,14 @@ test("setup signs the token once, saves it, and installs it as the identity Work
   expect(first.apple?.secret).toBeString();
   expect(again.apple).toEqual(first.apple);
   expect(store.read<Secrets>("secrets.json")?.apple).toEqual(first.apple);
-  expect(workerSecrets(identity, withApple, again, keys, undefined, environments.dev)).toMatchObject({
+  expect(workerSecrets(identity, withApple, again, keys, undefined)).toMatchObject({
     APPLE_CLIENT_ID: "party.realms.dev.signin",
     APPLE_CLIENT_SECRET: first.apple!.secret,
   });
 });
 
 test("refuses to install Apple sign-in before its token is signed for these inputs", () => {
-  expect(() => workerSecrets(identity, { ...input, ...apple }, secrets, keys, undefined, environments.dev)).toThrow(
+  expect(() => workerSecrets(identity, { ...input, ...apple }, secrets, keys, undefined)).toThrow(
     "run setup with --apply",
   );
 });

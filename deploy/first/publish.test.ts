@@ -182,11 +182,10 @@ test("Worker secrets go only to their own Worker through stdin", async () => {
   value.secretNames = async () => [];
   value.wrangler = async (worker, args, body) => {
     expect(args).toEqual(["secret", "bulk"]);
-    expect(JSON.parse(body!)).toEqual(workerSecrets(worker, input, secrets, keys, access, value.target));
+    expect(JSON.parse(body!)).toEqual(workerSecrets(worker, input, secrets, keys, access));
     return "";
   };
-  for (const worker of workers)
-    await value.installSecrets(worker, workerSecrets(worker, input, secrets, keys, access, value.target));
+  for (const worker of workers) await value.installSecrets(worker, workerSecrets(worker, input, secrets, keys, access));
 });
 test.each(["dev", "production"] as const)(
   "%s docs build as validation builds them, publish to their own project, then prove their origin serves them",

@@ -18,8 +18,7 @@ type WalletProof = { wallet: Hex; message: string; signature: Hex };
 
 export type WalletSignatures = (proof: WalletProof) => Promise<boolean>;
 
-export const walletSignaturesOnBase = (rpcUrl: string | null, fetchFn?: typeof fetch): WalletSignatures => {
-  if (rpcUrl === null) return keySigned;
+export const walletSignaturesOnBase = (rpcUrl: string, fetchFn?: typeof fetch): WalletSignatures => {
   const client = createPublicClient({ transport: http(rpcUrl, { fetchFn, retryCount: 0 }) });
   return async (proof) => (await keySigned(proof)) || (await smartWalletSigned(client, proof));
 };

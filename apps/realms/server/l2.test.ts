@@ -8,15 +8,7 @@ import {
   fetchIdentityRpc,
   readPaymentReceipt,
 } from "./l2";
-import {
-  apnsCredentialsOf,
-  decodeIdentityEnv,
-  baseRpcUrlOf,
-  evmRpcUrlOf,
-  socialProvidersOf,
-  stripeCredentialsOf,
-  vapidKeysOf,
-} from "./env";
+import { apnsCredentialsOf, decodeIdentityEnv, socialProvidersOf, stripeCredentialsOf, vapidKeysOf } from "./env";
 import { verifyWalletOnL2 } from "./wallet-signature";
 
 const env = {
@@ -236,16 +228,6 @@ it("requires the generated push pair but no sign-in provider or duplicated const
   expect(() =>
     decodeIdentityEnv({ ...settings, ENVIRONMENT: "production", ...liveStripe, STRIPE_PUBLISHABLE_KEY: "pk_test_123" }),
   ).toThrow("production requires live Stripe keys");
-  expect(evmRpcUrlOf(decoded)).toBeNull();
-  expect(evmRpcUrlOf(decodeIdentityEnv({ ...settings, EVM_RPC_URL: "https://eth.example" }))).toBe(
-    "https://eth.example",
-  );
-  expect(() => decodeIdentityEnv({ ...settings, EVM_RPC_URL: "http://eth.example" })).toThrow("EVM_RPC_URL");
-  expect(baseRpcUrlOf(decoded)).toBeNull();
-  expect(baseRpcUrlOf(decodeIdentityEnv({ ...settings, BASE_RPC_URL: "https://base.example" }))).toBe(
-    "https://base.example",
-  );
-  expect(() => decodeIdentityEnv({ ...settings, BASE_RPC_URL: "http://base.example" })).toThrow("BASE_RPC_URL");
 });
 
 it("reads a payment once its block is closed, with the block's time, and an unknown or unclosed one as not yet there", async () => {

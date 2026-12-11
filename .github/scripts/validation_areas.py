@@ -200,6 +200,8 @@ AREAS = {
         # The Cloudflare deploy names every chat object to the identity Worker by these classes (deploy/first/publish.ts).
         "apps/realms/server/chat/chat-objects.ts",
         "apps/realms/server/layerswap.ts",
+        "apps/realms/server/error-message.ts",
+        "apps/realms/server/evm-nodes.ts",
         "apps/realms/server/paymaster.ts",
         "deploy/release/**",
         "deploy/shard/**",
@@ -233,6 +235,8 @@ AREAS = {
         # The Cloudflare deploy names every chat object to the identity Worker by these classes (deploy/first/publish.ts).
         "apps/realms/server/chat/chat-objects.ts",
         "apps/realms/server/layerswap.ts",
+        "apps/realms/server/error-message.ts",
+        "apps/realms/server/evm-nodes.ts",
         "apps/realms/server/paymaster.ts",
         # The release files this area reads: the release id (deploy/first) and the shard settings (deploy/athanor).
         "deploy/release/native-release.ts",
