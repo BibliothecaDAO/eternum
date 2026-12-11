@@ -86,10 +86,7 @@ def load_inputs(environment):
     missing = [key for key in INPUTS if key not in inputs]
     if missing:
         raise ValueError(f"{environment}.json lacks {', '.join(missing)}")
-    targets = json.loads((shard.ROOT / "deploy/first/environments.json").read_text())
-    target = next((value for value in targets.values() if value["environment"] == environment), None)
-    if target is None:
-        raise ValueError("Unknown deployment environment")
+    target = environment_target(environment)
     inputs["guardian_url"] = target["origin"] + "/api/guardian"
     identity_service_base(inputs["guardian_url"])
     return inputs
@@ -106,9 +103,16 @@ class DeploymentRefused(RuntimeError):
     pass
 
 
-def deployment_target(environment, directory):
+def environment_target(environment):
     targets = json.loads((shard.ROOT / "deploy/first/environments.json").read_text())
-    target = next(value for value in targets.values() if value["environment"] == environment)
+    target = next((value for value in targets.values() if value["environment"] == environment), None)
+    if target is None:
+        raise ValueError("Unknown deployment environment")
+    return target
+
+
+def deployment_target(environment, directory):
+    target = environment_target(environment)
     if directory.resolve() != Path(target["runDirectory"]).resolve():
         raise DeploymentRefused(f"Run directory must be {target['runDirectory']}; data was not overwritten")
     return target
