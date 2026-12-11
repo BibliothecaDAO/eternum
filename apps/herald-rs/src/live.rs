@@ -146,7 +146,7 @@ impl Shared {
         tokio::task::spawn_blocking(move || {
             let (ticket, head) = {
                 let mut hub = shared.hub.lock();
-                (hub.begin_capture(game), shared.head())
+                (hub.begin_capture(game, actor.as_deref(), visit.as_deref()), shared.head())
             };
             let capturing = Capturing { shared: shared.clone(), game, ticket };
             let captured = Captured::new(game, actor, visit, &shared.view(&head))?;
