@@ -63,4 +63,4 @@ class DeploymentRefusalTest(unittest.TestCase):
             events.append(command[-1])
         with patch.object(box_deploy.subprocess, "run", side_effect=compose), patch.object(box_deploy.subprocess, "check_output", return_value="0"), patch.object(box_deploy, "wait_for_identity", side_effect=lambda _: events.append("identity")):
             box_deploy.start(Path("/unused"), {}, events.append)
-        self.assertEqual(events, ["prepare", "prepare", "start Herald", "metrics", "wait for Herald identity", "identity", "start services", "-d", "initialise", "init"])
+        self.assertEqual(events, ["prepare", "prepare", "start Herald", "metrics", "wait for Herald identity", "identity", "start services", "--remove-orphans", "initialise", "init"])

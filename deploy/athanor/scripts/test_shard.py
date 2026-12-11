@@ -175,10 +175,10 @@ class ShardTest(unittest.TestCase):
         self.assertNotIn("cpuset", harness)
         self.assertEqual(harness["profiles"], ["harness"])
 
-    def test_both_heralds_and_their_comparer_run_with_every_deploy_the_typescript_one_on_the_public_port(self):
+    def test_both_heralds_run_with_every_deploy_the_typescript_one_on_the_public_port(self):
         services = deployed_compose()["services"]
-        heralds = ("herald", "herald-rs", "herald-rs-database", "herald-compare")
-        self.assertEqual([services[name].get("profiles") for name in heralds], [None] * 4)
+        heralds = ("herald", "herald-rs", "herald-rs-database")
+        self.assertEqual([services[name].get("profiles") for name in heralds], [None] * 3)
         published = {name: [(port["host_ip"], port["published"]) for port in services[name]["ports"]]
                      for name in ("herald", "herald-rs")}
         self.assertEqual(published, {"herald": [("127.0.0.1", "8081")], "herald-rs": [("127.0.0.1", "8082")]})
