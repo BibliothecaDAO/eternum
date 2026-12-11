@@ -6,7 +6,11 @@ const client = vi.hoisted(() => ({
   getNotificationPreferences: vi.fn(),
   saveNotificationPreferences: vi.fn(),
 }));
-const device = vi.hoisted(() => ({ state: "unavailable", failed: false, toggle: vi.fn() }));
+const device = vi.hoisted(() => ({
+  state: "unavailable",
+  failure: null as "brave-push-off" | "failed" | null,
+  toggle: vi.fn(),
+}));
 vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
   useIdentitySession: () => ({ status: "signed-in", session: { user: { realmsId: "0x7" } } }),
@@ -30,7 +34,7 @@ beforeEach(() => {
   useNotificationPreferenceStore.setState({ owner: undefined, status: "loading", saved: null, error: null });
   client.getNotificationPreferences.mockReset();
   client.saveNotificationPreferences.mockReset();
-  Object.assign(device, { state: "unavailable", failed: false });
+  Object.assign(device, { state: "unavailable", failure: null });
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -102,12 +106,20 @@ it("offers Try again on a failed save, and reads the saved choices back on it", 
 it("names a device failure without Try again: the switches still read and save", async () => {
   client.getNotificationPreferences.mockResolvedValueOnce({ owner: "0x7", choices: {}, revision: 1 });
   device.state = "on";
-  device.failed = true;
+  device.failure = "failed";
   await act(async () => root.render(<NotificationSettings />));
 
   expect(failures()).toEqual([UNAVAILABLE]);
   expect(tryAgain()).toBeUndefined();
   expect(rested().disabled).toBe(false);
+});
+
+it("tells a Brave player which Brave setting stops alerts when Brave refused to turn this device on", async () => {
+  client.getNotificationPreferences.mockResolvedValueOnce({ owner: "0x7", choices: {}, revision: 1 });
+  Object.assign(device, { state: "off", failure: "brave-push-off" });
+  await render();
+
+  expect(notices()).toEqual([words.profile.bravePushOff]);
 });
 
 it("keeps the alert list folded under This device while the device is off, and opens it on a tap", async () => {
@@ -137,7 +149,7 @@ it("opens the alert list once the player turns this device on", async () => {
 
 it("says a blocked device once, even when its last try failed", async () => {
   client.getNotificationPreferences.mockResolvedValueOnce({ owner: "0x7", choices: {}, revision: 1 });
-  Object.assign(device, { state: "blocked", failed: true });
+  Object.assign(device, { state: "blocked", failure: "failed" });
   await render();
 
   expect(notices()).toEqual([words.profile.blockedLine]);
@@ -147,7 +159,7 @@ it("keeps Try again for the account's choices beside a blocked device's one noti
   client.getNotificationPreferences
     .mockRejectedValueOnce(new Error("temporary failure"))
     .mockResolvedValueOnce({ owner: "0x7", choices: {}, revision: 1 });
-  Object.assign(device, { state: "blocked", failed: true });
+  Object.assign(device, { state: "blocked", failure: "failed" });
   await render();
 
   expect(notices()).toEqual([words.profile.blockedLine, `${UNAVAILABLE}${words.tryAgain}`]);
