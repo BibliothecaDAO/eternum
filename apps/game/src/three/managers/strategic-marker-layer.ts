@@ -37,16 +37,11 @@ export interface StrategicMarkerLayerMetrics {
 }
 
 interface MarkerPool {
-  readonly mesh: InstancedMesh<PlaneGeometry, MeshBasicMaterial>;
-  readonly positions: Float32Array;
+  mesh: InstancedMesh<PlaneGeometry, MeshBasicMaterial>;
+  positions: Float32Array;
   readonly slotByEntity: Map<number, number>;
   readonly entityBySlot: number[];
   readonly dirty: SlotDirtyRange;
-}
-
-interface MarkerPoolSpec {
-  readonly capacity: number;
-  readonly loadTexture: () => Promise<Texture>;
 }
 
 export interface StrategicMarkerLayerOptions {
@@ -55,17 +50,17 @@ export interface StrategicMarkerLayerOptions {
 
 /** Non-home markers keep their category painting; homes come from the shared home catalog. */
 const STRUCTURE_MARKERS = {
-  bank: { capacity: 64, path: iconUrl(structureMeaning(StructureType.Bank)) },
-  hyperstructure: { capacity: 256, path: iconUrl(structureMeaning(StructureType.Hyperstructure)) },
-  mine: { capacity: 512, path: iconUrl(structureMeaning(StructureType.Mine)) },
-  village: { capacity: 2048, path: iconUrl(structureMeaning(StructureType.Village)) },
+  bank: iconUrl(structureMeaning(StructureType.Bank)),
+  hyperstructure: iconUrl(structureMeaning(StructureType.Hyperstructure)),
+  mine: iconUrl(structureMeaning(StructureType.Mine)),
+  village: iconUrl(structureMeaning(StructureType.Village)),
 };
 const ARMY_MARKER_TEXTURE_PATH = iconUrl("army");
 export const STRATEGIC_MARKER_HEIGHT = 0.6;
 /** World units; at the far band (distance 80, 38° fov) a 2.6-unit quad is ~35 px tall — readable like a minimap icon. */
 const STRUCTURE_MARKER_SIZE = 2.6;
 const ARMY_MARKER_SIZE = 2.0;
-const ARMY_MARKER_CAPACITY = 2048;
+const INITIAL_MARKER_CAPACITY = 256;
 const ARMY_MARKER_TIERS: readonly StrategicArmyMarkerTier[] = ["T1", "T2", "T3"];
 const ARMY_TIER_GLYPH: Readonly<Record<StrategicArmyMarkerTier, string>> = { T1: "I", T2: "II", T3: "III" };
 
@@ -99,33 +94,25 @@ export class StrategicMarkerLayer {
     const loadTexture = options.loadTexture ?? loadTextureFromPath;
     // Far-view homes preserve kind while Settlement represents every current level.
     const structures = [
-      ...Object.entries(STRUCTURE_MARKERS).map(([kind, spec]) => ({
+      ...Object.entries(STRUCTURE_MARKERS).map(([kind, path]) => ({
         kind: kind as keyof typeof STRUCTURE_MARKERS,
-        ...spec,
+        path,
       })),
-      ...(Object.keys(HOME_KINDS) as HomeKind[]).map((kind) => ({
-        kind,
-        capacity: 1024,
-        path: iconUrl(homeIcon(kind, 0)),
-      })),
+      ...(Object.keys(HOME_KINDS) as HomeKind[]).map((kind) => ({ kind, path: iconUrl(homeIcon(kind, 0)) })),
     ];
-    structures.forEach(({ kind, capacity, path }) => {
+    structures.forEach(({ kind, path }) => {
       this.structurePools.set(
         kind,
-        this.createPool(`strategic-structure:${kind}`, STRUCTURE_MARKER_SIZE, {
-          capacity,
-          loadTexture: () => loadTexture(path),
-        }),
+        this.createPool(`strategic-structure:${kind}`, STRUCTURE_MARKER_SIZE, () => loadTexture(path)),
       );
     });
     const armyTexture = loadTexture(ARMY_MARKER_TEXTURE_PATH);
     ARMY_MARKER_TIERS.forEach((tier) => {
       this.armyPools.set(
         tier,
-        this.createPool(`strategic-army:${tier}`, ARMY_MARKER_SIZE, {
-          capacity: ARMY_MARKER_CAPACITY,
-          loadTexture: () => armyTexture.then((texture) => createTierGlyphTexture(texture, ARMY_TIER_GLYPH[tier])),
-        }),
+        this.createPool(`strategic-army:${tier}`, ARMY_MARKER_SIZE, () =>
+          armyTexture.then((texture) => createTierGlyphTexture(texture, ARMY_TIER_GLYPH[tier])),
+        ),
       );
     });
     this.setViewPitch(Math.PI / 3);
@@ -216,41 +203,65 @@ export class StrategicMarkerLayer {
     this.armyTierByEntity.clear();
   }
 
-  private createPool(name: string, size: number, spec: MarkerPoolSpec): MarkerPool {
+  private createPool(name: string, size: number, loadTexture: () => Promise<Texture>): MarkerPool {
     const material = new MeshBasicMaterial({ transparent: true, alphaTest: 0.2, depthWrite: false, side: DoubleSide });
     material.name = name;
-    const mesh = createInstancedMesh(new PlaneGeometry(size, size), material, spec.capacity, { coloured: true });
-    mesh.name = name;
+    const pool: MarkerPool = {
+      dirty: createSlotDirtyRange(),
+      entityBySlot: [],
+      mesh: this.createMarkerMesh(new PlaneGeometry(size, size), material, INITIAL_MARKER_CAPACITY),
+      positions: new Float32Array(INITIAL_MARKER_CAPACITY * 2),
+      slotByEntity: new Map(),
+    };
+    void loadTexture().then((texture) => {
+      if (this.disposed) return;
+      material.map = texture;
+      material.needsUpdate = true;
+      pool.mesh.visible = true;
+    });
+    return pool;
+  }
+
+  private createMarkerMesh(
+    geometry: PlaneGeometry,
+    material: MeshBasicMaterial,
+    capacity: number,
+  ): InstancedMesh<PlaneGeometry, MeshBasicMaterial> {
+    const mesh = createInstancedMesh(geometry, material, capacity, { coloured: true });
+    mesh.name = material.name;
     mesh.count = 0;
     mesh.frustumCulled = false;
     mesh.castShadow = false;
     mesh.receiveShadow = false;
     // Marker icons render above the terrain and biome surface, under labels.
     mesh.renderOrder = 900;
-    mesh.visible = false;
-    void spec.loadTexture().then((texture) => {
-      if (this.disposed) return;
-      material.map = texture;
-      material.needsUpdate = true;
-      mesh.visible = true;
-    });
+    mesh.visible = material.map !== null;
     this.object3d.add(mesh);
-    return {
-      dirty: createSlotDirtyRange(),
-      entityBySlot: [],
-      mesh,
-      positions: new Float32Array(spec.capacity * 2),
-      slotByEntity: new Map(),
-    };
+    return mesh;
+  }
+
+  private growPool(pool: MarkerPool): void {
+    const previous = pool.mesh;
+    const capacity = previous.instanceMatrix.count * 2;
+    const mesh = this.createMarkerMesh(previous.geometry, previous.material, capacity);
+    mesh.instanceMatrix.array.set(previous.instanceMatrix.array);
+    requireInstanceColors(mesh).array.set(requireInstanceColors(previous).array);
+    mesh.count = previous.count;
+    this.object3d.remove(previous);
+    previous.dispose();
+    const positions = new Float32Array(capacity * 2);
+    positions.set(pool.positions);
+    pool.mesh = mesh;
+    pool.positions = positions;
+    markSlotDirty(pool.dirty, 0);
+    markSlotDirty(pool.dirty, pool.entityBySlot.length - 1);
   }
 
   private writeMarker(pool: MarkerPool, entityId: number, x: number, z: number, color: Color): void {
     let slot = pool.slotByEntity.get(entityId);
     if (slot === undefined) {
       slot = pool.entityBySlot.length;
-      if (slot >= pool.mesh.instanceMatrix.count) {
-        throw new Error(`Strategic marker pool ${pool.mesh.name} is full at ${slot} instances`);
-      }
+      if (slot >= pool.mesh.instanceMatrix.count) this.growPool(pool);
       pool.entityBySlot.push(entityId);
       pool.slotByEntity.set(entityId, slot);
     }

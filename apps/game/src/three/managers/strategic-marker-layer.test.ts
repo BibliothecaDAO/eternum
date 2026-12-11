@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { structureMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
+import { nonEmpty } from "@/testing/non-empty";
 import { StructureType } from "@bibliothecadao/types";
 
 import { STRATEGIC_MARKER_HEIGHT, StrategicMarkerLayer } from "./strategic-marker-layer";
@@ -40,7 +41,9 @@ describe("StrategicMarkerLayer", () => {
     layer.commit();
     layer.clear();
     expect(layer.metrics).toMatchObject({ structures: 0, armies: 0, drawCalls: 0 });
-    expect(layer.object3d.children.every((mesh) => (mesh as import("three").InstancedMesh).count === 0)).toBe(true);
+    expect(nonEmpty(layer.object3d.children).every((mesh) => (mesh as import("three").InstancedMesh).count === 0)).toBe(
+      true,
+    );
     layer.setStructure(7, "realm", 12, 3, new Color("red"));
     layer.commit();
     expect(meshNamed(layer, "strategic-structure:realm")).toBe(realms);
@@ -118,9 +121,37 @@ describe("StrategicMarkerLayer", () => {
     expect(loads).toContain("/icons/facets/64/hyperstructure.webp");
   });
 
-  it("throws loudly when a pool overflows its fixed capacity", () => {
+  it("grows every pool past any count, keeping each marker's place and colour and showing it once its texture lands", async () => {
     const { layer } = createLayer();
-    for (let index = 0; index < 64; index += 1) layer.setStructure(index, "bank", index, 0, new Color(0xffffff));
-    expect(() => layer.setStructure(64, "bank", 0, 0, new Color(0xffffff))).toThrow(/is full/);
+    const markerCount = 1500;
+    const pools = layer.object3d.children.map((child) => child.name);
+    pools.forEach((name, poolIndex) => {
+      const [group, kind] = name.split(":");
+      for (let index = 0; index < markerCount; index += 1) {
+        const color = new Color(index / markerCount, poolIndex / pools.length, 0.5);
+        if (group === "strategic-army")
+          layer.setArmy(poolIndex * markerCount + index, kind as "T1", index, poolIndex, color);
+        else layer.setStructure(poolIndex * markerCount + index, kind as "realm", index, poolIndex, color);
+      }
+    });
+    layer.commit();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(layer.object3d.children.map((child) => child.name).sort()).toEqual([...pools].sort());
+    nonEmpty(pools).forEach((name, poolIndex) => {
+      const pool = meshNamed(layer, name);
+      expect(pool.count).toBe(markerCount);
+      expect(pool.visible).toBe(true);
+      for (const index of [0, 1023, 1024, markerCount - 1]) {
+        expect([pool.instanceMatrix.array[index * 16 + 12], pool.instanceMatrix.array[index * 16 + 14]]).toEqual([
+          index,
+          poolIndex,
+        ]);
+        expect(pool.instanceColor!.array[index * 3]).toBeCloseTo(index / markerCount);
+      }
+    });
+    expect(layer.metrics.structures + layer.metrics.armies).toBe(pools.length * markerCount);
+    layer.dispose();
   });
 });
