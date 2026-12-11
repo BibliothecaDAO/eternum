@@ -37,6 +37,7 @@ mod world;
 
 use mimalloc::MiMalloc;
 use serde_json::json;
+use std::net::{IpAddr, SocketAddr};
 use std::sync::Arc;
 use std::time::Instant;
 use tokio::sync::{Mutex, oneshot};
@@ -46,7 +47,6 @@ use felt::Felt;
 use fold::Fold;
 use frontier::{DayClosing, opening_timestamp};
 use history::History;
-use home_ring::HomeRing;
 use overlay::Overlay;
 use ingest::{Ingestion, REPLAY_WINDOW_BLOCKS, ReplayError};
 use live::{Checkpoints, Follower, Shared};
@@ -64,6 +64,7 @@ struct Config {
     port: u16,
     public_rpc_url: String,
     rpc_url: String,
+    trusted_proxy: Option<IpAddr>,
 }
 
 fn required(name: &str) -> Result<String, String> {
@@ -85,7 +86,15 @@ fn read_config() -> Result<Config, String> {
             .ok_or("Invalid PORT")?,
         public_rpc_url: required("HERALD_PUBLIC_RPC_URL")?,
         rpc_url: required("HERALD_RPC_URL")?,
+        trusted_proxy: trusted_proxy()?,
     })
+}
+
+fn trusted_proxy() -> Result<Option<IpAddr>, String> {
+    match std::env::var("RPC_TRUSTED_PROXY").map(|value| value.trim().to_string()) {
+        Ok(value) if !value.is_empty() => value.parse::<IpAddr>().map(|proxy| Some(proxy.to_canonical())).map_err(|_| "RPC_TRUSTED_PROXY must be one IP address".to_string()),
+        _ => Ok(None),
+    }
 }
 
 fn websocket_url(rpc_url: &str) -> String {
@@ -265,8 +274,8 @@ async fn run() -> Result<(), String> {
         halted: loaded.halted,
         undecodable_events: u64::from(halted),
     };
-    let (ring, ring_requests) = HomeRing::new();
-    let shared = Arc::new(Shared::new(registry, definitions, loaded.history, manifest, schemas, world.clone(), ring));
+    let (shared, ring_requests) = Shared::new(registry, definitions, loaded.history, manifest, schemas, world.clone(), config.trusted_proxy);
+    let shared = Arc::new(shared);
     let reading_rings = tokio::spawn(live::read_rings(shared.clone(), Arc::new(Rpc::new(&config.rpc_url)), ring_requests));
     let checkpoints = Arc::new(Mutex::new(Checkpoints::new(
         loaded.store,
@@ -292,7 +301,7 @@ async fn run() -> Result<(), String> {
     let app = axum::Router::new()
         .fallback(http::answer)
         .with_state(shared.clone());
-    let serving = tokio::spawn(async move { axum::serve(listener, app).await });
+    let serving = tokio::spawn(async move { axum::serve(listener, app.into_make_service_with_connect_info::<SocketAddr>()).await });
     println!(
         "{}",
         json!({ "event": "herald_ready", "chain": shared.chain, "confirmedBlock": shared.head().world.confirmed_block, "port": config.port })

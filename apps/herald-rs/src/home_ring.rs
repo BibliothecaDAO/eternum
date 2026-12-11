@@ -30,13 +30,15 @@ struct Rings {
     failed: HashMap<RingDay, i64>,
 }
 
+pub type RingRequests = mpsc::UnboundedReceiver<(RingDay, i64)>;
+
 pub struct HomeRing {
     rings: Mutex<Rings>,
     requests: mpsc::UnboundedSender<(RingDay, i64)>,
 }
 
 impl HomeRing {
-    pub fn new() -> (HomeRing, mpsc::UnboundedReceiver<(RingDay, i64)>) {
+    pub fn new() -> (HomeRing, RingRequests) {
         let (requests, received) = mpsc::unbounded_channel();
         (HomeRing { rings: Mutex::default(), requests }, received)
     }

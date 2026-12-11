@@ -1,3 +1,5 @@
+import { request } from "node:http";
+import { rpcClientAddress } from "../../../deploy/athanor/scripts/rpc-client-limit";
 import { canonical, type Facts, SITE_SAMPLE } from "./routes";
 
 type Herald = "ts" | "rs";
@@ -8,10 +10,18 @@ const PAGE = 500;
 const BUYER_SAMPLE = 5;
 const BUDGET_PROBE = 40;
 const WORKERS = 8;
+export const TRUSTED_PROXY = "127.0.0.1";
+const FORGING_PEER = "127.0.0.2";
+const callers = new Map<string, string>();
+
+function callerAddress(name: string): string {
+  if (!callers.has(name)) callers.set(name, `10.0.${callers.size >> 8}.${callers.size & 255}`);
+  return callers.get(name)!;
+}
 
 async function readQuery(base: string, path: string, caller: string): Promise<{ status: number; body: unknown }> {
   for (;;) {
-    const response = await fetch(base + path, { headers: { "cf-connecting-ip": caller } });
+    const response = await fetch(base + path, { headers: { "x-forwarded-for": callerAddress(caller) } });
     if (response.status !== 429) return { status: response.status, body: await response.json() };
     await Bun.sleep(Number(response.headers.get("retry-after") ?? 1) * 1000);
   }
@@ -121,16 +131,64 @@ async function refusalDifferences(base: string, game: string): Promise<string[]>
   return differences;
 }
 
-async function budgetDifference(base: string, game: string): Promise<string | undefined> {
-  const answers = await Promise.all(
-    Array.from({ length: BUDGET_PROBE }, () =>
-      fetch(`${base}/games/${game}/query?model=Structure&limit=1`, { headers: { "cf-connecting-ip": "budget-probe" } }),
-    ),
-  );
-  const refused = answers.filter((answer) => answer.status === 429);
-  if (refused.length === 0) return `query budget: ${BUDGET_PROBE} requests at once from one caller, none refused`;
-  if (refused.some((answer) => !answer.headers.get("retry-after"))) return "query budget: a 429 without retry-after";
+function answerFrom(peer: string, url: string, headers: Record<string, string>): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const sent = request(url, { localAddress: peer, headers }, (response) => {
+      response.resume();
+      response.on("end", () =>
+        resolve(response.statusCode === 429 && !response.headers["retry-after"] ? -1 : response.statusCode!),
+      );
+    });
+    sent.on("error", reject);
+    sent.end();
+  });
+}
+
+interface Burst {
+  name: string;
+  peer: string;
+  headers: (index: number) => Record<string, string>;
+}
+
+const BURSTS: Burst[] = [
+  {
+    name: "forged prefixes before one client the proxy forwards",
+    peer: TRUSTED_PROXY,
+    headers: (index) => ({ "x-forwarded-for": `10.0.0.${index}, 198.51.100.1` }),
+  },
+  {
+    name: "distinct clients the proxy forwards, one cf-connecting-ip",
+    peer: TRUSTED_PROXY,
+    headers: (index) => ({ "x-forwarded-for": `10.9.9.9, 198.51.101.${index}`, "cf-connecting-ip": "10.9.9.10" }),
+  },
+  {
+    name: "distinct forged clients from a peer that is not the proxy",
+    peer: FORGING_PEER,
+    headers: (index) => ({ "x-forwarded-for": `198.51.102.${index}`, "cf-connecting-ip": `198.51.103.${index}` }),
+  },
+];
+
+async function burstDifference(base: string, game: string, burst: Burst): Promise<string | undefined> {
+  const url = `${base}/games/${game}/query?model=Structure&limit=1`;
+  const sent = Array.from({ length: BUDGET_PROBE }, (_, index) => burst.headers(index));
+  const callers = new Set(sent.map((headers) => rpcClientAddress(burst.peer, TRUSTED_PROXY, new Headers(headers))));
+  const statuses = await Promise.all(sent.map((headers) => answerFrom(burst.peer, url, headers)));
+  const refused = statuses.filter((status) => status === 429 || status === -1).length;
+  if (statuses.includes(-1)) return `query budget, ${burst.name}: a 429 without retry-after`;
+  if (callers.size === 1 && refused === 0)
+    return `query budget, ${burst.name}: the box's rule sees one caller, none of ${BUDGET_PROBE} refused`;
+  if (callers.size === BUDGET_PROBE && refused > 0)
+    return `query budget, ${burst.name}: the box's rule sees ${callers.size} callers, ${refused} refused`;
   return undefined;
+}
+
+async function budgetDifferences(base: string, game: string): Promise<string[]> {
+  const differences: string[] = [];
+  for (const burst of BURSTS) {
+    const difference = await burstDifference(base, game, burst);
+    if (difference) differences.push(difference);
+  }
+  return differences;
 }
 
 export function checkpointDifferences(checkpoint: CheckpointRows, block: number, held: Unsnapshotted[]): string[] {
@@ -177,7 +235,6 @@ export async function compareQueries(facts: Facts, bases: Record<Herald, string>
   await Promise.all(Array.from({ length: WORKERS }, worker));
   const game = facts.games[0]!;
   differences.push(...(await refusalDifferences(bases.rs, game)));
-  const budget = await budgetDifference(bases.rs, game);
-  if (budget) differences.push(budget);
+  differences.push(...(await budgetDifferences(bases.rs, game)));
   return { checks: checks.length, ms: Math.round(performance.now() - started), differences, unsnapshotted };
 }
