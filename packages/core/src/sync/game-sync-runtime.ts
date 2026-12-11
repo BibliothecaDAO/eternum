@@ -202,7 +202,7 @@ export class GameSyncRuntime {
   }
 
   public untilStoreWritten(): Promise<void> {
-    return this.ingestQueue?.drain() ?? Promise.resolve();
+    return this.ingestQueue?.writeQueuedNow() ?? Promise.resolve();
   }
 
   public installWorldSpatialProjection(projection: WorldSpatialProjection): void {
