@@ -8,7 +8,7 @@ import { labArtwork } from "./lab-artwork";
 async function fixture(enabled: boolean) {
   const root = await mkdtemp(join(tmpdir(), "lab-artwork-"));
   const original = await readFile(new URL("../asset-sources/rss-icons/history/stone.png", import.meta.url));
-  const model = await readFile(new URL("../public/models/frontier/beast-hydra.glb", import.meta.url));
+  const model = await readFile(new URL("../public/models/frontier/rigged/beast-hydra.glb", import.meta.url));
   await mkdir(join(root, "asset-sources/rss-icons/history"), { recursive: true });
   await mkdir(join(root, "asset-sources/beasts"), { recursive: true });
   await mkdir(join(root, "public"));

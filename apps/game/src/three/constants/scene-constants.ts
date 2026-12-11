@@ -15,12 +15,7 @@ import { Color } from "three";
 import { HyperstructureTypesNames } from "../types";
 import { HYPERSTRUCTURE_MODEL_PATH } from "../structures/hyperstructure-design";
 import { PROCEDURAL_RIFT_PATH, PROCEDURAL_RIFT_TILE_PATH } from "../structures/reward-tile-kit";
-import {
-  FALLEN_REALM_MODEL_PATHS,
-  FRONTIER_BEAST_PATHS,
-  FRONTIER_BEASTS,
-  SUPPLY_POST_MODEL_PATH,
-} from "../structures/frontier-beast";
+import { FALLEN_REALM_MODEL_PATHS, SUPPLY_POST_MODEL_PATH } from "../structures/frontier-beast";
 import { modelPath } from "../utils/model-url";
 
 export const HEX_SIZE = 1;
@@ -170,10 +165,10 @@ export function getStructureModelPaths(): Record<StructureType, string[]> {
     [StructureType.Bank]: [BUILDINGS_MODELS_PATH + BuildingFilenames.Bank],
     [StructureType.Mine]: Object.values(MineKinds).map((kind) => kind.model),
     [StructureType.Village]: [VILLAGE_MODEL_PATH],
-    [StructureType.Camp]: [CAMP_MODEL_PATH, ...FRONTIER_BEAST_PATHS, SUPPLY_POST_MODEL_PATH],
-    [StructureType.Rift]: [RIFT_MODEL_PATH, ...FRONTIER_BEAST_PATHS],
+    [StructureType.Camp]: [CAMP_MODEL_PATH, SUPPLY_POST_MODEL_PATH],
+    [StructureType.Rift]: [RIFT_MODEL_PATH],
     [StructureType.Ruin]: [...FALLEN_REALM_MODEL_PATHS],
-    [StructureType.Beasts]: [FRONTIER_BEASTS.cyclops.path, ...FRONTIER_BEAST_PATHS],
+    [StructureType.Beasts]: [],
     [StructureType.DeepSite]: [],
   };
 }

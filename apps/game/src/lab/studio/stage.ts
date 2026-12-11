@@ -25,7 +25,7 @@ import {
 } from "@/three/scenes/worldmap-combat-presentation";
 import { fightOutcome, type BattleSideCount } from "@/three/combat/fight-choreography";
 import { riggedBeastFighter } from "@/three/combat/fighters";
-import { FRONTIER_BEASTS, type RiggedBeastSpecies } from "@/three/structures/frontier-beast";
+import { FRONTIER_BEASTS, type FrontierSpecies } from "@/three/structures/frontier-beast";
 import { RiggedBeastActor, disposeRiggedTemplate } from "@/three/structures/rigged-beasts";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { HYPERSTRUCTURE_MODEL_PATH } from "@/three/structures/hyperstructure-design";
@@ -130,7 +130,7 @@ const KNIGHT = { category: TroopType.Knight, tier: TroopTier.T1 };
 const BATTLE_BEASTS = [
   [1, "wyvern"],
   [3, "cyclops"],
-] as const satisfies readonly (readonly [number, RiggedBeastSpecies])[];
+] as const satisfies readonly (readonly [number, FrontierSpecies])[];
 const REALM_FALL_SECONDS = 0.3;
 const REALM_RISE_SECONDS = 0.9;
 const REALM_DUST_SCALE = 1.5;
@@ -206,7 +206,7 @@ export class StudioStage {
   private readonly caughtFallen = new Set<number>();
   private readonly beasts: {
     pair: number;
-    species: RiggedBeastSpecies;
+    species: FrontierSpecies;
     template: GLTF;
     hex: Hex;
     actor: RiggedBeastActor | null;

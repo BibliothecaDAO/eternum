@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { Matrix4, Vector3 } from "three";
-import { FRONTIER_BEASTS, isRiggedBeastSpecies } from "../../src/three/structures/frontier-beast";
+import { FRONTIER_BEASTS } from "../../src/three/structures/frontier-beast";
 import { RIGGED_BEAST_SPECS } from "../../src/three/structures/rigged-beasts";
 import { createModelIO } from "../lib/model-io.mjs";
 
@@ -14,10 +14,9 @@ export async function measureBeastPlacement(species, scale, ruinSource, beastPat
     : typeof ruinSource === "string"
       ? await readGeometry("ruin", ruinSource)
       : ruinSource;
-  const rigged = isRiggedBeastSpecies(species);
   const resolvedPath =
     beastPath ?? fileURLToPath(new URL(`../../public${FRONTIER_BEASTS[species].path}`, import.meta.url));
-  const effectiveScale = rigged ? scale * RIGGED_BEAST_SPECS[species].fitScale : scale;
+  const effectiveScale = scale * RIGGED_BEAST_SPECS[species].fitScale;
   const beast = await readGeometry(assetId, resolvedPath);
   return measurePlacement({ assetId, ruin, beast, scale: effectiveScale });
 }

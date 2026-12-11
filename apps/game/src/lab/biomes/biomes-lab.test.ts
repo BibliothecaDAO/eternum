@@ -2,7 +2,7 @@ import { sharedWords, BiomeType, TROOP_TIERS, TroopType, deepSites } from "@bibl
 import { describe, expect, it } from "vitest";
 import { MAP_SITES } from "@/config/map-sites";
 import { getStructureModelPaths } from "@/three/constants/scene-constants";
-import { FRONTIER_BEASTS, FRONTIER_BEAST_PATHS } from "@/three/structures/frontier-beast";
+import { FRONTIER_BEASTS } from "@/three/structures/frontier-beast";
 import { HYPERSTRUCTURE_MODEL_PATH } from "@/three/structures/hyperstructure-design";
 import { REALM_ASSETS } from "@/three/structures/realm-design";
 import { SPIRE_LAYER_VARIANTS } from "@/three/structures/spire-layer";
@@ -37,9 +37,8 @@ describe("the biomes lab shows every member of each catalog", () => {
     expect(new Set(BIOMES_LAB_BEASTS)).toEqual(new Set(Object.keys(FRONTIER_BEASTS)));
     const shownPaths = new Set(BIOMES_LAB_STRUCTURES.flatMap((entry) => (entry.kind === "model" ? [entry.path] : [])));
     for (const asset of REALM_ASSETS) expect(shownPaths).toContain(asset.path);
-    const beastPaths = new Set(FRONTIER_BEAST_PATHS);
     for (const path of Object.values(getStructureModelPaths()).flat())
-      if (!beastPaths.has(path) && path !== HYPERSTRUCTURE_MODEL_PATH) expect(shownPaths).toContain(path);
+      if (path !== HYPERSTRUCTURE_MODEL_PATH) expect(shownPaths).toContain(path);
     const kinds = BIOMES_LAB_STRUCTURES.map((entry) => entry.kind);
     expect(kinds.filter((kind) => kind === "hyperstructure")).toHaveLength(1);
     expect(BIOMES_LAB_STRUCTURES.flatMap((entry) => (entry.kind === "site" ? [entry.site] : []))).toEqual(

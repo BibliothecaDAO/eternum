@@ -22,9 +22,11 @@ import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { worldYawBetween } from "@/three/utils/unit-facing";
-import { FRONTIER_BEASTS, RIGGED_FRONTIER_BEAST_SPECIES, type RiggedBeastSpecies } from "./frontier-beast";
+import { nonEmpty } from "@/testing/non-empty";
+import { FRONTIER_BEASTS, FRONTIER_BEAST_SPECIES, type FrontierSpecies } from "./frontier-beast";
 import {
   RIGGED_BEAST_SPECS,
+  RiggedBeastActor,
   RiggedBeastLayer,
   riggedBeastCatalogName,
   riggedBeastHeight,
@@ -32,7 +34,7 @@ import {
   type RiggedBeastSpec,
 } from "./rigged-beasts";
 
-function makeRiggedGltf(species: RiggedBeastSpecies): GLTF {
+function makeRiggedGltf(species: FrontierSpecies): GLTF {
   const root = new Group();
   const rootBone = new Bone();
   rootBone.name = "mixamorigHips";
@@ -92,9 +94,9 @@ afterEach(() => {
 });
 
 describe("rigged Frontier beasts runtime", () => {
-  it("maps every rigged species from the catalog with positive scale and height", () => {
+  it("maps every catalogued beast to its rigged spec with positive scale and height", () => {
     const specs = Object.values(RIGGED_BEAST_SPECS);
-    expect(specs.map((spec) => spec.species).sort()).toEqual([...RIGGED_FRONTIER_BEAST_SPECIES].sort());
+    expect(specs.map((spec) => spec.species).sort()).toEqual([...FRONTIER_BEAST_SPECIES].sort());
     for (const spec of specs) {
       const row = beastOfModel(spec.species);
       expect(spec.path).toBe(FRONTIER_BEASTS[spec.species].path);
@@ -104,7 +106,7 @@ describe("rigged Frontier beasts runtime", () => {
     }
   });
 
-  it("prewarms all rigged species, depth materials and VFX pipelines through PipelineCompiler", async () => {
+  it("prewarms only the attack effects, and compiles a species' depth materials when it first loads", async () => {
     const loadSpy = vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async (path: string) => {
       const match = Object.values(RIGGED_BEAST_SPECS).find((spec) => spec.path === path);
       if (!match) throw new Error(`Unexpected path ${path}`);
@@ -118,13 +120,15 @@ describe("rigged Frontier beasts runtime", () => {
       compilePipelines,
     });
 
-    await layer.prewarmAll();
+    await layer.prewarmEffects();
 
-    expect(loadSpy).toHaveBeenCalledTimes(RIGGED_FRONTIER_BEAST_SPECIES.length);
-    for (const species of RIGGED_FRONTIER_BEAST_SPECIES) {
-      expect(layer.hasSpecies(species)).toBe(true);
-    }
-    expect(compilePipelines).toHaveBeenCalledTimes(RIGGED_FRONTIER_BEAST_SPECIES.length * 4 + 1);
+    expect(loadSpy).not.toHaveBeenCalled();
+    expect(compilePipelines).toHaveBeenCalledTimes(1);
+    await layer.ensureSpecies("balrog");
+    expect(loadSpy).toHaveBeenCalledTimes(1);
+    expect(layer.hasSpecies("balrog")).toBe(true);
+    expect(layer.hasSpecies("golem")).toBe(false);
+    expect(compilePipelines).toHaveBeenCalledTimes(1 + 4);
     layer.dispose();
   });
 
@@ -240,6 +244,19 @@ describe("rigged Frontier beasts runtime", () => {
 
     expect(clone.length).toBeGreaterThan(1);
     expect([...forgotten].sort()).toEqual(clone.sort());
+  });
+
+  it("loops each beast's idle at its own pace and plays its other clips at full speed", () => {
+    const idleTime = (species: FrontierSpecies) => {
+      const gltf = makeRiggedGltf(species);
+      const actor = new RiggedBeastActor(gltf, species, { castShadow: false });
+      actor.update(0.4, null);
+      const time = actor.mixer.clipAction(gltf.animations[0]).time;
+      actor.dispose();
+      return time;
+    };
+    for (const species of nonEmpty(FRONTIER_BEAST_SPECIES))
+      expect(idleTime(species), species).toBeCloseTo(0.4 * RIGGED_BEAST_SPECS[species].idleRate, 5);
   });
 
   it("gives its fight every attack clip with the blow moment its spec names, and plays the strike, hit and fall the fight asks", async () => {
