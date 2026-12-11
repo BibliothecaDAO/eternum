@@ -5,6 +5,7 @@ import { gunzipSync } from "node:zlib";
 import { readRecording, startFakeMadara, type RecordedBlock } from "./fake-madara";
 import { releaseRulesChain } from "./release-rules";
 import { FRONTIER_PATHS, frontierChain, streamClose } from "./frontier";
+import { checkpointDifferences, compareQueries } from "./query";
 import { HERALD_GAME_FINALIZED_CLOSE } from "../../../packages/core/src/sync/herald-http-types";
 import { felt, readPreconfirmed, type PreconfirmedRecording } from "./preconfirmed";
 import { compareHistoryTables } from "./history";
@@ -312,6 +313,7 @@ async function livePhase(
       games.step(index);
       routes.push(await compareRoutes(head, routePaths(facts, head === last), bases));
     }
+    const { unsnapshotted: refusedModels, ...query } = await compareQueries(facts, bases);
     const gameStreams = await games.compare();
     gameStreams.differences.unshift(...unheard);
     const stream = {
@@ -331,14 +333,27 @@ async function livePhase(
     await Promise.all([running.ts.stop("SIGTERM"), running.rs.stop("SIGTERM")]);
     const saved = { ts: await savedCheckpoint(urls.ts), rs: await savedCheckpoint(urls.rs) };
     const parse = (payload: Buffer) => JSON.parse(gunzipSync(payload).toString("utf8")) as Checkpoint;
-    const shutdown = compareCheckpoints(parse(saved.ts!.payload), parse(saved.rs!.payload));
+    const tsCheckpoint = parse(saved.ts!.payload);
+    const shutdown = compareCheckpoints(tsCheckpoint, parse(saved.rs!.payload));
     const history = await compareHistoryTables(urls);
     shutdown.differences.push(...history.differences);
     if (saved.ts!.block !== last || saved.rs!.block !== last)
       shutdown.differences.push(
         `shutdown checkpoint blocks ts ${saved.ts!.block} rs ${saved.rs!.block}, expected ${last}`,
       );
-    return { ready, confirmations, routes, stream, gameStreams, peak, shutdown, history: history.rows };
+    query.differences.push(...checkpointDifferences(tsCheckpoint, saved.ts!.block, refusedModels));
+    const checkpointed = refusedModels.map(({ game, model, rows }) => `${model} in game ${game} (${rows.length} rows)`);
+    return {
+      ready,
+      confirmations,
+      routes,
+      query: { ...query, checkpointed },
+      stream,
+      gameStreams,
+      peak,
+      shutdown,
+      history: history.rows,
+    };
   } finally {
     games.stop();
     streams.ts.stop();
@@ -782,6 +797,7 @@ function reportLive(live: Awaited<ReturnType<typeof livePhase>>, liveStart: numb
       `full sweep at ${sweep.head} (${sweep.paths} paths) ts ${sweep.ms.ts} ms rs ${sweep.ms.rs} ms; ` +
       `directory stream ${live.stream.steps.filter((step) => step.ts).length}/${live.stream.steps.length} heads changed, ${live.stream.differences.length} mismatches; ` +
       `game streams ${streams.subjects} subjects (${streams.resumed} killed and resumed), messages ts ${streams.messages.ts} rs ${streams.messages.rs} (both: ${streams.kinds}; clock heads ts ${streams.clockHeads.ts} rs ${streams.clockHeads.rs}, set aside: they race the head notification; epoch set aside: random per process), ${streams.differences.length} mismatches; ` +
+      `query: ${live.query.checks} checks against the TypeScript routes it would replace (every queryable model paged to the end vs its snapshot, or vs the TypeScript checkpoint where the snapshot refuses it: ${live.query.checkpointed.join(", ") || "none"}; sites, gift seals) plus refusals and the budget, ${live.query.differences.length} mismatches, ${live.query.ms} ms; ` +
       `shutdown checkpoint ${live.shutdown.rows} rows, history ${historyCounts(live.history)}, ${live.shutdown.differences.length} mismatches; ` +
       `peak ts ${live.peak.ts} MiB rs ${live.peak.rs} MiB`,
   );
@@ -869,6 +885,7 @@ async function main() {
       ...results.flatMap((result) => result.examples),
       ...frontier.differences,
       ...live.routes.flatMap((route) => route.mismatches),
+      ...live.query.differences,
       ...live.stream.differences,
       ...live.gameStreams.differences,
       ...live.shutdown.differences,

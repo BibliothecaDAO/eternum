@@ -104,6 +104,17 @@ pub fn rule(model: &str) -> &'static Rule {
         .unwrap_or_else(|| panic!("No subscription scope for {model}"))
 }
 
+pub fn is_queryable(model: &str) -> bool {
+    matches!(rule(model), Rule::Shared | Rule::Keyed { .. })
+}
+
+pub fn index_fields(model: &str) -> Vec<(String, &'static str)> {
+    match rule(model) {
+        Rule::Keyed { sets, epoch: None, .. } => sets.iter().flat_map(|(set, fields)| fields.iter().map(move |field| (field.clone(), *set))).collect(),
+        _ => Vec::new(),
+    }
+}
+
 pub fn is_client_model(model: &str) -> bool {
     !matches!(rule(model), Rule::Internal)
 }

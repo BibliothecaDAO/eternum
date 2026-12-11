@@ -10,6 +10,7 @@ use crate::directory::directory_for_player;
 use crate::felt::Felt;
 use crate::history_routes::{self, HistoryRoute};
 use crate::live::Shared;
+use crate::query;
 use crate::socket::{self, StreamRequest};
 use crate::tables::TABLES;
 use crate::world::Refusal;
@@ -25,6 +26,7 @@ enum Route {
     Directory,
     DirectoryUpdates,
     History(HistoryRoute),
+    Query(String),
 }
 
 fn digits(segment: &str) -> Option<String> {
@@ -56,6 +58,7 @@ fn match_route(path: &str) -> Option<Route> {
         ["gift-seals"] => Some(Route::GiftSeals(game)),
         ["review", "snapshot"] => Some(Route::History(HistoryRoute::Review(game))),
         ["snapshot"] => Some(Route::Snapshot(game)),
+        ["query"] => Some(Route::Query(game)),
         _ => None,
     }
 }
@@ -218,6 +221,7 @@ pub async fn answer(State(shared): State<Arc<Shared>>, request: Request) -> Resp
     let route = match route {
         Route::DirectoryUpdates => return directory_updates(shared),
         Route::History(route) => return history_routes::answer(&shared, route, &(query, pairs)).await,
+        Route::Query(game) => return query::answer(shared, game, query::caller(request.headers()), query).await,
         route => route,
     };
     let shared = shared.clone();
@@ -248,7 +252,7 @@ fn route_answer(shared: &Shared, route: Route, query: &HashMap<String, String>) 
         Route::GiftSeals(game) => gift_seals(shared, &game, query),
         Route::Snapshot(game) => snapshot(shared, &game, query),
         Route::Directory => directory(shared, query),
-        Route::DirectoryUpdates | Route::History(_) => unreachable!("answered before the blocking pool"),
+        Route::DirectoryUpdates | Route::History(_) | Route::Query(_) => unreachable!("answered before the blocking pool"),
     }
 }
 

@@ -9,6 +9,7 @@ mod fold;
 mod frontier;
 mod history;
 mod history_routes;
+mod query;
 mod hash;
 mod http;
 mod ingest;
