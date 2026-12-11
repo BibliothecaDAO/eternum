@@ -1173,6 +1173,7 @@ export default class WorldmapScene extends WarpTravel {
     );
     this.mapSiteManager = new MapSiteManager(
       this.scene,
+      this.camera,
       this.worldSpatialProjection,
       this.game.store,
       this.mapPlates.createScope("deep-site"),
@@ -7335,6 +7336,7 @@ export default class WorldmapScene extends WarpTravel {
       this.armyManager.update(deltaTime, animationContext, this.animationsPaused),
     );
     this.structureManager.updateAnimations(deltaTime, animationContext, this.animationsPaused);
+    this.mapSiteManager.updateAnimations(deltaTime, animationContext, this.animationsPaused);
     this.spireManager.update(this.animationsPaused ? 0 : deltaTime, this.camera);
     this.syncTerrainGridFocus();
     if (!this.animationsPaused) {

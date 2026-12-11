@@ -1,12 +1,12 @@
 import { BiomeType, TroopType, troopName } from "@bibliothecadao/types";
 import type { BattleSideCount } from "@/three/combat/fight-choreography";
-import { RIGGED_FRONTIER_BEAST_SPECIES, type RiggedBeastSpecies } from "@/three/structures/frontier-beast";
+import { FRONTIER_BEAST_SPECIES, type FrontierSpecies } from "@/three/structures/frontier-beast";
 import { riggedBeastCatalogName } from "@/three/structures/rigged-beasts";
 import { BIOMES_LAB_BIOMES, DEFAULT_BIOMES_LAB_SETTINGS, type BiomesLabSettings } from "../biomes/biomes-lab-catalog";
 
 export type MotionSubject =
   | { kind: "troop"; id: string; name: string; troop: TroopType }
-  | { kind: "beast"; id: string; name: string; species: RiggedBeastSpecies };
+  | { kind: "beast"; id: string; name: string; species: FrontierSpecies };
 
 export const MOTION_SUBJECTS: readonly MotionSubject[] = [
   ...Object.values(TroopType).map((troop) => ({
@@ -15,7 +15,7 @@ export const MOTION_SUBJECTS: readonly MotionSubject[] = [
     name: troopName(troop, "T1", false),
     troop,
   })),
-  ...RIGGED_FRONTIER_BEAST_SPECIES.map((species) => ({
+  ...FRONTIER_BEAST_SPECIES.map((species) => ({
     kind: "beast" as const,
     id: species,
     name: riggedBeastCatalogName(species),

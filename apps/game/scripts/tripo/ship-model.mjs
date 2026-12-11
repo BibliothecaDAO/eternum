@@ -7,7 +7,6 @@ import { fileURLToPath } from "node:url";
 
 import { Matrix3, Matrix4, Vector3 } from "three";
 
-import { BEAST_BUDGET } from "../frontier-beasts/beast-budget.mjs";
 import { createModelIO, parseGlb } from "../lib/model-io.mjs";
 import { resolveTripoPbr } from "../../src/three/materials/tripo-pbr-rules.mjs";
 
@@ -56,7 +55,6 @@ export const MODEL_BUDGETS = Object.freeze({
     maxGroundY: 0.05,
     maxHeight: 2.9,
   },
-  beast: BEAST_BUDGET,
 });
 
 export function readHexFit(fitPath) {

@@ -34,7 +34,6 @@ import {
   deepSites,
   TileOccupier,
   RESOURCE_PRECISION,
-  type BeastModel,
 } from "@bibliothecadao/types";
 import type { MapPlateInput, MapPlateScope } from "../map-plates/map-plate-layer";
 import {
@@ -54,8 +53,7 @@ import { activeMapLayer } from "@/three/map-layer";
 import { DeepLandmarkModel, loadDeepLandmark } from "../structures/deep-landmarks";
 import { OrderStandard } from "../structures/order-standard";
 import { DEEP_GATEWAY_HEIGHT } from "./deep-arena-manager";
-import { FRONTIER_BEASTS } from "../structures/frontier-beast";
-import { FrontierModel } from "../structures/frontier-model";
+import { RiggedBeastLayer, riggedBeastHeight, type WorldRiggedBeastPlacement } from "../structures/rigged-beasts";
 import InstancedModel from "@/three/managers/instanced-model";
 import { MAP_SITES, type MapSiteKind, mapSiteOf } from "@/config/map-sites";
 import { WELL_SHRINE_PATHS } from "../structures/well-shrine-kit";
@@ -65,8 +63,9 @@ import {
   type WorldSpatialProjection,
   type TileSpatialRenderable,
 } from "@bibliothecadao/eternum/game-sync";
-import { Box3, Object3D, Scene } from "three";
+import { Box3, Object3D, Scene, type Camera } from "three";
 import type { PipelineCompiler } from "../pipeline-compiler";
+import type { AnimationVisibilityContext } from "../types/animation";
 import { FLAT_TERRAIN_SURFACE, placePositionOnTerrain, type TerrainSurface } from "../terrain/terrain-surface";
 import { getWorldPositionForHex } from "../utils";
 import { gltfLoader } from "../utils/utils";
@@ -122,20 +121,12 @@ export class MapSiteManager {
       model: () => landmarkModel(kind.key, kind.name, ACTIVE),
       scale: 1,
     })),
-    ...deepSites.map((kind) => {
-      const beast = DEEP_BEASTS[kind.key];
-      return {
-        key: `deep-beast:${kind.key}`,
-        name: beast.name,
-        stands: (tile: TileSpatialRenderable) => this.isDeepSiteOf(tile, kind.id) && this.beastStands(tile.occupierId),
-        model: () => beastModelOf(beastModel(beast)),
-        scale: beast.scale,
-      };
-    }),
   ];
+  private readonly beasts: RiggedBeastLayer;
 
   constructor(
     private readonly scene: Scene,
+    camera: Camera,
     private readonly projection: WorldSpatialProjection,
     private readonly store: NativeFactStore,
     private readonly plates: MapPlateScope,
@@ -143,6 +134,7 @@ export class MapSiteManager {
     private readonly terrain: TerrainSurface = FLAT_TERRAIN_SURFACE,
     private readonly compilePipelines: PipelineCompiler = async () => {},
   ) {
+    this.beasts = new RiggedBeastLayer(scene, { camera, compilePipelines });
     this.unsubscribe = projection.subscribeTiles((changes) => {
       const onLayer = projectionChangesForLayer(changes, activeMapLayer());
       const touched = onLayer.some(
@@ -209,6 +201,7 @@ export class MapSiteManager {
   public setModelVisible(visible: boolean): void {
     this.modelVisible = visible;
     this.models.forEach((model) => (model.group.visible = visible));
+    this.beasts.setVisible(visible);
     if (this.standards) this.standards.group.visible = visible;
     this.refreshPlates();
   }
@@ -228,6 +221,7 @@ export class MapSiteManager {
     this.gates.dispose();
     this.models.forEach((model) => model.dispose());
     this.models.clear();
+    this.beasts.dispose();
     this.standards?.dispose();
     this.standards = undefined;
   }
@@ -268,9 +262,6 @@ export class MapSiteManager {
       const previous = model.getCount();
       hexes.forEach((hex, index) => {
         model.setMatrixAt(index, this.placement(hex, site.scale));
-        if (model instanceof FrontierModel) {
-          model.setLayerAt(index, DEEP_DEPTH);
-        }
         if (model instanceof DeepLandmarkModel) {
           model.setHolderColorAt(index, this.holderColor(sitesById.get(hex.entityId)));
         }
@@ -279,6 +270,7 @@ export class MapSiteManager {
       model.setCount(hexes.length);
       model.needsUpdate();
     }
+    this.refreshBeasts();
     this.refreshStandards(heldSites);
     publishMapSelection({
       drawnSites: this.drawnKinds(),
@@ -290,7 +282,7 @@ export class MapSiteManager {
   private drawnKinds(): Record<string, number> {
     const drawn = (key: string) => this.models.get(key)?.getCount() ?? 0;
     return Object.fromEntries(
-      deepSites.map(({ key }) => [`deep:${key}`, drawn(`deep:${key}`) + drawn(`deep-beast:${key}`)]),
+      deepSites.map(({ key, id }) => [`deep:${key}`, drawn(`deep:${key}`) + this.guardedHexes(id).length]),
     );
   }
 
@@ -447,6 +439,55 @@ export class MapSiteManager {
     this.loading.set(site.key, loading);
   }
 
+  public updateAnimations(deltaSeconds: number, visibility?: AnimationVisibilityContext, paused = false): void {
+    this.beasts.update(deltaSeconds, visibility, paused);
+  }
+
+  private refreshBeasts(): void {
+    const standing = new Set<number>();
+    for (const kind of deepSites) {
+      const species = beastModel(DEEP_BEASTS[kind.key]);
+      if (!this.beasts.hasSpecies(species)) {
+        if (this.guardedHexes(kind.id).length > 0) this.loadBeast(species);
+        continue;
+      }
+      for (const hex of this.guardedHexes(kind.id)) {
+        standing.add(hex.entityId);
+        this.beasts.mount(hex.entityId, this.beastPlacement(hex, kind.key));
+      }
+    }
+    this.beasts.forEachMountedEntityId((entityId) => {
+      if (!standing.has(entityId)) this.beasts.unmount(entityId);
+    });
+  }
+
+  private loadBeast(species: ReturnType<typeof beastModel>): void {
+    this.beasts
+      .ensureSpecies(species)
+      .then(() => this.refresh())
+      .catch((error) => console.error(`[MapSiteManager] Failed to load the ${species} beast`, error));
+  }
+
+  private beastPlacement(hex: SiteHex, key: DeepKind["key"]): WorldRiggedBeastPlacement {
+    const beast = DEEP_BEASTS[key];
+    const position = getWorldPositionForHex({ col: hex.col - FELT_CENTER(), row: hex.row - FELT_CENTER() });
+    return {
+      species: beastModel(beast),
+      position: placePositionOnTerrain(position, this.terrain),
+      rotationY: 0,
+      catalogScale: beast.scale,
+      layer: DEEP_DEPTH,
+    };
+  }
+
+  private guardedHexes(kind: number): PlacedSite[] {
+    return this.projection
+      .getTiles(activeMapLayer())
+      .filter((tile) => this.isDeepSiteOf(tile, kind) && this.beastStands(tile.occupierId))
+      .slice(0, SITE_CAPACITY)
+      .map(({ hexCoords, occupierId }) => ({ col: hexCoords.col, row: hexCoords.row, entityId: occupierId }));
+  }
+
   private siteHexes(site: DrawnSite): PlacedSite[] {
     return this.projection
       .getTiles(activeMapLayer())
@@ -456,7 +497,7 @@ export class MapSiteManager {
   }
 
   private plateHeight(entityId: number, key: (typeof deepSites)[number]["key"]): number {
-    if (this.beastStands(entityId)) return this.heights.get(`deep-beast:${key}`) ?? 0;
+    if (this.beastStands(entityId)) return riggedBeastHeight(beastModel(DEEP_BEASTS[key]), DEEP_BEASTS[key].scale);
     return this.heights.get(`deep:${key}`) ?? 0;
   }
 
@@ -570,11 +611,6 @@ export const landmarkModel = async (key: (typeof deepSites)[number]["key"], name
   const landmark = await loadDeepLandmark(key, activation);
   const model = new DeepLandmarkModel(landmark, SITE_CAPACITY, name, activation);
   return { model, height: model.landmarkHeight };
-};
-
-const beastModelOf = async (species: BeastModel) => {
-  const gltf = await gltfLoader.loadAsync(FRONTIER_BEASTS[species].path);
-  return { model: new FrontierModel(gltf, SITE_CAPACITY, species), height: new Box3().setFromObject(gltf.scene).max.y };
 };
 
 export const wellShrineSiteModel = async (kind: MapSiteKind) => {

@@ -28,8 +28,8 @@ import type InstancedModel from "../managers/instanced-model";
 import { landmarkModel, wellShrineSiteModel } from "../managers/map-site-manager";
 import type { createPipelineCompiler } from "../pipeline-compiler";
 import { RewardTileModel } from "../rewards/reward-tile-model";
-import { FRONTIER_BEASTS, isRiggedBeastSpecies, type RiggedBeastSpecies } from "../structures/frontier-beast";
-import { FrontierModel, type BeastLayer } from "../structures/frontier-model";
+import type { BeastLayer } from "../structures/beast-layer-material";
+import { FRONTIER_BEASTS, type FrontierSpecies } from "../structures/frontier-beast";
 import { HyperstructureModel } from "../structures/hyperstructure-model";
 import { RiggedBeastEffects } from "../structures/rigged-beast-effects";
 import { RiggedBeastActor, disposeRiggedTemplate } from "../structures/rigged-beasts";
@@ -188,12 +188,7 @@ class BiomesLabModels {
         const { name, scale } = beastOfModel(species);
         const gltf = await gltfLoader.loadAsync(FRONTIER_BEASTS[species].path);
         if (!isCurrent()) return { label: name, position };
-        if (isRiggedBeastSpecies(species)) this.standRigged(gltf, species, position, scale, layer);
-        else {
-          const model = new FrontierModel(gltf, 1, species);
-          model.setLayerAt(0, layer);
-          this.stand(model, position, scale);
-        }
+        this.standRigged(gltf, species, position, scale, layer);
         return { label: name, position };
       }),
     );
@@ -208,7 +203,6 @@ class BiomesLabModels {
           model.dispose();
           return { label: structure.label, position };
         }
-        if (model instanceof FrontierModel) model.setLayerAt(0, layer);
         this.stand(model, position, 1);
         return { label: structure.label, position };
       }),
@@ -248,7 +242,7 @@ class BiomesLabModels {
 
   private standRigged(
     template: GLTF,
-    species: RiggedBeastSpecies,
+    species: FrontierSpecies,
     position: Vector3,
     scale: number,
     layer: BeastLayer,

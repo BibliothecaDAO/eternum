@@ -106,8 +106,8 @@ it("names a texture over its model's size, and lets a creature keep 1,024 px", (
   expect(
     oversizedTextures("biome-creatures/moose.glb", glbWithKtx2Image({ skins: [{ joints: [] }] }, 1_024, 512)),
   ).toEqual([]);
-  expect(oversizedTextures("frontier/beast-hydra.glb", glbWithKtx2Image({}, 2_048, 2_048))).toEqual([
-    "frontier/beast-hydra.glb: KTX2 image 0 is 2048x2048, over 1024px",
+  expect(oversizedTextures("frontier/rigged/beast-hydra.glb", glbWithKtx2Image({}, 2_048, 2_048))).toEqual([
+    "frontier/rigged/beast-hydra.glb: KTX2 image 0 is 2048x2048, over 1024px",
   ]);
 });
 

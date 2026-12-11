@@ -14,11 +14,9 @@ import {
   Texture,
   Vector2,
 } from "three";
-import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import type Node from "three/src/nodes/core/Node.js";
 import { createPooledInstancedMaterial, releasePooledInstancedMaterial } from "../managers/army-model-materials";
 import InstancedModel from "../managers/instanced-model";
-import { FrontierModel } from "../structures/frontier-model";
 import { MaterialPool } from "../utils/material-pool";
 import {
   createTripoModelMaterial,
@@ -181,27 +179,6 @@ describe("Tripo unified model material setup", () => {
     const resolvedLegacy = legacyModel.instancedMeshes[0].material as MeshStandardMaterial;
     expect(MaterialPool.getInstance().isManagedMaterial(resolvedLegacy)).toBe(true);
     legacyModel.dispose();
-  });
-
-  it("composes FrontierModel phoenix glow onto a Tripo beast in rest pose without dropping Tripo shading nodes", () => {
-    const mesh = new Mesh(
-      new BoxGeometry(0.5, 0.5, 0.5),
-      new MeshStandardMaterial({ map: new Texture(), roughness: 0.9, metalness: 0 }),
-    );
-    mesh.userData.assetKind = "beast";
-    const scene = new Group();
-    scene.add(mesh);
-
-    const beast = new FrontierModel({ scene, animations: [] } as unknown as GLTF, 4, "ettin");
-    const material = beast.instancedMeshes[0].material as MeshStandardNodeMaterial;
-    expect(isTripoModelMaterial(material)).toBe(true);
-    expect(material.colorNode).not.toBeNull();
-    expect(material.aoNode).not.toBeNull();
-    expect(material.roughnessNode).not.toBeNull();
-    expect(material.normalNode).not.toBeNull();
-    expect(material.positionNode).toBeNull();
-    expect(material.emissiveNode).not.toBeNull();
-    beast.dispose();
   });
 
   it("keeps Tripo troop materials lit with selective ownership cloth tinting and disposes them cleanly", () => {

@@ -1,5 +1,6 @@
 import { aspects } from "@bibliothecadao/types";
-import { Mesh, PlaneGeometry, type Material, type Object3D } from "three";
+import { BoxGeometry, Group, Mesh, MeshStandardMaterial, PlaneGeometry, type Material, type Object3D } from "three";
+import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -7,6 +8,7 @@ import {
   createCampSmokeMaterial,
   createCampWarPennantMaterial,
 } from "./structures/camp-materials";
+import { createRiggedBeastLayerMaterial } from "./structures/beast-layer-material";
 import { createDeepGateKit } from "./structures/deep-gate-kit";
 import { createHyperstructurePower } from "./structures/hyperstructure-power";
 import { createStoneMaterial, createTrimMaterial } from "./structures/procgen-finish";
@@ -14,6 +16,7 @@ import { createProcgenGlowMaterial, HYPERSTRUCTURE_CHANNEL_GLOW } from "./struct
 import { createGroundLight } from "./structures/procgen-ground-light";
 import { createProcgenMasonryMaterial } from "./structures/procgen-masonry-material";
 import { createEssenceRiftKit, createEssenceRiftTileKit } from "./structures/rift-kit";
+import { RuinModel } from "./structures/ruin-model";
 import { createShrineKit, createWellKit } from "./structures/well-shrine-kit";
 import { createDeepFloorMaterial, DEEP_FLOOR } from "./terrain/deep-floor-material";
 import { GroundLights } from "./terrain/ground-lights";
@@ -43,6 +46,12 @@ function terrainMeshes(): Mesh[] {
   return [surface.land, surface.layer, surface.layerRift, surface.water].map(onPlane);
 }
 
+const ruinMist = (): Mesh[] => {
+  const scene = new Group().add(new Mesh(new BoxGeometry(), new MeshStandardMaterial()));
+  const ruin = new RuinModel({ scene, animations: [] } as unknown as GLTF, 1);
+  return [ruin.group.getObjectByName("Ruin ground mist") as Mesh];
+};
+
 const SWEPT = {
   "terrain/terrain-ground-node.ts": terrainMeshes,
   "terrain/terrain-rift-node.ts": terrainMeshes,
@@ -67,6 +76,12 @@ const SWEPT = {
     ...meshesOf(createEssenceRiftKit().scene),
     ...meshesOf(createEssenceRiftTileKit().scene),
   ],
+  "structures/beast-layer-material.ts": () =>
+    [
+      createRiggedBeastLayerMaterial(new MeshStandardMaterial(), 2, "golem"),
+      createRiggedBeastLayerMaterial(new MeshStandardMaterial(), 3, "balrog"),
+    ].map(onPlane),
+  "structures/ruin-model.ts": ruinMist,
 } satisfies Record<string, () => Mesh[]>;
 
 const UNBRANCHED_HEAVY_CALL_BUDGET: Record<keyof typeof SWEPT, number> = {
@@ -84,6 +99,8 @@ const UNBRANCHED_HEAVY_CALL_BUDGET: Record<keyof typeof SWEPT, number> = {
   "structures/well-shrine-kit.ts": 2,
   "structures/deep-gate-kit.ts": 2,
   "structures/rift-kit.ts": 1,
+  "structures/beast-layer-material.ts": 1,
+  "structures/ruin-model.ts": 2,
 };
 
 const mostUnbranchedHeavyCalls = (build: () => Mesh[]) =>

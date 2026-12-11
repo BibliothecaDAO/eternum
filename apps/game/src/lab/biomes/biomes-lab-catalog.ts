@@ -16,7 +16,7 @@ import { MAP_SITES, type MapSiteKind } from "@/config/map-sites";
 import type { LabLight } from "@/three/debug/lab-world";
 import { WeatherType } from "@/three/managers/weather-manager";
 import { getStructureModelPaths } from "@/three/constants/scene-constants";
-import { FRONTIER_BEASTS, FRONTIER_BEAST_PATHS, type FrontierSpecies } from "@/three/structures/frontier-beast";
+import { FRONTIER_BEAST_SPECIES } from "@/three/structures/frontier-beast";
 import { HYPERSTRUCTURE_MODEL_PATH } from "@/three/structures/hyperstructure-design";
 import { REALM_ASSETS } from "@/three/structures/realm-design";
 import { SPIRE_LAYER_VARIANTS, spireLayerLabel, type SpireLayerVariant } from "@/three/structures/spire-layer";
@@ -47,7 +47,7 @@ export const BIOMES_LAB_TROOPS: readonly BiomesLabTroop[] = Object.values(TroopT
   TROOP_TIERS.map((tier) => ({ category, tier })),
 );
 
-export const BIOMES_LAB_BEASTS = Object.keys(FRONTIER_BEASTS) as FrontierSpecies[];
+export const BIOMES_LAB_BEASTS = FRONTIER_BEAST_SPECIES;
 
 export type BiomesLabStructure =
   | { id: string; label: string; kind: "model"; path: string; name: string }
@@ -56,7 +56,6 @@ export type BiomesLabStructure =
   | { id: string; label: string; kind: "deep"; site: (typeof deepSites)[number] }
   | { id: string; label: string; kind: "spire"; layer: SpireLayerVariant };
 
-const beastPaths = new Set(FRONTIER_BEAST_PATHS);
 const realmPaths = new Set(REALM_ASSETS.map((asset) => asset.path));
 const fileOf = (path: string) =>
   path
@@ -67,7 +66,7 @@ const fileOf = (path: string) =>
 const modelStructures = (Object.entries(getStructureModelPaths()) as [string, string[]][]).flatMap(([key, paths]) => {
   const type = Number(key) as StructureType;
   return paths
-    .filter((path) => !beastPaths.has(path) && !realmPaths.has(path) && path !== HYPERSTRUCTURE_MODEL_PATH)
+    .filter((path) => !realmPaths.has(path) && path !== HYPERSTRUCTURE_MODEL_PATH)
     .map((path) => ({ type, path }));
 });
 
