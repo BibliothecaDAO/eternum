@@ -349,7 +349,12 @@ fn health(shared: &Shared) -> Response {
     answer.insert("confirmed_block".into(), json!(world.confirmed_block));
     answer.insert("decoded_models".into(), json!(shared.registry.models.len()));
     answer.insert("service".into(), json!("herald"));
-    answer.insert("success".into(), json!(world.halted.is_none()));
+    let database_failure = shared.database_failure();
+    if let Some(error) = &database_failure {
+        answer.insert("database_failure".into(), json!(error));
+    }
+    let healthy = world.halted.is_none() && database_failure.is_none();
+    answer.insert("success".into(), json!(healthy));
     answer.insert("undecodable_events".into(), json!(world.undecodable_events));
     answer.insert("node".into(), crate::node::read_node_health());
     let hub = shared.hub.lock();
@@ -357,7 +362,7 @@ fn health(shared: &Shared) -> Response {
     answer.insert("snapshots".into(), hub.snapshot_health());
     drop(hub);
     answer_json(
-        if world.halted.is_some() { 503 } else { 200 },
+        if healthy { 200 } else { 503 },
         Value::Object(answer),
     )
 }

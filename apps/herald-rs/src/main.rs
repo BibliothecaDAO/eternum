@@ -1,4 +1,5 @@
 mod checkpoint;
+mod database;
 mod days;
 mod decode;
 mod directory;
@@ -191,7 +192,7 @@ async fn load_world(
                 &chain,
                 &world,
                 window.through_block,
-                fold.checkpoint_json(registry),
+                std::sync::Arc::new(fold.checkpoint_json(registry)),
             )
             .await?;
         confirmed = Some(window.through_block);

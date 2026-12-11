@@ -33,6 +33,7 @@ use crate::world::{Halt, World};
 const CHECKPOINT_EVERY_BLOCKS: u64 = 100;
 const SNAPSHOT_WORKERS: usize = 4;
 const RECONNECT: Duration = Duration::from_millis(200);
+const DATABASE_RETRY: Duration = Duration::from_secs(1);
 const CHAIN_CLOCK: Duration = Duration::from_millis(500);
 
 pub struct Shared {
@@ -49,6 +50,7 @@ pub struct Shared {
     ring: HomeRing,
     snapshot_workers: Semaphore,
     pub latency: DiffLatency,
+    database_failure: parking_lot::Mutex<Option<String>>,
 }
 
 type Roster = Arc<Option<Vec<RosterMember>>>;
@@ -90,10 +92,29 @@ impl Head {
 }
 
 impl Shared {
+    pub fn database_failure(&self) -> Option<String> {
+        self.database_failure.lock().clone()
+    }
+
+    pub async fn recover_store(&self, error: String, retried: &mut bool) -> Result<(), String> {
+        if self.history.reachable().await {
+            return if std::mem::replace(retried, true) { Err(error) } else { Ok(()) };
+        }
+        eprintln!("{}", json!({ "event": "herald_database_unreachable", "error": error }));
+        *self.database_failure.lock() = Some(error);
+        while !self.history.reachable().await {
+            tokio::time::sleep(DATABASE_RETRY).await;
+        }
+        *self.database_failure.lock() = None;
+        println!("{}", json!({ "event": "herald_database_reachable" }));
+        *retried = false;
+        Ok(())
+    }
+
     pub fn new(registry: Registry, definitions: ReleaseDefinitions, history: History, manifest: String, schemas: HashMap<String, String>, world: World, trusted_proxy: Option<IpAddr>) -> (Shared, RingRequests) {
         let chain = history.chain.clone();
         let (ring, requests) = HomeRing::new();
-        let shared = Shared { registry, definitions, head: ArcSwap::from_pointee(Head::new(world)), chain, manifest, schemas, heads: watch::channel(0).0, hub: Default::default(), history, queries: Queries::new(trusted_proxy), ring, snapshot_workers: Semaphore::new(SNAPSHOT_WORKERS), latency: DiffLatency::default() };
+        let shared = Shared { registry, definitions, head: ArcSwap::from_pointee(Head::new(world)), chain, manifest, schemas, heads: watch::channel(0).0, hub: Default::default(), history, queries: Queries::new(trusted_proxy), ring, snapshot_workers: Semaphore::new(SNAPSHOT_WORKERS), latency: DiffLatency::default(), database_failure: Default::default() };
         (shared, requests)
     }
 
@@ -379,9 +400,11 @@ impl Checkpoints {
             let json = tokio::task::spawn_blocking(move || head.world.fold.checkpoint_json(&registry.registry))
                 .await
                 .map_err(|error| error.to_string())?;
-            store
-                .save(&shared.chain, &shared.registry.world.hex(), block, json)
-                .await?;
+            let json = Arc::new(json);
+            let mut retried = false;
+            while let Err(error) = store.save(&shared.chain, &shared.registry.world.hex(), block, json.clone()).await {
+                shared.recover_store(error, &mut retried).await?;
+            }
             println!(
                 "{}",
                 json!({ "confirmedBlock": block, "durationMs": started.elapsed().as_millis(), "event": "herald_checkpoint_saved" })
@@ -396,7 +419,7 @@ impl Checkpoints {
         let head = shared.head();
         let (block, json) = (head.world.confirmed_block, head.world.fold.checkpoint_json(&shared.registry));
         self.store
-            .save(&shared.chain, &shared.registry.world.hex(), block, json)
+            .save(&shared.chain, &shared.registry.world.hex(), block, Arc::new(json))
             .await?;
         self.last_block = block;
         Ok(())
@@ -444,8 +467,13 @@ impl Follower {
             let Some((mut fold, changes)) = phases.time(Phase::Fold, || self.apply_window(&ingestion, &window, &mut closing)) else { continue };
             published |= changes.iter().any(|(_, block)| !block.is_empty());
             let history = &self.shared.history;
-            phases.wait(Phase::Fold, history.record_window(&self.shared.registry, &window, &closing)).await?;
-            phases.wait(Phase::Fold, history.archive_finalized(&self.shared.registry, &mut fold, window.through_block)).await?;
+            let mut retried = false;
+            while let Err(error) = phases.wait(Phase::Fold, history.record_window(&self.shared.registry, &window, &closing)).await {
+                self.shared.recover_store(error, &mut retried).await?;
+            }
+            while let Err(error) = phases.wait(Phase::Fold, history.archive_finalized(&self.shared.registry, &mut fold, window.through_block)).await {
+                self.shared.recover_store(error, &mut retried).await?;
+            }
             phases.time(Phase::Publish, || self.commit_window(&window, (fold, changes), outcomes, head.timestamp))?;
         }
         if self.world.lock().halted.is_some() {

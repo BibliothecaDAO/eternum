@@ -1,5 +1,5 @@
 import { SQL } from "bun";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { readRecording, startFakeMadara, type RecordedBlock } from "./fake-madara";
@@ -59,6 +59,8 @@ const STREAM_WAIT_MS = 2_000;
 const LIVE_BLOCKS = 600;
 const LIVE_STEPS = [1, 2, 3, 10, 50, 150, 300, LIVE_BLOCKS];
 const SHADOW_WATCH_MS = 10_000;
+const DATABASE_CUT_STEP = 50;
+const DATABASE_CUT_WAIT_MS = 30_000;
 
 type Herald = "ts" | "rs";
 interface Checkpoint {
@@ -307,6 +309,7 @@ async function livePhase(
   const subjects = streamSubjects(facts.games, facts.players, activeSenders(liveBlocks));
   const games = watchStreams(subjects, bases);
   const unheard: string[] = [];
+  const databaseCut: string[] = [];
   try {
     const ready = await untilConfirmed(running, bases, start);
     streams.ts.open(bases.ts);
@@ -327,7 +330,10 @@ async function livePhase(
       const head = Math.min(start + step, last);
       if (step > 0) {
         const before = { ts: streams.ts.seen.messages, rs: streams.rs.seen.messages };
-        fake.setHead(head);
+        if (step === DATABASE_CUT_STEP) {
+          await shadowing;
+          databaseCut.push(...(await withDatabaseCut(urls.rs, running.rs.log, bases.rs, () => fake.setHead(head))));
+        } else fake.setHead(head);
         confirmations.push({ head, ...(await untilConfirmed(running, bases, head)) });
         streamSteps.push({ head, ...(await untilStreamed(streams, before)) });
         const missing = await games.heard(head);
@@ -378,6 +384,7 @@ async function livePhase(
       shadow,
       peak,
       shutdown,
+      databaseCut,
       history: history.rows,
     };
   } finally {
@@ -386,6 +393,39 @@ async function livePhase(
     streams.rs.stop();
     await Promise.all([running.ts.stop("SIGKILL"), running.rs.stop("SIGKILL")]);
   }
+}
+
+async function withDatabaseCut(databaseUrl: string, log: string, base: string, advance: () => void): Promise<string[]> {
+  const database = new URL(databaseUrl).pathname.slice(1);
+  const admin = new SQL(databaseUrl.replace(/\/[^/]+$/, "/postgres"));
+  try {
+    await admin.unsafe(`ALTER DATABASE ${database} ALLOW_CONNECTIONS false`);
+    await admin`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = ${database}`;
+    advance();
+    const unlogged = await untilLogged(`${log}.err`, ["herald_database_lost", "herald_database_unreachable"]);
+    const health = await fetch(`${base}/health`).then((response) => response.json());
+    return [
+      ...unlogged.map((event) => `the Rust Herald never logged ${event} while its Postgres connections were cut`),
+      ...(health.success === false && health.database_failure
+        ? []
+        : [
+            `the Rust Herald's /health did not report its unreachable Postgres: ${JSON.stringify(health).slice(0, 200)}`,
+          ]),
+    ];
+  } finally {
+    await admin.unsafe(`ALTER DATABASE ${database} ALLOW_CONNECTIONS true`);
+    await admin.close();
+  }
+}
+
+async function untilLogged(path: string, events: string[]): Promise<string[]> {
+  const started = performance.now();
+  const missing = () => {
+    const text = existsSync(path) ? readFileSync(path, "utf8") : "";
+    return events.filter((event) => !text.includes(`"event":"${event}"`));
+  };
+  while (missing().length > 0 && performance.now() - started < DATABASE_CUT_WAIT_MS) await Bun.sleep(100);
+  return missing();
 }
 
 interface OverlaySet {
@@ -980,6 +1020,7 @@ function reportLive(live: Awaited<ReturnType<typeof livePhase>>, liveStart: numb
       `query: ${live.query.checks} checks against the TypeScript routes it would replace (every queryable model paged to the end vs its snapshot, or vs the TypeScript checkpoint where the snapshot refuses it: ${live.query.checkpointed.join(", ") || "none"}; sites, gift seals) plus refusals and the budget (callers as the box's read RPC rule names them: one caller refused with retry-after, each forwarded client budgeted alone, forged prefixes and other peers' headers ignored), ${live.query.differences.length} mismatches, ${live.query.ms} ms; ` +
       `shutdown checkpoint ${live.shutdown.rows} rows, history ${historyCounts(live.history)}, ${live.shutdown.differences.length} mismatches; ` +
       `shadow round ${shadowSummary(live.shadow.round)}, ${live.shadow.differences.length} mismatches; ` +
+      `rs Postgres cut at head ${liveStart + DATABASE_CUT_STEP}, ${live.databaseCut.length} mismatches; ` +
       `peak ts ${live.peak.ts} MiB rs ${live.peak.rs} MiB`,
   );
   return live;
@@ -1074,6 +1115,7 @@ async function main() {
       ...live.gameStreams.differences,
       ...live.shadow.differences,
       ...live.shutdown.differences,
+      ...live.databaseCut,
       ...rejection.differences,
       ...overlay.gameStreams.differences,
       ...overlay.shutdown.differences,

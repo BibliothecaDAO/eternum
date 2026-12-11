@@ -1,8 +1,9 @@
 use serde_json::{Map, Value, json};
 use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
-use tokio_postgres::{Client, NoTls, Row};
+use tokio_postgres::Row;
 
+use crate::database::{Database, Writer};
 use crate::decode::Decoded;
 use crate::fold::Fold;
 use crate::frontier::{DayClosing, closing_ranks};
@@ -129,31 +130,25 @@ pub struct History {
     pub chain: String,
     world: String,
     story_models: Vec<String>,
-    writer: tokio::sync::Mutex<Client>,
-    reader: Client,
+    writer: Writer,
+    reader: Database,
     activity: parking_lot::Mutex<HashMap<String, (Instant, Value)>>,
     frozen: parking_lot::Mutex<HashSet<u32>>,
 }
 
-async fn connect(database_url: &str) -> Result<Client, String> {
-    let (client, connection) = tokio_postgres::connect(database_url, NoTls).await.map_err(|error| error.to_string())?;
-    tokio::spawn(async move {
-        if let Err(error) = connection.await {
-            eprintln!("{}", json!({ "event": "herald_database_lost", "error": error.to_string() }));
-        }
-    });
-    Ok(client)
-}
-
 fn failed(error: tokio_postgres::Error) -> String {
-    error.to_string()
+    match error.as_db_error() {
+        Some(database) => format!("{error}: {}", database.message()),
+        None => error.to_string(),
+    }
 }
 
 impl History {
     pub async fn connect(database_url: &str, chain: &str, world: &str, story_models: Vec<String>) -> Result<History, String> {
-        let writer = connect(database_url).await?;
-        writer.batch_execute(SCHEMA).await.map_err(failed)?;
-        let frozen = writer
+        let writer = Writer::connect(database_url).await?;
+        let client = writer.lock().await.map_err(failed)?;
+        client.batch_execute(SCHEMA).await.map_err(failed)?;
+        let frozen = client
             .query(
                 "SELECT game_id::text FROM herald_game_review_snapshots WHERE chain = $1 AND world_address = $2 AND finalized",
                 &[&chain, &world],
@@ -163,19 +158,24 @@ impl History {
             .iter()
             .map(|row| row.get::<_, String>(0).parse::<u32>().map_err(|error| error.to_string()))
             .collect::<Result<_, _>>()?;
+        drop(client);
         Ok(History {
             chain: chain.to_string(),
             world: world.to_string(),
             story_models,
-            writer: tokio::sync::Mutex::new(writer),
-            reader: connect(database_url).await?,
+            writer,
+            reader: Database::connect(database_url).await?,
             activity: Default::default(),
             frozen: parking_lot::Mutex::new(frozen),
         })
     }
 
+    pub async fn reachable(&self) -> bool {
+        self.writer.reachable().await
+    }
+
     async fn append(&self, events: &[Value], days: &[Value], through_block: u64) -> Result<(), String> {
-        let mut writer = self.writer.lock().await;
+        let mut writer = self.writer.lock().await.map_err(failed)?;
         let transaction = writer.transaction().await.map_err(failed)?;
         let through = through_block as i64;
         if !events.is_empty() {
@@ -280,6 +280,7 @@ impl History {
         self.writer
             .lock()
             .await
+            .map_err(failed)?
             .execute(
                 "INSERT INTO herald_game_review_snapshots (chain, world_address, game_id, confirmed_block, snapshot, finalized)
                  SELECT $1, $2, $3::text::numeric, (snapshot->>'confirmed_block')::bigint, snapshot, true FROM (SELECT $4::text::jsonb AS snapshot) AS review
