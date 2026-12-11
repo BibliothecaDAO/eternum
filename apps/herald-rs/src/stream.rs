@@ -424,11 +424,13 @@ impl Hub {
             (false, ..) => None,
         };
         let id = self.next_id();
-        let boundary_or_current = boundary.unwrap_or(self.states[&state].seq);
-        self.sessions.insert(
-            id,
-            Session { state, active: false, boundary: boundary_or_current, capture, snapshot: Some(snapshot), after, sender },
-        );
+        let current = self.states[&state].seq;
+        self.sessions.insert(id, Session { state, active: false, boundary: boundary.unwrap_or(current), capture, snapshot: Some(snapshot), after, sender });
+        if boundary.is_none() {
+            self.capture_again(id, view).inspect_err(|_| {
+                self.sessions.remove(&id);
+            })?;
+        }
         self.join(id, state);
         let epoch = self.states[&state].epoch.clone();
         self.send(
@@ -438,13 +440,10 @@ impl Hub {
                 "confirmed_timestamp": hello.confirmed_timestamp,
                 "epoch": epoch,
                 "preconfirmed_block": hello.preconfirmed_block,
-                "seq": boundary_or_current,
+                "seq": self.sessions[&id].boundary,
                 "type": "hello",
             }),
         );
-        if boundary.is_none() {
-            self.close(id, 1013, "snapshot_replay_expired");
-        }
         Ok(id)
     }
 
@@ -457,12 +456,7 @@ impl Hub {
         self.prune();
         let can_resume = self.can_resume(state, epoch, seq);
         if !can_resume && !self.holds_after(state, self.sessions[&session].boundary) {
-            let boundary = self.states[&state].seq;
-            let (snapshot, after) = self.recapture(session, view)?;
-            let current = self.sessions.get_mut(&session).expect("session");
-            current.boundary = boundary;
-            current.snapshot = Some(snapshot);
-            current.after = after;
+            let boundary = self.capture_again(session, view)?;
             if !self.holds_after(state, boundary) {
                 self.close(session, 1013, "snapshot_replay_expired");
                 return Ok(());
@@ -722,6 +716,16 @@ impl Hub {
             return Err(error);
         }
         Ok((id, Capture::State))
+    }
+
+    fn capture_again(&mut self, session: u64, view: &View) -> Result<u64, String> {
+        let boundary = self.states[&self.sessions[&session].state].seq;
+        let (snapshot, after) = self.recapture(session, view)?;
+        let current = self.sessions.get_mut(&session).expect("session");
+        current.boundary = boundary;
+        current.snapshot = Some(snapshot);
+        current.after = after;
+        Ok(boundary)
     }
 
     fn recapture(&mut self, session: u64, view: &View) -> Result<(Rendered, Vec<Body>), String> {
