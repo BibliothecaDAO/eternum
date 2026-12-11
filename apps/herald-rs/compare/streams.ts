@@ -331,11 +331,11 @@ function unlikeSnapshot(state: Map<string, string>, snapshot: Map<string, string
 
 const hex = (value: number) => `0x${value.toString(16)}`;
 
-export function homeRingAnswer(facts: ReturnType<typeof readFacts>, calldata: string[]): string[] {
+export function homeRingAnswer(rules: ReturnType<typeof readFacts>["rules"], calldata: string[]): string[] {
   const [game, region, timestamp] = calldata.map((felt) => Number(BigInt(felt)));
-  const rows = facts.rules.get(String(game));
-  const rules = rows ? readExpeditionRules((model) => rows[model], game!) : null;
-  const site = rules ? expeditionRealmSite(rules, region!, timestamp!) : null;
+  const rows = rules.get(String(game));
+  const expedition = rows ? readExpeditionRules((model) => rows[model], game!) : null;
+  const site = expedition ? expeditionRealmSite(expedition, region!, timestamp!) : null;
   if (!site) throw { code: 40, message: "Contract error: no home ring for this day" };
   const tiles = [site, ...getNeighborHexes(site.col, site.row)];
   return [

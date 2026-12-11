@@ -226,6 +226,10 @@ impl Subscription {
         Ok(self.held_scope(view)?.scope.expedition.is_some())
     }
 
+    pub fn indexed_interest(&self) -> Option<Arc<HashSet<String>>> {
+        self.interest.as_ref().map(|(_, keys)| keys.clone())
+    }
+
     pub fn interest(&mut self, view: &View) -> Result<Arc<HashSet<String>>, String> {
         let held = self.held_scope(view)?;
         if let Some((scope, keys)) = &self.interest {
@@ -233,9 +237,12 @@ impl Subscription {
                 return Ok(keys.clone());
             }
         }
-        let mut keys = (*held.keys).clone();
+        let mut keys: HashSet<String> = held.keys.iter().filter(|key| !key.contains('@')).cloned().collect();
         keys.extend(input_interest(&held.scope)?);
-        let keys = Arc::new(keys);
+        let keys = match &self.interest {
+            Some((_, previous)) if **previous == keys => previous.clone(),
+            _ => Arc::new(keys),
+        };
         self.interest = Some((held, keys.clone()));
         Ok(keys)
     }

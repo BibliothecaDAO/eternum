@@ -11,6 +11,23 @@ import { felt, readPreconfirmed, type PreconfirmedRecording } from "./preconfirm
 import { compareHistoryTables } from "./history";
 import { uncoveredSources } from "./sources";
 import {
+  advanceHeads,
+  clientUrls,
+  copiedBlocks,
+  copiedCheckpoint,
+  gameIds,
+  headLatencies,
+  LOAD_HEADS,
+  openClients,
+  budgetDifferences,
+  quantiles,
+  readRoutes,
+  startLoadNode,
+  SCENARIOS,
+  SOURCE_GAME,
+  type Scenario,
+} from "./load";
+import {
   activeSenders,
   homeRingAnswer,
   misjudgedFlickers,
@@ -122,6 +139,7 @@ async function openDatabases(container: string) {
         "herald_rs_overlay",
         "herald_ts_frontier",
         "herald_rs_frontier",
+        ...loadDatabases(),
       ])
         await admin.unsafe(`CREATE DATABASE ${database}`);
       await admin.close();
@@ -165,9 +183,9 @@ async function savedCheckpoint(url: string): Promise<{ block: number; payload: B
   }
 }
 
-function peakRssMiB(pid: number): number | undefined {
+function peakRssMiB(pid: number, field = "VmHWM"): number | undefined {
   try {
-    const line = readFileSync(`/proc/${pid}/status`, "utf8").match(/VmHWM:\s+(\d+) kB/);
+    const line = readFileSync(`/proc/${pid}/status`, "utf8").match(new RegExp(`${field}:\\s+(\\d+) kB`));
     return line ? Math.round(Number(line[1]) / 1024) : undefined;
   } catch {
     return undefined;
@@ -438,7 +456,7 @@ async function overlayPhase(
     blocks,
     chainId: chain,
     head: start,
-    call: (calldata) => homeRingAnswer(facts, calldata),
+    call: (calldata) => homeRingAnswer(facts.rules, calldata),
   });
   const stopFake = own(() => fake.stop());
   fake.setPreconfirmed(recording.initial);
@@ -472,7 +490,11 @@ async function overlayPhase(
       gameStreams.differences.push(
         `the overlay phase streamed ${gameStreams.preconfirmedDiffs} pre-confirmed diffs and ${gameStreams.statuses} transaction statuses; it proves nothing without both`,
       );
-    const acting = await actingPath(bases.rs);
+    const { acting, snapshots } = await streamHealth(bases.rs);
+    if (snapshots.caught_up === 0)
+      gameStreams.differences.push(
+        "no stream client of the overlay phase was caught up with changes published while its snapshot was built, so that path went untested",
+      );
     const seen = games.actingLatency(replayed.pushed, recording.senderOf);
     if (acting.receipt_to_socket_ms.samples === 0)
       gameStreams.differences.push("the overlay phase never reached an acting player's stream, so it measured nothing");
@@ -486,7 +508,17 @@ async function overlayPhase(
       shutdown.differences.push(
         `overlay shutdown checkpoint blocks ts ${saved.ts!.block} rs ${saved.rs!.block}, expected ${recording.lastHead}`,
       );
-    return { recording, heads: replayed.heads, gameStreams, acting, seen, shutdown, peak, rpc: fake.requests() };
+    return {
+      recording,
+      heads: replayed.heads,
+      gameStreams,
+      acting,
+      snapshots,
+      seen,
+      shutdown,
+      peak,
+      rpc: fake.requests(),
+    };
   } finally {
     games.stop();
     await Promise.all([running.ts.stop("SIGKILL"), running.rs.stop("SIGKILL")]);
@@ -500,13 +532,12 @@ interface ActingPath {
   receipt_to_socket_ms: { samples: number; p50: number | null; p99: number | null };
 }
 
-async function actingPath(base: string): Promise<ActingPath> {
-  const health = (await (await fetch(`${base}/health`)).json()) as { acting: ActingPath };
-  return health.acting;
+async function streamHealth(base: string): Promise<{ acting: ActingPath; snapshots: { caught_up: number } }> {
+  return (await (await fetch(`${base}/health`)).json()) as { acting: ActingPath; snapshots: { caught_up: number } };
 }
 
 function reportOverlay(overlay: Awaited<ReturnType<typeof overlayPhase>>) {
-  const { recording, gameStreams: streams, acting, seen, shutdown, peak } = overlay;
+  const { recording, gameStreams: streams, acting, snapshots, seen, shutdown, peak } = overlay;
   const latency = acting.receipt_to_socket_ms;
   const client = (herald: Herald) =>
     `${herald} p50 ${seen[herald].p50} ms p99 ${seen[herald].p99} ms max ${seen[herald].max} ms over ${seen[herald].samples}`;
@@ -514,7 +545,7 @@ function reportOverlay(overlay: Awaited<ReturnType<typeof overlayPhase>>) {
     `overlay heads ${recording.firstHead}-${recording.lastHead}: ${overlay.heads} heads, ${recording.notifications} pre-confirmed notifications (${recording.failedReads} recorded reads failed); ` +
       `game streams ${streams.subjects} subjects (${streams.resumed} killed and resumed), messages ts ${streams.messages.ts} rs ${streams.messages.rs} (both: ${streams.kinds}; ${streams.preconfirmedDiffs} pre-confirmed diffs and ${streams.statuses} statuses per Herald; clock heads ts ${streams.clockHeads.ts} rs ${streams.clockHeads.rs}, set aside), compared by state at each head and message set, rows that flickered ts ${streams.flickers.ts} rs ${streams.flickers.rs}, ${streams.differences.length} mismatches; ` +
       `acting player, node push to the sender's client (receipts paced at their recorded gaps up to ${NOTIFICATION_GAP_MS} ms): ${client("ts")}, ${client("rs")}; ` +
-      `acting player (rs /health): ${acting.receipts} pre-confirmed receipts, ${acting.sender_unknown} before their transaction named the sender, receipt to socket p50 ${latency.p50} ms p99 ${latency.p99} ms over ${latency.samples} sends; ` +
+      `acting player (rs /health): ${acting.receipts} pre-confirmed receipts, ${acting.sender_unknown} before their transaction named the sender, receipt to socket p50 ${latency.p50} ms p99 ${latency.p99} ms over ${latency.samples} sends; ${snapshots.caught_up} new stream clients caught up after their snapshot; ` +
       `shutdown checkpoint ${shutdown.rows} rows ${shutdown.differences.length} mismatches; peak ts ${peak.ts} MiB rs ${peak.rs} MiB`,
   );
   return overlay;
@@ -774,6 +805,133 @@ function reportFrontier(frontier: Awaited<ReturnType<typeof frontierPhase>>) {
   return frontier;
 }
 
+const loadDatabase = (scenario: number, herald: Herald) => `herald_${herald}_load_${scenario}`;
+
+function loadDatabases(): string[] {
+  return SCENARIOS.flatMap((scenario, index) => scenario.heralds.map((herald) => loadDatabase(index, herald)));
+}
+
+interface LoadInput {
+  chain: string;
+  world: string;
+  checkpoint: Checkpoint;
+  blocks: Map<number, RecordedBlock>;
+  facts: ReturnType<typeof readFacts>;
+  postgres: Awaited<ReturnType<typeof startPostgres>>;
+}
+
+function loadBlocks(input: LoadInput, games: bigint[]): Map<number, RecordedBlock> {
+  const schema = JSON.parse(readFileSync(join(root, "contracts/l3/world-native/schema/schema.json"), "utf8")) as {
+    models: { identity: string; keys: { name: string }[] }[];
+  };
+  const gameModels = new Set(
+    schema.models.filter((model) => model.keys[0]?.name === "game_id").map((model) => BigInt(model.identity)),
+  );
+  const window = [...input.blocks].filter(
+    ([number]) => number >= CHECKPOINT_BLOCK && number <= CHECKPOINT_BLOCK + LOAD_HEADS,
+  );
+  return copiedBlocks(new Map(window), games, gameModels);
+}
+
+async function loadRun(input: LoadInput, scenario: Scenario, index: number, herald: Herald, payload: Buffer) {
+  const games = gameIds(scenario.games);
+  const sourceRules = input.facts.rules.get(SOURCE_GAME.toString())!;
+  const rules = new Map(games.map((game) => [game.toString(), sourceRules]));
+  const fake = await startLoadNode(loadBlocks(input, games), input.chain, CHECKPOINT_BLOCK, rules);
+  const stopFake = own(() => fake.stop());
+  const url = input.postgres.url(loadDatabase(index, herald));
+  await seedCheckpoint(url, input.chain, input.world, payload, CHECKPOINT_BLOCK);
+  const port = String(freePort());
+  const env = { HERALD_RPC_URL: fake.url, HERALD_PUBLIC_RPC_URL: fake.url, NATIVE_WORLD_MANIFEST: manifestPath };
+  const running = startHerald(herald, `load-${index}`, { ...env, [`PORT_${herald}`]: port }, url);
+  const base = `http://127.0.0.1:${port}`;
+  const players = input.facts.players.get(SOURCE_GAME.toString()) ?? [];
+  const sites = (input.facts.sites.get(SOURCE_GAME.toString()) ?? []).map((site) => BigInt(site).toString());
+  try {
+    const started = performance.now();
+    while ((await confirmedBlock(base)) !== CHECKPOINT_BLOCK) {
+      if (performance.now() - started > WAIT_MS) throw new Error(`load ${scenario.name} ${herald}: never ready`);
+      await Bun.sleep(250);
+    }
+    const readyMs = Math.round(performance.now() - started);
+    const clients = openClients(
+      clientUrls(base, games, players, scenario.clients),
+      CHECKPOINT_BLOCK + 1,
+      scenario.connectsPerSecond,
+    );
+    const connectMs = await clients.untilSnapshotted();
+    const routes = readRoutes(base, games, players, sites);
+    const pushed = await advanceHeads(CHECKPOINT_BLOCK + 1, (block) => fake.setHead(block));
+    await clients.untilHeard(CHECKPOINT_BLOCK + LOAD_HEADS);
+    const read = await routes.stop();
+    const heads = headLatencies(await clients.reports(), pushed);
+    const rss = { peakMiB: running.peak(), endMiB: peakRssMiB(running.child.pid, "VmRSS") };
+    await clients.close();
+    return {
+      scenario: scenario.name,
+      budget: scenario.budget,
+      herald,
+      readyMs,
+      connectMs,
+      heads,
+      routes: Object.fromEntries(Object.entries(read.latencies).map(([route, values]) => [route, quantiles(values)])),
+      failures: read.failures,
+      rss,
+    };
+  } finally {
+    await running.stop("SIGKILL");
+    await stopFake();
+  }
+}
+
+async function loadPhase(input: LoadInput) {
+  const runs = [];
+  for (const [index, scenario] of SCENARIOS.entries()) {
+    const payload = await copiedCheckpoint(input.checkpoint, gameIds(scenario.games));
+    for (const herald of scenario.heralds)
+      runs.push(reportLoad(await loadRun(input, scenario, index, herald, payload)));
+  }
+  return runs;
+}
+
+type LoadResult = Awaited<ReturnType<typeof loadRun>>;
+
+function loadDifferences(run: LoadResult): string[] {
+  const label = `load ${run.scenario} ${run.herald}`;
+  const measured = {
+    headP50Ms: run.heads.all.p50,
+    headP999Ms: run.heads.all.p999,
+    snapshotP99Ms: run.heads.snapshot.p99,
+    routeP99Ms: Math.max(...Object.values(run.routes).map((route) => route.p99)),
+    peakMiB: run.rss.peakMiB ?? Infinity,
+  };
+  return [
+    ...(run.heads.missing > 0 ? [`${label}: ${run.heads.missing} heads never reached a client`] : []),
+    ...(run.heads.closed > 0 ? [`${label}: ${run.heads.closed} clients closed`] : []),
+    ...run.failures.slice(0, 5).map((failure) => `${label}: ${failure}`),
+    ...(run.herald === "rs" ? budgetDifferences(run.budget, measured).map((over) => `${label}: ${over}`) : []),
+  ];
+}
+
+function reportLoad(run: LoadResult): LoadResult {
+  const { heads, routes, rss } = run;
+  const spread = (q: ReturnType<typeof quantiles>) => `p50 ${q.p50} p99 ${q.p99} p99.9 ${q.p999} max ${q.max} ms`;
+  console.log(
+    `load ${run.scenario} ${run.herald}: ready ${run.readyMs} ms, ${heads.clients} clients snapshotted in ${run.connectMs} ms (${spread(heads.snapshot)}); ` +
+      `head to client over ${heads.all.count}: ${spread(heads.all)} (scope changed for ${heads.changed}: ${spread(heads.changedClients)}), ` +
+      `${heads.missing} missed, longest first publish ${heads.longestFirstPublishMs} ms; ` +
+      `snapshot route ${spread(routes.snapshot!)}; site route ${spread(routes.site!)}; ` +
+      `rss peak ${rss.peakMiB} MiB end ${rss.endMiB} MiB; harness lag ${heads.harnessLagMs} ms; ` +
+      `snapshot KiB p50 ${heads.snapshotKiB.p50} max ${heads.snapshotKiB.max}, streamed after snapshots ${heads.streamedMiB} MiB; slowest heads ` +
+      heads.slowest.map((head) => `#${head.head} first ${head.first} p50 ${head.p50} max ${head.max}`).join(", "),
+  );
+  writeFileSync(
+    join(out, `load-${run.scenario.replaceAll(/\W+/g, "-")}-${run.herald}.json`),
+    JSON.stringify(run) + "\n",
+  );
+  return run;
+}
+
 const liveBlocks = (blocks: Map<number, RecordedBlock>, start: number) =>
   [...blocks.values()].filter((block) => block.header.block_number > start);
 
@@ -844,7 +1002,7 @@ async function main() {
   let liveFacts: ReturnType<typeof readFacts> | undefined;
   const call = (calldata: string[]) => {
     if (!liveFacts) throw { code: 40, message: "Contract error: no home ring before the live phase" };
-    return homeRingAnswer(liveFacts, calldata);
+    return homeRingAnswer(liveFacts.rules, calldata);
   };
   const fake = startFakeMadara({ blocks, chainId: chain, head: CHECKPOINT_BLOCK + 1, call });
   own(() => fake.stop());
@@ -876,6 +1034,8 @@ async function main() {
     );
     const rejection = reportRejection(await rejectionPhase(last, blocks, world, urls, env, fake));
     const overlay = reportOverlay(await overlayPhase(sets.overlay, chain, world, postgres));
+    const checkpoint = JSON.parse(gunzipSync(readFileSync(join(data, "fold.json.gz"))).toString("utf8"));
+    const load = await loadPhase({ chain, world, checkpoint, blocks, facts: readFacts(root, checkpoint), postgres });
     const report = {
       checkpointBlock: CHECKPOINT_BLOCK,
       replayedBlocks: liveStart - CHECKPOINT_BLOCK,
@@ -884,6 +1044,7 @@ async function main() {
       live,
       rejection,
       overlay,
+      load,
       rpc: fake.requests(),
     };
     writeFileSync(join(out, "fold.json"), JSON.stringify(report, null, 2) + "\n");
@@ -898,6 +1059,7 @@ async function main() {
       ...rejection.differences,
       ...overlay.gameStreams.differences,
       ...overlay.shutdown.differences,
+      ...load.flatMap(loadDifferences),
     ];
     for (const example of examples.slice(0, 40)) console.log(example);
     if (examples.length > 0) process.exitCode = 1;

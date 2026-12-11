@@ -13,6 +13,8 @@ use crate::stream::{Outgoing, SOCKET_FRAMES};
 use crate::tables::TABLES;
 use crate::world::is_finalized;
 
+const READ_BUFFER: usize = 4 * 1024;
+
 pub struct StreamRequest {
     pub game: u32,
     pub actor: Option<String>,
@@ -22,7 +24,7 @@ pub struct StreamRequest {
 pub async fn upgrade(shared: Arc<Shared>, stream: StreamRequest, request: Request) -> Response {
     let (mut parts, _) = request.into_parts();
     match WebSocketUpgrade::from_request_parts(&mut parts, &()).await {
-        Ok(upgrade) => upgrade.on_upgrade(move |socket| serve(shared, stream, socket)),
+        Ok(upgrade) => upgrade.read_buffer_size(READ_BUFFER).on_upgrade(move |socket| serve(shared, stream, socket)),
         Err(rejection) => rejection.into_response(),
     }
 }
@@ -37,7 +39,7 @@ fn refuse(stream: &StreamRequest, step: &str, error: &str) {
 async fn serve(shared: Arc<Shared>, stream: StreamRequest, socket: WebSocket) {
     let (sender, mut outgoing) = mpsc::channel(SOCKET_FRAMES);
     let (mut sink, mut incoming) = socket.split();
-    let session = match shared.attach(stream.game, stream.actor.clone(), stream.visit.clone(), sender) {
+    let session = match shared.attach(stream.game, stream.actor.clone(), stream.visit.clone(), sender).await {
         Ok(session) => session,
         Err(error) => {
             refuse(&stream, "open", &error);

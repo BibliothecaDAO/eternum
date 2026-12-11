@@ -189,13 +189,86 @@ enum Capture {
     Own(Box<Subscription>),
 }
 
+type Rendered = Vec<(Arc<str>, String)>;
+
+const PARALLEL_FROM: usize = 64;
+
+struct Projected {
+    id: u64,
+    projections: Result<Vec<Body>, String>,
+    interest: Result<Interest, String>,
+}
+
+struct Interest {
+    keys: Arc<HashSet<String>>,
+    lost: Vec<String>,
+    gained: Vec<String>,
+}
+
+impl Interest {
+    fn between(previous: Option<Arc<HashSet<String>>>, keys: Arc<HashSet<String>>) -> Interest {
+        let previous = previous.unwrap_or_default();
+        if Arc::ptr_eq(&previous, &keys) {
+            return Interest { keys, lost: Vec::new(), gained: Vec::new() };
+        }
+        let lost = previous.difference(&keys).cloned().collect();
+        let gained = keys.difference(&previous).cloned().collect();
+        Interest { keys, lost, gained }
+    }
+}
+
+impl Projected {
+    fn of(id: u64, subscription: &mut Subscription, body: &Body, view: &View) -> Projected {
+        let previous = subscription.indexed_interest();
+        let projections = subscription.project(body, view);
+        let interest = match &projections {
+            Ok(_) => subscription.interest(view).map(|keys| Interest::between(previous, keys)),
+            Err(error) => Err(error.clone()),
+        };
+        Projected { id, projections, interest }
+    }
+}
+
+pub struct Captured {
+    actor: Option<String>,
+    visit: Option<String>,
+    subscription: Subscription,
+    snapshot: Rendered,
+    after: Vec<Body>,
+}
+
+impl Captured {
+    pub fn new(game: u32, actor: Option<String>, visit: Option<String>, view: &View) -> Result<Captured, String> {
+        let mut subscription = Subscription::new(game, actor.clone(), visit.clone());
+        let snapshot = render(subscription.snapshot(view)?);
+        let after = subscription.overlay(view.overlay_diffs(game), view)?.into_iter().map(Body::Diff).collect();
+        Ok(Captured { actor, visit, subscription, snapshot, after })
+    }
+
+    fn catch_up(&mut self, missed: &Body, view: &View) -> Result<(), String> {
+        self.after.extend(self.subscription.project(missed, view)?);
+        Ok(())
+    }
+}
+
+fn render(snapshot: Snapshot) -> Rendered {
+    snapshot
+        .into_iter()
+        .map(|(model, rows)| {
+            let mut out = String::new();
+            write_rows(&mut out, &rows, false);
+            (model, out)
+        })
+        .collect()
+}
+
 struct Session {
     state: u64,
     active: bool,
     boundary: u64,
     capture: Capture,
-    snapshot: Option<Snapshot>,
-    overlay: Vec<Diff>,
+    snapshot: Option<Rendered>,
+    after: Vec<Body>,
     sender: mpsc::Sender<Outgoing>,
 }
 
@@ -216,6 +289,29 @@ struct State {
 struct GameStreams {
     states: BTreeMap<String, u64>,
     by_key: HashMap<String, HashSet<u64>>,
+    published: u64,
+    capturing: BTreeMap<u64, u64>,
+    missed: VecDeque<(u64, Body)>,
+}
+
+impl GameStreams {
+    fn is_unused(&self) -> bool {
+        self.states.is_empty() && self.capturing.is_empty()
+    }
+
+    fn keep(&mut self, body: Body) {
+        self.published += 1;
+        if !self.capturing.is_empty() && !matches!(body, Body::Tx(_)) {
+            self.missed.push_back((self.published, body));
+        }
+    }
+
+    fn forget_seen(&mut self) {
+        let oldest = self.capturing.values().min().copied().unwrap_or(self.published);
+        while self.missed.front().is_some_and(|(seq, _)| *seq <= oldest) {
+            self.missed.pop_front();
+        }
+    }
 }
 
 struct Retained {
@@ -234,6 +330,7 @@ pub struct Hub {
     replay: VecDeque<Retained>,
     replay_bytes: usize,
     acting: ActingPath,
+    caught_up: u64,
 }
 
 fn decimal(account: &str) -> String {
@@ -261,6 +358,7 @@ impl Default for Hub {
             replay: VecDeque::new(),
             replay_bytes: 0,
             acting: ActingPath::default(),
+            caught_up: 0,
         }
     }
 }
@@ -278,22 +376,37 @@ impl Hub {
         self.games.keys().copied().collect()
     }
 
-    pub fn attach(
-        &mut self,
-        game: u32,
-        actor: Option<String>,
-        visit: Option<String>,
-        sender: mpsc::Sender<Outgoing>,
-        hello: Hello,
-        view: &View,
-    ) -> Result<u64, String> {
-        let mut subscription = Subscription::new(game, actor.clone(), visit.clone());
-        let snapshot = subscription.snapshot(view)?;
-        let overlay = subscription.overlay(view.overlay_diffs(game), view)?;
+    pub fn begin_capture(&mut self, game: u32) -> u64 {
+        let ticket = self.next_id();
+        let streams = self.games.entry(game).or_default();
+        streams.capturing.insert(ticket, streams.published);
+        ticket
+    }
+
+    pub fn end_capture(&mut self, game: u32, ticket: u64) {
+        let Some(streams) = self.games.get_mut(&game) else { return };
+        if streams.capturing.remove(&ticket).is_some() {
+            streams.forget_seen();
+        }
+        if streams.is_unused() {
+            self.games.remove(&game);
+        }
+    }
+
+    pub fn attach(&mut self, ticket: u64, game: u32, mut captured: Captured, sender: mpsc::Sender<Outgoing>, hello: Hello, view: &View) -> Result<u64, String> {
+        let streams = self.games.get(&game).expect("capturing game");
+        let from = streams.capturing[&ticket];
+        let missed: Vec<&Body> = streams.missed.iter().filter(|(seq, _)| *seq > from).map(|(_, body)| body).collect();
+        for body in &missed {
+            captured.catch_up(body, view)?;
+        }
+        self.caught_up += u64::from(!missed.is_empty());
+        self.end_capture(game, ticket);
+        let Captured { actor, visit, subscription, snapshot, after } = captured;
         let (state, capture) = self.state_for(game, actor, visit, subscription, view)?;
         let id = self.next_id();
         let boundary = self.states[&state].seq;
-        self.sessions.insert(id, Session { state, active: false, boundary, capture, snapshot: Some(snapshot), overlay, sender });
+        self.sessions.insert(id, Session { state, active: false, boundary, capture, snapshot: Some(snapshot), after, sender });
         self.join(id, state);
         let epoch = self.states[&state].epoch.clone();
         self.send(
@@ -320,11 +433,11 @@ impl Hub {
         let can_resume = self.can_resume(state, epoch, seq);
         if !can_resume && !self.holds_after(state, self.sessions[&session].boundary) {
             let boundary = self.states[&state].seq;
-            let (snapshot, overlay) = self.recapture(session, view)?;
+            let (snapshot, after) = self.recapture(session, view)?;
             let current = self.sessions.get_mut(&session).expect("session");
             current.boundary = boundary;
             current.snapshot = Some(snapshot);
-            current.overlay = overlay;
+            current.after = after;
             if !self.holds_after(state, boundary) {
                 self.close(session, 1013, "snapshot_replay_expired");
                 return Ok(());
@@ -337,7 +450,7 @@ impl Hub {
         let current = self.sessions.get_mut(&session).expect("session");
         current.active = true;
         current.snapshot = None;
-        current.overlay = Vec::new();
+        current.after = Vec::new();
         current.capture = Capture::State;
         let entries: Vec<Arc<str>> = self.states[&state].ring.range(resume_from + 1..).map(|(_, (text, _))| text.clone()).collect();
         for text in entries {
@@ -398,6 +511,10 @@ impl Hub {
         self.acting.health()
     }
 
+    pub fn snapshot_health(&self) -> Value {
+        json!({ "caught_up": self.caught_up })
+    }
+
     pub fn publish_diff(&mut self, game: u32, diff: Diff, previous: &[SetRow], spacing: Option<i64>, view: &View, acting: Option<&Acting>) -> Result<(), String> {
         let Some(streams) = self.games.get(&game) else { return Ok(()) };
         let mut named: Option<Vec<u64>> = Some(Vec::new());
@@ -410,7 +527,8 @@ impl Hub {
                 Some(keys) => {
                     let named = named.as_mut().expect("named states");
                     for key in keys {
-                        named.extend(streams.by_key.get(&key).into_iter().flatten().copied());
+                        let routed = key.split_once('@').map_or(key.as_str(), |(routed, _)| routed);
+                        named.extend(streams.by_key.get(routed).into_iter().flatten().copied());
                     }
                 }
             }
@@ -454,37 +572,75 @@ impl Hub {
             None => self.current_states(game),
         };
         let (states, acting_states) = self.acting_first(states, acting);
+        let (first, rest) = states.split_at(acting_states);
         let mut reached_actor = false;
-        for (position, id) in states.into_iter().enumerate() {
+        for &id in first {
             let Some(state) = self.states.get_mut(&id) else { continue };
-            let projections = match state.subscription.project(&body, view) {
-                Ok(projections) => projections,
-                Err(error) => {
-                    self.end(id, &error);
-                    continue;
-                }
-            };
-            for projected in projections {
-                let state = self.states.get_mut(&id).expect("state");
-                state.seq += 1;
-                let seq = state.seq;
-                let text: Arc<str> = Arc::from(wire(&projected, &state.epoch, seq));
-                let subscribers: Vec<u64> = state.subscribers.iter().copied().collect();
-                self.retain(id, seq, text.clone());
-                for session in subscribers {
-                    if self.sessions.get(&session).is_some_and(|session| session.active) {
-                        self.transmit(session, text.clone());
-                        if position < acting_states && !reached_actor {
-                            reached_actor = true;
-                            self.acting.record(acting.expect("acting states imply an actor").received.elapsed());
-                        }
-                    }
-                }
-            }
-            if let Err(error) = self.index(id, view) {
-                self.end(id, &error);
+            let projected = Projected::of(id, &mut state.subscription, &body, view);
+            if self.deliver(projected) && !reached_actor {
+                reached_actor = true;
+                self.acting.record(acting.expect("acting states imply an actor").received.elapsed());
             }
         }
+        for projected in self.project_many(rest, &body, view) {
+            self.deliver(projected);
+        }
+        if let Some(streams) = self.games.get_mut(&game) {
+            streams.keep(body);
+        }
+    }
+
+    fn project_many(&mut self, ids: &[u64], body: &Body, view: &View) -> Vec<Projected> {
+        let order: HashMap<u64, usize> = ids.iter().enumerate().map(|(position, id)| (*id, position)).collect();
+        let mut work: Vec<(usize, u64, &mut Subscription)> = self
+            .states
+            .iter_mut()
+            .filter_map(|(id, state)| order.get(id).map(|position| (*position, *id, &mut state.subscription)))
+            .collect();
+        work.sort_unstable_by_key(|(position, ..)| *position);
+        let project = |part: &mut [(usize, u64, &mut Subscription)]| -> Vec<Projected> {
+            part.iter_mut().map(|(_, id, subscription)| Projected::of(*id, subscription, body, view)).collect()
+        };
+        if work.len() < PARALLEL_FROM {
+            return project(&mut work);
+        }
+        let workers = std::thread::available_parallelism().map_or(1, |workers| workers.get());
+        let chunk = work.len().div_ceil(workers);
+        std::thread::scope(|scope| {
+            let parts: Vec<_> = work.chunks_mut(chunk).map(|part| scope.spawn(move || project(part))).collect();
+            parts.into_iter().flat_map(|part| part.join().expect("projection worker")).collect()
+        })
+    }
+
+    fn deliver(&mut self, projected: Projected) -> bool {
+        let Projected { id, projections, interest } = projected;
+        let projections = match projections {
+            Ok(projections) => projections,
+            Err(error) => {
+                self.end(id, &error);
+                return false;
+            }
+        };
+        let mut reached = false;
+        for projected in projections {
+            let state = self.states.get_mut(&id).expect("state");
+            state.seq += 1;
+            let seq = state.seq;
+            let text: Arc<str> = Arc::from(wire(&projected, &state.epoch, seq));
+            let subscribers: Vec<u64> = state.subscribers.iter().copied().collect();
+            self.retain(id, seq, text.clone());
+            for session in subscribers {
+                if self.sessions.get(&session).is_some_and(|session| session.active) {
+                    self.transmit(session, text.clone());
+                    reached = true;
+                }
+            }
+        }
+        match interest {
+            Ok(interest) => self.index_interest(id, interest),
+            Err(error) => self.end(id, &error),
+        }
+        reached
     }
 
     fn next_id(&mut self) -> u64 {
@@ -530,16 +686,16 @@ impl Hub {
         Ok((id, Capture::State))
     }
 
-    fn recapture(&mut self, session: u64, view: &View) -> Result<(Snapshot, Vec<Diff>), String> {
+    fn recapture(&mut self, session: u64, view: &View) -> Result<(Rendered, Vec<Body>), String> {
         let state = self.sessions[&session].state;
         let game = self.states[&state].game;
         let subscription = match &mut self.sessions.get_mut(&session).expect("session").capture {
             Capture::Own(subscription) => subscription,
             Capture::State => &mut self.states.get_mut(&state).expect("state").subscription,
         };
-        let snapshot = subscription.snapshot(view)?;
-        let overlay = subscription.overlay(view.overlay_diffs(game), view)?;
-        Ok((snapshot, overlay))
+        let snapshot = render(subscription.snapshot(view)?);
+        let after = subscription.overlay(view.overlay_diffs(game), view)?.into_iter().map(Body::Diff).collect();
+        Ok((snapshot, after))
     }
 
     fn join(&mut self, session: u64, state: u64) {
@@ -606,7 +762,7 @@ impl Hub {
                     }
                 }
             }
-            if streams.states.is_empty() {
+            if streams.is_unused() {
                 self.games.remove(&state.game);
             }
         }
@@ -615,12 +771,17 @@ impl Hub {
     fn index(&mut self, id: u64, view: &View) -> Result<(), String> {
         let state = self.states.get_mut(&id).expect("state");
         let keys = state.subscription.interest(view)?;
-        if state.indexed.as_ref().is_some_and(|indexed| Arc::ptr_eq(indexed, &keys)) {
-            return Ok(());
-        }
-        let previous = state.indexed.replace(keys.clone());
+        let interest = Interest::between(state.indexed.clone(), keys);
+        self.index_interest(id, interest);
+        Ok(())
+    }
+
+    fn index_interest(&mut self, id: u64, interest: Interest) {
+        let Interest { keys, lost, gained } = interest;
+        let state = self.states.get_mut(&id).expect("state");
+        state.indexed = Some(keys);
         let streams = self.games.get_mut(&state.game).expect("game streams");
-        for key in previous.iter().flat_map(|keys| keys.iter()) {
+        for key in &lost {
             if let Some(states) = streams.by_key.get_mut(key) {
                 states.remove(&id);
                 if states.is_empty() {
@@ -628,10 +789,9 @@ impl Hub {
                 }
             }
         }
-        for key in keys.iter() {
-            streams.by_key.entry(key.clone()).or_default().insert(id);
+        for key in gained {
+            streams.by_key.entry(key).or_default().insert(id);
         }
-        Ok(())
     }
 
     fn can_resume(&self, state: u64, epoch: &str, seq: u64) -> bool {
@@ -649,16 +809,14 @@ impl Hub {
         let current = &self.sessions[&session];
         let epoch = self.states[&current.state].epoch.clone();
         let boundary = current.boundary;
-        let snapshot = current.snapshot.clone().unwrap_or_default();
+        let snapshot = self.sessions.get_mut(&session).expect("session").snapshot.take().unwrap_or_default();
         for (model, rows) in &snapshot {
-            let mut out = format!("{{\"type\":\"snapshot\",\"epoch\":{},\"model\":{},\"rows\":", quoted(&epoch), quoted(model));
-            write_rows(&mut out, rows, false);
-            out.push_str(&format!(",\"seq\":{boundary}}}"));
+            let out = format!("{{\"type\":\"snapshot\",\"epoch\":{},\"model\":{},\"rows\":{rows},\"seq\":{boundary}}}", quoted(&epoch), quoted(model));
             self.transmit(session, Arc::from(out));
         }
         self.transmit(session, Arc::from(format!("{{\"type\":\"snapshot_end\",\"epoch\":{},\"seq\":{boundary}}}", quoted(&epoch))));
-        for diff in self.sessions[&session].overlay.clone() {
-            self.transmit(session, Arc::from(wire(&Body::Diff(diff), &epoch, boundary)));
+        for body in std::mem::take(&mut self.sessions.get_mut(&session).expect("session").after) {
+            self.transmit(session, Arc::from(wire(&body, &epoch, boundary)));
         }
     }
 

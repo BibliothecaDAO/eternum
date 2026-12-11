@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::net::IpAddr;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use tokio::sync::{Mutex, mpsc, oneshot, watch};
+use tokio::sync::{Mutex, Semaphore, mpsc, oneshot, watch};
 use tokio::task::JoinHandle;
 use tokio_tungstenite::tungstenite::Message;
 
@@ -21,7 +21,7 @@ use crate::outcome::{Outcome, read_outcomes};
 use crate::overlay::{Confirmed, Ledger, Publication, Routes};
 use crate::home_ring::{HomeRing, RingDay, RingRequests, ring_call, ring_rows};
 use crate::ingest::{Ingestion, ReplayError, Window};
-use crate::stream::{Acting, DelRow, Diff, Hello, Hub, Outgoing, SetRow};
+use crate::stream::{Acting, Captured, DelRow, Diff, Hello, Hub, Outgoing, SetRow};
 use crate::subscription::View;
 use crate::roster::{RosterMember, build_aspect_roster};
 use crate::rpc::Rpc;
@@ -30,6 +30,7 @@ use crate::schema::Registry;
 use crate::world::{Halt, World};
 
 const CHECKPOINT_EVERY_BLOCKS: u64 = 100;
+const SNAPSHOT_WORKERS: usize = 4;
 const RECONNECT: Duration = Duration::from_millis(200);
 const CHAIN_CLOCK: Duration = Duration::from_millis(500);
 
@@ -45,6 +46,7 @@ pub struct Shared {
     pub history: History,
     pub queries: Queries,
     ring: HomeRing,
+    snapshot_workers: Semaphore,
 }
 
 type Roster = Arc<Option<Vec<RosterMember>>>;
@@ -89,7 +91,7 @@ impl Shared {
     pub fn new(registry: Registry, definitions: ReleaseDefinitions, history: History, manifest: String, schemas: HashMap<String, String>, world: World, trusted_proxy: Option<IpAddr>) -> (Shared, RingRequests) {
         let chain = history.chain.clone();
         let (ring, requests) = HomeRing::new();
-        let shared = Shared { registry, definitions, head: ArcSwap::from_pointee(Head::new(world)), chain, manifest, schemas, heads: watch::channel(0).0, hub: Default::default(), history, queries: Queries::new(trusted_proxy), ring };
+        let shared = Shared { registry, definitions, head: ArcSwap::from_pointee(Head::new(world)), chain, manifest, schemas, heads: watch::channel(0).0, hub: Default::default(), history, queries: Queries::new(trusted_proxy), ring, snapshot_workers: Semaphore::new(SNAPSHOT_WORKERS) };
         (shared, requests)
     }
 
@@ -108,8 +110,8 @@ impl Shared {
             Ok(rows) => rows,
             Err(error) => return self.ring.fail(day, timestamp, &error),
         };
-        self.ring.accept(day, rows.clone());
         let mut hub = self.hub.lock();
+        self.ring.accept(day, rows.clone());
         let head = self.head();
         let diff = Diff { block: Some(head.world.confirmed_block), preconfirmed: false, transaction_hash: None, set: rows, del: Vec::new() };
         let published = head
@@ -130,11 +132,28 @@ impl Shared {
         self.head.store(Arc::new(Head::new(world.clone())));
     }
 
-    pub fn attach(&self, game: u32, actor: Option<String>, visit: Option<String>, sender: mpsc::Sender<Outgoing>) -> Result<u64, String> {
+    pub async fn attach(self: &Arc<Self>, game: u32, actor: Option<String>, visit: Option<String>, sender: mpsc::Sender<Outgoing>) -> Result<u64, String> {
+        let (capturing, captured) = self.capture(game, actor, visit).await?;
         let mut hub = self.hub.lock();
         let head = self.head();
         let hello = Hello { confirmed_block: head.world.confirmed_block, confirmed_timestamp: head.world.confirmed_timestamp, preconfirmed_block: head.world.overlay.block };
-        hub.attach(game, actor, visit, sender, hello, &self.view(&head))
+        hub.attach(capturing.ticket, game, captured, sender, hello, &self.view(&head))
+    }
+
+    async fn capture(self: &Arc<Self>, game: u32, actor: Option<String>, visit: Option<String>) -> Result<(Capturing, Captured), String> {
+        let _worker = self.snapshot_workers.acquire().await.map_err(|error| error.to_string())?;
+        let shared = self.clone();
+        tokio::task::spawn_blocking(move || {
+            let (ticket, head) = {
+                let mut hub = shared.hub.lock();
+                (hub.begin_capture(game), shared.head())
+            };
+            let capturing = Capturing { shared: shared.clone(), game, ticket };
+            let captured = Captured::new(game, actor, visit, &shared.view(&head))?;
+            Ok((capturing, captured))
+        })
+        .await
+        .map_err(|error| error.to_string())?
     }
 
     pub fn resume(&self, session: u64, epoch: &str, seq: u64) -> Result<(), String> {
@@ -208,6 +227,18 @@ impl Shared {
             hub.publish_head(game, block, timestamp, preconfirmed, &view);
         }
         self.ring.retry(&hub.streamed_games());
+    }
+}
+
+struct Capturing {
+    shared: Arc<Shared>,
+    game: u32,
+    ticket: u64,
+}
+
+impl Drop for Capturing {
+    fn drop(&mut self) {
+        self.shared.hub.lock().end_capture(self.game, self.ticket);
     }
 }
 
