@@ -15,7 +15,7 @@ use crate::frontier::{DayClosing, opening_timestamp};
 use crate::history::History;
 use crate::review_freeze;
 use crate::query::Queries;
-use crate::directory::{DirectoryCache, DirectoryInput};
+use crate::directory::{DirectoryCache, DirectoryInput, RowCache};
 use crate::felt::Felt;
 use crate::fold::{Change, Fold};
 use crate::outcome::{Outcome, read_outcomes};
@@ -61,12 +61,13 @@ pub struct Head {
     pub world: World,
     pub preconfirmed: World,
     pub directory: Arc<DirectoryCache>,
+    directory_rows: Arc<RowCache>,
     rosters: Arc<Rosters>,
 }
 
 impl Head {
     fn new(world: World) -> Head {
-        Head { preconfirmed: world.preconfirmed(), world, directory: Default::default(), rosters: Default::default() }
+        Head { preconfirmed: world.preconfirmed(), world, directory: Default::default(), directory_rows: Default::default(), rosters: Default::default() }
     }
 
     fn after(&self, world: World) -> Head {
@@ -75,6 +76,7 @@ impl Head {
         Head {
             preconfirmed: world.preconfirmed(),
             directory: if same_directory { self.directory.clone() } else { Default::default() },
+            directory_rows: if same_rows { self.directory_rows.clone() } else { Default::default() },
             rosters: if same_rows { self.rosters.clone() } else { Default::default() },
             world,
         }
@@ -92,7 +94,7 @@ impl Head {
     pub fn directory_input<'h>(&'h self, shared: &'h Shared) -> DirectoryInput<'h> {
         let world = &self.world;
         DirectoryInput {
-            rows: &self.directory.rows,
+            rows: &self.directory_rows,
             fold: &world.fold,
             registry: &shared.registry,
             chain: &shared.chain,

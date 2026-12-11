@@ -15,7 +15,7 @@ use crate::scope::{ExpeditionRules, SCOPE, entity_home_namespace};
 use crate::tables::{QuestRows, TABLES, constant};
 use crate::values::{Fact, amount, felt, field, number};
 
-type GameRows = HashMap<(String, u32), Arc<Vec<Fact>>>;
+type GameRows = HashMap<(String, u32), Arc<OnceLock<Arc<Vec<Fact>>>>>;
 
 #[derive(Default)]
 pub struct RowCache {
@@ -28,13 +28,8 @@ impl RowCache {
             let index = input.registry.model(model).unwrap_or_else(|| panic!("{model} is absent from the schema"));
             Arc::new(input.fold.game_rows(index, game).map(|row| row.value()).collect())
         };
-        let key = (model.to_string(), game);
-        if let Some(rows) = self.rows.lock().get(&key) {
-            return rows.clone();
-        }
-        let rows: Arc<Vec<Fact>> = decoded();
-        self.rows.lock().insert(key, rows.clone());
-        rows
+        let rows = self.rows.lock().entry((model.to_string(), game)).or_default().clone();
+        rows.get_or_init(decoded).clone()
     }
 }
 
@@ -546,7 +541,6 @@ pub fn directory_clock(input: &DirectoryInput) -> Result<String, String> {
 
 #[derive(Default)]
 pub struct DirectoryCache {
-    pub rows: RowCache,
     directory: OnceLock<Result<Arc<Value>, String>>,
     revision: OnceLock<Result<String, String>>,
 }
