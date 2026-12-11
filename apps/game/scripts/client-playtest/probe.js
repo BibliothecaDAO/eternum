@@ -656,9 +656,10 @@
 
   // Synthetic input for camera moves: MapControls reads key codes on the body and wheel events on its surface.
   const watchFor = (ms) => new Promise((resolve) => raw.setTimeout(resolve, ms));
+  let pansRunning = 0;
   const holdKey = async (code, ms, repeatMs = 33) => {
-    const until = performance.now() + ms;
-    while (performance.now() < until) {
+    const repeats = Math.max(1, Math.ceil(ms / repeatMs));
+    for (let repeat = 0; repeat < repeats; repeat += 1) {
       document.body.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, code, key: code.replace("Key", "") }));
       await watchFor(repeatMs);
     }
@@ -717,7 +718,15 @@
       return JSON.stringify(state.glLinkWaits.filter(([, ms]) => ms >= atLeastMs));
     },
     async pan(keys, msPerKey) {
-      for (const code of keys) await holdKey(code, msPerKey);
+      pansRunning += 1;
+      try {
+        for (const code of keys) await holdKey(code, msPerKey);
+      } finally {
+        pansRunning -= 1;
+      }
+    },
+    panning() {
+      return pansRunning > 0;
     },
     /** Positive deltaY zooms out, as a mouse wheel turned toward the player does. */
     async wheel(deltaY, notches) {

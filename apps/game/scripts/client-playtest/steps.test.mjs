@@ -123,6 +123,35 @@ describe("the zoom step", () => {
   });
 });
 
+describe("the pan step", () => {
+  const play = SPECTATOR_STEPS.find((step) => step.name === "pan").play;
+
+  it("ends only once the page has let go of its keys, however long a busy page held them", async () => {
+    const sent = [];
+    let readsWhilePanning = 3;
+    const browser = {
+      run: (command) => sent.push(command.join(" ")),
+      read: (expression) => (expression === "window.__playtest.panning()" ? readsWhilePanning-- > 0 : null),
+    };
+
+    await play({ browser, extraScreenshot: () => "before.png" });
+
+    expect(readsWhilePanning).toBe(-1);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatch(/^eval void window\.__playtest\.pan\(/);
+  });
+
+  it("fails loudly when the page never lets go of its keys", async () => {
+    vi.useFakeTimers();
+    const browser = { run: () => "", read: () => true };
+    const played = play({ browser, extraScreenshot: () => "before.png" });
+    const refused = expect(played).rejects.toThrow(/still holding/);
+    await vi.runAllTimersAsync();
+    await refused;
+    vi.useRealTimers();
+  });
+});
+
 describe("the Blitz spectator's zoom", () => {
   const verify = STEP_SETS["blitz-spectator"].steps.find((step) => step.name === "zoom").verify;
   const blitzMap = { scene: "map", rendered: "map", drawnMsAgo: 16, place: null, dialogs: [], pressed: [] };
