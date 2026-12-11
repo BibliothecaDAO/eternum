@@ -1,0 +1,458 @@
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+
+use serde_json::Value;
+
+use crate::days::day_of;
+use crate::fold::Row;
+use crate::home_ring::{HomeRing, RING_MODEL};
+use crate::live::Head;
+use crate::schema::Registry;
+use crate::world::World;
+use crate::scope::{self, Rule, Scope, lookup, row_in_scope, scope_input_keys};
+use crate::stream::{Body, DelRow, Diff, SetRow};
+use crate::tables::TABLES;
+
+
+pub struct View<'a> {
+    pub head: &'a Head,
+    pub registry: &'a Registry,
+    pub ring: &'a HomeRing,
+}
+
+pub type Snapshot = Vec<(Arc<str>, Vec<SetRow>)>;
+
+impl View<'_> {
+    fn timestamp(&self) -> i64 {
+        self.head.world.clock
+    }
+
+    fn world(&self, preconfirmed: bool) -> &World {
+        if preconfirmed { &self.head.preconfirmed } else { &self.head.world }
+    }
+
+    fn scope(&self, game: u32, actor: Option<&str>, visit: Option<&str>) -> Result<Scope, String> {
+        self.head.preconfirmed.stream_scope(self.registry, game, actor, visit)
+    }
+
+    fn scope_valid_until(&self, game: u32, timestamp: i64) -> Result<i64, String> {
+        let Some(rules) = self.head.preconfirmed.fold.expedition_rules(game)? else {
+            return Ok(i64::MAX);
+        };
+        let start = rules.calendar.start_main_at;
+        let rollover = match day_of(&rules.calendar, timestamp)? {
+            Some(day) => day.end,
+            None if timestamp < start => start,
+            None => i64::MAX,
+        };
+        Ok(if timestamp < start { start.min(rollover) } else { rollover })
+    }
+
+    fn set_row(&self, model: usize, row: &Arc<Row>) -> SetRow {
+        SetRow::new(self.head.world.fold.model_name(model), row.clone())
+    }
+
+    fn snapshot(&self, game: u32, scope: &Scope, only: Option<&[usize]>, preconfirmed: bool) -> Result<Snapshot, String> {
+        Ok(self
+            .world(preconfirmed)
+            .scope_snapshot(self.registry, game, scope, only)?
+            .into_iter()
+            .map(|(model, rows)| (self.head.world.fold.model_name(model), rows.iter().map(|row| self.set_row(model, row)).collect()))
+            .collect())
+    }
+
+    fn scope_key_rows(&self, game: u32, keys: &HashSet<String>, models: &[usize]) -> Result<Vec<SetRow>, String> {
+        Ok(self
+            .head
+            .preconfirmed
+            .scope_key_rows(self.registry, game, keys, models)?
+            .into_iter()
+            .map(|(model, row)| self.set_row(model, row))
+            .collect())
+    }
+
+    pub fn overlay_diffs(&self, game: u32) -> Vec<Diff> {
+        let mut diffs = Vec::new();
+        for transaction in &self.head.world.overlay.transactions {
+            let mut set = Vec::new();
+            let mut del = Vec::new();
+            for change in transaction.changes.iter().filter(|change| change.game.is_none_or(|owner| owner == game)) {
+                match &change.row {
+                    Some(row) => set.push(SetRow::new(change.model.clone(), row.clone())),
+                    None => del.push(DelRow { model: change.model.clone(), key: change.entity.clone() }),
+                }
+            }
+            if !set.is_empty() || !del.is_empty() {
+                diffs.push(Diff { block: transaction.block, preconfirmed: true, transaction_hash: Some(transaction.hash.clone()), set, del });
+            }
+        }
+        diffs
+    }
+
+    fn is_persistent(&self, model: &str) -> bool {
+        self.registry.model(model).is_some()
+    }
+}
+
+fn is_shared(model: &str) -> bool {
+    matches!(scope::rule(model), Rule::Shared)
+}
+
+pub fn input_interest(scope: &Scope) -> Result<HashSet<String>, String> {
+    let Some(expedition) = &scope.expedition else {
+        return Ok(HashSet::new());
+    };
+    let text = |value: &str| Value::String(value.to_string());
+    let mut keys: HashSet<String> = HashSet::from([lookup::DEEP_SITES.to_string()]);
+    keys.extend(lookup::every_aspects_homes());
+    for account in [&scope.actor, &scope.visit].into_iter().flatten() {
+        keys.insert(lookup::entry_of(&text(account))?);
+    }
+    for owner in &expedition.owners {
+        keys.insert(lookup::structures_of(&text(owner))?);
+    }
+    for realm in &expedition.realms {
+        keys.insert(lookup::armies_of(&text(realm))?);
+    }
+    for region in &expedition.regions {
+        keys.insert(lookup::occupancy_in(region));
+        keys.insert(lookup::sites_in(region));
+    }
+    for entity in &expedition.entities {
+        let entity = text(entity);
+        keys.insert(lookup::structure(&entity)?);
+        keys.insert(lookup::army(&entity)?);
+        keys.insert(lookup::occupancy_of(&entity)?);
+        keys.insert(lookup::garrisons_at(&entity)?);
+        keys.insert(lookup::army_day(&entity)?);
+    }
+    Ok(keys)
+}
+
+fn moves_scope(inputs: &HashSet<String>, row: &SetRow, spacing: Option<i64>) -> Result<bool, String> {
+    if TABLES.scope_rule_models.iter().any(|model| **model == *row.model) {
+        return Ok(true);
+    }
+    Ok(!inputs.is_empty() && scope_input_keys(&row.model, &row.fact, spacing)?.iter().any(|key| inputs.contains(key)))
+}
+
+fn changes_by_keys(from: &Scope, to: &Scope) -> bool {
+    match (&from.expedition, &to.expedition) {
+        (Some(from_expedition), Some(to_expedition)) => from_expedition.spacing == to_expedition.spacing && from.actor == to.actor,
+        _ => false,
+    }
+}
+
+struct HeldScope {
+    scope: Arc<Scope>,
+    keys: Arc<HashSet<String>>,
+}
+
+struct Known {
+    held: Arc<HeldScope>,
+    inputs: HashSet<String>,
+    valid_until: i64,
+}
+
+#[derive(Default)]
+struct Ordered {
+    order: Vec<DelRow>,
+    rows: HashMap<DelRow, SetRow>,
+}
+
+impl Ordered {
+    fn insert(&mut self, row: SetRow) {
+        let identity = row.identity();
+        if self.rows.insert(identity.clone(), row).is_none() {
+            self.order.push(identity);
+        }
+    }
+
+    fn into_rows(mut self) -> Vec<SetRow> {
+        self.order.iter().filter_map(|identity| self.rows.remove(identity)).collect()
+    }
+}
+
+#[derive(Default)]
+struct OrderedDel {
+    order: Vec<DelRow>,
+    seen: HashSet<DelRow>,
+}
+
+impl OrderedDel {
+    fn insert(&mut self, row: DelRow) {
+        if self.seen.insert(row.clone()) {
+            self.order.push(row);
+        }
+    }
+}
+
+pub struct Subscription {
+    game: u32,
+    actor: Option<String>,
+    visit: Option<String>,
+    visible: HashSet<DelRow>,
+    published: Option<Arc<HeldScope>>,
+    known: Option<Known>,
+    interest: Option<(Arc<HeldScope>, Arc<HashSet<String>>)>,
+}
+
+impl Subscription {
+    pub fn new(game: u32, actor: Option<String>, visit: Option<String>) -> Subscription {
+        Subscription { game, actor, visit, visible: HashSet::new(), published: None, known: None, interest: None }
+    }
+
+    pub fn snapshot(&mut self, view: &View) -> Result<Snapshot, String> {
+        let held = self.held_scope(view)?;
+        let snapshot = self.scope_snapshot(&held, None, false, view)?;
+        self.visible = snapshot.iter().flat_map(|(_, rows)| rows.iter().map(SetRow::identity)).collect();
+        self.published = Some(held);
+        Ok(snapshot)
+    }
+
+    pub fn overlay(&mut self, diffs: Vec<Diff>, view: &View) -> Result<Vec<Diff>, String> {
+        let mut projected = Vec::new();
+        for diff in diffs {
+            for body in self.project(&Body::Diff(Diff { preconfirmed: true, ..diff }), view)? {
+                if let Body::Diff(diff) = body {
+                    projected.push(diff);
+                }
+            }
+        }
+        Ok(projected)
+    }
+
+    pub fn expedition(&mut self, view: &View) -> Result<bool, String> {
+        Ok(self.held_scope(view)?.scope.expedition.is_some())
+    }
+
+    pub fn indexed_interest(&self) -> Option<Arc<HashSet<String>>> {
+        self.interest.as_ref().map(|(_, keys)| keys.clone())
+    }
+
+    pub fn interest(&mut self, view: &View) -> Result<Arc<HashSet<String>>, String> {
+        let held = self.held_scope(view)?;
+        if let Some((scope, keys)) = &self.interest {
+            if Arc::ptr_eq(scope, &held) {
+                return Ok(keys.clone());
+            }
+        }
+        let mut keys: HashSet<String> = held.keys.iter().filter(|key| !key.contains('@')).cloned().collect();
+        keys.extend(input_interest(&held.scope)?);
+        let keys = match &self.interest {
+            Some((_, previous)) if **previous == keys => previous.clone(),
+            _ => Arc::new(keys),
+        };
+        self.interest = Some((held, keys.clone()));
+        Ok(keys)
+    }
+
+    pub fn project(&mut self, body: &Body, view: &View) -> Result<Vec<Body>, String> {
+        self.forget_moved_scope(body)?;
+        if matches!(body, Body::Tx(_)) {
+            return Ok(vec![body.clone()]);
+        }
+        let held = self.held_scope(view)?;
+        if !self.published.as_ref().is_some_and(|published| Arc::ptr_eq(published, &held) || published.scope == held.scope) {
+            return self.replace_scope(body, held, view);
+        }
+        let Body::Diff(diff) = body else {
+            return Ok(vec![body.clone()]);
+        };
+        let mut set = Vec::new();
+        let mut del: Vec<DelRow> = diff.del.iter().filter(|row| self.visible.contains(*row)).cloned().collect();
+        for row in &diff.set {
+            if row_in_scope(&row.model, &row.fact, &held.scope, &held.keys)? {
+                if !self.repeats_shown_ring_row(row, view) {
+                    set.push(row.clone());
+                }
+            } else if self.visible.contains(&row.identity()) {
+                del.push(row.identity());
+            }
+        }
+        self.track(&set, &del, view);
+        if set.is_empty() && del.is_empty() {
+            return Ok(Vec::new());
+        }
+        Ok(vec![Body::Diff(Diff { set, del, ..diff.clone() })])
+    }
+
+    fn held_scope(&mut self, view: &View) -> Result<Arc<HeldScope>, String> {
+        let timestamp = view.timestamp();
+        if let Some(known) = &self.known {
+            if timestamp < known.valid_until {
+                return Ok(known.held.clone());
+            }
+        }
+        let scope = view.scope(self.game, self.actor.as_deref(), self.visit.as_deref())?;
+        let valid_until = view.scope_valid_until(self.game, timestamp)?;
+        match &mut self.known {
+            Some(known) if *known.held.scope == scope => known.valid_until = valid_until,
+            _ => {
+                let inputs = input_interest(&scope)?;
+                let keys = Arc::new(scope.keys()?);
+                self.known = Some(Known { held: Arc::new(HeldScope { scope: Arc::new(scope), keys }), inputs, valid_until });
+            }
+        }
+        Ok(self.known.as_ref().expect("known scope").held.clone())
+    }
+
+    fn forget_moved_scope(&mut self, body: &Body) -> Result<(), String> {
+        let (Body::Diff(diff), Some(known)) = (body, &self.known) else {
+            return Ok(());
+        };
+        let spacing = known.held.scope.expedition.as_ref().map(|expedition| expedition.spacing);
+        let mut moved = false;
+        for row in &diff.set {
+            if moves_scope(&known.inputs, row, spacing)? {
+                moved = true;
+                break;
+            }
+        }
+        moved = moved
+            || diff.del.iter().any(|row| TABLES.scope_input_models.iter().any(|model| **model == *row.model) && self.visible.contains(row));
+        if moved {
+            self.known.as_mut().expect("known scope").valid_until = i64::MIN;
+        }
+        Ok(())
+    }
+
+    fn scoped_models(&self, view: &View) -> Vec<usize> {
+        view.registry
+            .models
+            .iter()
+            .enumerate()
+            .filter(|(_, model)| scope::is_client_model(&model.name) && !is_shared(&model.name))
+            .map(|(index, _)| index)
+            .collect()
+    }
+
+    fn replace_scope(&mut self, body: &Body, held: Arc<HeldScope>, view: &View) -> Result<Vec<Body>, String> {
+        let from = self.published.clone();
+        let (set, del) = match &from {
+            Some(from) if changes_by_keys(&from.scope, &held.scope) => self.scope_change(from, &held, body, view)?,
+            _ => self.whole_scope(&held, body, view)?,
+        };
+        self.published = Some(held);
+        self.track(&set, &del, view);
+        let (block, preconfirmed, transaction_hash) = match body {
+            Body::Diff(diff) => (diff.block, diff.preconfirmed, diff.transaction_hash.clone()),
+            Body::Head { block, preconfirmed, .. } => (Some(*block), *preconfirmed, None),
+            Body::Tx(_) => unreachable!("a transaction never replaces a scope"),
+        };
+        let diff = Body::Diff(Diff { block, preconfirmed, transaction_hash, set, del });
+        Ok(match body {
+            Body::Head { .. } => vec![diff, body.clone()],
+            _ => vec![diff],
+        })
+    }
+
+    fn scope_change(&self, from: &HeldScope, to: &HeldScope, body: &Body, view: &View) -> Result<(Vec<SetRow>, Vec<DelRow>), String> {
+        let models = self.scoped_models(view);
+        let gained: HashSet<String> = to.keys.difference(&from.keys).cloned().collect();
+        let lost: HashSet<String> = from.keys.difference(&to.keys).cloned().collect();
+        let mut set = Ordered::default();
+        let mut del = OrderedDel::default();
+        let mut gained_rows = view.scope_key_rows(self.game, &gained, &models)?;
+        gained_rows.extend(self.unwritten_ring(to, view)?);
+        for row in gained_rows {
+            if !self.visible.contains(&row.identity()) {
+                set.insert(row);
+            }
+        }
+        let mut lost_rows = view.scope_key_rows(self.game, &lost, &models)?;
+        lost_rows.extend(self.unwritten_ring(from, view)?);
+        for row in lost_rows {
+            if self.visible.contains(&row.identity()) && !row_in_scope(&row.model, &row.fact, &to.scope, &to.keys)? {
+                del.insert(row.identity());
+            }
+        }
+        if let Body::Diff(diff) = body {
+            for row in &diff.set {
+                if row_in_scope(&row.model, &row.fact, &to.scope, &to.keys)? {
+                    set.insert(row.clone());
+                } else if self.visible.contains(&row.identity()) {
+                    del.insert(row.identity());
+                }
+            }
+            for row in &diff.del {
+                if self.visible.contains(row) {
+                    del.insert(row.clone());
+                }
+            }
+        }
+        Ok((set.into_rows(), del.order))
+    }
+
+    fn whole_scope(&self, held: &HeldScope, body: &Body, view: &View) -> Result<(Vec<SetRow>, Vec<DelRow>), String> {
+        let models = self.scoped_models(view);
+        let snapshot = self.scope_snapshot(held, Some(&models), true, view)?;
+        let mut set: Vec<SetRow> = snapshot.into_iter().flat_map(|(_, rows)| rows).collect();
+        let next: HashSet<DelRow> = set.iter().map(SetRow::identity).collect();
+        let mut del: Vec<DelRow> = self.visible.iter().filter(|row| !is_shared(&row.model) && !next.contains(*row)).cloned().collect();
+        if let Body::Diff(diff) = body {
+            for row in &diff.set {
+                if is_shared(&row.model) || (!view.is_persistent(&row.model) && row_in_scope(&row.model, &row.fact, &held.scope, &held.keys)?) {
+                    set.push(row.clone());
+                }
+            }
+            for row in &diff.del {
+                if is_shared(&row.model) && self.visible.contains(row) {
+                    del.push(row.clone());
+                }
+            }
+        }
+        Ok((set, del))
+    }
+
+    fn scope_snapshot(&self, held: &HeldScope, only: Option<&[usize]>, preconfirmed: bool, view: &View) -> Result<Snapshot, String> {
+        let mut snapshot = view.snapshot(self.game, &held.scope, only, preconfirmed)?;
+        let mut ring = Vec::new();
+        for row in view.ring.rows(self.game, &held.scope, view.timestamp())? {
+            if row_in_scope(&row.model, &row.fact, &held.scope, &held.keys)? {
+                ring.push(row);
+            }
+        }
+        let tiles = snapshot.iter().position(|(model, _)| &**model == RING_MODEL);
+        let written: HashSet<Arc<str>> = tiles.map_or_else(HashSet::new, |index| snapshot[index].1.iter().map(|row| row.row.key.clone()).collect());
+        let unwritten: Vec<SetRow> = ring.into_iter().filter(|row| !written.contains(&row.row.key)).collect();
+        if unwritten.is_empty() {
+            return Ok(snapshot);
+        }
+        match tiles {
+            Some(index) => snapshot[index].1.extend(unwritten),
+            None => snapshot.push((Arc::from(RING_MODEL), unwritten)),
+        }
+        Ok(snapshot)
+    }
+
+    fn unwritten_ring(&self, held: &HeldScope, view: &View) -> Result<Vec<SetRow>, String> {
+        let model = view.registry.model(RING_MODEL).ok_or("TileOpt is absent from the schema")?;
+        let mut rows = Vec::new();
+        for row in view.ring.rows(self.game, &held.scope, view.timestamp())? {
+            if row_in_scope(&row.model, &row.fact, &held.scope, &held.keys)?
+                && view.head.preconfirmed.fold.current(model, self.game, &row.row.key).is_none()
+            {
+                rows.push(row);
+            }
+        }
+        Ok(rows)
+    }
+
+    fn repeats_shown_ring_row(&self, row: &SetRow, view: &View) -> bool {
+        view.ring
+            .row(&row.row.key)
+            .is_some_and(|ring| self.visible.contains(&row.identity()) && ring.row.json == row.row.json)
+    }
+
+    fn track(&mut self, set: &[SetRow], del: &[DelRow], view: &View) {
+        for row in set {
+            if view.is_persistent(&row.model) {
+                self.visible.insert(row.identity());
+            }
+        }
+        for row in del {
+            self.visible.remove(row);
+        }
+    }
+}

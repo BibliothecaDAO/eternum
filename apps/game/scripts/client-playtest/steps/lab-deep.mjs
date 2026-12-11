@@ -35,7 +35,6 @@ import {
   READ_GATES,
   SHEET_WAIT_MS,
   SITE_MODEL_BELOW_PLATE,
-  VIEW_SWITCH_WORD,
   ZOOM_IN_NOTCHES,
   armyDeployed,
   armySelected,
@@ -45,6 +44,7 @@ import {
   buttonNamed,
   cameraAtRest,
   chooseLayer,
+  chooseLayerUnlessShown,
   clickToResultStep,
   closePickedArmy,
   deployFromTheDock,
@@ -52,6 +52,7 @@ import {
   drawn,
   elementAt,
   exactly,
+  enterOnMap,
   inScene,
   oathPickSteps,
   onADesktop,
@@ -59,6 +60,7 @@ import {
   openPlace,
   openTheArmyPanel,
   panInto,
+  panWithKeys,
   parkThePointer,
   pickArmy,
   pickTheSpireArmy,
@@ -83,12 +85,7 @@ const KNIGHT_OATH_TIER_ONE_PRICE = release.definition.structures.research.find(
 if (!KNIGHT_OATH_TIER_ONE_PRICE) throw new Error("Release definition missing Knight Oath tier-1 price");
 
 export const mapSignsSteps = (place) => [
-  {
-    name: "enter-on-map",
-    play: place === "Map" ? undefined : diveToOwnArmy(place),
-    watchMs: 3_000,
-    verify: inScene("map", place),
-  },
+  enterOnMap(place, place === "Map" ? null : diveToOwnArmy(place)),
   { name: "zoom-in", play: zoomAllTheWayIn, watchMs: 2_000, verify: zoomedAllTheWayIn(inScene("map", place)) },
   { name: "map-zoom", play: zoomAllTheWayOut, watchMs: 2_000, verify: zoomedAllTheWayOut(inScene("map", place)) },
 ];
@@ -129,12 +126,7 @@ const HIDE_DEV_OVERLAYS = `(() => {
 })()`;
 
 export const baneLiftSteps = (place) => [
-  {
-    name: "enter-on-map",
-    play: place === "Map" ? undefined : diveToOwnArmy(place),
-    watchMs: 3_000,
-    verify: inScene("map", place),
-  },
+  enterOnMap(place, place === "Map" ? null : diveToOwnArmy(place)),
   { name: "bane-lifts", play: filmTheBaneLift, watchMs: 0, verify: baneLifted },
 ];
 
@@ -225,7 +217,7 @@ async function takeAndGuard({ browser, extraScreenshot }) {
 }
 
 export const DEEP_TAKE_STEPS = [
-  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map", "Deep") },
+  enterOnMap("Deep"),
   { name: "select-army", play: selectTheReadiestArmy, watchMs: 1_500, verify: armySelected },
   {
     name: "take-card",
@@ -541,7 +533,7 @@ const RANK_REQUESTS = `JSON.stringify(performance.getEntriesByType("resource").m
 export function raceBoardSteps(result) {
   const scenario = result === null ? "race" : result === "won" ? "race-finished" : "race-expired";
   return [
-    { name: "enter-on-map", watchMs: 3_000, verify: inScene("map", "Deep") },
+    enterOnMap("Deep"),
     ...(result === null
       ? [
           {
@@ -751,6 +743,11 @@ async function attackFromTheDeepCard({ browser, extraScreenshot }) {
     Boolean,
     MERGE_WAIT_MS,
   );
+  await readUntil(
+    () => browser.read(DEEP_HELD_SITE_STATE),
+    (state) => state.sheet !== HELD_SITE.name,
+    SHEET_WAIT_MS,
+  );
   if (onADesktop()) browser.rightClick(before.site);
   else browser.tap(before.site);
   await readUntil(
@@ -775,7 +772,7 @@ export const deepLossVectors = readFileSync(
 export const EVERY_DEEP_SITE = [...DEEP_SITE_NAMES.filter((each) => each !== HELD_SITE), HELD_SITE];
 
 export const deepSitesSteps = (lossPerTick = deepLossVectors[1] / RESOURCE_PRECISION, sites = EVERY_DEEP_SITE) => [
-  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map", "Deep") },
+  enterOnMap("Deep"),
   {
     name: "ally-is-marked",
     watchMs: 0,
@@ -894,13 +891,7 @@ export const deepSitesSteps = (lossPerTick = deepLossVectors[1] / RESOURCE_PRECI
 ];
 
 export const deepBoardSteps = (label, assertBoard, frame) => [
-  {
-    name: "enter-on-map",
-    play: ({ browser }) =>
-      browser.read(VIEW_SWITCH_WORD) === DEEP_LAYER ? null : chooseLayer(DEEP_LAYER)({ browser }),
-    watchMs: 3_000,
-    verify: inScene("map", DEEP_LAYER),
-  },
+  enterOnMap(DEEP_LAYER, chooseLayerUnlessShown(DEEP_LAYER)),
   {
     name: label,
     play: async ({ browser, extraScreenshot }) => {
@@ -943,7 +934,7 @@ async function panToHex(browser, target, tolerance = HEX_CLOSE) {
   const camera = () => browser.read(`window.__eternumMapSelection?.camera ?? null`);
   const burst = async (key, ticks) => {
     const from = camera();
-    browser.eval(`window.__playtest.pan(["${key}"], ${ticks}).then(() => true)`);
+    await panWithKeys(browser, [key], ticks);
     const to = await cameraAtRest(browser);
     return [to.col - from.col, to.row - from.row];
   };
@@ -952,22 +943,32 @@ async function panToHex(browser, target, tolerance = HEX_CLOSE) {
   const determinant = right[0] * up[1] - right[1] * up[0];
   if (determinant === 0)
     throw new Error(`The camera's keys move it along one line only: ${JSON.stringify([right, up])}`);
+  const axes = [
+    { key: "KeyD", opposite: "KeyA", share: 1, heading: 0 },
+    { key: "KeyW", opposite: "KeyS", share: 1, heading: 0 },
+  ];
   for (let attempt = 0; attempt < PAN_BURSTS; attempt += 1) {
     const at = camera();
     const miss = [target.col - at.col, target.row - at.row];
     const distance = Math.hypot(...miss);
     if (distance <= tolerance) return;
     const maxHold = distance <= HEX_CLOSE ? PAN_TAP_MS : PAN_MS;
-    const rights = (miss[0] * up[1] - miss[1] * up[0]) / determinant;
-    const ups = (right[0] * miss[1] - right[1] * miss[0]) / determinant;
-    for (const [key, opposite, amount] of [
-      ["KeyD", "KeyA", rights],
-      ["KeyW", "KeyS", ups],
-    ]) {
-      const ticks = Math.min(Math.round(Math.abs(amount) * PAN_MS), maxHold);
-      if (ticks > 0) await burst(amount > 0 ? key : opposite, ticks);
+    const amounts = [
+      (miss[0] * up[1] - miss[1] * up[0]) / determinant,
+      (right[0] * miss[1] - right[1] * miss[0]) / determinant,
+    ];
+    for (const [index, axis] of axes.entries()) {
+      const heading = Math.sign(amounts[index]);
+      if (heading !== 0 && axis.heading !== 0 && heading !== axis.heading) axis.share /= 2;
+      if (heading !== 0) axis.heading = heading;
+      const ticks = Math.round(Math.min(Math.abs(amounts[index]) * PAN_MS, maxHold) * axis.share);
+      if (ticks > 0) await burst(heading > 0 ? axis.key : axis.opposite, ticks);
     }
   }
+  const at = camera();
+  throw new Error(
+    `The camera did not come within ${tolerance} of hex ${target.col},${target.row} in ${PAN_BURSTS} bursts: it stands at ${at.col},${at.row}`,
+  );
 }
 
 const BOARD_FIGURES = { lanes: formatExact, towers: formatShort };

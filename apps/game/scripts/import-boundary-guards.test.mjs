@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 
-import { IMPORT_BOUNDARY_RULE, importBoundaryGuardConfigs } from "./import-boundary-guards.mjs";
+import { IMPORT_BOUNDARY_RULE, importBoundaryGuardConfigs, LAZY_PROPERTY_RULE } from "./import-boundary-guards.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const guard = new ESLint({
@@ -33,6 +33,31 @@ describe("a player's build carries no bench script", () => {
 
   it("refuses a config carrying the bench's cold links", async () => {
     expect(await rulesHit(COLD_LINKS, "apps/game/src/config/zz-guard-fixture.ts")).toEqual([IMPORT_BOUNDARY_RULE]);
+  });
+});
+
+describe("a component loads with its chunk through the one loader that survives a reload for a lost chunk", () => {
+  const REACT_LAZY = 'import { lazy } from "react";\nexport const Page = lazy(() => import("./page"));\n';
+
+  it("refuses React's own lazy in the client and in a config", async () => {
+    expect(await rulesHit(REACT_LAZY, "apps/game/src/shell/zz-guard-fixture.tsx")).toEqual([IMPORT_BOUNDARY_RULE]);
+    expect(await rulesHit(REACT_LAZY, "apps/game/src/config/zz-guard-fixture.ts")).toEqual([IMPORT_BOUNDARY_RULE]);
+  });
+
+  it("refuses React's lazy reached through the default import", async () => {
+    const source = 'import React from "react";\nexport const Page = React.lazy(() => import("./page"));\n';
+    expect(await rulesHit(source, "apps/game/src/shell/zz-guard-fixture.tsx")).toEqual([LAZY_PROPERTY_RULE]);
+  });
+
+  it("lets the loader itself use it, and the client use the loader", async () => {
+    expect(await rulesHit(REACT_LAZY, "apps/game/src/utils/lazy-component.ts")).toEqual([]);
+    const loader =
+      'import { lazyComponent } from "@/utils/lazy-component";\nexport const Page = lazyComponent(() => import("./page"), "Page");\n';
+    expect(await rulesHit(loader, "apps/game/src/shell/zz-guard-fixture.tsx")).toEqual([]);
+  });
+
+  it("still keeps the bench's scripts out of the loader", async () => {
+    expect(await rulesHit(COLD_LINKS, "apps/game/src/utils/lazy-component.ts")).toEqual([IMPORT_BOUNDARY_RULE]);
   });
 });
 

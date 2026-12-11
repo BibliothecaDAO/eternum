@@ -29,6 +29,7 @@ import {
 import { useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { words } from "@/ui/design-system/kit/words";
+import { alertGroups } from "@/shell/profile/alert-settings";
 
 /** Herald's history, answered as prod's answers it: a player's read keeps the events naming them, newest first. */
 const herald = vi.hoisted(() => ({
@@ -110,7 +111,11 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
   },
 }));
 vi.mock("@/hooks/use-notification-preferences", () => ({
-  useNotificationPreferences: () => ({ status: "ready", saved: { level: "off", revision: 1 }, save: vi.fn() }),
+  useNotificationPreferences: () => ({
+    status: "ready",
+    saved: { choices: {}, revision: 1, owner: "0x7" },
+    save: vi.fn(),
+  }),
 }));
 vi.mock("@/shell/profile/this-device", () => ({ useThisDevice: () => ({ state: "off", toggle: vi.fn() }) }));
 vi.mock("@/pwa/install-state", () => ({ useInstall: () => ({ install: vi.fn() }) }));
@@ -458,9 +463,7 @@ describe("the alerts popup, which waits for the day's end", () => {
     await act(async () => draw());
     await settle();
     expect(host.querySelector(SUMMARY)).toBeNull();
-    expect(popup()?.textContent).toContain(
-      "A push for each day's opening, Deep sites you can take, rested armies, fights, results and messages.",
-    );
+    expect(popup()?.textContent).toContain(words.alertsPopup.brings(alertGroups({}).map((group) => group.label)));
     expect([...answers.seen]).toEqual([NEWEST_NOTE_LINE, "alerts-popup"]);
   });
 

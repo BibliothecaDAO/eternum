@@ -4,10 +4,11 @@ set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 chrome="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
+launch_args=$(node -p 'require(process.argv[1]).every.join(" ")' "$here/../../../../apps/game/scripts/lib/browser-launch-args.json")
 
 render() {
   local frame="$1" width="$2" height="$3"
-  "$chrome" --headless --disable-gpu --hide-scrollbars --allow-file-access-from-files \
+  "$chrome" $launch_args --headless --disable-gpu --hide-scrollbars --allow-file-access-from-files \
     --force-device-scale-factor=1 --virtual-time-budget=5000 \
     --window-size="$width,$height" \
     --screenshot="$here/$frame-${width}x${height}.png" \

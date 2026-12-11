@@ -1,0 +1,376 @@
+{
+  "syncScopes": {
+    "GameOverrides": "internal",
+    "GameplayRejected": "actor",
+    "BatchProgress": "actor",
+    "ChestRules": "shared",
+    "DeepRules": "shared",
+    "LordsBudget": "shared",
+    "FrontierPrize": "shared",
+    "DepositSource": "shared",
+    "MineKindConfig": "shared",
+    "MinePool": "shared",
+    "RealmGrants": "shared",
+    "SettlementRules": "shared",
+    "SettlementProgress": "shared",
+    "SettlementPool": "shared",
+    "VillageRules": "shared",
+    "VillagePool": "shared",
+    "ProductionRecipe": "shared",
+    "BoardRules": "shared",
+    "ResearchPrice": "shared",
+    "BuildingRule": "shared",
+    "ResourceRule": "shared",
+    "UpgradeLimits": "shared",
+    "UpgradeRecipe": "shared",
+    "DepthRules": "shared",
+    "GameRegistry": "shared",
+    "GameRelease": "shared",
+    "SliceRules": "shared",
+    "RealmTraits": {
+      "realmTraits": [
+        "realm_id"
+      ]
+    },
+    "SettledRealm": {
+      "entities": [
+        "home"
+      ]
+    },
+    "EntryEntitlement": {
+      "owners": [
+        "owner"
+      ]
+    },
+    "PlayerEntry": {
+      "owners": [
+        "owner"
+      ]
+    },
+    "AspectRules": "shared",
+    "QuestRules": "shared",
+    "BaneRules": "shared",
+    "RaceRules": "shared",
+    "RaceMember": "shared",
+    "AspectHyperstructure": "shared",
+    "TriumphDay": "shared",
+    "RaceResult": "shared",
+    "WorldBane": "shared",
+    "FirstTeamBane": "shared",
+    "BaneProgress": "shared",
+    "TeamBane": "shared",
+    "AltarBar": "shared",
+    "BaneGrant": {
+      "owners": [
+        "account"
+      ]
+    },
+    "QuestProgress": {
+      "entities": [
+        "home"
+      ]
+    },
+    "HomeAspect": "shared",
+    "AspectMembers": "shared",
+    "VillagePass": {
+      "owners": [
+        "owner"
+      ]
+    },
+    "StoryEvent": {
+      "owners": [
+        "owner"
+      ]
+    },
+    "Guild": {
+      "owners": [
+        "guild_id"
+      ]
+    },
+    "GuildMember": {
+      "owners": [
+        "actor"
+      ]
+    },
+    "GuildWhitelist": {
+      "owners": [
+        "player"
+      ]
+    },
+    "LordsWithdrawal": {
+      "owners": [
+        "account"
+      ]
+    },
+    "LaborGrant": {
+      "owners": [
+        "account"
+      ]
+    },
+    "FragmentCredit": {
+      "owners": [
+        "account"
+      ]
+    },
+    "PackCredit": {
+      "owners": [
+        "account"
+      ]
+    },
+    "Fragments": {
+      "owners": [
+        "account"
+      ]
+    },
+    "Seal": "shared",
+    "AccountItem": {
+      "owners": [
+        "account"
+      ]
+    },
+    "PackClaimed": {
+      "owners": [
+        "account"
+      ]
+    },
+    "QuestBoost": {
+      "owners": [
+        "account"
+      ]
+    },
+    "GiftSealPurchase": {
+      "owners": [
+        "buyer"
+      ]
+    },
+    "SpendLords": {
+      "owners": [
+        "account"
+      ]
+    },
+    "PrincipalWithdrawal": {
+      "owners": [
+        "account"
+      ]
+    },
+    "DepositReceipt": {
+      "owners": [
+        "account"
+      ]
+    },
+    "TileOpt": {
+      "regions": [
+        {
+          "alt": "alt",
+          "x": "col",
+          "y": "row"
+        }
+      ]
+    },
+    "TileOccupancy": {
+      "regions": [
+        {
+          "alt": "alt",
+          "x": "col",
+          "y": "row"
+        }
+      ],
+      "entities": [
+        "entity_id"
+      ]
+    },
+    "Building": {
+      "realms": [
+        "structure_id"
+      ]
+    },
+    "RealmKnowledge": {
+      "realms": [
+        "structure_id"
+      ]
+    },
+    "ExpeditionSite": {
+      "regions": [
+        {
+          "alt": "alt",
+          "x": "col",
+          "y": "row"
+        }
+      ],
+      "entities": [
+        "entity_id"
+      ]
+    },
+    "ArmyCombat": {
+      "entities": [
+        "explorer_id"
+      ]
+    },
+    "ArmyProgress": {
+      "entities": [
+        "explorer_id"
+      ]
+    },
+    "ArmyRelics": {
+      "entities": [
+        "explorer_id"
+      ]
+    },
+    "ArmyRelicEffect": {
+      "entities": [
+        "explorer_id"
+      ]
+    },
+    "RuinRelic": {
+      "entities": [
+        "entity_id"
+      ]
+    },
+    "RuinCache": {
+      "entities": [
+        "entity_id"
+      ]
+    },
+    "ExpeditionDiscovery": {
+      "realms": [
+        "structure_id"
+      ],
+      "epoch": "epoch"
+    },
+    "ExpeditionSpire": {
+      "realms": [
+        "structure_id"
+      ],
+      "epoch": "epoch"
+    },
+    "ArmyDiscovery": {
+      "entities": [
+        "explorer_id"
+      ]
+    },
+    "ArmyDay": {
+      "entities": [
+        "explorer_id"
+      ]
+    },
+    "AspectActivity": "shared",
+    "DeepTick": "shared",
+    "DeepSite": "shared",
+    "DeepDay": "shared",
+    "GarrisonSlot": "shared",
+    "DeepArmy": "shared",
+    "ArmySlot": {
+      "entities": [
+        "structure_id"
+      ],
+      "epoch": "epoch"
+    },
+    "ExplorerTroops": {
+      "entities": [
+        "explorer_id"
+      ]
+    },
+    "Guard": {
+      "entities": [
+        "structure_id"
+      ]
+    },
+    "BattleEvent": {
+      "entities": [
+        "attacker_id",
+        "defender_id"
+      ]
+    },
+    "ResourceProduction": {
+      "entities": [
+        "entity_id"
+      ]
+    },
+    "Structure": {
+      "entities": [
+        "entity_id"
+      ],
+      "homes": [
+        "entity_id"
+      ]
+    },
+    "ResourceBalance": {
+      "entities": [
+        "entity_id"
+      ]
+    },
+    "ResourceWeight": {
+      "entities": [
+        "entity_id"
+      ]
+    },
+    "ResourceArrival": {
+      "entities": [
+        "entity_id"
+      ]
+    },
+    "StructureBuildings": {
+      "entities": [
+        "entity_id"
+      ]
+    },
+    "EntityName": {
+      "entities": [
+        "entity_id"
+      ]
+    },
+    "RealmSkin": {
+      "entities": [
+        "entity_id"
+      ]
+    }
+  },
+  "structureCategories": {
+    "Realm": 1,
+    "Hyperstructure": 2,
+    "Bank": 3,
+    "Mine": 4,
+    "Village": 5,
+    "Camp": 7,
+    "Rift": 9,
+    "Ruin": 10,
+    "Beasts": 11,
+    "DeepSite": 12
+  },
+  "tileOccupiers": {
+    "None": 0,
+    "RealmRegularLevel1": 1,
+    "RealmRegularLevel2": 2,
+    "RealmRegularLevel3": 3,
+    "RealmRegularLevel4": 4,
+    "RealmWonderLevel1": 5,
+    "RealmWonderLevel2": 6,
+    "RealmWonderLevel3": 7,
+    "RealmWonderLevel4": 8,
+    "Hyperstructure": 9,
+    "Mine": 12,
+    "Village": 13,
+    "Bank": 14,
+    "ExplorerKnightT1": 15,
+    "ExplorerKnightT2": 16,
+    "ExplorerKnightT3": 17,
+    "ExplorerPaladinT1": 18,
+    "ExplorerPaladinT2": 19,
+    "ExplorerPaladinT3": 20,
+    "ExplorerArcherT1": 21,
+    "ExplorerArcherT2": 22,
+    "ExplorerArcherT3": 23,
+    "Chest": 34,
+    "Spire": 35,
+    "Camp": 37,
+    "ReservedHyperstructure": 39,
+    "Shrine": 40,
+    "Well": 41,
+    "DormantSpire": 45,
+    "DeepSite": 46,
+    "SupplyPost": 47,
+    "Rift": 42,
+    "Ruin": 43,
+    "Beasts": 44
+  }
+}

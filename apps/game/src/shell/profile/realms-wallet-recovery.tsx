@@ -2,7 +2,8 @@ import { words } from "@/ui/design-system/kit/words";
 import { formatDate } from "@bibliothecadao/types";
 import type { NewPasskey } from "@realms-world/identity";
 import { WALLET_RECOVERY, walletEscapeOf, type WalletEscape } from "@realms-world/identity/wallet";
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { lazyComponent } from "@/utils/lazy-component";
 import { RpcError } from "starknet";
 
 import { identityUsername, useIdentitySession } from "@/hooks/context/identity-session";
@@ -13,9 +14,7 @@ import { createPasskey } from "@/ui/modules/identity/passkey";
 
 import { Loading } from "../loading";
 
-const WalletSign = lazy(() =>
-  import("@/shell/value/wallet-actions").then((module) => ({ default: module.WalletSign })),
-);
+const WalletSign = lazyComponent(() => import("@/shell/value/wallet-actions"), "WalletSign");
 
 /**
  * The Realms wallet's recovery as the wallet itself holds it (apps/realms/server/wallet-recovery.ts): under way, with the

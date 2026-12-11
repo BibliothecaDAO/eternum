@@ -1,6 +1,6 @@
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { InGame } from "@/testing/in-game";
@@ -97,14 +97,15 @@ describe("Triumph medallion and announcements", () => {
     expect(triumphTimingLine(chips[0]!)).toBeNull();
   });
 
-  it("announces rival stage crossings in Feed, renders own banner with no tooltip, and triggers troops-only VFX on activation", () => {
+  it("announces a rival's stage crossing as a notice and the player's own stage and active day as cards alone, one after the other as each card's time ends, and triggers troops-only VFX on activation", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const { store, rules, home } = setupTriumphFixture();
     const vfxAspects: number[] = [];
     const unsub = subscribeTriumphTroopVfx((aspect) => vfxAspects.push(aspect));
     const host = document.body.appendChild(document.createElement("div"));
     const root = createRoot(host);
 
-    act(() => root.render(inGame(<TriumphAnnouncements realm={home} rules={rules} layout="desktop" />)));
+    act(() => root.render(inGame(<TriumphAnnouncements realm={home} rules={rules} />)));
     expect(host.querySelector("[data-triumph-banner]")).toBeNull();
 
     store.applyFacts([
@@ -114,7 +115,7 @@ describe("Triumph medallion and announcements", () => {
         value: { game_id: 1, aspect: 2, stage: 3, day: 1 },
       },
     ]);
-    act(() => root.render(inGame(<TriumphAnnouncements realm={home} rules={rules} layout="desktop" />)));
+    act(() => root.render(inGame(<TriumphAnnouncements realm={home} rules={rules} />)));
     expect(host.querySelector("[data-triumph-banner]")).toBeNull();
     const rivalNotice = useEventFeedStore
       .getState()
@@ -123,6 +124,12 @@ describe("Triumph medallion and announcements", () => {
       );
     expect(rivalNotice).toBeDefined();
 
+    store.applyFacts([{ model: "TriumphDay", key: "0x9912", value: { game_id: 1, aspect: 1, stage: 3, day: 1 } }]);
+    act(() => root.render(inGame(<TriumphAnnouncements realm={home} rules={rules} />)));
+    expect(host.querySelector('[data-triumph-banner="scheduled"]')?.textContent).toContain(words.aspectPage.triumph[3]);
+    const notices = () => useEventFeedStore.getState().notices.map((notice) => notice.title);
+    expect(notices()).toEqual([rivalNotice!.title]);
+
     store.applyFacts([
       {
         model: "TriumphDay",
@@ -130,15 +137,20 @@ describe("Triumph medallion and announcements", () => {
         value: { game_id: 1, aspect: 1, stage: 2, day: 0 },
       },
     ]);
-    act(() => root.render(inGame(<TriumphAnnouncements realm={home} rules={rules} layout="desktop" />)));
+    act(() => root.render(inGame(<TriumphAnnouncements realm={home} rules={rules} />)));
+    expect(host.querySelector('[data-triumph-banner="scheduled"]')?.textContent).toContain(words.aspectPage.triumph[3]);
+    expect(host.querySelector("[data-triumph-banner] button")).toBeNull();
+    act(() => vi.advanceTimersByTime(5_000));
     const banner = host.querySelector('[data-triumph-banner="active"]');
     expect(banner).not.toBeNull();
     expect(banner?.textContent).toContain(words.aspectPage.triumph[2]);
     expect(banner?.querySelector('[role="tooltip"]')).toBeNull();
     expect(vfxAspects).toEqual([1]);
+    expect(notices()).toEqual([rivalNotice!.title]);
 
     unsub();
     act(() => root.unmount());
     host.remove();
+    vi.useRealTimers();
   });
 });

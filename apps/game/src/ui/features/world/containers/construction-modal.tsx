@@ -7,16 +7,16 @@ import { categoriesThatCan } from "@/ui/lib/structure-capabilities";
 import type { StructureWithMetadata } from "@/ui/features/world/containers/top-header/structure-picker/chip";
 import { type ID } from "@bibliothecadao/types";
 
-import { lazy, memo, Suspense, useCallback, useEffect, useState } from "react";
+import { memo, Suspense, useCallback, useEffect, useState } from "react";
+import { lazyComponent } from "@/utils/lazy-component";
 import { words } from "@/ui/design-system/kit/words";
 
 /** The structures that build: the Build window lists only these. */
 const BUILDERS = categoriesThatCan("builds");
 
-const SelectPreviewBuildingMenu = lazy(() =>
-  import("@/ui/features/settlement/construction/select-preview-building").then((module) => ({
-    default: module.SelectPreviewBuildingMenu,
-  })),
+const SelectPreviewBuildingMenu = lazyComponent(
+  () => import("@/ui/features/settlement/construction/select-preview-building"),
+  "SelectPreviewBuildingMenu",
 );
 
 interface ConstructionModalProps {

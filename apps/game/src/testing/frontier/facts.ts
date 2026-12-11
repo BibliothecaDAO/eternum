@@ -8,6 +8,7 @@ import {
   type NativeModelName,
 } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { LAB_CHAIN_ID } from "@/lab/game/lab-shard";
+import type { StandingPrompt } from "@/shell/standing-prompts";
 
 export const LAB_GAME = {
   chainId: LAB_CHAIN_ID,
@@ -42,8 +43,7 @@ export interface LabScenario {
   board?: HeraldFrontierLeaderboardEntry[];
   startDevice?: () => void;
   wallet?: string;
-  noteUnread?: boolean;
-  bunkerAsk?: boolean;
+  asks?: readonly StandingPrompt[];
   players?: number;
   held?: HeldRealm[];
   entersFromHome?: boolean;

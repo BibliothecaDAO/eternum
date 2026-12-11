@@ -1,4 +1,5 @@
-import { lazy, Suspense, type ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { lazyComponent } from "@/utils/lazy-component";
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -30,18 +31,14 @@ import { FirstFrame } from "./shell/first-frame";
 import { ConnectFlow } from "./shell/sign-in/connect-flow";
 import { LAB_GAME_ROUTE } from "./lab/game/lab-shard";
 
-const LabApp = lazy(() => import("./lab/lab-app").then((module) => ({ default: module.LabApp })));
-const LabGameRoute = lazy(() =>
-  import("./lab/game/lab-game-route").then((module) => ({ default: module.LabGameRoute })),
-);
+const LabApp = lazyComponent(() => import("./lab/lab-app"), "LabApp");
+const LabGameRoute = lazyComponent(() => import("./lab/game/lab-game-route"), "LabGameRoute");
 // Reading matter loads on demand, so the cold path carries no post or legal text.
-const TermsPage = lazy(() => import("./shell/legal").then((module) => ({ default: module.TermsPage })));
-const PrivacyPage = lazy(() => import("./shell/legal").then((module) => ({ default: module.PrivacyPage })));
-const AccountDeletionPage = lazy(() =>
-  import("./shell/legal").then((module) => ({ default: module.AccountDeletionPage })),
-);
-const CreditsPage = lazy(() => import("./shell/legal").then((module) => ({ default: module.CreditsPage })));
-const GameClientApp = lazy(() => import("./game-client-app").then((module) => ({ default: module.GameClientApp })));
+const TermsPage = lazyComponent(() => import("./shell/legal"), "TermsPage");
+const PrivacyPage = lazyComponent(() => import("./shell/legal"), "PrivacyPage");
+const AccountDeletionPage = lazyComponent(() => import("./shell/legal"), "AccountDeletionPage");
+const CreditsPage = lazyComponent(() => import("./shell/legal"), "CreditsPage");
+const GameClientApp = lazyComponent(() => import("./game-client-app"), "GameClientApp");
 
 const AppFallback = FirstFrame;
 

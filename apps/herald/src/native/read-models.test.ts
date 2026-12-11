@@ -20,9 +20,8 @@ import { realmName, RESOURCE_PRECISION, seasonGameName, worldBanes } from "@bibl
 import { getRealmNameById } from "@bibliothecadao/eternum";
 import { buildAspectRoster } from "./aspect-roster";
 import { buildNativeDirectory, directoryFact } from "./read-models";
-import type { FoldRow } from "../types";
 import { gameRegistryRow } from "../../../../packages/core/src/test-support/game-registry";
-import { nativeReleaseConstants } from "../../../../contracts/l3/world-native/schema/client.gen";
+import { nativeReleaseConstants, type NativeModelName } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
 import {
   structureValue,
@@ -38,6 +37,7 @@ import {
   setup,
   shardManifest,
   savedCheckpoint,
+  rowsFold,
 } from "./fixtures";
 
 function gameEvent(game = "1", settled = "0", dev = "0", mode: GameType = "blitz", name = "Blitz") {
@@ -135,12 +135,7 @@ it("names a home by its Realm only where its owner settled that held Realm, else
     Structure: [realmHome(7, "0x111", 538), realmHome(8, "0x222", 539)],
     SettledRealm: [{ game_id: 1, realm_id: 538, home: 7n }],
   };
-  const fold = {
-    modelRows: (model: string) =>
-      (rows[model] ?? []).map((value, index) => ({ key: String(index), value })) as FoldRow[],
-    structurePosition: () => undefined,
-    directoryRevision: () => 0,
-  };
+  const fold = rowsFold(rows);
   const homeNames = (playerAddress: string) =>
     buildNativeDirectory({ chain: "0xa", confirmedBlock: 10, timestamp: 30, fold, playerAddress })
       .games.find((game) => game.game_id === 1)!
@@ -181,12 +176,7 @@ it("serves the player's Fragments and Ancient Seal per game, keeping positive ba
       { game_id: 1, account: "0x111", pack_id: new CairoCustomEnum({ Expedition: {} }), claimed: true },
     ],
   };
-  const fold = {
-    modelRows: (model: string) =>
-      (rows[model] ?? []).map((value, index) => ({ key: String(index), value })) as FoldRow[],
-    structurePosition: () => undefined,
-    directoryRevision: () => 0,
-  };
+  const fold = rowsFold(rows);
   const state = (gameId: number, playerAddress: string) =>
     buildNativeDirectory({ chain: "0xa", confirmedBlock: 10, timestamp: 30, fold, playerAddress }).games.find(
       (game) => game.game_id === gameId,
@@ -226,12 +216,7 @@ it("answers a player's Starknet skin from that player's own credit alone, never 
     GameRelease: [{ game_id: 1, release_id: 40, created_release_id: 40 }],
     FragmentCredit: [credit("0x333"), credit("0x111"), credit("0x444"), credit("0x222", 77n)],
   };
-  const fold = {
-    modelRows: (model: string) =>
-      (rows[model] ?? []).map((value, index) => ({ key: String(index), value })) as FoldRow[],
-    structurePosition: () => undefined,
-    directoryRevision: () => 0,
-  };
+  const fold = rowsFold(rows);
   const skin = (playerAddress: string) => {
     accountsRead.length = 0;
     const held = buildNativeDirectory({ chain: "0xa", confirmedBlock: 10, timestamp: 30, fold, playerAddress })
@@ -552,12 +537,15 @@ describe("native directory", () => {
     expect(retained).toHaveLength(1);
     expect(retained[0]!.value).toMatchObject({ category: "0x9", col: "0x6e4", row: "0x32" });
     // Read by its entity, whichever region it stands in: the Feed names a fight's beast far from the player.
-    expect(fold.expeditionSite("1", "6")).toEqual(retained[0]!.value);
-    expect(fold.expeditionSite("1", "7")).toBeUndefined();
+    expect(fold.keyedRow("ExpeditionSite", ["1", "6"])).toEqual(retained[0]!.value);
+    expect(fold.keyedRow("ExpeditionSite", ["1", "7"])).toBeUndefined();
     const restored = WorldFold.restore(decoder.registry, await savedCheckpoint(fold));
     expect(restored.modelRows("ExpeditionSite")).toEqual(retained);
-    expect(restored.expeditionSite("1", "6")).toEqual(retained[0]!.value);
-    expect(fold.overlay().expeditionSite("1", "6")).toEqual(retained[0]!.value);
+    expect(restored.keyedRow("ExpeditionSite", ["1", "6"])).toEqual(retained[0]!.value);
+    expect(fold.overlay().keyedRow("ExpeditionSite", ["1", "6"])).toEqual(retained[0]!.value);
+    const renamed = "AncientSeal" as NativeModelName;
+    expect(() => fold.keyedRow(renamed, ["1", "0x111"])).toThrow("Fold has no row collection for AncientSeal");
+    expect(() => rowsFold({}).keyedRow(renamed, ["1", "0x111"])).toThrow("Fold has no row collection for AncientSeal");
     expect(buildNativeDirectory({ ...input, fold: restored })).toEqual(buildNativeDirectory(input));
     native.applyReceipt(fold, receipt([gameEvent("1", "1", "0", "frontier")]), 13, 0);
     fold.evictFinalizedGames();
@@ -1141,7 +1129,7 @@ describe("the player directory over HTTP", () => {
       fold: {
         modelRows: (model) => fold.modelRows(model),
         structurePosition: (game, entity) => fold.structurePosition(game, entity),
-        expeditionSite: (game, entity) => fold.expeditionSite(game, entity),
+        keyedRow: (model, keys) => fold.keyedRow(model, keys),
         gameRowCount: (model, game) => fold.gameRowCount(model, game),
         directoryRevision: () => fold.directoryRevision(),
         snapshot: () => {

@@ -4,4 +4,8 @@ export const seasonGameName = (startsAtSeconds: number): string => `frontier-${s
 
 export const isSeasonGame = (name: string): boolean => SEASON_NAME.test(name);
 
+export const CHECK_GAME_PREFIX = "check-";
+
+export const isCheckGameName = (name: string): boolean => name.startsWith(CHECK_GAME_PREFIX);
+
 export const testnetGameName = (startsAtSeconds: number): string => `testnet-${startsAtSeconds}`;

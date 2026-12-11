@@ -40,11 +40,10 @@ export const pathOf = (url) => {
   return decodeURIComponent(`${pathname}${search}`);
 };
 
-/** What the browser said when a command failed, without npm's own warnings about the shell it ran in. */
 const browserError = (error) =>
   error.message
     .split("\n")
-    .filter((line) => line.trim() && !line.startsWith("npm warn"))
+    .filter((line) => line.trim())
     .join(" ");
 
 /**

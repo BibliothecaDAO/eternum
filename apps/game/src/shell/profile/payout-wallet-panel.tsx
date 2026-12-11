@@ -8,7 +8,8 @@ import {
 } from "@realms-world/identity";
 import { useQueryClient } from "@tanstack/react-query";
 import { PAYOUT_WALLET_CHANGE_SECONDS } from "@realms-world/value-ledger/payout-wallet";
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
+import { lazyComponent } from "@/utils/lazy-component";
 
 import { noteDefaultWallet, useDefaultWallet } from "@/hooks/context/default-wallet";
 import { useCopy } from "@/hooks/use-copy";
@@ -39,9 +40,7 @@ import { RealmsWalletRecovery, RecoverStart } from "./realms-wallet-recovery";
 import type { SeasonRewardState } from "../value/season-reward-context";
 import { PayoutWalletRewardBanner } from "../value/season-reward-surfaces";
 
-const WalletPicker = lazy(() =>
-  import("@/shell/value/wallet-actions").then((module) => ({ default: module.WalletPicker })),
-);
+const WalletPicker = lazyComponent(() => import("@/shell/value/wallet-actions"), "WalletPicker");
 
 /**
  * A wallet change waiting for its code: linking the wallet just proven, unlinking, making the account's default wallet

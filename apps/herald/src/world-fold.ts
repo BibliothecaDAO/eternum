@@ -16,6 +16,7 @@ import { toJsonValue, type ModelRegistry } from "./model-registry";
 import { directoryFact, FINALIZED_GAME_MODELS } from "./native/read-models";
 import { normalizeArchivedTroopValues } from "./native/release-definition";
 import { nativeRowKey } from "./native/row-key";
+import type { NativeModelName } from "../../../contracts/l3/world-native/schema/client.gen";
 import { rowStreamKeys } from "./subscription-keys";
 import type {
   DecodedRecord,
@@ -166,9 +167,12 @@ export class WorldFold {
     return (this.parent?.directoryRevision() ?? 0) + this.directoryChanges;
   }
 
-  /** A site's row by its entity, whichever region it stands in: its kind, place and starting guard never change. */
-  public expeditionSite(gameId: string, entityId: string): Record<string, unknown> | undefined {
-    return this.currentRow("ExpeditionSite", nativeRowKey([gameId, entityId]))?.value;
+  public keyedRow(
+    model: NativeModelName,
+    keys: readonly (string | number | bigint)[],
+  ): Record<string, unknown> | undefined {
+    if (!this.rowsByModel.has(model)) throw new Error(`Fold has no row collection for ${model}`);
+    return this.currentRow(model, nativeRowKey(keys))?.value;
   }
 
   public structurePosition(gameId: string, entityId: string): Record<string, unknown> | undefined {

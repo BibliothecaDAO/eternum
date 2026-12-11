@@ -141,6 +141,8 @@ const REALM_FIRST = [
 const REALM_MIDDLE = ["kam", "le", "nu", "go", "mi", "pou", "sha", "ti"];
 const REALM_LAST = ["rin", "nos", "li", "pen", "dor", "kum", "nel", "mok"];
 
+export const realmSyllables = () => ({ first: REALM_FIRST, middle: REALM_MIDDLE, last: REALM_LAST });
+
 /** A home founded without a held Realm has its own name, fixed by its whole entity id. */
 export const realmName = (homeId: number): string => {
   const word = mix(foldEntityId(homeId, 0x27d4eb2d));

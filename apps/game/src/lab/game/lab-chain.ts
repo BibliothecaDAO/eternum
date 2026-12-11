@@ -1,5 +1,6 @@
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
-import type { GiftedSealCode, HeldRealm, JoinedShare } from "@realms-world/identity";
+import { STANDING_PROMPTS, type GiftedSealCode, type HeldRealm, type JoinedShare } from "@realms-world/identity";
+import type { NotificationChoices, NotificationPreferences } from "@bibliothecadao/notifications";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { LAB_GUARDIAN, LAB_PAYMENT_METHODS, LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
 import { answerIdentityInTab } from "@/shell/lab/lab-identity";
@@ -383,14 +384,17 @@ const signInLabPlayer = (wallet: string | undefined, joined: JoinedShare, gifted
     inviteClaimOpen: async () => false,
     getOrderIntent: async () => ({ order: null, members: {} }),
     addOpeningProgress: labOpeningProgress,
+    getNotificationPreferences: async () => labNotificationPreferences(),
+    saveNotificationPreferences: async ({ choices }) => keepLabNotificationPreferences(choices),
+    getPushConfiguration: async () => ({ enabled: false }),
   });
   useIdentitySessionStore.getState().applySession(session);
 };
 
-const labLinesSeen = (scenario: LabScenario): string[] => [
-  ...(scenario.noteUnread ? [] : [NEWEST_NOTE_LINE]),
-  ...(scenario.bunkerAsk ? [] : (["starknet-bunker-ask"] satisfies StandingPrompt[])),
-];
+const answeredLine = (prompt: StandingPrompt): string => (prompt === "whats-new" ? NEWEST_NOTE_LINE : prompt);
+
+const labLinesSeen = (scenario: LabScenario): string[] =>
+  STANDING_PROMPTS.filter((prompt) => !scenario.asks?.includes(prompt)).map(answeredLine);
 
 /**
  * The lab account's opening progress as its identity service keeps it: sets that only grow, kept for the tab (it outlives
@@ -407,6 +411,21 @@ const labOpeningProgress: typeof identityClient.addOpeningProgress = async (addi
     seen: [...new Set([...held.seen, ...(additions.seen ?? [])])],
   };
   sessionStorage.setItem(key, JSON.stringify(next));
+  return next;
+};
+
+const LAB_NOTIFICATIONS_KEY = "lab:notifications";
+
+const labNotificationPreferences = (): NotificationPreferences =>
+  JSON.parse(
+    sessionStorage.getItem(LAB_NOTIFICATIONS_KEY) ??
+      JSON.stringify({ owner: LAB_SESSION.user.realmsId, choices: {}, revision: 0 }),
+  ) as NotificationPreferences;
+
+const keepLabNotificationPreferences = (choices: NotificationChoices): NotificationPreferences => {
+  const kept = { ...labNotificationPreferences(), choices };
+  const next = { ...kept, revision: kept.revision + 1 };
+  sessionStorage.setItem(LAB_NOTIFICATIONS_KEY, JSON.stringify(next));
   return next;
 };
 

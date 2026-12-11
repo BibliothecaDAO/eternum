@@ -1,6 +1,7 @@
 import { parseNotificationPayload, type LocalNotificationPayload } from "./delivery";
 import { lifetimeOf } from "./notification-kinds";
 import * as Schema from "effect/Schema";
+import { sharedWords } from "@bibliothecadao/types";
 import { decodeNotification, notificationText, pushOwnerSchema } from "./validation";
 
 export interface DirectMessageNotificationInput {
@@ -14,19 +15,19 @@ export interface DirectMessageNotificationInput {
 /** Builds a privacy-safe DM alert: sender context is visible, private message text is not. */
 export function buildDirectMessageNotification(value: unknown, now: number): LocalNotificationPayload {
   const input = parseDirectMessageNotificationInput(value);
-  const sender = input.senderDisplayName ?? "another player";
+  const copy = sharedWords.alerts.pushes.directMessage(input.senderDisplayName);
   return parseNotificationPayload(
     {
       version: 1,
       id: `direct-message:${input.messageId}`,
       tag: `direct-thread:${input.threadId}`,
       owner: input.recipientOwner,
-      title: `Message from ${sender}`,
-      body: "Open Realms to read it.",
+      title: copy.title,
+      body: copy.line,
       target: "/",
       createdAt: input.createdAt,
-      expiresAt: input.createdAt + lifetimeOf("messages"),
-      kind: "messages",
+      expiresAt: input.createdAt + lifetimeOf("direct-message"),
+      kind: "direct-message",
     },
     now,
   );

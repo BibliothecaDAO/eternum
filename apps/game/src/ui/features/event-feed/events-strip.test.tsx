@@ -323,7 +323,7 @@ it("tells under Important a capture and the fight that won it as one row, by its
   expect(rows()).toEqual(["taken"]);
 });
 
-it("shows the client's toasts above the stories, apart from their three: a notice in its time, the clock's milestones", () => {
+it("shows the client's one toast above the stories, apart from their three: a notice in its time, then the clock's milestone", () => {
   history.push(fight("r0", 99_000), fight("r1", 98_000), fight("r2", 97_000));
   useEventFeedStore.getState().push({ kind: "error", title: REFUSED, ttlMs: 60_000 });
   useHeadlineFeedStore.setState({
@@ -347,8 +347,11 @@ it("shows the client's toasts above the stories, apart from their three: a notic
     ],
   });
   draw();
-  expect(toasts()).toEqual([words.headline.gameBegun, REFUSED]);
+  expect(toasts()).toEqual([REFUSED]);
   expect(rows()).toEqual(["r0", "r1", "r2"]);
+  useEventFeedStore.getState().dismiss();
+  draw();
+  expect(toasts()).toEqual([words.headline.gameBegun]);
 });
 
 it("drops a notice once its time is over", async () => {

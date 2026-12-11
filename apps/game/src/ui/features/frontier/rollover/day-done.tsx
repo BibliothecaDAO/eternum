@@ -6,7 +6,7 @@ import { configManager, type readExpeditionRules } from "@bibliothecadao/eternum
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { AlertsPopup } from "../alerts-popup";
+import { AlertsPopup, AttackAlertsPopup } from "../alerts-popup";
 import { GiftReveal } from "../gifts/gift-reveal";
 import { StarknetBunkerAskPopup } from "@/shell/cosmetics/starknet-bunker-ask";
 import { InvitePopup } from "../invite-popup";
@@ -111,6 +111,7 @@ export const DayDone = ({
       {summary && sheet}
       <WhatsNewPopup player={player} clear={clear} />
       <AlertsPopup clear={clear} />
+      <AttackAlertsPopup clear={clear} />
       <InvitePopup clear={clear} />
       <GiftReveal player={player} clear={clear} />
       <StarknetBunkerAskPopup clear={clear} />

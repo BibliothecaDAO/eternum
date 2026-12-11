@@ -34,8 +34,8 @@ const httpState: Parameters<typeof createHeraldRequestHandler>[0] = {
   fold: {
     gameRowCount: (model: string) => (model === "TileOpt" ? 216_000 : 10),
     structurePosition: () => undefined,
-    expeditionSite: (game, entity) =>
-      game === "7" && entity === "4242"
+    keyedRow: (model, [game, entity]) =>
+      model === "ExpeditionSite" && game === "7" && entity === "4242"
         ? { game_id: "0x7", entity_id: "0x1092", category: "0x9", row: "0x32" }
         : undefined,
     directoryRevision: () => 0,

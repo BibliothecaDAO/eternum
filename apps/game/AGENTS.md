@@ -526,7 +526,7 @@ path as shown above.
 
 ```bash
 mkdir -p .context/agent-browser-login-profile
-npx -y agent-browser --session game-check \
+pnpm --dir apps/game exec agent-browser --session game-check \
   --profile "$PWD/.context/agent-browser-login-profile" \
   --headed open https://127.0.0.1:4174/ --ignore-https-errors
 ```
@@ -577,19 +577,19 @@ Run these commands in a separate shell while dev server is running:
 
 ```bash
 # Open local client
-npx -y agent-browser --session spectator-check --headed open https://127.0.0.1:4173 --ignore-https-errors
+pnpm --dir apps/game exec agent-browser --session spectator-check --headed open https://127.0.0.1:4173 --ignore-https-errors
 
 # Inspect and enter spectate flow
-npx -y agent-browser --session spectator-check snapshot -i
-npx -y agent-browser --session spectator-check find text "Spectate" click
-npx -y agent-browser --session spectator-check wait 2500
+pnpm --dir apps/game exec agent-browser --session spectator-check snapshot -i
+pnpm --dir apps/game exec agent-browser --session spectator-check find text "Spectate" click
+pnpm --dir apps/game exec agent-browser --session spectator-check wait 2500
 
 # Assertions
-npx -y agent-browser --session spectator-check get url
-npx -y agent-browser --session spectator-check eval "Boolean(document.getElementById('main-canvas'))"
-npx -y agent-browser --session spectator-check get count "text=Unable to Start"
-npx -y agent-browser --session spectator-check console
-npx -y agent-browser --session spectator-check errors
+pnpm --dir apps/game exec agent-browser --session spectator-check get url
+pnpm --dir apps/game exec agent-browser --session spectator-check eval "Boolean(document.getElementById('main-canvas'))"
+pnpm --dir apps/game exec agent-browser --session spectator-check get count "text=Unable to Start"
+pnpm --dir apps/game exec agent-browser --session spectator-check console
+pnpm --dir apps/game exec agent-browser --session spectator-check errors
 ```
 
 Expected pass signals:
@@ -608,7 +608,7 @@ Known environment caveat:
 Capture a full-page screenshot and copy to workspace artifacts:
 
 ```bash
-npx -y agent-browser --session spectator-check screenshot --full
+pnpm --dir apps/game exec agent-browser --session spectator-check screenshot --full
 mkdir -p .context/spectator-browser
 cp ~/.agent-browser/tmp/screenshots/<latest-file>.png .context/spectator-browser/spectator-map-full.png
 ```
@@ -616,8 +616,8 @@ cp ~/.agent-browser/tmp/screenshots/<latest-file>.png .context/spectator-browser
 Optionally collect console diagnostics:
 
 ```bash
-npx -y agent-browser --session spectator-check console
-npx -y agent-browser --session spectator-check errors
+pnpm --dir apps/game exec agent-browser --session spectator-check console
+pnpm --dir apps/game exec agent-browser --session spectator-check errors
 ```
 
 ## Painted icon contract
@@ -730,12 +730,13 @@ A stronger beast band at a personal depth holds an Oath: its site card shows "Oa
 pay, read from the same band rule the contract uses to open a pick on its clear.
 
 The map HUD's stills: `pnpm --dir apps/game prove:hud <base-url> <out-dir> [scenario,...]` (against a running dev
-server) opens `/lab/game?scenario=spire` (a new player's realm) and `scenario=hud-crowded` (six armies, every store past
-100,000, on the first bane day with a World Bane and a Triumph) and `scenario=hud-deploy` (999,999 Knights to deploy),
-each on a Galaxy S22+ at its pixel ratio (384×832 and 384×740), a 360×740 phone and a 1440×900 desktop, writes a still
-of each, judges each as the playtest's `hud-layout` step does and fails when a phone's top-bar store runs into the day
-clock, when the shop has no entry (a phone's Fragments in the top bar, a desktop's Shop place) or a phone has a Shop
-tab, or when hud-crowded's quest orb does not wear the bane or it lacks its Triumph medallion; on hud-crowded it then
-shoots Today opened and closed, the Shop and the Menu (a desktop's Settings); on a phone's `hud-deploy` it opens Deploy
-and a 336 px keyboard over its amount, and fails when the sheet does not sit on the keyboard, leaves the map less than
-`keyboard-min-map` above it, or cuts the amount short.
+server, or `build` for the client as players get it, built and served for the run, as `alert-settings` needs to turn
+This device on through the game's service worker) opens `/lab/game?scenario=spire` (a new player's realm) and
+`scenario=hud-crowded` (six armies, every store past 100,000, on the first bane day with a World Bane and a Triumph) and
+`scenario=hud-deploy` (999,999 Knights to deploy), each on a Galaxy S22+ at its pixel ratio (384×832 and 384×740), a
+360×740 phone and a 1440×900 desktop, writes a still of each, judges each as the playtest's `hud-layout` step does and
+fails when a phone's top-bar store runs into the day clock, when the shop has no entry (a phone's Fragments in the top
+bar, a desktop's Shop place) or a phone has a Shop tab, or when hud-crowded's quest orb does not wear the bane or it
+lacks its Triumph medallion; on hud-crowded it then shoots Today opened and closed, the Shop and the Menu (a desktop's
+Settings); on a phone's `hud-deploy` it opens Deploy and a 336 px keyboard over its amount, and fails when the sheet
+does not sit on the keyboard, leaves the map less than `keyboard-min-map` above it, or cuts the amount short.

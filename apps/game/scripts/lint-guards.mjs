@@ -34,6 +34,7 @@ import { findBannedInDocs, PLAIN_WORDS_RULE, plainWordsGuardConfigs } from "./pl
 import { threeDebugGuardConfigs } from "./three-debug-guards.mjs";
 import { webSocketGuardConfigs } from "./web-socket-guards.mjs";
 import { hashGuardConfigs } from "./hash-guards.mjs";
+import { keyedReadGuardConfigs } from "./keyed-read-guards.mjs";
 import { unknownStateGuardConfigs } from "./unknown-state-guards.mjs";
 import {
   EVERY_TEST,
@@ -46,6 +47,7 @@ import { importBoundaryGuardConfigs } from "./import-boundary-guards.mjs";
 import { INLINE_PHRASE_RULE, inlinePhraseGuardConfigs } from "./inline-phrase-guards.mjs";
 import { SHORT_WORD_COPY_RULE, wordCopyGuardConfigs } from "./word-copy-guards.mjs";
 import { TEST_DOUBLE_FILES, TEST_DOUBLE_RULE, testDoubleGuardConfigs } from "./test-double-guards.mjs";
+import { MODULE_RESET_RULE, moduleResetGuardConfigs } from "./module-reset-guards.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const SOURCES = ["apps/game/src/**/*.{ts,tsx}", "packages/*/src/**/*.{ts,tsx}"];
@@ -57,7 +59,8 @@ const UNPINNED_AGENT_BROWSER = [
   {
     selector:
       ":matches(Literal[value=/^agent-browser(@|$)/], Literal[value=/npx( -y)? agent-browser/], TemplateElement[value.raw=/npx( -y)? agent-browser/])",
-    message: "agent-browser runs at the version lib/agent-browser.mjs pins: spawn `npx -y ${AGENT_BROWSER}`.",
+    message:
+      "agent-browser runs from the package the lockfile pins, never npx: spawn it with spawnAgentBrowser (lib/agent-browser.mjs).",
   },
 ];
 
@@ -391,7 +394,6 @@ const eslint = new ESLint({
     },
     {
       files: SCRIPTS,
-      ignores: ["apps/game/scripts/lib/agent-browser.mjs"],
       linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: "off" },
       languageOptions: { globals: { ...globals.node, ...globals.browser } },
       rules: { "no-restricted-syntax": ["error", ...UNPINNED_AGENT_BROWSER], "no-undef": "error" },
@@ -405,6 +407,7 @@ const eslint = new ESLint({
     ...threeDebugGuardConfigs,
     ...webSocketGuardConfigs,
     ...hashGuardConfigs,
+    ...keyedReadGuardConfigs,
     ...unknownStateGuardConfigs,
     ...modelUrlGuardConfigs,
     ...catalogGuardConfigs,
@@ -421,6 +424,7 @@ const eslint = new ESLint({
     ...vacuousCheckGuardConfigs,
     ...importBoundaryGuardConfigs,
     ...testDoubleGuardConfigs,
+    ...moduleResetGuardConfigs,
     {
       files: ["apps/game/src/**/*.{ts,tsx}"],
       ignores: ["**/*.test.{ts,tsx}", "apps/game/src/ui/design-system/kit/sheet-closes.tsx"],
@@ -453,6 +457,7 @@ const BASELINES = [
   { rule: UNSWEPT_NOISE_RULE, file: "unswept-noise-baseline.json", flag: "--write-unswept-noise-baseline" },
   { rule: POINT_LIGHT_RULE, file: "point-lights-baseline.json", flag: "--write-point-lights-baseline" },
   { rule: TEST_DOUBLE_RULE, file: "test-doubles-baseline.json", flag: "--write-test-doubles-baseline" },
+  { rule: MODULE_RESET_RULE, file: "module-resets-baseline.json", flag: "--write-module-resets-baseline" },
 ];
 const isBaselined = ({ message }) => BASELINES.some(({ rule }) => rule === message.ruleId);
 

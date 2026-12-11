@@ -8,8 +8,8 @@ import { poseidonOf } from "./hashing";
  */
 export const DAYS_PER_BAG = 5;
 export const DAY_UNITS_PER_BAG = 20;
-const BAG_ORDERS = 96n;
-const DAY_BAG = BigInt(shortString.encodeShortString("day bag"));
+export const BAG_ORDERS = 96n;
+export const DAY_BAG = BigInt(shortString.encodeShortString("day bag"));
 
 export interface SeasonCalendar {
   seed: bigint;

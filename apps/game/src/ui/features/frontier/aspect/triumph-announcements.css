@@ -1,9 +1,0 @@
-.triumph-banner {
-  position: fixed;
-  top: 7.5rem;
-  inset-inline: 16px;
-  z-index: 60;
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
-}

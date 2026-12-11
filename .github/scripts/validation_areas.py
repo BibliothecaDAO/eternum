@@ -290,6 +290,7 @@ AREAS = {
         "apps/game/build/renderer-vite-config.ts",
         "apps/game/src/tokens.ts",
         "apps/game/src/brand/palette.json",
+        "apps/game/scripts/lib/browser-launch-args.json",
         "apps/launch-service/src/release.ts",
         "packages/**",
         "config/**",

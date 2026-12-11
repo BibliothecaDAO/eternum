@@ -1,11 +1,11 @@
-import { HudChip } from "@/ui/design-system/kit/hud-elements";
+import { HudBanner, HudChip } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { useNowMs } from "@/hooks/helpers/use-block-timestamp";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useEventsFilter } from "@/hooks/store/use-events-filter-store";
 import { type ProcessedStoryEvent, useStoryReads } from "@/hooks/store/use-story-events-store";
 import { configManager } from "@bibliothecadao/eternum";
-import { TickIds } from "@bibliothecadao/types";
+import { sharedWords, TickIds } from "@bibliothecadao/types";
 
 import { useEffect, useMemo, useState } from "react";
 import { orderHeadlineFeed, useHeadlineFeedStore } from "../news-headlines/headline-feed-store";
@@ -94,40 +94,59 @@ export const UnreadFeedBadge = ({ count }: { count: number }) =>
 /** The game's capture headlines: a story tells each capture, so only the other milestones show as toasts. */
 const TOLD_BY_STORIES = new Set<ThemedHeadlineType>(["hyper-capture", "realm-fall"]);
 
-/**
- * The client's own toasts, which no layout hides and no story tells: the red offline row, the notices still within
- * their time (a refusal, a warning), and the game clock's milestones in their tick (its start and what scores, its last
- * five minutes, its end).
- */
 export const FeedToasts = () => {
   const notices = useLiveNotices();
   const nowMs = useNowMs();
   const headlines = useHeadlineFeedStore((state) => state.headlines);
-  const milestones = orderHeadlineFeed(headlines, nowMs, Number(configManager.getTick(TickIds.Armies))).pinned.filter(
+  const milestone = orderHeadlineFeed(headlines, nowMs, Number(configManager.getTick(TickIds.Armies))).pinned.find(
     (headline) => !TOLD_BY_STORIES.has(headline.type),
   );
+  const notice = notices[0];
+  if (notice)
+    return (
+      <ToastRow
+        icon={noticeIcon(notice.kind)}
+        tone={NOTICE_TONES[notice.kind]}
+        text={notice.title}
+        place={notice.location ?? null}
+      />
+    );
+  if (!milestone) return null;
   return (
-    <>
-      {milestones.map((headline) => (
-        <ToastRow
-          key={headline.id}
-          icon={headlineIcon(headline.type)}
-          text={<HeadlineLine parts={headline.description} />}
-          place={headline.location ?? null}
-        />
-      ))}
-      {notices.map((notice) => (
-        <ToastRow
-          key={notice.id}
-          icon={noticeIcon(notice.kind)}
-          tone={NOTICE_TONES[notice.kind]}
-          text={notice.title}
-          place={notice.location ?? null}
-        />
-      ))}
-    </>
+    <ToastRow
+      icon={headlineIcon(milestone.type)}
+      text={<HeadlineLine parts={milestone.description} />}
+      place={milestone.location ?? null}
+    />
   );
 };
+
+export const NoticeCard = () => {
+  const notice = useLiveNotices()[0];
+  return notice ? <NoticeCardView key={notice.id} notice={notice} /> : null;
+};
+
+export const NoticeCardView = ({
+  notice,
+}: {
+  notice: { kind: NoticeKind; title: string; description?: string; ttlMs: number };
+}) => (
+  <HudBanner
+    tone={NOTICE_TONES[notice.kind]}
+    icon={noticeIcon(notice.kind)}
+    eyebrow={sharedWords.alerts.cards.notice[NOTICE_KICKERS[notice.kind]]}
+    title={notice.title}
+    line={notice.description}
+    ceremony={{ lastsMs: notice.ttlMs }}
+  />
+);
+
+const NOTICE_KICKERS = {
+  info: "news",
+  success: "done",
+  error: "refused",
+  warning: "warning",
+} as const satisfies Record<NoticeKind, keyof typeof sharedWords.alerts.cards.notice>;
 
 /** The notices still within their time, newest first; the list redraws as the next one's time ends. */
 const useLiveNotices = () => {

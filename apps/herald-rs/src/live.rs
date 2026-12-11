@@ -1,0 +1,679 @@
+use futures_util::{FutureExt, SinkExt, StreamExt};
+use arc_swap::ArcSwap;
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::collections::HashMap;
+use std::net::IpAddr;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+use tokio::sync::{Mutex, Semaphore, mpsc, oneshot, watch};
+use tokio::task::JoinHandle;
+use tokio_tungstenite::tungstenite::Message;
+
+use crate::checkpoint::CheckpointStore;
+use crate::frontier::{DayClosing, opening_timestamp};
+use crate::history::History;
+use crate::query::Queries;
+use crate::directory::{DirectoryCache, DirectoryInput};
+use crate::felt::Felt;
+use crate::fold::{Change, Fold};
+use crate::outcome::{Outcome, read_outcomes};
+use crate::overlay::{Confirmed, Ledger, Publication, Routes};
+use crate::home_ring::{HomeRing, RingDay, RingRequests, ring_call, ring_rows};
+use crate::ingest::{Ingestion, ReplayError, Window};
+use crate::stream::{Acting, Captured, DelRow, Diff, Hello, Hub, Outgoing, SetRow};
+use crate::subscription::View;
+use crate::roster::{RosterMember, build_aspect_roster};
+use crate::rpc::Rpc;
+use crate::rules::ReleaseDefinitions;
+use crate::schema::Registry;
+use crate::world::{Halt, World};
+
+const CHECKPOINT_EVERY_BLOCKS: u64 = 100;
+const SNAPSHOT_WORKERS: usize = 4;
+const RECONNECT: Duration = Duration::from_millis(200);
+const CHAIN_CLOCK: Duration = Duration::from_millis(500);
+
+pub struct Shared {
+    pub registry: Registry,
+    pub definitions: ReleaseDefinitions,
+    head: ArcSwap<Head>,
+    pub chain: String,
+    pub manifest: String,
+    pub schemas: HashMap<String, String>,
+    pub heads: watch::Sender<u64>,
+    pub hub: parking_lot::Mutex<Hub>,
+    pub history: History,
+    pub queries: Queries,
+    ring: HomeRing,
+    snapshot_workers: Semaphore,
+}
+
+type Roster = Arc<Option<Vec<RosterMember>>>;
+
+pub struct Head {
+    pub world: World,
+    pub preconfirmed: World,
+    pub directory: DirectoryCache,
+    rosters: parking_lot::Mutex<HashMap<(u32, i64), Roster>>,
+}
+
+impl Head {
+    fn new(world: World) -> Head {
+        Head { preconfirmed: world.preconfirmed(), world, directory: DirectoryCache::default(), rosters: Default::default() }
+    }
+
+    pub fn roster(&self, registry: &Registry, game: u32, aspect: i64) -> Result<Roster, String> {
+        if let Some(roster) = self.rosters.lock().get(&(game, aspect)) {
+            return Ok(roster.clone());
+        }
+        let roster = Arc::new(build_aspect_roster(&self.world.fold, registry, game, aspect)?);
+        if roster.is_some() {
+            self.rosters.lock().insert((game, aspect), roster.clone());
+        }
+        Ok(roster)
+    }
+
+    pub fn directory_input<'h>(&'h self, shared: &'h Shared) -> DirectoryInput<'h> {
+        let world = &self.world;
+        DirectoryInput {
+            rows: &self.directory.rows,
+            fold: &world.fold,
+            registry: &shared.registry,
+            chain: &shared.chain,
+            confirmed_block: world.confirmed_block,
+            timestamp: world.clock,
+        }
+    }
+}
+
+impl Shared {
+    pub fn new(registry: Registry, definitions: ReleaseDefinitions, history: History, manifest: String, schemas: HashMap<String, String>, world: World, trusted_proxy: Option<IpAddr>) -> (Shared, RingRequests) {
+        let chain = history.chain.clone();
+        let (ring, requests) = HomeRing::new();
+        let shared = Shared { registry, definitions, head: ArcSwap::from_pointee(Head::new(world)), chain, manifest, schemas, heads: watch::channel(0).0, hub: Default::default(), history, queries: Queries::new(trusted_proxy), ring, snapshot_workers: Semaphore::new(SNAPSHOT_WORKERS) };
+        (shared, requests)
+    }
+
+    fn view<'a>(&'a self, head: &'a Head) -> View<'a> {
+        View { head, registry: &self.registry, ring: &self.ring }
+    }
+
+    async fn read_ring(&self, rpc: &Rpc, day: RingDay, timestamp: i64) {
+        let block = self.head().world.confirmed_block;
+        let read = rpc
+            .request::<Vec<String>>("starknet_call", ring_call(&self.registry, day, timestamp, block))
+            .await
+            .and_then(|felts| felts.iter().map(|felt| Felt::parse(felt).ok_or_else(|| format!("Invalid felt {felt}"))).collect::<Result<Vec<_>, _>>())
+            .and_then(|felts| ring_rows(&self.registry, day.game, &felts));
+        let rows = match read {
+            Ok(rows) => rows,
+            Err(error) => return self.ring.fail(day, timestamp, &error),
+        };
+        let mut hub = self.hub.lock();
+        self.ring.accept(day, rows.clone());
+        let head = self.head();
+        let diff = Diff { block: Some(head.world.confirmed_block), preconfirmed: false, transaction_hash: None, set: rows, del: Vec::new() };
+        let published = head
+            .world
+            .fold
+            .expedition_rules(day.game)
+            .and_then(|rules| hub.publish_diff(day.game, diff, &[], rules.map(|rules| rules.spacing), &self.view(&head), None));
+        if let Err(error) = published {
+            eprintln!("{}", json!({ "event": "herald_home_ring_failed", "gameId": day.game.to_string(), "regionId": day.region, "error": error }));
+        }
+    }
+
+    pub fn head(&self) -> Arc<Head> {
+        self.head.load_full()
+    }
+
+    pub fn publish(&self, world: &World) {
+        self.head.store(Arc::new(Head::new(world.clone())));
+    }
+
+    pub async fn attach(self: &Arc<Self>, game: u32, actor: Option<String>, visit: Option<String>, sender: mpsc::Sender<Outgoing>) -> Result<u64, String> {
+        let (capturing, captured) = self.capture(game, actor, visit).await?;
+        let mut hub = self.hub.lock();
+        let head = self.head();
+        let hello = Hello { confirmed_block: head.world.confirmed_block, confirmed_timestamp: head.world.confirmed_timestamp, preconfirmed_block: head.world.overlay.block };
+        hub.attach(capturing.ticket, game, captured, sender, hello, &self.view(&head))
+    }
+
+    async fn capture(self: &Arc<Self>, game: u32, actor: Option<String>, visit: Option<String>) -> Result<(Capturing, Captured), String> {
+        let _worker = self.snapshot_workers.acquire().await.map_err(|error| error.to_string())?;
+        let shared = self.clone();
+        tokio::task::spawn_blocking(move || {
+            let (ticket, head) = {
+                let mut hub = shared.hub.lock();
+                (hub.begin_capture(game), shared.head())
+            };
+            let capturing = Capturing { shared: shared.clone(), game, ticket };
+            let captured = Captured::new(game, actor, visit, &shared.view(&head))?;
+            Ok((capturing, captured))
+        })
+        .await
+        .map_err(|error| error.to_string())?
+    }
+
+    pub fn resume(&self, session: u64, epoch: &str, seq: u64) -> Result<(), String> {
+        let mut hub = self.hub.lock();
+        let head = self.head();
+        hub.resume(session, epoch, seq, &self.view(&head))
+    }
+
+    pub fn select_actor(&self, session: u64, actor: String, visit: Option<String>) -> Result<(), String> {
+        let mut hub = self.hub.lock();
+        let head = self.head();
+        hub.select_actor(session, actor, visit, &self.view(&head))
+    }
+
+    pub fn broadcast(&self, hub: &mut Hub, changes: Vec<Change>, block: Option<u64>, preconfirmed: bool, hash: Option<&str>, acting: Option<&Acting>) -> Result<(), String> {
+        let streamed = hub.streamed_games();
+        if streamed.is_empty() || changes.is_empty() {
+            return Ok(());
+        }
+        let head = self.head();
+        let view = self.view(&head);
+        for (game, (set, del, previous)) in group_by_game(changes, &streamed) {
+            let spacing = head.world.fold.expedition_rules(game)?.map(|rules| rules.spacing);
+            let diff = Diff { block, preconfirmed, transaction_hash: hash.map(str::to_string), set, del };
+            hub.publish_diff(game, diff, &previous, spacing, &view, acting)?;
+        }
+        Ok(())
+    }
+
+    pub fn publish_statuses(&self, hub: &mut Hub, publications: Vec<Publication>) {
+        let head = self.head();
+        let view = self.view(&head);
+        for Publication { hash, scopes, status } in publications {
+            let mut message = json!({ "block": status.block, "hash": hash, "status": status.status });
+            if let Some(reason) = status.revert_reason {
+                message["revert_reason"] = json!(reason);
+            }
+            if let Some(class) = status.status_class {
+                message["status_class"] = json!(class);
+            }
+            let mut games: Vec<u32> = Vec::new();
+            for (game, _) in &scopes {
+                if !games.contains(game) {
+                    games.push(*game);
+                }
+            }
+            for game in games {
+                let actors: Vec<&str> = scopes.iter().filter(|(scoped, _)| *scoped == game).map(|(_, actor)| actor.as_str()).collect();
+                hub.publish_tx(game, message.clone(), &actors, &view);
+            }
+        }
+    }
+
+    fn publish_outcomes(&self, hub: &mut Hub, outcomes: Vec<Outcome>) {
+        let head = self.head();
+        let view = self.view(&head);
+        for outcome in outcomes {
+            let mut games: Vec<u32> = outcome.scopes.iter().map(|(game, _)| *game).collect();
+            games.dedup();
+            for game in games {
+                let actors: Vec<&str> = outcome.scopes.iter().filter(|(scoped, _)| *scoped == game).map(|(_, actor)| actor.as_str()).collect();
+                hub.publish_tx(game, outcome.message.clone(), &actors, &view);
+            }
+        }
+    }
+
+    fn publish_heads(&self, hub: &mut Hub, block: u64, timestamp: i64, preconfirmed: bool) {
+        let head = self.head();
+        let view = self.view(&head);
+        for game in hub.streamed_games() {
+            hub.publish_head(game, block, timestamp, preconfirmed, &view);
+        }
+        self.ring.retry(&hub.streamed_games());
+    }
+}
+
+struct Capturing {
+    shared: Arc<Shared>,
+    game: u32,
+    ticket: u64,
+}
+
+impl Drop for Capturing {
+    fn drop(&mut self) {
+        self.shared.hub.lock().end_capture(self.game, self.ticket);
+    }
+}
+
+pub async fn read_rings(shared: Arc<Shared>, rpc: Arc<Rpc>, mut requests: RingRequests) {
+    while let Some((day, timestamp)) = requests.recv().await {
+        let shared = shared.clone();
+        let rpc = rpc.clone();
+        tokio::spawn(async move { shared.read_ring(&rpc, day, timestamp).await });
+    }
+}
+
+pub fn collapse(changes: Vec<Change>) -> Vec<Change> {
+    let mut order: Vec<(Arc<str>, Arc<str>)> = Vec::new();
+    let mut latest: HashMap<(Arc<str>, Arc<str>), Change> = HashMap::new();
+    for change in changes {
+        let identity = (change.model.clone(), change.entity.clone());
+        match latest.get_mut(&identity) {
+            Some(first) => {
+                let previous = first.previous.take().or(change.previous.clone());
+                *first = Change { previous, ..change };
+            }
+            None => {
+                order.push(identity.clone());
+                latest.insert(identity, change);
+            }
+        }
+    }
+    order.into_iter().filter_map(|identity| latest.remove(&identity)).collect()
+}
+
+type GameChanges = (Vec<SetRow>, Vec<DelRow>, Vec<SetRow>);
+
+fn group_by_game(changes: Vec<Change>, streamed: &[u32]) -> Vec<(u32, GameChanges)> {
+    let mut order: Vec<u32> = Vec::new();
+    let mut grouped: HashMap<u32, GameChanges> = HashMap::new();
+    for change in changes {
+        let games: Vec<u32> = match change.game {
+            Some(game) if streamed.contains(&game) => vec![game],
+            Some(_) => continue,
+            None => streamed.to_vec(),
+        };
+        let set = change.row.map(|row| SetRow::new(change.model.clone(), row));
+        let previous = change.previous.map(|row| SetRow::new(change.model.clone(), row));
+        for game in games {
+            let entry = grouped.entry(game).or_insert_with(|| {
+                order.push(game);
+                Default::default()
+            });
+            match &set {
+                Some(row) => entry.0.push(row.clone()),
+                None => entry.1.push(DelRow { model: change.model.clone(), key: change.entity.clone() }),
+            }
+            if let Some(row) = &previous {
+                entry.2.push(row.clone());
+            }
+        }
+    }
+    order.into_iter().map(|game| (game, grouped.remove(&game).expect("grouped game"))).collect()
+}
+
+const SUBSCRIPTIONS: usize = 3;
+
+fn subscriptions() -> [(u64, &'static str, Value); SUBSCRIPTIONS] {
+    let preconfirmed = json!({ "finality_status": ["PRE_CONFIRMED"] });
+    [
+        (1, "starknet_subscribeNewHeads", json!({})),
+        (3, "starknet_subscribeNewTransactionReceipts", preconfirmed.clone()),
+        (4, "starknet_subscribeNewTransactions", preconfirmed),
+    ]
+}
+
+fn acknowledgement(payload: &Value) -> Result<u64, String> {
+    let id = payload["id"].as_u64().unwrap_or_default();
+    if let Some(error) = payload.get("error") {
+        return Err(format!("Madara subscription {id} failed: {error}"));
+    }
+    if !payload["result"].is_string() {
+        return Err(format!("Madara subscription {id} returned no id"));
+    }
+    Ok(id)
+}
+
+pub struct Checkpoints {
+    store: CheckpointStore,
+    last_block: u64,
+    in_flight: Option<JoinHandle<Result<(), String>>>,
+}
+
+#[derive(Deserialize)]
+struct ChainHead {
+    block_number: u64,
+    timestamp: u64,
+}
+
+impl Checkpoints {
+    pub fn new(store: CheckpointStore, last_block: u64) -> Checkpoints {
+        Checkpoints {
+            store,
+            last_block,
+            in_flight: None,
+        }
+    }
+
+    async fn settle(&mut self) -> Result<(), String> {
+        match self.in_flight.take() {
+            Some(write) => write.await.map_err(|error| error.to_string())?,
+            None => Ok(()),
+        }
+    }
+
+    fn save_if_due(&mut self, shared: &Arc<Shared>) -> Result<(), String> {
+        if self
+            .in_flight
+            .as_ref()
+            .is_some_and(|write| !write.is_finished())
+        {
+            return Ok(());
+        }
+        if let Some(write) = self.in_flight.take() {
+            write
+                .now_or_never()
+                .expect("finished write")
+                .map_err(|error| error.to_string())??;
+        }
+        let head = shared.head();
+        let block = head.world.confirmed_block;
+        if block - self.last_block < CHECKPOINT_EVERY_BLOCKS {
+            return Ok(());
+        }
+        self.last_block = block;
+        let shared = shared.clone();
+        let store = self.store.clone();
+        self.in_flight = Some(tokio::spawn(async move {
+            let started = std::time::Instant::now();
+            let registry = shared.clone();
+            let json = tokio::task::spawn_blocking(move || head.world.fold.checkpoint_json(&registry.registry))
+                .await
+                .map_err(|error| error.to_string())?;
+            store
+                .save(&shared.chain, &shared.registry.world.hex(), block, json)
+                .await?;
+            println!(
+                "{}",
+                json!({ "confirmedBlock": block, "durationMs": started.elapsed().as_millis(), "event": "herald_checkpoint_saved" })
+            );
+            Ok(())
+        }));
+        Ok(())
+    }
+
+    pub async fn save_now(&mut self, shared: &Shared) -> Result<(), String> {
+        self.settle().await?;
+        let head = shared.head();
+        let (block, json) = (head.world.confirmed_block, head.world.fold.checkpoint_json(&shared.registry));
+        self.store
+            .save(&shared.chain, &shared.registry.world.hex(), block, json)
+            .await?;
+        self.last_block = block;
+        Ok(())
+    }
+}
+
+#[derive(Default)]
+pub struct Pending {
+    pub ledger: Ledger,
+    pub routes: Routes,
+    pub confirmed: Confirmed,
+}
+
+type Applied = (Fold, Vec<(u64, Vec<Change>)>);
+
+enum HeadWork {
+    Current,
+    Head(ChainHead),
+}
+
+pub struct Follower {
+    pub world: parking_lot::Mutex<World>,
+    pub pending: parking_lot::Mutex<Pending>,
+    pub shared: Arc<Shared>,
+    pub rpc: Rpc,
+    pub checkpoints: Arc<Mutex<Checkpoints>>,
+    pub window_timestamp: parking_lot::Mutex<Option<i64>>,
+}
+
+impl Follower {
+    async fn reconcile(&self, head: ChainHead) -> Result<(), String> {
+        if !self.accepts(&head) {
+            return Ok(());
+        }
+        let ingestion = Ingestion {
+            registry: &self.shared.registry,
+            definitions: &self.shared.definitions,
+        };
+        while let Some(window) = self.next_window(&ingestion, &head).await? {
+            let outcomes = self.window_outcomes(&window).await?;
+            let mut closing = DayClosing::new(self.opening_timestamp(&window).await?);
+            let Some((mut fold, changes)) = self.apply_window(&ingestion, &window, &mut closing) else { continue };
+            let history = &self.shared.history;
+            history.record_window(&self.shared.registry, &window, &closing).await?;
+            history.archive_finalized(&self.shared.registry, &mut fold, window.through_block).await?;
+            self.commit_window(&window, (fold, changes), outcomes, head.timestamp)?;
+        }
+        if self.world.lock().halted.is_some() {
+            return Ok(());
+        }
+        self.rebuild_overlay().await?;
+        self.publish_confirmed_head(&head);
+        self.shared.heads.send_replace(head.block_number);
+        self.checkpoints.lock().await.save_if_due(&self.shared)
+    }
+
+    fn accepts(&self, head: &ChainHead) -> bool {
+        let mut world = self.world.lock();
+        if world.halted.is_some() || head.block_number < world.confirmed_block {
+            return false;
+        }
+        if head.block_number == world.confirmed_block {
+            world.confirmed_timestamp = Some(head.timestamp as i64);
+        }
+        true
+    }
+
+    async fn next_window(&self, ingestion: &Ingestion<'_>, head: &ChainHead) -> Result<Option<Window>, String> {
+        let confirmed = {
+            let world = self.world.lock();
+            if world.halted.is_some() || world.confirmed_block >= head.block_number {
+                return Ok(None);
+            }
+            world.confirmed_block
+        };
+        match ingestion.read_window(&self.rpc, confirmed + 1, head.block_number).await {
+            Ok(window) => Ok(Some(window)),
+            Err(ReplayError::Read(error)) => Err(error),
+            Err(ReplayError::Rejected(rejected)) => {
+                self.halt(rejected.block, rejected.transaction_hash, rejected.reason);
+                Ok(None)
+            }
+        }
+    }
+
+    async fn window_outcomes(&self, window: &Window) -> Result<Vec<Outcome>, String> {
+        if self.shared.hub.lock().streamed_games().is_empty() {
+            return Ok(Vec::new());
+        }
+        read_outcomes(&self.rpc, self.shared.registry.world, &window.outlines).await
+    }
+
+    async fn opening_timestamp(&self, window: &Window) -> Result<i64, String> {
+        if let Some(timestamp) = *self.window_timestamp.lock() {
+            return Ok(timestamp);
+        }
+        let fold = self.world.lock().fold.clone();
+        opening_timestamp(&self.rpc, &fold, &self.shared.registry, window.from).await
+    }
+
+    fn apply_window(&self, ingestion: &Ingestion<'_>, window: &Window, closing: &mut DayClosing) -> Option<Applied> {
+        let mut fold = self.world.lock().fold.clone();
+        match ingestion.apply_window(&mut fold, window, closing) {
+            Ok(changes) => Some((fold, changes)),
+            Err(rejected) => {
+                self.halt(rejected.block, rejected.transaction_hash, rejected.reason);
+                None
+            }
+        }
+    }
+
+    fn commit_window(&self, window: &Window, (fold, changes): Applied, outcomes: Vec<Outcome>, head_timestamp: u64) -> Result<(), String> {
+        let mut world = self.world.lock();
+        world.fold = fold;
+        world.confirmed_block = window.through_block;
+        world.confirmed_timestamp = Some(window.timestamp.unwrap_or(head_timestamp) as i64);
+        *self.window_timestamp.lock() = world.confirmed_timestamp;
+        let mut pending = self.pending.lock();
+        let mut hub = self.shared.hub.lock();
+        for hash in window.outlines.iter().flat_map(|outline| outline.hashes()) {
+            pending.routes.forget(hash);
+            pending.confirmed.insert(hash);
+        }
+        let carried = self.carry_overlay(&mut world, &mut pending);
+        self.shared.publish(&world);
+        let registry = &self.shared.registry;
+        for (block, changes) in changes {
+            let settled = pending.ledger.settle_confirmed(collapse(changes), |model| registry.model(model).is_none());
+            self.shared.broadcast(&mut hub, settled, Some(block), false, None, None)?;
+        }
+        self.shared.publish_outcomes(&mut hub, outcomes);
+        self.publish_refolded(&world, &mut pending, &mut hub, carried)
+    }
+
+    fn publish_confirmed_head(&self, head: &ChainHead) {
+        let mut world = self.world.lock();
+        world.clock = world.clock.max(head.timestamp as i64);
+        let mut hub = self.shared.hub.lock();
+        self.shared.publish(&world);
+        self.shared.publish_heads(&mut hub, head.block_number, head.timestamp as i64, false);
+    }
+
+    fn halt(&self, block: u64, transaction_hash: String, error: String) {
+        eprintln!(
+            "{}",
+            json!({ "event": "herald_native_receipt_rejected", "block": block, "transactionHash": transaction_hash, "error": error, "confirmed": true, "foldHalted": true })
+        );
+        let mut world = self.world.lock();
+        world.undecodable_events += 1;
+        world.halted = Some(Halt {
+            block,
+            transaction_hash,
+            error,
+        });
+        self.shared.publish(&world);
+    }
+
+    async fn reconcile_current(&self) -> Result<(), String> {
+        let number = self.rpc.block_number().await?;
+        let header = self.rpc.header(number).await?;
+        self.reconcile(ChainHead {
+            block_number: header.block_number,
+            timestamp: header.timestamp,
+        })
+        .await
+    }
+
+    pub async fn follow(self, ws_url: String, ready: oneshot::Sender<()>) -> Result<(), String> {
+        let (heads, queued) = mpsc::unbounded_channel();
+        tokio::try_join!(self.read_node(&ws_url, heads), self.reconcile_heads(queued, ready)).map(|_| ())
+    }
+
+    async fn read_node(&self, ws_url: &str, heads: mpsc::UnboundedSender<HeadWork>) -> Result<(), String> {
+        loop {
+            let Ok((socket, _)) = tokio_tungstenite::connect_async(ws_url).await else {
+                tokio::time::sleep(RECONNECT).await;
+                continue;
+            };
+            let (mut sink, mut stream) = socket.split();
+            let mut sent = true;
+            for (id, method, params) in subscriptions() {
+                let subscribe = json!({ "id": id, "jsonrpc": "2.0", "method": method, "params": params });
+                sent = sent && sink.send(Message::text(subscribe.to_string())).await.is_ok();
+            }
+            if !sent {
+                tokio::time::sleep(RECONNECT).await;
+                continue;
+            }
+            let mut held: Vec<(Value, Instant)> = Vec::new();
+            let mut acknowledged: Vec<u64> = Vec::new();
+            while let Some(Ok(message)) = stream.next().await {
+                let received = Instant::now();
+                let Message::Text(text) = message else {
+                    continue;
+                };
+                let payload: Value = serde_json::from_str(&text).map_err(|error| error.to_string())?;
+                if payload.get("id").is_none() {
+                    if acknowledged.len() == SUBSCRIPTIONS {
+                        self.dispatch(payload, received, &heads)?;
+                    } else {
+                        held.push((payload, received));
+                    }
+                    continue;
+                }
+                acknowledged.push(acknowledgement(&payload)?);
+                if acknowledged.len() < SUBSCRIPTIONS {
+                    continue;
+                }
+                heads.send(HeadWork::Current).map_err(|error| error.to_string())?;
+                for (payload, received) in held.drain(..) {
+                    self.dispatch(payload, received, &heads)?;
+                }
+            }
+            tokio::time::sleep(RECONNECT).await;
+        }
+    }
+
+    async fn reconcile_heads(&self, mut queued: mpsc::UnboundedReceiver<HeadWork>, ready: oneshot::Sender<()>) -> Result<(), String> {
+        let mut ready = Some(ready);
+        let mut clock = tokio::time::interval(CHAIN_CLOCK);
+        loop {
+            let work = tokio::select! {
+                work = queued.recv() => work.ok_or("The node reader stopped")?,
+                _ = clock.tick(), if ready.is_none() => {
+                    self.publish_clock().await;
+                    continue;
+                }
+            };
+            match work {
+                HeadWork::Current => {
+                    self.reconcile_current().await?;
+                    if let Some(ready) = ready.take() {
+                        let _ = ready.send(());
+                    }
+                }
+                HeadWork::Head(head) => self.accept_head(head).await?,
+            }
+        }
+    }
+
+    fn dispatch(&self, payload: Value, received: Instant, heads: &mpsc::UnboundedSender<HeadWork>) -> Result<(), String> {
+        let method = payload["method"].as_str().unwrap_or("an unnamed notification").to_string();
+        let result = payload["params"]["result"].clone();
+        if result.is_null() {
+            return Err(format!("Madara sent {method} without a result"));
+        }
+        match method.as_str() {
+            "starknet_subscriptionNewHeads" => {
+                let head: ChainHead = serde_json::from_value(result).map_err(|error| format!("Madara sent a malformed head: {error}"))?;
+                heads.send(HeadWork::Head(head)).map_err(|error| error.to_string())
+            }
+            "starknet_subscriptionNewTransactionReceipts" => self.accept_receipt(result, received),
+            "starknet_subscriptionNewTransaction" | "starknet_subscriptionNewTransactions" => self.accept_transaction(result),
+            other => Err(format!("Unexpected Madara notification {other}")),
+        }
+    }
+
+    async fn publish_clock(&self) {
+        if self.world.lock().halted.is_some() || self.shared.hub.lock().streamed_games().is_empty() {
+            return;
+        }
+        let header = match self.rpc.preconfirmed_header().await {
+            Ok(header) => header,
+            Err(error) => return eprintln!("{}", json!({ "event": "herald_chain_clock_failed", "error": error })),
+        };
+        let mut world = self.world.lock();
+        if header.timestamp as i64 <= world.clock {
+            return;
+        }
+        world.clock = header.timestamp as i64;
+        let mut hub = self.shared.hub.lock();
+        self.shared.publish(&world);
+        self.shared.publish_heads(&mut hub, header.block_number, header.timestamp as i64, true);
+    }
+
+    async fn accept_head(&self, head: ChainHead) -> Result<(), String> {
+        if head.block_number <= self.world.lock().confirmed_block {
+            return Ok(());
+        }
+        self.reconcile(head).await
+    }
+}

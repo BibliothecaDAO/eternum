@@ -26,12 +26,13 @@ interface HeadlineFacts {
 
 export type ThemedHeadline = HeadlineFacts & { type: ThemedHeadlineType; icon: ThemedHeadlineType };
 
-export type Headline =
-  | ThemedHeadline
-  | (HeadlineFacts & {
-      type: "deep-capture";
-      icon: "deep-capture";
-      look: { icon: IconMeaning; eyebrow: string; tone?: "bad"; aspect: AspectId };
-    });
+export type DeepHeadlineType = "deep-capture" | "deep-attack";
+
+export type DeepHeadline = HeadlineFacts & {
+  type: DeepHeadlineType;
+  look: { icon: IconMeaning; eyebrow: string; tone?: "bad"; aspect: AspectId };
+};
+
+export type Headline = ThemedHeadline | DeepHeadline;
 
 export const HEADLINE_DISPLAY_MS = 8_000;

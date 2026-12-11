@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 
+import { words } from "@/ui/design-system/kit/words";
+
 import { feedInBar, feedPlaceDot, useHudNavForm, useHudPlaces, type HudNavForm } from "./hud-places";
 
 export type HudSurface =
@@ -38,17 +40,19 @@ export const phoneMenuProps = ({
   onSurface,
   feedUnread,
   form,
-}: Pick<PlacesState, "surface" | "onSurface" | "feedUnread"> & { form: HudNavForm }) => {
+  remind = false,
+}: Pick<PlacesState, "surface" | "onSurface" | "feedUnread"> & { form: HudNavForm; remind?: boolean }) => {
   const feedInMenu = !feedInBar(form);
   return {
     open: isMenuSurface(surface, feedInMenu),
-    dot: feedInMenu ? feedPlaceDot(feedUnread) : undefined,
+    dot: (feedInMenu ? feedPlaceDot(feedUnread) : undefined) ?? (remind ? words.alertSettings.reminder : undefined),
     onOpen: () => onSurface(surface === "menu" ? null : "menu"),
   };
 };
 
-export const usePhoneMenuProps = (state: Pick<PlacesState, "surface" | "onSurface" | "feedUnread">) =>
-  phoneMenuProps({ ...state, form: useHudNavForm() });
+export const usePhoneMenuProps = (
+  state: Pick<PlacesState, "surface" | "onSurface" | "feedUnread"> & { remind?: boolean },
+) => phoneMenuProps({ ...state, form: useHudNavForm() });
 
 const usePlaces = ({ surface, researchReady, feedUnread, chatUnread }: PlacesState) =>
   useHudPlaces({

@@ -23,6 +23,7 @@ import type {
   RpcTransaction,
 } from "./types";
 import { WorldFold } from "./world-fold";
+import type { NativeModelName } from "../../../contracts/l3/world-native/schema/client.gen";
 import type { HistoryStore } from "./history-store";
 
 export interface LiveWorldInput {
@@ -173,8 +174,8 @@ export class LiveWorld {
     return this.confirmedFold.structurePosition(gameId, entityId);
   }
 
-  public expeditionSite(gameId: string, entityId: string) {
-    return this.confirmedFold.expeditionSite(gameId, entityId);
+  public keyedRow(model: NativeModelName, keys: readonly (string | number | bigint)[]) {
+    return this.confirmedFold.keyedRow(model, keys);
   }
 
   public directoryRevision(): number {

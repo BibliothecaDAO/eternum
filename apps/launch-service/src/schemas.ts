@@ -1,11 +1,16 @@
 import { assertFrontierDates, assertFrontierSeason, CalendarConflict, type FrontierSeasonPhase } from "./calendar";
 import { frontierRehearsalPresetForSpeed, nativePresetForId, nativePresetIdFor } from "../../../config/source/native";
-import { isSeasonGame, seasonGameName, testnetGameName } from "../../../packages/types/src/constants/seasons";
+import {
+  CHECK_GAME_PREFIX,
+  isCheckGameName,
+  isSeasonGame,
+  seasonGameName,
+  testnetGameName,
+} from "../../../packages/types/src/constants/seasons";
 
 export const isCalendarFrontier = (environment: string, name: string) =>
   environment === "madara.frontier" && isSeasonGame(name);
 
-const isPublicGameName = (name: string) => !name.startsWith("check-");
 interface SharedLaunchOptions {
   environment: "madara.blitz" | "madara.frontier";
   speed?: number;
@@ -65,7 +70,7 @@ export const testnetRequest = ({ startsAt, endsAt, speed }: TestnetInput, deploy
 };
 
 export function applyDurableLaunchDefaults(request: CreateGameRequest, now = Date.now()): CreateGameRequest {
-  if (!isPublicGameName(request.gameName)) throw new Error("check- names are reserved for deployment");
+  if (isCheckGameName(request.gameName)) throw new Error(`${CHECK_GAME_PREFIX} names are reserved for deployment`);
   if (isCalendarFrontier(request.environment, request.gameName)) assertCalendarFrontierRequest(request);
   return {
     ...request,

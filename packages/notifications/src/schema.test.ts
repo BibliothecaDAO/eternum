@@ -22,15 +22,17 @@ const subscription = {
 };
 
 it("preserves strict fields, revisions and preference output", () => {
-  expect(parseNotificationPreferences({ owner: "0x1", level: "all", revision: 2147483647 })).toStrictEqual({
+  expect(
+    parseNotificationPreferences({ owner: "0x1", choices: { mention: false }, revision: 2147483647 }),
+  ).toStrictEqual({
     owner: "0x1",
-    level: "all",
+    choices: { mention: false },
     revision: 2147483647,
   });
-  expect(parseNotificationPreferenceChange({ level: "off", revision: 0 })).toStrictEqual({ level: "off", revision: 0 });
+  expect(parseNotificationPreferenceChange({ choices: {}, revision: 0 })).toStrictEqual({ choices: {}, revision: 0 });
   for (const revision of [-1, 1.5, 2147483648, NaN, Infinity])
-    expect(() => parseNotificationPreferenceChange({ level: "all", revision })).toThrow("invalid_preferences");
-  expect(() => parseNotificationPreferences({ owner: "0x1", level: "all", revision: 0, extra: true })).toThrow(
+    expect(() => parseNotificationPreferenceChange({ choices: {}, revision })).toThrow("invalid_preferences");
+  expect(() => parseNotificationPreferences({ owner: "0x1", choices: {}, revision: 0, extra: true })).toThrow(
     "invalid_preferences",
   );
 });

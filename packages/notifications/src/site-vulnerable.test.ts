@@ -1,7 +1,8 @@
 import { expect, it } from "vitest";
 import { buildSiteVulnerableNotification } from "./site-vulnerable";
 import { notificationMatchesGame, parseNotificationPayload } from "./delivery";
-import { includesKind } from "./notification-kinds";
+import { pushesKind } from "./preferences";
+import { sharedWords } from "@bibliothecadao/types";
 
 it("opens the site's coordinate and gives it one identity per owner, site kind and day", () => {
   const input = {
@@ -18,14 +19,14 @@ it("opens the site's coordinate and gives it one identity per owner, site kind a
   };
   const alert = buildSiteVulnerableNotification(input)!;
   expect(alert.target).toBe("/g/0xa/1/map?col=-50&row=350");
-  expect(alert.title).toBe("Ethereal mine can be taken");
+  expect(alert.title).toBe(sharedWords.alerts.pushes.siteVulnerable("Ethereal mine").title);
   expect(buildSiteVulnerableNotification({ ...input, col: 10, row: 10 })!.id).toBe(alert.id);
   expect(buildSiteVulnerableNotification({ ...input, kind: 1 })!.id).not.toBe(alert.id);
   expect(buildSiteVulnerableNotification({ ...input, now: 2000 })!.id).toBe(alert.id);
   expect(buildSiteVulnerableNotification({ ...input, day: 3 })!.id).not.toBe(alert.id);
   expect(buildSiteVulnerableNotification({ ...input, now: 10000 })).toBeNull();
-  expect(includesKind("important", "site-vulnerable")).toBe(true);
-  expect(includesKind("off", "site-vulnerable")).toBe(false);
+  expect(pushesKind({}, "site-vulnerable")).toBe(true);
+  expect(pushesKind({ "site-vulnerable": false }, "site-vulnerable")).toBe(false);
   expect(
     notificationMatchesGame("https://game.test/g/0xa/1/map?col=-50&row=350", alert.target, "https://game.test"),
   ).toBe(true);

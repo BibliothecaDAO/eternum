@@ -280,7 +280,16 @@ describe("panel sweep registry", () => {
     expect(sheetsBlockMatch).not.toBeNull();
     const overlayComponents = [...sheetsBlockMatch![1].matchAll(/<([A-Z][A-Za-z0-9]*)\b/g)]
       .map((match) => match[1])
-      .filter((name) => !["BuildingsInFlight", "VictoryBurst", "TriumphAnnouncements"].includes(name));
+      .filter(
+        (name) =>
+          ![
+            "AnnouncementLane",
+            "BuildingsInFlight",
+            "DeepAttackHeadlines",
+            "VictoryBurst",
+            "TriumphAnnouncements",
+          ].includes(name),
+      );
     expect(overlayComponents.sort()).toEqual(["DayDone", "FrontierOathPick", "FrontierSurfaces", "SeasonOver"]);
     expect(Object.keys(OVERLAY_SHEET_SWEEP).sort()).toEqual(["day-done", "deploy", "oath-pick", "season-over"]);
 

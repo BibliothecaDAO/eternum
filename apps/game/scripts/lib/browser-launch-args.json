@@ -1,0 +1,10 @@
+{
+  "every": ["--mute-audio"],
+  "gpu": [
+    "--ignore-gpu-blocklist",
+    "--enable-gpu",
+    "--use-angle=vulkan",
+    "--enable-features=Vulkan",
+    "--enable-unsafe-webgpu"
+  ]
+}

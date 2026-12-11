@@ -69,6 +69,7 @@ import {
   hudParts,
   hudPartsAtRest,
   hudWithANewPart,
+  enterOnMap,
   inScene,
   isIn,
   labSpireGame,
@@ -569,7 +570,7 @@ export const UNIQUE_BUILT_STEPS = [
 ];
 
 export const DISCOVERED_SPIRE_STEPS = [
-  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map", VEIL) },
+  enterOnMap(VEIL),
   LAB_SPIRE_STEPS[1],
   LAB_SPIRE_STEPS[2],
   {

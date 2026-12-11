@@ -1,11 +1,10 @@
-import { lazy, Suspense, type ComponentProps } from "react";
+import { Suspense, type ComponentProps } from "react";
+import { lazyComponent } from "@/utils/lazy-component";
 
 import { HudLoading } from "@/ui/design-system/kit/hud-elements";
 import { ProductionPopupShell } from "./production-popup-shell";
 
-const ProductionContent = lazy(() =>
-  import("./production-modal-content").then((module) => ({ default: module.ProductionModal })),
-);
+const ProductionContent = lazyComponent(() => import("./production-modal-content"), "ProductionModal");
 
 export const ProductionModal = (props: ComponentProps<typeof ProductionContent>) => (
   <Suspense

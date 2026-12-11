@@ -22,7 +22,7 @@ export function prepareFrontierLeaderboard(modelRows: (model: string) => FoldRow
   required(modelRows("GameRegistry"), gameId, "GameRegistry");
   if (isSeasonOneGame(modelRows, gameId)) throw new Error("Season 1 ranks Aspects by height, not players by sites");
   const realms = gameRows(modelRows("Structure"), gameId);
-  const skins = gameRows(modelRows("RealmSkin"), gameId);
+  const skins = new Map(gameRows(modelRows("RealmSkin"), gameId).map((skin) => [integer(skin.entity_id), skin]));
   const seals = sealHolders(modelRows("Seal"), gameId);
   const starknetSkins = starknetSkinHolders(modelRows("FragmentCredit"), gameId);
   const prize = prizeOf(modelRows, gameId);
@@ -84,7 +84,7 @@ function prizeOf(modelRows: (model: string) => FoldRow[], gameId: string): Heral
 
 function settledPlayers(
   structures: Row[],
-  skins: Row[],
+  skins: ReadonlyMap<bigint, Row>,
   seals: ReadonlySet<string>,
   starknetSkins: ReadonlySet<string>,
 ): Map<string, Standing> {
@@ -100,7 +100,7 @@ function settledPlayers(
         address: owner,
         structure_id: integer(structure.entity_id).toString(),
         has_wonder: metadata.has_wonder,
-        realm_skin: equippedRealmSkin(skins, structure.entity_id),
+        realm_skin: equippedRealmSkin(skins.get(integer(structure.entity_id))),
         ancient_seal: seals.has(owner),
         starknet_skin: starknetSkins.has(owner),
         rank: 0,

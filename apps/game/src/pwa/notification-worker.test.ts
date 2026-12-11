@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { buildMentionNotification } from "@bibliothecadao/notifications";
+import { sharedWords } from "@bibliothecadao/types";
 import { beforeEach, afterEach, expect, it, vi } from "vitest";
 
 let installNotificationWorker: typeof import("./notification-worker").installNotificationWorker;
@@ -196,7 +197,7 @@ it("shows a mention's alert and, pressed, hands its chat to a Realms window that
   h.clients.matchAll.mockResolvedValue([]);
   await h.push(global);
   expect(h.registration.showNotification).toHaveBeenCalledWith(
-    "Lady Ada mentioned you",
+    sharedWords.alerts.pushes.mention("Lady Ada").title,
     expect.objectContaining({ tag: "mention:global" }),
   );
 

@@ -117,6 +117,7 @@ import {
   DEEP_LAYER,
   DEPLOY,
   ENTER_ON_MAP,
+  enterOnMap,
   FRONTIER,
   FRONTIER_MAP,
   HUD_WORDS,
@@ -129,11 +130,10 @@ import {
   SCENE_WAIT_MS,
   SHEET_NAME,
   SHEET_WAIT_MS,
-  VIEW_SWITCH_WORD,
   armySelected,
   attackFromTheSiteCard,
   battleTargetSteps,
-  chooseLayer,
+  chooseLayerUnlessShown,
   dockArmyName,
   exploreBesideArmy,
   explored,
@@ -733,15 +733,7 @@ export const STEP_SETS = {
   "lab-deep-spire-settling": {
     game: labSpireGame("deep-spire-settling"),
     steps: [
-      {
-        name: "enter-on-map",
-        play: ({ browser }) =>
-          browser.read(VIEW_SWITCH_WORD) === sharedWords.layerNames[2]
-            ? null
-            : chooseLayer(sharedWords.layerNames[2])({ browser }),
-        watchMs: 3_000,
-        verify: inScene("map", sharedWords.layerNames[2]),
-      },
+      enterOnMap(sharedWords.layerNames[2], chooseLayerUnlessShown(sharedWords.layerNames[2])),
       ...LAB_SPIRE_STEPS.slice(1, 3),
       {
         name: "spire-deep-row-settling",

@@ -1,9 +1,7 @@
 import { AudioManager } from "@/audio/core/AudioManager";
 import { getResourceSoundId } from "@/three/sound/utils";
-import { toast } from "@/ui/features/event-feed/notify";
 import { findBankedCounter, flyToBankedCounter } from "@/ui/motion/moments/banked-flight";
 import { playHaptic } from "@/ui/motion/motion-settings";
-import { formatGain, resourceName } from "@bibliothecadao/types";
 import { showVictoryBurst, victoryBurstDue } from "./victory-burst";
 import { payoutSprites, type SiteClear } from "./site-outcome";
 
@@ -36,11 +34,7 @@ const payHome = (
   blow: Promise<void>,
 ) => {
   const counter = findBankedCounter(resourceId);
-  const label = `${formatGain(paid)} ${resourceName(resourceId, true)}`;
-  if (!counter) {
-    void blow.then(() => toast.success(label));
-    return;
-  }
+  if (!counter) return;
   flyToBankedCounter({
     resourceId,
     counter,

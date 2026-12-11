@@ -97,6 +97,9 @@ function probedPage(globals = {}) {
     linkTakes(ms) {
       linkMs = ms;
     },
+    advance(ms) {
+      now += ms;
+    },
     read: () => JSON.parse(window.__playtest.read()),
     callbackMs: () => lastFrame().callbackMs.at(-1),
     gpuDoneMs: () => lastFrame().gpuDoneMs.at(-1),
@@ -276,4 +279,40 @@ it("reads a long frame that has ended before its observer is called", () => {
   ended.push({ startTime: 10, duration: 11_600, blockingDuration: 11_550, scripts: [], styleAndLayoutStart: 0 });
 
   expect(page.read().loafs.map((loaf) => loaf.durationMs)).toEqual([11_600]);
+});
+
+it("pans as far on a busy page as on an idle one, and reports the pan running until its last key is let go", async () => {
+  const keysSentBy = async (timerLateMs) => {
+    const sent = [];
+    const page = probedPage({
+      document: {
+        body: {
+          dispatchEvent: (event) =>
+            sent.push(`${event.type} ${event.code}${page.window.__playtest.panning() ? "" : " after the pan"}`),
+        },
+      },
+      KeyboardEvent: class {
+        constructor(type, { code }) {
+          Object.assign(this, { type, code });
+        }
+      },
+      setTimeout: (resolve, ms) => {
+        page.advance(ms + timerLateMs);
+        queueMicrotask(resolve);
+        return 0;
+      },
+    });
+    await page.window.__playtest.pan(["KeyD", "KeyW"], 400);
+    expect(page.window.__playtest.panning()).toBe(false);
+    return sent;
+  };
+
+  const idle = await keysSentBy(0);
+  expect(await keysSentBy(500)).toEqual(idle);
+  expect(idle).toEqual([
+    ...Array(13).fill("keydown KeyD"),
+    "keyup KeyD",
+    ...Array(13).fill("keydown KeyW"),
+    "keyup KeyW",
+  ]);
 });

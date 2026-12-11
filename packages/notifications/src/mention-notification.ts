@@ -2,6 +2,7 @@ import * as Schema from "effect/Schema";
 
 import { CHAT_PATH, lobbyPath, parseNotificationPayload, type LocalNotificationPayload } from "./delivery";
 import { lifetimeOf } from "./notification-kinds";
+import { sharedWords } from "@bibliothecadao/types";
 import { decodeNotification, notificationText, pushOwnerSchema } from "./validation";
 
 /** Where a mention was written: Global, or a Blitz slot's lobby room, by the slot's name. */
@@ -22,7 +23,7 @@ export interface MentionNotificationInput {
  */
 export function buildMentionNotification(value: unknown, now: number): LocalNotificationPayload {
   const input = decodeNotification(mentionInputSchema, value, "invalid_mention_notification");
-  const sender = input.senderDisplayName ?? "Another player";
+  const copy = sharedWords.alerts.pushes.mention(input.senderDisplayName);
   const lobby = input.place.kind === "lobby";
   return parseNotificationPayload(
     {
@@ -30,12 +31,12 @@ export function buildMentionNotification(value: unknown, now: number): LocalNoti
       id: `mention:${input.messageId}`,
       tag: lobby ? `mention:lobby:${input.place.slot}` : "mention:global",
       owner: input.recipientOwner,
-      title: `${sender} mentioned you`,
-      body: lobby ? "In a Blitz lobby. Open Realms to read it." : "In Global chat. Open Realms to read it.",
+      title: copy.title,
+      body: copy.line,
       target: input.place.kind === "lobby" ? lobbyPath(input.place.slot) : CHAT_PATH,
       createdAt: input.createdAt,
-      expiresAt: input.createdAt + lifetimeOf("messages"),
-      kind: "messages",
+      expiresAt: input.createdAt + lifetimeOf("mention"),
+      kind: "mention",
     },
     now,
   );

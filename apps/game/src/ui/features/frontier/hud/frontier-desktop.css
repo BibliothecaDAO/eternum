@@ -191,16 +191,6 @@
   text-transform: uppercase;
 }
 
-.frontier-notices {
-  position: fixed;
-  top: 112px;
-  left: 50%;
-  z-index: theme(zIndex.hud-notice);
-  width: max-content;
-  max-width: 440px;
-  transform: translateX(-50%);
-  padding: theme(spacing.2) theme(spacing.3);
-}
 .frontier-popover-room {
   position: fixed;
   inset: 0 calc(theme(spacing.hud-frontier-rail) + theme(spacing.4)) 0 0;
@@ -481,6 +471,18 @@
   background: var(--hud-good);
   box-shadow: 0 0 6px var(--hud-good);
 }
+.frontier-place__dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--hud-surface-to);
+  border-radius: var(--hud-radius-round);
+  background: rgb(var(--hud-gold));
+  box-shadow: 0 0 6px rgb(var(--hud-gold) / 0.65);
+}
+
 .frontier-place__badge {
   position: absolute;
   top: -9px;

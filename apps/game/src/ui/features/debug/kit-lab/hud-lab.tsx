@@ -601,6 +601,15 @@ const STATES = {
   // The alerts popup over the map on entering (owner's pick A of reports/push-popup-1.md), and on an iPhone's browser.
   "alerts-popup": { clock: CLOCK, stores: STORES, armies: ARMIES, alertsPopup: "remind" },
   "alerts-popup-install": { clock: CLOCK, stores: STORES, armies: ARMIES, alertsPopup: "install" },
+  "attack-alerts-popup": {
+    clock: CLOCK,
+    stores: STORES,
+    armies: ARMIES,
+    alertsPopup: "remind",
+    alertsReason: "attack",
+  },
+  "alerts-reminder": { clock: CLOCK, stores: STORES, armies: ARMIES, remind: true },
+  "alerts-reminder-menu": { clock: CLOCK, stores: STORES, armies: ARMIES, remind: true, menu: true },
   "whats-new": { clock: CLOCK, stores: STORES, armies: ARMIES, whatsNew: true },
   "gift-one": { clock: CLOCK, stores: STORES, armies: ARMIES, gifts: "one" },
   "gift-grouped": { clock: CLOCK, stores: STORES, armies: ARMIES, gifts: "grouped" },
@@ -887,6 +896,8 @@ type LabState = {
   dayShare?: SharedDay;
   /** The alerts popup as this device or an iPhone's browser sees it. */
   alertsPopup?: AlertsPopupAsk["kind"];
+  alertsReason?: "calm" | "attack";
+  remind?: boolean;
   whatsNew?: boolean;
   invitePopup?: boolean;
   bunkerAsk?: boolean;
@@ -967,7 +978,7 @@ export const HudLab = () => {
   const chatPane = useRef<HTMLElement>(null);
   const chat = lab.chat && <ChatPage rooms={[GLOBAL_ROOM]} signedIn onSignIn={noop} pane={chatPane} onClose={noop} />;
   const places = labPlaces(lab);
-  const phoneMenu = usePhoneMenuProps(places);
+  const phoneMenu = usePhoneMenuProps({ ...places, remind: lab.remind });
   if (lab.merge)
     return (
       <div data-lab="frontier-merge" className="ui min-h-screen bg-hud-surface flex items-center justify-center p-3">
@@ -1023,6 +1034,7 @@ export const HudLab = () => {
               guide={HOW_TO_PLAY_BY_MODE.frontier}
               onExit={noop}
               onClose={noop}
+              remind={lab.remind}
             />
           ) : lab.season ? (
             // A realm's detail stands in the list's place, as FrontierSeason shows it.
@@ -1097,7 +1109,12 @@ export const HudLab = () => {
         )}
         {lab.dayDone && <LabDaySummary card={lab.dayDone} />}
         {lab.dayShare && <DayShareSheet shared={lab.dayShare} onClose={noop} />}
-        {lab.alertsPopup && <AlertsPopupCard ask={{ kind: lab.alertsPopup, act: noop, notNow: noop }} />}
+        {lab.alertsPopup && (
+          <AlertsPopupCard
+            ask={{ kind: lab.alertsPopup, act: noop, notNow: noop }}
+            reason={lab.alertsReason ?? "calm"}
+          />
+        )}
         {lab.whatsNew && <WhatsNewPopupCard close={noop} />}
         {lab.invitePopup && <InvitePopupCard ask={{ close: noop }} />}
         {lab.bunkerAsk && <StarknetBunkerAskCard ask={{ close: noop }} />}
@@ -1465,7 +1482,14 @@ const LabBands = ({
               </>
             }
             places={
-              !lab.visiting && <FrontierPlaces surface={labSurface(lab)} onSurface={noop} research={!lab.offline} />
+              !lab.visiting && (
+                <FrontierPlaces
+                  surface={labSurface(lab)}
+                  onSurface={noop}
+                  research={!lab.offline}
+                  remind={lab.remind}
+                />
+              )
             }
           >
             {slots.children}

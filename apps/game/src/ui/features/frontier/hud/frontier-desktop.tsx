@@ -5,7 +5,7 @@ import { HUD_COLUMN_MARK } from "@/three/utils/labels/hud-clearance";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { SheetDock } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
-import { FeedToasts, useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
+import { useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
 import { FollowingArmyPill } from "@/ui/features/world/containers/top-header/following-army-pill";
 import { HudFoot } from "@/ui/features/world/hud/desktop-hud";
 import { HudMinimap } from "@/ui/features/world/hud/minimap";
@@ -56,13 +56,6 @@ export const FrontierDesktop = ({
             {quest}
           </header>
           {places}
-        </div>
-        <div
-          aria-label="Notices"
-          role="status"
-          className="ui ui-panel frontier-notices pointer-events-auto empty:hidden"
-        >
-          <FeedToasts />
         </div>
         <aside
           {...HUD_COLUMN_MARK}
@@ -143,7 +136,9 @@ export const FrontierPlaces = ({
   shop = false,
   glory,
   lead,
+  remind = false,
 }: {
+  remind?: boolean;
   surface: HudSurface | null;
   onSurface: (surface: HudSurface | null) => void;
   research?: boolean;
@@ -155,7 +150,7 @@ export const FrontierPlaces = ({
   const places = new Map<HudSurface, PlaceTab>(
     useHudPlaces({ researchReady: research, feedUnread: unread, chatUnread: 0 }).map((place) => [place.key, place]),
   );
-  places.set("settings", SETTINGS_PLACE);
+  places.set("settings", remind ? { ...SETTINGS_PLACE, dot: words.alertSettings.reminder } : SETTINGS_PLACE);
   if (shop) places.set("shop", SHOP_PLACE);
   const tabs = DESKTOP_PLACE_ORDER.flatMap((key) => places.get(key) ?? []);
   const toggle = (key: HudSurface) => onSurface(surface === key ? null : key);
@@ -181,6 +176,7 @@ export const FrontierPlaces = ({
               <Icon name={tab.icon} size={16} />
               <span>{tab.label}</span>
               {withGlory && <SeasonGloryReadout glory={seasonGlory} />}
+              {tab.dot && <span className="frontier-place__dot" data-dot="" aria-label={tab.dot} />}
               {tab.count !== undefined && (
                 <span
                   className="frontier-place__badge"
@@ -219,4 +215,5 @@ type PlaceTab = {
   count?: number;
   countLabel?: string;
   countTone?: "good";
+  dot?: string;
 };

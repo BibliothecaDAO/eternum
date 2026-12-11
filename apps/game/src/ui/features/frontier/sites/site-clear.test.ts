@@ -1,10 +1,9 @@
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { plays, flights, toasts } = vi.hoisted(() => ({
+const { plays, flights } = vi.hoisted(() => ({
   plays: [] as string[],
   flights: [] as Array<{ count: number; announce?: number; leaves?: Promise<void> }>,
-  toasts: [] as string[],
 }));
 vi.mock("@/audio/core/AudioManager", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/audio/core/AudioManager")>()),
@@ -16,7 +15,6 @@ vi.mock("@/audio/core/AudioManager", async (importOriginal) => ({
   },
 }));
 vi.mock("@/ui/motion/motion-settings", () => ({ playHaptic: () => {}, useReducedMotion: () => true }));
-vi.mock("@/ui/features/event-feed/notify", () => ({ toast: { success: (text: string) => toasts.push(text) } }));
 vi.mock("@/three/sound/utils", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/three/sound/utils")>()),
   getResourceSoundId: (id: number) => `collect.${id}`,
@@ -47,7 +45,6 @@ beforeEach(() => {
   vi.useFakeTimers();
   plays.length = 0;
   flights.length = 0;
-  toasts.length = 0;
   document.body.innerHTML = "";
 });
 afterEach(() => vi.useRealTimers());
@@ -127,7 +124,6 @@ describe("the site-cleared moment", () => {
         await flights[0]!.leaves;
         expect(burst).toHaveBeenCalledTimes(1);
         expect(plays).toEqual([]);
-        expect(toasts).toEqual([]);
         const restored = reloadSiteFacts(store);
         restored.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp: 350 });
         for (const facts of [store, restored]) {
@@ -175,7 +171,6 @@ describe("the site-cleared moment", () => {
       expect(burst).toHaveBeenCalledOnce();
       expect(plays).toEqual([]);
       expect(flights).toEqual([]);
-      expect(toasts).toEqual([]);
       expect(requested).toEqual([]);
       for (const facts of [store, reloadSiteFacts(store)]) {
         const selected = readClearedSite(facts, 1, SITE_TILE)!;
@@ -207,19 +202,5 @@ describe("the site-cleared moment", () => {
     await blow;
     expect(burst).toHaveBeenCalledTimes(1);
     expect(plays).toEqual([]);
-    expect(toasts).toEqual([]);
-  });
-
-  it("says it in a toast at the blow only when no counter is on screen", async () => {
-    let land = () => {};
-    const blow = new Promise<void>((landed) => (land = landed));
-    playSiteClear({ clear: CAMP, at: { x: 1, y: 1 }, blow, burst: () => {} });
-    await Promise.resolve();
-    expect(toasts).toEqual([]);
-    land();
-    await blow;
-    await Promise.resolve();
-    expect(flights).toEqual([]);
-    expect(toasts).toEqual(["+550 Labor"]);
   });
 });

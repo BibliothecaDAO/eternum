@@ -1,12 +1,12 @@
 import { identityClient } from "@/hooks/context/identity-session";
-import { isNotificationLevel, type NotificationLevel } from "@bibliothecadao/notifications";
+import { parseNotificationChoices, type NotificationChoices } from "@bibliothecadao/notifications";
 import { useEffect } from "react";
 import { create } from "zustand";
 import { words } from "@/ui/design-system/kit/words";
 
 const ACCOUNT_CHANGE_KEY = "eternum:account-notification-change:v1";
-const ANONYMOUS_KEY = "eternum:anonymous-notification-level:v1";
-type SavedPreference = { level: NotificationLevel; revision: number; owner: string | null };
+const ANONYMOUS_KEY = "eternum:anonymous-notification-choices:v1";
+type SavedPreference = { choices: NotificationChoices; revision: number; owner: string | null };
 interface PreferenceState {
   owner: string | null | undefined;
   status: "loading" | "ready" | "saving" | "error";
@@ -35,19 +35,18 @@ async function reload(owner: string | null, invalidate = false): Promise<void> {
   );
 }
 
-/** Saves the level; true only when the account holds it afterwards. */
-async function save(owner: string | null, level: NotificationLevel): Promise<boolean> {
+async function save(owner: string | null, choices: NotificationChoices): Promise<boolean> {
   const state = useNotificationPreferenceStore.getState();
   if (state.owner !== owner || state.status !== "ready" || !state.saved) return false;
   const revision = state.saved.revision;
   await runPreferenceOperation(owner, "saving", async () => {
-    if (!owner) return saveAnonymousPreference(level);
-    const saved = await identityClient.saveNotificationPreferences({ owner, level, revision });
+    if (!owner) return saveAnonymousPreference(choices);
+    const saved = await identityClient.saveNotificationPreferences({ owner, choices, revision });
     if (saved.owner === owner) publishAccountPreferenceChange(saved);
     return saved;
   });
   const after = useNotificationPreferenceStore.getState();
-  return after.owner === owner && after.status === "ready" && after.saved?.level === level;
+  return after.owner === owner && after.status === "ready" && sameChoices(after.saved?.choices, choices);
 }
 
 async function runPreferenceOperation(
@@ -122,21 +121,20 @@ export function useNotificationPreferences(owner: string | null) {
     saved: state.owner === owner ? state.saved : null,
     error: state.owner === owner ? state.error : null,
     reload: () => reload(owner),
-    save: (level: NotificationLevel) => save(owner, level),
+    save: (choices: NotificationChoices) => save(owner, choices),
   };
 }
 
 function readAnonymousPreference(): SavedPreference {
-  const stored = localStorage.getItem(ANONYMOUS_KEY) ?? "off";
-  // Standard became All, for this browser's level as migration 0023 moved every account's.
-  const level = stored === "standard" ? saveAnonymousPreference("all").level : stored;
-  if (!isNotificationLevel(level)) throw new Error("The saved notification level is invalid.");
-  return { owner: null, level, revision: 0 };
+  const stored = localStorage.getItem(ANONYMOUS_KEY);
+  return { owner: null, choices: stored ? parseNotificationChoices(JSON.parse(stored)) : {}, revision: 0 };
 }
-function saveAnonymousPreference(level: NotificationLevel): SavedPreference {
-  localStorage.setItem(ANONYMOUS_KEY, level);
-  return { owner: null, level, revision: 0 };
+function saveAnonymousPreference(choices: NotificationChoices): SavedPreference {
+  localStorage.setItem(ANONYMOUS_KEY, JSON.stringify(choices));
+  return { owner: null, choices, revision: 0 };
 }
+const sameChoices = (saved: NotificationChoices | undefined, wanted: NotificationChoices): boolean =>
+  saved !== undefined && Object.entries(wanted).every(([kind, on]) => saved[kind as keyof NotificationChoices] === on);
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : words.notificationSaveFailed;
 }

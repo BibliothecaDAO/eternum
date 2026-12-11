@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { expect, it, vi } from "vitest";
 
+import { STANDING_PROMPTS } from "@realms-world/identity";
+
 import { identityClient } from "@/hooks/context/identity-session";
 import { NEWEST_NOTE_LINE } from "@/shell/news/newest-note";
 import { LAB_GAME } from "@/testing/frontier/facts";
@@ -27,21 +29,12 @@ it("lets no route open the game before the tab answers the lab's directory, howe
     code: `lab-aspect-${LAB_GAME.gameId}`,
     aspect: 1,
   });
-  expect((await identityClient.addOpeningProgress({}, null)).seen).toContain("starknet-bunker-ask");
 });
 
-it("leaves the Starknet Bunker ask unseen only in the lab game whose scenario asks for it", async () => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () => new Response(JSON.stringify({ shard: { chainId: "0x1" } }), { status: 200 })),
+it("opens a lab game with every standing prompt already answered when its scenario asks none", async () => {
+  await installLabChain(LAB_SCENARIOS.spire!, Date.now());
+  const { seen } = await identityClient.addOpeningProgress({}, null);
+  expect(seen).toEqual(
+    expect.arrayContaining([...STANDING_PROMPTS.filter((prompt) => prompt !== "whats-new"), NEWEST_NOTE_LINE]),
   );
-  sessionStorage.clear();
-  vi.resetModules();
-  const lab = await import("./lab-chain");
-  const games = await import("./lab-games");
-  const identity = await import("@/hooks/context/identity-session");
-  await lab.installLabChain(games.LAB_SCENARIOS["bunker-ask"]!, Date.now());
-  const { seen } = await identity.identityClient.addOpeningProgress({}, null);
-  expect(seen).toContain(NEWEST_NOTE_LINE);
-  expect(seen).not.toContain("starknet-bunker-ask");
 });

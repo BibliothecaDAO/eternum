@@ -51,7 +51,7 @@ const deletionCode = async (worker: Worker, cookie: string) => {
 const seedAccount = (worker: Worker, realmsId: string) =>
   worker.db.batch([
     worker.db
-      .prepare(`INSERT INTO "notification_preferences" ("owner", "level", "revision") VALUES (?, 'all', 1)`)
+      .prepare(`INSERT INTO "notification_preferences" ("owner", "choices", "revision") VALUES (?, '{}', 1)`)
       .bind(realmsId),
     worker.db
       .prepare(
@@ -358,7 +358,7 @@ const seedPushDevice = async (worker: Worker, realmsId: string, endpoint: string
   const device = await deviceKeys();
   await worker.db.batch([
     worker.db
-      .prepare(`INSERT INTO "notification_preferences" ("owner", "level", "revision") VALUES (?, 'important', 1)`)
+      .prepare(`INSERT INTO "notification_preferences" ("owner", "choices", "revision") VALUES (?, '{}', 1)`)
       .bind(realmsId),
     worker.db
       .prepare(

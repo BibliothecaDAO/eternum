@@ -17,6 +17,7 @@ while [ $# -gt 0 ] && [ "$1" != -- ]; do
 done
 [ "${1:-}" = -- ] || { echo "$usage" >&2; exit 2; }
 shift
+launch_args=$(node -p 'const args = require(process.argv[1]); [...args.every, ...args.gpu].join(" ")' "$(dirname "$0")/lib/browser-launch-args.json")
 remote() { ssh -o BatchMode=yes -o ConnectTimeout=10 "$host" "$@"; }
 port=$((9400 + RANDOM % 500))
 dir=$(remote mktemp -d /tmp/remote-browser.XXXXXX)
@@ -27,8 +28,7 @@ stop() {
 }
 trap stop EXIT INT TERM
 remote "${gpu:+MESA_VK_DEVICE_SELECT='$gpu!'} nohup /opt/brave.com/brave/brave --headless=new --user-data-dir='$dir' \
-  --remote-debugging-port=$port --remote-debugging-address=127.0.0.1 --window-size=$window --ignore-gpu-blocklist \
-  --enable-gpu --use-angle=vulkan --enable-features=Vulkan --enable-unsafe-webgpu \
+  --remote-debugging-port=$port --remote-debugging-address=127.0.0.1 --window-size=$window $launch_args \
   --ignore-certificate-errors --enable-precise-memory-info --no-first-run \
   --no-default-browser-check about:blank > '$dir.log' 2>&1 & echo \$! > '$dir.pid'"
 ssh -o BatchMode=yes -o ExitOnForwardFailure=yes -N -L "$port:127.0.0.1:$port" -R "$client_port:127.0.0.1:$client_port" "$host" &

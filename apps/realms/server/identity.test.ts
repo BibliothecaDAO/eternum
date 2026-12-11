@@ -1590,7 +1590,9 @@ describe("identity Worker", () => {
     const owner = (await browser.session())!.user.realmsId;
 
     const save = (revision: number) =>
-      browser.request("/api/notifications/preferences", { body: { owner, level: "important", revision } });
+      browser.request("/api/notifications/preferences", {
+        body: { owner, choices: { "guard-fell": false }, revision },
+      });
     expect(((await (await save(0)).json()) as { revision: number }).revision).toBe(1);
     expect((await save(0)).status).toBe(409);
 

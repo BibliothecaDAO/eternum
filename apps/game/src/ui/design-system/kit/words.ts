@@ -19,7 +19,6 @@ import {
   type SocialProvider,
 } from "@realms-world/identity";
 import { LAYERSWAP_WALLET_FAMILIES, type LayerswapWalletFamily, type WalletPayNetwork } from "@realms-world/chain";
-import type { NotificationKind, NotificationLevel } from "@bibliothecadao/notifications";
 import type { AttackRefusal, CombatMark } from "@bibliothecadao/eternum";
 import {
   nativeFragmentConstants,
@@ -1050,8 +1049,6 @@ const TRIUMPH_WORDS = {
   stageFeedTitle: (aspect: string, stage: number, name: string) =>
     `${aspect} reached Stage ${formatExact(stage)}: ${name}`,
   stageFeedDetail: (rule: string) => `Starts tomorrow · ${rule} all day`,
-  activeFeedTitle: (name: string) => `${name} is active today`,
-  activeFeedDetail: (rule: string, left?: string) => (left ? `${rule} · ${left} left` : `${rule} · all day`),
   hudPillLabel: (name: string, rule: string, timing: string) => `${name} · ${rule} · ${timing}`,
   baneBadge: (name: string, left?: string) => (left ? `${name} · ${left}` : name),
   statusLoading: "Loading status…",
@@ -1710,10 +1707,18 @@ const ADD_TO_HOME_SCREEN = "Add to Home Screen";
 /** The popup that asks for alerts (useAlertsPopup): what this device would get, then the tap. */
 const ALERTS_POPUP = {
   title: "Know when to come back",
-  /** The kinds the asked level pushes, as Settings names them (kindsList). */
-  brings: (kinds: readonly NotificationKind[]) => `A push for ${kindsList(kinds)}.`,
+  brings: (groups: readonly string[]) => `A push for ${listOf(groups.map((group) => group.toLowerCase()))}.`,
   install: "On an iPhone, alerts need Realms on your Home Screen first.",
   turnOn: "Turn on alerts",
+} as const;
+const ATTACK_ALERTS_ASK = {
+  title: "Get attack alerts",
+  line: "Know when your sites or guards are attacked, even when the game is closed.",
+} as const;
+const ALERT_SETTINGS = {
+  line: "Choose which alerts reach this device.",
+  fold: "Choose alerts",
+  reminder: "Turn on alerts so you never miss an attack.",
 } as const;
 const NOTIFICATION_SAVE_FAILED = "Could not save notification preferences.";
 const NOTIFICATION_ATTENTION = "Background notifications need attention.";
@@ -2075,7 +2080,7 @@ const PROFILE_WORDS = {
   save: "Save",
   renameFailed: "Could not change the username",
   blocked: "Blocked",
-  blockedLine: "Alerts are blocked in this browser",
+  blockedLine: "Notifications are off in your device settings. Turn them on to get alerts.",
   install: "Install",
 } as const;
 
@@ -2268,38 +2273,8 @@ const SEASON_REWARD_WORDS = {
   windowLabel: "Season reward",
 } as const;
 
-/** The three alert levels (ruled). */
-const LEVEL_WORDS = { off: "Off", important: "Important", all: "All" } as const;
-
-/** Each kind of alert as Settings names it in a level's line. */
-const NOTIFICATION_KIND_WORDS = {
-  "day-open": "each day's opening",
-  "army-rested": "rested armies",
-  "site-vulnerable": `${DEEP} sites you can take`,
-  fights: "fights",
-  results: "results",
-  messages: "messages",
-  deliveries: "deliveries",
-  relics: "relic finds",
-} as const satisfies Record<NotificationKind, string>;
-
-/** Kinds of alert as one list, in the table's order ("fights, results and messages"). */
-const kindsList = (kinds: readonly NotificationKind[]): string => {
-  const named = kinds.map((kind) => NOTIFICATION_KIND_WORDS[kind]);
-  return named.length === 1 ? named[0]! : `${named.slice(0, -1).join(", ")} and ${named.at(-1)}`;
-};
-
-/**
- * What a level brings, in one line under the levels: the kinds it carries beyond the level below it, as the kinds table
- * gives them ("Important, plus deliveries, …").
- */
-const levelLine = (kinds: readonly NotificationKind[], below: NotificationLevel | null): string => {
-  if (kinds.length === 0) return "No alerts";
-  const list = kindsList(kinds);
-  return below === null || below === "off"
-    ? `${list.charAt(0).toUpperCase()}${list.slice(1)}`
-    : `${LEVEL_WORDS[below]}, plus ${list}`;
-};
+const listOf = (items: readonly string[]): string =>
+  items.length === 1 ? items[0]! : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
 
 /** Invite a friend to the player's Aspect (U13): the panel, its two ways to post the link, and what can go wrong. */
 const INVITE_WORDS = {
@@ -2757,12 +2732,6 @@ const RELIC_WORDS = {
   mergeHint: "Matching finds merge carried relics or extend active ones.",
   tierLadderTitle: (kind: string) => `${kind} tiers`,
   tierInfoLabel: (kind: string) => `${kind} tier ladder`,
-  outcomeCollected: "Carried in slot",
-  outcomeReplaced: (from: string, to: string) => `${from} → ${to} · Replaced with higher tier`,
-  outcomeDiscarded: "Found relic lost",
-  outcomeExtended: "Time added to active relic",
-  outcomeReplacedActive: (from: string, to: string) => `Active ${from} ended · ${to} carried unused`,
-  outcomeDiscardedActive: "Lower tier lost · Active relic kept",
   previewCollected: (kind: string) => `Fills your ${kind} slot`,
   previewMerged: (from: string, to: string) => `Merges ${from} → ${to}`,
   previewReplaced: (from: string, to: string) => `Replaces ${from} → ${to}`,
@@ -2772,7 +2741,6 @@ const RELIC_WORDS = {
     `Ends active ${from} now, losing its ${left} left · Carries ${to} unused`,
   previewDiscardedActive: (held: string) => `Lost on clear: active ${held} continues`,
   timeAdded: (duration: string) => `+${duration}`,
-  mergedCallout: (from: string, to: string) => `Merged ${from} → ${to}`,
   filling: "Filling…",
   fillFailed: "Could not fill relic slots.",
 } as const;
@@ -3615,6 +3583,8 @@ const en = {
   withdrawalUnknown: withdrawalUnknown,
   addToHomeScreen: ADD_TO_HOME_SCREEN,
   alertsPopup: ALERTS_POPUP,
+  attackAlertsAsk: ATTACK_ALERTS_ASK,
+  alertSettings: ALERT_SETTINGS,
   notificationSaveFailed: NOTIFICATION_SAVE_FAILED,
   notificationAttention: NOTIFICATION_ATTENTION,
   invitePopupTitle: INVITE_POPUP_TITLE,
@@ -3647,9 +3617,6 @@ const en = {
   value: VALUE_WORDS,
   reward: REWARD_WORDS,
   seasonReward: SEASON_REWARD_WORDS,
-  level: LEVEL_WORDS,
-  notificationKind: NOTIFICATION_KIND_WORDS,
-  levelLine: levelLine,
   invite: INVITE_WORDS,
   news: NEWS_WORDS,
   appState: APP_STATE_WORDS,

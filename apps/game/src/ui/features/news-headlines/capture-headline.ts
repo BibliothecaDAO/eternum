@@ -1,8 +1,9 @@
 import { CAPTURE_AFTERMATH, isViewerOwner } from "@bibliothecadao/eternum";
 import { sharedWords, aspectName, catalogAspectId, NEUTRAL_OWNER_NAME, StructureType } from "@bibliothecadao/types";
+import type { NotificationKind } from "@bibliothecadao/notifications";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { words } from "@/ui/design-system/kit/words";
-import type { Headline, HeadlinePart } from "./headline-types";
+import type { DeepHeadline, Headline, HeadlinePart } from "./headline-types";
 
 /** A realm or hyperstructure that changed hands, as the native Structure row's transition shows it. */
 interface Capture {
@@ -63,7 +64,7 @@ interface DeepCapture {
   at: number;
 }
 
-export function buildDeepCaptureHeadline(capture: DeepCapture): Headline {
+export function buildDeepCaptureHeadline(capture: DeepCapture): DeepHeadline {
   const taker = capture.takerAspect;
   const holder = capture.holderAspect;
   const ours = (aspect: number | undefined) => aspect !== undefined && capture.viewerAspects.has(aspect);
@@ -73,7 +74,6 @@ export function buildDeepCaptureHeadline(capture: DeepCapture): Headline {
   return {
     id: `deep-capture:${capture.structureId}:${holder ?? 0}:${taker}:${capture.at}`,
     type: "deep-capture",
-    icon: "deep-capture",
     look: {
       icon: capture.site.icon,
       eyebrow: lost ? words.deepCapture.siteLost : words.deepCapture.eyebrow(takerName),
@@ -97,3 +97,33 @@ export function buildDeepCaptureHeadline(capture: DeepCapture): Headline {
     timestamp: capture.at,
   };
 }
+
+export type DeepAttackKind = Extract<NotificationKind, "guard-attacked" | "guard-fell" | "aspect-site-attacked">;
+
+export interface DeepAttack {
+  structureId: number;
+  site: { name: string; icon: IconMeaning; at: { x: number; y: number } | null };
+  target: DeepAttackKind;
+  aspect: number;
+  at: number;
+}
+
+export function buildDeepAttackHeadline(attack: DeepAttack): DeepHeadline {
+  const card = deepAttackCard(attack.target, attack.site.name);
+  return {
+    id: `deep-attack:${attack.structureId}:${attack.target}:${attack.at}`,
+    type: "deep-attack",
+    look: { icon: attack.site.icon, eyebrow: card.kicker, tone: "bad", aspect: catalogAspectId(attack.aspect) },
+    title: card.title,
+    description: [card.line],
+    location: attack.site.at ? { ...attack.site.at, entityId: attack.structureId } : undefined,
+    timestamp: attack.at,
+  };
+}
+
+const deepAttackCard = (target: DeepAttack["target"], site: string) => {
+  const cards = sharedWords.alerts.cards;
+  if (target === "guard-fell") return { kicker: cards.guardFell.kicker, ...sharedWords.alerts.pushes.guardFell(site) };
+  if (target === "guard-attacked") return { ...cards.guardAttacked, line: cards.guardAttackedLine(site, 1) };
+  return { ...cards.aspectSiteAttacked, line: cards.aspectSiteAttackedLine(site) };
+};

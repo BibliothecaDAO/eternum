@@ -2,7 +2,7 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { DurableObject } from "cloudflare:workers";
 import { Effect } from "effect";
-import { buildDirectMessageNotification, includesKind } from "@bibliothecadao/notifications";
+import { buildDirectMessageNotification, pushesKind } from "@bibliothecadao/notifications";
 import {
   directMessageCreateSchema,
   directMessageReadReceiptSchema,
@@ -401,8 +401,8 @@ const pushDirectMessage = (env: IdentityEnv, message: DirectMessage, senderName?
   Effect.runPromise(
     Effect.gen(function* () {
       const owner = message.recipientId;
-      const levels = yield* (yield* NotificationPreferenceStore).levels([owner]);
-      if (!includesKind(levels.get(owner) ?? "off", "messages")) return;
+      const choices = yield* (yield* NotificationPreferenceStore).choices([owner]);
+      if (!pushesKind(choices.get(owner) ?? {}, "direct-message")) return;
       const store = yield* PushSubscriptionStore;
       const devices = yield* store.chatAlertDevices(owner, Date.now());
       const notification = buildDirectMessageNotification(

@@ -226,7 +226,7 @@ export function battleTargetSteps(
     .map(Number);
   const values = fields.filter((_, index) => !withOaths || index % 10 >= 6);
   return [
-    { name: "enter-on-map", watchMs: 3_000, verify: inScene("map", place) },
+    enterOnMap(place),
     { name: "select-army", play: selectTheReadiestArmy, watchMs: 1_500, verify: armySelected },
     ...[
       ["first-attack", values[offset + 2], values[offset + 3]],
@@ -553,7 +553,7 @@ function rerollOathStep() {
 
 export function oathPickSteps(full, layer = "Map") {
   return [
-    { name: "enter-on-map", watchMs: 3000, verify: inScene("map", layer) },
+    enterOnMap(layer),
     {
       name: "open-oath-pick",
       play: async ({ browser }) => {
@@ -774,6 +774,28 @@ export function goTo(place, scene) {
   };
 }
 
+export function enterOnMap(place, reach = null) {
+  return {
+    name: "enter-on-map",
+    play: async (context) => {
+      const reached = (await reach?.(context)) ?? {};
+      const shown = (seen) => seen.playable && isIn(seen, place, "map");
+      return { ...reached, settled: await settlesOn(context.browser, shown, SCENE_WAIT_MS) };
+    },
+    watchMs: 3_000,
+    verify: inScene("map", place),
+  };
+}
+
+async function settlesOn(browser, shown, timeoutMs) {
+  let shownSince = null;
+  const held = () => {
+    shownSince = shown(browser.observe()) ? (shownSince ?? Date.now()) : null;
+    return shownSince !== null && Date.now() - shownSince >= SCENE_HOLD_MS;
+  };
+  return readUntil(held, Boolean, timeoutMs);
+}
+
 export async function arrives(browser, place, scene) {
   const shown = (seen) => seen.playable && isIn(seen, place, scene);
   if (!(await waitFor(browser, shown, SCENE_WAIT_MS))) return false;
@@ -849,9 +871,26 @@ export const openThePlaceMenu = (browser) =>
     `(() => { const pill = document.querySelector('[data-place-pill][aria-expanded="false"]'); pill?.click(); return Boolean(pill); })()`,
   );
 
+const MAP_PAN_KEYS = ["KeyD", "KeyS", "KeyA", "KeyD", "KeyS", "KeyD", "KeyS", "KeyD"];
+
+const MAP_PAN_KEY_MS = 2_000;
+
+const PAN_END_WAIT_MS = 60_000;
+
+export async function panWithKeys(browser, keys, msPerKey) {
+  browser.run(["eval", `void window.__playtest.pan(${JSON.stringify(keys)}, ${msPerKey})`]);
+  const ended = await readUntil(
+    () => browser.read("window.__playtest.panning()") === false,
+    Boolean,
+    keys.length * msPerKey + PAN_END_WAIT_MS,
+    { everyMs: HOVER_POLL_MS },
+  );
+  if (!ended) throw new Error(`The page was still holding ${keys.join(", ")} long after the pan's length`);
+}
+
 export async function panTheMap({ browser, extraScreenshot }) {
   const before = extraScreenshot("before");
-  browser.run(["eval", `void window.__playtest.pan(["KeyD","KeyS","KeyA","KeyD","KeyS","KeyD","KeyS","KeyD"], 2000)`]);
+  await panWithKeys(browser, MAP_PAN_KEYS, MAP_PAN_KEY_MS);
   return { before };
 }
 
@@ -1495,6 +1534,23 @@ export function chooseLayer(word) {
   };
 }
 
+export function chooseLayerUnlessShown(word) {
+  const choose = chooseLayer(word);
+  return async (context) => (isIn(await sceneAtRest(context.browser), word, "map") ? null : choose(context));
+}
+
+async function sceneAtRest(browser) {
+  let resting = { key: null, since: 0, seen: null };
+  const atRest = () => {
+    const seen = browser.observe();
+    const key = seen.playable ? `${seen.scene}:${seen.place}` : null;
+    resting = key === resting.key ? { ...resting, seen } : { key, since: Date.now(), seen };
+    return key !== null && Date.now() - resting.since >= SCENE_HOLD_MS;
+  };
+  await readUntil(atRest, Boolean, SCENE_WAIT_MS);
+  return resting.seen;
+}
+
 export function cameraAtRest(browser) {
   return readUntilStill(() => browser.read(MAP_CAMERA), SPIRE_WAIT_MS, {
     same: sameCameraHex,
@@ -1502,7 +1558,7 @@ export function cameraAtRest(browser) {
   });
 }
 
-export const VIEW_SWITCH_WORD = `JSON.stringify(document.querySelector('[data-place-switch]')?.dataset.place ?? document.querySelector('[data-surface-deep-switch] [role="tab"][aria-selected="true"]')?.textContent.trim() ?? null)`;
+const VIEW_SWITCH_WORD = `JSON.stringify(document.querySelector('[data-place-switch]')?.dataset.place ?? document.querySelector('[data-surface-deep-switch] [role="tab"][aria-selected="true"]')?.textContent.trim() ?? null)`;
 
 const CLOSER_NOTCHES = 4;
 
@@ -1609,7 +1665,7 @@ export async function panInto(browser, axis, band, keys, readPoint) {
   let last = readPoint();
   for (let burst = 0; burst < PAN_BURSTS && last && (last[axis] < band[0] || last[axis] > band[1]); burst += 1) {
     const ahead = last[axis] < band[0];
-    browser.eval(`window.__playtest.pan(["${ahead ? forward : back}"], ${PAN_TAP_MS}).then(() => true)`);
+    await panWithKeys(browser, [ahead ? forward : back], PAN_TAP_MS);
     await cameraAtRest(browser);
     const now = readPoint();
     if (now && (ahead ? now[axis] < last[axis] : now[axis] > last[axis])) [forward, back] = [back, forward];
@@ -1737,16 +1793,9 @@ export function reloadOn(place, scene, labScenario = null) {
   };
 }
 
-const SESSION_PAN_KEYS = ["KeyD", "KeyS", "KeyA", "KeyD", "KeyS", "KeyD", "KeyS", "KeyD"];
-
-const SESSION_PAN_KEY_MS = 2_000;
-
 export const panTheMapForTheSession = {
   name: "pan",
-  play: async ({ browser }) => {
-    browser.run(["eval", `void window.__playtest.pan(${JSON.stringify(SESSION_PAN_KEYS)}, ${SESSION_PAN_KEY_MS})`]);
-    await watchFor(SESSION_PAN_KEYS.length * SESSION_PAN_KEY_MS + POLL_MS);
-  },
+  play: ({ browser }) => panWithKeys(browser, MAP_PAN_KEYS, MAP_PAN_KEY_MS),
 };
 
 export const firstEntrySteps = () => {

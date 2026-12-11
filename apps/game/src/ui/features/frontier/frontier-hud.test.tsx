@@ -401,7 +401,7 @@ it("keeps a refused order in sight on a desktop, over the feed and over a panel 
   const { useEventFeedStore } = await import("@/ui/features/event-feed/event-feed-store");
   viewport.set(1920);
   await renderHud();
-  const notices = () => host.querySelector('[aria-label="Notices"]');
+  const notices = () => host.querySelector('[data-announcements] [role="status"]');
   try {
     await act(async () => toast.error(wordTable.attackRefusal["insufficient-stamina"]));
     expect(notices()?.closest("[data-frontier-rail]")).toBeNull();
@@ -432,6 +432,28 @@ it("tells a phone's player a refused order in words, as the desktop does", async
     expect(host.textContent).not.toContain(wordTable.attackRefusal["insufficient-stamina"]);
     await act(async () => toast.error(wordTable.attackRefusal["insufficient-stamina"]));
     expect(host.textContent).toContain(wordTable.attackRefusal["insufficient-stamina"]);
+  } finally {
+    useEventFeedStore.getState().dismiss();
+  }
+});
+
+it.each([390, 1920])("shows one notice at a time at %ipx, the newest, the older kept for the Feed", async (width) => {
+  const { toast } = await import("@/ui/features/event-feed/notify");
+  const { useEventFeedStore } = await import("@/ui/features/event-feed/event-feed-store");
+  viewport.set(width);
+  await renderHud();
+  const notices = () => host.querySelector('[data-announcements] [role="status"]')?.getAttribute("aria-label");
+  const [older, newer] = Object.values(wordTable.attackRefusal);
+  try {
+    await act(async () => toast.error(older));
+    await act(async () => toast.error(newer));
+    expect(notices()).toBe(newer);
+    expect(
+      useEventFeedStore
+        .getState()
+        .notices.map((notice) => notice.title)
+        .slice(0, 2),
+    ).toEqual([newer, older]);
   } finally {
     useEventFeedStore.getState().dismiss();
   }

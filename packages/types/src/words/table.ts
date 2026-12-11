@@ -13,6 +13,7 @@ import { GuardSlot } from "../constants/troops";
 import type { TroopResource, TroopType } from "../types/common";
 import type { PluralForms } from "./count";
 import { LANGUAGE, type Language, type Translation } from "./language";
+import { ALERT_WORDS } from "./alerts";
 
 const UNKNOWN = "—";
 const BRAND = "Realms";
@@ -348,6 +349,7 @@ const en = {
   guardSlotNames: GUARD_SLOT_NAMES,
   quests: QUEST_WORDS,
   baneNames: BANE_NAMES,
+  alerts: ALERT_WORDS,
 } as const;
 
 type SharedWords = Translation<typeof en>;

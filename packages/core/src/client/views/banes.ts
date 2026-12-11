@@ -15,7 +15,7 @@ export const BANE_MODELS = [
   "AspectActivity",
 ] as const;
 
-const NO_WORLD_BANE = 0;
+export const NO_WORLD_BANE = 0;
 const QUIET_DAYS = frontierSeasonOnePreset.banes.quietDays;
 export const UNROLLED_WORLD_DAY = "UNROLLED_WORLD_DAY";
 const ANY_WORLD_BANE: readonly number[] = worldBanes.map((bane) => bane.id);

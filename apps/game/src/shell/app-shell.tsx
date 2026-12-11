@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect } from "react";
+import { Suspense, useEffect } from "react";
+import { lazyComponent } from "@/utils/lazy-component";
 import { Outlet } from "react-router-dom";
 
 import { resetLoadingProgress } from "@/game-entry/loading-progress";
@@ -48,4 +49,4 @@ export const AppShell = () => {
 };
 
 /** The gameplay account syncs for a signed-in player on either layout; an anonymous visit never downloads it. */
-const AccountRuntime = lazy(() => import("./account-runtime"));
+const AccountRuntime = lazyComponent(() => import("./account-runtime"), "default");
