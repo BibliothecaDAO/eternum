@@ -5,6 +5,7 @@ import "./wallet-pay-panel.css";
 import { Icon } from "@/ui/design-system/icon";
 import { AppButton, AppFigure, AppNotice, AppPanel, AppRow } from "@/ui/design-system/kit/app-elements";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
+import { useMarksMoreBelow } from "@/ui/design-system/kit/more-below";
 import { words } from "@/ui/design-system/kit/words";
 
 import { PAY_TOKEN_MARKS, PayingFrom } from "./external-pay-tokens";
@@ -66,18 +67,21 @@ const chainName = (option: WalletPayOption) => said.chains[option.network];
 
 export const WalletPayPanel = (props: WalletPayPanelProps) => {
   const sending = props.view.kind === "pick" && props.view.sending;
+  const scroller = useMarksMoreBelow();
   return (
-    <AppPanel title={said.title}>
-      <div className="flex flex-col gap-3" data-wallet-pay={props.view.kind}>
-        <AppFigure tone="gold" value={words.fragmentsPage.price(props.cents)} label={props.label} />
-        <PayingFrom
-          wallet={props.wallet.name}
-          address={props.wallet.address}
-          disabled={sending}
-          onChange={props.onSwitchWallet}
-        />
-        <WalletPayBody {...props} />
-        <div className="wallet-pay-action">
+    <AppPanel title={said.title} fill className="wallet-pay-panel">
+      <div className="wallet-pay" data-wallet-pay={props.view.kind}>
+        <div ref={scroller} className="wallet-pay-scroll">
+          <AppFigure tone="gold" value={words.fragmentsPage.price(props.cents)} label={props.label} />
+          <PayingFrom
+            wallet={props.wallet.name}
+            address={props.wallet.address}
+            disabled={sending}
+            onChange={props.onSwitchWallet}
+          />
+          <WalletPayBody {...props} />
+        </div>
+        <div className="wallet-pay-action" data-wallet-pay-actions>
           {props.view.kind === "pick" && <WalletPayButton {...props} view={props.view} />}
           <AppButton kind="quiet" disabled={sending} onClick={props.onCancel}>
             {said.back}

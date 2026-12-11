@@ -1,3 +1,25 @@
+@media (max-height: 700px) {
+  .wallet-pay-panel {
+    flex: none;
+  }
+}
+.wallet-pay {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: theme(spacing.4);
+}
+.wallet-pay-scroll {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: theme(spacing.3);
+  overflow-y: auto;
+  margin: 0 calc(-1 * theme(spacing.3));
+  padding: 0 theme(spacing.3);
+}
 .wallet-pay-tokens {
   display: flex;
   flex-direction: column;
@@ -24,14 +46,10 @@
   color: rgb(var(--app-gold));
 }
 .wallet-pay-action {
-  position: sticky;
-  bottom: 0;
   display: flex;
+  flex: none;
   flex-direction: column;
   gap: theme(spacing.3);
-  margin: 0 calc(-1 * theme(spacing.1));
-  padding: theme(spacing.2) theme(spacing.1);
-  background: var(--app-surface);
 }
 .wallet-pay-action > .app-button[data-size="lg"] {
   width: 100%;
