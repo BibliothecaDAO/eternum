@@ -4,7 +4,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tokio::sync::{Mutex, mpsc, oneshot, watch};
 use tokio::task::JoinHandle;
 use tokio_tungstenite::tungstenite::Message;
@@ -14,9 +14,10 @@ use crate::directory::{DirectoryCache, DirectoryInput};
 use crate::felt::Felt;
 use crate::fold::Change;
 use crate::outcome::{Outcome, read_outcomes};
+use crate::overlay::{Confirmed, Ledger, Publication, Routes};
 use crate::home_ring::{HomeRing, RingDay, ring_call, ring_rows};
 use crate::ingest::{Ingestion, ReplayError, Window};
-use crate::stream::{DelRow, Diff, Hello, Hub, Outgoing, SetRow};
+use crate::stream::{Acting, DelRow, Diff, Hello, Hub, Outgoing, SetRow};
 use crate::subscription::View;
 use crate::roster::{RosterMember, build_aspect_roster};
 use crate::rpc::Rpc;
@@ -44,13 +45,14 @@ type Roster = Arc<Option<Vec<RosterMember>>>;
 
 pub struct Head {
     pub world: World,
+    pub preconfirmed: World,
     pub directory: DirectoryCache,
     rosters: parking_lot::Mutex<HashMap<(u32, i64), Roster>>,
 }
 
 impl Head {
     fn new(world: World) -> Head {
-        Head { world, directory: DirectoryCache::default(), rosters: Default::default() }
+        Head { preconfirmed: world.preconfirmed(), world, directory: DirectoryCache::default(), rosters: Default::default() }
     }
 
     pub fn roster(&self, registry: &Registry, game: u32, aspect: i64) -> Result<Roster, String> {
@@ -105,7 +107,7 @@ impl Shared {
             .world
             .fold
             .expedition_rules(day.game)
-            .and_then(|rules| hub.publish_diff(day.game, diff, &[], rules.map(|rules| rules.spacing), &self.view(&head)));
+            .and_then(|rules| hub.publish_diff(day.game, diff, &[], rules.map(|rules| rules.spacing), &self.view(&head), None));
         if let Err(error) = published {
             eprintln!("{}", json!({ "event": "herald_home_ring_failed", "gameId": day.game.to_string(), "regionId": day.region, "error": error }));
         }
@@ -115,14 +117,14 @@ impl Shared {
         self.head.load_full()
     }
 
-    fn publish(&self, world: &World) {
+    pub fn publish(&self, world: &World) {
         self.head.store(Arc::new(Head::new(world.clone())));
     }
 
     pub fn attach(&self, game: u32, actor: Option<String>, visit: Option<String>, sender: mpsc::Sender<Outgoing>) -> Result<u64, String> {
         let mut hub = self.hub.lock();
         let head = self.head();
-        let hello = Hello { confirmed_block: head.world.confirmed_block, confirmed_timestamp: head.world.confirmed_timestamp, preconfirmed_block: head.world.preconfirmed_block };
+        let hello = Hello { confirmed_block: head.world.confirmed_block, confirmed_timestamp: head.world.confirmed_timestamp, preconfirmed_block: head.world.overlay.block };
         hub.attach(game, actor, visit, sender, hello, &self.view(&head))
     }
 
@@ -138,21 +140,43 @@ impl Shared {
         hub.select_actor(session, actor, visit, &self.view(&head))
     }
 
-    fn publish_changes(&self, hub: &mut Hub, blocks: Vec<(u64, Vec<Change>)>) -> Result<(), String> {
+    pub fn broadcast(&self, hub: &mut Hub, changes: Vec<Change>, block: Option<u64>, preconfirmed: bool, hash: Option<&str>, acting: Option<&Acting>) -> Result<(), String> {
         let streamed = hub.streamed_games();
-        if streamed.is_empty() {
+        if streamed.is_empty() || changes.is_empty() {
             return Ok(());
         }
         let head = self.head();
         let view = self.view(&head);
-        for (block, changes) in blocks {
-            for (game, (set, del, previous)) in group_by_game(collapse(changes), &streamed) {
-                let spacing = head.world.fold.expedition_rules(game)?.map(|rules| rules.spacing);
-                let diff = Diff { block: Some(block), preconfirmed: false, transaction_hash: None, set, del };
-                hub.publish_diff(game, diff, &previous, spacing, &view)?;
-            }
+        for (game, (set, del, previous)) in group_by_game(changes, &streamed) {
+            let spacing = head.world.fold.expedition_rules(game)?.map(|rules| rules.spacing);
+            let diff = Diff { block, preconfirmed, transaction_hash: hash.map(str::to_string), set, del };
+            hub.publish_diff(game, diff, &previous, spacing, &view, acting)?;
         }
         Ok(())
+    }
+
+    pub fn publish_statuses(&self, hub: &mut Hub, publications: Vec<Publication>) {
+        let head = self.head();
+        let view = self.view(&head);
+        for Publication { hash, scopes, status } in publications {
+            let mut message = json!({ "block": status.block, "hash": hash, "status": status.status });
+            if let Some(reason) = status.revert_reason {
+                message["revert_reason"] = json!(reason);
+            }
+            if let Some(class) = status.status_class {
+                message["status_class"] = json!(class);
+            }
+            let mut games: Vec<u32> = Vec::new();
+            for (game, _) in &scopes {
+                if !games.contains(game) {
+                    games.push(*game);
+                }
+            }
+            for game in games {
+                let actors: Vec<&str> = scopes.iter().filter(|(scoped, _)| *scoped == game).map(|(_, actor)| actor.as_str()).collect();
+                hub.publish_tx(game, message.clone(), &actors, &view);
+            }
+        }
     }
 
     fn publish_outcomes(&self, hub: &mut Hub, outcomes: Vec<Outcome>) {
@@ -186,7 +210,7 @@ pub async fn read_rings(shared: Arc<Shared>, rpc: Arc<Rpc>, mut requests: mpsc::
     }
 }
 
-fn collapse(changes: Vec<Change>) -> Vec<Change> {
+pub fn collapse(changes: Vec<Change>) -> Vec<Change> {
     let mut order: Vec<(Arc<str>, Arc<str>)> = Vec::new();
     let mut latest: HashMap<(Arc<str>, Arc<str>), Change> = HashMap::new();
     for change in changes {
@@ -233,6 +257,28 @@ fn group_by_game(changes: Vec<Change>, streamed: &[u32]) -> Vec<(u32, GameChange
         }
     }
     order.into_iter().map(|game| (game, grouped.remove(&game).expect("grouped game"))).collect()
+}
+
+const SUBSCRIPTIONS: usize = 3;
+
+fn subscriptions() -> [(u64, &'static str, Value); SUBSCRIPTIONS] {
+    let preconfirmed = json!({ "finality_status": ["PRE_CONFIRMED"] });
+    [
+        (1, "starknet_subscribeNewHeads", json!({})),
+        (3, "starknet_subscribeNewTransactionReceipts", preconfirmed.clone()),
+        (4, "starknet_subscribeNewTransactions", preconfirmed),
+    ]
+}
+
+fn acknowledgement(payload: &Value) -> Result<u64, String> {
+    let id = payload["id"].as_u64().unwrap_or_default();
+    if let Some(error) = payload.get("error") {
+        return Err(format!("Madara subscription {id} failed: {error}"));
+    }
+    if !payload["result"].is_string() {
+        return Err(format!("Madara subscription {id} returned no id"));
+    }
+    Ok(id)
 }
 
 pub struct Checkpoints {
@@ -315,8 +361,21 @@ impl Checkpoints {
     }
 }
 
+#[derive(Default)]
+pub struct Pending {
+    pub ledger: Ledger,
+    pub routes: Routes,
+    pub confirmed: Confirmed,
+}
+
+enum HeadWork {
+    Current,
+    Head(ChainHead),
+}
+
 pub struct Follower {
     pub world: parking_lot::Mutex<World>,
+    pub pending: parking_lot::Mutex<Pending>,
     pub shared: Arc<Shared>,
     pub rpc: Rpc,
     pub checkpoints: Arc<Mutex<Checkpoints>>,
@@ -338,8 +397,7 @@ impl Follower {
         if self.world.lock().halted.is_some() {
             return Ok(());
         }
-        let preconfirmed = self.rpc.preconfirmed_header().await?;
-        self.world.lock().preconfirmed_block = Some(preconfirmed.block_number);
+        self.rebuild_overlay().await?;
         self.publish_confirmed_head(&head);
         self.shared.heads.send_replace(head.block_number);
         self.checkpoints.lock().await.save_if_due(&self.shared)
@@ -395,11 +453,21 @@ impl Follower {
         world.fold = fold;
         world.confirmed_block = window.through_block;
         world.confirmed_timestamp = Some(window.timestamp.unwrap_or(head_timestamp) as i64);
+        let mut pending = self.pending.lock();
         let mut hub = self.shared.hub.lock();
+        for hash in window.outlines.iter().flat_map(|outline| outline.hashes()) {
+            pending.routes.forget(hash);
+            pending.confirmed.insert(hash);
+        }
+        let carried = self.carry_overlay(&mut world, &mut pending);
         self.shared.publish(&world);
-        self.shared.publish_changes(&mut hub, changes)?;
+        let registry = &self.shared.registry;
+        for (block, changes) in changes {
+            let settled = pending.ledger.settle_confirmed(collapse(changes), |model| registry.model(model).is_none());
+            self.shared.broadcast(&mut hub, settled, Some(block), false, None, None)?;
+        }
         self.shared.publish_outcomes(&mut hub, outcomes);
-        Ok(())
+        self.publish_refolded(&world, &mut pending, &mut hub, carried)
     }
 
     fn publish_confirmed_head(&self, head: &ChainHead) {
@@ -436,77 +504,92 @@ impl Follower {
     }
 
     pub async fn follow(self, ws_url: String, ready: oneshot::Sender<()>) -> Result<(), String> {
-        let mut ready = Some(ready);
+        let (heads, queued) = mpsc::unbounded_channel();
+        tokio::try_join!(self.read_node(&ws_url, heads), self.reconcile_heads(queued, ready)).map(|_| ())
+    }
+
+    async fn read_node(&self, ws_url: &str, heads: mpsc::UnboundedSender<HeadWork>) -> Result<(), String> {
         loop {
-            let Ok((socket, _)) = tokio_tungstenite::connect_async(ws_url.as_str()).await else {
+            let Ok((socket, _)) = tokio_tungstenite::connect_async(ws_url).await else {
                 tokio::time::sleep(RECONNECT).await;
                 continue;
             };
             let (mut sink, mut stream) = socket.split();
-            let subscribe = json!({ "id": 1, "jsonrpc": "2.0", "method": "starknet_subscribeNewHeads", "params": {} });
-            if sink
-                .send(Message::text(subscribe.to_string()))
-                .await
-                .is_err()
-            {
+            let mut sent = true;
+            for (id, method, params) in subscriptions() {
+                let subscribe = json!({ "id": id, "jsonrpc": "2.0", "method": method, "params": params });
+                sent = sent && sink.send(Message::text(subscribe.to_string())).await.is_ok();
+            }
+            if !sent {
                 tokio::time::sleep(RECONNECT).await;
                 continue;
             }
-            let mut pending: Vec<ChainHead> = Vec::new();
-            let mut subscribed = false;
-            let mut clock = tokio::time::interval(CHAIN_CLOCK);
-            loop {
-                let message = tokio::select! {
-                    message = stream.next() => message,
-                    _ = clock.tick(), if subscribed => {
-                        self.publish_clock().await;
-                        continue;
-                    }
-                };
-                let Some(Ok(message)) = message else { break };
+            let mut held: Vec<(Value, Instant)> = Vec::new();
+            let mut acknowledged: Vec<u64> = Vec::new();
+            while let Some(Ok(message)) = stream.next().await {
+                let received = Instant::now();
                 let Message::Text(text) = message else {
                     continue;
                 };
-                let payload: Value =
-                    serde_json::from_str(&text).map_err(|error| error.to_string())?;
-                if payload.get("id").is_some() {
-                    if let Some(error) = payload.get("error") {
-                        return Err(format!(
-                            "Madara subscription {} failed: {error}",
-                            payload["id"]
-                        ));
+                let payload: Value = serde_json::from_str(&text).map_err(|error| error.to_string())?;
+                if payload.get("id").is_none() {
+                    if acknowledged.len() == SUBSCRIPTIONS {
+                        self.dispatch(payload, received, &heads)?;
+                    } else {
+                        held.push((payload, received));
                     }
-                    if !payload["result"].is_string() {
-                        return Err(format!(
-                            "Madara subscription {} returned no id",
-                            payload["id"]
-                        ));
-                    }
-                    subscribed = true;
+                    continue;
+                }
+                acknowledged.push(acknowledgement(&payload)?);
+                if acknowledged.len() < SUBSCRIPTIONS {
+                    continue;
+                }
+                heads.send(HeadWork::Current).map_err(|error| error.to_string())?;
+                for (payload, received) in held.drain(..) {
+                    self.dispatch(payload, received, &heads)?;
+                }
+            }
+            tokio::time::sleep(RECONNECT).await;
+        }
+    }
+
+    async fn reconcile_heads(&self, mut queued: mpsc::UnboundedReceiver<HeadWork>, ready: oneshot::Sender<()>) -> Result<(), String> {
+        let mut ready = Some(ready);
+        let mut clock = tokio::time::interval(CHAIN_CLOCK);
+        loop {
+            let work = tokio::select! {
+                work = queued.recv() => work.ok_or("The node reader stopped")?,
+                _ = clock.tick(), if ready.is_none() => {
+                    self.publish_clock().await;
+                    continue;
+                }
+            };
+            match work {
+                HeadWork::Current => {
                     self.reconcile_current().await?;
                     if let Some(ready) = ready.take() {
                         let _ = ready.send(());
                     }
-                    for head in pending.drain(..) {
-                        self.accept_head(head).await?;
-                    }
-                    continue;
                 }
-                if payload["method"] != "starknet_subscriptionNewHeads" {
-                    return Err(format!(
-                        "Unexpected Madara notification {}",
-                        payload["method"]
-                    ));
-                }
-                let head: ChainHead = serde_json::from_value(payload["params"]["result"].clone())
-                    .map_err(|error| format!("Madara sent a head without a result: {error}"))?;
-                if subscribed {
-                    self.accept_head(head).await?;
-                } else {
-                    pending.push(head);
-                }
+                HeadWork::Head(head) => self.accept_head(head).await?,
             }
-            tokio::time::sleep(RECONNECT).await;
+        }
+    }
+
+    fn dispatch(&self, payload: Value, received: Instant, heads: &mpsc::UnboundedSender<HeadWork>) -> Result<(), String> {
+        let method = payload["method"].as_str().unwrap_or("an unnamed notification").to_string();
+        let result = payload["params"]["result"].clone();
+        if result.is_null() {
+            return Err(format!("Madara sent {method} without a result"));
+        }
+        match method.as_str() {
+            "starknet_subscriptionNewHeads" => {
+                let head: ChainHead = serde_json::from_value(result).map_err(|error| format!("Madara sent a malformed head: {error}"))?;
+                heads.send(HeadWork::Head(head)).map_err(|error| error.to_string())
+            }
+            "starknet_subscriptionNewTransactionReceipts" => self.accept_receipt(result, received),
+            "starknet_subscriptionNewTransaction" | "starknet_subscriptionNewTransactions" => self.accept_transaction(result),
+            other => Err(format!("Unexpected Madara notification {other}")),
         }
     }
 

@@ -14,10 +14,52 @@ use crate::values::Fact;
 const REPLAY_BYTES: usize = 256 * 1024 * 1024;
 const REPLAY_MAX_AGE: Duration = Duration::from_secs(10 * 60);
 pub const SOCKET_FRAMES: usize = 4096;
+const ACTING_SAMPLES: usize = 4096;
 
 pub enum Outgoing {
     Text(Arc<str>),
     Close(u16, String),
+}
+
+pub struct Acting {
+    pub actor: String,
+    pub received: Instant,
+}
+
+#[derive(Default)]
+struct ActingPath {
+    receipts: u64,
+    sender_unknown: u64,
+    samples: VecDeque<Duration>,
+}
+
+impl ActingPath {
+    fn record(&mut self, elapsed: Duration) {
+        if self.samples.len() == ACTING_SAMPLES {
+            self.samples.pop_front();
+        }
+        self.samples.push_back(elapsed);
+    }
+
+    fn percentile(sorted: &[Duration], share: f64) -> Option<f64> {
+        let last = sorted.len().checked_sub(1)?;
+        let index = ((last as f64) * share).round() as usize;
+        Some((sorted[index].as_secs_f64() * 10_000.0).round() / 10.0)
+    }
+
+    fn health(&self) -> Value {
+        let mut sorted: Vec<Duration> = self.samples.iter().copied().collect();
+        sorted.sort_unstable();
+        json!({
+            "receipts": self.receipts,
+            "sender_unknown": self.sender_unknown,
+            "receipt_to_socket_ms": {
+                "samples": sorted.len(),
+                "p50": ActingPath::percentile(&sorted, 0.5),
+                "p99": ActingPath::percentile(&sorted, 0.99),
+            },
+        })
+    }
 }
 
 #[derive(Clone)]
@@ -152,6 +194,7 @@ struct Session {
     boundary: u64,
     capture: Capture,
     snapshot: Option<Snapshot>,
+    overlay: Vec<Diff>,
     sender: mpsc::Sender<Outgoing>,
 }
 
@@ -189,6 +232,7 @@ pub struct Hub {
     sessions: HashMap<u64, Session>,
     replay: VecDeque<Retained>,
     replay_bytes: usize,
+    acting: ActingPath,
 }
 
 fn decimal(account: &str) -> String {
@@ -215,6 +259,7 @@ impl Default for Hub {
             sessions: HashMap::new(),
             replay: VecDeque::new(),
             replay_bytes: 0,
+            acting: ActingPath::default(),
         }
     }
 }
@@ -235,10 +280,11 @@ impl Hub {
     ) -> Result<u64, String> {
         let mut subscription = Subscription::new(game, actor.clone(), visit.clone());
         let snapshot = subscription.snapshot(view)?;
+        let overlay = subscription.overlay(view.overlay_diffs(game), view)?;
         let (state, capture) = self.state_for(game, actor, visit, subscription, view)?;
         let id = self.next_id();
         let boundary = self.states[&state].seq;
-        self.sessions.insert(id, Session { state, active: false, boundary, capture, snapshot: Some(snapshot), sender });
+        self.sessions.insert(id, Session { state, active: false, boundary, capture, snapshot: Some(snapshot), overlay, sender });
         self.join(id, state);
         let epoch = self.states[&state].epoch.clone();
         self.send(
@@ -265,10 +311,11 @@ impl Hub {
         let can_resume = self.can_resume(state, epoch, seq);
         if !can_resume && !self.holds_after(state, self.sessions[&session].boundary) {
             let boundary = self.states[&state].seq;
-            let snapshot = self.recapture(session, view)?;
+            let (snapshot, overlay) = self.recapture(session, view)?;
             let current = self.sessions.get_mut(&session).expect("session");
             current.boundary = boundary;
             current.snapshot = Some(snapshot);
+            current.overlay = overlay;
             if !self.holds_after(state, boundary) {
                 self.close(session, 1013, "snapshot_replay_expired");
                 return Ok(());
@@ -281,6 +328,7 @@ impl Hub {
         let current = self.sessions.get_mut(&session).expect("session");
         current.active = true;
         current.snapshot = None;
+        current.overlay = Vec::new();
         current.capture = Capture::State;
         let entries: Vec<Arc<str>> = self.states[&state].ring.range(resume_from + 1..).map(|(_, (text, _))| text.clone()).collect();
         for text in entries {
@@ -298,6 +346,7 @@ impl Hub {
         let mut subscription = Subscription::new(game, Some(actor.clone()), visit.clone());
         let expedition = subscription.expedition(view)?;
         let snapshot = subscription.snapshot(view)?;
+        let overlay = subscription.overlay(view.overlay_diffs(game), view)?;
         let (state, _) = self.state_for(game, Some(actor.clone()), visit.clone(), subscription, view)?;
         self.leave(session);
         let seq = self.states[&state].seq;
@@ -319,6 +368,10 @@ impl Hub {
         write_rows(&mut out, &set, true);
         out.push('}');
         self.transmit(session, Arc::from(out));
+        let epoch = self.states[&state].epoch.clone();
+        for diff in overlay {
+            self.transmit(session, Arc::from(wire(&Body::Diff(diff), &epoch, seq)));
+        }
         Ok(())
     }
 
@@ -327,7 +380,16 @@ impl Hub {
         self.sessions.remove(&session);
     }
 
-    pub fn publish_diff(&mut self, game: u32, diff: Diff, previous: &[SetRow], spacing: Option<i64>, view: &View) -> Result<(), String> {
+    pub fn count_receipt(&mut self, sender_known: bool) {
+        self.acting.receipts += 1;
+        self.acting.sender_unknown += u64::from(!sender_known);
+    }
+
+    pub fn acting_health(&self) -> Value {
+        self.acting.health()
+    }
+
+    pub fn publish_diff(&mut self, game: u32, diff: Diff, previous: &[SetRow], spacing: Option<i64>, view: &View, acting: Option<&Acting>) -> Result<(), String> {
         let Some(streams) = self.games.get(&game) else { return Ok(()) };
         let mut named: Option<Vec<u64>> = Some(Vec::new());
         for row in diff.set.iter().chain(previous) {
@@ -349,7 +411,7 @@ impl Hub {
             states.dedup();
             states
         });
-        self.publish(game, Body::Diff(diff), recipients, view);
+        self.publish(game, Body::Diff(diff), recipients, view, acting);
         Ok(())
     }
 
@@ -361,19 +423,30 @@ impl Hub {
             .copied()
             .filter(|id| self.states[id].actor.as_deref().is_some_and(|actor| actors.contains(&decimal(actor).as_str())))
             .collect();
-        self.publish(game, Body::Tx(message), Some(recipients), view);
+        self.publish(game, Body::Tx(message), Some(recipients), view, None);
     }
 
     pub fn publish_head(&mut self, game: u32, block: u64, timestamp: i64, preconfirmed: bool, view: &View) {
-        self.publish(game, Body::Head { block, timestamp, preconfirmed }, None, view);
+        self.publish(game, Body::Head { block, timestamp, preconfirmed }, None, view, None);
     }
 
-    fn publish(&mut self, game: u32, body: Body, recipients: Option<Vec<u64>>, view: &View) {
+    fn acting_first(&self, states: Vec<u64>, acting: Option<&Acting>) -> (Vec<u64>, usize) {
+        let Some(actor) = acting.map(|acting| decimal(&acting.actor)) else { return (states, 0) };
+        let (mut first, rest): (Vec<u64>, Vec<u64>) =
+            states.into_iter().partition(|id| self.states.get(id).and_then(|state| state.actor.as_deref()).is_some_and(|own| decimal(own) == actor));
+        let acting_states = first.len();
+        first.extend(rest);
+        (first, acting_states)
+    }
+
+    fn publish(&mut self, game: u32, body: Body, recipients: Option<Vec<u64>>, view: &View, acting: Option<&Acting>) {
         let states = match recipients {
             Some(states) => states,
             None => self.current_states(game),
         };
-        for id in states {
+        let (states, acting_states) = self.acting_first(states, acting);
+        let mut reached_actor = false;
+        for (position, id) in states.into_iter().enumerate() {
             let Some(state) = self.states.get_mut(&id) else { continue };
             let projections = match state.subscription.project(&body, view) {
                 Ok(projections) => projections,
@@ -392,6 +465,10 @@ impl Hub {
                 for session in subscribers {
                     if self.sessions.get(&session).is_some_and(|session| session.active) {
                         self.transmit(session, text.clone());
+                        if position < acting_states && !reached_actor {
+                            reached_actor = true;
+                            self.acting.record(acting.expect("acting states imply an actor").received.elapsed());
+                        }
                     }
                 }
             }
@@ -444,12 +521,16 @@ impl Hub {
         Ok((id, Capture::State))
     }
 
-    fn recapture(&mut self, session: u64, view: &View) -> Result<Snapshot, String> {
+    fn recapture(&mut self, session: u64, view: &View) -> Result<(Snapshot, Vec<Diff>), String> {
         let state = self.sessions[&session].state;
-        match &mut self.sessions.get_mut(&session).expect("session").capture {
-            Capture::Own(subscription) => subscription.snapshot(view),
-            Capture::State => self.states.get_mut(&state).expect("state").subscription.snapshot(view),
-        }
+        let game = self.states[&state].game;
+        let subscription = match &mut self.sessions.get_mut(&session).expect("session").capture {
+            Capture::Own(subscription) => subscription,
+            Capture::State => &mut self.states.get_mut(&state).expect("state").subscription,
+        };
+        let snapshot = subscription.snapshot(view)?;
+        let overlay = subscription.overlay(view.overlay_diffs(game), view)?;
+        Ok((snapshot, overlay))
     }
 
     fn join(&mut self, session: u64, state: u64) {
@@ -566,6 +647,9 @@ impl Hub {
             self.transmit(session, Arc::from(out));
         }
         self.transmit(session, Arc::from(format!("{{\"type\":\"snapshot_end\",\"epoch\":{},\"seq\":{boundary}}}", quoted(&epoch))));
+        for diff in self.sessions[&session].overlay.clone() {
+            self.transmit(session, Arc::from(wire(&Body::Diff(diff), &epoch, boundary)));
+        }
     }
 
     fn retain(&mut self, state: u64, seq: u64, text: Arc<str>) {

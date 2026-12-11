@@ -186,7 +186,7 @@ pub async fn answer(State(shared): State<Arc<Shared>>, request: Request) -> Resp
             .expect("response");
     }
     if let Some(game) = stream_game(request.uri().path()) {
-        let Some(number) = game_number(game).filter(|number| shared.head().world.has_game(&shared.registry, *number)) else {
+        let Some(number) = game_number(game).filter(|number| shared.head().preconfirmed.has_game(&shared.registry, *number)) else {
             return answer_json(404, json!({ "error": "unknown_game", "game_id": game }));
         };
         let Ok(visit) = scope_address(query.get("visit")) else {
@@ -331,6 +331,7 @@ fn health(shared: &Shared) -> Response {
     answer.insert("success".into(), json!(world.halted.is_none()));
     answer.insert("undecodable_events".into(), json!(world.undecodable_events));
     answer.insert("node".into(), crate::node::read_node_health());
+    answer.insert("acting".into(), shared.hub.lock().acting_health());
     answer_json(
         if world.halted.is_some() { 503 } else { 200 },
         Value::Object(answer),

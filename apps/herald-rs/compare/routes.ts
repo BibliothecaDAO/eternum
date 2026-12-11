@@ -118,13 +118,19 @@ export function canonical(value: unknown): string {
   return JSON.stringify(value);
 }
 
+export function sharedHealth(health: Record<string, unknown>): Record<string, unknown> {
+  const { acting: _, ...shared } = health;
+  return shared;
+}
+
 async function read(base: string, path: string): Promise<{ status: number; body: string; ms: number }> {
   const started = performance.now();
   const response = await fetch(base + path);
   const text = await response.text();
   const ms = performance.now() - started;
   try {
-    return { status: response.status, body: canonical(JSON.parse(text)), ms };
+    const parsed = JSON.parse(text);
+    return { status: response.status, body: canonical(path === "/health" ? sharedHealth(parsed) : parsed), ms };
   } catch {
     return { status: response.status, body: text, ms };
   }

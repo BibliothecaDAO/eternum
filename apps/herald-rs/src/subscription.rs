@@ -8,6 +8,7 @@ use crate::fold::Row;
 use crate::home_ring::{HomeRing, RING_MODEL};
 use crate::live::Head;
 use crate::schema::Registry;
+use crate::world::World;
 use crate::scope::{self, Rule, Scope, lookup, row_in_scope, scope_input_keys};
 use crate::stream::{Body, DelRow, Diff, SetRow};
 use crate::tables::TABLES;
@@ -26,12 +27,16 @@ impl View<'_> {
         self.head.world.clock
     }
 
+    fn world(&self, preconfirmed: bool) -> &World {
+        if preconfirmed { &self.head.preconfirmed } else { &self.head.world }
+    }
+
     fn scope(&self, game: u32, actor: Option<&str>, visit: Option<&str>) -> Result<Scope, String> {
-        self.head.world.stream_scope(self.registry, game, actor, visit)
+        self.head.preconfirmed.stream_scope(self.registry, game, actor, visit)
     }
 
     fn scope_valid_until(&self, game: u32, timestamp: i64) -> Result<i64, String> {
-        let Some(rules) = self.head.world.fold.expedition_rules(game)? else {
+        let Some(rules) = self.head.preconfirmed.fold.expedition_rules(game)? else {
             return Ok(i64::MAX);
         };
         let start = rules.calendar.start_main_at;
@@ -47,10 +52,9 @@ impl View<'_> {
         SetRow::new(self.head.world.fold.model_name(model), row.clone())
     }
 
-    fn snapshot(&self, game: u32, scope: &Scope, only: Option<&[usize]>) -> Result<Snapshot, String> {
+    fn snapshot(&self, game: u32, scope: &Scope, only: Option<&[usize]>, preconfirmed: bool) -> Result<Snapshot, String> {
         Ok(self
-            .head
-            .world
+            .world(preconfirmed)
             .scope_snapshot(self.registry, game, scope, only)?
             .into_iter()
             .map(|(model, rows)| (self.head.world.fold.model_name(model), rows.iter().map(|row| self.set_row(model, row)).collect()))
@@ -59,11 +63,29 @@ impl View<'_> {
 
     fn scope_key_rows(&self, game: u32, keys: &HashSet<String>, models: &[usize]) -> Vec<SetRow> {
         self.head
-            .world
+            .preconfirmed
             .scope_key_rows(self.registry, game, keys, models)
             .into_iter()
             .map(|(model, row)| self.set_row(model, row))
             .collect()
+    }
+
+    pub fn overlay_diffs(&self, game: u32) -> Vec<Diff> {
+        let mut diffs = Vec::new();
+        for transaction in &self.head.world.overlay.transactions {
+            let mut set = Vec::new();
+            let mut del = Vec::new();
+            for change in transaction.changes.iter().filter(|change| change.game.is_none_or(|owner| owner == game)) {
+                match &change.row {
+                    Some(row) => set.push(SetRow::new(change.model.clone(), row.clone())),
+                    None => del.push(DelRow { model: change.model.clone(), key: change.entity.clone() }),
+                }
+            }
+            if !set.is_empty() || !del.is_empty() {
+                diffs.push(Diff { block: transaction.block, preconfirmed: true, transaction_hash: Some(transaction.hash.clone()), set, del });
+            }
+        }
+        diffs
     }
 
     fn is_persistent(&self, model: &str) -> bool {
@@ -181,10 +203,22 @@ impl Subscription {
 
     pub fn snapshot(&mut self, view: &View) -> Result<Snapshot, String> {
         let held = self.held_scope(view)?;
-        let snapshot = self.scope_snapshot(&held, None, view)?;
+        let snapshot = self.scope_snapshot(&held, None, false, view)?;
         self.visible = snapshot.iter().flat_map(|(_, rows)| rows.iter().map(SetRow::identity)).collect();
         self.published = Some(held);
         Ok(snapshot)
+    }
+
+    pub fn overlay(&mut self, diffs: Vec<Diff>, view: &View) -> Result<Vec<Diff>, String> {
+        let mut projected = Vec::new();
+        for diff in diffs {
+            for body in self.project(&Body::Diff(Diff { preconfirmed: true, ..diff }), view)? {
+                if let Body::Diff(diff) = body {
+                    projected.push(diff);
+                }
+            }
+        }
+        Ok(projected)
     }
 
     pub fn expedition(&mut self, view: &View) -> Result<bool, String> {
@@ -344,7 +378,7 @@ impl Subscription {
 
     fn whole_scope(&self, held: &HeldScope, body: &Body, view: &View) -> Result<(Vec<SetRow>, Vec<DelRow>), String> {
         let models = self.scoped_models(view);
-        let snapshot = self.scope_snapshot(held, Some(&models), view)?;
+        let snapshot = self.scope_snapshot(held, Some(&models), true, view)?;
         let mut set: Vec<SetRow> = snapshot.into_iter().flat_map(|(_, rows)| rows).collect();
         let next: HashSet<DelRow> = set.iter().map(SetRow::identity).collect();
         let mut del: Vec<DelRow> = self.visible.iter().filter(|row| !is_shared(&row.model) && !next.contains(*row)).cloned().collect();
@@ -363,8 +397,8 @@ impl Subscription {
         Ok((set, del))
     }
 
-    fn scope_snapshot(&self, held: &HeldScope, only: Option<&[usize]>, view: &View) -> Result<Snapshot, String> {
-        let mut snapshot = view.snapshot(self.game, &held.scope, only)?;
+    fn scope_snapshot(&self, held: &HeldScope, only: Option<&[usize]>, preconfirmed: bool, view: &View) -> Result<Snapshot, String> {
+        let mut snapshot = view.snapshot(self.game, &held.scope, only, preconfirmed)?;
         let mut ring = Vec::new();
         for row in view.ring.rows(self.game, &held.scope, view.timestamp())? {
             if row_in_scope(&row.model, &row.fact, &held.scope, &held.keys)? {
@@ -389,7 +423,7 @@ impl Subscription {
         let mut rows = Vec::new();
         for row in view.ring.rows(self.game, &held.scope, view.timestamp())? {
             if row_in_scope(&row.model, &row.fact, &held.scope, &held.keys)?
-                && view.head.world.fold.current(model, self.game, &row.row.key).is_none()
+                && view.head.preconfirmed.fold.current(model, self.game, &row.row.key).is_none()
             {
                 rows.push(row);
             }

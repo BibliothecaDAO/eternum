@@ -21,6 +21,7 @@ tokio-postgres = "0.7"
 tokio-tungstenite = "0.26"
 imbl = "7"
 arc-swap = "1"
+indexmap = "2"
 
 [profile.release]
 lto = "thin"

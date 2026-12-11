@@ -14,6 +14,8 @@ mod manifest;
 mod names;
 mod node;
 mod outcome;
+mod overlay;
+mod preconfirmed;
 mod quests;
 mod roster;
 mod rpc;
@@ -39,6 +41,7 @@ use checkpoint::CheckpointStore;
 use felt::Felt;
 use fold::Fold;
 use home_ring::HomeRing;
+use overlay::Overlay;
 use ingest::{Ingestion, REPLAY_WINDOW_BLOCKS, ReplayError};
 use live::{Checkpoints, Follower, Shared};
 use rpc::Rpc;
@@ -238,10 +241,10 @@ async fn run() -> Result<(), String> {
     let loaded = load_world(&config, &registry, &definitions).await?;
     let halted = loaded.halted.is_some();
     let world = World {
+        overlay: Overlay::new(&loaded.fold),
         fold: loaded.fold,
         confirmed_block: loaded.confirmed_block,
         confirmed_timestamp: None,
-        preconfirmed_block: None,
         clock: 0,
         halted: loaded.halted,
         undecodable_events: u64::from(halted),
@@ -255,6 +258,7 @@ async fn run() -> Result<(), String> {
     )));
     let follower = Follower {
         world: parking_lot::Mutex::new(world),
+        pending: Default::default(),
         shared: shared.clone(),
         rpc: Rpc::new(&config.rpc_url),
         checkpoints: checkpoints.clone(),

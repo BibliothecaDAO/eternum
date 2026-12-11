@@ -1,9 +1,10 @@
 use serde_json::Value;
 use std::collections::{BTreeSet, HashMap, HashSet};
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 
 use crate::days::{Calendar, day_of};
 use crate::felt::Felt;
+use crate::fold::Row;
 use crate::tables::TABLES;
 use crate::values::{Fact, field, number, scalar};
 
@@ -428,7 +429,25 @@ pub fn entity_home_namespace(entity: &Value) -> Result<i64, String> {
 }
 
 pub trait ScopeReader {
-    fn read(&self, model: &str, keys: &[String]) -> Result<Vec<Fact>, String>;
+    fn read(&self, model: &str, keys: &[String]) -> Result<Vec<ScopeRow>, String>;
+
+    fn key_member(&self, model: &str, keys: &[String], member: &str) -> Result<Vec<Value>, String> {
+        Ok(self.read(model, keys)?.iter().map(|row| row.get(member)).collect())
+    }
+}
+
+pub enum ScopeRow {
+    Stored(Arc<Row>),
+    Fact(Fact),
+}
+
+impl ScopeRow {
+    pub fn get(&self, member: &str) -> Value {
+        match self {
+            ScopeRow::Stored(row) => row.member(member),
+            ScopeRow::Fact(fact) => field(fact, member).clone(),
+        }
+    }
 }
 
 fn valid_account(account: &str) -> Result<(), String> {
@@ -449,7 +468,7 @@ fn resolve_owners(
     let account_value = Value::String(account.to_string());
     let mut owners = BTreeSet::from([scalar(&account_value)?]);
     for entry in read.read("PlayerEntry", &[lookup::entry_of(&account_value)?])? {
-        owners.insert(scalar(field(&entry, "owner"))?);
+        owners.insert(scalar(&entry.get("owner"))?);
     }
     Ok(owners)
 }
@@ -481,9 +500,9 @@ pub fn derive_scope(
         }
         let row = &positions[0];
         Ok((
-            field(row, "alt").clone(),
-            field(row, "col").clone(),
-            field(row, "row").clone(),
+            row.get("alt"),
+            row.get("col"),
+            row.get("row"),
         ))
     };
     let today = rules.season_day(timestamp)?.unwrap_or(-1);
@@ -494,32 +513,32 @@ pub fn derive_scope(
         .iter()
         .map(|owner| format!("Structure.owner:{owner}"))
         .collect();
-    let homes: Vec<Fact> = read
+    let homes: Vec<ScopeRow> = read
         .read("Structure", &owner_keys)?
         .into_iter()
-        .filter(|home| number(&home["base"]["category"]) == SCOPE.realm_category)
+        .filter(|home| number(&home.get("base")["category"]) == SCOPE.realm_category)
         .collect();
-    let viewing_homes: Vec<&Fact> = homes
+    let viewing_homes: Vec<&ScopeRow> = homes
         .iter()
         .filter(|home| {
-            scalar(field(home, "owner")).is_ok_and(|owner| viewing_owners.contains(&owner))
+            scalar(&home.get("owner")).is_ok_and(|owner| viewing_owners.contains(&owner))
         })
         .collect();
     let viewing_realms: BTreeSet<String> = viewing_homes
         .iter()
-        .map(|home| scalar(field(home, "entity_id")))
+        .map(|home| scalar(&home.get("entity_id")))
         .collect::<Result<_, _>>()?;
     let realms: BTreeSet<String> = homes
         .iter()
-        .map(|home| scalar(field(home, "entity_id")))
+        .map(|home| scalar(&home.get("entity_id")))
         .collect::<Result<_, _>>()?;
     let realm_traits: BTreeSet<String> = homes
         .iter()
-        .map(|home| scalar(&home["metadata"]["realm_id"]))
+        .map(|home| scalar(&home.get("metadata")["realm_id"]))
         .collect::<Result<_, _>>()?;
     let mut regions = BTreeSet::new();
     for site in read.read("DeepSite", &[lookup::DEEP_SITES.to_string()])? {
-        let (alt, x, y) = position(field(&site, "entity_id"))?;
+        let (alt, x, y) = position(&site.get("entity_id"))?;
         regions
             .insert(region(&alt, &x, &y, spacing).ok_or("Deep site stands on an alternate tile")?);
     }
@@ -529,24 +548,24 @@ pub fn derive_scope(
         .collect();
     let mut armies = Vec::new();
     for army in read.read("ExplorerTroops", &army_keys)? {
-        if crate::values::felt(&army["troops"]["count"]).is_none_or(|count| count.is_zero()) {
+        if crate::values::felt(&army.get("troops")["count"]).is_none_or(|count| count.is_zero()) {
             continue;
         }
-        let days = read.read("ArmyDay", &[lookup::army_day(field(&army, "explorer_id"))?])?;
+        let days = read.read("ArmyDay", &[lookup::army_day(&army.get("explorer_id"))?])?;
         if days.len() != 1 {
             return Err(format!(
                 "Missing army day for scope entity {}",
-                scalar(field(&army, "explorer_id"))?
+                scalar(&army.get("explorer_id"))?
             ));
         }
-        let day = number(field(&days[0], "day"));
+        let day = number(&days[0].get("day"));
         if rules.season_day(timestamp)? == Some(day) {
             armies.push(army);
         }
     }
     if today >= 0 {
         for home in &viewing_homes {
-            let namespace = entity_home_namespace(field(home, "entity_id"))?;
+            let namespace = entity_home_namespace(&home.get("entity_id"))?;
             let Some(site) = rules.realm_site(namespace, timestamp)? else {
                 continue;
             };
@@ -561,16 +580,16 @@ pub fn derive_scope(
         }
     }
     for army in armies.iter().filter(|army| {
-        scalar(field(army, "owner")).is_ok_and(|owner| viewing_realms.contains(&owner))
+        scalar(&army.get("owner")).is_ok_and(|owner| viewing_realms.contains(&owner))
     }) {
-        let (alt, x, y) = position(field(army, "explorer_id"))?;
+        let (alt, x, y) = position(&army.get("explorer_id"))?;
         if let Some(key) = region(&alt, &x, &y, spacing) {
             regions.insert(key);
         }
     }
     let mut entities: BTreeSet<String> = realms.clone();
     for army in &armies {
-        entities.insert(scalar(field(army, "explorer_id"))?);
+        entities.insert(scalar(&army.get("explorer_id"))?);
     }
     let realm_aspect_keys: Vec<String> = realms
         .iter()
@@ -579,23 +598,23 @@ pub fn derive_scope(
     let memberships = read.read("HomeAspect", &realm_aspect_keys)?;
     let aspect_keys: Vec<String> = memberships
         .iter()
-        .map(|row| lookup::aspect_homes(field(row, "aspect")))
+        .map(|row| lookup::aspect_homes(&row.get("aspect")))
         .collect::<Result<_, _>>()?;
-    for row in read.read("HomeAspect", &aspect_keys)? {
-        entities.insert(scalar(field(&row, "home"))?);
+    for home in read.key_member("HomeAspect", &aspect_keys, "home")? {
+        entities.insert(scalar(&home)?);
     }
     let member_homes: BTreeSet<String> = read
-        .read("HomeAspect", &lookup::every_aspects_homes())?
+        .key_member("HomeAspect", &lookup::every_aspects_homes(), "home")?
         .iter()
-        .map(|row| scalar(field(row, "home")))
+        .map(scalar)
         .collect::<Result<_, _>>()?;
     let region_keys: Vec<String> = regions
         .iter()
         .map(|region| lookup::occupancy_in(region))
         .collect();
     for row in read.read("TileOccupancy", &region_keys)? {
-        if has_single_tile_position(field(&row, "entity_id"), field(&row, "category")) {
-            entities.insert(scalar(field(&row, "entity_id"))?);
+        if has_single_tile_position(&row.get("entity_id"), &row.get("category")) {
+            entities.insert(scalar(&row.get("entity_id"))?);
         }
     }
     let garrison_keys: Vec<String> = entities
@@ -603,21 +622,21 @@ pub fn derive_scope(
         .map(|entity| format!("GarrisonSlot.site:{entity}"))
         .collect();
     for row in read.read("GarrisonSlot", &garrison_keys)? {
-        entities.insert(scalar(field(&row, "home"))?);
+        entities.insert(scalar(&row.get("home"))?);
     }
     let army_entity_keys: Vec<String> = entities
         .iter()
         .map(|entity| format!("ExplorerTroops.entity:{entity}"))
         .collect();
     for row in read.read("ExplorerTroops", &army_entity_keys)? {
-        entities.insert(scalar(field(&row, "owner"))?);
+        entities.insert(scalar(&row.get("owner"))?);
     }
     let site_keys: Vec<String> = regions
         .iter()
         .map(|region| lookup::sites_in(region))
         .collect();
     for row in read.read("ExpeditionSite", &site_keys)? {
-        entities.insert(scalar(field(&row, "entity_id"))?);
+        entities.insert(scalar(&row.get("entity_id"))?);
     }
     scope.expedition = Some(Expedition {
         day: today,

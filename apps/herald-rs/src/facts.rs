@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::felt::Felt;
 use crate::schema::Registry;
-use crate::scope::{self, ExpeditionRules, Rule, Scope, ScopeReader, derive_scope, row_in_scope, scope_input_keys};
+use crate::scope::{self, ExpeditionRules, Rule, Scope, ScopeReader, ScopeRow, derive_scope, row_in_scope, scope_input_keys};
 use crate::values::{Fact, felt, field};
 
 pub enum Miss {
@@ -135,13 +135,13 @@ struct StoreReader<'s, 'r> {
 }
 
 impl ScopeReader for StoreReader<'_, '_> {
-    fn read(&self, model: &str, keys: &[String]) -> Result<Vec<Fact>, String> {
+    fn read(&self, model: &str, keys: &[String]) -> Result<Vec<ScopeRow>, String> {
         let spacing = self.rules.map(|rules| rules.spacing);
         let wanted: HashSet<&String> = keys.iter().collect();
         let mut found = Vec::new();
         for row in self.store.in_game(model) {
             if scope_input_keys(model, row, spacing)?.iter().any(|key| wanted.contains(key)) {
-                found.push(row.clone());
+                found.push(ScopeRow::Fact(row.clone()));
             }
         }
         Ok(found)

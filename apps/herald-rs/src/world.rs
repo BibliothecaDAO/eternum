@@ -5,8 +5,9 @@ use std::sync::Arc;
 use crate::decode::row_key;
 use crate::felt::Felt;
 use crate::fold::{Fold, Row};
+use crate::overlay::Overlay;
 use crate::schema::{Registry, Scope as ModelScope};
-use crate::scope::{self, Scope, ScopeReader, derive_scope, row_in_scope};
+use crate::scope::{self, Scope, ScopeReader, ScopeRow, derive_scope, row_in_scope};
 use crate::tables::TABLES;
 use crate::values::{Fact, felt, field};
 
@@ -24,7 +25,7 @@ pub struct World {
     pub fold: Fold,
     pub confirmed_block: u64,
     pub confirmed_timestamp: Option<i64>,
-    pub preconfirmed_block: Option<u64>,
+    pub overlay: Overlay,
     pub clock: i64,
     pub halted: Option<Halt>,
     pub undecodable_events: u64,
@@ -42,17 +43,37 @@ struct GameReader<'a> {
     game: u32,
 }
 
+impl GameReader<'_> {
+    fn model(&self, model: &str) -> Result<usize, String> {
+        self.registry.model(model).ok_or_else(|| format!("Unknown native model {model}"))
+    }
+}
+
 impl ScopeReader for GameReader<'_> {
-    fn read(&self, model: &str, keys: &[String]) -> Result<Vec<Fact>, String> {
-        let index = self
-            .registry
-            .model(model)
-            .ok_or_else(|| format!("Unknown native model {model}"))?;
+    fn key_member(&self, model: &str, keys: &[String], member: &str) -> Result<Vec<Value>, String> {
+        let index = self.model(model)?;
+        let names = &self.registry.models[index].keys;
+        let position = names.iter().position(|key| key.name == member).ok_or_else(|| format!("{member} is not a key of {model}"))?;
+        self.fold
+            .scope_entities(index, self.game, keys)
+            .into_iter()
+            .map(|entity| {
+                let felts: Vec<&str> = entity.split(':').collect();
+                match felts.len() == names.len() {
+                    true => Ok(Value::String(felts[position].to_string())),
+                    false => Err(format!("{model} has a key wider than one felt")),
+                }
+            })
+            .collect()
+    }
+
+    fn read(&self, model: &str, keys: &[String]) -> Result<Vec<ScopeRow>, String> {
+        let index = self.model(model)?;
         Ok(self
             .fold
             .scope_rows(index, self.game, keys)
             .into_iter()
-            .map(|row| row.value())
+            .map(|row| ScopeRow::Stored(row.clone()))
             .collect())
     }
 }
@@ -75,6 +96,10 @@ fn owner_of(registry: &Registry, model: usize, game: u32) -> u32 {
 }
 
 impl World {
+    pub fn preconfirmed(&self) -> World {
+        World { fold: self.overlay.fold.clone(), ..self.clone() }
+    }
+
     pub fn game_row_count(&self, registry: &Registry, model: &str, game: u32) -> usize {
         match registry.model(model) {
             Some(index) if registry.models[index].scope == ModelScope::Game => {
