@@ -38,7 +38,8 @@ async function openThePanelAgainAndAgain({ browser, devTools, extraScreenshot })
     const open = await openThePanel(browser, shop);
     extraScreenshot(`open-${opens.length + 1}`);
     if (open.failed) return { opens, failed: open.failed };
-    opens.push({ ...open, status: statuses[asked] ?? null, requests: statuses.length - asked });
+    const status = await until(() => statuses[asked]);
+    opens.push({ ...open, status: status ?? null, requests: statuses.length - asked });
   }
   return { opens };
 }
