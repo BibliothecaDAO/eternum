@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::sync::Arc;
+use std::time::Instant;
 
 use crate::directory::directory_for_player;
 use crate::felt::Felt;
@@ -14,6 +15,7 @@ use crate::live::Shared;
 use crate::query;
 use crate::socket::{self, StreamRequest};
 use crate::tables::TABLES;
+use crate::watch::{SlowAnswer, slow_answer};
 use crate::world::Refusal;
 
 enum Route {
@@ -183,6 +185,26 @@ fn parse_query(request: &Request) -> (HashMap<String, String>, Vec<(String, Stri
 }
 
 pub async fn answer(State(shared): State<Arc<Shared>>, ConnectInfo(peer): ConnectInfo<SocketAddr>, request: Request) -> Response {
+    let started = Instant::now();
+    let uri = request.uri().clone();
+    let user_agent = request.headers().get(header::USER_AGENT).cloned();
+    let caller = shared.queries.caller(peer.ip(), request.headers());
+    let response = respond(shared, peer, request).await;
+    let slow = SlowAnswer {
+        path: uri.path(),
+        query: uri.query(),
+        status: response.status().as_u16(),
+        elapsed: started.elapsed(),
+        user_agent: user_agent.as_ref().and_then(|agent| agent.to_str().ok()),
+        caller,
+    };
+    if let Some(line) = slow_answer(&slow) {
+        println!("{line}");
+    }
+    response
+}
+
+async fn respond(shared: Arc<Shared>, peer: SocketAddr, request: Request) -> Response {
     let (query, pairs) = parse_query(&request);
     if scope_address(query.get("actor")).is_err() {
         return public_headers(Response::builder().status(400))
@@ -327,7 +349,12 @@ fn health(shared: &Shared) -> Response {
     answer.insert("confirmed_block".into(), json!(world.confirmed_block));
     answer.insert("decoded_models".into(), json!(shared.registry.models.len()));
     answer.insert("service".into(), json!("herald"));
-    answer.insert("success".into(), json!(world.halted.is_none()));
+    let database_failure = shared.database_failure();
+    if let Some(error) = &database_failure {
+        answer.insert("database_failure".into(), json!(error));
+    }
+    let healthy = world.halted.is_none() && database_failure.is_none();
+    answer.insert("success".into(), json!(healthy));
     answer.insert("undecodable_events".into(), json!(world.undecodable_events));
     answer.insert("node".into(), crate::node::read_node_health());
     let hub = shared.hub.lock();
@@ -335,7 +362,7 @@ fn health(shared: &Shared) -> Response {
     answer.insert("snapshots".into(), hub.snapshot_health());
     drop(hub);
     answer_json(
-        if world.halted.is_some() { 503 } else { 200 },
+        if healthy { 200 } else { 503 },
         Value::Object(answer),
     )
 }
@@ -413,12 +440,13 @@ fn snapshot(shared: &Shared, game: &str, query: &HashMap<String, String>) -> Res
         .filter(|actor| !actor.is_empty())
         .map(String::as_str);
     let owner = query.get("owner").map(String::as_str);
+    let aspect_members = query.contains_key("aspect_members");
     let Some(game) = game_number(game) else {
         return error(400, "invalid_game");
     };
     let head = shared.head();
     let world = &head.world;
-    match world.snapshot(&shared.registry, game, &models, actor, owner) {
+    match world.snapshot(&shared.registry, game, &models, actor, owner, aspect_members) {
         Ok(text) => body(200, text, None),
         Err(refused) => refusal(refused),
     }

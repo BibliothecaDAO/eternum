@@ -77,7 +77,7 @@ it("plans a Deep site opportunity from Herald's actor snapshot with public rival
   expect(rows("Guard").flatMap(({ value }) => (Number(value.slot) === 0 ? [Number(value.structure_id)] : []))).toEqual(
     rows("DeepSite").map(({ value }) => Number(value.entity_id)),
   );
-  const ownerOnly = live.snapshot(String(GAME_ID), ["ExplorerTroops"], PLAYER_ACCOUNT, PLAYER_ACCOUNT);
+  const ownerOnly = live.snapshot(String(GAME_ID), ["ExplorerTroops"], PLAYER_ACCOUNT, { owner: PLAYER_ACCOUNT });
   expect(ownerOnly.models[0]!.rows.map(({ value }) => Number(value.explorer_id))).toEqual([7]);
   vi.stubGlobal("fetch", async (address: string) => {
     const url = new URL(address);
@@ -88,7 +88,7 @@ it("plans a Deep site opportunity from Herald's actor snapshot with public rival
         String(GAME_ID),
         url.searchParams.get("models")?.split(","),
         url.searchParams.get("actor") ?? undefined,
-        url.searchParams.get("owner") ?? undefined,
+        { owner: url.searchParams.get("owner") ?? undefined },
       ),
     );
   });

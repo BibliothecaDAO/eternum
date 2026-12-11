@@ -17,8 +17,8 @@ import { GameFinalizedError } from "./world-fold";
 import { buildNativeDirectory, directoryForPlayer, directoryStatus } from "./native/read-models";
 import { isCheckGame, type DirectoryInput, type GameDirectorySource } from "./game-directory";
 import { dayOf } from "@bibliothecadao/eternum/expeditions";
-import type { GameSnapshot } from "./types";
-import type { HistoryQuery, HistoryStore } from "./history-store";
+import type { GameSnapshot, SnapshotNarrowing } from "./types";
+import { ReviewScopeError, type HistoryQuery, type HistoryStore } from "./history-store";
 import type { ShardManifest } from "@bibliothecadao/eternum/game-sync";
 import { isDevShardChain } from "@realms-world/value-ledger/dev-shard";
 import {
@@ -31,15 +31,16 @@ import {
 } from "./http-limits";
 import { matchHeraldGetRoute } from "./http-routes";
 import { loopWork } from "./loop-stall";
+import { WATCH_LINES, type HttpSlowLine } from "./watch-lines";
 
 interface SnapshotSource extends GameDirectorySource {
-  gameRowCount: (model: string, gameId: string) => number;
+  gameRowCount: (model: string, gameId: string, aspectMembers?: boolean) => number;
   snapshot: (
     gameId: string,
     confirmedBlock: number,
     models?: readonly string[],
     actor?: string,
-    owner?: string,
+    narrowing?: SnapshotNarrowing,
   ) => GameSnapshot;
 }
 
@@ -248,7 +249,8 @@ export const createHeraldRequestHandler = (state: HeraldHttpState): ((request: R
     if (url.searchParams.get("actor")) return undefined;
     const models = requestedModels(url);
     if (models.length === 0) return jsonResponse({ error: "snapshot_models_required" }, 400);
-    const rows = models.reduce((sum, model) => sum + state.fold.gameRowCount(model, gameId), 0);
+    const aspectMembers = url.searchParams.has("aspect_members");
+    const rows = models.reduce((sum, model) => sum + state.fold.gameRowCount(model, gameId, aspectMembers), 0);
     if (rows <= SNAPSHOT_ROW_LIMIT) return undefined;
     return jsonResponse({ error: "snapshot_too_large", rows, limit: SNAPSHOT_ROW_LIMIT }, 413);
   };
@@ -378,7 +380,8 @@ export const createHeraldRequestHandler = (state: HeraldHttpState): ((request: R
 
     if (route.name === "reviewSnapshot") {
       if (!state.history) return jsonResponse({ error: "history_unavailable" }, 503);
-      const snapshot = await state.history.reviewSnapshot(route.params[0]);
+      const snapshot = await reviewSnapshot(state.history, route.params[0], url);
+      if (snapshot instanceof Response) return snapshot;
       return snapshot ? jsonResponse(snapshot) : jsonResponse({ error: "review_snapshot_not_frozen" }, 404);
     }
 
@@ -412,7 +415,6 @@ export const createHeraldRequestHandler = (state: HeraldHttpState): ((request: R
   };
 };
 
-const SLOW_ANSWER_MS = 200;
 const CALLER_SALT = randomUUID();
 
 const callerOf = (request: Request): string | null => {
@@ -421,18 +423,18 @@ const callerOf = (request: Request): string | null => {
 };
 
 function logSlowAnswer(request: Request, status: number, elapsedMs: number): void {
-  if (elapsedMs < SLOW_ANSWER_MS) return;
+  if (elapsedMs < WATCH_LINES.slowAnswerMs) return;
   const url = new URL(request.url);
   console.info(
     JSON.stringify({
-      event: "herald_http_slow",
+      event: WATCH_LINES.events.httpSlow,
       path: url.pathname,
       query: url.search,
       status,
       durationMs: Math.round(elapsedMs),
       userAgent: request.headers.get("user-agent"),
       caller: callerOf(request),
-    }),
+    } satisfies HttpSlowLine),
   );
 }
 
@@ -496,6 +498,18 @@ function cachedAspectRosters(state: HeraldHttpState) {
   };
 }
 
+async function reviewSnapshot(history: Pick<HistoryStore, "reviewSnapshot">, gameParam: string, url: URL) {
+  try {
+    return await history.reviewSnapshot(BigInt(gameParam).toString(), {
+      actor: url.searchParams.get("actor") ?? undefined,
+      visit: url.searchParams.get("visit") ?? undefined,
+    });
+  } catch (error) {
+    if (!(error instanceof ReviewScopeError)) throw error;
+    return jsonResponse({ error: error instanceof Error ? error.message : String(error) }, 400);
+  }
+}
+
 function snapshotBody(state: HeraldHttpState, gameId: string, url: URL): string {
   const models = requestedModels(url);
   const snapshot = state.fold.snapshot(
@@ -503,7 +517,7 @@ function snapshotBody(state: HeraldHttpState, gameId: string, url: URL): string 
     state.confirmedBlock(),
     models,
     url.searchParams.get("actor") ?? undefined,
-    url.searchParams.get("owner") ?? undefined,
+    { owner: url.searchParams.get("owner") ?? undefined, aspectMembers: url.searchParams.has("aspect_members") },
   );
   return JSON.stringify(selectModels(snapshot, models));
 }

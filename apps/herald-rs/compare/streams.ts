@@ -202,7 +202,7 @@ interface Plan {
   name: string;
   killAfter: number | "snapshot";
   resumeAfter: number;
-  request: (client: StreamClient) => ResumeRequest;
+  request: (client: StreamClient, other: StreamClient) => ResumeRequest;
   snapshot: boolean;
 }
 
@@ -222,10 +222,10 @@ const RESUME_PLANS: Plan[] = [
     snapshot: true,
   },
   {
-    name: "resumed with an epoch the Herald never issued",
+    name: "resumed with the other Herald's epoch and sequence, as across a swap",
     killAfter: 1,
     resumeAfter: 3,
-    request: (client) => ({ epoch: "stale", seq: client.seq }),
+    request: (_, other) => ({ epoch: other.epoch, seq: other.seq }),
     snapshot: true,
   },
 ];
@@ -559,7 +559,8 @@ export function watchStreams(subjects: Subject[], bases: Record<Herald, string>,
         for (const herald of ["ts", "rs"] as const) {
           const client = resumers[herald][position]!;
           if (plan.killAfter === index) client.kill();
-          if (plan.resumeAfter === index) client.resume(plan.request(client));
+          const other = resumers[herald === "ts" ? "rs" : "ts"][position]!;
+          if (plan.resumeAfter === index) client.resume(plan.request(client, other));
         }
       });
     },

@@ -23,14 +23,6 @@ const deviceShard = async (): Promise<DeviceShard> => {
   return { ...shard, provider: getShardRpcProvider(shard.rpcUrl) };
 };
 
-/**
- * The account's devices with this one among them: a device signed in is the account's, whether or not its
- * registration has reached the shards' events yet (right after sign-in it may not have: qa-app-1 P3-5 read an empty
- * list). A device removed elsewhere never reaches this list; the page says it was removed instead.
- */
-const withThisDevice = (devices: string[], thisDevice: string): string[] =>
-  devices.some((device) => BigInt(device) === BigInt(thisDevice)) ? devices : [thisDevice, ...devices];
-
 /** A device's name until the identity Worker stores names at registration: "Device" and its key's last four. */
 const deviceName = (key: string) => words.profile.device(BigInt(key).toString(16).slice(-4));
 
@@ -38,60 +30,57 @@ const deviceName = (key: string) => words.profile.device(BigInt(key).toString(16
  * Devices (spec 11): each device with its name, This device ticked, Remove on the others; Remove asks first and
  * shows Removing… on its row while the page can be left.
  */
-export const DevicesCard = ({ realmsId }: { realmsId: string }) => {
+export const DevicesCard = () => {
   const thisDevice = getOrCreateDeviceKey(localStorage).publicKey;
   const player = useRealmsPlayer();
   const address = player.data;
   const [devices, setDevices] = useState<string[] | null>(null);
-  const [failed, setFailed] = useState<unknown>(null);
+  const [failed, setFailed] = useState<{ error: unknown; retry: () => void } | null>(null);
   const [asking, setAsking] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
 
-  const load = useCallback(() => {
+  const load = useCallback(async () => {
     if (!address) return;
-    deviceShard()
-      .then((shard) => readAccountDevices(address, shard))
-      .then(
-        (devices) => {
-          setDevices(withThisDevice(devices, thisDevice));
-          setFailed(null);
-        },
-        (cause: unknown) => setFailed(cause),
-      );
-  }, [address, thisDevice]);
-  useEffect(load, [load]);
+    try {
+      setDevices(await readAccountDevices(address, await deviceShard()));
+      setFailed(null);
+    } catch (error) {
+      setFailed({ error, retry: () => void load() });
+    }
+  }, [address]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
   const remove = async (deviceKey: string) => {
+    if (!address) return;
     setAsking(null);
+    setFailed(null);
     setRemoving(deviceKey);
     try {
       await revokeAccountDevice({
         shard: await deviceShard(),
-        realmsId,
-        device: getOrCreateDeviceKey(localStorage),
+        account: address,
         deviceKey,
-        approve: identityClient.approveDeviceChange,
+        revoke: identityClient.approveDeviceChange,
       });
-    } catch (cause) {
-      setFailed(cause);
+      await load();
+    } catch (error) {
+      setFailed({ error, retry: () => void remove(deviceKey) });
     }
     setRemoving(null);
-    load();
   };
 
-  if (player.isError || failed)
-    return (
-      <>
-        {devices && <DeviceRows devices={devices} thisDevice={thisDevice} removing={removing} onRemove={setAsking} />}
-        <div className="p-3">
-          <ServiceFailure service="devices" error={player.error ?? failed} retry={load} />
-        </div>
-      </>
-    );
-  if (!devices) return <Loading />;
+  const failure = player.error ? { error: player.error, retry: () => void load() } : failed;
+  if (!devices && !failure) return <Loading />;
   return (
     <>
-      <DeviceRows devices={devices} thisDevice={thisDevice} removing={removing} onRemove={setAsking} />
+      {devices && <DeviceRows devices={devices} thisDevice={thisDevice} removing={removing} onRemove={setAsking} />}
+      {failure && (
+        <div className="p-3">
+          <ServiceFailure service="devices" error={failure.error} retry={failure.retry} />
+        </div>
+      )}
       {asking && (
         <AppDialog
           title={words.profile.removeAsk(deviceName(asking))}
@@ -125,29 +114,35 @@ const DeviceRows = ({
   thisDevice: string;
   removing: string | null;
   onRemove: (device: string) => void;
-}) =>
-  devices.map((device) => {
-    const own = BigInt(device) === BigInt(thisDevice);
-    return (
-      <AppSetting
-        key={device}
-        icon="monitor"
-        name={own ? words.profile.thisDevice : deviceName(device)}
-        control={
-          own ? (
-            <Icon name="check" size={22} />
-          ) : (
-            <AppButton
-              kind="secondary"
-              tone="bad"
-              busy={removing === device ? words.profile.removing : undefined}
-              disabled={removing !== null}
-              onClick={() => onRemove(device)}
-            >
-              {words.profile.remove}
-            </AppButton>
-          )
-        }
-      />
-    );
-  });
+}) => {
+  const isThisDevice = (device: string) => BigInt(device) === BigInt(thisDevice);
+  return (
+    <>
+      {!devices.some(isThisDevice) && (
+        <AppSetting icon="monitor" name={words.profile.thisDevice} value={words.profile.notAdded} />
+      )}
+      {devices.map((device) => (
+        <AppSetting
+          key={device}
+          icon="monitor"
+          name={isThisDevice(device) ? words.profile.thisDevice : deviceName(device)}
+          control={
+            isThisDevice(device) ? (
+              <Icon name="check" size={22} />
+            ) : (
+              <AppButton
+                kind="secondary"
+                tone="bad"
+                busy={removing === device ? words.profile.removing : undefined}
+                disabled={removing !== null}
+                onClick={() => onRemove(device)}
+              >
+                {words.profile.remove}
+              </AppButton>
+            )
+          }
+        />
+      ))}
+    </>
+  );
+};

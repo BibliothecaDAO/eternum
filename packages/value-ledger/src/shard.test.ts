@@ -175,6 +175,24 @@ it("credits a Seal through the generated Games ABI", async () => {
   });
 });
 
+it("sends a player account its guardian-signed device removal under the shard's fixed gas bound", async () => {
+  const operator = new ShardOperator({
+    chainId: "0x1",
+    rpcUrl: "https://shard.test",
+    gamesAddress: "0x10",
+    accountAddress: "0x20",
+    privateKey: "0x1",
+  });
+  await operator.revokeDevice("0x123", "0xdead", ["0x5", "0x6"]);
+  expect(rpc.execute).toHaveBeenCalledExactlyOnceWith(
+    { contractAddress: "0x123", entrypoint: "revoke_device", calldata: ["0xdead", "0x5", "0x6"] },
+    expect.objectContaining({
+      tip: 0,
+      resourceBounds: expect.objectContaining({ l2_gas: { max_amount: 1000000n, max_price_per_unit: 0n } }),
+    }),
+  );
+});
+
 it("credits a direct shop pack through the generated Games ABI", async () => {
   const operator = new ShardOperator({
     chainId: "0x1",

@@ -128,7 +128,7 @@ async function settledFrontierGame(evict: boolean): Promise<FoldCheckpoint> {
       rows: rows[definition.name] ?? [],
     })),
   });
-  if (evict) fold.evictFinalizedGames();
+  if (evict) fold.evictFinalizedGames(fold.finalizedGameIds());
   return savedCheckpoint(fold);
 }
 

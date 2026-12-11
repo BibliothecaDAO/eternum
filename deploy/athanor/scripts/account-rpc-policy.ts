@@ -36,8 +36,11 @@ async function permitsAccountTransaction(
   if (!equal(t.tip, "0x0") || !felts(t.signature)) return false;
   if (t.type === "DEPLOY_ACCOUNT") return permitsDeploy(t, identity, query);
   if (t.type !== "INVOKE") return false;
-  if (!permitsSelfCall(t, query)) return false;
-  return equal(await classAt(t.sender_address as string), identity.accountClassHash);
+  if (!permitsDeviceCall(t, query)) return false;
+  const [, account] = t.calldata as string[];
+  const accounts = equal(account, t.sender_address) ? [account!] : [t.sender_address as string, account!];
+  const classes = await Promise.all(accounts.map(classAt));
+  return classes.every((classHash) => equal(classHash, identity.accountClassHash));
 }
 
 function permitsDeploy(tx: Transaction, identity: ShardIdentity, query: boolean): boolean {
@@ -52,13 +55,14 @@ function permitsDeploy(tx: Transaction, identity: ShardIdentity, query: boolean)
   );
 }
 
-function permitsSelfCall(tx: Transaction, query: boolean): boolean {
+function permitsDeviceCall(tx: Transaction, query: boolean): boolean {
   const calldata = tx.calldata;
-  if (!felts(calldata) || !equal(calldata[0], "0x1") || !equal(calldata[1], tx.sender_address)) return false;
+  if (!felts(calldata) || !equal(calldata[0], "0x1")) return false;
   const signature = tx.signature as string[];
   if (felt(calldata[2]) === IS_DEVICE) {
     return (
       calldata.length === 5 &&
+      equal(calldata[1], tx.sender_address) &&
       equal(calldata[3], "0x1") &&
       ((signature.length === 5 && equal(calldata[4], signature[0])) || (query && signature.length === 0))
     );

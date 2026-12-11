@@ -2,11 +2,12 @@ use flate2::Compression;
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
 use std::io::{Read, Write};
-use tokio_postgres::{Client, NoTls};
+
+use crate::database::Database;
 
 #[derive(Clone)]
 pub struct CheckpointStore {
-    client: std::sync::Arc<Client>,
+    client: std::sync::Arc<Database>,
 }
 
 pub struct StoredCheckpoint {
@@ -30,17 +31,7 @@ pub fn gzip(json: &str) -> Vec<u8> {
 
 impl CheckpointStore {
     pub async fn connect(database_url: &str) -> Result<CheckpointStore, String> {
-        let (client, connection) = tokio_postgres::connect(database_url, NoTls)
-            .await
-            .map_err(|error| error.to_string())?;
-        tokio::spawn(async move {
-            if let Err(error) = connection.await {
-                eprintln!(
-                    "{}",
-                    serde_json::json!({ "event": "herald_database_lost", "error": error.to_string() })
-                );
-            }
-        });
+        let client = Database::connect(database_url).await?;
         client
             .batch_execute(
                 "CREATE TABLE IF NOT EXISTS herald_fold_checkpoints (
@@ -83,7 +74,7 @@ impl CheckpointStore {
         chain: &str,
         world: &str,
         confirmed_block: u64,
-        json: String,
+        json: std::sync::Arc<String>,
     ) -> Result<(), String> {
         let payload = tokio::task::spawn_blocking(move || gzip(&json))
             .await

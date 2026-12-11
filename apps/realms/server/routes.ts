@@ -146,6 +146,7 @@ export const routeIdentityRequest = async (
       db: env.DB,
       guardian: env.GUARDIAN,
       accountClassHash: ACCOUNT_CLASS_HASH,
+      relay: env.VALUE_RELAY,
     });
   }
   if (pathname === "/api/devices/bots" && request.method === "POST") {

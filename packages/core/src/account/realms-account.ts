@@ -284,35 +284,6 @@ async function deviceChanges(provider: ProviderInterface, address: string) {
   return changes;
 }
 
-/** Removes a device on one shard; any device of the account may submit the guardian's approval. */
-async function revokeDevice({
-  account,
-  shard,
-  deviceKey,
-  approve,
-}: {
-  account: Account;
-  shard: DeviceShard;
-  deviceKey: string;
-  approve: GuardianApproval;
-}): Promise<string> {
-  const counter = (await deviceChangeCounter(shard.provider, account.address)) + 1;
-  const [r, s] = await approve({
-    chainId: shard.chainId,
-    account: account.address,
-    action: "REVOKE",
-    deviceKey,
-    counter,
-  });
-  const result = await sendNumbered(
-    account,
-    { contractAddress: account.address, entrypoint: "revoke_device", calldata: [deviceKey, r, s] },
-    shard,
-  );
-  await account.waitForTransaction(result.transaction_hash, { retryInterval: RECEIPT_POLL_MS });
-  return result.transaction_hash;
-}
-
 /** One shard's part of an account-wide device operation: where the account lives there and how to reach it. */
 export interface DeviceShard extends RealmsAccountShard {
   url: string;
@@ -326,19 +297,17 @@ export async function readAccountDevices(address: string, shard: DeviceShard): P
 
 export async function revokeAccountDevice({
   shard,
-  realmsId,
-  device,
+  account,
   deviceKey,
-  approve,
+  revoke,
 }: {
   shard: DeviceShard;
-  realmsId: string;
-  device: DeviceKey;
+  account: string;
   deviceKey: string;
-  approve: GuardianApproval;
+  revoke: (change: DeviceChange) => Promise<unknown>;
 }): Promise<void> {
-  const account = await joinRealmsAccount({ provider: shard.provider, shard, realmsId, device, approve });
-  await revokeDevice({ account, shard, deviceKey, approve });
+  const counter = (await deviceChangeCounter(shard.provider, account)) + 1;
+  await revoke({ chainId: shard.chainId, account, action: "REVOKE", deviceKey, counter });
 }
 
 const realmsAccount = (provider: ProviderInterface, address: string, device: DeviceKey, approval?: string[]) =>

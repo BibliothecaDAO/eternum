@@ -1,9 +1,8 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { loopWork } from "./loop-stall";
+import type { HeadSplit } from "./watch-lines";
 
 type HeadPhase = "fold" | "publish" | "overlay";
-
-export type HeadSplit = Record<`${HeadPhase}Ms` | "ioMs" | "loopMs", number>;
 
 const headInProgress = new AsyncLocalStorage<ConfirmedHeadPhases>();
 

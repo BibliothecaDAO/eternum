@@ -607,7 +607,7 @@ describe("createGameClient", () => {
     client.dispose();
   });
 
-  it("watches a finished game from its final state and keeps it whole through connect, visit and disconnect", async () => {
+  it("watches a finished game from its final state, read again in each scope through connect, visit and disconnect", async () => {
     const harness = createHarness();
     // The finished game as Herald archived it: its rules, its release and its registry, ended at 1,792,400,000.
     const review = {
@@ -615,14 +615,14 @@ describe("createGameClient", () => {
       game_id: "54",
       models: [rulesSnapshot, releaseSnapshot].map(({ model, rows }) => ({ model, rows })).concat(reviewRegistry),
     };
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (url: string) =>
-        String(url).endsWith("/games/54/review/snapshot")
-          ? new Response(JSON.stringify(review))
-          : new Response(JSON.stringify(harness.manifest)),
-      ),
+    const fetches = vi.fn(async (url: string) =>
+      new URL(url).pathname.endsWith("/games/54/review/snapshot")
+        ? new Response(JSON.stringify(review))
+        : new Response(JSON.stringify(harness.manifest)),
     );
+    vi.stubGlobal("fetch", fetches);
+    const reviewReads = () =>
+      fetches.mock.calls.map(([url]) => new URL(url)).filter(({ pathname }) => pathname.endsWith("/review/snapshot"));
     const creation = createGameClient(harness.input);
     await vi.waitFor(() => expect(harness.sockets).toHaveLength(1));
     // Herald refuses a finalized game's stream for good.
@@ -641,8 +641,6 @@ describe("createGameClient", () => {
     const scope = () => client.setup.store.subscriptionScope();
     await drain();
     expect(scope()).toHaveProperty("known");
-    // An account connecting, a realm visited, the account leaving: the archive holds every scope, so none reopens a
-    // stream or leaves an absent row unknown.
     client.connect({ address: "0x111" } as AccountInterface);
     await drain();
     expect(scope()).toHaveProperty("known");
@@ -653,6 +651,7 @@ describe("createGameClient", () => {
     await drain();
     expect(scope()).toHaveProperty("known");
     expect(harness.sockets).toHaveLength(1);
+    expect(reviewReads().map(({ search }) => search)).toEqual(["", "?actor=0x111", "?actor=0x111&visit=0x222", ""]);
     client.dispose();
   });
 

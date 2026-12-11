@@ -93,7 +93,7 @@ const main = async (): Promise<void> => {
     rpc,
   };
   const live = ingestion.createLive(liveInput);
-  await live.archiveFinalizedGames();
+  live.archiveFinalizedGames();
   let server: ReturnType<typeof Bun.serve<HeraldSocketData>> | undefined;
   let shuttingDown = false;
 
@@ -149,9 +149,9 @@ const main = async (): Promise<void> => {
       modelRows: (model) => live.modelRows(model),
       structurePosition: (game, entity) => live.structurePosition(game, entity),
       keyedRow: (model, keys) => live.keyedRow(model, keys),
-      gameRowCount: (model, game) => live.gameRowCount(model, game),
+      gameRowCount: (model, game, aspectMembers) => live.gameRowCount(model, game, aspectMembers),
       directoryRevision: () => live.directoryRevision(),
-      snapshot: (gameId, _confirmedBlock, models, actor, owner) => live.snapshot(gameId, models, actor, owner),
+      snapshot: (gameId, _confirmedBlock, models, actor, narrowing) => live.snapshot(gameId, models, actor, narrowing),
     },
     history: historyStore,
     undecodableEventCount: () => native.receiptFailures,

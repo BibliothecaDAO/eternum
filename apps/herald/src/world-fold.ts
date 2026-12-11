@@ -244,8 +244,6 @@ export class WorldFold {
         fold.updateDirectoryIndex(model.model, row.entity_id, undefined, stored);
       }
     }
-    // A checkpoint may predate a game's eviction, but no write after its finalization is kept.
-    for (const gameId of fold.finalizedGameIds()) fold.evictedGames.add(gameId);
     return fold;
   }
 
@@ -340,8 +338,28 @@ export class WorldFold {
   }
 
   /** Every client fact, including those marked for eviction: a review is frozen before eviction. */
-  public reviewSnapshot(gameId: string | number | bigint, confirmedBlock: number): GameSnapshot {
-    return this.snapshotRows(gameId, confirmedBlock);
+  public async reviewSnapshot(
+    gameId: string | number | bigint,
+    confirmedBlock: number,
+    pause: () => Promise<void> = async () => undefined,
+  ): Promise<GameSnapshot> {
+    const id = BigInt(gameId);
+    const held = this.snapshotDefinitions().map((definition) => ({
+      model: definition.name,
+      entries: this.snapshotModelRows(definition, id),
+    }));
+    const models: GameSnapshot["models"] = [];
+    for (const { model, entries } of held) {
+      const rows: FoldRow[] = [];
+      for (let start = 0; start < entries.length; start += CHECKPOINT_SLICE_ROWS) {
+        await pause();
+        for (const [key, row] of entries.slice(start, start + CHECKPOINT_SLICE_ROWS))
+          rows.push({ key, value: asJsonRecord({ ...row.key, ...row.value }) });
+      }
+      await pause();
+      models.push({ model, rows: rows.sort((left, right) => compareRowKeys(left.key, right.key)) });
+    }
+    return { game_id: id.toString(), confirmed_block: confirmedBlock, models };
   }
 
   /** Chain events this confirmed fold skipped because they broke a contract invariant (see reportInvariantViolation). */
@@ -353,9 +371,11 @@ export class WorldFold {
     return persistentModelNames(this.registry).reduce((total, model) => total + this.materializedRows(model).size, 0);
   }
 
-  public gameRowCount(model: string, gameId: string): number {
+  public gameRowCount(model: string, gameId: string, aspectMembers = false): number {
     const games = this.entityIdsByGameByModel.get(model);
-    return games ? (games.get(BigInt(gameId).toString())?.size ?? 0) : (this.rowsByModel.get(model)?.size ?? 0);
+    const rows = games ? (games.get(BigInt(gameId).toString())?.size ?? 0) : (this.rowsByModel.get(model)?.size ?? 0);
+    if (!aspectMembers || !this.isKeyedByEntity(model)) return rows;
+    return Math.min(rows, this.gameRowCount("HomeAspect", gameId));
   }
 
   public modelRows(model: string): FoldRow[] {
@@ -445,6 +465,29 @@ export class WorldFold {
     };
   }
 
+  public aspectMembersOnly(gameId: string, snapshot: GameSnapshot): GameSnapshot {
+    const homes = new Set(
+      [...this.materializedGameRows("HomeAspect", BigInt(gameId)).values()].map(({ key }) =>
+        BigInt(key.home as bigint),
+      ),
+    );
+    const isMember = (value: Record<string, unknown>) => homes.has(BigInt(value.entity_id as string));
+    return {
+      ...snapshot,
+      models: snapshot.models.map(({ model, rows }) => ({
+        model,
+        rows: this.isKeyedByEntity(model) ? rows.filter(({ value }) => isMember(value)) : rows,
+      })),
+    };
+  }
+
+  private isKeyedByEntity(model: string): boolean {
+    return this.registry.persistent.some(
+      ({ definition, manifest }) =>
+        definition.name === model && manifest.members.some(({ key, name }) => key && name === "entity_id"),
+    );
+  }
+
   /** How this game's changed rows reach subscriptions: rowStreamKeys on the expedition grid, if the game has one. */
   public streamKeys(gameId: string): (row: FoldSet) => readonly string[] | "everyone" {
     const spacing = this.expeditionRules(gameId)?.spacing;
@@ -456,9 +499,11 @@ export class WorldFold {
   }
 
   /** Drops each finalized game's rows beyond its directory and standings; call once its review snapshot is frozen. */
-  public evictFinalizedGames(): void {
+  public evictFinalizedGames(gameIds: readonly string[]): void {
     if (this.parent) throw new Error("Only the confirmed fold evicts finalized games");
-    for (const gameId of this.finalizedGameIds()) {
+    const finalized = new Set(this.finalizedGameIds());
+    for (const gameId of gameIds) {
+      if (!finalized.has(gameId) || this.evictedGames.has(gameId)) continue;
       this.evictedGames.add(gameId);
       this.scopeIndexes.delete(gameId);
       this.scopeRowChanges++;

@@ -14,10 +14,11 @@ export const readConfirmedSnapshot = async (
   gameId: number,
   models: readonly string[],
   network: typeof fetch = fetch,
+  { aspectMembers = false }: { aspectMembers?: boolean } = {},
 ): Promise<ConfirmedSnapshot> => {
   const snapshot = await readHeraldJson<ConfirmedSnapshot & { preconfirmed_block?: unknown }>(
     heraldUrl,
-    `/games/${gameId}/snapshot?models=${models.join(",")}`,
+    `/games/${gameId}/snapshot?models=${models.join(",")}${aspectMembers ? "&aspect_members" : ""}`,
     network,
   );
   if (

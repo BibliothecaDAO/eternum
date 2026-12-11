@@ -1,7 +1,6 @@
-import type { HeadSplit } from "./head-phases";
+import { WATCH_LINES, type DiffKind, type DiffSlowLine, type DigestLine, type HeadSplit } from "./watch-lines";
 
-const DIFF_KINDS = ["preconfirmed", "confirmed"] as const;
-type DiffKind = (typeof DIFF_KINDS)[number];
+const DIFF_KINDS = WATCH_LINES.diffKinds;
 
 interface LatencyWindow {
   count: number;
@@ -9,9 +8,11 @@ interface LatencyWindow {
   invariantViolations: number;
 }
 
-const SLOW_DIFF_MS = 200;
-const DIGEST_WINDOW_MS = 60_000;
-const MAX_SAMPLES_PER_WINDOW = 2_048;
+const {
+  slowDiffMs: SLOW_DIFF_MS,
+  digestWindowMs: DIGEST_WINDOW_MS,
+  samplesPerWindow: MAX_SAMPLES_PER_WINDOW,
+} = WATCH_LINES;
 
 const nearestRank = (sorted: number[], quantile: number): number => sorted[Math.ceil(quantile * sorted.length) - 1]!;
 
@@ -36,7 +37,12 @@ export class DiffLatencyMonitor {
   /** `invariantViolations` counts the chain events this diff's fold skipped (see WorldFold.invariantViolations). */
   public record(kind: DiffKind, durationMs: number, invariantViolations = 0, split?: HeadSplit): void {
     if (durationMs > SLOW_DIFF_MS) {
-      this.log.warn(JSON.stringify({ durationMs: Math.round(durationMs), event: "herald_diff_slow", kind, ...split }));
+      this.log.warn(
+        JSON.stringify({
+          ...({ durationMs: Math.round(durationMs), event: WATCH_LINES.events.diffSlow, kind } satisfies DiffSlowLine),
+          ...split,
+        }),
+      );
     }
     const now = this.now();
     this.windowStartedAt ??= now;
@@ -57,12 +63,14 @@ export class DiffLatencyMonitor {
 function digest(kind: DiffKind, window: LatencyWindow, windowMs: number) {
   const base = {
     count: window.count,
-    event: "herald_diff_latency_digest",
+    event: WATCH_LINES.events.digest,
     kind,
     windowMs: Math.round(windowMs),
     // Present only when a skipped event needs attention, so a healthy digest reads as before.
-    ...(window.invariantViolations > 0 ? { invariantViolations: window.invariantViolations } : {}),
-  };
+    ...(window.invariantViolations > 0
+      ? ({ invariantViolations: window.invariantViolations } satisfies Partial<DigestLine>)
+      : {}),
+  } satisfies Partial<DigestLine>;
   if (window.count === 0) return base;
   const sorted = [...window.samples].sort((left, right) => left - right);
   return {
@@ -70,5 +78,5 @@ function digest(kind: DiffKind, window: LatencyWindow, windowMs: number) {
     maxMs: Math.round(sorted.at(-1)!),
     p50Ms: Math.round(nearestRank(sorted, 0.5)),
     p95Ms: Math.round(nearestRank(sorted, 0.95)),
-  };
+  } satisfies Partial<DigestLine>;
 }

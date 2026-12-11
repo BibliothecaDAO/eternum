@@ -7,15 +7,14 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import LAUNCH_ARGS from "../game/scripts/lib/browser-launch-args.json";
 
-const COMPOSE = join(import.meta.dir, "../../deploy/shard/compose.yml");
 const BROWSERS = join(homedir(), ".cache/ms-playwright");
 const LOCAL_NETWORK_FROM_PUBLIC_PAGES =
   "--disable-features=LocalNetworkAccessChecks,LocalNetworkAccessChecksWebSockets";
 const WAIT_MS = 30_000;
 const usage = `usage: bun apps/herald-rs/play.ts [--box <ssh host>] [--herald-port <port on the box>] [--origin <client origin>] [-- <browser arguments>]
 Opens the client at its deployed origin, muted, on a browser profile kept for that origin, with the games it lists read
-from the Herald on the box's loopback port through an ssh tunnel: the shadow Rust Herald on production by default.
-Writes still go to the chain as the client sends them. Closing the browser closes the tunnel.`;
+from the Herald on the box's loopback port through an ssh tunnel: by default the Rust Herald on production, at the port
+the box publishes it on. Writes still go to the chain as the client sends them. Closing the browser closes the tunnel.`;
 
 interface Options {
   box: string;
@@ -24,10 +23,25 @@ interface Options {
   browserArgs: string[];
 }
 
-function shadowHeraldPort(compose = readFileSync(COMPOSE, "utf8")): number {
-  const { services } = Bun.YAML.parse(compose) as { services: Record<string, { ports?: string[] }> };
-  const binding = services["herald-rs"]?.ports?.[0]?.match(/^127\.0\.0\.1:\$\{HERALD_RS_PORT:-(\d+)\}:\d+$/);
-  if (!binding) throw new Error(`${COMPOSE} binds no herald-rs port on 127.0.0.1`);
+function rustHeraldPort(box: string): number {
+  const listed = spawnSync(
+    "ssh",
+    [
+      box,
+      "sudo",
+      "-n",
+      "docker",
+      "ps",
+      "--filter",
+      "label=com.docker.compose.service=herald-rs",
+      "--format",
+      "{{.Ports}}",
+    ],
+    { encoding: "utf8" },
+  );
+  const binding = listed.stdout?.match(/:(\d+)->3003\/tcp/);
+  if (listed.status !== 0 || !binding)
+    throw new Error(`${box} runs no herald-rs container: ${listed.stderr || listed.stdout}`);
   return Number(binding[1]);
 }
 
@@ -48,7 +62,7 @@ function readOptions(args: string[]): Options {
     else if (flag === "--origin") options.origin = new URL(value).origin;
     else throw new Error(usage);
   }
-  return { ...options, heraldPort: options.heraldPort || shadowHeraldPort() };
+  return { ...options, heraldPort: options.heraldPort || rustHeraldPort(options.box) };
 }
 
 function directoryThrough(body: string, herald: string): string {

@@ -12,7 +12,7 @@ const REPLAY_WINDOW_BLOCKS = 64;
 export async function loadNativeWorld(input: {
   chain: string;
   checkpointStore: Pick<CheckpointStore, "initialize" | "load" | "save">;
-  history: Pick<HistoryStore, "appendEvents" | "historyProgress" | "frontierHistory">;
+  history: Pick<HistoryStore, "appendEvents" | "historyProgress" | "frontierHistory" | "isReviewFrozen">;
   rpc: MadaraRpc;
   native: NativeIngestion;
 }) {
@@ -72,5 +72,8 @@ async function resumableCheckpoint(input: Parameters<typeof loadNativeWorld>[0])
   const checkpoint = await input.checkpointStore.load(input.chain, input.native.decoder.registry);
   if (!checkpoint) return undefined;
   const historyThrough = (await input.history.historyProgress(true)) ?? -1;
-  return historyThrough >= checkpoint.confirmedBlock ? checkpoint : undefined;
+  if (historyThrough < checkpoint.confirmedBlock) return undefined;
+  const { fold } = checkpoint;
+  fold.evictFinalizedGames(fold.finalizedGameIds().filter((gameId) => input.history.isReviewFrozen(gameId)));
+  return checkpoint;
 }

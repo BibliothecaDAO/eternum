@@ -39,6 +39,13 @@ export interface StarknetWalletGrant {
   realmsId: string;
 }
 
+export interface DeviceRemoval {
+  chainId: string;
+  account: string;
+  deviceKey: string;
+  signature: [string, string];
+}
+
 type RelayAnswer = { entry: unknown } | { error: { status: number; code: string } };
 
 export interface ValueOperatorPort {
@@ -46,6 +53,7 @@ export interface ValueOperatorPort {
   creditPack(credit: unknown): Promise<RelayAnswer>;
   grantDirectSeal(grant: unknown): Promise<RelayAnswer>;
   grantStarknetWallet(grant: unknown): Promise<RelayAnswer>;
+  removeDevice(removal: DeviceRemoval): Promise<RelayAnswer>;
 }
 
 const OPERATOR_CREDITS = {

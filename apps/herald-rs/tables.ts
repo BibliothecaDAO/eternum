@@ -36,6 +36,7 @@ import {
   STATS_CACHE_SECONDS,
 } from "../herald/src/http-limits";
 import { NODE_HEALTH_FILE } from "../herald/src/node-health";
+import { WATCH_LINES } from "../herald/src/watch-lines";
 import { PLAY } from "../herald/src/native/transactions";
 import { GAMEPLAY_REJECTED } from "../../packages/provider/src/native-receipt";
 import {
@@ -105,6 +106,7 @@ const tables = {
   checkGamePrefix: CHECK_GAME_PREFIX,
   realmSyllables: realmSyllables(),
   firstReleaseNamingUnheldHomes: FIRST_RELEASE_NAMING_UNHELD_HOMES,
+  watch: WATCH_LINES,
 };
 
 process.stdout.write(JSON.stringify(tables));

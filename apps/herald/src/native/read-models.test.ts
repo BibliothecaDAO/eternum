@@ -326,7 +326,7 @@ describe("native directory", () => {
 
     native.applyReceipt(fold, receipt([gameEvent("1", "1")]), 13, 0);
     expect(fold.finalizedGameIds()).toContain("1");
-    fold.evictFinalizedGames();
+    fold.evictFinalizedGames(fold.finalizedGameIds());
     const closed = buildNativeDirectory({ ...input, confirmedBlock: 13 }).games.find((game) => game.game_id === 1)!;
     expect(closed.player_state!.structures.map(({ realm_skin }) => realm_skin)).toEqual([
       BASE_REALM_SKIN,
@@ -339,7 +339,7 @@ describe("native directory", () => {
     native.applyReceipt(fold, receipt([rowEvent("GiftSealPurchase", ["1", "1"], { buyer: "0xa1" })]), 11, 0);
     native.applyReceipt(fold, receipt([gameEvent("1", "1")]), 13, 0);
     expect(fold.finalizedGameIds()).toContain("1");
-    fold.evictFinalizedGames();
+    fold.evictFinalizedGames(fold.finalizedGameIds());
     expect(fold.modelRows("GiftSealPurchase").map(({ value }) => BigInt(value.buyer as string))).toEqual([0xa1n]);
   });
 
@@ -379,11 +379,11 @@ describe("native directory", () => {
       ["0x222", false],
     ];
     expect(roster()).toEqual(holders);
-    fold.evictFinalizedGames();
+    fold.evictFinalizedGames(fold.finalizedGameIds());
     expect(roster()).toEqual(holders);
   });
 
-  it("reads native entries, structures and the clock without mirrored configuration rows", () => {
+  it("reads native entries, structures and the clock without mirrored configuration rows", async () => {
     const { fold, native } = world();
     native.applyReceipt(
       fold,
@@ -428,7 +428,7 @@ describe("native directory", () => {
     native.applyReceipt(fold, receipt([gameEvent("1", "1")]), 12, 0);
     expect(buildNativeDirectory(input).games[1].status).toBe("Settled");
     expect(fold.gameplayAccounts(1)).toEqual(new Set(["0x111", "0x222"]));
-    const models = fold.reviewSnapshot(1, 12).models.map(({ model }) => model);
+    const models = (await fold.reviewSnapshot(1, 12)).models.map(({ model }) => model);
     for (const name of ["LastBattle", "WorldConfig", "PresetConfig", "BlitzSettlement"])
       expect(models).not.toContain(name);
     expect(models).toContain("ResourceProduction");
@@ -548,7 +548,7 @@ describe("native directory", () => {
     expect(() => rowsFold({}).keyedRow(renamed, ["1", "0x111"])).toThrow("Fold has no row collection for AncientSeal");
     expect(buildNativeDirectory({ ...input, fold: restored })).toEqual(buildNativeDirectory(input));
     native.applyReceipt(fold, receipt([gameEvent("1", "1", "0", "frontier")]), 13, 0);
-    fold.evictFinalizedGames();
+    fold.evictFinalizedGames(fold.finalizedGameIds());
     expect(buildNativeDirectory(input).games.find(({ game_id }) => game_id === 1)!.player_state!.structures).toEqual(
       after!.structures,
     );
@@ -982,7 +982,7 @@ describe("native directory", () => {
     // The season closes and its rows beyond the directory are evicted: the player's directory still answers.
     native.applyReceipt(fold, receipt([gameEvent("1", "1", "0", "frontier")]), 14, 0);
     expect(fold.finalizedGameIds()).toContain("1");
-    fold.evictFinalizedGames();
+    fold.evictFinalizedGames(fold.finalizedGameIds());
     const closed = buildNativeDirectory({ ...input, confirmedBlock: 14 }).games.find((game) => game.game_id === 1)!;
     expect(closed.player_state?.settled).toBe(true);
     expect(closed.player_state?.structures).toContainEqual(expect.objectContaining({ entity_id: 6, coord_x: null }));
@@ -1032,8 +1032,8 @@ it.each(["Blitz", "check-blitz-abc"])(
     const before = readModels(live.fold);
     expect(live.fold.finalizedGameIds()).toContain("1");
     if (name.startsWith("check-")) expect(before.games.map(({ game_id }) => game_id)).not.toContain(1);
-    expect(live.fold.reviewSnapshot("1", 11).models.some(({ model }) => model === "TileOpt")).toBe(true);
-    live.fold.evictFinalizedGames();
+    expect((await live.fold.reviewSnapshot("1", 11)).models.some(({ model }) => model === "TileOpt")).toBe(true);
+    live.fold.evictFinalizedGames(live.fold.finalizedGameIds());
     live.native.applyReceipt(live.fold, receipt([tileData("1"), tileData("2")]), 12, 0);
     expect(readModels(live.fold)).toEqual(before);
     expect(live.fold.gameRows("TileOpt", "1")).toEqual([]);
@@ -1044,10 +1044,11 @@ it.each(["Blitz", "check-blitz-abc"])(
     const replay = world();
     replay.native.applyReceipt(replay.fold, receipt(finalized), 11, 0);
     replay.native.applyReceipt(replay.fold, receipt([tileData("1"), tileData("2")]), 12, 0);
-    replay.fold.evictFinalizedGames();
+    replay.fold.evictFinalizedGames(replay.fold.finalizedGameIds());
     expect(await savedCheckpoint(replay.fold)).toEqual(await savedCheckpoint(live.fold));
 
     const restored = WorldFold.restore(live.decoder.registry, await savedCheckpoint(live.fold));
+    restored.evictFinalizedGames(restored.finalizedGameIds());
     live.native.applyReceipt(restored, receipt([tileData("1")]), 13, 0);
     expect(await savedCheckpoint(restored)).toEqual(await savedCheckpoint(live.fold));
   },
@@ -1097,7 +1098,7 @@ it.each(["Frontier", "check-frontier-abc"])(
     const decodedBudget = state.fold.gameRows("LordsBudget", "1")[0]!.value;
     for (const [field, value] of Object.entries(budget)) expect(BigInt(String(decodedBudget[field]))).toBe(value);
     const before = state.fold.snapshot("1", 11, models).models;
-    state.fold.evictFinalizedGames();
+    state.fold.evictFinalizedGames(state.fold.finalizedGameIds());
     expect(state.fold.finalizedGameIds()).toContain("1");
     expect(state.fold.snapshot("1", 12, models).models).toEqual(before);
     const restored = WorldFold.restore(state.decoder.registry, await savedCheckpoint(state.fold));

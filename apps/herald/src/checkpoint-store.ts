@@ -3,13 +3,13 @@ import { gunzip, gzip } from "node:zlib";
 
 import { Pool } from "pg";
 
+import { nextTurn } from "./loop-stall";
 import type { ModelRegistry } from "./model-registry";
 import type { FoldCheckpoint } from "./types";
 import { checkpointModelMismatch, WorldFold } from "./world-fold";
 
 const compress = promisify(gzip);
 const decompress = promisify(gunzip);
-const nextTurn = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
 interface CheckpointRow {
   confirmed_block: string;

@@ -29,6 +29,8 @@ export class LoopWork {
 
 export const loopWork = new LoopWork();
 
+export const nextTurn = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+
 export class LoopStallWatch {
   private last: LoopSample;
 
