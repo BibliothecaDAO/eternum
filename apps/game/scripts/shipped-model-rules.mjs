@@ -43,3 +43,14 @@ export const hasGeometryCompression = (gltf) =>
 export const geometryCompressionOf = (gltf) => ((gltf.skins ?? []).length > 0 ? "meshopt" : "draco");
 
 const isCreature = (relativePath, gltf) => (gltf.skins ?? []).length > 0 || relativePath.startsWith(CREATURE_FOLDER);
+
+const CLIP_START_TOLERANCE_SECONDS = 0.05;
+
+export const clipStartSeconds = (gltf, animation) =>
+  Math.min(...animation.samplers.map((sampler) => gltf.accessors[sampler.input].min[0]));
+
+export const lateClipStarts = (gltf) =>
+  (gltf.animations ?? []).flatMap((animation) => {
+    const start = clipStartSeconds(gltf, animation);
+    return start > CLIP_START_TOLERANCE_SECONDS ? [`clip ${animation.name} starts at ${start.toFixed(2)} s`] : [];
+  });

@@ -17,8 +17,10 @@ import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  clipStartSeconds,
   geometryCompressionOf,
   hasGeometryCompression,
+  lateClipStarts,
   oversizedTextures,
   textureImages,
   textureSizeLimit,
@@ -309,12 +311,56 @@ function registerSignalCleanup(outputRoot) {
 function transformModel(modelPath, outputPath, relativePath) {
   const workspace = mkdtempSync(join(tmpdir(), "eternum-model-"));
   try {
-    const sourcePath = repairDanglingTextureReferences(modelPath, join(workspace, "repaired.glb"));
+    const repairedPath = repairDanglingTextureReferences(modelPath, join(workspace, "repaired.glb"));
+    const timedPath = startClipsAtZero(repairedPath, join(workspace, "timed.glb"), relativePath);
+    const sourcePath = mergeUntexturedMaterials(timedPath, workspace);
     const texturedPath = compressTextures(sourcePath, workspace, relativePath);
     compressUncompressedGeometry(texturedPath, outputPath);
   } finally {
     rmSync(workspace, { recursive: true, force: true });
   }
+}
+
+function startClipsAtZero(inputPath, outputPath, relativePath) {
+  const glb = readGlb(inputPath);
+  if (lateClipStarts(glb.json).length === 0) return inputPath;
+  if (hasGeometryCompression(glb.json)) {
+    throw new Error(`${relativePath}: ${lateClipStarts(glb.json).join(", ")}; compress it again from its source`);
+  }
+  const binary = binaryChunkOf(glb).data;
+  for (const animation of glb.json.animations) shiftClip(glb.json, binary, animation);
+  writeGlb(outputPath, glb);
+  return outputPath;
+}
+
+function shiftClip(gltf, binary, animation) {
+  const start = clipStartSeconds(gltf, animation);
+  for (const input of new Set(animation.samplers.map((sampler) => sampler.input))) {
+    const accessor = gltf.accessors[input];
+    const at = (gltf.bufferViews[accessor.bufferView].byteOffset ?? 0) + (accessor.byteOffset ?? 0);
+    for (let index = 0; index < accessor.count; index++) {
+      binary.writeFloatLE(binary.readFloatLE(at + index * 4) - start, at + index * 4);
+    }
+    accessor.min = [accessor.min[0] - start];
+    accessor.max = [accessor.max[0] - start];
+  }
+}
+
+function mergeUntexturedMaterials(inputPath, workspace) {
+  const { json } = readGlb(inputPath);
+  const untextured = (json.materials ?? []).filter((material) => !hasTextureSlot(material));
+  if ((json.skins ?? []).length === 0 || untextured.length < 2) return inputPath;
+  const palettedPath = join(workspace, "paletted.glb");
+  const joinedPath = join(workspace, "joined.glb");
+  runGltfTransform(["palette", inputPath, palettedPath, "--min", "2"]);
+  runGltfTransform(["join", palettedPath, joinedPath, "--keepMeshes", "true"]);
+  return joinedPath;
+}
+
+function hasTextureSlot(material) {
+  const slots = new Set();
+  collectTextureSlots(material, slots);
+  return slots.size > 0;
 }
 
 function compressTextures(sourcePath, workspace, relativePath) {

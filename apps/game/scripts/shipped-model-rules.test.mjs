@@ -12,6 +12,7 @@ import { isProceduralShipPath } from "../src/three/characters/ships/ship-kit";
 import {
   geometryCompressionOf,
   hasGeometryCompression,
+  lateClipStarts,
   oversizedTextures,
   textureImages,
 } from "./shipped-model-rules.mjs";
@@ -138,4 +139,23 @@ it("gives meshopt to a skinned model, drawn as its whole scene, and Draco to a s
   expect(geometryCompressionOf({ skins: [{ joints: [0] }] })).toBe("meshopt");
   expect(geometryCompressionOf({ skins: [] })).toBe("draco");
   expect(geometryCompressionOf({})).toBe("draco");
+});
+
+it("ships every model's animation clips starting at their first frame, so no clip opens on a held pose", () => {
+  const late = shippedModels(MODELS_DIR).flatMap((path) =>
+    lateClipStarts(gltfOf(path)).map((clip) => `${relative(MODELS_DIR, path)}: ${clip}`),
+  );
+  expect(late).toEqual([]);
+});
+
+it("names a clip whose keys start past a twentieth of a second, and passes one that starts at zero", () => {
+  const clipFrom = (name, start) => ({ name, samplers: [{ input: start === 0 ? 0 : 1 }] });
+  const gltf = {
+    accessors: [{ min: [0] }, { min: [4.5] }],
+    animations: [clipFrom("idle", 0), clipFrom("attack", 4.5)],
+  };
+  expect(lateClipStarts(gltf)).toEqual(["clip attack starts at 4.50 s"]);
+  expect(
+    lateClipStarts({ accessors: [{ min: [0.04] }], animations: [{ name: "idle", samplers: [{ input: 0 }] }] }),
+  ).toEqual([]);
 });
