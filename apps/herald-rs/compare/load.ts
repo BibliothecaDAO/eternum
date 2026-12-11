@@ -66,7 +66,7 @@ export const SCENARIOS: Scenario[] = [
       headP999Ms: HEAD_P999_MS,
       snapshotP99Ms: 2_000,
       routeP99Ms: ROUTE_P99_MS,
-      peakMiB: 10_000,
+      peakMiB: 5_000,
     },
   },
   {
