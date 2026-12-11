@@ -1,4 +1,3 @@
-import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import {
   Scene,
   Group,
@@ -234,7 +233,6 @@ describe("the Deep's sites on the map", () => {
     expect(basilisk.scale.x).toBeCloseTo(
       riggedBeastRenderScale(beastModel(DEEP_BEASTS.altar), DEEP_BEASTS.altar.scale),
     );
-    expect(deepPaintOf(basilisk)).not.toBeNull();
     expect(models.map(({ name }) => name)).toEqual(["Essence core"]);
     const altarPlate = plates.setLabel.mock.calls.findLast(([plate]) => plate.entityId === altar)![0];
     expect(altarPlate.position.y).toBeCloseTo(
@@ -840,5 +838,3 @@ const standingBeasts = (scene: Scene) =>
 
 const standingBeast = (scene: Scene, species: FrontierSpecies) =>
   beastsOn(scene).find(({ name }) => speciesOfPath(name) === species);
-
-const deepPaintOf = (beast: Object3D) => ((beast as Mesh).material as MeshStandardNodeMaterial).colorNode;

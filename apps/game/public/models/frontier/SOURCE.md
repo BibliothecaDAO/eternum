@@ -28,8 +28,8 @@ ships its own model with no fallback stand-in. No combat tier or count rule is d
 
 `RIGGED_BEAST_SPECS` (`src/three/structures/rigged-beasts.ts`) gives each species its fit to the hex, idle height, idle
 pace and attack effect. `RiggedBeastLayer` loads a species the first time one is seen, plays its idle loop and its fight
-clips, and paints a beast below the Surface with its layer's glow; a Deep beast wears its site's colours. The structure
-manager mounts site guards on it, the map's Deep sites their beasts.
+clips, and lights a beast below the Surface with its layer's glow over its own colours. The structure manager mounts
+site guards on it, the map's Deep sites their beasts.
 
 The [outpost ruin](../outposts/SOURCE.md) keeps its masonry, with the violet residue removed from the packed source.
 `RuinModel` adds one instanced mist draw per ruin batch. Clearing the ruin removes that instance and its mist.

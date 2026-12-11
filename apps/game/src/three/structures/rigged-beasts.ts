@@ -310,11 +310,7 @@ function prepareRiggedBeastRoot(root: Object3D, castShadow = true): void {
   });
 }
 
-function resolveLayerMaterials(
-  template: GLTF,
-  layer: BeastLayer,
-  species: FrontierSpecies,
-): Map<Material, Material> | null {
+function resolveLayerMaterials(template: GLTF, layer: BeastLayer): Map<Material, Material> | null {
   if (layer === 0) return null;
   const userData = template.scene.userData as {
     riggedLayerMaterials?: Partial<Record<BeastLayer, Map<Material, Material>>>;
@@ -329,7 +325,7 @@ function resolveLayerMaterials(
     const materials = Array.isArray(node.material) ? node.material : [node.material];
     for (const material of materials) {
       if (material instanceof MeshStandardMaterial && !mapped.has(material)) {
-        mapped.set(material, createRiggedBeastLayerMaterial(material, layer, species));
+        mapped.set(material, createRiggedBeastLayerMaterial(material, layer));
       }
     }
   });
@@ -557,7 +553,7 @@ export class RiggedBeastActor {
 
   private applyLayer(layer: BeastLayer): void {
     this.activeLayer = layer;
-    const mapped = resolveLayerMaterials(this.template, layer, this.spec.species);
+    const mapped = resolveLayerMaterials(this.template, layer);
     for (const [mesh, original] of this.baseMaterials) {
       if (!mapped) {
         mesh.material = original;
@@ -706,7 +702,7 @@ export class RiggedBeastLayer {
           return gltf;
         }
         prepareRiggedBeastRoot(gltf.scene, this.shadowsEnabled);
-        await this.compileTemplateLayers(gltf, species);
+        await this.compileTemplateLayers(gltf);
         if (this.disposed) {
           disposeRiggedTemplate(gltf.scene);
           return gltf;
@@ -826,7 +822,7 @@ export class RiggedBeastLayer {
     this.group.removeFromParent();
   }
 
-  private async compileTemplateLayers(gltf: GLTF, species: FrontierSpecies): Promise<void> {
+  private async compileTemplateLayers(gltf: GLTF): Promise<void> {
     if (!this.compilePipelines) return;
     await this.compilePipelines(gltf.scene, this.scene);
     const originals = new Map<Mesh, Material | Material[]>();
@@ -834,7 +830,7 @@ export class RiggedBeastLayer {
       if (node instanceof Mesh) originals.set(node, node.material);
     });
     if (originals.size === 0) return;
-    const layerMaps = ([1, 2, 3] as const).map((depth) => resolveLayerMaterials(gltf, depth, species));
+    const layerMaps = ([1, 2, 3] as const).map((depth) => resolveLayerMaterials(gltf, depth));
     try {
       for (const layer of layerMaps) {
         if (!layer || layer.size === 0) continue;

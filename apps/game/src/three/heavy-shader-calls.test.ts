@@ -78,8 +78,8 @@ const SWEPT = {
   ],
   "structures/beast-layer-material.ts": () =>
     [
-      createRiggedBeastLayerMaterial(new MeshStandardMaterial(), 2, "golem"),
-      createRiggedBeastLayerMaterial(new MeshStandardMaterial(), 3, "balrog"),
+      createRiggedBeastLayerMaterial(new MeshStandardMaterial(), 2),
+      createRiggedBeastLayerMaterial(new MeshStandardMaterial(), 3),
     ].map(onPlane),
   "structures/ruin-model.ts": ruinMist,
 } satisfies Record<string, () => Mesh[]>;
