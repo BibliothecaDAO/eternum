@@ -115,6 +115,36 @@ describe("FactIngestQueue", () => {
     expect(writes).toEqual([{ facts: 3, retain: false }]);
   });
 
+  it("writes everything queued at once for a send, without waiting on a frame or a timer", async () => {
+    const scheduler = createManualGameSyncScheduler();
+    const { store, writes } = recordingStore();
+    let nowMs = 0;
+    const slowEvents: GameSyncStore = {
+      ...store,
+      applyEvent: (event) => {
+        nowMs += 10;
+        writes.push({ event: event.model });
+      },
+    };
+    const queue = new FactIngestQueue({ scheduler, store: slowEvents, now: () => nowMs });
+
+    for (let index = 0; index < 3; index += 1) {
+      void queue.enqueueFacts([fact(`entity-${index}`, index)]);
+      queue.enqueueEvent({ model: "BattleEvent", key: `event-${index}`, value: { winner: index } });
+    }
+    await queue.writeQueuedNow();
+
+    expect(scheduler.pendingCount()).toBe(0);
+    expect(writes).toEqual([
+      { facts: 1, retain: false },
+      { event: "BattleEvent" },
+      { facts: 1, retain: false },
+      { event: "BattleEvent" },
+      { facts: 1, retain: false },
+      { event: "BattleEvent" },
+    ]);
+  });
+
   it("caps shared writes but never splits one step", async () => {
     const scheduler = createManualGameSyncScheduler();
     const { store, writes } = recordingStore();
