@@ -6,6 +6,9 @@ mod directory_index;
 mod facts;
 mod felt;
 mod fold;
+mod frontier;
+mod history;
+mod history_routes;
 mod hash;
 mod http;
 mod ingest;
@@ -37,9 +40,11 @@ use std::sync::Arc;
 use std::time::Instant;
 use tokio::sync::{Mutex, oneshot};
 
-use checkpoint::CheckpointStore;
+use checkpoint::{CheckpointStore, StoredCheckpoint};
 use felt::Felt;
 use fold::Fold;
+use frontier::{DayClosing, opening_timestamp};
+use history::History;
 use home_ring::HomeRing;
 use overlay::Overlay;
 use ingest::{Ingestion, REPLAY_WINDOW_BLOCKS, ReplayError};
@@ -114,7 +119,7 @@ struct Loaded {
     checkpoint_block: Option<u64>,
     halted: Option<Halt>,
     store: CheckpointStore,
-    chain: String,
+    history: History,
 }
 
 async fn load_world(
@@ -128,7 +133,8 @@ async fn load_world(
     assert_shard_chain(registry, &chain)?;
     let world = registry.world.hex();
     let store = CheckpointStore::connect(&config.database_url).await?;
-    let stored = store.load(&chain, &world).await?;
+    let history = History::connect(&config.database_url, &chain, &world, registry.schema.events.iter().map(|event| event.name.clone()).collect()).await?;
+    let stored = resumable(store.load(&chain, &world).await?, &history).await?;
     let target = rpc.block_number().await?;
     let (mut fold, mut confirmed) = match stored {
         Some(stored) => {
@@ -160,11 +166,13 @@ async fn load_world(
                 break;
             }
         };
+        let mut closing = DayClosing::new(opening_timestamp(&rpc, &fold, registry, from).await?);
         let mut applied = fold.clone();
-        if let Err(rejected) = ingestion.apply_window(&mut applied, &window) {
+        if let Err(rejected) = ingestion.apply_window(&mut applied, &window, &mut closing) {
             halted = Some(reject(rejected));
             break;
         }
+        history.record_window(registry, &window, &closing).await?;
         fold = applied;
         decoded_events += window.decoded_events;
         store
@@ -191,14 +199,21 @@ async fn load_world(
             "invariant_violations": fold.invariant_violations,
         })
     );
+    history.archive_finalized(registry, &mut fold, confirmed.unwrap_or(0)).await?;
     Ok(Loaded {
         fold,
         confirmed_block: confirmed.unwrap_or(0),
         checkpoint_block,
         halted,
         store,
-        chain,
+        history,
     })
+}
+
+async fn resumable(stored: Option<StoredCheckpoint>, history: &History) -> Result<Option<StoredCheckpoint>, String> {
+    let Some(stored) = stored else { return Ok(None) };
+    let through = history.progress(true).await?;
+    Ok(through.is_some_and(|through| through >= stored.confirmed_block).then_some(stored))
 }
 
 fn reject(rejected: ingest::Rejected) -> Halt {
@@ -250,7 +265,7 @@ async fn run() -> Result<(), String> {
         undecodable_events: u64::from(halted),
     };
     let (ring, ring_requests) = HomeRing::new();
-    let shared = Arc::new(Shared::new(registry, definitions, loaded.chain, manifest, schemas, world.clone(), ring));
+    let shared = Arc::new(Shared::new(registry, definitions, loaded.history, manifest, schemas, world.clone(), ring));
     let reading_rings = tokio::spawn(live::read_rings(shared.clone(), Arc::new(Rpc::new(&config.rpc_url)), ring_requests));
     let checkpoints = Arc::new(Mutex::new(Checkpoints::new(
         loaded.store,
@@ -262,6 +277,7 @@ async fn run() -> Result<(), String> {
         shared: shared.clone(),
         rpc: Rpc::new(&config.rpc_url),
         checkpoints: checkpoints.clone(),
+        window_timestamp: Default::default(),
     };
     let (ready, subscribed) = oneshot::channel();
     let mut following = tokio::spawn(follower.follow(websocket_url(&config.rpc_url), ready));

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SCOPE_RULE_MODELS } from "../../../packages/core/src/sync/model-manifest";
+import { STORY_PATHS, historyPaths, nextPagePath } from "./history";
 
 interface CheckpointRows {
   native_schema_identity: string;
@@ -79,7 +80,7 @@ export function routePaths(facts: Facts, full: boolean): string[] {
   const paths = ["/manifest", "/health", "/nowhere", "/games/1/snapshot?actor=0x0"];
   const everyPlayer = [...new Set([...facts.players.values()].flat())].sort();
   paths.push(`/schemas/${facts.schema}`, "/schemas/unpublished", "/schemas/__proto__", "/schemas/");
-  paths.push("/games", "/games?player=0", "/games?player=nope", "/games?player=0x1");
+  paths.push("/games", "/games?player=0", "/games?player=nope", "/games?player=0x1", ...STORY_PATHS);
   for (const player of full ? everyPlayer : everyPlayer.slice(0, ACTOR_SAMPLE)) paths.push(`/games?player=${player}`);
   for (const game of facts.games) {
     const base = `/games/${game}`;
@@ -98,6 +99,7 @@ export function routePaths(facts: Facts, full: boolean): string[] {
       paths.push(`${base}/sites/${BigInt(site).toString()}`);
     paths.push(`${base}/sites/1`);
     const players = facts.players.get(game) ?? [];
+    paths.push(...historyPaths(base, players, facts.sites.get(game) ?? [], facts.aspects));
     for (const player of full ? players : players.slice(0, ACTOR_SAMPLE))
       paths.push(`${base}/snapshot?actor=${player}`);
     for (const player of players.slice(0, 5)) {
@@ -123,14 +125,17 @@ export function sharedHealth(health: Record<string, unknown>): Record<string, un
   return shared;
 }
 
-async function read(base: string, path: string): Promise<{ status: number; body: string; ms: number }> {
+async function read(
+  base: string,
+  path: string,
+): Promise<{ status: number; body: string; parsed?: unknown; ms: number }> {
   const started = performance.now();
   const response = await fetch(base + path);
   const text = await response.text();
   const ms = performance.now() - started;
   try {
     const parsed = JSON.parse(text);
-    return { status: response.status, body: canonical(path === "/health" ? sharedHealth(parsed) : parsed), ms };
+    return { status: response.status, body: canonical(path === "/health" ? sharedHealth(parsed) : parsed), parsed, ms };
   } catch {
     return { status: response.status, body: text, ms };
   }
@@ -178,6 +183,8 @@ export async function compareRoutes(
       const rs = await read(bases.rs, path);
       ms.ts += ts.ms;
       ms.rs += rs.ms;
+      const following = nextPagePath(path, ts.parsed);
+      if (following) paths.push(following);
       if (ts.status !== rs.status || ts.body !== rs.body)
         mismatches.push(
           `${head} ${path}: ts ${ts.status} ${ts.body.slice(0, 300)} | rs ${rs.status} ${rs.body.slice(0, 300)}`,

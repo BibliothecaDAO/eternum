@@ -1,5 +1,6 @@
 use crate::decode::{Decoded, Decoder, Position};
 use crate::fold::{Change, Fold};
+use crate::frontier::DayClosing;
 use crate::outcome::{BlockOutline, outline};
 use crate::rpc::{Block, RawEvent, Rpc};
 use crate::rules::{ReleaseDefinitions, apply_release_rules, rule_changes};
@@ -22,16 +23,23 @@ pub enum ReplayError {
 type BlockReceipts = Vec<(String, Vec<Decoded>)>;
 
 pub struct Window {
+    pub from: u64,
     pub through_block: u64,
     pub timestamp: Option<u64>,
     pub decoded_events: usize,
     pub outlines: Vec<BlockOutline>,
-    receipts: Vec<(u64, BlockReceipts)>,
+    receipts: Vec<(u64, u64, BlockReceipts)>,
 }
 
 pub struct Ingestion<'a> {
     pub registry: &'a Registry,
     pub definitions: &'a ReleaseDefinitions,
+}
+
+impl Window {
+    pub fn events(&self) -> impl Iterator<Item = &Decoded> {
+        self.receipts.iter().flat_map(|(_, _, receipts)| receipts.iter().flat_map(|(_, decoded)| decoded))
+    }
 }
 
 impl<'a> Ingestion<'a> {
@@ -49,6 +57,7 @@ impl<'a> Ingestion<'a> {
             events += block.transactions.iter().map(Vec::len).sum::<usize>();
             receipts.push((
                 number,
+                block.timestamp,
                 self.decode_block(&block).map_err(ReplayError::Rejected)?,
             ));
             outlines.push(outline(&block).map_err(|(transaction_hash, reason)| {
@@ -61,6 +70,7 @@ impl<'a> Ingestion<'a> {
             }
         }
         Ok(Window {
+            from,
             through_block: through,
             timestamp,
             decoded_events: events,
@@ -69,9 +79,12 @@ impl<'a> Ingestion<'a> {
         })
     }
 
-    pub fn apply_window(&self, fold: &mut Fold, window: &Window) -> Result<Vec<(u64, Vec<Change>)>, Rejected> {
+    pub fn apply_window(&self, fold: &mut Fold, window: &Window, closing: &mut DayClosing) -> Result<Vec<(u64, Vec<Change>)>, Rejected> {
         let mut blocks = Vec::new();
-        for (block, receipts) in &window.receipts {
+        for (block, timestamp, receipts) in &window.receipts {
+            closing
+                .before_block(fold, self.registry, *block, *timestamp as i64)
+                .map_err(|reason| Rejected { block: *block, transaction_hash: receipts.first().map_or_else(String::new, |(hash, _)| hash.clone()), reason })?;
             let mut changes = Vec::new();
             for (transaction_hash, receipt) in receipts {
                 self.apply_receipt(fold, receipt, &mut changes)

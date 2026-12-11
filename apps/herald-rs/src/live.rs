@@ -10,9 +10,11 @@ use tokio::task::JoinHandle;
 use tokio_tungstenite::tungstenite::Message;
 
 use crate::checkpoint::CheckpointStore;
+use crate::frontier::{DayClosing, opening_timestamp};
+use crate::history::History;
 use crate::directory::{DirectoryCache, DirectoryInput};
 use crate::felt::Felt;
-use crate::fold::Change;
+use crate::fold::{Change, Fold};
 use crate::outcome::{Outcome, read_outcomes};
 use crate::overlay::{Confirmed, Ledger, Publication, Routes};
 use crate::home_ring::{HomeRing, RingDay, ring_call, ring_rows};
@@ -38,6 +40,7 @@ pub struct Shared {
     pub schemas: HashMap<String, String>,
     pub heads: watch::Sender<u64>,
     pub hub: parking_lot::Mutex<Hub>,
+    pub history: History,
     ring: HomeRing,
 }
 
@@ -80,8 +83,9 @@ impl Head {
 }
 
 impl Shared {
-    pub fn new(registry: Registry, definitions: ReleaseDefinitions, chain: String, manifest: String, schemas: HashMap<String, String>, world: World, ring: HomeRing) -> Shared {
-        Shared { registry, definitions, head: ArcSwap::from_pointee(Head::new(world)), chain, manifest, schemas, heads: watch::channel(0).0, hub: Default::default(), ring }
+    pub fn new(registry: Registry, definitions: ReleaseDefinitions, history: History, manifest: String, schemas: HashMap<String, String>, world: World, ring: HomeRing) -> Shared {
+        let chain = history.chain.clone();
+        Shared { registry, definitions, head: ArcSwap::from_pointee(Head::new(world)), chain, manifest, schemas, heads: watch::channel(0).0, hub: Default::default(), history, ring }
     }
 
     fn view<'a>(&'a self, head: &'a Head) -> View<'a> {
@@ -368,6 +372,8 @@ pub struct Pending {
     pub confirmed: Confirmed,
 }
 
+type Applied = (Fold, Vec<(u64, Vec<Change>)>);
+
 enum HeadWork {
     Current,
     Head(ChainHead),
@@ -379,6 +385,7 @@ pub struct Follower {
     pub shared: Arc<Shared>,
     pub rpc: Rpc,
     pub checkpoints: Arc<Mutex<Checkpoints>>,
+    pub window_timestamp: parking_lot::Mutex<Option<i64>>,
 }
 
 impl Follower {
@@ -392,7 +399,12 @@ impl Follower {
         };
         while let Some(window) = self.next_window(&ingestion, &head).await? {
             let outcomes = self.window_outcomes(&window).await?;
-            self.commit_window(&ingestion, &window, outcomes, head.timestamp)?;
+            let mut closing = DayClosing::new(self.opening_timestamp(&window).await?);
+            let Some((mut fold, changes)) = self.apply_window(&ingestion, &window, &mut closing) else { continue };
+            let history = &self.shared.history;
+            history.record_window(&self.shared.registry, &window, &closing).await?;
+            history.archive_finalized(&self.shared.registry, &mut fold, window.through_block).await?;
+            self.commit_window(&window, (fold, changes), outcomes, head.timestamp)?;
         }
         if self.world.lock().halted.is_some() {
             return Ok(());
@@ -439,20 +451,31 @@ impl Follower {
         read_outcomes(&self.rpc, self.shared.registry.world, &window.outlines).await
     }
 
-    fn commit_window(&self, ingestion: &Ingestion<'_>, window: &Window, outcomes: Vec<Outcome>, head_timestamp: u64) -> Result<(), String> {
-        let mut world = self.world.lock();
-        let mut fold = world.fold.clone();
-        let changes = match ingestion.apply_window(&mut fold, window) {
-            Ok(changes) => changes,
+    async fn opening_timestamp(&self, window: &Window) -> Result<i64, String> {
+        if let Some(timestamp) = *self.window_timestamp.lock() {
+            return Ok(timestamp);
+        }
+        let fold = self.world.lock().fold.clone();
+        opening_timestamp(&self.rpc, &fold, &self.shared.registry, window.from).await
+    }
+
+    fn apply_window(&self, ingestion: &Ingestion<'_>, window: &Window, closing: &mut DayClosing) -> Option<Applied> {
+        let mut fold = self.world.lock().fold.clone();
+        match ingestion.apply_window(&mut fold, window, closing) {
+            Ok(changes) => Some((fold, changes)),
             Err(rejected) => {
-                drop(world);
                 self.halt(rejected.block, rejected.transaction_hash, rejected.reason);
-                return Ok(());
+                None
             }
-        };
+        }
+    }
+
+    fn commit_window(&self, window: &Window, (fold, changes): Applied, outcomes: Vec<Outcome>, head_timestamp: u64) -> Result<(), String> {
+        let mut world = self.world.lock();
         world.fold = fold;
         world.confirmed_block = window.through_block;
         world.confirmed_timestamp = Some(window.timestamp.unwrap_or(head_timestamp) as i64);
+        *self.window_timestamp.lock() = world.confirmed_timestamp;
         let mut pending = self.pending.lock();
         let mut hub = self.shared.hub.lock();
         for hash in window.outlines.iter().flat_map(|outline| outline.hashes()) {

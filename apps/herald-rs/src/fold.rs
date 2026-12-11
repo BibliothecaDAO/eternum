@@ -153,6 +153,8 @@ pub struct Fold {
     names: Arc<Vec<Arc<str>>>,
     index_models: Arc<Vec<bool>>,
     rule_models: Vec<usize>,
+    kept_when_finalized: Arc<Vec<bool>>,
+    evicted: OrdSet<u32>,
     pub directory: DirectoryIndex,
 }
 
@@ -209,8 +211,39 @@ impl Fold {
                 .iter()
                 .map(|name| registry.model(name).unwrap_or_else(|| panic!("{name} is absent from the schema")))
                 .collect(),
+            kept_when_finalized: Arc::new(registry.models.iter().map(|model| TABLES.finalized_game_models.contains(&model.name)).collect()),
+            evicted: OrdSet::new(),
             directory: DirectoryIndex::default(),
         }
+    }
+
+    pub fn finalized_games(&self, registry: &Registry) -> Vec<u32> {
+        let registry_model = registry.model("GameRegistry").expect("GameRegistry in schema");
+        self.model_rows(registry_model).filter(|row| row.member("settled") == Value::Bool(true)).map(|row| row.game).collect()
+    }
+
+    pub fn is_evicted(&self, model: usize, game: u32) -> bool {
+        self.evicted.contains(&game) && !self.kept_when_finalized[model]
+    }
+
+    pub fn evict_finalized(&mut self, registry: &Registry) -> Result<(), String> {
+        let kept = self.kept_when_finalized.clone();
+        for game in self.finalized_games(registry) {
+            self.evicted.insert(game);
+            let held: Vec<usize> = (0..self.models).filter(|model| !kept[*model] && self.game_row_count(*model, game) > 0).collect();
+            if held.is_empty() {
+                continue;
+            }
+            for model in held {
+                let rows: Vec<Arc<Row>> = self.game_rows(model, game).cloned().collect();
+                for row in rows {
+                    self.directory.update(&self.names[model], Some(&row), None);
+                }
+                self.game_mut(game).tables[model] = Table::new();
+            }
+            self.rebuild_index(game)?;
+        }
+        Ok(())
     }
 
     pub fn restore(registry: &Registry, json: &str) -> Result<Fold, String> {
@@ -273,6 +306,7 @@ impl Fold {
         for owner in owners {
             fold.rebuild_index(owner)?;
         }
+        fold.evicted = fold.finalized_games(registry).into_iter().collect();
         Ok(fold)
     }
 
@@ -427,7 +461,7 @@ impl Fold {
     }
 
     pub fn apply(&mut self, registry: &Registry, decoded: &Decoded) -> Result<Option<Change>, String> {
-        if let Decoded::Event { name, game, entity, fields } = decoded {
+        if let Decoded::Event { name, game, entity, fields, .. } = decoded {
             let entity: Arc<str> = Arc::from(entity.as_str());
             let row = Row::new(entity.clone(), game.unwrap_or(0), &Vec::new(), fields);
             return Ok(Some(Change { game: *game, model: Arc::from(name.as_str()), entity, row: Some(Arc::new(row)), previous: None }));
@@ -438,6 +472,9 @@ impl Fold {
             Decoded::Event { .. } => unreachable!("handled above"),
         };
         let game = game_of(registry, model, key)?;
+        if registry.models[model].scope != Scope::Deployment && self.is_evicted(model, game) {
+            return Ok(None);
+        }
         let previous = self.current(model, game, entity).cloned();
         let row = match decoded {
             Decoded::Set { value, .. } => Some(Arc::new(Row::new(Arc::from(entity.as_str()), game, key, value))),

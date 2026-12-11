@@ -5,7 +5,7 @@ import { gameRegistryEvent, manifest, rowEvent, schema } from "../../herald/src/
 import { RELEASE_DEFINITIONS } from "../../herald/src/native/release-definition";
 import { releaseLine } from "../../../packages/core/src/test-support/releases";
 
-const CHAIN_ID = "0x4c4142";
+export const CHAIN_ID = "0x4c4142";
 const FIRST_LAUNCH_AT = 1_800_000;
 const SEASON_SECONDS = 864_000;
 
@@ -63,7 +63,7 @@ function launchEvents({ gameId, release, scale }: Launch, at: number) {
   ];
 }
 
-function block(number: number, events: ReturnType<typeof launchEvents>) {
+export function chainBlock(number: number, timestamp: number, events: ReturnType<typeof rowEvent>[]) {
   const hash = (value: number) => `0x${(0xb10c00 + value).toString(16)}`;
   const transaction = `0x${(0x7700 + number).toString(16)}`;
   return {
@@ -71,7 +71,7 @@ function block(number: number, events: ReturnType<typeof launchEvents>) {
       block_number: number,
       block_hash: hash(number),
       parent_hash: hash(number - 1),
-      timestamp: FIRST_LAUNCH_AT + number,
+      timestamp,
       status: "ACCEPTED_ON_L2",
       transactions: events.length > 0 ? [transaction] : [],
     },
@@ -86,10 +86,9 @@ function block(number: number, events: ReturnType<typeof launchEvents>) {
   };
 }
 
-export function releaseRulesChain() {
-  const games = launches();
+export function chainDocument() {
   const releases = [...RELEASE_DEFINITIONS.keys()];
-  const document = {
+  return {
     ...manifest,
     native: { ...manifest.native, releases: releaseLine(schema.identity, releases), releaseId: Math.max(...releases) },
     shard: {
@@ -101,15 +100,23 @@ export function releaseRulesChain() {
       vrfPublicKey: { x: "0x1", y: "0x2" },
     },
   };
+}
+
+export const CHAIN_WORLD = `0x${BigInt(manifest.world.address).toString(16)}`;
+
+export function releaseRulesChain() {
+  const games = launches();
   const first = manifest.native.deploymentBlock + 1;
-  const blocks = new Map<number, ReturnType<typeof block>>();
-  for (let number = 0; number < first; number++) blocks.set(number, block(number, []));
-  for (const [index, game] of games.entries())
-    blocks.set(first + index, block(first + index, launchEvents(game, FIRST_LAUNCH_AT + first + index)));
+  const blocks = new Map<number, ReturnType<typeof chainBlock>>();
+  for (let number = 0; number < first; number++) blocks.set(number, chainBlock(number, FIRST_LAUNCH_AT + number, []));
+  for (const [index, game] of games.entries()) {
+    const number = first + index;
+    blocks.set(number, chainBlock(number, FIRST_LAUNCH_AT + number, launchEvents(game, FIRST_LAUNCH_AT + number)));
+  }
   return {
     chainId: CHAIN_ID,
-    world: `0x${BigInt(manifest.world.address).toString(16)}`,
-    document,
+    world: CHAIN_WORLD,
+    document: chainDocument(),
     blocks,
     last: first + games.length - 1,
     games,

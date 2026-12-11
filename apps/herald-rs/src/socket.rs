@@ -10,6 +10,8 @@ use tokio::sync::mpsc;
 
 use crate::live::Shared;
 use crate::stream::{Outgoing, SOCKET_FRAMES};
+use crate::tables::TABLES;
+use crate::world::is_finalized;
 
 pub struct StreamRequest {
     pub game: u32,
@@ -39,7 +41,7 @@ async fn serve(shared: Arc<Shared>, stream: StreamRequest, socket: WebSocket) {
         Ok(session) => session,
         Err(error) => {
             refuse(&stream, "open", &error);
-            let _ = sink.send(close(1008, &error)).await;
+            let _ = sink.send(refusal(&error)).await;
             return;
         }
     };
@@ -61,7 +63,7 @@ async fn serve(shared: Arc<Shared>, stream: StreamRequest, socket: WebSocket) {
                 Some(Ok(Message::Text(text))) => {
                     if let Err(error) = answer(&shared, session, text.as_str()) {
                         refuse(&stream, "message", &error);
-                        let _ = sink.send(close(1008, &error)).await;
+                        let _ = sink.send(refusal(&error)).await;
                         break;
                     }
                 }
@@ -71,6 +73,10 @@ async fn serve(shared: Arc<Shared>, stream: StreamRequest, socket: WebSocket) {
         }
     }
     shared.hub.lock().detach(session);
+}
+
+fn refusal(error: &str) -> Message {
+    if is_finalized(error) { close(TABLES.finalized_close, "game_finalized") } else { close(1008, error) }
 }
 
 fn close(code: u16, reason: &str) -> Message {

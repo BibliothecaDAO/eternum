@@ -4,7 +4,10 @@ import { join, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { readRecording, startFakeMadara, type RecordedBlock } from "./fake-madara";
 import { releaseRulesChain } from "./release-rules";
+import { FRONTIER_PATHS, frontierChain, streamClose } from "./frontier";
+import { HERALD_GAME_FINALIZED_CLOSE } from "../../../packages/core/src/sync/herald-http-types";
 import { felt, readPreconfirmed, type PreconfirmedRecording } from "./preconfirmed";
+import { compareHistoryTables } from "./history";
 import { uncoveredSources } from "./sources";
 import {
   activeSenders,
@@ -116,6 +119,8 @@ async function openDatabases(container: string) {
         "herald_rs_rules",
         "herald_ts_overlay",
         "herald_rs_overlay",
+        "herald_ts_frontier",
+        "herald_rs_frontier",
       ])
         await admin.unsafe(`CREATE DATABASE ${database}`);
       await admin.close();
@@ -138,9 +143,12 @@ async function createTables(url: string) {
 }
 
 async function seed(url: string, chain: string, world: string, file = "fold.json.gz", block = CHECKPOINT_BLOCK) {
+  await seedCheckpoint(url, chain, world, readFileSync(join(data, file)), block);
+}
+
+async function seedCheckpoint(url: string, chain: string, world: string, payload: Buffer, block: number) {
   await createTables(url);
   const sql = new SQL(url);
-  const payload = readFileSync(join(data, file));
   await sql`INSERT INTO herald_fold_checkpoints (chain, world_address, confirmed_block, payload) VALUES (${chain}, ${world}, ${block}, ${payload})`;
   await sql`INSERT INTO herald_history_progress (chain, world_address, complete_through_block, frontier_ranks_through_block) VALUES (${chain}, ${world}, ${block}, ${block})`;
   await sql.close();
@@ -324,11 +332,13 @@ async function livePhase(
     const saved = { ts: await savedCheckpoint(urls.ts), rs: await savedCheckpoint(urls.rs) };
     const parse = (payload: Buffer) => JSON.parse(gunzipSync(payload).toString("utf8")) as Checkpoint;
     const shutdown = compareCheckpoints(parse(saved.ts!.payload), parse(saved.rs!.payload));
+    const history = await compareHistoryTables(urls);
+    shutdown.differences.push(...history.differences);
     if (saved.ts!.block !== last || saved.rs!.block !== last)
       shutdown.differences.push(
         `shutdown checkpoint blocks ts ${saved.ts!.block} rs ${saved.rs!.block}, expected ${last}`,
       );
-    return { ready, confirmations, routes, stream, gameStreams, peak, shutdown };
+    return { ready, confirmations, routes, stream, gameStreams, peak, shutdown, history: history.rows };
   } finally {
     games.stop();
     streams.ts.stop();
@@ -450,6 +460,7 @@ async function overlayPhase(
     const saved = { ts: await savedCheckpoint(urls.ts), rs: await savedCheckpoint(urls.rs) };
     const parse = (payload: Buffer) => JSON.parse(gunzipSync(payload).toString("utf8")) as Checkpoint;
     const shutdown = compareCheckpoints(parse(saved.ts!.payload), parse(saved.rs!.payload));
+    shutdown.differences.push(...(await compareHistoryTables(urls)).differences);
     if (saved.ts!.block !== recording.lastHead || saved.rs!.block !== recording.lastHead)
       shutdown.differences.push(
         `overlay shutdown checkpoint blocks ts ${saved.ts!.block} rs ${saved.rs!.block}, expected ${recording.lastHead}`,
@@ -613,13 +624,16 @@ async function phase(
   ]);
   const parse = (payload: Buffer) => JSON.parse(gunzipSync(payload).toString("utf8")) as Checkpoint;
   const result = compareCheckpoints(parse(ts.payload), parse(rs.payload));
+  const history = await compareHistoryTables(urls);
+  const differences = [...result.differences, ...history.differences];
   return {
     phase: name,
     target,
     models: result.models,
     rows: result.rows,
-    mismatches: result.differences.length,
-    examples: result.differences.slice(0, 20),
+    history: history.rows,
+    mismatches: differences.length,
+    examples: differences.slice(0, 20),
     ts: { reachedMs: ts.ms, peakRssMiB: ts.peakRssMiB },
     rs: { reachedMs: rs.ms, peakRssMiB: rs.peakRssMiB },
   };
@@ -654,6 +668,91 @@ async function rulesPhase(postgres: Awaited<ReturnType<typeof startPostgres>>, p
   }
 }
 
+async function frontierPhase(postgres: Awaited<ReturnType<typeof startPostgres>>, ports: Record<string, string>) {
+  const chain = await frontierChain();
+  const manifest = join(out, "frontier-world.json");
+  writeFileSync(manifest, JSON.stringify(chain.document));
+  const fake = startFakeMadara({ blocks: chain.blocks, chainId: chain.chainId, head: chain.replayedTo });
+  const stopFake = own(() => fake.stop());
+  const urls = { ts: postgres.url("herald_ts_frontier"), rs: postgres.url("herald_rs_frontier") };
+  for (const url of Object.values(urls))
+    await seedCheckpoint(url, chain.chainId, chain.world, chain.checkpoint.payload, chain.checkpoint.block);
+  const env: Record<string, string> = {
+    ...ports,
+    HERALD_RPC_URL: fake.url,
+    HERALD_PUBLIC_RPC_URL: fake.url,
+    NATIVE_WORLD_MANIFEST: manifest,
+  };
+  const bases = { ts: `http://127.0.0.1:${env.PORT_ts}`, rs: `http://127.0.0.1:${env.PORT_rs}` };
+  try {
+    const live = await frontierHeads(chain, urls, env, bases, fake);
+    const restarted = await frontierRestart(chain.last, urls, env, bases);
+    const routes = [...live.routes, restarted];
+    const differences = [...routes.flatMap((route) => route.mismatches), ...live.differences];
+    return { heads: `${chain.replayedTo}-${chain.last}`, routes, history: live.history, differences };
+  } finally {
+    stopFake();
+  }
+}
+
+async function frontierHeads(
+  chain: Awaited<ReturnType<typeof frontierChain>>,
+  urls: Record<Herald, string>,
+  env: Record<string, string>,
+  bases: Record<Herald, string>,
+  fake: ReturnType<typeof startFakeMadara>,
+) {
+  const running = { ts: startHerald("ts", "frontier", env, urls.ts), rs: startHerald("rs", "frontier", env, urls.rs) };
+  try {
+    const routes: RouteResult[] = [];
+    for (let head = chain.replayedTo; head <= chain.last; head++) {
+      fake.setHead(head);
+      await untilConfirmed(running, bases, head);
+      routes.push(await compareRoutes(head, [...FRONTIER_PATHS], bases));
+    }
+    const closes = { ts: await streamClose(bases.ts), rs: await streamClose(bases.rs) };
+    await Promise.all([running.ts.stop("SIGTERM"), running.rs.stop("SIGTERM")]);
+    const saved = { ts: await savedCheckpoint(urls.ts), rs: await savedCheckpoint(urls.rs) };
+    const parse = (payload: Buffer) => JSON.parse(gunzipSync(payload).toString("utf8")) as Checkpoint;
+    const shutdown = compareCheckpoints(parse(saved.ts!.payload), parse(saved.rs!.payload));
+    const history = await compareHistoryTables(urls);
+    const differences = [...shutdown.differences, ...history.differences];
+    if (closes.ts !== closes.rs || !closes.ts.startsWith(`${HERALD_GAME_FINALIZED_CLOSE} `))
+      differences.push(`finalized stream close: ts ${closes.ts} | rs ${closes.rs}`);
+    if (history.rows.herald_frontier_day_ranks === 0 || history.rows.herald_game_review_snapshots === 0)
+      differences.push(`the Frontier chain wrote no day ranks or no review snapshot: ${historyCounts(history.rows)}`);
+    return { routes, history: history.rows, differences };
+  } finally {
+    await Promise.all([running.ts.stop("SIGKILL"), running.rs.stop("SIGKILL")]);
+  }
+}
+
+async function frontierRestart(
+  last: number,
+  urls: Record<Herald, string>,
+  env: Record<string, string>,
+  bases: Record<Herald, string>,
+) {
+  const running = {
+    ts: startHerald("ts", "frontier-restart", env, urls.ts),
+    rs: startHerald("rs", "frontier-restart", env, urls.rs),
+  };
+  try {
+    await untilConfirmed(running, bases, last);
+    return await compareRoutes(last, [...FRONTIER_PATHS], bases);
+  } finally {
+    await Promise.all([running.ts.stop("SIGKILL"), running.rs.stop("SIGKILL")]);
+  }
+}
+
+function reportFrontier(frontier: Awaited<ReturnType<typeof frontierPhase>>) {
+  const reads = frontier.routes.reduce((sum, route) => sum + route.paths, 0);
+  console.log(
+    `frontier heads ${frontier.heads} and a restart: ${reads} route reads, history ${historyCounts(frontier.history)}, ${frontier.differences.length} mismatches`,
+  );
+  return frontier;
+}
+
 const liveBlocks = (blocks: Map<number, RecordedBlock>, start: number) =>
   [...blocks.values()].filter((block) => block.header.block_number > start);
 
@@ -661,10 +760,16 @@ type PhaseResult = Awaited<ReturnType<typeof phase>>;
 
 function reportPhase<Result extends PhaseResult>(result: Result): Result {
   console.log(
-    `${result.phase} block ${result.target}: ${result.models} models, ${result.rows} rows, ${result.mismatches} mismatches; ` +
+    `${result.phase} block ${result.target}: ${result.models} models, ${result.rows} rows, history ${historyCounts(result.history)}, ${result.mismatches} mismatches; ` +
       `ts ${result.ts.reachedMs} ms ${result.ts.peakRssMiB} MiB, rs ${result.rs.reachedMs} ms ${result.rs.peakRssMiB} MiB`,
   );
   return result;
+}
+
+function historyCounts(rows: Record<string, number>): string {
+  return Object.entries(rows)
+    .map(([table, count]) => `${table.replace("herald_", "")} ${count}`)
+    .join(" ");
 }
 
 function reportLive(live: Awaited<ReturnType<typeof livePhase>>, liveStart: number, last: number) {
@@ -677,7 +782,7 @@ function reportLive(live: Awaited<ReturnType<typeof livePhase>>, liveStart: numb
       `full sweep at ${sweep.head} (${sweep.paths} paths) ts ${sweep.ms.ts} ms rs ${sweep.ms.rs} ms; ` +
       `directory stream ${live.stream.steps.filter((step) => step.ts).length}/${live.stream.steps.length} heads changed, ${live.stream.differences.length} mismatches; ` +
       `game streams ${streams.subjects} subjects (${streams.resumed} killed and resumed), messages ts ${streams.messages.ts} rs ${streams.messages.rs} (both: ${streams.kinds}; clock heads ts ${streams.clockHeads.ts} rs ${streams.clockHeads.rs}, set aside: they race the head notification; epoch set aside: random per process), ${streams.differences.length} mismatches; ` +
-      `shutdown checkpoint ${live.shutdown.rows} rows ${live.shutdown.differences.length} mismatches; ` +
+      `shutdown checkpoint ${live.shutdown.rows} rows, history ${historyCounts(live.history)}, ${live.shutdown.differences.length} mismatches; ` +
       `peak ts ${live.peak.ts} MiB rs ${live.peak.rs} MiB`,
   );
   return live;
@@ -739,6 +844,7 @@ async function main() {
       reportPhase(await phase("restore", CHECKPOINT_BLOCK + 1, urls, env, fake)),
       reportPhase(await phase("replay", liveStart, urls, env, fake)),
     ];
+    const frontier = reportFrontier(await frontierPhase(postgres, { PORT_ts: env.PORT_ts, PORT_rs: env.PORT_rs }));
     const replayed = JSON.parse(gunzipSync((await savedCheckpoint(urls.ts))!.payload).toString("utf8"));
     liveFacts = readFacts(root, replayed);
     const live = reportLive(
@@ -752,6 +858,7 @@ async function main() {
       checkpointBlock: CHECKPOINT_BLOCK,
       replayedBlocks: liveStart - CHECKPOINT_BLOCK,
       results,
+      frontier,
       live,
       rejection,
       overlay,
@@ -760,6 +867,7 @@ async function main() {
     writeFileSync(join(out, "fold.json"), JSON.stringify(report, null, 2) + "\n");
     const examples = [
       ...results.flatMap((result) => result.examples),
+      ...frontier.differences,
       ...live.routes.flatMap((route) => route.mismatches),
       ...live.stream.differences,
       ...live.gameStreams.differences,

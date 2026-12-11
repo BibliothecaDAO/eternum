@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use crate::directory::directory_for_player;
 use crate::felt::Felt;
+use crate::history_routes::{self, HistoryRoute};
 use crate::live::Shared;
 use crate::socket::{self, StreamRequest};
 use crate::tables::TABLES;
@@ -18,13 +19,12 @@ enum Route {
     Schema(String),
     Health,
     Site(String, String),
-    Leaderboard(String),
     Roster(String, String),
     GiftSeals(String),
     Snapshot(String),
     Directory,
     DirectoryUpdates,
-    Later,
+    History(HistoryRoute),
 }
 
 fn digits(segment: &str) -> Option<String> {
@@ -38,7 +38,7 @@ fn match_route(path: &str) -> Option<Route> {
         "/health" => return Some(Route::Health),
         "/games" => return Some(Route::Directory),
         "/games/updates" => return Some(Route::DirectoryUpdates),
-        "/history/story-events" => return Some(Route::Later),
+        "/history/story-events" => return Some(Route::History(HistoryRoute::Stories)),
         _ => {}
     }
     if let Some(identity) = path.strip_prefix("/schemas/") {
@@ -47,13 +47,14 @@ fn match_route(path: &str) -> Option<Route> {
     let segments: Vec<&str> = path.strip_prefix("/games/")?.split('/').collect();
     let game = digits(segments[0])?;
     match segments[1..] {
-        ["days", day, "ranks"] => digits(day).map(|_| Route::Later),
+        ["days", day, "ranks"] => digits(day).map(|day| Route::History(HistoryRoute::DayRanks(game, day))),
         ["sites", site] => digits(site).map(|site| Route::Site(game, site)),
-        ["leaderboard"] => Some(Route::Leaderboard(game)),
-        ["stats"] | ["history"] => Some(Route::Later),
+        ["leaderboard"] => Some(Route::History(HistoryRoute::Leaderboard(game))),
+        ["stats"] => Some(Route::History(HistoryRoute::Stats(game))),
+        ["history"] => Some(Route::History(HistoryRoute::Events(game))),
         ["aspects", aspect, "members"] => digits(aspect).map(|aspect| Route::Roster(game, aspect)),
         ["gift-seals"] => Some(Route::GiftSeals(game)),
-        ["review", "snapshot"] => Some(Route::Later),
+        ["review", "snapshot"] => Some(Route::History(HistoryRoute::Review(game))),
         ["snapshot"] => Some(Route::Snapshot(game)),
         _ => None,
     }
@@ -66,7 +67,7 @@ fn public_headers(builder: axum::http::response::Builder) -> axum::http::respons
         .header(header::CACHE_CONTROL, "no-store")
 }
 
-fn body(status: u16, text: String, confirmed: Option<u64>) -> Response {
+pub fn body(status: u16, text: String, confirmed: Option<u64>) -> Response {
     let mut builder = public_headers(Response::builder().status(status))
         .header(header::CONTENT_TYPE, "application/json;charset=utf-8");
     if let Some(block) = confirmed {
@@ -75,11 +76,11 @@ fn body(status: u16, text: String, confirmed: Option<u64>) -> Response {
     builder.body(Body::from(text)).expect("response")
 }
 
-fn answer_json(status: u16, value: Value) -> Response {
+pub fn answer_json(status: u16, value: Value) -> Response {
     body(status, value.to_string(), None)
 }
 
-fn error(status: u16, message: impl Into<String>) -> Response {
+pub fn error(status: u16, message: impl Into<String>) -> Response {
     answer_json(status, json!({ "error": message.into() }))
 }
 
@@ -105,7 +106,7 @@ fn js_number(raw: &str) -> Option<f64> {
     text.parse().ok()
 }
 
-fn page_value(
+pub fn page_value(
     query: &HashMap<String, String>,
     name: &str,
     fallback: i64,
@@ -178,7 +179,7 @@ fn parse_query(request: &Request) -> (HashMap<String, String>, Vec<(String, Stri
 }
 
 pub async fn answer(State(shared): State<Arc<Shared>>, request: Request) -> Response {
-    let (query, _) = parse_query(&request);
+    let (query, pairs) = parse_query(&request);
     if scope_address(query.get("actor")).is_err() {
         return public_headers(Response::builder().status(400))
             .header(header::CONTENT_TYPE, "text/plain;charset=utf-8")
@@ -214,9 +215,11 @@ pub async fn answer(State(shared): State<Arc<Shared>>, request: Request) -> Resp
     let Some(route) = route else {
         return error(404, "not_found");
     };
-    if matches!(route, Route::DirectoryUpdates) {
-        return directory_updates(shared);
-    }
+    let route = match route {
+        Route::DirectoryUpdates => return directory_updates(shared),
+        Route::History(route) => return history_routes::answer(&shared, route, &(query, pairs)).await,
+        route => route,
+    };
     let shared = shared.clone();
     tokio::task::spawn_blocking(move || route_answer(&shared, route, &query))
         .await
@@ -241,23 +244,11 @@ fn route_answer(shared: &Shared, route: Route, query: &HashMap<String, String>) 
                 None => error(404, "unknown_site"),
             }
         }
-        Route::Leaderboard(game) => {
-            let head = shared.head();
-    let world = &head.world;
-            let season_one = game_number(&game)
-                .is_some_and(|game| world.game_row_count(&shared.registry, "RaceRules", game) > 0);
-            if season_one {
-                error(404, "season_one_ranks_aspects")
-            } else {
-                error(501, "not_built")
-            }
-        }
         Route::Roster(game, aspect) => roster(shared, &game, &aspect, query),
         Route::GiftSeals(game) => gift_seals(shared, &game, query),
         Route::Snapshot(game) => snapshot(shared, &game, query),
         Route::Directory => directory(shared, query),
-        Route::DirectoryUpdates => unreachable!("the directory stream is answered before the blocking pool"),
-        Route::Later => error(501, "not_built"),
+        Route::DirectoryUpdates | Route::History(_) => unreachable!("answered before the blocking pool"),
     }
 }
 

@@ -68,9 +68,13 @@ fn short_string(value: &Value) -> String {
     String::from_utf8_lossy(&bytes[first..]).into_owned()
 }
 
-fn is_check_game(game: &Fact) -> bool {
+pub fn is_check_game(game: &Fact) -> bool {
     let prefix: String = TABLES.check_game_prefix.bytes().map(|byte| format!("{byte:02x}")).collect();
     felt(field(game, "name")).unwrap_or_default().hex().trim_start_matches("0x").starts_with(&prefix)
+}
+
+pub fn starknet_skin_credit(account: Felt) -> Felt {
+    felt_of(poseidon(&[stark(Felt::from_u64(TABLES.realm_skins["STARKNET_REALM_SKIN"] as u64)), stark(account)]))
 }
 
 fn game_mode(game: &Fact) -> Result<&'static str, String> {
@@ -334,7 +338,7 @@ impl<'a> Game<'a> {
         let sold = fragment_spends(release.as_ref(), rules.as_ref());
         let balance = self.rows("Fragments").iter().find(|row| same(field(row, "account"), player)).map_or(0, |row| number(field(row, "balance")));
         let fragments = if balance > 0 || !sold.is_empty() { json!(balance) } else { Value::Null };
-        let credit = felt_of(poseidon(&[stark(Felt::from_u64(TABLES.realm_skins["STARKNET_REALM_SKIN"] as u64)), stark(player)]));
+        let credit = starknet_skin_credit(player);
         Ok(json!({
             "registered": self.rows("PlayerEntry").iter().any(|row| same(field(row, "player"), player)),
             "settled": structures.iter().any(|row| number(&row["base"]["category"]) == realm),

@@ -271,7 +271,8 @@ class StreamClient {
 
   heard(block: number) {
     return (
-      this.closes.length > 0 || this.messages.some((message) => message.type === "head" && message.block === block)
+      this.closes.length > 0 ||
+      this.messages.some((message) => message.type === "head" && !isClockHead(message) && message.block === block)
     );
   }
 

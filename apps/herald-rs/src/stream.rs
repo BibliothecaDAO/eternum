@@ -9,6 +9,7 @@ use crate::fold::Row;
 use crate::scope::{self, RowKeys, scope_input_keys};
 use crate::subscription::{Snapshot, Subscription, View};
 use crate::tables::TABLES;
+use crate::world::is_finalized;
 use crate::values::Fact;
 
 const REPLAY_BYTES: usize = 256 * 1024 * 1024;
@@ -261,6 +262,14 @@ impl Default for Hub {
             replay_bytes: 0,
             acting: ActingPath::default(),
         }
+    }
+}
+
+pub fn closing(error: &str) -> (u16, String) {
+    if is_finalized(error) {
+        (TABLES.finalized_close, "game_finalized".into())
+    } else {
+        (1011, error.chars().take(120).collect())
     }
 }
 
@@ -557,15 +566,16 @@ impl Hub {
 
     fn end(&mut self, state: u64, error: &str) {
         let Some(ended) = self.states.get(&state) else { return };
-        let reason: String = error.chars().take(120).collect();
+        let reason = closing(error).1;
         eprintln!(
             "{}",
             json!({ "event": "herald_stream_ended", "gameId": ended.game.to_string(), "actor": ended.actor, "reason": reason })
         );
         let subscribers: Vec<u64> = ended.subscribers.iter().copied().collect();
         self.forget(state);
+        let (code, reason) = closing(error);
         for session in subscribers {
-            self.close(session, 1011, &reason);
+            self.close(session, code, &reason);
         }
     }
 

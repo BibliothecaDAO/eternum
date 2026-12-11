@@ -61,13 +61,14 @@ impl View<'_> {
             .collect())
     }
 
-    fn scope_key_rows(&self, game: u32, keys: &HashSet<String>, models: &[usize]) -> Vec<SetRow> {
-        self.head
+    fn scope_key_rows(&self, game: u32, keys: &HashSet<String>, models: &[usize]) -> Result<Vec<SetRow>, String> {
+        Ok(self
+            .head
             .preconfirmed
-            .scope_key_rows(self.registry, game, keys, models)
+            .scope_key_rows(self.registry, game, keys, models)?
             .into_iter()
             .map(|(model, row)| self.set_row(model, row))
-            .collect()
+            .collect())
     }
 
     pub fn overlay_diffs(&self, game: u32) -> Vec<Diff> {
@@ -345,14 +346,14 @@ impl Subscription {
         let lost: HashSet<String> = from.keys.difference(&to.keys).cloned().collect();
         let mut set = Ordered::default();
         let mut del = OrderedDel::default();
-        let mut gained_rows = view.scope_key_rows(self.game, &gained, &models);
+        let mut gained_rows = view.scope_key_rows(self.game, &gained, &models)?;
         gained_rows.extend(self.unwritten_ring(to, view)?);
         for row in gained_rows {
             if !self.visible.contains(&row.identity()) {
                 set.insert(row);
             }
         }
-        let mut lost_rows = view.scope_key_rows(self.game, &lost, &models);
+        let mut lost_rows = view.scope_key_rows(self.game, &lost, &models)?;
         lost_rows.extend(self.unwritten_ring(from, view)?);
         for row in lost_rows {
             if self.visible.contains(&row.identity()) && !row_in_scope(&row.model, &row.fact, &to.scope, &to.keys)? {
