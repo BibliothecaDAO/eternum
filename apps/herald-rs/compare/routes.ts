@@ -109,10 +109,12 @@ async function liveRows(base: string, game: string, model: string) {
   return body.models.find((entry) => entry.model === model)?.rows ?? [];
 }
 
-export async function factsFromRoutes(base: string): Promise<RouteFacts> {
+const gameId = ({ game_id }: { game_id: number }) => BigInt(String(game_id)).toString();
+
+export async function factsFromRoutes(base: string): Promise<RouteFacts & { openGames: string[] }> {
   const manifest = await readJson<ShardManifest>(`${base}/manifest`);
   const directory = await readJson<HeraldGameDirectory>(`${base}/games`);
-  const games = directory.games.map(({ game_id }) => BigInt(String(game_id)).toString());
+  const games = directory.games.map(gameId);
   const byModel = { players: new Map(), buyers: new Map(), sites: new Map() } satisfies Record<
     keyof typeof FACT_MODELS,
     Map<string, string[]>
@@ -131,6 +133,7 @@ export async function factsFromRoutes(base: string): Promise<RouteFacts> {
     clientModels: clientModelsAmong(new Set(Object.keys(tables.syncScopes))),
     ...byModel,
     aspects: ASPECTS,
+    openGames: directory.games.filter(({ status }) => status !== "Settled").map(gameId),
   };
 }
 

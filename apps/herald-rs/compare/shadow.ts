@@ -8,7 +8,6 @@ const ROUTE_SAMPLE = 50;
 const ROUND_MS = 5 * 60_000;
 const STREAM_WATCH_MS = 60_000;
 const KEPT_DIFFERENCES = 20;
-const RECONNECT_MS = 1_000;
 const UNMATCHED_AFTER_MS = 10 * 60_000;
 
 interface Bases {
@@ -27,30 +26,27 @@ function sampled<T>(items: T[], count: number): T[] {
 
 function followHeads(url: string) {
   const arrivals = new Map<number, number>();
-  let socket: WebSocket | undefined;
-  let closed = false;
-  const open = () => {
-    const current = new WebSocket(url);
-    current.onmessage = (event) => {
-      const message = JSON.parse(String(event.data)) as { type: string; block?: unknown; preconfirmed?: boolean };
-      if (message.type === "hello") current.send(JSON.stringify({ type: "resume", epoch: "", seq: 0 }));
-      const isConfirmedHead = message.type === "head" && !message.preconfirmed && typeof message.block === "number";
-      if (isConfirmedHead && !arrivals.has(message.block as number))
-        arrivals.set(message.block as number, performance.now());
-    };
-    current.onclose = () => {
-      if (!closed) setTimeout(open, RECONNECT_MS);
-    };
-    socket = current;
+  const socket = new WebSocket(url);
+  let open = true;
+  socket.onmessage = (event) => {
+    const message = JSON.parse(String(event.data)) as { type: string; block?: unknown; preconfirmed?: boolean };
+    if (message.type === "hello") socket.send(JSON.stringify({ type: "resume", epoch: "", seq: 0 }));
+    const isConfirmedHead = message.type === "head" && !message.preconfirmed && typeof message.block === "number";
+    if (isConfirmedHead && !arrivals.has(message.block as number))
+      arrivals.set(message.block as number, performance.now());
   };
-  open();
+  socket.onclose = () => {
+    open = false;
+  };
   return {
     arrivals,
-    close() {
-      closed = true;
-      socket?.close();
-    },
+    isOpen: () => open,
+    close: () => socket.close(),
   };
+}
+
+function followPair(bases: Bases, subject: Subject) {
+  return { ts: followHeads(streamUrl(bases.ts, subject)), rs: followHeads(streamUrl(bases.rs, subject)) };
 }
 
 export function headClocks(bases: Bases) {
@@ -59,13 +55,18 @@ export function headClocks(bases: Bases) {
   const close = () => pairs.forEach(({ ts, rs }) => [ts, rs].forEach((follower) => follower.close()));
   return {
     follow(subjects: Subject[]) {
-      if (JSON.stringify(subjects) === followed) return;
-      close();
-      followed = JSON.stringify(subjects);
-      pairs = subjects.map((subject) => ({
-        ts: followHeads(streamUrl(bases.ts, subject)),
-        rs: followHeads(streamUrl(bases.rs, subject)),
-      }));
+      if (JSON.stringify(subjects) !== followed) {
+        close();
+        followed = JSON.stringify(subjects);
+        pairs = subjects.map((subject) => followPair(bases, subject));
+        return;
+      }
+      pairs = pairs.map((pair, index) => {
+        if (pair.ts.isOpen() && pair.rs.isOpen()) return pair;
+        pair.ts.close();
+        pair.rs.close();
+        return followPair(bases, subjects[index]!);
+      });
     },
     lagSinceLastRead() {
       const behind = { ts: [] as number[], rs: [] as number[] };
@@ -104,12 +105,17 @@ export function headClocks(bases: Bases) {
   };
 }
 
-const newestGame = (games: string[]) => games.reduce((newest, game) => (BigInt(game) > BigInt(newest) ? game : newest));
+const newestGame = (games: string[]) =>
+  games.reduce<string | undefined>(
+    (newest, game) => (newest && BigInt(newest) > BigInt(game) ? newest : game),
+    undefined,
+  );
 
 export async function shadowRound(bases: Bases, clocks: ReturnType<typeof headClocks>, watchMs = STREAM_WATCH_MS) {
   const facts = await factsFromRoutes(bases.ts);
   const head = (await confirmedBlock(bases.ts)) ?? 0;
-  const subjects = streamSubjects([newestGame(facts.games)], facts.players, []);
+  const game = newestGame(facts.openGames);
+  const subjects = game ? streamSubjects([game], facts.players, []) : [];
   clocks.follow(subjects);
   const [routes, streams] = await Promise.all([
     compareRoutes(head, sampled(routePaths(facts, false), ROUTE_SAMPLE), bases),
