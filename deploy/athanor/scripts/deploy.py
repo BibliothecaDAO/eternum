@@ -242,7 +242,7 @@ def start(directory, config, report_stage=ignore_stage):
     report_stage("wait for Herald identity")
     wait_for_identity(config)
     report_stage("start services")
-    subprocess.run([*compose(directory), "up", "-d"], check=True, stdout=sys.stdout, stderr=sys.stderr)
+    subprocess.run([*compose(directory), "up", "-d", "--remove-orphans"], check=True, stdout=sys.stdout, stderr=sys.stderr)
     report_stage("initialise")
     subprocess.run([*compose(directory), "wait", "init"], check=True, stdout=sys.stdout, stderr=sys.stderr)
     code = subprocess.check_output([*compose(directory), "ps", "--all", "--format", "{{.ExitCode}}", "init"],

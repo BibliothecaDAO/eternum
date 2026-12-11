@@ -471,6 +471,10 @@ impl Fold {
         self.games.values().map(|tables| tables.tables[model].len()).sum()
     }
 
+    pub fn shares_rows(&self, other: &Fold) -> bool {
+        self.games.ptr_eq(&other.games)
+    }
+
     pub fn retained_rows(&self) -> usize {
         (0..self.models).map(|model| self.model_row_count(model)).sum()
     }

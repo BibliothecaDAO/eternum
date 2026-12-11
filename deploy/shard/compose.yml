@@ -139,22 +139,6 @@ services:
     depends_on:
       herald-rs-database: { condition: service_completed_successfully }
       madara: { condition: service_started }
-  herald-compare:
-    logging: *logging
-    image: ${SHARD_HERALD_IMAGE:?Use the published Herald image digest}
-    entrypoint: ["bun", "/app/herald-compare.js"]
-    user: "${HOST_UID:?}:${HOST_GID:?}"
-    environment:
-      {
-        HERALD_TS_URL: "http://herald:3003",
-        HERALD_RS_URL: "http://herald-rs:3003",
-        HERALD_SHADOW_OUT: /metrics/herald-shadow,
-      }
-    volumes: ["${SHARD_DATA:-./data}/metrics:/metrics"]
-    restart: on-failure
-    depends_on:
-      herald: { condition: service_started }
-      herald-rs: { condition: service_started }
   rpc:
     logging: *logging
     image: ${SHARD_HERALD_IMAGE:?Use the published Herald image digest}

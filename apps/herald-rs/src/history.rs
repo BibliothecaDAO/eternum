@@ -38,9 +38,9 @@ const SCHEMA: &str = "
     ON herald_history_events (chain, world_address, game_id, block_number DESC, transaction_index DESC, event_index DESC);
   CREATE INDEX IF NOT EXISTS herald_history_game_model_position
     ON herald_history_events (chain, world_address, game_id, model, block_number DESC, transaction_index DESC, event_index DESC);
-  CREATE INDEX IF NOT EXISTS herald_history_story_position
-    ON herald_history_events (chain, world_address, block_number, transaction_index, event_index)
-    WHERE model = 'StoryEvent';
+  DROP INDEX IF EXISTS herald_history_story_position;
+  CREATE INDEX IF NOT EXISTS herald_history_position
+    ON herald_history_events (chain, world_address, block_number, transaction_index, event_index);
   CREATE INDEX IF NOT EXISTS herald_history_story_variant
     ON herald_history_events USING GIN ((value->'story'));
   CREATE INDEX IF NOT EXISTS herald_history_game_owner_position

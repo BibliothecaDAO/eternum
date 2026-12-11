@@ -2,6 +2,7 @@ use serde::Serialize;
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 
+use crate::decode::row_key;
 use crate::felt::Felt;
 use crate::fold::Fold;
 use crate::schema::Registry;
@@ -24,6 +25,12 @@ fn game_facts(fold: &Fold, registry: &Registry, model: &str, game: u32) -> Vec<F
     fold.game_rows(index, game).map(|row| row.value()).collect()
 }
 
+fn home_structure(fold: &Fold, registry: &Registry, game: u32, home: Felt) -> Option<Fact> {
+    let model = registry.model("Structure").expect("Structure is in the schema");
+    let key = row_key(&[Felt::from_u64(game as u64), home]).ok()?;
+    fold.current(model, game, &key).map(|row| row.value())
+}
+
 fn by_entity(facts: Vec<Fact>) -> HashMap<Felt, Fact> {
     facts
         .into_iter()
@@ -44,7 +51,6 @@ pub fn build_aspect_roster(
     if game_facts(fold, registry, "RaceRules", game).is_empty() {
         return Ok(None);
     }
-    let homes = by_entity(game_facts(fold, registry, "Structure", game));
     let glory = by_entity(game_facts(fold, registry, "RaceMember", game));
     let seals: HashSet<Felt> = game_facts(fold, registry, "Seal", game)
         .iter()
@@ -67,10 +73,9 @@ pub fn build_aspect_roster(
         .into_iter()
         .enumerate()
         .map(|(index, (home, points))| {
-            let structure = homes
-                .get(&home)
+            let structure = home_structure(fold, registry, game, home)
                 .ok_or_else(|| format!("Aspect member home {} has no Structure", home.decimal()))?;
-            let owner = felt(field(structure, "owner")).ok_or("Missing native integer")?;
+            let owner = felt(field(&structure, "owner")).ok_or("Missing native integer")?;
             Ok(RosterMember {
                 rank: index + 1,
                 entity_id: home.decimal(),
