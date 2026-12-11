@@ -7,6 +7,7 @@ import { FRONTIER_BEASTS, FRONTIER_BEAST_SPECIES } from "../../src/three/structu
 import { RIGGED_BEAST_SPECS } from "../../src/three/structures/rigged-beasts";
 import { readSkinnedIdleGeometry } from "../frontier/verify-beast-placement.mjs";
 import { createModelIO } from "../lib/model-io.mjs";
+import { nonEmpty } from "../../src/testing/non-empty";
 
 const largestBeastScale = (species) => {
   const rows = [
@@ -36,6 +37,16 @@ it("keeps one rigged delivery per catalogued beast, no static beast and no .blen
     FRONTIER_BEAST_SPECIES.map((species) => basename(FRONTIER_BEASTS[species].path)).sort(),
   );
   expect(sources.filter((name) => name.endsWith(".blend"))).toEqual([]);
+});
+
+it("keeps one to three attack takes on each caster", async () => {
+  const io = await createModelIO();
+  for (const { spec } of nonEmpty(riggedDeliveries.filter(({ spec }) => spec.attack.kind === "spell"))) {
+    const root = (await io.read(fileURLToPath(new URL(`../../public${spec.path}`, import.meta.url)))).getRoot();
+    const takes = root.listAnimations().filter((clip) => /^attack(_\d+)?$/.test(clip.getName()));
+    expect(takes.length, spec.species).toBeGreaterThan(0);
+    expect(takes.length, spec.species).toBeLessThanOrEqual(3);
+  }
 });
 
 for (const { species, spec, maxScale } of riggedDeliveries) {

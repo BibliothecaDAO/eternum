@@ -5,7 +5,10 @@ import { fileURLToPath } from "node:url";
 
 import { expect, it } from "vitest";
 
-import { encodeGlb, glbWithBinary, parseGlb } from "./lib/model-io.mjs";
+import { Document } from "@gltf-transform/core";
+
+import { createModelIO, encodeGlb, glbWithBinary, parseGlb } from "./lib/model-io.mjs";
+import { nonEmpty } from "../src/testing/non-empty";
 
 import { MODEL_TYPE_TO_FILE } from "../src/three/constants/army-constants";
 import { isProceduralShipPath } from "../src/three/characters/ships/ship-kit";
@@ -14,6 +17,7 @@ import {
   hasGeometryCompression,
   lateClipStarts,
   oversizedTextures,
+  stillChannelNames,
   textureImages,
 } from "./shipped-model-rules.mjs";
 
@@ -158,4 +162,42 @@ it("names a clip whose keys start past a twentieth of a second, and passes one t
   expect(
     lateClipStarts({ accessors: [{ min: [0.04] }], animations: [{ name: "idle", samplers: [{ input: 0 }] }] }),
   ).toEqual([]);
+});
+
+it("ships no meshopt model with an animation channel that only holds its bone's rest pose", async () => {
+  const io = await createModelIO();
+  const animated = shippedModels(MODELS_DIR).filter((path) => {
+    const gltf = gltfOf(path);
+    return (gltf.animations ?? []).length > 0 && (gltf.extensionsUsed ?? []).includes("EXT_meshopt_compression");
+  });
+  const still = await Promise.all(
+    nonEmpty(animated).map(async (path) =>
+      stillChannelNames(await io.read(path)).map((channel) => `${relative(MODELS_DIR, path)}: ${channel}`),
+    ),
+  );
+  expect(still.flat()).toEqual([]);
+});
+
+it("names a channel whose every key is its bone's rest pose, and passes one that moves", () => {
+  const document = new Document();
+  const buffer = document.createBuffer();
+  const times = document
+    .createAccessor()
+    .setType("SCALAR")
+    .setArray(new Float32Array([0, 1]))
+    .setBuffer(buffer);
+  const clip = document.createAnimation("idle");
+  const channelOf = (name, values) => {
+    const node = document.createNode(name).setTranslation([0, 1, 0]);
+    const output = document.createAccessor().setType("VEC3").setArray(new Float32Array(values)).setBuffer(buffer);
+    const sampler = document.createAnimationSampler().setInput(times).setOutput(output);
+    clip
+      .addSampler(sampler)
+      .addChannel(
+        document.createAnimationChannel().setTargetNode(node).setTargetPath("translation").setSampler(sampler),
+      );
+  };
+  channelOf("Spine", [0, 1, 0, 0, 1.00005, 0]);
+  channelOf("Hips", [0, 1, 0, 0, 1.2, 0]);
+  expect(stillChannelNames(document)).toEqual(["Spine.translation"]);
 });
