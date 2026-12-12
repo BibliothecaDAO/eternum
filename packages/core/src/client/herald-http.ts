@@ -8,6 +8,11 @@ import {
   type HeraldHistoryPage,
 } from "../sync/herald-http-types";
 import type { ScopeSelection } from "../sync/herald-game-sync-transport";
+import type {
+  NativeModelName,
+  nativeSyncScopes,
+  NativeStoryVariant,
+} from "../../../../contracts/l3/world-native/schema/client.gen";
 
 import type { Shard } from "./shard";
 
@@ -89,20 +94,22 @@ export const fetchHeraldGameReviewSnapshot = async (
   return fetchHeraldJson(url.toString(), `Herald review snapshot for ${shard.url} game ${gameId}`);
 };
 
-interface HeraldHistoryRead {
-  before?: string;
-  entityId?: bigint | number | string;
+type RecordedEvent = Exclude<keyof typeof nativeSyncScopes, NativeModelName>;
+
+type HeraldHistoryRead = {
   limit?: number;
-  model?: string;
-  story?: string;
-  owner?: string | readonly string[];
-  aspect?: number;
-}
+  model?: RecordedEvent;
+  story?: NativeStoryVariant;
+} & (
+  | { owner?: string | readonly string[]; entityId?: never; aspect?: never }
+  | { owner?: never; entityId?: bigint | number | string; aspect?: never }
+  | { owner?: never; entityId?: never; aspect?: number }
+);
 
 export const fetchHeraldGameHistory = async (
   shard: Shard,
   gameId: number,
-  input: HeraldHistoryRead = {},
+  input: HeraldHistoryRead & { before?: string } = {},
 ): Promise<HeraldHistoryPage> => {
   if (!Number.isSafeInteger(gameId) || gameId <= 0) {
     throw new Error(`Herald history requires a positive game id; received ${gameId}`);
@@ -121,7 +128,7 @@ export const fetchHeraldGameHistory = async (
 export async function* heraldGameHistoryPages(
   shard: Shard,
   gameId: number,
-  input: Omit<HeraldHistoryRead, "before"> = {},
+  input: HeraldHistoryRead = {},
 ): AsyncGenerator<HeraldHistoryPage> {
   let before: string | undefined;
   do {

@@ -157,7 +157,7 @@ const createHerald = (now: () => number) => {
     if (url.pathname === `/games/${GAME_ID}/snapshot`) {
       state.snapshotReads++;
       state.requestedModels.push(url.searchParams.get("models") ?? "");
-      if (url.searchParams.get("actor")) {
+      if (url.searchParams.get("actor") && !url.searchParams.get("owner")) {
         state.actorReads.push(url.searchParams.get("actor")!);
         state.reads.push("snapshot");
       }
@@ -183,7 +183,7 @@ const createHerald = (now: () => number) => {
         Math.floor(now() / 1000),
         url.searchParams.get("owner"),
       );
-      const pin = state.pins.get(url.searchParams.get("owner") ?? "");
+      const pin = state.pins.get(url.searchParams.get("actor") ?? "");
       if (pin)
         scoped.models.find(({ model }) => model === "GameRelease")!.rows = [
           { key: "0x1", value: { game_id: GAME_ID, ...pin } },
@@ -192,7 +192,8 @@ const createHerald = (now: () => number) => {
         Object.assign(state.catalogue, state.publishAfterPlayerRead);
         state.publishAfterPlayerRead = null;
       }
-      return scoped;
+      const asked = url.searchParams.get("models")!.split(",");
+      return { ...scoped, models: scoped.models.filter(({ model }) => asked.includes(model)) };
     }
     const page = { chain: state.chain, world_address: "0x5e45", complete_through_block: 10 + log.length };
     const after = url.searchParams.get("after");

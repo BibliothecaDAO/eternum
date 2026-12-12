@@ -233,9 +233,8 @@ def build_images():
             dockerfile = "Dockerfile" if name == "metrics" else "deploy/shard/Dockerfile"
             target = [] if name == "metrics" else ["--target", name]
             with archive.open("rb") as context:
-                subprocess.run([*DOCKER, "buildx", "build", "--load", "--platform", "linux/amd64",
+                subprocess.run([*DOCKER, "buildx", "build", "--load", "--provenance=false", "--platform", "linux/amd64",
                                 "--file", dockerfile, *target, "--build-arg", f"SHARD_REVISION={revision}",
-                                "--label", f"org.opencontainers.image.revision={revision}",
                                 "--iidfile", str(image_id), "-"], stdin=context, cwd=ROOT, check=True, stdout=sys.stdout, stderr=sys.stderr)
             images[name] = image_id.read_text().strip()
         facts = json.loads(subprocess.check_output([

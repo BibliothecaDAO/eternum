@@ -54,7 +54,7 @@ FROM rust:1.89-bookworm@sha256:948f9b08a66e7fe01b03a98ef1c7568292e07ec2e4fe90d88
 COPY --from=oven/bun@sha256:e0ee68d16ccb9927bf02aa7dd8fd4bf3369ee6d46da04faa72b05ce8bfd135f6 /usr/local/bin/bun /usr/local/bin/bun
 COPY --from=build /app /app
 WORKDIR /app/apps/herald-rs
-RUN taskset -c 8-11 cargo build --release --locked
+RUN SOURCE_DATE_EPOCH=0 taskset -c 8-11 cargo build --release --locked
 
 FROM oven/bun@sha256:e0ee68d16ccb9927bf02aa7dd8fd4bf3369ee6d46da04faa72b05ce8bfd135f6 AS herald
 WORKDIR /app

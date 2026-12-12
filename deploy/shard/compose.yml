@@ -97,7 +97,8 @@ services:
   herald:
     logging: *logging
     image: ${SHARD_HERALD_IMAGE:?Use the published Herald image digest}
-    entrypoint: ["/bin/sh", "-ec", "set -a; . /runtime/herald.env; . /config/proxy.env; exec /app/herald-rs"]
+    entrypoint:
+      ["/bin/sh", "-ec", 'set -a; . /runtime/herald.env; . /config/proxy.env; exec /app/herald-rs "$$@"', "herald-rs"]
     volumes: ["public-config:/config:ro", "herald-config:/runtime:ro", "${SHARD_DATA:-./data}/metrics:/metrics:ro"]
     ports: ["${BIND_ADDRESS:-127.0.0.1}:${HERALD_PORT:-8081}:3003"]
     restart: on-failure

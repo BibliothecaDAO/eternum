@@ -1,7 +1,12 @@
 import { type PlayerNames, usePlayerNames } from "@/hooks/use-player-profile";
 import { playerAspectOf, readPlayerAspects } from "@/hooks/use-player-aspect";
 import type { AspectId } from "@bibliothecadao/types";
-import { fetchHeraldGameHistory, requireShard, storyParticipants } from "@bibliothecadao/eternum/game-client";
+import {
+  fetchHeraldGameHistory,
+  type NativeStoryVariant,
+  requireShard,
+  storyParticipants,
+} from "@bibliothecadao/eternum/game-client";
 import { storyPayloadId } from "@/utils/native-id";
 import { buildStoryEventPresentation, configManager, hasStoryPresentation } from "@bibliothecadao/eternum";
 import type { GameSyncEvent, HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
@@ -37,8 +42,6 @@ interface StoryEventData {
   owner: string | null;
   /** Every player the story names (`storyParticipants`), the set Herald's history filters a player's read by. */
   participants: string[];
-  /** Every entity the story names (`storyParticipants`), the set Herald's history filters an entity's read by. */
-  entities: string[];
   /**
    * The stream generation (the connection's last handshake) a streamed story arrived in; null when read from history.
    * A reconnect or a replacement snapshot starts a new generation, so what an older stream delivered proves nothing
@@ -133,7 +136,6 @@ const storyEventFromValue = (
     position: chainPosition,
     owner: owner === null || owner === undefined ? null : String(owner),
     participants: named.owners,
-    entities: named.entities,
     streamGeneration: null,
     entity_id: storyEntityId(value.entity_id ?? value.explorer_id ?? value.attacker_id),
     tx_hash: transactionHash,
@@ -231,28 +233,21 @@ const processStoryEvent = (
   return { ...event, id: event.event_id, timestampMs, presentation };
 };
 
-/**
- * One read of the game's stories, as Herald's history filters it: the newest `limit`, optionally of one story, naming
- * one player, or about one entity.
- */
-export interface StoryRead {
+export type ReadableStory = NativeStoryVariant | "BattleEvent";
+
+export type StoryRead = {
   limit: number;
-  story?: string;
-  owner?: string;
-  entityId?: number;
-  aspect?: AspectId;
+  story?: ReadableStory;
   /**
    * The read must hold every story through the block the store's facts were last read at (the connection store's
    * snapshotBlock). An answer behind that block is read again once a newer snapshot or confirmed head than the one it
    * was asked under arrives, so recovery belongs to the snapshot applied now, whatever order the two arrive in.
    */
   coverSnapshot?: boolean;
-}
+} & StorySubject;
 
-/**
- * Whether a story belongs to a read, by the same rule Herald's history applies: a player read keeps every story naming
- * them, an entity read every story naming it.
- */
+type StorySubject = { owner?: string; aspect?: never } | { owner?: never; aspect?: AspectId };
+
 const matchesRead = (
   event: StoryEventData,
   scopeKey: string,
@@ -263,7 +258,6 @@ const matchesRead = (
   event.scopeKey === scopeKey &&
   (!read.story || event.story === read.story) &&
   (!read.owner || namesPlayer(event, BigInt(read.owner))) &&
-  (read.entityId === undefined || event.entities.includes(String(read.entityId))) &&
   (read.aspect === undefined ||
     [event.owner, ...event.participants].some(
       (address) =>
@@ -343,20 +337,23 @@ class StoryReadFailed extends Error {
 const owesAttempt = (query: UseQueryResult<StoryReadPage>, handshake: number): boolean =>
   !query.isFetching && query.error instanceof StoryReadFailed && query.error.askedAtHandshake < handshake;
 
+const historyFilterOf = (story: ReadableStory | undefined) => {
+  if (story === undefined) return {};
+  return story === "BattleEvent" ? { model: story } : { model: "StoryEvent" as const, story };
+};
+
 /** A read's page of Herald's history, as stories. */
 const fetchStoryRead = async (
   shard: ReturnType<typeof requireShard>,
   scope: StoryEventScope,
-  { limit, story, owner, entityId, aspect }: StoryRead,
+  read: StoryRead,
 ): Promise<StoryReadPage> => {
   const askedUnder = currentRecoverySignals();
   const askedAtHandshake = useConnectionStore.getState().handshakes;
   const page = await fetchHeraldGameHistory(shard, scope.gameId, {
-    limit,
-    ...(story ? (EVENT_MODELS.has(story) ? { model: story } : { model: "StoryEvent", story }) : {}),
-    owner,
-    entityId,
-    aspect,
+    limit: read.limit,
+    ...historyFilterOf(read.story),
+    ...(read.aspect === undefined ? { owner: read.owner } : { aspect: read.aspect }),
   }).catch((cause: unknown) => {
     throw new StoryReadFailed(askedAtHandshake, cause);
   });
@@ -438,14 +435,13 @@ export const useStoryReads = (reads: StoryRead[]) => {
   const stableReads = useMemo((): StoryRead[] => JSON.parse(readsByValue), [readsByValue]);
   const queryKeys = useMemo(
     () =>
-      stableReads.map(({ limit, story, owner, entityId, aspect }) => [
+      stableReads.map(({ limit, story, owner, aspect }) => [
         "heraldStoryEvents",
         shard.url,
         scopeKey,
         limit,
         story,
         owner,
-        entityId,
         aspect,
       ]),
     [stableReads, shard.url, scopeKey],
@@ -544,7 +540,7 @@ export const useStoryReads = (reads: StoryRead[]) => {
  * One story read: its stories, its query's status, the block its history was complete through, and the time it holds
  * every story since (holdsSince).
  */
-export const useStoryEvents = (limit: number = 100, story?: string, owner?: string, coverSnapshot = false) => {
+export const useStoryEvents = (limit: number = 100, story?: ReadableStory, owner?: string, coverSnapshot = false) => {
   const {
     data,
     queries: [query],

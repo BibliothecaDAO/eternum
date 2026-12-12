@@ -218,7 +218,13 @@ Reports whether Herald is up, its latest `confirmed_block`, and how many world m
 ### 4. Current state snapshot (`GET /games/:id/snapshot?models=...`)
 
 Returns current confirmed rows for the models you name in `models` (comma-separated). Always pass `?models=...` so you
-only download the tables you need. You can also pass `&actor=0x...` or `&owner=0x...` to narrow rows to one player.
+only download the tables you need. Add `&actor=0x...` for the rows one player sees, or `&owner=0x...` for the rows one
+player holds. An `owner` read is refused when it names a model no player holds, and the answer says which.
+
+To read one model, or only some of its rows, use `GET /games/:id/query?model=...`. It answers in pages of
+{PUBLIC_DATA.limits.queryDefault} rows, {PUBLIC_DATA.limits.queryMax} at most: pass `next` as `after=` until it is
+`null`. Filter by the model's key fields in order, or by one indexed field. A field it cannot filter by is refused, and
+the answer lists the fields you can use.
 
 Useful Season 1 model names are {PUBLIC_DATA.snapshotModelsList}. Numeric values inside snapshot rows are hex strings
 (`"0x..."`), which `BigInt(value)` parses cleanly.
@@ -228,6 +234,14 @@ Useful Season 1 model names are {PUBLIC_DATA.snapshotModelsList}. Numeric values
 <CopyCode>{PUBLIC_DATA.snippets.snapshotCurl}</CopyCode>
 
 <CopyCode>{PUBLIC_DATA.snippets.snapshotJs}</CopyCode>
+
+</Fold>
+
+<Fold label="Example request, one model a page at a time">
+
+<CopyCode>{PUBLIC_DATA.snippets.queryCurl}</CopyCode>
+
+<CopyCode>{PUBLIC_DATA.snippets.queryJs}</CopyCode>
 
 </Fold>
 
@@ -423,11 +437,7 @@ live stream held them, a spectator's without them; `404` while live).
 
 ## Rate etiquette
 
-- {PUBLIC_DATA.rateEtiquette[0]}
-- {PUBLIC_DATA.rateEtiquette[1]}
-- {PUBLIC_DATA.rateEtiquette[2]}
-- {PUBLIC_DATA.rateEtiquette[3]}
-- {PUBLIC_DATA.rateEtiquette[4]}
+<PipeTable headers={["Rule"]}>{PUBLIC_DATA.rateEtiquette}</PipeTable>
 
 ## Three runnable recipes
 

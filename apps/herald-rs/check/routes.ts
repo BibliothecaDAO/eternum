@@ -11,6 +11,7 @@ export interface Facts {
   clientModels: string[];
   players: Map<string, string[]>;
   buyers: Map<string, string[]>;
+  owners: Map<string, string[]>;
   sites: Map<string, string[]>;
   aspects: number[];
   rules: Map<string, Record<string, Record<string, unknown>>>;
@@ -41,6 +42,20 @@ function byGame(rows: Rows, field: string): Map<string, string[]> {
   return new Map([...found].map(([game, values]) => [game, [...values].sort()]));
 }
 
+function mostHomesFirst(structures: Rows): Map<string, string[]> {
+  const homes = new Map<string, Map<string, number>>();
+  for (const { key, value } of structures) {
+    const game = BigInt(String(key.game_id)).toString();
+    const owners = homes.get(game) ?? new Map<string, number>();
+    const owner = hexFelt(value.owner);
+    if (owner !== "0x0") owners.set(owner, (owners.get(owner) ?? 0) + 1);
+    homes.set(game, owners);
+  }
+  const byHomes = ([left, held]: [string, number], [right, others]: [string, number]) =>
+    others - held || (left < right ? -1 : 1);
+  return new Map([...homes].map(([game, owners]) => [game, [...owners].sort(byHomes).map(([owner]) => owner)]));
+}
+
 const clientModelsAmong = (present: Set<string>) =>
   Object.entries(tables.syncScopes as Record<string, unknown>)
     .filter(([model, rule]) => rule !== "internal" && present.has(model))
@@ -63,6 +78,7 @@ export function readFacts(checkpoint: Checkpoint): Facts {
     games: [...new Set(rows("GameRegistry").map(({ key }) => BigInt(String(key.game_id)).toString()))],
     clientModels: clientModelsAmong(new Set(checkpoint.models.map(({ model }) => model))),
     players: byGame(rows(FACT_MODELS.players[0]), FACT_MODELS.players[1]),
+    owners: mostHomesFirst(rows("Structure")),
     buyers: byGame(rows(FACT_MODELS.buyers[0]), FACT_MODELS.buyers[1]),
     sites: byGame(rows(FACT_MODELS.sites[0]), FACT_MODELS.sites[1]),
     aspects: ASPECTS,
@@ -102,7 +118,8 @@ export function routePaths(facts: Facts, full: boolean): string[] {
     for (const player of full ? players : players.slice(0, ACTOR_SAMPLE))
       paths.push(`${base}/snapshot?actor=${player}`);
     paths.push(
-      `${base}/snapshot?models=RaceResult,AspectHyperstructure,HomeAspect,RaceMember,Structure&aspect_members`,
+      `${base}/snapshot?models=HomeAspect,RaceMember,Structure&aspect_members`,
+      `${base}/snapshot?models=RaceResult,Structure&aspect_members`,
     );
     for (const player of players.slice(0, 5)) {
       paths.push(`${base}/snapshot?actor=${player}&models=Structure,ExplorerTroops`);
