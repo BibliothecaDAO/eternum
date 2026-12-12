@@ -8,7 +8,6 @@ Wants=network-online.target
 ExecStart=/usr/bin/cloudflared tunnel --no-autoupdate run --token-file /etc/cloudflared/tunnel-token
 Restart=on-failure
 RestartSec=5
-MemoryMax=256M
 
 [Install]
 WantedBy=multi-user.target
