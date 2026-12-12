@@ -1197,8 +1197,16 @@ const layerswapAnswering = (answers: {
     const network = NETWORK_AT_NODE.get(String(input));
     if (network) {
       if (answers.downNetworks?.includes(network.name)) return new Response("down", { status: 502 });
-      const request = JSON.parse(String(init!.body)) as { method: string; params: unknown[] };
-      return Response.json({ jsonrpc: "2.0", id: 1, result: rpcAnswer(network, request, answers.balances ?? {}) });
+      const requests = JSON.parse(String(init!.body)) as { id: number; method: string; params: unknown[] }[];
+      return Response.json(
+        requests
+          .map((request) => ({
+            jsonrpc: "2.0",
+            id: request.id,
+            result: rpcAnswer(network, request, answers.balances ?? {}),
+          }))
+          .reverse(),
+      );
     }
     const url = new URL(String(input));
     calls.push({ url, init: init! });
@@ -1523,6 +1531,27 @@ it("reads an EVM wallet from our own nodes alone, and logs which network failed 
     ["[shop] a wallet balance could not be read", "BASE_MAINNET", "ETH", "rpc_http_502"],
   ]);
   warned.mockRestore();
+});
+
+it("asks each network for the wallet once, whatever the tokens read there, and does not wait for the shard to admit the player", async () => {
+  const layerswap = layerswapAnswering({
+    swap: recordedSwaps.baseUsdcGasless,
+    balances: { "BASE_MAINNET:USDC": 12_400_000n },
+  });
+  const asked: string[] = [];
+  const { world, sources } = await harness({
+    layerswap: (input, init) => {
+      asked.push(new URL(String(input)).hostname);
+      return layerswap.fetchImpl(input, init);
+    },
+  });
+  let admit = (_plays: boolean) => {};
+  world.access = () => new Promise<boolean>((resolve) => (admit = resolve));
+  const answered = sources(EVM_QUOTE);
+  await vi.waitFor(() => expect(asked).toHaveLength(7));
+  expect(new Set(asked).size).toBe(7);
+  admit(false);
+  expect(await answered).toEqual([404, { error: "no_shop_outside_a_frontier_game" }]);
 });
 
 const DEPOSIT_SIGNATURE = `0x${"5c".repeat(65)}`;

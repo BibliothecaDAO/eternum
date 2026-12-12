@@ -3,12 +3,10 @@ import { resolve } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
 
 const purchase = vi.hoisted(() => vi.fn());
-const cost = vi.hoisted(() => vi.fn());
 const fee = vi.hoisted(() => vi.fn());
 vi.mock("@realms-world/chain", async (original) => ({
   ...(await original<typeof import("@realms-world/chain")>()),
   ekuboLordsPurchase: purchase,
-  ekuboLordsCost: cost,
 }));
 vi.mock("@/ui/modules/identity/wallet-send", () => ({ defaultWalletFeeOf: fee }));
 
@@ -24,10 +22,11 @@ import { iconUrl } from "@/ui/design-system/icon-meaning";
 
 import {
   PAY_TOKEN_ICONS,
-  paymentIn,
+  lordsPaymentOf,
   payTokensFor,
   quoteSplitOf,
-  readPayTokenCost,
+  readQuotePurchase,
+  swapPayment,
   type FragmentQuote,
 } from "./pay-tokens";
 
@@ -69,13 +68,16 @@ it("draws every token the shop takes with an icon the app ships", () => {
 });
 
 it("offers every token on production's LORDS, and only the quote's own token elsewhere", () => {
-  expect(payTokensFor(quote()).map(({ symbol }) => symbol)).toEqual(["LORDS", "ETH", "STRK", "SURVIVOR", "USDC"]);
-  expect(payTokensFor(quote("0x10e5"))).toEqual([{ ...MAINNET_TOKENS.lords, key: "lords", address: "0x10e5" }]);
+  expect(payTokensFor(quote().token).map(({ symbol }) => symbol)).toEqual(["LORDS", "ETH", "STRK", "SURVIVOR", "USDC"]);
+  expect(payTokensFor(quote("0x10e5").token)).toEqual([{ ...MAINNET_TOKENS.lords, key: "lords", address: "0x10e5" }]);
 });
 
-it("pays in LORDS as the treasury transfer, the burner transfer and burn_lords in one transaction, asking Ekubo nothing", async () => {
-  const [lords] = payTokensFor(quote());
-  await expect(paymentIn(lords!, quote(), true)).resolves.toMatchObject({
+const swapFor = async (token: ReturnType<typeof payTokensFor>[number], asked: FragmentQuote, passkey: boolean) =>
+  swapPayment(token, asked, await readQuotePurchase(token, asked), passkey);
+
+it("pays in LORDS as the treasury transfer, the burner transfer and burn_lords in one transaction, asking Ekubo nothing", () => {
+  const [lords] = payTokensFor(quote().token);
+  expect(lordsPaymentOf(lords!, quote())).toMatchObject({
     cost: 2_750n * WEI,
     calls: [payTreasury, payVeLords, burnLords],
     lordsBought: 0n,
@@ -85,8 +87,8 @@ it("pays in LORDS as the treasury transfer, the burner transfer and burn_lords i
 
 it("pays in another token with Ekubo's swap for exactly the quoted LORDS, then the wallet's split transfers", async () => {
   purchase.mockResolvedValue({ sellAmount: 4n * 10n ** 15n, maxSellAmount: 5n * 10n ** 15n, calls: swap });
-  const eth = payTokensFor(quote())[1]!;
-  await expect(paymentIn(eth, quote(), false)).resolves.toMatchObject({
+  const eth = payTokensFor(quote().token)[1]!;
+  await expect(swapFor(eth, quote(), false)).resolves.toMatchObject({
     cost: 4n * 10n ** 15n,
     most: 5n * 10n ** 15n,
     calls: [...swap, payTreasury, payVeLords, burnLords],
@@ -104,8 +106,8 @@ it("pays in another token with Ekubo's swap for exactly the quoted LORDS, then t
 it("buys a passkey wallet's network fee in the same swap, with room for a fee priced again before signing", async () => {
   purchase.mockResolvedValue({ sellAmount: 4n * 10n ** 15n, maxSellAmount: 5n * 10n ** 15n, calls: swap });
   fee.mockResolvedValue({ estimated: 2n * WEI, max: 3n * WEI });
-  const eth = payTokensFor(quote())[1]!;
-  const payment = await paymentIn(eth, quote(), true);
+  const eth = payTokensFor(quote().token)[1]!;
+  const payment = await swapFor(eth, quote(), true);
   expect(purchase.mock.calls.map(([asked]) => asked.lordsWei)).toEqual([2_750n * WEI, 2_756n * WEI]);
   expect(payment.lordsBought).toBe(2_756n * WEI);
   expect(payment.calls.slice(-3)).toEqual([payTreasury, payVeLords, burnLords]);
@@ -119,7 +121,7 @@ it("pays a quote issued before the burner, naming the reward pool, as its two tr
     veLords: REWARD_POOL,
     veLordsWei: String(100n * WEI),
   };
-  const [lords] = payTokensFor(splitQuote);
+  const [lords] = payTokensFor(splitQuote.token);
   const expectedCalls = [
     {
       contractAddress: MAINNET_TOKENS.lords.address,
@@ -132,7 +134,7 @@ it("pays a quote issued before the burner, naming the reward pool, as its two tr
       calldata: [REWARD_POOL, String(100n * WEI), "0"],
     },
   ];
-  await expect(paymentIn(lords!, splitQuote, true)).resolves.toMatchObject({
+  expect(lordsPaymentOf(lords!, splitQuote)).toMatchObject({
     cost: 2_000n * WEI,
     calls: expectedCalls,
     lordsBought: 0n,
@@ -140,22 +142,22 @@ it("pays a quote issued before the burner, naming the reward pool, as its two tr
 
   purchase.mockResolvedValue({ sellAmount: 4n * 10n ** 15n, maxSellAmount: 5n * 10n ** 15n, calls: swap });
   fee.mockResolvedValue({ estimated: 1n * WEI, max: 2n * WEI });
-  const eth = payTokensFor(splitQuote)[1]!;
-  const swapped = await paymentIn(eth, splitQuote, true);
+  const eth = payTokensFor(splitQuote.token)[1]!;
+  const swapped = await swapFor(eth, splitQuote, true);
   expect(fee).toHaveBeenCalledWith([...swap, ...expectedCalls]);
   expect(swapped.calls).toEqual([...swap, ...expectedCalls]);
   expect(swapped.lordsBought).toBe(2_004n * WEI);
 });
 
-it("pays a quote with no burner share, as an environment without a burner prices it, as the treasury transfer alone", async () => {
+it("pays a quote with no burner share, as an environment without a burner prices it, as the treasury transfer alone", () => {
   const wholeQuote: FragmentQuote = {
     ...quote(),
     treasuryWei: String(2_750n * WEI),
     veLords: "0x7a",
     veLordsWei: "0",
   };
-  const [lords] = payTokensFor(wholeQuote);
-  await expect(paymentIn(lords!, wholeQuote, true)).resolves.toMatchObject({
+  const [lords] = payTokensFor(wholeQuote.token);
+  expect(lordsPaymentOf(lords!, wholeQuote)).toMatchObject({
     calls: [{ ...payTreasury, calldata: ["0x7a", String(2_750n * WEI), "0"] }],
   });
 });
@@ -171,16 +173,8 @@ it("refuses a quote split whose treasuryWei and veLordsWei do not sum to lordsWe
   expect(() => quoteSplitOf(broken)).toThrow();
 });
 
-it("costs a swapped token Ekubo's input for exactly the quoted LORDS, with the 0.5% slippage room, before any swap is built", async () => {
-  cost.mockResolvedValue(20_000n);
-  const usdc = payTokensFor(quote()).find(({ key }) => key === "usdc")!;
-  expect(await readPayTokenCost(usdc, quote())).toBe(20_100n);
-  expect(cost.mock.calls).toEqual([[MAINNET_TOKENS.usdc.address, 2_750n * WEI]]);
-  expect(purchase).not.toHaveBeenCalled();
-});
-
 it("passes on a token Ekubo cannot price", async () => {
-  cost.mockRejectedValue(new Error("Ekubo quoter: 503"));
-  const eth = payTokensFor(quote()).find(({ key }) => key === "eth")!;
-  await expect(readPayTokenCost(eth, quote())).rejects.toThrow("503");
+  purchase.mockRejectedValue(new Error("Ekubo quoter: 503"));
+  const eth = payTokensFor(quote().token).find(({ key }) => key === "eth")!;
+  await expect(readQuotePurchase(eth, quote())).rejects.toThrow("503");
 });

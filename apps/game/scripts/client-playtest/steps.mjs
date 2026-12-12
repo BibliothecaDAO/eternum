@@ -176,7 +176,7 @@ import {
   reloadsInARow,
   resumeSteps,
 } from "./steps/watching.mjs";
-import { walletBalancesStep } from "./wallet-balances.mjs";
+import { ownWalletBalancesStep, walletBalancesStep } from "./wallet-balances.mjs";
 
 export const STEP_SETS = {
   "army-stock": {
@@ -214,7 +214,7 @@ export const STEP_SETS = {
   "s1-wallet-balances": {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,
-    steps: seatThen(walletBalancesStep),
+    steps: [...seatThen(walletBalancesStep), ownWalletBalancesStep],
   },
   "phone-wallets": { game: { home: true }, steps: [phoneWalletsStep] },
   "s1-cosmetics-load": { game: { home: true }, steps: [cosmeticsLoadStep] },

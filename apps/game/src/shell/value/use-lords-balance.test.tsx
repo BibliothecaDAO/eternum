@@ -3,23 +3,19 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
-const ledger = vi.hoisted(() => ({ fail: false, missing: false, hang: false, held: 9n * 10n ** 17n }));
+const rpc = vi.hoisted(() => ({ fail: false, hang: false, held: 9n * 10n ** 17n }));
 
-vi.mock("./ledger", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./ledger")>()),
-  environmentLedger: () =>
-    ledger.missing
-      ? null
-      : {
-          lordsToken: async () => {
-            if (ledger.fail) throw new Error("RPC 429");
-            if (ledger.hang) return new Promise<string>(() => undefined);
-            return "0x124";
-          },
-          balanceOf: async () => ledger.held,
-        },
+vi.mock("@/runtime/l2-rpc", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/runtime/l2-rpc")>()),
+  l2Provider: () => ({
+    callContract: async () => {
+      if (rpc.fail) throw new Error("RPC 429");
+      return rpc.hang ? new Promise<string[]>(() => undefined) : [String(rpc.held), "0"];
+    },
+  }),
 }));
 
+const { L2_LORDS } = await import("@/runtime/l2-rpc");
 const { useLordsBalance } = await import("./use-lords-balance");
 
 const seen: string[] = [];
@@ -46,39 +42,33 @@ const read = async (owner: string | null) => {
 };
 
 afterEach(() => {
-  ledger.fail = false;
-  ledger.missing = false;
-  ledger.hang = false;
+  rpc.fail = false;
+  rpc.hang = false;
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
 it("returns null when there is no owner instead of spinning forever, and reads the amount once an owner answers", async () => {
   expect(await read(null)).toBe("null");
-  expect(await read("0x7")).toBe(String(ledger.held));
+  expect(await read("0x7")).toBe(String(rpc.held));
 });
 
-it("says the read failed, and logs it, when the ledger does not answer", async () => {
-  ledger.fail = true;
+it("says the read failed, and logs it, when the node does not answer", async () => {
+  rpc.fail = true;
   const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
   expect(await read("0x7")).toBe("failed");
-  expect(logged).toHaveBeenCalledWith("lords_balance_read_failed", expect.any(Error));
+  expect(logged).toHaveBeenCalledWith("token_balance_read_failed", L2_LORDS, expect.any(Error));
 });
 
-it("says the LORDS cannot be read in an environment with no ledger", async () => {
-  ledger.missing = true;
-  expect(await read("0x7")).toBe("failed");
-});
-
-it("fails a ledger read that never answers, instead of reading forever", async () => {
+it("fails a read that never answers, instead of reading forever", async () => {
   vi.useFakeTimers();
-  ledger.hang = true;
+  rpc.hang = true;
   const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
   seen.length = 0;
   const root = createRoot(document.createElement("div"));
   await act(async () =>
     root.render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: 1 } } })}>
         <Reading owner="0x7" />
       </QueryClientProvider>,
     ),
@@ -88,6 +78,6 @@ it("fails a ledger read that never answers, instead of reading forever", async (
     await vi.advanceTimersByTimeAsync(40_000);
   });
   expect(seen.at(-1)).toBe("failed");
-  expect(logged).toHaveBeenCalledWith("lords_balance_read_failed", expect.any(Error));
+  expect(logged).toHaveBeenCalledWith("token_balance_read_failed", L2_LORDS, expect.any(Error));
   act(() => root.unmount());
 });

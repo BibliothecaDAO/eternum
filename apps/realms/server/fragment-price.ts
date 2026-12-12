@@ -2,11 +2,12 @@ import { splitLordsPayment } from "@realms-world/chain";
 
 import type { IdentityAuth } from "./auth";
 import { json } from "./http";
+import { signedInRealmsId } from "./session";
 import { quoteLordsWei, type LordsQuoteReader } from "./lords-price";
 import type { LordsPayee } from "./fragment-payments";
-import { authorizeShop, namedGame, type NamedGame, type ReadShopEntitlements, type ShopAccess } from "./shop-game";
+import { namedGame, type NamedGame, type ReadShopEntitlements, type ShopAccess } from "./shop-game";
 import { QUOTE_SECONDS } from "./shop-quote";
-import { purchaseRefusal } from "./shop-admission";
+import { admissionRefusal } from "./shop-admission";
 import { parseDirectTargetQuery, type ResolvedDirectPurchase } from "./shop-targets";
 
 interface LordsQuote {
@@ -37,20 +38,23 @@ export async function handleFragmentPrice(
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
   const url = new URL(request.url);
   const game = namedGame(url.searchParams.get("chain"), url.searchParams.get("game"));
-  const seat = await authorizeShop(request, auth, world.access, game);
-  if (seat instanceof Response) return seat;
+  const owner = await signedInRealmsId(request, auth);
+  if (typeof owner !== "string") return owner;
+  if (!game) return json({ error: "invalid_game" }, 400);
   const parsed = parseDirectTargetQuery(url.searchParams);
   if ("error" in parsed) return json({ error: parsed.error }, 400);
-  const refusal = await purchaseRefusal(world, seat.owner, game!, parsed);
+  const [refusal, current] = await Promise.all([
+    admissionRefusal(world, owner, game, parsed),
+    quoteLordsWei(parsed.cents, world.readLordsQuote),
+  ]);
   if (refusal) return refusal;
-  const current = await quoteLordsWei(parsed.cents, world.readLordsQuote);
   const base = {
     fragments: parsed.responseFragments,
     cents: parsed.cents,
     ...(parsed.targetKind !== "fragments" ? { target: parsed.target } : {}),
   };
   if (current === null) return json({ ...base, quote: null });
-  return json({ ...base, quote: await recordQuote(world, seat.owner, game!, parsed, current) });
+  return json({ ...base, quote: await recordQuote(world, owner, game, parsed, current) });
 }
 
 async function recordQuote(

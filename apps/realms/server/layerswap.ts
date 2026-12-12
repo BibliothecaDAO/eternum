@@ -1,5 +1,5 @@
 import {
-  jsonRpcCall,
+  jsonRpcBatch,
   LAYERSWAP_DESTINATION,
   LAYERSWAP_SOURCES,
   type LayerswapRoute,
@@ -115,28 +115,57 @@ export async function readLayerswapSources(
   fetchImpl: typeof fetch = fetch,
 ): Promise<SourceRead[]> {
   const networks = await layerswapCall<readonly Network[]>(rail, "/networks", fetchImpl, { method: "GET" });
-  return Promise.all(sources.map((source) => payableSourceOf(rail, networks, source, wallet, fetchImpl)));
+  const listed = sources.map((source) => listedTokenOf(networks, source));
+  const held = walletByNetwork(
+    rail,
+    listed.filter((token) => token !== null),
+    wallet.address,
+    fetchImpl,
+  );
+  return Promise.all(listed.map((token) => token && payableSourceOf(token, wallet.cents, held.get(token.network)!)));
 }
 
-async function payableSourceOf(
-  rail: LayerswapRail,
-  networks: readonly Network[],
-  source: LayerswapRoute,
-  wallet: PayingWallet,
-  fetchImpl: typeof fetch,
-): Promise<SourceRead> {
+interface ListedToken {
+  source: LayerswapRoute;
+  network: Network;
+  token: NetworkToken;
+}
+
+const listedTokenOf = (networks: readonly Network[], source: LayerswapRoute): ListedToken | null => {
   const network = networks.find((listed) => listed.name === source.network);
   const token = network?.tokens.find((listed) => listed.symbol === source.token);
-  if (!network || !token) return null;
-  const amount = sourceAmountOf(token, wallet.cents);
-  const coin = {
-    family: source.family,
-    nodeUrl: source.family === "evm" ? rail.evmNodeUrlOf(source.network) : network.node_url,
-    contract: token.contract,
-    gasless: token.supports_gasless_deposit,
-  };
+  return network && token ? { source, network, token } : null;
+};
+
+const walletByNetwork = (
+  rail: LayerswapRail,
+  listed: readonly ListedToken[],
+  address: string,
+  fetchImpl: typeof fetch,
+): Map<Network, Promise<WalletAtNode>> => {
+  const wallets = new Map<Network, Promise<WalletAtNode>>();
+  for (const { source, network } of listed) {
+    if (wallets.has(network)) continue;
+    const contracts = listed.flatMap((on) => (on.network === network && on.token.contract ? [on.token.contract] : []));
+    wallets.set(
+      network,
+      source.family === "evm"
+        ? readEvmWallet(rail.evmNodeUrlOf(source.network), address, contracts, fetchImpl)
+        : readSolanaWallet(network.node_url, address, contracts, fetchImpl),
+    );
+  }
+  return wallets;
+};
+
+async function payableSourceOf(
+  { source, token }: ListedToken,
+  cents: number,
+  reading: Promise<WalletAtNode>,
+): Promise<SourceRead> {
+  const amount = sourceAmountOf(token, cents);
+  const coin = { contract: token.contract, gasless: token.supports_gasless_deposit };
   try {
-    const held = await heldIfCovers(coin, wallet.address, baseUnitsOf(amount, token.decimals), fetchImpl);
+    const held = heldIfCovers(await reading, coin, baseUnitsOf(amount, token.decimals));
     return held === null ? null : { source, amount, gasless: coin.gasless, held, decimals: token.decimals };
   } catch (error) {
     console.warn("[shop] a wallet balance could not be read", source.network, source.token, messageOf(error));
@@ -144,39 +173,76 @@ async function payableSourceOf(
   }
 }
 
-interface WalletCoin {
-  family: LayerswapWalletFamily;
-  nodeUrl: string;
-  contract: string | null;
-  gasless: boolean;
+interface WalletAtNode {
+  readonly heldOf: (contract: string | null) => bigint;
+  readonly depositFee: () => bigint;
 }
 
 const DEPOSIT_GAS = 100_000n;
 const SOLANA_FEE_RESERVE_LAMPORTS = 1_000_000n;
 
-export async function heldIfCovers(
-  coin: WalletCoin,
-  address: string,
+export function heldIfCovers(
+  wallet: WalletAtNode,
+  coin: { contract: string | null; gasless: boolean },
   spent: bigint,
-  fetchImpl: typeof fetch,
-): Promise<bigint | null> {
-  const held = await balanceOf(coin.family, coin.nodeUrl, coin.contract, address, fetchImpl);
+): bigint | null {
+  const held = wallet.heldOf(coin.contract);
   if (held < spent) return null;
   if (coin.gasless) return held;
-  const nativeLeft =
-    coin.contract === null ? held - spent : await balanceOf(coin.family, coin.nodeUrl, null, address, fetchImpl);
-  return nativeLeft >= (await depositFeeOf(coin.family, coin.nodeUrl, fetchImpl)) ? held : null;
+  const nativeLeft = coin.contract === null ? held - spent : wallet.heldOf(null);
+  return nativeLeft >= wallet.depositFee() ? held : null;
 }
 
-const depositFeeOf = async (
-  family: LayerswapWalletFamily,
+export async function readEvmWallet(
   nodeUrl: string,
+  address: string,
+  contracts: readonly string[],
   fetchImpl: typeof fetch,
-): Promise<bigint> => {
-  if (family === "solana") return SOLANA_FEE_RESERVE_LAMPORTS;
-  const gasPrice = await quantityOf(jsonRpcCall(nodeUrl, "eth_gasPrice", [], fetchImpl));
-  return 2n * gasPrice * DEPOSIT_GAS;
-};
+): Promise<WalletAtNode> {
+  const data = `${ERC20_BALANCE_OF}${address.slice(2).toLowerCase().padStart(64, "0")}`;
+  const [gasPrice, native, ...tokens] = await jsonRpcBatch(
+    nodeUrl,
+    [
+      { method: "eth_gasPrice", params: [] },
+      { method: "eth_getBalance", params: [address, "latest"] },
+      ...contracts.map((to) => ({ method: "eth_call", params: [{ to, data }, "latest"] })),
+    ],
+    fetchImpl,
+  );
+  return {
+    heldOf: (contract) => quantityOf((contract === null ? native : tokens[contracts.indexOf(contract)])!()),
+    depositFee: () => 2n * quantityOf(gasPrice!()) * DEPOSIT_GAS,
+  };
+}
+
+async function readSolanaWallet(
+  nodeUrl: string,
+  owner: string,
+  mints: readonly string[],
+  fetchImpl: typeof fetch,
+): Promise<WalletAtNode> {
+  const [native, ...tokens] = await jsonRpcBatch(
+    nodeUrl,
+    [
+      { method: "getBalance", params: [owner] },
+      ...mints.map((mint) => ({
+        method: "getTokenAccountsByOwner",
+        params: [owner, { mint }, { encoding: "jsonParsed" }],
+      })),
+    ],
+    fetchImpl,
+  );
+  return {
+    heldOf: (mint) =>
+      mint === null
+        ? BigInt((native!() as { value: number }).value)
+        : sumOfAccounts(tokens[mints.indexOf(mint)]!() as { value: readonly SolanaTokenAccount[] }),
+    depositFee: () => SOLANA_FEE_RESERVE_LAMPORTS,
+  };
+}
+
+const sumOfAccounts = ({ value }: { value: readonly SolanaTokenAccount[] }) =>
+  value.reduce((sum, { account }) => sum + BigInt(account.data.parsed.info.tokenAmount.amount), 0n);
 
 const sourceAmountOf = (token: NetworkToken, cents: number): number => {
   const dollars = cents / 100;
@@ -192,46 +258,13 @@ const baseUnitsOf = (amount: number, decimals: number): bigint => {
 
 const ERC20_BALANCE_OF = "0x70a08231";
 
-const balanceOf = (
-  family: LayerswapWalletFamily,
-  nodeUrl: string,
-  contract: string | null,
-  address: string,
-  fetchImpl: typeof fetch,
-): Promise<bigint> => {
-  if (family === "solana") return solanaBalanceOf(nodeUrl, contract, address, fetchImpl);
-  if (contract === null) return quantityOf(jsonRpcCall(nodeUrl, "eth_getBalance", [address, "latest"], fetchImpl));
-  const data = `${ERC20_BALANCE_OF}${address.slice(2).toLowerCase().padStart(64, "0")}`;
-  return quantityOf(jsonRpcCall(nodeUrl, "eth_call", [{ to: contract, data }, "latest"], fetchImpl));
-};
-
-const quantityOf = async (answer: Promise<unknown>): Promise<bigint> => {
-  const value = await answer;
+const quantityOf = (value: unknown): bigint => {
   if (typeof value !== "string" || !/^0x[0-9a-fA-F]*$/.test(value)) throw new Error("rpc_returned_no_quantity");
   return value === "0x" ? 0n : BigInt(value);
 };
 
 interface SolanaTokenAccount {
   account: { data: { parsed: { info: { tokenAmount: { amount: string } } } } };
-}
-
-async function solanaBalanceOf(
-  nodeUrl: string,
-  mint: string | null,
-  owner: string,
-  fetchImpl: typeof fetch,
-): Promise<bigint> {
-  if (mint === null) {
-    const { value } = (await jsonRpcCall(nodeUrl, "getBalance", [owner], fetchImpl)) as { value: number };
-    return BigInt(value);
-  }
-  const { value } = (await jsonRpcCall(
-    nodeUrl,
-    "getTokenAccountsByOwner",
-    [owner, { mint }, { encoding: "jsonParsed" }],
-    fetchImpl,
-  )) as { value: readonly SolanaTokenAccount[] };
-  return value.reduce((sum, { account }) => sum + BigInt(account.data.parsed.info.tokenAmount.amount), 0n);
 }
 
 export async function authorizeLayerswapDeposit(

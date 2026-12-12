@@ -11,12 +11,15 @@ const LORDS = MAINNET_TOKENS.lords.address;
 const balances = vi.hoisted(() => new Map<string, bigint>());
 const balanceOf = vi.hoisted(() => async (token: string) => balances.get(BigInt(token).toString(16)) ?? 0n);
 vi.mock("@/shell/value/wallet-actions", () => ({ WalletPicker: () => null, WalletSign: () => null }));
-vi.mock("../value/ledger", async (actual) => ({
-  ...(await actual<typeof import("../value/ledger")>()),
-  environmentLedger: () => ({ lordsToken: async () => LORDS, balanceOf: (token: string) => balanceOf(token) }),
-}));
-vi.mock("@/ui/modules/identity/wallet-send", () => ({
-  tokenBalanceOf: (_provider: unknown, token: string) => balanceOf(token),
+vi.mock("@/runtime/l2-rpc", async (actual) => ({
+  ...(await actual<typeof import("@/runtime/l2-rpc")>()),
+  L2_LORDS: MAINNET_TOKENS.lords.address,
+  l2Provider: () => ({
+    callContract: async ({ contractAddress }: { contractAddress: string }) => [
+      String(await balanceOf(contractAddress)),
+      "0",
+    ],
+  }),
 }));
 vi.mock("./realms-wallet-recovery", () => ({ RealmsWalletRecovery: () => null }));
 
@@ -61,7 +64,7 @@ const mount = async () => {
     await act(async () => root.unmount());
     container.remove();
   });
-  await vi.waitFor(() => expect(container.querySelector('[data-wallet-holding="eth"]')).not.toBeNull());
+  await vi.waitFor(() => expect(container.querySelector("[data-wallet-reading]")).toBeNull());
   return container;
 };
 

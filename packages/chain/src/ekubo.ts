@@ -67,18 +67,6 @@ export const ekuboLordsWeiFor = async (
     )
   ).amountIn;
 
-export const ekuboLordsCost = async (
-  sellToken: string,
-  lordsWei: bigint,
-  get: typeof fetch = fetch,
-): Promise<bigint> =>
-  (
-    await ekuboExactOut(
-      { output: LORDS_ADDRESS, amountOut: lordsWei, input: sellToken },
-      get,
-    )
-  ).amountIn;
-
 export const ekuboLordsPurchase = async (
   purchase: LordsPurchase,
   get: typeof fetch = fetch,
@@ -103,7 +91,7 @@ export const ekuboLordsPurchase = async (
   };
 };
 
-export const withSlippage = (amount: bigint, slippageBps: bigint): bigint =>
+const withSlippage = (amount: bigint, slippageBps: bigint): bigint =>
   (amount * (BPS + slippageBps) + BPS - 1n) / BPS;
 
 export const withSlippageDown = (amount: bigint, slippageBps: bigint): bigint =>

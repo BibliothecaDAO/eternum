@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   PrivyProvider,
+  useActiveWallet,
   useConnectWallet,
   usePrivy,
+  useWallets,
   type BaseConnectedEthereumWallet,
   type BaseConnectedSolanaWallet,
   type PrivyClientConfig,
 } from "@privy-io/react-auth";
 import { toSolanaWalletConnectors } from "@privy-io/react-auth/solana";
 
-type OtherWallet = BaseConnectedEthereumWallet | BaseConnectedSolanaWallet;
+export type OtherWallet = BaseConnectedEthereumWallet | BaseConnectedSolanaWallet;
 
 export interface OtherWalletChains {
   readonly ethereum: boolean;
@@ -46,19 +48,38 @@ export const PrivyWallets = ({
   );
 };
 
-export const useOtherWallet = (chains: OtherWalletChains, onClosed?: () => void) => {
+export const usePickedWallet = (chains: OtherWalletChains, onClosed: () => void) => {
   const [wallet, setWallet] = useState<OtherWallet | null>(null);
   const { ready } = usePrivy();
-  const { connectWallet } = useConnectWallet({
-    onSuccess: ({ wallet: connected }) => setWallet(connected),
-    onError: () => onClosed?.(),
+  const pick = useWalletPicker(chains, { onSuccess: ({ wallet: picked }) => setWallet(picked), onError: onClosed });
+  useOnceReady(ready, pick);
+  return wallet;
+};
+
+const remembersAWallet = (appId: string) => localStorage.getItem(`privy:${appId}:active-wallet-connection`) !== null;
+
+export const usePayingWallet = (appId: string, chains: OtherWalletChains) => {
+  const { ready } = usePrivy();
+  const { ready: approvedAreBack } = useWallets();
+  const { wallet: connected } = useActiveWallet();
+  const wallet = connected && chains[connected.type] ? connected : null;
+  const pick = useWalletPicker(chains);
+  useOnceReady(ready && (approvedAreBack || !remembersAWallet(appId)), () => {
+    if (!wallet) pick();
   });
-  const walletChainType = walletChainTypeOf(chains);
-  const opened = useRef(false);
+  return { wallet, pick };
+};
+
+const useWalletPicker = (chains: OtherWalletChains, callbacks?: Parameters<typeof useConnectWallet>[0]) => {
+  const { connectWallet } = useConnectWallet(callbacks);
+  return () => connectWallet({ walletChainType: walletChainTypeOf(chains) });
+};
+
+const useOnceReady = (ready: boolean, act: () => void) => {
+  const acted = useRef(false);
   useEffect(() => {
-    if (!ready || opened.current) return;
-    opened.current = true;
-    connectWallet({ walletChainType });
-  }, [ready, connectWallet, walletChainType]);
-  return { wallet, connect: () => connectWallet({ walletChainType }) };
+    if (!ready || acted.current) return;
+    acted.current = true;
+    act();
+  });
 };

@@ -2,13 +2,26 @@ import { FRAGMENTS_A_DAY } from "@bibliothecadao/types";
 
 import { fragmentsReservedOn } from "./fragment-payments";
 import { json } from "./http";
-import type { NamedGame, ReadShopEntitlements } from "./shop-game";
+import { seatRefusal, type NamedGame, type ReadShopEntitlements, type ShopAccess } from "./shop-game";
 import { directTargetConflict, type ResolvedDirectPurchase } from "./shop-targets";
 
 interface AdmissionWorld {
   db: D1Database;
   readEntitlements: ReadShopEntitlements;
   now: () => number;
+}
+
+export async function admissionRefusal(
+  world: AdmissionWorld & { access: ShopAccess },
+  owner: string,
+  game: NamedGame,
+  purchase: ResolvedDirectPurchase,
+): Promise<Response | null> {
+  const [unseated, refused] = await Promise.all([
+    seatRefusal(world.access, owner, game),
+    purchaseRefusal(world, owner, game, purchase),
+  ]);
+  return unseated ?? refused;
 }
 
 export async function purchaseRefusal(

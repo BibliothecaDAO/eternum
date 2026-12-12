@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { jsonRpcCall, JsonRpcRefusal } from "./json-rpc";
+import { jsonRpcBatch, jsonRpcCall, JsonRpcRefusal } from "./json-rpc";
 
 const answering =
   (response: Response, asked: RequestInit[] = []): typeof fetch =>
@@ -77,5 +77,44 @@ describe("jsonRpcCall", () => {
         answering(Response.json({ jsonrpc: "2.0", id: 1 })),
       ),
     ).rejects.toMatchObject({ method: "eth_call", code: undefined });
+  });
+});
+
+describe("jsonRpcBatch", () => {
+  const requests = [
+    { method: "eth_gasPrice", params: [] },
+    { method: "eth_call", params: [{ to: "0x1" }, "latest"] },
+  ];
+
+  it("posts every request at once and gives each its own answer, whatever order they come in", async () => {
+    const asked: RequestInit[] = [];
+    const [gasPrice, call] = await jsonRpcBatch(
+      "https://rpc.test",
+      requests,
+      answering(
+        Response.json([
+          { jsonrpc: "2.0", id: 1, error: { code: -32000 } },
+          { jsonrpc: "2.0", id: 0, result: "0x2a" },
+        ]),
+        asked,
+      ),
+    );
+    expect(gasPrice!()).toBe("0x2a");
+    expect(call!).toThrow(new JsonRpcRefusal("eth_call", -32000));
+    expect(asked.map(({ body }) => JSON.parse(String(body)))).toEqual([
+      requests.map((request, id) => ({ jsonrpc: "2.0", id, ...request })),
+    ]);
+  });
+
+  it("refuses a node that answers the whole batch with one refusal", async () => {
+    await expect(
+      jsonRpcBatch(
+        "https://rpc.test",
+        requests,
+        answering(
+          Response.json({ jsonrpc: "2.0", id: null, error: { code: -32600 } }),
+        ),
+      ),
+    ).rejects.toThrow("rpc_batch_refused");
   });
 });
