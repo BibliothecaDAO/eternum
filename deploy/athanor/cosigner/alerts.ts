@@ -1,11 +1,13 @@
 import { createHash } from "node:crypto";
-import { existsSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { rpcAt } from "../../../packages/value-ledger/src/rpc";
 import { privateFile, readConfig } from "./config";
 import { PAYOUT_WALLET_CHANGE_SECONDS } from "../../../packages/value-ledger/src/payout-wallet";
 import { COSIGNER_WALLETS, readWalletRecords, type WalletRecord } from "./wallets";
 
 const ALERT_STATE = "/var/lib/payout-cosigner/alerts.json";
+export const BACKUP_SUCCEEDED = "/var/lib/shard-backup/succeeded";
+const BACKUP_LATE_SECONDS = 26 * 3600;
 /** Discord refuses a message over 2,000 characters. */
 const MESSAGE_LIMIT = 2_000;
 const HEADER = "Production payouts:";
@@ -16,6 +18,7 @@ interface PayoutSnapshot {
   cosignerAnswers: boolean;
   ledgerPaused: boolean | null;
   wallets: WalletRecord[] | null;
+  backedUp: boolean;
 }
 /** The owner's channel: named by a hash of its webhook, so the state never holds the address, and the ledger it hears. */
 export interface Channel {
@@ -53,6 +56,13 @@ const SOURCES = {
     silentSeconds: 10 * 60,
     silent: (since) => `The box has not read its wallet history since ${since}. A held wallet change would go unseen.`,
     back: (since) => `The wallet history reads again; it was unreadable from ${since}.`,
+  },
+  backup: {
+    heard: "when the nightly backup is late",
+    silentSeconds: 0,
+    silent: () =>
+      `The nightly backup has not succeeded for ${BACKUP_LATE_SECONDS / 3600} hours. The newest copy off the box is getting old.`,
+    back: (since) => `The nightly backup succeeded; it was late from ${since}.`,
   },
 } satisfies Record<string, Source>;
 type SourceName = keyof typeof SOURCES;
@@ -169,7 +179,8 @@ function readBox(config: { port: number; l2RpcUrl: string; ledgerAddress: string
       cosignerHealthy(config.port),
       readLedgerPaused(config.l2RpcUrl, config.ledgerAddress),
     ]);
-    return { cosignerAnswers, ledgerPaused, wallets: readWalletsOrNull(walletsPath, watchedRealmsIds) };
+    const wallets = readWalletsOrNull(walletsPath, watchedRealmsIds);
+    return { cosignerAnswers, ledgerPaused, wallets, backedUp: succeededWithin(BACKUP_SUCCEEDED, BACKUP_LATE_SECONDS) };
   };
 }
 
@@ -221,6 +232,7 @@ const answering = (snapshot: PayoutSnapshot): Record<SourceName, boolean> => ({
   cosigner: snapshot.cosignerAnswers,
   ledger: snapshot.ledgerPaused !== null,
   wallets: snapshot.wallets !== null,
+  backup: snapshot.backedUp,
 });
 
 function sourceSilences(previous: Silences, answers: Record<SourceName, boolean>, now: number) {
@@ -283,6 +295,11 @@ function readWalletsOrNull(path: string, realmsIds: string[]) {
   } catch {
     return null;
   }
+}
+
+export function succeededWithin(path: string, seconds: number) {
+  const succeeded = statSync(path, { throwIfNoEntry: false });
+  return succeeded !== undefined && Date.now() - succeeded.mtimeMs < seconds * 1000;
 }
 
 export const channelWired = (statePath: string, channel: Channel) => readState(statePath).wiredTo === channel.id;
