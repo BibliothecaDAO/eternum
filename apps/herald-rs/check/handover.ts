@@ -4,7 +4,16 @@ import { join } from "node:path";
 import { readHistoryTables } from "./history";
 import { quantiles } from "./load";
 import type { PreconfirmedRecording } from "./preconfirmed";
-import { handoverSeat, savedCheckpoint, startHerald, WAIT_MS, type Herald, type Seat, type World } from "./processes";
+import {
+  handoverSeat,
+  savedCheckpoint,
+  startHerald,
+  WAIT_MS,
+  type Herald,
+  type Seat,
+  type SnapshotPath,
+  type World,
+} from "./processes";
 import { isClockHead, routeSnapshot, seqGap, StreamClient, streamUrl, unlikeSnapshot, type Subject } from "./streams";
 import type { startFakeMadara } from "./fake-madara";
 
@@ -122,7 +131,6 @@ async function untilConfirmed(base: string, head: number) {
 async function playWhile(recording: PreconfirmedRecording, node: Node, bases: string[], running: () => boolean) {
   const pushed = new Map<number, number>();
   for (const step of recording.steps) {
-    if (!running()) break;
     if ("notification" in step) {
       node.push(step.notification);
       await Bun.sleep(NOTIFICATION_GAP_MS);
@@ -132,6 +140,8 @@ async function playWhile(recording: PreconfirmedRecording, node: Node, bases: st
     pushed.set(step.head, performance.now());
     node.setHead(step.head);
     await Promise.all([Bun.sleep(HEAD_GAP_MS), ...bases.map((base) => untilConfirmed(base, step.head))]);
+    const confirmedInFull = !step.preconfirmed?.transactions.length;
+    if (!running() && confirmedInFull) break;
   }
   return pushed;
 }
@@ -212,6 +222,11 @@ async function tookOverBeforeFrozen(serving: Herald, next: Herald): Promise<bool
 const rebuiltStreams = (herald: Herald) =>
   logged<{ rebuilt: number }>(herald, "herald_streams_adopted").reduce((sum, { rebuilt }) => sum + rebuilt, 0);
 
+async function snapshotsBuilt({ base }: Herald): Promise<number> {
+  const health = (await (await fetch(`${base}/health`)).json()) as { snapshots: SnapshotPath };
+  return health.snapshots.built;
+}
+
 function headDelays(followers: Follower[], pushed: Map<number, number>): number[] {
   return followers.flatMap((follower) =>
     [...pushed].flatMap(([block, at]) => {
@@ -283,6 +298,7 @@ export async function handoverDifferences(input: {
     ).flat();
     const delays = quantiles(headDelays(followers, pushed));
     const opened = followers.reduce((sum, follower) => sum + follower.opened, 0) - followers.length;
+    const snapshots = await snapshotsBuilt(serving);
     followers.forEach((follower) => follower.stop());
     serving = await handOverToTheLaterOfTwo(serving, world, seat);
     await serving.stop("SIGTERM");
@@ -294,11 +310,12 @@ export async function handoverDifferences(input: {
     console.log(
       `handover: ${durations.length} of ${HANDOVERS} while ${pushed.size} heads came, streams paused ${durations.join(", ")} ms; ` +
         `${latencies.count} requests, ${failures.length} unanswered, slowest ${latencies.max} ms; ` +
-        `${followers.length} streams, ${opened} resumed, ${rebuilt} rebuilt in the pause, head to client p50 ${delays.p50} p99 ${delays.p99} max ${delays.max} ms`,
+        `${followers.length} streams, ${opened} resumed, ${snapshots} snapshots built for the last to resume, ${rebuilt} rebuilt in the pause, head to client p50 ${delays.p50} p99 ${delays.p99} max ${delays.max} ms`,
     );
     return [
       ...(durations.length === HANDOVERS ? [] : [`handover: ${durations.length} of ${HANDOVERS} took over`]),
       ...(rebuilt === 0 ? [] : [`handover: ${rebuilt} streams were rebuilt while nothing streamed`]),
+      ...(snapshots === 0 ? [] : [`handover: ${snapshots} snapshots were built for streams that resumed`]),
       ...failures.map((failure) => `handover request: ${failure}`),
       ...differences,
       ...(Bun.deepEquals(handed, expected) ? [] : ["handover: the saved checkpoint is not the unreplaced Herald's"]),

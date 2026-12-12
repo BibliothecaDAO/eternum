@@ -37,6 +37,7 @@ import {
   type Checkpoint,
   type Herald,
   type Postgres,
+  type SnapshotPath,
   type World,
 } from "./processes";
 import {
@@ -474,10 +475,6 @@ async function handoverPhase(set: OverlaySet, chain: string, world: string, post
 
 interface ActingPath {
   receipt_to_socket_ms: { samples: number; p50: number | null; p99: number | null };
-}
-
-interface SnapshotPath {
-  caught_up: number;
 }
 
 async function streamHealth(base: string): Promise<{ acting: ActingPath; snapshots: SnapshotPath }> {
