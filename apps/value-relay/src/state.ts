@@ -4,7 +4,6 @@ export interface RelayProgress {
   nextBlock: number;
   lastHash: string | null;
   halted: string | null;
-  page?: { head: number; hash: string; token: string } | null;
 }
 interface BlockAnchor {
   number: number;
@@ -62,14 +61,7 @@ export class DurableRelayStore implements RelayStore {
         await indexObligation(tx, heldKey(held), obligationBlock(held) ?? 0);
         await tx.put(heldKey(held), held);
       }
-      const previous = (await tx.get<RelayProgress>("progress")) ?? { nextBlock: 0, lastHash: null, halted: null };
-      const progress: RelayProgress = {
-        ...previous,
-        nextBlock: block.next ? block.fromBlock! : block.number + 1,
-        lastHash: block.next ? previous.lastHash : block.hash,
-        page: block.next ? { head: block.number, hash: block.hash, token: block.next } : null,
-        halted: null,
-      };
+      const progress: RelayProgress = { nextBlock: block.number + 1, lastHash: block.hash, halted: null };
       await tx.put("progress", progress);
       await pruneBlockAnchors(tx, progress);
     });
@@ -128,10 +120,7 @@ export class DurableRelayStore implements RelayStore {
   ) {
     const previous = await this.progress();
     if (previous.halted !== row) throw new Error("fault_row_mismatch");
-    const named =
-      row === "confirmed_head_regressed"
-        ? (previous.page?.head ?? previous.nextBlock - 1)
-        : Number(row.split(":").at(-1));
+    const named = row === "confirmed_head_regressed" ? previous.nextBlock - 1 : Number(row.split(":").at(-1));
     if (!Number.isSafeInteger(named) || named < 0) throw new Error("fault_row_checkpoint_differs");
     const withdrawals = await listStoredValues<Withdrawal>(this.storage, "withdrawal:");
     const held = await listStoredValues<HeldObligation>(this.storage, "held:");
@@ -173,13 +162,7 @@ export class DurableRelayStore implements RelayStore {
         if (!stored || BigInt(stored) !== BigInt(fork.hash)) throw new Error("reset_anchor_changed");
       }
       const start = fork ? fork.number + 1 : 0;
-      const progress: RelayProgress = {
-        ...previous,
-        nextBlock: start,
-        lastHash: fork?.hash ?? null,
-        page: null,
-        halted: null,
-      };
+      const progress: RelayProgress = { nextBlock: start, lastHash: fork?.hash ?? null, halted: null };
       const discardedPaidClaims = (await listStoredValues<Withdrawal>(tx, "paid:")).filter(
         (row) => row.blockNumber === undefined || row.blockNumber >= start,
       );
@@ -299,10 +282,7 @@ async function deleteStoredRows(
 
 async function pruneBlockAnchors(storage: DurableObjectStorage | DurableObjectTransaction, progress: RelayProgress) {
   const oldest = [...(await storage.list<number>({ prefix: "queue-block:", limit: 1 })).values()][0];
-  const floor = Math.max(
-    0,
-    Math.min(progress.page ? progress.nextBlock - 1 : progress.nextBlock - 2, (oldest ?? progress.nextBlock) - 1),
-  );
+  const floor = Math.max(0, Math.min(progress.nextBlock - 2, (oldest ?? progress.nextBlock) - 1));
   const obsolete = await storage.list({ prefix: "block:", end: blockKey(floor), limit: 100 });
   for (const key of obsolete.keys()) await storage.delete(key);
 }

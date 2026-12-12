@@ -67,6 +67,8 @@ const VALUE_MODELS = ["LordsWithdrawal"] as const;
 /** Header batches in flight at once: a Worker holds at most six connections. */
 const HEADER_BATCHES_IN_FLIGHT = 4;
 
+type EmittedEvent = Awaited<ReturnType<RpcProvider["getEvents"]>>["events"][number];
+
 interface EventType {
   type: string;
   name: string;
@@ -77,7 +79,10 @@ interface EventType {
 
 /** Reads bind chain, emitter and ABI at the confirmed block; no bundled historical schema decodes new value rows. */
 export class ShardReader {
-  constructor(readonly connection: ShardConnection) {}
+  constructor(
+    readonly connection: ShardConnection,
+    private readonly classPaths: ClassPaths = pathsInMemory,
+  ) {}
   provider(): RpcProvider {
     return rpcAt(this.connection.rpcUrl);
   }
@@ -116,38 +121,19 @@ export class ShardReader {
   async page(
     from: number,
     to: number,
-    cursor: string | null,
   ): Promise<{
     block: ShardBlock;
     first: ShardBlock;
     anchors: { number: number; hash: string }[];
     rows: (ValueRow & { confirmedAt: number })[];
-    next: string | null;
   }> {
+    if (to - from >= SHARD_PAGE_BLOCKS) throw new Error("shard_block_range_too_large");
     const provider = this.provider();
     await this.assertChain(provider);
     const first = await this.header(from);
     const block = from === to ? first : await this.header(to);
     const prefixes = await this.prefixes(provider, to);
-    const filters = valueEventFilters(prefixes);
-    const position: { filter: number; token: string | null } = cursor ? JSON.parse(cursor) : { filter: 0, token: null };
-    if (
-      !Number.isInteger(position.filter) ||
-      !filters[position.filter] ||
-      (position.token !== null && typeof position.token !== "string")
-    )
-      throw new Error("invalid_shard_event_cursor");
-    const page = await provider.getEvents({
-      address: this.connection.gamesAddress,
-      from_block: { block_number: from },
-      to_block: { block_number: to },
-      chunk_size: 100,
-      keys: filters[position.filter]!,
-      ...(position.token ? { continuation_token: position.token } : {}),
-    });
-    if (page.events.length > 100 || (page.continuation_token && page.continuation_token === position.token))
-      throw new Error("invalid_shard_event_page");
-    if (to - from >= SHARD_PAGE_BLOCKS) throw new Error("shard_block_range_too_large");
+    const events = await this.valueEvents(provider, from, to, prefixes);
     const headers = new Map<number, ShardBlock>([
       [from, first],
       ...(await this.headers(from + 1, to - 1)),
@@ -157,7 +143,7 @@ export class ShardReader {
       if (!sameFelt(headers.get(number)!.parent_hash, headers.get(number - 1)!.block_hash))
         throw new RelayFailure({ operation: `confirmed_block_changed:${number - 1}` });
     const rows: (ValueRow & { confirmedAt: number })[] = [];
-    for (const event of page.events) {
+    for (const event of events) {
       if (
         !sameFelt(event.from_address, this.connection.gamesAddress) ||
         typeof event.block_number !== "number" ||
@@ -202,12 +188,28 @@ export class ShardReader {
         .sort((a, b) => a.block_number - b.block_number)
         .map((header) => ({ number: header.block_number, hash: header.block_hash })),
       rows,
-      next: page.continuation_token
-        ? JSON.stringify({ filter: position.filter, token: page.continuation_token })
-        : position.filter + 1 < filters.length
-          ? JSON.stringify({ filter: position.filter + 1, token: null })
-          : null,
     };
+  }
+  private async valueEvents(provider: RpcProvider, from: number, to: number, prefixes: string[][]) {
+    const events: EmittedEvent[] = [];
+    for (const keys of valueEventFilters(prefixes)) {
+      let token: string | undefined;
+      do {
+        const page = await provider.getEvents({
+          address: this.connection.gamesAddress,
+          from_block: { block_number: from },
+          to_block: { block_number: to },
+          chunk_size: 100,
+          keys,
+          ...(token ? { continuation_token: token } : {}),
+        });
+        if (page.events.length > 100 || (page.continuation_token && page.continuation_token === token))
+          throw new Error("invalid_shard_event_page");
+        events.push(...page.events);
+        token = page.continuation_token;
+      } while (token);
+    }
+    return events;
   }
   async receipt(
     transactionHash: string,
@@ -250,7 +252,7 @@ export class ShardReader {
     const games = await readShardAbi(provider, address, number);
     const prefixes = rowSetPrefixes(games);
     for (const classHash of await releaseClasses(provider, address, number, games, this.connection.firstRelease))
-      prefixes.push(...(await logicClassPrefixes(provider, classHash)));
+      prefixes.push(...(await logicClassPrefixes(provider, classHash, this.classPaths)));
     const unique = new Map(prefixes.map((prefix) => [prefix.map(felt).join(), prefix]));
     if (!unique.size) throw new Error("rowset_abi_unavailable");
     return [...unique.values()];
@@ -295,12 +297,21 @@ const valueEventFilters = (prefixes: string[][]): string[][][] => {
 };
 
 /** Each logic class's RowSet paths, by class hash: class content is immutable, and a path is a few felts. */
-const logicPrefixes = new Map<string, string[][]>();
-const logicClassPrefixes = async (provider: RpcProvider, classHash: string) => {
-  let prefixes = logicPrefixes.get(classHash);
+interface ClassPaths {
+  get(key: string): Promise<string[][] | undefined>;
+  put(key: string, paths: string[][]): Promise<void>;
+}
+const memory = new Map<string, string[][]>();
+const pathsInMemory: ClassPaths = {
+  get: async (key) => memory.get(key),
+  put: async (key, paths) => void memory.set(key, paths),
+};
+const logicClassPrefixes = async (provider: RpcProvider, classHash: string, classPaths: ClassPaths) => {
+  const key = `rowset-paths:${classHash}`;
+  let prefixes = await classPaths.get(key);
   if (!prefixes) {
     prefixes = rowSetPrefixes(await readClassAbi(provider, classHash));
-    logicPrefixes.set(classHash, prefixes);
+    await classPaths.put(key, prefixes);
   }
   return prefixes;
 };
