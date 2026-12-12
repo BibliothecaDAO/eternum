@@ -18,11 +18,19 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { acceptGameSyncStoryEvent, resetGameSyncStoryEvents } from "@/hooks/store/use-story-events-store";
 import { inFlight, sendOnce } from "@/hooks/store/use-actions-in-flight";
+import { useBlockTimestampStore } from "@/hooks/store/use-block-timestamp-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { ActionPaths, ActionType, setBlockTimestampSource, setEntityNameLocalStorage } from "@bibliothecadao/eternum";
-import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
+import { nativeStructureConstants, type GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
-import { sharedWords, siteName, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import {
+  catchUpLevel,
+  RealmLevels,
+  ResourcesIds,
+  sharedWords,
+  siteName,
+  RESOURCE_PRECISION_BIGINT,
+} from "@bibliothecadao/types";
 import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { letGoOfClearedSite, letGoOfLostSelection } from "@/three/scenes/worldmap-lost-selection";
@@ -600,6 +608,47 @@ it("refreshes the open forecast when only an army relic effect arrives", () => {
     expect(fightSides(host)).toEqual(FORECAST);
     act(() => store.applyFacts([relicEffectFact("Blade"), relicEffectFact("Ward")]));
     expect(fightSides(host)).toEqual(["Army 1,498 → 1,064, −434 · 29% lost", "Golem 1,100 → 416, −684 · 62% lost"]);
+  } finally {
+    unmount();
+  }
+});
+
+it("takes what the realm's production fills out of a camp's pay as the clock runs, no army picked and no fact changing", () => {
+  const { host, store, unmount } = renderCard("beside");
+  const labor = { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Labor };
+  const limit = BigInt(nativeStructureConstants.LABOR_STORES[catchUpLevel(RealmLevels.Settlement)]!);
+  const runTo = (timestamp: number) =>
+    act(() => {
+      onChainClock(timestamp);
+      store.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp });
+      useBlockTimestampStore.getState().tick();
+    });
+  try {
+    runTo(350);
+    act(() =>
+      store.applyFacts([
+        {
+          model: "ResourceBalance",
+          key: store.wireKeyOf("ResourceBalance", labor) ?? "0x7a1",
+          value: { ...labor, balance: String((limit - 900n) * RESOURCE_PRECISION_BIGINT) },
+        },
+        {
+          model: "ResourceProduction",
+          key: store.wireKeyOf("ResourceProduction", labor) ?? "0x7a2",
+          value: {
+            ...labor,
+            building_count: 1,
+            production_rate: whole(10),
+            output_amount_left: whole(100_000),
+            last_settled_at: 350,
+            remainder: 0,
+          },
+        },
+      ] as never),
+    );
+    expect(host.textContent).toContain("+900");
+    runTo(360);
+    expect(host.textContent).toContain("+800");
   } finally {
     unmount();
   }

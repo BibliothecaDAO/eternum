@@ -17,6 +17,7 @@ import { DayShareSheet } from "@/ui/features/frontier/rollover/day-share-sheet";
 import type { DayBest } from "@/ui/features/frontier/rollover/day-share";
 import { TARGET_MARKS } from "@/ui/features/frontier/sites/site-marks";
 import type { SiteKind } from "@bibliothecadao/eternum";
+import { layerswapSourcesOf } from "@realms-world/chain";
 import { CARD_CUTS, type CardCut } from "@/utils/card-image";
 
 import { PlayPage } from "../play/play-page";
@@ -392,6 +393,14 @@ const LAB_SOLANA_OPTIONS: readonly WalletPayOption[] = [
   { key: "SOLANA_MAINNET:SOL", network: "SOLANA_MAINNET", token: "SOL", held: "0.21", gasless: false },
 ];
 
+const LAB_EVERY_EVM_OPTION: readonly WalletPayOption[] = layerswapSourcesOf("evm").map(({ network, token }) => ({
+  key: `${network}:${token}`,
+  network,
+  token,
+  held: "1,301.48",
+  gasless: token === "USDC",
+}));
+
 const picking = (
   options: readonly WalletPayOption[],
   more: Partial<Extract<WalletPayView, { kind: "pick" }>> = {},
@@ -399,6 +408,7 @@ const picking = (
 
 const LAB_WALLET_PAY_STATES = {
   pick: { wallet: LAB_EVM_WALLET, view: picking(LAB_EVM_OPTIONS) },
+  "pick-every": { wallet: LAB_EVM_WALLET, view: picking(LAB_EVERY_EVM_OPTION) },
   "pick-one": { wallet: LAB_EVM_WALLET, view: picking(LAB_EVM_OPTIONS.slice(3, 4)) },
   "pick-solana": { wallet: LAB_SOLANA_WALLET, view: picking(LAB_SOLANA_OPTIONS) },
   sending: { wallet: LAB_EVM_WALLET, view: picking(LAB_EVM_OPTIONS, { sending: true }) },

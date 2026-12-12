@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 
-import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
+import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { canIssueOrders } from "@/utils/can-issue-orders";
@@ -18,16 +18,18 @@ export const useSelectedOwnArmy = (): SelectedOwnArmy | null => {
   const ordersAllowed = useUIStore(canIssueOrders);
   const armyId = ordersAllowed ? selectedId : null;
   const select = useCallback(
-    (store: NativeFactStore) => (armyId === null ? null : readOwnArmy(store, armyId, viewer)),
+    (store: NativeFactStore, { defaultTick }: ChainTick) =>
+      armyId === null ? null : readOwnArmy(store, armyId, viewer, defaultTick),
     [armyId, viewer],
   );
-  return useNativeSelection(ARMY_MODELS, select);
+  return useTickSelection(ARMY_MODELS, select);
 };
 
 const readOwnArmy = (
   store: NativeFactStore,
   armyId: number,
   viewer: ReturnType<typeof useAccountAddress>,
+  timestamp: number,
 ): SelectedOwnArmy | null => {
   const gameId = configManager.getActiveGameId();
   const army = store.get("ExplorerTroops", { game_id: gameId, explorer_id: armyId });
@@ -35,5 +37,8 @@ const readOwnArmy = (
   const home = store.get("Structure", { game_id: gameId, entity_id: army.owner });
   if (!home || !isViewerOwner(home.owner, viewer)) return null;
   const position = entityMapPosition(store, gameId, army.explorer_id);
-  return { army: currentArmy(store, army), armyTile: { col: position.x, row: position.y, alt: position.alt } };
+  return {
+    army: currentArmy(store, army, timestamp),
+    armyTile: { col: position.x, row: position.y, alt: position.alt },
+  };
 };

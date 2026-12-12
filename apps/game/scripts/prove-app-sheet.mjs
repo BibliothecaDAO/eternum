@@ -34,7 +34,7 @@ import { fileURLToPath } from "node:url";
 import { spendsFragments } from "@bibliothecadao/eternum/game-client";
 
 import { openPageDevTools } from "./client-playtest/browser-session.mjs";
-import { holdSize, PROOF_SIZES, shootBox, shootPage } from "./proof-sizes.mjs";
+import { holdSize, LANDSCAPE_PHONE, PLAYTEST_SIZES, PROOF_SIZES, shootBox, shootPage } from "./proof-sizes.mjs";
 import { phoneRecords } from "./prove-app-phone.mjs";
 import { PAGE_AT_REST, waitFor } from "./proof-wait.mjs";
 import { clickAsPlayer, pathOf, runProof } from "./prove-run.mjs";
@@ -1581,6 +1581,84 @@ const landingRecords = async (b, baseUrl, out) => {
   return records;
 };
 
+const WALLET_PAY_LISTS = { long: "pick-every", short: "pick-one" };
+const walletPayLayout = `(() => {
+  const drawer = document.querySelector("[data-shop-checkout-drawer]");
+  const bar = drawer.querySelector("[data-wallet-pay-actions]").getBoundingClientRect();
+  const scroller = drawer.querySelector("[data-wallet-pay] > :first-child");
+  const shownOf = (element) => {
+    let { top, bottom } = element.getBoundingClientRect();
+    for (let up = element.parentElement; up && up !== document.body; up = up.parentElement) {
+      if (getComputedStyle(up).overflowY === "visible") continue;
+      const box = up.getBoundingClientRect();
+      top = Math.max(top, box.top + up.clientTop);
+      bottom = Math.min(bottom, box.top + up.clientTop + up.clientHeight);
+    }
+    return { top, bottom };
+  };
+  const coins = [...drawer.querySelectorAll("[data-wallet-pay-option]")].map((element) => {
+    const { top, bottom } = shownOf(element);
+    const shown = bottom - top;
+    return {
+      key: element.dataset.walletPayOption,
+      whole: shown > element.getBoundingClientRect().height - 1,
+      underActions: shown > 1 && bottom > bar.top + 1,
+    };
+  });
+  return {
+    coins: coins.length,
+    whole: coins.filter(({ whole }) => whole).length,
+    underActions: coins.filter(({ underActions }) => underActions).map(({ key }) => key),
+    lastWhole: coins.at(-1).whole,
+    waiting: scroller.scrollTop + scroller.clientHeight < scroller.scrollHeight - 1,
+    faded: scroller.hasAttribute("data-more-below"),
+  };
+})()`;
+const SCROLL_TO_LAST_COIN = `([...document.querySelectorAll("[data-wallet-pay-option]")].at(-1).scrollIntoView({ block: "end" }), true)`;
+const COVERED_ACTIONS = `[...document.querySelectorAll("[data-wallet-pay-actions] button")].filter((button) => {
+  button.scrollIntoView({ block: "nearest" });
+  const box = button.getBoundingClientRect();
+  return !button.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+}).map((button) => button.textContent)`;
+const walletPayChecks = ({ opened, ended, covered }) => [
+  { check: "no coin under or below the buttons as it opens", ok: opened.underActions.length === 0, opened },
+  { check: "no coin under or below the buttons at the list's end", ok: ended.underActions.length === 0, ended },
+  { check: "the list fades while coins wait below its edge", ok: opened.faded === opened.waiting, opened },
+  { check: "the last coin shows whole, unfaded, at the list's end", ok: ended.lastWhole && !ended.faded, ended },
+  { check: "Pay and Back to Shop can be pressed", ok: covered.length === 0, covered },
+];
+
+const walletPayRecord = async (b, devTools, baseUrl, out, { list, state, size }) => {
+  const name = `wallet-pay-${list}-${size.name}`;
+  b.run("open", `${baseUrl}/lab/app/fragments/checkout/wallet/${state}?capture=1`, "--ignore-https-errors");
+  const ready = await waitFor(b, `document.querySelector("[data-wallet-pay-option]") !== null`, READY_MS);
+  if (!ready) return { name, ready, presses: [], checks: [] };
+  await waitFor(b, picturesLoaded("[data-shop-checkout-drawer]"), READY_MS);
+  const opened = b.evaluate(walletPayLayout);
+  const still = await shootPage(devTools, out, name);
+  b.evaluate(SCROLL_TO_LAST_COIN);
+  await waitFor(b, `(${walletPayLayout}).faded === (${walletPayLayout}).waiting`, READY_MS);
+  const ended = b.evaluate(walletPayLayout);
+  const endStill = await shootPage(devTools, out, `${name}-end`);
+  const covered = b.evaluate(COVERED_ACTIONS);
+  return { name, ready, still, endStill, presses: [], checks: walletPayChecks({ opened, ended, covered }) };
+};
+
+const walletPayRecords = async (b, baseUrl, out) => {
+  const devTools = await openPageDevTools({ run: (args) => b.run(...args) });
+  const records = [];
+  try {
+    for (const size of [...PLAYTEST_SIZES, LANDSCAPE_PHONE]) {
+      await holdSize(devTools, size);
+      for (const [list, state] of Object.entries(WALLET_PAY_LISTS))
+        records.push(await walletPayRecord(b, devTools, baseUrl, out, { list, state, size }));
+    }
+  } finally {
+    devTools.close();
+  }
+  return records;
+};
+
 const QUEST_STATES = `[...document.querySelectorAll("[data-sheet-state]")].filter((state) => state.querySelector(".ui-quest")).map((state) => state.dataset.sheetState)`;
 const questBox = (state) => `(() => {
   const card = document.querySelector(${JSON.stringify(`[data-sheet-state="${state}"] .ui-quest`)});
@@ -1697,6 +1775,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       }
       if (parts.includes("own-row")) records.push(...(await ownRowRecords(b, baseUrl, out)));
       if (parts.includes("landing")) records.push(...(await landingRecords(b, baseUrl, out)));
+      if (parts.includes("wallet-pay")) records.push(...(await walletPayRecords(b, baseUrl, out)));
       if (parts.includes("quest")) records.push(...(await questRecords(b, baseUrl, out)));
       if (parts.includes("board-load")) records.push(...(await boardLoadRecords(b, baseUrl, out)));
       if (parts.includes("end-map")) records.push(await proveEndMap(b, baseUrl, out, state));

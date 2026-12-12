@@ -3,7 +3,11 @@ import { TerrainVillageMap } from "./terrain-village-map";
 import { Color } from "three";
 import { describe, expect, it } from "vitest";
 
-import { compileWebGLFragmentShader, findFloatArrayIndices } from "../test-utils/compile-webgl-shader";
+import {
+  compileWebGLFragmentShader,
+  countUnbranchedTexelReads,
+  findFloatArrayIndices,
+} from "../test-utils/compile-webgl-shader";
 import { createDeepFloorMaterial, DEEP_FLOOR } from "./deep-floor-material";
 import { GroundLights } from "./ground-lights";
 import { TerrainBiomeMap } from "./terrain-biome-map";
@@ -43,6 +47,19 @@ describe("WebGL fallback terrain fragment shaders", () => {
       biomeMap.dispose();
       lights.dispose();
     }
+  });
+
+  it("reads a pixel's own hex on every pixel, and its neighbours and the village only inside a branch", () => {
+    const biomeMap = new TerrainBiomeMap();
+    const { land, layer, layerRift } = createTerrainMaterials(
+      biomeMap.texture,
+      new TerrainVillageMap(),
+      new GroundLights(),
+    );
+
+    const everyPixelReads = [land, layer, layerRift].map(compileWebGLFragmentShader).map(countUnbranchedTexelReads);
+
+    expect(everyPixelReads).toEqual([1, 1, 1]);
   });
 
   it("derives every biome descriptor's primary and secondary ground paint from the same single-source tones table", () => {
