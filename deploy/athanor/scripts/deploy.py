@@ -23,9 +23,6 @@ from directory import wait_for_identity, HeraldIdentityRefused
 from service_requests import identity_service_base, service_json
 
 ENVIRONMENTS = shard.ROOT / "deploy/release"
-HERALD_PORT_KEYS = {"ts": "HERALD_PORT", "rs": "HERALD_RS_PORT"}
-PUBLIC_HERALD_PORT = "8081"
-STANDBY_HERALD_PORT = "8082"
 INPUTS = ("shard_name", "public_rpc_url", "public_herald_url",
           "player_capacity", "l2_gas_bound")
 
@@ -47,8 +44,7 @@ def main(environment, directory, report_stage=ignore_stage):
         restart_unfinished(directory, inputs, release, report_stage)
         write_build(directory, release)
         report_stage("prepare")
-        herald_ports = served_herald_ports(directory)
-        (directory / ".env").write_text(render_environment(inputs, (directory / "images.env").read_text(), herald_ports))
+        (directory / ".env").write_text(render_environment(inputs, (directory / "images.env").read_text()))
         check_operator_approval()
         refuse_unregistrable_release(directory, report_stage)
         start(directory, inputs, report_stage)
@@ -189,17 +185,7 @@ def write_build(directory, release):
     shard.write_json(directory / "release.json", release)
 
 
-def herald_ports(serving):
-    return {key: PUBLIC_HERALD_PORT if herald == serving else STANDBY_HERALD_PORT for herald, key in HERALD_PORT_KEYS.items()}
-
-
-def served_herald_ports(directory):
-    path = directory / ".env"
-    values = dict(line.split("=", 1) for line in path.read_text().splitlines() if "=" in line) if path.exists() else {}
-    return {key: values.get(key, default) for key, default in herald_ports("ts").items()}
-
-
-def render_environment(inputs, images, served_ports=None):
+def render_environment(inputs, images):
     values = {
         "SHARD_NAME": inputs["shard_name"], "CHAIN_ID": inputs["chain_id"], "GUARDIAN_URL": inputs["guardian_url"],
         "PUBLIC_RPC_URL": inputs["public_rpc_url"], "PUBLIC_HERALD_URL": inputs["public_herald_url"],
@@ -208,7 +194,6 @@ def render_environment(inputs, images, served_ports=None):
         "PLAYER_CAPACITY": inputs["player_capacity"],
         # Each environment sizes its shard: a small staging playtest, a large perf or production shard.
         "HOST_UID": os.getuid(), "HOST_GID": os.getgid(),
-        **(served_ports or herald_ports("ts")),
     }
     return images.rstrip("\n") + "\n" + "".join(f"{key}={value}\n" for key, value in values.items())
 
@@ -238,7 +223,7 @@ def start(directory, config, report_stage=ignore_stage):
     report_stage("prepare")
     subprocess.run([*compose(directory), "run", "--rm", "--no-deps", "prepare"], check=True, stdout=sys.stdout, stderr=sys.stderr)
     report_stage("start Herald")
-    subprocess.run([*compose(directory), "up", "-d", "herald", "herald-rs", "metrics"], check=True, stdout=sys.stdout, stderr=sys.stderr)
+    subprocess.run([*compose(directory), "up", "-d", "--remove-orphans", "herald", "metrics"], check=True, stdout=sys.stdout, stderr=sys.stderr)
     report_stage("wait for Herald identity")
     wait_for_identity(config)
     report_stage("start services")
@@ -259,7 +244,7 @@ def publish_releases(directory, config, report_stage=ignore_stage):
     report_stage("publish releases")
     native = json.loads((directory / "data/native-world.json").read_text())["native"]
     if served_releases(config) != native["releases"]:
-        subprocess.run([*compose(directory), "up", "-d", "--no-deps", "--force-recreate", "herald", "herald-rs"],
+        subprocess.run([*compose(directory), "up", "-d", "--no-deps", "--force-recreate", "herald"],
                        check=True, stdout=sys.stdout, stderr=sys.stderr)
         wait_for_identity(config)
     served = served_releases(config)

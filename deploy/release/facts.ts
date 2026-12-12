@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readClassArtifact } from "../../config/deployer/clean/shared/declare";
-import { schemaIdentity, type NativeSchema } from "../../apps/herald/src/native/schema";
+import { schemaIdentity, type NativeSchema } from "../../contracts/l3/world-native/codec/schema";
 import { NATIVE_RELEASES } from "./native-release";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");

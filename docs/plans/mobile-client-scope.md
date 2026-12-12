@@ -4,7 +4,7 @@ This proposal retains uncompleted mobile scope. Its dated measurements and imple
 the [current renderer guide](../../apps/game/src/three/README.md) and [feature map](../../apps/game/FEATURE-MAP.md)
 describe the shipping client.
 
-Written 2026-09-10 from a read of `apps/game`, `packages/*`, `apps/herald`, `apps/realms`, the git history of the two
+Written 2026-09-10 from a read of `apps/game`, `packages/*`, `apps/herald-rs`, `apps/realms`, the git history of the two
 earlier mobile attempts, and current platform facts (WKWebView, Android WebView, three.js r185/r186, Cartridge native
 docs, store policy). Every claim below cites the file or source it came from. Nothing here has been run on a phone yet;
 the first phase exists to change that.
@@ -139,7 +139,7 @@ spectate URLs (`scripts/run-client-playtest.mjs`).
 ## 4. What ports for free: data, transactions, identity
 
 **Backends the client talks to** (`apps/game/env.ts`): Herald (`VITE_PUBLIC_HERALD_URL`, WS + REST, **no auth, wildcard
-CORS** — `apps/herald/src/http.ts:23-24`), game-chain Starknet RPC (`VITE_PUBLIC_NODE_URL`), identity server
+CORS** — `apps/herald-rs/src/http.rs`), game-chain Starknet RPC (`VITE_PUBLIC_NODE_URL`), identity server
 (`VITE_PUBLIC_IDENTITY_ORIGIN`, SIWS + gameplay-account bind/rotate, served by `apps/realms/server`), public mainnet RPC
 for SIWS verification, realtime-server chat (`VITE_PUBLIC_CHAT_URL`, raw WebSocket, not socket.io), launch-service
 (factory only). No Torii, no GraphQL, no gRPC-web, no analytics SDK. A mobile app points at exactly the same URLs;

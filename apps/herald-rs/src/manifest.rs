@@ -14,11 +14,7 @@ fn is_nonzero_hex(value: &Value, digits: usize) -> bool {
     hex_at_most(value, digits).is_some_and(|text| text[2..].bytes().any(|byte| byte != b'0'))
 }
 
-pub fn build_shard_manifest(document: &str, rpc_url: &str) -> Result<String, String> {
-    let document: Value = serde_json::from_str(document).map_err(|error| error.to_string())?;
-    if !document["native"]["releases"].is_object() {
-        return Err("Deployment document lists no releases with their families; redeploy with the current deployer".into());
-    }
+fn prepared_shard(document: &Value) -> Result<&Value, String> {
     let shard = document
         .get("shard")
         .filter(|shard| shard.is_object())
@@ -41,6 +37,15 @@ pub fn build_shard_manifest(document: &str, rpc_url: &str) -> Result<String, Str
             "Shard record has no VRF public point; initialize the shard with its key".into(),
         );
     }
+    Ok(shard)
+}
+
+pub fn build_shard_manifest(document: &str, rpc_url: &str) -> Result<String, String> {
+    let document: Value = serde_json::from_str(document).map_err(|error| error.to_string())?;
+    if !document["native"]["releases"].is_object() {
+        return Err("Deployment document lists no releases with their families; redeploy with the current deployer".into());
+    }
+    let shard = prepared_shard(&document)?;
     let mut contracts: Map<String, Value> =
         shard["contracts"].as_object().cloned().unwrap_or_default();
     contracts.insert("games".into(), document["world"]["address"].clone());
@@ -55,6 +60,29 @@ pub fn build_shard_manifest(document: &str, rpc_url: &str) -> Result<String, Str
         "l2GasBound": shard["l2GasBound"],
     })
     .to_string())
+}
+
+pub fn pending_shard_manifest(document: &str, rpc_url: &str) -> Result<String, String> {
+    let document: Value = serde_json::from_str(document).map_err(|error| error.to_string())?;
+    let shard = prepared_shard(&document)?;
+    if !["chainId", "accountClassHash"].iter().all(|field| is_nonzero_hex(&shard[field], 64)) {
+        return Err("Incomplete pending shard identity".into());
+    }
+    Ok(json!({
+        "version": 1,
+        "chainId": shard["chainId"],
+        "rpcUrl": rpc_url,
+        "accountClassHash": shard["accountClassHash"],
+        "contracts": {},
+        "guardianPublicKey": shard["guardianPublicKey"],
+        "l2GasBound": shard["l2GasBound"],
+    })
+    .to_string())
+}
+
+pub fn names_world(document: &str) -> Result<bool, String> {
+    let document: Value = serde_json::from_str(document).map_err(|error| error.to_string())?;
+    Ok(document["native"].is_object() && document["world"]["address"].is_string())
 }
 
 pub fn published_schemas(document: &str) -> Result<HashMap<String, String>, String> {

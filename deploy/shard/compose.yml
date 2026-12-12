@@ -97,7 +97,7 @@ services:
   herald:
     logging: *logging
     image: ${SHARD_HERALD_IMAGE:?Use the published Herald image digest}
-    entrypoint: ["/bin/sh", "-ec", "set -a; . /runtime/herald.env; exec bun /app/herald.js"]
+    entrypoint: ["/bin/sh", "-ec", "set -a; . /runtime/herald.env; . /config/proxy.env; exec /app/herald-rs"]
     volumes: ["public-config:/config:ro", "herald-config:/runtime:ro", "${SHARD_DATA:-./data}/metrics:/metrics:ro"]
     ports: ["${BIND_ADDRESS:-127.0.0.1}:${HERALD_PORT:-8081}:3003"]
     restart: on-failure
@@ -105,40 +105,6 @@ services:
       prepare: { condition: service_completed_successfully }
       madara: { condition: service_started }
       postgres: { condition: service_healthy }
-  herald-rs-database:
-    logging: *logging
-    image: postgres@sha256:18cfe3ef5e6815560c98237d6216d1e5119702fb0f3894c8785dd58b8bbe5d73
-    environment: { PGHOST: postgres, PGUSER: herald, PGDATABASE: herald }
-    volumes: ["postgres-config:/config:ro"]
-    entrypoint:
-      - /bin/sh
-      - -ec
-      - |
-        set -o pipefail
-        export PGPASSWORD="$$(cat /config/postgres-password)"
-        if psql -tAc "SELECT 1 FROM pg_database WHERE datname = 'herald_rs'" | grep -q 1; then exit 0; fi
-        psql -c "DROP DATABASE IF EXISTS herald_rs_seeding"
-        psql -c "CREATE DATABASE herald_rs_seeding"
-        if psql -tAc "SELECT 1 FROM pg_tables WHERE tablename LIKE 'herald\_%'" | grep -q 1; then
-          pg_dump --table='herald_*' herald | psql -v ON_ERROR_STOP=1 -q -d herald_rs_seeding
-        fi
-        psql -c "ALTER DATABASE herald_rs_seeding RENAME TO herald_rs"
-    depends_on:
-      postgres: { condition: service_healthy }
-  herald-rs:
-    logging: *logging
-    image: ${SHARD_HERALD_IMAGE:?Use the published Herald image digest}
-    entrypoint:
-      - /bin/sh
-      - -ec
-      - set -a; . /runtime/herald.env; . /config/proxy.env; DATABASE_URL="$${DATABASE_URL%/*}/herald_rs"; exec
-        /app/herald-rs
-    volumes: ["public-config:/config:ro", "herald-config:/runtime:ro", "${SHARD_DATA:-./data}/metrics:/metrics:ro"]
-    ports: ["${BIND_ADDRESS:-127.0.0.1}:${HERALD_RS_PORT:-8082}:3003"]
-    restart: on-failure
-    depends_on:
-      herald-rs-database: { condition: service_completed_successfully }
-      madara: { condition: service_started }
   rpc:
     logging: *logging
     image: ${SHARD_HERALD_IMAGE:?Use the published Herald image digest}

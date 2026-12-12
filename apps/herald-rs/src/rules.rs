@@ -7,7 +7,7 @@ use crate::fold::{Change, Fold};
 use crate::schema::{Registry, TypeDefinition};
 use crate::troops::normalize_stamina;
 
-pub const ARCHIVE_JSON: &str = include_str!("../../herald/src/native/release-definitions.json");
+pub const ARCHIVE_JSON: &str = include_str!("../../../contracts/l3/world-native/schema/release-definitions.json");
 pub const CURRENT_JSON: &str =
     include_str!("../../../contracts/l3/world-native/schema/release-definition.json");
 

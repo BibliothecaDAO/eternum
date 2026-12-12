@@ -51,7 +51,7 @@ belong in a browser build.
 ```sh
 pnpm --dir apps/game test
 pnpm --dir packages/core exec vitest run
-pnpm --dir apps/herald test
+cargo test --locked --manifest-path apps/herald-rs/Cargo.toml
 pnpm run format
 pnpm run knip
 ```
@@ -75,7 +75,7 @@ It checks the build, class sizes, ABI, schema and format drift, and the native t
 
 - `contracts/l3/world-native`: native game domains, schema and rule tests.
 - `contracts/l3/randomness-protocol`: recorded execution types and conformance tests.
-- `apps/herald`: chain fold, snapshots, diffs and history.
+- `apps/herald-rs`: chain fold, snapshots, diffs and history.
 - `apps/game`: React and three.js client.
 - `apps/launch-service`: native game launch orchestration.
 - `packages/core`: shared client, fact store, sync runtime and gameplay managers.

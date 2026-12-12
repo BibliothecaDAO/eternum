@@ -80,6 +80,10 @@ class CiFileOwnership(unittest.TestCase):
         self.assertEqual(areas_run_by("apps/game/package.json"), {"client", "native", "runtime"})
         self.assertEqual(areas_run_by("deploy/first/publish.test.ts"), {"native", "runtime"})
 
+    def test_the_native_codec_selects_every_area_that_decodes_a_row(self):
+        self.assertEqual(areas_run_by("contracts/l3/world-native/codec/decoder.ts"),
+                         {"client", "herald", "services", "native", "runtime", "docs"})
+
     def test_herald_deployment_python_inputs_select_herald(self):
         for path in (
             "deploy/athanor/scripts/directory.py",

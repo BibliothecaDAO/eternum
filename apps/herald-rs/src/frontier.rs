@@ -15,6 +15,8 @@ use crate::scope::SCOPE;
 use crate::tables::TABLES;
 use crate::values::{Fact, field};
 
+pub const REWARD_STORIES: [&str; 2] = ["SitePayout", "ExplorationReward"];
+
 pub struct ClosedDay {
     pub game: u32,
     pub day_index: i64,
@@ -371,7 +373,7 @@ pub fn frontier_reward(event: &Value) -> Option<(&str, &Value)> {
         return None;
     }
     let story = event["value"]["story"].as_object()?;
-    TABLES.frontier_reward_stories.iter().find_map(|kind| story.get(kind).map(|payload| (kind.as_str(), payload)))
+    REWARD_STORIES.iter().find_map(|kind| story.get(*kind).map(|payload| (*kind, payload)))
 }
 
 fn prize(rows: &Rows, game: u32) -> Result<Value, String> {

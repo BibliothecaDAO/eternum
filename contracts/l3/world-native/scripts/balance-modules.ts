@@ -11,7 +11,7 @@ import { BLITZ_EXPLORATION_STRENGTH_CAP, blitzExplorationRewards } from "../../.
 import { blitzPendingCommandMask } from "../../../../config/source/common/native-commands";
 import { FRONTIER_S1_PRESET_ID } from "../../../../config/source/common/native-preset-modes";
 import { nativePresetForId } from "../../../../config/source/native";
-import { archiveOutgoingRelease, releaseDefinitionText } from "../../../../apps/herald/src/native/release-definition";
+import { archiveOutgoingRelease, releaseDefinitionText } from "../codec/release-definition";
 import { NATIVE_RELEASES } from "../../../../deploy/release/native-release";
 import wireIds from "../schema/wire-ids.json";
 
@@ -80,7 +80,7 @@ export function writeRelease(frontier: PresetDefinition, blitz: PresetDefinition
 }
 
 function archiveCurrentRelease(incoming: Parameters<typeof archiveOutgoingRelease>[2]): void {
-  const archivePath = new URL("../../../../apps/herald/src/native/release-definitions.json", import.meta.url);
+  const archivePath = new URL("schema/release-definitions.json", world);
   const archive = JSON.parse(readFileSync(archivePath, "utf8"));
   const outgoing = JSON.parse(readFileSync(new URL("schema/release-definition.json", world), "utf8"));
   const next = archiveOutgoingRelease(archive, outgoing, incoming);

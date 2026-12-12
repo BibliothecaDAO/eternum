@@ -812,7 +812,9 @@ export const loadBalanceSources = async () => {
       rpcUrl: (devBuild ? devRelease : productionRelease).public_rpc_url,
       identityOrigin: (devBuild ? environments.dev : environments.production).origin,
     };
-    const heraldLimits = await server.ssrLoadModule(join(here, "../../herald/src/http-limits.ts"));
+    const heraldLimits = await server.ssrLoadModule(
+      join(here, "../../../packages/core/src/sync/herald-http-limits.ts"),
+    );
     const {
       LEADERBOARD_RULE: leaderboardRule,
       PUBLIC_ROUTES: publicRoutes,

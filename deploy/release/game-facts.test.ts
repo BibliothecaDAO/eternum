@@ -2,11 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { NativeDecoder } from "../../apps/herald/src/native/decoder";
-import { manifest, savedCheckpoint } from "../../apps/herald/src/native/fixtures";
-import type { FoldCheckpoint, FoldCheckpointRow } from "../../apps/herald/src/types";
-import { WorldFold } from "../../apps/herald/src/world-fold";
-import { diffFacts, gameFacts, type GameFacts } from "./game-facts";
+import { diffFacts, gameFacts, type FoldCheckpoint, type GameFacts } from "./game-facts";
 
 const CHAIN = "0x4445565f31";
 const OLD_END = 1793151960;
@@ -112,33 +108,15 @@ test("a game the checkpoint does not hold is refused", () => {
   expect(() => gameFacts(checkpoint(), at(100), 99)).toThrow("Game 99 is not in this checkpoint");
 });
 
-async function settledFrontierGame(evict: boolean): Promise<FoldCheckpoint> {
-  const rows: Record<string, FoldCheckpointRow[]> = {
-    GameRegistry: [{ ...registry(1, OLD_END, true), key: { game_id: "1" } }],
-    SliceRules: [{ entity_id: "0x1", key: { game_id: "1" }, value: { day_unit_seconds: "3600" } }],
-    ExplorerTroops: [army(1, 7, "4015")],
-  };
-  const registryOfModels = new NativeDecoder(manifest).registry;
-  const fold = WorldFold.restore(registryOfModels, {
-    version: 2,
-    native_schema_identity: registryOfModels.nativeSchemaIdentity,
-    world_address: manifest.world.address,
-    models: registryOfModels.persistent.map(({ definition }) => ({
-      model: definition.name,
-      rows: rows[definition.name] ?? [],
-    })),
+test("a finalized game is refused, before Herald evicts its rows and after", () => {
+  const settled = (armies: ReturnType<typeof army>[]): FoldCheckpoint => ({
+    ...checkpoint(),
+    models: [
+      { model: "GameRegistry", rows: [registry(1, OLD_END, true)] },
+      { model: "ExplorerTroops", rows: armies },
+    ],
   });
-  if (evict) fold.evictFinalizedGames(fold.finalizedGameIds());
-  return savedCheckpoint(fold);
-}
-
-test("a finalized game is refused, before Herald evicts its rows and after", async () => {
-  const kept = await settledFrontierGame(false);
-  const evicted = await settledFrontierGame(true);
-  const armies = (checkpoint: FoldCheckpoint) =>
-    checkpoint.models.find(({ model }) => model === "ExplorerTroops")!.rows;
-  expect([armies(kept).length, armies(evicted).length]).toEqual([1, 0]);
-  for (const finalized of [kept, evicted])
+  for (const finalized of [settled([army(1, 7, "4015")]), settled([])])
     expect(() => gameFacts(finalized, at(100), 1)).toThrow(
       "Game 1 is finalized: Herald evicts its gameplay rows, so no snapshot holds its progress",
     );

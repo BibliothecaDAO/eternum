@@ -1,7 +1,6 @@
 use serde_json::{Value, json};
 
-use crate::tables::TABLES;
-
+const NODE_HEALTH_FILE: &str = "/metrics/node-health.json";
 
 fn count(value: &Value) -> Option<u64> {
     value
@@ -10,7 +9,7 @@ fn count(value: &Value) -> Option<u64> {
 }
 
 pub fn read_node_health() -> Value {
-    let Ok(text) = std::fs::read_to_string(&TABLES.node_health_file) else {
+    let Ok(text) = std::fs::read_to_string(NODE_HEALTH_FILE) else {
         return Value::Null;
     };
     let Ok(Value::Object(sample)) = serde_json::from_str::<Value>(&text) else {

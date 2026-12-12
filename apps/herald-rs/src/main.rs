@@ -2,6 +2,7 @@ mod checkpoint;
 mod database;
 mod days;
 mod decode;
+mod deployment;
 mod directory;
 mod directory_index;
 mod facts;
@@ -260,8 +261,7 @@ async fn shutdown_signal() {
 
 async fn run() -> Result<(), String> {
     let config = read_config()?;
-    let document = std::fs::read_to_string(&config.manifest_path)
-        .map_err(|error| format!("{}: {error}", config.manifest_path))?;
+    let document = deployment::deployed_document(&config.manifest_path, config.port, &config.public_rpc_url).await?;
     let registry = load_registry(&document)?;
     let manifest = manifest::build_shard_manifest(&document, &config.public_rpc_url)?;
     let schemas = manifest::published_schemas(&document)?;

@@ -32,38 +32,53 @@ enum Route {
     Query(String),
 }
 
-fn digits(segment: &str) -> Option<String> {
-    (!segment.is_empty() && segment.bytes().all(|byte| byte.is_ascii_digit()))
-        .then(|| segment.to_string())
+const ROUTES: [(&str, fn(&[String]) -> Route); 16] = [
+    ("/manifest", |_| Route::Manifest),
+    ("/health", |_| Route::Health),
+    ("/schemas/:schema", |at| Route::Schema(at[0].clone())),
+    ("/games", |_| Route::Directory),
+    ("/games/updates", |_| Route::DirectoryUpdates),
+    ("/games/:id/snapshot", |at| Route::Snapshot(at[0].clone())),
+    ("/games/:id/query", |at| Route::Query(at[0].clone())),
+    ("/games/:id/aspects/:aspect_id/members", |at| Route::Roster(at[0].clone(), at[1].clone())),
+    ("/games/:id/sites/:entity_id", |at| Route::Site(at[0].clone(), at[1].clone())),
+    ("/games/:id/gift-seals", |at| Route::GiftSeals(at[0].clone())),
+    ("/games/:id/history", |at| Route::History(HistoryRoute::Events(at[0].clone()))),
+    ("/games/:id/stats", |at| Route::History(HistoryRoute::Stats(at[0].clone()))),
+    ("/games/:id/leaderboard", |at| Route::History(HistoryRoute::Leaderboard(at[0].clone()))),
+    ("/games/:id/days/:day/ranks", |at| Route::History(HistoryRoute::DayRanks(at[0].clone(), at[1].clone()))),
+    ("/games/:id/review/snapshot", |at| Route::History(HistoryRoute::Review(at[0].clone()))),
+    ("/history/story-events", |_| Route::History(HistoryRoute::Stories)),
+];
+
+fn captures(pattern: &str, path: &str) -> Option<Vec<String>> {
+    let (expected, given): (Vec<&str>, Vec<&str>) = (pattern.split('/').collect(), path.split('/').collect());
+    if expected.len() != given.len() {
+        return None;
+    }
+    let mut captured = Vec::new();
+    for (expected, given) in expected.into_iter().zip(given) {
+        let matches = match expected.strip_prefix(':') {
+            Some("schema") => true,
+            Some(_) => !given.is_empty() && given.bytes().all(|byte| byte.is_ascii_digit()),
+            None => expected == given,
+        };
+        if !matches {
+            return None;
+        }
+        if expected.starts_with(':') {
+            captured.push(given.to_string());
+        }
+    }
+    Some(captured)
 }
 
 fn match_route(path: &str) -> Option<Route> {
-    match path {
-        "/manifest" => return Some(Route::Manifest),
-        "/health" => return Some(Route::Health),
-        "/games" => return Some(Route::Directory),
-        "/games/updates" => return Some(Route::DirectoryUpdates),
-        "/history/story-events" => return Some(Route::History(HistoryRoute::Stories)),
-        _ => {}
-    }
-    if let Some(identity) = path.strip_prefix("/schemas/") {
-        return Some(Route::Schema(identity.to_string()));
-    }
-    let segments: Vec<&str> = path.strip_prefix("/games/")?.split('/').collect();
-    let game = digits(segments[0])?;
-    match segments[1..] {
-        ["days", day, "ranks"] => digits(day).map(|day| Route::History(HistoryRoute::DayRanks(game, day))),
-        ["sites", site] => digits(site).map(|site| Route::Site(game, site)),
-        ["leaderboard"] => Some(Route::History(HistoryRoute::Leaderboard(game))),
-        ["stats"] => Some(Route::History(HistoryRoute::Stats(game))),
-        ["history"] => Some(Route::History(HistoryRoute::Events(game))),
-        ["aspects", aspect, "members"] => digits(aspect).map(|aspect| Route::Roster(game, aspect)),
-        ["gift-seals"] => Some(Route::GiftSeals(game)),
-        ["review", "snapshot"] => Some(Route::History(HistoryRoute::Review(game))),
-        ["snapshot"] => Some(Route::Snapshot(game)),
-        ["query"] => Some(Route::Query(game)),
-        _ => None,
-    }
+    ROUTES.iter().find_map(|(pattern, route)| captures(pattern, path).map(|captured| route(&captured)))
+}
+
+fn no_route() -> Response {
+    answer_json(404, json!({ "error": "not_found", "routes": ROUTES.map(|(pattern, _)| pattern) }))
 }
 
 fn public_headers(builder: axum::http::response::Builder) -> axum::http::response::Builder {
@@ -239,7 +254,7 @@ async fn respond(shared: Arc<Shared>, peer: SocketAddr, request: Request) -> Res
         None
     };
     let Some(route) = route else {
-        return error(404, "not_found");
+        return no_route();
     };
     let route = match route {
         Route::DirectoryUpdates => return directory_updates(shared),

@@ -14,6 +14,36 @@ use crate::tables::TABLES;
 use crate::scope::{self, ExpeditionRules};
 use crate::troops::normalize_archived_troops;
 
+const KEPT_WHEN_FINALIZED: [&str; 27] = [
+    "GameRegistry",
+    "GameRelease",
+    "SliceRules",
+    "SettlementRules",
+    "SettlementProgress",
+    "Structure",
+    "SettledRealm",
+    "RealmSkin",
+    "Seal",
+    "GiftSealPurchase",
+    "TileOccupancy",
+    "PlayerEntry",
+    "AspectRules",
+    "AspectMembers",
+    "HomeAspect",
+    "RaceMember",
+    "RaceRules",
+    "RaceResult",
+    "AspectHyperstructure",
+    "ChestRules",
+    "LordsBudget",
+    "FrontierPrize",
+    "LordsWithdrawal",
+    "DepositSource",
+    "SpendLords",
+    "PrincipalWithdrawal",
+    "DepositReceipt",
+];
+
 struct Named<'n>(&'n str);
 
 impl<'de> serde::de::Visitor<'de> for Named<'_> {
@@ -212,7 +242,7 @@ impl Fold {
                 .iter()
                 .map(|name| registry.model(name).unwrap_or_else(|| panic!("{name} is absent from the schema")))
                 .collect(),
-            kept_when_finalized: Arc::new(registry.models.iter().map(|model| TABLES.finalized_game_models.contains(&model.name)).collect()),
+            kept_when_finalized: Arc::new(registry.models.iter().map(|model| KEPT_WHEN_FINALIZED.contains(&model.name.as_str())).collect()),
             evicted: OrdSet::new(),
             directory: DirectoryIndex::default(),
         }
