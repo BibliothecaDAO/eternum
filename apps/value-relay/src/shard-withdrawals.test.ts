@@ -289,6 +289,34 @@ it("does not fetch the full class again when the next alarm creates another read
   expect(rpc.contract).toHaveBeenCalledTimes(2);
 });
 
+it("reads each release class once for a relay that leaves memory between ticks", async () => {
+  const kept = new Map<string, string[][]>();
+  const storage = {
+    get: async (key: string) => structuredClone(kept.get(key)),
+    put: async (key: string, paths: string[][]) => void kept.set(key, structuredClone(paths)),
+  };
+  shardWithLogicWithdrawal([...abi, ...gamesAbi], ["0x66", "0x67", RELICS_LOGIC_CLASS]);
+  const restarted = async () => {
+    vi.resetModules();
+    const { ShardReader: FreshReader } = await import("./shard-rpc");
+    rpc.contract.mockClear();
+    const connection = {
+      chainId: DEV_CHAIN,
+      rpcUrl: "https://shard.test/rpc",
+      gamesAddress: address,
+      firstRelease: 1,
+    };
+    const { rows } = await new FreshReader(connection, storage).page(10, 10);
+    return {
+      withdrawals: rows.map((row) => row.transactionHash),
+      logicClassesRead: rpc.contract.mock.calls.filter(([classHash]) => Number(classHash) >= 0x66).length,
+    };
+  };
+  rpc.classHash.mockResolvedValue("0x5");
+  expect(await restarted()).toEqual({ withdrawals: ["0xbeef"], logicClassesRead: 3 });
+  expect(await restarted()).toEqual({ withdrawals: ["0xbeef"], logicClassesRead: 0 });
+});
+
 const DEV_CHAIN = "0x4445565f31386466613766326234373566303833";
 const logicDebit = withdrawalEvent(7, "0xbeef", "0x123", 17);
 const logicWithdrawal = {

@@ -79,7 +79,10 @@ interface EventType {
 
 /** Reads bind chain, emitter and ABI at the confirmed block; no bundled historical schema decodes new value rows. */
 export class ShardReader {
-  constructor(readonly connection: ShardConnection) {}
+  constructor(
+    readonly connection: ShardConnection,
+    private readonly classPaths: ClassPaths = pathsInMemory,
+  ) {}
   provider(): RpcProvider {
     return rpcAt(this.connection.rpcUrl);
   }
@@ -249,7 +252,7 @@ export class ShardReader {
     const games = await readShardAbi(provider, address, number);
     const prefixes = rowSetPrefixes(games);
     for (const classHash of await releaseClasses(provider, address, number, games, this.connection.firstRelease))
-      prefixes.push(...(await logicClassPrefixes(provider, classHash)));
+      prefixes.push(...(await logicClassPrefixes(provider, classHash, this.classPaths)));
     const unique = new Map(prefixes.map((prefix) => [prefix.map(felt).join(), prefix]));
     if (!unique.size) throw new Error("rowset_abi_unavailable");
     return [...unique.values()];
@@ -294,12 +297,21 @@ const valueEventFilters = (prefixes: string[][]): string[][][] => {
 };
 
 /** Each logic class's RowSet paths, by class hash: class content is immutable, and a path is a few felts. */
-const logicPrefixes = new Map<string, string[][]>();
-const logicClassPrefixes = async (provider: RpcProvider, classHash: string) => {
-  let prefixes = logicPrefixes.get(classHash);
+interface ClassPaths {
+  get(key: string): Promise<string[][] | undefined>;
+  put(key: string, paths: string[][]): Promise<void>;
+}
+const memory = new Map<string, string[][]>();
+const pathsInMemory: ClassPaths = {
+  get: async (key) => memory.get(key),
+  put: async (key, paths) => void memory.set(key, paths),
+};
+const logicClassPrefixes = async (provider: RpcProvider, classHash: string, classPaths: ClassPaths) => {
+  const key = `rowset-paths:${classHash}`;
+  let prefixes = await classPaths.get(key);
   if (!prefixes) {
     prefixes = rowSetPrefixes(await readClassAbi(provider, classHash));
-    logicPrefixes.set(classHash, prefixes);
+    await classPaths.put(key, prefixes);
   }
   return prefixes;
 };
