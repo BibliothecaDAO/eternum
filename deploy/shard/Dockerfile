@@ -61,6 +61,7 @@ WORKDIR /app
 COPY --from=herald-rs-build /app/apps/herald-rs/target/release/herald-rs /app/herald-rs
 COPY --from=proxy-assets /proxy/ /app/
 COPY --from=vrf-build /prover/target/release/librealms_vrf_prover.so /app/prover/target/release/librealms_vrf_prover.so
+RUN mkdir /handover && chown bun:bun /handover
 USER bun
 ENTRYPOINT ["/app/herald-rs"]
 

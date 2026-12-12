@@ -1,5 +1,5 @@
 import { SQL } from "bun";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
@@ -58,17 +58,23 @@ function freePort(): string {
   return String(port);
 }
 
+const SETUP_SERVER_PORT = 5432;
+const POSTGRES_PORT = SETUP_SERVER_PORT + 1;
+
 export async function startPostgres() {
-  const port = freePort();
-  const settings = ["-c", "listen_addresses=127.0.0.1", "-c", `port=${port}`];
-  const container = ["docker", "run", "--rm", "--detach", "--network", "host", "--env", "POSTGRES_PASSWORD=herald"];
-  const id = command([...container, "postgres:17", ...settings]);
+  const directory = mkdtempSync(join(tmpdir(), "herald-postgres-"));
+  chmodSync(directory, 0o777);
+  own(() => rmSync(directory, { recursive: true, force: true }));
+  const container = ["docker", "run", "--rm", "--detach", "--network", "none", "--env", "POSTGRES_PASSWORD=herald"];
+  const settings = ["-c", "unix_socket_directories=/var/run/postgresql,/sockets", "-c", `port=${POSTGRES_PORT}`];
+  const id = command([...container, "--volume", `${directory}:/sockets`, "postgres:17", ...settings]);
   own(() => Bun.spawnSync(["docker", "rm", "--force", id], { stdout: "ignore", stderr: "ignore" }));
-  const url = (database: string) => `postgres://postgres:herald@127.0.0.1:${port}/${database}`;
+  const url = (database: string) =>
+    `postgres://postgres:herald@${encodeURIComponent(directory)}:${POSTGRES_PORT}/${database}`;
   await untilAnswering(url("postgres"));
   return {
     async database(name: string): Promise<string> {
-      const admin = new SQL(url("postgres"));
+      const admin = openDatabase(url("postgres"));
       await admin.unsafe(`CREATE DATABASE ${name}`);
       await admin.close();
       return url(name);
@@ -76,11 +82,17 @@ export async function startPostgres() {
   };
 }
 
+export function openDatabase(url: string): SQL {
+  const { hostname, port, pathname, username, password } = new URL(url);
+  const path = join(decodeURIComponent(hostname), `.s.PGSQL.${port}`);
+  return new SQL({ adapter: "postgres", path, username, password, database: pathname.slice(1) });
+}
+
 export type Postgres = Awaited<ReturnType<typeof startPostgres>>;
 
 async function untilAnswering(url: string) {
   for (let attempt = 0; attempt < 120; attempt++) {
-    const sql = new SQL(url);
+    const sql = openDatabase(url);
     try {
       await sql.unsafe("SELECT 1");
       return;
@@ -94,7 +106,7 @@ async function untilAnswering(url: string) {
 }
 
 export async function seedCheckpoint(url: string, chain: string, world: string, payload: Buffer, block: number) {
-  const sql = new SQL(url);
+  const sql = openDatabase(url);
   await sql.unsafe(`CREATE TABLE herald_fold_checkpoints (
     chain TEXT NOT NULL, world_address TEXT NOT NULL, confirmed_block BIGINT NOT NULL, payload BYTEA NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), PRIMARY KEY (chain, world_address))`);
@@ -109,7 +121,7 @@ export async function seedCheckpoint(url: string, chain: string, world: string, 
 export const readCheckpoint = (payload: Buffer) => JSON.parse(gunzipSync(payload).toString("utf8")) as Checkpoint;
 
 async function savedRow(url: string): Promise<{ block: number; payload: Buffer } | undefined> {
-  const sql = new SQL(url);
+  const sql = openDatabase(url);
   try {
     const rows = await sql`SELECT confirmed_block, payload FROM herald_fold_checkpoints`;
     return rows[0] ? { block: Number(rows[0].confirmed_block), payload: Buffer.from(rows[0].payload) } : undefined;
@@ -149,9 +161,23 @@ export async function moveHistory(databaseUrl: string): Promise<string> {
   return new Response(child.stdout).text();
 }
 
-export function startHerald(phase: string, { rpcUrl, manifestPath, databaseUrl }: World) {
+export interface Seat {
+  port: number;
+  directory: string;
+}
+
+export function handoverSeat(): Seat {
+  const directory = mkdtempSync(join(tmpdir(), "herald-seat-"));
+  own(() => rmSync(directory, { recursive: true, force: true }));
+  return { port: Number(freePort()), directory };
+}
+
+export function startHerald(
+  phase: string,
+  { rpcUrl, manifestPath, databaseUrl }: World,
+  { port, directory }: Seat = handoverSeat(),
+) {
   const log = join(out, `${phase}.log`);
-  const port = freePort();
   for (const file of [log, `${log}.err`]) writeFileSync(file, "");
   const child = Bun.spawn([binary], {
     cwd: root,
@@ -161,7 +187,8 @@ export function startHerald(phase: string, { rpcUrl, manifestPath, databaseUrl }
       HERALD_PUBLIC_RPC_URL: rpcUrl,
       NATIVE_WORLD_MANIFEST: manifestPath,
       DATABASE_URL: databaseUrl,
-      PORT: port,
+      PORT: String(port),
+      HANDOVER_DIRECTORY: directory,
       RPC_TRUSTED_PROXY: TRUSTED_PROXY,
     },
     stdout: Bun.file(log),
@@ -178,6 +205,13 @@ export function startHerald(phase: string, { rpcUrl, manifestPath, databaseUrl }
     base,
     pid: child.pid,
     errors: `${log}.err`,
+    log,
+    signal: (signal: "SIGSTOP" | "SIGCONT") => child.kill(signal),
+    async left() {
+      const code = await child.exited;
+      await release();
+      if (code !== 0) throw new Error(`the replaced Herald exited ${code}; see ${log}.err`);
+    },
     peak: readPeak,
     async untilConfirmed(head: number): Promise<number> {
       const started = performance.now();

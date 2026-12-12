@@ -199,7 +199,7 @@ impl Follower {
     pub fn accept_receipt(&self, message: Value, received: Instant) -> Result<(), String> {
         let receipt: SubscribedReceipt = serde_json::from_value(message).map_err(|error| format!("Madara sent a malformed receipt: {error}"))?;
         let mut world = self.world.lock();
-        if world.halted.is_some() || receipt.finality_status != "PRE_CONFIRMED" {
+        if world.halted.is_some() || !self.shared.streams() || receipt.finality_status != "PRE_CONFIRMED" {
             return Ok(());
         }
         let arrival = Arrival {
@@ -263,6 +263,9 @@ impl Follower {
             .or_else(|| transaction.transaction_hash.clone())
             .ok_or("Subscribed transaction has no transaction hash")?;
         let _world = self.world.lock();
+        if !self.shared.streams() {
+            return Ok(());
+        }
         let mut pending = self.pending.lock();
         let mut hub = self.shared.hub.lock();
         let publications = self.record_route(&mut pending, &felt_hex(&hash), &transaction);

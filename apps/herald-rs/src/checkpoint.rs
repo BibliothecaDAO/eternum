@@ -4,6 +4,18 @@ use flate2::write::GzEncoder;
 use std::io::{Read, Write};
 
 use crate::database::Database;
+use crate::layout::{self, Addition};
+
+const TABLE: &[Addition] = &[Addition::Table {
+    name: "herald_fold_checkpoints",
+    columns: "
+      chain TEXT NOT NULL,
+      world_address TEXT NOT NULL,
+      confirmed_block BIGINT NOT NULL,
+      payload BYTEA NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (chain, world_address)",
+}];
 
 #[derive(Clone)]
 pub struct CheckpointStore {
@@ -32,19 +44,7 @@ pub fn gzip(json: &str) -> Vec<u8> {
 impl CheckpointStore {
     pub async fn connect(database_url: &str) -> Result<CheckpointStore, String> {
         let client = Database::connect(database_url).await?;
-        client
-            .batch_execute(
-                "CREATE TABLE IF NOT EXISTS herald_fold_checkpoints (
-                   chain TEXT NOT NULL,
-                   world_address TEXT NOT NULL,
-                   confirmed_block BIGINT NOT NULL,
-                   payload BYTEA NOT NULL,
-                   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-                   PRIMARY KEY (chain, world_address)
-                 )",
-            )
-            .await
-            .map_err(|error| error.to_string())?;
+        layout::add(&*client.client().await.map_err(|error| error.to_string())?, TABLE).await.map_err(|error| error.to_string())?;
         Ok(CheckpointStore {
             client: std::sync::Arc::new(client),
         })

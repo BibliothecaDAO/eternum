@@ -105,7 +105,7 @@ async fn serve(shared: Arc<Shared>, stream: StreamRequest, socket: WebSocketStre
             },
             message = incoming.next() => match message {
                 Some(Ok(Message::Text(text))) => {
-                    if let Err(error) = answer(&shared, session, text.as_str()) {
+                    if let Err(error) = answer(&shared, session, text.as_str()).await {
                         refuse(&stream, "message", &error);
                         let _ = sink.send(refusal(&error)).await;
                         break;
@@ -136,7 +136,7 @@ fn scope_address(value: Option<&Value>) -> Result<Option<String>, String> {
     crate::http::scope_address(Some(text.as_ref().ok_or("Invalid gameplay account")?)).map_err(|()| "Invalid gameplay account".to_string())
 }
 
-fn answer(shared: &Shared, session: u64, text: &str) -> Result<(), String> {
+async fn answer(shared: &Shared, session: u64, text: &str) -> Result<(), String> {
     let request: Value = serde_json::from_str(text).map_err(|error| error.to_string())?;
     if request.get("type").and_then(Value::as_str) != Some("select_actor") {
         let epoch = request.get("epoch").and_then(Value::as_str);
@@ -144,9 +144,9 @@ fn answer(shared: &Shared, session: u64, text: &str) -> Result<(), String> {
         let (Some("resume"), Some(epoch), Some(seq)) = (request.get("type").and_then(Value::as_str), epoch, seq) else {
             return Err("Expected resume{epoch,seq}".into());
         };
-        return shared.resume(session, epoch, seq);
+        return shared.resume(session, epoch, seq).await;
     }
     let actor = scope_address(request.get("actor"))?.ok_or("Invalid gameplay account")?;
     let visit = scope_address(request.get("visit"))?;
-    shared.select_actor(session, actor, visit)
+    shared.select_actor(session, actor, visit).await
 }

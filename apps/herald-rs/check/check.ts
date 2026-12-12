@@ -1,4 +1,3 @@
-import { SQL } from "bun";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { readRecording, startFakeMadara, type RecordedBlock } from "./fake-madara";
@@ -18,10 +17,12 @@ import {
 import { checkpointDifferences, checkQueries } from "./query";
 import { HERALD_GAME_FINALIZED_CLOSE } from "../../../packages/core/src/sync/herald-http-types";
 import { felt, readPreconfirmed, type PreconfirmedRecording } from "./preconfirmed";
+import { handoverDifferences } from "./handover";
 import { movedHistoryDifferences, recordHistoryTables } from "./history";
 import { uncoveredSources } from "./sources";
 import {
   data,
+  openDatabase,
   out,
   own,
   readCheckpoint,
@@ -311,7 +312,7 @@ const streamLine = (streams: Awaited<ReturnType<Streams["check"]>>) =>
 
 async function withDatabaseCut(databaseUrl: string, herald: Herald, advance: () => void): Promise<string[]> {
   const database = new URL(databaseUrl).pathname.slice(1);
-  const admin = new SQL(databaseUrl.replace(/\/[^/]+$/, "/postgres"));
+  const admin = openDatabase(databaseUrl.replace(/\/[^/]+$/, "/postgres"));
   try {
     await admin.unsafe(`ALTER DATABASE ${database} ALLOW_CONNECTIONS false`);
     await admin`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = ${database}`;
@@ -434,6 +435,40 @@ async function overlayPhase(
     games.stop();
     await herald.stop("SIGKILL");
     stopFake();
+  }
+}
+
+async function handoverPhase(set: OverlaySet, chain: string, world: string, postgres: Postgres): Promise<string[]> {
+  const payload = readFileSync(join(data, set.checkpoint));
+  const facts = readFacts(readCheckpoint(payload));
+  const recording = readPreconfirmed(join(data, PRECONFIRMED_RECORDING));
+  const node = startFakeMadara({
+    blocks: readRecording(set.blocks.map((file) => join(data, file))),
+    chainId: chain,
+    head: recording.firstHead - 1,
+    call: (calldata) => homeRingAnswer(facts.rules, calldata),
+  });
+  const stopNode = own(() => node.stop());
+  node.setPreconfirmed(recording.initial);
+  const seeded = async (name: string): Promise<World> => {
+    const databaseUrl = await postgres.database(name);
+    await seedCheckpoint(databaseUrl, chain, world, payload, set.block);
+    return { rpcUrl: node.url, manifestPath, databaseUrl };
+  };
+  const game = SOURCE_GAME.toString();
+  const joined = new Set(facts.players.get(game) ?? []);
+  const actors = [...new Set([...recording.senders.filter((sender) => joined.has(sender)), ...joined])];
+  try {
+    return await handoverDifferences({
+      world: await seeded("herald_handover"),
+      control: await seeded("herald_handover_control"),
+      node,
+      recording,
+      game,
+      actors,
+    });
+  } finally {
+    stopNode();
   }
 }
 
@@ -672,6 +707,7 @@ async function recordedPhases(answers: Answers, postgres: Postgres): Promise<str
     ...(await livePhase(answers, { start, last }, facts, served, fake, senders)),
     ...(await rejectionPhase(answers, blocks.get(last)!, world, served, fake)),
     ...(await overlayPhase(answers, overlay, chain, world, postgres)),
+    ...(await handoverPhase(overlay, chain, world, postgres)),
   ];
 }
 

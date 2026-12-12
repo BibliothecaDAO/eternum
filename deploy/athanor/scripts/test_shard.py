@@ -3,6 +3,7 @@ import io
 import importlib.util
 import json
 from pathlib import Path
+import re
 import resource
 import shutil
 import subprocess
@@ -176,10 +177,24 @@ class ShardTest(unittest.TestCase):
         self.assertEqual(harness["profiles"], ["harness"])
 
     def test_herald_is_the_rust_binary_on_the_public_port(self):
-        herald = deployed_compose()["services"]["herald"]
+        services = deployed_compose()["services"]
+        herald, port = services["herald"], services["herald-port"]
         self.assertIn("exec /app/herald-rs", herald["entrypoint"][-2])
-        self.assertEqual([(port["host_ip"], port["published"]) for port in herald["ports"]], [("127.0.0.1", "8081")])
+        self.assertEqual([(port["host_ip"], port["published"]) for port in port["ports"]], [("127.0.0.1", "8081")])
         self.assertEqual([herald.get(key) for key in ("profiles", "mem_limit", "cpus")], [None] * 3)
+        self.assertEqual(herald["network_mode"], "service:herald-port")
+        self.assertEqual(port["sysctls"], {"net.ipv4.tcp_migrate_req": "1"})
+        self.assertEqual(port["networks"]["default"]["aliases"], ["herald"])
+
+    def test_no_other_services_update_replaces_the_container_that_holds_heralds_port(self):
+        services = deployed_compose()["services"]
+        port = services.pop("herald-port")
+        self.assertNotIn(port["image"], {service["image"] for service in services.values()})
+        self.assertNotIn("depends_on", port)
+
+    def test_no_runbook_names_a_herald_container_by_its_number(self):
+        numbered = [str(page) for page in (shard.ROOT / "deploy").rglob("*.md") if re.search(r"-herald-\d", page.read_text())]
+        self.assertEqual(numbered, [])
 
     def test_package_init_derives_the_trusted_proxy_only_behind_loopback_bindings(self):
         package = load_package_script("init")

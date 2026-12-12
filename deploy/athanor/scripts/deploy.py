@@ -222,12 +222,112 @@ def refuse_unregistrable_release(directory, report_stage=ignore_stage):
 def move_history(directory, report_stage=ignore_stage):
     """The new Herald moves the recorded events to its tables while the old one still serves, so its first start has
     only the last of them to move."""
-    running = subprocess.check_output([*compose(directory), "ps", "--quiet", "--status", "running", "herald"], text=True)
-    if not running.strip():
+    if not running(directory, "herald"):
         return
     report_stage("move history")
-    subprocess.run([*compose(directory), "run", "--rm", "--no-deps", "herald", "move-history"],
+    subprocess.run([*compose(directory), "run", "--rm", "--no-deps", "history"],
                    check=True, stdout=sys.stdout, stderr=sys.stderr)
+
+
+HANDOVER_SECONDS = 180
+LAST_ANSWERS_SECONDS = 15
+
+
+def running(directory, service):
+    return subprocess.check_output([*compose(directory), "ps", "--quiet", "--no-trunc", "--status", "running", service], text=True).split()
+
+
+def container(name, field):
+    return subprocess.check_output([*shard.DOCKER, "inspect", "--format", "{{" + field + "}}", name], text=True).strip()
+
+
+def start_herald(directory):
+    """The Herald that runs is left alone when its service is unchanged, and replaced in place when it is not. One that
+    still publishes the port itself is stopped first, since the container that holds the port could not open it, and the
+    next one starts at once: that container is ready and `prepare` has run, so neither leaves Herald unanswered longer."""
+    if running(directory, "herald"):
+        if not running(directory, "herald-port"):
+            run_compose(directory, "create", "herald-port")
+            run_compose(directory, "rm", "--stop", "--force", "herald")
+            run_compose(directory, "up", "-d", "--no-deps", "herald-port", "herald")
+        else:
+            serving = serving_herald(directory)
+            remove_others(directory, serving)
+            if serving and not is_current(directory):
+                replace_herald(directory)
+    run_compose(directory, "up", "-d", "--remove-orphans", "herald", "metrics")
+
+
+def run_compose(directory, *command):
+    subprocess.run([*compose(directory), *command], check=True, stdout=sys.stdout, stderr=sys.stderr)
+
+
+def is_current(directory):
+    """What `up` itself would do. `config --hash` never matches a container that shares another's network: `up` hashes
+    the id of the container that holds it, `config` its name. Compose writes its warnings as JSON among the steps."""
+    plan = subprocess.check_output([*compose(directory), "--progress", "json", "up", "-d", "--no-deps", "--dry-run", "herald"],
+                                   text=True, stderr=subprocess.STDOUT)
+    told = [json.loads(line) for line in plan.splitlines() if line.startswith("{")]
+    return [step["text"] for step in told if "id" in step] == ["Running"]
+
+
+def replace_herald(directory):
+    """The next Herald starts beside the one that serves, takes its streams and its port over, and the one before exits.
+    A next one that does not get there is removed, and the one before serves on. Once the one before has handed over, or
+    fell by itself meanwhile, the next one is the only Herald: it is never removed, and Docker restarts it if it fails."""
+    before = serving_herald(directory)
+    standing = state(before)
+    gone = lambda: handed_over(before) or state(before) != standing
+    remove_others(directory, before)
+    run_compose(directory, "up", "-d", "--no-deps", "--no-recreate", "--scale", "herald=2", "herald")
+    [following] = [herald for herald in heralds(directory) if herald != before]
+    within(HANDOVER_SECONDS, lambda: gone() or container(following, ".RestartCount") != "0")
+    if not gone():
+        remove_others(directory, before)
+        if not gone():
+            raise RuntimeError("The next Herald did not take over; the one before was left as it is. If that one no longer "
+                               "answers, stop it and deploy again")
+    remove_others(directory, following)
+    run_compose(directory, "up", "-d", "--no-deps", "--no-recreate", "herald")
+
+
+def state(herald):
+    return container(herald, ".State.Status"), container(herald, ".State.StartedAt")
+
+
+def serving_herald(directory):
+    """After a deploy cut short two may stand: never the one that handed over, else the older still serves."""
+    standing = [herald for herald in heralds(directory)
+                if container(herald, ".State.Status") != "exited" and not handed_over(herald)]
+    return min(standing, key=lambda herald: container(herald, ".Created"), default=None)
+
+
+def handed_over(herald):
+    """Herald's own word for it since it last started: a container's state cannot tell a handover from a next one that
+    failed, and a container started again keeps what it said before."""
+    told = subprocess.check_output([*shard.DOCKER, "logs", "--since", container(herald, ".State.StartedAt"), herald],
+                                   text=True, stderr=subprocess.DEVNULL)
+    return '"event":"herald_handed_over"' in told
+
+
+def heralds(directory):
+    return subprocess.check_output([*compose(directory), "ps", "--all", "--quiet", "--no-trunc", "herald"], text=True).split()
+
+
+def remove_others(directory, serving):
+    for herald in heralds(directory):
+        if herald != serving:
+            if handed_over(herald):
+                within(LAST_ANSWERS_SECONDS, lambda: container(herald, ".State.Status") == "exited")
+            subprocess.run([*shard.DOCKER, "logs", "--tail", "50", herald], stdout=sys.stderr, stderr=sys.stderr)
+            subprocess.run([*shard.DOCKER, "rm", "--force", herald], check=True, stdout=subprocess.DEVNULL, stderr=sys.stderr)
+
+
+def within(seconds, reached):
+    deadline = time.monotonic() + seconds
+    while not (done := reached()) and time.monotonic() < deadline:
+        time.sleep(0.2)
+    return done
 
 
 def start(directory, config, report_stage=ignore_stage):
@@ -235,7 +335,7 @@ def start(directory, config, report_stage=ignore_stage):
     report_stage("prepare")
     subprocess.run([*compose(directory), "run", "--rm", "--no-deps", "prepare"], check=True, stdout=sys.stdout, stderr=sys.stderr)
     report_stage("start Herald")
-    subprocess.run([*compose(directory), "up", "-d", "--remove-orphans", "herald", "metrics"], check=True, stdout=sys.stdout, stderr=sys.stderr)
+    start_herald(directory)
     report_stage("wait for Herald identity")
     wait_for_identity(config)
     report_stage("start services")
@@ -251,13 +351,12 @@ def start(directory, config, report_stage=ignore_stage):
 
 def publish_releases(directory, config, report_stage=ignore_stage):
     """Herald reads the shard's manifest once, when it starts, and init may register a release after that: Herald
-    restarts from the published manifest until its /manifest maps every release the shard holds, from the one its chain
+    is replaced by one that reads the published manifest, until its /manifest maps every release the shard holds, from the one its chain
     began at (a fresh chain begins at the current release) to its current one."""
     report_stage("publish releases")
     native = json.loads((directory / "data/native-world.json").read_text())["native"]
     if served_releases(config) != native["releases"]:
-        subprocess.run([*compose(directory), "up", "-d", "--no-deps", "--force-recreate", "herald"],
-                       check=True, stdout=sys.stdout, stderr=sys.stderr)
+        replace_herald(directory)
         wait_for_identity(config)
     served = served_releases(config)
     releases = sorted({*map(int, native["releases"]), native["releaseId"]})
