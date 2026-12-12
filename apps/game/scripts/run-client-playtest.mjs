@@ -231,7 +231,7 @@ function buildStepsUrl({ baseUrl, game, player, rendererMode, stepSet }) {
   const { devOverlays = false } = STEP_SETS[stepSet];
   if (game.page) return buildLabPageUrl({ baseUrl, path: game.page, rendererMode });
   if (game.lab) return buildLabGameUrl({ baseUrl, scenario: game.lab, rendererMode, devOverlays });
-  if (player) return buildPlayerHomeUrl({ baseUrl, rendererMode, devOverlays });
+  if (player || game.home) return buildPlayerHomeUrl({ baseUrl, rendererMode, devOverlays });
   return buildPlaytestUrl({ baseUrl, chainId: game.chainId, gameId: game.gameId, rendererMode, devOverlays });
 }
 
