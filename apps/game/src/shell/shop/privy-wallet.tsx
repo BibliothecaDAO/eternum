@@ -56,13 +56,15 @@ export const usePickedWallet = (chains: OtherWalletChains, onClosed: () => void)
   return wallet;
 };
 
-export const usePayingWallet = (chains: OtherWalletChains) => {
+const remembersAWallet = (appId: string) => localStorage.getItem(`privy:${appId}:active-wallet-connection`) !== null;
+
+export const usePayingWallet = (appId: string, chains: OtherWalletChains) => {
   const { ready } = usePrivy();
   const { ready: approvedAreBack } = useWallets();
   const { wallet: connected } = useActiveWallet();
   const wallet = connected && chains[connected.type] ? connected : null;
   const pick = useWalletPicker(chains);
-  useOnceReady(ready && approvedAreBack, () => {
+  useOnceReady(ready && (approvedAreBack || !remembersAWallet(appId)), () => {
     if (!wallet) pick();
   });
   return { wallet, pick };

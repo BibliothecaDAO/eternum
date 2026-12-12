@@ -20,20 +20,22 @@ interface OtherWalletCheckoutProps {
 
 const OtherWalletCheckout = (props: OtherWalletCheckoutProps) => {
   if (!props.methods.layerswap) return null;
+  const { privyAppId } = props.methods.layerswap;
   const chains = otherWalletChainsOf(props.methods);
   return (
-    <PrivyWallets appId={props.methods.layerswap.privyAppId} chains={chains}>
-      <OtherWalletPayment {...props} chains={chains} />
+    <PrivyWallets appId={privyAppId} chains={chains}>
+      <OtherWalletPayment {...props} appId={privyAppId} chains={chains} />
     </PrivyWallets>
   );
 };
 
 const OtherWalletPayment = ({
+  appId,
   chains,
   methods,
   ...purchase
-}: OtherWalletCheckoutProps & { readonly chains: OtherWalletChains }) => {
-  const { wallet, pick } = usePayingWallet(chains);
+}: OtherWalletCheckoutProps & { readonly appId: string; readonly chains: OtherWalletChains }) => {
+  const { wallet, pick } = usePayingWallet(appId, chains);
   const checkout = useCheckoutStage();
   if (!wallet) return <ConnectOtherWallet order={purchase.order} onConnect={pick} onCancel={purchase.onCancel} />;
   return (

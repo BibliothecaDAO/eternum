@@ -10,6 +10,8 @@ const PANEL = "[data-wallet-pay]";
 const PAY = `${DRAWER} button[data-kind="primary"]`;
 
 const PANEL_READ = `document.querySelector('${PANEL}') && document.querySelector('${PANEL}').dataset.walletPay !== "reading"`;
+const PICKER_LISTS_IT = `Boolean(${enabledNamed(`${PICKER} button`, TEST_WALLET.name)})`;
+const TEST_WALLET_LISTED = `JSON.stringify(${PICKER_LISTS_IT})`;
 const OWN_WALLET = "[data-pay-with]";
 const OWN_TOKENS = "[data-pay-tokens] button";
 const OTHER_WALLET_MARKS = {
@@ -26,7 +28,7 @@ const OWN_WALLET_MARKS = {
 export const walletBalancesStep = balancesStep(
   "wallet-balances-first-try",
   openApprovedWallet,
-  ({ panel, status }) => Boolean(panel === "pick" && status === 200),
+  ({ panel, status, picker }) => Boolean(panel === "pick" && status === 200 && !picker),
   { before: approveTheTestWallet, after: switchWallet },
 );
 
@@ -137,8 +139,6 @@ async function openOwnWallet(browser, shop) {
   return shown || { failed: "the checkout never listed the wallet's tokens" };
 }
 
-const TEST_WALLET_LISTED = `JSON.stringify(Boolean(${enabledNamed(`${PICKER} button`, TEST_WALLET.name)}))`;
-
 const OWN_TOKENS_SHOWN = `JSON.stringify((() => {
   const tokens = [...document.querySelectorAll("${OWN_TOKENS}")];
   const held = tokens.map((token) => token.querySelector("[data-choice-detail]")?.textContent ?? null);
@@ -153,6 +153,7 @@ const PANEL_SHOWN = `JSON.stringify((() => {
   if (!kind || kind === "reading") return null;
   return {
     panel: kind,
+    picker: ${PICKER_LISTS_IT},
     unread: panel.textContent.includes(${JSON.stringify(wordAt("fragmentsPage.walletPay.readFailed"))}),
     sources: [...panel.querySelectorAll("[data-wallet-pay-option]")].map((option) => option.dataset.walletPayOption),
   };

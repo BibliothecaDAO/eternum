@@ -138,6 +138,7 @@ const lordsQuote = (order: ShopOrder = 1_000) => ({
 afterEach(async () => {
   usePrivyWallets.setState({ approvedAreBack: true, connected: undefined });
   privy.opened = 0;
+  localStorage.clear();
   for (const unmount of unmounts.splice(0)) await unmount();
   delete (window as { Stripe?: unknown }).Stripe;
   vi.restoreAllMocks();
@@ -203,6 +204,7 @@ describe("Ethereum wallet calls", () => {
 
   it("opens the wallet picker at once, with no Choose wallet press, and stays on Choose wallet sending nothing while the player closes it without connecting a wallet", async () => {
     privy.connecting = null;
+    usePrivyWallets.setState({ approvedAreBack: false });
     const quoteSpy = vi.spyOn(identityClient, "quoteExternalPayment").mockResolvedValue(lordsQuote());
     const listed = vi.spyOn(identityClient, "walletSources");
     const host = await render(
@@ -538,6 +540,7 @@ describe("Pay from your wallet", () => {
   });
 
   it("opens on the balances of a wallet that already approved the site, and opens the picker only on Switch wallet", async () => {
+    localStorage.setItem("privy:privy-test-app:active-wallet-connection", JSON.stringify(`metamask:${EVM_PAYER}`));
     usePrivyWallets.setState({ approvedAreBack: false });
     const listed = vi.spyOn(identityClient, "walletSources").mockResolvedValue([BASE_USDC]);
     const host = await render(
@@ -549,6 +552,7 @@ describe("Pay from your wallet", () => {
         onCancel={() => {}}
       />,
     );
+    expect(privy.opened).toBe(0);
     const approved = privyEthereumWallet(switchingProvider({}).provider);
     await act(async () => usePrivyWallets.setState({ approvedAreBack: true, connected: approved }));
     await vi.waitFor(() => expect(walletPay(host)).not.toBeNull());
