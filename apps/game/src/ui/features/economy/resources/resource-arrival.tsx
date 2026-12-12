@@ -1,7 +1,7 @@
 import { HudChip, HudPanel, HudRow } from "@/ui/design-system/kit/hud-elements";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 import { ResourceCost } from "@/ui/design-system/molecules/resource-cost";
-import { useNowMs } from "@/hooks/helpers/use-block-timestamp";
+import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { RESOURCE_ARRIVAL_READY_BUFFER_SECONDS } from "@/ui/constants";
 
 import { divideByPrecision } from "@bibliothecadao/eternum";
@@ -33,11 +33,10 @@ function isDefined<T>(value: T | null | undefined): value is T {
   return value != null;
 }
 
-export const StructureArrivals = memo(({ structure, now: nowOverride }: { structure: Structure; now?: number }) => {
-  const chainNowMs = useNowMs();
+export const StructureArrivals = memo(({ structure }: { structure: Structure }) => {
+  const now = useNowSeconds();
   const arrivals = useArrivalsByStructure(structure.entityId);
 
-  const now = nowOverride ?? Math.floor(chainNowMs / 1000);
   const mode = useGameModeConfig();
   const structureName = useMemo(() => {
     return mode.structure.getName(structure.structure).name;

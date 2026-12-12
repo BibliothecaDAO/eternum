@@ -848,6 +848,33 @@ describe("declared fact absence", () => {
     store.applyFacts([remove("0x72", "ArmyProgress")]);
     expect(openArmySlots(store, home, 380)).toBeUndefined();
   });
+  it("tells its readers of a head's clock only when it turns the season's day", () => {
+    const store = new NativeFactStore();
+    store.applyFacts([
+      set("0x100", "SliceRules", { ...release.definition.rules, game_id: 1, day_unit_seconds: 100 }),
+      set("0x2", "SettlementRules", {
+        game_id: 1,
+        registration_start: 1,
+        registration_limit: 2,
+        spacing: 10,
+        mode: "Single",
+      }),
+      set("0x3", "GameRegistry", gameRegistryRow()),
+    ]);
+    const head = (timestamp: number) => store.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp });
+    const days: (number | undefined)[] = [];
+    head(350);
+    store.subscribe(() => days.push(store.subscriptionScope().known?.expedition?.day));
+    const revision = store.getRevision();
+
+    for (let second = 351; second < 400; second++) head(second);
+    expect(days).toEqual([]);
+    expect(store.getRevision()).toBe(revision);
+
+    head(400);
+    expect(days).toEqual([1]);
+  });
+
   it("keeps incomplete scope invariants out of synchronous listeners", () => {
     const store = new NativeFactStore();
     const seen: (string | undefined)[] = [];

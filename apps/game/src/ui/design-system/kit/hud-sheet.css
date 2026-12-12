@@ -1246,9 +1246,6 @@ span.ui-row__choose {
 .ui-frame__body:empty {
   display: none;
 }
-.ui-frame__body[data-more-below] {
-  mask-image: linear-gradient(to bottom, #000 calc(100% - theme(spacing.8)), transparent);
-}
 .ui-frame__body :is(input, textarea) {
   scroll-margin-block: theme(spacing.8);
 }

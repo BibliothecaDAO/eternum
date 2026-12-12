@@ -100,30 +100,35 @@ function command(args: string[]): string {
 }
 
 async function startPostgres() {
+  const port = String(freePort());
   const id = command([
     "docker",
     "run",
     "--rm",
     "--detach",
-    "--publish",
-    "127.0.0.1::5432",
+    "--network",
+    "host",
     "--env",
     "POSTGRES_PASSWORD=herald",
     "postgres:17",
+    "-c",
+    "listen_addresses=127.0.0.1",
+    "-c",
+    `port=${port}`,
   ]);
   const stop = own(() => Bun.spawnSync(["docker", "rm", "--force", id], { stdout: "ignore", stderr: "ignore" }));
   try {
-    return { url: await openDatabases(id) };
+    return { url: await openDatabases(id, port) };
   } catch (error) {
     stop();
     throw error;
   }
 }
 
-async function openDatabases(container: string) {
-  const port = command(["docker", "port", container, "5432/tcp"]).split(":").at(-1);
+async function openDatabases(container: string, port: string) {
   for (let attempt = 0; attempt < 60; attempt++) {
-    if (Bun.spawnSync(["docker", "exec", container, "pg_isready", "-U", "postgres"]).exitCode === 0) {
+    const probe = ["pg_isready", "-U", "postgres", "-h", "127.0.0.1", "-p", port];
+    if (Bun.spawnSync(["docker", "exec", container, ...probe]).exitCode === 0) {
       const url = (database: string) => `postgres://postgres:herald@127.0.0.1:${port}/${database}`;
       const admin = new SQL(url("postgres"));
       for (let ready = 0; ; ready++) {

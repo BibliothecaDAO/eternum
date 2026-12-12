@@ -1,8 +1,10 @@
+use serde::Deserialize;
 use serde_json::{Map, Value, json};
 use parking_lot::Mutex;
 use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, OnceLock};
 
+use crate::decode::row_key;
 use crate::days::{Calendar, SeasonDay, day_of, total_season_days};
 use crate::facts::{FactStore, Miss};
 use crate::felt::Felt;
@@ -11,15 +13,31 @@ use crate::hash::{felt_of, poseidon, stark};
 use crate::names::{RealmHome, home_name, safe_integer};
 use crate::quests::{BaneKind, Today, aspect_bane_day, daily_quest_reading};
 use crate::schema::Registry;
-use crate::scope::{ExpeditionRules, SCOPE, entity_home_namespace};
+use crate::scope::{ExpeditionRules, SCOPE, entity_home_namespace, lookup};
 use crate::tables::{QuestRows, TABLES, constant};
 use crate::values::{Fact, amount, felt, field, number};
 
+#[derive(Deserialize)]
+struct StructureOwner {
+    #[serde(default)]
+    owner: Value,
+    #[serde(default)]
+    base: StructureBase,
+}
+
+#[derive(Deserialize, Default)]
+struct StructureBase {
+    #[serde(default)]
+    category: Value,
+}
+
 type GameRows = HashMap<(String, u32), Arc<OnceLock<Arc<Vec<Fact>>>>>;
+type GameOwners = HashMap<u32, Arc<OnceLock<Arc<Vec<(i64, Felt)>>>>>;
 
 #[derive(Default)]
 pub struct RowCache {
     rows: Mutex<GameRows>,
+    owners: Mutex<GameOwners>,
 }
 
 impl RowCache {
@@ -30,6 +48,19 @@ impl RowCache {
         };
         let rows = self.rows.lock().entry((model.to_string(), game)).or_default().clone();
         rows.get_or_init(decoded).clone()
+    }
+
+    fn structure_owners(&self, input: &DirectoryInput, game: u32) -> Arc<Vec<(i64, Felt)>> {
+        let read = || {
+            let model = input.registry.model("Structure").expect("Structure is in the schema");
+            let owners = input.fold.game_rows(model, game).map(|row| {
+                let fields: StructureOwner = serde_json::from_str(&row.json).expect("stored rows are JSON objects");
+                (number(&fields.base.category), felt(&fields.owner).unwrap_or_default())
+            });
+            Arc::new(owners.collect())
+        };
+        let owners = self.owners.lock().entry(game).or_default().clone();
+        owners.get_or_init(read).clone()
     }
 }
 
@@ -118,6 +149,12 @@ impl<'a> Game<'a> {
         self.input.rows.game_rows(self.input, model, self.id)
     }
 
+    fn entity_row(&self, model: &str, entity: Felt) -> Option<Fact> {
+        let index = self.input.registry.model(model).unwrap_or_else(|| panic!("{model} is absent from the schema"));
+        let key = row_key(&[Felt::from_u64(self.id as u64), entity]).ok()?;
+        self.input.fold.current(index, self.id, &key).map(|row| row.value())
+    }
+
     fn first(&self, model: &str) -> Option<Fact> {
         self.rows(model).first().cloned()
     }
@@ -145,12 +182,9 @@ impl<'a> Game<'a> {
         let calendar = (mode == "frontier" && day_unit_seconds > 0).then(|| self.calendar(day_unit_seconds));
         let realm = SCOPE.realm_category;
         let village = SCOPE.village_category;
-        let structures = self.rows("Structure");
-        let settlements: Vec<&Fact> = structures
-            .iter()
-            .filter(|row| [realm, village].contains(&number(&row["base"]["category"])) && !felt(field(row, "owner")).unwrap_or_default().is_zero())
-            .collect();
-        let realms = settlements.iter().filter(|row| number(&row["base"]["category"]) == realm).count();
+        let structures = self.input.rows.structure_owners(self.input, self.id);
+        let settlements: Vec<&(i64, Felt)> = structures.iter().filter(|(category, owner)| [realm, village].contains(category) && !owner.is_zero()).collect();
+        let realms = settlements.iter().filter(|(category, _)| *category == realm).count();
         let settled = game.get("settled") == Some(&Value::Bool(true));
         let day = match &calendar {
             Some(calendar) if !settled => day_of(calendar, timestamp)?,
@@ -160,7 +194,7 @@ impl<'a> Game<'a> {
             (Some(calendar), Some(day)) => day_of(calendar, day.end)?,
             _ => None,
         };
-        let owners: BTreeSet<Felt> = settlements.iter().filter_map(|row| felt(field(row, "owner"))).collect();
+        let owners: BTreeSet<Felt> = settlements.iter().map(|(_, owner)| *owner).collect();
         let registration_count = if mode == "frontier" {
             self.rows("PlayerEntry").iter().filter_map(|row| felt(field(row, "player"))).collect::<BTreeSet<_>>().len() as i64
         } else {
@@ -318,7 +352,9 @@ impl<'a> Game<'a> {
     }
 
     fn player_state(&self, player: Felt) -> Result<Value, String> {
-        let structures: Vec<Fact> = self.rows("Structure").iter().filter(|row| same(field(row, "owner"), player)).cloned().collect();
+        let structure = self.input.registry.model("Structure").ok_or("Structure is absent from the schema")?;
+        let owned = [lookup::structures_of(&Value::String(player.hex()))?];
+        let structures: Vec<Fact> = self.input.fold.scope_rows(structure, self.id, &owned).into_iter().map(|row| row.value()).collect();
         let entitlements = self.rows("EntryEntitlement");
         let own = entitlements.iter().find(|row| same(field(row, "owner"), player));
         let held = own.filter(|row| number(field(row, "pass_kind")) == 2);
@@ -427,6 +463,10 @@ impl<'a> Game<'a> {
         for (model, selector) in &TABLES.quest_model_selectors {
             let bane = matches!(selector, QuestRows::BaneGame | QuestRows::BaneAspect);
             if *selector == QuestRows::Unused || bane && !has_bane_rules || *selector == QuestRows::BaneAspect && aspect.is_none() {
+                continue;
+            }
+            if *selector == QuestRows::Entity {
+                store.add(model, self.entity_row(model, home));
                 continue;
             }
             let all = self.rows(model);

@@ -2,7 +2,7 @@ import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { playUnitCommandSound } from "@/audio/unit-command-audio";
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeFacts, useNativeSelection } from "@/hooks/helpers/use-native-facts";
+import { useNativeSelection, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -90,12 +90,12 @@ export const TileCard = ({
   const { setup, account } = useGame();
   const actor = useSelectedOwnArmy();
   const attack = useSiteAttack(actor);
-  const facts = useNativeFacts(SITE_MODELS);
   const siteTile = selected.tile.hexCoords;
-  const plan = useMemo(
-    () => readSiteCard(facts.store, selected.site, selected.structure, attack),
-    [attack, facts, selected],
+  const readPlan = useCallback(
+    (store: NativeFactStore) => readSiteCard(store, selected.site, selected.structure, attack),
+    [attack, selected],
   );
+  const plan = useTickSelection(SITE_MODELS, readPlan);
   // Finding a guard opens the fight preview's line; the account keeps it, so a guard met once is never met afresh.
   const metGuard = plan.guard !== undefined;
   useEffect(() => {

@@ -85,9 +85,9 @@ const SWEPT = {
 } satisfies Record<string, () => Mesh[]>;
 
 const UNBRANCHED_HEAVY_CALL_BUDGET: Record<keyof typeof SWEPT, number> = {
-  "terrain/terrain-ground-node.ts": 2,
-  "terrain/terrain-rift-node.ts": 2,
-  "effects/endgame/field.ts": 2,
+  "terrain/terrain-ground-node.ts": 1,
+  "terrain/terrain-rift-node.ts": 1,
+  "effects/endgame/field.ts": 1,
   "terrain/deep-floor-material.ts": 0,
   "terrain/terrain-fog-field.ts": 0,
   "structures/procgen-ground-light.ts": 2,

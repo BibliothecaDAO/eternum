@@ -19,7 +19,7 @@ import type {
   GameSyncSnapshotState,
   GameSyncStore,
 } from "../sync/game-sync-types";
-import { readExpeditionRules } from "../utils/expeditions";
+import { readExpeditionRules, seasonDay } from "../utils/expeditions";
 import { notifyEach } from "../utils/notify-each";
 import {
   deriveGameSyncScope,
@@ -73,18 +73,25 @@ export class NativeFactStore implements GameSyncStore {
   /** Empty change lists notify readers that snapshot/clock gates changed, without inventing a fact. */
   setSnapshot(state: GameSyncSnapshotState): void {
     const before = this.snapshot;
+    this.snapshot = { ...state };
     if (
       before &&
       before.gameId === state.gameId &&
       before.complete === state.complete &&
       before.actor === state.actor &&
       before.visit === state.visit &&
-      before.timestamp === state.timestamp
+      !this.turnsDay(before, state)
     )
       return;
-    this.snapshot = { ...state };
     this.revision++;
     notifyEach("NativeFactStore", this.listeners, []);
+  }
+
+  private turnsDay(before: GameSyncSnapshotState, now: GameSyncSnapshotState): boolean {
+    if (before.timestamp === now.timestamp) return false;
+    if (before.timestamp === undefined || now.timestamp === undefined || !now.complete) return true;
+    const rules = readExpeditionRules(this, now.gameId);
+    return rules !== null && seasonDay(rules, before.timestamp) !== seasonDay(rules, now.timestamp);
   }
   private revision = 0;
   getRevision = (): number => this.revision;
