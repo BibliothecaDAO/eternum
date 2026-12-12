@@ -13,3 +13,7 @@ it("fails one unread open among ten, and a run cut short", () => {
   expect(verdict([...Array(9).fill(listed), { panel: "readFailed", status: 503, sources: [] }])).toBe("failed");
   expect(verdict(Array(9).fill(listed))).toBe("failed");
 });
+
+it("fails an open that puts the picker before the balances", () => {
+  expect(verdict([...Array(9).fill(listed), { ...listed, picker: true }])).toBe("failed");
+});

@@ -53,14 +53,7 @@ import {
 } from "./shop-quote";
 import { giftCodeMinterOf, type BoughtGift } from "./seal-codes";
 import { claimUnreported, openQuoteCondition, type UnreportedRail } from "./unreported-payments";
-import {
-  authorizeShop,
-  namedGame,
-  shopEntitlementsOf,
-  type NamedGame,
-  type ReadShopEntitlements,
-  type ShopAccess,
-} from "./shop-game";
+import { namedGame, shopEntitlementsOf, type NamedGame, type ReadShopEntitlements, type ShopAccess } from "./shop-game";
 import {
   deliverDirectShopFulfillments,
   parseDirectTargetBody,
@@ -68,9 +61,9 @@ import {
   type ResolvedDirectPurchase,
 } from "./shop-targets";
 import { signedInRealmsId } from "./session";
-import { purchaseRefusal } from "./shop-admission";
+import { admissionRefusal } from "./shop-admission";
 import { recordExternalPurchase } from "./external-purchases";
-import { heldIfCovers, type SourceRead } from "./layerswap";
+import { heldIfCovers, readEvmWallet, type SourceRead } from "./layerswap";
 import {
   answerSwapQuoteStatus,
   handleLayerswapQuote,
@@ -192,30 +185,37 @@ const externalReceiptId = (networkChainId: number | null, txHash: string): strin
   return `evm:${networkChainId}:${txHash}`;
 };
 
-interface AdmittedPurchase {
+interface AskedPurchase {
   owner: string;
   game: NamedGame;
   purchase: ResolvedDirectPurchase;
   body: QuoteBody;
+  readRefusal: () => Promise<Response | null>;
 }
 
-async function admitPurchase(
+async function readAskedPurchase(
   request: Request,
   auth: IdentityAuth,
   world: ExternalPaymentWorld,
-): Promise<AdmittedPurchase | Response> {
+): Promise<AskedPurchase | Response> {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   if (!world.access) return json({ error: "shop_unavailable" }, 503);
   const body = await readQuoteBody(request);
   if (!body) return json({ error: "invalid_quote_request" }, 400);
   const game = namedGame(body.chain, body.game);
-  const seat = await authorizeShop(request, auth, world.access, game);
-  if (seat instanceof Response) return seat;
+  const owner = await signedInRealmsId(request, auth);
+  if (typeof owner !== "string") return owner;
+  if (!game) return json({ error: "invalid_game" }, 400);
   const parsed = parseDirectTargetBody(body.raw);
   if ("error" in parsed) return json({ error: parsed.error }, 400);
-  const refusal = await purchaseRefusal(world, seat.owner, game!, parsed);
-  if (refusal) return refusal;
-  return { owner: seat.owner, game: game!, purchase: parsed, body };
+  const admission = { ...world, access: world.access };
+  return {
+    owner,
+    game,
+    purchase: parsed,
+    body,
+    readRefusal: () => admissionRefusal(admission, owner, game, parsed),
+  };
 }
 
 export async function handleExternalQuote(
@@ -223,9 +223,11 @@ export async function handleExternalQuote(
   auth: IdentityAuth,
   world: ExternalPaymentWorld,
 ): Promise<Response> {
-  const admitted = await admitPurchase(request, auth, world);
-  if (admitted instanceof Response) return admitted;
-  const { owner, game, purchase: parsed, body } = admitted;
+  const asked = await readAskedPurchase(request, auth, world);
+  if (asked instanceof Response) return asked;
+  const { owner, game, purchase: parsed, body } = asked;
+  const refusal = await asked.readRefusal();
+  if (refusal) return refusal;
   if (body.rail === "layerswap") return handleLayerswapQuote(world, { owner, game, purchase: parsed }, body.raw);
   const config = world.evm;
   if (!config) return json({ error: "rail_disabled" }, 503);
@@ -267,19 +269,21 @@ export async function handleWalletSources(
   auth: IdentityAuth,
   world: ExternalPaymentWorld,
 ): Promise<Response> {
-  const admitted = await admitPurchase(request, auth, world);
-  if (admitted instanceof Response) return admitted;
+  const asked = await readAskedPurchase(request, auth, world);
+  if (asked instanceof Response) return asked;
   if (!world.layerswap) return json({ error: "rail_disabled" }, 503);
-  const wallet = sourceWalletOf(admitted.body.raw);
+  const wallet = sourceWalletOf(asked.body.raw);
   if (wallet instanceof Response) return wallet;
-  const cents = admitted.purchase.cents;
-  const [bridged, direct] = await Promise.all([
+  const cents = asked.purchase.cents;
+  const [refusal, bridged, direct] = await Promise.all([
+    asked.readRefusal(),
     readWalletSources(world.layerswap, wallet, cents).catch((error: unknown) => {
       console.error("[shop] layerswap networks could not be read", messageOf(error));
       return ["unread" as const];
     }),
     readDirectEvmSources(world, wallet, cents),
   ]);
+  if (refusal) return refusal;
   const reads = [...bridged.map(layerswapOfferOf), ...direct];
   const sources = reads.filter((read): read is WalletSourceOffer => read !== null && read !== "unread");
   if (sources.length === 0 && reads.includes("unread")) return json({ error: "wallet_unread" }, 503);
@@ -315,10 +319,12 @@ async function readDirectEvmSource(
   address: string,
   cents: number,
 ): Promise<DirectRead> {
-  const coin = { family: "evm" as const, nodeUrl: rail.rpcUrl, contract: token.address, gasless: false };
   try {
-    const units = await unitsReaderOf(world, token.key)(cents);
-    const held = await heldIfCovers(coin, address, units, world.layerswap?.fetch ?? fetch);
+    const [units, wallet] = await Promise.all([
+      unitsReaderOf(world, token.key)(cents),
+      readEvmWallet(rail.rpcUrl, address, [token.address], world.layerswap?.fetch ?? fetch),
+    ]);
+    const held = heldIfCovers(wallet, { contract: token.address, gasless: false }, units);
     if (held === null) return null;
     return {
       rail: "evm",

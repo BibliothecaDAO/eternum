@@ -1,17 +1,11 @@
 import type { FragmentPrice } from "@realms-world/identity";
-import {
-  ekuboLordsCost,
-  ekuboLordsPurchase,
-  isMainnetLords,
-  lordsSplitCalls,
-  MAINNET_TOKENS,
-  withSlippage,
-  type MainnetToken,
-} from "@realms-world/chain";
+import { ekuboLordsPurchase, isMainnetLords, lordsSplitCalls, type MainnetToken } from "@realms-world/chain";
 import type { Call } from "starknet";
 
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { defaultWalletFeeOf } from "@/ui/modules/identity/wallet-send";
+
+import { WALLET_TOKENS, type WalletToken } from "../value/token-balance";
 
 export const PAY_TOKEN_ICONS = {
   lords: "lords",
@@ -32,30 +26,18 @@ interface QuoteSplit {
   readonly veLordsWei: bigint;
 }
 
-export interface PayToken {
-  key: MainnetToken;
-  address: string;
-  symbol: string;
-  decimals: number;
-}
-
 interface TokenPayment {
-  token: PayToken;
+  token: WalletToken;
   cost: bigint;
   most: bigint;
   calls: Call[];
   lordsBought: bigint;
 }
 
-const MAINNET_PAY_TOKENS: readonly PayToken[] = (Object.keys(MAINNET_TOKENS) as MainnetToken[]).map((key) => ({
-  key,
-  ...MAINNET_TOKENS[key],
-}));
-
-export const payTokensFor = (quote: FragmentQuote): PayToken[] =>
-  isMainnetLords(quote.token)
-    ? [...MAINNET_PAY_TOKENS]
-    : [{ key: "lords", ...MAINNET_TOKENS.lords, address: quote.token }];
+export const payTokensFor = (lords: string): readonly WalletToken[] =>
+  WALLET_TOKENS.filter(({ key }) => key === "lords" || isMainnetLords(lords)).map((token) =>
+    token.key === "lords" ? { ...token, address: lords } : token,
+  );
 
 export const quoteSplitOf = (quote: FragmentQuote): QuoteSplit => {
   const totalWei = BigInt(quote.lordsWei);
@@ -70,24 +52,40 @@ export const quoteSplitOf = (quote: FragmentQuote): QuoteSplit => {
 const transferCallsFor = (quote: FragmentQuote): Call[] =>
   lordsSplitCalls({ token: quote.token, treasury: quote.treasury, ...quoteSplitOf(quote) });
 
-export const paymentIn = async (token: PayToken, quote: FragmentQuote, passkey: boolean): Promise<TokenPayment> => {
+type LordsPurchase = Awaited<ReturnType<typeof ekuboLordsPurchase>>;
+
+const purchaseOf = (token: WalletToken, lordsWei: bigint) =>
+  ekuboLordsPurchase({ sellToken: token.address, lordsWei, slippageBps: SLIPPAGE_BPS });
+
+export const readQuotePurchase = (token: WalletToken, quote: FragmentQuote) =>
+  purchaseOf(token, BigInt(quote.lordsWei));
+
+export const lordsPaymentOf = (token: WalletToken, quote: FragmentQuote): TokenPayment => {
   const lordsWei = BigInt(quote.lordsWei);
-  const transfers = transferCallsFor(quote);
-  if (token.key === "lords") return { token, cost: lordsWei, most: lordsWei, calls: transfers, lordsBought: 0n };
-  const purchase = (lords: bigint) =>
-    ekuboLordsPurchase({ sellToken: token.address, lordsWei: lords, slippageBps: SLIPPAGE_BPS });
-  const exact = await purchase(lordsWei);
-  const priced = passkey ? ((await defaultWalletFeeOf([...exact.calls, ...transfers]))?.max ?? 0n) : 0n;
-  const fee = priced * FEE_ROOM_PER_FEE_PRICED;
-  const bought = fee === 0n ? exact : await purchase(lordsWei + fee);
-  return {
-    token,
-    cost: bought.sellAmount,
-    most: bought.maxSellAmount,
-    calls: [...bought.calls, ...transfers],
-    lordsBought: lordsWei + fee,
-  };
+  return { token, cost: lordsWei, most: lordsWei, calls: transferCallsFor(quote), lordsBought: 0n };
 };
 
-export const readPayTokenCost = async (token: PayToken, quote: FragmentQuote) =>
-  withSlippage(await ekuboLordsCost(token.address, BigInt(quote.lordsWei)), SLIPPAGE_BPS);
+const swapPaymentOf = (
+  token: WalletToken,
+  quote: FragmentQuote,
+  bought: LordsPurchase,
+  lordsBought: bigint,
+): TokenPayment => ({
+  token,
+  cost: bought.sellAmount,
+  most: bought.maxSellAmount,
+  calls: [...bought.calls, ...transferCallsFor(quote)],
+  lordsBought,
+});
+
+export const swapPayment = async (
+  token: WalletToken,
+  quote: FragmentQuote,
+  exact: LordsPurchase,
+  passkey: boolean,
+): Promise<TokenPayment> => {
+  const lordsWei = BigInt(quote.lordsWei);
+  const payment = swapPaymentOf(token, quote, exact, lordsWei);
+  const fee = passkey ? ((await defaultWalletFeeOf(payment.calls))?.max ?? 0n) * FEE_ROOM_PER_FEE_PRICED : 0n;
+  return fee === 0n ? payment : swapPaymentOf(token, quote, await purchaseOf(token, lordsWei + fee), lordsWei + fee);
+};

@@ -24,6 +24,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ValuePlaneAddressMissingError } from "@realms-world/chain";
 import worker, { ValueOperator, ValueRelay } from "./worker";
 import { RelayFailure } from "./ports";
+import { SHARD_PAGE_BLOCKS } from "./shard-page";
 import { releaseLine } from "../../../packages/core/src/test-support/releases";
 
 vi.mock("cloudflare:workers", () => ({
@@ -155,7 +156,6 @@ it("records unavailable ledger work while shard ingestion and home registration 
     first: { parent_hash: "0x0" },
     anchors: [{ number: 0, hash: "0x1" }],
     rows: [],
-    next: null,
   });
   expect(await relay.tick("0x1")).toMatchObject({ value: { status: "ready" } });
   expect(data.get("progress")).toMatchObject({ nextBlock: 1 });
@@ -228,7 +228,6 @@ const shardRelay = (data = new Map<string, unknown>(), kill: Kill = { n: 0, writ
     first: { parent_hash: "0x0" },
     anchors: [{ number: 0, hash: "0x1" }],
     rows: [],
-    next: null,
   });
   return new ValueRelay(
     { storage } as unknown as DurableObjectState,
@@ -471,7 +470,7 @@ it("reads the ledger between hours only after the relay wrote to it", async () =
   expect(finish).toHaveBeenCalledTimes(2);
 });
 
-it("continues a full confirmed page through its alarm and stops when caught up", async () => {
+it("continues a backlog longer than one page through its alarm and stops when caught up", async () => {
   const data = new Map<string, unknown>();
   const storage = {
     get: async (key: string) => data.get(key),
@@ -486,16 +485,18 @@ it("continues a full confirmed page through its alarm and stops when caught up",
     { storage } as unknown as DurableObjectState,
     { IDENTITY: { l2ChainId: async () => "0x1" } } as never,
   );
-  const page = {
-    block: { block_number: 0, block_hash: "0x1", status: "ACCEPTED_ON_L2" },
-    first: { parent_hash: "0x0" },
-    anchors: [{ number: 0, hash: "0x1" }],
+  const hashOf = (number: number) => `0x${(number + 1).toString(16)}`;
+  shard.head.mockResolvedValue(SHARD_PAGE_BLOCKS);
+  shard.header.mockImplementation(async (number: number) => ({ block_hash: hashOf(number) }));
+  shard.page.mockImplementation(async (from: number, to: number) => ({
+    block: { block_number: to, block_hash: hashOf(to), status: "ACCEPTED_ON_L2" },
+    first: { parent_hash: hashOf(from - 1) },
+    anchors: Array.from({ length: to - from + 1 }, (_, index) => ({
+      number: from + index,
+      hash: hashOf(from + index),
+    })),
     rows: [],
-    next: null,
-  };
-  shard.head.mockResolvedValue(0);
-  shard.header.mockResolvedValue({ block_hash: "0x1" });
-  shard.page.mockResolvedValueOnce({ ...page, next: "cursor" }).mockResolvedValue(page);
+  }));
   expect(await relay.tick("0x1")).toMatchObject({ value: { status: "ready", more: true } });
   expect(storage.setAlarm).toHaveBeenCalledOnce();
   expect(settleEnded).toHaveBeenCalledExactlyOnceWith(
@@ -509,9 +510,16 @@ it("continues a full confirmed page through its alarm and stops when caught up",
     expect.any(Function),
   );
   await relay.alarm();
-  expect(shard.page).toHaveBeenLastCalledWith(0, 0, "cursor");
+  expect(shard.page.mock.calls).toEqual([
+    [0, SHARD_PAGE_BLOCKS - 1],
+    [SHARD_PAGE_BLOCKS, SHARD_PAGE_BLOCKS],
+  ]);
   expect(storage.setAlarm).toHaveBeenCalledOnce();
-  expect(data.get("progress")).toMatchObject({ nextBlock: 1 });
+  expect(data.get("progress")).toEqual({
+    nextBlock: SHARD_PAGE_BLOCKS + 1,
+    lastHash: hashOf(SHARD_PAGE_BLOCKS),
+    halted: null,
+  });
 });
 
 it("registers a home while a slow shard job is still reading, holding no permit beyond the signer's transaction", async () => {
@@ -554,7 +562,6 @@ it("registers a home while a slow shard job is still reading, holding no permit 
     first: { parent_hash: "0x0" },
     anchors: [{ number: 0, hash: "0x1" }],
     rows: [],
-    next: null,
   });
   shard.register.mockResolvedValue({ realmId: 711 });
   const ticking = relay.tick("0x1");
@@ -648,7 +655,7 @@ it("removes a device while the relay's value stream is halted, and refuses a rem
     { storage } as unknown as DurableObjectState,
     { ...operatorEnv({}), IDENTITY: {} } as never,
   );
-  data.set("progress", { nextBlock: 1, page: null, halted: "0xfault", reason: "test" });
+  data.set("progress", { nextBlock: 1, halted: "0xfault", reason: "test" });
   const operator = operatorOf(relay as never);
   const removal = { chainId: "0x1", account: "0x123", deviceKey: "0xdead", signature: ["0x5", "0x6"] };
   expect(

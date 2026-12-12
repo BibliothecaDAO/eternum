@@ -80,6 +80,33 @@ export function budgetDifferences(budget: Budget, measured: Record<keyof Budget,
     measured[name] > budget[name] ? [`${name} ${measured[name]} over its budget ${budget[name]}`] : [],
   );
 }
+
+const ATTEMPTS = 3;
+
+export interface LoadJudgement {
+  differences: string[];
+  repeated: string[];
+}
+
+export async function judgeScenario(
+  name: string,
+  run: (attempt: number) => Promise<{ faults: string[]; overBudget: string[] }>,
+): Promise<LoadJudgement> {
+  const over: string[] = [];
+  for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
+    const { faults, overBudget } = await run(attempt);
+    if (overBudget.length > 0) over.push(`run ${attempt} ${overBudget.join(", ")}`);
+    if (faults.length > 0)
+      return { differences: [...faults, ...over].map((fault) => `load ${name}: ${fault}`), repeated: [] };
+    if (overBudget.length === 0)
+      return {
+        differences: [],
+        repeated: over.length > 0 ? [`load ${name} passed on run ${attempt}: ${over.join("; ")}`] : [],
+      };
+  }
+  return { differences: [`load ${name}: over budget in each of ${ATTEMPTS} runs: ${over.join("; ")}`], repeated: [] };
+}
+
 export const LOAD_HEADS = 120;
 const HEAD_GAP_MS = 1_000;
 const CLIENT_WORKERS = 4;

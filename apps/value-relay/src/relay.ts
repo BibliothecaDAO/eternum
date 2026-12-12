@@ -10,15 +10,12 @@ export const runRelay = (chainId: string, ports: RelayPorts, store: RelayStore, 
     const progress = yield* relayOperation("read relay progress", () => store.progress());
     if (progress.halted) return { status: "halted" as const, reason: progress.halted };
     const head = yield* ports.shard.confirmedHead();
-    if (head < (progress.page?.head ?? progress.nextBlock - 1))
-      return yield* haltRelay(store, `confirmed_head_regressed:${progress.page?.head ?? progress.nextBlock - 1}`);
+    if (head < progress.nextBlock - 1)
+      return yield* haltRelay(store, `confirmed_head_regressed:${progress.nextBlock - 1}`);
     yield* verifyObservedHead(ports, store, progress);
-    let more = false;
-    const end = progress.page?.head ?? Math.min(head, progress.nextBlock + SHARD_PAGE_BLOCKS - 1);
+    const end = Math.min(head, progress.nextBlock + SHARD_PAGE_BLOCKS - 1);
     if (progress.nextBlock <= end) {
-      const observed = yield* Effect.result(
-        ports.shard.eventsPage(progress.nextBlock, end, progress.page?.token ?? null),
-      );
+      const observed = yield* Effect.result(ports.shard.eventsPage(progress.nextBlock, end));
       if (Result.isFailure(observed)) {
         if (/^confirmed_block_changed:\d+$/.test(observed.failure.operation))
           return yield* haltRelay(store, observed.failure.operation);
@@ -29,7 +26,6 @@ export const runRelay = (chainId: string, ports: RelayPorts, store: RelayStore, 
         return yield* haltRelay(store, `invalid_shard_page_range:${progress.nextBlock}`);
       yield* validateBlock(chainId, end, page, progress.lastHash, store);
       yield* relayOperation("persist confirmed obligations", () => store.observe(separateInvalidRows(chainId, page)));
-      more = !!page.next || end < head;
     }
     const payments = yield* payWithdrawals(ports, store);
     const recovered = yield* restoreResolvableReceipts(ports, store, reconcile);
@@ -41,7 +37,7 @@ export const runRelay = (chainId: string, ports: RelayPorts, store: RelayStore, 
         ? [{ key: row.receipt.transactionHash, reason: row.reason }]
         : [],
     );
-    return { status: "ready" as const, more, deferred: [...payments, ...unknown], reconciled };
+    return { status: "ready" as const, more: end < head, deferred: [...payments, ...unknown], reconciled };
   });
 
 /**
@@ -106,10 +102,10 @@ const haltRelay = (store: RelayStore, reason: string) =>
 /** A rewrite of any ancestor changes the head hash: one anchor verifies the whole observed chain. */
 const verifyObservedHead = (ports: RelayPorts, store: RelayStore, progress: RelayProgress) =>
   Effect.gen(function* () {
-    if (progress.nextBlock === 0 && !progress.page) return;
-    const number = progress.page?.head ?? progress.nextBlock - 1;
+    if (progress.nextBlock === 0) return;
+    const number = progress.nextBlock - 1;
     const hash = yield* ports.shard.blockHash(number);
-    if (BigInt(hash) !== BigInt(progress.page?.hash ?? progress.lastHash!))
+    if (BigInt(hash) !== BigInt(progress.lastHash!))
       return yield* haltRelay(store, `confirmed_block_changed:${number}`);
   });
 

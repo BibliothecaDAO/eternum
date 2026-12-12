@@ -1,8 +1,6 @@
-import type { ProviderInterface } from "starknet";
 import { expect, it } from "vitest";
 
 import {
-  ledgerReader,
   lordsCentsTextOf,
   lordsShortTextOf,
   lordsTextOf,
@@ -21,24 +19,6 @@ it("writes held LORDS truncated, never rounded, and never a non-zero balance und
   expect(lordsShortTextOf(1n)).toBe("<0.0001");
   expect(lordsTextOf(1_234n * WEI + (WEI * 999n) / 1000n)).toBe("1,234.99");
   expect(lordsShortTextOf(102_399n * WEI)).toBe("102.3K");
-});
-
-it("reads the LORDS token from the ledger itself, and balances on the token it names", async () => {
-  const calls: { contractAddress: string; entrypoint: string; calldata?: unknown }[] = [];
-  const provider = {
-    callContract: async (call: { contractAddress: string; entrypoint: string; calldata?: unknown }) => {
-      calls.push(call);
-      if (call.entrypoint === "lords") return ["0x10e5"];
-      return ["7", "1"];
-    },
-  } as unknown as ProviderInterface;
-  const read = ledgerReader(provider, "0xledger");
-  await expect(read.lordsToken()).resolves.toBe("0x10e5");
-  await expect(read.balanceOf("0x57e1", "0x4a1")).resolves.toBe(7n + (1n << 128n));
-  expect(calls.map(({ contractAddress, entrypoint }) => [contractAddress, entrypoint])).toEqual([
-    ["0xledger", "lords"],
-    ["0x57e1", "balance_of"],
-  ]);
 });
 
 it("reads an 18-decimal token as a player types it, and writes it back the same way", () => {

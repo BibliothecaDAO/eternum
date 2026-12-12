@@ -1,9 +1,8 @@
 import { completed, failed } from "./evidence.mjs";
-import { openTheWalletSheet, until, untilClicked } from "./wallet-sheet.mjs";
+import { openTheWalletSheet, PICKER, until, untilClicked } from "./wallet-sheet.mjs";
 
 const LAB_SHOP = "/lab/app/fragments/shop?capture=1";
-const SHEET = "#privy-modal-content";
-const SEARCH = `${SHEET} input`;
+const SEARCH = `${PICKER} input`;
 const REGISTRY = "explorer-api.walletconnect.com/v3/wallets";
 const PAIRING = "wc?uri=wc%3A";
 
@@ -71,8 +70,8 @@ async function openWallet(browser, shop, wallet, capture) {
   const list = await openTheList(browser, shop);
   if (list.failed) return list;
   browser.run(["fill", SEARCH, wallet]);
-  if (!(await untilClicked(browser, `${SHEET} button`, wallet))) return { failed: `the search finds no ${wallet}` };
-  if (!(await untilClicked(browser, `${SHEET} button`, "Open in app")))
+  if (!(await untilClicked(browser, `${PICKER} button`, wallet))) return { failed: `the search finds no ${wallet}` };
+  if (!(await untilClicked(browser, `${PICKER} button`, "Open in app")))
     return { failed: `${wallet} offers no Open in app` };
   capture();
   return browser.read(`JSON.stringify((({ url, target }) => ({ url: url.split("%40")[0], target }))(__opened.at(-1)))`);
@@ -84,7 +83,7 @@ async function openTheList(browser, shop) {
   return (await until(() => browser.read(LIST_SHOWN))) ? {} : { failed: "the wallet sheet listed no wallets" };
 }
 
-const LIST_SHOWN = `JSON.stringify(Boolean(document.querySelector(${JSON.stringify(SEARCH)})) && document.querySelectorAll(${JSON.stringify(`${SHEET} button`)}).length > 8)`;
+const LIST_SHOWN = `JSON.stringify(Boolean(document.querySelector(${JSON.stringify(SEARCH)})) && document.querySelectorAll(${JSON.stringify(`${PICKER} button`)}).length > 8)`;
 
 function watchTheRegistry(devTools) {
   const registry = { url: null };
@@ -108,7 +107,7 @@ async function readUnopenableWallets(browser, registryUrl) {
   const offered = names.filter((name) => {
     browser.run(["fill", SEARCH, name]);
     return browser.read(
-      `JSON.stringify([...document.querySelectorAll(${JSON.stringify(`${SHEET} button`)})].some((button) => button.textContent.trim() === ${JSON.stringify(name)}))`,
+      `JSON.stringify([...document.querySelectorAll(${JSON.stringify(`${PICKER} button`)})].some((button) => button.textContent.trim() === ${JSON.stringify(name)}))`,
     );
   });
   return { unopenable: names.length, offered };

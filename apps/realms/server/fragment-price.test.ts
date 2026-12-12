@@ -71,6 +71,19 @@ it("offers no quote while the market cannot quote", async () => {
   ]);
 });
 
+it("asks the market while the shard is still saying who plays", async () => {
+  const db = await migrated();
+  let admit = (_plays: boolean) => {};
+  const readMarket = vi.fn(market(0.005));
+  const answered = ask(db, `${GAME}&fragments=100`, {
+    access: () => new Promise<boolean>((resolve) => (admit = resolve)),
+    market: readMarket,
+  });
+  await vi.waitFor(() => expect(readMarket).toHaveBeenCalledOnce());
+  admit(true);
+  expect(lordsOf((await answered)[1])).toBe(200);
+});
+
 it("sells only catalog Fragment bundles, only to a player of a running Frontier game the request names", async () => {
   const db = await migrated();
   expect(await ask(db, `${GAME}&fragments=99`, {})).toEqual([400, { error: "invalid_fragments" }]);

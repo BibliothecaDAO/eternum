@@ -12,7 +12,7 @@ import {
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { IdentityRequestError } from "@realms-world/identity";
-import { L2_CHAIN } from "@/runtime/l2-rpc";
+import { L2_CHAIN, tokenBalanceOf } from "@/runtime/l2-rpc";
 
 import { callsMatch, WALLET_GAS_TOKEN, type AskedCall } from "@realms-world/identity/wallet";
 
@@ -290,15 +290,6 @@ const RECEIPT_POLL_MS = 1_000;
 
 /** The wallet's STRK, the token the network fee is paid in on the build's L2. */
 const feeBalanceOf = (provider: ProviderInterface, owner: string) => tokenBalanceOf(provider, L2_CHAIN.gasToken, owner);
-
-export const tokenBalanceOf = async (provider: ProviderInterface, token: string, owner: string): Promise<bigint> => {
-  const [low, high] = await provider.callContract({
-    contractAddress: token,
-    entrypoint: "balance_of",
-    calldata: [owner],
-  });
-  return BigInt(low) + (BigInt(high) << 128n);
-};
 
 /** The ledger's assertion inside a revert trace ("Ledger: already registered"), or the trace's first line. */
 const refusalOf = (receipt: object): string => {

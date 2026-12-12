@@ -82,6 +82,14 @@ export function subscribeClientActionRecords(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
+export const timelineOf = ({ phases, send }: ClientActionLatencyMeasurement): Array<{ name: string; at: number }> =>
+  [
+    ...(send?.stages ?? []).map(({ stage, at, detail }) => ({ name: detail ? `${stage} ${detail}` : stage, at })),
+    ...Object.entries(phases).flatMap(([phase, at]) =>
+      phase === "click" || at === undefined ? [] : [{ name: phase, at }],
+    ),
+  ].sort((left, right) => left.at - right.at);
+
 const UNATTRIBUTED = "unattributed";
 
 /**

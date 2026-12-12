@@ -317,7 +317,7 @@ export class ValueRelay extends DurableObject<RelayEnv> {
     if (bound && BigInt(bound) !== BigInt(chainId)) throw new Error("actor_chain_differs");
     await requireActiveChain(this.env.IDENTITY, chainId);
     const shard = await readRegisteredShard(this.env.IDENTITY, chainId);
-    return relayPortsOf(this.env, shard);
+    return relayPortsOf(this.env, shard, this.ctx.storage);
   }
   async reportMany(rows: readonly import("./ports").Withdrawal[]) {
     return this.announcingPaid(
@@ -540,8 +540,8 @@ export class ValueRelay extends DurableObject<RelayEnv> {
 }
 
 type LedgerPermit = <A>(effect: import("./ports").RelayEffect<A>) => import("./ports").RelayEffect<A>;
-const relayPortsOf = (env: RelayEnv, shard: RegisteredShard): RelayPorts => {
-  const reader = new ShardReader(shardConnection(shard));
+const relayPortsOf = (env: RelayEnv, shard: RegisteredShard, storage: DurableObjectStorage): RelayPorts => {
+  const reader = new ShardReader(shardConnection(shard), storage);
   return {
     identity: identityAdapter(env.IDENTITY),
     ledger: {
