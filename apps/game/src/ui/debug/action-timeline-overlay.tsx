@@ -2,6 +2,7 @@ import { requestsDiagnostics } from "@/play/navigation/play-route";
 import {
   readClientActionRecords,
   subscribeClientActionRecords,
+  timelineOf,
   type ClientActionLatencyMeasurement,
 } from "@/observability/client-action-latency";
 import { useSyncExternalStore } from "react";
@@ -14,14 +15,10 @@ const formatMs = (ms: number): string => (ms < 1000 ? `${Math.round(ms)}ms` : `$
  * "explore_reveal · command +2ms · … · settled +170ms · rendered +410ms": each step's time since the click, or since
  * the command for a send no action claimed, in the order they happened.
  */
-const describeAction = ({ operation, phases, send, failedReason }: ClientActionLatencyMeasurement): string => {
+const describeAction = (record: ClientActionLatencyMeasurement): string => {
+  const { operation, phases, send, failedReason } = record;
   const zero = phases.click ?? send?.stages[0]?.at ?? 0;
-  const steps = [
-    ...(send?.stages ?? []).map(({ stage, at, detail }) => ({ name: detail ? `${stage} ${detail}` : stage, at })),
-    ...Object.entries(phases).flatMap(([phase, at]) =>
-      phase === "click" || at === undefined ? [] : [{ name: phase, at }],
-    ),
-  ].sort((left, right) => left.at - right.at);
+  const steps = timelineOf(record);
   const label = operation === "send" ? `send ${send?.key ?? ""}` : operation;
   return [
     label,

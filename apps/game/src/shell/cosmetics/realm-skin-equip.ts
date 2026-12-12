@@ -9,6 +9,7 @@ import { markGameplayAccountUnavailable } from "@/hooks/context/gameplay-account
 import { useIdentitySession, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 
+import { holdTap } from "@/observability/slow-taps";
 import { gameplaySignerFor } from "../gameplay-signer";
 import { type DirectoryGame, useAwaitDirectoryBlock, useDirectory } from "../herald";
 
@@ -84,6 +85,7 @@ export const useRealmSkinEquip = (game: DirectoryGame | null, realm: HeraldPlaye
             active.current?.id === id && useIdentitySessionStore.getState().session?.session.id === sessionId;
           useEquipRequests.setState({ [scope]: request });
           markEquip("pressed");
+          const resumeTap = holdTap();
           try {
             const [{ submitGameCommand }, signer] = await Promise.all([
               import("@/services/game-command"),
@@ -105,6 +107,7 @@ export const useRealmSkinEquip = (game: DirectoryGame | null, realm: HeraldPlaye
                 useAccountStore.getState().setGameplayAccount(signer, realmsId);
                 updateEquipRequest(scope, id, { ...request, phase: "sending" });
                 markEquip("attached");
+                resumeTap();
                 const sent = client.setup.systemCalls.set_realm_skin({ signer, entity_id: realm.entity_id, family });
                 void sent.then(
                   () => markEquip("sent"),

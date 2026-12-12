@@ -8,6 +8,7 @@ import App from "./app";
 import { recoverChunkLoad } from "./utils/chunk-load-recovery";
 import { pageOpenedAfter } from "./utils/page-navigation";
 import { selectHasPendingTransactions, useTransactionStore } from "./hooks/store/use-transaction-store";
+import { reportSlowTaps } from "./observability/slow-taps";
 import { distributionChannel } from "./runtime/distribution-channel";
 import { BootLoaderCrashFallback, markBootMilestone, setBootDocumentState } from "./ui/modules/boot-loader";
 
@@ -27,6 +28,7 @@ window.addEventListener("vite:preloadError", (event) => {
 });
 
 pageOpenedAfter();
+reportSlowTaps();
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {

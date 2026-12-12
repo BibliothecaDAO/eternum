@@ -805,7 +805,7 @@ describe("a send's stages, as the game client reports them", () => {
     await vi.advanceTimersByTimeAsync(0);
 
     expect(stages.filter((stage) => stage.startsWith("1:"))).toEqual([
-      "1:command",
+      "1:command:Explore",
       "1:release-ready",
       "1:left-queue",
       "1:nonce:read",
@@ -896,7 +896,7 @@ describe("a send's stages, as the game client reports them", () => {
     await expect(play()).rejects.toThrow();
 
     expect(stages).toEqual([
-      "1:command",
+      "1:command:Explore",
       "1:release-ready",
       "1:left-queue",
       "1:nonce:read",

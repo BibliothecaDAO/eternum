@@ -3,6 +3,7 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { configureGameplayAccountSubmits } from "@bibliothecadao/eternum/game-client";
 import { identityClient, useIdentitySession } from "@/hooks/context/identity-session";
 import { parseEntryRoute, parsePlayRoute } from "@/play/navigation/play-route";
+import { timeSigning } from "@/observability/slow-taps";
 import { requireOpenShard } from "@/runtime/world/shards";
 import { useGameRouteSpectateIntent } from "@/utils/spectator-session";
 import { getShardRpcProvider } from "@/utils/shard-rpc-provider";
@@ -49,7 +50,7 @@ export const joinGameplayAccount = async (shard: Shard, realmsId: string) => {
     device: getOrCreateDeviceKey(localStorage),
     approve: identityClient.approveDeviceChange,
   });
-  return configureGameplayAccountSubmits(account, shard);
+  return configureGameplayAccountSubmits(timeSigning(account), shard);
 };
 
 /**

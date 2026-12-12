@@ -29,6 +29,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 
 import { useGameEntry } from "@/hooks/use-game-entry";
 
+import { holdTap } from "@/observability/slow-taps";
 import { submitGameCommand } from "@/services/game-command";
 import { fetchSettlementSnapshot, type SettlementSnapshot } from "@/runtime/world/herald-pre-session-reader";
 import { isGameOver } from "@/runtime/world/directory";
@@ -472,6 +473,7 @@ export const GameEntryModal = ({
       }
       if (!account) return;
 
+      const resumeTap = holdTap();
       setSettlementError(null);
       setIsSettling(true);
       if (autoSettleEnabled && autoSettleEntryKey) {
@@ -501,13 +503,14 @@ export const GameEntryModal = ({
           await registerHomeSource(game, pickedRealmNumber);
         }
         setSettleStage("settling");
-        await submitGameCommand(navigationEntryContext, (client) =>
-          client.setup.systemCalls.settle_season({
+        await submitGameCommand(navigationEntryContext, (client) => {
+          resumeTap();
+          return client.setup.systemCalls.settle_season({
             signer,
             selectedRealm: isEternumDevMode ? Number(devRealmNumber) : undefined,
             order: chosenOrder ?? undefined,
-          }),
-        );
+          });
+        });
 
         setSettleStage("syncing");
         const finalSnapshot = await waitForSettlementTarget(settlementTarget);
