@@ -9,6 +9,7 @@ import {
 } from "@bibliothecadao/types";
 import { hash } from "starknet";
 import { NativeFactStore } from "../client/native-fact-store";
+import { mapCenter } from "../utils/map-center";
 import { ClientConfigManager } from "./config-manager";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 import { nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
@@ -131,6 +132,19 @@ describe("native immutable configuration", () => {
       limits.empire_armies,
     ]);
     expect(() => manager.getArmySlots(4)).toThrow("Unknown army level 4");
+  });
+
+  it("finds the game's rules once however many map cells ask for the centre, and again when a fact changes", () => {
+    const { manager, store, write } = fixture();
+    const find = vi.spyOn(store, "require");
+    const rules = release.definition.rules;
+
+    write("SliceRules", [54], { ...rules, game_id: 54, map_center_offset: 1000 });
+    expect(new Set(Array.from({ length: 500 }, () => manager.getMapCenter()))).toEqual(new Set([mapCenter(1000)]));
+    expect(find).toHaveBeenCalledTimes(1);
+
+    write("SliceRules", [54], { ...rules, game_id: 54, map_center_offset: 2000 });
+    expect(manager.getMapCenter()).toBe(mapCenter(2000));
   });
 
   it("clears the previous game's rules before another game's snapshot", () => {

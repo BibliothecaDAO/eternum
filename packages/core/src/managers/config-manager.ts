@@ -16,6 +16,7 @@ import {
   TroopType,
 } from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
+import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 
 import { buildingCostModeOf, type BuildingCostMode } from "../utils/building-cost-mode";
 import { enabledHelpTransfers, type HelpBetween, type HelpTransfer } from "../utils/army-help";
@@ -51,6 +52,7 @@ export class ClientConfigManager {
   private static _instance: ClientConfigManager;
   private store?: NativeFactStore;
   private gameId = 0;
+  private rulesRead?: { readonly revision: number; readonly rules: NativeRows["SliceRules"] };
 
   public static instance(): ClientConfigManager {
     return (ClientConfigManager._instance ??= new ClientConfigManager());
@@ -60,11 +62,13 @@ export class ClientConfigManager {
     if (!Number.isSafeInteger(gameId) || gameId <= 0) throw new Error("A positive game id is required");
     disposeActiveGameSyncRuntime();
     this.store = undefined;
+    this.rulesRead = undefined;
     this.gameId = gameId;
   }
 
   public setStore(store: NativeFactStore) {
     this.store = store;
+    this.rulesRead = undefined;
     this.rules();
   }
 
@@ -78,7 +82,10 @@ export class ClientConfigManager {
   }
 
   private rules() {
-    return this.facts().require("SliceRules", { game_id: this.gameId });
+    const revision = this.facts().getRevision();
+    if (this.rulesRead?.revision !== revision)
+      this.rulesRead = { revision, rules: this.facts().require("SliceRules", { game_id: this.gameId }) };
+    return this.rulesRead.rules;
   }
   private game() {
     return this.facts().require("GameRegistry", { game_id: this.gameId });
