@@ -116,7 +116,8 @@ answer a message can arrive twice. On the box: `curl -s 127.0.0.1:<port>/health`
   until it answers; nothing is paid without it. "Answers again" closes it.
 - **The nightly backup has not succeeded for 26 hours:** `systemctl status shard-backup`, then
   `journalctl -u shard-backup`. The chain is not affected; what is lost is the newest copy. After fixing the cause,
-  `sudo systemctl start shard-backup` runs it now: it is safe to rerun. "Succeeded" closes it.
+  `sudo systemctl restart shard-backup` runs it now (`start` would wait for the hourly retry): it is safe to rerun.
+  "Succeeded" closes it.
 - **No message at all for a day of payouts** is not proof of health: `systemctl list-timers payout-alerts.timer` shows
   the last run, and a failed run (an unreachable Discord) is in `journalctl -u payout-alerts`.
 
