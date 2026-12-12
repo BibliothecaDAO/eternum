@@ -39,16 +39,7 @@ const fixture = () => {
     observe: async (block) => {
       held.push(...(block.held ?? []));
       block.withdrawals.forEach((w) => withdrawals.set(w.transactionHash, w));
-      if (block.next)
-        progress = {
-          ...progress,
-          nextBlock: block.fromBlock!,
-          page: { head: block.number, hash: block.hash, token: block.next },
-        };
-      else {
-        progress = { ...progress, nextBlock: block.number + 1, lastHash: block.hash };
-        delete progress.page;
-      }
+      progress = { ...progress, nextBlock: block.number + 1, lastHash: block.hash };
     },
     withdrawals: async () => [...withdrawals.values()],
     completeWithdrawal: async (hash) => {
@@ -436,18 +427,6 @@ it("reports without a wallet and pays reported debt to the linked wallet at paym
   expect(await f.store.held()).toEqual([]);
 });
 
-it("keeps a pinned event-page cursor through retries and checks its hash before continuing", async () => {
-  const f = fixture();
-  f.ports.shard.eventsPage = vi.fn((_from, _head, cursor) =>
-    Effect.succeed({ ...block, fromBlock: 0, next: cursor ? null : "next" }),
-  );
-  await f.run();
-  expect(await f.store.progress()).toMatchObject({ nextBlock: 0, page: { head: 0, hash: "0xa", token: "next" } });
-  await f.run();
-  expect(f.ports.shard.eventsPage).toHaveBeenLastCalledWith(0, 0, "next");
-  expect(await f.store.progress()).toMatchObject({ nextBlock: 1, lastHash: "0xa" });
-});
-
 it("accepts a historically authorized payout even when the player has since changed or unlinked the wallet", async () => {
   const f = fixture();
   f.ports.identity.linkedWallet = () => Effect.succeed(null);
@@ -513,25 +492,6 @@ it("pauses on a payment with no authorized signed decision even when its wallet 
   );
   expect(pause).toHaveBeenCalledOnce();
 });
-it("persists a halt when the head falls below an unfinished page's observed anchor", async () => {
-  const f = fixture();
-  f.ports.shard.confirmedHead = () => Effect.succeed(10);
-  f.ports.shard.eventsPage = () =>
-    Effect.succeed({
-      ...block,
-      number: 10,
-      fromBlock: 0,
-      next: "more",
-      anchors: Array.from({ length: 11 }, (_, number) => ({ number, hash: "0xa" })),
-    });
-  await f.run();
-  f.ports.shard.confirmedHead = () => Effect.succeed(8);
-  f.ports.shard.blockHash = vi.fn(() => Effect.fail(new RelayFailure({ operation: "header_not_found" })));
-  await expect(f.run()).rejects.toThrow();
-  expect(await f.store.progress()).toMatchObject({ halted: "confirmed_head_regressed:10" });
-  expect(f.ports.shard.blockHash).not.toHaveBeenCalled();
-});
-
 it("voids closed unpaid reports even when the account has no payout wallet and never retries them", async () => {
   const f = fixture();
   f.ports.identity.linkedWallet = vi.fn(() => Effect.succeed(null));

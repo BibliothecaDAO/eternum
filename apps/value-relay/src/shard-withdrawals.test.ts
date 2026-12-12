@@ -81,7 +81,7 @@ beforeEach(() => {
 });
 it("reads a confirmed debit receipt and pays exact wei to the resolved account's wallet", async () => {
   const f = fixture();
-  const block = await Effect.runPromise(f.ports.eventsPage(10, 10, null));
+  const block = await Effect.runPromise(f.ports.eventsPage(10, 10));
   expect(block.withdrawals).toEqual([
     {
       prizeRank: 0,
@@ -124,7 +124,7 @@ it("reads a confirmed debit receipt and pays exact wei to the resolved account's
 it("does not infer a season when its funding binding is unavailable", async () => {
   const f = fixture();
   f.bindings.frontierSeason.mockReturnValue(Effect.fail(new RelayFailure({ operation: "binding_missing" })) as never);
-  expect(await Effect.runPromise(f.ports.eventsPage(10, 10, null))).toMatchObject({
+  expect(await Effect.runPromise(f.ports.eventsPage(10, 10))).toMatchObject({
     withdrawals: [],
     held: [{ reason: "binding_missing" }],
   });
@@ -132,13 +132,13 @@ it("does not infer a season when its funding binding is unavailable", async () =
 it("rejects unconfirmed blocks, wrong chain and transaction/claim mismatches", async () => {
   const f = fixture();
   rpc.header.mockResolvedValueOnce({ ...header, status: "PRE_CONFIRMED" });
-  await expect(Effect.runPromise(f.ports.eventsPage(10, 10, null))).rejects.toThrow();
+  await expect(Effect.runPromise(f.ports.eventsPage(10, 10))).rejects.toThrow();
   rpc.events.mockResolvedValueOnce({ events: [{ ...emitted(), block_hash: "0xb" }] });
-  await expect(Effect.runPromise(f.ports.eventsPage(10, 10, null))).rejects.toThrow();
+  await expect(Effect.runPromise(f.ports.eventsPage(10, 10))).rejects.toThrow();
   const forged = emitted();
   forged.data[2] = "0xdef";
   rpc.events.mockResolvedValue({ events: [forged] });
-  expect(await Effect.runPromise(f.ports.eventsPage(10, 10, null))).toMatchObject({
+  expect(await Effect.runPromise(f.ports.eventsPage(10, 10))).toMatchObject({
     withdrawals: [],
     held: [{ reason: "decode withdrawal receipt" }],
   });
@@ -160,7 +160,7 @@ it("refuses old receipt layouts rather than applying the new interpretation", as
   rpc.events.mockResolvedValue({
     events: old.events.map((event) => ({ ...event, transaction_hash: "0xabc", block_number: 10, block_hash: "0xa" })),
   });
-  expect(await Effect.runPromise(fixture().ports.eventsPage(10, 10, null))).toMatchObject({
+  expect(await Effect.runPromise(fixture().ports.eventsPage(10, 10))).toMatchObject({
     withdrawals: [],
     held: [{ reason: "decode withdrawal receipt" }],
   });
@@ -178,7 +178,7 @@ it("reads an accepted hash anchor without loading the ABI or resolving a receipt
 it("reads confirmed rows when the public proxy refuses block-with-receipts", async () => {
   rpc.block.mockRejectedValue({ code: -32601, message: "Method not public" });
   rpc.events.mockResolvedValue({ events: [emitted()] });
-  const rows = await fixture().reader.page(10, 10, null);
+  const rows = await fixture().reader.page(10, 10);
   expect(rows.rows[0]).toMatchObject({ model: "LordsWithdrawal", transactionHash: "0xabc" });
   expect(rpc.block).not.toHaveBeenCalled();
   expect(rpc.hashes).not.toHaveBeenCalled();
@@ -198,20 +198,25 @@ it("sets aside a bot receipt with no Realms id while still decoding the next pla
       return row;
     }),
   });
-  expect(await Effect.runPromise(f.ports.eventsPage(10, 10, null))).toMatchObject({
+  expect(await Effect.runPromise(f.ports.eventsPage(10, 10))).toMatchObject({
     withdrawals: [{ transactionHash: "0xdef" }],
     held: [{ kind: "receipt", reason: "withdrawal_account_unknown", receipt: { transactionHash: "0xabc" } }],
   });
 });
 
-it("pins one bounded Games event page without reading 2000 unrelated transaction receipts", async () => {
+it("reads one Games event page without reading 2000 unrelated transaction receipts", async () => {
   rpc.hashes.mockResolvedValue({ ...header, transactions: Array(2000).fill("0xabc") });
-  rpc.events.mockResolvedValue({ events: [emitted()], continuation_token: "more" });
-  const page = await fixture().reader.page(10, 10, null);
-  expect(JSON.parse(page.next!)).toEqual({ filter: 0, token: "more" });
+  const page = await fixture().reader.page(10, 10);
+  expect(page.rows.map((row) => row.transactionHash)).toEqual(["0xabc"]);
   expect(rpc.events).toHaveBeenCalledTimes(1);
   expect(rpc.receipt).not.toHaveBeenCalled();
   expect(rpc.hashes).not.toHaveBeenCalled();
+});
+
+it("refuses a node that answers the same event page again instead of reading it forever", async () => {
+  rpc.events.mockResolvedValue({ events: [emitted()], continuation_token: "more" });
+  await expect(fixture().reader.page(10, 10)).rejects.toThrow("invalid_shard_event_page");
+  expect(rpc.events).toHaveBeenCalledTimes(2);
 });
 
 it("keeps every header in a bounded event range, including blocks with no value rows", async () => {
@@ -222,7 +227,7 @@ it("keeps every header in a bounded event range, including blocks with no value 
     block_hash: `0x${number + 1}`,
     parent_hash: `0x${number}`,
   }));
-  const page = await Effect.runPromise(fixture().ports.eventsPage(10, 14, null));
+  const page = await Effect.runPromise(fixture().ports.eventsPage(10, 14));
   expect(page.anchors).toEqual([10, 11, 12, 13, 14].map((number) => ({ number, hash: `0x${number + 1}` })));
   expect(page.withdrawals).toEqual([]);
 });
@@ -234,12 +239,12 @@ it("refuses a mixed-fork header range before persisting any receipts", async () 
     block_hash: `0x${number + 1}`,
     parent_hash: number === 12 ? "0xff" : `0x${number}`,
   }));
-  await expect(Effect.runPromise(fixture().ports.eventsPage(10, 14, null))).rejects.toMatchObject({
+  await expect(Effect.runPromise(fixture().ports.eventsPage(10, 14))).rejects.toMatchObject({
     operation: "confirmed_block_changed:11",
   });
 });
 
-it("filters only value models and resumes every deployed RowSet depth without gameplay traffic", async () => {
+it("searches every deployed RowSet depth, and every page of each, in one pass without gameplay traffic", async () => {
   const nested = JSON.parse(JSON.stringify(abi));
   nested[0].variants.push({ name: "Nested", type: "fixture::Nested", kind: "nested" });
   nested.push({
@@ -249,31 +254,38 @@ it("filters only value models and resumes every deployed RowSet depth without ga
     variants: [{ name: "RowSet", type: "fixture::RowSet", kind: "nested" }],
   });
   rpc.contract.mockResolvedValue({ abi: nested });
-  rpc.events
-    .mockResolvedValueOnce({ events: [emitted()], continuation_token: "more" })
-    .mockResolvedValue({ events: [] });
-  const reader = fixture().reader;
-  const first = await reader.page(10, 10, null);
-  const second = await reader.page(10, 10, first.next);
-  const third = await reader.page(10, 10, second.next);
-  expect(first.rows).toHaveLength(1);
-  expect(third.next).toBeNull();
-  expect(rpc.events).toHaveBeenCalledTimes(3);
+  const direct = { ...emitted(), ...withdrawalEvent(7, "0xdef", "0x123", 18), transaction_hash: "0xdef" };
+  const deep = { ...emitted(), ...withdrawalEvent(7, "0xbeef", "0x123", 19), transaction_hash: "0xbeef" };
+  deep.keys = [hash.getSelectorFromName("Nested"), ...deep.keys];
+  rpc.events.mockImplementation(
+    async ({ keys, continuation_token }: { keys: string[][]; continuation_token?: string }) => {
+      if (keys.length === 4) return { events: [deep] };
+      return continuation_token ? { events: [direct] } : { events: [emitted()], continuation_token: "more" };
+    },
+  );
+  const page = await Effect.runPromise(fixture().ports.eventsPage(10, 10));
+  expect(page.withdrawals.map((row) => [row.transactionHash, row.amount])).toEqual([
+    ["0xabc", "17000000000000000000"],
+    ["0xdef", "18000000000000000000"],
+    ["0xbeef", "19000000000000000000"],
+  ]);
+  expect(page.held).toEqual([]);
   const calls = rpc.events.mock.calls.map(([query]) => query);
-  expect(calls[1].continuation_token).toBe("more");
-  expect(calls[2].continuation_token).toBeUndefined();
-  for (const query of calls) {
+  expect(calls.map((query) => [query.keys.length, query.continuation_token])).toEqual([
+    [3, undefined],
+    [3, "more"],
+    [4, undefined],
+  ]);
+  for (const query of calls)
     expect(query.keys.slice(-2)).toEqual([["0x1"], ["LordsWithdrawal"].map(shortString.encodeShortString)]);
-  }
-  expect(calls.map((query) => query.keys.length)).toEqual([3, 3, 4]);
 });
 
 it("does not fetch the full class again when the next alarm creates another reader", async () => {
-  for (let alarm = 0; alarm < 3; alarm++) await fixture().reader.page(10, 10, null);
+  for (let alarm = 0; alarm < 3; alarm++) await fixture().reader.page(10, 10);
   expect(rpc.classHash).toHaveBeenCalledTimes(3);
   expect(rpc.contract).toHaveBeenCalledOnce();
   rpc.classHash.mockResolvedValue("0xfff");
-  await fixture().reader.page(10, 10, null);
+  await fixture().reader.page(10, 10);
   expect(rpc.contract).toHaveBeenCalledTimes(2);
 });
 
@@ -332,16 +344,7 @@ const withdrawalsAtBlockTen = async (firstRelease = 1) => {
     firstRelease,
   });
   const ports = shardWithdrawalPorts(reader, fixture().bindings);
-  const withdrawals = [];
-  let cursor: string | null = null;
-  do {
-    const page: { withdrawals: readonly unknown[]; next?: string | null } = await Effect.runPromise(
-      ports.eventsPage(10, 10, cursor),
-    );
-    withdrawals.push(...page.withdrawals);
-    cursor = page.next ?? null;
-  } while (cursor);
-  return withdrawals;
+  return (await Effect.runPromise(ports.eventsPage(10, 10))).withdrawals;
 };
 
 const LOGIC_CLASSES = 16;
@@ -398,7 +401,7 @@ it("refuses a chain whose current release is older than the first its manifest n
     gamesAddress: address,
     firstRelease: 6,
   });
-  await expect(reader.page(10, 10, null)).rejects.toThrow("shard_release_before_manifest");
+  await expect(reader.page(10, 10)).rejects.toThrow("shard_release_before_manifest");
 });
 
 it("connects to a registered shard from the first release its manifest maps", () => {
@@ -474,7 +477,7 @@ it("reads a full page's headers in batches the shard RPC accepts, checking each 
     parent_hash: `0x${number.toString(16)}`,
   }));
   const from = 1_000;
-  const page = await Effect.runPromise(fixture().ports.eventsPage(from, from + SHARD_PAGE_BLOCKS - 1, null));
+  const page = await Effect.runPromise(fixture().ports.eventsPage(from, from + SHARD_PAGE_BLOCKS - 1));
   expect(page.anchors).toHaveLength(SHARD_PAGE_BLOCKS);
   // The 498 headers between the page's ends go in batches of at most 32, never one round trip each.
   const batches = rpc.batch.mock.calls.map(([, method, size]) => [method, size]);

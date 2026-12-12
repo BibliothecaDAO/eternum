@@ -5,11 +5,12 @@ The relay and independent payout monitor run as Workers outside the shard hosts.
 `/manifest` supplies each registered chain's current RPC and Games address. Retired rows remain available for readonly
 historical audits.
 
-Each official shard has its own durable confirmed cursor. A tick reads at most 100 blocks and one Games event page, then
-journals withdrawal and result obligations with the cursor. An unfinished page retains its confirmed anchor. Changed
-hashes, parents or regressed heads halt ingestion. One environment-wide durable ledger actor serializes reports,
-payments, results, season settlement and chest finishes under the operator key. Another shard's failure does not
-suppress these jobs.
+Each official shard has its own durable confirmed cursor. Each minute's tick searches the blocks since the last one, at
+most `SHARD_PAGE_BLOCKS` of them, for withdrawals under every event path the Games contract emits, then journals the
+obligations it found with the cursor. A longer backlog continues at once, one such range at a time. Changed hashes,
+parents or regressed heads halt ingestion. One environment-wide durable ledger actor serializes reports, payments,
+results, season settlement and chest finishes under the operator key. Another shard's failure does not suppress these
+jobs.
 
 Frontier receipts are reported as debt before wallet lookup. Every payment then requests an independent co-signature for
 the exact receipt, recipient, amount and prize rank/count. The box service reads confirmed shard evidence, funding and
