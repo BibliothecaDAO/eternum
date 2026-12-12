@@ -6,6 +6,8 @@ import {
   LoopRepeat,
   Mesh,
   MeshStandardMaterial,
+  SkinnedMesh,
+  Sphere,
   Vector3,
   type AnimationAction,
   type Camera,
@@ -297,11 +299,24 @@ function requireBone(root: Object3D, bone: string, species: FrontierSpecies): Ob
   return found;
 }
 
+const POSE_REACH_IN_HEIGHTS = 2.5;
+
+const riggedBeastReach = ({ idleHeight }: RiggedBeastSpec): Sphere =>
+  new Sphere(new Vector3(0, idleHeight / 2, 0), idleHeight * POSE_REACH_IN_HEIGHTS);
+
+function boundEveryPose(unplacedRoot: Object3D, reach: Readonly<Sphere>): void {
+  unplacedRoot.updateMatrixWorld(true);
+  unplacedRoot.traverse((node) => {
+    if (node instanceof SkinnedMesh) {
+      node.boundingSphere = reach.clone().applyMatrix4(node.matrixWorld.clone().invert());
+    }
+  });
+}
+
 function prepareRiggedBeastRoot(root: Object3D, castShadow = true): void {
   root.traverse((node) => {
     if (!(node instanceof Mesh)) return;
     node.castShadow = castShadow;
-    node.frustumCulled = false;
     const materials = Array.isArray(node.material) ? node.material : [node.material];
     for (const material of materials as Material[]) {
       material.transparent = false;
@@ -401,6 +416,7 @@ export class RiggedBeastActor {
     this.spec = RIGGED_BEAST_SPECS[species];
     this.root = SkeletonUtils.clone(template.scene);
     prepareRiggedBeastRoot(this.root, options.castShadow ?? true);
+    boundEveryPose(this.root, riggedBeastReach(this.spec));
     this.root.traverse((node) => {
       if (node instanceof Mesh) this.baseMaterials.set(node, node.material);
     });
