@@ -1,0 +1,351 @@
+import { deepStrictEqual, ok, strictEqual } from "node:assert";
+import { renameSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { gzipSync } from "node:zlib";
+import { CairoOption, CairoOptionVariant, shortString } from "starknet";
+import {
+  checkpointOf,
+  gameRegistryEvent,
+  rowEvent,
+  schema,
+  structureValue,
+} from "../../../contracts/l3/world-native/codec/fixtures";
+import { RELEASE_DEFINITIONS } from "../../../contracts/l3/world-native/codec/release-definition";
+import { nativeRowKey } from "../../../contracts/l3/world-native/codec/row-key";
+import { NATIVE_RELEASES } from "../../../deploy/release/native-release";
+import { releaseLine } from "../../../packages/core/src/test-support/releases";
+import { aspects } from "../../../packages/types/src/constants/aspects";
+import { seasonGameName } from "../../../packages/types/src/constants/seasons";
+import { PUBLIC_ROUTES } from "../../game-docs/docs/utils/public-data";
+import { readDeepAlerts } from "../../realms/server/deep-site-watch";
+import {
+  ARMIES_TICK_SECONDS,
+  GAME_ID,
+  PLAYER_ACCOUNT,
+  RELEASE,
+  siteGuardTroops,
+  siteSnapshot,
+  snapshot,
+} from "../../realms/server/fixtures/shard-world";
+import { memoryFinalFacts } from "../../value-relay/src/final-facts";
+import { settleEndedFrontierGames } from "../../value-relay/src/frontier-end";
+import { settleFinishedRaces, type RaceSettlement } from "../../value-relay/src/race-rewards";
+import { runShardJobs } from "../../value-relay/src/shard-jobs";
+import { startFakeMadara } from "./fake-madara";
+import { out, own, releaseOwned, root, seedCheckpoint, startHerald, startPostgres, type Postgres } from "./processes";
+import { CHAIN_ID, CHAIN_WORLD, chainBlock, chainDocument } from "./release-rules";
+
+const season = { start: 1_800_000_000, end: 1_800_000_000 + 4 * 14_400 };
+const racer = { home: 7, owner: 0x77n, glory: 500n * 10n ** 9n };
+const world = { structures: 127_065, aspectHomes: 3_108, racers: 303 };
+const release = NATIVE_RELEASES.frontier.release;
+
+function seasonOneLaunch(settled: boolean) {
+  const { rules } = RELEASE_DEFINITIONS.get(release)! as { rules: { biome_climate_config: unknown } };
+  return [
+    gameRegistryEvent({
+      name: shortString.encodeShortString(seasonGameName(season.start)),
+      start_settling_at: String(season.start),
+      start_main_at: String(season.start),
+      scheduled_end_at: String(season.end),
+      end_at: String(season.end),
+      settled,
+    }),
+    rowEvent("GameOverrides", ["1"], {
+      registration_start: season.start,
+      biome_climate: rules.biome_climate_config,
+      map: new CairoOption(CairoOptionVariant.None),
+      map_center_offset: 0,
+    }),
+    rowEvent("GameRelease", ["1"], { release_id: release, created_release_id: release }),
+  ];
+}
+
+const structure = (home: number, owner: bigint) =>
+  rowEvent("Structure", ["1", String(home)], { ...structureValue, owner });
+
+const homeOf = (home: number, owner: bigint, aspect: number) => [
+  rowEvent("HomeAspect", ["1", String(home)], { aspect }),
+  structure(home, owner),
+];
+
+const raceMember = (home: number) =>
+  rowEvent("RaceMember", ["1", String(home)], { glory: racer.glory, contribution: 0n });
+
+function finishedRace() {
+  const homes = Array.from({ length: world.aspectHomes - 1 }, (_, index) => racer.home + 1 + index);
+  const plain = structure(0, 0x99n);
+  const plainStructures = Array.from({ length: world.structures - world.aspectHomes }, (_, index) => ({
+    ...plain,
+    data: [plain.data[0]!, "1", String(1_000_000 + index), ...plain.data.slice(3)],
+  }));
+  return [
+    ...aspects.map(({ id }) => rowEvent("AspectHyperstructure", ["1", String(id)], { height: id === 1 ? 10_000 : 0 })),
+    rowEvent("RaceResult", ["1"], {
+      winner: new CairoOption(CairoOptionVariant.Some, 1),
+      ended_at: BigInt(season.end),
+      scheduled_end_at: BigInt(season.end),
+    }),
+    ...homeOf(racer.home, racer.owner, 1),
+    ...homes.flatMap((home, index) => homeOf(home, BigInt(home), aspects[index % aspects.length]!.id)),
+    ...[racer.home, ...homes.slice(0, world.racers - 1)].map(raceMember),
+    ...plainStructures,
+  ];
+}
+
+const FIRST = 11;
+const REVIEW_WAIT_MS = 60_000;
+
+function seasonOneBlocks() {
+  const timeline: [number, ReturnType<typeof rowEvent>[]][] = [
+    ...Array.from({ length: FIRST }, (_, number): [number, []] => [season.start - 100 + number, []]),
+    [season.start, seasonOneLaunch(false)],
+    [season.start + 3_600, []],
+    [season.end, []],
+    [season.end + 1, [...seasonOneLaunch(true), ...finishedRace()]],
+    [season.end + 2, []],
+  ];
+  return new Map(timeline.map(([timestamp, events], number) => [number, chainBlock(number, timestamp, events)]));
+}
+
+async function servedCounts(base: string, query: string): Promise<Record<string, number>> {
+  const response = await fetch(`${base}/games/1/snapshot?${query}`);
+  strictEqual(response.status, 200, `${query} answered ${response.status}`);
+  const { models } = (await response.json()) as { models: { model: string; rows: unknown[] }[] };
+  return Object.fromEntries(models.map(({ model, rows }) => [model, rows.length]));
+}
+
+const servedStatus = async (url: string) => (await fetch(url)).status;
+
+async function untilReviewed(base: string) {
+  const started = performance.now();
+  while ((await servedStatus(`${base}/games/1/review/snapshot`)) !== 200) {
+    if (performance.now() - started > REVIEW_WAIT_MS) throw new Error("Herald never froze a settled game's review");
+    await Bun.sleep(100);
+  }
+}
+
+function tickJobs(heraldUrl: string, rpcUrl: string) {
+  const settled: RaceSettlement[] = [];
+  const shard = { chainId: CHAIN_ID, rpcUrl, gamesAddress: CHAIN_WORLD, firstRelease: 1 };
+  const signer = { accountAddress: "0x20", privateKey: "0x1" };
+  const keep = async (settlement: RaceSettlement) => {
+    settled.push(settlement);
+    return null;
+  };
+  return {
+    settled,
+    run: () =>
+      runShardJobs(
+        {
+          "settle ended games": () => settleEndedFrontierGames({ ...shard, ...signer }, heraldUrl),
+          "pay race rewards": () => settleFinishedRaces(shard, heraldUrl, memoryFinalFacts(), keep),
+        },
+        [],
+      ),
+  };
+}
+
+const IDENTITY_CHECK = `import sys
+sys.path.insert(0, "deploy/athanor/scripts")
+import directory, service_requests
+service_requests.require_service_url = lambda url: url
+directory.wait_for_identity({"chain_id": sys.argv[2], "public_herald_url": sys.argv[1]})`;
+
+function deployerAccepts(heraldUrl: string, chainId: string) {
+  const check = Bun.spawnSync(["python3", "-c", IDENTITY_CHECK, heraldUrl, chainId], { cwd: root, stderr: "pipe" });
+  return check.exitCode === 0 ? "accepted" : check.stderr.toString().trim().split("\n").at(-1);
+}
+
+async function deployerReads(postgres: Postgres) {
+  const document = chainDocument();
+  const chainId = shortString.decodeShortString(CHAIN_ID);
+  const manifestPath = join(out, "published-world.json");
+  writeFileSync(manifestPath, JSON.stringify({ shard: document.shard }));
+  const fake = startFakeMadara({ blocks: seasonOneBlocks(), chainId: CHAIN_ID, head: FIRST });
+  own(() => fake.stop());
+  const databaseUrl = await postgres.database("herald_deployment");
+  const herald = startHerald("deployment", { rpcUrl: fake.url, manifestPath, databaseUrl });
+  strictEqual(deployerAccepts(herald.base, chainId), "accepted");
+  strictEqual(deployerAccepts(herald.base, "OTHER"), "RuntimeError: Herald serves a different shard identity");
+  strictEqual(await servedStatus(`${herald.base}/games`), 503);
+
+  writeFileSync(`${manifestPath}.tmp`, JSON.stringify(document));
+  renameSync(`${manifestPath}.tmp`, manifestPath);
+  await herald.untilConfirmed(FIRST);
+  strictEqual(deployerAccepts(herald.base, chainId), "accepted");
+  const { releases } = (await (await fetch(`${herald.base}/manifest`)).json()) as { releases: unknown };
+  deepStrictEqual(releases, document.native.releases);
+  console.log("readers: the deployer accepts Herald's identity before its world is published and after");
+  await herald.stop("SIGTERM");
+}
+
+async function valueRelayReads(postgres: Postgres) {
+  const manifestPath = join(out, "season-one-world.json");
+  writeFileSync(manifestPath, JSON.stringify(chainDocument()));
+  const fake = startFakeMadara({ blocks: seasonOneBlocks(), chainId: CHAIN_ID, head: FIRST + 1 });
+  own(() => fake.stop());
+  const databaseUrl = await postgres.database("herald_season_one");
+  const herald = startHerald("season-one", { rpcUrl: fake.url, manifestPath, databaseUrl });
+  const jobs = tickJobs(herald.base, fake.url);
+
+  await herald.untilConfirmed(FIRST + 1);
+  deepStrictEqual(await servedCounts(herald.base, "models=RaceRules,ChestRules"), { RaceRules: 1, ChestRules: 0 });
+  deepStrictEqual(await jobs.run(), []);
+  console.log("readers: a live Season 1 game gives neither shard job a failure nor work");
+
+  fake.setHead(FIRST + 2);
+  await herald.untilConfirmed(FIRST + 2);
+  const ended = (await jobs.run()).map(({ job, game }) => ({ job, game }));
+  deepStrictEqual(ended, [{ job: "settle ended games", game: 1 }]);
+  strictEqual(jobs.settled.length, 0);
+  console.log("readers: an ended game is sent for settlement, which this node refuses, and no race is paid");
+
+  fake.setHead(FIRST + 3);
+  await herald.untilConfirmed(FIRST + 3);
+  await untilReviewed(herald.base);
+  fake.setHead(FIRST + 4);
+  await herald.untilConfirmed(FIRST + 4);
+  strictEqual(await servedStatus(`${herald.base}/games/1/snapshot?models=ExplorerTroops`), 409);
+  strictEqual(await servedStatus(`${herald.base}/games/1/snapshot?models=Structure`), 413);
+  deepStrictEqual(await servedCounts(herald.base, "models=Structure,RaceMember&aspect_members"), {
+    RaceMember: world.racers,
+    Structure: world.aspectHomes,
+  });
+  deepStrictEqual(await jobs.run(), []);
+  strictEqual(jobs.settled.length, 1);
+  assertPaidRacers(jobs.settled[0]!);
+  console.log(
+    `readers: a settled game's race is paid to ${jobs.settled[0]!.race.rewards.length} homes out of ${world.structures} structures, by the ${world.aspectHomes} homes of an Aspect alone`,
+  );
+  await assertDocumentedRoutes(herald.base);
+  await herald.stop("SIGTERM");
+}
+
+function assertPaidRacers({ chainId, gameId, race }: RaceSettlement) {
+  deepStrictEqual({ chainId, gameId }, { chainId: CHAIN_ID, gameId: 1 });
+  ok(race.rewards.length > world.racers / 3 / aspects.length, `only ${race.rewards.length} homes are paid`);
+  strictEqual(race.rewards.find(({ home }) => home === BigInt(racer.home))?.owner, "0x77");
+  for (const { home, owner } of race.rewards)
+    if (home !== BigInt(racer.home)) strictEqual(owner, `0x${home.toString(16)}`);
+}
+
+const UNDOCUMENTED_ROUTES = [
+  "/games/:id/gift-seals",
+  "/games/:id/leaderboard",
+  "/games/:id/query",
+  "/history/story-events",
+  "/schemas/:schema",
+];
+
+async function assertDocumentedRoutes(base: string) {
+  const { routes } = (await (await fetch(`${base}/nowhere`)).json()) as { routes: string[] };
+  const documented = PUBLIC_ROUTES.filter((route) => route.base === "herald").map(({ path }) => path);
+  deepStrictEqual([...documented, ...UNDOCUMENTED_ROUTES].sort(), routes.sort());
+  for (const path of documented) {
+    const controller = new AbortController();
+    const { status } = await fetch(base + path.replace(/:[a-z_]+/g, "1"), { signal: controller.signal });
+    controller.abort();
+    ok(status < 500, `${path} answered ${status}`);
+  }
+  console.log(
+    `readers: the documentation names the ${documented.length} public routes Herald serves and no other, and each answers`,
+  );
+}
+
+const storedScalar = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(storedScalar);
+  if (value && typeof value === "object")
+    return Object.fromEntries(Object.entries(value).map(([name, member]) => [name, storedScalar(member)]));
+  const isInteger = typeof value === "number" || (typeof value === "string" && /^\d+$/.test(value));
+  return isInteger ? `0x${BigInt(value as string).toString(16)}` : value;
+};
+
+function heldMine(now: number) {
+  const lastTick = Math.floor(now / ARMIES_TICK_SECONDS);
+  const guarded = { troops: siteGuardTroops(1), aspect: 2, lore: true, lastTick };
+  const facts = siteSnapshot(snapshot(null, null, null, [PLAYER_ACCOUNT], null), guarded, now);
+  const checkpoint = checkpointOf([]);
+  for (const stored of checkpoint.models) {
+    const { keys, members } = schema.models.find(({ name }) => name === stored.model)!;
+    const picked = (value: Record<string, unknown>, fields: { name: string }[]) =>
+      Object.fromEntries(
+        fields.filter(({ name }) => name in value).map(({ name }) => [name, storedScalar(value[name])]),
+      );
+    stored.rows = (facts.models.find(({ model }) => model === stored.model)?.rows ?? []).map(({ value }) => ({
+      entity_id: nativeRowKey(keys.map(({ name }) => String(Number(value[name])))),
+      key: picked(value, keys),
+      value: picked(value, members),
+    }));
+  }
+  return checkpoint;
+}
+
+async function deepAlertReads(postgres: Postgres) {
+  const now = Math.floor(Date.now() / 1000);
+  const block = 10;
+  const blocks = new Map(
+    [block, block + 1, block + 2].map((number) => [
+      number,
+      chainBlock(
+        number,
+        now,
+        number === block + 2 ? [rowEvent("GarrisonSlot", [String(GAME_ID), "999", "0"], { home: 8 })] : [],
+      ),
+    ]),
+  );
+  const manifestPath = join(out, "deep-world.json");
+  writeFileSync(manifestPath, JSON.stringify(chainDocument()));
+  const fake = startFakeMadara({ blocks, chainId: CHAIN_ID, head: block + 1 });
+  own(() => fake.stop());
+  const databaseUrl = await postgres.database("herald_deep");
+  await seedCheckpoint(databaseUrl, CHAIN_ID, CHAIN_WORLD, gzipSync(JSON.stringify(heldMine(now))), block);
+  const herald = startHerald("deep", { rpcUrl: fake.url, manifestPath, databaseUrl });
+  await herald.untilConfirmed(block + 1);
+
+  const rows = async (model: string, scope = "") => {
+    const url = `${herald.base}/games/${GAME_ID}/snapshot?models=${model}&actor=${PLAYER_ACCOUNT}${scope}`;
+    const { models } = (await (await fetch(url)).json()) as {
+      models: { rows: { value: Record<string, string> }[] }[];
+    };
+    return models[0]!.rows.map(({ value }) => value);
+  };
+  const guardedSites = (await rows("Guard")).filter(({ slot }) => Number(slot) === 0);
+  deepStrictEqual(
+    guardedSites.map(({ structure_id }) => Number(structure_id)),
+    (await rows("DeepSite")).map(({ entity_id }) => Number(entity_id)),
+  );
+  const ownArmies = async (scope = "") => (await rows("ExplorerTroops", scope)).map((army) => Number(army.explorer_id));
+  deepStrictEqual(await ownArmies(`&owner=${PLAYER_ACCOUNT}`), [7]);
+
+  const player = { gameId: GAME_ID, actor: PLAYER_ACCOUNT, owner: "player" };
+  const watches = await readDeepAlerts(herald.base, player, now * 1000, releaseLine(schema.identity, [RELEASE]));
+  deepStrictEqual(
+    watches.map(({ home, siteId, siteName, dueAt, attempts }) => ({ home, siteId, siteName, dueAt, attempts })),
+    [
+      {
+        home: "5",
+        siteId: "803",
+        siteName: "Ethereal mine",
+        dueAt: (Math.floor(now / ARMIES_TICK_SECONDS) + 1) * ARMIES_TICK_SECONDS * 1000,
+        attempts: 0,
+      },
+    ],
+  );
+  fake.setHead(block + 2);
+  await herald.untilConfirmed(block + 2);
+  deepStrictEqual(await ownArmies(), [7]);
+  console.log(
+    "readers: a Deep alert is planned from the player's own snapshot, rival guards and own research included",
+  );
+  await herald.stop("SIGTERM");
+}
+
+try {
+  const postgres = await startPostgres();
+  await deployerReads(postgres);
+  await valueRelayReads(postgres);
+  await deepAlertReads(postgres);
+} finally {
+  await releaseOwned();
+}

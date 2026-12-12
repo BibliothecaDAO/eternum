@@ -8,7 +8,7 @@ import {
   ROSTER_PAGE_LIMIT,
   SNAPSHOT_ROW_LIMIT,
   STATS_CACHE_SECONDS,
-} from "../../../herald/src/http-limits";
+} from "../../../../packages/core/src/sync/herald-http-limits";
 import { aspectMeaning } from "../../../game/src/ui/design-system/icon-meaning";
 
 export interface PublicRouteSpec {

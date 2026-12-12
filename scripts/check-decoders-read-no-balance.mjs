@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as balance from "../contracts/l3/world-native/schema/balance.gen.ts";
 
-export const DECODERS = ["apps/herald/src", "apps/value-relay/src"];
+export const DECODERS = ["contracts/l3/world-native/codec", "apps/value-relay/src"];
 const SOURCE = /\.[cm]?[jt]sx?$/;
 
 export function balanceReads(root, directories = DECODERS, names = Object.keys(balance)) {

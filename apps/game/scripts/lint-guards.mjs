@@ -34,7 +34,6 @@ import { findBannedInDocs, PLAIN_WORDS_RULE, plainWordsGuardConfigs } from "./pl
 import { threeDebugGuardConfigs } from "./three-debug-guards.mjs";
 import { webSocketGuardConfigs } from "./web-socket-guards.mjs";
 import { hashGuardConfigs } from "./hash-guards.mjs";
-import { keyedReadGuardConfigs } from "./keyed-read-guards.mjs";
 import { unknownStateGuardConfigs } from "./unknown-state-guards.mjs";
 import {
   EVERY_TEST,
@@ -407,7 +406,6 @@ const eslint = new ESLint({
     ...threeDebugGuardConfigs,
     ...webSocketGuardConfigs,
     ...hashGuardConfigs,
-    ...keyedReadGuardConfigs,
     ...unknownStateGuardConfigs,
     ...modelUrlGuardConfigs,
     ...catalogGuardConfigs,

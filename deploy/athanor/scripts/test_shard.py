@@ -175,15 +175,11 @@ class ShardTest(unittest.TestCase):
         self.assertNotIn("cpuset", harness)
         self.assertEqual(harness["profiles"], ["harness"])
 
-    def test_both_heralds_run_with_every_deploy_the_typescript_one_on_the_public_port(self):
-        services = deployed_compose()["services"]
-        heralds = ("herald", "herald-rs", "herald-rs-database")
-        self.assertEqual([services[name].get("profiles") for name in heralds], [None] * 3)
-        published = {name: [(port["host_ip"], port["published"]) for port in services[name]["ports"]]
-                     for name in ("herald", "herald-rs")}
-        self.assertEqual(published, {"herald": [("127.0.0.1", "8081")], "herald-rs": [("127.0.0.1", "8082")]})
-        limits = [services[name].get(key) for name in ("herald", "herald-rs") for key in ("mem_limit", "cpus")]
-        self.assertEqual(limits, [None] * 4)
+    def test_herald_is_the_rust_binary_on_the_public_port(self):
+        herald = deployed_compose()["services"]["herald"]
+        self.assertIn("exec /app/herald-rs", herald["entrypoint"][-1])
+        self.assertEqual([(port["host_ip"], port["published"]) for port in herald["ports"]], [("127.0.0.1", "8081")])
+        self.assertEqual([herald.get(key) for key in ("profiles", "mem_limit", "cpus")], [None] * 3)
 
     def test_package_init_derives_the_trusted_proxy_only_behind_loopback_bindings(self):
         package = load_package_script("init")

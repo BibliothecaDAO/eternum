@@ -1,4 +1,4 @@
-import { tupleTypes } from "../../../../apps/herald/src/native/serde.ts";
+import { tupleTypes } from "../codec/serde.ts";
 import { compileCommandRoutes } from "./command-routes.mjs";
 import { feltLengths, sumLengths } from "./felt-length.mjs";
 import { writeCairo } from "./write-cairo.mjs";
@@ -17,17 +17,13 @@ import { generateSitePreviews } from "./generate-site-previews.mjs";
 import { eventLayouts, uniqueEventLayouts } from "./event-layouts.mjs";
 import { readCheckedTaxonomy } from "./taxonomy.mjs";
 import { defineFactModels, factWireTypes, syncScopes } from "../schema/fact-models.mjs";
-import { schemaIdentity } from "../../../../apps/herald/src/native/schema.ts";
+import { schemaIdentity } from "../codec/schema.ts";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { hash, shortString } from "starknet";
-import { toJsonValue } from "../../../../apps/herald/src/model-registry.ts";
+import { CallData, hash, shortString } from "starknet";
+import { toJsonValue } from "../codec/json.ts";
 
 const root = new URL("../", import.meta.url);
-// Use Herald's SDK instance so enum instances reach its canonical JSON projection.
-const { CallData } = await import(
-  Bun.resolveSync("starknet", fileURLToPath(new URL("../../../../apps/herald/src/", import.meta.url)))
-);
 const gamesAbi = await readContractAbi("Games");
 const logicClasses = await readLogicSlots(root);
 const artifacts = {

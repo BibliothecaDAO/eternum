@@ -42,10 +42,6 @@ function syncRule(model: string): SyncRule {
   return rule;
 }
 
-export function isClientGameSyncModel(model: string): boolean {
-  return syncRule(model) !== "internal";
-}
-
 /** A shared model's rows are in every subscription's scope, whatever the scope: a scope change never adds or drops one. */
 export function isSharedGameSyncModel(model: string): boolean {
   return syncRule(model) === "shared";
@@ -119,7 +115,7 @@ const holdsEveryScopedRow = (scope: GameSyncScope): boolean => scope.expedition 
 const scopeKeysByScope = new WeakMap<GameSyncScope, Set<string>>();
 
 /** The keys a scope holds rows by; see gameSyncRowKeys. A scope is immutable, so its keys are built once. */
-export function gameSyncScopeKeys(scope: GameSyncScope): ReadonlySet<string> {
+function gameSyncScopeKeys(scope: GameSyncScope): ReadonlySet<string> {
   const known = scopeKeysByScope.get(scope);
   if (known) return known;
   const keys = new Set<string>();
@@ -165,4 +161,4 @@ export const SCOPE_INPUT_MODELS = [
   "ExpeditionSite",
 ] as const;
 
-export { deriveGameSyncScope, scopeInputKeys, scopeLookup, sharedScopeLookups } from "./subscription-scope";
+export { deriveGameSyncScope, scopeInputKeys } from "./subscription-scope";

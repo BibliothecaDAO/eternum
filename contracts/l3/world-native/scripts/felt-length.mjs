@@ -1,4 +1,4 @@
-import { tupleTypes } from "../../../../apps/herald/src/native/serde.ts";
+import { tupleTypes } from "../codec/serde.ts";
 
 export function feltLengths(types) {
   function feltLength(type) {

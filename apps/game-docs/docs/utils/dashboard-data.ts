@@ -13,7 +13,7 @@ import type {
 import environments from "../../../../deploy/first/environments.json";
 import devRelease from "../../../../deploy/release/dev.json";
 import productionRelease from "../../../../deploy/release/production.json";
-import { HISTORY_PAGE_LIMIT, ROSTER_PAGE_LIMIT } from "../../../herald/src/http-limits";
+import { HISTORY_PAGE_LIMIT, ROSTER_PAGE_LIMIT } from "../../../../packages/core/src/sync/herald-http-limits";
 import type { PublicRevenue, PurchaseRail, RevenueItem } from "../../../../packages/identity/src/revenue";
 import { fetchIdentityProfiles } from "../../../../packages/identity/src/profiles";
 import type { IdentityProfile } from "../../../../packages/identity/src/types";

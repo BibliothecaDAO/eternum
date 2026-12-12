@@ -155,6 +155,9 @@ jobs:
       - name: Test the release tools (Frontier reconciliation, game fact diff)
         run: bun test ./deploy/release
 
+      - name: Test the world's codec (schema, event decoding, release definitions)
+        run: bun test ./contracts/l3/world-native/codec
+
       - name: Test native deployment, the registrar and the config source
         run: bun test ./config
       - name: Test the deployment scripts and their public RPC boundary

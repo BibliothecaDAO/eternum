@@ -59,7 +59,6 @@
   "apps/game/src/ui/modules/identity/wallet-send.test.ts": 1,
   "apps/game/src/utils/frame-or-timeout.test.ts": 1,
   "apps/game/src/utils/shortcuts/centralized-shortcut-manager.test.ts": 2,
-  "apps/herald/src/native/replay.test.ts": 1,
   "apps/realms/server/game-facts.test.ts": 1,
   "apps/realms/server/seal-codes.test.ts": 1,
   "apps/value-relay/src/chests.test.ts": 1,

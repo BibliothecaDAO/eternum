@@ -17,7 +17,7 @@ test("a test that sleeps real time is found by its call, however it is written; 
 test("only apps/realms tests are read: its harness and other apps' tests are not", () => {
   assert.equal(isRealmsTest("apps/realms/server/chat/retention.test.ts"), true);
   assert.equal(isRealmsTest("apps/realms/server/workerd-harness.ts"), false);
-  assert.equal(isRealmsTest("apps/herald/src/stream.test.ts"), false);
+  assert.equal(isRealmsTest("apps/value-relay/src/relay.test.ts"), false);
 });
 
 test("a file holding more sleeps than its baseline is refused; one holding as many or fewer passes", () => {

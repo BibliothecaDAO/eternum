@@ -13,43 +13,18 @@ const loadPublicData = async () => {
   const server = await createServer({ configFile: false, logLevel: "silent", appType: "custom" });
   try {
     const publicData = await server.ssrLoadModule(join(here, "../docs/utils/public-data.ts"));
-    const limits = await server.ssrLoadModule(join(here, "../../herald/src/http-limits.ts"));
-    const { HERALD_PUBLIC_GET_ROUTES } = await server.ssrLoadModule(join(here, "../../herald/src/http-routes.ts"));
-    const { buildAspectRoster } = await server.ssrLoadModule(join(here, "../../herald/src/native/aspect-roster.ts"));
-    return { ...publicData, limits, HERALD_PUBLIC_GET_ROUTES, buildAspectRoster };
+    const limits = await server.ssrLoadModule(join(here, "../../../packages/core/src/sync/herald-http-limits.ts"));
+    return { ...publicData, limits };
   } finally {
     await server.close();
   }
 };
-
-const concreteSamplePath = (routePath) => routePath.replace(/:[a-z_]+/g, "1");
-const matchesRoute = (matcher, sample) => (typeof matcher === "string" ? matcher === sample : matcher.test(sample));
 
 const interfaceFields = (source, name) => {
   const match = source.match(new RegExp(`export interface ${name}\\s*\\{([\\s\\S]*?)\\n\\}`));
   assert.ok(match, `expected interface ${name}`);
   return [...match[1].matchAll(/^\s*([a-z_]+)\??:/gm)].map(([, field]) => field);
 };
-
-test("PUBLIC_ROUTES matches every public GET route in apps/herald/src/http-routes.ts", async () => {
-  const { HERALD_PUBLIC_GET_ROUTES, PUBLIC_ROUTES } = await loadPublicData();
-  const heraldDocsRoutes = PUBLIC_ROUTES.filter((route) => route.base === "herald");
-  const samples = heraldDocsRoutes.map((route) => concreteSamplePath(route.path));
-
-  for (const { name, pattern } of HERALD_PUBLIC_GET_ROUTES) {
-    assert.ok(
-      samples.some((sample) => matchesRoute(pattern, sample)),
-      `missing Herald public route ${name} (${String(pattern)}) from PUBLIC_ROUTES`,
-    );
-  }
-  for (const route of heraldDocsRoutes) {
-    const sample = concreteSamplePath(route.path);
-    assert.ok(
-      HERALD_PUBLIC_GET_ROUTES.some(({ pattern }) => matchesRoute(pattern, sample)),
-      `documented route ${route.path} does not match any route in HERALD_PUBLIC_GET_ROUTES`,
-    );
-  }
-});
 
 test("/games/:id/stats documents exact HeraldGameStats fields and STATS_CACHE_SECONDS", async () => {
   const { PUBLIC_DATA, PUBLIC_ROUTES, limits } = await loadPublicData();
@@ -92,30 +67,12 @@ test("buildAgentPrompt renders dynamically from its route list and shares single
   for (const aspect of aspects) assert.ok(PUBLIC_DATA.agentPrompt.includes(`${aspect.id} = ${aspect.name}`));
 });
 
-test("/members glory encoding matches buildAspectRoster raw RESOURCE_PRECISION scaling", async () => {
-  const { PUBLIC_DATA, PUBLIC_ROUTES, buildAspectRoster } = await loadPublicData();
-  const rawTenGlory = BigInt(10 * RESOURCE_PRECISION);
-  const rows = {
-    RaceRules: [{ key: "0x1", value: { game_id: "0x1" } }],
-    Structure: [
-      {
-        key: "0x1:0x42",
-        value: { game_id: "0x1", entity_id: "0x42", owner: "0xabc", metadata: { realm_id: "0x7" } },
-      },
-    ],
-    HomeAspect: [{ key: "0x1:0x42", value: { game_id: "0x1", home: "0x42", aspect: "0x1" } }],
-    RaceMember: [
-      { key: "0x1:0x42", value: { game_id: "0x1", entity_id: "0x42", glory: `0x${rawTenGlory.toString(16)}` } },
-    ],
-  };
-  const roster = buildAspectRoster((model) => rows[model] ?? [], "1", 1);
-  assert.ok(roster && roster.length === 1);
-  assert.equal(roster[0].glory, rawTenGlory.toString());
-
+test("/members documents Glory as the scaled value Herald sends, with the number that unscales it", async () => {
+  const { PUBLIC_DATA, PUBLIC_ROUTES } = await loadPublicData();
   const membersRoute = PUBLIC_ROUTES.find((route) => route.path === "/games/:id/aspects/:aspect_id/members");
   assert.ok(membersRoute);
   assert.equal(membersRoute.returns.toLowerCase().includes("unscaled"), false);
   assert.equal(PUBLIC_DATA.agentPrompt.toLowerCase().includes("unscaled"), false);
   assert.ok(membersRoute.returns.includes(RESOURCE_PRECISION.toLocaleString("en-US")));
-  assert.ok(PUBLIC_DATA.agentPrompt.includes(rawTenGlory.toString()));
+  assert.ok(PUBLIC_DATA.agentPrompt.includes(BigInt(10 * RESOURCE_PRECISION).toString()));
 });

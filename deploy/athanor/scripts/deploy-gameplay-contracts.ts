@@ -7,7 +7,7 @@ import { deviceKeyOf, joinBotAccount, type RealmsAccountShard } from "@bibliothe
 import { launcherAccountAddress, relayAccountAddress } from "../../../packages/value-ledger/src/shard-accounts";
 import { readShardManifest } from "../../../packages/chain/shard-manifest.js";
 import { assertProviderChain } from "../../../packages/chain/chain-guard.js";
-import type { ShardRecord } from "../../../apps/herald/src/shard-manifest";
+import type { ShardRecord } from "../../../config/deployer/clean/world/native/types";
 
 import { declareClass, readClassArtifact } from "../../../config/deployer/clean/shared/declare";
 

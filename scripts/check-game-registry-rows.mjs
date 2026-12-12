@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 export const ROW_BUILDER = "packages/core/src/test-support/game-registry.ts";
-export const ROW_ENCODER = "apps/herald/src/native/fixtures.ts";
+export const ROW_ENCODER = "contracts/l3/world-native/codec/fixtures.ts";
 
 export const gameRegistryMembers = (schema) => {
   const model = schema.models.find(({ name }) => name === "GameRegistry");
@@ -57,7 +57,9 @@ export function findHandWrittenGameRegistryRows(files, members) {
 }
 
 export const isScannedSource = (path) =>
-  /\.(ts|tsx|js|mjs)$/.test(path) && /^(apps|packages|deploy|config)\//.test(path) && !/node_modules\//.test(path);
+  /\.(ts|tsx|js|mjs)$/.test(path) &&
+  /^(apps|packages|deploy|config|contracts\/l3\/world-native\/codec)\//.test(path) &&
+  !/node_modules\//.test(path);
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const schema = JSON.parse(readFileSync("contracts/l3/world-native/schema/schema.json", "utf8"));

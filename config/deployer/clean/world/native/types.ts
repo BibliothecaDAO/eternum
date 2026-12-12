@@ -1,8 +1,16 @@
-import type { NativeRelease, NativeSchema } from "../../../../../apps/herald/src/native/schema";
-import type { ShardRecord } from "../../../../../apps/herald/src/shard-manifest";
+import type { NativeRelease, NativeSchema } from "../../../../../contracts/l3/world-native/codec/schema";
 import type { ClassArtifact } from "../../shared/declare";
 import type { Abi } from "starknet";
 import type { NativeReleases } from "@bibliothecadao/eternum/game-sync";
+
+export interface ShardRecord {
+  chainId: string;
+  accountClassHash: string;
+  contracts: Record<string, string>;
+  guardianPublicKey: string;
+  l2GasBound: string;
+  vrfPublicKey: { x: string; y: string };
+}
 
 export interface NativeWorldManifest {
   native: NativeRelease;

@@ -8,8 +8,6 @@ import { FRAGMENT_SPEND_COMMANDS } from "../../packages/types/src/constants/shop
 import { RESOURCE_PRECISION } from "../../packages/types/src/constants/utils";
 import { ResourcesIds } from "../../packages/types/src/constants/resource-ids";
 import { HERALD_GAME_FINALIZED_CLOSE } from "../../packages/core/src/sync/herald-http-types";
-import { FINALIZED_GAME_MODELS } from "../herald/src/native/read-models";
-import { FRONTIER_REWARD_STORIES } from "../herald/src/native/frontier-rewards";
 import { realmSyllables } from "../../packages/types/src/words/names";
 import { NO_WORLD_BANE, worldBanePercent } from "../../packages/core/src/client/views/banes";
 import { triumphPercentsOf } from "../../packages/core/src/client/views/triumphs";
@@ -26,7 +24,7 @@ import { worldView } from "../../packages/core/src/client/world-view";
 import schema from "../../contracts/l3/world-native/schema/schema.json";
 import { GAME_FAMILIES } from "../../config/source/common/native-preset-modes";
 import { frontierSeasonOnePreset } from "../../config/source/frontier/season-one";
-import { QUEST_MODEL_SELECTOR } from "../herald/src/native/quest-models";
+import { QUEST_MODEL_SELECTOR } from "./quest-models";
 import {
   HISTORY_PAGE_DEFAULT,
   HISTORY_PAGE_LIMIT,
@@ -34,10 +32,8 @@ import {
   ROSTER_PAGE_LIMIT,
   SNAPSHOT_ROW_LIMIT,
   STATS_CACHE_SECONDS,
-} from "../herald/src/http-limits";
-import { NODE_HEALTH_FILE } from "../herald/src/node-health";
-import { WATCH_LINES } from "../herald/src/watch-lines";
-import { PLAY } from "../herald/src/native/transactions";
+} from "../../packages/core/src/sync/herald-http-limits";
+import { WATCH_LINES } from "./watch-lines";
 import { GAMEPLAY_REJECTED } from "../../packages/provider/src/native-receipt";
 import {
   nativeFragmentConstants,
@@ -47,13 +43,12 @@ import {
 import { nativeReleaseConstants, nativeTilePackingConstants } from "../../contracts/l3/world-native/schema/client.gen";
 import { nativeCommandBits } from "../../contracts/l3/world-native/schema/commands.gen";
 
-const fieldNames = new Proxy({}, { get: (_, field) => field }) as Record<string, never>;
+const fieldNames: any = new Proxy({}, { get: (_, field) => field });
 
 const tables = {
   aspects: aspects.map(({ id }) => id),
   scopeInputModels: SCOPE_INPUT_MODELS,
   scopeRuleModels: SCOPE_RULE_MODELS,
-  nodeHealthFile: NODE_HEALTH_FILE,
   days: {
     perBag: DAYS_PER_BAG,
     unitsPerBag: DAY_UNITS_PER_BAG,
@@ -74,7 +69,7 @@ const tables = {
   race: nativeRaceConstants,
   release: nativeReleaseConstants,
   homeRingSelector: hash.getSelectorFromName(worldView(schema, "expedition_home_ring")),
-  playSelector: `0x${PLAY.toString(16)}`,
+  playSelector: hash.getSelectorFromName("play"),
   gameplayRejectedSelector: `0x${GAMEPLAY_REJECTED.toString(16)}`,
   tilePacking: {
     biomeScale: BigInt(nativeTilePackingConstants.BIOME_SCALE).toString(),
@@ -93,9 +88,7 @@ const tables = {
   questLevelStep: CONTRACT.questLevelStep,
   catchUpLevel: CATCH_UP_LEVEL,
   resourcePrecision: RESOURCE_PRECISION,
-  finalizedGameModels: [...FINALIZED_GAME_MODELS],
   finalizedClose: HERALD_GAME_FINALIZED_CLOSE,
-  frontierRewardStories: FRONTIER_REWARD_STORIES,
   siteKinds: Object.values(StructureType)
     .filter((category): category is StructureType => typeof category === "number" && isGuardedSite(category))
     .map((category) => ({ category, kind: siteKindOf(category) })),

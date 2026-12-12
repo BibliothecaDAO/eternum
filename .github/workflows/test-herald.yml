@@ -4,25 +4,11 @@ on:
   workflow_call:
 
 jobs:
-  history-and-stream:
+  readers:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: herald_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres -d herald_test" --health-interval 5s --health-timeout 5s --health-retries
-          10
-    env:
-      HERALD_TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/herald_test
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -36,7 +22,7 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - name: Setup Bun for the deployment listener tests
+      - name: Setup Bun for the checks' node and readers
         uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.0
@@ -44,7 +30,13 @@ jobs:
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Build shared packages
         run: pnpm run build:packages
-      - name: Typecheck Herald server and scripts
-        run: pnpm --dir apps/herald typecheck
-      - name: Test history recovery and stream protocols
-        run: pnpm --dir apps/herald test
+      - name: Typecheck Herald's table export and checks
+        run: pnpm exec tsc -p apps/herald-rs/tsconfig.json
+      - name: Install the Herald image's Rust toolchain
+        run: rustup toolchain install 1.89.0 --profile minimal
+      - name: Build Herald and run its unit tests
+        run: |
+          cargo +1.89.0 build --release --locked --manifest-path apps/herald-rs/Cargo.toml
+          cargo +1.89.0 test --release --locked --manifest-path apps/herald-rs/Cargo.toml
+      - name: Run the value relay's, the Deep alerts' and the deployer's reads against Herald
+        run: bun apps/herald-rs/check/readers.ts

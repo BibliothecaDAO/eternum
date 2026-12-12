@@ -6,7 +6,7 @@ use tokio_postgres::Row;
 
 use crate::database::{Database, Writer};
 use crate::decode::Decoded;
-use crate::frontier::{DayClosing, closing_ranks};
+use crate::frontier::{DayClosing, REWARD_STORIES, closing_ranks};
 use crate::ingest::Window;
 use crate::schema::Registry;
 use crate::scope::{ExpeditionRules, RowKeys, ScopeReader, ScopeRow, derive_scope, row_keys, scope_input_keys};
@@ -401,7 +401,7 @@ impl History {
                  WHERE chain = $1 AND world_address = $2 AND game_id = $3::text::numeric AND block_number <= $4
                    AND model = 'StoryEvent' AND value->'story' ?| $5::text[]
                  ORDER BY block_number, transaction_index, event_index",
-                &[&self.chain, &self.world, &game.to_string(), &(through_block as i64), &TABLES.frontier_reward_stories],
+                &[&self.chain, &self.world, &game.to_string(), &(through_block as i64), &REWARD_STORIES.as_slice()],
             )
             .await
             .map_err(failed)?;

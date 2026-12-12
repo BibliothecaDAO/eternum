@@ -53,7 +53,7 @@ describe("every Poseidon or Pedersen hash goes through the one module that hashe
       'import { ec } from "starknet";\nexport const id = (a: bigint) => ec.starkCurve.pedersen(a, 1n);',
     ],
   ])("refuses %s in the client, in core and in Herald", async (_, source) => {
-    for (const path of ["apps/game/src/zz-hash.ts", "packages/core/src/zz-hash.ts", "apps/herald/src/zz-hash.ts"]) {
+    for (const path of ["apps/game/src/zz-hash.ts", "packages/core/src/zz-hash.ts"]) {
       expect(await hits(path, source), path).toEqual([REFUSAL]);
     }
   });

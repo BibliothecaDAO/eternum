@@ -1,12 +1,9 @@
-// The pull's usage.json for the lab's Data → UI usage: its Games events decoded with Herald's own decoder, every
-// transaction named by its command, then counted. live-data.py runs it after each analysis:
-//   bun usage.ts <pull folder> <raw folder>
 import { createReadStream, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { createGunzip } from "node:zlib";
 import type { NativeReleases } from "../../../../packages/core/src/sync/herald-http-types";
-import { NativeDecoder } from "../../../herald/src/native/decoder";
+import { NativeDecoder } from "../../../../contracts/l3/world-native/codec/decoder";
 import { type DecodedEvent, type Mode, nameCommands, peakHoldings } from "./commands";
 import { Counts, type LeaderboardEntry, usageReport } from "./findings";
 
@@ -56,8 +53,8 @@ async function decodeEvents(raw: string, folder: string, throughBlock: number) {
           block: event.block_number,
           tx: event.transaction_hash,
           ei: event.event_index,
-          kind: decoded.kind as DecodedEvent["kind"],
-          model: decoded.model.name,
+          kind: decoded.kind,
+          model: decoded.model,
           member: "member" in decoded ? decoded.member : undefined,
           key: plain(decoded.key),
           value: "value" in decoded ? plain(decoded.value) : undefined,

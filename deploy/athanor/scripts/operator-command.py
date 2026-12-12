@@ -6,11 +6,9 @@ import sys
 import shard
 import teardown
 import catch_up_castles
-import serve_herald
 from operator_token import operator_environment
 
-COMMANDS = {"deploy": "deploy.py", "teardown": "teardown.py", "catch-up-castles": "catch_up_castles.py",
-            "serve-herald": "serve_herald.py"}
+COMMANDS = {"deploy": "deploy.py", "teardown": "teardown.py", "catch-up-castles": "catch_up_castles.py"}
 
 
 def run(command, arguments):
@@ -20,13 +18,11 @@ def run(command, arguments):
         teardown.parse_arguments(arguments)
     if command == "catch-up-castles":
         catch_up_castles.parse_arguments(arguments)
-    if command == "serve-herald":
-        serve_herald.parse_arguments(arguments)
     executable = str(Path(__file__).with_name(COMMANDS[command]))
     os.execve(sys.executable, [sys.executable, executable, *arguments], {**os.environ, **operator_environment()})
 
 
 if __name__ == "__main__":
     if len(sys.argv) < 3:
-        raise SystemExit("Usage: python3 deploy/athanor/scripts/operator-command.py deploy|teardown|catch-up-castles|serve-herald ARGUMENTS")
+        raise SystemExit("Usage: python3 deploy/athanor/scripts/operator-command.py deploy|teardown|catch-up-castles ARGUMENTS")
     run(sys.argv[1], sys.argv[2:])
