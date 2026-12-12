@@ -198,6 +198,7 @@ class NightlyUnitTest(unittest.TestCase):
                 patch.object(backup.os, "geteuid", return_value=0), patch.object(backup.os, "umask"):
             backup.main(command[2:])
         self.assertEqual(nightly.call_args.args[:3], (shard, Path(production["runDirectory"]) / "data", Path("/backup")))
+        self.assertIn(f"ExecStopPost=-/usr/bin/docker unpause {shard}-madara-1", unit.splitlines())
 
 
 class LiveChainCopyTest(unittest.TestCase):

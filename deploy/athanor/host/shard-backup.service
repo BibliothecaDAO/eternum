@@ -10,6 +10,7 @@ StartLimitBurst=3
 Type=oneshot
 ExecStart=/usr/bin/python3 /opt/eternum/deploy/shard/backup.py nightly realms-production /opt/athanor/runs/production/data /backup /etc/shard-backup/bucket.json /etc/shard-backup/owner.pub
 ExecStartPost=/usr/bin/touch /var/lib/shard-backup/succeeded
+ExecStopPost=-/usr/bin/docker unpause realms-production-madara-1
 StateDirectory=shard-backup
 PrivateTmp=true
 Nice=10
