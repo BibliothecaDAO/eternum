@@ -27,7 +27,9 @@ it("times each pay request from the press and leaves every other request out", (
   sent("a", BALANCE.url, 1_000.25);
   sent("b", "https://play.realms.party/assets/index.js", 1_000.25);
   hear({ method: "Network.responseReceived", params: { requestId: "a", response: { status: 200 } } });
+  expect(recorded.areAnswered()).toBe(false);
   hear({ method: "Network.loadingFinished", params: { requestId: "a", timestamp: 5.3 } });
+  expect(recorded.areAnswered()).toBe(true);
   expect(recorded.since(1_000_000)).toEqual([{ at: 250, ms: 300, name: requestNameOf(BALANCE), status: 200 }]);
 });
 

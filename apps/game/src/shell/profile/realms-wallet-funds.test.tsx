@@ -37,7 +37,12 @@ vi.mock("@realms-world/chain", async (actual) => ({
 vi.mock("@/runtime/l2-rpc", async (actual) => ({
   ...(await actual<typeof import("@/runtime/l2-rpc")>()),
   L2_LORDS: MAINNET_TOKENS.lords.address,
-  tokenBalanceOf: (_provider: unknown, token: string) => balanceOf(token),
+  l2Provider: () => ({
+    callContract: async ({ contractAddress }: { contractAddress: string }) => [
+      String(await balanceOf(contractAddress)),
+      "0",
+    ],
+  }),
 }));
 
 import { RealmsWalletFunds } from "./realms-wallet-funds";
@@ -206,7 +211,7 @@ it("shows each balance in full and truncated, the smallest held amount as dust, 
 
 it("keeps what was read and Receive in view when the LORDS read fails, says so, and reads it again", async () => {
   holding({ [LORDS]: [7n * WEI], [MAINNET_TOKENS.usdc.address]: [40_000_000n] });
-  failing.set(BigInt(LORDS).toString(16), 2);
+  failing.set(BigInt(LORDS).toString(16), 1);
   vi.spyOn(console, "error").mockImplementation(() => {});
   const funds = await mount();
   await vi.waitFor(() => expect(funds.textContent).toContain(words.wallet.walletUnread));

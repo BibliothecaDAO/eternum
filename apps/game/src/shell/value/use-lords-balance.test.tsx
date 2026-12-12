@@ -7,10 +7,12 @@ const rpc = vi.hoisted(() => ({ fail: false, hang: false, held: 9n * 10n ** 17n 
 
 vi.mock("@/runtime/l2-rpc", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/runtime/l2-rpc")>()),
-  tokenBalanceOf: async () => {
-    if (rpc.fail) throw new Error("RPC 429");
-    return rpc.hang ? new Promise<bigint>(() => undefined) : rpc.held;
-  },
+  l2Provider: () => ({
+    callContract: async () => {
+      if (rpc.fail) throw new Error("RPC 429");
+      return rpc.hang ? new Promise<string[]>(() => undefined) : [String(rpc.held), "0"];
+    },
+  }),
 }));
 
 const { L2_LORDS } = await import("@/runtime/l2-rpc");
@@ -66,7 +68,7 @@ it("fails a read that never answers, instead of reading forever", async () => {
   const root = createRoot(document.createElement("div"));
   await act(async () =>
     root.render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: 1 } } })}>
         <Reading owner="0x7" />
       </QueryClientProvider>,
     ),

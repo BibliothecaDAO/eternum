@@ -19,7 +19,12 @@ vi.mock("@realms-world/chain", async (original) => ({
 vi.mock("@/ui/modules/identity/wallet-send", () => ({ defaultWalletFeeOf: vi.fn() }));
 vi.mock("@/runtime/l2-rpc", async (original) => ({
   ...(await original<typeof import("@/runtime/l2-rpc")>()),
-  tokenBalanceOf: (_provider: unknown, token: string) => readBalance(BigInt(token)),
+  l2Provider: () => ({
+    callContract: async ({ contractAddress }: { contractAddress: string }) => [
+      String(await readBalance(BigInt(contractAddress))),
+      "0",
+    ],
+  }),
 }));
 vi.mock("@/shell/value/wallet-actions", () => ({ WalletSign: () => null }));
 
@@ -55,8 +60,8 @@ afterEach(() => {
 });
 
 const tile = (page: HTMLElement, token: keyof typeof MAINNET_TOKENS) =>
-  [...page.querySelectorAll<HTMLButtonElement>("[data-pay-tokens] button")].find(
-    (button) => button.querySelector(".app-choice__title")?.textContent === MAINNET_TOKENS[token].symbol,
+  [...page.querySelectorAll<HTMLButtonElement>("[data-pay-tokens] button")].find((button) =>
+    button.textContent?.startsWith(MAINNET_TOKENS[token].symbol),
   )!;
 const openTiles = (page: HTMLElement) =>
   [...page.querySelectorAll<HTMLButtonElement>("[data-pay-tokens] button:not(:disabled)")].map(
@@ -120,7 +125,7 @@ it("shows and opens the LORDS held while the other tokens are still being read",
   const page = await mount();
   await vi.waitFor(() => expect(tile(page, "lords").disabled).toBe(false));
   expect(tile(page, "lords").textContent).toContain(words.fragmentsPage.holds(10_000));
-  expect(tile(page, "eth").querySelector(".app-choice__detail")).toBeNull();
+  expect(tile(page, "eth").textContent).toBe(MAINNET_TOKENS.eth.symbol);
   expect(tile(page, "lords").getAttribute("aria-pressed")).toBe("true");
 });
 

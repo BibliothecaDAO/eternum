@@ -14,7 +14,12 @@ vi.mock("@/shell/value/wallet-actions", () => ({ WalletPicker: () => null, Walle
 vi.mock("@/runtime/l2-rpc", async (actual) => ({
   ...(await actual<typeof import("@/runtime/l2-rpc")>()),
   L2_LORDS: MAINNET_TOKENS.lords.address,
-  tokenBalanceOf: (_provider: unknown, token: string) => balanceOf(token),
+  l2Provider: () => ({
+    callContract: async ({ contractAddress }: { contractAddress: string }) => [
+      String(await balanceOf(contractAddress)),
+      "0",
+    ],
+  }),
 }));
 vi.mock("./realms-wallet-recovery", () => ({ RealmsWalletRecovery: () => null }));
 

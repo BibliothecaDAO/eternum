@@ -48,6 +48,7 @@ export function recordRequests(devTools) {
         name,
         status: status ?? null,
       })),
+    areAnswered: () => [...requests.values()].every(({ ms }) => ms !== undefined),
     clear: () => requests.clear(),
   };
 }

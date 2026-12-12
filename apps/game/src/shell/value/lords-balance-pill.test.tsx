@@ -41,7 +41,7 @@ vi.mock("./use-payer", () => ({
 
 vi.mock("@/runtime/l2-rpc", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/runtime/l2-rpc")>()),
-  tokenBalanceOf: async () => state.lords ?? 0n,
+  l2Provider: () => ({ callContract: async () => [String(state.lords ?? 0n), "0"] }),
 }));
 
 import { PageFrame } from "../frame/page-frame";

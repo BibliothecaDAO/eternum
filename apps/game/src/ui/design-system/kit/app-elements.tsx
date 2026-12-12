@@ -779,7 +779,11 @@ export const AppChoice = ({
     {selected && <Icon name="check" size={20} className="app-choice__tick" />}
     <Icon name={icon} size={44} />
     <span className="app-choice__title">{title}</span>
-    {detail !== undefined && <span className="app-choice__detail">{detail}</span>}
+    {detail !== undefined && (
+      <span data-choice-detail className="app-choice__detail">
+        {detail}
+      </span>
+    )}
     {price !== undefined && <span className="app-choice__price">{price}</span>}
   </button>
 );
