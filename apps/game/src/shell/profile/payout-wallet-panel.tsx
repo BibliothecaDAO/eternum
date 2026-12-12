@@ -31,7 +31,7 @@ import { l2Provider } from "@/runtime/l2-rpc";
 
 import { Loading } from "../loading";
 import { EmailCodeBoxes, useEmailCode } from "./email-code";
-import { invalidateWalletBalances } from "../value/use-lords-balance";
+import { invalidateWalletBalances } from "../value/token-balance";
 import { WalletUnread } from "@/shell/value/wallet-unread";
 import { RealmsWalletFunds } from "./realms-wallet-funds";
 import { AddressHoldings } from "./wallet-holdings";

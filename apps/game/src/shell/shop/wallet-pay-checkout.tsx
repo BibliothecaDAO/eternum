@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import type { BaseConnectedEthereumWallet, BaseConnectedSolanaWallet } from "@privy-io/react-auth";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   IdentityRequestError,
   type LayerswapQuote,
@@ -18,16 +18,17 @@ import { purchaseSummary, shopRefusalOf, type ShopGameRef } from "./fragment-pay
 import { orderFields, paidOrderOf, type ShopOrder } from "./fragments-route";
 import { sendLayerswapEvmDeposit, sendLayerswapSolanaDeposit } from "./layerswap-deposit";
 import type { CheckoutStage, PaymentInFlight } from "./payment-in-flight";
+import type { OtherWallet } from "./privy-wallet";
 import { WalletPayPanel, type WalletPayOption, type WalletPayProblem, type WalletPayView } from "./wallet-pay-panel";
 
-type PayingWallet = BaseConnectedEthereumWallet | BaseConnectedSolanaWallet;
+const SOURCES_STALE_MS = 30_000;
 
 interface DirectEvmRail {
   readonly chainId: AllowedEvmPaymentChainId;
 }
 
 interface WalletPayCheckoutProps {
-  readonly wallet: PayingWallet;
+  readonly wallet: OtherWallet;
   readonly onChangeWallet: () => void;
   readonly game: ShopGameRef;
   readonly checkout: CheckoutStage;
@@ -42,13 +43,12 @@ interface ListedSource extends WalletPayOption {
 }
 
 type SourceList =
-  | { readonly kind: "reading" }
   | { readonly kind: "readFailed" }
   | { readonly kind: "nothing" }
   | { readonly kind: "notice"; readonly line: string }
   | { readonly kind: "listed"; readonly sources: readonly ListedSource[] };
 
-const walletFamilyOf = (wallet: PayingWallet): LayerswapWalletFamily => (wallet.type === "ethereum" ? "evm" : "solana");
+const walletFamilyOf = (wallet: OtherWallet): LayerswapWalletFamily => (wallet.type === "ethereum" ? "evm" : "solana");
 
 export const WalletPayCheckout = (props: WalletPayCheckoutProps) => {
   const pay = useWalletPay(props);
@@ -70,27 +70,18 @@ export const WalletPayCheckout = (props: WalletPayCheckoutProps) => {
 
 const useWalletPay = ({ wallet, game, order, directEvm, onPaid, checkout }: WalletPayCheckoutProps) => {
   const { stage, setStage } = checkout;
-  const [list, setList] = useState<SourceList>({ kind: "reading" });
-  const [reads, setReads] = useState(0);
+  const queryClient = useQueryClient();
   const [chosen, setChosen] = useState<string | null>(null);
   const [problem, setProblem] = useState<WalletPayProblem | null>(null);
-  const purchase = useMemo(() => walletPurchaseOf(game, order, wallet), [game, order, wallet]);
-
-  useEffect(() => {
-    let current = true;
-    void readSourceList(purchase).then((read) => current && setList(read));
-    return () => {
-      current = false;
-    };
-  }, [purchase, reads]);
+  const purchase = walletPurchaseOf(game, order, wallet);
+  const list = useWalletSources(purchase);
 
   const readAgain = () => {
-    setList({ kind: "reading" });
     setChosen(null);
-    setReads((count) => count + 1);
+    void queryClient.resetQueries({ queryKey: walletSourcesKey(purchase) });
   };
 
-  const sources = list.kind === "listed" ? list.sources : [];
+  const sources = list?.kind === "listed" ? list.sources : [];
   const picked = sources.find((listed) => listed.key === chosen) ?? sources[0];
 
   const pay = async (listed: ListedSource) => {
@@ -116,13 +107,24 @@ const useWalletPay = ({ wallet, game, order, directEvm, onPaid, checkout }: Wall
   return { view, choose, press, readAgain };
 };
 
-const walletPurchaseOf = (game: ShopGameRef, order: ShopOrder, wallet: PayingWallet): WalletPurchase => ({
+const walletPurchaseOf = (game: ShopGameRef, order: ShopOrder, wallet: OtherWallet): WalletPurchase => ({
   chainId: game.chainId,
   gameId: game.gameId,
   family: walletFamilyOf(wallet),
   sourceAddress: wallet.address,
   ...orderFields(order),
 });
+
+const walletSourcesKey = (purchase: WalletPurchase) => ["walletSources", purchase];
+
+const useWalletSources = (purchase: WalletPurchase): SourceList | undefined =>
+  useQuery({
+    queryKey: walletSourcesKey(purchase),
+    queryFn: () => readSourceList(purchase),
+    staleTime: SOURCES_STALE_MS,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  }).data;
 
 const readSourceList = async (purchase: WalletPurchase): Promise<SourceList> => {
   try {
@@ -146,11 +148,12 @@ const listedSourceOf = (source: WalletSource): ListedSource => ({
 });
 
 const viewOf = (
-  list: SourceList,
+  list: SourceList | undefined,
   picked: ListedSource | undefined,
   sending: boolean,
   problem: WalletPayProblem | null,
 ): WalletPayView => {
+  if (!list) return { kind: "reading" };
   if (list.kind !== "listed" || !picked) return list.kind === "listed" ? { kind: "nothing" } : list;
   return { kind: "pick", options: list.sources, chosen: picked.key, sending, problem };
 };
@@ -166,7 +169,7 @@ interface DirectOrder {
 }
 
 const payFrom = async (
-  wallet: PayingWallet,
+  wallet: OtherWallet,
   source: WalletSource,
   purchase: WalletPurchase,
   order: DirectOrder,
@@ -183,7 +186,7 @@ const payFrom = async (
 };
 
 const payDirectEvm = async (
-  wallet: PayingWallet,
+  wallet: OtherWallet,
   token: Extract<WalletSource, { rail: "evm" }>["key"],
   { game, order, directEvm }: DirectOrder,
   reached: PayStep,
@@ -205,7 +208,7 @@ const payDirectEvm = async (
   return sentPaymentOf(quote, "evm", hash, order);
 };
 
-const depositFrom = async (wallet: PayingWallet, quote: LayerswapQuote) =>
+const depositFrom = async (wallet: OtherWallet, quote: LayerswapQuote) =>
   wallet.type === "ethereum"
     ? sendLayerswapEvmDeposit(await wallet.getEthereumProvider(), quote.quote)
     : sendLayerswapSolanaDeposit(wallet.provider, quote.quote);

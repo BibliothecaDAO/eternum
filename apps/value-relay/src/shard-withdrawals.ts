@@ -24,10 +24,10 @@ export const shardWithdrawalPorts = (
   confirmedHead: () => relayOperation("read confirmed shard head", () => reader.head()),
   blockHash: (number) =>
     relayOperation("read confirmed shard anchor", async () => (await reader.header(number)).block_hash),
-  eventsPage: (from, to, cursor) =>
+  eventsPage: (from, to) =>
     Effect.gen(function* () {
-      const { block, first, anchors, rows, next } = yield* relayOperation("read confirmed shard receipts", () =>
-        reader.page(from, to, cursor),
+      const { block, first, anchors, rows } = yield* relayOperation("read confirmed shard receipts", () =>
+        reader.page(from, to),
       );
       const withdrawals: Withdrawal[] = [];
       const held: HeldObligation[] = rows
@@ -61,7 +61,6 @@ export const shardWithdrawalPorts = (
         parentHash: first.parent_hash,
         fromBlock: from,
         anchors,
-        next,
         status: block.status,
         withdrawals,
         held,

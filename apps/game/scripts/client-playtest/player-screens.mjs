@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import { blocked, completed, failed } from "./evidence.mjs";
 import { readUntil, watchFor } from "./wait.mjs";
+import { readHoldings } from "./wallet-holdings.mjs";
 
 const WALLET_PAGE = "/profile#wallet";
 const COSMETICS_PAGE = "/cosmetics";
@@ -328,12 +329,6 @@ const pageAt = (browser, path) => new URL(path, browser.read("JSON.stringify(loc
 
 const textAt = (selector) =>
   `JSON.stringify(document.querySelector(${JSON.stringify(selector)})?.textContent.trim() || null)`;
-
-const readHoldings = (browser) =>
-  browser.read(`JSON.stringify((() => {
-    const rows = [...document.querySelectorAll("[data-wallet-holding]")];
-    return rows.length > 0 ? rows.map((row) => ({ token: row.dataset.walletHolding, shown: row.textContent.trim() })) : null;
-  })())`);
 
 const pressButton = (browser, label) =>
   browser.read(`JSON.stringify((() => {

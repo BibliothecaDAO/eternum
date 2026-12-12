@@ -47,7 +47,6 @@ export interface ConfirmedBlock {
   withdrawals: readonly Withdrawal[];
   held?: readonly HeldObligation[];
   fromBlock?: number;
-  next?: string | null;
 }
 export type HeldObligation =
   | {
@@ -116,7 +115,7 @@ export interface RelayPorts {
   shard: {
     confirmedHead(): RelayEffect<number>;
     blockHash(number: number): RelayEffect<string>;
-    eventsPage(from: number, to: number, cursor: string | null): RelayEffect<ConfirmedBlock>;
+    eventsPage(from: number, to: number): RelayEffect<ConfirmedBlock>;
     withdrawal(chainId: string, transactionHash: string): RelayEffect<Withdrawal | null>;
   };
   identity: {

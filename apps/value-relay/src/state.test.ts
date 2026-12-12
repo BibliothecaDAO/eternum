@@ -100,7 +100,7 @@ it("persists confirmed obligations, cursor and halt across actual Worker restart
     await disposeWorker(worker);
     worker = start();
     expect(await (await worker.dispatchFetch("https://state.test/read")).json()).toEqual({
-      progress: { nextBlock: 1, lastHash: "0xa", halted: null, page: null },
+      progress: { nextBlock: 1, lastHash: "0xa", halted: null },
       withdrawals: [withdrawal],
       held: block.held,
       chestCursor: { fromBlock: 111, page: null },

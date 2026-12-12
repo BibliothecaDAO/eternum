@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -28,17 +29,22 @@ import OtherWalletCheckout from "./other-wallet-checkout";
 import { paymentStatusOf, reportPayment } from "./payment-in-flight";
 import StripeCheckout from "./stripe-checkout";
 
-const privy = vi.hoisted(() => ({
-  connecting: null as unknown,
-  opened: 0,
-}));
+const { privy, usePrivyWallets } = await vi.hoisted(async () => {
+  const { create } = await import("zustand");
+  return {
+    privy: { connecting: null as unknown, opened: 0 },
+    usePrivyWallets: create(() => ({ approvedAreBack: true, connected: undefined as unknown })),
+  };
+});
 vi.mock("@privy-io/react-auth", () => ({
   PrivyProvider: ({ children }: { children: ReactNode }) => children,
   usePrivy: () => ({ ready: true }),
-  useConnectWallet: (callbacks?: { onSuccess?: (params: { wallet: unknown }) => void }) => ({
+  useWallets: () => ({ ready: usePrivyWallets().approvedAreBack }),
+  useActiveWallet: () => ({ wallet: usePrivyWallets().connected }),
+  useConnectWallet: () => ({
     connectWallet: () => {
       privy.opened += 1;
-      if (privy.connecting) callbacks?.onSuccess?.({ wallet: privy.connecting });
+      if (privy.connecting) usePrivyWallets.setState({ connected: privy.connecting });
     },
   }),
 }));
@@ -84,7 +90,8 @@ const render = async (node: ReactNode) => {
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
-  await act(async () => root.render(node));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  await act(async () => root.render(<QueryClientProvider client={client}>{node}</QueryClientProvider>));
   unmounts.push(async () => {
     await act(async () => root.unmount());
     host.remove();
@@ -102,6 +109,11 @@ const LAYERSWAP_METHODS: ShopPaymentMethods = {
 const LORDS_METHODS: ShopPaymentMethods = {
   ...LAYERSWAP_METHODS,
   evm: { chainId: 1, tokens: [{ key: "lords", symbol: "LORDS", decimals: 18 }], privyAppId: "privy-test-app" },
+};
+
+const EVM_ONLY_METHODS: ShopPaymentMethods = {
+  ...LAYERSWAP_METHODS,
+  layerswap: { families: ["evm"], privyAppId: "privy-test-app" },
 };
 
 const LORDS_UNITS = 5n * 10n ** 18n;
@@ -124,6 +136,9 @@ const lordsQuote = (order: ShopOrder = 1_000) => ({
 });
 
 afterEach(async () => {
+  usePrivyWallets.setState({ approvedAreBack: true, connected: undefined });
+  privy.opened = 0;
+  localStorage.clear();
   for (const unmount of unmounts.splice(0)) await unmount();
   delete (window as { Stripe?: unknown }).Stripe;
   vi.restoreAllMocks();
@@ -189,7 +204,7 @@ describe("Ethereum wallet calls", () => {
 
   it("opens the wallet picker at once, with no Choose wallet press, and stays on Choose wallet sending nothing while the player closes it without connecting a wallet", async () => {
     privy.connecting = null;
-    privy.opened = 0;
+    usePrivyWallets.setState({ approvedAreBack: false });
     const quoteSpy = vi.spyOn(identityClient, "quoteExternalPayment").mockResolvedValue(lordsQuote());
     const listed = vi.spyOn(identityClient, "walletSources");
     const host = await render(
@@ -522,6 +537,51 @@ describe("Pay from your wallet", () => {
     const { host } = await openWalletPay(privyEthereumWallet(switchingProvider({}).provider), []);
     expect(host.textContent).toContain(said.nothingPayable(1_000));
     expect(walletPay(host)).toBeNull();
+  });
+
+  it("opens on the balances of a wallet that already approved the site, and opens the picker only on Switch wallet", async () => {
+    localStorage.setItem("privy:privy-test-app:active-wallet-connection", JSON.stringify(`metamask:${EVM_PAYER}`));
+    usePrivyWallets.setState({ approvedAreBack: false });
+    const listed = vi.spyOn(identityClient, "walletSources").mockResolvedValue([BASE_USDC]);
+    const host = await render(
+      <OtherWalletCheckout
+        game={GAME}
+        methods={LAYERSWAP_METHODS}
+        order={1_000}
+        onPaid={() => {}}
+        onCancel={() => {}}
+      />,
+    );
+    expect(privy.opened).toBe(0);
+    const approved = privyEthereumWallet(switchingProvider({}).provider);
+    await act(async () => usePrivyWallets.setState({ approvedAreBack: true, connected: approved }));
+    await vi.waitFor(() => expect(walletPay(host)).not.toBeNull());
+    expect(privy.opened).toBe(0);
+
+    privy.connecting = { ...approved, address: EVM_LORDS };
+    const switchWallet = [...host.querySelectorAll("button")].find(
+      (button) => button.textContent === said.switchWallet,
+    )!;
+    await act(async () => switchWallet.click());
+    expect(privy.opened).toBe(1);
+    expect(listed.mock.calls.map(([purchase]) => purchase.sourceAddress)).toEqual([EVM_PAYER, EVM_LORDS]);
+  });
+
+  it("opens the picker when the wallet that approved the site is of a family this shop does not take", async () => {
+    usePrivyWallets.setState({ connected: { type: "solana", address: SOL_PAYER } });
+    privy.connecting = null;
+    const listed = vi.spyOn(identityClient, "walletSources");
+    await render(
+      <OtherWalletCheckout
+        game={GAME}
+        methods={EVM_ONLY_METHODS}
+        order={1_000}
+        onPaid={() => {}}
+        onCancel={() => {}}
+      />,
+    );
+    expect(privy.opened).toBe(1);
+    expect(listed).not.toHaveBeenCalled();
   });
 
   it("says the balance could not be read, and reads it again on Try again", async () => {

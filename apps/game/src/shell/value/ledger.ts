@@ -1,16 +1,11 @@
 import { type Call, hash, num, type ProviderInterface } from "starknet";
 
 import { raceCalldata } from "@realms-world/value-ledger";
-import {
-  decodeFrontierSeason,
-  decodeRaceReward,
-  decodeRaceSeason,
-  decodeWithdrawalPayment,
-} from "@realms-world/value-ledger/codecs";
+import { decodeRaceReward, decodeRaceSeason } from "@realms-world/value-ledger/codecs";
 
 import { formatTokenBalance, formatTokenShort, tokenBalanceFractionDigits } from "@bibliothecadao/types";
 
-import { L2_LEDGER, L2_RACE_REWARDS, l2Provider } from "@/runtime/l2-rpc";
+import { L2_RACE_REWARDS, l2Provider } from "@/runtime/l2-rpc";
 
 /**
  * The client's side of GameLedger on Starknet: the reads the value screens show and the calls a player's own wallet
@@ -56,7 +51,6 @@ export const lordsCentsTextOf = (wei: bigint, rounding: "up" | "down"): string =
   return `${cents / 100n}.${String(cents % 100n).padStart(2, "0")}`;
 };
 
-const WITHDRAWAL_PAID = hash.getSelectorFromName("WithdrawalPaid");
 const RACE_PAID = hash.getSelectorFromName("RacePaid");
 
 const u256 = (value: bigint) => [String(value & ((1n << 128n) - 1n)), String(value >> 128n)];
@@ -66,55 +60,6 @@ export const transferCall = (token: string, recipient: string, amount: bigint): 
   entrypoint: "transfer",
   calldata: [recipient, ...u256(amount)],
 });
-
-export const ledgerReader = (provider: ProviderInterface, ledger: string) => {
-  const view = (entrypoint: string, calldata: string[]) =>
-    provider.callContract({ contractAddress: ledger, entrypoint, calldata });
-  const balanceOf = async (token: string, owner: string) => {
-    const [low, high] = await provider.callContract({
-      contractAddress: token,
-      entrypoint: "balance_of",
-      calldata: [owner],
-    });
-    return BigInt(low) + (BigInt(high) << 128n);
-  };
-  return {
-    lordsToken: async () => (await view("lords", []))[0],
-    balanceOf,
-    /**
-     * A Frontier season's claims on the ledger: the moment its unpaid withdrawals lapse (the game's end and its claim
-     * window), and whether it has closed, its unpaid withdrawals then void and returned to the treasury.
-     */
-    frontierClaims: async (shard: string, seasonId: number) => {
-      const [deadline, season] = await Promise.all([
-        view("frontier_claim_deadline", [shard, String(seasonId)]),
-        view("get_frontier", [shard, String(seasonId)]),
-      ]);
-      return { deadline: Number(BigInt(deadline[0]!)), closed: decodeFrontierSeason(season).closed };
-    },
-    /** Whether the ledger has paid a withdrawal's claim; one it has no report of yet is unpaid. */
-    paid: async (shard: string, claimId: string) =>
-      decodeWithdrawalPayment(await view("get_payment", [shard, claimId]))?.paid ?? false,
-    /** The Starknet transaction that paid a claim: its WithdrawalPaid event, searched from the block the claim was made at. */
-    paymentTransaction: async (shard: string, claimId: string, fromBlock: number): Promise<string | null> => {
-      const { events } = await provider.getEvents({
-        address: ledger,
-        from_block: { block_number: fromBlock },
-        to_block: "latest",
-        keys: [[WITHDRAWAL_PAID], [num.toHex(shard)], [num.toHex(claimId)]],
-        chunk_size: 10,
-      });
-      return events[0]?.transaction_hash ?? null;
-    },
-  };
-};
-
-/**
- * The environment's one ledger and its reads (the address from its address book, never from a service's reply); null
- * until the ledger is deployed on the environment's L2, when every paid surface shows that it cannot be read.
- */
-export const environmentLedger = () =>
-  L2_LEDGER === null ? null : { address: L2_LEDGER, ...ledgerReader(l2Provider(), L2_LEDGER) };
 
 const raceRewardsReader = (provider: ProviderInterface, raceRewards: string) => {
   const view = (entrypoint: string, calldata: string[]) =>

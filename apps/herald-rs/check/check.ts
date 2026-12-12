@@ -41,6 +41,7 @@ import {
 import {
   advanceHeads,
   budgetDifferences,
+  judgeScenario,
   clientUrls,
   copiedBlocks,
   copiedCheckpoint,
@@ -53,10 +54,12 @@ import {
   startLoadNode,
   SCENARIOS,
   SOURCE_GAME,
+  type LoadJudgement,
   type Scenario,
 } from "./load";
 import { activeSenders, homeRingAnswer, streamSubjects, untilSettled, watchStreams } from "./streams";
 import { readFacts, recordRoutes, routePaths, sharedHealth, watchDirectory, type Facts } from "./routes";
+import { measurePressure, pressureText } from "./pressure";
 
 const manifestPath = join(data, "native-world.json");
 const CHECKPOINT_BLOCK = 722_442;
@@ -553,19 +556,20 @@ function loadBlocks(input: LoadInput, games: bigint[]): Map<number, RecordedBloc
   return copiedBlocks(new Map(window), games, gameModels);
 }
 
-async function loadRun(input: LoadInput, scenario: Scenario, index: number, payload: Buffer) {
+async function loadRun(input: LoadInput, scenario: Scenario, name: string, payload: Buffer) {
   const games = gameIds(scenario.games);
   const sourceRules = input.facts.rules.get(SOURCE_GAME.toString())!;
   const rules = new Map(games.map((game) => [game.toString(), sourceRules]));
   const fake = await startLoadNode(loadBlocks(input, games), input.chain, CHECKPOINT_BLOCK, rules);
   const stopFake = own(() => fake.stop());
-  const databaseUrl = await input.postgres.database(`herald_load_${index}`);
+  const databaseUrl = await input.postgres.database(`herald_load_${name}`);
   await seedCheckpoint(databaseUrl, input.chain, input.world, payload, CHECKPOINT_BLOCK);
-  const herald = startHerald(`load-${index}`, { rpcUrl: fake.url, manifestPath, databaseUrl });
+  const herald = startHerald(`load-${name}`, { rpcUrl: fake.url, manifestPath, databaseUrl });
   const players = input.facts.players.get(SOURCE_GAME.toString()) ?? [];
   const sites = (input.facts.sites.get(SOURCE_GAME.toString()) ?? []).map((site) => BigInt(site).toString());
   try {
     const readyMs = await herald.untilConfirmed(CHECKPOINT_BLOCK);
+    const stalled = measurePressure();
     const clients = openClients(
       clientUrls(herald.base, games, players, scenario.clients),
       CHECKPOINT_BLOCK + 1,
@@ -577,6 +581,7 @@ async function loadRun(input: LoadInput, scenario: Scenario, index: number, payl
     await clients.untilHeard(CHECKPOINT_BLOCK + LOAD_HEADS);
     const read = await routes.stop();
     const heads = headLatencies(await clients.reports(), pushed);
+    const pressure = stalled();
     const rss = { peakMiB: herald.peak(), endMiB: rssMiB(herald.pid, "VmRSS") };
     await clients.close();
     return {
@@ -588,6 +593,7 @@ async function loadRun(input: LoadInput, scenario: Scenario, index: number, payl
       routes: Object.fromEntries(Object.entries(read.latencies).map(([route, values]) => [route, quantiles(values)])),
       failures: read.failures,
       rss,
+      pressure,
     };
   } finally {
     await herald.stop("SIGKILL");
@@ -595,49 +601,55 @@ async function loadRun(input: LoadInput, scenario: Scenario, index: number, payl
   }
 }
 
-async function loadPhase(input: LoadInput): Promise<string[]> {
-  const differences: string[] = [];
+async function loadPhase(input: LoadInput): Promise<LoadJudgement> {
+  const judged: LoadJudgement = { differences: [], repeated: [] };
   for (const [index, scenario] of SCENARIOS.entries()) {
     const payload = await copiedCheckpoint(input.checkpoint, gameIds(scenario.games));
-    const run = await loadRun(input, scenario, index, payload);
-    reportLoad(run);
-    differences.push(...loadDifferences(run));
+    const { differences, repeated } = await judgeScenario(scenario.name, async (attempt) => {
+      const run = await loadRun(input, scenario, `${index}_${attempt}`, payload);
+      reportLoad(run, attempt);
+      return { faults: loadFaults(run), overBudget: budgetDifferences(run.budget, measuredLoad(run)) };
+    });
+    judged.differences.push(...differences);
+    judged.repeated.push(...repeated);
   }
-  return differences;
+  return judged;
 }
 
 type LoadResult = Awaited<ReturnType<typeof loadRun>>;
 
-function loadDifferences(run: LoadResult): string[] {
-  const label = `load ${run.scenario}`;
-  const measured = {
+function measuredLoad(run: LoadResult) {
+  return {
     headP50Ms: run.heads.all.p50,
     headP999Ms: run.heads.all.p999,
     snapshotP99Ms: run.heads.snapshot.p99,
     routeP99Ms: Math.max(...Object.values(run.routes).map((route) => route.p99)),
     peakMiB: run.rss.peakMiB ?? Infinity,
   };
+}
+
+function loadFaults(run: LoadResult): string[] {
   return [
-    ...(run.heads.missing > 0 ? [`${label}: ${run.heads.missing} heads never reached a client`] : []),
-    ...(run.heads.closed > 0 ? [`${label}: ${run.heads.closed} clients closed`] : []),
-    ...run.failures.slice(0, 5).map((failure) => `${label}: ${failure}`),
-    ...budgetDifferences(run.budget, measured).map((over) => `${label}: ${over}`),
+    ...(run.heads.missing > 0 ? [`${run.heads.missing} heads never reached a client`] : []),
+    ...(run.heads.closed > 0 ? [`${run.heads.closed} clients closed`] : []),
+    ...run.failures.slice(0, 5),
   ];
 }
 
-function reportLoad(run: LoadResult) {
-  const { heads, routes, rss } = run;
+function reportLoad(run: LoadResult, attempt: number) {
+  const { heads, routes, rss, pressure } = run;
   const spread = (q: ReturnType<typeof quantiles>) => `p50 ${q.p50} p99 ${q.p99} p99.9 ${q.p999} max ${q.max} ms`;
   console.log(
-    `load ${run.scenario}: ready ${run.readyMs} ms, ${heads.clients} clients snapshotted in ${run.connectMs} ms (${spread(heads.snapshot)}); ` +
+    `load ${run.scenario}, run ${attempt}: ready ${run.readyMs} ms, ${heads.clients} clients snapshotted in ${run.connectMs} ms (${spread(heads.snapshot)}); ` +
       `head to client over ${heads.all.count}: ${spread(heads.all)} (scope changed for ${heads.changed}: ${spread(heads.changedClients)}), ` +
       `${heads.missing} missed, longest first publish ${heads.longestFirstPublishMs} ms; ` +
       `snapshot route ${spread(routes.snapshot!)}; site route ${spread(routes.site!)}; ` +
       `rss peak ${rss.peakMiB} MiB end ${rss.endMiB} MiB; harness lag ${heads.harnessLagMs} ms; ` +
+      `machine stalled, some or all tasks: ${pressureText(pressure)}; ` +
       `snapshot KiB p50 ${heads.snapshotKiB.p50} max ${heads.snapshotKiB.max}, streamed after snapshots ${heads.streamedMiB} MiB; slowest heads ` +
       heads.slowest.map((head) => `#${head.head} first ${head.first} p50 ${head.p50} max ${head.max}`).join(", "),
   );
-  writeFileSync(join(out, `load-${run.scenario.replaceAll(/\W+/g, "-")}.json`), JSON.stringify(run) + "\n");
+  writeFileSync(join(out, `load-${run.scenario.replaceAll(/\W+/g, "-")}-${attempt}.json`), JSON.stringify(run) + "\n");
 }
 
 async function recordedPhases(answers: Answers, postgres: Postgres): Promise<string[]> {
@@ -677,7 +689,7 @@ function readRecordings() {
   };
 }
 
-async function loadDifferencesOfRecording(postgres: Postgres): Promise<string[]> {
+async function judgeLoad(postgres: Postgres): Promise<LoadJudgement> {
   const { chain, world, blocks } = readRecordings();
   const checkpoint = readCheckpoint(readFileSync(join(data, "fold.json.gz")));
   return await loadPhase({ chain, world, checkpoint, blocks, facts: readFacts(checkpoint), postgres });
@@ -690,6 +702,7 @@ async function main() {
   const differences = uncoveredSources(root, out).map(
     (source) => `flow.toml: the herald-rs kind's paths miss ${source}, which the harness loads`,
   );
+  let repeated: string[] = [];
   try {
     const postgres = await startPostgres();
     differences.push(
@@ -701,16 +714,17 @@ async function main() {
     const kept = join(out, "answers");
     answers.keep(kept);
     if (writing) writeGolden(answers.hashes());
-    else
-      differences.push(
-        ...goldenDifferences(readGolden(), answers.hashes(), kept),
-        ...(await loadDifferencesOfRecording(postgres)),
-      );
+    else {
+      const load = await judgeLoad(postgres);
+      differences.push(...goldenDifferences(readGolden(), answers.hashes(), kept), ...load.differences);
+      repeated = load.repeated;
+    }
   } finally {
     await releaseOwned();
   }
   for (const difference of differences.slice(0, 40)) console.log(difference);
   console.log(`herald-rs check: ${differences.length} differences${writing ? ", golden.json written" : ""}`);
+  for (const repeat of repeated) console.log(`herald-rs check: ${repeat}`);
   if (differences.length > 0) process.exitCode = 1;
 }
 

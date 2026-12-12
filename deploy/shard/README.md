@@ -88,16 +88,46 @@ protected token file; ops provisions it.
 
 ## Operations: back up and restore
 
-`backup.py capture PROJECT DATA_DIR DEST` takes the isolated-stack lock, backs up PostgreSQL hot, stops the node only
-for its cold chain-volume copy, archives private `data/` locally and writes checksums and `capture.json`. The backup
-includes the VRF credential and must remain private on the shard. `backup.py restore-test PROJECT DEST` restores into
-isolated scratch containers without a network and checks the chain head and database contents. Its JSON verdict must
-pass before relying on the backup. A shard's final copy, the one `teardown production` removes it after, follows
-`backup.py quiesce PROJECT`: the proxy refuses every write and keeps serving the relay's reads, so the relay drains
-through it. Quiesce refuses a proxy older than that switch: redeploy the shard first. Quiesce is safe to rerun.
-`backup.py reopen PROJECT` opens the proxy's writes again, and `backup.py verify PROJECT DEST` accepts only a copy of a
-chain whose RPC refuses writes now. Stop the public RPC during a node outage; callers receive the fixed refusal and must
-observe their original transaction hash before submitting another action.
+`backup.py capture PROJECT DATA_DIR DEST` takes the isolated-stack lock, backs up PostgreSQL hot, freezes the node for
+the instant its files are hard-linked (`frozen_seconds` in `capture.json`) and archives the links while it runs on, then
+archives private `data/` and writes checksums and `capture.json`. The backup includes the VRF credential: it leaves the
+box only encrypted, through `send`. `backup.py restore-test PROJECT DEST` restores into isolated scratch containers
+without a network and checks the chain head and database contents. Its JSON verdict must pass before relying on the
+backup. A shard's final copy, the one `teardown production` removes it after, follows `backup.py quiesce PROJECT`: the
+proxy refuses every write and keeps serving the relay's reads, so the relay drains through it. Quiesce refuses a proxy
+older than that switch: redeploy the shard first. Quiesce is safe to rerun. `backup.py reopen PROJECT` opens the proxy's
+writes again, and `backup.py verify PROJECT DEST` accepts only a copy of a chain whose RPC refuses writes now. Stop the
+public RPC during a node outage; callers receive the fixed refusal and must observe their original transaction hash
+before submitting another action.
+
+`backup.py send DEST BUCKET_FILE PUBLIC_KEY` puts a backup in a Cloudflare R2 bucket under the name of its directory.
+Every file goes in pieces of 1 GiB, each encrypted on the box to the owner's public key; the box never holds the private
+half and `send` refuses a key file that does. A piece already there is not sent again. `BUCKET_FILE` is JSON, mode
+`0600`: `endpoint` (`https://ACCOUNT_ID.r2.cloudflarestorage.com`), `bucket`, `accessKeyId` and `secretAccessKey`, from
+an R2 token with Object Read & Write on that one bucket.
+
+On production, `shard-backup.timer` (`deploy/athanor/host`) runs `backup.py nightly` from the co-signer's checkout,
+`/opt/eternum`, every day at 08:30 UTC: it captures into `/backup/nightly-YYYYMMDD`, keeps the newest seven there and
+sends the day's. In the bucket a lifecycle rule deletes `nightly-` objects after seven days, the same number as
+`KEEP_NIGHTLY`. A failed run is tried again every hour; a night without a success reaches the payout alerts' channel
+([ON-CALL.md](../first/ON-CALL.md#payout-alerts--the-owners-discord-channel)). Install it once
+`/etc/shard-backup/bucket.json` and `/etc/shard-backup/owner.pub` exist:
+
+```bash
+sudo install -m 0644 /opt/eternum/deploy/athanor/host/shard-backup.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now shard-backup.timer
+```
+
+To bring a copy back, on a Linux machine with Docker whose GnuPG keyring holds the owner's private key, never on the
+box:
+
+```bash
+python3 deploy/shard/backup.py fetch nightly-YYYYMMDD BUCKET_FILE DEST
+sudo mkdir -p /opt/athanor
+sudo python3 deploy/shard/backup.py restore-test realms-production DEST
+```
+
+`DEST` then holds the VRF key in the clear: delete it when done.
 
 To restore, use the recorded image digests, chain archive, database backup and private data archive on fresh volumes.
 Start preparation first: it verifies identity and republishes runtime files. Then start the stack and verify the pinned

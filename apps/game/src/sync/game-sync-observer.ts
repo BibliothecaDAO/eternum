@@ -10,6 +10,7 @@ import {
   recordClientActionSendStage,
   recordClientActionStoreApplied,
 } from "@/observability/client-action-latency";
+import { watchSend } from "@/observability/slow-taps";
 import { dispatchLocalStoryNotification } from "@/pwa/local-story-notifications";
 import { publishSyncMetrics } from "@/observability/sync-metrics";
 import { markGameEntryMilestone, recordGameEntryDuration } from "@/ui/layouts/game-entry-timeline";
@@ -125,7 +126,10 @@ export const createGameSyncObserver = (input: GameSyncObserverInput): GameClient
       recordGameEntryDuration("snapshot-coherent", transfer.coherentMs);
       console.info(JSON.stringify({ event: "client_snapshot_coherent", ...transfer }));
     },
-    onSendStage: (send, stage, detail, transactionHash) =>
-      recordClientActionSendStage(`${client}:${send}`, stage, detail, transactionHash),
+    onSendStage: (send, stage, detail, transactionHash) => {
+      const key = `${client}:${send}`;
+      recordClientActionSendStage(key, stage, detail, transactionHash);
+      watchSend(key, stage);
+    },
   };
 };

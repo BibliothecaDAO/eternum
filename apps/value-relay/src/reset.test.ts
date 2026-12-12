@@ -1,6 +1,8 @@
+import { Effect } from "effect";
 import { expect, it, vi } from "vitest";
+import { runRelay } from "./relay";
 import { DurableRelayStore } from "./state";
-import type { ConfirmedBlock, Withdrawal } from "./ports";
+import type { ConfirmedBlock, RelayPorts, Withdrawal } from "./ports";
 const setup = () => {
   const data = new Map<string, unknown>();
   const storage = {
@@ -68,7 +70,7 @@ it("walks below rewritten ancestors and replays only when no discarded claim was
       paid: async () => false,
       hash: read,
     }),
-  ).toMatchObject({ nextBlock: 3, lastHash: block(2).hash, halted: null, page: null });
+  ).toEqual({ nextBlock: 3, lastHash: block(2).hash, halted: null });
   expect(read.mock.calls.map(([n]) => n)).toEqual([5, 4, 3, 2, 2]);
   expect(await f.store.withdrawals()).toEqual([withdrawal(0), withdrawal(1), withdrawal(2)]);
   expect(await f.store.held()).toEqual([]);
@@ -149,23 +151,84 @@ it("refuses an incomplete multi-block hash catalogue", async () => {
   ).rejects.toThrow("incomplete_block_anchors");
   expect(await f.store.withdrawals()).toEqual([]);
 });
-it("replays an unfinished event range even when its pinned head still matches", async () => {
+const stoppedAtSecondFilter = async () => {
   const f = setup();
-  for (let number = 0; number < 5; number++) await f.store.observe(block(number));
-  await f.store.observe({
-    ...block(10),
-    fromBlock: 5,
-    next: "remaining-events",
-    anchors: [5, 6, 7, 8, 9, 10].map((number) => ({ number, hash: block(number).hash })),
-  });
-  await f.store.halt("invalid_confirmed_block:10");
+  for (let number = 0; number < 5; number++) await f.store.observe({ ...block(number), withdrawals: [] });
+  for (let number = 5; number <= 10; number++)
+    f.data.set(`block:${String(number).padStart(16, "0")}`, block(number).hash);
+  const progress = {
+    nextBlock: 5,
+    lastHash: block(4).hash,
+    halted: null as string | null,
+    page: { head: 10, hash: block(10).hash, token: JSON.stringify({ filter: 1, token: null }) },
+  };
+  f.data.set("progress", progress);
+  return { ...f, progress };
+};
+it("resets a relay halted while its cursor still named a filter", async () => {
+  const f = await stoppedAtSecondFilter();
+  f.data.set("withdrawal:0x14", withdrawal(10));
+  f.data.set("progress", { ...f.progress, halted: "invalid_confirmed_block:10" });
   await f.store.resetFromChain("invalid_confirmed_block:10", "Retry the unfinished confirmed event page", {
     paid: async () => false,
     head: async () => 10,
     hash: async (number) => block(number).hash,
   });
-  expect(await f.store.progress()).toMatchObject({ nextBlock: 5, lastHash: block(4).hash, page: null });
-  expect((await f.store.withdrawals()).some((row) => row.blockNumber === 10)).toBe(false);
+  expect(await f.store.progress()).toEqual({ nextBlock: 5, lastHash: block(4).hash, halted: null });
+  expect(await f.store.withdrawals()).toEqual([]);
+});
+it("searches a range again when its cursor still names a filter, paying the missed claim and no claim twice", async () => {
+  const f = await stoppedAtSecondFilter();
+  const found = withdrawal(7);
+  const missed = withdrawal(8);
+  f.data.set(`withdrawal:${found.transactionHash}`, found);
+  await f.store.completeWithdrawal(found.transactionHash);
+  const paid = new Map([[found.transactionHash, found]]);
+  const sent: string[] = [];
+  const searched: number[][] = [];
+  const ports: RelayPorts = {
+    shard: {
+      confirmedHead: () => Effect.succeed(12),
+      blockHash: (number) => Effect.succeed(block(number).hash),
+      eventsPage: (from, to) => {
+        searched.push([from, to]);
+        return Effect.succeed({
+          ...block(to),
+          parentHash: block(from).parentHash,
+          fromBlock: from,
+          anchors: Array.from({ length: to - from + 1 }, (_, i) => ({ number: from + i, hash: block(from + i).hash })),
+          withdrawals: [found, missed].filter((row) => row.blockNumber! >= from && row.blockNumber! <= to),
+        });
+      },
+      withdrawal: () => Effect.succeed(null),
+    },
+    identity: { accountForRealmsId: () => Effect.succeed("0x3"), linkedWallet: () => Effect.succeed("0x123") },
+    ledger: {
+      payment: (row) =>
+        Effect.succeed(paid.has(row.transactionHash) ? { ...row, reportedAt: 1, paid: true, wallet: "0x123" } : null),
+      voided: () => Effect.succeed(false),
+      paymentProof: () => Effect.succeed({ atHead: true, final: null }),
+      reportMany: (rows) => Effect.succeed(rows.map((row) => ({ claimId: row.transactionHash, error: null }))),
+      payMany: (rows) => {
+        for (const { withdrawal } of rows) {
+          sent.push(withdrawal.transactionHash);
+          paid.set(withdrawal.transactionHash, withdrawal);
+        }
+        return Effect.succeed(rows.map((row) => ({ claimId: row.withdrawal.transactionHash, error: null })));
+      },
+    },
+  };
+  const run = () => Effect.runPromise(runRelay("0x1", ports, f.store));
+  expect(await run()).toMatchObject({ status: "ready", more: false, deferred: [] });
+  await run();
+  expect(searched).toEqual([[5, 12]]);
+  expect(sent).toEqual([missed.transactionHash]);
+  expect(await f.store.withdrawals()).toEqual([]);
+  expect((await f.store.awaitingProof()).map((row) => row.transactionHash)).toEqual([
+    found.transactionHash,
+    missed.transactionHash,
+  ]);
+  expect(await f.store.progress()).toEqual({ nextBlock: 13, lastHash: block(12).hash, halted: null });
 });
 
 it.each([false, true])(

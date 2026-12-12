@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { channelOf, channelWired, checkPayoutAlerts, postToDiscord } from "./alerts";
+import { BACKUP_SUCCEEDED, channelOf, channelWired, checkPayoutAlerts, postToDiscord, succeededWithin } from "./alerts";
 import { openCosignerWallets, readWalletRecords } from "./wallets";
 
 let directory: string, walletsPath: string, statePath: string, now: number;
-let box: { cosignerAnswers: boolean; ledgerPaused: boolean | null };
+let box: { cosignerAnswers: boolean; ledgerPaused: boolean | null; backedUp: boolean };
 let wallets: ReturnType<typeof openCosignerWallets>;
 const posts: string[] = [];
 const post = async (content: string) => void posts.push(content);
@@ -19,7 +19,7 @@ const header = "Production payouts:\n- ";
 const wired =
   "Payout alerts are wired for ledger 0x1234. This channel hears when a wallet change is held, when the ledger is " +
   "paused, when the co-signer stops answering, when the ledger RPC cannot be read, when the wallet history cannot be " +
-  "read, then again when each clears.";
+  "read, when the nightly backup is late, then again when each clears.";
 const paused = "The ledger is paused. No payout goes out until the ledger admin unpauses it.";
 const failing = async () => {
   throw new Error("discord_webhook_unreachable");
@@ -36,7 +36,7 @@ beforeEach(async () => {
   walletsPath = join(directory, "wallets.sqlite");
   statePath = join(directory, "alerts.json");
   now = 1_000;
-  box = { cosignerAnswers: true, ledgerPaused: false };
+  box = { cosignerAnswers: true, ledgerPaused: false, backedUp: true };
   posts.length = 0;
   wallets = openCosignerWallets(
     walletsPath,
@@ -176,6 +176,36 @@ test("a wallet history unreadable for ten minutes is announced once, and once wh
     `${header}The box has not read its wallet history since 1970-01-01 00:16 UTC. A held wallet change would go unseen.`,
     `${header}The wallet history reads again; it was unreadable from 1970-01-01 00:16 UTC.`,
   ]);
+});
+
+test("a late nightly backup is announced once, and once when one succeeds", async () => {
+  box.backedUp = false;
+  await check();
+  now += 60;
+  await check();
+  box.backedUp = true;
+  await check();
+  await check();
+  expect(posts).toEqual([
+    `${header}The nightly backup has not succeeded for 26 hours. The newest copy off the box is getting old.`,
+    `${header}The nightly backup succeeded; it was late from 1970-01-01 00:16 UTC.`,
+  ]);
+});
+
+test("the nightly backup's unit marks its success where the alerts look", () => {
+  const unit = readFileSync(new URL("../host/shard-backup.service", import.meta.url), "utf8");
+  expect(unit).toContain(`\nExecStartPost=/usr/bin/touch ${BACKUP_SUCCEEDED}\n`);
+});
+
+test("a backup counts from its last success, and one that never ran is late", () => {
+  const succeeded = join(directory, "succeeded");
+  const hoursAgo = (hours: number) => Date.now() / 1000 - hours * 3600;
+  expect(succeededWithin(succeeded, 26 * 3600)).toBe(false);
+  writeFileSync(succeeded, "");
+  utimesSync(succeeded, hoursAgo(25), hoursAgo(25));
+  expect(succeededWithin(succeeded, 26 * 3600)).toBe(true);
+  utimesSync(succeeded, hoursAgo(27), hoursAgo(27));
+  expect(succeededWithin(succeeded, 26 * 3600)).toBe(false);
 });
 
 test("a silence recorded before the sources shared one rule is still closed with its own start", async () => {

@@ -1,5 +1,5 @@
 import { environmentL2, MAINNET_TOKENS, PUBLIC_L2_RPC_URL, valuePlaneAddress } from "@realms-world/chain";
-import { constants, RpcProvider } from "starknet";
+import { constants, RpcProvider, type ProviderInterface } from "starknet";
 
 import { valueEnvironmentOf } from "@/shell/frame/environment";
 
@@ -44,3 +44,12 @@ export const L2_RPC_URL = PUBLIC_L2_RPC_URL;
 let provider: RpcProvider | null = null;
 
 export const l2Provider = (): RpcProvider => (provider ??= new RpcProvider({ nodeUrl: L2_RPC_URL }));
+
+export const tokenBalanceOf = async (provider: ProviderInterface, token: string, owner: string): Promise<bigint> => {
+  const [low, high] = await provider.callContract({
+    contractAddress: token,
+    entrypoint: "balance_of",
+    calldata: [owner],
+  });
+  return BigInt(low) + (BigInt(high) << 128n);
+};

@@ -7,6 +7,7 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import type { SealCall } from "@/hooks/store/use-actions-in-flight";
 import { paySealOnce, useSealPayment } from "@/hooks/store/use-seal-payment";
 
+import { holdTap } from "@/observability/slow-taps";
 import { gameplaySignerFor } from "../gameplay-signer";
 import { useAwaitDirectoryBlock, useDirectory } from "../herald";
 import { invalidateGiftedSealCodes } from "../play/gifted-seal-codes";
@@ -53,6 +54,7 @@ export const useSealFragments = (game: ShopGameRef | null, owner: string): SealF
 };
 
 async function sendSealCall(game: ShopGameRef, realmsId: string, call: SealCall, retrying: boolean) {
+  const resumeTap = holdTap();
   const [{ submitGamePayment }, signer] = await Promise.all([
     import("@/services/game-command"),
     gameplaySignerFor(game.chainId, realmsId, retrying),
@@ -60,6 +62,7 @@ async function sendSealCall(game: ShopGameRef, realmsId: string, call: SealCall,
   const context = resolveEntryContextFromLandingSelection({ selection: game, intent: "play" });
   const block = await submitGamePayment(context, (client) => {
     useAccountStore.getState().setGameplayAccount(signer, realmsId);
+    resumeTap();
     return client.setup.systemCalls[call]({ signer });
   });
   return { block };

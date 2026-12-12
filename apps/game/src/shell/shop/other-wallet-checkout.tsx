@@ -7,7 +7,7 @@ import { cancelCheckoutLabel, otherWalletChainsOf, type ShopGameRef } from "./fr
 import type { ShopOrder } from "./fragments-route";
 import { useCheckoutStage, type PaymentInFlight } from "./payment-in-flight";
 import { PaymentMethodMarks } from "./payment-method-marks";
-import { PrivyWallets, useOtherWallet, type OtherWalletChains } from "./privy-wallet";
+import { PrivyWallets, usePayingWallet, type OtherWalletChains } from "./privy-wallet";
 import { WalletPayCheckout } from "./wallet-pay-checkout";
 
 interface OtherWalletCheckoutProps {
@@ -20,28 +20,30 @@ interface OtherWalletCheckoutProps {
 
 const OtherWalletCheckout = (props: OtherWalletCheckoutProps) => {
   if (!props.methods.layerswap) return null;
+  const { privyAppId } = props.methods.layerswap;
   const chains = otherWalletChainsOf(props.methods);
   return (
-    <PrivyWallets appId={props.methods.layerswap.privyAppId} chains={chains}>
-      <OtherWalletPayment {...props} chains={chains} />
+    <PrivyWallets appId={privyAppId} chains={chains}>
+      <OtherWalletPayment {...props} appId={privyAppId} chains={chains} />
     </PrivyWallets>
   );
 };
 
 const OtherWalletPayment = ({
+  appId,
   chains,
   methods,
   ...purchase
-}: OtherWalletCheckoutProps & { readonly chains: OtherWalletChains }) => {
-  const { wallet, connect } = useOtherWallet(chains);
+}: OtherWalletCheckoutProps & { readonly appId: string; readonly chains: OtherWalletChains }) => {
+  const { wallet, pick } = usePayingWallet(appId, chains);
   const checkout = useCheckoutStage();
-  if (!wallet) return <ConnectOtherWallet order={purchase.order} onConnect={connect} onCancel={purchase.onCancel} />;
+  if (!wallet) return <ConnectOtherWallet order={purchase.order} onConnect={pick} onCancel={purchase.onCancel} />;
   return (
     <WalletPayCheckout
       {...purchase}
       key={wallet.address}
       wallet={wallet}
-      onChangeWallet={connect}
+      onChangeWallet={pick}
       checkout={checkout}
       directEvm={methods.evm ?? undefined}
     />
