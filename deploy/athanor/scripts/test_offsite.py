@@ -260,10 +260,17 @@ class LiveChainCopyTest(unittest.TestCase):
         backup.extract(self.dest / "chain.tar.zst", self.dest / "restored")
         self.assertEqual((self.dest / "restored/db/000001.sst").read_bytes(), table.read_bytes())
 
-    def test_the_node_runs_again_when_its_files_cannot_be_linked(self):
-        with patch.object(backup, "link_files", side_effect=OSError("no links")), self.assertRaises(OSError):
+    def test_a_copy_stopped_during_the_freeze_lets_the_node_run_and_leaves_no_links(self):
+        link = backup.link_files
+
+        def stopped(source, links):
+            link(source, links)
+            backup.stop_on_signal(15, None)
+
+        with patch.object(backup, "link_files", stopped), self.assertRaises(SystemExit):
             backup.capture_chain("shard", self.dest)
         self.assertEqual(self.calls, ["pause", "unpause"])
+        self.assertEqual([path.name for path in self.volume.parent.iterdir()], ["_data"])
 
 
 if __name__ == "__main__":

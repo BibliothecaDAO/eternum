@@ -236,18 +236,18 @@ def capture_chain(project, dest):
     links = volume.parent / "backup-links"
     shutil.rmtree(links, ignore_errors=True)
     head = node_block(node, "latest")
-    frozen = time.monotonic()
-    docker(["pause", node])
     try:
-        lengths = link_files(volume, links)
-    finally:
-        docker(["unpause", node])
-    frozen_seconds = round(time.monotonic() - frozen, 3)
-    try:
+        frozen = time.monotonic()
+        docker(["pause", node])
+        try:
+            lengths = link_files(volume, links)
+        finally:
+            docker(["unpause", node])
+        frozen_seconds = round(time.monotonic() - frozen, 3)
         cut_to_length(lengths)
         archive(links, dest / "chain.tar.zst", live=True)
     finally:
-        shutil.rmtree(links)
+        shutil.rmtree(links, ignore_errors=True)
     return {"head": head, "frozen_seconds": frozen_seconds, "bytes": (dest / "chain.tar.zst").stat().st_size,
             "args": container_args(node)}
 
