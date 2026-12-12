@@ -1,7 +1,7 @@
 const PAID_PATHS = /^\/api\/(auth|wallet|shop|directory)/;
 const PAID_HOSTS = new Set(["api.zan.top", "prod-api-quoter.ekubo.org"]);
 
-export const isOnThePayPath = (url) => PAID_HOSTS.has(url.host) || PAID_PATHS.test(url.pathname);
+const isOnThePayPath = (url) => PAID_HOSTS.has(url.host) || PAID_PATHS.test(url.pathname);
 
 export const requestNameOf = ({ url, method, postData }) => {
   const { host, pathname } = new URL(url);

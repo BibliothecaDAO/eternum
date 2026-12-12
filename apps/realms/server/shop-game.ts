@@ -149,15 +149,30 @@ export const shopAccessOf = (
 ): ShopAccess => {
   const accountOf = playerAccounts(env);
   return async (realmsId, { chainId, gameId }) => {
-    const open = (await openSeasonGames(env, fetchShard, now())).find(
-      (game) => game.chainId === chainId && game.gameId === gameId,
-    );
-    return open !== undefined && isEnrolled(open.shardUrl, gameId, await accountOf(realmsId));
+    const shard = await directoryShardOf(env.DB, chainId);
+    if (!shard) return false;
+    const [games, enrolled] = await Promise.allSettled([
+      fetchShardGames(shard, gamesPath(null), fetchShard),
+      accountOf(realmsId).then((account) => isEnrolled(shard.url, gameId, account)),
+    ]);
+    if (games.status === "rejected") throw games.reason;
+    if (!openSeasonGameIds(games.value, now()).includes(gameId)) return false;
+    if (enrolled.status === "rejected") throw enrolled.reason;
+    return enrolled.value;
   };
 };
 
 const isEnrolled = async (shardUrl: string, gameId: number, account: string) =>
   (await readEnrolledAccounts(shardUrl, gameId)).some((owner) => BigInt(owner) === BigInt(account));
+
+export async function seatRefusal(access: ShopAccess, owner: string, game: NamedGame): Promise<Response | null> {
+  try {
+    return (await access(owner, game)) ? null : json({ error: "no_shop_outside_a_frontier_game" }, 404);
+  } catch (error) {
+    console.error("[shop] the game's shard could not say who plays", error);
+    return json({ error: "shop_unavailable" }, 503);
+  }
+}
 
 export async function authorizeShop(
   request: Request,
@@ -168,12 +183,5 @@ export async function authorizeShop(
   const owner = await signedInRealmsId(request, auth);
   if (typeof owner !== "string") return owner;
   if (!named) return json({ error: "invalid_game" }, 400);
-  let plays: boolean;
-  try {
-    plays = await access(owner, named);
-  } catch (error) {
-    console.error("[shop] the game's shard could not say who plays", error);
-    return json({ error: "shop_unavailable" }, 503);
-  }
-  return plays ? { owner } : json({ error: "no_shop_outside_a_frontier_game" }, 404);
+  return (await seatRefusal(access, owner, named)) ?? { owner };
 }

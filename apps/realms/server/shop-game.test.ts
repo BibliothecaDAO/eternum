@@ -109,6 +109,11 @@ it("throws while the shard's enrollment cannot be read, never seating on a guess
   await expect(access("0xa1", { chainId: CHAIN, gameId: 1 })).rejects.toThrow("Herald 503");
 });
 
+it("seats no one in a game the shard does not list, though its enrollment cannot be read", async () => {
+  const access = await shopOn([gameOf(1)], new Error("Herald 404"));
+  expect(await access("0xa1", { chainId: CHAIN, gameId: 9 })).toBe(false);
+});
+
 it("names a game by its chain and a positive whole id, or by nothing", () => {
   expect(namedGame("0x01", "7")).toEqual({ chainId: "0x1", gameId: 7 });
   expect(namedGame("0x1", 7)).toEqual({ chainId: "0x1", gameId: 7 });
