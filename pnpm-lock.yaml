@@ -98,6 +98,9 @@ patchedDependencies:
   '@cartridge/controller@0.13.16':
     hash: fbafe2385e9760ac2c5a414ddc801db85a9accc4709f27138759aad1de5efc0e
     path: patches/@cartridge__controller@0.13.16.patch
+  '@privy-io/react-auth@3.52.1':
+    hash: 2b65873193b249d3a7c51677d13bfb57d6e3b5e1cbb057be9715da792936db96
+    path: patches/@privy-io__react-auth@3.52.1.patch
   three@0.187.0:
     hash: a4bf9ca4965dcd286b4b1c72751e2536651063b29abb5d2a4326d750fb0f825d
     path: patches/three@0.187.0.patch
@@ -273,7 +276,7 @@ importers:
         version: 0.13.16(patch_hash=fbafe2385e9760ac2c5a414ddc801db85a9accc4709f27138759aad1de5efc0e)(@types/react@18.3.28)(bufferutil@4.1.0)(db0@0.3.4(@electric-sql/pglite@0.4.1)(drizzle-orm@0.45.2(@cloudflare/workers-types@5.20260922.1)(@electric-sql/pglite@0.4.1)(@neondatabase/serverless@1.0.2)(@opentelemetry/api@1.9.0)(@types/pg@8.16.0)(bun-types@1.4.5)(gel@2.2.0)(kysely@0.28.17)(pg@8.18.0)))(encoding@0.1.13)(immer@11.1.4)(ioredis@5.9.3)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.9.3)(use-sync-external-store@1.7.0(react@18.3.1))(utf-8-validate@5.0.10)(zod@4.6.7)
       '@privy-io/react-auth':
         specifier: 3.52.1
-        version: 3.52.1(0707c176d22d6d50f4dc42cdac6b5e08)
+        version: 3.52.1(patch_hash=2b65873193b249d3a7c51677d13bfb57d6e3b5e1cbb057be9715da792936db96)(0707c176d22d6d50f4dc42cdac6b5e08)
       '@realms-world/chain':
         specifier: workspace:*
         version: link:../../packages/chain
@@ -20436,7 +20439,7 @@ snapshots:
 
   '@privy-io/popup@0.0.6': {}
 
-  '@privy-io/react-auth@3.52.1(0707c176d22d6d50f4dc42cdac6b5e08)':
+  '@privy-io/react-auth@3.52.1(patch_hash=2b65873193b249d3a7c51677d13bfb57d6e3b5e1cbb057be9715da792936db96)(0707c176d22d6d50f4dc42cdac6b5e08)':
     dependencies:
       '@base-org/account': 1.1.1(@types/react@18.3.28)(bufferutil@4.1.0)(immer@11.1.4)(react@18.3.1)(typescript@5.9.3)(use-sync-external-store@1.7.0(react@18.3.1))(utf-8-validate@5.0.10)(zod@4.6.7)
       '@base-ui/react': 1.9.0(@types/react@18.3.28)(date-fns@4.4.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)

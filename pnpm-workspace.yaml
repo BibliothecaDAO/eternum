@@ -51,3 +51,4 @@ catalogs:
 patchedDependencies:
   three@0.187.0: patches/three@0.187.0.patch
   "@cartridge/controller@0.13.16": patches/@cartridge__controller@0.13.16.patch
+  "@privy-io/react-auth@3.52.1": patches/@privy-io__react-auth@3.52.1.patch

@@ -1,14 +1,11 @@
 import { wordAt } from "../words-table.mjs";
 import { blocked, completed, failed, spread } from "./evidence.mjs";
 import { MARKS_READ, markFirst, recordRequests } from "./request-timeline.mjs";
-import { readUntil } from "./wait.mjs";
+import { DRAWER, enabledNamed, openTheCheckout, openTheWalletSheet, until } from "./wallet-sheet.mjs";
 
 const OPENS = 10;
-const WAIT_MS = 60_000;
-const POLL_MS = 250;
 const SOURCES_PATH = "/api/shop/external/sources";
 const TEST_WALLET = { name: "MetaMask", rdns: "io.metamask", address: "0x000000000000000000000000000000000000dEaD" };
-const DRAWER = "[data-shop-checkout-drawer]";
 const PANEL = "[data-wallet-pay]";
 
 const PANEL_READ = `document.querySelector('${PANEL}') && document.querySelector('${PANEL}').dataset.walletPay !== "reading"`;
@@ -59,8 +56,7 @@ async function openAgainAndAgain({ browser, devTools, extraScreenshot }, openOnc
   try {
     while (opens.length < OPENS) {
       recorded.clear();
-      browser.run(["open", shop]);
-      const open = await openOnce(browser);
+      const open = await openOnce(browser, shop);
       extraScreenshot(`open-${opens.length + 1}`);
       if (open.failed) return { opens, failed: open.failed };
       if (!(await until(recorded.areAnswered))) return { opens, failed: "a request on the way was never answered" };
@@ -87,27 +83,18 @@ const spreadsOf = (opens) =>
     ["balance", "allBalances", "payable"].map((mark) => [mark, spread(opens.map(({ marks }) => marks[mark]))]),
   );
 
-async function openTheCheckout(browser, rail) {
-  if (!(await untilClicked(browser, '[data-offer-buy^="fragments:"]'))) return "the shop offers no Fragments";
-  if (!(await untilClicked(browser, `${DRAWER} [data-rail="${rail}"]`))) return `the checkout offers no ${rail} rail`;
-  return null;
-}
-
-async function openOtherWallet(browser) {
-  const refused = await openTheCheckout(browser, "wallet");
-  if (refused) return { failed: refused };
-  browser.eval(announceTestWallet(TEST_WALLET));
-  if (!(await untilClicked(browser, `${DRAWER} button[data-kind="primary"]`)))
-    return { failed: "the checkout offers no Pay" };
+async function openOtherWallet(browser, shop) {
+  const sheet = await openTheWalletSheet(browser, shop, () => browser.eval(announceTestWallet(TEST_WALLET)));
+  if (sheet.failed) return sheet;
   if (!(await untilPressed(browser, "button", TEST_WALLET.name, OTHER_WALLET_MARKS)))
     return { failed: "the wallet picker does not list the test wallet" };
   const shown = await until(() => browser.read(PANEL_SHOWN));
   return shown || { failed: "the panel never finished reading balances" };
 }
 
-async function openOwnWallet(browser) {
-  const refused = await openTheCheckout(browser, "starknet");
-  if (refused) return { failed: refused };
+async function openOwnWallet(browser, shop) {
+  const checkout = await openTheCheckout(browser, shop, "starknet");
+  if (checkout.failed) return checkout;
   if (!(await until(() => browser.read(`JSON.stringify(document.querySelector("[data-payers]") !== null)`))))
     return { failed: "the checkout names no wallet of the player's" };
   if (!(await untilPressed(browser, `${DRAWER} button[data-kind="primary"]`, "", OWN_WALLET_MARKS)))
@@ -154,21 +141,5 @@ const announceTestWallet = ({ name, rdns, address }) => `(() => {
   return true;
 })()`;
 
-const enabledNamed = (selector, text) =>
-  `[...document.querySelectorAll(${JSON.stringify(selector)})].find(
-    (element) => !element.disabled && element.textContent.includes(${JSON.stringify(text)}),
-  )`;
-
-const untilClicked = (browser, selector) =>
-  until(() =>
-    browser.read(`JSON.stringify((() => {
-      const found = ${enabledNamed(selector, "")};
-      found?.click();
-      return Boolean(found);
-    })())`),
-  );
-
 const untilPressed = (browser, selector, text, marks) =>
   until(() => browser.read(`JSON.stringify(${markFirst(enabledNamed(selector, text), marks)})`));
-
-const until = (read) => readUntil(read, Boolean, WAIT_MS, { everyMs: POLL_MS });
