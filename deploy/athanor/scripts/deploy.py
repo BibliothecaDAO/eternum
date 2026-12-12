@@ -47,6 +47,7 @@ def main(environment, directory, report_stage=ignore_stage):
         (directory / ".env").write_text(render_environment(inputs, (directory / "images.env").read_text()))
         check_operator_approval()
         refuse_unregistrable_release(directory, report_stage)
+        move_history(directory, report_stage)
         start(directory, inputs, report_stage)
         publish_releases(directory, inputs, report_stage)
         report_stage("verify facts")
@@ -218,6 +219,17 @@ def refuse_unregistrable_release(directory, report_stage=ignore_stage):
                                 f"{directory / 'data'}/release-preflight.log. No service was stopped") from None
 
 
+def move_history(directory, report_stage=ignore_stage):
+    """The new Herald moves the recorded events to its tables while the old one still serves, so its first start has
+    only the last of them to move."""
+    running = subprocess.check_output([*compose(directory), "ps", "--quiet", "--status", "running", "herald"], text=True)
+    if not running.strip():
+        return
+    report_stage("move history")
+    subprocess.run([*compose(directory), "run", "--rm", "--no-deps", "herald", "move-history"],
+                   check=True, stdout=sys.stdout, stderr=sys.stderr)
+
+
 def start(directory, config, report_stage=ignore_stage):
     # Materialize the protected file before Compose creates the RPC container's file bind.
     report_stage("prepare")
@@ -309,7 +321,7 @@ def fixed_differences(release, manifest):
 
 
 STAGES = (
-    "build images", "restart unfinished shard", "prepare", "check release", "start Herald", "wait for Herald identity",
+    "build images", "restart unfinished shard", "prepare", "check release", "move history", "start Herald", "wait for Herald identity",
     "start services", "initialise", "publish releases", "verify facts",
 )
 

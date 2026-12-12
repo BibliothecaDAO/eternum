@@ -18,7 +18,7 @@ import {
 import { checkpointDifferences, checkQueries } from "./query";
 import { HERALD_GAME_FINALIZED_CLOSE } from "../../../packages/core/src/sync/herald-http-types";
 import { felt, readPreconfirmed, type PreconfirmedRecording } from "./preconfirmed";
-import { recordHistoryTables } from "./history";
+import { movedHistoryDifferences, recordHistoryTables } from "./history";
 import { uncoveredSources } from "./sources";
 import {
   data,
@@ -157,7 +157,10 @@ async function frontierPhase(answers: Answers, postgres: Postgres): Promise<stri
   try {
     const differences = await frontierHeads(answers, chain, world, fake);
     await frontierRestart(answers, chain.last, world);
-    console.log(`frontier heads ${chain.replayedTo}-${chain.last} and a restart: ${differences.length} differences`);
+    differences.push(...(await movedHistoryDifferences(world, chain.last)));
+    console.log(
+      `frontier heads ${chain.replayedTo}-${chain.last}, a restart and a moved history: ${differences.length} differences`,
+    );
     return differences;
   } finally {
     stopFake();

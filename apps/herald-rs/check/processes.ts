@@ -139,6 +139,16 @@ export interface World {
   databaseUrl: string;
 }
 
+export async function moveHistory(databaseUrl: string): Promise<string> {
+  const child = Bun.spawn([binary, "move-history"], {
+    env: { ...process.env, DATABASE_URL: databaseUrl },
+    stderr: "pipe",
+  });
+  const errors = await new Response(child.stderr).text();
+  if ((await child.exited) !== 0) throw new Error(`herald-rs move-history exited ${child.exitCode}: ${errors}`);
+  return new Response(child.stdout).text();
+}
+
 export function startHerald(phase: string, { rpcUrl, manifestPath, databaseUrl }: World) {
   const log = join(out, `${phase}.log`);
   const port = freePort();
