@@ -96,20 +96,20 @@ export const fetchHeraldGameReviewSnapshot = async (
 
 type RecordedEvent = Exclude<keyof typeof nativeSyncScopes, NativeModelName>;
 
-interface HeraldHistoryRead {
-  before?: string;
-  entityId?: bigint | number | string;
+type HeraldHistoryRead = {
   limit?: number;
   model?: RecordedEvent;
   story?: NativeStoryVariant;
-  owner?: string | readonly string[];
-  aspect?: number;
-}
+} & (
+  | { owner?: string | readonly string[]; entityId?: never; aspect?: never }
+  | { owner?: never; entityId?: bigint | number | string; aspect?: never }
+  | { owner?: never; entityId?: never; aspect?: number }
+);
 
 export const fetchHeraldGameHistory = async (
   shard: Shard,
   gameId: number,
-  input: HeraldHistoryRead = {},
+  input: HeraldHistoryRead & { before?: string } = {},
 ): Promise<HeraldHistoryPage> => {
   if (!Number.isSafeInteger(gameId) || gameId <= 0) {
     throw new Error(`Herald history requires a positive game id; received ${gameId}`);
@@ -128,7 +128,7 @@ export const fetchHeraldGameHistory = async (
 export async function* heraldGameHistoryPages(
   shard: Shard,
   gameId: number,
-  input: Omit<HeraldHistoryRead, "before"> = {},
+  input: HeraldHistoryRead = {},
 ): AsyncGenerator<HeraldHistoryPage> {
   let before: string | undefined;
   do {

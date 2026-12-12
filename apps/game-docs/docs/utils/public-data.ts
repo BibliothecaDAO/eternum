@@ -120,7 +120,7 @@ export const PUBLIC_ROUTES: readonly PublicRouteSpec[] = [
     method: "GET",
     base: "herald",
     path: "/games/:id/history",
-    params: `?model=StoryEvent or BattleEvent, optional &story=..., &owner=0x..., &entity_id=..., &aspect=..., &limit=1..${HISTORY_PAGE_LIMIT} (default ${HISTORY_PAGE_DEFAULT}), &before=<next_cursor>`,
+    params: `?model=StoryEvent or BattleEvent, optional &story=..., optional one of &owner=0x..., &entity_id=... or &aspect=..., &limit=1..${HISTORY_PAGE_LIMIT} (default ${HISTORY_PAGE_DEFAULT}), &before=<next_cursor>`,
     returns: "complete_through_block, limit, next_cursor (null on the oldest page), and items[] newest first",
   },
   {

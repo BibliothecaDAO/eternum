@@ -113,8 +113,8 @@ fn history_query(registry: &Registry, game: &str, first: &HashMap<String, String
     let named = |name: &str| first.get(name).filter(|value| !value.is_empty()).cloned();
     let (model, story) = (named("model"), named("story"));
     refuse_unrecorded(registry, model.as_deref(), story.as_deref())?;
-    if aspect_owners.is_some() && first.contains_key("owner") {
-        return Err("Herald history narrows by aspect or by owner, not both".into());
+    if ["aspect", "owner", "entity_id"].iter().filter(|name| first.contains_key(**name)).count() > 1 {
+        return Err("Herald history narrows by one of aspect, owner and entity_id".into());
     }
     let owners = match aspect_owners {
         Some(owners) => Some(owners),
@@ -122,7 +122,8 @@ fn history_query(registry: &Registry, game: &str, first: &HashMap<String, String
         None => None,
     };
     let entity = named("entity_id").map(|entity| big_int(&entity).map(|entity| entity.decimal())).transpose()?;
-    Ok(HistoryQuery { game: game.to_string(), model, story, owners, entity, before, limit })
+    let subjects = owners.or(entity.map(|entity| vec![entity]));
+    Ok(HistoryQuery { game: game.to_string(), model, story, subjects, before, limit })
 }
 
 fn big_int(text: &str) -> Result<Felt, String> {

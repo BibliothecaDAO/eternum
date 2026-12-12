@@ -6,7 +6,12 @@ const HISTORY_TABLES = [
     table: "herald_history_events",
     key: "transaction_hash || ':' || event_index",
     columns:
-      "chain, world_address, model, game_id, block_number, transaction_hash, transaction_index, event_index, owner, entity_id, participants, entities, value",
+      "chain, world_address, model, game_id, block_number, transaction_hash, transaction_index, event_index, value",
+  },
+  {
+    table: "herald_history_subjects",
+    key: "subject || ':' || block_number || ':' || transaction_index || ':' || event_index",
+    columns: "chain, world_address, game_id, subject, kind, block_number, transaction_index, event_index",
   },
   {
     table: "herald_history_progress",

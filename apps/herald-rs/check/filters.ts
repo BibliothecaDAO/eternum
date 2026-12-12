@@ -202,6 +202,9 @@ export async function historyFilterDifferences(
   const game = facts.games[0]!;
   const every = await readHistory(base, game, "");
   const owners = mostTold(every, "owners");
+  const told = every.find(
+    (item) => storyOf(item) !== undefined && tells(item, "owners", new Set([BigInt(owners[0]!)])),
+  )!;
   const cases: HistoryCase[] = [
     ...[...new Set(every.map(({ model }) => model))].map(
       (model): HistoryCase => [`model=${model}`, (item) => item.model === model],
@@ -217,6 +220,10 @@ export async function historyFilterDifferences(
       `owner=${owners[0]}&model=StoryEvent`,
       (item) => item.model === "StoryEvent" && tells(item, "owners", new Set([BigInt(owners[0]!)])),
     ],
+    [
+      `owner=${owners[0]}&story=${storyOf(told)}`,
+      (item) => storyOf(item) === storyOf(told) && tells(item, "owners", new Set([BigInt(owners[0]!)])),
+    ],
     ...mostTold(every, "entities").map(
       (entity): HistoryCase => [`entity_id=${entity}`, (item) => tells(item, "entities", new Set([BigInt(entity)]))],
     ),
@@ -231,6 +238,12 @@ export async function historyFilterDifferences(
     if (expected.length === 0 || places(found) !== places(expected))
       differences.push(`history by ${query}: ${found.length} events, expected ${expected.length}`);
   }
+  const subjects = [`owner=${owners[0]}`, `entity_id=${mostTold(every, "entities")[0]}`, `aspect=${facts.aspects[0]}`];
+  for (const left of subjects)
+    for (const query of subjects.slice(subjects.indexOf(left) + 1).map((right) => `${left}&${right}`)) {
+      const { status } = await fetch(`${base}/games/${game}/history?${query}`);
+      if (status !== 400) differences.push(`history by ${query}: answered ${status}, not a refusal of two subjects`);
+    }
   return { differences, filters: cases.length };
 }
 

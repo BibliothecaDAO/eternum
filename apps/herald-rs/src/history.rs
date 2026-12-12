@@ -8,7 +8,7 @@ use crate::database::{Database, Writer};
 use crate::decode::Decoded;
 use crate::frontier::{DayClosing, REWARD_STORIES, closing_ranks};
 use crate::ingest::Window;
-use crate::schema::Registry;
+use crate::schema::{Registry, STORY_EVENT};
 use crate::scope::{ExpeditionRules, RowKeys, ScopeReader, ScopeRow, derive_scope, row_keys, scope_input_keys};
 use crate::values::{Fact, field, number};
 use crate::felt::Felt;
@@ -25,15 +25,9 @@ const SCHEMA: &str = "
     transaction_hash TEXT NOT NULL,
     transaction_index INTEGER NOT NULL,
     event_index INTEGER NOT NULL,
-    owner TEXT,
-    entity_id NUMERIC,
     value JSONB NOT NULL,
     PRIMARY KEY (chain, world_address, transaction_hash, event_index)
   );
-  ALTER TABLE herald_history_events ADD COLUMN IF NOT EXISTS participants TEXT[] NOT NULL DEFAULT '{}';
-  ALTER TABLE herald_history_events ADD COLUMN IF NOT EXISTS entities TEXT[] NOT NULL DEFAULT '{}';
-  CREATE INDEX IF NOT EXISTS herald_history_participants ON herald_history_events USING GIN (participants);
-  CREATE INDEX IF NOT EXISTS herald_history_entities ON herald_history_events USING GIN (entities);
   CREATE INDEX IF NOT EXISTS herald_history_game_position
     ON herald_history_events (chain, world_address, game_id, block_number DESC, transaction_index DESC, event_index DESC);
   CREATE INDEX IF NOT EXISTS herald_history_game_model_position
@@ -43,10 +37,32 @@ const SCHEMA: &str = "
     ON herald_history_events (chain, world_address, block_number, transaction_index, event_index);
   CREATE INDEX IF NOT EXISTS herald_history_story_variant
     ON herald_history_events USING GIN ((value->'story'));
-  CREATE INDEX IF NOT EXISTS herald_history_game_owner_position
-    ON herald_history_events (chain, world_address, game_id, owner, block_number DESC, transaction_index DESC, event_index DESC);
-  CREATE INDEX IF NOT EXISTS herald_history_game_entity_position
-    ON herald_history_events (chain, world_address, game_id, entity_id, block_number DESC, transaction_index DESC, event_index DESC);
+  CREATE TABLE IF NOT EXISTS herald_history_subjects (
+    chain TEXT NOT NULL,
+    world_address TEXT NOT NULL,
+    game_id NUMERIC NOT NULL,
+    subject TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    block_number BIGINT NOT NULL,
+    transaction_index INTEGER NOT NULL,
+    event_index INTEGER NOT NULL,
+    PRIMARY KEY (chain, world_address, game_id, subject, block_number, transaction_index, event_index)
+  );
+  DO $$ BEGIN
+    IF EXISTS (SELECT FROM pg_attribute WHERE attrelid = 'herald_history_events'::regclass AND attname = 'participants' AND NOT attisdropped) THEN
+      INSERT INTO herald_history_subjects
+        SELECT DISTINCT chain, world_address, game_id, subject,
+               COALESCE((SELECT jsonb_object_keys(value->'story') WHERE model = 'StoryEvent' LIMIT 1), model),
+               block_number, transaction_index, event_index
+        FROM herald_history_events, unnest(participants || entities || owner || entity_id::text) AS named(subject)
+        WHERE subject NOT IN ('0x0', '0')
+        ON CONFLICT DO NOTHING;
+      ALTER TABLE herald_history_events DROP COLUMN owner, DROP COLUMN entity_id, DROP COLUMN participants, DROP COLUMN entities;
+      ANALYZE herald_history_subjects;
+    END IF;
+  END $$;
+  CREATE INDEX IF NOT EXISTS herald_history_subject_kind_position
+    ON herald_history_subjects (chain, world_address, game_id, subject, kind, block_number, transaction_index, event_index);
   CREATE TABLE IF NOT EXISTS herald_history_progress (
     chain TEXT NOT NULL,
     world_address TEXT NOT NULL,
@@ -139,8 +155,7 @@ pub struct HistoryQuery {
     pub game: String,
     pub model: Option<String>,
     pub story: Option<String>,
-    pub owners: Option<Vec<String>>,
-    pub entity: Option<String>,
+    pub subjects: Option<Vec<String>>,
     pub before: Option<Cursor>,
     pub limit: i64,
 }
@@ -312,16 +327,24 @@ impl History {
         if !events.is_empty() {
             transaction
                 .execute(
-                    "INSERT INTO herald_history_events (
-                       chain, world_address, model, game_id, block_number, transaction_hash,
-                       transaction_index, event_index, owner, entity_id, participants, entities, value
+                    "WITH recorded AS MATERIALIZED (
+                       SELECT * FROM jsonb_to_recordset($3::text::jsonb) AS event(
+                         model text, kind text, game_id numeric, block_number bigint, transaction_hash text,
+                         transaction_index integer, event_index integer, subjects text[], value jsonb
+                       )
+                     ), named AS (
+                       INSERT INTO herald_history_subjects (
+                         chain, world_address, game_id, subject, kind, block_number, transaction_index, event_index
+                       )
+                       SELECT $1, $2, game_id, subject, kind, block_number, transaction_index, event_index
+                       FROM recorded, unnest(subjects) AS named(subject)
+                       ON CONFLICT DO NOTHING
                      )
-                     SELECT $1, $2, row.model, row.game_id::numeric, row.block_number, row.transaction_hash,
-                            row.transaction_index, row.event_index, row.owner, row.entity_id::numeric, row.participants, row.entities, row.value
-                     FROM jsonb_to_recordset($3::text::jsonb) AS row(
-                       model text, game_id text, block_number bigint, transaction_hash text,
-                       transaction_index integer, event_index integer, owner text, entity_id text, participants text[], entities text[], value jsonb
+                     INSERT INTO herald_history_events (
+                       chain, world_address, model, game_id, block_number, transaction_hash, transaction_index, event_index, value
                      )
+                     SELECT $1, $2, model, game_id, block_number, transaction_hash, transaction_index, event_index, value
+                     FROM recorded
                      ON CONFLICT DO NOTHING",
                     &[&self.chain, &self.world, &Value::from(events.to_vec()).to_string()],
                 )
@@ -529,22 +552,24 @@ impl History {
     pub async fn events(&self, query: &HistoryQuery) -> Result<Value, String> {
         let mut filters = vec!["chain = $1".to_string(), "world_address = $2".into(), "game_id = $3::text::numeric".into()];
         let mut values: Vec<Box<dyn tokio_postgres::types::ToSql + Sync + Send>> =
-            vec![Box::new(self.chain.clone()), Box::new(self.world.clone()), Box::new(query.game.clone())];
+            vec![Box::new(self.chain.clone()), Box::new(self.world.clone()), Box::new(query.game.clone()), Box::new(query.limit + 1)];
         let mut filter = |sql: &str, value: Box<dyn tokio_postgres::types::ToSql + Sync + Send>| {
             values.push(value);
             filters.push(sql.replace("$value", &format!("${}", values.len())));
         };
-        if let Some(model) = &query.model {
-            filter("model = $value", Box::new(model.clone()));
-        }
-        if let Some(story) = &query.story {
-            filter("value->'story' ? $value", Box::new(story.clone()));
-        }
-        if let Some(owners) = &query.owners {
-            filter("(owner = ANY($value::text[]) OR participants && $value::text[])", Box::new(owners.clone()));
-        }
-        if let Some(entity) = &query.entity {
-            filter("(entity_id = $value::text::numeric OR entities @> ARRAY[$value]::text[])", Box::new(entity.clone()));
+        match (&query.subjects, &query.model, &query.story) {
+            (Some(_), _, Some(story)) => filter("kind = $value", Box::new(story.clone())),
+            (Some(_), Some(model), None) if model == STORY_EVENT => filter("kind <> ALL($value::text[])", Box::new(self.untold_models())),
+            (Some(_), Some(model), None) => filter("kind = $value", Box::new(model.clone())),
+            (Some(_), None, None) => {}
+            (None, model, story) => {
+                if let Some(model) = model {
+                    filter("model = $value", Box::new(model.clone()));
+                }
+                if let Some(story) = story {
+                    filter("value->'story' ? $value", Box::new(story.clone()));
+                }
+            }
         }
         if let Some(before) = query.before {
             filters.push(format!("(block_number, transaction_index, event_index) < (${}, ${}, ${})", values.len() + 1, values.len() + 2, values.len() + 3));
@@ -553,18 +578,34 @@ impl History {
             values.push(Box::new(before.event as i32));
         }
         let complete = self.progress(false).await?;
-        values.push(Box::new(query.limit + 1));
-        let sql = format!(
-            "SELECT {PAGE_COLUMNS} FROM herald_history_events WHERE {} ORDER BY block_number DESC, transaction_index DESC, event_index DESC LIMIT ${}",
-            filters.join(" AND "),
-            values.len()
-        );
+        let scope = filters.join(" AND ");
+        let newest = "ORDER BY block_number DESC, transaction_index DESC, event_index DESC";
+        let sql = match &query.subjects {
+            None => format!("SELECT {PAGE_COLUMNS} FROM herald_history_events WHERE {scope} {newest} LIMIT $4"),
+            Some(subjects) => {
+                values.push(Box::new(subjects.clone()));
+                format!(
+                    "SELECT {PAGE_COLUMNS} FROM (
+                       SELECT DISTINCT named.* FROM unnest(${}::text[]) AS wanted(name), LATERAL (
+                         SELECT block_number, transaction_index, event_index FROM herald_history_subjects
+                         WHERE {scope} AND subject = wanted.name {newest} LIMIT $4
+                       ) AS named {newest} LIMIT $4
+                     ) AS held JOIN herald_history_events USING (block_number, transaction_index, event_index)
+                     WHERE chain = $1 AND world_address = $2 {newest}",
+                    values.len()
+                )
+            }
+        };
         let parameters: Vec<&(dyn tokio_postgres::types::ToSql + Sync)> = values.iter().map(|value| value.as_ref() as _).collect();
         let rows = self.reader.query(&sql, &parameters).await.map_err(failed)?;
         let more = rows.len() as i64 > query.limit;
         let items: Vec<Value> = rows.iter().take(query.limit as usize).map(page_item).collect();
         let next = items.last().filter(|_| more).map(|last| Cursor::of(last).encode());
         Ok(json!({ "complete_through_block": complete, "items": items, "limit": query.limit, "next_cursor": next }))
+    }
+
+    fn untold_models(&self) -> Vec<String> {
+        self.story_models.iter().filter(|model| *model != STORY_EVENT).cloned().collect()
     }
 
     pub async fn story_page(&self, after: Option<Cursor>, limit: i64) -> Result<Value, String> {
@@ -789,18 +830,18 @@ fn stored_event(decoded: &Decoded) -> Option<Result<Value, String>> {
         value.insert(member.clone(), parse(json));
     }
     let value = Value::Object(value);
-    Some(participants(&value).map(|(owners, entities)| {
+    let told = value["story"].as_object().and_then(|story| story.keys().next()).filter(|_| name.as_str() == STORY_EVENT);
+    let kind = told.unwrap_or(name).clone();
+    Some(subjects(&value).map(|subjects| {
         json!({
             "model": name,
+            "kind": kind,
             "game_id": game,
             "block_number": block,
             "transaction_hash": place.transaction_hash.hex(),
             "transaction_index": place.transaction_index,
             "event_index": place.event_index,
-            "owner": felt_of(&value["owner"]).map(|owner| owner.hex()),
-            "entity_id": scalar(&value["entity_id"]),
-            "participants": owners,
-            "entities": entities,
+            "subjects": subjects,
             "value": value,
         })
     }))
@@ -822,7 +863,7 @@ fn scalar(value: &Value) -> Option<String> {
     felt_of(value).map(|felt| felt.decimal())
 }
 
-fn participants(value: &Value) -> Result<(Vec<String>, Vec<String>), String> {
+fn subjects(value: &Value) -> Result<Vec<String>, String> {
     let payload = value["story"].as_object().and_then(|story| story.values().next()).unwrap_or(&Value::Null);
     let StoryParticipants { owners, entities } = &TABLES.story_participants;
     let owners = owners
@@ -837,7 +878,7 @@ fn participants(value: &Value) -> Result<(Vec<String>, Vec<String>), String> {
         .map(|member| &value[member])
         .chain(entities.payload.iter().map(|member| &payload[member]))
         .chain(entities.armies.iter().map(|member| army_entity(&payload[member])));
-    Ok((distinct(owners, Felt::hex)?, distinct(entities, Felt::decimal)?))
+    Ok([distinct(owners, Felt::hex)?, distinct(entities, Felt::decimal)?].concat())
 }
 
 fn army_entity(army: &Value) -> &Value {
