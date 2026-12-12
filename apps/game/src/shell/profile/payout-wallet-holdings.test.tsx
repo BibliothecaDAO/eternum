@@ -64,7 +64,7 @@ const mount = async () => {
     await act(async () => root.unmount());
     container.remove();
   });
-  await vi.waitFor(() => expect(container.querySelector('[data-wallet-holding="eth"]')).not.toBeNull());
+  await vi.waitFor(() => expect(container.querySelector("[data-wallet-reading]")).toBeNull());
   return container;
 };
 

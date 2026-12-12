@@ -17,12 +17,12 @@ export interface Holding {
 
 export const useHoldings = (address: string) => {
   const balances = useTokenBalances(WALLET_TOKENS, address);
-  if (balances.every(({ isPending }) => isPending)) return null;
   return {
     holdings: WALLET_TOKENS.flatMap(({ key, address }, index): Holding[] => {
       const balance = balances[index]?.data;
       return balance === undefined ? [] : [{ key, address, balance }];
     }),
+    pending: WALLET_TOKENS.flatMap(({ key }, index) => (balances[index]?.isPending ? [key] : [])),
     unread: balances.some(({ isError }) => isError),
     retry: () => {
       for (const balance of balances) if (balance.isError) void balance.refetch();
@@ -30,31 +30,43 @@ export const useHoldings = (address: string) => {
   };
 };
 
-type HoldingsReading = NonNullable<ReturnType<typeof useHoldings>>;
+interface TokenRowProps {
+  token: Pick<Holding, "key">;
+  held: string;
+  "data-wallet-holding"?: MainnetToken;
+  "data-wallet-reading"?: MainnetToken;
+}
 
-export const AddressHoldings = ({ address }: { address: string }) => {
-  const reading = useHoldings(address);
-  return reading && <WalletHoldings reading={reading} />;
-};
+type HoldingsReading = ReturnType<typeof useHoldings>;
+
+export const AddressHoldings = ({ address }: { address: string }) => <WalletHoldings reading={useHoldings(address)} />;
 
 export const WalletHoldings = ({ reading }: { reading: HoldingsReading }) => (
   <>
     <section className="flex flex-col gap-1">
       <span className="text-app-label text-app-muted">{words.wallet.holdings}</span>
-      {reading.holdings.map((holding) => (
-        <div key={holding.key} data-wallet-holding={holding.key}>
-          <AppRow
-            lead={<Icon name={PAY_TOKEN_ICONS[holding.key]} size={32} />}
-            title={symbolOf(holding)}
-            trail={<b className="text-app-strong text-app-ink">{heldText(holding)}</b>}
-          />
-        </div>
-      ))}
+      {WALLET_TOKENS.map(({ key }) => {
+        const holding = reading.holdings.find((held) => held.key === key);
+        if (holding) return <TokenRow key={key} token={holding} held={heldText(holding)} data-wallet-holding={key} />;
+        return (
+          reading.pending.includes(key) && <TokenRow key={key} token={{ key }} held="…" data-wallet-reading={key} />
+        );
+      })}
     </section>
     {reading.unread && <WalletUnread onRetry={reading.retry} />}
   </>
 );
 
+const TokenRow = ({ token, held, ...marks }: TokenRowProps) => (
+  <div {...marks}>
+    <AppRow
+      lead={<Icon name={PAY_TOKEN_ICONS[token.key]} size={32} />}
+      title={symbolOf(token)}
+      trail={<b className="text-app-strong text-app-ink">{held}</b>}
+    />
+  </div>
+);
+
 export const decimalsOf = ({ key }: Holding) => MAINNET_TOKENS[key].decimals;
-export const symbolOf = ({ key }: Holding) => MAINNET_TOKENS[key].symbol;
+export const symbolOf = ({ key }: Pick<Holding, "key">) => MAINNET_TOKENS[key].symbol;
 const heldText = (holding: Holding) => tokenBalanceTextOf(holding.balance, decimalsOf(holding));

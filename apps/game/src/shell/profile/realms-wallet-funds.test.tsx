@@ -17,6 +17,7 @@ const balanceOf = vi.hoisted(() => async (token: string) => {
     throw new Error("rpc_429");
   }
   const next = ledger.balances.get(BigInt(token).toString(16)) ?? [0n];
+  if (next.length === 0) return new Promise<bigint>(() => {});
   return next.length > 1 ? next.shift()! : next[0]!;
 });
 vi.mock("@/shell/value/wallet-actions", () => ({
@@ -66,7 +67,7 @@ afterEach(async () => {
 });
 
 let client: QueryClient;
-const mount = async () => {
+const mount = async (settled = true) => {
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
@@ -78,7 +79,7 @@ const mount = async () => {
       </QueryClientProvider>,
     ),
   );
-  await vi.waitFor(() => expect(container.querySelector("button")).not.toBeNull());
+  if (settled) await vi.waitFor(() => expect(container.querySelector("[data-wallet-reading]")).toBeNull());
   mounted.push(async () => {
     await act(async () => root.unmount());
     container.remove();
@@ -207,6 +208,13 @@ it("shows each balance in full and truncated, the smallest held amount as dust, 
   await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="eth"]')).not.toBeNull());
   expect(funds.querySelector('[data-wallet-holding="lords"]')?.textContent).toBe("LORDS12,345");
   expect(funds.querySelector('[data-wallet-holding="eth"]')?.textContent).toBe("ETH<0.0001");
+});
+
+it("shows a token still being read as on its way, beside the ones already read, never as missing", async () => {
+  holding({ [LORDS]: [], [MAINNET_TOKENS.usdc.address]: [40_000_000n] });
+  const funds = await mount(false);
+  await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="usdc"]')?.textContent).toBe("USDC40"));
+  expect(funds.querySelector('[data-wallet-reading="lords"]')?.textContent).toBe("LORDS…");
 });
 
 it("keeps what was read and Receive in view when the LORDS read fails, says so, and reads it again", async () => {

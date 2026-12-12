@@ -111,6 +111,11 @@ const LORDS_METHODS: ShopPaymentMethods = {
   evm: { chainId: 1, tokens: [{ key: "lords", symbol: "LORDS", decimals: 18 }], privyAppId: "privy-test-app" },
 };
 
+const EVM_ONLY_METHODS: ShopPaymentMethods = {
+  ...LAYERSWAP_METHODS,
+  layerswap: { families: ["evm"], privyAppId: "privy-test-app" },
+};
+
 const LORDS_UNITS = 5n * 10n ** 18n;
 
 const lordsQuote = (order: ShopOrder = 1_000) => ({
@@ -563,7 +568,13 @@ describe("Pay from your wallet", () => {
     privy.connecting = null;
     const listed = vi.spyOn(identityClient, "walletSources");
     await render(
-      <OtherWalletCheckout game={GAME} methods={LORDS_METHODS} order={1_000} onPaid={() => {}} onCancel={() => {}} />,
+      <OtherWalletCheckout
+        game={GAME}
+        methods={EVM_ONLY_METHODS}
+        order={1_000}
+        onPaid={() => {}}
+        onCancel={() => {}}
+      />,
     );
     expect(privy.opened).toBe(1);
     expect(listed).not.toHaveBeenCalled();

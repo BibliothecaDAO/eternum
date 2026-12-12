@@ -41,7 +41,6 @@ export const RealmsWalletFunds = ({
   useEffect(() => {
     onSending?.(sending);
   }, [onSending, sending]);
-  if (!reading) return null;
   const held = reading.holdings.filter(({ balance }) => balance > 0n);
   switch (stage.kind) {
     case "form":

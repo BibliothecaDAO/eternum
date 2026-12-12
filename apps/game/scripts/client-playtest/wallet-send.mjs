@@ -5,6 +5,7 @@ import { wordAt } from "../words-table.mjs";
 import { blocked, completed, failed } from "./evidence.mjs";
 import { nodeRpc } from "./node-rpc.mjs";
 import { readUntil } from "./wait.mjs";
+import { readHoldings } from "./wallet-holdings.mjs";
 
 const WALLET_PAGE = "/profile#wallet";
 const EXECUTE_PATH = "/auth/wallet/default/execute";
@@ -156,12 +157,6 @@ async function chainResult(rpc, method, params) {
   if (answer.result === undefined) throw new Error(`${method}: ${JSON.stringify(answer.error ?? answer)}`);
   return answer.result;
 }
-
-const readHoldings = (browser) =>
-  browser.read(`JSON.stringify((() => {
-    const rows = [...document.querySelectorAll("[data-wallet-holding]")];
-    return rows.length > 0 ? rows.map((row) => ({ token: row.dataset.walletHolding, shown: row.textContent.trim() })) : null;
-  })())`);
 
 async function fillTheSend(browser, { token, amount, to }) {
   if (!pressButton(browser, wordAt("wallet.send"))) return { failed: "the wallet offered no Send" };
