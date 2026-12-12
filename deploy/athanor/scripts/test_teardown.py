@@ -340,11 +340,11 @@ class BackupBytecodeTest(unittest.TestCase):
         shard_directory = Path(__file__).resolve().parents[3] / "deploy/shard"
         with tempfile.TemporaryDirectory() as temporary:
             checkout = Path(temporary)
-            for name in ("backup.py", "stack_lock.py"):
+            for name in ("backup.py", "offsite.py", "stack_lock.py"):
                 shutil.copy(shard_directory / name, checkout / name)
             environment = {key: value for key, value in os.environ.items() if key != "PYTHONDONTWRITEBYTECODE"}
             subprocess.run([sys.executable, str(checkout / "backup.py")], env=environment, capture_output=True)
-            self.assertEqual(sorted(path.name for path in checkout.iterdir()), ["backup.py", "stack_lock.py"])
+            self.assertEqual(sorted(path.name for path in checkout.iterdir()), ["backup.py", "offsite.py", "stack_lock.py"])
 
 
 spec_backup = importlib.util.spec_from_file_location("shard_backup", Path(__file__).resolve().parents[3] / "deploy/shard/backup.py")

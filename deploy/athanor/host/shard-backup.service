@@ -1,0 +1,17 @@
+[Unit]
+Description=Nightly backup of the production shard, on the backup disk and off the box
+After=docker.service network-online.target
+Wants=network-online.target
+RequiresMountsFor=/backup
+StartLimitIntervalSec=3h
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/eternum/deploy/shard/backup.py nightly realms-production /opt/athanor/runs/production/data /backup /etc/shard-backup/bucket.json /etc/shard-backup/owner.pub
+ExecStartPost=/usr/bin/touch /var/lib/shard-backup/succeeded
+StateDirectory=shard-backup
+PrivateTmp=true
+Nice=10
+Restart=on-failure
+RestartSec=15min

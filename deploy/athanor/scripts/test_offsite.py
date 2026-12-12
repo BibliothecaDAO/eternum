@@ -1,0 +1,270 @@
+from base64 import b64encode
+from contextlib import redirect_stdout
+import hashlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import io
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "deploy/shard"))
+import backup
+import offsite
+
+
+class Bucket(BaseHTTPRequestHandler):
+    """The S3 calls offsite.py makes, held in memory: it answers only signed requests and refuses a damaged upload."""
+
+    def do_PUT(self):
+        content = self.rfile.read(int(self.headers["content-length"]))
+        if self.headers["content-md5"] != b64encode(hashlib.md5(content).digest()).decode():
+            return self.answer(400)
+        self.server.objects[self.path] = (content, self.headers["x-amz-meta-source"])
+        self.server.uploads.append(self.path)
+        self.answer(200)
+
+    def do_HEAD(self):
+        self.read()
+
+    def do_GET(self):
+        self.read()
+
+    def read(self):
+        content, source = self.server.objects.get(self.path, (b"", None))
+        self.answer(200 if source else 404, content, source)
+
+    def answer(self, status, content=b"", source=None):
+        signed = "Credential=box/" in self.headers.get("authorization", "")
+        self.send_response(status if signed else 403)
+        self.send_header("content-length", str(len(content)))
+        if source:
+            self.send_header("x-amz-meta-source", source)
+        self.end_headers()
+        if self.command == "GET":
+            self.wfile.write(content)
+
+    def log_message(self, *_):
+        pass
+
+
+class OffsiteTest(unittest.TestCase):
+    def setUp(self):
+        directory = Path(self.enterContext(tempfile.TemporaryDirectory(prefix="offsite-", dir="/tmp")))
+        self.directory, self.owner = directory, directory / "owner"
+        self.owner.mkdir(mode=0o700)
+        self.gpg("--quick-generate-key", "owner", "future-default", "default", "never")
+        self.public_key = self.export("--export", "owner.pub")
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Bucket)
+        self.server.objects, self.server.uploads = {}, []
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+        self.bucket = self.bucket_file("box")
+        self.copy = directory / "night"
+        self.copy.mkdir()
+        (self.copy / "chain.tar.zst").write_bytes(os.urandom(2500))
+        (self.copy / "globals.sql").write_text("private rows")
+        backup.write_checksums(self.copy)
+        (self.copy / "capture.json").write_text("{}")
+        self.enterContext(patch.object(offsite, "PIECE_BYTES", 1000))
+
+    def gpg(self, *arguments):
+        return subprocess.run(["gpg", "--homedir", str(self.owner), "--batch", "--quiet", "--pinentry-mode", "loopback",
+                               "--passphrase", "", *arguments], check=True, capture_output=True).stdout
+
+    def export(self, option, name):
+        (self.directory / name).write_bytes(self.gpg("--armor", option))
+        return self.directory / name
+
+    def bucket_file(self, access_key):
+        path = self.directory / f"{access_key}.json"
+        path.write_text(json.dumps({"endpoint": f"http://127.0.0.1:{self.server.server_port}", "bucket": "backups",
+                                    "accessKeyId": access_key, "secretAccessKey": "secret"}))
+        return path
+
+    def send(self):
+        return backup.send(self.copy, self.bucket, self.public_key)["pieces_sent"]
+
+    def fetch(self, dest):
+        with patch.dict(os.environ, GNUPGHOME=str(self.owner)):
+            backup.fetch("night", self.bucket, dest)
+
+    def test_a_sent_backup_comes_back_whole_and_the_bucket_cannot_read_it(self):
+        self.assertEqual(self.send(), {"chain.tar.zst": 3, "globals.sql": 1, "capture.json": 1, "SHA256SUMS": 1})
+        self.assertFalse(any(b"private rows" in content for content, _ in self.server.objects.values()))
+        back = self.directory / "back"
+        self.fetch(back)
+        self.assertEqual({path.name: path.read_bytes() for path in back.iterdir()},
+                         {path.name: path.read_bytes() for path in self.copy.iterdir()})
+
+    def test_sending_again_sends_only_what_the_bucket_lacks(self):
+        self.send()
+        self.server.uploads.clear()
+        self.assertEqual(set(self.send().values()), {0})
+        del self.server.objects["/backups/night/chain.tar.zst.0001.gpg"]
+        self.assertEqual(self.send()["chain.tar.zst"], 1)
+        self.assertEqual(self.server.uploads, ["/backups/night/chain.tar.zst.0001.gpg"])
+
+    def test_fetching_again_after_a_crash_replaces_a_half_written_file(self):
+        self.send()
+        back = self.directory / "back"
+        self.fetch(back)
+        (back / "chain.tar.zst").write_bytes(b"half")
+        self.fetch(back)
+        self.assertEqual((back / "chain.tar.zst").read_bytes(), (self.copy / "chain.tar.zst").read_bytes())
+
+    def test_a_backup_missing_a_piece_is_refused(self):
+        self.send()
+        del self.server.objects["/backups/night/chain.tar.zst.0002.gpg"]
+        with self.assertRaisesRegex(RuntimeError, "chain.tar.zst does not match its checksum"):
+            self.fetch(self.directory / "back")
+
+    def test_the_box_refuses_the_private_half_before_sending(self):
+        self.public_key = self.export("--export-secret-keys", "owner.secret")
+        with self.assertRaisesRegex(ValueError, "holds a private key"):
+            self.send()
+        self.assertEqual(self.server.uploads, [])
+
+    def test_a_refused_credential_fails_the_send(self):
+        self.bucket = self.bucket_file("other")
+        with self.assertRaisesRegex(RuntimeError, "The bucket answered 403"):
+            self.send()
+
+
+class NightlyTest(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.today = time.strftime("nightly-%Y%m%d", time.gmtime())
+        self.captures = []
+        self.enterContext(patch.object(backup, "LOCK", self.root / "stack.lock"))
+        self.enterContext(patch.object(backup, "capture", side_effect=self.capture))
+        self.sent = self.enterContext(patch.object(backup, "send", return_value={}))
+
+    def capture(self, _project, _data, dest):
+        self.captures.append(dest.name)
+        self.night(dest.name)
+
+    def night(self, name, captured=True):
+        (self.root / name).mkdir()
+        if captured:
+            (self.root / name / "capture.json").write_text("{}")
+
+    def run_nightly(self):
+        with patch.object(backup.os, "geteuid", return_value=0), patch.object(backup.os, "umask"), \
+                redirect_stdout(io.StringIO()):
+            backup.main(["nightly", "shard", "/data", str(self.root), "/bucket.json", "/owner.pub"])
+
+    def test_the_newest_seven_complete_nights_stay_and_nothing_else_is_touched(self):
+        nights = [f"nightly-2026010{day}" for day in range(1, 10)]
+        for name in nights:
+            self.night(name, captured=name != "nightly-20260108")
+        self.night("s1-20261212")
+        self.run_nightly()
+        kept = ["nightly-20260103", "nightly-20260104", "nightly-20260105", "nightly-20260106", "nightly-20260107",
+                "nightly-20260109", self.today, "s1-20261212"]
+        self.assertEqual(sorted(path.name for path in self.root.iterdir()), kept)
+        self.assertEqual(self.sent.call_args.args[0].name, self.today)
+
+    def test_a_second_run_the_same_day_sends_again_without_capturing_again(self):
+        self.sent.side_effect = [RuntimeError("The bucket answered 500"), {}]
+        with self.assertRaises(RuntimeError):
+            self.run_nightly()
+        self.run_nightly()
+        self.assertEqual(self.captures, [self.today])
+        self.assertEqual(self.sent.call_count, 2)
+
+    def test_a_capture_cut_short_is_taken_again(self):
+        self.night(self.today, captured=False)
+        self.run_nightly()
+        self.assertEqual(self.captures, [self.today])
+
+
+class NightlyUnitTest(unittest.TestCase):
+    def test_the_unit_backs_up_the_production_shard(self):
+        deploy = Path(__file__).resolve().parents[2]
+        unit = (deploy / "athanor/host/shard-backup.service").read_text()
+        command = next(line for line in unit.splitlines() if line.startswith("ExecStart=")).split()
+        production = json.loads((deploy / "first/environments.json").read_text())["production"]
+        shard = json.loads((deploy / "release/production.json").read_text())["shard_name"]
+        with patch.object(backup, "nightly", return_value={}) as nightly, redirect_stdout(io.StringIO()), \
+                patch.object(backup.os, "geteuid", return_value=0), patch.object(backup.os, "umask"):
+            backup.main(command[2:])
+        self.assertEqual(nightly.call_args.args[:3], (shard, Path(production["runDirectory"]) / "data", Path("/backup")))
+
+
+class LiveChainCopyTest(unittest.TestCase):
+    """capture_chain on a directory standing in for the node's volume; only Docker and the node's answers are faked."""
+
+    def setUp(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.volume, self.dest, self.calls = root / "chain/_data", root / "copy", []
+        (self.volume / "db").mkdir(parents=True)
+        self.dest.mkdir()
+        (self.volume / "db/000001.sst").write_text("table")
+        (self.volume / "db/000002.log").write_text("before")
+        for name, value in {"volume_path": self.volume, "node_block": {"block_number": 7}, "container_args": []}.items():
+            self.enterContext(patch.object(backup, name, return_value=value))
+        self.enterContext(patch.object(backup, "docker", side_effect=lambda command: self.calls.append(command[0])))
+
+    def test_the_copy_holds_the_files_as_they_were_at_the_freeze(self):
+        archive = backup.archive
+
+        def node_runs_on(source, target, live):
+            (self.volume / "db/000001.sst").unlink()
+            with open(self.volume / "db/000002.log", "a") as log:
+                log.write(" after")
+            archive(source, target, live)
+
+        cut = backup.cut_to_length
+
+        def append_then_cut(lengths):
+            with open(self.volume / "db/000002.log", "a") as log:
+                log.write(" during")
+            cut(lengths)
+
+        with patch.object(backup, "archive", node_runs_on), patch.object(backup, "cut_to_length", append_then_cut):
+            record = backup.capture_chain("shard", self.dest)
+        self.assertEqual(self.calls, ["pause", "unpause"])
+        self.assertEqual(record["head"], {"block_number": 7})
+        backup.extract(self.dest / "chain.tar.zst", self.dest / "restored")
+        self.assertEqual((self.dest / "restored/db/000001.sst").read_text(), "table")
+        self.assertEqual((self.dest / "restored/db/000002.log").read_text(), "before")
+        self.assertEqual((self.volume / "db/000002.log").read_text(), "before during after")
+        self.assertEqual([path.name for path in self.volume.parent.iterdir()], ["_data"])
+
+    def test_a_table_file_the_node_drops_while_it_is_read_does_not_fail_the_copy(self):
+        table = self.volume / "db/000001.sst"
+        table.write_bytes(os.urandom(100 << 20))
+        finished = threading.Event()
+
+        def touch():
+            while not finished.is_set():
+                os.link(table, self.volume / "db/other")
+                (self.volume / "db/other").unlink()
+
+        toucher = threading.Thread(target=touch)
+        toucher.start()
+        self.addCleanup(toucher.join)
+        self.addCleanup(finished.set)
+        with self.assertRaises(subprocess.CalledProcessError):
+            backup.archive(self.volume, self.dest / "strict.tar.zst")
+        backup.archive(self.volume, self.dest / "chain.tar.zst", live=True)
+        backup.extract(self.dest / "chain.tar.zst", self.dest / "restored")
+        self.assertEqual((self.dest / "restored/db/000001.sst").read_bytes(), table.read_bytes())
+
+    def test_the_node_runs_again_when_its_files_cannot_be_linked(self):
+        with patch.object(backup, "link_files", side_effect=OSError("no links")), self.assertRaises(OSError):
+            backup.capture_chain("shard", self.dest)
+        self.assertEqual(self.calls, ["pause", "unpause"])
+
+
+if __name__ == "__main__":
+    unittest.main()

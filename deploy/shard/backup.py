@@ -1,18 +1,29 @@
-"""Back up one shard and prove the copy restores.
+"""Back up one shard, prove the copy restores and keep an encrypted copy off the box.
 
     sudo python3 backup.py quiesce PROJECT
     sudo python3 backup.py reopen PROJECT
     sudo python3 backup.py capture PROJECT DATA_DIR DEST
     sudo python3 backup.py restore-test PROJECT DEST
     sudo python3 backup.py verify PROJECT DEST
+    sudo python3 backup.py send DEST BUCKET_FILE PUBLIC_KEY
+    sudo python3 backup.py nightly PROJECT DATA_DIR ROOT BUCKET_FILE PUBLIC_KEY
+    python3 backup.py fetch NAME BUCKET_FILE DEST
 
 PROJECT is the shard's compose project and DATA_DIR its private data directory (the package's SHARD_DATA). Capture
-writes DEST once: Herald's Postgres hot (a base backup plus a dump), the chain as a cold copy of the node's volume
-taken while the node is stopped, the private VRF key, the data directory, the images every service runs and
-checksums of all of it, then `capture.json`. The node is down only while its volume is copied; capture.json records
-how long. Restore-test brings the copy up in scratch containers without a network, compares the restored chain's
-block at the captured head with the running node's, restores both Postgres copies, and writes
-`restore-test/result.json`; it exits non-zero unless everything matches.
+writes DEST once: Herald's Postgres hot (a base backup plus a dump), the chain's volume, the private VRF key, the data
+directory, the images every service runs and checksums of all of it, then `capture.json`. The node is never stopped. It
+is frozen for the moment its files are hard-linked, well under one block and recorded in capture.json, then runs on
+while the links are archived: RocksDB never rewrites a table file and only appends to its logs, so the links, with each
+log cut to its length at the freeze, are the database a killed node leaves, which it opens by itself. Restore-test brings the copy up in scratch containers without a network, compares the restored chain's
+block at the captured head with the one the node served when it was captured, restores both Postgres copies, and writes
+`restore-test/result.json`; it exits non-zero unless everything matches. It needs nothing of the shard itself, so it
+runs on any machine with Docker, the box being lost or not.
+
+Send puts DEST in the bucket under its own name, encrypted to the owner's public key (offsite.py), and is safe to run
+again: only what the bucket lacks is sent. Fetch is its way back, on the machine whose keyring holds the private key,
+never the box: it writes the backup NAME to DEST and checks it, ready for restore-test. Nightly captures the shard into
+ROOT as `nightly-YYYYMMDD`, keeps the newest KEEP_NIGHTLY of them there and sends the day's; run again the same day, it
+finishes what is missing.
 
 A final copy, the one a production teardown removes the shard after, is taken at a write boundary. The shard's RPC
 proxy is its one write path (the node publishes no port) and also the path the value relay reads receipts through.
@@ -26,6 +37,7 @@ import hashlib
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -34,13 +46,14 @@ from pathlib import Path
 # Run as root inside a deploy checkout that an unprivileged deploy later removes: bytecode written here would be root's.
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import offsite
 from stack_lock import LOCK, isolated_stack_lock
 
 POSTGRES_USER = "herald"
 DATABASE = "herald"
-STOP_GRACE_SECONDS = 60
 # Blocks read per RPC batch when counting what the node accepted after a capture.
 BLOCKS_PER_BATCH = 100
+KEEP_NIGHTLY = 7
 # One line per user table, `schema.table|rows`, exact rather than estimated.
 COUNTS_SQL = """SELECT format('SELECT %L || ''|'' || count(*) FROM %I.%I;', schemaname || '.' || relname, schemaname,
 relname) FROM pg_stat_user_tables ORDER BY schemaname, relname
@@ -71,6 +84,49 @@ def restore_test(project, dest):
     result["passed"] = result["chain"]["matches"] and result["postgres"]["complete"]
     write_json(scratch / "result.json", result)
     return result
+
+
+def send(dest, bucket_file, public_key):
+    verify_checksums(dest)
+    bucket = offsite.read_bucket(bucket_file)
+    fingerprint = offsite.recipient_fingerprint(public_key)
+    sent = {name: offsite.send_file(bucket, public_key, fingerprint, f"{dest.name}/{name}", dest / name)
+            for name in [*read_checksums(dest), "capture.json", "SHA256SUMS"]}
+    return {"backup": dest.name, "recipient": fingerprint, "pieces_sent": sent}
+
+
+def fetch(name, bucket_file, dest):
+    bucket = offsite.read_bucket(bucket_file)
+    dest.mkdir(mode=0o700, parents=True, exist_ok=True)
+    for file in ("SHA256SUMS", "capture.json"):
+        offsite.fetch_file(bucket, f"{name}/{file}", dest / file)
+    for file, digest in read_checksums(dest).items():
+        if not (dest / file).exists() or sha256(dest / file) != digest:
+            offsite.fetch_file(bucket, f"{name}/{file}", dest / file)
+    verify_checksums(dest)
+    return {"backup": name, "fetched": str(dest)}
+
+
+def nightly(project, data, root, bucket_file, public_key):
+    dest = root / time.strftime("nightly-%Y%m%d", time.gmtime())
+    if not captured(dest):
+        shutil.rmtree(dest, ignore_errors=True)
+        with isolated_stack_lock(f"backup nightly {project}", LOCK):
+            capture(project, data, dest)
+    remove_old_nightly(root)
+    return send(dest, bucket_file, public_key)
+
+
+def captured(dest):
+    return (dest / "capture.json").exists()
+
+
+def remove_old_nightly(root):
+    copies = sorted(root.glob("nightly-*"))
+    kept = [copy for copy in copies if captured(copy)][-KEEP_NIGHTLY:]
+    for copy in copies:
+        if copy not in kept:
+            shutil.rmtree(copy)
 
 
 # Capture
@@ -176,16 +232,47 @@ def capture_postgres(project, dest):
 
 def capture_chain(project, dest):
     node = f"{project}-madara-1"
+    volume = volume_path(f"{project}_chain")
+    links = volume.parent / "backup-links"
+    shutil.rmtree(links, ignore_errors=True)
     head = node_block(node, "latest")
-    stopped = time.monotonic()
-    docker(["stop", "-t", str(STOP_GRACE_SECONDS), node])
+    frozen = time.monotonic()
+    docker(["pause", node])
     try:
-        archive(volume_path(f"{project}_chain"), dest / "chain.tar.zst")
+        lengths = link_files(volume, links)
     finally:
-        docker(["start", node])
-    wait_for_node(node)
-    return {"head": head, "downtime_seconds": round(time.monotonic() - stopped, 1),
-            "bytes": (dest / "chain.tar.zst").stat().st_size, "args": container_args(node)}
+        docker(["unpause", node])
+    frozen_seconds = round(time.monotonic() - frozen, 3)
+    try:
+        cut_to_length(lengths)
+        archive(links, dest / "chain.tar.zst", live=True)
+    finally:
+        shutil.rmtree(links)
+    return {"head": head, "frozen_seconds": frozen_seconds, "bytes": (dest / "chain.tar.zst").stat().st_size,
+            "args": container_args(node)}
+
+
+def link_files(source, links):
+    """Hard-links every file under `source` into `links` and returns the length of each that the node may still
+    append to: all but RocksDB's table files, which are complete once written."""
+    lengths = {}
+    for directory, _, names in os.walk(source):
+        target = links / Path(directory).relative_to(source)
+        target.mkdir(mode=0o700)
+        for name in names:
+            os.link(Path(directory) / name, target / name)
+            if not name.endswith(".sst"):
+                lengths[target / name] = (target / name).stat().st_size
+    return lengths
+
+
+def cut_to_length(lengths):
+    """Replaces each link by its own copy of the bytes it had at the freeze."""
+    for path, length in lengths.items():
+        shared = path.rename(path.with_name(f"{path.name}.shared"))
+        shutil.copy2(shared, path)
+        os.truncate(path, length)
+        shared.unlink()
 
 
 def capture_files(project, data, dest):
@@ -219,8 +306,7 @@ def restore_chain(project, record, dest, scratch):
         docker(["rm", "-f", name], check=False)
         docker(["volume", "rm", name], check=False)
         shutil.rmtree(scratch / "data", ignore_errors=True)
-    live = node_block(f"{project}-madara-1", {"block_number": head["block_number"]})
-    return {"restored": restored, "live": live, "matches": restored == live == head}
+    return {"restored": restored, "captured": head, "matches": restored == head}
 
 
 def restore_postgres(record, dest, scratch):
@@ -319,8 +405,12 @@ def volume_path(volume):
     return Path(docker_output(["volume", "inspect", "-f", "{{.Mountpoint}}", volume]))
 
 
-def archive(source, target):
-    subprocess.run(["tar", "-C", str(source), "-I", "zstd -T4", "-cf", str(target), "."], check=True)
+def archive(source, target, live=False):
+    """tar exits 1, the archive complete, when a file it read was touched meanwhile: a running node does that to a
+    table file it finishes or drops."""
+    packed = subprocess.run(["tar", "-C", str(source), "-I", "zstd -T4", "-cf", str(target), "."])
+    if packed.returncode not in ((0, 1) if live else (0,)):
+        packed.check_returncode()
 
 
 def extract(source, target):
@@ -373,9 +463,13 @@ def write_checksums(dest):
     (dest / "SHA256SUMS").write_text("\n".join(lines) + "\n")
 
 
+def read_checksums(dest):
+    lines = (dest / "SHA256SUMS").read_text().splitlines()
+    return {name: digest for digest, name in (line.split("  ", 1) for line in lines)}
+
+
 def verify_checksums(dest):
-    for line in (dest / "SHA256SUMS").read_text().splitlines():
-        digest, name = line.split("  ", 1)
+    for name, digest in read_checksums(dest).items():
         if sha256(dest / name) != digest:
             raise RuntimeError(f"{name} does not match its checksum")
 
@@ -396,10 +490,16 @@ def utc_now():
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
 
+def stop_on_signal(number, _frame):
+    """A stopped command unwinds: capture starts the node again and the box lock is released."""
+    sys.exit(128 + number)
+
+
 def main(argv):
-    if os.geteuid() != 0:
+    if argv[:1] != ["fetch"] and os.geteuid() != 0:
         raise SystemExit("Run as root: capture reads Docker volumes directly")
     os.umask(0o077)
+    signal.signal(signal.SIGTERM, stop_on_signal)
     if argv[:1] == ["capture"] and len(argv) == 4:
         with isolated_stack_lock(f"backup capture {argv[1]}", LOCK):
             record = capture(argv[1], Path(argv[2]).resolve(), Path(argv[3]).resolve())
@@ -425,6 +525,12 @@ def main(argv):
         problems = verify(argv[1], Path(argv[2]).resolve())
         print(json.dumps({"verified": not problems, "problems": problems}))
         sys.exit(0 if not problems else 1)
+    elif argv[:1] == ["send"] and len(argv) == 4:
+        print(json.dumps(send(*(Path(path).resolve() for path in argv[1:])), indent=2))
+    elif argv[:1] == ["nightly"] and len(argv) == 6:
+        print(json.dumps(nightly(argv[1], *(Path(path).resolve() for path in argv[2:])), indent=2))
+    elif argv[:1] == ["fetch"] and len(argv) == 4:
+        print(json.dumps(fetch(argv[1], Path(argv[2]).resolve(), Path(argv[3]).resolve()), indent=2))
     else:
         raise SystemExit(__doc__)
 

@@ -178,7 +178,7 @@ def unfinished_differences(data, inputs, release):
 
 
 def write_build(directory, release):
-    for name in ("compose.yml", "backup.py", "stack_lock.py", "operator_token.py"):
+    for name in ("compose.yml", "backup.py", "offsite.py", "stack_lock.py", "operator_token.py"):
         shutil.copyfile(shard.ROOT / "deploy/shard" / name, directory / name)
     (directory / "images.env").write_text("".join(
         f"SHARD_{name.upper()}_IMAGE={digest}\n" for name, digest in release["images"].items()))
