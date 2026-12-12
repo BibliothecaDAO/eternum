@@ -5,7 +5,7 @@ import {
   ShardReleaseMismatchError,
 } from "@bibliothecadao/eternum/game-client";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
-import type { NativeReleases } from "@bibliothecadao/eternum/game-sync";
+import { isSharedGameSyncModel, type NativeReleases } from "@bibliothecadao/eternum/game-sync";
 import bindings from "../../../contracts/l3/world-native/schema/bindings.json";
 import { readHerald } from "./herald-read";
 
@@ -40,6 +40,14 @@ export const assertPinReadable = (
   assertReleaseReadable(pin, family, catalogue, bindings.schemaIdentity, shardUrl);
 };
 
+function readsOf(models: readonly string[], owner: string | undefined): { models: string[]; owner?: string }[] {
+  if (owner === undefined) return [{ models: [...models] }];
+  return [
+    { models: models.filter(isSharedGameSyncModel) },
+    { models: models.filter((model) => !isSharedGameSyncModel(model)), owner },
+  ];
+}
+
 /**
  * One game's confirmed facts for these models, read as the player's scope allows; refused before anything interprets
  * them when the game's releases are not ones this code reads. The catalogue is read once by the caller's pass.
@@ -52,17 +60,18 @@ export const readGameFacts = async (
   scope: { actor: string; owner?: string },
   catalogue: ReleaseCatalogue,
 ): Promise<NativeFactStore> => {
-  const snapshot = await fetchHeraldGameSnapshot(
-    { url: shardUrl },
-    gameId,
-    [...models, "GameRelease", "GameRegistry"],
-    scope.actor,
-    scope.owner,
+  const snapshots = await Promise.all(
+    readsOf([...models, "GameRelease", "GameRegistry"], scope.owner).map((read) =>
+      fetchHeraldGameSnapshot({ url: shardUrl }, gameId, read.models, scope.actor, read.owner),
+    ),
   );
-  if (BigInt(snapshot.game_id) !== BigInt(gameId)) throw new Error(`Snapshot read another game than ${gameId}`);
+  if (snapshots.some((snapshot) => BigInt(snapshot.game_id) !== BigInt(gameId)))
+    throw new Error(`Snapshot read another game than ${gameId}`);
   const store = new NativeFactStore();
   store.applyFacts(
-    snapshot.models.flatMap(({ model, rows }) => rows.map((row) => ({ model, key: row.key, value: row.value }))),
+    snapshots
+      .flatMap((snapshot) => snapshot.models)
+      .flatMap(({ model, rows }) => rows.map((row) => ({ model, key: row.key, value: row.value }))),
   );
   assertPinReadable(
     shardUrl,

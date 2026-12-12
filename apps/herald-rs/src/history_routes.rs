@@ -8,6 +8,7 @@ use crate::frontier;
 use crate::history::{Cursor, HistoryQuery, ReviewError};
 use crate::http::{answer_json, body, error, page_value};
 use crate::live::Shared;
+use crate::schema::{Registry, STORY_EVENT};
 use crate::tables::TABLES;
 
 pub enum HistoryRoute {
@@ -71,7 +72,7 @@ async fn events(shared: &Shared, game: &str, (first, pairs): &Query) -> Result<V
         Some(aspect) => Some(aspect_owners(shared, game, aspect)?),
         None => None,
     };
-    let page = shared.history.events(&history_query(game, first, pairs, aspect_owners.clone())?).await?;
+    let page = shared.history.events(&history_query(&shared.registry, game, first, pairs, aspect_owners.clone())?).await?;
     Ok(match aspect_owners {
         Some(owners) => {
             let mut page = page;
@@ -90,22 +91,38 @@ fn aspect_owners(shared: &Shared, game: &str, aspect: &str) -> Result<Vec<String
     Ok(roster.as_ref().iter().flatten().map(|member| member.owner.clone()).collect())
 }
 
-fn history_query(game: &str, first: &HashMap<String, String>, pairs: &[(String, String)], aspect_owners: Option<Vec<String>>) -> Result<HistoryQuery, String> {
-    if first.contains_key("offset") {
-        return Err("Herald history pages by before=<next_cursor>, not offset".into());
+fn refuse_unrecorded(registry: &Registry, model: Option<&str>, story: Option<&str>) -> Result<(), String> {
+    if let Some(model) = model.filter(|model| !registry.records(model)) {
+        return Err(format!("Herald history holds no {model}"));
     }
+    let Some(story) = story else { return Ok(()) };
+    if let Some(model) = model.filter(|model| *model != STORY_EVENT) {
+        return Err(format!("Herald history story does not narrow {model}, only {STORY_EVENT}"));
+    }
+    if !registry.tells(story) {
+        return Err(format!("Herald history holds no story {story}"));
+    }
+    Ok(())
+}
+
+fn history_query(registry: &Registry, game: &str, first: &HashMap<String, String>, pairs: &[(String, String)], aspect_owners: Option<Vec<String>>) -> Result<HistoryQuery, String> {
     let before = first.get("before").map(|before| Cursor::parse(before).ok_or("Invalid story cursor")).transpose()?;
     let limits = &TABLES.limits;
     let limit = page_value(first, "limit", limits.history_default, limits.history)
         .ok_or_else(|| format!("Herald history limit must be an integer from 1 to {}", limits.history))?;
     let named = |name: &str| first.get(name).filter(|value| !value.is_empty()).cloned();
+    let (model, story) = (named("model"), named("story"));
+    refuse_unrecorded(registry, model.as_deref(), story.as_deref())?;
+    if aspect_owners.is_some() && first.contains_key("owner") {
+        return Err("Herald history narrows by aspect or by owner, not both".into());
+    }
     let owners = match aspect_owners {
         Some(owners) => Some(owners),
         None if first.contains_key("owner") => Some(pairs.iter().filter(|(name, _)| name == "owner").map(|(_, owner)| big_int(owner).map(|owner| owner.hex())).collect::<Result<_, _>>()?),
         None => None,
     };
     let entity = named("entity_id").map(|entity| big_int(&entity).map(|entity| entity.decimal())).transpose()?;
-    Ok(HistoryQuery { game: game.to_string(), model: named("model"), story: named("story"), owners, entity, before, limit })
+    Ok(HistoryQuery { game: game.to_string(), model, story, owners, entity, before, limit })
 }
 
 fn big_int(text: &str) -> Result<Felt, String> {

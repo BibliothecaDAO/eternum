@@ -11,6 +11,7 @@ use std::time::Instant;
 use crate::directory::directory_for_player;
 use crate::felt::Felt;
 use crate::history_routes::{self, HistoryRoute};
+use crate::holdings::{ASPECT_MEMBERS, OWNER};
 use crate::live::Shared;
 use crate::query;
 use crate::socket::{self, StreamRequest};
@@ -32,24 +33,68 @@ enum Route {
     Query(String),
 }
 
-const ROUTES: [(&str, fn(&[String]) -> Route); 16] = [
-    ("/manifest", |_| Route::Manifest),
-    ("/health", |_| Route::Health),
-    ("/schemas/:schema", |at| Route::Schema(at[0].clone())),
-    ("/games", |_| Route::Directory),
-    ("/games/updates", |_| Route::DirectoryUpdates),
-    ("/games/:id/snapshot", |at| Route::Snapshot(at[0].clone())),
-    ("/games/:id/query", |at| Route::Query(at[0].clone())),
-    ("/games/:id/aspects/:aspect_id/members", |at| Route::Roster(at[0].clone(), at[1].clone())),
-    ("/games/:id/sites/:entity_id", |at| Route::Site(at[0].clone(), at[1].clone())),
-    ("/games/:id/gift-seals", |at| Route::GiftSeals(at[0].clone())),
-    ("/games/:id/history", |at| Route::History(HistoryRoute::Events(at[0].clone()))),
-    ("/games/:id/stats", |at| Route::History(HistoryRoute::Stats(at[0].clone()))),
-    ("/games/:id/leaderboard", |at| Route::History(HistoryRoute::Leaderboard(at[0].clone()))),
-    ("/games/:id/days/:day/ranks", |at| Route::History(HistoryRoute::DayRanks(at[0].clone(), at[1].clone()))),
-    ("/games/:id/review/snapshot", |at| Route::History(HistoryRoute::Review(at[0].clone()))),
-    ("/history/story-events", |_| Route::History(HistoryRoute::Stories)),
+enum Reads {
+    Only(&'static [&'static str]),
+    ModelFields,
+}
+
+struct RouteEntry {
+    pattern: &'static str,
+    reads: Reads,
+    route: fn(&[String]) -> Route,
+}
+
+const fn route(pattern: &'static str, parameters: &'static [&'static str], route: fn(&[String]) -> Route) -> RouteEntry {
+    RouteEntry { pattern, reads: Reads::Only(parameters), route }
+}
+
+const REPEATED_PARAMETER: (&str, &str) = ("/games/:id/history", "owner");
+const STREAM_PARAMETERS: &[&str] = &["actor", "visit"];
+
+static ROUTES: [RouteEntry; 16] = [
+    route("/manifest", &[], |_| Route::Manifest),
+    route("/health", &[], |_| Route::Health),
+    route("/schemas/:schema", &[], |at| Route::Schema(at[0].clone())),
+    route("/games", &["player"], |_| Route::Directory),
+    route("/games/updates", &[], |_| Route::DirectoryUpdates),
+    route("/games/:id/snapshot", &["models", "actor", OWNER, ASPECT_MEMBERS], |at| Route::Snapshot(at[0].clone())),
+    RouteEntry { pattern: "/games/:id/query", reads: Reads::ModelFields, route: |at| Route::Query(at[0].clone()) },
+    route("/games/:id/aspects/:aspect_id/members", &["limit", "offset"], |at| Route::Roster(at[0].clone(), at[1].clone())),
+    route("/games/:id/sites/:entity_id", &[], |at| Route::Site(at[0].clone(), at[1].clone())),
+    route("/games/:id/gift-seals", &["buyer"], |at| Route::GiftSeals(at[0].clone())),
+    route("/games/:id/history", &["model", "story", "owner", "entity_id", "aspect", "limit", "before"], |at| {
+        Route::History(HistoryRoute::Events(at[0].clone()))
+    }),
+    route("/games/:id/stats", &[], |at| Route::History(HistoryRoute::Stats(at[0].clone()))),
+    route("/games/:id/leaderboard", &[], |at| Route::History(HistoryRoute::Leaderboard(at[0].clone()))),
+    route("/games/:id/days/:day/ranks", &[], |at| Route::History(HistoryRoute::DayRanks(at[0].clone(), at[1].clone()))),
+    route("/games/:id/review/snapshot", STREAM_PARAMETERS, |at| Route::History(HistoryRoute::Review(at[0].clone()))),
+    route("/history/story-events", &["after", "limit"], |_| Route::History(HistoryRoute::Stories)),
 ];
+
+impl RouteEntry {
+    fn refuse_unread(&self, pairs: &[(String, String)]) -> Result<(), Response> {
+        if let Reads::Only(parameters) = self.reads {
+            refuse_unknown_parameter(pairs, parameters)?;
+        }
+        refuse_repeated_parameter(pairs, |name| (self.pattern, name) == REPEATED_PARAMETER)
+    }
+}
+
+fn refuse_unknown_parameter(pairs: &[(String, String)], known: &[&str]) -> Result<(), Response> {
+    match pairs.iter().find(|(name, _)| !known.contains(&name.as_str())) {
+        Some((name, _)) => Err(answer_json(400, json!({ "error": "unknown_parameter", "parameter": name, "parameters": known }))),
+        None => Ok(()),
+    }
+}
+
+fn refuse_repeated_parameter(pairs: &[(String, String)], repeats: impl Fn(&str) -> bool) -> Result<(), Response> {
+    let repeated = pairs.iter().enumerate().find(|(position, (name, _))| !repeats(name) && pairs[..*position].iter().any(|(earlier, _)| earlier == name));
+    match repeated {
+        Some((_, (name, _))) => Err(answer_json(400, json!({ "error": "repeated_parameter", "parameter": name }))),
+        None => Ok(()),
+    }
+}
 
 fn captures(pattern: &str, path: &str) -> Option<Vec<String>> {
     let (expected, given): (Vec<&str>, Vec<&str>) = (pattern.split('/').collect(), path.split('/').collect());
@@ -73,12 +118,12 @@ fn captures(pattern: &str, path: &str) -> Option<Vec<String>> {
     Some(captured)
 }
 
-fn match_route(path: &str) -> Option<Route> {
-    ROUTES.iter().find_map(|(pattern, route)| captures(pattern, path).map(|captured| route(&captured)))
+fn match_route(path: &str) -> Option<(&'static RouteEntry, Route)> {
+    ROUTES.iter().find_map(|entry| captures(entry.pattern, path).map(|captured| (entry, (entry.route)(&captured))))
 }
 
 fn no_route() -> Response {
-    answer_json(404, json!({ "error": "not_found", "routes": ROUTES.map(|(pattern, _)| pattern) }))
+    answer_json(404, json!({ "error": "not_found", "routes": ROUTES.iter().map(|entry| entry.pattern).collect::<Vec<_>>() }))
 }
 
 fn public_headers(builder: axum::http::response::Builder) -> axum::http::response::Builder {
@@ -238,6 +283,9 @@ async fn respond(shared: Arc<Shared>, peer: SocketAddr, request: Request) -> Res
                 .expect("response");
         };
         if request.headers().contains_key(header::UPGRADE) {
+            if let Err(refused) = refuse_unknown_parameter(&pairs, STREAM_PARAMETERS).and_then(|()| refuse_repeated_parameter(&pairs, |_| false)) {
+                return refused;
+            }
             let actor = scope_address(query.get("actor")).ok().flatten();
             let stream = StreamRequest { game: number, actor, visit };
             return socket::upgrade(shared, stream, request).await;
@@ -253,9 +301,12 @@ async fn respond(shared: Arc<Shared>, peer: SocketAddr, request: Request) -> Res
     } else {
         None
     };
-    let Some(route) = route else {
+    let Some((entry, route)) = route else {
         return no_route();
     };
+    if let Err(refused) = entry.refuse_unread(&pairs) {
+        return refused;
+    }
     let route = match route {
         Route::DirectoryUpdates => return directory_updates(shared),
         Route::History(route) => return history_routes::answer(&shared, route, &(query, pairs)).await,
@@ -454,8 +505,12 @@ fn snapshot(shared: &Shared, game: &str, query: &HashMap<String, String>) -> Res
         .get("actor")
         .filter(|actor| !actor.is_empty())
         .map(String::as_str);
-    let owner = query.get("owner").map(String::as_str);
-    let aspect_members = query.contains_key("aspect_members");
+    let owner = query.get(OWNER).map(String::as_str);
+    let aspect_members = match query.get(ASPECT_MEMBERS).map(String::as_str) {
+        None => false,
+        Some("" | "true") => true,
+        Some(_) => return error(400, "invalid_aspect_members"),
+    };
     let Some(game) = game_number(game) else {
         return error(400, "invalid_game");
     };

@@ -1,7 +1,12 @@
 import { type PlayerNames, usePlayerNames } from "@/hooks/use-player-profile";
 import { playerAspectOf, readPlayerAspects } from "@/hooks/use-player-aspect";
 import type { AspectId } from "@bibliothecadao/types";
-import { fetchHeraldGameHistory, requireShard, storyParticipants } from "@bibliothecadao/eternum/game-client";
+import {
+  fetchHeraldGameHistory,
+  type NativeStoryVariant,
+  requireShard,
+  storyParticipants,
+} from "@bibliothecadao/eternum/game-client";
 import { storyPayloadId } from "@/utils/native-id";
 import { buildStoryEventPresentation, configManager, hasStoryPresentation } from "@bibliothecadao/eternum";
 import type { GameSyncEvent, HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
@@ -231,13 +236,15 @@ const processStoryEvent = (
   return { ...event, id: event.event_id, timestampMs, presentation };
 };
 
+export type ReadableStory = NativeStoryVariant | "BattleEvent";
+
 /**
  * One read of the game's stories, as Herald's history filters it: the newest `limit`, optionally of one story, naming
  * one player, or about one entity.
  */
 export interface StoryRead {
   limit: number;
-  story?: string;
+  story?: ReadableStory;
   owner?: string;
   entityId?: number;
   aspect?: AspectId;
@@ -343,6 +350,11 @@ class StoryReadFailed extends Error {
 const owesAttempt = (query: UseQueryResult<StoryReadPage>, handshake: number): boolean =>
   !query.isFetching && query.error instanceof StoryReadFailed && query.error.askedAtHandshake < handshake;
 
+const historyFilterOf = (story: ReadableStory | undefined) => {
+  if (story === undefined) return {};
+  return story === "BattleEvent" ? { model: story } : { model: "StoryEvent" as const, story };
+};
+
 /** A read's page of Herald's history, as stories. */
 const fetchStoryRead = async (
   shard: ReturnType<typeof requireShard>,
@@ -353,7 +365,7 @@ const fetchStoryRead = async (
   const askedAtHandshake = useConnectionStore.getState().handshakes;
   const page = await fetchHeraldGameHistory(shard, scope.gameId, {
     limit,
-    ...(story ? (EVENT_MODELS.has(story) ? { model: story } : { model: "StoryEvent", story }) : {}),
+    ...historyFilterOf(story),
     owner,
     entityId,
     aspect,
@@ -544,7 +556,7 @@ export const useStoryReads = (reads: StoryRead[]) => {
  * One story read: its stories, its query's status, the block its history was complete through, and the time it holds
  * every story since (holdsSince).
  */
-export const useStoryEvents = (limit: number = 100, story?: string, owner?: string, coverSnapshot = false) => {
+export const useStoryEvents = (limit: number = 100, story?: ReadableStory, owner?: string, coverSnapshot = false) => {
   const {
     data,
     queries: [query],

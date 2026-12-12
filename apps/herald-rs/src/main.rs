@@ -28,6 +28,7 @@ mod roster;
 mod rpc;
 mod rules;
 mod schema;
+mod holdings;
 mod home_ring;
 mod scope;
 mod socket;

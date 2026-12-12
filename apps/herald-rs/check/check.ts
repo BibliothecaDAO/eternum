@@ -5,6 +5,16 @@ import { readRecording, startFakeMadara, type RecordedBlock } from "./fake-madar
 import { releaseRulesChain } from "./release-rules";
 import { FRONTIER_PATHS, FRONTIER_PLAYER_REVIEW, FRONTIER_REVIEW_PATHS, frontierChain, streamClose } from "./frontier";
 import { canonical, goldenDifferences, readGolden, recordAnswers, writeGolden, type Answers } from "./golden";
+import {
+  actorOwnerDifferences,
+  buyerDifferences,
+  filterDifferences,
+  historyFilterDifferences,
+  parameterDifferences,
+  queryFilterDifferences,
+  readFiltered,
+  readQueried,
+} from "./filters";
 import { checkpointDifferences, checkQueries } from "./query";
 import { HERALD_GAME_FINALIZED_CLOSE } from "../../../packages/core/src/sync/herald-http-types";
 import { felt, readPreconfirmed, type PreconfirmedRecording } from "./preconfirmed";
@@ -244,19 +254,32 @@ async function livePhase(
       paths += (await recordRoutes(answers, "live", String(head), routePaths(facts, head === last), herald.base)).paths;
     }
     const { unsnapshotted, ...query } = await checkQueries(facts, herald.base);
+    const filtered = await readFiltered(facts, herald.base);
+    const queried = await readQueried(facts, herald.base);
+    const seenAndHeld = await actorOwnerDifferences(facts, herald.base);
+    const buyers = await buyerDifferences(facts, herald.base);
+    const history = await historyFilterDifferences(facts, herald.base);
+    const parameters = await parameterDifferences(herald.base);
     const streams = await games.check(answers, "live");
     answers.record("live directory stream", "header", directory.seen.header);
     directory.stop();
     const stopped = await recordStopped(answers, "live", herald, world.databaseUrl, last);
+    const snapshots = filterDifferences(filtered, stopped.checkpoint);
     differences.push(
       ...query.differences,
+      ...snapshots.differences,
+      ...queryFilterDifferences(queried, stopped.checkpoint),
+      ...seenAndHeld,
+      ...buyers,
+      ...history.differences,
+      ...parameters.differences,
       ...streams.differences,
       ...directory.seen.unexpected.map((message) => `the directory stream sent ${message}`),
       ...checkpointDifferences(stopped.checkpoint, last, unsnapshotted),
     );
     console.log(
       `live heads ${start}-${last}, ready in ${readyMs} ms: ${paths} route reads; ${streamLine(streams)}; ` +
-        `query ${query.checks} checks in ${query.ms} ms; Postgres cut at head ${start + DATABASE_CUT_STEP}; ${stoppedLine(stopped)}; ${differences.length} differences`,
+        `query ${query.checks} checks in ${query.ms} ms; filters ${filtered.length} snapshot reads of ${snapshots.rows} rows, ${queried.length} query reads, ${history.filters} history reads, ${parameters.routes} routes' unknown and repeated parameters; Postgres cut at head ${start + DATABASE_CUT_STEP}; ${stoppedLine(stopped)}; ${differences.length} differences`,
     );
     return differences;
   } finally {

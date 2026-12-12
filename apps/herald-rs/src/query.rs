@@ -14,10 +14,9 @@ use crate::http::{answer_json, body, error};
 use crate::live::Shared;
 use crate::schema::{Registry, Scope as ModelScope};
 use crate::scope;
+use crate::tables::TABLES;
 use crate::world::{Refusal, World, write_rows};
 
-const PAGE_DEFAULT: usize = 100;
-const PAGE_LIMIT: usize = 500;
 const WORKERS: usize = 2;
 const REQUESTS_PER_SECOND: f64 = 20.0;
 const ROWS_PER_SECOND: f64 = 5_000.0;
@@ -222,12 +221,12 @@ fn plan(registry: &Registry, game: u32, query: &HashMap<String, String>) -> Resu
 
 fn page_limit(limit: Option<&String>) -> Result<usize, Refusal> {
     match limit {
-        None => Ok(PAGE_DEFAULT),
+        None => Ok(TABLES.limits.query_default),
         Some(text) => text
             .parse::<usize>()
             .ok()
-            .filter(|limit| (1..=PAGE_LIMIT).contains(limit))
-            .ok_or_else(|| refusal(400, json!({ "error": "invalid_query_limit", "limit": PAGE_LIMIT }))),
+            .filter(|limit| (1..=TABLES.limits.query).contains(limit))
+            .ok_or_else(|| refusal(400, json!({ "error": "invalid_query_limit", "limit": TABLES.limits.query }))),
     }
 }
 

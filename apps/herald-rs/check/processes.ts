@@ -1,5 +1,5 @@
 import { SQL } from "bun";
-import { mkdirSync, mkdtempSync, readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
@@ -142,6 +142,7 @@ export interface World {
 export function startHerald(phase: string, { rpcUrl, manifestPath, databaseUrl }: World) {
   const log = join(out, `${phase}.log`);
   const port = freePort();
+  for (const file of [log, `${log}.err`]) writeFileSync(file, "");
   const child = Bun.spawn([binary], {
     cwd: root,
     env: {

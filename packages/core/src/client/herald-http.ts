@@ -8,6 +8,11 @@ import {
   type HeraldHistoryPage,
 } from "../sync/herald-http-types";
 import type { ScopeSelection } from "../sync/herald-game-sync-transport";
+import type {
+  NativeModelName,
+  nativeSyncScopes,
+  NativeStoryVariant,
+} from "../../../../contracts/l3/world-native/schema/client.gen";
 
 import type { Shard } from "./shard";
 
@@ -89,12 +94,14 @@ export const fetchHeraldGameReviewSnapshot = async (
   return fetchHeraldJson(url.toString(), `Herald review snapshot for ${shard.url} game ${gameId}`);
 };
 
+type RecordedEvent = Exclude<keyof typeof nativeSyncScopes, NativeModelName>;
+
 interface HeraldHistoryRead {
   before?: string;
   entityId?: bigint | number | string;
   limit?: number;
-  model?: string;
-  story?: string;
+  model?: RecordedEvent;
+  story?: NativeStoryVariant;
   owner?: string | readonly string[];
   aspect?: number;
 }
