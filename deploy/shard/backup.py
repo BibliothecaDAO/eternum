@@ -11,13 +11,14 @@
 
 PROJECT is the shard's compose project and DATA_DIR its private data directory (the package's SHARD_DATA). Capture
 writes DEST once: Herald's Postgres hot (a base backup plus a dump), the chain's volume, the private VRF key, the data
-directory, the images every service runs and checksums of all of it, then `capture.json`. The node is never stopped. It
-is frozen for the moment its files are hard-linked, well under one block and recorded in capture.json, then runs on
-while the links are archived: RocksDB never rewrites a table file and only appends to its logs, so the links, with each
-log cut to its length at the freeze, are the database a killed node leaves, which it opens by itself. Restore-test brings the copy up in scratch containers without a network, compares the restored chain's
-block at the captured head with the one the node served when it was captured, restores both Postgres copies, and writes
-`restore-test/result.json`; it exits non-zero unless everything matches. It needs nothing of the shard itself, so it
-runs on any machine with Docker, the box being lost or not.
+directory, the images every service runs and checksums of all of it, then `capture.json`. The node is never stopped.
+It is frozen while its files are hard-linked, milliseconds of work between two Docker calls that take longer on a busy
+machine (`frozen_seconds` in capture.json has the total), then runs on while the links are archived: RocksDB never
+rewrites a table file and only appends to its logs, so the links, with each log cut to its length at the freeze, are
+the database a killed node leaves, which it opens by itself. Restore-test brings the copy up in scratch containers
+without a network, compares the restored chain's block at the captured head with the one the node served when it was
+captured, restores both Postgres copies, and writes `restore-test/result.json`; it exits non-zero unless everything
+matches. It needs nothing of the shard itself, so it runs on any machine with Docker, the box being lost or not.
 
 Send puts DEST in the bucket under its own name, encrypted to the owner's public key (offsite.py), and is safe to run
 again: only what the bucket lacks is sent. Fetch is its way back, on the machine whose keyring holds the private key,
