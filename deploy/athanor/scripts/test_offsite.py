@@ -187,6 +187,37 @@ class NightlyTest(unittest.TestCase):
         self.assertEqual(self.captures, [self.today])
 
 
+    def test_a_second_run_leaves_the_copy_a_running_one_is_writing(self):
+        self.night(self.today, captured=False)
+        (self.root / self.today / "base.tar").write_text("half")
+        with backup.isolated_stack_lock("backup nightly shard", backup.LOCK):
+            with self.assertRaisesRegex(RuntimeError, "is held: backup nightly shard"):
+                self.run_nightly()
+            self.assertEqual((self.root / self.today / "base.tar").read_text(), "half")
+            self.assertTrue(backup.LOCK.exists())
+
+    def killed_run_of(self, holder):
+        """A process that dies by SIGKILL while it holds the lock as `holder`."""
+        code = ("import os, sys; from pathlib import Path; from stack_lock import isolated_stack_lock\n"
+                "with isolated_stack_lock(sys.argv[1], Path(sys.argv[2])): os.kill(os.getpid(), 9)")
+        killed = subprocess.run([sys.executable, "-c", code, holder, str(backup.LOCK)],
+                                cwd=Path(backup.__file__).parent)
+        self.assertEqual(killed.returncode, -9)
+        self.assertTrue(backup.LOCK.exists())
+
+    def test_the_night_after_a_killed_run_goes_through(self):
+        self.killed_run_of("backup nightly shard")
+        self.run_nightly()
+        self.assertEqual(self.captures, [self.today])
+        self.assertFalse(backup.LOCK.exists())
+
+    def test_the_lock_of_a_killed_deploy_is_left_for_its_operator(self):
+        self.killed_run_of("deploy shard")
+        with self.assertRaisesRegex(RuntimeError, "is held: deploy shard"):
+            self.run_nightly()
+        self.assertEqual(self.captures, [])
+
+
 class NightlyUnitTest(unittest.TestCase):
     def test_the_unit_backs_up_the_production_shard(self):
         deploy = Path(__file__).resolve().parents[2]

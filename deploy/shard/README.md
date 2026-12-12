@@ -109,7 +109,7 @@ an R2 token with Object Read & Write on that one bucket.
 On production, `shard-backup.timer` (`deploy/athanor/host`) runs `backup.py nightly` from the co-signer's checkout,
 `/opt/eternum`, every day at 08:30 UTC: it captures into `/backup/nightly-YYYYMMDD`, keeps the newest seven there and
 sends the day's. In the bucket a lifecycle rule deletes `nightly-` objects after seven days, the same number as
-`KEEP_NIGHTLY`. A failed run is tried three times; a night without a success reaches the payout alerts' channel
+`KEEP_NIGHTLY`. A failed run is tried again every hour; a night without a success reaches the payout alerts' channel
 ([ON-CALL.md](../first/ON-CALL.md#payout-alerts--the-owners-discord-channel)). Install it once
 `/etc/shard-backup/bucket.json` and `/etc/shard-backup/owner.pub` exist:
 

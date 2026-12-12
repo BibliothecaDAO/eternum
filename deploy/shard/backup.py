@@ -48,7 +48,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import offsite
-from stack_lock import LOCK, isolated_stack_lock
+from stack_lock import LOCK, isolated_stack_lock, release_abandoned
 
 POSTGRES_USER = "herald"
 DATABASE = "herald"
@@ -110,11 +110,13 @@ def fetch(name, bucket_file, dest):
 
 def nightly(project, data, root, bucket_file, public_key):
     dest = root / time.strftime("nightly-%Y%m%d", time.gmtime())
-    if not captured(dest):
-        shutil.rmtree(dest, ignore_errors=True)
-        with isolated_stack_lock(f"backup nightly {project}", LOCK):
+    holder = f"backup nightly {project}"
+    release_abandoned(holder, LOCK)
+    with isolated_stack_lock(holder, LOCK):
+        if not captured(dest):
+            shutil.rmtree(dest, ignore_errors=True)
             capture(project, data, dest)
-    remove_old_nightly(root)
+        remove_old_nightly(root)
     return send(dest, bucket_file, public_key)
 
 

@@ -3,8 +3,6 @@ Description=Nightly backup of the production shard, on the backup disk and off t
 After=docker.service network-online.target
 Wants=network-online.target
 RequiresMountsFor=/backup
-StartLimitIntervalSec=3h
-StartLimitBurst=3
 
 [Service]
 Type=oneshot
@@ -15,4 +13,4 @@ StateDirectory=shard-backup
 PrivateTmp=true
 Nice=10
 Restart=on-failure
-RestartSec=15min
+RestartSec=1h
