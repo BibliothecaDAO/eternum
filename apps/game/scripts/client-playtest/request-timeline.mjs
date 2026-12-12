@@ -48,7 +48,10 @@ export function recordRequests(devTools) {
         name,
         status: status ?? null,
       })),
-    areAnswered: () => [...requests.values()].every(({ ms }) => ms !== undefined),
+    areAnswered: async () => {
+      await devTools.send("Network.enable");
+      return [...requests.values()].every(({ ms }) => ms !== undefined);
+    },
     clear: () => requests.clear(),
   };
 }

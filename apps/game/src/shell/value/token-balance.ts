@@ -5,6 +5,7 @@ import { L2_LORDS, l2Provider, tokenBalanceOf } from "@/runtime/l2-rpc";
 
 const TOKEN_BALANCE_QUERY_KEY = ["shell", "token-balance"] as const;
 const READ_DEADLINE_MS = 15_000;
+export const BALANCE_FRESH_MS = 30_000;
 
 export interface WalletToken {
   readonly key: MainnetToken;
@@ -37,6 +38,7 @@ export const tokenBalanceQuery = (token: string, owner: string | null) => ({
       throw error;
     }),
   enabled: owner !== null,
+  staleTime: BALANCE_FRESH_MS,
 });
 
 export const useTokenBalances = (tokens: readonly WalletToken[], owner: string | null) =>

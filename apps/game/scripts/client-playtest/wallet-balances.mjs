@@ -1,5 +1,5 @@
 import { wordAt } from "../words-table.mjs";
-import { completed, failed } from "./evidence.mjs";
+import { blocked, completed, failed } from "./evidence.mjs";
 import { MARKS_READ, markFirst, recordRequests, spreadOf } from "./request-timeline.mjs";
 import { readUntil } from "./wait.mjs";
 
@@ -12,6 +12,7 @@ const DRAWER = "[data-shop-checkout-drawer]";
 const PANEL = "[data-wallet-pay]";
 
 const PANEL_READ = `document.querySelector('${PANEL}') && document.querySelector('${PANEL}').dataset.walletPay !== "reading"`;
+const OWN_WALLET = "[data-pay-with]";
 const OWN_TOKENS = "[data-pay-tokens] button";
 const OTHER_WALLET_MARKS = {
   balance: PANEL_READ,
@@ -21,7 +22,7 @@ const OTHER_WALLET_MARKS = {
 const OWN_WALLET_MARKS = {
   balance: `document.querySelector("${OWN_TOKENS} [data-choice-detail]") !== null`,
   allBalances: `document.querySelector("${OWN_TOKENS}") !== null && [...document.querySelectorAll("${OWN_TOKENS}")].every((token) => token.querySelector("[data-choice-detail]"))`,
-  payable: `document.querySelector("${OWN_TOKENS}:not(:disabled)") !== null`,
+  payable: `document.querySelector("${OWN_WALLET}")?.dataset.payWith === "payable"`,
 };
 
 export const walletBalancesStep = balancesStep("wallet-balances-first-try", openOtherWallet, ({ panel, status }) =>
@@ -44,7 +45,9 @@ function balancesStep(name, openOnce, isListed) {
       const unread = played.opens.filter((open) => !isListed(open));
       return unread.length > 0
         ? failed(`${unread.length} of ${OPENS} opens listed no balance on the first try`, played)
-        : completed(played);
+        : played.opens.some(({ short }) => short)
+          ? blocked("the wallet holds too little to pay in any token", played)
+          : completed(played);
     },
   };
 }
@@ -61,7 +64,9 @@ async function openAgainAndAgain({ browser, devTools, extraScreenshot }, openOnc
       extraScreenshot(`open-${opens.length + 1}`);
       if (open.failed) return { opens, failed: open.failed };
       if (!(await until(recorded.areAnswered))) return { opens, failed: "a request on the way was never answered" };
-      const { pressedAt, marks } = browser.read(MARKS_READ);
+      const measured = await until(() => marksOf(browser, open));
+      if (!measured) return { opens, failed: "no token became payable" };
+      const { pressedAt, marks } = measured;
       const requests = recorded.since(pressedAt);
       const asked = requests.filter(({ name }) => name === `POST ${SOURCES_PATH}`);
       opens.push({ ...open, marks, status: asked[0]?.status ?? null, requests });
@@ -71,6 +76,11 @@ async function openAgainAndAgain({ browser, devTools, extraScreenshot }, openOnc
   }
   return { msFromPress: spreadsOf(opens), opens };
 }
+
+const marksOf = (browser, { short }) => {
+  const measured = browser.read(MARKS_READ);
+  return (short || measured?.marks.payable !== undefined) && measured;
+};
 
 const spreadsOf = (opens) =>
   Object.fromEntries(
@@ -102,14 +112,16 @@ async function openOwnWallet(browser) {
     return { failed: "the checkout names no wallet of the player's" };
   if (!(await untilPressed(browser, `${DRAWER} button[data-kind="primary"]`, "", OWN_WALLET_MARKS)))
     return { failed: "the checkout offers no Pay" };
-  const held = await until(() => browser.read(OWN_TOKENS_SHOWN));
-  return held ? { held } : { failed: "the checkout never listed the wallet's tokens" };
+  const shown = await until(() => browser.read(OWN_TOKENS_SHOWN));
+  return shown || { failed: "the checkout never listed the wallet's tokens" };
 }
 
 const OWN_TOKENS_SHOWN = `JSON.stringify((() => {
   const tokens = [...document.querySelectorAll("${OWN_TOKENS}")];
   const held = tokens.map((token) => token.querySelector("[data-choice-detail]")?.textContent ?? null);
-  return held.length > 0 && held.every(Boolean) ? held : null;
+  const standing = document.querySelector("${OWN_WALLET}")?.dataset.payWith;
+  const settled = held.length > 0 && held.every(Boolean) && (standing === "payable" || standing === "short");
+  return settled ? { held, short: standing === "short" } : null;
 })())`;
 
 const PANEL_SHOWN = `JSON.stringify((() => {

@@ -49,8 +49,9 @@ export const PayWith = ({
     key: option.token.key,
     symbol: option.token.symbol,
   }));
+  const standing = reading.pending ? "reading" : paying ? "payable" : reading.failure ? "unread" : "short";
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3" data-pay-with={standing}>
       <span className="text-app-label text-app-muted">{words.fragmentsPage.payFrom(shortAddress(payer))}</span>
       <PayTokenPicker
         tokens={options}
@@ -70,8 +71,10 @@ export const PayWith = ({
       {reading.failure && (
         <ServiceFailure service={reading.failure.service} error={reading.failure.error} retry={reading.retry} />
       )}
-      {reading.pending && <AppNotice line={quote ? words.fragmentsPage.pricingTokens : words.fragmentsPage.pricing} />}
-      {!paying && !reading.pending && !reading.failure && (
+      {standing === "reading" && (
+        <AppNotice line={quote ? words.fragmentsPage.pricingTokens : words.fragmentsPage.pricing} />
+      )}
+      {standing === "short" && (
         <AppNotice
           tone="warn"
           line={words.fragmentsPage.tooLittle(

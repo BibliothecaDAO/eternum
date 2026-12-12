@@ -30,6 +30,7 @@ vi.mock("@/shell/value/wallet-actions", () => ({ WalletSign: () => null }));
 
 import { MAINNET_TOKENS, splitLordsPayment } from "@realms-world/chain";
 
+import { appQueryClient } from "@/runtime/query-client";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -141,23 +142,28 @@ it("picks no token for the player while an earlier one is unread, and never says
   expect(tile(page, "usdc").getAttribute("aria-pressed")).toBe("true");
 });
 
-it("reads a wallet's balance once for every surface that shows it, however the address is written", async () => {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 5_000 } } });
+it("reads a wallet's balance once for every surface that shows it, the ones opened after it was read too, however the address is written", async () => {
   const Surfaces = () => {
     useTokenBalances(WALLET_TOKENS, "0x04a1");
     useLordsBalance("0x4a1");
     useHoldings("0x4A1");
     return null;
   };
-  const root = createRoot(document.createElement("div"));
-  mounted.push(() => act(() => root.unmount()));
-  await act(async () =>
-    root.render(
-      <QueryClientProvider client={client}>
-        <Surfaces />
-      </QueryClientProvider>,
-    ),
-  );
+  const open = async () => {
+    const root = createRoot(document.createElement("div"));
+    mounted.push(() => act(() => root.unmount()));
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={appQueryClient}>
+          <Surfaces />
+        </QueryClientProvider>,
+      ),
+    );
+  };
+  mounted.push(() => appQueryClient.clear());
+  await open();
+  await vi.waitFor(() => expect(appQueryClient.isFetching()).toBe(0));
+  await open();
   expect(readBalance.mock.calls.map(([token]) => token).sort()).toEqual(
     WALLET_TOKENS.map(({ address }) => BigInt(address)).sort(),
   );
