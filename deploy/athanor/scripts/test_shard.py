@@ -177,7 +177,7 @@ class ShardTest(unittest.TestCase):
 
     def test_herald_is_the_rust_binary_on_the_public_port(self):
         herald = deployed_compose()["services"]["herald"]
-        self.assertIn("exec /app/herald-rs", herald["entrypoint"][-1])
+        self.assertIn("exec /app/herald-rs", herald["entrypoint"][-2])
         self.assertEqual([(port["host_ip"], port["published"]) for port in herald["ports"]], [("127.0.0.1", "8081")])
         self.assertEqual([herald.get(key) for key in ("profiles", "mem_limit", "cpus")], [None] * 3)
 

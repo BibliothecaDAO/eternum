@@ -1,15 +1,16 @@
 use serde_json::{Value, json};
-use std::collections::{BTreeSet, HashSet};
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use crate::decode::row_key;
 use crate::felt::Felt;
 use crate::fold::{Fold, Row};
+use crate::holdings::Holdings;
 use crate::overlay::Overlay;
 use crate::schema::{Registry, Scope as ModelScope};
 use crate::scope::{self, Scope, ScopeReader, ScopeRow, derive_scope, row_in_scope};
 use crate::tables::TABLES;
-use crate::values::{Fact, felt, field};
+use crate::values::{felt, field};
 
 const STREAMING_PRIORITY: [&str; 3] = ["TileOpt", "TileOccupancy", "Structure"];
 
@@ -93,6 +94,24 @@ fn refusal_text(refusal: Refusal) -> String {
 
 fn bad_request(message: impl Into<String>) -> Refusal {
     Refusal::Status(400, json!({ "error": message.into() }))
+}
+
+fn refuse_unnarrowed(registry: &Registry, game: u32, models: &[usize], filters: &[Holdings]) -> Result<(), Refusal> {
+    for filter in filters {
+        let refused: Vec<&str> = models.iter().filter(|model| !filter.narrows(registry, **model)).map(|model| registry.models[*model].name.as_str()).collect();
+        if let Some(first) = refused.first() {
+            return Err(Refusal::Status(
+                400,
+                json!({
+                    "error": "filter_not_applicable",
+                    "filter": filter.filter(),
+                    "models": refused,
+                    "instead": format!("Read these models without {}, or a page at a time from /games/{game}/query?model={first}", filter.filter()),
+                }),
+            ));
+        }
+    }
+    Ok(())
 }
 
 fn snapshot_models(
@@ -249,57 +268,70 @@ impl World {
         owner: Option<&str>,
         aspect_members: bool,
     ) -> Result<String, Refusal> {
-        if actor.is_none() {
-            if requested.is_empty() {
-                return Err(Refusal::Status(
-                    400,
-                    json!({ "error": "snapshot_models_required" }),
-                ));
-            }
-            let homes = self.game_row_count(registry, "HomeAspect", game);
-            let rows: usize = requested
-                .iter()
-                .map(|model| {
-                    let count = self.game_row_count(registry, model, game);
-                    if aspect_members && keyed_by_entity(registry, model) { count.min(homes) } else { count }
-                })
-                .sum();
-            if rows > TABLES.limits.snapshot_rows {
-                return Err(Refusal::Status(
-                    413,
-                    json!({ "error": "snapshot_too_large", "rows": rows, "limit": TABLES.limits.snapshot_rows }),
-                ));
-            }
+        if actor.is_none() && requested.is_empty() {
+            return Err(Refusal::Status(400, json!({ "error": "snapshot_models_required" })));
         }
         let models = snapshot_models(registry, requested)?;
         self.refuse_evicted(registry, game, &models).map_err(|message| {
             Refusal::Status(409, json!({ "error": "game_finalized", "game_id": game.to_string(), "message": message }))
         })?;
+        let mut filters = Vec::new();
+        if let Some(account) = owner {
+            filters.push(Holdings::of_account(&self.fold, registry, game, account).map_err(bad_request)?);
+        }
+        if aspect_members {
+            filters.push(Holdings::of_aspect_members(&self.fold, registry, game));
+        }
+        refuse_unnarrowed(registry, game, &models, &filters)?;
         let scope = self.scope(registry, game, actor).map_err(bad_request)?;
         let scope_keys = scope.keys().map_err(bad_request)?;
-        let owned = match owner {
-            Some(account) => Some(
-                self.owned_by(registry, game, account)
-                    .map_err(bad_request)?,
-            ),
-            None => None,
-        };
-        let members = aspect_members.then(|| self.aspect_homes(registry, game));
+        let held = models
+            .iter()
+            .map(|model| Ok((*model, self.snapshot_rows(registry, *model, game, &scope, &scope_keys, &filters)?)))
+            .collect::<Result<ModelRows, String>>()
+            .map_err(bad_request)?;
+        let rows: usize = held.iter().map(|(_, rows)| rows.len()).sum();
+        if actor.is_none() && rows > TABLES.limits.snapshot_rows {
+            return Err(Refusal::Status(413, json!({ "error": "snapshot_too_large", "rows": rows, "limit": TABLES.limits.snapshot_rows })));
+        }
         let mut out = format!("{{\"game_id\":\"{game}\",\"confirmed_block\":{},\"models\":[", self.confirmed_block);
-        for (position, model) in models.iter().enumerate() {
+        for (position, (model, rows)) in held.iter().enumerate() {
             if position > 0 {
                 out.push(',');
             }
-            let rows = self.scoped_rows(registry, *model, game, &scope, &scope_keys).map_err(bad_request)?;
-            let homes = members.as_ref().filter(|_| keyed_by_entity(registry, &registry.models[*model].name));
-            let held = rows
-                .into_iter()
-                .filter(|row| owned.as_ref().is_none_or(|(account, structures)| owns(&row.value(), account, structures)))
-                .filter(|row| homes.is_none_or(|homes| felt(field(&row.value(), "entity_id")).is_some_and(|entity| homes.contains(&entity))));
-            write_model_rows(&mut out, &registry.models[*model].name, held);
+            write_model_rows(&mut out, &registry.models[*model].name, rows.iter().copied());
         }
         out.push_str("]}");
         Ok(out)
+    }
+
+    fn snapshot_rows(
+        &self,
+        registry: &Registry,
+        model: usize,
+        game: u32,
+        scope: &Scope,
+        scope_keys: &HashSet<String>,
+        filters: &[Holdings],
+    ) -> Result<Vec<&Arc<Row>>, String> {
+        let Some((first, others)) = filters.split_first() else {
+            return self.scoped_rows(registry, model, game, scope, scope_keys);
+        };
+        let mut rows = first.rows(&self.fold, registry, model, game)?;
+        for filter in others {
+            let held: HashSet<&str> = filter.rows(&self.fold, registry, model, game)?.into_iter().map(|row| &*row.key).collect();
+            rows.retain(|row| held.contains(&*row.key));
+        }
+        if !scope::narrows_rows(&registry.models[model].name, scope) {
+            return Ok(rows);
+        }
+        let mut in_scope = Vec::new();
+        for row in rows {
+            if row_in_scope(&registry.models[model].name, &row.value(), scope, scope_keys)? {
+                in_scope.push(row);
+            }
+        }
+        Ok(in_scope)
     }
 
     fn scoped_rows(
@@ -310,50 +342,14 @@ impl World {
         scope: &Scope,
         keys: &HashSet<String>,
     ) -> Result<Vec<&Arc<Row>>, String> {
-        let name = &registry.models[model].name;
         let owner = owner_of(registry, model, game);
-        if scope.expedition.is_some() && scope::is_scoped_model(name, true) {
-            let lookups: Vec<String> = keys.iter().cloned().collect();
-            let mut rows = self.fold.scope_rows(model, owner, &lookups);
-            rows.sort_by(|left, right| left.key.cmp(&right.key));
-            return Ok(rows);
+        if !scope::narrows_rows(&registry.models[model].name, scope) {
+            return Ok(self.fold.game_rows(model, owner).collect());
         }
-        let mut held = Vec::new();
-        for row in self.fold.game_rows(model, owner) {
-            if row_in_scope(name, &row.value(), scope, keys)? {
-                held.push(row);
-            }
-        }
-        Ok(held)
-    }
-
-    fn aspect_homes(&self, registry: &Registry, game: u32) -> BTreeSet<Felt> {
-        registry
-            .model("HomeAspect")
-            .map(|model| self.fold.game_rows(model, game).filter_map(|row| felt(field(&row.value(), "home"))).collect())
-            .unwrap_or_default()
-    }
-
-    fn owned_by(
-        &self,
-        registry: &Registry,
-        game: u32,
-        account: &str,
-    ) -> Result<(Felt, BTreeSet<Felt>), String> {
-        let owner = Felt::parse(account)
-            .filter(|owner| !owner.is_zero() && owner.is_address())
-            .ok_or("Invalid owner account")?;
-        let structure = registry
-            .model("Structure")
-            .ok_or("Structure is absent from the schema")?;
-        let owned = [scope::lookup::structures_of(&Value::String(owner.hex()))?];
-        let structures = self
-            .fold
-            .scope_rows(structure, game, &owned)
-            .into_iter()
-            .filter_map(|row| felt(field(&row.value(), "entity_id")))
-            .collect();
-        Ok((owner, structures))
+        let lookups: Vec<String> = keys.iter().cloned().collect();
+        let mut rows = self.fold.scope_rows(model, owner, &lookups);
+        rows.sort_by(|left, right| left.key.cmp(&right.key));
+        Ok(rows)
     }
 
     pub fn expedition_site(&self, registry: &Registry, game: u32, entity: &str) -> Option<String> {
@@ -366,11 +362,13 @@ impl World {
         let model = registry
             .model("GiftSealPurchase")
             .expect("GiftSealPurchase in schema");
-        let mut purchases: Vec<(Felt, Value)> = self
-            .fold
-            .game_rows(model, game)
+        let rows = match buyer {
+            Some(buyer) => self.fold.scope_rows(model, game, &[format!("owners:{}", buyer.decimal())]),
+            None => self.fold.game_rows(model, game).collect(),
+        };
+        let mut purchases: Vec<(Felt, Value)> = rows
+            .into_iter()
             .map(|row| row.value())
-            .filter(|fact| buyer.is_none_or(|buyer| felt(field(fact, "buyer")) == Some(buyer)))
             .map(|fact| {
                 let id = felt(field(&fact, "id")).unwrap_or_default();
                 let buyer = felt(field(&fact, "buyer")).unwrap_or_default();
@@ -407,19 +405,4 @@ pub fn write_rows<'r>(out: &mut String, rows: impl Iterator<Item = &'r Arc<Row>>
         out.push('}');
     }
     out.push(']');
-}
-
-fn keyed_by_entity(registry: &Registry, model: &str) -> bool {
-    registry
-        .model(model)
-        .is_some_and(|index| registry.models[index].keys.iter().any(|key| key.name == "entity_id"))
-}
-
-fn owns(fact: &Fact, account: &Felt, structures: &BTreeSet<Felt>) -> bool {
-    match fact.get("owner") {
-        None => true,
-        Some(owner) => {
-            felt(owner).is_some_and(|owner| owner == *account || structures.contains(&owner))
-        }
-    }
 }

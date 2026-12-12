@@ -77,10 +77,10 @@ describe("Herald HTTP client", () => {
 it("requests battle-only history from Herald rather than a mixed story page", async () => {
   vi.stubGlobal("fetch", mockFetch);
   mockFetch.mockResolvedValue(new Response(JSON.stringify({ items: [] })));
-  await fetchHeraldGameHistory(world, 28, { model: "StoryEvent", story: "BattleStory", limit: 350 });
+  await fetchHeraldGameHistory(world, 28, { model: "StoryEvent", story: "SitePayout", limit: 350 });
   const url = new URL(String(mockFetch.mock.calls[0][0]));
   expect(url.pathname).toBe("/herald/games/28/history");
-  expect(Object.fromEntries(url.searchParams)).toEqual({ model: "StoryEvent", story: "BattleStory", limit: "350" });
+  expect(Object.fromEntries(url.searchParams)).toEqual({ model: "StoryEvent", story: "SitePayout", limit: "350" });
 });
 
 it("walks a history read page by page, each from the cursor the page before ended on, until Herald gives none", async () => {

@@ -1,5 +1,6 @@
 import { request } from "node:http";
 import { rpcClientAddress } from "../../../deploy/athanor/scripts/rpc-client-limit";
+import { QUERY_PAGE_LIMIT } from "../../../packages/core/src/sync/herald-http-limits";
 import { canonical } from "./golden";
 import { type Checkpoint, TRUSTED_PROXY } from "./processes";
 import { type Facts, SITE_SAMPLE } from "./routes";
@@ -7,7 +8,6 @@ import { type Facts, SITE_SAMPLE } from "./routes";
 type Row = { key: unknown; value: Record<string, unknown> };
 type Page = { block: number; rows: Row[]; next: string | null };
 
-const PAGE = 500;
 const BUYER_SAMPLE = 5;
 const BUDGET_PROBE = 40;
 const WORKERS = 8;
@@ -19,7 +19,11 @@ function callerAddress(name: string): string {
   return callers.get(name)!;
 }
 
-async function readQuery(base: string, path: string, caller: string): Promise<{ status: number; body: unknown }> {
+export async function readQuery(
+  base: string,
+  path: string,
+  caller: string,
+): Promise<{ status: number; body: unknown }> {
   for (;;) {
     const response = await fetch(base + path, { headers: { "x-forwarded-for": callerAddress(caller) } });
     if (response.status !== 429) return { status: response.status, body: await response.json() };
@@ -27,15 +31,24 @@ async function readQuery(base: string, path: string, caller: string): Promise<{ 
   }
 }
 
-async function everyPage(base: string, game: string, model: string): Promise<{ block: number; rows: Row[] }> {
+export async function everyPage(
+  base: string,
+  game: string,
+  model: string,
+  filter = "",
+): Promise<{ block: number; rows: Row[] }> {
   const rows: Row[] = [];
   let after: string | null = null;
   let block = -1;
   do {
     const cursor: string = after === null ? "" : `&after=${encodeURIComponent(after)}`;
-    const { status, body } = await readQuery(base, `/games/${game}/query?model=${model}&limit=${PAGE}${cursor}`, model);
+    const { status, body } = await readQuery(
+      base,
+      `/games/${game}/query?model=${model}${filter}&limit=${QUERY_PAGE_LIMIT}${cursor}`,
+      model,
+    );
     if (status !== 200)
-      throw new Error(`query ${game} ${model} answered ${status} ${JSON.stringify(body).slice(0, 200)}`);
+      throw new Error(`query ${game} ${model}${filter} answered ${status} ${JSON.stringify(body).slice(0, 200)}`);
     const page = body as Page;
     if (block !== -1 && page.block !== block) throw new Error(`query ${game} ${model} changed head while paging`);
     block = page.block;
@@ -106,7 +119,7 @@ function refusalCases(game: string): [string, number, string][] {
     [`${base}?model=NoSuchModel`, 400, "unknown_query_model"],
     [`${base}?model=ExpeditionSite&col=1`, 400, "query_filter_not_indexed"],
     [`${base}?model=TileOccupancy&col=1`, 400, "query_filter_not_key_prefix"],
-    [`${base}?model=Structure&limit=${PAGE + 1}`, 400, "invalid_query_limit"],
+    [`${base}?model=Structure&limit=${QUERY_PAGE_LIMIT + 1}`, 400, "invalid_query_limit"],
     [`${base}?model=Structure&entity_id=nope`, 400, "invalid_query_value"],
   ];
 }

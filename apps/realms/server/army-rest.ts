@@ -3,7 +3,7 @@ import { safeInteger } from "../../../packages/core/src/utils/safe-integer";
 import { readBaneEffects } from "@bibliothecadao/eternum";
 import { fetchHeraldGameDirectory, NativeFactStore, nativeBaneConstants } from "@bibliothecadao/eternum/game-client";
 import { readGameFacts, type ReleaseCatalogue } from "./game-facts";
-import type { HeraldStoryHistoryPage } from "@bibliothecadao/eternum/game-sync";
+import { isSharedGameSyncModel, type HeraldStoryHistoryPage } from "@bibliothecadao/eternum/game-sync";
 import { expeditionDepth, isCurrentExpeditionArmy, readExpeditionRules } from "@bibliothecadao/eternum/expeditions";
 import {
   STAMINA_MODELS,
@@ -88,6 +88,9 @@ export const actorsWhoActed = (page: HeraldStoryHistoryPage): { gameId: number; 
   return [...acted.values()];
 };
 
+const ARMY_MODELS = [...STAMINA_MODELS, "PlayerEntry", "DeepArmy", "DeepRules"] as const;
+const OWN_MODELS = ARMY_MODELS.filter((model) => model === "HomeAspect" || !isSharedGameSyncModel(model));
+
 /**
  * A player's armies in one game and when each is full, from the shard's own rules for that game. Herald narrows the
  * read to the armies the player's structures own, so its cost is one player's, not the game's. In a game of daily
@@ -100,14 +103,7 @@ export const readActorArmies = async (
   now: number,
   catalogue: ReleaseCatalogue,
 ): Promise<ActorArmy[]> => {
-  const store = await readGameFacts(
-    shardUrl,
-    gameId,
-    [...STAMINA_MODELS, "PlayerEntry", "DeepArmy", "DeepRules"],
-    now,
-    { actor, owner: actor },
-    catalogue,
-  );
+  const store = await readGameFacts(shardUrl, gameId, ARMY_MODELS, now, { actor, owned: OWN_MODELS }, catalogue);
   const rules = store.require("SliceRules", { game_id: gameId });
   const tickSeconds = Number(rules.tick_config.armies_tick_in_seconds);
   const timestamp = Math.floor(now / 1000);

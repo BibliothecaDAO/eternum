@@ -233,7 +233,6 @@ function assertPaidRacers({ chainId, gameId, race }: RaceSettlement) {
 const UNDOCUMENTED_ROUTES = [
   "/games/:id/gift-seals",
   "/games/:id/leaderboard",
-  "/games/:id/query",
   "/history/story-events",
   "/schemas/:schema",
 ];

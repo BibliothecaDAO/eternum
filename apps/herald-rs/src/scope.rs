@@ -127,6 +127,10 @@ pub fn is_scoped_model(model: &str, expedition: bool) -> bool {
     }
 }
 
+pub fn narrows_rows(model: &str, scope: &Scope) -> bool {
+    is_scoped_model(model, scope.expedition.is_some())
+}
+
 pub fn is_index_model(model: &str) -> bool {
     is_scoped_model(model, true) || TABLES.scope_input_models.iter().any(|input| input == model)
 }

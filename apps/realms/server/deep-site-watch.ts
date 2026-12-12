@@ -82,9 +82,9 @@ export function planDeepSiteWatches(store: NativeFactStore, player: Player, now:
 
 function largestOutsideArmy(store: NativeFactStore, gameId: number, actor: bigint, day: number) {
   let largest: NativeRows["ExplorerTroops"] | undefined;
-  for (const army of store.inGame("ExplorerTroops", gameId)) {
+  const homes = [...store.structuresOwnedBy(gameId, actor)];
+  for (const army of homes.flatMap((home) => [...store.armiesAtHome(gameId, home.entity_id)])) {
     if (army.troops.count === 0n) continue;
-    if (store.require("Structure", { game_id: gameId, entity_id: army.owner }).owner !== actor) continue;
     const key = { game_id: gameId, explorer_id: army.explorer_id };
     if (store.get("DeepArmy", key)) continue;
     if (store.require("ArmyDay", key).day !== BigInt(day)) continue;
@@ -120,7 +120,8 @@ function firstTakeableTick(
   return null;
 }
 
-/** One confirmed, scoped read holds the player's armies and every public Deep guard. */
+const OWN_MODELS = ["Structure", "ExplorerTroops", "ArmySlot", "HomeAspect"] as const;
+
 export async function readDeepAlerts(
   shardUrl: string,
   player: Player,
@@ -142,7 +143,7 @@ export async function readDeepAlerts(
       "Guard",
     ],
     now,
-    { actor: player.actor },
+    { actor: player.actor, owned: OWN_MODELS },
     catalogue,
   );
   return planDeepSiteWatches(store, player, now);

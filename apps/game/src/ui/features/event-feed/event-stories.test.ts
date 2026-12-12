@@ -264,10 +264,9 @@ it("lists a building placed and paid for in one transaction once, and two buildi
   expect(oneStoryPerAction(stories).map((event) => event.id)).toEqual(["b4", "b2"]);
 });
 
-it("reads under Important the player's fights, raids and captures", () => {
+it("reads under Important the player's fights and captures", () => {
   expect(eventsReads("important", "0x1")).toEqual([
     { limit: 100, story: "BattleEvent", owner: "0x1" },
-    { limit: 100, story: "RaidEvent", owner: "0x1" },
     { limit: 100, story: "StructureCapturedStory", owner: "0x1" },
   ]);
   expect(eventsReads("important", null)).toEqual([]);

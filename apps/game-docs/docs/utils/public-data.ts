@@ -4,6 +4,8 @@ import productionRelease from "../../../../deploy/release/production.json";
 import {
   HISTORY_PAGE_DEFAULT,
   HISTORY_PAGE_LIMIT,
+  QUERY_PAGE_DEFAULT,
+  QUERY_PAGE_LIMIT,
   ROSTER_PAGE_DEFAULT,
   ROSTER_PAGE_LIMIT,
   SNAPSHOT_ROW_LIMIT,
@@ -62,6 +64,8 @@ export const RATE_ETIQUETTE = [
   `Most Herald routes set Cache-Control: no-store (/games/:id/stats sets public, max-age=${STATS_CACHE_SECONDS}), so cache responses on your side for at least 60 seconds (or 1 hour for dashboards and spreadsheets).`,
   `Pass ?models=... (or ?actor=...) on /snapshot: without ?actor, a read naming no models is refused (400 snapshot_models_required), and one over ${SNAPSHOT_ROW_LIMIT.toLocaleString("en-US")} rows too (413 snapshot_too_large).`,
   `Use the maximum page size (limit=${ROSTER_PAGE_LIMIT} on /members, limit=${HISTORY_PAGE_LIMIT} on /history) and page sequentially rather than firing dozens of concurrent requests.`,
+  "A filter a route cannot apply is refused with a 400 that names it, never ignored: read the error's fields before retrying.",
+  "Read one model's rows from /query, a page at a time: pass each page's next as after=, and stop when it is null. Over its budget it answers 429 with Retry-After in seconds.",
   "/history pages by cursor: pass each page's next_cursor as before= for the next older page, and stop when it is null. It takes no offset and returns no total; /games/:id/stats counts transactions, tiles explored and battles.",
   "Subscribe to GET /games/updates (SSE) instead of polling /games every second.",
   "Do not scan tens of thousands of historical blocks over RPC from a browser; read Herald's folded /snapshot and /history routes instead.",
@@ -94,8 +98,16 @@ export const PUBLIC_ROUTES: readonly PublicRouteSpec[] = [
     method: "GET",
     base: "herald",
     path: "/games/:id/snapshot",
-    params: "?models=Name1,Name2 (optional &actor=0x..., &owner=0x...)",
+    params:
+      "?models=Name1,Name2, optional &actor=0x... (what that player sees), &owner=0x... (what that player holds); every model named must be one an owner can hold, or the read is refused",
     returns: "game_id, confirmed_block, and models[] with hex-encoded row values",
+  },
+  {
+    method: "GET",
+    base: "herald",
+    path: "/games/:id/query",
+    params: `?model=Name, optional key fields or one indexed field of that model (&entity_id=...), &limit=1..${QUERY_PAGE_LIMIT} (default ${QUERY_PAGE_DEFAULT}), &after=<next>`,
+    returns: "block, rows[] with hex-encoded values, and next (null on the last page)",
   },
   {
     method: "GET",
@@ -108,7 +120,7 @@ export const PUBLIC_ROUTES: readonly PublicRouteSpec[] = [
     method: "GET",
     base: "herald",
     path: "/games/:id/history",
-    params: `?model=StoryEvent or BattleEvent, optional &story=..., &owner=0x..., &entity_id=..., &limit=1..${HISTORY_PAGE_LIMIT} (default ${HISTORY_PAGE_DEFAULT}), &before=<next_cursor>`,
+    params: `?model=StoryEvent or BattleEvent, optional &story=..., optional one of &owner=0x..., &entity_id=... or &aspect=..., &limit=1..${HISTORY_PAGE_LIMIT} (default ${HISTORY_PAGE_DEFAULT}), &before=<next_cursor>`,
     returns: "complete_through_block, limit, next_cursor (null on the oldest page), and items[] newest first",
   },
   {
@@ -220,13 +232,15 @@ export const PUBLIC_DATA = {
   limits: {
     rosterDefault: String(ROSTER_PAGE_DEFAULT),
     rosterMax: String(ROSTER_PAGE_LIMIT),
+    queryDefault: String(QUERY_PAGE_DEFAULT),
+    queryMax: String(QUERY_PAGE_LIMIT),
     historyDefault: String(HISTORY_PAGE_DEFAULT),
     historyMax: String(HISTORY_PAGE_LIMIT),
   },
   snapshotModelsList,
   gloryUnitNote,
   leaderboardRule: LEADERBOARD_RULE,
-  rateEtiquette: RATE_ETIQUETTE,
+  rateEtiquette: RATE_ETIQUETTE.join("\n"),
   routesTable,
   agentPrompt: buildAgentPrompt(PUBLIC_ROUTES),
   snippets: {
@@ -244,6 +258,16 @@ console.log(health.confirmed_block, health.success);`,
     snapshotJs: `const models = "AspectHyperstructure,AspectActivity,DeepSite";
 const snap = await fetch(\`${heraldUrl}/games/1/snapshot?models=\${models}\`).then((r) => r.json());
 for (const entry of snap.models) console.log(entry.model, entry.rows.length);`,
+    queryCurl: `curl -sS "${heraldUrl}/games/1/query?model=DeepSite&limit=${QUERY_PAGE_DEFAULT}"`,
+    queryJs: `const rows = [];
+let after = "";
+do {
+  const url = \`${heraldUrl}/games/1/query?model=DeepSite&limit=${QUERY_PAGE_LIMIT}\${after}\`;
+  const page = await fetch(url).then((r) => r.json());
+  rows.push(...page.rows);
+  after = page.next ? \`&after=\${encodeURIComponent(page.next)}\` : "";
+} while (after);
+console.log(rows.length);`,
     membersCurl: `curl -sS "${heraldUrl}/games/1/aspects/${sampleAspectId}/members?limit=${ROSTER_PAGE_DEFAULT}&offset=0"`,
     membersJs: `const roster = await fetch(
   "${heraldUrl}/games/1/aspects/${sampleAspectId}/members?limit=${ROSTER_PAGE_DEFAULT}&offset=0",

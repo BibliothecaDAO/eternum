@@ -1,4 +1,4 @@
-import type { ProcessedStoryEvent, StoryRead } from "@/hooks/store/use-story-events-store";
+import type { ProcessedStoryEvent, ReadableStory, StoryRead } from "@/hooks/store/use-story-events-store";
 import { feltEquals } from "@bibliothecadao/eternum/game-client";
 import { logicalStoryIdentity } from "@bibliothecadao/notifications";
 import type { AspectId } from "@bibliothecadao/types";
@@ -90,10 +90,10 @@ const concludedTarget = (event: ToldStory): number | null => {
 /** A transaction's key, the same however its hash is written (case, leading zeros). */
 const transactionKey = (hash: string): string => hash.toLowerCase().replace(/^0x0*/, "");
 
-const IMPORTANT_STORIES = ["BattleEvent", "RaidEvent", "StructureCapturedStory"];
+const IMPORTANT_STORIES: readonly ReadableStory[] = ["BattleEvent", "StructureCapturedStory"];
 
 const isImportantStory = (event: ProcessedStoryEvent, address: string | null) =>
-  IMPORTANT_STORIES.includes(event.story) && involvesPlayer(event, address);
+  IMPORTANT_STORIES.some((story) => story === event.story) && involvesPlayer(event, address);
 
 /**
  * What a lens shows, newest first, each action once (a fight and the capture it won told by the capture): under All the

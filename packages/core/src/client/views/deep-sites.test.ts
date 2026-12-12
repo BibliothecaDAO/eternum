@@ -3,11 +3,11 @@ import release from "../../../../../contracts/l3/world-native/schema/release-def
 import { NativeFactStore } from "../native-fact-store";
 import { dayAtIndex } from "../../utils/days";
 import explorer from "../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
-import { TileOccupier } from "@bibliothecadao/types";
+import { StructureType, TileOccupier } from "@bibliothecadao/types";
 import { gameRegistryRow } from "../../test-support/game-registry";
 import type { GameSyncFact } from "../../sync/game-sync-types";
 import { deepLayout } from "../../utils/deep-geometry";
-import { readDeepMap, readDeepSite } from "./deep-sites";
+import { deepSiteHolder, readDeepMap, readDeepSite } from "./deep-sites";
 
 const gameId = 1;
 const start = 100;
@@ -134,6 +134,35 @@ describe("the Deep map reader", () => {
     expect(readDeepSite(store, start, 100n, gameId)).toBeUndefined();
     expect(readDeepMap(store, now, gameId)).toMatchObject({ status: "settling", day: { day: 1n, size: 3 } });
     expect(readDeepSite(store, now, 100n, gameId)?.settled).toBe(true);
+  });
+
+  it("names the holder of a held site, and throws when the facts lack its structure", () => {
+    const { store, snapshot, grow, sites } = board();
+    grow();
+    sites(43, 1);
+    store.applyFacts([
+      fact("DeepSite", 100, { entity_id: 100, ring: 0, kind: 0, day: "1", aspect: 2 }),
+      fact("Structure", 100, {
+        entity_id: 100,
+        owner: "0xa1",
+        base: {
+          category: StructureType.DeepSite,
+          level: 0,
+          created_at: 1,
+          troop_max_guard_count: 1,
+          troop_max_explorer_count: 0,
+          starting_troops_granted: false,
+        },
+        metadata: { realm_id: 0, village_realm: 0, has_wonder: false, order: 0, mine_kind: 0, deepest_depth: 0 },
+        resources_packed: "0",
+      }),
+    ]);
+    snapshot(true);
+    const site = readDeepSite(store, now, 100n, gameId)!;
+    expect(deepSiteHolder(store, site)).toBe(0xa1n);
+
+    store.applyFacts([{ model: "Structure", key: "100", value: null }]);
+    expect(() => deepSiteHolder(store, site)).toThrow("Native Structure is not synchronized");
   });
 
   it("throws when a complete board has no Deep day", () => {

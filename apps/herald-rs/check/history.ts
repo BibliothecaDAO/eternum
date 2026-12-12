@@ -1,12 +1,18 @@
 import { SQL } from "bun";
 import type { Answers } from "./golden";
+import { moveHistory, startHerald, type World } from "./processes";
 
 const HISTORY_TABLES = [
   {
     table: "herald_history_events",
     key: "transaction_hash || ':' || event_index",
     columns:
-      "chain, world_address, model, game_id, block_number, transaction_hash, transaction_index, event_index, owner, entity_id, participants, entities, value",
+      "chain, world_address, model, game_id, block_number, transaction_hash, transaction_index, event_index, value",
+  },
+  {
+    table: "herald_history_subjects",
+    key: "subject || ':' || block_number || ':' || transaction_index || ':' || event_index",
+    columns: "chain, world_address, game_id, subject, kind, block_number, transaction_index, event_index",
   },
   {
     table: "herald_history_progress",
@@ -44,6 +50,53 @@ export async function recordHistoryTables(answers: Answers, phase: string, url: 
     await sql.close();
   }
   return counts;
+}
+
+const LAYOUT_BEFORE_SUBJECTS = `
+  ALTER TABLE herald_history_events ADD COLUMN owner TEXT, ADD COLUMN entity_id NUMERIC,
+    ADD COLUMN participants TEXT[] NOT NULL DEFAULT '{}', ADD COLUMN entities TEXT[] NOT NULL DEFAULT '{}';
+  UPDATE herald_history_events AS event SET participants = named.accounts, entities = named.ids
+  FROM (
+    SELECT block_number, transaction_index, event_index,
+           array_remove(array_agg(CASE WHEN subject LIKE '0x%' THEN subject END), NULL) AS accounts,
+           array_remove(array_agg(CASE WHEN subject NOT LIKE '0x%' THEN subject END), NULL) AS ids
+    FROM herald_history_subjects GROUP BY 1, 2, 3
+  ) AS named
+  WHERE (event.block_number, event.transaction_index, event.event_index)
+      = (named.block_number, named.transaction_index, named.event_index);
+  DROP TABLE herald_history_subjects`;
+
+export async function movedHistoryDifferences(world: World, last: number): Promise<string[]> {
+  const sql = new SQL(world.databaseUrl);
+  const subjects = async () =>
+    (await sql`SELECT row(subject.*)::text AS row FROM herald_history_subjects AS subject ORDER BY row`).map(
+      ({ row }: { row: string }) => row,
+    );
+  try {
+    const expected = await subjects();
+    const differs = async (when: string) =>
+      Bun.deepEquals(await subjects(), expected) ? [] : [`the moved history is not the recorded one ${when}`];
+    await sql.unsafe(LAYOUT_BEFORE_SUBJECTS);
+    await moveHistory(world.databaseUrl);
+    const filled = await differs("after move-history");
+    await sql`DELETE FROM herald_history_subjects
+      WHERE block_number >= (SELECT percentile_disc(0.5) WITHIN GROUP (ORDER BY block_number) FROM herald_history_subjects)`;
+    const herald = startHerald("history-move", world);
+    try {
+      await herald.untilConfirmed(last);
+    } finally {
+      await herald.stop("SIGKILL");
+    }
+    const again = await moveHistory(world.databaseUrl);
+    return [
+      ...(expected.length === 0 ? ["no recorded event names a player or an entity"] : []),
+      ...filled,
+      ...(await differs("after the first start")),
+      ...(again.includes('"moved":false') ? [] : ["move-history moves a history that is already moved"]),
+    ];
+  } finally {
+    await sql.close();
+  }
 }
 
 export function historyPaths(base: string, owners: string[], entities: string[], aspects: number[]): string[] {

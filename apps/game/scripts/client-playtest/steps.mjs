@@ -3,6 +3,7 @@ import { sharedWords, layerName, RESOURCE_PRECISION } from "@bibliothecadao/type
 import { blocked, completed, describeOrders, failed } from "./evidence.mjs";
 import { readUntil } from "./wait.mjs";
 import { holdingsStep, labPayPickerStep, purchasesStep } from "./pay-proof.mjs";
+import { phoneWalletsStep } from "./phone-wallets.mjs";
 import {
   aspectPreselectedStep,
   cosmeticsLoadStep,
@@ -215,6 +216,7 @@ export const STEP_SETS = {
     answersStandingPrompts: true,
     steps: seatThen(walletBalancesStep),
   },
+  "phone-wallets": { game: { home: true }, steps: [phoneWalletsStep] },
   "s1-cosmetics-load": { game: { home: true }, steps: [cosmeticsLoadStep] },
   "s1-supply-buy": { game: FRONTIER, steps: [supplyBuyStep] },
   "s1-realm-card": { game: FRONTIER, steps: [realmCardStep] },

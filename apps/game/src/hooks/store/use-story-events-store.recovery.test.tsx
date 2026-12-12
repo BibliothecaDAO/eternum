@@ -158,8 +158,7 @@ const PlayerBattles = () => (
   </ol>
 );
 
-/** A streamed capture of structure `structure`, block `index`. */
-const captureStreamed = (index: number, structure: number) =>
+const captureStreamed = (index: number, previousOwner: string) =>
   acceptGameSyncStoryEvent(
     {
       model: "StoryEvent",
@@ -169,9 +168,9 @@ const captureStreamed = (index: number, structure: number) =>
         order: `0x${index.toString(16)}`,
         index: "0x0",
         owner: "0x0e",
-        entity_id: `0x${structure.toString(16)}`,
+        entity_id: "0x7",
         tx_hash: `0xc${index.toString(16)}`,
-        story: { StructureCapturedStory: { previous_owner: "0x0f", new_owner: "0x0e" } },
+        story: { StructureCapturedStory: { previous_owner: previousOwner, new_owner: "0x0e" } },
         timestamp: `0x${(100 + index).toString(16)}`,
         event_position: {
           block_number: index,
@@ -189,7 +188,7 @@ const PlayerFightsAndStructureCaptures = () => (
   <ol>
     {useStoryReads([
       { limit: 2, story: "BattleEvent", owner: "0x0a" },
-      { limit: 2, story: "StructureCapturedStory", entityId: 7 },
+      { limit: 2, story: "StructureCapturedStory", owner: "0x0f" },
     ]).data.map((event) => (
       <li key={event.id}>{`${event.story}@${event.position.block}`}</li>
     ))}
@@ -257,10 +256,10 @@ describe("several story reads", () => {
     );
     await act(async () => {
       battleStreamed(1, "0x0a", "0x0b");
-      captureStreamed(2, 7);
+      captureStreamed(2, "0x0f");
       battleStreamed(3, "0x0c", "0x0a");
       for (let index = 10; index < 40; index++) battleStreamed(index, "0x0c", "0x0d");
-      for (let index = 40; index < 70; index++) captureStreamed(index, 8);
+      for (let index = 40; index < 70; index++) captureStreamed(index, "0x10");
     });
     expect([...log.querySelectorAll("li")].map((item) => item.textContent)).toEqual([
       "BattleEvent@3",

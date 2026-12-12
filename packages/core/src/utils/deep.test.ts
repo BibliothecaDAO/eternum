@@ -36,7 +36,7 @@ import {
 } from "./deep";
 import { armyCombatRefusal } from "./army-opponents";
 import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
-import { sitePay, readDeepSite } from "../client/views/deep-sites";
+import { deepSiteHolder, sitePay, readDeepSite } from "../client/views/deep-sites";
 import { dayAtIndex } from "./days";
 import { oathBit } from "./oaths";
 
@@ -167,21 +167,23 @@ describe("the shared Deep", () => {
     rows.GarrisonSlot = [1, 3].map((slot) => ({ game_id: 7, structure_id: 20n, slot, home: BigInt(4 - slot) }));
     rows.Structure = [{ game_id: 7, entity_id: 20n, owner: 0x222n }];
     rows.TileOccupancy!.push({ game_id: 7, entity_id: 20n, col: 512, row: 3584, alt: false });
-    expect(readDeepSite(store, 420, 20n, 7)).toMatchObject({
+    const held = readDeepSite(store, 420, 20n, 7)!;
+    expect(deepSiteHolder(store, held)).toBe(0x222n);
+    expect(held).toMatchObject({
       settled: true,
       aspect: 2,
-      holder: 0x222n,
       buildingPay: 2,
       garrisons: [
         { slot: 3, home: 1n, troops: { count: 18n * RESOURCE_PRECISION_BIGINT } },
         { slot: 1, home: 3n, troops: { count: 8n * RESOURCE_PRECISION_BIGINT } },
       ],
     });
-    expect(readDeepSite(store, dayAtIndex(calendar, 0).end, 20n, 7)).toMatchObject({
+    const reset = readDeepSite(store, dayAtIndex(calendar, 0).end, 20n, 7)!;
+    expect(deepSiteHolder(store, reset)).toBe(0n);
+    expect(reset).toMatchObject({
       settled: false,
       beastTroops: 10n * RESOURCE_PRECISION_BIGINT,
       aspect: 0,
-      holder: 0n,
       garrisons: [],
     });
   });

@@ -48,7 +48,8 @@ const heraldServing = (releases: NativeReleases, current: ReturnType<typeof pin>
         return failures-- > 0 ? new Response("unavailable", { status: 503 }) : Response.json({ version: 1, releases });
       const read = world(url.searchParams.get("owner"));
       read.models.find(({ model }) => model === "GameRelease")!.rows = current ? [{ key: "0x1", value: current }] : [];
-      return Response.json(read);
+      const asked = url.searchParams.get("models")!.split(",");
+      return Response.json({ ...read, models: read.models.filter(({ model }) => asked.includes(model)) });
     }),
   );
 };

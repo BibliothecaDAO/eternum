@@ -2,7 +2,7 @@ import { frontierSeasonOnePreset } from "../../../../config/source/frontier/seas
 import { NATIVE_RELEASES } from "../../../../deploy/release/native-release";
 import type { HeraldGameSnapshot } from "@bibliothecadao/eternum/game-sync";
 import { deepLayout, nativeBaneConstants, nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
-import { RESOURCE_PRECISION, TileOccupier } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION, StructureType, TileOccupier } from "@bibliothecadao/types";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 import explorerFixture from "../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import { gameRegistryRow } from "../../../../packages/core/src/test-support/game-registry";
@@ -300,10 +300,6 @@ export function siteSnapshot(
   armies[0]!.value.troops.count = String(1500 * RESOURCE_PRECISION);
   armies[1]!.value.troops.count = String(site.troops * RESOURCE_PRECISION);
   put("ExplorerTroops", armies);
-  put(
-    "Structure",
-    [HOME, NEIGHBOUR_HOME].map((home) => row(home, realmRow(home))),
-  );
   put("ArmySlot", [armySlotRow(ARMY, HOME, bar), armySlotRow(NEIGHBOUR_ARMY, NEIGHBOUR_HOME, bar)]);
   put("ArmyProgress", [armyProgressRow(ARMY, HOME), armyProgressRow(NEIGHBOUR_ARMY, NEIGHBOUR_HOME)]);
   put("ArmyCombat", [armyCombatRow(ARMY), armyCombatRow(NEIGHBOUR_ARMY)]);
@@ -358,6 +354,10 @@ export function siteSnapshot(
       }),
     ),
   );
+  put("Structure", [
+    ...[HOME, NEIGHBOUR_HOME].map((home) => row(home, realmRow(home))),
+    ...sites.map(({ id }) => row(id, siteRow(id, id === held ? STRUCTURE_OWNERS.get(NEIGHBOUR_HOME)! : "0x0"))),
+  ]);
   put("GarrisonSlot", [row(held, { structure_id: held, slot: 1, home: NEIGHBOUR_HOME })]);
   put("DeepTick", [row(1, { paid_tick: site.lastTick })]);
   put("DeepArmy", [row(NEIGHBOUR_ARMY, { explorer_id: NEIGHBOUR_ARMY, last_tick: site.lastTick })]);
@@ -432,6 +432,17 @@ const realmRow = (home: number) => ({
     deepest_depth: 0,
   },
 });
+
+const siteRow = (site: number, owner: string) => {
+  const realm = realmRow(HOME);
+  return {
+    ...realm,
+    entity_id: site,
+    owner,
+    base: { ...realm.base, category: StructureType.DeepSite },
+    metadata: { ...realm.metadata, realm_id: 0 },
+  };
+};
 
 const armyRow = (explorerId: number, home: number, _army: ArmyState, slot = 0) => ({
   key: `0x${explorerId.toString(16)}`,

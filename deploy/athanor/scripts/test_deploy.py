@@ -136,6 +136,7 @@ class ActivationTest(unittest.TestCase):
                     patch.object(deploy, "render_environment", return_value=""),
                     patch.object(deploy, "check_operator_approval"),
                     patch.object(deploy, "refuse_unregistrable_release"),
+                    patch.object(deploy, "move_history"),
                     patch.object(deploy, "start"),
                     patch.object(deploy, "publish_releases"),
                 ):
@@ -145,7 +146,7 @@ class ActivationTest(unittest.TestCase):
 
 
 class ReleasePreflightTest(unittest.TestCase):
-    def deploy_with_preflight(self, preflight_code):
+    def deploy_with_preflight(self, preflight_code, running_herald=""):
         commands = []
 
         def compose(command, **_options):
@@ -169,7 +170,8 @@ class ReleasePreflightTest(unittest.TestCase):
                 patch.object(deploy, "render_environment", return_value=""),
                 patch.object(deploy, "check_operator_approval"),
                 patch.object(deploy.subprocess, "run", side_effect=compose),
-                patch.object(deploy.subprocess, "check_output", return_value="0"),
+                patch.object(deploy.subprocess, "check_output",
+                             side_effect=lambda command, **_options: running_herald if "running" in command else "0"),
                 patch.object(deploy, "wait_for_identity"),
                 patch.object(deploy, "publish_releases"),
             ):
@@ -191,6 +193,12 @@ class ReleasePreflightTest(unittest.TestCase):
         self.assertEqual(commands[0][-5:], ["run", "--rm", "--no-deps", "init", "preflight"])
         self.assertEqual(commands[1][-4:], ["run", "--rm", "--no-deps", "prepare"])
         self.assertIn(["up", "-d", "--remove-orphans"], [command[-3:] for command in commands])
+
+    def test_the_history_is_moved_while_the_running_herald_serves(self):
+        _, commands, refusal = self.deploy_with_preflight(0, running_herald="4f5e\n")
+        self.assertIsNone(refusal)
+        self.assertEqual(commands[1][-5:], ["run", "--rm", "--no-deps", "herald", "move-history"])
+        self.assertEqual(commands[2][-4:], ["run", "--rm", "--no-deps", "prepare"])
 
 
 class RestartUnfinishedTest(unittest.TestCase):

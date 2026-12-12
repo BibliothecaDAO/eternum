@@ -28,6 +28,8 @@ import { QUEST_MODEL_SELECTOR } from "./quest-models";
 import {
   HISTORY_PAGE_DEFAULT,
   HISTORY_PAGE_LIMIT,
+  QUERY_PAGE_DEFAULT,
+  QUERY_PAGE_LIMIT,
   ROSTER_PAGE_DEFAULT,
   ROSTER_PAGE_LIMIT,
   SNAPSHOT_ROW_LIMIT,
@@ -59,6 +61,8 @@ const tables = {
   limits: {
     rosterDefault: ROSTER_PAGE_DEFAULT,
     roster: ROSTER_PAGE_LIMIT,
+    queryDefault: QUERY_PAGE_DEFAULT,
+    query: QUERY_PAGE_LIMIT,
     snapshotRows: SNAPSHOT_ROW_LIMIT,
     historyDefault: HISTORY_PAGE_DEFAULT,
     history: HISTORY_PAGE_LIMIT,

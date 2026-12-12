@@ -48,7 +48,7 @@ const OPEN_SEATS_REFRESH_MS = 30_000;
 /** Every realm created in a game, page by page from Herald's history: each a `RealmCreatedStory` event. */
 const fetchRealmsCreated = async (game: number): Promise<HeraldHistoryEvent[]> => {
   const stories: HeraldHistoryEvent[] = [];
-  const read = { model: "StoryEvent", story: "RealmCreatedStory", limit: HISTORY_PAGE };
+  const read = { model: "StoryEvent", story: "RealmCreatedStory", limit: HISTORY_PAGE } as const;
   for await (const page of heraldGameHistoryPages(requireShard(), game, read)) stories.push(...page.items);
   return stories;
 };

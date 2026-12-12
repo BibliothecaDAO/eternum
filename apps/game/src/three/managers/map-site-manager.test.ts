@@ -59,7 +59,6 @@ vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => {
           name,
           ring: index === 0 ? 0 : 1,
           settled: true,
-          holder: 0n,
           beastTroops: beastTroops.get(10 + index) ?? 0n,
           aspect: 0,
           garrisons: [],

@@ -39,6 +39,8 @@ class BuildImagesTest(unittest.TestCase):
             self.assertIn('--load', build)
             self.assertIn('SHARD_REVISION=' + 'a' * 40, build)
             self.assertNotIn('--push', build)
+            self.assertIn('--provenance=false', build)
+            self.assertNotIn('--label', build)
         self.assertIn('/release/release-facts.json', facts.call_args.args[0])
 
     def test_cairo_layers_precede_application_source_and_pin_the_compiler(self):
@@ -48,3 +50,8 @@ class BuildImagesTest(unittest.TestCase):
         builds = [line for line in contracts.splitlines() if 'scarb" build' in line]
         self.assertEqual(len(builds), 3)
         self.assertTrue(all('taskset -c 8-11' in line for line in builds))
+
+    def test_equal_herald_sources_build_the_same_binary(self):
+        dockerfile = (shard.ROOT / 'deploy/shard/Dockerfile').read_text()
+        herald = dockerfile.split(' AS herald-rs-build\n', 1)[1].split('\nFROM ', 1)[0]
+        self.assertIn('RUN SOURCE_DATE_EPOCH=0 taskset -c 8-11 cargo build', herald)

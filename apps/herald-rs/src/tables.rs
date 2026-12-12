@@ -16,6 +16,9 @@ pub struct Limits {
     #[serde(rename = "rosterDefault")]
     pub roster_default: i64,
     pub roster: i64,
+    #[serde(rename = "queryDefault")]
+    pub query_default: usize,
+    pub query: usize,
     #[serde(rename = "snapshotRows")]
     pub snapshot_rows: usize,
     #[serde(rename = "historyDefault")]

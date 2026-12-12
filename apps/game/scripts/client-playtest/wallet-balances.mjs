@@ -1,13 +1,10 @@
 import { wordAt } from "../words-table.mjs";
 import { completed, failed } from "./evidence.mjs";
-import { readUntil } from "./wait.mjs";
+import { openTheWalletSheet, until, untilClicked } from "./wallet-sheet.mjs";
 
 const OPENS = 10;
-const WAIT_MS = 60_000;
-const POLL_MS = 250;
 const SOURCES_PATH = "/api/shop/external/sources";
 const TEST_WALLET = { name: "MetaMask", rdns: "io.metamask", address: "0x000000000000000000000000000000000000dEaD" };
-const DRAWER = "[data-shop-checkout-drawer]";
 const PANEL = "[data-wallet-pay]";
 
 export const walletBalancesStep = {
@@ -45,14 +42,8 @@ async function openThePanelAgainAndAgain({ browser, devTools, extraScreenshot })
 }
 
 async function openThePanel(browser, shop) {
-  browser.run(["open", shop]);
-  if (!(await untilClicked(browser, '[data-offer-buy^="fragments:"]')))
-    return { failed: "the shop offers no Fragments" };
-  browser.eval(announceTestWallet(TEST_WALLET));
-  if (!(await untilClicked(browser, `${DRAWER} [data-rail="wallet"]`)))
-    return { failed: "the checkout offers no other wallet" };
-  if (!(await untilClicked(browser, `${DRAWER} button[data-kind="primary"]`)))
-    return { failed: "the checkout offers no Pay" };
+  const sheet = await openTheWalletSheet(browser, shop, () => browser.eval(announceTestWallet(TEST_WALLET)));
+  if (sheet.failed) return sheet;
   if (!(await untilClicked(browser, "button", TEST_WALLET.name)))
     return { failed: "the wallet picker does not list the test wallet" };
   const connectedAt = Date.now();
@@ -89,16 +80,3 @@ const announceTestWallet = ({ name, rdns, address }) => `(() => {
   announce();
   return true;
 })()`;
-
-const untilClicked = (browser, selector, text = "") =>
-  until(() =>
-    browser.read(`JSON.stringify((() => {
-      const found = [...document.querySelectorAll(${JSON.stringify(selector)})].find(
-        (element) => !element.disabled && element.textContent.includes(${JSON.stringify(text)}),
-      );
-      found?.click();
-      return Boolean(found);
-    })())`),
-  );
-
-const until = (read) => readUntil(read, Boolean, WAIT_MS, { everyMs: POLL_MS });

@@ -210,6 +210,7 @@ AREAS = {
         MEDIA_FREE_CHECKOUT,
         "apps/launch-service/**",
         *NATIVE_FACT_SCHEMA,
+        "contracts/l3/world-native/release-classes.json",
         "contracts/l3/world-native/tests/fixtures/**",
         "contracts/common/addresses/**",
         "contracts/utils/**",

@@ -4,6 +4,8 @@ use std::collections::HashMap;
 
 use crate::felt::Felt;
 
+pub const STORY_EVENT: &str = "StoryEvent";
+
 #[derive(Deserialize)]
 pub struct WorldDocument {
     pub world: WorldAddress,
@@ -243,6 +245,18 @@ impl Registry {
                 .collect(),
             schema,
         })
+    }
+
+    pub fn records(&self, event: &str) -> bool {
+        self.layouts.iter().any(|layout| layout.name == event && layout.projection.is_some() && layout.members.iter().any(|member| member.name == "game_id"))
+    }
+
+    pub fn tells(&self, story: &str) -> bool {
+        let told = self.layouts.iter().filter(|layout| layout.name == STORY_EVENT).flat_map(|layout| &layout.members).find(|member| member.name == "story");
+        match told.and_then(|member| self.schema.types.get(&member.ty)) {
+            Some(TypeDefinition::Enum { variants }) => variants.iter().any(|variant| variant.name == story),
+            _ => false,
+        }
     }
 
     pub fn model(&self, name: &str) -> Option<usize> {

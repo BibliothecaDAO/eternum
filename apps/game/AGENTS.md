@@ -175,16 +175,20 @@ families share (`shared.mjs`). The build needs no RPC key.
   (refused as its own), then Max to another address and Review, reading the network fee line, and cancels: nothing is
   signed. `--steps s1-wallet-balances` opens the Shop ten times, each a fresh page, and goes to pay for Fragments from
   another wallet, a test wallet the page announces as MetaMask at a public funded address: each first read must list its
-  tokens, and nothing is paid. `--steps s1-cosmetics-load` opens Cosmetics and reads every skin's standing each 100 ms
-  for 12 s: a standing drawn and then changed fails it. `--steps s1-realm-card` enters the game and reads its realm
-  card: it must name its Aspect and keep its Order, crest and name, to the hover, which it opens.
-  `--steps s1-supply-buy` enters the game on whichever view it opens, opens the Shop and buys one Oath Reroll with
-  Fragments: the shop must say it was bought and its card's held count, in words, rise by one. `--steps s1-aspect-step`
-  opens the home page's game for an account with no realm in it and reads the Aspect step without founding: exactly one
-  Aspect must be preselected, and it reports how long after the cards were drawn. `--steps s1-invite-popup` enters the
-  game once and reads the account's counted game opens: before the last no invite popup may open, on the last it must,
-  and its Invite friends must open Referrals. Run it three times, at least ten minutes apart, on an account that has not
-  seen it: a run sooner after the last counted open counts none and is blocked.
+  tokens, and nothing is paid. `--steps phone-wallets` needs no player: at the lab's shop it opens the wallet sheet as
+  an iPhone, then as an Android phone, and takes MetaMask and Rabby to Open in app: each must open its own link where a
+  phone can follow it, and no wallet without a phone link may be listed. It keeps the links and opens no app; run it
+  with `--viewport 390x844 --base-url https://play.dev-realms.party --client-at-origin`, an origin Privy answers.
+  `--steps s1-cosmetics-load` opens Cosmetics and reads every skin's standing each 100 ms for 12 s: a standing drawn and
+  then changed fails it. `--steps s1-realm-card` enters the game and reads its realm card: it must name its Aspect and
+  keep its Order, crest and name, to the hover, which it opens. `--steps s1-supply-buy` enters the game on whichever
+  view it opens, opens the Shop and buys one Oath Reroll with Fragments: the shop must say it was bought and its card's
+  held count, in words, rise by one. `--steps s1-aspect-step` opens the home page's game for an account with no realm in
+  it and reads the Aspect step without founding: exactly one Aspect must be preselected, and it reports how long after
+  the cards were drawn. `--steps s1-invite-popup` enters the game once and reads the account's counted game opens:
+  before the last no invite popup may open, on the last it must, and its Invite friends must open Referrals. Run it
+  three times, at least ten minutes apart, on an account that has not seen it: a run sooner after the last counted open
+  counts none and is blocked.
 - **This checkout at a deployed origin.** `--client-at-origin` with `--base-url <origin>` builds this checkout and has
   its files answer for that origin in the run's page only (DevTools interception from a worker thread, service workers
   bypassed): a navigation gets its `index.html`, every file the build holds is served, and `/api`, other origins and

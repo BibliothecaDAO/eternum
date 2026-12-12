@@ -2,7 +2,8 @@ import { raceRewards, type RaceFacts, type RaceReward } from "@bibliothecadao/ty
 import { ShardReader, type ShardConnection } from "./shard-rpc";
 import { optionalRow, readConfirmedSnapshot, snapshotUint, type ConfirmedSnapshot } from "./shard-snapshot";
 
-const RACE_MODELS = ["RaceResult", "AspectHyperstructure", "HomeAspect", "RaceMember", "Structure"] as const;
+const RESULT_MODELS = ["RaceResult", "AspectHyperstructure"] as const;
+const MEMBER_MODELS = ["HomeAspect", "RaceMember", "Structure"] as const;
 
 export interface OwedRaceReward extends RaceReward {
   owner: string;
@@ -19,29 +20,31 @@ export async function readFinishedRace(
   gameId: number,
   network: typeof fetch = fetch,
 ): Promise<FinishedRace | null> {
-  const snapshot = await readConfirmedSnapshot(connection, heraldUrl, gameId, RACE_MODELS, network, {
+  const race = await readConfirmedSnapshot(connection, heraldUrl, gameId, RESULT_MODELS, network);
+  const result = optionalRow(race, "RaceResult");
+  if (!result) return null;
+  const members = await readConfirmedSnapshot(connection, heraldUrl, gameId, MEMBER_MODELS, network, {
     aspectMembers: true,
   });
-  const result = optionalRow(snapshot, "RaceResult");
-  if (!result) return null;
-  const confirmed = await new ShardReader(connection).header(snapshot.confirmed_block);
+  const oldest = Math.min(race.confirmed_block, members.confirmed_block);
+  const confirmed = await new ShardReader(connection).header(oldest);
   if (BigInt(confirmed.timestamp) < snapshotUint(result.ended_at, 64)) return null;
-  const { total, rewards } = raceRewards(raceFacts(snapshot, result.winner));
-  const owners = homeOwners(snapshot);
+  const { total, rewards } = raceRewards(raceFacts(race, members, result.winner));
+  const owners = homeOwners(members);
   return { total, rewards: rewards.map((reward) => ({ ...reward, owner: ownerOf(owners, reward.home) })) };
 }
 
-function raceFacts(snapshot: ConfirmedSnapshot, winner: unknown): RaceFacts {
+function raceFacts(race: ConfirmedSnapshot, members: ConfirmedSnapshot, winner: unknown): RaceFacts {
   const glory = new Map(
-    rowsOf(snapshot, "RaceMember").map((row) => [snapshotUint(row.entity_id, 64), snapshotUint(row.glory, 128)]),
+    rowsOf(members, "RaceMember").map((row) => [snapshotUint(row.entity_id, 64), snapshotUint(row.glory, 128)]),
   );
   return {
     winner: winner === null ? null : Number(snapshotUint(winner, 8)),
-    heights: rowsOf(snapshot, "AspectHyperstructure").map((row) => ({
+    heights: rowsOf(race, "AspectHyperstructure").map((row) => ({
       aspect: Number(snapshotUint(row.aspect, 8)),
       height: Number(snapshotUint(row.height, 32)),
     })),
-    members: rowsOf(snapshot, "HomeAspect").map((row) => {
+    members: rowsOf(members, "HomeAspect").map((row) => {
       const home = snapshotUint(row.home, 64);
       return { home, aspect: Number(snapshotUint(row.aspect, 8)), glory: glory.get(home) ?? 0n };
     }),
@@ -60,5 +63,5 @@ function ownerOf(owners: ReadonlyMap<bigint, bigint>, home: bigint) {
   return `0x${owner.toString(16)}`;
 }
 
-const rowsOf = (snapshot: ConfirmedSnapshot, name: (typeof RACE_MODELS)[number]) =>
+const rowsOf = (snapshot: ConfirmedSnapshot, name: (typeof RESULT_MODELS | typeof MEMBER_MODELS)[number]) =>
   snapshot.models.find((model) => model.model === name)!.rows.map((row) => row.value);
