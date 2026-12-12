@@ -378,6 +378,12 @@ const PRIVACY: LegalSection[] = [
         </p>
         <ul>
           <li>Your IP address and your browser's user agent, stored with each sign-in session</li>
+          <li>
+            When a tap or a key press takes more than a second to answer: the button or the key, the page, the game
+            command it sent, how long each step took, the part of the app that was busy and whether you use a touch
+            screen. What you type in a field is never sent. The report does not name your account. We use it to find and
+            fix slow buttons.
+          </li>
         </ul>
         <p>
           <strong>Blockchain data</strong>
@@ -625,6 +631,6 @@ export const AccountDeletionPage = () => (
 
 export const TermsPage = () => <LegalPage title={words.footer.terms} updated="Nov 2026" sections={TERMS} />;
 
-export const PrivacyPage = () => <LegalPage title={words.footer.privacy} updated="Nov 2026" sections={PRIVACY} />;
+export const PrivacyPage = () => <LegalPage title={words.footer.privacy} updated="Dec 2026" sections={PRIVACY} />;
 
 export const CreditsPage = () => <LegalPage title={words.footer.credits} updated="Oct 2026" sections={CREDITS} />;

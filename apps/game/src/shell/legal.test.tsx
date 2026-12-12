@@ -38,6 +38,16 @@ it("claims no error reports or analytics, which the live app does not send", () 
   expect(privacy).toContain("Your IP address and your browser's user agent, stored with each sign-in session");
 });
 
+it("says what a slow tap's report holds, that it names no account, and why it is sent", () => {
+  const privacy = textOf(<PrivacyPage />);
+  expect(privacy).toContain(
+    "When a tap or a key press takes more than a second to answer: the button or the key, the page, the game command it sent, how long each step took, the part of the app that was busy and whether you use a touch screen.",
+  );
+  expect(privacy).toContain(
+    "What you type in a field is never sent. The report does not name your account. We use it to find and fix slow buttons.",
+  );
+});
+
 it("says news emails may come and how to stop them, as the news email's stop link does", () => {
   expect(textOf(<PrivacyPage />)).toContain(
     "We may occasionally email you news about seasons you can play. Every such email has a link to stop them, and you can also ask us to stop them through the contacts below.",

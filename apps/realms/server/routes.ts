@@ -1,5 +1,5 @@
 import { handlePayoutIdentity } from "./payout-identity";
-import { isPartner, presentsOperatorToken, SHARE_PATH, type Partner } from "@realms-world/identity";
+import { isPartner, presentsOperatorToken, SHARE_PATH, SLOW_TAP_PATH, type Partner } from "@realms-world/identity";
 
 import { handleAccountDeletion } from "./account-deletion";
 import { handleAccountHistory } from "./account-history";
@@ -79,6 +79,7 @@ import {
   shareWorldOf,
 } from "./shares";
 import { signedInRealmsId } from "./session";
+import { handleSlowTap } from "./slow-taps";
 import {
   handleAccountPartners,
   handleOperatorPartnerTags,
@@ -155,6 +156,10 @@ export const routeIdentityRequest = async (
       guardian: env.GUARDIAN,
       accountClassHash: ACCOUNT_CLASS_HASH,
     });
+  }
+  if (pathname === SLOW_TAP_PATH && request.method === "POST") {
+    if (!(await withinPublicBudget(env, "slow-tap", request))) return json({ error: "too_many_requests" }, 429);
+    return handleSlowTap(request);
   }
   if (pathname === "/api/ratings/top" && request.method === "GET") {
     if (!(await withinPublicBudget(env, "ratings", request))) return json({ error: "too_many_requests" }, 429);

@@ -44,7 +44,7 @@ export function nativePlay(
       reached.add(name);
       input.onSendStage?.(send, name, detail, transactionHash);
     };
-    stage("command");
+    stage("command", [calls].flat()[0]?.entrypoint);
     try {
       const sent = await sendCommand(actor, calls, stage);
       void sent.inBlock.then(
