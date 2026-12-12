@@ -1,64 +1,117 @@
 import { wordAt } from "../words-table.mjs";
 import { completed, failed } from "./evidence.mjs";
-import { readUntil } from "./wait.mjs";
+import { MARKS_READ, markFirst, recordRequests, spreadOf } from "./request-timeline.mjs";
+import { readUntil, watchFor } from "./wait.mjs";
 
 const OPENS = 10;
 const WAIT_MS = 60_000;
 const POLL_MS = 250;
+const SETTLE_MS = 3_000;
 const SOURCES_PATH = "/api/shop/external/sources";
 const TEST_WALLET = { name: "MetaMask", rdns: "io.metamask", address: "0x000000000000000000000000000000000000dEaD" };
 const DRAWER = "[data-shop-checkout-drawer]";
 const PANEL = "[data-wallet-pay]";
 
-export const walletBalancesStep = {
-  name: "wallet-balances-first-try",
-  opensPage: true,
-  watchMs: 0,
-  play: openThePanelAgainAndAgain,
-  verify: ({ played }) => {
-    if (played.failed) return failed(played.failed, played);
-    if (played.opens.length !== OPENS) return failed(`the panel was opened ${played.opens.length} times`, played);
-    const unread = played.opens.filter(({ panel, status }) => panel !== "pick" || status !== 200);
-    return unread.length > 0
-      ? failed(`${unread.length} of ${OPENS} opens listed no balance on the first try`, played)
-      : completed(played);
-  },
+const PANEL_READ = `document.querySelector('${PANEL}') && document.querySelector('${PANEL}').dataset.walletPay !== "reading"`;
+const OWN_TOKENS = "[data-pay-tokens] button";
+const OTHER_WALLET_MARKS = {
+  balance: PANEL_READ,
+  allBalances: PANEL_READ,
+  payable: `document.querySelector("[data-wallet-pay-key]:not(:disabled)") !== null`,
+};
+const OWN_WALLET_MARKS = {
+  balance: `document.querySelector("${OWN_TOKENS} .app-choice__detail") !== null`,
+  allBalances: `document.querySelector("${OWN_TOKENS}") !== null && [...document.querySelectorAll("${OWN_TOKENS}")].every((token) => token.querySelector(".app-choice__detail"))`,
+  payable: `document.querySelector("${OWN_TOKENS}:not(:disabled)") !== null`,
 };
 
-async function openThePanelAgainAndAgain({ browser, devTools, extraScreenshot }) {
-  const statuses = [];
-  devTools.onEvent(({ method, params }) => {
-    if (method === "Network.responseReceived" && new URL(params.response.url).pathname === SOURCES_PATH)
-      statuses.push(params.response.status);
-  });
-  const shop = new URL("/shop", browser.read("JSON.stringify(location.origin)")).href;
-  const opens = [];
-  while (opens.length < OPENS) {
-    const asked = statuses.length;
-    const open = await openThePanel(browser, shop);
-    extraScreenshot(`open-${opens.length + 1}`);
-    if (open.failed) return { opens, failed: open.failed };
-    const status = await until(() => statuses[asked]);
-    opens.push({ ...open, status: status ?? null, requests: statuses.length - asked });
-  }
-  return { opens };
+export const walletBalancesStep = balancesStep("wallet-balances-first-try", openOtherWallet, ({ panel, status }) =>
+  Boolean(panel === "pick" && status === 200),
+);
+
+export const ownWalletBalancesStep = balancesStep("own-wallet-balances-first-try", openOwnWallet, ({ held }) =>
+  Boolean(held?.length && held.every(Boolean)),
+);
+
+function balancesStep(name, openOnce, isListed) {
+  return {
+    name,
+    opensPage: true,
+    watchMs: 0,
+    play: (context) => openAgainAndAgain(context, openOnce),
+    verify: ({ played }) => {
+      if (played.failed) return failed(played.failed, played);
+      if (played.opens.length !== OPENS) return failed(`the panel was opened ${played.opens.length} times`, played);
+      const unread = played.opens.filter((open) => !isListed(open));
+      return unread.length > 0
+        ? failed(`${unread.length} of ${OPENS} opens listed no balance on the first try`, played)
+        : completed(played);
+    },
+  };
 }
 
-async function openThePanel(browser, shop) {
-  browser.run(["open", shop]);
-  if (!(await untilClicked(browser, '[data-offer-buy^="fragments:"]')))
-    return { failed: "the shop offers no Fragments" };
+async function openAgainAndAgain({ browser, devTools, extraScreenshot }, openOnce) {
+  const recorded = recordRequests(devTools);
+  const shop = new URL("/shop", browser.read("JSON.stringify(location.origin)")).href;
+  const opens = [];
+  try {
+    while (opens.length < OPENS) {
+      recorded.clear();
+      browser.run(["open", shop]);
+      const open = await openOnce(browser);
+      extraScreenshot(`open-${opens.length + 1}`);
+      if (open.failed) return { opens, failed: open.failed };
+      await watchFor(SETTLE_MS);
+      const { pressedAt, marks } = browser.read(MARKS_READ);
+      const requests = recorded.since(pressedAt);
+      const asked = requests.filter(({ name }) => name === `POST ${SOURCES_PATH}`);
+      opens.push({ ...open, marks, status: asked[0]?.status ?? null, requests });
+    }
+  } finally {
+    recorded.stop();
+  }
+  return { msFromPress: spreadsOf(opens), opens };
+}
+
+const spreadsOf = (opens) =>
+  Object.fromEntries(
+    ["balance", "allBalances", "payable"].map((mark) => [mark, spreadOf(opens.map(({ marks }) => marks[mark]))]),
+  );
+
+async function openTheCheckout(browser, rail) {
+  if (!(await untilClicked(browser, '[data-offer-buy^="fragments:"]'))) return "the shop offers no Fragments";
+  if (!(await untilClicked(browser, `${DRAWER} [data-rail="${rail}"]`))) return `the checkout offers no ${rail} rail`;
+  return null;
+}
+
+async function openOtherWallet(browser) {
+  const refused = await openTheCheckout(browser, "wallet");
+  if (refused) return { failed: refused };
   browser.eval(announceTestWallet(TEST_WALLET));
-  if (!(await untilClicked(browser, `${DRAWER} [data-rail="wallet"]`)))
-    return { failed: "the checkout offers no other wallet" };
   if (!(await untilClicked(browser, `${DRAWER} button[data-kind="primary"]`)))
     return { failed: "the checkout offers no Pay" };
-  if (!(await untilClicked(browser, "button", TEST_WALLET.name)))
+  if (!(await untilPressed(browser, "button", TEST_WALLET.name, OTHER_WALLET_MARKS)))
     return { failed: "the wallet picker does not list the test wallet" };
-  const connectedAt = Date.now();
   const shown = await until(() => browser.read(PANEL_SHOWN));
-  return shown ? { ...shown, ms: Date.now() - connectedAt } : { failed: "the panel never finished reading balances" };
+  return shown || { failed: "the panel never finished reading balances" };
 }
+
+async function openOwnWallet(browser) {
+  const refused = await openTheCheckout(browser, "starknet");
+  if (refused) return { failed: refused };
+  if (!(await until(() => browser.read(`JSON.stringify(document.querySelector("[data-payers]") !== null)`))))
+    return { failed: "the checkout names no wallet of the player's" };
+  if (!(await untilPressed(browser, `${DRAWER} .shop-checkout button[data-kind="primary"]`, "", OWN_WALLET_MARKS)))
+    return { failed: "the checkout offers no Pay" };
+  const held = await until(() => browser.read(OWN_TOKENS_SHOWN));
+  return held ? { held } : { failed: "the checkout never listed the wallet's tokens" };
+}
+
+const OWN_TOKENS_SHOWN = `JSON.stringify((() => {
+  const tokens = [...document.querySelectorAll("${OWN_TOKENS}")];
+  const held = tokens.map((token) => token.querySelector(".app-choice__detail")?.textContent ?? null);
+  return held.length > 0 && held.every(Boolean) ? held : null;
+})())`;
 
 const PANEL_SHOWN = `JSON.stringify((() => {
   const panel = document.querySelector(${JSON.stringify(PANEL)});
@@ -90,15 +143,21 @@ const announceTestWallet = ({ name, rdns, address }) => `(() => {
   return true;
 })()`;
 
-const untilClicked = (browser, selector, text = "") =>
+const enabledNamed = (selector, text) =>
+  `[...document.querySelectorAll(${JSON.stringify(selector)})].find(
+    (element) => !element.disabled && element.textContent.includes(${JSON.stringify(text)}),
+  )`;
+
+const untilClicked = (browser, selector) =>
   until(() =>
     browser.read(`JSON.stringify((() => {
-      const found = [...document.querySelectorAll(${JSON.stringify(selector)})].find(
-        (element) => !element.disabled && element.textContent.includes(${JSON.stringify(text)}),
-      );
+      const found = ${enabledNamed(selector, "")};
       found?.click();
       return Boolean(found);
     })())`),
   );
+
+const untilPressed = (browser, selector, text, marks) =>
+  until(() => browser.read(`JSON.stringify(${markFirst(enabledNamed(selector, text), marks)})`));
 
 const until = (read) => readUntil(read, Boolean, WAIT_MS, { everyMs: POLL_MS });
