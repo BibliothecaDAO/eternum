@@ -50,16 +50,15 @@ function balancesStep(name, openOnce, isListed) {
 }
 
 async function openAgainAndAgain({ browser, devTools, extraScreenshot }, openOnce) {
-  const recorded = recordRequests(devTools);
+  const recorded = await recordRequests(devTools);
   const shop = new URL("/shop", browser.read("JSON.stringify(location.origin)")).href;
   const opens = [];
   try {
     while (opens.length < OPENS) {
-      recorded.clear();
       const open = await openOnce(browser, shop);
       extraScreenshot(`open-${opens.length + 1}`);
       if (open.failed) return { opens, failed: open.failed };
-      if (!(await until(recorded.areAnswered))) return { opens, failed: "a request on the way was never answered" };
+      if (!(await until(recorded.areAnswered))) return { opens, failed: neverAnswered(recorded.since(0)) };
       const measured = await until(() => marksOf(browser, open));
       if (!measured) return { opens, failed: "no token became payable" };
       const { pressedAt, marks } = measured;
@@ -72,6 +71,12 @@ async function openAgainAndAgain({ browser, devTools, extraScreenshot }, openOnc
   }
   return { msFromPress: spreadsOf(opens), opens };
 }
+
+const neverAnswered = (requests) =>
+  `never answered: ${requests
+    .filter(({ ms }) => ms === null)
+    .map(({ name }) => name)
+    .join(", ")}`;
 
 const marksOf = (browser, { short }) => {
   const measured = browser.read(MARKS_READ);

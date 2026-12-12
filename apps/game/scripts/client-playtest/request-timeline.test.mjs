@@ -16,10 +16,10 @@ it("names a node read by its contract and entrypoint, so two balances read twice
   expect(requestNameOf(BALANCE)).toBe("POST node.test starknet_call 0x124aeb 0x35a73c");
 });
 
-const recording = () => {
+const recording = async () => {
   let hear;
   const undelivered = [];
-  const recorded = recordRequests({
+  const recorded = await recordRequests({
     onEvent: (listener) => ((hear = listener), () => {}),
     send: async () => undelivered.splice(0).forEach(hear),
   });
@@ -27,7 +27,7 @@ const recording = () => {
 };
 
 it("times every request the page's code makes, whatever its host, from the press, and leaves the page's own files out", async () => {
-  const { recorded, hear } = recording();
+  const { recorded, hear } = await recording();
   const sent = (requestId, type) =>
     hear({
       method: "Network.requestWillBeSent",
@@ -43,7 +43,7 @@ it("times every request the page's code makes, whatever its host, from the press
 });
 
 it("waits for a request the page has sent but the browser has not told of yet", async () => {
-  const { recorded, undelivered } = recording();
+  const { recorded, undelivered } = await recording();
   undelivered.push({
     method: "Network.requestWillBeSent",
     params: { requestId: "a", type: "Fetch", wallTime: 1_000, timestamp: 5, request: BALANCE },
@@ -51,4 +51,17 @@ it("waits for a request the page has sent but the browser has not told of yet", 
   expect(await recorded.areAnswered()).toBe(false);
   undelivered.push({ method: "Network.loadingFinished", params: { requestId: "a", timestamp: 5.2 } });
   expect(await recorded.areAnswered()).toBe(true);
+});
+
+it("forgets what a page it has left was still asking, and not for a frame inside the page", async () => {
+  const { recorded, hear } = await recording();
+  hear({
+    method: "Network.requestWillBeSent",
+    params: { requestId: "a", type: "Fetch", wallTime: 1_000, timestamp: 5, request: BALANCE },
+  });
+  hear({ method: "Page.frameNavigated", params: { frame: { id: "inner", parentId: "page" } } });
+  expect(await recorded.areAnswered()).toBe(false);
+  hear({ method: "Page.frameNavigated", params: { frame: { id: "page" } } });
+  expect(await recorded.areAnswered()).toBe(true);
+  expect(recorded.since(1_000_000)).toEqual([]);
 });

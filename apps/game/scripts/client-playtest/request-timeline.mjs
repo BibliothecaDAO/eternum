@@ -21,9 +21,10 @@ const rpcOf = (body) => {
   }
 };
 
-export function recordRequests(devTools) {
+export async function recordRequests(devTools) {
   const requests = new Map();
   const stop = devTools.onEvent(({ method, params }) => {
+    if (method === "Page.frameNavigated" && !params.frame.parentId) requests.clear();
     if (method === "Network.requestWillBeSent" && READ_BY_CODE.has(params.type))
       requests.set(params.requestId, {
         name: requestNameOf(params.request),
@@ -36,6 +37,7 @@ export function recordRequests(devTools) {
     if (method === "Network.loadingFinished" || method === "Network.loadingFailed")
       request.ms = Math.round((params.timestamp - request.clock) * 1000);
   });
+  await devTools.send("Page.enable");
   return {
     stop,
     since: (zero) =>
@@ -49,7 +51,6 @@ export function recordRequests(devTools) {
       await devTools.send("Network.enable");
       return [...requests.values()].every(({ ms }) => ms !== undefined);
     },
-    clear: () => requests.clear(),
   };
 }
 
