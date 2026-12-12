@@ -373,7 +373,9 @@ it("offers the store's Fragment bundles in dollars without steering Seal buyers 
   expect(page.textContent).not.toContain("ETH");
   await press(page, "Pay $5.00");
   expect(price).toHaveBeenCalledWith(GAME, 500);
-  expect(page.querySelector("[data-fragment-quote] .app-figure")?.textContent).toBe(words.fragmentsPage.price(500));
+  await settled(() =>
+    expect(page.querySelector("[data-fragment-quote] .app-figure")?.textContent).toBe(words.fragmentsPage.price(500)),
+  );
   expect(page.textContent).not.toContain("Paid as");
   await payInChosenToken(page);
   await settled(() => expect(wallet.transactions()).toHaveLength(1));
@@ -432,9 +434,10 @@ it("names the wallet whose balances it lists", async () => {
   vi.spyOn(identityClient, "priceFragments").mockResolvedValue({ fragments: 500, cents: 500, quote: QUOTE });
   const page = await mountOpenDrawer();
   await press(page, "Pay $5.00");
-  await settled(() => expect(page.querySelector("[data-pay-tokens]")).not.toBeNull());
+  await settled(() =>
+    expect(page.querySelector("[data-pay-tokens] button")?.textContent).toContain(words.fragmentsPage.holds(1_000_000)),
+  );
   expect(page.textContent).toContain(words.fragmentsPage.payFrom("0x4a1"));
-  expect(page.querySelector("[data-pay-tokens] button")?.textContent).toContain("Holds 1,000,000");
   expect(page.textContent).not.toContain("You hold");
 });
 
