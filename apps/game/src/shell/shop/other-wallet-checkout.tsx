@@ -7,8 +7,8 @@ import { cancelCheckoutLabel, otherWalletChainsOf, type ShopGameRef } from "./fr
 import type { ShopOrder } from "./fragments-route";
 import { useCheckoutStage, type PaymentInFlight } from "./payment-in-flight";
 import { PaymentMethodMarks } from "./payment-method-marks";
-import { PrivyWallets, useOtherWallet, type OtherWalletChains } from "./privy-wallet";
-import { useWalletSources, WalletPayCheckout } from "./wallet-pay-checkout";
+import { PrivyWallets, usePayingWallet, type OtherWalletChains } from "./privy-wallet";
+import { WalletPayCheckout } from "./wallet-pay-checkout";
 
 interface OtherWalletCheckoutProps {
   readonly game: ShopGameRef;
@@ -33,16 +33,15 @@ const OtherWalletPayment = ({
   methods,
   ...purchase
 }: OtherWalletCheckoutProps & { readonly chains: OtherWalletChains }) => {
-  const { wallet, connected, connect } = useOtherWallet(chains);
-  useWalletSources(purchase.game, purchase.order, connected);
+  const { wallet, pick } = usePayingWallet(chains);
   const checkout = useCheckoutStage();
-  if (!wallet) return <ConnectOtherWallet order={purchase.order} onConnect={connect} onCancel={purchase.onCancel} />;
+  if (!wallet) return <ConnectOtherWallet order={purchase.order} onConnect={pick} onCancel={purchase.onCancel} />;
   return (
     <WalletPayCheckout
       {...purchase}
       key={wallet.address}
       wallet={wallet}
-      onChangeWallet={connect}
+      onChangeWallet={pick}
       checkout={checkout}
       directEvm={methods.evm ?? undefined}
     />

@@ -3,6 +3,7 @@ import { readUntil } from "./wait.mjs";
 const WAIT_MS = 60_000;
 const POLL_MS = 250;
 export const DRAWER = "[data-shop-checkout-drawer]";
+export const PICKER = "#privy-modal-content";
 
 export const until = (read) => readUntil(read, Boolean, WAIT_MS, { everyMs: POLL_MS });
 
@@ -30,8 +31,8 @@ export async function openTheCheckout(browser, shop, rail, beforeTheRail = () =>
   return {};
 }
 
-export async function openTheWalletSheet(browser, shop, beforeTheRail) {
-  const checkout = await openTheCheckout(browser, shop, "wallet", beforeTheRail);
+export async function openTheWalletSheet(browser, shop) {
+  const checkout = await openTheCheckout(browser, shop, "wallet");
   if (checkout.failed) return checkout;
   if (!(await untilClicked(browser, `${DRAWER} button[data-kind="primary"]`)))
     return { failed: "the checkout offers no Pay" };

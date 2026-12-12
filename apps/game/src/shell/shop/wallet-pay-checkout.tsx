@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   IdentityRequestError,
   type LayerswapQuote,
@@ -48,8 +48,7 @@ type SourceList =
   | { readonly kind: "notice"; readonly line: string }
   | { readonly kind: "listed"; readonly sources: readonly ListedSource[] };
 
-const walletFamilyOf = (wallet: Pick<OtherWallet, "type">): LayerswapWalletFamily =>
-  wallet.type === "ethereum" ? "evm" : "solana";
+const walletFamilyOf = (wallet: OtherWallet): LayerswapWalletFamily => (wallet.type === "ethereum" ? "evm" : "solana");
 
 export const WalletPayCheckout = (props: WalletPayCheckoutProps) => {
   const pay = useWalletPay(props);
@@ -75,7 +74,7 @@ const useWalletPay = ({ wallet, game, order, directEvm, onPaid, checkout }: Wall
   const [chosen, setChosen] = useState<string | null>(null);
   const [problem, setProblem] = useState<WalletPayProblem | null>(null);
   const purchase = walletPurchaseOf(game, order, wallet);
-  const list = useWalletSources(game, order, wallet);
+  const list = useWalletSources(purchase);
 
   const readAgain = () => {
     setChosen(null);
@@ -108,11 +107,7 @@ const useWalletPay = ({ wallet, game, order, directEvm, onPaid, checkout }: Wall
   return { view, choose, press, readAgain };
 };
 
-const walletPurchaseOf = (
-  game: ShopGameRef,
-  order: ShopOrder,
-  wallet: Pick<OtherWallet, "type" | "address">,
-): WalletPurchase => ({
+const walletPurchaseOf = (game: ShopGameRef, order: ShopOrder, wallet: OtherWallet): WalletPurchase => ({
   chainId: game.chainId,
   gameId: game.gameId,
   family: walletFamilyOf(wallet),
@@ -120,22 +115,16 @@ const walletPurchaseOf = (
   ...orderFields(order),
 });
 
-const walletSourcesKey = (purchase: WalletPurchase | null) => ["walletSources", purchase];
+const walletSourcesKey = (purchase: WalletPurchase) => ["walletSources", purchase];
 
-export const useWalletSources = (
-  game: ShopGameRef,
-  order: ShopOrder,
-  wallet: Pick<OtherWallet, "type" | "address"> | undefined,
-): SourceList | undefined => {
-  const purchase = wallet ? walletPurchaseOf(game, order, wallet) : null;
-  return useQuery({
+const useWalletSources = (purchase: WalletPurchase): SourceList | undefined =>
+  useQuery({
     queryKey: walletSourcesKey(purchase),
-    queryFn: purchase ? () => readSourceList(purchase) : skipToken,
+    queryFn: () => readSourceList(purchase),
     staleTime: SOURCES_STALE_MS,
     gcTime: 0,
     refetchOnWindowFocus: false,
   }).data;
-};
 
 const readSourceList = async (purchase: WalletPurchase): Promise<SourceList> => {
   try {

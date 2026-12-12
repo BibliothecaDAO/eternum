@@ -173,8 +173,9 @@ families share (`shared.mjs`). The build needs no RPC key.
 - **A signed-in player's own screens.** With `--player`, `--steps s1-wallet-screens` opens the wallet page and reads the
   holdings beside the top bar's LORDS chip (a balance held must never read 0), types the wallet's own address into Send
   (refused as its own), then Max to another address and Review, reading the network fee line, and cancels: nothing is
-  signed. `--steps s1-wallet-balances` opens the Shop ten times, each a fresh page, and goes to pay for Fragments from
-  another wallet, a test wallet the page announces as MetaMask at a public funded address, then ten times from the
+  signed. `--steps s1-wallet-balances` connects another wallet once, a test wallet the page announces as MetaMask at a
+  public funded address, then opens the Shop ten times, each a fresh page, and goes to pay for Fragments from it: the
+  checkout must open on its balances with no picker, and its Switch wallet must open the picker. Then ten times from the
   player's own wallet: each first read must list its tokens and come to a payable one (blocked when the wallet holds too
   little), and nothing is paid. Each open records every request on the way and when a balance, every balance and a
   payable token first showed, in ms from the press, with their median and spread. `--steps phone-wallets` needs no

@@ -4,7 +4,7 @@ import { PARTNER_CHAIN_IDS, partnerCheckMessage, type Partner, type PartnerCheck
 
 import { identityClient, useIdentitySession } from "@/hooks/context/identity-session";
 
-import { PrivyWallets, useOtherWallet } from "../shop/privy-wallet";
+import { PrivyWallets, usePickedWallet } from "../shop/privy-wallet";
 import { partnersKey, type PartnerCheckStep } from "./partner-check";
 
 const EVM_ONLY = { ethereum: true, solana: false } as const;
@@ -19,7 +19,7 @@ const STEP_OF_VERDICT = {
 const WalletProof = ({ partner, onStep }: { partner: Partner; onStep: (step: PartnerCheckStep) => void }) => {
   const identity = useIdentitySession();
   const queryClient = useQueryClient();
-  const { wallet } = useOtherWallet(EVM_ONLY, () => onStep("declined"));
+  const wallet = usePickedWallet(EVM_ONLY, () => onStep("declined"));
   const proving = useRef(false);
   useEffect(() => {
     if (!wallet || wallet.type !== "ethereum" || identity.status !== "signed-in" || proving.current) return;

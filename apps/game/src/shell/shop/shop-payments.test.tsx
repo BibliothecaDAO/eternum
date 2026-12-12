@@ -29,19 +29,22 @@ import OtherWalletCheckout from "./other-wallet-checkout";
 import { paymentStatusOf, reportPayment } from "./payment-in-flight";
 import StripeCheckout from "./stripe-checkout";
 
-const privy = vi.hoisted(() => ({
-  connecting: null as unknown,
-  connected: undefined as unknown,
-  opened: 0,
-}));
+const { privy, usePrivyWallets } = await vi.hoisted(async () => {
+  const { create } = await import("zustand");
+  return {
+    privy: { connecting: null as unknown, opened: 0 },
+    usePrivyWallets: create(() => ({ approvedAreBack: true, connected: undefined as unknown })),
+  };
+});
 vi.mock("@privy-io/react-auth", () => ({
   PrivyProvider: ({ children }: { children: ReactNode }) => children,
   usePrivy: () => ({ ready: true }),
-  useActiveWallet: () => ({ wallet: privy.connected }),
-  useConnectWallet: (callbacks?: { onSuccess?: (params: { wallet: unknown }) => void }) => ({
+  useWallets: () => ({ ready: usePrivyWallets().approvedAreBack }),
+  useActiveWallet: () => ({ wallet: usePrivyWallets().connected }),
+  useConnectWallet: () => ({
     connectWallet: () => {
       privy.opened += 1;
-      if (privy.connecting) callbacks?.onSuccess?.({ wallet: privy.connecting });
+      if (privy.connecting) usePrivyWallets.setState({ connected: privy.connecting });
     },
   }),
 }));
@@ -128,7 +131,8 @@ const lordsQuote = (order: ShopOrder = 1_000) => ({
 });
 
 afterEach(async () => {
-  privy.connected = undefined;
+  usePrivyWallets.setState({ approvedAreBack: true, connected: undefined });
+  privy.opened = 0;
   for (const unmount of unmounts.splice(0)) await unmount();
   delete (window as { Stripe?: unknown }).Stripe;
   vi.restoreAllMocks();
@@ -194,7 +198,6 @@ describe("Ethereum wallet calls", () => {
 
   it("opens the wallet picker at once, with no Choose wallet press, and stays on Choose wallet sending nothing while the player closes it without connecting a wallet", async () => {
     privy.connecting = null;
-    privy.opened = 0;
     const quoteSpy = vi.spyOn(identityClient, "quoteExternalPayment").mockResolvedValue(lordsQuote());
     const listed = vi.spyOn(identityClient, "walletSources");
     const host = await render(
@@ -529,10 +532,8 @@ describe("Pay from your wallet", () => {
     expect(walletPay(host)).toBeNull();
   });
 
-  it("reads what a wallet holds as soon as it is connected, and lists it with no second read once the picker names it", async () => {
-    const wallet = privyEthereumWallet(switchingProvider({}).provider);
-    privy.connecting = null;
-    privy.connected = wallet;
+  it("opens on the balances of a wallet that already approved the site, and opens the picker only on Switch wallet", async () => {
+    usePrivyWallets.setState({ approvedAreBack: false });
     const listed = vi.spyOn(identityClient, "walletSources").mockResolvedValue([BASE_USDC]);
     const host = await render(
       <OtherWalletCheckout
@@ -543,12 +544,29 @@ describe("Pay from your wallet", () => {
         onCancel={() => {}}
       />,
     );
-    const { source: _source, ...purchase } = quotedFrom("evm", EVM_PAYER, BASE_USDC);
-    expect(listed.mock.calls).toEqual([[purchase]]);
-    privy.connecting = wallet;
-    await act(async () => host.querySelector<HTMLButtonElement>("[data-other-wallet-connect] button")!.click());
-    expect(walletPay(host)).not.toBeNull();
-    expect(listed).toHaveBeenCalledOnce();
+    const approved = privyEthereumWallet(switchingProvider({}).provider);
+    await act(async () => usePrivyWallets.setState({ approvedAreBack: true, connected: approved }));
+    await vi.waitFor(() => expect(walletPay(host)).not.toBeNull());
+    expect(privy.opened).toBe(0);
+
+    privy.connecting = { ...approved, address: EVM_LORDS };
+    const switchWallet = [...host.querySelectorAll("button")].find(
+      (button) => button.textContent === said.switchWallet,
+    )!;
+    await act(async () => switchWallet.click());
+    expect(privy.opened).toBe(1);
+    expect(listed.mock.calls.map(([purchase]) => purchase.sourceAddress)).toEqual([EVM_PAYER, EVM_LORDS]);
+  });
+
+  it("opens the picker when the wallet that approved the site is of a family this shop does not take", async () => {
+    usePrivyWallets.setState({ connected: { type: "solana", address: SOL_PAYER } });
+    privy.connecting = null;
+    const listed = vi.spyOn(identityClient, "walletSources");
+    await render(
+      <OtherWalletCheckout game={GAME} methods={LORDS_METHODS} order={1_000} onPaid={() => {}} onCancel={() => {}} />,
+    );
+    expect(privy.opened).toBe(1);
+    expect(listed).not.toHaveBeenCalled();
   });
 
   it("says the balance could not be read, and reads it again on Try again", async () => {

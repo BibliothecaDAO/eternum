@@ -1,12 +1,13 @@
 import { wordAt } from "../words-table.mjs";
 import { blocked, completed, failed, spread } from "./evidence.mjs";
 import { MARKS_READ, markFirst, recordRequests } from "./request-timeline.mjs";
-import { DRAWER, enabledNamed, openTheCheckout, openTheWalletSheet, until } from "./wallet-sheet.mjs";
+import { DRAWER, enabledNamed, openTheCheckout, PICKER, until, untilClicked } from "./wallet-sheet.mjs";
 
 const OPENS = 10;
 const SOURCES_PATH = "/api/shop/external/sources";
 const TEST_WALLET = { name: "MetaMask", rdns: "io.metamask", address: "0x000000000000000000000000000000000000dEaD" };
 const PANEL = "[data-wallet-pay]";
+const PAY = `${DRAWER} button[data-kind="primary"]`;
 
 const PANEL_READ = `document.querySelector('${PANEL}') && document.querySelector('${PANEL}').dataset.walletPay !== "reading"`;
 const OWN_WALLET = "[data-pay-with]";
@@ -22,20 +23,23 @@ const OWN_WALLET_MARKS = {
   payable: `document.querySelector("${OWN_WALLET}")?.dataset.payWith === "payable"`,
 };
 
-export const walletBalancesStep = balancesStep("wallet-balances-first-try", openOtherWallet, ({ panel, status }) =>
-  Boolean(panel === "pick" && status === 200),
+export const walletBalancesStep = balancesStep(
+  "wallet-balances-first-try",
+  openApprovedWallet,
+  ({ panel, status }) => Boolean(panel === "pick" && status === 200),
+  { before: approveTheTestWallet, after: switchWallet },
 );
 
 export const ownWalletBalancesStep = balancesStep("own-wallet-balances-first-try", openOwnWallet, ({ held }) =>
   Boolean(held?.length && held.every(Boolean)),
 );
 
-function balancesStep(name, openOnce, isListed) {
+function balancesStep(name, openOnce, isListed, around = {}) {
   return {
     name,
     opensPage: true,
     watchMs: 0,
-    play: (context) => openAgainAndAgain(context, openOnce),
+    play: (context) => openAgainAndAgain(context, openOnce, around),
     verify: ({ played }) => {
       if (played.failed) return failed(played.failed, played);
       if (played.opens.length !== OPENS) return failed(`the panel was opened ${played.opens.length} times`, played);
@@ -49,11 +53,13 @@ function balancesStep(name, openOnce, isListed) {
   };
 }
 
-async function openAgainAndAgain({ browser, devTools, extraScreenshot }, openOnce) {
+async function openAgainAndAgain({ browser, devTools, extraScreenshot }, openOnce, { before, after }) {
   const recorded = await recordRequests(devTools);
   const shop = new URL("/shop", browser.read("JSON.stringify(location.origin)")).href;
   const opens = [];
   try {
+    const ready = await before?.(browser, shop);
+    if (ready?.failed) return { opens, failed: ready.failed };
     while (opens.length < OPENS) {
       const open = await openOnce(browser, shop);
       extraScreenshot(`open-${opens.length + 1}`);
@@ -66,6 +72,9 @@ async function openAgainAndAgain({ browser, devTools, extraScreenshot }, openOnc
       const asked = requests.filter(({ name }) => name === `POST ${SOURCES_PATH}`);
       opens.push({ ...open, marks, status: asked[0]?.status ?? null, requests });
     }
+    const left = await after?.(browser);
+    if (left) extraScreenshot("after-opens");
+    if (left?.failed) return { opens, failed: left.failed };
   } finally {
     recorded.stop();
   }
@@ -88,13 +97,34 @@ const spreadsOf = (opens) =>
     ["balance", "allBalances", "payable"].map((mark) => [mark, spread(opens.map(({ marks }) => marks[mark]))]),
   );
 
-async function openOtherWallet(browser, shop) {
-  const sheet = await openTheWalletSheet(browser, shop, () => browser.eval(announceTestWallet(TEST_WALLET)));
-  if (sheet.failed) return sheet;
-  if (!(await untilPressed(browser, "button", TEST_WALLET.name, OTHER_WALLET_MARKS)))
-    return { failed: "the wallet picker does not list the test wallet" };
+async function approveTheTestWallet(browser, shop) {
+  const checkout = await openTheOtherWalletCheckout(browser, shop);
+  if (checkout.failed) return checkout;
+  await until(() => browser.read(TEST_WALLET_LISTED) || browser.read(PANEL_SHOWN));
+  if (browser.read(TEST_WALLET_LISTED)) await untilClicked(browser, `${PICKER} button`, TEST_WALLET.name);
+  return (await until(() => browser.read(PANEL_SHOWN))) ? {} : { failed: "the test wallet never reached its balances" };
+}
+
+async function openApprovedWallet(browser, shop) {
+  const checkout = await openTheOtherWalletCheckout(browser, shop);
+  if (checkout.failed) return checkout;
   const shown = await until(() => browser.read(PANEL_SHOWN));
-  return shown || { failed: "the panel never finished reading balances" };
+  return shown || { failed: "the checkout did not open on the balances of a wallet that approved the site" };
+}
+
+async function openTheOtherWalletCheckout(browser, shop) {
+  const announce = () => browser.eval(announceTestWallet(TEST_WALLET));
+  const checkout = await openTheCheckout(browser, shop, "wallet", announce);
+  if (checkout.failed) return checkout;
+  return (await untilPressed(browser, PAY, "", OTHER_WALLET_MARKS)) ? {} : { failed: "the checkout offers no Pay" };
+}
+
+async function switchWallet(browser) {
+  const switched = await untilClicked(browser, `${PANEL} button`, wordAt("fragmentsPage.walletPay.switchWallet"));
+  if (!switched) return { failed: "the checkout offers no Switch wallet" };
+  return (await until(() => browser.read(TEST_WALLET_LISTED)))
+    ? {}
+    : { failed: "Switch wallet opens no picker with the test wallet" };
 }
 
 async function openOwnWallet(browser, shop) {
@@ -102,11 +132,12 @@ async function openOwnWallet(browser, shop) {
   if (checkout.failed) return checkout;
   if (!(await until(() => browser.read(`JSON.stringify(document.querySelector("[data-payers]") !== null)`))))
     return { failed: "the checkout names no wallet of the player's" };
-  if (!(await untilPressed(browser, `${DRAWER} button[data-kind="primary"]`, "", OWN_WALLET_MARKS)))
-    return { failed: "the checkout offers no Pay" };
+  if (!(await untilPressed(browser, PAY, "", OWN_WALLET_MARKS))) return { failed: "the checkout offers no Pay" };
   const shown = await until(() => browser.read(OWN_TOKENS_SHOWN));
   return shown || { failed: "the checkout never listed the wallet's tokens" };
 }
+
+const TEST_WALLET_LISTED = `JSON.stringify(Boolean(${enabledNamed(`${PICKER} button`, TEST_WALLET.name)}))`;
 
 const OWN_TOKENS_SHOWN = `JSON.stringify((() => {
   const tokens = [...document.querySelectorAll("${OWN_TOKENS}")];
