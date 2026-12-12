@@ -56,8 +56,8 @@ A shard is addressed by its Herald's URL; Herald serves one chain, so routes car
 - `WS /games/<game_id>?actor=<gameplay_account>`
 
 The server sends `hello`. The client answers `resume{epoch,seq}` with its last applied boundary; an empty epoch requests
-a snapshot. A retained boundary replays later messages. An expired or different epoch returns a model-chunked snapshot
-followed by live messages after that atomic boundary.
+a snapshot. A retained boundary replays later messages, and no snapshot is built. An expired or different epoch returns
+a model-chunked snapshot followed by live messages after that atomic boundary.
 
 Selecting an actor sends `select_actor{actor}` on the existing socket (`actor: null` returns to spectating). Herald
 answers with one atomic `scope` replacement of actor rows, retaining shared game configuration. Transaction outcomes

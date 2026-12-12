@@ -228,13 +228,12 @@ pub struct Subscription {
 }
 
 impl Subscription {
-    pub fn new(game: u32, actor: Option<String>, visit: Option<String>) -> Subscription {
+    pub fn new(Selection { game, actor, visit }: Selection) -> Subscription {
         Subscription { game, actor, visit, visible: HashSet::new(), published: None, known: None, interest: None }
     }
 
     pub fn standing(selection: &Selection, view: &View) -> Result<Subscription, String> {
-        let Selection { game, actor, visit } = selection.clone();
-        let mut subscription = Subscription::new(game, actor, visit);
+        let mut subscription = Subscription::new(selection.clone());
         subscription.snapshot(view)?;
         subscription.interest(view)?;
         Ok(subscription)

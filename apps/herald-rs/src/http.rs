@@ -15,7 +15,8 @@ use crate::holdings::{ASPECT_MEMBERS, OWNER};
 use crate::live::{Duty, REPLACED, Shared};
 use crate::port::Peer;
 use crate::query;
-use crate::socket::{self, StreamRequest};
+use crate::socket;
+use crate::subscription::Selection;
 use crate::tables::TABLES;
 use crate::watch::{SlowAnswer, slow_answer};
 use crate::world::Refusal;
@@ -294,8 +295,7 @@ async fn respond(shared: Arc<Shared>, peer: SocketAddr, request: Request) -> Res
                 return error(503, REPLACED);
             }
             let actor = scope_address(query.get("actor")).ok().flatten();
-            let stream = StreamRequest { game: number, actor, visit };
-            return socket::upgrade(shared, stream, request).await;
+            return socket::upgrade(shared, Selection { game: number, actor, visit }, request).await;
         }
     }
     if request.method() == Method::OPTIONS {

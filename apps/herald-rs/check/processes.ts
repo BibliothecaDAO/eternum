@@ -234,6 +234,11 @@ export function startHerald(
 
 export type Herald = ReturnType<typeof startHerald>;
 
+export interface SnapshotPath {
+  built: number;
+  caught_up: number;
+}
+
 async function confirmedBlock(base: string): Promise<number | undefined> {
   try {
     return ((await (await fetch(`${base}/health`)).json()) as { confirmed_block?: number }).confirmed_block;

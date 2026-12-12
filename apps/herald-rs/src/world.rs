@@ -196,6 +196,10 @@ impl World {
         if evicted.is_empty() { Ok(()) } else { Err(finalized(game, &evicted)) }
     }
 
+    pub fn refuse_finalized(&self, registry: &Registry, game: u32) -> Result<(), String> {
+        self.refuse_evicted(registry, game, &snapshot_models(registry, &[]).map_err(refusal_text)?)
+    }
+
     pub fn scope(
         &self,
         registry: &Registry,

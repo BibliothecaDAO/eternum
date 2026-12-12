@@ -24,8 +24,8 @@ use crate::overlay::{Confirmed, Ledger, Publication, Routes};
 use crate::handover::{Handed, Meeting, Successor};
 use crate::home_ring::{HomeRing, RingDay, RingRequests, ring_call, ring_rows};
 use crate::ingest::{BlockChanges, Ingestion, ReplayError, Window};
-use crate::stream::{Acting, Captured, DelRow, Diff, Hello, Hub, Outgoing, SetRow};
-use crate::subscription::View;
+use crate::stream::{Acting, Captured, DelRow, Diff, Hub, Outgoing, SetRow};
+use crate::subscription::{Selection, View};
 use crate::roster::{RosterMember, build_aspect_roster};
 use crate::rpc::Rpc;
 use crate::rules::ReleaseDefinitions;
@@ -231,34 +231,47 @@ impl Shared {
         self.head.store(Arc::new(head));
     }
 
-    pub async fn attach(self: &Arc<Self>, game: u32, actor: Option<String>, visit: Option<String>, sender: mpsc::Sender<Outgoing>) -> Result<u64, String> {
-        let (capturing, captured) = self.capture(game, actor, visit).await?;
-        let mut hub = self.streaming_hub().await?;
-        let head = self.head();
-        let hello = Hello { confirmed_block: head.world.confirmed_block, confirmed_timestamp: head.world.confirmed_timestamp, preconfirmed_block: head.world.overlay.block };
-        hub.attach(capturing.ticket, game, captured, sender, hello, &self.view(&head))
+    pub async fn hello(&self, selection: &Selection) -> Result<String, String> {
+        let hub = self.streaming_hub().await?;
+        let world = &self.head().world;
+        world.refuse_finalized(&self.registry, selection.game)?;
+        let (epoch, seq) = hub.position(selection);
+        Ok(json!({
+            "confirmed_block": world.confirmed_block,
+            "confirmed_timestamp": world.confirmed_timestamp,
+            "epoch": epoch,
+            "preconfirmed_block": world.overlay.block,
+            "seq": seq,
+            "type": "hello",
+        })
+        .to_string())
     }
 
-    async fn capture(self: &Arc<Self>, game: u32, actor: Option<String>, visit: Option<String>) -> Result<(Capturing, Captured), String> {
+    pub async fn resume(self: &Arc<Self>, selection: &Selection, epoch: &str, seq: u64, sender: mpsc::Sender<Outgoing>) -> Result<u64, String> {
+        let resumed = self.streaming_hub().await?.resume(selection, epoch, seq, &sender);
+        if let Some(session) = resumed {
+            return Ok(session);
+        }
+        let (capturing, captured) = self.capture(selection.clone()).await?;
+        let mut hub = self.streaming_hub().await?;
+        let head = self.head();
+        hub.attach(capturing.ticket, selection, captured, sender, &self.view(&head))
+    }
+
+    async fn capture(self: &Arc<Self>, selection: Selection) -> Result<(Capturing, Captured), String> {
         let _worker = self.snapshot_workers.acquire().await.map_err(|error| error.to_string())?;
         let shared = self.clone();
         tokio::task::spawn_blocking(move || {
             let (ticket, head) = {
                 let mut hub = shared.hub.lock();
-                (hub.begin_capture(game, actor.as_deref(), visit.as_deref()), shared.head())
+                (hub.begin_capture(&selection), shared.head())
             };
-            let capturing = Capturing { shared: shared.clone(), game, ticket };
-            let captured = Captured::new(game, actor, visit, &shared.view(&head))?;
+            let capturing = Capturing { shared: shared.clone(), game: selection.game, ticket };
+            let captured = Captured::new(&selection, &shared.view(&head))?;
             Ok((capturing, captured))
         })
         .await
         .map_err(|error| error.to_string())?
-    }
-
-    pub async fn resume(&self, session: u64, epoch: &str, seq: u64) -> Result<(), String> {
-        let mut hub = self.streaming_hub().await?;
-        let head = self.head();
-        hub.resume(session, epoch, seq, &self.view(&head))
     }
 
     pub async fn select_actor(&self, session: u64, actor: String, visit: Option<String>) -> Result<(), String> {
