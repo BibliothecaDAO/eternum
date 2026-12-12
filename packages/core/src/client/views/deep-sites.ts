@@ -131,7 +131,7 @@ function deepSiteView(
     guard,
     holder:
       current && site.aspect !== 0
-        ? (store.get("Structure", { game_id: gameId, entity_id: site.entity_id })?.owner ?? 0n)
+        ? store.require("Structure", { game_id: gameId, entity_id: site.entity_id }).owner
         : 0n,
     aspect: current ? site.aspect : 0,
     garrisons: current ? readGarrisons(store, today, site, timestamp) : [],
