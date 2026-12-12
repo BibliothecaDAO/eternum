@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { hash } from "starknet";
 import { environments, shardInputs, type Environment } from "../../../../deploy/first/settings";
 import { NATIVE_RELEASES } from "../../../../deploy/release/native-release";
+import { readHerald } from "../../../../packages/core/src/sync/herald-routes";
 
 export type ReleasePin = { release: number; logic: Record<string, string> };
 export type Registrations = readonly { environment: string; releases: readonly number[] | null }[];
@@ -82,12 +83,8 @@ async function readRegistrations(): Promise<Registrations> {
   return Promise.all(
     (Object.keys(environments) as Environment[]).map(async (environment) => {
       try {
-        const response = await fetch(`${shardInputs(environments[environment]).public_herald_url}/manifest`, {
-          redirect: "manual",
-        });
-        if (!response.ok) return { environment, releases: null };
-        const manifest = (await response.json()) as { releases?: Record<string, unknown> };
-        return { environment, releases: manifest.releases ? Object.keys(manifest.releases).map(Number) : null };
+        const { releases } = await readHerald(shardInputs(environments[environment]).public_herald_url, "manifest", {});
+        return { environment, releases: releases ? Object.keys(releases).map(Number) : null };
       } catch {
         return { environment, releases: null };
       }

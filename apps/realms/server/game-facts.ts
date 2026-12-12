@@ -1,26 +1,18 @@
 import {
   assertReleaseReadable,
-  fetchHeraldGameSnapshot,
+  readHerald,
   NativeFactStore,
   ShardReleaseMismatchError,
 } from "@bibliothecadao/eternum/game-client";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
 import type { NativeReleases } from "@bibliothecadao/eternum/game-sync";
 import bindings from "../../../contracts/l3/world-native/schema/bindings.json";
-import { readHerald } from "./herald-read";
-
-const MANIFEST_TIMEOUT_MS = 10_000;
 
 export type ReleaseCatalogue = NativeReleases;
 
 /** The shard's release catalogue, the one the game client checks a game's pins against. */
 export const readReleaseCatalogue = async (shardUrl: string): Promise<ReleaseCatalogue> => {
-  const { releases } = await readHerald<{ releases?: ReleaseCatalogue }>(
-    shardUrl,
-    "/manifest",
-    fetch,
-    MANIFEST_TIMEOUT_MS,
-  );
+  const { releases } = await readHerald(shardUrl, "manifest", {});
   if (typeof releases !== "object" || releases === null) throw new Error(`${shardUrl}/manifest names no releases`);
   return releases;
 };
@@ -52,12 +44,11 @@ export const readGameFacts = async (
   scope: { actor: string; owned?: readonly string[] },
   catalogue: ReleaseCatalogue,
 ): Promise<NativeFactStore> => {
-  const shard = { url: shardUrl };
   const { actor, owned = [] } = scope;
   const unowned = [...models, "GameRelease", "GameRegistry"].filter((model) => !owned.includes(model));
   const snapshots = await Promise.all([
-    fetchHeraldGameSnapshot(shard, gameId, unowned, actor),
-    ...(owned.length > 0 ? [fetchHeraldGameSnapshot(shard, gameId, owned, actor, actor)] : []),
+    readHerald(shardUrl, "snapshot", { id: gameId, models: unowned, actor }),
+    ...(owned.length > 0 ? [readHerald(shardUrl, "snapshot", { id: gameId, models: owned, actor, owner: actor })] : []),
   ]);
   if (snapshots.some((snapshot) => BigInt(snapshot.game_id) !== BigInt(gameId)))
     throw new Error(`Snapshot read another game than ${gameId}`);

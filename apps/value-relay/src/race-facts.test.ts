@@ -74,8 +74,8 @@ it("reads what a finished race owes each home and the account that owns it", asy
     ],
   });
   expect(network.mock.calls.map(([url]) => String(url))).toEqual([
-    "http://127.0.0.1:8081/games/7/snapshot?models=RaceResult,AspectHyperstructure",
-    "http://127.0.0.1:8081/games/7/snapshot?models=HomeAspect,RaceMember,Structure&aspect_members",
+    "http://127.0.0.1:8081/games/7/snapshot?models=RaceResult%2CAspectHyperstructure",
+    "http://127.0.0.1:8081/games/7/snapshot?models=HomeAspect%2CRaceMember%2CStructure&aspect_members=true",
   ]);
   expect(header).toHaveBeenCalledWith(10);
 });

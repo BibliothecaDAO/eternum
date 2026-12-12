@@ -8,6 +8,7 @@ import { FRAGMENT_SPEND_COMMANDS } from "../../packages/types/src/constants/shop
 import { RESOURCE_PRECISION } from "../../packages/types/src/constants/utils";
 import { ResourcesIds } from "../../packages/types/src/constants/resource-ids";
 import { HERALD_GAME_FINALIZED_CLOSE } from "../../packages/core/src/sync/herald-http-types";
+import { HERALD_ROUTES, HERALD_STREAM, type HeraldRoute } from "../../packages/core/src/sync/herald-routes";
 import { realmSyllables } from "../../packages/types/src/words/names";
 import { NO_WORLD_BANE, worldBanePercent } from "../../packages/core/src/client/views/banes";
 import { triumphPercentsOf } from "../../packages/core/src/client/views/triumphs";
@@ -47,7 +48,15 @@ import { nativeCommandBits } from "../../contracts/l3/world-native/schema/comman
 
 const fieldNames: any = new Proxy({}, { get: (_, field) => field });
 
+const routeRow = ({ path, reads }: HeraldRoute) => ({
+  path,
+  parameters: typeof reads === "string" ? null : Object.keys(reads),
+  repeated: typeof reads === "string" ? [] : Object.keys(reads).filter((parameter) => reads[parameter] === "many"),
+});
+
 const tables = {
+  routes: Object.entries(HERALD_ROUTES).map(([name, route]) => ({ name, ...routeRow(route) })),
+  stream: routeRow(HERALD_STREAM),
   aspects: aspects.map(({ id }) => id),
   scopeInputModels: SCOPE_INPUT_MODELS,
   scopeRuleModels: SCOPE_RULE_MODELS,

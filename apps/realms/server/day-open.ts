@@ -1,4 +1,4 @@
-import { fetchHeraldGameSnapshot, NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { NativeFactStore, readHerald } from "@bibliothecadao/eternum/game-client";
 import type { HeraldGameDirectoryEntry } from "@bibliothecadao/eternum/game-sync";
 import { dayOf } from "@bibliothecadao/eternum/expeditions";
 import type { PushGame } from "@bibliothecadao/notifications";
@@ -112,7 +112,7 @@ export async function readSealStanding(shardUrl: string, gameId: number): Promis
 }
 
 async function readGameRows(shardUrl: string, gameId: number, models: readonly ("PlayerEntry" | "Seal")[]) {
-  const snapshot = await fetchHeraldGameSnapshot({ url: shardUrl }, gameId, models);
+  const snapshot = await readHerald(shardUrl, "snapshot", { id: gameId, models });
   if (BigInt(snapshot.game_id) !== BigInt(gameId)) throw new Error(`Game ${gameId} snapshot named another game`);
   const store = new NativeFactStore();
   for (const name of models) {

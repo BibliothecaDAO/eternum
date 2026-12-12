@@ -1,5 +1,5 @@
 import { dayOf } from "@bibliothecadao/eternum/expeditions";
-import { fetchHeraldGameSnapshot } from "@bibliothecadao/eternum/game-client";
+import { readHerald } from "@bibliothecadao/eternum/game-client";
 import { expect, it, vi } from "vitest";
 import {
   openFrontierGameIds,
@@ -13,7 +13,7 @@ import {
 // Mock only the network; decoding, the claim and the seeded schedule use the built public SDK.
 vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@bibliothecadao/eternum/game-client")>()),
-  fetchHeraldGameSnapshot: vi.fn(),
+  readHerald: vi.fn(),
 }));
 
 const calendar = {
@@ -81,7 +81,7 @@ it("prepares nothing for Blitz or a settled game, and refuses a Frontier game wi
 });
 
 it("reads confirmed enrollment for all owners, rather than activity or the entry's player address", async () => {
-  vi.mocked(fetchHeraldGameSnapshot).mockResolvedValueOnce({
+  vi.mocked(readHerald).mockResolvedValueOnce({
     confirmed_block: 10,
     game_id: "1",
     models: [
@@ -139,7 +139,7 @@ it("lists the Frontier games still open, rehearsals included, and only season ga
 
 it("reads who entered and who holds a Seal in one request, and refuses a snapshot that omits either", async () => {
   const snapshot = (models: { model: string; rows: { key: string; value: object }[] }[]) =>
-    vi.mocked(fetchHeraldGameSnapshot).mockResolvedValueOnce({ game_id: "1", models } as never);
+    vi.mocked(readHerald).mockResolvedValueOnce({ game_id: "1", models } as never);
   const entry = {
     model: "PlayerEntry",
     rows: [{ key: "0x1", value: { game_id: 1, owner: "0x111", player: "0xdead" } }],
@@ -149,10 +149,10 @@ it("reads who entered and who holds a Seal in one request, and refuses a snapsho
   const standing = await readSealStanding("https://shard.test", 1);
   expect([...standing.entered]).toEqual([0x111n]);
   expect([...standing.sealed]).toEqual([0x222n]);
-  expect(vi.mocked(fetchHeraldGameSnapshot).mock.lastCall).toEqual([
-    { url: "https://shard.test" },
-    1,
-    ["PlayerEntry", "Seal"],
+  expect(vi.mocked(readHerald).mock.lastCall).toEqual([
+    "https://shard.test",
+    "snapshot",
+    { id: 1, models: ["PlayerEntry", "Seal"] },
   ]);
   snapshot([entry]);
   await expect(readSealStanding("https://shard.test", 1)).rejects.toThrow("Game 1 snapshot omitted Seal");

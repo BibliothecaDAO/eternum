@@ -1,3 +1,4 @@
+import { HeraldHttpError, readHerald, type HeraldRead, type HeraldRouteName } from "@bibliothecadao/eternum/game-sync";
 import { isLoopbackHttp } from "./source-url";
 import { ShardReader, felt, uint, type ShardConnection } from "./shard-rpc";
 
@@ -16,9 +17,10 @@ export const readConfirmedSnapshot = async (
   network: typeof fetch = fetch,
   { aspectMembers = false }: { aspectMembers?: boolean } = {},
 ): Promise<ConfirmedSnapshot> => {
-  const snapshot = await readHeraldJson<ConfirmedSnapshot & { preconfirmed_block?: unknown }>(
+  const snapshot: ConfirmedSnapshot & { preconfirmed_block?: unknown } = await readConfirmedHerald(
     heraldUrl,
-    `/games/${gameId}/snapshot?models=${models.join(",")}${aspectMembers ? "&aspect_members" : ""}`,
+    "snapshot",
+    { id: gameId, models, aspect_members: aspectMembers },
     network,
   );
   if (
@@ -41,13 +43,24 @@ export const readConfirmedSnapshot = async (
   return snapshot;
 };
 
-export const readHeraldJson = async <A>(heraldUrl: string, path: string, network: typeof fetch): Promise<A> => {
-  const url = new URL(path, heraldUrl);
+export const readConfirmedHerald = async <Name extends HeraldRouteName>(
+  heraldUrl: string,
+  name: Name,
+  read: HeraldRead<Name>,
+  network: typeof fetch,
+) => {
+  const url = new URL(heraldUrl);
   if ((url.protocol !== "https:" && !isLoopbackHttp(url)) || url.username || url.password)
     throw new Error("invalid_herald_url");
-  const response = await network(url, { redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(5000) });
-  if (!response.ok) throw new Error("confirmed_herald_read_unavailable");
-  return response.json() as Promise<A>;
+  try {
+    return await readHerald(heraldUrl, name, read, {
+      network: (address, init) => network(address, { ...init, cache: "no-store" }),
+      timeoutMs: 5_000,
+    });
+  } catch (error) {
+    if (error instanceof HeraldHttpError) throw new Error("confirmed_herald_read_unavailable", { cause: error });
+    throw error;
+  }
 };
 
 export const singleRow = (snapshot: ConfirmedSnapshot, name: string) => {

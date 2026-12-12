@@ -1,7 +1,7 @@
 import { normalizeStarknetAddress as canonicalFelt } from "@realms-world/identity";
 import { safeInteger } from "../../../packages/core/src/utils/safe-integer";
 import { readBaneEffects } from "@bibliothecadao/eternum";
-import { fetchHeraldGameDirectory, NativeFactStore, nativeBaneConstants } from "@bibliothecadao/eternum/game-client";
+import { readHerald, NativeFactStore, nativeBaneConstants } from "@bibliothecadao/eternum/game-client";
 import { readGameFacts, type ReleaseCatalogue } from "./game-facts";
 import { isSharedGameSyncModel, type HeraldStoryHistoryPage } from "@bibliothecadao/eternum/game-sync";
 import { expeditionDepth, isCurrentExpeditionArmy, readExpeditionRules } from "@bibliothecadao/eternum/expeditions";
@@ -54,7 +54,7 @@ export const partitionByRunningGame = async <Entry extends { gameId: number }>(
   entries: readonly Entry[],
 ): Promise<{ running: Entry[]; ended: Entry[] }> => {
   if (entries.length === 0) return { running: [], ended: [] };
-  const { games } = await fetchHeraldGameDirectory({ url: shardUrl });
+  const { games } = await readHerald(shardUrl, "directory", {});
   const running = new Set(
     games.filter(({ status }) => status !== "Ended" && status !== "Settled").map(({ game_id }) => game_id),
   );

@@ -13,7 +13,7 @@ import type {
   GameSyncTransaction,
 } from "../sync/game-sync-types";
 import { HeraldGameSyncTransport, type HeraldSocket } from "../sync/herald-game-sync-transport";
-import { fetchHeraldGameReviewSnapshot } from "./herald-http";
+import { heraldStreamUrl, readHerald } from "../sync/herald-routes";
 import type { GameSyncScheduler } from "../sync/scheduler";
 import type { StoryEventScope } from "../sync/story-event-identity";
 
@@ -134,7 +134,7 @@ export function createHeraldGameSyncSession(
     snapshotModels: input.entityModels,
     store: input.store,
     transport: new HeraldGameSyncTransport({
-      finalState: (selection) => fetchHeraldGameReviewSnapshot({ url: input.baseUrl }, input.gameId, selection),
+      finalState: (selection) => readHerald(input.baseUrl, "review", { id: input.gameId, ...selection }),
       modelDefinition: input.modelDefinition,
       onConnection: observer.onConnection,
       gameId: input.gameId,
@@ -144,22 +144,5 @@ export function createHeraldGameSyncSession(
   };
 }
 
-export function buildHeraldGameStreamUrl(baseUrl: string, gameId: number, actor?: string): string {
-  if (!Number.isSafeInteger(gameId) || gameId <= 0) {
-    throw new Error(`Herald requires a positive game id; received ${gameId}`);
-  }
-
-  const url = new URL(baseUrl);
-  if (url.protocol === "http:") url.protocol = "ws:";
-  else if (url.protocol === "https:") url.protocol = "wss:";
-  else if (url.protocol !== "ws:" && url.protocol !== "wss:") {
-    throw new Error(`Herald requires an HTTP or WebSocket URL; received ${url.protocol}`);
-  }
-
-  const prefix = url.pathname.replace(/\/+$/, "");
-  url.pathname = `${prefix}/games/${gameId}`;
-  url.search = "";
-  if (actor !== undefined) url.searchParams.set("actor", `0x${BigInt(actor).toString(16)}`);
-  url.hash = "";
-  return url.toString();
-}
+export const buildHeraldGameStreamUrl = (baseUrl: string, gameId: number, actor?: string): string =>
+  heraldStreamUrl(baseUrl, { id: gameId, actor: actor && `0x${BigInt(actor).toString(16)}` });

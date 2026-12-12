@@ -3,10 +3,10 @@ import { Effect } from "effect";
 import {
   encodeStoryHistoryCursor,
   storyEventIdentity,
+  readHerald,
   type HeraldGameDirectory,
   type HeraldHistoryEvent,
   type HeraldStoryHistoryPage,
-  type ShardManifest,
   type StoryEventScope,
 } from "@bibliothecadao/eternum/game-sync";
 import { dayOf } from "@bibliothecadao/eternum/expeditions";
@@ -43,7 +43,6 @@ import {
   type RestingActor,
   type RestWatch,
 } from "./army-rest";
-import { readHerald } from "./herald-read";
 import { followDeepSites } from "./deep-site-stream";
 import { ShardReleaseMismatchError } from "@bibliothecadao/eternum/game-client";
 import { readGameFacts, readReleaseCatalogue, type ReleaseCatalogue } from "./game-facts";
@@ -83,7 +82,6 @@ const STORY_PAGE = 100;
 const MAX_ATTEMPTS = 5;
 /** The longest a failed delivery waits before its next attempt; it is tried for as long as the alert lives. */
 const MAX_RETRY_SPACING_MS = 5 * 60_000;
-const SHARD_TIMEOUT_MS = 10_000;
 // Fetch confirmed enrollment before the trigger; delivery itself never depends on a shard read.
 const DAY_OPEN_PREPARE_MS = 60_000;
 const DAY_MS = 86_400_000;
@@ -152,7 +150,7 @@ export class ShardNotifier extends DurableObject<Record<string, unknown>> {
   }
 
   private async prepareDayOpens(env: IdentityEnv, shard: Required<WatchedShard>): Promise<number | null> {
-    const directory = await readHerald<HeraldGameDirectory>(shard.url, "/games", fetch, SHARD_TIMEOUT_MS);
+    const directory = await readHerald(shard.url, "directory", {});
     if (BigInt(directory.chain) !== BigInt(shard.chainId)) throw new Error(`${shard.url} changed chain`);
     await this.syncSiteStreams(shard, directory);
     await this.forgetPastPreparations();
@@ -180,7 +178,7 @@ export class ShardNotifier extends DurableObject<Record<string, unknown>> {
 
   private async withWorldAddress(shard: WatchedShard): Promise<Required<WatchedShard>> {
     if (shard.worldAddress) return shard as Required<WatchedShard>;
-    const manifest = await readHerald<ShardManifest>(shard.url, "/manifest", fetch, SHARD_TIMEOUT_MS);
+    const manifest = await readHerald(shard.url, "manifest", {});
     if (BigInt(manifest.chainId) !== BigInt(shard.chainId)) throw new Error(`${shard.url} changed chain`);
     const worldAddress = manifest.contracts.games;
     if (!worldAddress) throw new Error(`${shard.url} names no Games contract`);
@@ -193,12 +191,7 @@ export class ShardNotifier extends DurableObject<Record<string, unknown>> {
   private async readStories(env: IdentityEnv, shard: Required<WatchedShard>): Promise<boolean> {
     const cursor = await this.ctx.storage.get<string>("cursor");
     // A new notifier starts at the shard's head: it alerts on what happens from now on, never on old history.
-    const page = await readHerald<HeraldStoryHistoryPage>(
-      shard.url,
-      cursor ? `/history/story-events?limit=${STORY_PAGE}&after=${cursor}` : "/history/story-events?limit=1",
-      fetch,
-      SHARD_TIMEOUT_MS,
-    );
+    const page = await readHerald(shard.url, "stories", cursor ? { limit: STORY_PAGE, after: cursor } : { limit: 1 });
     if (BigInt(page.chain) !== BigInt(shard.chainId)) throw new Error(`${shard.url} served chain ${page.chain}`);
     let entries: OutboxEntry[] = [];
     let resting: { actor: RestingActor; watches: RestWatch[] }[] = [];
@@ -744,7 +737,7 @@ const isDayOpen = (entry: OutboxEntry) => entry.envelope.notification.kind === "
 
 /** The Frontier games of this shard still running, by their notification target. */
 const runningFrontierGames = async (shard: WatchedShard): Promise<Set<string>> => {
-  const directory = await readHerald<HeraldGameDirectory>(shard.url, "/games", fetch, SHARD_TIMEOUT_MS);
+  const directory = await readHerald(shard.url, "directory", {});
   if (BigInt(directory.chain) !== BigInt(shard.chainId)) throw new Error(`${shard.url} changed chain`);
   return new Set(
     directory.games
@@ -970,7 +963,7 @@ const wantsGameAlerts = (device: PushSubscriptionRow, now: number) =>
 type Game = HeraldGameDirectory["games"][number];
 
 const gameDirectory = async (url: string) => {
-  const directory = await readHerald<HeraldGameDirectory>(url, "/games", fetch, SHARD_TIMEOUT_MS);
+  const directory = await readHerald(url, "directory", {});
   return new Map(directory.games.map((game) => [game.game_id, game]));
 };
 

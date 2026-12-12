@@ -36,7 +36,7 @@ describe("buildHeraldGameStreamUrl", () => {
   });
 
   it("rejects a missing game scope", () => {
-    expect(() => buildHeraldGameStreamUrl("https://herald.realms.test", 0)).toThrow("positive game id");
+    expect(() => buildHeraldGameStreamUrl("https://herald.realms.test", 0)).toThrow("Herald has no id 0");
   });
 });
 

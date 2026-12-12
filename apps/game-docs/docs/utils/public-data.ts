@@ -11,6 +11,7 @@ import {
   SNAPSHOT_ROW_LIMIT,
   STATS_CACHE_SECONDS,
 } from "../../../../packages/core/src/sync/herald-http-limits";
+import { HERALD_ROUTES, type HeraldRouteName } from "../../../../packages/core/src/sync/herald-routes";
 import { aspectMeaning } from "../../../game/src/ui/design-system/icon-meaning";
 
 export interface PublicRouteSpec {
@@ -71,94 +72,71 @@ export const RATE_ETIQUETTE = [
   "Do not scan tens of thousands of historical blocks over RPC from a browser; read Herald's folded /snapshot and /history routes instead.",
 ] as const;
 
-export const PUBLIC_ROUTES: readonly PublicRouteSpec[] = [
-  {
-    method: "GET",
-    base: "herald",
-    path: "/games",
+const HERALD_WORDS: Record<HeraldRouteName, Pick<PublicRouteSpec, "params" | "returns"> | "undocumented"> = {
+  directory: {
     params: "optional ?player=0x...",
     returns:
       "confirmed_block, world_address, and games[] (game_id, name, mode, status, player_count, settled_realms_count, aspect_members, aspect_race, clock)",
   },
-  {
-    method: "GET",
-    base: "herald",
-    path: "/manifest",
+  manifest: {
     params: "none",
     returns: "version, chainId, rpcUrl, and contracts.games",
   },
-  {
-    method: "GET",
-    base: "herald",
-    path: "/health",
+  health: {
     params: "none",
     returns: "confirmed_block, decoded_models, service, success, undecodable_events",
   },
-  {
-    method: "GET",
-    base: "herald",
-    path: "/games/:id/snapshot",
+  snapshot: {
     params:
       "?models=Name1,Name2, optional &actor=0x... (what that player sees), &owner=0x... (what that player holds); every model named must be one an owner can hold, or the read is refused",
     returns: "game_id, confirmed_block, and models[] with hex-encoded row values",
   },
-  {
-    method: "GET",
-    base: "herald",
-    path: "/games/:id/query",
+  query: {
     params: `?model=Name, optional key fields or one indexed field of that model (&entity_id=...), &limit=1..${QUERY_PAGE_LIMIT} (default ${QUERY_PAGE_DEFAULT}), &after=<next>`,
     returns: "block, rows[] with hex-encoded values, and next (null on the last page)",
   },
-  {
-    method: "GET",
-    base: "herald",
-    path: "/games/:id/aspects/:aspect_id/members",
+  aspectMembers: {
     params: `?limit=1..${ROSTER_PAGE_LIMIT} (default ${ROSTER_PAGE_DEFAULT})&offset=0`,
     returns: `total, limit, offset, and members[] (${Object.values(ROSTER_MEMBER_FIELDS).join(", ")})`,
   },
-  {
-    method: "GET",
-    base: "herald",
-    path: "/games/:id/history",
+  history: {
     params: `?model=StoryEvent or BattleEvent, optional &story=..., optional one of &owner=0x..., &entity_id=... or &aspect=..., &limit=1..${HISTORY_PAGE_LIMIT} (default ${HISTORY_PAGE_DEFAULT}), &before=<next_cursor>`,
     returns: "complete_through_block, limit, next_cursor (null on the oldest page), and items[] newest first",
   },
-  {
-    method: "GET",
-    base: "herald",
-    path: "/games/:id/sites/:entity_id",
+  site: {
     params: "decimal site entity_id in path",
     returns: "ExpeditionSite row or 404 unknown_site",
   },
-  {
-    method: "GET",
-    base: "herald",
-    path: "/games/:id/stats",
+  stats: {
     params: "none",
     returns: `game_id, players, realms, tiles_explored, battles, and transactions ({ total, days: [{ day, transactions }] }); Cache-Control: public, max-age=${STATS_CACHE_SECONDS} (${statsCacheText}s)`,
   },
-  {
-    method: "GET",
-    base: "herald",
-    path: "/games/updates",
+  directoryUpdates: {
     params: "Server-Sent Events stream",
     returns: "data: changed whenever the game directory updates",
   },
-  {
-    method: "GET",
-    base: "herald",
-    path: "/games/:id/days/:day/ranks",
+  dayRanks: {
     params: "closed day number in path",
     returns: "closed Frontier day ranks (404 until the day closes)",
   },
-  {
-    method: "GET",
-    base: "herald",
-    path: "/games/:id/review/snapshot",
+  review: {
     params: "optional ?actor=0x... and &visit=0x...",
     returns:
       "the finished game's frozen rows within that reader's scope, as its live stream held them: a spectator's without ?actor (404 while the game is live)",
   },
+  schema: "undocumented",
+  giftSeals: "undocumented",
+  leaderboard: "undocumented",
+  stories: "undocumented",
+};
+
+const heraldRoutes = (Object.keys(HERALD_WORDS) as HeraldRouteName[]).flatMap((name): PublicRouteSpec[] => {
+  const words = HERALD_WORDS[name];
+  return words === "undocumented" ? [] : [{ method: "GET", base: "herald", path: HERALD_ROUTES[name].path, ...words }];
+});
+
+export const PUBLIC_ROUTES: readonly PublicRouteSpec[] = [
+  ...heraldRoutes,
   {
     method: "POST",
     base: "rpc",

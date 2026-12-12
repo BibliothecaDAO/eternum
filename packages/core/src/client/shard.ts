@@ -1,6 +1,7 @@
 import { resolveEndpoint } from "@realms-world/chain";
 
 import type { NativeReleases, ShardManifest } from "../sync/herald-http-types";
+import { readHerald } from "../sync/herald-routes";
 
 /**
  * A shard is one chain with its games, reached through one URL: its Herald. Everything else a client needs — the
@@ -91,9 +92,7 @@ export async function refreshShardRelease(url: string, releaseId: string, schema
 
 async function readShard(url: string): Promise<Shard> {
   const shardUrl = resolveEndpoint(url, { name: "Shard URL" });
-  const response = await fetch(`${shardUrl}/manifest`, { signal: AbortSignal.timeout(10_000) });
-  if (!response.ok) throw new Error(`Shard ${shardUrl} manifest failed: ${response.status} ${response.statusText}`);
-  return buildShard(shardUrl, (await response.json()) as ShardManifest);
+  return buildShard(shardUrl, await readHerald(shardUrl, "manifest", {}));
 }
 
 export const getShard = (): Shard | null => opened;
