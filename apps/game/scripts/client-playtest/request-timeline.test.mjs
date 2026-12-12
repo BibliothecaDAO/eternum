@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { recordRequests, requestNameOf, spreadOf } from "./request-timeline.mjs";
 
 const BALANCE = {
-  url: "https://api.zan.top/public/starknet-mainnet",
+  url: "https://node.test/rpc",
   method: "POST",
   postData: JSON.stringify({
     jsonrpc: "2.0",
@@ -13,7 +13,7 @@ const BALANCE = {
 };
 
 it("names a node read by its contract and entrypoint, so two balances read twice show as the same name", () => {
-  expect(requestNameOf(BALANCE)).toBe("POST api.zan.top starknet_call 0x124aeb 0x35a73c");
+  expect(requestNameOf(BALANCE)).toBe("POST node.test starknet_call 0x124aeb 0x35a73c");
 });
 
 const recording = () => {
@@ -26,15 +26,15 @@ const recording = () => {
   return { recorded, hear, undelivered };
 };
 
-it("times each pay request from the press and leaves every other request out", async () => {
+it("times every request the page's code makes, whatever its host, from the press, and leaves the page's own files out", async () => {
   const { recorded, hear } = recording();
-  const sent = (requestId, url, wallTime) =>
+  const sent = (requestId, type) =>
     hear({
       method: "Network.requestWillBeSent",
-      params: { requestId, wallTime, timestamp: 5, request: { ...BALANCE, url } },
+      params: { requestId, type, wallTime: 1_000.25, timestamp: 5, request: BALANCE },
     });
-  sent("a", BALANCE.url, 1_000.25);
-  sent("b", "https://play.realms.party/assets/index.js", 1_000.25);
+  sent("a", "Fetch");
+  sent("b", "Script");
   hear({ method: "Network.responseReceived", params: { requestId: "a", response: { status: 200 } } });
   expect(await recorded.areAnswered()).toBe(false);
   hear({ method: "Network.loadingFinished", params: { requestId: "a", timestamp: 5.3 } });
@@ -46,7 +46,7 @@ it("waits for a request the page has sent but the browser has not told of yet", 
   const { recorded, undelivered } = recording();
   undelivered.push({
     method: "Network.requestWillBeSent",
-    params: { requestId: "a", wallTime: 1_000, timestamp: 5, request: BALANCE },
+    params: { requestId: "a", type: "Fetch", wallTime: 1_000, timestamp: 5, request: BALANCE },
   });
   expect(await recorded.areAnswered()).toBe(false);
   undelivered.push({ method: "Network.loadingFinished", params: { requestId: "a", timestamp: 5.2 } });

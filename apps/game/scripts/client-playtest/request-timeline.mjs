@@ -1,7 +1,4 @@
-const PAID_PATHS = /^\/api\/(auth|wallet|shop|directory)/;
-const PAID_HOSTS = new Set(["api.zan.top", "prod-api-quoter.ekubo.org"]);
-
-const isOnThePayPath = (url) => PAID_HOSTS.has(url.host) || PAID_PATHS.test(url.pathname);
+const READ_BY_CODE = new Set(["Fetch", "XHR"]);
 
 export const requestNameOf = ({ url, method, postData }) => {
   const { host, pathname } = new URL(url);
@@ -27,7 +24,7 @@ const rpcOf = (body) => {
 export function recordRequests(devTools) {
   const requests = new Map();
   const stop = devTools.onEvent(({ method, params }) => {
-    if (method === "Network.requestWillBeSent" && isOnThePayPath(new URL(params.request.url)))
+    if (method === "Network.requestWillBeSent" && READ_BY_CODE.has(params.type))
       requests.set(params.requestId, {
         name: requestNameOf(params.request),
         sentAt: params.wallTime * 1000,
