@@ -2,7 +2,7 @@ use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::cell::RefCell;
 use std::time::{Duration, Instant};
-use tokio_postgres::Row;
+use tokio_postgres::{Client, Error, Row};
 
 use crate::database::{Database, Writer};
 use crate::decode::Decoded;
@@ -37,32 +37,6 @@ const SCHEMA: &str = "
     ON herald_history_events (chain, world_address, block_number, transaction_index, event_index);
   CREATE INDEX IF NOT EXISTS herald_history_story_variant
     ON herald_history_events USING GIN ((value->'story'));
-  CREATE TABLE IF NOT EXISTS herald_history_subjects (
-    chain TEXT NOT NULL,
-    world_address TEXT NOT NULL,
-    game_id NUMERIC NOT NULL,
-    subject TEXT NOT NULL,
-    kind TEXT NOT NULL,
-    block_number BIGINT NOT NULL,
-    transaction_index INTEGER NOT NULL,
-    event_index INTEGER NOT NULL,
-    PRIMARY KEY (chain, world_address, game_id, subject, block_number, transaction_index, event_index)
-  );
-  DO $$ BEGIN
-    IF EXISTS (SELECT FROM pg_attribute WHERE attrelid = 'herald_history_events'::regclass AND attname = 'participants' AND NOT attisdropped) THEN
-      INSERT INTO herald_history_subjects
-        SELECT DISTINCT chain, world_address, game_id, subject,
-               COALESCE((SELECT jsonb_object_keys(value->'story') WHERE model = 'StoryEvent' LIMIT 1), model),
-               block_number, transaction_index, event_index
-        FROM herald_history_events, unnest(participants || entities || owner || entity_id::text) AS named(subject)
-        WHERE subject NOT IN ('0x0', '0')
-        ON CONFLICT DO NOTHING;
-      ALTER TABLE herald_history_events DROP COLUMN owner, DROP COLUMN entity_id, DROP COLUMN participants, DROP COLUMN entities;
-      ANALYZE herald_history_subjects;
-    END IF;
-  END $$;
-  CREATE INDEX IF NOT EXISTS herald_history_subject_kind_position
-    ON herald_history_subjects (chain, world_address, game_id, subject, kind, block_number, transaction_index, event_index);
   CREATE TABLE IF NOT EXISTS herald_history_progress (
     chain TEXT NOT NULL,
     world_address TEXT NOT NULL,
@@ -105,6 +79,70 @@ const SCHEMA: &str = "
   CREATE INDEX IF NOT EXISTS herald_game_review_scope ON herald_game_review_rows USING GIN (scope_keys) WITH (fastupdate = off);
   CREATE INDEX IF NOT EXISTS herald_game_review_inputs ON herald_game_review_rows USING GIN (input_keys) WITH (fastupdate = off);
 ";
+
+const SUBJECTS: &str = "
+  CREATE TABLE IF NOT EXISTS herald_history_subjects (
+    chain TEXT NOT NULL,
+    world_address TEXT NOT NULL,
+    game_id NUMERIC NOT NULL,
+    subject TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    block_number BIGINT NOT NULL,
+    transaction_index INTEGER NOT NULL,
+    event_index INTEGER NOT NULL,
+    PRIMARY KEY (chain, world_address, game_id, subject, block_number, transaction_index, event_index)
+  );
+  CREATE INDEX IF NOT EXISTS herald_history_subject_kind_position
+    ON herald_history_subjects (chain, world_address, game_id, subject, kind, block_number, transaction_index, event_index);
+";
+const EVENTS_HOLD_SUBJECTS: &str =
+    "SELECT EXISTS (SELECT FROM pg_attribute WHERE attrelid = to_regclass('herald_history_events') AND attname = 'participants' AND NOT attisdropped)";
+const EVENTS_PER_MOVE: i64 = 10_000;
+const NEXT_MOVE: &str = "
+  SELECT max(block_number) FROM (
+    SELECT block_number FROM herald_history_events
+    WHERE chain = $1 AND world_address = $2 AND block_number > $3
+    ORDER BY block_number, transaction_index, event_index LIMIT $4
+  ) AS next";
+const MOVE_SUBJECTS: &str = "
+  INSERT INTO herald_history_subjects
+    SELECT DISTINCT chain, world_address, game_id, subject,
+           COALESCE((SELECT jsonb_object_keys(value->'story') WHERE model = 'StoryEvent' LIMIT 1), model),
+           block_number, transaction_index, event_index
+    FROM herald_history_events, unnest(participants || entities || owner || entity_id::text) AS named(subject)
+    WHERE chain = $1 AND world_address = $2 AND block_number > $3 AND block_number <= $4 AND subject NOT IN ('0x0', '0')
+    ON CONFLICT DO NOTHING";
+const DROP_MOVED: &str = "
+  ALTER TABLE herald_history_events DROP COLUMN owner, DROP COLUMN entity_id, DROP COLUMN participants, DROP COLUMN entities;
+  ANALYZE herald_history_subjects";
+
+async fn move_subjects(client: &Client) -> Result<bool, Error> {
+    client.batch_execute(SUBJECTS).await?;
+    if !client.query_one(EVENTS_HOLD_SUBJECTS, &[]).await?.get::<_, bool>(0) {
+        return Ok(false);
+    }
+    for scope in client.query("SELECT chain, world_address FROM herald_history_progress", &[]).await? {
+        let (chain, world): (String, String) = (scope.get(0), scope.get(1));
+        let moved = client
+            .query_one("SELECT COALESCE(max(block_number), 0) - 1 FROM herald_history_subjects WHERE chain = $1 AND world_address = $2", &[&chain, &world])
+            .await?;
+        let mut after: i64 = moved.get(0);
+        while let Some(through) = client.query_one(NEXT_MOVE, &[&chain, &world, &after, &EVENTS_PER_MOVE]).await?.get::<_, Option<i64>>(0) {
+            client.execute(MOVE_SUBJECTS, &[&chain, &world, &after, &through]).await?;
+            after = through;
+        }
+    }
+    Ok(true)
+}
+
+pub async fn move_history(database_url: &str) -> Result<(), String> {
+    let writer = Writer::connect(database_url).await?;
+    let client = writer.lock().await.map_err(failed)?;
+    let started = Instant::now();
+    let moved = move_subjects(&client).await.map_err(failed)?;
+    println!("{}", json!({ "event": "herald_history_moved", "moved": moved, "durationMs": started.elapsed().as_millis() }));
+    Ok(())
+}
 
 pub const REVIEW_ROWS_PER_WRITE: usize = 5_000;
 const REVIEW_FREEZE_RETRY: Duration = Duration::from_secs(60);
@@ -311,6 +349,9 @@ impl History {
         let writer = Writer::connect(database_url).await?;
         let client = writer.lock().await.map_err(failed)?;
         client.batch_execute(SCHEMA).await.map_err(failed)?;
+        if move_subjects(&client).await.map_err(failed)? {
+            client.batch_execute(DROP_MOVED).await.map_err(failed)?;
+        }
         let frozen = client
             .query(
                 "SELECT game_id::text FROM herald_game_review_snapshots WHERE chain = $1 AND world_address = $2 AND finalized",

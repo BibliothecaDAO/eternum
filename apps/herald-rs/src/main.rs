@@ -261,6 +261,9 @@ async fn shutdown_signal() {
 }
 
 async fn run() -> Result<(), String> {
+    if std::env::args().nth(1).as_deref() == Some("move-history") {
+        return history::move_history(&required("DATABASE_URL")?).await;
+    }
     let config = read_config()?;
     let document = deployment::deployed_document(&config.manifest_path, config.port, &config.public_rpc_url).await?;
     let registry = load_registry(&document)?;
