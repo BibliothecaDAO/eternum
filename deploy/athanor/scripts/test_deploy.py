@@ -31,7 +31,7 @@ class DeployTest(unittest.TestCase):
             deploy.start(Path("/unused"), {"public_herald_url": "https://herald.test"})
         commands = [call.args[0] for call in run.call_args_list]
         self.assertEqual(commands[0][-4:], ["run", "--rm", "--no-deps", "prepare"][-5:])
-        self.assertEqual(commands[1][-5:], ["up", "-d", "herald", "herald-rs", "metrics"])
+        self.assertEqual(commands[1][-5:], ["up", "-d", "--remove-orphans", "herald", "metrics"])
 
     def test_a_shard_running_its_release_has_no_differences(self):
         self.assertEqual(deploy.release_differences(release(), deployed()), [])
@@ -66,20 +66,6 @@ class DeployTest(unittest.TestCase):
         self.assertIn("CHAIN_ID=REALMS_STAGING_D\n", rendered)
         self.assertNotIn("NODE_MEMORY", rendered)
         self.assertNotIn("HERALD_MEMORY", rendered)
-
-    def test_a_deploy_keeps_the_herald_that_serves_the_public_port(self):
-        inputs = {"shard_name": "realms-production", "chain_id": "REALMS", "player_capacity": 96, "block_time": "1s",
-                  "guardian_url": "https://realms.test/api/guardian", "public_rpc_url": "https://rpc.test/rpc/v0_10_2",
-                  "public_herald_url": "https://herald.test", "l2_gas_bound": "0x47868c00"}
-        with tempfile.TemporaryDirectory() as temporary:
-            directory = Path(temporary)
-            self.assertEqual(deploy.served_herald_ports(directory), {"HERALD_PORT": "8081", "HERALD_RS_PORT": "8082"})
-            (directory / ".env").write_text("SHARD_NAME=realms-production\nHERALD_PORT=8082\nHERALD_RS_PORT=8081\n")
-            served = deploy.served_herald_ports(directory)
-        self.assertEqual(served, {"HERALD_PORT": "8082", "HERALD_RS_PORT": "8081"})
-        rendered = deploy.render_environment(inputs, "", served)
-        self.assertIn("HERALD_PORT=8082\nHERALD_RS_PORT=8081\n", rendered)
-        self.assertIn("HERALD_PORT=8081\nHERALD_RS_PORT=8082\n", deploy.render_environment(inputs, ""))
 
 
 class InputsTest(unittest.TestCase):
@@ -367,7 +353,7 @@ class PublishReleasesTest(unittest.TestCase):
                 deploy.publish_releases(directory, {"public_herald_url": "https://herald.test/"}, stages.append)
             self.assertEqual(stages, ["publish releases"])
             self.assertEqual(read.call_args.args[0], "https://herald.test/manifest")
-            return [call.args[0][-6:] for call in run.call_args_list]
+            return [call.args[0][-5:] for call in run.call_args_list]
 
     def test_a_herald_serving_every_release_is_left_running(self):
         both = {"1": "0xs", "2": "0xs"}
@@ -375,7 +361,7 @@ class PublishReleasesTest(unittest.TestCase):
 
     def test_a_herald_started_before_the_registration_restarts_from_the_published_manifest(self):
         self.assertEqual(self.publish([{"1": "0xs"}, {"1": "0xs", "2": "0xs"}]),
-                         [["up", "-d", "--no-deps", "--force-recreate", "herald", "herald-rs"]])
+                         [["up", "-d", "--no-deps", "--force-recreate", "herald"]])
 
     def test_a_herald_still_missing_a_release_after_its_restart_stops_the_deployment(self):
         with self.assertRaisesRegex(RuntimeError, r"Herald does not publish releases \[2\]"):

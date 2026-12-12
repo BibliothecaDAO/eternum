@@ -19,7 +19,7 @@ const oneHasher = {
 
 export const hashGuardConfigs = [
   {
-    files: ["apps/game/src/**/*.{ts,tsx}", "packages/core/src/**/*.{ts,tsx}", "apps/herald/src/**/*.ts"],
+    files: ["apps/game/src/**/*.{ts,tsx}", "packages/core/src/**/*.{ts,tsx}"],
     ignores: [HASHING, "**/*.test.{ts,tsx}"],
     plugins: { hashing: { rules: { "one-hasher": oneHasher } } },
     rules: { "hashing/one-hasher": "error" },

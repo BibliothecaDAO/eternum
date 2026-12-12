@@ -26,11 +26,11 @@
         "deploy/athanor/scripts/warm-native-classes.ts",
         "deploy/athanor/scripts/read-rpc.ts",
         "docs/taskmarket/*/check.mjs",
-        "apps/herald-rs/compare/compare.ts",
-        "apps/herald-rs/compare/record.ts",
-        "apps/herald-rs/compare/record-preconfirmed.ts",
+        "apps/herald-rs/check/check.ts",
+        "apps/herald-rs/check/readers.ts",
+        "apps/herald-rs/check/record.ts",
+        "apps/herald-rs/check/record-preconfirmed.ts",
         "apps/herald-rs/tables.ts",
-        "apps/herald-rs/play.ts",
         "scripts/ci/run.ts"
       ],
       "paths": {
@@ -112,6 +112,12 @@
       "paths": {
         "@bibliothecadao/eternum/expeditions": [
           "../../packages/core/src/utils/expeditions.ts"
+        ],
+        "@bibliothecadao/eternum/game-client": [
+          "../../packages/core/src/client/index.ts"
+        ],
+        "@bibliothecadao/eternum/game-sync": [
+          "../../packages/core/src/sync/index.ts"
         ],
         "@bibliothecadao/eternum/troop-stamina": [
           "../../packages/core/src/managers/troop-stamina.ts"
@@ -216,25 +222,10 @@
         "wrangler"
       ]
     },
-    "apps/herald": {
-      "paths": {
-        "@bibliothecadao/eternum/game-client": [
-          "../../packages/core/src/client/index.ts"
-        ],
-        "@bibliothecadao/eternum/game-sync": [
-          "../../packages/core/src/sync/index.ts"
-        ],
-        "@bibliothecadao/eternum/game-sync-models": [
-          "../../packages/core/src/sync/model-manifest.ts"
-        ],
-        "@bibliothecadao/eternum/expeditions": [
-          "../../packages/core/src/utils/expeditions.ts"
-        ]
-      }
-    },
     "apps/game-docs": {
       "entry": [
-        "vocs.config.ts"
+        "vocs.config.ts",
+        "docs/utils/dashboard-data.ts"
       ],
       "paths": {
         "@bibliothecadao/types": [

@@ -231,8 +231,6 @@ export interface HeraldGameStats {
   battles: number;
 }
 
-export type HeraldGameActivity = Pick<HeraldGameStats, "transactions" | "tiles_explored" | "battles">;
-
 export interface HeraldAspectRoster {
   game_id: string;
   aspect: number;

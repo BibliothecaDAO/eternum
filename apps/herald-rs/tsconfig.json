@@ -1,0 +1,8 @@
+{
+  "extends": "../../deploy/athanor/tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ESNext", "DOM", "DOM.Iterable"]
+  },
+  "include": ["*.ts", "check/**/*.ts"],
+  "exclude": ["node_modules", "target"]
+}

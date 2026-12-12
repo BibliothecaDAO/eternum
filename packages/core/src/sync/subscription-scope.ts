@@ -124,7 +124,7 @@ function resolveOwners(account: string | undefined, spacing: number, read: Scope
 }
 
 /** The lookups subscriptionScope makes, spelled once: rows are indexed under them and a scope is taken through them. */
-export const scopeLookup = {
+const scopeLookup = {
   deepSites: "DeepSite.all",
   homeAspect: (home: unknown) => `HomeAspect.home:${syncScalar(home)}`,
   aspectHomes: (aspect: unknown) => `HomeAspect.aspect:${syncScalar(aspect)}`,
@@ -141,8 +141,6 @@ export const scopeLookup = {
 };
 
 const everyAspectsHomes = aspects.map(({ id }) => scopeLookup.aspectHomes(id));
-
-export const sharedScopeLookups: readonly string[] = [scopeLookup.deepSites, ...everyAspectsHomes];
 
 const homesByRows = new WeakMap<object, ReadonlySet<string>>();
 

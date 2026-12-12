@@ -1,5 +1,5 @@
-import { schemaIdentity } from "../../../herald/src/native/schema";
-import { encodeMembers } from "../../../herald/src/native/serde";
+import { schemaIdentity } from "../../../../contracts/l3/world-native/codec/schema";
+import { encodeMembers } from "../../../../contracts/l3/world-native/codec/serde";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

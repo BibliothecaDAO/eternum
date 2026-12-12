@@ -1,6 +1,5 @@
 import { hash } from "starknet";
-import type { NativePlan, NativeWorld, NativeWorldManifest } from "./types";
-import type { ShardRecord } from "../../../../../apps/herald/src/shard-manifest";
+import type { NativePlan, NativeWorld, NativeWorldManifest, ShardRecord } from "./types";
 import { nativeBalanceIdentity } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 
 export function buildNativeManifest(

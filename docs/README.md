@@ -24,7 +24,7 @@ Read [`AGENTS.md`](../AGENTS.md) first. It is the coding and review standard for
   is the design the Season 1 build follows, with its build list; it is not shipped behavior.
 - Balance sources and generated presets: [`config/source`](../config/source) and
   [`config/generated`](../config/generated); regenerate with `pnpm run config:generate`
-- Herald (block folding, snapshots, ordered diffs): [`apps/herald/README.md`](../apps/herald/README.md)
+- Herald (block folding, snapshots, ordered diffs): [`apps/herald-rs/README.md`](../apps/herald-rs/README.md)
 - Launch service: [`apps/launch-service/README.md`](../apps/launch-service/README.md)
 - Contracts: [`contracts/l3/world-native`](../contracts/l3/world-native) (native game domains) and
   [`contracts/l2`](../contracts/l2) (ledger, tokens, collectibles)
@@ -35,7 +35,7 @@ Read [`AGENTS.md`](../AGENTS.md) first. It is the coding and review standard for
 ### Architecture and verification
 
 - [Workflow responsibilities](./architecture/ai-first-harness-architecture.md)
-- [Herald fold and recovery](../apps/herald/README.md) and [shared native client](../packages/core/readme.md)
+- [Herald fold and recovery](../apps/herald-rs/README.md) and [shared native client](../packages/core/readme.md)
 - [Motion evaluation](./architecture/animation-evaluation.md)
 - [Native toolchain](../contracts/l3/world-native/TOOLCHAIN.md); final-tree validation:
   `bash contracts/l3/check-native.sh`

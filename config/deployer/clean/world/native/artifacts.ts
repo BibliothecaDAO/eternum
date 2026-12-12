@@ -1,7 +1,11 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { hash, CallData } from "starknet";
-import { schemaIdentity, type NativeRelease, type NativeSchema } from "../../../../../apps/herald/src/native/schema";
+import {
+  schemaIdentity,
+  type NativeRelease,
+  type NativeSchema,
+} from "../../../../../contracts/l3/world-native/codec/schema";
 import { readClassArtifact } from "../../shared/declare";
 import { nativeBalanceIdentity } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeIdentifiers } from "../../../../../contracts/l3/world-native/schema/client.gen";

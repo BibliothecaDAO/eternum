@@ -34,7 +34,7 @@ contracts/l3/world-native   Cairo contracts: the world and its rules
 Madara sequencer            one appchain per shard (deploy/shard, deploy/athanor)
         │ blocks
         ▼
-Herald (apps/herald)        folds confirmed blocks; streams snapshots and ordered diffs over one WebSocket
+Herald (apps/herald-rs)     folds confirmed blocks; streams snapshots and ordered diffs over one WebSocket
         │
         ▼
 native fact store           packages/core: the client's one store of current game facts
@@ -52,7 +52,7 @@ Workers.
 | Path                                                     | What                                                                                                                                         |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`apps/game`](./apps/game/README.md)                     | The game client: React, Vite, three.js                                                                                                       |
-| [`apps/herald`](./apps/herald/README.md)                 | Reads the chain for clients: snapshots, ordered diffs, transaction outcomes                                                                  |
+| [`apps/herald-rs`](./apps/herald-rs/README.md)           | Reads the chain for clients: snapshots, ordered diffs, transaction outcomes                                                                  |
 | [`apps/game-docs`](./apps/game-docs/README.md)           | docs.realms.party (Vocs)                                                                                                                     |
 | `apps/realms`                                            | Identity Worker: sign-in, accounts, the shard directory, ratings, chat                                                                       |
 | [`apps/launch-service`](./apps/launch-service/README.md) | Game launches and Blitz slots                                                                                                                |

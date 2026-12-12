@@ -16,8 +16,6 @@
  */
 import { writeFileSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import type { FoldCheckpoint } from "../../apps/herald/src/types";
-import { finalizedGames } from "../../apps/herald/src/world-fold";
 import { boxRead } from "../first/box";
 import { shell } from "../first/process";
 import { environments } from "../first/settings";
@@ -26,6 +24,13 @@ const USAGE =
   "Usage: game-facts.ts snapshot <dev|production> <game_id> <out.json> | diff <before> <after> [--expect A,B.c]";
 
 type Row = { key: Record<string, unknown>; value: Record<string, unknown> };
+
+export interface FoldCheckpoint {
+  version: number;
+  native_schema_identity?: string;
+  world_address: string;
+  models: { model: string; rows: (Row & { entity_id: string })[] }[];
+}
 
 /** One game's rows in one checkpoint, with what identifies them: the chain, the Games world and the fact schema. */
 export interface GameFacts {
@@ -89,9 +94,7 @@ export function diffFacts(before: GameFacts, after: GameFacts, expect: readonly 
 function requireProgress(facts: GameFacts) {
   if (!Object.keys(facts.models.GameRegistry ?? {}).length)
     throw new Error(`Game ${facts.gameId} is not in this checkpoint`);
-  const rows = (model: string) =>
-    Object.values(facts.models[model] ?? {}).map(({ key, value }) => ({ ...key, ...value }));
-  if (finalizedGames(rows).includes(String(facts.gameId)))
+  if (Object.values(facts.models.GameRegistry!).some(({ value }) => value.settled === true))
     throw new Error(
       `Game ${facts.gameId} is finalized: Herald evicts its gameplay rows, so no snapshot holds its progress`,
     );
