@@ -5,7 +5,7 @@ import {
   ShardReleaseMismatchError,
 } from "@bibliothecadao/eternum/game-client";
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
-import { isSharedGameSyncModel, type NativeReleases } from "@bibliothecadao/eternum/game-sync";
+import type { NativeReleases } from "@bibliothecadao/eternum/game-sync";
 import bindings from "../../../contracts/l3/world-native/schema/bindings.json";
 import { readHerald } from "./herald-read";
 
@@ -40,14 +40,6 @@ export const assertPinReadable = (
   assertReleaseReadable(pin, family, catalogue, bindings.schemaIdentity, shardUrl);
 };
 
-function readsOf(models: readonly string[], owner: string | undefined): { models: string[]; owner?: string }[] {
-  if (owner === undefined) return [{ models: [...models] }];
-  return [
-    { models: models.filter(isSharedGameSyncModel) },
-    { models: models.filter((model) => !isSharedGameSyncModel(model)), owner },
-  ];
-}
-
 /**
  * One game's confirmed facts for these models, read as the player's scope allows; refused before anything interprets
  * them when the game's releases are not ones this code reads. The catalogue is read once by the caller's pass.
@@ -57,14 +49,16 @@ export const readGameFacts = async (
   gameId: number,
   models: readonly string[],
   now: number,
-  scope: { actor: string; owner?: string },
+  scope: { actor: string; owned?: readonly string[] },
   catalogue: ReleaseCatalogue,
 ): Promise<NativeFactStore> => {
-  const snapshots = await Promise.all(
-    readsOf([...models, "GameRelease", "GameRegistry"], scope.owner).map((read) =>
-      fetchHeraldGameSnapshot({ url: shardUrl }, gameId, read.models, scope.actor, read.owner),
-    ),
-  );
+  const shard = { url: shardUrl };
+  const { actor, owned = [] } = scope;
+  const unowned = [...models, "GameRelease", "GameRegistry"].filter((model) => !owned.includes(model));
+  const snapshots = await Promise.all([
+    fetchHeraldGameSnapshot(shard, gameId, unowned, actor),
+    ...(owned.length > 0 ? [fetchHeraldGameSnapshot(shard, gameId, owned, actor, actor)] : []),
+  ]);
   if (snapshots.some((snapshot) => BigInt(snapshot.game_id) !== BigInt(gameId)))
     throw new Error(`Snapshot read another game than ${gameId}`);
   const store = new NativeFactStore();
@@ -79,6 +73,6 @@ export const readGameFacts = async (
     store.get("GameRegistry", { game_id: gameId })?.family,
     catalogue,
   );
-  store.setSnapshot({ gameId, actor: scope.actor, complete: true, timestamp: Math.floor(now / 1000) });
+  store.setSnapshot({ gameId, actor, complete: true, timestamp: Math.floor(now / 1000) });
   return store;
 };

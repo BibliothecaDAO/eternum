@@ -24,7 +24,6 @@ export interface DeepSiteView {
   beastTroops: bigint;
   beastCategory: NativeRows["Guard"]["troops"]["category"];
   guard: NativeRows["Guard"] | undefined;
-  holder: bigint;
   aspect: number;
   /** Defensive order: the highest live slot is faced next. */
   garrisons: DeepGarrison[];
@@ -129,13 +128,13 @@ function deepSiteView(
     beastTroops: troops,
     beastCategory: category,
     guard,
-    holder:
-      current && site.aspect !== 0
-        ? store.require("Structure", { game_id: gameId, entity_id: site.entity_id }).owner
-        : 0n,
     aspect: current ? site.aspect : 0,
     garrisons: current ? readGarrisons(store, today, site, timestamp) : [],
   };
+}
+
+export function deepSiteHolder(store: NativeFactStore, site: DeepSiteView): bigint {
+  return site.aspect === 0 ? 0n : store.require("Structure", { game_id: site.gameId, entity_id: site.id }).owner;
 }
 
 export function sitePay(pay: NativeRows["DeepRules"]["building_pay"], ring: number): number {

@@ -7,7 +7,7 @@ import { StructureType, TileOccupier } from "@bibliothecadao/types";
 import { gameRegistryRow } from "../../test-support/game-registry";
 import type { GameSyncFact } from "../../sync/game-sync-types";
 import { deepLayout } from "../../utils/deep-geometry";
-import { readDeepMap, readDeepSite } from "./deep-sites";
+import { deepSiteHolder, readDeepMap, readDeepSite } from "./deep-sites";
 
 const gameId = 1;
 const start = 100;
@@ -158,10 +158,11 @@ describe("the Deep map reader", () => {
       }),
     ]);
     snapshot(true);
-    expect(readDeepSite(store, now, 100n, gameId)).toMatchObject({ holder: 0xa1n, aspect: 2 });
+    const site = readDeepSite(store, now, 100n, gameId)!;
+    expect(deepSiteHolder(store, site)).toBe(0xa1n);
 
     store.applyFacts([{ model: "Structure", key: "100", value: null }]);
-    expect(() => readDeepMap(store, now, gameId)).toThrow("Native Structure is not synchronized");
+    expect(() => deepSiteHolder(store, site)).toThrow("Native Structure is not synchronized");
   });
 
   it("throws when a complete board has no Deep day", () => {
