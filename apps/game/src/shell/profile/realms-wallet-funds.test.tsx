@@ -6,8 +6,7 @@ import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 
 const WEI = 10n ** 18n;
 const LORDS = MAINNET_TOKENS.lords.address;
-const TEST_LORDS = "0x9e57";
-const ledger = vi.hoisted(() => ({ token: "", balances: new Map<string, bigint[]>() }));
+const ledger = vi.hoisted(() => ({ balances: new Map<string, bigint[]>() }));
 const signs = vi.hoisted(() => [] as { owner: string; calls: unknown[] }[]);
 const failing = vi.hoisted(() => new Map<string, number>());
 const balanceOf = vi.hoisted(() => async (token: string) => {
@@ -30,32 +29,26 @@ vi.mock("@/shell/value/wallet-actions", () => ({
     );
   },
 }));
-vi.mock("../value/ledger", async (actual) => ({
-  ...(await actual<typeof import("../value/ledger")>()),
-  environmentLedger: () => ({
-    lordsToken: async () => ledger.token,
-    balanceOf: (token: string) => balanceOf(token),
-  }),
-}));
 const quoting = vi.hoisted(() => vi.fn());
 vi.mock("@realms-world/chain", async (actual) => ({
   ...(await actual<typeof import("@realms-world/chain")>()),
   ekuboExactIn: quoting,
 }));
-vi.mock("@/ui/modules/identity/wallet-send", () => ({
+vi.mock("@/runtime/l2-rpc", async (actual) => ({
+  ...(await actual<typeof import("@/runtime/l2-rpc")>()),
+  L2_LORDS: MAINNET_TOKENS.lords.address,
   tokenBalanceOf: (_provider: unknown, token: string) => balanceOf(token),
 }));
 
 import { RealmsWalletFunds } from "./realms-wallet-funds";
-import { invalidateWalletBalances } from "../value/use-lords-balance";
+import { invalidateWalletBalances } from "../value/token-balance";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { words } from "@/ui/design-system/kit/words";
 
 const ADDRESS = "0x6c3d70a2d9197da8e24ee33ec8e26b00faccfaafe0fa9bd0003c0eb11397b4f";
 const EXCHANGE = "0x0213c67ed78bc280887234fe5ed5e77272465317978ae86c25a71531d9332a2d";
 
-const holding = (token: string, balances: Record<string, bigint[]>) => {
-  ledger.token = token;
+const holding = (balances: Record<string, bigint[]>) => {
   ledger.balances = new Map(Object.entries(balances).map(([at, held]) => [BigInt(at).toString(16), held]));
 };
 
@@ -105,7 +98,7 @@ const transfer = (token: string, units: bigint) => ({
 });
 
 it("lists the tokens the wallet holds and sends any of them, the whole balance at Max, after the passkey", async () => {
-  holding(LORDS, {
+  holding({
     [LORDS]: [1_700n * WEI + WEI / 2n],
     [MAINNET_TOKENS.eth.address]: [12n * 10n ** 15n],
     [MAINNET_TOKENS.survivor.address]: [400n * WEI],
@@ -153,7 +146,7 @@ it.each((Object.keys(MAINNET_TOKENS) as MainnetToken[]).filter((key) => key !== 
   async (key) => {
     const { address, decimals } = MAINNET_TOKENS[key];
     const held = 3n * 10n ** BigInt(decimals);
-    holding(LORDS, { [LORDS]: [0n], [address]: [held] });
+    holding({ [LORDS]: [0n], [address]: [held] });
     const funds = await mount();
     await vi.waitFor(() => expect(button(funds, words.wallet.send)!.disabled).toBe(false));
     await press(funds, words.wallet.send);
@@ -167,26 +160,14 @@ it.each((Object.keys(MAINNET_TOKENS) as MainnetToken[]).filter((key) => key !== 
   },
 );
 
-it("on dev sends the test LORDS its ledger counts, the whole balance at Max", async () => {
-  holding(TEST_LORDS, { [TEST_LORDS]: [1_000n * WEI] });
-  const funds = await mount();
-  await press(funds, words.wallet.send);
-  const [to, amount] = [...funds.querySelectorAll("input")];
-  await press(funds, words.wallet.sendMax);
-  expect(amount!.value).toBe("1000");
-  await type(to!, EXCHANGE);
-  await press(funds, words.wallet.review);
-  expect(signs.at(-1)!.calls).toEqual([transfer(TEST_LORDS, 1_000n * WEI)]);
-});
-
 it("offers no Send while the wallet holds nothing", async () => {
-  holding(LORDS, { [LORDS]: [0n] });
+  holding({ [LORDS]: [0n] });
   const funds = await mount();
   expect(button(funds, words.wallet.send)!.disabled).toBe(true);
 });
 
 it("says the wallet could not be read when a token's balance read fails, never showing it as empty, and reads it again", async () => {
-  holding(LORDS, { [LORDS]: [0n], [MAINNET_TOKENS.usdc.address]: [40_000_000n] });
+  holding({ [LORDS]: [0n], [MAINNET_TOKENS.usdc.address]: [40_000_000n] });
   failing.set(BigInt(MAINNET_TOKENS.usdc.address).toString(16), 1);
   vi.spyOn(console, "error").mockImplementation(() => {});
   const funds = await mount();
@@ -198,7 +179,7 @@ it("says the wallet could not be read when a token's balance read fails, never s
 });
 
 it("shows what a shop payment left once the shop refreshes the wallet's balances, so Max never offers spent tokens", async () => {
-  holding(LORDS, { [LORDS]: [0n], [MAINNET_TOKENS.usdc.address]: [40_000_000n, 30_000_000n] });
+  holding({ [LORDS]: [0n], [MAINNET_TOKENS.usdc.address]: [40_000_000n, 30_000_000n] });
   const funds = await mount();
   await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="usdc"]')?.textContent).toBe("USDC40"));
   await act(async () => invalidateWalletBalances(client));
@@ -206,7 +187,7 @@ it("shows what a shop payment left once the shop refreshes the wallet's balances
 });
 
 it("copies the wallet's address to receive tokens", async () => {
-  holding(LORDS, { [LORDS]: [0n] });
+  holding({ [LORDS]: [0n] });
   const writeText = vi.fn(async () => {});
   vi.stubGlobal("navigator", { clipboard: { writeText } });
   onTestFinished(() => void vi.unstubAllGlobals());
@@ -216,7 +197,7 @@ it("copies the wallet's address to receive tokens", async () => {
 });
 
 it("shows each balance in full and truncated, the smallest held amount as dust, never as none", async () => {
-  holding(LORDS, { [LORDS]: [12_345n * WEI], [MAINNET_TOKENS.eth.address]: [500n] });
+  holding({ [LORDS]: [12_345n * WEI], [MAINNET_TOKENS.eth.address]: [500n] });
   const funds = await mount();
   await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="eth"]')).not.toBeNull());
   expect(funds.querySelector('[data-wallet-holding="lords"]')?.textContent).toBe("LORDS12,345");
@@ -224,7 +205,7 @@ it("shows each balance in full and truncated, the smallest held amount as dust, 
 });
 
 it("keeps what was read and Receive in view when the LORDS read fails, says so, and reads it again", async () => {
-  holding(LORDS, { [LORDS]: [7n * WEI], [MAINNET_TOKENS.usdc.address]: [40_000_000n] });
+  holding({ [LORDS]: [7n * WEI], [MAINNET_TOKENS.usdc.address]: [40_000_000n] });
   failing.set(BigInt(LORDS).toString(16), 2);
   vi.spyOn(console, "error").mockImplementation(() => {});
   const funds = await mount();
@@ -237,7 +218,7 @@ it("keeps what was read and Receive in view when the LORDS read fails, says so, 
 });
 
 it("keeps the chosen token when its balance runs out while the form is open, and refuses the amount", async () => {
-  holding(LORDS, { [LORDS]: [5n * WEI], [MAINNET_TOKENS.usdc.address]: [25_000_000n, 0n] });
+  holding({ [LORDS]: [5n * WEI], [MAINNET_TOKENS.usdc.address]: [25_000_000n, 0n] });
   const funds = await mount();
   await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="usdc"]')).not.toBeNull());
   await press(funds, words.wallet.send);
@@ -270,7 +251,7 @@ const sellRows = (container: HTMLElement) =>
   [...container.querySelectorAll("[data-convert-sell]")].map((row) => row.getAttribute("data-convert-sell"));
 
 it("converts every other held token into USDC in one transaction, each sold whole, and never swaps the USDC held", async () => {
-  holding(LORDS, { [LORDS]: [0n], [ETH]: [12n * 10n ** 15n], [SURVIVOR]: [400n * WEI], [USDC]: [25_000_000n] });
+  holding({ [LORDS]: [0n], [ETH]: [12n * 10n ** 15n], [SURVIVOR]: [400n * WEI], [USDC]: [25_000_000n] });
   quoteInto();
   const funds = await mount();
   await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="usdc"]')).not.toBeNull());
@@ -297,7 +278,7 @@ it("converts every other held token into USDC in one transaction, each sold whol
 });
 
 it("shows a token whose only route leaves the sponsored pools as having no route, and converts the rest without it", async () => {
-  holding(LORDS, { [LORDS]: [0n], [ETH]: [12n * 10n ** 15n], [SURVIVOR]: [400n * WEI] });
+  holding({ [LORDS]: [0n], [ETH]: [12n * 10n ** 15n], [SURVIVOR]: [400n * WEI] });
   quoteInto({ [SURVIVOR]: "0x1234" });
   const funds = await mount();
   await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="survivor"]')).not.toBeNull());

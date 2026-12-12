@@ -24,7 +24,7 @@ import { Loading } from "../loading";
 import { SignedInOnly } from "../profile/profile-pages";
 import { linkWalletHref } from "../profile/settings-route";
 import { returnPathOf } from "../return-path";
-import { invalidateWalletBalances } from "../value/use-lords-balance";
+import { invalidateWalletBalances, useTokenBalances, WALLET_TOKENS } from "../value/token-balance";
 import { usePayer, type PayerKey, type PayerSource } from "../value/use-payer";
 import { WalletUnread } from "../value/wallet-unread";
 import {
@@ -248,6 +248,7 @@ export const ShopCheckoutDrawer = ({
   phone: boolean;
   onDone?: () => void;
 }) => {
+  useTokenBalances(WALLET_TOKENS, checkout.drawerVisible ? (wallet.payer ?? null) : null);
   if (!checkout.drawerVisible) return null;
   return (
     <CheckoutDrawer phone={phone} onClose={checkout.closeDrawer}>

@@ -1,14 +1,12 @@
 import { words } from "@/ui/design-system/kit/words";
 import { MAINNET_TOKENS, type MainnetToken } from "@realms-world/chain";
-import { useQueries } from "@tanstack/react-query";
 
 import { AppRow } from "@/ui/design-system/kit/app-elements";
 import { Icon } from "@/ui/design-system/icon";
 
 import { PAY_TOKEN_ICONS } from "../shop/pay-tokens";
 import { tokenBalanceTextOf } from "../value/ledger";
-import { useWalletFunds } from "../value/use-lords-balance";
-import { tokenBalanceQuery } from "../value/token-balance";
+import { useTokenBalances, WALLET_TOKENS } from "../value/token-balance";
 import { WalletUnread } from "../value/wallet-unread";
 
 export interface Holding {
@@ -17,25 +15,17 @@ export interface Holding {
   balance: bigint;
 }
 
-const OTHER_TOKENS = (Object.keys(MAINNET_TOKENS) as MainnetToken[]).filter((key) => key !== "lords");
-
 export const useHoldings = (address: string) => {
-  const funds = useWalletFunds(address);
-  const others = useQueries({
-    queries: OTHER_TOKENS.map((key) => tokenBalanceQuery(MAINNET_TOKENS[key].address, address)),
-  });
-  if (funds.isPending) return null;
-  const read = OTHER_TOKENS.flatMap((key, index): Holding[] => {
-    const balance = others[index]?.data;
-    return balance === undefined ? [] : [{ key, address: MAINNET_TOKENS[key].address, balance }];
-  });
-  const lords: Holding[] = funds.data ? [{ key: "lords", address: funds.data.token, balance: funds.data.balance }] : [];
+  const balances = useTokenBalances(WALLET_TOKENS, address);
+  if (balances.every(({ isPending }) => isPending)) return null;
   return {
-    holdings: [...lords, ...read],
-    unread: funds.isError || others.some(({ isError }) => isError),
+    holdings: WALLET_TOKENS.flatMap(({ key, address }, index): Holding[] => {
+      const balance = balances[index]?.data;
+      return balance === undefined ? [] : [{ key, address, balance }];
+    }),
+    unread: balances.some(({ isError }) => isError),
     retry: () => {
-      if (funds.isError) void funds.refetch();
-      for (const other of others) if (other.isError) void other.refetch();
+      for (const balance of balances) if (balance.isError) void balance.refetch();
     },
   };
 };

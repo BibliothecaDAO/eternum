@@ -10,14 +10,14 @@ import { words } from "@/ui/design-system/kit/words";
 import { Loading } from "../loading";
 import { PayTokenPicker } from "./external-pay-tokens";
 import { lordsCentsTextOf } from "../value/ledger";
-import { tokenBalanceQuery } from "../value/token-balance";
+import { useTokenBalances, type WalletToken } from "../value/token-balance";
 import {
+  lordsPaymentOf,
   PAY_TOKEN_ICONS,
   payTokensFor,
-  paymentIn,
-  readPayTokenCost,
+  readQuotePurchase,
+  swapPayment,
   type FragmentQuote,
-  type PayToken,
 } from "./pay-tokens";
 
 const WalletSign = lazyComponent(() => import("@/shell/value/wallet-actions"), "WalletSign");
@@ -40,9 +40,8 @@ export const PayWith = ({
   onSent: (hash: string) => void;
 }) => {
   const tokens = payTokensFor(quote);
-  const [chosen, setChosen] = useState<PayToken["key"] | null>(null);
+  const [chosen, setChosen] = useState<WalletToken["key"] | null>(null);
   const reading = useTokenPayments(tokens, quote, payer, passkey, chosen);
-  if (reading.pending) return <AppNotice line={words.fragmentsPage.pricingTokens} />;
   const paying = reading.paying;
   const options = reading.options.map((option) => ({
     ...option,
@@ -70,7 +69,8 @@ export const PayWith = ({
       {reading.failure && (
         <ServiceFailure service={reading.failure.service} error={reading.failure.error} retry={reading.retry} />
       )}
-      {!paying && !reading.failure && (
+      {reading.pending && <AppNotice line={words.fragmentsPage.pricingTokens} />}
+      {!paying && !reading.pending && !reading.failure && (
         <AppNotice
           tone="warn"
           line={words.fragmentsPage.tooLittle(
@@ -102,7 +102,7 @@ const ChosenPayment = ({
   onSent,
 }: {
   reading: ReturnType<typeof useTokenPayments>;
-  token: PayToken;
+  token: WalletToken;
   cents: number;
   payer: string;
   onAsking: (nonce: string) => (() => void) | void;
@@ -130,19 +130,17 @@ const ChosenPayment = ({
 };
 
 const useTokenPayments = (
-  tokens: PayToken[],
+  tokens: readonly WalletToken[],
   quote: Quote,
   payer: string,
   passkey: boolean,
-  chosen: PayToken["key"] | null,
+  chosen: WalletToken["key"] | null,
 ) => {
-  const balances = useQueries({
-    queries: tokens.map((token) => tokenBalanceQuery(token.address, payer)),
-  });
-  const costs = useQueries({
+  const balances = useTokenBalances(tokens, payer);
+  const purchases = useQueries({
     queries: tokens.map((token, index) => ({
-      queryKey: ["payTokenCost", token.address, quote.id],
-      queryFn: () => readPayTokenCost(token, quote),
+      queryKey: ["payTokenPurchase", token.address, quote.id],
+      queryFn: () => readQuotePurchase(token, quote),
       enabled: token.key !== "lords" && (balances[index]?.data ?? 0n) > 0n,
       retry: false,
     })),
@@ -150,29 +148,30 @@ const useTokenPayments = (
   const options = tokens.map((token, index) => ({
     token,
     held: balances[index]?.data,
-    estimate: token.key === "lords" ? BigInt(quote.lordsWei) : (costs[index]?.data ?? null),
+    estimate: token.key === "lords" ? BigInt(quote.lordsWei) : (purchases[index]?.data?.maxSellAmount ?? null),
+    isReading: Boolean(balances[index]?.isPending || purchases[index]?.isLoading),
   }));
-  const affordable = options.filter(isAffordable);
-  const choice = affordable.find(({ token }) => token.key === chosen) ?? affordable[0];
+  const choice = optionPaidWith(options, chosen);
+  const purchase = purchases[options.findIndex(({ token }) => token.key === choice?.token.key)]?.data;
   const payment = useQuery({
     queryKey: ["payTokenPayment", choice?.token.address, quote.id, payer, passkey],
-    queryFn: () => paymentIn(choice!.token, quote, passkey),
-    enabled: choice !== undefined,
+    queryFn: () =>
+      purchase ? swapPayment(choice!.token, quote, purchase, passkey) : lordsPaymentOf(choice!.token, quote),
+    enabled: choice !== null,
     retry: false,
   });
-  const pending = balances.some(({ isPending }) => isPending) || costs.some(({ isLoading }) => isLoading);
   const unread = balances.find(({ error }) => error);
-  const unpriced = costs.find(({ error }) => error);
+  const unpriced = purchases.find(({ error }) => error);
   const failure = unread
     ? { service: "ledger" as const, error: unread.error }
     : unpriced
       ? { service: "market" as const, error: unpriced.error }
       : null;
   const retry = () => {
-    for (const query of [...balances, ...costs, payment]) if (query.error) void query.refetch();
+    for (const query of [...balances, ...purchases, payment]) if (query.error) void query.refetch();
   };
   return {
-    pending,
+    pending: choice === null && options.some(({ isReading }) => isReading),
     options,
     paying: choice?.token ?? null,
     payingHeld: choice?.held ?? 0n,
@@ -183,18 +182,26 @@ const useTokenPayments = (
   };
 };
 
+const optionPaidWith = (options: readonly TokenOption[], chosen: WalletToken["key"] | null) => {
+  const picked = options.find(({ token }) => token.key === chosen);
+  if (picked && isAffordable(picked)) return picked;
+  const first = options.find((option) => option.isReading || isAffordable(option));
+  return first && isAffordable(first) ? first : null;
+};
+
 interface TokenOption {
-  token: PayToken;
+  token: WalletToken;
   held: bigint | undefined;
   estimate: bigint | null;
+  isReading: boolean;
 }
 
 const isAffordable = (option: TokenOption): option is TokenOption & { held: bigint; estimate: bigint } =>
   option.held !== undefined && option.estimate !== null && option.held >= option.estimate;
 
-const costOf = (token: PayToken, cost: bigint) =>
+const costOf = (token: WalletToken, cost: bigint) =>
   token.key === "lords"
     ? words.fragmentsPage.lordsCost(lordsCentsTextOf(cost, "up"))
     : words.fragmentsPage.tokenCost(unitsOf(cost, token), token.symbol);
 
-const unitsOf = (amount: bigint, token: PayToken) => Number(amount) / 10 ** token.decimals;
+const unitsOf = (amount: bigint, token: WalletToken) => Number(amount) / 10 ** token.decimals;

@@ -39,12 +39,9 @@ vi.mock("./use-payer", () => ({
   usePayer: () => ({ payer: state.payer, passkey: false, failed: false, retry: vi.fn() }),
 }));
 
-vi.mock("./ledger", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./ledger")>()),
-  environmentLedger: () => ({
-    lordsToken: async () => "0x124",
-    balanceOf: async () => state.lords ?? 0n,
-  }),
+vi.mock("@/runtime/l2-rpc", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/runtime/l2-rpc")>()),
+  tokenBalanceOf: async () => state.lords ?? 0n,
 }));
 
 import { PageFrame } from "../frame/page-frame";

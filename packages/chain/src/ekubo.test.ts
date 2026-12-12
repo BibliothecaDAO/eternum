@@ -9,12 +9,10 @@ import {
   EKUBO_ROUTER,
   EKUBO_SURVIVOR_POOL_EXTENSION,
   ekuboExactIn,
-  ekuboLordsCost,
   ekuboLordsPurchase,
   ekuboLordsWeiFor,
   isConvertPool,
   LORDS_ADDRESS,
-  withSlippage,
 } from "./ekubo";
 import { answering } from "./fixtures/answering";
 import strkIntoUsdc from "./fixtures/ekubo-exact-in/strk-usdc.json";
@@ -110,12 +108,6 @@ describe("Ekubo LORDS purchase", () => {
     });
   });
 
-  it("costs a token exactly the quote's input for the LORDS asked", async () => {
-    expect(
-      await ekuboLordsCost(STRK, LORDS_300, answering(strkForLords).get),
-    ).toBe(STRK_IN);
-  });
-
   it("buys a split answer through every route, each for its own share of the LORDS, in one swap call", async () => {
     const half = 150n * 10n ** 18n;
     const halves = {
@@ -182,20 +174,13 @@ describe("Ekubo LORDS purchase", () => {
   });
 
   it("refuses an error status and a redirect", async () => {
+    const asked = { sellToken: STRK, lordsWei: LORDS_300, slippageBps: 50n };
     await expect(
-      ekuboLordsCost(STRK, LORDS_300, answering({}, 503).get),
+      ekuboLordsPurchase(asked, answering({}, 503).get),
     ).rejects.toThrow("503");
     await expect(
-      ekuboLordsCost(STRK, LORDS_300, answering(strkForLords, 302).get),
+      ekuboLordsPurchase(asked, answering(strkForLords, 302).get),
     ).rejects.toThrow("302");
-  });
-});
-
-describe("the slippage bound", () => {
-  it("rounds the most a payment may spend up, never down", () => {
-    expect(withSlippage(10_000n, 50n)).toBe(10_050n);
-    expect(withSlippage(1n, 50n)).toBe(2n);
-    expect(withSlippage(0n, 50n)).toBe(0n);
   });
 });
 

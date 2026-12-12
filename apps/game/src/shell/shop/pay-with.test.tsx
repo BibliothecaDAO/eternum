@@ -5,14 +5,21 @@ import { afterEach, expect, it, vi } from "vitest";
 
 const held = vi.hoisted(() => new Map<bigint, bigint>());
 const cost = vi.hoisted(() => vi.fn());
+const unanswered = vi.hoisted(() => new Set<bigint>());
+const readBalance = vi.hoisted(() =>
+  vi.fn(async (token: bigint) => (unanswered.has(token) ? new Promise<bigint>(() => {}) : (held.get(token) ?? 0n))),
+);
 vi.mock("@realms-world/chain", async (original) => ({
   ...(await original<typeof import("@realms-world/chain")>()),
-  ekuboLordsCost: cost,
-  ekuboLordsPurchase: vi.fn(async () => ({ sellAmount: 0n, maxSellAmount: 0n, calls: [] })),
+  ekuboLordsPurchase: async ({ sellToken }: { sellToken: string }) => {
+    const most = await cost(sellToken);
+    return { sellAmount: most, maxSellAmount: most, calls: [] };
+  },
 }));
-vi.mock("@/ui/modules/identity/wallet-send", () => ({
-  defaultWalletFeeOf: vi.fn(),
-  tokenBalanceOf: async (_provider: unknown, token: string) => held.get(BigInt(token)) ?? 0n,
+vi.mock("@/ui/modules/identity/wallet-send", () => ({ defaultWalletFeeOf: vi.fn() }));
+vi.mock("@/runtime/l2-rpc", async (original) => ({
+  ...(await original<typeof import("@/runtime/l2-rpc")>()),
+  tokenBalanceOf: (_provider: unknown, token: string) => readBalance(BigInt(token)),
 }));
 vi.mock("@/shell/value/wallet-actions", () => ({ WalletSign: () => null }));
 
@@ -21,6 +28,9 @@ import { MAINNET_TOKENS, splitLordsPayment } from "@realms-world/chain";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 
+import { useHoldings } from "../profile/wallet-holdings";
+import { useTokenBalances, WALLET_TOKENS } from "../value/token-balance";
+import { useLordsBalance } from "../value/use-lords-balance";
 import { PayWith } from "./pay-with";
 
 const WEI = 10n ** 18n;
@@ -40,8 +50,18 @@ const mounted: (() => void)[] = [];
 afterEach(() => {
   for (const unmount of mounted.splice(0)) unmount();
   held.clear();
+  unanswered.clear();
   vi.clearAllMocks();
 });
+
+const tile = (page: HTMLElement, token: keyof typeof MAINNET_TOKENS) =>
+  [...page.querySelectorAll<HTMLButtonElement>("[data-pay-tokens] button")].find(
+    (button) => button.querySelector(".app-choice__title")?.textContent === MAINNET_TOKENS[token].symbol,
+  )!;
+const openTiles = (page: HTMLElement) =>
+  [...page.querySelectorAll<HTMLButtonElement>("[data-pay-tokens] button:not(:disabled)")].map(
+    (button) => button.textContent,
+  );
 
 const mount = async () => {
   const container = document.createElement("div");
@@ -55,7 +75,6 @@ const mount = async () => {
     ),
   );
   mounted.push(() => act(() => root.unmount()));
-  await vi.waitFor(() => expect(container.querySelector("[data-pay-tokens]")).not.toBeNull());
   return container;
 };
 
@@ -63,6 +82,7 @@ it("lists every token it takes, native USDC open to a wallet holding enough, the
   held.set(BigInt(MAINNET_TOKENS.usdc.address), 20_000_000n);
   cost.mockResolvedValue(10_164_679n);
   const page = await mount();
+  await vi.waitFor(() => expect(openTiles(page)).toHaveLength(1));
   const offered = [...page.querySelectorAll<HTMLButtonElement>("[data-pay-tokens] button")];
   expect(offered).toHaveLength(Object.keys(MAINNET_TOKENS).length);
   const open = offered.filter((button) => !button.disabled).map((button) => button.textContent);
@@ -78,8 +98,7 @@ it("says when the prices could not be read, even while the wallet can pay in LOR
   held.set(BigInt(MAINNET_TOKENS.eth.address), 10n ** 17n);
   cost.mockRejectedValue(new Error("Ekubo quoter: 503"));
   const page = await mount();
-  const open = [...page.querySelectorAll<HTMLButtonElement>("[data-pay-tokens] button")].filter((b) => !b.disabled);
-  expect(open.map((button) => button.textContent)).toEqual([expect.stringContaining(MAINNET_TOKENS.lords.symbol)]);
+  await vi.waitFor(() => expect(openTiles(page)).toEqual([expect.stringContaining(MAINNET_TOKENS.lords.symbol)]));
   expect(page.textContent).toContain(failureLine("market"));
 });
 
@@ -91,7 +110,50 @@ it("says when one token's price could not be read, while another it holds is pay
     throw new Error("Ekubo quoter: 503");
   });
   const page = await mount();
-  const open = [...page.querySelectorAll<HTMLButtonElement>("[data-pay-tokens] button")].filter((b) => !b.disabled);
-  expect(open.map((button) => button.textContent)).toEqual([expect.stringContaining(MAINNET_TOKENS.strk.symbol)]);
+  await vi.waitFor(() => expect(openTiles(page)).toEqual([expect.stringContaining(MAINNET_TOKENS.strk.symbol)]));
   expect(page.textContent).toContain(failureLine("market"));
+});
+
+it("shows and opens the LORDS held while the other tokens are still being read", async () => {
+  held.set(BigInt(MAINNET_TOKENS.lords.address), 10_000n * WEI);
+  for (const key of ["eth", "strk", "survivor", "usdc"] as const) unanswered.add(BigInt(MAINNET_TOKENS[key].address));
+  const page = await mount();
+  await vi.waitFor(() => expect(tile(page, "lords").disabled).toBe(false));
+  expect(tile(page, "lords").textContent).toContain(words.fragmentsPage.holds(10_000));
+  expect(tile(page, "eth").querySelector(".app-choice__detail")).toBeNull();
+  expect(tile(page, "lords").getAttribute("aria-pressed")).toBe("true");
+});
+
+it("picks no token for the player while an earlier one is unread, and never says the wallet is short before it knows", async () => {
+  held.set(BigInt(MAINNET_TOKENS.usdc.address), 20_000_000n);
+  unanswered.add(BigInt(MAINNET_TOKENS.lords.address));
+  cost.mockResolvedValue(10_164_679n);
+  const page = await mount();
+  await vi.waitFor(() => expect(tile(page, "usdc").disabled).toBe(false));
+  expect(page.querySelector('[data-pay-tokens] [aria-pressed="true"]')).toBeNull();
+  expect(page.textContent).toContain(words.fragmentsPage.pricingTokens);
+  await act(async () => tile(page, "usdc").click());
+  expect(tile(page, "usdc").getAttribute("aria-pressed")).toBe("true");
+});
+
+it("reads a wallet's balance once for every surface that shows it, however the address is written", async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 5_000 } } });
+  const Surfaces = () => {
+    useTokenBalances(WALLET_TOKENS, "0x04a1");
+    useLordsBalance("0x4a1");
+    useHoldings("0x4A1");
+    return null;
+  };
+  const root = createRoot(document.createElement("div"));
+  mounted.push(() => act(() => root.unmount()));
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={client}>
+        <Surfaces />
+      </QueryClientProvider>,
+    ),
+  );
+  expect(readBalance.mock.calls.map(([token]) => token).sort()).toEqual(
+    WALLET_TOKENS.map(({ address }) => BigInt(address)).sort(),
+  );
 });
