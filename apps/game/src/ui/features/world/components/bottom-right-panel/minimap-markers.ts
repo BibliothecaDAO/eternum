@@ -11,6 +11,7 @@ import {
   deepGateTiles,
   readDeepMap,
   viewerAspects,
+  deepSiteHolder,
   type DeepSiteView,
   type NativeFactStore,
 } from "@bibliothecadao/eternum/game-client";
@@ -91,7 +92,8 @@ export const minimapMarkersView: FactView<Map<string, MinimapMarker>> = {
     if (map.status !== "syncing") {
       const visible = new Map<string, MinimapMarker>();
       if ("sites" in map) {
-        for (const site of map.sites) visible.set(String(site.id), deepSiteMarker(site, aspects, ownership));
+        for (const site of map.sites)
+          visible.set(String(site.id), deepSiteMarker(site, deepSiteHolder(store, site), aspects, ownership));
       }
       if (map.status === "settling" || map.status === "ready") {
         const rules = store.require("DeepRules", { game_id: game });
@@ -121,13 +123,14 @@ export const minimapMarkersView: FactView<Map<string, MinimapMarker>> = {
 
 const deepSiteMarker = (
   site: DeepSiteView,
+  holder: bigint,
   aspects: ReadonlySet<number>,
   ownership: (owner: bigint, isAlly: boolean) => MarkerOwner,
 ): MinimapMarker => {
-  const held = site.aspect !== 0 && site.holder !== 0n;
+  const held = holder !== 0n;
   return {
     name: deepSiteMeaning(site.kind),
-    owner: held ? ownership(site.holder, aspects.has(site.aspect)) : "nobody",
+    owner: held ? ownership(holder, aspects.has(site.aspect)) : "nobody",
     undefended: held && site.garrisons.length === 0,
   };
 };

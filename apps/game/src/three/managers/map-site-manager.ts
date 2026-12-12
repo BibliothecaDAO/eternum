@@ -18,6 +18,7 @@ import {
   readDeepMap,
   safeInteger,
   viewerAspects,
+  deepSiteHolder,
   type DeepSiteView,
   type NativeFactStore,
 } from "@bibliothecadao/eternum/game-client";
@@ -297,7 +298,7 @@ export class MapSiteManager {
     return Object.fromEntries(
       deepSites.flatMap((kind) => {
         const site =
-          drawn.find((each) => each.kind === kind.id && each.holder !== 0n) ??
+          drawn.find((each) => each.kind === kind.id && deepSiteHolder(this.store, each) !== 0n) ??
           drawn.find((each) => each.kind === kind.id);
         if (!site) return [];
         const entity = safeInteger(site.id);
@@ -366,7 +367,8 @@ export class MapSiteManager {
 
   private sitePlate(kind: DeepKind, view: DeepSiteView): StructurePlate {
     if (!view.settled) return plainPlate(kind, DEEP_SITE_FACES[kind.key].icon, words.deep.siteSettling);
-    if (view.holder !== 0n) return this.claimedPlate(kind, view);
+    const holder = deepSiteHolder(this.store, view);
+    if (holder !== 0n) return this.claimedPlate(kind, view, holder);
     if (view.beastTroops > 0n)
       return beastPlate(
         kind,
@@ -378,8 +380,7 @@ export class MapSiteManager {
     return plainPlate(kind, DEEP_SITE_FACES[kind.key].icon);
   }
 
-  private claimedPlate(kind: DeepKind, site: DeepSiteView): StructurePlate {
-    const owner = site.holder;
+  private claimedPlate(kind: DeepKind, site: DeepSiteView, owner: bigint): StructurePlate {
     const name = getPlayerDisplayName(owner);
     return {
       kind: "structure",
@@ -547,8 +548,10 @@ export class MapSiteManager {
   }
 
   private holderColor(site: DeepSiteView | undefined): string | null {
-    if (!site || site.holder === 0n) return null;
-    const side = this.ownerSide(site.holder, site.aspect, "");
+    if (!site) return null;
+    const holder = deepSiteHolder(this.store, site);
+    if (holder === 0n) return null;
+    const side = this.ownerSide(holder, site.aspect, "");
     return side.watched?.colour ?? SIDE_HEX[side.relation];
   }
 

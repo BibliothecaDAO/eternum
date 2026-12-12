@@ -3305,7 +3305,7 @@ describe("shared links", () => {
   const shard = "https://share-season.test";
   const chainId = "0x5348415245";
   const gameId = 52;
-  const raceUrl = `${shard}/games/${gameId}/snapshot?models=RaceMember%2CStructure`;
+  const raceUrl = `${shard}/games/${gameId}/snapshot?models=RaceMember%2CStructure&aspect_members=true`;
   const glory = new Map<string, number>();
   const publishRace = () =>
     heralds.set(raceUrl, {
@@ -3958,13 +3958,13 @@ describe("shared links", () => {
     });
     onTestFinished(() => {
       publishGames();
-      heralds.delete(`${shard}/games/${otherGame}/snapshot?models=RaceMember%2CStructure`);
+      heralds.delete(`${shard}/games/${otherGame}/snapshot?models=RaceMember%2CStructure&aspect_members=true`);
     });
     first.earn(FRIEND_GLORY);
     third.earn(FRIEND_GLORY);
     await minuteCron();
     expect(await sharer.tally()).toMatchObject({ friendsPaid: 2, fragmentsEarned: 200 });
-    heralds.set(`${shard}/games/${otherGame}/snapshot?models=RaceMember%2CStructure`, {
+    heralds.set(`${shard}/games/${otherGame}/snapshot?models=RaceMember%2CStructure&aspect_members=true`, {
       game_id: String(otherGame),
       confirmed_block: 1,
       models: [
@@ -4557,7 +4557,7 @@ describe("shared links", () => {
         clock: { end_at: 0 },
       })),
     });
-    const otherRace = `${shard}/games/${otherGame}/snapshot?models=RaceMember%2CStructure`;
+    const otherRace = `${shard}/games/${otherGame}/snapshot?models=RaceMember%2CStructure&aspect_members=true`;
     heralds.set(otherRace, {
       game_id: String(otherGame),
       confirmed_block: 1,

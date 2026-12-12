@@ -38,6 +38,7 @@ import {
   safeInteger,
   nativeRuleConstants,
   viewerAspects,
+  deepSiteHolder,
   type DeepSiteView as Site,
   type NativeFactStore,
 } from "@bibliothecadao/eternum/game-client";
@@ -359,7 +360,7 @@ type Viewer = { address: bigint | null; aspects: Set<number> };
 const defended = (site: Site) => site.beastTroops > 0n || site.garrisons.length > 0;
 
 function mayGuard(store: NativeFactStore, game_id: number, site: Site, viewer: Viewer): boolean {
-  return deepAlliesGarrison(store, game_id, site.kind) || isViewerOwner(site.holder, viewer.address);
+  return deepAlliesGarrison(store, game_id, site.kind) || isViewerOwner(deepSiteHolder(store, site), viewer.address);
 }
 
 function slotCap(store: NativeFactStore, game_id: number, home: bigint, tier: TroopTier): number {
@@ -516,7 +517,7 @@ function guardView(
       ),
     };
   });
-  const owner = site.holder;
+  const owner = deepSiteHolder(store, site);
   const mine = site.garrisons.find((_, index) => slots[index]!.side === "own");
   const side = mine ? "own" : sideFor(owner, site.aspect, viewer);
   const gloryHome =

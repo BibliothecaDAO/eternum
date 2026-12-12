@@ -21,7 +21,9 @@ export async function gloryOn(
   const shard = await directoryShardOf(env.DB, game.chainId);
   if (!shard) return null;
   try {
-    return gloryByAccount(await raceSnapshot(shard.url, game.gameId, fetchShard));
+    return gloryByAccount(
+      await raceSnapshot(shard.url, game.gameId, fetchShard, RACE_MODELS, { aspect_members: "true" }),
+    );
   } catch {
     return null;
   }
@@ -48,8 +50,14 @@ export async function raceEndedAt(
 
 const RACE_MODELS = ["RaceMember", "Structure"];
 
-async function raceSnapshot(shardUrl: string, gameId: number, fetchShard: typeof fetch, models = RACE_MODELS) {
-  const query = new URLSearchParams({ models: models.join(",") });
+async function raceSnapshot(
+  shardUrl: string,
+  gameId: number,
+  fetchShard: typeof fetch,
+  models: readonly string[],
+  scope: { aspect_members?: "true" } = {},
+) {
+  const query = new URLSearchParams({ models: models.join(","), ...scope });
   const snapshot = await readHerald<HeraldGameSnapshot>(shardUrl, `/games/${gameId}/snapshot?${query}`, fetchShard);
   if (BigInt(snapshot.game_id) !== BigInt(gameId)) throw new Error("race_snapshot_other_game");
   if (!models.every((name) => snapshot.models.filter((model) => model.model === name).length === 1))

@@ -461,6 +461,16 @@ impl Fold {
             .collect()
     }
 
+    pub fn rows_under(&self, model: usize, game: u32, key: &str) -> Vec<&Arc<Row>> {
+        let Some(tables) = self.games.get(&game) else {
+            return Vec::new();
+        };
+        let table = &tables.tables[model];
+        let prefix = format!("{key}:");
+        let longer = table.range::<_, str>((Bound::Included(prefix.as_str()), Bound::Unbounded)).take_while(|(longer, _)| longer.starts_with(&prefix));
+        table.get(key).into_iter().chain(longer.map(|(_, row)| row)).collect()
+    }
+
     fn insert(&mut self, model: usize, row: Arc<Row>) {
         self.game_mut(row.game).tables[model].insert(row.key.clone(), row);
     }

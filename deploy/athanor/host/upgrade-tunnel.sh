@@ -52,7 +52,7 @@ wait_until_ready() {
 
 start_replica() {
   systemctl is-active --quiet "$REPLICA" ||
-    systemd-run --unit "$REPLICA" -p MemoryMax=256M /usr/bin/cloudflared tunnel --no-autoupdate \
+    systemd-run --unit "$REPLICA" /usr/bin/cloudflared tunnel --no-autoupdate \
       --metrics "$REPLICA_METRICS" run --token-file /etc/cloudflared/tunnel-token
   wait_until_ready "$REPLICA_METRICS"
 }

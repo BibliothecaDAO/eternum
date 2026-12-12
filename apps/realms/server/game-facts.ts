@@ -49,20 +49,23 @@ export const readGameFacts = async (
   gameId: number,
   models: readonly string[],
   now: number,
-  scope: { actor: string; owner?: string },
+  scope: { actor: string; owned?: readonly string[] },
   catalogue: ReleaseCatalogue,
 ): Promise<NativeFactStore> => {
-  const snapshot = await fetchHeraldGameSnapshot(
-    { url: shardUrl },
-    gameId,
-    [...models, "GameRelease", "GameRegistry"],
-    scope.actor,
-    scope.owner,
-  );
-  if (BigInt(snapshot.game_id) !== BigInt(gameId)) throw new Error(`Snapshot read another game than ${gameId}`);
+  const shard = { url: shardUrl };
+  const { actor, owned = [] } = scope;
+  const unowned = [...models, "GameRelease", "GameRegistry"].filter((model) => !owned.includes(model));
+  const snapshots = await Promise.all([
+    fetchHeraldGameSnapshot(shard, gameId, unowned, actor),
+    ...(owned.length > 0 ? [fetchHeraldGameSnapshot(shard, gameId, owned, actor, actor)] : []),
+  ]);
+  if (snapshots.some((snapshot) => BigInt(snapshot.game_id) !== BigInt(gameId)))
+    throw new Error(`Snapshot read another game than ${gameId}`);
   const store = new NativeFactStore();
   store.applyFacts(
-    snapshot.models.flatMap(({ model, rows }) => rows.map((row) => ({ model, key: row.key, value: row.value }))),
+    snapshots
+      .flatMap((snapshot) => snapshot.models)
+      .flatMap(({ model, rows }) => rows.map((row) => ({ model, key: row.key, value: row.value }))),
   );
   assertPinReadable(
     shardUrl,
@@ -70,6 +73,6 @@ export const readGameFacts = async (
     store.get("GameRegistry", { game_id: gameId })?.family,
     catalogue,
   );
-  store.setSnapshot({ gameId, actor: scope.actor, complete: true, timestamp: Math.floor(now / 1000) });
+  store.setSnapshot({ gameId, actor, complete: true, timestamp: Math.floor(now / 1000) });
   return store;
 };
