@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { recordRequests, requestNameOf, spreadOf } from "./request-timeline.mjs";
+import { recordRequests, requestNameOf } from "./request-timeline.mjs";
 
 const BALANCE = {
   url: "https://node.test/rpc",
@@ -51,9 +51,4 @@ it("waits for a request the page has sent but the browser has not told of yet", 
   expect(await recorded.areAnswered()).toBe(false);
   undelivered.push({ method: "Network.loadingFinished", params: { requestId: "a", timestamp: 5.2 } });
   expect(await recorded.areAnswered()).toBe(true);
-});
-
-it("gives a mark's median and spread, leaving out the runs that never reached it", () => {
-  expect(spreadOf([400, null, 100, 300, 200])).toEqual({ runs: 4, median: 250, min: 100, max: 400 });
-  expect(spreadOf([undefined])).toBeNull();
 });

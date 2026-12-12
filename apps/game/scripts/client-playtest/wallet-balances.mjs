@@ -1,6 +1,6 @@
 import { wordAt } from "../words-table.mjs";
-import { blocked, completed, failed } from "./evidence.mjs";
-import { MARKS_READ, markFirst, recordRequests, spreadOf } from "./request-timeline.mjs";
+import { blocked, completed, failed, spread } from "./evidence.mjs";
+import { MARKS_READ, markFirst, recordRequests } from "./request-timeline.mjs";
 import { readUntil } from "./wait.mjs";
 
 const OPENS = 10;
@@ -84,7 +84,7 @@ const marksOf = (browser, { short }) => {
 
 const spreadsOf = (opens) =>
   Object.fromEntries(
-    ["balance", "allBalances", "payable"].map((mark) => [mark, spreadOf(opens.map(({ marks }) => marks[mark]))]),
+    ["balance", "allBalances", "payable"].map((mark) => [mark, spread(opens.map(({ marks }) => marks[mark]))]),
   );
 
 async function openTheCheckout(browser, rail) {

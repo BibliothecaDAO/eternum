@@ -53,14 +53,6 @@ export function recordRequests(devTools) {
   };
 }
 
-export const spreadOf = (values) => {
-  const sorted = values.filter((value) => typeof value === "number").sort((a, b) => a - b);
-  if (sorted.length === 0) return null;
-  const middle = sorted.length >> 1;
-  const median = sorted.length % 2 ? sorted[middle] : Math.round((sorted[middle - 1] + sorted[middle]) / 2);
-  return { runs: sorted.length, median, min: sorted[0], max: sorted.at(-1) };
-};
-
 export const markFirst = (press, marks) => `(() => {
   const found = ${press};
   if (!found) return null;
