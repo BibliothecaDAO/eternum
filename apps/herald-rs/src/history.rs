@@ -1,5 +1,5 @@
 use serde_json::{Map, Value, json};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::cell::RefCell;
 use std::time::{Duration, Instant};
 use tokio_postgres::Row;
@@ -167,9 +167,30 @@ pub struct History {
     story_models: Vec<String>,
     writer: Writer,
     reader: Database,
-    activity: parking_lot::Mutex<HashMap<String, (Instant, Value)>>,
+    activity: parking_lot::Mutex<HashMap<String, Activity>>,
     frozen: parking_lot::Mutex<HashSet<u32>>,
     freezing: parking_lot::Mutex<Freezing>,
+}
+
+#[derive(Clone, Default)]
+struct Activity {
+    through_block: i64,
+    transactions: BTreeMap<String, i64>,
+    tiles_explored: i64,
+    battles: i64,
+}
+
+impl Activity {
+    fn figures(&self) -> Value {
+        json!({
+            "transactions": {
+                "total": self.transactions.values().sum::<i64>(),
+                "days": self.transactions.iter().map(|(day, transactions)| json!({ "day": day, "transactions": transactions })).collect::<Vec<_>>(),
+            },
+            "tiles_explored": self.tiles_explored,
+            "battles": self.battles,
+        })
+    }
 }
 
 #[derive(Default)]
@@ -643,26 +664,26 @@ impl History {
     }
 
     pub async fn activity(&self, game: &str) -> Result<Value, String> {
-        if let Some((read_at, activity)) = self.activity.lock().get(game)
-            && read_at.elapsed() < Duration::from_secs(TABLES.limits.stats_cache_seconds)
-        {
-            return Ok(activity.clone());
+        let complete = self.progress(false).await?.unwrap_or(0) as i64;
+        let mut activity = self.activity.lock().get(game).cloned().unwrap_or_default();
+        if activity.through_block < complete {
+            self.count_blocks(game, &mut activity, complete).await?;
+            self.activity.lock().insert(game.to_string(), activity.clone());
         }
-        let activity = self.read_activity(game).await?;
-        self.activity.lock().insert(game.to_string(), (Instant::now(), activity.clone()));
-        Ok(activity)
+        Ok(activity.figures())
     }
 
-    async fn read_activity(&self, game: &str) -> Result<Value, String> {
+    async fn count_blocks(&self, game: &str, activity: &mut Activity, complete: i64) -> Result<(), String> {
         let days = self
             .reader
             .query(
                 "SELECT to_char(to_timestamp((('x' || lpad(substr(value->>'timestamp', 3), 16, '0'))::bit(64)::bigint / 86400) * 86400) AT TIME ZONE 'UTC', 'YYYY-MM-DD'),
                         COUNT(DISTINCT transaction_hash)
                  FROM herald_history_events
-                 WHERE chain = $1 AND world_address = $2 AND game_id = $3::text::numeric AND value ? 'timestamp'
-                 GROUP BY 1 ORDER BY 1",
-                &[&self.chain, &self.world, &game],
+                 WHERE chain = $1 AND world_address = $2 AND game_id = $3::text::numeric AND block_number > $4 AND block_number <= $5
+                   AND value ? 'timestamp'
+                 GROUP BY 1",
+                &[&self.chain, &self.world, &game, &activity.through_block, &complete],
             )
             .await
             .map_err(failed)?;
@@ -672,20 +693,18 @@ impl History {
                 "SELECT COUNT(*) FILTER (WHERE model = 'StoryEvent' AND value->'story' ? 'ExplorationReward'),
                         COUNT(*) FILTER (WHERE model = 'BattleEvent')
                  FROM herald_history_events
-                 WHERE chain = $1 AND world_address = $2 AND game_id = $3::text::numeric",
-                &[&self.chain, &self.world, &game],
+                 WHERE chain = $1 AND world_address = $2 AND game_id = $3::text::numeric AND block_number > $4 AND block_number <= $5",
+                &[&self.chain, &self.world, &game, &activity.through_block, &complete],
             )
             .await
             .map_err(failed)?;
-        let daily: Vec<(String, i64)> = days.iter().map(|row| (row.get(0), row.get(1))).collect();
-        Ok(json!({
-            "transactions": {
-                "total": daily.iter().map(|(_, transactions)| transactions).sum::<i64>(),
-                "days": daily.iter().map(|(day, transactions)| json!({ "day": day, "transactions": transactions })).collect::<Vec<_>>(),
-            },
-            "tiles_explored": counts.get::<_, i64>(0),
-            "battles": counts.get::<_, i64>(1),
-        }))
+        for day in &days {
+            *activity.transactions.entry(day.get(0)).or_default() += day.get::<_, i64>(1);
+        }
+        activity.tiles_explored += counts.get::<_, i64>(0);
+        activity.battles += counts.get::<_, i64>(1);
+        activity.through_block = complete;
+        Ok(())
     }
 
     pub async fn review_snapshot(&self, game: &str, actor: Option<&str>, visit: Option<&str>) -> Result<Option<String>, ReviewError> {

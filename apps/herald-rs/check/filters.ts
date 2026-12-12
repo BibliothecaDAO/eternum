@@ -244,7 +244,30 @@ export async function historyFilterDifferences(
       const { status } = await fetch(`${base}/games/${game}/history?${query}`);
       if (status !== 400) differences.push(`history by ${query}: answered ${status}, not a refusal of two subjects`);
     }
+  const stats = (await (await fetch(`${base}/games/${game}/stats`)).json()) as object;
+  for (const [figure, expected] of Object.entries(activityOf(every)))
+    if (!Bun.deepEquals(stats[figure as keyof typeof stats], expected))
+      differences.push(
+        `stats ${figure}: ${JSON.stringify(stats[figure as keyof typeof stats])}, the events count ${JSON.stringify(expected)}`,
+      );
   return { differences, filters: cases.length };
+}
+
+function activityOf(items: Item[]) {
+  const told = new Map<string, Set<string>>();
+  for (const { value, transaction_hash } of items) {
+    if (value.timestamp === undefined) continue;
+    const day = new Date(Number(value.timestamp) * 1_000).toISOString().slice(0, 10);
+    told.set(day, (told.get(day) ?? new Set()).add(transaction_hash));
+  }
+  const days = [...told]
+    .map(([day, { size }]) => ({ day, transactions: size }))
+    .sort((a, b) => (a.day < b.day ? -1 : 1));
+  return {
+    transactions: { total: days.reduce((sum, { transactions }) => sum + transactions, 0), days },
+    tiles_explored: items.filter((item) => storyOf(item) === "ExplorationReward").length,
+    battles: items.filter(({ model }) => model === "BattleEvent").length,
+  };
 }
 
 async function readMembers(base: string, game: string, aspect: number): Promise<string[]> {
