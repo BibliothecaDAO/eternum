@@ -101,6 +101,47 @@ it("reports a tap the browser answered late once, with its button, its steps and
   ]);
 });
 
+it("charges the press's slowest handler to handling, on the page that was pressed", () => {
+  press(document.querySelector("div button")!, 5_000);
+  window.history.replaceState(null, "", "/season");
+  observed("event", [
+    interaction({ startTime: 5_010, processingStart: 5_011, processingEnd: 5_012, duration: 1_408 }),
+    interaction({ startTime: 5_012, processingStart: 5_013, processingEnd: 6_413, duration: 1_408 }),
+  ]);
+  vi.advanceTimersByTime(1_000);
+
+  expect(reports().map(({ page, steps }) => ({ page, steps }))).toEqual([
+    {
+      page: "/g/map",
+      steps: [
+        { name: "handling", ms: 13 },
+        { name: "handled", ms: 1_413 },
+        { name: "painted", ms: 1_420 },
+      ],
+    },
+  ]);
+});
+
+it("charges no handler for time the page was busy elsewhere between a press and its release", () => {
+  const button = document.querySelector("div button")!;
+  const release = new Event("click", { bubbles: true });
+  press(button, 7_000);
+  press(button, 7_100, release);
+  observed("event", [
+    interaction({ startTime: 7_000, processingStart: 7_001, processingEnd: 7_002, duration: 1_420 }),
+    interaction({ startTime: 7_100, processingStart: 8_401, processingEnd: 8_405, duration: 1_320 }),
+  ]);
+  vi.advanceTimersByTime(1_000);
+
+  expect(reports().map(({ steps }) => steps)).toEqual([
+    [
+      { name: "handling", ms: 1_301 },
+      { name: "handled", ms: 1_305 },
+      { name: "painted", ms: 1_320 },
+    ],
+  ]);
+});
+
 it("names no player: a button whose text is not the game's own is told by its kind", () => {
   press(document.querySelector("#player")!, 100);
   observed("event", [interaction({})]);
