@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Shard } from "./shard";
 import { fetchHeraldGameHistory, heraldGameHistoryPages, readHerald, snapshotModelRows } from "./herald-http";
 import { HeraldHttpError } from "../sync/herald-http-types";
+import { heraldStreamUrl } from "../sync/herald-routes";
 
 const world = { url: "https://gateway.example/herald/" } as Shard;
 
@@ -57,6 +58,14 @@ describe("Herald HTTP client", () => {
       "https://gateway.example/herald/games?player=0x123",
       "https://gateway.example/herald/games/7/snapshot?models=Structure%2CBlitzSettlement",
     ]);
+  });
+
+  it("names the models of a stream only when it is asked for some, and never none", () => {
+    expect(heraldStreamUrl(world.url, { id: 7 })).toBe("wss://gateway.example/herald/games/7");
+    expect(heraldStreamUrl(world.url, { id: 7, models: ["Seal", "DeepSite"] })).toBe(
+      "wss://gateway.example/herald/games/7?models=Seal%2CDeepSite",
+    );
+    expect(() => heraldStreamUrl(world.url, { id: 7, models: [] })).toThrow("at least one of models");
   });
 
   it("refuses a read it can tell Herald would refuse, before sending it", async () => {

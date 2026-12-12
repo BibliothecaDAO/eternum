@@ -35,6 +35,7 @@ import {
   ROSTER_PAGE_LIMIT,
   SNAPSHOT_ROW_LIMIT,
   STATS_CACHE_SECONDS,
+  STREAMS_PER_ADDRESS,
 } from "../../packages/core/src/sync/herald-http-limits";
 import { WATCH_LINES } from "./watch-lines";
 import { GAMEPLAY_REJECTED } from "../../packages/provider/src/native-receipt";
@@ -76,6 +77,7 @@ const tables = {
     historyDefault: HISTORY_PAGE_DEFAULT,
     history: HISTORY_PAGE_LIMIT,
     statsCacheSeconds: STATS_CACHE_SECONDS,
+    streams: STREAMS_PER_ADDRESS,
   },
   quest: nativeQuestConstants,
   fragment: nativeFragmentConstants,

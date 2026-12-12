@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use axum::body::Body;
@@ -17,15 +18,23 @@ use tokio_tungstenite::tungstenite::protocol::{Role, WebSocketConfig};
 use tokio_tungstenite::tungstenite::{Error, Message};
 
 use crate::live::Shared;
+use crate::places::Place;
 use crate::stream::{Outgoing, SOCKET_FRAMES};
 use crate::subscription::Selection;
 use crate::tables::TABLES;
+use crate::watched::Watched;
 use crate::world::is_finalized;
 
 const READ_BUFFER: usize = 4 * 1024;
 const FRAME_BYTES: usize = 60 * 1024;
 
-pub async fn upgrade(shared: Arc<Shared>, selection: Selection, request: Upgrade) -> Response {
+pub struct Subscriber {
+    pub selection: Selection,
+    pub watched: Option<Watched>,
+    pub place: Arc<Place>,
+}
+
+pub async fn upgrade(shared: Arc<Shared>, subscriber: Subscriber, request: Upgrade) -> Response {
     let (mut parts, _) = request.into_parts();
     let (Some(accept), Some(upgrading)) = (accept_key(&parts.headers), parts.extensions.remove::<OnUpgrade>()) else {
         return (StatusCode::BAD_REQUEST, "Expected a WebSocket upgrade").into_response();
@@ -34,7 +43,7 @@ pub async fn upgrade(shared: Arc<Shared>, selection: Selection, request: Upgrade
         let Ok(upgraded) = upgrading.await else { return };
         let config = WebSocketConfig::default().read_buffer_size(READ_BUFFER);
         let socket = WebSocketStream::from_raw_socket(TokioIo::new(upgraded), Role::Server, Some(config)).await;
-        serve(shared, selection, socket).await;
+        serve(shared, subscriber, socket).await;
     });
     Response::builder()
         .status(StatusCode::SWITCHING_PROTOCOLS)
@@ -74,11 +83,12 @@ async fn refuse<S: Sink<Message, Error = Error> + Unpin>(sink: &mut S, selection
     let _ = sink.send(refusal(error)).await;
 }
 
-async fn serve(shared: Arc<Shared>, selection: Selection, socket: WebSocketStream<TokioIo<hyper::upgrade::Upgraded>>) {
+async fn serve(shared: Arc<Shared>, subscriber: Subscriber, socket: WebSocketStream<TokioIo<hyper::upgrade::Upgraded>>) {
+    let Subscriber { selection, watched, place } = subscriber;
     let (sender, mut outgoing) = mpsc::channel(SOCKET_FRAMES);
     let (mut sink, mut incoming) = socket.split();
-    let session = match open(&shared, &selection, &mut sink, &mut incoming, sender).await {
-        Ok(Some(session)) => session,
+    let (session, mut early) = match open(&shared, &selection, &place, &mut sink, &mut incoming, sender).await {
+        Ok(Some(opened)) => opened,
         Ok(None) => return,
         Err(error) => return refuse(&mut sink, &selection, "open", &error).await,
     };
@@ -86,7 +96,11 @@ async fn serve(shared: Arc<Shared>, selection: Selection, socket: WebSocketStrea
         tokio::select! {
             message = outgoing.recv() => match message {
                 Some(Outgoing::Text(text)) => {
-                    if send_text(&mut sink, &text).await.is_err() {
+                    let shown = match &watched {
+                        Some(watched) => watched.narrow(&text),
+                        None => Some(Cow::Borrowed(&*text)),
+                    };
+                    if let Some(text) = shown && send_text(&mut sink, &text).await.is_err() {
                         break;
                     }
                 }
@@ -96,7 +110,7 @@ async fn serve(shared: Arc<Shared>, selection: Selection, socket: WebSocketStrea
                 }
                 None => break,
             },
-            request = next_request(&mut incoming) => {
+            request = early_or_next(&mut early, &mut incoming) => {
                 let Some(request) = request else { break };
                 let answered = match request {
                     Ok(Request::SelectActor { actor, visit }) => shared.select_actor(session, actor, visit).await,
@@ -113,7 +127,7 @@ async fn serve(shared: Arc<Shared>, selection: Selection, socket: WebSocketStrea
     shared.hub.lock().detach(session);
 }
 
-async fn open<Out, In>(shared: &Arc<Shared>, selection: &Selection, sink: &mut Out, incoming: &mut In, sender: mpsc::Sender<Outgoing>) -> Result<Option<u64>, String>
+async fn open<Out, In>(shared: &Arc<Shared>, selection: &Selection, place: &Arc<Place>, sink: &mut Out, incoming: &mut In, sender: mpsc::Sender<Outgoing>) -> Result<Option<(u64, Option<Request>)>, String>
 where
     Out: Sink<Message, Error = Error> + Unpin,
     In: Stream<Item = Result<Message, Error>> + Unpin,
@@ -122,9 +136,29 @@ where
         return Ok(None);
     }
     match next_request(incoming).await.transpose()? {
-        Some(Request::Resume { epoch, seq }) => shared.resume(selection, &epoch, seq, sender).await.map(Some),
+        Some(Request::Resume { epoch, seq }) => {
+            let mut early = None;
+            tokio::select! {
+                session = shared.resume(selection, &epoch, seq, place, sender) => Ok(Some((session?, early))),
+                left = until_left(incoming, &mut early) => left.map(|()| None),
+            }
+        }
         Some(Request::SelectActor { .. }) => Err("Resume before selecting an actor".into()),
         None => Ok(None),
+    }
+}
+
+async fn until_left<In: Stream<Item = Result<Message, Error>> + Unpin>(incoming: &mut In, early: &mut Option<Request>) -> Result<(), String> {
+    while let Some(request) = next_request(incoming).await {
+        *early = Some(request?);
+    }
+    Ok(())
+}
+
+async fn early_or_next<In: Stream<Item = Result<Message, Error>> + Unpin>(early: &mut Option<Request>, incoming: &mut In) -> Option<Result<Request, String>> {
+    match early.take() {
+        Some(request) => Some(Ok(request)),
+        None => next_request(incoming).await,
     }
 }
 

@@ -279,7 +279,41 @@ Useful Season 1 model names are {PUBLIC_DATA.snapshotModelsList}. Numeric values
 
 </Fold>
 
-### 5. Aspect Glory roster (`GET /games/:id/aspects/:aspect_id/members`)
+### 5. Live updates (`WebSocket /games/:id?models=Name1,Name2`)
+
+For a live dashboard, subscribe once instead of reading `/snapshot` again and again. The stream sends the rows of the
+models you name, then only what changes, as it happens. Leave `models` out to get every model.
+
+1. The stream opens with `hello`. Answer with `{"type":"resume","epoch":"","seq":0}`.
+2. You get one `snapshot` message per model, then `snapshot_end`.
+3. After that, `diff` messages carry the rows that changed (`set`) and the rows that are gone (`del`), and `head`
+   messages carry each new block.
+
+If the stream drops, reconnect and answer `hello` with the last `epoch` and `seq` you read after `snapshot_end`. You get
+only what you missed. If you were away too long, you get a new snapshot: replace your rows with it.
+
+Apply every message you get, in order. `seq` never goes down, but it is not a counter:
+
+- Right after `snapshot_end`, the changes of the block being built repeat its `seq`. Apply them too.
+- When you name models, some numbers are missing: those messages held nothing for you.
+
+A change marked `preconfirmed` is in the block being built. A later `diff` corrects it if the chain drops it.
+
+Without `?actor=`, you see what a spectator sees. Models about the whole game, such as `AspectHyperstructure` or
+`DeepSite`, are complete. Models about one realm or army, such as `Structure` or `ExplorerTroops`, hold only the rows a
+spectator sees: read all of those from `/games/:id/query`.
+
+Herald builds one first answer at a time for an address, so streams you open together wait their turn. Resuming does not
+wait. One address can hold {PUBLIC_DATA.streamsPerAddress} streams. For a public site, read the stream once on your
+server and send it on to your visitors.
+
+<Fold label="Example request">
+
+<CopyCode>{PUBLIC_DATA.snippets.streamJs}</CopyCode>
+
+</Fold>
+
+### 6. Aspect Glory roster (`GET /games/:id/aspects/:aspect_id/members`)
 
 Season 1 ranks players by Glory inside each Aspect. {PUBLIC_DATA.leaderboardRule}
 
@@ -320,7 +354,7 @@ Page size `limit` defaults to {PUBLIC_DATA.limits.rosterDefault} and accepts 1 t
 Each entry in `members` has `rank` (1-based integer), `entity_id` (realm entity ID string), `realm_id` (integer),
 `owner` (Starknet address hex string), and `glory` ({PUBLIC_DATA.gloryUnitNote}).
 
-### 6. Story history (`GET /games/:id/history`)
+### 7. Story history (`GET /games/:id/history`)
 
 Returns confirmed immutable events ordered newest first, with `complete_through_block` and `next_cursor`. Filter by
 `model=StoryEvent` with an optional `story` variant (`RealmCreatedStory`, `ExplorationReward`, `SitePayout`,
@@ -371,7 +405,7 @@ the next older page pass `next_cursor` as `before=`; it is `null` on the oldest 
 Each item in `items` has `block_number`, `transaction_index`, `event_index`, `transaction_hash`, `game_id`, `model`, and
 `value` (where `value.timestamp` holds the Unix timestamp in seconds as a hex or decimal string).
 
-### 7. Single expedition site (`GET /games/:id/sites/:entity_id`)
+### 8. Single expedition site (`GET /games/:id/sites/:entity_id`)
 
 Looks up one expedition site by decimal `entity_id`. Returns `404 {"error":"unknown_site"}` when no site exists for that
 ID. When a site exists, it returns the `ExpeditionSite` row (`game_id`, `entity_id`, `category`, `initial_guard_count`,
@@ -395,7 +429,7 @@ ID. When a site exists, it returns the `ExpeditionSite` row (`game_id`, `entity_
 
 </Fold>
 
-### 8. Chain RPC (`POST /rpc/v0_10_2`)
+### 9. Chain RPC (`POST /rpc/v0_10_2`)
 
 Standard Starknet JSON-RPC endpoint for block numbers, block timestamps, and transaction hashes.
 

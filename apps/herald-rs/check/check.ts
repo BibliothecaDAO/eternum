@@ -59,6 +59,7 @@ import {
   type LoadJudgement,
   type Scenario,
 } from "./load";
+import { streamRefusals, watchDashboards } from "./dashboards";
 import { activeSenders, homeRingAnswer, streamSubjects, untilSettled, watchStreams } from "./streams";
 import { readFacts, recordRoutes, routePaths, sharedHealth, watchDirectory, type Facts } from "./routes";
 import { measurePressure, pressureText } from "./pressure";
@@ -348,6 +349,8 @@ interface OverlaySet {
   blocks: string[];
 }
 
+type Dashboards = ReturnType<typeof watchDashboards>;
+
 const PRECONFIRMED_RECORDING = "preconfirmed.jsonl";
 const NOTIFICATION_GAP_MS = 20;
 const OVERLAY_RESUME_HEADS = [0, 2, 10, 40];
@@ -363,7 +366,13 @@ function recordingSets(files: string[]) {
   return { replay: blockFiles.filter((file) => firstBlock(file) < block), overlay };
 }
 
-async function replayRecording(recording: PreconfirmedRecording, fake: Node, herald: Herald, games: Streams) {
+async function replayRecording(
+  recording: PreconfirmedRecording,
+  fake: Node,
+  herald: Herald,
+  games: Streams,
+  dashboards: Dashboards,
+) {
   const unheard: string[] = [];
   const pushed = new Map<string, number>();
   let heads = 0;
@@ -386,6 +395,8 @@ async function replayRecording(recording: PreconfirmedRecording, fake: Node, her
     heads++;
     const mark = OVERLAY_RESUME_HEADS.indexOf(heads);
     if (mark > 0) games.step(mark);
+    if (mark === 1) dashboards.breakOff();
+    if (mark === 2) dashboards.comeBack();
   }
   await untilSettled(() => games.received());
   return { heads, unheard, pushed };
@@ -401,8 +412,9 @@ async function overlayPhase(
   const payload = readFileSync(join(data, set.checkpoint));
   const facts = readFacts(readCheckpoint(payload));
   const recording = readPreconfirmed(join(data, PRECONFIRMED_RECORDING));
+  const blocks = readRecording(set.blocks.map((file) => join(data, file)));
   const fake = startFakeMadara({
-    blocks: readRecording(set.blocks.map((file) => join(data, file))),
+    blocks,
     chainId: chain,
     head: recording.firstHead - 1,
     call: (calldata) => homeRingAnswer(facts.rules, calldata),
@@ -413,11 +425,16 @@ async function overlayPhase(
   await seedCheckpoint(databaseUrl, chain, worldAddress, payload, set.block);
   const herald = startHerald("overlay", { rpcUrl: fake.url, manifestPath, databaseUrl });
   const games = watchStreams(streamSubjects(facts.games, facts.players, recording.senders), herald.base, "by head");
+  const dashboards = watchDashboards(herald.base, SOURCE_GAME.toString());
+  const secondsAt = (head: number) => Number(blocks.get(head)!.header.timestamp);
   try {
     await herald.untilConfirmed(recording.firstHead - 1);
-    const differences = await openStreams(games, fake);
+    const differences = await streamRefusals(herald.base, SOURCE_GAME.toString());
+    await dashboards.open();
+    differences.push(...(await openStreams(games, fake)));
     games.step(0);
-    const replayed = await replayRecording(recording, fake, herald, games);
+    const replayed = await replayRecording(recording, fake, herald, games, dashboards);
+    differences.push(...dashboards.check((secondsAt(recording.lastHead) - secondsAt(recording.firstHead)) / 60));
     const streams = await games.check(answers, "overlay");
     const { acting, snapshots } = await streamHealth(herald.base);
     differences.push(...replayed.unheard, ...streams.differences, ...untestedOverlay(streams, acting, snapshots));
@@ -434,6 +451,7 @@ async function overlayPhase(
     return differences;
   } finally {
     games.stop();
+    dashboards.stop();
     await herald.stop("SIGKILL");
     stopFake();
   }

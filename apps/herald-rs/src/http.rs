@@ -15,10 +15,11 @@ use crate::holdings::{ASPECT_MEMBERS, OWNER};
 use crate::live::{Duty, REPLACED, Shared};
 use crate::port::Peer;
 use crate::query;
-use crate::socket;
+use crate::socket::{self, Subscriber};
 use crate::subscription::Selection;
 use crate::tables::{RouteName, RouteRow, TABLES};
 use crate::watch::{SlowAnswer, slow_answer};
+use crate::watched::{Watched, unstreamed};
 use crate::world::Refusal;
 
 #[derive(Debug)]
@@ -279,7 +280,15 @@ async fn respond(shared: Arc<Shared>, peer: SocketAddr, request: Request) -> Res
                 return error(503, REPLACED);
             }
             let actor = scope_address(query.get("actor")).ok().flatten();
-            return socket::upgrade(shared, Selection { game: number, actor, visit }, request).await;
+            let watched = match query.get("models").map(|models| watch(models, actor.is_some())).transpose() {
+                Ok(watched) => watched,
+                Err(refused) => return refused,
+            };
+            let Some(place) = shared.places.take(shared.queries.caller(peer.ip(), request.headers())) else {
+                return answer_json(429, json!({ "error": "too_many_streams", "limit": TABLES.limits.streams }));
+            };
+            let subscriber = Subscriber { selection: Selection { game: number, actor, visit }, watched, place };
+            return socket::upgrade(shared, subscriber, request).await;
         }
     }
     if request.method() == Method::OPTIONS {
@@ -483,18 +492,24 @@ fn gift_seals(shared: &Shared, game: &str, query: &HashMap<String, String>) -> R
     )
 }
 
+fn named_models(models: &str) -> Vec<String> {
+    models.split(',').map(str::trim).filter(|model| !model.is_empty()).map(str::to_string).collect()
+}
+
+fn watch(models: &str, has_actor: bool) -> Result<Watched, Response> {
+    let models = named_models(models);
+    if models.is_empty() {
+        return Err(error(400, "stream_models_required"));
+    }
+    let unstreamed = unstreamed(&models, has_actor);
+    if !unstreamed.is_empty() {
+        return Err(error(400, format!("Unknown stream models: {}", unstreamed.join(", "))));
+    }
+    Ok(Watched::new(models))
+}
+
 fn snapshot(shared: &Shared, game: &str, query: &HashMap<String, String>) -> Response {
-    let models: Vec<String> = query
-        .get("models")
-        .map(|models| {
-            models
-                .split(',')
-                .map(str::trim)
-                .filter(|model| !model.is_empty())
-                .map(str::to_string)
-                .collect()
-        })
-        .unwrap_or_default();
+    let models = query.get("models").map(|models| named_models(models)).unwrap_or_default();
     let actor = query
         .get("actor")
         .filter(|actor| !actor.is_empty())

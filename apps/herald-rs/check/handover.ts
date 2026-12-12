@@ -14,7 +14,17 @@ import {
   type SnapshotPath,
   type World,
 } from "./processes";
-import { isClockHead, routeSnapshot, seqGap, StreamClient, streamUrl, unlikeSnapshot, type Subject } from "./streams";
+import { DASHBOARDS } from "./dashboards";
+import {
+  isClockHead,
+  label,
+  routeSnapshot,
+  seqGap,
+  StreamClient,
+  streamUrl,
+  unlikeSnapshot,
+  type Subject,
+} from "./streams";
 import type { startFakeMadara } from "./fake-madara";
 
 const HANDOVERS = 10;
@@ -239,13 +249,13 @@ function headDelays(followers: Follower[], pushed: Map<number, number>): number[
 }
 
 async function followerDifferences(follower: Follower, control: string): Promise<string[]> {
-  const gap = seqGap(follower.messages);
+  const gap = seqGap(follower.messages, follower.subject.models ? "narrowed" : "whole");
   const unlike = unlikeSnapshot(follower.state(), await routeSnapshot(control, follower.subject));
   return [
     ...(follower.snapshots() === 1 ? [] : [`took ${follower.snapshots()} snapshots, not 1`]),
     ...(gap ? [gap] : []),
     ...(unlike.length > 0 ? [`${unlike.length} rows differ from a Herald never replaced, e.g. ${unlike[0]}`] : []),
-  ].map((difference) => `handover stream ${follower.subject.actor}: ${difference}`);
+  ].map((difference) => `handover stream ${label(follower.subject)}: ${difference}`);
 }
 
 async function tableDifferences(databaseUrl: string, controlUrl: string): Promise<string[]> {
@@ -271,7 +281,11 @@ export async function handoverDifferences(input: {
   const seat = handoverSeat();
   const unreplaced = startHerald("handover-control", control);
   let serving = startHerald("handover-first", world, seat);
-  const followers = actors.slice(0, STREAMS).map((actor) => new Follower(serving.base, { game, actor }));
+  const subjects: Subject[] = [
+    ...actors.slice(0, STREAMS).map((actor) => ({ game, actor })),
+    { game, models: DASHBOARDS["the aspects' race"]! },
+  ];
+  const followers = subjects.map((subject) => new Follower(serving.base, subject));
   try {
     await serving.untilConfirmed(recording.firstHead - 1);
     await unreplaced.untilConfirmed(recording.firstHead - 1);

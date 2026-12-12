@@ -397,6 +397,7 @@ impl Hub {
     }
 
     pub fn begin_capture(&mut self, selection: &Selection) -> u64 {
+        self.snapshots += 1;
         let ticket = self.next_id();
         let state = self.state_of(selection).map(|id| (id, self.states[&id].seq));
         let streams = self.games.entry(selection.game).or_default();
@@ -441,7 +442,6 @@ impl Hub {
         for body in &missed {
             captured.catch_up(body, view)?;
         }
-        self.snapshots += 1;
         self.caught_up += u64::from(!missed.is_empty());
         self.end_capture(selection.game, ticket);
         self.prune();

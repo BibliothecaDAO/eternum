@@ -15,6 +15,7 @@ use crate::checkpoint::CheckpointStore;
 use crate::frontier::{DayClosing, opening_timestamp};
 use crate::history::History;
 use crate::review_freeze;
+use crate::places::{Place, Places, Turn};
 use crate::query::Queries;
 use crate::directory::{DirectoryCache, DirectoryInput, RowCache};
 use crate::felt::Felt;
@@ -50,8 +51,9 @@ pub struct Shared {
     pub hub: parking_lot::Mutex<Hub>,
     pub history: History,
     pub queries: Queries,
+    pub places: Places,
     ring: HomeRing,
-    snapshot_workers: Semaphore,
+    snapshot_workers: Arc<Semaphore>,
     pub latency: DiffLatency,
     database_failure: parking_lot::Mutex<Option<String>>,
     pub duty: watch::Sender<Duty>,
@@ -139,7 +141,7 @@ impl Shared {
     pub fn new(registry: Registry, definitions: ReleaseDefinitions, history: History, manifest: String, schemas: HashMap<String, String>, world: World, trusted_proxy: Option<IpAddr>) -> (Shared, RingRequests) {
         let chain = history.chain.clone();
         let (ring, requests) = HomeRing::new();
-        let shared = Shared { registry, definitions, head: ArcSwap::from_pointee(Head::new(world)), chain, manifest, schemas, heads: watch::channel(0).0, hub: Default::default(), history, queries: Queries::new(trusted_proxy), ring, snapshot_workers: Semaphore::new(SNAPSHOT_WORKERS), latency: DiffLatency::default(), database_failure: Default::default(), duty: watch::channel(Duty::Streaming).0 };
+        let shared = Shared { registry, definitions, head: ArcSwap::from_pointee(Head::new(world)), chain, manifest, schemas, heads: watch::channel(0).0, hub: Default::default(), history, queries: Queries::new(trusted_proxy), places: Places::default(), ring, snapshot_workers: Arc::new(Semaphore::new(SNAPSHOT_WORKERS)), latency: DiffLatency::default(), database_failure: Default::default(), duty: watch::channel(Duty::Streaming).0 };
         (shared, requests)
     }
 
@@ -247,21 +249,23 @@ impl Shared {
         .to_string())
     }
 
-    pub async fn resume(self: &Arc<Self>, selection: &Selection, epoch: &str, seq: u64, sender: mpsc::Sender<Outgoing>) -> Result<u64, String> {
+    pub async fn resume(self: &Arc<Self>, selection: &Selection, epoch: &str, seq: u64, place: &Arc<Place>, sender: mpsc::Sender<Outgoing>) -> Result<u64, String> {
         let resumed = self.streaming_hub().await?.resume(selection, epoch, seq, &sender);
         if let Some(session) = resumed {
             return Ok(session);
         }
-        let (capturing, captured) = self.capture(selection.clone()).await?;
+        let turn = place.snapshot_turn().await?;
+        let (capturing, captured) = self.capture(selection.clone(), turn).await?;
         let mut hub = self.streaming_hub().await?;
         let head = self.head();
         hub.attach(capturing.ticket, selection, captured, sender, &self.view(&head))
     }
 
-    async fn capture(self: &Arc<Self>, selection: Selection) -> Result<(Capturing, Captured), String> {
-        let _worker = self.snapshot_workers.acquire().await.map_err(|error| error.to_string())?;
+    async fn capture(self: &Arc<Self>, selection: Selection, turn: Turn) -> Result<(Capturing, Captured), String> {
+        let worker = self.snapshot_workers.clone().acquire_owned().await.map_err(|error| error.to_string())?;
         let shared = self.clone();
         tokio::task::spawn_blocking(move || {
+            let _held_until_built = (turn, worker);
             let (ticket, head) = {
                 let mut hub = shared.hub.lock();
                 (hub.begin_capture(&selection), shared.head())

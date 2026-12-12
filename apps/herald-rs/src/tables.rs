@@ -26,6 +26,7 @@ pub struct Limits {
     pub history: i64,
     #[serde(rename = "statsCacheSeconds")]
     pub stats_cache_seconds: u64,
+    pub streams: usize,
 }
 
 #[derive(Deserialize)]

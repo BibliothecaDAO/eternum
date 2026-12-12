@@ -11,7 +11,7 @@ import type {
 import { HeraldHttpError } from "./herald-http-types";
 import type { HeraldStoryHistoryPage } from "./story-history-cursor";
 
-type Reading = "one" | "many" | "list" | "flag";
+type Reading = "one" | "many" | "list" | "optional list" | "flag";
 
 export interface HeraldRoute {
   path: string;
@@ -53,7 +53,7 @@ export const HERALD_ROUTES = {
 
 export const HERALD_STREAM = {
   path: "/games/:id",
-  reads: { actor: "one", visit: "one" },
+  reads: { actor: "one", visit: "one", models: "optional list" },
 } as const satisfies HeraldRoute;
 
 export type HeraldRouteName = keyof typeof HERALD_ROUTES;
@@ -81,7 +81,7 @@ type Places<Path extends string> = Path extends `${string}:${infer Place}/${infe
     : never;
 
 type Single = string | number | bigint;
-type Optional = { one: Single; many: Single | readonly Single[]; flag: boolean };
+type Optional = { one: Single; many: Single | readonly Single[]; "optional list": readonly string[]; flag: boolean };
 
 type Parameters<Reads> =
   Reads extends Record<string, Reading>
@@ -128,7 +128,8 @@ const addressOf = (base: string, { path, reads }: HeraldRoute, read: object): UR
   address.search = "";
   address.hash = "";
   for (const [parameter, value] of asked) {
-    const isList = typeof reads === "object" && reads[parameter] === "list";
+    const reading = typeof reads === "object" ? reads[parameter] : undefined;
+    const isList = reading === "list" || (reading === "optional list" && value !== undefined && value !== null);
     for (const text of isList ? listOf(parameter, value) : textsOf(value)) address.searchParams.append(parameter, text);
   }
   return address;
