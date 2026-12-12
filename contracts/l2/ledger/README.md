@@ -203,8 +203,10 @@ read-only dry run, creates the owner's three accounts, resumes fixed-address dep
 through the shard, Workers, client and season calendar. Its README is the deployment procedure. Dev uses test tokens on
 Starknet mainnet; only public addresses enter `contracts/common/addresses/dev.json`.
 
-All three value-plane packages use the root Scarb 2.13.1 and Starknet Foundry 0.51.2 pins. The command builds them on
-the box under its shared lock. The ledger tests declare the production collectible implementation.
+The ledger package pins its own toolchain in `.tool-versions`, because Starknet mainnet declares only Sierra 1.10.0. The
+rating token and the collectibles keep the root pins, whose Sierra mainnet refuses: move each one before declaring it
+again. The command builds each package with its own pin on the box under its shared lock. The ledger tests declare the
+production collectible implementation.
 
 Use the resulting public manifest to verify the deployment and the checked-in address book to configure service and
 client builds. Match the shard's Frontier season window and published pool to the deployed ledger. Mint devLords to dev

@@ -17,8 +17,8 @@ dependencies = [
 
 [[package]]
 name = "cubit"
-version = "1.3.0"
-source = "git+https://github.com/credence0x/cubit.git?branch=feat%2Fcairo-2.9.2#3b210f1eb323b9367197715fa6f91791689c1f31"
+version = "1.5.0"
+source = "git+https://github.com/influenceth/cubit.git?rev=ec1ac3d36e0f039d81535e9527533654dcdf8485#ec1ac3d36e0f039d81535e9527533654dcdf8485"
 
 [[package]]
 name = "game_ledger"
@@ -143,15 +143,15 @@ source = "git+https://github.com/openzeppelin/cairo-contracts?tag=v0.20.0#7756fd
 
 [[package]]
 name = "snforge_scarb_plugin"
-version = "0.51.2"
+version = "0.65.0"
 source = "registry+https://scarbs.xyz/"
-checksum = "sha256:7b94edb0a94b93915200275076c29ef8266f4b870ffda04360cf36bc3b5e67cc"
+checksum = "sha256:1bee8ed34889c052841a3f159d642fc3932394ebbaaa5c38ef51c47f9a0328a8"
 
 [[package]]
 name = "snforge_std"
-version = "0.51.2"
+version = "0.65.0"
 source = "registry+https://scarbs.xyz/"
-checksum = "sha256:d7287b7e9c826ee560788a7a9b808a2a0454977ac4111bd3c1bcb3c7c5f01040"
+checksum = "sha256:b37d86670e0713b710e67e647d6619d417690e26837ca11835a3ba9ecc2d0889"
 dependencies = [
  "snforge_scarb_plugin",
 ]

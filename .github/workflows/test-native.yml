@@ -59,11 +59,11 @@ jobs:
         run: pnpm install --frozen-lockfile
       - uses: software-mansion/setup-scarb@v1
         with:
-          tool-versions: .tool-versions
+          tool-versions: contracts/l2/ledger/.tool-versions
           scarb-lock: contracts/l2/ledger/Scarb.lock
       - uses: foundry-rs/setup-snfoundry@v3
         with:
-          tool-versions: .tool-versions
+          tool-versions: contracts/l2/ledger/.tool-versions
       - uses: software-mansion/setup-universal-sierra-compiler@v1
       - name: Build, size, ABI and test the ledger
         working-directory: contracts/l2/ledger
