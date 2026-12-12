@@ -25,8 +25,10 @@ class isolated_stack_lock:
         self.held.flush()
         try:
             os.link(draft, self.path)
-        except FileExistsError:
+        except OSError as error:
             self.held.close()
+            if not isinstance(error, FileExistsError):
+                raise
             raise RuntimeError(f"{self.path} is held: {self.path.read_text().strip()}") from None
         finally:
             draft.unlink()

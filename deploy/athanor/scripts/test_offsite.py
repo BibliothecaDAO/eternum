@@ -218,6 +218,47 @@ class NightlyTest(unittest.TestCase):
         self.assertEqual(self.captures, [])
 
 
+    def test_a_lock_nobody_flocks_holds_the_box_for_a_nightly_as_for_a_deploy(self):
+        """What a deploy from a checkout older than the flock holds, and the empty file a bare flock command leaves."""
+        for held in ("deploy production 2026-12-12T08:30:00Z\n", ""):
+            with self.subTest(held=held):
+                backup.LOCK.write_text(held)
+                taken = backup.LOCK.stat()
+                with self.assertRaisesRegex(RuntimeError, "is held"):
+                    self.run_nightly()
+                with self.assertRaisesRegex(RuntimeError, "is held"), backup.isolated_stack_lock("deploy", backup.LOCK):
+                    pass
+                self.assertTrue(os.path.samestat(backup.LOCK.stat(), taken))
+                self.assertEqual(backup.LOCK.read_text(), held)
+        self.assertEqual(self.captures, [])
+
+    def test_a_dead_nightlys_lock_is_taken_back_by_that_shards_nightly_alone(self):
+        self.killed_run_of("backup nightly shard")
+        left = backup.LOCK.read_text()
+        for holder in ("deploy shard", "backup capture shard", "backup nightly shard"):
+            with self.assertRaisesRegex(RuntimeError, "is held: backup nightly shard"), \
+                    backup.isolated_stack_lock(holder, backup.LOCK):
+                pass
+        backup.release_abandoned("backup nightly other", backup.LOCK)
+        self.assertEqual(backup.LOCK.read_text(), left)
+        self.run_nightly()
+        self.assertEqual(self.captures, [self.today])
+
+    def test_only_the_hard_link_that_takes_the_lock_creates_its_path(self):
+        seen = []
+
+        def refused_link(draft, path):
+            seen.append((Path(draft).read_text().split()[:3], path.exists()))
+            raise PermissionError("no link")
+
+        backup.release_abandoned("backup nightly shard", backup.LOCK)
+        self.assertEqual(list(self.root.iterdir()), [])
+        with patch("stack_lock.os.link", refused_link), self.assertRaisesRegex(PermissionError, "no link"):
+            self.run_nightly()
+        self.assertEqual(seen, [(["backup", "nightly", "shard"], False)])
+        self.assertEqual(list(self.root.iterdir()), [])
+
+
 class NightlyUnitTest(unittest.TestCase):
     def test_the_unit_backs_up_the_production_shard(self):
         deploy = Path(__file__).resolve().parents[2]
