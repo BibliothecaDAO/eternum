@@ -29,7 +29,9 @@ Herald is behind the node by more than 2 blocks (degraded) or more than 10 (down
 
 1. `curl -s https://herald.dev-realms.party/health`: confirmed block, decoded models, undecodable events.
 2. `sudo docker ps -a --filter name=realms-dev- --format '{{.Names}} {{.Status}}'`: something restarting or exited.
-3. `sudo docker logs --since 15m realms-dev-madara-1 2>&1 | tail -50`, then the same for `realms-dev-herald-1`.
+3. `sudo docker logs --since 15m realms-dev-madara-1 2>&1 | tail -50`, then
+   `sudo docker compose -p realms-dev logs --since 15m herald 2>&1 | tail -50` (a deploy changes Herald's container
+   name).
 
 ## node:<chain> — a world's node memory
 

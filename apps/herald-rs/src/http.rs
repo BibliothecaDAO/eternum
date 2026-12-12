@@ -1,6 +1,6 @@
 use axum::body::Body;
 use axum::extract::{ConnectInfo, Request, State};
-use axum::http::{Method, StatusCode, header};
+use axum::http::{HeaderValue, Method, StatusCode, header};
 use axum::response::Response;
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -12,7 +12,8 @@ use crate::directory::directory_for_player;
 use crate::felt::Felt;
 use crate::history_routes::{self, HistoryRoute};
 use crate::holdings::{ASPECT_MEMBERS, OWNER};
-use crate::live::Shared;
+use crate::live::{Duty, REPLACED, Shared};
+use crate::port::Peer;
 use crate::query;
 use crate::socket::{self, StreamRequest};
 use crate::tables::TABLES;
@@ -244,12 +245,15 @@ fn parse_query(request: &Request) -> (HashMap<String, String>, Vec<(String, Stri
     (first, pairs)
 }
 
-pub async fn answer(State(shared): State<Arc<Shared>>, ConnectInfo(peer): ConnectInfo<SocketAddr>, request: Request) -> Response {
+pub async fn answer(State(shared): State<Arc<Shared>>, ConnectInfo(Peer(peer)): ConnectInfo<Peer>, request: Request) -> Response {
     let started = Instant::now();
     let uri = request.uri().clone();
     let user_agent = request.headers().get(header::USER_AGENT).cloned();
     let caller = shared.queries.caller(peer.ip(), request.headers());
-    let response = respond(shared, peer, request).await;
+    let mut response = respond(shared.clone(), peer, request).await;
+    if *shared.duty.borrow() == Duty::HandedOver {
+        response.headers_mut().insert(header::CONNECTION, HeaderValue::from_static("close"));
+    }
     let slow = SlowAnswer {
         path: uri.path(),
         query: uri.query(),
@@ -285,6 +289,9 @@ async fn respond(shared: Arc<Shared>, peer: SocketAddr, request: Request) -> Res
         if request.headers().contains_key(header::UPGRADE) {
             if let Err(refused) = refuse_unknown_parameter(&pairs, STREAM_PARAMETERS).and_then(|()| refuse_repeated_parameter(&pairs, |_| false)) {
                 return refused;
+            }
+            if *shared.duty.borrow() == Duty::HandedOver {
+                return error(503, REPLACED);
             }
             let actor = scope_address(query.get("actor")).ok().flatten();
             let stream = StreamRequest { game: number, actor, visit };
@@ -386,7 +393,10 @@ fn directory_updates(shared: Arc<Shared>) -> Response {
     let changes = futures_util::stream::unfold((shared, heads, previous, true), |(shared, mut heads, mut previous, first)| async move {
         if !first {
             loop {
-                heads.changed().await.ok()?;
+                tokio::select! {
+                    changed = heads.changed() => changed.ok()?,
+                    () = shared.handed_over() => return None,
+                }
                 match directory_revision(&shared) {
                     Ok(current) if current != previous => {
                         previous = current;

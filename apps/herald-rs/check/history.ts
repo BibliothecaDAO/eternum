@@ -1,6 +1,5 @@
-import { SQL } from "bun";
 import type { Answers } from "./golden";
-import { moveHistory, startHerald, type World } from "./processes";
+import { moveHistory, openDatabase, startHerald, type World } from "./processes";
 
 const HISTORY_TABLES = [
   {
@@ -36,20 +35,25 @@ const HISTORY_TABLES = [
   },
 ];
 
-export async function recordHistoryTables(answers: Answers, phase: string, url: string) {
-  const sql = new SQL(url);
-  const counts: Record<string, number> = {};
+export async function readHistoryTables(url: string): Promise<Record<string, [string, string][]>> {
+  const sql = openDatabase(url);
+  const tables: Record<string, [string, string][]> = {};
   try {
     for (const { table, key, columns } of HISTORY_TABLES) {
       const rows = await sql.unsafe(`SELECT ${key} AS key, row(${columns})::text AS row FROM ${table}`);
-      counts[table] = rows.length;
-      for (const { key, row } of rows as { key: string; row: string }[])
-        answers.record(`${phase} table ${table}`, key, row);
+      tables[table] = (rows as { key: string; row: string }[]).map(({ key, row }) => [key, row]);
     }
   } finally {
     await sql.close();
   }
-  return counts;
+  return tables;
+}
+
+export async function recordHistoryTables(answers: Answers, phase: string, url: string) {
+  const tables = await readHistoryTables(url);
+  for (const [table, rows] of Object.entries(tables))
+    for (const [key, row] of rows) answers.record(`${phase} table ${table}`, key, row);
+  return Object.fromEntries(Object.entries(tables).map(([table, rows]) => [table, rows.length]));
 }
 
 const LAYOUT_BEFORE_SUBJECTS = `
@@ -67,7 +71,7 @@ const LAYOUT_BEFORE_SUBJECTS = `
   DROP TABLE herald_history_subjects`;
 
 export async function movedHistoryDifferences(world: World, last: number): Promise<string[]> {
-  const sql = new SQL(world.databaseUrl);
+  const sql = openDatabase(world.databaseUrl);
   const subjects = async () =>
     (await sql`SELECT row(subject.*)::text AS row FROM herald_history_subjects AS subject ORDER BY row`).map(
       ({ row }: { row: string }) => row,

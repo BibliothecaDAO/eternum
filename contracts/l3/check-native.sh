@@ -80,7 +80,7 @@ format_world() {
 }
 
 write_ledger_abi() {
-  use_scarb_of .tool-versions
+  use_scarb_of contracts/l2/ledger/.tool-versions
   (cd contracts/l2/ledger && scarb build && node generate-abi.mjs)
 }
 

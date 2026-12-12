@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::days::day_of;
@@ -89,6 +90,13 @@ impl View<'_> {
         diffs
     }
 
+    fn shown_row(&self, game: u32, identity: &DelRow) -> Option<Arc<Row>> {
+        let fold = &self.head.world.fold;
+        let model = self.registry.model(&identity.model)?;
+        let row = fold.current(model, game, &identity.key).or_else(|| fold.current(model, 0, &identity.key)).cloned();
+        row.or_else(|| self.ring.row(&identity.key).map(|ring| ring.row))
+    }
+
     fn is_persistent(&self, model: &str) -> bool {
         self.registry.model(model).is_some()
     }
@@ -133,7 +141,7 @@ fn moves_scope(inputs: &HashSet<String>, row: &SetRow, spacing: Option<i64>) -> 
     if TABLES.scope_rule_models.iter().any(|model| **model == *row.model) {
         return Ok(true);
     }
-    Ok(!inputs.is_empty() && scope_input_keys(&row.model, &row.fact, spacing)?.iter().any(|key| inputs.contains(key)))
+    Ok(!inputs.is_empty() && scope_input_keys(&row.model, row.fact(), spacing)?.iter().any(|key| inputs.contains(key)))
 }
 
 fn changes_by_keys(from: &Scope, to: &Scope) -> bool {
@@ -187,6 +195,28 @@ impl OrderedDel {
     }
 }
 
+#[derive(Serialize, Deserialize, Clone)]
+pub struct Selection {
+    pub game: u32,
+    pub actor: Option<String>,
+    pub visit: Option<String>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Copy, Default, PartialEq)]
+pub struct Shown {
+    rows: usize,
+    digest: u64,
+}
+
+const DIGEST_FACTOR: u64 = 0x517c_c1b7_2722_0a95;
+
+fn digest(seed: u64, text: &str) -> u64 {
+    let step = |digest: u64, word: u64| (digest.rotate_left(5) ^ word).wrapping_mul(DIGEST_FACTOR);
+    let (words, rest) = text.as_bytes().as_chunks::<8>();
+    let digest = words.iter().fold(step(seed, text.len() as u64), |digest, word| step(digest, u64::from_le_bytes(*word)));
+    rest.iter().fold(digest, |digest, byte| step(digest, u64::from(*byte)))
+}
+
 pub struct Subscription {
     game: u32,
     actor: Option<String>,
@@ -202,12 +232,32 @@ impl Subscription {
         Subscription { game, actor, visit, visible: HashSet::new(), published: None, known: None, interest: None }
     }
 
+    pub fn standing(selection: &Selection, view: &View) -> Result<Subscription, String> {
+        let Selection { game, actor, visit } = selection.clone();
+        let mut subscription = Subscription::new(game, actor, visit);
+        subscription.snapshot(view)?;
+        subscription.interest(view)?;
+        Ok(subscription)
+    }
+
     pub fn snapshot(&mut self, view: &View) -> Result<Snapshot, String> {
         let held = self.held_scope(view)?;
         let snapshot = self.scope_snapshot(&held, None, false, view)?;
         self.visible = snapshot.iter().flat_map(|(_, rows)| rows.iter().map(SetRow::identity)).collect();
         self.published = Some(held);
         Ok(snapshot)
+    }
+
+    pub fn selection(&self) -> Selection {
+        Selection { game: self.game, actor: self.actor.clone(), visit: self.visit.clone() }
+    }
+
+    pub fn shown(&self, view: &View) -> Shown {
+        self.visible.iter().fold(Shown::default(), |shown, identity| {
+            let row = view.shown_row(self.game, identity);
+            let row = digest(digest(digest(0, &identity.model), &identity.key), row.as_ref().map_or("", |row| &row.json));
+            Shown { rows: shown.rows + 1, digest: shown.digest.wrapping_add(row) }
+        })
     }
 
     pub fn overlay(&mut self, diffs: Vec<Diff>, view: &View) -> Result<Vec<Diff>, String> {
@@ -262,7 +312,7 @@ impl Subscription {
         let mut set = Vec::new();
         let mut del: Vec<DelRow> = diff.del.iter().filter(|row| self.visible.contains(*row)).cloned().collect();
         for row in &diff.set {
-            if row_in_scope(&row.model, &row.fact, &held.scope, &held.keys)? {
+            if row_in_scope(&row.model, row.fact(), &held.scope, &held.keys)? {
                 if !self.repeats_shown_ring_row(row, view) {
                     set.push(row.clone());
                 }
@@ -363,13 +413,13 @@ impl Subscription {
         let mut lost_rows = view.scope_key_rows(self.game, &lost, &models)?;
         lost_rows.extend(self.unwritten_ring(from, view)?);
         for row in lost_rows {
-            if self.visible.contains(&row.identity()) && !row_in_scope(&row.model, &row.fact, &to.scope, &to.keys)? {
+            if self.visible.contains(&row.identity()) && !row_in_scope(&row.model, row.fact(), &to.scope, &to.keys)? {
                 del.insert(row.identity());
             }
         }
         if let Body::Diff(diff) = body {
             for row in &diff.set {
-                if row_in_scope(&row.model, &row.fact, &to.scope, &to.keys)? {
+                if row_in_scope(&row.model, row.fact(), &to.scope, &to.keys)? {
                     set.insert(row.clone());
                 } else if self.visible.contains(&row.identity()) {
                     del.insert(row.identity());
@@ -392,7 +442,7 @@ impl Subscription {
         let mut del: Vec<DelRow> = self.visible.iter().filter(|row| !is_shared(&row.model) && !next.contains(*row)).cloned().collect();
         if let Body::Diff(diff) = body {
             for row in &diff.set {
-                if is_shared(&row.model) || (!view.is_persistent(&row.model) && row_in_scope(&row.model, &row.fact, &held.scope, &held.keys)?) {
+                if is_shared(&row.model) || (!view.is_persistent(&row.model) && row_in_scope(&row.model, row.fact(), &held.scope, &held.keys)?) {
                     set.push(row.clone());
                 }
             }
@@ -409,7 +459,7 @@ impl Subscription {
         let mut snapshot = view.snapshot(self.game, &held.scope, only, preconfirmed)?;
         let mut ring = Vec::new();
         for row in view.ring.rows(self.game, &held.scope, view.timestamp())? {
-            if row_in_scope(&row.model, &row.fact, &held.scope, &held.keys)? {
+            if row_in_scope(&row.model, row.fact(), &held.scope, &held.keys)? {
                 ring.push(row);
             }
         }
@@ -430,7 +480,7 @@ impl Subscription {
         let model = view.registry.model(RING_MODEL).ok_or("TileOpt is absent from the schema")?;
         let mut rows = Vec::new();
         for row in view.ring.rows(self.game, &held.scope, view.timestamp())? {
-            if row_in_scope(&row.model, &row.fact, &held.scope, &held.keys)?
+            if row_in_scope(&row.model, row.fact(), &held.scope, &held.keys)?
                 && view.head.preconfirmed.fold.current(model, self.game, &row.row.key).is_none()
             {
                 rows.push(row);

@@ -8,12 +8,12 @@ import { felt } from "./preconfirmed";
 
 export type Message = Record<string, unknown> & { type: string; seq?: number; epoch?: string };
 
-interface Subject {
+export interface Subject {
   game: string;
   actor?: string;
 }
 
-const streamUrl = (base: string, subject: Subject) =>
+export const streamUrl = (base: string, subject: Subject) =>
   `${base.replace("http", "ws")}/games/${subject.game}${subject.actor ? `?actor=${subject.actor}` : ""}`;
 
 const SUBJECTS_PER_GAME = 3;
@@ -24,7 +24,7 @@ const identity = (row: unknown) => {
   return `${model ?? ""}:${key}`;
 };
 
-const isClockHead = (message: Message) => message.type === "head" && message.preconfirmed === true;
+export const isClockHead = (message: Message) => message.type === "head" && message.preconfirmed === true;
 const SEQUENCED = new Set(["diff", "head", "tx"]);
 
 function comparable(messages: Message[]): string[] {
@@ -85,12 +85,12 @@ export function flickers(messages: Message[]): string[] {
   });
 }
 
-function seqGap(messages: Message[]): string | undefined {
+export function seqGap(messages: Message[]): string | undefined {
   let last: number | undefined;
   let overlayOpen = false;
   for (const message of messages) {
-    if (message.type === "hello") last = message.seq;
-    if (message.type === "snapshot_end") overlayOpen = true;
+    if (message.type === "hello") last ??= message.seq;
+    if (message.type === "snapshot_end") [last, overlayOpen] = [message.seq, true];
     if (!SEQUENCED.has(message.type)) continue;
     if (overlayOpen && message.type === "diff" && message.preconfirmed === true && message.seq === last) continue;
     overlayOpen = false;
@@ -145,7 +145,7 @@ const RESUME_PLANS: Plan[] = [
   },
 ];
 
-class StreamClient {
+export class StreamClient {
   messages: Message[] = [];
   arrivals: number[] = [];
   closes: string[] = [];
@@ -153,6 +153,7 @@ class StreamClient {
   seq = 0;
   resumedFrom = 0;
   resumedAt = 0;
+  opened = 0;
   private socket?: WebSocket;
 
   constructor(
@@ -161,6 +162,7 @@ class StreamClient {
   ) {}
 
   open(request: ResumeRequest = { epoch: "", seq: 0 }, killOnSnapshot = this.killOnSnapshot) {
+    this.opened++;
     const socket = new WebSocket(this.url);
     socket.onmessage = (event) => {
       if (this.socket !== socket) return;
@@ -168,14 +170,18 @@ class StreamClient {
       this.messages.push(message);
       this.arrivals.push(performance.now());
       if (typeof message.epoch === "string") this.epoch = message.epoch;
-      if (typeof message.seq === "number") this.seq = message.seq;
+      if (typeof message.seq === "number" && message.type !== "hello") this.seq = message.seq;
       if (message.type === "hello") socket.send(JSON.stringify({ type: "resume", ...request }));
       if (killOnSnapshot && message.type === "snapshot") this.kill();
     };
     socket.onclose = (event) => {
-      if (this.socket === socket) this.closes.push(`${event.code} ${event.reason}`);
+      if (this.socket === socket) this.lost(`${event.code} ${event.reason}`);
     };
     this.socket = socket;
+  }
+
+  protected lost(close: string) {
+    this.closes.push(close);
   }
 
   resume(request: ResumeRequest) {
@@ -244,7 +250,7 @@ function headStates(messages: Message[]): HeadState[] {
   return [...states, { block: "end", rows }];
 }
 
-async function routeSnapshot(base: string, subject: Subject): Promise<Map<string, string>> {
+export async function routeSnapshot(base: string, subject: Subject): Promise<Map<string, string>> {
   const response = await fetch(`${base}/games/${subject.game}/snapshot?actor=${subject.actor}`);
   const body = (await response.json()) as { models: { model: string; rows: { key: string; value: unknown }[] }[] };
   return new Map(
@@ -252,7 +258,7 @@ async function routeSnapshot(base: string, subject: Subject): Promise<Map<string
   );
 }
 
-function unlikeSnapshot(state: Map<string, string>, snapshot: Map<string, string>): string[] {
+export function unlikeSnapshot(state: Map<string, string>, snapshot: Map<string, string>): string[] {
   const models = new Set([...snapshot.keys()].map((key) => key.split(":")[0]));
   const shown = [...state.keys()].filter((key) => models.has(key.split(":")[0]) && !key.startsWith("TileOpt:"));
   return [...new Set([...snapshot.keys(), ...shown])].filter((key) => state.get(key) !== snapshot.get(key));

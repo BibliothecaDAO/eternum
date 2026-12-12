@@ -889,7 +889,7 @@ pub mod GameLedger {
         fn open_season(ref self: ContractState, season_id: u32, preset_id: u32, start: u64, end: u64) {
             self.accesscontrol.assert_only_role(DEFAULT_ADMIN_ROLE);
             assert!(!self.seasons.entry(season_id).read().exists, "Ledger: season already opened");
-            assert!(self.preset_exists.entry(preset_id).read(), "Ledger: unknown preset");
+            self.assert_known_preset(preset_id);
             assert!(starknet::get_block_timestamp() <= start && start < end, "Ledger: invalid season window");
             assert!(start >= self.latest_season_end.read(), "Ledger: overlapping seasons");
             self.latest_season_end.write(end);
@@ -987,7 +987,7 @@ pub mod GameLedger {
             self.accesscontrol.assert_only_role(OPERATOR_ROLE);
             assert!(key.shard != 0, "Ledger: zero shard");
             assert!(!self.slots.entry(key).read().exists, "Ledger: slot already opened");
-            assert!(self.preset_exists.entry(preset_id).read(), "Ledger: unknown preset");
+            self.assert_known_preset(preset_id);
             assert!(starknet::get_block_timestamp() < close, "Ledger: close must be in the future");
             assert!(close < end, "Ledger: invalid slot window");
             let season = self.get_season(season_id);
@@ -1142,13 +1142,13 @@ pub mod GameLedger {
         }
 
         fn get_chest_band(self: @ContractState, preset_id: u32, band: u8) -> ChestBandPreset {
-            assert!(self.preset_exists.entry(preset_id).read(), "Ledger: unknown preset");
+            self.assert_known_preset(preset_id);
             assert!(band < 5, "Ledger: invalid chest band");
             self.chest_bands.entry((preset_id, band)).read()
         }
 
         fn get_cosmetic_items(self: @ContractState, preset_id: u32, rarity: u8) -> Array<u128> {
-            assert!(self.preset_exists.entry(preset_id).read(), "Ledger: unknown preset");
+            self.assert_known_preset(preset_id);
             assert!(rarity < 5, "Ledger: invalid cosmetic rarity");
             let mut items = array![];
             for index in 0..self.cosmetic_counts.entry((preset_id, rarity)).read() {
@@ -1168,7 +1168,7 @@ pub mod GameLedger {
         }
 
         fn get_preset(self: @ContractState, preset_id: u32) -> Preset {
-            assert!(self.preset_exists.entry(preset_id).read(), "Ledger: unknown preset");
+            self.assert_known_preset(preset_id);
             self.presets.entry(preset_id).read()
         }
 
@@ -1208,6 +1208,9 @@ pub mod GameLedger {
                 core::ecdsa::check_ecdsa_signature(message, self.cosigner_public_key.read(), r, s),
                 "Ledger: invalid cosignature",
             );
+        }
+        fn assert_known_preset(self: @ContractState, preset_id: u32) {
+            assert!(self.preset_exists.entry(preset_id).read(), "Ledger: unknown preset");
         }
         fn assert_constructor_addresses(
             self: @ContractState,

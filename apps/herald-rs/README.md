@@ -16,6 +16,7 @@ HERALD_PUBLIC_RPC_URL=https://rpc.example/rpc/v0_10_2 \
 NATIVE_WORLD_MANIFEST=/absolute/path/to/native-manifest.json \
 DATABASE_URL=postgres://realms:realms@127.0.0.1:5432/realms \
 PORT=3003 \
+HANDOVER_DIRECTORY=/tmp \
 cargo run --release --locked --manifest-path apps/herald-rs/Cargo.toml
 ```
 
@@ -24,6 +25,13 @@ The native manifest carries the shard record the deployer writes (chain id, acco
 refuses to start when its node reports another chain id. The public URLs are what browsers reach, served in `/manifest`.
 The confirmed fold checkpoints every 100 blocks and on shutdown. Startup replays the checkpoint gap and reconciles the
 upstream subscriptions before serving.
+
+`HANDOVER_DIRECTORY` is an existing directory every Herald of one world shares. One started while another serves takes
+its place without a gap: it catches up and builds the same streams beside it, receives their numbering at one block,
+opens the same port and only then does the one before close. A client reconnects with its `epoch` and `seq` and is sent
+the diffs it missed, not a new snapshot. If the new one stops at any step, the one before serves on. Both use the same
+tables meanwhile, so a change to them may only add: `src/layout.rs` holds every one, and removes only when a Herald
+starts with no other serving.
 
 ## Client endpoints
 
@@ -82,13 +90,13 @@ marker persisted across restarts.
 ## Checks
 
 `check/run.sh` runs the built binary on a recording of production (kept outside the repository, pinned by
-`check/data.sha256`): a restore and 3,000 replayed blocks, live heads, an overlay of real pre-confirmed receipts, a
-finished Frontier game, every release's rules, a cut database, a block it must refuse and 10,000 stream clients. The
-answers are hashed by route, table and stream into `check/golden.json`; a change that means to alter an answer, and a
-new release, whose rules the file does not hold yet, rewrite it with `build.sh herald-rs-write`, so the review shows
-which answers moved. Each run leaves the digest and first thousand characters of every answer in
-`$FLOW_TMP/herald-rs/answers`: two runs' files name the path and the block that moved. `check.ts --whole '<group>'`
-keeps that group's answers whole, to find the row.
+`check/data.sha256`): a restore and 3,000 replayed blocks, live heads, an overlay of real pre-confirmed receipts, ten
+handovers under live clients, a finished Frontier game, every release's rules, a cut database, a block it must refuse
+and 10,000 stream clients. The answers are hashed by route, table and stream into `check/golden.json`; a change that
+means to alter an answer, and a new release, whose rules the file does not hold yet, rewrite it with
+`build.sh herald-rs-write`, so the review shows which answers moved. Each run leaves the digest and first thousand
+characters of every answer in `$FLOW_TMP/herald-rs/answers`: two runs' files name the path and the block that moved.
+`check.ts --whole '<group>'` keeps that group's answers whole, to find the row.
 
 `check/readers.ts` needs no recording: it runs the value relay's shard jobs, the Deep alerts and the deployer's identity
 wait against the binary, checks that the public documentation names every public route Herald serves and no other, and

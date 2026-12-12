@@ -8,6 +8,7 @@ use tokio::sync::mpsc;
 use crate::decode::{Decoded, Decoder, row_key};
 use crate::felt::Felt;
 use crate::fold::Fold;
+use crate::handover::HandedRing;
 use crate::schema::Registry;
 use crate::scope::{Scope, entity_home_namespace};
 use crate::stream::SetRow;
@@ -22,9 +23,14 @@ pub struct RingDay {
     pub day: i64,
 }
 
+struct Ring {
+    felts: Vec<Felt>,
+    rows: Vec<SetRow>,
+}
+
 #[derive(Default)]
 struct Rings {
-    rings: HashMap<RingDay, Vec<SetRow>>,
+    rings: HashMap<RingDay, Ring>,
     by_key: HashMap<Arc<str>, SetRow>,
     fetching: HashSet<RingDay>,
     failed: HashMap<RingDay, i64>,
@@ -53,7 +59,7 @@ impl HomeRing {
             let region = entity_home_namespace(&Value::String(home.clone()))?;
             let day = RingDay { game, region, day: expedition.day };
             match rings.rings.get(&day) {
-                Some(cached) => rows.extend(cached.iter().cloned()),
+                Some(cached) => rows.extend(cached.rows.iter().cloned()),
                 None => self.fetch(&mut rings, day, timestamp),
             }
         }
@@ -79,7 +85,29 @@ impl HomeRing {
         }
     }
 
-    pub fn accept(&self, day: RingDay, rows: Vec<SetRow>) {
+    pub fn hand_over(&self) -> Vec<HandedRing> {
+        let rings = self.rings.lock();
+        let handed = |(day, ring): (&RingDay, &Ring)| HandedRing { game: day.game, region: day.region, day: day.day, felts: ring.felts.iter().map(Felt::hex).collect() };
+        rings.rings.iter().map(handed).collect()
+    }
+
+    pub fn adopt(&self, registry: &Registry, rings: Vec<HandedRing>) -> Result<(), String> {
+        for HandedRing { game, region, day, felts } in rings {
+            let felts = felts.iter().map(|felt| Felt::parse(felt).ok_or_else(|| format!("Invalid felt {felt}"))).collect::<Result<Vec<_>, _>>()?;
+            let day = RingDay { game, region, day };
+            if !self.holds(day, &felts) {
+                let rows = ring_rows(registry, game, &felts)?;
+                self.accept(day, felts, rows);
+            }
+        }
+        Ok(())
+    }
+
+    fn holds(&self, day: RingDay, felts: &[Felt]) -> bool {
+        self.rings.lock().rings.get(&day).is_some_and(|ring| ring.felts == felts)
+    }
+
+    pub fn accept(&self, day: RingDay, felts: Vec<Felt>, rows: Vec<SetRow>) {
         let mut rings = self.rings.lock();
         rings.fetching.remove(&day);
         rings.failed.remove(&day);
@@ -90,14 +118,14 @@ impl HomeRing {
             .copied()
             .collect();
         for ring in earlier {
-            for row in rings.rings.remove(&ring).unwrap_or_default() {
+            for row in rings.rings.remove(&ring).into_iter().flat_map(|ring| ring.rows) {
                 rings.by_key.remove(&row.row.key);
             }
         }
         for row in &rows {
             rings.by_key.insert(row.row.key.clone(), row.clone());
         }
-        rings.rings.insert(day, rows);
+        rings.rings.insert(day, Ring { felts, rows });
     }
 
     pub fn fail(&self, day: RingDay, timestamp: i64, error: &str) {

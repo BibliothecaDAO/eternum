@@ -39,6 +39,18 @@ x-init: &init
     HOST_UID: ${HOST_UID:?Set HOST_UID to the host user that owns data/ (id -u)}
     HOST_GID: ${HOST_GID:?Set HOST_GID to that user's group (id -g)}
 
+x-herald: &herald
+  logging: *logging
+  image: ${SHARD_HERALD_IMAGE:?Use the published Herald image digest}
+  entrypoint:
+    ["/bin/sh", "-ec", 'set -a; . /runtime/herald.env; . /config/proxy.env; exec /app/herald-rs "$$@"', "herald-rs"]
+  environment: { HANDOVER_DIRECTORY: /handover }
+  volumes:
+    - public-config:/config:ro
+    - herald-config:/runtime:ro
+    - ${SHARD_DATA:-./data}/metrics:/metrics:ro
+    - handover:/handover
+
 services:
   prepare:
     <<: *init
@@ -94,13 +106,19 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
-  herald:
-    logging: *logging
-    image: ${SHARD_HERALD_IMAGE:?Use the published Herald image digest}
-    entrypoint:
-      ["/bin/sh", "-ec", 'set -a; . /runtime/herald.env; . /config/proxy.env; exec /app/herald-rs "$$@"', "herald-rs"]
-    volumes: ["public-config:/config:ro", "herald-config:/runtime:ro", "${SHARD_DATA:-./data}/metrics:/metrics:ro"]
+  herald-port:
+    image: registry.k8s.io/pause@sha256:ee6521f290b2168b6e0935a181d4cff9be1ac3f505666ef0e3c98fae8199917a
+    sysctls: { net.ipv4.tcp_migrate_req: "1" }
     ports: ["${BIND_ADDRESS:-127.0.0.1}:${HERALD_PORT:-8081}:3003"]
+    networks: { default: { aliases: [herald] } }
+    restart: on-failure
+  history:
+    <<: *herald
+    command: ["move-history"]
+    profiles: [history]
+  herald:
+    <<: *herald
+    network_mode: "service:herald-port"
     restart: on-failure
     depends_on:
       prepare: { condition: service_completed_successfully }
@@ -159,4 +177,5 @@ volumes:
   postgres:
   public-config:
   herald-config:
+  handover:
   postgres-config:

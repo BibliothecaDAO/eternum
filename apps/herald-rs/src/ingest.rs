@@ -20,6 +20,8 @@ pub enum ReplayError {
     Read(String),
 }
 
+pub type BlockChanges = (u64, Vec<Change>);
+
 type BlockReceipts = Vec<(String, Vec<Decoded>)>;
 
 pub struct Window {
@@ -79,7 +81,7 @@ impl<'a> Ingestion<'a> {
         })
     }
 
-    pub fn apply_window(&self, fold: &mut Fold, window: &Window, closing: &mut DayClosing) -> Result<Vec<(u64, Vec<Change>)>, Rejected> {
+    pub fn apply_window(&self, fold: &mut Fold, window: &Window, closing: &mut DayClosing) -> Result<Vec<BlockChanges>, Rejected> {
         let mut blocks = Vec::new();
         for (block, timestamp, receipts) in &window.receipts {
             closing
