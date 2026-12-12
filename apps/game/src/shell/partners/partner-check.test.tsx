@@ -30,6 +30,7 @@ const privy = vi.hoisted(() => ({ wallet: null as unknown }));
 vi.mock("@privy-io/react-auth", () => ({
   PrivyProvider: ({ children }: { children: ReactNode }) => children,
   usePrivy: () => ({ ready: true }),
+  useActiveWallet: () => ({ wallet: undefined }),
   useConnectWallet: (callbacks?: { onSuccess?: (params: { wallet: unknown }) => void }) => ({
     connectWallet: () => callbacks?.onSuccess?.({ wallet: privy.wallet }),
   }),

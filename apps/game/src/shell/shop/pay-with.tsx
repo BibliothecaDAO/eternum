@@ -1,5 +1,6 @@
 import { Suspense, useState } from "react";
 import { lazyComponent } from "@/utils/lazy-component";
+import { L2_LORDS } from "@/runtime/l2-rpc";
 import { useQueries, useQuery } from "@tanstack/react-query";
 
 import { AppNotice } from "@/ui/design-system/kit/app-elements";
@@ -34,12 +35,12 @@ export const PayWith = ({
 }: {
   payer: string;
   passkey: boolean;
-  quote: Quote;
+  quote: Quote | null;
   cents: number;
-  onAsking: (nonce: string) => (() => void) | void;
-  onSent: (hash: string) => void;
+  onAsking: (quote: Quote, nonce: string) => (() => void) | void;
+  onSent: (quote: Quote, hash: string) => void;
 }) => {
-  const tokens = payTokensFor(quote);
+  const tokens = payTokensFor(quote?.token ?? L2_LORDS);
   const [chosen, setChosen] = useState<WalletToken["key"] | null>(null);
   const reading = useTokenPayments(tokens, quote, payer, passkey, chosen);
   const paying = reading.paying;
@@ -69,7 +70,7 @@ export const PayWith = ({
       {reading.failure && (
         <ServiceFailure service={reading.failure.service} error={reading.failure.error} retry={reading.retry} />
       )}
-      {reading.pending && <AppNotice line={words.fragmentsPage.pricingTokens} />}
+      {reading.pending && <AppNotice line={quote ? words.fragmentsPage.pricingTokens : words.fragmentsPage.pricing} />}
       {!paying && !reading.pending && !reading.failure && (
         <AppNotice
           tone="warn"
@@ -79,14 +80,14 @@ export const PayWith = ({
           )}
         />
       )}
-      {paying && (
+      {quote && paying && (
         <ChosenPayment
           reading={reading}
           token={paying}
           cents={cents}
           payer={payer}
-          onAsking={onAsking}
-          onSent={onSent}
+          onAsking={(nonce) => onAsking(quote, nonce)}
+          onSent={(hash) => onSent(quote, hash)}
         />
       )}
     </div>
@@ -131,7 +132,7 @@ const ChosenPayment = ({
 
 const useTokenPayments = (
   tokens: readonly WalletToken[],
-  quote: Quote,
+  quote: Quote | null,
   payer: string,
   passkey: boolean,
   chosen: WalletToken["key"] | null,
@@ -139,24 +140,24 @@ const useTokenPayments = (
   const balances = useTokenBalances(tokens, payer);
   const purchases = useQueries({
     queries: tokens.map((token, index) => ({
-      queryKey: ["payTokenPurchase", token.address, quote.id],
-      queryFn: () => readQuotePurchase(token, quote),
-      enabled: token.key !== "lords" && (balances[index]?.data ?? 0n) > 0n,
+      queryKey: ["payTokenPurchase", token.address, quote?.id],
+      queryFn: () => readQuotePurchase(token, quote!),
+      enabled: quote !== null && token.key !== "lords" && (balances[index]?.data ?? 0n) > 0n,
       retry: false,
     })),
   });
   const options = tokens.map((token, index) => ({
     token,
     held: balances[index]?.data,
-    estimate: token.key === "lords" ? BigInt(quote.lordsWei) : (purchases[index]?.data?.maxSellAmount ?? null),
-    isReading: Boolean(balances[index]?.isPending || purchases[index]?.isLoading),
+    estimate: quote && token.key === "lords" ? BigInt(quote.lordsWei) : (purchases[index]?.data?.maxSellAmount ?? null),
+    isReading: Boolean(quote === null || balances[index]?.isPending || purchases[index]?.isLoading),
   }));
   const choice = optionPaidWith(options, chosen);
   const purchase = purchases[options.findIndex(({ token }) => token.key === choice?.token.key)]?.data;
   const payment = useQuery({
-    queryKey: ["payTokenPayment", choice?.token.address, quote.id, payer, passkey],
+    queryKey: ["payTokenPayment", choice?.token.address, quote?.id, payer, passkey],
     queryFn: () =>
-      purchase ? swapPayment(choice!.token, quote, purchase, passkey) : lordsPaymentOf(choice!.token, quote),
+      purchase ? swapPayment(choice!.token, quote!, purchase, passkey) : lordsPaymentOf(choice!.token, quote!),
     enabled: choice !== null,
     retry: false,
   });

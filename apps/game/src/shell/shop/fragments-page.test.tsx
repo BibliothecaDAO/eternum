@@ -438,6 +438,20 @@ it("names the wallet whose balances it lists", async () => {
   expect(page.textContent).not.toContain("You hold");
 });
 
+it("shows what the wallet holds from the press, before the price answers, and opens the token once it does", async () => {
+  installWallet("argentX", { account: WALLET, approves: false });
+  let answer = (_price: Awaited<ReturnType<typeof identityClient.priceFragments>>) => {};
+  vi.spyOn(identityClient, "priceFragments").mockReturnValue(new Promise((resolve) => (answer = resolve)));
+  const page = await mountOpenDrawer();
+  await press(page, words.fragmentsPage.pay(500));
+  const token = () => page.querySelector<HTMLButtonElement>("[data-pay-tokens] button")!;
+  await settled(() => expect(token().textContent).toContain(words.fragmentsPage.holds(1_000_000)));
+  expect(token().disabled).toBe(true);
+  expect(page.textContent).toContain(words.fragmentsPage.pricing);
+  await act(async () => answer({ fragments: 500, cents: 500, quote: QUOTE }));
+  await settled(() => expect(token().disabled).toBe(false));
+});
+
 it("says a price that expired before the payment was read, and offers the packs again", async () => {
   installWallet("argentX", { account: WALLET });
   vi.spyOn(identityClient, "priceFragments").mockResolvedValue({ fragments: 500, cents: 500, quote: QUOTE });
@@ -1702,6 +1716,7 @@ it("surfaces 409 relay refusals cleanly on fragment bundle checkout, delivery po
     await settled(() => expect(page.textContent).toContain(words.shop.refused[code]));
     expect(page.textContent).not.toContain(code);
     expect(page.textContent).not.toContain(words.tryAgain);
+    await press(page, words.fragmentsPage.cancelCheckout);
   }
 
   vi.spyOn(identityClient, "redeemSealCode").mockRejectedValueOnce(new IdentityRequestError(409, "seal_already_held"));

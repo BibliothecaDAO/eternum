@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -30,11 +31,13 @@ import StripeCheckout from "./stripe-checkout";
 
 const privy = vi.hoisted(() => ({
   connecting: null as unknown,
+  connected: undefined as unknown,
   opened: 0,
 }));
 vi.mock("@privy-io/react-auth", () => ({
   PrivyProvider: ({ children }: { children: ReactNode }) => children,
   usePrivy: () => ({ ready: true }),
+  useActiveWallet: () => ({ wallet: privy.connected }),
   useConnectWallet: (callbacks?: { onSuccess?: (params: { wallet: unknown }) => void }) => ({
     connectWallet: () => {
       privy.opened += 1;
@@ -84,7 +87,8 @@ const render = async (node: ReactNode) => {
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
-  await act(async () => root.render(node));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  await act(async () => root.render(<QueryClientProvider client={client}>{node}</QueryClientProvider>));
   unmounts.push(async () => {
     await act(async () => root.unmount());
     host.remove();
@@ -124,6 +128,7 @@ const lordsQuote = (order: ShopOrder = 1_000) => ({
 });
 
 afterEach(async () => {
+  privy.connected = undefined;
   for (const unmount of unmounts.splice(0)) await unmount();
   delete (window as { Stripe?: unknown }).Stripe;
   vi.restoreAllMocks();
@@ -522,6 +527,28 @@ describe("Pay from your wallet", () => {
     const { host } = await openWalletPay(privyEthereumWallet(switchingProvider({}).provider), []);
     expect(host.textContent).toContain(said.nothingPayable(1_000));
     expect(walletPay(host)).toBeNull();
+  });
+
+  it("reads what a wallet holds as soon as it is connected, and lists it with no second read once the picker names it", async () => {
+    const wallet = privyEthereumWallet(switchingProvider({}).provider);
+    privy.connecting = null;
+    privy.connected = wallet;
+    const listed = vi.spyOn(identityClient, "walletSources").mockResolvedValue([BASE_USDC]);
+    const host = await render(
+      <OtherWalletCheckout
+        game={GAME}
+        methods={LAYERSWAP_METHODS}
+        order={1_000}
+        onPaid={() => {}}
+        onCancel={() => {}}
+      />,
+    );
+    const { source: _source, ...purchase } = quotedFrom("evm", EVM_PAYER, BASE_USDC);
+    expect(listed.mock.calls).toEqual([[purchase]]);
+    privy.connecting = wallet;
+    await act(async () => host.querySelector<HTMLButtonElement>("[data-other-wallet-connect] button")!.click());
+    expect(walletPay(host)).not.toBeNull();
+    expect(listed).toHaveBeenCalledOnce();
   });
 
   it("says the balance could not be read, and reads it again on Try again", async () => {

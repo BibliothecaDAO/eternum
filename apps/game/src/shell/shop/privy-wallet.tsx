@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   PrivyProvider,
+  useActiveWallet,
   useConnectWallet,
   usePrivy,
   type BaseConnectedEthereumWallet,
@@ -9,7 +10,7 @@ import {
 } from "@privy-io/react-auth";
 import { toSolanaWalletConnectors } from "@privy-io/react-auth/solana";
 
-type OtherWallet = BaseConnectedEthereumWallet | BaseConnectedSolanaWallet;
+export type OtherWallet = BaseConnectedEthereumWallet | BaseConnectedSolanaWallet;
 
 export interface OtherWalletChains {
   readonly ethereum: boolean;
@@ -49,8 +50,9 @@ export const PrivyWallets = ({
 export const useOtherWallet = (chains: OtherWalletChains, onClosed?: () => void) => {
   const [wallet, setWallet] = useState<OtherWallet | null>(null);
   const { ready } = usePrivy();
+  const { wallet: connected } = useActiveWallet();
   const { connectWallet } = useConnectWallet({
-    onSuccess: ({ wallet: connected }) => setWallet(connected),
+    onSuccess: ({ wallet: chosen }) => setWallet(chosen),
     onError: () => onClosed?.(),
   });
   const walletChainType = walletChainTypeOf(chains);
@@ -60,5 +62,5 @@ export const useOtherWallet = (chains: OtherWalletChains, onClosed?: () => void)
     opened.current = true;
     connectWallet({ walletChainType });
   }, [ready, connectWallet, walletChainType]);
-  return { wallet, connect: () => connectWallet({ walletChainType }) };
+  return { wallet, connected, connect: () => connectWallet({ walletChainType }) };
 };

@@ -34,9 +34,9 @@ interface TokenPayment {
   lordsBought: bigint;
 }
 
-export const payTokensFor = (quote: FragmentQuote): readonly WalletToken[] =>
-  WALLET_TOKENS.filter(({ key }) => key === "lords" || isMainnetLords(quote.token)).map((token) =>
-    token.key === "lords" ? { ...token, address: quote.token } : token,
+export const payTokensFor = (lords: string): readonly WalletToken[] =>
+  WALLET_TOKENS.filter(({ key }) => key === "lords" || isMainnetLords(lords)).map((token) =>
+    token.key === "lords" ? { ...token, address: lords } : token,
   );
 
 export const quoteSplitOf = (quote: FragmentQuote): QuoteSplit => {

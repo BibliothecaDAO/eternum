@@ -43,9 +43,11 @@ export async function handleFragmentPrice(
   if (!game) return json({ error: "invalid_game" }, 400);
   const parsed = parseDirectTargetQuery(url.searchParams);
   if ("error" in parsed) return json({ error: parsed.error }, 400);
-  const refusal = await admissionRefusal(world, owner, game, parsed);
+  const [refusal, current] = await Promise.all([
+    admissionRefusal(world, owner, game, parsed),
+    quoteLordsWei(parsed.cents, world.readLordsQuote),
+  ]);
   if (refusal) return refusal;
-  const current = await quoteLordsWei(parsed.cents, world.readLordsQuote);
   const base = {
     fragments: parsed.responseFragments,
     cents: parsed.cents,
