@@ -457,7 +457,7 @@ impl Subscription {
     fn scope_snapshot(&self, held: &HeldScope, only: Option<&[usize]>, preconfirmed: bool, view: &View) -> Result<Snapshot, String> {
         let mut snapshot = view.snapshot(self.game, &held.scope, only, preconfirmed)?;
         let mut ring = Vec::new();
-        for row in view.ring.rows(self.game, &held.scope, view.timestamp())? {
+        for row in view.ring.rows(self.game, &held.scope)? {
             if row_in_scope(&row.model, row.fact(), &held.scope, &held.keys)? {
                 ring.push(row);
             }
@@ -478,7 +478,7 @@ impl Subscription {
     fn unwritten_ring(&self, held: &HeldScope, view: &View) -> Result<Vec<SetRow>, String> {
         let model = view.registry.model(RING_MODEL).ok_or("TileOpt is absent from the schema")?;
         let mut rows = Vec::new();
-        for row in view.ring.rows(self.game, &held.scope, view.timestamp())? {
+        for row in view.ring.rows(self.game, &held.scope)? {
             if row_in_scope(&row.model, row.fact(), &held.scope, &held.keys)?
                 && view.head.preconfirmed.fold.current(model, self.game, &row.row.key).is_none()
             {
