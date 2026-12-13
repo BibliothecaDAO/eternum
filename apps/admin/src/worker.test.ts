@@ -351,6 +351,7 @@ describe("chat", () => {
       room: { ok: true, value: { id, messages: [] } },
       timedOut: { ok: true, value: [{ realmsId: "0xa1", name: "Aldric", until: 1 }] },
       timeoutHours: [1, 24, 168, 720],
+      removalLimit: 100,
     });
     expect((await call(production, "/api/chat", await operator())).body).toEqual(opened(GLOBAL));
     expect((await call(production, "/api/chat?room=aspect%3A0xa%3A1%3A2", await operator())).body).toEqual(

@@ -1,4 +1,5 @@
 import {
+  CHAT_REMOVAL_LIMIT,
   CHAT_TIMEOUT_HOURS,
   type ChatModerationApi,
   type ChatTimeoutHours,
@@ -20,6 +21,7 @@ interface ChatView {
   room: Part<ModeratedRoom>;
   timedOut: Part<TimedOutPlayer[]>;
   timeoutHours: typeof CHAT_TIMEOUT_HOURS;
+  removalLimit: number;
 }
 
 export const chatView = async (chat: ChatModerationApi, room: string | null): Promise<ChatView> => {
@@ -28,7 +30,7 @@ export const chatView = async (chat: ChatModerationApi, room: string | null): Pr
     part(() => chat.room(room)),
     part(() => chat.timedOut()),
   ]);
-  return { rooms, room: opened, timedOut, timeoutHours: CHAT_TIMEOUT_HOURS };
+  return { rooms, room: opened, timedOut, timeoutHours: CHAT_TIMEOUT_HOURS, removalLimit: CHAT_REMOVAL_LIMIT };
 };
 
 export const removedIn = ({ state, request, response }: AuditRow): RoomMessage[] => {

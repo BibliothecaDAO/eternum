@@ -207,6 +207,7 @@ window.fetch = async (input, init = {}) => {
       room: ok({ id, messages }),
       timedOut: ok(timedOut),
       timeoutHours: [1, 24, 168, 720],
+      removalLimit: 100,
     });
   }
   if (path === "/api/deploys") return json(deploys(environment));

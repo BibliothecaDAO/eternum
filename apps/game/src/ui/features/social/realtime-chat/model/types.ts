@@ -52,6 +52,7 @@ export interface WorldChatZoneState {
   unreadCount: number;
   hasMoreHistory: boolean;
   lastFetchedCursor?: string | null;
+  historyRead?: symbol;
   isFetchingHistory: boolean;
   pendingMessages: PendingMessage[];
 }
