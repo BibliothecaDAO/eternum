@@ -1,11 +1,9 @@
 import { sharedWords, aspects, isSeasonGame, type AspectId } from "@bibliothecadao/types";
 import type {
-  HeraldAspectRoster,
   HeraldAspectRosterMember,
   HeraldGameDirectory,
   HeraldGameDirectoryEntry,
   HeraldGameSnapshot,
-  HeraldGameStats,
   HeraldGameStatus,
   HeraldHistoryPage,
   HeraldSnapshotModel,
@@ -13,6 +11,7 @@ import type {
 import environments from "../../../../deploy/first/environments.json";
 import devRelease from "../../../../deploy/release/dev.json";
 import productionRelease from "../../../../deploy/release/production.json";
+import { readHerald, type HeraldRead, type HeraldRouteName } from "../../../../packages/core/src/sync/herald-routes";
 import { HISTORY_PAGE_LIMIT, ROSTER_PAGE_LIMIT } from "../../../../packages/core/src/sync/herald-http-limits";
 import type { PublicRevenue, PurchaseRail, RevenueItem } from "../../../../packages/identity/src/revenue";
 import { fetchIdentityProfiles } from "../../../../packages/identity/src/profiles";
@@ -181,7 +180,10 @@ export interface DashboardSnapshot {
   revenue: DashboardRevenue | null;
 }
 
-export type FetchLike = (input: string, init?: RequestInit) => Promise<{ ok: boolean; json(): Promise<unknown> }>;
+export type FetchLike = (
+  input: string,
+  init?: RequestInit,
+) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -337,10 +339,11 @@ async function fetchJsonOrNull<T>(fetcher: FetchLike, url: string, init?: Reques
   }
 }
 
+const heraldOrNull = <Name extends HeraldRouteName>(fetcher: FetchLike, name: Name, read: HeraldRead<Name>) =>
+  readHerald(DASHBOARD_CONFIG.heraldUrl, name, read, { network: fetcher }).catch(() => null);
+
 export async function loadDirectory(fetcher: FetchLike = fetch): Promise<HeraldGameDirectory> {
-  const response = await fetcher(`${DASHBOARD_CONFIG.heraldUrl}/games`);
-  if (!response.ok) throw new Error("Failed to read Herald game directory");
-  return (await response.json()) as HeraldGameDirectory;
+  return readHerald(DASHBOARD_CONFIG.heraldUrl, "directory", {}, { network: fetcher });
 }
 
 async function fetchAllRosterMembers(
@@ -350,10 +353,12 @@ async function fetchAllRosterMembers(
 ): Promise<HeraldAspectRosterMember[] | null> {
   const all: HeraldAspectRosterMember[] = [];
   for (let offset = 0; ; offset += ROSTER_PAGE_LIMIT) {
-    const page = await fetchJsonOrNull<HeraldAspectRoster>(
-      fetcher,
-      `${DASHBOARD_CONFIG.heraldUrl}/games/${gameId}/aspects/${aspectId}/members?limit=${ROSTER_PAGE_LIMIT}&offset=${offset}`,
-    );
+    const page = await heraldOrNull(fetcher, "aspectMembers", {
+      id: gameId,
+      aspect_id: aspectId,
+      limit: ROSTER_PAGE_LIMIT,
+      offset,
+    });
     if (!page || !Array.isArray(page.members)) return null;
     all.push(...page.members);
     const step = page.limit || ROSTER_PAGE_LIMIT;
@@ -365,12 +370,14 @@ async function fetchAllRosterMembers(
 
 async function fetchAllRealmHistory(fetcher: FetchLike, gameId: number): Promise<HeraldHistoryPage["items"] | null> {
   const items: HeraldHistoryPage["items"] = [];
-  const realms = `${DASHBOARD_CONFIG.heraldUrl}/games/${gameId}/history?model=StoryEvent&story=RealmCreatedStory&limit=${HISTORY_PAGE_LIMIT}`;
   for (let before: string | null = null; ; ) {
-    const page: HeraldHistoryPage | null = await fetchJsonOrNull<HeraldHistoryPage>(
-      fetcher,
-      before ? `${realms}&before=${before}` : realms,
-    );
+    const page: HeraldHistoryPage | null = await heraldOrNull(fetcher, "history", {
+      id: gameId,
+      model: "StoryEvent",
+      story: "RealmCreatedStory",
+      limit: HISTORY_PAGE_LIMIT,
+      before,
+    });
     if (!page || !Array.isArray(page.items)) return null;
     items.push(...page.items);
     if (!page.next_cursor) return items;
@@ -385,16 +392,13 @@ export async function loadDashboardData(
   now = Date.now(),
 ): Promise<DashboardSnapshot> {
   const gameId = game.game_id;
-  const snapshotModels = "AspectActivity,ExplorerTroops,DeepArmy,DeepSite,Seal,PackClaimed,WorldBane";
+  const models = ["AspectActivity", "ExplorerTroops", "DeepArmy", "DeepSite", "Seal", "PackClaimed", "WorldBane"];
 
   const [stats, accounts, revenue, snapshot, realmsHistory, rpcBlock, ...rosters] = await Promise.all([
-    fetchJsonOrNull<HeraldGameStats>(fetcher, `${DASHBOARD_CONFIG.heraldUrl}/games/${gameId}/stats`),
+    heraldOrNull(fetcher, "stats", { id: gameId }),
     fetchJsonOrNull<{ accounts?: number }>(fetcher, `${DASHBOARD_CONFIG.identityOrigin}/api/stats/accounts`),
     fetchJsonOrNull<PublicRevenue>(fetcher, `${DASHBOARD_CONFIG.identityOrigin}/api/stats/revenue?game=${gameId}`),
-    fetchJsonOrNull<HeraldGameSnapshot>(
-      fetcher,
-      `${DASHBOARD_CONFIG.heraldUrl}/games/${gameId}/snapshot?models=${snapshotModels}`,
-    ),
+    heraldOrNull(fetcher, "snapshot", { id: gameId, models }),
     fetchAllRealmHistory(fetcher, gameId),
     fetchJsonOrNull<{ result?: { block_number?: number; transactions?: unknown[] } }>(
       fetcher,

@@ -1,4 +1,5 @@
 import { LEDGER_READ_STALE_SECONDS, serviceDependencies } from "@realms-world/chain";
+import { heraldUrl } from "../../../packages/core/src/sync/herald-routes";
 import type { Probe, Status, Target } from "./model";
 
 const DEADLINE_MS = 5000;
@@ -180,8 +181,8 @@ async function probeChat(read: Reader, playUrl: string): Promise<Status> {
 function probeWorld(target: Target, network: typeof fetch, now: number) {
   return measure(`shard:${target.chainId}`, new URL(target.url).hostname, network, async (read) => {
     const [manifest, health] = await Promise.all([
-      body(read, target.url + "/manifest"),
-      body(read, target.url + "/health"),
+      body(read, heraldUrl(target.url, "manifest", {})),
+      body(read, heraldUrl(target.url, "health", {})),
     ]);
     if (!felt(manifest.chainId) || BigInt(manifest.chainId as string) !== BigInt(target.chainId))
       throw new Error("Chain mismatch");
@@ -228,7 +229,7 @@ async function probeNodeMemory(target: Target, network: typeof fetch, now: numbe
     `${new URL(target.url).hostname} node memory`,
     network,
     async (read) => {
-      const health = await body(read, target.url + "/health");
+      const health = await body(read, heraldUrl(target.url, "health", {}));
       if (!("node" in health)) {
         published = false;
         return "degraded";

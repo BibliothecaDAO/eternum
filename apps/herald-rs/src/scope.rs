@@ -115,6 +115,14 @@ pub fn index_fields(model: &str) -> Vec<(String, &'static str)> {
     }
 }
 
+pub fn is_streamed(model: &str, has_actor: bool) -> bool {
+    match SCOPE.rules.get(model) {
+        None | Some(Rule::Internal) => false,
+        Some(Rule::Actor) => has_actor,
+        Some(Rule::Shared | Rule::Keyed { .. }) => true,
+    }
+}
+
 pub fn is_client_model(model: &str) -> bool {
     !matches!(rule(model), Rule::Internal)
 }

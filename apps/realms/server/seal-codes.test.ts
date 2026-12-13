@@ -1113,7 +1113,7 @@ it("does not fail for a settled game it cannot read, and fails naming only a run
       chainId: PRODUCTION_CHAIN,
       gameId,
       settled,
-      error: "Error: gift_seals_http_503",
+      error: `HeraldHttpError: ${SHARD_URL}/games/${gameId}/gift-seals answered 503`,
     });
   down.add("/games/4/gift-seals");
   await mintBoughtGiftSeals(world);

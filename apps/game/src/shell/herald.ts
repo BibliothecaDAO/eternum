@@ -1,9 +1,4 @@
-import {
-  fetchHeraldAspectRoster,
-  fetchHeraldLeaderboard,
-  HeraldHttpError,
-  type GameRef,
-} from "@bibliothecadao/eternum/shard";
+import { readHerald, HeraldHttpError, type GameRef } from "@bibliothecadao/eternum/shard";
 import type { HeraldAspectRace, HeraldAspectRoster } from "@bibliothecadao/eternum/game-sync";
 import { aspects, type AspectId } from "@bibliothecadao/types";
 import { realmsAccountAddress } from "@realms-world/identity/account";
@@ -220,7 +215,7 @@ export const useLeaderboard = (game: GameRef | DirectoryGame | null) => {
     queryKey: ["shell", "leaderboard", ref?.chainId, ref?.gameId],
     queryFn: async () => {
       try {
-        return await fetchHeraldLeaderboard(await requireOpenShard(ref!.chainId), ref!.gameId);
+        return await readHerald((await requireOpenShard(ref!.chainId)).url, "leaderboard", { id: ref!.gameId });
       } catch (error) {
         if (isAspectOnlyLeaderboard(error)) return null;
         throw error;
@@ -236,13 +231,12 @@ const ROSTER_PAGE_LIMIT = 100;
 
 export const fetchWholeAspectRoster = async (ref: GameRef, aspect: AspectId): Promise<HeraldAspectRoster> => {
   const shard = await requireOpenShard(ref.chainId);
-  const first = await fetchHeraldAspectRoster(shard, ref.gameId, aspect, { offset: 0, limit: ROSTER_PAGE_LIMIT });
+  const pageFrom = (offset: number) =>
+    readHerald(shard.url, "aspectMembers", { id: ref.gameId, aspect_id: aspect, offset, limit: ROSTER_PAGE_LIMIT });
+  const first = await pageFrom(0);
   const members = [...first.members];
   while (members.length < first.total) {
-    const page = await fetchHeraldAspectRoster(shard, ref.gameId, aspect, {
-      offset: members.length,
-      limit: ROSTER_PAGE_LIMIT,
-    });
+    const page = await pageFrom(members.length);
     if (page.members.length === 0) break;
     members.push(...page.members);
   }

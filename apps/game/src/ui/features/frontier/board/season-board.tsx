@@ -7,7 +7,7 @@ import { LordName } from "./realm-marks";
 import { entryRealmPainting } from "@/ui/design-system/home-icons";
 import { configManager, devCosmeticsUnlocked, type ExpeditionRules } from "@bibliothecadao/eternum";
 import { orderAspect, validUnixSeconds } from "@bibliothecadao/types";
-import { fetchHeraldLeaderboard, requireShard, safeInteger } from "@bibliothecadao/eternum/game-client";
+import { readHerald, requireShard, safeInteger } from "@bibliothecadao/eternum/game-client";
 import type { HeraldFrontierLeaderboard, HeraldFrontierLeaderboardEntry } from "@bibliothecadao/eternum/game-sync";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -39,7 +39,7 @@ export const useFrontierBoard = <T,>(select: (board: HeraldFrontierLeaderboard) 
   return useQuery({
     enabled: enabled && races === false,
     queryKey: ["frontierSeasonBoard", shard.url, gameId],
-    queryFn: () => fetchHeraldLeaderboard(shard, gameId),
+    queryFn: () => readHerald(shard.url, "leaderboard", { id: gameId }),
     select,
     refetchInterval: REFRESH_MS,
   });

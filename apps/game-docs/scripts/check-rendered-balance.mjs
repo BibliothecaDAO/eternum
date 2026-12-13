@@ -606,11 +606,7 @@ export const payoutWalletPhrases = (changeHoldSeconds, claimWindowSeconds, stark
 /** The phrases every rules page that states a stamina, guard, chest or points number must show. */
 export const publicDataPhrases = (release, heraldLimits, dashboardOrigins, publicData) => {
   const aspectMapLiteral = `{ ${aspects.map((aspect) => `${aspect.id}: "${aspect.name}"`).join(", ")} }`;
-  const routeChecks = publicData.routes.map((route) =>
-    route.base === "herald"
-      ? `${route.method} ${release.public_herald_url}${route.path}`
-      : `${route.method} ${release.public_rpc_url}`,
-  );
+  const routeChecks = publicData.routes.map((route) => `${route.method} ${publicData.routeUrl(route)}`);
   return [
     {
       page: "data/dashboard",
@@ -820,9 +816,11 @@ export const loadBalanceSources = async () => {
       PUBLIC_ROUTES: publicRoutes,
       RATE_ETIQUETTE: rateEtiquette,
       SNAPSHOT_MODELS: snapshotModels,
+      routeUrl,
     } = await server.ssrLoadModule(join(here, "../docs/utils/public-data.ts"));
     const publicData = {
       routes: publicRoutes,
+      routeUrl,
       leaderboardRule,
       rateEtiquette,
       snapshotModelsList: snapshotModels.join(", "),

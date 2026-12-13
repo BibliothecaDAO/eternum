@@ -27,13 +27,12 @@ STATIC = [
 ]
 VALUE_READERS = [
     f"apps/value-relay/src/{name}.ts"
-    for name in ("cosigner-client", "failure", "final-facts", "frontier-end", "frontier-games", "ports", "race-amounts", "race-facts", "race-rewards", "shard-jobs",
+    for name in ("cosigner-client", "failure", "final-facts", "frontier-end", "frontier-games", "ports", "race-facts", "race-rewards", "shard-jobs",
                  "shard-page", "shard-rpc", "shard-snapshot", "source-url")
 ]
 DEEP_ALERT_READERS = [
     "apps/realms/server/deep-site-watch.ts",
     "apps/realms/server/game-facts.ts",
-    "apps/realms/server/herald-read.ts",
     "apps/realms/server/fixtures/shard-world.ts",
 ]
 NATIVE_FACT_SCHEMA = [
@@ -186,7 +185,6 @@ AREAS = {
         "deploy/athanor/**",
         "deploy/first/**",
         "apps/game/package.json",
-        "apps/game/src/runtime/l2-environment.ts",
         "apps/game/src/shell/frame/environment.ts",
         "contracts/l2/ledger/scripts/commands/deployment/**",
         "contracts/scripts-runtime/**",
@@ -217,7 +215,6 @@ AREAS = {
         "deploy/athanor/**",
         "deploy/first/**",
         "apps/game/package.json",
-        "apps/game/src/runtime/l2-environment.ts",
         "apps/game/src/shell/frame/environment.ts",
         "contracts/l2/ledger/scripts/commands/deployment/**",
         "contracts/scripts-runtime/**",
@@ -312,7 +309,6 @@ AREAS = {
         "apps/game/src/config/game-modes/resolved-mode.ts",
         "apps/game/src/shell/frame/environment.ts",
         "apps/game/asset-sources/facets/**",
-        "apps/game/asset-sources/festival/**",
         "apps/game/src/ui/design-system/domain-icon-meaning.ts",
         "apps/game/src/ui/design-system/home-icons.ts",
         "apps/game/src/ui/design-system/home-icons.json",
@@ -320,11 +316,9 @@ AREAS = {
         "apps/game/src/ui/design-system/kit/paintings.ts",
         "apps/game/src/ui/design-system/kit/words.ts",
         "apps/game/src/ui/features/frontier/army/oath-details.ts",
-        "apps/game/src/ui/features/frontier/day/day-bane-face.ts",
         "apps/game/src/ui/features/frontier/pick-effect-format.ts",
         "apps/game/src/ui/features/frontier/relics/relic-catalog.ts",
         "apps/game/src/ui/modules/identity/starknet-wallets.ts",
-        "apps/game/src/services/home-claim-rules.ts",
         "apps/game/src/shell/generated/patch-notes.ts",
         "apps/game/src/shell/news/patch-note.ts"
     ],

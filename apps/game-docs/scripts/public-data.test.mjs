@@ -14,7 +14,10 @@ const loadPublicData = async () => {
   try {
     const publicData = await server.ssrLoadModule(join(here, "../docs/utils/public-data.ts"));
     const limits = await server.ssrLoadModule(join(here, "../../../packages/core/src/sync/herald-http-limits.ts"));
-    return { ...publicData, limits };
+    const { HERALD_ROUTES, HERALD_STREAM } = await server.ssrLoadModule(
+      join(here, "../../../packages/core/src/sync/herald-routes.ts"),
+    );
+    return { ...publicData, limits, HERALD_ROUTES, HERALD_STREAM };
   } finally {
     await server.close();
   }
@@ -53,7 +56,8 @@ test("buildAgentPrompt renders dynamically from its route list and shares single
   const { LEADERBOARD_RULE, PUBLIC_DATA, PUBLIC_ROUTES, RATE_ETIQUETTE, SNAPSHOT_MODELS, buildAgentPrompt } =
     await loadPublicData();
   for (const route of PUBLIC_ROUTES) {
-    const expectedUrl = route.base === "herald" ? `${PUBLIC_DATA.heraldUrl}${route.path}` : PUBLIC_DATA.rpcUrl;
+    const bases = { herald: PUBLIC_DATA.heraldUrl, stream: PUBLIC_DATA.streamUrl };
+    const expectedUrl = route.base === "rpc" ? PUBLIC_DATA.rpcUrl : `${bases[route.base]}${route.path}`;
     assert.ok(PUBLIC_DATA.agentPrompt.includes(`${route.method} ${expectedUrl}`));
     assert.ok(PUBLIC_DATA.routesTable.includes(`${route.method} ${route.path} | `));
   }
@@ -65,6 +69,27 @@ test("buildAgentPrompt renders dynamically from its route list and shares single
   assert.ok(PUBLIC_DATA.agentPrompt.includes(LEADERBOARD_RULE));
   assert.ok(PUBLIC_DATA.agentPrompt.includes(RESOURCE_PRECISION.toLocaleString("en-US")));
   for (const aspect of aspects) assert.ok(PUBLIC_DATA.agentPrompt.includes(`${aspect.id} = ${aspect.name}`));
+});
+
+test("every Herald address the examples print is a route of the table, asked only for what it reads", async () => {
+  const { PUBLIC_DATA, HERALD_ROUTES, HERALD_STREAM } = await loadPublicData();
+  const printed = JSON.stringify(PUBLIC_DATA.snippets)
+    .replaceAll("${HERALD}", PUBLIC_DATA.heraldUrl)
+    .replaceAll(PUBLIC_DATA.streamUrl, PUBLIC_DATA.heraldUrl)
+    .replace(/\$\{[^}]*\}/g, "1");
+  const addresses = printed.split(PUBLIC_DATA.heraldUrl).slice(1);
+  const asked = addresses.map((rest) => rest.match(/^\/[\w/?=&,-]+/)?.[0]).filter(Boolean);
+  assert.ok(asked.length >= 17, `${asked.length} addresses found`);
+  for (const address of asked) {
+    const { pathname, searchParams } = new URL(address, PUBLIC_DATA.heraldUrl);
+    const route = [...Object.values(HERALD_ROUTES), HERALD_STREAM].find(({ path }) =>
+      new RegExp(`^${path.replace(/:\w+/g, "\\d+")}$`).test(pathname),
+    );
+    assert.ok(route, `${address} is no Herald route`);
+    if (typeof route.reads === "object")
+      for (const parameter of searchParams.keys())
+        assert.ok(parameter in route.reads, `${address} asks for ${parameter}`);
+  }
 });
 
 test("/members documents Glory as the scaled value Herald sends, with the number that unscales it", async () => {

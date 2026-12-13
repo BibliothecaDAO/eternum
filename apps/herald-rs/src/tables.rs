@@ -26,6 +26,7 @@ pub struct Limits {
     pub history: i64,
     #[serde(rename = "statsCacheSeconds")]
     pub stats_cache_seconds: u64,
+    pub streams: usize,
 }
 
 #[derive(Deserialize)]
@@ -54,6 +55,41 @@ pub struct WatchLines {
     pub head_split_fields: Vec<String>,
     #[cfg(test)]
     pub digest_fields: Vec<String>,
+}
+
+#[derive(Deserialize, Clone, Copy)]
+#[serde(rename_all = "camelCase")]
+pub enum RouteName {
+    Manifest,
+    Health,
+    Schema,
+    Directory,
+    DirectoryUpdates,
+    Snapshot,
+    Query,
+    AspectMembers,
+    Site,
+    GiftSeals,
+    History,
+    Stats,
+    Leaderboard,
+    DayRanks,
+    Review,
+    Stories,
+}
+
+#[derive(Deserialize)]
+pub struct RouteRow {
+    pub path: String,
+    pub parameters: Option<Vec<String>>,
+    pub repeated: Vec<String>,
+}
+
+#[derive(Deserialize)]
+pub struct RouteEntry {
+    pub name: RouteName,
+    #[serde(flatten)]
+    pub row: RouteRow,
 }
 
 #[derive(Deserialize)]
@@ -130,6 +166,8 @@ pub struct FrontierRewardResources {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Tables {
+    pub routes: Vec<RouteEntry>,
+    pub stream: RouteRow,
     pub aspects: Vec<i64>,
     pub scope_input_models: Vec<String>,
     pub scope_rule_models: Vec<String>,

@@ -11,7 +11,9 @@ import {
   type ShopRelayRefusal,
 } from "@realms-world/identity";
 
+import { readHerald } from "@bibliothecadao/eternum/game-sync";
 import type { IdentityAuth } from "./auth";
+import { whileAwaited } from "./directory";
 import type { InviteClaim } from "./shares";
 import { readSealStanding, type SealStanding } from "./day-open";
 import {
@@ -59,7 +61,6 @@ const GIFT_ROWS_PER_INSERT = 15;
 const BUYERS_PER_READ = 90;
 const GIFT_SEAL_LABEL = "gift-seal";
 const GIFT_EVENT_PATTERN = /^(?:gift|bought|award):(0x[0-9a-f]+):(\d+):(\d+)$/;
-const HERALD_TIMEOUT_MS = 5_000;
 
 export interface SealCodeWorld {
   db: D1Database;
@@ -897,11 +898,12 @@ const fetchConfirmedGiftSeals = async (
   target: ShardGame,
   buyerAccount: string | null,
 ): Promise<HeraldGiftSealPurchase[]> => {
-  const url = new URL(`/games/${target.gameId}/gift-seals`, target.shardUrl);
-  if (buyerAccount) url.searchParams.set("buyer", buyerAccount);
-  const response = await fetchShard(url, { redirect: "manual", signal: AbortSignal.timeout(HERALD_TIMEOUT_MS) });
-  if (!response.ok) throw new Error(`gift_seals_http_${response.status}`);
-  const payload = (await response.json()) as {
+  const payload = (await readHerald(
+    target.shardUrl,
+    "giftSeals",
+    { id: target.gameId, buyer: buyerAccount },
+    whileAwaited(fetchShard),
+  )) as {
     confirmed_block?: unknown;
     game_id?: unknown;
     purchases?: unknown;

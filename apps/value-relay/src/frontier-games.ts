@@ -1,21 +1,14 @@
 import { isGameType } from "../../../config/source/common/native-preset-modes";
 import { ShardReader, sameFelt, uint, type ShardConnection } from "./shard-rpc";
-import { readHeraldJson } from "./shard-snapshot";
-
-interface Directory {
-  chain: string;
-  world_address: string;
-  confirmed_block: number;
-  games: { game_id: number; name: string; mode: string; status: string; clock: { end_at: number } }[];
-}
+import { readConfirmedHerald } from "./shard-snapshot";
 
 export async function readFrontierGames(connection: ShardConnection, heraldUrl: string, network = fetch) {
   const reader = new ShardReader(connection);
   await reader.head();
-  const directory = await readHeraldJson<Directory>(heraldUrl, "/games", network);
+  const directory = await readConfirmedHerald(heraldUrl, "directory", {}, network);
   if (
     !sameFelt(directory.chain, connection.chainId) ||
-    !sameFelt(directory.world_address, connection.gamesAddress) ||
+    !sameFelt(directory.world_address ?? "0x0", connection.gamesAddress) ||
     !Array.isArray(directory.games)
   )
     throw new Error("frontier_directory_differs");

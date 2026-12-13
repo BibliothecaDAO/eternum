@@ -11,6 +11,7 @@ use crate::live::Shared;
 use crate::schema::{Registry, STORY_EVENT};
 use crate::tables::TABLES;
 
+#[derive(Debug)]
 pub enum HistoryRoute {
     Events(String),
     Stories,

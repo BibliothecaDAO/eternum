@@ -24,6 +24,7 @@ mod names;
 mod node;
 mod outcome;
 mod overlay;
+mod places;
 mod port;
 mod preconfirmed;
 mod query;
@@ -41,6 +42,7 @@ mod tables;
 mod troops;
 mod values;
 mod watch;
+mod watched;
 mod world;
 
 use mimalloc::MiMalloc;
