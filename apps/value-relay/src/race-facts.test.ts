@@ -77,15 +77,11 @@ it("reads what a finished race owes each home and the account that owns it", asy
     "http://127.0.0.1:8081/games/7/snapshot?models=RaceResult%2CAspectHyperstructure",
     "http://127.0.0.1:8081/games/7/snapshot?models=HomeAspect%2CRaceMember%2CStructure&aspect_members=true",
   ]);
-  expect(header).toHaveBeenCalledWith(10);
 });
-it("owes nothing to read while the race has no result or the snapshot is older than its end", async () => {
+it("owes nothing to read while the race has no result", async () => {
   serving(finished({ RaceResult: [] }));
   expect(await read()).toBeNull();
   expect(network).toHaveBeenCalledTimes(1);
-  serving();
-  header.mockResolvedValue({ block_number: 10, timestamp: 899 });
-  expect(await read()).toBeNull();
 });
 it("pays no first-finish share when the season ends with no Aspect finished", async () => {
   serving(finished({ RaceResult: [{ winner: null, ended_at: "900", scheduled_end_at: "900" }] }));
@@ -104,10 +100,11 @@ it.each([
   serving(finished(overrides));
   await expect(read()).rejects.toThrow(message);
 });
-it("owes nothing from members read at a block older than the race's end", async () => {
+it("owes nothing from members read at a block older than the one the result was read at", async () => {
   serving(finished(), { "HomeAspect,RaceMember,Structure": 9 });
-  header.mockImplementation(async (block: number) => ({ block_number: block, timestamp: block === 9 ? 899 : 900 }));
   expect(await read()).toBeNull();
+  serving(finished(), { "HomeAspect,RaceMember,Structure": 11 });
+  expect((await read())!.total).toBe(201_000n * LORDS);
 });
 it("reads nothing from an unavailable Herald", async () => {
   network.mockResolvedValue(new Response(null, { status: 503 }));

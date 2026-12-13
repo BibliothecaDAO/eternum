@@ -12,8 +12,20 @@ const CLASS = "0xc1a55";
 const SIGNER = "0x13";
 const REWARDS = "0x9";
 const book = { ledger: "0x1", lords: "0x2", treasury: "0x3" };
-const race = { shard: "0x456", game: "7", amount: "500000" };
-const FUNDING = 500000n * 10n ** 18n;
+const race = { shard: "0x456", game: "7" };
+const FUNDING = 201_000n * 10n ** 18n - 1n;
+const FINISHED = {
+  total: FUNDING,
+  rewards: [
+    { home: 5n, aspect: 1, amount: 1000n * 10n ** 18n - 1n, owner: "0x456" },
+    { home: 9n, aspect: 2, amount: 200_000n * 10n ** 18n, owner: "0x789" },
+  ],
+};
+const OWED = {
+  total: FUNDING,
+  homes: 2,
+  aspects: { Prowess: 1000n * 10n ** 18n - 1n, Luminary: 200_000n * 10n ** 18n, Havoc: 0n, Insight: 0n },
+};
 
 function raceSeason(funded) {
   const outputs = raceAbi
@@ -43,7 +55,15 @@ function raceSeason(funded) {
 }
 
 function mainnet(state = {}) {
-  const chain = { declared: false, admin: true, lords: FUNDING, funded: false, boundLedger: book.ledger, ...state };
+  const chain = {
+    declared: false,
+    admin: true,
+    lords: FUNDING,
+    funded: false,
+    boundLedger: book.ledger,
+    finished: FINISHED,
+    ...state,
+  };
   const sent = [];
   const events = [];
   const addressBook = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "race-steps-")), "dev.json");
@@ -80,6 +100,7 @@ function mainnet(state = {}) {
     },
     builtClassHash: () => CLASS,
     addressBook,
+    readFinishedRace: async () => chain.finished,
     readRelayReceipt: async () => null,
     log: (event, fields) => events.push({ event, ...fields }),
   });
@@ -117,6 +138,7 @@ test("without --execute every step reports what it would send, sends nothing and
   });
   assert.equal(deployed.events[0].funded, false);
   assert.equal(deployed.events[0].transaction.length, 2);
+  assert.deepEqual(deployed.events[0].owed, OWED);
 });
 
 test("declare, deploy and fund send one call each from the signer, and deploy writes the address fund then uses", async () => {
@@ -141,6 +163,7 @@ test("declare, deploy and fund send one call each from the signer, and deploy wr
   ]);
   assert.equal(chain.events.at(-1).event, "race_fund_complete");
   assert.equal(chain.events.at(-1).race.funded, true);
+  assert.deepEqual(chain.events.at(-1).owed, OWED);
 });
 
 test("a rerun of each finished step sends nothing more", async () => {
@@ -167,6 +190,12 @@ test("fund sends nothing from a signer without the admin role or without the LOR
   const stranger = mainnet({ ...deployed, admin: false });
   await assert.rejects(stranger.run("fund", true), /does not hold DEFAULT_ADMIN_ROLE/);
   const short = mainnet({ ...deployed, lords: FUNDING - 1n });
-  await assert.rejects(short.run("fund", true), /holds fewer LORDS than the funding/);
+  await assert.rejects(short.run("fund", true), /holds fewer LORDS than the race owes/);
   assert.deepEqual([...stranger.sent, ...short.sent], []);
+});
+
+test("fund sends nothing while the race has no confirmed result", async () => {
+  const running = mainnet({ declared: true, finished: null, addresses: { ...book, raceRewards: REWARDS } });
+  await assert.rejects(running.run("fund", true), /has no confirmed race result/);
+  assert.deepEqual(running.sent, []);
 });
