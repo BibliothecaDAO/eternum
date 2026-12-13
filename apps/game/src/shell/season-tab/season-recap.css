@@ -280,7 +280,7 @@
 .season-recap[data-cut="tall"] .season-recap__steps {
   flex: 1;
 }
-.season-recap[data-cut="tall"] .season-recap__steps > .app-button[data-kind="primary"] {
+.season-recap[data-cut="tall"] .season-recap__steps > .app-button:not([data-size="icon"]) {
   flex: 1 0 auto;
 }
 /*

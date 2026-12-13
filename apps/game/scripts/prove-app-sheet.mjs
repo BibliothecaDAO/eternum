@@ -8,8 +8,6 @@
  * cross) and the doorway into a game at
  * each of its holds (`doorway`).
  *
- *   pnpm --dir apps/game prove:app <base-url> <out-dir> [pages|account|doorway|sheet|end-map|qa1|recap|boards|own-row|board-load|phone] [--state <signed-in.json>]
- *
  * `boards` measures every board's columns, row by row, on Season and Results, desktop and phone (BOARD_PAGES), and its
  * scroll: every place in an area its rows tall, the player's own row waiting at its foot while its place is below.
  *
@@ -23,9 +21,6 @@
  * `qa1` presses qa-app-1's findings on the real pages over the fixtures, desktop and phone (QA1_CASES).
  *
  * `recap` shoots and checks a Frontier season's end over the HUD and on Results (RECAP_PAGES).
- *
- * `end-map` runs on the live stack the client is served against, alone: the newest finished game's Results, its "See
- * the end map" pressed, and the map it opens held until its scene is ready, watched and never played.
  */
 import { readFileSync } from "node:fs";
 import { loadavg } from "node:os";
@@ -37,7 +32,7 @@ import { openPageDevTools } from "./client-playtest/browser-session.mjs";
 import { holdSize, LANDSCAPE_PHONE, PLAYTEST_SIZES, PROOF_SIZES, shootBox, shootPage } from "./proof-sizes.mjs";
 import { phoneRecords } from "./prove-app-phone.mjs";
 import { PAGE_AT_REST, waitFor } from "./proof-wait.mjs";
-import { clickAsPlayer, pathOf, runProof } from "./prove-run.mjs";
+import { clickAsPlayer, runProof } from "./prove-run.mjs";
 import { wordAt } from "./words-table.mjs";
 
 const VIEWPORT = ["1920", "1080"];
@@ -578,112 +573,6 @@ const sheetElements = async (b, baseUrl, out) => {
     b.run("set", "viewport", ...VIEWPORT);
     return { name: `sheet: ${name}`, ready: true, presses: [], checks: [] };
   });
-};
-
-/** A game's map once a player can use it: its scene's route, and the entry's own "world-interactive" milestone. */
-const SCENE_READY = `/\\/(map|hex)$/.test(location.pathname) && (window.__eternumGameEntryTimeline ?? []).some((entry) => entry.name === "world-interactive")`;
-/** A finished game's map loads its whole end state before its scene is ready. */
-const END_MAP_MS = 180_000;
-
-/** The newest settled game in the directory's history, as the app reads it, or null when there is none. */
-const NEWEST_FINISHED = `(async () => {
-  const history = await (await fetch("/api/directory/history?limit=1", { cache: "no-store" })).json();
-  const game = history.games?.[0];
-  return game ? { chainId: game.chainId, gameId: game.game_id, name: game.name, status: game.status } : null;
-})()`;
-
-/** Marks the Results page's "See the end map" for the browser's click; false when the page has none. */
-const MARK_END_MAP = `(() => {
-  const button = [...document.querySelectorAll("button")].find((candidate) => candidate.innerText.trim() === "See the end map");
-  button?.setAttribute("data-proof-press", "end-map");
-  return button !== undefined;
-})()`;
-
-/**
- * The fixture Results' "See the end map", pressed: it must lead to the game's own entry as a spectator, the address
- * Play's Watch uses (play-route.ts, buildEntryHref). The game page it opens is left at once: its fixture chain is not
- * a live one.
- */
-const END_MAP_ADDRESS = {
-  path: "/lab/app/season-over/results/0x5245414c4d53-3?capture=1",
-  leads: "/g/0x5245414c4d53/3?spectate=true",
-};
-
-const proveEndMapAddress = async (b, baseUrl) => {
-  const record = { name: "results-end-map", ready: false, presses: [], checks: [] };
-  b.run("open", `${baseUrl}${END_MAP_ADDRESS.path}`, "--ignore-https-errors");
-  if (!(await waitFor(b, MARK_END_MAP, READY_MS))) return { ...record, error: "no See the end map on the Results" };
-  const refused = clickAsPlayer(b, '[data-proof-press="end-map"]');
-  await waitFor(b, `location.pathname.startsWith("/g/")`, READY_MS);
-  const led = pathOf(b.url());
-  b.run("open", "about:blank");
-  record.presses.push({ press: "See the end map", status: refused ?? "led", led });
-  record.checks.push({ check: "See the end map leads to the game, watched", ok: led === END_MAP_ADDRESS.leads, led });
-  record.ready = true;
-  return record;
-};
-
-const END_MAP_SHOWN = `["Spectating", "Game finished"].every((word) => document.body.innerText.includes(word)) && document.querySelector('.ui-table-row[aria-label$=" points"]') !== null`;
-const SPECTATING_AS = `/Spectating\\s+as \\S+/.test(document.body.innerText)`;
-
-const SEEN_ON_THE_MAP = `({
-  path: location.pathname + location.search,
-  canvas: document.querySelector("canvas") !== null,
-  hud: ["Spectating", "Game finished"].filter((word) => document.body.innerText.includes(word)),
-  refused: document.body.innerText.includes("This game has ended."),
-  standings: [...document.querySelectorAll('.ui-table-row[aria-label$=" points"]')].map((row) => row.getAttribute("aria-label")),
-  noStandings: document.body.innerText.includes("No points scored yet"),
-  // A signed-in spectator's identity chip reads "Spectating", then "as <name>".
-  spectatingAs: /Spectating\\s+as (\\S+)/.exec(document.body.innerText)?.[1] ?? null,
-})`;
-
-/**
- * A finished game's end map, from the app: its Results opened as anyone reads them, "See the end map" pressed as a
- * player presses it, and the map it opens held until its scene is ready, its standings ranking the game's players.
- * With a saved signed-in state (`--state <file>`, agent-browser's `state save`) the spectator is a signed-in player,
- * whose account connects to the game once it is open. The game's page is left once shot.
- */
-const proveEndMap = async (b, baseUrl, out, state) => {
-  const record = { name: state ? "end-map-signed-in" : "end-map", ready: false, presses: [], checks: [] };
-  if (state) b.run("--state", state, "open", "about:blank");
-  b.run("open", `${baseUrl}/`, "--ignore-https-errors");
-  record.game = (await waitFor(b, DRAWN, READY_MS)) ? b.evaluate(NEWEST_FINISHED) : null;
-  if (!record.game) return { ...record, error: "no finished game in the directory's history" };
-  const { chainId, gameId } = record.game;
-  b.run("open", `${baseUrl}/results/${chainId}-${gameId}`, "--ignore-https-errors");
-  if (!(await waitFor(b, `${MARK_END_MAP}`, READY_MS)))
-    return { ...record, error: "no See the end map on its Results" };
-  await waitFor(b, PAGE_AT_REST, READY_MS);
-  b.run("screenshot", join(out, "end-map-1-results.png"));
-  const refused = clickAsPlayer(b, '[data-proof-press="end-map"]');
-  const reached = refused === null && (await waitFor(b, SCENE_READY, END_MAP_MS));
-  record.presses.push({
-    press: "See the end map",
-    status: reached ? "led" : (refused ?? "failed"),
-    led: pathOf(b.url()),
-  });
-  if (reached) await waitFor(b, state ? `${END_MAP_SHOWN} && ${SPECTATING_AS}` : END_MAP_SHOWN, READY_MS);
-  b.run("screenshot", join(out, "end-map-2-map.png"));
-  const seen = b.evaluate(SEEN_ON_THE_MAP);
-  record.checks.push(
-    { check: "it opens the finished game", ok: seen.path.startsWith(`/g/${chainId.toLowerCase()}/${gameId}/`), seen },
-    { check: "watched, not played", ok: seen.path.includes("spectate=true") },
-    { check: "its map draws, the doorway gone", ok: seen.canvas && !seen.refused },
-    { check: "the HUD says it is watched and finished", ok: seen.hud.length === 2 },
-    // A store left incomplete reads a player who never scored as unknown, and the standings empty.
-    { check: "its standings rank the game's players", ok: seen.standings.length > 0 && !seen.noStandings },
-    ...(state
-      ? [
-          {
-            check: "the identity chip names the signed-in player, spectating",
-            ok: seen.spectatingAs !== null,
-          },
-        ]
-      : []),
-  );
-  b.run("open", "about:blank");
-  record.ready = true;
-  return record;
 };
 
 /** Marks the first control whose first line is `words` (a row's name over its value) for the browser's click. */
@@ -1728,8 +1617,6 @@ const qa1 = (cases) =>
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const baseUrl = (process.argv[2] ?? "https://127.0.0.1:4176").replace(/\/$/, "");
   const parts = process.argv[4]?.split(",") ?? ["pages", "account", "doorway", "sheet"];
-  const stateAt = process.argv.indexOf("--state");
-  const state = stateAt === -1 ? null : process.argv[stateAt + 1];
   await runProof(
     {
       parent: resolve(process.argv[3] ?? ".context/app-sheet"),
@@ -1778,7 +1665,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       if (parts.includes("wallet-pay")) records.push(...(await walletPayRecords(b, baseUrl, out)));
       if (parts.includes("quest")) records.push(...(await questRecords(b, baseUrl, out)));
       if (parts.includes("board-load")) records.push(...(await boardLoadRecords(b, baseUrl, out)));
-      if (parts.includes("end-map")) records.push(await proveEndMap(b, baseUrl, out, state));
       if (parts.includes("qa1")) {
         for (const page of qa1(QA1_CASES)) records.push(await shoot(b, baseUrl, out, page));
         b.run("set", "viewport", ...PHONE);
@@ -1791,7 +1677,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
           b.run("set", "viewport", ...bar.viewport);
           records.push(await shoot(b, baseUrl, out, bar));
         }
-        records.push(await proveEndMapAddress(b, baseUrl));
         b.run("set", "viewport", ...PHONE);
         for (const page of sheetPages(false)) records.push(await shoot(b, baseUrl, out, page));
         b.run("set", "viewport", ...VIEWPORT);

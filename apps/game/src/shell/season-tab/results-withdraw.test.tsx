@@ -103,7 +103,7 @@ it("keeps the player's own ended season in reach: its results lead back into it,
   );
   expect(container.querySelector('[data-icon="chest"]')).toBeNull();
   await act(async () => button("Withdraw")!.click());
-  expect(container.querySelector("[data-where]")!.textContent).toBe(entryHref({ chainId: "0x52", game_id: 3 }, "play"));
+  expect(container.querySelector("[data-where]")!.textContent).toBe(entryHref({ chainId: "0x52", game_id: 3 }));
 });
 
 it("offers no way in to a reader who held no realm in that season", async () => {
@@ -162,7 +162,7 @@ it("shows no podium for a season that ended with no prize pool, never one still 
   ]);
 });
 
-it("offers no Withdraw on an ended Aspect season, whose LORDS are sent to the player's wallet", async () => {
+it("leads only to Season and on from an ended Aspect season, whose LORDS are sent to the player's wallet", async () => {
   const aspectSeason = {
     chainId: "0x52",
     game_id: 3,
@@ -206,6 +206,10 @@ it("offers no Withdraw on an ended Aspect season, whose LORDS are sent to the pl
     },
   };
   directory.games = [aspectSeason];
-  const { button } = await open();
-  expect([button(words.result.endMap)?.textContent, button("Withdraw")]).toEqual([words.result.endMap, undefined]);
+  const { container } = await open("/results/0x52-3");
+  expect([...container.querySelectorAll("button")].map(({ textContent }) => textContent)).toEqual([
+    words.tryAgain,
+    words.app.season,
+    words.continue,
+  ]);
 });

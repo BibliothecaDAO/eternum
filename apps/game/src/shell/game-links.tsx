@@ -9,5 +9,5 @@ export const modeLabel = (game: Pick<DirectoryGame, "mode">): string => sharedWo
 
 export const gamePainting = (game: Pick<DirectoryGame, "mode">): Painting => ageOf(game.mode).painting;
 
-export const entryHref = (game: Pick<DirectoryGame, "chainId" | "game_id">, intent: "play" | "spectate"): string =>
-  buildEntryHref({ chainId: game.chainId, gameId: game.game_id, intent, autoSettle: false });
+export const entryHref = (game: Pick<DirectoryGame, "chainId" | "game_id">): string =>
+  buildEntryHref({ chainId: game.chainId, gameId: game.game_id });

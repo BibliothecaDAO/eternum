@@ -1355,8 +1355,6 @@ const RESULT_WORDS = {
   sitesCleared: "Sites cleared",
   chests: "Chests",
   deepest: "Deepest",
-  /** A finished game's map, opened as a spectator: how it ended, to scout. */
-  endMap: "See the end map",
 } as const;
 const RECAP_WORDS = {
   ofRealms: (field: string) => `of ${field} realms`,

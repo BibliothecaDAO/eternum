@@ -48,11 +48,11 @@ const verbOf = (item: PlayItem, signedIn: boolean, rehearsal = false, lead = fal
       return {
         word: rehearsal ? rehearsalVerbWord("resume", game, lead) : words.app.enterRealm,
         icon: "play",
-        to: entryHref(game, "play"),
+        to: entryHref(game),
         entersGame: true,
       };
     case "play": {
-      const entry = entryHref(game, "play");
+      const entry = entryHref(game);
       return signedIn
         ? {
             word: rehearsal ? rehearsalVerbWord("play", game, lead) : words.app.play,
