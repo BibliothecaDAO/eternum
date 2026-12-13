@@ -3,7 +3,7 @@ import type { HeraldAspectRace, HeraldAspectRoster } from "@bibliothecadao/etern
 import { aspects, type AspectId } from "@bibliothecadao/types";
 import { realmsAccountAddress } from "@realms-world/identity/account";
 import { hashKey, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 
 import { useIdentitySession, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { appQueryClient } from "@/runtime/query-client";
@@ -185,25 +185,40 @@ export const useRecentResults = (
   });
 
 /** Every settled game on the shards we list, newest first, followed to its last page: where a season that ended lives. */
-export const useSettledGames = () =>
-  useQuery({
+export const useSettledGames = () => {
+  const identity = useIdentitySession();
+  const client = useQueryClient();
+  const realmsId = identity.status === "signed-in" ? identity.session.user.realmsId : null;
+  const everyone = useQuery({
     queryKey: ["shell", "history", "all"],
-    queryFn: readHistory,
+    queryFn: () => readHistory(null),
     staleTime: 60_000,
   });
+  const own = useQuery({
+    queryKey: ["shell", "history", "own", realmsId],
+    queryFn: async () => readHistory(realmsPlayerOf(realmsId!, await client.fetchQuery(GUARDIAN_QUERY))),
+    enabled: realmsId !== null,
+    staleTime: 60_000,
+  });
+  const data = useMemo(() => everyone.data && withOwnEntries(everyone.data, own.data ?? []), [everyone.data, own.data]);
+  return { ...everyone, data };
+};
 
 const HISTORY_PAGE = 100;
 
-const readHistory = async () => {
+const readHistory = async (player: string | null) => {
   const games: Awaited<ReturnType<typeof fetchDirectoryHistory>>["games"] = [];
   let cursor: string | null = null;
   do {
-    const page = await fetchDirectoryHistory({ limit: HISTORY_PAGE, cursor });
+    const page = await fetchDirectoryHistory({ limit: HISTORY_PAGE, cursor, player });
     games.push(...page.games);
     cursor = page.next ?? null;
   } while (cursor !== null);
   return games;
 };
+
+const withOwnEntries = (everyone: readonly DirectoryGame[], own: readonly DirectoryGame[]): DirectoryGame[] =>
+  everyone.map((game) => own.find((each) => each.chainId === game.chainId && each.game_id === game.game_id) ?? game);
 
 const isAspectOnlyLeaderboard = (error: unknown): boolean =>
   error instanceof HeraldHttpError && error.status === 404 && error.code === "season_one_ranks_aspects";

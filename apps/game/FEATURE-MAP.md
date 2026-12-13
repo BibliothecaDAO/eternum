@@ -343,6 +343,11 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   minutes is asked for the emailed code first. **I have a wallet** links one of the Starknet wallets of one table
   (Ready, Ready by email, Braavos, Bramble, Controller; `ui/modules/identity/starknet-wallets.ts`), each extension
   listed only where the browser has it (`shell/profile/payout-wallet-panel.tsx`).
+- **Season reward** (`shell/value/season-reward.ts`): once a finished season's race is posted on the ledger, a member
+  with Glory and no payout wallet meets a popup on the app's pages with their LORDS and the 7-day window, again on its
+  last day; **Later** leaves a reminder in the top bar (above the tabs on a phone), and **Link wallet** opens You →
+  **Wallet**, whose banner says waiting, sending or paid. It holds after the season settles and leaves Play. Lab:
+  `/lab/app/reward-waiting` (`reward-urgent`, `reward-sending`, `reward-paid`).
 - **Free Starknet Bunker skin** (a popup over the map, after the gift reveal): a signed-in account with no payout wallet
   that does not hold the Starknet Bunker meets it once, on any device (`shell/cosmetics/starknet-bunker-ask.tsx`,
   through `shell/standing-prompts.ts`); **Connect wallet** opens You → **Wallet**. Lab:

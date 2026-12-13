@@ -19,7 +19,7 @@ vi.hoisted(() => vi.stubGlobal("fetch", async () => new Response(null, { status:
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { words } from "@/ui/design-system/kit/words";
 
-import type { DirectoryGame } from "../herald";
+import { type DirectoryGame, GUARDIAN_QUERY } from "../herald";
 import { linkWalletHref, WALLET_PATH } from "../profile/settings-route";
 import {
   deriveSeasonRewardState,
@@ -123,12 +123,23 @@ const SESSION: Session = {
   },
 } as unknown as Session;
 
-const mountProvider = async (ledger: SeasonRewardLedgerRead, path = "/") => {
+const answerSettledHistory = () =>
+  vi.stubGlobal("fetch", async (input: string | URL) => {
+    const url = new URL(String(input), window.location.origin);
+    if (url.pathname !== "/api/directory/history") return new Response(null, { status: 401 });
+    const settled = { ...ENDED_SEASON, status: "Settled" };
+    const games = [url.searchParams.has("player") ? settled : { ...settled, player_state: null }];
+    return Response.json({ games, next: null, failures: [] });
+  });
+
+const mountProvider = async (ledger: SeasonRewardLedgerRead, path = "/", settled = false) => {
   vi.spyOn(identityClient, "getSession").mockResolvedValue(SESSION);
   useIdentitySessionStore.getState().applySession(SESSION);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
-  client.setQueryData(["shell", "directory", "0x7"], { games: [ENDED_SEASON] });
-  client.setQueryData(["shell", "history", "all"], []);
+  client.setQueryData(GUARDIAN_QUERY.queryKey, { publicKey: "0x1", accountClassHash: "0x2" });
+  client.setQueryData(["shell", "directory", "0x7"], { games: settled ? [] : [ENDED_SEASON] });
+  if (settled) answerSettledHistory();
+  else client.setQueryData(["shell", "history", "all"], []);
   client.setQueryData(seasonRewardRosterKey(ENDED_SEASON.chainId, ENDED_SEASON.game_id, 1), ROSTER);
   client.setQueryData(seasonRewardLedgerKey(ENDED_SEASON.chainId, ENDED_SEASON.game_id, 1), ledger);
 
@@ -161,6 +172,7 @@ beforeEach(() => {
 afterEach(async () => {
   for (const unmount of mounted.splice(0)) await unmount();
   vi.restoreAllMocks();
+  vi.stubGlobal("fetch", async () => new Response(null, { status: 401 }));
 });
 
 describe("seasonRewardAmountLords", () => {
@@ -316,6 +328,16 @@ describe("SeasonRewardProvider and SeasonRewardPopup", () => {
       words.seasonReward.urgentTitle(
         formatDuration(urgentPostedAt + RACE_CLAIM_WINDOW_SECONDS - now),
         lordsTextOf(expectedLords),
+      ),
+    );
+  });
+
+  it("still prompts once the season is settled and only the player's own history names their realm", async () => {
+    const postedAt = Math.floor(Date.now() / 1000) - 3600;
+    await mountProvider({ postedAt, closed: false, paid: null, transactionHash: null }, "/", true);
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('[role="dialog"]')?.textContent).toContain(
+        words.seasonReward.title(lordsTextOf(expectedLords)),
       ),
     );
   });
