@@ -1,8 +1,8 @@
 import playerAccount from "../../../../../contracts/l3/player-account/class-hash.json";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act } from "react";
+import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { aspectName, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
@@ -121,8 +121,10 @@ import { readsSettled } from "@/testing/settles";
 import { words } from "@/ui/design-system/kit/words";
 
 import { setViewportWidth } from "../frame/test-viewport";
-import type { AspectSeasonGame } from "../herald";
+import { type AspectSeasonGame, gameRefOf } from "../herald";
 import { useRaceHome } from "./race-home";
+import { resultsHref } from "./results-link";
+import { ResultsPage } from "./results-page";
 import { SeasonRaceRecap } from "./season-race-recap";
 
 const RACE: AspectSeasonGame = {
@@ -172,19 +174,24 @@ beforeEach(() => {
 });
 afterEach(() => unmount());
 
-const mount = async (game: AspectSeasonGame) => {
+const recapOf = (game: AspectSeasonGame) => (
+  <SeasonRaceRecap game={game} actions={(posts) => <button>{posts ? "quiet continue" : "gold continue"}</button>} />
+);
+
+const mount = async (game: AspectSeasonGame, page: ReactNode = recapOf(game)) => {
   setViewportWidth(1440);
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  for (const viewer of [REALMS_ID, null])
+    client.setQueryData(["shell", "directory", viewer], { games: [game], failures: [] });
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
-        <MemoryRouter>
-          <SeasonRaceRecap
-            game={game}
-            actions={(posts) => <button>{posts ? "quiet continue" : "gold continue"}</button>}
-          />
+        <MemoryRouter initialEntries={[resultsHref(gameRefOf(game))]}>
+          <Routes>
+            <Route path="/results/:id" element={page} />
+          </Routes>
         </MemoryRouter>
       </QueryClientProvider>,
     ),
@@ -232,14 +239,37 @@ it("gives a player the four cards of their own season: their Glory's place and p
   expect(host.textContent).toContain("quiet continue");
 });
 
-it("places a player who earned no Glory by their Aspect, with no prize, and still shows what they did", async () => {
+it("gives a player who earned no Glory their Aspect and who won, with no number and no prize", async () => {
   signIn();
   herald.ownGlory = 0;
-  const host = await mount(OWN_RACE);
-  expect(card(host, "place").textContent).toContain("#1");
-  expect(card(host, "place").textContent).toContain(words.recap.ofAspects(aspectName(3), 4));
-  expect(card(host, "place").textContent).not.toContain(words.recap.prize);
-  expect(tiles(host)).not.toContain(`0${words.aspectPage.glory}`);
+  const place = card(await mount(OWN_RACE), "place");
+  expect(place.textContent).toContain(words.seasonReward.youPlayedFor(aspectName(3)));
+  expect(place.querySelector("[data-race-winner]")?.textContent).toBe(words.aspectPage.won(aspectName(3)));
+  expect([place.textContent?.includes("#"), place.textContent?.includes(words.recap.prize)]).toEqual([false, false]);
+  await unmount();
+
+  const lost = {
+    ...OWN_RACE,
+    aspect_race: { ...OWN_RACE.aspect_race, heights: { 1: 800, 2: 10_000, 3: 4_857, 4: 3_220 }, winner: 2 },
+  };
+  const losing = card(await mount(lost as AspectSeasonGame), "place");
+  expect(losing.textContent).toContain(words.seasonReward.youPlayedFor(aspectName(3)));
+  expect(losing.querySelector("[data-race-winner]")?.textContent).toBe(words.aspectPage.won(aspectName(2)));
+});
+
+it("leaves a player with cards their sharing on Results, with no Continue beside it; a visitor has Continue", async () => {
+  const steps = async () => {
+    const host = await mount(OWN_RACE, <ResultsPage />);
+    return [...host.querySelectorAll("[data-kind]")].map((step) => step.textContent);
+  };
+  signIn();
+  const own = await steps();
+  expect(own.some((step) => step?.includes(words.share.post))).toBe(true);
+  expect(own).not.toContain(words.continue);
+  await unmount();
+
+  useIdentitySessionStore.setState({ status: "anonymous", session: null });
+  expect((await steps()).at(-1)).toBe(words.continue);
 });
 
 it("gives a player who fought but cleared no site and earned no Glory their own cards too", async () => {

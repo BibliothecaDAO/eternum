@@ -540,7 +540,7 @@ const RACE_END_STATE = `JSON.stringify((() => {
 })())`;
 
 export function raceEndSteps(result) {
-  const ending = result === "won" ? wordTemplateAt("aspectPage.won", ["Luminary"]) : wordAt("aspectPage.noFinisher");
+  const ending = result === "won" ? `Luminary ${wordAt("recap.tookTheSeason")}` : wordAt("aspectPage.noFinisher");
   return [
     enterOnMap("Deep"),
     {

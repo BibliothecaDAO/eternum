@@ -257,9 +257,9 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
 - **You** opens on your own card, your name and portrait from the session (a player not yet known shows a muted bar and
   an empty ring, never a stand-in name), and lists your last 8 finished games in every mode; with none yet, the
   desktop's games plate says they will show there. A row opens its Results, with **You** lit as the way back to the list
-  (Results reached from Play or after a match have **Continue** instead). A session with no name claimed yet (an email
-  sign-up that left the name step, or no free Discord name) offers **Save name** and **Sign out**, on You and in
-  Settings.
+  (Results reached from Play or after a match have **Continue** instead; an Aspect season with your cards has the steps
+  to post and no Continue). A session with no name claimed yet (an email sign-up that left the name step, or no free
+  Discord name) offers **Save name** and **Sign out**, on You and in Settings.
 - **A season's name** is one rule (`seasonTitle`, `src/shell/season.ts`), read by every surface that shows one (the
   Season tab's clock and calendar chips and Past seasons, the recap's header, its deck's foot and the X post's line, and
   so Results): an archived season goes by its archive entry's own name, with no number (prod's October season is the
@@ -278,11 +278,11 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   - **Rewards:** chests, LORDS, Essence and Labor.
 
   A season the Aspects raced (`src/shell/season-tab/season-race-recap.tsx`) tells its own four: **Your place** by Glory
-  in your Aspect ("#8 of 313 in Luminary") with your LORDS, or your Aspect's place when you earned no Glory; the
-  **Podium** of the four Aspects, each with its height and LORDS, yours lit; **Your sites**; and **Your season**, the
-  first four of your Glory, height added, battles, tiles explored, quests done and your Realm ("500+" past the one page
-  it reads). A visitor, and a player who cleared no site and earned no Glory, sees the season instead: the Aspects, the
-  Realms in each, what was done in it and the first Realm of each Aspect.
+  in your Aspect ("#8 of 313 in Luminary") with your LORDS, or, when you earned no Glory, your Aspect's mark and who won
+  the season, with no number; the **Podium** of the four Aspects, each with its height and LORDS, yours lit; **Your
+  sites**; and **Your season**, the first four of your Glory, height added, battles, tiles explored, quests done and
+  your Realm ("500+" past the one page it reads). A visitor, and a player who cleared no site and earned no Glory, sees
+  the season instead: the Aspects, the Realms in each, what was done in it and the first Realm of each Aspect.
 
   Under the cards is a foot with Frontier's lockup, the season and the site's address. Last come the page's steps in one
   row, ending with the two steps to post: **1 Copy image**, then **2 Post on X**, the gold one, under the line "Copy the
@@ -301,7 +301,8 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
     Once the season's end has come, no day's end plays.
   - **On Results** (`/results/:chainId-:gameId` of a Frontier season), the steps are **Season**, then **See the end
     map** while its shard stands (and **Withdraw**, on a season paid inside the game; an Aspect season's LORDS are sent
-    to the player's wallet), then **Continue** when not opened from a list, in outline before the two steps to post.
+    to the player's wallet), then **Continue** when not opened from a list, in outline before the two steps to post; an
+    Aspect season with your cards has no Continue.
   - **A reader with no realm on the board** sees the season and the podium card alone: no deck and no steps to post, so
     Continue is the gold step (over the HUD, Exit stands alone).
   - **1 Copy image** makes the deck on screen into a PNG at its own size (modern-screenshot, loaded on the press): the

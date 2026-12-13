@@ -279,8 +279,8 @@
 .season-recap[data-cut="tall"] .season-recap__steps {
   flex: 1;
 }
-.season-recap[data-cut="tall"] .season-recap__steps > :last-child {
-  flex: 1;
+.season-recap[data-cut="tall"] .season-recap__steps > .app-button[data-kind="primary"] {
+  flex: 1 0 auto;
 }
 /*
  * Over the HUD a phone keeps its steps in one row (owner, 4 November 2026): Season and Exit as their icons, Copy image
@@ -462,6 +462,18 @@
   color: rgb(var(--app-gold));
   text-shadow: 0 0 40px rgb(var(--app-gold) / 0.5);
 }
+.season-card__aspect {
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 0 24px rgb(var(--app-aspect) / 0.65));
+}
+.season-card__winner {
+  max-width: 100%;
+  font-family: var(--font-game);
+  font-size: 22px;
+  line-height: 1.15;
+  text-wrap: balance;
+}
 .season-card__of {
   font-size: 19px;
   white-space: nowrap;
@@ -628,6 +640,9 @@
 /* A tall place card holds its portrait, place, field, name and prize: closer together, so the prize stays in it. */
 .season-deck[data-cut="tall"] .season-card[data-card="place"] {
   gap: 8px;
+}
+.season-deck[data-cut="tall"] .season-card__winner {
+  font-size: 25px;
 }
 .season-deck[data-cut="tall"] .season-card__of {
   font-size: 28px;

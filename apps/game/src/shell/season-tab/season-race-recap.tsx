@@ -51,7 +51,7 @@ export const SeasonRaceRecap = ({
   const { winner } = aspectRaceStandings(game.aspect_race, game.aspect_members ?? null);
   const home = read.state === "read" && hasDeeds(read.home) ? read.home : null;
   const title = seasonTitle(game);
-  const place = home && placeOf(game, home);
+  const result = winner ? words.aspectPage.won(winner.name) : words.aspectPage.noFinisher;
   return (
     <RecapStage
       label={title}
@@ -59,10 +59,10 @@ export const SeasonRaceRecap = ({
         winner ? (
           <span className="season-recap__winner">
             <AspectBurst aspect={winner.id} size={56} />
-            {words.aspectPage.won(winner.name)}
+            {result}
           </span>
         ) : (
-          words.aspectPage.noFinisher
+          result
         )
       }
       ended={seasonEnded(game)}
@@ -72,24 +72,17 @@ export const SeasonRaceRecap = ({
       withdraw={withdraw}
       cover={cover}
       deck={
-        home && place
+        home
           ? {
               cards: (
                 <>
-                  <PlaceCard
-                    player={home.player}
-                    aspect={home.aspect}
-                    mark={<AspectMark aspect={home.aspect} size={56} decorative />}
-                    rank={place.rank}
-                    field={place.field}
-                    lords={home.lords > 0 ? formatExact(home.lords) : null}
-                  />
+                  <RacePlace home={home} winner={winner} />
                   <AspectPodium game={game} own={home.aspect} />
                   <SitesCard sites={home.sites} depth={home.deepest} />
                   <SeasonDeeds home={home} />
                 </>
               ),
-              line: shareLine(title, place.rank, place.field),
+              line: home.glory > 0 ? shareLine(title, home.rank, aspectField(home)) : `${title} · ${result}`,
               drawnFrom: [game, home],
               seasonRead: true,
               players: [home.player],
@@ -108,12 +101,44 @@ export const SeasonRaceRecap = ({
   );
 };
 
-const placeOf = (game: AspectSeasonGame, home: RaceHome): { rank: number; field: string } => {
-  const name = aspectName(home.aspect);
-  if (home.glory > 0) return { rank: home.rank, field: words.recap.ofAspectRealms(formatAmount(home.members), name) };
-  const { byAspect } = aspectRaceStandings(game.aspect_race, game.aspect_members ?? null);
-  return { rank: byAspect[home.aspect].rank, field: words.recap.ofAspects(name, aspects.length) };
+const aspectField = (home: RaceHome): string =>
+  words.recap.ofAspectRealms(formatAmount(home.members), aspectName(home.aspect));
+
+const RacePlace = ({ home, winner }: { home: RaceHome; winner: { id: AspectId; name: string } | null }) => {
+  const own = { player: home.player, aspect: home.aspect };
+  if (home.glory > 0)
+    return (
+      <PlaceCard
+        {...own}
+        mark={<AspectMark aspect={home.aspect} size={56} decorative />}
+        rank={home.rank}
+        field={aspectField(home)}
+        lords={home.lords > 0 ? formatExact(home.lords) : null}
+      />
+    );
+  return (
+    <PlaceCard
+      {...own}
+      mark={<LargeAspectMark aspect={home.aspect} />}
+      rank={null}
+      field={words.seasonReward.youPlayedFor(aspectName(home.aspect))}
+      lords={null}
+      winner={winner && <SeasonWonBy aspect={winner.id} name={winner.name} />}
+    />
+  );
 };
+
+const LargeAspectMark = ({ aspect }: { aspect: AspectId }) => (
+  <span className="season-card__aspect" style={aspectVariables(aspect) as CSSProperties}>
+    <AspectMark aspect={aspect} size={120} decorative />
+  </span>
+);
+
+const SeasonWonBy = ({ aspect, name }: { aspect: AspectId; name: string }) => (
+  <>
+    <HudAspectName aspect={aspect}>{name}</HudAspectName> {words.recap.tookTheSeason}
+  </>
+);
 
 const aspectLords = ({ heights, winner }: AspectSeasonGame["aspect_race"]): Record<AspectId, number> => {
   const finishers = raceFinishers(
@@ -139,13 +164,7 @@ const AspectPodium = ({
   return (
     <Card name="podium" alone={alone}>
       <h2 className="season-card__title">
-        {winner ? (
-          <>
-            <HudAspectName aspect={winner.id}>{winner.name}</HudAspectName> {words.recap.tookTheSeason}
-          </>
-        ) : (
-          words.recap.podium
-        )}
+        {winner ? <SeasonWonBy aspect={winner.id} name={winner.name} /> : words.recap.podium}
       </h2>
       <ol className="season-card__podium">
         {standings.map(({ id, name, rank, height }) => (

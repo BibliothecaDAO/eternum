@@ -200,6 +200,7 @@ const DAY_DONE_WORDS = {
   beginDay: (day: number) => `Begin ${DAY} ${formatExact(day)}`,
 } as const;
 const CONTINUE = "Continue";
+const WON_THE_SEASON = "won the season";
 /** Past the day end's rolling mist, to its summary. */
 const SKIP = "Skip";
 const FULL_IN = "Full in";
@@ -1031,7 +1032,7 @@ const ASPECT_PAGE_WORDS = {
   deepOpensAt: (rule: string) => `${DEEP} opens at ${rule}`,
   height: (height: number, finish: number) => `${formatExact(height)} of ${formatExact(finish)}`,
   stage: (stage: number, stages: number) => `Stage ${stage} of ${stages}`,
-  won: (aspect: string) => `${aspect} finished 1st and won the season`,
+  won: (aspect: string) => `${aspect} ${WON_THE_SEASON}`,
   noFinisher: "The season ended. No Aspect finished its hyperstructure.",
   triumph: { 1: "Clear Mist", 2: "Second Wind", 3: "Pale Moon", 4: "Spoils" },
   glory: "Glory",
@@ -1360,7 +1361,6 @@ const RESULT_WORDS = {
 const RECAP_WORDS = {
   ofRealms: (field: string) => `of ${field} realms`,
   ofAspectRealms: (field: string, aspect: string) => `of ${field} in ${aspect}`,
-  ofAspects: (aspect: string, aspects: number) => `${aspect}, of ${formatExact(aspects)} Aspects`,
   prize: "Prize",
   podium: "Podium",
   cardNames: { place: "Your place", podium: "Podium", sites: "Your sites", haul: "Rewards" },
@@ -1382,7 +1382,7 @@ const RECAP_WORDS = {
   daysRun: "Days",
   atLeast: (count: string) => `${count}+`,
   realms: (count: number) => (count === 1 ? COUNT_WORDS.realm.one : COUNT_WORDS.realm.other),
-  tookTheSeason: "won the season",
+  tookTheSeason: WON_THE_SEASON,
   cards: "Your season cards",
   next: "Next card",
   previous: "Previous card",

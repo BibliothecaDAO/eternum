@@ -99,7 +99,7 @@ const AspectSeasonResult = ({
         {words.app.season}
       </AppButton>
       {onShard && <EndMapButton gameRef={gameRef} />}
-      <ContinueButton fromList={fromList} leads={!posts} />
+      {!posts && <ContinueButton fromList={fromList} />}
     </>
   );
   return (

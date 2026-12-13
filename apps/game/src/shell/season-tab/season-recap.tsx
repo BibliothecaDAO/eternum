@@ -456,13 +456,15 @@ export const PlaceCard = ({
   rank,
   field,
   lords,
+  winner,
 }: {
   player: string;
   aspect: AspectId | null;
   mark: ReactNode;
-  rank: number;
+  rank: number | null;
   field: string;
   lords: string | null;
+  winner?: ReactNode;
 }) => {
   const profile = usePlayerProfile(player);
   const name = usePlayerDisplayName(player)!;
@@ -470,9 +472,9 @@ export const PlaceCard = ({
     <Card name="place">
       <span className="season-card__who">
         <AppPortrait src={playerPortraitUrl(player, profile.portrait)} name={name} size="fill" own />
-        <span className="season-card__order">{mark}</span>
+        {rank !== null && <span className="season-card__order">{mark}</span>}
       </span>
-      <b className="season-card__rank">#{formatAmount(rank)}</b>
+      {rank === null ? mark : <b className="season-card__rank">#{formatAmount(rank)}</b>}
       <span className="season-card__of">{field}</span>
       <HudAspectName aspect={aspect} className="season-card__name">
         {name}
@@ -481,6 +483,11 @@ export const PlaceCard = ({
         <span className="season-card__prize">
           <Icon name="victory" size={30} />
           {`${words.recap.prize} · ${lords} ${sharedWords.lords}`}
+        </span>
+      )}
+      {winner && (
+        <span className="season-card__winner" data-race-winner>
+          {winner}
         </span>
       )}
     </Card>
