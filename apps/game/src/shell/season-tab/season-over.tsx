@@ -1,17 +1,19 @@
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
-import { FrontierAspectPage } from "@/ui/features/frontier/aspect/aspect-page";
 import { getActiveGame } from "@/runtime/world";
+import { isGameOver } from "@/runtime/world/directory";
 import { AppButton, AppIconButton } from "@/ui/design-system/kit/app-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { useFrontierBoard, useSeasonViewer } from "@/ui/features/frontier/board/season-board";
 import { configManager } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { useState, type ComponentProps, type ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { useLayout } from "../frame/layout";
+import { isAspectSeason } from "../herald";
 import { useFinishedGame } from "./finished-game";
+import { SeasonRaceRecap } from "./season-race-recap";
 import { SeasonRecap } from "./season-recap";
 
 /** The ended game's native race board, or its format's recap, over the HUD. */
@@ -29,28 +31,17 @@ const readRaced = (store: NativeFactStore): boolean =>
 
 const EndedRace = ({ withdraw }: { withdraw?: ReactNode }) => {
   const navigate = useNavigate();
-  const [closed, setClosed] = useState(false);
-  if (closed) return null;
+  const game = useFinishedGame(activeGameRef());
+  if (!isAspectSeason(game) || !isGameOver(game)) return null;
   return (
-    <div
-      data-race-ended
-      className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-kit-ground/90 p-2 lg:p-8"
-    >
-      <div className="flex max-h-full w-full max-w-2xl flex-col gap-2 overflow-y-auto">
-        <FrontierAspectPage onClose={() => setClosed(true)} />
-        {withdraw}
-        <AppButton kind="primary" icon="exit" onClick={() => navigate("/")}>
-          {words.exit}
-        </AppButton>
-      </div>
-    </div>
+    <SeasonRaceRecap cover game={game} withdraw={withdraw} actions={() => <ExitStep onExit={() => navigate("/")} />} />
   );
 };
 
 const EndedSeason = ({ withdraw }: { withdraw?: ReactNode }) => {
   const navigate = useNavigate();
   const board = useFrontierBoard((board) => board).data;
-  const gameRef = { chainId: getActiveGame()!.chainId, gameId: configManager.getActiveGameId() };
+  const gameRef = activeGameRef();
   const game = useFinishedGame(gameRef);
   const viewer = useSeasonViewer();
   return (
@@ -73,14 +64,17 @@ const EndedSeason = ({ withdraw }: { withdraw?: ReactNode }) => {
 export const SeasonOverRecap = ({
   onExit,
   ...recap
-}: Omit<ComponentProps<typeof SeasonRecap>, "actions" | "cover"> & { onExit: () => void }) => {
-  const exit =
-    useLayout() === "phone" ? (
-      <AppIconButton kind="secondary" icon="exit" label={words.exit} onClick={onExit} />
-    ) : (
-      <AppButton kind="secondary" icon="exit" onClick={onExit}>
-        {words.exit}
-      </AppButton>
-    );
-  return <SeasonRecap cover {...recap} actions={exit} />;
-};
+}: Omit<ComponentProps<typeof SeasonRecap>, "actions" | "cover"> & { onExit: () => void }) => (
+  <SeasonRecap cover {...recap} actions={<ExitStep onExit={onExit} />} />
+);
+
+const ExitStep = ({ onExit }: { onExit: () => void }) =>
+  useLayout() === "phone" ? (
+    <AppIconButton kind="secondary" icon="exit" label={words.exit} onClick={onExit} />
+  ) : (
+    <AppButton kind="secondary" icon="exit" onClick={onExit}>
+      {words.exit}
+    </AppButton>
+  );
+
+const activeGameRef = () => ({ chainId: getActiveGame()!.chainId, gameId: configManager.getActiveGameId() });

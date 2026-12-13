@@ -277,6 +277,13 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   - **Your sites:** how many you cleared, each kind with its painting, and your depth once through the spire.
   - **Rewards:** chests, LORDS, Essence and Labor.
 
+  A season the Aspects raced (`src/shell/season-tab/season-race-recap.tsx`) tells its own four: **Your place** by Glory
+  in your Aspect ("#8 of 313 in Luminary") with your LORDS, or your Aspect's place when you earned no Glory; the
+  **Podium** of the four Aspects, each with its height and LORDS, yours lit; **Your sites**; and **Your season**, the
+  first four of your Glory, height added, battles, tiles explored, quests done and your Realm ("500+" past the one page
+  it reads). A visitor, and a player who cleared no site and earned no Glory, sees the season instead: the Aspects, the
+  Realms in each, what was done in it and the first Realm of each Aspect.
+
   Under the cards is a foot with Frontier's lockup, the season and the site's address. Last come the page's steps in one
   row, ending with the two steps to post: **1 Copy image**, then **2 Post on X**, the gold one, under the line "Copy the
   image, then paste it in your post on X."
@@ -308,6 +315,8 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   - **Lab:**
     - `/lab/kit/hud/season-over`: the game's cover over prod's Playtest, read by its third place;
       `/lab/kit/hud/season-over-strong` shows the other ending.
+    - `/lab/game?scenario=race-finished` and `race-expired`: the same cover over an Aspect race won and one nobody
+      finished, read by the steps `lab-race-finished` and `lab-race-expired`.
     - `/lab/app/season-over/results/0x5245414c4d53-3`: Results for a season with a pool, two places paid and one
       pending, the lab's player twelfth; `/lab/app/long-name/results/0x5245414c4d53-3` shows the same with the lab's
       longest name, wrapped; `/lab/app/season-over-one/…` and `/lab/app/season-over-two/…` the same season with a podium

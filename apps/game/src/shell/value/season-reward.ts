@@ -1,7 +1,8 @@
 import type { HeraldAspectRosterMember } from "@bibliothecadao/eternum/game-sync";
+import type { GameRef } from "@bibliothecadao/eternum/shard";
 import { aspectName, aspects, raceRewards, type AspectId } from "@bibliothecadao/types";
 import { RACE_CLAIM_WINDOW_SECONDS } from "@realms-world/value-ledger/codecs";
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 
@@ -191,6 +192,16 @@ const readRaceLedger = async (
 export const seasonRewardRosterKey = (chainId: string, gameId: number, aspect: AspectId) =>
   ["shell", "season-reward-roster", chainId, gameId, aspect] as const;
 
+export const useSeasonRewardRoster = (ref: GameRef | null, aspect: AspectId | null) =>
+  useQuery({
+    queryKey:
+      ref && aspect !== null
+        ? seasonRewardRosterKey(ref.chainId, ref.gameId, aspect)
+        : ["shell", "season-reward-roster", "none"],
+    queryFn: ref && aspect !== null ? async () => (await fetchWholeAspectRoster(ref, aspect)).members : skipToken,
+    staleTime: 60_000,
+  });
+
 export const seasonRewardLedgerKey = (chainId: string, gameId: number, home: number) =>
   ["shell", "season-reward-ledger", chainId, gameId, home] as const;
 
@@ -210,15 +221,7 @@ export const useSeasonReward = (): SeasonRewardState | null => {
   const aspect = realm ? aspectOfRealm(realm) : null;
   const ref = candidate ? gameRefOf(candidate) : null;
 
-  const rosterQuery = useQuery({
-    queryKey:
-      ref && aspect !== null
-        ? seasonRewardRosterKey(ref.chainId, ref.gameId, aspect)
-        : ["shell", "season-reward-roster", "none"],
-    queryFn: async () => (await fetchWholeAspectRoster(ref!, aspect!)).members,
-    enabled: ref !== null && aspect !== null,
-    staleTime: 60_000,
-  });
+  const rosterQuery = useSeasonRewardRoster(ref, aspect);
 
   const ledgerQuery = useQuery({
     queryKey:

@@ -3,15 +3,16 @@ import "./season-recap.css";
 
 import {
   sharedWords,
-  aspectName,
   aspects,
   formatAmount,
   formatExact,
   formatShort,
   layerName,
   orderAspect,
+  type AspectId,
 } from "@bibliothecadao/types";
 import type { HeraldFrontierLeaderboard, HeraldFrontierLeaderboardEntry } from "@bibliothecadao/eternum/game-sync";
+import type { SiteKind } from "@bibliothecadao/eternum";
 import type { GameRef } from "@bibliothecadao/eternum/shard";
 import { isSameStarknetAddress } from "@realms-world/identity";
 import {
@@ -43,17 +44,9 @@ import { earnedResource, findOwnEntry, wholeLords } from "@/ui/features/frontier
 import { TARGET_MARKS } from "@/ui/features/frontier/sites/site-marks";
 
 import { useLayout } from "../frame/layout";
-import type { AspectSeasonGame, DirectoryGame } from "../herald";
+import type { DirectoryGame } from "../herald";
 import { ageOf } from "../play/ages";
-import {
-  RACE_STAGE_COUNT,
-  RACE_TRIUMPHS,
-  aspectRaceStandings,
-  seasonDaysOf,
-  seasonEnded,
-  seasonPlayerHome,
-  seasonTitle,
-} from "../season";
+import { seasonEnded, seasonTitle } from "../season";
 import { resultsHref } from "./results-link";
 import { CARD_CUTS, canShareCardFile, type CardCut } from "@/utils/card-image";
 
@@ -107,15 +100,87 @@ export const SeasonRecap = ({
   withdraw?: ReactNode;
   cover?: boolean;
 }) => {
-  const cut: Cut = useLayout() === "phone" ? "tall" : "wide";
-  const [deck, setDeck] = useState<HTMLDivElement | null>(null);
-  const { room, deckWidth, layoutStyle, roomStyle } = useDeckFit(cut, cover);
   const own = board && findOwnEntry(board.entries, viewer);
   const title = game ? seasonTitle(game) : ageOf("frontier").name;
+  return (
+    <RecapStage
+      label={words.seasonEndings[ending]}
+      heading={words.seasonEndings[ending]}
+      ended={game ? seasonEnded(game) : null}
+      title={title}
+      gameRef={gameRef}
+      actions={actions}
+      withdraw={withdraw}
+      cover={cover}
+      deck={
+        board && own
+          ? {
+              cards: (
+                <>
+                  <PlaceCard
+                    player={own.address}
+                    aspect={orderAspect(own.order)}
+                    mark={<OrderMark order={own.order} />}
+                    rank={own.rank}
+                    field={words.recap.ofRealms(formatAmount(board.entries.length))}
+                    lords={prizeTextOf(prizeOf(board, own))}
+                  />
+                  <PodiumCard board={board} viewer={viewer} />
+                  <SitesCard sites={entrySites(own)} depth={own.deepest_depth} />
+                  <HaulCard own={own} />
+                </>
+              ),
+              line: shareLine(title, own.rank, words.recap.ofRealms(formatAmount(board.entries.length))),
+              drawnFrom: [game, board, viewer],
+              seasonRead: game !== undefined,
+              players: deckPlayers(board, own),
+            }
+          : null
+      }
+    >
+      {board && !own && <SpectatorBoardGrid board={board} viewer={viewer} />}
+    </RecapStage>
+  );
+};
+
+type RecapDeck = {
+  cards: ReactNode;
+  line: string;
+  drawnFrom: readonly unknown[];
+  seasonRead: boolean;
+  players: string[];
+};
+
+export const RecapStage = ({
+  label,
+  heading,
+  ended,
+  title,
+  gameRef,
+  deck,
+  actions,
+  withdraw,
+  cover = false,
+  children,
+}: {
+  label: string;
+  heading: ReactNode;
+  ended: string | null;
+  title: string;
+  gameRef: GameRef;
+  deck: RecapDeck | null;
+  actions: ReactNode;
+  withdraw?: ReactNode;
+  cover?: boolean;
+  children?: ReactNode;
+}) => {
+  const cut: Cut = useLayout() === "phone" ? "tall" : "wide";
+  const [drawn, setDrawn] = useState<HTMLDivElement | null>(null);
+  const { room, deckWidth, layoutStyle, roomStyle } = useDeckFit(cut, cover);
   const recap = (
     <section
       data-surface="shell"
-      aria-label={words.seasonEndings[ending]}
+      aria-label={label}
       className="season-recap"
       data-cover={cover || undefined}
       data-cut={cut}
@@ -123,43 +188,39 @@ export const SeasonRecap = ({
       {cover && <img className="season-recap__painting" alt="" {...paintingSources("season-citadel")} sizes="100vw" />}
       <div className="season-recap__layout" style={layoutStyle}>
         <header className="season-recap__head">
-          {game && <p className="text-app-label text-app-gold">{seasonEnded(game)}</p>}
+          {ended && <p className="text-app-label text-app-gold">{ended}</p>}
           {/* A phone's column is too narrow for the ending at display size: it reads at a title's. */}
           <h1 className={cut === "tall" ? "text-app-title text-app-ink" : "text-app-display text-app-ink"}>
-            {words.seasonEndings[ending]}
+            {heading}
           </h1>
           {/* A desktop's LORDS to withdraw stand beside the season, so the cards keep the height a row of them takes. */}
           {cut === "wide" && withdraw && <div className="season-recap__withdraw">{withdraw}</div>}
         </header>
-        {board &&
-          (own ? (
-            <div ref={room} className="season-recap__room" style={roomStyle}>
-              <DeckFrame cut={cut} width={deckWidth}>
-                <Deck deckRef={setDeck} cut={cut} title={title}>
-                  <PlaceCard own={own} field={board.entries.length} prize={prizeOf(board, own)} />
-                  <PodiumCard board={board} viewer={viewer} />
-                  <SitesCard own={own} />
-                  <HaulCard own={own} />
-                </Deck>
-              </DeckFrame>
-            </div>
-          ) : (
-            <SpectatorBoardGrid board={board} viewer={viewer} />
-          ))}
+        {deck ? (
+          <div ref={room} className="season-recap__room" style={roomStyle}>
+            <DeckFrame cut={cut} width={deckWidth}>
+              <Deck deckRef={setDrawn} cut={cut} title={title}>
+                {deck.cards}
+              </Deck>
+            </DeckFrame>
+          </div>
+        ) : (
+          children
+        )}
         <footer className="season-recap__foot">
           {cut === "tall" && withdraw}
-          {board && own && !sharesThroughSheet() && <p className="season-recap__hint">{shareHint()}</p>}
+          {deck && !sharesThroughSheet() && <p className="season-recap__hint">{shareHint()}</p>}
           <span className="season-recap__steps">
             {actions}
-            {board && own && (
+            {deck && (
               <ShareSeason
-                card={deck}
+                card={drawn}
                 cut={cut}
-                line={shareLine(title, own, board.entries.length)}
+                line={deck.line}
                 gameRef={gameRef}
-                drawnFrom={[game, board, viewer]}
-                seasonRead={game !== undefined}
-                players={deckPlayers(board, own)}
+                drawnFrom={deck.drawnFrom}
+                seasonRead={deck.seasonRead}
+                players={deck.players}
               />
             )}
           </span>
@@ -172,6 +233,8 @@ export const SeasonRecap = ({
   return cover ? createPortal(recap, document.body) : recap;
 };
 
+const prizeTextOf = (lords: number | undefined): string | null => (lords === undefined ? null : formatExact(lords));
+
 /** The LORDS a player's place on the podium pays, once a pool is published: the ledger's award, else the place held. */
 const prizeOf = (board: HeraldFrontierLeaderboard, entry: Entry): number | undefined =>
   seasonPodium(board)?.find(
@@ -179,8 +242,7 @@ const prizeOf = (board: HeraldFrontierLeaderboard, entry: Entry): number | undef
   )?.lords;
 
 /** What Share says beside the image: "Playtest · #3 of 45 realms". */
-const shareLine = (title: string, own: Entry, field: number) =>
-  `${title} · #${formatAmount(own.rank)} ${words.recap.ofRealms(formatAmount(field))}`;
+export const shareLine = (title: string, rank: number, field: string) => `${title} · #${formatAmount(rank)} ${field}`;
 
 /**
  * The deck's room, measured for the scale that fits the deck to it: the room is whichever element the ref callback is
@@ -369,37 +431,56 @@ const deckStyle = (cut: Cut): CSSProperties & Record<`--deck-${string}`, string>
 });
 
 /** One card: its number in the deck and its name at the top (its name alone, outside the deck), what it holds under. */
-const Card = ({ name, alone = false, children }: { name: CardName; alone?: boolean; children: ReactNode }) => (
+export const Card = ({
+  name,
+  title = words.recap.cardNames[name],
+  alone = false,
+  children,
+}: {
+  name: CardName;
+  title?: string;
+  alone?: boolean;
+  children: ReactNode;
+}) => (
   <article className="season-card" data-card={name}>
-    <span className="season-card__step">
-      {alone ? words.recap.cardNames[name] : `${CARDS.indexOf(name) + 1} · ${words.recap.cardNames[name]}`}
-    </span>
+    <span className="season-card__step">{alone ? title : `${CARDS.indexOf(name) + 1} · ${title}`}</span>
     {children}
   </article>
 );
 
 /** Your place: your portrait with your Order, your place of the field, your name (whole, however long), your prize. */
-const PlaceCard = ({ own, field, prize }: { own: Entry; field: number; prize: number | undefined }) => {
-  const profile = usePlayerProfile(own.address);
-  const name = usePlayerDisplayName(own.address)!;
-  const aspect = orderAspect(own.order);
+export const PlaceCard = ({
+  player,
+  aspect,
+  mark,
+  rank,
+  field,
+  lords,
+}: {
+  player: string;
+  aspect: AspectId | null;
+  mark: ReactNode;
+  rank: number;
+  field: string;
+  lords: string | null;
+}) => {
+  const profile = usePlayerProfile(player);
+  const name = usePlayerDisplayName(player)!;
   return (
     <Card name="place">
       <span className="season-card__who">
-        <AppPortrait src={playerPortraitUrl(own.address, profile.portrait)} name={name} size="fill" own />
-        <span className="season-card__order">
-          {aspect ? <AspectMark aspect={aspect} size={56} decorative /> : <OrderEmblem order={own.order} size={56} />}
-        </span>
+        <AppPortrait src={playerPortraitUrl(player, profile.portrait)} name={name} size="fill" own />
+        <span className="season-card__order">{mark}</span>
       </span>
-      <b className="season-card__rank">#{formatAmount(own.rank)}</b>
-      <span className="season-card__of">{words.recap.ofRealms(formatAmount(field))}</span>
+      <b className="season-card__rank">#{formatAmount(rank)}</b>
+      <span className="season-card__of">{field}</span>
       <HudAspectName aspect={aspect} className="season-card__name">
         {name}
       </HudAspectName>
-      {prize !== undefined && (
+      {lords !== null && (
         <span className="season-card__prize">
           <Icon name="victory" size={30} />
-          {`${words.recap.prize} · ${formatExact(prize)} ${sharedWords.lords}`}
+          {`${words.recap.prize} · ${lords} ${sharedWords.lords}`}
         </span>
       )}
     </Card>
@@ -489,25 +570,40 @@ const podiumPlaces = (board: HeraldFrontierLeaderboard): { place: number; holder
   seasonPodium(board) ??
   board.entries.slice(0, 3).map((entry) => ({ place: entry.rank, holder: { address: entry.address } }));
 
+const OrderMark = ({ order }: { order: number }) => {
+  const aspect = orderAspect(order);
+  return aspect ? <AspectMark aspect={aspect} size={56} decorative /> : <OrderEmblem order={order} size={56} />;
+};
+
+type SiteTotals = { total: number } & Record<SiteKind, number>;
+
+const entrySites = ({ sites_cleared }: Entry): SiteTotals => ({
+  total: sites_cleared.total,
+  Camp: sites_cleared[SITE_COUNTS.Camp],
+  Rift: sites_cleared[SITE_COUNTS.Rift],
+  Ruin: sites_cleared[SITE_COUNTS.Ruin],
+  Beasts: sites_cleared[SITE_COUNTS.Beasts],
+});
+
 /** Your sites: how many you cleared, then each kind with its painting, and your depth once through the spire. */
-const SitesCard = ({ own }: { own: Entry }) => (
+export const SitesCard = ({ sites, depth }: { sites: SiteTotals; depth: number }) => (
   <Card name="sites">
-    <b className="season-card__big">{formatShort(own.sites_cleared.total)}</b>
+    <b className="season-card__big">{formatShort(sites.total)}</b>
     <span className="season-card__title">{words.result.sitesCleared}</span>
     <div className="season-card__tiles">
       {SITE_KINDS.map((kind) => (
         <CardTile
           key={kind}
           icon={TARGET_MARKS[kind].icon}
-          value={formatShort(own.sites_cleared[SITE_COUNTS[kind]])}
+          value={formatShort(sites[kind])}
           label={TARGET_MARKS[kind].word}
         />
       ))}
     </div>
-    {own.deepest_depth > 0 && (
+    {depth > 0 && (
       <span className="season-card__depth">
         <Icon name="portal" size={30} />
-        {`${words.result.deepest} · ${layerName(own.deepest_depth)}`}
+        {`${words.result.deepest} · ${layerName(depth)}`}
       </span>
     )}
   </Card>
@@ -635,8 +731,8 @@ const SpectatorBoardGrid = ({ board, viewer }: { board: HeraldFrontierLeaderboar
       <PodiumCard board={board} viewer={viewer} alone />
       <article className="season-card" data-card="field">
         <span className="season-card__step">{words.recap.overviewCardNames.field}</span>
-        <b className="season-card__big">{formatShort(board.entries.length)}</b>
-        <span className="season-card__title">{words.recap.realmsCount(board.entries.length)}</span>
+        <b className="season-card__big">{formatExact(board.entries.length)}</b>
+        <span className="season-card__title">{words.recap.realms(board.entries.length)}</span>
         <ul className="season-chronicle__list">
           {byAspect.map(({ id, name, count }) => (
             <li key={id} style={aspectVariables(id) as CSSProperties} className="season-chronicle__row">
@@ -674,129 +770,5 @@ const SpectatorBoardGrid = ({ board, viewer }: { board: HeraldFrontierLeaderboar
         </div>
       </article>
     </div>
-  );
-};
-
-export const SeasonRaceRecap = ({
-  game,
-  ending,
-  actions,
-}: {
-  game: AspectSeasonGame;
-  ending: keyof typeof words.seasonEndings;
-  actions: ReactNode;
-}) => {
-  const cut: Cut = useLayout() === "phone" ? "tall" : "wide";
-  const {
-    finishHeight,
-    stageHeight,
-    standings: ranked,
-    winner,
-  } = aspectRaceStandings(game.aspect_race, game.aspect_members ?? null);
-  const seasonDays = seasonDaysOf(game);
-  const { name, order, aspect: ownAspect } = seasonPlayerHome(game);
-  return (
-    <section
-      data-surface="shell"
-      data-race-recap
-      aria-label={words.seasonEndings[ending]}
-      className="season-recap"
-      data-cut={cut}
-    >
-      <div className="season-recap__layout">
-        <header className="season-recap__head">
-          <p className="text-app-label text-app-gold">{seasonEnded(game)}</p>
-          <h1 className={cut === "tall" ? "text-app-title text-app-ink" : "text-app-display text-app-ink"}>
-            {winner ? words.aspectPage.won(winner.name) : words.seasonEndings[ending]}
-          </h1>
-        </header>
-        <div className="season-chronicle">
-          <article className="season-card" data-card="place">
-            <span className="season-card__step">{words.recap.raceCardNames.towers}</span>
-            <ul className="season-chronicle__list">
-              {ranked.map((row, index) => (
-                <li
-                  key={row.id}
-                  data-own={ownAspect === row.id || undefined}
-                  style={aspectVariables(row.id) as CSSProperties}
-                  className="season-chronicle__row"
-                >
-                  <span className="season-chronicle__lead">
-                    <b className="text-app-gold">{index + 1}</b>
-                    <AspectMark aspect={row.id} size={24} decorative />
-                    <span>{row.name}</span>
-                  </span>
-                  <span className="season-chronicle__val">{words.aspectPage.height(row.height, finishHeight)}</span>
-                </li>
-              ))}
-            </ul>
-          </article>
-          <article className="season-card" data-card="podium">
-            <span className="season-card__step">{words.recap.raceCardNames.stages}</span>
-            <ul className="season-chronicle__list">
-              {ranked.map((row) => (
-                <li key={row.id} style={aspectVariables(row.id) as CSSProperties} className="season-chronicle__row">
-                  <span className="season-chronicle__lead">
-                    <AspectMark aspect={row.id} size={24} decorative />
-                    <span>{row.name}</span>
-                  </span>
-                  <span className="season-chronicle__val text-app-gold">
-                    {row.finished ? words.aspectPage.finished : words.aspectPage.stage(row.stage, RACE_STAGE_COUNT)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </article>
-          <article className="season-card" data-card="sites">
-            <span className="season-card__step">
-              {name ? words.recap.raceCardNames.standing : words.recap.raceCardNames.field}
-            </span>
-            {name && ownAspect !== null ? (
-              <div className="flex flex-col items-center gap-3">
-                <AspectMark aspect={ownAspect} size={64} decorative />
-                <span className="season-card__title">{name}</span>
-                <span className="text-app-label text-app-muted">
-                  {`${aspectName(ownAspect)}${order ? ` · ${order.orderName}` : ""}`}
-                </span>
-              </div>
-            ) : (
-              <>
-                <b className="season-card__big">{formatShort(game.player_count)}</b>
-                <span className="season-card__title">{words.recap.realmsCount(game.player_count)}</span>
-                <ul className="season-chronicle__list">
-                  {ranked.map((row) => (
-                    <li
-                      key={row.id}
-                      style={aspectVariables(row.id) as CSSProperties}
-                      className="season-chronicle__row"
-                      data-field-aspect={row.id}
-                    >
-                      <span className="season-chronicle__lead">
-                        <AspectMark aspect={row.id} size={20} decorative />
-                        <span>{row.name}</span>
-                      </span>
-                      {row.members !== null && <span>{words.aspectStep.members(row.members)}</span>}
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </article>
-          <article className="season-card" data-card="haul">
-            <span className="season-card__step">{words.recap.raceCardNames.season}</span>
-            <span className="season-card__title">{seasonTitle(game)}</span>
-            {seasonDays !== null && (
-              <p className="text-app-label text-app-gold">{words.recap.seasonDays(seasonDays)}</p>
-            )}
-            <p className="text-app-label text-app-muted">
-              {words.season.stageLine(RACE_TRIUMPHS.map(({ name }) => name).join(" · "), stageHeight)}
-            </p>
-          </article>
-        </div>
-        <footer className="season-recap__foot">
-          <span className="season-recap__steps">{actions}</span>
-        </footer>
-      </div>
-    </section>
   );
 };

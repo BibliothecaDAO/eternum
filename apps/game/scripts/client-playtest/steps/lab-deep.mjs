@@ -530,100 +530,126 @@ const OPENING_STATE = `JSON.stringify({
 
 const RANK_REQUESTS = `JSON.stringify(performance.getEntriesByType("resource").map((entry) => entry.name).filter((name) => /\\/leaderboard|\\/days\\/\\d+\\/ranks/.test(name)))`;
 
-export function raceBoardSteps(result) {
-  const scenario = result === null ? "race" : result === "won" ? "race-finished" : "race-expired";
+const RACE_END_STATE = `JSON.stringify((() => {
+  const recap = document.querySelector("[data-cover]");
+  return {
+    text: recap?.textContent ?? "",
+    cards: [...(recap?.querySelectorAll("[data-card]") ?? [])].map((card) => card.dataset.card),
+    heights: [...(recap?.querySelectorAll("[data-race-aspect]") ?? [])].map((row) => row.textContent),
+  };
+})())`;
+
+export function raceEndSteps(result) {
+  const ending = result === "won" ? wordTemplateAt("aspectPage.won", ["Luminary"]) : wordAt("aspectPage.noFinisher");
   return [
     enterOnMap("Deep"),
-    ...(result === null
-      ? [
-          {
-            name: "opening-at-launch",
-            watchMs: 0,
-            play: async ({ browser, extraScreenshot }) => {
-              const state = await readUntil(
-                () => browser.read(OPENING_STATE),
-                (read) => read.lines.length > 0,
-                PLAYABLE_WAIT_MS,
-              );
-              extraScreenshot("opening-line");
-              return { state };
-            },
-            verify: ({ played }) =>
-              played.state.moment === "deep" &&
-              played.state.lines.length > 0 &&
-              played.state.lines[0].includes("Hold sites to earn") &&
-              !played.state.places.includes(HUD_WORDS.research)
-                ? completed(played)
-                : failed(
-                    "The Deep race session must open on the Deep contextual lesson, with Research still waiting on Essence",
-                    played,
-                  ),
-          },
-          {
-            name: "each-line-once-then-none-after-reload",
-            watchMs: 0,
-            play: async (context) => {
-              const { browser } = context;
-              const told = [];
-              let state = browser.read(OPENING_STATE);
-              for (let attempt = 0; attempt < 16 && state.lines.length > 0; attempt += 1) {
-                const line = state.lines[0];
-                told.push(line);
-                browser.read(
-                  `(() => { document.querySelector('[data-tutorial-dock] button[aria-label=${JSON.stringify(HUD_WORDS.close)}]')?.click(); return true; })()`,
-                );
-                state = await readUntil(
-                  () => browser.read(OPENING_STATE),
-                  (shown) => shown.lines[0] !== line,
-                  SHEET_WAIT_MS,
-                );
-              }
-              const back = await reloadOn("Deep", "map", scenario)(context);
-              await putAwayTheWalletStep(browser);
-              const after = browser.read(OPENING_STATE);
-              context.extraScreenshot("opening-after-reload");
-              return { told, after, back: back.reloaded };
-            },
-            verify: ({ played }) =>
-              played.back &&
-              played.told.length >= 2 &&
-              new Set(played.told).size === played.told.length &&
-              played.after.lines.length === 0
-                ? completed(played)
-                : failed("Each line must be told once, and none again after the page loads again", played),
-          },
-          {
-            name: "skipped-tutorial-shows-the-banner",
-            watchMs: 0,
-            play: async (context) => {
-              await skipTheTutorial(context.browser);
-              const back = await reloadOn("Deep", "map", scenario)(context);
-              await putAwayTheWalletStep(context.browser);
-              await openDailyQuestIfChip(context.browser);
-              const state = await readUntil(
-                () => context.browser.read(OPENING_STATE),
-                (read) => read.banner.length > 0,
-                PLAYABLE_WAIT_MS,
-              );
-              context.extraScreenshot("day-banner-everything");
-              return { back, state };
-            },
-            verify: ({ played }) =>
-              played.state.banner.length > 0
-                ? completed(played)
-                : failed("With the tutorial skipped the day banner must show", played),
-          },
-        ]
-      : []),
+    {
+      name: "season-end-cards",
+      play: async ({ browser }) =>
+        readUntil(
+          () => browser.read(RACE_END_STATE),
+          (state) => state.heights.length > 0,
+          PLAYABLE_WAIT_MS,
+        ),
+      verify: ({ played }) =>
+        played.text.includes(ending) &&
+        ["place", "podium", "sites", "haul"].every((card) => played.cards.includes(card)) &&
+        played.heights.length === 4 &&
+        played.heights[0].includes("Luminary") &&
+        played.heights[0].includes(formatExact(result === "won" ? 10_000 : 6_400))
+          ? completed(played)
+          : failed("A finished race must cover the map with the player's four cards and the four Aspects", played),
+    },
+  ];
+}
+
+export function raceBoardSteps() {
+  return [
+    enterOnMap("Deep"),
+    {
+      name: "opening-at-launch",
+      watchMs: 0,
+      play: async ({ browser, extraScreenshot }) => {
+        const state = await readUntil(
+          () => browser.read(OPENING_STATE),
+          (read) => read.lines.length > 0,
+          PLAYABLE_WAIT_MS,
+        );
+        extraScreenshot("opening-line");
+        return { state };
+      },
+      verify: ({ played }) =>
+        played.state.moment === "deep" &&
+        played.state.lines.length > 0 &&
+        played.state.lines[0].includes("Hold sites to earn") &&
+        !played.state.places.includes(HUD_WORDS.research)
+          ? completed(played)
+          : failed(
+              "The Deep race session must open on the Deep contextual lesson, with Research still waiting on Essence",
+              played,
+            ),
+    },
+    {
+      name: "each-line-once-then-none-after-reload",
+      watchMs: 0,
+      play: async (context) => {
+        const { browser } = context;
+        const told = [];
+        let state = browser.read(OPENING_STATE);
+        for (let attempt = 0; attempt < 16 && state.lines.length > 0; attempt += 1) {
+          const line = state.lines[0];
+          told.push(line);
+          browser.read(
+            `(() => { document.querySelector('[data-tutorial-dock] button[aria-label=${JSON.stringify(HUD_WORDS.close)}]')?.click(); return true; })()`,
+          );
+          state = await readUntil(
+            () => browser.read(OPENING_STATE),
+            (shown) => shown.lines[0] !== line,
+            SHEET_WAIT_MS,
+          );
+        }
+        const back = await reloadOn("Deep", "map", "race")(context);
+        await putAwayTheWalletStep(browser);
+        const after = browser.read(OPENING_STATE);
+        context.extraScreenshot("opening-after-reload");
+        return { told, after, back: back.reloaded };
+      },
+      verify: ({ played }) =>
+        played.back &&
+        played.told.length >= 2 &&
+        new Set(played.told).size === played.told.length &&
+        played.after.lines.length === 0
+          ? completed(played)
+          : failed("Each line must be told once, and none again after the page loads again", played),
+    },
+    {
+      name: "skipped-tutorial-shows-the-banner",
+      watchMs: 0,
+      play: async (context) => {
+        await skipTheTutorial(context.browser);
+        const back = await reloadOn("Deep", "map", "race")(context);
+        await putAwayTheWalletStep(context.browser);
+        await openDailyQuestIfChip(context.browser);
+        const state = await readUntil(
+          () => context.browser.read(OPENING_STATE),
+          (read) => read.banner.length > 0,
+          PLAYABLE_WAIT_MS,
+        );
+        context.extraScreenshot("day-banner-everything");
+        return { back, state };
+      },
+      verify: ({ played }) =>
+        played.state.banner.length > 0
+          ? completed(played)
+          : failed("With the tutorial skipped the day banner must show", played),
+    },
     {
       name: "read-aspect-race",
       play: async ({ browser, extraScreenshot }) => {
-        if (result === null) {
-          browser.read(
-            `(() => { document.querySelector('[data-daily-quest] button[aria-label=${JSON.stringify(HUD_WORDS.close)}]')?.click(); return true; })()`,
-          );
-          await openPlace(browser, HUD_WORDS.season);
-        }
+        browser.read(
+          `(() => { document.querySelector('[data-daily-quest] button[aria-label=${JSON.stringify(HUD_WORDS.close)}]')?.click(); return true; })()`,
+        );
+        await openPlace(browser, HUD_WORDS.season);
         const race = await readUntil(
           () => browser.read(RACE_BOARD_STATE),
           (state) => state.race.visible,
@@ -654,15 +680,13 @@ export function raceBoardSteps(result) {
           race.text.includes("Prowess") &&
           race.text.includes("Havoc") &&
           race.text.includes("Insight") &&
-          race.text.includes(boardFigure(played.race.layout, result === "won" ? 10_000 : 6_400)) &&
-          (result !== "expired" || played.race.ended === "none") &&
+          race.text.includes(boardFigure(played.race.layout, 6_400)) &&
           members.text.includes(formatExact(1_250)) &&
           members.text.includes(formatExact(3_750)) &&
           scoped.includes(7) &&
-          scoped.includes(9) &&
-          (result === null || played.race.ended)
+          scoped.includes(9)
           ? completed(played)
-          : failed("The scoped native race must show four heights, both members' Glory and the early winner", played);
+          : failed("The scoped native race must show four heights, and both members' Glory", played);
       },
     },
     {

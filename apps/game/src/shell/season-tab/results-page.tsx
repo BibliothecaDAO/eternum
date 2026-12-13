@@ -21,7 +21,8 @@ import { markResultsSeen } from "../play/seen-results";
 import { archivedSeason } from "./archive/archive";
 import { useFinishedGame } from "./finished-game";
 import { gameOfResults } from "./results-link";
-import { SeasonRaceRecap, SeasonRecap } from "./season-recap";
+import { SeasonRaceRecap } from "./season-race-recap";
+import { SeasonRecap } from "./season-recap";
 
 export const ResultsPage = () => {
   const { id } = useParams();
@@ -92,18 +93,18 @@ const AspectSeasonResult = ({
   fromList: boolean;
 }) => {
   const onShard = archivedSeason(gameRef) === undefined;
-  const actions = (
+  const actions = (posts: boolean) => (
     <>
       <AppButton kind="secondary" icon="leaderboard" to="/season">
         {words.app.season}
       </AppButton>
       {onShard && <EndMapButton gameRef={gameRef} />}
-      <ContinueButton fromList={fromList} leads />
+      <ContinueButton fromList={fromList} leads={!posts} />
     </>
   );
   return (
     <ResultsFrame painting="season-citadel">
-      <SeasonRaceRecap game={game} ending="lifted" actions={actions} />
+      <SeasonRaceRecap game={game} actions={actions} />
     </ResultsFrame>
   );
 };

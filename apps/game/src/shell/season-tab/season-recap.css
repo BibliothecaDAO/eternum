@@ -567,6 +567,9 @@
   gap: 10px;
   width: 100%;
 }
+.season-card__tiles > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
 .season-card[data-card="haul"] .season-card__tiles {
   flex: 1;
   grid-auto-rows: 1fr;
@@ -639,6 +642,13 @@
 }
 .season-deck[data-cut="tall"] .season-card[data-card="podium"] {
   gap: 40px;
+}
+.season-deck[data-cut="tall"] .season-card[data-card="podium"]:has(li:nth-child(4)) {
+  gap: 18px;
+  padding-bottom: 16px;
+}
+.season-deck[data-cut="tall"] .season-card__podium:has(li:nth-child(4)) li {
+  padding-block: 6px;
 }
 .season-deck[data-cut="tall"] .season-card__podium b {
   min-width: 30px;

@@ -498,10 +498,11 @@ frames the ring. The lab snapshot is `/lab/game?scenario=deep`; its current fact
 component tests.
 
 The race board opens from Season, or by selecting a fixed Aspect hyperstructure in the Deep. It reads heights, Glory,
-Triumph days and the winner from native facts; after a finish the same board opens over the map. `--steps lab-race` and
-`--steps lab-race-finished` exercise the production board on scoped snapshots, recording standings and member
-screenshots on desktop and phone. Their lab snapshots are `/lab/game?scenario=race` and `race-finished`. Contract
-payment, bane and finish behavior is checked by the native lifecycle suite; the lab fixtures prove its presentation.
+Triumph days and the winner from native facts. `--steps lab-race` exercises the production board on a scoped snapshot,
+recording standings and member screenshots on desktop and phone. After a finish the player's season cards cover the map:
+`--steps lab-race-finished` and `--steps lab-race-expired` check them. Their lab snapshots are `/lab/game?scenario=race`
+and `race-finished`. Contract payment, bane and finish behavior is checked by the native lifecycle suite; the lab
+fixtures prove its presentation.
 
 ## Browser Testing with `agent-browser` Skill
 

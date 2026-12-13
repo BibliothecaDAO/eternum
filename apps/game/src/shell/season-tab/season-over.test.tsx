@@ -9,6 +9,7 @@ import { readsSettled } from "@/testing/settles";
 const facts = vi.hoisted(() => ({
   race: false,
   viewer: null as string | null,
+  status: "Ended",
 }));
 // The web: season-recap.test.tsx plays the recap in each app.
 vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
@@ -63,22 +64,32 @@ vi.mock("@/ui/features/frontier/board/season-board", async () => {
 });
 vi.mock("./finished-game", async () => {
   const { ARCHIVED_SEASONS } = await import("./archive/archive");
-  return { useFinishedGame: () => ARCHIVED_SEASONS[0]! };
+  const race = {
+    finish_height: 10_000,
+    season_days: 18,
+    heights: { 1: 800, 2: 4_857, 3: 10_000, 4: 3_220 },
+    triumph_percents: { 1: 200, 2: 200, 3: 50, 4: 200 },
+    winner: 3,
+  };
+  return {
+    useFinishedGame: () =>
+      facts.race
+        ? { ...ARCHIVED_SEASONS[0]!, status: facts.status, aspect_race: race, player_state: null }
+        : ARCHIVED_SEASONS[0]!,
+  };
 });
-// Identity answers for the players the recap names; nothing else on the page answers.
 vi.stubGlobal("fetch", (input: string | URL | Request) =>
   new URL(input instanceof Request ? input.url : String(input), "http://localhost").pathname.endsWith("/api/profiles")
     ? Promise.resolve(Response.json({ profiles: {} }))
-    : new Promise<Response>(() => {}),
+    : Promise.resolve(new Response(null, { status: 404 })),
 );
 // A browser whose clipboard takes a PNG, so the recap's first step is Copy image.
 vi.stubGlobal("ClipboardItem", { supports: (type: string) => type === "image/png" });
 vi.stubGlobal("navigator", { ...navigator, clipboard: { write: async () => {} } });
 
-vi.mock("@/ui/features/frontier/aspect/aspect-page", () => ({
-  FrontierAspectPage: ({ onClose }: { onClose: () => void }) => <button onClick={onClose}>Close race board</button>,
-}));
+import { aspectName } from "@bibliothecadao/types";
 
+import { words } from "@/ui/design-system/kit/words";
 import { setViewportWidth } from "../frame/test-viewport";
 import { SeasonOver } from "./season-over";
 
@@ -88,15 +99,15 @@ const CANZI = "0x648174392d94df37bc7d59c3abf22116d20df16ddf0e380c5ff79aff86738c4
 let unmount: (() => Promise<void>) | null = null;
 afterEach(async () => {
   await unmount?.();
-  Object.assign(facts, { race: false, viewer: null });
+  Object.assign(facts, { race: false, viewer: null, status: "Ended" });
 });
 
-const open = async ({ viewer = CANZI as string | null, width = 1440, race = false } = {}) => {
-  Object.assign(facts, { race, viewer });
+const open = async ({ viewer = CANZI as string | null, width = 1440, race = false, status = "Ended" } = {}) => {
+  Object.assign(facts, { race, viewer, status });
   setViewportWidth(width);
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
-  const client = new QueryClient();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
@@ -117,7 +128,7 @@ const open = async ({ viewer = CANZI as string | null, width = 1440, race = fals
 const said = (page: Element) => page.textContent?.replace(/\s+/g, " ") ?? "";
 /** The recap's row as drawn: an icon button's label, else its words with the step's number before them. */
 const row = (page: HTMLElement) =>
-  [...page.querySelectorAll<HTMLButtonElement>(".season-recap button[data-kind]")].map(
+  [...page.querySelectorAll<HTMLButtonElement>("[data-cover] button[data-kind]")].map(
     (button) => button.getAttribute("aria-label") ?? button.textContent,
   );
 
@@ -129,13 +140,15 @@ it("ends the season with the recap at once: Exit and its two steps to post", asy
   }
 });
 
-it("opens the native race board and preserves principal return without requesting the old ranking", async () => {
+it("covers an ended race with its result, the LORDS still to withdraw and Exit, asking for no board", async () => {
   const page = await open({ race: true });
-  expect(page.querySelector("[data-race-ended]")).not.toBeNull();
-  expect(said(page)).toContain("Return principal");
-  expect(page.querySelector(".season-recap")).toBeNull();
-  await act(async () =>
-    [...page.querySelectorAll("button")].find((button) => button.textContent === "Close race board")!.click(),
-  );
-  expect(page.querySelector("[data-race-ended]")).toBeNull();
+  const recap = page.querySelector("[data-cover]")!;
+  expect(recap.querySelector("h1")?.textContent).toBe(words.aspectPage.won(aspectName(3)));
+  expect(said(recap)).toContain("Return principal");
+  expect(row(page)).toEqual([words.exit]);
+});
+
+it("leaves the map standing until the directory says the race is over", async () => {
+  const page = await open({ race: true, status: "Live" });
+  expect(page.querySelector("[data-cover]")).toBeNull();
 });
