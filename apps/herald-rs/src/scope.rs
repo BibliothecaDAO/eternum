@@ -2,7 +2,7 @@ use serde_json::Value;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::{Arc, LazyLock};
 
-use crate::days::{Calendar, day_of};
+use crate::days::{Calendar, SeasonDay, day_of};
 use crate::felt::Felt;
 use crate::fold::Row;
 use crate::tables::TABLES;
@@ -206,6 +206,7 @@ pub fn row_keys(model: &str, row: &Fact, spacing: Option<i64>) -> Result<RowKeys
 #[derive(Default, Clone, PartialEq)]
 pub struct Expedition {
     pub day: i64,
+    pub day_start: i64,
     pub spacing: i64,
     pub owners: BTreeSet<String>,
     pub realms: BTreeSet<String>,
@@ -415,8 +416,8 @@ impl ExpeditionRules {
         }))
     }
 
-    pub fn season_day(&self, timestamp: i64) -> Result<Option<i64>, String> {
-        Ok(day_of(&self.calendar, timestamp)?.map(|day| day.index))
+    pub fn map_day(&self, timestamp: i64) -> Result<Option<SeasonDay>, String> {
+        day_of(&self.calendar, timestamp.min(self.calendar.end_at - 1))
     }
 
     fn depth(&self, row: i64) -> i64 {
@@ -424,11 +425,11 @@ impl ExpeditionRules {
     }
 
     pub fn realm_site(&self, region_id: i64, timestamp: i64) -> Result<Option<(i64, i64)>, String> {
-        Ok(self.season_day(timestamp)?.map(|day| {
+        Ok(self.map_day(timestamp)?.map(|day| {
             let half = self.spacing.div_euclid(2);
             (
                 (region_id - 1) * self.spacing + half,
-                day * 4 * self.spacing + half,
+                day.index * 4 * self.spacing + half,
             )
         }))
     }
@@ -528,7 +529,8 @@ pub fn derive_scope(
             row.get("row"),
         ))
     };
-    let today = rules.season_day(timestamp)?.unwrap_or(-1);
+    let map_day = rules.map_day(timestamp)?;
+    let today = map_day.map_or(-1, |day| day.index);
     let viewing_owners = resolve_owners(actor.or(visit), read)?;
     let mut owners = viewing_owners.clone();
     owners.extend(resolve_owners(visit, read)?);
@@ -582,7 +584,7 @@ pub fn derive_scope(
             ));
         }
         let day = number(&days[0].get("day"));
-        if rules.season_day(timestamp)? == Some(day) {
+        if day == today {
             armies.push(army);
         }
     }
@@ -663,6 +665,7 @@ pub fn derive_scope(
     }
     scope.expedition = Some(Expedition {
         day: today,
+        day_start: map_day.map_or(0, |day| day.start),
         spacing,
         owners,
         realms,

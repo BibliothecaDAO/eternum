@@ -9,8 +9,12 @@ export default {
       config: adminConfigOf(env),
       audit: new AuditLog(env.DB),
       launch: (input, init) => env.LAUNCH.fetch(input, init),
+      chat: env.CHAT,
       send: (input, init) => fetch(input, init),
       now: () => Date.now(),
     }).fetch(request);
+  },
+  scheduled(_controller: ScheduledController, env: AdminBindings): Promise<void> {
+    return new AuditLog(env.DB).forgetChatText(Date.now());
   },
 } satisfies ExportedHandler<AdminBindings>;

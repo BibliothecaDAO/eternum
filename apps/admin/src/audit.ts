@@ -1,3 +1,4 @@
+import { CHAT_RETENTION_MS } from "../../realms/server/chat/chat-objects";
 import type { Environment } from "./env";
 
 /** One operator action as the Audit screen lists it. */
@@ -13,7 +14,8 @@ export interface AuditRow {
   response: string | null;
 }
 
-const RESPONSE_LIMIT = 2_000;
+const RESPONSE_LIMIT = 1_500_000;
+const FORGET_EVERY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Records each action before it is sent and completes it after, so a call that crashed half-way still shows, as sent.
@@ -43,6 +45,25 @@ export class AuditLog {
     await this.db
       .prepare("UPDATE actions SET state = 'failed', response = ? WHERE id = ?")
       .bind(message.slice(0, RESPONSE_LIMIT), id)
+      .run();
+  }
+
+  async forgetChatText(now: number): Promise<void> {
+    await this.db
+      .prepare(
+        `WITH chat AS (
+           SELECT id, response FROM actions
+             WHERE state = 'done' AND json_valid(response) AND json_extract(request, '$.room') IS NOT NULL
+         )
+         UPDATE actions SET response = json_set(chat.response, '$.removed', json((
+             SELECT json_group_array(json(value)) FROM json_each(chat.response, '$.removed')
+               WHERE json_extract(value, '$.at') > ?1
+           )))
+           FROM chat WHERE chat.id = actions.id AND EXISTS (
+             SELECT 1 FROM json_each(chat.response, '$.removed') WHERE json_extract(value, '$.at') <= ?1
+           )`,
+      )
+      .bind(now - CHAT_RETENTION_MS + FORGET_EVERY_MS)
       .run();
   }
 

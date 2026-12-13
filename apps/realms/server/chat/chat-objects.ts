@@ -7,3 +7,5 @@ export type ChatObjectClass = (typeof CHAT_OBJECT_CLASSES)[number];
 
 /** The most objects one call names: each is a subrequest, and a Worker request has a thousand. */
 export const CHAT_RETENTION_BATCH = 100;
+
+export const CHAT_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;

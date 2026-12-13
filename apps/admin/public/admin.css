@@ -295,6 +295,10 @@ td.end {
   text-align: right;
   white-space: nowrap;
 }
+.said,
+dialog code {
+  overflow-wrap: anywhere;
+}
 td.quiet-cell {
   color: var(--muted);
 }
@@ -416,6 +420,7 @@ label {
   font-size: 14px;
 }
 input,
+select,
 textarea {
   padding: 8px 10px;
   border: 1px solid var(--line2);

@@ -1,9 +1,11 @@
 import { BLITZ_SLOT_NAME_PATTERN, normalizeStarknetAddress } from "@realms-world/identity";
 import { readHerald } from "@bibliothecadao/eternum/game-client";
+import type { HeraldGameDirectoryEntry } from "@bibliothecadao/eternum/game-sync";
 import { aspectChatRoom, aspects, GLOBAL_CHAT_CHANNEL_ID, parseAspectChatRoom } from "@bibliothecadao/types";
 
 import { aspectOn } from "../account-aspect";
 import { directoryShard } from "../directory";
+import type { IdentityEnv } from "../env";
 
 export type ChatRoomId =
   | typeof GLOBAL_CHAT_CHANNEL_ID
@@ -41,7 +43,7 @@ export const gameRoomsOf = async (db: D1Database, realmsId: string): Promise<Cha
   if (!shard) return [];
   try {
     const directory = await readHerald(shard.url, "directory", { player: account.address });
-    const open = directory.games.filter((game) => game.status === "Registration" || game.status === "Live");
+    const open = directory.games.filter(isOpen);
     const blitz = open
       .filter((game) => game.mode === "blitz" && Boolean(game.player_state?.registered || game.player_state?.settled))
       .map((game) => gameRoomOf(shard.chainId, game.game_id));
@@ -55,6 +57,42 @@ export const gameRoomsOf = async (db: D1Database, realmsId: string): Promise<Cha
     console.error("chat_membership_unavailable", shard.url, error);
     return [];
   }
+};
+
+const isOpen = (game: HeraldGameDirectoryEntry) => game.status === "Registration" || game.status === "Live";
+
+export const openRooms = async (
+  env: Pick<IdentityEnv, "DB" | "LAUNCH">,
+): Promise<{ id: ChatRoomId; name: string }[]> => {
+  const [games, slots] = await Promise.all([openGameRooms(env.DB), slotRooms(env.LAUNCH)]);
+  return [{ id: GLOBAL_CHAT_CHANNEL_ID, name: "Global" }, ...games, ...slots];
+};
+
+const openGameRooms = async (db: D1Database): Promise<{ id: ChatRoomId; name: string }[]> => {
+  const shard = await directoryShard(db);
+  if (!shard) return [];
+  const { games } = await readHerald(shard.url, "directory", {});
+  return games.filter(isOpen).flatMap((game) =>
+    game.mode === "frontier"
+      ? aspects.map(({ id, name }) => ({
+          id: aspectChatRoom(shard.chainId, game.game_id, id),
+          name: `${name}, ${game.name}`,
+        }))
+      : [{ id: gameRoomOf(shard.chainId, game.game_id), name: game.name }],
+  );
+};
+
+const slotRooms = async (launch: IdentityEnv["LAUNCH"]): Promise<{ id: ChatRoomId; name: string }[]> => {
+  const response = await launch.fetch("https://launch/api/slots", {
+    signal: AbortSignal.timeout(5_000),
+    redirect: "manual",
+  });
+  if (!response.ok) throw new Error(`Slot directory answered ${response.status}`);
+  const { slots } = (await response.json()) as { slots: { chainId: string; name: string }[] };
+  return slots.flatMap(({ chainId, name }) => {
+    const id = parseChatRoom(`slot:${chainId}:${name}`);
+    return id ? [{ id, name }] : [];
+  });
 };
 
 const aspectRoomOf = async (

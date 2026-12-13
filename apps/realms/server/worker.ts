@@ -40,6 +40,7 @@ const fetchLaunchDirectory = async (launch: IdentityEnv["LAUNCH"]) => {
 export { RatingReader } from "./rating-reader";
 export { ChatInbox } from "./chat/chat-inbox";
 export { ChatRoom } from "./chat/chat-room";
+export { ChatModeration } from "./chat/moderation";
 export { ShardNotifier } from "./shard-notifier";
 
 // One auth instance per isolate and environment; better-auth holds no per-request state.

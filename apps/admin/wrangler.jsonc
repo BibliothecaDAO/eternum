@@ -20,7 +20,11 @@
       "vars": { "ADMIN_ENVIRONMENT": "dev" },
       "d1_databases": [{ "binding": "DB", "database_name": "realms-admin-staging", "migrations_dir": "migrations" }],
       "r2_buckets": [{ "binding": "STATUS", "bucket_name": "realms-status-staging" }],
-      "services": [{ "binding": "LAUNCH", "service": "realms-launch-staging" }],
+      "services": [
+        { "binding": "LAUNCH", "service": "realms-launch-staging" },
+        { "binding": "CHAT", "service": "realms-identity-staging", "entrypoint": "ChatModeration" },
+      ],
+      "triggers": { "crons": ["0 4 * * *"] },
     },
     "production": {
       "name": "realms-admin",
@@ -29,7 +33,11 @@
       "vars": { "ADMIN_ENVIRONMENT": "production" },
       "d1_databases": [{ "binding": "DB", "database_name": "realms-admin-production", "migrations_dir": "migrations" }],
       "r2_buckets": [{ "binding": "STATUS", "bucket_name": "realms-status" }],
-      "services": [{ "binding": "LAUNCH", "service": "realms-launch" }],
+      "services": [
+        { "binding": "LAUNCH", "service": "realms-launch" },
+        { "binding": "CHAT", "service": "realms-identity", "entrypoint": "ChatModeration" },
+      ],
+      "triggers": { "crons": ["0 4 * * *"] },
     },
   },
 }

@@ -54,6 +54,17 @@ type WorldBroadcastMessage = {
   clientMessageId?: string;
 };
 
+type WorldRemovedBroadcastMessage = {
+  type: "world:removed";
+  zoneId: string;
+  messageIds: string[];
+};
+
+type RoomsTimeoutMessage = {
+  type: "rooms:timeout";
+  until: number | null;
+};
+
 type DirectBroadcastMessage = {
   type: "direct:message";
   message: DirectMessage;
@@ -100,10 +111,13 @@ export type RealtimeServerMessage =
       channels: string[];
       /** From the inbox: the player's conversations, the latest first, each with its last line and unread. */
       threads?: { thread: DirectMessageThread; lastMessage: DirectMessage | null }[];
+      timedOutUntil?: number | null;
     }
   | { type: "joined:zone"; zoneId: string; canWrite?: boolean }
   | { type: "left:zone"; zoneId: string }
   | WorldBroadcastMessage
+  | WorldRemovedBroadcastMessage
+  | RoomsTimeoutMessage
   | DirectBroadcastMessage
   | DirectThreadBroadcastMessage
   | DirectTypingBroadcastMessage

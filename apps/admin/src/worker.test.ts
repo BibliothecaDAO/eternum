@@ -124,6 +124,23 @@ const statusState = (chainId: string) =>
     counters: {},
   });
 
+const CHAT_SCRIPT = `import { WorkerEntrypoint } from "cloudflare:workers";
+export default { fetch: () => new Response(null, { status: 404 }) };
+export class ChatModeration extends WorkerEntrypoint {
+  rooms() { return [{ id: "world:global", name: "Global" }]; }
+  room(id) { return { id: id ?? "world:global", messages: [] }; }
+  timedOut() { return [{ realmsId: "0xa1", name: "Aldric", until: 1 }]; }
+  remove(room, which) {
+    if (room === "world:down") throw new Error("The room is down");
+    const at = Date.now() - (which.realmsId === "0xb2" ? 29.5 : 1) * 24 * 60 * 60 * 1000;
+    return [{ id: "m", realmsId: "0xa1", name: "Aldric", text: "said in " + room + JSON.stringify(which), at }];
+  }
+  timeOut(realmsId, hours) {
+    return realmsId === "0xdead" ? null : { until: hours };
+  }
+  liftTimeout() {}
+}`;
+
 /** One environment's admin, bundled by wrangler for that environment, with the secrets its setup installs. */
 const startAdmin = async (
   wranglerEnvironment: "staging" | "production",
@@ -135,14 +152,16 @@ const startAdmin = async (
     cwd: new URL("..", import.meta.url).pathname,
     stdio: "ignore",
   });
-  const worker = new Miniflare({
+  const admin = {
+    name: "admin",
     modulesRoot: bundle,
-    modules: [{ type: "ESModule", path: join(bundle, "worker.js") }],
+    modules: [{ type: "ESModule" as const, path: join(bundle, "worker.js") }],
     compatibilityDate: "2026-07-30",
     compatibilityFlags: ["nodejs_compat"],
     d1Databases: { DB: `admin-${wranglerEnvironment}` },
     r2Buckets: { STATUS: `status-${wranglerEnvironment}` },
     serviceBindings: {
+      CHAT: { name: "chat", entrypoint: "ChatModeration" },
       ASSETS: () => new Response("the page"),
       LAUNCH: async (request: Request) => {
         const body = await request.text();
@@ -171,7 +190,14 @@ const startAdmin = async (
       if (url.origin !== DEV && url.origin !== PRODUCTION) return new Response("unknown host", { status: 599 });
       return pagesAnswer(request);
     },
-  });
+  };
+  const chat = {
+    name: "chat",
+    modules: true as const,
+    script: CHAT_SCRIPT,
+    compatibilityDate: admin.compatibilityDate,
+  };
+  const worker = new Miniflare({ workers: [admin, chat] });
   const db = await worker.getD1Database("DB");
   const migrations = new URL("../migrations/", import.meta.url);
   const statements = readdirSync(migrations)
@@ -301,6 +327,98 @@ describe("launch binding", () => {
       ).toBe(false);
     },
   );
+});
+
+describe("chat binding", () => {
+  it.each(["staging", "production"] as const)("binds %s's admin to the same environment's identity Worker", (env) => {
+    const read = (config: string) => unstable_readConfig({ config: new URL(config, import.meta.url).pathname, env });
+    expect(read("../wrangler.jsonc").services).toContainEqual({
+      binding: "CHAT",
+      service: read("../../realms/wrangler.jsonc").name,
+      entrypoint: "ChatModeration",
+    });
+  });
+});
+
+describe("chat", () => {
+  const GLOBAL = "world:global";
+  const act = async (worker: Miniflare, token: Promise<string>, verb: string, body: object) =>
+    call(worker, `/api/actions/chat/${verb}`, await token, { method: "POST", body: JSON.stringify(body) });
+
+  it("reads a room, Global unless one is named, with the lengths a timeout may have", async () => {
+    const opened = (id: string) => ({
+      rooms: { ok: true, value: [{ id: GLOBAL, name: "Global" }] },
+      room: { ok: true, value: { id, messages: [] } },
+      timedOut: { ok: true, value: [{ realmsId: "0xa1", name: "Aldric", until: 1 }] },
+      timeoutHours: [1, 24, 168, 720],
+    });
+    expect((await call(production, "/api/chat", await operator())).body).toEqual(opened(GLOBAL));
+    expect((await call(production, "/api/chat?room=aspect%3A0xa%3A1%3A2", await operator())).body).toEqual(
+      opened("aspect:0xa:1:2"),
+    );
+    expect((await call(production, "/api/chat", null)).status).toBe(403);
+  });
+
+  it("logs each act with who did it and the deleted text", async () => {
+    const id = "00000000-0000-4000-8000-000000000001";
+    const by = { room: GLOBAL, realmsId: "0xa1" };
+    const { body } = await act(production, owner(), "remove-message", { room: GLOBAL, id });
+    expect(body.removed).toMatchObject([{ realmsId: "0xa1", name: "Aldric", text: `said in ${GLOBAL}{"id":"${id}"}` }]);
+    await act(production, owner(), "remove-player-messages", by);
+    expect((await act(production, owner(), "time-out", { realmsId: "0xa1", hours: 24 })).body).toEqual({ until: 24 });
+    await act(production, owner(), "lift-timeout", { realmsId: "0xa1" });
+    const { actions } = (await call(production, "/api/audit", await owner())).body;
+    expect(
+      actions.map((row: { email: string; action: string; request: string; removed: { text: string }[] }) => [
+        row.email,
+        row.action,
+        JSON.parse(row.request),
+        row.removed.map(({ text }) => text),
+      ]),
+    ).toEqual([
+      ["owner@realms.world", "Lift a player's chat timeout", { realmsId: "0xa1" }, []],
+      ["owner@realms.world", "Time out a player in chat, 24 h", { realmsId: "0xa1", hours: 24 }, []],
+      ["owner@realms.world", "Delete a player's chat messages", by, [`said in ${GLOBAL}{"realmsId":"0xa1"}`]],
+      ["owner@realms.world", "Delete a chat message", { room: GLOBAL, id }, [`said in ${GLOBAL}{"id":"${id}"}`]],
+    ]);
+    expect(launchCalls).toEqual([]);
+  });
+
+  it("refuses an act from anyone but production's writers, and one that is not whole, logging nothing", async () => {
+    const whole = { realmsId: "0xa1", hours: 24 };
+    expect((await act(production, operator(), "time-out", whole)).status).toBe(403);
+    expect((await act(production, owner(), "time-out", { ...whole, hours: 2 })).status).toBe(400);
+    expect((await act(production, owner(), "time-out", { ...whole, realmsId: "Aldric" })).status).toBe(400);
+    expect((await act(production, owner(), "remove-message", { room: GLOBAL })).status).toBe(400);
+    expect((await act(production, owner(), "constructor", whole)).status).toBe(404);
+    expect((await call(production, "/api/audit", await owner())).body.actions).toEqual([]);
+  });
+
+  it("keeps an act that failed in the log, with its reason", async () => {
+    expect(await act(dev, owner(), "remove-player-messages", { room: "world:down", realmsId: "0xa1" })).toEqual({
+      status: 502,
+      body: { error: "The room is down" },
+    });
+    expect((await act(dev, owner(), "time-out", { realmsId: "0xdead", hours: 1 })).status).toBe(410);
+    expect((await call(dev, "/api/audit", await owner())).body.actions).toMatchObject([
+      { state: "done", status: 410, response: JSON.stringify({ error: "This account was deleted" }), removed: [] },
+      { state: "failed", response: "The room is down", removed: [] },
+    ]);
+  });
+
+  it("forgets a deleted message's text before it is thirty days old, and keeps who did what", async () => {
+    await act(dev, owner(), "remove-player-messages", { room: "world:down", realmsId: "0xa1" });
+    await act(dev, owner(), "remove-player-messages", { room: GLOBAL, realmsId: "0xa1" });
+    await act(dev, owner(), "remove-player-messages", { room: GLOBAL, realmsId: "0xb2" });
+    await act(dev, owner(), "time-out", { realmsId: "0xa1", hours: 1 });
+    const audited = async () => (await call(dev, "/api/audit", await owner())).body.actions;
+    const before = await audited();
+    expect(before.map((row: { removed: object[] }) => row.removed.length)).toEqual([0, 1, 1, 0]);
+    await (await dev.getWorker()).scheduled({ cron: "0 4 * * *" });
+    const after = await audited();
+    expect(after[1]).toEqual({ ...before[1], response: JSON.stringify({ removed: [] }), removed: [] });
+    expect([after[0], after[2], after[3]]).toEqual([before[0], before[2], before[3]]);
+  });
 });
 
 describe("screens", () => {
