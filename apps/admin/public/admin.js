@@ -222,13 +222,13 @@ function renderAudit(view) {
     : `<tr><td class="quiet-cell" colspan="5">Nothing logged yet.</td></tr>`;
 }
 
-async function load() {
+async function load(chosenRoom = state.room) {
   const environment = state.environment;
   $("#title").textContent = SCREENS[state.screen];
   $("#env-badge").textContent = environment === "production" ? "Prod" : "Dev";
   $("#env-badge").classList.toggle("production", environment === "production");
   $("#prod-banner").hidden = environment !== "production" || state.screen === "audit";
-  const room = state.screen === "chat" && state.room ? `?room=${encodeURIComponent(state.room)}` : "";
+  const room = state.screen === "chat" && chosenRoom ? `?room=${encodeURIComponent(chosenRoom)}` : "";
   const { ok, status, data } = await api("GET", `/api/${state.screen}${room}`);
   $("#denied").hidden = ok;
   $("#denied").textContent =
@@ -350,8 +350,8 @@ document.addEventListener("click", (event) => {
 });
 
 $("#chat-room").addEventListener("change", (event) => {
-  state.room = event.target.value;
-  load();
+  $("#chat-messages").innerHTML = `<tr><td class="quiet-cell">Loading…</td></tr>`;
+  load(event.target.value);
 });
 
 (async () => {

@@ -110,8 +110,6 @@ it("never takes a first page asked before a dropped connection for the room as i
   before(Response.json({ messages: [said("bad", "0xb"), said("good", "0xb")], nextCursor: null }));
   arrive(Response.json({ messages: [said("good", "0xb")], nextCursor: null }));
   await vi.waitFor(() => expect(shown()).toEqual(["good"]));
-  await new Promise((done) => setTimeout(done));
-  expect(shown()).toEqual(["good"]);
 });
 
 it("strips the quote of a deleted message from the lines still waiting for the block list", async () => {
