@@ -146,10 +146,13 @@ const raceHomeOf = (
     aspect,
     rank: member.rank,
     members: roster.length,
-    glory: sharesAspectReward(BigInt(member.glory)) ? gloryAmount(member.glory) : 0,
+    glory: gloryOf(member),
     lords: wholeLordsOf(seasonRewardAmountLords(game, deeds.home, aspect, roster)),
   };
 };
+
+export const gloryOf = ({ glory }: HeraldAspectRosterMember): number =>
+  sharesAspectReward(BigInt(glory)) ? gloryAmount(glory) : 0;
 
 export const hasDeeds = ({ glory, height, sites, battles, tiles, quests }: RaceHome): boolean =>
   [glory, height, sites.total, battles.count, tiles.count, quests].some((done) => done > 0);

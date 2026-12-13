@@ -2253,11 +2253,11 @@ const REWARD_WORDS = {
 } as const;
 
 const SEASON_REWARD_WORDS = {
-  title: (lords: string) => `You earned ${lords} LORDS`,
-  endedEyebrow: (season: string, aspect: string) => `${season} ended · ${aspect}`,
-  gloryReward: "Glory reward",
+  ended: (season: string) => `${season} ended`,
+  yourPlace: (place: string, field: string) => `You finished ${place} ${field}`,
+  youPlayedFor: (aspect: string) => `You played for ${aspect}`,
+  seeSeason: "See your season",
   automaticLine: "Link a wallet and your LORDS send automatically.",
-  noFeeLine: "No manual transaction or network fee needed.",
   timeLeftToLink: (left: string) => `${left} left to link a wallet`,
   closesAt: (date: string) => `Closes ${date}`,
   urgentTitle: (left: string, lords: string) => `${left} left: link a wallet today to receive ${lords} LORDS`,
@@ -2275,7 +2275,6 @@ const SEASON_REWARD_WORDS = {
   paidChip: "Paid",
   linkAction: "Link",
   linkWalletNow: "Link wallet now",
-  windowLabel: "Season reward",
 } as const;
 
 const listOf = (items: readonly string[]): string =>

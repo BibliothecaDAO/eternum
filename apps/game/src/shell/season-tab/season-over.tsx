@@ -7,11 +7,13 @@ import { words } from "@/ui/design-system/kit/words";
 import { useFrontierBoard, useSeasonViewer } from "@/ui/features/frontier/board/season-board";
 import { configManager } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import type { ComponentProps, ReactNode } from "react";
+import { useEffect, type ComponentProps, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { useLayout } from "../frame/layout";
 import { isAspectSeason } from "../herald";
+import { gameKey } from "../play/play-board";
+import { markResultsSeen } from "../play/seen-results";
 import { useFinishedGame } from "./finished-game";
 import { SeasonRaceRecap } from "./season-race-recap";
 import { SeasonRecap } from "./season-recap";
@@ -31,8 +33,13 @@ const readRaced = (store: NativeFactStore): boolean =>
 
 const EndedRace = ({ withdraw }: { withdraw?: ReactNode }) => {
   const navigate = useNavigate();
-  const game = useFinishedGame(activeGameRef());
-  if (!isAspectSeason(game) || !isGameOver(game)) return null;
+  const found = useFinishedGame(activeGameRef());
+  const game = isAspectSeason(found) && isGameOver(found) ? found : null;
+  const shown = game && gameKey(game);
+  useEffect(() => {
+    if (shown) markResultsSeen(shown);
+  }, [shown]);
+  if (!game) return null;
   return (
     <SeasonRaceRecap cover game={game} withdraw={withdraw} actions={() => <ExitStep onExit={() => navigate("/")} />} />
   );

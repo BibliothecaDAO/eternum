@@ -49,6 +49,7 @@ export const RewardWaitingDot = ({ className }: { className: string }) => {
 };
 
 export const PayoutWalletRewardBanner = ({ reward }: { reward: SeasonRewardState }) => {
+  if (reward.status === "unposted") return null;
   const formattedLords = lordsTextOf(reward.lords);
   if (reward.status === "waiting") {
     const left = formatDuration(reward.secondsLeft);

@@ -352,11 +352,14 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   minutes is asked for the emailed code first. **I have a wallet** links one of the Starknet wallets of one table
   (Ready, Ready by email, Braavos, Bramble, Controller; `ui/modules/identity/starknet-wallets.ts`), each extension
   listed only where the browser has it (`shell/profile/payout-wallet-panel.tsx`).
-- **Season reward** (`shell/value/season-reward.ts`): once a finished season's race is posted on the ledger, a member
-  with Glory and no payout wallet meets a popup on the app's pages with their LORDS and the 7-day window, again on its
-  last day; **Later** leaves a reminder in the top bar (above the tabs on a phone), and **Link wallet** opens You →
-  **Wallet**, whose banner says waiting, sending or paid. It holds after the season settles and leaves Play. Lab:
-  `/lab/app/reward-waiting` (`reward-urgent`, `reward-sending`, `reward-paid`).
+- **Season end** (`shell/value/season-end-popup.tsx`): once an Aspect season ends, every player with a Realm in it meets
+  one popup on the app's pages, once an account and before any other popup of that visit: who won, their place and their
+  LORDS, **See your season** to Results. A member with Glory and no payout wallet also has **Link wallet** (You →
+  **Wallet**, whose banner says waiting, sending or paid) and, once the race is posted on the ledger, the 7-day window:
+  it opens again at each visit while the LORDS wait, when the prizes are posted and on the last day, and closing it
+  leaves a reminder in the top bar (above the tabs on a phone). It stays off Results and the wallet, and a player who
+  already opened the season's Results meets it only while LORDS wait. Lab: `/lab/app/reward-waiting` (`reward-urgent`,
+  `reward-sending`, `reward-paid`).
 - **Free Starknet Bunker skin** (a popup over the map, after the gift reveal): a signed-in account with no payout wallet
   that does not hold the Starknet Bunker meets it once, on any device (`shell/cosmetics/starknet-bunker-ask.tsx`,
   through `shell/standing-prompts.ts`); **Connect wallet** opens You → **Wallet**. Lab:

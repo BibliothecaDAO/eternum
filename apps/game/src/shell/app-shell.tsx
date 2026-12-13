@@ -11,7 +11,7 @@ import { useOutsidePlaySession } from "@/utils/spectator-session";
 
 import { AppMusic } from "./app-music";
 import { AppChatConnection } from "./chat/app-chat";
-import { SeasonRewardProvider } from "./value/season-reward-popup";
+import { SeasonRewardProvider } from "./value/season-end-popup";
 import { useOpeningOwner } from "./standing-prompts";
 import { useClaimCarriedShareCode } from "./share/own-shares";
 

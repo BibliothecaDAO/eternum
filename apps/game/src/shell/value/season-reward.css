@@ -6,11 +6,21 @@
   gap: 0.9rem;
 }
 
-.reward-popup__eyebrow {
-  font-size: var(--app-text-label);
+.reward-popup__winner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.reward-popup__mark {
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 0 18px rgb(var(--app-aspect) / 0.65));
+}
+
+.reward-popup__place {
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: rgb(var(--app-gold));
 }
 
@@ -75,19 +85,6 @@
   font-size: var(--app-text-label);
   color: var(--app-muted);
   margin-top: 0.25rem;
-}
-
-.reward-popup__copy {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  font-size: 0.88rem;
-  color: var(--app-ink);
-}
-
-.reward-popup__copy-sub {
-  color: var(--app-muted);
-  font-size: var(--app-text-label);
 }
 
 .reward-popup__countdown {
