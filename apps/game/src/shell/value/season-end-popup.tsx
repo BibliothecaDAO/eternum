@@ -79,7 +79,11 @@ const SeasonWinner = ({ end: { game, aspect, member, members } }: { end: SeasonE
   const { winner } = aspectRaceStandings(game.aspect_race, game.aspect_members ?? null);
   return (
     <div className="reward-popup__winner">
-      {winner ? <AspectBurst aspect={winner.id} size={88} /> : <AspectMark aspect={aspect} size={88} decorative />}
+      {winner ? (
+        <AspectBurst aspect={winner.id} size={88} player={aspect} />
+      ) : (
+        <AspectMark aspect={aspect} size={88} decorative />
+      )}
       <h3 className="reward-popup__title">
         {winner ? words.aspectPage.won(winner.name) : words.aspectPage.noFinisher}
       </h3>
