@@ -52,10 +52,6 @@ export const readExpeditionRules = (
   };
 };
 
-/** The season day an expedition timestamp falls in: its index keys the day's map region and every per-day fact. */
-export const seasonDay = (rules: ExpeditionRules, timestamp: number): number | null =>
-  dayOf(rules, timestamp)?.index ?? null;
-
 /** A guarded Frontier site's kind is its structure category. */
 export type SiteKind = "Camp" | "Rift" | "Ruin" | "Beasts";
 const SITE_KINDS = new Map<number, SiteKind>([

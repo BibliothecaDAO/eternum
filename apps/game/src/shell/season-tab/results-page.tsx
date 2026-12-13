@@ -78,27 +78,17 @@ const Result = ({ gameRef, fromList }: { gameRef: GameRef; fromList: boolean }) 
     );
   }
   if (game !== null && isAspectSeason(game)) {
-    return <AspectSeasonResult gameRef={gameRef} game={game} fromList={fromList} />;
+    return <AspectSeasonResult game={game} fromList={fromList} />;
   }
   return <SeasonResult gameRef={gameRef} game={game} fromList={fromList} />;
 };
 
-const AspectSeasonResult = ({
-  gameRef,
-  game,
-  fromList,
-}: {
-  gameRef: GameRef;
-  game: AspectSeasonGame;
-  fromList: boolean;
-}) => {
-  const onShard = archivedSeason(gameRef) === undefined;
+const AspectSeasonResult = ({ game, fromList }: { game: AspectSeasonGame; fromList: boolean }) => {
   const actions = (posts: boolean) => (
     <>
       <AppButton kind="secondary" icon="leaderboard" to="/season">
         {words.app.season}
       </AppButton>
-      {onShard && <EndMapButton gameRef={gameRef} />}
       {!posts && <ContinueButton fromList={fromList} />}
     </>
   );
@@ -143,16 +133,6 @@ const SeasonResult = ({
   return <FrontierResult gameRef={gameRef} game={game} board={board.data} player={player} fromList={fromList} />;
 };
 
-const EndMapButton = ({ gameRef }: { gameRef: GameRef }) => (
-  <AppButton
-    kind="secondary"
-    icon="map"
-    to={entryHref({ chainId: gameRef.chainId, game_id: gameRef.gameId }, "spectate")}
-  >
-    {words.result.endMap}
-  </AppButton>
-);
-
 const ContinueButton = ({ fromList, leads = true }: { fromList: boolean; leads?: boolean }) =>
   fromList ? null : (
     <AppButton kind={leads ? "primary" : "secondary"} icon="play" step={leads} to="/">
@@ -161,11 +141,7 @@ const ContinueButton = ({ fromList, leads = true }: { fromList: boolean; leads?:
   );
 
 const WithdrawButton = ({ gameRef }: { gameRef: GameRef }) => (
-  <AppButton
-    kind="secondary"
-    icon="lords"
-    to={entryHref({ chainId: gameRef.chainId, game_id: gameRef.gameId }, "play")}
-  >
+  <AppButton kind="secondary" icon="lords" to={entryHref({ chainId: gameRef.chainId, game_id: gameRef.gameId })}>
     {words.withdraw}
   </AppButton>
 );
@@ -190,7 +166,6 @@ const FrontierResult = ({
       <AppButton kind="secondary" icon="leaderboard" to="/season">
         {words.app.season}
       </AppButton>
-      {onShard && <EndMapButton gameRef={gameRef} />}
       {onShard && own && <WithdrawButton gameRef={gameRef} />}
       <ContinueButton fromList={fromList} leads={own === undefined} />
     </>

@@ -251,7 +251,7 @@ const AspectPlayerStanding = ({
 const AspectStandingActions = ({ season }: { season: AspectSeasonGame }) => (
   <div className="flex flex-wrap gap-2">
     {season.status === "Live" && (
-      <AppButton kind="primary" icon="play" to={entryHref(season, "play")} className="flex-1">
+      <AppButton kind="primary" icon="play" to={entryHref(season)} className="flex-1">
         {words.app.enterRealm}
       </AppButton>
     )}

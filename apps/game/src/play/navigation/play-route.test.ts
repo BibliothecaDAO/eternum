@@ -33,11 +33,6 @@ describe("play-route", () => {
     });
     expect(parseEntryRoute(createLocation("/g/0xb2/9/map"))).toBeNull();
     expect(parsePlayRoute(createLocation("/g/0xb2/9"))).toBeNull();
-    expect(buildEntryHref({ chainId: "0xb2", gameId: 9, intent: "settle", autoSettle: true })).toBe(
-      "/g/0xb2/9?intent=settle&autoSettle=true",
-    );
-    expect(buildEntryHref({ chainId: "0xa1", gameId: 3, intent: "spectate", autoSettle: false })).toBe(
-      "/g/0xa1/3?spectate=true",
-    );
+    expect(buildEntryHref({ chainId: "0xb2", gameId: 9 })).toBe("/g/0xb2/9");
   });
 });

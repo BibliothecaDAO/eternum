@@ -174,22 +174,12 @@ export const parseEntryRoute = (location: LocationLike): EntryRouteDescriptor | 
   };
 };
 
-export const buildEntryHref = (route: EntryRouteDescriptor): string => {
+export const buildEntryHref = (game: GameRef): string => {
   const searchParams = new URLSearchParams();
   const renderer = parseRendererOptions(new URLSearchParams(globalThis.location?.search));
-
-  if (route.intent === "spectate") {
-    searchParams.set("spectate", "true");
-  } else if (route.intent !== "play") {
-    searchParams.set("intent", route.intent);
-  }
-
-  if (route.autoSettle) {
-    searchParams.set("autoSettle", "true");
-  }
 
   if (renderer.rendererMode) searchParams.set("rendererMode", renderer.rendererMode);
   if (renderer.verboseLogs) searchParams.set("logs", "1");
 
-  return `${gamePath(route)}${buildSearch(searchParams)}`;
+  return `${gamePath(game)}${buildSearch(searchParams)}`;
 };

@@ -327,6 +327,6 @@ const useEnterActiveGameAsPlayer = () => {
   return useCallback(() => {
     const world = getActiveGame();
     if (!world) return;
-    navigate(buildEntryHref({ chainId: world.chainId, gameId: world.gameId, intent: "play", autoSettle: false }));
+    navigate(buildEntryHref({ chainId: world.chainId, gameId: world.gameId }));
   }, [navigate]);
 };

@@ -168,7 +168,7 @@ describe("initial structure", () => {
     spectateSession.mockReturnValue(false);
   });
 
-  describe("a signed-in player watching a game they played (Results, See the end map; live-qa-night P3-10)", () => {
+  describe("a signed-in player watching a game they played (live-qa-night P3-10)", () => {
     let stopFollowing = () => {};
     const enterToSpectate = () => {
       Object.assign(ui, { structureEntityId: 0, isSpectating: false });
