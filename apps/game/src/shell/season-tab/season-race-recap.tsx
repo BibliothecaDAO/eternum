@@ -24,6 +24,7 @@ import { type AspectSeasonGame, gameRefOf } from "../herald";
 import { Loading } from "../loading";
 import { aspectRaceStandings, seasonDaysOf, seasonEnded, seasonPlayerAspect, seasonTitle } from "../season";
 import { CardTile } from "../share/card-tile";
+import { AspectBurst } from "./aspect-burst";
 import {
   hasDeeds,
   type RaceChampion,
@@ -54,7 +55,16 @@ export const SeasonRaceRecap = ({
   return (
     <RecapStage
       label={title}
-      heading={winner ? words.aspectPage.won(winner.name) : words.aspectPage.noFinisher}
+      heading={
+        winner ? (
+          <span className="season-recap__winner">
+            <AspectBurst aspect={winner.id} size={56} />
+            {words.aspectPage.won(winner.name)}
+          </span>
+        ) : (
+          words.aspectPage.noFinisher
+        )
+      }
       ended={seasonEnded(game)}
       title={title}
       gameRef={gameRefOf(game)}

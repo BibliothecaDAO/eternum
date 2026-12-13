@@ -1,11 +1,10 @@
 import "./season-reward.css";
 
 import { aspectName, formatAmount, formatDate, formatDuration, sharedWords } from "@bibliothecadao/types";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { useIdentitySession } from "@/hooks/context/identity-session";
-import { aspectVariables } from "@/tokens";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
 import { AppButton } from "@/ui/design-system/kit/app-elements";
@@ -15,6 +14,7 @@ import { ShellWindow } from "../frame/shell-window";
 import { gameRefOf } from "../herald";
 import { WALLET_PATH } from "../profile/settings-route";
 import { aspectRaceStandings, seasonTitle } from "../season";
+import { AspectBurst } from "../season-tab/aspect-burst";
 import { gloryOf } from "../season-tab/race-home";
 import { resultsHref } from "../season-tab/results-link";
 import { lordsTextOf } from "./ledger";
@@ -77,12 +77,9 @@ const SeasonEndPopup = ({ end }: { end: SeasonEnd }) => {
 
 const SeasonWinner = ({ end: { game, aspect, member, members } }: { end: SeasonEnd }) => {
   const { winner } = aspectRaceStandings(game.aspect_race, game.aspect_members ?? null);
-  const shown = winner?.id ?? aspect;
   return (
-    <div className="reward-popup__winner" style={aspectVariables(shown) as CSSProperties}>
-      <span className="reward-popup__mark">
-        <AspectMark aspect={shown} size={88} decorative />
-      </span>
+    <div className="reward-popup__winner">
+      {winner ? <AspectBurst aspect={winner.id} size={88} /> : <AspectMark aspect={aspect} size={88} decorative />}
       <h3 className="reward-popup__title">
         {winner ? words.aspectPage.won(winner.name) : words.aspectPage.noFinisher}
       </h3>

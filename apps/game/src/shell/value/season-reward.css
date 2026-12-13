@@ -10,13 +10,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
-}
-
-.reward-popup__mark {
-  display: grid;
-  place-items: center;
-  filter: drop-shadow(0 0 18px rgb(var(--app-aspect) / 0.65));
+  gap: 0.75rem;
+  padding-top: 1.5rem;
 }
 
 .reward-popup__place {
@@ -304,4 +299,16 @@
   color: var(--app-bad);
   border-color: color-mix(in srgb, var(--app-bad) 52%, transparent);
   background: color-mix(in srgb, var(--app-bad) 16%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reward-popup__hero {
+    animation: reward-popup-prize 450ms 650ms cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+  }
+}
+
+@keyframes reward-popup-prize {
+  from {
+    transform: scale(0.9);
+  }
 }

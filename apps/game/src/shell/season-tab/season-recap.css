@@ -36,6 +36,11 @@
   filter: blur(14px) brightness(0.45);
   transform: scale(1.08);
 }
+.season-recap__winner {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
 .season-recap__head {
   display: flex;
   flex-direction: column;
@@ -670,7 +675,10 @@
 
 /* A desktop: the cards flip in one after another as the deck first shows; not under reduced motion, nor in the image. */
 @media (prefers-reduced-motion: no-preference) {
-  .season-deck[data-cut="wide"] .season-card {
+  .season-recap[data-cover] {
+    animation: season-recap-covers 600ms ease-out;
+  }
+  .season-deck .season-card {
     animation: season-card-in 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
   .season-deck[data-cut="wide"] .season-card:nth-child(2) {
@@ -688,8 +696,13 @@
     transition: none;
   }
 }
-.season-deck[data-still] .season-card {
-  animation: none;
+.season-deck[data-still] .season-card.season-card {
+  animation-delay: -1s;
+}
+@keyframes season-recap-covers {
+  from {
+    opacity: 0;
+  }
 }
 @keyframes season-card-in {
   from {

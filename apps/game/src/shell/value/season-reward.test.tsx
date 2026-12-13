@@ -141,14 +141,14 @@ const mountProvider = async (
   ledger: SeasonRewardLedgerRead,
   path = "/",
   settled = false,
-  { session = SESSION, roster = ROSTER } = {},
+  { session = SESSION, roster = ROSTER, season = ENDED_SEASON } = {},
 ) => {
   vi.spyOn(identityClient, "getSession").mockResolvedValue(session);
   vi.spyOn(identityClient, "addOpeningProgress").mockImplementation((additions) => account.add(additions));
   useIdentitySessionStore.getState().applySession(session);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   client.setQueryData(GUARDIAN_QUERY.queryKey, { publicKey: "0x1", accountClassHash: "0x2" });
-  client.setQueryData(["shell", "directory", "0x7"], { games: settled ? [] : [ENDED_SEASON] });
+  client.setQueryData(["shell", "directory", "0x7"], { games: settled ? [] : [season] });
   if (settled) answerSettledHistory();
   else client.setQueryData(["shell", "history", "all"], []);
   client.setQueryData(seasonRewardRosterKey(ENDED_SEASON.chainId, ENDED_SEASON.game_id, 1), roster);
@@ -405,6 +405,27 @@ describe("the season end popup", () => {
     await mountProvider(OPEN_LEDGER(), "/", false, { roster: NO_GLORY });
     expect(popup()?.textContent).toContain(words.seasonReward.youPlayedFor(aspectName(1)));
     expect(steps()).toEqual([["primary", words.seasonReward.seeSeason]]);
+  });
+
+  it("bursts the winning Aspect's mark, and nothing when no Aspect finished", async () => {
+    const burst = () => popup()!.querySelector<HTMLElement>("[data-aspect-burst]")?.dataset.aspectBurst;
+    const { aspect_race: race } = ENDED_SEASON;
+    const lost: DirectoryGame = {
+      ...ENDED_SEASON,
+      aspect_race: { ...race!, heights: { 1: 8_000, 2: 10_000, 3: 5_000, 4: 4_000 }, winner: 2 },
+    };
+    await mountProvider(OPEN_LEDGER(), "/", false, { season: lost });
+    expect(popup()?.textContent).toContain(words.aspectPage.won(aspectName(2)));
+    expect(burst()).toBe("2");
+    await mounted.pop()!();
+
+    const unwon: DirectoryGame = {
+      ...ENDED_SEASON,
+      aspect_race: { ...race!, winner: undefined, finish_height: 20_000 },
+    };
+    await mountProvider(OPEN_LEDGER(), "/", false, { season: unwon });
+    expect(popup()?.textContent).toContain(words.aspectPage.noFinisher);
+    expect(burst()).toBeUndefined();
   });
 
   it("is told once an account, and again at each visit only while a prize waits", async () => {
