@@ -58,7 +58,7 @@ export const SeasonRaceRecap = ({
       heading={
         winner ? (
           <span className="season-recap__winner">
-            <AspectBurst aspect={winner.id} size={56} />
+            <AspectBurst aspect={winner.id} size={56} player={seasonPlayerAspect(game)} />
             {result}
           </span>
         ) : (

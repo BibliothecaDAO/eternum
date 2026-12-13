@@ -37,6 +37,7 @@
   transform: scale(1.08);
 }
 .season-recap__winner {
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: 1.25rem;

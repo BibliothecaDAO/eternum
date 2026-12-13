@@ -542,6 +542,7 @@ const RACE_END_STATE = `JSON.stringify((() => {
 const SEASON_ENDING_STATE = `JSON.stringify({
   line: document.querySelector("[data-season-ending]")?.textContent ?? null,
   covered: document.querySelector("[data-cover]") !== null,
+  markers: getComputedStyle(document.getElementById("labelrenderer")).opacity,
 })`;
 
 const RACE_FINISH_WAIT_MS = 60_000;
@@ -558,10 +559,10 @@ const mistBreaksStep = (ending) => ({
     return opening;
   },
   verify: ({ played }) =>
-    played.line === `${ending}${wordAt("seasonEndings.lifted")}` && !played.covered
+    played.line === `${ending}${wordAt("seasonEndings.lifted")}` && !played.covered && played.markers === "0"
       ? completed(played)
       : failed(
-          "A race won in front of the player must name its winner and say the mist lifted, over the map, before the cards",
+          "A race won in front of the player must name its winner and say the mist lifted, over the map without its markers, before the cards",
           played,
         ),
 });

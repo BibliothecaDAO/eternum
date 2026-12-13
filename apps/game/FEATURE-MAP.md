@@ -842,8 +842,8 @@ of a win, so the hidden land is drawn while the mist stands still: at least a se
 winner's colour spreads for three seconds from the middle of the view and clears the mist it passes, and a second line
 under the winner's says the mist lifted. The land stays clear for two seconds and the season's cards come in. A press or
 **Escape** goes to the cards at once. The realm view, a map switched off and reduced motion show the winner's line for
-2.5 seconds without a ring; a hidden tab plays it on return. The HUD is put away from the finish to the cards, and comes
-back if the cards cannot be read yet.
+2.5 seconds without a ring; a hidden tab plays it on return. The HUD and the map's markers are put away from the finish
+to the cards, and come back if the cards cannot be read yet.
 
 What the mist hid is the land alone, computed as the contract draws it (`expeditionLandAt`) and drawn only around the
 view: no army, site or spire nobody found is shown, and no game fact changes. Realms, armies and camps of the last day

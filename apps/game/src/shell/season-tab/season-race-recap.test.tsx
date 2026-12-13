@@ -218,7 +218,10 @@ it("gives a player the four cards of their own season: their Glory's place and p
   signIn();
   const host = await mount(OWN_RACE);
   expect(host.querySelector("h1")?.textContent).toBe(words.aspectPage.won(aspectName(3)));
-  expect(host.querySelector<HTMLElement>("h1 [data-aspect-burst]")?.dataset.aspectBurst).toBe("3");
+  expect(host.querySelector<HTMLElement>("h1 [data-aspect-burst]")?.dataset).toMatchObject({
+    aspectBurst: "3",
+    won: "own",
+  });
   expect(card(host, "place").textContent).toContain("#2");
   expect(card(host, "place").textContent).toContain(words.recap.ofAspectRealms("2", aspectName(3)));
   expect(card(host, "place").textContent).toContain("50,000");
