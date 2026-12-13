@@ -1,5 +1,5 @@
 import { completed, failed } from "../evidence.mjs";
-import { readTranslatedPage, translateThePage } from "../page-translation.mjs";
+import { asDrawn, pressingTranslatedNames, readTranslatedPage, translateThePage } from "../page-translation.mjs";
 import { wordAt } from "../../words-table.mjs";
 import { readUntil } from "../wait.mjs";
 import { ACTION_STEPS } from "./actions.mjs";
@@ -45,7 +45,7 @@ const readsAsDrawn = ({ played }) => {
 const readOnTheTranslatedPage = (step) => ({
   ...step,
   play: async (context) => {
-    const did = await step.play(context);
+    const did = await step.play({ ...context, browser: pressingTranslatedNames(context.browser) });
     return { ...did, page: await readTranslatedPage(context.browser) };
   },
   verify: (context) => {
@@ -86,7 +86,7 @@ async function hoverEveryBuildCard({ browser, extraScreenshot }) {
   for (const { line, offset } of cards) {
     browser.hover(offset);
     const shown = await readUntil(
-      () => browser.read(SHOWN_TIP),
+      () => asDrawn(browser.read(SHOWN_TIP)),
       (tip) => tip === line,
       SHEET_WAIT_MS,
     );
@@ -106,7 +106,7 @@ export const TRANSLATED_PAGE_STEPS = [
     () => true,
   ),
   ...PANELS.map(openPanel),
-  { name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") },
+  readOnTheTranslatedPage({ name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") }),
   actionOnTheTranslatedPage("level-up"),
   onTheTranslatedPage("hover-build-cards", hoverEveryBuildCard, everyTipIsItsCards),
   actionOnTheTranslatedPage("build"),
