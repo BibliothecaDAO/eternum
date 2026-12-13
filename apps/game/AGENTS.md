@@ -280,11 +280,12 @@ one for every two cores), its evidence and `run.log` in `<run>/<scenario>/<viewp
 `pnpm --dir apps/game playtest:landing lab-oath-slots`. The kind runs on every landing, so a proof every landing needs
 only joins `LANDING_SCENARIOS`.
 
-`lab-translated` plays the actions game on a translated page: the translator of `translation-resilience/simulator` runs
-in its own world beside the page, as a browser's does, and gives every text back in the same words, so a text that
-differs from what the game last drew is stale. It opens the feed, Research, Season, Today, the Shop and an army, raises
-the realm, hovers every Build card and builds; the error screen or one stale text fails the step.
-`installTranslationResilience` (`src/main.tsx`, and `apps/web/src/router.tsx`) is what keeps those pages alive.
+`lab-translated` plays the actions game on a page translated from the map on: the translator of
+`translation-resilience/simulator` runs in its own world beside the page, as a browser's does, and adds ` [fr]` to every
+text, so a text that differs from what the game last drew, that mark aside, is stale. The words are longer and the HUD's
+controls move: press them by name, never at a fixed point. It opens the feed, Research, Season, Today, the Shop and an
+army, enters and raises the realm, hovers every Build card and builds; the error screen or one stale text fails the
+step. `installTranslationResilience` (`src/main.tsx`, and `apps/web/src/router.tsx`) is what keeps those pages alive.
 
 Options: `--channel web|play|app-store` (default web: the app the client is played in, launched as that app launches the
 site, `src/runtime/distribution-channel.ts`: `play` opens the run's page with `?channel=play`, `app-store` appends

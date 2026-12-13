@@ -2,17 +2,21 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 import { wordAt } from "../words-table.mjs";
+import { CONTROL_ROLES } from "./steps/shared.mjs";
 import { readUntil } from "./wait.mjs";
 
 const SIMULATOR = createRequire(import.meta.url).resolve("translation-resilience/simulator");
 const SETTLE_MS = 2_000;
 const CRASH_TITLE = wordAt("errorScreen.failedTitle");
+const TRANSLATED = " [fr]";
+
+export const asDrawn = (text) => text?.replaceAll(TRANSLATED, "") ?? null;
 
 const START_TRANSLATOR = `((module) => {
 ${readFileSync(SIMULATOR, "utf8")}
-  const sameWords = (text) => text;
-  module.exports.startTranslateObserver(document.body, sameWords);
-  module.exports.translateSubtree(document.body, sameWords);
+  const inOtherWords = (text) => (text.trim() ? text + ${JSON.stringify(TRANSLATED)} : text);
+  module.exports.startTranslateObserver(document.body, inOtherWords);
+  module.exports.translateSubtree(document.body, inOtherWords);
 })({ exports: {} })`;
 
 const PAGE_TEXT = `JSON.stringify((() => {
@@ -21,7 +25,8 @@ const PAGE_TEXT = `JSON.stringify((() => {
     [...element.childNodes]
       .filter((node) => node.nodeType === Node.TEXT_NODE || node.nodeName === "FONT")
       .map((node) => node.textContent)
-      .join("");
+      .join("")
+      .replaceAll(${JSON.stringify(TRANSLATED)}, "");
   const judge = ({ element, parts }) => {
     const drawn = parts.join("");
     const shown = shownIn(element);
@@ -58,6 +63,20 @@ export async function translateThePage(devTools) {
   });
   const { exceptionDetails } = await devTools.send("Runtime.evaluate", { contextId, expression: START_TRANSLATOR });
   if (exceptionDetails) throw new Error(`The page was not translated: ${exceptionDetails.exception?.description}`);
+}
+
+export function pressingTranslatedNames(browser) {
+  const nameShown = (role, name) =>
+    browser.read(
+      `JSON.stringify([...document.querySelectorAll(${JSON.stringify(CONTROL_ROLES[role])})].some((control) => control.getAttribute("aria-label") === ${JSON.stringify(name)}))`,
+    )
+      ? name
+      : `${name}${TRANSLATED}`;
+  return {
+    ...browser,
+    click: (name) => browser.click(nameShown("button", name)),
+    clickTab: (name) => browser.clickTab(nameShown("tab", name)),
+  };
 }
 
 export const readTranslatedPage = (browser) =>

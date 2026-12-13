@@ -31,7 +31,7 @@ export const DEPLOY = wordAt("deployWord");
 
 const PLACE_WORDS = { Map: [wordAt("world"), layerName(0)], Realm: [wordAt("realm")] };
 
-const CONTROL_ROLES = { button: 'button, [role="button"]', tab: '[role="tab"]' };
+export const CONTROL_ROLES = { button: 'button, [role="button"]', tab: '[role="tab"]' };
 
 export const POLL_MS = 500;
 

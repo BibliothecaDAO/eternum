@@ -32,6 +32,7 @@ const herald = {
   battles: 22,
   battlesGoOn: false,
   fails: false,
+  settled: false,
 };
 
 const member = (rank: number, entity: number, points: number, owner: string) => ({
@@ -107,10 +108,16 @@ const answerHerald = (url: URL): unknown => {
   };
 };
 
+const refusesSettled = (url: URL): boolean =>
+  herald.settled && url.pathname === "/games/3/snapshot" && !!url.searchParams.get("models")?.includes("QuestProgress");
+
 vi.stubGlobal("fetch", async (input: string | URL | Request) => {
   const url = new URL(input instanceof Request ? input.url : String(input), "http://localhost");
-  if (url.host === "herald.test")
-    return herald.fails ? new Response("", { status: 404 }) : Response.json(answerHerald(url));
+  if (url.host === "herald.test") {
+    if (herald.fails) return new Response("", { status: 404 });
+    if (refusesSettled(url)) return Response.json({ error: "game_finalized" }, { status: 409 });
+    return Response.json(answerHerald(url));
+  }
   if (url.pathname === "/api/guardian") return Response.json(GUARDIAN);
   if (url.pathname === "/api/profiles") return Response.json({ profiles: {} });
   return new Response(null, { status: 401 });
@@ -169,7 +176,14 @@ const signIn = () =>
 let unmount: () => Promise<void> = async () => {};
 beforeEach(() => {
   vi.spyOn(identityClient, "getSession").mockImplementation(async () => useIdentitySessionStore.getState().session);
-  Object.assign(herald, { ownGlory: 250, sites: [7, 7, 9, 11], battles: 22, battlesGoOn: false, fails: false });
+  Object.assign(herald, {
+    ownGlory: 250,
+    sites: [7, 7, 9, 11],
+    battles: 22,
+    battlesGoOn: false,
+    fails: false,
+    settled: false,
+  });
   useIdentitySessionStore.setState({ status: "anonymous", session: null });
 });
 afterEach(() => unmount());
@@ -240,6 +254,19 @@ it("gives a player the four cards of their own season: their Glory's place and p
     `1${words.recap.quests}`,
   ]);
   expect(host.textContent).toContain("quiet continue");
+});
+
+it("gives a player the same four cards once the season is settled and Herald holds their quests in its review alone", async () => {
+  signIn();
+  herald.settled = true;
+  const host = await mount(OWN_RACE);
+  expect(card(host, "place").textContent).toContain("#2");
+  expect(tiles(host)).toEqual([
+    `250${words.aspectPage.glory}`,
+    `310${words.recap.heightAdded}`,
+    `22${words.recap.battles}`,
+    `1${words.recap.quests}`,
+  ]);
 });
 
 it("gives a player who earned no Glory their Aspect and who won, with no number and no prize", async () => {

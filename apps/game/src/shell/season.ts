@@ -27,7 +27,7 @@ import { isRehearsal, seasonRealm } from "./season-pick";
 export const isAccelerated = (game: Pick<DirectoryGame, "clock_scale">): boolean =>
   words.gameSpeed(game.clock_scale) !== undefined;
 
-export const seasonRealmId = (season: Pick<DirectoryGame, "player_state"> | null | undefined): number | null =>
+const seasonRealmId = (season: Pick<DirectoryGame, "player_state"> | null | undefined): number | null =>
   (season ? seasonRealm(season)?.realm_id : undefined) ?? season?.player_state?.held_realm_id ?? null;
 
 /**

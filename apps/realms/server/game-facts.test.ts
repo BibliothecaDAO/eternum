@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import bindings from "../../../contracts/l3/world-native/schema/bindings.json";
 import { readActorArmies } from "./army-rest";
 import { followDeepSites } from "./deep-site-stream";
-import { readReleaseCatalogue } from "./game-facts";
+import { readGameFacts, readReleaseCatalogue } from "./game-facts";
 import { readDeepAlerts } from "./deep-site-watch";
 import {
   ARMY,
@@ -53,6 +53,17 @@ const heraldServing = (releases: NativeReleases, current: ReturnType<typeof pin>
     }),
   );
 };
+
+const settledHeraldServing = (releases: NativeReleases) =>
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: string | URL | Request) => {
+      const { pathname } = new URL(String(input));
+      if (pathname === "/manifest") return Response.json({ version: 1, releases });
+      if (pathname === `/games/${GAME_ID}/review/snapshot`) return Response.json(world());
+      return Response.json({ error: "game_finalized" }, { status: 409 });
+    }),
+  );
 
 const REFUSED = [
   [
@@ -102,6 +113,20 @@ describe("the notification snapshot readers", () => {
       ),
     ).resolves.toBeInstanceOf(Array);
   });
+});
+
+it("reads a settled game's facts from its review, so a purchase paid before the end is still decided", async () => {
+  settledHeraldServing(releaseLine(READABLE, [RELEASE]));
+  const facts = await readGameFacts(
+    SHARD,
+    GAME_ID,
+    ["ExplorerTroops"],
+    Date.now(),
+    { actor: PLAYER_ACCOUNT },
+    await caught(),
+  );
+  expect(facts.get("ExplorerTroops", { game_id: GAME_ID, explorer_id: ARMY })?.explorer_id).toBe(BigInt(ARMY));
+  expect([...facts.rows("Structure")]).toEqual([]);
 });
 
 const watching = (

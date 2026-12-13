@@ -1,5 +1,6 @@
 import {
   assertReleaseReadable,
+  readGameRows,
   readHerald,
   NativeFactStore,
   ShardReleaseMismatchError,
@@ -47,7 +48,7 @@ export const readGameFacts = async (
   const { actor, owned = [] } = scope;
   const unowned = [...models, "GameRelease", "GameRegistry"].filter((model) => !owned.includes(model));
   const snapshots = await Promise.all([
-    readHerald(shardUrl, "snapshot", { id: gameId, models: unowned, actor }),
+    readGameRows(shardUrl, { id: gameId, models: unowned, actor }),
     ...(owned.length > 0 ? [readHerald(shardUrl, "snapshot", { id: gameId, models: owned, actor, owner: actor })] : []),
   ]);
   if (snapshots.some((snapshot) => BigInt(snapshot.game_id) !== BigInt(gameId)))
