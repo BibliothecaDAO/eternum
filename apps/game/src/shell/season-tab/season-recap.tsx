@@ -512,20 +512,16 @@ const PodiumCard = ({
   const first = places[0]?.holder;
   return (
     <Card name="podium" alone={alone}>
-      <h2 className="season-card__title">
-        {typeof first === "object" ? (
-          <>
-            <PlayerName
-              account={first.address}
-              aspect={boardEntryAspect(board.entries, first.address)}
-              you={isViewer(first.address, viewer)}
-            />{" "}
-            {words.recap.tookTheSeason}
-          </>
-        ) : (
-          words.recap.podium
-        )}
-      </h2>
+      {typeof first === "object" && (
+        <h2 className="season-card__title">
+          <PlayerName
+            account={first.address}
+            aspect={boardEntryAspect(board.entries, first.address)}
+            you={isViewer(first.address, viewer)}
+          />{" "}
+          {words.recap.tookTheSeason}
+        </h2>
+      )}
       <ol className="season-card__podium">
         {places.map(({ place, holder, lords }) => {
           const entry =

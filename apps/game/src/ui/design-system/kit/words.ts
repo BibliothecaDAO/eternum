@@ -1362,7 +1362,6 @@ const RECAP_WORDS = {
   ofRealms: (field: string) => `of ${field} realms`,
   ofAspectRealms: (field: string, aspect: string) => `of ${field} in ${aspect}`,
   prize: "Prize",
-  podium: "Podium",
   cardNames: { place: "Your place", podium: "Podium", sites: "Your sites", haul: "Rewards" },
   overviewCardNames: {
     podium: "Podium",

@@ -367,6 +367,19 @@ it("shows a visitor the season itself: its Aspects, their members, what was done
   expect(host.textContent).toContain("gold continue");
 });
 
+it("names the podium once when no Aspect finished, on a player's card and on a visitor's", async () => {
+  const unwon = {
+    ...OWN_RACE,
+    aspect_race: { ...OWN_RACE.aspect_race, heights: { 1: 800, 2: 4_857, 3: 4_100, 4: 3_220 }, winner: null },
+  } as AspectSeasonGame;
+  const headOf = (host: HTMLElement) =>
+    [...card(host, "podium").children].slice(0, -1).map((element) => element.textContent);
+  signIn();
+  expect(headOf(await mount(unwon))).toEqual([`2 · ${words.recap.cardNames.podium}`]);
+  await unmount();
+  expect(headOf(await mount({ ...unwon, player_state: null }))).toEqual([words.recap.cardNames.podium]);
+});
+
 it("says the player's results could not be read, with a retry, never the visitor's view in their place", async () => {
   signIn();
   herald.fails = true;
