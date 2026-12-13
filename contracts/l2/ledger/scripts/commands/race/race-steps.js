@@ -1,9 +1,9 @@
 import fs from "node:fs";
 import { Contract, hash } from "starknet";
 import { loadJsonConfigFile } from "../../../../../scripts-runtime/js/config.js";
-import { assertLedgerTreasury, withRaceRewards } from "./race-plan.js";
+import { assertLedgerTreasury, fundingCalls, owedByRace, withRaceRewards } from "./race-plan.js";
 
-export function raceSteps({ provider, account, builtClassHash, addressBook, readRelayReceipt, log }) {
+export function raceSteps({ provider, account, builtClassHash, addressBook, readFinishedRace, readRelayReceipt, log }) {
   return { declare: declareRewardsClass, deploy: deployRewards, fund: fundRace, status: printRaceStatus };
 
   async function declareRewardsClass(plan, execute) {
@@ -33,11 +33,15 @@ export function raceSteps({ provider, account, builtClassHash, addressBook, read
   async function fundRace(plan, execute) {
     const race = await readRace(plan);
     if (race.funded) return log("race_fund_checked", { funded: true, race });
+    const finished = await readFinishedRace(plan);
+    if (!finished) throw new Error(`Game ${plan.game} has no confirmed race result: fund it once its race is finished`);
     await assertLedgerAdmin(plan);
-    await assertLordsBalance(plan);
-    if (!execute) return log("race_fund_checked", { funded: false, signer: plan.signer, transaction: plan.calls });
-    await account.execute(plan.signer, plan.calls);
-    log("race_fund_complete", { race: await readRace(plan) });
+    await assertLordsBalance(plan, finished.total);
+    const owed = owedByRace(finished);
+    const calls = fundingCalls(plan, finished.total);
+    if (!execute) return log("race_fund_checked", { funded: false, owed, signer: plan.signer, transaction: calls });
+    await account.execute(plan.signer, calls);
+    log("race_fund_complete", { owed, race: await readRace(plan) });
   }
 
   async function printRaceStatus(plan) {
@@ -73,14 +77,13 @@ export function raceSteps({ provider, account, builtClassHash, addressBook, read
     if (BigInt(held) !== 1n) throw new Error(`${plan.signer} does not hold DEFAULT_ADMIN_ROLE on ${plan.ledger}`);
   }
 
-  async function assertLordsBalance(plan) {
+  async function assertLordsBalance(plan, amount) {
     const [low, high] = await provider.callContract(
       { contractAddress: plan.lords, entrypoint: "balance_of", calldata: [plan.signer] },
       "latest",
     );
-    const [, amountLow, amountHigh] = plan.calls[0].calldata;
-    if (BigInt(low) + (BigInt(high) << 128n) < BigInt(amountLow) + (BigInt(amountHigh) << 128n))
-      throw new Error(`${plan.signer} holds fewer LORDS than the funding`);
+    if (BigInt(low) + (BigInt(high) << 128n) < amount)
+      throw new Error(`${plan.signer} holds fewer LORDS than the race owes`);
   }
 
   async function readRace(plan) {

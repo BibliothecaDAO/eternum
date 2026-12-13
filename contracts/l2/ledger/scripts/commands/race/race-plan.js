@@ -1,8 +1,5 @@
-import { readFileSync } from "node:fs";
-import { raceLordsCeiling } from "../../../../../../packages/types/src/constants/aspects.ts";
-import { nativeRaceConstants } from "../../../../../l3/world-native/schema/balance.gen.ts";
+import { aspects } from "../../../../../../packages/types/src/constants/aspects.ts";
 
-const LORDS_UNIT = 10n ** 18n;
 const UINT128 = 2n ** 128n;
 
 const RACE_STEPS = ["declare", "deploy", "fund", "status"];
@@ -21,27 +18,20 @@ export function buildRacePlan({ step, book, addresses, environment, options }) {
   };
   if (step === "declare") return plan;
   if (step === "deploy") return { ...plan, constructorCalldata: [plan.ledger, plan.treasury] };
-  const race = { ...plan, rewards: requireDeployed(plan.rewards, source), ...raceKey(options) };
-  return step === "fund" ? { ...race, calls: fundingCalls(race, fundedLords(options.amount)) } : race;
+  return { ...plan, rewards: requireDeployed(plan.rewards, source), ...raceKey(options) };
 }
 
-export function raceFundingFloor(definition = releaseDefinition()) {
-  const race = definition.definition.economy.race?.Some;
-  if (!race) throw new Error("The release defines no race");
-  return raceLordsCeiling(race.stage_height * nativeRaceConstants.STAGE_COUNT);
-}
-
-function releaseDefinition() {
-  const path = new URL("../../../../../l3/world-native/schema/release-definition.json", import.meta.url);
-  return JSON.parse(readFileSync(path, "utf8"));
-}
-
-function fundedLords(value) {
-  const amount = wholeLords(value);
-  const floor = raceFundingFloor();
-  if (amount < BigInt(floor) * LORDS_UNIT)
-    throw new Error(`--amount must be at least ${floor} LORDS, the most this race can owe; less would lock the pool`);
-  return amount;
+export function owedByRace({ total, rewards }) {
+  return {
+    total,
+    homes: rewards.length,
+    aspects: Object.fromEntries(
+      aspects.map(({ id, name }) => [
+        name,
+        rewards.filter(({ aspect }) => aspect === id).reduce((sum, { amount }) => sum + amount, 0n),
+      ]),
+    ),
+  };
 }
 
 export function assertLedgerTreasury(plan, storedTreasury) {
@@ -58,7 +48,7 @@ export function withRaceRewards(addresses, rewards) {
   return { ...addresses, raceRewards: address };
 }
 
-function fundingCalls(race, amount) {
+export function fundingCalls(race, amount) {
   const uint256 = [`0x${(amount % UINT128).toString(16)}`, `0x${(amount / UINT128).toString(16)}`];
   return [
     { contractAddress: race.lords, entrypoint: "approve", calldata: [race.rewards, ...uint256] },
@@ -70,12 +60,6 @@ function raceKey(options) {
   const game = Number(requireValue(options.game, "--game"));
   if (!Number.isSafeInteger(game) || game <= 0) throw new Error("--game must be a game id");
   return { shard: requireAddress(options.shard, "--shard"), game };
-}
-
-function wholeLords(value) {
-  const amount = requireValue(value, "--amount");
-  if (!/^[1-9][0-9]*$/.test(amount)) throw new Error("--amount is a whole number of LORDS");
-  return BigInt(amount) * LORDS_UNIT;
 }
 
 function requireDeployed(rewards, source) {
