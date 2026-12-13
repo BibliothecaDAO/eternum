@@ -1,5 +1,5 @@
 import { canonicalRealm } from "@bibliothecadao/eternum";
-import type { HeraldAspectRoster } from "@bibliothecadao/eternum/game-sync";
+import type { HeraldAspectRoster, HeraldPlayerStructure } from "@bibliothecadao/eternum/game-sync";
 import {
   aspects,
   catalogOrder,
@@ -32,7 +32,7 @@ import { AccountDeletionPage, CreditsPage, PrivacyPage, TermsPage } from "../leg
 import { SHELL_ROUTE_PATHS } from "../shell-routes";
 import { WhatsNewPage } from "../news/news";
 import { NotFoundPage } from "../not-found";
-import { seasonPlayerAspect, seasonRealmId } from "../season";
+import { seasonPlayerAspect } from "../season";
 import { chooseSeason } from "../season-pick";
 import { PlayPage } from "../play/play-page";
 import { SharedLinkPage } from "../share/shared-link-page";
@@ -206,21 +206,22 @@ const labAspectRoster = (
   aspectId: AspectId,
   total: number,
   ownAspect: AspectId | null,
-  ownRealm: number | null,
+  own: HeraldPlayerStructure | null,
 ): HeraldAspectRoster => {
   const rivals = Object.entries(LAB_PROFILES)
     .filter(([, profile]) => profile.name !== null)
     .map(([address]) => address);
   const lead = LAB_ASPECT_LEAD_GLORY[aspectId];
-  const realmIds = labRealmsForAspect(aspectId, total, ownRealm);
+  const realmIds = labRealmsForAspect(aspectId, total, own?.realm_id ?? null);
   const start = ((aspectId - 1) * 5) % Math.max(1, rivals.length);
   const pick = (offset: number) => rivals[(start + offset) % rivals.length]!;
   const ownSlot = Math.floor(total / 2);
   const entries = realmIds.map((realmId, index) => {
-    const isOwnSlot = aspectId === ownAspect && ownRealm !== null && index === ownSlot;
+    const held = aspectId === ownAspect && index === ownSlot ? own : null;
     return {
-      owner: isOwnSlot ? LAB_PLAYER : pick(index),
-      realmId: isOwnSlot ? ownRealm : realmId,
+      owner: held ? LAB_PLAYER : pick(index),
+      home: held?.entity_id ?? realmId + 10_000,
+      realmId: held?.realm_id ?? realmId,
       glory: Math.max(10, Math.round((lead * (total - index)) / total / 10) * 10),
     };
   });
@@ -230,9 +231,9 @@ const labAspectRoster = (
     total,
     offset: 0,
     limit: entries.length,
-    members: entries.map(({ owner, realmId, glory }, index) => ({
+    members: entries.map(({ owner, home, realmId, glory }, index) => ({
       rank: index + 1,
-      entity_id: String(realmId + 10_000),
+      entity_id: String(home),
       realm_id: realmId,
       owner,
       glory: String(BigInt(glory) * RESOURCE_PRECISION_BIGINT),
@@ -254,10 +255,10 @@ const createLabClient = (screen: LabScreen, field: number | null) => {
     LAB_SCREENS[screen].signedIn,
   );
   const ownAspect = seasonPlayerAspect(season);
-  const ownRealm = seasonRealmId(season);
+  const own = season ? seasonRealm(season) : null;
   for (const { id } of aspects) {
     const total = season?.aspect_members?.[id] ?? 12;
-    client.setQueryData(["shell", "aspect-roster", LAB_CHAIN, 1, id], labAspectRoster(id, total, ownAspect, ownRealm));
+    client.setQueryData(["shell", "aspect-roster", LAB_CHAIN, 1, id], labAspectRoster(id, total, ownAspect, own));
   }
   seedLabSeasonReward(client, screen);
   return client;

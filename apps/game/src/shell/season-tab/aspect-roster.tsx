@@ -14,11 +14,11 @@ import { type GloryRow, gloryRowOf, mergeAspectRosters } from "./glory-rows";
 
 export const GlobalGloryRoster = ({
   season,
-  ownRealmId,
+  ownHome,
   rows,
 }: {
   season: DirectoryGame;
-  ownRealmId: number | null;
+  ownHome: string | null;
   rows: number;
 }) => {
   const queries = useAllAspectRosters(gameRefOf(season));
@@ -71,7 +71,7 @@ export const GlobalGloryRoster = ({
         rows={rows}
         entries={merged.rows.map((entry) =>
           gloryBoardEntry(
-            gloryRowOf(entry.rank, entry.member, entry.member.realm_id === ownRealmId, entry.aspect),
+            gloryRowOf(entry.rank, entry.member, entry.member.entity_id === ownHome, entry.aspect),
             entry.aspect,
             playerLink(entry.member.owner),
           ),
@@ -84,13 +84,13 @@ export const GlobalGloryRoster = ({
 export const AspectRoster = ({
   season,
   aspect,
-  ownRealmId,
+  ownHome,
   ownAspect = false,
   rows,
 }: {
   season: DirectoryGame;
   aspect: AspectId;
-  ownRealmId: number | null;
+  ownHome: string | null;
   ownAspect?: boolean;
   rows: number;
 }) => {
@@ -129,7 +129,7 @@ export const AspectRoster = ({
         rows={rows}
         entries={roster.data.members.map((member) =>
           gloryBoardEntry(
-            gloryRowOf(member.rank, member, member.realm_id === ownRealmId),
+            gloryRowOf(member.rank, member, member.entity_id === ownHome),
             aspect,
             playerLink(member.owner),
           ),

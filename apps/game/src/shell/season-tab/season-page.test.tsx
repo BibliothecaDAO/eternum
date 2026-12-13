@@ -59,7 +59,7 @@ const roster = vi.hoisted(() => ({
   fail: false,
   byAspect: {} as Record<
     number,
-    { total: number; members: { rank: number; owner: string; realm: number; glory: number }[] }
+    { total: number; members: { rank: number; owner: string; realm: number; home?: number; glory: number }[] }
   >,
 }));
 const SEALED_OWNER = "0x4c21";
@@ -67,9 +67,9 @@ const NO_MEMBERS = { total: 0, members: [] };
 const rosterAnswer = (url: URL) => {
   roster.asked.push(`${url.pathname}${url.search}`);
   const aspect = Number(url.pathname.match(/\/aspects\/(\d+)\/members/)?.[1] ?? 1);
-  const member = (rank: number, owner: string, realm: number, glory: number) => ({
+  const member = (rank: number, owner: string, realm: number, glory: number, home = realm + 1000) => ({
     rank,
-    entity_id: String(realm + 1000),
+    entity_id: String(home),
     realm_id: realm,
     owner,
     glory: String(BigInt(glory) * RESOURCE_PRECISION_BIGINT),
@@ -78,7 +78,7 @@ const rosterAnswer = (url: URL) => {
   const custom = roster.byAspect[aspect];
   const offset = Number(url.searchParams.get("offset") ?? 0);
   const limit = Number(url.searchParams.get("limit") ?? 10);
-  const entries = custom?.members ?? [
+  const entries: NonNullable<typeof custom>["members"] = custom?.members ?? [
     { rank: 1, owner: "0x4c21", realm: 7, glory: 120 },
     { rank: 2, owner: "0x510f", realm: 1, glory: 40 },
   ];
@@ -90,7 +90,7 @@ const rosterAnswer = (url: URL) => {
     limit,
     members: entries
       .slice(offset, offset + limit)
-      .map(({ rank, owner, realm, glory }) => member(rank, owner, realm, glory)),
+      .map(({ rank, owner, realm, home, glory }) => member(rank, owner, realm, glory, home)),
   };
 };
 
@@ -599,7 +599,7 @@ it("shows every member of a roster longer than one page of Herald's, down to the
   }
 });
 
-it("combines all four Aspect rosters into the default Global Glory leaderboard with own realm highlighted and Stage Triumph rules shown", async () => {
+it("combines all four Aspect rosters into the default Global Glory leaderboard with the player's own home alone highlighted, though another holds the same Realm number, and Stage Triumph rules shown", async () => {
   const { canonicalRealm } = await import("@bibliothecadao/eternum");
   const { aspectName, catalogOrder } = await import("@bibliothecadao/types");
   const ownRealm = canonicalRealm(1);
@@ -611,7 +611,7 @@ it("combines all four Aspect rosters into the default Global Glory leaderboard w
       total: 12,
       members: [
         { rank: 1, owner: "0x510f", realm: 1, glory: 320 },
-        { rank: 2, owner: "0x4c21", realm: 7, glory: 260 },
+        { rank: 2, owner: "0x4c21", realm: 1, home: 2001, glory: 260 },
       ],
     },
     [otherAspects[0]!]: { total: 18, members: [{ rank: 1, owner: "0x6481", realm: 21, glory: 410 }] },
@@ -710,6 +710,8 @@ it("combines all four Aspect rosters into the default Global Glory leaderboard w
         words.season.aspectRoster(12),
       ),
     );
+    const ownAspectRows = container.querySelectorAll(`[data-aspect-roster="${ownAspect}"] li.app-board__item`);
+    expect([...ownAspectRows].map((row) => row.hasAttribute("data-own"))).toEqual([true, false]);
   } finally {
     shards.open.mockImplementation(async () => {
       throw new Error("unexpected shard read");

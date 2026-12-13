@@ -14,7 +14,7 @@ import type {
 import type { Shard } from "./shard";
 
 export { HeraldHttpError } from "../sync/herald-http-types";
-export { readHerald } from "../sync/herald-routes";
+export { readGameRows, readHerald } from "../sync/herald-routes";
 
 type RecordedEvent = Exclude<keyof typeof nativeSyncScopes, NativeModelName>;
 
