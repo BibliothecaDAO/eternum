@@ -2,18 +2,35 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { DurableObject } from "cloudflare:workers";
 import {
+  GLOBAL_CHAT_CHANNEL_ID,
   REPLY_METADATA_KEY,
   worldChatPublishSchema,
   type PlayerPresencePayload,
   type WorldChatMessage,
+  type WorldChatPublishPayload,
   type WorldPublishMessage,
 } from "@bibliothecadao/types";
 
-import { chatInboxOf, chatMemberOf, consumeChatBudget, readChatFrame, sendChat, type ChatMember } from "./chat-sockets";
+import {
+  chatInboxOf,
+  chatMemberOf,
+  chatRoomOf,
+  consumeChatBudget,
+  readChatFrame,
+  sendChat,
+  type ChatMember,
+} from "./chat-sockets";
 import { pushMentions } from "./mention-push";
 import { retentionCutoff, wakeAtNextExpiry } from "./retention";
 import { isPushDeviceId } from "@bibliothecadao/notifications";
-import { CHAT_REMOVAL_LIMIT, type ChatTimeoutHours, type RemovedMessages, type RoomMessage } from "./moderation-api";
+import { holdsSlur } from "./slurs";
+import {
+  CHAT_REMOVAL_LIMIT,
+  SLUR_TIMEOUT_HOURS,
+  type ChatTimeoutHours,
+  type RemovedMessages,
+  type RoomMessage,
+} from "./moderation-api";
 
 interface RoomMember extends ChatMember {
   canWrite: boolean;
@@ -28,6 +45,19 @@ interface RoomMember extends ChatMember {
 const HISTORY_LIMIT = 500;
 
 const HOUR_MS = 60 * 60 * 1000;
+
+interface WriteRefusal {
+  code: string;
+  message: string;
+  until?: number;
+}
+
+const NOT_SENT: WriteRefusal = { code: "not_sent", message: "The message was not sent." };
+const timedOutUntil = (until: number): WriteRefusal => ({
+  code: "timed_out",
+  message: "You cannot write in chat rooms yet.",
+  until,
+});
 
 interface MessageRow extends Record<string, SqlStorageValue> {
   id: string;
@@ -209,14 +239,29 @@ export class ChatRoom extends DurableObject<Record<string, unknown>> {
     return chatInboxOf(this.env, realmsId);
   }
 
-  private async writeRefusal(member: RoomMember): Promise<{ code: string; message: string; until?: number } | null> {
+  private async writeRefusal(member: RoomMember): Promise<WriteRefusal | null> {
     if (member.canWrite !== true) return { code: "registration_required", message: "Register for this slot to write." };
     try {
       const until = await this.inboxOf(member.realmsId).timedOutUntil();
-      return until === null ? null : { code: "timed_out", message: "You cannot write in chat rooms yet.", until };
+      return until === null ? null : timedOutUntil(until);
     } catch (error) {
       console.error("chat_timeout_unread", error);
-      return { code: "not_sent", message: "The message was not sent." };
+      return NOT_SENT;
+    }
+  }
+
+  private async slurRefusal(
+    member: RoomMember,
+    { content, location, metadata }: WorldChatPublishPayload,
+  ): Promise<WriteRefusal | null> {
+    if (!holdsSlur(content)) return holdsSlur([location, metadata]) ? NOT_SENT : null;
+    try {
+      const global = chatRoomOf(this.env, GLOBAL_CHAT_CHANNEL_ID);
+      const timedOut = await global.timeOut(member.realmsId, SLUR_TIMEOUT_HOURS);
+      return timedOut ? timedOutUntil(timedOut.until) : NOT_SENT;
+    } catch (error) {
+      console.error("chat_slur_timeout_failed", error);
+      return NOT_SENT;
     }
   }
 
@@ -227,7 +272,7 @@ export class ChatRoom extends DurableObject<Record<string, unknown>> {
       sendChat(socket, { type: "error", code: "invalid_world_payload", message: "Invalid message for this room." });
       return;
     }
-    const refusal = await this.writeRefusal(member);
+    const refusal = (await this.writeRefusal(member)) ?? (await this.slurRefusal(member, parsed.success));
     if (refusal) {
       sendChat(socket, { type: "error", ...refusal });
       return;

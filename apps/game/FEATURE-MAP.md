@@ -549,7 +549,8 @@ workspace says the same instead of sending (`src/utils/can-issue-orders.ts`).
 
 A player an operator timed out (the admin page's **Chat**, `apps/admin/README.md`) reads every room but writes in none,
 on any device: when they can write again and why stand in place of the field until then. A message an operator deletes
-goes from every open chat at once, with any quote of it. Private messages are untouched.
+goes from every open chat at once, with any quote of it. Private messages are untouched. A message holding an
+unmistakable slur is never posted and times its sender out for 24 hours the same way.
 
 ### Action windows
 

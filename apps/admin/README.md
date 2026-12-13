@@ -27,6 +27,9 @@ binding reaches: `remove-message`, `remove-player-messages`, `time-out` (1 hour,
 `lift-timeout`. The log keeps the deleted text for thirty days, as chat keeps its messages, counted from when each was
 written; a daily run clears it. Deploy the identity Worker before this one: the binding needs its entrypoint.
 
+A chat message holding a word of `apps/realms/server/chat/slurs.ts` is never posted and times its sender out 24 hours:
+the player appears under **Timed out** with **Lift**, and the log has no row, as no operator acted.
+
 The request and answer types come from `@bibliothecadao/launch-service/operator-api`; the status record's from
 `@realms-world/status-monitor/model`.
 
