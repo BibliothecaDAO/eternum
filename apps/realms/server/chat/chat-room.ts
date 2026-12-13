@@ -209,11 +209,11 @@ export class ChatRoom extends DurableObject<Record<string, unknown>> {
     return chatInboxOf(this.env, realmsId);
   }
 
-  private async writeRefusal(member: RoomMember): Promise<{ code: string; message: string } | null> {
+  private async writeRefusal(member: RoomMember): Promise<{ code: string; message: string; until?: number } | null> {
     if (member.canWrite !== true) return { code: "registration_required", message: "Register for this slot to write." };
     try {
       const until = await this.inboxOf(member.realmsId).timedOutUntil();
-      return until === null ? null : { code: "timed_out", message: "You cannot write in chat rooms yet." };
+      return until === null ? null : { code: "timed_out", message: "You cannot write in chat rooms yet.", until };
     } catch (error) {
       console.error("chat_timeout_unread", error);
       return { code: "not_sent", message: "The message was not sent." };

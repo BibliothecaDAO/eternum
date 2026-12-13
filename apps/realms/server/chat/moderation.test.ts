@@ -220,7 +220,7 @@ it("keeps a timed-out player from writing in every room, on every device, until 
   for (const { room } of [phone, laptop, tablet]) {
     room.write("while timed out");
     await waitUntil(() => room.of("error").length === 1, 5_000);
-    expect(room.of("error")[0]).toMatchObject({ code: "timed_out" });
+    expect(room.of("error")[0]).toMatchObject({ code: "timed_out", until: timedOut.until });
   }
   phone.inbox.send({ type: "direct:message", payload: { recipientId: reader.realmsId, content: "in private" } });
   await waitUntil(() => readerInbox.of("direct:message").length === 1, 5_000);
