@@ -3,6 +3,7 @@
 import { Buffer } from "buffer";
 import React from "react";
 import ReactDOM from "react-dom/client";
+import { installTranslationResilience } from "translation-resilience";
 
 import App from "./app";
 import { recoverChunkLoad } from "./utils/chunk-load-recovery";
@@ -19,6 +20,8 @@ declare global {
 }
 
 window.Buffer = Buffer;
+
+installTranslationResilience();
 
 // The launch's signs are read before anything can navigate away from its address.
 distributionChannel();
