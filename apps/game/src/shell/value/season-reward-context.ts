@@ -1,15 +1,15 @@
-import type { AspectId } from "@bibliothecadao/types";
 import { createContext, useContext } from "react";
 
 interface SeasonRewardBase {
-  seasonKey: string;
   seasonTitle: string;
-  aspect: AspectId;
-  aspectLabel: string;
   lords: bigint;
 }
 
 export type SeasonRewardState =
+  | (SeasonRewardBase & {
+      status: "unposted";
+      wallet: string | null;
+    })
   | (SeasonRewardBase & {
       status: "waiting";
       deadline: number;

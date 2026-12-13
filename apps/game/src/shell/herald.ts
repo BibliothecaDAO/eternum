@@ -1,5 +1,5 @@
 import { readHerald, HeraldHttpError, type GameRef } from "@bibliothecadao/eternum/shard";
-import type { HeraldAspectRace, HeraldAspectRoster } from "@bibliothecadao/eternum/game-sync";
+import { ROSTER_PAGE_LIMIT, type HeraldAspectRace, type HeraldAspectRoster } from "@bibliothecadao/eternum/game-sync";
 import { aspects, type AspectId } from "@bibliothecadao/types";
 import { realmsAccountAddress } from "@realms-world/identity/account";
 import { hashKey, type QueryClient, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -268,8 +268,6 @@ export const useLeaderboard = (game: GameRef | DirectoryGame | null) => {
     refetchInterval: 30_000,
   });
 };
-
-const ROSTER_PAGE_LIMIT = 100;
 
 export const fetchWholeAspectRoster = async (ref: GameRef, aspect: AspectId): Promise<HeraldAspectRoster> => {
   const shard = await requireOpenShard(ref.chainId);

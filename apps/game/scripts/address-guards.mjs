@@ -11,7 +11,6 @@ const WALLET_MODULES = [
   "shell/shop/fragments-page.tsx",
   "shell/shop/pay-with.tsx",
   "shell/shop/shop-checkout-drawer.tsx",
-  "shell/value/season-reward-popup.tsx",
   "shell/value/season-reward-surfaces.tsx",
   "shell/value/wallet-actions.tsx",
   "ui/features/frontier/value/withdraw-sheet.tsx",

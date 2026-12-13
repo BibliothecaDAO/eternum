@@ -257,9 +257,9 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
 - **You** opens on your own card, your name and portrait from the session (a player not yet known shows a muted bar and
   an empty ring, never a stand-in name), and lists your last 8 finished games in every mode; with none yet, the
   desktop's games plate says they will show there. A row opens its Results, with **You** lit as the way back to the list
-  (Results reached from Play or after a match have **Continue** instead). A session with no name claimed yet (an email
-  sign-up that left the name step, or no free Discord name) offers **Save name** and **Sign out**, on You and in
-  Settings.
+  (Results reached from Play or after a match have **Continue** instead; an Aspect season with your cards has the steps
+  to post and no Continue). A session with no name claimed yet (an email sign-up that left the name step, or no free
+  Discord name) offers **Save name** and **Sign out**, on You and in Settings.
 - **A season's name** is one rule (`seasonTitle`, `src/shell/season.ts`), read by every surface that shows one (the
   Season tab's clock and calendar chips and Past seasons, the recap's header, its deck's foot and the X post's line, and
   so Results): an archived season goes by its archive entry's own name, with no number (prod's October season is the
@@ -276,6 +276,13 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
     stand centred in the card, however few the places.
   - **Your sites:** how many you cleared, each kind with its painting, and your depth once through the spire.
   - **Rewards:** chests, LORDS, Essence and Labor.
+
+  A season the Aspects raced (`src/shell/season-tab/season-race-recap.tsx`) tells its own four: **Your place** by Glory
+  in your Aspect ("#8 of 313 in Luminary") with your LORDS, or, when you earned no Glory, your Aspect's mark and who won
+  the season, with no number; the **Podium** of the four Aspects, each with its height and LORDS, yours lit; **Your
+  sites**; and **Your season**, the first four of your Glory, height added, battles, tiles explored, quests done and
+  your Realm ("500+" past the one page it reads). A visitor, and a player who cleared no site and earned no Glory, sees
+  the season instead: the Aspects, the Realms in each, what was done in it and the first Realm of each Aspect.
 
   Under the cards is a foot with Frontier's lockup, the season and the site's address. Last come the page's steps in one
   row, ending with the two steps to post: **1 Copy image**, then **2 Post on X**, the gold one, under the line "Copy the
@@ -294,7 +301,8 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
     Once the season's end has come, no day's end plays.
   - **On Results** (`/results/:chainId-:gameId` of a Frontier season), the steps are **Season**, then **See the end
     map** while its shard stands (and **Withdraw**, on a season paid inside the game; an Aspect season's LORDS are sent
-    to the player's wallet), then **Continue** when not opened from a list, in outline before the two steps to post.
+    to the player's wallet), then **Continue** when not opened from a list, in outline before the two steps to post; an
+    Aspect season with your cards has no Continue.
   - **A reader with no realm on the board** sees the season and the podium card alone: no deck and no steps to post, so
     Continue is the gold step (over the HUD, Exit stands alone).
   - **1 Copy image** makes the deck on screen into a PNG at its own size (modern-screenshot, loaded on the press): the
@@ -308,6 +316,8 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   - **Lab:**
     - `/lab/kit/hud/season-over`: the game's cover over prod's Playtest, read by its third place;
       `/lab/kit/hud/season-over-strong` shows the other ending.
+    - `/lab/game?scenario=race-finished` and `race-expired`: the same cover over an Aspect race won and one nobody
+      finished, read by the steps `lab-race-finished` and `lab-race-expired`.
     - `/lab/app/season-over/results/0x5245414c4d53-3`: Results for a season with a pool, two places paid and one
       pending, the lab's player twelfth; `/lab/app/long-name/results/0x5245414c4d53-3` shows the same with the lab's
       longest name, wrapped; `/lab/app/season-over-one/…` and `/lab/app/season-over-two/…` the same season with a podium
@@ -343,11 +353,14 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   minutes is asked for the emailed code first. **I have a wallet** links one of the Starknet wallets of one table
   (Ready, Ready by email, Braavos, Bramble, Controller; `ui/modules/identity/starknet-wallets.ts`), each extension
   listed only where the browser has it (`shell/profile/payout-wallet-panel.tsx`).
-- **Season reward** (`shell/value/season-reward.ts`): once a finished season's race is posted on the ledger, a member
-  with Glory and no payout wallet meets a popup on the app's pages with their LORDS and the 7-day window, again on its
-  last day; **Later** leaves a reminder in the top bar (above the tabs on a phone), and **Link wallet** opens You →
-  **Wallet**, whose banner says waiting, sending or paid. It holds after the season settles and leaves Play. Lab:
-  `/lab/app/reward-waiting` (`reward-urgent`, `reward-sending`, `reward-paid`).
+- **Season end** (`shell/value/season-end-popup.tsx`): once an Aspect season ends, every player with a Realm in it meets
+  one popup on the app's pages, once an account and before any other popup of that visit: who won, their place and their
+  LORDS, **See your season** to Results. A member with Glory and no payout wallet also has **Link wallet** (You →
+  **Wallet**, whose banner says waiting, sending or paid) and, once the race is posted on the ledger, the 7-day window:
+  it opens again at each visit while the LORDS wait, when the prizes are posted and on the last day, and closing it
+  leaves a reminder in the top bar (above the tabs on a phone). It stays off Results and the wallet, and a player who
+  already opened the season's Results meets it only while LORDS wait. Lab: `/lab/app/reward-waiting` (`reward-urgent`,
+  `reward-sending`, `reward-paid`).
 - **Free Starknet Bunker skin** (a popup over the map, after the gift reveal): a signed-in account with no payout wallet
   that does not hold the Starknet Bunker meets it once, on any device (`shell/cosmetics/starknet-bunker-ask.tsx`,
   through `shell/standing-prompts.ts`); **Connect wallet** opens You → **Wallet**. Lab:

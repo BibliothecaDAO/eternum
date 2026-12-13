@@ -99,6 +99,7 @@ import {
   mapSignsSteps,
   oathDiscardSteps,
   raceBoardSteps,
+  raceEndSteps,
   showDeepBoard,
   showUnrolledSite,
 } from "./steps/lab-deep.mjs";
@@ -330,7 +331,7 @@ export const STEP_SETS = {
     steps: baneLiftSteps("Deep"),
     devOverlays: true,
   },
-  "lab-race": { game: labSpireGame("race"), steps: raceBoardSteps(null) },
+  "lab-race": { game: labSpireGame("race"), steps: raceBoardSteps() },
   "lab-realm-world": {
     game: labSpireGame("realm-world"),
     steps: [
@@ -705,8 +706,8 @@ export const STEP_SETS = {
   "lab-hud-sheets": { game: labSpireGame("panels"), steps: HUD_SHEET_STEPS },
   "lab-share-cards": { game: labSpireGame("panels"), steps: SHARE_CARD_STEPS },
   "lab-player-page": { game: labSpireGame("panels"), steps: PLAYER_PAGE_STEPS },
-  "lab-race-expired": { game: labSpireGame("race-expired"), steps: raceBoardSteps("expired") },
-  "lab-race-finished": { game: labSpireGame("race-finished"), steps: raceBoardSteps("won") },
+  "lab-race-expired": { game: labSpireGame("race-expired"), steps: raceEndSteps("expired") },
+  "lab-race-finished": { game: labSpireGame("race-finished"), steps: raceEndSteps("won") },
 
   "lab-discovered-spire": { game: labSpireGame("discovered-spire"), steps: DISCOVERED_SPIRE_STEPS },
   "lab-oath-decline": { game: labSpireGame("oath-replace"), steps: oathDiscardSteps() },

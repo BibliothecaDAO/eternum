@@ -92,7 +92,7 @@ import { AppChatConnection } from "../chat/app-chat";
 import { ChatPage } from "../chat/chat-page";
 import { seasonRealm } from "../season-pick";
 import { seasonRewardLedgerKey, seasonRewardRosterKey, type SeasonRewardLedgerRead } from "../value/season-reward";
-import { SeasonRewardProvider } from "../value/season-reward-popup";
+import { SeasonRewardProvider } from "../value/season-end-popup";
 import { useRaceSceneHeld } from "@/ui/features/frontier/aspect/race-scene";
 import { RACE_CLAIM_WINDOW_SECONDS } from "@realms-world/value-ledger/codecs";
 

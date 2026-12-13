@@ -3,6 +3,7 @@ export * from "./game-sync-runtime";
 export * from "./game-sync-types";
 export * from "./game-lifecycle";
 export * from "./herald-game-sync-transport";
+export { HISTORY_PAGE_LIMIT, ROSTER_PAGE_LIMIT } from "./herald-http-limits";
 export * from "./herald-http-types";
 export * from "./herald-routes";
 export * from "./frontier-prize";

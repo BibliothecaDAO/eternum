@@ -200,6 +200,7 @@ const DAY_DONE_WORDS = {
   beginDay: (day: number) => `Begin ${DAY} ${formatExact(day)}`,
 } as const;
 const CONTINUE = "Continue";
+const WON_THE_SEASON = "won the season";
 /** Past the day end's rolling mist, to its summary. */
 const SKIP = "Skip";
 const FULL_IN = "Full in";
@@ -1031,8 +1032,7 @@ const ASPECT_PAGE_WORDS = {
   deepOpensAt: (rule: string) => `${DEEP} opens at ${rule}`,
   height: (height: number, finish: number) => `${formatExact(height)} of ${formatExact(finish)}`,
   stage: (stage: number, stages: number) => `Stage ${stage} of ${stages}`,
-  finished: "Finished",
-  won: (aspect: string) => `${aspect} finished 1st and won the season`,
+  won: (aspect: string) => `${aspect} ${WON_THE_SEASON}`,
   noFinisher: "The season ended. No Aspect finished its hyperstructure.",
   triumph: { 1: "Clear Mist", 2: "Second Wind", 3: "Pale Moon", 4: "Spoils" },
   glory: "Glory",
@@ -1360,6 +1360,7 @@ const RESULT_WORDS = {
 } as const;
 const RECAP_WORDS = {
   ofRealms: (field: string) => `of ${field} realms`,
+  ofAspectRealms: (field: string, aspect: string) => `of ${field} in ${aspect}`,
   prize: "Prize",
   podium: "Podium",
   cardNames: { place: "Your place", podium: "Podium", sites: "Your sites", haul: "Rewards" },
@@ -1369,16 +1370,19 @@ const RECAP_WORDS = {
     sites: "Sites cleared",
     haul: "Rewards",
   },
-  raceCardNames: {
-    towers: "Hyperstructures",
-    stages: "Stages reached",
-    standing: "Your Realm",
-    field: "The field",
-    season: "The season",
-  },
-  realmsCount: (count: number) => formatCount(count, COUNT_WORDS.realm),
-  seasonDays: (days: number) => `${formatExact(days)} days`,
-  tookTheSeason: "won the season",
+  season: "Your season",
+  champions: "First in each Aspect",
+  theSeason: "The season",
+  heightAdded: "Height added",
+  battles: "Battles",
+  tiles: "Tiles explored",
+  quests: "Quests done",
+  realm: "Your Realm",
+  actions: "Actions",
+  daysRun: "Days",
+  atLeast: (count: string) => `${count}+`,
+  realms: (count: number) => (count === 1 ? COUNT_WORDS.realm.one : COUNT_WORDS.realm.other),
+  tookTheSeason: WON_THE_SEASON,
   cards: "Your season cards",
   next: "Next card",
   previous: "Previous card",
@@ -2019,7 +2023,6 @@ const SEASON_WORDS = {
   globalRoster: (members: number) => `All Aspects · ${formatCount(members, COUNT_WORDS.player)}`,
   yourStanding: "Your standing",
   noRealmYet: "Create a Realm on Play to join an Aspect.",
-  stageLine: (triumphs: string, height: number) => `Stage Triumphs: ${triumphs} (${formatExact(height)}/stage)`,
   stageAtHeight: (height: number) => `${formatExact(height)} height`,
 } as const;
 
@@ -2250,11 +2253,11 @@ const REWARD_WORDS = {
 } as const;
 
 const SEASON_REWARD_WORDS = {
-  title: (lords: string) => `You earned ${lords} LORDS`,
-  endedEyebrow: (season: string, aspect: string) => `${season} ended · ${aspect}`,
-  gloryReward: "Glory reward",
+  ended: (season: string) => `${season} ended`,
+  yourPlace: (place: string, field: string) => `You finished ${place} ${field}`,
+  youPlayedFor: (aspect: string) => `You played for ${aspect}`,
+  seeSeason: "See your season",
   automaticLine: "Link a wallet and your LORDS send automatically.",
-  noFeeLine: "No manual transaction or network fee needed.",
   timeLeftToLink: (left: string) => `${left} left to link a wallet`,
   closesAt: (date: string) => `Closes ${date}`,
   urgentTitle: (left: string, lords: string) => `${left} left: link a wallet today to receive ${lords} LORDS`,
@@ -2272,7 +2275,6 @@ const SEASON_REWARD_WORDS = {
   paidChip: "Paid",
   linkAction: "Link",
   linkWalletNow: "Link wallet now",
-  windowLabel: "Season reward",
 } as const;
 
 const listOf = (items: readonly string[]): string =>

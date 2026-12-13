@@ -38,6 +38,8 @@ import {
   encodeStoryHistoryCursor,
   parseStoryHistoryCursor,
   type HeraldAspectRace,
+  type HeraldGameSnapshot,
+  type HeraldGameStats,
   type HeraldHistoryEvent,
   type HeraldHistoryPage,
   rowInGameSyncScope,
@@ -272,7 +274,9 @@ const answerDirectory = (
     game_id: LAB_GAME.gameId,
     name: seasonGameName(clock.start_main_at),
     mode,
-    status: "Live",
+    get status() {
+      return now() + clockOffset >= clock.end_at ? "Ended" : "Live";
+    },
     dev_mode_on: registry.dev_mode_on,
     clock_scale: registry.clock_scale,
     expedition: rules.day_unit_seconds
@@ -310,6 +314,7 @@ const answerDirectory = (
           ]),
         ) as Record<AspectId, number>,
         triumph_percents: triumphPercentsOf(race),
+        winner: (chain.get("RaceResult", { game_id: LAB_GAME.gameId })?.winner ?? null) as AspectId | null,
       };
     },
     get quest_bonus_percent() {
@@ -519,6 +524,8 @@ const answerHeraldRead = (
     const held = chain.get("ExpeditionSite", { game_id: LAB_GAME.gameId, entity_id: id });
     return held ? wire(held) : (scenario.farSites?.find((row) => Number(row.entity_id) === id) ?? NOT_FOUND);
   }
+  if (url.pathname === `${game}/snapshot`) return playerSnapshotOf(chain, scenario.player, url, confirmedBlock);
+  if (url.pathname === `${game}/stats`) return gameStatsOf(chain);
   const roster = url.pathname.match(new RegExp(`^${game}/aspects/(\\d+)/members$`));
   if (roster) return aspectRosterOf(chain, Number(roster[1]), url.searchParams);
   if (url.pathname === `${game}/leaderboard` && scenario.board)
@@ -535,6 +542,40 @@ const answerHeraldRead = (
     };
   }
   return undefined;
+};
+
+const playerSnapshotOf = (
+  chain: NativeFactStore,
+  player: string,
+  url: URL,
+  confirmedBlock: number,
+): HeraldGameSnapshot => {
+  const owned = new Set(
+    [...chain.rows("Structure")].filter((row) => BigInt(row.owner) === BigInt(player)).map((row) => row.entity_id),
+  );
+  const models = (url.searchParams.get("models") ?? "").split(",") as ("Structure" | "RaceMember" | "QuestProgress")[];
+  return {
+    game_id: String(LAB_GAME.gameId),
+    confirmed_block: confirmedBlock,
+    models: models.map((model) => ({
+      model,
+      rows: [...chain.entries(model)]
+        .filter(([, row]) => owned.has("home" in row ? row.home : row.entity_id))
+        .map(([key, row]) => ({ key: wireKey(model, key), value: wire(row) as Record<string, unknown> })),
+    })),
+  };
+};
+
+const gameStatsOf = (chain: NativeFactStore): HeraldGameStats => {
+  const players = [...chain.inGame("HomeAspect", LAB_GAME.gameId)].length;
+  return {
+    game_id: String(LAB_GAME.gameId),
+    players,
+    realms: players,
+    transactions: { total: 5_420, days: [] },
+    tiles_explored: 4_330,
+    battles: 490,
+  };
 };
 
 const aspectRosterOf = (chain: NativeFactStore, aspect: number, page: URLSearchParams) => {
