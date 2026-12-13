@@ -8,7 +8,7 @@ import { TERRAIN_DEEP_FOG_COLOR } from "./terrain-fog-style";
 import { TERRAIN_GROUND_HEIGHT } from "./terrain-surface";
 import { hashTerrainCoordinates, terrainHashToUnitFloat } from "./terrain-hash";
 import type { TerrainCellInput, TerrainPageRequest, TerrainShroudInstance } from "./terrain-types";
-import { isExploredCell } from "@/three/terrain/terrain-cell";
+import { isDiscoveredCell } from "@/three/terrain/terrain-cell";
 
 const DEEP_SHROUD_COLOR = new Color(TERRAIN_DEEP_FOG_COLOR);
 const SHROUD_SURFACE_OFFSET = 0.065;
@@ -18,24 +18,24 @@ export function prepareTerrainShroudInstances(
   field: TerrainField,
 ): TerrainShroudInstance[] {
   return request.cells
-    .filter((cell) => !isExploredCell(cell))
-    .map((cell) => prepareTerrainShroudInstance(request, field, cell.col, cell.row));
+    .filter((cell) => !isDiscoveredCell(cell))
+    .map((cell) => prepareTerrainShroudInstance(request, field, cell));
 }
 
 function prepareTerrainShroudInstance(
   request: TerrainPageRequest,
   field: TerrainField,
-  col: number,
-  row: number,
+  { col, row, underMist }: TerrainCellInput,
 ): TerrainShroudInstance {
   const exploredNeighbors = terrainNeighborCoordinates(col, row)
     .map((neighbor) => field.getCell(neighbor.col, neighbor.row))
     .filter((neighbor): neighbor is NonNullable<typeof neighbor> & { biome: BiomeType } =>
-      Boolean(isExploredCell(neighbor) && neighbor.biome),
+      Boolean(isDiscoveredCell(neighbor) && neighbor.biome),
     );
   const center = terrainHexToWorld(col, row);
   const frontier = exploredNeighbors.length > 0;
   return {
+    ...(underMist ? { coversLand: underMist } : {}),
     col,
     frontier,
     frontierDirection: resolveFrontierDirection(center, exploredNeighbors),

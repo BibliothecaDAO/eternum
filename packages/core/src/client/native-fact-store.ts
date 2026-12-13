@@ -56,10 +56,12 @@ export type NativeFactChange = {
 }[NativeModelName];
 type PendingFact = { readonly key: string; readonly current?: Fact };
 type PendingChanges = Map<NativeModelName, Map<string, PendingFact>>;
+type HeldRow = { readonly model: NativeModelName; readonly id: string };
 /** Herald is the only writer. Subscribers see all rows from a transaction before its notification. */
 export class NativeFactStore implements GameSyncStore {
   private snapshot?: GameSyncSnapshotState;
   private scopeCache?: { revision: number; result: NativeFactResult<GameSyncScope> };
+  private readonly lastDayRows = new Map<string, HeldRow>();
   private readonly groupIndexes = new Map<
     string,
     {
@@ -149,17 +151,23 @@ export class NativeFactStore implements GameSyncStore {
     return result;
   }
 
-  private deriveSubscriptionScope(): NativeFactResult<GameSyncScope> {
+  private scopeClock(): number | undefined {
+    const timestamp = this.snapshot?.timestamp;
+    const rules = this.lastDayRows.size > 0 && this.snapshot ? readExpeditionRules(this, this.snapshot.gameId) : null;
+    return rules && timestamp !== undefined ? Math.min(timestamp, rules.endAt - 1) : timestamp;
+  }
+
+  private deriveSubscriptionScope(timestamp = this.scopeClock()): NativeFactResult<GameSyncScope> {
     const snapshot = this.snapshot;
     if (!snapshot?.complete) return { unknown: "INCOMPLETE_SNAPSHOT" };
     if (snapshot.actor === undefined) return { unknown: "INCOMPLETE_ACTOR_SNAPSHOT" };
     try {
       const rules = readExpeditionRules(this, snapshot.gameId);
-      if (rules && snapshot.timestamp === undefined) return { unknown: "UNKNOWN_SCOPE_CLOCK" };
+      if (rules && timestamp === undefined) return { unknown: "UNKNOWN_SCOPE_CLOCK" };
       return {
         known: deriveGameSyncScope(
           snapshot.actor ?? undefined,
-          snapshot.timestamp ?? 0,
+          timestamp ?? 0,
           rules,
           (model, spacing, keys) => this.scopeRows(model, snapshot.gameId, spacing, keys),
           snapshot.visit,
@@ -323,17 +331,58 @@ export class NativeFactStore implements GameSyncStore {
   applyFacts(facts: readonly GameSyncFact[], retain?: GameSyncRetainedKeys): void {
     const pending: PendingChanges = new Map();
     const assignedKeys = new Map<string, string>();
+    let dayless: GameSyncScope | undefined;
+    const daylessScope = () => (dayless ??= this.daylessScope());
     for (const fact of facts) {
       const model = requireModel(fact.model);
-      if (fact.value === null) this.stageRemoval(pending, model, wireId(fact.key));
-      else this.stageFact(pending, assignedKeys, model, wireId(fact.key), fact.value);
+      const id = wireId(fact.key);
+      if (fact.value !== null) {
+        this.stageFact(pending, assignedKeys, model, id, fact.value);
+        this.lastDayRows.delete(`${model}:${id}`);
+      } else if (this.leavesWithTheLastDay(pending, model, id, daylessScope)) {
+        this.lastDayRows.set(`${model}:${id}`, { model, id });
+        this.scopeCache = undefined;
+      } else this.stageRemoval(pending, model, id);
     }
     for (const [name, keys] of retain ?? []) this.stageUnretained(pending, requireModel(name), keys);
+    if (retain) this.lastDayRows.clear();
+    else if (!this.raceHasEnded(pending)) this.releaseLastDay(pending);
     const changes = this.commit(pending);
     if (changes.length) {
       this.revision += 1;
       notifyEach("NativeFactStore", this.listeners, changes);
     }
+  }
+
+  private raceHasEnded(pending: PendingChanges): boolean {
+    const gameId = this.snapshot?.gameId;
+    if (gameId === undefined) return false;
+    const key = factKey("RaceResult", { game_id: gameId });
+    const written = [...(pending.get("RaceResult")?.values() ?? [])].find((fact) => fact.key === key);
+    return written ? written.current !== undefined : this.get("RaceResult", { game_id: gameId }) !== undefined;
+  }
+
+  private daylessScope(): GameSyncScope | undefined {
+    const rules = this.snapshot && readExpeditionRules(this, this.snapshot.gameId);
+    return rules ? this.deriveSubscriptionScope(rules.startMainAt - 1).known : undefined;
+  }
+
+  private leavesWithTheLastDay(
+    pending: PendingChanges,
+    model: NativeModelName,
+    id: string,
+    daylessScope: () => GameSyncScope | undefined,
+  ): boolean {
+    if (!isExpeditionScopedModel(model) || !this.raceHasEnded(pending)) return false;
+    const key = this.wireKeys.get(model)?.get(id);
+    const row = pending.get(model)?.get(id)?.current ?? (key && this.models.get(model)?.get(key)?.row);
+    const scope = row && daylessScope();
+    return !!scope && !rowInGameSyncScope(model, row as Record<string, unknown>, scope);
+  }
+
+  private releaseLastDay(pending: PendingChanges): void {
+    for (const { model, id } of this.lastDayRows.values()) this.stageRemoval(pending, model, id);
+    this.lastDayRows.clear();
   }
 
   subscribeEvents(listener: (event: GameSyncEvent) => void): () => void {

@@ -4,7 +4,7 @@ import { mistRolls, useDayEndStore } from "@/hooks/store/use-day-end-store";
 import { openOnMap } from "@/play/navigation/open-place";
 import {
   configManager,
-  seasonDay,
+  mapDay,
   getBlockTimestamp,
   entityHomeNamespace,
   expeditionRealmSite,
@@ -100,8 +100,8 @@ export function watchDayTurn(world: DayTurnWorld): () => void {
   const check = () => {
     const rules = readExpeditionRules(world.store, world.gameId);
     if (!rules) return;
-    const chain = seasonDay(rules, world.chainNow());
-    const block = seasonDay(rules, world.blockNow());
+    const chain = mapDay(rules, world.chainNow())?.index ?? null;
+    const block = mapDay(rules, world.blockNow())?.index ?? null;
     if (chainDay === undefined) {
       chainDay = chain;
       blockDay = block;

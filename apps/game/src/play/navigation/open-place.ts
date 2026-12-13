@@ -3,13 +3,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { traceFlightMark } from "@/three/flight-trace";
 import { getActiveGameStore } from "@/sync/active-game-client";
 import { pushPage } from "@/ui/design-system/kit/sheet-closes";
-import {
-  configManager,
-  getBlockTimestamp,
-  readExpeditionRules,
-  seasonDay,
-  type Position,
-} from "@bibliothecadao/eternum";
+import { configManager, getBlockTimestamp, readExpeditionRules, mapDay, type Position } from "@bibliothecadao/eternum";
 
 import { buildPlayHref, mapRouteHex, parsePlayRoute, type PlayScene } from "./play-route";
 
@@ -61,5 +55,5 @@ export function linkFrom(seconds: number, open: () => void): (() => void) | null
 export const isOnTodaysMap = (seconds: number): boolean => {
   const store = getActiveGameStore();
   const rules = store && readExpeditionRules(store, configManager.getActiveGameId());
-  return !rules || seasonDay(rules, seconds) === seasonDay(rules, getBlockTimestamp().currentBlockTimestamp);
+  return !rules || mapDay(rules, seconds)?.index === mapDay(rules, getBlockTimestamp().currentBlockTimestamp)?.index;
 };

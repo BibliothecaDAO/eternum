@@ -15,7 +15,7 @@ const input = (biomes = new Map<number, BiomeType>(), spireCol?: number) => ({
     reclaimsLand: false,
     surfacePresentation: col === spireCol ? ("ethereal" as const) : undefined,
   }),
-  simulateAllExplored: false,
+  landUnderMist: (): BiomeType | null => null,
 });
 
 describe("worldmap authoritative terrain content", () => {
@@ -71,14 +71,19 @@ describe("worldmap authoritative terrain content", () => {
     expect(content.capture(input(biomes)).cells.map((cell) => cell.biomeKey)).toEqual(["Outline", "Beach"]);
   });
 
-  it("uses synthetic biome coverage only in explicit simulation and clears lifecycle bookkeeping", () => {
+  it("draws the land under the mist where nobody has been, and clears lifecycle bookkeeping", () => {
     const content = new WorldmapTerrainContent();
     content.invalidate();
     const old = content.capture(input());
     content.clear();
     content.presented(old);
     expect(content.capture(input()).commitMode).toBe("ambient");
-    expect(content.capture({ ...input(), simulateAllExplored: true }).cells[0].biomeKey).toBe("Grassland");
+    const revealed = content.capture({
+      ...input(new Map([[12, BiomeType.Snow]])),
+      landUnderMist: () => BiomeType.Taiga,
+    });
+    expect(revealed.cells).toMatchObject([{ biomeKey: "Taiga", underMist: true }, { biomeKey: "Snow" }]);
+    expect(revealed.cells[1]).not.toHaveProperty("underMist");
     content.invalidate();
     content.presented(old);
     expect(content.capture(input()).commitMode).toBe("atomic");

@@ -5,7 +5,7 @@ import type { IconMeaning } from "@/ui/design-system/icon";
 import {
   DEEP_DEPTH,
   configManager,
-  dayOf,
+  mapDay,
   isViewerOwner,
   journeyDistance,
   readDefaultTick,
@@ -520,7 +520,7 @@ export class MapSiteManager {
   private deepDay(): number | undefined {
     const now = readDefaultTick();
     const calendar = now === undefined ? null : readExpeditionRules(this.store, configManager.getActiveGameId());
-    return calendar && now !== undefined ? dayOf(calendar, now)?.index : undefined;
+    return calendar && now !== undefined ? mapDay(calendar, now)?.index : undefined;
   }
 
   private beastTroops(entityId: number): bigint {

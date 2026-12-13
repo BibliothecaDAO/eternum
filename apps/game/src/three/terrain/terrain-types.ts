@@ -14,6 +14,7 @@ export interface TerrainCellInput {
   occupied: boolean;
   previewBiome: BiomeType | null;
   row: number;
+  underMist?: true;
 }
 
 export interface TerrainRoadAnchor {
@@ -166,6 +167,7 @@ export interface TerrainShroudInstance {
   row: number;
   seed: number;
   tint: readonly [number, number, number];
+  coversLand?: true;
   worldX: number;
   worldY: number;
   worldZ: number;

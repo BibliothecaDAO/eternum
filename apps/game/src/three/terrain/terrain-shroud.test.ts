@@ -42,6 +42,16 @@ describe("terrain exploration shroud", () => {
     expect(arid.worldY).toBeGreaterThan(-1);
   });
 
+  it("covers land still under the mist exactly as ground nobody has read, and marks it", () => {
+    const hidden = { ...explored(1, 0, BiomeType.Taiga), underMist: true as const };
+    const request = fixture([explored(0, 0, BiomeType.Grassland), hidden, unknown(2, 0)]);
+    const [land, nothing] = prepareTerrainShroudInstances(request, new TerrainField(request));
+
+    expect(land).toMatchObject({ col: 1, frontier: true, coversLand: true });
+    expect(nothing).toMatchObject({ col: 2, frontier: false });
+    expect(nothing).not.toHaveProperty("coversLand");
+  });
+
   it("keeps second-ring unknown cover finite when explored candidates are outside blend support", () => {
     const request = fixture([explored(0, 0, BiomeType.Grassland), unknown(1, 0), unknown(2, 0)]);
     const instances = prepareTerrainShroudInstances(request, new TerrainField(request));

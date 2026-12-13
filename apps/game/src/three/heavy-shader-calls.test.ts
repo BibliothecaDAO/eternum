@@ -3,6 +3,7 @@ import { BoxGeometry, Group, Mesh, MeshStandardMaterial, PlaneGeometry, type Mat
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 
+import { LandRevealRing } from "./effects/endgame/land-reveal-ring";
 import {
   createCampGlowMaterial,
   createCampSmokeMaterial,
@@ -56,6 +57,7 @@ const SWEPT = {
   "terrain/terrain-ground-node.ts": terrainMeshes,
   "terrain/terrain-rift-node.ts": terrainMeshes,
   "effects/endgame/field.ts": terrainMeshes,
+  "effects/endgame/land-reveal-ring.ts": () => [new LandRevealRing().mesh],
   "terrain/deep-floor-material.ts": () => [onPlane(createDeepFloorMaterial(DEEP_FLOOR))],
   "terrain/terrain-fog-field.ts": () => meshesOf(new TerrainFogField().object3d),
   "structures/procgen-ground-light.ts": () => [createGroundLight("#f2a65a", 1.2)],
@@ -88,6 +90,7 @@ const UNBRANCHED_HEAVY_CALL_BUDGET: Record<keyof typeof SWEPT, number> = {
   "terrain/terrain-ground-node.ts": 1,
   "terrain/terrain-rift-node.ts": 1,
   "effects/endgame/field.ts": 1,
+  "effects/endgame/land-reveal-ring.ts": 1,
   "terrain/deep-floor-material.ts": 0,
   "terrain/terrain-fog-field.ts": 0,
   "structures/procgen-ground-light.ts": 2,

@@ -1,6 +1,6 @@
 import type { NativeFactStore } from "../client/native-fact-store";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
-import { dayOf } from "./days";
+import { mapDay } from "./days";
 import { armyDeepPoisonBreakdown, currentArmy, type DeepPoisonBreakdown } from "./deep";
 import { readExpeditionRules } from "./expeditions";
 
@@ -43,7 +43,7 @@ export function deepTroopsLife(
   const interval = Number(store.require("SliceRules", { game_id }).tick_config.armies_tick_in_seconds);
   const calendar = readExpeditionRules(store, game_id);
   if (!calendar) throw new Error("Deep guards require expedition days");
-  const day = dayOf(calendar, now);
+  const day = mapDay(calendar, now);
   if (!day) throw new Error("Deep site is outside its season");
   const currentTick = Math.floor(now / interval);
   const covered = antidote ? Math.max(0, Math.floor(antidote.expiresAt / interval) - currentTick) : 0;
@@ -53,14 +53,14 @@ export function deepTroopsLife(
     troops <= coveredTotal
       ? ticksAtLoss(troops, coveredLoss)
       : covered + ticksAtLoss(troops - coveredTotal, lossPerTick);
-  const ticksInDay = Math.floor(day.end / interval) - currentTick;
+  const ticksInDay = Math.max(0, Math.floor(day.end / interval) - currentTick);
   const emptiesAt = (currentTick + ticksToEmpty) * interval;
   return {
     lossPerTick,
     ticksToEmpty,
     ticksInDay,
     ticksLeft: Math.min(ticksToEmpty, ticksInDay),
-    secondsLeft: Math.min(day.end, emptiesAt) - now,
+    secondsLeft: Math.max(0, Math.min(day.end, emptiesAt) - now),
     tickSeconds: interval,
   };
 }

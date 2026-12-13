@@ -264,25 +264,30 @@ const answerDirectory = (
   const registry = chain.require("GameRegistry", { game_id: LAB_GAME.gameId });
   const rules = chain.require("SliceRules", { game_id: LAB_GAME.gameId });
   const mode = nativeGameModeOfFamily(registry.family);
-  const clock = {
-    start_settling_at: Number(registry.start_settling_at) + clockOffset,
-    start_main_at: Number(registry.start_main_at) + clockOffset,
-    scheduled_end_at: Number(registry.scheduled_end_at) + clockOffset,
-    end_at: Number(registry.end_at) + clockOffset,
+  const clockNow = () => {
+    const current = chain.require("GameRegistry", { game_id: LAB_GAME.gameId });
+    return {
+      start_settling_at: Number(current.start_settling_at) + clockOffset,
+      start_main_at: Number(current.start_main_at) + clockOffset,
+      scheduled_end_at: Number(current.scheduled_end_at) + clockOffset,
+      end_at: Number(current.end_at) + clockOffset,
+    };
   };
   const game = {
     game_id: LAB_GAME.gameId,
-    name: seasonGameName(clock.start_main_at),
+    name: seasonGameName(clockNow().start_main_at),
     mode,
     get status() {
-      return now() + clockOffset >= clock.end_at ? "Ended" : "Live";
+      return now() + clockOffset >= clockNow().end_at ? "Ended" : "Live";
     },
     dev_mode_on: registry.dev_mode_on,
     clock_scale: registry.clock_scale,
     expedition: rules.day_unit_seconds
       ? { day_unit_seconds: rules.day_unit_seconds, seed: String(registry.seed) }
       : null,
-    clock,
+    get clock() {
+      return clockNow();
+    },
     player_count: 1,
     season_number: 1,
     get aspect_members() {
@@ -720,6 +725,7 @@ class LabHerald {
   private seq = 0;
   private block = 1;
   private heads: number | undefined;
+  private selection: { actor?: string; visit?: string } | null = null;
   private readonly epoch = "lab";
 
   constructor(
@@ -791,7 +797,8 @@ class LabHerald {
       // The selection's scope: its rows alone on a scoped game, as Herald derives it; else every row.
       const actor = message.actor ?? undefined;
       const visit = message.visit ?? undefined;
-      const set = this.scoped ? scopedRowsOf(this.chain, actor, visit, this.now()) : rowsOf(this.chain);
+      this.selection = { actor, visit };
+      const set = this.scoped ? this.selectedRows() : rowsOf(this.chain);
       this.served({
         actor: actor ?? null,
         visit: visit ?? null,
@@ -821,7 +828,10 @@ class LabHerald {
    */
   apply(hash: string, answered: LabFact[]) {
     const facts = answered.filter((fact) => !this.events.has(fact.model));
+    const held = this.selectedRows();
     this.chain.applyFacts(facts as never);
+    const stays = new Set([...this.selectedRows(), ...facts].map(({ model, key }) => `${model}:${key}`));
+    const left = held.filter(({ model, key }) => !stays.has(`${model}:${key}`));
     const block = ++this.block;
     const events = answered
       .filter((fact) => this.events.has(fact.model))
@@ -839,7 +849,7 @@ class LabHerald {
       preconfirmed: true,
       transaction_hash: hash,
       set: [...facts.filter((fact) => fact.value !== null), ...events],
-      del: facts.filter((fact) => fact.value === null).map(({ model, key }) => ({ model, key })),
+      del: [...facts.filter((fact) => fact.value === null), ...left].map(({ model, key }) => ({ model, key })),
     });
     this.sequenced({ type: "tx", hash, status: "PRE_CONFIRMED", block });
   }
@@ -853,6 +863,11 @@ class LabHerald {
       revert_reason: reason,
       block: ++this.block,
     });
+  }
+
+  private selectedRows(): LabFact[] {
+    if (!this.scoped || !this.selection) return [];
+    return scopedRowsOf(this.chain, this.selection.actor, this.selection.visit, this.now());
   }
 
   private sequenced(message: Record<string, unknown>) {

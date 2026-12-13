@@ -5,6 +5,7 @@ import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeFacts, useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { reasonLine } from "@/ui/design-system/kit/reasons";
+import { useSeasonEndingStore } from "@/hooks/store/use-season-ending-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { canIssueOrders, isWatching } from "@/utils/can-issue-orders";
 import { isExplicitSpectateSession } from "@/utils/spectator-session";
@@ -110,7 +111,7 @@ type ExpeditionRules = NonNullable<ReturnType<typeof useExpeditionRules>>;
 
 type FrontierHudProps = {
   rules: ExpeditionRules;
-  seasonOver: ComponentType<{ withdraw?: ReactNode }>;
+  seasonOver: ComponentType<{ withdraw?: ReactNode; unread?: ReactNode }>;
 };
 
 /**
@@ -179,6 +180,7 @@ function FrontierHudBodyView({
   });
   const navForm = useHudNavForm();
   const desktop = navForm === "desktop";
+  const seasonWon = useSeasonEndingStore((ending) => ending.phase !== "playing");
   const noticeAtFoot = navForm !== "phone";
   const { surface, openSurface: setSurface, showsCard } = useOnePanel(card?.key ?? null, !desktop);
   useEffect(() => {
@@ -497,11 +499,12 @@ function FrontierHudBodyView({
       {sheets}
     </HudBands>
   );
-  return (
+  const hud = (
     <BaneDayProvider realm={shown}>
       <ShopOpener.Provider value={own ? openShop : null}>{layout}</ShopOpener.Provider>
     </BaneDayProvider>
   );
+  return seasonWon ? <SeasonOver unread={hud} /> : hud;
 }
 
 export type FrontierOverlaySheetKind = "deploy" | "oath-pick" | "season-over" | "day-done";

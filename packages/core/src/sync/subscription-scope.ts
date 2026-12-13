@@ -2,7 +2,6 @@ import {
   EXPEDITION_LAYERS,
   expeditionRealmSite,
   entityHomeNamespace,
-  isCurrentExpeditionArmy,
   isRealmCategory,
   seasonDay,
   viewInLayer,
@@ -62,7 +61,7 @@ export function deriveGameSyncScope(
     if (BigInt((value.troops as Record<string, unknown>).count as string) <= 0n) return false;
     const days = read("ArmyDay", spacing, [scopeLookup.armyDay(value.explorer_id)]);
     if (days.length !== 1) throw new Error(`Missing army day for scope entity ${syncScalar(value.explorer_id)}`);
-    return isCurrentExpeditionArmy(expedition, days[0].value.day as string, timestamp);
+    return Number(days[0].value.day) === today;
   });
   const viewingArmies = armies.filter(({ value }) => viewingRealms.has(syncScalar(value.owner)));
   if (today >= 0) {

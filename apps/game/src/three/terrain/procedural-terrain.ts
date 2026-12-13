@@ -45,6 +45,7 @@ import { isTerrainPropFootprintClear } from "./terrain-prop-footprint";
 import { TerrainPropPools, type TerrainPropPoolStats } from "./terrain-prop-pools";
 import type { TerrainPropLod } from "./terrain-prop-catalog";
 import { TerrainFogField, type TerrainFogFieldStats } from "./terrain-fog-field";
+import type { LandSweep } from "./terrain-fog-reveal";
 
 export type TerrainQuality = "balanced" | "high";
 
@@ -358,6 +359,14 @@ export class ProceduralTerrain {
 
   cancelShroudReveals(): void {
     this.fogField.cancelReveals();
+  }
+
+  sweepLand(sweep: LandSweep): void {
+    this.fogField.sweepLand(sweep);
+  }
+
+  setLandLifted(lifted: boolean): void {
+    this.fogField.setLandLifted(lifted);
   }
 
   queueShroudReveal(col: number, row: number, source?: { col: number; row: number }): void {

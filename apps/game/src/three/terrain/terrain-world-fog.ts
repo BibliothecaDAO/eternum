@@ -2,7 +2,7 @@ import { DataTexture, FloatType, NearestFilter, RGBAFormat, Vector4, type Textur
 import type Node from "three/src/nodes/core/Node.js";
 import { float, smoothstep, texture, uniform, vec2 } from "three/tsl";
 
-import { fogRevealCellAt, TERRAIN_FOG_REVEAL_DURATION_SECONDS, type TerrainFogReveal } from "./terrain-fog-reveal";
+import { fogRevealCellAt, type TerrainFogReveal } from "./terrain-fog-reveal";
 import { nearestHexLocalPosition } from "./terrain-hex-node";
 
 const CLEAR_SAMPLES = 6;
@@ -56,7 +56,12 @@ class WorldFog {
   }
 
   private hiddenAt(point: Node<"vec2">): Node<"float"> {
-    return this.fogAt(point).max(this.revealLeftAt(this.hexCentreAt(point)));
+    const { inside, cell } = fogRevealCellAt(this.revealBounds, this.hexCentreAt(point), (uv) =>
+      this.revealMap.sample(uv),
+    );
+    const left = this.clock.sub(cell.x).div(cell.w.max(0.001)).clamp(0, 1).oneMinus();
+    const revealing = this.revealCount.greaterThan(0).and(inside).and(cell.w.greaterThan(0));
+    return revealing.select(left, this.fogAt(point));
   }
 
   private fogAt(point: Node<"vec2">): Node<"float"> {
@@ -67,12 +72,6 @@ class WorldFog {
       .and(uv.y.greaterThanEqual(0))
       .and(uv.y.lessThanEqual(1));
     return inside.select(this.mask.sample(vec2(uv.x, float(1).sub(uv.y))).r, float(0));
-  }
-
-  private revealLeftAt(centre: Node<"vec2">): Node<"float"> {
-    const { inside, cell } = fogRevealCellAt(this.revealBounds, centre, (uv) => this.revealMap.sample(uv));
-    const left = this.clock.sub(cell.x).div(TERRAIN_FOG_REVEAL_DURATION_SECONDS).clamp(0, 1).oneMinus();
-    return this.revealCount.greaterThan(0).and(inside).and(cell.w.greaterThan(0)).select(left, float(0));
   }
 }
 
