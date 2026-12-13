@@ -198,10 +198,12 @@ it("holds the player's timeout from the handshake, a new one and its end, and ta
   expect(chat().timedOutUntil).toBe(5_000);
   hear({ type: "rooms:timeout", until: 9_000 });
   expect(chat().timedOutUntil).toBe(9_000);
+  const until = Date.now() + 60_000;
 
   await chat().actions.sendWorldMessage(GLOBAL, { zoneId: GLOBAL, content: "too soon" });
   expect(chat().worldZones[GLOBAL]!.messages).toHaveLength(1);
-  hear({ type: "error", zoneId: GLOBAL, code: "timed_out", message: "" });
+  hear({ type: "error", zoneId: GLOBAL, code: "timed_out", message: "", until });
+  expect(chat().timedOutUntil).toBe(until);
   expect(chat().worldZones[GLOBAL]!.messages).toEqual([]);
   expect(chat().roomRefusals).toEqual({});
 
@@ -211,4 +213,12 @@ it("holds the player's timeout from the handshake, a new one and its end, and ta
 
   hear({ type: "rooms:timeout", until: null });
   expect(chat().timedOutUntil).toBeNull();
+});
+
+it("says a timed-out player's message was not sent when their device's clock reads the timeout as over", async () => {
+  await join();
+  await chat().actions.sendWorldMessage(GLOBAL, { zoneId: GLOBAL, content: "too soon" });
+  hear({ type: "error", zoneId: GLOBAL, code: "timed_out", message: "", until: Date.now() - 1 });
+  expect(chat().worldZones[GLOBAL]!.messages).toEqual([]);
+  expect(chat().roomRefusals).toEqual({ [GLOBAL]: "refused" });
 });

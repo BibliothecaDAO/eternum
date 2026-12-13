@@ -442,6 +442,7 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
             case "error":
               // A room's refusal of the player's message is that room's (its last message not taken), not the
               // connection's; a refusal for want of registration means the player only reads there now.
+              if (message.code === "timed_out") set({ timedOutUntil: message.until as number });
               if (typeof message.zoneId === "string") actions.refuseInRoom(message.zoneId, message.code as string);
               else
                 set({
@@ -500,7 +501,7 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
       set((state) => ({
         ...(code === "registration_required"
           ? { readOnlyZoneIds: [...new Set([...state.readOnlyZoneIds, zoneId])] }
-          : code !== "timed_out" && {
+          : !(code === "timed_out" && Number(state.timedOutUntil) > Date.now()) && {
               roomRefusals: { ...state.roomRefusals, [zoneId]: code === "rate_limited" ? "rate-limited" : "refused" },
             }),
         ...(zone && refused

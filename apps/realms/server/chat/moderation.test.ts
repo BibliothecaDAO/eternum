@@ -220,7 +220,7 @@ it("keeps a timed-out player from writing in every room, on every device, until 
   for (const { room } of [phone, laptop, tablet]) {
     room.write("while timed out");
     await waitUntil(() => room.of("error").length === 1, 5_000);
-    expect(room.of("error")[0]).toMatchObject({ code: "timed_out" });
+    expect(room.of("error")[0]).toMatchObject({ code: "timed_out", until: timedOut.until });
   }
   phone.inbox.send({ type: "direct:message", payload: { recipientId: reader.realmsId, content: "in private" } });
   await waitUntil(() => readerInbox.of("direct:message").length === 1, 5_000);
@@ -281,6 +281,53 @@ it("posts nothing while the player's timeout cannot be read, and says the messag
   theirs.write("checked");
   await waitUntil(() => theirs.contents().length === 1, 5_000);
   expect((await history(running, reader, GLOBAL)).map(({ content }) => content)).toEqual(["checked"]);
+}, 120_000);
+
+it.each([GLOBAL, ASPECT_ROOM])(
+  "posts no message holding a slur in %s and times its sender out of every room for 24 hours",
+  async (spokenIn) => {
+    const { worker, writer, reader } = await startWithPlayers(newStorage());
+    running = worker;
+    const inbox = await openInbox(worker, writer);
+    const [mine, theirs] = [await openRoom(worker, writer, spokenIn), await openRoom(worker, reader, spokenIn)];
+    const asked = Date.now();
+    mine.write("you N1gg3r");
+    await waitUntil(() => mine.of("error").length === 1, 10_000);
+    const listed = await worker.chatModeration.timedOut();
+    expect(listed.map(({ realmsId }) => realmsId)).toEqual([writer.realmsId]);
+    const { until } = listed[0]!;
+    expect(until - asked).toBeGreaterThanOrEqual(24 * HOUR_MS);
+    expect(until - asked).toBeLessThan(25 * HOUR_MS);
+    expect(mine.of("error")[0]).toMatchObject({ code: "timed_out", until });
+    expect(inbox.of("rooms:timeout")).toEqual([{ type: "rooms:timeout", until }]);
+
+    const elsewhere = await openRoom(worker, writer, spokenIn === GLOBAL ? ASPECT_ROOM : GLOBAL);
+    elsewhere.write("hello");
+    await waitUntil(() => elsewhere.of("error").length === 1, 5_000);
+    theirs.write("Kike, the Rio Níger");
+    await waitUntil(() => theirs.contents().length === 1, 5_000);
+    expect((await history(worker, reader, spokenIn)).map(({ content }) => content)).toEqual(["Kike, the Rio Níger"]);
+
+    await worker.chatModeration.liftTimeout(writer.realmsId);
+    mine.write("sorry");
+    await waitUntil(() => theirs.contents().length === 2, 5_000);
+  },
+  120_000,
+);
+
+it("posts no slur hidden beside a message's text, without timing out a player who may only quote it", async () => {
+  const { worker, writer } = await startWithPlayers(newStorage());
+  running = worker;
+  const room = await openRoom(worker, writer, GLOBAL);
+  room.send({
+    type: "world:publish",
+    zoneId: GLOBAL,
+    payload: { zoneId: GLOBAL, content: "look", metadata: { replyTo: { excerpt: "\tnigger" } } },
+  });
+  await waitUntil(() => room.of("error").length === 1, 5_000);
+  expect(room.of("error")[0]).toMatchObject({ code: "not_sent" });
+  expect(await worker.chatModeration.timedOut()).toEqual([]);
+  expect(await history(worker, writer, GLOBAL)).toEqual([]);
 }, 120_000);
 
 it("times no deleted account out, and a deletion ends the timeout it held", async () => {
