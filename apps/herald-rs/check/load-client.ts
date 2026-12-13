@@ -1,3 +1,5 @@
+import { openedFrom, stranger } from "./callers";
+
 type Command =
   | { type: "open"; urls: string[]; first: number; count: number; perTick: number }
   | { type: "progress"; index: number }
@@ -37,7 +39,7 @@ function connect(url: string, client: number, count: number) {
   const opened = clock();
   let bytes = 0;
   let snapshotted = false;
-  const socket = new WebSocket(url);
+  const socket = openedFrom(url, stranger());
   socket.onmessage = (event) => {
     const text = String(event.data);
     const message = (text.length > BULK_BYTES ? bulk(text, snapshotted) : JSON.parse(text)) as {
@@ -88,5 +90,3 @@ port.onmessage = (event) => {
     port.postMessage({ closed: true });
   }
 };
-
-export {};

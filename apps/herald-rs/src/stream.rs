@@ -1,19 +1,21 @@
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde_json::{Value, json};
 use tokio::sync::mpsc;
 
 use crate::fold::Row;
+use crate::handover::{HandedMessage, HandedStream};
 use crate::scope::{self, RowKeys, scope_input_keys};
-use crate::subscription::{Snapshot, Subscription, View};
+use crate::subscription::{Selection, Snapshot, Subscription, View};
 use crate::tables::TABLES;
 use crate::world::is_finalized;
 use crate::values::Fact;
 
 const REPLAY_BYTES: usize = 256 * 1024 * 1024;
 const REPLAY_MAX_AGE: Duration = Duration::from_secs(10 * 60);
+const HANDED_REPLAY_AGE: Duration = Duration::from_secs(30);
 pub const SOCKET_FRAMES: usize = 4096;
 const ACTING_SAMPLES: usize = 4096;
 
@@ -67,13 +69,16 @@ impl ActingPath {
 pub struct SetRow {
     pub model: Arc<str>,
     pub row: Arc<Row>,
-    pub fact: Arc<Fact>,
+    fact: Arc<OnceLock<Fact>>,
 }
 
 impl SetRow {
     pub fn new(model: Arc<str>, row: Arc<Row>) -> SetRow {
-        let fact = Arc::new(row.value());
-        SetRow { model, row, fact }
+        SetRow { model, row, fact: Arc::default() }
+    }
+
+    pub fn fact(&self) -> &Fact {
+        self.fact.get_or_init(|| self.row.value())
     }
 
     pub fn identity(&self) -> DelRow {
@@ -101,12 +106,6 @@ pub enum Body {
     Diff(Diff),
     Head { block: u64, timestamp: i64, preconfirmed: bool },
     Tx(Value),
-}
-
-pub struct Hello {
-    pub confirmed_block: u64,
-    pub confirmed_timestamp: Option<i64>,
-    pub preconfirmed_block: Option<u64>,
 }
 
 fn quoted(text: &str) -> String {
@@ -175,23 +174,32 @@ pub fn row_stream_keys(row: &SetRow, spacing: Option<i64>) -> Result<Option<Vec<
     if TABLES.scope_rule_models.iter().any(|model| **model == *row.model) {
         return Ok(None);
     }
-    match scope::row_keys(&row.model, &row.fact, spacing)? {
+    match scope::row_keys(&row.model, row.fact(), spacing)? {
         RowKeys::Shared => Ok(None),
         RowKeys::Keys(mut keys) => {
-            keys.extend(scope_input_keys(&row.model, &row.fact, spacing)?);
+            keys.extend(scope_input_keys(&row.model, row.fact(), spacing)?);
             Ok(Some(keys))
         }
     }
 }
 
-enum Capture {
-    State,
-    Own(Box<Subscription>),
-}
-
 type Rendered = Vec<(Arc<str>, String)>;
 
 const PARALLEL_FROM: usize = 64;
+const SERVICE_RESTART: u16 = 1012;
+
+fn in_parallel<T: Send, R: Send>(work: &mut [T], each: impl Fn(&mut T) -> R + Sync) -> Vec<R> {
+    if work.len() < PARALLEL_FROM {
+        return work.iter_mut().map(each).collect();
+    }
+    let workers = std::thread::available_parallelism().map_or(1, |workers| workers.get());
+    let chunk = work.len().div_ceil(workers);
+    let each = &each;
+    std::thread::scope(|scope| {
+        let parts: Vec<_> = work.chunks_mut(chunk).map(|part| scope.spawn(move || part.iter_mut().map(each).collect::<Vec<R>>())).collect();
+        parts.into_iter().flat_map(|part| part.join().expect("stream worker")).collect()
+    })
+}
 
 struct Projected {
     id: u64,
@@ -230,8 +238,6 @@ impl Projected {
 }
 
 pub struct Captured {
-    actor: Option<String>,
-    visit: Option<String>,
     subscription: Subscription,
     snapshot: Rendered,
     after: Vec<Body>,
@@ -239,11 +245,11 @@ pub struct Captured {
 }
 
 impl Captured {
-    pub fn new(game: u32, actor: Option<String>, visit: Option<String>, view: &View) -> Result<Captured, String> {
-        let mut subscription = Subscription::new(game, actor.clone(), visit.clone());
+    pub fn new(selection: &Selection, view: &View) -> Result<Captured, String> {
+        let mut subscription = Subscription::new(selection.clone());
         let snapshot = render(subscription.snapshot(view)?);
-        let after = subscription.overlay(view.overlay_diffs(game), view)?.into_iter().map(Body::Diff).collect();
-        Ok(Captured { actor, visit, subscription, snapshot, after, caught: Vec::new() })
+        let after = subscription.overlay(view.overlay_diffs(selection.game), view)?.into_iter().map(Body::Diff).collect();
+        Ok(Captured { subscription, snapshot, after, caught: Vec::new() })
     }
 
     fn catch_up(&mut self, missed: &Body, view: &View) -> Result<(), String> {
@@ -265,11 +271,6 @@ fn render(snapshot: Snapshot) -> Rendered {
 
 struct Session {
     state: u64,
-    active: bool,
-    boundary: u64,
-    capture: Capture,
-    snapshot: Option<Rendered>,
-    after: Vec<Body>,
     sender: mpsc::Sender<Outgoing>,
 }
 
@@ -321,6 +322,16 @@ impl GameStreams {
     }
 }
 
+enum Found {
+    Prepared(u64),
+    Rebuilt(Box<Subscription>),
+}
+
+pub struct Adopted {
+    pub streams: usize,
+    pub rebuilt: usize,
+}
+
 struct Retained {
     state: u64,
     seq: u64,
@@ -337,6 +348,7 @@ pub struct Hub {
     replay: VecDeque<Retained>,
     replay_bytes: usize,
     acting: ActingPath,
+    snapshots: u64,
     caught_up: u64,
 }
 
@@ -344,8 +356,8 @@ fn decimal(account: &str) -> String {
     crate::felt::Felt::parse(account).map_or_else(|| account.to_string(), |felt| felt.decimal())
 }
 
-fn stream_key(game: u32, actor: Option<&str>, visit: Option<&str>) -> String {
-    let acting = format!("{game}:{}", actor.map(decimal).unwrap_or_default());
+fn stream_key(Selection { game, actor, visit }: &Selection) -> String {
+    let acting = format!("{game}:{}", actor.as_deref().map(decimal).unwrap_or_default());
     match visit {
         Some(visit) => format!("{acting}:{}", decimal(visit)),
         None => acting,
@@ -365,6 +377,7 @@ impl Default for Hub {
             replay: VecDeque::new(),
             replay_bytes: 0,
             acting: ActingPath::default(),
+            snapshots: 0,
             caught_up: 0,
         }
     }
@@ -383,16 +396,21 @@ impl Hub {
         self.games.keys().copied().collect()
     }
 
-    pub fn begin_capture(&mut self, game: u32, actor: Option<&str>, visit: Option<&str>) -> u64 {
+    pub fn begin_capture(&mut self, selection: &Selection) -> u64 {
+        self.snapshots += 1;
         let ticket = self.next_id();
-        let state = self.state_of(game, actor, visit).map(|id| (id, self.states[&id].seq));
-        let streams = self.games.entry(game).or_default();
+        let state = self.state_of(selection).map(|id| (id, self.states[&id].seq));
+        let streams = self.games.entry(selection.game).or_default();
         streams.capturing.insert(ticket, CaptureStart { published: streams.published, state });
         ticket
     }
 
-    fn state_of(&self, game: u32, actor: Option<&str>, visit: Option<&str>) -> Option<u64> {
-        self.games.get(&game)?.states.get(&stream_key(game, actor, visit)).copied()
+    fn state_of(&self, selection: &Selection) -> Option<u64> {
+        self.games.get(&selection.game)?.states.get(&stream_key(selection)).copied()
+    }
+
+    pub fn position(&self, selection: &Selection) -> (&str, u64) {
+        self.state_of(selection).map_or((&self.epoch, 0), |id| (&self.states[&id].epoch, self.states[&id].seq))
     }
 
     pub fn end_capture(&mut self, game: u32, ticket: u64) {
@@ -405,96 +423,66 @@ impl Hub {
         }
     }
 
-    pub fn attach(&mut self, ticket: u64, game: u32, mut captured: Captured, sender: mpsc::Sender<Outgoing>, hello: Hello, view: &View) -> Result<u64, String> {
-        let streams = self.games.get(&game).expect("capturing game");
+    pub fn resume(&mut self, selection: &Selection, epoch: &str, seq: u64, sender: &mpsc::Sender<Outgoing>) -> Option<u64> {
+        self.prune();
+        let state = self.state_of(selection)?;
+        let current = &self.states[&state];
+        if epoch != current.epoch || seq > current.seq || !self.holds_after(state, seq) {
+            return None;
+        }
+        let session = self.join(state, sender.clone());
+        self.replay_after(session, seq);
+        Some(session)
+    }
+
+    pub fn attach(&mut self, ticket: u64, selection: &Selection, mut captured: Captured, sender: mpsc::Sender<Outgoing>, view: &View) -> Result<u64, String> {
+        let streams = self.games.get(&selection.game).expect("capturing game");
         let start = streams.capturing[&ticket];
         let missed: Vec<Body> = streams.missed.iter().filter(|(seq, _)| *seq > start.published).map(|(_, body)| body.clone()).collect();
         for body in &missed {
             captured.catch_up(body, view)?;
         }
         self.caught_up += u64::from(!missed.is_empty());
-        self.end_capture(game, ticket);
-        let Captured { actor, visit, subscription, snapshot, after, caught } = captured;
-        let existing = self.state_of(game, actor.as_deref(), visit.as_deref());
-        let (state, capture) = self.state_for(game, actor, visit, subscription, view)?;
-        let boundary = match (missed.is_empty(), start.state, existing) {
-            (true, ..) => Some(self.states[&state].seq),
-            (false, Some((then, seq)), Some(now)) if then == now => Some(seq),
-            (false, _, None) => Some(self.sequence_all(state, &caught)),
-            (false, ..) => None,
+        self.end_capture(selection.game, ticket);
+        self.prune();
+        let (state, boundary) = match (self.state_of(selection), start.state) {
+            (None, _) => {
+                let state = self.state_for(captured.subscription, view)?;
+                (state, self.sequence_all(state, &captured.caught))
+            }
+            (Some(state), _) if missed.is_empty() => (state, self.states[&state].seq),
+            (Some(state), Some((then, seq))) if then == state && self.holds_after(state, seq) => (state, seq),
+            (Some(state), _) => {
+                captured = Captured::new(selection, view)?;
+                (state, self.states[&state].seq)
+            }
         };
-        let id = self.next_id();
-        let current = self.states[&state].seq;
-        self.sessions.insert(id, Session { state, active: false, boundary: boundary.unwrap_or(current), capture, snapshot: Some(snapshot), after, sender });
-        if boundary.is_none() {
-            self.capture_again(id, view).inspect_err(|_| {
-                self.sessions.remove(&id);
-            })?;
-        }
-        self.join(id, state);
-        let epoch = self.states[&state].epoch.clone();
-        self.send(
-            id,
-            json!({
-                "confirmed_block": hello.confirmed_block,
-                "confirmed_timestamp": hello.confirmed_timestamp,
-                "epoch": epoch,
-                "preconfirmed_block": hello.preconfirmed_block,
-                "seq": self.sessions[&id].boundary,
-                "type": "hello",
-            }),
-        );
-        Ok(id)
+        let session = self.join(state, sender);
+        self.send_snapshot(session, boundary, &captured.snapshot, &captured.after);
+        self.replay_after(session, boundary);
+        Ok(session)
     }
 
-    pub fn resume(&mut self, session: u64, epoch: &str, seq: u64, view: &View) -> Result<(), String> {
-        let Some(current) = self.sessions.get(&session) else { return Ok(()) };
-        if current.active {
-            return Err("Stream session already resumed".into());
-        }
-        let state = current.state;
-        self.prune();
-        let can_resume = self.can_resume(state, epoch, seq);
-        if !can_resume && !self.holds_after(state, self.sessions[&session].boundary) {
-            let boundary = self.capture_again(session, view)?;
-            if !self.holds_after(state, boundary) {
-                self.close(session, 1013, "snapshot_replay_expired");
-                return Ok(());
-            }
-        }
-        let resume_from = if can_resume { seq } else { self.sessions[&session].boundary };
-        if !can_resume {
-            self.send_snapshot(session);
-        }
-        let current = self.sessions.get_mut(&session).expect("session");
-        current.active = true;
-        current.snapshot = None;
-        current.after = Vec::new();
-        current.capture = Capture::State;
-        let entries: Vec<Arc<str>> = self.states[&state].ring.range(resume_from + 1..).map(|(_, (text, _))| text.clone()).collect();
-        for text in entries {
+    fn replay_after(&mut self, session: u64, seq: u64) {
+        let Some(current) = self.sessions.get(&session) else { return };
+        let held: Vec<Arc<str>> = self.states[&current.state].ring.range(seq + 1..).map(|(_, (text, _))| text.clone()).collect();
+        for text in held {
             self.transmit(session, text);
         }
-        Ok(())
     }
 
     pub fn select_actor(&mut self, session: u64, actor: String, visit: Option<String>, view: &View) -> Result<(), String> {
         let Some(current) = self.sessions.get(&session) else { return Ok(()) };
-        if !current.active {
-            return Err("Resume before selecting an actor".into());
-        }
         let game = self.states[&current.state].game;
-        let mut subscription = Subscription::new(game, Some(actor.clone()), visit.clone());
+        let mut subscription = Subscription::new(Selection { game, actor: Some(actor.clone()), visit: visit.clone() });
         let expedition = subscription.expedition(view)?;
         let snapshot = subscription.snapshot(view)?;
         let overlay = subscription.overlay(view.overlay_diffs(game), view)?;
-        let (state, _) = self.state_for(game, Some(actor.clone()), visit.clone(), subscription, view)?;
+        let state = self.state_for(subscription, view)?;
         self.leave(session);
         let seq = self.states[&state].seq;
-        let current = self.sessions.get_mut(&session).expect("session");
-        current.state = state;
-        current.boundary = seq;
-        self.join(session, state);
+        self.sessions.get_mut(&session).expect("session").state = state;
+        self.subscribe(session, state);
         let mut set = Vec::new();
         for (model, rows) in &snapshot {
             if scope::is_scoped_model(model, expedition) {
@@ -531,7 +519,7 @@ impl Hub {
     }
 
     pub fn snapshot_health(&self) -> Value {
-        json!({ "caught_up": self.caught_up })
+        json!({ "built": self.snapshots, "caught_up": self.caught_up })
     }
 
     pub fn publish_diff(&mut self, game: u32, diff: Diff, previous: &[SetRow], spacing: Option<i64>, view: &View, acting: Option<&Acting>) -> Result<(), String> {
@@ -617,18 +605,7 @@ impl Hub {
             .filter_map(|(id, state)| order.get(id).map(|position| (*position, *id, &mut state.subscription)))
             .collect();
         work.sort_unstable_by_key(|(position, ..)| *position);
-        let project = |part: &mut [(usize, u64, &mut Subscription)]| -> Vec<Projected> {
-            part.iter_mut().map(|(_, id, subscription)| Projected::of(*id, subscription, body, view)).collect()
-        };
-        if work.len() < PARALLEL_FROM {
-            return project(&mut work);
-        }
-        let workers = std::thread::available_parallelism().map_or(1, |workers| workers.get());
-        let chunk = work.len().div_ceil(workers);
-        std::thread::scope(|scope| {
-            let parts: Vec<_> = work.chunks_mut(chunk).map(|part| scope.spawn(move || project(part))).collect();
-            parts.into_iter().flat_map(|part| part.join().expect("projection worker")).collect()
-        })
+        in_parallel(&mut work, |(_, id, subscription)| Projected::of(*id, subscription, body, view))
     }
 
     fn deliver(&mut self, projected: Projected) -> bool {
@@ -645,10 +622,8 @@ impl Hub {
             let text = self.sequence(id, &projected);
             let subscribers: Vec<u64> = self.states[&id].subscribers.iter().copied().collect();
             for session in subscribers {
-                if self.sessions.get(&session).is_some_and(|session| session.active) {
-                    self.transmit(session, text.clone());
-                    reached = true;
-                }
+                self.transmit(session, text.clone());
+                reached = true;
             }
         }
         match interest {
@@ -663,7 +638,7 @@ impl Hub {
         state.seq += 1;
         let seq = state.seq;
         let text: Arc<str> = Arc::from(wire(body, &state.epoch, seq));
-        self.retain(id, seq, text.clone());
+        self.retain(id, seq, text.clone(), Instant::now());
         text
     }
 
@@ -680,18 +655,13 @@ impl Hub {
         self.next_id
     }
 
-    fn state_for(
-        &mut self,
-        game: u32,
-        actor: Option<String>,
-        visit: Option<String>,
-        subscription: Subscription,
-        view: &View,
-    ) -> Result<(u64, Capture), String> {
-        let key = stream_key(game, actor.as_deref(), visit.as_deref());
-        if let Some(&id) = self.games.get(&game).and_then(|streams| streams.states.get(&key)) {
-            return Ok((id, Capture::Own(Box::new(subscription))));
+    fn state_for(&mut self, subscription: Subscription, view: &View) -> Result<u64, String> {
+        let selection = subscription.selection();
+        let key = stream_key(&selection);
+        if let Some(id) = self.state_of(&selection) {
+            return Ok(id);
         }
+        let Selection { game, actor, .. } = selection;
         let id = self.next_id();
         self.incarnation += 1;
         let epoch = format!("{}:{key}:{}", self.epoch, self.incarnation);
@@ -715,32 +685,17 @@ impl Hub {
             self.forget(id);
             return Err(error);
         }
-        Ok((id, Capture::State))
+        Ok(id)
     }
 
-    fn capture_again(&mut self, session: u64, view: &View) -> Result<u64, String> {
-        let boundary = self.states[&self.sessions[&session].state].seq;
-        let (snapshot, after) = self.recapture(session, view)?;
-        let current = self.sessions.get_mut(&session).expect("session");
-        current.boundary = boundary;
-        current.snapshot = Some(snapshot);
-        current.after = after;
-        Ok(boundary)
+    fn join(&mut self, state: u64, sender: mpsc::Sender<Outgoing>) -> u64 {
+        let session = self.next_id();
+        self.sessions.insert(session, Session { state, sender });
+        self.subscribe(session, state);
+        session
     }
 
-    fn recapture(&mut self, session: u64, view: &View) -> Result<(Rendered, Vec<Body>), String> {
-        let state = self.sessions[&session].state;
-        let game = self.states[&state].game;
-        let subscription = match &mut self.sessions.get_mut(&session).expect("session").capture {
-            Capture::Own(subscription) => subscription,
-            Capture::State => &mut self.states.get_mut(&state).expect("state").subscription,
-        };
-        let snapshot = render(subscription.snapshot(view)?);
-        let after = subscription.overlay(view.overlay_diffs(game), view)?.into_iter().map(Body::Diff).collect();
-        Ok((snapshot, after))
-    }
-
-    fn join(&mut self, session: u64, state: u64) {
+    fn subscribe(&mut self, session: u64, state: u64) {
         let state = self.states.get_mut(&state).expect("state");
         state.subscribers.insert(session);
         state.idle_since = None;
@@ -836,36 +791,127 @@ impl Hub {
         }
     }
 
-    fn can_resume(&self, state: u64, epoch: &str, seq: u64) -> bool {
-        let state_ref = &self.states[&state];
-        epoch == state_ref.epoch && seq <= state_ref.seq && self.holds_after(state, seq)
-    }
-
     fn holds_after(&self, state: u64, seq: u64) -> bool {
         let state = &self.states[&state];
         let oldest = state.ring.keys().next().copied().unwrap_or(state.seq + 1);
         seq + 1 >= oldest
     }
 
-    fn send_snapshot(&mut self, session: u64) {
-        let current = &self.sessions[&session];
-        let epoch = self.states[&current.state].epoch.clone();
-        let boundary = current.boundary;
-        let snapshot = self.sessions.get_mut(&session).expect("session").snapshot.take().unwrap_or_default();
-        for (model, rows) in &snapshot {
+    fn send_snapshot(&mut self, session: u64, boundary: u64, snapshot: &Rendered, after: &[Body]) {
+        let epoch = self.states[&self.sessions[&session].state].epoch.clone();
+        for (model, rows) in snapshot {
             let out = format!("{{\"type\":\"snapshot\",\"epoch\":{},\"model\":{},\"rows\":{rows},\"seq\":{boundary}}}", quoted(&epoch), quoted(model));
             self.transmit(session, Arc::from(out));
         }
         self.transmit(session, Arc::from(format!("{{\"type\":\"snapshot_end\",\"epoch\":{},\"seq\":{boundary}}}", quoted(&epoch))));
-        for body in std::mem::take(&mut self.sessions.get_mut(&session).expect("session").after) {
-            self.transmit(session, Arc::from(wire(&body, &epoch, boundary)));
+        for body in after {
+            self.transmit(session, Arc::from(wire(body, &epoch, boundary)));
         }
     }
 
-    fn retain(&mut self, state: u64, seq: u64, text: Arc<str>) {
+    pub fn hand_over(&self, view: &View) -> (Vec<HandedStream>, Vec<HandedMessage>) {
+        let mut states: Vec<(u64, &State)> = self.states.iter().map(|(id, state)| (*id, state)).collect();
+        let streams = in_parallel(&mut states, |(_, state)| {
+            HandedStream { selection: state.subscription.selection(), epoch: state.epoch.clone(), seq: state.seq, shown: state.subscription.shown(view) }
+        });
+        let positions: HashMap<u64, usize> = states.iter().enumerate().map(|(position, (id, _))| (*id, position)).collect();
+        let recent = self.replay.iter().filter(|retained| retained.at.elapsed() <= HANDED_REPLAY_AGE);
+        let replay = recent.filter_map(|retained| {
+            let (text, _) = self.states.get(&retained.state)?.ring.get(&retained.seq)?;
+            Some(HandedMessage { stream: positions[&retained.state], seq: retained.seq, age_ms: retained.at.elapsed().as_millis() as u64, text: text.clone() })
+        });
+        (streams, replay.collect())
+    }
+
+    pub fn selections(&self) -> Vec<Selection> {
+        self.states.values().map(|state| state.subscription.selection()).collect()
+    }
+
+    pub fn prepare(&mut self, mut selections: Vec<Selection>, view: &View) {
+        let built = in_parallel(&mut selections, |selection| Subscription::standing(selection, view));
+        for (Selection { game, actor, .. }, built) in selections.into_iter().zip(built) {
+            if let Err(error) = built.and_then(|subscription| self.state_for(subscription, view)) {
+                eprintln!("{}", json!({ "event": "herald_stream_not_prepared", "gameId": game.to_string(), "actor": actor, "error": error }));
+            }
+        }
+    }
+
+    pub fn adopt(&mut self, mut streams: Vec<HandedStream>, replay: Vec<HandedMessage>, view: &View) -> Adopted {
+        self.forget_replay();
+        let found = in_parallel(&mut streams, |stream| self.find(stream, view));
+        let rebuilt = found.iter().filter(|found| !matches!(found, Ok(Found::Prepared(_)))).count();
+        let adopted: Vec<Option<u64>> = streams.into_iter().zip(found).map(|(stream, found)| self.adopt_stream(stream, found, view)).collect();
+        self.forget_all_but(&adopted.iter().flatten().copied().collect());
+        for HandedMessage { stream, seq, age_ms, text } in replay {
+            if let Some(state) = adopted[stream] {
+                let at = Instant::now().checked_sub(Duration::from_millis(age_ms)).unwrap_or_else(Instant::now);
+                self.retain(state, seq, text, at);
+            }
+        }
+        Adopted { streams: adopted.iter().flatten().count(), rebuilt }
+    }
+
+    fn find(&self, stream: &HandedStream, view: &View) -> Result<Found, String> {
+        if let Some(id) = self.state_of(&stream.selection) {
+            if self.states[&id].subscription.shown(view) == stream.shown {
+                return Ok(Found::Prepared(id));
+            }
+        }
+        let rebuilt = Subscription::standing(&stream.selection, view)?;
+        match rebuilt.shown(view) == stream.shown {
+            true => Ok(Found::Rebuilt(Box::new(rebuilt))),
+            false => Err("it shows other rows here".into()),
+        }
+    }
+
+    fn adopt_stream(&mut self, stream: HandedStream, found: Result<Found, String>, view: &View) -> Option<u64> {
+        let HandedStream { selection, epoch, seq, .. } = stream;
+        let adopted = found.and_then(|found| match found {
+            Found::Prepared(id) => Ok(id),
+            Found::Rebuilt(subscription) => {
+                if let Some(unlike) = self.state_of(&selection) {
+                    self.forget(unlike);
+                }
+                self.state_for(*subscription, view)
+            }
+        });
+        match adopted {
+            Ok(id) => {
+                let state = self.states.get_mut(&id).expect("state");
+                (state.epoch, state.seq, state.idle_since) = (epoch, seq, Some(Instant::now()));
+                Some(id)
+            }
+            Err(error) => {
+                eprintln!("{}", json!({ "event": "herald_stream_not_adopted", "gameId": selection.game.to_string(), "actor": selection.actor, "error": error }));
+                None
+            }
+        }
+    }
+
+    fn forget_replay(&mut self) {
+        self.states.values_mut().for_each(|state| state.ring.clear());
+        self.replay.clear();
+        self.replay_bytes = 0;
+    }
+
+    fn forget_all_but(&mut self, kept: &HashSet<u64>) {
+        let others: Vec<u64> = self.states.keys().filter(|id| !kept.contains(id)).copied().collect();
+        for id in others {
+            self.forget(id);
+        }
+    }
+
+    pub fn close_all(&mut self, reason: &str) {
+        let sessions: Vec<u64> = self.sessions.keys().copied().collect();
+        for session in sessions {
+            self.close(session, SERVICE_RESTART, reason);
+        }
+    }
+
+    fn retain(&mut self, state: u64, seq: u64, text: Arc<str>, at: Instant) {
         let bytes = text.len() * 2 + 256;
         self.states.get_mut(&state).expect("state").ring.insert(seq, (text, bytes));
-        self.replay.push_back(Retained { state, seq, at: Instant::now() });
+        self.replay.push_back(Retained { state, seq, at });
         self.replay_bytes += bytes;
         self.prune();
     }
@@ -880,10 +926,6 @@ impl Hub {
                 self.replay_bytes -= bytes;
             }
         }
-    }
-
-    fn send(&mut self, session: u64, message: Value) {
-        self.transmit(session, Arc::from(message.to_string()));
     }
 
     fn transmit(&mut self, session: u64, text: Arc<str>) {

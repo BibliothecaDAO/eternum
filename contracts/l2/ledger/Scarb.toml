@@ -5,16 +5,16 @@ edition = "2024_07"
 
 [cairo]
 sierra-replace-ids = true
-inlining-strategy = 20
+inlining-strategy = 32
 
 [dependencies]
 collectibles = { path = "../collectibles" }
-starknet = "2.13.1"
+starknet = "2.22.0"
 openzeppelin = { git = "https://github.com/openzeppelin/cairo-contracts", tag = "v0.20.0" }
-cubit = { git = "https://github.com/credence0x/cubit.git", branch = "feat/cairo-2.9.2" }
+cubit = { git = "https://github.com/influenceth/cubit.git", rev = "ec1ac3d36e0f039d81535e9527533654dcdf8485" }
 
 [dev-dependencies]
-snforge_std = "0.51.2"
+snforge_std = "0.65.0"
 
 [[target.starknet-contract]]
 sierra = true

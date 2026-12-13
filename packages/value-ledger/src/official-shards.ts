@@ -1,4 +1,4 @@
-import type { ShardManifest } from "@bibliothecadao/eternum/game-sync";
+import { heraldUrl, type ShardManifest } from "@bibliothecadao/eternum/game-sync";
 export interface RegisteredShard {
   chainId: string;
   url: string;
@@ -20,7 +20,7 @@ export const readRegisteredShard = async (
 ) => {
   const row = await directory.shard();
   if (!row || BigInt(row.chainId) !== BigInt(chainId)) throw new Error("unlisted_shard");
-  const url = new URL("/manifest", row.url);
+  const url = new URL(heraldUrl(row.url, "manifest", {}));
   if (url.protocol !== "https:" || url.username || url.password) throw new Error("invalid_directory_shard_url");
   const response = await network(url, {
     redirect: "manual",

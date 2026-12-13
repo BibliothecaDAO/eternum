@@ -1,33 +1,45 @@
 import { expect, test } from "bun:test";
-import { judgeScenario } from "./load";
+import { judgeScenario, type LoadAttempt } from "./load";
 
-const within = { faults: [], overBudget: [] };
-const over = (budget: string) => ({ faults: [], overBudget: [budget] });
+const within = { faults: [], slow: [], busy: false };
+const over = (budget: string) => ({ faults: [], slow: [budget], busy: false });
+const overWhileBusy = (budget: string) => ({ ...over(budget), busy: true });
 
-const judge = (...runs: { faults: string[]; overBudget: string[] }[]) =>
-  judgeScenario("10 games", async (attempt) => runs[attempt - 1]!);
+const judge = (...runs: LoadAttempt[]) => judgeScenario("10 games", async (attempt) => runs[attempt - 1]!);
 
-test("a scenario within its budget runs once", async () => {
-  expect(await judge(within)).toEqual({ differences: [], repeated: [] });
+test("a scenario within its budget runs once, on a busy machine too", async () => {
+  expect(await judge(within)).toEqual({ differences: [], repeated: [], unjudged: [] });
+  expect(await judge({ ...within, busy: true })).toEqual({ differences: [], repeated: [], unjudged: [] });
 });
 
 test("a scenario over its budget that comes back within it passes and names the runs that did not", async () => {
   expect(await judge(over("routeP99Ms 712 over its budget 500"), within)).toEqual({
     differences: [],
     repeated: ["load 10 games passed on run 2: run 1 routeP99Ms 712 over its budget 500"],
+    unjudged: [],
   });
 });
 
-test("a scenario over its budget three times fails with each run's figure", async () => {
+test("a scenario over its budget three times on a calm machine fails with each run's figure", async () => {
   expect(await judge(over("a"), over("b"), over("c"))).toEqual({
     differences: ["load 10 games: over budget in each of 3 runs: run 1 a; run 2 b; run 3 c"],
     repeated: [],
+    unjudged: [],
   });
 });
 
-test("a head that never reached a client fails at once", async () => {
-  expect(await judge({ faults: ["1 heads never reached a client"], overBudget: ["a"] }, within)).toEqual({
-    differences: ["load 10 games: 1 heads never reached a client", "load 10 games: run 1 a"],
+test("a scenario over its budget three times is not judged when the machine was busy in one of them", async () => {
+  expect(await judge(over("a"), overWhileBusy("b"), over("c"))).toEqual({
+    differences: [],
     repeated: [],
+    unjudged: ["load 10 games: machine too busy to judge: run 1 a; run 2 b on a busy machine; run 3 c"],
+  });
+});
+
+test("a head that never reached a client fails at once, on a busy machine too", async () => {
+  expect(await judge({ faults: ["1 heads never reached a client"], slow: ["a"], busy: true }, within)).toEqual({
+    differences: ["load 10 games: 1 heads never reached a client", "load 10 games: run 1 a on a busy machine"],
+    repeated: [],
+    unjudged: [],
   });
 });

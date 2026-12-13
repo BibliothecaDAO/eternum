@@ -6,6 +6,8 @@ use tokio_postgres::{Client, Error, Row};
 
 use crate::database::{Database, Writer};
 use crate::decode::Decoded;
+use crate::handover::Alone;
+use crate::layout::{self, Addition, Removal};
 use crate::frontier::{DayClosing, REWARD_STORIES, closing_ranks};
 use crate::ingest::Window;
 use crate::schema::{Registry, STORY_EVENT};
@@ -15,86 +17,106 @@ use crate::felt::Felt;
 use crate::tables::{StoryParticipants, TABLES};
 use crate::troops::normalize_archived_troops;
 
-const SCHEMA: &str = "
-  CREATE TABLE IF NOT EXISTS herald_history_events (
-    chain TEXT NOT NULL,
-    world_address TEXT NOT NULL,
-    model TEXT NOT NULL,
-    game_id NUMERIC NOT NULL,
-    block_number BIGINT NOT NULL,
-    transaction_hash TEXT NOT NULL,
-    transaction_index INTEGER NOT NULL,
-    event_index INTEGER NOT NULL,
-    value JSONB NOT NULL,
-    PRIMARY KEY (chain, world_address, transaction_hash, event_index)
-  );
-  CREATE INDEX IF NOT EXISTS herald_history_game_position
-    ON herald_history_events (chain, world_address, game_id, block_number DESC, transaction_index DESC, event_index DESC);
-  CREATE INDEX IF NOT EXISTS herald_history_game_model_position
-    ON herald_history_events (chain, world_address, game_id, model, block_number DESC, transaction_index DESC, event_index DESC);
-  DROP INDEX IF EXISTS herald_history_story_position;
-  CREATE INDEX IF NOT EXISTS herald_history_position
-    ON herald_history_events (chain, world_address, block_number, transaction_index, event_index);
-  CREATE INDEX IF NOT EXISTS herald_history_story_variant
-    ON herald_history_events USING GIN ((value->'story'));
-  CREATE TABLE IF NOT EXISTS herald_history_progress (
-    chain TEXT NOT NULL,
-    world_address TEXT NOT NULL,
-    complete_through_block BIGINT NOT NULL,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    PRIMARY KEY (chain, world_address)
-  );
-  ALTER TABLE herald_history_progress ADD COLUMN IF NOT EXISTS frontier_ranks_through_block BIGINT;
-  CREATE TABLE IF NOT EXISTS herald_frontier_day_ranks (
-    chain TEXT NOT NULL,
-    world_address TEXT NOT NULL,
-    game_id NUMERIC NOT NULL,
-    day_index INTEGER NOT NULL,
-    confirmed_block BIGINT NOT NULL,
-    ranks JSONB NOT NULL,
-    PRIMARY KEY (chain, world_address, game_id, day_index)
-  );
-  CREATE TABLE IF NOT EXISTS herald_game_review_snapshots (
-    chain TEXT NOT NULL,
-    world_address TEXT NOT NULL,
-    game_id NUMERIC NOT NULL,
-    confirmed_block BIGINT NOT NULL,
-    frozen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    PRIMARY KEY (chain, world_address, game_id)
-  );
-  ALTER TABLE herald_game_review_snapshots ADD COLUMN IF NOT EXISTS finalized BOOLEAN NOT NULL DEFAULT false;
-  ALTER TABLE herald_game_review_snapshots ADD COLUMN IF NOT EXISTS models TEXT[] NOT NULL DEFAULT '{}';
-  CREATE TABLE IF NOT EXISTS herald_game_review_rows (
-    chain TEXT NOT NULL,
-    world_address TEXT NOT NULL,
-    game_id NUMERIC NOT NULL,
-    model_index INTEGER NOT NULL,
-    row_index INTEGER NOT NULL,
-    model TEXT NOT NULL,
-    fact JSONB NOT NULL,
-    scope_keys TEXT[] NOT NULL,
-    input_keys TEXT[] NOT NULL,
-    PRIMARY KEY (chain, world_address, game_id, model_index, row_index)
-  );
-  CREATE INDEX IF NOT EXISTS herald_game_review_scope ON herald_game_review_rows USING GIN (scope_keys) WITH (fastupdate = off);
-  CREATE INDEX IF NOT EXISTS herald_game_review_inputs ON herald_game_review_rows USING GIN (input_keys) WITH (fastupdate = off);
-";
+const TABLES_AND_INDEXES: &[Addition] = &[
+    Addition::Table {
+        name: "herald_history_events",
+        columns: "
+          chain TEXT NOT NULL,
+          world_address TEXT NOT NULL,
+          model TEXT NOT NULL,
+          game_id NUMERIC NOT NULL,
+          block_number BIGINT NOT NULL,
+          transaction_hash TEXT NOT NULL,
+          transaction_index INTEGER NOT NULL,
+          event_index INTEGER NOT NULL,
+          value JSONB NOT NULL,
+          PRIMARY KEY (chain, world_address, transaction_hash, event_index)",
+    },
+    Addition::Index {
+        name: "herald_history_game_position",
+        table: "herald_history_events",
+        on: "(chain, world_address, game_id, block_number DESC, transaction_index DESC, event_index DESC)",
+    },
+    Addition::Index {
+        name: "herald_history_game_model_position",
+        table: "herald_history_events",
+        on: "(chain, world_address, game_id, model, block_number DESC, transaction_index DESC, event_index DESC)",
+    },
+    Addition::Index {
+        name: "herald_history_position",
+        table: "herald_history_events",
+        on: "(chain, world_address, block_number, transaction_index, event_index)",
+    },
+    Addition::Index { name: "herald_history_story_variant", table: "herald_history_events", on: "USING GIN ((value->'story'))" },
+    Addition::Table {
+        name: "herald_history_subjects",
+        columns: "
+          chain TEXT NOT NULL,
+          world_address TEXT NOT NULL,
+          game_id NUMERIC NOT NULL,
+          subject TEXT NOT NULL,
+          kind TEXT NOT NULL,
+          block_number BIGINT NOT NULL,
+          transaction_index INTEGER NOT NULL,
+          event_index INTEGER NOT NULL,
+          PRIMARY KEY (chain, world_address, game_id, subject, block_number, transaction_index, event_index)",
+    },
+    Addition::Index {
+        name: "herald_history_subject_kind_position",
+        table: "herald_history_subjects",
+        on: "(chain, world_address, game_id, subject, kind, block_number, transaction_index, event_index)",
+    },
+    Addition::Table {
+        name: "herald_history_progress",
+        columns: "
+          chain TEXT NOT NULL,
+          world_address TEXT NOT NULL,
+          complete_through_block BIGINT NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          PRIMARY KEY (chain, world_address)",
+    },
+    Addition::Column { table: "herald_history_progress", name: "frontier_ranks_through_block", kind: "BIGINT", filled_with: None },
+    Addition::Table {
+        name: "herald_frontier_day_ranks",
+        columns: "
+          chain TEXT NOT NULL,
+          world_address TEXT NOT NULL,
+          game_id NUMERIC NOT NULL,
+          day_index INTEGER NOT NULL,
+          confirmed_block BIGINT NOT NULL,
+          ranks JSONB NOT NULL,
+          PRIMARY KEY (chain, world_address, game_id, day_index)",
+    },
+    Addition::Table {
+        name: "herald_game_review_snapshots",
+        columns: "
+          chain TEXT NOT NULL,
+          world_address TEXT NOT NULL,
+          game_id NUMERIC NOT NULL,
+          confirmed_block BIGINT NOT NULL,
+          frozen_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          PRIMARY KEY (chain, world_address, game_id)",
+    },
+    Addition::Column { table: "herald_game_review_snapshots", name: "finalized", kind: "BOOLEAN", filled_with: Some("false") },
+    Addition::Column { table: "herald_game_review_snapshots", name: "models", kind: "TEXT[]", filled_with: Some("'{}'") },
+    Addition::Table {
+        name: "herald_game_review_rows",
+        columns: "
+          chain TEXT NOT NULL,
+          world_address TEXT NOT NULL,
+          game_id NUMERIC NOT NULL,
+          model_index INTEGER NOT NULL,
+          row_index INTEGER NOT NULL,
+          model TEXT NOT NULL,
+          fact JSONB NOT NULL,
+          scope_keys TEXT[] NOT NULL,
+          input_keys TEXT[] NOT NULL,
+          PRIMARY KEY (chain, world_address, game_id, model_index, row_index)",
+    },
+    Addition::Index { name: "herald_game_review_scope", table: "herald_game_review_rows", on: "USING GIN (scope_keys) WITH (fastupdate = off)" },
+    Addition::Index { name: "herald_game_review_inputs", table: "herald_game_review_rows", on: "USING GIN (input_keys) WITH (fastupdate = off)" },
+];
 
-const SUBJECTS: &str = "
-  CREATE TABLE IF NOT EXISTS herald_history_subjects (
-    chain TEXT NOT NULL,
-    world_address TEXT NOT NULL,
-    game_id NUMERIC NOT NULL,
-    subject TEXT NOT NULL,
-    kind TEXT NOT NULL,
-    block_number BIGINT NOT NULL,
-    transaction_index INTEGER NOT NULL,
-    event_index INTEGER NOT NULL,
-    PRIMARY KEY (chain, world_address, game_id, subject, block_number, transaction_index, event_index)
-  );
-  CREATE INDEX IF NOT EXISTS herald_history_subject_kind_position
-    ON herald_history_subjects (chain, world_address, game_id, subject, kind, block_number, transaction_index, event_index);
-";
 const EVENTS_HOLD_SUBJECTS: &str =
     "SELECT EXISTS (SELECT FROM pg_attribute WHERE attrelid = to_regclass('herald_history_events') AND attname = 'participants' AND NOT attisdropped)";
 const EVENTS_PER_MOVE: i64 = 10_000;
@@ -112,12 +134,8 @@ const MOVE_SUBJECTS: &str = "
     FROM herald_history_events, unnest(participants || entities || owner || entity_id::text) AS named(subject)
     WHERE chain = $1 AND world_address = $2 AND block_number > $3 AND block_number <= $4 AND subject NOT IN ('0x0', '0')
     ON CONFLICT DO NOTHING";
-const DROP_MOVED: &str = "
-  ALTER TABLE herald_history_events DROP COLUMN owner, DROP COLUMN entity_id, DROP COLUMN participants, DROP COLUMN entities;
-  ANALYZE herald_history_subjects";
-
 async fn move_subjects(client: &Client) -> Result<bool, Error> {
-    client.batch_execute(SUBJECTS).await?;
+    layout::add(client, TABLES_AND_INDEXES).await?;
     if !client.query_one(EVENTS_HOLD_SUBJECTS, &[]).await?.get::<_, bool>(0) {
         return Ok(false);
     }
@@ -345,12 +363,15 @@ fn failed(error: tokio_postgres::Error) -> String {
 }
 
 impl History {
-    pub async fn connect(database_url: &str, chain: &str, world: &str, story_models: Vec<String>) -> Result<History, String> {
+    pub async fn connect(database_url: &str, chain: &str, world: &str, story_models: Vec<String>, alone: Option<&Alone>) -> Result<History, String> {
         let writer = Writer::connect(database_url).await?;
         let client = writer.lock().await.map_err(failed)?;
-        client.batch_execute(SCHEMA).await.map_err(failed)?;
-        if move_subjects(&client).await.map_err(failed)? {
-            client.batch_execute(DROP_MOVED).await.map_err(failed)?;
+        layout::add(&client, TABLES_AND_INDEXES).await.map_err(failed)?;
+        if let Some(alone) = alone {
+            layout::remove(&client, alone, Removal::StoryIndex).await.map_err(failed)?;
+            if move_subjects(&client).await.map_err(failed)? {
+                layout::remove(&client, alone, Removal::EventSubjects).await.map_err(failed)?;
+            }
         }
         let frozen = client
             .query(
@@ -374,7 +395,9 @@ impl History {
             frozen: parking_lot::Mutex::new(frozen),
             freezing: Default::default(),
         };
-        history.move_whole_reviews().await?;
+        if let Some(alone) = alone {
+            history.move_whole_reviews(alone).await?;
+        }
         Ok(history)
     }
 
@@ -556,7 +579,7 @@ impl History {
         writer.batch_execute("ANALYZE herald_game_review_rows").await.map_err(failed)
     }
 
-    async fn move_whole_reviews(&self) -> Result<(), String> {
+    async fn move_whole_reviews(&self, alone: &Alone) -> Result<(), String> {
         let whole_column = self
             .reader
             .query_opt(
@@ -569,11 +592,7 @@ impl History {
         if whole_column.is_none() {
             return Ok(());
         }
-        self.writer
-            .lock()
-            .await
-            .map_err(failed)?
-            .batch_execute("ALTER TABLE herald_game_review_snapshots ALTER COLUMN snapshot DROP NOT NULL")
+        layout::remove(&*self.writer.lock().await.map_err(failed)?, alone, Removal::WholeReviewRequired)
             .await
             .map_err(failed)?;
         let whole = self
@@ -592,11 +611,7 @@ impl History {
             let (models, batches) = stored_review_batches(&snapshot)?;
             self.write_review(game, confirmed_block, &models, batches.into_iter().map(Ok)).await?;
         }
-        self.writer
-            .lock()
-            .await
-            .map_err(failed)?
-            .batch_execute("ALTER TABLE herald_game_review_snapshots DROP COLUMN snapshot")
+        layout::remove(&*self.writer.lock().await.map_err(failed)?, alone, Removal::WholeReview)
             .await
             .map_err(failed)
     }

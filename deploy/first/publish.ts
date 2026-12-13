@@ -16,6 +16,7 @@ import { appleSignInKeyOf } from "./apple-sign-in";
 import { clientSite, shardInputs, type PagesSite } from "./settings";
 import { NATIVE_RELEASES } from "../release/native-release";
 import { readReleaseIdentity } from "./release-identity";
+import { heraldUrl } from "../../packages/core/src/sync/herald-routes";
 import type { ApplyReleaseRequest, ReleaseIdentity, ReleaseReport } from "../../apps/launch-service/src/operator-api";
 import { CHAT_RETENTION_BATCH } from "../../apps/realms/server/chat/chat-objects";
 
@@ -178,7 +179,7 @@ const isSameShard = (listed: ShardRow | null, shard: ShardRow) =>
   listed !== null && isSameChain(listed.chainId, shard.chainId) && listed.url === shard.url;
 
 async function requireHeraldServes(herald: string, chainId: string, release: ReleaseIdentity) {
-  const response = await fetch(`${herald}/manifest`, {
+  const response = await fetch(heraldUrl(herald, "manifest", {}), {
     redirect: "error",
     headers: { "User-Agent": "realms-deployment/1" },
     signal: AbortSignal.timeout(10_000),

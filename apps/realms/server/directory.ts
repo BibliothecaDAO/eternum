@@ -1,9 +1,13 @@
 import { normalizeStarknetAddress, isSameStarknetAddress } from "@realms-world/identity";
 import { Effect } from "effect";
-import type { HeraldGameDirectory, HeraldGameDirectoryEntry, ShardManifest } from "@bibliothecadao/eternum/game-sync";
+import {
+  readHerald,
+  type HeraldGameDirectoryEntry,
+  type HeraldReadOptions,
+  type ShardManifest,
+} from "@bibliothecadao/eternum/game-sync";
 
 import type { IdentityEnv } from "./env";
-import { readHerald } from "./herald-read";
 import { json } from "./http";
 
 interface DirectoryShard {
@@ -143,7 +147,7 @@ const isUnavailable = (listing: ShardListing, launchDirectory: LaunchDirectory |
 
 const readListedShard = async (dependencies: DirectoryDependencies, player: string | null) => {
   const shard = await directoryShard(dependencies.db);
-  return shard && listShard(shard, () => readShard(shard, gamesPath(player), dependencies.fetchShard));
+  return shard && listShard(shard, () => readShard(shard, player, dependencies.fetchShard));
 };
 
 export const directoryShard = (db: D1Database) =>
@@ -154,8 +158,10 @@ export const directoryShardOf = async (db: D1Database, chainId: string) => {
   return shard && BigInt(shard.chainId) === BigInt(chainId) ? shard : null;
 };
 
-/** A shard's game directory, as everyone sees it or with one player's standing in each game. */
-export const gamesPath = (player: string | null) => `/games${player ? `?player=${player}` : ""}`;
+export const whileAwaited = (fetchShard: typeof fetch): HeraldReadOptions => ({
+  network: fetchShard,
+  timeoutMs: 5_000,
+});
 
 const isSettled = (game: HeraldGameDirectoryEntry) => game.status === "Settled";
 
@@ -236,9 +242,13 @@ const listShard = async (shard: DirectoryShard, read: () => Promise<ShardRead>):
 };
 
 /** A shard whose manifest cannot be read is unavailable, like one whose games cannot be: no client could open it. */
-const readShard = async (shard: DirectoryShard, path: string, fetchShard: typeof fetch): Promise<ShardRead> => {
+const readShard = async (
+  shard: DirectoryShard,
+  player: string | null,
+  fetchShard: typeof fetch,
+): Promise<ShardRead> => {
   const [directory, manifest] = await Promise.all([
-    fetchShardDirectory(shard, path, fetchShard),
+    fetchShardDirectory(shard, player, fetchShard),
     readManifest(shard.url, fetchShard),
   ]);
   // A Herald serving another chain's manifest would open this shard's games on that chain.
@@ -249,11 +259,11 @@ const readShard = async (shard: DirectoryShard, path: string, fetchShard: typeof
 };
 
 /** A shard's games, read within the shard timeout and refused unless its Herald folds the shard's own chain. */
-export const fetchShardGames = async (shard: DirectoryShard, path: string, fetchShard: typeof fetch) =>
-  (await fetchShardDirectory(shard, path, fetchShard)).games;
+export const fetchShardGames = async (shard: DirectoryShard, fetchShard: typeof fetch) =>
+  (await fetchShardDirectory(shard, null, fetchShard)).games;
 
-const fetchShardDirectory = async (shard: DirectoryShard, path: string, fetchShard: typeof fetch) => {
-  const directory = await readHerald<HeraldGameDirectory>(shard.url, path, fetchShard);
+const fetchShardDirectory = async (shard: DirectoryShard, player: string | null, fetchShard: typeof fetch) => {
+  const directory = await readHerald(shard.url, "directory", { player }, whileAwaited(fetchShard));
   // A Herald folding another chain would list that chain's games under this shard's name.
   if (!Array.isArray(directory.games) || BigInt(directory.chain) !== BigInt(shard.chainId)) {
     throw new Error(`games directory is not chain ${shard.chainId}`);
@@ -330,7 +340,7 @@ const FELT = /^0x[0-9a-fA-F]{1,64}$/;
 /** The manifest, its chain id normalized; null when it cannot be read or names no chain. */
 const readManifest = async (url: string, fetchShard: typeof fetch) => {
   try {
-    const manifest = await readHerald<Partial<ShardManifest>>(url, "/manifest", fetchShard);
+    const manifest: Partial<ShardManifest> = await readHerald(url, "manifest", {}, whileAwaited(fetchShard));
     return typeof manifest.chainId === "string" && FELT.test(manifest.chainId)
       ? { ...manifest, chainId: normalizeStarknetAddress(manifest.chainId) }
       : null;

@@ -216,7 +216,18 @@ def ownership_misses():
     return found
 
 
+def dead_patterns():
+    """Each (area, pattern) that names no tracked file: what it covered was deleted or moved."""
+    named = {**AREAS, "shared": SHARED, "static": STATIC}
+    return [(area, pattern) for area, patterns in named.items() for pattern in patterns if not any(matches(name, [pattern]) for name in tracked())]
+
+
 def main():
+    dead = dead_patterns()
+    for area, pattern in dead:
+        print(f"{area}: {pattern} names no tracked file", file=sys.stderr)
+    if dead:
+        raise SystemExit(f"{len(dead)} patterns name nothing; remove or correct them in validation_areas.py")
     found = misses(sorted(name for name in tracked() if name.endswith(SOURCES)))
     for area, reader, path in found:
         print(f"{area}: {reader} reads {path}, which the area does not cover", file=sys.stderr)

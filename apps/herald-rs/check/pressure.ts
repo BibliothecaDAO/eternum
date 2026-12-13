@@ -26,5 +26,11 @@ export function measurePressure(): () => Pressure {
   };
 }
 
+const BUSY_STALLED_PERCENT = 10;
+const BUDGETED_FOR_HERALD = ["memory", "cpu"] as const;
+
+export const isBusy = (pressure: Pressure) =>
+  BUDGETED_FOR_HERALD.some((resource) => pressure[resource].some > BUSY_STALLED_PERCENT);
+
 export const pressureText = (pressure: Pressure) =>
   RESOURCES.map((resource) => `${resource} ${pressure[resource].some}% or ${pressure[resource].full}%`).join(", ");

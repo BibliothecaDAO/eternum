@@ -1,7 +1,7 @@
 import { useIdentitySession } from "@/hooks/context/identity-session";
 
-import { useDirectory, useRealmsPlayer, useRecentResults } from "../herald";
-import { seasonOpening } from "../season";
+import { useDirectory, useRealmsPlayer, useRecentResults, useSettledGames } from "../herald";
+import { endedSeasons, seasonOpening } from "../season";
 import { useSeasonCalendar } from "../season-calendar";
 import { useWallClockSeconds } from "../use-now";
 import { playBoard } from "./play-board";
@@ -52,12 +52,17 @@ export const usePlayFacts = () => {
   const history = useRecentResults(RECENT_FINISHED, player.data, signedIn && player.data !== null, "frontier");
   const games = directory.data?.games ?? [];
   const finished = signedIn ? (history.data?.games ?? []) : [];
-  const known = directory.isSuccess;
-  const board = known ? playBoard({ signedIn, games, finished, seenResults: readSeenResults() }) : undefined;
-  const gaps = [gapOf("season", calendar), signedIn ? resultsGap(player, history) : null].filter(
-    (gap): gap is SourceGap => gap !== null,
-  );
+  const settled = useSettledGames();
   const opening = calendar.data ? seasonOpening(calendar.data.phases, now) : null;
+  const betweenSeasons = calendar.isSuccess && opening === null;
+  const lastSeason = betweenSeasons && settled.data ? (endedSeasons(games, settled.data)[0] ?? null) : null;
+  const known = directory.isSuccess;
+  const board = known
+    ? playBoard({ signedIn, games, finished, lastSeason, seenResults: readSeenResults() })
+    : undefined;
+  const ownResults = signedIn ? resultsGap(player, history) : null;
+  const lastResults = betweenSeasons && board?.lead === null ? gapOf("results", settled) : null;
+  const gaps = [gapOf("season", calendar), ownResults ?? lastResults].filter((gap): gap is SourceGap => gap !== null);
   const identityFailure =
     status === "loading" && identityError !== null ? { error: identityError, retry: retryIdentity } : null;
   return { identityFailure, directory, now, games, finished, signedIn, sessionStatus: status, board, gaps, opening };

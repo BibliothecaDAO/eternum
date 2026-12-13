@@ -83,6 +83,7 @@ export async function deployShard(target: Target, revision: string, output: (lin
  * contracts' Docker stage copies exactly these, and a change to any of them rebuilds the artifacts.
  */
 export const valueSources = [
+  ".tool-versions",
   "contracts/l2/ledger",
   "contracts/l2/mmr",
   "contracts/l2/collectibles",

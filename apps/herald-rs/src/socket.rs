@@ -1,10 +1,11 @@
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use axum::body::Body;
-use axum::extract::Request;
+use axum::extract::Request as Upgrade;
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use futures_util::{Sink, SinkExt, StreamExt};
+use futures_util::{Sink, SinkExt, Stream, StreamExt};
 use hyper::upgrade::OnUpgrade;
 use hyper_util::rt::TokioIo;
 use serde_json::{Value, json};
@@ -17,20 +18,23 @@ use tokio_tungstenite::tungstenite::protocol::{Role, WebSocketConfig};
 use tokio_tungstenite::tungstenite::{Error, Message};
 
 use crate::live::Shared;
+use crate::places::Place;
 use crate::stream::{Outgoing, SOCKET_FRAMES};
+use crate::subscription::Selection;
 use crate::tables::TABLES;
+use crate::watched::Watched;
 use crate::world::is_finalized;
 
 const READ_BUFFER: usize = 4 * 1024;
 const FRAME_BYTES: usize = 60 * 1024;
 
-pub struct StreamRequest {
-    pub game: u32,
-    pub actor: Option<String>,
-    pub visit: Option<String>,
+pub struct Subscriber {
+    pub selection: Selection,
+    pub watched: Option<Watched>,
+    pub place: Arc<Place>,
 }
 
-pub async fn upgrade(shared: Arc<Shared>, stream: StreamRequest, request: Request) -> Response {
+pub async fn upgrade(shared: Arc<Shared>, subscriber: Subscriber, request: Upgrade) -> Response {
     let (mut parts, _) = request.into_parts();
     let (Some(accept), Some(upgrading)) = (accept_key(&parts.headers), parts.extensions.remove::<OnUpgrade>()) else {
         return (StatusCode::BAD_REQUEST, "Expected a WebSocket upgrade").into_response();
@@ -39,7 +43,7 @@ pub async fn upgrade(shared: Arc<Shared>, stream: StreamRequest, request: Reques
         let Ok(upgraded) = upgrading.await else { return };
         let config = WebSocketConfig::default().read_buffer_size(READ_BUFFER);
         let socket = WebSocketStream::from_raw_socket(TokioIo::new(upgraded), Role::Server, Some(config)).await;
-        serve(shared, stream, socket).await;
+        serve(shared, subscriber, socket).await;
     });
     Response::builder()
         .status(StatusCode::SWITCHING_PROTOCOLS)
@@ -71,29 +75,32 @@ async fn send_text<S: Sink<Message, Error = Error> + Unpin>(sink: &mut S, text: 
     Ok(())
 }
 
-fn refuse(stream: &StreamRequest, step: &str, error: &str) {
+async fn refuse<S: Sink<Message, Error = Error> + Unpin>(sink: &mut S, selection: &Selection, step: &str, error: &str) {
     eprintln!(
         "{}",
-        json!({ "event": "herald_stream_refused", "step": step, "gameId": stream.game.to_string(), "actor": stream.actor, "error": error })
+        json!({ "event": "herald_stream_refused", "step": step, "gameId": selection.game.to_string(), "actor": selection.actor, "error": error })
     );
+    let _ = sink.send(refusal(error)).await;
 }
 
-async fn serve(shared: Arc<Shared>, stream: StreamRequest, socket: WebSocketStream<TokioIo<hyper::upgrade::Upgraded>>) {
+async fn serve(shared: Arc<Shared>, subscriber: Subscriber, socket: WebSocketStream<TokioIo<hyper::upgrade::Upgraded>>) {
+    let Subscriber { selection, watched, place } = subscriber;
     let (sender, mut outgoing) = mpsc::channel(SOCKET_FRAMES);
     let (mut sink, mut incoming) = socket.split();
-    let session = match shared.attach(stream.game, stream.actor.clone(), stream.visit.clone(), sender).await {
-        Ok(session) => session,
-        Err(error) => {
-            refuse(&stream, "open", &error);
-            let _ = sink.send(refusal(&error)).await;
-            return;
-        }
+    let (session, mut early) = match open(&shared, &selection, &place, &mut sink, &mut incoming, sender).await {
+        Ok(Some(opened)) => opened,
+        Ok(None) => return,
+        Err(error) => return refuse(&mut sink, &selection, "open", &error).await,
     };
     loop {
         tokio::select! {
             message = outgoing.recv() => match message {
                 Some(Outgoing::Text(text)) => {
-                    if send_text(&mut sink, &text).await.is_err() {
+                    let shown = match &watched {
+                        Some(watched) => watched.narrow(&text),
+                        None => Some(Cow::Borrowed(&*text)),
+                    };
+                    if let Some(text) = shown && send_text(&mut sink, &text).await.is_err() {
                         break;
                     }
                 }
@@ -103,20 +110,66 @@ async fn serve(shared: Arc<Shared>, stream: StreamRequest, socket: WebSocketStre
                 }
                 None => break,
             },
-            message = incoming.next() => match message {
-                Some(Ok(Message::Text(text))) => {
-                    if let Err(error) = answer(&shared, session, text.as_str()) {
-                        refuse(&stream, "message", &error);
-                        let _ = sink.send(refusal(&error)).await;
-                        break;
-                    }
+            request = early_or_next(&mut early, &mut incoming) => {
+                let Some(request) = request else { break };
+                let answered = match request {
+                    Ok(Request::SelectActor { actor, visit }) => shared.select_actor(session, actor, visit).await,
+                    Ok(Request::Resume { .. }) => Err("Stream session already resumed".into()),
+                    Err(error) => Err(error),
+                };
+                if let Err(error) = answered {
+                    refuse(&mut sink, &selection, "message", &error).await;
+                    break;
                 }
-                Some(Ok(Message::Binary(_) | Message::Ping(_) | Message::Pong(_) | Message::Frame(_))) => {}
-                Some(Ok(Message::Close(_)) | Err(_)) | None => break,
-            },
+            }
         }
     }
     shared.hub.lock().detach(session);
+}
+
+async fn open<Out, In>(shared: &Arc<Shared>, selection: &Selection, place: &Arc<Place>, sink: &mut Out, incoming: &mut In, sender: mpsc::Sender<Outgoing>) -> Result<Option<(u64, Option<Request>)>, String>
+where
+    Out: Sink<Message, Error = Error> + Unpin,
+    In: Stream<Item = Result<Message, Error>> + Unpin,
+{
+    if send_text(sink, &shared.hello(selection).await?).await.is_err() {
+        return Ok(None);
+    }
+    match next_request(incoming).await.transpose()? {
+        Some(Request::Resume { epoch, seq }) => {
+            let mut early = None;
+            tokio::select! {
+                session = shared.resume(selection, &epoch, seq, place, sender) => Ok(Some((session?, early))),
+                left = until_left(incoming, &mut early) => left.map(|()| None),
+            }
+        }
+        Some(Request::SelectActor { .. }) => Err("Resume before selecting an actor".into()),
+        None => Ok(None),
+    }
+}
+
+async fn until_left<In: Stream<Item = Result<Message, Error>> + Unpin>(incoming: &mut In, early: &mut Option<Request>) -> Result<(), String> {
+    while let Some(request) = next_request(incoming).await {
+        *early = Some(request?);
+    }
+    Ok(())
+}
+
+async fn early_or_next<In: Stream<Item = Result<Message, Error>> + Unpin>(early: &mut Option<Request>, incoming: &mut In) -> Option<Result<Request, String>> {
+    match early.take() {
+        Some(request) => Some(Ok(request)),
+        None => next_request(incoming).await,
+    }
+}
+
+async fn next_request<In: Stream<Item = Result<Message, Error>> + Unpin>(incoming: &mut In) -> Option<Result<Request, String>> {
+    loop {
+        match incoming.next().await? {
+            Ok(Message::Text(text)) => return Some(Request::read(text.as_str())),
+            Ok(Message::Binary(_) | Message::Ping(_) | Message::Pong(_) | Message::Frame(_)) => {}
+            Ok(Message::Close(_)) | Err(_) => return None,
+        }
+    }
 }
 
 fn refusal(error: &str) -> Message {
@@ -136,17 +189,23 @@ fn scope_address(value: Option<&Value>) -> Result<Option<String>, String> {
     crate::http::scope_address(Some(text.as_ref().ok_or("Invalid gameplay account")?)).map_err(|()| "Invalid gameplay account".to_string())
 }
 
-fn answer(shared: &Shared, session: u64, text: &str) -> Result<(), String> {
-    let request: Value = serde_json::from_str(text).map_err(|error| error.to_string())?;
-    if request.get("type").and_then(Value::as_str) != Some("select_actor") {
+enum Request {
+    Resume { epoch: String, seq: u64 },
+    SelectActor { actor: String, visit: Option<String> },
+}
+
+impl Request {
+    fn read(text: &str) -> Result<Request, String> {
+        let request: Value = serde_json::from_str(text).map_err(|error| error.to_string())?;
+        if request.get("type").and_then(Value::as_str) == Some("select_actor") {
+            let actor = scope_address(request.get("actor"))?.ok_or("Invalid gameplay account")?;
+            return Ok(Request::SelectActor { actor, visit: scope_address(request.get("visit"))? });
+        }
         let epoch = request.get("epoch").and_then(Value::as_str);
         let seq = request.get("seq").and_then(Value::as_u64).filter(|seq| *seq < (1 << 53));
         let (Some("resume"), Some(epoch), Some(seq)) = (request.get("type").and_then(Value::as_str), epoch, seq) else {
             return Err("Expected resume{epoch,seq}".into());
         };
-        return shared.resume(session, epoch, seq);
+        Ok(Request::Resume { epoch: epoch.into(), seq })
     }
-    let actor = scope_address(request.get("actor"))?.ok_or("Invalid gameplay account")?;
-    let visit = scope_address(request.get("visit"))?;
-    shared.select_actor(session, actor, visit)
 }

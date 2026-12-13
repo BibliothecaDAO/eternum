@@ -1,5 +1,5 @@
 import { BLITZ_SLOT_NAME_PATTERN, normalizeStarknetAddress } from "@realms-world/identity";
-import { fetchHeraldGameDirectory } from "@bibliothecadao/eternum/game-client";
+import { readHerald } from "@bibliothecadao/eternum/game-client";
 import { aspectChatRoom, aspects, GLOBAL_CHAT_CHANNEL_ID, parseAspectChatRoom } from "@bibliothecadao/types";
 
 import { aspectOn } from "../account-aspect";
@@ -40,7 +40,7 @@ export const gameRoomsOf = async (db: D1Database, realmsId: string): Promise<Cha
   const shard = await directoryShard(db);
   if (!shard) return [];
   try {
-    const directory = await fetchHeraldGameDirectory({ url: shard.url }, account.address);
+    const directory = await readHerald(shard.url, "directory", { player: account.address });
     const open = directory.games.filter((game) => game.status === "Registration" || game.status === "Live");
     const blitz = open
       .filter((game) => game.mode === "blitz" && Boolean(game.player_state?.registered || game.player_state?.settled))

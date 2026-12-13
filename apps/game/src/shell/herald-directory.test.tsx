@@ -21,6 +21,8 @@ const REALMS_ID = "0x4dcca33a9dcd23f3d11f33c2082297968809f3600f2ea26493e52000233
 const PLAYER = "0x7135b0375449f4d4ba792fb0ed683f501002ec64aa8c742dc90071b5f014992";
 
 const requests: string[] = [];
+type ShardState = "settled" | "ended" | "settled, shared listing behind" | "unreadable";
+const shard = vi.hoisted(() => ({ state: "settled" as ShardState }));
 const guardianAnswer = vi.hoisted(() => ({ release: () => {} }));
 vi.stubGlobal("fetch", async (input: string) => {
   requests.push(input);
@@ -29,11 +31,29 @@ vi.stubGlobal("fetch", async (input: string) => {
     await new Promise<void>((resolve) => (guardianAnswer.release = resolve));
     return Response.json(GUARDIAN);
   }
+  if (input.startsWith("/api/directory/history?") && shard.state === "unreadable") {
+    return Response.json({ games: [], next: null, failures: [{ url: "https://herald.test", error: "unavailable" }] });
+  }
+  const sharedListing = !input.includes("player=");
+  if (
+    input.startsWith("/api/directory/history?") &&
+    (shard.state === "ended" || (sharedListing && shard.state === "settled, shared listing behind"))
+  ) {
+    return Response.json({ games: [], next: null, failures: [] });
+  }
   if (input.startsWith("/api/directory/history?")) {
     return Response.json({
       games: [{ game_id: 7, chainId: "0x1", mode: "frontier", status: "Settled" }],
       next: null,
       failures: [],
+    });
+  }
+  if (input.startsWith("/api/directory") && shard.state === "unreadable") {
+    return Response.json({ shard: { chainId: "0x1", url: "", manifest: null, games: null, error: "unavailable" } });
+  }
+  if (input.startsWith("/api/directory") && shard.state === "ended") {
+    return Response.json({
+      shard: { chainId: "0x1", url: "", manifest: null, games: [{ game_id: 7, mode: "frontier", status: "Ended" }] },
     });
   }
   if (input.startsWith("/api/directory")) return Response.json({ shard: null });
@@ -56,6 +76,7 @@ let useIdentitySessionStore: typeof import("@/hooks/context/identity-session").u
 let useDirectory: typeof import("./herald").useDirectory;
 let useLeaderboard: typeof import("./herald").useLeaderboard;
 let useRecentResults: typeof import("./herald").useRecentResults;
+let useSettledGames: typeof import("./herald").useSettledGames;
 
 // The app's first session load keeps whatever session a test set.
 const answerSessionTestSet = async () => useIdentitySessionStore.getState().session;
@@ -63,7 +84,7 @@ const answerSessionTestSet = async () => useIdentitySessionStore.getState().sess
 beforeEach(async () => {
   vi.resetModules();
   ({ identityClient, useIdentitySessionStore } = await import("@/hooks/context/identity-session"));
-  ({ useDirectory, useLeaderboard, useRecentResults } = await import("./herald"));
+  ({ useDirectory, useLeaderboard, useRecentResults, useSettledGames } = await import("./herald"));
   vi.spyOn(identityClient, "getSession").mockImplementation(answerSessionTestSet);
 });
 
@@ -79,6 +100,7 @@ const Probe = () => {
 afterEach(() => {
   requests.splice(0);
   seen.pending = [];
+  shard.state = "settled";
   shardReads.open.mockClear();
 });
 
@@ -254,5 +276,79 @@ it("requests Frontier history in a single query with mode=frontier", async () =>
     ]);
   } finally {
     await act(async () => root.unmount());
+  }
+});
+
+const mountSeason = async () => {
+  let directory: ReturnType<typeof useDirectory>;
+  let history: ReturnType<typeof useSettledGames>;
+  const shown: (string | undefined)[] = [];
+  const SeasonProbe = () => {
+    directory = useDirectory();
+    history = useSettledGames();
+    useEffect(() => {
+      if (!directory.data || !history.data) return;
+      const season = [...history.data, ...directory.data.games].find(({ game_id }) => game_id === 7);
+      shown.push(season?.status);
+    });
+    return null;
+  };
+  const root = createRoot(document.createElement("div"));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={client}>
+        <SeasonProbe />
+      </QueryClientProvider>,
+    ),
+  );
+  return {
+    shown,
+    reads: () => ({ directory, history }),
+    poll: () => act(async () => void (await directory.refetch())),
+    unmount: () => act(async () => root.unmount()),
+  };
+};
+
+it("never loses a game on a player's open page as it settles, though the listing all players share is behind", async () => {
+  useIdentitySessionStore.setState({
+    status: "signed-in",
+    session: {
+      session: { id: "s", expiresAt: "2099-01-01T00:00:00.000Z", userId: "u" },
+      user: { id: "u", realmsId: REALMS_ID, name: "NightTester", email: "a@example.invalid" },
+    },
+  });
+  shard.state = "ended";
+  const page = await mountSeason();
+  try {
+    await act(async () => guardianAnswer.release());
+    await vi.waitFor(() => expect(page.shown.at(-1)).toBe("Ended"));
+    shard.state = "settled, shared listing behind";
+    await page.poll();
+    await page.poll();
+    expect(page.shown.at(-1)).toBe("Ended");
+    shard.state = "settled";
+    await page.poll();
+    await vi.waitFor(() => expect(page.shown.at(-1)).toBe("Settled"));
+    expect([...new Set(page.shown)]).toEqual(["Ended", "Settled"]);
+    expect(page.reads().directory.data?.games).toEqual([]);
+  } finally {
+    await page.unmount();
+  }
+});
+
+it("fails the live and the finished games when their shard cannot be read, never an empty list", async () => {
+  useIdentitySessionStore.setState({ status: "anonymous", session: null });
+  shard.state = "unreadable";
+  const page = await mountSeason();
+  try {
+    await vi.waitFor(() => {
+      expect(page.reads().directory.isError).toBe(true);
+      expect(page.reads().history.isError).toBe(true);
+    });
+    expect(page.reads().directory.data).toBeUndefined();
+    expect(page.reads().history.data).toBeUndefined();
+  } finally {
+    await page.unmount();
   }
 });

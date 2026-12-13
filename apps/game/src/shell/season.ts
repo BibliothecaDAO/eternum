@@ -112,7 +112,7 @@ const TRIUMPH_ENTRIES = Object.entries(words.aspectPage.triumph).map(([stage, na
   name,
 }));
 
-export const RACE_TRIUMPHS: readonly { stage: TriumphStage; name: string }[] = Array.from(
+const RACE_TRIUMPHS: readonly { stage: TriumphStage; name: string }[] = Array.from(
   { length: RACE_STAGE_COUNT - 1 },
   (_, index) => {
     const stage = index + 1;

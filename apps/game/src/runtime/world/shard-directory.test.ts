@@ -8,7 +8,7 @@ vi.mock("./shards", async (importOriginal) => ({
 }));
 vi.mock("@bibliothecadao/eternum/shard", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@bibliothecadao/eternum/shard")>()),
-  fetchHeraldGameDirectory: async () => {
+  readHerald: async () => {
     reads.count += 1;
     return { chain: "0xa", confirmed_block: 1, games: [...reads.games] };
   },

@@ -1,20 +1,23 @@
 import { getNeighborHexes } from "../../../packages/types/src/constants/hex";
 import { expeditionRealmSite, readExpeditionRules } from "../../../packages/core/src/utils/expeditions";
+import { openedFrom, stranger } from "./callers";
 import type { RecordedBlock } from "./fake-madara";
 import { canonical, type Answers } from "./golden";
 import type { Facts } from "./routes";
+import { heraldStreamUrl } from "../../../packages/core/src/sync/herald-routes";
 import { quantiles } from "./load";
 import { felt } from "./preconfirmed";
 
 export type Message = Record<string, unknown> & { type: string; seq?: number; epoch?: string };
 
-interface Subject {
+export interface Subject {
   game: string;
   actor?: string;
+  models?: string[];
 }
 
-const streamUrl = (base: string, subject: Subject) =>
-  `${base.replace("http", "ws")}/games/${subject.game}${subject.actor ? `?actor=${subject.actor}` : ""}`;
+export const streamUrl = (base: string, { game, actor, models }: Subject) =>
+  heraldStreamUrl(base, { id: game, actor, models });
 
 const SUBJECTS_PER_GAME = 3;
 const HEAD_WAIT_MS = 10_000;
@@ -24,8 +27,8 @@ const identity = (row: unknown) => {
   return `${model ?? ""}:${key}`;
 };
 
-const isClockHead = (message: Message) => message.type === "head" && message.preconfirmed === true;
-const SEQUENCED = new Set(["diff", "head", "tx"]);
+export const isClockHead = (message: Message) => message.type === "head" && message.preconfirmed === true;
+export const SEQUENCED = new Set(["diff", "head", "tx"]);
 
 function comparable(messages: Message[]): string[] {
   return messages.filter((message) => !isClockHead(message)).map(normalized);
@@ -85,16 +88,17 @@ export function flickers(messages: Message[]): string[] {
   });
 }
 
-function seqGap(messages: Message[]): string | undefined {
+export function seqGap(messages: Message[], carried: "whole" | "narrowed" = "whole"): string | undefined {
   let last: number | undefined;
   let overlayOpen = false;
   for (const message of messages) {
-    if (message.type === "hello") last = message.seq;
-    if (message.type === "snapshot_end") overlayOpen = true;
+    if (message.type === "hello") last ??= message.seq;
+    if (message.type === "snapshot_end") [last, overlayOpen] = [message.seq, true];
     if (!SEQUENCED.has(message.type)) continue;
     if (overlayOpen && message.type === "diff" && message.preconfirmed === true && message.seq === last) continue;
     overlayOpen = false;
-    if (last !== undefined && message.seq !== last + 1) return `seq ${message.seq} after ${last}`;
+    const follows = last === undefined || (carried === "whole" ? message.seq === last + 1 : message.seq! > last);
+    if (!follows) return `seq ${message.seq} after ${last}`;
     last = message.seq;
   }
   return undefined;
@@ -145,37 +149,46 @@ const RESUME_PLANS: Plan[] = [
   },
 ];
 
-class StreamClient {
+export class StreamClient {
   messages: Message[] = [];
   arrivals: number[] = [];
+  sizes: number[] = [];
   closes: string[] = [];
   epoch = "";
   seq = 0;
   resumedFrom = 0;
   resumedAt = 0;
+  opened = 0;
   private socket?: WebSocket;
 
   constructor(
     private readonly url: string,
     private readonly killOnSnapshot = false,
+    private readonly caller = stranger(),
   ) {}
 
   open(request: ResumeRequest = { epoch: "", seq: 0 }, killOnSnapshot = this.killOnSnapshot) {
-    const socket = new WebSocket(this.url);
+    this.opened++;
+    const socket = openedFrom(this.url, this.caller);
     socket.onmessage = (event) => {
       if (this.socket !== socket) return;
       const message = JSON.parse(String(event.data)) as Message;
       this.messages.push(message);
       this.arrivals.push(performance.now());
+      this.sizes.push(Buffer.byteLength(String(event.data)));
       if (typeof message.epoch === "string") this.epoch = message.epoch;
-      if (typeof message.seq === "number") this.seq = message.seq;
+      if (typeof message.seq === "number" && message.type !== "hello") this.seq = message.seq;
       if (message.type === "hello") socket.send(JSON.stringify({ type: "resume", ...request }));
       if (killOnSnapshot && message.type === "snapshot") this.kill();
     };
     socket.onclose = (event) => {
-      if (this.socket === socket) this.closes.push(`${event.code} ${event.reason}`);
+      if (this.socket === socket) this.lost(`${event.code} ${event.reason}`);
     };
     this.socket = socket;
+  }
+
+  protected lost(close: string) {
+    this.closes.push(close);
   }
 
   resume(request: ResumeRequest) {
@@ -244,15 +257,16 @@ function headStates(messages: Message[]): HeadState[] {
   return [...states, { block: "end", rows }];
 }
 
-async function routeSnapshot(base: string, subject: Subject): Promise<Map<string, string>> {
-  const response = await fetch(`${base}/games/${subject.game}/snapshot?actor=${subject.actor}`);
+export async function routeSnapshot(base: string, subject: Subject): Promise<Map<string, string>> {
+  const asked = subject.models ? `models=${subject.models.join(",")}` : `actor=${subject.actor}`;
+  const response = await fetch(`${base}/games/${subject.game}/snapshot?${asked}`);
   const body = (await response.json()) as { models: { model: string; rows: { key: string; value: unknown }[] }[] };
   return new Map(
     body.models.flatMap(({ model, rows }) => rows.map((row) => [`${model}:${row.key}`, canonical(row.value)] as const)),
   );
 }
 
-function unlikeSnapshot(state: Map<string, string>, snapshot: Map<string, string>): string[] {
+export function unlikeSnapshot(state: Map<string, string>, snapshot: Map<string, string>): string[] {
   const models = new Set([...snapshot.keys()].map((key) => key.split(":")[0]));
   const shown = [...state.keys()].filter((key) => models.has(key.split(":")[0]) && !key.startsWith("TileOpt:"));
   return [...new Set([...snapshot.keys(), ...shown])].filter((key) => state.get(key) !== snapshot.get(key));
@@ -304,7 +318,7 @@ export async function untilSettled(count: () => number) {
   }
 }
 
-async function until(clients: StreamClient[], done: (client: StreamClient) => boolean) {
+export async function until(clients: StreamClient[], done: (client: StreamClient) => boolean) {
   const started = performance.now();
   while (performance.now() - started < HEAD_WAIT_MS && !clients.every(done)) await Bun.sleep(50);
   return clients.filter((client) => !done(client)).length;
@@ -316,7 +330,8 @@ const counts = (messages: Message[]) =>
     .sort()
     .join(", ");
 
-const label = (subject: Subject) => `game ${subject.game} actor ${subject.actor ?? "none"}`;
+export const label = ({ game, actor, models }: Subject) =>
+  `game ${game} actor ${actor ?? "none"}${models ? ` models ${models.join(",")}` : ""}`;
 
 function unequalAfterResume(resumer: StreamClient, unbroken: StreamClient): string | undefined {
   const after = resumer.afterResume();

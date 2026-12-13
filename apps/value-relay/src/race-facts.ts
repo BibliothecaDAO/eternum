@@ -1,5 +1,5 @@
 import { raceRewards, type RaceFacts, type RaceReward } from "@bibliothecadao/types";
-import { ShardReader, type ShardConnection } from "./shard-rpc";
+import type { ShardConnection } from "./shard-rpc";
 import { optionalRow, readConfirmedSnapshot, snapshotUint, type ConfirmedSnapshot } from "./shard-snapshot";
 
 const RESULT_MODELS = ["RaceResult", "AspectHyperstructure"] as const;
@@ -26,9 +26,7 @@ export async function readFinishedRace(
   const members = await readConfirmedSnapshot(connection, heraldUrl, gameId, MEMBER_MODELS, network, {
     aspectMembers: true,
   });
-  const oldest = Math.min(race.confirmed_block, members.confirmed_block);
-  const confirmed = await new ShardReader(connection).header(oldest);
-  if (BigInt(confirmed.timestamp) < snapshotUint(result.ended_at, 64)) return null;
+  if (members.confirmed_block < race.confirmed_block) return null;
   const { total, rewards } = raceRewards(raceFacts(race, members, result.winner));
   const owners = homeOwners(members);
   return { total, rewards: rewards.map((reward) => ({ ...reward, owner: ownerOf(owners, reward.home) })) };

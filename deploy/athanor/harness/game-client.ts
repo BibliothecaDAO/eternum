@@ -6,7 +6,7 @@ import {
   setBlockTimestampSource,
   type GameClient,
 } from "@bibliothecadao/eternum";
-import { fetchHeraldGameDirectory, type GameClientObserver, type Shard } from "@bibliothecadao/eternum/game-client";
+import { readHerald, type GameClientObserver, type Shard } from "@bibliothecadao/eternum/game-client";
 import { createMicrotaskGameSyncScheduler, type GameSyncTransaction } from "@bibliothecadao/eternum/game-sync";
 import type { NativeWorldBindings } from "@bibliothecadao/types";
 import { now } from "./clock";
@@ -127,7 +127,7 @@ function createHeraldConfirmations() {
 async function waitForHeraldToListGame(world: Shard, gameId: number): Promise<void> {
   const deadline = Date.now() + GAME_LISTING_TIMEOUT_MS;
   while (Date.now() <= deadline) {
-    const directory = await fetchHeraldGameDirectory(world);
+    const directory = await readHerald(world.url, "directory", {});
     if (directory.games.some((candidate) => candidate.game_id === gameId)) return;
     await sleep(GAME_LISTING_POLL_MS);
   }

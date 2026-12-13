@@ -48,6 +48,7 @@
     "check:test-scripts": "node --test scripts/check-test-scripts-run-once.test.mjs && node scripts/check-test-scripts-run-once.mjs",
     "check:backoff-waits": "node --test scripts/check-backoff-waits.test.mjs && node scripts/check-backoff-waits.mjs",
     "check:worker-fetch": "node --test scripts/check-worker-fetch-options.test.mjs && node scripts/check-worker-fetch-options.mjs",
+    "check:herald-readers": "node --test scripts/check-herald-readers.test.mjs && node scripts/check-herald-readers.mjs",
     "check:realms-test-sleeps": "node --test scripts/check-realms-test-sleeps.test.mjs && node scripts/check-realms-test-sleeps.mjs",
     "check:game-registry-rows": "node --test scripts/check-game-registry-rows.test.mjs && node scripts/check-game-registry-rows.mjs",
     "lab:deploy-gameplay": "bun deploy/athanor/scripts/deploy-gameplay-contracts.ts",

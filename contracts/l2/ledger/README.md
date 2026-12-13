@@ -153,7 +153,7 @@ transaction. A step already applied prints so and sends nothing.
 ```sh
 pnpm race declare --addresses dev
 pnpm race deploy --addresses dev
-pnpm race fund --addresses dev --shard 0x… --game 7 --amount 500000
+pnpm race fund --addresses dev --shard 0x… --game 7
 pnpm race status --addresses dev --shard 0x… --game 7
 ```
 
@@ -163,11 +163,16 @@ pnpm race status --addresses dev --shard 0x… --game 7
   redeploy the relay and the co-signer box from it: until then the relay skips races and the co-signer refuses race
   signatures. If the step stops after its deployment printed the address, write that address into the book by hand
   rather than deploying a second class.
-- `fund` approves and funds one race in a single transaction, once, in whole LORDS, from the ledger admin account. It
-  refuses less than the most the race can owe: every Aspect at the release's finish height plus the finish bonus
-  (`raceLordsCeiling`), since a race whose total exceeds its pool can be neither posted nor closed.
-- `status` prints the race as the class answers it and, with `VALUE_RELAY_URL` set to the game's origin, the relay's
-  receipt of the rewards that were still unpaid when it closed (home, owner, amount, reason).
+- `fund` approves and funds one finished race in a single transaction, once, from the ledger admin account, with the
+  exact amount the race owes. It computes that amount with the reader the relay and the co-signer post from
+  (`apps/value-relay/src/race-facts.ts`), over the shard the book's directory names, and prints the total in wei, the
+  number of homes and the sum of each Aspect. It refuses a race with no confirmed result: heights, Glory and the result
+  are written in one transaction and never change after it, so the total is exact from then on, and a race whose total
+  exceeds its pool can be neither posted nor closed.
+- `status` prints the race as the class answers it and the relay's receipt of the rewards that were still unpaid when it
+  closed (home, owner, amount, reason).
+
+The steps run on Bun and read workspace packages: run `pnpm install` and `pnpm run build:packages` first.
 
 The relay sends everything after funding. Once Herald confirms a race's result it posts the total, pays each home's
 linked wallet, at most 20 homes a pass, and closes when every reward is paid. A home with no payout wallet is tried
@@ -203,8 +208,10 @@ read-only dry run, creates the owner's three accounts, resumes fixed-address dep
 through the shard, Workers, client and season calendar. Its README is the deployment procedure. Dev uses test tokens on
 Starknet mainnet; only public addresses enter `contracts/common/addresses/dev.json`.
 
-All three value-plane packages use the root Scarb 2.13.1 and Starknet Foundry 0.51.2 pins. The command builds them on
-the box under its shared lock. The ledger tests declare the production collectible implementation.
+The ledger package pins its own toolchain in `.tool-versions`, because Starknet mainnet declares only Sierra 1.10.0. The
+rating token and the collectibles keep the root pins, whose Sierra mainnet refuses: move each one before declaring it
+again. The command builds each package with its own pin on the box under its shared lock. The ledger tests declare the
+production collectible implementation.
 
 Use the resulting public manifest to verify the deployment and the checked-in address book to configure service and
 client builds. Match the shard's Frontier season window and published pool to the deployed ledger. Mint devLords to dev

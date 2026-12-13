@@ -1,4 +1,3 @@
-import { SQL } from "bun";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { readRecording, startFakeMadara, type RecordedBlock } from "./fake-madara";
@@ -18,10 +17,13 @@ import {
 import { checkpointDifferences, checkQueries } from "./query";
 import { HERALD_GAME_FINALIZED_CLOSE } from "../../../packages/core/src/sync/herald-http-types";
 import { felt, readPreconfirmed, type PreconfirmedRecording } from "./preconfirmed";
+import { handoverDifferences } from "./handover";
 import { movedHistoryDifferences, recordHistoryTables } from "./history";
 import { uncoveredSources } from "./sources";
 import {
+  cpuSeconds,
   data,
+  openDatabase,
   out,
   own,
   readCheckpoint,
@@ -36,11 +38,11 @@ import {
   type Checkpoint,
   type Herald,
   type Postgres,
+  type SnapshotPath,
   type World,
 } from "./processes";
 import {
   advanceHeads,
-  budgetDifferences,
   judgeScenario,
   clientUrls,
   copiedBlocks,
@@ -49,6 +51,7 @@ import {
   headLatencies,
   LOAD_HEADS,
   openClients,
+  overBudget,
   quantiles,
   readRoutes,
   startLoadNode,
@@ -57,9 +60,10 @@ import {
   type LoadJudgement,
   type Scenario,
 } from "./load";
+import { streamRefusals, watchDashboards } from "./dashboards";
 import { activeSenders, homeRingAnswer, streamSubjects, untilSettled, watchStreams } from "./streams";
 import { readFacts, recordRoutes, routePaths, sharedHealth, watchDirectory, type Facts } from "./routes";
-import { measurePressure, pressureText } from "./pressure";
+import { isBusy, measurePressure, pressureText } from "./pressure";
 
 const manifestPath = join(data, "native-world.json");
 const CHECKPOINT_BLOCK = 722_442;
@@ -311,7 +315,7 @@ const streamLine = (streams: Awaited<ReturnType<Streams["check"]>>) =>
 
 async function withDatabaseCut(databaseUrl: string, herald: Herald, advance: () => void): Promise<string[]> {
   const database = new URL(databaseUrl).pathname.slice(1);
-  const admin = new SQL(databaseUrl.replace(/\/[^/]+$/, "/postgres"));
+  const admin = openDatabase(databaseUrl.replace(/\/[^/]+$/, "/postgres"));
   try {
     await admin.unsafe(`ALTER DATABASE ${database} ALLOW_CONNECTIONS false`);
     await admin`SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = ${database}`;
@@ -346,6 +350,8 @@ interface OverlaySet {
   blocks: string[];
 }
 
+type Dashboards = ReturnType<typeof watchDashboards>;
+
 const PRECONFIRMED_RECORDING = "preconfirmed.jsonl";
 const NOTIFICATION_GAP_MS = 20;
 const OVERLAY_RESUME_HEADS = [0, 2, 10, 40];
@@ -361,7 +367,13 @@ function recordingSets(files: string[]) {
   return { replay: blockFiles.filter((file) => firstBlock(file) < block), overlay };
 }
 
-async function replayRecording(recording: PreconfirmedRecording, fake: Node, herald: Herald, games: Streams) {
+async function replayRecording(
+  recording: PreconfirmedRecording,
+  fake: Node,
+  herald: Herald,
+  games: Streams,
+  dashboards: Dashboards,
+) {
   const unheard: string[] = [];
   const pushed = new Map<string, number>();
   let heads = 0;
@@ -384,6 +396,8 @@ async function replayRecording(recording: PreconfirmedRecording, fake: Node, her
     heads++;
     const mark = OVERLAY_RESUME_HEADS.indexOf(heads);
     if (mark > 0) games.step(mark);
+    if (mark === 1) dashboards.breakOff();
+    if (mark === 2) dashboards.comeBack();
   }
   await untilSettled(() => games.received());
   return { heads, unheard, pushed };
@@ -399,8 +413,9 @@ async function overlayPhase(
   const payload = readFileSync(join(data, set.checkpoint));
   const facts = readFacts(readCheckpoint(payload));
   const recording = readPreconfirmed(join(data, PRECONFIRMED_RECORDING));
+  const blocks = readRecording(set.blocks.map((file) => join(data, file)));
   const fake = startFakeMadara({
-    blocks: readRecording(set.blocks.map((file) => join(data, file))),
+    blocks,
     chainId: chain,
     head: recording.firstHead - 1,
     call: (calldata) => homeRingAnswer(facts.rules, calldata),
@@ -411,11 +426,16 @@ async function overlayPhase(
   await seedCheckpoint(databaseUrl, chain, worldAddress, payload, set.block);
   const herald = startHerald("overlay", { rpcUrl: fake.url, manifestPath, databaseUrl });
   const games = watchStreams(streamSubjects(facts.games, facts.players, recording.senders), herald.base, "by head");
+  const dashboards = watchDashboards(herald.base, SOURCE_GAME.toString());
+  const secondsAt = (head: number) => Number(blocks.get(head)!.header.timestamp);
   try {
     await herald.untilConfirmed(recording.firstHead - 1);
-    const differences = await openStreams(games, fake);
+    const differences = await streamRefusals(herald.base, SOURCE_GAME.toString());
+    await dashboards.open();
+    differences.push(...(await openStreams(games, fake)));
     games.step(0);
-    const replayed = await replayRecording(recording, fake, herald, games);
+    const replayed = await replayRecording(recording, fake, herald, games, dashboards);
+    differences.push(...dashboards.check((secondsAt(recording.lastHead) - secondsAt(recording.firstHead)) / 60));
     const streams = await games.check(answers, "overlay");
     const { acting, snapshots } = await streamHealth(herald.base);
     differences.push(...replayed.unheard, ...streams.differences, ...untestedOverlay(streams, acting, snapshots));
@@ -432,17 +452,48 @@ async function overlayPhase(
     return differences;
   } finally {
     games.stop();
+    dashboards.stop();
     await herald.stop("SIGKILL");
     stopFake();
   }
 }
 
-interface ActingPath {
-  receipt_to_socket_ms: { samples: number; p50: number | null; p99: number | null };
+async function handoverPhase(set: OverlaySet, chain: string, world: string, postgres: Postgres): Promise<string[]> {
+  const payload = readFileSync(join(data, set.checkpoint));
+  const facts = readFacts(readCheckpoint(payload));
+  const recording = readPreconfirmed(join(data, PRECONFIRMED_RECORDING));
+  const node = startFakeMadara({
+    blocks: readRecording(set.blocks.map((file) => join(data, file))),
+    chainId: chain,
+    head: recording.firstHead - 1,
+    call: (calldata) => homeRingAnswer(facts.rules, calldata),
+  });
+  const stopNode = own(() => node.stop());
+  node.setPreconfirmed(recording.initial);
+  const seeded = async (name: string): Promise<World> => {
+    const databaseUrl = await postgres.database(name);
+    await seedCheckpoint(databaseUrl, chain, world, payload, set.block);
+    return { rpcUrl: node.url, manifestPath, databaseUrl };
+  };
+  const game = SOURCE_GAME.toString();
+  const joined = new Set(facts.players.get(game) ?? []);
+  const actors = [...new Set([...recording.senders.filter((sender) => joined.has(sender)), ...joined])];
+  try {
+    return await handoverDifferences({
+      world: await seeded("herald_handover"),
+      control: await seeded("herald_handover_control"),
+      node,
+      recording,
+      game,
+      actors,
+    });
+  } finally {
+    stopNode();
+  }
 }
 
-interface SnapshotPath {
-  caught_up: number;
+interface ActingPath {
+  receipt_to_socket_ms: { samples: number; p50: number | null; p99: number | null };
 }
 
 async function streamHealth(base: string): Promise<{ acting: ActingPath; snapshots: SnapshotPath }> {
@@ -570,6 +621,7 @@ async function loadRun(input: LoadInput, scenario: Scenario, name: string, paylo
   try {
     const readyMs = await herald.untilConfirmed(CHECKPOINT_BLOCK);
     const stalled = measurePressure();
+    const cpuBefore = cpuSeconds(herald.pid) ?? 0;
     const clients = openClients(
       clientUrls(herald.base, games, players, scenario.clients),
       CHECKPOINT_BLOCK + 1,
@@ -582,17 +634,20 @@ async function loadRun(input: LoadInput, scenario: Scenario, name: string, paylo
     const read = await routes.stop();
     const heads = headLatencies(await clients.reports(), pushed);
     const pressure = stalled();
+    const cpu = Number(((cpuSeconds(herald.pid) ?? Infinity) - cpuBefore).toFixed(1));
     const rss = { peakMiB: herald.peak(), endMiB: rssMiB(herald.pid, "VmRSS") };
     await clients.close();
     return {
       scenario: scenario.name,
-      budget: scenario.budget,
+      timings: scenario.timings,
+      appetite: scenario.appetite,
       readyMs,
       connectMs,
       heads,
       routes: Object.fromEntries(Object.entries(read.latencies).map(([route, values]) => [route, quantiles(values)])),
       failures: read.failures,
       rss,
+      cpu,
       pressure,
     };
   } finally {
@@ -602,29 +657,33 @@ async function loadRun(input: LoadInput, scenario: Scenario, name: string, paylo
 }
 
 async function loadPhase(input: LoadInput): Promise<LoadJudgement> {
-  const judged: LoadJudgement = { differences: [], repeated: [] };
+  const judged: LoadJudgement = { differences: [], repeated: [], unjudged: [] };
   for (const [index, scenario] of SCENARIOS.entries()) {
     const payload = await copiedCheckpoint(input.checkpoint, gameIds(scenario.games));
-    const { differences, repeated } = await judgeScenario(scenario.name, async (attempt) => {
+    const { differences, repeated, unjudged } = await judgeScenario(scenario.name, async (attempt) => {
       const run = await loadRun(input, scenario, `${index}_${attempt}`, payload);
       reportLoad(run, attempt);
-      return { faults: loadFaults(run), overBudget: budgetDifferences(run.budget, measuredLoad(run)) };
+      return {
+        faults: loadFaults(run),
+        slow: overBudget(run.timings, measuredTimings(run)),
+        busy: isBusy(run.pressure),
+      };
     });
     judged.differences.push(...differences);
     judged.repeated.push(...repeated);
+    judged.unjudged.push(...unjudged);
   }
   return judged;
 }
 
 type LoadResult = Awaited<ReturnType<typeof loadRun>>;
 
-function measuredLoad(run: LoadResult) {
+function measuredTimings(run: LoadResult) {
   return {
     headP50Ms: run.heads.all.p50,
     headP999Ms: run.heads.all.p999,
     snapshotP99Ms: run.heads.snapshot.p99,
     routeP99Ms: Math.max(...Object.values(run.routes).map((route) => route.p99)),
-    peakMiB: run.rss.peakMiB ?? Infinity,
   };
 }
 
@@ -633,18 +692,19 @@ function loadFaults(run: LoadResult): string[] {
     ...(run.heads.missing > 0 ? [`${run.heads.missing} heads never reached a client`] : []),
     ...(run.heads.closed > 0 ? [`${run.heads.closed} clients closed`] : []),
     ...run.failures.slice(0, 5),
+    ...overBudget(run.appetite, { peakMiB: run.rss.peakMiB ?? Infinity, cpuSeconds: run.cpu }),
   ];
 }
 
 function reportLoad(run: LoadResult, attempt: number) {
-  const { heads, routes, rss, pressure } = run;
+  const { heads, routes, rss, cpu, pressure } = run;
   const spread = (q: ReturnType<typeof quantiles>) => `p50 ${q.p50} p99 ${q.p99} p99.9 ${q.p999} max ${q.max} ms`;
   console.log(
     `load ${run.scenario}, run ${attempt}: ready ${run.readyMs} ms, ${heads.clients} clients snapshotted in ${run.connectMs} ms (${spread(heads.snapshot)}); ` +
       `head to client over ${heads.all.count}: ${spread(heads.all)} (scope changed for ${heads.changed}: ${spread(heads.changedClients)}), ` +
       `${heads.missing} missed, longest first publish ${heads.longestFirstPublishMs} ms; ` +
       `snapshot route ${spread(routes.snapshot!)}; site route ${spread(routes.site!)}; ` +
-      `rss peak ${rss.peakMiB} MiB end ${rss.endMiB} MiB; harness lag ${heads.harnessLagMs} ms; ` +
+      `rss peak ${rss.peakMiB} MiB end ${rss.endMiB} MiB; Herald ran ${cpu} CPU s; harness lag ${heads.harnessLagMs} ms; ` +
       `machine stalled, some or all tasks: ${pressureText(pressure)}; ` +
       `snapshot KiB p50 ${heads.snapshotKiB.p50} max ${heads.snapshotKiB.max}, streamed after snapshots ${heads.streamedMiB} MiB; slowest heads ` +
       heads.slowest.map((head) => `#${head.head} first ${head.first} p50 ${head.p50} max ${head.max}`).join(", "),
@@ -672,6 +732,7 @@ async function recordedPhases(answers: Answers, postgres: Postgres): Promise<str
     ...(await livePhase(answers, { start, last }, facts, served, fake, senders)),
     ...(await rejectionPhase(answers, blocks.get(last)!, world, served, fake)),
     ...(await overlayPhase(answers, overlay, chain, world, postgres)),
+    ...(await handoverPhase(overlay, chain, world, postgres)),
   ];
 }
 
@@ -695,6 +756,8 @@ async function judgeLoad(postgres: Postgres): Promise<LoadJudgement> {
   return await loadPhase({ chain, world, checkpoint, blocks, facts: readFacts(checkpoint), postgres });
 }
 
+const COULD_NOT_RUN = 137;
+
 async function main() {
   const writing = process.argv.includes("--write");
   const whole = process.argv.indexOf("--whole");
@@ -702,7 +765,7 @@ async function main() {
   const differences = uncoveredSources(root, out).map(
     (source) => `flow.toml: the herald-rs kind's paths miss ${source}, which the harness loads`,
   );
-  let repeated: string[] = [];
+  let load: LoadJudgement = { differences: [], repeated: [], unjudged: [] };
   try {
     const postgres = await startPostgres();
     differences.push(
@@ -715,17 +778,17 @@ async function main() {
     answers.keep(kept);
     if (writing) writeGolden(answers.hashes());
     else {
-      const load = await judgeLoad(postgres);
+      load = await judgeLoad(postgres);
       differences.push(...goldenDifferences(readGolden(), answers.hashes(), kept), ...load.differences);
-      repeated = load.repeated;
     }
   } finally {
     await releaseOwned();
   }
   for (const difference of differences.slice(0, 40)) console.log(difference);
   console.log(`herald-rs check: ${differences.length} differences${writing ? ", golden.json written" : ""}`);
-  for (const repeat of repeated) console.log(`herald-rs check: ${repeat}`);
+  for (const line of [...load.repeated, ...load.unjudged]) console.log(`herald-rs check: ${line}`);
   if (differences.length > 0) process.exitCode = 1;
+  else if (load.unjudged.length > 0) process.exitCode = COULD_NOT_RUN;
 }
 
 await main();

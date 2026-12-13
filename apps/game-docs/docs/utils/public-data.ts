@@ -10,18 +10,21 @@ import {
   ROSTER_PAGE_LIMIT,
   SNAPSHOT_ROW_LIMIT,
   STATS_CACHE_SECONDS,
+  STREAMS_PER_ADDRESS,
 } from "../../../../packages/core/src/sync/herald-http-limits";
+import { HERALD_ROUTES, HERALD_STREAM, type HeraldRouteName } from "../../../../packages/core/src/sync/herald-routes";
 import { aspectMeaning } from "../../../game/src/ui/design-system/icon-meaning";
 
 export interface PublicRouteSpec {
-  readonly method: "GET" | "POST";
-  readonly base: "herald" | "rpc";
+  readonly method: "GET" | "POST" | "WebSocket";
+  readonly base: "herald" | "stream" | "rpc";
   readonly path: string;
   readonly params: string;
   readonly returns: string;
 }
 
 const heraldUrl = productionRelease.public_herald_url;
+const streamUrl = heraldUrl.replace(/^http/, "ws");
 const rpcUrl = productionRelease.public_rpc_url;
 const rpcPath = new URL(rpcUrl).pathname;
 const aspectMapLiteral = `{ ${aspects.map((aspect) => `${aspect.id}: "${aspect.name}"`).join(", ")} }`;
@@ -68,97 +71,87 @@ export const RATE_ETIQUETTE = [
   "Read one model's rows from /query, a page at a time: pass each page's next as after=, and stop when it is null. Over its budget it answers 429 with Retry-After in seconds.",
   "/history pages by cursor: pass each page's next_cursor as before= for the next older page, and stop when it is null. It takes no offset and returns no total; /games/:id/stats counts transactions, tiles explored and battles.",
   "Subscribe to GET /games/updates (SSE) instead of polling /games every second.",
+  `Subscribe to the game's stream instead of polling /snapshot: name the models you show with ?models= and Herald sends their rows once, then only what changes. Herald builds one first answer at a time for an address, so streams opened together wait their turn. One address holds at most ${STREAMS_PER_ADDRESS.toLocaleString("en-US")} streams (429 too_many_streams). On a public site, read the stream once on your server and share it with your visitors.`,
+  "When your stream drops, reconnect and send back the epoch and seq of the last message you read: Herald sends only what you missed, or a new snapshot if you were away too long.",
   "Do not scan tens of thousands of historical blocks over RPC from a browser; read Herald's folded /snapshot and /history routes instead.",
 ] as const;
 
-export const PUBLIC_ROUTES: readonly PublicRouteSpec[] = [
-  {
-    method: "GET",
-    base: "herald",
-    path: "/games",
+const HERALD_WORDS: Record<HeraldRouteName, Pick<PublicRouteSpec, "params" | "returns"> | "undocumented"> = {
+  directory: {
     params: "optional ?player=0x...",
     returns:
       "confirmed_block, world_address, and games[] (game_id, name, mode, status, player_count, settled_realms_count, aspect_members, aspect_race, clock)",
   },
-  {
-    method: "GET",
-    base: "herald",
-    path: "/manifest",
+  manifest: {
     params: "none",
     returns: "version, chainId, rpcUrl, and contracts.games",
   },
-  {
-    method: "GET",
-    base: "herald",
-    path: "/health",
+  health: {
     params: "none",
     returns: "confirmed_block, decoded_models, service, success, undecodable_events",
   },
-  {
-    method: "GET",
-    base: "herald",
-    path: "/games/:id/snapshot",
+  snapshot: {
     params:
       "?models=Name1,Name2, optional &actor=0x... (what that player sees), &owner=0x... (what that player holds); every model named must be one an owner can hold, or the read is refused",
     returns: "game_id, confirmed_block, and models[] with hex-encoded row values",
   },
-  {
-    method: "GET",
-    base: "herald",
-    path: "/games/:id/query",
+  query: {
     params: `?model=Name, optional key fields or one indexed field of that model (&entity_id=...), &limit=1..${QUERY_PAGE_LIMIT} (default ${QUERY_PAGE_DEFAULT}), &after=<next>`,
     returns: "block, rows[] with hex-encoded values, and next (null on the last page)",
   },
-  {
-    method: "GET",
-    base: "herald",
-    path: "/games/:id/aspects/:aspect_id/members",
+  aspectMembers: {
     params: `?limit=1..${ROSTER_PAGE_LIMIT} (default ${ROSTER_PAGE_DEFAULT})&offset=0`,
     returns: `total, limit, offset, and members[] (${Object.values(ROSTER_MEMBER_FIELDS).join(", ")})`,
   },
-  {
-    method: "GET",
-    base: "herald",
-    path: "/games/:id/history",
+  history: {
     params: `?model=StoryEvent or BattleEvent, optional &story=..., optional one of &owner=0x..., &entity_id=... or &aspect=..., &limit=1..${HISTORY_PAGE_LIMIT} (default ${HISTORY_PAGE_DEFAULT}), &before=<next_cursor>`,
     returns: "complete_through_block, limit, next_cursor (null on the oldest page), and items[] newest first",
   },
-  {
-    method: "GET",
-    base: "herald",
-    path: "/games/:id/sites/:entity_id",
+  site: {
     params: "decimal site entity_id in path",
     returns: "ExpeditionSite row or 404 unknown_site",
   },
-  {
-    method: "GET",
-    base: "herald",
-    path: "/games/:id/stats",
+  stats: {
     params: "none",
     returns: `game_id, players, realms, tiles_explored, battles, and transactions ({ total, days: [{ day, transactions }] }); Cache-Control: public, max-age=${STATS_CACHE_SECONDS} (${statsCacheText}s)`,
   },
-  {
-    method: "GET",
-    base: "herald",
-    path: "/games/updates",
+  directoryUpdates: {
     params: "Server-Sent Events stream",
     returns: "data: changed whenever the game directory updates",
   },
-  {
-    method: "GET",
-    base: "herald",
-    path: "/games/:id/days/:day/ranks",
+  dayRanks: {
     params: "closed day number in path",
     returns: "closed Frontier day ranks (404 until the day closes)",
   },
-  {
-    method: "GET",
-    base: "herald",
-    path: "/games/:id/review/snapshot",
+  review: {
     params: "optional ?actor=0x... and &visit=0x...",
     returns:
       "the finished game's frozen rows within that reader's scope, as its live stream held them: a spectator's without ?actor (404 while the game is live)",
   },
+  schema: "undocumented",
+  giftSeals: "undocumented",
+  leaderboard: "undocumented",
+  stories: "undocumented",
+};
+
+const heraldRoutes = (Object.keys(HERALD_WORDS) as HeraldRouteName[]).flatMap((name): PublicRouteSpec[] => {
+  const words = HERALD_WORDS[name];
+  return words === "undocumented" ? [] : [{ method: "GET", base: "herald", path: HERALD_ROUTES[name].path, ...words }];
+});
+
+const STREAM_ROUTE: PublicRouteSpec = {
+  method: "WebSocket",
+  base: "stream",
+  path: HERALD_STREAM.path,
+  params:
+    '?models=Name1,Name2 (every model when absent), optional ?actor=0x... (what that player sees); after hello, send {"type":"resume","epoch":"","seq":0}',
+  returns:
+    "hello, one snapshot message per model (model, rows[]), snapshot_end, then diff (set[], del[], preconfirmed) and head (block, timestamp) messages; seq never goes down, and changes of the block being built repeat the seq of snapshot_end, so apply every message; without ?actor, models kept per realm or army carry only the rows a spectator sees, so read those from /query",
+};
+
+export const PUBLIC_ROUTES: readonly PublicRouteSpec[] = [
+  ...heraldRoutes,
+  STREAM_ROUTE,
   {
     method: "POST",
     base: "rpc",
@@ -168,7 +161,8 @@ export const PUBLIC_ROUTES: readonly PublicRouteSpec[] = [
   },
 ];
 
-const routeUrl = (route: PublicRouteSpec) => (route.base === "herald" ? `${heraldUrl}${route.path}` : rpcUrl);
+export const routeUrl = ({ base, path }: PublicRouteSpec) =>
+  ({ herald: `${heraldUrl}${path}`, stream: `${streamUrl}${path}`, rpc: rpcUrl })[base];
 
 const snapshotModelsList = SNAPSHOT_MODELS.join(", ");
 
@@ -237,6 +231,8 @@ export const PUBLIC_DATA = {
     historyDefault: String(HISTORY_PAGE_DEFAULT),
     historyMax: String(HISTORY_PAGE_LIMIT),
   },
+  streamsPerAddress: STREAMS_PER_ADDRESS.toLocaleString("en-US"),
+  streamUrl,
   snapshotModelsList,
   gloryUnitNote,
   leaderboardRule: LEADERBOARD_RULE,
@@ -268,6 +264,31 @@ do {
   after = page.next ? \`&after=\${encodeURIComponent(page.next)}\` : "";
 } while (after);
 console.log(rows.length);`,
+    streamJs: `let rows = new Map();
+let last = { epoch: "", seq: 0 };
+
+function subscribe() {
+  const snapshot = new Map();
+  const socket = new WebSocket("${streamUrl}/games/1?models=AspectHyperstructure,DeepSite");
+  socket.onmessage = ({ data }) => {
+    const message = JSON.parse(data);
+    if (message.type === "hello") return socket.send(JSON.stringify({ type: "resume", ...last }));
+    if (message.type === "snapshot") {
+      for (const row of message.rows) snapshot.set(message.model + row.key, row.value);
+      return;
+    }
+    if (message.type === "snapshot_end") rows = snapshot;
+    if (message.type === "diff") {
+      for (const row of message.set) rows.set(row.model + row.key, row.value);
+      for (const row of message.del) rows.delete(row.model + row.key);
+    }
+    last = { epoch: message.epoch, seq: message.seq };
+    if (message.type === "head" && !message.preconfirmed) console.log(message.block, rows.size);
+  };
+  socket.onclose = () => setTimeout(subscribe, 1_000);
+}
+
+subscribe();`,
     membersCurl: `curl -sS "${heraldUrl}/games/1/aspects/${sampleAspectId}/members?limit=${ROSTER_PAGE_DEFAULT}&offset=0"`,
     membersJs: `const roster = await fetch(
   "${heraldUrl}/games/1/aspects/${sampleAspectId}/members?limit=${ROSTER_PAGE_DEFAULT}&offset=0",

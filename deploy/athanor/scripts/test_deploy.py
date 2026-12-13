@@ -26,6 +26,7 @@ class DeployTest(unittest.TestCase):
         with (
             patch.object(deploy.subprocess, "run") as run,
             patch.object(deploy.subprocess, "check_output", return_value="0"),
+            patch.object(deploy, "running", return_value=[]),
             patch.object(deploy, "wait_for_identity"),
         ):
             deploy.start(Path("/unused"), {"public_herald_url": "https://herald.test"})
@@ -146,7 +147,7 @@ class ActivationTest(unittest.TestCase):
 
 
 class ReleasePreflightTest(unittest.TestCase):
-    def deploy_with_preflight(self, preflight_code, running_herald=""):
+    def deploy_with_preflight(self, preflight_code, running_herald=()):
         commands = []
 
         def compose(command, **_options):
@@ -170,8 +171,8 @@ class ReleasePreflightTest(unittest.TestCase):
                 patch.object(deploy, "render_environment", return_value=""),
                 patch.object(deploy, "check_operator_approval"),
                 patch.object(deploy.subprocess, "run", side_effect=compose),
-                patch.object(deploy.subprocess, "check_output",
-                             side_effect=lambda command, **_options: running_herald if "running" in command else "0"),
+                patch.object(deploy.subprocess, "check_output", return_value="0"),
+                patch.object(deploy, "running", side_effect=lambda _, service: list(running_herald) if service == "herald" else []),
                 patch.object(deploy, "wait_for_identity"),
                 patch.object(deploy, "publish_releases"),
             ):
@@ -195,9 +196,9 @@ class ReleasePreflightTest(unittest.TestCase):
         self.assertIn(["up", "-d", "--remove-orphans"], [command[-3:] for command in commands])
 
     def test_the_history_is_moved_while_the_running_herald_serves(self):
-        _, commands, refusal = self.deploy_with_preflight(0, running_herald="4f5e\n")
+        _, commands, refusal = self.deploy_with_preflight(0, running_herald=["4f5e"])
         self.assertIsNone(refusal)
-        self.assertEqual(commands[1][-5:], ["run", "--rm", "--no-deps", "herald", "move-history"])
+        self.assertEqual(commands[1][-4:], ["run", "--rm", "--no-deps", "history"])
         self.assertEqual(commands[2][-4:], ["run", "--rm", "--no-deps", "prepare"])
 
 
@@ -342,6 +343,120 @@ def frontier_line(schemas):
     return {release: {"schema": schema, "family": 1, "previous": int(release) - 1} for release, schema in schemas.items()}
 
 
+class Docker:
+    """The Herald containers of a box, as the commands the deployer runs leave them."""
+
+    def __init__(self, heralds, described="new", port_held=True, following="takes over"):
+        self.heralds, self.described, self.port_held, self.following = dict(heralds), described, port_held, following
+        self.commands, self.falls = [], False
+
+    def hand_over(self):
+        next(herald for name, herald in self.heralds.items() if name != "next")["left"] = True
+
+    def run(self, command, **_options):
+        action = [word for word in command if word not in ("sudo", "-n", "docker", "compose", "--project-directory", "/shard")]
+        if action[0] == "logs":
+            return subprocess.CompletedProcess(command, 0)
+        self.commands.append(" ".join(action))
+        if action == ["rm", "--stop", "--force", "herald"]:
+            self.heralds.clear()
+        elif action[0] == "rm":
+            del self.heralds[action[-1]]
+            if action[-1] == "next" and self.following == "takes over while it is removed":
+                self.hand_over()
+        elif "--scale" in action:
+            self.heralds["next"] = {"created": "3", "hash": self.described, "restarts": "0" if self.following == "takes over" else "1"}
+            if self.following in ("takes over", "takes over, then fails"):
+                self.hand_over()
+            if self.following == "fails as the one before falls":
+                self.falls = True
+        elif action[0] == "up":
+            self.port_held = True
+            if not self.heralds:
+                self.heralds["first"] = {"created": "1", "hash": self.described}
+        return subprocess.CompletedProcess(command, 0)
+
+    def check_output(self, command, **_options):
+        if "logs" in command:
+            herald = self.heralds[command[-1]]
+            told = herald.get("left") or (herald.get("left before it started again") and "--since" not in command)
+            return '{"event":"herald_handed_over"}\n' if told else ""
+        if command[-1] == "herald-port":
+            return "port\n" if self.port_held else ""
+        if "--dry-run" in command:
+            [herald] = self.heralds.values()
+            steps = ["Running"] if herald["hash"] == self.described else ["Recreate", "Recreated", "Starting", "Started"]
+            warning = {"level": "warning", "msg": "Found orphan containers (shard-dropped-1) for this project."}
+            return "".join(json.dumps(line) + "\n" for line in
+                           [warning, *({"id": "Container shard-herald-1", "text": step} for step in steps)])
+        if "inspect" in command:
+            herald, field = self.heralds[command[-1]], command[command.index("--format") + 1]
+            left = herald.get("left", False)
+            return {"{{.Created}}": herald["created"], "{{.State.Status}}": "exited" if left else "running",
+                    "{{.State.StartedAt}}": "again" if self.falls and command[-1] != "next" else "once",
+                    "{{.RestartCount}}": herald.get("restarts", "0")}[field]
+        everyone = "--all" in command
+        return "".join(f"{name}\n" for name, herald in self.heralds.items() if everyone or not herald.get("left"))
+
+
+class HeraldReplacementTest(unittest.TestCase):
+    def start(self, docker):
+        with (patch.object(deploy.subprocess, "run", side_effect=docker.run),
+              patch.object(deploy.subprocess, "check_output", side_effect=docker.check_output),
+              patch.object(deploy, "LAST_ANSWERS_SECONDS", 0), patch.object(deploy, "HANDOVER_SECONDS", 0)):
+            deploy.start_herald(Path("/shard"))
+        return docker
+
+    def test_a_first_start_brings_up_one_herald(self):
+        docker = self.start(Docker({}, port_held=False))
+        self.assertEqual(list(docker.heralds), ["first"])
+
+    def test_an_unchanged_herald_is_left_running(self):
+        docker = self.start(Docker({"old": {"created": "1", "hash": "new"}}))
+        self.assertEqual(docker.commands, ["up -d --remove-orphans herald metrics"])
+
+    def test_a_changed_herald_is_replaced_by_one_started_beside_it(self):
+        docker = self.start(Docker({"old": {"created": "1", "hash": "before"}}))
+        self.assertEqual(docker.commands, ["up -d --no-deps --no-recreate --scale herald=2 herald", "rm --force old",
+                                           "up -d --no-deps --no-recreate herald", "up -d --remove-orphans herald metrics"])
+        self.assertEqual(list(docker.heralds), ["next"])
+
+    def test_a_herald_that_publishes_the_port_itself_is_stopped_first(self):
+        docker = self.start(Docker({"old": {"created": "1", "hash": "before"}}, port_held=False))
+        self.assertEqual(docker.commands, ["create herald-port", "rm --stop --force herald",
+                                           "up -d --no-deps herald-port herald", "up -d --remove-orphans herald metrics"])
+
+    def test_a_next_herald_that_does_not_take_over_is_removed_and_the_one_before_serves_on(self):
+        docker = Docker({"old": {"created": "1", "hash": "before"}}, following="fails")
+        with self.assertRaisesRegex(RuntimeError, "the one before was left as it is"):
+            self.start(docker)
+        self.assertEqual(list(docker.heralds), ["old"])
+
+    def test_a_next_herald_that_fails_after_it_took_over_is_kept_for_docker_to_restart(self):
+        docker = self.start(Docker({"old": {"created": "1", "hash": "before"}}, following="takes over, then fails"))
+        self.assertEqual(list(docker.heralds), ["next"])
+
+    def test_a_herald_started_again_after_it_handed_over_is_the_one_that_serves(self):
+        docker = self.start(Docker({"old": {"created": "1", "hash": "new", "left before it started again": True}}))
+        self.assertEqual(list(docker.heralds), ["old"])
+
+    def test_a_herald_that_falls_while_it_is_replaced_gives_way_to_the_next_one(self):
+        docker = self.start(Docker({"old": {"created": "1", "hash": "before"}}, following="fails as the one before falls"))
+        self.assertEqual(list(docker.heralds), ["next"])
+
+    def test_a_next_herald_that_took_over_while_it_was_removed_leaves_one_started_in_its_place(self):
+        docker = self.start(Docker({"old": {"created": "1", "hash": "before"}}, following="takes over while it is removed"))
+        self.assertEqual(list(docker.heralds), ["first"])
+
+    def test_a_deploy_cut_short_with_two_heralds_goes_on_from_the_older(self):
+        docker = self.start(Docker({"old": {"created": "1", "hash": "before"}, "cut-short": {"created": "2", "hash": "between"}}))
+        self.assertEqual(list(docker.heralds), ["next"])
+
+    def test_a_deploy_cut_short_after_the_handover_keeps_the_herald_that_took_over(self):
+        docker = self.start(Docker({"old": {"created": "1", "hash": "new", "left": True}, "took-over": {"created": "2", "hash": "new"}}))
+        self.assertEqual(list(docker.heralds), ["took-over"])
+
+
 class PublishReleasesTest(unittest.TestCase):
     """Herald serves the release mapping it read at its start; a release init registered later needs a restart."""
 
@@ -356,27 +471,26 @@ class PublishReleasesTest(unittest.TestCase):
             with (
                 patch.object(deploy, "service_json", side_effect=[{"releases": frontier_line(value)} for value in served]) as read,
                 patch.object(deploy, "wait_for_identity"),
-                patch.object(deploy.subprocess, "run") as run,
+                patch.object(deploy, "replace_herald") as replace,
             ):
                 deploy.publish_releases(directory, {"public_herald_url": "https://herald.test/"}, stages.append)
             self.assertEqual(stages, ["publish releases"])
             self.assertEqual(read.call_args.args[0], "https://herald.test/manifest")
-            return [call.args[0][-5:] for call in run.call_args_list]
+            return replace.called
 
     def test_a_herald_serving_every_release_is_left_running(self):
         both = {"1": "0xs", "2": "0xs"}
-        self.assertEqual(self.publish([both, both]), [])
+        self.assertFalse(self.publish([both, both]))
 
-    def test_a_herald_started_before_the_registration_restarts_from_the_published_manifest(self):
-        self.assertEqual(self.publish([{"1": "0xs"}, {"1": "0xs", "2": "0xs"}]),
-                         [["up", "-d", "--no-deps", "--force-recreate", "herald"]])
+    def test_a_herald_started_before_the_registration_is_replaced_by_one_that_reads_the_published_manifest(self):
+        self.assertTrue(self.publish([{"1": "0xs"}, {"1": "0xs", "2": "0xs"}]))
 
     def test_a_herald_still_missing_a_release_after_its_restart_stops_the_deployment(self):
         with self.assertRaisesRegex(RuntimeError, r"Herald does not publish releases \[2\]"):
             self.publish([{"1": "0xs"}, {"1": "0xs"}])
 
     def test_a_fresh_chain_begun_at_a_later_release_publishes_only_the_releases_it_holds(self):
-        self.assertEqual(self.publish([{"5": "0xs"}, {"5": "0xs"}], 5, {"5": "0xs"}), [])
+        self.assertFalse(self.publish([{"5": "0xs"}, {"5": "0xs"}], 5, {"5": "0xs"}))
 
     def test_a_fresh_chain_whose_herald_lacks_its_release_stops_the_deployment(self):
         with self.assertRaisesRegex(RuntimeError, r"Herald does not publish releases \[5\]"):

@@ -3,16 +3,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Shard } from "./shard";
-import {
-  fetchHeraldGameHistory,
-  fetchHeraldLeaderboard,
-  fetchHeraldGameDirectory,
-  fetchHeraldGameReviewSnapshot,
-  fetchHeraldGameSnapshot,
-  heraldGameHistoryPages,
-  snapshotModelRows,
-} from "./herald-http";
+import { fetchHeraldGameHistory, heraldGameHistoryPages, readHerald, snapshotModelRows } from "./herald-http";
 import { HeraldHttpError } from "../sync/herald-http-types";
+import { heraldStreamUrl } from "../sync/herald-routes";
 
 const world = { url: "https://gateway.example/herald/" } as Shard;
 
@@ -29,12 +22,12 @@ describe("Herald HTTP client", () => {
     mockFetch
       .mockResolvedValueOnce(new Response(JSON.stringify({ error: "review_snapshot_not_frozen" }), { status: 404 }))
       .mockResolvedValueOnce(new Response("", { status: 503 }));
-    const refused = await fetchHeraldGameReviewSnapshot(world, 7, { actor: null, visit: null }).catch(
+    const refused = await readHerald(world.url, "review", { id: 7, actor: null, visit: null }).catch(
       (error: unknown) => error,
     );
     expect(refused).toBeInstanceOf(HeraldHttpError);
     expect(refused).toMatchObject({ status: 404, code: "review_snapshot_not_frozen", permanent: true });
-    const unavailable = await fetchHeraldGameReviewSnapshot(world, 7, { actor: null, visit: null }).catch(
+    const unavailable = await readHerald(world.url, "review", { id: 7, actor: null, visit: null }).catch(
       (error: unknown) => error,
     );
     expect(unavailable).toMatchObject({ status: 503, code: undefined, permanent: false });
@@ -58,13 +51,29 @@ describe("Herald HTTP client", () => {
         ),
       );
 
-    await fetchHeraldGameDirectory(world, "0x123");
-    await fetchHeraldGameSnapshot(world, 7, ["Structure", "Structure", "BlitzSettlement"]);
+    await readHerald(world.url, "directory", { player: "0x123" });
+    await readHerald(world.url, "snapshot", { id: 7, models: ["Structure", "Structure", "BlitzSettlement"] });
 
     expect(mockFetch.mock.calls.map(([url]) => String(url))).toEqual([
       "https://gateway.example/herald/games?player=0x123",
       "https://gateway.example/herald/games/7/snapshot?models=Structure%2CBlitzSettlement",
     ]);
+  });
+
+  it("names the models of a stream only when it is asked for some, and never none", () => {
+    expect(heraldStreamUrl(world.url, { id: 7 })).toBe("wss://gateway.example/herald/games/7");
+    expect(heraldStreamUrl(world.url, { id: 7, models: ["Seal", "DeepSite"] })).toBe(
+      "wss://gateway.example/herald/games/7?models=Seal%2CDeepSite",
+    );
+    expect(() => heraldStreamUrl(world.url, { id: 7, models: [] })).toThrow("at least one of models");
+  });
+
+  it("refuses a read it can tell Herald would refuse, before sending it", async () => {
+    vi.stubGlobal("fetch", mockFetch);
+    await expect(readHerald(world.url, "snapshot", { id: 7, models: [] })).rejects.toThrow("at least one of models");
+    await expect(readHerald(world.url, "leaderboard", { id: 0 })).rejects.toThrow("Herald has no id 0");
+    await expect(readHerald(world.url, "site", { id: 7, entity_id: "1/../2" })).rejects.toThrow("no entity_id 1/../2");
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 
   it("fails loudly when a requested model is absent", () => {
@@ -154,14 +163,14 @@ describe("Herald leaderboards", () => {
     };
     mockFetch.mockResolvedValue(new Response(JSON.stringify(frontier), { status: 200 }));
 
-    await expect(fetchHeraldLeaderboard(world, 3)).resolves.toEqual(frontier);
+    await expect(readHerald(world.url, "leaderboard", { id: 3 })).resolves.toEqual(frontier);
   });
 
   it("carries Herald's season_one_ranks_aspects refusal code on a 404 leaderboard answer", async () => {
     vi.stubGlobal("fetch", mockFetch);
     mockFetch.mockResolvedValue(new Response(JSON.stringify({ error: "season_one_ranks_aspects" }), { status: 404 }));
 
-    const refusal = await fetchHeraldLeaderboard(world, 4).catch((error: unknown) => error);
+    const refusal = await readHerald(world.url, "leaderboard", { id: 4 }).catch((error: unknown) => error);
     expect(refusal).toBeInstanceOf(HeraldHttpError);
     expect(refusal).toMatchObject({ status: 404, code: "season_one_ranks_aspects", permanent: true });
   });

@@ -2,7 +2,7 @@
 name = "herald-rs"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.89"
 publish = false
 
 [dependencies]
@@ -13,10 +13,10 @@ futures-util = { version = "0.3", default-features = false, features = ["sink", 
 mimalloc = "0.1"
 reqwest = { version = "0.12", default-features = false, features = ["json"] }
 parking_lot = "0.12"
-serde = { version = "1", features = ["derive"] }
+serde = { version = "1", features = ["derive", "rc"] }
 serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
 starknet-crypto = "0.8"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "net", "time", "sync"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "net", "time", "sync", "io-util"] }
 tokio-postgres = "0.7"
 tokio-tungstenite = "0.29"
 hyper = { version = "1", features = ["http1"] }

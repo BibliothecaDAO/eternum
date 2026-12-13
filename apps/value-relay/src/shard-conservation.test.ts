@@ -135,7 +135,8 @@ it("uses one confirmed budget and the sum of immutable receipts in whole LORDS, 
     { chainId: "0x1", pool: "100", gameId: 7, confirmedBlock: 10, receipts: "17", netIssued: "17" },
   ]);
   expect(read).toHaveBeenCalledTimes(2);
-  expect(String(read.mock.calls[1]![0])).toContain("models=ChestRules,LordsBudget,LordsWithdrawal");
+  const asked = new URL(String(read.mock.calls[1]![0]));
+  expect(asked.searchParams.get("models")).toBe("ChestRules,LordsBudget,LordsWithdrawal,FrontierPrize");
 });
 it("accounts for refills through pool_left and preserves exact integers beyond Number precision", async () => {
   const amount = String(2n ** 80n);

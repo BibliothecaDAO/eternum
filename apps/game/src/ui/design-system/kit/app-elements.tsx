@@ -443,14 +443,9 @@ export const AppPanel = ({
   </section>
 );
 
-/**
- * A game's name as its age's lockup, the kit's complete title (emblem, title and Realms stamp), never typed; then, for
- * one game of the age, its start ("19:15").
- */
-export const AppGameName = ({ age, name, when }: { age: Age; name: string; when?: string }) => (
+export const AppGameName = ({ age, name }: { age: Age; name: string }) => (
   <span className="app-game-name">
     <img className="app-game-name__lockup" src={AGE_LOCKUP[age]} alt={name} />
-    {when && <span className="app-game-name__when">{when}</span>}
   </span>
 );
 

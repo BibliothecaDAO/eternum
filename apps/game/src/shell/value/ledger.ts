@@ -15,6 +15,8 @@ import { L2_RACE_REWARDS, l2Provider } from "@/runtime/l2-rpc";
 const LORDS_DECIMALS = 18;
 const LORDS_UNIT = 10n ** BigInt(LORDS_DECIMALS);
 
+export const wholeLordsOf = (wei: bigint): number => Number(wei / LORDS_UNIT);
+
 export const lordsTextOf = (wei: bigint): string => tokenBalanceTextOf(wei, LORDS_DECIMALS);
 
 export const lordsShortTextOf = (wei: bigint): string => formatTokenShort(tokenTextOf(wei, LORDS_DECIMALS));

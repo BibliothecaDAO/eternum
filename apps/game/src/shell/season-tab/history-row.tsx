@@ -13,9 +13,8 @@ import { resultsHref } from "./results-link";
 
 const ageOfGame = (game: DirectoryGame): AgeMode => (game.mode === "frontier" ? "frontier" : "blitz");
 
-export const gameStart = (game: DirectoryGame) => formatClockTime(game.clock.start_main_at);
-
-export const gameTitle = (game: DirectoryGame) => `${ageOf(ageOfGame(game)).name} ${gameStart(game)}`;
+export const gameTitle = (game: DirectoryGame) =>
+  `${ageOf(ageOfGame(game)).name} ${formatClockTime(game.clock.start_main_at)}`;
 
 const usePlace = (game: DirectoryGame, player: string) => {
   const board = useLeaderboard(game);

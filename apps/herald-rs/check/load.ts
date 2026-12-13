@@ -18,15 +18,20 @@ export interface Scenario {
   games: number;
   clients: number;
   connectsPerSecond: number;
-  budget: Budget;
+  timings: Timings;
+  appetite: Appetite;
 }
 
-export interface Budget {
+interface Timings {
   headP50Ms: number;
   headP999Ms: number;
   snapshotP99Ms: number;
   routeP99Ms: number;
+}
+
+interface Appetite {
   peakMiB: number;
+  cpuSeconds: number;
 }
 
 const ROUTE_P99_MS = 500;
@@ -39,44 +44,47 @@ export const SCENARIOS: Scenario[] = [
     games: 1,
     clients: 1_000,
     connectsPerSecond: Infinity,
-    budget: {
+    timings: {
       headP50Ms: HEAD_P50_MS,
       headP999Ms: HEAD_P999_MS,
       snapshotP99Ms: 10_000,
       routeP99Ms: ROUTE_P99_MS,
-      peakMiB: 4_000,
     },
+    appetite: { peakMiB: 4_000, cpuSeconds: 60 },
   },
   {
     name: "1 game, 10k clients",
     games: 1,
     clients: 10_000,
     connectsPerSecond: 200,
-    budget: {
+    timings: {
       headP50Ms: HEAD_P50_MS,
       headP999Ms: HEAD_P999_MS,
       snapshotP99Ms: 2_000,
       routeP99Ms: ROUTE_P99_MS,
-      peakMiB: 5_000,
     },
+    appetite: { peakMiB: 5_000, cpuSeconds: 250 },
   },
   {
     name: "10 games, 1k clients",
     games: 10,
     clients: 1_000,
     connectsPerSecond: 200,
-    budget: {
+    timings: {
       headP50Ms: HEAD_P50_MS,
       headP999Ms: HEAD_P999_MS,
       snapshotP99Ms: 3_000,
       routeP99Ms: ROUTE_P99_MS,
-      peakMiB: 10_000,
     },
+    appetite: { peakMiB: 10_000, cpuSeconds: 100 },
   },
 ];
 
-export function budgetDifferences(budget: Budget, measured: Record<keyof Budget, number>): string[] {
-  return (Object.keys(budget) as (keyof Budget)[]).flatMap((name) =>
+export function overBudget<Name extends string>(
+  budget: Record<Name, number>,
+  measured: Record<Name, number>,
+): string[] {
+  return (Object.keys(budget) as Name[]).flatMap((name) =>
     measured[name] > budget[name] ? [`${name} ${measured[name]} over its budget ${budget[name]}`] : [],
   );
 }
@@ -86,25 +94,36 @@ const ATTEMPTS = 3;
 export interface LoadJudgement {
   differences: string[];
   repeated: string[];
+  unjudged: string[];
+}
+
+export interface LoadAttempt {
+  faults: string[];
+  slow: string[];
+  busy: boolean;
 }
 
 export async function judgeScenario(
   name: string,
-  run: (attempt: number) => Promise<{ faults: string[]; overBudget: string[] }>,
+  run: (attempt: number) => Promise<LoadAttempt>,
 ): Promise<LoadJudgement> {
+  const judged: LoadJudgement = { differences: [], repeated: [], unjudged: [] };
   const over: string[] = [];
+  let sawBusy = false;
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
-    const { faults, overBudget } = await run(attempt);
-    if (overBudget.length > 0) over.push(`run ${attempt} ${overBudget.join(", ")}`);
+    const { faults, slow, busy } = await run(attempt);
+    if (slow.length > 0) over.push(`run ${attempt} ${slow.join(", ")}${busy ? " on a busy machine" : ""}`);
     if (faults.length > 0)
-      return { differences: [...faults, ...over].map((fault) => `load ${name}: ${fault}`), repeated: [] };
-    if (overBudget.length === 0)
+      return { ...judged, differences: [...faults, ...over].map((fault) => `load ${name}: ${fault}`) };
+    if (slow.length === 0)
       return {
-        differences: [],
+        ...judged,
         repeated: over.length > 0 ? [`load ${name} passed on run ${attempt}: ${over.join("; ")}`] : [],
       };
+    sawBusy ||= busy;
   }
-  return { differences: [`load ${name}: over budget in each of ${ATTEMPTS} runs: ${over.join("; ")}`], repeated: [] };
+  if (sawBusy) return { ...judged, unjudged: [`load ${name}: machine too busy to judge: ${over.join("; ")}`] };
+  return { ...judged, differences: [`load ${name}: over budget in each of ${ATTEMPTS} runs: ${over.join("; ")}`] };
 }
 
 export const LOAD_HEADS = 120;

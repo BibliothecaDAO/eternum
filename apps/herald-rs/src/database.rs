@@ -35,7 +35,7 @@ impl Database {
         Ok(Database { config, client: parking_lot::Mutex::new(Arc::new(client)) })
     }
 
-    async fn client(&self) -> Result<Arc<Client>, Error> {
+    pub async fn client(&self) -> Result<Arc<Client>, Error> {
         let client = self.client.lock().clone();
         if !client.is_closed() {
             return Ok(client);
@@ -59,10 +59,6 @@ impl Database {
 
     pub async fn execute<T: ?Sized + ToStatement>(&self, statement: &T, parameters: &[&(dyn ToSql + Sync)]) -> Result<u64, Error> {
         self.client().await?.execute(statement, parameters).await
-    }
-
-    pub async fn batch_execute(&self, statements: &str) -> Result<(), Error> {
-        self.client().await?.batch_execute(statements).await
     }
 }
 

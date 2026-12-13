@@ -270,10 +270,7 @@ it("renders waiting, queued, and paid season reward banners inside the existing 
   const deadline = Math.floor(Date.now() / 1000) + 5 * 86_400;
   const waitingReward: SeasonRewardState = {
     status: "waiting",
-    seasonKey: "0x1:3",
     seasonTitle: "Season 1",
-    aspect: 1,
-    aspectLabel: "Luminary",
     lords: 1_420n * 10n ** 18n + 10n ** 17n * 5n,
     deadline,
     secondsLeft: 5 * 86_400,
@@ -291,10 +288,7 @@ it("renders waiting, queued, and paid season reward banners inside the existing 
 
   const sendingReward: SeasonRewardState = {
     status: "sending",
-    seasonKey: "0x1:3",
     seasonTitle: "Season 1",
-    aspect: 1,
-    aspectLabel: "Luminary",
     lords: 1_420n * 10n ** 18n + 10n ** 17n * 5n,
     wallet,
     deadline,
@@ -309,10 +303,7 @@ it("renders waiting, queued, and paid season reward banners inside the existing 
 
   const paidReward: SeasonRewardState = {
     status: "paid",
-    seasonKey: "0x1:3",
     seasonTitle: "Season 1",
-    aspect: 1,
-    aspectLabel: "Luminary",
     lords: 1_420n * 10n ** 18n + 10n ** 17n * 5n,
     wallet,
     transactionUrl: "https://voyager.online/tx/0xabc",

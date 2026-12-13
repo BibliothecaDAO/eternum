@@ -1,8 +1,7 @@
-import type { HeraldGameSnapshot } from "@bibliothecadao/eternum/game-sync";
+import { readHerald } from "@bibliothecadao/eternum/game-sync";
 import { aspects, type AspectId } from "@bibliothecadao/types";
 
-import { readHerald } from "./herald-read";
-import { directoryShardOf } from "./directory";
+import { directoryShardOf, whileAwaited } from "./directory";
 import type { IdentityEnv } from "./env";
 
 /**
@@ -19,11 +18,11 @@ export async function aspectOn(
 ): Promise<AspectId | null> {
   const shard = await directoryShardOf(env.DB, game.chainId);
   if (!shard) throw new Error("aspect_shard_unlisted");
-  const query = new URLSearchParams({ models: "Structure,HomeAspect", owner: account });
-  const snapshot = await readHerald<HeraldGameSnapshot>(
+  const snapshot = await readHerald(
     shard.url,
-    `/games/${game.gameId}/snapshot?${query}`,
-    fetchShard,
+    "snapshot",
+    { id: game.gameId, models: ["Structure", "HomeAspect"], owner: account },
+    whileAwaited(fetchShard),
   );
   if (BigInt(snapshot.game_id) !== BigInt(game.gameId)) throw new Error("aspect_snapshot_other_game");
   const rows = (model: string) => snapshot.models.find((read) => read.model === model)?.rows ?? [];

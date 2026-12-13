@@ -1,9 +1,8 @@
-import type { HeraldGameSnapshot } from "@bibliothecadao/eternum/game-sync";
+import { readHerald, type HeraldGameSnapshot } from "@bibliothecadao/eternum/game-sync";
 import { RESOURCE_PRECISION } from "@bibliothecadao/types";
 import { realmsAccountAddress } from "@realms-world/identity/account";
 
-import { readHerald } from "./herald-read";
-import { directoryShardOf } from "./directory";
+import { directoryShardOf, whileAwaited } from "./directory";
 import { ACCOUNT_CLASS_HASH, type IdentityEnv } from "./env";
 
 /** playerAccount for many Realms ids, asking the guardian for its key once. */
@@ -22,7 +21,7 @@ export async function gloryOn(
   if (!shard) return null;
   try {
     return gloryByAccount(
-      await raceSnapshot(shard.url, game.gameId, fetchShard, RACE_MODELS, { aspect_members: "true" }),
+      await raceSnapshot(shard.url, game.gameId, fetchShard, RACE_MODELS, { aspect_members: true }),
     );
   } catch {
     return null;
@@ -55,10 +54,9 @@ async function raceSnapshot(
   gameId: number,
   fetchShard: typeof fetch,
   models: readonly string[],
-  scope: { aspect_members?: "true" } = {},
+  scope: { aspect_members?: boolean } = {},
 ) {
-  const query = new URLSearchParams({ models: models.join(","), ...scope });
-  const snapshot = await readHerald<HeraldGameSnapshot>(shardUrl, `/games/${gameId}/snapshot?${query}`, fetchShard);
+  const snapshot = await readHerald(shardUrl, "snapshot", { id: gameId, models, ...scope }, whileAwaited(fetchShard));
   if (BigInt(snapshot.game_id) !== BigInt(gameId)) throw new Error("race_snapshot_other_game");
   if (!models.every((name) => snapshot.models.filter((model) => model.model === name).length === 1))
     throw new Error("race_snapshot_incomplete");

@@ -49,6 +49,7 @@ const facts = (over: Partial<PlayBoardFacts>): PlayBoardFacts => ({
   signedIn: true,
   games: [],
   finished: [],
+  lastSeason: null,
   seenResults: new Set(),
   ...over,
 });
@@ -136,6 +137,17 @@ describe("the lead: the one gold verb, first match wins", () => {
     ["a live Blitz in the directory offers nothing", facts({ games: [game("blitz", { game_id: 7 })] }), "none"],
     ["a retired mode never offers entry", facts({ games: [game("eternum", { status: "Registration" })] }), "none"],
     ["nothing live or scheduled: no lead", facts({}), "none"],
+    [
+      "no season live: the last one's Results, signed out too",
+      facts({ signedIn: false, lastSeason: endedSeason }),
+      "results",
+    ],
+    [
+      "no season live and its Results opened before: still its Results",
+      facts({ lastSeason: endedSeason, seenResults: new Set([gameKey(endedSeason)]) }),
+      "results",
+    ],
+    ["a season live: never the last one", facts({ games: [frontier], lastSeason: endedSeason }), "play"],
   ])("%s", (_case, input, lead) => {
     expect(leadOf(input)).toBe(lead);
   });

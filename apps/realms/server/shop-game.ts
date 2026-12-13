@@ -1,7 +1,7 @@
 import type { IdentityAuth } from "./auth";
 import { ONCE_ONLY_SHOP_PACKS, type ShopPackId } from "@bibliothecadao/eternum/game-client";
 import { openFrontierGameIds, openSeasonGameIds, readEnrolledAccounts } from "./day-open";
-import { directoryShard, directoryShardOf, fetchShardGames, gamesPath } from "./directory";
+import { directoryShard, directoryShardOf, fetchShardGames } from "./directory";
 import type { IdentityEnv } from "./env";
 import { readGameFacts, readReleaseCatalogue } from "./game-facts";
 import { json } from "./http";
@@ -99,7 +99,7 @@ export interface FrontierGame extends ShardGame {
 
 const shardListing = async (env: Pick<IdentityEnv, "DB">, fetchShard: typeof fetch) => {
   const shard = await directoryShard(env.DB);
-  return shard && { shard, games: await fetchShardGames(shard, gamesPath(null), fetchShard) };
+  return shard && { shard, games: await fetchShardGames(shard, fetchShard) };
 };
 
 const shardGame = (shard: { chainId: string; url: string }, gameId: number): ShardGame => ({
@@ -152,7 +152,7 @@ export const shopAccessOf = (
     const shard = await directoryShardOf(env.DB, chainId);
     if (!shard) return false;
     const [games, enrolled] = await Promise.allSettled([
-      fetchShardGames(shard, gamesPath(null), fetchShard),
+      fetchShardGames(shard, fetchShard),
       accountOf(realmsId).then((account) => isEnrolled(shard.url, gameId, account)),
     ]);
     if (games.status === "rejected") throw games.reason;

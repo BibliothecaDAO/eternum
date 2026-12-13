@@ -22,6 +22,7 @@ type InteractionEntry = Pick<PerformanceEventTiming, "duration" | "processingEnd
 
 interface Tap {
   control: string;
+  page: string;
   pressedAt: number;
   actedAt: number;
   interaction?: InteractionEntry;
@@ -82,7 +83,8 @@ export function timeSigning<T extends { signer: { signTransaction: (...args: nev
 
 function keepTap(event: Event): void {
   if (event instanceof KeyboardEvent && event.repeat) return;
-  const tap = { control: pressedName(event), pressedAt: event.timeStamp, actedAt: event.timeStamp };
+  const pressedAt = event.timeStamp;
+  const tap = { control: pressedName(event), page: pageOf(location.pathname), pressedAt, actedAt: pressedAt };
   taps.push(tap);
   taps.splice(0, Math.max(0, taps.length - KEPT_TAPS));
   startActing(tap);
@@ -113,16 +115,24 @@ function keepSlowInteraction(entry: InteractionEntry): void {
   const tap = taps.findLast(({ pressedAt }) => pressedAt <= entry.startTime);
   if (!tap) return;
   const isFirst = !tap.interaction;
-  if (!tap.interaction || entry.duration > tap.interaction.duration) tap.interaction = entry;
+  tap.interaction = tap.interaction ? slowestHandlerToLastPaint(tap.interaction, entry) : entry;
   if (isFirst) setTimeout(() => reportUnsent(tap), SETTLE_MS);
 }
+
+const slowestHandlerToLastPaint = (one: InteractionEntry, other: InteractionEntry): InteractionEntry => {
+  const { startTime, processingStart, processingEnd } = handlingOf(other) > handlingOf(one) ? other : one;
+  const paintedAt = Math.max(one.startTime + one.duration, other.startTime + other.duration);
+  return { startTime, processingStart, processingEnd, duration: paintedAt - startTime };
+};
+
+const handlingOf = ({ processingStart, processingEnd }: InteractionEntry): number => processingEnd - processingStart;
 
 function reportUnsent(tap: Tap): void {
   if (!tap.send && !tap.isHeld) reportIfSlow(tap);
 }
 
 function reportIfSlow(tap: Tap): void {
-  const { control, actedAt, interaction, send } = tap;
+  const { control, page, actedAt, interaction, send } = tap;
   const startedAt = Math.min(actedAt, interaction?.startTime ?? actedAt);
   const sinceStart = (at: number) => Math.round(at - startedAt);
   const steps = [...interactionSteps(interaction), ...sendSteps(send)]
@@ -133,7 +143,7 @@ function reportIfSlow(tap: Tap): void {
   tap.isReported = true;
   const slowTap: SlowTap = {
     control,
-    page: pageOf(location.pathname),
+    page,
     touch: isCoarsePointer(),
     ms,
     steps,

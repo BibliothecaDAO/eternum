@@ -1,4 +1,4 @@
-import { fetchHeraldGameDirectory, type GameRef } from "@bibliothecadao/eternum/shard";
+import { readHerald, type GameRef } from "@bibliothecadao/eternum/shard";
 import type { HeraldGameDirectory, HeraldGameDirectoryEntry } from "@bibliothecadao/eternum/game-sync";
 import { queryOptions } from "@tanstack/react-query";
 
@@ -12,7 +12,7 @@ import { requireOpenShard } from "./shards";
 export const shardDirectoryQuery = (chainId: string, player: string | null) =>
   queryOptions({
     queryKey: ["shard-directory", chainId, player],
-    queryFn: async () => fetchHeraldGameDirectory(await requireOpenShard(chainId), player ?? undefined),
+    queryFn: async () => readHerald((await requireOpenShard(chainId)).url, "directory", { player }),
   });
 
 const readShardDirectory = (chainId: string, player: string | null, maxAgeMs: number) =>

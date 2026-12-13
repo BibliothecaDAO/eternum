@@ -4,6 +4,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::net::IpAddr;
+use std::convert::Infallible;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 use tokio::sync::{Mutex, Semaphore, mpsc, oneshot, watch};
@@ -14,16 +15,18 @@ use crate::checkpoint::CheckpointStore;
 use crate::frontier::{DayClosing, opening_timestamp};
 use crate::history::History;
 use crate::review_freeze;
+use crate::places::{Place, Places, Turn};
 use crate::query::Queries;
 use crate::directory::{DirectoryCache, DirectoryInput, RowCache};
 use crate::felt::Felt;
 use crate::fold::{Change, Fold};
 use crate::outcome::{Outcome, read_outcomes};
 use crate::overlay::{Confirmed, Ledger, Publication, Routes};
+use crate::handover::{Handed, Meeting, Successor};
 use crate::home_ring::{HomeRing, RingDay, RingRequests, ring_call, ring_rows};
-use crate::ingest::{Ingestion, ReplayError, Window};
-use crate::stream::{Acting, Captured, DelRow, Diff, Hello, Hub, Outgoing, SetRow};
-use crate::subscription::View;
+use crate::ingest::{BlockChanges, Ingestion, ReplayError, Window};
+use crate::stream::{Acting, Captured, DelRow, Diff, Hub, Outgoing, SetRow};
+use crate::subscription::{Selection, View};
 use crate::roster::{RosterMember, build_aspect_roster};
 use crate::rpc::Rpc;
 use crate::rules::ReleaseDefinitions;
@@ -48,11 +51,22 @@ pub struct Shared {
     pub hub: parking_lot::Mutex<Hub>,
     pub history: History,
     pub queries: Queries,
+    pub places: Places,
     ring: HomeRing,
-    snapshot_workers: Semaphore,
+    snapshot_workers: Arc<Semaphore>,
     pub latency: DiffLatency,
     database_failure: parking_lot::Mutex<Option<String>>,
+    pub duty: watch::Sender<Duty>,
 }
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum Duty {
+    Streaming,
+    HandingOver,
+    HandedOver,
+}
+
+pub const REPLACED: &str = "herald_replaced";
 
 type Roster = Arc<Option<Vec<RosterMember>>>;
 type Rosters = parking_lot::Mutex<HashMap<(u32, i64), Arc<OnceLock<Result<Roster, String>>>>>;
@@ -127,12 +141,62 @@ impl Shared {
     pub fn new(registry: Registry, definitions: ReleaseDefinitions, history: History, manifest: String, schemas: HashMap<String, String>, world: World, trusted_proxy: Option<IpAddr>) -> (Shared, RingRequests) {
         let chain = history.chain.clone();
         let (ring, requests) = HomeRing::new();
-        let shared = Shared { registry, definitions, head: ArcSwap::from_pointee(Head::new(world)), chain, manifest, schemas, heads: watch::channel(0).0, hub: Default::default(), history, queries: Queries::new(trusted_proxy), ring, snapshot_workers: Semaphore::new(SNAPSHOT_WORKERS), latency: DiffLatency::default(), database_failure: Default::default() };
+        let shared = Shared { registry, definitions, head: ArcSwap::from_pointee(Head::new(world)), chain, manifest, schemas, heads: watch::channel(0).0, hub: Default::default(), history, queries: Queries::new(trusted_proxy), places: Places::default(), ring, snapshot_workers: Arc::new(Semaphore::new(SNAPSHOT_WORKERS)), latency: DiffLatency::default(), database_failure: Default::default(), duty: watch::channel(Duty::Streaming).0 };
         (shared, requests)
     }
 
     fn view<'a>(&'a self, head: &'a Head) -> View<'a> {
         View { head, registry: &self.registry, ring: &self.ring }
+    }
+
+    pub async fn streaming_hub(&self) -> Result<parking_lot::MutexGuard<'_, Hub>, String> {
+        let mut duty = self.duty.subscribe();
+        loop {
+            let settled = *duty.wait_for(|duty| *duty != Duty::HandingOver).await.map_err(|error| error.to_string())?;
+            if settled == Duty::HandedOver {
+                return Err(REPLACED.into());
+            }
+            let hub = self.hub.lock();
+            if *self.duty.borrow() == Duty::Streaming {
+                return Ok(hub);
+            }
+        }
+    }
+
+    pub fn streams(&self) -> bool {
+        *self.duty.borrow() == Duty::Streaming
+    }
+
+    pub async fn handed_over(&self) {
+        let _ = self.duty.subscribe().wait_for(|duty| *duty == Duty::HandedOver).await;
+    }
+
+    pub fn meeting(&self) -> Meeting {
+        let hub = self.hub.lock();
+        let head = self.head();
+        Meeting { confirmed_block: head.world.confirmed_block, clock: head.world.clock, rings: self.ring.hand_over(), streams: hub.selections() }
+    }
+
+    pub fn prepare(&self, meeting: Meeting) -> Result<(), String> {
+        self.ring.adopt(&self.registry, meeting.rings)?;
+        let head = self.head();
+        self.hub.lock().prepare(meeting.streams, &self.view(&head));
+        Ok(())
+    }
+
+    pub fn take_over(&self, world: &World, changes: Vec<BlockChanges>, handed: Handed) -> Result<(), String> {
+        self.ring.adopt(&self.registry, handed.rings)?;
+        let mut hub = self.hub.lock();
+        self.publish(world);
+        for (block, changes) in changes {
+            self.broadcast(&mut hub, collapse(changes), Some(block), false, None, None)?;
+        }
+        self.publish_heads(&mut hub, world.confirmed_block, world.clock, false);
+        let (streams, messages) = (handed.streams.len(), handed.replay.len());
+        let head = self.head();
+        let adopted = hub.adopt(handed.streams, handed.replay, &self.view(&head));
+        println!("{}", json!({ "event": "herald_streams_adopted", "streams": streams, "adopted": adopted.streams, "rebuilt": adopted.rebuilt, "messages": messages }));
+        Ok(())
     }
 
     async fn read_ring(&self, rpc: &Rpc, day: RingDay, timestamp: i64) {
@@ -141,13 +205,13 @@ impl Shared {
             .request::<Vec<String>>("starknet_call", ring_call(&self.registry, day, timestamp, block))
             .await
             .and_then(|felts| felts.iter().map(|felt| Felt::parse(felt).ok_or_else(|| format!("Invalid felt {felt}"))).collect::<Result<Vec<_>, _>>())
-            .and_then(|felts| ring_rows(&self.registry, day.game, &felts));
-        let rows = match read {
-            Ok(rows) => rows,
+            .and_then(|felts| ring_rows(&self.registry, day.game, &felts).map(|rows| (felts, rows)));
+        let (felts, rows) = match read {
+            Ok(read) => read,
             Err(error) => return self.ring.fail(day, timestamp, &error),
         };
-        let mut hub = self.hub.lock();
-        self.ring.accept(day, rows.clone());
+        let Ok(mut hub) = self.streaming_hub().await else { return };
+        self.ring.accept(day, felts, rows.clone());
         let head = self.head();
         let diff = Diff { block: Some(head.world.confirmed_block), preconfirmed: false, transaction_hash: None, set: rows, del: Vec::new() };
         let published = head
@@ -169,38 +233,53 @@ impl Shared {
         self.head.store(Arc::new(head));
     }
 
-    pub async fn attach(self: &Arc<Self>, game: u32, actor: Option<String>, visit: Option<String>, sender: mpsc::Sender<Outgoing>) -> Result<u64, String> {
-        let (capturing, captured) = self.capture(game, actor, visit).await?;
-        let mut hub = self.hub.lock();
-        let head = self.head();
-        let hello = Hello { confirmed_block: head.world.confirmed_block, confirmed_timestamp: head.world.confirmed_timestamp, preconfirmed_block: head.world.overlay.block };
-        hub.attach(capturing.ticket, game, captured, sender, hello, &self.view(&head))
+    pub async fn hello(&self, selection: &Selection) -> Result<String, String> {
+        let hub = self.streaming_hub().await?;
+        let world = &self.head().world;
+        world.refuse_finalized(&self.registry, selection.game)?;
+        let (epoch, seq) = hub.position(selection);
+        Ok(json!({
+            "confirmed_block": world.confirmed_block,
+            "confirmed_timestamp": world.confirmed_timestamp,
+            "epoch": epoch,
+            "preconfirmed_block": world.overlay.block,
+            "seq": seq,
+            "type": "hello",
+        })
+        .to_string())
     }
 
-    async fn capture(self: &Arc<Self>, game: u32, actor: Option<String>, visit: Option<String>) -> Result<(Capturing, Captured), String> {
-        let _worker = self.snapshot_workers.acquire().await.map_err(|error| error.to_string())?;
+    pub async fn resume(self: &Arc<Self>, selection: &Selection, epoch: &str, seq: u64, place: &Arc<Place>, sender: mpsc::Sender<Outgoing>) -> Result<u64, String> {
+        let resumed = self.streaming_hub().await?.resume(selection, epoch, seq, &sender);
+        if let Some(session) = resumed {
+            return Ok(session);
+        }
+        let turn = place.snapshot_turn().await?;
+        let (capturing, captured) = self.capture(selection.clone(), turn).await?;
+        let mut hub = self.streaming_hub().await?;
+        let head = self.head();
+        hub.attach(capturing.ticket, selection, captured, sender, &self.view(&head))
+    }
+
+    async fn capture(self: &Arc<Self>, selection: Selection, turn: Turn) -> Result<(Capturing, Captured), String> {
+        let worker = self.snapshot_workers.clone().acquire_owned().await.map_err(|error| error.to_string())?;
         let shared = self.clone();
         tokio::task::spawn_blocking(move || {
+            let _held_until_built = (turn, worker);
             let (ticket, head) = {
                 let mut hub = shared.hub.lock();
-                (hub.begin_capture(game, actor.as_deref(), visit.as_deref()), shared.head())
+                (hub.begin_capture(&selection), shared.head())
             };
-            let capturing = Capturing { shared: shared.clone(), game, ticket };
-            let captured = Captured::new(game, actor, visit, &shared.view(&head))?;
+            let capturing = Capturing { shared: shared.clone(), game: selection.game, ticket };
+            let captured = Captured::new(&selection, &shared.view(&head))?;
             Ok((capturing, captured))
         })
         .await
         .map_err(|error| error.to_string())?
     }
 
-    pub fn resume(&self, session: u64, epoch: &str, seq: u64) -> Result<(), String> {
-        let mut hub = self.hub.lock();
-        let head = self.head();
-        hub.resume(session, epoch, seq, &self.view(&head))
-    }
-
-    pub fn select_actor(&self, session: u64, actor: String, visit: Option<String>) -> Result<(), String> {
-        let mut hub = self.hub.lock();
+    pub async fn select_actor(&self, session: u64, actor: String, visit: Option<String>) -> Result<(), String> {
+        let mut hub = self.streaming_hub().await?;
         let head = self.head();
         hub.select_actor(session, actor, visit, &self.view(&head))
     }
@@ -421,10 +500,14 @@ impl Checkpoints {
         Ok(())
     }
 
-    pub async fn save_now(&mut self, shared: &Shared) -> Result<(), String> {
+    fn stop(&mut self) {
         if let Some(write) = self.in_flight.take() {
             write.abort();
         }
+    }
+
+    pub async fn save_now(&mut self, shared: &Shared) -> Result<(), String> {
+        self.stop();
         let head = shared.head();
         let (block, json) = (head.world.confirmed_block, head.world.fold.checkpoint_json(&shared.registry));
         self.store
@@ -442,11 +525,28 @@ pub struct Pending {
     pub confirmed: Confirmed,
 }
 
-type Applied = (Fold, Vec<(u64, Vec<Change>)>);
+type Applied = (Fold, Vec<BlockChanges>);
 
 enum HeadWork {
     Current,
     Head(ChainHead),
+}
+
+pub enum Ended {
+    HandedOver,
+    Failed(String),
+}
+
+impl From<String> for Ended {
+    fn from(error: String) -> Ended {
+        Ended::Failed(error)
+    }
+}
+
+impl From<&str> for Ended {
+    fn from(error: &str) -> Ended {
+        Ended::Failed(error.into())
+    }
 }
 
 pub struct Follower {
@@ -607,12 +707,49 @@ impl Follower {
         .await
     }
 
-    pub async fn follow(self, ws_url: String, ready: oneshot::Sender<()>) -> Result<(), String> {
+    pub async fn follow(self, ws_url: String, ready: oneshot::Sender<()>, successors: mpsc::Receiver<Successor>) -> Ended {
         let (heads, queued) = mpsc::unbounded_channel();
-        tokio::try_join!(self.read_node(&ws_url, heads), self.reconcile_heads(queued, ready)).map(|_| ())
+        tokio::select! {
+            Err(ended) = self.read_node(&ws_url, heads) => ended,
+            Err(ended) = self.reconcile_heads(queued, ready, successors) => ended,
+        }
     }
 
-    async fn read_node(&self, ws_url: &str, heads: mpsc::UnboundedSender<HeadWork>) -> Result<(), String> {
+    async fn hand_over(&self, successor: Successor) -> Result<(), Ended> {
+        let started = Instant::now();
+        self.checkpoints.lock().await.stop();
+        let handed = self.stop_streaming()?;
+        let streams = handed.streams.len();
+        match successor.serves(&handed).await {
+            Ok(()) => {
+                self.shared.duty.send_replace(Duty::HandedOver);
+                println!("{}", json!({ "event": "herald_handed_over", "confirmedBlock": handed.confirmed_block, "streams": streams, "durationMs": started.elapsed().as_millis() }));
+                Err(Ended::HandedOver)
+            }
+            Err(error) => {
+                self.shared.duty.send_replace(Duty::Streaming);
+                eprintln!("{}", json!({ "event": "herald_handover_failed", "error": error, "durationMs": started.elapsed().as_millis() }));
+                Ok(self.reconcile_current().await?)
+            }
+        }
+    }
+
+    fn stop_streaming(&self) -> Result<Handed, String> {
+        let mut world = self.world.lock();
+        let mut pending = self.pending.lock();
+        let mut hub = self.shared.hub.lock();
+        let confirmed = world.fold.clone();
+        world.overlay.restart(&confirmed);
+        pending.ledger.reset();
+        self.shared.publish(&world);
+        self.publish_refolded(&world, &mut pending, &mut hub, Vec::new())?;
+        self.shared.duty.send_replace(Duty::HandingOver);
+        let head = self.shared.head();
+        let (streams, replay) = hub.hand_over(&self.shared.view(&head));
+        Ok(Handed { confirmed_block: world.confirmed_block, confirmed_timestamp: world.confirmed_timestamp, clock: world.clock, rings: self.shared.ring.hand_over(), streams, replay })
+    }
+
+    async fn read_node(&self, ws_url: &str, heads: mpsc::UnboundedSender<HeadWork>) -> Result<Infallible, Ended> {
         loop {
             let Ok((socket, _)) = tokio_tungstenite::connect_async(ws_url).await else {
                 tokio::time::sleep(RECONNECT).await;
@@ -657,12 +794,21 @@ impl Follower {
         }
     }
 
-    async fn reconcile_heads(&self, mut queued: mpsc::UnboundedReceiver<HeadWork>, ready: oneshot::Sender<()>) -> Result<(), String> {
+    async fn reconcile_heads(
+        &self,
+        mut queued: mpsc::UnboundedReceiver<HeadWork>,
+        ready: oneshot::Sender<()>,
+        mut successors: mpsc::Receiver<Successor>,
+    ) -> Result<Infallible, Ended> {
         let mut ready = Some(ready);
         let mut clock = tokio::time::interval(CHAIN_CLOCK);
         loop {
             let work = tokio::select! {
                 work = queued.recv() => work.ok_or("The node reader stopped")?,
+                Some(successor) = successors.recv(), if ready.is_none() => {
+                    self.hand_over(successor).await?;
+                    continue;
+                }
                 _ = clock.tick(), if ready.is_none() => {
                     self.publish_clock().await;
                     continue;

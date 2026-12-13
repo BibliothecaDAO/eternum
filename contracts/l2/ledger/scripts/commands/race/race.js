@@ -14,6 +14,9 @@ import {
   executeContractCalls,
   getProvider,
 } from "../../../../../scripts-runtime/js/starknet.js";
+import { readFinishedRace } from "../../../../../../apps/value-relay/src/race-facts.ts";
+import { shardConnection } from "../../../../../../apps/value-relay/src/shard-rpc.ts";
+import { readRegisteredShard } from "../../../../../../packages/value-ledger/src/official-shards.ts";
 import { assertLedgerRpc } from "../ledger-rpc.js";
 import { buildRacePlan } from "./race-plan.js";
 import { raceSteps } from "./race-steps.js";
@@ -31,7 +34,6 @@ async function runRaceStep() {
       addresses: { type: "string" },
       shard: { type: "string" },
       game: { type: "string" },
-      amount: { type: "string" },
       execute: { type: "boolean", default: false },
     },
   });
@@ -64,7 +66,8 @@ async function mainnetPorts(book) {
     },
     builtClassHash,
     addressBook: addressBookPath(book),
-    readRelayReceipt,
+    readFinishedRace: (plan) => readShardRace(book, plan),
+    readRelayReceipt: (plan) => readRelayReceipt(book, plan),
     log,
   };
 }
@@ -79,15 +82,28 @@ function rewardsArtifacts() {
   return getContractArtifactPaths(path.join(ledgerPackage, "target", "release"), "game_ledger", "RaceRewards");
 }
 
-async function readRelayReceipt(plan) {
-  const relay = process.env.VALUE_RELAY_URL?.trim();
-  if (!relay) throw new Error("VALUE_RELAY_URL is required (the game's origin, which serves /api/value)");
-  const url = new URL("/api/value/race-receipt", relay);
+async function readShardRace(book, plan) {
+  const shard = await readRegisteredShard({ shard: () => readDirectoryShard(book) }, plan.shard);
+  return readFinishedRace(shardConnection(shard), shard.url, plan.game);
+}
+
+async function readDirectoryShard(book) {
+  const response = await fetch(new URL("/api/directory", gameOrigin(book)), { redirect: "manual" });
+  if (!response.ok) throw new Error(`The directory answered ${response.status}`);
+  return (await response.json()).shard;
+}
+
+async function readRelayReceipt(book, plan) {
+  const url = new URL("/api/value/race-receipt", gameOrigin(book));
   url.search = new URLSearchParams({ chainId: plan.shard, gameId: String(plan.game) }).toString();
   const response = await fetch(url, { redirect: "manual" });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`The relay answered ${response.status} for the race receipt`);
   return response.json();
+}
+
+function gameOrigin(book) {
+  return loadJsonConfigFile(path.join(repoRoot, "deploy", "first", "environments.json"))[book].origin;
 }
 
 function addressBookPath(book) {
