@@ -407,8 +407,11 @@ describe("the season end popup", () => {
     expect(steps()).toEqual([["primary", words.seasonReward.seeSeason]]);
   });
 
-  it("bursts the winning Aspect's mark, and nothing when no Aspect finished", async () => {
-    const burst = () => popup()!.querySelector<HTMLElement>("[data-aspect-burst]")?.dataset.aspectBurst;
+  it("bursts the winning Aspect's mark, larger for its own players, and nothing when no Aspect finished", async () => {
+    const burst = () => {
+      const { aspectBurst, won } = popup()!.querySelector<HTMLElement>("[data-aspect-burst]")?.dataset ?? {};
+      return [aspectBurst, won];
+    };
     const { aspect_race: race } = ENDED_SEASON;
     const lost: DirectoryGame = {
       ...ENDED_SEASON,
@@ -416,7 +419,11 @@ describe("the season end popup", () => {
     };
     await mountProvider(OPEN_LEDGER(), "/", false, { season: lost });
     expect(popup()?.textContent).toContain(words.aspectPage.won(aspectName(2)));
-    expect(burst()).toBe("2");
+    expect(burst()).toEqual(["2", "theirs"]);
+    await mounted.pop()!();
+
+    await mountProvider(OPEN_LEDGER());
+    expect(burst()).toEqual(["1", "own"]);
     await mounted.pop()!();
 
     const unwon: DirectoryGame = {
@@ -425,7 +432,7 @@ describe("the season end popup", () => {
     };
     await mountProvider(OPEN_LEDGER(), "/", false, { season: unwon });
     expect(popup()?.textContent).toContain(words.aspectPage.noFinisher);
-    expect(burst()).toBeUndefined();
+    expect(burst()).toEqual([undefined, undefined]);
   });
 
   it("is told once an account, and again at each visit only while a prize waits", async () => {
