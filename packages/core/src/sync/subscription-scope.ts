@@ -3,10 +3,10 @@ import {
   expeditionRealmSite,
   entityHomeNamespace,
   isRealmCategory,
-  seasonDay,
   viewInLayer,
   type ExpeditionRules,
 } from "../utils/expeditions";
+import { mapDay } from "../utils/days";
 import { aspects } from "@bibliothecadao/types";
 import { hasSingleTilePosition } from "../client/native-occupancy";
 import { gameSyncRegion, syncScalar, type GameSyncScope, type SCOPE_INPUT_MODELS } from "./model-manifest";
@@ -40,7 +40,7 @@ export function deriveGameSyncScope(
   const scope: GameSyncScope = { actor, ...(visit === undefined ? {} : { visit }) };
   if (!expedition) return scope;
   const { spacing } = expedition;
-  const today = seasonDay(expedition, timestamp) ?? -1;
+  const today = mapDay(expedition, timestamp)?.index ?? -1;
   // A spectator follows the watched realm's map; a player visiting keeps their own expedition.
   const viewingOwners = resolveOwners(actor ?? visit, spacing, read);
   const owners = new Set([...viewingOwners, ...resolveOwners(visit, spacing, read)]);
