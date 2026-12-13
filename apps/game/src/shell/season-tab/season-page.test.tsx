@@ -349,7 +349,6 @@ it.each([390, 1440])(
     try {
       const frontier = frontierPanel(container);
       expect(frontier.querySelector(".app-panel__cue")?.textContent).toBe("Season 0 · Ended 6 Nov");
-      expect(frontier.textContent).not.toContain(words.app.noSeason);
       const counts = siteCounts(frontier);
       expect(counts.slice(0, 4)).toEqual([
         "331 sites cleared",

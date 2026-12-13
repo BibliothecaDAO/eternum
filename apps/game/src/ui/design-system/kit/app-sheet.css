@@ -561,13 +561,6 @@
   width: auto;
   height: 8rem;
 }
-.app-game-name__when {
-  font-family: var(--app-face-game);
-  font-size: var(--app-text-game);
-  line-height: var(--app-leading-game);
-  font-weight: var(--app-weight-game);
-  color: var(--app-ink);
-}
 .app-game-card[data-size="lead"] .app-game-name__lockup {
   height: min(12rem, 40vw);
 }

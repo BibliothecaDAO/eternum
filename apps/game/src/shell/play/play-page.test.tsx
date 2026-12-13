@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { aspectName, aspects, ordersOfAspect, questCatalog, questObjective, realmName } from "@bibliothecadao/types";
 import { getRealmNameById } from "@bibliothecadao/eternum";
@@ -11,6 +11,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 
+import { seasonEnded } from "../season";
 import type { SeasonCalendar } from "../season-calendar";
 import type { DirectoryGame } from "../herald";
 import type { SealCodeRefusal } from "@realms-world/identity";
@@ -38,6 +39,7 @@ const reads = vi.hoisted(() => ({
     refetch: () => {},
   } as Read<SeasonCalendar>,
   history: null as unknown as Read<{ games: DirectoryGame[]; next: null; failures: { url: string }[] }>,
+  settled: null as unknown as Read<DirectoryGame[]>,
   intent: { order: null, members: {} } as { order: number | null; members: Record<number, number> },
   chosen: [] as number[],
   sealHeld: false,
@@ -85,6 +87,7 @@ vi.mock("../herald", async (importOriginal) => ({
   useDirectory: () => reads.directory,
   useRealmsPlayer: () => ({ ...answered(null), data: "0x4a1" }),
   useRecentResults: () => reads.history,
+  useSettledGames: () => reads.settled,
   useLeaderboard: () => ({ data: undefined }),
 }));
 vi.mock("../season-calendar", async (importOriginal) => ({
@@ -178,6 +181,10 @@ afterEach(async () => {
   useConnectStore.setState({ request: null });
 });
 
+beforeEach(() => {
+  reads.settled = answered([]);
+});
+
 let queries: QueryClient;
 
 const preselected = (container: Element) =>
@@ -235,12 +242,12 @@ it("keeps the games that answered usable while the player's results fail, in ful
   reads.directory = answered({ games: [ownSeason] });
   reads.history = failed();
   const page = await mount();
-  expect(page.text()).toContain("Enter Realm");
+  expect(page.text()).toContain(words.app.enterRealm);
   expect(page.text()).toContain("Results unavailable.");
 
   reads.history = answered({ games: [], next: null, failures: [{ url: "https://shard" }] });
   await page.render();
-  expect(page.text()).toContain("Enter Realm");
+  expect(page.text()).toContain(words.app.enterRealm);
   expect(page.text()).toContain("Results unavailable.");
 });
 
@@ -361,9 +368,9 @@ it("renders rehearsal games as compact secondary cards under InviteCard with spe
   const sidePanels = [...joinable.container.querySelectorAll(".play-side > *")];
   expect(sidePanels.at(-1)?.querySelector("[data-play-rehearsal]")).not.toBeNull();
   const card = joinable.container.querySelector('[data-play-item="0xa:4"]')!.closest(".app-panel")!;
-  expect(card.querySelector(".app-panel__head h2")?.textContent).toBe("Rehearsal");
+  expect(card.querySelector(".app-panel__head h2")?.textContent).toBe(words.play.rehearsal);
   expect(card.textContent).not.toContain("rehearsal-4x");
-  expect(card.textContent).toContain("4× Rehearsal");
+  expect(card.textContent).toContain(words.play.rehearsalBadge("4×"));
   expect(card.textContent).toContain("Day 3 · 18 players");
   const joinBtn = card.querySelector<HTMLButtonElement>("button")!;
   expect(joinBtn.textContent).toBe(words.play.joinRehearsal);
@@ -432,7 +439,7 @@ it.each(["Registration", "Live"] as const)("offers no entry for a retired Eternu
   const page = await mount();
   expect(page.container.querySelector('[data-play-item="0xa:9"]')).toBeNull();
   expect(page.container.querySelector('section[aria-label="Eternum"]')).toBeNull();
-  expect(page.container.querySelector('[data-play-verb="resume"]')?.textContent).toBe("Enter Realm");
+  expect(page.container.querySelector('[data-play-verb="resume"]')?.textContent).toBe(words.app.enterRealm);
 });
 
 it("says the season calendar did not answer when it fails", async () => {
@@ -571,7 +578,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     expect(pending.text()).not.toContain("live");
     expect(pending.text()).toContain("Rehearsal opens soon.");
     const pendingBtn = pending.container.querySelector<HTMLButtonElement>('button[data-kind="primary"]')!;
-    expect(pendingBtn.textContent).toBe("Play Rehearsal");
+    expect(pendingBtn.textContent).toBe(words.countdown.playRehearsal(words.play.rehearsal));
     expect(pendingBtn.disabled).toBe(true);
     await cleanup?.();
 
@@ -657,7 +664,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     const cards = [...page.container.querySelectorAll("[data-aspect]")];
     expect(cards.map((card) => card.getAttribute("data-aspect"))).toEqual(["Havoc", "Prowess", "Luminary", "Insight"]);
     expect(page.container.querySelectorAll("[data-aspect-invited]")).toHaveLength(1);
-    expect(cards[0]!.querySelector("[data-aspect-invited]")?.textContent).toBe("Dana invited you");
+    expect(cards[0]!.querySelector("[data-aspect-invited]")?.textContent).toBe(words.aspectStep.invitedBy("Dana"));
     expect(preselected(page.container)).toEqual([aspectName(3)]);
 
     await cleanup?.();
@@ -730,11 +737,11 @@ describe("the season's countdown, while its first day is ahead and Play has no g
       await settle();
       expect(document.body.textContent).toContain(words.seasonError);
       expect(
-        [...document.body.querySelectorAll("button")].filter((each) => each.textContent === "Try again"),
+        [...document.body.querySelectorAll("button")].filter((each) => each.textContent === words.tryAgain),
       ).toHaveLength(1);
 
       identityClient.chooseOrder = keep;
-      await press(document.body, "Try again");
+      await press(document.body, words.tryAgain);
       await settle();
       expect(reads.chosen).toEqual([giants!.orderId]);
       expect(page.container.querySelector('[data-aspect="Prowess"]')?.getAttribute("aria-pressed")).toBe("true");
@@ -799,7 +806,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     reads.history = failed();
     const page = await mount();
     expect(page.container.querySelector("[data-season-countdown]")).toBeNull();
-    expect(page.text()).toContain("Try again");
+    expect(page.text()).toContain(words.tryAgain);
   });
 
   it("gives Play back once a game leads it, or once the first day has come", async () => {
@@ -814,7 +821,53 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     reads.calendar = answered(seasonOne(now - 60));
     await page.render();
     expect(page.container.querySelector("[data-season-countdown]")).toBeNull();
-    expect(page.text()).toContain("No season");
+    expect(page.container.querySelector('[data-play-verb="results"]')).not.toBeNull();
+  });
+});
+
+describe("once the season is over", () => {
+  const wonSeason = game({
+    season_number: 1,
+    status: "Settled",
+    clock: {
+      start_settling_at: 0,
+      start_main_at: 1_796_212_800,
+      scheduled_end_at: 1_800_532_800,
+      end_at: 1_797_202_800,
+    },
+    aspect_members: { 1: 4, 2: 3, 3: 2, 4: 1 },
+    aspect_race: {
+      finish_height: 10_000,
+      season_days: 50,
+      heights: { 1: 800, 2: 4_857, 3: 10_000, 4: 3_220 },
+      triumph_percents: { 1: 200, 2: 200, 3: 50, 4: 200 },
+      winner: 3,
+    },
+    player_state: null,
+  });
+
+  it("leads a signed-out visitor to the result, naming the season and who won it, and invites no friend to it", async () => {
+    reads.signedIn = false;
+    reads.directory = answered({ games: [] });
+    reads.history = answered({ games: [], next: null, failures: [] });
+    reads.settled = answered([wonSeason]);
+    const page = await mount();
+    const lead = page.container.querySelector('[data-play-item="0xa:1"]')!;
+    expect(lead.textContent).toContain(seasonEnded(wonSeason));
+    expect(lead.textContent).toContain(words.aspectPage.won(aspectName(3)));
+    expect(page.container.querySelector("[data-play-invite]")).toBeNull();
+    await press(page.container, words.app.results);
+    expect(page.container.querySelector("[data-opened-results]")).not.toBeNull();
+  });
+
+  it("says the results are on their way or failed, never that there is no season", async () => {
+    reads.signedIn = false;
+    reads.directory = answered({ games: [] });
+    reads.history = answered({ games: [], next: null, failures: [] });
+    reads.settled = failed();
+    const page = await mount();
+    expect(page.container.querySelector("[data-play-item]")).toBeNull();
+    expect(page.text()).toContain(words.tryAgain);
   });
 });
 
@@ -916,7 +969,7 @@ it("draws the signed-out Play board immediately while identity is pending or fai
   const errored = await mount();
   expect(errored.text()).not.toContain(words.app.playFree);
   expect(errored.text()).toContain("Sign-in unavailable.");
-  await press(errored.container, "Try again");
+  await press(errored.container, words.tryAgain);
   expect(retry).toHaveBeenCalledTimes(1);
   await cleanup?.();
 
@@ -930,8 +983,8 @@ it("draws the signed-out Play board immediately while identity is pending or fai
     games: [{ ...openSeason, player_state: ownSeason.player_state }],
   });
   const upgraded = await mount();
-  expect(upgraded.text()).toContain("Enter Realm");
-  expect(upgraded.text()).not.toContain("Play free");
+  expect(upgraded.text()).toContain(words.app.enterRealm);
+  expect(upgraded.text()).not.toContain(words.app.playFree);
   expect(upgraded.text()).not.toContain("Sign-in unavailable.");
 });
 

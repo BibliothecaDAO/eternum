@@ -293,8 +293,8 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
     width. It is drawn at the app's size, never the desktop HUD's zoom. A phone holds the steps at the screen's foot.
     Once the season's end has come, no day's end plays.
   - **On Results** (`/results/:chainId-:gameId` of a Frontier season), the steps are **Season**, then **See the end
-    map** and **Withdraw** while its shard stands, then **Continue** when not opened from a list, in outline before the
-    two steps to post.
+    map** while its shard stands (and **Withdraw**, on a season paid inside the game; an Aspect season's LORDS are sent
+    to the player's wallet), then **Continue** when not opened from a list, in outline before the two steps to post.
   - **A reader with no realm on the board** sees the season and the podium card alone: no deck and no steps to post, so
     Continue is the gold step (over the HUD, Exit stands alone).
   - **1 Copy image** makes the deck on screen into a PNG at its own size (modern-screenshot, loaded on the press): the
@@ -398,7 +398,9 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
 
 - **Now** leads with the one gold step, first match wins: **Resume** the Frontier day, **Play** (signed out **Play
   free**, which opens sign-in and then the season), **Results** of a game of yours not yet opened on this device (any
-  mode, looked up in your last 8 finished games). Everything else under way follows, each with its own verb.
+  mode, looked up in your last 8 finished games), and between seasons the last season's **Results** for everyone, signed
+  out too, naming the season, the day it ended and the Aspect that won. Everything else under way follows, each with its
+  own verb.
 - **Next and done** shows one mode at a time behind its switch, opening on the first with something to do; a dot marks a
   mode holding something of yours. Blitz: **Results**. Eternum: when it opens.
 - A read that fails (the season's calendar, your results) says so with **Try again**; the games that answered stay
