@@ -95,6 +95,43 @@ it("reads the room again after a dropped connection even while an older page is 
   expect(chat().worldZones[GLOBAL]).toMatchObject({ lastFetchedCursor: "newer", isFetchingHistory: false });
 });
 
+it("never takes a first page asked before a dropped connection for the room as it is now", async () => {
+  let arrive = (_: Response) => {};
+  answer.mockImplementation(async (url) =>
+    url.includes("/blocks") ? Response.json({ blocked: [], version: 1 }) : new Promise((resolve) => (arrive = resolve)),
+  );
+  chat().actions.initializeClient({ baseUrl: "https://chat.test", rooms: [GLOBAL] });
+  hear({ type: "connected", playerId: "0xa", channels: [GLOBAL] });
+  hear({ type: "joined:zone", zoneId: GLOBAL, canWrite: true });
+  const before = arrive;
+  hear({ type: "left:zone", zoneId: GLOBAL });
+  hear({ type: "joined:zone", zoneId: GLOBAL, canWrite: true });
+  expect(arrive).not.toBe(before);
+  before(Response.json({ messages: [said("bad", "0xb"), said("good", "0xb")], nextCursor: null }));
+  arrive(Response.json({ messages: [said("good", "0xb")], nextCursor: null }));
+  await vi.waitFor(() => expect(shown()).toEqual(["good"]));
+  await new Promise((done) => setTimeout(done));
+  expect(shown()).toEqual(["good"]);
+});
+
+it("strips the quote of a deleted message from the lines still waiting for the block list", async () => {
+  let blocks = (_: Response) => {};
+  answer.mockImplementation(async (url) =>
+    url.includes("/blocks")
+      ? new Promise((resolve) => (blocks = resolve))
+      : Response.json({ messages: [], nextCursor: null }),
+  );
+  chat().actions.initializeClient({ baseUrl: "https://chat.test", rooms: [GLOBAL] });
+  hear({ type: "connected", playerId: "0xa", channels: [GLOBAL] });
+  hear({ type: "joined:zone", zoneId: GLOBAL, canWrite: true });
+  arrives("bad", "0xb");
+  arrives("answer", "0xc", replyMetadata({ id: "bad", playerId: "0xb", content: "line bad" }));
+  remove("bad");
+  blocks(Response.json({ blocked: [], version: 1 }));
+  await vi.waitFor(() => expect(shown()).toEqual(["answer"]));
+  expect(replyOf(chat().worldZones[GLOBAL]!.messages[0]!.metadata)).toBeNull();
+});
+
 it("keeps a message deleted while the room's history was on its way out of the room", async () => {
   await join();
   let arrive = (_: Response) => {};

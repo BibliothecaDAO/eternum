@@ -1,6 +1,8 @@
 export const CHAT_TIMEOUT_HOURS = [1, 24, 168, 720] as const;
 export type ChatTimeoutHours = (typeof CHAT_TIMEOUT_HOURS)[number];
 
+export const CHAT_REMOVAL_LIMIT = 100;
+
 export interface RoomMessage {
   id: string;
   realmsId: string;

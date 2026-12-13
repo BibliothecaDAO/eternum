@@ -51,7 +51,9 @@ export const removeMessages = (
   removed: readonly string[],
 ): Partial<ChatWithMessages> => {
   const removedMessageIds = [...chat.removedMessageIds, ...removed];
-  const heldWorldMessages = chat.heldWorldMessages.filter(({ message }) => !removed.includes(message.id));
+  const heldWorldMessages = chat.heldWorldMessages.flatMap((held) =>
+    withoutRemoved([held.message], removed).map((message) => ({ ...held, message })),
+  );
   const zone = chat.worldZones[zoneId];
   if (!zone) return { removedMessageIds, heldWorldMessages };
   const unread = unreadAmong(chat, zoneId, removed);

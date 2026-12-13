@@ -13,7 +13,7 @@ import { chatInboxOf, chatMemberOf, consumeChatBudget, readChatFrame, sendChat, 
 import { pushMentions } from "./mention-push";
 import { retentionCutoff, wakeAtNextExpiry } from "./retention";
 import { isPushDeviceId } from "@bibliothecadao/notifications";
-import type { ChatTimeoutHours, RemovedMessages, RoomMessage } from "./moderation-api";
+import { CHAT_REMOVAL_LIMIT, type ChatTimeoutHours, type RemovedMessages, type RoomMessage } from "./moderation-api";
 
 interface RoomMember extends ChatMember {
   canWrite: boolean;
@@ -26,7 +26,6 @@ interface RoomMember extends ChatMember {
 
 /** A room keeps thirty days of messages (retention.ts), and never more than its last five hundred. */
 const HISTORY_LIMIT = 500;
-const REMOVAL_LIMIT = 100;
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -171,7 +170,11 @@ export class ChatRoom extends DurableObject<Record<string, unknown>> {
     const sql = this.ctx.storage.sql;
     const [column, value] = "id" in which ? ["id", which.id] : ["senderId", which.realmsId];
     const removed = sql
-      .exec<MessageRow>(`SELECT * FROM messages WHERE ${column} = ? ORDER BY createdAt LIMIT ?`, value, REMOVAL_LIMIT)
+      .exec<MessageRow>(
+        `SELECT * FROM messages WHERE ${column} = ? ORDER BY createdAt LIMIT ?`,
+        value,
+        CHAT_REMOVAL_LIMIT,
+      )
       .toArray()
       .map(toRoomMessage);
     if (removed.length === 0) return [];

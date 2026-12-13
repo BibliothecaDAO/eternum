@@ -65,6 +65,7 @@ const withLatestUnread = (
         lastFetchedCursor: undefined,
         hasMoreHistory: true,
         isFetchingHistory: false,
+        historyRead: undefined,
         historyError: undefined,
       },
     },
@@ -1057,8 +1058,8 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
     loadWorldHistory: async ({ zoneId, cursor, limit, since }: LoadWorldChatHistoryParams) => {
       const { baseUrl, client, joinedZoneIds } = get();
       if (!baseUrl || !joinedZoneIds.includes(zoneId) || get().worldZones[zoneId]?.isFetchingHistory) return;
-      const isOutdated = () =>
-        get().client !== client || (cursor && get().worldZones[zoneId]?.lastFetchedCursor !== cursor);
+      const historyRead = Symbol("historyRead");
+      const isOutdated = () => get().client !== client || get().worldZones[zoneId]?.historyRead !== historyRead;
       const held = cursor ? [] : (get().worldZones[zoneId]?.messages ?? []);
 
       set((state) => {
@@ -1069,6 +1070,7 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
             [zoneId]: {
               ...zoneState,
               isFetchingHistory: true,
+              historyRead,
               historyError: undefined,
             },
           },

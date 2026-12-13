@@ -6,7 +6,7 @@ const state = {
   other: null,
   phases: [],
   room: null,
-  messages: [],
+  removalLimit: 0,
   player: null,
 };
 
@@ -128,9 +128,9 @@ const account = (realmsId) =>
   `<code title="${esc(realmsId)}">${esc(realmsId.slice(0, 8))}…${esc(realmsId.slice(-4))}</code>`;
 const duration = (hours) => (hours < 48 ? `${hours} hour${hours === 1 ? "" : "s"}` : `${hours / 24} days`);
 
-function renderChat({ rooms, room, timedOut, timeoutHours }) {
+function renderChat({ rooms, room, timedOut, timeoutHours, removalLimit }) {
   if (room.ok) state.room = room.value.id;
-  state.messages = room.ok ? room.value.messages : [];
+  state.removalLimit = removalLimit;
   const choices = rooms.ok ? rooms.value : [{ id: state.room, name: state.room }];
   $("#chat-room").innerHTML = choices
     .map(({ id, name }) => `<option value="${esc(id)}"${id === state.room ? " selected" : ""}>${esc(name)}</option>`)
@@ -190,18 +190,15 @@ const timePlayerOut = (player) =>
   );
 
 async function removePlayerMessages(player) {
-  const { room, realmsId } = player;
+  const { room } = player;
   let deleted = 0;
-  let isLeft = true;
-  while (isLeft) {
+  let isMore = true;
+  while (isMore) {
     const answer = await actOnPlayer(player, "remove-player-messages", { room }, ({ removed }) => {
       deleted += removed.length;
       return `Messages deleted: ${deleted}.`;
     });
-    isLeft =
-      answer?.removed.length > 0 &&
-      state.room === room &&
-      state.messages.some((message) => message.realmsId === realmsId);
+    isMore = answer?.removed.length === state.removalLimit;
   }
 }
 
