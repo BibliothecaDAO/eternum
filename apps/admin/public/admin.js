@@ -131,7 +131,11 @@ const duration = (hours) => (hours < 48 ? `${hours} hour${hours === 1 ? "" : "s"
 function renderChat({ rooms, room, timedOut, timeoutHours, removalLimit }) {
   if (room.ok) state.room = room.value.id;
   state.removalLimit = removalLimit;
-  const choices = rooms.ok ? rooms.value : [{ id: state.room, name: state.room }];
+  const listed = rooms.ok ? rooms.value : [];
+  const choices =
+    !state.room || listed.some(({ id }) => id === state.room)
+      ? listed
+      : [...listed, { id: state.room, name: state.room }];
   $("#chat-room").innerHTML = choices
     .map(({ id, name }) => `<option value="${esc(id)}"${id === state.room ? " selected" : ""}>${esc(name)}</option>`)
     .join("");

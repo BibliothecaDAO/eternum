@@ -349,6 +349,9 @@ importers:
       three:
         specifier: ^0.187.0
         version: 0.187.0(patch_hash=a4bf9ca4965dcd286b4b1c72751e2536651063b29abb5d2a4326d750fb0f825d)
+      translation-resilience:
+        specifier: 0.5.0
+        version: 0.5.0
       vite-plugin-pwa:
         specifier: ^0.20.5
         version: 0.20.5(vite@5.4.21(@types/node@20.19.33)(lightningcss@1.32.0)(terser@5.46.0))(workbox-build@7.4.0(@types/babel__core@7.20.5))(workbox-window@7.4.0)
@@ -1042,6 +1045,9 @@ importers:
       three:
         specifier: ^0.174.0
         version: 0.174.0
+      translation-resilience:
+        specifier: 0.5.0
+        version: 0.5.0
       typescript:
         specifier: catalog:web
         version: 5.9.3
@@ -14981,6 +14987,9 @@ packages:
   tr46@6.0.0:
     resolution: {integrity: sha512-bLVMLPtstlZ4iMQHpFHTR7GAGj2jxi8Dg0s2h2MafAE4uSWF98FC/3MomU51iQAMf8/qDUbKWf5GxuvvVcXEhw==}
     engines: {node: '>=20'}
+
+  translation-resilience@0.5.0:
+    resolution: {integrity: sha512-LKlyikRXOqeVQwFiiIJnQ6SFCll/2Rsl6a19F7Mpp/QdC3+s8LV/J1Ar+oeAJOgFWCvUCfD8JcJCLsYrsbvNmw==}
 
   tree-kill@1.2.2:
     resolution: {integrity: sha512-L0Orpi8qGpRG//Nd+H90vFB+3iHnue1zSSGmNOOCh1GLJ7rUKVwV2HvijphGQS2UmhUZewS9VgvxYIdgr+fG1A==}
@@ -35014,6 +35023,8 @@ snapshots:
   tr46@6.0.0:
     dependencies:
       punycode: 2.3.1
+
+  translation-resilience@0.5.0: {}
 
   tree-kill@1.2.2: {}
 

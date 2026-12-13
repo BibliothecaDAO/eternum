@@ -90,6 +90,7 @@
     "tailwindcss-animate": "^1.0.7",
     "three": "^0.174.0",
     "typescript": "catalog:web",
+    "translation-resilience": "0.5.0",
     "viem": "catalog:web",
     "vite": "catalog:web",
     "vite-plugin-svgr": "^4.5.0",

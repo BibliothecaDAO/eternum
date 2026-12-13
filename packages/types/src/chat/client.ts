@@ -126,7 +126,7 @@ export type RealtimeServerMessage =
   | PresenceUpdateBroadcastMessage
   | PresenceRemoveBroadcastMessage
   /** A refusal or a fault; a room's names its room (`zoneId`), the client adding it. */
-  | { type: "error"; message: string; code?: string; zoneId?: string }
+  | { type: "error"; message: string; code?: string; zoneId?: string; until?: number }
   | { type: string; [key: string]: unknown };
 
 export interface RealtimeClientOptions {
