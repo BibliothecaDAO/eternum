@@ -3,8 +3,11 @@ import { NotFound } from "@/components/layout/not-found";
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter as createTanStackRouter } from "@tanstack/react-router";
 import { routerWithQueryClient } from "@tanstack/react-router-with-query";
+import { installTranslationResilience } from "translation-resilience";
 
 import { routeTree } from "./routeTree.gen";
+
+if (typeof document !== "undefined") installTranslationResilience();
 
 export function getRouter() {
   const queryClient = new QueryClient();

@@ -114,6 +114,7 @@ import {
   moveAcrossRelease,
 } from "./steps/play.mjs";
 import { s1RehearsalSteps, s1TestnetSteps, seatThen } from "./steps/season-one.mjs";
+import { TRANSLATED_PAGE_STEPS } from "./steps/translated.mjs";
 import {
   BUILD_BARRACKS_STEP,
   DEEP_LAYER,
@@ -703,6 +704,7 @@ export const STEP_SETS = {
       },
     ],
   },
+  "lab-translated": { game: labSpireGame("actions"), steps: TRANSLATED_PAGE_STEPS },
   "lab-hud-sheets": { game: labSpireGame("panels"), steps: HUD_SHEET_STEPS },
   "lab-share-cards": { game: labSpireGame("panels"), steps: SHARE_CARD_STEPS },
   "lab-player-page": { game: labSpireGame("panels"), steps: PLAYER_PAGE_STEPS },
