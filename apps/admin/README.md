@@ -10,6 +10,7 @@ environment's admin.
 | ------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | Games   | See the environment's health and games, start one | status-monitor's `state.json` (R2); launch `GET /api/factory/calendar`, `/api/slots`, `/api/factory/runs` |
 | Deploys | Show what runs, and the deploy commands           | launch `GET /api/factory/version` (its published revision), the client's `/sw.js` release, R2 shard list  |
+| Chat    | See a room's messages and who is timed out        | identity's `ChatModeration` entrypoint, by service binding                                                |
 | Audit   | Show who did what                                 | this Worker's D1 `actions`                                                                                |
 
 Actions, all under `/api/actions/`, each logged before it is sent and completed after (an action whose answer was lost
@@ -20,6 +21,11 @@ and is sent again is logged, and sent, twice):
 | Refund a slot           | `POST /api/slots/:name/refund`                                       | both         |
 | Set a phase             | `PUT /api/factory/calendar/frontier`                                 | both         |
 | Continue / delete a run | `POST /api/factory/runs/:environment/:name/actions/continue\|delete` | both         |
+
+Chat acts, `POST /api/actions/chat/<verb>`, call the identity Worker's `ChatModeration` entrypoint, which only a service
+binding reaches: `remove-message`, `remove-player-messages`, `time-out` (1 hour, 24 hours, 7 days or 30 days) and
+`lift-timeout`. The log keeps the deleted text for thirty days, as chat keeps its messages, counted from when each was
+written; a daily run clears it. Deploy the identity Worker before this one: the binding needs its entrypoint.
 
 The request and answer types come from `@bibliothecadao/launch-service/operator-api`; the status record's from
 `@realms-world/status-monitor/model`.

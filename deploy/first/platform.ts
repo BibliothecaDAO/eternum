@@ -425,6 +425,7 @@ export class Platform {
     const module = `import { WorkerEntrypoint } from 'cloudflare:workers';
 export default {fetch(){return new Response('Deployment pending',{status:503})}};
 export class ValueIdentity extends WorkerEntrypoint {}
+export class ChatModeration extends WorkerEntrypoint {}
 export class ValueLaunch extends WorkerEntrypoint {}
 export class ValueOperator extends WorkerEntrypoint {}
 export class RosterMonitor extends WorkerEntrypoint {}

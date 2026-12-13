@@ -52,6 +52,7 @@ export interface WorldChatZoneState {
   unreadCount: number;
   hasMoreHistory: boolean;
   lastFetchedCursor?: string | null;
+  historyRead?: symbol;
   isFetchingHistory: boolean;
   pendingMessages: PendingMessage[];
 }
@@ -107,6 +108,8 @@ export interface RealtimeChatState {
   readOnlyZoneIds: string[];
   /** Why a room did not take the player's last message, until they send again: too fast, or refused. */
   roomRefusals: Record<string, RoomRefusal>;
+  timedOutUntil: number | null;
+  removedMessageIds: string[];
 }
 
 export type RoomRefusal = "rate-limited" | "refused";
@@ -125,7 +128,6 @@ export interface InitializeRealtimeClientParams {
 
 export interface LoadWorldChatHistoryParams extends Pick<WorldChatHistoryQuery, "cursor" | "limit" | "since"> {
   zoneId: string;
-  replaceExisting?: boolean;
 }
 
 export interface RealtimeChatActions {

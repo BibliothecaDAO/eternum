@@ -3,10 +3,15 @@ import type { AdminConfig } from "./env";
 
 type Send = (url: string, init?: RequestInit) => Promise<Response>;
 
-/** The launch service's answer, passed back to the page as it came. */
-export interface LaunchAnswer {
+export interface Answer {
   status: number;
   body: string;
+}
+
+export interface Act {
+  action: string;
+  request: object;
+  send: () => Promise<Answer>;
 }
 
 /** The environment's launch service: public reads, and writes under its operator token. */
@@ -22,7 +27,7 @@ export class LaunchService {
     return (await response.json()) as T;
   }
 
-  async write(method: "POST" | "PUT", path: string, body: string | null): Promise<LaunchAnswer> {
+  async write(method: "POST" | "PUT", path: string, body: string | null): Promise<Answer> {
     const response = await operatorRequest(
       `${this.target.origin}${path}`,
       this.target.operatorToken,

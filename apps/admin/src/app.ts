@@ -3,7 +3,9 @@ import { GAME_ENVIRONMENTS } from "@bibliothecadao/launch-service/operator-api";
 import { AccessDenied, verifyAccess, type AccessIdentity } from "./access";
 import type { AuditLog } from "./audit";
 import type { AdminConfig } from "./env";
-import { type LaunchAnswer, LaunchService } from "./launch";
+import type { ChatModerationApi } from "../../realms/server/chat/moderation-api";
+import { CHAT_ACTS, chatView, removedIn } from "./chat";
+import { type Act, type Answer, LaunchService } from "./launch";
 import { deploysView, gamesView } from "./views";
 
 interface AdminDependencies {
@@ -11,6 +13,7 @@ interface AdminDependencies {
   audit: AuditLog;
   /** The environment's launch Worker, by its service binding. */
   launch: typeof fetch;
+  chat: ChatModerationApi;
   /** Everything else: Access keys and the client's Pages. */
   send: typeof fetch;
   now: () => number;
@@ -23,13 +26,17 @@ const ACTIONS = "/api/actions/";
 const BODY_LIMIT = 16_000;
 const NAME = /^[a-z0-9-]{1,64}$/;
 
-/** One write the page may send: the launch route it calls and how the audit names it. */
+interface Services {
+  launch: LaunchService;
+  chat: ChatModerationApi;
+}
+
 interface Action {
   method: "POST" | "PUT";
   /** The page's path for it, under ACTIONS; the catch-all run action is listed last so it matches last. */
   pattern: string;
   carriesBody: boolean;
-  route: (params: Record<string, string>) => { path: string; action: string } | null;
+  act: (services: Services, params: Record<string, string>, body: string | null) => Act | null;
 }
 
 /**
@@ -41,27 +48,49 @@ const isFromThisPage = (context: Context) => context.req.header("origin") === ne
 const isGameEnvironment = (value: string | undefined) => GAME_ENVIRONMENTS.some((id) => id === value);
 const named = (value: string | undefined): value is string => value !== undefined && NAME.test(value);
 
+const launchAct = (
+  launch: LaunchService,
+  method: Action["method"],
+  path: string,
+  action: string,
+  body: string | null = null,
+): Act => ({
+  action,
+  request: { method, path, body: body && JSON.parse(body) },
+  send: () => launch.write(method, path, body),
+});
+
 const WRITES: Action[] = [
   {
     method: "POST",
     pattern: "slots/:name/refund",
     carriesBody: false,
-    route: ({ name }) => (named(name) ? { path: `/api/slots/${name}/refund`, action: `Refund slot ${name}` } : null),
+    act: ({ launch }, { name }) =>
+      named(name) ? launchAct(launch, "POST", `/api/slots/${name}/refund`, `Refund slot ${name}`) : null,
   },
   {
     method: "PUT",
     pattern: "calendar/:phase",
     carriesBody: true,
-    route: ({ phase }) =>
-      phase === "frontier" ? { path: `/api/factory/calendar/${phase}`, action: `Set ${phase} phase` } : null,
+    act: ({ launch }, { phase }, body) =>
+      phase === "frontier"
+        ? launchAct(launch, "PUT", `/api/factory/calendar/${phase}`, `Set ${phase} phase`, body)
+        : null,
+  },
+  {
+    method: "POST",
+    pattern: "chat/:verb",
+    carriesBody: true,
+    act: ({ chat }, { verb }, body) =>
+      Object.hasOwn(CHAT_ACTS, verb!) ? CHAT_ACTS[verb!]!(chat, JSON.parse(body!)) : null,
   },
   {
     method: "POST",
     pattern: ":kind/:game/:name/:verb",
     carriesBody: false,
-    route: ({ kind, game, name, verb }) =>
+    act: ({ launch }, { kind, game, name, verb }) =>
       isGameEnvironment(game) && named(name) && kind === "runs" && (verb === "continue" || verb === "delete")
-        ? { path: `/api/factory/${kind}/${game}/${name}/actions/${verb}`, action: `${verb} ${kind} ${name}` }
+        ? launchAct(launch, "POST", `/api/factory/${kind}/${game}/${name}/actions/${verb}`, `${verb} ${kind} ${name}`)
         : null,
   },
 ];
@@ -81,6 +110,7 @@ export const adminApp = (dependencies: AdminDependencies) => {
   const { config, audit, send, now } = dependencies;
   const app = new Hono<{ Variables: { identity: AccessIdentity } }>();
   const launch = new LaunchService(config, dependencies.launch);
+  const services: Services = { launch, chat: dependencies.chat };
 
   // Every API call proves its Access identity; a write also comes from the page, and on production from a writer.
   app.use("/api/*", async (context, next) => {
@@ -113,38 +143,41 @@ export const adminApp = (dependencies: AdminDependencies) => {
   );
   app.get("/api/games", async (context) => context.json(await gamesView(config, launch)));
   app.get("/api/deploys", async (context) => context.json(await deploysView(config, launch, send)));
-  app.get("/api/audit", async (context) => context.json({ actions: await audit.latest(100) }));
+  app.get("/api/chat", async (context) =>
+    context.json(await chatView(dependencies.chat, context.req.query("room") ?? null)),
+  );
+  app.get("/api/audit", async (context) => {
+    const actions = await audit.latest(100);
+    return context.json({ actions: actions.map((row) => ({ ...row, removed: removedIn(row) })) });
+  });
 
   const write = (action: Action) => async (context: AdminContext) => {
-    const route = action.route(context.req.param());
-    if (!route) return context.notFound();
-    let body: string | null;
+    let act: Act | null;
     try {
-      body = await readBody(context, action.carriesBody);
+      act = action.act(services, context.req.param(), await readBody(context, action.carriesBody));
     } catch (error) {
       return context.json({ error: error instanceof Error ? error.message : String(error) }, 400);
     }
+    if (!act) return context.notFound();
     const id = await audit.sent(
       {
         email: context.get("identity").email,
         environment: config.environment,
-        action: route.action,
-        request: JSON.stringify({ method: action.method, path: route.path, body: body && JSON.parse(body) }),
+        action: act.action,
+        request: JSON.stringify(act.request),
       },
       now(),
     );
-    let answer: LaunchAnswer;
+    let answer: Answer;
     try {
-      answer = await launch.write(action.method, route.path, body);
+      answer = await act.send();
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       await audit.failed(id, message);
       return context.json({ error: message }, 502);
     }
-    // The launch service has acted: its answer goes back even if the log cannot record it (the row then stays "sent"),
-    // so nobody retries a write that went through.
     await audit.answered(id, answer.status, answer.body).catch((error: unknown) => {
-      console.error("admin audit: could not record a launch answer", id, error);
+      console.error("admin audit: could not record an answer", id, error);
     });
     return new Response(answer.body, { status: answer.status, headers: { "content-type": "application/json" } });
   };

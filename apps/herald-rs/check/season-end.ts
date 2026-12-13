@@ -1,0 +1,226 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { gzipSync } from "node:zlib";
+import { CairoOption, CairoOptionVariant, CairoCustomEnum } from "starknet";
+import {
+  checkpointOf,
+  gameRegistryEvent,
+  manifest,
+  rowEvent,
+  rulesEvent,
+  structureValue,
+} from "../../../contracts/l3/world-native/codec/fixtures";
+import setFixture from "../../../contracts/l3/world-native/schema/fixtures/row-set.json";
+import { aspects } from "../../../packages/types/src/constants/aspects";
+import { StructureType } from "../../../packages/types/src/constants/structures";
+import { startFakeMadara } from "./fake-madara";
+import { canonical } from "./golden";
+import { out, own, seedCheckpoint, startHerald, type Postgres } from "./processes";
+import { CHAIN_ID, CHAIN_WORLD, chainBlock, chainDocument } from "./release-rules";
+import { homeRingAnswer, StreamClient, streamUrl } from "./streams";
+
+const GAME = "1";
+const START = 1_800_000_000;
+const DAY_UNIT = 14_400;
+const SCHEDULED_END = START + 80 * DAY_UNIT;
+const WON_AT = START + 600;
+const PLAYER = "0x111";
+const RIVAL = "0x222";
+const SPACING = 100;
+const CHECKPOINT = manifest.native.deploymentBlock + 10;
+
+const WON = CHECKPOINT + 2;
+const STREAM_WAIT_MS = 10_000;
+
+const registry = (endAt: number) =>
+  gameRegistryEvent({
+    game_id: 1,
+    name: "0x46726f6e74696572",
+    seed: "42",
+    start_settling_at: String(START - DAY_UNIT),
+    start_main_at: String(START),
+    scheduled_end_at: String(SCHEDULED_END),
+    end_at: String(endAt),
+  });
+
+const realm = (home: number, owner: string) => {
+  const site = { col: (home - 1) * SPACING + SPACING / 2, row: SPACING / 2 };
+  const army = home + 100;
+  const camp = home + 200;
+  return [
+    rowEvent("Structure", [GAME, String(home)], {
+      ...structureValue,
+      owner: BigInt(owner),
+      base: { ...structureValue.base, category: StructureType.Realm, level: 2 },
+      metadata: { ...structureValue.metadata, realm_id: home, order: home },
+    }),
+    rowEvent("HomeAspect", [GAME, String(home)], { aspect: aspects[home % aspects.length]!.id }),
+    ...[0, 1, 2].map((step) =>
+      rowEvent("TileOpt", [GAME, "0", String(site.col + step), String(site.row + 1)], { data: 11n }),
+    ),
+    rowEvent("ExplorerTroops", [GAME, String(army)], {
+      ...setFixtureTroops(),
+      owner: BigInt(home),
+    }),
+    rowEvent("ArmyDay", [GAME, String(army)], { day: 0 }),
+    rowEvent("TileOccupancy", [GAME, "0", String(site.col + 1), String(site.row + 1)], {
+      entity_id: BigInt(army),
+      category: 15,
+      is_structure: false,
+    }),
+    rowEvent("ExpeditionSite", [GAME, String(camp)], {
+      category: StructureType.Camp,
+      initial_guard_count: 1n,
+      alt: false,
+      col: site.col + 2,
+      row: site.row + 1,
+      clear: new CairoOption(CairoOptionVariant.None),
+    }),
+    rowEvent("ExpeditionSpire", [GAME, String(home), "0", "0"], {
+      reveals: 3,
+      location: new CairoOption(CairoOptionVariant.Some, { alt: false, x: site.col - 2, y: site.row + 1 }),
+    }),
+  ];
+};
+
+function setFixtureTroops() {
+  const { troops } = setFixture.expected.value;
+  return {
+    troops: {
+      ...troops,
+      category: new CairoCustomEnum({ Knight: {} }),
+      tier: new CairoCustomEnum({ T1: {} }),
+      count: 4_000_000_000n,
+      stamina: new CairoCustomEnum({ Inline: { amount: 0n, settled_at: 0n, remainder: 0n } }),
+    },
+  };
+}
+
+const checkpoint = () =>
+  checkpointOf([
+    registry(SCHEDULED_END),
+    rulesEvent(GAME, String(DAY_UNIT)),
+    rowEvent("SettlementRules", [GAME], {
+      registration_start: 0,
+      registration_limit: 0,
+      mode: new CairoCustomEnum({ Single: {} }),
+      spacing: SPACING,
+    }),
+    ...realm(1, PLAYER),
+    ...realm(2, RIVAL),
+  ]);
+
+const finish = [
+  registry(WON_AT),
+  rowEvent("AspectHyperstructure", [GAME, "3"], { height: 10_000 }),
+  rowEvent("RaceMember", [GAME, "1"], { glory: 7n, contribution: 5n }),
+  rowEvent("RaceResult", [GAME], {
+    winner: new CairoOption(CairoOptionVariant.Some, 3),
+    ended_at: WON_AT,
+    scheduled_end_at: SCHEDULED_END,
+  }),
+];
+
+const blocks = new Map([
+  [CHECKPOINT, chainBlock(CHECKPOINT, START + 500, [])],
+  [CHECKPOINT + 1, chainBlock(CHECKPOINT + 1, START + 590, [])],
+  [WON, chainBlock(WON, WON_AT, finish)],
+  [WON + 1, chainBlock(WON + 1, WON_AT + 5, [])],
+]);
+
+const ON_THE_MAP = ["TileOpt", "ExplorerTroops", "ArmyDay", "TileOccupancy", "ExpeditionSite", "ExpeditionSpire"];
+const HOME_RING_TILES = 7;
+
+const ringRules = new Map([
+  [
+    GAME,
+    {
+      GameRegistry: { seed: "42", start_main_at: START, end_at: WON_AT, scheduled_end_at: SCHEDULED_END },
+      SliceRules: { day_unit_seconds: DAY_UNIT },
+      SettlementRules: { spacing: SPACING },
+    },
+  ],
+]);
+
+type MapRows = Record<string, string[]>;
+
+const mapOf = (client: StreamClient): MapRows => {
+  const rows = [...client.state()];
+  return Object.fromEntries(
+    ON_THE_MAP.map((name) => [
+      name,
+      rows.flatMap(([key, value]) => (key.startsWith(`${name}:`) ? [`${key} ${value}`] : [])).sort(),
+    ]),
+  );
+};
+
+const hasItsHomeRing = (client: StreamClient) => mapOf(client).TileOpt!.length >= HOME_RING_TILES;
+
+async function until(met: () => boolean) {
+  for (const deadline = performance.now() + STREAM_WAIT_MS; !met() && performance.now() < deadline; )
+    await Bun.sleep(20);
+}
+
+function openMap(base: string, player: string): StreamClient {
+  const client = new StreamClient(streamUrl(base, { game: GAME, actor: player }));
+  own(() => client.kill());
+  client.open();
+  return client;
+}
+
+async function firstOpened(base: string, player: string): Promise<MapRows> {
+  const client = openMap(base, player);
+  await until(() => client.snapshotEnded() && hasItsHomeRing(client));
+  client.kill();
+  return mapOf(client);
+}
+
+const countsOf = (map: MapRows) => canonical(Object.fromEntries(ON_THE_MAP.map((name) => [name, map[name]!.length])));
+
+export async function seasonEndDifferences(postgres: Postgres): Promise<string[]> {
+  const manifestPath = join(out, "season-end-world.json");
+  writeFileSync(manifestPath, JSON.stringify(chainDocument()));
+  const fake = startFakeMadara({
+    blocks,
+    chainId: CHAIN_ID,
+    head: CHECKPOINT + 1,
+    call: (calldata) => homeRingAnswer(ringRules, calldata),
+  });
+  const stopFake = own(() => fake.stop());
+  const databaseUrl = await postgres.database("herald_season_end");
+  await seedCheckpoint(databaseUrl, CHAIN_ID, CHAIN_WORLD, gzipSync(JSON.stringify(checkpoint())), CHECKPOINT);
+  const herald = startHerald("season-end", { rpcUrl: fake.url, manifestPath, databaseUrl });
+  try {
+    await herald.untilConfirmed(CHECKPOINT + 1);
+    const player = openMap(herald.base, PLAYER);
+    await until(() => player.snapshotEnded() && hasItsHomeRing(player));
+    const played = mapOf(player);
+    fake.setHead(WON + 1);
+    await herald.untilConfirmed(WON + 1);
+    await until(() => player.heard(WON + 1));
+    const kept = mapOf(player);
+    player.kill();
+    const reopened = await firstOpened(herald.base, PLAYER);
+    const rival = await firstOpened(herald.base, RIVAL);
+    const differences = [
+      ...(played.TileOpt!.length >= HOME_RING_TILES
+        ? []
+        : [`season end: the player's map holds ${countsOf(played)}, without its home ring`]),
+      ...ON_THE_MAP.filter((name) => played[name]!.length === 0).map((name) => `season end: no ${name} to keep`),
+      ...Object.entries({ "kept through the finish": kept, "opened again after it": reopened }).flatMap(
+        ([when, map]) =>
+          canonical(map) === canonical(played)
+            ? []
+            : [`season end: the player's last day, ${when}, went from ${countsOf(played)} to ${countsOf(map)}`],
+      ),
+      ...(countsOf(rival) === countsOf(played)
+        ? []
+        : [`season end: a map first opened after the finish holds ${countsOf(rival)}, not ${countsOf(played)}`]),
+    ];
+    console.log(`season end: the last day's map, kept and first opened after it: ${differences.length} differences`);
+    return differences;
+  } finally {
+    await herald.stop("SIGKILL");
+    stopFake();
+  }
+}

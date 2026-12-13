@@ -1,6 +1,6 @@
 import type { IdentityEnv } from "../env";
 import { json, readBody } from "../http";
-import { CHAT_OBJECT_CLASSES, CHAT_RETENTION_BATCH, type ChatObjectClass } from "./chat-objects";
+import { CHAT_OBJECT_CLASSES, CHAT_RETENTION_BATCH, CHAT_RETENTION_MS, type ChatObjectClass } from "./chat-objects";
 
 /**
  * Chat keeps a message thirty days, in a room and in each inbox, and then deletes it. An object deletes what is past
@@ -11,8 +11,6 @@ import { CHAT_OBJECT_CLASSES, CHAT_RETENTION_BATCH, type ChatObjectClass } from 
  * Each deploy also calls every chat object Cloudflare holds (`handleChatRetention`), so one written before this rule
  * existed, which has no alarm, keeps the same thirty days without waiting for a player to open it.
  */
-export const CHAT_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
-
 /** The time at or before which a message is past retention: one written thirty days ago is gone at its alarm. */
 export const retentionCutoff = (now = Date.now()) => now - CHAT_RETENTION_MS;
 

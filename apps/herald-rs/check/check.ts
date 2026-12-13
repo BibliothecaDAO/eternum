@@ -19,6 +19,7 @@ import { HERALD_GAME_FINALIZED_CLOSE } from "../../../packages/core/src/sync/her
 import { felt, readPreconfirmed, type PreconfirmedRecording } from "./preconfirmed";
 import { handoverDifferences } from "./handover";
 import { movedHistoryDifferences, recordHistoryTables } from "./history";
+import { seasonEndDifferences } from "./season-end";
 import { uncoveredSources } from "./sources";
 import {
   cpuSeconds,
@@ -771,6 +772,7 @@ async function main() {
     differences.push(
       ...(await rulesPhase(answers, postgres)),
       ...(await frontierPhase(answers, postgres)),
+      ...(await seasonEndDifferences(postgres)),
       ...(await recordedPhases(answers, postgres)),
       ...answers.repeated,
     );

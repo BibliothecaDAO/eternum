@@ -278,7 +278,8 @@ export function homeRingAnswer(rules: Facts["rules"], calldata: string[]): strin
   const [game, region, timestamp] = calldata.map((felt) => Number(BigInt(felt)));
   const rows = rules.get(String(game));
   const expedition = rows ? readExpeditionRules((model) => rows[model], game!) : null;
-  const site = expedition ? expeditionRealmSite(expedition, region!, timestamp!) : null;
+  const site =
+    expedition && timestamp! < expedition.endAt ? expeditionRealmSite(expedition, region!, timestamp!) : null;
   if (!site) throw { code: 40, message: "Contract error: no home ring for this day" };
   const tiles = [site, ...getNeighborHexes(site.col, site.row)];
   return [

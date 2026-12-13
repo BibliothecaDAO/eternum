@@ -15,9 +15,9 @@ import type { AdminConfig, Environment } from "./env";
 import type { LaunchService } from "./launch";
 
 /** A part of a screen, read on its own: one that fails shows its error and leaves the others standing. */
-type Part<T> = { ok: true; value: T } | { ok: false; error: string };
+export type Part<T> = { ok: true; value: T } | { ok: false; error: string };
 
-const part = async <T>(read: () => Promise<T>): Promise<Part<T>> => {
+export const part = async <T>(read: () => Promise<T>): Promise<Part<T>> => {
   try {
     return { ok: true, value: await read() };
   } catch (error) {

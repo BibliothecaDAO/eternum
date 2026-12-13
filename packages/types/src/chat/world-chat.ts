@@ -17,6 +17,8 @@ export const parseAspectChatRoom = (zoneId: string): { chainId: string; gameId: 
   return match ? { chainId: match[1]!, gameId: Number(match[2]), aspect: Number(match[3]) } : null;
 };
 
+export const REPLY_METADATA_KEY = "replyTo";
+
 export const worldChatPublishSchema = Schema.Struct({
   zoneId: zoneIdSchema,
   content: messageContentSchema,

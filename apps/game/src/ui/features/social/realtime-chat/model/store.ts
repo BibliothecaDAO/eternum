@@ -24,6 +24,7 @@ import type {
 import { fetchApi } from "@/runtime/app-api";
 import { words } from "@/ui/design-system/kit/words";
 import { receiptDue, threadShown } from "./direct-unread";
+import { goneFromRoom, removeMessages, withoutRemoved } from "./removed-messages";
 
 export const WORLD_HISTORY_PAGE_LIMIT = 50;
 
@@ -47,6 +48,28 @@ const loadWorldFirstPageIfNeeded = (state: RealtimeChatStore, zoneId: string) =>
   if (zone.lastFetchedCursor !== undefined || !zone.hasMoreHistory || zone.isFetchingHistory || zone.historyError)
     return;
   void state.actions.loadWorldHistory({ zoneId, limit: WORLD_HISTORY_PAGE_LIMIT });
+};
+
+const withLatestUnread = (
+  state: RealtimeChatStore,
+  zoneId: string,
+): Partial<Pick<RealtimeChatStore, "worldZones" | "heldWorldMessages">> => {
+  const zone = state.worldZones[zoneId];
+  if (!zone) return {};
+  return {
+    heldWorldMessages: state.heldWorldMessages.filter((held) => held.zoneId !== zoneId),
+    worldZones: {
+      ...state.worldZones,
+      [zoneId]: {
+        ...zone,
+        lastFetchedCursor: undefined,
+        hasMoreHistory: true,
+        isFetchingHistory: false,
+        historyRead: undefined,
+        historyError: undefined,
+      },
+    },
+  };
 };
 
 const loadDirectFirstPageIfNeeded = (state: RealtimeChatStore, threadId: string) => {
@@ -107,7 +130,7 @@ const createThreadState = (thread: DirectMessageThreadState["thread"]): DirectMe
 const timeOf = (value: string | Date | null | undefined) => (value ? new Date(value).getTime() : 0);
 
 /** A conversation's lines with others added: each once, in time order. */
-const mergeLines = (held: DirectMessage[], incoming: DirectMessage[]): DirectMessage[] => {
+const mergeLines = <Line extends DirectMessage | WorldChatMessage>(held: Line[], incoming: Line[]): Line[] => {
   const heldIds = new Set(held.map((line) => line.id));
   const added = incoming.filter((line) => !heldIds.has(line.id));
   return added.length ? [...held, ...added].toSorted((a, b) => timeOf(a.createdAt) - timeOf(b.createdAt)) : held;
@@ -257,6 +280,8 @@ const initialState: Omit<RealtimeChatStore, "actions"> = {
   grantedRooms: [],
   readOnlyZoneIds: [],
   roomRefusals: {},
+  timedOutUntil: null,
+  removedMessageIds: [],
 };
 
 /** The first wait before the block list is read again after a failed read; each further one doubles, up to a minute. */
@@ -312,6 +337,7 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
                   playerId: message.playerId as string,
                   displayName: (message.displayName as string | null | undefined) ?? undefined,
                 },
+                timedOutUntil: (message.timedOutUntil as number | null | undefined) ?? null,
               });
               // The inbox's handshake (a reconnect's too) lists the conversations, those that came while away with them.
               if (Array.isArray(message.threads)) {
@@ -335,6 +361,7 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
               set((state) => ({
                 joinedZoneIds: [...new Set([...state.joinedZoneIds, message.zoneId as string])],
                 leftZoneIds: state.leftZoneIds.filter((zoneId) => zoneId !== message.zoneId),
+                ...withLatestUnread(state, message.zoneId as string),
                 // The room says at its open whether the player writes there.
                 readOnlyZoneIds:
                   message.canWrite === false
@@ -360,6 +387,12 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
               if (message.clientMessageId) {
                 actions.resolvePendingMessage(message.clientMessageId as string, { status: "sent" });
               }
+              break;
+            case "world:removed":
+              set((state) => removeMessages(state, message.zoneId as string, message.messageIds as string[]));
+              break;
+            case "rooms:timeout":
+              set({ timedOutUntil: message.until as number | null });
               break;
             case "direct:message":
               actions.receiveDirectMessage(message.message as DirectMessage, message.thread as DirectMessageThread);
@@ -467,7 +500,7 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
       set((state) => ({
         ...(code === "registration_required"
           ? { readOnlyZoneIds: [...new Set([...state.readOnlyZoneIds, zoneId])] }
-          : {
+          : code !== "timed_out" && {
               roomRefusals: { ...state.roomRefusals, [zoneId]: code === "rate_limited" ? "rate-limited" : "refused" },
             }),
         ...(zone && refused
@@ -1022,9 +1055,12 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
         },
       });
     },
-    loadWorldHistory: async ({ zoneId, cursor, limit, since, replaceExisting }: LoadWorldChatHistoryParams) => {
+    loadWorldHistory: async ({ zoneId, cursor, limit, since }: LoadWorldChatHistoryParams) => {
       const { baseUrl, client, joinedZoneIds } = get();
       if (!baseUrl || !joinedZoneIds.includes(zoneId) || get().worldZones[zoneId]?.isFetchingHistory) return;
+      const historyRead = Symbol("historyRead");
+      const isOutdated = () => get().client !== client || get().worldZones[zoneId]?.historyRead !== historyRead;
+      const held = cursor ? [] : (get().worldZones[zoneId]?.messages ?? []);
 
       set((state) => {
         const zoneState = state.worldZones[zoneId] ?? createWorldZoneState(zoneId);
@@ -1034,6 +1070,7 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
             [zoneId]: {
               ...zoneState,
               isFetchingHistory: true,
+              historyRead,
               historyError: undefined,
             },
           },
@@ -1057,30 +1094,28 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
         }
 
         const data = await response.json();
-        if (get().client !== client) return;
+        if (isOutdated()) return;
         const incomingUnsorted = Array.isArray(data?.messages)
           ? (data.messages as any[]).map((record) => mapWorldChatRecordToMessage(record, zoneId))
           : [];
 
-        const incoming = incomingUnsorted.toSorted((a, b) => {
-          const aTime = new Date(a.createdAt as string).getTime();
-          const bTime = new Date(b.createdAt as string).getTime();
-          return aTime - bTime;
-        });
+        const incoming = withoutRemoved(incomingUnsorted, get().removedMessageIds).toSorted(
+          (a, b) => timeOf(a.createdAt) - timeOf(b.createdAt),
+        );
 
         set((state) => {
           const currentZone = state.worldZones[zoneId] ?? createWorldZoneState(zoneId);
-          const existingMessages = replaceExisting ? [] : currentZone.messages;
-          const existingIds = new Set(existingMessages.map((msg) => msg.id));
-          const dedupedIncoming = replaceExisting ? incoming : incoming.filter((msg) => !existingIds.has(msg.id));
-          const combined = replaceExisting ? incoming : [...dedupedIncoming, ...existingMessages];
+          const sending = new Set(currentZone.pendingMessages.map(({ id }) => id));
+          const gone = new Set(goneFromRoom(held, sending, incoming));
+          const standing = currentZone.messages.filter(({ id }) => !gone.has(id));
 
           return {
             worldZones: {
               ...state.worldZones,
               [zoneId]: {
                 ...currentZone,
-                messages: combined,
+                messages: mergeLines(incoming, standing),
+                pendingMessages: currentZone.pendingMessages.filter(({ id }) => !gone.has(id)),
                 hasMoreHistory: Boolean(data?.nextCursor),
                 lastFetchedCursor: data?.nextCursor ?? null,
                 isFetchingHistory: false,
@@ -1090,7 +1125,7 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
           };
         });
       } catch (error) {
-        if (get().client !== client) return;
+        if (isOutdated()) return;
         console.error("Failed to load world chat history", error);
         set((state) => {
           const currentZone = state.worldZones[zoneId] ?? createWorldZoneState(zoneId);

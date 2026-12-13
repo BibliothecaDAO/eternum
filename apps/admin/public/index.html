@@ -17,6 +17,7 @@
         <p class="eyebrow">Operate</p>
         <button class="place" data-screen="games" aria-current="page">Games</button>
         <button class="place" data-screen="deploys">Deploys</button>
+        <button class="place" data-screen="chat">Chat</button>
         <p class="eyebrow">Record</p>
         <button class="place" data-screen="audit">Audit</button>
       </nav>
@@ -95,6 +96,34 @@
           </section>
         </div>
 
+        <div data-panel="chat" hidden>
+          <section class="plate">
+            <h2>Timed out</h2>
+            <table>
+              <tbody id="timed-out"></tbody>
+            </table>
+          </section>
+          <section class="plate">
+            <h2>
+              Messages
+              <select id="chat-room" aria-label="Room"></select>
+            </h2>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>When</th>
+                    <th>Player</th>
+                    <th>Message</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="chat-messages"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
         <section class="plate" data-panel="audit" hidden>
           <h2>Audit log</h2>
           <div class="scroll">
@@ -123,6 +152,19 @@
         </button>
       </div>
       <div class="row"><button class="quiet" data-close>Cancel</button></div>
+    </dialog>
+
+    <dialog id="player-dialog">
+      <h3 id="player-name"></h3>
+      <p class="note"><code id="player-account"></code></p>
+      <label>Cannot write in any chat room for<select id="player-hours"></select></label>
+      <p class="note" id="player-done" role="status"></p>
+      <p class="error" id="player-error" hidden></p>
+      <div class="row">
+        <button class="quiet" data-close>Close</button>
+        <button class="quiet" id="player-remove">Delete all their messages here</button>
+        <button class="step" id="player-time-out">Time out</button>
+      </div>
     </dialog>
 
     <dialog id="action-dialog">

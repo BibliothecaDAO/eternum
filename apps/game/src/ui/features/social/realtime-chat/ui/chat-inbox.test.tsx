@@ -488,7 +488,7 @@ describe("zone history auto-loads on join while chat is closed", () => {
     expect(host.textContent).toContain(words.chat.noMessages);
   });
 
-  it("does not duplicate the first-page request when a joined room reconnects", async () => {
+  it("asks the latest page once more when a room reconnects, and shows each line once", async () => {
     const { fetchSpy, roomSocket } = await startClosedAndJoin(
       () =>
         new Response(JSON.stringify({ messages: [worldLine("w-1", "welcome", 1)], nextCursor: null }), { status: 200 }),
@@ -500,8 +500,10 @@ describe("zone history auto-loads on join while chat is closed", () => {
       roomSocket.receive({ type: "joined:zone", zoneId: GLOBAL_CHAT_CHANNEL_ID, canWrite: true });
     });
 
-    expect(worldRequests(fetchSpy)).toHaveLength(1);
+    expect(worldRequests(fetchSpy)).toHaveLength(2);
     expect(stripText()).toBe("Aldric: welcome");
+    await act(async () => stripButton().click());
+    expect(lineIds()).toEqual(["w-1"]);
   });
 
   it("shows unavailable in the closed strip when first-page auto-load fails and retries only on explicit retry", async () => {

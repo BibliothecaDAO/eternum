@@ -2,6 +2,7 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { DurableObject } from "cloudflare:workers";
 import {
+  REPLY_METADATA_KEY,
   worldChatPublishSchema,
   type PlayerPresencePayload,
   type WorldChatMessage,
@@ -12,6 +13,8 @@ import { chatInboxOf, chatMemberOf, consumeChatBudget, readChatFrame, sendChat, 
 import { pushMentions } from "./mention-push";
 import { retentionCutoff, wakeAtNextExpiry } from "./retention";
 import { isPushDeviceId } from "@bibliothecadao/notifications";
+import { CHAT_REMOVAL_LIMIT, type ChatTimeoutHours, type RemovedMessages, type RoomMessage } from "./moderation-api";
+
 interface RoomMember extends ChatMember {
   canWrite: boolean;
   /**
@@ -23,6 +26,8 @@ interface RoomMember extends ChatMember {
 
 /** A room keeps thirty days of messages (retention.ts), and never more than its last five hundred. */
 const HISTORY_LIMIT = 500;
+
+const HOUR_MS = 60 * 60 * 1000;
 
 interface MessageRow extends Record<string, SqlStorageValue> {
   id: string;
@@ -48,7 +53,8 @@ export class ChatRoom extends DurableObject<Record<string, unknown>> {
     ctx.storage.sql.exec(
       `CREATE TABLE IF NOT EXISTS messages (id TEXT PRIMARY KEY, senderId TEXT NOT NULL, senderName TEXT, content TEXT NOT NULL,
          location TEXT, metadata TEXT, createdAt INTEGER NOT NULL);
-       CREATE INDEX IF NOT EXISTS messages_created ON messages (createdAt)`,
+       CREATE INDEX IF NOT EXISTS messages_created ON messages (createdAt);
+       CREATE TABLE IF NOT EXISTS timed_out (realmsId TEXT PRIMARY KEY)`,
     );
   }
 
@@ -113,6 +119,7 @@ export class ChatRoom extends DurableObject<Record<string, unknown>> {
    * as any leaving does, and a closing socket is no longer listed as present.
    */
   forgetMember(realmsId: string): void {
+    this.ctx.storage.sql.exec("DELETE FROM timed_out WHERE realmsId = ?", realmsId);
     for (const socket of this.ctx.getWebSockets(realmsId)) socket.close(1008, "account_deleted");
   }
 
@@ -137,6 +144,82 @@ export class ChatRoom extends DurableObject<Record<string, unknown>> {
     return { messages, nextCursor: rows.length === limit ? (messages.at(-1)?.createdAt as string) : null };
   }
 
+  async messages(): Promise<RoomMessage[]> {
+    await this.forgetExpired();
+    return this.ctx.storage.sql
+      .exec<MessageRow>("SELECT * FROM messages ORDER BY createdAt DESC")
+      .toArray()
+      .map(toRoomMessage);
+  }
+
+  async timedOut(): Promise<{ realmsId: string; until: number }[]> {
+    const sql = this.ctx.storage.sql;
+    const listed = sql.exec<{ realmsId: string }>("SELECT realmsId FROM timed_out").toArray();
+    const read = await Promise.all(
+      listed.map(async ({ realmsId }) => ({ realmsId, until: await this.inboxOf(realmsId).timedOutUntil() })),
+    );
+    return read.flatMap(({ realmsId, until }) => {
+      if (until !== null) return [{ realmsId, until }];
+      sql.exec("DELETE FROM timed_out WHERE realmsId = ?", realmsId);
+      return [];
+    });
+  }
+
+  async removeMessages(which: RemovedMessages): Promise<RoomMessage[]> {
+    const room = await this.ctx.storage.get<string>("room");
+    const sql = this.ctx.storage.sql;
+    const [column, value] = "id" in which ? ["id", which.id] : ["senderId", which.realmsId];
+    const removed = sql
+      .exec<MessageRow>(
+        `SELECT * FROM messages WHERE ${column} = ? ORDER BY createdAt LIMIT ?`,
+        value,
+        CHAT_REMOVAL_LIMIT,
+      )
+      .toArray()
+      .map(toRoomMessage);
+    if (removed.length === 0) return [];
+    const messageIds = removed.map(({ id }) => id);
+    const ids = JSON.stringify(messageIds);
+    sql.exec(
+      `UPDATE messages SET metadata = json_remove(metadata, '$.${REPLY_METADATA_KEY}')
+         WHERE json_extract(metadata, '$.${REPLY_METADATA_KEY}.id') IN (SELECT value FROM json_each(?))`,
+      ids,
+    );
+    sql.exec("DELETE FROM messages WHERE id IN (SELECT value FROM json_each(?))", ids);
+    this.broadcast({ type: "world:removed", zoneId: room, messageIds });
+    await this.forgetExpired();
+    return removed;
+  }
+
+  async timeOut(realmsId: string, hours: ChatTimeoutHours): Promise<{ until: number } | null> {
+    const until = Date.now() + hours * HOUR_MS;
+    const sql = this.ctx.storage.sql;
+    sql.exec("INSERT OR IGNORE INTO timed_out (realmsId) VALUES (?)", realmsId);
+    if (await this.inboxOf(realmsId).timeOut(until)) return { until };
+    sql.exec("DELETE FROM timed_out WHERE realmsId = ?", realmsId);
+    return null;
+  }
+
+  async liftTimeout(realmsId: string): Promise<void> {
+    await this.inboxOf(realmsId).timeOut(null);
+    this.ctx.storage.sql.exec("DELETE FROM timed_out WHERE realmsId = ?", realmsId);
+  }
+
+  private inboxOf(realmsId: string) {
+    return chatInboxOf(this.env, realmsId);
+  }
+
+  private async writeRefusal(member: RoomMember): Promise<{ code: string; message: string } | null> {
+    if (member.canWrite !== true) return { code: "registration_required", message: "Register for this slot to write." };
+    try {
+      const until = await this.inboxOf(member.realmsId).timedOutUntil();
+      return until === null ? null : { code: "timed_out", message: "You cannot write in chat rooms yet." };
+    } catch (error) {
+      console.error("chat_timeout_unread", error);
+      return { code: "not_sent", message: "The message was not sent." };
+    }
+  }
+
   private async publish(socket: WebSocket, member: RoomMember, message: WorldPublishMessage) {
     const room = await this.ctx.storage.get<string>("room");
     const parsed = Schema.decodeUnknownResult(worldChatPublishSchema)(message.payload);
@@ -144,8 +227,9 @@ export class ChatRoom extends DurableObject<Record<string, unknown>> {
       sendChat(socket, { type: "error", code: "invalid_world_payload", message: "Invalid message for this room." });
       return;
     }
-    if (member.canWrite !== true) {
-      sendChat(socket, { type: "error", code: "registration_required", message: "Register for this slot to write." });
+    const refusal = await this.writeRefusal(member);
+    if (refusal) {
+      sendChat(socket, { type: "error", ...refusal });
       return;
     }
     const row: MessageRow = {
@@ -154,7 +238,7 @@ export class ChatRoom extends DurableObject<Record<string, unknown>> {
       senderName: member.displayName ?? null,
       content: parsed.success.content,
       location: parsed.success.location ? JSON.stringify(parsed.success.location) : null,
-      metadata: parsed.success.metadata ? JSON.stringify(parsed.success.metadata) : null,
+      metadata: parsed.success.metadata ? JSON.stringify(this.withStandingQuote(parsed.success.metadata)) : null,
       createdAt: Date.now(),
     };
     this.ctx.storage.sql.exec(
@@ -174,6 +258,15 @@ export class ChatRoom extends DurableObject<Record<string, unknown>> {
     });
     // A player it mentions is told on each device not showing this room to them now.
     await pushMentions(this.env, room, row, (realmsId) => this.seenOn(realmsId));
+  }
+
+  private withStandingQuote(metadata: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> {
+    const { [REPLY_METADATA_KEY]: quote, ...rest } = metadata;
+    const id = (quote as { id?: unknown } | null | undefined)?.id;
+    const stands =
+      typeof id === "string" &&
+      this.ctx.storage.sql.exec("SELECT 1 FROM messages WHERE id = ?", id).toArray().length > 0;
+    return stands ? metadata : rest;
   }
 
   /** Deletes the messages past thirty days, and wakes the room again when the next one is (retention.ts). */
@@ -217,6 +310,14 @@ const presenceOf = (member: ChatMember): PlayerPresencePayload => ({
   playerId: member.realmsId,
   displayName: member.displayName ?? null,
   isOnline: true,
+});
+
+const toRoomMessage = (row: MessageRow): RoomMessage => ({
+  id: row.id,
+  realmsId: row.senderId,
+  name: row.senderName,
+  text: row.content,
+  at: row.createdAt,
 });
 
 const toWorldChatMessage = (room: string, row: MessageRow): WorldChatMessage => ({

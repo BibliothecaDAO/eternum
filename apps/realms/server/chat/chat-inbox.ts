@@ -75,6 +75,7 @@ export class ChatInbox extends DurableObject<Record<string, unknown>> {
        CREATE INDEX IF NOT EXISTS messages_created ON messages (createdAt);
        CREATE TABLE IF NOT EXISTS rooms (room TEXT PRIMARY KEY);
        CREATE TABLE IF NOT EXISTS deleted (deletedAt INTEGER NOT NULL);
+       CREATE TABLE IF NOT EXISTS room_timeout (until INTEGER NOT NULL);
        CREATE TABLE IF NOT EXISTS blocks (realmsId TEXT PRIMARY KEY, blockedAt INTEGER NOT NULL);
        CREATE TABLE IF NOT EXISTS block_list (version INTEGER NOT NULL);
        INSERT INTO block_list (version) SELECT 0 WHERE NOT EXISTS (SELECT 1 FROM block_list)`,
@@ -105,6 +106,7 @@ export class ChatInbox extends DurableObject<Record<string, unknown>> {
       displayName: member.displayName ?? null,
       channels: rooms,
       threads: this.listThreads(member.realmsId),
+      timedOutUntil: this.timedOutUntil(),
     });
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -202,13 +204,27 @@ export class ChatInbox extends DurableObject<Record<string, unknown>> {
   async forgetOwner(realmsId: string): Promise<void> {
     const sql = this.ctx.storage.sql;
     if (!this.isDeleted()) sql.exec("INSERT INTO deleted (deletedAt) VALUES (?)", Date.now());
-    sql.exec("DELETE FROM messages; DELETE FROM threads; DELETE FROM blocks");
+    sql.exec("DELETE FROM messages; DELETE FROM threads; DELETE FROM blocks; DELETE FROM room_timeout");
     await this.ctx.storage.delete("owner");
     await this.ctx.storage.deleteAlarm();
     for (const socket of this.ctx.getWebSockets()) socket.close(1008, "account_deleted");
     const rooms = sql.exec<{ room: string }>("SELECT room FROM rooms").toArray();
     await Promise.all(rooms.map(({ room }) => chatRoomOf(this.env, room).forgetMember(realmsId)));
     sql.exec("DELETE FROM rooms");
+  }
+
+  timedOutUntil(): number | null {
+    const [timeout] = this.ctx.storage.sql.exec<{ until: number }>("SELECT until FROM room_timeout").toArray();
+    return timeout && timeout.until > Date.now() ? timeout.until : null;
+  }
+
+  timeOut(until: number | null): boolean {
+    if (this.isDeleted()) return false;
+    const sql = this.ctx.storage.sql;
+    sql.exec("DELETE FROM room_timeout");
+    if (until !== null) sql.exec("INSERT INTO room_timeout (until) VALUES (?)", until);
+    for (const socket of this.ctx.getWebSockets()) sendChat(socket, { type: "rooms:timeout", until });
+    return true;
   }
 
   override async alarm(): Promise<void> {

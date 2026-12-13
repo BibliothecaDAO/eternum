@@ -49,7 +49,7 @@ impl HomeRing {
         (HomeRing { rings: Mutex::default(), requests }, received)
     }
 
-    pub fn rows(&self, game: u32, scope: &Scope, timestamp: i64) -> Result<Vec<SetRow>, String> {
+    pub fn rows(&self, game: u32, scope: &Scope) -> Result<Vec<SetRow>, String> {
         let Some(expedition) = scope.expedition.as_ref().filter(|expedition| expedition.day >= 0) else {
             return Ok(Vec::new());
         };
@@ -60,7 +60,7 @@ impl HomeRing {
             let day = RingDay { game, region, day: expedition.day };
             match rings.rings.get(&day) {
                 Some(cached) => rows.extend(cached.rows.iter().cloned()),
-                None => self.fetch(&mut rings, day, timestamp),
+                None => self.fetch(&mut rings, day, expedition.day_start),
             }
         }
         Ok(rows)

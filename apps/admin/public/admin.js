@@ -1,9 +1,14 @@
-// The operator page of one environment: three screens over its admin Worker's API. It holds no credential; the Access
-// cookie is the only thing the browser sends, and every write goes through the Worker, which logs it under the
-// signed-in name. The other environment has its own admin, which the environment switch opens.
-
-const SCREENS = { games: "Games", deploys: "Deploys", audit: "Audit" };
-const state = { screen: "games", environment: "", origin: "", other: null, phases: [] };
+const SCREENS = { games: "Games", deploys: "Deploys", chat: "Chat", audit: "Audit" };
+const state = {
+  screen: "games",
+  environment: "",
+  origin: "",
+  other: null,
+  phases: [],
+  room: null,
+  removalLimit: 0,
+  player: null,
+};
 
 const $ = (selector) => document.querySelector(selector);
 const esc = (value) =>
@@ -119,6 +124,89 @@ function renderDeploys(view) {
     .join("");
 }
 
+const account = (realmsId) =>
+  `<code title="${esc(realmsId)}">${esc(realmsId.slice(0, 8))}…${esc(realmsId.slice(-4))}</code>`;
+const duration = (hours) => (hours < 48 ? `${hours} hour${hours === 1 ? "" : "s"}` : `${hours / 24} days`);
+
+function renderChat({ rooms, room, timedOut, timeoutHours, removalLimit }) {
+  if (room.ok) state.room = room.value.id;
+  state.removalLimit = removalLimit;
+  const choices = rooms.ok ? rooms.value : [{ id: state.room, name: state.room }];
+  $("#chat-room").innerHTML = choices
+    .map(({ id, name }) => `<option value="${esc(id)}"${id === state.room ? " selected" : ""}>${esc(name)}</option>`)
+    .join("");
+  if ($("#player-hours").length === 0)
+    $("#player-hours").innerHTML = timeoutHours
+      .map((hours) => `<option value="${hours}"${hours === 24 ? " selected" : ""}>${duration(hours)}</option>`)
+      .join("");
+  $("#timed-out").innerHTML =
+    failed(timedOut, 3) ??
+    (timedOut.value
+      .map(
+        ({ realmsId, name, until }) =>
+          `<tr><td>${esc(name ?? "Unnamed")} ${account(realmsId)}</td><td class="quiet-cell">until ${when(until)} UTC</td><td class="end"><button class="quiet" data-lift="${esc(realmsId)}" data-name="${esc(name ?? "Unnamed")}">Lift</button></td></tr>`,
+      )
+      .join("") ||
+      `<tr><td class="quiet-cell">No one is timed out.</td></tr>`);
+  $("#chat-messages").innerHTML =
+    (rooms.ok ? "" : failed(rooms, 4)) +
+    (failed(room, 4) ??
+      (room.value.messages
+        .map(
+          ({ id, realmsId, name, text, at }) =>
+            `<tr><td class="quiet-cell">${when(at)}</td><td>${esc(name ?? "Unnamed")}<br>${account(realmsId)}</td><td class="said">${esc(text)}</td><td class="end"><button class="quiet" data-message="${esc(id)}">Delete</button><button class="quiet" data-player="${esc(realmsId)}" data-name="${esc(name ?? "Unnamed")}">Player</button></td></tr>`,
+        )
+        .join("") ||
+        `<tr><td class="quiet-cell" colspan="4">No messages.</td></tr>`));
+}
+
+function openPlayer(realmsId, name) {
+  state.player = { realmsId, room: state.room };
+  $("#player-name").textContent = name;
+  $("#player-account").textContent = realmsId;
+  $("#player-done").textContent = "";
+  $("#player-error").hidden = true;
+  $("#player-dialog").showModal();
+}
+
+async function actOnPlayer(player, verb, body, told) {
+  const { ok, status, data } = await api("POST", `/api/actions/chat/${verb}`, { realmsId: player.realmsId, ...body });
+  if (player === state.player) {
+    $("#player-error").hidden = ok;
+    $("#player-error").textContent = ok ? "" : (data.error ?? `Refused (${status})`);
+    if (ok) $("#player-done").textContent = told(data);
+  }
+  if (!ok) return null;
+  await load();
+  return data;
+}
+
+const timePlayerOut = (player) =>
+  actOnPlayer(
+    player,
+    "time-out",
+    { hours: Number($("#player-hours").value) },
+    ({ until }) => `Timed out until ${when(until)} UTC.`,
+  );
+
+async function removePlayerMessages(player) {
+  const { room } = player;
+  let deleted = 0;
+  let isMore = true;
+  while (isMore) {
+    const answer = await actOnPlayer(player, "remove-player-messages", { room }, ({ removed }) => {
+      deleted += removed.length;
+      return `Messages deleted: ${deleted}.`;
+    });
+    isMore = answer?.removed.length === state.removalLimit;
+  }
+}
+
+const removedText = ({ removed }) =>
+  removed
+    .map(({ name, text }) => `<br><small class="note said">${esc(name ?? "Unnamed")}: ${esc(text)}</small>`)
+    .join("");
+
 function renderAudit(view) {
   $("#audit").innerHTML = view.actions.length
     ? view.actions
@@ -126,7 +214,7 @@ function renderAudit(view) {
           (action) =>
             `<tr><td>${when(action.at)}</td><td>${esc(action.email)}</td><td>${esc(action.environment)}</td><td>${esc(
               action.action,
-            )}</td><td><span class="state ${action.state === "done" && action.status < 400 ? "done" : action.state === "sent" ? "running" : "attention"}">${
+            )}${removedText(action)}</td><td><span class="state ${action.state === "done" && action.status < 400 ? "done" : action.state === "sent" ? "running" : "attention"}">${
               action.state === "done" ? action.status : action.state
             }</span></td></tr>`,
         )
@@ -134,13 +222,14 @@ function renderAudit(view) {
     : `<tr><td class="quiet-cell" colspan="5">Nothing logged yet.</td></tr>`;
 }
 
-async function load() {
+async function load(chosenRoom = state.room) {
   const environment = state.environment;
   $("#title").textContent = SCREENS[state.screen];
   $("#env-badge").textContent = environment === "production" ? "Prod" : "Dev";
   $("#env-badge").classList.toggle("production", environment === "production");
   $("#prod-banner").hidden = environment !== "production" || state.screen === "audit";
-  const { ok, status, data } = await api("GET", `/api/${state.screen}`);
+  const room = state.screen === "chat" && chosenRoom ? `?room=${encodeURIComponent(chosenRoom)}` : "";
+  const { ok, status, data } = await api("GET", `/api/${state.screen}${room}`);
   $("#denied").hidden = ok;
   $("#denied").textContent =
     status === 403 ? `Access refused: ${data.error ?? status}` : `Could not load: ${data.error ?? status}`;
@@ -150,14 +239,11 @@ async function load() {
   if (!ok) return;
   if (state.screen === "games") renderGames(data);
   if (state.screen === "deploys") renderDeploys(data);
+  if (state.screen === "chat") renderChat(data);
   if (state.screen === "audit") renderAudit(data);
 }
 
-/**
- * One write: its dialog shows the call the Worker will make on the launch service, Send makes it, and the screen
- * reloads from what the service now holds.
- */
-function openAction({ title, fields = [], method, route, launchPath, body, note }) {
+function openAction({ title, fields = [], method, route, target, body, note }) {
   $("#action-title").textContent = title;
   $("#action-error").hidden = true;
   $("#action-form").innerHTML =
@@ -167,8 +253,7 @@ function openAction({ title, fields = [], method, route, launchPath, body, note 
   const values = () => Object.fromEntries(new FormData($("#action-form")));
   const preview = () => {
     const payload = body?.(values());
-    $("#action-call").textContent =
-      `${method} ${state.origin}${launchPath}${payload ? `\n${JSON.stringify(payload, null, 2)}` : ""}`;
+    $("#action-call").textContent = `${method} ${target}${payload ? `\n${JSON.stringify(payload, null, 2)}` : ""}`;
   };
   $("#action-form").oninput = preview;
   preview();
@@ -199,7 +284,7 @@ const setPhase = (phase) => {
     ],
     method: "PUT",
     route: `calendar/${phase}`,
-    launchPath: `/api/factory/calendar/${phase}`,
+    target: `${state.origin}/api/factory/calendar/${phase}`,
     body: (v) => ({ startsAt: v.startsAt, endsAt: v.endsAt }),
   });
 };
@@ -227,19 +312,46 @@ document.addEventListener("click", (event) => {
       title: `Refund ${button.dataset.refund}`,
       method: "POST",
       route: `slots/${button.dataset.refund}/refund`,
-      launchPath: `/api/slots/${button.dataset.refund}/refund`,
+      target: `${state.origin}/api/slots/${button.dataset.refund}/refund`,
       note: "Turns on ledger refunds for every registered player.",
     });
+  if (button.dataset.message) {
+    const { room } = state;
+    openAction({
+      title: "Delete this message",
+      method: "POST",
+      route: "chat/remove-message",
+      target: "chat",
+      body: () => ({ room, id: button.dataset.message }),
+      note: `“${esc(button.closest("tr").querySelector(".said").textContent)}” goes from every player's chat.`,
+    });
+  }
+  if (button.dataset.lift)
+    openAction({
+      title: `Let ${button.dataset.name} write again`,
+      method: "POST",
+      route: "chat/lift-timeout",
+      target: "chat",
+      body: () => ({ realmsId: button.dataset.lift }),
+    });
+  if (button.dataset.player) openPlayer(button.dataset.player, button.dataset.name);
+  if (button.id === "player-remove") removePlayerMessages(state.player);
+  if (button.id === "player-time-out") timePlayerOut(state.player);
   if (button.dataset.run) {
     const [kind, environment, name, verb] = button.dataset.run.split("/");
     openAction({
       title: `${verb === "continue" ? "Continue" : "Delete"} ${name}`,
       method: "POST",
       route: `${kind}/${environment}/${name}/${verb}`,
-      launchPath: `/api/factory/${kind}/${environment}/${name}/actions/${verb}`,
+      target: `${state.origin}/api/factory/${kind}/${environment}/${name}/actions/${verb}`,
       note: verb === "delete" ? "Only a run that is not active and not a calendar season can be deleted." : undefined,
     });
   }
+});
+
+$("#chat-room").addEventListener("change", (event) => {
+  $("#chat-messages").innerHTML = `<tr><td class="quiet-cell">Loading…</td></tr>`;
+  load(event.target.value);
 });
 
 (async () => {
