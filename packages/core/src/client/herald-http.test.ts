@@ -3,7 +3,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Shard } from "./shard";
-import { fetchHeraldGameHistory, heraldGameHistoryPages, readHerald, snapshotModelRows } from "./herald-http";
+import {
+  fetchHeraldGameHistory,
+  heraldGameHistoryPages,
+  readGameRows,
+  readHerald,
+  snapshotModelRows,
+} from "./herald-http";
 import { HeraldHttpError } from "../sync/herald-http-types";
 import { heraldStreamUrl } from "../sync/herald-routes";
 
@@ -80,6 +86,36 @@ describe("Herald HTTP client", () => {
     expect(() => snapshotModelRows({ confirmed_block: 12, game_id: "7", models: [] }, "Structure")).toThrow(
       "Herald snapshot omitted requested model Structure",
     );
+  });
+});
+
+describe("a game's rows, whatever its state", () => {
+  const model = (name: string) => ({ model: name, rows: [{ key: "0x1", value: { name } }] });
+  const answer = (...names: string[]) =>
+    new Response(JSON.stringify({ confirmed_block: 12, game_id: "7", models: names.map(model) }));
+  const asked = () => mockFetch.mock.calls.map(([url]) => String(url));
+  const read = () => readGameRows(world.url, { id: 7, models: ["Structure", "QuestProgress"], owner: "0x123" });
+
+  it("reads a settled game's rows from its review, the asked models alone, once the live route refuses one", async () => {
+    vi.stubGlobal("fetch", mockFetch);
+    mockFetch
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: "game_finalized" }), { status: 409 }))
+      .mockResolvedValueOnce(answer("TileOpt", "Structure", "QuestProgress"));
+    expect((await read()).models).toEqual([model("Structure"), model("QuestProgress")]);
+    expect(asked()).toEqual([
+      "https://gateway.example/herald/games/7/snapshot?models=Structure%2CQuestProgress&owner=0x123",
+      "https://gateway.example/herald/games/7/review/snapshot?actor=0x123",
+    ]);
+  });
+
+  it("reads a running game from the live route alone, and passes every other refusal on", async () => {
+    vi.stubGlobal("fetch", mockFetch);
+    mockFetch
+      .mockResolvedValueOnce(answer("Structure", "QuestProgress"))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: "snapshot_too_large" }), { status: 413 }));
+    expect((await read()).models).toEqual([model("Structure"), model("QuestProgress")]);
+    await expect(read()).rejects.toMatchObject({ status: 413, code: "snapshot_too_large" });
+    expect(asked().some((url) => url.includes("/review/"))).toBe(false);
   });
 });
 

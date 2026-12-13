@@ -170,3 +170,15 @@ export async function readHerald<Name extends HeraldRouteName>(
     throw new HeraldHttpError(`${url} answered ${response.status}`, response.status, await errorCode(response));
   return (await response.json()) as Answer<Name>;
 }
+
+const isFinalized = (error: unknown): boolean => error instanceof HeraldHttpError && error.code === "game_finalized";
+
+export async function readGameRows(base: string, read: HeraldRead<"snapshot">): Promise<HeraldGameSnapshot> {
+  try {
+    return await readHerald(base, "snapshot", read);
+  } catch (error) {
+    if (!isFinalized(error)) throw error;
+  }
+  const review = await readHerald(base, "review", { id: read.id, actor: read.actor ?? read.owner ?? null });
+  return { ...review, models: review.models.filter(({ model }) => read.models.includes(model)) };
+}

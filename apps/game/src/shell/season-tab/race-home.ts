@@ -3,6 +3,7 @@ import { siteKindOf, type SiteKind } from "@bibliothecadao/eternum";
 import { gloryAmount } from "@bibliothecadao/eternum/game-client";
 import {
   HISTORY_PAGE_LIMIT,
+  readGameRows,
   readHerald,
   type HeraldAspectRosterMember,
   type HeraldGameSnapshot,
@@ -91,7 +92,7 @@ const readRaceDeeds = async ({ chainId, gameId }: GameRef, owner: string, home: 
     }
   };
   const [snapshot, payouts, battles, tiles] = await Promise.all([
-    readHerald(url, "snapshot", { id: gameId, models: HOME_MODELS, owner }),
+    readGameRows(url, { id: gameId, models: HOME_MODELS, owner }),
     everySite(),
     tally({ model: "BattleEvent" }),
     tally({ story: "ExplorationReward" }),
