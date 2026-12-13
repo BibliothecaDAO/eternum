@@ -145,6 +145,21 @@ export function rssMiB(pid: number, field: "VmHWM" | "VmRSS"): number | undefine
   }
 }
 
+const CLOCK_TICKS_PER_SECOND = 100;
+
+export function cpuSeconds(pid: number): number | undefined {
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
+    const [user, system] = stat
+      .slice(stat.lastIndexOf(")") + 2)
+      .split(" ")
+      .slice(11, 13);
+    return (Number(user) + Number(system)) / CLOCK_TICKS_PER_SECOND;
+  } catch {
+    return undefined;
+  }
+}
+
 export interface World {
   rpcUrl: string;
   manifestPath: string;
