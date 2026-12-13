@@ -1,4 +1,5 @@
 import environments from "../../../deploy/first/environments.json";
+import type { ChatModerationApi } from "../../realms/server/chat/moderation-api";
 
 export type Environment = keyof typeof environments;
 
@@ -12,6 +13,7 @@ export interface AdminBindings {
   STATUS: R2Bucket;
   /** The environment's launch Worker. */
   LAUNCH: Fetcher;
+  CHAT: ChatModerationApi;
   ADMIN_ENVIRONMENT: string;
   ACCESS_TEAM_DOMAIN: string;
   ACCESS_AUD: string;

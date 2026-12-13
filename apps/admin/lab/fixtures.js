@@ -77,8 +77,39 @@ const audit = [
     state: "done",
     status: 200,
     response: "{}",
+    removed: [],
   },
 ];
+
+const chat = {
+  rooms: [
+    { id: "world:global", name: "Global" },
+    { id: "aspect:0x6230:1:2", name: "Luminary, Season 1" },
+  ],
+  messages: [
+    ["m3", "0xc3", "Corwin", "Anyone near the western altar?", 4],
+    ["m2", "0xa1", "Aldric", "A message an operator deletes", 9],
+    ["m1", "0xa1", "Aldric", "Another message by the same player", 12],
+  ].map(([id, realmsId, name, text, minutes]) => ({ id, realmsId, name, text, at: now - minutes * 60_000 })),
+  timedOut: [],
+};
+
+const chatAct = (verb, { id, realmsId, hours }) => {
+  if (verb === "time-out") {
+    const { name } = chat.messages.find((message) => message.realmsId === realmsId) ?? { name: "Aldric" };
+    const timedOut = { realmsId, name, until: now + hours * 60 * 60_000 };
+    chat.timedOut = [timedOut];
+    return [`Time out a player in chat, ${hours} h`, { until: timedOut.until }];
+  }
+  if (verb === "lift-timeout") {
+    chat.timedOut = [];
+    return ["Lift a player's chat timeout", { lifted: realmsId }];
+  }
+  const isRemoved = (message) => (id ? message.id === id : message.realmsId === realmsId);
+  const removed = chat.messages.filter(isRemoved);
+  chat.messages = chat.messages.filter((message) => !isRemoved(message));
+  return [id ? "Delete a chat message" : "Delete a player's chat messages", { removed }];
+};
 
 const json = (value, status = 200) =>
   new Response(JSON.stringify(value), { status, headers: { "content-type": "application/json" } });
@@ -115,6 +146,8 @@ const write = (environment, route, body) => {
   const env = ENVIRONMENTS[environment];
   const [first, ...rest] = route;
   let action = route.join(" ");
+  let answer = { status: "queued" };
+  if (first === "chat") [action, answer] = chatAct(rest[0], body);
   if (first === "slots" && rest.length === 0) {
     env.slots.unshift({
       chainId: "",
@@ -145,9 +178,10 @@ const write = (environment, route, body) => {
     request: JSON.stringify(body ?? null),
     state: "done",
     status: 202,
-    response: "{}",
+    response: JSON.stringify(answer),
+    removed: answer.removed ?? [],
   });
-  return json({ status: "queued" }, 202);
+  return json(answer, 202);
 };
 
 // Each environment has its own admin; the lab plays either, named by `?environment=`, and links to the other.
@@ -165,6 +199,16 @@ window.fetch = async (input, init = {}) => {
     });
   if (path === "/api/audit") return json({ actions: audit.filter((row) => row.environment === environment) });
   if (path === "/api/games") return json(games(environment));
+  if (path === "/api/chat") {
+    const id = new URL(input, location.href).searchParams.get("room") ?? chat.rooms[0].id;
+    const { messages, timedOut } = chat;
+    return json({
+      rooms: ok(chat.rooms),
+      room: ok({ id, messages }),
+      timedOut: ok(timedOut),
+      timeoutHours: [1, 24, 168, 720],
+    });
+  }
   if (path === "/api/deploys") return json(deploys(environment));
   if (method !== "GET" && path.startsWith("/api/actions/"))
     return write(

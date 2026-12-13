@@ -296,3 +296,31 @@ it("gives the chat message scroller top padding and a top fade mask so scrolled 
   expect(style.paddingTop).not.toBe("0px");
   expect(style.maskImage).toContain("linear-gradient");
 });
+
+it("says when a timed-out player can write again, and why, in place of the field, which comes back at the end", () => {
+  vi.useFakeTimers();
+  try {
+    drawRoom([message("1", "Aldric", "hold the ford")]);
+    act(() => useRealtimeChatStore.setState({ timedOutUntil: Date.now() + 23 * 3_600_000 }));
+    expect(field()).toBeNull();
+    const told = () => host.querySelector('[role="status"]')?.textContent;
+    expect(told()).toBe(`${words.chat.writeAgainIn("23h")}${words.chat.timeoutReason}`);
+    expect(host.textContent).toContain("hold the ford");
+    act(() => vi.advanceTimersByTime(22 * 3_600_000));
+    expect(told()).toContain(words.chat.writeAgainIn("1h"));
+    act(() => vi.advanceTimersByTime(3_600_000));
+    expect(told()).toBeUndefined();
+    expect(field()).not.toBeNull();
+  } finally {
+    act(() => useRealtimeChatStore.setState({ timedOutUntil: null }));
+    vi.useRealTimers();
+  }
+});
+
+it("puts a reply away when the message it answers is deleted", () => {
+  drawRoom([message("1", "Aldric", "hold the ford")]);
+  act(() => [...host.querySelectorAll("button")].find(({ textContent }) => textContent === words.chat.reply)!.click());
+  expect(host.querySelector(`[aria-label="${words.chat.cancelReply}"]`)).not.toBeNull();
+  act(() => useRealtimeChatStore.setState({ removedMessageIds: ["1"] }));
+  expect(host.querySelector(`[aria-label="${words.chat.cancelReply}"]`)).toBeNull();
+});

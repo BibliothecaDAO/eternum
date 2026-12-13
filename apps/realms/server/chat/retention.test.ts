@@ -1,15 +1,14 @@
-import { existsSync } from "node:fs";
-import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { beforeAll, expect, it } from "vitest";
 
 import type { ChatInbox } from "./chat-inbox";
-import { CHAT_RETENTION_MS } from "./retention";
+import { CHAT_RETENTION_MS } from "./chat-objects";
 
 import {
   buildWorkerBundle,
   migrationStatements,
   newStorage,
+  objectStorage,
   OPERATOR_TOKEN,
   ORIGIN,
   startWorker,
@@ -44,13 +43,6 @@ const startOver = async (storage: string, clockOffset = 0) =>
     vapid: await vapidKeys(),
     outbound: () => new Response(null, { status: 599 }),
   });
-
-/** A Durable Object's own SQLite storage, as workerd keeps it under the test's storage directory. */
-const objectStorage = (storage: string, className: string, id: string) => {
-  const file = join(storage, "do", `identity-${className}`, `${id}.sqlite`);
-  expect(existsSync(file)).toBe(true);
-  return file;
-};
 
 const withStorage = <T>(file: string, read: (db: DatabaseSync) => T): T => {
   const db = new DatabaseSync(file);

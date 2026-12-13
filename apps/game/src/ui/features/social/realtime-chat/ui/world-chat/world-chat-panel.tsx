@@ -1,4 +1,4 @@
-import { formatClockTime } from "@bibliothecadao/types";
+import { formatClockTime, formatDuration } from "@bibliothecadao/types";
 import { HudNotice } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -21,6 +21,7 @@ import { nextHistoryCursor } from "../../model/store";
 import { useStickToLatest } from "@/hooks/use-stick-to-latest";
 import { JumpToLatest } from "../shared/jump-to-latest";
 import { useChatMentions } from "../../hooks/use-chat-mentions";
+import { useTimeoutLeft } from "../../hooks/use-timeout-left";
 import { mentions, messageParts } from "../../model/mentions";
 import { useLinkOpener } from "../shared/leaving-realms";
 import { MessageComposer } from "../shared/message-composer";
@@ -75,7 +76,10 @@ export function WorldChatPanel({ zoneId, name, className }: WorldChatPanelProps)
   const links = useLinkOpener();
   const section = useRef<HTMLElement>(null);
   const quoted = useShowMessage(section);
-  const [replying, setReplying] = useState<WorldChatMessage | null>(null);
+  const [answered, setReplying] = useState<WorldChatMessage | null>(null);
+  const isAnsweredRemoved = useRealtimeChatSelector((state) => state.removedMessageIds.includes(answered?.id ?? ""));
+  const replying = isAnsweredRemoved ? null : answered;
+  const timeoutLeft = useTimeoutLeft();
   // A player's card, opened under the message whose name was pressed; one at a time.
   const [card, setCard] = useState<string | null>(null);
   const self = useRealtimeChatSelector((state) => state.identity?.playerId);
@@ -233,6 +237,11 @@ export function WorldChatPanel({ zoneId, name, className }: WorldChatPanelProps)
       {refusal && <p className="px-3 text-hud-label text-hud-warn">{REFUSALS[refusal]}</p>}
       {readOnly ? (
         <p className="px-3 py-2 text-hud-label text-hud-cue">{words.chat.registeredWrite}</p>
+      ) : timeoutLeft !== null ? (
+        <div role="status" className="border-t border-hud-divider px-3 pb-3 pt-2.5">
+          <p className="text-hud-body">{words.chat.writeAgainIn(formatDuration(timeoutLeft))}</p>
+          <p className="text-hud-label text-hud-cue">{words.chat.timeoutReason}</p>
+        </div>
       ) : (
         <MessageComposer
           onSend={async (value, place) => {

@@ -17,6 +17,23 @@ export const handleProfile = async (db: D1Database, realmsId: string): Promise<R
   return user ? json({ realmsId: normalized, ...profileOfIdentityUser(user) }) : json({ error: "not_found" }, 404);
 };
 
+export const chosenNames = async (
+  db: D1Database,
+  realmsIds: readonly string[],
+): Promise<ReadonlyMap<string, string | null>> => {
+  const answers = await Promise.all(
+    inChunks(realmsIds).map((chunk) =>
+      db
+        .prepare(`SELECT "realmsId", id, name FROM "user" WHERE "realmsId" IN (${placeholders(chunk)})`)
+        .bind(...chunk)
+        .all<{ realmsId: string; id: string; name: string }>(),
+    ),
+  );
+  return new Map(
+    answers.flatMap(({ results }) => results.map((user) => [user.realmsId, profileOfIdentityUser(user).name])),
+  );
+};
+
 /** D1 binds at most 100 parameters per statement. */
 
 interface NamedAccountRow {

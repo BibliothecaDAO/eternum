@@ -1921,6 +1921,8 @@ const CHAT_WORDS = {
   /** Under the chat of a reader the room does not let write. */
   registeredWrite: "Players registered in this Blitz write here.",
   rateLimited: "Too fast. Wait a moment.",
+  writeAgainIn: (duration: string) => `You can write again in ${duration}.`,
+  timeoutReason: "Racist or hateful language",
   refused: "That message was not sent.",
   /** Over a chat scrolled up to read, once a newer message arrived: it jumps to the latest. */
   newMessages: "New messages",

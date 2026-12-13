@@ -1,11 +1,12 @@
 import { disposeWorker } from "../../../packages/value-ledger/test-support/workerd";
 import { SIGN_IN_CODE_LENGTH } from "@realms-world/identity";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Miniflare } from "miniflare";
 import type { ApnsCredentials } from "./apns-push";
+import type { ChatModerationApi } from "./chat/moderation-api";
 import { afterAll } from "vitest";
 import { unstable_readConfig } from "wrangler";
 
@@ -15,6 +16,17 @@ import { unstable_readConfig } from "wrangler";
  * keeps each sign-in code it is asked to send, and everything else by `outbound`.
  */
 export const WORKER_NAME = "identity";
+const OPERATOR_WORKER = "operator";
+const OPERATOR_PAGE = `export default {
+  async fetch(request, env) {
+    const { method, given } = await request.json();
+    try {
+      return Response.json((await env.CHAT[method](...given)) ?? null);
+    } catch (error) {
+      return new Response(String(error), { status: 502 });
+    }
+  },
+};`;
 const STAGING_CONFIG = unstable_readConfig({
   config: new URL("../wrangler.jsonc", import.meta.url).pathname,
   env: "staging",
@@ -79,23 +91,20 @@ export const startWorker = async (options: {
   launchDirectory?: (request: Request) => Response | Promise<Response>;
   clockOffset?: number;
 }) => {
-  const mf = new Miniflare({
+  const identity = {
     name: WORKER_NAME,
     modulesRoot: options.bundle,
     modules: [
-      { type: "ESModule", path: join(options.bundle, "test-clock.js"), contents: TEST_CLOCK },
-      { type: "ESModule", path: join(options.bundle, "worker.js") },
+      { type: "ESModule" as const, path: join(options.bundle, "test-clock.js"), contents: TEST_CLOCK },
+      { type: "ESModule" as const, path: join(options.bundle, "worker.js") },
     ],
     compatibilityDate: "2026-07-30",
     compatibilityFlags: ["nodejs_compat"],
     d1Databases: { DB: "identity" },
-    d1Persist: join(options.storage, "d1"),
     durableObjects: Object.fromEntries(
       Object.entries(DURABLE_OBJECTS).map(([binding, className]) => [binding, { className, useSQLite: true }]),
     ),
-    durableObjectsPersist: join(options.storage, "do"),
     r2Buckets: { SHARE_CARDS: "share-cards" },
-    r2Persist: join(options.storage, "r2"),
     ratelimits: {
       DIRECTORY_RATE_LIMIT: { namespace_id: "1005", simple: { limit: 600, period: 60 } },
       PUBLIC_RATE_LIMIT: { namespace_id: "1001", simple: { limit: 1000, period: 60 } },
@@ -131,7 +140,37 @@ export const startWorker = async (options: {
       inbox.set(email.to[0]!, email.text.match(new RegExp(`\\b\\d{${SIGN_IN_CODE_LENGTH}}\\b`))![0]);
       return Response.json({ id: "sent" });
     },
+  };
+  const operator = {
+    name: OPERATOR_WORKER,
+    modules: true as const,
+    script: OPERATOR_PAGE,
+    compatibilityDate: identity.compatibilityDate,
+    serviceBindings: { CHAT: { name: WORKER_NAME, entrypoint: "ChatModeration" } },
+  };
+  const mf = new Miniflare({
+    d1Persist: join(options.storage, "d1"),
+    durableObjectsPersist: join(options.storage, "do"),
+    r2Persist: join(options.storage, "r2"),
+    workers: [identity, operator],
   });
+  const moderate = async (method: string, ...given: unknown[]) => {
+    const worker = await mf.getWorker(OPERATOR_WORKER);
+    const response = await worker.fetch("https://operator.test", {
+      method: "POST",
+      body: JSON.stringify({ method, given }),
+    });
+    if (!response.ok) throw new Error(await response.text());
+    return response.json();
+  };
+  const chatModeration: ChatModerationApi = {
+    rooms: () => moderate("rooms") as ReturnType<ChatModerationApi["rooms"]>,
+    room: (...given) => moderate("room", ...given) as ReturnType<ChatModerationApi["room"]>,
+    remove: (...given) => moderate("remove", ...given) as ReturnType<ChatModerationApi["remove"]>,
+    timedOut: () => moderate("timedOut") as ReturnType<ChatModerationApi["timedOut"]>,
+    timeOut: (...given) => moderate("timeOut", ...given) as ReturnType<ChatModerationApi["timeOut"]>,
+    liftTimeout: async (...given) => void (await moderate("liftTimeout", ...given)),
+  };
   workers.add(mf);
   const inbox = new Map<string, string>();
   const signedIn = (response: { headers: { getSetCookie(): string[] } }) =>
@@ -159,6 +198,7 @@ export const startWorker = async (options: {
   return {
     mf,
     signInWithEmailCode,
+    chatModeration,
     /** The last sign-in code the email provider was asked to send to this address. */
     sentCode: (email: string) => inbox.get(email),
     db: (await mf.getD1Database("DB")) as unknown as D1Database,
@@ -276,6 +316,12 @@ const everyObject = (clocks: ObjectClock[], now: number): ObjectClock => {
     running: clocks.some(({ running }) => running),
     now,
   };
+};
+
+export const objectStorage = (storage: string, className: string, id: string) => {
+  const file = join(storage, "do", `${WORKER_NAME}-${className}`, `${id}.sqlite`);
+  if (!existsSync(file)) throw new Error(`${className} ${id} stored nothing`);
+  return file;
 };
 
 const TEST_CLOCK_PATH = "/test-clock";
