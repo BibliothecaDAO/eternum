@@ -468,7 +468,7 @@ const GameCardSection = () => (
         <AppGameCard
           age="blitz"
           painting="blitz-spires"
-          title={<AppGameName age="blitz" name="Blitz" when="16:30" />}
+          title={<AppGameName age="blitz" name="Blitz" />}
           facts={<AppChip tone="warn">Entry closes in 2h 4m</AppChip>}
           verb={
             <AppButton kind="secondary" icon="plus">

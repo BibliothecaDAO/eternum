@@ -25,6 +25,7 @@ export type PlayBoardFacts = {
   signedIn: boolean;
   games: readonly DirectoryGame[];
   finished: readonly DirectoryGame[];
+  lastSeason: DirectoryGame | null;
   seenResults: ReadonlySet<string>;
 };
 
@@ -38,7 +39,8 @@ const LEAD_ORDER: readonly ((item: PlayItem) => boolean)[] = [
 
 export const playBoard = (facts: PlayBoardFacts): PlayBoard => {
   const items = [...frontierItems(facts), ...resultItems(facts)];
-  const lead = LEAD_ORDER.map((matches) => items.find(matches)).find((item) => item !== undefined) ?? null;
+  const lead =
+    LEAD_ORDER.map((matches) => items.find(matches)).find((item) => item !== undefined) ?? lastSeasonItem(facts);
   const rehearsals = rehearsalItems(facts);
   const results = items.filter((item) => item !== lead && item.verb === "results");
   return { lead, rehearsals, results };
@@ -58,6 +60,9 @@ const frontierItems = ({ games, signedIn }: PlayBoardFacts): PlayItem[] => {
   if (signedIn && live && hasSeasonRealm(season)) return [gameItem(season, "resume", true)];
   return [gameItem(season, "play", false)];
 };
+
+const lastSeasonItem = ({ lastSeason }: PlayBoardFacts): PlayItem | null =>
+  lastSeason && gameItem(lastSeason, "results", hasSeasonRealm(lastSeason));
 
 const rehearsalItems = ({ games, signedIn }: PlayBoardFacts): PlayItem[] =>
   games

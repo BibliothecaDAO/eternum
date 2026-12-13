@@ -2,7 +2,7 @@ import { readHerald, HeraldHttpError, type GameRef } from "@bibliothecadao/etern
 import type { HeraldAspectRace, HeraldAspectRoster } from "@bibliothecadao/eternum/game-sync";
 import { aspects, type AspectId } from "@bibliothecadao/types";
 import { realmsAccountAddress } from "@realms-world/identity/account";
-import { hashKey, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { hashKey, type QueryClient, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 
 import { useIdentitySession, useIdentitySessionStore } from "@/hooks/context/identity-session";
@@ -34,6 +34,7 @@ interface ShardDirectory {
 }
 
 const DIRECTORY_QUERY_KEY = ["shell", "directory"] as const;
+const HISTORY_QUERY_KEY = ["shell", "history"] as const;
 const DIRECTORY_POLL_MS = 15_000;
 const DIRECTORY_CATCH_UP_MS = 1_000;
 const DIRECTORY_CATCH_UP_WINDOW_MS = 15_000;
@@ -63,7 +64,8 @@ const isCatchingUp = (directory: ShardDirectory | undefined): boolean =>
  */
 export const fetchDirectories = async (player: string | null): Promise<ShardDirectory> => {
   const shard = await fetchDirectory(player);
-  if (!shard?.games) return { games: [] };
+  if (!shard) return { games: [] };
+  if (!shard.games) throw new Error("The directory could not read its shard");
   const { chainId } = shard;
   return { games: shard.games.map((game) => ({ ...game, chainId })), confirmedBlock: shard.confirmedBlock };
 };
@@ -154,14 +156,36 @@ export const followRealmsPlayer = (onChange: () => void): (() => void) => {
   };
 };
 
+const gamesMissingFrom = (games: readonly DirectoryGame[], wanted: readonly DirectoryGame[]): DirectoryGame[] =>
+  wanted.filter(({ chainId, game_id }) => !games.some((game) => game.chainId === chainId && game.game_id === game_id));
+
+const keepGamesUntilSettled = async (
+  client: QueryClient,
+  before: ShardDirectory | undefined,
+  now: ShardDirectory,
+): Promise<ShardDirectory> => {
+  const left = gamesMissingFrom(now.games, before?.games ?? []);
+  if (left.length === 0) return now;
+  await client.invalidateQueries({ queryKey: HISTORY_QUERY_KEY });
+  const settled = await client.fetchQuery(EVERY_SETTLED_GAME).catch(() => []);
+  return { ...now, games: [...now.games, ...gamesMissingFrom(settled, left)] };
+};
+
 export const useDirectory = () => {
   const identity = useIdentitySession();
   const client = useQueryClient();
   const realmsId = identity.status === "signed-in" ? identity.session.user.realmsId : null;
+  const queryKey = [...DIRECTORY_QUERY_KEY, realmsId];
   return useQuery({
-    queryKey: [...DIRECTORY_QUERY_KEY, realmsId],
-    queryFn: async () =>
-      fetchDirectories(realmsId ? realmsPlayerOf(realmsId, await client.fetchQuery(GUARDIAN_QUERY)) : null),
+    queryKey,
+    queryFn: async () => {
+      const player = realmsId ? realmsPlayerOf(realmsId, await client.fetchQuery(GUARDIAN_QUERY)) : null;
+      return keepGamesUntilSettled(
+        client,
+        client.getQueryData<ShardDirectory>(queryKey),
+        await fetchDirectories(player),
+      );
+    },
     enabled: identity.status !== "loading",
     refetchInterval: (query) => (isCatchingUp(query.state.data) ? DIRECTORY_CATCH_UP_MS : DIRECTORY_POLL_MS),
   });
@@ -178,7 +202,7 @@ export const useRecentResults = (
   mode: DirectoryGame["mode"] | null = null,
 ) =>
   useQuery({
-    queryKey: ["shell", "history", "recent", limit, player, mode],
+    queryKey: [...HISTORY_QUERY_KEY, "recent", limit, player, mode],
     queryFn: () => fetchDirectoryHistory({ limit, player, mode }),
     enabled,
     staleTime: 30_000,
@@ -189,13 +213,9 @@ export const useSettledGames = () => {
   const identity = useIdentitySession();
   const client = useQueryClient();
   const realmsId = identity.status === "signed-in" ? identity.session.user.realmsId : null;
-  const everyone = useQuery({
-    queryKey: ["shell", "history", "all"],
-    queryFn: () => readHistory(null),
-    staleTime: 60_000,
-  });
+  const everyone = useQuery(EVERY_SETTLED_GAME);
   const own = useQuery({
-    queryKey: ["shell", "history", "own", realmsId],
+    queryKey: [...HISTORY_QUERY_KEY, "own", realmsId],
     queryFn: async () => readHistory(realmsPlayerOf(realmsId!, await client.fetchQuery(GUARDIAN_QUERY))),
     enabled: realmsId !== null,
     staleTime: 60_000,
@@ -211,10 +231,17 @@ const readHistory = async (player: string | null) => {
   let cursor: string | null = null;
   do {
     const page = await fetchDirectoryHistory({ limit: HISTORY_PAGE, cursor, player });
+    if (page.failures.length > 0) throw new Error("The finished games could not be read");
     games.push(...page.games);
     cursor = page.next ?? null;
   } while (cursor !== null);
   return games;
+};
+
+const EVERY_SETTLED_GAME = {
+  queryKey: [...HISTORY_QUERY_KEY, "all"],
+  queryFn: () => readHistory(null),
+  staleTime: 60_000,
 };
 
 const withOwnEntries = (everyone: readonly DirectoryGame[], own: readonly DirectoryGame[]): DirectoryGame[] =>

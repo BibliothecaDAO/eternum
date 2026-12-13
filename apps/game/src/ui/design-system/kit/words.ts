@@ -1804,7 +1804,6 @@ const WORDS = {
   /** A game under way. */
   live: "Live",
   /** Play's lead when no mode has a game live or scheduled. */
-  noSeason: "No season running",
 } as const;
 
 /** The desktop footer on the pages that scroll: its columns and their links. */

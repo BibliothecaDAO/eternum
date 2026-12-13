@@ -38,6 +38,7 @@ export const PlayPage = () => {
   const sessionLoading = facts.sessionStatus === "loading";
   const firstVisit = facts.sessionStatus === "anonymous" && facts.board?.lead?.verb === "play";
   const leadFrontier = facts.board?.lead?.game ?? null;
+  const seasonRuns = leadFrontier !== null && facts.board?.lead?.verb !== "results";
   const leadRace = leadFrontier?.aspect_race ?? null;
   const hasActiveRealm = leadFrontier !== null && leadFrontier.status === "Live" && hasSeasonRealm(leadFrontier);
   const playerAspect = facts.signedIn ? seasonPlayerAspect(leadFrontier) : null;
@@ -75,7 +76,7 @@ export const PlayPage = () => {
                 />
               )}
               {hasActiveRealm && leadFrontier && <TodayQuestPanel game={leadFrontier} now={facts.now} />}
-              {leadFrontier !== null && <PlayInviteStrip />}
+              {seasonRuns && <PlayInviteStrip />}
               {facts.board.rehearsals.map((item) => (
                 <RehearsalCard key={item.key} item={item} now={facts.now} signedIn={facts.signedIn} />
               ))}
@@ -115,8 +116,7 @@ const LeadOrState = ({ facts }: { facts: PlayFacts }) => {
         <AppSkeleton rows={1} />
       </QuietLead>
     );
-  if (!facts.board.lead && facts.gaps.length > 0) return null;
-  if (!facts.board.lead) return <QuietLead title={words.app.noSeason} />;
+  if (!facts.board.lead) return null;
   return <LeadCard item={facts.board.lead} now={facts.now} signedIn={facts.signedIn} className="h-full" />;
 };
 

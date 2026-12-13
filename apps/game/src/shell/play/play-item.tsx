@@ -15,9 +15,17 @@ import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { words } from "@/ui/design-system/kit/words";
 
 import { entryHref } from "../game-links";
-import { type DirectoryGame, gameRefOf } from "../herald";
-import { directoryDay, isAccelerated, seasonDayLabel, seasonDaysOf, seasonPlayerHome, seasonTitle } from "../season";
-import { gameStart } from "../season-tab/history-row";
+import { type DirectoryGame, gameRefOf, isAspectSeason } from "../herald";
+import {
+  aspectRaceStandings,
+  directoryDay,
+  isAccelerated,
+  seasonDayLabel,
+  seasonDaysOf,
+  seasonEnded,
+  seasonPlayerHome,
+  seasonTitle,
+} from "../season";
 import { resultsHref } from "../season-tab/results-link";
 import { useRequestSignIn } from "../sign-in/connect";
 import { ageOf } from "./ages";
@@ -67,15 +75,29 @@ const verbOf = (item: PlayItem, signedIn: boolean, rehearsal = false, lead = fal
   }
 };
 
-const startOf = (item: PlayItem): string | undefined => (item.verb === "results" ? gameStart(item.game) : undefined);
-
 const ItemFacts = ({ item, now, firstVisit }: { item: PlayItem; now: number; firstVisit: boolean }) => {
   const { game } = item;
-  if (item.verb === "results")
-    return <AppChip icon="victory">{`${words.play.ended} ${clockLine(null, game.clock.end_at, now)}`}</AppChip>;
+  if (item.verb === "results") return <EndedSeasonFacts game={game} />;
   if (!isGameLive(game)) return <AppClockChip prefix="starts" at={game.clock.start_main_at} now={now} />;
   if (firstVisit) return <p className="text-app-body text-app-ink">{words.pitch}</p>;
   return <SeasonDay game={game} now={now} />;
+};
+
+const EndedSeasonFacts = ({ game }: { game: DirectoryGame }) => {
+  const winner = isAspectSeason(game)
+    ? aspectRaceStandings(game.aspect_race, game.aspect_members ?? null).winner
+    : null;
+  return (
+    <>
+      <AppChip icon="victory">{seasonEnded(game)}</AppChip>
+      {winner && (
+        <p className="flex items-center gap-2 text-app-body text-app-ink">
+          <AspectMark aspect={winner.id} size={28} decorative />
+          {words.aspectPage.won(winner.name)}
+        </p>
+      )}
+    </>
+  );
 };
 
 const SeasonDay = ({ game, now }: { game: DirectoryGame; now: number }) => {
@@ -143,7 +165,7 @@ export const LeadCard = ({ item, now, signedIn, className }: ItemProps & { class
         painting={age.painting}
         size="lead"
         className="h-full"
-        title={<AppGameName age="frontier" name={age.name} when={startOf(item)} />}
+        title={<AppGameName age="frontier" name={age.name} />}
         facts={<ItemFacts item={item} now={now} firstVisit={false} />}
         verb={<ItemVerbButton item={item} signedIn={signedIn} lead />}
         idle={idleCard([item])}

@@ -51,6 +51,8 @@ vi.mock("@/ui/design-system/kit/player-name", () => ({
   PlayerName: ({ account }: { account: string }) => <span>{account}</span>,
 }));
 
+import { words } from "@/ui/design-system/kit/words";
+
 import { openedFrom } from "../frame/opened-from";
 import { entryHref } from "../game-links";
 import { ResultsPage } from "./results-page";
@@ -108,8 +110,7 @@ it("keeps the player's own ended season in reach: its results lead back into it,
 it("offers no way in to a reader who held no realm in that season", async () => {
   player.current = "0xc0ffee";
   const { button } = await open();
-  expect(button("Season")).toBeDefined();
-  expect(button("Withdraw")).toBeUndefined();
+  expect([button("Season")?.textContent, button("Withdraw")]).toEqual(["Season", undefined]);
 });
 
 it("has no Back: opened from a list, no Continue either; opened from Play, Continue, Post on X leading for a player with a card", async () => {
@@ -162,7 +163,7 @@ it("shows no podium for a season that ended with no prize pool, never one still 
   ]);
 });
 
-it("offers Withdraw on an ended Aspect season when the player holds a realm there, and omits it otherwise", async () => {
+it("offers no Withdraw on an ended Aspect season, whose LORDS are sent to the player's wallet", async () => {
   const aspectSeason = {
     chainId: "0x52",
     game_id: 3,
@@ -206,14 +207,6 @@ it("offers Withdraw on an ended Aspect season when the player holds a realm ther
     },
   };
   directory.games = [aspectSeason];
-  const withRealm = await open();
-  await act(async () => withRealm.button("Withdraw")!.click());
-  expect(withRealm.container.querySelector("[data-where]")!.textContent).toBe(
-    entryHref({ chainId: "0x52", game_id: 3 }, "play"),
-  );
-  await unmount?.();
-
-  directory.games = [{ ...aspectSeason, player_state: null }];
-  const withoutRealm = await open();
-  expect(withoutRealm.button("Withdraw")).toBeUndefined();
+  const { button } = await open();
+  expect([button(words.result.endMap)?.textContent, button("Withdraw")]).toEqual([words.result.endMap, undefined]);
 });
