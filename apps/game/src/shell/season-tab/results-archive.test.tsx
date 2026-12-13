@@ -80,10 +80,6 @@ const podium = (container: HTMLElement) =>
   [...container.querySelectorAll('[data-card="podium"] li')].map((place) =>
     [...place.querySelectorAll("b, .season-card__holder, .season-card__count")].map((cell) => cell.textContent),
   );
-/**
- * The page's own buttons, each by its word (a sharing step without its number): Season, the end map, Withdraw,
- * Continue, then the two steps to post.
- */
 const buttons = (container: HTMLElement) =>
   [...container.querySelectorAll("button[data-kind]")].map((button) => button.textContent?.replace(/^\d/, ""));
 
@@ -100,7 +96,6 @@ it.each([390, 1440])("shows the Playtest's recap from its archive, with no shard
   ]);
   // A reader with no realm on the board: no card, nothing to share.
   expect(container.querySelector(".season-deck")).toBeNull();
-  // Its shard is gone: no end map to open; Continue is the page's step.
   expect(buttons(container)).toEqual(["Season", "Continue"]);
 });
 

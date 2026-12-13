@@ -119,7 +119,7 @@ describe("a spectator", () => {
     }
   });
 
-  describe("a signed-in player watching the season they played (Results, See the end map; live-qa-night P3-10)", () => {
+  describe("a signed-in player watching the season they played (live-qa-night P3-10)", () => {
     const own = { address: "0x0b0b", structure_id: "42" };
     const enterToSpectate = () => {
       resetEntryDestination();

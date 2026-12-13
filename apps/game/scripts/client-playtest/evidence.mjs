@@ -32,7 +32,6 @@ export function buildPlaytestUrl({ baseUrl, chainId, gameId, rendererMode, devOv
     throw new Error("buildPlaytestUrl requires a chainId and a gameId");
   }
   const url = new URL(baseUrl);
-  // Play's Watch link (`entryHref(game, "spectate")`): the game, not a scene of it.
   url.pathname = `/g/${chainId}/${gameId}`;
   url.searchParams.set("spectate", "true");
   url.searchParams.set("rendererMode", rendererMode);

@@ -2,8 +2,8 @@ import { expect, it, spyOn, afterEach } from "bun:test";
 import { deriveGameSyncScope, scopeInputKeys, rowInGameSyncScope } from "@bibliothecadao/eternum/game-sync-models";
 import {
   DAY_UNITS_PER_BAG,
+  dayOf,
   expeditionRealmSite,
-  seasonDay,
   type ExpeditionRules,
 } from "@bibliothecadao/eternum/expeditions";
 import type { GameClient } from "@bibliothecadao/eternum";
@@ -32,7 +32,7 @@ const rows = [
   { model: "Structure", value: { entity_id: "1", owner: "10", base: { category: 1 }, metadata: { realm_id: 1 } } },
   { model: "Structure", value: site },
   { model: "ExplorerTroops", value: { explorer_id: "2", owner: "1", troops: { count: "1" } } },
-  { model: "ArmyDay", value: { explorer_id: "2", day: String(seasonDay(calendar, calendar.startMainAt)) } },
+  { model: "ArmyDay", value: { explorer_id: "2", day: String(dayOf(calendar, calendar.startMainAt)!.index) } },
   {
     model: "TileOccupancy",
     value: { entity_id: "2", alt: false, col: first.col, row: first.row + 200, category: 15, is_structure: false },

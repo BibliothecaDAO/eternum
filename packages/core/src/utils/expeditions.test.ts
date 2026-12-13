@@ -13,7 +13,6 @@ import {
   dayOf,
   entityHomeNamespace,
   hasSharedDeep,
-  seasonDay,
   expeditionDayEndsAt,
   expeditionDepth,
   expeditionRealmSite,
@@ -317,9 +316,9 @@ it("expeditionDayEndsAt holds to each of its rules", () => {
 
 it("counts season days from the exact start, whatever the time of day", () => {
   const offset = { ...rules, startMainAt: rules.startMainAt + 2_350 };
-  expect(seasonDay(offset, offset.startMainAt)).toBe(0);
-  expect(seasonDay(offset, dayOf(offset, offset.startMainAt)!.end - 1)).toBe(0);
-  expect(seasonDay(offset, dayOf(offset, offset.startMainAt)!.end)).toBe(1);
+  expect(dayOf(offset, offset.startMainAt)?.index).toBe(0);
+  expect(dayOf(offset, dayOf(offset, offset.startMainAt)!.end - 1)?.index).toBe(0);
+  expect(dayOf(offset, dayOf(offset, offset.startMainAt)!.end)?.index).toBe(1);
 });
 
 describe("siteReward", () => {
@@ -418,7 +417,7 @@ describe("siteReward", () => {
 it("has no season day or map site before the exact start", () => {
   const late = { ...rules, startMainAt: 86400 + 3600 };
   for (const now of [0, 86400, late.startMainAt - 1]) {
-    expect(seasonDay(late, now)).toBeNull();
+    expect(dayOf(late, now)).toBeNull();
     expect(expeditionRealmSite(late, 1, now)).toBeNull();
     expect(expeditionSpireTile(late, structure(), now)).toBeNull();
     vi.spyOn(timestamp, "getBlockTimestamp").mockReturnValue({ currentBlockTimestamp: now } as never);
@@ -437,7 +436,7 @@ it("has no season day or map site before the exact start", () => {
       ),
     ).toBeNull();
   }
-  expect(seasonDay(late, late.startMainAt)).toBe(0);
+  expect(dayOf(late, late.startMainAt)?.index).toBe(0);
   expect(expeditionRealmSite(late, 1, late.startMainAt)).toEqual({ col: 5, row: 5 });
   vi.restoreAllMocks();
 });

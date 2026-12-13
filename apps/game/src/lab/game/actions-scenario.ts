@@ -1,12 +1,12 @@
 import {
   armyOaths,
+  dayOf,
   entityHomeNamespace,
   expeditionRealmSite,
   getExplorerInfoFromTileOccupier,
   readExpeditionRules,
   readTroopRaiseCost,
   researchTier,
-  seasonDay,
   troopOathSlots,
 } from "@bibliothecadao/eternum";
 import {
@@ -224,7 +224,7 @@ const deployArmy: Answer = (command, chain, now) => {
   const stamina = slot.inherited
     ? { ...slot.inherited, amount: BigInt(Math.min(Number(slot.inherited.amount), maximum)) }
     : { amount: BigInt(maximum), settled_at: BigInt(now), remainder: 0 };
-  const day = seasonDay(readExpeditionRules(chain, 1)!, now)!;
+  const { index: day } = dayOf(readExpeditionRules(chain, 1)!, now)!;
   return [
     { model: "ArmyProgress", key: `0xaf${explorerId}`, value: wire(progress) },
     {

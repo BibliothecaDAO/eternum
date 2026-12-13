@@ -163,9 +163,11 @@ const AspectPodium = ({
   const lords = aspectLords(game.aspect_race);
   return (
     <Card name="podium" alone={alone}>
-      <h2 className="season-card__title">
-        {winner ? <SeasonWonBy aspect={winner.id} name={winner.name} /> : words.recap.podium}
-      </h2>
+      {winner && (
+        <h2 className="season-card__title">
+          <SeasonWonBy aspect={winner.id} name={winner.name} />
+        </h2>
+      )}
       <ol className="season-card__podium">
         {standings.map(({ id, name, rank, height }) => (
           <li key={id} data-own={id === own || undefined} data-race-aspect={id}>

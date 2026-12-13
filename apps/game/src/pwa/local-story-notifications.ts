@@ -101,8 +101,6 @@ function buildEligibleNotification(value: Record<string, unknown>, scope: StoryE
     target: buildEntryHref({
       chainId: context.world.chainId,
       gameId: context.world.gameId,
-      intent: "play",
-      autoSettle: false,
     }),
     now: Date.now(),
   });

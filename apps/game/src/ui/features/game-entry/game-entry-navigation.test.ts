@@ -12,10 +12,8 @@ describe("resolveGameEntryTarget", () => {
   it.each(["play", "spectate"] as const)("carries a renderer trial from the home page through %s entry", (intent) => {
     vi.stubGlobal("location", { pathname: "/", search: "?rendererMode=webgpu-force-webgl&logs=1&dev=0" });
     try {
-      const href = buildEntryHref({ chainId: "0xa1", gameId: 3, intent, autoSettle: false });
-      expect(href).toBe(
-        `/g/0xa1/3?${intent === "spectate" ? "spectate=true&" : ""}rendererMode=webgpu-force-webgl&logs=1`,
-      );
+      const href = buildEntryHref({ chainId: "0xa1", gameId: 3 });
+      expect(href).toBe("/g/0xa1/3?rendererMode=webgpu-force-webgl&logs=1");
       const target = resolveGameEntryTarget({
         chainId: "0xa1",
         gameId: 3,
