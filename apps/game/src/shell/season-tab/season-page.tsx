@@ -66,11 +66,10 @@ import {
   seasonEnded,
   seasonPlayerAspect,
   seasonPlayerHome,
-  seasonRealmId,
   seasonTitle,
   stageTriumphsOf,
 } from "../season";
-import { chooseSeason } from "../season-pick";
+import { chooseSeason, seasonRealm } from "../season-pick";
 import { useWallClockSeconds } from "../use-now";
 import { AspectRoster, GlobalGloryRoster } from "./aspect-roster";
 import { devCosmeticsUnlocked } from "@bibliothecadao/eternum";
@@ -122,7 +121,7 @@ const AspectSeasonView = ({
   const triumphs = stageTriumphsOf(season.aspect_race);
   const dayText = seasonDayLabel(day.day, seasonDaysOf(season));
   const ownAspect = seasonPlayerAspect(season);
-  const ownRealmId = seasonRealmId(season);
+  const ownHome = seasonRealm(season)?.entity_id.toString() ?? null;
   return (
     <div className="flex flex-col gap-6" data-season-race>
       <AppPanel
@@ -172,12 +171,12 @@ const AspectSeasonView = ({
             />
           </div>
           {selectedAspect === 0 ? (
-            <GlobalGloryRoster season={season} ownRealmId={ownRealmId} rows={rows} />
+            <GlobalGloryRoster season={season} ownHome={ownHome} rows={rows} />
           ) : (
             <AspectRoster
               season={season}
               aspect={selectedAspect}
-              ownRealmId={ownRealmId}
+              ownHome={ownHome}
               ownAspect={selectedAspect === ownAspect}
               rows={rows}
             />
