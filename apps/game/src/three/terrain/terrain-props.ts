@@ -2,6 +2,7 @@ import { isEtherealTerrainCell } from "./terrain-surface-presentation";
 import { BiomeType } from "@bibliothecadao/types/terrain";
 
 import {
+  TERRAIN_HEX_CORNER_OFFSETS,
   findNearestTerrainHex,
   terrainCellKey,
   terrainHexToWorld,
@@ -45,7 +46,7 @@ import type {
   TerrainPropInstance,
   TerrainSurfaceSample,
 } from "./terrain-types";
-import { isExploredCell } from "@/three/terrain/terrain-cell";
+import { isDiscoveredCell, isExploredCell } from "@/three/terrain/terrain-cell";
 
 interface WeightedArchetype<Id extends TerrainPropArchetypeId = TerrainPropArchetypeId> {
   archetype: Id;
@@ -247,8 +248,31 @@ export function prepareTerrainPropInstances(request: TerrainPageRequest, field: 
   const owned = rejectCrowdedCandidates([...surface.candidates, ...layer.candidates]).filter(
     ({ ownerKey }) => surface.ownedKeys.has(ownerKey) || layer.ownedKeys.has(ownerKey),
   );
-  return capToPageSlots(owned).map(toTerrainPropInstance).toSorted(compareTerrainPropInstances);
+  const coveredKeys = indexCoveredCells(request);
+  return capToPageSlots(owned.filter((prop) => !leansOutOfTheMist(prop, coveredKeys)))
+    .map(toTerrainPropInstance)
+    .toSorted(compareTerrainPropInstances);
 }
+
+const CANOPY_REACH = 0.8;
+
+const indexCoveredCells = (request: TerrainPageRequest): ReadonlySet<string> =>
+  new Set(
+    [...request.halo, ...request.cells]
+      .filter((cell) => !isDiscoveredCell(cell))
+      .map((cell) => terrainCellKey(cell.col, cell.row)),
+  );
+
+const leansOutOfTheMist = (
+  { ownerKey, archetype, worldX, worldZ }: PreparedTerrainPropCandidate,
+  coveredKeys: ReadonlySet<string>,
+): boolean =>
+  coveredKeys.has(ownerKey) &&
+  getTerrainPropRole(archetype) === "canopy" &&
+  TERRAIN_HEX_CORNER_OFFSETS.some(({ x, z }) => {
+    const under = findNearestTerrainHex(worldX + x * CANOPY_REACH, worldZ + z * CANOPY_REACH);
+    return !coveredKeys.has(terrainCellKey(under.col, under.row));
+  });
 
 function prepareSurfaceCandidates(request: TerrainPageRequest, field: TerrainField): PreparedCandidates {
   const ownedCells = request.cells.filter(

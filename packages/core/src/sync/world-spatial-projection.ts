@@ -662,7 +662,7 @@ export class WorldSpatialProjection {
       if (!calendar) continue;
       const now = getBlockTimestamp().currentDefaultTick;
       if (!isCurrentExpeditionArmy(calendar, birth.day, now)) continue;
-      boundary = Math.min(boundary, dayAtIndex(calendar, Number(birth.day)).end);
+      if (now < calendar.endAt) boundary = Math.min(boundary, dayAtIndex(calendar, Number(birth.day)).end);
       if (!this.store.get("DeepArmy", key)) continue;
       if (currentArmy(this.store, army, now).troops.count === 0n) continue;
       const interval = Number(

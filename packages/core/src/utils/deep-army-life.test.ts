@@ -155,3 +155,8 @@ it("projects exact troop loss and remaining life for every rank, including zero 
     expect(currentArmy(store, actor, start + tick).troops.count).toBe(count - BigInt(loss) * RESOURCE_PRECISION_BIGINT);
   }
 });
+
+it("stands with no time left once the season has ended", () => {
+  for (const now of [calendar.endAt, calendar.endAt + 86_400])
+    expect(deepArmyLife(store, army(1, 100n), now)).toMatchObject({ lossPerTick: 20n, secondsLeft: 0, ticksLeft: 0 });
+});

@@ -71,6 +71,11 @@ import { CAMERA_CONFIG } from "@/three/constants";
 import { type SceneSetupContext } from "@/three/scenes/hexagon-scene";
 import { settledGraphics, type RenderVisualProfile } from "@/three/render-profile";
 import { compilesSlowlyOnAPhone } from "@/three/graphics-preferences";
+import { hexCellKey } from "@/three/terrain/hex-cell-key";
+import { observeEndingLand, type EndingLand } from "@/three/effects/endgame/ending-land";
+import { LandRevealRing } from "@/three/effects/endgame/land-reveal-ring";
+import { ASPECT_HEX } from "@/tokens";
+import { SEASON_ENDING_TIMING } from "@/hooks/store/use-season-ending-store";
 import { WorldmapPerfSimulation } from "@/three/scenes/worldmap-perf-simulation";
 import type { CameraClaim } from "@/three/scenes/camera-moves";
 import {
@@ -91,6 +96,7 @@ import {
   configManager,
   dayOf,
   expeditionDepth,
+  expeditionLandAt,
   type ExpeditionRules,
   expeditionSpireAt,
   expeditionSpires,
@@ -510,6 +516,13 @@ const actorOnHex = (entity: { army?: { id: ID }; structure?: { id: ID } }) => {
 // The entry's models took up to ~3 s to prepare on a phone stand-in (CPU 4×); a slower phone keeps headroom before the
 // doorway gives up waiting for them.
 const ENTRY_MODELS_WAIT_MS = 10_000;
+const SCREEN_CORNERS = [
+  [-1, -1],
+  [1, -1],
+  [-1, 1],
+  [1, 1],
+] as const;
+const LAND_RING_REACH = { least: 12, most: 60 };
 const EXPLORE_PREWARM_STEP_GAP_MS = 200;
 /** A tile the selected army's routes never reached: out of reach, as the planner says of a target beyond its step. */
 const BEYOND_REACH: OrderRefusal = { reason: "too-far" };
@@ -899,8 +912,11 @@ export default class WorldmapScene extends WarpTravel {
 
   // Performance simulation helper
   private perfSimulation: WorldmapPerfSimulation | null = null;
-  // Performance simulation: Show all biomes as explored (bypasses fog of war)
-  private simulateAllExplored: boolean = false;
+  private landShown = false;
+  private readonly underMist = new Map<number, BiomeType | null>();
+  private endingLand: EndingLand = "hidden";
+  private landRing: LandRevealRing | null = null;
+  private endingLandIsReady = false;
   private exploredTilesGeneration = createTerrainCacheGeneration();
   private preparedTerrainCache = new Map<string, PreparedTerrainChunk & { generation: number }>();
   private preparedTerrainCacheOrder: string[] = [];
@@ -1070,13 +1086,13 @@ export default class WorldmapScene extends WarpTravel {
       this.GUIFolder.add(this, "moveCameraToURLLocation");
       this.perfSimulation = new WorldmapPerfSimulation({
         guiFolder: this.GUIFolder,
-        getSimulateAllExplored: () => this.simulateAllExplored,
-        setSimulateAllExplored: (value: boolean) => {
-          this.simulateAllExplored = value;
+        getLandShown: () => this.landShown,
+        setLandShown: (value: boolean) => {
+          this.landShown = value;
+          this.proceduralTerrain.setLandLifted(value);
         },
         getRenderChunkSize: () => this.renderChunkSize,
         requestChunkRefresh: (force: boolean) => this.requestChunkRefresh(force),
-        hashCoordinates: (x: number, y: number) => this.hashCoordinates(x, y),
       });
       this.perfSimulation.setupPerformanceSimulationGUI();
     }
@@ -4031,6 +4047,21 @@ export default class WorldmapScene extends WarpTravel {
     });
   }
 
+  private landUnderMist(col: number, row: number): BiomeType | null {
+    if (!this.landShown || activeMapLayer()) return null;
+    const key = hexCellKey(col, row);
+    const known = this.underMist.get(key);
+    if (known !== undefined) return known;
+    const center = FELT_CENTER();
+    const land = expeditionLandAt(this.game.store, configManager.getActiveGameId(), {
+      alt: false,
+      col: col + center,
+      row: row + center,
+    });
+    this.underMist.set(key, land);
+    return land;
+  }
+
   /**
    * A cell's facts as the terrain presents them, from one tile read and, off a spire, one structures read: its projected
    * biome, its surface (ethereal on a spire and in the Ethereal layer, etherealSurfaceAt) and whether terrain levels a pad
@@ -5216,13 +5247,7 @@ export default class WorldmapScene extends WarpTravel {
       const colOffset = (index % cols) - cols / 2;
       const row = centerRow + rowOffset;
       const col = centerCol + colOffset;
-      const projectedBiome = lookupSnapshotBiome(snapshot, col, row) || false;
-      const effectivelyExplored = projectedBiome || this.simulateAllExplored;
-      const biome = effectivelyExplored
-        ? projectedBiome
-          ? (projectedBiome as BiomeType)
-          : this.perfSimulation!.getSimulatedBiome(col, row)
-        : null;
+      const biome = (lookupSnapshotBiome(snapshot, col, row) as BiomeType | undefined) || this.landUnderMist(col, row);
       const biomeKey = biome ?? "Outline";
       const instanceIndex = instanceCounts.get(biomeKey) ?? 0;
       const { occupied, surfacePresentation } = this.readTerrainCell(col, row);
@@ -5871,7 +5896,7 @@ export default class WorldmapScene extends WarpTravel {
     return this.terrainContent.capture({
       cells,
       readCell: (col, row) => this.readTerrainCell(col, row),
-      simulateAllExplored: this.simulateAllExplored,
+      landUnderMist: (col, row) => this.landUnderMist(col, row),
     });
   }
 
@@ -6526,12 +6551,9 @@ export default class WorldmapScene extends WarpTravel {
 
     for (let row = bounds.minRow; row <= bounds.maxRow; row++) {
       for (let col = bounds.minCol; col <= bounds.maxCol; col++) {
-        const exploredBiome = this.exploredTiles.get(col)?.get(row);
-        if (!exploredBiome && !this.simulateAllExplored) {
-          continue;
-        }
+        const biome = this.exploredTiles.get(col)?.get(row) ?? this.landUnderMist(col, row);
+        if (!biome) continue;
 
-        const biome = exploredBiome ?? this.perfSimulation!.getSimulatedBiome(col, row);
         const { occupied, surfacePresentation } = this.readTerrainCell(col, row);
         fingerprintEntries.push({ biomeKey: biome, col, row, occupied, surfacePresentation });
       }
@@ -7291,6 +7313,7 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   public advanceGameEnd(frame: ReturnType<typeof endgameFrame>, delta: number): void {
+    this.syncEndingLand(delta);
     if (frame.phase === "live") {
       if (this.veilIsNear()) this.spireManager.prepareGameEnd();
       this.spireManager.advanceGameEnd(frame, delta, this.camera, null);
@@ -7306,6 +7329,77 @@ export default class WorldmapScene extends WarpTravel {
         sparedHex = { col: position.x - FELT_CENTER(), row: position.y - FELT_CENTER() };
     }
     this.spireManager.advanceGameEnd(frame, delta, this.camera, sparedHex);
+  }
+
+  private syncEndingLand(delta: number): void {
+    const mistCanBreak = !this.isSwitchedOff && !useWorldAppearanceStore.getState().reducedMotion;
+    const ending = observeEndingLand({ mistCanBreak, landIsReady: this.endingLandIsReady });
+    if (ending !== this.endingLand) this.showEndingLand(ending);
+    this.landRing?.update(delta);
+  }
+
+  private showEndingLand(ending: EndingLand): void {
+    this.endingLand = ending;
+    if (ending === "hidden") this.hideLandUnderMist();
+    else this.showLandUnderMist();
+    if (ending === "held") void this.prepareEndingLand();
+    if (ending === "breaking") this.breakTheMist();
+    if (ending === "clear") this.clearLandRing();
+    this.proceduralTerrain.setLandLifted(ending === "clear");
+  }
+
+  private showLandUnderMist(): void {
+    if (this.landShown) return;
+    this.landShown = true;
+    this.requestChunkRefresh(true);
+  }
+
+  private hideLandUnderMist(): void {
+    this.landShown = false;
+    this.underMist.clear();
+    this.clearLandRing();
+    this.requestChunkRefresh(true);
+  }
+
+  private async prepareEndingLand(): Promise<void> {
+    const ring = new LandRevealRing();
+    this.landRing = ring;
+    this.endingLandIsReady = false;
+    this.scene.add(ring.mesh);
+    await Promise.all([
+      ring.prepare(this.compilePipelines, this.scene),
+      this.waitForRequestedChunkRefresh(this.chunkRefreshRequestToken),
+    ]);
+    this.endingLandIsReady = this.landRing === ring;
+  }
+
+  private breakTheMist(): void {
+    const winner = configManager.raceWinner();
+    if (winner === null || !this.landRing) return;
+    const centre = this.getCameraGroundIntersection();
+    const sweep = {
+      centre: { x: centre.x, z: centre.z },
+      reach: this.visibleGroundReach(centre),
+      seconds: SEASON_ENDING_TIMING.ring,
+    };
+    this.proceduralTerrain.sweepLand(sweep);
+    this.landRing.play(sweep, ASPECT_HEX[winner]);
+  }
+
+  private clearLandRing(): void {
+    this.landRing?.dispose();
+    this.landRing = null;
+  }
+
+  private visibleGroundReach(centre: Vector3): number {
+    const camera = this.controls.object;
+    const reaches = SCREEN_CORNERS.map(([x, y]) => {
+      const ray = new Vector3(x, y, 0.5).unproject(camera).sub(camera.position);
+      if (ray.y >= 0) return LAND_RING_REACH.most;
+      const along = -camera.position.y / ray.y;
+      return Math.hypot(camera.position.x + ray.x * along - centre.x, camera.position.z + ray.z * along - centre.z);
+    });
+    return Math.min(LAND_RING_REACH.most, Math.max(LAND_RING_REACH.least, ...reaches));
   }
 
   /**

@@ -1,14 +1,15 @@
+import { Biome, type BiomeClimateConfig } from "./biome/biome";
 import { beastBand } from "./frontier-beast-band";
 import { currentArmy } from "./deep";
 import { deepViewFor, isDeepTile } from "./deep-geometry";
 import { entityHomeNamespace } from "./entity-home";
 import { reachableDepth } from "./realm-research";
-import { MAX_U32, ResourcesIds, type MapLayer } from "@bibliothecadao/types";
+import { BiomeType, MAX_U32, ResourcesIds, type MapLayer } from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { getNeighborHexes, StructureType } from "@bibliothecadao/types";
 import { getBlockTimestamp } from "./timestamp";
-import { dayOf } from "./days";
+import { dayOf, mapDay } from "./days";
 import { previewSiteReward } from "../../../../contracts/l3/world-native/schema/site-previews.gen";
 
 import { entityMapPosition } from "./tile";
@@ -204,8 +205,8 @@ export const isCurrentExpeditionArmy = (
   day: bigint | number | string,
   nowSeconds: number,
 ): boolean => {
-  const today = seasonDay(rules, nowSeconds);
-  return today !== null && BigInt(day) === BigInt(today);
+  const today = mapDay(rules, nowSeconds);
+  return today !== null && BigInt(day) === BigInt(today.index);
 };
 
 export const isArmyCurrent = (
@@ -341,11 +342,11 @@ export const expeditionRealmSite = (
   regionId: number,
   nowSeconds: number,
 ): { col: number; row: number } | null => {
-  const day = seasonDay(rules, nowSeconds);
-  return day === null ? null : realmSiteOnDay(rules, regionId, day);
+  const day = mapDay(rules, nowSeconds);
+  return day && realmSiteOnDay(rules, regionId, day.index);
 };
 
-export const expeditionRealmEntrySite = (
+const expeditionRealmEntrySite = (
   rules: ExpeditionRules,
   regionId: number,
   nowSeconds: number,
@@ -406,6 +407,30 @@ export const insideExpeditionRegion = (
   return !destination.alt && sameRegion && insideSquare(destination.col) && insideSquare(destination.row);
 };
 
+const climateOfDay = (climate: BiomeClimateConfig, rules: ExpeditionRules, row: number): BiomeClimateConfig => {
+  const shift = Math.floor(rules.startMainAt / rules.dayUnitSeconds) + Math.floor(row / rules.spacing / 4);
+  const moved = (seed = 0) => (seed + shift) % 2 ** 32;
+  return {
+    ...climate,
+    elevation_seed: moved(climate.elevation_seed),
+    moisture_seed: moved(climate.moisture_seed),
+  };
+};
+
+export const expeditionLandAt = (
+  store: Pick<NativeFactStore, "get" | "require">,
+  gameId: number,
+  hex: { col: number; row: number; alt: boolean },
+): BiomeType | null => {
+  const rules = readExpeditionRules(store, gameId);
+  if (!rules) return null;
+  const deep = sharedDeepRules(store, gameId);
+  if (deep && isDeepTile(rules.spacing, deep, hex)) return BiomeType.Underground;
+  if (!insideExpeditionRegion(rules, hex, hex)) return null;
+  const { biome_climate_config } = store.require("SliceRules", { game_id: gameId });
+  return Biome.getBiome(hex.col, hex.row, climateOfDay(biome_climate_config, rules, hex.row));
+};
+
 /** Whether an army stands where enter_depth takes it: on its realm's spire or beside it. */
 export const isAtExpeditionSpire = (spire: { col: number; row: number }, coord: { x: number; y: number }): boolean =>
   (spire.col === coord.x && spire.row === coord.y) ||
@@ -427,8 +452,8 @@ function realmSpires(
   const rules = isRealmCategory(realm.base.category) ? readExpeditionRules(store, realm.game_id) : null;
   if (!rules) return [];
   const deepest = reachableDepth(store, realm.game_id, realm.entity_id) ?? 0;
-  const epoch = seasonDay(rules, nowSeconds);
-  if (epoch === null) return [];
+  const epoch = mapDay(rules, nowSeconds)?.index;
+  if (epoch === undefined) return [];
   return ETHEREAL_LAYERS.flatMap((targetDepth) => {
     const spire = store.get("ExpeditionSpire", {
       game_id: realm.game_id,
@@ -502,6 +527,6 @@ export function isSupplyPost(
   if (!rules || site.alt || site.category !== StructureType.Camp || site.clear?.home_id !== home) return false;
   return (
     expeditionDepth(rules, { y: site.row }) < 3 &&
-    Math.floor(site.row / rules.spacing / 4) === dayOf(rules, timestamp)?.index
+    Math.floor(site.row / rules.spacing / 4) === mapDay(rules, timestamp)?.index
   );
 }

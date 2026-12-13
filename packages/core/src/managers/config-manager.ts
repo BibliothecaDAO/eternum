@@ -2,6 +2,7 @@ import { exploreStaminaCost } from "../utils/explore-stamina";
 import { nativeGameModeOfFamily } from "../../../../config/source/common/native-preset-modes";
 import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
 import {
+  type AspectId,
   BiomeType,
   BuildingType,
   CapacityConfig,
@@ -94,6 +95,10 @@ export class ClientConfigManager {
   public isGameOver(): boolean {
     const game = this.game();
     return game.settled || (game.end_at !== 0n && BigInt(getBlockTimestamp().currentBlockTimestamp) >= game.end_at);
+  }
+
+  public raceWinner(): AspectId | null {
+    return (this.facts().get("RaceResult", { game_id: this.gameId })?.winner ?? null) as AspectId | null;
   }
 
   /**

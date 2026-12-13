@@ -1,7 +1,7 @@
 import { DataTexture } from "three";
 import { describe, expect, it } from "vitest";
 import { terrainHexToWorld, terrainNeighborCoordinates } from "./terrain-coordinates";
-import { resolveFogRevealDirection, TERRAIN_FOG_REVEAL_DURATION_SECONDS, TerrainFogReveal } from "./terrain-fog-reveal";
+import { resolveFogRevealDirection, TerrainFogReveal } from "./terrain-fog-reveal";
 
 describe("directional exploration reveal", () => {
   it("travels from all six explorer origins, including negative odd rows", () => {
@@ -17,7 +17,6 @@ describe("directional exploration reveal", () => {
   });
 
   it("ends after its 120 ms without uploading a texture each animation frame or restarting duplicates", () => {
-    expect(TERRAIN_FOG_REVEAL_DURATION_SECONDS).toBe(0.12);
     const reveal = new TerrainFogReveal();
     reveal.start(-2, 3, [1, 0]);
     const map = (reveal as unknown as { map: DataTexture }).map;
@@ -38,7 +37,7 @@ describe("directional exploration reveal", () => {
     reveal.start(0, -3, [-1, 0]);
     const map = (reveal as unknown as { map: DataTexture }).map;
     expect(map.image.width).toBe(3);
-    expect(Array.from(map.image.data!)).toEqual([0, 1, 0, 1, 0, 0, 0, 0, 0, -1, 0, 1]);
+    expect(Array.from(map.image.data!)).toEqual(Array.from(Float32Array.of(0, 1, 0, 0.12, 0, 0, 0, 0, 0, -1, 0, 0.12)));
     reveal.dispose();
   });
 
@@ -49,6 +48,33 @@ describe("directional exploration reveal", () => {
     expect(reveal.size).toBe(0);
     reveal.start(1, 0, [1, 0]);
     expect(reveal.size).toBe(0);
+    reveal.dispose();
+  });
+
+  it("holds covered land until a ring sweeps outward over it, each cell clearing as the ring arrives", () => {
+    const reveal = new TerrainFogReveal();
+    reveal.hold(0, 0);
+    reveal.hold(4, 0);
+    reveal.flush();
+    const starts = () => {
+      const { data, width } = (reveal as unknown as { map: DataTexture }).map.image;
+      return [data![0], data![(width - 1) * 4]] as [number, number];
+    };
+    expect(Math.min(...starts())).toBeGreaterThan(1e6);
+    const far = terrainHexToWorld(4, 0);
+    const near = terrainHexToWorld(0, 0);
+    reveal.update(2);
+    reveal.sweepHeld({ centre: near, reach: 2 * Math.hypot(far.x - near.x, far.z - near.z), seconds: 3 });
+    expect(starts()).toEqual([2, 3.5]);
+    reveal.releaseHeld(0, 0);
+    reveal.releaseHeld(4, 0);
+    reveal.flush();
+    expect((reveal as unknown as { count: { value: number } }).count.value).toBe(0);
+
+    reveal.hold(0, 0);
+    reveal.hold(4, 0);
+    reveal.flush();
+    expect(Math.min(...starts())).toBeGreaterThan(1e6);
     reveal.dispose();
   });
 

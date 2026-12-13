@@ -318,6 +318,8 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
       `/lab/kit/hud/season-over-strong` shows the other ending.
     - `/lab/game?scenario=race-finished` and `race-expired`: the same cover over an Aspect race won and one nobody
       finished, read by the steps `lab-race-finished` and `lab-race-expired`.
+    - `/lab/game?scenario=race-finishing-1` to `-4`: an Aspect wins 30 seconds in, in front of the player, so the mist
+      breaks over the map before the cards (the number is the winning Aspect's); read by the step `lab-race-finishing`.
     - `/lab/app/season-over/results/0x5245414c4d53-3`: Results for a season with a pool, two places paid and one
       pending, the lab's player twelfth; `/lab/app/long-name/results/0x5245414c4d53-3` shows the same with the lab's
       longest name, wrapped; `/lab/app/season-over-one/…` and `/lab/app/season-over-two/…` the same season with a podium
@@ -833,7 +835,24 @@ decode, pixel-size and overflow checks. Regeneration commands are in `asset-sour
 just the Workshop: `pnpm icons:render-models https://127.0.0.1:4193 <new-evidence-root> workshop`, then
 `pnpm icons:build workshop` and `pnpm icons:study`.
 
+## End of a won season: the mist breaks
+
+When an Aspect wins the season, a player on the map sees its name and mark and the mist stops. The chain gives no notice
+of a win, so the hidden land is drawn while the mist stands still: at least a second, at most four. Then a ring in the
+winner's colour spreads for three seconds from the middle of the view and clears the mist it passes, and a second line
+under the winner's says the mist lifted. The land stays clear for two seconds and the season's cards come in. A press or
+**Escape** goes to the cards at once. The realm view, a map switched off and reduced motion show the winner's line for
+2.5 seconds without a ring; a hidden tab plays it on return. The HUD is put away from the finish to the cards, and comes
+back if the cards cannot be read yet.
+
+What the mist hid is the land alone, computed as the contract draws it (`expeditionLandAt`) and drawn only around the
+view: no army, site or spire nobody found is shown, and no game fact changes. Realms, armies and camps of the last day
+stay where they stood, for a player who was connected at the finish. Opening a season already won shows the map clear,
+with no animation. Lab: `/lab/game?scenario=race-finishing-1` to `-4`.
+
 ## End of game: Fractured veil
+
+A season no Aspect won, and every other game, ends under the veil.
 
 A live game ending starts the nine-second spire-orb contraction, burst and fractured mist. Blitz freezes the whole map;
 Frontier spares the signed-in player's expedition realm. **See the results** opens Results immediately; **Escape** skips

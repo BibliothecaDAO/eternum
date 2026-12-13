@@ -14,9 +14,10 @@ import { staminaScenario } from "./stamina-scenario";
 import { questScenario } from "./quest-scenario";
 import { aspectSettleInvitedScenario, aspectSettleScenario } from "./aspect-settle-scenario";
 import { deepScenario, deepSpireScenario } from "./deep-scenario";
-import { expiredRaceScenario, raceScenario } from "./race-scenario";
+import { expiredRaceScenario, finishingRaceScenario, raceScenario } from "./race-scenario";
 import { mapSitesScenario } from "./map-sites-scenario";
 import { raceCrowdedScenario } from "./race-crowded-scenario";
+import { aspects } from "@bibliothecadao/types";
 import { actionsScenario } from "./actions-scenario";
 import { economyScenario } from "./economy-scenario";
 import { panelsScenario } from "./panels-scenario";
@@ -103,6 +104,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "deep-army-battle": deepArmyBattleScenario,
   "oath-battle-target": () => battleTargetScenario(true),
   race: raceScenario,
+  ...Object.fromEntries(aspects.map(({ id }) => [`race-finishing-${id}`, () => finishingRaceScenario(id)])),
   "race-finished": () => raceScenario(true),
   "race-crowded": raceCrowdedScenario,
   "race-expired": expiredRaceScenario,

@@ -48,7 +48,11 @@ vi.mock("@bibliothecadao/eternum", async (importOriginal) => {
   const { ARCHIVED_SEASONS } = await import("./archive/archive");
   return {
     ...original,
-    configManager: { isGameOver: () => true, getActiveGameId: () => ARCHIVED_SEASONS[0]!.game_id },
+    configManager: {
+      isGameOver: () => true,
+      getActiveGameId: () => ARCHIVED_SEASONS[0]!.game_id,
+      raceWinner: () => (facts.race ? 3 : null),
+    },
   };
 });
 vi.mock("@/ui/features/frontier/board/season-board", async () => {
@@ -91,6 +95,8 @@ import { aspectName } from "@bibliothecadao/types";
 
 import { words } from "@/ui/design-system/kit/words";
 import { setViewportWidth } from "../frame/test-viewport";
+import { useSeasonEndingStore } from "@/hooks/store/use-season-ending-store";
+import { ARCHIVED_SEASONS } from "./archive/archive";
 import { SeasonOver } from "./season-over";
 
 beforeEach(() => onChainClock(0));
@@ -100,6 +106,7 @@ let unmount: (() => Promise<void>) | null = null;
 afterEach(async () => {
   await unmount?.();
   Object.assign(facts, { race: false, viewer: null, status: "Ended" });
+  useSeasonEndingStore.setState({ gameId: null, phase: "playing" });
 });
 
 const open = async ({ viewer = CANZI as string | null, width = 1440, race = false, status = "Ended" } = {}) => {
@@ -112,7 +119,7 @@ const open = async ({ viewer = CANZI as string | null, width = 1440, race = fals
     root.render(
       <QueryClientProvider client={client}>
         <MemoryRouter>
-          <SeasonOver withdraw={<button>Return principal</button>} />
+          <SeasonOver withdraw={<button>Return principal</button>} unread={<p data-hud />} />
         </MemoryRouter>
       </QueryClientProvider>,
     ),
@@ -151,4 +158,20 @@ it("covers an ended race with its result, the LORDS still to withdraw and Exit, 
 it("leaves the map standing until the directory says the race is over", async () => {
   const page = await open({ race: true, status: "Live" });
   expect(page.querySelector("[data-cover]")).toBeNull();
+  expect(page.querySelector("[data-hud]")).not.toBeNull();
+});
+
+it("names the winner alone while the mist holds, says it lifted as it breaks, and a press goes on to the cards", async () => {
+  const gameId = ARCHIVED_SEASONS[0]!.game_id;
+  useSeasonEndingStore.setState({ gameId, phase: "mistHolds" });
+  const page = await open({ race: true });
+  const line = page.querySelector<HTMLElement>("[data-season-ending]")!;
+  expect(said(line)).toBe(words.aspectPage.won(aspectName(3)));
+  await act(async () => useSeasonEndingStore.setState({ phase: "mistBreaks" }));
+  expect(said(line)).toBe(`${words.aspectPage.won(aspectName(3))}${words.seasonEndings.lifted}`);
+  expect(page.querySelector("[data-cover]")).toBeNull();
+  expect(page.querySelector("[data-hud]")).toBeNull();
+  await act(async () => line.click());
+  expect(page.querySelector("[data-season-ending]")).toBeNull();
+  expect(page.querySelector("[data-cover] h1")?.textContent).toBe(words.aspectPage.won(aspectName(3)));
 });

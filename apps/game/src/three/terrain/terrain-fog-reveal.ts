@@ -16,7 +16,7 @@ import type TextureNode from "three/src/nodes/accessors/TextureNode.js";
 import type Node from "three/src/nodes/core/Node.js";
 import type NodeMaterial from "three/src/materials/nodes/NodeMaterial.js";
 
-import { terrainCellKey, terrainHexToWorld } from "./terrain-coordinates";
+import { terrainCellKey, terrainHexToWorld, type TerrainWorldCoordinate } from "./terrain-coordinates";
 import { nearestHexLocalPosition } from "./terrain-hex-node";
 
 /**
@@ -24,7 +24,7 @@ import { nearestHexLocalPosition } from "./terrain-hex-node";
  * shorten it"): the shortest that still reads as the fog's sweep, for the player's own explore and every other reveal
  * alike, as a tile turning explored looks the same whoever explored it.
  */
-export const TERRAIN_FOG_REVEAL_DURATION_SECONDS = 0.12;
+const TERRAIN_FOG_REVEAL_DURATION_SECONDS = 0.12;
 
 interface Reveal {
   col: number;
@@ -33,9 +33,21 @@ interface Reveal {
   direction: readonly [number, number];
 }
 
+export interface LandSweep {
+  centre: TerrainWorldCoordinate;
+  reach: number;
+  seconds: number;
+}
+
+const SWEPT_TILE_SECONDS = 0.5;
+const HELD_UNTIL_THE_SWEEP = 1e9;
+
 /** Transient presentation only: one record per newly explored hex, uploaded on start/end, never each frame. */
 export class TerrainFogReveal {
   private readonly reveals = new Map<string, Reveal>();
+  private readonly held = new Map<string, { col: number; row: number }>();
+  private sweep: (LandSweep & { start: number }) | null = null;
+  private stale = false;
   /** Who waits, by cell, for its reveal to clear half its fog: when its explored ground reads as explored. */
   private readonly waiting = new Map<string, Array<() => void>>();
   readonly clock = uniform(0);
@@ -66,8 +78,30 @@ export class TerrainFogReveal {
       return;
     }
     if (this.reveals.has(key)) return;
+    this.held.delete(key);
     this.reveals.set(key, { col, row, direction, start: this.clock.value });
     this.upload();
+  }
+
+  hold(col: number, row: number): void {
+    const key = terrainCellKey(col, row);
+    if (this.held.has(key)) return;
+    this.held.set(key, { col, row });
+    this.stale = true;
+  }
+
+  releaseHeld(col: number, row: number): void {
+    if (this.held.delete(terrainCellKey(col, row))) this.stale = true;
+  }
+
+  sweepHeld(sweep: LandSweep): void {
+    this.sweep = { ...sweep, start: this.clock.value };
+    this.upload();
+  }
+
+  flush(): void {
+    if (this.held.size === 0) this.sweep = null;
+    if (this.stale || this.held.size > 0) this.upload();
   }
 
   /**
@@ -118,7 +152,7 @@ export class TerrainFogReveal {
         const { inside, cell: reveal } = fogRevealCellAt(this.bounds, center, (uv) => texture(this.map, uv));
         If(inside, () => {
           If(reveal.w.greaterThan(0), () => {
-            const progress = this.clock.sub(reveal.x).div(TERRAIN_FOG_REVEAL_DURATION_SECONDS).clamp(0, 1);
+            const progress = this.clock.sub(reveal.x).div(reveal.w).clamp(0, 1);
             const arrival = createFogDissolveThreshold(samplePosition, local, reveal.yz);
             visible.assign(step(arrival, progress));
           });
@@ -133,7 +167,7 @@ export class TerrainFogReveal {
   clear(): void {
     this.reveals.clear();
     this.clearAllWaiting();
-    this.count.value = 0;
+    this.upload();
   }
 
   /** The cell's fog is half clear, or gone at once: whoever waits on it is told. */
@@ -149,30 +183,46 @@ export class TerrainFogReveal {
   }
 
   dispose(): void {
+    this.held.clear();
     this.clear();
     this.map.dispose();
   }
 
   private upload(): void {
-    this.count.value = this.reveals.size;
-    if (this.reveals.size === 0) return;
-    const cells = [...this.reveals.values()];
-    const minCol = Math.min(...cells.map((cell) => cell.col));
-    const minRow = Math.min(...cells.map((cell) => cell.row));
-    const width = Math.max(...cells.map((cell) => cell.col)) - minCol + 1;
-    const height = Math.max(...cells.map((cell) => cell.row)) - minRow + 1;
+    this.stale = false;
+    this.count.value = this.reveals.size + this.held.size;
+    if (this.count.value === 0) return;
+    const cells = [
+      ...Array.from(this.held.values(), (cell) => this.sweptCell(cell)),
+      ...Array.from(this.reveals.values(), (cell) => ({ ...cell, seconds: TERRAIN_FOG_REVEAL_DURATION_SECONDS })),
+    ];
+    const minCol = cells.reduce((least, cell) => Math.min(least, cell.col), Infinity);
+    const minRow = cells.reduce((least, cell) => Math.min(least, cell.row), Infinity);
+    const width = cells.reduce((most, cell) => Math.max(most, cell.col), -Infinity) - minCol + 1;
+    const height = cells.reduce((most, cell) => Math.max(most, cell.row), -Infinity) - minRow + 1;
     if (width > 1024 || height > 1024) throw new Error("Exploration reveal exceeds the resident terrain window");
     if (this.map.image.width !== width || this.map.image.height !== height) this.map.dispose();
     const data = new Float32Array(width * height * 4);
     for (const cell of cells) {
       const offset = ((cell.row - minRow) * width + cell.col - minCol) * 4;
-      data.set([cell.start, cell.direction[0], cell.direction[1], 1], offset);
+      data.set([cell.start, cell.direction[0], cell.direction[1], cell.seconds], offset);
     }
     // The shader finds each fragment's hex from its drawn position, so the reveal map is placed in render hexes.
     const renderMin = toRenderHex(minCol, minRow);
     this.bounds.value.set(renderMin.col, renderMin.row, width, height);
     this.map.image = { data, width, height };
     this.map.needsUpdate = true;
+  }
+
+  private sweptCell({ col, row }: { col: number; row: number }): Reveal & { seconds: number } {
+    const at = terrainHexToWorld(col, row);
+    const away = this.sweep ? { x: at.x - this.sweep.centre.x, z: at.z - this.sweep.centre.z } : { x: 1, z: 0 };
+    const distance = Math.hypot(away.x, away.z);
+    const direction = distance > 0 ? ([away.x / distance, away.z / distance] as const) : ([1, 0] as const);
+    const start = this.sweep
+      ? this.sweep.start + Math.min(1, distance / this.sweep.reach) * this.sweep.seconds
+      : HELD_UNTIL_THE_SWEEP;
+    return { col, row, direction, start, seconds: SWEPT_TILE_SECONDS };
   }
 }
 

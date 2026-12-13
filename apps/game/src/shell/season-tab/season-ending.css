@@ -1,0 +1,58 @@
+.season-ending {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.season-ending__line {
+  position: absolute;
+  inset-inline: 0;
+  top: max(env(safe-area-inset-top), 14dvh);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 24px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--hud-night) 72%, transparent), transparent);
+  animation: season-ending-line 0.45s ease-out both;
+}
+
+.season-ending__words {
+  font-size: clamp(30px, 5vw, 60px);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.season-ending__mist {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% - 20px);
+  font-size: clamp(20px, 2.6vw, 32px);
+  line-height: 1.2;
+  animation: season-ending-line 0.45s 0.3s ease-out both;
+}
+
+.season-ending__words,
+.season-ending__mist {
+  font-family: var(--hud-font-display);
+  text-align: center;
+  text-shadow:
+    0 1px 2px var(--hud-night),
+    0 0 14px var(--hud-night),
+    0 0 30px var(--hud-night);
+}
+
+@keyframes season-ending-line {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .season-ending__line {
+    animation: none;
+  }
+}

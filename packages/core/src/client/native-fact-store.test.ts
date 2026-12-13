@@ -967,3 +967,120 @@ it("keeps the wire identity through updates and removes it with its row", () => 
   expect(store.get("ResourceBalance", keys)).toBeUndefined();
   expect(store.wireKeyOf("ResourceBalance", keys)).toBeUndefined();
 });
+
+describe("the season's last day after a race is won", () => {
+  const registry = set("0x3", "GameRegistry", gameRegistryRow());
+  const ended = set("0x3", "GameRegistry", gameRegistryRow({ end_at: "350" }));
+  const won = set("0xe", "RaceResult", { game_id: 1, winner: 3, ended_at: 350, scheduled_end_at: 1000 });
+  const tile = (col: number, row: number) => ({ game_id: 1, alt: false, col, row, data: "0" });
+  const lastDay: GameSyncFact[] = [
+    set("0xa", "TileOpt", tile(65, 6)),
+    set("0xb", "ExpeditionSite", {
+      game_id: 1,
+      entity_id: 41,
+      category: 1,
+      initial_guard_count: "1",
+      alt: false,
+      col: 66,
+      row: 5,
+      clear: null,
+    }),
+    set("0xc", "ExplorerTroops", { ...explorer, game_id: 1, explorer_id: 9, owner: 7 }),
+    set("0xd", "ArmyDay", { game_id: 1, explorer_id: 9, day: 0 }),
+    set("0xf", "TileOccupancy", {
+      game_id: 1,
+      alt: false,
+      col: 65,
+      row: 6,
+      entity_id: 9,
+      category: 15,
+      is_structure: false,
+    }),
+  ];
+  const dropped = [remove("0xa", "TileOpt"), remove("0xb", "ExpeditionSite"), remove("0xf", "TileOccupancy")];
+  const opened = () => {
+    const store = new NativeFactStore();
+    store.applyFacts([
+      set("0x100", "SliceRules", { ...release.definition.rules, game_id: 1, day_unit_seconds: 100 }),
+      set("0x2", "SettlementRules", {
+        game_id: 1,
+        registration_start: 1,
+        registration_limit: 2,
+        spacing: 10,
+        mode: "Single",
+      }),
+      registry,
+      set("0x7", "Structure", structure("0x111")),
+      ...lastDay,
+    ]);
+    store.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp: 349 });
+    return store;
+  };
+  const held = (store: NativeFactStore) => ({
+    tiles: [...store.rows("TileOpt")].length,
+    sites: [...store.rows("ExpeditionSite")].length,
+    positions: [...store.rows("TileOccupancy")].length,
+  });
+  const everything = { tiles: 1, sites: 1, positions: 1 };
+  const nothing = { tiles: 0, sites: 0, positions: 0 };
+
+  it("keeps the land, sites and armies Herald drops once the result is in, and takes the rows that follow", () => {
+    const store = opened();
+    store.applyFacts([ended, won, ...dropped]);
+    expect(held(store)).toEqual(everything);
+    store.applyFacts([set("0x55", "RaceMember", { game_id: 1, entity_id: 7, glory: "40", contribution: "3" })]);
+    expect(store.require("RaceMember", { game_id: 1, entity_id: 7 }).glory).toBe(40n);
+    expect(store.require("RaceResult", { game_id: 1 }).winner).toBe(3);
+  });
+
+  it("answers for the last day while it holds it, and for no day when the season is opened after the end", () => {
+    const unexplored = { game_id: 1, alt: false, col: 66, row: 6 };
+    const store = opened();
+    store.applyFacts([ended, won]);
+    store.applyFacts(dropped);
+    store.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp: 351 });
+    expect(store.absenceKnown("TileOpt", unexplored)).toEqual({ known: true });
+
+    const late = opened();
+    late.applyFacts([ended, won]);
+    late.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp: 351 });
+    expect(late.absenceKnown("TileOpt", unexplored)).toEqual({ unknown: "OUTSIDE_SNAPSHOT_SCOPE: TileOpt" });
+  });
+
+  it("drops a day's rows while the race still runs", () => {
+    const store = opened();
+    store.applyFacts(dropped);
+    expect(held(store)).toEqual(nothing);
+  });
+
+  it("still takes a removal of a row every scope holds", () => {
+    const store = opened();
+    store.applyFacts([ended, won]);
+    store.applyFacts([remove("0x7", "Structure")]);
+    expect([...store.rows("Structure")]).toEqual([]);
+  });
+
+  it("lets go of what it kept when a provisional result is withdrawn, but for what Herald sends again", () => {
+    const store = opened();
+    store.applyFacts([ended, won, ...dropped]);
+    store.applyFacts([registry, set("0xa", "TileOpt", tile(65, 6)), remove("0xe", "RaceResult")]);
+    expect(held(store)).toEqual({ tiles: 1, sites: 0, positions: 0 });
+    expect(store.get("RaceResult", { game_id: 1 })).toBeUndefined();
+    store.applyFacts([remove("0xa", "TileOpt")]);
+    expect(held(store)).toEqual(nothing);
+  });
+
+  it("replaces every row for another account or a visited player, keeping none of the last one's", () => {
+    const store = opened();
+    store.applyFacts([ended, won, ...dropped]);
+    store.setSnapshot({ gameId: 1, complete: false, timestamp: 351 });
+    const models = ["TileOpt", "ExpeditionSite", "TileOccupancy", "ExplorerTroops", "ArmyDay", "Structure"];
+    store.applyFacts(
+      [set("0x8", "Structure", { ...structure("0x222"), entity_id: 8 })],
+      new Map(models.map((model) => [model, new Set(model === "Structure" ? ["0x8"] : [])])),
+    );
+    expect(held(store)).toEqual(nothing);
+    expect([...store.rows("Structure")].map((row) => Number(row.entity_id))).toEqual([8]);
+    expect([...store.rows("ExplorerTroops")]).toEqual([]);
+  });
+});

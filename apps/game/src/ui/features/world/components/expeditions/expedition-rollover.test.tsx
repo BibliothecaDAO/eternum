@@ -10,6 +10,7 @@ import { ExpeditionRollover } from "./expedition-rollover";
 const world = vi.hoisted(() => ({
   chainDay: 1,
   blockDay: 1,
+  lastDay: 9,
   player: "0x1" as string | null,
   navigate: vi.fn(),
   rebuild: vi.fn(),
@@ -34,7 +35,7 @@ vi.mock("@bibliothecadao/eternum/game-sync", () => ({
 vi.mock("@bibliothecadao/eternum", () => ({
   configManager: { getActiveGameId: () => 1 },
   readExpeditionRules: () => ({}),
-  seasonDay: (_rules: unknown, day: number) => day,
+  mapDay: (_rules: unknown, day: number) => ({ index: Math.min(day, world.lastDay) }),
   getBlockTimestamp: () => ({ currentBlockTimestamp: world.blockDay }),
   entityHomeNamespace: () => 12,
   isExpeditionRealm: () => true,
@@ -69,7 +70,7 @@ const mount = () => {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  Object.assign(world, { chainDay: 1, blockDay: 1, player: "0x1" });
+  Object.assign(world, { chainDay: 1, blockDay: 1, lastDay: 9, player: "0x1" });
   world.navigate.mockReset();
   world.rebuild.mockReset();
   useDayEndStore.setState({ ...RESTING, summary: "shown" });
@@ -167,6 +168,19 @@ describe("a player who opens the game after the day ended", () => {
     expect(world.rebuild).not.toHaveBeenCalled();
     seconds(DAY_END_TIMING.black);
     expect(phase()).toBe("dawn");
+  });
+});
+
+describe("a player at the season's end", () => {
+  it("keeps the last day's land and camera, with no day's end", () => {
+    world.lastDay = 1;
+    mount();
+    world.chainDay = 2;
+    world.blockDay = 2;
+    seconds(2);
+    expect(phase()).toBe("day");
+    expect(world.rebuild).not.toHaveBeenCalled();
+    expect(world.navigate).not.toHaveBeenCalled();
   });
 });
 

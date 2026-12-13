@@ -1,6 +1,6 @@
 import {
   configManager,
-  dayOf,
+  mapDay,
   getExplorerOwner,
   readDefaultTick,
   readExpeditionRules,
@@ -140,7 +140,7 @@ const deepClock = (store: NativeFactStore): string | undefined => {
   if (now === undefined) return undefined;
   const game = configManager.getActiveGameId();
   const calendar = readExpeditionRules(store, game);
-  const day = calendar ? dayOf(calendar, now)?.index : undefined;
+  const day = calendar ? mapDay(calendar, now)?.index : undefined;
   const rules = store.get("SliceRules", { game_id: game });
   const interval = rules ? Number(rules.tick_config.armies_tick_in_seconds) : 0;
   const tick = interval > 0 ? Math.floor(now / interval) : undefined;
