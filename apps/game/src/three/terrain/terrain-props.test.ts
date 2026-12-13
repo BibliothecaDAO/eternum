@@ -10,6 +10,7 @@ import {
   getTerrainPropSpacingRadius,
   getTerrainPropDisturbanceAffinity,
   getTerrainPropPlacementLayer,
+  getTerrainPropRole,
   LAYER_PROP_IDS,
   SURFACE_PROP_IDS,
   type TerrainPropArchetypeId,
@@ -43,6 +44,32 @@ describe("terrain prop placement", () => {
       }
       expect(firstInTheWay).toBeNull();
     }
+  });
+
+  it("keeps a tree under the mist from leaning over ground the player found", () => {
+    const land = Array.from({ length: 100 }, (_, index) =>
+      cell((index % 10) - 5, Math.floor(index / 10) - 5, BiomeType.TropicalRainForest),
+    );
+    const isFound = (col: number) => col < 0;
+    const page = request(land.map((each) => (isFound(each.col) ? each : { ...each, underMist: true as const })));
+    const canopies = (from: TerrainPageRequest) =>
+      prepareTerrainPropInstances(from, new TerrainField(from)).filter(
+        ({ archetype }) => getTerrainPropRole(archetype) === "canopy",
+      );
+    const gapToFound = ({ worldX, worldZ }: { worldX: number; worldZ: number }) =>
+      Math.min(
+        ...land
+          .filter(({ col }) => isFound(col))
+          .map(({ col, row }) => {
+            const at = terrainHexToWorld(col, row);
+            return Math.hypot(at.x - worldX, at.z - worldZ);
+          }),
+      );
+    const covered = (props: ReturnType<typeof canopies>) => props.filter(({ ownerCol }) => !isFound(ownerCol));
+
+    expect(Math.min(...covered(canopies(request(land))).map(gapToFound))).toBeLessThan(1.5);
+    expect(covered(canopies(page)).length).toBeGreaterThan(5);
+    expect(Math.min(...covered(canopies(page)).map(gapToFound))).toBeGreaterThan(1.5);
   });
 
   it("is deterministic and independent of cell traversal order", () => {

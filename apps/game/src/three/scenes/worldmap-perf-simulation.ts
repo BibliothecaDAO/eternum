@@ -1,4 +1,3 @@
-import { BiomeType } from "@bibliothecadao/types";
 import type GUI from "lil-gui";
 
 /**
@@ -6,11 +5,10 @@ import type GUI from "lil-gui";
  */
 interface WorldmapPerfSimulationConfig {
   guiFolder: GUI;
-  getSimulateAllExplored: () => boolean;
-  setSimulateAllExplored: (value: boolean) => void;
+  getLandShown: () => boolean;
+  setLandShown: (value: boolean) => void;
   getRenderChunkSize: () => { width: number; height: number };
   requestChunkRefresh: (force: boolean) => void;
-  hashCoordinates: (x: number, y: number) => number;
 }
 
 /**
@@ -32,15 +30,15 @@ export class WorldmapPerfSimulation {
 
     // Create a state object for the GUI binding
     const simulationState = {
-      simulateAllExplored: this.config.getSimulateAllExplored(),
+      landShown: this.config.getLandShown(),
     };
 
     perfFolder
-      .add(simulationState, "simulateAllExplored")
+      .add(simulationState, "landShown")
       .name("Show All Biomes")
       .onChange((value: boolean) => {
-        console.log(`[Performance] Simulate all explored: ${value}`);
-        this.config.setSimulateAllExplored(value);
+        console.log(`[Performance] Show all biomes: ${value}`);
+        this.config.setLandShown(value);
         this.config.requestChunkRefresh(true);
       });
 
@@ -52,37 +50,5 @@ export class WorldmapPerfSimulation {
     perfFolder.add(renderSizeState, "renderSize").name("Render Size (Fixed)");
 
     perfFolder.close();
-  }
-
-  /**
-   * Generate a deterministic biome type for unexplored hexes during simulation.
-   * Uses the same hash function as other visual randomization for consistency.
-   */
-  getSimulatedBiome(col: number, row: number): BiomeType {
-    // Use hash to generate deterministic but varied biomes
-    const hash = this.config.hashCoordinates(col * 7.31, row * 13.17);
-
-    // Distribute across biome types (excluding special types)
-    const biomeTypes = [
-      BiomeType.DeepOcean,
-      BiomeType.Ocean,
-      BiomeType.Beach,
-      BiomeType.Scorched,
-      BiomeType.Bare,
-      BiomeType.Tundra,
-      BiomeType.Snow,
-      BiomeType.TemperateDesert,
-      BiomeType.Shrubland,
-      BiomeType.Taiga,
-      BiomeType.Grassland,
-      BiomeType.TemperateDeciduousForest,
-      BiomeType.TemperateRainForest,
-      BiomeType.SubtropicalDesert,
-      BiomeType.TropicalSeasonalForest,
-      BiomeType.TropicalRainForest,
-    ];
-
-    const index = Math.floor(hash * biomeTypes.length);
-    return biomeTypes[index];
   }
 }

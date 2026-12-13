@@ -346,7 +346,9 @@ export default class GameRenderer {
           gameEnd: {
             gameId: configManager.getActiveGameId(),
             // The game end's veil also rolls at a Frontier day's end, from the turn until the screen is black.
-            ended: configManager.isGameOver() || mistRolls(useDayEndStore.getState()),
+            ended:
+              (configManager.isGameOver() && configManager.raceWinner() === null) ||
+              mistRolls(useDayEndStore.getState()),
           },
           currentTime,
           cycleProgress,

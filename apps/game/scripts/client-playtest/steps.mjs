@@ -707,6 +707,7 @@ export const STEP_SETS = {
   "lab-share-cards": { game: labSpireGame("panels"), steps: SHARE_CARD_STEPS },
   "lab-player-page": { game: labSpireGame("panels"), steps: PLAYER_PAGE_STEPS },
   "lab-race-expired": { game: labSpireGame("race-expired"), steps: raceEndSteps("expired") },
+  "lab-race-finishing": { game: labSpireGame("race-finishing-2"), steps: raceEndSteps("finishing") },
   "lab-race-finished": { game: labSpireGame("race-finished"), steps: raceEndSteps("won") },
 
   "lab-discovered-spire": { game: labSpireGame("discovered-spire"), steps: DISCOVERED_SPIRE_STEPS },

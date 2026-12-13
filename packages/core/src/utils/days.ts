@@ -54,6 +54,9 @@ export const bagLengths = (seed: bigint, bag: number): number[] => {
   return lengths;
 };
 
+export const mapDay = (calendar: SeasonCalendar, timestamp: number): SeasonDay | null =>
+  dayOf(calendar, Math.min(timestamp, calendar.endAt - 1));
+
 /** The day `timestamp` falls in, or null outside the season. A final stub under two units joins the preceding day. */
 export const dayOf = (calendar: SeasonCalendar, timestamp: number): SeasonDay | null => {
   const { startMainAt, dayUnitSeconds: unit } = calendar;

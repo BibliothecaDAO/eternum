@@ -3,7 +3,7 @@ import { afterEach, expect, it } from "vitest";
 
 import { evaluateTsl } from "@/testing/terrain/tsl-evaluate";
 import { terrainHexToWorld } from "./terrain-coordinates";
-import { TERRAIN_FOG_REVEAL_DURATION_SECONDS, TerrainFogField } from "./terrain-fog-field";
+import { TerrainFogField } from "./terrain-fog-field";
 import type { TerrainShroudInstance } from "./terrain-types";
 import { WORLD_FOG } from "./terrain-world-fog";
 
@@ -47,6 +47,8 @@ function bloomAt(col: number, row: number, dx = 0): number {
   return evaluateTsl(WORLD_FOG.clearOfFogWithin(0.4, vec2(at.x + dx, at.z)))[0]!;
 }
 
+const REVEAL_SECONDS = 0.12;
+
 it("lights a revealed hex at full strength to its corners and a fogged hex nowhere", () => {
   foggedField(EXPLORED);
   for (const corner of NEAR_CORNERS) {
@@ -69,7 +71,7 @@ it("keeps the bloom off the fogged side and whole in the middle of open ground",
 
 it("raises each hex's light by its own reveal, however the reveals overlap", () => {
   foggedField(EXPLORED);
-  const half = TERRAIN_FOG_REVEAL_DURATION_SECONDS / 2;
+  const half = REVEAL_SECONDS / 2;
   field.queueReveal(4, 3);
   showExplored([...EXPLORED, [4, 3]]);
   expect(revealedAt([4, 3])).toBeCloseTo(0, 5);

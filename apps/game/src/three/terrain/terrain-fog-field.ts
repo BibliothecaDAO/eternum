@@ -1,5 +1,5 @@
 import { BASALT_BLOCK_RADIUS } from "./terrain-basalt";
-import { mapAnimationTime as time } from "../effects/endgame/state";
+import { mistAnimationTime as time } from "../effects/endgame/state";
 import {
   ClampToEdgeWrapping,
   DataTexture,
@@ -55,8 +55,7 @@ import type { TerrainShroudInstance } from "./terrain-types";
 import { WORLD_FOG } from "./terrain-world-fog";
 
 export const TERRAIN_FOG_CELL_CAPACITY = 12_288;
-export { TERRAIN_FOG_REVEAL_DURATION_SECONDS } from "./terrain-fog-reveal";
-import { TerrainFogReveal, resolveFogRevealDirection } from "./terrain-fog-reveal";
+import { TerrainFogReveal, resolveFogRevealDirection, type LandSweep } from "./terrain-fog-reveal";
 import type NodeMaterial from "three/src/materials/nodes/NodeMaterial.js";
 
 export interface TerrainFogFieldStats {
@@ -115,6 +114,7 @@ export class TerrainFogField {
   private readonly metrics: TerrainFogMaskMetrics = { fullRebuilds: 0, pageWrites: 0, texelsWritten: 0 };
   private mask: TerrainFogMask | null = null;
   private frontierInstances = 0;
+  private landLifted = false;
 
   constructor(deepFloor: DeepFloorUniforms = DEEP_FLOOR, regionEdge: RegionEdgeUniforms = regionEdgeUniforms()) {
     this.materials = createFogMaterial(this.maskTexture, deepFloor, regionEdge);
@@ -153,7 +153,20 @@ export class TerrainFogField {
     this.reveal.setReducedMotion(reduced);
   }
 
-  setPage(pageKey: string, instances: readonly TerrainShroudInstance[]): void {
+  sweepLand(sweep: LandSweep): void {
+    this.reveal.sweepHeld(sweep);
+  }
+
+  setLandLifted(lifted: boolean): void {
+    if (lifted === this.landLifted) return;
+    this.landLifted = lifted;
+    if (!lifted) return;
+    this.pages.forEach((instances, pageKey) => this.setPage(pageKey, instances));
+    this.commit();
+  }
+
+  setPage(pageKey: string, shroud: readonly TerrainShroudInstance[]): void {
+    const instances = this.landLifted ? shroud.filter((instance) => !instance.coversLand) : shroud;
     const previous = this.pages.get(pageKey) ?? [];
     const nextByKey = new Map(instances.map((instance) => [instanceKey(instance), instance]));
     previous.forEach((instance) => {
@@ -172,6 +185,7 @@ export class TerrainFogField {
 
   /** Applies the page changes since the last commit; `preparedMask` is adopted only if it fits the new window. */
   commit(preparedMask: TerrainFogMask | null = null): void {
+    this.reveal.flush();
     const layout = resolveTerrainFogMaskLayout(this.renderedInstances.values());
     if (!layout) {
       this.mask = null;
@@ -274,6 +288,7 @@ export class TerrainFogField {
     const key = instanceKey(instance);
     this.releaseRenderedCell(instance);
     this.renderedInstances.set(key, instance);
+    if (instance.coversLand) this.reveal.hold(instance.col, instance.row);
     if (instance.frontier) this.frontierInstances += 1;
   }
 
@@ -291,6 +306,7 @@ export class TerrainFogField {
     const rendered = this.renderedInstances.get(key);
     if (!rendered) return;
     this.renderedInstances.delete(key);
+    if (rendered.coversLand) this.reveal.releaseHeld(rendered.col, rendered.row);
     if (rendered.frontier) this.frontierInstances -= 1;
   }
 

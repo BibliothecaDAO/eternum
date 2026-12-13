@@ -6,7 +6,7 @@ import type { NativeFactStore } from "../native-fact-store";
 import { configManager } from "../../managers/config-manager";
 import { troopsAfterDeepTicks, type ArmyRelicEffect } from "../../utils/army-relics";
 import { dayAtIndex } from "../../utils/days";
-import { dayOf, readExpeditionRules } from "../../utils/expeditions";
+import { mapDay, readExpeditionRules } from "../../utils/expeditions";
 import { entityMapPosition } from "../../utils/tile";
 import { deepSiteCount, latestDeepDay } from "../../utils/deep-geometry";
 import { journeyDistance } from "../../utils/travel";
@@ -101,7 +101,7 @@ function readDeepDay(store: NativeFactStore, timestamp: number, gameId: number):
   }
   const calendar = readExpeditionRules(store, gameId);
   if (!calendar) throw new Error("Deep sites require expedition rules");
-  const day = dayOf(calendar, timestamp);
+  const day = mapDay(calendar, timestamp);
   return day ? { rules, index: day.index } : undefined;
 }
 

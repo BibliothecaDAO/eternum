@@ -1,4 +1,10 @@
-import { configManager, dayOf, getBlockTimestamp, readDefaultTick, readExpeditionRules } from "@bibliothecadao/eternum";
+import {
+  configManager,
+  getBlockTimestamp,
+  mapDay,
+  readDefaultTick,
+  readExpeditionRules,
+} from "@bibliothecadao/eternum";
 import {
   deepCenter,
   deepDayAt,
@@ -103,7 +109,7 @@ export class DeepArenaManager {
     const rules = this.store.get("DeepRules", { game_id: gameId });
     const calendar = rules && readExpeditionRules(this.store, gameId);
     const now = getBlockTimestamp().currentBlockTimestamp;
-    const today = calendar && dayOf(calendar, now);
+    const today = calendar && mapDay(calendar, now);
     const size = deepMapSize(this.store, gameId);
     const active = rules && calendar && today && size !== undefined ? { rules, calendar, today, size } : undefined;
     if (!active) {
@@ -117,7 +123,8 @@ export class DeepArenaManager {
     writeDeepFloorZones(DEEP_FLOOR, deepZoneBounds(active.rules, active.size));
     DEEP_FLOOR.edgeRadius.value = deepMapRadius(active.rules, active.size) + 0.5;
     DEEP_FLOOR.edgeFade.value = Math.min(EDGE_FADE, active.rules.ring_spacing * active.rules.edge_rings - 1);
-    this.dayTimer = setTimeout(() => this.place(), Math.min(2_147_483_647, (active.today.end - now) * 1000));
+    const untilNextDay = (active.today.end - now) * 1000;
+    if (untilNextDay > 0) this.dayTimer = setTimeout(() => this.place(), Math.min(2_147_483_647, untilNextDay));
     const day = deepDayAt(this.store, gameId, now);
     this.group.visible = day !== undefined;
     const gates = day ? deepGateTiles(active.rules, day, spacing) : [];

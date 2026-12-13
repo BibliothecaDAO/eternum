@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ResourcesIds, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import {
+  BiomeIdToType,
+  BiomeType,
+  ResourcesIds,
+  StructureType,
+  RESOURCE_PRECISION_BIGINT,
+} from "@bibliothecadao/types";
 import * as timestamp from "./timestamp";
 import {
   armyEtherealLayer,
@@ -10,7 +16,6 @@ import {
   seasonDay,
   expeditionDayEndsAt,
   expeditionDepth,
-  expeditionRealmEntrySite,
   expeditionRealmSite,
   expeditionSpireTile,
   isArmyCrossing,
@@ -26,7 +31,11 @@ import {
   viewInLayer,
   regionSpire,
   LOCAL_VIEW_REACH,
+  expeditionLandAt,
+  expeditionRegionSquare,
+  isCurrentExpeditionArmy,
 } from "./expeditions";
+import { deepCenter } from "./deep-geometry";
 
 const structure = (overrides: { realm_id?: number; category?: StructureType } = {}) =>
   ({
@@ -433,32 +442,29 @@ it("has no season day or map site before the exact start", () => {
   vi.restoreAllMocks();
 });
 
-it("opens a realm founded before the season on the site it stands on the first day, and on none after the end", () => {
+it("opens a realm founded before the season on the site it stands on the first day, and keeps the last day's after the end", () => {
   const late = { ...rules, startMainAt: 86400 + 3600 };
-  const firstDay = expeditionRealmSite(late, 2, late.startMainAt)!;
-  for (const now of [0, late.startMainAt - 1]) {
-    expect(expeditionRealmEntrySite(late, 2, now)).toEqual(firstDay);
+  const store = storeWith({
+    ...expeditionRules,
+    GameRegistry: {
+      start_main_at: BigInt(late.startMainAt),
+      scheduled_end_at: BigInt(late.endAt),
+      end_at: BigInt(late.endAt),
+      seed: late.seed,
+    },
+  });
+  const entryAt = (now: number) => {
     vi.spyOn(timestamp, "getBlockTimestamp").mockReturnValue({ currentBlockTimestamp: now } as never);
-    expect(
-      structureEntryPosition(
-        storeWith({
-          ...expeditionRules,
-          GameRegistry: {
-            start_main_at: BigInt(late.startMainAt),
-            scheduled_end_at: BigInt(late.endAt),
-            end_at: BigInt(late.endAt),
-            seed: late.seed,
-          },
-        }),
-        structure(),
-      ),
-    ).toEqual({ x: expeditionRealmSite(late, 3, late.startMainAt)!.col, y: firstDay.row });
-  }
-  expect(expeditionDepth(late, { y: firstDay.row })).toBe(0);
-  expect(expeditionRealmEntrySite(late, 2, late.startMainAt + 3 * 86400)).toEqual(
-    expeditionRealmSite(late, 2, late.startMainAt + 3 * 86400),
-  );
-  expect(expeditionRealmEntrySite(late, 2, late.endAt)).toBeNull();
+    return structureEntryPosition(store, structure());
+  };
+  const siteAt = (now: number) => {
+    const site = expeditionRealmSite(late, 3, now)!;
+    return { x: site.col, y: site.row };
+  };
+  for (const now of [0, late.startMainAt - 1]) expect(entryAt(now)).toEqual(siteAt(late.startMainAt));
+  expect(expeditionDepth(late, { y: siteAt(late.startMainAt).y })).toBe(0);
+  expect(entryAt(late.startMainAt + 3 * 86400)).toEqual(siteAt(late.startMainAt + 3 * 86400));
+  for (const now of [late.endAt, late.endAt + 86400]) expect(entryAt(now)).toEqual(siteAt(late.endAt - 1));
   vi.restoreAllMocks();
 });
 
@@ -536,4 +542,65 @@ it("keeps a step in its region's inner square, a quarter of the spacing in from 
   expect(at(origin.col, regionStart - 40 + 15)).toBe(false);
   expect(at(origin.col, origin.row, true)).toBe(false);
   expect(at(origin.col + 1, origin.row)).toBe(true);
+});
+
+describe("the land under a region's mist", () => {
+  const spacing = 100;
+  const climate = {
+    elevation_scale_bps: 10_000,
+    moisture_scale_bps: 10_000,
+    elevation_bias_bps: 10_000,
+    moisture_bias_bps: 10_000,
+    elevation_seed: 0,
+    moisture_seed: 0,
+  };
+  const season = {
+    SettlementRules: { spacing },
+    SliceRules: { day_unit_seconds: 14_400, biome_climate_config: climate },
+    GameRegistry: { start_main_at: 1_796_212_800n, scheduled_end_at: 1_799_092_800n, end_at: 1_799_092_800n, seed: 1n },
+  };
+  const explored: [col: number, row: number, biomeId: number][] = [
+    [209_208_448, 7_054, 2],
+    [209_208_447, 7_054, 3],
+    [209_208_443, 7_044, 4],
+    [209_208_442, 7_044, 5],
+    [209_208_441, 7_048, 6],
+    [209_208_440, 7_049, 7],
+    [209_208_442, 7_041, 8],
+    [209_208_440, 7_048, 9],
+    [209_208_441, 7_050, 10],
+    [209_208_442, 7_052, 11],
+    [209_208_442, 7_053, 12],
+    [209_208_441, 7_054, 13],
+    [209_208_443, 7_056, 14],
+    [209_208_444, 7_055, 15],
+    [209_208_448, 6_848, 16],
+  ];
+
+  it("is what the chain recorded when those tiles were explored", () => {
+    const store = storeWith(season);
+    expect(explored.map(([col, row]) => expeditionLandAt(store, 1, { col, row, alt: false }))).toEqual(
+      explored.map(([, , biomeId]) => BiomeIdToType[biomeId]),
+    );
+  });
+
+  it("is nothing past the region's edge, and bare rock in the shared Deep", () => {
+    const { first } = expeditionRegionSquare(spacing);
+    const edge = { col: 209_208_400 + first, row: 7_050, alt: false };
+    expect(expeditionLandAt(storeWith(season), 1, edge)).not.toBeNull();
+    expect(expeditionLandAt(storeWith(season), 1, { ...edge, col: edge.col - 1 })).toBeNull();
+    const centre = deepCenter(spacing);
+    const deepRules = { game_id: 1, ring_spacing: 1, growth: [], edge_rings: 1 };
+    expect(expeditionLandAt(storeWith({ ...season, DeepRules: deepRules }), 1, { ...centre, alt: false })).toBe(
+      BiomeType.Underground,
+    );
+  });
+});
+
+it("keeps the last day's armies and camps on the map once the season has ended", () => {
+  const lastDay = dayOf(rules, rules.endAt - 1)!.index;
+  for (const now of [rules.endAt - 1, rules.endAt, rules.endAt + 86_400]) {
+    expect(isCurrentExpeditionArmy(rules, lastDay, now)).toBe(true);
+    expect(isCurrentExpeditionArmy(rules, lastDay - 1, now)).toBe(false);
+  }
 });

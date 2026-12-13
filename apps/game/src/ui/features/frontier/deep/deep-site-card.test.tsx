@@ -198,7 +198,7 @@ describe("the Deep site's live native binding", () => {
         setBlockTimestampSource(() => calendar.endAt);
         useBlockTimestampStore.setState({ currentBlockTimestamp: calendar.endAt, currentDefaultTick: calendar.endAt });
       });
-      expect(hud.host.querySelector("[data-kit-sheet]")).toBeNull();
+      expect(hud.host.querySelector("[data-kit-sheet]")).toBe(sheet);
     } finally {
       hud.unmount();
       window.history.replaceState(null, "", originalUrl);

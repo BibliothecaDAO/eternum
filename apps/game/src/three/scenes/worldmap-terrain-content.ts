@@ -36,11 +36,18 @@ interface CaptureTerrainContentInput {
   cells: readonly TerrainCoverageCell[];
   /** One read per cell: each lookup into the projection costs a key build, and a page has thousands of cells. */
   readCell: (col: number, row: number) => TerrainCellFacts;
-  simulateAllExplored: boolean;
+  landUnderMist: (col: number, row: number) => BiomeType | null;
 }
 
 interface TerrainContentSnapshot {
-  cells: Array<TerrainCoverageCell & { occupied: boolean; surfacePresentation?: EtherealSurface; deepZone?: DeepZone }>;
+  cells: Array<
+    TerrainCoverageCell & {
+      underMist?: true;
+      occupied: boolean;
+      surfacePresentation?: EtherealSurface;
+      deepZone?: DeepZone;
+    }
+  >;
   commitMode: "atomic" | "ambient";
   revision: number;
 }
@@ -60,8 +67,10 @@ export class WorldmapTerrainContent {
       commitMode: this.presentedRevision < this.revision ? "atomic" : "ambient",
       cells: input.cells.map((cell) => {
         const facts = input.readCell(cell.col, cell.row);
+        const land = facts.projectedBiome ? null : input.landUnderMist(cell.col, cell.row);
         return {
-          biomeKey: facts.projectedBiome ?? (input.simulateAllExplored ? cell.biomeKey : UNEXPLORED_TERRAIN_BIOME),
+          biomeKey: facts.projectedBiome ?? land ?? UNEXPLORED_TERRAIN_BIOME,
+          ...(land ? { underMist: true as const } : {}),
           col: cell.col,
           occupied: facts.occupied,
           surfacePresentation: facts.surfacePresentation,
@@ -96,14 +105,14 @@ interface PresentedPage {
  */
 export function takeShownTiles<T>(
   awaiting: Map<string, T>,
-  cells: readonly TerrainCoverageCell[],
+  cells: readonly (TerrainCoverageCell & { underMist?: true })[],
   center: number,
   page: PresentedPage,
 ): Array<[string, T]> {
   const shown: Array<[string, T]> = [];
   for (const cell of cells) {
     if (awaiting.size === 0) break;
-    if (cell.biomeKey === UNEXPLORED_TERRAIN_BIOME) continue;
+    if (cell.biomeKey === UNEXPLORED_TERRAIN_BIOME || cell.underMist) continue;
     if (resolveWorldmapVisualTerrainPageKeyForHex(cell, page.size, page.origin).pageKey !== page.key) continue;
     const key = `${cell.col + center},${cell.row + center}`;
     const waiting = awaiting.get(key);

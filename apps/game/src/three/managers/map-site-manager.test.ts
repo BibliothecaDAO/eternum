@@ -36,7 +36,7 @@ vi.mock("@bibliothecadao/eternum", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@bibliothecadao/eternum")>()),
   readDefaultTick: () => clock.tick,
   readExpeditionRules: () => ({ dayUnitSeconds: clock.day }),
-  dayOf: (_calendar: unknown, timestamp: number) => ({ index: Math.floor(timestamp / clock.day) }),
+  mapDay: (_calendar: unknown, timestamp: number) => ({ index: Math.floor(timestamp / clock.day) }),
 }));
 vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => {
   const original = await importOriginal<typeof import("@bibliothecadao/eternum/game-client")>();

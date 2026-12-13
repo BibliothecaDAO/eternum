@@ -134,7 +134,7 @@ const LargeAspectMark = ({ aspect }: { aspect: AspectId }) => (
   </span>
 );
 
-const SeasonWonBy = ({ aspect, name }: { aspect: AspectId; name: string }) => (
+export const SeasonWonBy = ({ aspect, name }: { aspect: AspectId; name: string }) => (
   <>
     <HudAspectName aspect={aspect}>{name}</HudAspectName> {words.recap.tookTheSeason}
   </>

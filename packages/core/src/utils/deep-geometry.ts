@@ -1,7 +1,7 @@
 import { aspects, layerName, type AspectId } from "@bibliothecadao/types";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
-import { dayOf } from "./days";
+import { mapDay } from "./days";
 import { readExpeditionRules } from "./expeditions";
 import { readDefaultTick } from "./timestamp";
 import { journeyDistance, surfaceNeighborAtDistance } from "./travel";
@@ -106,7 +106,7 @@ export function deepDayAt(
   now: number,
 ): NativeRows["DeepDay"] | undefined {
   const calendar = readExpeditionRules(store, gameId);
-  const day = calendar && dayOf(calendar, now);
+  const day = calendar && mapDay(calendar, now);
   return day ? store.get("DeepDay", { game_id: gameId, day: BigInt(day.index) }) : undefined;
 }
 

@@ -1,7 +1,8 @@
 import { DAYS_PER_BAG, seasonSeconds } from "@bibliothecadao/eternum";
-import { deepCenter, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import { deepCenter, type NativeRows, raceFinishHeight } from "@bibliothecadao/eternum/game-client";
 import { aspects, ordersOfAspect, type AspectId, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { deepScenario } from "./deep-scenario";
+import { spireScenario } from "./spire-scenario";
 import { LAB_LINKED_WALLET, wire, type LabScenario } from "@/testing/frontier/facts";
 import { labQuestRulesFact } from "./quest-scenario";
 import type { GameSyncFact } from "@bibliothecadao/eternum/game-sync";
@@ -73,6 +74,40 @@ export function raceScenario(finished = false): LabScenario {
     scoped: true,
     wallet: LAB_LINKED_WALLET,
     history: battleHistory(now, center),
+  };
+}
+
+const FINISH_WRITTEN_AFTER_MS = 30_000;
+
+export function finishingRaceScenario(aspect: AspectId): LabScenario {
+  const scenario = raceScenario();
+  const { store } = scenario;
+  const game = store.require("GameRegistry", { game_id: 1 });
+  const winner = { game_id: 1, aspect };
+  const site = spireScenario().opensOn;
+  const ended_at = BigInt(scenario.startsAt + FINISH_WRITTEN_AFTER_MS / 1000);
+  const finish = () =>
+    window.__labChain?.writeBlock([
+      {
+        model: "AspectHyperstructure",
+        key: store.wireKeyOf("AspectHyperstructure", winner)!,
+        value: wire({ ...winner, height: raceFinishHeight(raceRules().stage_height) }),
+      },
+      {
+        model: "GameRegistry",
+        key: store.wireKeyOf("GameRegistry", { game_id: 1 })!,
+        value: wire({ ...game, end_at: ended_at }),
+      },
+      {
+        model: "RaceResult",
+        key: "0xa550",
+        value: wire({ game_id: 1, winner: aspect, ended_at, scheduled_end_at: game.scheduled_end_at }),
+      },
+    ]);
+  return {
+    ...scenario,
+    opensOn: { col: site.col + 3, row: site.row - 2 },
+    startDevice: () => void window.setTimeout(finish, FINISH_WRITTEN_AFTER_MS),
   };
 }
 

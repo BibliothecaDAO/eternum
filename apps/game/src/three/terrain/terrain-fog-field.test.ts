@@ -1,9 +1,11 @@
 import { BufferAttribute, DataTexture, Mesh, PerspectiveCamera, Scene, Vector3 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { TERRAIN_FOG_CELL_CAPACITY, TERRAIN_FOG_REVEAL_DURATION_SECONDS, TerrainFogField } from "./terrain-fog-field";
+import { TERRAIN_FOG_CELL_CAPACITY, TerrainFogField } from "./terrain-fog-field";
 import { buildTerrainFogMask, type TerrainFogMask } from "./terrain-fog-mask";
 import type { TerrainShroudInstance } from "./terrain-types";
+
+const REVEAL_SECONDS = 0.12;
 
 describe("TerrainFogField", () => {
   afterEach(() => vi.restoreAllMocks());
@@ -110,7 +112,7 @@ describe("TerrainFogField", () => {
     fog.commit();
 
     expect(fog.getStats()).toMatchObject({ activeReveals: 1, instances: 1, triangles: 2 });
-    fog.updateAnimation(TERRAIN_FOG_REVEAL_DURATION_SECONDS / 2);
+    fog.updateAnimation(REVEAL_SECONDS / 2);
     expect(fog.getStats().activeReveals).toBe(1);
     expect(fog.resolveIncomingFogCells([instance(1, 0, false)])).toHaveLength(1);
     for (let frame = 0; frame < 20; frame += 1) fog.updateAnimation(0.05);
@@ -118,6 +120,31 @@ describe("TerrainFogField", () => {
     fog.removePage("fixture");
     fog.commit();
     expect(fog.getStats()).toMatchObject({ instances: 0, maskBytes: 0, maskHeight: 0, maskWidth: 0, triangles: 0 });
+    fog.dispose();
+  });
+
+  it("lifts the mist off known land once the season is won, and leaves what nothing is known of", () => {
+    const fog = new TerrainFogField();
+    fog.setPage("fixture", [{ ...instance(0, 0, true), coversLand: true }, instance(1, 0, false)]);
+    fog.commit();
+    expect(fog.getStats().instances).toBe(2);
+    fog.setLandLifted(true);
+    expect(fog.getStats().instances).toBe(1);
+    fog.setPage("later", [{ ...instance(2, 0, true, "later"), coversLand: true }]);
+    fog.commit();
+    expect(fog.getStats().instances).toBe(1);
+    fog.dispose();
+  });
+
+  it("stops holding land the mist no longer covers, as when a win is withdrawn", () => {
+    const fog = new TerrainFogField();
+    const held = () => (fog as unknown as { reveal: { count: { value: number } } }).reveal.count.value;
+    fog.setPage("fixture", [{ ...instance(0, 0, true), coversLand: true }, instance(1, 0, false)]);
+    fog.commit();
+    expect(held()).toBe(1);
+    fog.setPage("fixture", [instance(0, 0, true), instance(1, 0, false)]);
+    fog.commit();
+    expect(held()).toBe(0);
     fog.dispose();
   });
 

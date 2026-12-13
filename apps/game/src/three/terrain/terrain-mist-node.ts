@@ -19,7 +19,7 @@ import {
 } from "three/tsl";
 import brandPalette from "@/brand/palette.json";
 import { BANE_HEX } from "@/tokens";
-import { mapAnimationTime } from "../effects/endgame/state";
+import { mistAnimationTime } from "../effects/endgame/state";
 
 import { TERRAIN_HEX_HORIZONTAL_SPACING } from "./terrain-coordinates";
 import { terrainDetailTile } from "./terrain-detail-tile";
@@ -167,7 +167,7 @@ const MIST_FAR_SPAN = 12;
 const MIST_FLASH_SECONDS = 11;
 const LIGHT_FROM = vec2(-0.6, 0.8);
 
-const mistTime = (mist: MistUniforms) => mapAnimationTime.mul(MIST_MOTION).mul(mist.drift);
+const mistTime = (mist: MistUniforms) => mistAnimationTime.mul(MIST_MOTION).mul(mist.drift);
 
 const band = (reach: Node<"float">, at: number, width: Node<"float">) =>
   smoothstep(width, float(0), reach.sub(at).abs());
@@ -216,7 +216,7 @@ export function mistColour(covered: Node<"float">, mist: MistUniforms = PLACE_MI
 }
 
 export function layerFloorAir(at: Node<"vec2">, mist: MistUniforms = PLACE_MIST) {
-  const flowing = mapAnimationTime.mul(mist.drift);
+  const flowing = mistAnimationTime.mul(mist.drift);
   const slow = softMist(at.mul(mist.scale.mul(0.18)).add(vec2(flowing.mul(0.05), flowing.mul(0.02))));
   const drifting = softMist(
     at
@@ -238,7 +238,7 @@ function softMist(at: Node<"vec2">): Node<"float"> {
 }
 
 function mistFlash(at: Node<"vec2">): Node<"float"> {
-  const time = mapAnimationTime;
+  const time = mistAnimationTime;
   const cycle = time.div(MIST_FLASH_SECONDS).floor();
   const phase = time.sub(cycle.mul(MIST_FLASH_SECONDS));
   const lot = (salt: number) => hash(cycle.add(salt));

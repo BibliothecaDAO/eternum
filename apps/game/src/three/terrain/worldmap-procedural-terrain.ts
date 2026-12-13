@@ -29,6 +29,7 @@ import type {
 import type { TerrainPropLod } from "./terrain-prop-catalog";
 import { TERRAIN_PROP_POOL_PAGE_SLOTS } from "./terrain-prop-pools";
 import type { TerrainFogFieldStats } from "./terrain-fog-field";
+import type { LandSweep } from "./terrain-fog-reveal";
 import type { TerrainMovementInteraction } from "./terrain-movement-effects";
 import { chunkKeyOf } from "../utils/chunk-geometry";
 
@@ -39,6 +40,7 @@ interface WorldmapProceduralCell {
   col: number;
   occupied: boolean;
   row: number;
+  underMist?: true;
 }
 
 export interface WorldmapProceduralPresentationInput {
@@ -310,6 +312,14 @@ export class WorldmapProceduralTerrain {
 
   setPropLod(lod: TerrainPropLod): void {
     this.terrain.setPropLod(lod);
+  }
+
+  sweepLand(sweep: LandSweep): void {
+    this.terrain.sweepLand(sweep);
+  }
+
+  setLandLifted(lifted: boolean): void {
+    this.terrain.setLandLifted(lifted);
   }
 
   queueShroudReveal(col: number, row: number, source?: { col: number; row: number }): void {
@@ -1088,6 +1098,7 @@ function toTerrainCell(cell: WorldmapProceduralCell): TerrainCellInput {
     occupied: cell.occupied,
     previewBiome: biome,
     row: cell.row,
+    ...(cell.underMist ? { underMist: cell.underMist } : {}),
   };
 }
 

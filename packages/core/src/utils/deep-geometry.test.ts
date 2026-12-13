@@ -112,7 +112,7 @@ it("opens on today's assigned gate, or the Heart when the day or home is absent"
         case "SettlementRules":
           return { spacing: 1024 };
         case "GameRegistry":
-          return { start_main_at: BigInt(start), end_at: 1000n, scheduled_end_at: 1000n, seed: 1n };
+          return { start_main_at: BigInt(start), end_at: 10_000n, scheduled_end_at: 10_000n, seed: 1n };
       }
     },
   };
@@ -132,7 +132,8 @@ it("opens on today's assigned gate, or the Heart when the day or home is absent"
       7,
       1n,
       1024,
-      dayAtIndex({ startMainAt: start, endAt: 1000, scheduledEndAt: 1000, seed: 1n, dayUnitSeconds: seconds }, 0).end,
+      dayAtIndex({ startMainAt: start, endAt: 10_000, scheduledEndAt: 10_000, seed: 1n, dayUnitSeconds: seconds }, 0)
+        .end,
     ),
   ).toEqual(deepCenter(1024));
   expect(deepViewFor(store as never, 7, null, 1024, start)).toEqual(deepCenter(1024));

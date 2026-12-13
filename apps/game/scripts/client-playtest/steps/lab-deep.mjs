@@ -539,10 +539,38 @@ const RACE_END_STATE = `JSON.stringify((() => {
   };
 })())`;
 
+const SEASON_ENDING_STATE = `JSON.stringify({
+  line: document.querySelector("[data-season-ending]")?.textContent ?? null,
+  covered: document.querySelector("[data-cover]") !== null,
+})`;
+
+const RACE_FINISH_WAIT_MS = 60_000;
+
+const mistBreaksStep = (ending) => ({
+  name: "season-mist-breaks",
+  play: async ({ browser, extraScreenshot }) => {
+    const opening = await readUntil(
+      () => browser.read(SEASON_ENDING_STATE),
+      (state) => state.line?.includes(wordAt("seasonEndings.lifted")) || state.covered,
+      RACE_FINISH_WAIT_MS,
+    );
+    extraScreenshot("winner-line");
+    return opening;
+  },
+  verify: ({ played }) =>
+    played.line === `${ending}${wordAt("seasonEndings.lifted")}` && !played.covered
+      ? completed(played)
+      : failed(
+          "A race won in front of the player must name its winner and say the mist lifted, over the map, before the cards",
+          played,
+        ),
+});
+
 export function raceEndSteps(result) {
-  const ending = result === "won" ? `Luminary ${wordAt("recap.tookTheSeason")}` : wordAt("aspectPage.noFinisher");
+  const ending = result === "expired" ? wordAt("aspectPage.noFinisher") : `Luminary ${wordAt("recap.tookTheSeason")}`;
   return [
-    enterOnMap("Deep"),
+    ...(result === "expired" ? [enterOnMap("Deep")] : []),
+    ...(result === "finishing" ? [enterOnMap("Surface"), mistBreaksStep(ending)] : []),
     {
       name: "season-end-cards",
       play: async ({ browser }) =>
@@ -556,7 +584,7 @@ export function raceEndSteps(result) {
         ["place", "podium", "sites", "haul"].every((card) => played.cards.includes(card)) &&
         played.heights.length === 4 &&
         played.heights[0].includes("Luminary") &&
-        played.heights[0].includes(formatExact(result === "won" ? 10_000 : 6_400))
+        played.heights[0].includes(formatExact(result === "expired" ? 6_400 : 10_000))
           ? completed(played)
           : failed("A finished race must cover the map with the player's four cards and the four Aspects", played),
     },
