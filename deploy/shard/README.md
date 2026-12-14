@@ -68,8 +68,8 @@ Behind a tunnel, set TRUSTED_PROXY to its actual socket peer. With loopback bind
 from the Compose network route; exposed bindings trust no proxy unless explicitly configured.
 
 The directory holds one row. `deploy:cloudflare` replaces it once the box's Herald serves the box's chain and release
-([deploy/first](../first/README.md#deploy)), and the operator route `DELETE /api/directory/shard` removes it. Neither
-deployment, the initializer nor teardown reads or writes it.
+([deploy/first](../first/README.md#deploy)), and the operator route `DELETE /api/directory/shard` removes it. What
+deployment and teardown refuse because of that row is in [deploy/first](../first/README.md#teardown).
 
 Herald's existing listener first serves the real prepared identity at `/manifest`, with other routes unavailable.
 Official deployment waits for that identity after starting Herald, then starts initialization. Init deploys Games, sets

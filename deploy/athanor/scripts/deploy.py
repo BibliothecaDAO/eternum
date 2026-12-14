@@ -39,6 +39,8 @@ def main(environment, directory, report_stage=ignore_stage):
     with shard.isolated_stack_lock(f"deploy {environment}"):
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         inputs["chain_id"] = chain_identity(directory, target)
+        if not holds_a_chain(directory):
+            refuse_second_genesis(identity_service_base(inputs["guardian_url"]), inputs["chain_id"])
         report_stage("build images")
         release = shard.build_images()
         restart_unfinished(directory, inputs, release, report_stage)
@@ -73,6 +75,17 @@ def chain_identity(directory, target):
     if (directory / ".env").exists():
         return shard.run_identity(directory)["chain_id"]
     return target["chainName"]
+
+
+def refuse_second_genesis(identity_service, name):
+    listed = service_json(identity_service + "/directory")["shard"]
+    if listed and same(listed["chainId"], chain_felt(name)):
+        raise DeploymentRefused(f"{name} is open to players, and a chain is made once: restore its backup instead. "
+                                "Nothing was removed")
+
+
+def chain_felt(name):
+    return "0x" + name.encode("ascii").hex()
 
 
 def load_inputs(environment):
@@ -127,6 +140,10 @@ def recorded_chain(directory):
         raise DeploymentRefused("Run directory has no readable chain identity; data was not overwritten") from None
 
 
+def holds_a_chain(directory):
+    return directory.exists() and any(not is_deployment_log(path) for path in directory.iterdir())
+
+
 def is_deployment_log(path):
     return path.name.startswith("deploy-") and path.suffix == ".log"
 
@@ -135,8 +152,8 @@ INCOMPLETE = "initialization is incomplete"
 
 
 def restart_unfinished(directory, inputs, release, report_stage):
-    chain = "0x" + inputs["chain_id"].encode("ascii").hex()
-    if not (directory.exists() and any(not is_deployment_log(path) for path in directory.iterdir())):
+    chain = chain_felt(inputs["chain_id"])
+    if not holds_a_chain(directory):
         return
     recorded = recorded_chain(directory)
     if not same(recorded, chain):
@@ -146,6 +163,7 @@ def restart_unfinished(directory, inputs, release, report_stage):
         return
     if differences != [INCOMPLETE]:
         raise DeploymentRefused("Shard cannot be reinitialized: " + "; ".join(differences))
+    refuse_second_genesis(identity_service_base(inputs["guardian_url"]), inputs["chain_id"])
     report_stage("restart unfinished shard")
     subprocess.run([*compose(directory), "down", "--volumes"], check=True, stdout=sys.stdout, stderr=sys.stderr)
     for path in directory.iterdir():
@@ -169,7 +187,7 @@ def unfinished_differences(data, inputs, release):
     expected = {"shard": inputs["chain_id"].lower().replace("_", "-"), "chain_id": inputs["chain_id"],
                 "guardian_url": inputs["guardian_url"], "l2_gas_bound": inputs["l2_gas_bound"]}
     differences = [] if config == expected else ["shard identity or play bound differs"]
-    if not same(manifest["shard"].get("chainId"), "0x" + inputs["chain_id"].encode("ascii").hex()):
+    if not same(manifest["shard"].get("chainId"), chain_felt(inputs["chain_id"])):
         differences.append("chain identity differs")
     grown = [difference for shipped in release["releases"] for difference in schema_differences(shipped, manifest)]
     return differences + line_differences(release, manifest) + grown

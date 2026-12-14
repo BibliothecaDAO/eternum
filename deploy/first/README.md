@@ -159,7 +159,7 @@ lockfiles and compiler versions key Docker's Cairo layers; changes to Herald or 
 
 After setup, the box and Cloudflare halves run from the same pushed commit, independently except for a new world release
 (`deploy/release/native-release.ts`) or a new shard: then the box half goes first, and the Cloudflare half refuses until
-the box's Herald serves its chain and release. The box half never touches the shard directory; the Cloudflare half alone
+the box's Herald serves its chain and release. The box half only reads the shard directory; the Cloudflare half alone
 lists the shard there.
 
 ```sh
@@ -289,7 +289,9 @@ Cloudflare, the directory row and the mainnet ledger alone: the next `deploy:clo
 decommissioned without a redeploy is unlisted with `DELETE /api/directory/shard` as the operator, which a rerun repeats
 harmlessly. Teardown output has its own mode-0600 log there. A new chain takes its environment's `chainName` from
 `environments.json`; a running one keeps the name in its run directory. Services remember how far they read a chain by
-its name, so a named chain is made once and upgraded after that.
+its name, so a named chain is made once and upgraded after that: once the directory lists it, deploy refuses to make it
+again and teardown refuses to remove it. Until then both still work, to rehearse. Both only read the directory, and stop
+when they cannot. A run directory that holds a chain's restored `data/` is continued, not made: that reads no directory.
 
 ## Private state and recovery
 

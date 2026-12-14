@@ -21,6 +21,15 @@ operator_command = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(operator_command)
 
 
+def target(environment, run):
+    return {"runDirectory": str(run), "environment": environment, "origin": "https://play.test", "chainName": "REALMS"}
+
+
+def listed(name):
+    return patch.object(teardown.deploy, "service_json",
+                        return_value={"shard": {"chainId": "0x0" + name.encode("ascii").hex()}})
+
+
 class TeardownBoundaryTest(unittest.TestCase):
     def test_other_environments_and_unverifiable_backups_are_refused_before_credentials_or_files(self):
         for arguments in (["production"], ["staging"], [""], ["dev/../production"], ["dev", "/tmp/s0"],
@@ -50,12 +59,13 @@ class TeardownBoundaryTest(unittest.TestCase):
         settings = root / "deploy/first"
         settings.mkdir(parents=True)
         (settings / "environments.json").write_text(
-            json.dumps({"production": {"runDirectory": str(run), "environment": "production"}}))
+            json.dumps({"production": target("production", run)}))
         (root / "logs").mkdir()
         return run
 
     def boundaries(self, root, commands, copy=None):
         return [patch.object(teardown.shard, "ROOT", root), patch.object(teardown, "LOGS", root / "logs"),
+                listed("PRODUCTION_1"),
                 patch.object(teardown.shard, "isolated_stack_lock", return_value=nullcontext()),
                 patch.object(teardown.subprocess, "run", side_effect=commands),
                 patch.object(teardown.shutil, "copyfile", side_effect=copy or shutil.copyfile)]
@@ -203,7 +213,7 @@ class TeardownBoundaryTest(unittest.TestCase):
             self.run_teardown(root, lambda command, **kwargs: calls.append(command))
             self.assertEqual(calls, [])
 
-    def test_dev_teardown_run_twice_ends_with_no_run_directory_and_no_error(self):
+    def test_dev_teardown_refuses_the_chain_players_use_and_run_twice_removes_any_other(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             run = root / "run"
@@ -211,12 +221,16 @@ class TeardownBoundaryTest(unittest.TestCase):
             (run / "state").write_text("disposable")
             settings = root / "deploy/first"
             settings.mkdir(parents=True)
-            (settings / "environments.json").write_text(json.dumps({"dev": {"runDirectory": str(run), "environment": "dev"}}))
+            (settings / "environments.json").write_text(json.dumps({"dev": target("dev", run)}))
             with patch.object(teardown.shard, "ROOT", root), \
                     patch.object(teardown.shard, "isolated_stack_lock", return_value=nullcontext()), \
                     patch.object(teardown, "LOGS", root / "logs"):
-                for _ in range(2):
+                with listed("REALMS"), self.assertRaisesRegex(teardown.deploy.DeploymentRefused, "REALMS is open to players"):
                     teardown.teardown(["dev"], lambda stage: None)
+                self.assertEqual((run / "state").read_text(), "disposable")
+                with listed("DEV_1"):
+                    for _ in range(2):
+                        teardown.teardown(["dev"], lambda stage: None)
             self.assertFalse(run.exists())
 
 

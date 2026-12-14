@@ -3,7 +3,8 @@
     teardown.py dev [/opt/athanor/backups/NAME]
     teardown.py production /opt/athanor/backups/NAME
 
-Dev's shard is disposable. Production's is removed only after `backup.py verify` accepts a copy of it under
+A chain the directory lists under its environment's permanent name is refused. Dev's shard is disposable until then.
+Production's is removed only after `backup.py verify` accepts a copy of it under
 /opt/athanor/backups: proven to restore, of the running chain, taken after its writes closed and with no transaction
 since (backup.py quiesce, then capture). Dev takes the same backup when given one, so production's path is rehearsed
 on dev. Once a backup verifies, /opt/athanor/logs/teardown-ENVIRONMENT.json records it with the shard's chain before
@@ -100,9 +101,11 @@ def complete_verification_record(environment):
 
 def teardown(arguments, report_stage):
     environment, backup = parse_arguments(arguments)
-    target = json.loads((shard.ROOT / "deploy/first/environments.json").read_text())[environment]
+    target = deploy.environment_target(environment)
     directory = Path(target["runDirectory"])
     with shard.isolated_stack_lock(f"teardown {environment}"):
+        if directory.exists():
+            deploy.refuse_second_genesis(target["origin"] + "/api", target["chainName"])
         if directory.exists() and backup is not None:
             report_stage("verify backup")
             require_verified_backup(environment, directory, backup)

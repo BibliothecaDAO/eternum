@@ -20,9 +20,8 @@ is no gateway image or service.
 
 For first deployment and updates use `python3 deploy/athanor/scripts/operator-command.py deploy ENVIRONMENT DIRECTORY`.
 `deploy/release/ENVIRONMENT.json` is the reviewed input source. The deployer builds its images under the shared Cairo
-lock, with compilation pinned to cores 8–11. Neither official deployment nor teardown touches the shard directory:
-`deploy:cloudflare` alone lists the official shard, once its Herald serves the box's chain and release
-([deploy/first](../first/README.md#deploy)).
+lock, with compilation pinned to cores 8–11. How the shard directory lists a chain, and what deployment and teardown
+refuse because of it, is in [deploy/first](../first/README.md#teardown).
 
 The dev node belongs to the operator running its trials. The deploy, teardown, season and backup commands take
 `/opt/athanor/isolated-stack.lock` themselves; do not hold it around them. No command should target the production chain

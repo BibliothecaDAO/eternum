@@ -136,11 +136,12 @@ class ActivationTest(unittest.TestCase):
                 (data / "obsolete-result.json").write_text('{"passed":false}')
                 with (
                     patch.object(deploy, "deployment_target", return_value=deploy.environment_target("dev")),
-                    patch.object(deploy, "load_inputs", return_value={}),
+                    patch.object(deploy, "load_inputs", return_value={"guardian_url": "https://id.test/api/guardian"}),
                     patch.object(deploy, "deployment_revision"),
                     patch.object(deploy.shard, "isolated_stack_lock", return_value=nullcontext()),
                     patch.object(deploy.shard, "build_images", return_value={**release(), "images": {"init": "sha256:1"}}),
                     patch.object(deploy, "restart_unfinished"),
+                    patch.object(deploy, "service_json", return_value={"shard": None}),
                     patch.object(deploy, "render_environment", return_value=""),
                     patch.object(deploy, "check_operator_approval"),
                     patch.object(deploy, "refuse_unregistrable_release"),
@@ -172,11 +173,12 @@ class ReleasePreflightTest(unittest.TestCase):
                 (data / deploy.shard.FIRST_UNCHECKED_BLOCK).write_text(unchecked_block)
             with (
                 patch.object(deploy, "deployment_target", return_value=deploy.environment_target("dev")),
-                patch.object(deploy, "load_inputs", return_value={}),
+                patch.object(deploy, "load_inputs", return_value={"guardian_url": "https://id.test/api/guardian"}),
                 patch.object(deploy, "deployment_revision"),
                 patch.object(deploy.shard, "isolated_stack_lock", return_value=nullcontext()),
                 patch.object(deploy.shard, "build_images", return_value={**release(), "images": {"init": "sha256:1"}}),
                 patch.object(deploy, "restart_unfinished"),
+                patch.object(deploy, "service_json", return_value={"shard": None}),
                 patch.object(deploy, "render_environment", return_value=""),
                 patch.object(deploy, "check_operator_approval"),
                 patch.object(deploy.subprocess, "run", side_effect=compose),
@@ -232,7 +234,7 @@ class ReleasePreflightTest(unittest.TestCase):
 
 class RestartUnfinishedTest(unittest.TestCase):
     def probe(self, *, recorded="0x54455354", differences=("initialization is incomplete",),
-              proof=False, empty=False, manifest="valid", refused=None):
+              proof=False, empty=False, manifest="valid", refused=None, listed=None):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             if not empty:
@@ -248,6 +250,7 @@ class RestartUnfinishedTest(unittest.TestCase):
             stages = []
             with (
                 patch.object(deploy, "unfinished_differences", return_value=list(differences)),
+                patch.object(deploy, "service_json", return_value={"shard": listed}),
                 patch.object(deploy.subprocess, "run") as run,
             ):
                 if refused:
@@ -271,6 +274,8 @@ class RestartUnfinishedTest(unittest.TestCase):
             (2, {"proof": True, "differences": ["Games class differs"], "refused": "cannot be reinitialized"}, False),
             (3, {"recorded": "0x999", "proof": True, "refused": "chain 0x999, configured chain is 0x54455354"}, False),
             (4, {"recorded": "0x999", "refused": "chain 0x999"}, False),
+            (5, {"listed": {"chainId": "0x999"}}, True),
+            (6, {"listed": {"chainId": "0x054455354"}, "refused": "TEST is open to players"}, False),
         ]
         for case, options, deleted in cases:
             with self.subTest(case=case):
@@ -541,3 +546,38 @@ class ChainIdentityTest(unittest.TestCase):
             self.assertEqual(names, {"dev": "REALMS_DEV", "production": "REALMS"})
             (root / ".env").write_text("SHARD_NAME=realms-dev\nCHAIN_ID=REALMS_OTHER\n")
             self.assertEqual(deploy.chain_identity(root, deploy.environment_target("dev")), "REALMS_OTHER")
+
+    def test_a_chain_open_to_players_is_never_made_again(self):
+        inputs = {"guardian_url": "https://id.test/api/guardian"}
+        for listed, made in ((None, True), ({"chainId": "0x4445565f31"}, True),
+                             ({"chainId": "0x05245414c4d535f444556"}, False)):
+            with self.subTest(listed=listed), tempfile.TemporaryDirectory() as directory, \
+                    patch.object(deploy, "deployment_target", return_value=deploy.environment_target("dev")), \
+                    patch.object(deploy, "load_inputs", return_value=dict(inputs)), \
+                    patch.object(deploy, "deployment_revision"), \
+                    patch.object(deploy.shard, "isolated_stack_lock", return_value=nullcontext()), \
+                    patch.object(deploy, "service_json", return_value={"shard": listed}) as read, \
+                    patch.object(deploy.shard, "build_images", side_effect=InterruptedError) as build:
+                with self.assertRaisesRegex(*((InterruptedError, "") if made else
+                                              (deploy.DeploymentRefused, "REALMS_DEV is open to players"))):
+                    deploy.main("dev", Path(directory))
+                read.assert_called_once_with("https://id.test/api/directory")
+                self.assertEqual(build.called, made)
+
+    def test_a_listed_chain_restored_without_its_environment_file_is_continued(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "data").mkdir()
+            (root / "data/native-world.json").write_text(json.dumps(
+                {"native": {}, "shard": {"chainId": "0x5245414c4d535f444556"}}))
+            with patch.object(deploy, "deployment_target", return_value=deploy.environment_target("dev")), \
+                    patch.object(deploy, "load_inputs", return_value={"guardian_url": "https://id.test/api/guardian"}), \
+                    patch.object(deploy, "deployment_revision"), \
+                    patch.object(deploy.shard, "isolated_stack_lock", return_value=nullcontext()), \
+                    patch.object(deploy, "service_json", side_effect=AssertionError("directory read")), \
+                    patch.object(deploy.shard, "build_images", return_value=release()), \
+                    patch.object(deploy, "unfinished_differences", return_value=[]), \
+                    patch.object(deploy, "write_build", side_effect=InterruptedError), \
+                    self.assertRaises(InterruptedError):
+                deploy.main("dev", root)
+            self.assertTrue((root / "data/native-world.json").exists())
