@@ -13,8 +13,8 @@ pub fn resources_dispatcher(game_id: u32) -> IResourceOperationsLibraryDispatche
 }
 
 #[cfg(feature: "blitz")]
-pub fn biome_troop(key: ResourceKey, _game_context: crate::commands::ExecutionContext) -> crate::troops::TroopType {
-    crate::logic::blitz::roster::dealt(key)
+pub fn biome_troop(_key: ResourceKey, _game_context: crate::commands::ExecutionContext) -> crate::troops::TroopType {
+    crate::balance::settlement::STARTING_TROOP
 }
 
 #[cfg(not(feature: "blitz"))]

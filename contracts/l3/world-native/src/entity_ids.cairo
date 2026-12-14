@@ -5,7 +5,7 @@ use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess, StoragePath
 pub type EntityId = u64;
 // Keep allocated ids exact in the client's numeric APIs while retaining the u64 wire/storage layout.
 pub const MAX_HOME_NAMESPACE: u32 = 0x1fffff;
-const LOCAL_RANGE: u64 = 0x100000000;
+pub const LOCAL_RANGE: u64 = 0x100000000;
 const FIELD_RANGE: u64 = 0x100;
 
 // Administrative ids occupy namespace zero. Each home owns a disjoint namespace, including after ownership changes.

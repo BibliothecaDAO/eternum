@@ -1,6 +1,6 @@
 use starknet::ContractAddress;
 pub use world_test_support::tests::troop_management::*;
-use super::fixture::{blitz_game, blitz_game_from, record_roster};
+use super::fixture::{blitz_game, blitz_game_from, place, record_roster, seated_pair};
 use super::play_fixture::{FIXTURE_START, encode, fixture_params};
 use super::resource_commands::{assert_executes, execute_in_game};
 use super::unlimited_production::settle;
@@ -15,33 +15,72 @@ fn two_player_roster() -> (super::Deployment, u32, ContractAddress) {
     (d, game_id, rival)
 }
 
-fn realm_owner_and_troop(d: super::Deployment, game_id: u32, entity_id: u64) -> (ContractAddress, TroopType) {
-    let key = ResourceKey { game_id, entity_id };
-    let realm = IStructureOperationsDispatcher { contract_address: d.games }.structure(key).unwrap();
-    assert_eq!(realm.base.category, crate::taxonomy::REALM_CATEGORY);
-    let guard = IGuardsDispatcher { contract_address: d.games }
-        .guard(GuardKey { game_id, structure_id: entity_id, slot: 0 });
-    (realm.owner, guard.troops.category)
+fn army_of(d: super::Deployment, game_id: u32, realm: u64) -> ExplorerTroops {
+    let armies = IStructureOperationsDispatcher { contract_address: d.games }
+        .home_armies(ResourceKey { game_id, entity_id: realm });
+    assert_eq!(armies.len(), 1);
+    GameState { contract_address: d.games }.explorer(ExplorerKey { game_id, explorer_id: *armies.at(0) }).unwrap()
 }
 
 #[test]
-fn a_recorded_roster_seats_each_player_on_three_realms_dealt_one_troop_type_each() {
-    let (d, game_id, rival) = two_player_roster();
-    assert_executes(d, game_id, super::Command::SeatBlitzRoster(()), NOW);
-    assert_executes(d, game_id, super::Command::SeatBlitzRoster(()), NOW);
+fn each_player_starts_on_a_place_of_the_map_with_one_guarded_realm_and_one_army_of_scouts() {
+    let (d, game_id, rival) = seated_pair();
     let mut seated = array![];
-    for first in array![1_u64, 4] {
-        let (owner, one) = realm_owner_and_troop(d, game_id, first);
-        let (second_owner, two) = realm_owner_and_troop(d, game_id, first + 1);
-        let (third_owner, three) = realm_owner_and_troop(d, game_id, first + 2);
-        assert!(owner == second_owner && owner == third_owner, "a seat's three realms have one owner");
-        assert!(one != two && two != three && one != three, "a seat is dealt each troop type once");
-        seated.append(owner);
+    for index in 0..2_u32 {
+        let seat = *crate::balance::map::REALM_PLACES.span().at(index);
+        let realm: u64 = index.into() + 1;
+        let home = ResourceKey { game_id, entity_id: realm };
+        let record = IStructureOperationsDispatcher { contract_address: d.games }.structure(home).unwrap();
+        assert_eq!(record.base.category, crate::taxonomy::REALM_CATEGORY);
+        let coord = place(d, game_id, seat.place);
+        let occupant = IMapLogicDispatcher { contract_address: d.games }
+            .occupancy(crate::geometry::tile_key(game_id, coord))
+            .unwrap();
+        assert_eq!(occupant.entity_id, realm);
+        let guard = IGuardsDispatcher { contract_address: d.games }
+            .guard(GuardKey { game_id, structure_id: realm, slot: 0 });
+        assert_eq!(guard.troops.category, TroopType::Paladin);
+        assert_eq!(guard.troops.count, 1000 * RESOURCE_PRECISION);
+        let army = army_of(d, game_id, realm);
+        assert_eq!(army.troops.category, TroopType::Paladin);
+        assert_eq!(army.troops.tier, TroopTier::T1);
+        assert_eq!(army.troops.count, 1000 * RESOURCE_PRECISION);
+        assert!(crate::geometry::adjacent(army.coord, coord), "the army stands beside its realm");
+        assert_eq!(crate::geometry::distance(army.coord, super::map_center(d.games, game_id)), 20);
+        seated.append(record.owner);
     }
+    let owner_of_third = snforge_std::interact_with_state(
+        d.games, || crate::logic::structures::owner(ResourceKey { game_id, entity_id: 3 }),
+    );
+    assert!(owner_of_third == 0.try_into().unwrap(), "two players hold two realms");
     assert!(
         (*seated[0] == d.actor && *seated[1] == rival) || (*seated[0] == rival && *seated[1] == d.actor),
         "every roster player is seated once",
     );
+}
+
+#[test]
+fn an_army_seated_before_the_main_start_has_its_thirty_stamina_at_the_main_start() {
+    let (d, game_id) = blitz_game_from(
+        crate::registrar::CreateGameParams { start_main_at: MAIN, ..fixture_params('blitz') },
+    );
+    record_roster(d, game_id, array![d.actor].span());
+    assert_executes(d, game_id, super::Command::SeatBlitzRoster(()), NOW);
+    let stamina = army_of(d, game_id, 1).troops.stamina.inline();
+    assert_eq!(stamina.amount, 30);
+    assert_eq!(stamina.settled_at.into(), MAIN);
+}
+
+#[test]
+#[should_panic(expected: "invalid roster")]
+fn a_match_takes_no_more_players_than_the_map_has_places() {
+    let (d, game_id) = blitz_game();
+    let mut players = array![];
+    for player in 1..10_u32 {
+        let player: felt252 = player.into();
+        players.append(player.try_into().unwrap());
+    }
+    record_roster(d, game_id, players.span());
 }
 
 #[test]

@@ -1,9 +1,7 @@
 use crate::logic::blitz::results::{BlitzResult, RankedPlayer};
-use super::fixture::{blitz_game, record_roster};
-use super::play_fixture::FIXTURE_START;
+use super::fixture::seated_pair;
 use super::resource_commands::assert_executes;
 
-const NOW: u64 = FIXTURE_START + 40;
 const LEDGER_RESULT_COMMITMENT: felt252 = 0x5d912378a36e87b3b4331c33a3cb97ad23ddfbcab670825f2fa18743f34c6d6;
 
 pub fn result(d: super::Deployment, game_id: u32) -> BlitzResult {
@@ -26,15 +24,6 @@ pub fn commitment(d: super::Deployment, game_id: u32, players: Span<RankedPlayer
         d.games,
         || crate::logic::blitz::results::result_commitment(starknet::get_tx_info().unbox().chain_id, game_id, players),
     )
-}
-
-fn seated_pair() -> (super::Deployment, u32, starknet::ContractAddress) {
-    let (d, game_id) = blitz_game();
-    let rival = super::deploy_player(d.games, 3);
-    record_roster(d, game_id, array![d.actor, rival].span());
-    assert_executes(d, game_id, super::Command::SeatBlitzRoster(()), NOW);
-    assert_executes(d, game_id, super::Command::SeatBlitzRoster(()), NOW);
-    (d, game_id, rival)
 }
 
 #[test]

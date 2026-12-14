@@ -13,6 +13,7 @@ import {
   blitzLandOfBiome,
   blitzLands,
 } from "../../../../config/source/blitz/balance";
+import { blitzMap, type BlitzPlace } from "../../../../config/source/blitz/map";
 import { FRONTIER_S1_PRESET_ID } from "../../../../config/source/common/native-preset-modes";
 import { nativePresetForId } from "../../../../config/source/native";
 import { BiomeType, BiomeTypeToId } from "../../../../packages/types/src/constants";
@@ -73,6 +74,7 @@ export function blitzBalanceModules(definition: PresetDefinition): Record<string
     points: blitzPointsModule(blitzPointRules()),
     exploration: blitzExplorationModule(blitzExplorationRewards),
     land: blitzLandModule(),
+    map: blitzMapModule(blitzMap),
   };
 }
 
@@ -191,16 +193,12 @@ function structuresModule(structures: PresetDefinition["structures"], labor: rea
 }
 
 function blitzPointsModule({
-  explore_points,
   capture_points,
   hyperstructure_capture_points,
-  hold_points_per_second,
 }: ReturnType<typeof blitzPointRules>): string {
   return [
-    number("EXPLORE_POINTS", "u128", explore_points),
     number("CAPTURE_POINTS", "u128", capture_points),
     number("HYPERSTRUCTURE_CAPTURE_POINTS", "u128", hyperstructure_capture_points),
-    number("HOLD_POINTS_PER_SECOND", "u128", hold_points_per_second),
   ].join("\n\n");
 }
 
@@ -234,6 +232,37 @@ function blitzLandModule(): string {
     ),
   ].join("\n\n");
 }
+
+function blitzMapModule({ edge, realms, emptyRealms, hyperstructures }: typeof blitzMap): string {
+  const places = [...realms.map(({ place }) => place), ...emptyRealms, ...hyperstructures.map(({ place }) => place)];
+  if (places.some((place) => stepsFromCenter(place) > edge)) throw new Error("A Blitz place lies outside the map");
+  if (new Set(places.map(String)).size !== places.length) throw new Error("Two Blitz places share a tile");
+  return [
+    "use crate::logic::blitz::map::{HyperstructurePlace, Place, RealmPlace};",
+    number("EDGE_STEPS", "u32", edge),
+    list(
+      "REALM_PLACES",
+      "RealmPlace",
+      realms.map(
+        ({ place, armyDirection }) => `RealmPlace { place: ${cairoPlace(place)}, army_direction: ${armyDirection} }`,
+      ),
+    ),
+    list("EMPTY_REALM_PLACES", "Place", emptyRealms.map(cairoPlace)),
+    list(
+      "HYPERSTRUCTURE_PLACES",
+      "HyperstructurePlace",
+      hyperstructures.map(
+        ({ place, pointsPerSecond }) =>
+          `HyperstructurePlace { place: ${cairoPlace(place)}, points_per_second: ${pointsPerSecond} }`,
+      ),
+    ),
+  ].join("\n\n");
+}
+
+const cairoPlace = ([east, northEast]: BlitzPlace): string => `Place { east: ${east}, north_east: ${northEast} }`;
+
+const stepsFromCenter = ([east, northEast]: BlitzPlace): number =>
+  Math.max(Math.abs(east), Math.abs(northEast), Math.abs(east + northEast));
 
 function blitzStructuresModule(structures: PresetDefinition["structures"]): string {
   if (structures.board.isSome() || structures.research.length !== 0)
@@ -468,23 +497,37 @@ function settlementModule(settlement: PresetDefinition["settlement"]): string {
 
 function blitzSettlementModule(settlement: PresetDefinition["settlement"]): string {
   const { spacing, realms, villages } = settlement;
-  if (settlement.order_aspects.length !== 0 || realms.starting_troops.length !== 0 || settlement.depths.length !== 0)
-    throw new Error("Blitz has no Aspects, no dealt troop types and no depths");
+  if (settlement.order_aspects.length !== 0 || settlement.depths.length !== 0)
+    throw new Error("Blitz has no Aspects and no depths");
+  const { troop, army } = startingArmy(realms);
   if (!Number.isSafeInteger(spacing) || spacing < 2 || spacing % 2)
     throw new Error("Blitz settlement spacing must be an even number of steps");
   assertRealmResources(realms.realm_resources);
   assertVillagePoolComplete(villages.resource_pool);
   return [
     "use crate::resources::ResourceAmount;",
+    "use crate::troops::TroopType;",
     "use crate::village::VillageResource;",
     `pub const SETTLEMENT_SPACING_STEPS: u32 = ${spacing};`,
     table("REALM_GRANTS", "ResourceAmount", realms.resources),
+    `pub const STARTING_TROOP: TroopType = TroopType::${troop};`,
+    number("STARTING_ARMY", "u128", army),
     list("REALM_RESOURCES", "u8", realms.realm_resources.map(String)),
     `pub const VILLAGE_TROOP_DELAY_TICK_COUNT: u16 = ${villages.troop_delay_ticks};`,
     table("VILLAGE_GRANTS", "ResourceAmount", villages.resources),
     table("VILLAGE_RESOURCE_POOL", "VillageResource", villages.resource_pool),
   ].join("\n\n");
 }
+
+function startingArmy(realms: PresetDefinition["settlement"]["realms"]): { troop: string; army: CairoScalar } {
+  const troops = realms.starting_troops.map((troop) => troop.activeVariant());
+  const grants = realms.resources.filter(({ resource_type }) => isTroopResource(resource_type));
+  if (troops.length !== 1 || grants.length !== 1)
+    throw new Error("Every Blitz player starts with one army of the same troops");
+  return { troop: troops[0]!, army: grants[0]!.amount };
+}
+
+const isTroopResource = (resource: number): boolean => resource >= 26 && resource <= 34;
 
 function assertSettlementFits(
   spacing: number,

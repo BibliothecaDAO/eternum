@@ -384,7 +384,6 @@ export interface Config {
     spires_layer_distance: number;
     spires_max_count: number;
     spires_settled_count: number;
-    single_realm_mode: boolean;
   };
   biomeClimate: {
     elevationScaleBps: number;
@@ -433,11 +432,8 @@ export interface Config {
   };
   victoryPoints: {
     pointsForWin: bigint;
-    hyperstructurePointsPerCycle: bigint;
     pointsForHyperstructureClaimAgainstBandits: bigint;
     pointsForNonHyperstructureClaimAgainstBandits: bigint;
-    pointsForTileExploration: bigint;
-    pointsForRelicDiscovery: bigint;
   };
   wonderProductionBonus: {
     within_tile_distance: number;

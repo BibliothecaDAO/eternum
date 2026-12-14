@@ -618,7 +618,7 @@ pub mod StructuresLogic {
         fn place_discovery(
             ref self: ContractState,
             game_id: u32,
-            home_id: u64,
+            _home_id: u64,
             coord: Coord,
             discovery: Discovery,
             seed: u256,
@@ -627,19 +627,15 @@ pub mod StructuresLogic {
         ) -> u64 {
             let rules = game_context.rules.unbox();
             let key = if discovery == Discovery::Hyperstructure {
-                crate::logic::blitz::hyperstructures::claim_id(game_id)
+                crate::logic::blitz::hyperstructures::key_at(game_id, coord)
             } else {
-                ResourceKey { game_id, entity_id: crate::entity_ids::allocate_home(game_id, home_id) }
+                crate::logic::blitz::discovery::claim_key(game_id)
             };
             let id = key.entity_id;
             let (mut record, occupier, capacity) = crate::structures::discovered_structure(
                 coord, discovery, rules.structure_capacity_config, rules.troop_limit_config.camp_armies, timestamp,
             );
             self.reveal_structure_tile(game_id, coord, game_context);
-            if discovery == Discovery::Camp {
-                crate::logic::structure_actions::map_dispatcher(game_id)
-                    .reveal_structure_surroundings(game_id, coord, crate::commands::biome_context(game_context));
-            }
             crate::logic::structure_actions::resources_dispatcher(game_id)
                 .initialize_resources(key, capacity * RESOURCE_PRECISION);
             if discovery == Discovery::Mine {

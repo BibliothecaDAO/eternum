@@ -14,7 +14,6 @@ describe("native game configuration", () => {
         chainTimestamp: chainTimestamp as number,
         durationSeconds: 3_600,
         devModeOn: false,
-        singleRealmMode: false,
         useMapOverride: false,
       }),
     ).toThrow("positive chain timestamp");
@@ -31,7 +30,6 @@ describe("native game configuration", () => {
         chainTimestamp: 1_999_990_000,
         durationSeconds: 7_200,
         devModeOn: true,
-        singleRealmMode: false,
         useMapOverride: true,
       });
 
@@ -66,7 +64,6 @@ describe("native game configuration", () => {
         chainTimestamp: 2_000_000_500,
         durationSeconds: 3_600,
         devModeOn: true,
-        singleRealmMode: false,
         useMapOverride: false,
       });
 
@@ -80,7 +77,7 @@ describe("native game configuration", () => {
     }
   });
 
-  test("accepts the 96-player Blitz capacity and rejects 97", () => {
+  test("takes as many Blitz players as the map has places and rejects one more", () => {
     const capacityConfig = structuredClone(config);
     const createGameInput = {
       gameName: "bltz-capacity",
@@ -89,16 +86,15 @@ describe("native game configuration", () => {
       chainTimestamp: 1_999_990_000,
       durationSeconds: 3_600,
       devModeOn: true,
-      singleRealmMode: false,
       useMapOverride: false,
     };
 
-    capacityConfig.blitz.registration.registration_count_max = 96;
-    expect(buildCreateGameParams(capacityConfig, createGameInput).registration_count_max).toBe(96);
+    capacityConfig.blitz.registration.registration_count_max = 8;
+    expect(buildCreateGameParams(capacityConfig, createGameInput).registration_count_max).toBe(8);
 
-    capacityConfig.blitz.registration.registration_count_max = 97;
+    capacityConfig.blitz.registration.registration_count_max = 9;
     expect(() => buildCreateGameParams(capacityConfig, createGameInput)).toThrow(
-      "Blitz registration_count_max must be between 1 and 96",
+      "Blitz registration_count_max must be between 1 and 8",
     );
   });
 });

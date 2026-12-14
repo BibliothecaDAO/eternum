@@ -1,4 +1,5 @@
 import {
+  blitzMapBounds,
   configManager,
   getBlockTimestamp,
   mapDay,
@@ -22,7 +23,7 @@ import { FELT_CENTER } from "@/ui/config";
 import { Group, Mesh, Object3D, type Scene } from "three";
 import { createDeepGateKit, DEEP_GATE_HEIGHT, paintDeepGateSide } from "../structures/deep-gate-kit";
 import { DEEP_FLOOR, writeDeepFloorZones } from "../terrain/deep-floor-material";
-import { placeRegionEdge, REGION_EDGE } from "../terrain/region-edge";
+import { placeHexagonEdge, placeRegionEdge, REGION_EDGE } from "../terrain/region-edge";
 import { placePositionOnTerrain, type TerrainSurface } from "../terrain/terrain-surface";
 import { getWorldPositionForHex } from "../utils";
 import { publishMapSelection } from "@/observability/map-selection";
@@ -104,6 +105,7 @@ export class DeepArenaManager {
     clearTimeout(this.dayTimer);
     const gameId = configManager.getActiveGameId();
     placeRegionEdge(REGION_EDGE, readExpeditionRules(this.store, gameId)?.spacing ?? null);
+    placeHexagonEdge(REGION_EDGE, blitzMapBounds(this.store, gameId));
     const known = readDefaultTick();
     if (known === undefined || !this.store.absenceKnown("DeepRules", { game_id: gameId }).known) return;
     const rules = this.store.get("DeepRules", { game_id: gameId });

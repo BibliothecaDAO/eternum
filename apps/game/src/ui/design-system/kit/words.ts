@@ -3202,6 +3202,11 @@ const BUILDING_PANEL_WORDS = {
   delete: "Delete",
 } as const;
 
+const EMPTY_REALM_WORDS = {
+  name: "Empty realm",
+  line: "Nobody owns this realm. Armies cannot enter it.",
+} as const;
+
 const TILE_PANEL_WORDS = {
   loadingStructure: "Loading structure...",
   lookAt: (map: string) => `Look at the ${map}`,
@@ -3348,7 +3353,7 @@ const TOP_BAR_WORDS = {
   viewUpgradeRequirements: "View upgrade requirements",
 } as const;
 
-const OUT_OF_GAME = "You hold no realm.";
+const OUT_OF_GAME = "You lost your last realm. You are out. Your points still count.";
 
 const partnerName = (partner: Partner) => PARTNER_NAMES[partner];
 const PARTNER_CHECK_WORDS = {
@@ -3695,6 +3700,7 @@ const en = {
   construction: CONSTRUCTION_WORDS,
   production: PRODUCTION_WORDS,
   buildingPanel: BUILDING_PANEL_WORDS,
+  emptyRealm: EMPTY_REALM_WORDS,
   tilePanel: TILE_PANEL_WORDS,
   armyWarning: ARMY_WARNING_WORDS,
   entityDetail: ENTITY_DETAIL_WORDS,

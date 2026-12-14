@@ -1,3 +1,4 @@
+use starknet::storage::{StoragePathEntry, StoragePointerWriteAccess};
 use super::play_fixture::{FIXTURE_START, TestAction, caller, create_game, fixture_params, play};
 use super::resource_commands::{grant, set_fixture};
 use super::state::{MapObservationTrait, StructureObservationTrait};
@@ -10,8 +11,37 @@ pub fn blitz_game_from(params: crate::registrar::CreateGameParams) -> (super::De
     let deployment = super::setup_family(false, "StructuresLogic", "TroopsLogic", "GamesTest", crate::game::BLITZ);
     let params = crate::registrar::CreateGameParams { family: crate::game::BLITZ, ..params };
     let game_id = create_game(deployment.games, params);
+    center_map(deployment, game_id);
     caller(deployment.games, deployment.actor, FIXTURE_START);
     (deployment, game_id)
+}
+
+const MAP_CENTER: u32 = 2008;
+
+fn center_map(d: super::Deployment, game_id: u32) {
+    snforge_std::interact_with_state(
+        d.games,
+        || crate::state::write()
+            .games
+            .overrides
+            .entry(game_id)
+            .map_center_offset
+            .write(crate::settlement_grid::map_center(0).x - MAP_CENTER),
+    );
+}
+
+pub fn place(d: super::Deployment, game_id: u32, place: crate::logic::blitz::map::Place) -> crate::troops::Coord {
+    crate::logic::blitz::map::coord(super::map_center(d.games, game_id), place)
+}
+
+pub fn seated_pair() -> (super::Deployment, u32, starknet::ContractAddress) {
+    let (d, game_id) = blitz_game();
+    let rival = super::deploy_player(d.games, 3);
+    record_roster(d, game_id, array![d.actor, rival].span());
+    for _ in 0..2_u8 {
+        super::resource_commands::assert_executes(d, game_id, super::Command::SeatBlitzRoster(()), RAISED_AT);
+    }
+    (d, game_id, rival)
 }
 
 pub fn record_roster(d: super::Deployment, game_id: u32, players: Span<starknet::ContractAddress>) {
@@ -63,6 +93,24 @@ pub fn raise(
     units: u128,
     direction: u8,
 ) -> u64 {
+    raise_from(d, owner, home, (category, tier, units), direction, RAISED_AT)
+}
+
+pub fn raise_at(
+    d: super::Deployment, owner: starknet::ContractAddress, home: crate::resources::ResourceKey, direction: u8, at: u64,
+) -> u64 {
+    raise_from(d, owner, home, (crate::troops::TroopType::Knight, 0, ARMY_UNITS), direction, at)
+}
+
+fn raise_from(
+    d: super::Deployment,
+    owner: starknet::ContractAddress,
+    home: crate::resources::ResourceKey,
+    troops: (crate::troops::TroopType, u8, u128),
+    direction: u8,
+    at: u64,
+) -> u64 {
+    let (category, tier, units) = troops;
     let amount = units * crate::rules::RESOURCE_PRECISION;
     grant(d, home, crate::troops::troop_resource(category, tier), amount);
     let category = match category {
@@ -73,7 +121,7 @@ pub fn raise(
     let command = super::Command::CreateExplorer(
         crate::commands::CreateExplorer { slot: 0, structure_id: home.entity_id, category, tier, amount, direction },
     );
-    assert!(play(d.games, TestAction { game_id: home.game_id, actor: owner, command }, 987654321, RAISED_AT));
+    assert!(play(d.games, TestAction { game_id: home.game_id, actor: owner, command }, 987654321, at));
     *crate::structures::IStructureOperationsDispatcher { contract_address: d.games }.home_armies(home).at(0)
 }
 

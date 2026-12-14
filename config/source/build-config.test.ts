@@ -58,11 +58,8 @@ describe("buildConfig", () => {
       ...frontierSeasonOnePreset.balance.troop.stamina,
       staminaInitial: 30,
     });
-    expect(sixtyMinuteConfig.victoryPoints.pointsForTileExploration).toBe(5_000_000n);
     expect(sixtyMinuteConfig.victoryPoints.pointsForNonHyperstructureClaimAgainstBandits).toBe(250_000_000n);
-    expect(sixtyMinuteConfig.victoryPoints.pointsForRelicDiscovery).toBe(250_000_000n);
     expect(sixtyMinuteConfig.victoryPoints.pointsForHyperstructureClaimAgainstBandits).toBe(1_000_000_000n);
-    expect(sixtyMinuteConfig.victoryPoints.hyperstructurePointsPerCycle).toBe(1_000_000n);
     expect(sixtyMinuteConfig.buildings.simpleBuildingCost[BuildingType.ResourceCopper]?.[0]?.amount).toBe(540);
 
     expect(customDurationConfig.season.durationSeconds).toBe(2700);
@@ -70,8 +67,6 @@ describe("buildConfig", () => {
       baseConfig.resources.productionByComplexRecipeOutputs[ResourcesIds.Wood],
     );
     expect(customDurationConfig.troop.stamina.staminaInitial).toBe(baseConfig.troop.stamina.staminaInitial);
-    expect(customDurationConfig.victoryPoints.pointsForTileExploration).toBe(
-      baseConfig.victoryPoints.pointsForTileExploration,
-    );
+    expect(customDurationConfig.victoryPoints).toEqual(baseConfig.victoryPoints);
   });
 });

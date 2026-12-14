@@ -4,6 +4,7 @@ mod capture;
 mod closed;
 mod combat;
 mod construction;
+mod elimination;
 mod exploration;
 mod fixture;
 mod guilds;

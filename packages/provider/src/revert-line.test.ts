@@ -57,6 +57,8 @@ it("words every refusal the contract makes but the ones still unworded when this
 });
 
 it("tells a player who sends an army past the edge of its map why the game refused it", async () => {
-  expect(contractRefusals()).toContain("outside expedition region");
-  expect(await noticeFor("REJECTED", "outside expedition region")).toBe(sharedWords.revert.mapEdge);
+  for (const reason of ["outside expedition region", "edge of the map"]) {
+    expect(contractRefusals()).toContain(reason);
+    expect(await noticeFor("REJECTED", reason)).toBe(sharedWords.revert.mapEdge);
+  }
 });

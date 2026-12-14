@@ -36,7 +36,13 @@ import {
 import type { LayerPlace } from "@bibliothecadao/types";
 import { terrainCellKey } from "./terrain-coordinates";
 import { deepBeyondEdge, DEEP_FLOOR, type DeepFloorUniforms } from "./deep-floor-material";
-import { REGION_END_DARKEN, regionBeyondEdge, regionEdgeUniforms, type RegionEdgeUniforms } from "./region-edge";
+import {
+  hexagonBeyondEdge,
+  REGION_END_DARKEN,
+  regionBeyondEdge,
+  regionEdgeUniforms,
+  type RegionEdgeUniforms,
+} from "./region-edge";
 import { mistColour, setMistMotion, showMistOf } from "./terrain-mist-node";
 import { terrainHexEdgeDistance } from "./terrain-hex-node";
 import {
@@ -446,10 +452,15 @@ function createFogMaterial(
     const end = vec2(0).toVar();
     If(beyond.greaterThan(0), () => {
       end.x.assign(deepBeyondEdge(positionWorld.xz, deepFloor));
-    }).ElseIf(regionEdge.on.greaterThan(0), () => {
-      const past = regionBeyondEdge(positionWorld.xz, regionEdge);
-      end.assign(vec2(past, past));
-    });
+    })
+      .ElseIf(regionEdge.on.greaterThan(0), () => {
+        const past = regionBeyondEdge(positionWorld.xz, regionEdge);
+        end.assign(vec2(past, past));
+      })
+      .ElseIf(regionEdge.hexagon.z.greaterThan(0), () => {
+        const past = hexagonBeyondEdge(positionWorld.xz, regionEdge);
+        end.assign(vec2(past, past));
+      });
     return end;
   })();
   const beyondTheMap = mapEnd.x;

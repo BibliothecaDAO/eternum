@@ -81,7 +81,7 @@ const blitzRealmUpgradeCosts = {
   ],
 };
 
-const blitzStartingResources = buildArenaStartingResources({
+const blitzStartingResources = buildArenaStartingResources(ResourcesIds.Paladin, {
   [ResourcesIds.Wheat]: 1_000,
   [ResourcesIds.Labor]: 1_500,
   [ResourcesIds.Wood]: 360,
@@ -136,9 +136,7 @@ function buildBlitzResourceOutputs() {
 }
 
 const blitzVictoryPointConfig = {
-  pointsForTileExploration: 5n * BigInt(VICTORY_POINTS_MULTIPLIER),
   pointsForNonHyperstructureClaimAgainstBandits: 250n * BigInt(VICTORY_POINTS_MULTIPLIER),
-  pointsForRelicDiscovery: 250n * BigInt(VICTORY_POINTS_MULTIPLIER),
   pointsForHyperstructureClaimAgainstBandits: 1_000n * BigInt(VICTORY_POINTS_MULTIPLIER),
 };
 

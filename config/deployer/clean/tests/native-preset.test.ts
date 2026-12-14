@@ -13,6 +13,7 @@ import {
   seasonOneReleaseDefinition,
 } from "../config/native-preset";
 import { blitzExplorationRewards } from "../../../source/blitz/balance";
+import { blitzMap, type BlitzPlace } from "../../../source/blitz/map";
 import { balanceModules, blitzBalanceModules } from "../../../../contracts/l3/world-native/scripts/balance-modules";
 import {
   FRONTIER_ACCELERATED_PRESET_ID,
@@ -144,14 +145,14 @@ describe("native presets", () => {
     }
   });
   test.each([2])(
-    "a fixed-roster realm (preset %i) starts with 1,000 T1 troops garrisoned and 1,000 in reserve, its type dealt",
+    "a fixed-roster realm (preset %i) starts with 1,000 Scouts garrisoned and a first army of 1,000",
     (id) => {
       const preset = buildNativePreset(configuration(id), id);
-      expect(preset.settlement.realms.starting_troops).toEqual([]);
+      expect(preset.settlement.realms.starting_troops.map((troop) => troop.activeVariant())).toEqual(["Paladin"]);
       expect(preset.rules.troop_limit_config.starting_guard).toBe(1_000);
       expect(
         preset.settlement.realms.resources.filter(({ resource_type }) => [26, 29, 32].includes(resource_type)),
-      ).toEqual([26, 29, 32].map((resource_type) => ({ resource_type, amount: 1_000_000_000_000n })));
+      ).toEqual([{ resource_type: ResourcesIds.Paladin, amount: 1_000_000_000_000n }]);
     },
   );
 
@@ -591,7 +592,6 @@ describe("the scaled rehearsals beside Season 1", () => {
     chainTimestamp: 1_999_999_990,
     durationSeconds: 200 * 3600,
     devModeOn,
-    singleRealmMode: false,
     useMapOverride: false,
   });
   const params = (presetId: number, devModeOn: boolean) =>
@@ -1085,14 +1085,11 @@ test("the Blitz balance holds its own switches and spacing, and none of the tabl
     "points",
     "exploration",
     "land",
+    "map",
   ]);
-  expect(modules.points).toContain(`pub const EXPLORE_POINTS: u128 = ${blitzPointRules().explore_points};`);
   expect(modules.points).toContain(`pub const CAPTURE_POINTS: u128 = ${blitzPointRules().capture_points};`);
   expect(modules.points).toContain(
     `pub const HYPERSTRUCTURE_CAPTURE_POINTS: u128 = ${blitzPointRules().hyperstructure_capture_points};`,
-  );
-  expect(modules.points).toContain(
-    `pub const HOLD_POINTS_PER_SECOND: u128 = ${blitzPointRules().hold_points_per_second};`,
   );
   expect(modules.exploration).toContain(`EXPLORATION_REWARDS: [ExplorationReward; ${blitzExplorationRewards.length}]`);
   expect(modules.rules).toContain("day_unit_seconds: 0");
@@ -1100,6 +1097,26 @@ test("the Blitz balance holds its own switches and spacing, and none of the tabl
   expect(modules.settlement).toContain("pub const SETTLEMENT_SPACING_STEPS: u32 = 6;");
   for (const absent of ["BOARD", "LABOR_STORES", "RESEARCH_PRICES"]) expect(modules.structures).not.toContain(absent);
   for (const absent of ["ORDER_ASPECTS", "STARTING_TROOPS"]) expect(modules.settlement).not.toContain(absent);
+});
+
+const steps = ([east, northEast]: BlitzPlace, [otherEast, otherNorthEast]: BlitzPlace) =>
+  Math.max(
+    Math.abs(east - otherEast),
+    Math.abs(northEast - otherNorthEast),
+    Math.abs(east - otherEast + northEast - otherNorthEast),
+  );
+
+test("every Blitz place is as far from the middle, from two empty realms and from a hyperstructure", () => {
+  const towers = blitzMap.hyperstructures.slice(1).map(({ place }) => place);
+  const distances = blitzMap.realms.map(({ place }) => ({
+    middle: steps(place, [0, 0]),
+    emptyRealms: blitzMap.emptyRealms
+      .map((empty) => steps(place, empty))
+      .sort((left, right) => left - right)
+      .slice(0, 2),
+    tower: Math.min(...towers.map((tower) => steps(place, tower))),
+  }));
+  expect(distances).toEqual(Array.from({ length: 8 }, () => ({ middle: 21, emptyRealms: [8, 8], tower: 11 })));
 });
 
 test("the Blitz balance refuses the Frontier's definition", () => {

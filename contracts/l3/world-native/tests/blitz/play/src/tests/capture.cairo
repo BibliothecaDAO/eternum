@@ -47,7 +47,7 @@ fn an_army_that_beats_a_mine_guard_takes_the_mine_and_scores_capture_points() {
         || crate::logic::guards::guard(GuardKey { game_id: mine.game_id, structure_id: mine.entity_id, slot: 0 }),
     );
     assert_eq!(guard.troops.count, 0);
-    let earned = crate::balance::points::EXPLORE_POINTS + crate::balance::points::CAPTURE_POINTS;
+    let earned = crate::balance::points::CAPTURE_POINTS;
     assert_eq!(points(d, home.game_id), earned);
     assert_eq!(rows(ref spy, d.games, 'BlitzPoints'), array![points_row(home.game_id, d.actor, earned)]);
 }

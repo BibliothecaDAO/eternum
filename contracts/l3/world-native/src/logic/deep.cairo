@@ -16,7 +16,9 @@ pub fn contains(game_id: u32, coord: Coord) -> bool {
 }
 
 #[cfg(feature: "blitz")]
-pub fn assert_step(_game_id: u32, _origin: Coord, _destination: Coord) {}
+pub fn assert_step(game_id: u32, _origin: Coord, destination: Coord) {
+    crate::logic::blitz::map::assert_inside(game_id, destination);
+}
 
 #[cfg(not(feature: "blitz"))]
 pub fn assert_step(game_id: u32, origin: Coord, destination: Coord) {

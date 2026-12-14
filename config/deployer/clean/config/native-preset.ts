@@ -215,7 +215,7 @@ function buildStructures(config: Config, preset: ReturnType<typeof nativePresetF
 
 function buildSettlement(config: Config, preset: ReturnType<typeof nativePresetForId>) {
   return {
-    mode: new CairoCustomEnum({ [preset.settlementMode]: {} }),
+    mode: new CairoCustomEnum({ Single: {} }),
     spacing: preset.spacing,
     order_aspects: [...preset.orderAspects],
     depths: preset.depths.map((depth) => ({
@@ -324,10 +324,8 @@ export function blitzReleaseDefinition() {
 export function blitzPointRules() {
   const { victoryPoints } = loadNativePresetConfiguration("madara.blitz", nativePresetIdFor("blitz"));
   return {
-    explore_points: BigInt(victoryPoints.pointsForTileExploration),
     capture_points: BigInt(victoryPoints.pointsForNonHyperstructureClaimAgainstBandits),
     hyperstructure_capture_points: BigInt(victoryPoints.pointsForHyperstructureClaimAgainstBandits),
-    hold_points_per_second: BigInt(victoryPoints.hyperstructurePointsPerCycle),
   };
 }
 

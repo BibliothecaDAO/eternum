@@ -111,7 +111,7 @@ pub fn points_row(game_id: u32, player: starknet::ContractAddress, points: u128)
 }
 
 #[test]
-fn an_army_steps_onto_the_tile_it_reveals_and_scores_exploration_points() {
+fn an_army_steps_onto_the_tile_it_reveals_and_scores_nothing() {
     let (d, home, id) = blitz_army();
     grant(d, home, WHEAT, 2 * explore_wheat());
     let first = find_root(home.game_id, Discovery::None, 0);
@@ -122,12 +122,8 @@ fn an_army_steps_onto_the_tile_it_reveals_and_scores_exploration_points() {
     assert_eq!(army(d, home, id).coord, step_east(REALM_COORD, 3));
     assert!(revealed(d, home.game_id, step_east(REALM_COORD, 3)));
     assert_eq!(balance(d, home, WHEAT), 0);
-    let earned = crate::balance::points::EXPLORE_POINTS;
-    assert_eq!(points(d, home.game_id), 2 * earned);
-    assert_eq!(
-        rows(ref spy, d.games, 'BlitzPoints'),
-        array![points_row(home.game_id, d.actor, earned), points_row(home.game_id, d.actor, 2 * earned)],
-    );
+    assert_eq!(points(d, home.game_id), 0);
+    assert_eq!(rows(ref spy, d.games, 'BlitzPoints'), array![]);
 }
 
 fn stamina_of_a_reveal(category: TroopType) -> u64 {
@@ -181,11 +177,11 @@ fn an_army_that_finds_a_mine_stays_beside_a_guarded_mine_that_produces() {
     );
     assert!(!revealed(d, home.game_id, step_east(REALM_COORD, 3)));
     assert_eq!(balance(d, home, DONKEY), before);
-    assert_eq!(points(d, home.game_id), crate::balance::points::EXPLORE_POINTS);
+    assert_eq!(points(d, home.game_id), 0);
 }
 
 #[test]
-fn an_army_that_finds_a_camp_reveals_its_surroundings_and_the_camp_holds_its_stores() {
+fn an_army_that_finds_a_camp_reveals_no_tile_beyond_it_and_the_camp_holds_its_stores() {
     let (d, home, id) = blitz_army();
     grant(d, home, WHEAT, explore_wheat());
     assert!(explore_with_root(d, home.game_id, id, find_root(home.game_id, Discovery::Camp, 0), RESTED_AT));
@@ -206,5 +202,5 @@ fn an_army_that_finds_a_camp_reveals_its_surroundings_and_the_camp_holds_its_sto
             .production_rate,
         crate::balance::structures::CAMP_LABOR_RATE,
     );
-    assert!(revealed(d, home.game_id, step_east(REALM_COORD, 3)));
+    assert!(!revealed(d, home.game_id, step_east(REALM_COORD, 3)));
 }

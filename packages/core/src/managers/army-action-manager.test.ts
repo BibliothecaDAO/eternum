@@ -19,6 +19,8 @@ import { configManager } from "./config-manager";
 import { StaminaManager } from "./stamina-manager";
 import { ActionPaths, ActionType } from "../utils/action-paths";
 import { deepCenter } from "../utils/deep-geometry";
+import { GAME_FAMILIES } from "../../../../config/source/common/native-preset-modes";
+import { nativeBlitzMapConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
 
 const TEST_ENTITY_ID = 1;
@@ -232,6 +234,29 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
     expect(outside.length).toBeGreaterThan(0);
     for (const key of outside) expect(paths.get(key)).toBeUndefined();
     for (const key of inside) expect(ActionPaths.getActionType(paths.get(key) ?? [])).toBe(ActionType.Explore);
+  });
+
+  it("offers no step past the edge of the Blitz map, where the contract refuses it", () => {
+    const { manager, components, structureHexes, armyHexes } = createTestSetup(
+      {},
+      {},
+      {
+        GameRegistry: { family: GAME_FAMILIES.blitz },
+        SliceRules: { map_center_offset: 2_147_483_546, command_mask: 0n, day_unit_seconds: 0 },
+        ArmyProgress: { oaths: 0 },
+      },
+    );
+    const edge = { col: 100 + nativeBlitzMapConstants.EDGE_STEPS, row: 100 };
+    components.Positions.set(TEST_ENTITY_ID.toString(), { alt: false, x: edge.col, y: edge.row });
+
+    const paths = manager.findActionPaths(structureHexes, armyHexes, new Map(), 0, 0x123n as any);
+
+    const offered = getNeighborHexes(edge.col, edge.row).filter((hex) => paths.get(ActionPaths.posKey(hex)));
+    expect(offered.map((hex) => getHexDistance(hex, { col: 100, row: 100 })).toSorted()).toEqual([
+      nativeBlitzMapConstants.EDGE_STEPS - 1,
+      nativeBlitzMapConstants.EDGE_STEPS,
+      nativeBlitzMapConstants.EDGE_STEPS,
+    ]);
   });
 
   it("offers no move onto a cleared camp's supply post, as the contract keeps its hex held", () => {

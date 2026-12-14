@@ -1,9 +1,11 @@
 pub use world_test_support::tests::troop_management::*;
+use crate::commands::Explore;
 use crate::troops::Coord;
 use super::fixture::{ARMY_UNITS, EAST, GRASSLAND, REALM_COORD, RESTED_AT, blitz_army, step_east};
 use super::resource_commands::{execute_in_game, grant};
 
 const WHEAT: u8 = 35;
+const WEST: u8 = 3;
 
 fn wheat(d: super::Deployment, home: ResourceKey) -> u128 {
     resource(d)
@@ -76,4 +78,32 @@ fn an_army_does_not_march_without_wheat() {
     reveal(d, home, step_east(REALM_COORD, 2));
     assert!(!execute_in_game(d, home.game_id, march(id, 1), RESTED_AT));
     assert_eq!(army(d, home, id).coord, step_east(REALM_COORD, 1));
+}
+
+#[test]
+fn an_army_does_not_leave_the_map() {
+    let (d, home, id) = blitz_army();
+    let center = super::map_center(d.games, home.game_id);
+    let edge = crate::geometry::neighbor_at_distance(center, WEST, crate::balance::map::EDGE_STEPS);
+    let key = ExplorerKey { game_id: home.game_id, explorer_id: id };
+    reveal(d, home, edge);
+    snforge_std::interact_with_state(
+        d.games,
+        || {
+            let mut explorer = crate::logic::troops::explorer(key).unwrap();
+            crate::logic::map::MapState::vacate(crate::geometry::tile_key(home.game_id, explorer.coord), id);
+            explorer.coord = edge;
+            crate::logic::map::MapState::occupy(
+                crate::geometry::tile_key(home.game_id, edge), id, crate::troops::explorer_occupier(explorer), false,
+            );
+        },
+    );
+    assert_eq!(army(d, home, id).coord, edge);
+    grant(d, home, WHEAT, 100 * step_wheat());
+    let out = Command::Explore(Explore { explorer_id: id, direction: WEST });
+    let mut spy = snforge_std::spy_events();
+    assert!(!execute_in_game(d, home.game_id, out, RESTED_AT));
+    assert_eq!(super::play_fixture::rejection(ref spy, d.games).reason, "edge of the map");
+    let along = Command::Explore(Explore { explorer_id: id, direction: EAST });
+    assert!(execute_in_game(d, home.game_id, along, RESTED_AT));
 }

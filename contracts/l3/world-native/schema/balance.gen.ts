@@ -218,4 +218,7 @@ export const nativeBlitzLands = {
     0
   ]
 } as const;
+export const nativeBlitzMapConstants = {
+  "EDGE_STEPS": 24
+} as const;
 export const nativeBalanceIdentity = "b5a379e590019fc3042f0d189cf55e58a40574b86d67298514907ae2fd09e8eb";

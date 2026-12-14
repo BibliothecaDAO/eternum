@@ -24,7 +24,7 @@ vi.mock("./left-facets/structure-list-column", () => ({ StructureListColumn: () 
 vi.mock("./left-facets/use-structure-actions", () => ({ useStructureActions: () => null }));
 // The line for a player whose last realm fell (its reading is out-of-game.test.tsx's); here, only where it shows.
 vi.mock("@/ui/features/world/hud/out-of-game", () => ({
-  OutOfGameLine: () => (viewer.outOfGame ? <p>You hold no realm.</p> : null),
+  OutOfGameLine: () => (viewer.outOfGame ? <p>{words.outOfGame}</p> : null),
 }));
 
 import { useUIStore } from "@/hooks/store/use-ui-store";

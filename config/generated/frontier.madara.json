@@ -69,7 +69,6 @@
     "layer_max": 6,
     "layer_capacity_increment": 6,
     "layer_capacity_bps": 8000,
-    "single_realm_mode": false,
     "spires_layer_distance": 0,
     "spires_max_count": 0,
     "spires_settled_count": 0
@@ -849,11 +848,8 @@
   "realmMaxLevel": 4,
   "villageMaxLevel": 1,
   "victoryPoints": {
-    "hyperstructurePointsPerCycle": "0",
     "pointsForHyperstructureClaimAgainstBandits": "0",
-    "pointsForNonHyperstructureClaimAgainstBandits": "0",
-    "pointsForTileExploration": "0",
-    "pointsForRelicDiscovery": "0"
+    "pointsForNonHyperstructureClaimAgainstBandits": "0"
   },
   "blitz": {
     "registration": {

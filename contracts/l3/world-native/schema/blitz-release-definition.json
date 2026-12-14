@@ -2192,7 +2192,7 @@
     "settlement": {
       "mode": {
         "variant": {
-          "Triple": {}
+          "Single": {}
         }
       },
       "spacing": 6,
@@ -2225,19 +2225,17 @@
             "amount": "500000000000"
           },
           {
-            "resource_type": 26,
-            "amount": "1000000000000"
-          },
-          {
-            "resource_type": 29,
-            "amount": "1000000000000"
-          },
-          {
             "resource_type": 32,
             "amount": "1000000000000"
           }
         ],
-        "starting_troops": [],
+        "starting_troops": [
+          {
+            "variant": {
+              "Paladin": {}
+            }
+          }
+        ],
         "realm_resources": [
           3,
           2,

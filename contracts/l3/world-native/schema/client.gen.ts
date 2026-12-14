@@ -179,6 +179,7 @@ export enum NativeTileOccupier {
   DormantSpire = 45,
   DeepSite = 46,
   SupplyPost = 47,
+  EmptyRealm = 48,
   Rift = 42,
   Ruin = 43,
   Beasts = 44,
