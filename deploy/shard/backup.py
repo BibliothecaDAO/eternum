@@ -86,7 +86,8 @@ def restore_test(project, dest):
     record = json.loads((dest / "capture.json").read_text())
     verify_checksums(dest)
     scratch = dest / "restore-test"
-    scratch.mkdir(mode=0o700, exist_ok=True)
+    shutil.rmtree(scratch, ignore_errors=True)
+    scratch.mkdir(mode=0o700)
     result = {"project": project, "capture": record["started"]}
     result["chain"] = restore_chain(project, record, dest, scratch)
     result["postgres"] = restore_postgres(record, dest, scratch)
@@ -313,6 +314,16 @@ def service_images(project):
 # Restore test
 
 
+@contextmanager
+def scratch_container(name):
+    """Keeps `name` for one scratch container: the one a killed run left goes first, this run's at the end."""
+    docker(["rm", "-f", name], check=False)
+    try:
+        yield
+    finally:
+        docker(["rm", "-f", name], check=False)
+
+
 def start_scratch_node(name, image, args, files, config):
     docker(["run", "-d", "--name", name, "--network", "none", "-v", f"{files}:/data",
             "-v", f"{config}:/config/chain-config.yaml:ro", image, *restored_node_args(args)])
@@ -322,16 +333,16 @@ def restore_chain(project, record, dest, scratch):
     name = f"restore-{project}-chain"
     head = record["chain"]["head"]
     try:
-        docker(["volume", "create", name])
-        extract(dest / "chain.tar.zst", volume_path(name))
-        # Chain configuration comes from the captured data directory, as the shard's init publishes it.
-        extract(dest / "data.tar.zst", scratch / "data")
-        start_scratch_node(name, record["images"]["madara"], record["chain"]["args"], name,
-                           scratch / "data" / "chain-config.yaml")
-        wait_for_node(name)
-        restored = node_block(name, {"block_number": head["block_number"]})
+        with scratch_container(name):
+            docker(["volume", "rm", name], check=False)
+            docker(["volume", "create", name])
+            extract(dest / "chain.tar.zst", volume_path(name))
+            extract(dest / "data.tar.zst", scratch / "data")
+            captured_config = scratch / "data" / "chain-config.yaml"
+            start_scratch_node(name, record["images"]["madara"], record["chain"]["args"], name, captured_config)
+            wait_for_node(name)
+            restored = node_block(name, {"block_number": head["block_number"]})
     finally:
-        docker(["rm", "-f", name], check=False)
         docker(["volume", "rm", name], check=False)
         shutil.rmtree(scratch / "data", ignore_errors=True)
     return {"restored": restored, "captured": head, "matches": restored == head}
@@ -366,28 +377,26 @@ def restore_base_backup(image, dest, scratch):
         uid = extract_database(image, dest, directory)
         verified = docker(["run", "--rm", "--network", "none", "-u", uid, "-v", f"{directory}:/pg", image,
                            "pg_verifybackup", "/pg"], check=False).returncode == 0
-        docker(["run", "-d", "--name", name, "--network", "none", "-u", uid,
-                "-v", f"{directory}:/var/lib/postgresql/data", image])
-        wait_for_postgres(name, POSTGRES_USER)
-        return {"verified": verified, "counts": table_counts(name, POSTGRES_USER)}
+        with scratch_container(name):
+            docker(["run", "-d", "--name", name, "--network", "none", "-u", uid,
+                    "-v", f"{directory}:/var/lib/postgresql/data", image])
+            wait_for_postgres(name, POSTGRES_USER)
+            return {"verified": verified, "counts": table_counts(name, POSTGRES_USER)}
     finally:
-        docker(["rm", "-f", name], check=False)
         shutil.rmtree(directory, ignore_errors=True)
 
 
 def restore_dump(image, dest):
     name = "restore-postgres-dump"
-    docker(["run", "-d", "--name", name, "--network", "none", "-e", "POSTGRES_USER=scratch",
-            "-e", "POSTGRES_PASSWORD=scratch", image])
-    try:
+    with scratch_container(name):
+        docker(["run", "-d", "--name", name, "--network", "none", "-e", "POSTGRES_USER=scratch",
+                "-e", "POSTGRES_PASSWORD=scratch", image])
         wait_for_postgres(name, "scratch")
         docker_from_file(["exec", "-i", name, "psql", "-U", "scratch", "-d", "postgres", "-q"], dest / "globals.sql")
         docker(["exec", name, "createdb", "-U", "scratch", "-O", POSTGRES_USER, DATABASE])
         docker_from_file(["exec", "-i", name, "pg_restore", "-U", "scratch", "-d", DATABASE, "--exit-on-error"],
                          dest / "herald.dump")
         return {"counts": table_counts(name, "scratch")}
-    finally:
-        docker(["rm", "-f", name], check=False)
 
 
 # The node's own flags, minus the collector it cannot reach from a scratch container without a network.
@@ -507,15 +516,13 @@ def refuse_a_working_chain(project, files, data, record):
 
 
 def scratch_node_makes_blocks(name, image, args, files, config):
-    docker(["rm", "-f", name], check=False)
-    try:
+    with scratch_container(name):
         start_scratch_node(name, image, args, files, config)
-        wait_for_node(name)
-        return makes_blocks(name)
-    except NodeSilent:
-        return False
-    finally:
-        docker(["rm", "-f", name], check=False)
+        try:
+            wait_for_node(name)
+            return makes_blocks(name)
+        except NodeSilent:
+            return False
 
 
 def makes_blocks(container, seconds=60):
