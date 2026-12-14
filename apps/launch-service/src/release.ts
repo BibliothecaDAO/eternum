@@ -101,32 +101,50 @@ const isReleaseIdentity = (value: unknown): value is ReleaseIdentity => {
 export const areReleaseIdentities = (value: unknown): value is ReleaseIdentity[] =>
   Array.isArray(value) && value.length > 0 && value.every(isReleaseIdentity);
 
-export async function advanceGames(
+interface ReleasePlan {
+  releaseId: number;
+  games: { gameId: number; releaseId: number; line: number[] }[];
+  opening: number[];
+}
+
+export async function applyReleases(
+  chain: ReleaseChain,
+  herald: PublishedReleases,
+  releases: readonly ReleaseIdentity[],
+  gameNames: readonly string[],
+): Promise<FamilyRelease[]> {
+  const plans: ReleasePlan[] = [];
+  for (const release of releases) plans.push(await planRelease(chain, herald, release, gameNames));
+  const applied: FamilyRelease[] = [];
+  for (const plan of plans) applied.push(await applyPlan(chain, plan));
+  return applied;
+}
+
+async function planRelease(
   chain: ReleaseChain,
   herald: PublishedReleases,
   release: ReleaseIdentity,
   gameNames: readonly string[],
-): Promise<AdvancedGame[]> {
+): Promise<ReleasePlan> {
+  const { releaseId } = release;
   const { family } = await requireRegistered(chain, release);
-  const plans = [];
+  const games = [];
   for (const pin of await runningGamePins(chain, gameNames, family))
-    plans.push({ ...pin, line: await releasesAfter(chain, release.releaseId, pin.releaseId) });
+    games.push({ ...pin, line: await releasesAfter(chain, releaseId, pin.releaseId) });
   requirePublished(
     herald,
     release,
-    plans.flatMap(({ releaseId, line }) => [releaseId, ...line]),
+    games.flatMap((game) => [game.releaseId, ...game.line]),
   );
-  const advanced: AdvancedGame[] = [];
-  for (const plan of plans) advanced.push(await advanceGame(chain, plan, release.releaseId));
-  return advanced;
+  return { releaseId, games, opening: await releasesAfter(chain, releaseId, await chain.openReleaseOf(family)) };
 }
 
-export async function openForNewGames(chain: ReleaseChain, release: ReleaseIdentity): Promise<string[]> {
-  const { family } = await chain.registeredRelease(release.releaseId);
-  const transactions: string[] = [];
-  for (const next of await releasesAfter(chain, release.releaseId, await chain.openReleaseOf(family)))
-    transactions.push(await chain.openRelease(next));
-  return transactions;
+async function applyPlan(chain: ReleaseChain, { releaseId, games, opening }: ReleasePlan): Promise<FamilyRelease> {
+  const advanced: AdvancedGame[] = [];
+  for (const game of games) advanced.push(await advanceGame(chain, game, releaseId));
+  const opened: string[] = [];
+  for (const next of opening) opened.push(await chain.openRelease(next));
+  return { releaseId, games: advanced, opened };
 }
 
 /** The shard's registered release is the commit's, number and contents: the box half registers it first. */

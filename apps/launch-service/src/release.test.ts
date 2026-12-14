@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { advanceGames, openForNewGames, type ReleaseChain, type ReleaseIdentity } from "./release";
+import { applyReleases, type PublishedReleases, type ReleaseChain, type ReleaseIdentity } from "./release";
 import { D1LaunchStore } from "./store";
 import { createLaunchTestDatabase, testChain } from "./test-database";
 import grownFrom from "../../../contracts/l3/world-native/schema/grown-from.json";
@@ -69,23 +69,31 @@ function shard(
   return { chain, applied, pins, opened };
 }
 
+const advanceGames = async (
+  chain: ReleaseChain,
+  herald: PublishedReleases,
+  release: ReleaseIdentity,
+  names: readonly string[],
+) => (await applyReleases(chain, herald, [release], names))[0]!.games;
+
 const published = (...releases: number[]) => ({ releases: releaseLine(SCHEMA, releases) });
 
-test("a running Frontier game on release 1 takes release 2 once it is registered and published, and new games stay on 1", async () => {
+test("a running Frontier game on release 1 takes release 2 once it is registered and published, and new games start on 2", async () => {
   const { chain, applied, opened } = shard(2, { 1: 1 });
   expect(await advanceGames(chain, published(1, 2), candidate(2), ["game-1"])).toEqual([
     { gameId: 1, from: 1, to: 2, transactions: ["0x12"] },
   ]);
   expect(applied).toEqual([[1, 2]]);
-  expect(await chain.openReleaseOf(FRONTIER)).toBe(1);
-  expect(opened).toEqual([]);
+  expect(await chain.openReleaseOf(FRONTIER)).toBe(2);
+  expect(opened).toEqual([2]);
 });
 
 test("opening for new games walks every staged release in order, and a rerun sends nothing", async () => {
   const { chain, opened } = shard(3, {});
-  expect(await openForNewGames(chain, candidate(3))).toEqual(["0x2", "0x3"]);
+  const open = () => applyReleases(chain, published(1, 2, 3), [candidate(3)], []);
+  expect(await open()).toEqual([{ releaseId: 3, games: [], opened: ["0x2", "0x3"] }]);
   expect(opened).toEqual([2, 3]);
-  expect(await openForNewGames(chain, candidate(3))).toEqual([]);
+  expect(await open()).toEqual([{ releaseId: 3, games: [], opened: [] }]);
   expect(await chain.openReleaseOf(FRONTIER)).toBe(3);
 });
 
@@ -95,7 +103,6 @@ test("a Blitz release between two Frontier releases is neither opened nor applie
     { gameId: 1, from: 1, to: 3, transactions: ["0x13"] },
   ]);
   expect(applied).toEqual([[1, 3]]);
-  expect(await openForNewGames(chain, candidate(3))).toEqual(["0x3"]);
   expect(opened).toEqual([3]);
   expect(await chain.openReleaseOf(BLITZ)).toBe(0);
 });
@@ -208,6 +215,27 @@ test("a game pinned past the release is refused, and no other game moves", async
     "release_downgrade",
   );
   expect(applied).toEqual([]);
+});
+
+test.each([
+  ["is not registered", shard(2, { 1: 1 }), candidate(3), "release_not_registered"],
+  [
+    "is registered with other classes",
+    shard(3, { 1: 1 }, { blitz: [3] }),
+    candidate(3, { migration: "0x99" }),
+    "release_contents_differ",
+  ],
+  [
+    "is older than one of its games",
+    shard(3, { 1: 1, 2: 9 }, { blitz: [3, 9], blitzGames: [2] }),
+    candidate(3),
+    "release_downgrade",
+  ],
+])("a second family's release that %s stops the first family's too", async (_case, held, second, refusal) => {
+  await expect(
+    applyReleases(held.chain, published(1, 2, 3), [candidate(2), second], ["game-1", "game-2"]),
+  ).rejects.toThrow(refusal);
+  expect([held.applied, held.opened]).toEqual([[], []]);
 });
 
 /** The launch store as the registrar reads it, after a restart, beside a chain holding what the launches created. */
