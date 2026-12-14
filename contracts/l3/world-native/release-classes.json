@@ -1,6 +1,6 @@
 {
   "frontier": {
-    "release": 44,
+    "release": 46,
     "logic": {
       "season": "0x3363fc4c6cd7f7da7f665a8a873291c2a78137d28a3eb73da5669d40c45a036",
       "map": "0x3f1fea6e06b959790d519e58f9800af3d5f226f77d3624de29c707aea679125",
@@ -21,24 +21,24 @@
     }
   },
   "blitz": {
-    "release": 45,
+    "release": 47,
     "logic": {
-      "season": "0x486ed00f7f98923632c2aa59741caeef2c506ee14f5af341e26329dc46583a8",
+      "season": "0x4310b307b3e154262fc529521634f05a06a7f5649c33f73d8dc79096ab5fe1d",
       "map": "0x18b7eea56d954ef9e5d0792bfb85cb8e69576f6e402272e773b93070808c1c4",
       "placement": "0x3a08ac9478946021255453158b83262754ee6a0b619f447b540dfa8b85f4e47",
       "construction": "0x6d0199287e96a9998f8757020941e951f9649c7120b19c15245264a9d420f23",
       "production": "0x5739ee67bcf33dee4f7c7176d4dac21182b27725a9eee9b7a4639d1c32b3c4f",
       "structures": "0x6fa2d3d130a0e1ec01056e82b8c2adcb81b6aecd05669f2b1e25e22d36ce4d6",
       "troops": "0x6842afa204fb9855a026fbc9d41111449834cca47b3b81505013c1abea55a11",
-      "settlement": "0x7c3e0aa15bf71e32b579bfd911e6a7c4b859fa97282ef26caac21d315cea9b2",
+      "settlement": "0xc5cd63acedc3d4e376a132543987f4e31f6739ff3b51f4b4ac0a50b98f6b5b",
       "resources": "0x2607fce0fedd7a437ec2514493fbb622282f26eaddc0ceef424769083ec6c47",
       "economy": "0x5f992e5062c21374e102adbe66a578b6a25be9300b57e848ec2e45d88a7ab7d",
-      "prizes": "0x4b21b988d44adc556cf5e7ae3f83d740476c485017dd99cfeb7d856cf978258",
-      "registry": "0x94bd1d6ad3dcadc9097abbf787d9e491757a223c7ac4f6913a243466d15759",
-      "combat": "0x63a7b125ebdd7ce47cecf7c74c55cd159120d010ecf9959a01b9cc428158adb",
-      "bridge": "0x2adbfa29e138cd0cd36e5caefc1fad39197e0559c670679df13553f0ba0752e",
+      "prizes": "0x35b7bdcb37cac8a90c5be3e8d1aac55e50284c48ae8588750a90affdb4833dc",
+      "registry": "0xbc1e8050306bc835a9e456e0bd4de985f9efbd3c2bc866bec6cb2aecf115b4",
+      "combat": "0x7befc0ecf7a77ea0c66e61bf24ab780b4a777941fd400ed8bc756190408c64f",
+      "bridge": "0xb6fe5b2c7227bb1f99fb9ce0a0e7624d267bafe5d8b63d64a4fe24536c31d8",
       "relics": "0x2da9e935fc993f391b67ca55389c59be7b513773d2782a22e85db6fafde3228",
-      "movement": "0x69424ce261ff629c4d1ab5e727a62df0237985c6d91cab87230e16f1f167f1f"
+      "movement": "0x5dffefd31205cdf151c1988d0e84db830c6fef4537705a4ce41fac337e868b3"
     }
   }
 }

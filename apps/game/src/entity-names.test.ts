@@ -175,7 +175,7 @@ describe("one name for each thing, read by every list, picker, event and panel",
     }
   });
 
-  it("names a building as its game does: Frontier's Barracks, Blitz's Knight T1", () => {
+  it("names a building as its game does: Frontier's Barracks, Blitz's Knights", () => {
     const built = (store?: ReturnType<typeof frontierCamp>) =>
       buildStoryEventPresentation(
         {
@@ -191,7 +191,7 @@ describe("one name for each thing, read by every list, picker, event and panel",
     expect(buildingName(BuildingType.ResourceKnightT1, true)).toBe("Barracks");
     vi.restoreAllMocks();
     // With no store to name the realm, its player tells the line.
-    expect(built()).toBe("Lord 0123 built a Knight T1");
+    expect(built()).toBe("Lord 0123 built Knights");
   });
 
   it("names a fight's site by its one name and its beast guard's forces by species, never as a troop", () => {

@@ -10,9 +10,9 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import { setBlockTimestampSource } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
-import { TROOP_TIERS, TROOP_TYPES, TroopTier, TroopType } from "@bibliothecadao/types";
+import { sharedWords, TROOP_TIERS, TROOP_TYPES, TroopTier, TroopType, troopName } from "@bibliothecadao/types";
+import { words } from "@/ui/design-system/kit/words";
 import { ArmyDeploymentPicker } from "./army-deployment-picker";
-import { formatTroopTypeLabel } from "./unified-army-creation-modal/field-army-room";
 
 beforeEach(() => onChainClock(350));
 
@@ -41,7 +41,9 @@ describe("the shared deployment picker", () => {
         </GameProvider>,
       ),
     );
-    expect(host.querySelector('[aria-pressed="true"]')?.getAttribute("aria-label")).toMatch(/^Knight T1, /);
+    expect(host.querySelector('[aria-pressed="true"]')?.getAttribute("aria-label")).toBe(
+      words.deploy.stack(troopName(TroopType.Knight, TroopTier.T1, false), "420"),
+    );
   });
 
   it("draws a column per troop under its name, every tier in place from T1 down", () => {
@@ -60,7 +62,7 @@ describe("the shared deployment picker", () => {
     const columns = [...host.querySelectorAll(".ui-deploy__troop")];
     // The troop catalog's order (TROOP_TYPES), the one every list of troops follows.
     expect(columns.map((column) => column.querySelector(".ui-deploy__name")?.textContent)).toEqual(
-      TROOP_TYPES.map(formatTroopTypeLabel),
+      TROOP_TYPES.map((type) => sharedWords.troop[type].T1.other),
     );
     // Each column holds its troop's tiers, T1 first, an empty one shut and saying so.
     expect(
@@ -71,7 +73,7 @@ describe("the shared deployment picker", () => {
       TROOP_TYPES.map((type) =>
         TROOP_TIERS.map((tier) => {
           const held = type === TroopType.Knight && tier === TroopTier.T1 ? 420 : 0;
-          return [`${formatTroopTypeLabel(type)} ${tier}, ${held} held`, held === 0];
+          return [words.deploy.stack(troopName(type, tier, false), String(held)), held === 0];
         }),
       ),
     );
@@ -149,7 +151,8 @@ describe("the picker's typed troop count", () => {
         </GameProvider>,
       ),
     );
-    const count = () => host.querySelector<HTMLInputElement>('input[aria-label="Knight T1"]')!;
+    const count = () =>
+      host.querySelector<HTMLInputElement>(`input[aria-label="${troopName(TroopType.Knight, TroopTier.T1, false)}"]`)!;
     // The fixture realm holds 420 knights.
     for (const [text, shown] of [
       ["-500", "0"],

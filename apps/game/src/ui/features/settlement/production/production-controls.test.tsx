@@ -15,12 +15,15 @@ import {
   ActionRefusedError,
   RESOURCE_PRECISION,
   ResourcesIds,
+  resourceName,
   StructureType,
   type RealmInfo,
 } from "@bibliothecadao/types";
 import { ProductionControls } from "./production-controls";
 import { ProductionWorkflows } from "./production-workflows";
 import { words } from "@/ui/design-system/kit/words";
+
+const ARCHERS = resourceName(ResourcesIds.Archer, false);
 
 beforeEach(() => onChainClock(350));
 
@@ -126,8 +129,8 @@ afterEach(() => {
 it("quotes one whole cycle for an output of one, never zero inputs, and starts it while stocked", async () => {
   const view = mount({ copper: 20 });
   try {
-    view.type("Amount of Archer T1", "1");
-    expect(view.host.textContent).toContain("10 Archer T1");
+    view.type(words.production.amountOf(ARCHERS), "1");
+    expect(view.host.textContent).toContain(`10 ${ARCHERS}`);
     expect(view.start().textContent).toBe(words.production.start);
     expect(view.input("Wheat")).toBe("40K / 2");
     expect(view.input("Copper")).toBe("20 / <1");
@@ -143,8 +146,8 @@ it("quotes one whole cycle for an output of one, never zero inputs, and starts i
 it("quotes and sends the whole cycles an output between two takes", async () => {
   const view = mount({ copper: 20 });
   try {
-    view.type("Amount of Archer T1", "15");
-    expect(view.host.textContent).toContain("20 Archer T1");
+    view.type(words.production.amountOf(ARCHERS), "15");
+    expect(view.host.textContent).toContain(`20 ${ARCHERS}`);
     expect(view.input("Wheat")).toBe("40K / 4");
     await view.press(view.start());
     expect(view.burnResources).toHaveBeenCalledWith(expect.objectContaining({ production_cycles: [2] }));
@@ -157,7 +160,7 @@ it("runs Max on exactly the copper three cycles burn, as the chain counts it uni
   const view = mount({ copper: 2.4 });
   try {
     await view.press(view.button("Max"));
-    expect(view.host.textContent).toContain("30 Archer T1");
+    expect(view.host.textContent).toContain(`30 ${ARCHERS}`);
     expect(view.start().textContent).toBe(words.production.start);
     expect(view.start().disabled).toBe(false);
     await view.press(view.start());
@@ -170,11 +173,11 @@ it("runs Max on exactly the copper three cycles burn, as the chain counts it uni
 it("refuses a run its copper falls a unit short of", async () => {
   const view = mount({ copper: 2.399_999_999 });
   try {
-    view.type("Amount of Archer T1", "30");
+    view.type(words.production.amountOf(ARCHERS), "30");
     expect(view.start().textContent).toBe("Not enough resources");
     expect(view.start().disabled).toBe(true);
     await view.press(view.button("Max"));
-    expect(view.host.textContent).toContain("20 Archer T1");
+    expect(view.host.textContent).toContain(`20 ${ARCHERS}`);
     expect(view.start().disabled).toBe(false);
   } finally {
     view.unmount();
@@ -185,7 +188,7 @@ it("sizes the run from an input's budget, in whole cycles, and shows the burn th
   const view = mount({ copper: 100 });
   try {
     view.type(words.production.toSpend("Wheat"), "101");
-    expect(view.host.textContent).toContain("500 Archer T1");
+    expect(view.host.textContent).toContain(`500 ${ARCHERS}`);
     expect(view.input("Wheat")).toBe("40K / 100");
     expect(view.input("Copper")).toBe("100 / 40");
     expect(
@@ -217,7 +220,7 @@ it("refuses Max when the holdings cover no whole cycle, and sends nothing", asyn
   const view = mount({ copper: 0.7 });
   try {
     await view.press(view.button("Max"));
-    expect(view.host.textContent).toContain("0 Archer T1");
+    expect(view.host.textContent).toContain(`0 ${ARCHERS}`);
     expect(view.start().textContent).toBe("Not enough resources");
     expect(view.start().disabled).toBe(true);
     await view.press(view.start());
@@ -230,7 +233,7 @@ it("refuses Max when the holdings cover no whole cycle, and sends nothing", asyn
 it("refuses an amount of nothing in the compact form, saying why", async () => {
   const view = mount({ copper: 20 }, { compact: true });
   try {
-    view.type("Amount of Archer T1", "0");
+    view.type(words.production.amountOf(ARCHERS), "0");
     expect(view.host.textContent).toContain("Enter an amount to make");
     expect(view.start().disabled).toBe(true);
     await view.press(view.start());
@@ -283,7 +286,7 @@ it.each([false, true])(
     const said = (role: "status" | "alert") =>
       [...view.host.querySelectorAll(`[role="${role}"]`)].map((line) => line.textContent);
     try {
-      view.type("Amount of Archer T1", "1");
+      view.type(words.production.amountOf(ARCHERS), "1");
       view.burnResources.mockRejectedValueOnce(new ActionRefusedError("Starts in 2m 33s"));
       await view.press(view.start());
       expect(said("status")).toContain("Starts in 2m 33s");

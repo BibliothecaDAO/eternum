@@ -8,7 +8,6 @@ import {
   formatClockTime,
   formatExact,
   formatGain,
-  frontierTroopName,
   guardedSiteKind,
   GuardSlot,
   guardSlotName,
@@ -18,7 +17,6 @@ import {
   scaledToUnits,
   StructureType,
   troopName,
-  troopPlural,
   TroopTier,
   type TroopType,
   VERDICT_WORDS,
@@ -102,7 +100,7 @@ const archivedFormatters = {
   },
   TradeAccepted: (_event, payload) => ({
     title: "Trade filled",
-    description: `${formatResourceAmount(payload.offered_amount) ?? sharedWords.unknown} ${resourceName(Number(payload.offered_resource), false)} for ${formatResourceAmount(payload.requested_amount) ?? sharedWords.unknown} ${resourceName(Number(payload.requested_resource), false)}`,
+    description: `${resourceAmount(payload.offered_amount, payload.offered_resource)} for ${resourceAmount(payload.requested_amount, payload.requested_resource)}`,
     icon: "resource",
   }),
   TradeCancelled: (_event, payload) => ({
@@ -112,7 +110,7 @@ const archivedFormatters = {
   }),
   BankSwap: (_event, payload) => ({
     title: payload.buy ? "Bought at the bank" : "Sold at the bank",
-    description: `${formatResourceAmount(payload.resource_amount) ?? sharedWords.unknown} ${resourceName(Number(payload.resource_type), false)} for ${formatResourceAmount(payload.lords_amount) ?? sharedWords.unknown} ${sharedWords.lords}`,
+    description: `${resourceAmount(payload.resource_amount, payload.resource_type)} for ${formatResourceAmount(payload.lords_amount) ?? sharedWords.unknown} ${sharedWords.lords}`,
     icon: "resource",
   }),
   BankLiquidity: (_, payload) => ({
@@ -370,12 +368,16 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
     const amount = formatResourceAmount(payload.received_amount);
     const cost = formatResourceList(payload.cost, isFrontier(components));
     const made = receivedId !== null ? resourceName(receivedId, isFrontier(components)) : "Resource";
+    const started =
+      receivedId !== null
+        ? resourceAmount(payload.received_amount, receivedId, isFrontier(components))
+        : `${amount} ${made}`;
     const at = describeEntity(event.entityId, components);
     return {
       title: at
         ? `${made} production started at ${at}`
         : `${playerOf(event, components, resolvePlayerName)} started ${made} production`,
-      description: joinPieces([amount ? `${amount} ${made}` : undefined, cost ? `for ${cost}` : undefined]),
+      description: joinPieces([amount ? started : undefined, cost ? `for ${cost}` : undefined]),
       icon: "production",
     };
   },
@@ -568,7 +570,6 @@ function isOwner(address: unknown, owner: unknown): boolean {
 const isFrontier = (store: NativeFactStore | undefined): boolean =>
   store !== undefined && readExpeditionRules(store, configManager.getActiveGameId()) !== null;
 
-/** A building's name as its game names it (buildingName): a Frontier story says "Barracks" where Blitz says "Knight T1". */
 function formatBuildingCategory(value: unknown, store: NativeFactStore | undefined): string | undefined {
   const numeric = toNumber(value);
   if (numeric === null) {
@@ -599,19 +600,25 @@ function describeLevel(level: number): string {
   return level in RealmLevels ? `a ${rankName(level)}` : `level ${formatExact(level)}`;
 }
 
-/** Troops a story moved, as a player reads them: "+500 Knight T1". */
 function describeTroops(payload: Record<string, unknown>, sign: "+" | "", frontier: boolean): string | undefined {
   const amount = formatResourceAmount(payload.amount) ?? formatNumber(payload.amount ?? null) ?? undefined;
   const troops = describeTroopKind(payload, frontier);
   return amount ? `${sign}${amount}${troops ? ` ${troops}` : ""}` : troops;
 }
 
-function describeTroopKind(troops: Record<string, unknown>, frontier: boolean): string | undefined {
+function describeTroopKind(
+  troops: Record<string, unknown>,
+  frontier: boolean,
+  scaled: bigint | null = amountToBigInt(troops.amount),
+): string | undefined {
   const category = formatEnum(troops.category);
   if (!category || !(category in sharedWords.frontierTroopNames)) return category ?? undefined;
-  const scaled = amountToBigInt(troops.amount);
-  if (frontier) return frontierTroopName(category, scaled === null ? undefined : scaledToUnits(scaled));
-  return troopName(category as TroopType, formatEnum(troops.tier) ?? TroopTier.T1, frontier);
+  return troopName(
+    category as TroopType,
+    (formatEnum(troops.tier) as TroopTier | null) ?? TroopTier.T1,
+    frontier,
+    scaled === null ? undefined : scaledToUnits(scaled),
+  );
 }
 
 function describeBuildingStatus(payload: Record<string, unknown>) {
@@ -650,6 +657,7 @@ function playerOf(
 
 /** "a Hut", "an Archery range". */
 function withArticle(noun: string): string {
+  if (/[^s]s$/.test(noun)) return noun;
   return `${/^[aeiou]/i.test(noun) ? "an" : "a"} ${noun}`;
 }
 
@@ -688,32 +696,18 @@ function structureDisplayName(components: NativeFactStore, structure: StructureR
   return getStructureName(structure, components).name;
 }
 
-/**
- * The explorer as a player reads it: its home structure's name and its tier ("Stormhold T2 army"); with nothing this
- * client can read, its player's ("djizus's army") when the story names one, else "Army".
- */
 function describeExplorer(explorerId: unknown, components?: NativeFactStore, player?: string): string {
   return nameArmy(explorerId, components) ?? (player ? `${player}'s army` : "Army");
 }
 
-/** The explorer by its home and tier, or its home alone once the explorer is gone; null when neither is read. */
 function nameArmy(explorerId: unknown, components?: NativeFactStore): string | null {
-  const name = describeArmyName(explorerId, components);
-  if (name) return `${name} army`;
-  const home = describeStructureName(readExplorer(explorerId, components)?.owner, components);
-  return home ? `${home} army` : null;
-}
-
-/** An army's name, its home and tier ("Stolsli T1"); null without both. */
-function describeArmyName(explorerId: unknown, components?: NativeFactStore, homeStructureId?: unknown): string | null {
   const explorer = readExplorer(explorerId, components);
-  const home = describeStructureName(explorer?.owner ?? homeStructureId, components);
-  const tier = formatEnum(explorer?.troops?.tier);
-  if (isFrontier(components)) return home ?? null;
-  return home && tier ? `${home} ${tier}` : null;
+  const home = describeStructureName(explorer?.owner, components);
+  if (!home) return null;
+  const troops = !isFrontier(components) && explorer ? describeTroopKind(explorer.troops, false, null) : undefined;
+  return `${home} ${troops ?? "army"}`;
 }
 
-/** A structure by name, else an explorer by home and tier, else nothing. */
 function describeEntity(entityId: unknown, components?: NativeFactStore): string | undefined {
   const structureName = describeStructureName(entityId, components);
   if (structureName) return structureName;
@@ -899,6 +893,12 @@ function formatResourceAmount(amount: unknown): string | undefined {
   return formatCharge(scaledToUnits(bigIntAmount));
 }
 
+function resourceAmount(amount: unknown, resource: unknown, frontier = false): string {
+  const scaled = amountToBigInt(amount);
+  const units = scaled === null ? undefined : scaledToUnits(scaled);
+  return `${formatResourceAmount(amount) ?? sharedWords.unknown} ${resourceName(Number(resource), frontier, units)}`;
+}
+
 function formatSlotLabel(value: unknown): string | undefined {
   const numeric = toNumber(value);
   const label = formatEnum(value);
@@ -944,7 +944,7 @@ const findLine = (found: string, foundBy: string, payload: Record<string, unknow
   const units = scaled === null ? undefined : scaledToUnits(scaled);
   return findGain(units) === null
     ? foundBy
-    : `${found}: ${findGain(units)} ${resourceName(Number(payload.resource_type), frontier)}`;
+    : `${found}: ${findGain(units)} ${resourceName(Number(payload.resource_type), frontier, units)}`;
 };
 
 /** The viewer's side of a fight, when it fell: "Army lost: 1,000 Knights". Null when it stood, or is not theirs. */
@@ -953,7 +953,7 @@ const lostArmyLine = (payload: Record<string, unknown>, viewer: string | null): 
   const side = [attacker, defender].find((entry) => feltEquals(entry.player, viewer));
   if (!side || side.after !== 0n) return null;
   const troops = formatExact(divideByPrecision(Number(side.before)));
-  return `Army lost: ${troops} ${troopPlural(String(side.category)) ?? "troops"}`;
+  return `Army lost: ${troops} ${describeTroopKind(side, false, side.before) ?? "troops"}`;
 };
 
 function battleOutcome(attacker: { name?: string; standing: boolean }, defender: { name?: string; standing: boolean }) {

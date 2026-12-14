@@ -2,6 +2,7 @@ pub use world_test_support::tests::combat_formula::{context, damage_config, stam
 pub use world_test_support::tests::troop_management::*;
 use crate::biome::Biome;
 use crate::combat::CombatContext;
+use crate::rules::TroopDamageConfig;
 use super::fixture::{RAISED_AT, REALM_COORD, RESTED_AT, blitz_realm, raise, rival_realm_at, step_east};
 use super::resource_commands::{assert_executes, execute_in_game, grant};
 
@@ -87,6 +88,24 @@ fn a_knight_storming_a_structure_guard_deals_more_than_against_an_army() {
         CombatContext { defender_is_structure_guard: true, ..melee }, TroopType::Knight, TroopType::Paladin,
     );
     assert_ratio(assault, open, 115, 100);
+}
+
+#[test]
+fn scouts_deal_seventy_percent_attacking_and_defending() {
+    let melee = CombatContext { attack_distance: 1, ..context(Biome::Grassland) };
+    let flat = TroopDamageConfig { damage_biome_bonus_num: 0, ..damage_config() };
+    let strike = |attacker, defender| {
+        let mut alpha = test_troops(attacker, TroopTier::T1, 1000, 100);
+        let mut bravo = test_troops(defender, TroopTier::T1, 1000, 100);
+        let (dealt, taken, _, _) = alpha.damage_with_context(ref bravo, melee, stamina_config(), flat, 60, 60);
+        (dealt, taken)
+    };
+    let (knights, knights_back) = strike(TroopType::Knight, TroopType::Knight);
+    let (scouts, back) = strike(TroopType::Paladin, TroopType::Knight);
+    let (dealt, scouts_back) = strike(TroopType::Knight, TroopType::Paladin);
+    assert_ratio(scouts, knights, 70, 100);
+    assert_ratio(scouts_back, knights_back, 70, 100);
+    assert_eq!((dealt, back), (knights, knights_back));
 }
 
 #[test]

@@ -206,30 +206,32 @@ launcher's account can join on a listed chain. The identity Worker checks the ma
 replaces the row; a rerun finds the row listed and sends nothing, and a run stopped earlier leaves the previous row. A
 box that has never built lists nothing. It then migrates D1 for and publishes the launch Worker, then builds the client.
 It hands those releases and the box's shard to the launch Worker, which reads the shard's manifest from its Herald
-itself, refuses a shard whose Herald serves another chain, and advances each family's running games to its release,
-signed by the launcher; this step asks the identity Worker for nothing. On the first deploy of the one-row directory,
-the previous launch Worker's cron, between the identity Worker's publish and its own, asks for the directory in the form
-that Worker no longer serves and fails: one tick, on a chain that has no game yet. The Worker resolves each launch's
-game by its name on the chain, whatever the launch's state, so a launch interrupted after creating its game is included.
-It refuses, by name and before sending anything, until the shard's registered release has those contents and Herald maps
-it to that schema and every earlier release a game moves through to that one or a schema it grew from, and it sends
-nothing for games already there. Registering a release in the box half does not change the release new games start on:
-this step then opens it, and every release staged before it, for new games (the launcher's `open_release`), so new games
-start on it in the same deploy that publishes the client reading its numbers. Only then does it publish the other
-Workers and the client: each reads only games that run the balance numbers it carries, so a refused release stops the
-deploy before any of them changes, and open clients built for the previous numbers stop and reload onto the new one. A
-game left on older numbers (a settled one) is not readable by them after a tune. Each build reads games from the family
-line's `since` in `NATIVE_RELEASES` (`deploy/release/native-release.ts`) to its own release; a commit that changes a
-balance number sets it to that commit's release. The box half records each release's balance identity when it registers
-it, and refuses a release whose earlier releases from that one on ran other numbers. Between the Workers and the client
-it names every chat room and inbox the identity Worker holds to that Worker, which has each delete its messages past
-thirty days and set its alarm for the rest, so chat stored before that rule existed keeps the same thirty days. It then
-builds the docs (`pnpm run build:docs`, the build validation runs) and publishes them to `docs.realms.party` (dev:
-`docs.dev-realms.party`). Each run uploads both sites' builds and checks each at its own address, byte for byte, before
-the command ends, so a rerun at the same commit proves what it published. It refuses to start until setup has created
-every resource, so a site new to the deployment reaches an existing environment through `setup --apply`. Neither deploy
-command has a dry run or performs funding or calendar operations. Production, when commissioned, builds its images on
-its own box from the same source commit.
+itself, refuses a shard whose Herald serves another chain, and advances the running games of each family whose line in
+`NATIVE_RELEASES` says `liveGamesFollow` (Frontier) to its release, signed by the launcher. A Blitz match keeps the
+release it was created on, and the client published here cannot open it: deploy a new Blitz release between matches;
+this step asks the identity Worker for nothing. On the first deploy of the one-row directory, the previous launch
+Worker's cron, between the identity Worker's publish and its own, asks for the directory in the form that Worker no
+longer serves and fails: one tick, on a chain that has no game yet. The Worker resolves each launch's game by its name
+on the chain, whatever the launch's state, so a launch interrupted after creating its game is included. It refuses, by
+name and before sending anything, until the shard's registered release has those contents and Herald maps it to that
+schema and every earlier release a game moves through to that one or a schema it grew from, and it sends nothing for
+games already there. Registering a release in the box half does not change the release new games start on: this step
+then opens it, and every release staged before it, for new games (the launcher's `open_release`), so new games start on
+it in the same deploy that publishes the client reading its numbers. Only then does it publish the other Workers and the
+client: each reads only games that run the balance numbers it carries, so a refused release stops the deploy before any
+of them changes, and open clients built for the previous numbers stop and reload onto the new one. A game left on older
+numbers (a settled one, or any Blitz match made before) is not readable by them after a tune. Each build reads games
+from the family line's `since` in `NATIVE_RELEASES` (`deploy/release/native-release.ts`) to its own release; a commit
+that changes a balance number sets it to that commit's release. The box half records each release's balance identity
+when it registers it, and refuses a release whose earlier releases from that one on ran other numbers. Between the
+Workers and the client it names every chat room and inbox the identity Worker holds to that Worker, which has each
+delete its messages past thirty days and set its alarm for the rest, so chat stored before that rule existed keeps the
+same thirty days. It then builds the docs (`pnpm run build:docs`, the build validation runs) and publishes them to
+`docs.realms.party` (dev: `docs.dev-realms.party`). Each run uploads both sites' builds and checks each at its own
+address, byte for byte, before the command ends, so a rerun at the same commit proves what it published. It refuses to
+start until setup has created every resource, so a site new to the deployment reaches an existing environment through
+`setup --apply`. Neither deploy command has a dry run or performs funding or calendar operations. Production, when
+commissioned, builds its images on its own box from the same source commit.
 
 ## Tune rehearsal
 

@@ -80,11 +80,11 @@ const openPicker = (stocked: boolean) => {
 };
 
 describe("Blitz's Build on this plot panel", () => {
-  it("lays the army a troop type a column, Paladin, Knight, Archer, and a tier a row", () => {
+  it("lays the army a troop type a column, Scouts, Knights, Archers, and a tier a row", () => {
     const panel = openPicker(true);
     panel.tab(words.military);
     const heads = [...panel.host.querySelectorAll('[role="columnheader"]')].map((each) => each.textContent);
-    expect(heads).toEqual(["Paladin", "Knight", "Archer"]);
+    expect(heads).toEqual(["Scouts", "Knights", "Archers"]);
     expect(panel.order()).toEqual([
       BuildingType.ResourcePaladinT1,
       BuildingType.ResourceKnightT1,

@@ -10,7 +10,7 @@ import {
 import { BLITZ_EXPLORATION_STRENGTH_CAP, blitzExplorationRewards } from "../../../../config/source/blitz/balance";
 import { FRONTIER_S1_PRESET_ID } from "../../../../config/source/common/native-preset-modes";
 import { nativePresetForId } from "../../../../config/source/native";
-import { archiveOutgoingRelease, releaseDefinitionText } from "../codec/release-definition";
+import { archiveOutgoingRelease, assertLiveGamesCanFollow, releaseDefinitionText } from "../codec/release-definition";
 import { NATIVE_RELEASES, RELEASE_NAMES, type ReleaseName } from "../../../../deploy/release/native-release";
 import wireIds from "../schema/wire-ids.json";
 
@@ -81,7 +81,11 @@ export function writeRelease(definitions: Record<ReleaseName, PresetDefinition>)
 function writeReleaseDefinition(name: ReleaseName, definition: PresetDefinition): void {
   const path = new URL(CURRENT_DEFINITIONS[name], world);
   const incoming = releaseDefinitionText(NATIVE_RELEASES[name].release, definition);
-  if (existsSync(path)) archiveOutgoing(JSON.parse(readFileSync(path, "utf8")), JSON.parse(incoming));
+  if (existsSync(path)) {
+    const outgoing = JSON.parse(readFileSync(path, "utf8"));
+    if (NATIVE_RELEASES[name].liveGamesFollow) assertLiveGamesCanFollow(outgoing, JSON.parse(incoming));
+    archiveOutgoing(outgoing, JSON.parse(incoming));
+  }
   writeFileSync(path, incoming);
 }
 

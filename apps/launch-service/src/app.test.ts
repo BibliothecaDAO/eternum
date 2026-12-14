@@ -334,10 +334,10 @@ test("the operator opens a Blitz game by its start, and asking again lands on th
   expect(armFor).toHaveBeenCalledTimes(2);
 });
 
-test("a Blitz game without a readable start, or off the 60 s tick, is refused before anything is queued", async () => {
+test("a Blitz game without a readable start, or off a whole second, is refused before anything is queued", async () => {
   const { app, store } = fixture();
   const asked = async (body: object) => (await app.request("/api/factory/blitz-games", testnet(body))).status;
-  expect([await asked({}), await asked({ startsAt: "2026-12-20T12:00:30Z" })]).toEqual([400, 409]);
+  expect([await asked({}), await asked({ startsAt: "2026-12-20T12:00:30.500Z" })]).toEqual([400, 409]);
   expect(await store.list("madara.blitz")).toEqual([]);
 });
 

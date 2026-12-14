@@ -505,7 +505,7 @@ const AmountSection = () => {
       rule="How many troops, for a quick deploy: the count typed, out of how many can (that fit, when the army's room runs out first), +500 per press, and Max."
       sheet={
         <div className="flex max-w-xl flex-col gap-3">
-          <HudTroopAmount name="Paladins" value={value} most={1_800} held={2_000} onChange={setValue} />
+          <HudTroopAmount name="Scouts" value={value} most={1_800} held={2_000} onChange={setValue} />
           <HudTroopAmount name="Knights" value={500} most={500} held={500} onChange={() => undefined} />
           <HudTroopAmount name="Archers" value={0} most={0} held={0} disabled onChange={() => undefined} />
         </div>
@@ -985,7 +985,7 @@ const PanelSection = () => (
             <HudRow title="djizus" detail="Egonal" />
           </HudPanel>
           <HudPanel kind="section" title="Guards" icon="defend" cue="2/4">
-            <HudRow title="1,100 T1 Knights" />
+            <HudRow title="1,100 Knights" />
           </HudPanel>
         </HudPanel>
       </div>
@@ -1449,7 +1449,7 @@ const WindowSection = () => (
               Deploy
             </HudButton>
           </HudWindowFoot>
-          <HudTroopAmount name="Paladins" value={1_000} most={1_800} held={2_000} onChange={() => undefined} />
+          <HudTroopAmount name="Scouts" value={1_000} most={1_800} held={2_000} onChange={() => undefined} />
         </HudWindow>
         <div className="ui ui-popover w-72 rounded-xl p-3">
           <span className="text-hud-label text-hud-muted">The combat forecast's foot</span>

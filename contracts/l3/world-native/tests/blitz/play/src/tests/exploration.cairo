@@ -3,7 +3,7 @@ use starknet::storage::StorageMapReadAccess;
 pub use world_test_support::tests::troop_management::*;
 use crate::discovery::Discovery;
 use crate::troops::Coord;
-use super::fixture::{ARMY_UNITS, REALM_COORD, RESTED_AT, blitz_army, step_east};
+use super::fixture::{ARMY_UNITS, EAST, REALM_COORD, RESTED_AT, blitz_army, blitz_realm, raise, step_east};
 use super::registrar::explore_with_root;
 
 const WHEAT: u8 = 35;
@@ -128,6 +128,21 @@ fn an_army_steps_onto_the_tile_it_reveals_and_scores_exploration_points() {
         rows(ref spy, d.games, 'BlitzPoints'),
         array![points_row(home.game_id, d.actor, earned), points_row(home.game_id, d.actor, 2 * earned)],
     );
+}
+
+fn stamina_of_a_reveal(category: TroopType) -> u64 {
+    let (d, home) = blitz_realm();
+    let id = raise(d, d.actor, home, category, 0, ARMY_UNITS, EAST);
+    grant(d, home, WHEAT, explore_wheat());
+    assert!(explore_with_root(d, home.game_id, id, find_root(home.game_id, Discovery::None, 0), RESTED_AT));
+    let full: u64 = crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_knight_max.into();
+    full - army(d, home, id).troops.stamina.inline().amount
+}
+
+#[test]
+fn scouts_reveal_a_tile_for_half_the_stamina_of_knights() {
+    assert_eq!(stamina_of_a_reveal(TroopType::Knight), 20);
+    assert_eq!(stamina_of_a_reveal(TroopType::Paladin), 10);
 }
 
 #[test]

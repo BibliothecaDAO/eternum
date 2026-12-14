@@ -90,22 +90,11 @@ export const frontierBaseConfig: ConfigPatch = mergeConfigPatches(arenaBaseConfi
     // One troop type fights here, so terrain would only add noise: Frontier combat is biome-neutral.
     damage: { damageBiomeBonusNum: 0 },
     stamina: {
-      damageStaminaRefund: false,
-      captureStaminaRefund: 0,
-      staminaGainPerTick: 1,
       staminaInitial: 120,
-      staminaBonusValue: 0,
       staminaKnightMax: 120,
       staminaArcherMax: 120,
       staminaPaladinMax: 120,
-      staminaAttackReq: 30,
       staminaDefenseReq: 40,
-      staminaExploreStaminaCost: 20,
-      staminaTravelStaminaCost: 10,
-      staminaExploreWheatCost: 0.02,
-      staminaTravelWheatCost: 0.02,
-      staminaExploreFishCost: 0,
-      staminaTravelFishCost: 0,
     },
     limit: {
       settlementArmies: 3,

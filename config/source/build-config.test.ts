@@ -1,6 +1,7 @@
 import { BuildingType, getBuildingFromResource, ResourcesIds } from "@bibliothecadao/types";
 import { describe, expect, test } from "bun:test";
 import { buildConfig } from "./build-config";
+import { frontierSeasonOnePreset } from "./frontier/season-one";
 
 function findStartingResourceAmount(
   resources: Array<{ resource: ResourcesIds; amount: number }>,
@@ -52,8 +53,11 @@ describe("buildConfig", () => {
     expect(sixtyMinuteConfig.resources.productionByComplexRecipeOutputs[ResourcesIds.Wood]).toBe(2);
     expect(sixtyMinuteConfig.resources.productionByComplexRecipeOutputs[ResourcesIds.Labor]).toBe(2);
     expect(sixtyMinuteConfig.resources.productionByComplexRecipeOutputs[ResourcesIds.Essence]).toBe(20);
-    expect(sixtyMinuteConfig.troop.stamina.staminaInitial).toBe(30);
-    expect(sixtyMinuteConfig.troop.stamina.staminaGainPerTick).toBe(30);
+    expect(sixtyMinuteConfig.tick.armiesTickIntervalInSeconds).toBe(1);
+    expect(sixtyMinuteConfig.troop.stamina).toEqual({
+      ...frontierSeasonOnePreset.balance.troop.stamina,
+      staminaInitial: 30,
+    });
     expect(sixtyMinuteConfig.victoryPoints.pointsForTileExploration).toBe(5_000_000n);
     expect(sixtyMinuteConfig.victoryPoints.pointsForNonHyperstructureClaimAgainstBandits).toBe(250_000_000n);
     expect(sixtyMinuteConfig.victoryPoints.pointsForRelicDiscovery).toBe(250_000_000n);

@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
 
 import { HudWindow } from "@/ui/design-system/kit/hud-elements";
-import { troopName, TroopTier, TroopType, getTroopResourceId } from "@bibliothecadao/types";
+import { sharedWords, troopName, TroopTier, TroopType, getTroopResourceId } from "@bibliothecadao/types";
 import { DeployTroops, DeployVerb } from "./deploy-form";
 import type { useArmyCreation } from "./use-army-creation";
 import { words } from "@/ui/design-system/kit/words";
@@ -14,13 +14,12 @@ const PALADIN_T3 = troopName(TroopType.Paladin, "T3", false);
 
 type Form = ReturnType<typeof useArmyCreation>;
 
-/** A realm holding 300 Knight T1 and 120 Paladin T3; its guard slot, when locked, holds Paladin T3. */
 const form = (patch: Partial<Form> = {}): Form =>
   ({
     troopOptions: [
       {
         type: TroopType.Knight,
-        label: "Knight",
+        label: sharedWords.troop.Knight.T1.other,
         tiers: [
           { tier: TroopTier.T1, available: 300, resourceId: getTroopResourceId(TroopType.Knight, TroopTier.T1) },
           { tier: TroopTier.T2, available: 0, resourceId: getTroopResourceId(TroopType.Knight, TroopTier.T2) },
@@ -29,7 +28,7 @@ const form = (patch: Partial<Form> = {}): Form =>
       },
       {
         type: TroopType.Paladin,
-        label: "Paladin",
+        label: sharedWords.troop.Paladin.T1.other,
         tiers: [
           { tier: TroopTier.T1, available: 0, resourceId: getTroopResourceId(TroopType.Paladin, TroopTier.T1) },
           { tier: TroopTier.T2, available: 0, resourceId: getTroopResourceId(TroopType.Paladin, TroopTier.T2) },

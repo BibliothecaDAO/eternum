@@ -604,7 +604,7 @@ describe("the fight Oaths", () => {
   });
 });
 
-it("resolves a Blitz exchange by Blitz's own cuts: no bow first, no scout cut, walls stormed by Knights, a tired defender weaker", () => {
+it("resolves a Blitz exchange by Blitz's own cuts: no bow first, Scouts at 70%, walls stormed by Knights, a tired defender weaker", () => {
   const { rules: frontier, cases } = readFixture();
   const base = cases[0]!;
   const rules: CombatRules = {
@@ -641,9 +641,11 @@ it("resolves a Blitz exchange by Blitz's own cuts: no bow first, no scout cut, w
     return [result.defenderLoss, result.attackerLoss].map((loss) => Number(loss / RESOURCE_PRECISION_BIGINT));
   };
 
-  for (const category of ["Knight", "Archer", "Paladin"] as const)
-    expect(losses(army(category), army("Paladin"))).toEqual([437, 437]);
-  expect(losses(army("Knight"), army("Paladin"), "defender")).toEqual([503, 437]);
+  for (const category of ["Knight", "Archer"] as const)
+    expect(losses(army(category), army("Paladin"))).toEqual([437, 306]);
+  expect(losses(army("Paladin"), army("Knight"))).toEqual([306, 437]);
+  expect(losses(army("Paladin"), army("Paladin"))).toEqual([306, 306]);
+  expect(losses(army("Knight"), army("Paladin"), "defender")).toEqual([503, 306]);
   expect(losses(army("Archer"), army("Knight"), "defender")).toEqual([372, 437]);
   expect(losses(army("Knight"), army("Knight"), "defender")).toEqual([428, 437]);
   expect(losses(army("Knight"), army("Archer"), "attacker")).toEqual([437, 372]);

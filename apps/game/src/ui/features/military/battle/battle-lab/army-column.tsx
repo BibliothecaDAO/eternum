@@ -2,16 +2,16 @@ import { words } from "@/ui/design-system/kit/words";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { HudButton, HudNumberField, HudPanel, HudSelect } from "@/ui/design-system/kit/hud-elements";
 import { StaminaManager } from "@bibliothecadao/eternum";
-import { TROOP_TIERS, TROOP_TYPES, formatExact } from "@bibliothecadao/types";
+import { TROOP_TIERS, TROOP_TYPES, formatExact, sharedWords, troopName, type TroopType } from "@bibliothecadao/types";
 
 import type { GuardOption, WorkingArmy } from "./battle-lab.types";
 import { TierChip } from "../../utils/tier-chip";
 
 const MAX_TROOPS_PER_ARMY = 500_000;
 
-const TYPES = TROOP_TYPES.map((type) => ({ value: type, label: type }));
+const TYPES = TROOP_TYPES.map((type) => ({ value: type, label: sharedWords.troop[type].T1.other }));
 
-const TIERS = TROOP_TIERS.map((tier) => ({ value: tier, label: tier }));
+const tiersOf = (type: TroopType) => TROOP_TIERS.map((tier) => ({ value: tier, label: troopName(type, tier, false) }));
 
 interface ArmyColumnProps {
   label: string;
@@ -115,7 +115,7 @@ export const ArmyColumn = ({
             <HudSelect
               label={words.battleLab.tier}
               value={army.tier}
-              options={TIERS}
+              options={tiersOf(army.troopType)}
               onChange={(tier) => onChange({ tier })}
             />
           </Field>

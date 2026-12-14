@@ -11,7 +11,6 @@ import {
   getProducedResource,
   resourceName,
   ResourcesIds,
-  type TroopType,
 } from "@bibliothecadao/types";
 import { useEffect, useState } from "react";
 import { usePopoverStore } from "@/hooks/store/use-popover-store";
@@ -25,11 +24,10 @@ import { ActionFailureNotice } from "@/ui/features/event-feed/action-failure-not
 type Form = ReturnType<typeof usePlotConstruction>;
 type Choice = Form["groups"][number]["buildings"][number];
 
-/** Each troop type's column head: the troop its buildings train, by its name without a tier, and its painting. */
-const TROOP_HEADS: Record<MilitaryBuildingGroup, { name: TroopType; painting: ResourcesIds }> = {
-  Stable: { name: "Paladin", painting: ResourcesIds.Paladin },
-  Barracks: { name: "Knight", painting: ResourcesIds.Knight },
-  Archery: { name: "Archer", painting: ResourcesIds.Archer },
+const TROOP_HEADS: Record<MilitaryBuildingGroup, ResourcesIds> = {
+  Stable: ResourcesIds.Paladin,
+  Barracks: ResourcesIds.Knight,
+  Archery: ResourcesIds.Archer,
 };
 
 /**
@@ -105,8 +103,8 @@ const FixedGrid = ({
         role="columnheader"
         className="flex items-center justify-center gap-1.5 text-hud-label text-hud-ink"
       >
-        <SemanticIcon name={resourceMeaning(TROOP_HEADS[head].painting)} size={20} />
-        {TROOP_HEADS[head].name}
+        <SemanticIcon name={resourceMeaning(TROOP_HEADS[head])} size={20} />
+        {resourceName(TROOP_HEADS[head], false)}
       </span>
     ))}
     {grid.rows.flatMap((row, tier) =>

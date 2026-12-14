@@ -7,8 +7,6 @@ import { resolveArmyTroopAvailability } from "./army-creation-policy";
 
 type Store = NativeFactStore;
 
-export const formatTroopTypeLabel = (type: TroopType) => type;
-
 /**
  * Whole troops of one kind a structure holds, as far as this client sees: an army takes whole troops, and troops it
  * cannot see can't join one.

@@ -127,8 +127,8 @@ describe("a realm's next step on the default build order", () => {
     expect(buildBlitzRealmSuggestions(baseInput({ built: counts(CITY_DONE), troop: KNIGHTS }))).toEqual([
       expect.objectContaining({
         action: "build",
-        label: "Build Knight T1",
-        reason: "Knight T1: 0 of 1 built.",
+        label: "Build Knights",
+        reason: "Knights: 0 of 1 built.",
         buildingTypeHint: BuildingType.ResourceKnightT1,
         resourceHint: ResourcesIds.Knight,
       }),

@@ -36,7 +36,8 @@ test("a game the launch service would refuse stops before anything is deployed, 
   expect(refusal({ frontier: { startsAt: "2026-12-20T12:01:00Z" } })).toThrow("starts on a 120 s tick");
   expect(refusal({ frontier: { speed: 5 } })).toThrow("testnet_speed_5_unknown");
   expect(refusal({ frontier: { speed: 4 } }, environments.production)).toThrow("testnet_speed_staging_only");
-  expect(refusal({ blitz: { startsAt: "2026-12-20T12:00:30Z" } })).toThrow("starts on a 60 s tick");
+  expect(refusal({ blitz: { startsAt: "2026-12-20T12:00:31Z" } })).not.toThrow();
+  expect(refusal({ blitz: { startsAt: "2026-12-20T12:00:30.500Z" } })).toThrow("starts on a whole second");
 });
 
 test("opening a game waits for its run, and opening it again answers the same game without waiting", async () => {

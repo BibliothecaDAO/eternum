@@ -16,6 +16,7 @@ import {
 
 const BLITZ_DURATION_MINUTES = 60;
 const BLITZ_DURATION_SECONDS = BLITZ_DURATION_MINUTES * 60;
+const BLITZ_ARMIES_TICK_SECONDS = 1;
 
 const blitzComplexBuildingCosts = {
   ...COMPLEX_BUILDING_COSTS,
@@ -104,14 +105,6 @@ function buildBlitzResourceOutputs() {
   };
 }
 
-// Moving and exploring cost the same wheat per troop, so big armies need farms while scouts stay cheap.
-const blitzStaminaConfig = {
-  staminaInitial: 30,
-  staminaGainPerTick: 30,
-  staminaTravelWheatCost: 0.05,
-  staminaExploreWheatCost: 0.05,
-};
-
 const blitzVictoryPointConfig = {
   pointsForTileExploration: 5n * BigInt(VICTORY_POINTS_MULTIPLIER),
   pointsForNonHyperstructureClaimAgainstBandits: 250n * BigInt(VICTORY_POINTS_MULTIPLIER),
@@ -128,12 +121,13 @@ export const blitzBalance: ConfigPatch = {
   season: {
     durationSeconds: BLITZ_DURATION_SECONDS,
   },
+  tick: { armiesTickIntervalInSeconds: BLITZ_ARMIES_TICK_SECONDS },
   resources: {
     productionByComplexRecipe: buildOfficialArenaComplexRecipes(2),
     productionByComplexRecipeOutputs: buildBlitzResourceOutputs(),
   },
   troop: {
-    stamina: blitzStaminaConfig,
+    stamina: { staminaInitial: 30 },
     limit: {
       lightGuardLowerBound: 999,
       lightGuardUpperBound: 1_499,

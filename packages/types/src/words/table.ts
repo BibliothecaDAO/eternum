@@ -10,7 +10,7 @@ import type { ResourceTier } from "../constants/resources";
 import { StructureType } from "../constants/structure-type";
 import { BuildingType, FRAGMENT_MINE_KIND, type MineKind, RIFT_MINE_KIND } from "../constants/structures";
 import { GuardSlot } from "../constants/troops";
-import type { TroopResource, TroopType } from "../types/common";
+import type { TroopResource, TroopTier, TroopType } from "../types/common";
 import type { PluralForms } from "./count";
 import { LANGUAGE, type Language, type Translation } from "./language";
 import { ALERT_WORDS } from "./alerts";
@@ -29,15 +29,27 @@ const wellUsedLine = (amount: string) => `Well used: +${amount} stamina`;
 const POINTS = { one: "point", other: "points" } as const satisfies PluralForms;
 
 const TROOP_WORDS = {
-  Knight: { one: "Knight", other: "Knights" },
-  Archer: { one: "Archer", other: "Archers" },
-  Paladin: { one: "Paladin", other: "Paladins" },
-} as const satisfies Record<TroopType, PluralForms>;
+  Knight: {
+    T1: { one: "Knight", other: "Knights" },
+    T2: { one: "Sentinel", other: "Sentinels" },
+    T3: { one: "Dreadknight", other: "Dreadknights" },
+  },
+  Archer: {
+    T1: { one: "Archer", other: "Archers" },
+    T2: { one: "Ranger", other: "Rangers" },
+    T3: { one: "Stormcaller", other: "Stormcallers" },
+  },
+  Paladin: {
+    T1: { one: "Scout", other: "Scouts" },
+    T2: { one: "Hussar", other: "Hussars" },
+    T3: { one: "Dragon Rider", other: "Dragon Riders" },
+  },
+} as const satisfies Record<TroopType, Record<TroopTier, PluralForms>>;
 
 const FRONTIER_TROOP_NAMES = {
-  Knight: TROOP_WORDS.Knight,
-  Paladin: { one: "Scout", other: "Scouts" },
-  Archer: TROOP_WORDS.Archer,
+  Knight: TROOP_WORDS.Knight.T1,
+  Paladin: TROOP_WORDS.Paladin.T1,
+  Archer: TROOP_WORDS.Archer.T1,
 } as const satisfies Record<TroopType, PluralForms>;
 
 const COMBAT_CLASS_WORDS = {
@@ -257,15 +269,15 @@ const BUILDING_NAMES = {
   [BuildingType.ResourceLabor]: "Workshop",
   [BuildingType.ResourceAncientFragment]: "Ancient Fragment",
   [BuildingType.ResourceDonkey]: "Market",
-  [BuildingType.ResourceKnightT1]: "Knight T1",
-  [BuildingType.ResourceKnightT2]: "Knight T2",
-  [BuildingType.ResourceKnightT3]: "Knight T3",
-  [BuildingType.ResourceArcherT1]: "Archer T1",
-  [BuildingType.ResourceArcherT2]: "Archer T2",
-  [BuildingType.ResourceArcherT3]: "Archer T3",
-  [BuildingType.ResourcePaladinT1]: "Paladin T1",
-  [BuildingType.ResourcePaladinT2]: "Paladin T2",
-  [BuildingType.ResourcePaladinT3]: "Paladin T3",
+  [BuildingType.ResourceKnightT1]: TROOP_WORDS.Knight.T1.other,
+  [BuildingType.ResourceKnightT2]: TROOP_WORDS.Knight.T2.other,
+  [BuildingType.ResourceKnightT3]: TROOP_WORDS.Knight.T3.other,
+  [BuildingType.ResourceArcherT1]: TROOP_WORDS.Archer.T1.other,
+  [BuildingType.ResourceArcherT2]: TROOP_WORDS.Archer.T2.other,
+  [BuildingType.ResourceArcherT3]: TROOP_WORDS.Archer.T3.other,
+  [BuildingType.ResourcePaladinT1]: TROOP_WORDS.Paladin.T1.other,
+  [BuildingType.ResourcePaladinT2]: TROOP_WORDS.Paladin.T2.other,
+  [BuildingType.ResourcePaladinT3]: TROOP_WORDS.Paladin.T3.other,
   [BuildingType.ResourceWheat]: "Farm",
   [BuildingType.ResourceFish]: "Fishing Village",
   [BuildingType.ResourceEssence]: "Essence Mine",

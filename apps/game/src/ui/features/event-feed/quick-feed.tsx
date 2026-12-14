@@ -4,11 +4,10 @@ import { useNowMs } from "@/hooks/helpers/use-block-timestamp";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useEventsFilter } from "@/hooks/store/use-events-filter-store";
 import { type ProcessedStoryEvent, useStoryReads } from "@/hooks/store/use-story-events-store";
-import { configManager } from "@bibliothecadao/eternum";
-import { sharedWords, TickIds } from "@bibliothecadao/types";
+import { sharedWords } from "@bibliothecadao/types";
 
 import { useEffect, useMemo, useState } from "react";
-import { orderHeadlineFeed, useHeadlineFeedStore } from "../news-headlines/headline-feed-store";
+import { standingMilestones, useHeadlineFeedStore } from "../news-headlines/headline-feed-store";
 import { HeadlineLine } from "../news-headlines/headline-line";
 import type { ThemedHeadlineType } from "../news-headlines/headline-types";
 import { useEventFeedStore } from "./event-feed-store";
@@ -98,9 +97,7 @@ export const FeedToasts = () => {
   const notices = useLiveNotices();
   const nowMs = useNowMs();
   const headlines = useHeadlineFeedStore((state) => state.headlines);
-  const milestone = orderHeadlineFeed(headlines, nowMs, Number(configManager.getTick(TickIds.Armies))).pinned.find(
-    (headline) => !TOLD_BY_STORIES.has(headline.type),
-  );
+  const milestone = standingMilestones(headlines, nowMs).find((headline) => !TOLD_BY_STORIES.has(headline.type));
   const notice = notices[0];
   if (notice)
     return (

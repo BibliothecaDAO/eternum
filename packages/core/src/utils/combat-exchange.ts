@@ -52,7 +52,7 @@ const FAMILY_COMBAT: Readonly<Record<number, FamilyCombat>> = {
     bowsStrikeFirst: true,
   },
   [nativeFamilyConstants.BLITZ]: {
-    outgoingPercent: { Knight: 100, Archer: 100, Paladin: 100 },
+    outgoingPercent: { Knight: 100, Archer: 100, Paladin: nativeRuleConstants.FRONTIER_SCOUT_DAMAGE_PERCENT },
     knightOnGuardPercent: CONTRACT.blitzKnightOnGuardPercent,
     guardingKnightPercent: CONTRACT.blitzGuardingKnightPercent,
     tiredDefenderPercent: CONTRACT.blitzTiredDefenderPercent,

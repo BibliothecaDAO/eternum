@@ -1,6 +1,7 @@
 import { readsSchema } from "../../../contracts/l3/world-native/codec/readable-schemas";
 import type { ShardManifest } from "@bibliothecadao/eternum/game-sync";
 import type { RegisteredShard } from "@realms-world/value-ledger";
+import { NATIVE_RELEASES, releaseNameOf } from "../../../deploy/release/native-release";
 
 /** What advancing reads and writes on the shard, as the launcher. */
 export interface ReleaseChain {
@@ -129,7 +130,7 @@ async function planRelease(
   const { releaseId } = release;
   const { family } = await requireRegistered(chain, release);
   const games = [];
-  for (const pin of await runningGamePins(chain, gameNames, family))
+  for (const pin of await followingGamePins(chain, gameNames, family))
     games.push({ ...pin, line: await releasesAfter(chain, releaseId, pin.releaseId) });
   requirePublished(
     herald,
@@ -178,7 +179,8 @@ function sameContents(registered: RegisteredRelease, release: ReleaseIdentity) {
 const sameFelt = (left: string | undefined, right: string | undefined) =>
   left !== undefined && right !== undefined && BigInt(left) === BigInt(right);
 
-async function runningGamePins(chain: ReleaseChain, gameNames: readonly string[], family: number) {
+async function followingGamePins(chain: ReleaseChain, gameNames: readonly string[], family: number) {
+  if (!NATIVE_RELEASES[releaseNameOf(family)].liveGamesFollow) return [];
   const pins: { gameId: number; releaseId: number }[] = [];
   for (const name of gameNames) {
     const gameId = await chain.gameId(name);

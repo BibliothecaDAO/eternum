@@ -12,7 +12,6 @@ export function resolveArmyTroopAvailability(available: number, capacityRemainin
 
 /** Where the selected troop comes from: the barracks on the realm board that trains it, and how fast it does now. */
 export interface TroopSupply {
-  /** The troop as the board names its barracks: "Knight T1". */
   name: string;
   /** Whole troops trained per hour now; unknown while the rate is not known, zero when no barracks trains it. */
   perHour: number | undefined;
@@ -70,22 +69,18 @@ export function troopRaisePrices(costs: TroopRaiseCost[] | undefined): ResourceP
   return prices.length > 0 ? prices : undefined;
 }
 
-/**
- * Where a troop comes from, for a realm that has none: "Knight T1 are trained by a Knight T1 barracks on the realm
- * board, from 2 wheat each." The inputs are the troop's recipe, per troop: a unit price, as precise as it is read.
- */
 export function describeTroopSource(name: string, inputs: readonly { resource: ResourcesIds; perTroop: number }[]) {
   const from = inputs.length
     ? words.armyCreation.fromEach(
         inputs.map(
-          ({ resource, perTroop }) => `${formatFigure(perTroop)} ${resourceName(resource, false).toLowerCase()}`,
+          ({ resource, perTroop }) =>
+            `${formatFigure(perTroop)} ${resourceName(resource, false, perTroop).toLowerCase()}`,
         ),
       )
     : "";
   return words.armyCreation.trainedAt(name, from);
 }
 
-/** None on hand: "No Knight T1 on hand.", or while a barracks trains them, when a full army is ready. */
 function describeEmptyTroop(supply: TroopSupply): string {
   if (supply.perHour !== undefined && supply.perHour > 0 && supply.secondsToFullArmy !== null) {
     return words.armyCreation.noneYet(supply.name, formatWait(Math.ceil(supply.secondsToFullArmy)));

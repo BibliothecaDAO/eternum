@@ -303,12 +303,6 @@ pub fn max_army_size(config: crate::rules::TroopLimitConfig, level: u8, tier: Tr
     cap * modifier.into() / (strength.into() * 100)
 }
 
-#[cfg(feature: "blitz")]
-pub fn explore_stamina_cost(_category: TroopType, rules: crate::rules::SliceRules, _oaths: u16) -> u16 {
-    rules.troop_stamina_config.stamina_explore_stamina_cost
-}
-
-#[cfg(not(feature: "blitz"))]
 pub fn explore_stamina_cost(category: TroopType, rules: crate::rules::SliceRules, oaths: u16) -> u16 {
     let base = rules.troop_stamina_config.stamina_explore_stamina_cost;
     let cost = if category == TroopType::Paladin {

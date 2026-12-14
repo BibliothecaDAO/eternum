@@ -36,8 +36,8 @@
   },
   "tick": {
     "defaultTickIntervalInSeconds": 1,
-    "armiesTickIntervalInSeconds": 120,
-    "deliveryTickIntervalInSeconds": 180
+    "deliveryTickIntervalInSeconds": 180,
+    "armiesTickIntervalInSeconds": 120
   },
   "carryCapacityGram": {
     "0": 0,

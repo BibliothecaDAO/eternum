@@ -185,7 +185,7 @@ describe("reinforcing a structure from an adjacent army", () => {
     view.choose(sharedWords.guardSlotNames[GuardSlot.Delta]);
     view.sendMax();
     expect(view.text()).toContain("Troops differ");
-    expect(view.text()).toContain("T1 Knight ≠ T2 Paladin");
+    expect(view.text()).toContain("Knights ≠ Hussars");
     expect(view.transfer()?.disabled).toBe(true);
     view.unmount();
   });

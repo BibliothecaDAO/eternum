@@ -118,10 +118,8 @@ export const ResourceProductionControls = ({
           {run === undefined
             ? sharedWords.unknown
             : words.production.madeFrom(
-                runOutputLine(run, selectedResource),
-                run.inputs.map(
-                  (input) => `${formatCharge(fromUnits(input.units))} ${resourceName(input.resource, false)}`,
-                ),
+                producedAmount(run.outputUnits, selectedResource),
+                run.inputs.map((input) => producedAmount(input.units, input.resource)),
               )}
         </p>
         {failure ? (
@@ -177,7 +175,7 @@ export const ResourceProductionControls = ({
         {failure && <ActionFailureNotice failure={failure} />}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hud-divider pt-3">
           <span className="flex items-center gap-1.5 text-hud-strong">
-            {run ? runOutputLine(run, selectedResource) : sharedWords.unknown}
+            {run ? producedAmount(run.outputUnits, selectedResource) : sharedWords.unknown}
             <ResourceIcon resource={selectedResource} size="xs" withTooltip={false} />
           </span>
           <span className="text-hud-label text-hud-cue">{words.production.timeRequired(timeRequired)}</span>
@@ -220,8 +218,10 @@ const runVerdict = (
  * least budget is an amount to type, written as a field shows it ("0.8 Copper"), never rounded as a charge is.
  */
 const noCycleReason = (recipe: ProductionRecipe, sizing: RunSizing): string => {
-  if (sizing.by === "input")
-    return `Spend at least ${formatTypedNumber(fromUnits(oneCycleOf(recipe, sizing.resource)))} ${resourceName(sizing.resource, false)}`;
+  if (sizing.by === "input") {
+    const least = fromUnits(oneCycleOf(recipe, sizing.resource));
+    return `Spend at least ${formatTypedNumber(least)} ${resourceName(sizing.resource, false, least)}`;
+  }
   if (sizing.by === "output") return "Enter an amount to make";
   return "Not enough resources";
 };
@@ -236,5 +236,5 @@ const runInputs = (run: ProductionRun, sizing: RunSizing, balances: Record<numbe
     budget: sizing.by === "input" && sizing.resource === resource ? sizing.amount : undefined,
   }));
 
-const runOutputLine = (run: ProductionRun, resource: number) =>
-  `${formatCharge(fromUnits(run.outputUnits))} ${resourceName(resource, false)}`;
+const producedAmount = (units: ProductionRun["outputUnits"], resource: number) =>
+  `${formatCharge(fromUnits(units))} ${resourceName(resource, false, fromUnits(units))}`;

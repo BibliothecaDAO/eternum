@@ -1,6 +1,6 @@
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { HudButton, HudDeploy, HudPrice, type HudTroopStack, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
-import { type TroopTier, troopTierIndex, type TroopType } from "@bibliothecadao/types";
+import { troopName, type TroopTier, troopTierIndex, type TroopType } from "@bibliothecadao/types";
 
 import type { useArmyCreation } from "./use-army-creation";
 import { words } from "@/ui/design-system/kit/words";
@@ -28,6 +28,7 @@ export const DeployTroops = ({ form }: { form: ArmyCreationForm }) => {
         stacks: option.tiers.map(
           (tier): HudTroopStack => ({
             key: stackKey(option.type, tier.tier),
+            name: troopName(option.type, tier.tier, false),
             icon: resourceMeaning(tier.resourceId),
             tier: (troopTierIndex(tier.tier) + 1) as HudTroopStack["tier"],
             held: tier.available,
