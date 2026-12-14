@@ -288,6 +288,9 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
         <div className="space-y-1.5">
           {defenderTroops ? (
             <>
+              {fought && attackerTroops && (
+                <FightLand biome={fought.biome} ours={attackerTroops} theirs={defenderTroops} />
+              )}
               {/* Both sides in every state: without a forecast (short of stamina, on cooldown, out of range) each keeps
                   a dash, and the state is the line under them with Attack held. */}
               <div className="flex gap-2">
@@ -306,9 +309,6 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
                   side="theirs"
                 />
               </div>
-              {fought && attackerTroops && (
-                <FightLand biome={fought.biome} ours={attackerTroops} theirs={defenderTroops} />
-              )}
               {fightCost && <p className="text-hud-label text-hud-cue">{fightCost}</p>}
               {fought?.assumesRefill && <p className="text-hud-label text-hud-muted">{words.fight.withRefill}</p>}
             </>

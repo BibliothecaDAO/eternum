@@ -21,8 +21,8 @@ export const FightLand = ({ biome, ours, theirs }: { biome: BiomeType; ours: Arm
   const land = words.fightLand[biome];
   if (land === null || !configManager.hasBiomeCombatEffects()) return null;
   return (
-    <p data-fight-land={biome} className="flex flex-wrap gap-x-2 text-hud-label text-hud-cue">
-      <span className="text-hud-strong text-hud-ink">{land}</span>
+    <p data-fight-land={biome} className="grid grid-cols-2 gap-x-2 text-center text-hud-label text-hud-cue">
+      <span className="col-span-2 text-hud-strong text-hud-ink">{land}</span>
       <ArmyOnLand army={ours} biome={biome} />
       <ArmyOnLand army={theirs} biome={biome} />
     </p>
