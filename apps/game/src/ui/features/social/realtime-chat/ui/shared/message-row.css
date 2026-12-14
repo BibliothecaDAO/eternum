@@ -10,9 +10,8 @@
 }
 
 .chat-message-row__reply {
-  position: absolute;
-  top: 2px;
-  right: 4px;
+  float: right;
+  margin-left: theme(spacing.1);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--hud-fast) var(--hud-ease);
@@ -38,5 +37,12 @@
     min-height: calc(var(--hud-control) + 4px);
     -webkit-touch-callout: none;
     user-select: none;
+  }
+  .chat-message-row__reply {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }

@@ -105,7 +105,7 @@ export const MessageRow = ({
         lit && "bg-hud-hover",
       )}
     >
-      <div className="min-w-0 flex-1">
+      <div className="flow-root min-w-0 flex-1">
         {quote && (
           <button
             type="button"
@@ -119,7 +119,7 @@ export const MessageRow = ({
             <span className="truncate">{quote.excerpt}</span>
           </button>
         )}
-        <p className="break-words">
+        <p className="inline break-words">
           {run && (
             <span data-message-time className="mr-1.5 tabular-nums text-hud-label text-hud-cue">
               {run.time}
@@ -143,14 +143,14 @@ export const MessageRow = ({
             ))}
           <span data-message-words>{children}</span>
         </p>
+        {onReply && (
+          <span className="chat-message-row__reply">
+            <HudButton kind="secondary" size="sm" onClick={onReply}>
+              {words.chat.reply}
+            </HudButton>
+          </span>
+        )}
       </div>
-      {onReply && (
-        <span className="chat-message-row__reply">
-          <HudButton kind="secondary" size="sm" onClick={onReply}>
-            {words.chat.reply}
-          </HudButton>
-        </span>
-      )}
     </li>
   );
 };
