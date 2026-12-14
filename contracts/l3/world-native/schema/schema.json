@@ -7719,11 +7719,6 @@
           "wireId": 77
         },
         {
-          "name": "RaiseHyperstructure",
-          "type": "world_native::troops::Coord",
-          "wireId": 78
-        },
-        {
           "name": "PlaceBuildings",
           "type": "world_native::logic::blitz::base::PlaceBuildings",
           "wireId": 84
@@ -11153,5 +11148,5 @@
       ]
     }
   },
-  "identity": "abbf09ad24ad89742decf0c2ff86cd23df2698fdcef4e83dee2eb157f29328b4"
+  "identity": "b979073ea736bfe0984aa4a26ba950bb2e0023a16f3e4da378078ca163d5be42"
 }
