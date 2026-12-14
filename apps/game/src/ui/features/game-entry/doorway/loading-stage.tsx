@@ -24,7 +24,7 @@ export interface DoorwayRealm {
 
 export type DoorwayGame = Pick<DirectoryGame, "mode"> &
   Partial<Pick<DirectoryGame, "day_index">> & {
-    clock?: Partial<Pick<DirectoryGame["clock"], "start_settling_at" | "start_main_at">>;
+    clock?: Pick<DirectoryGame["clock"], "start_settling_at" | "start_main_at">;
   };
 
 const DEFAULT_PAINTING: Painting = "frontier-mist";

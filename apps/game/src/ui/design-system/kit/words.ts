@@ -1990,6 +1990,7 @@ const DOORWAY_WORDS = {
   signInToPlay: "Sign in to play.",
   notStarted: "This game has not started yet.",
   backToPlay: "Back to Play",
+  noSeat: "You have no seat in this game.",
   ended: "This game has ended.",
   gameRefused: "This game uses another version and cannot open here.",
   gameOnOlderNumbers: "This game uses older balance rules and cannot open here.",

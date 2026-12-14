@@ -21,7 +21,8 @@ export type DoorwayAudience = "player" | "spectator";
  */
 type DoorwayBlocker =
   | { kind: "sign-in" }
-  | { kind: "waiting"; for: "settlement" | "main" }
+  | { kind: "waiting" }
+  | { kind: "no-seat" }
   | { kind: "retry"; line: string; openRealm?: true }
   | { kind: "refused"; line: string }
   | { kind: "devices" };
@@ -50,7 +51,6 @@ interface EntrySide {
   accountError?: string | null;
   /** Founding the realm failed; its detail is in the console. */
   foundingFailed?: boolean;
-  ended?: boolean;
   stalled?: boolean;
 }
 
@@ -79,6 +79,8 @@ const SPECTATOR_STEPS: DoorwayStep[] = ["map", "play"];
 const PLAYER_STEPS: DoorwayStep[] = ["account", "realm", "map", "play"];
 
 const SIGN_IN: DoorwayBlocker = { kind: "sign-in" };
+const WAITING: DoorwayBlocker = { kind: "waiting" };
+const NO_SEAT: DoorwayBlocker = { kind: "no-seat" };
 const tooLong = (step: DoorwayStep): DoorwayBlocker => ({
   kind: "retry",
   line: words.doorway.tooLong(words.doorway[step]),
@@ -148,15 +150,18 @@ const place = (step: DoorwayStep, overrides: Partial<Place> = {}): Place => ({
   ...overrides,
 });
 
-const entryPlace = ({ phase, signedIn, accountError, foundingFailed = false, ended = false }: EntrySide): Place => {
-  if (ended) return place("account", { done: true, spectating: "results" });
+const entryPlace = ({ phase, signedIn, accountError, foundingFailed = false }: EntrySide): Place => {
   switch (phase) {
     case "loading":
       return place("account");
     case "account":
       return place("account", { blocker: accountError ? accountBlocker(accountError) : signedIn ? null : SIGN_IN });
-    case "settlement-waiting":
-      return place("realm", { blocker: { kind: "waiting", for: "settlement" } });
+    case "waiting":
+      return place("account", { blocker: WAITING });
+    case "no-seat":
+      return place("realm", { blocker: NO_SEAT });
+    case "ended":
+      return place("account", { done: true, spectating: "results" });
     case "settlement":
       return place("realm", { blocker: foundingFailed ? WORLD_DID_NOT_ANSWER : null });
     case "ready":
@@ -178,7 +183,7 @@ const bootPlace = ({
 }: BootSide): Place => {
   if (ended) return place("account", { done: true, spectating: "results" });
   if (refused) return place("map", { blocker: { kind: "refused", line: REFUSAL_LINES[refused] } });
-  if (waiting) return place("account", { blocker: { kind: "waiting", for: "main" } });
+  if (waiting) return place("account", { blocker: WAITING });
   switch (phase) {
     case "normalize_route":
     case "await_account":

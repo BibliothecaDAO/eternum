@@ -5,7 +5,8 @@ import { afterEach, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   entry: null as {
-    mode: "frontier";
+    mode: "frontier" | "blitz";
+    dev_mode_on: boolean;
     status: "Created" | "Registration" | "Live" | "Ended" | "Settled";
     clock: { start_settling_at: number; start_main_at: number; scheduled_end_at: number; end_at: number };
     player_state: { structures: { entity_id: number; category: number; realm_id: number; name: string }[] } | null;
@@ -40,6 +41,7 @@ const renderLiveDoorway = async () => {
   const startedAt = Math.floor(Date.now() / 1000) - 3600;
   state.entry = {
     mode: "frontier",
+    dev_mode_on: false,
     status: "Live",
     clock: {
       start_settling_at: startedAt,
@@ -87,10 +89,11 @@ it("names no realm to a viewer with no account", async () => {
   expect(await renderLiveDoorway()).toBeNull();
 });
 
-it("shows the waiting screen with Back to Play when /g/... opens a not-started game, and shows loading once Live", async () => {
+it("shows the waiting screen with Back to Play when /g/... opens a not-started game, and shows loading once its start passes, its row not read again", async () => {
   const startsAt = Math.floor(Date.now() / 1000) + 3 * 3600;
-  state.entry = {
+  const upcoming: NonNullable<typeof state.entry> = {
     mode: "frontier",
+    dev_mode_on: false,
     status: "Registration",
     clock: {
       start_settling_at: startsAt,
@@ -100,6 +103,7 @@ it("shows the waiting screen with Back to Play when /g/... opens a not-started g
     },
     player_state: null,
   };
+  state.entry = upcoming;
   const container = document.createElement("div");
   const root = createRoot(container);
   const renderDoorway = () =>
@@ -134,12 +138,13 @@ it("shows the waiting screen with Back to Play when /g/... opens a not-started g
     expect(container.textContent).not.toContain("Step 2 of 4");
     expect(container.querySelector('[role="progressbar"]')).toBeNull();
 
-    state.entry = { ...state.entry, status: "Live" };
+    const opened = startsAt - 4 * 3600;
+    state.entry = { ...upcoming, clock: { ...upcoming.clock, start_settling_at: opened, start_main_at: opened } };
     await renderDoorway();
     expect(container.querySelector('[role="progressbar"]')).not.toBeNull();
     expect(container.textContent).not.toContain(words.doorway.notStarted);
 
-    state.entry = { ...state.entry, status: "Registration" };
+    state.entry = upcoming;
     await renderDoorway();
     const back = [...container.querySelectorAll<HTMLButtonElement>("button")].find(
       (button) => button.textContent === words.doorway.backToPlay,

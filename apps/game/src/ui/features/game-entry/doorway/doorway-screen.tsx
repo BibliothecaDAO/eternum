@@ -12,6 +12,7 @@ import { AppButton, AppNotice, AppPanel } from "@/ui/design-system/kit/app-eleme
 import { clockIcon, clockLine } from "@/ui/design-system/kit/clock-chip";
 import { words } from "@/ui/design-system/kit/words";
 
+import { entryOpensAt } from "../game-entry-phase";
 import type { DoorwayView } from "./doorway-view";
 import { LoadingStage, type DoorwayGame, type DoorwayRealm } from "./loading-stage";
 
@@ -24,6 +25,7 @@ export const DoorwayScreen = ({
   onRetry,
   onOpenRealm,
   onSignIn,
+  onWatch,
   results,
   asking = false,
   wide = false,
@@ -36,6 +38,7 @@ export const DoorwayScreen = ({
   onRetry: () => void;
   onOpenRealm?: () => void;
   onSignIn: () => void;
+  onWatch?: () => void;
   results?: string;
   asking?: boolean;
   wide?: boolean;
@@ -54,7 +57,15 @@ export const DoorwayScreen = ({
   }
 
   const hold = (
-    <Hold view={view} game={game} onRetry={onRetry} onOpenRealm={onOpenRealm} onSignIn={onSignIn} results={results} />
+    <Hold
+      view={view}
+      game={game}
+      onRetry={onRetry}
+      onOpenRealm={onOpenRealm}
+      onSignIn={onSignIn}
+      onWatch={onWatch}
+      results={results}
+    />
   );
   return (
     <div data-surface="shell" className="fixed inset-0 z-50 overflow-y-auto bg-app-ground">
@@ -103,6 +114,7 @@ const Hold = ({
   onRetry,
   onOpenRealm,
   onSignIn,
+  onWatch,
   results,
 }: {
   view: DoorwayView;
@@ -110,6 +122,7 @@ const Hold = ({
   onRetry: () => void;
   onOpenRealm?: () => void;
   onSignIn: () => void;
+  onWatch?: () => void;
   results?: string;
 }) => {
   const navigate = useNavigate();
@@ -133,12 +146,15 @@ const Hold = ({
           {words.app.signIn}
         </AppButton>,
       );
-    case "waiting": {
-      const settlingAt = game?.clock?.start_settling_at;
-      const startsAt =
-        view.blocker.for === "settlement" && settlingAt && settlingAt > 0 ? settlingAt : game?.clock?.start_main_at;
-      return <WaitingHold startsAt={startsAt} />;
-    }
+    case "waiting":
+      return <WaitingHold startsAt={game?.clock && entryOpensAt(game.mode, game.clock)} />;
+    case "no-seat":
+      return hold(
+        <AppNotice line={words.doorway.noSeat} />,
+        <AppButton kind="primary" size="lg" icon="eye" step onClick={onWatch}>
+          {words.app.watch}
+        </AppButton>,
+      );
     case "retry":
       return view.blocker.openRealm && onOpenRealm
         ? hold(
