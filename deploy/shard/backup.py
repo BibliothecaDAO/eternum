@@ -45,6 +45,7 @@ import json
 import os
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import time
@@ -268,11 +269,19 @@ def link_files(source, links):
     for directory, _, names in os.walk(source):
         target = links / Path(directory).relative_to(source)
         target.mkdir(mode=0o700)
+        keep_access(Path(directory), target)
         for name in names:
             os.link(Path(directory) / name, target / name)
             if not name.endswith(".sst"):
                 lengths[target / name] = (target / name).stat().st_size
     return lengths
+
+
+def keep_access(source, target):
+    """Gives `target` the owner and mode of `source`: the deploy reads the node's compiled classes without being root."""
+    access = source.stat()
+    os.chown(target, access.st_uid, access.st_gid)
+    target.chmod(stat.S_IMODE(access.st_mode))
 
 
 def cut_to_length(lengths):

@@ -313,6 +313,15 @@ class LiveChainCopyTest(unittest.TestCase):
         self.assertEqual((self.volume / "db/000002.log").read_text(), "before during after")
         self.assertEqual([path.name for path in self.volume.parent.iterdir()], ["_data"])
 
+    def test_the_copy_keeps_who_may_read_each_directory(self):
+        modes = {"db": 0o700, "native_classes": 0o755}
+        for name, mode in modes.items():
+            (self.volume / name).mkdir(exist_ok=True)
+            (self.volume / name).chmod(mode)
+        backup.capture_chain("shard", self.dest)
+        backup.extract(self.dest / "chain.tar.zst", self.dest / "restored")
+        self.assertEqual({name: (self.dest / "restored" / name).stat().st_mode & 0o777 for name in modes}, modes)
+
     def test_a_table_file_the_node_drops_while_it_is_read_does_not_fail_the_copy(self):
         table = self.volume / "db/000001.sst"
         table.write_bytes(os.urandom(100 << 20))
