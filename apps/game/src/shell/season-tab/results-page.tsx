@@ -19,6 +19,7 @@ import type { Painting } from "@/ui/design-system/kit/paintings";
 import { gameKey } from "../play/play-board";
 import { markResultsSeen } from "../play/seen-results";
 import { archivedSeason } from "./archive/archive";
+import { BlitzResult } from "./blitz-result";
 import { useFinishedGame } from "./finished-game";
 import { gameOfResults } from "./results-link";
 import { SeasonRaceRecap } from "./season-race-recap";
@@ -70,6 +71,13 @@ const Result = ({ gameRef, fromList }: { gameRef: GameRef; fromList: boolean }) 
         <Loading />
       </ResultsFrame>
     );
+  if (game?.mode === "blitz") {
+    return (
+      <ResultsFrame buttons={<ContinueButton fromList={fromList} />}>
+        <BlitzResult game={game} />
+      </ResultsFrame>
+    );
+  }
   if (game !== null && game.mode !== "frontier") {
     return (
       <ResultsFrame>

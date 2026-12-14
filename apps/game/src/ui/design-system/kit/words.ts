@@ -1352,6 +1352,8 @@ const YOU = "You";
 
 /** A finished game's Results: its panels and how its points were made, each kind on its row. */
 const RESULT_WORDS = {
+  points: "points",
+  counting: "Counting the points. The results show here in a few minutes.",
   sitesCleared: "Sites cleared",
   chests: "Chests",
   deepest: "Deepest",
@@ -2012,7 +2014,6 @@ const SEASON_WORDS = {
   sitesCleared: "sites cleared",
   share: "Share",
   of: "of",
-  vp: "points",
   lordsEarned: "LORDS earned",
   boardEmpty: "No Realm yet. Create one on Play.",
   notOnBoard: "Not on the board yet",

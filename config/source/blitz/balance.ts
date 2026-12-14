@@ -1,6 +1,10 @@
-import { BuildingType, RealmLevels, ResourcesIds } from "../../../packages/types/src/constants";
+import {
+  BuildingType,
+  RealmLevels,
+  ResourcesIds,
+  VICTORY_POINTS_MULTIPLIER,
+} from "../../../packages/types/src/constants";
 import { COMPLEX_BUILDING_COSTS, SIMPLE_BUILDING_COSTS } from "../common/arena/building";
-import { VICTORY_POINTS_MULTIPLIER } from "../common/arena/points";
 import type { ConfigPatch } from "../common/merge-config";
 import {
   buildArenaStartingResources,
