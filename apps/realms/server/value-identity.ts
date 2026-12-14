@@ -55,7 +55,9 @@ export class ValueIdentity extends WorkerEntrypoint<IdentityEnv> {
     const user = await this.env.DB.prepare('SELECT "realmsId" FROM "user" WHERE "realmsId" = ? AND "emailVerified" = 1')
       .bind(realmsId)
       .first<{ realmsId: string }>();
-    return user ? realmsAccountAddress(user.realmsId, ACCOUNT_CLASS_HASH, await this.env.GUARDIAN.publicKey()) : null;
+    return user
+      ? realmsAccountAddress(user.realmsId, ACCOUNT_CLASS_HASH, await this.env.GUARDIAN.devicePublicKey())
+      : null;
   }
   async authenticate(cookie: string): Promise<{ realmsId: string } | null> {
     const session = await createIdentityAuth(this.env).api.getSession({ headers: new Headers({ cookie }) });

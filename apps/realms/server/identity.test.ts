@@ -63,6 +63,7 @@ import {
   testnetGameName,
 } from "@bibliothecadao/types";
 
+const WALLET_GUARDIAN_KEY = "0x5a11e7";
 const GUARDIAN_KEY = "0x2dccce1da22003777062ee0870e9881b460a8b7eca276870f57c601f182136c";
 const CHAIN_ID = "0x5245414c4d535f53484152445f41";
 
@@ -285,7 +286,7 @@ beforeAll(async () => {
     CHAT_ROOM: {} as IdentityEnv["CHAT_ROOM"],
     CHAT_INBOX: {} as IdentityEnv["CHAT_INBOX"],
     DB: database,
-    GUARDIAN: createGuardian(GUARDIAN_KEY),
+    GUARDIAN: createGuardian({ wallet: WALLET_GUARDIAN_KEY, device: GUARDIAN_KEY }),
     LAUNCH: {
       fetch: vi.fn(async (input: RequestInfo | URL) =>
         new URL(input instanceof Request ? input.url : input).pathname === "/api/factory/calendar"
@@ -1148,7 +1149,7 @@ describe("identity Worker", () => {
     const bot = {
       ...player,
       label: "0xb07",
-      account: realmsAccountAddress(botRealmsId("0xb07"), ACCOUNT_CLASS_HASH, await env.GUARDIAN.publicKey()),
+      account: realmsAccountAddress(botRealmsId("0xb07"), ACCOUNT_CLASS_HASH, await env.GUARDIAN.devicePublicKey()),
     };
     const signing = vi.spyOn(env.GUARDIAN, "signDeviceChange");
     const ask = async (path: string, change: object, chainId: string) => {
@@ -1377,6 +1378,45 @@ describe("identity Worker", () => {
     expect(refused.status).toBe(403);
     expect(await refused.json()).toEqual({ error: "not_a_bot_account" });
     expect((await ask({ ...request, action: "REVOKE", account: playerAccount }, OPERATOR_TOKEN)).status).toBe(403);
+  });
+
+  it("records an approved key before the guardian signs it, and keeps it when the player signs out", async () => {
+    const browser = createBrowser();
+    await signInWithCode(browser, "recorded-key@realms.test");
+    const change = {
+      ...deviceChangeFor((await browser.session())!.user.realmsId, { counter: 1 }),
+      deviceKey: "0x4ec0",
+    };
+    const approvals = async () =>
+      (
+        await env.DB.prepare('SELECT "deviceKey" FROM "approved_devices" WHERE "account" = ?')
+          .bind(normalizeStarknetAddress(change.account))
+          .all<{ deviceKey: string }>()
+      ).results.map(({ deviceKey }) => BigInt(deviceKey));
+    const signing = vi.spyOn(env.GUARDIAN, "signDeviceChange");
+    onTestFinished(() => signing.mockRestore());
+
+    await env.DB.prepare('ALTER TABLE "approved_devices" RENAME TO "approved_devices_away"').run();
+    const unrecorded = await browser.request("/api/devices", { body: change }).then(
+      ({ status }) => status,
+      () => 500,
+    );
+    await env.DB.prepare('ALTER TABLE "approved_devices_away" RENAME TO "approved_devices"').run();
+    expect(unrecorded).toBe(500);
+    expect(signing).not.toHaveBeenCalled();
+
+    signing.mockRejectedValueOnce(new Error("guardian_unavailable"));
+    const unsigned = await browser.request("/api/devices", { body: change }).then(
+      ({ status }) => status,
+      () => 500,
+    );
+    expect(unsigned).toBe(500);
+    expect(await approvals()).toEqual([0x4ec0n]);
+
+    expect((await browser.request("/api/devices", { body: change })).status).toBe(200);
+    expect((await browser.request("/api/auth/sign-out", { body: {} })).status).toBe(200);
+    expect(await browser.session()).toBeNull();
+    expect(await approvals()).toEqual([0x4ec0n]);
   });
 
   it("signs a bot's first device on a permanent chain for the address its Games and the origin class place", async () => {
@@ -2648,7 +2688,11 @@ describe("default wallet", () => {
     const digest = typedData.getMessageHash(execution, wallet.address);
     const [r, s] = signature.slice(6).map(BigInt);
     expect(
-      ec.starkCurve.verify(new ec.starkCurve.Signature(r!, s!), digest, ec.starkCurve.getPublicKey(GUARDIAN_KEY)),
+      ec.starkCurve.verify(
+        new ec.starkCurve.Signature(r!, s!),
+        digest,
+        ec.starkCurve.getPublicKey(WALLET_GUARDIAN_KEY),
+      ),
     ).toBe(true);
     // The wallet pays its own fees, so nothing caps how often it sends.
     for (let call = 1; call <= 4; call += 1) {
@@ -2810,7 +2854,7 @@ describe("default wallet", () => {
         ec.starkCurve.verify(
           new ec.starkCurve.Signature(BigInt(signature[0]!), BigInt(signature[1]!)),
           digest,
-          ec.starkCurve.getPublicKey(GUARDIAN_KEY),
+          ec.starkCurve.getPublicKey(WALLET_GUARDIAN_KEY),
         ),
       ).toBe(true);
       expect(await recoveryRow(user.realmsId)).toMatchObject({
@@ -3421,7 +3465,9 @@ describe("shared links", () => {
     const { realmsId } = (await browser.session())!.user;
     signedInBrowsers.add(browser);
     await claimCarriedCode(browser);
-    const account = accountKey(realmsAccountAddress(realmsId, ACCOUNT_CLASS_HASH, await env.GUARDIAN.publicKey()));
+    const account = accountKey(
+      realmsAccountAddress(realmsId, ACCOUNT_CLASS_HASH, await env.GUARDIAN.devicePublicKey()),
+    );
     await recordApprovedAccount(env.DB, account, realmsId);
     return {
       browser,

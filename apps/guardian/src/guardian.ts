@@ -7,6 +7,11 @@ export interface GuardianSignature {
   s: string;
 }
 
+export interface GuardianKeys {
+  wallet: string;
+  device: string;
+}
+
 /** One call of an outside execution, as the account receives it. */
 export interface WalletCall {
   to: string;
@@ -50,6 +55,7 @@ const isRefusedSelfCall = (wallet: string, calls: WalletCall[]) => {
  */
 export interface Guardian {
   publicKey(): Promise<string>;
+  devicePublicKey(): Promise<string>;
   signDeviceChange(change: DeviceChange): Promise<GuardianSignature>;
   signWalletExecution(chainId: string, wallet: string, execution: WalletExecution): Promise<GuardianSignature>;
 }
@@ -60,17 +66,18 @@ export interface Guardian {
  * passkey's recovery: the escape's start and finish (7 days apart, which the account enforces) and its cancel, which
  * also needs the owner. Owner, guardian and upgrade changes it refuses, so the passkey alone decides what the wallet does.
  */
-export const createGuardian = (privateKey: string): Guardian => {
-  const sign = (digest: string): GuardianSignature => {
+export const createGuardian = (keys: GuardianKeys): Guardian => {
+  const sign = (digest: string, privateKey: string): GuardianSignature => {
     const signature = ec.starkCurve.sign(digest, privateKey);
     return { r: num.toHex(signature.r), s: num.toHex(signature.s) };
   };
   return {
-    publicKey: async () => ec.starkCurve.getStarkKey(privateKey),
-    signDeviceChange: async (change) => sign(deviceChangeHash(change)),
+    publicKey: async () => ec.starkCurve.getStarkKey(keys.wallet),
+    devicePublicKey: async () => ec.starkCurve.getStarkKey(keys.device),
+    signDeviceChange: async (change) => sign(deviceChangeHash(change), keys.device),
     signWalletExecution: async (chainId, wallet, execution) => {
       if (isRefusedSelfCall(wallet, execution.calls)) throw new WalletSelfCallError();
-      return sign(typedData.getMessageHash(walletExecutionMessage(chainId, execution), wallet));
+      return sign(typedData.getMessageHash(walletExecutionMessage(chainId, execution), wallet), keys.wallet);
     },
   };
 };

@@ -601,6 +601,27 @@ test("an existing guardian secret is never uploaded or replaced", async () => {
   expect(wrangler).not.toHaveBeenCalled();
 });
 
+test("a replaced device key is uploaded over the old one, and the wallet key beside it stays", async () => {
+  const { store } = storage();
+  const platform = new Platform(environments.dev, input, store, true);
+  platform.secretNames = async () => ["GUARDIAN_PRIVATE_KEY", "DEVICE_GUARDIAN_PRIVATE_KEY"];
+  const uploaded: unknown[] = [];
+  platform.wrangler = async (_worker, _argv, body) => {
+    uploaded.push(JSON.parse(body!));
+    return "";
+  };
+  const guardian = workers.find((worker) => worker.id === "guardian")!;
+  const install = (deviceGuardian: string) =>
+    platform.installSecrets(
+      guardian,
+      workerSecrets(guardian, input, { ...secrets, guardian: "0x1", deviceGuardian }, keys, undefined),
+    );
+  await install("0x2");
+  await install("0x2");
+  await install("0x3");
+  expect(uploaded).toEqual([{ DEVICE_GUARDIAN_PRIVATE_KEY: "0x2" }, { DEVICE_GUARDIAN_PRIVATE_KEY: "0x3" }]);
+});
+
 test("missing secrets use stdin JSON, never argv; a retry preserves existing ones", async () => {
   const { store } = storage();
   const platform = new Platform(environments.dev, input, store, true);

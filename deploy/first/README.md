@@ -124,7 +124,9 @@ lockfiles and compiler versions key Docker's Cairo layers; changes to Herald or 
    Presence reads run in parallel during both inspection and apply.
 7. Reuse the saved service credentials, or generate them once for a new environment. An existing box token requires the
    original private directory; comparison runs on the box and returns only a match result. If the guardian Worker
-   already holds `GUARDIAN_PRIVATE_KEY`, keep it even if this directory has no copy. Never rotate it.
+   already holds `GUARDIAN_PRIVATE_KEY`, keep it even if this directory has no copy. Never rotate it: it is part of the
+   address of every default wallet. `DEVICE_GUARDIAN_PRIVATE_KEY` approves the devices of game accounts and can be
+   replaced: change `deviceGuardian` in `secrets.json`, run setup, and name the new public key on the chain.
 8. Create missing D1 databases (identity, launch, admin), the status R2 bucket, and two Pages sites, each a project, its
    hostname and a CNAME to the project's own `pages.dev` host: the client (`play.`) and the docs (`docs.`) in the
    environment's zone. Refuse conflicting existing DNS. First-install Worker placeholders have no routes and return 503;

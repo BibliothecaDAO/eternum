@@ -120,6 +120,8 @@ async function collectInputs(context: Deployment) {
   reload(context);
   context.output(seasonSummary(inputs));
 }
+const DEVICE_GUARDIAN_MISSING =
+  "Write deviceGuardian in secrets.json: the guardian key that Season 1's chain names while it runs, or a new key before a permanent chain's first block";
 const waiting = (detail: string) => ({ done: false, waiting: detail, detail });
 /** The seasons setup was given, as it reads them back to the operator. */
 const seasonSummary = (inputs: Inputs) => `Frontier ${inputs.frontierStart} to ${inputs.frontierEnd}.`;
@@ -373,6 +375,7 @@ export function preparationSteps(context: Deployment): Step[] {
       inspect: async () => {
         if (!context.platform || !context.secrets || !context.keys || !context.inputs)
           return waiting("Private credentials unavailable");
+        if (!context.secrets.deviceGuardian) return waiting(DEVICE_GUARDIAN_MISSING);
         let complete = true;
         for (const worker of workers) {
           if (worker.id === "admin" && !context.store.read<AdminAccess>(ADMIN_ACCESS)) {
@@ -383,8 +386,10 @@ export function preparationSteps(context: Deployment): Step[] {
             worker,
             workerSecrets(worker, context.inputs, context.secrets, context.keys, context.store.read(ADMIN_ACCESS)),
           );
-          if (worker.id === "guardian")
-            complete &&= (await context.platform.secretNames(worker)).includes("GUARDIAN_PRIVATE_KEY");
+          if (worker.id === "guardian") {
+            const names = await context.platform.secretNames(worker);
+            complete &&= names.includes("GUARDIAN_PRIVATE_KEY") && names.includes("DEVICE_GUARDIAN_PRIVATE_KEY");
+          }
         }
         return {
           done: complete,

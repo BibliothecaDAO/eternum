@@ -64,6 +64,7 @@ export interface Secrets {
   vapidPublic: string;
   vapidPrivate: string;
   guardian?: string;
+  deviceGuardian?: string;
   apple?: SignedAppleSecret;
   layerswap?: Partial<Record<keyof typeof LAYERSWAP_RECORDS, string>>;
 }
@@ -80,7 +81,7 @@ export function generateSecrets(guardianExists: boolean): Secrets {
     auth: randomBytes(32).toString("hex"),
     vapidPublic: vapid.getPublicKey().toString("base64url"),
     vapidPrivate: vapid.getPrivateKey().toString("base64url"),
-    ...(guardianExists ? {} : { guardian: newKey() }),
+    ...(guardianExists ? {} : { guardian: newKey(), deviceGuardian: newKey() }),
   };
 }
 /** The admin page's settings from Access, as its Worker reads them; refused until setup has made Access. */
@@ -102,7 +103,10 @@ export function workerSecrets(
 ): Record<string, string> {
   switch (worker.id) {
     case "guardian":
-      return secrets.guardian ? { GUARDIAN_PRIVATE_KEY: secrets.guardian } : {};
+      return {
+        ...(secrets.guardian ? { GUARDIAN_PRIVATE_KEY: secrets.guardian } : {}),
+        ...(secrets.deviceGuardian ? { DEVICE_GUARDIAN_PRIVATE_KEY: secrets.deviceGuardian } : {}),
+      };
     case "identity":
       return {
         L2_RPC_URL: inputs.rpc,

@@ -153,6 +153,7 @@ export const routeIdentityRequest = async (
   }
   if (pathname === "/api/devices/bots" && request.method === "POST") {
     return handleBotDeviceApproval(request, {
+      db: env.DB,
       guardian: env.GUARDIAN,
       originClassHash: ORIGIN_ACCOUNT_CLASS_HASH,
     });
@@ -302,7 +303,7 @@ export const routeIdentityRequest = async (
     return handlePayoutIdentity(request, env);
   if (pathname === "/api/directory/shard") return routeDirectoryShard(request, env, platform);
   if (pathname === "/api/guardian" && request.method === "GET") {
-    return json({ publicKey: await env.GUARDIAN.publicKey(), accountClassHash: ACCOUNT_CLASS_HASH });
+    return json({ publicKey: await env.GUARDIAN.devicePublicKey(), accountClassHash: ACCOUNT_CLASS_HASH });
   }
   if (pathname === "/api/health" && request.method === "GET") {
     return json({ service: "realms-identity", environment: env.ENVIRONMENT, version: env.VERSION.id });
@@ -317,7 +318,7 @@ const routeDirectoryShard = async (request: Request, env: IdentityEnv, platform:
       request,
       env.DB,
       platform.fetchShard,
-      { accountClassHash: ACCOUNT_CLASS_HASH, guardianPublicKey: await env.GUARDIAN.publicKey() },
+      { accountClassHash: ACCOUNT_CLASS_HASH, guardianPublicKey: await env.GUARDIAN.devicePublicKey() },
       env.SHARD_NOTIFIER,
     );
   if (request.method === "DELETE") return handleRemoveShard(env.DB, env.SHARD_NOTIFIER);

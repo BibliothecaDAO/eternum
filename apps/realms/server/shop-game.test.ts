@@ -52,7 +52,7 @@ const envOn = async (games: unknown[], enrolled: string[] | Error) => {
     return enrolled;
   });
   const fetchShard = (async () => Response.json({ chain: CHAIN, games })) as typeof fetch;
-  const env = { DB: db, GUARDIAN: { publicKey: async () => GUARDIAN_KEY } } as unknown as IdentityEnv;
+  const env = { DB: db, GUARDIAN: { devicePublicKey: async () => GUARDIAN_KEY } } as unknown as IdentityEnv;
   return { env, fetchShard };
 };
 

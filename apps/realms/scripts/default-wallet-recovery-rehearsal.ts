@@ -62,7 +62,8 @@ const main = async () => {
   const provider = new RpcProvider({ nodeUrl });
   const chainId = await provider.getChainId();
   const d1 = await localD1();
-  const guardian = createGuardian(`0x${Buffer.from(ec.starkCurve.utils.randomPrivateKey()).toString("hex")}`);
+  const guardianKey = `0x${Buffer.from(ec.starkCurve.utils.randomPrivateKey()).toString("hex")}`;
+  const guardian = createGuardian({ wallet: guardianKey, device: guardianKey });
   const relayer = await relayerOf(nodeUrl, provider);
   const paymaster = devnetPaymaster(provider, relayer, chainId);
   const services = {

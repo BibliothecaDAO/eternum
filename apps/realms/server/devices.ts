@@ -63,7 +63,7 @@ const approveDeviceChange = (
     if (!(yield* Effect.promise(() => hasVerifiedSignIn(db, session.user.id)))) {
       return yield* new DeviceRequestError({ code: "account_not_secured", status: 403 });
     }
-    const guardianPublicKey = yield* Effect.promise(() => guardian.publicKey());
+    const guardianPublicKey = yield* Effect.promise(() => guardian.devicePublicKey());
     const ownAccount = realmsAccountAddress(realmsId, accountClassHash, guardianPublicKey);
     if (BigInt(change.account) !== BigInt(ownAccount)) {
       return yield* new DeviceRequestError({ code: "not_your_account", status: 403 });
@@ -103,7 +103,7 @@ const BotDeviceRequest = Schema.Struct({
  */
 export const handleBotDeviceApproval = (
   request: Request,
-  { guardian, originClassHash }: { guardian: Guardian; originClassHash: string },
+  { db, guardian, originClassHash }: { db: D1Database; guardian: Guardian; originClassHash: string },
 ): Promise<Response> =>
   Effect.runPromise(
     Effect.gen(function* () {
@@ -117,7 +117,7 @@ export const handleBotDeviceApproval = (
       if (requested.action !== "ADD" || requested.counter !== 1) {
         return yield* new DeviceRequestError({ code: "bot_first_device_only", status: 403 });
       }
-      const guardianPublicKey = yield* Effect.promise(() => guardian.publicKey());
+      const guardianPublicKey = yield* Effect.promise(() => guardian.devicePublicKey());
       const rule = yield* Effect.try({
         try: () => accountRuleOf({ chainId: requested.chainId, originClassHash, gamesAddress, guardianPublicKey }),
         catch: () => new DeviceRequestError({ code: "invalid_device_change", status: 400 }),
@@ -127,7 +127,7 @@ export const handleBotDeviceApproval = (
         return yield* new DeviceRequestError({ code: "not_a_bot_account", status: 403 });
       }
       const change: DeviceChange = requested;
-      const signature = yield* signDeviceChange(guardian, change);
+      const signature = yield* signDeviceChange(db, guardian, change);
       return json({ ...change, signature: [signature.r, signature.s] });
     }).pipe(
       Effect.catchTag("DeviceRequestError", (error) => Effect.succeed(json({ error: error.code }, error.status))),
@@ -141,16 +141,29 @@ const signListedDeviceChange = (db: D1Database, guardian: Guardian, change: Devi
       catch: () => new DeviceRequestError({ code: "shard_list_unavailable", status: 503 }),
     });
     if (!shard) return yield* new DeviceRequestError({ code: "chain_not_approved", status: 403 });
-    return yield* signDeviceChange(guardian, change);
+    return yield* signDeviceChange(db, guardian, change);
   });
 
 const isPublicStarknet = (chainId: string) =>
   Object.values(constants.StarknetChainId).some((chain) => BigInt(chain) === BigInt(chainId));
 
-const signDeviceChange = (guardian: Guardian, change: DeviceChange) =>
-  isPublicStarknet(change.chainId)
-    ? Effect.fail(new DeviceRequestError({ code: "chain_not_approved", status: 403 }))
-    : Effect.promise(() => guardian.signDeviceChange(change));
+const signDeviceChange = (db: D1Database, guardian: Guardian, change: DeviceChange) =>
+  Effect.gen(function* () {
+    if (isPublicStarknet(change.chainId))
+      return yield* new DeviceRequestError({ code: "chain_not_approved", status: 403 });
+    if (change.action === "ADD") yield* recordApprovedDevice(db, change);
+    return yield* Effect.promise(() => guardian.signDeviceChange(change));
+  });
+
+const recordApprovedDevice = (db: D1Database, { account, deviceKey }: DeviceChange) =>
+  Effect.promise(() =>
+    db
+      .prepare(
+        'INSERT INTO "approved_devices" ("account", "deviceKey", "approvedAt") VALUES (?, ?, ?) ON CONFLICT DO NOTHING',
+      )
+      .bind(canonicalFelt(account), canonicalFelt(deviceKey), Date.now())
+      .run(),
+  );
 
 const readDeviceChange = (request: Request) =>
   Effect.tryPromise({ try: () => request.json(), catch: () => undefined }).pipe(

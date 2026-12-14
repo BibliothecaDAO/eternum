@@ -9,7 +9,7 @@ import { ACCOUNT_CLASS_HASH, type IdentityEnv } from "./env";
 export const playerAccounts = (env: Pick<IdentityEnv, "GUARDIAN">) => {
   let guardianKey: Promise<string> | undefined;
   return async (realmsId: string) =>
-    realmsAccountAddress(realmsId, ACCOUNT_CLASS_HASH, await (guardianKey ??= env.GUARDIAN.publicKey()));
+    realmsAccountAddress(realmsId, ACCOUNT_CLASS_HASH, await (guardianKey ??= env.GUARDIAN.devicePublicKey()));
 };
 
 export async function gloryOn(
