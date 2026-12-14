@@ -32,25 +32,25 @@ pub const BUILDINGS: [BuildingRow; 44] = [
     BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 10, simple_count: 0, complex_count: 0 },
     BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 10, simple_count: 0, complex_count: 0 },
     BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 10, simple_count: 1, complex_count: 0 },
-    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 11, simple_count: 0, complex_count: 0 },
-    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 11, simple_count: 0, complex_count: 0 },
-    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 11, simple_count: 1, complex_count: 0 },
-    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 12, simple_count: 0, complex_count: 0 },
-    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 12, simple_count: 0, complex_count: 0 },
-    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 12, simple_count: 1, complex_count: 0 },
-    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 13, simple_count: 0, complex_count: 0 },
-    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 13, simple_count: 0, complex_count: 0 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 11, simple_count: 0, complex_count: 1 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 12, simple_count: 0, complex_count: 1 },
     BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 13, simple_count: 1, complex_count: 0 },
-    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 14, simple_count: 1, complex_count: 0 },
-    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 15, simple_count: 0, complex_count: 0 },
-    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 15, simple_count: 0, complex_count: 0 },
-    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 15, simple_count: 0, complex_count: 0 },
-    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 15, simple_count: 0, complex_count: 0 },
-    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 15, simple_count: 0, complex_count: 0 },
-    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 15, simple_count: 0, complex_count: 0 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 14, simple_count: 0, complex_count: 1 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 15, simple_count: 0, complex_count: 1 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 16, simple_count: 1, complex_count: 0 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 17, simple_count: 0, complex_count: 1 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 18, simple_count: 0, complex_count: 1 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 19, simple_count: 1, complex_count: 0 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 20, simple_count: 1, complex_count: 0 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 21, simple_count: 0, complex_count: 0 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 21, simple_count: 0, complex_count: 0 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 21, simple_count: 0, complex_count: 0 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 21, simple_count: 0, complex_count: 0 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 21, simple_count: 0, complex_count: 0 },
+    BuildingRow { population_cost: 0, capacity_grant: 0, first_cost: 21, simple_count: 0, complex_count: 0 },
 ];
 
-pub const BUILDING_COSTS: [ResourceAmount; 15] = [
+pub const BUILDING_COSTS: [ResourceAmount; 21] = [
     ResourceAmount { resource_type: 23, amount: 150000000000 },
     ResourceAmount { resource_type: 23, amount: 150000000000 },
     ResourceAmount { resource_type: 23, amount: 150000000000 },
@@ -62,19 +62,25 @@ pub const BUILDING_COSTS: [ResourceAmount; 15] = [
     ResourceAmount { resource_type: 38, amount: 600000000000 },
     ResourceAmount { resource_type: 23, amount: 1000000000000 },
     ResourceAmount { resource_type: 23, amount: 1000000000000 },
+    ResourceAmount { resource_type: 38, amount: 300000000000 },
+    ResourceAmount { resource_type: 38, amount: 600000000000 },
     ResourceAmount { resource_type: 23, amount: 1000000000000 },
+    ResourceAmount { resource_type: 38, amount: 300000000000 },
+    ResourceAmount { resource_type: 38, amount: 600000000000 },
     ResourceAmount { resource_type: 23, amount: 1000000000000 },
+    ResourceAmount { resource_type: 38, amount: 300000000000 },
+    ResourceAmount { resource_type: 38, amount: 600000000000 },
     ResourceAmount { resource_type: 23, amount: 500000000000 },
     ResourceAmount { resource_type: 23, amount: 500000000000 },
 ];
 
 pub const RAISED_TO: [u8; 44] = [
-    0, 0, 0, 9, 7, 13, 17, 0, 24, 0, 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 9, 7, 13, 17, 0, 24, 0, 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 29, 30, 0, 32, 33, 0, 35, 36,
+    0, 0, 0, 0, 0, 0, 0, 0, 0,
 ];
 
 pub const CASTLE_FOR: [u8; 44] = [
-    0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 2, 0, 0, 0, 0, 1, 3, 0, 1, 3, 0, 1, 3, 0, 0, 0,
     0, 0, 0, 0, 0,
 ];
 
