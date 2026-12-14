@@ -37,7 +37,7 @@ Docker cannot replace a missing key with a directory. Manual starts must use tha
 Preparation generates a host signing key and a separate VRF key on the shard. Both remain in private `data/` files;
 `vrf-key.json` is mode `0600`, owned by HOST_UID/HOST_GID. Its public point and the fixed play gas bound are recorded in
 `native-world.json` and passed to Games' constructor. Restart verifies the file against that point and refuses an
-identity or bound change. There is no VRF key setter: a leaked key retires the shard.
+identity or bound change. Games' owner can replace the key and the bound together (`set_randomness`).
 
 Preparation records immutable identity before network work. An initialized shard is never removed or reinitialized; a
 class or identity difference refuses the update by name. The deployer refuses a run directory that records another chain

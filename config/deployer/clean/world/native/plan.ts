@@ -2,6 +2,7 @@ import { assertReleaseLine } from "./artifacts";
 import { CallData, type RpcProvider } from "starknet";
 import type { NativeReleases } from "@bibliothecadao/eternum/game-sync";
 import { deployedClass, isClassDeclared } from "../../shared/declare";
+import { canUpgradeInPlace } from "./games-upgrade";
 import { canonicalRealmTraits, realmCatalogueDigest } from "./realm-catalogue";
 import type { NativePlan, NativeWorld } from "./types";
 import { latestReleaseOfFamily } from "./releases";
@@ -23,8 +24,9 @@ export async function inspectNativeWorld(local: NativeWorld, provider: RpcProvid
     })),
   );
   const deployedClassHash = await deployedClass(provider, local.games.address, blockNumber);
-  if (deployedClassHash && BigInt(deployedClassHash) !== BigInt(local.games.classHash))
-    blockers.push("Games is immutable; the deployed class differs from this release");
+  const gamesUpgrade = deployedClassHash !== null && BigInt(deployedClassHash) !== BigInt(local.games.classHash);
+  if (gamesUpgrade && !canUpgradeInPlace(local))
+    blockers.push("The deployed Games has no upgrade call; this release needs a new chain");
   let realmCatalogue: NativePlan["realmCatalogue"];
   let releaseRegistered = false;
   let releases: NativeReleases = {};
@@ -40,6 +42,7 @@ export async function inspectNativeWorld(local: NativeWorld, provider: RpcProvid
     blockNumber,
     classes,
     deployedClassHash,
+    gamesUpgrade,
     realmCatalogue,
     releaseRegistered,
     releases,
@@ -50,6 +53,7 @@ export async function inspectNativeWorld(local: NativeWorld, provider: RpcProvid
       roleChanges.length === 0 &&
       classes.every(({ declared }) => declared) &&
       deployedClassHash !== null &&
+      !gamesUpgrade &&
       releaseRegistered &&
       realmCatalogue?.initialized === canonicalRealmTraits.length,
   };

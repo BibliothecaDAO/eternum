@@ -1972,6 +1972,22 @@
       },
       {
         "type": "function",
+        "name": "set_randomness",
+        "inputs": [
+          {
+            "name": "vrf_public_key",
+            "type": "realms_vrf_verifier::vendor::ecvrf::Point"
+          },
+          {
+            "name": "l2_gas_bound",
+            "type": "core::integer::u64"
+          }
+        ],
+        "outputs": [],
+        "state_mutability": "external"
+      },
+      {
+        "type": "function",
         "name": "owner",
         "inputs": [],
         "outputs": [
@@ -1999,6 +2015,18 @@
           {
             "name": "launcher",
             "type": "core::starknet::contract_address::ContractAddress"
+          }
+        ],
+        "outputs": [],
+        "state_mutability": "external"
+      },
+      {
+        "type": "function",
+        "name": "upgrade",
+        "inputs": [
+          {
+            "name": "class_hash",
+            "type": "core::starknet::class_hash::ClassHash"
           }
         ],
         "outputs": [],
@@ -11008,5 +11036,5 @@
       ]
     }
   },
-  "identity": "b4d741f4fb60192c0b532ad6ebc2d9e4352e01493062d039b0e042ba6aed0d3b"
+  "identity": "12c939f38e5ef94bf46740795ce5d0e518bc790c5633ee790e931cb7f806b5f7"
 }

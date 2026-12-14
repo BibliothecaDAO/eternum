@@ -33,6 +33,7 @@ pub trait IGamesRoles<T> {
     fn owner(self: @T) -> ContractAddress;
     fn launcher(self: @T) -> ContractAddress;
     fn set_launcher(ref self: T, launcher: ContractAddress);
+    fn upgrade(ref self: T, class_hash: ClassHash);
 }
 
 #[starknet::interface]
@@ -44,6 +45,7 @@ pub trait IGamesPlay<T> {
 pub trait IGamesRandomness<T> {
     fn vrf_public_key(self: @T) -> realms_vrf_verifier::vendor::ecvrf::Point;
     fn l2_gas_bound(self: @T) -> u64;
+    fn set_randomness(ref self: T, vrf_public_key: realms_vrf_verifier::vendor::ecvrf::Point, l2_gas_bound: u64);
 }
 
 #[starknet::interface]

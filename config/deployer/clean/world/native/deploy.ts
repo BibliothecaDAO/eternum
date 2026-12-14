@@ -1,6 +1,7 @@
 import { CallData, type Account } from "starknet";
 import { declareClass, waitForSuccess } from "../../shared/declare";
 import { canonicalRealmTraits } from "./realm-catalogue";
+import { upgradeGames } from "./games-upgrade";
 import { inspectNativeWorld } from "./plan";
 import type { NativePlan, NativeTransaction, NativeWorld } from "./types";
 import { registerNativeRelease } from "./releases";
@@ -24,6 +25,8 @@ export async function deployNativeWorld(
   if (local.migration) await declareClass(declarer, local.migration, (hash) => record("declare", "migration", hash));
   await declareClass(declarer, local.games, (hash) => record("declare", "games", hash));
   if (!before.deployedClassHash) await deployGames(local, account, (hash) => record("deploy", "games", hash));
+  else if (before.gamesUpgrade)
+    await upgradeGames(local, account, before.deployedClassHash, (hash) => record("upgrade", "games", hash));
   const deployed = await inspectNativeWorld(local, account);
   if (deployed.blockers.length) throw new Error(deployed.blockers.join("; "));
   if (!deployed.releaseRegistered)

@@ -17,6 +17,8 @@ const ROUTES = {
   credit_seal: "admin",
   register_entitlement: "admin",
   register_village_pass: "admin",
+  upgrade: "refused",
+  set_randomness: "refused",
   authority_call: "refused",
   initialize_realm_traits: "refused",
   deliver_deposit: "refused",

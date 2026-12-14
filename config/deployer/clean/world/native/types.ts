@@ -77,6 +77,7 @@ export interface NativePlan {
   blockNumber: number;
   classes: NativeClassPlan[];
   deployedClassHash: string | null;
+  gamesUpgrade: boolean;
   realmCatalogue?: { initialized: number; digest: string };
   releaseRegistered: boolean;
   releases: NativeReleases;
@@ -88,6 +89,7 @@ export interface NativeTransaction {
   action:
     | "declare"
     | "deploy"
+    | "upgrade"
     | "initialize_realm_traits"
     | "register_release"
     | "apply_release"

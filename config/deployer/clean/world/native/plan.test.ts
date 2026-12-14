@@ -59,6 +59,7 @@ function fixture() {
       [1, { family: 1, previous: 0, classes: logic.map(({ classHash }) => classHash), migration: "0x0" }],
     ]),
     gamesClassHash: "0x123",
+    nextGame: 9,
     gamePins: new Map([
       [7, 1],
       [8, 1],
@@ -84,6 +85,8 @@ function fixture() {
       if (entrypoint === "ledger_operator") return [state.ledger];
       if (entrypoint === "vrf_public_key") return [state.key.x, state.key.y];
       if (entrypoint === "l2_gas_bound") return [state.bound];
+      if (entrypoint === "next_game_id") return [String(state.nextGame)];
+      if (entrypoint === "open_release_of") return ["0x1"];
       if (entrypoint === "release_registered") return [state.releases.has(Number(calldata[0])) ? "0x1" : "0x0"];
       if (entrypoint === "release") {
         const release = state.releases.get(Number(calldata[0]));
@@ -125,6 +128,8 @@ function fixture() {
         state.launcher = calldata[0]!;
       } else if (entrypoint === "set_ledger_operator") {
         state.ledger = calldata[0]!;
+      } else if (entrypoint === "upgrade") {
+        state.gamesClassHash = calldata[0]!;
       } else throw new Error(`Unexpected transaction ${entrypoint}`);
       return { transaction_hash: "0x321" };
     },
@@ -293,10 +298,40 @@ describe("native deployment planning", () => {
     expect(state.operations).toEqual([]);
   });
 
-  test("a different Games class cannot replace the immutable deployment", async () => {
+  test("a Games deployed before it could upgrade blocks before transactions", async () => {
     const { local, rpc, state } = fixture();
+    local.previous!.world.entrypoints = [];
     state.gamesClassHash = "0x456";
-    await expect(deployNativeWorld(local, rpc as unknown as Account, () => {})).rejects.toThrow("Games is immutable");
+    await expect(deployNativeWorld(local, rpc as unknown as Account, () => {})).rejects.toThrow("needs a new chain");
+    expect(state.operations).toEqual([]);
+  });
+
+  test("a new Games class upgrades the deployed contract once, and the same command again sends nothing", async () => {
+    const { local, rpc, state } = fixture();
+    local.previous!.world.entrypoints = ["upgrade"];
+    state.gamesClassHash = "0x456";
+    const report = await deployNativeWorld(local, rpc as unknown as Account, () => {});
+    expect(report.before.gamesUpgrade).toBe(true);
+    expect(report.after.synced).toBe(true);
+    expect(report.after.worldAddress).toBe(report.before.worldAddress);
+    expect(state.gamesClassHash).toBe(local.games.classHash);
+    const again = await deployNativeWorld(local, rpc as unknown as Account, () => {});
+    expect(again.transactions).toEqual([]);
+    expect(state.operations).toEqual(["upgrade"]);
+  });
+
+  test("an upgrade that changes what Games holds stops the deployment and names the fact", async () => {
+    const { local, rpc, state } = fixture();
+    local.previous!.world.entrypoints = ["upgrade"];
+    state.gamesClassHash = "0x456";
+    const execute = rpc.execute;
+    rpc.execute = async (call) => {
+      if (call.entrypoint === "upgrade") state.nextGame = 1;
+      return execute(call);
+    };
+    await expect(deployNativeWorld(local, rpc as unknown as Account, () => {})).rejects.toThrow(
+      "The Games upgrade changed what the contract holds: next_game_id",
+    );
   });
 
   test("a release the chain registered after the manifest was last written is copied from its own release row", async () => {

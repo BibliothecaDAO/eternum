@@ -5,8 +5,8 @@ pub mod GamesEntry {
     use starknet::storage::{
         StorageMapReadAccess, StorageMapWriteAccess, StoragePointerReadAccess, StoragePointerWriteAccess,
     };
-    use starknet::{ContractAddress, get_caller_address, get_tx_info};
-    use crate::games::Authentication;
+    use starknet::{ClassHash, ContractAddress, SyscallResultTrait, get_caller_address, get_tx_info};
+    use crate::games::{Authentication, IGamesRolesDispatcherTrait, IGamesRolesLibraryDispatcher};
     use crate::logic::release::ReleaseState;
     use crate::registrar::{CreateGameParams, IRegistrarDispatcherTrait, IRegistrarLibraryDispatcher};
 
@@ -41,13 +41,20 @@ pub mod GamesEntry {
 
     #[embeddable_as(RandomnessImpl)]
     pub impl RandomnessViews<
-        TContractState, +HasComponent<TContractState>, +Drop<TContractState>,
+        TContractState,
+        +HasComponent<TContractState>,
+        impl Release: ReleaseState::HasComponent<TContractState>,
+        +Drop<TContractState>,
     > of crate::games::IGamesRandomness<ComponentState<TContractState>> {
         fn vrf_public_key(self: @ComponentState<TContractState>) -> Point {
             Point { x: self.vrf_key_x.read(), y: self.vrf_key_y.read() }
         }
         fn l2_gas_bound(self: @ComponentState<TContractState>) -> u64 {
             self.vrf_gas_bound.read()
+        }
+        fn set_randomness(ref self: ComponentState<TContractState>, vrf_public_key: Point, l2_gas_bound: u64) {
+            crate::logic::release::assert_authority();
+            self.write_randomness(vrf_public_key, l2_gas_bound);
         }
     }
 
@@ -65,6 +72,14 @@ pub mod GamesEntry {
             crate::logic::release::assert_authority();
             assert!(launcher.is_non_zero(), "zero launcher");
             self.data.launcher.write(launcher);
+        }
+        fn upgrade(ref self: ComponentState<TContractState>, class_hash: ClassHash) {
+            crate::logic::release::assert_authority();
+            assert!(
+                IGamesRolesLibraryDispatcher { class_hash }.owner() == self.data.authority.read(),
+                "class is not a Games",
+            );
+            starknet::syscalls::replace_class_syscall(class_hash).unwrap_syscall();
         }
     }
 
@@ -108,17 +123,21 @@ pub mod GamesEntry {
             assert!(authentication.guardian_public_key.is_non_zero(), "zero guardian");
             assert!(release_id != 0, "zero release id");
             assert!(release.family != 0 && release.previous == 0, "first release of a family");
-            assert!(core::ec::EcPointImpl::new(vrf_public_key.x, vrf_public_key.y).is_some(), "invalid VRF key");
-            assert!(l2_gas_bound != 0, "zero L2 gas bound");
-            self.vrf_key_x.write(vrf_public_key.x);
-            self.vrf_key_y.write(vrf_public_key.y);
-            self.vrf_gas_bound.write(l2_gas_bound);
+            self.write_randomness(vrf_public_key, l2_gas_bound);
             self.data.authority.write(owner);
             self.data.launcher.write(launcher);
             crate::logic::release::write_release(release_id, release, classes);
             self.data.open_releases.write(release.family, release_id);
             self.data.registrar.next_game.write(1);
             self.authentication_state.authentication.write(authentication);
+        }
+
+        fn write_randomness(ref self: ComponentState<TContractState>, vrf_public_key: Point, l2_gas_bound: u64) {
+            assert!(core::ec::EcPointImpl::new(vrf_public_key.x, vrf_public_key.y).is_some(), "invalid VRF key");
+            assert!(l2_gas_bound != 0, "zero L2 gas bound");
+            self.vrf_key_x.write(vrf_public_key.x);
+            self.vrf_key_y.write(vrf_public_key.y);
+            self.vrf_gas_bound.write(l2_gas_bound);
         }
 
         fn validate_play(self: @ComponentState<TContractState>, game_id: u32, release_id: u32) -> ContractAddress {
@@ -157,7 +176,6 @@ pub mod GamesEntry {
             );
         }
 
-        // Constructor facts select the key and bound; the generated class pin selects the verification algorithm.
         fn verify_stamp_before_roll(self: @ComponentState<TContractState>) -> u256 {
             crate::vrf::checked_root(
                 Point { x: self.vrf_key_x.read(), y: self.vrf_key_y.read() }, self.vrf_gas_bound.read(),

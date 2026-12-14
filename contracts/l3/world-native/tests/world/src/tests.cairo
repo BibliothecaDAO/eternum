@@ -471,24 +471,13 @@ fn game_registry_wire_contains_only_game_configuration() {
 
 
 #[test]
-fn constructor_vrf_configuration_is_immutable_and_refuses_invalid_inputs() {
+fn the_constructor_sets_the_randomness_key_and_refuses_invalid_inputs() {
     let verifier = declare_logic("Verifier");
     assert_eq!(verifier, crate::vrf_class::VRF_VERIFIER_CLASS_HASH.try_into().unwrap());
     let d = setup_with_host(true, "MapLogic", "TroopFixture", "Games");
     let randomness = crate::games::IGamesRandomnessDispatcher { contract_address: d.games };
     let key = randomness.vrf_public_key();
     assert_eq!((key.x, key.y), (vrf_key().x, vrf_key().y));
-    assert_eq!(randomness.l2_gas_bound(), TEST_L2_GAS_BOUND);
-    start_cheat_caller_address(d.games, authority());
-    assert!(
-        starknet::syscalls::call_contract_syscall(d.games, selector!("set_vrf_public_key"), array![0, 0].span())
-            .is_err(),
-    );
-    assert!(
-        starknet::syscalls::call_contract_syscall(d.games, selector!("set_l2_gas_bound"), array![1].span()).is_err(),
-    );
-    let after = randomness.vrf_public_key();
-    assert_eq!((after.x, after.y), (key.x, key.y));
     assert_eq!(randomness.l2_gas_bound(), TEST_L2_GAS_BOUND);
     let authentication = IGamesAuthenticationDispatcher { contract_address: d.games }.authentication();
     let release = IReleasesDispatcher { contract_address: d.games }.release(1);
@@ -512,6 +501,7 @@ fn constructor_vrf_configuration_is_immutable_and_refuses_invalid_inputs() {
         assert!(declare("Games").unwrap().contract_class().deploy(@args).is_err());
     }
 }
+mod administration;
 mod army_relics;
 mod days;
 mod entity_ids;
