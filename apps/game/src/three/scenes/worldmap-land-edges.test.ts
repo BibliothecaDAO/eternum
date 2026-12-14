@@ -1,6 +1,6 @@
 import { BiomeType, TroopType } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
-import { landEdgesFor } from "./worldmap-land-edges";
+import { landAround, landEdgesFor } from "./worldmap-land-edges";
 
 const LAND = [BiomeType.Taiga, BiomeType.Grassland, BiomeType.Tundra, undefined];
 const HEXES = LAND.map((_, col) => ({ col, row: 0 }));
@@ -21,5 +21,14 @@ describe("the land around a picked army", () => {
       [BiomeType.Grassland, "weak"],
       [BiomeType.Tundra, "strong"],
     ]);
+  });
+
+  it("covers its own tile and the six around it when it is too tired to reach any, and each tile once", () => {
+    const around = landAround({ col: 4, row: 4 }, []);
+    expect(around).toHaveLength(7);
+    expect(around[0]).toEqual({ col: 4, row: 4 });
+
+    const beyond = { col: 8, row: 4 };
+    expect(landAround({ col: 4, row: 4 }, [...around, beyond])).toEqual([...around, beyond]);
   });
 });

@@ -15,6 +15,7 @@ import {
   projectedFightOf,
   oathAttackStamina,
   StaminaManager,
+  storedBiomeAt,
 } from "@bibliothecadao/eternum";
 import { useGame } from "@/hooks/context/game-context";
 import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
@@ -26,7 +27,7 @@ import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
 import { FightSide } from "@/ui/features/frontier/sites/fight-side";
 import { combatTitle, describeFightCost, survivorsToGuard, wholeTroops } from "./fight-forecast";
-import { FightLand } from "./fight-land";
+import { ArmyOnLand, FightLandTitle } from "./fight-land";
 import { GuardSurvivorsRow } from "./guard-survivors-row";
 import { useAttackTargetData } from "./hooks/use-attack-target";
 import { AttackTarget, TargetType } from "./types";
@@ -116,6 +117,8 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
   const refusal = forecast?.outcome === "refused" ? forecast.refusal : undefined;
   const attackerTroops = sides?.attacker.troops;
   const defenderTroops = sides?.defender?.troops;
+  const fightTile = sides?.defender?.tile;
+  const biome = fightTile && storedBiomeAt(facts.store, fightTile.alt, fightTile.col, fightTile.row);
   const queuedTargetGuards = useMemo(() => sides?.queued ?? [], [sides]);
   const isStructureTarget = targetData?.targetType === TargetType.Structure;
   const attackerIsArmy = attackerType === AttackerType.Army;
@@ -274,7 +277,7 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
   };
 
   return (
-    <div className="w-full px-3 py-2.5 lg:w-72">
+    <div className="w-full px-3 py-2.5 lg:w-80">
       <div className="mb-1.5 flex items-start justify-between gap-2">
         <span className="min-w-0 break-words text-hud-label text-hud-muted">{title}</span>
         <HudIconButton icon="close" label={words.quickAttack.close} kind="quiet" onClick={closeSurface} />
@@ -288,9 +291,7 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
         <div className="space-y-1.5">
           {defenderTroops ? (
             <>
-              {fought && attackerTroops && (
-                <FightLand biome={fought.biome} ours={attackerTroops} theirs={defenderTroops} />
-              )}
+              {biome && <FightLandTitle biome={biome} />}
               {/* Both sides in every state: without a forecast (short of stamina, on cooldown, out of range) each keeps
                   a dash, and the state is the line under them with Attack held. */}
               <div className="flex gap-2">
@@ -299,6 +300,7 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
                   mark={attackerTroops && <Icon name={troopMeaning(attackerTroops)} size={64} className="size-full" />}
                   before={attackerTroops ? attackerTroopsTotal : undefined}
                   kept={attackerKept}
+                  bonus={biome && attackerTroops && <ArmyOnLand army={attackerTroops} biome={biome} />}
                   side="ours"
                 />
                 <FightSide
@@ -306,6 +308,7 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
                   mark={<Icon name={troopMeaning(defenderTroops)} size={64} className="size-full" />}
                   before={defenderTroopsTotal}
                   kept={defenderKept}
+                  bonus={biome && <ArmyOnLand army={defenderTroops} biome={biome} />}
                   side="theirs"
                 />
               </div>

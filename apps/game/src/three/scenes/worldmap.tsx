@@ -9,7 +9,7 @@ import { markShadowCastersChanged } from "../shadow-refresh-policy";
 import { forgetCameraView, publishCameraView } from "./worldmap-camera-view";
 import { followArmyCrossing } from "./worldmap-layer-follow";
 import { SelectedArmyOrders } from "./worldmap-selected-army-orders";
-import { landEdgesFor } from "./worldmap-land-edges";
+import { landAround, landEdgesFor } from "./worldmap-land-edges";
 import type { LandEdgeHex } from "../managers/land-edge-layer";
 import { LAYER_PLACES, ResourcesIds, TileOccupier, type MapLayer } from "@bibliothecadao/types";
 import { SpireManager } from "../managers/spire-manager";
@@ -3778,7 +3778,11 @@ export default class WorldmapScene extends WarpTravel {
     });
     if (!army || !configManager.hasBiomeCombatEffects()) return [];
     const standing = this.getArmyDisplayPosition(armyId);
-    const hexes = [...(standing ? [standing] : []), ...reach.map(({ hex }) => hex)];
+    if (!standing) return [];
+    const hexes = landAround(
+      standing,
+      reach.map(({ hex }) => hex),
+    );
     const explored = this.buildProjectedExploredTileIndex();
     return landEdgesFor(army.troops.category, hexes, (hex) => explored.get(hex.col)?.get(hex.row));
   }

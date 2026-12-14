@@ -30,6 +30,12 @@
   border-color: color-mix(in srgb, var(--hud-bad) 50%, transparent);
   color: var(--hud-bad);
 }
+.fight-side__head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: theme(spacing.2);
+}
 .fight-side__portrait {
   position: relative;
   display: inline-flex;

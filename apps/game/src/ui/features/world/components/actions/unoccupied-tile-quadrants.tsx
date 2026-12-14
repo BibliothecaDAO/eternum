@@ -8,7 +8,7 @@ import { HudButton, HudChip, HudPanel, HudRow } from "@/ui/design-system/kit/hud
 
 import { formatBiomeBonus } from "@/ui/features/military";
 import { BattleLab } from "@/ui/features/military/battle/battle-lab";
-import { configManager } from "@bibliothecadao/eternum";
+import { configManager, landOf } from "@bibliothecadao/eternum";
 import {
   sharedWords,
   BiomeType,
@@ -69,6 +69,8 @@ export const BiomeSummaryCard = ({
 }: BiomeSummaryCardProps) => {
   const troopBonuses = useMemo(() => buildBiomeTroopBonusCards(biome), [biome]);
   const biomeLabel = biomeDisplayName(biome);
+  const land = configManager.hasBiomeCombatEffects() ? landOf(biome) : null;
+  const landName = land ? words.land[land].name : undefined;
 
   const orderedBonuses = useMemo(() => {
     if (highlightTroopType === undefined) return troopBonuses;
@@ -105,9 +107,10 @@ export const BiomeSummaryCard = ({
       className="w-full shrink-0 min-w-0"
     >
       <div className="flex flex-col gap-2">
-        <span className="truncate text-hud-title text-hud-ink" title={biomeLabel}>
-          {biomeLabel}
+        <span className="truncate text-hud-title text-hud-ink" title={landName ?? biomeLabel}>
+          {landName ?? biomeLabel}
         </span>
+        {landName && <span className="truncate text-hud-label text-hud-muted">{biomeLabel}</span>}
         {configManager.hasBiomeCombatEffects() && (
           <div aria-label={words.tilePanel.armyBonuses} className="flex w-full flex-col gap-1.5" role="list">
             {orderedBonuses.map(({ troopType, config, tone, displayBonus }) => {

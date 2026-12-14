@@ -43,7 +43,7 @@ Object.defineProperty(URL, "createObjectURL", {
 const { HighlightHexManager } = await import("./highlight-hex-manager");
 const { createPipelineCompiler } = await import("@/three/pipeline-compiler");
 const { FLAT_TERRAIN_SURFACE } = await import("@/three/terrain/terrain-surface");
-const { HUD_SHEET } = await import("@/tokens");
+const { LAND_EDGE_HEX } = await import("@/tokens");
 const gsap = (await import("gsap")).default;
 
 // A hex sits at (col, 0, row), so a drawn instance reads back as the hex it marks.
@@ -144,7 +144,7 @@ describe("HighlightHexManager drawing a selection", () => {
       scene.children
         .filter((child): child is THREE.Mesh => child instanceof THREE.Mesh && child.visible)
         .map((mesh) => `#${(mesh.material as THREE.MeshBasicMaterial).color.getHexString()}`)
-        .filter((color) => color === HUD_SHEET.good || color === HUD_SHEET.bad);
+        .filter((color) => color === LAND_EDGE_HEX.strong || color === LAND_EDGE_HEX.weak);
     expect(edgeMeshes()).toEqual([]);
 
     manager.highlightHexes([step(1, 0)] as never, [
@@ -153,7 +153,7 @@ describe("HighlightHexManager drawing a selection", () => {
       { hex: { col: 3, row: 0 }, edge: "weak" },
     ]);
     expect(manager.getDebugState().landEdges).toEqual({ strong: 1, weak: 2 });
-    expect(edgeMeshes()).toEqual([HUD_SHEET.good, HUD_SHEET.bad]);
+    expect(edgeMeshes()).toEqual([LAND_EDGE_HEX.strong, LAND_EDGE_HEX.weak]);
 
     manager.highlightHexes([]);
     expect(manager.getDebugState().landEdges).toEqual({ strong: 0, weak: 0 });

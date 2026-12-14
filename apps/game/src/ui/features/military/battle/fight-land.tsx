@@ -1,30 +1,37 @@
-import { configManager } from "@bibliothecadao/eternum";
+import { configManager, type Land, landOf } from "@bibliothecadao/eternum";
 import { type BiomeType, formatPercent, type Troops, troopName } from "@bibliothecadao/types";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { words } from "@/ui/design-system/kit/words";
 
-type Army = Pick<Troops, "category" | "tier">;
+const landOfFight = (biome: BiomeType): Land | null => (configManager.hasBiomeCombatEffects() ? landOf(biome) : null);
 
-const ArmyOnLand = ({ army, biome }: { army: Army; biome: BiomeType }) => {
-  const bonus = configManager.getBiomeCombatBonus(army.category, biome);
+export const FightLandTitle = ({ biome }: { biome: BiomeType }) => {
+  const land = landOfFight(biome);
   return (
-    <span className="whitespace-nowrap">
-      {troopName(army.category, army.tier, configManager.isFrontier())}{" "}
-      <b className={cn("tabular-nums", bonus > 1 && "text-hud-good", bonus < 1 && "text-hud-bad")}>
-        {formatPercent(bonus - 1, { signed: bonus !== 1 })}
-      </b>
-    </span>
+    land && (
+      <p data-fight-land={biome} className="text-center font-display text-hud-display text-hud-ink">
+        {words.land[land].fight}
+      </p>
+    )
   );
 };
 
-export const FightLand = ({ biome, ours, theirs }: { biome: BiomeType; ours: Army; theirs: Army }) => {
-  const land = words.fightLand[biome];
-  if (land === null || !configManager.hasBiomeCombatEffects()) return null;
+export const ArmyOnLand = ({ army, biome }: { army: Pick<Troops, "category" | "tier">; biome: BiomeType }) => {
+  if (!landOfFight(biome)) return null;
+  const bonus = configManager.getBiomeCombatBonus(army.category, biome);
   return (
-    <p data-fight-land={biome} className="grid grid-cols-2 gap-x-2 text-center text-hud-label text-hud-cue">
-      <span className="col-span-2 text-hud-strong text-hud-ink">{land}</span>
-      <ArmyOnLand army={ours} biome={biome} />
-      <ArmyOnLand army={theirs} biome={biome} />
-    </p>
+    <span data-army-on-land className="flex flex-col items-start whitespace-nowrap text-hud-label text-hud-ink">
+      {troopName(army.category, army.tier, configManager.isFrontier())}
+      <b
+        className={cn(
+          "tabular-nums",
+          bonus > 1 && "text-hud-hero text-hud-good",
+          bonus < 1 && "text-hud-hero text-hud-bad",
+          bonus === 1 && "text-hud-display text-hud-muted",
+        )}
+      >
+        {formatPercent(bonus - 1, { signed: bonus !== 1 })}
+      </b>
+    </span>
   );
 };

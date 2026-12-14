@@ -1,7 +1,7 @@
 import { BiomeType, TROOP_TYPES } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 import { blitzLandOfBiome, blitzLands } from "../../../../config/source/blitz/balance";
-import { landEdge } from "./land-edge";
+import { landEdge, landOf } from "./land-edge";
 
 describe("land", () => {
   it("makes the preset's strong troop strong and its weak troop weak on every biome", () => {
@@ -20,5 +20,10 @@ describe("land", () => {
       expect(landEdge(troop, BiomeType.None)).toBeNull();
     }
     expect(() => landEdge(TROOP_TYPES[0]!, "Swamp" as BiomeType)).toThrow("No land for Swamp");
+  });
+
+  it("names the preset's own land of every biome", () => {
+    for (const [biome, land] of Object.entries(blitzLandOfBiome)) expect(landOf(biome as BiomeType), biome).toBe(land);
+    expect(landOf(BiomeType.Underground)).toBeNull();
   });
 });

@@ -49,6 +49,7 @@ type FightArenaSide = {
   beastMark?: boolean;
   cornerBadge?: ReactNode;
   details?: UnitDetailsSubject;
+  bonus?: ReactNode;
 };
 
 export const FightArena = ({ ours, theirs }: { ours?: FightArenaSide; theirs?: FightArenaSide }) => {
@@ -74,6 +75,7 @@ export const FightSide = ({
   beastMark,
   cornerBadge,
   details,
+  bonus,
   side,
 }: FightArenaSide & { side: "ours" | "theirs" }) => {
   const figures = fightFigures(before, kept);
@@ -97,14 +99,17 @@ export const FightSide = ({
       data-tip={spoken}
       className={cn("fight-side", `fight-side--${side}`, defeated && "fight-side--gone")}
     >
-      {portrait &&
-        (details ? (
-          <UnitDetailsTrigger subject={details} openOnClick>
-            {portrait}
-          </UnitDetailsTrigger>
-        ) : (
-          portrait
-        ))}
+      <span className="fight-side__head">
+        {portrait &&
+          (details ? (
+            <UnitDetailsTrigger subject={details} openOnClick>
+              {portrait}
+            </UnitDetailsTrigger>
+          ) : (
+            portrait
+          ))}
+        {bonus}
+      </span>
       <b aria-hidden className="fight-side__nums">
         {bane ? <BaneFigure figure={bane}>{figures.before}</BaneFigure> : figures.before}{" "}
         <span className="fight-side__arrow">→</span> {figures.kept}

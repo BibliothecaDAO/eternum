@@ -1,6 +1,6 @@
 import { HEX_SIZE } from "@/three/constants";
 import type { TerrainSurface } from "@/three/terrain/terrain-surface";
-import { HUD_SHEET } from "@/tokens";
+import { LAND_EDGE_HEX } from "@/tokens";
 import type { LandEdge } from "@bibliothecadao/eternum";
 import { DoubleSide, Mesh, MeshBasicMaterial, type Scene } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -13,19 +13,19 @@ export interface LandEdgeHex {
 }
 
 const EDGE_LIFT = 0.06;
-const EDGE_RENDER_ORDER = 7;
+const EDGE_RENDER_ORDER = 52;
 
 const LOOKS = {
-  strong: { color: HUD_SHEET.good, points: "up" },
-  weak: { color: HUD_SHEET.bad, points: "down" },
+  strong: { color: LAND_EDGE_HEX.strong, points: "up" },
+  weak: { color: LAND_EDGE_HEX.weak, points: "down" },
 } as const satisfies Record<LandEdge, { color: string; points: "up" | "down" }>;
 
 const EDGES = Object.keys(LOOKS) as LandEdge[];
 
 const createEdgeShape = (points: "up" | "down") => {
   const parts = [
-    createBandGeometry(HEX_SIZE * 0.96, HEX_SIZE * 0.88),
-    createArrowGeometry(points, HEX_SIZE * 0.13, -HEX_SIZE * 0.66),
+    createBandGeometry(HEX_SIZE * 0.98, HEX_SIZE * 0.82),
+    createArrowGeometry(points, HEX_SIZE * 0.15, -HEX_SIZE * 0.5),
   ];
   const shape = mergeGeometries(parts);
   parts.forEach((part) => part.dispose());
@@ -95,7 +95,6 @@ export class LandEdgeLayer {
     const material = new MeshBasicMaterial({
       color: LOOKS[edge].color,
       transparent: true,
-      opacity: 0.9,
       depthWrite: false,
       toneMapped: false,
       side: DoubleSide,

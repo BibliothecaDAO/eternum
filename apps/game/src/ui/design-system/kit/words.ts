@@ -18,7 +18,7 @@ import {
   type SocialProvider,
 } from "@realms-world/identity";
 import { LAYERSWAP_WALLET_FAMILIES, type LayerswapWalletFamily, type WalletPayNetwork } from "@realms-world/chain";
-import type { AttackRefusal, CombatMark } from "@bibliothecadao/eternum";
+import type { AttackRefusal, CombatMark, Land } from "@bibliothecadao/eternum";
 import {
   nativeFragmentConstants,
   type QuestBonusSource,
@@ -59,7 +59,6 @@ import {
   type Language,
   LANGUAGE,
   type Translation,
-  BiomeType,
 } from "@bibliothecadao/types";
 
 /** A step on that scale, common (1) to legendary (5). */
@@ -2635,31 +2634,11 @@ const QUICK_ATTACK_WORDS = {
   details: "Details",
 } as const;
 
-const FIGHT_IN_FOREST = "Fight in the forest";
-const FIGHT_ON_OPEN_LAND = "Fight on open land";
-const FIGHT_ON_SNOW = "Fight on snow";
-const FIGHT_ON_SHORE = "Fight on the shore";
-
-const FIGHT_LAND_WORDS = {
-  [BiomeType.None]: null,
-  [BiomeType.Underground]: null,
-  [BiomeType.Taiga]: FIGHT_IN_FOREST,
-  [BiomeType.TemperateDeciduousForest]: FIGHT_IN_FOREST,
-  [BiomeType.TemperateRainForest]: FIGHT_IN_FOREST,
-  [BiomeType.TropicalSeasonalForest]: FIGHT_IN_FOREST,
-  [BiomeType.TropicalRainForest]: FIGHT_IN_FOREST,
-  [BiomeType.Grassland]: FIGHT_ON_OPEN_LAND,
-  [BiomeType.Shrubland]: FIGHT_ON_OPEN_LAND,
-  [BiomeType.Bare]: FIGHT_ON_OPEN_LAND,
-  [BiomeType.TemperateDesert]: FIGHT_ON_OPEN_LAND,
-  [BiomeType.SubtropicalDesert]: FIGHT_ON_OPEN_LAND,
-  [BiomeType.Snow]: FIGHT_ON_SNOW,
-  [BiomeType.Tundra]: FIGHT_ON_SNOW,
-  [BiomeType.Beach]: FIGHT_ON_SHORE,
-  [BiomeType.Ocean]: FIGHT_ON_SHORE,
-  [BiomeType.DeepOcean]: FIGHT_ON_SHORE,
-  [BiomeType.Scorched]: "Fight on burnt land",
-} as const satisfies Record<BiomeType, string | null>;
+const LAND_WORDS = {
+  forest: { name: "Forest", fight: "Fight in the forest" },
+  open: { name: "Open land", fight: "Fight on open land" },
+  snowAndShore: { name: "Snow and shore", fight: "Fight on snow and shore" },
+} as const satisfies Record<Land, { name: string; fight: string }>;
 
 const BATTLE_OUTCOME_WORDS = {
   Victory: "Victory: the enemy was defeated",
@@ -3407,7 +3386,7 @@ const en = {
   attackNotSent: ATTACK_NOT_SENT,
   guard: GUARD_WORDS,
   quickAttack: QUICK_ATTACK_WORDS,
-  fightLand: FIGHT_LAND_WORDS,
+  land: LAND_WORDS,
   battleOutcome: BATTLE_OUTCOME_WORDS,
   villageInfoTitle: VILLAGE_INFO_TITLE,
   provision: PROVISION_WORDS,

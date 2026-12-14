@@ -14,7 +14,7 @@ import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { bindChainTime } from "@/sync/chain-time-binding";
 import { createGameSyncObserver } from "@/sync/game-sync-observer";
 import { words } from "@/ui/design-system/kit/words";
-import { setBlockTimestampSource, setChainProvenTimestampSource } from "@bibliothecadao/eternum";
+import { landOf, setBlockTimestampSource, setChainProvenTimestampSource } from "@bibliothecadao/eternum";
 import { usePopoverStore } from "@/hooks/store/use-popover-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { campBeside, otherArmyAt, placeSite, SITE, SITE_TILE } from "@/ui/features/frontier/sites/site-fixture";
@@ -181,18 +181,22 @@ describe("Blitz's attack preview for the selected army", () => {
   });
 
   it.each([
-    ["ready to attack", 100n],
-    ["short of stamina", 5n],
-  ])("names the land under the fight and what it gives each side, %s", (_, stamina) => {
-    const { host } = preview(stamina, target, undefined, true);
-    const line = host.querySelector(`[data-fight-land="${BiomeType.Taiga}"]`);
+    ["ready to attack", 100n, undefined],
+    ["short of stamina", 5n, undefined],
+    ["on cooldown", 100n, CONFIRMED_SECOND + 30],
+  ])("names the land under the fight and what it gives each side, %s", (_, stamina, cooldownEnd) => {
+    const { host } = preview(stamina, target, cooldownEnd, true);
+    const percentOf = (side: string) =>
+      host.querySelector(`[data-fight-side="${side}"] [data-army-on-land] b`)?.textContent;
 
-    expect(line?.firstElementChild?.textContent).toBe(words.fightLand[BiomeType.Taiga]);
-    expect([...line!.querySelectorAll("b")].map((percent) => percent.textContent)).toEqual(["+30%", "-30%"]);
+    expect(host.querySelector(`[data-fight-land="${BiomeType.Taiga}"]`)?.textContent).toBe(
+      words.land[landOf(BiomeType.Taiga)!].fight,
+    );
+    expect([percentOf("ours"), percentOf("theirs")]).toEqual(["+30%", "-30%"]);
   });
 
   it("says nothing of the land where land changes no fight", () => {
-    expect(preview(100n).host.querySelector("[data-fight-land]")).toBeNull();
+    expect(preview(100n).host.querySelector("[data-fight-land], [data-army-on-land]")).toBeNull();
   });
 
   // Owner, 27 October 2026: "yes" to the army staying selected after an attack on a phone, as on a desktop.

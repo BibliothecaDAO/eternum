@@ -780,6 +780,8 @@ export const SIDE_COLOURS = bySide((sheet) => `var(--hud-${sheet})`);
 /** The same colour as its value, for what draws outside CSS (the map's 3D army paths). */
 export const SIDE_HEX = bySide((sheet) => HUD_SHEET[sheet]);
 
+export const LAND_EDGE_HEX = { strong: "#38d080", weak: "#f84030" } as const;
+
 /** A side told by seat: the seat's colour and the ink its initial is written in; nobody's (no seat) in neutral grey. */
 export type SeatSide = { seat: number; colour: string; ink: "dark" | "light" } | { seat: null; colour: string };
 
