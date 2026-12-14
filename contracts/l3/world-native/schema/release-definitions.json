@@ -22554,7 +22554,8 @@
   {
     "releases": [
       41,
-      42
+      42,
+      43
     ],
     "definition": {
       "rules": {

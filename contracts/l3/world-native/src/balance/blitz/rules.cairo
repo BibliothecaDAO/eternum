@@ -101,7 +101,5 @@ pub const SPEED_CONFIG: crate::rules::SpeedConfig = crate::rules::SpeedConfig {
 pub const RELIC_SECONDS_PER_RANK: u32 = 1800;
 
 pub const SWITCHES: crate::rules::ReleaseSwitches = crate::rules::ReleaseSwitches {
-    command_mask: 453386372688239981459535, mode_rules: 131395, day_unit_seconds: 0, entry_rule: 2,
+    command_mask: 453386372679443888433231, mode_rules: 131395, day_unit_seconds: 0, entry_rule: 2,
 };
-
-pub const PENDING_COMMANDS: u128 = 8796093026304;
