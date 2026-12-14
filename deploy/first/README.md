@@ -126,7 +126,16 @@ lockfiles and compiler versions key Docker's Cairo layers; changes to Herald or 
    original private directory; comparison runs on the box and returns only a match result. If the guardian Worker
    already holds `GUARDIAN_PRIVATE_KEY`, keep it even if this directory has no copy. Never rotate it: it is part of the
    address of every default wallet. `DEVICE_GUARDIAN_PRIVATE_KEY` approves the devices of game accounts and can be
-   replaced: change `deviceGuardian` in `secrets.json`, run setup, and name the new public key on the chain.
+   replaced on a permanent chain:
+
+   ```sh
+   pnpm run device-guardian dev "$HOME/.realms-dev" PUBLIC_KEY_TO_REPLACE --apply
+   ```
+
+   It saves a new key in `secrets.json`, keeps the old one beside it, and gives the new one to the guardian Worker.
+   Without `--apply` it only reads. A chain that already runs must then name the new key: the command prints the line to
+   run on its box. It refuses while the directory lists Season 1's chain, whose player addresses are made from this key.
+
 8. Create missing D1 databases (identity, launch, admin), the status R2 bucket, and two Pages sites, each a project, its
    hostname and a CNAME to the project's own `pages.dev` host: the client (`play.`) and the docs (`docs.`) in the
    environment's zone. Refuse conflicting existing DNS. First-install Worker placeholders have no routes and return 503;
@@ -187,6 +196,17 @@ a new Games class upgrades Games in place: init registers each in order, and Her
 until its `/manifest` maps every release. The schema stays the same or grows: a commit that only adds models, events or
 enum variants lists the identity it grew from in `contracts/l3/world-native/schema/grown-from.json`, which the native
 check proves against history. Any other release change is refused, and a rerun registers nothing.
+
+A permanent chain (`REALMS`, `REALMS_DEV`) keeps its storage for ever, so `contracts/l3/stored-layouts/<chain>.json`
+records what its Games and player accounts may hold. Before a deploy that changes that storage, and before the chain's
+first one, write the file and commit it:
+
+```sh
+bun contracts/l3/world-native/scripts/stored-layouts.ts --write REALMS_DEV
+```
+
+The command and the native check refuse code that no longer reads something the file records. The box half refuses a
+commit whose storage is not exactly the recorded one, before it changes anything.
 
 The Cloudflare command belongs to the credential holder. It first reads, over the box's SSH alias, the box's record of
 its last build (`release.json` in the run directory): the release facts the init image baked. It takes them as this

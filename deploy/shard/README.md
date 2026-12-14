@@ -44,8 +44,8 @@ identity or bound change.
 A leaked key is replaced on the running chain, on the box, with
 `python3 deploy/athanor/scripts/operator-command.py replace-key ENVIRONMENT guardian|randomness LEAKED_PUBLIC_KEY`.
 Without the leaked key the command only reports the public key Games names. For `randomness` the shard makes the new key
-itself; a play stamped with the old one is refused and sent again. For `guardian`, first change `deviceGuardian` as
-[the setup guide](../first/README.md) says: Games then names the key the identity service publishes. Then remove the
+itself; a play stamped with the old one is refused and sent again. For `guardian`, first run `pnpm run device-guardian`
+([the setup guide](../first/README.md)): Games then names the key the identity service publishes. Then remove the
 devices it never approved with `unapproved-devices.ts --revoke`. The same command finishes a run that stopped halfway.
 
 Preparation records immutable identity before network work. An initialized shard is never removed or reinitialized; a
