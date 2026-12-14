@@ -80,7 +80,24 @@ it("shows the nine buildings with their copies and what they make together a min
   expect(card(BuildingType.ResourceWheat).textContent).toContain("+960/min");
   expect(card(BuildingType.ResourceCopper).textContent).toContain("+120/min");
   expect(card(BuildingType.ResourceWood).textContent).not.toContain("/min");
+  expect(card(BuildingType.ResourceWood).textContent).toContain(resourceName(ResourcesIds.Wood, false));
   expect(host.textContent).toContain("3 / 6");
+});
+
+it("counts a Workshop and its labor without the castle's own", () => {
+  const { card } = openBase(1_500, { buildings: [[BuildingType.ResourceLabor, 11, 10]] });
+  expect(card(BuildingType.ResourceLabor).textContent).toContain(words.shop.packCount(1));
+  expect(card(BuildingType.ResourceLabor).textContent).toContain("+240/min");
+});
+
+it("stands a ghost on the board only for a building the stock can pay", () => {
+  const rich = openBase(1_500);
+  rich.choose(BuildingType.ResourceWood);
+  expect(useUIStore.getState().previewBuilding?.type).toBe(BuildingType.ResourceWood);
+  unmount();
+  const poor = openBase(0);
+  poor.choose(BuildingType.ResourceWood);
+  expect(useUIStore.getState().previewBuilding).toBeNull();
 });
 
 it("sends the chosen building to the nearest open plot", async () => {
@@ -134,12 +151,25 @@ it("opens the line of a mine tapped on the board", () => {
   expect(row(BuildingType.ResourceColdIron).dataset.selected).toBeUndefined();
 });
 
-it("names the castle a raise waits for", () => {
-  const { card, choose, row, raise } = openBase(1_500, { essence: 300 });
+it.each([
+  ["with a mine standing", TWO_FARMS_AND_A_MINE],
+  ["with none", []],
+])("names each level's castle on the row it opens, %s", (_, buildings) => {
+  const { card, choose, row, raise } = openBase(1_500, { essence: 300, buildings });
   expect(card(BuildingType.ResourceCopper).dataset.canRaise).toBeUndefined();
   choose(BuildingType.ResourceCopper);
   expect(raise(BuildingType.ResourceCopper)).toBeNull();
-  expect(row(BuildingType.ResourceCopper).textContent).toContain(rankName(CITY));
+  expect(row(BuildingType.ResourceCopper).textContent).not.toContain(rankName(CITY));
+  expect(row(BuildingType.ResourceColdIron).textContent).toContain(rankName(CITY));
+  expect(row(BuildingType.ResourceAdamantine).textContent).toContain(rankName(KINGDOM));
+});
+
+it("grays the levels with none standing, never the one Build makes", () => {
+  const { choose, row } = openBase(1_500, { buildings: [] });
+  choose(BuildingType.ResourceCopper);
+  expect(row(BuildingType.ResourceCopper).getAttribute("aria-disabled")).not.toBe("true");
+  expect(row(BuildingType.ResourceColdIron).getAttribute("aria-disabled")).toBe("true");
+  expect(row(BuildingType.ResourceAdamantine).getAttribute("aria-disabled")).toBe("true");
 });
 
 it("does not raise a mine the stock cannot pay", () => {

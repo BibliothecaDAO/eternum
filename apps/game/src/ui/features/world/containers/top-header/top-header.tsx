@@ -6,6 +6,7 @@ import { GameClock } from "./game-clock";
 import { AttentionPill } from "./attention-pill";
 import { FollowingArmyPill } from "./following-army-pill";
 import { IdentityChip } from "./identity-chip";
+import { StockStrip } from "./stock-strip";
 import { useTopBarNavigation } from "./use-top-bar-navigation";
 import { memo } from "react";
 
@@ -19,6 +20,7 @@ export const TopHeader = memo(() => {
         lane={lane}
         identity={<IdentityChip compact={lane !== null} />}
         clock={<GameClock compact={lane !== null} />}
+        stock={lane && <StockStrip />}
         // On a desktop Next up, atop the rail, is the one queue of what needs the player (the owner's ruling, 16
         // October 2026); the phone, which has no Next up yet, keeps the pill.
         attention={lane ? <AttentionPill /> : null}

@@ -48,9 +48,12 @@ export const buildingCostRise = (
   return { standing, times: buildingCopyMultiplier(standing, increaseBps) };
 };
 
-const countedBuildingsStanding = (realmEntityId: ID, buildingCategory: BuildingType, store: NativeFactStore) => {
-  const standing = buildingLine(buildingCategory)
-    .map((level) => getBuildingQuantity(realmEntityId, level, store))
-    .reduce((total, copies) => total + copies, 0);
-  return buildingCategory === BuildingType.ResourceLabor ? Math.max(0, standing - 1) : standing;
+export const getBuiltCopies = (realmEntityId: ID, building: BuildingType, store: NativeFactStore): number => {
+  const counted = getBuildingQuantity(realmEntityId, building, store);
+  return building === BuildingType.ResourceLabor ? Math.max(0, counted - 1) : counted;
 };
+
+const countedBuildingsStanding = (realmEntityId: ID, buildingCategory: BuildingType, store: NativeFactStore) =>
+  buildingLine(buildingCategory)
+    .map((level) => getBuiltCopies(realmEntityId, level, store))
+    .reduce((total, copies) => total + copies, 0);

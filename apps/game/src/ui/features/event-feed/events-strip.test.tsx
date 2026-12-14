@@ -74,6 +74,7 @@ vi.mock("./feed-row-line", () => ({
   headlineIcon: () => "play",
 }));
 
+import { gameStartHeadline } from "../news-headlines/game-start-headline";
 import { useHeadlineFeedStore } from "../news-headlines/headline-feed-store";
 import { useEventFeedStore } from "./event-feed-store";
 import { EventLogPanel } from "./event-log-panel";
@@ -328,14 +329,7 @@ it("shows the client's one toast above the stories, apart from their three: a no
   useEventFeedStore.getState().push({ kind: "error", title: REFUSED, ttlMs: 60_000 });
   useHeadlineFeedStore.setState({
     headlines: [
-      {
-        id: "start",
-        type: "game-start",
-        title: words.headline.gameBegun,
-        description: [words.headline.gameBegun],
-        icon: "game-start",
-        timestamp: 100_000,
-      },
+      { ...gameStartHeadline(100), timestamp: 100_000 },
       {
         id: "seized",
         type: "hyper-capture",

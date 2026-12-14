@@ -68,7 +68,7 @@ import {
   type DeepAttackKind,
 } from "@/ui/features/news-headlines/capture-headline";
 import { HeadlineCard } from "@/ui/features/news-headlines/news-headline-banner";
-import { gameStartHeadline } from "@/ui/features/news-headlines/news-headline-bridge";
+import { gameStartHeadline } from "@/ui/features/news-headlines/game-start-headline";
 import { HoldingsList, useHoldings } from "@/ui/features/world/hud/holdings";
 import { Medallion } from "@/ui/features/world/hud/medallion";
 import { ProductionStatusBadge } from "@/ui/shared";

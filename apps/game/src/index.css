@@ -238,6 +238,7 @@ html.scene-viewport body {
    owner approved on 16 October 2026. Exo 2 for everything read, labels and panel titles included, and otherwise the
    readable rules: sentence case, upright and untracked, on its age's own surface (HUD_MODES). */
 html.classic-hud {
+  --hud-phone-header: 140px;
   --overlay-surface-from: var(--hud-surface-from);
   --overlay-surface-to: var(--hud-surface-to);
 }

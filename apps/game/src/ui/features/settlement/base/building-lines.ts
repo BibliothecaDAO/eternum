@@ -10,7 +10,7 @@ import {
   castleForBuilding,
   configManager,
   getBalance,
-  getBuildingQuantity,
+  getBuiltCopies,
   raisedBuilding,
 } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
@@ -21,13 +21,16 @@ type Realm = NativeRows["Structure"];
 
 export type LineLevel = { building: BuildingType; copies: number; perSecond: number };
 
-export type Raise =
-  | { kind: "closed"; castle: number }
-  | { kind: "priced"; to: BuildingType; prices: (Price & { short: boolean })[]; short?: Reason };
+export type Raise = { to: BuildingType; prices: (Price & { short: boolean })[]; short?: Reason };
+
+export const castleItWaitsFor = (realm: Realm, building: BuildingType): number | undefined => {
+  const castle = castleForBuilding(building);
+  return realm.base.level < castle ? castle : undefined;
+};
 
 export const readLine = (store: NativeFactStore, realm: Realm, first: BuildingType): LineLevel[] =>
   buildingLine(first).map((building) => {
-    const copies = getBuildingQuantity(safeInteger(realm.entity_id), building, store);
+    const copies = getBuiltCopies(safeInteger(realm.entity_id), building, store);
     return { building, copies, perSecond: copies * buildingOutput(store, realm, building, null).total };
   });
 
@@ -43,9 +46,7 @@ export const readRaise = (
   tick: number,
 ): Raise | undefined => {
   const to = raisedBuilding(building);
-  if (to === undefined || copies === 0) return undefined;
-  const castle = castleForBuilding(to);
-  if (realm.base.level < castle) return { kind: "closed", castle };
+  if (to === undefined || copies === 0 || castleItWaitsFor(realm, to) !== undefined) return undefined;
   const realmId = safeInteger(realm.entity_id);
   const held = (resource: number) => knownAmount(getBalance(realmId, resource, tick, store, realm.game_id).balance);
   const prices = configManager.getBuildingCosts(to, false)!.map(({ resource, amount }) => ({
@@ -56,7 +57,6 @@ export const readRaise = (
   }));
   const missing = prices.find(({ short }) => short);
   return {
-    kind: "priced",
     to,
     prices: prices.map(({ of, amount, short }) => ({ of, amount, short })),
     short:

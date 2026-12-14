@@ -21,7 +21,7 @@ import {
   resourceName,
 } from "@bibliothecadao/types";
 
-import { type LineLevel, type Raise, readRaise } from "./building-lines";
+import { castleItWaitsFor, type LineLevel, type Raise, readRaise } from "./building-lines";
 
 export const LineRows = ({
   store,
@@ -50,11 +50,13 @@ export const LineRows = ({
   };
   return (
     <div data-building-line className="line-rows">
-      {line.map((level) => (
+      {line.map((level, index) => (
         <LevelRow
           key={level.building}
           level={level}
           raise={readRaise(store, realm, level, tick)}
+          waitsFor={castleItWaitsFor(realm, level.building)}
+          dim={index > 0 && level.copies === 0}
           tapped={tapped?.category === level.building}
           sending={sending}
           onRaise={(to) => raise(level.building, to)}
@@ -67,12 +69,16 @@ export const LineRows = ({
 const LevelRow = ({
   level: { building, copies, perSecond },
   raise,
+  waitsFor,
+  dim,
   tapped,
   sending,
   onRaise,
 }: {
   level: LineLevel;
   raise: Raise | undefined;
+  waitsFor: number | undefined;
+  dim: boolean;
   tapped: boolean;
   sending: boolean;
   onRaise: (to: BuildingType) => Promise<void>;
@@ -90,22 +96,37 @@ const LevelRow = ({
       detail={
         <span className="line-detail">
           {copies === 0 ? (
-            <span className="line-makes">
-              <Icon name={resourceMeaning(made)} size={16} />
-              {resourceName(made, false)}
-            </span>
+            <Makes building={building} />
           ) : (
             <Gives gives={{ icon: resourceMeaning(made), value: formatRate(perSecond) }} />
           )}
-          {copies === 1 && raise?.kind === "priced" && (
+          {copies === 1 && raise && (
             <span className="text-hud-warn">{words.buildingLine.lastOne(resourceName(made, false))}</span>
           )}
         </span>
       }
-      controls={raise && <RaiseControl raise={raise} sending={sending} onRaise={onRaise} />}
+      controls={
+        waitsFor === undefined ? (
+          raise && <RaiseControl raise={raise} sending={sending} onRaise={onRaise} />
+        ) : (
+          <HudChip icons={["lock"]} tip={words.requiresRank(rankName(waitsFor))}>
+            {rankName(waitsFor)}
+          </HudChip>
+        )
+      }
       selected={tapped}
-      disabled={copies === 0}
+      disabled={dim}
     />
+  );
+};
+
+export const Makes = ({ building }: { building: BuildingType }) => {
+  const made = getProducedResource(building)!;
+  return (
+    <span className="line-makes">
+      <Icon name={resourceMeaning(made)} size={16} />
+      {resourceName(made, false)}
+    </span>
   );
 };
 
@@ -117,24 +138,16 @@ const RaiseControl = ({
   raise: Raise;
   sending: boolean;
   onRaise: (to: BuildingType) => Promise<void>;
-}) => {
-  if (raise.kind === "closed")
-    return (
-      <HudChip icons={["lock"]} tip={words.requiresRank(rankName(raise.castle))}>
-        {rankName(raise.castle)}
-      </HudChip>
-    );
-  return (
-    <span data-tip={raise.short && reasonLine(raise.short)}>
-      <HudButton
-        kind="primary"
-        icon="upgrade"
-        aria-label={words.buildingLine.raise(buildingName(raise.to, false))}
-        disabled={sending || raise.short !== undefined}
-        onClick={() => onRaise(raise.to)}
-      >
-        <HudPrice prices={raise.prices} />
-      </HudButton>
-    </span>
-  );
-};
+}) => (
+  <span data-tip={raise.short && reasonLine(raise.short)}>
+    <HudButton
+      kind="primary"
+      icon="upgrade"
+      aria-label={words.buildingLine.raise(buildingName(raise.to, false))}
+      disabled={sending || raise.short !== undefined}
+      onClick={() => onRaise(raise.to)}
+    >
+      <HudPrice prices={raise.prices} />
+    </HudButton>
+  </span>
+);

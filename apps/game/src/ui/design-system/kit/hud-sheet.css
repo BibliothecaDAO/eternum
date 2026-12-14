@@ -2407,8 +2407,13 @@ button:is(.ui-pill, .ui-popover, .ui-segment):focus-visible {
   background: var(--hud-well);
   transition: border-color var(--hud-fast) var(--hud-ease);
 }
-.ui-card:is(:hover, [data-state="hover"]):not([data-disabled]) {
+.ui-card[data-state="hover"]:not([data-disabled]) {
   border-color: var(--hud-line-strong);
+}
+@media (hover: hover) {
+  .ui-card:hover:not([data-disabled]) {
+    border-color: var(--hud-line-strong);
+  }
 }
 .ui-card__choose {
   position: absolute;

@@ -51,7 +51,7 @@ import {
 import { useState } from "react";
 
 import { type LineLevel, lineName, readLine, readRaise } from "./building-lines";
-import { LineRows } from "./line-rows";
+import { LineRows, Makes } from "./line-rows";
 
 const BASE_MODELS = [
   "Building",
@@ -81,7 +81,6 @@ export const BaseSheet = ({ realm, onClose }: { realm: Realm; onClose: () => voi
   const sending = useAllInFlight("plot").size > 0;
   const tapped = useOpenPlot(realm);
   const plot = tapped ?? nearestOpenPlot(store, realm);
-  useBuildingGhost(sending ? undefined : (chosen ?? undefined), plot);
 
   const realmId = safeInteger(realm.entity_id);
   const levelUp = useRealmLevelUp(realmId);
@@ -105,6 +104,7 @@ export const BaseSheet = ({ realm, onClose }: { realm: Realm; onClose: () => voi
             perHour: (resource) => realmPerHour(store, realmId, resource, tick),
           },
         });
+  useBuildingGhost(sending || refusal ? undefined : (chosen ?? undefined), plot);
 
   const build = async (building: BlitzBuilding) => {
     if (!plot) return;
@@ -240,7 +240,7 @@ const CastleFoot = ({ levelUp, refusal }: { levelUp: RealmLevelUp; refusal: Refu
 
 const canRaise = (store: NativeFactStore, realm: Realm, level: LineLevel, tick: number): boolean => {
   const raise = readRaise(store, realm, level, tick);
-  return raise?.kind === "priced" && raise.short === undefined;
+  return raise !== undefined && raise.short === undefined;
 };
 
 const priceRise = (store: NativeFactStore, realmId: number, building: BlitzBuilding): string | undefined => {
@@ -296,7 +296,9 @@ const BaseCard = ({
               <Gives key={level.building} gives={makes(level.building, level.perSecond)} />
             ))}
           </span>
-        ) : undefined
+        ) : (
+          <Makes building={building} />
+        )
       }
       selected={chosen}
       onClick={onChoose}

@@ -1,6 +1,6 @@
 .base-grid {
   --card-tile: 118px;
-  --card-picture: 60px;
+  --card-picture: 76px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
@@ -26,8 +26,8 @@
   gap: 6px;
 }
 .line-picture {
-  width: 56px;
-  height: 56px;
+  width: 64px;
+  height: 64px;
   flex: none;
   object-fit: contain;
 }
@@ -41,4 +41,5 @@
   display: flex;
   align-items: center;
   gap: 4px;
+  color: var(--hud-muted);
 }

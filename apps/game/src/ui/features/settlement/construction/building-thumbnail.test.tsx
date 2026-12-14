@@ -7,6 +7,8 @@ import { ResourceIdToMiningType } from "@bibliothecadao/eternum";
 import { buildingModelPaths, BUILDINGS_GROUPS } from "@/three/constants/scene-constants";
 import manifest from "../../../../../asset-sources/building-thumbnails.json";
 import { buildingThumbnailModelSha256 } from "../../../../../scripts/building-thumbnail-hash.mjs";
+import { assertIconFill } from "../../../../../../../scripts/icons/normalize.mjs";
+import { nonEmpty } from "@/testing/non-empty";
 import { BuildingThumbnail } from "./building-thumbnail";
 
 function dom(element: React.ReactElement) {
@@ -33,7 +35,7 @@ describe("construction model thumbnails", () => {
     }
     const kinds = Object.values(BuildingType).filter((value): value is BuildingType => typeof value === "number");
     const rendered = new Set<string>();
-    for (const building of kinds) {
+    for (const building of nonEmpty(kinds)) {
       const src = dom(<BuildingThumbnail building={building} />)
         .querySelector("img")
         ?.getAttribute("src");
@@ -45,8 +47,14 @@ describe("construction model thumbnails", () => {
     expect([...rendered].sort()).toEqual(Object.keys(entries).sort());
   });
 
+  it("fills its frame with every building", async () => {
+    for (const image of nonEmpty(Object.keys(entries))) {
+      expect((await assertIconFill(`public${image}`, image)).fill, image).toBeGreaterThanOrEqual(0.85);
+    }
+  });
+
   it("ships the recorded current model and rendered PNG bytes", () => {
-    for (const [image, entry] of Object.entries(entries)) {
+    for (const [image, entry] of nonEmpty(Object.entries(entries))) {
       expect(
         buildingThumbnailModelSha256(entry.model, process.cwd()),
         `${entry.model}: regenerate construction thumbnails`,

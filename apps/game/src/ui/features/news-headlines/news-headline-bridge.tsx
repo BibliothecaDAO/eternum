@@ -18,6 +18,7 @@ import { getActiveGameSyncRuntime } from "@bibliothecadao/eternum/game-sync";
 import { DEEP_BEASTS, deepSites, StructureType } from "@bibliothecadao/types";
 import { useGame } from "@/hooks/context/game-context";
 
+import { gameStartHeadline } from "./game-start-headline";
 import { type Headline, HEADLINE_DISPLAY_MS, type ThemedHeadline } from "./headline-types";
 import { NewsHeadlineBanner } from "./news-headline-banner";
 import { buildCaptureHeadline, buildDeepCaptureHeadline, NEWSWORTHY_CAPTURES } from "./capture-headline";
@@ -133,15 +134,6 @@ export function NewsHeadlineBridge() {
 
   return <NewsHeadlineBanner headline={shown ? currentHeadline : null} />;
 }
-
-export const gameStartHeadline = (startAt: number): ThemedHeadline => ({
-  id: `game-start:${startAt}`,
-  type: "game-start",
-  icon: "game-start",
-  title: words.headline.gameBegun,
-  description: [],
-  timestamp: Date.now(),
-});
 
 const deepCapture = (
   store: NativeFactStore,
