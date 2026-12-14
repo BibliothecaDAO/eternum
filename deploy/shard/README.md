@@ -137,12 +137,13 @@ directory.
 ## Contract releases
 
 Games and its VRF configuration are immutable for the life of the shard. A deployment whose baked release facts name the
-shard's next release, with the same schema and Games class, registers it: init runs the world deployer, which declares
-the changed logic classes and registers them under the next id. Deploy then restarts Herald from the published manifest,
-so `/manifest` maps every release. A registration moves no game: games created afterwards start on the new release, and
-the launch Worker, which holds the launcher, applies it to the running Frontier games during the Cloudflare deploy. The
-baked release facts include the verifier class hash. A schema-changing release still requires the repository's
-release/migration procedure; do not edit a published release's contents or reuse a chain identity for a fresh world.
+shard's next releases, on the same schema or one grown from it, with the same Games class, registers them in order: init
+runs the world deployer, which declares the changed logic classes and registers them under the next id. Deploy then
+restarts Herald from the published manifest, so `/manifest` maps every release. A registration moves no game: games
+created afterwards start on the new release, and the launch Worker, which holds the launcher, applies it to each
+family's running games during the Cloudflare deploy. The baked release facts include the verifier class hash. A release
+that removes or changes what rows hold still requires the repository's release/migration procedure; do not edit a
+published release's contents or reuse a chain identity for a fresh world.
 
 ## Shipped node settings
 
