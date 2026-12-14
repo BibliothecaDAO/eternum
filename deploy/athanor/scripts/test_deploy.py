@@ -154,7 +154,7 @@ class ActivationTest(unittest.TestCase):
 
 
 class ReleasePreflightTest(unittest.TestCase):
-    def deploy_with_preflight(self, preflight_code, running_herald=()):
+    def deploy_with_preflight(self, preflight_code, running_herald=(), unchecked_block=None):
         commands = []
 
         def compose(command, **_options):
@@ -168,6 +168,8 @@ class ReleasePreflightTest(unittest.TestCase):
             data.mkdir()
             (data / "native-world.json").write_text(json.dumps(deployed()))
             (data / "initialized.json").write_text("{}")
+            if unchecked_block:
+                (data / deploy.shard.FIRST_UNCHECKED_BLOCK).write_text(unchecked_block)
             with (
                 patch.object(deploy, "deployment_target", return_value={"environment": "dev"}),
                 patch.object(deploy, "load_inputs", return_value={}),
@@ -214,6 +216,12 @@ class ReleasePreflightTest(unittest.TestCase):
         release = [command[-5:] for command in commands].index(["run", "--rm", "--no-deps", "init", "release"])
         services = [command[-3:] for command in commands].index(["up", "-d", "--remove-orphans"])
         self.assertLess(release, services)
+
+    def test_a_block_that_cannot_be_proven_fails_the_deploy_after_its_services_started(self):
+        code, commands, refusal = self.deploy_with_preflight(0, unchecked_block="42")
+        self.assertIsNone(code)
+        self.assertIn("The services run, but the blocks from 42 did not pass the proof check", str(refusal))
+        self.assertIn(["up", "-d", "--remove-orphans"], [command[-3:] for command in commands])
 
     def test_the_history_is_moved_while_the_running_herald_serves(self):
         _, commands, refusal = self.deploy_with_preflight(0, running_herald=["4f5e"])

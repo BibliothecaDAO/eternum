@@ -68,6 +68,9 @@ def read(command):
     return subprocess.check_output(command, text=True, cwd=ROOT).strip()
 
 
+FIRST_UNCHECKED_BLOCK = "first-unchecked-block"
+
+
 def run(command, directory, name, environment=None):
     with (directory / f"{name}.log").open("w") as output:
         subprocess.run(command, cwd=ROOT, env=environment, stdout=output, stderr=subprocess.STDOUT, check=True)

@@ -596,10 +596,11 @@ class PackageStartTest(unittest.TestCase):
         })
 
     def start(self, **settings):
-        with patch.dict(shard.os.environ, {**self.environ, **settings}), redirect_stdout(io.StringIO()):
+        with patch.dict(shard.os.environ, {**self.environ, **settings}), redirect_stdout(io.StringIO()) as output:
             config = self.package.configuration()
             self.package.prepare(config)
             self.package.deploy(config)
+        return output.getvalue()
 
     def published(self, volume, name):
         return self.volumes[volume] / name
@@ -684,16 +685,18 @@ class PackageStartTest(unittest.TestCase):
             self.start()
         self.assertEqual(self.checked_from(), ["0"])
 
-    def test_a_restart_after_a_block_that_cannot_be_proven_checks_it_again(self):
+    def test_a_restart_reports_a_block_that_cannot_be_proven_starts_the_services_and_checks_it_again(self):
         def refuse_the_check(command, *_):
             if "deploy/athanor/scripts/check-provable-blocks.ts" in command:
-                raise RuntimeError("unprovable")
+                raise subprocess.CalledProcessError(1, command)
         shard.run.side_effect = refuse_the_check
-        with self.assertRaisesRegex(RuntimeError, "unprovable"):
-            self.start()
+        self.assertIn("blocks_not_provable", self.start())
+        self.assertTrue(self.published("PUBLIC", "native-world.json").exists())
+        self.assertEqual((self.data / shard.FIRST_UNCHECKED_BLOCK).read_text(), "42")
         shard.run.side_effect = None
         shard.wait_for_head_block.return_value = 60
-        self.start()
+        self.assertNotIn("blocks_not_provable", self.start())
+        self.assertFalse((self.data / shard.FIRST_UNCHECKED_BLOCK).exists())
         self.start()
         self.assertEqual(self.checked_from(), ["42", "42", "61"])
 

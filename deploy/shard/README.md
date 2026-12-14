@@ -78,6 +78,11 @@ After initialization, deployment compares the deployed classes, schema and selec
 facts and confirms the distinct on-chain roles; rerunning repeats these idempotent operations. Deployment creates no
 game and proves no gameplay action end to end; the first real game and playtest provide that evidence.
 
+Init also checks that the blocks it made can be proven later (`check-provable-blocks.ts`). A block that cannot is
+reported and the services start; the deploy command then fails at `check blocks`. Every later start checks again from
+the same block, named in `data/first-unchecked-block`. `data/provable-blocks.log` names each transaction. Proofs can
+only start after the last of them; to accept that, delete `data/first-unchecked-block`.
+
 Metrics collect OTLP and sample container CPU from a read-only cgroup mount, without a Docker socket or write access.
 The compose services restart on failure. Initializer logs and `harness.env` are private and must never be published.
 

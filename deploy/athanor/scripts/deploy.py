@@ -50,6 +50,7 @@ def main(environment, directory, report_stage=ignore_stage):
         move_history(directory, report_stage)
         start(directory, inputs, report_stage)
         publish_releases(directory, inputs, report_stage)
+        refuse_unprovable_blocks(directory, report_stage)
         report_stage("verify facts")
         differences = release_differences(release, deployed_manifest(directory / "data"))
         if not differences:
@@ -349,6 +350,14 @@ def start(directory, config, report_stage=ignore_stage):
         raise RuntimeError(f"initialization exited {code}; read {directory / 'data'}/*.log")
 
 
+def refuse_unprovable_blocks(directory, report_stage=ignore_stage):
+    report_stage("check blocks")
+    unchecked = directory / "data" / shard.FIRST_UNCHECKED_BLOCK
+    if unchecked.exists():
+        raise DeploymentRefused(f"The services run, but the blocks from {unchecked.read_text()} did not pass the proof check; "
+                                f"read {directory / 'data' / 'provable-blocks.log'}")
+
+
 
 def publish_releases(directory, config, report_stage=ignore_stage):
     """Herald reads the shard's manifest once, when it starts, and init may register a release after that: Herald
@@ -444,7 +453,7 @@ def games_differences(release, manifest):
 
 STAGES = (
     "build images", "restart unfinished shard", "prepare", "check release", "move history", "start Herald", "wait for Herald identity",
-    "bring the chain to the release", "start services", "initialise", "publish releases", "verify facts",
+    "bring the chain to the release", "start services", "initialise", "publish releases", "check blocks", "verify facts",
 )
 
 

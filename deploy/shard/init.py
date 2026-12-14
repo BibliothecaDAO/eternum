@@ -146,7 +146,7 @@ def deploy(config):
         record = json.loads(complete.read_text())
     else:
         record = deploy_world_once(config, env)
-    check_provable_blocks(env, unchecked)
+    report_unprovable_blocks(env, unchecked)
     publish("native-world.json", PUBLIC)
     shard.write_json(complete, record)
     warm_native_classes(env)
@@ -154,14 +154,18 @@ def deploy(config):
 
 
 def remember_first_unchecked_block(first):
-    unchecked = DATA / "first-unchecked-block"
+    unchecked = DATA / shard.FIRST_UNCHECKED_BLOCK
     if not unchecked.exists():
         unchecked.write_text(str(first))
     return unchecked
 
 
-def check_provable_blocks(env, unchecked):
-    shard.run(["bun", "deploy/athanor/scripts/check-provable-blocks.ts", env["RPC_URL"], unchecked.read_text()], DATA, "provable-blocks", env)
+def report_unprovable_blocks(env, unchecked):
+    try:
+        shard.run(["bun", "deploy/athanor/scripts/check-provable-blocks.ts", env["RPC_URL"], unchecked.read_text()], DATA, "provable-blocks", env)
+    except subprocess.CalledProcessError:
+        print(json.dumps({"event": "blocks_not_provable", "log": "provable-blocks.log"}))
+        return
     unchecked.unlink()
 
 
@@ -175,7 +179,7 @@ def bring_to_shipped_releases(config):
     env = environment(config)
     unchecked = remember_first_unchecked_block(shard.wait_for_head_block(env["RPC_URL"]) + 1)
     shard.register_world_releases(config, DATA, env, shipped_releases())
-    check_provable_blocks(env, unchecked)
+    report_unprovable_blocks(env, unchecked)
     publish("native-world.json", PUBLIC)
     warm_native_classes(env)
 
