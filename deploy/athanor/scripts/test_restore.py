@@ -198,6 +198,7 @@ class RestoreTest(unittest.TestCase):
         self.make_copy("OTHER")
         with self.assertRaisesRegex(backup.RestoreRefused, "not REALMS"):
             self.restore()
+        self.assertEqual([path.name for path in self.data.parent.iterdir()], ["data"])
         (self.copy / "chain.tar.zst").write_text("damaged")
         with self.assertRaisesRegex(RuntimeError, "does not match its checksum"):
             self.restore()
@@ -215,6 +216,23 @@ class RestoreTest(unittest.TestCase):
         with patch.object(backup, "extract", full), self.assertRaises(subprocess.CalledProcessError):
             self.restore()
         self.assert_kept("torn")
+        self.assertEqual(list(self.root.rglob("*.restoring")), [])
+
+    def test_a_copy_of_another_chain_leaves_an_empty_box_as_it_was(self):
+        self.make_copy("OTHER")
+        with self.assertRaisesRegex(backup.RestoreRefused, "not REALMS"):
+            self.restore()
+        self.assertEqual((list(self.data.parent.iterdir()), self.box.calls), ([], []))
+
+    def test_a_killed_restore_is_run_again_past_the_lock_it_left(self):
+        lock = self.root / "lock"
+        lock.write_text(f"backup restore {PROJECT} 2026-12-14T00:00:00Z\n")
+        (self.data.parent / "data.restoring").mkdir()
+        with patch.object(backup, "LOCK", lock), patch.object(backup.os, "geteuid", return_value=0), \
+                patch.object(backup.os, "umask"), patch.object(backup.signal, "signal"), redirect_stdout(io.StringIO()):
+            backup.main(["restore", PROJECT, CHAIN, str(self.data), str(self.copy)])
+        self.assert_restored()
+        self.assertFalse(lock.exists())
 
     def test_a_restore_stopped_between_its_moves_is_run_again(self):
         self.standing(whole=False)

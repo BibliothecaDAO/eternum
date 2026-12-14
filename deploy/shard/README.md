@@ -145,10 +145,7 @@ sudo python3 deploy/shard/backup.py restore-test realms-production DEST
 box as `/opt/athanor/backups/NAME`, owned by root, run `restore-test` there, then
 [`pnpm run restore`](../first/README.md#restore).
 
-To restore, use the recorded image digests, chain archive, database backup and private data archive on fresh volumes.
-Start preparation first: it verifies identity and republishes runtime files. Then start the stack and verify the pinned
-roles before `deploy:cloudflare` lists the shard. Never initialize fresh host keys over an incomplete or restored data
-directory.
+Never initialize fresh host keys over an incomplete or restored data directory.
 
 ## Contract releases
 

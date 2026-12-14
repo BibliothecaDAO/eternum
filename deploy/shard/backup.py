@@ -40,6 +40,7 @@ and the chain's volume, the chain last. It refuses while the chain that stands t
 own node and, when that one is down, of a scratch node on the same files. What it replaces is renamed beside the new
 files, never deleted. Stopped anywhere, it is run again from the start. restore.py runs it, then deploys.
 """
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -117,14 +118,19 @@ def fetch(name, bucket_file, dest):
 
 def nightly(project, data, root, bucket_file, public_key):
     dest = root / time.strftime("nightly-%Y%m%d", time.gmtime())
-    holder = f"backup nightly {project}"
-    release_abandoned(holder, LOCK)
-    with isolated_stack_lock(holder, LOCK):
+    with box_lock("nightly", project):
         if not captured(dest):
             shutil.rmtree(dest, ignore_errors=True)
             capture(project, data, dest)
         remove_old_nightly(root)
     return send(dest, bucket_file, public_key)
+
+
+def box_lock(command, project):
+    """The box lock for one command of this file, which takes back the lock its own killed run left behind."""
+    holder = f"backup {command} {project}"
+    release_abandoned(holder, LOCK)
+    return isolated_stack_lock(holder, LOCK)
 
 
 def captured(dest):
@@ -403,13 +409,14 @@ class RestoreRefused(RuntimeError):
 
 def restore(project, chain, data, dest):
     record = proven_copy(dest)
-    database, chain_files = volume_files(project, "postgres"), volume_files(project, "chain")
-    stage_data(chain, data, dest)
-    refuse_a_working_chain(project, chain_files, data, record)
-    stage(database, lambda staged: extract_database(record["images"]["postgres"], dest, staged))
-    open_compiled_classes(stage(chain_files, lambda staged: extract(dest / "chain.tar.zst", staged)))
-    remove_containers(project)
-    set_aside = [put_in_place(path) for path in (data, database, chain_files)]
+    with staged_files() as stage:
+        stage_data(stage, chain, data, dest)
+        database, chain_files = volume_files(project, "postgres"), volume_files(project, "chain")
+        refuse_a_working_chain(project, chain_files, data, record)
+        stage(database, lambda staged: extract_database(record["images"]["postgres"], dest, staged))
+        open_compiled_classes(stage(chain_files, lambda staged: extract(dest / "chain.tar.zst", staged)))
+        remove_containers(project)
+        set_aside = [put_in_place(path) for path in (data, database, chain_files)]
     volume_files(project, "public-config")
     clear_closure(project)
     return {"project": project, "restored": record["chain"]["head"], "captured": record["started"],
@@ -439,12 +446,24 @@ def staged_beside(path):
     return path.with_name(f"{path.name}.restoring")
 
 
-def stage(path, fill):
-    """Fills the copy's files beside the ones they replace, so a full disk or a bad archive replaces nothing."""
-    staged = staged_beside(path)
-    shutil.rmtree(staged, ignore_errors=True)
-    fill(staged)
-    return staged
+@contextmanager
+def staged_files():
+    """Fills the copy's files beside the ones they replace, so a full disk or a bad archive replaces nothing. Files not
+    in place at the end are removed: a refused restore leaves no private key, and nothing a deploy takes for a chain."""
+    filled = []
+
+    def stage(path, fill):
+        staged = staged_beside(path)
+        filled.append(staged)
+        shutil.rmtree(staged, ignore_errors=True)
+        fill(staged)
+        return staged
+
+    try:
+        yield stage
+    finally:
+        for staged in filled:
+            shutil.rmtree(staged, ignore_errors=True)
 
 
 def open_compiled_classes(chain_files):
@@ -455,7 +474,7 @@ def open_compiled_classes(chain_files):
             directory.chmod(0o755)
 
 
-def stage_data(chain, data, dest):
+def stage_data(stage, chain, data, dest):
     staged = stage(data, lambda directory: extract(dest / "data.tar.zst", directory))
     recorded = json.loads((staged / "native-world.json").read_text())["shard"]["chainId"]
     if int(recorded, 16) != int.from_bytes(chain.encode("ascii")):
@@ -673,11 +692,11 @@ def main(argv):
     os.umask(0o077)
     signal.signal(signal.SIGTERM, stop_on_signal)
     if argv[:1] == ["capture"] and len(argv) == 4:
-        with isolated_stack_lock(f"backup capture {argv[1]}", LOCK):
+        with box_lock("capture", argv[1]):
             record = capture(argv[1], Path(argv[2]).resolve(), Path(argv[3]).resolve())
         print(json.dumps(record, indent=2))
     elif argv[:1] == ["restore-test"] and len(argv) == 3:
-        with isolated_stack_lock(f"backup restore-test {argv[1]}", LOCK):
+        with box_lock("restore-test", argv[1]):
             result = restore_test(argv[1], Path(argv[2]).resolve())
         print(json.dumps(result, indent=2))
         sys.exit(0 if result["passed"] else 1)
@@ -699,7 +718,7 @@ def main(argv):
         sys.exit(0 if not problems else 1)
     elif argv[:1] == ["restore"] and len(argv) == 5:
         try:
-            with isolated_stack_lock(f"backup restore {argv[1]}", LOCK):
+            with box_lock("restore", argv[1]):
                 print(json.dumps(restore(argv[1], argv[2], Path(argv[3]).resolve(), Path(argv[4]).resolve())))
         except RestoreRefused as error:
             print(json.dumps({"project": argv[1], "problem": str(error)}))
