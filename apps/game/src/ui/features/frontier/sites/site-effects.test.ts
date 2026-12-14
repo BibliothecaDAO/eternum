@@ -13,7 +13,7 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 import { raceRules } from "@/lab/game/race-scenario";
 import { readPlateReward } from "@/three/map-plates/plate-reward";
-import { ResourcesIds, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { gameRegistryRow } from "../../../../../../../packages/core/src/test-support/game-registry";
 import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
 import { campBeside, relicEffectFact, SITE_TILE } from "./site-fixture";
@@ -129,9 +129,7 @@ it("uses Spoils for the preview while receipts retain the exact credited reward"
   expect(readSiteCard(store, site, structure, null)).toMatchObject({
     payout: { resourceId: ResourcesIds.Labor, amount: 2062.5, fits: 2062.5 },
   });
-  expect(
-    readPlateReward(store, { entityId: Number(ENTITY), structureType: StructureType.Camp, mineKind: undefined }),
-  ).toEqual({ amount: 2062, unit: "Labor" });
+  expect(readPlateReward(store, { entityId: Number(ENTITY) })).toEqual({ amount: 2062, unit: "Labor" });
   store.applyFacts([
     {
       model: "ExpeditionSite",

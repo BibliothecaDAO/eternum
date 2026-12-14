@@ -5,7 +5,7 @@ use crate::discovery::Discovery;
 use crate::logic::blitz::discovery::{draw_in, finds_left};
 use crate::logic::blitz::map::{Place, coord, share_of};
 use super::building_commands::balance;
-use super::capture::{attack, explore_to};
+use super::capture::{attack, explore_to, leave_one_troop};
 use super::exploration::points;
 use super::fixture::{REALM_COORD, RESTED_AT, blitz_game, step_east};
 
@@ -98,15 +98,7 @@ fn a_beaten_lair_gives_its_pile_and_points_and_leaves_the_map() {
     assert_eq!(guard.troops.tier, TroopTier::T2);
     assert!(guard.troops.count >= Into::<u16, u128>::into(limits.heavy_guard_lower_bound) * RESOURCE_PRECISION);
     assert!(guard.troops.count <= Into::<u16, u128>::into(limits.heavy_guard_upper_bound) * RESOURCE_PRECISION);
-    interact_with_state(
-        d.games,
-        || {
-            let slot = GuardKey { game_id: lair.game_id, structure_id: lair.entity_id, slot: 0 };
-            let mut last = crate::logic::guards::guard(slot);
-            last.troops.count = RESOURCE_PRECISION;
-            crate::logic::guards::GuardState::save(slot, last);
-        },
-    );
+    leave_one_troop(d, lair);
     for grant in LAIR_GRANTS.span() {
         assert_eq!(balance(d, home, *grant.resource_type), 0);
     }

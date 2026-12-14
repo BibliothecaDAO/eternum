@@ -641,20 +641,10 @@ pub mod StructuresLogic {
             self.reveal_structure_tile(game_id, coord, game_context);
             crate::logic::structure_actions::resources_dispatcher(game_id)
                 .initialize_resources(key, capacity * RESOURCE_PRECISION);
-            self.stock_pile(key, record.base.category, timestamp, game_context);
             if discovery == Discovery::Mine {
-                record.metadata.mine_kind = self.open_mine(key, seed, timestamp, game_context);
+                record.metadata.mine_kind = self.open_mine(key, seed);
             } else if discovery == Discovery::Camp {
-                self
-                    .create_producer(
-                        key,
-                        crate::resources::UNLIMITED_OUTPUT,
-                        crate::balance::structures::CAMP_LABOR_RATE,
-                        crate::resources::LABOR,
-                        crate::research::WORKSHOP,
-                        timestamp,
-                        game_context,
-                    );
+                self.raise_idle_works(key, crate::research::WORKSHOP);
             }
             crate::logic::structures::StructureState::create(key, record);
             crate::logic::map::MapState::occupy(tile_key(game_id, coord), id, occupier, true);
@@ -670,50 +660,25 @@ pub mod StructuresLogic {
             id
         }
         #[cfg(feature: "blitz")]
-        fn open_mine(
-            ref self: ContractState,
-            key: ResourceKey,
-            seed: u256,
-            timestamp: u64,
-            game_context: crate::commands::ExecutionContext,
-        ) -> u8 {
-            let (kind, config, cap) = crate::mines::IMineRulesDispatcherTrait::mine_draw(
+        fn open_mine(ref self: ContractState, key: ResourceKey, seed: u256) -> u8 {
+            let (kind, config, _) = crate::mines::IMineRulesDispatcherTrait::mine_draw(
                 crate::mines::IMineRulesLibraryDispatcher {
                     class_hash: crate::logic::release::class_of(key.game_id, crate::slots::PRODUCTION),
                 },
                 crate::mines::MinePoolKey { game_id: key.game_id },
                 seed,
             );
-            self
-                .create_producer(
-                    key,
-                    cap,
-                    config.production_rate,
-                    config.resource_type,
-                    config.building_category,
-                    timestamp,
-                    game_context,
-                );
+            self.raise_idle_works(key, config.building_category);
             kind
         }
         #[cfg(feature: "blitz")]
-        fn stock_pile(
-            ref self: ContractState,
-            key: ResourceKey,
-            category: u8,
-            timestamp: u64,
-            game_context: crate::commands::ExecutionContext,
-        ) {
-            for grant in crate::logic::blitz::discovery::pile(category) {
-                crate::logic::structure_actions::resources_dispatcher(key.game_id)
-                    .grant_resource(
-                        key,
-                        *grant.resource_type,
-                        *grant.amount,
-                        timestamp,
-                        crate::commands::resource_context(game_context),
-                    );
-            }
+        fn raise_idle_works(ref self: ContractState, key: ResourceKey, building_category: u8) {
+            self
+                .buildings
+                .create(
+                    BuildingKey { game_id: key.game_id, structure_id: key.entity_id, inner_col: 10, inner_row: 10 },
+                    Building { category: building_category, paused: false, labor_paid: 0 },
+                );
         }
         #[cfg(not(feature: "blitz"))]
         fn place_discovery(

@@ -161,17 +161,10 @@ pub mod ConstructionLogic {
             let category = crate::logic::structures::record(place).base.category;
             let counts = self.data.buildings.structure_buildings.read((place.game_id, place.entity_id));
             let winner = crate::logic::stores::stock(place.game_id, to);
-            if from.is_zero() {
-                for grant in crate::logic::blitz::discovery::pile(category) {
-                    self.take_pile(place, *grant.resource_type, winner, timestamp);
-                }
-            }
             for standing in standing_buildings(counts) {
                 let (building, count) = *standing;
                 let output = output_of(place, category, building);
-                if from.is_zero() {
-                    self.take_pile(place, output.resource_type, winner, timestamp);
-                } else {
+                if from.is_non_zero() {
                     self.stop_output(crate::logic::stores::stock(place.game_id, from), output, count, timestamp);
                 }
                 self.start_output(winner, output, count, timestamp);
@@ -260,18 +253,6 @@ pub mod ConstructionLogic {
         }
         fn rule_of(self: @ContractState, game_id: u32, category: u8) -> crate::buildings::BuildingRule {
             self.buildings.rule(crate::buildings::BuildingRuleKey { game_id, category })
-        }
-        fn take_pile(
-            ref self: ContractState, place: ResourceKey, resource_type: u8, winner: ResourceKey, timestamp: u64,
-        ) {
-            let now = timestamp.try_into().unwrap();
-            let weight = crate::logic::resources::rule(resource_type).unit_weight;
-            let (previous, mut pile) = self.resources.load_settled(place, resource_type, weight, now);
-            let amount = pile.balance;
-            crate::resources::spend(resource_type, ref pile.balance, ref pile.weight, amount, weight);
-            pile.production = Default::default();
-            self.resources.commit_resource(place, resource_type, previous, pile);
-            self.resources.grant_resource(winner, resource_type, amount, weight, now);
         }
         fn start_output(ref self: ContractState, stock: ResourceKey, output: Output, count: u8, timestamp: u64) {
             let weight = crate::logic::resources::rule(output.resource_type).unit_weight;

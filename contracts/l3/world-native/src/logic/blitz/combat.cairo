@@ -18,5 +18,5 @@ pub fn capture(
     _clean: bool,
     context: ExecutionContext,
 ) {
-    super::capture::capture(key, explorer.owner, target, context.timestamp);
+    super::capture::capture(key, explorer.owner, target, context);
 }

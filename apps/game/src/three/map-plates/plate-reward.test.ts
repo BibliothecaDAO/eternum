@@ -1,13 +1,6 @@
-import { configManager, ResourceManager, setBlockTimestampSource } from "@bibliothecadao/eternum";
+import { configManager } from "@bibliothecadao/eternum";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import {
-  sharedWords,
-  formatCount,
-  RESOURCE_PRECISION,
-  ResourcesIds,
-  StructureType,
-  RESOURCE_PRECISION_BIGINT,
-} from "@bibliothecadao/types";
+import { sharedWords, formatCount, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { words } from "@/ui/design-system/kit/words";
@@ -82,7 +75,6 @@ const said = (store: NativeFactStore, structure: ReturnType<typeof structureOf>)
 
 describe("what a plate says taking a camp or a rift gives", () => {
   afterEach(() => {
-    setBlockTimestampSource(null);
     vi.restoreAllMocks();
   });
 
@@ -190,22 +182,5 @@ describe("what a plate says taking a camp or a rift gives", () => {
     ] as never);
     site(store, true, StructureType.Ruin, 100);
     expect(said(store, structureOf(StructureType.Ruin, 7n))).toBeUndefined();
-  });
-
-  it("says what a Blitz camp or Essence Rift holds: a camp's Labor, a rift's Essence; nothing else holds", () => {
-    vi.spyOn(configManager, "getActiveGameId").mockReturnValue(GAME);
-    vi.spyOn(configManager, "isFrontier").mockReturnValue(false);
-    setBlockTimestampSource(() => 1_000);
-    const held = vi
-      .spyOn(ResourceManager.prototype, "balanceWithProduction")
-      .mockImplementation(
-        (_tick, resource) =>
-          ({ balance: (resource === ResourcesIds.Labor ? 640 : 1_200) * RESOURCE_PRECISION }) as never,
-      );
-    const store = new NativeFactStore();
-    expect(said(store, structureOf(StructureType.Camp))).toBe("640 Labor");
-    expect(said(store, { ...structureOf(StructureType.Mine), mineKind: 1 as never })).toBe("1,200 Essence");
-    expect(said(store, structureOf(StructureType.Village))).toBeUndefined();
-    expect(held).toHaveBeenCalledTimes(2);
   });
 });

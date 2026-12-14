@@ -1,10 +1,12 @@
 use core::num::traits::Zero;
+use crate::commands::ExecutionContext;
 use crate::logic::blitz::base::{IOutputTransferDispatcherTrait, IOutputTransferLibraryDispatcher};
 use crate::ownership::{Story, StructureCapturedStory};
-use crate::resources::ResourceKey;
+use crate::resources::{IResourceOperationsDispatcherTrait, ResourceKey};
 use crate::structures::Structure;
 
-pub fn capture(key: ResourceKey, capturing_home: u64, target: Structure, timestamp: u64) {
+pub fn capture(key: ResourceKey, capturing_home: u64, target: Structure, context: ExecutionContext) {
+    let timestamp = context.timestamp;
     let owner = crate::logic::structures::owner(ResourceKey { game_id: key.game_id, entity_id: capturing_home });
     assert!(owner.is_non_zero(), "capturing home is unowned");
     let first_capture = target.owner.is_zero() && crate::logic::blitz::hyperstructures::never_held(key);
@@ -27,6 +29,7 @@ pub fn capture(key: ResourceKey, capturing_home: u64, target: Structure, timesta
     crate::logic::blitz::hyperstructures::pay_holder(key, target.owner, timestamp);
     if first_capture {
         crate::logic::blitz::points::award(key.game_id, owner, first_capture_points(target.base.category));
+        give_pile(ResourceKey { game_id: key.game_id, entity_id: capturing_home }, target.base.category, context);
     }
     crate::logic::stories::emit_entity_story(
         key,
@@ -36,6 +39,19 @@ pub fn capture(key: ResourceKey, capturing_home: u64, target: Structure, timesta
     );
     if target.base.category == crate::taxonomy::REALM_CATEGORY && target.owner.is_non_zero() {
         crate::logic::blitz::elimination::retire_without_realm(key, target.owner, timestamp);
+    }
+}
+
+fn give_pile(winner: ResourceKey, category: u8, context: ExecutionContext) {
+    for grant in crate::logic::blitz::discovery::pile(category) {
+        crate::logic::combat::resources_dispatcher(winner.game_id)
+            .grant_resource(
+                winner,
+                *grant.resource_type,
+                *grant.amount,
+                context.timestamp,
+                crate::commands::resource_context(context),
+            );
     }
 }
 

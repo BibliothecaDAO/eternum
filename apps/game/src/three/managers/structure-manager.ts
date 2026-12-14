@@ -104,7 +104,7 @@ import {
 } from "./manager-update-convergence";
 import type { MapPlateScope } from "../map-plates/map-plate-layer";
 import { buildStructurePlate, guardsToTell, tellsGuardStamina } from "../map-plates/map-plate-model";
-import { holdsGrowingReward, readPlateReward } from "../map-plates/plate-reward";
+import { readPlateReward } from "../map-plates/plate-reward";
 import { cleanupVisibleStructurePass } from "./structure-visible-pass-cleanup";
 import {
   applyVisibleStructurePresentation,
@@ -1802,15 +1802,10 @@ export class StructureManager {
     this.compactLabelIds.add(structure.entityId);
   }
 
-  /**
-   * Says again the plates that change with time: a holding that grows (a rift's Essence, a camp's Labor), a guard's
-   * stamina as it regenerates. Unchanged words cost no render.
-   */
   private refreshLivePlates(): void {
     for (const entityId of this.compactLabelIds) {
       const structure = this.resolveStructureInfoByEntityId(entityId);
-      if (structure && (holdsGrowingReward(structure) || (structure.guardArmies?.length ?? 0) > 0))
-        this.refreshStructurePlate(structure);
+      if (structure && (structure.guardArmies?.length ?? 0) > 0) this.refreshStructurePlate(structure);
     }
     this.refreshRealmBanes();
   }
