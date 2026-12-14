@@ -13,10 +13,10 @@ import {
   blitzLands,
   blitzRaises,
 } from "../../../../config/source/blitz/balance";
-import { blitzMap, type BlitzPlace } from "../../../../config/source/blitz/map";
+import { blitzMap, darkTilesOfEachShare, type BlitzPlace } from "../../../../config/source/blitz/map";
 import { FRONTIER_S1_PRESET_ID } from "../../../../config/source/common/native-preset-modes";
 import { nativePresetForId } from "../../../../config/source/native";
-import { BiomeType, BiomeTypeToId } from "../../../../packages/types/src/constants";
+import { BiomeType, BiomeTypeToId, RESOURCE_PRECISION } from "../../../../packages/types/src/constants";
 import { troopTypeIndex } from "../../../../packages/types/src/types/common";
 import { archiveOutgoingRelease, assertLiveGamesCanFollow, releaseDefinitionText } from "../codec/release-definition";
 import { NATIVE_RELEASES, RELEASE_NAMES, type ReleaseName } from "../../../../deploy/release/native-release";
@@ -232,12 +232,15 @@ function blitzLandModule(): string {
   ].join("\n\n");
 }
 
-function blitzMapModule({ edge, realms, emptyRealms, hyperstructures }: typeof blitzMap): string {
+function blitzMapModule(map: typeof blitzMap): string {
+  const { edge, realms, emptyRealms, hyperstructures, findsInAShare, lairPile } = map;
   const places = [...realms.map(({ place }) => place), ...emptyRealms, ...hyperstructures.map(({ place }) => place)];
   if (places.some((place) => stepsFromCenter(place) > edge)) throw new Error("A Blitz place lies outside the map");
   if (new Set(places.map(String)).size !== places.length) throw new Error("Two Blitz places share a tile");
   return [
-    "use crate::logic::blitz::map::{HyperstructurePlace, Place, RealmPlace};",
+    "use crate::discovery::Discovery;",
+    "use crate::logic::blitz::map::{Find, HyperstructurePlace, Place, RealmPlace};",
+    "use crate::resources::ResourceAmount;",
     number("EDGE_STEPS", "u32", edge),
     list(
       "REALM_PLACES",
@@ -254,6 +257,17 @@ function blitzMapModule({ edge, realms, emptyRealms, hyperstructures }: typeof b
         ({ place, pointsPerSecond }) =>
           `HyperstructurePlace { place: ${cairoPlace(place)}, points_per_second: ${pointsPerSecond} }`,
       ),
+    ),
+    list("DARK_TILES", "u32", darkTilesOfEachShare(map).map(String)),
+    list(
+      "FINDS",
+      "Find",
+      Object.entries(findsInAShare).map(([find, count]) => `Find { discovery: Discovery::${find}, count: ${count} }`),
+    ),
+    table(
+      "LAIR_GRANTS",
+      "ResourceAmount",
+      lairPile.map(({ resource, amount }) => ({ resource_type: resource, amount: amount * RESOURCE_PRECISION })),
     ),
   ].join("\n\n");
 }

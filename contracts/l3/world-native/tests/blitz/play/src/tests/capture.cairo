@@ -18,7 +18,7 @@ fn owner(d: super::Deployment, key: ResourceKey) -> starknet::ContractAddress {
     IStructureOperationsDispatcher { contract_address: d.games }.structure(key).unwrap().owner
 }
 
-fn attack(army: u64, site: ResourceKey) -> super::Command {
+pub fn attack(army: u64, site: ResourceKey) -> super::Command {
     super::Command::BattleGuard(crate::commands::Battle { attacker_id: army, defender_id: site.entity_id })
 }
 
@@ -77,7 +77,7 @@ fn an_army_cannot_attack_a_structure_its_owner_holds() {
     assert_eq!(rejected(d, attack(id, home), home.game_id, RESTED_AT), "actor owns defender");
 }
 
-fn explore_to(discovery: Discovery) -> (super::Deployment, ResourceKey, u64, ResourceKey) {
+pub fn explore_to(discovery: Discovery) -> (super::Deployment, ResourceKey, u64, ResourceKey) {
     let (d, home, id) = blitz_army_of(KNIGHT_T3, T3_CAP);
     let fish = crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_explore_fish_cost.into() * T3_CAP;
     grant(d, home, FISH, fish);

@@ -1,4 +1,5 @@
 import {
+  BEASTS,
   StructureType,
   beastModel,
   beastOf,
@@ -48,7 +49,10 @@ export function readFrontierBeast(
   entityId: number,
 ): FrontierBeast | undefined {
   const site = store.get("ExpeditionSite", { game_id: gameId, entity_id: entityId });
-  return site && siteFrontierBeast(store, gameId, entityId, site);
+  if (site) return siteFrontierBeast(store, gameId, entityId, site);
+  if (readExpeditionRules(store, gameId)) return undefined;
+  const structure = store.get("Structure", { game_id: gameId, entity_id: entityId });
+  return structure?.base.category === StructureType.Beasts ? identityOf(BEASTS.cyclops) : undefined;
 }
 
 export function readStandingFrontierBeast(

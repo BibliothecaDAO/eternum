@@ -9,7 +9,12 @@ pub fn capture(key: ResourceKey, capturing_home: u64, target: Structure, timesta
     assert!(owner.is_non_zero(), "capturing home is unowned");
     let first_capture = target.owner.is_zero() && crate::logic::blitz::hyperstructures::never_held(key);
     crate::logic::guards::GuardState::reset(key);
-    crate::logic::structures::StructureState::transfer_owner(key, owner);
+    if target.base.category == crate::taxonomy::BEASTS_CATEGORY {
+        let coord = crate::structures::structure_coord(key);
+        crate::logic::map::MapState::remove_structure(crate::geometry::tile_key(key.game_id, coord), key.entity_id);
+    } else {
+        crate::logic::structures::StructureState::transfer_owner(key, owner);
+    }
     IOutputTransferDispatcherTrait::move_output(
         IOutputTransferLibraryDispatcher {
             class_hash: crate::logic::release::class_of(key.game_id, crate::slots::CONSTRUCTION),

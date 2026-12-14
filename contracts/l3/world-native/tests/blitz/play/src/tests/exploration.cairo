@@ -15,14 +15,22 @@ fn explore_fish() -> u128 {
     crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_explore_fish_cost.into() * ARMY_UNITS
 }
 
-pub fn find_root(game_id: u32, expected: Discovery, from: u64) -> u256 {
-    for sample in from..10000 {
+pub fn find_root(game_id: u32, expected: Discovery, tiles_drawn: u32) -> u256 {
+    let finds = crate::balance::map::FINDS.span();
+    let mut left = array![];
+    for find in finds {
+        left.append(*find.count);
+    }
+    let dark = *crate::balance::map::DARK_TILES.span().at(0) - tiles_drawn;
+    for sample in 0..10000_u64 {
         let raw_root: u256 = sample.into();
         let mut root = raw_root;
         let seed = crate::random::game_root(ref root, game_id);
-        if crate::logic::blitz::discovery::surface(
-            crate::balance::rules::MAP_CONFIG, crate::balance::rules::SWITCHES.mode_rules, seed,
-        ) == expected {
+        let found = match crate::logic::blitz::discovery::pick(left.span(), dark, seed) {
+            Some(index) => *finds.at(index).discovery,
+            None => Discovery::None,
+        };
+        if found == expected {
             return raw_root;
         }
     }
@@ -90,7 +98,7 @@ fn an_army_steps_onto_the_tile_it_reveals_and_scores_nothing() {
     let (d, home, id) = blitz_army();
     grant(d, home, FISH, 2 * explore_fish());
     let first = find_root(home.game_id, Discovery::None, 0);
-    let second = find_root(home.game_id, Discovery::None, first.try_into().unwrap() + 1);
+    let second = find_root(home.game_id, Discovery::None, 1);
     let mut spy = snforge_std::spy_events();
     assert!(explore_with_root(d, home.game_id, id, first, RESTED_AT));
     assert!(explore_with_root(d, home.game_id, id, second, RESTED_AT));

@@ -13,7 +13,7 @@ import {
   seasonOneReleaseDefinition,
 } from "../config/native-preset";
 import { blitzExplorationRewards } from "../../../source/blitz/balance";
-import { blitzMap, type BlitzPlace } from "../../../source/blitz/map";
+import { blitzMap, darkTilesOfEachShare, type BlitzPlace } from "../../../source/blitz/map";
 import { balanceModules, blitzBalanceModules } from "../../../../contracts/l3/world-native/scripts/balance-modules";
 import {
   FRONTIER_ACCELERATED_PRESET_ID,
@@ -1178,6 +1178,14 @@ test("every Blitz place is as far from the middle, from two empty realms and fro
     tower: Math.min(...towers.map((tower) => steps(place, tower))),
   }));
   expect(distances).toEqual(Array.from({ length: 6 }, () => ({ middle: 16, emptyRealms: [8, 8], tower: 11 })));
+});
+
+test("every Blitz share holds the same finds in its dark tiles", () => {
+  expect(darkTilesOfEachShare(blitzMap)).toEqual([193, 193, 193, 193, 193, 193]);
+  const { map } = blitzBalanceModules(blitzReleaseDefinition());
+  expect(map).toContain("pub const DARK_TILES: [u32; 6] = [193, 193, 193, 193, 193, 193];");
+  for (const find of ["Mine, count: 3", "Camp, count: 3", "Beasts, count: 1"])
+    expect(map).toContain(`Find { discovery: Discovery::${find} }`);
 });
 
 test("the Blitz balance refuses the Frontier's definition", () => {

@@ -161,8 +161,8 @@ pub mod ConstructionLogic {
             let category = crate::logic::structures::record(place).base.category;
             let counts = self.data.buildings.structure_buildings.read((place.game_id, place.entity_id));
             let winner = crate::logic::stores::stock(place.game_id, to);
-            if from.is_zero() && category == crate::taxonomy::CAMP_CATEGORY {
-                for grant in crate::balance::structures::CAMP_GRANTS.span() {
+            if from.is_zero() {
+                for grant in crate::logic::blitz::discovery::pile(category) {
                     self.take_pile(place, *grant.resource_type, winner, timestamp);
                 }
             }
