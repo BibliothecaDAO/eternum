@@ -3,7 +3,7 @@ import { realmName, StructureType } from "@bibliothecadao/types";
 import metadata from "../data/canonical-realms.json";
 import { getStructureName } from "./entities";
 import { NativeFactStore } from "../client/native-fact-store";
-import { advanceGames } from "../../../../apps/launch-service/src/release";
+import { applyReleases } from "../../../../apps/launch-service/src/release";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { releaseLine } from "../test-support/releases";
 vi.stubGlobal("localStorage", { getItem: () => null });
@@ -80,7 +80,7 @@ describe("Realm identity", () => {
         writeRelease(game_id, release_id, origin);
         return "0x123";
       });
-      const result = await advanceGames(
+      const [result] = await applyReleases(
         {
           openReleaseOf: async () => 2,
           latestReleaseOf: async () => 4,
@@ -98,7 +98,7 @@ describe("Realm identity", () => {
           applyRelease,
         },
         { releases: releaseLine(schema, [2, 3, 4]) },
-        { releaseId: 4, schema, logic, migration: "0x0" },
+        [{ releaseId: 4, schema, logic, migration: "0x0" }],
         ["running", "next-season"],
       );
       expect(applyRelease.mock.calls).toEqual([
@@ -106,7 +106,7 @@ describe("Realm identity", () => {
         [1, 4],
         [2, 4],
       ]);
-      expect(result).toEqual([
+      expect(result!.games).toEqual([
         { gameId: 1, from: 2, to: 4, transactions: ["0x123", "0x123"] },
         { gameId: 2, from: 3, to: 4, transactions: ["0x123"] },
       ]);

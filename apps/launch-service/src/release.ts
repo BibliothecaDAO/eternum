@@ -36,7 +36,7 @@ export interface ReleaseIdentity {
   migration: string;
 }
 
-export interface AdvancedGame {
+interface AdvancedGame {
   gameId: number;
   from: number;
   to: number;
