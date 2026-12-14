@@ -1,3 +1,5 @@
+import { sharedWords } from "@bibliothecadao/types";
+
 /**
  * The tasks a game's proof drives (`prove:play --game … --tasks <task,task>`), each as a player does it on the HUD as it
  * stands: the view it starts from at rest, the presses in order, and the end state that must show. A press is a control
@@ -22,8 +24,9 @@ const panel = (id) => `[data-popover-panel="${id}"]`;
 const BUILD_PANEL = panel("build");
 const DEPLOY_PANEL = panel("army-deployment");
 
+const TROOP_NAMES = Object.values(sharedWords.troop).flatMap((tiers) => Object.values(tiers).map(({ other }) => other));
+
 /**
- * The troops the selected realm holds, every kind and tier, as its card's resources name them ("Knight T2 · 300 held").
  * Null, not 0, when the card names none of its resources: a card that lost its names says nothing about troops.
  */
 const TROOPS_HELD = `(() => {
@@ -32,7 +35,7 @@ const TROOPS_HELD = `(() => {
     .filter(Boolean);
   if (names.length === 0) return null;
   return names
-    .map((name) => name.match(/^(?:Knight|Archer|Paladin) T[123] · ([\\d,]+) held/)?.[1])
+    .map((name) => name.match(/^(?:${TROOP_NAMES.join("|")}) · ([\\d,]+) held/)?.[1])
     .filter(Boolean)
     .reduce((sum, held) => sum + Number(held.replaceAll(",", "")), 0);
 })()`;

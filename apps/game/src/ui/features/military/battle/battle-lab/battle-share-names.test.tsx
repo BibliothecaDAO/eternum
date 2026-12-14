@@ -59,6 +59,7 @@ import { BattleLab } from "./battle-lab";
 import { getPlayerDisplayName } from "@/services/identity/player-profiles";
 import { InGame } from "@/testing/in-game";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { TroopTier, TroopType } from "@bibliothecadao/types";
 
 const EMPTY_GAME = new NativeFactStore();
 it.each([
@@ -70,7 +71,14 @@ it.each([
   async (owner, name, failed, expected) => {
     getPlayerDisplayName(held.account.address);
     await vi.waitFor(() => expect(getPlayerDisplayName(held.account.address)).toBe("Raider"));
-    const army = { stamina: 100, troopCount: 100, troopType: 1, tier: 1, battle_cooldown_end: 0, oaths: 0 };
+    const army = {
+      stamina: 100,
+      troopCount: 100,
+      troopType: TroopType.Knight,
+      tier: TroopTier.T1,
+      battle_cooldown_end: 0,
+      oaths: 0,
+    };
     held.live = {
       snapshot: {
         biome: "Grassland",
