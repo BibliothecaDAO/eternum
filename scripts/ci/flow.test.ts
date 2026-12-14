@@ -47,7 +47,7 @@ test.each([
 test("accepts a hand-written kind that runs Scarb through the native gate or the CI runner", () => {
   const routed = source.replace(
     "[land]",
-    `[kind.through-gate]\ncmd = "bash contracts/l3/check-native.sh ledger-abi"\npaths = "contracts/l3/world-native/toolchain/snforge.py"\n\n[land]`,
+    `[kind.through-gate]\ncmd = "bash contracts/l3/check-native.sh ledger-abi"\npaths = "contracts/l3/test-native.sh"\n\n[land]`,
   );
   expect(parityProblems(routed, jobs, paths)).toEqual([]);
 });

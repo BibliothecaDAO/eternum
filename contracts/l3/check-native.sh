@@ -9,26 +9,25 @@ export SCARB_CACHE_ROOT=${SCARB_CACHE_ROOT:-${SCARB_CACHE:-$HOME/.cache/scarb}}
 compiler_cache=false
 if [[ "${1:-}" == test-* ]]; then compiler_cache=true; fi
 
-use_scarb_of() {
+use_tools_of() {
   ASDF_SCARB_VERSION=$(awk '$1 == "scarb" { print $2 }' "$1")
-  export ASDF_SCARB_VERSION SCARB_CACHE="$SCARB_CACHE_ROOT/$ASDF_SCARB_VERSION" SCARB_INCREMENTAL=$compiler_cache
+  ASDF_STARKNET_FOUNDRY_VERSION=$(awk '$1 == "starknet-foundry" { print $2 }' "$1")
+  export ASDF_SCARB_VERSION ASDF_STARKNET_FOUNDRY_VERSION SCARB_CACHE="$SCARB_CACHE_ROOT/$ASDF_SCARB_VERSION"
+  export SCARB_INCREMENTAL=$compiler_cache
 }
-use_scarb_of "$world/.tool-versions"
+use_tools_of "$world/.tool-versions"
 
 prelude() {
-  python3 "$world/toolchain/snforge.py" resolve > /dev/null
+  snforge --version
   node --test contracts/l3/check-native-plan.test.mjs
-  python3 -m unittest discover -s "$world/toolchain" -p test_snforge.py
 }
 
 verify_randomness() {
-  local runner
-  runner=$(python3 "$world/toolchain/snforge.py" resolve)
   (cd "$verifier" && scarb build)
   node --test contracts/utils/check-class-sizes.test.mjs
   node contracts/utils/check-class-sizes.mjs "$verifier/target/dev" realms_vrf_verifier Verifier
   bun "$verifier/scripts/pin-class.ts" --check
-  (cd "$verifier" && "$runner" test)
+  (cd "$verifier" && snforge test)
 }
 
 build_world() {
@@ -87,7 +86,7 @@ format_world() {
 }
 
 write_ledger_abi() {
-  use_scarb_of contracts/l2/ledger/.tool-versions
+  use_tools_of contracts/l2/ledger/.tool-versions
   (cd contracts/l2/ledger && scarb build && node generate-abi.mjs)
 }
 

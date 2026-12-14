@@ -37,7 +37,7 @@ Read [`AGENTS.md`](../AGENTS.md) first. It is the coding and review standard for
 - [Workflow responsibilities](./architecture/ai-first-harness-architecture.md)
 - [Herald fold and recovery](../apps/herald-rs/README.md) and [shared native client](../packages/core/readme.md)
 - [Motion evaluation](./architecture/animation-evaluation.md)
-- [Native toolchain](../contracts/l3/world-native/TOOLCHAIN.md); final-tree validation:
+- Native tools and tests: [the world contracts](../README.md); final-tree validation:
   `bash contracts/l3/check-native.sh`
 - [AMMv2 contracts and fees](../contracts/l2/ammv2/README.md)
 

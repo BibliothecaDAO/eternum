@@ -4,7 +4,7 @@ members = ["play"]
 [workspace.dependencies]
 world_native = { path = "../..", features = ["test_support", "blitz"] }
 starknet = "=2.17.0"
-snforge_std = "=0.64.0"
+snforge_std = "=0.65.0"
 assert_macros = "=2.17.0"
 eternum_cubit = { path = "../../vendor/cubit" }
 games_storage = { path = "../../storage" }
