@@ -4,8 +4,9 @@ import { isIP } from "node:net";
 import { hash } from "starknet";
 import { openProver, type StampProvider } from "../vrf/native";
 import { felt, gameInvoke, type PlayIdentity } from "../vrf/transaction";
-import { permitsAccountRequest, type ShardIdentity } from "./account-rpc-policy";
+import { isChainRelay, permitsAccountRequest, withChainRelay, type ShardIdentity } from "./account-rpc-policy";
 import { accountRequestLimiter, rpcClientAddress } from "./rpc-client-limit";
+import { isPermanentChain, playerAccountOn } from "../../../packages/identity/src/account";
 import { isDevShardChain } from "../../../packages/value-ledger/src/dev-shard";
 import {
   SHARD_RPC_MAX_BATCH_CALLS as MAX_BATCH_CALLS,
@@ -21,7 +22,8 @@ const PREPARATION_TIMEOUT_MS = 2000;
 const FORWARD_TIMEOUT_MS = 5000;
 type Preparation = { signal: AbortSignal; deadline: number };
 type ProxyIdentity = ShardIdentity & PlayIdentity & { playerCapacity: number };
-type AccountClassReader = (sender: string, signal: AbortSignal) => Promise<string>;
+type PlayerAccountReader = (sender: string, signal: AbortSignal) => Promise<boolean>;
+const REALMS_ID = hash.getSelectorFromName("realms_id");
 const PLAYER_NONCE_WINDOW = BigInt(PLAYS_IN_FLIGHT - 1);
 
 /** The preparation ran out of time before the play could be forwarded. */
@@ -135,7 +137,7 @@ function assertPlayerCapacity(capacity: number) {
 export function startReadRpc(
   upstream: string,
   port: number,
-  identity: ProxyIdentity,
+  shard: ProxyIdentity,
   stamper: StampProvider,
   trustedProxy?: string,
   hostname = "0.0.0.0",
@@ -144,14 +146,15 @@ export function startReadRpc(
   const node = privateNode(upstream);
   if (trustedProxy && !isIP(trustedProxy)) throw new Error("RPC_TRUSTED_PROXY must be one IP address");
   if (
-    ![identity.accountClassHash, identity.guardianPublicKey, identity.games].every(
+    ![shard.accountClassHash, shard.guardianPublicKey, shard.games].every(
       (v) => /^0x[0-9a-fA-F]+$/.test(v) && BigInt(v) > 0n,
     )
   ) {
     throw new Error("Shard init state must contain its account class, guardian key and Games address");
   }
-  assertPlayerCapacity(identity.playerCapacity);
-  const readAccountClass = accountClassReader(node, identity);
+  assertPlayerCapacity(shard.playerCapacity);
+  const identity = withChainRelay(shard);
+  const isPlayerAccount = playerAccountReader(node, identity);
   const allowance = accountRequestLimiter();
   const inFlightAccounts = new Set<string>();
   // Browsers hide a cross-origin request's connect, TLS and wait timings unless the response allows it. Only a dev chain
@@ -172,7 +175,7 @@ export function startReadRpc(
         client,
         allowance,
         inFlightAccounts,
-        readAccountClass,
+        isPlayerAccount,
         writesClosed,
       );
       if (timingAllowed) response.headers.set("Timing-Allow-Origin", "*");
@@ -181,29 +184,33 @@ export function startReadRpc(
   });
 }
 
-// Only the pinned player-account class is immutable; foreign contracts cannot fill this cache.
-function accountClassReader(node: URL, identity: ProxyIdentity): AccountClassReader {
-  const classes = new Map<string, string>();
+function playerAccountReader(node: URL, identity: ProxyIdentity): PlayerAccountReader {
+  const known = new Set<string>();
+  const readPlayerAccount = isPermanentChain(identity.chainId) ? isPlacedByGames : isOfAccountClass;
   return async (sender, signal) => {
     signal.throwIfAborted();
     const account = BigInt(sender).toString(16);
-    const cached = classes.get(account);
-    if (cached !== undefined) {
-      classes.delete(account);
-      classes.set(account, cached);
-      return cached;
-    }
-    const value = await readNodeClass(node, sender, signal);
+    const recognised = known.delete(account) || (await readPlayerAccount(node, identity, sender, signal));
     signal.throwIfAborted();
-    if (felt(value) === felt(identity.accountClassHash)) {
-      // A concurrent lookup may already have inserted this account while this read was pending.
-      classes.delete(account);
-      if (classes.size >= identity.playerCapacity) classes.delete(classes.keys().next().value!);
-      classes.set(account, value);
+    if (recognised) {
+      if (known.size >= identity.playerCapacity) known.delete(known.values().next().value!);
+      known.add(account);
     }
-    return value;
+    return recognised;
   };
 }
+
+type PlayerAccountRead = (node: URL, identity: ProxyIdentity, sender: string, signal: AbortSignal) => Promise<boolean>;
+
+const isOfAccountClass: PlayerAccountRead = async (node, identity, sender, signal) =>
+  felt(await readNodeClass(node, sender, signal)) === felt(identity.accountClassHash);
+
+const isPlacedByGames: PlayerAccountRead = async (node, identity, sender, signal) => {
+  const request = { contract_address: sender, entry_point_selector: REALMS_ID, calldata: [] };
+  const [realmsId] = (await nodeCall(node, "starknet_call", [request, "pre_confirmed"], signal)) as [string];
+  const chain = { ...identity, contracts: { games: identity.games } };
+  return felt(playerAccountOn(chain, realmsId)) === felt(sender);
+};
 
 async function readNodeClass(node: URL, sender: string, signal?: AbortSignal): Promise<string> {
   const value = await nodeCall(node, "starknet_getClassHashAt", ["pre_confirmed", sender], signal);
@@ -219,7 +226,7 @@ async function handlePublicRequest(
   client: string | undefined,
   allowance: ReturnType<typeof accountRequestLimiter>,
   inFlightAccounts: Set<string>,
-  readAccountClass: AccountClassReader,
+  isPlayerAccount: PlayerAccountReader,
   writesClosed: () => boolean,
 ): Promise<Response> {
   const startedAt = performance.now();
@@ -261,7 +268,7 @@ async function handlePublicRequest(
   try {
     // Validate the entire batch before producing any proof.
     admitted = await untilAborted(
-      Promise.all(calls.map((call) => admitRequest(call, identity, preparation.signal, readAccountClass))),
+      Promise.all(calls.map((call) => admitRequest(call, identity, preparation.signal, isPlayerAccount))),
       preparation.signal,
     );
   } catch (error) {
@@ -281,7 +288,7 @@ async function handlePublicRequest(
         inFlightAccounts,
         preparation,
         request.signal,
-        readAccountClass,
+        isPlayerAccount,
       ),
     ),
   );
@@ -301,21 +308,23 @@ function isGameRequest(value: unknown, identity: PlayIdentity): boolean {
   const call = value as RpcCall;
   return call.jsonrpc === "2.0" && gameInvoke(invokeFrom(call), identity) !== undefined;
 }
+const isJoinOutsideRelay = ({ entrypoint, transaction }: NonNullable<Admitted["game"]>, identity: ShardIdentity) =>
+  entrypoint.name === "join" && !isChainRelay(transaction.sender_address, identity);
 async function admitRequest(
   value: unknown,
   identity: ShardIdentity & PlayIdentity,
   signal: AbortSignal,
-  readAccountClass: AccountClassReader,
+  isPlayerAccount: PlayerAccountReader,
 ): Promise<Admitted | undefined> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
   const call = value as RpcCall;
   if (call.jsonrpc !== "2.0") return undefined;
   if (isRead(call)) return { call };
   const game = gameInvoke(invokeFrom(call), identity);
-  if (game) return { call, game };
+  if (game) return isJoinOutsideRelay(game, identity) ? undefined : { call, game };
   if (
     await permitsAccountRequest(call as unknown as Record<string, unknown>, identity, (sender) =>
-      readAccountClass(sender, signal),
+      isPlayerAccount(sender, signal),
     )
   )
     return { call };
@@ -425,7 +434,7 @@ async function forwardRequest(
   inFlightAccounts: Set<string>,
   preparation: Preparation,
   clientSignal: AbortSignal,
-  readAccountClass: AccountClassReader,
+  isPlayerAccount: PlayerAccountReader,
 ): Promise<unknown> {
   const { call, game } = admitted;
   const play = game?.entrypoint.stamp ? game.transaction : undefined;
@@ -440,15 +449,15 @@ async function forwardRequest(
     assertBeforeForward(preparation);
     let outgoing = game ? { ...call, params: [game.transaction] } : call;
     if (play) {
-      const [nonce, accountClass] = await untilAborted(
+      const [nonce, isPlayer] = await untilAborted(
         Promise.all([
           nodeCall(node, "starknet_getNonce", ["pre_confirmed", play.sender_address], preparation.signal),
-          readAccountClass(play.sender_address, preparation.signal),
+          isPlayerAccount(play.sender_address, preparation.signal),
         ]),
         preparation.signal,
       );
       // Retrying the same accepted transaction uses the same root.
-      if (felt(accountClass) !== felt(identity.accountClassHash)) return transactionRefused(call, "validation");
+      if (!isPlayer) return transactionRefused(call, "validation");
       if (!admitsNonce(felt(play.nonce), felt(nonce))) return transactionRefused(call, "nonce");
       assertBeforeForward(preparation);
       stage = "stamp";

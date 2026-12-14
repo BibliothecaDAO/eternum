@@ -1,14 +1,21 @@
 import { hash } from "starknet";
+import { isPermanentChain } from "../../../packages/identity/src/account";
+import { relayAccountAddress } from "../../../packages/value-ledger/src/shard-accounts";
 import { freeAtBound } from "../vrf/transaction";
 
 export interface ShardIdentity {
+  chainId: string;
+  games: string;
   accountClassHash: string;
   guardianPublicKey: string;
   l2GasBound: string;
+  relay?: string | undefined;
 }
 type Transaction = Record<string, unknown>;
+export type PlayerAccountCheck = (sender: string) => Promise<boolean>;
 const IS_DEVICE = hash.starknetKeccak("is_device");
 const REVOKE_DEVICE = hash.starknetKeccak("revoke_device");
+const UPGRADE = hash.starknetKeccak("upgrade");
 const FIELD = 2n ** 251n + 17n * 2n ** 192n + 1n;
 
 function felt(value: unknown): bigint | undefined {
@@ -28,7 +35,7 @@ function equal(a: unknown, b: unknown) {
 async function permitsAccountTransaction(
   tx: unknown,
   identity: ShardIdentity,
-  classAt: (sender: string) => Promise<string>,
+  isPlayerAccount: PlayerAccountCheck,
   query = false,
 ): Promise<boolean> {
   if (!tx || typeof tx !== "object" || Array.isArray(tx)) return false;
@@ -39,8 +46,36 @@ async function permitsAccountTransaction(
   if (!permitsDeviceCall(t, query)) return false;
   const [, account] = t.calldata as string[];
   const accounts = equal(account, t.sender_address) ? [account!] : [t.sender_address as string, account!];
-  const classes = await Promise.all(accounts.map(classAt));
-  return classes.every((classHash) => equal(classHash, identity.accountClassHash));
+  return (await Promise.all(accounts.map(isPlayerAccount))).every(Boolean);
+}
+
+export const withChainRelay = <Identity extends ShardIdentity>(identity: Identity): Identity => ({
+  ...identity,
+  relay: isPermanentChain(identity.chainId)
+    ? relayAccountAddress({ ...identity, contracts: { games: identity.games } })
+    : undefined,
+});
+
+export const isChainRelay = (sender: unknown, { relay }: ShardIdentity): boolean => equal(sender, relay);
+
+async function permitsPermanentChainInvoke(
+  value: unknown,
+  identity: ShardIdentity,
+  isPlayerAccount: PlayerAccountCheck,
+): Promise<boolean> {
+  if (!freeAtBound(value, identity.l2GasBound)) return false;
+  const { type, sender_address: sender, signature, calldata } = value as Transaction;
+  if (type !== "INVOKE" || !felts(signature) || signature.length !== 3) return false;
+  if (!felts(calldata) || calldata.length < 4 || !equal(calldata[0], "0x1")) return false;
+  const [, account, selector, ...args] = calldata as [string, string, string, ...string[]];
+  const permitted =
+    felt(selector) === UPGRADE
+      ? equal(account, sender) && args.length === 1 && equal(args[0], "0x0")
+      : felt(selector) === REVOKE_DEVICE &&
+        isChainRelay(sender, identity) &&
+        args.length === 4 &&
+        equal(args[0], "0x3");
+  return permitted && isPlayerAccount(account);
 }
 
 function permitsEstimate(tx: Transaction): boolean {
@@ -84,19 +119,24 @@ function permitsDeviceCall(tx: Transaction, query: boolean): boolean {
 export async function permitsAccountRequest(
   call: Record<string, unknown>,
   identity: ShardIdentity,
-  classAt: (sender: string) => Promise<string>,
+  isPlayerAccount: PlayerAccountCheck,
 ): Promise<boolean> {
   const params = call.params;
   if (!params || typeof params !== "object") return false;
   const named = params as Record<string, unknown>;
   const first = Array.isArray(params) ? params[0] : undefined;
+  if (isPermanentChain(identity.chainId))
+    return (
+      call.method === "starknet_addInvokeTransaction" &&
+      permitsPermanentChainInvoke(first ?? named.invoke_transaction, identity, isPlayerAccount)
+    );
   if (call.method === "starknet_addDeployAccountTransaction") {
     const tx = (first ?? named.deploy_account_transaction) as Transaction | undefined;
-    return tx?.type === "DEPLOY_ACCOUNT" && permitsAccountTransaction(tx, identity, classAt);
+    return tx?.type === "DEPLOY_ACCOUNT" && permitsAccountTransaction(tx, identity, isPlayerAccount);
   }
   if (call.method === "starknet_addInvokeTransaction") {
     const tx = (first ?? named.invoke_transaction) as Transaction | undefined;
-    return tx?.type === "INVOKE" && permitsAccountTransaction(tx, identity, classAt);
+    return tx?.type === "INVOKE" && permitsAccountTransaction(tx, identity, isPlayerAccount);
   }
   // Starknet.js estimates these operations before signing the final V3 transaction; it does not simulate them.
   if (call.method === "starknet_estimateFee") {
@@ -111,7 +151,7 @@ export async function permitsAccountRequest(
       (!Array.isArray(flags) || !flags.includes("SKIP_VALIDATE") || felt(tx.version) !== (1n << 128n) + 3n)
     )
       return false;
-    return permitsAccountTransaction(tx, identity, classAt, true);
+    return permitsAccountTransaction(tx, identity, isPlayerAccount, true);
   }
   return false;
 }

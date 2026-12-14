@@ -2,7 +2,10 @@ import { identity as playIdentity, invoke } from "../vrf/fixtures";
 import { expect, test } from "bun:test";
 import { startReadRpc } from "./read-rpc";
 import { WRITE_METHODS, WRITES_CLOSED_MESSAGE } from "./public-rpc";
-import { hash } from "starknet";
+import { hash, shortString } from "starknet";
+import { playerAccountOn } from "../../../packages/identity/src/account";
+import { relayAccountAddress } from "../../../packages/value-ledger/src/shard-accounts";
+import type { StampProvider } from "../vrf/native";
 import { rpcClientAddress } from "./rpc-client-limit";
 
 const noStamp = {
@@ -192,6 +195,75 @@ test("only manifest-bound deploys, a self join and a revocation between player a
     expect((await submit("starknet_addInvokeTransaction", { ...join, signature: [] })).error.code).toBe(-32601);
     expect((await submit("starknet_estimateFee", [query])).error.code).toBe(-32601);
     expect(forwarded).toHaveLength(6);
+  } finally {
+    proxy.stop(true);
+    node.stop(true);
+  }
+});
+
+test("a permanent chain takes joins and removals from its relay alone, an account's own upgrade, and an upgraded account's plays", async () => {
+  const permanent = { ...playIdentity, chainId: shortString.encodeShortString("REALMS_DEV") };
+  const chain = { ...permanent, contracts: { games: permanent.games } };
+  const relay = relayAccountAddress(chain);
+  const players = new Map(["0x41", "0x42"].map((realmsId) => [playerAccountOn(chain, realmsId), realmsId]));
+  const [player, other] = [...players.keys()] as [string, string];
+  const forwarded: unknown[] = [];
+  let classReads = 0;
+  const node = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    async fetch(request) {
+      const { method, params } = await request.json();
+      if (method === "starknet_getNonce") return Response.json({ result: "0x7" });
+      if (method === "starknet_getClassHashAt") classReads += 1;
+      if (method === "starknet_call")
+        return Response.json({ result: [players.get(params[0].contract_address) ?? "0x41"] });
+      forwarded.push(params[0]);
+      return Response.json({ jsonrpc: "2.0", id: 1, result: { transaction_hash: "0x777" } });
+    },
+  });
+  const stamper = { stamp: () => ({ transactionHash: "0x777", suffix: [] }) } as unknown as StampProvider;
+  const proxy = startReadRpc(node.url.origin, 0, permanent, stamper, undefined, "127.0.0.1");
+  const send = async (sender_address: string, calldata: string[], changes: object = {}) => {
+    const tx = { ...invoke(), sender_address, calldata, nonce: "0x7", ...changes };
+    const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "starknet_addInvokeTransaction", params: [tx] });
+    const answer = await (await fetch(proxy.url, { method: "POST", body })).json();
+    return answer.result?.transaction_hash ?? answer.error.data?.reason ?? answer.error.code;
+  };
+  const selector = (name: string) => hash.getSelectorFromName(name);
+  const join = ["0x1", permanent.games, selector("join"), "0x4", "0x41", "0xd", "0x5", "0x6"];
+  const revoke = ["0x1", player, selector("revoke_device"), "0x3", "0xd", "0x5", "0x6"];
+  const upgrade = ["0x1", player, selector("upgrade"), "0x0"];
+  const free = invoke().resource_bounds;
+  const priced = { resource_bounds: { ...free, l2_gas: { ...free.l2_gas, max_price_per_unit: "0x1" } } };
+  const approved = { signature: ["0x1", "0x2", "0x3", "0x4", "0x5"] };
+  const refused: [string, string[], object?][] = [
+    [player, join],
+    [other, revoke],
+    [player, revoke],
+    [other, upgrade],
+    [relay, upgrade],
+    [player, upgrade, priced],
+    [relay, revoke, priced],
+    [relay, join, priced],
+    [player, upgrade, approved],
+    [player, ["0x1", player, selector("is_device"), "0x1", "0x1"], approved],
+    ["0x99", ["0x1", "0x99", selector("upgrade"), "0x0"]],
+    [player, ["0x1", permanent.games, selector("upgrade"), "0x0"]],
+  ];
+  const admitted: [string, string[]][] = [
+    [relay, join],
+    [relay, revoke],
+    [player, upgrade],
+    [player, invoke().calldata],
+  ];
+  try {
+    for (const [sender, calldata, changes] of refused) expect(await send(sender, calldata, changes)).toBe(-32601);
+    expect(forwarded).toHaveLength(0);
+    for (const [sender, calldata] of admitted) expect(await send(sender, calldata)).toBe("0x777");
+    expect(await send("0x99", invoke().calldata)).toBe("validation");
+    expect(forwarded).toHaveLength(admitted.length);
+    expect(classReads).toBe(0);
   } finally {
     proxy.stop(true);
     node.stop(true);
