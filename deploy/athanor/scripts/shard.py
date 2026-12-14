@@ -109,24 +109,33 @@ def wait_for_endpoint(url, rpc=False):
     raise RuntimeError(f"endpoint did not become healthy: {url}: {last_error}")
 
 
-def deploy_world(config, directory, environment):
+def deploy_world(config, directory, environment, releases):
     run(["bun", "deploy/athanor/scripts/deploy-gameplay-contracts.ts"], directory, "identity-deploy", environment)
-    register_world_release(config, directory, environment)
+    register_world_releases(config, directory, environment, releases)
     identity = json.loads((directory / "gameplay-contracts.json").read_text())
     environment["DEPLOYER_ACCOUNT_ADDRESS"] = identity["operatorAccountAddress"]
 
 
-def register_world_release(config, directory, environment, logs="world"):
-    """Deploys Games on a new shard, or registers this image's release on a running one, then proves the world matches
-    the release. The deployer refuses anything but the next release with the same schema and Games class."""
+def register_world_releases(config, directory, environment, releases):
+    """Registers each release this image ships that the shard does not run yet, in order; a new shard's Games is deployed
+    with the first. The deployer refuses anything but the next release with the same schema and Games class."""
+    for release in releases:
+        native = json.loads((directory / "native-world.json").read_text()).get("native", {})
+        current = native.get("current", {}).get(str(release["family"]), {})
+        if current.get("releaseId") != release["releaseId"]:
+            register_world_release(config, directory, environment, release["releaseId"])
+
+
+def register_world_release(config, directory, environment, release_id):
     identity = json.loads((directory / "gameplay-contracts.json").read_text())
-    command = ["bun", "config/deployer/clean/cli/deploy-world.ts", "--seed", f"athanor-{config['shard']}",
+    command = ["bun", "config/deployer/clean/cli/deploy-world.ts", "--release", str(release_id),
+               "--seed", f"athanor-{config['shard']}",
                "--manifest", environment["NATIVE_WORLD_MANIFEST"], "--identity", environment["GAMEPLAY_CONTRACTS_PATH"],
                "--launcher", identity["launcherAccountAddress"],
                "--ledger-operator", identity["ledgerOperatorAccountAddress"],
                "--world-address-file", str(directory / "world-address")]
-    run(command, directory, f"{logs}-deploy", environment)
-    run([*command, "--inspect"], directory, f"{logs}-inspect", environment)
+    run(command, directory, f"release-{release_id}-deploy", environment)
+    run([*command, "--inspect"], directory, f"release-{release_id}-inspect", environment)
 
 
 def host_credentials(directory):

@@ -1,6 +1,7 @@
 pub use world_test_support::tests::*;
 mod armies;
 mod capture;
+mod closed;
 mod combat;
 mod construction;
 mod exploration;
@@ -10,7 +11,6 @@ mod hyperstructures;
 mod levels;
 mod movement;
 mod names;
-mod pending;
 mod production;
 mod results;
 mod roster;

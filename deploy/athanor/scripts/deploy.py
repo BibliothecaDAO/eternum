@@ -173,9 +173,8 @@ def unfinished_differences(data, inputs, release):
     guardian = shard.read_guardian_identity(inputs["guardian_url"])
     if not same(manifest.get("shard", {}).get("guardianPublicKey"), guardian["guardianPublicKey"]):
         differences.append("guardian identity differs")
-    # The next release continues the running shard: init registers it. Any other release difference replaces it.
-    table = [] if is_next_release(release, manifest) else release_table_differences(release, manifest)
-    return differences + table + fixed_differences(release, manifest)
+    fixed = [difference for shipped in release["releases"] for difference in fixed_differences(shipped, manifest)]
+    return differences + line_differences(release, manifest) + fixed
 
 
 def write_build(directory, release):
@@ -359,7 +358,7 @@ def publish_releases(directory, config, report_stage=ignore_stage):
         replace_herald(directory)
         wait_for_identity(config)
     served = served_releases(config)
-    releases = sorted({*map(int, native["releases"]), native["releaseId"]})
+    releases = sorted({*map(int, native["releases"]), *(current["releaseId"] for current in native["current"].values())})
     unpublished = [release for release in releases
                    if served.get(str(release), {}).get("schema") != native["activeSchema"]]
     if served != native["releases"] or unpublished:
@@ -379,28 +378,38 @@ def same(left, right):
 
 
 def release_differences(release, manifest):
-    """Every way the deployed shard differs from the release it was deployed from."""
-    return release_table_differences(release, manifest) + fixed_differences(release, manifest)
+    """Every way the deployed shard differs from the releases it was deployed from."""
+    return [difference for shipped in release["releases"]
+            for difference in [*release_table_differences(shipped, manifest), *fixed_differences(shipped, manifest)]]
 
 
-def is_next_release(release, manifest):
-    """The image ships the release after the shard's: init registers it on the running shard, and the fixed parts
-    (schema, Games, verifier and account classes) must still match."""
-    return release["releaseId"] == manifest["native"]["releaseId"] + 1
+def line_differences(release, manifest):
+    """The image's releases the shard has not registered must be the next ones: init registers them on the running
+    shard. One it has registered must still be what its family runs."""
+    registered = manifest["native"]["releases"]
+    last = max(map(int, registered))
+    coming = [shipped["releaseId"] for shipped in release["releases"] if str(shipped["releaseId"]) not in registered]
+    if coming != list(range(last + 1, last + 1 + len(coming))):
+        return [f"releases {coming} do not follow release {last}"]
+    return [difference for shipped in release["releases"] if str(shipped["releaseId"]) in registered
+            for difference in release_table_differences(shipped, manifest)]
 
 
-def release_table_differences(release, manifest):
+def release_table_differences(shipped, manifest):
     """What a registered release replaces: its id, its logic classes and its migration."""
-    native, classes = manifest["native"], release["classes"]
+    release_id, logic = shipped["releaseId"], shipped["classes"]["logic"]
+    current = manifest["native"].get("current", {}).get(str(shipped["family"]))
+    if current is None:
+        return [f"family {shipped['family']} runs no release, release has {release_id}"]
     differences = []
-    if native["releaseId"] != release["releaseId"]:
-        differences.append(f"release id {native['releaseId']}, release has {release['releaseId']}")
-    for name in sorted(set(native["logic"]) | set(classes["logic"])):
-        if not same(native["logic"].get(name), classes["logic"].get(name)):
-            differences.append(f"{name} class {native['logic'].get(name)}, release has {classes['logic'].get(name)}")
-    if not same(native.get("migrationClassHash"), release["migrationClassHash"]):
-        differences.append(f"migration class {native.get('migrationClassHash')}, release has "
-                           f"{release['migrationClassHash']}")
+    if current["releaseId"] != release_id:
+        differences.append(f"release id {current['releaseId']}, release has {release_id}")
+    for name in sorted(set(current["logic"]) | set(logic)):
+        if not same(current["logic"].get(name), logic.get(name)):
+            differences.append(f"{name} class {current['logic'].get(name)}, release has {logic.get(name)}")
+    if not same(current.get("migrationClassHash"), shipped["migrationClassHash"]):
+        differences.append(f"migration class {current.get('migrationClassHash')}, release has "
+                           f"{shipped['migrationClassHash']}")
     return differences
 
 

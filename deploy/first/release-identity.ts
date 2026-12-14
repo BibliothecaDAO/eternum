@@ -3,7 +3,8 @@ import { PublicError } from "./errors";
 import { shell } from "./process";
 import type { Target } from "./settings";
 import type { PrivateStore } from "./private-store";
-import { NATIVE_RELEASES } from "../release/native-release";
+import { NATIVE_RELEASES, RELEASE_NAMES, type ReleaseName } from "../release/native-release";
+import type { ShippedReleases } from "../../config/deployer/clean/world/native/types";
 import pinned from "../../contracts/l3/world-native/release-classes.json";
 import schema from "../../contracts/l3/world-native/schema/schema.json";
 import type { ReleaseIdentity } from "../../apps/launch-service/src/operator-api";
@@ -12,15 +13,15 @@ import type { ReleaseIdentity } from "../../apps/launch-service/src/operator-api
 const RELEASE_IDENTITY = "release-identity.json";
 
 interface BoxRelease {
-  release: ReleaseIdentity | null;
+  releases: ReleaseIdentity[] | null;
   chainId: string | null;
 }
 
 /** Read in the checkout, which has git and the box's SSH alias, before the commit is exported and published. */
 export async function recordReleaseIdentity(store: PrivateStore, target: Target, commit: string) {
-  const release = await verifiedReleaseIdentity(target);
+  const releases = await verifiedReleaseIdentities(target);
   const chainId = (await nativeDocument(target))?.shard.chainId ?? null;
-  store.write(RELEASE_IDENTITY, { commit, release, chainId });
+  store.write(RELEASE_IDENTITY, { commit, releases, chainId });
 }
 
 /** The identity recorded for exactly this commit; another commit's never stands in. */
@@ -30,41 +31,42 @@ export function readReleaseIdentity(store: PrivateStore, commit: string): BoxRel
     throw new PublicError(
       "No release identity was read for this commit; run pnpm run deploy:cloudflare from the checkout",
     );
-  return { release: recorded.release, chainId: recorded.chainId };
+  return { releases: recorded.releases, chainId: recorded.chainId };
 }
 
 /** What the box records of its last build, as far as the release goes. */
-interface BoxBuild {
+interface BoxBuild extends Partial<ShippedReleases> {
   commit: string;
-  releaseId: number;
-  schema: string;
-  migrationClassHash: string;
-  classes: { logic: Record<string, string> };
 }
 
-/** This commit's release identity from the box's build, or null when the box has never built (a first deployment). */
-async function verifiedReleaseIdentity(target: Target): Promise<ReleaseIdentity | null> {
+async function verifiedReleaseIdentities(target: Target): Promise<ReleaseIdentity[] | null> {
   const build = await boxBuild(target);
-  if (!build) return null;
-  if (build.releaseId !== NATIVE_RELEASES.frontier.release)
+  return build && RELEASE_NAMES.map((name) => verifiedReleaseIdentity(build, name));
+}
+
+function verifiedReleaseIdentity(build: BoxBuild, name: ReleaseName): ReleaseIdentity {
+  const { release: releaseId, family } = NATIVE_RELEASES[name];
+  const built = build.releases?.find((release) => release.family === family);
+  if (built?.releaseId !== releaseId)
     throw new PublicError(
-      `The box half built release ${build.releaseId}; this commit ships release ${NATIVE_RELEASES.frontier.release}. Run the box half at this commit first.`,
+      `The box half built ${built ? `${name} release ${built.releaseId}` : `no ${name} release`}; this commit ships release ${releaseId}. Run the box half at this commit first.`,
     );
+  const pins: Record<string, string> = pinned[name].logic;
   const differing = [
-    ...(build.schema === schema.identity ? [] : ["schema"]),
-    ...Object.keys({ ...build.classes.logic, ...pinned.logic }).filter(
-      (name) => !Bun.deepEquals(build.classes.logic[name], (pinned.logic as Record<string, string>)[name]),
+    ...(built.schema === schema.identity ? [] : ["schema"]),
+    ...Object.keys({ ...built.classes.logic, ...pins }).filter(
+      (logic) => !Bun.deepEquals(built.classes.logic[logic], pins[logic]),
     ),
   ];
   if (differing.length > 0)
     throw new PublicError(
-      `The box half built ${build.commit.slice(0, 11)}, whose ${differing.join(", ")} differ from the ones this commit pins. Run the box half at this commit first.`,
+      `The box half built ${build.commit.slice(0, 11)}, whose ${name} ${differing.join(", ")} differ from the ones this commit pins. Run the box half at this commit first.`,
     );
   return {
-    releaseId: build.releaseId,
-    schema: build.schema,
-    logic: build.classes.logic,
-    migration: build.migrationClassHash,
+    releaseId,
+    schema: built.schema,
+    logic: built.classes.logic,
+    migration: built.migrationClassHash,
   };
 }
 

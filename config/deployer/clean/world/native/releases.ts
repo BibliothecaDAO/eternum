@@ -1,5 +1,4 @@
-import { CallData, type Account } from "starknet";
-import { NATIVE_RELEASES } from "../../../../../deploy/release/native-release";
+import { CallData, type Account, type BlockIdentifier, type RpcProvider } from "starknet";
 import { isClassDeclared, waitForSuccess } from "../../shared/declare";
 import { releaseRegistration } from "./artifacts";
 import type { NativeWorld } from "./types";
@@ -15,7 +14,7 @@ export async function registerNativeRelease(
   )
     throw new Error("NATIVE_MIGRATION_NOT_DECLARED: declare the migration class before registering the release");
   const codec = new CallData(local.games.sierra.abi);
-  const previous = await latestReleaseOf(local, account, codec, NATIVE_RELEASES.frontier.family);
+  const previous = await latestReleaseOfFamily(local, account, "latest");
   const result = await account.execute(
     {
       contractAddress: local.games.address,
@@ -28,11 +27,15 @@ export async function registerNativeRelease(
   await waitForSuccess(account, result.transaction_hash);
 }
 
-async function latestReleaseOf(local: NativeWorld, account: Account, codec: CallData, family: number) {
+export async function latestReleaseOfFamily(
+  local: NativeWorld,
+  provider: Pick<RpcProvider, "callContract">,
+  block: BlockIdentifier,
+): Promise<number> {
   const entrypoint = "latest_release_of";
-  const raw = await account.callContract(
-    { contractAddress: local.games.address, entrypoint, calldata: [String(family)] },
-    "latest",
+  const raw = await provider.callContract(
+    { contractAddress: local.games.address, entrypoint, calldata: [String(local.release.family)] },
+    block,
   );
-  return Number(codec.parse(entrypoint, raw));
+  return Number(new CallData(local.games.sierra.abi).parse(entrypoint, raw));
 }

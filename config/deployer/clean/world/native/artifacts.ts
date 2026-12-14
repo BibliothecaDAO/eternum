@@ -8,9 +8,7 @@ import {
 } from "../../../../../contracts/l3/world-native/codec/schema";
 import { readClassArtifact } from "../../shared/declare";
 import { nativeBalanceIdentity } from "../../../../../contracts/l3/world-native/schema/balance.gen";
-import { nativeIdentifiers } from "../../../../../contracts/l3/world-native/schema/client.gen";
-import { blitzPendingCommands } from "../../../../source/common/native-commands";
-import { NATIVE_RELEASES } from "../../../../../deploy/release/native-release";
+import { NATIVE_RELEASES, releaseNameOf } from "../../../../../deploy/release/native-release";
 import type { NativeAuthentication, NativeReleaseFacts, NativeWorld, NativeWorldManifest } from "./types";
 
 export function loadNativeWorld(input: {
@@ -96,23 +94,16 @@ export function loadNativeWorld(input: {
 }
 
 export function releaseRegistration(release: NativeReleaseFacts, schema: NativeSchema, previous: number) {
-  const family = NATIVE_RELEASES.frontier.family;
-  assertFamilyLogicReturned(family);
   return {
     release_id: release.releaseId,
     release: {
-      family,
+      family: release.family,
       previous,
       slot_count: schema.logicClasses.length,
       migration: release.migrationClassHash,
     },
     classes: schema.logicClasses.map(({ name }) => release.classes.logic[name]),
   };
-}
-
-export function assertFamilyLogicReturned(family: number): void {
-  if (family === nativeIdentifiers.family.BLITZ && blitzPendingCommands.length > 0)
-    throw new Error(`NATIVE_BLITZ_PENDING: the Blitz logic has not returned for ${blitzPendingCommands.join(", ")}`);
 }
 
 function validateReleaseArtifacts(
@@ -148,17 +139,19 @@ function assertHotfixSchema(release: NativeReleaseFacts, previous?: NativeWorldM
 }
 
 export function assertBalanceSince(
-  release: Pick<NativeReleaseFacts, "releaseId">,
-  previous?: { native: Pick<NativeRelease, "releaseBalances"> },
+  release: Pick<NativeReleaseFacts, "releaseId" | "family">,
+  previous?: { native: Pick<NativeRelease, "releaseBalances" | "releases"> },
 ): void {
+  const name = releaseNameOf(release.family);
   const changed = Object.entries(previous?.native.releaseBalances ?? {}).find(
     ([id, numbers]) =>
-      Number(id) >= NATIVE_RELEASES.frontier.since &&
+      previous?.native.releases[id]?.family === release.family &&
+      Number(id) >= NATIVE_RELEASES[name].since &&
       Number(id) < release.releaseId &&
       numbers !== nativeBalanceIdentity,
   );
   if (changed)
     throw new Error(
-      `NATIVE_BALANCE_SINCE: release ${changed[0]} runs other balance numbers; set NATIVE_RELEASES.frontier.since to ${release.releaseId}`,
+      `NATIVE_BALANCE_SINCE: release ${changed[0]} runs other balance numbers; set NATIVE_RELEASES.${name}.since to ${release.releaseId}`,
     );
 }

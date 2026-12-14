@@ -128,8 +128,8 @@ test("every game run's name is listed per environment and chain, whatever its st
   const next = await chain.schedule(frontierSeasonRequest(season("2027-04-30T00:00:00.000Z")));
   await chain.enqueue({ environment: "madara.blitz", gameName: "bltz-7" });
   const elsewhere = await other.schedule(frontierSeasonRequest(season("2027-04-30T00:00:00.000Z")));
-  expect((await chain.gameNames("madara.frontier")).sort()).toEqual([done.name, next.name].sort());
-  expect(await other.gameNames("madara.frontier")).toEqual([elsewhere.name]);
+  expect((await chain.gameNames()).sort()).toEqual([done.name, next.name].sort());
+  expect(await other.gameNames()).toEqual([elsewhere.name]);
 });
 
 test("retirement preserves history while unfinished live work remains observable", async () => {

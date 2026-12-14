@@ -2,15 +2,17 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { hash } from "starknet";
 import { environments, shardInputs, type Environment } from "../../../../deploy/first/settings";
-import { NATIVE_RELEASES } from "../../../../deploy/release/native-release";
+import { NATIVE_RELEASES, RELEASE_NAMES, type ReleaseName } from "../../../../deploy/release/native-release";
 import { readHerald } from "../../../../packages/core/src/sync/herald-routes";
 
 export type ReleasePin = { release: number; logic: Record<string, string> };
+export type ReleasePins = Record<ReleaseName, ReleasePin>;
 export type Registrations = readonly { environment: string; releases: readonly number[] | null }[];
 
 const REPIN = "bun contracts/l3/world-native/scripts/pin-release-classes.ts --write";
 
 export function repinnedRelease(
+  name: ReleaseName,
   built: ReleasePin,
   pinned: ReleasePin,
   write: boolean,
@@ -20,13 +22,13 @@ export function repinnedRelease(
     (name) => built.logic[name] !== pinned.logic[name],
   );
   if (built.release < pinned.release)
-    throw new Error(`Release ${built.release} is older than the pinned release ${pinned.release}`);
+    throw new Error(`The ${name} release ${built.release} is older than the pinned release ${pinned.release}`);
   if (built.release === pinned.release && changed.length > 0) {
-    const differ = `Frontier logic classes ${changed.join(", ")} differ from release ${pinned.release}'s pin`;
-    const reopen = `open release ${pinned.release + 1} in deploy/release/native-release.ts, then repin (${REPIN})`;
+    const differ = `The ${name} logic classes ${changed.join(", ")} differ from release ${pinned.release}'s pin`;
+    const reopen = `open the next free releases in deploy/release/native-release.ts, then repin (${REPIN})`;
     if (!write)
       throw new Error(
-        `${differ}: repin (${REPIN}), which repins release ${pinned.release} while no environment's shard has registered it, and asks for release ${pinned.release + 1} once one has.`,
+        `${differ}: repin (${REPIN}), which repins release ${pinned.release} while no environment's shard has registered it, and asks for a new one once one has.`,
       );
     const unread = registrations.find(({ releases }) => releases === null);
     if (unread)
@@ -41,7 +43,9 @@ export function repinnedRelease(
     return built;
   }
   if (built.release !== pinned.release && !write)
-    throw new Error(`Release ${built.release} is not pinned (the pin holds release ${pinned.release}): ${REPIN}`);
+    throw new Error(
+      `The ${name} release ${built.release} is not pinned (the pin holds release ${pinned.release}): ${REPIN}`,
+    );
   return built;
 }
 
@@ -57,8 +61,9 @@ export function assertNoBuildPath(classes: Record<string, string>, checkout: str
     );
 }
 
-function builtRelease(): ReleasePin {
-  const target = new URL("../target/dev/", import.meta.url);
+function builtRelease(name: ReleaseName): ReleasePin {
+  const { artifacts, release } = NATIVE_RELEASES[name];
+  const target = new URL(`../${artifacts}/`, import.meta.url);
   const classes = Object.fromEntries(
     readdirSync(target)
       .filter((file) => file.endsWith(".contract_class.json"))
@@ -69,7 +74,7 @@ function builtRelease(): ReleasePin {
     logicClasses: { name: string; contract: string }[];
   };
   return {
-    release: NATIVE_RELEASES.frontier.release,
+    release,
     logic: Object.fromEntries(
       schema.logicClasses.map(({ name, contract }) => [
         name,
@@ -96,12 +101,10 @@ if (import.meta.main) {
   const pin = new URL("../release-classes.json", import.meta.url);
   const write = process.argv.includes("--write");
   const registrations = write ? await readRegistrations() : [];
-  const release = repinnedRelease(
-    builtRelease(),
-    JSON.parse(readFileSync(pin, "utf8")) as ReleasePin,
-    write,
-    registrations,
+  const pinned = JSON.parse(readFileSync(pin, "utf8")) as ReleasePins;
+  const releases = Object.fromEntries(
+    RELEASE_NAMES.map((name) => [name, repinnedRelease(name, builtRelease(name), pinned[name], write, registrations)]),
   );
-  console.log(JSON.stringify(release));
-  if (write) writeFileSync(pin, `${JSON.stringify(release, null, 2)}\n`);
+  console.log(JSON.stringify(releases));
+  if (write) writeFileSync(pin, `${JSON.stringify(releases, null, 2)}\n`);
 }

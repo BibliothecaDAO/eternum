@@ -1,5 +1,15 @@
 import { nativeIdentifiers } from "../../contracts/l3/world-native/schema/client.gen";
 
 export const NATIVE_RELEASES = {
-  frontier: { family: nativeIdentifiers.family.FRONTIER, release: 43, since: 43 },
+  frontier: { family: nativeIdentifiers.family.FRONTIER, release: 44, since: 43, artifacts: "target/dev" },
+  blitz: { family: nativeIdentifiers.family.BLITZ, release: 45, since: 45, artifacts: "target/blitz/dev" },
 } as const;
+
+export type ReleaseName = keyof typeof NATIVE_RELEASES;
+export const RELEASE_NAMES = Object.keys(NATIVE_RELEASES) as ReleaseName[];
+
+export function releaseNameOf(family: number): ReleaseName {
+  const name = RELEASE_NAMES.find((candidate) => NATIVE_RELEASES[candidate].family === family);
+  if (!name) throw new Error(`No release line for family ${family}`);
+  return name;
+}

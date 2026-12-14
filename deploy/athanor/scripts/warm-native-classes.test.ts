@@ -9,7 +9,10 @@ const manifest = {
   world: { address: "0x1", class_hash: "0x0a1", seed: "test", name: "Games", entrypoints: [], abi: [] },
   native: {
     verifierClassHash: "0xa2",
-    logic: Object.fromEntries(LOGIC.map((hash, index) => [`family${index}`, hash])),
+    current: {
+      1: { logic: Object.fromEntries(LOGIC.slice(0, 5).map((hash, index) => [`logic${index}`, hash])) },
+      2: { logic: Object.fromEntries(LOGIC.slice(5).map((hash, index) => [`logic${index}`, hash])) },
+    },
   },
   shard: { chainId: "0x4445565f54455354", accountClassHash: "0xa3" },
 };

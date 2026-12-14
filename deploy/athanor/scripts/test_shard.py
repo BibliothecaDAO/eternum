@@ -549,7 +549,7 @@ class PackageStartTest(unittest.TestCase):
             volume.mkdir()
         self.write_initialized_data()
         self.facts = root / "release-facts.json"
-        self.facts.write_text(json.dumps({"releaseId": 1}))
+        self.facts.write_text(json.dumps({"releases": [{"family": 1, "releaseId": 1}]}))
         self.environ = {
             **operator_fixture(self.data, self),
             "CHAIN_ID": "RESTORED_SHARD", "GUARDIAN_URL": "https://identity.test/api/guardian",
@@ -568,7 +568,7 @@ class PackageStartTest(unittest.TestCase):
         self.data.mkdir(mode=0o700)
         files = {
             "host-keys.json": {"deployerAddress": "0x789", "deployerPrivateKey": "0xabc", "sequencingPrivateKey": "0xdef"},
-            "native-world.json": {"shard": {"chainId": "0x1"}, "world": {"address": "0x4"}, "native": {"releaseId": 1}},
+            "native-world.json": {"shard": {"chainId": "0x1"}, "world": {"address": "0x4"}, "native": {"current": {"1": {"releaseId": 1}}}},
             "gameplay-contracts.json": {"operatorAccountAddress": "0x1", "launcherAccountAddress": "0x5",
                                         "ledgerOperatorAccountAddress": "0x6"},
             "authority.json": {"address": "0x3", "signingKey": "0xdef"},
@@ -644,15 +644,20 @@ class PackageStartTest(unittest.TestCase):
         self.start()
         self.assertEqual(self.world_commands(), [])
 
-    def test_the_next_release_is_registered_on_the_running_shard_then_inspected(self):
-        self.facts.write_text(json.dumps({"releaseId": 2}))
+    def test_the_next_releases_are_registered_in_order_on_the_running_shard_each_then_inspected(self):
+        self.facts.write_text(json.dumps({"releases": [{"family": 1, "releaseId": 2}, {"family": 2, "releaseId": 3}]}))
         self.start()
         commands = self.world_commands()
-        self.assertEqual(len(commands), 2)
+        self.assertEqual([command[command.index("--release") + 1] for command in commands], ["2", "2", "3", "3"])
         self.assertEqual(commands[0][commands[0].index("--launcher") + 1], "0x5")
         self.assertEqual(commands[1], [*commands[0], "--inspect"])
         logs = [call.args[2] for call in shard.run.call_args_list if call.args[0] in commands]
-        self.assertEqual(logs, ["release-2-deploy", "release-2-inspect"])
+        self.assertEqual(logs, ["release-2-deploy", "release-2-inspect", "release-3-deploy", "release-3-inspect"])
+
+    def test_a_family_the_shard_runs_already_is_left_alone(self):
+        self.facts.write_text(json.dumps({"releases": [{"family": 1, "releaseId": 1}, {"family": 2, "releaseId": 2}]}))
+        self.start()
+        self.assertEqual([command[command.index("--release") + 1] for command in self.world_commands()], ["2", "2"])
 
     def test_restart_verifies_the_existing_vrf_credential_without_rotation(self):
         self.start()

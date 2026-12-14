@@ -29,46 +29,10 @@ const arenaClosedCommands: NativeCommand[] = [
   "ProvisionAndUpgradeRealm",
   "SettleSeason",
   "ToggleAlternate",
-];
-const blitzReturnedCommands: NativeCommand[] = [
-  "CreateBuilding",
-  "DestroyBuilding",
-  "PauseBuildingProduction",
-  "ResumeBuildingProduction",
-  "CreateExplorer",
-  "ManageTroops",
-  "Move",
-  "CreateGuild",
-  "JoinGuild",
-  "LeaveGuild",
-  "SetGuildWhitelist",
-  "RemoveGuildMember",
-  "SetEntityName",
-  "LevelUp",
-  "SendResources",
-  "OffloadArrival",
-  "BurnStructureResources",
-  "TransferExplorerResources",
-  "TransferExplorerResourcesToStructure",
-  "BurnResourceForResourceProduction",
-  "Explore",
-  "BattleGuard",
-  "Battle",
-  "GuardAttack",
-  "SettleVillage",
-  "MarkGameSettled",
+  "ReceiveVillageArmy",
+  "ApplyRelic",
 ];
 
 const blitzOnlyCommandMask = Object.values(nativeBlitzCommandBits).reduce((mask, bit) => mask | BigInt(bit), 0n);
 
 export const arenaCommandMask = (commandBits(arenaCommands) & ~commandBits(arenaClosedCommands)) | blitzOnlyCommandMask;
-
-const blitzCommandsWithoutRoute = ["OpenRelicChest", "CraftRelic"];
-
-const blitzPendingRoutedCommands = arenaCommands.filter(
-  (command) => !arenaClosedCommands.includes(command) && !blitzReturnedCommands.includes(command),
-);
-
-export const blitzPendingCommands = [...blitzPendingRoutedCommands, ...blitzCommandsWithoutRoute];
-
-export const blitzPendingCommandMask = commandBits(blitzPendingRoutedCommands);

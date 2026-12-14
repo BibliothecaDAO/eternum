@@ -97,7 +97,7 @@ staged = 'node_modules/.bin/prettier --check --ignore-unknown'
 cmd = 'bash contracts/l3/check-native.sh build && bash contracts/l3/check-native.sh build-blitz && pnpm run schema:native && pnpm run fixtures:native && bun contracts/l3/world-native/scripts/pin-release-classes.ts --write && git diff --binary > "$FLOW_TMP/schema.patch"'
 
 [kind.balance-write]
-cmd = 'pnpm run build:packages && bun contracts/l3/world-native/scripts/balance-modules.ts && git add -N contracts/l3/world-native/src && git diff --binary > "$FLOW_TMP/balance.patch"'
+cmd = 'pnpm run build:packages && bun contracts/l3/world-native/scripts/balance-modules.ts && git add -N contracts/l3/world-native/src contracts/l3/world-native/schema && git diff --binary > "$FLOW_TMP/balance.patch"'
 
 [kind.ledger-abi-write]
 cmd = 'bash contracts/l3/check-native.sh ledger-abi && git add -N contracts/l2/ledger/schema && git diff --binary -- contracts/l2/ledger/schema > "$FLOW_TMP/ledger-abi.patch"'

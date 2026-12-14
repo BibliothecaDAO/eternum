@@ -225,26 +225,24 @@ const RELEASE = {
 };
 const SHARD = { chainId: DEV_CHAIN, url: "https://herald.dev.test" };
 
-test("the release route hands the commit's release to the registrar and answers its report", async () => {
+test("the release route hands the commit's releases to the registrar and answers its report", async () => {
   const { app, applyRelease: registrar } = fixture();
   const report = {
     shard: {
       chainId: DEV_CHAIN,
-      releaseId: 2,
-      games: [{ gameId: 1, from: 1, to: 2, transactions: ["0xa"] }],
-      opened: ["0xb"],
+      releases: [{ releaseId: 2, games: [{ gameId: 1, from: 1, to: 2, transactions: ["0xa"] }], opened: ["0xb"] }],
     },
   };
   registrar.mockResolvedValueOnce(report);
-  const response = await applyRelease(app, { release: RELEASE, shard: SHARD });
+  const response = await applyRelease(app, { releases: [RELEASE], shard: SHARD });
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual(report);
-  expect(registrar).toHaveBeenCalledWith(RELEASE, SHARD);
+  expect(registrar).toHaveBeenCalledWith([RELEASE], SHARD);
 });
 
 test("a deployment whose box never built sends no release and no shard", async () => {
   const { app, applyRelease: registrar } = fixture();
-  expect((await applyRelease(app, { release: null, shard: null })).status).toBe(200);
+  expect((await applyRelease(app, { releases: null, shard: null })).status).toBe(200);
   expect(registrar).toHaveBeenCalledWith(null, null);
 });
 
@@ -252,13 +250,15 @@ test.each([
   [{}],
   [null],
   [{ releaseId: 2 }],
-  [{ release: { ...RELEASE, releaseId: 0 } }],
-  [{ release: { ...RELEASE, schema: "0x2fbd" } }],
-  [{ release: { ...RELEASE, logic: {} } }],
-  [{ release: { ...RELEASE, logic: { season: "season" } } }],
-  [{ release: { ...RELEASE, migration: undefined }, shard: SHARD }],
-  [{ release: RELEASE }],
-  [{ release: RELEASE, shard: { chainId: DEV_CHAIN } }],
+  [{ release: RELEASE, shard: SHARD }],
+  [{ releases: [], shard: SHARD }],
+  [{ releases: [{ ...RELEASE, releaseId: 0 }], shard: SHARD }],
+  [{ releases: [{ ...RELEASE, schema: "0x2fbd" }], shard: SHARD }],
+  [{ releases: [{ ...RELEASE, logic: {} }], shard: SHARD }],
+  [{ releases: [{ ...RELEASE, logic: { season: "season" } }], shard: SHARD }],
+  [{ releases: [RELEASE, { ...RELEASE, migration: undefined }], shard: SHARD }],
+  [{ releases: [RELEASE] }],
+  [{ releases: [RELEASE], shard: { chainId: DEV_CHAIN } }],
 ])("the release route refuses %j before the registrar signs anything", async (body) => {
   const { app, applyRelease: registrar } = fixture();
   const response = await applyRelease(app, body);
@@ -277,7 +277,7 @@ test.each([
 ])("the release route names the refusal %s", async (code) => {
   const { app, applyRelease: registrar } = fixture();
   registrar.mockRejectedValueOnce(new Error(code));
-  const response = await applyRelease(app, { release: RELEASE, shard: SHARD });
+  const response = await applyRelease(app, { releases: [RELEASE], shard: SHARD });
   expect(response.status).toBe(409);
   expect(await response.json()).toEqual({ error: code });
 });
@@ -286,7 +286,7 @@ test("an unexpected release failure is reported without its detail", async () =>
   const { app, applyRelease: registrar } = fixture();
   vi.spyOn(console, "error").mockImplementation(() => {});
   registrar.mockRejectedValueOnce(new Error("rpc https://secret.test failed"));
-  const response = await applyRelease(app, { release: RELEASE, shard: SHARD });
+  const response = await applyRelease(app, { releases: [RELEASE], shard: SHARD });
   expect(response.status).toBe(503);
   expect(await response.json()).toEqual({ error: "release_apply_failed" });
 });

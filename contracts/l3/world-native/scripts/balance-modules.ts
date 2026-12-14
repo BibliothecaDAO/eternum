@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   blitzPointRules,
@@ -8,11 +8,10 @@ import {
   seasonOneReleaseDefinition,
 } from "../../../../config/deployer/clean/config/native-preset";
 import { BLITZ_EXPLORATION_STRENGTH_CAP, blitzExplorationRewards } from "../../../../config/source/blitz/balance";
-import { blitzPendingCommandMask } from "../../../../config/source/common/native-commands";
 import { FRONTIER_S1_PRESET_ID } from "../../../../config/source/common/native-preset-modes";
 import { nativePresetForId } from "../../../../config/source/native";
 import { archiveOutgoingRelease, releaseDefinitionText } from "../codec/release-definition";
-import { NATIVE_RELEASES } from "../../../../deploy/release/native-release";
+import { NATIVE_RELEASES, RELEASE_NAMES, type ReleaseName } from "../../../../deploy/release/native-release";
 import wireIds from "../schema/wire-ids.json";
 
 type PresetDefinition = ReturnType<typeof buildNativePreset>;
@@ -62,27 +61,36 @@ export function blitzBalanceModules(definition: PresetDefinition): Record<string
   return {
     resources: resourcesModule(definition.resources),
     structures: blitzStructuresModule(definition.structures),
-    rules: [
-      rulesModule(definition.rules, assertBlitzSwitches),
-      number("PENDING_COMMANDS", "u128", blitzPendingCommandMask),
-    ].join("\n\n"),
+    rules: rulesModule(definition.rules, assertBlitzSwitches),
     settlement: blitzSettlementModule(definition.settlement),
     points: blitzPointsModule(blitzPointRules()),
     exploration: blitzExplorationModule(blitzExplorationRewards),
   };
 }
 
-export function writeRelease(frontier: PresetDefinition, blitz: PresetDefinition): void {
-  const incoming = releaseDefinitionText(NATIVE_RELEASES.frontier.release, frontier);
-  archiveCurrentRelease(JSON.parse(incoming));
-  writeBalanceModules(balanceModules(frontier), blitzBalanceModules(blitz));
-  writeFileSync(new URL("schema/release-definition.json", world), incoming);
+const CURRENT_DEFINITIONS: Record<ReleaseName, string> = {
+  frontier: "schema/release-definition.json",
+  blitz: "schema/blitz-release-definition.json",
+};
+
+export function writeRelease(definitions: Record<ReleaseName, PresetDefinition>): void {
+  writeBalanceModules(balanceModules(definitions.frontier), blitzBalanceModules(definitions.blitz));
+  for (const name of RELEASE_NAMES) writeReleaseDefinition(name, definitions[name]);
 }
 
-function archiveCurrentRelease(incoming: Parameters<typeof archiveOutgoingRelease>[2]): void {
+function writeReleaseDefinition(name: ReleaseName, definition: PresetDefinition): void {
+  const path = new URL(CURRENT_DEFINITIONS[name], world);
+  const incoming = releaseDefinitionText(NATIVE_RELEASES[name].release, definition);
+  if (existsSync(path)) archiveOutgoing(JSON.parse(readFileSync(path, "utf8")), JSON.parse(incoming));
+  writeFileSync(path, incoming);
+}
+
+function archiveOutgoing(
+  outgoing: Parameters<typeof archiveOutgoingRelease>[1],
+  incoming: Parameters<typeof archiveOutgoingRelease>[2],
+): void {
   const archivePath = new URL("schema/release-definitions.json", world);
   const archive = JSON.parse(readFileSync(archivePath, "utf8"));
-  const outgoing = JSON.parse(readFileSync(new URL("schema/release-definition.json", world), "utf8"));
   const next = archiveOutgoingRelease(archive, outgoing, incoming);
   if (next !== archive) writeFileSync(archivePath, `${JSON.stringify(next, null, 2)}\n`);
 }
@@ -610,4 +618,4 @@ function scalar(type: string, field: string, value: CairoValue): string {
   throw new Error(`${type}.${field} is not a whole number: ${String(value)}`);
 }
 
-if (import.meta.main) writeRelease(seasonOneReleaseDefinition(), blitzReleaseDefinition());
+if (import.meta.main) writeRelease({ frontier: seasonOneReleaseDefinition(), blitz: blitzReleaseDefinition() });

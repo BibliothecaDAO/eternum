@@ -15,7 +15,7 @@ import type { RegisteredShard } from "@realms-world/value-ledger";
 import { readThroughDependency } from "@realms-world/chain";
 import {
   isRegisteredShard,
-  isReleaseIdentity,
+  areReleaseIdentities,
   RELEASE_REFUSALS,
   type ReleaseIdentity,
   type ReleaseReport,
@@ -34,7 +34,7 @@ interface LaunchAppDependencies {
     armFor(dueAt: number): Promise<void>;
     joinFailure(): Promise<JoinFailure | null>;
     wakeAt(): Promise<number | null>;
-    applyRelease(release: ReleaseIdentity | null, shard: RegisteredShard | null): Promise<ReleaseReport>;
+    applyRelease(releases: ReleaseIdentity[] | null, shard: RegisteredShard | null): Promise<ReleaseReport>;
   };
 }
 
@@ -201,17 +201,14 @@ export const createLaunchApp = (dependencies: LaunchAppDependencies) => {
   );
   app.post("/api/factory/testnet-games", (context) => respondWithTestnet(context, dependencies));
 
-  // The Cloudflare deploy's release step: the running Frontier games take the release its commit ships, as its box
-  // build baked it, before its client goes live. A refusal names its reason; a rerun on games already there sends
-  // nothing.
   app.post("/api/factory/release", async (context) => {
-    const body = (await context.req.json().catch(() => null)) as { release?: unknown; shard?: unknown } | null;
-    const release = body?.release;
+    const body = (await context.req.json().catch(() => null)) as { releases?: unknown; shard?: unknown } | null;
+    const releases = body?.releases;
     const shard = body?.shard;
-    if ((release !== null && !isReleaseIdentity(release)) || (shard !== null && !isRegisteredShard(shard)))
+    if ((releases !== null && !areReleaseIdentities(releases)) || (shard !== null && !isRegisteredShard(shard)))
       return context.json({ error: "invalid_release" }, 400);
     try {
-      return context.json(await dependencies.registrar.applyRelease(release, shard));
+      return context.json(await dependencies.registrar.applyRelease(releases, shard));
     } catch (error) {
       const message = error instanceof Error ? error.message : "";
       if ((RELEASE_REFUSALS as readonly string[]).includes(message)) return context.json({ error: message }, 409);

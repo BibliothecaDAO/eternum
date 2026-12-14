@@ -54,7 +54,7 @@ const launchAppOf = (env: LaunchEnv, chainId?: string | null) => {
       armFor: (dueAt) => registrarOf(env).armFor(dueAt),
       joinFailure: () => registrarOf(env).joinFailure(),
       wakeAt: () => registrarOf(env).wakeAt(),
-      applyRelease: (release, shard) => registrarOf(env).applyRelease(release, shard),
+      applyRelease: (releases, shard) => registrarOf(env).applyRelease(releases, shard),
     },
   });
 };

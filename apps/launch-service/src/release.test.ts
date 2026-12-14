@@ -261,23 +261,19 @@ describe("interrupted Frontier launches", () => {
     const restarted = new D1LaunchStore(database.db, testChain());
     expect((await restarted.find("madara.frontier", run.name))?.status).toBe("running");
     const { chain, applied } = chainOf({ [run.name]: 7 });
-    const advanced = await advanceGames(
-      chain,
-      published(1, 2),
-      candidate(2),
-      await restarted.gameNames("madara.frontier"),
-    );
+    const advanced = await advanceGames(chain, published(1, 2), candidate(2), await restarted.gameNames());
     expect(advanced).toEqual([{ gameId: 7, from: 1, to: 2, transactions: ["0x1"] }]);
     expect(applied).toEqual([[7, 2]]);
   });
 
-  test("a queued Frontier launch that created nothing, and every Blitz game, stay out", async () => {
+  test("a queued launch that created nothing, and a game of another family, stay out", async () => {
     const store = new D1LaunchStore(database.db, testChain());
     const blitz = await store.enqueue({ environment: "madara.blitz", gameName: "bltz-3" });
     const queued = await store.enqueue({ environment: "madara.frontier", gameName: "frontier-next" });
-    const names = await store.gameNames("madara.frontier");
-    expect(names).toEqual([queued.name]);
+    const names = await store.gameNames();
+    expect(names.sort()).toEqual([blitz.name, queued.name].sort());
     const { chain, applied } = chainOf({ [blitz.name]: 3 });
+    chain.game = async () => ({ settled: false, family: 2n });
     expect(await advanceGames(chain, published(1, 2), candidate(2), names)).toEqual([]);
     expect(applied).toEqual([]);
   });

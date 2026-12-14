@@ -1,4 +1,5 @@
 import { CairoCustomEnum, CairoOption, CairoOptionVariant } from "starknet";
+import blitzReleaseFile from "../schema/blitz-release-definition.json";
 import releaseFile from "../schema/release-definition.json";
 import releaseArchive from "../schema/release-definitions.json";
 import type { DecodedRecord } from "./json";
@@ -34,7 +35,11 @@ function archivedReleaseFiles(archive: readonly ArchivedDefinition[]): ReleaseFi
   return archive.flatMap(({ releases, definition }) => releases.map((release) => ({ release, definition })));
 }
 
-export const RELEASE_DEFINITIONS = readReleaseDefinitions(...archivedReleaseFiles(releaseArchive), releaseFile);
+export const RELEASE_DEFINITIONS = readReleaseDefinitions(
+  ...archivedReleaseFiles(releaseArchive),
+  releaseFile,
+  blitzReleaseFile,
+);
 
 export function archiveOutgoingRelease(
   archive: readonly ArchivedDefinition[],

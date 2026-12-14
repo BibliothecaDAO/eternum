@@ -9,14 +9,19 @@ from contextlib import nullcontext
 import deploy
 
 
-def release():
-    return {"commit": "abc", "releaseId": 1, "schema": "0xs", "migrationClassHash": "0x0",
-            "classes": {"games": "0x1", "logic": {"Season": "0x2", "Map": "0x3"}, "account": "0x4", "verifier": "0x5"}}
+def shipped(release_id=1, family=1, logic=None, migration="0x0", games="0x1", schema="0xs"):
+    return {"family": family, "releaseId": release_id, "schema": schema, "migrationClassHash": migration,
+            "classes": {"games": games, "logic": logic or {"Season": "0x2", "Map": "0x3"}, "account": "0x4", "verifier": "0x5"}}
+
+
+def release(*releases):
+    return {"commit": "abc", "releases": list(releases) or [shipped()]}
 
 
 def deployed():
-    manifest = {"native": {"releaseId": 1, "activeSchema": "0xs", "gamesClassHash": "0x01", "verifierClassHash": "0x5", "migrationClassHash": "0x0",
-                           "logic": {"Season": "0x2", "Map": "0x3"}},
+    manifest = {"native": {"activeSchema": "0xs", "gamesClassHash": "0x01", "verifierClassHash": "0x5",
+                           "releases": frontier_line({"1": "0xs"}),
+                           "current": {"1": {"releaseId": 1, "migrationClassHash": "0x0", "logic": {"Season": "0x2", "Map": "0x3"}}}},
                 "shard": {"accountClassHash": "0x4"}}
     return manifest
 
@@ -39,9 +44,9 @@ class DeployTest(unittest.TestCase):
 
     def test_every_difference_from_the_release_is_named(self):
         manifest = deployed()
-        manifest["native"]["logic"]["Map"] = "0x9"
-        manifest["native"]["logic"]["Troops"] = "0x7"
-        manifest["native"]["migrationClassHash"] = "0x6"
+        current = manifest["native"]["current"]["1"]
+        current["logic"].update(Map="0x9", Troops="0x7")
+        current["migrationClassHash"] = "0x6"
         manifest["shard"]["accountClassHash"] = "0x8"
         differences = deploy.release_differences(release(), manifest)
         self.assertEqual(differences, [
@@ -290,8 +295,7 @@ class RestartUnfinishedTest(unittest.TestCase):
                 'shard': 'test', 'chain_id': 'TEST', 'guardian_url': inputs['guardian_url'], 'l2_gas_bound': '0x10'}))
             with patch.object(deploy.shard, 'read_guardian_identity', return_value={'guardianPublicKey': '0x7'}):
                 self.assertEqual(deploy.unfinished_differences(data, inputs, release()), [])
-                candidate = release()
-                candidate['classes']['games'] = '0x99'
+                candidate = release(shipped(games='0x99'))
                 self.assertEqual(deploy.unfinished_differences(data, inputs, candidate), ['Games class 0x01, release has 0x99'])
                 manifest['shard']['chainId'] = '0x99'
                 (data / 'native-world.json').write_text(json.dumps(manifest))
@@ -313,30 +317,29 @@ class RestartUnfinishedTest(unittest.TestCase):
             (data / 'init-configuration.json').write_text(json.dumps({
                 'shard': 'test', 'chain_id': 'TEST', 'guardian_url': inputs['guardian_url'], 'l2_gas_bound': '0x10'}))
 
-            def candidate(release_id, **changes):
-                facts = release()
-                facts['releaseId'] = release_id
-                facts['classes']['logic']['Season'] = '0x22'
-                facts['migrationClassHash'] = '0x23'
-                for key, value in changes.items():
-                    if key == 'games':
-                        facts['classes']['games'] = value
-                    else:
-                        facts[key] = value
-                return facts
+            def blitz(release_id, **changes):
+                return shipped(release_id, family=2, **changes)
 
+            changed = {'logic': {'Season': '0x22', 'Map': '0x3'}, 'migration': '0x23'}
             with patch.object(deploy.shard, 'read_guardian_identity', return_value={'guardianPublicKey': '0x7'}):
-                differences = lambda facts: deploy.unfinished_differences(data, inputs, facts)
-                self.assertEqual(differences(candidate(2)), [])
-                self.assertEqual(differences(candidate(3)), [
-                    'release id 1, release has 3', 'Season class 0x2, release has 0x22',
-                    'migration class 0x0, release has 0x23'])
-                self.assertEqual(differences(candidate(2, games='0x99')), ['Games class 0x01, release has 0x99'])
-                self.assertEqual(differences(candidate(2, schema='0xother')), ['schema 0xs, release has 0xother'])
-            # After the run the shard must run this release exactly: verification never accepts the previous one.
-            self.assertEqual(deploy.release_differences(candidate(2), manifest), [
+                differences = lambda *releases: deploy.unfinished_differences(data, inputs, release(*releases))
+                self.assertEqual(differences(shipped(2, **changed)), [])
+                self.assertEqual(differences(shipped(), blitz(2)), [])
+                self.assertEqual(differences(shipped(2, **changed), blitz(3)), [])
+                self.assertEqual(differences(shipped(3), blitz(4)), ['releases [3, 4] do not follow release 1'])
+                self.assertEqual(differences(shipped(), blitz(3)), ['releases [3] do not follow release 1'])
+                self.assertEqual(differences(shipped(**changed), blitz(2)), [
+                    'Season class 0x2, release has 0x22', 'migration class 0x0, release has 0x23'])
+                self.assertEqual(differences(shipped(2, games='0x99')), ['Games class 0x01, release has 0x99'])
+                self.assertEqual(differences(shipped(2, schema='0xother')), ['schema 0xs, release has 0xother'])
+            self.assertEqual(deploy.release_differences(release(shipped(2, **changed), blitz(3)), manifest), [
                 'release id 1, release has 2', 'Season class 0x2, release has 0x22',
-                'migration class 0x0, release has 0x23'])
+                'migration class 0x0, release has 0x23', 'family 2 runs no release, release has 3'])
+
+    def test_a_manifest_written_before_blitz_takes_the_next_releases(self):
+        manifest = deployed()
+        del manifest['native']['current']
+        self.assertEqual(deploy.line_differences(release(shipped(2), shipped(3, family=2)), manifest), [])
 
 
 def frontier_line(schemas):
@@ -465,7 +468,7 @@ class PublishReleasesTest(unittest.TestCase):
             directory = Path(temporary)
             (directory / "data").mkdir()
             (directory / "data/native-world.json").write_text(json.dumps({"native": {
-                "releaseId": release_id, "activeSchema": "0xs",
+                "activeSchema": "0xs", "current": {"1": {"releaseId": release_id}},
                 "releases": frontier_line(release_schemas or {"1": "0xs", "2": "0xs"})}}))
             stages = []
             with (

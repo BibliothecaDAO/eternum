@@ -10,19 +10,31 @@ import { assertReleaseLine, loadNativeWorld } from "./artifacts";
 import { buildNativeManifest } from "./manifest";
 import { deployNativeWorld } from "./deploy";
 import { inspectNativeWorld } from "./plan";
-import type { NativeReleaseFacts, NativeWorldManifest } from "./types";
+import { NATIVE_RELEASES, releaseNameOf } from "../../../../../deploy/release/native-release";
+import type { NativeReleaseFacts, NativeWorldManifest, ShippedReleases } from "./types";
 
 export function checkReleaseLine(args: CliArgs): void {
   const manifest = readShardManifest<NativeWorldManifest>(
     args.manifest ?? requiredEnvironment("NATIVE_WORLD_MANIFEST"),
   );
-  const release = readReleaseFacts(args);
-  assertReleaseLine(release, manifest.native ? manifest : undefined);
-  console.log(JSON.stringify({ event: "native_release_line_checked", releaseId: release.releaseId }));
+  const { releases } = readShippedReleases(args);
+  for (const release of releases) assertReleaseLine(release, manifest.native ? manifest : undefined);
+  console.log(
+    JSON.stringify({ event: "native_release_line_checked", releases: releases.map(({ releaseId }) => releaseId) }),
+  );
 }
 
-const readReleaseFacts = (args: CliArgs): NativeReleaseFacts =>
-  JSON.parse(readFileSync(args["release-facts"] ?? "/release/release-facts.json", "utf8")) as NativeReleaseFacts;
+const readShippedReleases = (args: CliArgs): ShippedReleases =>
+  JSON.parse(readFileSync(args["release-facts"] ?? "/release/release-facts.json", "utf8")) as ShippedReleases;
+
+function readReleaseFacts(args: CliArgs): NativeReleaseFacts {
+  const releaseId = Number(required(args, "release"));
+  const { releases } = readShippedReleases(args);
+  const release = releases.find((shipped) => shipped.releaseId === releaseId);
+  if (!release)
+    throw new Error(`This image ships releases ${releases.map((r) => r.releaseId).join(", ")}, not ${releaseId}`);
+  return release;
+}
 
 export async function runNativeDeployment(args: CliArgs, root: string): Promise<void> {
   const manifestPath = args.manifest ?? requiredEnvironment("NATIVE_WORLD_MANIFEST");
@@ -36,8 +48,11 @@ export async function runNativeDeployment(args: CliArgs, root: string): Promise<
   if (!manifest.native && Object.keys(manifest).some((key) => key !== "shard"))
     throw new Error("Cannot replace a non-native deployment manifest");
   const previous = manifest.native ? manifest : undefined;
+  const release = readReleaseFacts(args);
   const local = loadNativeWorld({
-    artifacts: args.artifacts ?? resolve(root, "contracts/l3/world-native/target/dev"),
+    artifacts:
+      args.artifacts ??
+      resolve(root, "contracts/l3/world-native", NATIVE_RELEASES[releaseNameOf(release.family)].artifacts),
     schemaPath: args.schema ?? resolve(root, "contracts/l3/world-native/schema/schema.json"),
     seed,
     authority,
@@ -46,7 +61,7 @@ export async function runNativeDeployment(args: CliArgs, root: string): Promise<
     vrfPublicKey: manifest.shard.vrfPublicKey,
     l2GasBound: manifest.shard.l2GasBound,
     previous,
-    release: readReleaseFacts(args),
+    release,
     authentication: {
       account_class: manifest.shard.accountClassHash,
       guardian_public_key: manifest.shard.guardianPublicKey,

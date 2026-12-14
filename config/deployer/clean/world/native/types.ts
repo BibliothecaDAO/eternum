@@ -16,7 +16,6 @@ export interface NativeWorldManifest {
   native: NativeRelease;
   world: { address: string; class_hash: string; seed: string; name: string; entrypoints: string[]; abi: Abi };
   contracts: Array<{ address: string; class_hash: string; init_calldata: string[]; selector: string }>;
-  abis: Abi;
   shard: ShardRecord;
 }
 /**
@@ -59,10 +58,14 @@ export interface NativeWorld {
   previous?: NativeWorldManifest;
 }
 export interface NativeReleaseFacts {
+  family: number;
   releaseId: number;
   schema: string;
   migrationClassHash: string;
   classes: { games: string; logic: Record<string, string>; account: string; verifier: string };
+}
+export interface ShippedReleases {
+  releases: NativeReleaseFacts[];
 }
 export interface NativeClassPlan {
   name: string;

@@ -2,8 +2,9 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readClassArtifact } from "../../config/deployer/clean/shared/declare";
+import type { NativeReleaseFacts, ShippedReleases } from "../../config/deployer/clean/world/native/types";
 import { schemaIdentity, type NativeSchema } from "../../contracts/l3/world-native/codec/schema";
-import { NATIVE_RELEASES } from "./native-release";
+import { NATIVE_RELEASES, RELEASE_NAMES, type ReleaseName } from "./native-release";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const WORLD = resolve(ROOT, "contracts/l3/world-native");
@@ -13,12 +14,18 @@ function classHash(base: string): string {
   return readClassArtifact(`${base}.contract_class.json`, `${base}.compiled_contract_class.json`).classHash;
 }
 
-function releaseFacts() {
+function readSchema(): NativeSchema {
   const schema = JSON.parse(readFileSync(resolve(WORLD, "schema/schema.json"), "utf8")) as NativeSchema;
   if (schemaIdentity(schema) !== schema.identity) throw new Error("Native schema identity mismatch");
-  const worldClass = (contract: string) => classHash(resolve(WORLD, `target/dev/world_native_${contract}`));
+  return schema;
+}
+
+function releaseFacts(name: ReleaseName, schema: NativeSchema): NativeReleaseFacts {
+  const { family, release, artifacts } = NATIVE_RELEASES[name];
+  const worldClass = (contract: string) => classHash(resolve(WORLD, artifacts, `world_native_${contract}`));
   return {
-    releaseId: NATIVE_RELEASES.frontier.release,
+    family,
+    releaseId: release,
     migrationClassHash: "0x0",
     schema: schema.identity,
     classes: {
@@ -30,4 +37,9 @@ function releaseFacts() {
   };
 }
 
-console.log(JSON.stringify(releaseFacts(), null, 2));
+function shippedReleases(): ShippedReleases {
+  const schema = readSchema();
+  return { releases: RELEASE_NAMES.map((name) => releaseFacts(name, schema)) };
+}
+
+console.log(JSON.stringify(shippedReleases(), null, 2));

@@ -1,10 +1,3 @@
-/**
- * The release step of a deployment: running Frontier games on supported presets advance to the deployed release,
- * signed by the launcher, which alone may apply a release. The box half registers the release and has Herald publish
- * it; this step refuses until the shard's registered release is the commit's, contents included, and Herald maps every
- * release a game moves through to the commit's schema. Then it advances each game one release at a time.
- */
-
 import type { ShardManifest } from "@bibliothecadao/eternum/game-sync";
 import type { RegisteredShard } from "@realms-world/value-ledger";
 
@@ -49,19 +42,19 @@ export interface AdvancedGame {
   transactions: string[];
 }
 
-export interface ShardRelease {
-  chainId: string;
+export interface FamilyRelease {
   releaseId: number;
   games: AdvancedGame[];
   opened: string[];
 }
 
-/**
- * `POST /api/factory/release`: the release the deployed commit ships. Null when the box half has never built, which
- * only a deployment with no active shard yet may send.
- */
+export interface ShardRelease {
+  chainId: string;
+  releases: FamilyRelease[];
+}
+
 export interface ApplyReleaseRequest {
-  release: ReleaseIdentity | null;
+  releases: ReleaseIdentity[] | null;
   shard: RegisteredShard | null;
 }
 
@@ -87,7 +80,7 @@ export const isRegisteredShard = (value: unknown): value is RegisteredShard =>
   typeof (value as RegisteredShard).chainId === "string" &&
   typeof (value as RegisteredShard).url === "string";
 
-export const isReleaseIdentity = (value: unknown): value is ReleaseIdentity => {
+const isReleaseIdentity = (value: unknown): value is ReleaseIdentity => {
   const release = value as Partial<ReleaseIdentity> | null;
   return (
     typeof release?.releaseId === "number" &&
@@ -104,10 +97,9 @@ export const isReleaseIdentity = (value: unknown): value is ReleaseIdentity => {
   );
 };
 
-/**
- * Advances supported running games among `gameNames` (the Frontier games the launch service created or may have created,
- * whatever their launch run's state) to `release`. Every check reads before anything is sent.
- */
+export const areReleaseIdentities = (value: unknown): value is ReleaseIdentity[] =>
+  Array.isArray(value) && value.length > 0 && value.every(isReleaseIdentity);
+
 export async function advanceGames(
   chain: ReleaseChain,
   herald: PublishedReleases,

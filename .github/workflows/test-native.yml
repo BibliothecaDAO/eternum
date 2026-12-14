@@ -144,7 +144,7 @@ jobs:
       - name: Check the generated balance modules, release record and oath vectors match the Season 1 definition
         run: |
           pnpm run fixtures:native
-          git diff --exit-code -- contracts/l3/world-native/src/balance contracts/l3/world-native/schema/release-definition.json contracts/l3/world-native/tests/fixtures
+          git diff --exit-code -- contracts/l3/world-native/src/balance contracts/l3/world-native/schema/release-definition.json contracts/l3/world-native/schema/blitz-release-definition.json contracts/l3/world-native/tests/fixtures
       - name: Type-check the shard tooling, harness and config
         run: |
           pnpm exec tsc -p deploy/athanor/tsconfig.json

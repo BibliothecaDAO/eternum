@@ -5,7 +5,6 @@ import { describe, expect, test } from "bun:test";
 import schema from "../../../../contracts/l3/world-native/schema/schema.json";
 import { nativeResearchConstants as research } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
-import { blitzPendingCommandMask } from "../../../source/common/native-commands";
 import { applyDeploymentConfigOverrides } from "../config/config-loader";
 import {
   blitzPointRules,
@@ -1090,7 +1089,6 @@ test("the Blitz balance holds its own switches and spacing, and none of the tabl
   expect(modules.exploration).toContain(`EXPLORATION_REWARDS: [ExplorationReward; ${blitzExplorationRewards.length}]`);
   expect(modules.rules).toContain("day_unit_seconds: 0");
   expect(modules.rules).toContain("entry_rule: 2");
-  expect(modules.rules).toContain(`pub const PENDING_COMMANDS: u128 = ${blitzPendingCommandMask};`);
   expect(modules.settlement).toContain("pub const SETTLEMENT_SPACING_STEPS: u32 = 6;");
   for (const absent of ["BOARD", "LABOR_STORES", "RESEARCH_PRICES"]) expect(modules.structures).not.toContain(absent);
   for (const absent of ["ORDER_ASPECTS", "STARTING_TROOPS"]) expect(modules.settlement).not.toContain(absent);

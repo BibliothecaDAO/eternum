@@ -37,7 +37,8 @@ RUN version=$(awk '$1=="scarb" {print $2}' /app/contracts/l3/world-native/.tool-
 RUN --mount=type=cache,target=/scarb-cache version=$(awk '$1=="scarb" {print $2}' /app/contracts/l3/world-native/.tool-versions) && \
     export XDG_CACHE_HOME=/scarb-cache/$version && cd contracts/l3/world-native && \
     for attempt in 1 2 3; do "/tools/$version/bin/scarb" fetch && break; test "$attempt" -lt 3 || exit 1; sleep 5; done && \
-    taskset -c 8-11 "/tools/$version/bin/scarb" build
+    taskset -c 8-11 "/tools/$version/bin/scarb" build && \
+    taskset -c 8-11 "/tools/$version/bin/scarb" --target-dir target/blitz build --features blitz
 # Keep the compiled artifacts available for schema generation without repeating the package assembly.
 FROM contracts AS build
 COPY . .

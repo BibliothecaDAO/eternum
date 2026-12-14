@@ -14,7 +14,6 @@ import {
 import { verifyAdvertisedPaymentMethods } from "./payment-methods";
 import { appleSignInKeyOf } from "./apple-sign-in";
 import { clientSite, shardInputs, type PagesSite } from "./settings";
-import { NATIVE_RELEASES } from "../release/native-release";
 import { readReleaseIdentity } from "./release-identity";
 import { heraldUrl } from "../../packages/core/src/sync/herald-routes";
 import type { ApplyReleaseRequest, ReleaseIdentity, ReleaseReport } from "../../apps/launch-service/src/operator-api";
@@ -94,7 +93,7 @@ export async function publishCloudflare(platform: Platform, revision: string) {
   await listOfficialShard(platform, revision);
   await deployWorkers(platform, revision, releaseWorkers);
   await buildClient(platform, revision);
-  await advanceFrontierRelease(platform, revision);
+  await advanceReleases(platform, revision);
   await deployWorkers(platform, revision, gameReaderWorkers);
   await keepChatRetention(platform);
   await publishClient(platform, revision);
@@ -155,12 +154,12 @@ export async function listOfficialShard(platform: Platform, revision: string) {
 type ShardRow = NonNullable<ApplyReleaseRequest["shard"]>;
 
 async function servedShard(platform: Platform, revision: string): Promise<ApplyReleaseRequest> {
-  const { release, chainId } = readReleaseIdentity(platform.store, revision);
-  if (!release) return { release, shard: null };
+  const { releases, chainId } = readReleaseIdentity(platform.store, revision);
+  if (!releases) return { releases, shard: null };
   if (!chainId) throw new PublicError("The box half has not prepared its shard; run it (pnpm run deploy) first");
   const url = shardInputs(platform.target).public_herald_url;
-  await requireHeraldServes(url, chainId, release);
-  return { release, shard: { chainId, url } };
+  await requireHeraldServes(url, chainId, releases);
+  return { releases, shard: { chainId, url } };
 }
 
 async function listedShard(platform: Platform, operator: string): Promise<ShardRow | null> {
@@ -178,7 +177,7 @@ async function listedShard(platform: Platform, operator: string): Promise<ShardR
 const isSameShard = (listed: ShardRow | null, shard: ShardRow) =>
   listed !== null && isSameChain(listed.chainId, shard.chainId) && listed.url === shard.url;
 
-async function requireHeraldServes(herald: string, chainId: string, release: ReleaseIdentity) {
+async function requireHeraldServes(herald: string, chainId: string, releases: readonly ReleaseIdentity[]) {
   const response = await fetch(heraldUrl(herald, "manifest", {}), {
     redirect: "error",
     headers: { "User-Agent": "realms-deployment/1" },
@@ -192,9 +191,12 @@ async function requireHeraldServes(herald: string, chainId: string, release: Rel
   } | null;
   if (!isSameChain(manifest?.chainId, chainId))
     throw new PublicError("Herald serves another chain than the box's; rerun the box half (pnpm run deploy)");
-  if (manifest?.releases?.[String(release.releaseId)]?.schema !== release.schema)
+  const unpublished = releases.find(
+    ({ releaseId, schema }) => manifest?.releases?.[String(releaseId)]?.schema !== schema,
+  );
+  if (unpublished)
     throw new PublicError(
-      `Herald does not publish release ${release.releaseId} with the box's schema; rerun the box half (pnpm run deploy)`,
+      `Herald does not publish release ${unpublished.releaseId} with the box's schema; rerun the box half (pnpm run deploy)`,
     );
 }
 
@@ -227,23 +229,18 @@ function isSameChain(value: unknown, chainId: string) {
 
 /** What the release route's refusals mean for the person running the deploy. */
 const RELEASE_REFUSALS: Record<string, string> = {
-  release_unverified: "the box half has never built this release; run it (pnpm run deploy) first",
-  release_not_registered: "the shard has not registered it yet; run the box half (pnpm run deploy) first",
+  release_unverified: "the box half has never built these releases; run it (pnpm run deploy) first",
+  release_not_registered: "the shard has not registered one yet; run the box half (pnpm run deploy) first",
   release_contents_differ:
-    "the shard registered other contents under this release number; run the box half at this commit, or bump the release",
-  release_unpublished: "Herald does not publish it with this commit's schema; rerun the box half",
+    "the shard registered other contents under a release number; run the box half at this commit, or bump the release",
+  release_unpublished: "Herald does not publish one with this commit's schema; rerun the box half",
   release_older_than_shard: "the shard runs a newer release; deploy a newer commit",
   release_downgrade: "a running game is pinned past it; deploy a newer commit",
 };
 
-/**
- * The running Frontier games take the release this commit ships, as the box half built it, before its client goes
- * live: the launch Worker applies it as the launcher. It refuses until the shard has registered exactly that release
- * and Herald publishes it with the commit's schema; a rerun sends nothing.
- */
-export async function advanceFrontierRelease(platform: Platform, revision: string) {
+export async function advanceReleases(platform: Platform, revision: string) {
   if (!platform.apply) throw new PublicError("Dry run cannot advance a release");
-  deploymentStage("advance Frontier release");
+  deploymentStage("advance releases");
   const secrets = platform.store.read<Secrets>("secrets.json");
   if (!secrets) throw new PublicError("Service credentials are missing; run setup with --apply before publishing");
   const request = await servedShard(platform, revision);
@@ -261,20 +258,20 @@ export async function advanceFrontierRelease(platform: Platform, revision: strin
   const body = (await response.json().catch(() => null)) as (ReleaseReport & { error?: string }) | null;
   if (!response.ok || body?.shard === undefined) {
     const code = typeof body?.error === "string" ? body.error : "release_apply_failed";
-    throw new PublicError(
-      `Release ${NATIVE_RELEASES.frontier.release}: ${RELEASE_REFUSALS[code] ?? code}.`,
-      response.status,
-      code,
-    );
+    throw new PublicError(`${releaseNames(request)}: ${RELEASE_REFUSALS[code] ?? code}.`, response.status, code);
   }
   platform.store.write("release-advance.json", body);
   if (body.shard) {
-    const { chainId, games, opened } = body.shard;
-    for (const { gameId, from, to } of games)
-      console.log(`Frontier game ${gameId} on ${chainId}: release ${from} → ${to}.`);
-    if (opened.length) console.log(`New games on ${chainId} start on release ${NATIVE_RELEASES.frontier.release}.`);
+    const { chainId, releases } = body.shard;
+    for (const { releaseId, games, opened } of releases) {
+      for (const { gameId, from, to } of games) console.log(`Game ${gameId} on ${chainId}: release ${from} → ${to}.`);
+      if (opened.length) console.log(`New games of its family on ${chainId} start on release ${releaseId}.`);
+    }
   }
 }
+
+const releaseNames = ({ releases }: ApplyReleaseRequest) =>
+  releases ? `Releases ${releases.map(({ releaseId }) => releaseId).join(", ")}` : "No release";
 
 export function clientEnvironment(platform: Platform, revision: string) {
   return {

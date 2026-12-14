@@ -19,9 +19,13 @@ export const manifest: NativeManifest = {
     releases: releaseLine(schema.identity, [1]),
     schemas: { [schema.identity]: schema },
     gamesClassHash: "0x123",
-    migrationClassHash: "0x0",
-    releaseId: 1,
-    logic: Object.fromEntries(schema.logicClasses.map(({ name }) => [name, "0x123"])),
+    current: {
+      1: {
+        releaseId: 1,
+        migrationClassHash: "0x0",
+        logic: Object.fromEntries(schema.logicClasses.map(({ name }) => [name, "0x123"])),
+      },
+    },
   },
 };
 export const raw = (event: RpcEvent) => ({

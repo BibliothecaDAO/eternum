@@ -47,8 +47,9 @@ class BuildImagesTest(unittest.TestCase):
         dockerfile = (shard.ROOT / 'deploy/shard/Dockerfile').read_text()
         contracts = dockerfile.split(' AS contracts\n', 1)[1].split('FROM contracts AS build', 1)[0]
         self.assertNotIn('COPY . .', contracts)
-        builds = [line for line in contracts.splitlines() if 'scarb" build' in line]
-        self.assertEqual(len(builds), 3)
+        builds = [line for line in contracts.splitlines() if 'bin/scarb"' in line and ' build' in line]
+        self.assertEqual(len(builds), 4)
+        self.assertTrue(any('--target-dir target/blitz build --features blitz' in line for line in builds))
         self.assertTrue(all('taskset -c 8-11' in line for line in builds))
 
     def test_equal_herald_sources_build_the_same_binary(self):

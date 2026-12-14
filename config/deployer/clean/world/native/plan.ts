@@ -4,7 +4,7 @@ import type { NativeReleases } from "@bibliothecadao/eternum/game-sync";
 import { deployedClass, isClassDeclared } from "../../shared/declare";
 import { canonicalRealmTraits, realmCatalogueDigest } from "./realm-catalogue";
 import type { NativePlan, NativeWorld } from "./types";
-import { NATIVE_RELEASES } from "../../../../../deploy/release/native-release";
+import { latestReleaseOfFamily } from "./releases";
 
 export async function inspectNativeWorld(local: NativeWorld, provider: RpcProvider): Promise<NativePlan> {
   assertReleaseLine(local.release, local.previous);
@@ -101,7 +101,7 @@ async function inspectRelease(
       )[0]!,
     ) === 1n;
   const releaseId = local.release.releaseId;
-  if (await isRegistered(releaseId + 1))
+  if ((await latestReleaseOfFamily(local, provider, block)) > releaseId)
     blockers.push("Cannot redeploy an older release over a newer registered release");
   if (!(await isRegistered(releaseId))) {
     if (!(await isRegistered(releaseId - 1))) blockers.push("Release must follow the latest registered release");
@@ -119,7 +119,7 @@ async function inspectRelease(
   const registered = (await view("release")) as { family: bigint; migration: bigint };
   const classes = (await view("release_classes")) as bigint[];
   if (
-    registered.family !== BigInt(NATIVE_RELEASES.frontier.family) ||
+    registered.family !== BigInt(local.release.family) ||
     classes.length !== local.logic.length ||
     !local.logic.every(({ classHash }, slot) => classes[slot] === BigInt(classHash)) ||
     registered.migration !== BigInt(local.release.migrationClassHash)

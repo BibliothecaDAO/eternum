@@ -29,6 +29,7 @@ async function main() {
     "launcher",
     "ledger-operator",
     "schema",
+    "release",
     "release-facts",
     "catch-up-castles",
   ]);

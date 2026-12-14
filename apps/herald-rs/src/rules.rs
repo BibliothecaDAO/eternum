@@ -8,8 +8,10 @@ use crate::schema::{Registry, TypeDefinition};
 use crate::troops::normalize_stamina;
 
 pub const ARCHIVE_JSON: &str = include_str!("../../../contracts/l3/world-native/schema/release-definitions.json");
-pub const CURRENT_JSON: &str =
-    include_str!("../../../contracts/l3/world-native/schema/release-definition.json");
+pub const CURRENT_JSON: [&str; 2] = [
+    include_str!("../../../contracts/l3/world-native/schema/release-definition.json"),
+    include_str!("../../../contracts/l3/world-native/schema/blitz-release-definition.json"),
+];
 
 pub struct ReleaseDefinitions(HashMap<u64, Value>);
 
@@ -17,7 +19,6 @@ impl ReleaseDefinitions {
     pub fn load() -> Result<ReleaseDefinitions, String> {
         let mut definitions = HashMap::new();
         let archive: Vec<Value> = serde_json::from_str(ARCHIVE_JSON).map_err(|e| e.to_string())?;
-        let current: Value = serde_json::from_str(CURRENT_JSON).map_err(|e| e.to_string())?;
         let mut files: Vec<(u64, Value)> = Vec::new();
         for file in archive {
             for release in file["releases"]
@@ -32,12 +33,15 @@ impl ReleaseDefinitions {
                 ));
             }
         }
-        files.push((
-            current["release"]
-                .as_u64()
-                .ok_or("A release definition names no release")?,
-            current["definition"].clone(),
-        ));
+        for json in CURRENT_JSON {
+            let current: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
+            files.push((
+                current["release"]
+                    .as_u64()
+                    .ok_or("A release definition names no release")?,
+                current["definition"].clone(),
+            ));
+        }
         for (release, definition) in files {
             if definitions.insert(release, definition).is_some() {
                 return Err(format!("Two rule definitions for release {release}"));

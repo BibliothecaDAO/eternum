@@ -71,7 +71,7 @@ describe("the release definitions", () => {
   it("holds a rule definition for every release from the oldest archived one through the current release", () => {
     const releases = [...RELEASE_DEFINITIONS.keys()].sort((left, right) => left - right);
     const oldest = releases[0]!;
-    const current = NATIVE_RELEASES.frontier.release;
+    const current = Math.max(...Object.values(NATIVE_RELEASES).map(({ release }) => release));
     expect(releases).toEqual(Array.from({ length: current - oldest + 1 }, (_, index) => oldest + index));
   });
 

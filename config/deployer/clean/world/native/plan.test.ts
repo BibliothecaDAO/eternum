@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { type Account, type RpcProvider } from "starknet";
 import schemaJson from "../../../../../contracts/l3/world-native/schema/schema.json";
 import { canonicalRealmTraits, realmCatalogueDigest } from "./realm-catalogue";
-import { assertBalanceSince, assertFamilyLogicReturned, loadNativeWorld } from "./artifacts";
+import { assertBalanceSince, loadNativeWorld } from "./artifacts";
 import { inspectNativeWorld } from "./plan";
 import { deployNativeWorld } from "./deploy";
 import { registerNativeRelease } from "./releases";
@@ -10,7 +10,6 @@ import { buildNativeManifest } from "./manifest";
 import type { NativeWorld } from "./types";
 import { nativeBalanceIdentity } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeIdentifiers } from "../../../../../contracts/l3/world-native/schema/client.gen";
-import { blitzPendingCommands } from "../../../../source/common/native-commands";
 import { NATIVE_RELEASES } from "../../../../../deploy/release/native-release";
 
 const authentication = { account_class: "0x77", guardian_public_key: "0x88" };
@@ -30,6 +29,7 @@ function fixture() {
     schema: schemaJson,
     logic,
     release: {
+      family: nativeIdentifiers.family.FRONTIER,
       releaseId: 1,
       schema: schemaJson.identity,
       migrationClassHash: "0x0",
@@ -94,7 +94,10 @@ function fixture() {
         if (!release) throw new Error("unknown release");
         return [String(release.classes.length), ...release.classes];
       }
-      if (entrypoint === "latest_release_of") return [String(Math.max(0, ...[...state.releases.keys()]))];
+      if (entrypoint === "latest_release_of") {
+        const line = [...state.releases].filter(([, { family }]) => family === Number(calldata[0]));
+        return [String(Math.max(0, ...line.map(([id]) => id)))];
+      }
       if (entrypoint === "realm_catalogue") return [String(catalogue.initialized), catalogue.digest];
       if (entrypoint === "authentication")
         return [state.authentication.account_class, state.authentication.guardian_public_key];
@@ -396,6 +399,7 @@ describe("native deployment planning", () => {
     local.previous = buildNativeManifest(local, { before: synced, after: synced }, shard);
     local.release.releaseId = since + 1;
     local.previous.native.releaseBalances = { [since]: other };
+    local.previous.native.releases = { [since]: { schema: local.release.schema, family: 1, previous: 0 } };
     await expect(
       deployNativeWorld(local, rpc as unknown as Account, () => {
         throw new Error("unexpected transaction");
@@ -413,6 +417,8 @@ describe("native deployment planning", () => {
     accepted({ [since]: nativeBalanceIdentity });
     accepted({ [since - 1]: other });
     accepted({ [since]: other }, since);
+    local.previous.native.releases = { [since]: { schema: local.release.schema, family: 2, previous: 0 } };
+    accepted({ [since]: other });
     accepted(undefined);
   });
 
@@ -477,12 +483,26 @@ describe("native deployment planning", () => {
     expect(state.operations).toEqual(["declare:0x456", "register_release"]);
     expect(BigInt(state.releases.get(2)!.migration)).toBe(0x456n);
   });
-});
 
-test("a Blitz release is refused while a Blitz command waits for its logic", () => {
-  expect(() => assertFamilyLogicReturned(nativeIdentifiers.family.BLITZ)).toThrow(
-    `NATIVE_BLITZ_PENDING: the Blitz logic has not returned for ${blitzPendingCommands.join(", ")}`,
-  );
-  expect(() => assertFamilyLogicReturned(nativeIdentifiers.family.FRONTIER)).not.toThrow();
-  expect(Object.keys(NATIVE_RELEASES)).not.toContain("blitz");
+  test("Blitz's first release is registered beside the Frontier's, which a second run leaves alone", async () => {
+    const { local, rpc, state } = fixture();
+    const blitz = { ...local, release: structuredClone(local.release) };
+    blitz.release.family = nativeIdentifiers.family.BLITZ;
+    blitz.release.releaseId = 2;
+    const { before, after } = await deployNativeWorld(blitz, rpc as unknown as Account, () => {});
+    expect(state.releases.get(2)).toMatchObject({ family: nativeIdentifiers.family.BLITZ, previous: 0 });
+    const { native } = buildNativeManifest(blitz, { before, after }, local.previous!.shard);
+    expect(Object.entries(native.current).map(([family, { releaseId }]) => [family, releaseId])).toEqual([
+      ["1", 1],
+      ["2", 2],
+    ]);
+    expect(native.releases["2"]).toEqual({ schema: local.release.schema, family: 2, previous: 0 });
+    expect(native.releases["1"]).toEqual(local.previous!.native.releases["1"]!);
+    const sent = state.operations.length;
+    for (const world of [local, blitz]) {
+      expect((await inspectNativeWorld(world, rpc as unknown as RpcProvider)).synced).toBe(true);
+      await deployNativeWorld(world, rpc as unknown as Account, () => {});
+    }
+    expect(state.operations).toHaveLength(sent);
+  });
 });

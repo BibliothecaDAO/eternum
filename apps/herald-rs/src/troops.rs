@@ -35,7 +35,7 @@ fn category_of(key: &str) -> String {
 
 static RANGED: LazyLock<Option<RangedNames>> = LazyLock::new(|| {
     let archive: Value = serde_json::from_str(ARCHIVE_JSON).expect("release archive is JSON");
-    let current: Value = serde_json::from_str(CURRENT_JSON).expect("release definition is JSON");
+    let current: Value = serde_json::from_str(CURRENT_JSON[0]).expect("release definition is JSON");
     let current_key = ranged_stamina_key(&current["definition"])?;
     let archived_key = archive
         .as_array()?
