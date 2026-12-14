@@ -4945,9 +4945,6 @@ export default class WorldmapScene extends WarpTravel {
       if (revision !== this.getVisualTerrainPageRevision(pageKey)) {
         continue;
       }
-      if (!this.hasVisualTerrainCoverage(pageKey)) {
-        return;
-      }
 
       await this.buildAndApplyVisualTerrainPage({
         generation,
