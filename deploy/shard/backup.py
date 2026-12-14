@@ -425,9 +425,9 @@ def restore(project, chain, data, dest):
         stage(database, lambda staged: extract_database(record["images"]["postgres"], dest, staged))
         open_compiled_classes(stage(chain_files, lambda staged: extract(dest / "chain.tar.zst", staged)))
         remove_containers(project)
+        volume_files(project, "public-config")
+        clear_closure(project)
         set_aside = [put_in_place(path) for path in (data, database, chain_files)]
-    volume_files(project, "public-config")
-    clear_closure(project)
     return {"project": project, "restored": record["chain"]["head"], "captured": record["started"],
             "set_aside": [str(path) for path in set_aside if path]}
 
@@ -525,16 +525,18 @@ def scratch_node_makes_blocks(name, image, args, files, config):
             return False
 
 
-def makes_blocks(container, seconds=60):
-    try:
-        first = node_rpc(container, "starknet_blockNumber", [])
-        deadline = time.monotonic() + seconds
-        while time.monotonic() < deadline:
-            time.sleep(1)
-            if node_rpc(container, "starknet_blockNumber", []) > first:
-                return True
-    except (subprocess.CalledProcessError, json.JSONDecodeError, KeyError):
-        pass
+def makes_blocks(container, questions=60):
+    """Whether the node's head grows over `questions` seconds or more. An unanswered question is asked again: a good
+    node is slow on a busy machine."""
+    heads = set()
+    for _ in range(questions):
+        try:
+            heads.add(node_rpc(container, "starknet_blockNumber", []))
+        except (subprocess.CalledProcessError, json.JSONDecodeError, KeyError):
+            pass
+        if len(heads) > 1:
+            return True
+        time.sleep(1)
     return False
 
 

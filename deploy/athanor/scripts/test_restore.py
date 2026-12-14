@@ -182,6 +182,20 @@ class RestoreTest(unittest.TestCase):
         self.assert_kept()
         self.assertEqual(self.box.serving, {})
 
+    def test_a_good_chain_whose_node_misses_answers_is_kept(self):
+        self.standing(whole=True, served=False)
+        answer, asked = self.box.do_exec, []
+
+        def slow(arguments):
+            asked.append(arguments)
+            if len(asked) % 3:
+                raise subprocess.CalledProcessError(28, arguments)
+            return answer(arguments)
+
+        with patch.object(self.box, "do_exec", slow), self.assertRaisesRegex(backup.RestoreRefused, "deploy again instead"):
+            self.restore()
+        self.assert_kept()
+
     def test_nothing_is_replaced_while_a_container_holds_the_chain(self):
         self.standing(whole=False)
         self.box.stops = False
@@ -236,6 +250,9 @@ class RestoreTest(unittest.TestCase):
 
     def test_a_restore_stopped_between_its_moves_is_run_again(self):
         self.standing(whole=False)
+        closed = self.box.files(f"{PROJECT}_public-config")
+        closed.mkdir(parents=True)
+        (closed / backup.WRITES_CLOSED_FILE).write_text("closed\n")
         put = backup.put_in_place
 
         def stopped(path):
@@ -246,6 +263,7 @@ class RestoreTest(unittest.TestCase):
         with patch.object(backup, "put_in_place", stopped), self.assertRaises(SystemExit):
             self.restore()
         self.assertEqual((self.chain / "torn").read_text(), "old chain")
+        self.assertFalse((closed / backup.WRITES_CLOSED_FILE).exists())
         self.restore()
         self.assert_restored()
         self.assertEqual([path.read_text() for path in self.root.glob("run/data.set-aside-*/vrf-key.json")].count("old key"), 1)
