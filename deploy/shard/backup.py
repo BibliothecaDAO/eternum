@@ -316,12 +316,13 @@ def service_images(project):
 
 @contextmanager
 def scratch_container(name):
-    """Keeps `name` for one scratch container: the one a killed run left goes first, this run's at the end."""
-    docker(["rm", "-f", name], check=False)
+    """Keeps `name` for one scratch container: the one a killed run left goes first, this run's at the end, each with the
+    unnamed volume its image made for the copied database."""
+    docker(["rm", "-f", "-v", name], check=False)
     try:
         yield
     finally:
-        docker(["rm", "-f", name], check=False)
+        docker(["rm", "-f", "-v", name], check=False)
 
 
 def start_scratch_node(name, image, args, files, config):
