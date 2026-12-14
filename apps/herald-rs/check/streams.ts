@@ -223,10 +223,12 @@ export class StreamClient {
   }
 
   state(): Map<string, string> {
-    return this.statesAtHeads().at(-1)?.rows ?? new Map();
+    let rows = new Map<string, string>();
+    for (const state of this.statesAtHeads()) rows = state.rows;
+    return rows;
   }
 
-  statesAtHeads(): HeadState[] {
+  statesAtHeads(): Generator<HeadState> {
     return headStates(this.messages);
   }
 }
@@ -236,13 +238,11 @@ interface HeadState {
   rows: Map<string, string>;
 }
 
-function headStates(messages: Message[]): HeadState[] {
-  const states: HeadState[] = [];
+function* headStates(messages: Message[]): Generator<HeadState> {
   const rows = new Map<string, string>();
   let previous: Message | undefined;
   for (const message of messages) {
-    if (message.type === "head" && !isClockHead(message))
-      states.push({ block: message.block as number, rows: new Map(rows) });
+    if (message.type === "head" && !isClockHead(message)) yield { block: message.block as number, rows: new Map(rows) };
     if (message.type === "snapshot" && previous?.type !== "snapshot") rows.clear();
     if (message.type === "snapshot")
       for (const row of message.rows as { key: string; value: unknown }[])
@@ -254,7 +254,7 @@ function headStates(messages: Message[]): HeadState[] {
     }
     previous = message;
   }
-  return [...states, { block: "end", rows }];
+  yield { block: "end", rows };
 }
 
 export async function routeSnapshot(base: string, subject: Subject): Promise<Map<string, string>> {
@@ -419,9 +419,9 @@ function recordStream(answers: Answers, phase: string, name: string, client: Str
   const messages = comparable(client.messages);
   if (order === "in order") return answers.record(`${phase} stream messages in order`, name, messages.join("\n"));
   answers.record(`${phase} stream messages`, name, messages.sort().join("\n"));
-  client.statesAtHeads().forEach((state, index) => {
-    answers.record(`${phase} stream state at heads`, `${name} ${index} ${state.block}`, stateLines(state).join("\n"));
-  });
+  let index = 0;
+  for (const state of client.statesAtHeads())
+    answers.record(`${phase} stream state at heads`, `${name} ${index++} ${state.block}`, stateLines(state).join("\n"));
 }
 
 function receiptArrivals(

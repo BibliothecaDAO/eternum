@@ -20,13 +20,15 @@ export function canonical(value: unknown): string {
   return JSON.stringify(value) ?? "null";
 }
 
+const withoutItsSource = (slice: string) => Buffer.from(slice, "utf16le").toString("utf16le");
+
 export function recordAnswers(wholeGroup?: string) {
   const groups = new Map<string, Map<string, string>>();
   const repeated: string[] = [];
   return {
     record(group: string, name: string, answer: string) {
       const answers = groups.get(group) ?? new Map<string, string>();
-      const kept = `${digest(answer)} ${group === wholeGroup ? answer : answer.slice(0, KEPT_CHARACTERS)}`;
+      const kept = `${digest(answer)} ${group === wholeGroup ? answer : withoutItsSource(answer.slice(0, KEPT_CHARACTERS))}`;
       if (answers.has(name) && answers.get(name) !== kept) repeated.push(`${group} answered ${name} two ways`);
       groups.set(group, answers.set(name, kept));
     },

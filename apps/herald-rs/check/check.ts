@@ -837,7 +837,9 @@ async function main() {
     await releaseOwned();
   }
   for (const difference of differences.slice(0, 40)) console.log(difference);
-  console.log(`herald-rs check: ${differences.length} differences${writing ? ", golden.json written" : ""}`);
+  console.log(
+    `herald-rs check: ${differences.length} differences${writing ? ", golden.json written" : ""}; the harness peaked at ${rssMiB(process.pid, "VmHWM")} MiB`,
+  );
   for (const line of [...load.repeated, ...load.unjudged]) console.log(`herald-rs check: ${line}`);
   if (differences.length > 0) process.exitCode = 1;
   else if (load.unjudged.length > 0) process.exitCode = COULD_NOT_RUN;
