@@ -1,6 +1,6 @@
+use eternum_cubit::f128::types::fixed::Fixed;
 pub use world_test_support::tests::combat_formula::{context, damage_config, stamina_config, test_troops};
 pub use world_test_support::tests::troop_management::*;
-use eternum_cubit::f128::types::fixed::Fixed;
 use crate::biome::Biome;
 use crate::combat::CombatContext;
 use crate::rules::TroopDamageConfig;
@@ -123,9 +123,10 @@ fn assert_land(biomes: Span<Biome>, knights: u64, scouts: u64, archers: u64) {
 
 #[test]
 fn the_land_under_the_fight_moves_both_sides_damage() {
-    let at = |biome| stormed(
-        CombatContext { attack_distance: 1, ..context(biome) }, TroopType::Knight, TroopType::Paladin,
-    );
+    let at = |biome| {
+        let melee = CombatContext { attack_distance: 1, ..context(biome) };
+        stormed(melee, TroopType::Knight, TroopType::Paladin)
+    };
     let (dealt, taken) = at(Biome::Underground);
     let (forest_dealt, forest_taken) = at(Biome::Taiga);
     let (snow_dealt, snow_taken) = at(Biome::Tundra);
