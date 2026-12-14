@@ -64,6 +64,8 @@ check_world() {
   node "$world/scripts/check-class-sizes.mjs"
   bun "$world/scripts/pin-games-class.ts"
   bun "$world/scripts/check-schema-line.ts"
+  bun test "$world/scripts/storage-layout.test.ts"
+  bun "$world/scripts/check-storage-layout.ts"
   bun config/deployer/clean/world/native/check-release-line.ts
   bun test "$world/scripts/pin-release-classes.test.ts"
   bun "$world/scripts/pin-release-classes.ts"
