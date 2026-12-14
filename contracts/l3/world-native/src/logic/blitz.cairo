@@ -8,4 +8,3 @@ pub mod points;
 pub mod prizes;
 pub mod results;
 pub mod roster;
-pub mod rows;

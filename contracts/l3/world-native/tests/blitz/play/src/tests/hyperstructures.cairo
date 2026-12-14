@@ -2,7 +2,6 @@ use starknet::storage::StorageMapReadAccess;
 pub use world_test_support::tests::troop_management::*;
 use crate::map::TileOccupancy;
 use crate::troops::Coord;
-use super::exploration::rows;
 use super::fixture::{EAST, REALM_COORD, RESTED_AT, blitz_game, found_realm, record_roster};
 use super::play_fixture::{FIXTURE_START, TestAction, play};
 use super::resource_commands::{assert_executes, execute_in_game};
@@ -150,7 +149,6 @@ fn a_rival_capture_pays_the_holder_for_each_second_held_per_neighbouring_realm()
     let mine = army_beside(d, game_id, d.actor, 100, west_of(coord, 2), EAST);
     let theirs = army_beside(d, game_id, rival, 101, east_of(coord, 2), WEST);
     let realms = two_more_watching_realms(d, key, coord, rival);
-    let mut spy = snforge_std::spy_events();
     assert_executes(d, game_id, attack(mine, key), RESTED_AT);
     let held = player_points(d, game_id, d.actor);
     assert!(
@@ -160,11 +158,6 @@ fn a_rival_capture_pays_the_holder_for_each_second_held_per_neighbouring_realm()
     assert_eq!(
         player_points(d, game_id, d.actor) - held,
         HELD.into() * crate::balance::points::HOLD_POINTS_PER_SECOND * realms,
-    );
-    let rate = crate::balance::points::HOLD_POINTS_PER_SECOND * realms;
-    assert_eq!(
-        rows(ref spy, d.games, 'HyperstructureHold'),
-        array![hold_row(key, RESTED_AT, rate), hold_row(key, RESTED_AT + HELD, rate)],
     );
 }
 
@@ -202,10 +195,6 @@ fn the_settled_holder_ranks_first_in_the_game_result() {
             players, complete: true, commitment: super::results::commitment(d, game_id, players),
         },
     );
-}
-
-fn hold_row(key: ResourceKey, since: u64, points_per_second: u128) -> (Span<felt252>, Span<felt252>) {
-    (array![key.game_id.into(), key.entity_id.into()].span(), array![since.into(), points_per_second.into()].span())
 }
 
 fn game(d: super::Deployment, game_id: u32) -> crate::game::GameRegistry {
