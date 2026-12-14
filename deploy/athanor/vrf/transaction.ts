@@ -65,15 +65,6 @@ function definedFrame(tx: PlayInvoke): boolean {
     Object.values(tx.resource_bounds).every((bound) => onlyFields(bound, new Set(["max_amount", "max_price_per_unit"])))
   );
 }
-function fixedBounds(bounds: PlayInvoke["resource_bounds"], required: string) {
-  const limit = felt(required);
-  if (limit === undefined || limit === 0n || limit > (1n << 64n) - 1n) return false;
-  return (
-    felt(bounds.l2_gas.max_amount) === limit &&
-    zero(bounds.l2_gas.max_price_per_unit) &&
-    [bounds.l1_gas, bounds.l1_data_gas].every((bound) => zero(bound.max_amount) && zero(bound.max_price_per_unit))
-  );
-}
 function oneGameCall(call: unknown, games: string) {
   if (
     !canonical(call) ||
@@ -106,39 +97,37 @@ function signedV3(tx: PlayInvoke): boolean {
     tx.signature.length > 0
   );
 }
-function feeFree(tx: PlayInvoke, required: string): boolean {
+const GAS_KINDS = ["l1_gas", "l2_gas", "l1_data_gas"] as const;
+const empty = (value: unknown) => Array.isArray(value) && value.length === 0;
+const freeBounds = (bounds: unknown) =>
+  !!bounds &&
+  typeof bounds === "object" &&
+  GAS_KINDS.every((kind) => zero((bounds as Partial<PlayInvoke["resource_bounds"]>)[kind]?.max_price_per_unit));
+
+export function provableTransaction(value: unknown): boolean {
+  if (!value || typeof value !== "object") return false;
+  const tx = value as Partial<Record<keyof PlayInvoke, unknown>>;
   return (
+    felt(tx.version) === 3n &&
     zero(tx.tip) &&
-    (tx.proof_facts === undefined || (Array.isArray(tx.proof_facts) && tx.proof_facts.length === 0)) &&
-    Array.isArray(tx.paymaster_data) &&
-    tx.paymaster_data.length === 0 &&
-    Array.isArray(tx.account_deployment_data) &&
-    tx.account_deployment_data.length === 0 &&
+    freeBounds(tx.resource_bounds) &&
+    empty(tx.paymaster_data) &&
     tx.nonce_data_availability_mode === "L1" &&
     tx.fee_data_availability_mode === "L1" &&
-    fixedBounds(tx.resource_bounds, required)
+    [tx.account_deployment_data, tx.proof_facts].every((data) => data === undefined || empty(data))
+  );
+}
+export function freeAtBound(value: unknown, l2GasBound: string): boolean {
+  const limit = felt(l2GasBound);
+  if (!limit || limit >= 1n << 64n || !provableTransaction(value)) return false;
+  const bounds = (value as PlayInvoke).resource_bounds;
+  return (
+    felt(bounds.l2_gas.max_amount) === limit && zero(bounds.l1_gas.max_amount) && zero(bounds.l1_data_gas.max_amount)
   );
 }
 export interface GameInvocation {
   transaction: PlayInvoke;
   entrypoint: (typeof GAME_ENTRYPOINTS)[number];
-}
-function validBounds(bounds: PlayInvoke["resource_bounds"]): boolean {
-  return [bounds.l1_gas, bounds.l2_gas, bounds.l1_data_gas].every((bound) => {
-    const amount = felt(bound.max_amount),
-      price = felt(bound.max_price_per_unit);
-    return amount !== undefined && amount <= (1n << 64n) - 1n && price !== undefined && price <= (1n << 128n) - 1n;
-  });
-}
-function validAuxiliaryData(tx: PlayInvoke): boolean {
-  return (
-    canonical(tx.paymaster_data) &&
-    canonical(tx.account_deployment_data) &&
-    (tx.proof_facts === undefined || canonical(tx.proof_facts)) &&
-    ["L1", "L2"].includes(tx.nonce_data_availability_mode) &&
-    ["L1", "L2"].includes(tx.fee_data_availability_mode) &&
-    zero(tx.tip)
-  );
 }
 export function gameInvoke(value: unknown, identity: PlayIdentity): GameInvocation | undefined {
   try {
@@ -146,8 +135,8 @@ export function gameInvoke(value: unknown, identity: PlayIdentity): GameInvocati
     const tx = value as PlayInvoke;
     if (!definedFrame(tx) || !signedV3(tx)) return undefined;
     const entrypoint = oneGameCall(tx.calldata, identity.games);
-    if (!entrypoint || !validBounds(tx.resource_bounds) || !validAuxiliaryData(tx)) return undefined;
-    if (entrypoint.stamp && (tx.signature.length !== 3 || !feeFree(tx, identity.l2GasBound))) return undefined;
+    if (!entrypoint || !freeAtBound(tx, identity.l2GasBound)) return undefined;
+    if (entrypoint.stamp && tx.signature.length !== 3) return undefined;
     return { transaction: tx, entrypoint };
   } catch {
     return undefined;

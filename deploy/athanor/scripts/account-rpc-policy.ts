@@ -1,8 +1,10 @@
 import { hash } from "starknet";
+import { freeAtBound } from "../vrf/transaction";
 
 export interface ShardIdentity {
   accountClassHash: string;
   guardianPublicKey: string;
+  l2GasBound: string;
 }
 type Transaction = Record<string, unknown>;
 const IS_DEVICE = hash.starknetKeccak("is_device");
@@ -31,9 +33,7 @@ async function permitsAccountTransaction(
 ): Promise<boolean> {
   if (!tx || typeof tx !== "object" || Array.isArray(tx)) return false;
   const t = tx as Transaction;
-  const version = felt(t.version);
-  if (version !== 3n && !(query && version === (1n << 128n) + 3n)) return false;
-  if (!equal(t.tip, "0x0") || !felts(t.signature)) return false;
+  if (!felts(t.signature) || !(query ? permitsEstimate(t) : freeAtBound(t, identity.l2GasBound))) return false;
   if (t.type === "DEPLOY_ACCOUNT") return permitsDeploy(t, identity, query);
   if (t.type !== "INVOKE") return false;
   if (!permitsDeviceCall(t, query)) return false;
@@ -41,6 +41,11 @@ async function permitsAccountTransaction(
   const accounts = equal(account, t.sender_address) ? [account!] : [t.sender_address as string, account!];
   const classes = await Promise.all(accounts.map(classAt));
   return classes.every((classHash) => equal(classHash, identity.accountClassHash));
+}
+
+function permitsEstimate(tx: Transaction): boolean {
+  const version = felt(tx.version);
+  return (version === 3n || version === (1n << 128n) + 3n) && equal(tx.tip, "0x0");
 }
 
 function permitsDeploy(tx: Transaction, identity: ShardIdentity, query: boolean): boolean {

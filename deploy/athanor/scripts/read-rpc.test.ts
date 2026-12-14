@@ -1,4 +1,4 @@
-import { identity as playIdentity } from "../vrf/fixtures";
+import { identity as playIdentity, invoke } from "../vrf/fixtures";
 import { expect, test } from "bun:test";
 import { startReadRpc } from "./read-rpc";
 import { WRITE_METHODS, WRITES_CLOSED_MESSAGE } from "./public-rpc";
@@ -99,19 +99,27 @@ test("only manifest-bound deploys, a self join and a revocation between player a
     },
   });
   const proxy = startReadRpc(node.url.origin, 0, identity, noStamp, undefined, "127.0.0.1");
+  const { version, tip, resource_bounds, paymaster_data, nonce_data_availability_mode, fee_data_availability_mode } =
+    invoke();
+  const frame = {
+    version,
+    tip,
+    resource_bounds,
+    paymaster_data,
+    nonce_data_availability_mode,
+    fee_data_availability_mode,
+  };
   const deploy = {
+    ...frame,
     type: "DEPLOY_ACCOUNT",
-    version: "0x3",
-    tip: "0x0",
     class_hash: "0x123",
     constructor_calldata: ["0x42", "0x456"],
     contract_address_salt: "0x42",
     signature: ["0x1", "0x2", "0x3", "0x4", "0x5"],
   };
   const join = {
+    ...frame,
     type: "INVOKE",
-    version: "0x3",
-    tip: "0x0",
     sender_address: "0x42",
     calldata: ["0x1", "0x42", hash.starknetKeccak("is_device").toString(), "0x1", "0x1"],
     signature: deploy.signature,
@@ -146,6 +154,17 @@ test("only manifest-bound deploys, a self join and a revocation between player a
       { ...relayedRevoke, signature: deploy.signature },
     ])
       expect((await submit("starknet_addInvokeTransaction", tx)).error.code).toBe(-32601);
+    for (const kind of ["l1_gas", "l2_gas", "l1_data_gas"] as const)
+      for (const bound of [{ max_price_per_unit: "0x1" }, { max_amount: "0x1" }]) {
+        const priced = { resource_bounds: { ...resource_bounds, [kind]: { ...resource_bounds[kind], ...bound } } };
+        for (const [method, tx] of [
+          ["starknet_addDeployAccountTransaction", deploy],
+          ["starknet_addInvokeTransaction", join],
+          ["starknet_addInvokeTransaction", revoke],
+          ["starknet_addInvokeTransaction", relayedRevoke],
+        ] as const)
+          expect((await submit(method, { ...tx, ...priced })).error.code).toBe(-32601);
+      }
     expect(forwarded).toHaveLength(0);
     for (const [method, tx] of [
       ["starknet_addDeployAccountTransaction", deploy],

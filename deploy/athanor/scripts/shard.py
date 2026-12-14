@@ -93,19 +93,17 @@ def identity_url(config):
     return identity_service_base(config["guardian_url"])
 
 
-def wait_for_endpoint(url, rpc=False):
+def wait_for_head_block(url):
     deadline = time.monotonic() + 120
     last_error = None
+    payload = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "starknet_blockNumber", "params": []})
     while time.monotonic() < deadline:
         try:
-            payload = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "starknet_blockNumber", "params": []})
-            request = Request(url, data=payload.encode() if rpc else None,
-                              headers={"Content-Type": "application/json"})
-            started = time.monotonic()
+            request = Request(url, data=payload.encode(), headers={"Content-Type": "application/json"})
             with urlopen(request, timeout=3) as response:
                 value = json.load(response)
-            if (rpc and "result" in value) or (not rpc and value.get("success")):
-                return (time.monotonic() - started) * 1000
+            if "result" in value:
+                return value["result"]
             last_error = value
         except (OSError, ValueError) as error:
             last_error = str(error)

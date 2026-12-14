@@ -138,17 +138,31 @@ def publish(name, destination):
 
 def deploy(config):
     env = environment(config)
-    shard.wait_for_endpoint(env["RPC_URL"], rpc=True)
+    head = shard.wait_for_head_block(env["RPC_URL"])
     complete = DATA / "initialized.json"
+    unchecked = remember_first_unchecked_block(head + 1 if complete.exists() else 0)
     if complete.exists():
         shard.run(["bun", "deploy/athanor/scripts/inspect-shard-roles.ts", str(DATA), env["RPC_URL"]], DATA, "shard-roles", env)
         record = json.loads(complete.read_text())
     else:
         record = deploy_world_once(config, env)
+    check_provable_blocks(env, unchecked)
     publish("native-world.json", PUBLIC)
     shard.write_json(complete, record)
     warm_native_classes(env)
     print(complete.read_text())
+
+
+def remember_first_unchecked_block(first):
+    unchecked = DATA / "first-unchecked-block"
+    if not unchecked.exists():
+        unchecked.write_text(str(first))
+    return unchecked
+
+
+def check_provable_blocks(env, unchecked):
+    shard.run(["bun", "deploy/athanor/scripts/check-provable-blocks.ts", env["RPC_URL"], unchecked.read_text()], DATA, "provable-blocks", env)
+    unchecked.unlink()
 
 
 # The first play of a class runs on the VM while Madara compiles it; every start compiles the world's classes first.

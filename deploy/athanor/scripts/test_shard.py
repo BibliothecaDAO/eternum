@@ -572,7 +572,7 @@ class PackageStartTest(unittest.TestCase):
             self.enterContext(patch.object(self.package, name, volume))
         self.enterContext(patch.object(self.package, "DATA", self.data))
         self.enterContext(patch.object(self.package, "RELEASE_FACTS", self.facts))
-        self.enterContext(patch.object(shard, "wait_for_endpoint"))
+        self.enterContext(patch.object(shard, "wait_for_head_block", return_value=41))
         self.enterContext(patch.object(shard, "run"))
 
     def write_initialized_data(self):
@@ -669,6 +669,32 @@ class PackageStartTest(unittest.TestCase):
         logs = [call.args[2] for call in shard.run.call_args_list if call.args[0] in commands]
         self.assertEqual(logs, ["release-2-deploy", "release-3-deploy"])
 
+
+    def checked_from(self):
+        return [call.args[0][-1] for call in shard.run.call_args_list if "deploy/athanor/scripts/check-provable-blocks.ts" in call.args[0]]
+
+    def test_a_deploy_checks_that_the_blocks_it_made_can_be_proven(self):
+        self.start()
+        self.assertEqual(self.checked_from(), ["42"])
+
+    def test_a_first_deploy_checks_the_chain_from_its_first_block(self):
+        (self.data / "initialized.json").unlink()
+        with patch.object(self.package, "deploy_world_once", return_value={"chainId": "0x1", "world": "0x4"}):
+            self.start()
+        self.assertEqual(self.checked_from(), ["0"])
+
+    def test_a_restart_after_a_block_that_cannot_be_proven_checks_it_again(self):
+        def refuse_the_check(command, *_):
+            if "deploy/athanor/scripts/check-provable-blocks.ts" in command:
+                raise RuntimeError("unprovable")
+        shard.run.side_effect = refuse_the_check
+        with self.assertRaisesRegex(RuntimeError, "unprovable"):
+            self.start()
+        shard.run.side_effect = None
+        shard.wait_for_head_block.return_value = 60
+        self.start()
+        self.start()
+        self.assertEqual(self.checked_from(), ["42", "42", "61"])
 
     def test_restart_verifies_the_existing_vrf_credential_without_rotation(self):
         self.start()
