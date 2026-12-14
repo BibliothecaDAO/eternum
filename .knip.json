@@ -25,7 +25,7 @@
         "deploy/athanor/scripts/inspect-shard-roles.ts",
         "deploy/athanor/scripts/warm-native-classes.ts",
         "deploy/athanor/scripts/read-rpc.ts",
-        "deploy/athanor/scripts/unapproved-devices.ts",
+        "deploy/athanor/scripts/unapproved-devices.ts!",
         "docs/taskmarket/*/check.mjs",
         "apps/herald-rs/check/check.ts",
         "apps/herald-rs/check/readers.ts",
