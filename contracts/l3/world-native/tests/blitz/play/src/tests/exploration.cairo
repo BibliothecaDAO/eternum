@@ -87,26 +87,27 @@ fn assert_light_guard(d: super::Deployment, site: ResourceKey) {
     assert!(guard.troops.count <= Into::<u16, u128>::into(limits.light_guard_upper_bound) * RESOURCE_PRECISION);
 }
 
-pub fn points(d: super::Deployment, game_id: u32) -> (u128, u128) {
-    interact_with_state(
-        d.games,
-        || {
-            let season = crate::state::read().season;
-            (season.player_points.read((game_id, d.actor)), season.season_points.read(game_id))
-        },
-    )
+pub fn points(d: super::Deployment, game_id: u32) -> u128 {
+    interact_with_state(d.games, || crate::state::read().season.player_points.read((game_id, d.actor)))
 }
 
-pub fn awarded(ref spy: snforge_std::EventSpy, games: starknet::ContractAddress) -> Array<crate::game::PointsAwarded> {
-    let mut awards = array![];
+pub fn rows(
+    ref spy: snforge_std::EventSpy, games: starknet::ContractAddress, model: felt252,
+) -> Array<(Span<felt252>, Span<felt252>)> {
+    let mut found = array![];
     for (_, event) in spy.get_events().emitted_by(games).events.span() {
-        if *event.keys.at(0) == selector!("PointsAwarded") {
+        if *event.keys.at(0) == selector!("RowSet") && *event.keys.at(2) == model {
             let mut keys = event.keys.span().slice(1, event.keys.len() - 1);
             let mut data = event.data.span();
-            awards.append(starknet::Event::deserialize(ref keys, ref data).unwrap());
+            let row: crate::events::RowSet = starknet::Event::deserialize(ref keys, ref data).unwrap();
+            found.append((row.keys, row.values));
         }
     }
-    awards
+    found
+}
+
+pub fn points_row(game_id: u32, player: starknet::ContractAddress, points: u128) -> (Span<felt252>, Span<felt252>) {
+    (array![game_id.into(), player.into()].span(), array![points.into()].span())
 }
 
 #[test]
@@ -122,12 +123,11 @@ fn an_army_steps_onto_the_tile_it_reveals_and_scores_exploration_points() {
     assert!(revealed(d, home.game_id, step_east(REALM_COORD, 3)));
     assert_eq!(balance(d, home, WHEAT), 0);
     let earned = crate::balance::points::EXPLORE_POINTS;
-    assert_eq!(points(d, home.game_id), (2 * earned, 2 * earned));
-    let awards = awarded(ref spy, d.games);
-    assert_eq!(awards.len(), 2);
-    let last = awards.at(1);
-    assert!(*last.player == d.actor && *last.points == earned && *last.player_points == 2 * earned);
-    assert!(*last.activity == crate::game::PointActivity::Exploration);
+    assert_eq!(points(d, home.game_id), 2 * earned);
+    assert_eq!(
+        rows(ref spy, d.games, 'BlitzPoints'),
+        array![points_row(home.game_id, d.actor, earned), points_row(home.game_id, d.actor, 2 * earned)],
+    );
 }
 
 #[test]
@@ -166,9 +166,7 @@ fn an_army_that_finds_a_mine_stays_beside_a_guarded_mine_that_produces() {
     );
     assert!(!revealed(d, home.game_id, step_east(REALM_COORD, 3)));
     assert_eq!(balance(d, home, DONKEY), before);
-    assert_eq!(
-        points(d, home.game_id), (crate::balance::points::EXPLORE_POINTS, crate::balance::points::EXPLORE_POINTS),
-    );
+    assert_eq!(points(d, home.game_id), crate::balance::points::EXPLORE_POINTS);
 }
 
 #[test]

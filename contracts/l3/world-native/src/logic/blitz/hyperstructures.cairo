@@ -1,6 +1,5 @@
 use starknet::ContractAddress;
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
-use crate::game::PointActivity;
 use crate::map::{BIOME_SCALE, BYTE_RANGE};
 use crate::resources::ResourceKey;
 use crate::troops::Coord;
@@ -39,14 +38,20 @@ pub fn claim_id(game_id: u32) -> ResourceKey {
 
 pub fn pay_holder(key: ResourceKey, holder: ContractAddress, until: u64) {
     let state = crate::state::write();
+    let points_per_second = crate::balance::points::HOLD_POINTS_PER_SECOND * multiplier(key);
     if holder != 0.try_into().unwrap() {
         let held: u128 = (until - state.hyperstructures.held_since.read((key.game_id, key.entity_id))).into();
-        let points = held * crate::balance::points::HOLD_POINTS_PER_SECOND * multiplier(key);
+        let points = held * points_per_second;
         if points != 0 {
-            crate::logic::blitz::points::award(key.game_id, holder, PointActivity::HyperstructureHolding, points);
+            crate::logic::blitz::points::award(key.game_id, holder, points);
         }
     }
     state.hyperstructures.held_since.write((key.game_id, key.entity_id), until);
+    crate::logic::blitz::rows::set(
+        'HyperstructureHold',
+        array![key.game_id.into(), key.entity_id.into()].span(),
+        array![until.into(), points_per_second.into()].span(),
+    );
 }
 
 pub fn pay_final_holders(game_id: u32, end_at: u64) -> u32 {

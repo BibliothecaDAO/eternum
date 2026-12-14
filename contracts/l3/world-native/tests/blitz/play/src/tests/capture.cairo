@@ -1,6 +1,6 @@
 pub use world_test_support::tests::troop_management::*;
 use crate::discovery::Discovery;
-use super::exploration::{awarded, find_root, points, site_at};
+use super::exploration::{find_root, points, points_row, rows, site_at};
 use super::fixture::{REALM_COORD, RESTED_AT, blitz_army, blitz_army_of, rival_realm_at, step_east};
 use super::registrar::explore_with_root;
 
@@ -48,12 +48,8 @@ fn an_army_that_beats_a_mine_guard_takes_the_mine_and_scores_capture_points() {
     );
     assert_eq!(guard.troops.count, 0);
     let earned = crate::balance::points::EXPLORE_POINTS + crate::balance::points::CAPTURE_POINTS;
-    assert_eq!(points(d, home.game_id), (earned, earned));
-    let awards = awarded(ref spy, d.games);
-    assert_eq!(awards.len(), 1);
-    let award = awards.at(0);
-    assert!(*award.activity == crate::game::PointActivity::StructureCapture);
-    assert!(*award.player == d.actor && *award.points == crate::balance::points::CAPTURE_POINTS);
+    assert_eq!(points(d, home.game_id), earned);
+    assert_eq!(rows(ref spy, d.games, 'BlitzPoints'), array![points_row(home.game_id, d.actor, earned)]);
 }
 
 #[test]
@@ -64,8 +60,8 @@ fn an_army_takes_a_rivals_unguarded_realm_without_scoring_points() {
     let mut spy = snforge_std::spy_events();
     super::resource_commands::assert_executes(d, home.game_id, attack(id, realm), RESTED_AT);
     assert_eq!(owner(d, realm), d.actor);
-    assert_eq!(points(d, home.game_id), (0, 0));
-    assert_eq!(awarded(ref spy, d.games).len(), 0);
+    assert_eq!(points(d, home.game_id), 0);
+    assert_eq!(rows(ref spy, d.games, 'BlitzPoints'), array![]);
 }
 
 #[test]

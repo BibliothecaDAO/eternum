@@ -1,6 +1,5 @@
 use starknet::storage::{StoragePathEntry, StoragePointerReadAccess};
 use crate::discovery::Discovery;
-use crate::game::PointActivity;
 use crate::map::TileKey;
 use crate::resources::ResourceKey;
 use crate::troops::Coord;
@@ -12,7 +11,6 @@ pub fn reveal(key: TileKey, explorer_id: u64, seed: u256, context: crate::comman
     crate::logic::blitz::points::award(
         key.game_id,
         crate::logic::structures::owner(ResourceKey { game_id: key.game_id, entity_id: home }),
-        PointActivity::Exploration,
         crate::balance::points::EXPLORE_POINTS,
     );
     let found = if key.alt {

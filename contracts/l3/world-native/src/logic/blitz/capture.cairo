@@ -1,4 +1,3 @@
-use crate::game::PointActivity;
 use crate::ownership::{Story, StructureCapturedStory};
 use crate::resources::ResourceKey;
 use crate::structures::Structure;
@@ -18,7 +17,7 @@ pub fn capture(key: ResourceKey, capturing_home: u64, target: Structure, timesta
         } else {
             crate::balance::points::CAPTURE_POINTS
         };
-        crate::logic::blitz::points::award(key.game_id, owner, PointActivity::StructureCapture, points);
+        crate::logic::blitz::points::award(key.game_id, owner, points);
     }
     crate::logic::stories::emit_entity_story(
         key,

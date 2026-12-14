@@ -8,5 +8,4 @@ pub struct SeasonPointsStorage {
     pub triumph_days: Map<(u32, u8, u8), Option<u64>>,
     pub race_winners: Map<u32, Option<u8>>,
     pub player_points: Map<(u32, ContractAddress), u128>,
-    pub season_points: Map<u32, u128>,
 }

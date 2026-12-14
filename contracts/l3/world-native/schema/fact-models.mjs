@@ -1122,6 +1122,10 @@ export function defineFactModels({ struct, model: declare }) {
         meaning:
           "Zero balance or inactive production while the resource owner exists; no resource owner after its weight row is deleted.",
       };
+    if (row.name === "BlitzPoints")
+      row.absence = { parent: "GameRegistry", value: "zero", meaning: "This player has not scored in this game yet." };
+    if (row.name === "HyperstructureHold")
+      row.absence = { parent: "Structure", value: "unused", meaning: "Nobody has held this hyperstructure yet." };
     if (row.name === "RaceMember")
       row.absence = {
         parent: "Structure",
@@ -1338,6 +1342,19 @@ export function defineFactModels({ struct, model: declare }) {
     model("RaceMember", "game", struct("resources::ResourceKey"), struct("race::RaceMember")),
     model("AspectHyperstructure", "game", struct("race::AspectKey"), struct("race::AspectHyperstructure")),
     model("TriumphDay", "game", struct("race::TriumphKey"), [{ name: "day", type: "core::integer::u64" }]),
+    model(
+      "BlitzPoints",
+      "game",
+      [
+        { name: "game_id", type: "core::integer::u32" },
+        { name: "player", type: "core::starknet::contract_address::ContractAddress" },
+      ],
+      [{ name: "points", type: "core::integer::u128" }],
+    ),
+    model("HyperstructureHold", "game", struct("resources::ResourceKey"), [
+      { name: "since", type: "core::integer::u64" },
+      { name: "points_per_second", type: "core::integer::u128" },
+    ]),
     model("RaceResult", "game", [{ name: "game_id", type: "core::integer::u32" }], struct("race::RaceResult")),
     model("BaneRules", "game", [{ name: "game_id", type: "core::integer::u32" }], struct("banes::BaneRules")),
     model("QuestRules", "game", [{ name: "game_id", type: "core::integer::u32" }], struct("quests::QuestRules")),
@@ -1803,6 +1820,8 @@ export const syncScopes = {
   AspectHyperstructure: "shared",
   TriumphDay: "shared",
   RaceResult: "shared",
+  BlitzPoints: "shared",
+  HyperstructureHold: "shared",
   WorldBane: "shared",
   FirstTeamBane: "shared",
   BaneProgress: "shared",

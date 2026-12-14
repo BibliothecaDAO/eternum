@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { compileBlitzCommandRoutes } from "./command-routes.mjs";
+import { assertEventsInSchema, eventLayouts } from "./event-layouts.mjs";
 import { feltLengths } from "./felt-length.mjs";
 import { readLogicSlots } from "./rule-constants.mjs";
 import { writeCairo } from "./write-cairo.mjs";
@@ -28,7 +29,8 @@ async function readBuild(target) {
   return { artifacts, types, feltLength: feltLengths(types) };
 }
 
-await writeCairo(
-  "src/blitz_command_routes.cairo",
-  compileBlitzCommandRoutes(await readBuild("target/dev"), await readBuild("target/blitz/dev"), logicClasses),
-);
+const frontier = await readBuild("target/dev");
+const blitz = await readBuild("target/blitz/dev");
+const schema = JSON.parse(await readFile(new URL("schema/schema.json", root), "utf8"));
+assertEventsInSchema(schema.games.events, Object.values(blitz.artifacts).flatMap(eventLayouts));
+await writeCairo("src/blitz_command_routes.cairo", compileBlitzCommandRoutes(frontier, blitz, logicClasses));
