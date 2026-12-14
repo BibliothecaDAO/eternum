@@ -43,6 +43,7 @@ def main(environment, directory, report_stage=ignore_stage):
             refuse_second_genesis(identity_service_base(inputs["guardian_url"]), inputs["chain_id"])
         report_stage("build images")
         release = shard.build_images()
+        refuse_unrecorded_storage(inputs["chain_id"], release["images"]["init"], report_stage)
         restart_unfinished(directory, inputs, release, report_stage)
         write_build(directory, release)
         report_stage("prepare")
@@ -223,6 +224,16 @@ def check_operator_approval():
     if not os.environ.get("OPERATOR_TOKEN"):
         raise ValueError("Official deployment needs the protected operator credential wrapper")
 
+
+def refuse_unrecorded_storage(chain, init_image, report_stage=ignore_stage):
+    report_stage("check storage")
+    try:
+        subprocess.run([*shard.DOCKER, "run", "--rm", "--network", "none", "--entrypoint", "bun", init_image,
+                        "contracts/l3/world-native/scripts/stored-layouts.ts", "--recorded", chain],
+                       check=True, stdout=sys.stdout, stderr=sys.stderr)
+    except subprocess.CalledProcessError:
+        raise DeploymentRefused(f"contracts/l3/stored-layouts/{chain}.json does not record the storage this commit ships; "
+                                "the log says what to do. Nothing was changed") from None
 
 
 def refuse_unregistrable_release(directory, report_stage=ignore_stage):
@@ -470,7 +481,7 @@ def games_differences(release, manifest):
 
 
 STAGES = (
-    "build images", "restart unfinished shard", "prepare", "check release", "move history", "start Herald", "wait for Herald identity",
+    "build images", "check storage", "restart unfinished shard", "prepare", "check release", "move history", "start Herald", "wait for Herald identity",
     "bring the chain to the release", "start services", "initialise", "publish releases", "check blocks", "verify facts",
 )
 

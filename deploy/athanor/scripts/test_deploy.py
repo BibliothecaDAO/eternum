@@ -144,6 +144,7 @@ class ActivationTest(unittest.TestCase):
                     patch.object(deploy, "service_json", return_value={"shard": None}),
                     patch.object(deploy, "render_environment", return_value=""),
                     patch.object(deploy, "check_operator_approval"),
+                    patch.object(deploy, "refuse_unrecorded_storage"),
                     patch.object(deploy, "refuse_unregistrable_release"),
                     patch.object(deploy, "move_history"),
                     patch.object(deploy, "start"),
@@ -154,14 +155,20 @@ class ActivationTest(unittest.TestCase):
 
 
 
+STORAGE_CHECK = ["--entrypoint", "bun", "sha256:1", "contracts/l3/world-native/scripts/stored-layouts.ts", "--recorded",
+                 "REALMS_DEV"]
+
+
 class ReleasePreflightTest(unittest.TestCase):
-    def deploy_with_preflight(self, preflight_code, running_herald=(), unchecked_block=None):
+    def deploy_with_preflight(self, preflight_code, running_herald=(), unchecked_block=None, storage_code=0):
         commands = []
 
         def compose(command, **_options):
             commands.append(command)
             if command[-1] == "preflight" and preflight_code:
                 raise subprocess.CalledProcessError(preflight_code, command)
+            if "--recorded" in command and storage_code:
+                raise subprocess.CalledProcessError(storage_code, command)
 
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -177,7 +184,7 @@ class ReleasePreflightTest(unittest.TestCase):
                 patch.object(deploy, "deployment_revision"),
                 patch.object(deploy.shard, "isolated_stack_lock", return_value=nullcontext()),
                 patch.object(deploy.shard, "build_images", return_value={**release(), "images": {"init": "sha256:1"}}),
-                patch.object(deploy, "restart_unfinished"),
+                patch.object(deploy, "restart_unfinished") as self.restart,
                 patch.object(deploy, "service_json", return_value={"shard": None}),
                 patch.object(deploy, "render_environment", return_value=""),
                 patch.object(deploy, "check_operator_approval"),
@@ -192,11 +199,19 @@ class ReleasePreflightTest(unittest.TestCase):
                 except deploy.DeploymentRefused as refusal:
                     return None, commands, refusal
 
+    def test_storage_the_chain_has_no_record_of_is_refused_before_anything_changes(self):
+        code, commands, refusal = self.deploy_with_preflight(0, storage_code=1)
+        self.assertIsNone(code)
+        self.assertIn("contracts/l3/stored-layouts/REALMS_DEV.json does not record the storage this commit ships", str(refusal))
+        self.assertEqual([command[-6:] for command in commands], [STORAGE_CHECK])
+        self.restart.assert_not_called()
+
     def test_a_release_the_deployer_refuses_leaves_every_service_running(self):
         code, commands, refusal = self.deploy_with_preflight(1)
         self.assertIsNone(code)
         self.assertIn("No service was stopped", str(refusal))
-        self.assertEqual([command[-5:] for command in commands], [["run", "--rm", "--no-deps", "init", "preflight"]])
+        self.assertEqual(commands[0][-6:], STORAGE_CHECK)
+        self.assertEqual([command[-5:] for command in commands[1:]], [["run", "--rm", "--no-deps", "init", "preflight"]])
 
     def test_a_first_deployment_leaves_the_release_to_the_initializer(self):
         with (
@@ -213,8 +228,8 @@ class ReleasePreflightTest(unittest.TestCase):
         code, commands, refusal = self.deploy_with_preflight(0)
         self.assertIsNone(refusal)
         self.assertEqual(code, 0)
-        self.assertEqual(commands[0][-5:], ["run", "--rm", "--no-deps", "init", "preflight"])
-        self.assertEqual(commands[1][-4:], ["run", "--rm", "--no-deps", "prepare"])
+        self.assertEqual(commands[1][-5:], ["run", "--rm", "--no-deps", "init", "preflight"])
+        self.assertEqual(commands[2][-4:], ["run", "--rm", "--no-deps", "prepare"])
         release = [command[-5:] for command in commands].index(["run", "--rm", "--no-deps", "init", "release"])
         services = [command[-3:] for command in commands].index(["up", "-d", "--remove-orphans"])
         self.assertLess(release, services)
@@ -228,8 +243,8 @@ class ReleasePreflightTest(unittest.TestCase):
     def test_the_history_is_moved_while_the_running_herald_serves(self):
         _, commands, refusal = self.deploy_with_preflight(0, running_herald=["4f5e"])
         self.assertIsNone(refusal)
-        self.assertEqual(commands[1][-4:], ["run", "--rm", "--no-deps", "history"])
-        self.assertEqual(commands[2][-4:], ["run", "--rm", "--no-deps", "prepare"])
+        self.assertEqual(commands[2][-4:], ["run", "--rm", "--no-deps", "history"])
+        self.assertEqual(commands[3][-4:], ["run", "--rm", "--no-deps", "prepare"])
 
 
 class RestartUnfinishedTest(unittest.TestCase):
@@ -575,7 +590,8 @@ class ChainIdentityTest(unittest.TestCase):
                     patch.object(deploy, "deployment_revision"), \
                     patch.object(deploy.shard, "isolated_stack_lock", return_value=nullcontext()), \
                     patch.object(deploy, "service_json", side_effect=AssertionError("directory read")), \
-                    patch.object(deploy.shard, "build_images", return_value=release()), \
+                    patch.object(deploy.shard, "build_images", return_value={**release(), "images": {"init": "sha256:1"}}), \
+                    patch.object(deploy, "refuse_unrecorded_storage"), \
                     patch.object(deploy, "unfinished_differences", return_value=[]), \
                     patch.object(deploy, "write_build", side_effect=InterruptedError), \
                     self.assertRaises(InterruptedError):

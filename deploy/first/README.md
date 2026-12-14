@@ -188,6 +188,17 @@ until its `/manifest` maps every release. The schema stays the same or grows: a 
 enum variants lists the identity it grew from in `contracts/l3/world-native/schema/grown-from.json`, which the native
 check proves against history. Any other release change is refused, and a rerun registers nothing.
 
+A permanent chain (`REALMS`, `REALMS_DEV`) keeps its storage for ever, so `contracts/l3/stored-layouts/<chain>.json`
+records what its Games and player accounts may hold. Before a deploy that changes that storage, and before the chain's
+first one, write the file and commit it:
+
+```sh
+bun contracts/l3/world-native/scripts/stored-layouts.ts --write REALMS_DEV
+```
+
+The command and the native check refuse code that no longer reads something the file records. The box half refuses a
+commit whose storage is not exactly the recorded one, before it changes anything.
+
 The Cloudflare command belongs to the credential holder. It first reads, over the box's SSH alias, the box's record of
 its last build (`release.json` in the run directory): the release facts the init image baked. It takes them as this
 commit's releases only when the record holds every release id, schema and logic class this commit pins (`schema.json`
