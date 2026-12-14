@@ -61,6 +61,7 @@
     "retire": "bun --no-env-file deploy/first/retire.ts",
     "layerswap-routes": "bun --no-env-file deploy/first/layerswap-routes.ts",
     "shop-receiver": "bun --no-env-file deploy/first/shop-receiver.ts",
+    "device-guardian": "bun --no-env-file deploy/first/device-guardian.ts",
     "deploy": "bun --no-env-file deploy/first/deploy.ts",
     "games": "bun --no-env-file deploy/first/games.ts",
     "deploy:cloudflare": "bun --no-env-file deploy/first/cloudflare.ts",

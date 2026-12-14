@@ -121,7 +121,7 @@ async function collectInputs(context: Deployment) {
   context.output(seasonSummary(inputs));
 }
 const DEVICE_GUARDIAN_MISSING =
-  "Write deviceGuardian in secrets.json: the guardian key that Season 1's chain names while it runs, or a new key before a permanent chain's first block";
+  "Write deviceGuardian in secrets.json: the guardian key that Season 1's chain names while it runs. For a permanent chain, pnpm run device-guardian makes it";
 const waiting = (detail: string) => ({ done: false, waiting: detail, detail });
 /** The seasons setup was given, as it reads them back to the operator. */
 const seasonSummary = (inputs: Inputs) => `Frontier ${inputs.frontierStart} to ${inputs.frontierEnd}.`;
