@@ -5,10 +5,10 @@ import { afterEach, expect, mock, test } from "bun:test";
 import { chmodSync, existsSync, lstatSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Account, hash, num, type RpcProvider } from "starknet";
+import { Account, hash, num, shortString, type RpcProvider } from "starknet";
 import { PrivateStore } from "./private-store";
 import { runSteps, type Step } from "./run";
-import { KEY_ACCOUNT_CLASS_HASH } from "../../packages/identity/src/account";
+import { isPermanentChain, KEY_ACCOUNT_CLASS_HASH } from "../../packages/identity/src/account";
 import { addressBook, environments, WEI, root, type Inputs, type Target } from "./settings";
 import { accountIdentity, classAt, prepareAccounts, send, type Keys } from "./chain";
 import {
@@ -904,4 +904,9 @@ test("date validation uses Season 1's season clock", () => {
   };
   expect(() => validateDates(dates)).not.toThrow();
   expect(() => validateDates({ ...dates, frontierEnd: "2026-11-06T18:00:01Z" })).toThrow("120 s tick");
+});
+
+test("every environment's chain is one the account rule knows as permanent", () => {
+  const names = Object.values(environments).map(({ chainName }) => chainName);
+  expect(names.filter((name) => !isPermanentChain(shortString.encodeShortString(name)))).toEqual([]);
 });
