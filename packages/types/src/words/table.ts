@@ -156,7 +156,6 @@ const AMOUNT_WORDS = {
   billions: "B",
   trillions: "T",
   perMinute: (figure: string) => `${figure}/min`,
-  aSecond: (figure: string) => `${figure} a second`,
   ordinalEndings: { one: "st", two: "nd", few: "rd", other: "th" },
   population: (used: string, capacity: string) => `Population ${used} of ${capacity}`,
 } as const;

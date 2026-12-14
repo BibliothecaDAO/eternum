@@ -1,4 +1,4 @@
-import { formatPercent, formatStaminaRate } from "@bibliothecadao/types";
+import { formatPercent, formatRate } from "@bibliothecadao/types";
 import type { IconMeaning } from "../../design-system/icon-meaning";
 import { words } from "../../design-system/kit/words";
 
@@ -35,7 +35,7 @@ export const staminaRegenEffect = (basePerSecond: number | undefined, factorBps:
     return percentFromTo(words.pickEffect.staminaRegen, 100, Math.round(factorBps / 100));
   return fromToEffect(
     words.pickEffect.staminaRegen,
-    formatStaminaRate(basePerSecond),
-    formatStaminaRate((basePerSecond * factorBps) / 10_000),
+    formatRate(basePerSecond),
+    formatRate((basePerSecond * factorBps) / 10_000),
   );
 };

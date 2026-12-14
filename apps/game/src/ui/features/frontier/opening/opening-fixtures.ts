@@ -8,7 +8,7 @@ export const OPENING_RULES: OpeningRules = {
   deepTickSeconds: 120,
   deepLossPerTick: 200,
   spireDepthFactor: 2,
-  staminaPerSecond: 1,
+  staminaPerSecond: 1 / 60,
   staminaRefillFragments: nativeFragmentConstants.ITEM_PRICE_STAMINA_REFILL,
   relicMinutesPerTier: 30,
   scoutExploreStamina: 10,
