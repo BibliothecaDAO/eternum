@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { CairoCustomEnum } from "starknet";
 import {
+  battleEvent,
   checkpointOf,
   gameRegistryEvent,
   manifest,
@@ -11,7 +12,16 @@ import {
 } from "../../../contracts/l3/world-native/codec/fixtures";
 import { nativeIdentifiers } from "../../../contracts/l3/world-native/schema/client.gen";
 import { startFakeMadara } from "./fake-madara";
-import { out, own, seedCheckpoint, startHerald, type Herald, type Postgres, type World } from "./processes";
+import {
+  handoverSeat,
+  out,
+  own,
+  seedCheckpoint,
+  startHerald,
+  type Herald,
+  type Postgres,
+  type World,
+} from "./processes";
 import { CHAIN_ID, CHAIN_WORLD, chainBlock, chainDocument } from "./release-rules";
 import { StreamClient, streamUrl, until } from "./streams";
 
@@ -24,6 +34,7 @@ const READ = CHECKPOINT + 1;
 const BROKEN = CHECKPOINT + 2;
 const AFTER = CHECKPOINT + 3;
 const LAST = CHECKPOINT + 4;
+const UNSAVED = CHECKPOINT + 5;
 
 type Event = ReturnType<typeof rowEvent>;
 
@@ -61,15 +72,20 @@ const points = (player: number, amount: bigint) =>
 
 const cutShort = (event: Event): Event => ({ ...event, data: event.data.slice(0, -1) });
 
-const brokenBlock = (blitz: Event) => chainBlock(BROKEN, START + 2, [points(0, 20n), glory(2n), blitz, glory(3n)]);
+const battle = () => battleEvent("7", "8", String(START), BLITZ);
+
+const brokenBlocks = (sent: (event: Event) => Event) => [
+  chainBlock(BROKEN, START + 2, [points(0, 20n), glory(2n), sent(points(1, 5n)), sent(battle()), glory(3n)]),
+  chainBlock(UNSAVED, START + 5, [sent(battle()), glory(6n)]),
+];
 
 const chain = () =>
   new Map([
     [CHECKPOINT, chainBlock(CHECKPOINT, START, [])],
     [READ, chainBlock(READ, START + 1, [glory(1n), points(0, 10n)])],
-    [BROKEN, brokenBlock(cutShort(points(1, 5n)))],
     [AFTER, chainBlock(AFTER, START + 3, [points(2, 7n), glory(4n)])],
     [LAST, chainBlock(LAST, START + 4, [glory(5n)])],
+    ...brokenBlocks(cutShort).map((block) => [block.header.block_number, block] as const),
   ]);
 
 async function amountsOf(base: string, game: string, model: string, member: string): Promise<string> {
@@ -84,6 +100,15 @@ async function amountsOf(base: string, game: string, model: string, member: stri
 
 const gloryIn = (base: string) => amountsOf(base, FRONTIER, "RaceMember", "glory");
 const pointsIn = (base: string) => amountsOf(base, BLITZ, "BlitzPoints", "points");
+
+async function battlesIn(base: string): Promise<string> {
+  const response = await fetch(`${base}/games/${BLITZ}/history?model=BattleEvent`);
+  const { items } = (await response.json()) as { items: { block_number: number }[] };
+  return items
+    .map((item) => Number(item.block_number))
+    .sort((left, right) => left - right)
+    .join(" ");
+}
 
 async function stoppedGames(base: string): Promise<string> {
   const response = await fetch(`${base}/health`);
@@ -133,27 +158,16 @@ async function servedOnPastTheFault(herald: Herald, setHead: (block: number) => 
   return differences;
 }
 
-async function restarted(phase: string, world: World, expected: (base: string) => Promise<Expected[]>) {
-  const herald = startHerald(phase, world);
-  try {
-    await herald.untilConfirmed(LAST);
-    const differences = differing(await expected(herald.base));
-    await herald.stop("SIGTERM");
-    return differences;
-  } finally {
-    await herald.stop("SIGKILL");
-  }
-}
-
 const stillStopped = async (base: string): Promise<Expected[]> => [
   ["health after a restart that still cannot read it", await stoppedGames(base), `200 game ${BLITZ} at ${BROKEN}`],
   ["the Frontier game's glory after that restart", await gloryIn(base), "5"],
 ];
 
 const caughtUp = async (base: string): Promise<Expected[]> => [
-  ["health after a restart that can read it", await stoppedGames(base), "200 none"],
-  ["the Frontier game's glory after the recovery", await gloryIn(base), "5"],
+  ["health after a handover to one that can read it", await stoppedGames(base), "200 none"],
+  ["the Frontier game's glory after the recovery", await gloryIn(base), "6"],
   ["the Blitz game's points after the recovery", await pointsIn(base), "5 7 20"],
+  ["the blocks of the Blitz game's battles in its history", await battlesIn(base), `${BROKEN} ${UNSAVED}`],
 ];
 
 export async function stoppedGameDifferences(postgres: Postgres): Promise<string[]> {
@@ -168,11 +182,20 @@ export async function stoppedGameDifferences(postgres: Postgres): Promise<string
   try {
     const differences = await servedOnPastTheFault(herald, fake.setHead);
     await herald.stop("SIGTERM");
-    differences.push(...(await restarted("stopped-game-again", world, stillStopped)));
-    fake.addBlock(brokenBlock(points(1, 5n)));
-    differences.push(...(await restarted("stopped-game-read", world, caughtUp)));
+    const seat = handoverSeat();
+    const again = startHerald("stopped-game-again", world, seat);
+    await again.untilConfirmed(LAST);
+    differences.push(...differing(await stillStopped(again.base)));
+    fake.setHead(UNSAVED);
+    await again.untilConfirmed(UNSAVED);
+    for (const block of brokenBlocks((event) => event)) fake.addBlock(block);
+    const read = startHerald("stopped-game-read", world, seat);
+    await again.left();
+    await read.untilConfirmed(UNSAVED);
+    differences.push(...differing(await caughtUp(read.base)));
+    await read.stop("SIGTERM");
     console.log(
-      `stopped game: a Blitz row Herald cannot read at block ${BROKEN}, Frontier served to ${LAST}, then two restarts: ${differences.length} differences`,
+      `stopped game: a Blitz row Herald cannot read at block ${BROKEN}, Frontier served to ${LAST}, then a restart and a handover to one that can: ${differences.length} differences`,
     );
     return differences;
   } finally {

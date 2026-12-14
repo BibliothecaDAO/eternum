@@ -151,12 +151,6 @@ struct Standing {
     halted: Option<Halt>,
 }
 
-#[derive(Clone, Copy)]
-struct Recorder<'a> {
-    store: &'a CheckpointStore,
-    history: &'a History,
-}
-
 async fn load_world(config: &Config, registry: &Registry, definitions: &ReleaseDefinitions, seat: &Seat) -> Result<Loaded, String> {
     let started = Instant::now();
     let rpc = Rpc::new(&config.rpc_url);
@@ -184,10 +178,10 @@ async fn load_world(config: &Config, registry: &Registry, definitions: &ReleaseD
     };
     let restored_ms = started.elapsed().as_millis();
     let mut standing = Standing { fold, confirmed_block, checkpoint_block: confirmed_block, halted: None };
-    let recorder = alone.map(|_| Recorder { store: &store, history: &history });
+    let saving = alone.map(|_| &store);
     let ingestion = Ingestion { registry, definitions };
-    standing.resume_stopped(&rpc, &ingestion, recorder).await?;
-    let decoded_events = standing.catch_up(&rpc, &ingestion, target, recorder, |_| ()).await?;
+    standing.resume_stopped(&rpc, &ingestion, &history).await?;
+    let decoded_events = standing.catch_up(&rpc, &ingestion, target, &history, saving, |_| ()).await?;
     println!(
         "{}",
         json!({
@@ -205,15 +199,15 @@ async fn load_world(config: &Config, registry: &Registry, definitions: &ReleaseD
 }
 
 impl Standing {
-    async fn resume_stopped(&mut self, rpc: &Rpc, ingestion: &Ingestion<'_>, recorder: Option<Recorder<'_>>) -> Result<(), String> {
+    async fn resume_stopped(&mut self, rpc: &Rpc, ingestion: &Ingestion<'_>, history: &History) -> Result<(), String> {
         let stopped: Vec<(u32, u64)> = self.fold.stops().iter().map(|(game, stop)| (*game, stop.block)).collect();
         for (game, block) in stopped {
-            self.resume_game(rpc, ingestion, recorder, game, block).await?;
+            self.resume_game(rpc, ingestion, history, game, block).await?;
         }
         Ok(())
     }
 
-    async fn resume_game(&mut self, rpc: &Rpc, ingestion: &Ingestion<'_>, recorder: Option<Recorder<'_>>, game: u32, stopped_at: u64) -> Result<(), String> {
+    async fn resume_game(&mut self, rpc: &Rpc, ingestion: &Ingestion<'_>, history: &History, game: u32, stopped_at: u64) -> Result<(), String> {
         let confirmed = self.confirmed_block.unwrap_or(0);
         let mut fold = self.fold.clone();
         fold.resume_only(game);
@@ -227,9 +221,7 @@ impl Standing {
             };
             let mut closing = DayClosing::new(opening_timestamp(rpc, &fold, ingestion.registry, from).await?);
             ingestion.apply_window(&mut fold, &window, &mut closing).map_err(|rejected| rejected.reason)?;
-            if let Some(Recorder { history, .. }) = recorder {
-                history.record_window(ingestion.registry, &window, &closing).await?;
-            }
+            history.record_window(ingestion.registry, &window, &closing).await?;
             from = window.through_block + 1;
         }
         println!("{}", json!({ "event": "herald_game_resumed", "gameId": game.to_string(), "fromBlock": stopped_at, "throughBlock": from - 1, "stopped": !fold.follows(Some(game)) }));
@@ -243,7 +235,8 @@ impl Standing {
         rpc: &Rpc,
         ingestion: &Ingestion<'_>,
         target: u64,
-        recorder: Option<Recorder<'_>>,
+        history: &History,
+        store: Option<&CheckpointStore>,
         mut changed: impl FnMut(Vec<BlockChanges>),
     ) -> Result<usize, String> {
         let registry = ingestion.registry;
@@ -268,13 +261,11 @@ impl Standing {
                     break;
                 }
             };
-            if let Some(Recorder { history, .. }) = recorder {
-                history.record_window(registry, &window, &closing).await?;
-            }
+            history.record_window(registry, &window, &closing).await?;
             changed(changes);
             self.fold = applied;
             decoded_events += window.decoded_events;
-            if let Some(Recorder { store, history }) = recorder {
+            if let Some(store) = store {
                 let checkpoint = Arc::new(self.fold.checkpoint_json(registry));
                 store.save(&history.chain, &registry.world.hex(), window.through_block, checkpoint).await?;
                 self.checkpoint_block = Some(window.through_block);
@@ -285,9 +276,9 @@ impl Standing {
         Ok(decoded_events)
     }
 
-    async fn reach(&mut self, rpc: &Rpc, ingestion: &Ingestion<'_>, block: u64) -> Result<Vec<BlockChanges>, String> {
+    async fn reach(&mut self, rpc: &Rpc, ingestion: &Ingestion<'_>, history: &History, block: u64) -> Result<Vec<BlockChanges>, String> {
         let mut changes = Vec::new();
-        self.catch_up(rpc, ingestion, block, None, |window| changes.extend(window)).await?;
+        self.catch_up(rpc, ingestion, block, history, None, |window| changes.extend(window)).await?;
         match self.confirmed_block == Some(block) {
             true => Ok(changes),
             false => Err(format!("this Herald stands at block {:?}, the one before at {block}", self.confirmed_block)),
@@ -438,7 +429,7 @@ async fn take_over(mut before: Predecessor, standing: &mut Standing, shared: &Ar
         std::process::exit(1);
     });
     let ingestion = Ingestion { registry: &shared.registry, definitions: &shared.definitions };
-    let changes = standing.reach(&Rpc::new(&config.rpc_url), &ingestion, handed.confirmed_block).await?;
+    let changes = standing.reach(&Rpc::new(&config.rpc_url), &ingestion, &shared.history, handed.confirmed_block).await?;
     let reached_ms = started.elapsed().as_millis();
     let world = standing.world(handed.clock, handed.confirmed_timestamp);
     shared.take_over(&world, changes, handed)?;
