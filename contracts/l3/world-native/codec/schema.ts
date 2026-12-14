@@ -32,6 +32,9 @@ export interface NativeSchema {
   cairoVersion: string;
   logicClasses: { slot: number; name: string; contract: string }[];
   encoding: string;
+  modelIdentity: string;
+  memberIdentity: string;
+  tilePackingConstants: Record<string, string>;
   games: {
     contract: string;
     events: NativeEventLayout[];
