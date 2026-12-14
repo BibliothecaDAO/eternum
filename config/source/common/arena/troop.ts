@@ -16,12 +16,6 @@ const TROOP_GUARD_UPPER_BOUND = 1_599;
 // Army Strength: Army_Strength = Troop_Amount * Tier_Strength
 const TROOP_TIER_STRENGTH = { T1: 1, T2: 3, T3: 9 };
 
-// Deployment caps per structure level (without precision)
-const TROOP_SETTLEMENT_DEPLOYMENT_CAP = 3_000;
-const TROOP_CITY_DEPLOYMENT_CAP = 15_000;
-const TROOP_KINGDOM_DEPLOYMENT_CAP = 45_000;
-const TROOP_EMPIRE_DEPLOYMENT_CAP = 90_000;
-
 export const arenaStamina = {
   damageStaminaRefund: false,
   captureStaminaRefund: 0,
@@ -69,16 +63,9 @@ export const arenaTroopConfig: ConfigPatch = {
       lightGuardUpperBound: TROOP_GUARD_UPPER_BOUND,
       heavyGuardLowerBound: TROOP_GUARD_LOWER_BOUND,
       heavyGuardUpperBound: TROOP_GUARD_UPPER_BOUND,
-      settlementDeploymentCap: TROOP_SETTLEMENT_DEPLOYMENT_CAP,
-      cityDeploymentCap: TROOP_CITY_DEPLOYMENT_CAP,
-      kingdomDeploymentCap: TROOP_KINGDOM_DEPLOYMENT_CAP,
-      empireDeploymentCap: TROOP_EMPIRE_DEPLOYMENT_CAP,
       t1TierStrength: TROOP_TIER_STRENGTH.T1,
       t2TierStrength: TROOP_TIER_STRENGTH.T2,
       t3TierStrength: TROOP_TIER_STRENGTH.T3,
-      t1TierModifier: 0,
-      t2TierModifier: 0,
-      t3TierModifier: 0,
     },
   },
 };

@@ -483,16 +483,16 @@
       "lightGuardUpperBound": 1499,
       "heavyGuardLowerBound": 1499,
       "heavyGuardUpperBound": 1999,
-      "settlementDeploymentCap": 3000,
-      "cityDeploymentCap": 15000,
-      "kingdomDeploymentCap": 45000,
-      "empireDeploymentCap": 90000,
       "t1TierStrength": 1,
-      "t2TierStrength": 3,
-      "t3TierStrength": 9,
-      "t1TierModifier": 0,
-      "t2TierModifier": 0,
-      "t3TierModifier": 0
+      "t2TierStrength": 1,
+      "t3TierStrength": 1,
+      "settlementDeploymentCap": 1500,
+      "cityDeploymentCap": 7500,
+      "kingdomDeploymentCap": 22500,
+      "empireDeploymentCap": 45000,
+      "t1TierModifier": 100,
+      "t2TierModifier": 100,
+      "t3TierModifier": 100
     }
   },
   "realmUpgradeCosts": {

@@ -4,6 +4,7 @@ import {
   BuildingType,
   CapacityConfig,
   TickIds,
+  TROOP_TIERS,
   TroopType,
   ResourcesIds,
   RESOURCE_PRECISION_BIGINT,
@@ -15,6 +16,7 @@ import { NativeFactStore } from "../client/native-fact-store";
 import { mapCenter } from "../utils/map-center";
 import { ClientConfigManager } from "./config-manager";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
+import blitzRelease from "../../../../contracts/l3/world-native/schema/blitz-release-definition.json";
 import { nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 
 type PresetBuildings = {
@@ -82,6 +84,18 @@ describe("native immutable configuration", () => {
       (category) => complexBuildingCosts[category].length > 0 && (simpleBuildingCost[category] ?? []).length > 0,
     );
     expect(both).toEqual([]);
+  });
+
+  it.each([
+    ["frontier", release, [true, false, false]],
+    ["blitz", blitzRelease, [true, true, true]],
+  ] as const)("sizes a %s army by its castle's deployment cap and its tier", (_, preset, deploys) => {
+    const { manager, write } = fixture();
+    write("SliceRules", [54], { ...preset.definition.rules, game_id: 54 });
+    for (const level of [0, 1, 2, 3])
+      expect(TROOP_TIERS.map((tier) => manager.getMaxArmySize(level, tier))).toEqual(
+        deploys.map((deployed) => (deployed ? manager.getDeploymentCap(level) : 0)),
+      );
   });
 
   it("throws for absent building rules instead of granting zero-cost population", () => {
