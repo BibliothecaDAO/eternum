@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "8cbe826e86a7435bd9d16c5383f081d32e620a0c4011136bab9f28de27b3361e";
+export const nativeFactSchemaIdentity = "b4d741f4fb60192c0b532ad6ebc2d9e4352e01493062d039b0e042ba6aed0d3b";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -237,7 +237,6 @@ export interface NativeRows {
   AspectHyperstructure: { readonly game_id: number; readonly aspect: number; readonly height: number };
   TriumphDay: { readonly game_id: number; readonly aspect: number; readonly stage: number; readonly day: bigint };
   BlitzPoints: { readonly game_id: number; readonly player: bigint; readonly points: bigint };
-  HyperstructureHold: { readonly game_id: number; readonly entity_id: bigint; readonly since: bigint; readonly points_per_second: bigint };
   RaceResult: { readonly game_id: number; readonly winner: (number) | null; readonly ended_at: bigint; readonly scheduled_end_at: bigint };
   BaneRules: { readonly game_id: number; readonly chance_step: number; readonly quorum_percent: number; readonly beast_percent: number; readonly stamina_percent: number; readonly production_percent: number; readonly quest_counts: readonly (bigint)[] };
   QuestRules: { readonly game_id: number; readonly base_counts: readonly (number)[]; readonly labor: bigint; readonly essence: bigint; readonly bonus_percent: number };
@@ -336,7 +335,6 @@ export interface NativeKeys {
   AspectHyperstructure: { readonly game_id: number; readonly aspect: number };
   TriumphDay: { readonly game_id: number; readonly aspect: number; readonly stage: number };
   BlitzPoints: { readonly game_id: number; readonly player: bigint };
-  HyperstructureHold: { readonly game_id: number; readonly entity_id: bigint };
   RaceResult: { readonly game_id: number };
   BaneRules: { readonly game_id: number };
   QuestRules: { readonly game_id: number };
@@ -766,28 +764,6 @@ export const nativeFactModels = {
       "meaning": "This player has not scored in this game yet.",
       "parentKeys": {
         "game_id": "game_id"
-      }
-    }
-  },
-  "HyperstructureHold": {
-    "keys": [
-      "game_id",
-      "entity_id"
-    ],
-    "scope": "game",
-    "fields": {
-      "game_id": "u32",
-      "entity_id": "u64",
-      "since": "u64",
-      "points_per_second": "u128"
-    },
-    "absence": {
-      "parent": "Structure",
-      "value": "unused",
-      "meaning": "Nobody has held this hyperstructure yet.",
-      "parentKeys": {
-        "game_id": "game_id",
-        "entity_id": "entity_id"
       }
     }
   },
@@ -2366,7 +2342,6 @@ export const nativeSyncScopes = {
   "TriumphDay": "shared",
   "RaceResult": "shared",
   "BlitzPoints": "shared",
-  "HyperstructureHold": "shared",
   "WorldBane": "shared",
   "FirstTeamBane": "shared",
   "BaneProgress": "shared",
