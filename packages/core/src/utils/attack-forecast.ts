@@ -33,7 +33,7 @@ import {
 } from "./combat-exchange";
 import { isArmyCurrent, isExpeditionRealm, structureMapPosition } from "./expeditions";
 import { isModeRuleEnabled } from "./mode-rules";
-import { armyOaths, holdsOath, oathAttackStamina } from "./oaths";
+import { armyOaths, hasOpenOathPick, holdsOath, oathAttackStamina } from "./oaths";
 import { isTileOccupierArmy } from "./map/hex";
 import { entityMapOccupancy, getTileAt, storedBiomeAt } from "./tile";
 
@@ -310,7 +310,7 @@ function armyAttack(scene: Scene, explorer: NativeRows["ExplorerTroops"], target
 }
 
 function commandingArmyRefusal(scene: Scene, explorerId: bigint): AttackRefusal | undefined {
-  if (hasOpenOathPick(scene, explorerId)) return "answer-oath-first";
+  if (hasOpenOathPick(scene.store, { game_id: scene.gameId, explorer_id: explorerId })) return "answer-oath-first";
   return (
     playingRefusal(scene) ??
     (isArmyCurrent(scene.store, scene.gameId, explorerId, scene.chainSecond) ? undefined : "expired-army")
@@ -494,10 +494,6 @@ function garrisonCombatant(garrison: DeepGarrison, tile: Tile, rules: NativeRows
     tile,
     home: garrison.home,
   };
-}
-
-function hasOpenOathPick(scene: Scene, explorerId: bigint): boolean {
-  return scene.store.require("ArmyProgress", { game_id: scene.gameId, explorer_id: explorerId }).oath_pick !== 0;
 }
 
 function playingRefusal(scene: Scene): AttackRefusal | undefined {

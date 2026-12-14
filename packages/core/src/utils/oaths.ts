@@ -138,10 +138,17 @@ export function oathSitePay(oaths: number, amount: bigint, clean: boolean): bigi
     : raged;
 }
 
-export function armyOaths(store: NativeFactStore, key: { game_id: number; explorer_id: bigint | number }): number {
-  if (store.require("SliceRules", { game_id: key.game_id }).day_unit_seconds === 0) return 0;
-  return store.require("ArmyProgress", key).oaths;
+type ArmyKey = { game_id: number; explorer_id: bigint | number };
+
+function oathProgress(store: NativeFactStore, key: ArmyKey): NativeRows["ArmyProgress"] | null {
+  if (store.require("SliceRules", { game_id: key.game_id }).day_unit_seconds === 0) return null;
+  return store.require("ArmyProgress", key);
 }
+
+export const armyOaths = (store: NativeFactStore, key: ArmyKey): number => oathProgress(store, key)?.oaths ?? 0;
+
+export const hasOpenOathPick = (store: NativeFactStore, key: ArmyKey): boolean =>
+  (oathProgress(store, key)?.oath_pick ?? 0) !== 0;
 
 export function oathDamageMultiplier(attacker: number, defender: number, guarding: boolean): Fixed {
   let multiplier = ONE;

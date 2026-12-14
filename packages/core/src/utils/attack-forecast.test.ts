@@ -50,30 +50,46 @@ const NO_BOOSTS = {
 type Tile = { col: number; row: number; alt?: boolean };
 type Category = "Knight" | "Archer" | "Paladin";
 
-function frontier() {
+const FRONTIER_ONLY_MODELS: ReadonlySet<NativeModelName> = new Set([
+  "ArmyDay",
+  "ArmyProgress",
+  "ArmyRelicEffect",
+  "DeepRules",
+  "DeepTick",
+  "ExpeditionSite",
+  "HomeAspect",
+]);
+
+const frontier = () => match(nativeFamilyConstants.FRONTIER);
+const blitz = () => match(nativeFamilyConstants.BLITZ);
+
+function match(family: number) {
+  const isBlitz = family === nativeFamilyConstants.BLITZ;
   ClientConfigManager.instance().setActiveGame(GAME_ID);
   setBlockTimestampSource(() => NOW);
   const store = new NativeFactStore();
   store.setSnapshot({ gameId: GAME_ID, complete: true, actor: `0x${PLAYER.toString(16)}`, timestamp: NOW });
   const ids = new Map<string, string>();
   const write = (model: NativeModelName, value: Record<string, unknown>) => {
+    if (isBlitz && FRONTIER_ONLY_MODELS.has(model)) return;
     const identity = `${model}:${nativeRowDefinitions[model].keys.map((key) => String(value[key])).join(":")}`;
     const id = ids.get(identity) ?? `0x${(ids.size + 1).toString(16)}`;
     ids.set(identity, id);
     store.applyFacts([{ model, key: id, value }]);
   };
-  const rules = {
+  const { mode_rules } = release.definition.rules;
+  write("SliceRules", {
     ...release.definition.rules,
     game_id: GAME_ID,
-    day_unit_seconds: DAY,
+    mode_rules: isBlitz ? mode_rules & ~nativeRuleConstants.UNOWNED_TARGETS : mode_rules,
+    day_unit_seconds: isBlitz ? 0 : DAY,
     battle_config: { ...release.definition.rules.battle_config, regular_immunity_ticks: 0 },
     troop_stamina_config: {
       ...release.definition.rules.troop_stamina_config,
       stamina_attack_req: 10,
       stamina_defense_req: 0,
     },
-  };
-  write("SliceRules", rules);
+  });
   const tickSeconds = Number(release.definition.rules.tick_config.armies_tick_in_seconds);
   write("DeepTick", { game_id: GAME_ID, paid_tick: Math.floor(NOW / tickSeconds) });
   ClientConfigManager.instance().setStore(store);
@@ -84,20 +100,19 @@ function frontier() {
     mode: "Triple",
     spacing: SPACING,
   });
-  const registry = gameRegistryRow({
-    game_id: GAME_ID,
-    name: "0",
-    start_settling_at: "0",
-    start_main_at: String(START),
-    scheduled_end_at: String(START + DAY * 50),
-    end_at: String(START + DAY * 50),
-    seed: "0",
-  });
-  write("GameRegistry", registry);
-  const playBlitz = () => {
-    write("GameRegistry", { ...registry, family: nativeFamilyConstants.BLITZ });
-    write("SliceRules", { ...rules, mode_rules: rules.mode_rules & ~nativeRuleConstants.UNOWNED_TARGETS });
-  };
+  write(
+    "GameRegistry",
+    gameRegistryRow({
+      game_id: GAME_ID,
+      name: "0",
+      family,
+      start_settling_at: "0",
+      start_main_at: String(START),
+      scheduled_end_at: String(START + DAY * 50),
+      end_at: String(START + DAY * 50),
+      seed: "0",
+    }),
+  );
   write("DeepRules", {
     game_id: GAME_ID,
     ring_spacing: 6,
@@ -284,7 +299,7 @@ function frontier() {
       data: BigInt(BiomeTypeToId[biome]) * BigInt(nativeTilePackingConstants.BIOME_SCALE),
     });
 
-  return { home, army, deepSite, holdDeepSite, camp, guardedPost, terrain, write, forecast, playBlitz };
+  return { home, army, deepSite, holdDeepSite, camp, guardedPost, terrain, write, forecast };
 }
 
 const structureRow = (entity_id: number, owner: bigint, category: number) => ({
@@ -465,16 +480,14 @@ describe("one attack forecast for every combat surface", () => {
 
   it("takes a camp's guards as structure guards in Blitz, where a Knight army hits them harder, and not in Frontier", () => {
     const site = { col: 100, row: 100 };
-    const attackOnCamp = (blitz: boolean) => {
-      const game = frontier();
-      if (blitz) game.playBlitz();
+    const attackOnCamp = (game: ReturnType<typeof match>) => {
       game.home(1, PLAYER, 1);
       game.camp(60, site, [[1_000, "Paladin"]]);
       game.army(10, 1, beside(site));
       return game.forecast(10, 60);
     };
-    const open = attackOnCamp(false);
-    const stormed = attackOnCamp(true);
+    const open = attackOnCamp(frontier());
+    const stormed = attackOnCamp(blitz());
     expect([open, stormed].map((forecast) => forecast?.sides?.defender?.guarding)).toEqual([false, true]);
     const ratio = Number(guardLoss(stormed)) / Number(guardLoss(open));
     expect(ratio).toBeCloseTo(1.15, 2);
