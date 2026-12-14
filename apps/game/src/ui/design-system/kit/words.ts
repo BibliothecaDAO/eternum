@@ -2925,8 +2925,22 @@ const BUILDING_LINE_WORDS = {
   canRaise: "Can be raised",
   raiseFailed: "The building could not be raised.",
   lastOne: (resource: string) => `Last one: ${resource.toLowerCase()} stops`,
+  lastTroops: (troops: string) => `Last one: ${troops} stop`,
   mines: (troops: string) => `${troops}' mines`,
+  army: (troops: string) => `${troops}' army`,
+  opens: (levels: readonly number[]) => `Opens level ${levels.join(" and ")}`,
   opensMines: (levels: readonly number[]) => `Opens level ${levels.join(" and ")} mines`,
+  opensArmies: (levels: readonly number[]) => `Opens level ${levels.join(" and ")} armies`,
+} as const;
+
+const TROOP_ORDER_WORDS = {
+  make: "Make",
+  title: (troops: string) => `Make ${troops}`,
+  makeCount: (count: number) => `Make ${formatExact(count)}`,
+  howMany: (troops: string) => `How many ${troops} to make`,
+  left: (count: number) => `${formatExact(count)} left`,
+  readyIn: (time: string) => `Ready in ${time}`,
+  failed: "The troops could not be ordered.",
 } as const;
 
 const PRODUCTION_WORDS = {
@@ -3423,6 +3437,7 @@ const en = {
   resourceTable: RESOURCE_TABLE_WORDS,
   construction: CONSTRUCTION_WORDS,
   buildingLine: BUILDING_LINE_WORDS,
+  troopOrder: TROOP_ORDER_WORDS,
   production: PRODUCTION_WORDS,
   buildingPanel: BUILDING_PANEL_WORDS,
   emptyRealm: EMPTY_REALM_WORDS,

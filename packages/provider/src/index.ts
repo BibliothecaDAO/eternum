@@ -916,25 +916,6 @@ export class EternumProvider extends EventEmitter {
     return receipt;
   }
 
-  public async execute_realm_production_plan(
-    props: SystemProps.ExecuteRealmProductionPlanProps,
-  ): Promise<GetTransactionReceiptResponse | undefined> {
-    const selected = props.resource_to_resource?.filter(({ cycles }) => BigInt(cycles) > 0n) ?? [];
-    if (!selected.length) return undefined;
-    return this.submitCommand(
-      props.signer,
-      {
-        kind: "BurnResourceForResourceProduction",
-        value: {
-          structure_id: props.realm_entity_id,
-          resource_types: selected.map(({ resource_id }) => resource_id),
-          amounts: selected.map(({ cycles }) => cycles),
-        },
-      },
-      TransactionType.BURN_RESOURCE_FOR_RESOURCE_PRODUCTION,
-    );
-  }
-
   public async attack_explorer_vs_guard_and_garrison(props: SystemProps.AttackExplorerVsGuardAndGarrisonProps) {
     await this.attack_explorer_vs_guard(props);
     return this.explorer_guard_swap({

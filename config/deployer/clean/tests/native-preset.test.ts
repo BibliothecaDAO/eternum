@@ -12,7 +12,7 @@ import {
   buildNativePreset,
   seasonOneReleaseDefinition,
 } from "../config/native-preset";
-import { blitzExplorationRewards } from "../../../source/blitz/balance";
+import { blitzExplorationRewards, blitzLineOf } from "../../../source/blitz/balance";
 import { blitzMap, darkTilesOfEachShare, type BlitzPlace } from "../../../source/blitz/map";
 import { balanceModules, blitzBalanceModules } from "../../../../contracts/l3/world-native/scripts/balance-modules";
 import {
@@ -35,6 +35,8 @@ import {
 } from "../../../source/common/season-clock";
 import {
   BLITZ_BUILDING_TYPES,
+  BLITZ_MINE_TROOPS,
+  getBuildingFromResource,
   getProducedResource,
   getResourceTiers,
   BuildingType,
@@ -371,11 +373,12 @@ describe("native presets", () => {
     expect(rules.building_config.base_population).toBe(0);
     const mask = rules.command_mask;
     expect(mask & BigInt(nativeBlitzCommandBits.PlaceBuildings)).not.toBe(0n);
-    for (const closed of ["CreateBuilding", "BurnResourceForResourceProduction", "SendResources"] as const)
+    expect(mask & BigInt(nativeCommandBits.BurnResourceForResourceProduction)).not.toBe(0n);
+    for (const closed of ["CreateBuilding", "SendResources"] as const)
       expect(mask & BigInt(nativeCommandBits[closed])).toBe(0n);
   });
 
-  test("a Blitz mine rises twice for essence, and the castle rises for Frontier's labor", () => {
+  test("a Blitz mine and army building rise twice for essence, and the castle rises for Frontier's labor", () => {
     const { structures, resources } = buildNativePreset(loadNativePresetConfiguration("madara.blitz", 2), 2);
     const raised = structures.buildings.filter(({ rule }) => rule.complex_cost.length > 0);
     expect(Object.fromEntries(raised.map(({ category, rule }) => [BuildingType[category], rule.complex_cost]))).toEqual(
@@ -387,6 +390,12 @@ describe("native presets", () => {
           ["ResourceHartwood", 600n],
           ["ResourceDragonhide", 600n],
           ["ResourceAdamantine", 600n],
+          ["ResourceKnightT2", 300n],
+          ["ResourceKnightT3", 600n],
+          ["ResourceArcherT2", 300n],
+          ["ResourceArcherT3", 600n],
+          ["ResourcePaladinT2", 300n],
+          ["ResourcePaladinT3", 600n],
         ].map(([building, essence]) => [
           building,
           [{ resource_type: ResourcesIds.Essence, amount: BigInt(essence!) * 1_000_000_000n }],
@@ -395,11 +404,52 @@ describe("native presets", () => {
     );
     const rateOf = (resource: ResourcesIds) =>
       resources.resources.find(({ resource_type }) => resource_type === resource)!.realm_rate;
-    for (const { category } of raised)
-      expect(rateOf(getProducedResource(category as BuildingType)!)).toBe(rateOf(ResourcesIds.Copper));
+    for (const { category } of raised) {
+      const made = getProducedResource(category as BuildingType)!;
+      const ordered = resources.production.some(
+        ({ resource_type, recipe }) => resource_type === made && recipe.complex_inputs.length > 0,
+      );
+      expect(rateOf(made)).toBe(ordered ? 10_000_000_000n : rateOf(ResourcesIds.Copper));
+    }
     expect(structures.upgrades.map(({ costs }) => costs)).toEqual(
       [4_000n, 12_000n, 40_000n].map((amount) => [
         { resource_type: ResourcesIds.Labor, amount: amount * 1_000_000_000n },
+      ]),
+    );
+  });
+
+  test("a Blitz order makes ten troops from twenty of the level below, wheat and its own material", () => {
+    const { resources } = buildNativePreset(loadNativePresetConfiguration("madara.blitz", 2), 2);
+    const orders = resources.production
+      .filter(({ recipe }) => recipe.complex_inputs.length > 0)
+      .sort((one, other) => one.resource_type - other.resource_type);
+    const of = (amount: number) => BigInt(amount * 10) * 100_000_000n;
+    const made = (building: BuildingType) => getProducedResource(building)!;
+    const ordered = Object.entries(BLITZ_MINE_TROOPS)
+      .flatMap(([mine, troop]) => {
+        const [, secondMine, thirdMine] = blitzLineOf(Number(mine));
+        const [first, second, third] = blitzLineOf(getBuildingFromResource(troop));
+        return [
+          [made(second), made(first), 7, made(secondMine), 1.2],
+          [made(third), made(second), 4, made(thirdMine), 1.6],
+        ] as const;
+      })
+      .sort(([one], [other]) => one - other);
+    expect(
+      orders.map(({ resource_type, recipe }) => [
+        resource_type,
+        recipe.complex_output,
+        recipe.complex_inputs.map(({ resource_type, amount }) => [resource_type, amount]),
+      ]),
+    ).toEqual(
+      ordered.map(([troop, under, wheat, material, amount]) => [
+        troop,
+        of(10),
+        [
+          [under, of(20)],
+          [ResourcesIds.Wheat, of(wheat)],
+          [material, of(amount)],
+        ],
       ]),
     );
   });

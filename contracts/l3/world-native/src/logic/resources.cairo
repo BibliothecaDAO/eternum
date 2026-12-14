@@ -225,6 +225,7 @@ pub mod ResourceState {
             let key = crate::logic::stores::store_key(key);
             assert_production(resource_type);
             let (previous, mut resource) = self.load_settled(key, resource_type, unit_weight, now);
+            crate::logic::stores::assert_makes(resource.production);
             if !crate::resources::is_unlimited(resource.production.output_amount_left) {
                 resource.production.output_amount_left += output;
             }
@@ -268,12 +269,13 @@ pub mod ResourceState {
             resource.production.production_rate -= rate;
             self.commit_resource(key, resource_type, previous, resource);
         }
-        fn start_endless(
+        fn start_buildings(
             ref self: ComponentState<TContractState>,
             stock: ResourceKey,
             resource_type: u8,
             rate: u64,
             count: u8,
+            endless: bool,
             unit_weight: u128,
             now: u32,
         ) {
@@ -281,10 +283,12 @@ pub mod ResourceState {
             let (previous, mut resource) = self.load_settled(stock, resource_type, unit_weight, now);
             resource.production.building_count += count;
             resource.production.production_rate += rate;
-            resource.production.output_amount_left = crate::resources::UNLIMITED_OUTPUT;
+            if endless {
+                resource.production.output_amount_left = crate::resources::UNLIMITED_OUTPUT;
+            }
             self.commit_resource(stock, resource_type, previous, resource);
         }
-        fn stop_endless(
+        fn stop_buildings(
             ref self: ComponentState<TContractState>,
             stock: ResourceKey,
             resource_type: u8,

@@ -258,6 +258,7 @@ export class ClientConfigManager {
   getMaxArmySize(level: number, tier: TroopTier): number {
     const config = this.rules().troop_limit_config;
     const cap = this.getDeploymentCap(level);
+    if (!this.isFrontier()) return cap;
     const strength = this.getTierStrength(tier);
     const modifier = [config.t1_tier_modifier, config.t2_tier_modifier, config.t3_tier_modifier][troopTierIndex(tier)];
     return strength === 0 ? 0 : Math.floor((cap * modifier) / (strength * 100));

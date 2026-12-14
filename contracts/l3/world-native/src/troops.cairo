@@ -293,6 +293,12 @@ pub fn deployment_cap(config: crate::rules::TroopLimitConfig, level: u8) -> u32 
     }
 }
 
+#[cfg(feature: "blitz")]
+pub fn max_army_size(config: crate::rules::TroopLimitConfig, level: u8, _tier: TroopTier) -> u32 {
+    deployment_cap(config, level)
+}
+
+#[cfg(not(feature: "blitz"))]
 pub fn max_army_size(config: crate::rules::TroopLimitConfig, level: u8, tier: TroopTier) -> u32 {
     let cap = deployment_cap(config, level);
     let (strength, modifier) = match tier {

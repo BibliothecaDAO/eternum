@@ -245,3 +245,116 @@ fn a_building_without_the_essence_or_without_a_next_level_stays_as_it_is() {
     assert!(!execute_in_game(d, home.game_id, raise(home, farm), NOW));
     assert!(!execute_in_game(d, home.game_id, raise(home, *around(3).at(2)), NOW));
 }
+
+const BARRACKS: u8 = 28;
+const KNIGHTS: u8 = 26;
+const SENTINELS: u8 = 27;
+const DREADKNIGHTS: u8 = 28;
+const EMPIRE: u8 = 3;
+
+fn barracks_world(barracks: u8, raised: u8) -> (super::Deployment, ResourceKey) {
+    let (d, home) = blitz_realm();
+    grant(d, home, LABOR, 1000000 * crate::rules::RESOURCE_PRECISION);
+    grant(d, home, ESSENCE, 1000000 * crate::rules::RESOURCE_PRECISION);
+    assert!(execute_in_game(d, home.game_id, place(home, BARRACKS, around(barracks)), NOW));
+    raise_castle(d, home, EMPIRE);
+    for coord in around(raised) {
+        assert!(execute_in_game(d, home.game_id, raise(home, *coord), NOW));
+    }
+    (d, home)
+}
+
+fn order(home: ResourceKey, troop: u8, cycles: u128) -> Command {
+    Command::BurnResourceForResourceProduction(
+        crate::production::RefillProduction {
+            structure_id: home.entity_id, resource_types: array![troop].span(), amounts: array![cycles].span(),
+        },
+    )
+}
+
+fn recipe_of(d: super::Deployment, home: ResourceKey, troop: u8) -> crate::production::ProductionRecipe {
+    crate::production::IProductionRulesDispatcherTrait::production_recipe(
+        crate::production::IProductionRulesDispatcher { contract_address: d.games },
+        crate::production::RecipeKey { game_id: home.game_id, resource_type: troop },
+    )
+}
+
+fn fund_order(d: super::Deployment, home: ResourceKey, troop: u8, cycles: u128) {
+    for input in recipe_of(d, home, troop).complex_inputs {
+        super::resource_commands::stock(d, home, *input.resource_type, *input.amount * cycles);
+    }
+}
+
+#[test]
+fn an_order_takes_two_troops_for_one_and_stops_when_it_is_made() {
+    let (d, home) = barracks_world(1, 1);
+    fund_order(d, home, SENTINELS, 6);
+    let recipe = recipe_of(d, home, SENTINELS);
+    let ordered = 6 * recipe.complex_output.into();
+    assert_eq!(balance(d, home, KNIGHTS), 2 * ordered);
+    assert!(execute_in_game(d, home.game_id, order(home, SENTINELS, 6), NOW));
+    for input in recipe.complex_inputs {
+        assert_eq!(balance(d, home, *input.resource_type), 0);
+    }
+    let rate: u128 = crate::logic::resources::rule(SENTINELS).realm_rate.into();
+    let running = settle(d, home, SENTINELS, NOW + 2);
+    assert_eq!(balance(d, home, SENTINELS), 2 * rate);
+    assert_eq!(running.output_amount_left, ordered - 2 * rate);
+    let done = settle(d, home, SENTINELS, NOW + 86400);
+    assert_eq!(balance(d, home, SENTINELS), ordered);
+    assert_eq!(done.output_amount_left, 0);
+}
+
+#[test]
+fn a_raised_army_building_makes_nothing_before_an_order() {
+    let (d, home) = barracks_world(1, 1);
+    settle(d, home, SENTINELS, NOW + 86400);
+    assert_eq!(balance(d, home, SENTINELS), 0);
+    assert_eq!(rate(d, home, KNIGHTS), 0);
+}
+
+#[test]
+fn two_buildings_work_on_one_order_and_a_new_order_adds_to_it() {
+    let (d, home) = barracks_world(2, 2);
+    fund_order(d, home, SENTINELS, 12);
+    assert!(execute_in_game(d, home.game_id, order(home, SENTINELS, 6), NOW));
+    assert!(execute_in_game(d, home.game_id, order(home, SENTINELS, 6), NOW));
+    let rate: u128 = crate::logic::resources::rule(SENTINELS).realm_rate.into();
+    let running = settle(d, home, SENTINELS, NOW + 3);
+    assert_eq!(balance(d, home, SENTINELS), 3 * 2 * rate);
+    let ordered = 12 * recipe_of(d, home, SENTINELS).complex_output.into();
+    assert_eq!(running.output_amount_left, ordered - 3 * 2 * rate);
+}
+
+#[test]
+fn an_order_without_its_building_or_its_price_takes_nothing() {
+    let (d, home) = barracks_world(1, 0);
+    fund_order(d, home, SENTINELS, 6);
+    let knights = balance(d, home, KNIGHTS);
+    assert!(!execute_in_game(d, home.game_id, order(home, SENTINELS, 6), NOW));
+    assert!(execute_in_game(d, home.game_id, raise(home, *around(1).at(0)), NOW));
+    assert!(!execute_in_game(d, home.game_id, order(home, SENTINELS, 1000000), NOW));
+    assert!(!execute_in_game(d, home.game_id, order(home, KNIGHTS, 6), NOW));
+    assert_eq!(balance(d, home, KNIGHTS), knights);
+    assert!(execute_in_game(d, home.game_id, order(home, SENTINELS, 6), NOW));
+}
+
+#[test]
+fn a_third_level_army_building_waits_for_the_empire() {
+    let (d, home) = blitz_realm();
+    grant(d, home, LABOR, 1000000 * crate::rules::RESOURCE_PRECISION);
+    grant(d, home, ESSENCE, 1000000 * crate::rules::RESOURCE_PRECISION);
+    let barracks = *around(1).at(0);
+    assert!(execute_in_game(d, home.game_id, place(home, BARRACKS, around(1)), NOW));
+    assert!(!execute_in_game(d, home.game_id, raise(home, barracks), NOW));
+    raise_castle(d, home, CITY);
+    assert!(execute_in_game(d, home.game_id, raise(home, barracks), NOW));
+    raise_castle(d, home, KINGDOM);
+    assert!(!execute_in_game(d, home.game_id, raise(home, barracks), NOW));
+    raise_castle(d, home, EMPIRE);
+    assert!(execute_in_game(d, home.game_id, raise(home, barracks), NOW));
+    fund_order(d, home, DREADKNIGHTS, 1);
+    assert!(execute_in_game(d, home.game_id, order(home, DREADKNIGHTS, 1), NOW));
+    settle(d, home, DREADKNIGHTS, NOW + 86400);
+    assert_eq!(balance(d, home, DREADKNIGHTS), recipe_of(d, home, DREADKNIGHTS).complex_output.into());
+}

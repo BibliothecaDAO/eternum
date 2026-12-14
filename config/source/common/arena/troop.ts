@@ -14,9 +14,7 @@ const TROOP_GUARD_LOWER_BOUND = 800;
 const TROOP_GUARD_UPPER_BOUND = 1_599;
 
 // Army Strength: Army_Strength = Troop_Amount * Tier_Strength
-// Max_Army_Size = (Deployment_Cap / Tier_Strength) * Tier_Modifier
 const TROOP_TIER_STRENGTH = { T1: 1, T2: 3, T3: 9 };
-const TROOP_TIER_MODIFIER = { T1: 50, T2: 100, T3: 150 }; // /100 (50 = 0.5, 100 = 1.0, 150 = 1.5)
 
 // Deployment caps per structure level (without precision)
 const TROOP_SETTLEMENT_DEPLOYMENT_CAP = 3_000;
@@ -78,9 +76,9 @@ export const arenaTroopConfig: ConfigPatch = {
       t1TierStrength: TROOP_TIER_STRENGTH.T1,
       t2TierStrength: TROOP_TIER_STRENGTH.T2,
       t3TierStrength: TROOP_TIER_STRENGTH.T3,
-      t1TierModifier: TROOP_TIER_MODIFIER.T1,
-      t2TierModifier: TROOP_TIER_MODIFIER.T2,
-      t3TierModifier: TROOP_TIER_MODIFIER.T3,
+      t1TierModifier: 0,
+      t2TierModifier: 0,
+      t3TierModifier: 0,
     },
   },
 };

@@ -69,6 +69,28 @@ fn an_army_is_raised_beside_its_realm_and_pays_its_wheat_and_copper() {
 }
 
 #[test]
+fn a_troop_of_any_level_takes_one_place_in_an_army_and_joins_for_free_once_made() {
+    let limits = crate::balance::rules::TROOP_LIMIT_CONFIG;
+    let places = troops(crate::troops::deployment_cap(limits, 0).into());
+    for tier in 0_u8..3 {
+        let (d, home) = blitz_realm();
+        fund_troops(d, home, KNIGHT_T1 + tier, places + troops(1));
+        let raise_of = |
+            amount: u128,
+        | Command::CreateExplorer(
+            CreateExplorer { slot: 0, structure_id: home.entity_id, category: 0, tier, amount, direction: EAST },
+        );
+        assert!(!execute_in_game(d, home.game_id, raise_of(places + troops(1)), NOW));
+        let wheat = balance(d, home, WHEAT);
+        assert!(execute_in_game(d, home.game_id, raise_of(places), NOW));
+        assert_eq!(army(d, home, *armies(d, home).at(0)).unwrap().troops.count, places);
+        if tier != 0 {
+            assert_eq!(balance(d, home, WHEAT), wheat);
+        }
+    }
+}
+
+#[test]
 fn an_army_is_raised_only_in_the_first_slot() {
     let (d, home) = blitz_realm();
     fund_troops(d, home, KNIGHT_T1, troops(500));

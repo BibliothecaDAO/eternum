@@ -6,6 +6,9 @@ pub fn store_key(place: ResourceKey) -> ResourceKey {
     place
 }
 
+#[inline(always)]
+pub fn assert_makes(_production: crate::resources::Production) {}
+
 #[inline(never)]
 pub fn store_limit(key: ResourceKey, resource_type: u8) -> Option<u128> {
     if !has_castle_limit(resource_type) {

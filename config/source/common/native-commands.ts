@@ -34,7 +34,6 @@ const arenaClosedCommands: NativeCommand[] = [
   "CreateBuilding",
   "PauseBuildingProduction",
   "ResumeBuildingProduction",
-  "BurnResourceForResourceProduction",
   "SendResources",
   "OffloadArrival",
 ];

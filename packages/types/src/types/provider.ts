@@ -27,17 +27,6 @@ export interface ArrivalsOffloadProps extends SystemSigner {
   resource_count: BigNumberish;
 }
 
-export interface ProductionPlanInstruction {
-  resource_id: BigNumberish;
-  cycles: BigNumberish;
-}
-
-export interface ExecuteRealmProductionPlanProps extends SystemSigner {
-  realm_entity_id: BigNumberish;
-  resource_to_resource?: ProductionPlanInstruction[];
-  skipQueue?: boolean;
-}
-
 export interface UpgradeRealmProps extends SystemSigner {
   realm_entity_id: BigNumberish;
 }

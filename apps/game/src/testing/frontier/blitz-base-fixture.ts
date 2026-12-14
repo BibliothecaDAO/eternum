@@ -1,8 +1,9 @@
-import { getBuildingCount, setBuildingCount } from "@bibliothecadao/eternum";
+import { getBlockTimestamp, getBuildingCount, setBuildingCount } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import {
   BUILDINGS_CENTER,
   BuildingType,
+  getProducedResource,
   ResourcesIds,
   RESOURCE_PRECISION_BIGINT,
   TileOccupier,
@@ -33,6 +34,12 @@ export const RAISED_MINES: StandingBuilding[] = [
   [BuildingType.ResourceDragonhide, 10, 12],
 ];
 
+export const AN_ARMY_LINE: StandingBuilding[] = [
+  [BuildingType.ResourceKnightT1, 11, 10],
+  [BuildingType.ResourceKnightT2, 9, 10],
+  [BuildingType.ResourceKnightT2, 10, 11],
+];
+
 const packedCounts = (buildings: BuildingType[]) => {
   const [packed_counts_1, packed_counts_2, packed_counts_3] = buildings.reduce<bigint[]>(
     (packed, building) => setBuildingCount(building, packed, getBuildingCount(building, packed) + 1),
@@ -41,10 +48,16 @@ const packedCounts = (buildings: BuildingType[]) => {
   return { packed_counts_1, packed_counts_2, packed_counts_3 };
 };
 
+export interface BlitzBase {
+  level: number;
+  buildings: StandingBuilding[];
+  orders?: Partial<Record<ResourcesIds, number>>;
+}
+
 export const installBlitzBase = (
   store: NativeFactStore,
   stock: Partial<Record<ResourcesIds, number>>,
-  { level, buildings }: { level: number; buildings: StandingBuilding[] } = {
+  { level, buildings, orders = {} }: BlitzBase = {
     level: 0,
     buildings: TWO_FARMS_AND_A_MINE,
   },
@@ -64,6 +77,29 @@ export const installBlitzBase = (
       key: `0x5${rule.resource_type}`,
       value: { ...rule, game_id: 1 },
     })),
+    ...resources.production.map(({ resource_type, recipe }) => ({
+      model: "ProductionRecipe",
+      key: store.wireKeyOf("ProductionRecipe", { game_id: 1, resource_type }) ?? `0xe5${resource_type}`,
+      value: { ...recipe, resource_type, game_id: 1 },
+    })),
+    ...Object.entries(orders).map(([troop, left]) => {
+      const building_count = buildings.filter(([building]) => getProducedResource(building) === Number(troop)).length;
+      const { realm_rate } = resources.resources.find((rule) => rule.resource_type === Number(troop))!;
+      return {
+        model: "ResourceProduction",
+        key: `0xe4${troop}`,
+        value: {
+          game_id: 1,
+          entity_id: STOCK_ID,
+          resource_type: Number(troop),
+          remainder: 0,
+          building_count,
+          production_rate: String(BigInt(realm_rate) * BigInt(building_count)),
+          output_amount_left: String(BigInt(left) * RESOURCE_PRECISION_BIGINT),
+          last_settled_at: getBlockTimestamp().currentBlockTimestamp,
+        },
+      };
+    }),
     {
       model: "TileOccupancy",
       key: "0xb8",

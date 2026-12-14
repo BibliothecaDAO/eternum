@@ -5,6 +5,7 @@ import { ResourcesIds } from "@bibliothecadao/types";
 import { useSearchParams } from "react-router-dom";
 
 import {
+  AN_ARMY_LINE,
   BASE_REALM_ID,
   installBlitzBase,
   RAISED_MINES,
@@ -15,6 +16,14 @@ import { LabGame } from "../../../../testing/frontier/lab-game";
 const CASES = {
   stocked: { labor: 20_000, essence: 0, level: 0, buildings: TWO_FARMS_AND_A_MINE },
   start: { labor: 0, essence: 0, level: 0, buildings: TWO_FARMS_AND_A_MINE },
+  army: {
+    labor: 2_600,
+    essence: 3_300,
+    level: 2,
+    buildings: AN_ARMY_LINE,
+    orders: { [ResourcesIds.KnightT2]: 800 },
+    stock: { [ResourcesIds.Knight]: 2_400, [ResourcesIds.Wheat]: 6_000, [ResourcesIds.ColdIron]: 190 },
+  },
   raised: { labor: 2_600, essence: 3_300, level: 2, buildings: RAISED_MINES },
 };
 
@@ -28,7 +37,15 @@ export const BlitzBuildLab = () => {
       key={JSON.stringify(shown)}
       mode="blitz"
       facts={(store) => {
-        installBlitzBase(store, { [ResourcesIds.Labor]: shown.labor, [ResourcesIds.Essence]: shown.essence }, shown);
+        installBlitzBase(
+          store,
+          {
+            [ResourcesIds.Labor]: shown.labor,
+            [ResourcesIds.Essence]: shown.essence,
+            ...("stock" in shown && shown.stock),
+          },
+          shown,
+        );
         return [];
       }}
     >
