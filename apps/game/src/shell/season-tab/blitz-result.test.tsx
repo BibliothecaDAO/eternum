@@ -18,8 +18,8 @@ import { ResultsPage } from "./results-page";
 
 const CHAIN = "0x5245414c4d53";
 const REALMS_ID = "0x2";
-const GUARDIAN = { publicKey: "0x3", accountClassHash: "0x4" };
-const OWN = realmsAccountAddress(REALMS_ID, GUARDIAN.accountClassHash, GUARDIAN.publicKey);
+const GUARDIAN = { accountClassHash: "0x4", approver: "0x3" };
+const OWN = realmsAccountAddress(REALMS_ID, GUARDIAN.accountClassHash, GUARDIAN.approver);
 const SEATED = ["0xa1", OWN, "0xc3"];
 const shown = { status: "Settled", points: {} as Record<string, bigint> };
 

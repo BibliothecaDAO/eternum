@@ -251,6 +251,7 @@ it("lets two players chat in their Blitz room, keeps its history, survives evict
 
   const [first, second, stranger] = [await signIn(worker), await signIn(worker), await signIn(worker)];
   for (const [player, address] of [
+    [first, "0xa0"],
     [first, "0xa1"],
     [second, "0xb2"],
     [stranger, "0xc3"],

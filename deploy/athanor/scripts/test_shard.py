@@ -301,6 +301,13 @@ class ShardTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "1 to 2000, campaign G's target"):
             shard.validate_shard_identity({**config, "player_capacity": shard.MAX_PLAYER_CAPACITY + 1})
 
+    def test_a_new_chain_asks_the_identity_service_for_its_own_account_class(self):
+        answer = {"publicKey": "0x9", "accountClassHash": "0xc1a55"}
+        with patch.object(shard, "service_json", return_value=answer) as read:
+            identity = shard.read_guardian_identity("https://id.test/api/guardian", "0x5245414c4d53")
+        read.assert_called_once_with("https://id.test/api/guardian/0x5245414c4d53", timeout=15)
+        self.assertEqual(identity, {"guardianPublicKey": "0x9", "accountClassHash": "0xc1a55"})
+
     def test_the_lock_appears_whole_names_its_holder_and_refuses_a_second_taker(self):
         with tempfile.TemporaryDirectory() as temporary:
             lock = Path(temporary) / "isolated-stack.lock"

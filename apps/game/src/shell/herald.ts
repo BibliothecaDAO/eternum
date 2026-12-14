@@ -71,8 +71,8 @@ export const fetchDirectories = async (player: string | null): Promise<ShardDire
 };
 
 interface GuardianIdentity {
-  publicKey: string;
   accountClassHash: string;
+  approver: string | null;
 }
 
 /** Our guardian's key and the account class: with the Realms id they place the player's account on every shard we run. */
@@ -87,11 +87,11 @@ const fetchGuardian = async (): Promise<GuardianIdentity> => {
  * game is joined: the directory admits only shards whose accounts sit under this guardian and class.
  */
 export const realmsPlayerOf = (realmsId: string | undefined, guardian: GuardianIdentity | undefined): string | null => {
-  if (!realmsId || !guardian) return null;
-  const inputs = `${realmsId}:${guardian.accountClassHash}:${guardian.publicKey}`;
+  if (!realmsId || !guardian?.approver) return null;
+  const inputs = `${realmsId}:${guardian.accountClassHash}:${guardian.approver}`;
   let address = realmsPlayers.get(inputs);
   if (address === undefined) {
-    address = realmsAccountAddress(realmsId, guardian.accountClassHash, guardian.publicKey);
+    address = realmsAccountAddress(realmsId, guardian.accountClassHash, guardian.approver);
     realmsPlayers.set(inputs, address);
   }
   return address;

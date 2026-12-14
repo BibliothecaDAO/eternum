@@ -12,7 +12,12 @@ import {
   whatsNewLine,
   type IdentityChainId,
 } from "@realms-world/identity";
-import { botRealmsId, deviceChangeHash, realmsAccountAddress } from "@realms-world/identity/account";
+import {
+  botRealmsId,
+  deviceChangeHash,
+  realmsAccountAddress,
+  SEASON_ONE_ACCOUNT_CLASS_HASH,
+} from "@realms-world/identity/account";
 import { createGuardian } from "@realms-world/guardian";
 import {
   byteArray,
@@ -31,7 +36,7 @@ import { Effect } from "effect";
 import { deliverWalletNotices, type SendWalletNotice } from "./wallet-changes";
 import { createIdentityAuth } from "./auth";
 import { WalletNotDeployedError, type VerifyWalletSignature } from "./wallet-signature";
-import { ACCOUNT_CLASS_HASH, ORIGIN_ACCOUNT_CLASS_HASH, type IdentityEnv } from "./env";
+import { ORIGIN_ACCOUNT_CLASS_HASH, type IdentityEnv } from "./env";
 import { PaymasterRefusedError, type Paymaster, type WalletFee } from "./paymaster";
 import { finishRecoveries, readAttemptState } from "./wallet-recovery";
 import { RpcError, type ProviderInterface } from "starknet";
@@ -66,6 +71,7 @@ import {
 const WALLET_GUARDIAN_KEY = "0x5a11e7";
 const GUARDIAN_KEY = "0x2dccce1da22003777062ee0870e9881b460a8b7eca276870f57c601f182136c";
 const CHAIN_ID = "0x5245414c4d535f53484152445f41";
+const GAMES = "0x6a3e5";
 
 let database: D1Database;
 const workAfterResponses: Promise<unknown>[] = [];
@@ -314,8 +320,9 @@ beforeAll(async () => {
 /** A shard manifest under our guardian and account class, the only kind our directory lists. */
 const shardManifest = (chainId: string) => ({
   chainId,
-  accountClassHash: ACCOUNT_CLASS_HASH,
+  accountClassHash: SEASON_ONE_ACCOUNT_CLASS_HASH,
   guardianPublicKey: ec.starkCurve.getStarkKey(GUARDIAN_KEY),
+  contracts: { games: GAMES },
 });
 
 /**
@@ -593,7 +600,7 @@ const userCount = async () => ((await database.prepare('SELECT count(*) AS n FRO
 
 const deviceChangeFor = (realmsId: string, overrides: Partial<{ account: string; counter: number }> = {}) => ({
   chainId: CHAIN_ID,
-  account: realmsAccountAddress(realmsId, ACCOUNT_CLASS_HASH, ec.starkCurve.getStarkKey(GUARDIAN_KEY)),
+  account: realmsAccountAddress(realmsId, SEASON_ONE_ACCOUNT_CLASS_HASH, ec.starkCurve.getStarkKey(GUARDIAN_KEY)),
   action: "ADD" as const,
   deviceKey: "0x3ab1c9",
   counter: 1,
@@ -605,8 +612,64 @@ describe("identity Worker", () => {
     const published = await (await createBrowser().request("/api/guardian")).json();
     expect(published).toEqual({
       publicKey: ec.starkCurve.getStarkKey(GUARDIAN_KEY),
-      accountClassHash: ACCOUNT_CLASS_HASH,
+      accountClassHash: ORIGIN_ACCOUNT_CLASS_HASH,
+      approver: null,
     });
+  });
+
+  it("lists a permanent chain only under the origin class and its Games, and places every account from them", async () => {
+    const before = await env.DB.prepare('SELECT "url", "chainId" FROM "shards"').first<{
+      url: string;
+      chainId: string;
+    }>();
+    onTestFinished(async () => {
+      await env.DB.prepare('DELETE FROM "shards"').run();
+      if (before) await listShard(before.url, before.chainId);
+    });
+    const url = "https://permanent.realms.test";
+    const chainId = shortString.encodeShortString("REALMS_DEV");
+    const manifest = { ...shardManifest(chainId), accountClassHash: ORIGIN_ACCOUNT_CLASS_HASH };
+    const register = async (served: unknown) => {
+      heralds.set(`${url}/manifest`, served);
+      return (
+        await createBrowser().request("/api/directory/shard", { method: "PUT", body: { url }, token: OPERATOR_TOKEN })
+      ).status;
+    };
+    expect(await register(shardManifest(chainId))).toBe(409);
+    expect(await register({ ...manifest, contracts: {} })).toBe(409);
+    expect(await register(manifest)).toBe(200);
+    expect(await register(manifest)).toBe(200);
+    expect(await (await createBrowser().request("/api/guardian")).json()).toEqual({
+      publicKey: ec.starkCurve.getStarkKey(GUARDIAN_KEY),
+      accountClassHash: ORIGIN_ACCOUNT_CLASS_HASH,
+      approver: GAMES,
+    });
+
+    const named = async (chain: string) =>
+      (await createBrowser().request(`/api/guardian/${chain}`)).json() as Promise<{ accountClassHash: string }>;
+    expect((await named(CHAIN_ID)).accountClassHash).toBe(SEASON_ONE_ACCOUNT_CLASS_HASH);
+    await listShard("https://devices.realms.test", CHAIN_ID);
+    expect((await named(chainId)).accountClassHash).toBe(ORIGIN_ACCOUNT_CLASS_HASH);
+    expect(await register(manifest)).toBe(200);
+
+    const browser = createBrowser();
+    await signInWithCode(browser, "permanent@realms.test");
+    const { realmsId } = (await browser.session())!.user;
+    const account = hash.calculateContractAddressFromHash(realmsId, ORIGIN_ACCOUNT_CLASS_HASH, [realmsId, GAMES], 0);
+    const ask = (change: object) => browser.request("/api/devices", { body: change });
+    const change = { ...deviceChangeFor(realmsId, { account }), chainId };
+    expect((await ask({ ...deviceChangeFor(realmsId), chainId })).status).toBe(403);
+    expect((await ask({ ...change, chainId: CHAIN_ID })).status).toBe(403);
+    const answer = await ask(change);
+    expect(answer.status).toBe(200);
+    const [r, s] = ((await answer.json()) as { signature: [string, string] }).signature;
+    expect(
+      ec.starkCurve.verify(
+        new ec.starkCurve.Signature(BigInt(r), BigInt(s)),
+        deviceChangeHash(change),
+        ec.starkCurve.getPublicKey(GUARDIAN_KEY),
+      ),
+    ).toBe(true);
   });
 
   it("keeps a new session when another realms.party service's session cookie is sent first", async () => {
@@ -1149,7 +1212,11 @@ describe("identity Worker", () => {
     const bot = {
       ...player,
       label: "0xb07",
-      account: realmsAccountAddress(botRealmsId("0xb07"), ACCOUNT_CLASS_HASH, await env.GUARDIAN.devicePublicKey()),
+      account: realmsAccountAddress(
+        botRealmsId("0xb07"),
+        SEASON_ONE_ACCOUNT_CLASS_HASH,
+        await env.GUARDIAN.devicePublicKey(),
+      ),
     };
     const signing = vi.spyOn(env.GUARDIAN, "signDeviceChange");
     const ask = async (path: string, change: object, chainId: string) => {
@@ -1259,9 +1326,12 @@ describe("identity Worker", () => {
     expect((await browser.request("/api/devices", { body: revoked })).status).toBe(200);
     const signedInAgain = createBrowser();
     await signInWithCode(signedInAgain, "approver@realms.test");
+    onTestFinished(() => listShard("https://devices.realms.test", CHAIN_ID).then(() => undefined));
+    await listShard("https://devices.realms.test", "0x1");
     const readd = await signedInAgain.request("/api/devices", { body: { ...requested, chainId: "0x1", counter: 6 } });
     expect(readd.status).toBe(403);
     expect(await readd.json()).toEqual({ error: "device_revoked" });
+    await listShard("https://devices.realms.test", CHAIN_ID);
     const newDevice = { ...requested, deviceKey: "0x3ab1ca", counter: 6 };
     expect((await signedInAgain.request("/api/devices", { body: newDevice })).status).toBe(200);
   });
@@ -1330,7 +1400,7 @@ describe("identity Worker", () => {
 
   it("approves only a bot's first device, only for the operator and only on the account its label places", async () => {
     const guardianPublicKey = ec.starkCurve.getStarkKey(GUARDIAN_KEY);
-    const botAccount = realmsAccountAddress(botRealmsId("0xb07"), ACCOUNT_CLASS_HASH, guardianPublicKey);
+    const botAccount = realmsAccountAddress(botRealmsId("0xb07"), SEASON_ONE_ACCOUNT_CLASS_HASH, guardianPublicKey);
     const change = {
       chainId: CHAIN_ID,
       account: botAccount,
@@ -1359,7 +1429,11 @@ describe("identity Worker", () => {
     // A shard's operator is the bot its deployer address labels, and the Games authority. Once it has its first device,
     // the token can add no second device to it and revoke none: a leaked token cannot take the authority over.
     const deployerLabel = "0x2f1a6c0de";
-    const operatorAccount = realmsAccountAddress(botRealmsId(deployerLabel), ACCOUNT_CLASS_HASH, guardianPublicKey);
+    const operatorAccount = realmsAccountAddress(
+      botRealmsId(deployerLabel),
+      SEASON_ONE_ACCOUNT_CLASS_HASH,
+      guardianPublicKey,
+    );
     const operatorChange = { ...request, label: deployerLabel, account: operatorAccount };
     for (const later of [
       { ...operatorChange, deviceKey: "0xa77ac4", counter: 2 },
@@ -1460,7 +1534,7 @@ describe("identity Worker", () => {
       {
         account: realmsAccountAddress(
           botRealmsId("0xb07"),
-          ACCOUNT_CLASS_HASH,
+          SEASON_ONE_ACCOUNT_CLASS_HASH,
           ec.starkCurve.getStarkKey(GUARDIAN_KEY),
         ),
       },
@@ -1480,7 +1554,7 @@ describe("identity Worker", () => {
     expect((await browser.request("/api/devices", { body: approved })).status).toBe(200);
 
     // Anyone can deploy an account under their own guardian that claims this Realms id; it gets no name.
-    const impostor = realmsAccountAddress(realmsId, ACCOUNT_CLASS_HASH, ec.starkCurve.getStarkKey("0x5eed"));
+    const impostor = realmsAccountAddress(realmsId, SEASON_ONE_ACCOUNT_CLASS_HASH, ec.starkCurve.getStarkKey("0x5eed"));
     const stranger = createBrowser();
     const response = await stranger.request(`/api/profiles?accounts=${approved.account},${impostor}`);
     expect(await response.json()).toEqual({
@@ -2435,7 +2509,7 @@ describe("the account's own arithmetic", () => {
     expect(
       deviceChangeHash({ chainId: CHAIN_ID, account: "0x1234", action: "REVOKE", deviceKey: "0xabc", counter: 7 }),
     ).toBe("0x6391ae16e59af5b3e7a103409189beb1ef6ac55e4a9e2c0e02898f6b7cb390a");
-    expect(realmsAccountAddress(realmsId, ACCOUNT_CLASS_HASH, ec.starkCurve.getStarkKey(GUARDIAN_KEY))).toBe(
+    expect(realmsAccountAddress(realmsId, SEASON_ONE_ACCOUNT_CLASS_HASH, ec.starkCurve.getStarkKey(GUARDIAN_KEY))).toBe(
       "0x3b5a624d64098f9369e61f21d89fc5a0bf2bd3137e7123f53234db67c8af69",
     );
   });
@@ -3466,7 +3540,7 @@ describe("shared links", () => {
     signedInBrowsers.add(browser);
     await claimCarriedCode(browser);
     const account = accountKey(
-      realmsAccountAddress(realmsId, ACCOUNT_CLASS_HASH, await env.GUARDIAN.devicePublicKey()),
+      realmsAccountAddress(realmsId, SEASON_ONE_ACCOUNT_CLASS_HASH, await env.GUARDIAN.devicePublicKey()),
     );
     await recordApprovedAccount(env.DB, account, realmsId);
     return {
@@ -4394,7 +4468,10 @@ describe("shared links", () => {
           `INSERT INTO "user" ("id", "name", "email", "emailVerified", "createdAt", "updatedAt", "realmsId")
            VALUES (?1, ?1, ?2, 1, '2026-12-01', '2026-12-01', ?3)`,
         ).bind(name, `${name}@friends.test`, realmsId),
-        env.DB.prepare('INSERT INTO "realms_accounts" ("address", "realmsId") VALUES (?1, ?1)').bind(realmsId),
+        env.DB.prepare('INSERT INTO "realms_accounts" ("address", "realmsId") VALUES (?1, ?2), (?2, ?2)').bind(
+          `0x1${realmsId.slice(2)}`,
+          realmsId,
+        ),
         env.DB.prepare(`INSERT INTO "share_joins" ("friend", "code", "joined_at") VALUES (?, ?, 1)`).bind(
           realmsId,
           code,

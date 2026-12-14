@@ -14,7 +14,7 @@ vi.mock("@/runtime/world/shards", async (importOriginal) => ({
 }));
 
 const GUARDIAN = {
-  publicKey: "0x20b94f1f60aabd0d7538bc5d78b95829603d1c969220385992772be5283ca76",
+  approver: "0x20b94f1f60aabd0d7538bc5d78b95829603d1c969220385992772be5283ca76",
   accountClassHash: playerAccount.accountClassHash,
 };
 const REALMS_ID = "0x4dcca33a9dcd23f3d11f33c2082297968809f3600f2ea26493e52000233bac8";

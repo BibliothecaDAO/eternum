@@ -138,7 +138,7 @@ test("the launcher and players queue plays only within their plays in flight", a
   try {
     f.setNonce("0xa");
     const lastInFlight = 10 + PLAYS_IN_FLIGHT - 1;
-    for (const sender of [launcherAccountAddress(identity), "0x42"]) {
+    for (const sender of [launcherAccountAddress({ ...identity, contracts: { games: identity.games } }), "0x42"]) {
       expect((await f.call("starknet_addInvokeTransaction", [play(sender, lastInFlight)])).result).toEqual({
         transaction_hash: "0x777",
       });

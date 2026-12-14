@@ -29,7 +29,7 @@ interface LeaderBank {
 interface LeaderJoin {
   friend: string;
   email: string;
-  address: string;
+  accounts: string | null;
 }
 
 interface BankEntry {
@@ -106,9 +106,10 @@ export const createLeaderStore = (db: D1Database) => {
     (
       await db
         .prepare(
-          `SELECT j."friend", u."email", a."address" FROM "share_joins" j
+          `SELECT j."friend", u."email",
+                  (SELECT GROUP_CONCAT(a."address") FROM "realms_accounts" a WHERE a."realmsId" = j."friend") AS "accounts"
+           FROM "share_joins" j
            JOIN "share_links" l ON l."code" = j."code" JOIN "user" u ON u."realmsId" = j."friend"
-           JOIN "realms_accounts" a ON a."realmsId" = j."friend"
            WHERE l."sharer" = ?1
              AND NOT EXISTS (SELECT 1 FROM "referral_friends" f
                              WHERE f."friend" = j."friend" AND f."chain_id" = ?2 AND f."game_id" = ?3)
@@ -482,7 +483,7 @@ const countLeaderFriends = async (
   const free = Array.from({ length: LEADER_PLACES }, (_, index) => index + 1).filter((place) => !held.has(place));
   if (free.length === 0) return;
   const reached = (await store.uncountedJoins(leader, season)).filter(
-    ({ address }) => gloryOf(glory, [address]) >= FRIEND_GLORY,
+    ({ accounts }) => accounts !== null && gloryOf(glory, accounts.split(",")) >= FRIEND_GLORY,
   );
   if (reached.length === 0) return;
   const mailboxes = await store.countedMailboxes(leader, season);

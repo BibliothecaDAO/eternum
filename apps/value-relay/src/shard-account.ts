@@ -54,6 +54,7 @@ async function joinOperator(env: Environment, chainId: string) {
           refused: (response) => serviceResponseFailure("relay_device_approval_refused", response),
         },
         RELAY_LABEL,
+        shard.contracts.games,
       ),
     }),
   );

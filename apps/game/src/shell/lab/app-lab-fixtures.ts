@@ -36,9 +36,9 @@ const LAB_WALLET_CREDIT = starknetWalletCredit(BigInt(LAB_WALLET));
 
 export const LAB_REALMS_WALLET = { address: LAB_WALLET, credentialId: "lab-passkey", publicKeyX: "0x1" };
 
-export const LAB_GUARDIAN = { publicKey: "0x1a2b", accountClassHash: "0x3c4d" };
+export const LAB_GUARDIAN = { accountClassHash: "0x3c4d", approver: "0x1a2b" };
 const REALMS_ID = "0x7";
-export const LAB_PLAYER = realmsAccountAddress(REALMS_ID, LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.publicKey);
+export const LAB_PLAYER = realmsAccountAddress(REALMS_ID, LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.approver);
 
 export const LAB_SESSION: Session = {
   session: { id: "lab", expiresAt: "2099-01-01T00:00:00.000Z", userId: "lab" },
@@ -618,7 +618,7 @@ const NAMES = [
 ];
 const rivalRealmsId = (index: number) => `0x${(0xb000 + index).toString(16)}`;
 const rival = (index: number) =>
-  realmsAccountAddress(rivalRealmsId(index), LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.publicKey);
+  realmsAccountAddress(rivalRealmsId(index), LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.approver);
 
 /** Rivals' sites cleared, best first: the painted board's numbers. */
 const RIVAL_SITES = [148, 132, 127, 121, 116, 112, 108, 103, 99, 96, 91];
@@ -795,7 +795,7 @@ const chatPlayerId = (name: string) => `0x${(100 + SEAT_NAMES.indexOf(name)).toS
  */
 export const LAB_CHAT_PROFILES = new Map(
   SEAT_NAMES.map((name, position) => [
-    BigInt(realmsAccountAddress(chatPlayerId(name), LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.publicKey)),
+    BigInt(realmsAccountAddress(chatPlayerId(name), LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.approver)),
     { name, portrait: `0${((position + 4) % 9) + 1}`, realmsId: chatPlayerId(name) },
   ]),
 );

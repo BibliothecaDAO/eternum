@@ -12,7 +12,13 @@ import {
   revokeAccountDevice,
 } from "./realms-account";
 
-const shard = { chainId: "0x1", accountClassHash: "0x2", guardianPublicKey: "0x3", l2GasBound: "0x47868c00" };
+const shard = {
+  chainId: "0x1",
+  accountClassHash: "0x2",
+  guardianPublicKey: "0x3",
+  contracts: { games: "0x6a3e5" },
+  l2GasBound: "0x47868c00",
+};
 /** What every join and device transaction carries: no tip, and the shard's fee-free bounds instead of a fee estimate. */
 const FEE_FREE = {
   tip: 0,

@@ -6,7 +6,8 @@ import type { IdentityAuth } from "./auth";
 import { keepBrowser } from "./browsers";
 import { readPublicCode } from "./public-codes";
 import { aspectOn } from "./account-aspect";
-import { accountKey, gloryOn, playerAccounts } from "./player-accounts";
+import { playerAccounts } from "./account-chain";
+import { accountKey, gloryOn } from "./player-accounts";
 import type { IdentityEnv } from "./env";
 import { creditFragmentsOf, isPermanentRelayRefusal } from "./fragment-credit";
 import { json } from "./http";
@@ -242,6 +243,7 @@ const readSeasonGames = (world: ShareWorld): Promise<ShareGame[] | null> => worl
 const hasEarnedGlory = async (world: ShareWorld, friend: string): Promise<boolean | null> => {
   const games = await readSeasonGames(world);
   if (games === null) return null;
+  if (games.length === 0) return false;
   const account = accountKey(await world.accountOf(friend));
   for (const game of games) {
     const glory = await world.glory(game);

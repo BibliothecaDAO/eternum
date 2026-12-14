@@ -4,7 +4,7 @@ import type { HeraldGameDirectoryEntry } from "@bibliothecadao/eternum/game-sync
 import { aspectChatRoom, aspects, GLOBAL_CHAT_CHANNEL_ID, parseAspectChatRoom } from "@bibliothecadao/types";
 
 import { aspectOn } from "../account-aspect";
-import { directoryShard } from "../directory";
+import { directoryShard, type DirectoryShard } from "../directory";
 import type { IdentityEnv } from "../env";
 
 export type ChatRoomId =
@@ -34,29 +34,33 @@ export const parseChatRoom = (value: unknown): ChatRoomId | null => {
 const gameRoomOf = (chainId: string, gameId: number): ChatRoomId => `game:${chainId}:${gameId}`;
 
 export const gameRoomsOf = async (db: D1Database, realmsId: string): Promise<ChatRoomId[]> => {
-  const account = await db
-    .prepare('SELECT "address" FROM "realms_accounts" WHERE "realmsId" = ? LIMIT 1')
+  const { results: accounts } = await db
+    .prepare('SELECT "address" FROM "realms_accounts" WHERE "realmsId" = ?')
     .bind(realmsId)
-    .first<{ address: string }>();
-  if (!account) return [];
+    .all<{ address: string }>();
+  if (accounts.length === 0) return [];
   const shard = await directoryShard(db);
   if (!shard) return [];
   try {
-    const directory = await readHerald(shard.url, "directory", { player: account.address });
-    const open = directory.games.filter(isOpen);
-    const blitz = open
-      .filter((game) => game.mode === "blitz" && Boolean(game.player_state?.registered || game.player_state?.settled))
-      .map((game) => gameRoomOf(shard.chainId, game.game_id));
-    const aspectRooms = await Promise.all(
-      open
-        .filter((game) => game.mode === "frontier")
-        .map((game) => aspectRoomOf(db, { chainId: shard.chainId, gameId: game.game_id }, account.address)),
-    );
-    return [...blitz, ...aspectRooms.flat()];
+    return [...new Set((await Promise.all(accounts.map(({ address }) => accountRoomsOf(db, shard, address)))).flat())];
   } catch (error) {
     console.error("chat_membership_unavailable", shard.url, error);
     return [];
   }
+};
+
+const accountRoomsOf = async (db: D1Database, shard: DirectoryShard, account: string): Promise<ChatRoomId[]> => {
+  const directory = await readHerald(shard.url, "directory", { player: account });
+  const open = directory.games.filter(isOpen);
+  const blitz = open
+    .filter((game) => game.mode === "blitz" && Boolean(game.player_state?.registered || game.player_state?.settled))
+    .map((game) => gameRoomOf(shard.chainId, game.game_id));
+  const aspectRooms = await Promise.all(
+    open
+      .filter((game) => game.mode === "frontier")
+      .map((game) => aspectRoomOf(db, { chainId: shard.chainId, gameId: game.game_id }, account)),
+  );
+  return [...blitz, ...aspectRooms.flat()];
 };
 
 const isOpen = (game: HeraldGameDirectoryEntry) => game.status === "Registration" || game.status === "Live";

@@ -179,9 +179,9 @@ def save_harness_environment(directory, environment):
     write_private_environment(directory / "harness.env", {key: environment[key] for key in keys})
 
 
-def read_guardian_identity(url):
+def read_guardian_identity(url, chain_id):
     identity_service_base(url)
-    guardian = service_json(url, timeout=15)
+    guardian = service_json(f"{url}/{chain_id}", timeout=15)
     identity = {"guardianPublicKey": guardian["publicKey"], "accountClassHash": guardian["accountClassHash"]}
     for key in ("guardianPublicKey", "accountClassHash"):
         value = identity[key]
@@ -194,8 +194,8 @@ def read_guardian_identity(url):
 
 def initialize_shard_identity(config, directory, deployer_address):
     validate_runtime_configuration(config)
-    identity = read_guardian_identity(config["guardian_url"])
     chain_id = "0x" + config["chain_id"].encode("ascii").hex()
+    identity = read_guardian_identity(config["guardian_url"], chain_id)
     host = json.loads((directory / "host-accounts.json").read_text())
     bound = config["l2_gas_bound"]
     write_json(directory / "native-world.json", {"shard": {

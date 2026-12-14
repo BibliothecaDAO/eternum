@@ -5,7 +5,7 @@ import { directoryShard, directoryShardOf, fetchShardGames } from "./directory";
 import type { IdentityEnv } from "./env";
 import { readGameFacts, readReleaseCatalogue } from "./game-facts";
 import { json } from "./http";
-import { playerAccounts } from "./player-accounts";
+import { playerAccounts } from "./account-chain";
 import { signedInRealmsId } from "./session";
 
 /** The game a shop request names: the chain of its shard and its id. */
@@ -45,10 +45,9 @@ export const enteredGamesOf = (
 ): EnteredGames => {
   const accountOf = playerAccounts(env);
   return async (realmsId) => {
-    const account = await accountOf(realmsId);
     const entered: NamedGame[] = [];
     for (const { shardUrl, ...game } of await openSeasonGames(env, fetchShard, now()))
-      if (await isEnrolled(shardUrl, game.gameId, account)) entered.push(game);
+      if (await isEnrolled(shardUrl, game.gameId, await accountOf(realmsId))) entered.push(game);
     return entered;
   };
 };

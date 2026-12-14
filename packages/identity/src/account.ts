@@ -28,22 +28,23 @@ const REALMS_BOT = shortString("REALMS_BOT");
 export const SEASON_ONE_ACCOUNT_CLASS_HASH = "0x1ffd39db9ba75ad861fbf5bdaaabdf5b2198a20f2f69c901d4c9a75de7eca52";
 const PERMANENT_CHAINS = new Set(["REALMS", "REALMS_DEV"].map(shortString));
 
-interface AccountRule {
-  classHash: string;
-  approver: string;
+export const isPermanentChain = (chainId: string) => PERMANENT_CHAINS.has(BigInt(chainId));
+
+export interface AccountChain {
+  chainId: string;
+  accountClassHash: string;
+  guardianPublicKey: string;
+  contracts: Record<string, string>;
 }
 
-export const accountRuleOf = (chain: {
-  chainId: string;
-  originClassHash: string;
-  gamesAddress: string | undefined;
-  guardianPublicKey: string;
-}): AccountRule => {
-  if (!PERMANENT_CHAINS.has(BigInt(chain.chainId)))
-    return { classHash: SEASON_ONE_ACCOUNT_CLASS_HASH, approver: chain.guardianPublicKey };
-  if (!chain.gamesAddress) throw new Error("permanent_chain_without_games");
-  return { classHash: chain.originClassHash, approver: chain.gamesAddress };
+export const accountApproverOn = (chain: AccountChain): string => {
+  if (!isPermanentChain(chain.chainId)) return chain.guardianPublicKey;
+  if (!chain.contracts.games) throw new Error("permanent_chain_without_games");
+  return chain.contracts.games;
 };
+
+export const playerAccountOn = (chain: AccountChain, realmsId: string): string =>
+  realmsAccountAddress(realmsId, chain.accountClassHash, accountApproverOn(chain));
 
 export const realmsAccountAddress = (realmsId: string, classHash: string, approver: string): string =>
   counterfactualAddress(realmsId, classHash, [realmsId, approver]);

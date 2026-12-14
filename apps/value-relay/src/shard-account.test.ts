@@ -21,6 +21,7 @@ const shard = {
   rpcUrl: "https://shard.test/rpc",
   accountClassHash: "0x2",
   guardianPublicKey: "0x9",
+  contracts: { games: "0x6a3e5" },
 };
 const target = { chainId: "0x1", heraldUrl: "https://shard.test" };
 const env = {

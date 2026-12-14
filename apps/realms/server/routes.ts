@@ -1,6 +1,8 @@
 import { handlePayoutIdentity } from "./payout-identity";
 import { isPartner, presentsOperatorToken, SHARE_PATH, SLOW_TAP_PATH, type Partner } from "@realms-world/identity";
 
+import { accountApproverOn } from "@realms-world/identity/account";
+import { accountClassOn, listedAccountChain } from "./account-chain";
 import { handleAccountDeletion } from "./account-deletion";
 import { handleAccountHistory } from "./account-history";
 import type { IdentityAuth } from "./auth";
@@ -15,7 +17,7 @@ import {
   handleRegisterShard,
   handleRemoveShard,
 } from "./directory";
-import { ACCOUNT_CLASS_HASH, ORIGIN_ACCOUNT_CLASS_HASH, socialProvidersOf, type IdentityEnv } from "./env";
+import { ORIGIN_ACCOUNT_CLASS_HASH, socialProvidersOf, type IdentityEnv } from "./env";
 import { json } from "./http";
 import { evmNodeUrlsOf } from "./evm-nodes";
 import { handleOperatorCredit } from "./fragment-credit";
@@ -147,7 +149,6 @@ export const routeIdentityRequest = async (
       auth,
       db: env.DB,
       guardian: env.GUARDIAN,
-      accountClassHash: ACCOUNT_CLASS_HASH,
       relay: env.VALUE_RELAY,
     });
   }
@@ -155,7 +156,6 @@ export const routeIdentityRequest = async (
     return handleBotDeviceApproval(request, {
       db: env.DB,
       guardian: env.GUARDIAN,
-      originClassHash: ORIGIN_ACCOUNT_CLASS_HASH,
     });
   }
   if (pathname === SLOW_TAP_PATH && request.method === "POST") {
@@ -303,12 +303,26 @@ export const routeIdentityRequest = async (
     return handlePayoutIdentity(request, env);
   if (pathname === "/api/directory/shard") return routeDirectoryShard(request, env, platform);
   if (pathname === "/api/guardian" && request.method === "GET") {
-    return json({ publicKey: await env.GUARDIAN.devicePublicKey(), accountClassHash: ACCOUNT_CLASS_HASH });
+    return json(await accountIdentityOf(env));
+  }
+  const newChain = /^\/api\/guardian\/(0x[0-9a-fA-F]{1,64})$/.exec(pathname)?.[1];
+  if (newChain && request.method === "GET") {
+    return json({ publicKey: await env.GUARDIAN.devicePublicKey(), accountClassHash: accountClassOn(newChain) });
   }
   if (pathname === "/api/health" && request.method === "GET") {
     return json({ service: "realms-identity", environment: env.ENVIRONMENT, version: env.VERSION.id });
   }
   return json({ error: "not_found" }, 404);
+};
+
+const accountIdentityOf = async (env: IdentityEnv) => {
+  const publicKey = await env.GUARDIAN.devicePublicKey();
+  const chain = await listedAccountChain(env);
+  return {
+    publicKey,
+    accountClassHash: chain?.accountClassHash ?? ORIGIN_ACCOUNT_CLASS_HASH,
+    approver: chain && accountApproverOn(chain),
+  };
 };
 
 const routeDirectoryShard = async (request: Request, env: IdentityEnv, platform: WorkerPlatform) => {
@@ -318,7 +332,7 @@ const routeDirectoryShard = async (request: Request, env: IdentityEnv, platform:
       request,
       env.DB,
       platform.fetchShard,
-      { accountClassHash: ACCOUNT_CLASS_HASH, guardianPublicKey: await env.GUARDIAN.devicePublicKey() },
+      await env.GUARDIAN.devicePublicKey(),
       env.SHARD_NOTIFIER,
     );
   if (request.method === "DELETE") return handleRemoveShard(env.DB, env.SHARD_NOTIFIER);

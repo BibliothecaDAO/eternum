@@ -1,16 +1,8 @@
 import { readHerald, type HeraldGameSnapshot } from "@bibliothecadao/eternum/game-sync";
 import { RESOURCE_PRECISION } from "@bibliothecadao/types";
-import { realmsAccountAddress } from "@realms-world/identity/account";
 
 import { directoryShardOf, whileAwaited } from "./directory";
-import { ACCOUNT_CLASS_HASH, type IdentityEnv } from "./env";
-
-/** playerAccount for many Realms ids, asking the guardian for its key once. */
-export const playerAccounts = (env: Pick<IdentityEnv, "GUARDIAN">) => {
-  let guardianKey: Promise<string> | undefined;
-  return async (realmsId: string) =>
-    realmsAccountAddress(realmsId, ACCOUNT_CLASS_HASH, await (guardianKey ??= env.GUARDIAN.devicePublicKey()));
-};
+import type { IdentityEnv } from "./env";
 
 export async function gloryOn(
   env: Pick<IdentityEnv, "DB">,

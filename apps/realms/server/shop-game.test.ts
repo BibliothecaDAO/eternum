@@ -1,10 +1,10 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
-import { realmsAccountAddress } from "@realms-world/identity/account";
+import { realmsAccountAddress, SEASON_ONE_ACCOUNT_CLASS_HASH } from "@realms-world/identity/account";
 import { seasonGameName, testnetGameName } from "@bibliothecadao/types";
 
 import { readEnrolledAccounts } from "./day-open";
-import { ACCOUNT_CLASS_HASH, type IdentityEnv } from "./env";
+import type { IdentityEnv } from "./env";
 import { enteredGamesOf, namedGame, shopAccessOf, shopEntitlementsOf } from "./shop-game";
 import { createTestD1 } from "./test-d1";
 import { migrationStatements } from "./workerd-harness";
@@ -35,7 +35,7 @@ const gameOf = (id: number, status = "Live", mode = "frontier") => ({
   expedition: { seed: calendar.seed.toString(), day_unit_seconds: UNIT },
 });
 const NOW = START + UNIT * 4;
-const accountOf = (realmsId: string) => realmsAccountAddress(realmsId, ACCOUNT_CLASS_HASH, GUARDIAN_KEY);
+const accountOf = (realmsId: string) => realmsAccountAddress(realmsId, SEASON_ONE_ACCOUNT_CLASS_HASH, GUARDIAN_KEY);
 
 beforeEach(() => {
   vi.mocked(readEnrolledAccounts).mockReset();

@@ -23,6 +23,7 @@ export async function joinLauncherAccount(
         refused: (response) => serviceResponseFailure("launcher_approval_refused", response),
       },
       LAUNCHER_LABEL,
+      shard.contracts.games,
     ),
   });
   return account.address;

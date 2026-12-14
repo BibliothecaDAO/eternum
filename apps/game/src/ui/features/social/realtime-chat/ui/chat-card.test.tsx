@@ -190,7 +190,7 @@ const mount = async ({ map = true } = {}) => {
             mode="frontier"
             facts={(store) => {
               const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
-              const owner = realmsAccountAddress(ALDRIC, LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.publicKey);
+              const owner = realmsAccountAddress(ALDRIC, LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.approver);
               const value = { ...realm, entity_id: ALDRIC_REALM, owner, metadata: { ...realm.metadata, realm_id: 2 } };
               return [
                 {
@@ -272,7 +272,7 @@ describe("a player's card, in a game", () => {
   it("opens the map on the player's realm from it", () => {
     act(() => nameButton("m1")!.click());
     act(() => card()!.querySelector<HTMLButtonElement>("[data-place] button")!.click());
-    const owner = realmsAccountAddress(ALDRIC, LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.publicKey);
+    const owner = realmsAccountAddress(ALDRIC, LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.approver);
     expect(moved.visit).toHaveBeenCalledWith({
       player: `0x${BigInt(owner).toString(16)}`,
       structureId: ALDRIC_REALM,

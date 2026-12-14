@@ -1,7 +1,7 @@
 import { DeviceSigner } from "./device-signer";
 export { DeviceSigner } from "./device-signer";
 import { utils as starknetKeyUtils } from "@scure/starknet";
-import { botRealmsId, realmsAccountAddress, type DeviceChange } from "@realms-world/identity/account";
+import { botRealmsId, playerAccountOn, type AccountChain, type DeviceChange } from "@realms-world/identity/account";
 import { Account, BlockTag, ec, hash, num, type Call, type ProviderInterface } from "starknet";
 import { executeGameplayAccountTransaction } from "../client/submit";
 import { operatorRequest } from "./operator-request";
@@ -42,10 +42,7 @@ export interface DeviceKey {
 /** The guardian's `[r, s]` over one device change. */
 export type GuardianApproval = (change: DeviceChange) => Promise<string[]>;
 
-export interface RealmsAccountShard {
-  chainId: string;
-  accountClassHash: string;
-  guardianPublicKey: string;
+export interface RealmsAccountShard extends AccountChain {
   /** The manifest's per-transaction L2 gas bound: a decimal or hex string, or the client's parsed bigint. */
   l2GasBound: bigint | string;
 }
@@ -104,7 +101,7 @@ export const joinBotAccount = (input: {
     shard: input.shard,
     realmsId: botRealmsId(input.label),
     device: input.device,
-    approve: approveBotDevice(input.identity, input.label),
+    approve: approveBotDevice(input.identity, input.label, input.shard.contracts.games),
   });
 
 export const deviceKeyOf = (privateKey: string): DeviceKey => ({
@@ -138,7 +135,7 @@ export function joinRealmsAccount(input: {
   device: DeviceKey;
   approve: GuardianApproval;
 }): Promise<Account> {
-  const address = realmsAccountAddress(input.realmsId, input.shard.accountClassHash, input.shard.guardianPublicKey);
+  const address = playerAccountOn(input.shard, input.realmsId);
   const key = `${input.shard.chainId}:${address}:${input.device.publicKey}`;
   // One join per device and account at a time: a second caller (the game route mounting the sync again) waits for the
   // first instead of asking the guardian for the same counter and sending a transaction the account refuses.

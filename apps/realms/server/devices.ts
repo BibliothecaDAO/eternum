@@ -1,11 +1,11 @@
 import { normalizeStarknetAddress as canonicalFelt } from "@realms-world/identity";
 import { Data, Effect, Schema } from "effect";
 import { constants } from "starknet";
-import { accountRuleOf, botRealmsId, realmsAccountAddress, type DeviceChange } from "@realms-world/identity/account";
+import { botRealmsId, playerAccountOn, type DeviceChange } from "@realms-world/identity/account";
 import type { Guardian } from "@realms-world/guardian";
 
 import { hasVerifiedSignIn, type IdentityAuth } from "./auth";
-import { directoryShardOf } from "./directory";
+import { accountClassOn, listedAccountChain } from "./account-chain";
 import type { ValueOperatorPort } from "./fragment-credit";
 import { json } from "./http";
 import { recordApprovedAccount } from "./realms-accounts";
@@ -33,7 +33,6 @@ interface DeviceChangeDependencies {
   auth: IdentityAuth;
   db: D1Database;
   guardian: Guardian;
-  accountClassHash: string;
   relay: Pick<ValueOperatorPort, "removeDevice">;
 }
 
@@ -50,10 +49,7 @@ export const handleDeviceChange = (request: Request, dependencies: DeviceChangeD
     ),
   );
 
-const approveDeviceChange = (
-  request: Request,
-  { auth, db, guardian, accountClassHash, relay }: DeviceChangeDependencies,
-) =>
+const approveDeviceChange = (request: Request, { auth, db, guardian, relay }: DeviceChangeDependencies) =>
   Effect.gen(function* () {
     const session = yield* Effect.promise(() => signedInSession(request, auth));
     if (isSessionRefusal(session))
@@ -63,15 +59,15 @@ const approveDeviceChange = (
     if (!(yield* Effect.promise(() => hasVerifiedSignIn(db, session.user.id)))) {
       return yield* new DeviceRequestError({ code: "account_not_secured", status: 403 });
     }
-    const guardianPublicKey = yield* Effect.promise(() => guardian.devicePublicKey());
-    const ownAccount = realmsAccountAddress(realmsId, accountClassHash, guardianPublicKey);
+    const chain = yield* listedChainOf(db, guardian, change.chainId);
+    const ownAccount = playerAccountOn(chain, realmsId);
     if (BigInt(change.account) !== BigInt(ownAccount)) {
       return yield* new DeviceRequestError({ code: "not_your_account", status: 403 });
     }
     if (change.action === "ADD" && (yield* isRevokedDevice(db, realmsId, change.deviceKey))) {
       return yield* new DeviceRequestError({ code: "device_revoked", status: 403 });
     }
-    const signature = yield* signListedDeviceChange(db, guardian, change);
+    const signature = yield* signDeviceChange(db, guardian, change);
     if (change.action === "ADD") {
       yield* Effect.promise(() => recordApprovedAccount(db, ownAccount, realmsId));
       yield* recordDeviceSession(db, realmsId, change.deviceKey, session.session.id);
@@ -103,7 +99,7 @@ const BotDeviceRequest = Schema.Struct({
  */
 export const handleBotDeviceApproval = (
   request: Request,
-  { db, guardian, originClassHash }: { db: D1Database; guardian: Guardian; originClassHash: string },
+  { db, guardian }: { db: D1Database; guardian: Guardian },
 ): Promise<Response> =>
   Effect.runPromise(
     Effect.gen(function* () {
@@ -118,11 +114,17 @@ export const handleBotDeviceApproval = (
         return yield* new DeviceRequestError({ code: "bot_first_device_only", status: 403 });
       }
       const guardianPublicKey = yield* Effect.promise(() => guardian.devicePublicKey());
-      const rule = yield* Effect.try({
-        try: () => accountRuleOf({ chainId: requested.chainId, originClassHash, gamesAddress, guardianPublicKey }),
+      const { chainId } = requested;
+      const chain = {
+        chainId,
+        accountClassHash: accountClassOn(chainId),
+        guardianPublicKey,
+        contracts: gamesAddress ? { games: gamesAddress } : {},
+      };
+      const botAccount = yield* Effect.try({
+        try: () => playerAccountOn(chain, botRealmsId(label)),
         catch: () => new DeviceRequestError({ code: "invalid_device_change", status: 400 }),
       });
-      const botAccount = realmsAccountAddress(botRealmsId(label), rule.classHash, rule.approver);
       if (BigInt(requested.account) !== BigInt(botAccount)) {
         return yield* new DeviceRequestError({ code: "not_a_bot_account", status: 403 });
       }
@@ -134,14 +136,15 @@ export const handleBotDeviceApproval = (
     ),
   );
 
-const signListedDeviceChange = (db: D1Database, guardian: Guardian, change: DeviceChange) =>
+const listedChainOf = (db: D1Database, guardian: Guardian, chainId: string) =>
   Effect.gen(function* () {
-    const shard = yield* Effect.tryPromise({
-      try: () => directoryShardOf(db, change.chainId),
+    const chain = yield* Effect.tryPromise({
+      try: () => listedAccountChain({ DB: db, GUARDIAN: guardian }),
       catch: () => new DeviceRequestError({ code: "shard_list_unavailable", status: 503 }),
     });
-    if (!shard) return yield* new DeviceRequestError({ code: "chain_not_approved", status: 403 });
-    return yield* signDeviceChange(db, guardian, change);
+    if (!chain || BigInt(chain.chainId) !== BigInt(chainId))
+      return yield* new DeviceRequestError({ code: "chain_not_approved", status: 403 });
+    return chain;
   });
 
 const isPublicStarknet = (chainId: string) =>

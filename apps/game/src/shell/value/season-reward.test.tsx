@@ -147,7 +147,7 @@ const mountProvider = async (
   vi.spyOn(identityClient, "addOpeningProgress").mockImplementation((additions) => account.add(additions));
   useIdentitySessionStore.getState().applySession(session);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
-  client.setQueryData(GUARDIAN_QUERY.queryKey, { publicKey: "0x1", accountClassHash: "0x2" });
+  client.setQueryData(GUARDIAN_QUERY.queryKey, { accountClassHash: "0x2", approver: "0x1" });
   client.setQueryData(["shell", "directory", "0x7"], { games: settled ? [] : [season] });
   if (settled) answerSettledHistory();
   else client.setQueryData(["shell", "history", "all"], []);

@@ -106,7 +106,7 @@ const LabPlaces = ({ select = false, children }: { select?: boolean; children: R
             {
               ...labRealm,
               entity_id: ALDRIC_REALM,
-              owner: realmsAccountAddress(ALDRIC, LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.publicKey),
+              owner: realmsAccountAddress(ALDRIC, LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.approver),
               metadata: { ...labRealm.metadata, realm_id: 2 },
             },
             (_, field) => (typeof field === "bigint" ? field.toString() : field),

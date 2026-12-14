@@ -7,10 +7,11 @@ import {
   type ShardManifest,
 } from "@bibliothecadao/eternum/game-sync";
 
+import { accountClassOn } from "./account-chain";
 import type { IdentityEnv } from "./env";
 import { json } from "./http";
 
-interface DirectoryShard {
+export interface DirectoryShard {
   url: string;
   chainId: string;
 }
@@ -272,16 +273,11 @@ const fetchShardDirectory = async (shard: DirectoryShard, player: string | null,
 };
 
 /** The account class and guardian key that, with a Realms id, place a player's account on every shard we list. */
-interface AccountIdentity {
-  accountClassHash: string;
-  guardianPublicKey: string;
-}
-
 export const handleRegisterShard = (
   request: Request,
   db: D1Database,
   fetchShard: typeof fetch,
-  identity: AccountIdentity,
+  guardianPublicKey: string,
   notifiers: IdentityEnv["SHARD_NOTIFIER"],
 ) =>
   Effect.runPromise(
@@ -290,9 +286,17 @@ export const handleRegisterShard = (
       if (!url) return json({ error: "invalid_shard_url" }, 400);
       const manifest = yield* Effect.promise(() => readManifest(url, fetchShard));
       if (!manifest) return json({ error: "manifest_unavailable" }, 502);
-      if (!hasAccountIdentity(manifest, identity)) return json({ error: "account_identity_differs" }, 409);
-      const shard = { url, chainId: manifest.chainId };
-      yield* Effect.promise(() => replaceShard(db, notifiers, shard));
+      const { chainId } = manifest;
+      const accountClassHash = accountClassOn(chainId);
+      const gamesAddress = manifest.contracts?.games;
+      if (
+        !isSameFelt(manifest.accountClassHash, accountClassHash) ||
+        !isSameFelt(manifest.guardianPublicKey, guardianPublicKey) ||
+        !isHexFelt(gamesAddress)
+      )
+        return json({ error: "account_identity_differs" }, 409);
+      const shard = { url, chainId };
+      yield* Effect.promise(() => replaceShard(db, notifiers, shard, { accountClassHash, gamesAddress }));
       return json({ shard });
     }),
   );
@@ -304,14 +308,19 @@ export const handleRemoveShard = async (db: D1Database, notifiers: IdentityEnv["
   return json({ shard: null });
 };
 
-const replaceShard = async (db: D1Database, notifiers: IdentityEnv["SHARD_NOTIFIER"], shard: DirectoryShard) => {
+const replaceShard = async (
+  db: D1Database,
+  notifiers: IdentityEnv["SHARD_NOTIFIER"],
+  shard: DirectoryShard,
+  accounts: { accountClassHash: string; gamesAddress: string },
+) => {
   const listed = await directoryShard(db);
   if (listed && listed.url !== shard.url) await notifierOf(notifiers, listed).stop();
   await db
     .prepare(
-      'INSERT INTO "shards" ("slot", "chainId", "url") VALUES (1, ?, ?) ON CONFLICT ("slot") DO UPDATE SET "chainId" = excluded."chainId", "url" = excluded."url"',
+      'INSERT INTO "shards" ("slot", "chainId", "url", "accountClassHash", "gamesAddress") VALUES (1, ?, ?, ?, ?) ON CONFLICT ("slot") DO UPDATE SET "chainId" = excluded."chainId", "url" = excluded."url", "accountClassHash" = excluded."accountClassHash", "gamesAddress" = excluded."gamesAddress"',
     )
-    .bind(shard.chainId, shard.url)
+    .bind(shard.chainId, shard.url, accounts.accountClassHash, accounts.gamesAddress)
     .run();
   await notifierOf(notifiers, shard).watch(shard);
 };
@@ -349,11 +358,9 @@ const readManifest = async (url: string, fetchShard: typeof fetch) => {
   }
 };
 
-const hasAccountIdentity = (manifest: Partial<AccountIdentity>, identity: AccountIdentity) =>
-  (["accountClassHash", "guardianPublicKey"] as const).every((key) => {
-    const value = manifest[key];
-    return typeof value === "string" && FELT.test(value) && isSameStarknetAddress(value, identity[key]);
-  });
+const isHexFelt = (value: unknown): value is string => typeof value === "string" && FELT.test(value);
+
+const isSameFelt = (value: unknown, expected: string) => isHexFelt(value) && isSameStarknetAddress(value, expected);
 
 export const superviseNotifiers = async (db: D1Database, notifiers: IdentityEnv["SHARD_NOTIFIER"]): Promise<void> => {
   const shard = await directoryShard(db);
