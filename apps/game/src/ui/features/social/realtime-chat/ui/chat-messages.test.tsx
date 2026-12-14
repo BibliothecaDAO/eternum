@@ -293,7 +293,8 @@ describe("a room's messages", () => {
     try {
       const place = getComputedStyle(replyButtonIn(row("m2"))!.parentElement!);
       expect([place.position, place.width, place.height, place.overflow]).toEqual(["absolute", "1px", "1px", "hidden"]);
-      expect([place.display, place.visibility]).not.toContain("none");
+      expect(place.display).not.toBe("none");
+      expect(place.visibility).toBe("visible");
     } finally {
       sheet.remove();
     }
