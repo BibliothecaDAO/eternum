@@ -27,7 +27,7 @@ STATIC = [
 ]
 VALUE_READERS = [
     f"apps/value-relay/src/{name}.ts"
-    for name in ("cosigner-client", "failure", "final-facts", "frontier-end", "frontier-games", "ports", "race-facts", "race-rewards", "shard-jobs",
+    for name in ("cosigner-client", "failure", "final-facts", "game-end", "frontier-games", "ports", "race-facts", "race-rewards", "shard-jobs",
                  "shard-page", "shard-rpc", "shard-snapshot", "source-url")
 ]
 DEEP_ALERT_READERS = [

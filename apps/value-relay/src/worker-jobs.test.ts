@@ -1,5 +1,5 @@
 const settleEnded = vi.hoisted(() => vi.fn(async (): Promise<{ game: number; error: unknown }[]> => []));
-vi.mock("./frontier-end", () => ({ settleEndedFrontierGames: settleEnded }));
+vi.mock("./game-end", () => ({ settleEndedGames: settleEnded }));
 const races = vi.hoisted(() => vi.fn(async (): Promise<{ game: number; error: unknown }[]> => []));
 vi.mock("./race-rewards", async (original) => ({
   ...(await original<typeof import("./race-rewards")>()),

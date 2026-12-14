@@ -234,7 +234,7 @@
   "apps/realms/server/shop-game.test.ts": 1,
   "apps/value-relay/src/cosigner.test.ts": 4,
   "apps/value-relay/src/directory-writes.test.ts": 1,
-  "apps/value-relay/src/frontier-end.test.ts": 1,
+  "apps/value-relay/src/game-end.test.ts": 1,
   "apps/value-relay/src/key-permits.test.ts": 2,
   "apps/value-relay/src/monitor-budget.test.ts": 5,
   "apps/value-relay/src/monitor-season.test.ts": 5,

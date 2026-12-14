@@ -28,7 +28,7 @@ import {
   snapshot,
 } from "../../realms/server/fixtures/shard-world";
 import { memoryFinalFacts } from "../../value-relay/src/final-facts";
-import { settleEndedFrontierGames } from "../../value-relay/src/frontier-end";
+import { settleEndedGames } from "../../value-relay/src/game-end";
 import { settleFinishedRaces, type RaceSettlement } from "../../value-relay/src/race-rewards";
 import { runShardJobs } from "../../value-relay/src/shard-jobs";
 import { startFakeMadara } from "./fake-madara";
@@ -138,7 +138,7 @@ function tickJobs(heraldUrl: string, rpcUrl: string) {
     run: () =>
       runShardJobs(
         {
-          "settle ended games": () => settleEndedFrontierGames({ ...shard, ...signer }, heraldUrl),
+          "settle ended games": () => settleEndedGames({ ...shard, ...signer }, heraldUrl),
           "pay race rewards": () => settleFinishedRaces(shard, heraldUrl, memoryFinalFacts(), keep),
         },
         [],
