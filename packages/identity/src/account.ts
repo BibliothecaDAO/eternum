@@ -25,13 +25,28 @@ const ADDRESS_BOUND = 2n ** 251n - 256n;
 const DEVICE_CHANGE = shortString("REALMS_DEVICE_CHANGE");
 const REALMS_BOT = shortString("REALMS_BOT");
 
-/**
- * A Realms account's gameplay account on a shard: deployed with salt = Realms id and constructor
- * (realms_id, guardian_public_key) from no deployer, so it has the same address on every shard that runs the same
- * account class and guardian.
- */
-export const realmsAccountAddress = (realmsId: string, accountClassHash: string, guardianPublicKey: string): string =>
-  counterfactualAddress(realmsId, accountClassHash, [realmsId, guardianPublicKey]);
+export const SEASON_ONE_ACCOUNT_CLASS_HASH = "0x1ffd39db9ba75ad861fbf5bdaaabdf5b2198a20f2f69c901d4c9a75de7eca52";
+const PERMANENT_CHAINS = new Set(["REALMS", "REALMS_DEV"].map(shortString));
+
+interface AccountRule {
+  classHash: string;
+  approver: string;
+}
+
+export const accountRuleOf = (chain: {
+  chainId: string;
+  originClassHash: string;
+  gamesAddress: string | undefined;
+  guardianPublicKey: string;
+}): AccountRule => {
+  if (!PERMANENT_CHAINS.has(BigInt(chain.chainId)))
+    return { classHash: SEASON_ONE_ACCOUNT_CLASS_HASH, approver: chain.guardianPublicKey };
+  if (!chain.gamesAddress) throw new Error("permanent_chain_without_games");
+  return { classHash: chain.originClassHash, approver: chain.gamesAddress };
+};
+
+export const realmsAccountAddress = (realmsId: string, classHash: string, approver: string): string =>
+  counterfactualAddress(realmsId, classHash, [realmsId, approver]);
 
 /** Where a contract deployed from no deployer lands: Starknet's address of salt, class and constructor calldata. */
 export const counterfactualAddress = (salt: string, classHash: string, calldata: readonly string[]): string => {

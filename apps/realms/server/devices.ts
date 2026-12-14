@@ -1,7 +1,7 @@
 import { normalizeStarknetAddress as canonicalFelt } from "@realms-world/identity";
 import { Data, Effect, Schema } from "effect";
 import { constants } from "starknet";
-import { botRealmsId, realmsAccountAddress, type DeviceChange } from "@realms-world/identity/account";
+import { accountRuleOf, botRealmsId, realmsAccountAddress, type DeviceChange } from "@realms-world/identity/account";
 import type { Guardian } from "@realms-world/guardian";
 
 import { hasVerifiedSignIn, type IdentityAuth } from "./auth";
@@ -85,6 +85,7 @@ const approveDeviceChange = (
 
 const BotDeviceRequest = Schema.Struct({
   label: Felt,
+  gamesAddress: Schema.optional(Felt),
   chainId: Felt,
   account: Felt,
   action: Schema.Literals(["ADD", "REVOKE"]),
@@ -102,11 +103,11 @@ const BotDeviceRequest = Schema.Struct({
  */
 export const handleBotDeviceApproval = (
   request: Request,
-  { guardian, accountClassHash }: Pick<DeviceChangeDependencies, "guardian" | "accountClassHash">,
+  { guardian, originClassHash }: { guardian: Guardian; originClassHash: string },
 ): Promise<Response> =>
   Effect.runPromise(
     Effect.gen(function* () {
-      const { label, ...requested } = yield* Effect.tryPromise({
+      const { label, gamesAddress, ...requested } = yield* Effect.tryPromise({
         try: () => request.json(),
         catch: () => undefined,
       }).pipe(
@@ -117,7 +118,11 @@ export const handleBotDeviceApproval = (
         return yield* new DeviceRequestError({ code: "bot_first_device_only", status: 403 });
       }
       const guardianPublicKey = yield* Effect.promise(() => guardian.publicKey());
-      const botAccount = realmsAccountAddress(botRealmsId(label), accountClassHash, guardianPublicKey);
+      const rule = yield* Effect.try({
+        try: () => accountRuleOf({ chainId: requested.chainId, originClassHash, gamesAddress, guardianPublicKey }),
+        catch: () => new DeviceRequestError({ code: "invalid_device_change", status: 400 }),
+      });
+      const botAccount = realmsAccountAddress(botRealmsId(label), rule.classHash, rule.approver);
       if (BigInt(requested.account) !== BigInt(botAccount)) {
         return yield* new DeviceRequestError({ code: "not_a_bot_account", status: 403 });
       }

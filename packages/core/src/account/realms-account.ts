@@ -64,7 +64,7 @@ export interface OperatorIdentity {
  * identity Worker's operator route approves its first device, and only on the account the bot's label places.
  */
 export const approveBotDevice =
-  (identity: OperatorIdentity, label: string): GuardianApproval =>
+  (identity: OperatorIdentity, label: string, gamesAddress?: string): GuardianApproval =>
   async (change) => {
     const response = await operatorRequest(
       `${identity.url}/devices/bots`,
@@ -74,6 +74,7 @@ export const approveBotDevice =
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           label,
+          gamesAddress,
           chainId: change.chainId,
           account: change.account,
           action: change.action,

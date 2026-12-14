@@ -15,7 +15,7 @@ import {
   handleRegisterShard,
   handleRemoveShard,
 } from "./directory";
-import { ACCOUNT_CLASS_HASH, socialProvidersOf, type IdentityEnv } from "./env";
+import { ACCOUNT_CLASS_HASH, ORIGIN_ACCOUNT_CLASS_HASH, socialProvidersOf, type IdentityEnv } from "./env";
 import { json } from "./http";
 import { evmNodeUrlsOf } from "./evm-nodes";
 import { handleOperatorCredit } from "./fragment-credit";
@@ -154,7 +154,7 @@ export const routeIdentityRequest = async (
   if (pathname === "/api/devices/bots" && request.method === "POST") {
     return handleBotDeviceApproval(request, {
       guardian: env.GUARDIAN,
-      accountClassHash: ACCOUNT_CLASS_HASH,
+      originClassHash: ORIGIN_ACCOUNT_CLASS_HASH,
     });
   }
   if (pathname === SLOW_TAP_PATH && request.method === "POST") {

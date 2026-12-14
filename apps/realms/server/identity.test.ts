@@ -14,14 +14,24 @@ import {
 } from "@realms-world/identity";
 import { botRealmsId, deviceChangeHash, realmsAccountAddress } from "@realms-world/identity/account";
 import { createGuardian } from "@realms-world/guardian";
-import { byteArray, CallData, constants, ec, hash, outsideExecution, typedData, type TypedData } from "starknet";
+import {
+  byteArray,
+  CallData,
+  constants,
+  ec,
+  hash,
+  outsideExecution,
+  shortString,
+  typedData,
+  type TypedData,
+} from "starknet";
 import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { Effect } from "effect";
 import { deliverWalletNotices, type SendWalletNotice } from "./wallet-changes";
 import { createIdentityAuth } from "./auth";
 import { WalletNotDeployedError, type VerifyWalletSignature } from "./wallet-signature";
-import { ACCOUNT_CLASS_HASH, type IdentityEnv } from "./env";
+import { ACCOUNT_CLASS_HASH, ORIGIN_ACCOUNT_CLASS_HASH, type IdentityEnv } from "./env";
 import { PaymasterRefusedError, type Paymaster, type WalletFee } from "./paymaster";
 import { finishRecoveries, readAttemptState } from "./wallet-recovery";
 import { RpcError, type ProviderInterface } from "starknet";
@@ -1367,6 +1377,58 @@ describe("identity Worker", () => {
     expect(refused.status).toBe(403);
     expect(await refused.json()).toEqual({ error: "not_a_bot_account" });
     expect((await ask({ ...request, action: "REVOKE", account: playerAccount }, OPERATOR_TOKEN)).status).toBe(403);
+  });
+
+  it("signs a bot's first device on a permanent chain for the address its Games and the origin class place", async () => {
+    const gamesAddress = "0x6a3e5";
+    const account = hash.calculateContractAddressFromHash(
+      botRealmsId("0xb07"),
+      ORIGIN_ACCOUNT_CLASS_HASH,
+      [botRealmsId("0xb07"), gamesAddress],
+      0,
+    );
+    const change = {
+      chainId: shortString.encodeShortString("REALMS_DEV"),
+      account,
+      action: "ADD" as const,
+      deviceKey: "0xb0d1ce",
+      counter: 1,
+    };
+    const ask = async (body: unknown) => {
+      const response = await createBrowser().request("/api/devices/bots", { body, token: OPERATOR_TOKEN });
+      return { status: response.status, answer: (await response.json()) as { signature: [string, string] } };
+    };
+    const request = { label: "0xb07", gamesAddress, ...change };
+
+    const approved = await ask(request);
+    const [r, s] = approved.answer.signature;
+    expect(
+      ec.starkCurve.verify(
+        new ec.starkCurve.Signature(BigInt(r), BigInt(s)),
+        deviceChangeHash(change),
+        ec.starkCurve.getPublicKey(GUARDIAN_KEY),
+      ),
+    ).toBe(true);
+    expect(await ask(request)).toEqual(approved);
+
+    expect(await ask({ ...request, gamesAddress: undefined })).toEqual({
+      status: 400,
+      answer: { error: "invalid_device_change" },
+    });
+    for (const misplaced of [
+      { gamesAddress: "0x6a3e6" },
+      {
+        account: realmsAccountAddress(
+          botRealmsId("0xb07"),
+          ACCOUNT_CLASS_HASH,
+          ec.starkCurve.getStarkKey(GUARDIAN_KEY),
+        ),
+      },
+    ])
+      expect(await ask({ ...request, ...misplaced })).toEqual({
+        status: 403,
+        answer: { error: "not_a_bot_account" },
+      });
   });
 
   it("names an account and gives its Realms id only through our guardian's approval, never through the Realms id it claims", async () => {
