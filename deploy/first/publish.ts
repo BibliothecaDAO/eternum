@@ -84,11 +84,13 @@ export async function deployWorkers(platform: Platform, revision: string, select
   }
 }
 const releaseWorkers = workers.filter((worker) => worker.id === "launch");
-const directoryWorkers = workers.filter((worker) => worker.id === "identity");
+const directoryWorkers = workers.filter((worker) => worker.id === "guardian" || worker.id === "identity");
 const gameReaderWorkers = workers.filter((worker) => worker.id !== "launch");
 
 export async function publishCloudflare(platform: Platform, revision: string) {
   identityInputsOf(platform);
+  if (!(await platform.guardianKeysPresent()))
+    throw new PublicError("The guardian Worker lacks a private key; run setup with --apply before publishing");
   await buildPackages(platform);
   await listOfficialShard(platform, revision);
   await deployWorkers(platform, revision, releaseWorkers);

@@ -33,6 +33,8 @@ jobs:
         run: pnpm --dir packages/identity test
       - name: Test the identity Worker on D1
         run: pnpm --dir apps/realms test
+      - name: Test the guardian Worker
+        run: pnpm --dir apps/guardian test
       - name: Test the launch Worker on D1
         run: pnpm --dir apps/launch-service test
       - name: Test the admin Worker behind Access, on D1 and R2

@@ -386,11 +386,8 @@ export function preparationSteps(context: Deployment): Step[] {
             worker,
             workerSecrets(worker, context.inputs, context.secrets, context.keys, context.store.read(ADMIN_ACCESS)),
           );
-          if (worker.id === "guardian") {
-            const names = await context.platform.secretNames(worker);
-            complete &&= names.includes("GUARDIAN_PRIVATE_KEY") && names.includes("DEVICE_GUARDIAN_PRIVATE_KEY");
-          }
         }
+        complete &&= await context.platform.guardianKeysPresent();
         return {
           done: complete,
           detail:

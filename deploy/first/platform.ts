@@ -73,6 +73,7 @@ const LAYERSWAP_RECORDS = {
   LAYERSWAP_API_KEY: "layerswap-api-key",
   LAYERSWAP_WEBHOOK_SECRET: "layerswap-webhook-secret",
 } as const;
+const GUARDIAN_KEYS = ["GUARDIAN_PRIVATE_KEY", "DEVICE_GUARDIAN_PRIVATE_KEY"];
 export function generateSecrets(guardianExists: boolean): Secrets {
   const vapid = createECDH("prime256v1");
   vapid.generateKeys();
@@ -402,6 +403,10 @@ export class Platform {
       `/accounts/${await this.accountId()}/workers/scripts/${name}/secrets`,
     );
     return secrets.map((secret) => secret.name);
+  }
+  async guardianKeysPresent() {
+    const names = await this.secretNames(workers.find((worker) => worker.id === "guardian")!);
+    return GUARDIAN_KEYS.every((key) => names.includes(key));
   }
   async wrangler(worker: Worker, args: string[], input?: string) {
     if (!this.apply) throw new PublicError("Dry run cannot invoke wrangler");

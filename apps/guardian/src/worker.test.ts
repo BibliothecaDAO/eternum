@@ -20,11 +20,11 @@ it("exposes no operation over HTTP, including the former health path", async () 
       modulesRoot: bundle,
       modules: [{ type: "ESModule", path: join(bundle, "worker.js") }],
       compatibilityDate: "2026-07-30",
-      bindings: { GUARDIAN_PRIVATE_KEY: key },
+      bindings: { GUARDIAN_PRIVATE_KEY: key, DEVICE_GUARDIAN_PRIVATE_KEY: key },
     });
   let worker = start(privateKey);
   try {
-    for (const path of ["/health", "/signDeviceChange", "/publicKey", "/"])
+    for (const path of ["/health", "/signDeviceChange", "/publicKey", "/devicePublicKey", "/"])
       expect((await worker.dispatchFetch(`https://guardian.public.test${path}`)).status).toBe(404);
     expect((await worker.dispatchFetch("https://guardian.public.test/health", { method: "POST" })).status).toBe(404);
     await disposeWorker(worker);

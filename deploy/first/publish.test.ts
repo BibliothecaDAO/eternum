@@ -315,11 +315,14 @@ function releaseRoute(
   return { requests, directory, order };
 }
 
+const secretNamesOf = (worker: string, uploaded: Set<string>) =>
+  ({ identity: [...uploaded], guardian: ["GUARDIAN_PRIVATE_KEY", "DEVICE_GUARDIAN_PRIVATE_KEY"] })[worker] ?? [];
+
 function workerDeploys(value: Platform, order: string[], refuse = (_worker: string, _args: string[]) => false) {
   const deployed = new Set<string>();
   const uploadedSecrets = new Set<string>();
   value.deployedVersion = async (worker) => (deployed.has(worker.id) ? { id: worker.id, revision } : undefined);
-  value.secretNames = async (worker) => (worker.id === "identity" ? [...uploadedSecrets] : []);
+  value.secretNames = async (worker) => secretNamesOf(worker.id, uploadedSecrets);
   value.wrangler = async (worker, args, body) => {
     if (refuse(worker.id, args)) throw new Error("wrangler connection reset");
     order.push(`${worker.id}:${args.join(" ")}`);
@@ -436,12 +439,23 @@ test.each([
   expect(calls).toEqual([]);
 });
 
+test("a guardian Worker without its device key stops the publish before any Worker changes", async () => {
+  const value = platform();
+  value.store.write("secrets.json", { operator: "operator-test" } as Secrets);
+  const calls = commands();
+  const order = deployOrder(value);
+  value.secretNames = async () => ["GUARDIAN_PRIVATE_KEY"];
+  await expect(publishCloudflare(value, revision)).rejects.toThrow("The guardian Worker lacks a private key");
+  expect(order).toEqual([]);
+  expect(calls).toEqual([]);
+});
+
 function deployOrder(value: Platform) {
   const order: string[] = [];
   const deployed = new Set<string>();
   const uploadedSecrets = new Set<string>();
   value.deployedVersion = async (worker) => (deployed.has(worker.id) ? { id: worker.id, revision } : undefined);
-  value.secretNames = async (worker) => (worker.id === "identity" ? [...uploadedSecrets] : []);
+  value.secretNames = async (worker) => secretNamesOf(worker.id, uploadedSecrets);
   value.wrangler = async (worker, args, body) => {
     if (args[0] === "secret" && args[1] === "bulk" && body) {
       for (const key of Object.keys(JSON.parse(body))) uploadedSecrets.add(key);
@@ -472,28 +486,32 @@ const published = (ids: readonly string[]) =>
       ...(databaseWorkers.some((id) => id === worker.id) ? [`${worker.id}:d1 migrations apply DB --remote`] : []),
       `${worker.id}:deploy --tag ${revision}`,
     ]);
-const readerIds = workers.map((worker) => worker.id).filter((id) => id !== "launch" && id !== "identity");
+const directoryIds = ["guardian", "identity"];
+const readerIds = workers.map((worker) => worker.id).filter((id) => id !== "launch" && !directoryIds.includes(id));
 
 test.each([
   ["a fresh chain", { rows: [] as DirectoryRow[] }],
   ["another listed chain", { rows: [PREVIOUS] }],
   ["an identity Worker without the one-row directory", { legacy: true }],
-])("%s: identity and the box's row come before the launch Worker joins the launcher", async (_, directory) => {
-  const value = platform();
-  commands();
-  value.chatObjects = async () => [];
-  const { order } = releaseRoute(value, () => Response.json(REPORT), directory);
-  workerDeploys(value, order);
-  spyOn(console, "log").mockImplementation(() => {});
-  await publishCloudflare(value, revision);
-  expect(order).toEqual([
-    ...published(["identity"]),
-    "directory",
-    ...published(["launch"]),
-    "release",
-    ...published(readerIds),
-  ]);
-});
+])(
+  "%s: the guardian, identity and the box's row come before the launch Worker joins the launcher",
+  async (_, directory) => {
+    const value = platform();
+    commands();
+    value.chatObjects = async () => [];
+    const { order } = releaseRoute(value, () => Response.json(REPORT), directory);
+    workerDeploys(value, order);
+    spyOn(console, "log").mockImplementation(() => {});
+    await publishCloudflare(value, revision);
+    expect(order).toEqual([
+      ...published(directoryIds),
+      "directory",
+      ...published(["launch"]),
+      "release",
+      ...published(readerIds),
+    ]);
+  },
+);
 
 test("on the listed chain no row is written and identity goes live after the release step", async () => {
   const value = platform();
@@ -503,7 +521,7 @@ test("on the listed chain no row is written and identity goes live after the rel
   workerDeploys(value, order);
   spyOn(console, "log").mockImplementation(() => {});
   await publishCloudflare(value, revision);
-  expect(order).toEqual([...published(["launch"]), "release", ...published(["identity", ...readerIds])]);
+  expect(order).toEqual([...published(["launch"]), "release", ...published([...directoryIds, ...readerIds])]);
   expect(directory.puts).toEqual([]);
 });
 
@@ -516,7 +534,7 @@ test("a refused release on a fresh chain leaves identity, the row and the launch
   );
   workerDeploys(value, order);
   await expect(publishCloudflare(value, revision)).rejects.toThrow(`Releases ${SHIPPED.join(", ")}`);
-  expect(order).toEqual([...published(["identity"]), "directory", ...published(["launch"]), "release"]);
+  expect(order).toEqual([...published(directoryIds), "directory", ...published(["launch"]), "release"]);
   expect(directory.rows).toEqual([boxOf(value)]);
 });
 
