@@ -39,7 +39,10 @@ export const assertFrontierDates = (preset: NativePreset, startsAt: number, ends
   if (endsAt <= startsAt) throw new CalendarConflict("A Frontier season must end after it starts");
   if (endsAt % tickMs !== 0) throw new CalendarConflict(`A Frontier season ends on a ${tickMs / 1_000} s tick`);
   const limit = seasonSeconds(preset.race.seasonDays / DAYS_PER_BAG, seasonDayUnitSeconds(preset)) * 1_000;
-  if (endsAt - startsAt > limit) throw new CalendarConflict("Race exceeds the season day limit");
+  if (endsAt - startsAt > limit)
+    throw new CalendarConflict(
+      `Race exceeds the season day limit: from this start it ends by ${new Date(startsAt + limit).toISOString()}`,
+    );
 };
 
 /** Whether the phase is running at this instant: from its start, up to but not including its end. */

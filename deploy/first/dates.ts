@@ -1,4 +1,5 @@
 import { assertFrontierSeason, CalendarConflict } from "../../apps/launch-service/src/calendar";
+import { TestnetRefused } from "../../apps/launch-service/src/schemas";
 
 import { PublicError } from "./errors";
 import { evmRpcUrlOf } from "./evm-rpc";
@@ -13,16 +14,19 @@ export function seconds(value: string) {
   if (new Date(value).toISOString().replace(".000Z", "Z") !== value) throw new PublicError("Invalid calendar date");
   return Date.parse(value) / 1000;
 }
+export function refusedByName(check: () => void) {
+  try {
+    check();
+  } catch (error) {
+    if (error instanceof CalendarConflict || error instanceof TestnetRefused) throw new PublicError(error.message);
+    throw error;
+  }
+}
 export function validateDates(dates: SeasonDates) {
   const start = seconds(dates.frontierStart),
     end = seconds(dates.frontierEnd);
   if (start <= 0) throw new PublicError("Each season must end after its explicit start");
-  try {
-    assertFrontierSeason(start * 1000, end * 1000);
-  } catch (error) {
-    if (error instanceof CalendarConflict) throw new PublicError(error.message);
-    throw error;
-  }
+  refusedByName(() => assertFrontierSeason(start * 1000, end * 1000));
 }
 
 /** Only production emails incidents: dev's alerts once spent the Resend quota its sign-in codes share. */

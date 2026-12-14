@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { openGame, readOpenGames } from "./games";
+import { environments } from "./settings";
 
 const SAVED = {
   frontier: { startsAt: "2026-12-20T12:00:00Z", endsAt: "2026-12-21T12:00:00Z", speed: 4 },
@@ -10,14 +11,32 @@ const run = (status: string, gameId?: number) =>
   ({ status, environment: "madara.blitz", gameName: "blitz-1", artifacts: { gameId } }) as never;
 
 test("the saved games are read whole, and a missing date, speed or player stops before anything is deployed", () => {
-  expect(readOpenGames(saved(SAVED))).toEqual(SAVED);
-  expect(() => readOpenGames(saved(undefined))).toThrow("Frontier start and end and the Blitz start");
-  expect(() => readOpenGames(saved({ ...SAVED, frontier: { ...SAVED.frontier, speed: undefined } }))).toThrow(
-    "Frontier speed",
-  );
-  expect(() => readOpenGames(saved({ ...SAVED, blitz: { ...SAVED.blitz, players: ["name"] } }))).toThrow(
-    "Blitz players",
-  );
+  expect(readOpenGames(saved(SAVED), environments.dev)).toEqual(SAVED);
+  expect(() => readOpenGames(saved(undefined), environments.dev)).toThrow("Frontier start and end and the Blitz start");
+  expect(() =>
+    readOpenGames(saved({ ...SAVED, frontier: { ...SAVED.frontier, speed: undefined } }), environments.dev),
+  ).toThrow("Frontier speed");
+  const withPlayers = (players?: string[]) => () =>
+    readOpenGames(saved({ ...SAVED, blitz: { ...SAVED.blitz, players } }), environments.dev);
+  expect(withPlayers()).toThrow("at least one player");
+  expect(withPlayers(["name"])).toThrow("game account address");
+  expect(withPlayers(["0x11", "0x011"])).toThrow("each player once");
+});
+
+test("a game the launch service would refuse stops before anything is deployed, and a long Frontier names its latest end", () => {
+  const refusal = (changes: { frontier?: object; blitz?: object }, target = environments.dev) => {
+    const games = {
+      frontier: { ...SAVED.frontier, speed: 1, ...changes.frontier },
+      blitz: { ...SAVED.blitz, ...changes.blitz },
+    };
+    return () => readOpenGames(saved(games), target);
+  };
+  expect(refusal({ frontier: { endsAt: "2027-01-22T20:00:00Z" } })).not.toThrow();
+  expect(refusal({ frontier: { endsAt: "2027-01-22T20:02:00Z" } })).toThrow("it ends by 2027-01-22T20:00:00.000Z");
+  expect(refusal({ frontier: { startsAt: "2026-12-20T12:01:00Z" } })).toThrow("starts on a 120 s tick");
+  expect(refusal({ frontier: { speed: 5 } })).toThrow("testnet_speed_5_unknown");
+  expect(refusal({ frontier: { speed: 4 } }, environments.production)).toThrow("testnet_speed_staging_only");
+  expect(refusal({ blitz: { startsAt: "2026-12-20T12:00:30Z" } })).toThrow("starts on a 60 s tick");
 });
 
 test("opening a game waits for its run, and opening it again answers the same game without waiting", async () => {

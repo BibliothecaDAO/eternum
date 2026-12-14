@@ -1,11 +1,14 @@
 import { deploymentRevision } from "./revision";
 import { boxCommand, nativeDocument } from "./box";
+import { refusedByName } from "./dates";
 import { deploymentEnvironment } from "./deploy";
 import { deploymentStage, PublicError, reportFailure } from "./errors";
 import { PrivateStore } from "./private-store";
 import type { Secrets } from "./platform";
 import { environments, root, type Target } from "./settings";
 import type { FactoryRunRecord } from "../../apps/launch-service/src/operator-api";
+import { blitzRequest, testnetRequest } from "../../apps/launch-service/src/schemas";
+import { readRoster } from "../../config/deployer/clean/world/native/seat-blitz";
 
 const USAGE = "Usage: pnpm run games <dev|production> /absolute/private-directory";
 const GAMES = "games.json";
@@ -18,16 +21,28 @@ export interface OpenGames {
 
 type Operator = (path: string, body?: object) => Promise<FactoryRunRecord>;
 
-export function readOpenGames(store: Pick<PrivateStore, "read">): OpenGames {
+export function readOpenGames(store: Pick<PrivateStore, "read">, target: Pick<Target, "worker">): OpenGames {
   const games = store.read<Partial<OpenGames>>(GAMES);
   const { frontier, blitz } = games ?? {};
   const dates = [frontier?.startsAt, frontier?.endsAt, blitz?.startsAt];
   if (!dates.every((date) => typeof date === "string" && Number.isFinite(Date.parse(date))))
     throw new PublicError(`Save the Frontier start and end and the Blitz start in ${GAMES} first`);
   if (!Number.isSafeInteger(frontier!.speed)) throw new PublicError(`Save the Frontier speed in ${GAMES} first`);
-  if (!blitz!.players?.length || !blitz!.players.every((player) => /^0x[0-9a-fA-F]{1,64}$/.test(player)))
-    throw new PublicError(`Save the Blitz players' game account addresses in ${GAMES} first`);
+  checkPlayers(blitz!.players);
+  const [startsAt, endsAt, blitzStartsAt] = dates.map((date) => Date.parse(date!)) as [number, number, number];
+  refusedByName(() => {
+    testnetRequest({ startsAt, endsAt, speed: frontier!.speed }, target.worker);
+    blitzRequest(blitzStartsAt);
+  });
   return games as OpenGames;
+}
+
+function checkPlayers(players: unknown) {
+  try {
+    readRoster(Array.isArray(players) ? players : []);
+  } catch (error) {
+    throw new PublicError(`${GAMES}: ${(error as Error).message}`);
+  }
 }
 
 const operatorOf =
@@ -80,7 +95,7 @@ async function main() {
   const store = new PrivateStore(directory, root);
   const secrets = store.read<Secrets>("secrets.json");
   if (!secrets) throw new PublicError("Service credentials are missing; run setup with --apply first");
-  const games = readOpenGames(store);
+  const games = readOpenGames(store, target);
   const revision = await deploymentRevision(environment);
 
   await runHalf("deploy.ts", environment);
