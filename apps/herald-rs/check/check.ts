@@ -575,27 +575,34 @@ function grownWorld(): string {
 const heldRows = ({ models }: Checkpoint) =>
   new Map(models.filter(({ rows }) => rows.length > 0).map(({ model, rows }) => [model, rows.map(canonical).sort()]));
 
+function loadedLine(herald: Herald): { checkpointBlock: number; decoded_events: number } {
+  const line = readFileSync(herald.log, "utf8")
+    .split("\n")
+    .find((entry) => entry.includes('"herald_native_loaded"'));
+  return JSON.parse(line!);
+}
+
 async function growthPhase(last: number, world: World, fake: Node): Promise<string[]> {
   fake.setHead(last);
   const before = await savedCheckpoint(world.databaseUrl, last);
-  const blockReads = () => fake.requests().starknet_getEvents ?? 0;
   const herald = startHerald("growth", { ...world, manifestPath: grownWorld() });
   try {
-    const started = blockReads();
     const readyMs = await herald.untilConfirmed(last);
-    const read = blockReads() - started;
+    const { checkpointBlock, decoded_events: replayed } = loadedLine(herald);
     await herald.stop("SIGTERM");
     const after = await savedCheckpoint(world.databaseUrl, last);
     const added = after.models.length - before.models.length;
     const held = heldRows(before);
     const rows = [...held.values()].reduce((sum, kept) => sum + kept.length, 0);
     console.log(
-      `growth: a checkpoint of schema ${before.native_schema_identity.slice(0, 8)} restarted on ${after.native_schema_identity.slice(0, 8)} with ${added} models added: ready in ${readyMs} ms, ${rows} rows, ${read} block reads`,
+      `growth: a checkpoint of schema ${before.native_schema_identity.slice(0, 8)} restarted on ${after.native_schema_identity.slice(0, 8)} with ${added} models added: ready in ${readyMs} ms, ${rows} rows, ${replayed} events replayed from block ${checkpointBlock}`,
     );
     return [
       ...(added > 0 ? [] : ["growth: the schema added no model, so the phase proves nothing"]),
       ...(Bun.deepEquals(heldRows(after), held) ? [] : ["growth: the rows changed across the restart"]),
-      ...(read === 0 ? [] : [`growth: Herald read the events of ${read} blocks, so it replayed`]),
+      ...(checkpointBlock === last && replayed === 0
+        ? []
+        : [`growth: Herald replayed ${replayed} events from block ${checkpointBlock}, not none from ${last}`]),
     ];
   } finally {
     await herald.stop("SIGKILL");
