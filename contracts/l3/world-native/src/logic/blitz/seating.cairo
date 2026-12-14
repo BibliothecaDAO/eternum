@@ -10,6 +10,18 @@ use crate::settlement::{
 };
 use crate::troops::TroopType;
 
+pub const SEATS_AN_ORDER: u32 = 4;
+
+pub fn place_hyperstructures(context: ExecutionContext) {
+    crate::structures::IMapHyperstructuresDispatcherTrait::place_hyperstructures(
+        crate::structures::IMapHyperstructuresLibraryDispatcher {
+            class_hash: crate::logic::release::class_of(context.game_id, crate::slots::STRUCTURES),
+        },
+        context.game_id,
+        crate::commands::action_context(context),
+    );
+}
+
 pub fn found_realm(player: ContractAddress, realm_id: u16, context: ExecutionContext) {
     let seat = *REALM_PLACES.span().at(realm_id.into() - 1);
     crate::logic::blitz::stores::open(ResourceKey { game_id: context.game_id, entity_id: realm_id.into() }, player);

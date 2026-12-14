@@ -2,11 +2,9 @@ use starknet::storage::StorageMapReadAccess;
 pub use world_test_support::tests::troop_management::*;
 use crate::map::TileOccupancy;
 use crate::troops::Coord;
-use super::fixture::{EAST, REALM_COORD, RESTED_AT, found_realm, place, seated_pair};
-use super::play_fixture::{FIXTURE_START, TestAction, play};
+use super::fixture::{EAST, RESTED_AT, found_realm, place, seated_pair};
+use super::play_fixture::{TestAction, play};
 use super::resource_commands::{assert_executes, execute_in_game};
-
-const NOW: u64 = FIXTURE_START + 40;
 
 const GREAT: u32 = 0;
 const OUTER: u32 = 1;
@@ -25,17 +23,12 @@ fn occupier(d: super::Deployment, game_id: u32, coord: Coord) -> Option<TileOccu
     )
 }
 
-fn raise(coord: Coord) -> super::Command {
-    super::Command::RaiseHyperstructure(coord)
-}
-
 #[test]
 fn the_map_shows_every_hyperstructure_and_empty_realm_from_the_start() {
     let (d, game_id, _) = seated_pair();
     for index in 0..crate::balance::map::HYPERSTRUCTURE_PLACES.span().len() {
         assert_eq!(
-            occupier(d, game_id, site(d, game_id, index)).unwrap().category,
-            crate::taxonomy::RESERVED_HYPERSTRUCTURE_OCCUPIER,
+            occupier(d, game_id, site(d, game_id, index)).unwrap().category, crate::taxonomy::HYPERSTRUCTURE_OCCUPIER,
         );
     }
     for empty in crate::balance::map::EMPTY_REALM_PLACES.span() {
@@ -46,14 +39,13 @@ fn the_map_shows_every_hyperstructure_and_empty_realm_from_the_start() {
 }
 
 #[test]
-fn a_reserved_site_raises_an_unowned_hyperstructure_behind_three_heavy_guards() {
+fn a_hyperstructure_starts_unowned_behind_three_heavy_guards() {
     let (d, game_id, _) = seated_pair();
     let coord = site(d, game_id, GREAT);
-    assert_executes(d, game_id, raise(coord), NOW);
     let key = key_of(game_id, GREAT);
     let hyperstructure = IStructureOperationsDispatcher { contract_address: d.games }.structure(key).unwrap();
     assert_eq!(hyperstructure.base.category, crate::taxonomy::HYPERSTRUCTURE_CATEGORY);
-    assert!(hyperstructure.owner == 0.try_into().unwrap(), "a raised hyperstructure has no owner");
+    assert!(hyperstructure.owner == 0.try_into().unwrap(), "a hyperstructure starts with no owner");
     assert_eq!(
         occupier(d, game_id, coord),
         Some(
@@ -71,20 +63,6 @@ fn a_reserved_site_raises_an_unowned_hyperstructure_behind_three_heavy_guards() 
         assert!(guard.troops.count >= 1499 * RESOURCE_PRECISION, "a hyperstructure guard is heavy");
     }
     assert_eq!(guards.guard(GuardKey { game_id, structure_id: key.entity_id, slot: 3 }).troops.count, 0);
-}
-
-#[test]
-fn a_site_raises_one_hyperstructure() {
-    let (d, game_id, _) = seated_pair();
-    let coord = site(d, game_id, GREAT);
-    assert_executes(d, game_id, raise(coord), NOW);
-    assert!(!execute_in_game(d, game_id, raise(coord), NOW));
-}
-
-#[test]
-fn a_tile_without_a_reservation_raises_nothing() {
-    let (d, game_id, _) = seated_pair();
-    assert!(!execute_in_game(d, game_id, raise(REALM_COORD), NOW));
 }
 
 const WEST: u8 = 3;
@@ -114,7 +92,6 @@ fn east_of(coord: Coord, steps: u32) -> Coord {
 fn unguarded_hyperstructure(index: u32) -> (super::Deployment, u32, starknet::ContractAddress, ResourceKey, Coord) {
     let (d, game_id, rival) = seated_pair();
     let coord = site(d, game_id, index);
-    assert_executes(d, game_id, raise(coord), NOW);
     let key = key_of(game_id, index);
     snforge_std::interact_with_state(d.games, || crate::logic::guards::GuardState::reset(key));
     (d, game_id, rival, key, coord)
@@ -129,7 +106,7 @@ fn army_beside(
 }
 
 #[test]
-fn an_army_takes_a_raised_hyperstructure_and_scores_the_hyperstructure_claim() {
+fn an_army_takes_a_hyperstructure_and_scores_the_hyperstructure_claim() {
     let (d, game_id, _, key, coord) = unguarded_hyperstructure(OUTER);
     let army = army_beside(d, game_id, d.actor, 100, west_of(coord, 2), EAST);
     let before = player_points(d, game_id, d.actor);

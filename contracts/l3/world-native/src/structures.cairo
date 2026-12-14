@@ -129,10 +129,8 @@ pub trait IStructureOperations<T> {
 }
 
 #[starknet::interface]
-pub trait IReservedHyperstructures<T> {
-    fn raise_hyperstructure(
-        ref self: T, game_id: u32, actor: ContractAddress, coord: Coord, context: crate::commands::ActionContext,
-    );
+pub trait IMapHyperstructures<T> {
+    fn place_hyperstructures(ref self: T, game_id: u32, context: crate::commands::ActionContext);
 }
 
 #[cfg(feature: "blitz")]

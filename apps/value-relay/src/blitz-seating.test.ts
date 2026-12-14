@@ -1,13 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { NativeTileOccupier } from "../../../contracts/l3/world-native/schema/client.gen";
 import { seatBlitzGames } from "./blitz-seating";
 
-const io = vi.hoisted(() => ({ storage: vi.fn(), seat: vi.fn(), raise: vi.fn() }));
+const io = vi.hoisted(() => ({ storage: vi.fn(), seat: vi.fn() }));
 vi.mock("@realms-world/value-ledger/shard", async (original) => ({
   ...(await original<typeof import("@realms-world/value-ledger/shard")>()),
   ShardOperator: class {
     seatBlitzRoster = io.seat;
-    raiseHyperstructure = io.raise;
   },
 }));
 vi.mock("./shard-rpc", async (original) => ({
@@ -27,14 +25,13 @@ const target = {
   accountAddress: "0x20",
   privateKey: "0x1",
 };
-const game = (game_id: number, start_settling_at: number, end_at = 900, mode = "blitz") => ({
+const game = (game_id: number, end_at = 900, mode = "blitz") => ({
   game_id,
   mode,
-  clock: { start_settling_at, end_at },
+  clock: { end_at },
 });
-const tile = (col: string, category: NativeTileOccupier) => ({ alt: false, col, row: "0x6", category });
 
-const herald = { games: [] as object[], seated: 0, tiles: [] as object[] };
+const herald = { games: [] as object[], seated: 0 };
 const heraldAnswer = (url: URL) => {
   const [, , gameId] = url.pathname.split("/");
   if (!gameId)
@@ -43,49 +40,36 @@ const heraldAnswer = (url: URL) => {
   return {
     confirmed_block: 10,
     game_id: gameId,
-    models: [
-      { model: "PlayerEntry", rows: rows(Array.from({ length: herald.seated }, () => ({}))) },
-      { model: "TileOccupancy", rows: rows(herald.tiles) },
-    ],
+    models: [{ model: "PlayerEntry", rows: rows(Array.from({ length: herald.seated }, () => ({}))) }],
   };
 };
-const RESERVED = [
-  tile("0x5", NativeTileOccupier.ReservedHyperstructure),
-  tile("0x7", NativeTileOccupier.ReservedHyperstructure),
-];
 const run = () => seatBlitzGames(target, "https://herald.test");
 
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubGlobal("fetch", async (url: string | URL) => Response.json(heraldAnswer(new URL(url))));
-  Object.assign(herald, { games: [game(1, 100)], seated: 0, tiles: RESERVED });
+  Object.assign(herald, { games: [game(1)], seated: 0 });
   io.storage.mockResolvedValue("0x3");
 });
 afterEach(() => vi.unstubAllGlobals());
 
-it("seats the recorded players once settling opens, then raises every reserved site", async () => {
+it("seats the recorded players without waiting for the start", async () => {
   expect(await run()).toEqual([]);
   expect(io.seat.mock.calls).toEqual([[1]]);
-  expect(io.raise.mock.calls).toEqual([
-    [1, { alt: false, x: 5, y: 6 }],
-    [1, { alt: false, x: 7, y: 6 }],
-  ]);
-  expect(io.seat.mock.invocationCallOrder[0]).toBeLessThan(io.raise.mock.invocationCallOrder[0]!);
 });
 
-it("sends only what an earlier tick left, and nothing once the board is ready", async () => {
-  Object.assign(herald, { seated: 3, tiles: [tile("0x5", NativeTileOccupier.Hyperstructure), RESERVED[1]!] });
+it("goes on with the players an earlier tick left, and sends nothing once everyone is seated", async () => {
+  herald.seated = 2;
+  await run();
+  expect(io.seat.mock.calls).toEqual([[1]]);
+  io.seat.mockClear();
+  herald.seated = 3;
   await run();
   expect(io.seat).not.toHaveBeenCalled();
-  expect(io.raise.mock.calls).toEqual([[1, { alt: false, x: 7, y: 6 }]]);
-  io.raise.mockClear();
-  herald.tiles = [tile("0x5", NativeTileOccupier.Hyperstructure)];
-  await run();
-  expect(io.raise).not.toHaveBeenCalled();
 });
 
-it("leaves a game whose settling is not open, one that ended, one with no roster and a Frontier game", async () => {
-  herald.games = [game(1, 101), game(2, 50, 100), game(3, 100), game(4, 100, 900, "frontier")];
+it("leaves a game that ended, one with no roster and a Frontier game", async () => {
+  herald.games = [game(2, 100), game(3), game(4, 900, "frontier")];
   io.storage.mockResolvedValue("0x0");
   expect(await run()).toEqual([]);
   expect(io.storage).toHaveBeenCalledOnce();
@@ -93,7 +77,7 @@ it("leaves a game whose settling is not open, one that ended, one with no roster
 });
 
 it("seats the other games when one fails or has no readable clock, and names each failed game", async () => {
-  herald.games = [game(1, Number.NaN), game(2, 100), game(3, 100)];
+  herald.games = [game(1, Number.NaN), game(2), game(3)];
   const error = new Error("shard_receipt_unavailable");
   io.seat.mockRejectedValueOnce(error);
   expect(await run()).toEqual([

@@ -188,21 +188,29 @@ pub mod SettlementLogic {
             ref self: ContractState, game_id: u32, actor: ContractAddress, context: crate::commands::ActionContext,
         ) -> u64 {
             let context = crate::commands::execution_context(game_id, context);
-            assert!(context.timestamp >= context.game.unbox().start_settling_at, "settling not started");
+            crate::game::assert_not_ended(context.game.unbox(), context.timestamp);
             let size = crate::logic::blitz::roster::size(game_id);
             assert!(size != 0, "game has no roster");
             let mut progress = self.settlements.data.settlements.progress.read(game_id);
-            let seat: u32 = progress.registered.into();
-            assert!(seat < size, "roster already seated");
+            let first: u32 = progress.registered.into();
+            assert!(first < size, "roster already seated");
+            let seated = core::cmp::min(first + crate::logic::blitz::seating::SEATS_AN_ORDER, size);
             let mut root = context.raw_root;
-            let seed = crate::random::game_root(ref root, game_id);
-            let player = crate::logic::blitz::roster::draw_player(game_id, seat, seed);
-            self.settlements.record_entry(EntryKey { game_id, owner: player }, player);
-            progress.realm_count += 1;
-            crate::logic::blitz::seating::found_realm(player, progress.realm_count, context);
-            progress.registered += 1;
+            for seat in first..seated {
+                let seed = crate::random::game_root(ref root, game_id);
+                let player = crate::logic::blitz::roster::draw_player(game_id, seat, seed);
+                self.settlements.record_entry(EntryKey { game_id, owner: player }, player);
+                progress.realm_count += 1;
+                progress.registered += 1;
+                crate::logic::blitz::seating::found_realm(
+                    player, progress.realm_count, DomainContext { raw_root: seed, ..context },
+                );
+            }
             self.settlements.write_progress(game_id, progress);
-            (size - seat - 1).into()
+            if seated == size {
+                crate::logic::blitz::seating::place_hyperstructures(DomainContext { raw_root: root, ..context });
+            }
+            (size - seated).into()
         }
     }
     #[generate_trait]

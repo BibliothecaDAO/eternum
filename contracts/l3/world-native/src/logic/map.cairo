@@ -111,12 +111,6 @@ pub mod MapState {
         write_occupancy(key, Some(TileOccupancy { entity_id: 0, category, is_structure: true }));
     }
 
-    pub fn release_hyperstructure(key: TileKey) {
-        let reservation = crate::logic::map::occupancy(key).expect('missing reservation');
-        assert!(reservation.category == crate::taxonomy::RESERVED_HYPERSTRUCTURE_OCCUPIER, "missing reservation");
-        write_occupancy(key, None);
-    }
-
     pub fn vacate(key: TileKey, entity_id: u64) {
         let previous = crate::logic::map::occupancy(key).expect('undiscovered tile');
         assert!(!previous.is_structure, "cannot vacate structure");

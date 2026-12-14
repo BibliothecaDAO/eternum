@@ -38,9 +38,7 @@ pub fn seated_pair() -> (super::Deployment, u32, starknet::ContractAddress) {
     let (d, game_id) = blitz_game();
     let rival = super::deploy_player(d.games, 3);
     record_roster(d, game_id, array![d.actor, rival].span());
-    for _ in 0..2_u8 {
-        super::resource_commands::assert_executes(d, game_id, super::Command::SeatBlitzRoster(()), RAISED_AT);
-    }
+    super::resource_commands::assert_executes(d, game_id, super::Command::SeatBlitzRoster(()), RAISED_AT);
     (d, game_id, rival)
 }
 

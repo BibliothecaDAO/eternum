@@ -204,11 +204,6 @@ export const blitzCommandRoutes = [
     batch: true,
   },
   {
-    name: "RaiseHyperstructure",
-    logic: "structures",
-    entrypoint: "raise_hyperstructure",
-  },
-  {
     name: "PlaceBuildings",
     logic: "construction",
     entrypoint: "place_buildings",

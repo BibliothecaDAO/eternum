@@ -18,7 +18,6 @@ export {
 } from "./codecs";
 export { raceCalldata } from "./race-rewards-abi";
 export { rpcAt, isDeploymentBlock, isContractRevert } from "./rpc";
-export { BLITZ_SLOT_PREPARATION_SECONDS } from "./blitz-timetable";
 export { readLedgerSlot, readLedgerRegistration } from "./blitz-slots";
 export type { LedgerSlotKey } from "./blitz-slots";
 export type { LedgerSlot } from "./codecs";

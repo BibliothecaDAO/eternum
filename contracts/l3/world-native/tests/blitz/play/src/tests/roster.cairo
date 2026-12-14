@@ -92,13 +92,58 @@ fn a_match_takes_no_more_players_than_the_map_has_places() {
 fn a_seated_roster_takes_no_further_seat() {
     let (d, game_id, _) = two_player_roster();
     assert_executes(d, game_id, super::Command::SeatBlitzRoster(()), NOW);
-    assert_executes(d, game_id, super::Command::SeatBlitzRoster(()), NOW);
     assert!(!execute_in_game(d, game_id, super::Command::SeatBlitzRoster(()), NOW));
+}
+
+fn roster_of(size: u32) -> (super::Deployment, u32) {
+    let (d, game_id) = blitz_game();
+    let mut players = array![d.actor];
+    for index in 1..size {
+        players.append(super::deploy_player(d.games, index.into() + 2));
+    }
+    record_roster(d, game_id, players.span());
+    (d, game_id)
+}
+
+fn owner(d: super::Deployment, game_id: u32, entity_id: u64) -> ContractAddress {
+    snforge_std::interact_with_state(d.games, || crate::logic::structures::owner(ResourceKey { game_id, entity_id }))
+}
+
+fn hyperstructures_on_the_map(d: super::Deployment, game_id: u32) -> u32 {
+    let mut standing = 0;
+    for site in crate::balance::map::HYPERSTRUCTURE_PLACES.span() {
+        let tile = crate::geometry::tile_key(game_id, place(d, game_id, *site.place));
+        if let Some(occupant) = (IMapLogicDispatcher { contract_address: d.games }.occupancy(tile)) {
+            assert_eq!(occupant.category, crate::taxonomy::HYPERSTRUCTURE_OCCUPIER);
+            standing += 1;
+        }
+    }
+    standing
+}
+
+#[test]
+fn a_match_of_one_player_gets_every_hyperstructure() {
+    let (d, game_id) = roster_of(1);
+    assert_eq!(hyperstructures_on_the_map(d, game_id), 0);
+    assert_executes(d, game_id, super::Command::SeatBlitzRoster(()), NOW);
+    assert_eq!(hyperstructures_on_the_map(d, game_id), crate::balance::map::HYPERSTRUCTURE_PLACES.span().len());
+}
+
+#[test]
+fn an_order_seats_four_players_and_the_last_one_places_the_hyperstructures() {
+    let (d, game_id) = roster_of(5);
+    let nobody = 0.try_into().unwrap();
+    assert_executes(d, game_id, super::Command::SeatBlitzRoster(()), NOW);
+    assert!(owner(d, game_id, 4) != nobody && owner(d, game_id, 5) == nobody, "four players a seating order");
+    assert_eq!(hyperstructures_on_the_map(d, game_id), 0);
+    assert_executes(d, game_id, super::Command::SeatBlitzRoster(()), NOW);
+    assert!(owner(d, game_id, 5) != nobody, "the fifth player is seated");
+    assert_eq!(hyperstructures_on_the_map(d, game_id), crate::balance::map::HYPERSTRUCTURE_PLACES.span().len());
 }
 
 #[test]
 fn a_game_seating_its_roster_refuses_every_other_command() {
-    let (d, game_id, _) = two_player_roster();
+    let (d, game_id) = roster_of(5);
     assert_executes(d, game_id, super::Command::SeatBlitzRoster(()), NOW);
     let name = SetEntityName { entity_id: 1, name: 'home' };
     super::assert_entry_refusal(d, game_id, 1, encode(super::Command::SetEntityName(name)), "roster not seated");
@@ -125,7 +170,6 @@ fn labor(d: super::Deployment, realm: ResourceKey) -> u128 {
 #[test]
 fn each_players_realm_fills_a_stock_of_their_own() {
     let (d, game_id, rival) = two_player_roster();
-    assert_executes(d, game_id, super::Command::SeatBlitzRoster(()), NOW);
     assert_executes(d, game_id, super::Command::SeatBlitzRoster(()), NOW);
     let stock_of = |player| {
         interact_with_state(d.games, || crate::logic::stores::stock(game_id, player))

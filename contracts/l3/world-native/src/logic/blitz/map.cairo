@@ -1,5 +1,5 @@
 use starknet::storage::{StoragePathEntry, StoragePointerReadAccess};
-use crate::balance::map::{EDGE_STEPS, EMPTY_REALM_PLACES, HYPERSTRUCTURE_PLACES};
+use crate::balance::map::{EDGE_STEPS, EMPTY_REALM_PLACES};
 use crate::map::{BIOME_SCALE, BYTE_RANGE, TileKey};
 use crate::troops::Coord;
 
@@ -40,13 +40,6 @@ pub fn lay_out(game_id: u32) {
     let context = crate::commands::load_context(game_id, 0, starknet::get_block_timestamp());
     let biomes = crate::commands::biome_context(context);
     let center = center(game_id);
-    for site in HYPERSTRUCTURE_PLACES.span() {
-        reserve(
-            crate::geometry::tile_key(game_id, coord(center, *site.place)),
-            crate::taxonomy::RESERVED_HYPERSTRUCTURE_OCCUPIER,
-            biomes,
-        );
-    }
     for place in EMPTY_REALM_PLACES.span() {
         reserve(
             crate::geometry::tile_key(game_id, coord(center, *place)), crate::taxonomy::EMPTY_REALM_OCCUPIER, biomes,

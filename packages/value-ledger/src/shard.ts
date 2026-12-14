@@ -119,9 +119,6 @@ export class ShardOperator {
     const pins = await this.pins(gameId);
     while (await this.playBatch(pins, "SeatBlitzRoster"));
   }
-  async raiseHyperstructure(gameId: number, { alt, x, y }: TileSite) {
-    await this.play(await this.pins(gameId), "RaiseHyperstructure", Number(alt), x, y);
-  }
   async settleGame(gameId: number) {
     while (!(await this.view<{ settled: boolean }>("game", [gameId])).settled) {
       const remaining = await this.playBatch(await this.pins(gameId), "MarkGameSettled");
@@ -136,8 +133,8 @@ export class ShardOperator {
       missing: "reject",
     });
   }
-  private play(pins: PlayPins, name: OperatorCommand, ...fields: number[]) {
-    return this.invokeGames("play", playCalldata(pins, name, fields), pins.l2GasBound);
+  private play(pins: PlayPins, name: OperatorCommand) {
+    return this.invokeGames("play", playCalldata(pins, name), pins.l2GasBound);
   }
   private async codec(head: BlockIdentifier) {
     return new CallData(await readShardAbi(this.provider, this.target.gamesAddress, head));
@@ -182,7 +179,7 @@ export class ShardOperator {
   }
 }
 
-type OperatorCommand = "MarkGameSettled" | "SeatBlitzRoster" | "RaiseHyperstructure";
+type OperatorCommand = "MarkGameSettled" | "SeatBlitzRoster";
 
 const wireIdOf = (name: OperatorCommand) => {
   const command = wireIds.commands.find((candidate) => candidate.name === name && !candidate.retired);
@@ -190,16 +187,8 @@ const wireIdOf = (name: OperatorCommand) => {
   return command.id;
 };
 
-const playCalldata = (pins: PlayPins, name: OperatorCommand, fields: readonly number[]) => {
-  const command = [wireIdOf(name), ...fields];
-  return [pins.gameId, pins.release, command.length, ...command].map(String);
-};
-
-export interface TileSite {
-  alt: boolean;
-  x: number;
-  y: number;
-}
+const playCalldata = (pins: PlayPins, name: OperatorCommand) =>
+  [pins.gameId, pins.release, 1, wireIdOf(name)].map(String);
 
 export interface PlayPins {
   gameId: number;
