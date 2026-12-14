@@ -424,7 +424,7 @@ function structureDefence(scene: Scene, attacker: Combatant, structure: NativeRo
     return store.get("ExpeditionSite", { game_id: gameId, entity_id: structure.entity_id })
       ? refused("unguarded-site", alone)
       : { claims: attacker };
-  const guarding = isCombatGuard(structure.owner);
+  const guarding = !unownedOnly || isCombatGuard(structure.owner);
   const standing = (guard: { troops: Troops; oaths: number }) => ({
     troops: guard.troops,
     exact: true,

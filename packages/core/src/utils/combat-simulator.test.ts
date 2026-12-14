@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { BiomeType, TroopTier, TroopType } from "@bibliothecadao/types";
+import { nativeFamilyConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 import { type CombatRules } from "./combat-exchange";
 import { type Army, CombatSimulator, type CombatParameters } from "./combat-simulator";
 
 const damage = release.definition.rules.troop_damage_config;
 const rules: CombatRules = {
+  family: nativeFamilyConstants.FRONTIER,
   cooldownSeconds: 0,
   tickSeconds: release.definition.rules.tick_config.armies_tick_in_seconds,
   damage: {

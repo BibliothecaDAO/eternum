@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { BiomeType, BiomeTypeToId, TroopTier, TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { nativeFamilyConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { describe, expect, it } from "vitest";
 import { CombatSimulator } from "./combat-simulator";
 import { nativeOathConstants as oathConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
@@ -43,6 +44,7 @@ const readRules = (felts: bigint[]): CombatRules => {
   const [biomeBonus, scaling, t1, t2, t3, ...stamina] = felts;
   const flags = stamina.map(Number);
   return {
+    family: nativeFamilyConstants.FRONTIER,
     cooldownSeconds: 0,
     tickSeconds: flags[16]!,
     damage: {
@@ -600,4 +602,50 @@ describe("the fight Oaths", () => {
       });
     }
   });
+});
+
+it("resolves a Blitz exchange by Blitz's own cuts: no bow first, no scout cut, walls stormed by Knights, a tired defender weaker", () => {
+  const { rules: frontier, cases } = readFixture();
+  const base = cases[0]!;
+  const rules: CombatRules = {
+    ...frontier,
+    family: nativeFamilyConstants.BLITZ,
+    damage: { ...frontier.damage, damage_scaling_factor: 36893488147419103232n, damage_biome_bonus_num: 0 },
+    stamina: { ...frontier.stamina, stamina_attack_req: 50, stamina_defense_req: 40 },
+  };
+  const army = (category: ExchangeTroops["category"], stamina = 100n): ExchangeTroops => ({
+    ...base.attacker,
+    category,
+    tier: "T1",
+    count: 1000n * RESOURCE_PRECISION_BIGINT,
+    stamina: { amount: stamina, settled_at: base.context.timestamp, remainder: 0 },
+    boosts: { ...base.attacker.boosts, incr_damage_dealt_percent_num: 0 },
+  });
+  const losses = (
+    attacker: ExchangeTroops,
+    defender: ExchangeTroops,
+    guards: "attacker" | "defender" | null = null,
+  ) => {
+    const result = resolveExchange(
+      attacker,
+      defender,
+      {
+        ...base.context,
+        attackerIsStructureGuard: guards === "attacker",
+        defenderIsStructureGuard: guards === "defender",
+      },
+      rules,
+    );
+    if (!result.ok) throw new Error(result.refusal);
+    expect(result.firstStrike).toBeNull();
+    return [result.defenderLoss, result.attackerLoss].map((loss) => Number(loss / RESOURCE_PRECISION_BIGINT));
+  };
+
+  for (const category of ["Knight", "Archer", "Paladin"] as const)
+    expect(losses(army(category), army("Paladin"))).toEqual([437, 437]);
+  expect(losses(army("Knight"), army("Paladin"), "defender")).toEqual([503, 437]);
+  expect(losses(army("Archer"), army("Knight"), "defender")).toEqual([372, 437]);
+  expect(losses(army("Knight"), army("Knight"), "defender")).toEqual([428, 437]);
+  expect(losses(army("Knight"), army("Archer"), "attacker")).toEqual([437, 372]);
+  expect(losses(army("Knight"), army("Knight", 10n))).toEqual([437, 306]);
 });

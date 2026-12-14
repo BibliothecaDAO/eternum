@@ -6,6 +6,7 @@ import {
 } from "../../../../contracts/l3/world-native/schema/site-previews.gen";
 import {
   nativeBaneConstants as baneConstants,
+  nativeFamilyConstants,
   nativeFragmentConstants as fragments,
   nativeOathConstants as oaths,
   nativeQuestConstants as questRules,
@@ -331,6 +332,7 @@ const frontierBuildings = [...FRONTIER_BUILDING_TYPES]
 
 const PRECISION = BigInt(RESOURCE_PRECISION);
 const combatRules: CombatRules = {
+  family: nativeFamilyConstants.FRONTIER,
   cooldownSeconds: config.battle.cooldownSeconds,
   tickSeconds: config.tick.armiesTickIntervalInSeconds,
   damage: {

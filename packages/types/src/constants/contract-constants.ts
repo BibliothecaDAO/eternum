@@ -23,6 +23,27 @@ export const CONTRACT_LINES = [
     source: "return FixedTrait::new_unscaled(2, false) / FixedTrait::new_unscaled(10, false);",
     value: 2,
   },
+  {
+    key: "blitzTiredDefenderPercent",
+    file: "combat.cairo",
+    source: "BRAVO_STAMINA_DAMAGE_MULTIPLIER = Self::_combat_percent_multiplier(70);",
+    value: 70,
+  },
+  {
+    key: "blitzKnightOnGuardPercent",
+    file: "combat.cairo",
+    source: "ALPHA_DAMAGE_DEALT *= Self::_combat_percent_multiplier(115);",
+    value: 115,
+  },
+  {
+    key: "blitzGuardingKnightPercent",
+    file: "combat.cairo",
+    source: `            ALPHA_DAMAGE_DEALT *= Self::_combat_percent_multiplier(85);
+        }
+        if context.attacker_is_structure_guard && alpha.category == TroopType::Knight {
+            BRAVO_DAMAGE_DEALT *= Self::_combat_percent_multiplier(85);`,
+    value: 85,
+  },
 ] as const;
 
 export const CONTRACT = Object.fromEntries(CONTRACT_LINES.map(({ key, value }) => [key, value])) as Record<

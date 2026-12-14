@@ -1,7 +1,7 @@
 import { oathAttackStamina, oathDamageMultiplier, oathFuryRefund, oathSkillMultiplier, oathTwinDamage } from "./oaths";
-import { BiomeType, type Troops, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { BiomeType, CONTRACT, type Troops, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
-import { nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
+import { nativeFamilyConstants, nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { staminaAt } from "../managers/troop-stamina";
 import {
@@ -31,7 +31,43 @@ export type ExchangeTroops = Troops;
 export type TroopDamageConfig = NativeRows["SliceRules"]["troop_damage_config"];
 export type TroopStaminaConfig = NativeRows["SliceRules"]["troop_stamina_config"];
 
+interface FamilyCombat {
+  outgoingPercent: Readonly<Record<ExchangeTroops["category"], number>>;
+  knightOnGuardPercent: number;
+  guardingKnightPercent: number;
+  tiredDefenderPercent: number;
+  bowsStrikeFirst: boolean;
+}
+
+const FAMILY_COMBAT: Readonly<Record<number, FamilyCombat>> = {
+  [nativeFamilyConstants.FRONTIER]: {
+    outgoingPercent: {
+      Knight: 100,
+      Archer: nativeRuleConstants.FRONTIER_ARCHER_DAMAGE_PERCENT,
+      Paladin: nativeRuleConstants.FRONTIER_SCOUT_DAMAGE_PERCENT,
+    },
+    knightOnGuardPercent: 100,
+    guardingKnightPercent: nativeRuleConstants.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT,
+    tiredDefenderPercent: 100,
+    bowsStrikeFirst: true,
+  },
+  [nativeFamilyConstants.BLITZ]: {
+    outgoingPercent: { Knight: 100, Archer: 100, Paladin: 100 },
+    knightOnGuardPercent: CONTRACT.blitzKnightOnGuardPercent,
+    guardingKnightPercent: CONTRACT.blitzGuardingKnightPercent,
+    tiredDefenderPercent: CONTRACT.blitzTiredDefenderPercent,
+    bowsStrikeFirst: false,
+  },
+};
+
+const familyCombat = (family: number): FamilyCombat => {
+  const combat = FAMILY_COMBAT[family];
+  if (!combat) throw new Error(`No combat rules for game family ${family}`);
+  return combat;
+};
+
 export interface CombatRules {
+  family: number;
   cooldownSeconds: number;
   tickSeconds: number;
   damage: TroopDamageConfig;
@@ -41,6 +77,7 @@ export interface CombatRules {
 export const readCombatRules = (store: Pick<NativeFactStore, "require">, gameId: number): CombatRules => {
   const rules = store.require("SliceRules", { game_id: gameId });
   return {
+    family: store.require("GameRegistry", { game_id: gameId }).family,
     cooldownSeconds: rules.battle_config.cooldown_seconds,
     tickSeconds: Number(rules.tick_config.armies_tick_in_seconds),
     damage: rules.troop_damage_config,
@@ -132,13 +169,17 @@ export const resolveExchange = (
   let attackerStaminaLoss = attackStamina;
 
   const defenderCooldownMultiplier = defenderCooldownEnd > now ? percent(85) : ONE;
+  const defenderStaminaMultiplier =
+    defenderStamina < defenderStaminaRequired ? percent(familyCombat(rules.family).tiredDefenderPercent) : ONE;
   const damage = exchangeDamage(attacker, defender, context, rules, {
     defenderCooldownMultiplier,
+    defenderStaminaMultiplier,
     attackerSkillMultiplier: oathSkillMultiplier(context.attackerOaths, attackerStamina - attackStamina),
   });
   const twin = context.attackerTwin
     ? exchangeDamage(context.attackerTwin, defender, { ...context, attackerOaths: 0 }, rules, {
         defenderCooldownMultiplier,
+        defenderStaminaMultiplier,
         attackerSkillMultiplier: ONE,
       }).attacker
     : ZERO;
@@ -206,8 +247,13 @@ const exchangeDamage = (
   defender: ExchangeTroops,
   context: ExchangeContext,
   rules: CombatRules,
-  multipliers: { defenderCooldownMultiplier: Fixed; attackerSkillMultiplier: Fixed },
+  multipliers: {
+    defenderCooldownMultiplier: Fixed;
+    defenderStaminaMultiplier: Fixed;
+    attackerSkillMultiplier: Fixed;
+  },
 ) => {
+  const family = familyCombat(rules.family);
   const base = fixed(rules.damage.damage_scaling_factor);
   const attackerTroops = unscaled(attacker.count / RESOURCE_PRECISION_BIGINT);
   const defenderTroops = unscaled(defender.count / RESOURCE_PRECISION_BIGINT);
@@ -217,18 +263,25 @@ const exchangeDamage = (
   const defenderBiome = biomeBonus(defender.category, context.defenderBiome, rules.damage);
   const scale = pow(add(attackerTroops, defenderTroops), EFFECTIVE_BETA);
 
-  let defenderDamage = [defenderTroops, defenderTier, defenderBiome, multipliers.defenderCooldownMultiplier].reduce(
-    mul,
-    base,
-  );
+  let defenderDamage = [
+    defenderTroops,
+    defenderTier,
+    defenderBiome,
+    multipliers.defenderStaminaMultiplier,
+    multipliers.defenderCooldownMultiplier,
+  ].reduce(mul, base);
   defenderDamage = div(div(defenderDamage, attackerTier), scale);
   let attackerDamage = [attackerTroops, attackerTier, attackerBiome].reduce(mul, base);
   attackerDamage = div(div(attackerDamage, defenderTier), scale);
 
-  attackerDamage = mul(attackerDamage, incomingMultiplier(defender, context.defenderIsStructureGuard));
-  defenderDamage = mul(defenderDamage, incomingMultiplier(attacker, context.attackerIsStructureGuard));
-  attackerDamage = mul(attackerDamage, outgoingMultiplier(attacker));
-  defenderDamage = mul(defenderDamage, outgoingMultiplier(defender));
+  if (attacker.category === "Knight" && !context.attackerIsStructureGuard && context.defenderIsStructureGuard)
+    attackerDamage = mul(attackerDamage, percent(family.knightOnGuardPercent));
+  if (takesDeepGuardCut(defender.category) && context.defenderIsStructureGuard)
+    attackerDamage = mul(attackerDamage, percent(family.guardingKnightPercent));
+  if (takesDeepGuardCut(attacker.category) && context.attackerIsStructureGuard)
+    defenderDamage = mul(defenderDamage, percent(family.guardingKnightPercent));
+  attackerDamage = mul(attackerDamage, percent(family.outgoingPercent[attacker.category]));
+  defenderDamage = mul(defenderDamage, percent(family.outgoingPercent[defender.category]));
 
   const attackerBoosts = activeBoosts(attacker, context.timestamp);
   const defenderBoosts = activeBoosts(defender, context.timestamp);
@@ -246,7 +299,7 @@ const exchangeDamage = (
     defenderDamage,
     oathDamageMultiplier(context.defenderOaths, context.attackerOaths, context.attackerIsStructureGuard),
   );
-  const firstStrike = resolveFirstStrike(attacker.category, defender.category);
+  const firstStrike = family.bowsStrikeFirst ? resolveFirstStrike(attacker.category, defender.category) : null;
   if (firstStrike === "attacker") {
     defenderDamage = mul(defenderDamage, survivingFraction(defenderTroops, attackerDamage));
   } else if (firstStrike === "defender") {
@@ -307,17 +360,6 @@ const biomeBonus = (category: ExchangeTroops["category"], biome: BiomeType, dama
   if (!applies || damage.damage_biome_bonus_num === 0) return unscaled(1);
   const edge = unscaled(damage.damage_biome_bonus_num);
   return div(bonus ? add(BPS_100, edge) : sub(BPS_100, edge), BPS_100);
-};
-
-const incomingMultiplier = (troops: ExchangeTroops, isStructureGuard: boolean): Fixed =>
-  isStructureGuard && takesDeepGuardCut(troops.category)
-    ? percent(nativeRuleConstants.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT)
-    : unscaled(1);
-
-const outgoingMultiplier = (troops: ExchangeTroops): Fixed => {
-  if (dealsArcherDamage(troops.category)) return percent(nativeRuleConstants.FRONTIER_ARCHER_DAMAGE_PERCENT);
-  if (dealsScoutDamage(troops.category)) return percent(nativeRuleConstants.FRONTIER_SCOUT_DAMAGE_PERCENT);
-  return unscaled(1);
 };
 
 const boostEnded = (endAt: number, timestamp: number): boolean => endAt !== 0 && timestamp >= endAt;
