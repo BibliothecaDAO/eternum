@@ -613,7 +613,7 @@ test.each([
 ])("%s: the listing is refused before any PUT, and the previous row stays", async (_, herald, chainId, message) => {
   const value = platform();
   const { directory } = releaseRoute(value, () => Response.json(REPORT), { herald, rows: [PREVIOUS] });
-  value.store.write("release-identity.json", { commit: revision, release: IDENTITY, chainId });
+  value.store.write("release-identity.json", { commit: revision, releases: IDENTITIES, chainId });
   await expect(listOfficialShard(value, revision)).rejects.toThrow(message);
   expect(directory.puts).toEqual([]);
   expect(directory.rows).toEqual([PREVIOUS]);
@@ -622,7 +622,7 @@ test.each([
 test("a box that never built lists nothing and leaves the previous row", async () => {
   const value = platform();
   const { directory } = releaseRoute(value, () => Response.json(REPORT), { rows: [PREVIOUS] });
-  value.store.write("release-identity.json", { commit: revision, release: null, chainId: null });
+  value.store.write("release-identity.json", { commit: revision, releases: null, chainId: null });
   spyOn(console, "log").mockImplementation(() => {});
   await listOfficialShard(value, revision);
   expect(directory.puts).toEqual([]);

@@ -29,7 +29,7 @@ const fixture = (chain = TEST_CHAIN, environment = "staging") => {
   const wakeAt = vi.fn(async (): Promise<number | null> => 0);
   const joinFailure = vi.fn(async (): Promise<import("./registrar").JoinFailure | null> => null);
   const applyRelease = vi.fn(
-    async (_release: ReleaseIdentity | null, _shard: RegisteredShard | null): Promise<ReleaseReport> => ({
+    async (_releases: ReleaseIdentity[] | null, _shard: RegisteredShard | null): Promise<ReleaseReport> => ({
       shard: null,
     }),
   );
