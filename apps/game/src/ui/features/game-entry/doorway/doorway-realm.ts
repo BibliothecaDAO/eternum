@@ -29,8 +29,10 @@ const doorwayHome = ({ realmId, name }: { realmId: number | null; name: string |
   };
 };
 
-export const doorwayFoundedHome = (entry: Pick<DirectoryGame, "player_state"> | null): DoorwayRealm | null =>
-  entry !== null && seasonRealm(entry) !== null ? doorwayHome(seasonPlayerHome(entry)) : null;
+export const doorwayFoundedHome = (entry: Pick<DirectoryGame, "mode" | "player_state"> | null): DoorwayRealm | null => {
+  const home = entry !== null && seasonRealm(entry) !== null ? doorwayHome(seasonPlayerHome(entry)) : null;
+  return home !== null && entry?.mode !== "frontier" ? { ...home, aspect: null } : home;
+};
 
 export const doorwayHeldRealm = (realmId: number): DoorwayRealm | null =>
   doorwayHome({ realmId, name: getRealmNameById(realmId) });

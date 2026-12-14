@@ -25,7 +25,7 @@ vi.mock("@/hooks/store/use-account-store", () => ({
 }));
 vi.mock("@/ui/debug/boot-debug-panel", () => ({ BootDebugPanel: () => null }));
 
-import { StructureType } from "@bibliothecadao/types";
+import { aspectName, aspects, StructureType } from "@bibliothecadao/types";
 import { PlayRouteDoorway } from "./play-route-doorway";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -37,10 +37,13 @@ afterEach(() => {
 const PLAYER = 0x456n;
 const OWN_HOME = { entity_id: 7, category: StructureType.Realm, realm_id: 3098, name: "orh Kulh" };
 
-const renderLiveDoorway = async () => {
+const renderLiveDoorway = async (
+  mode: "frontier" | "blitz" = "frontier",
+  phase: "initial_sync" | "error" = "initial_sync",
+) => {
   const startedAt = Math.floor(Date.now() / 1000) - 3600;
   state.entry = {
-    mode: "frontier",
+    mode,
     dev_mode_on: false,
     status: "Live",
     clock: {
@@ -61,7 +64,7 @@ const renderLiveDoorway = async () => {
             path="/g/:chain/:game/map"
             element={
               <PlayRouteDoorway
-                phase="initial_sync"
+                phase={phase}
                 audience="player"
                 accountError={null}
                 ended={false}
@@ -75,18 +78,30 @@ const renderLiveDoorway = async () => {
       </MemoryRouter>,
     ),
   );
-  const heading = container.querySelector("h1")?.textContent ?? null;
+  const heading = container.querySelector("h1, h2")?.textContent ?? null;
+  const shown = [container.textContent, ...[...container.querySelectorAll("img")].map(({ alt }) => alt)].join(" ");
   await act(async () => root.unmount());
-  return heading;
+  return { heading, namesAnAspect: aspects.some(({ id }) => shown.includes(aspectName(id))) };
 };
 
 it("names the player's home as the game directory names it, a held Realm by its own name", async () => {
   state.viewer = PLAYER;
-  expect(await renderLiveDoorway()).toBe(words.doorway.enteringRealm(OWN_HOME.name));
+  expect((await renderLiveDoorway()).heading).toBe(words.doorway.enteringRealm(OWN_HOME.name));
 });
 
+it.each(["initial_sync", "error"] as const)(
+  "names the home's Aspect in Frontier and none in Blitz, which has no Aspects, while it is in %s",
+  async (phase) => {
+    state.viewer = PLAYER;
+    expect((await renderLiveDoorway("frontier", phase)).namesAnAspect).toBe(true);
+    const blitz = await renderLiveDoorway("blitz", phase);
+    expect(blitz.heading).toContain(OWN_HOME.name);
+    expect(blitz.namesAnAspect).toBe(false);
+  },
+);
+
 it("names no realm to a viewer with no account", async () => {
-  expect(await renderLiveDoorway()).toBeNull();
+  expect((await renderLiveDoorway()).heading).toBeNull();
 });
 
 it("shows the waiting screen with Back to Play when /g/... opens a not-started game, and shows loading once its start passes, its row not read again", async () => {

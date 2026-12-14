@@ -86,7 +86,7 @@ const useRouteGame = (route: ReturnType<typeof parsePlayRoute>) => {
   );
 };
 
-const useOwnRealm = (audience: DoorwayAudience, entry: Pick<DirectoryGame, "player_state"> | null) => {
+const useOwnRealm = (audience: DoorwayAudience, entry: Pick<DirectoryGame, "mode" | "player_state"> | null) => {
   const viewer = useAccountAddress();
   if (audience === "spectator" || viewer === null) return null;
   return doorwayFoundedHome(entry);
