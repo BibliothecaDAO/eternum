@@ -173,7 +173,7 @@ impl Follower {
     fn apply(&self, world: &mut World, receipt: &Receipt) -> Option<Vec<Change>> {
         let mut fold = world.overlay.fold.clone();
         let mut changes = Vec::new();
-        if let Err(error) = self.ingestion().apply_receipt(&mut fold, &receipt.decoded, &mut changes) {
+        if let Err(error) = self.ingestion().apply_receipt(&mut fold, (world.confirmed_block + 1, &receipt.hash), &receipt.decoded, &mut changes) {
             self.reject(world, receipt.block, &receipt.hash, &error);
             return None;
         }
@@ -190,7 +190,7 @@ impl Follower {
                 continue;
             }
             let decoded = ingestion.decode_receipt(Some(block.number), hash, index, events).map_err(|error| (hash.clone(), error))?;
-            ingestion.apply_receipt(&mut preview, &decoded, &mut Vec::new()).map_err(|error| (hash.clone(), error))?;
+            ingestion.apply_receipt(&mut preview, (block.number, hash), &decoded, &mut Vec::new()).map_err(|error| (hash.clone(), error))?;
             prepared.push(Receipt { hash: hash.clone(), block: Some(block.number), decoded: Arc::new(decoded) });
         }
         Ok(prepared)

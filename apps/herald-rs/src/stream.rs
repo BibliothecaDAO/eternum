@@ -732,6 +732,12 @@ impl Hub {
         }
     }
 
+    pub fn end_game(&mut self, game: u32, error: &str) {
+        for state in self.current_states(game) {
+            self.end(state, error);
+        }
+    }
+
     fn current_states(&mut self, game: u32) -> Vec<u64> {
         let Some(streams) = self.games.get(&game) else { return Vec::new() };
         let ids: Vec<u64> = streams.states.values().copied().collect();

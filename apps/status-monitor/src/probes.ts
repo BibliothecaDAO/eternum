@@ -196,6 +196,7 @@ function probeWorld(target: Target, network: typeof fetch, now: number) {
     const lag = latest.block_number - heraldHeight;
     const age = Math.max(now - latest.timestamp, now - confirmed.timestamp);
     if (lag < 0 || latest.timestamp > now + 30 || confirmed.timestamp > now + 30) throw new Error("Invalid head clock");
+    if ("stopped_games" in health) return "down";
     return age > 120 || lag > 10 ? "down" : age > 30 || lag > 2 ? "degraded" : "up";
   });
 }

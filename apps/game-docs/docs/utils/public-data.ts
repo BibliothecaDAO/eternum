@@ -88,7 +88,8 @@ const HERALD_WORDS: Record<HeraldRouteName, Pick<PublicRouteSpec, "params" | "re
   },
   health: {
     params: "none",
-    returns: "confirmed_block, decoded_models, service, success, undecodable_events",
+    returns:
+      "confirmed_block, decoded_models, service, success, undecodable_events, and stopped_games when a game could not be read",
   },
   snapshot: {
     params:

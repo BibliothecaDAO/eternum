@@ -1,8 +1,8 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
 use serde_json::{Map, Value};
 use imbl::{OrdMap, OrdSet};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Bound;
 use std::sync::Arc;
 
@@ -176,6 +176,14 @@ struct GameTables {
     index: ScopeIndex,
 }
 
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Stop {
+    pub block: u64,
+    pub transaction_hash: String,
+    pub error: String,
+}
+
 #[derive(Clone)]
 pub struct Fold {
     games: OrdMap<u32, GameTables>,
@@ -186,6 +194,8 @@ pub struct Fold {
     rule_models: Vec<usize>,
     kept_when_finalized: Arc<Vec<bool>>,
     evicted: OrdSet<u32>,
+    stopped: OrdMap<u32, Stop>,
+    resuming: Option<u32>,
     pub directory: DirectoryIndex,
 }
 
@@ -196,6 +206,8 @@ struct CheckpointHeader<'a> {
     world_address: String,
     #[serde(borrow)]
     models: Vec<CheckpointModel<'a>>,
+    #[serde(default)]
+    stopped_games: BTreeMap<u32, Stop>,
 }
 
 #[derive(Deserialize)]
@@ -244,6 +256,8 @@ impl Fold {
                 .collect(),
             kept_when_finalized: Arc::new(registry.models.iter().map(|model| KEPT_WHEN_FINALIZED.contains(&model.name.as_str())).collect()),
             evicted: OrdSet::new(),
+            stopped: OrdMap::new(),
+            resuming: None,
             directory: DirectoryIndex::default(),
         }
     }
@@ -251,6 +265,27 @@ impl Fold {
     pub fn finalized_games(&self, registry: &Registry) -> Vec<u32> {
         let registry_model = registry.model("GameRegistry").expect("GameRegistry in schema");
         self.model_rows(registry_model).filter(|row| row.member("settled") == Value::Bool(true)).map(|row| row.game).collect()
+    }
+
+    pub fn follows(&self, game: Option<u32>) -> bool {
+        !game.is_some_and(|game| self.stopped.contains_key(&game)) && (self.resuming.is_none() || self.resuming == game)
+    }
+
+    pub fn stops(&self) -> &OrdMap<u32, Stop> {
+        &self.stopped
+    }
+
+    pub fn stop(&mut self, game: u32, stop: Stop) {
+        self.stopped.insert(game, stop);
+    }
+
+    pub fn resume_only(&mut self, game: u32) {
+        self.stopped.remove(&game);
+        self.resuming = Some(game);
+    }
+
+    pub fn resume_all(&mut self) {
+        self.resuming = None;
     }
 
     pub fn is_evicted(&self, model: usize, game: u32) -> bool {
@@ -311,6 +346,7 @@ impl Fold {
             return Err("Checkpoint model mismatch; model sets differ".into());
         }
         let mut fold = Fold::new(registry);
+        fold.stopped = checkpoint.stopped_games.into_iter().collect();
         for model in &checkpoint.models {
             let index = registry.model(&model.model).expect("checked model set");
             for row in &model.rows {
@@ -522,6 +558,12 @@ impl Fold {
     }
 
     pub fn apply(&mut self, registry: &Registry, decoded: &Decoded) -> Result<Option<Change>, String> {
+        if !self.follows(decoded.game(registry)) {
+            return Ok(None);
+        }
+        if let Decoded::Unreadable { reason, .. } = decoded {
+            return Err(reason.clone());
+        }
         if let Decoded::Event { name, game, entity, fields, .. } = decoded {
             let entity: Arc<str> = Arc::from(entity.as_str());
             let row = Row::new(entity.clone(), game.unwrap_or(0), &Vec::new(), fields);
@@ -530,7 +572,7 @@ impl Fold {
         let model = decoded.model().expect("a store event names its model");
         let (entity, key) = match decoded {
             Decoded::Set { entity, key, .. } | Decoded::Delete { entity, key, .. } | Decoded::Member { entity, key, .. } => (entity, key),
-            Decoded::Event { .. } => unreachable!("handled above"),
+            Decoded::Event { .. } | Decoded::Unreadable { .. } => unreachable!("handled above"),
         };
         let game = game_of(registry, model, key)?;
         if registry.models[model].scope != Scope::Deployment && self.is_evicted(model, game) {
@@ -557,7 +599,7 @@ impl Fold {
                 };
                 Some(Arc::new(existing.with_member(member, value)))
             }
-            Decoded::Event { .. } => unreachable!("handled above"),
+            Decoded::Event { .. } | Decoded::Unreadable { .. } => unreachable!("handled above"),
         };
         match &row {
             Some(row) => self.put(model, row.clone())?,
@@ -601,7 +643,12 @@ impl Fold {
             }
             out.push_str("]}");
         }
-        out.push_str("]}");
+        out.push(']');
+        if !self.stopped.is_empty() {
+            out.push_str(",\"stopped_games\":");
+            out.push_str(&serde_json::to_string(&self.stopped.iter().collect::<BTreeMap<_, _>>()).expect("stops are JSON"));
+        }
+        out.push('}');
         out
     }
 }

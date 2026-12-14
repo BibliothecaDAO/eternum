@@ -899,6 +899,23 @@ it("alerts on a node's memory share, a stopped node, and a sample it cannot trus
   }
 });
 
+it("shows a world down while Herald has stopped one of its games, for that game needs the owner", async () => {
+  const health = {
+    service: "herald",
+    success: true,
+    confirmed_block: 10,
+    undecodable_events: 0,
+    stopped_games: { "7": { block: 9, transactionHash: "0x9", error: "BlitzPoints: short value" } },
+  };
+  const result = await probeServices(
+    network({ "https://shard.public.test/health": response(health) }),
+    now,
+    [],
+    valueTargets,
+  );
+  expect(result.probes.find((p) => p.id === "shard:0xa")!.status).toBe("down");
+});
+
 it("shows no node row for a Herald that publishes no node memory, while its world is still probed", async () => {
   const result = await probeServices(
     network({

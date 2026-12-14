@@ -89,6 +89,9 @@ pub fn closed_days(fold: &Fold, registry: &Registry, previous: i64, timestamp: i
     let mut closed = Vec::new();
     for game in rows.every("GameRegistry").iter().filter(|game| !is_check_game(game)) {
         let id = game_id(game)?;
+        if !fold.follows(Some(id)) {
+            continue;
+        }
         let unit = number(field(&rows.required("SliceRules", id)?, "day_unit_seconds"))?;
         if unit == 0 || field(game, "settled") == &Value::Bool(true) || rows.is_season_one(id) {
             continue;

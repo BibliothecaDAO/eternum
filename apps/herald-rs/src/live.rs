@@ -292,9 +292,11 @@ impl Shared {
         let head = self.head();
         let view = self.view(&head);
         for (game, (set, del, previous)) in group_by_game(changes, &streamed) {
-            let spacing = head.world.fold.expedition_rules(game)?.map(|rules| rules.spacing);
             let diff = Diff { block, preconfirmed, transaction_hash: hash.map(str::to_string), set, del };
-            hub.publish_diff(game, diff, &previous, spacing, &view, acting)?;
+            let published = head.world.fold.expedition_rules(game).and_then(|rules| hub.publish_diff(game, diff, &previous, rules.map(|rules| rules.spacing), &view, acting));
+            if let Err(error) = published {
+                hub.end_game(game, &error);
+            }
         }
         Ok(())
     }
@@ -665,6 +667,9 @@ impl Follower {
         }
         let carried = self.carry_overlay(&mut world, &mut pending);
         self.shared.publish(&world);
+        for (game, stop) in world.fold.stops() {
+            hub.end_game(*game, &stop.error);
+        }
         let registry = &self.shared.registry;
         for (block, changes) in changes {
             let settled = pending.ledger.settle_confirmed(collapse(changes), |model| registry.model(model).is_none());

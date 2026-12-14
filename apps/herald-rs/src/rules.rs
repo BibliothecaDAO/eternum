@@ -55,26 +55,14 @@ impl ReleaseDefinitions {
     }
 }
 
-pub fn rule_changes(decoded: &[Decoded], registry: &Registry) -> Result<Vec<Felt>, String> {
-    let mut games: Vec<Felt> = Vec::new();
-    for event in decoded {
-        let Some(model) = event.model() else { continue };
-        let name = registry.models[model].name.as_str();
-        let is_set = matches!(event, Decoded::Set { .. });
-        if name == "GameOverrides" && !is_set {
-            return Err("GameOverrides must be an immutable launch fact".into());
-        }
-        if is_set && (name == "GameOverrides" || name == "GameRelease") {
-            if let Decoded::Set { key, .. } = event {
-                let game = crate::decode::scalar_field(key, "game_id")
-                    .ok_or("Rule change names no game")?;
-                if !games.contains(&game) {
-                    games.push(game);
-                }
-            }
-        }
+pub fn changes_rules(event: &Decoded, registry: &Registry) -> Result<bool, String> {
+    let Some(model) = event.model() else { return Ok(false) };
+    let name = registry.models[model].name.as_str();
+    let is_set = matches!(event, Decoded::Set { .. });
+    if name == "GameOverrides" && !is_set {
+        return Err("GameOverrides must be an immutable launch fact".into());
     }
-    Ok(games)
+    Ok(is_set && (name == "GameOverrides" || name == "GameRelease"))
 }
 
 pub fn restore_release_rules(

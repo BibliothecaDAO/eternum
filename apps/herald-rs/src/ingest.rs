@@ -1,10 +1,12 @@
 use crate::decode::{Decoded, Decoder, Position};
-use crate::fold::{Change, Fold};
+use crate::felt::Felt;
+use crate::fold::{Change, Fold, Stop};
 use crate::frontier::DayClosing;
 use crate::outcome::{BlockOutline, outline};
 use crate::rpc::{Block, RawEvent, Rpc};
-use crate::rules::{ReleaseDefinitions, apply_release_rules, rule_changes};
+use crate::rules::{ReleaseDefinitions, apply_release_rules, changes_rules};
 use crate::schema::Registry;
+use serde_json::json;
 
 pub const REPLAY_WINDOW_BLOCKS: u64 = 64;
 const REPLAY_EVENT_BUDGET: usize = 16_384;
@@ -89,7 +91,7 @@ impl<'a> Ingestion<'a> {
                 .map_err(|reason| Rejected { block: *block, transaction_hash: receipts.first().map_or_else(String::new, |(hash, _)| hash.clone()), reason })?;
             let mut changes = Vec::new();
             for (transaction_hash, receipt) in receipts {
-                self.apply_receipt(fold, receipt, &mut changes)
+                self.apply_receipt(fold, (*block, transaction_hash), receipt, &mut changes)
                     .map_err(|reason| Rejected {
                         block: *block,
                         transaction_hash: transaction_hash.clone(),
@@ -126,17 +128,45 @@ impl<'a> Ingestion<'a> {
             .iter()
             .map(|event| {
                 let position = Position { block, transaction_hash: hash, transaction_index, event_index: event.index };
-                decoder.decode(&event.keys, &event.data, self.registry.world, &position)
+                decoder.decode(&event.keys, &event.data, self.registry.world, &position).or_else(|reason| {
+                    let game = decoder.game_named_by(&event.keys, &event.data).ok_or_else(|| reason.clone())?;
+                    Ok(Decoded::Unreadable { game, reason })
+                })
             })
             .collect()
     }
 
-    pub fn apply_receipt(&self, fold: &mut Fold, decoded: &[Decoded], changes: &mut Vec<Change>) -> Result<(), String> {
-        for event in decoded {
-            changes.extend(fold.apply(self.registry, event)?);
+    pub fn apply_receipt(&self, fold: &mut Fold, (block, hash): (u64, &str), decoded: &[Decoded], changes: &mut Vec<Change>) -> Result<(), String> {
+        loop {
+            let mut next = fold.clone();
+            let mut applied = Vec::new();
+            match self.apply_events(&mut next, decoded, &mut applied) {
+                Ok(()) => {
+                    *fold = next;
+                    changes.extend(applied);
+                    return Ok(());
+                }
+                Err((None, reason)) => return Err(reason),
+                Err((Some(game), error)) => {
+                    eprintln!("{}", json!({ "event": "herald_game_stopped", "gameId": game.to_string(), "block": block, "transactionHash": hash, "error": error }));
+                    fold.stop(game, Stop { block, transaction_hash: hash.to_string(), error });
+                }
+            }
         }
-        for game in rule_changes(decoded, self.registry)? {
-            apply_release_rules(self.registry, self.definitions, fold, game, changes)?;
+    }
+
+    fn apply_events(&self, fold: &mut Fold, decoded: &[Decoded], changes: &mut Vec<Change>) -> Result<(), (Option<u32>, String)> {
+        let mut released = Vec::new();
+        for event in decoded {
+            let game = event.game(self.registry);
+            changes.extend(fold.apply(self.registry, event).map_err(|reason| (game, reason))?);
+            if fold.follows(game) && changes_rules(event, self.registry).map_err(|reason| (game, reason))? && !released.contains(&game) {
+                released.push(game);
+            }
+        }
+        for game in released {
+            let named = Felt::from_u64(game.map_or(0, u64::from));
+            apply_release_rules(self.registry, self.definitions, fold, named, changes).map_err(|reason| (game, reason))?;
         }
         Ok(())
     }

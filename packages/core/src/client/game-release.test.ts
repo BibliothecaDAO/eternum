@@ -153,8 +153,8 @@ it("plays a game on a release of an older schema this client's grew from", async
     { gameId: 1, shard: { url: "http://shard.test", releases }, schemaIdentity: "schema" },
     failed,
   );
-  await gate.ready();
-  expect(failed).not.toHaveBeenCalled();
+  await expect(gate.ready().then(() => "playable")).resolves.toBe("playable");
+  expect(failed).toHaveBeenCalledTimes(0);
   gate.dispose();
 });
 

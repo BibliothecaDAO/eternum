@@ -20,6 +20,7 @@ import { felt, readPreconfirmed, type PreconfirmedRecording } from "./preconfirm
 import { handoverDifferences } from "./handover";
 import { movedHistoryDifferences, recordHistoryTables } from "./history";
 import { seasonEndDifferences } from "./season-end";
+import { stoppedGameDifferences } from "./stopped-game";
 import { uncoveredSources } from "./sources";
 import {
   cpuSeconds,
@@ -814,6 +815,7 @@ async function main() {
       ...(await rulesPhase(answers, postgres)),
       ...(await frontierPhase(answers, postgres)),
       ...(await seasonEndDifferences(postgres)),
+      ...(await stoppedGameDifferences(postgres)),
       ...(await recordedPhases(answers, postgres)),
       ...answers.repeated,
     );

@@ -185,7 +185,9 @@ async fn load_world(config: &Config, registry: &Registry, definitions: &ReleaseD
     let restored_ms = started.elapsed().as_millis();
     let mut standing = Standing { fold, confirmed_block, checkpoint_block: confirmed_block, halted: None };
     let recorder = alone.map(|_| Recorder { store: &store, history: &history });
-    let decoded_events = standing.catch_up(&rpc, &Ingestion { registry, definitions }, target, recorder, |_| ()).await?;
+    let ingestion = Ingestion { registry, definitions };
+    standing.resume_stopped(&rpc, &ingestion, recorder).await?;
+    let decoded_events = standing.catch_up(&rpc, &ingestion, target, recorder, |_| ()).await?;
     println!(
         "{}",
         json!({
@@ -203,6 +205,39 @@ async fn load_world(config: &Config, registry: &Registry, definitions: &ReleaseD
 }
 
 impl Standing {
+    async fn resume_stopped(&mut self, rpc: &Rpc, ingestion: &Ingestion<'_>, recorder: Option<Recorder<'_>>) -> Result<(), String> {
+        let stopped: Vec<(u32, u64)> = self.fold.stops().iter().map(|(game, stop)| (*game, stop.block)).collect();
+        for (game, block) in stopped {
+            self.resume_game(rpc, ingestion, recorder, game, block).await?;
+        }
+        Ok(())
+    }
+
+    async fn resume_game(&mut self, rpc: &Rpc, ingestion: &Ingestion<'_>, recorder: Option<Recorder<'_>>, game: u32, stopped_at: u64) -> Result<(), String> {
+        let confirmed = self.confirmed_block.unwrap_or(0);
+        let mut fold = self.fold.clone();
+        fold.resume_only(game);
+        let mut from = stopped_at;
+        while from <= confirmed && fold.follows(Some(game)) {
+            let to = (from + REPLAY_WINDOW_BLOCKS - 1).min(confirmed);
+            let window = match ingestion.read_window(rpc, from, to).await {
+                Ok(window) => window,
+                Err(ReplayError::Read(error)) => return Err(error),
+                Err(ReplayError::Rejected(rejected)) => return Err(rejected.reason),
+            };
+            let mut closing = DayClosing::new(opening_timestamp(rpc, &fold, ingestion.registry, from).await?);
+            ingestion.apply_window(&mut fold, &window, &mut closing).map_err(|rejected| rejected.reason)?;
+            if let Some(Recorder { history, .. }) = recorder {
+                history.record_window(ingestion.registry, &window, &closing).await?;
+            }
+            from = window.through_block + 1;
+        }
+        println!("{}", json!({ "event": "herald_game_resumed", "gameId": game.to_string(), "fromBlock": stopped_at, "throughBlock": from - 1, "stopped": !fold.follows(Some(game)) }));
+        fold.resume_all();
+        self.fold = fold;
+        Ok(())
+    }
+
     async fn catch_up(
         &mut self,
         rpc: &Rpc,

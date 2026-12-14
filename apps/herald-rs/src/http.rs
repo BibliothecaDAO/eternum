@@ -10,6 +10,7 @@ use std::time::Instant;
 
 use crate::directory::directory_for_player;
 use crate::felt::Felt;
+use crate::fold::Stop;
 use crate::history_routes::{self, HistoryRoute};
 use crate::holdings::{ASPECT_MEMBERS, OWNER};
 use crate::live::{Duty, REPLACED, Shared};
@@ -203,6 +204,11 @@ pub fn scope_address(raw: Option<&String>) -> Result<Option<String>, ()> {
     Ok(Some(address.hex()))
 }
 
+fn stopped_game(shared: &Shared, path: &str) -> Option<(u32, Stop)> {
+    let game = game_number(path.strip_prefix("/games/")?.split('/').next()?)?;
+    Some((game, shared.head().world.fold.stops().get(&game)?.clone()))
+}
+
 fn stream_game(path: &str) -> Option<&str> {
     path.strip_prefix("/games/").filter(|game| !game.is_empty() && game.bytes().all(|byte| byte.is_ascii_digit()))
 }
@@ -261,6 +267,9 @@ async fn respond(shared: Arc<Shared>, peer: SocketAddr, request: Request) -> Res
             .header(header::CONTENT_TYPE, "text/plain;charset=utf-8")
             .body(Body::from("Invalid gameplay account"))
             .expect("response");
+    }
+    if let Some((game, stop)) = stopped_game(&shared, request.uri().path()) {
+        return answer_json(503, json!({ "error": "game_stopped", "game_id": game.to_string(), "block": stop.block, "reason": stop.error }));
     }
     if let Some(game) = stream_game(request.uri().path()) {
         let Some(number) = game_number(game).filter(|number| shared.head().preconfirmed.has_game(&shared.registry, *number)) else {
@@ -414,6 +423,9 @@ fn health(shared: &Shared) -> Response {
     let mut answer = serde_json::Map::new();
     if let Some(halt) = &world.halted {
         answer.insert("ingestion_failure".into(), json!({ "block": halt.block, "transactionHash": halt.transaction_hash, "error": halt.error }));
+    }
+    if !world.fold.stops().is_empty() {
+        answer.insert("stopped_games".into(), json!(world.fold.stops().iter().map(|(game, stop)| (game.to_string(), json!(stop))).collect::<serde_json::Map<_, _>>()));
     }
     answer.insert("confirmed_block".into(), json!(world.confirmed_block));
     answer.insert("decoded_models".into(), json!(shared.registry.models.len()));
