@@ -143,6 +143,18 @@ class RestoreTest(unittest.TestCase):
                                           "set_aside": []})
         self.assert_restored()
 
+    def test_the_deploy_can_read_the_compiled_classes_of_a_copy_that_closed_them(self):
+        closed = self.root / "closed"
+        (closed / "native_classes").mkdir(parents=True)
+        (closed / "whole").write_text("new chain")
+        for directory in (closed / "native_classes", closed):
+            directory.chmod(0o700)
+        backup.archive(closed, self.copy / "chain.tar.zst")
+        (self.copy / "SHA256SUMS").unlink()
+        backup.write_checksums(self.copy)
+        self.restore()
+        self.assertEqual([path.stat().st_mode & 0o777 for path in (self.chain, self.chain / "native_classes")], [0o755] * 2)
+
     def test_a_chain_no_node_can_run_is_replaced_and_kept_beside_the_new_one(self):
         self.standing(whole=False)
         closed = self.box.files(f"{PROJECT}_public-config")

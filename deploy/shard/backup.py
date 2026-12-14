@@ -407,7 +407,7 @@ def restore(project, chain, data, dest):
     stage_data(chain, data, dest)
     refuse_a_working_chain(project, chain_files, data, record)
     stage(database, lambda staged: extract_database(record["images"]["postgres"], dest, staged))
-    stage(chain_files, lambda staged: extract(dest / "chain.tar.zst", staged))
+    open_compiled_classes(stage(chain_files, lambda staged: extract(dest / "chain.tar.zst", staged)))
     remove_containers(project)
     set_aside = [put_in_place(path) for path in (data, database, chain_files)]
     volume_files(project, "public-config")
@@ -445,6 +445,14 @@ def stage(path, fill):
     shutil.rmtree(staged, ignore_errors=True)
     fill(staged)
     return staged
+
+
+def open_compiled_classes(chain_files):
+    """Lets the deploy, which is not root, read the node's compiled classes: the first copies this file made closed every
+    directory to all but root."""
+    for directory in (chain_files, chain_files / "native_classes"):
+        if directory.is_dir():
+            directory.chmod(0o755)
 
 
 def stage_data(chain, data, dest):
