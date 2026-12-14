@@ -4,22 +4,31 @@ import { BaseSheet } from "@/ui/features/settlement/base/base-sheet";
 import { ResourcesIds } from "@bibliothecadao/types";
 import { useSearchParams } from "react-router-dom";
 
-import { BASE_REALM_ID, installBlitzBase } from "../../../../testing/frontier/blitz-base-fixture";
+import {
+  BASE_REALM_ID,
+  installBlitzBase,
+  RAISED_MINES,
+  TWO_FARMS_AND_A_MINE,
+} from "../../../../testing/frontier/blitz-base-fixture";
 import { LabGame } from "../../../../testing/frontier/lab-game";
 
-const STOCKED_LABOR = 20_000;
+const CASES = {
+  stocked: { labor: 20_000, essence: 0, level: 0, buildings: TWO_FARMS_AND_A_MINE },
+  start: { labor: 0, essence: 0, level: 0, buildings: TWO_FARMS_AND_A_MINE },
+  raised: { labor: 2_600, essence: 3_300, level: 2, buildings: RAISED_MINES },
+};
 
 export const BlitzBuildLab = () => {
   const [params] = useSearchParams();
-  const labor = params.get("case") === "start" ? 0 : STOCKED_LABOR;
+  const shown = CASES[params.get("case") as keyof typeof CASES] ?? CASES.stocked;
   useDocumentClass("classic-hud");
   useHudMode("blitz");
   return (
     <LabGame
-      key={labor}
+      key={JSON.stringify(shown)}
       mode="blitz"
       facts={(store) => {
-        installBlitzBase(store, { [ResourcesIds.Labor]: labor });
+        installBlitzBase(store, { [ResourcesIds.Labor]: shown.labor, [ResourcesIds.Essence]: shown.essence }, shown);
         return [];
       }}
     >

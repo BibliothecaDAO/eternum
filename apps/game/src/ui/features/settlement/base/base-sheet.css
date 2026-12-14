@@ -12,3 +12,32 @@
   font-weight: var(--hud-weight-strong);
   font-variant-numeric: tabular-nums;
 }
+.base-card-raise {
+  margin-right: 4px;
+  border-radius: 6px;
+  background: rgb(var(--hud-gold));
+  padding: 2px;
+  color: rgb(var(--hud-dark));
+}
+.line-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.line-picture {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  object-fit: contain;
+}
+.line-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.line-makes {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}

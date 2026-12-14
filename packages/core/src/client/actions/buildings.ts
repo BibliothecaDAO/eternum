@@ -27,6 +27,9 @@ export const placeBuilding = async (client: ActionClient, input: PlaceBuildingIn
     input.useSimpleCost,
   );
 
+export const raiseBuilding = async (client: ActionClient, input: BuildingSlotInput): Promise<PlaceBuildingResult> =>
+  structureTiles(client, input.structureId).raiseBuilding(requireSigner(client), input.structureId, input.hex);
+
 export const destroyBuilding = async (client: ActionClient, input: BuildingSlotInput): Promise<void> =>
   structureTiles(client, input.structureId).destroyBuilding(
     requireSigner(client),

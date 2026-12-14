@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "5384fce914ddf885ab6aff0eef960c04db29872b649ba54f6cdafe543271c3f7",
+  "schemaIdentity": "abbf09ad24ad89742decf0c2ff86cd23df2698fdcef4e83dee2eb157f29328b4",
   "commandAbi": [
     {
       "type": "interface",
@@ -252,6 +252,11 @@
           "name": "PlaceBuildings",
           "type": "world_native::logic::blitz::base::PlaceBuildings",
           "wireId": 84
+        },
+        {
+          "name": "RaiseBuilding",
+          "type": "world_native::buildings::ChangeBuilding",
+          "wireId": 85
         }
       ]
     },

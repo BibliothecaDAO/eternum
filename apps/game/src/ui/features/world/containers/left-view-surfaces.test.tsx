@@ -14,7 +14,11 @@ import { installBlitzBase } from "../../../../testing/frontier/blitz-base-fixtur
 import { installLabGame } from "../../../../testing/frontier/fixture-game";
 
 // A player in a game whose play is open; each workspace's own contents are not this test's business, only its frame.
-vi.mock("@/utils/can-issue-orders", () => ({ canIssueOrders: () => true, refusedBeforePlay: () => false }));
+vi.mock("@/utils/can-issue-orders", () => ({
+  canIssueOrders: () => true,
+  refusedBeforePlay: () => false,
+  useActNowRefusal: () => null,
+}));
 vi.mock("@/ui/features/world/containers/military-modal", async () => {
   const { SurfaceFrame } = await import("@/ui/design-system/molecules/popover");
   return {

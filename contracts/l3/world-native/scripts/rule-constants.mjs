@@ -87,6 +87,10 @@ async function readQuestConstants(root) {
   return unsignedConstants(await readFile(new URL("src/quests.cairo", root), "utf8"));
 }
 
+export async function readBlitzBuildingConstants(root) {
+  return unsignedLists(await readFile(new URL("src/balance/blitz/structures.cairo", root), "utf8"));
+}
+
 export async function readStructureConstants(root) {
   return unsignedLists(await readFile(new URL("src/balance/structures.cairo", root), "utf8"));
 }

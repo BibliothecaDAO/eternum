@@ -7,11 +7,11 @@ pub const SETTLEMENT_SPACING_STEPS: u32 = 6;
 
 pub const REALM_GRANTS: [ResourceAmount; 7] = [
     ResourceAmount { resource_type: 35, amount: 1000000000000 },
+    ResourceAmount { resource_type: 36, amount: 1000000000000 },
     ResourceAmount { resource_type: 23, amount: 1500000000000 },
     ResourceAmount { resource_type: 3, amount: 360000000000 },
     ResourceAmount { resource_type: 2, amount: 240000000000 },
     ResourceAmount { resource_type: 4, amount: 120000000000 },
-    ResourceAmount { resource_type: 25, amount: 500000000000 },
     ResourceAmount { resource_type: 32, amount: 100000000000 },
 ];
 
@@ -19,15 +19,11 @@ pub const STARTING_TROOP: TroopType = TroopType::Paladin;
 
 pub const STARTING_ARMY: u128 = 100000000000;
 
-pub const REALM_RESOURCES: [u8; 9] = [3, 2, 4, 5, 11, 7, 19, 9, 22];
+pub const REALM_RESOURCES: [u8; 9] = [3, 2, 4, 5, 11, 7, 19, 15, 22];
 
 pub const VILLAGE_TROOP_DELAY_TICK_COUNT: u16 = 0;
 
-pub const VILLAGE_GRANTS: [ResourceAmount; 3] = [
-    ResourceAmount { resource_type: 26, amount: 500000000000 },
-    ResourceAmount { resource_type: 29, amount: 500000000000 },
-    ResourceAmount { resource_type: 32, amount: 500000000000 },
-];
+pub const VILLAGE_GRANTS: [ResourceAmount; 0] = [];
 
 pub const VILLAGE_RESOURCE_POOL: [VillageResource; 22] = [
     VillageResource { resource_type: 3, weight: 19815 }, VillageResource { resource_type: 1, weight: 15556 },

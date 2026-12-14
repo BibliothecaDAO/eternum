@@ -8,7 +8,7 @@ import { markShadowCastersChanged } from "@/three/shadow-refresh-policy";
 import { presentResult } from "@/three/presented-results";
 import { holdPartHeadings } from "../structures/held-heading";
 import { frontierPaintedBuildingPath, tieredBuildingFamily } from "../structures/frontier-painted-buildings";
-import { buildingTypeTier, realmAspect, realmWornSkinFamily } from "@bibliothecadao/eternum";
+import { buildingTypeTier, raisedLineOf, realmAspect, realmWornSkinFamily } from "@bibliothecadao/eternum";
 import { isWonderModelPath } from "../structures/realm-design";
 import { RealmLivingAura } from "../structures/realm-living-aura";
 import { realmCastleKitPath, realmViewSource, realmWallKitPath } from "../structures/realm-view-kit";
@@ -905,7 +905,11 @@ export default class HexceptionScene extends HexagonScene {
         innerCol: normalizedCoords.col,
         innerRow: normalizedCoords.row,
       });
-      this.state.setLeftNavigationView(LeftView.EntityView);
+      const opensLine =
+        canConstruct &&
+        this.mode.ui.showBuildMenus &&
+        raisedLineOf(Number(building?.category) as BuildingType) !== undefined;
+      this.state.setLeftNavigationView(opensLine ? LeftView.ConstructionView : LeftView.EntityView);
     } else if (canIssueOrders()) {
       this.state.setSelectedBuildingHex({
         structureId: this.shownRealmId,

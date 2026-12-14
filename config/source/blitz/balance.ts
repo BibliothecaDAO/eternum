@@ -57,6 +57,22 @@ const blitzBuildings: Record<BlitzBuilding, { labor: number; output: number }> =
   },
 };
 
+type Raise = { from: BuildingType; to: BuildingType; castle: RealmLevels; essence: number };
+
+const SECOND_LEVEL_ESSENCE = 300;
+const THIRD_LEVEL_ESSENCE = 600;
+
+const mineLine = (first: BuildingType, second: BuildingType, third: BuildingType): Raise[] => [
+  { from: first, to: second, castle: RealmLevels.City, essence: SECOND_LEVEL_ESSENCE },
+  { from: second, to: third, castle: RealmLevels.Kingdom, essence: THIRD_LEVEL_ESSENCE },
+];
+
+export const blitzRaises: Raise[] = [
+  ...mineLine(BuildingType.ResourceCopper, BuildingType.ResourceColdIron, BuildingType.ResourceAdamantine),
+  ...mineLine(BuildingType.ResourceWood, BuildingType.ResourceIronwood, BuildingType.ResourceHartwood),
+  ...mineLine(BuildingType.ResourceCoal, BuildingType.ResourceGold, BuildingType.ResourceDragonhide),
+];
+
 const resourceIds = Array.from({ length: 58 }, (_, index) => index + 1);
 const nothingPerResource = Object.fromEntries(resourceIds.map((id) => [id, []]));
 const nothingPerBuilding = Object.fromEntries(buildingIds.map((id) => [id, []]));
@@ -75,21 +91,7 @@ const blitzTroopRecipes: Record<number, ResourceCost[]> = {
 
 const blitzRealmUpgradeCosts = {
   [RealmLevels.Settlement]: [],
-  [RealmLevels.City]: [],
-  [RealmLevels.Kingdom]: [
-    { resource: ResourcesIds.Labor, amount: 720 },
-    { resource: ResourcesIds.Wheat, amount: 2_400 },
-    { resource: ResourcesIds.Essence, amount: 600 },
-    { resource: ResourcesIds.Wood, amount: 360 },
-  ],
-  [RealmLevels.Empire]: [
-    { resource: ResourcesIds.Labor, amount: 1_440 },
-    { resource: ResourcesIds.Wheat, amount: 4_800 },
-    { resource: ResourcesIds.Essence, amount: 1_200 },
-    { resource: ResourcesIds.Wood, amount: 720 },
-    { resource: ResourcesIds.Coal, amount: 360 },
-    { resource: ResourcesIds.Copper, amount: 360 },
-  ],
+  ...Object.fromEntries(seasonOneDesign.realm.upgradeLabor.map((amount, index) => [index + 1, labor(amount)])),
 };
 
 const blitzStartingResources: ResourceCost[] = [
@@ -160,6 +162,7 @@ export const blitzBalance: ConfigPatch = {
       ...Object.fromEntries(
         BLITZ_BUILDING_TYPES.map((building) => [getProducedResource(building), blitzBuildings[building].output]),
       ),
+      ...Object.fromEntries(blitzRaises.map(({ to }) => [getProducedResource(to), MINE_OUTPUT])),
     },
   },
   troop: {
@@ -182,7 +185,12 @@ export const blitzBalance: ConfigPatch = {
     buildingFixedCostScalePercent: 1_000,
     buildingPopulation: zeroPerBuilding,
     buildingCapacity: zeroPerBuilding,
-    complexBuildingCosts: nothingPerBuilding,
+    complexBuildingCosts: {
+      ...nothingPerBuilding,
+      ...Object.fromEntries(
+        blitzRaises.map(({ to, essence }) => [to, [{ resource: ResourcesIds.Essence, amount: essence }]]),
+      ),
+    },
     simpleBuildingCost: {
       ...nothingPerBuilding,
       ...Object.fromEntries(BLITZ_BUILDING_TYPES.map((building) => [building, labor(blitzBuildings[building].labor)])),

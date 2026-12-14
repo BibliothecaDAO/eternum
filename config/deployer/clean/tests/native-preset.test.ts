@@ -35,6 +35,7 @@ import {
 } from "../../../source/common/season-clock";
 import {
   BLITZ_BUILDING_TYPES,
+  getProducedResource,
   BuildingType,
   FRAGMENT_SPEND_COMMANDS,
   RESOURCE_PRECISION,
@@ -353,13 +354,41 @@ describe("native presets", () => {
     });
     for (const { rule } of structures.buildings) {
       expect([rule.population_cost, rule.capacity_grant]).toEqual([0, 0]);
-      expect(rule.complex_cost).toEqual([]);
     }
     expect(rules.building_config.base_population).toBe(0);
     const mask = rules.command_mask;
     expect(mask & BigInt(nativeBlitzCommandBits.PlaceBuildings)).not.toBe(0n);
     for (const closed of ["CreateBuilding", "BurnResourceForResourceProduction", "SendResources"] as const)
       expect(mask & BigInt(nativeCommandBits[closed])).toBe(0n);
+  });
+
+  test("a Blitz mine rises twice for essence, and the castle rises for Frontier's labor", () => {
+    const { structures, resources } = buildNativePreset(loadNativePresetConfiguration("madara.blitz", 2), 2);
+    const raised = structures.buildings.filter(({ rule }) => rule.complex_cost.length > 0);
+    expect(Object.fromEntries(raised.map(({ category, rule }) => [BuildingType[category], rule.complex_cost]))).toEqual(
+      Object.fromEntries(
+        [
+          ["ResourceIronwood", 300n],
+          ["ResourceGold", 300n],
+          ["ResourceColdIron", 300n],
+          ["ResourceHartwood", 600n],
+          ["ResourceDragonhide", 600n],
+          ["ResourceAdamantine", 600n],
+        ].map(([building, essence]) => [
+          building,
+          [{ resource_type: ResourcesIds.Essence, amount: BigInt(essence!) * 1_000_000_000n }],
+        ]),
+      ),
+    );
+    const rateOf = (resource: ResourcesIds) =>
+      resources.resources.find(({ resource_type }) => resource_type === resource)!.realm_rate;
+    for (const { category } of raised)
+      expect(rateOf(getProducedResource(category as BuildingType)!)).toBe(rateOf(ResourcesIds.Copper));
+    expect(structures.upgrades.map(({ costs }) => costs)).toEqual(
+      [4_000n, 12_000n, 40_000n].map((amount) => [
+        { resource_type: ResourcesIds.Labor, amount: amount * 1_000_000_000n },
+      ]),
+    );
   });
 
   test("Frontier carries separate weak and stronger beast ranges at each depth", () => {

@@ -8,26 +8,33 @@ import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { useAllInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { usePlayerNames } from "@/hooks/use-player-profile";
+import { Icon } from "@/ui/design-system/icon";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
-import { HudCard, HudChip, HudSheet } from "@/ui/design-system/kit/hud-elements";
+import { HudButton, HudCard, HudChip, HudPrice, HudSheet, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
+import type { Refusal } from "@/ui/design-system/kit/refusal";
 import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import { ChosenFoot, Gives, RaisedPrice } from "@/ui/features/frontier/build/build-view";
 import { realmPerHour } from "@/ui/features/frontier/hud/army-order";
+import { RefusedVerb } from "@/ui/features/frontier/refused-verb";
+import { useTappedBuilding } from "@/ui/features/frontier/research/selected-building";
 import { storePriceKind } from "@/ui/features/frontier/stores";
+import { castleUpgradeRefusal } from "@/ui/features/frontier/upgrade/castle-upgrade";
 import { buildRefusal } from "@/ui/features/settlement/construction/build-refusal";
 import { BuildingThumbnail } from "@/ui/features/settlement/construction/building-thumbnail";
 import { nearestOpenPlot, plotsHeld, useBuildingGhost, useOpenPlot } from "@/ui/features/settlement/construction/plots";
 import { sendBuilding } from "@/ui/features/settlement/construction/send-building";
+import { type RealmLevelUp, useRealmLevelUp } from "@/ui/modules/entity-details/hooks/use-realm-level-up";
 import { buildingOutput } from "@/ui/shared/lib/building-output";
 import { knownAmount } from "@/ui/utils/utils";
 import {
+  buildablePlotCount,
   buildingCostRise,
   configManager,
   getBalance,
   getBuildingCosts,
-  getBuildingQuantity,
   getRealmInfo,
+  raisedLineOf,
   resolveUseSimpleCost,
 } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
@@ -35,12 +42,16 @@ import {
   BLITZ_BUILDING_TYPES,
   type BlitzBuilding,
   buildingName,
+  type BuildingType,
   formatAmount,
   formatRate,
   getProducedResource,
   rankName,
 } from "@bibliothecadao/types";
 import { useState } from "react";
+
+import { type LineLevel, lineName, readLine, readRaise } from "./building-lines";
+import { LineRows } from "./line-rows";
 
 const BASE_MODELS = [
   "Building",
@@ -61,13 +72,19 @@ export const BaseSheet = ({ realm, onClose }: { realm: Realm; onClose: () => voi
   const names = usePlayerNames();
   const requestedSimpleCost = useUIStore((state) => state.useSimpleCost);
   const useSimpleCost = resolveUseSimpleCost(configManager.buildingCostMode, requestedSimpleCost);
-  const [chosen, setChosen] = useState<BlitzBuilding | null>(null);
+  const [picked, setPicked] = useState<BlitzBuilding | "castle" | null>(null);
+  const setSelectedBuildingHex = useUIStore((state) => state.setSelectedBuildingHex);
+  const tappedBuilding = useTappedBuilding(realm);
+  const tappedLine = tappedBuilding ? raisedLineOf(tappedBuilding.category) : undefined;
+  const chosen = tappedLine ?? (picked === "castle" ? null : picked);
+  const openLine = chosen !== null && raisedLineOf(chosen) ? chosen : null;
   const sending = useAllInFlight("plot").size > 0;
   const tapped = useOpenPlot(realm);
   const plot = tapped ?? nearestOpenPlot(store, realm);
   useBuildingGhost(sending ? undefined : (chosen ?? undefined), plot);
 
   const realmId = safeInteger(realm.entity_id);
+  const levelUp = useRealmLevelUp(realmId);
   const plots = plotsHeld(store, realm);
   const cost = chosen === null ? [] : (getBuildingCosts(realmId, store, chosen, useSimpleCost) ?? []);
   const refusal =
@@ -99,58 +116,131 @@ export const BaseSheet = ({ realm, onClose }: { realm: Realm; onClose: () => voi
     }
   };
 
+  const buildFoot = chosen !== null && (
+    <ChosenFoot
+      name={buildingName(chosen, false)}
+      refusal={refusal}
+      sending={sending}
+      onBuild={() => void build(chosen)}
+    >
+      <span className="build-chosen__line">
+        <RaisedPrice
+          prices={cost.map(({ resource, amount }) => ({ of: storePriceKind(resource), amount }))}
+          raised={priceRise(store, realmId, chosen)}
+        />
+        <Gives gives={makes(chosen, buildingOutput(store, realm, chosen, null).total)} />
+      </span>
+    </ChosenFoot>
+  );
+
+  if (openLine !== null)
+    return (
+      <HudSheet
+        key="line"
+        label={lineName(openLine)}
+        icon={resourceMeaning(getProducedResource(openLine)!)}
+        onClose={() => {
+          if (tappedLine) setSelectedBuildingHex(null);
+          setPicked(null);
+        }}
+      >
+        <div data-base-sheet className="build-sheet">
+          <LineRows
+            store={store}
+            realm={realm}
+            line={readLine(store, realm, openLine)}
+            tapped={tappedBuilding}
+            tick={tick}
+          />
+          {buildFoot}
+        </div>
+      </HudSheet>
+    );
+
   return (
     <HudSheet
+      key="base"
       label={rankName(realm.base.level)}
       icon="realm"
       cue={
-        <HudChip icons={["hexagon"]} tip={words.plotsUsed(plots.used, plots.total)}>
-          {`${plots.used} / ${plots.total}`}
-        </HudChip>
+        <span className="flex items-center gap-1.5">
+          {levelUp?.mode === "level-up" && (
+            <HudButton
+              kind="secondary"
+              size="sm"
+              icon="upgrade"
+              aria-label={levelUp.word}
+              aria-pressed={picked === "castle"}
+              onClick={() => setPicked("castle")}
+            >
+              {levelUp.nextLevelName}
+            </HudButton>
+          )}
+          <HudChip icons={["hexagon"]} tip={words.plotsUsed(plots.used, plots.total)}>
+            {`${plots.used} / ${plots.total}`}
+          </HudChip>
+        </span>
       }
       onClose={onClose}
     >
       <div data-base-sheet className="build-sheet">
         <div className="base-grid">
-          {BLITZ_BUILDING_TYPES.map((building) => (
-            <BaseCard
-              key={building}
-              building={building}
-              standing={readStanding(store, realm, building)}
-              chosen={building === chosen}
-              onChoose={() => setChosen(building)}
-            />
-          ))}
-        </div>
-        {chosen !== null && (
-          <ChosenFoot
-            name={buildingName(chosen, false)}
-            refusal={refusal}
-            sending={sending}
-            onBuild={() => void build(chosen)}
-          >
-            <span className="build-chosen__line">
-              <RaisedPrice
-                prices={cost.map(({ resource, amount }) => ({ of: storePriceKind(resource), amount }))}
-                raised={priceRise(store, realmId, chosen)}
+          {BLITZ_BUILDING_TYPES.map((building) => {
+            const line = readLine(store, realm, building);
+            return (
+              <BaseCard
+                key={building}
+                building={building}
+                copies={buildingCostRise(realmId, building, store).standing}
+                line={line}
+                raisable={line.some((level) => canRaise(store, realm, level, tick))}
+                chosen={building === chosen}
+                onChoose={() => setPicked(building)}
               />
-              <Gives gives={makes(chosen, buildingOutput(store, realm, chosen, null).total)} />
-            </span>
-          </ChosenFoot>
+            );
+          })}
+        </div>
+        {picked === "castle" && levelUp?.mode === "level-up" ? (
+          <CastleFoot levelUp={levelUp} refusal={castleUpgradeRefusal(store, realm, levelUp, tick)} />
+        ) : (
+          buildFoot
         )}
       </div>
     </HudSheet>
   );
 };
 
-type Standing = { copies: number; perSecond: number };
+const CastleFoot = ({ levelUp, refusal }: { levelUp: RealmLevelUp; refusal: Refusal | undefined }) => {
+  const note = (
+    <span data-build-chosen className="build-chosen">
+      <b className="build-chosen__name">{levelUp.nextLevelName}</b>
+      <span className="build-chosen__line">
+        <HudPrice
+          prices={levelUp.requirements.map(({ resource, amount }) => ({ of: storePriceKind(resource), amount }))}
+        />
+        <Gives gives={{ icon: "hexagon", value: formatAmount(buildablePlotCount(levelUp.nextLevel)) }} />
+        {words.buildingLine.castleOpens(levelUp.nextLevel)}
+      </span>
+    </span>
+  );
+  if (refusal) return <RefusedVerb word={words.upgrade} icon="upgrade" refusal={refusal} note={note} />;
+  return (
+    <HudWindowFoot note={note}>
+      <HudButton
+        kind="primary"
+        icon="upgrade"
+        busy={levelUp.loading ? words.upgrading : undefined}
+        onClick={levelUp.run}
+      >
+        {words.upgrade}
+      </HudButton>
+    </HudWindowFoot>
+  );
+};
 
-const readStanding = (store: NativeFactStore, realm: Realm, building: BlitzBuilding): Standing => {
-  const realmId = safeInteger(realm.entity_id);
-  return {
-    copies: buildingCostRise(realmId, building, store).standing,
-    perSecond: getBuildingQuantity(realmId, building, store) * buildingOutput(store, realm, building, null).total,
-  };
+const canRaise = (store: NativeFactStore, realm: Realm, level: LineLevel, tick: number): boolean => {
+  const raise = readRaise(store, realm, level, tick);
+  return raise?.kind === "priced" && raise.short === undefined;
 };
 
 const priceRise = (store: NativeFactStore, realmId: number, building: BlitzBuilding): string | undefined => {
@@ -158,30 +248,60 @@ const priceRise = (store: NativeFactStore, realmId: number, building: BlitzBuild
   return times > 1 ? words.priceRaised(formatAmount(standing)) : undefined;
 };
 
-const makes = (building: BlitzBuilding, perSecond: number) => ({
+const makes = (building: BuildingType, perSecond: number) => ({
   icon: resourceMeaning(getProducedResource(building)!),
   value: formatRate(perSecond),
 });
 
 const BaseCard = ({
   building,
-  standing,
+  copies,
+  line,
+  raisable,
   chosen,
   onChoose,
 }: {
   building: BlitzBuilding;
-  standing: Standing;
+  copies: number;
+  line: LineLevel[];
+  raisable: boolean;
   chosen: boolean;
   onChoose: () => void;
-}) => (
-  <HudCard
-    size="sm"
-    data-base-building={building}
-    title={buildingName(building, false)}
-    picture={<BuildingThumbnail building={building} />}
-    corner={standing.copies > 0 && <span className="base-card-count">{words.shop.packCount(standing.copies)}</span>}
-    detail={standing.perSecond > 0 ? <Gives gives={makes(building, standing.perSecond)} /> : undefined}
-    selected={chosen}
-    onClick={onChoose}
-  />
-);
+}) => {
+  const making = line.filter(({ perSecond }) => perSecond > 0);
+  return (
+    <HudCard
+      size="sm"
+      data-base-building={building}
+      data-can-raise={raisable || undefined}
+      title={lineName(building)}
+      picture={<BuildingThumbnail building={making.at(-1)?.building ?? building} />}
+      corner={
+        <>
+          {raisable && (
+            <span
+              role="img"
+              aria-label={words.buildingLine.canRaise}
+              data-tip={words.buildingLine.canRaise}
+              className="base-card-raise"
+            >
+              <Icon name="upgrade" size={16} />
+            </span>
+          )}
+          {copies > 0 && <span className="base-card-count">{words.shop.packCount(copies)}</span>}
+        </>
+      }
+      detail={
+        making.length > 0 ? (
+          <span className="line-detail">
+            {making.map((level) => (
+              <Gives key={level.building} gives={makes(level.building, level.perSecond)} />
+            ))}
+          </span>
+        ) : undefined
+      }
+      selected={chosen}
+      onClick={onChoose}
+    />
+  );
+};

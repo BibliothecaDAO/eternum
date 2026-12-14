@@ -30,6 +30,7 @@ fn tile_category(d: super::Deployment, home: ResourceKey, coord: crate::troops::
 #[test]
 fn a_realm_rises_a_level_for_its_recipe_and_its_tile_shows_it() {
     let (d, home) = blitz_realm();
+    grant_recipe(d, home, 1);
     assert!(execute_in_game(d, home.game_id, level_up(home), NOW));
     grant_recipe(d, home, 2);
     assert!(execute_in_game(d, home.game_id, level_up(home), NOW));
@@ -43,9 +44,8 @@ fn a_realm_rises_a_level_for_its_recipe_and_its_tile_shows_it() {
 #[test]
 fn a_realm_does_not_rise_without_its_recipe() {
     let (d, home) = blitz_realm();
-    assert!(execute_in_game(d, home.game_id, level_up(home), NOW));
     assert!(!execute_in_game(d, home.game_id, level_up(home), NOW));
-    assert_eq!(level(d, home), 1);
+    assert_eq!(level(d, home), 0);
 }
 
 #[test]

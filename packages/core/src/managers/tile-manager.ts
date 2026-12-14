@@ -138,6 +138,13 @@ export class TileManager {
     }
   };
 
+  raiseBuilding = async (signer: GameplayAccount, structureEntityId: ID, { col, row }: HexPosition) =>
+    await this.systemCalls.raise_building({
+      signer,
+      entity_id: structureEntityId,
+      building_coord: { alt: DEFAULT_COORD_ALT, x: col, y: row },
+    });
+
   destroyBuilding = async (signer: GameplayAccount, structureEntityId: ID, col: number, row: number) => {
     await this.systemCalls.destroy_building({
       signer,

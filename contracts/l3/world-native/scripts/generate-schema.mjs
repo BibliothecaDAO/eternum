@@ -9,6 +9,7 @@ import {
   readBlitzLands,
   identifierConstants,
   readBalanceConstants,
+  readBlitzBuildingConstants,
   readBlitzMapConstants,
   readDiscoveryBalance,
   readDevconHolders,
@@ -432,9 +433,11 @@ await writeText(
   "schema/balance.gen.ts",
   [
     "// @generated from the Cairo balance constants, which a release may tune. Run the native schema generator to update.",
-    ...Object.entries({ ...balance, nativeBlitzMapConstants: await readBlitzMapConstants(root) }).map(
-      ([name, constants]) => `export const ${name} = ${JSON.stringify(constants, null, 2)} as const;`,
-    ),
+    ...Object.entries({
+      ...balance,
+      nativeBlitzMapConstants: await readBlitzMapConstants(root),
+      nativeBlitzBuildingConstants: await readBlitzBuildingConstants(root),
+    }).map(([name, constants]) => `export const ${name} = ${JSON.stringify(constants, null, 2)} as const;`),
     `export const nativeBlitzLands = ${JSON.stringify(await readBlitzLands(root), null, 2)} as const;`,
     `export const nativeBalanceIdentity = ${JSON.stringify(balanceIdentity(balance, discovery))};`,
   ].join("\n") + "\n",

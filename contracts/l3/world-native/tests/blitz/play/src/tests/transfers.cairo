@@ -1,7 +1,7 @@
 pub use world_test_support::tests::troop_management::*;
 use crate::resources::ResourceAmount;
 use super::building_commands::balance;
-use super::fixture::{WOOD, blitz_realm};
+use super::fixture::{WOOD, blitz_realm, raise_castle};
 use super::play_fixture::FIXTURE_START;
 use super::resource_commands::{execute_in_game, fund_troops, grant};
 
@@ -24,7 +24,7 @@ fn raise(home: ResourceKey, direction: u8) -> Command {
 }
 
 fn armies_beside(d: super::Deployment, home: ResourceKey) -> (ResourceKey, ResourceKey) {
-    assert!(execute_in_game(d, home.game_id, Command::LevelUp(home.entity_id), NOW));
+    raise_castle(d, home, 1);
     fund_troops(d, home, KNIGHT_T1, amount(200));
     assert!(execute_in_game(d, home.game_id, raise(home, 0), NOW));
     assert!(execute_in_game(d, home.game_id, raise(home, 1), NOW));

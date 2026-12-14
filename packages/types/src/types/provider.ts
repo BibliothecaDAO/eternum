@@ -55,6 +55,11 @@ export interface PlaceBuildingsProps extends SystemSigner {
   places: { alt: boolean; x: number; y: number }[];
 }
 
+export interface RaiseBuildingProps extends SystemSigner {
+  entity_id: BigNumberish;
+  building_coord: { alt: boolean; x: number; y: number };
+}
+
 export interface DestroyBuildingProps extends SystemSigner {
   entity_id: BigNumberish;
   building_coord: {

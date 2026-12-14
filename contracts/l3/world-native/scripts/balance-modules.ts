@@ -7,7 +7,12 @@ import {
   type buildNativePreset,
   seasonOneReleaseDefinition,
 } from "../../../../config/deployer/clean/config/native-preset";
-import { blitzExplorationRewards, blitzLandOfBiome, blitzLands } from "../../../../config/source/blitz/balance";
+import {
+  blitzExplorationRewards,
+  blitzLandOfBiome,
+  blitzLands,
+  blitzRaises,
+} from "../../../../config/source/blitz/balance";
 import { blitzMap, type BlitzPlace } from "../../../../config/source/blitz/map";
 import { FRONTIER_S1_PRESET_ID } from "../../../../config/source/common/native-preset-modes";
 import { nativePresetForId } from "../../../../config/source/native";
@@ -266,8 +271,16 @@ function blitzStructuresModule(structures: PresetDefinition["structures"]): stri
     "use crate::resources::ResourceAmount;",
     "use crate::upgrades::UpgradeRow;",
     ...buildingTables(structures),
+    ...raiseTables(structures.buildings.map(({ category }) => category)),
     ...growthTables(structures),
   ].join("\n\n");
+}
+
+function raiseTables(categories: number[]): string[] {
+  const raisedTo = new Map<number, number>(blitzRaises.map(({ from, to }) => [from, to]));
+  const castleFor = new Map<number, number>(blitzRaises.map(({ to, castle }) => [to, castle]));
+  const perBuilding = (table: Map<number, number>) => categories.map((category) => String(table.get(category) ?? 0));
+  return [list("RAISED_TO", "u8", perBuilding(raisedTo)), list("CASTLE_FOR", "u8", perBuilding(castleFor))];
 }
 
 function buildingTables(structures: PresetDefinition["structures"]): string[] {

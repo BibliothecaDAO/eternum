@@ -9,12 +9,10 @@ export const buildingCostModeOf = (
   rules: Iterable<{ readonly simple_cost: readonly unknown[]; readonly complex_cost: readonly unknown[] }>,
 ): BuildingCostMode => {
   let simple = false;
-  let resource = false;
   for (const rule of rules) {
+    if (rule.simple_cost.length > 0 && rule.complex_cost.length > 0) return "choice";
     simple ||= rule.simple_cost.length > 0;
-    resource ||= rule.complex_cost.length > 0;
   }
-  if (simple && resource) return "choice";
   return simple ? "simple" : "resource";
 };
 

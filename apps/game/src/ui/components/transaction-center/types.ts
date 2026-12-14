@@ -29,6 +29,7 @@ const TX_MESSAGES: Record<TransactionType, string> = {
   [TransactionType.ATTACK_GUARD_VS_EXPLORER]: "Guard attacked an army",
   [TransactionType.CREATE_BUILDING]: "Building built",
   [TransactionType.PLACE_BUILDINGS]: "Building built",
+  [TransactionType.RAISE_BUILDING]: "Building raised",
   [TransactionType.DESTROY_BUILDING]: "Building deleted",
   [TransactionType.PAUSE_BUILDING_PRODUCTION]: "Production paused",
   [TransactionType.RESUME_BUILDING_PRODUCTION]: "Production resumed",

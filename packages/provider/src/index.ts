@@ -605,6 +605,14 @@ export class EternumProvider extends EventEmitter {
     );
   }
 
+  public async raise_building(props: SystemProps.RaiseBuildingProps): Promise<GetTransactionReceiptResponse> {
+    return this.submitCommand(
+      props.signer,
+      { kind: "RaiseBuilding", value: { structure_id: props.entity_id, coord: props.building_coord } },
+      TransactionType.RAISE_BUILDING,
+    );
+  }
+
   public async guard_add(props: SystemProps.GuardAddProps) {
     return this.submitCommand(
       props.signer,

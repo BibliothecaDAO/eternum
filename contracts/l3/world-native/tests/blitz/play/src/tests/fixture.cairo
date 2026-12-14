@@ -125,6 +125,21 @@ fn raise_from(
     *crate::structures::IStructureOperationsDispatcher { contract_address: d.games }.home_armies(home).at(0)
 }
 
+pub fn raise_castle(d: super::Deployment, home: crate::resources::ResourceKey, level: u8) {
+    let standing = crate::structures::IStructureOperationsDispatcher { contract_address: d.games }
+        .structure(home)
+        .unwrap()
+        .base
+        .level;
+    for next in standing + 1..level + 1 {
+        for cost in crate::logic::upgrades::recipe(next).costs {
+            super::resource_commands::grant(d, home, *cost.resource_type, *cost.amount);
+        }
+        let command = super::Command::LevelUp(home.entity_id);
+        assert!(play(d.games, TestAction { game_id: home.game_id, actor: d.actor, command }, 987654321, RAISED_AT));
+    }
+}
+
 pub fn step_east(from: crate::troops::Coord, steps: u32) -> crate::troops::Coord {
     let mut coord = from;
     for _ in 0..steps {

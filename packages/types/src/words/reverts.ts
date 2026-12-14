@@ -16,6 +16,8 @@ export const CONTRACT_REASON_WORDS: Readonly<Record<string, string>> = {
   "no place chosen": REVERT.buildingPlace,
   "building cannot be placed": REVERT.buildingClosed,
   "building makes nothing": REVERT.buildingClosed,
+  "building is at its highest level": REVERT.buildingTop,
+  "the castle does not open this level": REVERT.castleFirst,
   "cannot destroy the castle": REVERT.castleStays,
   "player has no stock": REVERT.noRealm,
 };

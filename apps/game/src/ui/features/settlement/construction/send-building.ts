@@ -61,3 +61,8 @@ export const sendBuilding = ({
     if (from?.isOpen()) from.close();
     return sent;
   });
+
+export const sendRaise = ({ realmId, to, plot }: { realmId: number; to: BuildingType; plot: HexPosition }) =>
+  sendOnce("plot", plotKey(realmId, plot), { type: to, plot }, () =>
+    requireActiveGameClient().actions.raiseBuilding({ structureId: realmId, hex: plot }),
+  );

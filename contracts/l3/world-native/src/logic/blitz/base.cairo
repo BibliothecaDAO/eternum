@@ -19,6 +19,13 @@ pub trait IBaseCommands<T> {
         command: PlaceBuildings,
         context: crate::commands::ActionContext,
     );
+    fn raise_building(
+        ref self: T,
+        game_id: u32,
+        actor: ContractAddress,
+        command: crate::buildings::ChangeBuilding,
+        context: crate::commands::ActionContext,
+    );
     fn destroy_building(
         ref self: T,
         game_id: u32,
@@ -31,6 +38,24 @@ pub trait IBaseCommands<T> {
 #[starknet::interface]
 pub trait IOutputTransfer<T> {
     fn move_output(ref self: T, place: ResourceKey, from: ContractAddress, to: ContractAddress, timestamp: u64);
+}
+
+pub fn raised_to(category: u8) -> u8 {
+    *crate::balance::structures::RAISED_TO.span().at(category.into() - 1)
+}
+
+pub fn castle_for(category: u8) -> u8 {
+    *crate::balance::structures::CASTLE_FOR.span().at(category.into() - 1)
+}
+
+pub fn standing_in_line(counts: StructureBuildings, first: u8) -> u8 {
+    let mut standing = 0;
+    let mut category = first;
+    while category != 0 {
+        standing += crate::buildings::category_count(counts, category);
+        category = raised_to(category);
+    }
+    standing
 }
 
 pub fn copies_price(base: u128, standing: u128, copies: u128, increase: u16) -> u128 {

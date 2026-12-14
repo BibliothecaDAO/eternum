@@ -81,6 +81,12 @@ export const BLITZ_BUILDING_TYPES = [
 ] as const;
 export type BlitzBuilding = (typeof BLITZ_BUILDING_TYPES)[number];
 
+export const BLITZ_MINE_TROOPS: Partial<Record<BuildingType, ResourcesIds>> = {
+  [BuildingType.ResourceCopper]: ResourcesIds.Knight,
+  [BuildingType.ResourceWood]: ResourcesIds.Archer,
+  [BuildingType.ResourceCoal]: ResourcesIds.Paladin,
+};
+
 export function getBuildingFromResource(resourceId: ResourcesIds): BuildingType {
   switch (resourceId) {
     case ResourcesIds.Stone:

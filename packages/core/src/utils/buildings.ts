@@ -2,6 +2,7 @@ import { BuildingType, ID } from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { configManager } from "../managers/config-manager";
 import { buildingCopyCost, buildingCopyMultiplier } from "./building-cost-mode";
+import { buildingLine } from "./building-line";
 import { getBuildingCount } from "./packed-data";
 
 export const getBuildingQuantity = (entityId: ID, buildingType: BuildingType, store: NativeFactStore) => {
@@ -48,6 +49,8 @@ export const buildingCostRise = (
 };
 
 const countedBuildingsStanding = (realmEntityId: ID, buildingCategory: BuildingType, store: NativeFactStore) => {
-  const standing = getBuildingQuantity(realmEntityId, buildingCategory, store);
+  const standing = buildingLine(buildingCategory)
+    .map((level) => getBuildingQuantity(realmEntityId, level, store))
+    .reduce((total, copies) => total + copies, 0);
   return buildingCategory === BuildingType.ResourceLabor ? Math.max(0, standing - 1) : standing;
 };

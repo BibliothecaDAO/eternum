@@ -1,0 +1,140 @@
+import { AudioManager } from "@/audio/core/AudioManager";
+import { useAllInFlight } from "@/hooks/store/use-actions-in-flight";
+import { Icon } from "@/ui/design-system/icon";
+import { resourceMeaning } from "@/ui/design-system/icon-meaning";
+import { HudButton, HudChip, HudPrice, HudRow } from "@/ui/design-system/kit/hud-elements";
+import { reasonLine } from "@/ui/design-system/kit/reasons";
+import { words } from "@/ui/design-system/kit/words";
+import { toast } from "@/ui/features/event-feed/notify";
+import { Gives } from "@/ui/features/frontier/build/build-view";
+import type { TappedBuilding } from "@/ui/features/frontier/research/selected-building";
+import { BuildingThumbnail } from "@/ui/features/settlement/construction/building-thumbnail";
+import { nearestBuilding } from "@/ui/features/settlement/construction/plots";
+import { sendRaise } from "@/ui/features/settlement/construction/send-building";
+import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import {
+  buildingName,
+  type BuildingType,
+  formatRate,
+  getProducedResource,
+  rankName,
+  resourceName,
+} from "@bibliothecadao/types";
+
+import { type LineLevel, type Raise, readRaise } from "./building-lines";
+
+export const LineRows = ({
+  store,
+  realm,
+  line,
+  tapped,
+  tick,
+}: {
+  store: NativeFactStore;
+  realm: NativeRows["Structure"];
+  line: readonly LineLevel[];
+  tapped: TappedBuilding | null;
+  tick: number;
+}) => {
+  const sending = useAllInFlight("plot").size > 0;
+  const raise = async (from: BuildingType, to: BuildingType) => {
+    const plot =
+      tapped?.category === from ? { col: tapped.innerCol, row: tapped.innerRow } : nearestBuilding(store, realm, from);
+    if (!plot) return;
+    AudioManager.getInstance().play("ui.build_place");
+    try {
+      await sendRaise({ realmId: safeInteger(realm.entity_id), to, plot });
+    } catch (error) {
+      toast.failed(error, words.buildingLine.raiseFailed);
+    }
+  };
+  return (
+    <div data-building-line className="line-rows">
+      {line.map((level) => (
+        <LevelRow
+          key={level.building}
+          level={level}
+          raise={readRaise(store, realm, level, tick)}
+          tapped={tapped?.category === level.building}
+          sending={sending}
+          onRaise={(to) => raise(level.building, to)}
+        />
+      ))}
+    </div>
+  );
+};
+
+const LevelRow = ({
+  level: { building, copies, perSecond },
+  raise,
+  tapped,
+  sending,
+  onRaise,
+}: {
+  level: LineLevel;
+  raise: Raise | undefined;
+  tapped: boolean;
+  sending: boolean;
+  onRaise: (to: BuildingType) => Promise<void>;
+}) => {
+  const made = getProducedResource(building)!;
+  return (
+    <HudRow
+      data-line-level={String(building)}
+      lead={<BuildingThumbnail building={building} className="line-picture" />}
+      title={
+        <>
+          {buildingName(building, false)} <span className="text-hud-gold">{words.shop.packCount(copies)}</span>
+        </>
+      }
+      detail={
+        <span className="line-detail">
+          {copies === 0 ? (
+            <span className="line-makes">
+              <Icon name={resourceMeaning(made)} size={16} />
+              {resourceName(made, false)}
+            </span>
+          ) : (
+            <Gives gives={{ icon: resourceMeaning(made), value: formatRate(perSecond) }} />
+          )}
+          {copies === 1 && raise?.kind === "priced" && (
+            <span className="text-hud-warn">{words.buildingLine.lastOne(resourceName(made, false))}</span>
+          )}
+        </span>
+      }
+      controls={raise && <RaiseControl raise={raise} sending={sending} onRaise={onRaise} />}
+      selected={tapped}
+      disabled={copies === 0}
+    />
+  );
+};
+
+const RaiseControl = ({
+  raise,
+  sending,
+  onRaise,
+}: {
+  raise: Raise;
+  sending: boolean;
+  onRaise: (to: BuildingType) => Promise<void>;
+}) => {
+  if (raise.kind === "closed")
+    return (
+      <HudChip icons={["lock"]} tip={words.requiresRank(rankName(raise.castle))}>
+        {rankName(raise.castle)}
+      </HudChip>
+    );
+  return (
+    <span data-tip={raise.short && reasonLine(raise.short)}>
+      <HudButton
+        kind="primary"
+        icon="upgrade"
+        aria-label={words.buildingLine.raise(buildingName(raise.to, false))}
+        disabled={sending || raise.short !== undefined}
+        onClick={() => onRaise(raise.to)}
+      >
+        <HudPrice prices={raise.prices} />
+      </HudButton>
+    </span>
+  );
+};

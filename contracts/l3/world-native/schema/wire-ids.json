@@ -432,6 +432,12 @@
       "name": "PlaceBuildings",
       "retired": false,
       "family": "blitz"
+    },
+    {
+      "id": 85,
+      "name": "RaiseBuilding",
+      "retired": false,
+      "family": "blitz"
     }
   ],
   "stories": [

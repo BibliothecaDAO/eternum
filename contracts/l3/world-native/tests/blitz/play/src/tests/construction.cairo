@@ -1,8 +1,8 @@
 pub use world_test_support::tests::building_commands::*;
 use crate::buildings::{BuildingRule, BuildingRuleKey, IBuildingRulesDispatcher, IBuildingRulesDispatcherTrait};
 use crate::logic::blitz::base::PlaceBuildings;
-use crate::resources::LABOR;
-use super::fixture::{WOOD, blitz_realm, rival_realm, second_realm};
+use crate::resources::{ESSENCE, LABOR};
+use super::fixture::{WOOD, blitz_realm, raise_castle, rival_realm, second_realm};
 use super::play_fixture::FIXTURE_START;
 use super::resource_commands::{execute_in_game, grant};
 use super::unlimited_production::settle;
@@ -175,4 +175,73 @@ fn a_destroyed_building_stops_its_rate_without_a_refund() {
     assert_eq!(rate(d, home, WOOD), wood_rate());
     assert_eq!(standing(d, home, Coord { alt: false, x: 11, y: 10 }), None);
     assert_eq!(balance(d, home, LABOR), paid);
+}
+
+const IRONWOOD_GROVE: u8 = 7;
+const HARTWOOD_SANCTUM: u8 = 17;
+const IRONWOOD: u8 = 5;
+const CITY: u8 = 1;
+const KINGDOM: u8 = 2;
+
+fn raise(realm: ResourceKey, coord: Coord) -> Command {
+    Command::RaiseBuilding(ChangeBuilding { structure_id: realm.entity_id, coord })
+}
+
+fn raise_price(d: super::Deployment, home: ResourceKey, category: u8) -> u128 {
+    *rule(d, home, category).complex_cost.at(0).amount
+}
+
+#[test]
+fn a_raised_building_makes_its_own_levels_good_and_no_more_of_the_one_before() {
+    let (d, home) = mill_world(2, 1000000 * crate::rules::RESOURCE_PRECISION);
+    raise_castle(d, home, CITY);
+    grant(d, home, ESSENCE, raise_price(d, home, IRONWOOD_GROVE));
+    let mill = *around(1).at(0);
+    assert!(execute_in_game(d, home.game_id, raise(home, mill), NOW));
+    assert_eq!(standing(d, home, mill), Some(IRONWOOD_GROVE));
+    assert_eq!(balance(d, home, ESSENCE), 0);
+    assert_eq!(rate(d, home, WOOD), wood_rate());
+    assert_eq!(rate(d, home, IRONWOOD), crate::logic::resources::rule(IRONWOOD).realm_rate);
+}
+
+#[test]
+fn the_castle_opens_each_level() {
+    let (d, home) = mill_world(1, 1000000 * crate::rules::RESOURCE_PRECISION);
+    grant(d, home, ESSENCE, 1000000 * crate::rules::RESOURCE_PRECISION);
+    let mill = *around(1).at(0);
+    for (castle, raised) in array![(CITY, IRONWOOD_GROVE), (KINGDOM, HARTWOOD_SANCTUM)] {
+        assert!(!execute_in_game(d, home.game_id, raise(home, mill), NOW));
+        raise_castle(d, home, castle);
+        assert!(execute_in_game(d, home.game_id, raise(home, mill), NOW));
+        assert_eq!(standing(d, home, mill), Some(raised));
+    }
+    raise_castle(d, home, 3);
+    assert!(!execute_in_game(d, home.game_id, raise(home, mill), NOW));
+}
+
+#[test]
+fn a_raised_building_still_counts_as_a_copy_for_the_next_price() {
+    let (d, home) = mill_world(2, 1000000 * crate::rules::RESOURCE_PRECISION);
+    raise_castle(d, home, CITY);
+    grant(d, home, ESSENCE, raise_price(d, home, IRONWOOD_GROVE));
+    assert!(execute_in_game(d, home.game_id, raise(home, *around(1).at(0)), NOW));
+    let before = balance(d, home, LABOR);
+    assert!(execute_in_game(d, home.game_id, place(home, LUMBER_MILL, array![*around(3).at(2)].span()), NOW));
+    let price = mill_price(d, home);
+    assert_eq!(before - balance(d, home, LABOR), price + 4 * price / 10);
+}
+
+#[test]
+fn a_building_without_the_essence_or_without_a_next_level_stays_as_it_is() {
+    let (d, home) = mill_world(1, 1000000 * crate::rules::RESOURCE_PRECISION);
+    raise_castle(d, home, CITY);
+    let mill = *around(1).at(0);
+    assert!(!execute_in_game(d, home.game_id, raise(home, mill), NOW));
+    assert_eq!(standing(d, home, mill), Some(LUMBER_MILL));
+    assert_eq!(rate(d, home, WOOD), wood_rate());
+    let farm = *around(2).at(1);
+    assert!(execute_in_game(d, home.game_id, place(home, 37, array![farm].span()), NOW));
+    grant(d, home, ESSENCE, 1000000 * crate::rules::RESOURCE_PRECISION);
+    assert!(!execute_in_game(d, home.game_id, raise(home, farm), NOW));
+    assert!(!execute_in_game(d, home.game_id, raise(home, *around(3).at(2)), NOW));
 }
