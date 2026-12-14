@@ -1,13 +1,13 @@
 import { DeviceSigner } from "@bibliothecadao/eternum/device-signer";
 import { batchRemaining } from "@bibliothecadao/provider/batch-progress";
 import { Account, CallData, ec, type Abi, type BlockIdentifier, type Call, type RpcProvider } from "starknet";
-import { encodeNativeCommand, gameplayRejection } from "@bibliothecadao/provider";
+import { gameplayRejection } from "@bibliothecadao/provider";
 import { resolveGameTransactionResourceBounds } from "@bibliothecadao/eternum/shard-fees";
 import { readConfirmedLedgerHead } from "./codecs";
 import { rpcAt } from "./rpc";
 import { assertAbiArguments, readShardAbi } from "./shard-abi";
 import type { AdminEntrypointName, GameEntrypointName } from "./shard-entrypoints";
-import bindings from "../../../contracts/l3/world-native/schema/bindings.json";
+import wireIds from "../../../contracts/l3/world-native/schema/wire-ids.json";
 
 export interface ShardTarget {
   rpcUrl: string;
@@ -112,22 +112,29 @@ export class ShardOperator {
       l2GasBound: await this.gasBound(),
     };
   }
-  async markGameSettled(gameId: number) {
-    return this.play(await this.pins(gameId), "MarkGameSettled");
+  async seatBlitzRoster(gameId: number) {
+    const pins = await this.pins(gameId);
+    while (await this.playBatch(pins, "SeatBlitzRoster"));
+  }
+  async raiseHyperstructure(gameId: number, { alt, x, y }: TileSite) {
+    await this.play(await this.pins(gameId), "RaiseHyperstructure", Number(alt), x, y);
   }
   async settleGame(gameId: number) {
     while (!(await this.view<{ settled: boolean }>("game", [gameId])).settled) {
-      const result = await this.markGameSettled(gameId);
-      const remaining = batchRemaining(result.events, this.target.gamesAddress, result.transactionHash, {
-        gameId,
-        missing: "reject",
-      });
+      const remaining = await this.playBatch(await this.pins(gameId), "MarkGameSettled");
       if (!remaining && !(await this.view<{ settled: boolean }>("game", [gameId])).settled)
         throw new Error("point_settlement_not_complete");
     }
   }
-  private play(pins: PlayPins, name: AdminPlay) {
-    return this.invokeGames("play", playCalldata(pins, name), pins.l2GasBound);
+  private async playBatch(pins: PlayPins, name: OperatorCommand) {
+    const { events, transactionHash } = await this.play(pins, name);
+    return batchRemaining(events, this.target.gamesAddress, transactionHash, {
+      gameId: pins.gameId,
+      missing: "reject",
+    });
+  }
+  private play(pins: PlayPins, name: OperatorCommand, ...fields: number[]) {
+    return this.invokeGames("play", playCalldata(pins, name, fields), pins.l2GasBound);
   }
   private async codec(head: BlockIdentifier) {
     return new CallData(await readShardAbi(this.provider, this.target.gamesAddress, head));
@@ -172,17 +179,30 @@ export class ShardOperator {
   }
 }
 
-const playCalldata = (pins: PlayPins, name: AdminPlay) => {
-  const command = encodeNativeCommand(bindings.commandAbi, { kind: name, value: undefined });
-  return [String(pins.gameId), String(pins.release), String(command.length), ...command];
+type OperatorCommand = "MarkGameSettled" | "SeatBlitzRoster" | "RaiseHyperstructure";
+
+const wireIdOf = (name: OperatorCommand) => {
+  const command = wireIds.commands.find((candidate) => candidate.name === name && !candidate.retired);
+  if (!command) throw new Error(`${name} has no wire id`);
+  return command.id;
 };
+
+const playCalldata = (pins: PlayPins, name: OperatorCommand, fields: readonly number[]) => {
+  const command = [wireIdOf(name), ...fields];
+  return [pins.gameId, pins.release, command.length, ...command].map(String);
+};
+
+export interface TileSite {
+  alt: boolean;
+  x: number;
+  y: number;
+}
 
 export interface PlayPins {
   gameId: number;
   release: bigint;
   l2GasBound: bigint;
 }
-type AdminPlay = "MarkGameSettled";
 
 const CLOSED = ["ACCEPTED_ON_L2", "ACCEPTED_ON_L1"] as const;
 const EXECUTED = ["PRE_CONFIRMED", ...CLOSED] as const;

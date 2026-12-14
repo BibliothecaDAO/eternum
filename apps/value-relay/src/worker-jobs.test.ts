@@ -110,11 +110,19 @@ vi.mock("./realm-entry", async (original) => ({
   registerHomeSource: shard.register,
 }));
 vi.mock("./shard-account", () => ({ joinShardOperator: vi.fn(async () => "0x5") }));
+const herald = vi.fn();
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 beforeEach(() => {
+  vi.stubGlobal("fetch", herald);
+  herald.mockImplementation(async () =>
+    Response.json({ chain: "0x1", world_address: "0x2", confirmed_block: 0, games: [] }),
+  );
+  shard.header.mockResolvedValue({ timestamp: 100 });
   manifestRead.mockResolvedValue({
+    url: "https://herald.test",
     chainId: "0x1",
     rpcUrl: "https://shard.test",
     contracts: { games: "0x2" },
@@ -349,6 +357,7 @@ it.each([
     "one game's settlement",
     () => settleEnded.mockResolvedValueOnce([{ game: 7, error: new Error("shard_receipt_unavailable") }]),
   ],
+  ["the Blitz seating", () => herald.mockRejectedValueOnce(new Error("herald unavailable"))],
   ["the race rewards", () => races.mockRejectedValueOnce(new Error("herald unavailable"))],
 ])(
   "keeps an operator's request while %s failed in the same pass, and completes it once they are healthy",
@@ -517,11 +526,11 @@ it("continues a backlog longer than one page through its alarm and stops when ca
   expect(storage.setAlarm).toHaveBeenCalledOnce();
   expect(settleEnded).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({ chainId: "0x1", accountAddress: "0x5" }),
-    undefined,
+    "https://herald.test",
   );
   expect(races).toHaveBeenCalledWith(
     expect.objectContaining({ chainId: "0x1", accountAddress: "0x5" }),
-    undefined,
+    "https://herald.test",
     expect.objectContaining({ has: expect.any(Function), mark: expect.any(Function) }),
     expect.any(Function),
   );

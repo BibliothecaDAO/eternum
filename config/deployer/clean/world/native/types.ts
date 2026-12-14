@@ -18,17 +18,6 @@ export interface NativeWorldManifest {
   contracts: Array<{ address: string; class_hash: string; init_calldata: string[]; selector: string }>;
   shard: ShardRecord;
 }
-/**
- * What the registrar, administrative commands and result recording read of a shard's world: its chain, Games
- * address and the schema it runs. A deployment document carries it all; so does a shard's public manifest together
- * with the schema this release was built with.
- */
-export interface RegistrarWorld {
-  native: Pick<NativeRelease, "activeSchema" | "schemas">;
-  world: { address: string };
-  shard: Pick<ShardRecord, "chainId" | "l2GasBound">;
-}
-
 export interface NativeAuthentication {
   account_class: string;
   guardian_public_key: string;

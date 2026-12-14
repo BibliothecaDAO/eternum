@@ -41,6 +41,7 @@ import { onIdentityChain } from "./ledger-chain";
 import { refundSlotOnLedger } from "./blitz-launch";
 import { ShardReader, shardConnection } from "./shard-rpc";
 import { settleEndedGames } from "./game-end";
+import { seatBlitzGames } from "./blitz-seating";
 import { runShardJobs, type JobFailure } from "./shard-jobs";
 import { raceReceiptKey, settleFinishedRaces, settleRace, type RaceReceipt, type RaceSettlement } from "./race-rewards";
 import { frontierReceiptBindings } from "./frontier-binding";
@@ -289,6 +290,7 @@ export class ValueRelay extends DurableObject<RelayEnv> {
     const finals = durableFinalFacts(this.ctx.storage);
     return runShardJobs(
       {
+        "seat Blitz games": () => seatBlitzGames(target, shard.url),
         "settle ended games": () => settleEndedGames(target, shard.url),
         "pay race rewards": () =>
           settleFinishedRaces(target, shard.url, finals, (settlement) => ledgerOf(this.env).settleRace(settlement)),

@@ -8,7 +8,7 @@ import type { Secrets } from "./platform";
 import { environments, root, type Target } from "./settings";
 import type { FactoryRunRecord } from "../../apps/launch-service/src/operator-api";
 import { blitzRequest, testnetRequest } from "../../apps/launch-service/src/schemas";
-import { readRoster } from "../../config/deployer/clean/world/native/seat-blitz";
+import { readRoster } from "../../config/deployer/clean/world/native/blitz-roster";
 
 const USAGE = "Usage: pnpm run games <dev|production> /absolute/private-directory";
 const GAMES = "games.json";
@@ -108,11 +108,11 @@ async function main() {
   const frontier = await openGame(operator, "testnet-games", games.frontier);
   console.log(`Frontier is open: ${link(frontier)}`);
   const blitz = await openGame(operator, "blitz-games", { startsAt: games.blitz.startsAt });
-  deploymentStage("seat Blitz");
+  deploymentStage("record the Blitz players");
   console.log(
-    await boxCommand(target, revision, `seat-blitz ${environment} ${blitz} ${games.blitz.players.join(" ")}`),
+    await boxCommand(target, revision, `record-blitz-roster ${environment} ${blitz} ${games.blitz.players.join(" ")}`),
   );
-  console.log(`Blitz is open: ${link(blitz)}`);
+  console.log(`Blitz is open, and its players are seated five minutes before it starts: ${link(blitz)}`);
 }
 
 if (import.meta.main) main().catch(reportFailure);

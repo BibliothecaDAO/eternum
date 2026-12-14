@@ -237,7 +237,7 @@
     },
     "config": {
       "entry": [
-        "deployer/clean/cli/deploy-world.ts",
+        "deployer/clean/cli/deploy-world.ts!",
         "deployer/clean/world/native/check-release-line.ts",
         "deployer/clean/world/native/release-history.ts",
         "utils/utils.ts"
