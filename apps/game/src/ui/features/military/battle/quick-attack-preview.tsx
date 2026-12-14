@@ -26,6 +26,7 @@ import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
 import { FightSide } from "@/ui/features/frontier/sites/fight-side";
 import { combatTitle, describeFightCost, survivorsToGuard, wholeTroops } from "./fight-forecast";
+import { FightLand } from "./fight-land";
 import { GuardSurvivorsRow } from "./guard-survivors-row";
 import { useAttackTargetData } from "./hooks/use-attack-target";
 import { AttackTarget, TargetType } from "./types";
@@ -305,6 +306,9 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
                   side="theirs"
                 />
               </div>
+              {fought && attackerTroops && (
+                <FightLand biome={fought.biome} ours={attackerTroops} theirs={defenderTroops} />
+              )}
               {fightCost && <p className="text-hud-label text-hud-cue">{fightCost}</p>}
               {fought?.assumesRefill && <p className="text-hud-label text-hud-muted">{words.fight.withRefill}</p>}
             </>

@@ -95,6 +95,7 @@ type Fight = Exclude<ReturnType<typeof forecastFight>, { outcome: "refused" }>;
 export interface ReadyFight {
   exchange: Exchange;
   fight: Fight;
+  biome: BiomeType;
   certainLoss: boolean;
   assumesRefill: boolean;
 }
@@ -105,6 +106,7 @@ export const projectedFightOf = (forecast: AttackForecast | undefined): ReadyFig
     return {
       exchange: forecast.exchange,
       fight: forecast.fight,
+      biome: forecast.biome,
       certainLoss: forecast.certainLoss,
       assumesRefill: false,
     };
@@ -218,6 +220,7 @@ function forecastWhenStaminaReady(
   return {
     exchange,
     fight,
+    biome,
     certainLoss: exchange.attacker.count < RESOURCE_PRECISION_BIGINT,
     assumesRefill: wait.kind === "day-ends-first",
   };

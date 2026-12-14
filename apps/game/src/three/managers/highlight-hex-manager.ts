@@ -24,6 +24,7 @@ import {
 } from "./worldmap-interaction-palette";
 import { BiomeType } from "@bibliothecadao/types";
 import { resolveHighlightViewTuning } from "./worldmap-highlight-view-policy";
+import { LandEdgeLayer, type LandEdgeHex } from "./land-edge-layer";
 
 const FRONTIER_ACCENT_COLOR = new Color(0x84f1ff);
 const ENDPOINT_ACCENT_LIFT = new Color(0xffffff);
@@ -101,6 +102,7 @@ export class HighlightHexManager {
   private endpointLayer: HighlightRenderLayer;
   private frontierLayer: HighlightRenderLayer;
   private teachLayer: HighlightRenderLayer;
+  private readonly landEdges: LandEdgeLayer;
   private cameraView = 2;
   private hexGeometryPool: HexGeometryPool;
   private highlightTimeline: gsap.core.Timeline | null = null;
@@ -166,6 +168,8 @@ export class HighlightHexManager {
       toneMapped: false,
     });
 
+    this.landEdges = new LandEdgeLayer(scene, terrain, space);
+
     this.applyViewTuning();
     this.applyPulseToLayers(0);
   }
@@ -209,7 +213,8 @@ export class HighlightHexManager {
    * Draws the given hexes. Hexes already drawn stay where they are and only new ones roll in, so republishing an
    * unchanged set (a new block, a zoom band) changes nothing on screen.
    */
-  highlightHexes(descriptors: ActionHighlightDescriptor[]) {
+  highlightHexes(descriptors: ActionHighlightDescriptor[], landEdges: readonly LandEdgeHex[] = []) {
+    this.landEdges.draw(landEdges);
     const next = descriptors;
     const drawn = new Map(this.drawnDescriptors.map((descriptor) => [hexKey(descriptor), descriptor]));
     if (isAlreadyDrawn(next, drawn)) {
@@ -398,6 +403,7 @@ export class HighlightHexManager {
     if (this.drawnDescriptors.length > 0) {
       this.drawLayers(this.drawnDescriptors, { isEntering: () => false, launchGlow: false });
     }
+    this.landEdges.redraw();
     this.renderTeachHex();
   }
 
@@ -415,6 +421,7 @@ export class HighlightHexManager {
       endpointCount: this.endpointLayer.copies.length,
       frontierCount: this.frontierLayer.copies.length,
       teachCount: this.teachLayer.copies.length,
+      landEdges: this.landEdges.counts(),
       exploreCount: this.drawnDescriptors.filter((descriptor) => descriptor.actionType === ActionType.Explore).length,
       plates: Object.entries(layers).flatMap(([name, layer]) =>
         layer.copies.map((copy, index) => ({
@@ -556,5 +563,6 @@ export class HighlightHexManager {
       layer.material.dispose();
       layer.mesh.geometry.dispose();
     });
+    this.landEdges.dispose();
   }
 }

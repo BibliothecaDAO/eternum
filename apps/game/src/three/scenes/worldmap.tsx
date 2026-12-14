@@ -9,6 +9,8 @@ import { markShadowCastersChanged } from "../shadow-refresh-policy";
 import { forgetCameraView, publishCameraView } from "./worldmap-camera-view";
 import { followArmyCrossing } from "./worldmap-layer-follow";
 import { SelectedArmyOrders } from "./worldmap-selected-army-orders";
+import { landEdgesFor } from "./worldmap-land-edges";
+import type { LandEdgeHex } from "../managers/land-edge-layer";
 import { LAYER_PLACES, TileOccupier, type MapLayer } from "@bibliothecadao/types";
 import { SpireManager } from "../managers/spire-manager";
 import { MapSiteManager } from "../managers/map-site-manager";
@@ -3794,8 +3796,20 @@ export default class WorldmapScene extends WarpTravel {
     const highlightedHexes = actionPaths.getHighlightDescriptors();
 
     this.updateEntityActionPaths(paths, actionPaths.getRefusals());
-    this.highlightHexManager.highlightHexes(highlightedHexes);
+    this.highlightHexManager.highlightHexes(highlightedHexes, this.landEdgesOf(selectedEntityId, highlightedHexes));
     this.applyContextualHoverPalette(this.previouslyHoveredHex ?? null);
+  }
+
+  private landEdgesOf(armyId: ID, reach: readonly { hex: HexPosition }[]): LandEdgeHex[] {
+    const army = this.game.store.get("ExplorerTroops", {
+      game_id: configManager.getActiveGameId(),
+      explorer_id: armyId,
+    });
+    if (!army || !configManager.hasBiomeCombatEffects()) return [];
+    const standing = this.getArmyDisplayPosition(armyId);
+    const hexes = [...(standing ? [standing] : []), ...reach.map(({ hex }) => hex)];
+    const explored = this.buildProjectedExploredTileIndex();
+    return landEdgesFor(army.troops.category, hexes, (hex) => explored.get(hex.col)?.get(hex.row));
   }
 
   private buildProjectedExploredTileIndex(): Map<number, Map<number, BiomeType>> {

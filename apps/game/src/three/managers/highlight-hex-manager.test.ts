@@ -43,6 +43,7 @@ Object.defineProperty(URL, "createObjectURL", {
 const { HighlightHexManager } = await import("./highlight-hex-manager");
 const { createPipelineCompiler } = await import("@/three/pipeline-compiler");
 const { FLAT_TERRAIN_SURFACE } = await import("@/three/terrain/terrain-surface");
+const { HUD_SHEET } = await import("@/tokens");
 const gsap = (await import("gsap")).default;
 
 // A hex sits at (col, 0, row), so a drawn instance reads back as the hex it marks.
@@ -135,6 +136,28 @@ describe("HighlightHexManager drawing a selection", () => {
 
     expect(drawnHexes(manager)).toEqual(["1,0@0.92", "2,0@0.92", "3,0@0.98"]);
     expect(drawnHexes(manager, "frontier")).toEqual(["3,0@0.74"]);
+  });
+
+  it("edges the land an army is strong and weak on, and clears the edges with the selection", () => {
+    const { scene, manager } = select([step(1, 0)]);
+    const edgeMeshes = () =>
+      scene.children
+        .filter((child): child is THREE.Mesh => child instanceof THREE.Mesh && child.visible)
+        .map((mesh) => `#${(mesh.material as THREE.MeshBasicMaterial).color.getHexString()}`)
+        .filter((color) => color === HUD_SHEET.good || color === HUD_SHEET.bad);
+    expect(edgeMeshes()).toEqual([]);
+
+    manager.highlightHexes([step(1, 0)] as never, [
+      { hex: { col: 1, row: 0 }, edge: "strong" },
+      { hex: { col: 2, row: 0 }, edge: "weak" },
+      { hex: { col: 3, row: 0 }, edge: "weak" },
+    ]);
+    expect(manager.getDebugState().landEdges).toEqual({ strong: 1, weak: 2 });
+    expect(edgeMeshes()).toEqual([HUD_SHEET.good, HUD_SHEET.bad]);
+
+    manager.highlightHexes([]);
+    expect(manager.getDebugState().landEdges).toEqual({ strong: 0, weak: 0 });
+    expect(edgeMeshes()).toEqual([]);
   });
 
   it("changes a selection in place: kept hexes stay, a gone hex leaves, a new hex rolls in", () => {

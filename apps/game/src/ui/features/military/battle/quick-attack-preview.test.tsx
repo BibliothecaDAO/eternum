@@ -54,7 +54,7 @@ afterEach(() => {
  * The attack's preview over the map, the player's army selected with another tile's card open (a click elsewhere keeps
  * the army): the preview reads where the attacker stands from the attacker, never from the map's selected tile.
  */
-const preview = (armyStamina: bigint, aimAt: typeof target = target, battleCooldownEnd?: number) => {
+const preview = (armyStamina: bigint, aimAt: typeof target = target, battleCooldownEnd?: number, landPercent = 0) => {
   const { store } = campBeside("Camp", true, armyStamina);
   placeSite(store);
   otherArmyAt(store, target.hex.x, target.hex.y);
@@ -70,6 +70,7 @@ const preview = (armyStamina: bigint, aimAt: typeof target = target, battleCoold
         mode_rules: 0,
         command_mask: BigInt(rules.command_mask) | BigInt(nativeCommandBits.Battle),
         battle_config: { ...rules.battle_config, regular_immunity_ticks: 0 },
+        troop_damage_config: { ...rules.troop_damage_config, damage_biome_bonus_num: landPercent * 100 },
       },
     },
     { model: "ExpeditionSite", key: "0x72", value: null },
@@ -160,6 +161,21 @@ describe("Blitz's attack preview for the selected army", () => {
 
     expect(sides()).toHaveLength(2);
     for (const side of sides()) expect(side).not.toMatch(/→ —$/);
+  });
+
+  it.each([
+    ["ready to attack", 100n],
+    ["short of stamina", 5n],
+  ])("names the land under the fight and what it gives each side, %s", (_, stamina) => {
+    const { host } = preview(stamina, target, undefined, 30);
+    const line = host.querySelector(`[data-fight-land="${BiomeType.Grassland}"]`);
+
+    expect(line?.firstElementChild?.textContent).toBe(words.fightLand[BiomeType.Grassland]);
+    expect([...line!.querySelectorAll("b")].map((percent) => percent.textContent)).toEqual(["0%", "-30%"]);
+  });
+
+  it("says nothing of the land where land changes no fight", () => {
+    expect(preview(100n).host.querySelector("[data-fight-land]")).toBeNull();
   });
 
   // Owner, 27 October 2026: "yes" to the army staying selected after an attack on a phone, as on a desktop.

@@ -10,8 +10,8 @@ export const NATIVE_RELEASES = {
   },
   blitz: {
     family: nativeIdentifiers.family.BLITZ,
-    release: 48,
-    since: 48,
+    release: 47,
+    since: 47,
     artifacts: "target/blitz/dev",
     liveGamesFollow: false,
   },
