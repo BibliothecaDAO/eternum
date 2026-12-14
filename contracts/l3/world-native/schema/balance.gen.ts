@@ -186,6 +186,9 @@ export const nativeRealmSkinConstants = {
   "DEVCON_REALM_SKIN": 4,
   "GOLDEN_DEVCON_REALM_SKIN": 5
 } as const;
+export const nativeBlitzMapConstants = {
+  "EDGE_STEPS": 24
+} as const;
 export const nativeBlitzLands = {
   "LAND_OF_BIOME": [
     0,
@@ -217,8 +220,5 @@ export const nativeBlitzLands = {
     2,
     0
   ]
-} as const;
-export const nativeBlitzMapConstants = {
-  "EDGE_STEPS": 24
 } as const;
 export const nativeBalanceIdentity = "b5a379e590019fc3042f0d189cf55e58a40574b86d67298514907ae2fd09e8eb";
