@@ -55,6 +55,8 @@
     "AspectHyperstructure": "shared",
     "TriumphDay": "shared",
     "RaceResult": "shared",
+    "BlitzPoints": "shared",
+    "HyperstructureHold": "shared",
     "WorldBane": "shared",
     "FirstTeamBane": "shared",
     "BaneProgress": "shared",

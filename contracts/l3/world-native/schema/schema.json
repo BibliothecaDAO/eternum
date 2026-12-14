@@ -2893,6 +2893,83 @@
       "valueLength": 1
     },
     {
+      "name": "BlitzPoints",
+      "identity": "0x426c69747a506f696e7473",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "player",
+          "type": "core::starknet::contract_address::ContractAddress",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "points",
+          "type": "core::integer::u128",
+          "id": "0x706f696e7473",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 1,
+      "absence": {
+        "parent": "GameRegistry",
+        "value": "zero",
+        "meaning": "This player has not scored in this game yet.",
+        "parentKeys": {
+          "game_id": "game_id"
+        }
+      }
+    },
+    {
+      "name": "HyperstructureHold",
+      "identity": "0x4879706572737472756374757265486f6c64",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "since",
+          "type": "core::integer::u64",
+          "id": "0x73696e6365",
+          "feltLength": 1
+        },
+        {
+          "name": "points_per_second",
+          "type": "core::integer::u128",
+          "id": "0x706f696e74735f7065725f7365636f6e64",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 2,
+      "absence": {
+        "parent": "Structure",
+        "value": "unused",
+        "meaning": "Nobody has held this hyperstructure yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "entity_id"
+        }
+      }
+    },
+    {
       "name": "RaceResult",
       "identity": "0x52616365526573756c74",
       "scope": "game",
@@ -10973,5 +11050,5 @@
       ]
     }
   },
-  "identity": "8f87fd2a0127baae61283af6913480e3f57e5e8a972cc6ab096ab091b7570d05"
+  "identity": "8cbe826e86a7435bd9d16c5383f081d32e620a0c4011136bab9f28de27b3361e"
 }
