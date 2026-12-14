@@ -4,5 +4,7 @@
   "public_herald_url": "https://herald.dev-realms.party",
   "l2_gas_bound": "0x47868c00",
   "player_capacity": 2000,
-  "block_time": "1s"
+  "block_time": "1s",
+  "launcher_public_key": "0x11c2c5cc7e6afd3cff07db2b6da6dd6a1c9e1f5e9bb51154982a7e838116ef7",
+  "relay_public_key": "0x3d03c34f7257aff11a2f4515727b4ad9f86707865add163756ec6904b5d16a9"
 }
