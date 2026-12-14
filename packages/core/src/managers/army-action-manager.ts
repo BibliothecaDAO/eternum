@@ -43,10 +43,7 @@ export interface ArmyReach {
   canExplore: boolean;
 }
 
-interface WheatCosts {
-  explore: number;
-  step: number;
-}
+type FoodCost = ReturnType<typeof computeTravelFoodCosts>;
 
 export class ArmyActionManager {
   private readonly entityId: ID;
@@ -207,21 +204,26 @@ export class ArmyActionManager {
   }
 
   /** Why the army cannot explore now: the explore's stamina, or else its owner's food for it (canExplore). */
-  private exploreRefusal(armyStamina: number, wheat: WheatCosts): OrderRefusal {
+  private exploreRefusal(armyStamina: number, currentDefaultTick: number): OrderRefusal {
     const need = this.exploreStaminaCost();
-    return armyStamina < need ? { reason: "stamina", need } : { reason: "food", need: wheat.explore };
+    return armyStamina < need
+      ? { reason: "stamina", need }
+      : this.foodRefusal(computeExploreFoodCosts(this.troopsNow(currentDefaultTick)), currentDefaultTick);
   }
 
-  private wheatCosts(currentDefaultTick: number): WheatCosts {
-    const troops = currentArmy(
+  private foodRefusal(cost: FoodCost, currentDefaultTick: number, steps = 1): OrderRefusal {
+    const fish = cost.fishPayAmount * steps;
+    return fish > (this.getFood(currentDefaultTick)?.fish ?? 0)
+      ? { reason: "food", of: "fish", need: fish }
+      : { reason: "food", of: "wheat", need: cost.wheatPayAmount * steps };
+  }
+
+  private troopsNow(currentDefaultTick: number) {
+    return currentArmy(
       this.store,
       this.store.require("ExplorerTroops", { game_id: configManager.getActiveGameId(), explorer_id: this.entityId }),
       currentDefaultTick,
     ).troops;
-    return {
-      explore: computeExploreFoodCosts(troops).wheatPayAmount,
-      step: computeTravelFoodCosts(troops).wheatPayAmount,
-    };
   }
 
   private armyTargetRefusal(target: HexEntityInfo | undefined): OrderRefusal | undefined {
@@ -328,7 +330,7 @@ export class ArmyActionManager {
     const { stamina: armyStamina, travelSteps: maxHex, canExplore } = this.reach(currentDefaultTick);
     // Fewer steps than the stamina pays for: the owner's food is what runs out.
     const foodBoundsSteps = maxHex < this.staminaSteps(armyStamina);
-    const wheat = this.wheatCosts(currentDefaultTick);
+    const stepFood = computeTravelFoodCosts(this.troopsNow(currentDefaultTick));
 
     const troopType = this._getTroopType();
     const alive =
@@ -403,7 +405,7 @@ export class ArmyActionManager {
       }
       // Each tile skipped here says why (ActionPaths.refuse), so the map can name the reason where no order leads.
       if (!isExplored && !canExplore) {
-        actionPaths.refuse(key, this.exploreRefusal(armyStamina, wheat));
+        actionPaths.refuse(key, this.exploreRefusal(armyStamina, currentDefaultTick));
         continue;
       }
       if (this.isMapSiteHex({ col, row })) {
@@ -455,7 +457,9 @@ export class ArmyActionManager {
         if (maxHex === 0) {
           actionPaths.refuse(
             key,
-            staminaCost > armyStamina ? { reason: "stamina", need: staminaCost } : { reason: "food", need: wheat.step },
+            staminaCost > armyStamina
+              ? { reason: "stamina", need: staminaCost }
+              : this.foodRefusal(stepFood, currentDefaultTick),
           );
           continue;
         }
@@ -523,7 +527,7 @@ export class ArmyActionManager {
               actionPaths.refuse(
                 neighborKey,
                 foodBoundsSteps
-                  ? { reason: "food", need: wheat.step * nextDistance }
+                  ? this.foodRefusal(stepFood, currentDefaultTick, nextDistance)
                   : { reason: "stamina", need: nextStaminaUsed },
               );
             continue;

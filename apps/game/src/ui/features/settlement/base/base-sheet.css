@@ -1,4 +1,6 @@
 .base-grid {
+  --card-tile: 118px;
+  --card-picture: 60px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
@@ -13,7 +15,6 @@
   font-variant-numeric: tabular-nums;
 }
 .base-card-raise {
-  margin-right: 4px;
   border-radius: 6px;
   background: rgb(var(--hud-gold));
   padding: 2px;

@@ -565,6 +565,7 @@ describe("an army selected on a desktop keeps its actions one click away (owner,
     const fog = { col: 4, row: 6 };
     (scene as unknown as { orderRefusals: Map<string, unknown> }).orderRefusals.set(ActionPaths.posKey(fog, true), {
       reason: "food",
+      of: "wheat",
       need: 300,
     });
 

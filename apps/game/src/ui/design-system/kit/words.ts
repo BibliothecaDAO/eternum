@@ -4,7 +4,6 @@
  * every client and core's story text share (nouns, numbers, times, names, the voice) are @bibliothecadao/types' words.
  */
 import { APP_HOST } from "../../../config/app-address";
-import type { ResolvedGameMode } from "../../../config/game-modes/resolved-mode";
 import {
   PRINTED_CODE_LENGTH,
   SHARED_MOMENT_WORDS,
@@ -234,6 +233,7 @@ const KEEP = "Keep";
 const ESSENCE = resourceName(ResourcesIds.Essence, false);
 const LABOR = resourceName(ResourcesIds.Labor, false);
 const WHEAT = resourceName(ResourcesIds.Wheat, false);
+const FISH = resourceName(ResourcesIds.Fish, false);
 /** The realm's troops, as a store and an army's figure are named. */
 const TROOPS = "Troops";
 const STAMINA = "stamina";
@@ -2323,20 +2323,15 @@ const REOPENED_WORDS = {
 
 // An army's readiness: what it lacks to move, and its warnings.
 
-export const getArmyFoodRequirementLabel = (resolvedWorldMode: ResolvedGameMode): "food" | "wheat" =>
-  resolvedWorldMode === "blitz" ? "wheat" : "food";
-
 const formatArmyFoodRequirement = ({
   missingWheat,
   missingFish,
-  wheatLabel,
 }: {
   missingWheat: number;
   missingFish: number;
-  wheatLabel: string;
 }): string => {
   const missingParts = [
-    missingWheat > 0 ? `${formatCharge(missingWheat)} ${wheatLabel}` : null,
+    missingWheat > 0 ? `${formatCharge(missingWheat)} wheat` : null,
     missingFish > 0 ? `${formatCharge(missingFish)} fish` : null,
   ].filter(Boolean);
 
@@ -2442,17 +2437,15 @@ const formatTravelBlockedSummary = ({
   minTravelStamina,
   missingWheat,
   missingFish,
-  wheatLabel,
 }: {
   staminaBlocked: boolean;
   minTravelStamina: number;
   missingWheat: number;
   missingFish: number;
-  wheatLabel: string;
 }): string | null => {
   const requirements = [
     staminaBlocked ? `${formatCharge(minTravelStamina)}+ stamina` : null,
-    formatArmyFoodRequirement({ missingWheat, missingFish, wheatLabel }) || null,
+    formatArmyFoodRequirement({ missingWheat, missingFish }) || null,
   ].filter(Boolean);
 
   if (requirements.length === 0) return null;
@@ -2989,9 +2982,9 @@ const ARMY_WARNING_WORDS = {
   exploreNeeds: (missing: string[]) => `Explore needs ${missing.join(" and ")}`,
   staminaAtLeast: (stamina: number) => `${stamina}+ stamina`,
   missing: (food: string) => `Missing ${food}`,
-  foodReady: (food: string) => `${food} ready`,
+  foodReady: "food ready",
   statusMissing: (status: string, food: string) => `${status}. Missing ${food}.`,
-  statusReady: (status: string, food: string) => `${status}. Enough ${food} and stamina.`,
+  statusReady: (status: string) => `${status}. Enough food and stamina.`,
 } as const;
 
 const ENTITY_DETAIL_WORDS = {
@@ -3191,6 +3184,7 @@ const en = {
   essence: ESSENCE,
   labor: LABOR,
   wheat: WHEAT,
+  fish: FISH,
   troops: TROOPS,
   stamina: STAMINA,
   staminaReading: staminaReading,

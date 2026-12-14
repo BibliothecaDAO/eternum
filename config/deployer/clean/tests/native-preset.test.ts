@@ -36,6 +36,7 @@ import {
 import {
   BLITZ_BUILDING_TYPES,
   getProducedResource,
+  getResourceTiers,
   BuildingType,
   FRAGMENT_SPEND_COMMANDS,
   RESOURCE_PRECISION,
@@ -297,6 +298,18 @@ describe("native presets", () => {
     expect(preset.rules.building_config.base_cost_percent_increase).toBe(10000);
     expect(preset.structures.board.unwrap()).not.toHaveProperty("neighbors");
     for (const depth of preset.settlement.depths) expect(depth).not.toHaveProperty("attunement_cost");
+  });
+
+  test("A Blitz stock shows every resource a realm starts with or makes", () => {
+    const { resources, realm_resources } = buildNativePreset(configuration(2), 2).settlement.realms;
+    const shown = new Set<ResourcesIds>(Object.values(getResourceTiers()).flat());
+    const held = [
+      ...resources.map(({ resource_type }) => resource_type),
+      ...realm_resources,
+      ...BLITZ_BUILDING_TYPES.flatMap((building) => getProducedResource(building) ?? []),
+    ];
+
+    expect(held.filter((resource) => !shown.has(resource)).map((resource) => ResourcesIds[resource])).toEqual([]);
   });
 
   test("A Blitz camp makes one labor each second, whatever a workshop makes", () => {

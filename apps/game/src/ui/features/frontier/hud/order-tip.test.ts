@@ -75,7 +75,7 @@ describe("what a right-click on a tile does, said before the click", () => {
   });
 
   it("says the wheat an order needs against what the realm holds, and when its farms bring it or that none come", () => {
-    const food = { reason: "food", need: 300 } as const;
+    const food = { reason: "food", of: "wheat", need: 300 } as const;
     const wheatShort = (wait?: number | "never") =>
       shortfallLine({ kind: "short", of: "wheat", held: 40, need: 300, wait });
     expect(line(undefined, { refusal: food, short: { held: 40, wait: 4 * 3_600 } })).toBe(wheatShort(4 * 3_600));
@@ -91,7 +91,7 @@ describe("what a right-click on a tile does, said before the click", () => {
     expect(line(undefined, { explored: false })).toBe("Unexplored");
     expect(tip(undefined)).toBeNull();
     expect(tip([step(ActionType.Move)])).toBeNull();
-    expect(cost(undefined, { refusal: { reason: "food", need: 300 } })).toBeNull();
+    expect(cost(undefined, { refusal: { reason: "food", of: "wheat", need: 300 } })).toBeNull();
   });
 });
 

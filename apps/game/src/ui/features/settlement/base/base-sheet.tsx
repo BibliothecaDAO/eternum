@@ -276,21 +276,19 @@ const BaseCard = ({
       data-can-raise={raisable || undefined}
       title={lineName(building)}
       picture={<BuildingThumbnail building={making.at(-1)?.building ?? building} />}
-      corner={
-        <>
-          {raisable && (
-            <span
-              role="img"
-              aria-label={words.buildingLine.canRaise}
-              data-tip={words.buildingLine.canRaise}
-              className="base-card-raise"
-            >
-              <Icon name="upgrade" size={16} />
-            </span>
-          )}
-          {copies > 0 && <span className="base-card-count">{words.shop.packCount(copies)}</span>}
-        </>
+      actions={
+        raisable && (
+          <span
+            role="img"
+            aria-label={words.buildingLine.canRaise}
+            data-tip={words.buildingLine.canRaise}
+            className="base-card-raise"
+          >
+            <Icon name="upgrade" size={16} />
+          </span>
+        )
       }
+      corner={copies > 0 && <span className="base-card-count">{words.shop.packCount(copies)}</span>}
       detail={
         making.length > 0 ? (
           <span className="line-detail">

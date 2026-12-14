@@ -11,7 +11,7 @@ import { followArmyCrossing } from "./worldmap-layer-follow";
 import { SelectedArmyOrders } from "./worldmap-selected-army-orders";
 import { landEdgesFor } from "./worldmap-land-edges";
 import type { LandEdgeHex } from "../managers/land-edge-layer";
-import { LAYER_PLACES, TileOccupier, type MapLayer } from "@bibliothecadao/types";
+import { LAYER_PLACES, ResourcesIds, TileOccupier, type MapLayer } from "@bibliothecadao/types";
 import { SpireManager } from "../managers/spire-manager";
 import { MapSiteManager } from "../managers/map-site-manager";
 import type { AtmosphereEnvironment } from "../effects/world-atmosphere-controller";
@@ -313,7 +313,7 @@ import {
   refusedOrderVerb,
   type Short,
 } from "@/ui/features/frontier/hud/order-tip";
-import { realmWheat } from "@/ui/features/frontier/hud/army-order";
+import { realmFood } from "@/ui/features/frontier/hud/army-order";
 import { realmWait, staminaShortfall, staminaWaitSeconds } from "@/ui/design-system/kit/reasons";
 import { type PlacedOrderTip, PointerOrderTip } from "./worldmap-order-tip";
 import { getGameModeId } from "@/config/game-modes";
@@ -2313,15 +2313,20 @@ export default class WorldmapScene extends WarpTravel {
 
   private refusedNeedHeld(refusal: OrderRefusal | undefined): Short | undefined {
     if (refusal?.reason === "stamina") return this.selectedArmyShortOf(refusal.need);
-    if (refusal?.reason === "food") return this.selectedArmyRealmWheat(refusal.need);
+    if (refusal?.reason === "food") return this.selectedArmyRealmFood(refusal);
     return undefined;
   }
 
-  private selectedArmyRealmWheat(need: number): Short | undefined {
+  private selectedArmyRealmFood({ of, need }: Extract<OrderRefusal, { reason: "food" }>): Short | undefined {
     const row = this.selectedArmyRow();
     if (!row) return undefined;
-    const wheat = realmWheat(this.game.store, safeInteger(row.owner), getBlockTimestamp().currentDefaultTick);
-    return { held: wheat.held, wait: realmWait(wheat.held, need, wheat.perHour) };
+    const food = realmFood(
+      this.game.store,
+      safeInteger(row.owner),
+      of === "fish" ? ResourcesIds.Fish : ResourcesIds.Wheat,
+      getBlockTimestamp().currentDefaultTick,
+    );
+    return { held: food.held, wait: realmWait(food.held, need, food.perHour) };
   }
 
   private selectedArmyShortOf(need: number): { held: number; wait: number | undefined } | undefined {

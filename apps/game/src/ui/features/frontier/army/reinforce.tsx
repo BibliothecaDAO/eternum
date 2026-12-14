@@ -27,12 +27,12 @@ import {
   siteDisplayName,
 } from "@bibliothecadao/eternum";
 import { type NativeFactStore, type NativeRows, safeInteger } from "@bibliothecadao/eternum/game-client";
-import { formatExact, formatShort, frontierTroopName } from "@bibliothecadao/types";
+import { formatExact, formatShort, frontierTroopName, ResourcesIds } from "@bibliothecadao/types";
 import { useCallback } from "react";
 
 import { type March, marchOn, wheatStopLine, wheatStopsAt } from "../deploy/deploy-plan";
 import { useTroopCount } from "../deploy/troop-count";
-import { realmWheat } from "../hud/army-order";
+import { realmFood } from "../hud/army-order";
 import { type DockArmy, useDockArmies } from "../hud/dock-armies";
 import { TARGET_MARKS } from "../sites/site-marks";
 import { SizeRow } from "../size-row";
@@ -121,7 +121,7 @@ export const ReinforceSheet = ({
   const { plan, march, range } = useReinforceRange(realm, army);
   const { count: shown, choose } = useTroopCount(range);
   const wheatStop = wheatStopsAt(range, shown);
-  const wheatPerHour = realmWheat(setup.store, safeInteger(realm.entity_id), defaultTick).perHour;
+  const wheatPerHour = realmFood(setup.store, safeInteger(realm.entity_id), ResourcesIds.Wheat, defaultTick).perHour;
   const sending = useInFlight("army", army.explorerId) !== undefined;
 
   /**

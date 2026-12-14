@@ -80,7 +80,7 @@ const readOrderAt = (
   const staminaHeld = Number(StaminaManager.getStamina(troops, tick).amount);
   // Frontier's preset charges no fish; the wheat is the order's whole food.
   const wheatCost = orderFood(path, troops).wheat;
-  const wheat = realmWheat(store, safeInteger(army.owner), tick);
+  const wheat = realmFood(store, safeInteger(army.owner), ResourcesIds.Wheat, tick);
 
   return {
     kind: explore ? "explore" : "move",
@@ -121,15 +121,16 @@ const readArmyStamina = (store: NativeFactStore, explorerId: number, need: numbe
 const staminaWaitFor = (troops: Troops, need: number, timestamp: number): number | undefined =>
   staminaWaitSeconds(StaminaManager.getStaminaWait(troops, need, timestamp));
 
-export const realmWheat = (
+export const realmFood = (
   store: Parameters<typeof getBalance>[3],
   realmId: number,
+  food: ResourcesIds.Wheat | ResourcesIds.Fish,
   tick: number,
 ): { held: number | undefined; perHour: number | undefined } => {
-  const balance = getBalance(realmId, ResourcesIds.Wheat, tick, store).balance;
+  const balance = getBalance(realmId, food, tick, store).balance;
   return {
     held: balance === undefined ? undefined : divideByPrecision(balance, false),
-    perHour: new ResourceManager(store, realmId).wheatPerHour(tick),
+    perHour: realmPerHour(store, realmId, food, tick),
   };
 };
 

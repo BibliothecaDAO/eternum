@@ -1,9 +1,8 @@
-import { words, getArmyFoodRequirementLabel } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 
 import type { ReactNode } from "react";
 
-import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { HudChip } from "@/ui/design-system/kit/hud-elements";
 
 import type { ArmyMovementReadiness } from "./army-movement-readiness";
@@ -13,9 +12,6 @@ interface ArmyWarningProps {
 }
 
 export const ArmyWarning = ({ readiness }: ArmyWarningProps) => {
-  const gameMode = useGameModeConfig();
-  const foodRequirementLabel = getArmyFoodRequirementLabel(gameMode.id);
-
   const { hasTravelStaminaWarning, hasExploreStaminaWarning, foodWarnings, minTravelStamina, minExploreStamina } =
     readiness;
 
@@ -28,9 +24,9 @@ export const ArmyWarning = ({ readiness }: ArmyWarningProps) => {
     hasTravelFoodWarning,
     hasExploreFoodWarning,
   });
-  const missingFoodText = getMissingFoodText(foodWarnings.combined, foodRequirementLabel);
-  const missingTravelFoodText = getMissingFoodText(foodWarnings.travel, foodRequirementLabel);
-  const missingExploreFoodText = getMissingFoodText(foodWarnings.explore, foodRequirementLabel);
+  const missingFoodText = getMissingFoodText(foodWarnings.combined);
+  const missingTravelFoodText = getMissingFoodText(foodWarnings.travel);
+  const missingExploreFoodText = getMissingFoodText(foodWarnings.explore);
 
   const travelTitle = formatRequirementTitle({
     readyLabel: words.armyWarning.travelReady,
@@ -50,13 +46,13 @@ export const ArmyWarning = ({ readiness }: ArmyWarningProps) => {
   });
   const supplyTitle = foodWarnings.combined.hasWarning
     ? words.armyWarning.missing(missingFoodText)
-    : words.armyWarning.foodReady(foodRequirementLabel);
+    : words.armyWarning.foodReady;
 
   const statusDescription = hasWarnings
     ? missingFoodText
       ? words.armyWarning.statusMissing(statusTitle, missingFoodText)
       : statusTitle
-    : words.armyWarning.statusReady(statusTitle, foodRequirementLabel);
+    : words.armyWarning.statusReady(statusTitle);
 
   return (
     <div aria-label={statusDescription} title={statusDescription} className="flex items-center justify-end gap-1">
@@ -79,11 +75,10 @@ export const ArmyWarning = ({ readiness }: ArmyWarningProps) => {
   );
 };
 
-const getMissingFoodText = (foodWarning: { missingWheat: number; missingFish: number }, foodRequirementLabel: string) =>
+const getMissingFoodText = (foodWarning: { missingWheat: number; missingFish: number }) =>
   words.formatArmyFoodRequirement({
     missingWheat: foodWarning.missingWheat,
     missingFish: foodWarning.missingFish,
-    wheatLabel: foodRequirementLabel,
   });
 
 const formatRequirementTitle = ({

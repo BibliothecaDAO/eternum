@@ -65,7 +65,6 @@ describe("formatTravelBlockedSummary", () => {
         minTravelStamina: 25,
         missingWheat: 1_240,
         missingFish: 0,
-        wheatLabel: "wheat",
       }),
     ).toMatch(/25\+ stamina.*1,240 wheat/);
   });
@@ -77,7 +76,6 @@ describe("formatTravelBlockedSummary", () => {
         minTravelStamina: 25,
         missingWheat: 0,
         missingFish: 0,
-        wheatLabel: "wheat",
       }),
     ).toBeNull();
   });

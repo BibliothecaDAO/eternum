@@ -2503,13 +2503,13 @@ button.ui-card__choose:disabled {
 .ui-card[data-size="sm"] .ui-card__picture {
   position: static;
   flex: none;
-  height: 24px;
+  height: var(--card-picture, 24px);
 }
 .ui-card[data-size="sm"] .ui-card__picture > * {
   width: auto;
 }
 .ui-card[data-size="sm"] .ui-card__picture img {
-  max-height: 24px;
+  max-height: var(--card-picture, 24px);
 }
 .ui-card[data-size="sm"] .ui-card__foot {
   position: static;

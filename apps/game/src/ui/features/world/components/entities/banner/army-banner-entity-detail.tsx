@@ -1,11 +1,10 @@
-import { words, getArmyFoodRequirementLabel } from "@/ui/design-system/kit/words";
+import { words } from "@/ui/design-system/kit/words";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 
 import { armyOaths, configManager } from "@bibliothecadao/eternum";
 import { useGame } from "@/hooks/context/game-context";
 import { memo, type ReactNode, useMemo } from "react";
 
-import { useResolvedWorldGameMode } from "@/config/game-modes/use-game-mode-config";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { usePlayerProfile } from "@/hooks/use-player-profile";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
@@ -60,7 +59,6 @@ const ArmyBannerEntityDetailContent = memo(
       () => buildDisplayItems(explorerResources, currentDefaultTick),
       [currentDefaultTick, explorerResources],
     );
-    const resolvedWorldMode = useResolvedWorldGameMode();
     const movementReadiness = useArmyMovementReadiness(explorer, structureResources);
     const owner = ownerStructure?.owner || null;
     const ownerProfile = usePlayerProfile(owner);
@@ -90,7 +88,6 @@ const ArmyBannerEntityDetailContent = memo(
           minTravelStamina: movementReadiness.minTravelStamina,
           missingWheat: movementReadiness.foodWarnings.travel.missingWheat,
           missingFish: movementReadiness.foodWarnings.travel.missingFish,
-          wheatLabel: getArmyFoodRequirementLabel(resolvedWorldMode),
         })
       : null;
     const showResourceInventoryInline = inventoryItems.length > 0;
