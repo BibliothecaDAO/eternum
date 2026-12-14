@@ -190,9 +190,10 @@ function playerAccountReader(node: URL, identity: ProxyIdentity): PlayerAccountR
   return async (sender, signal) => {
     signal.throwIfAborted();
     const account = BigInt(sender).toString(16);
-    const recognised = known.delete(account) || (await readPlayerAccount(node, identity, sender, signal));
+    const recognised = known.has(account) || (await readPlayerAccount(node, identity, sender, signal));
     signal.throwIfAborted();
     if (recognised) {
+      known.delete(account);
       if (known.size >= identity.playerCapacity) known.delete(known.values().next().value!);
       known.add(account);
     }

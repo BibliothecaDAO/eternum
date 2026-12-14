@@ -274,7 +274,7 @@ test("one pending dispatch per account refuses overlap while another account pro
 test("the same endpoint forwards role-guarded administration without a second role or account list", async () => {
   const f = await fixture();
   try {
-    for (const entry of GAME_ENTRYPOINTS.filter((entry) => !entry.stamp)) {
+    for (const entry of GAME_ENTRYPOINTS.filter((entry) => !entry.stamp && entry.name !== "join")) {
       const tx = {
         ...invoke(),
         sender_address: "0x999",
@@ -296,7 +296,7 @@ test("the same endpoint forwards role-guarded administration without a second ro
     expect((await f.call("starknet_addInvokeTransaction", [settle])).result.transaction_hash).toBe("0x777");
     expect(f.stamped).toHaveLength(1);
     expect(f.forwarded.at(-1).params[0].signature).toHaveLength(9);
-    for (const name of ["create_explorer", "settle_blitz_roster", "set_vrf_public_key", "execute"]) {
+    for (const name of ["join", "create_explorer", "settle_blitz_roster", "set_vrf_public_key", "execute"]) {
       const tx = { ...invoke(), calldata: ["0x1", identity.games, hash.getSelectorFromName(name), "0x1", "0x1"] };
       expect((await f.call("starknet_addInvokeTransaction", [tx])).error).toBeDefined();
     }
