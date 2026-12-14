@@ -82,6 +82,7 @@ const blitzRealmUpgradeCosts = {
 };
 
 const blitzStartingResources = buildArenaStartingResources(ResourcesIds.Paladin, {
+  [ResourcesIds.Paladin]: 100,
   [ResourcesIds.Wheat]: 1_000,
   [ResourcesIds.Labor]: 1_500,
   [ResourcesIds.Wood]: 360,
@@ -90,13 +91,12 @@ const blitzStartingResources = buildArenaStartingResources(ResourcesIds.Paladin,
   [ResourcesIds.Donkey]: 500,
 });
 
-export const blitzExplorationRewards: { resource_type: number; percent: number; weight: number }[] = [
-  { resource_type: ResourcesIds.Essence, percent: 5, weight: 3_500 },
-  { resource_type: ResourcesIds.Essence, percent: 10, weight: 2_500 },
-  { resource_type: ResourcesIds.Essence, percent: 20, weight: 1_500 },
-  { resource_type: ResourcesIds.Labor, percent: 10, weight: 1_500 },
-  { resource_type: ResourcesIds.Labor, percent: 20, weight: 500 },
-  { resource_type: ResourcesIds.Donkey, percent: 10, weight: 500 },
+export const blitzExplorationRewards: { resource_type: number; amount: number; weight: number }[] = [
+  { resource_type: ResourcesIds.Essence, amount: 50, weight: 3_500 },
+  { resource_type: ResourcesIds.Essence, amount: 100, weight: 2_500 },
+  { resource_type: ResourcesIds.Essence, amount: 200, weight: 1_500 },
+  { resource_type: ResourcesIds.Labor, amount: 100, weight: 1_500 },
+  { resource_type: ResourcesIds.Labor, amount: 200, weight: 500 },
 ];
 
 export const blitzLands = {
@@ -139,8 +139,6 @@ const blitzVictoryPointConfig = {
   pointsForNonHyperstructureClaimAgainstBandits: 250n * BigInt(VICTORY_POINTS_MULTIPLIER),
   pointsForHyperstructureClaimAgainstBandits: 1_000n * BigInt(VICTORY_POINTS_MULTIPLIER),
 };
-
-export const BLITZ_EXPLORATION_STRENGTH_CAP = 3_000;
 
 export const blitzBalance: ConfigPatch = {
   mines: {

@@ -63,9 +63,7 @@ pub mod PrizesLogic {
             }
             let reward = crate::exploration_rewards::pool_reward(
                 crate::balance::exploration::EXPLORATION_REWARDS.span(),
-                explorer.troops,
-                context.rules.unbox().troop_limit_config,
-                crate::balance::exploration::EXPLORATION_STRENGTH_CAP,
+                explorer.troops.boosts,
                 context.timestamp,
                 seed,
             );

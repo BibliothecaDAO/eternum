@@ -44,7 +44,17 @@ fn each_player_starts_on_a_place_of_the_map_with_one_guarded_realm_and_one_army_
         let army = army_of(d, game_id, realm);
         assert_eq!(army.troops.category, TroopType::Paladin);
         assert_eq!(army.troops.tier, TroopTier::T1);
-        assert_eq!(army.troops.count, 1000 * RESOURCE_PRECISION);
+        assert_eq!(army.troops.count, 100 * RESOURCE_PRECISION);
+        assert_eq!(
+            IResourceOperationsDispatcher { contract_address: d.games }
+                .resource_balance(
+                    ResourceSlot {
+                        game_id, entity_id: realm, resource_type: crate::troops::troop_resource(TroopType::Paladin, 0),
+                    },
+                ),
+            0,
+            "no Scouts are left in stock",
+        );
         assert!(crate::geometry::adjacent(army.coord, coord), "the army stands beside its realm");
         assert_eq!(crate::geometry::distance(army.coord, super::map_center(d.games, game_id)), 20);
         seated.append(record.owner);

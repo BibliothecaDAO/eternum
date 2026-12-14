@@ -121,8 +121,6 @@ function isRealmStartingTroopResource(resource: ResourcesIds): boolean {
   return resource === ResourcesIds.Knight || resource === ResourcesIds.Archer || resource === ResourcesIds.Paladin;
 }
 
-export const ARENA_STARTING_TROOPS = 1_000;
-
 export function buildArenaStartingResources(
   startingTroop: ResourcesIds,
   startingResourceAmounts: Partial<Record<ResourcesIds, number>>,
@@ -130,13 +128,6 @@ export function buildArenaStartingResources(
   return STARTING_RESOURCES.filter(
     ({ resource }) => resource === startingTroop || !isRealmStartingTroopResource(resource),
   ).map((resource) => {
-    if (isRealmStartingTroopResource(resource.resource)) {
-      return {
-        ...resource,
-        amount: ARENA_STARTING_TROOPS,
-      };
-    }
-
     const nextAmount = startingResourceAmounts[resource.resource];
     if (nextAmount === undefined) {
       return resource;

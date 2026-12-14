@@ -7,12 +7,7 @@ import {
   type buildNativePreset,
   seasonOneReleaseDefinition,
 } from "../../../../config/deployer/clean/config/native-preset";
-import {
-  BLITZ_EXPLORATION_STRENGTH_CAP,
-  blitzExplorationRewards,
-  blitzLandOfBiome,
-  blitzLands,
-} from "../../../../config/source/blitz/balance";
+import { blitzExplorationRewards, blitzLandOfBiome, blitzLands } from "../../../../config/source/blitz/balance";
 import { blitzMap, type BlitzPlace } from "../../../../config/source/blitz/map";
 import { FRONTIER_S1_PRESET_ID } from "../../../../config/source/common/native-preset-modes";
 import { nativePresetForId } from "../../../../config/source/native";
@@ -207,7 +202,6 @@ function blitzExplorationModule(rewards: typeof blitzExplorationRewards): string
     throw new Error("A Blitz reveal pays from a pool of weighted rows");
   return [
     "use crate::exploration_rewards::ExplorationReward;",
-    number("EXPLORATION_STRENGTH_CAP", "u32", BLITZ_EXPLORATION_STRENGTH_CAP),
     table("EXPLORATION_REWARDS", "ExplorationReward", rewards),
   ].join("\n\n");
 }

@@ -602,7 +602,7 @@
     },
     {
       "resource": 32,
-      "amount": 1000
+      "amount": 100
     }
   ],
   "villageStartingResources": [

@@ -145,14 +145,14 @@ describe("native presets", () => {
     }
   });
   test.each([2])(
-    "a fixed-roster realm (preset %i) starts with 1,000 Scouts garrisoned and a first army of 1,000",
+    "a fixed-roster realm (preset %i) starts with 1,000 Scouts garrisoned and a first army of 100",
     (id) => {
       const preset = buildNativePreset(configuration(id), id);
       expect(preset.settlement.realms.starting_troops.map((troop) => troop.activeVariant())).toEqual(["Paladin"]);
       expect(preset.rules.troop_limit_config.starting_guard).toBe(1_000);
       expect(
         preset.settlement.realms.resources.filter(({ resource_type }) => [26, 29, 32].includes(resource_type)),
-      ).toEqual([{ resource_type: ResourcesIds.Paladin, amount: 1_000_000_000_000n }]);
+      ).toEqual([{ resource_type: ResourcesIds.Paladin, amount: 100_000_000_000n }]);
     },
   );
 
