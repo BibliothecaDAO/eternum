@@ -27,9 +27,11 @@
   }
 }
 
-.chat-message-row:focus-within .chat-message-row__reply {
-  opacity: 1;
-  pointer-events: auto;
+@media (pointer: fine) {
+  .chat-message-row:focus-within .chat-message-row__reply {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 @media (pointer: coarse) {
@@ -40,9 +42,7 @@
   }
   .chat-message-row__reply {
     position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+    top: 2px;
+    right: 4px;
   }
 }

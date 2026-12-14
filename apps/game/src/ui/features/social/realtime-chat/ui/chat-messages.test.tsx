@@ -291,8 +291,10 @@ describe("a room's messages", () => {
     sheet.textContent = unwrapCoarseMedia(resolveTheme(MESSAGE_ROW_CSS));
     document.head.append(sheet);
     try {
-      const place = getComputedStyle(replyButtonIn(row("m2"))!.parentElement!);
-      expect([place.position, place.width, place.height, place.overflow]).toEqual(["absolute", "1px", "1px", "hidden"]);
+      const reply = replyButtonIn(row("m2"))!;
+      act(() => reply.focus());
+      const place = getComputedStyle(reply.parentElement!);
+      expect([place.position, place.opacity, getComputedStyle(reply).pointerEvents]).toEqual(["absolute", "0", "none"]);
       expect(place.display).not.toBe("none");
       expect(place.visibility).toBe("visible");
     } finally {
