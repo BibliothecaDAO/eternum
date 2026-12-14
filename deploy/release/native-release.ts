@@ -5,6 +5,8 @@ export const NATIVE_RELEASES = {
   blitz: { family: nativeIdentifiers.family.BLITZ, release: 45, since: 45, artifacts: "target/blitz/dev" },
 } as const;
 
+export const VERIFIER_ARTIFACT = "contracts/l3/vrf-verifier/target/dev/realms_vrf_verifier_Verifier";
+
 export type ReleaseName = keyof typeof NATIVE_RELEASES;
 export const RELEASE_NAMES = Object.keys(NATIVE_RELEASES) as ReleaseName[];
 

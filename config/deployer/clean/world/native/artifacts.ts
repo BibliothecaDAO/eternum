@@ -9,8 +9,10 @@ import {
 import { readsSchema } from "../../../../../contracts/l3/world-native/codec/readable-schemas";
 import { readClassArtifact } from "../../shared/declare";
 import { nativeBalanceIdentity } from "../../../../../contracts/l3/world-native/schema/balance.gen";
-import { NATIVE_RELEASES, releaseNameOf } from "../../../../../deploy/release/native-release";
+import { NATIVE_RELEASES, releaseNameOf, VERIFIER_ARTIFACT } from "../../../../../deploy/release/native-release";
 import type { NativeAuthentication, NativeReleaseFacts, NativeWorld, NativeWorldManifest } from "./types";
+
+const VERIFIER = resolve(import.meta.dirname, "../../../../..", VERIFIER_ARTIFACT);
 
 export function loadNativeWorld(input: {
   artifacts: string;
@@ -52,13 +54,7 @@ export function loadNativeWorld(input: {
   validateReleaseArtifacts(input.release, schema, artifact.classHash, logic, input.authentication.account_class);
   const verifier = {
     name: "verifier",
-    ...readClassArtifact(
-      resolve(input.artifacts, "../../../vrf-verifier/target/dev/realms_vrf_verifier_Verifier.contract_class.json"),
-      resolve(
-        input.artifacts,
-        "../../../vrf-verifier/target/dev/realms_vrf_verifier_Verifier.compiled_contract_class.json",
-      ),
-    ),
+    ...readClassArtifact(`${VERIFIER}.contract_class.json`, `${VERIFIER}.compiled_contract_class.json`),
   };
   if (BigInt(verifier.classHash) !== BigInt(input.release.classes.verifier))
     throw new Error("Verifier artifact differs from release pin");
