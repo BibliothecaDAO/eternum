@@ -80,7 +80,7 @@ export async function runNativeDeployment(args: CliArgs, root: string): Promise<
     local,
     account,
     (transaction) => console.error(JSON.stringify({ event: "native_world_transaction", ...transaction })),
-    (label, change) => approveBotDevice(operatorIdentity(), label)(change),
+    (label, change) => approveBotDevice(operatorIdentity(), label, local.games.address)(change),
   );
   const shard = {
     chainId: manifest.shard.chainId,
