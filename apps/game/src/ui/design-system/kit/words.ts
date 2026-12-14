@@ -533,7 +533,7 @@ const NO_PRODUCTION = "no production";
  * written as one (formatHeldAgainst), so a cost not yet held never reads as held.
  */
 const costLine = (amount: number, held: number | undefined, resource?: ResourcesIds): string => {
-  const noun = resource === undefined ? "" : ` ${resourceName(resource, false)}`;
+  const noun = resource === undefined ? "" : ` ${resourceName(resource, false, amount)}`;
   const pair = formatHeldAgainst(held, amount);
   const holding = held === undefined ? "" : ` (you have ${pair.held})`;
   return `${pair.need}${noun}${holding}`;
@@ -767,7 +767,7 @@ const DEEP_WORDS = {
   reinforceAmount: (count: number) => `Reinforce ${formatExact(count)}`,
   withdrawAmount: (count: number) => `Withdraw ${formatExact(count)}`,
   armyEnds: "Ends this army.",
-  transferArmy: (count: number, troop: TroopType) => `${formatExact(count)} ${frontierTroopName(troop)}`,
+  transferArmy: (count: number, troop: TroopType) => `${formatExact(count)} ${frontierTroopName(troop, count)}`,
   slotEmpties: "Empties your slot.",
   lastSlotEmpties: "Empties your slot. The site has no other guard.",
   onlyTroops: "Only troops go in. This slot will hold no Oaths or relics until it is emptied.",
@@ -862,7 +862,8 @@ const DAY_BANNER_WORDS = {
   brokenTwice: `${BANE_BROKEN} · 2× reward`,
   twiceIfBroken: "2× reward if broken",
   twiceTag: "2×",
-  rewardAmount: (amount: number, resource: ResourcesIds) => `${formatAmount(amount)} ${resourceName(resource, false)}`,
+  rewardAmount: (amount: number, resource: ResourcesIds) =>
+    `${formatAmount(amount)} ${resourceName(resource, false, amount)}`,
   fragmentReward: ({ min, max }: { min: number; max: number }) =>
     min === max
       ? `+${formatCount(max, sharedWords.fragments)}`

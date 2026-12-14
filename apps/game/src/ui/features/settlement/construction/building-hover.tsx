@@ -76,6 +76,8 @@ const recipeLine = (resource: ResourcesIds, simple: boolean, frontier: boolean):
   const inputs = configManager.getRecipeInputs(resource, simple);
   const output = configManager.getRecipeOutput(resource, simple);
   if (!inputs || inputs.length === 0 || !output) return null;
-  const burns = inputs.map(({ resource: input, amount }) => `${formatFigure(amount)} ${resourceName(input, frontier)}`);
-  return words.production.madeFrom(`${formatFigure(output)} ${resourceName(resource, frontier)}`, burns);
+  const burns = inputs.map(
+    ({ resource: input, amount }) => `${formatFigure(amount)} ${resourceName(input, frontier, amount)}`,
+  );
+  return words.production.madeFrom(`${formatFigure(output)} ${resourceName(resource, frontier, output)}`, burns);
 };

@@ -54,11 +54,11 @@ export const troopName = (troop: TroopType, tier: TroopTier, frontier: boolean, 
   return count === undefined ? words.other : nounFor(count, words);
 };
 
-export const resourceName = (id: ResourcesIds | number | undefined, frontier: boolean): string => {
+export const resourceName = (id: ResourcesIds | number | undefined, frontier: boolean, count?: number): string => {
   if (id === undefined) return sharedWords.unknown;
   if (id === ResourcesIds.Lords) return sharedWords.lords;
   const troop = troopOfResource(id);
-  if (troop) return troopName(troop.troopType, troop.troopTier, frontier);
+  if (troop) return troopName(troop.troopType, troop.troopTier, frontier, count);
   return (sharedWords.resourceNames as Partial<Record<number, string>>)[id] ?? sharedWords.unknown;
 };
 

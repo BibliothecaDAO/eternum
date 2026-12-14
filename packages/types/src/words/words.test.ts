@@ -323,6 +323,8 @@ describe("nouns", () => {
   it("names a resource as a player reads it, never by its table key", () => {
     expect(resourceName(ResourcesIds.AncientFragment, false)).toBe("Ancient Fragment");
     expect(resourceName(ResourcesIds.KnightT2, false)).toBe("Sentinels");
+    expect(resourceName(ResourcesIds.KnightT2, false, 1)).toBe("Sentinel");
+    expect(resourceName(ResourcesIds.KnightT2, false, 5)).toBe("Sentinels");
     expect(resourceName(ResourcesIds.Paladin, false)).toBe("Scouts");
     expect(resourceName(ResourcesIds.Lords, false)).toBe("LORDS");
     expect(resourceName(ResourcesIds.Wheat, false)).toBe("Wheat");

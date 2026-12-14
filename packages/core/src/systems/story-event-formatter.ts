@@ -100,7 +100,7 @@ const archivedFormatters = {
   },
   TradeAccepted: (_event, payload) => ({
     title: "Trade filled",
-    description: `${formatResourceAmount(payload.offered_amount) ?? sharedWords.unknown} ${resourceName(Number(payload.offered_resource), false)} for ${formatResourceAmount(payload.requested_amount) ?? sharedWords.unknown} ${resourceName(Number(payload.requested_resource), false)}`,
+    description: `${resourceAmount(payload.offered_amount, payload.offered_resource)} for ${resourceAmount(payload.requested_amount, payload.requested_resource)}`,
     icon: "resource",
   }),
   TradeCancelled: (_event, payload) => ({
@@ -110,7 +110,7 @@ const archivedFormatters = {
   }),
   BankSwap: (_event, payload) => ({
     title: payload.buy ? "Bought at the bank" : "Sold at the bank",
-    description: `${formatResourceAmount(payload.resource_amount) ?? sharedWords.unknown} ${resourceName(Number(payload.resource_type), false)} for ${formatResourceAmount(payload.lords_amount) ?? sharedWords.unknown} ${sharedWords.lords}`,
+    description: `${resourceAmount(payload.resource_amount, payload.resource_type)} for ${formatResourceAmount(payload.lords_amount) ?? sharedWords.unknown} ${sharedWords.lords}`,
     icon: "resource",
   }),
   BankLiquidity: (_, payload) => ({
@@ -889,6 +889,12 @@ function formatResourceAmount(amount: unknown): string | undefined {
   return formatCharge(scaledToUnits(bigIntAmount));
 }
 
+function resourceAmount(amount: unknown, resource: unknown): string {
+  const scaled = amountToBigInt(amount);
+  const units = scaled === null ? undefined : scaledToUnits(scaled);
+  return `${formatResourceAmount(amount) ?? sharedWords.unknown} ${resourceName(Number(resource), false, units)}`;
+}
+
 function formatSlotLabel(value: unknown): string | undefined {
   const numeric = toNumber(value);
   const label = formatEnum(value);
@@ -934,7 +940,7 @@ const findLine = (found: string, foundBy: string, payload: Record<string, unknow
   const units = scaled === null ? undefined : scaledToUnits(scaled);
   return findGain(units) === null
     ? foundBy
-    : `${found}: ${findGain(units)} ${resourceName(Number(payload.resource_type), frontier)}`;
+    : `${found}: ${findGain(units)} ${resourceName(Number(payload.resource_type), frontier, units)}`;
 };
 
 /** The viewer's side of a fight, when it fell: "Army lost: 1,000 Knights". Null when it stood, or is not theirs. */

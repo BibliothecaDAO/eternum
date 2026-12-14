@@ -73,7 +73,8 @@ export function describeTroopSource(name: string, inputs: readonly { resource: R
   const from = inputs.length
     ? words.armyCreation.fromEach(
         inputs.map(
-          ({ resource, perTroop }) => `${formatFigure(perTroop)} ${resourceName(resource, false).toLowerCase()}`,
+          ({ resource, perTroop }) =>
+            `${formatFigure(perTroop)} ${resourceName(resource, false, perTroop).toLowerCase()}`,
         ),
       )
     : "";
