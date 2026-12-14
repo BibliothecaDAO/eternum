@@ -469,9 +469,8 @@ test("only a dev chain lets browsers read the RPC's request timings", async () =
   });
   try {
     for (const [chain, allowed] of [
-      ["DEV_18de3131a6e90bc7", "*"],
-      ["PRODUCTION_18de3131a6e90bc7", null],
-      ["PROD_DEV_1", null],
+      ["REALMS_DEV", "*"],
+      ["REALMS", null],
     ] as const) {
       const identity = { ...playIdentity, chainId: chainNamed(chain) };
       const proxy = startReadRpc(node.url.origin, 0, identity, noStamp, undefined, "127.0.0.1");

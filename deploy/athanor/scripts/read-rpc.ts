@@ -1,13 +1,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { CORS, READ_METHODS, WRITE_METHODS, WRITES_CLOSED_FILE, WRITES_CLOSED_MESSAGE } from "./public-rpc";
 import { isIP } from "node:net";
-import { hash } from "starknet";
+import { hash, shortString } from "starknet";
 import { openProver, type StampProvider } from "../vrf/native";
 import { felt, gameInvoke, type PlayIdentity } from "../vrf/transaction";
 import { isChainRelay, permitsAccountRequest, withChainRelay, type ShardIdentity } from "./account-rpc-policy";
 import { accountRequestLimiter, rpcClientAddress } from "./rpc-client-limit";
 import { isPermanentChain, playerAccountOn } from "../../../packages/identity/src/account";
-import { isDevShardChain } from "../../../packages/value-ledger/src/dev-shard";
+import environments from "../../first/environments.json";
 import {
   SHARD_RPC_MAX_BATCH_CALLS as MAX_BATCH_CALLS,
   SHARD_RPC_MAX_REQUEST_BYTES as MAX_REQUEST_BYTES,
@@ -23,6 +23,7 @@ const FORWARD_TIMEOUT_MS = 5000;
 type Preparation = { signal: AbortSignal; deadline: number };
 type ProxyIdentity = ShardIdentity & PlayIdentity & { playerCapacity: number };
 type PlayerAccountReader = (sender: string, signal: AbortSignal) => Promise<boolean>;
+const DEV_CHAIN = BigInt(shortString.encodeShortString(environments.dev.chainName));
 const REALMS_ID = hash.getSelectorFromName("realms_id");
 const PLAYER_NONCE_WINDOW = BigInt(PLAYS_IN_FLIGHT - 1);
 
@@ -159,7 +160,7 @@ export function startReadRpc(
   const inFlightAccounts = new Set<string>();
   // Browsers hide a cross-origin request's connect, TLS and wait timings unless the response allows it. Only a dev chain
   // shows them: the chain identity, not a setting, decides, so no production deploy can carry it.
-  const timingAllowed = isDevShardChain(identity.chainId);
+  const timingAllowed = BigInt(identity.chainId) === DEV_CHAIN;
   return Bun.serve({
     hostname,
     port,

@@ -38,7 +38,7 @@ def main(environment, directory, report_stage=ignore_stage):
     deployment_revision(target["environment"])
     with shard.isolated_stack_lock(f"deploy {environment}"):
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-        inputs["chain_id"] = chain_identity(directory, target["environment"])
+        inputs["chain_id"] = chain_identity(directory, target)
         report_stage("build images")
         release = shard.build_images()
         restart_unfinished(directory, inputs, release, report_stage)
@@ -69,10 +69,10 @@ def remove_unused_checkouts():
             shutil.rmtree(checkout)
 
 
-def chain_identity(directory, environment):
+def chain_identity(directory, target):
     if (directory / ".env").exists():
         return shard.run_identity(directory)["chain_id"]
-    return f"{environment.upper()}_{time.time_ns():x}"
+    return target["chainName"]
 
 
 def load_inputs(environment):

@@ -287,9 +287,9 @@ Production always names the backup the box verifies first; dev may name one to r
 Compose project, removes its volumes and run directory, and preserves deployment logs in `/opt/athanor/logs`. It leaves
 Cloudflare, the directory row and the mainnet ledger alone: the next `deploy:cloudflare` replaces the row, and a shard
 decommissioned without a redeploy is unlisted with `DELETE /api/directory/shard` as the operator, which a rerun repeats
-harmlessly. Teardown output has its own mode-0600 log there. The next deployment creates a fresh shard with a new chain
-identity so service cursors cannot follow the former chain. A restart reads the existing chain identity from the run
-directory.
+harmlessly. Teardown output has its own mode-0600 log there. A new chain takes its environment's `chainName` from
+`environments.json`; a running one keeps the name in its run directory. Services remember how far they read a chain by
+its name, so a named chain is made once and upgraded after that.
 
 ## Private state and recovery
 

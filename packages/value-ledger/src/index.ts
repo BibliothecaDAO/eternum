@@ -24,7 +24,6 @@ export type { LedgerSlotKey } from "./blitz-slots";
 export type { LedgerSlot } from "./codecs";
 
 export { officialChain, requireActiveChain, readRegisteredShard } from "./official-shards";
-export { isDevShardChain } from "./dev-shard";
 export type { ShardDirectory, RegisteredShard } from "./official-shards";
 
 export { computeSeasonTop } from "./season-top";

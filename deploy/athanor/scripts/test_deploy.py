@@ -135,7 +135,7 @@ class ActivationTest(unittest.TestCase):
                 (data / "initialized.json").write_text("{}")
                 (data / "obsolete-result.json").write_text('{"passed":false}')
                 with (
-                    patch.object(deploy, "deployment_target", return_value={"environment": "dev"}),
+                    patch.object(deploy, "deployment_target", return_value=deploy.environment_target("dev")),
                     patch.object(deploy, "load_inputs", return_value={}),
                     patch.object(deploy, "deployment_revision"),
                     patch.object(deploy.shard, "isolated_stack_lock", return_value=nullcontext()),
@@ -171,7 +171,7 @@ class ReleasePreflightTest(unittest.TestCase):
             if unchecked_block:
                 (data / deploy.shard.FIRST_UNCHECKED_BLOCK).write_text(unchecked_block)
             with (
-                patch.object(deploy, "deployment_target", return_value={"environment": "dev"}),
+                patch.object(deploy, "deployment_target", return_value=deploy.environment_target("dev")),
                 patch.object(deploy, "load_inputs", return_value={}),
                 patch.object(deploy, "deployment_revision"),
                 patch.object(deploy.shard, "isolated_stack_lock", return_value=nullcontext()),
@@ -533,12 +533,11 @@ class PublishReleasesTest(unittest.TestCase):
 
 
 class ChainIdentityTest(unittest.TestCase):
-    def test_restarts_keep_identity_and_fresh_chains_get_distinct_felts(self):
+    def test_a_new_chain_takes_its_environments_name_and_a_running_one_keeps_its_own(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            first = deploy.chain_identity(root, "dev")
-            second = deploy.chain_identity(root, "dev")
-            self.assertNotEqual(first, second)
-            self.assertLessEqual(len(first.encode("ascii")), 31)
-            (root / ".env").write_text(f"SHARD_NAME=realms-dev\nCHAIN_ID={first}\n")
-            self.assertEqual(deploy.chain_identity(root, "dev"), first)
+            names = {environment: deploy.chain_identity(root, deploy.environment_target(environment))
+                     for environment in ("dev", "production")}
+            self.assertEqual(names, {"dev": "REALMS_DEV", "production": "REALMS"})
+            (root / ".env").write_text("SHARD_NAME=realms-dev\nCHAIN_ID=REALMS_OTHER\n")
+            self.assertEqual(deploy.chain_identity(root, deploy.environment_target("dev")), "REALMS_OTHER")
