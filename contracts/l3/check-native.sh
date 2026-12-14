@@ -6,9 +6,12 @@ world=contracts/l3/world-native
 verifier=contracts/l3/vrf-verifier
 export SCARB_CACHE_ROOT=${SCARB_CACHE_ROOT:-${SCARB_CACHE:-$HOME/.cache/scarb}}
 
+compiler_cache=false
+if [[ "${1:-}" == test-* ]]; then compiler_cache=true; fi
+
 use_scarb_of() {
   ASDF_SCARB_VERSION=$(awk '$1 == "scarb" { print $2 }' "$1")
-  export ASDF_SCARB_VERSION SCARB_CACHE="$SCARB_CACHE_ROOT/$ASDF_SCARB_VERSION"
+  export ASDF_SCARB_VERSION SCARB_CACHE="$SCARB_CACHE_ROOT/$ASDF_SCARB_VERSION" SCARB_INCREMENTAL=$compiler_cache
 }
 use_scarb_of "$world/.tool-versions"
 

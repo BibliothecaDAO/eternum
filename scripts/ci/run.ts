@@ -79,6 +79,7 @@ function installToolchain(step: Step, context: Record<string, Environment>, env:
   if (tool === "scarb") {
     env.SCARB_CACHE_ROOT = inherited.SCARB_CACHE_ROOT ?? inherited.SCARB_CACHE ?? join(homedir(), ".cache", "scarb");
     env.SCARB_CACHE = join(env.SCARB_CACHE_ROOT, version);
+    env.SCARB_INCREMENTAL = "false";
   }
 }
 
