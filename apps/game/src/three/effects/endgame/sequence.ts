@@ -1,3 +1,5 @@
+import { useSeasonEndingStore } from "@/hooks/store/use-season-ending-store";
+
 export const ENDGAME_SEQUENCE = {
   label: "Fractured veil",
   duration: 9,
@@ -69,7 +71,7 @@ export function endgameFrame(elapsed: number | null) {
 }
 
 /** Ephemeral presentation time follows the native game-end fact; opening an ended game shows its final state. */
-export class GameEndTimeline {
+class GameEndTimeline {
   private gameId: number | null = null;
   private elapsed: number | null = null;
   observe(gameId: number, ended: boolean, deltaSeconds: number) {
@@ -85,7 +87,14 @@ export class GameEndTimeline {
     this.elapsed = ENDGAME_SEQUENCE.duration;
     return true;
   }
+  reset(): void {
+    this.gameId = null;
+    this.elapsed = null;
+  }
   get frame() {
     return endgameFrame(this.elapsed);
   }
 }
+
+export const gameEndTimeline = new GameEndTimeline();
+export const skipGameEnd = () => useSeasonEndingStore.getState().finish() || gameEndTimeline.skip();

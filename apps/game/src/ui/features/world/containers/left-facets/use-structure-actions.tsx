@@ -6,6 +6,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { usePopoverStore } from "@/hooks/store/use-popover-store";
 import { configManager } from "@bibliothecadao/eternum";
 import { LeftView } from "@/types";
+import { useGameFinished } from "@/ui/features/world/containers/top-header/game-clock";
 
 export interface StructureAction {
   id: "build" | "military";
@@ -38,8 +39,9 @@ export function useStructureActions(): StructureAction[] | null {
   const closePopover = usePopoverStore((state) => state.close);
   const ordersAllowed = useUIStore(canIssueOrders);
   const refusal = useActNowRefusal();
+  const finished = useGameFinished();
 
-  if (!ordersAllowed) return null;
+  if (!ordersAllowed || finished) return null;
   if (!isOwnStructure) return null;
 
   const toggleView = (target: LeftView) => () => {

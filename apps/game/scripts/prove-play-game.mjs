@@ -126,7 +126,6 @@ const proveAtRest = async (b, base, addresses, view, layout, out) => {
   return { ...record, url: sample.url, totals: sampleTotals(sample.items), items: sample.items };
 };
 
-/** Stays on the map until the game ends, then leaves through Game finished → See the results. */
 const proveGameFinished = async (b, base, addresses, layout, untilMs, out) => {
   const record = { step: "game-finished", layout, screenshots: [] };
   b.run("set", "viewport", ...VIEWPORTS[layout].map(String));
@@ -135,11 +134,10 @@ const proveGameFinished = async (b, base, addresses, layout, untilMs, out) => {
   record.screenshots.push(shot(b, out, `finished-1-${layout}-before.png`));
   if (!ready) return { ...record, problem: "map not ready" };
   if (!(await waitForText(b, "Game finished", untilMs))) return { ...record, problem: "the game did not end in time" };
-  await waitFor(b, `${buttonNamed("Game finished")} !== undefined`, STEP_TIMEOUT_MS);
   record.endedAt = new Date().toISOString();
   record.screenshots.push(shot(b, out, `finished-2-${layout}-ended.png`));
-  pressButton(b, "Game finished");
-  if (!(await waitForText(b, "See the results"))) return { ...record, problem: "Game finished opened nothing" };
+  if (b.evaluate(`${buttonNamed("Game finished")} !== undefined`)) pressButton(b, "Game finished");
+  if (!(await waitForText(b, "See the results"))) return { ...record, problem: "no way to the results" };
   record.screenshots.push(shot(b, out, `finished-3-${layout}-sheet.png`));
   pressButton(b, "See the results");
   await waitFor(b, RESULTS_SHOWN, STEP_TIMEOUT_MS);

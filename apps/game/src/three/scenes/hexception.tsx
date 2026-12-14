@@ -403,7 +403,7 @@ export default class HexceptionScene extends HexagonScene {
             this.interactiveHexManager.setAuraVisibility(false);
             this.pinnedPlot = building.plot;
             const preview = this.getOrCreateBuildingPreview();
-            preview.setPreviewBuilding(building as any);
+            preview.setPreviewBuilding(building);
             preview.setBuildingPosition(
               this.interactiveHexManager.surfacePosition(building.plot),
               buildingTurnY(building.plot),

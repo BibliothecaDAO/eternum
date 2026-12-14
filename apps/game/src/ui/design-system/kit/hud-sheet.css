@@ -367,6 +367,11 @@ a.ui-button {
 .ui-price > [data-short] {
   color: var(--hud-bad);
 }
+.ui-button[data-kind="primary"] .ui-price {
+  color: inherit;
+  font-family: var(--hud-font);
+  letter-spacing: normal;
+}
 .ui-price[data-size="sm"] {
   gap: theme(spacing.2);
   font-size: var(--hud-text-badge);

@@ -2,6 +2,7 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { HUD_COLUMN_MARK, HUD_FOOT_MARK } from "@/three/utils/labels/hud-clearance";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { canIssueOrders } from "@/utils/can-issue-orders";
+import { ResultsWhenFinished } from "@/ui/features/world/containers/top-header/see-results";
 import { ActionBubbles } from "./action-bubbles";
 import { GuidedRail } from "./guided-rail";
 import { HoldingsList, useHoldings } from "./holdings";
@@ -31,6 +32,7 @@ export const DesktopHud = () => {
 export const OrdersFoot = () => (
   <HudFoot>
     <ActionBubbles />
+    <ResultsWhenFinished />
   </HudFoot>
 );
 

@@ -8,7 +8,6 @@ import { TickIds } from "@bibliothecadao/types";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { HudPill } from "@/ui/design-system/kit/hud-elements";
-import { GameFinishedPill } from "./game-finished-pill";
 import { resolveGameClock } from "./game-clock-policy";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -35,7 +34,6 @@ export const GameClock = memo(({ compact = false }: { compact?: boolean }) => {
     if (urgency) document.body.classList.add(`urgency-border-${urgency}`);
     return () => document.body.classList.remove(...URGENCY_CLASSES);
   }, [urgency]);
-  if (clock.phase === "finished") return <GameFinishedPill />;
   return (
     <HudPill
       label={words.topBar.gameClock}
