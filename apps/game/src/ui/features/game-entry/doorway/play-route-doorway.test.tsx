@@ -28,6 +28,7 @@ vi.mock("@/ui/debug/boot-debug-panel", () => ({ BootDebugPanel: () => null }));
 import { aspectName, aspects, StructureType } from "@bibliothecadao/types";
 import { PlayRouteDoorway } from "./play-route-doorway";
 import { words } from "@/ui/design-system/kit/words";
+import { getShortcutManager } from "@/utils/shortcuts/centralized-shortcut-manager";
 
 afterEach(() => {
   state.entry = null;
@@ -40,6 +41,7 @@ const OWN_HOME = { entity_id: 7, category: StructureType.Realm, realm_id: 3098, 
 const renderLiveDoorway = async (
   mode: "frontier" | "blitz" = "frontier",
   phase: "initial_sync" | "error" = "initial_sync",
+  onStanding = () => {},
 ) => {
   const startedAt = Math.floor(Date.now() / 1000) - 3600;
   state.entry = {
@@ -78,6 +80,7 @@ const renderLiveDoorway = async (
       </MemoryRouter>,
     ),
   );
+  onStanding();
   const heading = container.querySelector("h1, h2")?.textContent ?? null;
   const shown = [container.textContent, ...[...container.querySelectorAll("img")].map(({ alt }) => alt)].join(" ");
   await act(async () => root.unmount());
@@ -99,6 +102,17 @@ it.each(["initial_sync", "error"] as const)(
     expect(blitz.namesAnAspect).toBe(false);
   },
 );
+
+it("keeps the game's keys off until it leaves, so none moves the game being loaded behind it", async () => {
+  const changeRealm = vi.fn();
+  const pressTab = () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true }));
+  getShortcutManager().registerShortcut({ id: "test.tab", key: "Tab", description: "", action: changeRealm });
+  await renderLiveDoorway("blitz", "initial_sync", pressTab);
+  expect(changeRealm).not.toHaveBeenCalled();
+  pressTab();
+  expect(changeRealm).toHaveBeenCalledOnce();
+  getShortcutManager().destroy();
+});
 
 it("names no realm to a viewer with no account", async () => {
   expect((await renderLiveDoorway()).heading).toBeNull();

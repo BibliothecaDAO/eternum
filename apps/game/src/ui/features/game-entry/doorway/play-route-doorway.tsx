@@ -1,10 +1,11 @@
 import { pageNavigation } from "@/utils/page-navigation";
-import { useMemo, useSyncExternalStore } from "react";
+import { useLayoutEffect, useMemo, useSyncExternalStore } from "react";
 import { useLocation } from "react-router-dom";
 
 import type { PlayRouteBootPhase } from "@/game-entry/play-route-boot";
 import { getCurrentPlayRouteBootToken, usePlayRouteReadinessStore } from "@/game-entry/play-route-readiness-store";
 import { useAccountAddress, useAccountStore } from "@/hooks/store/use-account-store";
+import { useShortcutStore } from "@/hooks/store/use-shortcut-store";
 import { useGameEntry } from "@/hooks/use-game-entry";
 import { parsePlayRoute } from "@/play/navigation/play-route";
 import type { DirectoryGame } from "@/shell/herald";
@@ -19,6 +20,13 @@ import { doorwayFoundedHome, toPaddedFeltAddress } from "./doorway-realm";
 import { DoorwayScreen } from "./doorway-screen";
 import { type DoorwayAudience, doorwayView, type GameRefusal } from "./doorway-view";
 import { useEntryStalled } from "./entry-stall";
+
+const useGameKeysOff = () =>
+  useLayoutEffect(() => {
+    const { setEnabled } = useShortcutStore.getState();
+    setEnabled(false);
+    return () => setEnabled(true);
+  }, []);
 
 export const PlayRouteDoorway = ({
   phase,
@@ -37,6 +45,7 @@ export const PlayRouteDoorway = ({
   retry: () => void;
   currentTaskLabel: string;
 }) => {
+  useGameKeysOff();
   const location = useLocation();
   const route = parsePlayRoute(location);
   const requestSignIn = useRequestSignIn();

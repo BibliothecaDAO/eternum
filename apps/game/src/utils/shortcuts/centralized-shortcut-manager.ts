@@ -93,13 +93,6 @@ export class CentralizedShortcutManager {
   }
 
   /**
-   * Enable or disable shortcut handling
-   */
-  public setEnabled(enabled: boolean): void {
-    useShortcutStore.getState().setEnabled(enabled);
-  }
-
-  /**
    * Clear all shortcuts
    */
   public clearAllShortcuts(): void {
