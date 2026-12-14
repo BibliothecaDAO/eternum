@@ -342,10 +342,11 @@ describe("HighlightHexManager pipeline precompile safety (image-269)", () => {
     const scene = new THREE.Scene();
     const manager = new HighlightHexManager(scene, FLAT_TERRAIN_SURFACE, gridSpace);
     const layerMeshes = scene.children.filter((child): child is THREE.Mesh => child instanceof THREE.Mesh);
-    expect(layerMeshes).toHaveLength(4);
+    expect(layerMeshes).toHaveLength(6);
+    expect(layerMeshes.filter((mesh) => mesh.geometry.hasAttribute("color"))).toHaveLength(4);
     for (const mesh of layerMeshes) {
       expect(mesh.geometry.hasAttribute("position")).toBe(true);
-      expect(mesh.geometry.hasAttribute("color")).toBe(true);
+      expect(mesh.geometry.hasAttribute("color")).toBe((mesh.material as THREE.MeshBasicMaterial).vertexColors);
       expect(mesh.geometry.getIndex()).not.toBeNull();
       expect(mesh.geometry.getAttribute("position").count).toBe(0);
     }
@@ -361,7 +362,7 @@ describe("HighlightHexManager pipeline precompile safety (image-269)", () => {
     });
 
     await compile(scene, scene);
-    expect(visibleDuringBootCompile).toEqual([false, false, false, false]);
+    expect(visibleDuringBootCompile).toEqual(layerMeshes.map(() => false));
 
     const routeMesh = layerMeshes.find((mesh) => mesh.renderOrder === 5)!;
     const frontierMesh = layerMeshes.find((mesh) => mesh.renderOrder === 7)!;
