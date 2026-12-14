@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 import { listedFrontierGame } from "./directory-game";
 import { observeHarnessWorker, sendPreparedReport, superviseHarnessProcess } from "./terminal-report";
+import { runBlitz } from "./blitz";
 import { runFrontierWorkload, type FrontierBurst } from "./frontier";
 import { catchUncaughtFailures, recordWorkerFailure } from "./worker-boundary";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -65,6 +66,7 @@ export function parseHarnessArgs(args: string[]): HarnessCliOptions {
   const gameId = values["game-id"] === undefined ? undefined : positiveInteger(values["game-id"], "game-id");
   const gameType = values["game-type"] ?? "frontier";
   if (gameType !== "frontier") throw new Error("--game-type must be frontier");
+  if (values.accounts) throw new Error("--accounts applies to a Blitz match only");
   const workload = values.workload ?? (gameType === "frontier" ? "frontier" : "cadence");
   if (workload !== "burst" && workload !== "cadence" && workload !== "frontier")
     throw new Error("--workload must be burst, cadence or frontier");
@@ -100,8 +102,27 @@ export function parseHarnessArgs(args: string[]): HarnessCliOptions {
   };
 }
 
+export function parseBlitzArgs(args: string[]): { heraldUrl: string; gameId?: number } | undefined {
+  const values = parseFlags(args);
+  if (values["game-type"] !== "blitz" || values.help) return undefined;
+  const { "game-type": _gameType, "game-id": gameId, "herald-url": heraldUrl, accounts, ...others } = values;
+  const unused = Object.keys(others)[0];
+  if (unused) throw new Error(`--${unused} does not apply to a Blitz match`);
+  if ((accounts === undefined) === (gameId === undefined))
+    throw new Error("Blitz needs either --accounts or --game-id <id>");
+  return {
+    heraldUrl: requiredEndpoint(heraldUrl, "herald-url", "HERALD_URL"),
+    gameId: gameId === undefined ? undefined : positiveInteger(gameId, "game-id"),
+  };
+}
+
 /** One harness run; `run` ends with it, so no action it sent keeps being reconciled after the process is done. */
 async function main(run: AbortSignal): Promise<void> {
+  const blitz = parseBlitzArgs(process.argv.slice(2));
+  if (blitz) {
+    process.env.HERALD_URL = blitz.heraldUrl;
+    return runBlitz({ ...blitz, identity: operatorIdentity(), stopped: run });
+  }
   const options = parseHarnessArgs(process.argv.slice(2));
   process.env.HERALD_URL = options.heraldUrl;
 
@@ -266,6 +287,7 @@ function parseFlags(args: string[]): Record<string, string> {
     if (
       ![
         "help",
+        "accounts",
         "functional",
         "bots",
         "minutes",
@@ -284,7 +306,7 @@ function parseFlags(args: string[]): Record<string, string> {
     ) {
       throw new Error(`Unsupported harness option --${name}`);
     }
-    if (name === "help" || name === "functional") {
+    if (name === "help" || name === "functional" || name === "accounts") {
       values[name] = "true";
       continue;
     }
@@ -336,10 +358,7 @@ async function prepareGames(
     concurrency: options.setupConcurrency,
     count: options.bots,
     gameId: 0,
-    identity: {
-      url: requiredEnvironmentValue("IDENTITY_URL", "bot enrolment"),
-      operatorToken: requiredEnvironmentValue("OPERATOR_TOKEN", "bot enrolment"),
-    },
+    identity: operatorIdentity(),
     setupProvider,
     playProvider: provider,
     shard,
@@ -598,6 +617,11 @@ async function waitForWorkloadStart(): Promise<void> {
   });
 }
 
+const operatorIdentity = () => ({
+  url: requiredEnvironmentValue("IDENTITY_URL", "bot enrolment"),
+  operatorToken: requiredEnvironmentValue("OPERATOR_TOKEN", "bot enrolment"),
+});
+
 /** A shard endpoint has no default: a lab port that answers for the wrong shard is worse than a loud stop. */
 function requiredEndpoint(flagValue: string | undefined, flag: string, environmentName: string): string {
   const value = flagValue ?? process.env[environmentName]?.trim();
@@ -632,7 +656,8 @@ function printUsage(): void {
 Usage: bun deploy/athanor/harness/run.ts [options]
 
   --bots <count>                 default: 96
-  --game-type <frontier>   default: frontier
+  --game-type <frontier|blitz>   default: frontier; blitz plays a bot in every place but yours until the match ends
+  --accounts                     Blitz: make or reuse the bots' accounts, print their addresses, and stop
   --minutes <minutes>            default: 10
   --interval-seconds <seconds>   default: 15
   --setup-concurrency <count>    default: 6
@@ -645,7 +670,7 @@ Usage: bun deploy/athanor/harness/run.ts [options]
   --functional                  omit request counts and the latency gates; for Frontier, the accelerated design run,
                                  or on production-length days the real-speed pass on the season's rates and charges
   --prepared-game <path>         resume a prepared roster using its private account file
-  --game-id <id>                 select a listed Frontier game
+  --game-id <id>                 select a listed Frontier game, or the Blitz match to play
   --rpc-url <url>                required, or RPC_URL; the published RPC named by the Herald manifest
   --herald-url <url>             required, or HERALD_URL
 
