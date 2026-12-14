@@ -31,9 +31,15 @@ test("a permanent chain deploys only the storage its file records", () => {
   requireRecorded("REALMS_DEV", { shipped: GROWN, directory });
 });
 
-test("code that only adds storage is readable by every chain before its file is written again", () => {
+test("code that adds storage passes the gate only once every chain's file records it", () => {
+  writeLayout("REALMS", { shipped: FIRST, directory });
   writeLayout("REALMS_DEV", { shipped: FIRST, directory });
-  expect(checkEveryChain({ shipped: GROWN, directory })).toEqual(["REALMS_DEV"]);
+  expect(checkEveryChain({ shipped: FIRST, directory }).sort()).toEqual(["REALMS", "REALMS_DEV"]);
+
+  writeLayout("REALMS", { shipped: GROWN, directory });
+  expect(() => checkEveryChain({ shipped: GROWN, directory })).toThrow(UNRECORDED);
+  writeLayout("REALMS_DEV", { shipped: GROWN, directory });
+  expect(checkEveryChain({ shipped: GROWN, directory }).sort()).toEqual(["REALMS", "REALMS_DEV"]);
 });
 
 test("code that loses or changes recorded storage is refused by the gate, the deploy and the command", () => {

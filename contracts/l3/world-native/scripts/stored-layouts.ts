@@ -22,9 +22,9 @@ export interface StoredLayouts {
   directory: string;
 }
 
-export function checkEveryChain({ shipped, directory }: StoredLayouts): string[] {
-  const chains = readdirSync(directory).map((file) => file.replace(/\.json$/, ""));
-  for (const chain of chains) requireReadable(chain, readRecord(directory, chain)!, shipped);
+export function checkEveryChain(layouts: StoredLayouts): string[] {
+  const chains = readdirSync(layouts.directory).map((file) => file.replace(/\.json$/, ""));
+  for (const chain of chains) requireRecorded(chain, layouts);
   return chains;
 }
 
@@ -42,7 +42,7 @@ export function requireRecorded(chain: string, { shipped, directory }: StoredLay
   if (recorded) requireReadable(chain, recorded, shipped);
   if (!recorded || JSON.stringify(sorted(recorded)) !== JSON.stringify(sorted(shipped)))
     throw new Error(
-      `The storage recorded for ${chain} is not the storage this commit ships: run ${COMMAND} --write ${chain} and commit the file before this deploy`,
+      `The storage recorded for ${chain} is not the storage this commit ships: run ${COMMAND} --write ${chain} and commit the file`,
     );
 }
 
@@ -97,7 +97,7 @@ function cairoFilesIn(checkout: string, folder: string): string[] {
 function main([mode, chain, ...extra]: string[]): void {
   const root = fileURLToPath(new URL("../../../../", import.meta.url));
   const layouts = { shipped: layoutsIn(root), directory: join(root, "contracts/l3/stored-layouts") };
-  if (mode === undefined) console.log(JSON.stringify({ readable: checkEveryChain(layouts) }));
+  if (mode === undefined) console.log(JSON.stringify({ recorded: checkEveryChain(layouts) }));
   else if (mode === "--write" && chain && !extra.length) writeLayout(chain, layouts);
   else if (mode === "--recorded" && chain && !extra.length) requireRecorded(chain, layouts);
   else throw new Error(`Usage: ${COMMAND} [--write CHAIN | --recorded CHAIN]`);
