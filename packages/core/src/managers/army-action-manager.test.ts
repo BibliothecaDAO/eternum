@@ -676,9 +676,9 @@ describe("ArmyActionManager food checks", () => {
   it("says the fish a step needs where the march is paid in fish, whatever wheat the owner holds", () => {
     vi.spyOn(configManager, "getTravelFoodCostConfig").mockReturnValue({
       travelWheatBurnAmount: 0,
-      travelFishBurnAmount: 0.3,
+      travelFishBurnAmount: 30,
       exploreWheatBurnAmount: 0,
-      exploreFishBurnAmount: 1,
+      exploreFishBurnAmount: 100,
     } as ReturnType<typeof configManager.getTravelFoodCostConfig>);
     const { manager, structureHexes, armyHexes, exploredHexes, oldFeltStart } = createTestSetup();
     const [fog, known] = getNeighborHexes(oldFeltStart.col, oldFeltStart.row);
