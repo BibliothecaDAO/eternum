@@ -2668,7 +2668,7 @@ const QUICK_ATTACK_WORDS = {
   defenders: "Defenders",
   postFight: "Post Fight",
   active: "Active",
-  certainLoss: "Certain loss at any roll",
+  certainLoss: "Certain loss",
   details: "Details",
 } as const;
 
