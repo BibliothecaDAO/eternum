@@ -93,8 +93,8 @@ fn progress_observations_freeze_completion_and_the_player_collects_only_once() {
             );
         },
     );
-    let (actor, account_class) = world_test_support::tests::deploy_player(777, world_test_support::tests::GUARDIAN);
-    let stranger = Deployment { actor, account_class, ..d };
+    let actor = world_test_support::tests::deploy_player(d.games, 777);
+    let stranger = Deployment { actor, ..d };
     assert!(!execute_in_game(stranger, game_id, claim, FIXTURE_START));
     assert!(
         !execute_in_game(
@@ -424,7 +424,7 @@ fn only_the_ledger_operator_grants_one_seal_an_account_while_the_game_runs() {
         crate::game::IGameDispatcher { contract_address: d.games }, game_id,
     );
     snforge_std::start_cheat_block_timestamp(d.games, game.end_at);
-    let (stranger, _) = world_test_support::tests::deploy_player(777, world_test_support::tests::GUARDIAN);
+    let stranger = world_test_support::tests::deploy_player(d.games, 777);
     assert!(!grant_seal(d, game_id, stranger));
 }
 

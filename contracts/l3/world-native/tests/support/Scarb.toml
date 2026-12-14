@@ -16,6 +16,7 @@ snforge_std.workspace = true
 assert_macros.workspace = true
 eternum_cubit.workspace = true
 games_storage.workspace = true
+realms_player_account.workspace = true
 realms_vrf_verifier.workspace = true
 
 [lib]

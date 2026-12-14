@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "12c939f38e5ef94bf46740795ce5d0e518bc790c5633ee790e931cb7f806b5f7";
+export const nativeFactSchemaIdentity = "2a557e42076bc64bb133259590fbd68c4070cbfe1e9f4a3ecba0f6dd5e468c45";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,

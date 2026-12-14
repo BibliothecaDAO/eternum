@@ -1,12 +1,20 @@
 #[starknet::component]
 pub mod GamesEntry {
     use core::num::traits::Zero;
+    use realms_player_account::realms_account::{
+        IRealmsAccountDispatcher, IRealmsAccountDispatcherTrait, IRealmsAccountLibraryDispatcher,
+    };
     use realms_vrf_verifier::vendor::ecvrf::Point;
     use starknet::storage::{
         StorageMapReadAccess, StorageMapWriteAccess, StoragePointerReadAccess, StoragePointerWriteAccess,
     };
-    use starknet::{ClassHash, ContractAddress, SyscallResultTrait, get_caller_address, get_tx_info};
-    use crate::games::{Authentication, IGamesRolesDispatcherTrait, IGamesRolesLibraryDispatcher};
+    use starknet::syscalls::{deploy_syscall, get_class_hash_at_syscall};
+    use starknet::{
+        ClassHash, ContractAddress, SyscallResultTrait, get_caller_address, get_contract_address, get_tx_info,
+    };
+    use crate::games::{
+        Authentication, IGamesRolesDispatcherTrait, IGamesRolesLibraryDispatcher, player_account_address,
+    };
     use crate::logic::release::ReleaseState;
     use crate::registrar::{CreateGameParams, IRegistrarDispatcherTrait, IRegistrarLibraryDispatcher};
 
@@ -36,6 +44,41 @@ pub mod GamesEntry {
     > of crate::games::IGamesAuthentication<ComponentState<TContractState>> {
         fn authentication(self: @ComponentState<TContractState>) -> Authentication {
             self.authentication_state.authentication.read()
+        }
+    }
+
+    #[embeddable_as(AccountsImpl)]
+    pub impl Accounts<
+        TContractState, +HasComponent<TContractState>, +Drop<TContractState>,
+    > of crate::games::IGamesAccounts<ComponentState<TContractState>> {
+        fn join(
+            ref self: ComponentState<TContractState>,
+            realms_id: felt252,
+            device_key: felt252,
+            guardian_r: felt252,
+            guardian_s: felt252,
+        ) {
+            let origin = self.authentication_state.authentication.read().origin_class;
+            let games = get_contract_address();
+            let account = player_account_address(realms_id, origin, games);
+            if get_class_hash_at_syscall(account).unwrap_syscall().is_zero() {
+                deploy_syscall(origin, realms_id, array![realms_id, games.into()].span(), true).unwrap_syscall();
+            }
+            IRealmsAccountDispatcher { contract_address: account }.add_device(device_key, guardian_r, guardian_s);
+        }
+        fn set_guardian(ref self: ComponentState<TContractState>, guardian_public_key: felt252) {
+            crate::logic::release::assert_authority();
+            assert!(guardian_public_key.is_non_zero(), "zero guardian");
+            let current = self.authentication_state.authentication.read();
+            self.authentication_state.authentication.write(Authentication { guardian_public_key, ..current });
+        }
+        fn approve_account_class(ref self: ComponentState<TContractState>, class_hash: ClassHash) {
+            crate::logic::release::assert_authority();
+            assert!(
+                IRealmsAccountLibraryDispatcher { class_hash }.realms_id().is_zero(), "class is not a player account",
+            );
+            let current = self.authentication_state.authentication.read();
+            self.authentication_state.authentication.write(Authentication { account_class: class_hash, ..current });
         }
     }
 
@@ -109,8 +152,8 @@ pub mod GamesEntry {
         fn initializer(
             ref self: ComponentState<TContractState>,
             owner: ContractAddress,
-            launcher: ContractAddress,
-            authentication: Authentication,
+            account_class: ClassHash,
+            guardian_public_key: felt252,
             release_id: u32,
             release: crate::logic::release::Release,
             classes: Span<starknet::ClassHash>,
@@ -118,18 +161,19 @@ pub mod GamesEntry {
             l2_gas_bound: u64,
         ) {
             assert!(owner.is_non_zero(), "zero owner");
-            assert!(launcher.is_non_zero(), "zero launcher");
-            assert!(authentication.account_class.is_non_zero(), "zero account class");
-            assert!(authentication.guardian_public_key.is_non_zero(), "zero guardian");
+            assert!(account_class.is_non_zero(), "zero account class");
+            assert!(guardian_public_key.is_non_zero(), "zero guardian");
             assert!(release_id != 0, "zero release id");
             assert!(release.family != 0 && release.previous == 0, "first release of a family");
             self.write_randomness(vrf_public_key, l2_gas_bound);
             self.data.authority.write(owner);
-            self.data.launcher.write(launcher);
             crate::logic::release::write_release(release_id, release, classes);
             self.data.open_releases.write(release.family, release_id);
             self.data.registrar.next_game.write(1);
-            self.authentication_state.authentication.write(authentication);
+            self
+                .authentication_state
+                .authentication
+                .write(Authentication { origin_class: account_class, account_class, guardian_public_key });
         }
 
         fn write_randomness(ref self: ComponentState<TContractState>, vrf_public_key: Point, l2_gas_bound: u64) {
@@ -146,7 +190,7 @@ pub mod GamesEntry {
                 actor.is_non_zero() && actor == get_tx_info().unbox().account_contract_address,
                 "direct account required",
             );
-            self.assert_approved_account(actor);
+            self.assert_player_account(actor);
             assert!(game_id != 0 && crate::logic::game::game_exists(game_id), "invalid game");
             assert!(release_id == self.data.game_releases.read(game_id), "stale release");
             actor
@@ -163,16 +207,13 @@ pub mod GamesEntry {
             );
         }
 
-        fn assert_approved_account(self: @ComponentState<TContractState>, actor: ContractAddress) {
-            let class = starknet::syscalls::get_class_hash_at_syscall(actor).expect('INVALID_ACTOR');
-            let authentication = self.authentication_state.authentication.read();
-            assert!(class == authentication.account_class, "unapproved account class");
+        fn assert_player_account(self: @ComponentState<TContractState>, actor: ContractAddress) {
             let identity = starknet::syscalls::call_contract_syscall(actor, selector!("realms_id"), array![].span())
                 .expect('INVALID_ACTOR');
             assert!(identity.len() == 1, "invalid account identity");
+            let origin = self.authentication_state.authentication.read().origin_class;
             assert!(
-                actor == crate::games::player_account_address(*identity[0], class, authentication.guardian_public_key),
-                "foreign guardian",
+                actor == player_account_address(*identity[0], origin, get_contract_address()), "not a player account",
             );
         }
 

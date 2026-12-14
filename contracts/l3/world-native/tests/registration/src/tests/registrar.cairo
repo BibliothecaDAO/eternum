@@ -25,7 +25,7 @@ fn settlement_uses_block_time_after_the_end_and_allows_retry_after_rejection() {
     let (d, _, _) = super::resource_commands::setup();
     let command = crate::commands::Command::MarkGameSettled;
     super::resource_commands::assert_terminal_rejection(d, command, super::play_fixture::FIXTURE_START);
-    let d = super::bind_authority(d);
+    let d = super::second_player(d);
     let games = IGameDispatcher { contract_address: d.games };
     let boundary = games.game(3).end_at - 1;
     super::resource_commands::assert_terminal_rejection(d, command, boundary);

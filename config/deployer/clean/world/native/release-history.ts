@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { NATIVE_RELEASES, type ReleaseName } from "../../../../../deploy/release/native-release";
+import { NATIVE_RELEASES, RELEASE_NAMES, type ReleaseName } from "../../../../../deploy/release/native-release";
 
 export const RELEASE_LINE = "deploy/release/native-release.ts";
 
@@ -14,18 +14,35 @@ export function requireFullHistory(): void {
     );
 }
 
-function releaseAt(commit: string, name: ReleaseName): number | undefined {
+function numberAt(commit: string, name: ReleaseName, field: "release" | "since"): number | undefined {
   const table = git("show", `${commit}:${RELEASE_LINE}`);
-  const release = table.match(new RegExp(`\\b${name}: \\{[^}]*\\brelease: (\\d+),`))?.[1];
-  return release === undefined ? undefined : Number(release);
+  const value = table.match(new RegExp(`\\b${name}: \\{[^}]*\\b${field}: (\\d+),`))?.[1];
+  return value === undefined ? undefined : Number(value);
+}
+
+const releaseCommits = () =>
+  git("log", "--reverse", "--format=%H", "-Grelease: [0-9]+,", "--", RELEASE_LINE).split("\n");
+
+function openingCommitOfTheChainLine(): string {
+  const oldest = RELEASE_NAMES.reduce((a, b) => (NATIVE_RELEASES[b].since < NATIVE_RELEASES[a].since ? b : a));
+  const { since } = NATIVE_RELEASES[oldest];
+  const opening = releaseCommits().find((commit) => numberAt(commit, oldest, "since") === since);
+  if (!opening) throw new Error(`No commit opens the ${oldest} line at release ${since}: commit ${RELEASE_LINE} first`);
+  return opening;
+}
+
+export function commitsOfTheChainLine(files: string[]): string[] {
+  const opening = openingCommitOfTheChainLine();
+  const changes = git("log", "--format=%H", `${opening}..HEAD`, "--", ...files);
+  return [opening, ...(changes ? changes.split("\n") : [])];
 }
 
 export function closingCommitsSince(name: ReleaseName): Record<string, string> {
   const { since, release } = NATIVE_RELEASES[name];
-  const commits = git("log", "--reverse", "--format=%H", "-Grelease: [0-9]+,", "--", RELEASE_LINE).split("\n");
+  const commits = releaseCommits();
   const closings: Record<string, string> = {};
   for (const [index, commit] of commits.entries()) {
-    const shipped = releaseAt(commit, name);
+    const shipped = numberAt(commit, name, "release");
     const next = commits[index + 1];
     if (shipped === undefined || shipped < since || shipped >= release) continue;
     closings[String(shipped)] = next ? `${next}^` : "HEAD";

@@ -1,15 +1,11 @@
 use core::pedersen::pedersen;
+pub use realms_player_account::games::{
+    Authentication, IGamesAuthentication, IGamesAuthenticationDispatcher, IGamesAuthenticationDispatcherTrait,
+};
 use starknet::{ClassHash, ContractAddress};
 
-#[derive(Copy, Drop, Serde, starknet::Store)]
-pub struct Authentication {
-    pub account_class: ClassHash,
-    pub guardian_public_key: felt252,
-}
-
-/// The shard fixes both the account class and guardian; both determine every player address.
-pub fn player_account_address(realms_id: felt252, class: ClassHash, guardian: felt252) -> ContractAddress {
-    let calldata_hash = pedersen(pedersen(pedersen(0, realms_id), guardian), 2);
+pub fn player_account_address(realms_id: felt252, class: ClassHash, games: ContractAddress) -> ContractAddress {
+    let calldata_hash = pedersen(pedersen(pedersen(0, realms_id), games.into()), 2);
     let prefix = pedersen(pedersen(0, 'STARKNET_CONTRACT_ADDRESS'), 0);
     let raw = pedersen(pedersen(pedersen(pedersen(prefix, realms_id), class.into()), calldata_hash), 5);
     let normalized: u256 = raw.into() % 0x7ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00;
@@ -24,8 +20,10 @@ pub struct DeploymentConfiguration {
 }
 
 #[starknet::interface]
-pub trait IGamesAuthentication<T> {
-    fn authentication(self: @T) -> crate::games::Authentication;
+pub trait IGamesAccounts<T> {
+    fn join(ref self: T, realms_id: felt252, device_key: felt252, guardian_r: felt252, guardian_s: felt252);
+    fn set_guardian(ref self: T, guardian_public_key: felt252);
+    fn approve_account_class(ref self: T, class_hash: ClassHash);
 }
 
 #[starknet::interface]
@@ -56,9 +54,8 @@ pub trait IGamesSlots<T> {
 
 #[starknet::contract]
 pub mod Games {
-    use starknet::ContractAddress;
     use starknet::storage::{StorageMapReadAccess, StoragePointerReadAccess};
-    use crate::games::Authentication;
+    use starknet::{ClassHash, ContractAddress};
     use crate::games_entry::GamesEntry;
     use crate::logic::release::{ISlotAuthorityDispatcherTrait, ISlotViewsDispatcherTrait, ReleaseState};
     component!(path: GamesEntry, storage: entry, event: EntryEvent);
@@ -69,6 +66,8 @@ pub mod Games {
     impl Releases = ReleaseState::ReleasesImpl<ContractState>;
     #[abi(embed_v0)]
     impl AuthenticationViews = GamesEntry::AuthenticationImpl<ContractState>;
+    #[abi(embed_v0)]
+    impl Accounts = GamesEntry::AccountsImpl<ContractState>;
     #[abi(embed_v0)]
     impl RandomnessViews = GamesEntry::RandomnessImpl<ContractState>;
     #[abi(embed_v0)]
@@ -250,8 +249,8 @@ pub mod Games {
     fn constructor(
         ref self: ContractState,
         owner: ContractAddress,
-        launcher: ContractAddress,
-        authentication: Authentication,
+        account_class: ClassHash,
+        guardian_public_key: felt252,
         release_id: u32,
         release: crate::logic::release::Release,
         classes: Span<starknet::ClassHash>,
@@ -260,7 +259,9 @@ pub mod Games {
     ) {
         self
             .entry
-            .initializer(owner, launcher, authentication, release_id, release, classes, vrf_public_key, l2_gas_bound);
+            .initializer(
+                owner, account_class, guardian_public_key, release_id, release, classes, vrf_public_key, l2_gas_bound,
+            );
     }
 
     #[external(v0)]

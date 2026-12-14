@@ -3,7 +3,6 @@
 pub mod GamesTest {
     use starknet::ContractAddress;
     use starknet::storage::{StoragePointerReadAccess, StoragePointerWriteAccess};
-    use crate::games::Authentication;
     use crate::games_entry::GamesEntry;
     use crate::logic::release::{ISlotAuthorityDispatcherTrait, ISlotViewsDispatcherTrait, ReleaseState};
     component!(path: GamesEntry, storage: entry, event: EntryEvent);
@@ -13,6 +12,8 @@ pub mod GamesTest {
     impl Releases = ReleaseState::ReleasesImpl<ContractState>;
     #[abi(embed_v0)]
     impl AuthenticationViews = GamesEntry::AuthenticationImpl<ContractState>;
+    #[abi(embed_v0)]
+    impl Accounts = GamesEntry::AccountsImpl<ContractState>;
     #[abi(embed_v0)]
     impl RandomnessViews = GamesEntry::RandomnessImpl<ContractState>;
     #[abi(embed_v0)]
@@ -41,8 +42,8 @@ pub mod GamesTest {
     fn constructor(
         ref self: ContractState,
         owner: ContractAddress,
-        launcher: ContractAddress,
-        authentication: Authentication,
+        account_class: starknet::ClassHash,
+        guardian_public_key: felt252,
         release_id: u32,
         release: crate::logic::release::Release,
         classes: Span<starknet::ClassHash>,
@@ -51,7 +52,9 @@ pub mod GamesTest {
     ) {
         self
             .entry
-            .initializer(owner, launcher, authentication, release_id, release, classes, vrf_public_key, l2_gas_bound);
+            .initializer(
+                owner, account_class, guardian_public_key, release_id, release, classes, vrf_public_key, l2_gas_bound,
+            );
     }
     #[abi(embed_v0)]
     impl Slots of crate::games::IGamesSlots<ContractState> {

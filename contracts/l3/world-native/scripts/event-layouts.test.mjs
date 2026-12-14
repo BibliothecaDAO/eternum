@@ -21,7 +21,16 @@ test("Games exposes the published player frame and roles", async () => {
   assert.deepEqual(method("play").outputs, []);
   assert.deepEqual(
     method("constructor").inputs.map(({ name }) => name),
-    ["owner", "launcher", "authentication", "release_id", "release", "classes", "vrf_public_key", "l2_gas_bound"],
+    [
+      "owner",
+      "account_class",
+      "guardian_public_key",
+      "release_id",
+      "release",
+      "classes",
+      "vrf_public_key",
+      "l2_gas_bound",
+    ],
   );
   for (const name of [
     "owner",
@@ -29,6 +38,11 @@ test("Games exposes the published player frame and roles", async () => {
     "ledger_operator",
     "set_launcher",
     "set_ledger_operator",
+    "join",
+    "set_guardian",
+    "approve_account_class",
+    "set_randomness",
+    "upgrade",
     "create_game",
     "release_classes",
     "view_call",

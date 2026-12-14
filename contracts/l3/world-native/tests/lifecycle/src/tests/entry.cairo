@@ -118,7 +118,7 @@ fn held_realm_settlement_uses_catalogue_traits_and_cannot_be_repeated() {
         },
     );
     assert!(!super::resource_commands::execute_in_game(d, game_id, command, super::play_fixture::FIXTURE_START));
-    let other = super::bind_authority(d);
+    let other = super::second_player(d);
     start_cheat_caller_address(d.games, authority());
     let other_key = EntryKey { game_id, owner: other.actor };
     assert!(ledger(d).register_entitlement(other_key, held).is_err());
@@ -134,7 +134,7 @@ fn held_realm_settlement_uses_catalogue_traits_and_cannot_be_repeated() {
 #[feature("safe_dispatcher")]
 fn resume_reserved_realm_after_a_second_owner_attempts_entry(alternative: Option<u32>) {
     let (d, game_id) = super::registrar::setup_open_frontier();
-    let buyer = super::bind_authority(d);
+    let buyer = super::second_player(d);
     let first = EntryKey { game_id, owner: d.actor };
     let second = EntryKey { game_id, owner: buyer.actor };
     let held = EntryEntitlement { realm_id: 711, metadata_1: 0, metadata_2: 0, metadata_3: 0, pass_kind: 2 };

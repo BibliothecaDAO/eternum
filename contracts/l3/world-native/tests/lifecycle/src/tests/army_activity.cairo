@@ -3,7 +3,7 @@ use starknet::storage::StorageMapReadAccess;
 use world_test_support::tests::play_fixture::{FIXTURE_START, create_game, fixture_params};
 use world_test_support::tests::registrar::CreateGameParams;
 use world_test_support::tests::resource_commands::{execute_in_game, set_explorer_fixture};
-use world_test_support::tests::{Deployment, GUARDIAN, deploy_player};
+use world_test_support::tests::{Deployment, deploy_player};
 use crate::commands::{Command, CreateExplorer};
 use crate::troops::{ArmySlotKey, ExplorerKey, ExplorerTroops};
 
@@ -24,8 +24,8 @@ pub fn found(d: Deployment, game_id: u32, aspect: u8) -> u64 {
 }
 
 pub fn player(d: Deployment, salt: felt252) -> Deployment {
-    let (actor, account_class) = deploy_player(salt, GUARDIAN);
-    Deployment { actor, account_class, ..d }
+    let actor = deploy_player(d.games, salt);
+    Deployment { actor, ..d }
 }
 
 pub fn muster(home: u64, slot: u8, direction: u8, count: u128) -> Command {

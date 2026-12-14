@@ -318,10 +318,8 @@ fn quorum_ends_the_effect_once_and_collection_pays_the_second_reward_once() {
     let mut members = array![];
     let mut homes = array![];
     for index in 0_u32..5 {
-        let (actor, account_class) = world_test_support::tests::deploy_player(
-            9000 + index.into(), world_test_support::tests::GUARDIAN,
-        );
-        let member = Deployment { actor, account_class, ..d };
+        let actor = world_test_support::tests::deploy_player(d.games, 9000 + index.into());
+        let member = Deployment { actor, ..d };
         members.append(member);
         let home = found(member, game_id, FIXTURE_START);
         train(member, home, FIXTURE_START);
@@ -509,10 +507,8 @@ fn altar_reserves_distinct_rivals_and_a_completed_team_quest_restores_height_wit
     let mut members = array![];
     let mut homes = array![];
     for aspect in 1_u8..5 {
-        let (actor, account_class) = world_test_support::tests::deploy_player(
-            9500 + Into::<u8, felt252>::into(aspect), world_test_support::tests::GUARDIAN,
-        );
-        let member = Deployment { actor, account_class, ..d };
+        let actor = world_test_support::tests::deploy_player(d.games, 9500 + Into::<u8, felt252>::into(aspect));
+        let member = Deployment { actor, ..d };
         assert!(
             execute_in_game(
                 member,

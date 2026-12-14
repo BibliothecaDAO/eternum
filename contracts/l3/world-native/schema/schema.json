@@ -1943,10 +1943,58 @@
         "inputs": [],
         "outputs": [
           {
-            "type": "world_native::games::Authentication"
+            "type": "realms_player_account::games::Authentication"
           }
         ],
         "state_mutability": "view"
+      },
+      {
+        "type": "function",
+        "name": "join",
+        "inputs": [
+          {
+            "name": "realms_id",
+            "type": "core::felt252"
+          },
+          {
+            "name": "device_key",
+            "type": "core::felt252"
+          },
+          {
+            "name": "guardian_r",
+            "type": "core::felt252"
+          },
+          {
+            "name": "guardian_s",
+            "type": "core::felt252"
+          }
+        ],
+        "outputs": [],
+        "state_mutability": "external"
+      },
+      {
+        "type": "function",
+        "name": "set_guardian",
+        "inputs": [
+          {
+            "name": "guardian_public_key",
+            "type": "core::felt252"
+          }
+        ],
+        "outputs": [],
+        "state_mutability": "external"
+      },
+      {
+        "type": "function",
+        "name": "approve_account_class",
+        "inputs": [
+          {
+            "name": "class_hash",
+            "type": "core::starknet::class_hash::ClassHash"
+          }
+        ],
+        "outputs": [],
+        "state_mutability": "external"
       },
       {
         "type": "function",
@@ -6823,6 +6871,24 @@
         }
       ]
     },
+    "realms_player_account::games::Authentication": {
+      "type": "struct",
+      "name": "realms_player_account::games::Authentication",
+      "members": [
+        {
+          "name": "origin_class",
+          "type": "core::starknet::class_hash::ClassHash"
+        },
+        {
+          "name": "account_class",
+          "type": "core::starknet::class_hash::ClassHash"
+        },
+        {
+          "name": "guardian_public_key",
+          "type": "core::felt252"
+        }
+      ]
+    },
     "realms_vrf_verifier::vendor::ecvrf::Point": {
       "type": "struct",
       "name": "realms_vrf_verifier::vendor::ecvrf::Point",
@@ -8403,20 +8469,6 @@
         {
           "name": "clock_scale",
           "type": "core::integer::u8"
-        }
-      ]
-    },
-    "world_native::games::Authentication": {
-      "type": "struct",
-      "name": "world_native::games::Authentication",
-      "members": [
-        {
-          "name": "account_class",
-          "type": "core::starknet::class_hash::ClassHash"
-        },
-        {
-          "name": "guardian_public_key",
-          "type": "core::felt252"
         }
       ]
     },
@@ -11036,5 +11088,5 @@
       ]
     }
   },
-  "identity": "12c939f38e5ef94bf46740795ce5d0e518bc790c5633ee790e931cb7f806b5f7"
+  "identity": "2a557e42076bc64bb133259590fbd68c4070cbfe1e9f4a3ecba0f6dd5e468c45"
 }

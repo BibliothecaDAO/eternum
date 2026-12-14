@@ -94,7 +94,7 @@ pub fn rival_realm(
 pub fn rival_realm_at(
     deployment: super::Deployment, home: crate::resources::ResourceKey, coord: crate::troops::Coord,
 ) -> (starknet::ContractAddress, crate::resources::ResourceKey) {
-    let (rival, _) = super::deploy_player(3, super::GUARDIAN);
+    let rival = super::deploy_player(deployment.games, 3);
     let realm = crate::resources::ResourceKey { game_id: home.game_id, entity_id: 2 };
     found_realm(deployment, realm, rival, coord);
     (rival, realm)

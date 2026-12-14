@@ -33,10 +33,8 @@ fn settle(d: Deployment, game_id: u32, order: Option<u8>) -> bool {
 }
 
 fn new_player(d: Deployment, index: u8) -> Deployment {
-    let (actor, account_class) = world_test_support::tests::deploy_player(
-        1000 + Into::<u8, felt252>::into(index), world_test_support::tests::GUARDIAN,
-    );
-    Deployment { actor, account_class, ..d }
+    let actor = world_test_support::tests::deploy_player(d.games, 1000 + Into::<u8, felt252>::into(index));
+    Deployment { actor, ..d }
 }
 
 #[test]

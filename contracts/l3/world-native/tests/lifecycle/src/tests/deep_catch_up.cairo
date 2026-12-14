@@ -289,7 +289,7 @@ fn digest(d: Deployment, game_id: u32, guards: Span<GuardKey>, homes: Span<u64>)
             let mut values: Array<felt252> = array![];
             for key in guards {
                 values.append(crate::logic::guards::guard(*key).troops.count.into());
-                values.append(crate::logic::deep_garrisons::home(*key).into());
+                values.append(place_in(homes, crate::logic::deep_garrisons::home(*key)).into());
             }
             append_accounting(ref values, game_id, homes);
             values.append(crate::state::read().deep.paid_tick.read(game_id).unwrap().into());
@@ -298,6 +298,16 @@ fn digest(d: Deployment, game_id: u32, guards: Span<GuardKey>, homes: Span<u64>)
     )
 }
 
+fn place_in(homes: Span<u64>, home: u64) -> u32 {
+    if home == 0 {
+        return 0;
+    }
+    let mut place = 0;
+    while *homes.at(place) != home {
+        place += 1;
+    }
+    place + 1
+}
 
 fn append_accounting(ref values: Array<felt252>, game_id: u32, homes: Span<u64>) {
     let state = crate::state::read();

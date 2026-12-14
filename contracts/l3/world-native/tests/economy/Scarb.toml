@@ -11,6 +11,7 @@ snforge_std.workspace = true
 assert_macros.workspace = true
 eternum_cubit.workspace = true
 games_storage.workspace = true
+realms_player_account.workspace = true
 realms_vrf_verifier.workspace = true
 
 [dependencies.world_test_support]
@@ -31,7 +32,7 @@ build-external-contracts = []
 name = "world_tests_economy_contracts"
 test-type = "integration"
 source-path = "../contracts.cairo"
-build-external-contracts = ["world_native::*", "world_test_support::*", "realms_vrf_verifier::Verifier"]
+build-external-contracts = ["world_native::*", "world_test_support::*", "realms_player_account::*", "realms_vrf_verifier::Verifier"]
 
 [tool.snforge]
 workspace = true

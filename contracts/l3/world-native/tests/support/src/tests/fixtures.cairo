@@ -121,37 +121,8 @@ pub mod TroopFixture {
     }
 }
 
-#[starknet::interface]
-pub trait IAccountUpgrade<T> {
-    fn upgrade(ref self: T, class_hash: starknet::ClassHash);
-}
-
 #[starknet::contract]
-pub mod AccountFixture {
-    use starknet::storage::{StoragePointerReadAccess, StoragePointerWriteAccess};
-    #[storage]
-    struct Storage {
-        realms_id: felt252,
-    }
-    #[constructor]
-    fn constructor(ref self: ContractState, realms_id: felt252, guardian_public_key: felt252) {
-        assert!(guardian_public_key != 0, "zero guardian");
-        self.realms_id.write(realms_id);
-    }
-    #[external(v0)]
-    fn realms_id(self: @ContractState) -> felt252 {
-        self.realms_id.read()
-    }
-    #[abi(embed_v0)]
-    impl Upgrade of super::IAccountUpgrade<ContractState> {
-        fn upgrade(ref self: ContractState, class_hash: starknet::ClassHash) {
-            starknet::syscalls::replace_class_syscall(class_hash).unwrap();
-        }
-    }
-}
-
-#[starknet::contract]
-pub mod AccountUpgradeFixture {
+pub mod ImpostorFixture {
     #[storage]
     struct Storage {}
     #[external(v0)]
@@ -160,3 +131,42 @@ pub mod AccountUpgradeFixture {
     }
 }
 
+#[starknet::contract]
+pub mod StuckAccountFixture {
+    use starknet::storage::StoragePointerReadAccess;
+    #[storage]
+    struct Storage {
+        realms_id: felt252,
+    }
+    #[external(v0)]
+    fn realms_id(self: @ContractState) -> felt252 {
+        self.realms_id.read()
+    }
+}
+
+#[starknet::contract]
+pub mod SuccessorAccountFixture {
+    use realms_player_account::games::{IGamesAuthenticationDispatcher, IGamesAuthenticationDispatcherTrait};
+    use starknet::storage::{Map, StorageMapReadAccess, StoragePointerReadAccess};
+    use starknet::syscalls::replace_class_syscall;
+    use starknet::{ContractAddress, SyscallResultTrait};
+    #[storage]
+    struct Storage {
+        realms_id: felt252,
+        games: ContractAddress,
+        devices: Map<felt252, bool>,
+    }
+    #[external(v0)]
+    fn realms_id(self: @ContractState) -> felt252 {
+        self.realms_id.read()
+    }
+    #[external(v0)]
+    fn is_device(self: @ContractState, device_key: felt252) -> bool {
+        self.devices.read(device_key)
+    }
+    #[external(v0)]
+    fn upgrade(ref self: ContractState) {
+        let games = IGamesAuthenticationDispatcher { contract_address: self.games.read() };
+        replace_class_syscall(games.authentication().account_class).unwrap_syscall();
+    }
+}

@@ -10,7 +10,7 @@ const MAIN: u64 = FIXTURE_START + 3600;
 
 fn two_player_roster() -> (super::Deployment, u32, ContractAddress) {
     let (d, game_id) = blitz_game();
-    let (rival, _) = super::deploy_player(3, super::GUARDIAN);
+    let rival = super::deploy_player(d.games, 3);
     record_roster(d, game_id, array![d.actor, rival].span());
     (d, game_id, rival)
 }

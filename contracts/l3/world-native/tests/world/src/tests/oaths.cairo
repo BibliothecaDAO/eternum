@@ -119,7 +119,7 @@ fn a_used_shrine_opens_a_persistent_pick_then_the_real_command_takes_replaces_an
     let take = ChooseOath {
         explorer_id: key.explorer_id, expected_pick: first.oath_pick, oath: Some(taken), replace: None,
     };
-    let other = super::bind_authority(d);
+    let other = super::second_player(d);
     let mut refused = snforge_std::spy_events();
     assert!(
         !super::resource_commands::execute_in_game(

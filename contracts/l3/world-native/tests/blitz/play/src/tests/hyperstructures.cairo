@@ -10,7 +10,7 @@ const NOW: u64 = FIXTURE_START + 40;
 
 fn seated_pair() -> (super::Deployment, u32) {
     let (d, game_id) = blitz_game();
-    let (rival, _) = super::deploy_player(3, super::GUARDIAN);
+    let rival = super::deploy_player(d.games, 3);
     record_roster(d, game_id, array![d.actor, rival].span());
     assert_executes(d, game_id, super::Command::SeatBlitzRoster(()), NOW);
     assert_executes(d, game_id, super::Command::SeatBlitzRoster(()), NOW);
@@ -114,7 +114,7 @@ fn east_of(coord: Coord, steps: u32) -> Coord {
 
 fn unguarded_hyperstructure() -> (super::Deployment, u32, starknet::ContractAddress, ResourceKey, Coord) {
     let (d, game_id) = blitz_game();
-    let (rival, _) = super::deploy_player(3, super::GUARDIAN);
+    let rival = super::deploy_player(d.games, 3);
     record_roster(d, game_id, array![d.actor, rival].span());
     assert_executes(d, game_id, super::Command::SeatBlitzRoster(()), NOW);
     assert_executes(d, game_id, super::Command::SeatBlitzRoster(()), NOW);

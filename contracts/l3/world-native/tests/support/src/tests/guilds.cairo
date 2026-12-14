@@ -6,7 +6,7 @@ pub use crate::resources::ResourceKey;
 pub use super::resource_commands::execute;
 pub fn setup() -> (super::Deployment, ResourceKey, ResourceKey, ContractAddress) {
     let (d, home, second) = super::resource_commands::setup();
-    (d, home, second, super::player_address(3))
+    (d, home, second, super::player_address(d.games, 3))
 }
 pub fn view(d: super::Deployment) -> IGuildsDispatcher {
     IGuildsDispatcher { contract_address: d.games }

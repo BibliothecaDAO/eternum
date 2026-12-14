@@ -19,7 +19,7 @@ pub fn setup() -> (Deployment, ResourceKey, ResourceKey) {
 pub fn setup_in_deployment(deployment: Deployment) -> (Deployment, ResourceKey, ResourceKey) {
     let game_id = play_fixture::create_game(deployment.games, play_fixture::fixture_params('resources'));
     assert!(game_id == 3, "the resource game follows the two fixture games");
-    let (neighbour, _) = super::deploy_player(3, super::GUARDIAN);
+    let neighbour = super::deploy_player(deployment.games, 3);
     let source = play_fixture::settled_home(deployment, game_id, deployment.actor, 1, play_fixture::FIXTURE_START);
     let target = play_fixture::settled_home(deployment, game_id, neighbour, 2, play_fixture::FIXTURE_START);
     (deployment, source, target)

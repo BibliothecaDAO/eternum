@@ -1,5 +1,7 @@
 pub use fixtures::{IFixtureDispatcher, IFixtureDispatcherTrait};
 pub use play_fixture::{IPlayFixtureSafeDispatcher, IPlayFixtureSafeDispatcherTrait, TestAction};
+use snforge_std::signature::KeyPairTrait;
+use snforge_std::signature::stark_curve::{StarkCurveKeyPair, StarkCurveKeyPairImpl};
 pub use snforge_std::{
     ContractClassTrait, DeclareResultTrait, EventSpyTrait, EventsFilterTrait, declare, spy_events,
     start_cheat_block_timestamp, start_cheat_caller_address,
@@ -68,9 +70,10 @@ pub mod village;
 pub struct Deployment {
     pub games: ContractAddress,
     pub actor: ContractAddress,
-    pub account_class: ClassHash,
 }
-pub const GUARDIAN: felt252 = 98765;
+pub fn guardian() -> StarkCurveKeyPair {
+    KeyPairTrait::from_secret_key(0x6a4d)
+}
 pub const TEST_L2_GAS_BOUND: u64 = 1200000000;
 pub fn vrf_key() -> realms_vrf_verifier::vendor::ecvrf::Point {
     realms_vrf_verifier::vendor::ecvrf::Point { x: core::ec::stark_curve::GEN_X, y: core::ec::stark_curve::GEN_Y }
@@ -79,23 +82,26 @@ pub fn append_vrf_configuration(ref calldata: Array<felt252>) {
     vrf_key().serialize(ref calldata);
     calldata.append(TEST_L2_GAS_BOUND.into());
 }
-pub fn player_address(realms_id: felt252) -> ContractAddress {
-    crate::games::player_account_address(realms_id, declare_logic("AccountFixture"), GUARDIAN)
+pub fn append_accounts(ref calldata: Array<felt252>) {
+    calldata.append(declare_logic("RealmsAccount").into());
+    calldata.append(guardian().public_key);
 }
-pub fn deploy_player(realms_id: felt252, guardian: felt252) -> (ContractAddress, ClassHash) {
-    let class = declare_logic("AccountFixture");
-    let address = crate::games::player_account_address(realms_id, class, guardian);
+pub fn player_address(games: ContractAddress, realms_id: felt252) -> ContractAddress {
+    crate::games::player_account_address(realms_id, declare_logic("RealmsAccount"), games)
+}
+pub fn deploy_player(games: ContractAddress, realms_id: felt252) -> ContractAddress {
+    let address = player_address(games, realms_id);
     if starknet::syscalls::get_class_hash_at_syscall(address).unwrap() == 0.try_into().unwrap() {
         let (deployed, _) = starknet::syscalls::deploy_syscall(
-            class, realms_id, array![realms_id, guardian].span(), true,
+            declare_logic("RealmsAccount"), realms_id, array![realms_id, games.into()].span(), true,
         )
             .unwrap();
         assert_eq!(deployed, address);
     }
-    (address, class)
+    address
 }
 pub fn authority() -> ContractAddress {
-    player_address(2)
+    'authority'.try_into().unwrap()
 }
 pub fn deploy(name: ByteArray, calldata: @Array<felt252>) -> (ContractAddress, ClassHash) {
     let class = declare(name).unwrap().contract_class();
@@ -108,9 +114,8 @@ pub fn setup(seed_games: bool) -> Deployment {
 pub fn setup_with_structures(seed_games: bool, structures_class: ByteArray) -> Deployment {
     setup_with_domains(seed_games, structures_class, "TroopFixture")
 }
-pub fn bind_authority(d: Deployment) -> Deployment {
-    deploy_player(2, GUARDIAN);
-    Deployment { actor: authority(), ..d }
+pub fn second_player(d: Deployment) -> Deployment {
+    Deployment { actor: deploy_player(d.games, 2), ..d }
 }
 pub fn declare_logic(name: ByteArray) -> ClassHash {
     *declare(name).unwrap().contract_class().class_hash
@@ -123,10 +128,16 @@ pub fn setup_with_host(
 ) -> Deployment {
     setup_family(seed_games, structures_class, troops_class, host, crate::game::FRONTIER)
 }
+fn free_games_address() -> ContractAddress {
+    let mut address = 'games';
+    while starknet::syscalls::get_class_hash_at_syscall(address.try_into().unwrap()).unwrap().into() != 0_felt252 {
+        address += 1;
+    }
+    address.try_into().unwrap()
+}
 pub fn setup_family(
     seed_games: bool, structures_class: ByteArray, troops_class: ByteArray, host: ByteArray, family: u8,
 ) -> Deployment {
-    let (actor, account_class) = deploy_player(1, GUARDIAN);
     let movement = if troops_class == "TroopFixture" {
         declare_logic("TroopFixture")
     } else {
@@ -139,9 +150,8 @@ pub fn setup_family(
         declare_logic("EconomyLogic"), declare_logic("PrizesLogic"), declare_logic("RegistryLogic"),
         declare_logic("CombatLogic"), declare_logic("BridgeLogic"), declare_logic("RelicsLogic"), movement,
     ];
-    let authentication = crate::games::Authentication { account_class, guardian_public_key: GUARDIAN };
-    let mut calldata = array![authority().into(), authority().into()];
-    authentication.serialize(ref calldata);
+    let mut calldata = array![authority().into()];
+    append_accounts(ref calldata);
     calldata.append(1);
     crate::logic::release::Release {
         family, previous: 0, slot_count: crate::slots::required_slots(family), migration: 0.try_into().unwrap(),
@@ -149,14 +159,16 @@ pub fn setup_family(
         .serialize(ref calldata);
     classes.span().serialize(ref calldata);
     append_vrf_configuration(ref calldata);
-    let (games, _) = deploy(host, @calldata);
+    let (games, _) = declare(host).unwrap().contract_class().deploy_at(@calldata, free_games_address()).unwrap();
+    let actor = deploy_player(games, 1);
+    set_launcher(Deployment { games, actor }, authority());
     if seed_games {
         play_fixture::create_games(games);
     }
     start_cheat_caller_address(games, actor);
     snforge_std::start_cheat_account_contract_address(games, actor);
     start_cheat_block_timestamp(games, play_fixture::FIXTURE_START);
-    Deployment { games, actor, account_class }
+    Deployment { games, actor }
 }
 pub fn context(games: ContractAddress, game_id: u32) -> ExecutionContext {
     if starknet::get_contract_address() == games {

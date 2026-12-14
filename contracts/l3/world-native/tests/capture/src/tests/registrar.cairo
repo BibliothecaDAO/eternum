@@ -693,7 +693,7 @@ fn open_frontier_settlement_uses_only_each_players_home_and_entry() {
     let before = next_setup_entity(d, game_id);
     let views = ISettlementViewsDispatcher { contract_address: d.games };
     let progress = views.settlement_progress(game_id);
-    let other = super::bind_authority(d);
+    let other = super::second_player(d);
     let command = Command::SettleSeason(
         crate::realms::SettleSeason { selected_realm: None, order: Some(aspect_order(1)) },
     );
