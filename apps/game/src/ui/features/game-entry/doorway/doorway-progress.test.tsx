@@ -96,7 +96,7 @@ it("renders the Frontier lockup, Aspect Facet, Entering Realm heading, and day s
 it("never shows progress or a redundant mode title on Sign in, Retry, Devices, Refused, or Ended blocker screens", () => {
   const blockers = [
     doorwayView({ source: "entry", phase: "account", audience: "player", signedIn: false }),
-    doorwayView({ source: "entry", phase: "settlement-waiting", audience: "player", signedIn: true }),
+    doorwayView({ source: "entry", phase: "waiting", audience: "player", signedIn: true }),
     doorwayView({ source: "boot", phase: "select_world", audience: "player", waiting: true }),
     doorwayView({ source: "boot", phase: "error", audience: "player" }),
     doorwayView({ source: "boot", phase: "error", audience: "player", accountError: "device_limit_reached" }),
@@ -144,9 +144,9 @@ it("never traps on a not-started game: shows the start time and Back to Play wit
             path="/enter/:chain/:game"
             element={
               <DoorwayScreen
-                view={doorwayView({ source: "entry", phase: "settlement-waiting", audience: "player", signedIn: true })}
+                view={doorwayView({ source: "entry", phase: "waiting", audience: "player", signedIn: true })}
                 realm={null}
-                game={{ mode: "frontier", clock: { start_settling_at: startsAt } }}
+                game={{ mode: "frontier", clock: { start_settling_at: startsAt, start_main_at: startsAt } }}
                 onRetry={() => {}}
                 onSignIn={() => {}}
               />
@@ -176,47 +176,31 @@ it("never traps on a not-started game: shows the start time and Back to Play wit
   }
 });
 
-it("counts down to start_settling_at on entry and start_main_at on play-route boot", async () => {
+it.each([
+  { mode: "frontier", opens: "settling", opensIn: 2 * 3600 + 30 * 60, otherIn: 10 * 3600 },
+  { mode: "blitz", opens: "the main phase", opensIn: 10 * 3600, otherIn: 2 * 3600 + 30 * 60 },
+] as const)("counts down to when a $mode game opens, $opens, on both doorways", async ({ mode, opensIn, otherIn }) => {
   const now = 1_800_000_000;
-  const settlingAt = now + 2 * 3600 + 30 * 60;
-  const mainAt = now + 10 * 3600;
-  const game = { mode: "frontier" as const, clock: { start_settling_at: settlingAt, start_main_at: mainAt } };
+  const game = { mode, clock: { start_settling_at: now + 2 * 3600 + 30 * 60, start_main_at: now + 10 * 3600 } };
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(now * 1000);
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
-    await act(async () =>
-      root.render(
-        <MemoryRouter initialEntries={["/enter/0xa/4"]}>
-          <DoorwayScreen
-            view={doorwayView({ source: "entry", phase: "settlement-waiting", audience: "player", signedIn: true })}
-            realm={null}
-            game={game}
-            onRetry={() => {}}
-            onSignIn={() => {}}
-          />
-        </MemoryRouter>,
-      ),
-    );
-    expect(container.textContent).toContain(clockLine("starts", settlingAt, now));
-    expect(container.textContent).not.toContain(clockLine("starts", mainAt, now));
-
-    await act(async () =>
-      root.render(
-        <MemoryRouter initialEntries={["/g/0xa/4/map"]}>
-          <DoorwayScreen
-            view={doorwayView({ source: "boot", phase: "await_account", audience: "player", waiting: true })}
-            realm={null}
-            game={game}
-            onRetry={() => {}}
-            onSignIn={() => {}}
-          />
-        </MemoryRouter>,
-      ),
-    );
-    expect(container.textContent).toContain(clockLine("starts", mainAt, now));
-    expect(container.textContent).not.toContain(clockLine("starts", settlingAt, now));
+    for (const view of [
+      doorwayView({ source: "entry", phase: "waiting", audience: "player", signedIn: true }),
+      doorwayView({ source: "boot", phase: "await_account", audience: "player", waiting: true }),
+    ]) {
+      await act(async () =>
+        root.render(
+          <MemoryRouter>
+            <DoorwayScreen view={view} realm={null} game={game} onRetry={() => {}} onSignIn={() => {}} />
+          </MemoryRouter>,
+        ),
+      );
+      expect(container.textContent).toContain(clockLine("starts", now + opensIn, now));
+      expect(container.textContent).not.toContain(clockLine("starts", now + otherIn, now));
+    }
   } finally {
     await act(async () => root.unmount());
     vi.useRealTimers();

@@ -849,7 +849,11 @@ export const LAB_DOORWAYS = {
     realm: null,
   },
   waiting: {
-    view: doorwayView({ source: "entry", phase: "settlement-waiting", audience: "player", signedIn: true }),
+    view: doorwayView({ source: "entry", phase: "waiting", audience: "player", signedIn: true }),
+    realm: null,
+  },
+  "no-seat": {
+    view: doorwayView({ source: "entry", phase: "no-seat", audience: "player", signedIn: true }),
     realm: null,
   },
   preparing: {

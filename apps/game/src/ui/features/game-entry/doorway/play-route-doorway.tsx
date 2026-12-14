@@ -7,13 +7,14 @@ import { getCurrentPlayRouteBootToken, usePlayRouteReadinessStore } from "@/game
 import { useAccountAddress, useAccountStore } from "@/hooks/store/use-account-store";
 import { useGameEntry } from "@/hooks/use-game-entry";
 import { parsePlayRoute } from "@/play/navigation/play-route";
-import { isGameNotStarted } from "@/runtime/world/directory";
 import type { DirectoryGame } from "@/shell/herald";
 import { resultsHref } from "@/shell/season-tab/results-link";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { modelPreparationShare, subscribeModelPreparation } from "@/three/model-preparation";
 import { BootDebugPanel } from "@/ui/debug/boot-debug-panel";
 
+import { useWallClockSeconds } from "@/shell/use-now";
+import { entryTime } from "../game-entry-phase";
 import { doorwayFoundedHome, toPaddedFeltAddress } from "./doorway-realm";
 import { DoorwayScreen } from "./doorway-screen";
 import { type DoorwayAudience, doorwayView, type GameRefusal } from "./doorway-view";
@@ -40,6 +41,7 @@ export const PlayRouteDoorway = ({
   const route = parsePlayRoute(location);
   const requestSignIn = useRequestSignIn();
   const entry = useRouteGame(route);
+  const now = useWallClockSeconds();
   const realm = useOwnRealm(audience, entry);
   const failedScene = usePlayRouteReadinessStore((state) => state.sceneFailure?.scene ?? null);
   const modelShare = useSyncExternalStore(subscribeModelPreparation, modelPreparationShare);
@@ -53,7 +55,7 @@ export const PlayRouteDoorway = ({
     realmCanOpen: realm !== null,
     ended,
     refused,
-    waiting: entry !== null && !ended && isGameNotStarted(entry),
+    waiting: entry !== null && !ended && entryTime(entry, now) === "before",
     modelShare,
     stalled,
   });

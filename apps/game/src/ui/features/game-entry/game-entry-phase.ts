@@ -1,6 +1,36 @@
+import type { HeraldGameDirectoryEntry } from "@bibliothecadao/eternum/game-sync";
+import { isGameOver } from "@/runtime/world/directory";
+
 type GameEntryBootstrapStatus = "idle" | "pending-world" | "loading" | "ready" | "error";
 
-export type GameEntryModalPhase = "loading" | "account" | "settlement-waiting" | "settlement" | "ready" | "error";
+export type GameEntryModalPhase =
+  | "loading"
+  | "waiting"
+  | "account"
+  | "settlement"
+  | "no-seat"
+  | "ready"
+  | "ended"
+  | "error";
+
+type EntryTime = "before" | "open" | "over";
+
+export const entryOpensAt = (
+  mode: HeraldGameDirectoryEntry["mode"],
+  clock: Pick<HeraldGameDirectoryEntry["clock"], "start_settling_at" | "start_main_at">,
+): number => (mode === "blitz" ? clock.start_main_at : clock.start_settling_at);
+
+export const entryTime = (
+  game: Pick<HeraldGameDirectoryEntry, "mode" | "status" | "clock" | "dev_mode_on">,
+  nowSeconds: number,
+): EntryTime => {
+  if (game.dev_mode_on) return "open";
+  if (isGameOver(game) || (game.clock.end_at > 0 && nowSeconds > game.clock.end_at)) return "over";
+  return nowSeconds < entryOpensAt(game.mode, game.clock) ? "before" : "open";
+};
+
+export const hasSeat = (game: Pick<HeraldGameDirectoryEntry, "player_state">): boolean =>
+  game.player_state !== null && (game.player_state.registered || game.player_state.structures.length > 0);
 
 interface ResolveGameEntryBlockingErrorInput {
   worldAvailabilityErrorMessage: string | null;
@@ -23,9 +53,8 @@ interface ResolveGameEntryModalPhaseInput {
   isEternumDevMode?: boolean;
   isSettlingAdditionalRealm?: boolean;
   checksComplete: boolean;
-  needsSettlement: boolean;
   canPlay: boolean;
-  isSettlementUnlocked: boolean;
+  time: EntryTime;
 }
 
 interface GameEntryPreflightInput {
@@ -40,20 +69,6 @@ export const isGameEntryPreflightComplete = ({
   hasAccount,
   settlementCheckComplete,
 }: GameEntryPreflightInput): boolean => isSpectateMode || !hasAccount || settlementCheckComplete;
-
-const resolveEternumSettlementPhase = ({
-  canPlay,
-  isSettlementUnlocked,
-}: {
-  canPlay: boolean;
-  isSettlementUnlocked: boolean;
-}): Extract<GameEntryModalPhase, "ready" | "settlement" | "settlement-waiting"> => {
-  if (canPlay) {
-    return "ready";
-  }
-
-  return isSettlementUnlocked ? "settlement" : "settlement-waiting";
-};
 
 export const resolveGameEntryBlockingError = ({
   worldAvailabilityErrorMessage,
@@ -93,11 +108,20 @@ export const resolveGameEntryModalPhase = ({
   isEternumDevMode = false,
   isSettlingAdditionalRealm = false,
   checksComplete,
-  needsSettlement,
   canPlay,
-  isSettlementUnlocked,
+  time,
 }: ResolveGameEntryModalPhaseInput): GameEntryModalPhase => {
-  if (hasPhaseError || bootstrapStatus === "error") {
+  const readFailed = hasPhaseError || bootstrapStatus === "error";
+
+  if (!isSpectateMode && time === "before") {
+    return "waiting";
+  }
+
+  if (!isSpectateMode && time === "over" && (readFailed || !canPlay)) {
+    return "ended";
+  }
+
+  if (readFailed) {
     return "error";
   }
 
@@ -119,21 +143,13 @@ export const resolveGameEntryModalPhase = ({
     return "account";
   }
 
-  if (isSeasonMode) {
-    if (!checksComplete) return "loading";
-    return resolveEternumSettlementPhase({
-      canPlay: canPlay && !(isEternumDevMode && isSettlingAdditionalRealm),
-      isSettlementUnlocked,
-    });
-  }
-
   if (!checksComplete) {
     return "loading";
   }
 
-  if (needsSettlement) {
-    return "settlement";
+  if (canPlay && !(isEternumDevMode && isSettlingAdditionalRealm)) {
+    return "ready";
   }
 
-  return "ready";
+  return isSeasonMode ? "settlement" : "no-seat";
 };

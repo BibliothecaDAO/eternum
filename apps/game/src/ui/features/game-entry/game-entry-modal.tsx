@@ -32,7 +32,6 @@ import { useGameEntry } from "@/hooks/use-game-entry";
 import { holdTap } from "@/observability/slow-taps";
 import { submitGameCommand } from "@/services/game-command";
 import { fetchSettlementSnapshot, type SettlementSnapshot } from "@/runtime/world/herald-pre-session-reader";
-import { isGameOver } from "@/runtime/world/directory";
 import { markGameEntryMilestone } from "@/ui/layouts/game-entry-timeline";
 import { resultsHref } from "@/shell/season-tab/results-link";
 import { questBonusOf } from "@/shell/season";
@@ -44,6 +43,8 @@ import { useEntryStalled } from "./doorway/entry-stall";
 import type { GameRef } from "@bibliothecadao/eternum/game-client";
 import { Account } from "starknet";
 import {
+  entryTime,
+  hasSeat,
   isGameEntryPreflightComplete,
   resolveGameEntryBlockingError,
   resolveGameEntryModalPhase,
@@ -62,7 +63,6 @@ const ENTRY_DIRECTORY_REFETCH_MS = 10_000;
 type SettlementStatus = {
   settledCount: number;
   canPlay: boolean;
-  needsSettlement: boolean;
 };
 
 type SettleStage = "idle" | "settling" | "syncing" | "done" | "error";
@@ -82,7 +82,6 @@ const deriveSettlementStatus = ({
   return {
     settledCount,
     canPlay,
-    needsSettlement: !canPlay,
   };
 };
 
@@ -146,7 +145,6 @@ export const GameEntryModal = ({
   const worldMode = worldMeta?.mode ?? "unknown";
   const isEternumMode = worldMode === "eternum";
   const isFrontierMode = worldMode === "frontier";
-  const gameOver = worldMeta ? isGameOver(worldMeta) : false;
   const isSeasonMode = isEternumMode || isFrontierMode;
   const isDevMode = worldMeta?.dev_mode_on === true;
   const isEternumDevMode = isEternumMode && isDevMode;
@@ -171,8 +169,7 @@ export const GameEntryModal = ({
   const [settleStage, setSettleStage] = useState<SettleStage>("idle");
   const [isSettling, setIsSettling] = useState(false);
   const [settledRealmCount, setSettledRealmCount] = useState(0);
-  const [needsSettlement, setNeedsSettlement] = useState(false);
-  const [canPlay, setCanPlay] = useState(false);
+  const [hasHome, setHasHome] = useState(false);
   const [takenRealmIds, setTakenRealmIds] = useState<number[]>([]);
   const choosesAspect = isFrontierMode && worldMeta?.aspect_members != null;
   const chosenRealm = useChosenRealm(heldRealmNumber, takenRealmIds);
@@ -190,8 +187,7 @@ export const GameEntryModal = ({
 
   const resetBootstrapDependentState = useCallback(() => {
     setPreflightError(null);
-    setNeedsSettlement(false);
-    setCanPlay(false);
+    setHasHome(false);
     setTakenRealmIds([]);
     setSettlementCheckComplete(false);
     setSettleStage("idle");
@@ -226,16 +222,13 @@ export const GameEntryModal = ({
   }, [game, isOpen]);
 
   const nowSeconds = useWallClockSeconds(isOpen);
-  const seasonStartAt = worldMeta?.clock.start_settling_at ?? null;
-  const seasonHasStarted = seasonStartAt != null && seasonStartAt <= nowSeconds;
-  const endAt = worldMeta?.clock.end_at;
-  const seasonNotEnded = endAt == null || endAt === 0 || nowSeconds <= endAt;
-  const seasonEnded = !isDevMode && (gameOver || (worldMeta != null && !seasonNotEnded));
-  const seasonTimingValid = isDevMode || (seasonHasStarted && seasonNotEnded);
+  const time = worldMeta ? entryTime(worldMeta, nowSeconds) : "open";
+  const canPlay = isSeasonMode ? hasHome : worldMeta !== null && hasSeat(worldMeta);
+  const checksComplete = settlementCheckComplete || !isSeasonMode;
   const entryPreflightComplete = isGameEntryPreflightComplete({
     isSpectateMode,
     hasAccount: account != null,
-    settlementCheckComplete,
+    settlementCheckComplete: checksComplete,
   });
   const bootstrapStatus: "idle" | "pending-world" | "loading" | "ready" | "error" = preflightError
     ? "error"
@@ -272,12 +265,11 @@ export const GameEntryModal = ({
       hasWorldMeta: worldMeta != null,
       hasAccount: account != null,
       isSeasonMode,
-      checksComplete: settlementCheckComplete,
-      needsSettlement,
+      checksComplete,
       canPlay,
       isEternumDevMode,
       isSettlingAdditionalRealm: devSettlementTarget !== null,
-      isSettlementUnlocked: seasonTimingValid,
+      time,
     });
 
     return result;
@@ -288,10 +280,9 @@ export const GameEntryModal = ({
     devSettlementTarget,
     phaseError,
     isSpectateMode,
-    settlementCheckComplete,
-    needsSettlement,
+    checksComplete,
     canPlay,
-    seasonTimingValid,
+    time,
     isSeasonMode,
     isCheckingWorldAvailability,
     worldMode,
@@ -312,8 +303,7 @@ export const GameEntryModal = ({
       setRegisteredRealmId(snapshot.heldRealmId);
       setTakenRealmIds(snapshot.takenRealmIds);
       setSettledRealmCount(status.settledCount);
-      setNeedsSettlement(status.needsSettlement);
-      setCanPlay(status.canPlay);
+      setHasHome(status.canPlay);
       return status;
     },
     [expectedSettlementCount],
@@ -355,8 +345,7 @@ export const GameEntryModal = ({
     }
 
     if (isSpectateMode) {
-      setNeedsSettlement(false);
-      setCanPlay(true);
+      setHasHome(true);
       setSettlementCheckComplete(true);
       return;
     }
@@ -367,8 +356,7 @@ export const GameEntryModal = ({
 
         const snapshot = await readSettlementSnapshot();
         if (!snapshot) {
-          setNeedsSettlement(false);
-          setCanPlay(false);
+          setHasHome(false);
           setSettlementCheckComplete(true);
           return;
         }
@@ -377,8 +365,7 @@ export const GameEntryModal = ({
         setSettlementCheckComplete(true);
       } catch (error) {
         setPreflightError(error instanceof Error ? error : new Error("Failed to check settlement status."));
-        setNeedsSettlement(false);
-        setCanPlay(false);
+        setHasHome(false);
         setSettlementCheckComplete(true);
       }
     };
@@ -393,7 +380,6 @@ export const GameEntryModal = ({
     preflightRetryNonce,
     game,
     isFrontierMode,
-    gameOver,
     readSettlementSnapshot,
     syncSettlementStateFromSnapshot,
   ]);
@@ -447,7 +433,6 @@ export const GameEntryModal = ({
 
   const finalizeSuccessfulSettlement = useCallback(() => {
     setSettleStage("done");
-    setNeedsSettlement(false);
     if (autoSettleEnabled && autoSettleEntryKey) {
       markCompleted(autoSettleEntryKey);
     }
@@ -641,7 +626,6 @@ export const GameEntryModal = ({
     signedIn: sessionStatus === "signed-in",
     accountError,
     foundingFailed: settleStage === "error" && !isFrontierMode,
-    ended: seasonEnded,
     stalled,
   });
 
@@ -677,6 +661,7 @@ export const GameEntryModal = ({
             : handleRetry
       }
       onSignIn={() => requestSignIn()}
+      onWatch={() => enterGame(true)}
       results={resultsHref(game)}
       asking={choosingHome}
       wide={choosingHome && !warnsOfSide && (choosesAspect || isFrontierMode)}

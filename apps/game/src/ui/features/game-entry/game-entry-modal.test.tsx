@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { canonicalRealm, getBlockTimestamp } from "@bibliothecadao/eternum";
@@ -12,6 +12,8 @@ import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 
 const settlement = vi.hoisted(() => ({
   settled: false,
+  mode: "frontier" as "frontier" | "blitz",
+  startedAgo: 60,
   aspects: false,
   heldRealmId: null as number | null,
   taken: [] as number[],
@@ -31,24 +33,25 @@ vi.mock("@/hooks/context/identity-session", async (original) => {
 });
 vi.mock("@/hooks/use-game-entry", () => ({
   useGameEntry: () => {
-    const now = Math.floor(Date.now() / 1000);
+    const start = Math.floor(Date.now() / 1000) - settlement.startedAgo;
     const entry = {
       game_id: GAME.gameId,
       name: "frontier-staging",
-      mode: "frontier",
+      mode: settlement.mode,
       dev_mode_on: false,
       quest_bonus_percent: 50,
       aspect_members: settlement.aspects ? { 1: 0, 2: 0, 3: 0, 4: 0 } : null,
       player_state: {
+        registered: settlement.settled,
         structures: settlement.settled
           ? [{ entity_id: 7, category: 1, realm_id: 3098, level: 2, name: FOUNDED_HOME }]
           : [],
       },
       clock: {
-        start_settling_at: now - 60,
-        start_main_at: now - 60,
-        scheduled_end_at: now + 3_600,
-        end_at: now + 3_600,
+        start_settling_at: start,
+        start_main_at: start,
+        scheduled_end_at: start + 3_660,
+        end_at: start + 3_660,
       },
     };
     return { data: entry, error: null };
@@ -117,6 +120,8 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   settlement.settled = false;
+  settlement.mode = "frontier";
+  settlement.startedAgo = 60;
   settlement.aspects = false;
   settlement.heldRealmId = null;
   settlement.taken = [];
@@ -128,6 +133,11 @@ afterEach(() => {
   useIdentitySessionStore.setState({ status: "loading", session: null });
 });
 
+const Address = () => {
+  const { pathname, search } = useLocation();
+  return <p data-address={`${pathname}${search}`} />;
+};
+
 /** The entry modal on its game, with Settings beside it for the wallet link's detour. */
 const openEntry = async () => {
   const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -137,6 +147,7 @@ const openEntry = async () => {
     root.render(
       <QueryClientProvider client={query}>
         <MemoryRouter initialEntries={["/play/frontier"]}>
+          <Address />
           <Routes>
             <Route path="/profile/settings" element={<p>Settings page</p>} />
             <Route path="*" element={<GameEntryModal isOpen game={GAME} />} />
@@ -181,7 +192,8 @@ const openEntry = async () => {
       .map((choice) => choice.getAttribute("aria-label"));
   /** The holdings asked again, as a later read of the step does (a refetch, a remount). */
   const askHoldingsAgain = async () => act(async () => query.invalidateQueries({ queryKey: ["held-realms"] }));
-  return { host, query, featured, strip, checked, pick, press, found, askHoldingsAgain, close };
+  const address = () => host.querySelector<HTMLElement>("[data-address]")!.dataset.address;
+  return { host, query, address, featured, strip, checked, pick, press, found, askHoldingsAgain, close };
 };
 
 it("renders spectator entry before any head without reading the chain clock", async () => {
@@ -1094,6 +1106,83 @@ it("shows settlement_not_open accurately and clears stale settlementError when s
 
     await entry.press(words.homeStep.playFreeTab);
     await vi.waitFor(() => expect(entry.host.textContent).not.toContain(words.homeStep.settlementNotOpen));
+  } finally {
+    await entry.close();
+  }
+});
+
+const MAP = `/g/${GAME.chainId}/${GAME.gameId}/map`;
+const STARTED_AGO = { before: -3_600, during: 1_800, after: 7_200 };
+const openGame = (
+  mode: typeof settlement.mode,
+  time: keyof typeof STARTED_AGO,
+  viewer: "a seat" | "no seat" | "signed out",
+) => {
+  setViewportWidth(1440);
+  Object.assign(settlement, { mode, startedAgo: STARTED_AGO[time], settled: viewer === "a seat", aspects: true });
+  if (viewer === "signed out") useIdentitySessionStore.setState({ status: "anonymous", session: null });
+  else signIn(null);
+  return openEntry();
+};
+
+describe.each(["blitz", "frontier"] as const)("the link to a %s game", (mode) => {
+  it.each(["a seat", "no seat", "signed out"] as const)("says when the game starts, before it: %s", async (viewer) => {
+    const entry = await openGame(mode, "before", viewer);
+    try {
+      expect(entry.host.textContent).toContain(words.doorway.notStarted);
+      expect(entry.host.textContent).toMatch(/Starts \d\d:\d\d/);
+      expect(entry.host.textContent).not.toContain(words.doorway.signInToPlay);
+    } finally {
+      await entry.close();
+    }
+  });
+
+  it.each(["during", "after"] as const)("opens the map for a player with a seat: %s", async (time) => {
+    const entry = await openGame(mode, time, "a seat");
+    try {
+      await vi.waitFor(() => expect(entry.address()).toMatch(new RegExp(`^${MAP}(?!.*spectate)`)));
+    } finally {
+      await entry.close();
+    }
+  });
+
+  it("asks a signed-out visitor to sign in during the match", async () => {
+    const entry = await openGame(mode, "during", "signed out");
+    try {
+      expect(entry.host.textContent).toContain(words.doorway.signInToPlay);
+    } finally {
+      await entry.close();
+    }
+  });
+
+  it.each(["no seat", "signed out"] as const)("leads to Results after the end: %s", async (viewer) => {
+    const entry = await openGame(mode, "after", viewer);
+    try {
+      expect(entry.host.textContent).toContain(words.doorway.ended);
+      await entry.press(words.app.results);
+      expect(entry.address()).toBe(`/results/${GAME.chainId}-${GAME.gameId}`);
+    } finally {
+      await entry.close();
+    }
+  });
+});
+
+it("tells a player with no seat so during a Blitz match, and lets them watch it", async () => {
+  const entry = await openGame("blitz", "during", "no seat");
+  try {
+    expect(entry.host.textContent).toContain(words.doorway.noSeat);
+    await entry.press(words.app.watch);
+    expect(entry.address()).toBe(`${MAP}?spectate=true`);
+  } finally {
+    await entry.close();
+  }
+});
+
+it("offers a player with no home the Aspects to found one in during a Frontier season", async () => {
+  const entry = await openGame("frontier", "during", "no seat");
+  try {
+    await vi.waitFor(() => expect(entry.found()).toBeDefined());
+    expect(entry.host.textContent).not.toContain(words.doorway.noSeat);
   } finally {
     await entry.close();
   }
