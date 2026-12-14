@@ -18,9 +18,9 @@ fn a_blitz_game_refuses_what_its_roster_and_map_leave_no_use_for() {
         entity_id: 1, kind: crate::army_relics::RelicKind::Blade, expected_rank: 1,
     };
     let closed = array![
-        super::Command::ReceiveVillageArmy(1), super::Command::ApplyRelic(relic),
-        super::Command::ProvisionRealm(1), super::Command::ProvisionAndUpgradeRealm(1),
-        super::Command::SettleSeason(season), super::Command::ToggleAlternate(portal),
+        super::Command::ReceiveVillageArmy(1), super::Command::ApplyRelic(relic), super::Command::ProvisionRealm(1),
+        super::Command::ProvisionAndUpgradeRealm(1), super::Command::SettleSeason(season),
+        super::Command::ToggleAlternate(portal),
     ];
     for command in closed {
         super::assert_entry_refusal(deployment, game_id, 1, encode(command), "command disabled");

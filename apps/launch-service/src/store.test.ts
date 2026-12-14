@@ -117,7 +117,7 @@ test("one Frontier season is created once by every tick and continued like any f
   expect((await store.startNext(Date.now()))?.id).toBe(next.id);
 });
 
-test("every game run's name is listed per environment and chain, whatever its state", async () => {
+test("every game run's name is listed per chain, whatever its family or state", async () => {
   const seasonStart = "2027-01-01T00:00:00.000Z";
   const chain = new D1LaunchStore(database.db, testChain("0x1"));
   const other = new D1LaunchStore(database.db, testChain("0x2"));
@@ -126,9 +126,9 @@ test("every game run's name is listed per environment and chain, whatever its st
   await completeFreeFixture(chain, (await chain.startNext(Date.now()))!.id, frontierSummary(done.name, seasonStart));
   await new D1CalendarStore(database.db).set(season("2027-04-30T00:00:00.000Z"), Date.parse("2027-04-29T00:00:00Z"));
   const next = await chain.schedule(frontierSeasonRequest(season("2027-04-30T00:00:00.000Z")));
-  await chain.enqueue({ environment: "madara.blitz", gameName: "bltz-7" });
+  const blitz = await chain.enqueue({ environment: "madara.blitz", gameName: "bltz-7" });
   const elsewhere = await other.schedule(frontierSeasonRequest(season("2027-04-30T00:00:00.000Z")));
-  expect((await chain.gameNames()).sort()).toEqual([done.name, next.name].sort());
+  expect((await chain.gameNames()).sort()).toEqual([done.name, next.name, blitz.name].sort());
   expect(await other.gameNames()).toEqual([elsewhere.name]);
 });
 
