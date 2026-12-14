@@ -358,9 +358,8 @@ def publish_releases(directory, config, report_stage=ignore_stage):
         replace_herald(directory)
         wait_for_identity(config)
     served = served_releases(config)
-    releases = sorted({*map(int, native["releases"]), *(current["releaseId"] for current in native["current"].values())})
-    unpublished = [release for release in releases
-                   if served.get(str(release), {}).get("schema") != native["activeSchema"]]
+    unpublished = [current["releaseId"] for current in native["current"].values()
+                   if served.get(str(current["releaseId"]), {}).get("schema") != native["activeSchema"]]
     if served != native["releases"] or unpublished:
         raise RuntimeError(f"Herald does not publish releases {unpublished or sorted(map(int, native['releases']))}")
 
@@ -383,6 +382,11 @@ def release_differences(release, manifest):
             for difference in [*release_table_differences(shipped, manifest), *fixed_differences(shipped, manifest)]]
 
 
+def grown_from():
+    """The schemas every row of which the current one still decodes."""
+    return json.loads((shard.ROOT / "contracts/l3/world-native/schema/grown-from.json").read_text())
+
+
 def line_differences(release, manifest):
     """The image's releases the shard has not registered must be the next ones: init registers them on the running
     shard. One it has registered must still be what its family runs."""
@@ -396,14 +400,17 @@ def line_differences(release, manifest):
 
 
 def release_table_differences(shipped, manifest):
-    """What a registered release replaces: its id, its logic classes and its migration."""
+    """What a registered release replaces: its id, its schema, its logic classes and its migration."""
+    native = manifest["native"]
     release_id, logic = shipped["releaseId"], shipped["classes"]["logic"]
-    current = manifest["native"].get("current", {}).get(str(shipped["family"]))
+    current = native.get("current", {}).get(str(shipped["family"]))
     if current is None:
         return [f"family {shipped['family']} runs no release, release has {release_id}"]
     differences = []
     if current["releaseId"] != release_id:
         differences.append(f"release id {current['releaseId']}, release has {release_id}")
+    elif native["releases"][str(release_id)]["schema"] != shipped["schema"]:
+        differences.append(f"schema {native['releases'][str(release_id)]['schema']}, release has {shipped['schema']}")
     for name in sorted(set(current["logic"]) | set(logic)):
         if not same(current["logic"].get(name), logic.get(name)):
             differences.append(f"{name} class {current['logic'].get(name)}, release has {logic.get(name)}")
@@ -414,11 +421,11 @@ def release_table_differences(shipped, manifest):
 
 
 def fixed_differences(release, manifest):
-    """What no release changes on a running shard: its schema, its Games, verifier and account classes."""
+    """What no release changes on a running shard: its Games, verifier and account classes, and the rows it holds."""
     native, classes = manifest["native"], release["classes"]
     differences = []
-    if native["activeSchema"] != release["schema"]:
-        differences.append(f"schema {native['activeSchema']}, release has {release['schema']}")
+    if native["activeSchema"] not in (release["schema"], *grown_from()):
+        differences.append(f"schema {native['activeSchema']}, which release schema {release['schema']} did not grow from")
     if not same(native["gamesClassHash"], classes["games"]):
         differences.append(f"Games class {native['gamesClassHash']}, release has {classes['games']}")
     if not same(native.get("verifierClassHash"), classes.get("verifier")):

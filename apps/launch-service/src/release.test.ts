@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { advanceGames, openForNewGames, type ReleaseChain, type ReleaseIdentity } from "./release";
 import { D1LaunchStore } from "./store";
 import { createLaunchTestDatabase, testChain } from "./test-database";
+import grownFrom from "../../../contracts/l3/world-native/schema/grown-from.json";
 import { releaseLine } from "../../../packages/core/src/test-support/releases";
 
 const SCHEMA = "2fbdecd09f961d7b387524eef591d8a0185c2dea59c7c334560c9789a444149e";
@@ -190,6 +191,15 @@ test.each([
   const { chain, applied } = shard(2, { 1: 1 });
   await expect(advanceGames(chain, herald, candidate(2), ["game-1"])).rejects.toThrow("release_unpublished");
   expect(applied).toEqual([]);
+});
+
+test("a game advances off a release of an older schema the commit's grew from", async () => {
+  const { chain, applied } = shard(2, { 1: 1 });
+  const herald = {
+    releases: { ...releaseLine(grownFrom[0]!, [1]), "2": { schema: SCHEMA, family: 1, previous: 1 } },
+  };
+  await advanceGames(chain, herald, candidate(2), ["game-1"]);
+  expect(applied).toEqual([[1, 2]]);
 });
 
 test("a game pinned past the release is refused, and no other game moves", async () => {

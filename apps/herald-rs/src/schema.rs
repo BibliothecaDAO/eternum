@@ -1,6 +1,6 @@
 use serde::Deserialize;
 use serde_json::Value;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use crate::felt::Felt;
 
@@ -145,6 +145,7 @@ pub struct LayoutInfo {
 pub struct Registry {
     pub world: Felt,
     pub schema_identity: String,
+    pub schemas: HashSet<String>,
     pub deployment_block: u64,
     pub shard_chain_id: Option<String>,
     pub entry_roster: u64,
@@ -166,6 +167,7 @@ impl Registry {
         if world.is_zero() {
             return Err("Zero Games emitter".into());
         }
+        let schemas = native.schemas.keys().cloned().collect();
         let schema = native
             .schemas
             .remove(&native.active_schema)
@@ -225,6 +227,7 @@ impl Registry {
                 .and_then(|shard| shard["chainId"].as_str())
                 .map(str::to_string),
             schema_identity: native.active_schema,
+            schemas,
             deployment_block: native.deployment_block,
             by_identity: models
                 .iter()

@@ -55,7 +55,6 @@ export function uniqueEventLayouts(layouts) {
   return [...byPrefix.values()];
 }
 
-/** Herald decodes every family with one schema: an event outside it stops its whole fold. */
 export function assertEventsInSchema(schemaEvents, layouts) {
   const shape = ({ name, prefix, members }) =>
     JSON.stringify([name, prefix, members.map(({ name, type, kind }) => [name, type, kind])]);

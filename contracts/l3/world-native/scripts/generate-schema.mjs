@@ -286,7 +286,6 @@ console.log(`Generated ${schema.models.length} models at ${fileURLToPath(new URL
 
 await writeJson("schema/bindings.json", {
   schemaIdentity: schema.identity,
-  schemaGrownFrom: JSON.parse(await readFile(new URL("schema/grown-from.json", root), "utf8")),
   commandAbi,
   events: schema.events.map(({ name, scope }) => ({ name, scope })),
   models: [

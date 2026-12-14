@@ -1,3 +1,4 @@
+import { readsSchema } from "../../../contracts/l3/world-native/codec/readable-schemas";
 import type { ShardManifest } from "@bibliothecadao/eternum/game-sync";
 import type { RegisteredShard } from "@realms-world/value-ledger";
 
@@ -173,8 +174,12 @@ async function runningGamePins(chain: ReleaseChain, gameNames: readonly string[]
 
 /** Herald decodes every release from the oldest pin up with the commit's schema, or a game would leave its clients. */
 function requirePublished(herald: PublishedReleases, release: ReleaseIdentity, releaseIds: readonly number[]) {
-  for (const releaseId of [release.releaseId, ...releaseIds])
-    if (herald.releases[String(releaseId)]?.schema !== release.schema) throw new Error("release_unpublished");
+  const schemaOf = (releaseId: number) => herald.releases[String(releaseId)]?.schema;
+  if (
+    schemaOf(release.releaseId) !== release.schema ||
+    !releaseIds.every((id) => readsSchema(release.schema, schemaOf(id)))
+  )
+    throw new Error("release_unpublished");
 }
 
 async function advanceGame(

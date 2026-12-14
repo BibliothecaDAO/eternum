@@ -561,6 +561,46 @@ async function untilHalted(base: string) {
   }
 }
 
+function grownWorld(): string {
+  const document = JSON.parse(readFileSync(manifestPath, "utf8"));
+  const schema = JSON.parse(readFileSync(join(root, "contracts/l3/world-native/schema/schema.json"), "utf8"));
+  document.native.schemas[schema.identity] = schema;
+  document.native.activeSchema = schema.identity;
+  const path = join(out, "grown-world.json");
+  writeFileSync(path, JSON.stringify(document));
+  return path;
+}
+
+const heldRows = ({ models }: Checkpoint) =>
+  new Map(models.filter(({ rows }) => rows.length > 0).map(({ model, rows }) => [model, rows.map(canonical).sort()]));
+
+async function growthPhase(last: number, world: World, fake: Node): Promise<string[]> {
+  fake.setHead(last);
+  const before = await savedCheckpoint(world.databaseUrl, last);
+  const blockReads = () => fake.requests().starknet_getEvents ?? 0;
+  const herald = startHerald("growth", { ...world, manifestPath: grownWorld() });
+  try {
+    const started = blockReads();
+    const readyMs = await herald.untilConfirmed(last);
+    const read = blockReads() - started;
+    await herald.stop("SIGTERM");
+    const after = await savedCheckpoint(world.databaseUrl, last);
+    const added = after.models.length - before.models.length;
+    const held = heldRows(before);
+    const rows = [...held.values()].reduce((sum, kept) => sum + kept.length, 0);
+    console.log(
+      `growth: a checkpoint of schema ${before.native_schema_identity.slice(0, 8)} restarted on ${after.native_schema_identity.slice(0, 8)} with ${added} models added: ready in ${readyMs} ms, ${rows} rows, ${read} block reads`,
+    );
+    return [
+      ...(added > 0 ? [] : ["growth: the schema added no model, so the phase proves nothing"]),
+      ...(Bun.deepEquals(heldRows(after), held) ? [] : ["growth: the rows changed across the restart"]),
+      ...(read === 0 ? [] : [`growth: Herald read the events of ${read} blocks, so it replayed`]),
+    ];
+  } finally {
+    await herald.stop("SIGKILL");
+  }
+}
+
 async function rejectionPhase(
   answers: Answers,
   previous: RecordedBlock,
@@ -732,6 +772,7 @@ async function recordedPhases(answers: Answers, postgres: Postgres): Promise<str
   return [
     ...(await livePhase(answers, { start, last }, facts, served, fake, senders)),
     ...(await rejectionPhase(answers, blocks.get(last)!, world, served, fake)),
+    ...(await growthPhase(last, served, fake)),
     ...(await overlayPhase(answers, overlay, chain, world, postgres)),
     ...(await handoverPhase(overlay, chain, world, postgres)),
   ];

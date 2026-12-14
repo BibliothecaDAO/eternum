@@ -1,3 +1,4 @@
+import { readsSchema } from "../../../../contracts/l3/world-native/codec/readable-schemas";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { NATIVE_RELEASES } from "../../../../deploy/release/native-release";
 import type { NativeReleases } from "../sync/herald-http-types";
@@ -131,7 +132,7 @@ function firstUnreadRelease(
   for (let release = pin.release_id; ; ) {
     const known = catalogue[String(release)];
     if (known === undefined) return release;
-    if (known.family !== family || known.schema !== schema)
+    if (known.family !== family || !readsSchema(schema, known.schema))
       throw new ShardReleaseMismatchError(shardUrl, String(release));
     if (release === pin.created_release_id) return undefined;
     if (known.previous < pin.created_release_id || known.previous >= release)

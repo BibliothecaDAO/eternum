@@ -3,7 +3,6 @@ import { tupleTypes } from "./serde";
 
 const same = (left: unknown, right: unknown): boolean => JSON.stringify(left) === JSON.stringify(right);
 
-/** Why a chain that serves one schema cannot take the next: empty when every row and event it holds still decodes. */
 export function schemaGrowthRefusals(served: NativeSchema, next: NativeSchema): string[] {
   return [
     ...refusedSettings(served, next),
@@ -66,7 +65,6 @@ function refusedTypes(served: NativeSchema, next: NativeSchema): string[] {
   });
 }
 
-/** An enum may gain variants: the ones a row can already hold keep their tag, name and payload. */
 function refusedVariants(name: string, served: NativeMember[], next: NativeMember[]): string[] {
   const kept = new Map(tagged(next));
   return tagged(served)

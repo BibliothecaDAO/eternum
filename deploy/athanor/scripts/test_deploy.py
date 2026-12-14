@@ -331,7 +331,11 @@ class RestartUnfinishedTest(unittest.TestCase):
                 self.assertEqual(differences(shipped(**changed), blitz(2)), [
                     'Season class 0x2, release has 0x22', 'migration class 0x0, release has 0x23'])
                 self.assertEqual(differences(shipped(2, games='0x99')), ['Games class 0x01, release has 0x99'])
-                self.assertEqual(differences(shipped(2, schema='0xother')), ['schema 0xs, release has 0xother'])
+                self.assertEqual(differences(shipped(2, schema='0xother')), [
+                    'schema 0xs, which release schema 0xother did not grow from'])
+                with patch.object(deploy, 'grown_from', return_value=['0xs']):
+                    self.assertEqual(differences(shipped(2, schema='0xnew'), blitz(3, schema='0xnew')), [])
+                    self.assertEqual(differences(shipped(schema='0xnew')), ['schema 0xs, release has 0xnew'])
             self.assertEqual(deploy.release_differences(release(shipped(2, **changed), blitz(3)), manifest), [
                 'release id 1, release has 2', 'Season class 0x2, release has 0x22',
                 'migration class 0x0, release has 0x23', 'family 2 runs no release, release has 3'])
@@ -463,12 +467,12 @@ class HeraldReplacementTest(unittest.TestCase):
 class PublishReleasesTest(unittest.TestCase):
     """Herald serves the release mapping it read at its start; a release init registered later needs a restart."""
 
-    def publish(self, served, release_id=2, release_schemas=None):
+    def publish(self, served, release_id=2, release_schemas=None, active="0xs"):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
             (directory / "data").mkdir()
             (directory / "data/native-world.json").write_text(json.dumps({"native": {
-                "activeSchema": "0xs", "current": {"1": {"releaseId": release_id}},
+                "activeSchema": active, "current": {"1": {"releaseId": release_id}},
                 "releases": frontier_line(release_schemas or {"1": "0xs", "2": "0xs"})}}))
             stages = []
             with (
@@ -487,6 +491,10 @@ class PublishReleasesTest(unittest.TestCase):
 
     def test_a_herald_started_before_the_registration_is_replaced_by_one_that_reads_the_published_manifest(self):
         self.assertTrue(self.publish([{"1": "0xs"}, {"1": "0xs", "2": "0xs"}]))
+
+    def test_a_chain_whose_schema_grew_publishes_its_earlier_releases_on_theirs(self):
+        grown = {"1": "0xs", "2": "0xnew"}
+        self.assertFalse(self.publish([grown, grown], release_schemas=grown, active="0xnew"))
 
     def test_a_herald_still_missing_a_release_after_its_restart_stops_the_deployment(self):
         with self.assertRaisesRegex(RuntimeError, r"Herald does not publish releases \[2\]"):

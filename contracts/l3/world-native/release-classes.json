@@ -1,6 +1,6 @@
 {
   "frontier": {
-    "release": 43,
+    "release": 44,
     "logic": {
       "season": "0x3363fc4c6cd7f7da7f665a8a873291c2a78137d28a3eb73da5669d40c45a036",
       "map": "0x3f1fea6e06b959790d519e58f9800af3d5f226f77d3624de29c707aea679125",
@@ -23,22 +23,22 @@
   "blitz": {
     "release": 45,
     "logic": {
-      "season": "0x0",
-      "map": "0x0",
-      "placement": "0x0",
-      "construction": "0x0",
-      "production": "0x0",
-      "structures": "0x0",
-      "troops": "0x0",
-      "settlement": "0x0",
-      "resources": "0x0",
-      "economy": "0x0",
-      "prizes": "0x0",
-      "registry": "0x0",
-      "combat": "0x0",
-      "bridge": "0x0",
-      "relics": "0x0",
-      "movement": "0x0"
+      "season": "0x35f73f8718dc32269737bd3330c8d7a08a06e1a03874eae0b6bb50f8e6189bf",
+      "map": "0x18b7eea56d954ef9e5d0792bfb85cb8e69576f6e402272e773b93070808c1c4",
+      "placement": "0x3a08ac9478946021255453158b83262754ee6a0b619f447b540dfa8b85f4e47",
+      "construction": "0xee20e12e04b53d006c48530cb5af5e4f61d27cd4a491d8f0b275032d633939",
+      "production": "0x5739ee67bcf33dee4f7c7176d4dac21182b27725a9eee9b7a4639d1c32b3c4f",
+      "structures": "0x6fa2d3d130a0e1ec01056e82b8c2adcb81b6aecd05669f2b1e25e22d36ce4d6",
+      "troops": "0x6842afa204fb9855a026fbc9d41111449834cca47b3b81505013c1abea55a11",
+      "settlement": "0x7c3e0aa15bf71e32b579bfd911e6a7c4b859fa97282ef26caac21d315cea9b2",
+      "resources": "0x2607fce0fedd7a437ec2514493fbb622282f26eaddc0ceef424769083ec6c47",
+      "economy": "0x5f992e5062c21374e102adbe66a578b6a25be9300b57e848ec2e45d88a7ab7d",
+      "prizes": "0x4b21b988d44adc556cf5e7ae3f83d740476c485017dd99cfeb7d856cf978258",
+      "registry": "0x94bd1d6ad3dcadc9097abbf787d9e491757a223c7ac4f6913a243466d15759",
+      "combat": "0x5c4eceb6a1fabe4531268ec2aeda984c14ca8345b4cd81711ecb32f6e4133b3",
+      "bridge": "0x2adbfa29e138cd0cd36e5caefc1fad39197e0559c670679df13553f0ba0752e",
+      "relics": "0x2da9e935fc993f391b67ca55389c59be7b513773d2782a22e85db6fafde3228",
+      "movement": "0x69424ce261ff629c4d1ab5e727a62df0237985c6d91cab87230e16f1f167f1f"
     }
   }
 }

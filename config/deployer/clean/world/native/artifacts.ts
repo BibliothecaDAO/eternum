@@ -6,6 +6,7 @@ import {
   type NativeRelease,
   type NativeSchema,
 } from "../../../../../contracts/l3/world-native/codec/schema";
+import { readsSchema } from "../../../../../contracts/l3/world-native/codec/readable-schemas";
 import { readClassArtifact } from "../../shared/declare";
 import { nativeBalanceIdentity } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import { NATIVE_RELEASES, releaseNameOf } from "../../../../../deploy/release/native-release";
@@ -127,14 +128,14 @@ function validateReleaseArtifacts(
 }
 
 export function assertReleaseLine(release: NativeReleaseFacts, previous?: NativeWorldManifest): void {
-  assertHotfixSchema(release, previous);
+  assertSchemaGrowth(release, previous);
   assertBalanceSince(release, previous);
 }
 
-function assertHotfixSchema(release: NativeReleaseFacts, previous?: NativeWorldManifest): void {
-  if (previous && release.schema !== previous.native.activeSchema)
+function assertSchemaGrowth(release: NativeReleaseFacts, previous?: NativeWorldManifest): void {
+  if (previous && !readsSchema(release.schema, previous.native.activeSchema))
     throw new Error(
-      "NATIVE_HOTFIX_SCHEMA_CHANGE: a hotfix must keep the shard fact schema; create a new shard or season",
+      `NATIVE_SCHEMA_GROWTH: the chain runs schema ${previous.native.activeSchema}, which schema/grown-from.json does not list as one this release grew from`,
     );
 }
 

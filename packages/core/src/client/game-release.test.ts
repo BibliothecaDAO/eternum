@@ -1,4 +1,5 @@
 // @vitest-environment node
+import grownFrom from "../../../../contracts/l3/world-native/schema/grown-from.json";
 import { afterEach, expect, it, vi } from "vitest";
 import { hash } from "starknet";
 import { followGameRelease } from "./game-release";
@@ -138,6 +139,24 @@ for (const origin of [0, 3]) {
     gate.dispose();
   });
 }
+
+it("plays a game on a release of an older schema this client's grew from", async () => {
+  const store = new NativeFactStore();
+  store.applyFacts([
+    frontierGame(),
+    { model: "GameRelease", key: "0x1", value: { game_id: 1, release_id: 2, created_release_id: 1 } },
+  ]);
+  const releases = { ...releaseLine(grownFrom[0]!, [1]), "2": { schema: "schema", family: 1, previous: 1 } };
+  const failed = vi.fn();
+  const gate = followGameRelease(
+    store,
+    { gameId: 1, shard: { url: "http://shard.test", releases }, schemaIdentity: "schema" },
+    failed,
+  );
+  await gate.ready();
+  expect(failed).not.toHaveBeenCalled();
+  gate.dispose();
+});
 
 it("refreshes a missing historical release before allowing the game", async () => {
   const store = new NativeFactStore();

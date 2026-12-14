@@ -292,7 +292,8 @@ impl Fold {
         if checkpoint.version != 2 {
             return Err("Checkpoint model mismatch; row identity version differs".into());
         }
-        if checkpoint.native_schema_identity.as_deref() != Some(registry.schema_identity.as_str()) {
+        let schema = checkpoint.native_schema_identity.as_deref().unwrap_or_default();
+        if !registry.schemas.contains(schema) {
             return Err("Checkpoint model mismatch; native schema identity differs".into());
         }
         let restored: BTreeSet<&str> = checkpoint
@@ -305,7 +306,8 @@ impl Fold {
             .iter()
             .map(|model| model.name.as_str())
             .collect();
-        if restored != expected {
+        let grown = schema != registry.schema_identity;
+        if !restored.is_subset(&expected) || (!grown && restored != expected) {
             return Err("Checkpoint model mismatch; model sets differ".into());
         }
         let mut fold = Fold::new(registry);

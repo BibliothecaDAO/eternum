@@ -226,7 +226,7 @@ impl<'a> Decoder<'a> {
                 .get(&release.decimal())
                 .cloned()
                 .flatten();
-            if schema.as_deref() != Some(self.registry.schema_identity.as_str()) {
+            if !schema.as_ref().is_some_and(|schema| self.registry.schemas.contains(schema)) {
                 return Err(format!(
                     "Native release {} requires unavailable schema {}",
                     release.decimal(),

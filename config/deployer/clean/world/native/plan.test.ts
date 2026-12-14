@@ -1,3 +1,4 @@
+import grownFrom from "../../../../../contracts/l3/world-native/schema/grown-from.json";
 import { describe, expect, test } from "bun:test";
 import { type Account, type RpcProvider } from "starknet";
 import schemaJson from "../../../../../contracts/l3/world-native/schema/schema.json";
@@ -358,7 +359,7 @@ describe("native deployment planning", () => {
     expect(transactions).toEqual([]);
     expect(state.gamePins.get(7)).toBe(1);
   });
-  test("a schema-changing hotfix is refused before reading artifacts or sending transactions", async () => {
+  test("a release whose schema did not grow from the chain's is refused before reading artifacts or sending transactions", async () => {
     const { local, rpc } = fixture();
     local.release.schema = "changed-schema";
     expect(() =>
@@ -375,12 +376,28 @@ describe("native deployment planning", () => {
         release: local.release,
         previous: local.previous,
       }),
-    ).toThrow("NATIVE_HOTFIX_SCHEMA_CHANGE");
+    ).toThrow("NATIVE_SCHEMA_GROWTH");
     await expect(
       deployNativeWorld(local, rpc as unknown as Account, () => {
         throw new Error("unexpected transaction");
       }),
-    ).rejects.toThrow("NATIVE_HOTFIX_SCHEMA_CHANGE");
+    ).rejects.toThrow("NATIVE_SCHEMA_GROWTH");
+  });
+
+  test("a release on a grown schema is registered, and the chain's earlier releases keep theirs", async () => {
+    const { local, rpc, state } = fixture();
+    const { native } = local.previous!;
+    const [grown] = grownFrom;
+    native.activeSchema = grown!;
+    native.schemas = { [grown!]: { ...local.schema, identity: grown! } };
+    native.releases["1"]!.schema = grown!;
+    local.release = { ...structuredClone(local.release), releaseId: 2 };
+    const { before, after } = await deployNativeWorld(local, rpc as unknown as Account, () => {});
+    expect(state.releases.has(2)).toBe(true);
+    const next = buildNativeManifest(local, { before, after }, local.previous!.shard).native;
+    expect(next.activeSchema).toBe(local.schema.identity);
+    expect(Object.keys(next.schemas).sort()).toEqual([grown!, local.schema.identity].sort());
+    expect([next.releases["1"]!.schema, next.releases["2"]!.schema]).toEqual([grown, local.schema.identity]);
   });
 
   test("a release whose earlier releases ran other balance numbers is refused until it says its numbers start with it", async () => {
