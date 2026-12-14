@@ -130,7 +130,7 @@ function fixture() {
       state.declared.add(classHash);
       return { transaction_hash: "0x321" };
     },
-    getChainId: async () => "0x1",
+    getChainId: async () => "0x5245414c4d535f444556",
     execute: async (calls: GamesCall | GamesCall[]) => {
       for (const call of [calls].flat()) apply(call);
       return { transaction_hash: "0x321" };

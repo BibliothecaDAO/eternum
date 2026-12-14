@@ -1,5 +1,4 @@
-import { LAUNCHER_LABEL, RELAY_LABEL } from "../../../packages/value-ledger/src/shard-accounts";
-import { serviceAccountAddress } from "../../../config/deployer/clean/world/native/service-accounts";
+import { launcherAccountAddress, relayAccountAddress } from "../../../packages/value-ledger/src/shard-accounts";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ec, hash, RpcProvider } from "starknet";
@@ -65,13 +64,12 @@ export async function inspectGameRoles({ provider, manifest, host }: RoleInspect
   if (auth.length !== 3) throw new Error("Authentication shape differs");
   equal(auth[0]!, manifest.shard.accountClassHash, "account origin class");
   if (BigInt(host.deployer.publicKey) === BigInt(auth[2]!)) throw new Error("Shard signing key cannot be guardian key");
-  const service = (label: string) =>
-    serviceAccountAddress(label, manifest.shard.accountClassHash, manifest.world.address);
+  const chain = { ...manifest.shard, contracts: { games: manifest.world.address } };
   const roles = [{ role: "deployer", address: host.deployer.address }];
   for (const [name, value, expected] of [
     ["Games owner", owner, host.deployer.address],
-    ["Games launcher", launcher, service(LAUNCHER_LABEL)],
-    ["Games ledger operator", ledger, service(RELAY_LABEL)],
+    ["Games launcher", launcher, launcherAccountAddress(chain)],
+    ["Games ledger operator", ledger, relayAccountAddress(chain)],
   ] as const) {
     if (value.length !== 1) throw new Error("Role view shape differs");
     equal(value[0]!, expected, name);
