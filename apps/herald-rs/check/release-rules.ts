@@ -90,7 +90,7 @@ export function chainDocument() {
   const releases = [...RELEASE_DEFINITIONS.keys()];
   return {
     ...manifest,
-    native: { ...manifest.native, releases: releaseLine(schema.identity, releases), releaseId: Math.max(...releases) },
+    native: { ...manifest.native, releases: releaseLine(schema.identity, releases) },
     shard: {
       chainId: CHAIN_ID,
       accountClassHash: "0x456",
