@@ -30,6 +30,7 @@ interface Site {
 
 export interface BlitzSeating {
   startSettlingAt: number;
+  endAt: number;
   recorded: boolean;
   seated: bigint[];
   openSites: Site[];
@@ -94,6 +95,7 @@ export function blitzSeatingOf(snapshot: Pick<HeraldGameSnapshot, "models">): Bl
   const raised = heldBy(NativeTileOccupier.Hyperstructure);
   return {
     startSettlingAt: Number(game!.start_settling_at),
+    endAt: Number(game!.end_at),
     recorded: reserved.length + raised.length > 0,
     seated: rows("PlayerEntry").map(({ owner }) => BigInt(String(owner))),
     openSites: reserved.map(({ alt, col, row }) => ({ alt: alt === true, x: Number(col), y: Number(row) })),
@@ -102,6 +104,7 @@ export function blitzSeatingOf(snapshot: Pick<HeraldGameSnapshot, "models">): Bl
 
 export async function seatBlitzGame(actions: SeatingActions, players: readonly bigint[]): Promise<BlitzSeating> {
   let seating = await actions.read();
+  if ((await actions.now()) >= seating.endAt) return seating;
   if (!seating.recorded) {
     await actions.record();
     seating = await actions.read();

@@ -3,6 +3,7 @@ import { NativeTileOccupier } from "../../../../../contracts/l3/world-native/sch
 import { blitzSeatingOf, readRoster, rosterCall, seatBlitzGame, type BlitzSeating } from "./seat-blitz";
 
 const START = 1_000;
+const END = 9_000;
 const PLAYERS = [0x11n, 0x22n];
 const SITES = [
   { alt: false, x: 5, y: 6 },
@@ -11,7 +12,14 @@ const SITES = [
 
 function chain(start: Partial<BlitzSeating> & { now?: number; stopsAfter?: number } = {}) {
   const { now = START, stopsAfter = Number.POSITIVE_INFINITY, ...held } = start;
-  const seating: BlitzSeating = { startSettlingAt: START, recorded: false, seated: [], openSites: [], ...held };
+  const seating: BlitzSeating = {
+    startSettlingAt: START,
+    endAt: END,
+    recorded: false,
+    seated: [],
+    openSites: [],
+    ...held,
+  };
   const sent: string[] = [];
   const send = (what: string) => {
     if (sent.length >= stopsAfter) throw new Error("connection lost");
@@ -68,6 +76,12 @@ describe("seating a Blitz game", () => {
     expect(seating.seated).toEqual([]);
   });
 
+  it("sends nothing to a game that has ended, whatever it was left without", async () => {
+    const { actions, sent } = chain({ now: END, recorded: true, openSites: [...SITES] });
+    expect((await seatBlitzGame(actions, PLAYERS)).openSites).toEqual(SITES);
+    expect(sent).toEqual([]);
+  });
+
   it("refuses a game that already seats another roster", async () => {
     const { actions, sent } = chain({ recorded: true, seated: [0x33n] });
     await expect(seatBlitzGame(actions, PLAYERS)).rejects.toThrow("already seats another roster");
@@ -78,7 +92,7 @@ describe("seating a Blitz game", () => {
 describe("what Herald says of a Blitz game", () => {
   const snapshot = (family: string, tiles: object[]) => ({
     models: [
-      { model: "GameRegistry", rows: [{ key: "", value: { family, start_settling_at: "0x3e8" } }] },
+      { model: "GameRegistry", rows: [{ key: "", value: { family, start_settling_at: "0x3e8", end_at: "0x2328" } }] },
       { model: "PlayerEntry", rows: [{ key: "", value: { owner: "0x11" } }] },
       { model: "TileOccupancy", rows: tiles.map((value) => ({ key: "", value: value as Record<string, unknown> })) },
     ],
@@ -88,6 +102,7 @@ describe("what Herald says of a Blitz game", () => {
   it("reads a reserved site as one to raise, and a raised one as a recorded roster", () => {
     expect(blitzSeatingOf(snapshot("0x2", [tile(NativeTileOccupier.ReservedHyperstructure)]))).toEqual({
       startSettlingAt: 1_000,
+      endAt: 9_000,
       recorded: true,
       seated: [0x11n],
       openSites: [{ alt: false, x: 5, y: 6 }],
