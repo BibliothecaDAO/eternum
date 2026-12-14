@@ -81,8 +81,8 @@ def chain_identity(directory, target):
 def refuse_second_genesis(identity_service, name):
     listed = service_json(identity_service + "/directory")["shard"]
     if listed and same(listed["chainId"], chain_felt(name)):
-        raise DeploymentRefused(f"{name} is open to players, and a chain is made once: restore its backup instead. "
-                                "Nothing was removed")
+        raise DeploymentRefused(f"{name} is open to players, and a chain is made once: bring its backup back "
+                                "with pnpm run restore. Nothing was removed")
 
 
 def chain_felt(name):

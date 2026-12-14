@@ -69,6 +69,7 @@
     "rehearse:tune": "bun --no-env-file deploy/release/rehearse-tune.ts",
     "season": "bun --no-env-file deploy/first/owner-command.ts season",
     "teardown": "bun --no-env-file deploy/first/teardown.ts",
+    "restore": "bun --no-env-file deploy/first/restore.ts",
     "icons:build": "node scripts/icons/build.mjs",
     "icons:check": "node --test scripts/icons/*.test.mjs && node scripts/icons/build.mjs --check",
     "shell:check": "node --test scripts/shell-tokens/*.test.mjs && node scripts/shell-tokens/check.mjs",

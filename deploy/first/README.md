@@ -315,6 +315,24 @@ its name, so a named chain is made once and upgraded after that: once the direct
 again and teardown refuses to remove it. Until then both still work, to rehearse. Both only read the directory, and stop
 when they cannot. A run directory that holds a chain's restored `data/` is continued, not made: that reads no directory.
 
+## Restore
+
+```sh
+pnpm run restore dev /opt/athanor/backups/NAME
+pnpm run restore production /opt/athanor/backups/NAME
+```
+
+Brings the environment's chain back from a backup, on the same box or a new one: it puts the copy in place, then deploys
+this commit on it. The commit must know the releases the copy holds. The copy lies on the box, and its `restore-test`
+passed there ([deploy/shard](../shard/README.md#operations-back-up-and-restore)). A chain that still makes blocks is
+refused and kept, even when only its services are down: deploy again instead. The files a restore replaces stay on the
+box as `*.set-aside-*`, until the operator deletes them. A restore stopped halfway is run again; once its node runs,
+deploy finishes it.
+
+Blocks made after the copy are lost, and with them what players did in those blocks. The value relay remembers how far
+it read: it then stops on `confirmed_head_regressed` or `confirmed_block_changed` and pays nothing until the operator
+resets it ([ON-CALL.md](./ON-CALL.md#relay--value-relay)).
+
 ## Private state and recovery
 
 The private directory must be outside the repository, owned by the running user, mode **0700**, with every file mode

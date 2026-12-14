@@ -5,6 +5,7 @@
     sudo python3 backup.py capture PROJECT DATA_DIR DEST
     sudo python3 backup.py restore-test PROJECT DEST
     sudo python3 backup.py verify PROJECT DEST
+    sudo python3 backup.py restore PROJECT CHAIN_ID DATA_DIR DEST
     sudo python3 backup.py send DEST BUCKET_FILE PUBLIC_KEY
     sudo python3 backup.py nightly PROJECT DATA_DIR ROOT BUCKET_FILE PUBLIC_KEY
     python3 backup.py fetch NAME BUCKET_FILE DEST
@@ -33,6 +34,11 @@ configuration), so outstanding withdrawals are still found and paid; reopen lift
 is refused: redeploy the shard before its final copy. Verify then asks: the copy's checksums hold, its restore test passed, it is of the running chain (the node still has
 the captured head), the stack's RPC refuses a write now, and no block after the captured head holds a transaction.
 Blocks keep coming (the node seals empty ones), but none of them changed the game.
+
+Restore puts a copy whose restore test passed back where the shard's services read it: DATA_DIR, the database's volume
+and the chain's volume, the chain last. It refuses while the chain that stands there still makes blocks, asked of its
+own node and, when that one is down, of a scratch node on the same files. What it replaces is renamed beside the new
+files, never deleted. Stopped anywhere, it is run again from the start. restore.py runs it, then deploys.
 """
 import hashlib
 import json
@@ -292,6 +298,11 @@ def service_images(project):
 # Restore test
 
 
+def start_scratch_node(name, image, args, files, config):
+    docker(["run", "-d", "--name", name, "--network", "none", "-v", f"{files}:/data",
+            "-v", f"{config}:/config/chain-config.yaml:ro", image, *restored_node_args(args)])
+
+
 def restore_chain(project, record, dest, scratch):
     name = f"restore-{project}-chain"
     head = record["chain"]["head"]
@@ -300,9 +311,8 @@ def restore_chain(project, record, dest, scratch):
         extract(dest / "chain.tar.zst", volume_path(name))
         # Chain configuration comes from the captured data directory, as the shard's init publishes it.
         extract(dest / "data.tar.zst", scratch / "data")
-        docker(["run", "-d", "--name", name, "--network", "none", "-v", f"{name}:/data",
-                "-v", f"{scratch / 'data' / 'chain-config.yaml'}:/config/chain-config.yaml:ro",
-                record["images"]["madara"], *restored_node_args(record["chain"]["args"])])
+        start_scratch_node(name, record["images"]["madara"], record["chain"]["args"], name,
+                           scratch / "data" / "chain-config.yaml")
         wait_for_node(name)
         restored = node_block(name, {"block_number": head["block_number"]})
     finally:
@@ -327,13 +337,18 @@ def restore_postgres(record, dest, scratch):
             "complete": base["verified"] and not missing["base"] and not missing["dump"]}
 
 
-def restore_base_backup(image, dest, scratch):
-    name, directory = "restore-postgres-base", scratch / "pgbase"
+def extract_database(image, dest, directory):
     uid = docker_output(["run", "--rm", "--network", "none", image, "id", "-u", "postgres"])
     directory.mkdir(mode=0o700)
+    subprocess.run(["tar", "-C", str(directory), "-xf", str(dest / "base.tar")], check=True)
+    subprocess.run(["chown", "-R", f"{uid}:{uid}", str(directory)], check=True)
+    return uid
+
+
+def restore_base_backup(image, dest, scratch):
+    name, directory = "restore-postgres-base", scratch / "pgbase"
     try:
-        subprocess.run(["tar", "-C", str(directory), "-xf", str(dest / "base.tar")], check=True)
-        subprocess.run(["chown", "-R", f"{uid}:{uid}", str(directory)], check=True)
+        uid = extract_database(image, dest, directory)
         verified = docker(["run", "--rm", "--network", "none", "-u", uid, "-v", f"{directory}:/pg", image,
                            "pg_verifybackup", "/pg"], check=False).returncode == 0
         docker(["run", "-d", "--name", name, "--network", "none", "-u", uid,
@@ -373,7 +388,144 @@ def missing_tables(live, restored):
     return sorted(set(live) - set(restored))
 
 
+class RestoreRefused(RuntimeError):
+    pass
+
+
+def restore(project, chain, data, dest):
+    record = proven_copy(dest)
+    database, chain_files = volume_files(project, "postgres"), volume_files(project, "chain")
+    stage_data(chain, data, dest)
+    refuse_a_working_chain(project, chain_files, data, record)
+    stage(database, lambda staged: extract_database(record["images"]["postgres"], dest, staged))
+    stage(chain_files, lambda staged: extract(dest / "chain.tar.zst", staged))
+    remove_containers(project)
+    set_aside = [put_in_place(path) for path in (data, database, chain_files)]
+    volume_files(project, "public-config")
+    clear_closure(project)
+    return {"project": project, "restored": record["chain"]["head"], "captured": record["started"],
+            "set_aside": [str(path) for path in set_aside if path]}
+
+
+def proven_copy(dest):
+    """The copy's record, once its files are whole and its own restore test passed."""
+    verify_checksums(dest)
+    record = json.loads((dest / "capture.json").read_text())
+    tested = dest / "restore-test" / "result.json"
+    result = json.loads(tested.read_text()) if tested.exists() else {}
+    if result.get("passed") is not True or result.get("capture") != record["started"]:
+        raise RestoreRefused("no restore test of this copy passed: run restore-test on it first")
+    return record
+
+
+def volume_files(project, name):
+    """The files of one of the shard's volumes, made as Compose would when the box has none."""
+    volume = f"{project}_{name}"
+    docker(["volume", "create", "--label", f"com.docker.compose.project={project}",
+            "--label", f"com.docker.compose.volume={name}", volume])
+    return volume_path(volume)
+
+
+def staged_beside(path):
+    return path.with_name(f"{path.name}.restoring")
+
+
+def stage(path, fill):
+    """Fills the copy's files beside the ones they replace, so a full disk or a bad archive replaces nothing."""
+    staged = staged_beside(path)
+    shutil.rmtree(staged, ignore_errors=True)
+    fill(staged)
+    return staged
+
+
+def stage_data(chain, data, dest):
+    staged = stage(data, lambda directory: extract(dest / "data.tar.zst", directory))
+    recorded = json.loads((staged / "native-world.json").read_text())["shard"]["chainId"]
+    if int(recorded, 16) != int.from_bytes(chain.encode("ascii")):
+        raise RestoreRefused(f"the copy is of chain {recorded}, not {chain}")
+    operator = data.parent.stat()
+    for path in (staged, *staged.rglob("*")):
+        os.chown(path, operator.st_uid, operator.st_gid, follow_symlinks=False)
+
+
+def refuse_a_working_chain(project, files, data, record):
+    """A chain that makes blocks under its own node or a scratch one is kept. Only files no node can run are replaced."""
+    if not holds_files(files):
+        return
+    volume, refusal = f"{project}_chain", "the chain on this box still makes blocks, so it is kept"
+    serving = containers_on(volume)
+    if any(makes_blocks(container) for container in serving):
+        raise RestoreRefused(refusal)
+    images = service_images(project)
+    args = container_args(f"{project}-madara-1") if "madara" in images else record["chain"]["args"]
+    image = images.get("madara", record["images"]["madara"])
+    config = next(path for path in (data / "chain-config.yaml", staged_beside(data) / "chain-config.yaml") if path.exists())
+    for container in serving:
+        docker(["stop", container])
+    if containers_on(volume):
+        raise RuntimeError(f"a container still runs on {volume}; nothing was replaced")
+    if scratch_node_makes_blocks(f"restore-{project}-standing", image, args, files, config):
+        for container in serving:
+            docker(["start", container])
+        raise RestoreRefused(f"{refusal}. Its services are what is down: deploy again instead")
+
+
+def scratch_node_makes_blocks(name, image, args, files, config):
+    docker(["rm", "-f", name], check=False)
+    try:
+        start_scratch_node(name, image, args, files, config)
+        wait_for_node(name)
+        return makes_blocks(name)
+    except NodeSilent:
+        return False
+    finally:
+        docker(["rm", "-f", name], check=False)
+
+
+def makes_blocks(container, seconds=60):
+    try:
+        first = node_rpc(container, "starknet_blockNumber", [])
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            time.sleep(1)
+            if node_rpc(container, "starknet_blockNumber", []) > first:
+                return True
+    except (subprocess.CalledProcessError, json.JSONDecodeError, KeyError):
+        pass
+    return False
+
+
+def containers_on(volume):
+    return docker_output(["ps", "--quiet", "--filter", f"volume={volume}"]).split()
+
+
+def remove_containers(project):
+    containers = docker_output(["ps", "--all", "--quiet", "--filter", f"label=com.docker.compose.project={project}"]).split()
+    if containers:
+        docker(["rm", "-f", *containers])
+
+
+def holds_files(path):
+    return path.exists() and any(path.iterdir())
+
+
+def put_in_place(path):
+    """Moves the staged files to `path`; what stood there keeps its place beside them, under the name returned."""
+    set_aside = None
+    if holds_files(path):
+        set_aside = path.with_name(f"{path.name}.set-aside-{time.time_ns()}")
+        path.rename(set_aside)
+    elif path.exists():
+        path.rmdir()
+    staged_beside(path).rename(path)
+    return set_aside
+
+
 # Docker, files and the node's RPC
+
+
+class NodeSilent(RuntimeError):
+    pass
 
 
 def docker(arguments, check=True):
@@ -449,7 +601,7 @@ def wait_for_node(container, attempts=90):
             return
         except (subprocess.CalledProcessError, json.JSONDecodeError, KeyError):
             time.sleep(2)
-    raise RuntimeError(f"{container} did not answer RPC")
+    raise NodeSilent(f"{container} did not answer RPC")
 
 
 # Over TCP: a fresh image's entrypoint first runs a socket-only server for initialization, then restarts it.
@@ -528,6 +680,13 @@ def main(argv):
         problems = verify(argv[1], Path(argv[2]).resolve())
         print(json.dumps({"verified": not problems, "problems": problems}))
         sys.exit(0 if not problems else 1)
+    elif argv[:1] == ["restore"] and len(argv) == 5:
+        try:
+            with isolated_stack_lock(f"backup restore {argv[1]}", LOCK):
+                print(json.dumps(restore(argv[1], argv[2], Path(argv[3]).resolve(), Path(argv[4]).resolve())))
+        except RestoreRefused as error:
+            print(json.dumps({"project": argv[1], "problem": str(error)}))
+            sys.exit(1)
     elif argv[:1] == ["send"] and len(argv) == 4:
         print(json.dumps(send(*(Path(path).resolve() for path in argv[1:])), indent=2))
     elif argv[:1] == ["nightly"] and len(argv) == 6:

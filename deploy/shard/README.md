@@ -141,7 +141,9 @@ sudo mkdir -p /opt/athanor
 sudo python3 deploy/shard/backup.py restore-test realms-production DEST
 ```
 
-`DEST` then holds the VRF key in the clear: delete it when done.
+`DEST` then holds the VRF key in the clear: delete it when done. To put the copy back into service, copy `DEST` to the
+box as `/opt/athanor/backups/NAME`, owned by root, run `restore-test` there, then
+[`pnpm run restore`](../first/README.md#restore).
 
 To restore, use the recorded image digests, chain archive, database backup and private data archive on fresh volumes.
 Start preparation first: it verifies identity and republishes runtime files. Then start the stack and verify the pinned

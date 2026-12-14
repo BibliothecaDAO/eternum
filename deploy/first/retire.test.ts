@@ -7,6 +7,7 @@ import { deployAsset, publishAssets, retiredPin, type AssetPlan } from "./ledger
 import { PrivateStore } from "./private-store";
 import { retire, retirementPlan } from "./retire";
 import { addressBook, environments, root, type Target } from "./settings";
+import { restoreArguments } from "./restore";
 import { teardownArguments } from "./teardown";
 
 const cleanup: string[] = [];
@@ -211,4 +212,20 @@ test("teardown takes dev alone, or either environment with one backup under /opt
     ["staging"],
   ])
     expect(() => teardownArguments(args)).toThrow("Usage: pnpm run teardown");
+});
+
+test("restore takes an environment and one backup under /opt/athanor/backups", () => {
+  expect(restoreArguments(["production", "/opt/athanor/backups/nightly-20261214"])).toEqual({
+    environment: "production",
+    invocation: "restore production '/opt/athanor/backups/nightly-20261214'",
+  });
+  for (const args of [
+    [],
+    ["dev"],
+    ["staging", "/opt/athanor/backups/s0"],
+    ["dev", "/backup/nightly-20261214"],
+    ["dev", "/opt/athanor/backups/.."],
+    ["dev", "/opt/athanor/backups/s0", "now"],
+  ])
+    expect(() => restoreArguments(args)).toThrow("Usage: pnpm run restore");
 });

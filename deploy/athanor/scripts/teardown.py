@@ -33,11 +33,14 @@ def parse_arguments(arguments):
     """The environment, and the backup that must verify before its shard is removed: production's always."""
     if arguments == ["dev"]:
         return "dev", None
-    if len(arguments) == 2 and arguments[0] in ("dev", "production"):
-        backup = Path(arguments[1])
-        if backup.is_absolute() and backup.parent == BACKUPS and backup.name not in ("", ".", ".."):
-            return arguments[0], backup
+    if len(arguments) == 2 and arguments[0] in ("dev", "production") and is_backup(arguments[1]):
+        return arguments[0], Path(arguments[1])
     raise ValueError(USAGE)
+
+
+def is_backup(argument):
+    backup = Path(argument)
+    return backup.is_absolute() and backup.parent == BACKUPS and backup.name not in ("", ".", "..")
 
 
 LOGS = Path("/opt/athanor/logs")
