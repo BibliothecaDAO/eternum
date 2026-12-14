@@ -151,6 +151,7 @@ const valueOperator: ValueOperatorPort = {
   grantStarknetWallet: async (grant) => relayAnswer(await relay("grantStarknetWallet", grant)),
   removeDevice: async (removal) => relayAnswer(await relay("removeDevice", removal)),
   joinDevice: async (join) => relayAnswer(await relay("joinDevice", join)),
+  takesDevices: async () => true,
 };
 let env: IdentityEnv;
 const notifierCalls: [string, string][] = [];

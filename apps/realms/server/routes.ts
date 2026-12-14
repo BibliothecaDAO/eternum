@@ -187,7 +187,7 @@ export const routeIdentityRequest = async (
     if (!(await withinPublicBudget(env, "stats", request))) return json({ error: "too_many_requests" }, 429);
     return readableByDocs(await handleRevenue(request, env.DB, platform.cache), env.ENVIRONMENT);
   }
-  if (pathname === "/api/health/accounts" && request.method === "GET") return handleAccountsHealth(env.DB);
+  if (pathname === "/api/health/accounts" && request.method === "GET") return handleAccountsHealth(env);
   if (pathname === "/api/health/layerswap" && request.method === "GET")
     return handleLayerswapRoutes(routeCheckWorldOf(env));
   if (pathname === "/api/chat/health" && request.method === "GET") return handleChatHealth(env);

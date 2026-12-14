@@ -62,13 +62,14 @@ export interface ValueOperatorPort {
   grantStarknetWallet(grant: unknown): Promise<RelayAnswer>;
   removeDevice(removal: DeviceRemoval): Promise<RelayAnswer>;
   joinDevice(join: DeviceJoin): Promise<RelayAnswer>;
+  takesDevices(chainId: string): Promise<boolean>;
 }
 
 const OPERATOR_CREDITS = {
   fragments: "creditFragments",
   pack: "creditPack",
   "direct-seal": "grantDirectSeal",
-} as const satisfies Record<string, keyof ValueOperatorPort>;
+} as const satisfies Record<string, Exclude<keyof ValueOperatorPort, "takesDevices">>;
 
 const RECORDED_CREDITS = {
   fragments: "fragments",

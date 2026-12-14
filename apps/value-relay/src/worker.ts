@@ -229,6 +229,7 @@ export class ValueRelay extends DurableObject<RelayEnv> {
             await Effect.runPromise(
               relayOperation("relay_account_join_failed", () => joinShardOperator(relay.env, chain)),
             );
+            await relay.ctx.storage.put(DEVICE_SEEN_AT, Date.now());
             const previous = await relay.ctx.storage.get<string>("chain");
             if (previous && BigInt(previous) !== BigInt(chain)) throw new Error("actor_chain_differs");
             await relay.ctx.storage.put("chain", chain);
@@ -373,7 +374,7 @@ export class ValueRelay extends DurableObject<RelayEnv> {
         observation?.value.status === "ready" &&
         observation.job_failures?.length === 0 &&
         !progress.halted &&
-        Date.now() / 1000 - (observation?.checked_at ?? 0) <= 300,
+        isFresh((observation?.checked_at ?? 0) * 1000),
     };
   }
   async reset(chainId: string, row: string, reason: string) {
@@ -488,14 +489,21 @@ export class ValueRelay extends DurableObject<RelayEnv> {
   private changeDevice<T>(chainId: string, failed: string, change: (operator: ShardOperator) => Promise<T>) {
     return answered(async () => {
       try {
-        return await change(await this.deviceOperatorOn(chainId));
+        const changed = await change(await this.deviceOperatorOn(chainId));
+        if (await this.ctx.storage.get(DEVICE_CHANGE_FAILED_AT)) await this.ctx.storage.delete(DEVICE_CHANGE_FAILED_AT);
+        return changed;
       } catch (error) {
         if (error instanceof PlayerRequestError) throw error;
         this.deviceOperator = undefined;
+        await this.ctx.storage.put(DEVICE_CHANGE_FAILED_AT, Date.now());
         console.error(failed, serviceFailure(error, relayServiceErrors, failed, secretsOf(this.env)));
         throw error;
       }
     });
+  }
+  async takesDevices() {
+    const isRecent = async (key: string) => isFresh((await this.ctx.storage.get<number>(key)) ?? 0);
+    return (await isRecent(DEVICE_SEEN_AT)) && !(await isRecent(DEVICE_CHANGE_FAILED_AT));
   }
   private async deviceOperatorOn(chainId: string) {
     const { url } = await requireActiveChain(this.env.IDENTITY, chainId);
@@ -587,6 +595,11 @@ const ledgerCredentialsOf = (env: RelayEnv) => ({
   privateKey: env.LEDGER_OPERATOR_PRIVATE_KEY,
 });
 
+const FRESH_MS = 300_000;
+const isFresh = (at: number) => Date.now() - at <= FRESH_MS;
+const DEVICE_SEEN_AT = "deviceSeenAt";
+const DEVICE_CHANGE_FAILED_AT = "deviceChangeFailedAt";
+
 const secretsOf = (env: RelayEnv) => [
   env.SHARD_LEDGER_OPERATOR_PRIVATE_KEY,
   env.LEDGER_OPERATOR_PRIVATE_KEY,
@@ -663,6 +676,9 @@ export class ValueOperator extends WorkerEntrypoint<RelayEnv> {
   }
   joinDevice(join: unknown) {
     return operateRelay(this.env, DeviceJoin, "invalid_device_join", join, (relay, valid) => relay.joinDevice(valid));
+  }
+  takesDevices(chainId: string): Promise<boolean> {
+    return relayOf(this.env, chainId).takesDevices();
   }
   removeDevice(removal: unknown) {
     return operateRelay(this.env, DeviceRemoval, "invalid_device_removal", removal, (relay, valid) =>

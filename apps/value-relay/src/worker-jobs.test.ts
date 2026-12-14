@@ -125,6 +125,18 @@ beforeEach(() => {
   seasons.mockReturnValue(Effect.fail(new RelayFailure({ operation: "season_unavailable" })));
   address.mockReturnValue("0x10");
 });
+const memoryStorage = (held: Record<string, unknown>) => {
+  const data = new Map(Object.entries(held));
+  const storage = {
+    get: async (key: string) => data.get(key),
+    put: async (key: string, value: unknown) => void data.set(key, value),
+    list: async ({ prefix }: { prefix: string }) => new Map([...data].filter(([key]) => key.startsWith(prefix))),
+    delete: async (key: string) => data.delete(key),
+    setAlarm: async () => undefined,
+    transaction: async (run: (tx: unknown) => Promise<unknown>): Promise<unknown> => run(storage),
+  };
+  return storage;
+};
 it("records unavailable ledger work while shard ingestion and home registration continue", async () => {
   address.mockImplementation(() => {
     throw new ValuePlaneAddressMissingError("ledger", "production");
@@ -673,10 +685,7 @@ it("removes a device while the relay's value stream is halted, and refuses a rem
 });
 
 it("joins devices while the value stream is halted, reading the chain's manifest once until a send fails", async () => {
-  const storage = {
-    get: async () => ({ nextBlock: 1, halted: "0xfault", reason: "test" }),
-    list: async () => new Map(),
-  };
+  const storage = memoryStorage({ progress: { nextBlock: 1, halted: "0xfault", reason: "test" } });
   const relay = new ValueRelay(
     { storage } as unknown as DurableObjectState,
     { ...operatorEnv({}), IDENTITY: {} } as never,
@@ -699,6 +708,37 @@ it("joins devices while the value stream is halted, reading the chain's manifest
   expect(await operator.joinDevice({ ...join, account: "0x1" })).toEqual({
     error: { status: 400, code: "invalid_device_join" },
   });
+});
+
+it("takes devices while its own was seen on the chain and no change failed since the last that passed", async () => {
+  vi.useFakeTimers({ now: 1_000_000_000 });
+  try {
+    const storage = memoryStorage({});
+    const relay = new ValueRelay(
+      { storage } as unknown as DurableObjectState,
+      { ...operatorEnv({}), IDENTITY: {} } as never,
+    );
+    const operator = operatorOf(relay as never);
+    const join = { chainId: "0x1", realmsId: "0x4dcc", deviceKey: "0xdead", signature: ["0x5", "0x6"] };
+    expect(await operator.takesDevices("0x1")).toBe(false);
+    await relay.tick("0x1");
+    expect(await operator.takesDevices("0x1")).toBe(true);
+
+    joined.mockRejectedValueOnce(new Error("shard_receipt_unavailable"));
+    await operator.joinDevice(join);
+    expect(await operator.takesDevices("0x1")).toBe(false);
+    await operator.joinDevice(join);
+    expect(await operator.takesDevices("0x1")).toBe(true);
+
+    joined.mockRejectedValueOnce(new Error("shard_receipt_unavailable"));
+    await operator.joinDevice(join);
+    vi.advanceTimersByTime(301_000);
+    expect(await operator.takesDevices("0x1")).toBe(false);
+    await relay.tick("0x1");
+    expect(await operator.takesDevices("0x1")).toBe(true);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("answers chain refusals with their codes, and a relay that cannot be reached as unavailable", async () => {
