@@ -54,7 +54,10 @@ describe("buildConfig", () => {
     expect(sixtyMinuteConfig.resources.productionByComplexRecipeOutputs[ResourcesIds.Labor]).toBe(2);
     expect(sixtyMinuteConfig.resources.productionByComplexRecipeOutputs[ResourcesIds.Essence]).toBe(20);
     expect(sixtyMinuteConfig.tick.armiesTickIntervalInSeconds).toBe(1);
-    expect(sixtyMinuteConfig.troop.stamina).toEqual(frontierSeasonOnePreset.balance.troop.stamina);
+    expect(sixtyMinuteConfig.troop.stamina).toEqual({
+      ...frontierSeasonOnePreset.balance.troop.stamina,
+      staminaInitial: 30,
+    });
     expect(sixtyMinuteConfig.victoryPoints.pointsForTileExploration).toBe(5_000_000n);
     expect(sixtyMinuteConfig.victoryPoints.pointsForNonHyperstructureClaimAgainstBandits).toBe(250_000_000n);
     expect(sixtyMinuteConfig.victoryPoints.pointsForRelicDiscovery).toBe(250_000_000n);

@@ -127,6 +127,7 @@ export const blitzBalance: ConfigPatch = {
     productionByComplexRecipeOutputs: buildBlitzResourceOutputs(),
   },
   troop: {
+    stamina: { staminaInitial: 30 },
     limit: {
       lightGuardLowerBound: 999,
       lightGuardUpperBound: 1_499,

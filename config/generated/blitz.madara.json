@@ -659,7 +659,7 @@
       "damageStaminaRefund": false,
       "captureStaminaRefund": 0,
       "staminaGainPerTick": 1,
-      "staminaInitial": 180,
+      "staminaInitial": 30,
       "staminaBonusValue": 0,
       "staminaKnightMax": 180,
       "staminaPaladinMax": 180,
