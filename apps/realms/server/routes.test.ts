@@ -10,7 +10,10 @@ vi.mock("./directory", () => ({
   handleRemoveShard: vi.fn(),
   directoryShard: vi.fn(),
 }));
-vi.mock("./devices", () => ({ handleDeviceChange: handlers.devices, handleBotDeviceApproval: vi.fn() }));
+vi.mock("./devices", async (original) => ({
+  ...(await original<typeof import("./devices")>()),
+  handleDeviceChange: handlers.devices,
+}));
 vi.mock("./chat/routes", () => ({ routeChat: handlers.chat }));
 import { routeIdentityRequest } from "./routes";
 
@@ -132,20 +135,22 @@ it("accepts app-origin mutations and leaves operator routes to bearer authentica
   expect(denied.status).toBe(401);
 });
 
-it.each(["/api/operator/chat-retention", "/api/operator/seal-codes"])(
-  "answers an operator POST at %s without an Origin by its token, never by the origin rule",
-  async (path) => {
-    for (const authorization of [undefined, "Bearer wrong"]) {
-      const response = await routeIdentityRequest(
-        new Request(origin + path, { method: "POST", headers: authorization ? { authorization } : {}, body: "{}" }),
-        env,
-        auth,
-        platform,
-      );
-      expect([response.status, await response.json()]).toEqual([401, { error: "unauthorized" }]);
-    }
-  },
-);
+it.each([
+  "/api/operator/chat-retention",
+  "/api/operator/seal-codes",
+  "/api/operator/devices/unapproved",
+  "/api/operator/devices/remove-unapproved",
+])("answers an operator POST at %s without an Origin by its token, never by the origin rule", async (path) => {
+  for (const authorization of [undefined, "Bearer wrong"]) {
+    const response = await routeIdentityRequest(
+      new Request(origin + path, { method: "POST", headers: authorization ? { authorization } : {}, body: "{}" }),
+      env,
+      auth,
+      platform,
+    );
+    expect([response.status, await response.json()]).toEqual([401, { error: "unauthorized" }]);
+  }
+});
 
 it("requires bearer operator auth on GET /api/operator/seal-codes", async () => {
   for (const authorization of [undefined, "Bearer wrong"]) {
