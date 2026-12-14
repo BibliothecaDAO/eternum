@@ -12,16 +12,7 @@ import {
 } from "../../../contracts/l3/world-native/codec/fixtures";
 import { nativeIdentifiers } from "../../../contracts/l3/world-native/schema/client.gen";
 import { startFakeMadara } from "./fake-madara";
-import {
-  handoverSeat,
-  out,
-  own,
-  seedCheckpoint,
-  startHerald,
-  type Herald,
-  type Postgres,
-  type World,
-} from "./processes";
+import { handoverSeat, out, own, seedCheckpoint, startHerald, type Herald, type Postgres } from "./processes";
 import { CHAIN_ID, CHAIN_WORLD, chainBlock, chainDocument } from "./release-rules";
 import { StreamClient, streamUrl, until } from "./streams";
 
