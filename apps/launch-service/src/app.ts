@@ -9,7 +9,7 @@ import type { CalendarStore } from "./calendar";
 import { createCalendarRoutes } from "./calendar-routes";
 import type { SlotStore } from "./slots";
 import { toFactoryRunRecord, type LaunchRun } from "./model";
-import { testnetRequest, TestnetRefused, type CreateGameRequest, type TestnetInput } from "./schemas";
+import { blitzRequest, testnetRequest, TestnetRefused, type CreateGameRequest, type TestnetInput } from "./schemas";
 import type { LaunchServiceStore } from "./store";
 import type { RegisteredShard } from "@realms-world/value-ledger";
 import { readThroughDependency } from "@realms-world/chain";
@@ -61,6 +61,18 @@ const respondWithTestnet = async (
     return await respondWithRun(context, dependencies, testnetRequest(input, dependencies.deployment.environment));
   } catch (error) {
     if (error instanceof TestnetRefused) return context.json({ error: error.message }, 403);
+    if (error instanceof CalendarConflict) return context.json({ error: error.message }, 409);
+    throw error;
+  }
+};
+
+const respondWithBlitz = async (context: Context, dependencies: Pick<LaunchAppDependencies, "store" | "registrar">) => {
+  const body = (await context.req.json().catch(() => null)) as { startsAt?: unknown } | null;
+  const startsAt = typeof body?.startsAt === "string" ? Date.parse(body.startsAt) : Number.NaN;
+  if (!Number.isSafeInteger(startsAt)) return context.json({ error: "invalid_blitz" }, 400);
+  try {
+    return await respondWithRun(context, dependencies, blitzRequest(startsAt));
+  } catch (error) {
     if (error instanceof CalendarConflict) return context.json({ error: error.message }, 409);
     throw error;
   }
@@ -200,6 +212,8 @@ export const createLaunchApp = (dependencies: LaunchAppDependencies) => {
     deleteRun(context, dependencies.store, context.req.param("name")),
   );
   app.post("/api/factory/testnet-games", (context) => respondWithTestnet(context, dependencies));
+
+  app.post("/api/factory/blitz-games", (context) => respondWithBlitz(context, dependencies));
 
   app.post("/api/factory/release", async (context) => {
     const body = (await context.req.json().catch(() => null)) as { releases?: unknown; shard?: unknown } | null;

@@ -25,6 +25,7 @@ POSTGRES_CONFIG = Path("/postgres-config")
 # The settings that fix the shard's identity. The rest (node image, capacity, public URLs) are operational and are
 # rendered again on every start.
 IDENTITY = ("shard", "chain_id", "guardian_url", "l2_gas_bound")
+STAMPING_RPC_URL = "http://rpc:8080"
 RELEASE_FACTS = Path("/release/release-facts.json")
 # Madara's compiled-class cache, mounted read-only from its data volume.
 MADARA_NATIVE_CACHE = Path("/madara/native_classes")
@@ -190,6 +191,18 @@ def game_id_of(arguments):
     return int(arguments[0])
 
 
+def seat_blitz(config, game_id, players):
+    env = environment(config)
+    subprocess.run(seat_blitz_command(env, game_id, players), cwd=ROOT, env=env, check=True)
+
+
+def seat_blitz_command(env, game_id, players):
+    return ["bun", "config/deployer/clean/cli/deploy-world.ts", "--seat-blitz", env["HERALD_URL"],
+            "--manifest", env["NATIVE_WORLD_MANIFEST"], "--rpc-url", env["RPC_URL"],
+            "--play-rpc-url", STAMPING_RPC_URL, "--game-id", str(game_id),
+            "--identity", env["GAMEPLAY_CONTRACTS_PATH"], "--players", ",".join(players)]
+
+
 def check_release_line():
     if (DATA / "initialized.json").exists():
         shard.run(["bun", "config/deployer/clean/cli/deploy-world.ts", "--preflight",
@@ -248,5 +261,7 @@ if __name__ == "__main__":
         check_release_line()
     elif action == "catch-up-castles":
         catch_up_castles(config, game_id_of(sys.argv[2:]))
+    elif action == "seat-blitz":
+        seat_blitz(config, game_id_of(sys.argv[2:3]), sys.argv[3:])
     else:
-        raise ValueError("Expected prepare, preflight, deploy or catch-up-castles")
+        raise ValueError("Expected prepare, preflight, deploy, catch-up-castles or seat-blitz")

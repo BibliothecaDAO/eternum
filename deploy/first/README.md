@@ -165,6 +165,12 @@ pnpm run deploy dev
 pnpm run deploy:cloudflare dev "$HOME/.realms-dev"
 ```
 
+`pnpm run games dev "$HOME/.realms-dev"` runs both halves, then opens a Frontier and a Blitz game and seats the Blitz
+players. It reads them from `games.json` in the private directory: `frontier` (`startsAt`, `endsAt`, `speed`) and
+`blitz` (`startsAt`, `players`, each a game account address). Every step sends only what is missing, so the same command
+again is the upgrade. Blitz seats open five minutes before its start: earlier than fifteen minutes before it, the
+command records the roster only, and running it again later seats the players.
+
 The box command needs Bun and SSH, with no dependency install or package build. A Git archive carries its source commit
 in `deploy/first/commit.txt`. The box command builds images on the target box and initializes the shard. Full output,
 including builds and failures, stays in a mode-0600 `deploy-*.log` in the run directory; the command prints its path,

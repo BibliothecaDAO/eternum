@@ -7,6 +7,7 @@ import importlib.util
 import shard
 import operator_token
 import catch_up_castles
+import seat_blitz
 
 spec = importlib.util.spec_from_file_location("shard_operator", Path(__file__).with_name("operator-command.py"))
 operator = importlib.util.module_from_spec(spec)
@@ -84,3 +85,30 @@ class CatchUpCastlesTest(unittest.TestCase):
         for arguments in ([], ["0"], ["03"], ["3", "5"], ["x"]):
             with self.subTest(arguments=arguments), self.assertRaisesRegex(ValueError, "one game id"):
                 init.game_id_of(arguments)
+
+
+class SeatBlitzTest(unittest.TestCase):
+    def test_only_an_environment_one_game_id_and_account_addresses_reach_the_credential(self):
+        for arguments in ([], ["dev"], ["dev", "3"], ["staging", "3", "0x1"], ["dev", "0", "0x1"], ["dev", "3", "name"],
+                          ["dev", "3", "0x1", "0x2;id"]):
+            with self.subTest(arguments=arguments), patch.object(operator, "operator_environment") as credential, \
+                    patch.object(operator.os, "execve") as execute:
+                with self.assertRaisesRegex(ValueError, "seat-blitz takes dev or production"):
+                    operator.run("seat-blitz", arguments)
+                credential.assert_not_called()
+                execute.assert_not_called()
+
+    def test_the_shards_own_init_image_seats_the_game(self):
+        self.assertEqual(seat_blitz.seat_command(Path("/opt/athanor/runs/dev"), 3, ["0x1", "0x2"]), [
+            *shard.DOCKER, "compose", "--project-directory", "/opt/athanor/runs/dev", "run", "--rm", "--no-deps",
+            "init", "seat-blitz", "3", "0x1", "0x2"])
+
+    def test_init_records_on_the_node_and_plays_through_the_stamping_rpc(self):
+        environment = {"HERALD_URL": "http://herald:3003", "NATIVE_WORLD_MANIFEST": "/data/native-world.json",
+                       "RPC_URL": shard.PRIVATE_NODE_RPC_URL, "GAMEPLAY_CONTRACTS_PATH": "/data/gameplay-contracts.json",
+                       "DEPLOYER_PRIVATE_KEY": "0x2"}
+        self.assertEqual(load_init().seat_blitz_command(environment, 5, ["0x1", "0x2"]), [
+            "bun", "config/deployer/clean/cli/deploy-world.ts", "--seat-blitz", "http://herald:3003",
+            "--manifest", "/data/native-world.json", "--rpc-url", shard.PRIVATE_NODE_RPC_URL,
+            "--play-rpc-url", "http://rpc:8080", "--game-id", "5",
+            "--identity", "/data/gameplay-contracts.json", "--players", "0x1,0x2"])

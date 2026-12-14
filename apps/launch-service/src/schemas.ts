@@ -1,6 +1,7 @@
 import { assertFrontierDates, assertFrontierSeason, CalendarConflict, type FrontierSeasonPhase } from "./calendar";
 import { frontierRehearsalPresetForSpeed, nativePresetForId, nativePresetIdFor } from "../../../config/source/native";
 import {
+  blitzGameName,
   CHECK_GAME_PREFIX,
   isCheckGameName,
   isSeasonGame,
@@ -66,6 +67,15 @@ export const testnetRequest = ({ startsAt, endsAt, speed }: TestnetInput, deploy
     durationSeconds: (endsAt - startsAt) / 1_000,
     devModeOn: speed !== 1,
     ...(speed === 1 ? {} : { speed }),
+  };
+};
+
+export const blitzRequest = (startsAt: number): CreateGameRequest => {
+  if (startsAt % 1_000 !== 0) throw new CalendarConflict("A Blitz game starts on a whole second");
+  return {
+    environment: "madara.blitz",
+    gameName: blitzGameName(startsAt / 1_000),
+    gameStartTime: new Date(startsAt).toISOString(),
   };
 };
 

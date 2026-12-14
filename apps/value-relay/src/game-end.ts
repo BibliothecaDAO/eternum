@@ -1,12 +1,14 @@
 import { ShardOperator, type ShardTarget } from "@realms-world/value-ledger/shard";
-import { readFrontierGames } from "./frontier-games";
+import { assertGameClock, readGames } from "./frontier-games";
 import { forEachGame } from "./shard-jobs";
 import { ShardReader, type ShardConnection } from "./shard-rpc";
 
-export async function settleEndedFrontierGames(target: ShardTarget & ShardConnection, heraldUrl: string) {
-  const directory = await readFrontierGames(target, heraldUrl);
+export async function settleEndedGames(target: ShardTarget & ShardConnection, heraldUrl: string) {
+  const { games } = await readGames(target, heraldUrl);
   const now = (await new ShardReader(target).header("latest")).timestamp;
   const operator = new ShardOperator(target);
-  const ended = directory.games.filter((game) => game.clock.end_at <= now && game.status !== "Settled");
-  return forEachGame(ended, (game) => operator.settleGame(game.game_id));
+  return forEachGame(games, async (game) => {
+    assertGameClock(game);
+    if (game.status !== "Settled" && game.clock.end_at <= now) await operator.settleGame(game.game_id);
+  });
 }

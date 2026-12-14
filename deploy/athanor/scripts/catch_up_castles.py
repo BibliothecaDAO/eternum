@@ -7,7 +7,6 @@ The shard's init container signs with the operator key it reads from its own dat
 the output. The action ships in the init image, so the shard must run an image built from a checkout that has it. It
 prints each transaction and the realms it sent. The contract re-rates a realm once, so a second run changes nothing.
 """
-import json
 from pathlib import Path
 import re
 import subprocess
@@ -31,10 +30,9 @@ def catch_up_command(directory, game_id):
 
 def run(arguments):
     environment, game_id = parse_arguments(arguments)
-    target = json.loads((shard.ROOT / "deploy/first/environments.json").read_text())[environment]
+    directory = Path(deploy.environment_target(environment)["runDirectory"])
     with shard.isolated_stack_lock(f"catch-up-castles {environment} {game_id}"):
-        subprocess.run(catch_up_command(Path(target["runDirectory"]), game_id), check=True,
-                       stdout=sys.stdout, stderr=sys.stderr)
+        subprocess.run(catch_up_command(directory, game_id), check=True, stdout=sys.stdout, stderr=sys.stderr)
     return 0
 
 

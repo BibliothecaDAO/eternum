@@ -10,14 +10,15 @@ import type { RegistrarWorld } from "./types";
 
 const administrativeCommands = new Set<NativeCommand["kind"]>(["MarkGameSettled"]);
 
-type AdminCommandInput = {
+export type AdminPlayInput = {
   provider: RpcProvider;
   manifest: RegistrarWorld;
   gameId: number;
   accountAddress: string;
   privateKey: string;
-  command: NativeCommand;
 };
+
+type AdminCommandInput = AdminPlayInput & { command: NativeCommand };
 
 export interface CompletedAdminCommand {
   transactionHash: string;
@@ -26,10 +27,16 @@ export interface CompletedAdminCommand {
 }
 
 export async function completeNativeAdminCommand(input: AdminCommandInput): Promise<CompletedAdminCommand> {
+  return completeAdminBatch(() => executeNativeAdminCommand(input));
+}
+
+export async function completeAdminBatch(
+  execute: () => Promise<{ transactionHash: string; remaining: string }>,
+): Promise<CompletedAdminCommand> {
   let transactions = 0;
   const result = await completeNativeBatches(async () => {
     transactions += 1;
-    const result = await executeNativeAdminCommand(input);
+    const result = await execute();
     return { ...result, remaining: BigInt(result.remaining) };
   });
   return { ...result, remaining: result.remaining.toString(), transactions };
@@ -39,12 +46,28 @@ export async function executeNativeAdminCommand(
   input: AdminCommandInput,
 ): Promise<{ transactionHash: string; remaining: string }> {
   if (!administrativeCommands.has(input.command.kind)) throw new Error("Not an administrative command");
+  return executeAdminBatch(input, encodeNativeCommand(bindings.commandAbi, input.command));
+}
+
+export async function executeAdminBatch(
+  input: AdminPlayInput,
+  command: readonly string[],
+): Promise<{ transactionHash: string; remaining: string }> {
+  const { transactionHash, remaining } = await executeAdminPlay(input, command);
+  if (remaining === undefined) throw new Error("Native administrative batch has no remaining count");
+  return { transactionHash, remaining };
+}
+
+export async function executeAdminPlay(
+  input: AdminPlayInput,
+  command: readonly string[],
+): Promise<{ transactionHash: string; remaining: string | undefined }> {
   if (!Number.isSafeInteger(input.gameId) || input.gameId <= 0) throw new Error("Native command requires a game id");
   const games = input.manifest.world.address;
   const shard = adminPlayShard(input.manifest);
   if (BigInt(await input.provider.getChainId()) !== BigInt(shard.chainId)) throw new Error("Admin RPC chain mismatch");
   const account = createOperatorAccount(input.provider, input.accountAddress, input.privateKey);
-  const call = await buildAdminPlay(input);
+  const call = await buildAdminPlay(input, command);
   const accepted = await executeGameplayAccountTransaction({ account, calls: call, shard });
   const receipt = await confirmedTransactionReceipt(input.provider, accepted.transaction_hash);
   if (!("events" in receipt)) throw new Error("Native command receipt has no events");
@@ -55,7 +78,6 @@ export async function executeNativeAdminCommand(
     ...scope,
     missing: "allow",
   })?.toString();
-  if (remaining === undefined) throw new Error("Native administrative batch has no remaining count");
   return { transactionHash: accepted.transaction_hash, remaining };
 }
 
@@ -66,13 +88,12 @@ function adminPlayShard(manifest: RegistrarWorld) {
   return { chainId: manifest.shard.chainId, l2GasBound: BigInt(bound) };
 }
 
-async function buildAdminPlay(input: AdminCommandInput) {
+async function buildAdminPlay(input: AdminPlayInput, command: readonly string[]) {
   const contractAddress = input.manifest.world.address;
   const read = (entrypoint: string, value: number | bigint) =>
     input.provider.callContract({ contractAddress, entrypoint, calldata: [String(value)] }, "pre_confirmed");
   const release = await read("game_release", input.gameId);
   if (release.length !== 1) throw new Error("Malformed admin release pins");
-  const command = encodeNativeCommand(bindings.commandAbi, input.command);
   return {
     contractAddress,
     entrypoint: "play",

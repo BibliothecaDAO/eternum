@@ -1,5 +1,18 @@
 #!/usr/bin/env bun
-import { completeNativeAdminCommand } from "../world/native/command";
+import {
+  completeAdminBatch,
+  completeNativeAdminCommand,
+  executeAdminBatch,
+  executeAdminPlay,
+} from "../world/native/command";
+import {
+  blitzSeatingOf,
+  readRoster,
+  recordRoster,
+  rosterCall,
+  seatBlitzGame,
+  SEATING_MODELS,
+} from "../world/native/seat-blitz";
 import type { NativeWorldManifest } from "../world/native/types";
 import type { NativeCommand } from "../../../../packages/provider/src/native-command";
 import { readFileSync } from "node:fs";
@@ -12,6 +25,8 @@ import { checkReleaseLine, runNativeDeployment } from "../world/native/cli";
 import { catchUpCalls, catchUpCastles, catchUpRealms } from "../world/native/catch-up-castles";
 import { createOperatorAccount } from "../shared/madara-account";
 import { readHerald, type HeraldGameSnapshot } from "@bibliothecadao/eternum/game-sync";
+
+const HERALD_WAIT_MS = 60_000;
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
@@ -32,6 +47,9 @@ async function main() {
     "release",
     "release-facts",
     "catch-up-castles",
+    "seat-blitz",
+    "play-rpc-url",
+    "players",
   ]);
   for (const flag of Object.keys(args))
     if (!supported.has(flag)) throw new Error(`Unknown deployment option: --${flag}`);
@@ -41,6 +59,7 @@ async function main() {
   if (!args.manifest && process.env.NATIVE_WORLD_MANIFEST) args.manifest = process.env.NATIVE_WORLD_MANIFEST;
   if (args.command) return runAdministrativeCommand(args);
   if (args["catch-up-castles"]) return runCatchUpCastles(args);
+  if (args["seat-blitz"]) return runSeatBlitz(args);
   if (args.preflight) return checkReleaseLine(args);
   await runNativeDeployment(args, root);
 }
@@ -84,6 +103,76 @@ async function runCatchUpCastles(args: CliArgs) {
     (hash) => console.error(JSON.stringify({ event: "catch_up_castles_transaction", hash })),
   );
   console.log(JSON.stringify({ event: "catch_up_castles", gameId, realms: realms.map(String) }));
+}
+
+async function runSeatBlitz(args: CliArgs) {
+  const heraldUrl = args["seat-blitz"]!;
+  if (
+    !args.manifest ||
+    !args["rpc-url"] ||
+    !args["play-rpc-url"] ||
+    !args["game-id"] ||
+    !args.identity ||
+    !args.players
+  )
+    throw new Error(
+      "Seating a Blitz game requires --manifest, --rpc-url, --play-rpc-url, --game-id, --identity, --players and the Herald URL",
+    );
+  const privateKey = process.env.DEPLOYER_PRIVATE_KEY;
+  if (!privateKey) throw new Error("Native credentials are required");
+  const players = readRoster(args.players.split(","));
+  const gameId = Number(args["game-id"]);
+  const manifest = readShardManifest<NativeWorldManifest>(args.manifest);
+  const node = new RpcProvider({ nodeUrl: args["rpc-url"] });
+  const provider = new RpcProvider({ nodeUrl: args["play-rpc-url"] });
+  await assertProviderChain(node, manifest, "--rpc-url");
+  await assertProviderChain(provider, manifest, "--play-rpc-url");
+  const accountAddress = JSON.parse(readFileSync(args.identity, "utf8")).operatorAccountAddress as string;
+  const play = { provider, manifest, gameId, accountAddress, privateKey };
+  const now = async () => (await node.getBlock("latest")).timestamp;
+  const seating = await seatBlitzGame(
+    {
+      read: async () => {
+        const head = await node.getBlockNumber();
+        return blitzSeatingOf(await readConfirmedRows(heraldUrl, gameId, head));
+      },
+      record: () =>
+        recordRoster(
+          node,
+          createOperatorAccount(node, accountAddress, privateKey),
+          rosterCall(manifest.world.address, gameId, players),
+        ),
+      seatEveryPlayer: async (command) => {
+        await completeAdminBatch(() => executeAdminBatch(play, command));
+      },
+      raise: async (command) => {
+        await executeAdminPlay(play, command);
+      },
+      now,
+      waitUntil: async (seconds) => {
+        while ((await now()) < seconds) await Bun.sleep(2_000);
+      },
+    },
+    players,
+  );
+  console.log(
+    JSON.stringify({
+      event: "blitz_seating",
+      gameId,
+      players: players.length,
+      seated: seating.seated.length,
+      sitesToRaise: seating.openSites.length,
+      seatsFrom: new Date(seating.startSettlingAt * 1000).toISOString(),
+    }),
+  );
+}
+
+async function readConfirmedRows(heraldUrl: string, gameId: number, head: number): Promise<HeraldGameSnapshot> {
+  for (const deadline = Date.now() + HERALD_WAIT_MS; Date.now() < deadline; await Bun.sleep(500)) {
+    const snapshot = await readHerald(heraldUrl, "snapshot", { id: gameId, models: [...SEATING_MODELS] });
+    if (snapshot.confirmed_block >= head) return snapshot;
+  }
+  throw new Error(`Herald did not reach block ${head}`);
 }
 
 async function readStructures(heraldUrl: string, gameId: number): Promise<HeraldGameSnapshot> {
