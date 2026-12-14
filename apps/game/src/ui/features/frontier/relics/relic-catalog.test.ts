@@ -22,11 +22,11 @@ describe("the relic catalog", () => {
       "Damage taken: 100% → 75% (less)",
     );
     expect(relicEffect({ kind: "Plunder", rank: 2 }, { staminaPerSecond: 1 / 120 })).toContain("100% → 140%");
-    expect(relicEffect({ kind: "StaminaRegen", rank: 3 }, { staminaPerSecond: 1 / 120 })).toBe(
-      `${words.pickEffect.staminaRegen}: +0.5/min → +0.8/min`,
+    expect(relicEffect({ kind: "StaminaRegen", rank: 3 }, { staminaPerSecond: 1 })).toBe(
+      `${words.pickEffect.staminaRegen}: +1 a second → +1.6 a second`,
     );
-    expect(relicEffect({ kind: "StaminaRegen", rank: 3 }, { staminaPerSecond: 1 / 20 })).toBe(
-      `${words.pickEffect.staminaRegen}: +3/min → +4.8/min`,
+    expect(relicEffect({ kind: "StaminaRegen", rank: 3 }, { staminaPerSecond: 1.5 })).toBe(
+      `${words.pickEffect.staminaRegen}: +1.5 a second → +2.4 a second`,
     );
     expect(relicEffect({ kind: "StaminaRegen", rank: 3 }, {})).toBe(`${words.pickEffect.staminaRegen}: 100% → 160%`);
     expect(relicEffect({ kind: "Antidote", rank: 3 }, { deepLossPerTick: 100 })).toBe("Deep poison: 100 → 70 (less)");

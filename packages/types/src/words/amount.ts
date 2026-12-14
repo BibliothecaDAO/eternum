@@ -214,6 +214,9 @@ export const formatRate = (perSecond: number | undefined): string =>
     ? sharedWords.unknown
     : sharedWords.amount.perMinute(formatFigure(perSecond * 60, { signed: true }));
 
+export const formatStaminaRate = (perSecond: number | undefined): string =>
+  perSecond === undefined ? sharedWords.unknown : sharedWords.amount.aSecond(formatFigure(perSecond, { signed: true }));
+
 const ORDINAL = new Intl.PluralRules(NUMBER_LOCALE, { type: "ordinal" });
 const ORDINAL_ENDINGS: PluralForms = sharedWords.amount.ordinalEndings;
 

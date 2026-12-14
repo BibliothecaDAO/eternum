@@ -47,6 +47,7 @@ import {
   ResourcesIds,
   formatCharge,
   formatRate,
+  formatStaminaRate,
   resourceName,
   formatHeldAgainst,
   layerName,
@@ -952,7 +953,7 @@ const OPENING_WORDS = {
     "daily-quest": () => "Today's quest is done. Claim its Labor and Essence reward.",
     essence: () => "Essence buys permanent upgrades and lore for your Realm.",
     shop: (rules: OpeningRules) =>
-      `Stamina returns ${formatRate(rules.staminaPerSecond)}. A full refill takes ${formatCount(rules.staminaRefillFragments, sharedWords.fragments)}, or save for ${sharedWords.ancientSeal}.`,
+      `Stamina returns ${formatStaminaRate(rules.staminaPerSecond)}. A full refill takes ${formatCount(rules.staminaRefillFragments, sharedWords.fragments)}, or save for ${sharedWords.ancientSeal}.`,
     relic: (rules: OpeningRules) =>
       `Relics last ${formatAmount(rules.relicMinutesPerTier)} minutes per tier. Each army carries ${ARMY_RELIC_SLOTS}.`,
     "well-lore": () => "Well lore is learned. Uncovered wells appear on the map.",

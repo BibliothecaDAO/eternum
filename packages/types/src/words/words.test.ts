@@ -20,6 +20,7 @@ import {
   formatPopulation,
   formatPopulationInWords,
   formatRate,
+  formatStaminaRate,
   formatShort,
   formatTokenBalance,
   formatTokenShort,
@@ -169,6 +170,9 @@ describe("numbers", () => {
   it("writes every rate a minute's, never a second's or an hour's", () => {
     // The owner's two screenshots read +1.1/s and +54/min side by side (3 November).
     expect(formatRate(1.1)).toBe("+66/min");
+    expect(formatStaminaRate(1)).toBe("+1 a second");
+    expect(formatStaminaRate(1.5)).toBe("+1.5 a second");
+    expect(formatStaminaRate(undefined)).toBe("—");
     expect(formatRate(54 / 60)).toBe("+54/min");
     expect(formatRate(2.5)).toBe("+150/min");
     expect(formatRate(1_000)).toBe("+60,000/min");
