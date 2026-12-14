@@ -1,4 +1,4 @@
-import { accountFrame, identity as playIdentity } from "../vrf/fixtures";
+import { accountFrame, identity as playIdentity, invoke } from "../vrf/fixtures";
 import { expect, test } from "bun:test";
 import { startReadRpc } from "./read-rpc";
 import { WRITE_METHODS, WRITES_CLOSED_MESSAGE } from "./public-rpc";

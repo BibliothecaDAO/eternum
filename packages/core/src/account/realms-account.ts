@@ -46,7 +46,7 @@ export interface DeviceKey {
 }
 
 /** The guardian's `[r, s]` over one device change. */
-export type GuardianApproval = (change: DeviceChange) => Promise<string[]>;
+type GuardianApproval = (change: DeviceChange) => Promise<string[]>;
 
 export interface RealmsAccountShard extends AccountChain {
   /** The manifest's per-transaction L2 gas bound: a decimal or hex string, or the client's parsed bigint. */
