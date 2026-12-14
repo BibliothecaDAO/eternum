@@ -89,12 +89,12 @@ describe("native game configuration", () => {
       useMapOverride: false,
     };
 
-    capacityConfig.blitz.registration.registration_count_max = 8;
-    expect(buildCreateGameParams(capacityConfig, createGameInput).registration_count_max).toBe(8);
+    capacityConfig.blitz.registration.registration_count_max = 6;
+    expect(buildCreateGameParams(capacityConfig, createGameInput).registration_count_max).toBe(6);
 
-    capacityConfig.blitz.registration.registration_count_max = 9;
+    capacityConfig.blitz.registration.registration_count_max = 7;
     expect(() => buildCreateGameParams(capacityConfig, createGameInput)).toThrow(
-      "Blitz registration_count_max must be between 1 and 8",
+      "Blitz registration_count_max must be between 1 and 6",
     );
   });
 });

@@ -51,7 +51,7 @@ fn each_player_starts_on_a_place_of_the_map_with_one_guarded_realm_and_one_army_
             balance(d, home, crate::troops::troop_resource(TroopType::Paladin, 0)), 0, "no Scouts are left in stock",
         );
         assert!(crate::geometry::adjacent(army.coord, coord), "the army stands beside its realm");
-        assert_eq!(crate::geometry::distance(army.coord, super::map_center(d.games, game_id)), 20);
+        assert_eq!(crate::geometry::distance(army.coord, super::map_center(d.games, game_id)), 15);
         seated.append(record.owner);
     }
     let owner_of_third = snforge_std::interact_with_state(
@@ -81,8 +81,8 @@ fn an_army_seated_before_the_main_start_has_its_thirty_stamina_at_the_main_start
 fn a_match_takes_no_more_players_than_the_map_has_places() {
     let (d, game_id) = blitz_game();
     let mut players = array![];
-    for player in 1..10_u32 {
-        let player: felt252 = player.into();
+    for player in 0..crate::balance::map::REALM_PLACES.span().len() + 1 {
+        let player: felt252 = player.into() + 1;
         players.append(player.try_into().unwrap());
     }
     record_roster(d, game_id, players.span());

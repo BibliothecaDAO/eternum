@@ -1177,7 +1177,7 @@ test("every Blitz place is as far from the middle, from two empty realms and fro
       .slice(0, 2),
     tower: Math.min(...towers.map((tower) => steps(place, tower))),
   }));
-  expect(distances).toEqual(Array.from({ length: 8 }, () => ({ middle: 21, emptyRealms: [8, 8], tower: 11 })));
+  expect(distances).toEqual(Array.from({ length: 6 }, () => ({ middle: 16, emptyRealms: [8, 8], tower: 11 })));
 });
 
 test("the Blitz balance refuses the Frontier's definition", () => {

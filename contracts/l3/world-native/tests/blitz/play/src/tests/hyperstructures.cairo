@@ -30,9 +30,9 @@ fn raise(coord: Coord) -> super::Command {
 }
 
 #[test]
-fn the_map_shows_five_hyperstructures_and_eight_empty_realms_from_the_start() {
+fn the_map_shows_every_hyperstructure_and_empty_realm_from_the_start() {
     let (d, game_id, _) = seated_pair();
-    for index in 0..5_u32 {
+    for index in 0..crate::balance::map::HYPERSTRUCTURE_PLACES.span().len() {
         assert_eq!(
             occupier(d, game_id, site(d, game_id, index)).unwrap().category,
             crate::taxonomy::RESERVED_HYPERSTRUCTURE_OCCUPIER,
