@@ -1,4 +1,5 @@
 import { normalizeStarknetAddress, isSameStarknetAddress } from "@realms-world/identity";
+import { firstAccountClassOn } from "@realms-world/identity/account";
 import { Effect } from "effect";
 import {
   readHerald,
@@ -7,7 +8,6 @@ import {
   type ShardManifest,
 } from "@bibliothecadao/eternum/game-sync";
 
-import { accountClassOn } from "./account-chain";
 import type { IdentityEnv } from "./env";
 import { json } from "./http";
 
@@ -287,7 +287,7 @@ export const handleRegisterShard = (
       const manifest = yield* Effect.promise(() => readManifest(url, fetchShard));
       if (!manifest) return json({ error: "manifest_unavailable" }, 502);
       const { chainId } = manifest;
-      const accountClassHash = accountClassOn(chainId);
+      const accountClassHash = firstAccountClassOn(chainId);
       const gamesAddress = manifest.contracts?.games;
       if (
         !isSameFelt(manifest.accountClassHash, accountClassHash) ||

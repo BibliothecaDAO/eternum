@@ -1,11 +1,17 @@
 import { normalizeStarknetAddress as canonicalFelt } from "@realms-world/identity";
 import { Data, Effect, Schema } from "effect";
 import { constants } from "starknet";
-import { botRealmsId, isPermanentChain, playerAccountOn, type DeviceChange } from "@realms-world/identity/account";
+import {
+  botRealmsId,
+  firstAccountClassOn,
+  isPermanentChain,
+  playerAccountOn,
+  type DeviceChange,
+} from "@realms-world/identity/account";
 import type { Guardian } from "@realms-world/guardian";
 
 import { hasVerifiedSignIn, type IdentityAuth } from "./auth";
-import { accountClassOn, listedAccountChain } from "./account-chain";
+import { listedAccountChain } from "./account-chain";
 import { directoryShardOf } from "./directory";
 import type { ValueOperatorPort } from "./fragment-credit";
 import { json } from "./http";
@@ -126,7 +132,7 @@ export const handleBotDeviceApproval = (
       const { chainId } = requested;
       const chain = {
         chainId,
-        accountClassHash: accountClassOn(chainId),
+        accountClassHash: firstAccountClassOn(chainId),
         guardianPublicKey,
         contracts: gamesAddress ? { games: gamesAddress } : {},
       };

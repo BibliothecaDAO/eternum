@@ -16,6 +16,7 @@ import {
   botRealmsId,
   deviceChangeHash,
   realmsAccountAddress,
+  firstAccountClassOn,
   SEASON_ONE_ACCOUNT_CLASS_HASH,
 } from "@realms-world/identity/account";
 import { createGuardian } from "@realms-world/guardian";
@@ -36,7 +37,7 @@ import { Effect } from "effect";
 import { deliverWalletNotices, type SendWalletNotice } from "./wallet-changes";
 import { createIdentityAuth } from "./auth";
 import { WalletNotDeployedError, type VerifyWalletSignature } from "./wallet-signature";
-import { ORIGIN_ACCOUNT_CLASS_HASH, type IdentityEnv } from "./env";
+import type { IdentityEnv } from "./env";
 import { PaymasterRefusedError, type Paymaster, type WalletFee } from "./paymaster";
 import { finishRecoveries, readAttemptState } from "./wallet-recovery";
 import { RpcError, type ProviderInterface } from "starknet";
@@ -600,6 +601,8 @@ const otherCode = (code: string) => String((Number(code) + 1) % 1_000_000).padSt
 
 const userCount = async () => ((await database.prepare('SELECT count(*) AS n FROM "user"').first()) as { n: number }).n;
 
+const FIRST_CLASS = firstAccountClassOn(shortString.encodeShortString("REALMS_DEV"));
+
 const deviceChangeFor = (realmsId: string, overrides: Partial<{ account: string; counter: number }> = {}) => ({
   chainId: CHAIN_ID,
   account: realmsAccountAddress(realmsId, SEASON_ONE_ACCOUNT_CLASS_HASH, ec.starkCurve.getStarkKey(GUARDIAN_KEY)),
@@ -610,11 +613,11 @@ const deviceChangeFor = (realmsId: string, overrides: Partial<{ account: string;
 });
 
 describe("identity Worker", () => {
-  it("publishes the guardian key and account class a shard's manifest must carry", async () => {
+  it("publishes the guardian key, and no account class while no chain is listed", async () => {
     const published = await (await createBrowser().request("/api/guardian")).json();
     expect(published).toEqual({
       publicKey: ec.starkCurve.getStarkKey(GUARDIAN_KEY),
-      accountClassHash: ORIGIN_ACCOUNT_CLASS_HASH,
+      accountClassHash: null,
       approver: null,
     });
   });
@@ -630,7 +633,7 @@ describe("identity Worker", () => {
     });
     const url = "https://permanent.realms.test";
     const chainId = shortString.encodeShortString("REALMS_DEV");
-    const manifest = { ...shardManifest(chainId), accountClassHash: ORIGIN_ACCOUNT_CLASS_HASH };
+    const manifest = { ...shardManifest(chainId), accountClassHash: FIRST_CLASS };
     const register = async (served: unknown) => {
       heralds.set(`${url}/manifest`, served);
       return (
@@ -643,7 +646,7 @@ describe("identity Worker", () => {
     expect(await register(manifest)).toBe(200);
     expect(await (await createBrowser().request("/api/guardian")).json()).toEqual({
       publicKey: ec.starkCurve.getStarkKey(GUARDIAN_KEY),
-      accountClassHash: ORIGIN_ACCOUNT_CLASS_HASH,
+      accountClassHash: FIRST_CLASS,
       approver: GAMES,
     });
 
@@ -651,13 +654,13 @@ describe("identity Worker", () => {
       (await createBrowser().request(`/api/guardian/${chain}`)).json() as Promise<{ accountClassHash: string }>;
     expect((await named(CHAIN_ID)).accountClassHash).toBe(SEASON_ONE_ACCOUNT_CLASS_HASH);
     await listShard("https://devices.realms.test", CHAIN_ID);
-    expect((await named(chainId)).accountClassHash).toBe(ORIGIN_ACCOUNT_CLASS_HASH);
+    expect((await named(chainId)).accountClassHash).toBe(FIRST_CLASS);
     expect(await register(manifest)).toBe(200);
 
     const browser = createBrowser();
     await signInWithCode(browser, "permanent@realms.test");
     const { realmsId } = (await browser.session())!.user;
-    const account = hash.calculateContractAddressFromHash(realmsId, ORIGIN_ACCOUNT_CLASS_HASH, [realmsId, GAMES], 0);
+    const account = hash.calculateContractAddressFromHash(realmsId, FIRST_CLASS, [realmsId, GAMES], 0);
     const ask = (change: object) => browser.request("/api/devices", { body: change });
     const change = { ...deviceChangeFor(realmsId, { account }), chainId };
     relay.mockClear();
@@ -1562,7 +1565,7 @@ describe("identity Worker", () => {
     const gamesAddress = "0x6a3e5";
     const account = hash.calculateContractAddressFromHash(
       botRealmsId("0xb07"),
-      ORIGIN_ACCOUNT_CLASS_HASH,
+      FIRST_CLASS,
       [botRealmsId("0xb07"), gamesAddress],
       0,
     );

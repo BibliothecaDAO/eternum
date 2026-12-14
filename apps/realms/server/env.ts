@@ -1,4 +1,3 @@
-import playerAccount from "../../../contracts/l3/player-account/class-hash.json";
 import { SOCIAL_PROVIDERS, type SocialProvider } from "@realms-world/identity";
 import { shopReceiver } from "@realms-world/chain";
 import { Schema } from "effect";
@@ -166,8 +165,6 @@ export const layerswapRailOf = (
     evmNodeUrlOf: evmNodeUrlsOf(env),
   };
 };
-
-export const ORIGIN_ACCOUNT_CLASS_HASH = playerAccount.accountClassHash;
 
 /** Each provider's OAuth client, as the environment names its two secrets. */
 export type SocialCredentials = {

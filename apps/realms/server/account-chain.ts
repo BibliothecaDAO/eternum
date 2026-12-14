@@ -1,16 +1,8 @@
-import {
-  isPermanentChain,
-  playerAccountOn,
-  SEASON_ONE_ACCOUNT_CLASS_HASH,
-  type AccountChain,
-} from "@realms-world/identity/account";
+import { playerAccountOn, type AccountChain } from "@realms-world/identity/account";
 
-import { ORIGIN_ACCOUNT_CLASS_HASH, type IdentityEnv } from "./env";
+import type { IdentityEnv } from "./env";
 
 type AccountEnv = Pick<IdentityEnv, "DB" | "GUARDIAN">;
-
-export const accountClassOn = (chainId: string) =>
-  isPermanentChain(chainId) ? ORIGIN_ACCOUNT_CLASS_HASH : SEASON_ONE_ACCOUNT_CLASS_HASH;
 
 export const listedAccountChain = async (env: AccountEnv): Promise<AccountChain | null> => {
   const [row, guardianPublicKey] = await Promise.all([

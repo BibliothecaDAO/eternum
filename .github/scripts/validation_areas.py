@@ -53,7 +53,6 @@ AREAS = {
         "contracts/l3/world-native/src/resources.cairo",
         "contracts/l3/world-native/src/rules.cairo",
         "contracts/l3/world-native/src/troops.cairo",
-        "contracts/l3/player-account/class-hash.json",
         ".github/workflows/test-client.yml",
         MEDIA_FREE_CHECKOUT,
         "apps/game/**",
@@ -123,7 +122,6 @@ AREAS = {
         "contracts/utils/**"
     ],
     "services": [
-        "contracts/l3/player-account/class-hash.json",
         ".github/workflows/test-services.yml",
         MEDIA_FREE_CHECKOUT,
         "apps/launch-service/**",

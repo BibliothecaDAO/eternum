@@ -70,10 +70,7 @@ export const fetchDirectories = async (player: string | null): Promise<ShardDire
   return { games: shard.games.map((game) => ({ ...game, chainId })), confirmedBlock: shard.confirmedBlock };
 };
 
-interface GuardianIdentity {
-  accountClassHash: string;
-  approver: string | null;
-}
+type GuardianIdentity = { accountClassHash: string; approver: string } | { accountClassHash: null; approver: null };
 
 /** Our guardian's key and the account class: with the Realms id they place the player's account on every shard we run. */
 const fetchGuardian = async (): Promise<GuardianIdentity> => {

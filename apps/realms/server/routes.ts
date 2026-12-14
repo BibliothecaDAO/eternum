@@ -1,8 +1,8 @@
 import { handlePayoutIdentity } from "./payout-identity";
 import { isPartner, presentsOperatorToken, SHARE_PATH, SLOW_TAP_PATH, type Partner } from "@realms-world/identity";
 
-import { accountApproverOn } from "@realms-world/identity/account";
-import { accountClassOn, listedAccountChain } from "./account-chain";
+import { accountApproverOn, firstAccountClassOn } from "@realms-world/identity/account";
+import { listedAccountChain } from "./account-chain";
 import { handleAccountDeletion } from "./account-deletion";
 import { handleAccountHistory } from "./account-history";
 import type { IdentityAuth } from "./auth";
@@ -18,7 +18,7 @@ import {
   handleRegisterShard,
   handleRemoveShard,
 } from "./directory";
-import { ORIGIN_ACCOUNT_CLASS_HASH, socialProvidersOf, type IdentityEnv } from "./env";
+import { socialProvidersOf, type IdentityEnv } from "./env";
 import { json } from "./http";
 import { evmNodeUrlsOf } from "./evm-nodes";
 import { handleOperatorCredit } from "./fragment-credit";
@@ -314,7 +314,7 @@ export const routeIdentityRequest = async (
   }
   const newChain = /^\/api\/guardian\/(0x[0-9a-fA-F]{1,64})$/.exec(pathname)?.[1];
   if (newChain && request.method === "GET") {
-    return json({ publicKey: await env.GUARDIAN.devicePublicKey(), accountClassHash: accountClassOn(newChain) });
+    return json({ publicKey: await env.GUARDIAN.devicePublicKey(), accountClassHash: firstAccountClassOn(newChain) });
   }
   if (pathname === "/api/health" && request.method === "GET") {
     return json({ service: "realms-identity", environment: env.ENVIRONMENT, version: env.VERSION.id });
@@ -327,7 +327,7 @@ const accountIdentityOf = async (env: IdentityEnv) => {
   const chain = await listedAccountChain(env);
   return {
     publicKey,
-    accountClassHash: chain?.accountClassHash ?? ORIGIN_ACCOUNT_CLASS_HASH,
+    accountClassHash: chain && chain.accountClassHash,
     approver: chain && accountApproverOn(chain),
   };
 };

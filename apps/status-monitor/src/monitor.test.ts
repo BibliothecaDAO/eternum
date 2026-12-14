@@ -409,6 +409,17 @@ it("derives all three health addresses from the play origin", async () => {
     expect(urls).toContain("https://play.dev-realms.party" + path);
   expect(urls.some((url) => url.startsWith(valueTargets.playUrl))).toBe(false);
 });
+it("reports the guardian up while no chain is listed", async () => {
+  const unlisted = response({ publicKey: "0x1", accountClassHash: null, approver: null });
+  const result = await probeServices(
+    network({ [valueTargets.playUrl + "/api/guardian"]: unlisted }),
+    now,
+    [],
+    valueTargets,
+  );
+  expect(result.probes.find((probe) => probe.id === "guardian")!.status).toBe("up");
+});
+
 it.each([
   ["guardian", "/api/guardian", { publicKey: "0x1" }],
   [

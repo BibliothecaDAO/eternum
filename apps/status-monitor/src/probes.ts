@@ -89,7 +89,8 @@ async function probeAccounts(read: Reader, playUrl: string): Promise<Status> {
 
 async function probeGuardian(read: Reader, url: string): Promise<Status> {
   const guardian = await body(read, url);
-  if (!felt(guardian.publicKey) || !felt(guardian.accountClassHash)) throw new Error("Guardian unavailable");
+  if (!felt(guardian.publicKey) || (guardian.accountClassHash !== null && !felt(guardian.accountClassHash)))
+    throw new Error("Guardian unavailable");
   return "up";
 }
 

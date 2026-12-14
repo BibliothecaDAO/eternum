@@ -26,9 +26,18 @@ const DEVICE_CHANGE = shortString("REALMS_DEVICE_CHANGE");
 const REALMS_BOT = shortString("REALMS_BOT");
 
 export const SEASON_ONE_ACCOUNT_CLASS_HASH = "0x1ffd39db9ba75ad861fbf5bdaaabdf5b2198a20f2f69c901d4c9a75de7eca52";
-const PERMANENT_CHAINS = new Set(["REALMS", "REALMS_DEV"].map(shortString));
+const FIRST_CLASS_OF_PERMANENT_CHAINS = {
+  REALMS: "0xa5a7e66559da5b0e8a9f150ac295bd4dea8e271eb6dfa440b9d321367f9693",
+  REALMS_DEV: "0xa5a7e66559da5b0e8a9f150ac295bd4dea8e271eb6dfa440b9d321367f9693",
+};
+const PERMANENT_CHAINS = new Map(
+  Object.entries(FIRST_CLASS_OF_PERMANENT_CHAINS).map(([name, accountClass]) => [shortString(name), accountClass]),
+);
 
 export const isPermanentChain = (chainId: string) => PERMANENT_CHAINS.has(BigInt(chainId));
+
+export const firstAccountClassOn = (chainId: string) =>
+  PERMANENT_CHAINS.get(BigInt(chainId)) ?? SEASON_ONE_ACCOUNT_CLASS_HASH;
 
 export interface AccountChain {
   chainId: string;
