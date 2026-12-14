@@ -51,7 +51,6 @@
     "check:herald-readers": "node --test scripts/check-herald-readers.test.mjs && node scripts/check-herald-readers.mjs",
     "check:realms-test-sleeps": "node --test scripts/check-realms-test-sleeps.test.mjs && node scripts/check-realms-test-sleeps.mjs",
     "check:game-registry-rows": "node --test scripts/check-game-registry-rows.test.mjs && node scripts/check-game-registry-rows.mjs",
-    "lab:deploy-gameplay": "bun deploy/athanor/scripts/deploy-gameplay-contracts.ts",
     "lab:harness": "bun --tsconfig-override deploy/athanor/harness/tsconfig.json deploy/athanor/harness/run.ts",
     "lab:harness:test": "bun test --tsconfig-override deploy/athanor/harness/tsconfig.json deploy/athanor/harness",
     "lab:harness:burst": "bun --tsconfig-override deploy/athanor/harness/tsconfig.json deploy/athanor/harness/burst.ts --players 2000",

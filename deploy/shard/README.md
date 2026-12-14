@@ -21,6 +21,8 @@ PUBLIC_RPC_URL=https://rpc.example.org/rpc/v0_10_2
 PUBLIC_HERALD_URL=https://herald.example.org
 PLAYER_CAPACITY=2000
 L2_GAS_BOUND=0x47868c00
+LAUNCHER_PUBLIC_KEY=0x... # the launch service's key; Games' owner joins its account at the first start
+RELAY_PUBLIC_KEY=0x...    # the relay's, joined the same way
 HOST_UID=1000
 HOST_GID=1000
 ```
@@ -136,14 +138,16 @@ directory.
 
 ## Contract releases
 
-Games and its VRF configuration are immutable for the life of the shard. A deployment whose baked release facts name the
-shard's next releases, on the same schema or one grown from it, with the same Games class, registers them in order: init
-runs the world deployer, which declares the changed logic classes and registers them under the next id. Deploy then
-restarts Herald from the published manifest, so `/manifest` maps every release. A registration moves no game: games
-created afterwards start on the new release, and the launch Worker, which holds the launcher, applies it to each
-family's running games during the Cloudflare deploy. The baked release facts include the verifier class hash. A release
-that removes or changes what rows hold still requires the repository's release/migration procedure; do not edit a
-published release's contents or reuse a chain identity for a fresh world.
+Games keeps its address for the life of the shard. Only the deploy command changes it: its release step runs the world
+deployer for each release the image ships, in order. A restart of the box or of the stack sends nothing to a finished
+chain, whatever image it starts. The deployer sends only what the chain lacks: it declares changed classes, upgrades
+Games in place when its class changed, approves a new player account class, registers the next releases, and gives the
+launcher and the relay their accounts and roles when a role is empty. A release must be on the same schema or one grown
+from it. Deploy then restarts Herald from the published manifest, so `/manifest` maps every release. A registration
+moves no game: games created afterwards start on the new release, and the launch Worker, which holds the launcher,
+applies it to each family's running games during the Cloudflare deploy. The baked release facts include the verifier
+class hash. A release that removes or changes what rows hold still requires the repository's release/migration
+procedure; do not edit a published release's contents or reuse a chain identity for a fresh world.
 
 ## Shipped node settings
 

@@ -33,6 +33,8 @@ x-init: &init
     PUBLIC_RPC_URL: ${PUBLIC_RPC_URL:?Set the read RPC URL}
     PUBLIC_HERALD_URL: ${PUBLIC_HERALD_URL:?Set the official Herald URL}
     L2_GAS_BOUND: ${L2_GAS_BOUND:?Set the fixed play gas bound}
+    LAUNCHER_PUBLIC_KEY: ${LAUNCHER_PUBLIC_KEY:?Set the launch service public key}
+    RELAY_PUBLIC_KEY: ${RELAY_PUBLIC_KEY:?Set the relay public key}
     PLAYER_CAPACITY: ${PLAYER_CAPACITY:?Set the player capacity}
     TRUSTED_PROXY: ${TRUSTED_PROXY:-}
     BIND_ADDRESS: ${BIND_ADDRESS:-127.0.0.1}

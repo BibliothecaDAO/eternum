@@ -8,6 +8,7 @@ import { deploymentEnvironment, reportFailure } from "./deploy";
 import { PublicError, deploymentStage } from "./errors";
 import { ADMIN_ACCESS, type AdminAccess } from "./admin-access";
 import type { Platform } from "./platform";
+import type { Keys } from "./chain";
 
 /**
  * Where a commit is exported, installed and built: several GB, so on the checkout's own disk. The system temp directory
@@ -66,6 +67,8 @@ async function main() {
   if (!directory)
     throw new PublicError("Usage: pnpm run deploy:cloudflare <dev|production> /absolute/private-directory");
   const { store } = setUpDirectory(directory);
+  const { requireServiceKeys } = await import("./service-keys");
+  requireServiceKeys(environments[target], store.read<Keys>("keys.json")!);
   const commit = await deploymentRevision(target);
   if (archivedRevision()) return publish(target, directory, commit);
   deploymentStage("read the box's release");

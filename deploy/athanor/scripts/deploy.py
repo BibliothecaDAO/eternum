@@ -24,7 +24,7 @@ from service_requests import identity_service_base, service_json
 
 ENVIRONMENTS = shard.ROOT / "deploy/release"
 INPUTS = ("shard_name", "public_rpc_url", "public_herald_url",
-          "player_capacity", "l2_gas_bound")
+          "player_capacity", "l2_gas_bound", *shard.SERVICE_KEYS)
 
 
 def ignore_stage(_stage):
@@ -158,7 +158,7 @@ def restart_unfinished(directory, inputs, release, report_stage):
 
 def unfinished_differences(data, inputs, release):
     required = ("native-world.json", "initialized.json", "init-configuration.json", "host-keys.json",
-                "host-accounts.json", "vrf-key.json", "gameplay-contracts.json", "chain-config.yaml", "harness.env")
+                "host-accounts.json", "vrf-key.json", "chain-config.yaml", "harness.env")
     if not all((data / name).exists() for name in required):
         return [INCOMPLETE]
     manifest = deployed_manifest(data)
@@ -170,11 +170,8 @@ def unfinished_differences(data, inputs, release):
     differences = [] if config == expected else ["shard identity or play bound differs"]
     if not same(manifest["shard"].get("chainId"), "0x" + inputs["chain_id"].encode("ascii").hex()):
         differences.append("chain identity differs")
-    guardian = shard.read_guardian_identity(inputs["guardian_url"])
-    if not same(manifest.get("shard", {}).get("guardianPublicKey"), guardian["guardianPublicKey"]):
-        differences.append("guardian identity differs")
-    fixed = [difference for shipped in release["releases"] for difference in fixed_differences(shipped, manifest)]
-    return differences + line_differences(release, manifest) + fixed
+    grown = [difference for shipped in release["releases"] for difference in schema_differences(shipped, manifest)]
+    return differences + line_differences(release, manifest) + grown
 
 
 def write_build(directory, release):
@@ -191,6 +188,7 @@ def render_environment(inputs, images):
         "PUBLIC_RPC_URL": inputs["public_rpc_url"], "PUBLIC_HERALD_URL": inputs["public_herald_url"],
         "BLOCK_TIME": inputs["block_time"],
         "L2_GAS_BOUND": inputs["l2_gas_bound"],
+        "LAUNCHER_PUBLIC_KEY": inputs["launcher_public_key"], "RELAY_PUBLIC_KEY": inputs["relay_public_key"],
         "PLAYER_CAPACITY": inputs["player_capacity"],
         # Each environment sizes its shard: a small staging playtest, a large perf or production shard.
         "HOST_UID": os.getuid(), "HOST_GID": os.getgid(),
@@ -337,6 +335,10 @@ def start(directory, config, report_stage=ignore_stage):
     start_herald(directory)
     report_stage("wait for Herald identity")
     wait_for_identity(config)
+    if (directory / "data/initialized.json").exists():
+        report_stage("bring the chain to the release")
+        subprocess.run([*compose(directory), "run", "--rm", "--no-deps", "init", "release"],
+                       check=True, stdout=sys.stdout, stderr=sys.stderr)
     report_stage("start services")
     subprocess.run([*compose(directory), "up", "-d", "--remove-orphans"], check=True, stdout=sys.stdout, stderr=sys.stderr)
     report_stage("initialise")
@@ -379,7 +381,8 @@ def same(left, right):
 def release_differences(release, manifest):
     """Every way the deployed shard differs from the releases it was deployed from."""
     return [difference for shipped in release["releases"]
-            for difference in [*release_table_differences(shipped, manifest), *fixed_differences(shipped, manifest)]]
+            for difference in [*release_table_differences(shipped, manifest),
+                               *schema_differences(shipped, manifest), *games_differences(shipped, manifest)]]
 
 
 def grown_from():
@@ -420,24 +423,28 @@ def release_table_differences(shipped, manifest):
     return differences
 
 
-def fixed_differences(release, manifest):
-    """What no release changes on a running shard: its Games, verifier and account classes, and the rows it holds."""
+def schema_differences(release, manifest):
+    """What no release changes on a running shard: the rows it holds."""
+    active = manifest["native"]["activeSchema"]
+    if active in (release["schema"], *grown_from()):
+        return []
+    return [f"schema {active}, which release schema {release['schema']} did not grow from"]
+
+
+def games_differences(release, manifest):
+    """What the deployer upgrades on a running shard: its Games, with the verifier Games calls."""
     native, classes = manifest["native"], release["classes"]
     differences = []
-    if native["activeSchema"] not in (release["schema"], *grown_from()):
-        differences.append(f"schema {native['activeSchema']}, which release schema {release['schema']} did not grow from")
     if not same(native["gamesClassHash"], classes["games"]):
         differences.append(f"Games class {native['gamesClassHash']}, release has {classes['games']}")
     if not same(native.get("verifierClassHash"), classes.get("verifier")):
         differences.append(f"verifier class {native.get('verifierClassHash')}, release has {classes.get('verifier')}")
-    if not same(manifest["shard"].get("accountClassHash"), classes["account"]):
-        differences.append(f"account class {manifest['shard'].get('accountClassHash')}, release has {classes['account']}")
     return differences
 
 
 STAGES = (
     "build images", "restart unfinished shard", "prepare", "check release", "move history", "start Herald", "wait for Herald identity",
-    "start services", "initialise", "publish releases", "verify facts",
+    "bring the chain to the release", "start services", "initialise", "publish releases", "verify facts",
 )
 
 

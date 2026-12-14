@@ -28,6 +28,7 @@ DOCKER = ["sudo", "-n", "docker"]
 # Campaign G's target, not yet a measured ceiling: a larger shard waits for a G measurement that supports it.
 MAX_PLAYER_CAPACITY = 2000
 PRIVATE_NODE_RPC_URL = "http://madara:9944/rpc/v0_10_2"
+SERVICE_KEYS = ("launcher_public_key", "relay_public_key")
 
 
 def validate_runtime_configuration(config):
@@ -56,6 +57,9 @@ def validate_shard_identity(config):
     if not isinstance(config["player_capacity"], int) or not 1 <= config["player_capacity"] <= MAX_PLAYER_CAPACITY:
         raise ValueError(f"player_capacity must be 1 to {MAX_PLAYER_CAPACITY}, campaign G's target; raising it takes "
                          "a G measurement")
+    for key in SERVICE_KEYS:
+        if not re.fullmatch(r"0x[0-9a-fA-F]{1,64}", config[key]) or int(config[key], 16) == 0:
+            raise ValueError(f"{key} must be the service's nonzero hex public key")
     if "trusted_proxy" in config:
         ipaddress.ip_address(config["trusted_proxy"])
 
@@ -109,33 +113,15 @@ def wait_for_endpoint(url, rpc=False):
     raise RuntimeError(f"endpoint did not become healthy: {url}: {last_error}")
 
 
-def deploy_world(config, directory, environment, releases):
-    run(["bun", "deploy/athanor/scripts/deploy-gameplay-contracts.ts"], directory, "identity-deploy", environment)
-    register_world_releases(config, directory, environment, releases)
-    identity = json.loads((directory / "gameplay-contracts.json").read_text())
-    environment["DEPLOYER_ACCOUNT_ADDRESS"] = identity["operatorAccountAddress"]
-
-
 def register_world_releases(config, directory, environment, releases):
-    """Registers each release this image ships that the shard does not run yet, in order; a new shard's Games is deployed
-    with the first. The deployer refuses anything but the next release with the same schema and Games class."""
+    """Brings the shard to each release this image ships, in order. The deployer sends only what the chain lacks; a new
+    shard's Games is deployed with the first release."""
     for release in releases:
-        native = json.loads((directory / "native-world.json").read_text()).get("native", {})
-        current = native.get("current", {}).get(str(release["family"]), {})
-        if current.get("releaseId") != release["releaseId"]:
-            register_world_release(config, directory, environment, release["releaseId"])
-
-
-def register_world_release(config, directory, environment, release_id):
-    identity = json.loads((directory / "gameplay-contracts.json").read_text())
-    command = ["bun", "config/deployer/clean/cli/deploy-world.ts", "--release", str(release_id),
-               "--seed", f"athanor-{config['shard']}",
-               "--manifest", environment["NATIVE_WORLD_MANIFEST"], "--identity", environment["GAMEPLAY_CONTRACTS_PATH"],
-               "--launcher", identity["launcherAccountAddress"],
-               "--ledger-operator", identity["ledgerOperatorAccountAddress"],
-               "--world-address-file", str(directory / "world-address")]
-    run(command, directory, f"release-{release_id}-deploy", environment)
-    run([*command, "--inspect"], directory, f"release-{release_id}-inspect", environment)
+        run(["bun", "config/deployer/clean/cli/deploy-world.ts", "--release", str(release["releaseId"]),
+             "--seed", f"athanor-{config['shard']}", "--manifest", environment["NATIVE_WORLD_MANIFEST"],
+             "--launcher-key", config["launcher_public_key"], "--relay-key", config["relay_public_key"],
+             "--world-address-file", str(directory / "world-address")],
+            directory, f"release-{release['releaseId']}-deploy", environment)
 
 
 def host_credentials(directory):
@@ -157,7 +143,6 @@ def deployment_environment(config, directory):
         "COMPOSE_PROJECT_NAME": f"athanor-{config['shard']}",
         "SHARD_HOST_ACCOUNTS": str(directory / "host-accounts.json"),
         "NATIVE_WORLD_MANIFEST": str(directory / "native-world.json"),
-        "GAMEPLAY_CONTRACTS_PATH": str(directory / "gameplay-contracts.json"),
     }
 
 
@@ -189,7 +174,7 @@ def save_harness_environment(directory, environment):
     keys = (
         "DEPLOYER_ACCOUNT_ADDRESS", "RPC_URL", "HERALD_URL", "IDENTITY_URL",
         "SHARD_HOST_ACCOUNTS",
-        "NATIVE_WORLD_MANIFEST", "GAMEPLAY_CONTRACTS_PATH", "COMPOSE_PROJECT_NAME",
+        "NATIVE_WORLD_MANIFEST", "COMPOSE_PROJECT_NAME",
     )
     write_private_environment(directory / "harness.env", {key: environment[key] for key in keys})
 

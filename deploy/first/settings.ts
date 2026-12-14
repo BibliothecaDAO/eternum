@@ -95,6 +95,8 @@ export interface Inputs extends SeasonDates, SignInClients, ApnsKeyInputs {
 interface ShardInputs {
   public_rpc_url: string;
   public_herald_url: string;
+  launcher_public_key?: string;
+  relay_public_key?: string;
 }
 export const shardInputs = (target: Target): ShardInputs =>
   JSON.parse(readFileSync(resolve(root, "deploy/release", `${target.environment}.json`), "utf8"));

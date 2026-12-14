@@ -176,15 +176,15 @@ never changes: with another list of players, the command refuses before it seats
 The box command needs Bun and SSH, with no dependency install or package build. A Git archive carries its source commit
 in `deploy/first/commit.txt`. The box command builds images on the target box and initializes the shard. Full output,
 including builds and failures, stays in a mode-0600 `deploy-*.log` in the run directory; the command prints its path,
-failing stage, HTTP status and fixed service error. Deployment holds the box's stack lock. The world names the launcher
-and relay accounts at creation; each Worker joins using its own device from its alarm or cron. Deployment does not enrol
-those devices or transfer their roles. Dev uses `realms-dev` in `/opt/athanor/runs/dev`. One commit ships a release for
-every family in `NATIVE_RELEASES`, under consecutive ids. On a running shard, a commit whose releases follow the last
-one the shard registered, with the same Games class, continues it: init registers each in order, and Herald restarts
-from the published manifest until its `/manifest` maps every release. The schema stays the same or grows: a commit that
-only adds models, events or enum variants lists the identity it grew from in
-`contracts/l3/world-native/schema/grown-from.json`, which the native check proves against history. Any other release
-change is refused, and a rerun registers nothing.
+failing stage, HTTP status and fixed service error. Deployment holds the box's stack lock. Games' owner is the box's
+plain deployer account. It joins the launcher's and the relay's accounts with the public keys that
+`deploy/release/<environment>.json` names, and gives each its role once; a later deployment never takes a role back. Dev
+uses `realms-dev` in `/opt/athanor/runs/dev`. One commit ships a release for every family in `NATIVE_RELEASES`, under
+consecutive ids. On a running shard, a commit whose releases follow the last one the shard registered continues it, and
+a new Games class upgrades Games in place: init registers each in order, and Herald restarts from the published manifest
+until its `/manifest` maps every release. The schema stays the same or grows: a commit that only adds models, events or
+enum variants lists the identity it grew from in `contracts/l3/world-native/schema/grown-from.json`, which the native
+check proves against history. Any other release change is refused, and a rerun registers nothing.
 
 The Cloudflare command belongs to the credential holder. It first reads, over the box's SSH alias, the box's record of
 its last build (`release.json` in the run directory): the release facts the init image baked. It takes them as this

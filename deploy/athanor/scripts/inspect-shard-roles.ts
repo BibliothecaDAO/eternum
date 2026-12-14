@@ -1,5 +1,6 @@
-import { launcherAccountAddress, relayAccountAddress } from "../../../packages/value-ledger/src/shard-accounts";
-import { readFileSync, existsSync } from "node:fs";
+import { LAUNCHER_LABEL, RELAY_LABEL } from "../../../packages/value-ledger/src/shard-accounts";
+import { serviceAccountAddress } from "../../../config/deployer/clean/world/native/service-accounts";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ec, hash, RpcProvider } from "starknet";
 import type { NativeWorldManifest } from "../../../config/deployer/clean/world/native/types";
@@ -13,8 +14,6 @@ interface RoleInspection {
   provider: Pick<RpcProvider, "getClassHashAt" | "getStorageAt" | "callContract">;
   manifest: NativeWorldManifest;
   host: HostIdentity;
-  bootstrap: string;
-  initialized: boolean;
 }
 
 async function main(): Promise<void> {
@@ -24,16 +23,9 @@ async function main(): Promise<void> {
   const manifest = readShardManifest<NativeWorldManifest>(resolve(directory, "native-world.json"));
   const readJson = <T>(name: string): T => JSON.parse(readFileSync(resolve(directory, name), "utf8"));
   const host = readJson<HostIdentity>("host-accounts.json");
-  const { operatorAccountAddress: bootstrap } = readJson<{ operatorAccountAddress: string }>("gameplay-contracts.json");
   await assertProviderChain(provider, manifest, "RPC_URL");
   await assertGenesisHasNoAccounts(provider, host);
-  const roles = await inspectGameRoles({
-    provider,
-    manifest,
-    host,
-    bootstrap,
-    initialized: existsSync(resolve(directory, "initialized.json")),
-  });
+  const roles = await inspectGameRoles({ provider, manifest, host });
   console.log(JSON.stringify({ passed: true, chainId: manifest.shard.chainId, genesisAccounts: 0, roles }, null, 2));
 }
 
@@ -55,22 +47,11 @@ async function assertGenesisHasNoAccounts(provider: RpcProvider, host: HostIdent
     throw new Error("Genesis must contain only the UDC and fee tokens, with no predeployed accounts");
 }
 
-export async function inspectGameRoles({ provider, manifest, host, bootstrap, initialized }: RoleInspection) {
+export async function inspectGameRoles({ provider, manifest, host }: RoleInspection) {
   equal(await provider.getClassHashAt(host.deployer.address, "latest"), host.deployer.classHash, "deployer class");
   const storage = (address: string, name: string) =>
     provider.getStorageAt(address, hash.starknetKeccak(name), "latest");
   equal(await storage(host.deployer.address, "Account_public_key"), host.deployer.publicKey, "deployer key");
-  equal(await provider.getClassHashAt(bootstrap, "latest"), manifest.shard.accountClassHash, "bootstrap class");
-  equal(await storage(bootstrap, "guardian_public_key"), manifest.shard.guardianPublicKey, "bootstrap guardian");
-  if (!initialized) {
-    const [device] = await provider.callContract(
-      { contractAddress: bootstrap, entrypoint: "is_device", calldata: [host.deployer.publicKey] },
-      "latest",
-    );
-    equal(device!, "0x1", "bootstrap device");
-  }
-  if (BigInt(host.deployer.publicKey) === BigInt(manifest.shard.guardianPublicKey))
-    throw new Error("Shard signing key cannot be guardian key");
   const read = (entrypoint: string) =>
     provider.callContract({ contractAddress: manifest.world.address, entrypoint, calldata: [] }, "latest");
   const [auth, owner, launcher, ledger, key, bound] = await Promise.all([
@@ -81,14 +62,16 @@ export async function inspectGameRoles({ provider, manifest, host, bootstrap, in
     read("vrf_public_key"),
     read("l2_gas_bound"),
   ]);
-  if (auth.length !== 2) throw new Error("Authentication shape differs");
-  equal(auth[0]!, manifest.shard.accountClassHash, "account class");
-  equal(auth[1]!, manifest.shard.guardianPublicKey, "guardian");
+  if (auth.length !== 3) throw new Error("Authentication shape differs");
+  equal(auth[0]!, manifest.shard.accountClassHash, "account origin class");
+  if (BigInt(host.deployer.publicKey) === BigInt(auth[2]!)) throw new Error("Shard signing key cannot be guardian key");
+  const service = (label: string) =>
+    serviceAccountAddress(label, manifest.shard.accountClassHash, manifest.world.address);
   const roles = [{ role: "deployer", address: host.deployer.address }];
   for (const [name, value, expected] of [
-    ["Games owner", owner, bootstrap],
-    ["Games launcher", launcher, launcherAccountAddress(manifest.shard)],
-    ["Games ledger operator", ledger, relayAccountAddress(manifest.shard)],
+    ["Games owner", owner, host.deployer.address],
+    ["Games launcher", launcher, service(LAUNCHER_LABEL)],
+    ["Games ledger operator", ledger, service(RELAY_LABEL)],
   ] as const) {
     if (value.length !== 1) throw new Error("Role view shape differs");
     equal(value[0]!, expected, name);

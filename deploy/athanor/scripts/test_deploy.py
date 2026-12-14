@@ -47,23 +47,25 @@ class DeployTest(unittest.TestCase):
         current = manifest["native"]["current"]["1"]
         current["logic"].update(Map="0x9", Troops="0x7")
         current["migrationClassHash"] = "0x6"
-        manifest["shard"]["accountClassHash"] = "0x8"
+        manifest["native"]["gamesClassHash"] = "0x8"
         differences = deploy.release_differences(release(), manifest)
         self.assertEqual(differences, [
             "Map class 0x9, release has 0x3",
             "Troops class 0x7, release has None",
             "migration class 0x6, release has 0x0",
-            "account class 0x8, release has 0x4",
+            "Games class 0x8, release has 0x1",
         ])
 
     def test_the_package_environment_carries_the_deployment_inputs(self):
         inputs = {"shard_name": "realms-staging-d", "chain_id": "REALMS_STAGING_D", "player_capacity": 96, "block_time": "2s",
                   "guardian_url": "https://staging.test/api/guardian",
                   "public_rpc_url": "https://rpc.staging.test/rpc/v0_10_2",
-                  "public_herald_url": "https://herald.staging.test", "l2_gas_bound": "0x47868c00"}
+                  "public_herald_url": "https://herald.staging.test", "l2_gas_bound": "0x47868c00",
+                  "launcher_public_key": "0xa1", "relay_public_key": "0xa2"}
         rendered = deploy.render_environment(inputs, "SHARD_INIT_IMAGE=ghcr.io/x@sha256:1\n")
         self.assertIn("SHARD_INIT_IMAGE=ghcr.io/x@sha256:1\n", rendered)
         self.assertIn("BLOCK_TIME=2s\n", rendered)
+        self.assertIn("LAUNCHER_PUBLIC_KEY=0xa1\nRELAY_PUBLIC_KEY=0xa2\n", rendered)
         dev = deploy.render_environment({**inputs, "block_time": "1s"}, "")
         self.assertIn("BLOCK_TIME=1s\n", dev)
         without = {key: value for key, value in inputs.items() if key != "block_time"}
@@ -192,13 +194,26 @@ class ReleasePreflightTest(unittest.TestCase):
         self.assertIn("No service was stopped", str(refusal))
         self.assertEqual([command[-5:] for command in commands], [["run", "--rm", "--no-deps", "init", "preflight"]])
 
+    def test_a_first_deployment_leaves_the_release_to_the_initializer(self):
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(deploy.subprocess, "run") as run,
+            patch.object(deploy.subprocess, "check_output", return_value="0"),
+            patch.object(deploy, "running", return_value=[]),
+            patch.object(deploy, "wait_for_identity"),
+        ):
+            deploy.start(Path(directory), {})
+        self.assertNotIn("release", [call.args[0][-1] for call in run.call_args_list])
+
     def test_an_accepted_release_is_checked_before_the_services_start(self):
         code, commands, refusal = self.deploy_with_preflight(0)
         self.assertIsNone(refusal)
         self.assertEqual(code, 0)
         self.assertEqual(commands[0][-5:], ["run", "--rm", "--no-deps", "init", "preflight"])
         self.assertEqual(commands[1][-4:], ["run", "--rm", "--no-deps", "prepare"])
-        self.assertIn(["up", "-d", "--remove-orphans"], [command[-3:] for command in commands])
+        release = [command[-5:] for command in commands].index(["run", "--rm", "--no-deps", "init", "release"])
+        services = [command[-3:] for command in commands].index(["up", "-d", "--remove-orphans"])
+        self.assertLess(release, services)
 
     def test_the_history_is_moved_while_the_running_herald_serves(self):
         _, commands, refusal = self.deploy_with_preflight(0, running_herald=["4f5e"])
@@ -280,28 +295,25 @@ class RestartUnfinishedTest(unittest.TestCase):
             inputs.assert_not_called()
             build.assert_not_called()
 
-    def test_built_classes_guardian_and_saved_identity_are_compared_before_start(self):
+    def test_the_saved_identity_is_compared_before_start(self):
         with tempfile.TemporaryDirectory() as temporary:
             data = Path(temporary)
             inputs = {'chain_id': 'TEST', 'guardian_url': 'https://identity.test/api/guardian',
                       'l2_gas_bound': '0x10'}
             manifest = deployed()
             manifest['shard'].update(chainId='0x54455354', guardianPublicKey='0x7')
-            for name in ('host-keys.json', 'host-accounts.json', 'vrf-key.json', 'gameplay-contracts.json', 'chain-config.yaml', 'harness.env'):
+            for name in ('host-keys.json', 'host-accounts.json', 'vrf-key.json', 'chain-config.yaml', 'harness.env'):
                 (data / name).write_text('{}')
             (data / 'native-world.json').write_text(json.dumps(manifest))
             (data / 'initialized.json').write_text('{}')
             (data / 'init-configuration.json').write_text(json.dumps({
                 'shard': 'test', 'chain_id': 'TEST', 'guardian_url': inputs['guardian_url'], 'l2_gas_bound': '0x10'}))
-            with patch.object(deploy.shard, 'read_guardian_identity', return_value={'guardianPublicKey': '0x7'}):
-                self.assertEqual(deploy.unfinished_differences(data, inputs, release()), [])
-                candidate = release(shipped(games='0x99'))
-                self.assertEqual(deploy.unfinished_differences(data, inputs, candidate), ['Games class 0x01, release has 0x99'])
-                manifest['shard']['chainId'] = '0x99'
-                (data / 'native-world.json').write_text(json.dumps(manifest))
-                self.assertIn('chain identity differs', deploy.unfinished_differences(data, inputs, release()))
-                (data / 'host-keys.json').unlink()
-                self.assertEqual(deploy.unfinished_differences(data, inputs, release()), ['initialization is incomplete'])
+            self.assertEqual(deploy.unfinished_differences(data, inputs, release()), [])
+            manifest['shard']['chainId'] = '0x99'
+            (data / 'native-world.json').write_text(json.dumps(manifest))
+            self.assertIn('chain identity differs', deploy.unfinished_differences(data, inputs, release()))
+            (data / 'host-keys.json').unlink()
+            self.assertEqual(deploy.unfinished_differences(data, inputs, release()), ['initialization is incomplete'])
 
     def test_the_next_release_continues_the_shard_and_any_other_change_does_not(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -310,7 +322,7 @@ class RestartUnfinishedTest(unittest.TestCase):
                       'l2_gas_bound': '0x10'}
             manifest = deployed()
             manifest['shard'].update(chainId='0x54455354', guardianPublicKey='0x7')
-            for name in ('host-keys.json', 'host-accounts.json', 'vrf-key.json', 'gameplay-contracts.json', 'chain-config.yaml', 'harness.env'):
+            for name in ('host-keys.json', 'host-accounts.json', 'vrf-key.json', 'chain-config.yaml', 'harness.env'):
                 (data / name).write_text('{}')
             (data / 'native-world.json').write_text(json.dumps(manifest))
             (data / 'initialized.json').write_text('{}')
@@ -321,21 +333,21 @@ class RestartUnfinishedTest(unittest.TestCase):
                 return shipped(release_id, family=2, **changes)
 
             changed = {'logic': {'Season': '0x22', 'Map': '0x3'}, 'migration': '0x23'}
-            with patch.object(deploy.shard, 'read_guardian_identity', return_value={'guardianPublicKey': '0x7'}):
-                differences = lambda *releases: deploy.unfinished_differences(data, inputs, release(*releases))
-                self.assertEqual(differences(shipped(2, **changed)), [])
-                self.assertEqual(differences(shipped(), blitz(2)), [])
-                self.assertEqual(differences(shipped(2, **changed), blitz(3)), [])
-                self.assertEqual(differences(shipped(3), blitz(4)), ['releases [3, 4] do not follow release 1'])
-                self.assertEqual(differences(shipped(), blitz(3)), ['releases [3] do not follow release 1'])
-                self.assertEqual(differences(shipped(**changed), blitz(2)), [
-                    'Season class 0x2, release has 0x22', 'migration class 0x0, release has 0x23'])
-                self.assertEqual(differences(shipped(2, games='0x99')), ['Games class 0x01, release has 0x99'])
-                self.assertEqual(differences(shipped(2, schema='0xother')), [
-                    'schema 0xs, which release schema 0xother did not grow from'])
-                with patch.object(deploy, 'grown_from', return_value=['0xs']):
-                    self.assertEqual(differences(shipped(2, schema='0xnew'), blitz(3, schema='0xnew')), [])
-                    self.assertEqual(differences(shipped(schema='0xnew')), ['schema 0xs, release has 0xnew'])
+            differences = lambda *releases: deploy.unfinished_differences(data, inputs, release(*releases))
+            self.assertEqual(differences(shipped(2, **changed)), [])
+            self.assertEqual(differences(shipped(), blitz(2)), [])
+            self.assertEqual(differences(shipped(2, **changed), blitz(3)), [])
+            self.assertEqual(differences(shipped(3), blitz(4)), ['releases [3, 4] do not follow release 1'])
+            self.assertEqual(differences(shipped(), blitz(3)), ['releases [3] do not follow release 1'])
+            self.assertEqual(differences(shipped(**changed), blitz(2)), [
+                'Season class 0x2, release has 0x22', 'migration class 0x0, release has 0x23'])
+            self.assertEqual(differences(shipped(2, games='0x99')), [])
+            self.assertEqual(differences(shipped(games='0x99')), [])
+            self.assertEqual(differences(shipped(2, schema='0xother')), [
+                'schema 0xs, which release schema 0xother did not grow from'])
+            with patch.object(deploy, 'grown_from', return_value=['0xs']):
+                self.assertEqual(differences(shipped(2, schema='0xnew'), blitz(3, schema='0xnew')), [])
+                self.assertEqual(differences(shipped(schema='0xnew')), ['schema 0xs, release has 0xnew'])
             self.assertEqual(deploy.release_differences(release(shipped(2, **changed), blitz(3)), manifest), [
                 'release id 1, release has 2', 'Season class 0x2, release has 0x22',
                 'migration class 0x0, release has 0x23', 'family 2 runs no release, release has 3'])

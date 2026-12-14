@@ -5,6 +5,9 @@ import type { NativeWorld, ServiceAccount } from "./types";
 
 export type ApproveServiceDevice = (label: string, change: DeviceChange) => Promise<string[]>;
 
+export const serviceAccountAddress = (label: string, originClass: string, games: string): string =>
+  realmsAccountAddress(botRealmsId(label), originClass, games);
+
 export async function joinServiceAccount(
   local: Pick<NativeWorld, "authentication" | "games">,
   owner: Account,
@@ -14,7 +17,7 @@ export async function joinServiceAccount(
 ): Promise<void> {
   const contractAddress = local.games.address;
   const realmsId = botRealmsId(label);
-  const account = realmsAccountAddress(realmsId, local.authentication.account_class, contractAddress);
+  const account = serviceAccountAddress(label, local.authentication.account_class, contractAddress);
   const chainId = await owner.getChainId();
   const signature = await approve(label, { chainId, account, action: "ADD", deviceKey, counter: 1 });
   const result = await owner.execute(

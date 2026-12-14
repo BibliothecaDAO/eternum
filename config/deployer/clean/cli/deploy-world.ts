@@ -24,7 +24,7 @@ import { assertProviderChain } from "@realms-world/chain";
 import { parseArgs, type CliArgs } from "./args";
 import { checkReleaseLine, runNativeDeployment } from "../world/native/cli";
 import { catchUpCalls, catchUpCastles, catchUpRealms } from "../world/native/catch-up-castles";
-import { createOperatorAccount } from "../shared/madara-account";
+import { createMadaraAccount, createOperatorAccount } from "../shared/madara-account";
 import { readHerald, type HeraldGameSnapshot } from "@bibliothecadao/eternum/game-sync";
 
 const HERALD_WAIT_MS = 60_000;
@@ -41,9 +41,8 @@ async function main() {
     "preflight",
     "command",
     "game-id",
-    "identity",
-    "launcher",
-    "ledger-operator",
+    "launcher-key",
+    "relay-key",
     "schema",
     "release",
     "release-facts",
@@ -86,20 +85,20 @@ async function runAdministrativeCommand(args: CliArgs) {
 }
 
 async function runCatchUpCastles(args: CliArgs) {
-  if (!args.manifest || !args["rpc-url"] || !args["game-id"] || !args.identity)
-    throw new Error("Catching up castles requires --manifest, --rpc-url, --game-id, --identity and the Herald URL");
+  if (!args.manifest || !args["rpc-url"] || !args["game-id"])
+    throw new Error("Catching up castles requires --manifest, --rpc-url, --game-id and the Herald URL");
+  const address = process.env.DEPLOYER_ACCOUNT_ADDRESS;
   const privateKey = process.env.DEPLOYER_PRIVATE_KEY;
-  if (!privateKey) throw new Error("Native credentials are required");
+  if (!address || !privateKey) throw new Error("Native credentials are required");
   const provider = new RpcProvider({ nodeUrl: args["rpc-url"] });
   const manifest = readShardManifest<NativeWorldManifest>(args.manifest);
   await assertProviderChain(provider, manifest, "--rpc-url");
   const gameId = Number(args["game-id"]);
   const snapshot = await readStructures(args["catch-up-castles"], gameId);
   const realms = catchUpRealms(snapshot);
-  const authority = JSON.parse(readFileSync(args.identity, "utf8")).operatorAccountAddress;
   await catchUpCastles(
     provider,
-    createOperatorAccount(provider, authority, privateKey),
+    createMadaraAccount(provider, address, privateKey),
     catchUpCalls(manifest.world.address, gameId, realms),
     (hash) => console.error(JSON.stringify({ event: "catch_up_castles_transaction", hash })),
   );

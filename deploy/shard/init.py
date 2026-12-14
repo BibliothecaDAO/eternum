@@ -38,6 +38,8 @@ def configuration():
         "guardian_url": os.environ["GUARDIAN_URL"], "public_rpc_url": os.environ["PUBLIC_RPC_URL"],
         "public_herald_url": os.environ["PUBLIC_HERALD_URL"],
         "l2_gas_bound": os.environ["L2_GAS_BOUND"],
+        "launcher_public_key": os.environ["LAUNCHER_PUBLIC_KEY"],
+        "relay_public_key": os.environ["RELAY_PUBLIC_KEY"],
         "player_capacity": int(os.environ["PLAYER_CAPACITY"]),
         "block_time": os.environ.get("BLOCK_TIME", "2s"),
         "chain_config": os.environ.get("CHAIN_CONFIG", str(ROOT / "deploy/athanor/chain-config.yaml")),
@@ -126,11 +128,6 @@ def publish_prepared_config(config):
     publish("herald.env", HERALD_CONFIG)
 
 
-def publish_deployed_config(config):
-    publish("native-world.json", PUBLIC)
-    publish("gameplay-contracts.json", PUBLIC)
-
-
 def publish(name, destination):
     target = destination / name
     temporary = destination / (name + ".tmp")
@@ -145,11 +142,10 @@ def deploy(config):
     complete = DATA / "initialized.json"
     if complete.exists():
         shard.run(["bun", "deploy/athanor/scripts/inspect-shard-roles.ts", str(DATA), env["RPC_URL"]], DATA, "shard-roles", env)
-        shard.register_world_releases(config, DATA, env, shipped_releases())
         record = json.loads(complete.read_text())
     else:
         record = deploy_world_once(config, env)
-    publish_deployed_config(config)
+    publish("native-world.json", PUBLIC)
     shard.write_json(complete, record)
     warm_native_classes(env)
     print(complete.read_text())
@@ -161,9 +157,17 @@ def warm_native_classes(env):
               DATA, "native-warm", env)
 
 
+def bring_to_shipped_releases(config):
+    env = environment(config)
+    shard.wait_for_endpoint(env["RPC_URL"], rpc=True)
+    shard.register_world_releases(config, DATA, env, shipped_releases())
+    publish("native-world.json", PUBLIC)
+    warm_native_classes(env)
+
+
 def deploy_world_once(config, env):
     shard.run(["bun", "deploy/athanor/scripts/host-accounts.ts", "deploy", str(DATA)], DATA, "host-account-deploy", env)
-    shard.deploy_world(config, DATA, env, shipped_releases())
+    shard.register_world_releases(config, DATA, env, shipped_releases())
     shard.run(["bun", "deploy/athanor/scripts/inspect-shard-roles.ts", str(DATA), env["RPC_URL"]], DATA, "shard-roles", env)
     shard.save_harness_environment(DATA, env)
     manifest = json.loads((DATA / "native-world.json").read_text())
@@ -181,8 +185,7 @@ def catch_up_castles(config, game_id):
 
 def catch_up_castles_command(env, game_id):
     return ["bun", "config/deployer/clean/cli/deploy-world.ts", "--catch-up-castles", env["HERALD_URL"],
-            "--manifest", env["NATIVE_WORLD_MANIFEST"], "--rpc-url", env["RPC_URL"], "--game-id", str(game_id),
-            "--identity", env["GAMEPLAY_CONTRACTS_PATH"]]
+            "--manifest", env["NATIVE_WORLD_MANIFEST"], "--rpc-url", env["RPC_URL"], "--game-id", str(game_id)]
 
 
 def game_id_of(arguments):
@@ -214,14 +217,11 @@ def harness_invocation(args, environ, data=DATA, started=None):
     data/harness/<start time> unless the caller names a directory."""
     environment = {**environ, **operator_environment(),
                    **shard.read_private_environment(data / "harness.env"), **shard.host_credentials(data)}
-    operator = json.loads((data / "gameplay-contracts.json").read_text())["operatorAccountAddress"]
-    environment["DEPLOYER_ACCOUNT_ADDRESS"] = operator
     environment["HARNESS_ADMIN_RPC_URL"] = shard.PRIVATE_NODE_RPC_URL
     environment["RPC_URL"] = environ["PUBLIC_RPC_URL"]
     environment["HERALD_URL"] = environ["PUBLIC_HERALD_URL"]
     # The host runner may rewrite harness.env with host paths. Inside the image, DATA is the mounted copy.
     for field, filename in (("NATIVE_WORLD_MANIFEST", "native-world.json"),
-                            ("GAMEPLAY_CONTRACTS_PATH", "gameplay-contracts.json"),
                             ("SHARD_HOST_ACCOUNTS", "host-accounts.json")):
         environment[field] = str(data / filename)
     stamp = time.strftime("%Y%m%dT%H%M%SZ", started or time.gmtime())
@@ -257,6 +257,8 @@ if __name__ == "__main__":
         prepare(config)
     elif action == "deploy":
         deploy(config)
+    elif action == "release":
+        bring_to_shipped_releases(config)
     elif action == "preflight":
         check_release_line()
     elif action == "catch-up-castles":
@@ -264,4 +266,4 @@ if __name__ == "__main__":
     elif action == "seat-blitz":
         seat_blitz(config, game_id_of(sys.argv[2:3]), sys.argv[3:])
     else:
-        raise ValueError("Expected prepare, preflight, deploy, catch-up-castles or seat-blitz")
+        raise ValueError("Expected prepare, preflight, release, deploy, catch-up-castles or seat-blitz")

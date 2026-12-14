@@ -75,12 +75,11 @@ class CatchUpCastlesTest(unittest.TestCase):
     def test_init_runs_the_deployer_on_its_own_files_and_never_puts_the_key_in_arguments(self):
         init = load_init()
         environment = {"HERALD_URL": "http://herald:3003", "NATIVE_WORLD_MANIFEST": "/data/native-world.json",
-                       "RPC_URL": shard.PRIVATE_NODE_RPC_URL, "GAMEPLAY_CONTRACTS_PATH": "/data/gameplay-contracts.json",
+                       "RPC_URL": shard.PRIVATE_NODE_RPC_URL,
                        "DEPLOYER_PRIVATE_KEY": "0x2"}
         self.assertEqual(init.catch_up_castles_command(environment, 5), [
             "bun", "config/deployer/clean/cli/deploy-world.ts", "--catch-up-castles", "http://herald:3003",
-            "--manifest", "/data/native-world.json", "--rpc-url", shard.PRIVATE_NODE_RPC_URL, "--game-id", "5",
-            "--identity", "/data/gameplay-contracts.json"])
+            "--manifest", "/data/native-world.json", "--rpc-url", shard.PRIVATE_NODE_RPC_URL, "--game-id", "5"])
         self.assertEqual(init.game_id_of(["3"]), 3)
         for arguments in ([], ["0"], ["03"], ["3", "5"], ["x"]):
             with self.subTest(arguments=arguments), self.assertRaisesRegex(ValueError, "one game id"):
