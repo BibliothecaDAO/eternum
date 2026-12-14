@@ -29,3 +29,8 @@ export function invoke(): PlayInvoke {
     fee_data_availability_mode: "L1",
   };
 }
+export function accountFrame() {
+  const { version, tip, resource_bounds, paymaster_data, nonce_data_availability_mode, fee_data_availability_mode } =
+    invoke();
+  return { version, tip, resource_bounds, paymaster_data, nonce_data_availability_mode, fee_data_availability_mode };
+}

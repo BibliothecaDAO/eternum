@@ -2,7 +2,7 @@ import { GAME_ENTRYPOINTS } from "../../../packages/value-ledger/src/shard-entry
 import { hash } from "starknet";
 import { expect, test } from "bun:test";
 import { startReadRpc } from "../scripts/read-rpc";
-import { identity, invoke } from "./fixtures";
+import { accountFrame, identity, invoke } from "./fixtures";
 import { STAMP_TAG, type PlayInvoke } from "./transaction";
 import { launcherAccountAddress } from "../../../packages/value-ledger/src/shard-accounts";
 import { PLAYS_IN_FLIGHT } from "../../../packages/provider/src/play-refusal";
@@ -210,9 +210,8 @@ test("2000 distinct accounts on one IP bypass enrollment limits, which still cap
     expect(answers.every((answer) => answer.result?.transaction_hash === "0x777")).toBe(true);
     expect(f.stamped).toHaveLength(2000);
     const deploy = {
+      ...accountFrame(),
       type: "DEPLOY_ACCOUNT",
-      version: "0x3",
-      tip: "0x0",
       class_hash: identity.accountClassHash,
       constructor_calldata: ["0x42", identity.guardianPublicKey],
       contract_address_salt: "0x42",

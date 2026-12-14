@@ -1,7 +1,7 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { connect } from "node:net";
 import { hash } from "starknet";
-import { identity, invoke } from "../vrf/fixtures";
+import { accountFrame, identity, invoke } from "../vrf/fixtures";
 import { STAMP_TAG, type PlayInvoke } from "../vrf/transaction";
 import { startReadRpc } from "./read-rpc";
 
@@ -470,9 +470,8 @@ test("forwarded account management is unknown, and a failed estimate is only a r
     calldata: ["0x1", invoke().sender_address, hash.getSelectorFromName("revoke_device"), "0x3", "0x1", "0x2", "0x3"],
   };
   const deploy = {
+    ...accountFrame(),
     type: "DEPLOY_ACCOUNT",
-    version: "0x3",
-    tip: "0x0",
     class_hash: identity.accountClassHash,
     constructor_calldata: ["0x42", identity.guardianPublicKey],
     contract_address_salt: "0x42",
