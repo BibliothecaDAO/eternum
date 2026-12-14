@@ -7,9 +7,16 @@ import {
   type buildNativePreset,
   seasonOneReleaseDefinition,
 } from "../../../../config/deployer/clean/config/native-preset";
-import { BLITZ_EXPLORATION_STRENGTH_CAP, blitzExplorationRewards } from "../../../../config/source/blitz/balance";
+import {
+  BLITZ_EXPLORATION_STRENGTH_CAP,
+  blitzExplorationRewards,
+  blitzLandOfBiome,
+  blitzLands,
+} from "../../../../config/source/blitz/balance";
 import { FRONTIER_S1_PRESET_ID } from "../../../../config/source/common/native-preset-modes";
 import { nativePresetForId } from "../../../../config/source/native";
+import { BiomeType, BiomeTypeToId } from "../../../../packages/types/src/constants";
+import { troopTypeIndex } from "../../../../packages/types/src/types/common";
 import { archiveOutgoingRelease, assertLiveGamesCanFollow, releaseDefinitionText } from "../codec/release-definition";
 import { NATIVE_RELEASES, RELEASE_NAMES, type ReleaseName } from "../../../../deploy/release/native-release";
 import wireIds from "../schema/wire-ids.json";
@@ -65,6 +72,7 @@ export function blitzBalanceModules(definition: PresetDefinition): Record<string
     settlement: blitzSettlementModule(definition.settlement),
     points: blitzPointsModule(blitzPointRules()),
     exploration: blitzExplorationModule(blitzExplorationRewards),
+    land: blitzLandModule(),
   };
 }
 
@@ -203,6 +211,27 @@ function blitzExplorationModule(rewards: typeof blitzExplorationRewards): string
     "use crate::exploration_rewards::ExplorationReward;",
     number("EXPLORATION_STRENGTH_CAP", "u32", BLITZ_EXPLORATION_STRENGTH_CAP),
     table("EXPLORATION_REWARDS", "ExplorationReward", rewards),
+  ].join("\n\n");
+}
+
+function blitzLandModule(): string {
+  const lands = Object.values(blitzLands);
+  const kinds = Object.keys(blitzLands);
+  const landOfBiome = Object.entries(BiomeTypeToId)
+    .sort(([, left], [, right]) => left - right)
+    .map(([biome]) => kinds.indexOf(blitzLandOfBiome[biome as keyof typeof blitzLandOfBiome]) + 1);
+  return [
+    numbers("LAND_OF_BIOME", "u8", landOfBiome),
+    numbers(
+      "STRONG_TROOP_OF_LAND",
+      "u8",
+      lands.map(({ strong }) => troopTypeIndex(strong)),
+    ),
+    numbers(
+      "WEAK_TROOP_OF_LAND",
+      "u8",
+      lands.map(({ weak }) => troopTypeIndex(weak)),
+    ),
   ].join("\n\n");
 }
 

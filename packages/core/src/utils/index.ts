@@ -10,6 +10,7 @@ export * from "./canonical-realm";
 export * from "./castle-reach";
 export * from "./attack-forecast";
 export * from "./combat-exchange";
+export * from "./land-edge";
 export * from "./realm-skin";
 export * from "./combat-simulator";
 export * from "./entities";

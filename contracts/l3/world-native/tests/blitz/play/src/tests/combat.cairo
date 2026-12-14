@@ -1,5 +1,6 @@
 pub use world_test_support::tests::combat_formula::{context, damage_config, stamina_config, test_troops};
 pub use world_test_support::tests::troop_management::*;
+use eternum_cubit::f128::types::fixed::Fixed;
 use crate::biome::Biome;
 use crate::combat::CombatContext;
 use crate::rules::TroopDamageConfig;
@@ -88,6 +89,50 @@ fn a_knight_storming_a_structure_guard_deals_more_than_against_an_army() {
         CombatContext { defender_is_structure_guard: true, ..melee }, TroopType::Knight, TroopType::Paladin,
     );
     assert_ratio(assault, open, 115, 100);
+}
+
+#[test]
+fn each_kind_of_land_makes_one_troop_strong_and_one_weak() {
+    let forest = array![
+        Biome::Taiga, Biome::TemperateDeciduousForest, Biome::TemperateRainForest, Biome::TropicalSeasonalForest,
+        Biome::TropicalRainForest,
+    ];
+    let open = array![
+        Biome::Grassland, Biome::Shrubland, Biome::Bare, Biome::TemperateDesert, Biome::SubtropicalDesert,
+    ];
+    let snow_and_shore = array![
+        Biome::Snow, Biome::Tundra, Biome::Beach, Biome::Ocean, Biome::DeepOcean, Biome::Scorched,
+    ];
+    let neutral = array![Biome::Underground];
+    assert_land(forest.span(), 13, 7, 10);
+    assert_land(open.span(), 10, 13, 7);
+    assert_land(snow_and_shore.span(), 7, 10, 13);
+    assert_land(neutral.span(), 10, 10, 10);
+}
+
+fn assert_land(biomes: Span<Biome>, knights: u64, scouts: u64, archers: u64) {
+    for biome in biomes {
+        for (troop, tenths) in array![
+            (TroopType::Knight, knights), (TroopType::Paladin, scouts), (TroopType::Archer, archers),
+        ] {
+            let expected: Fixed = (tenths * 1000).into() / 10000_u64.into();
+            assert!(crate::logic::blitz::land::damage_multiplier(troop, *biome, 3000) == expected);
+        }
+    }
+}
+
+#[test]
+fn the_land_under_the_fight_moves_both_sides_damage() {
+    let at = |biome| stormed(
+        CombatContext { attack_distance: 1, ..context(biome) }, TroopType::Knight, TroopType::Paladin,
+    );
+    let (dealt, taken) = at(Biome::Underground);
+    let (forest_dealt, forest_taken) = at(Biome::Taiga);
+    let (snow_dealt, snow_taken) = at(Biome::Tundra);
+    assert_ratio(forest_dealt, dealt, 130, 100);
+    assert_ratio(forest_taken, taken, 70, 100);
+    assert_ratio(snow_dealt, dealt, 70, 100);
+    assert_ratio(snow_taken, taken, 100, 100);
 }
 
 #[test]

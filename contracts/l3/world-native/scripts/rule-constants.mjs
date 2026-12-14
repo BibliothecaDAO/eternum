@@ -87,6 +87,10 @@ export async function readStructureConstants(root) {
   return unsignedLists(await readFile(new URL("src/balance/structures.cairo", root), "utf8"));
 }
 
+export async function readBlitzLands(root) {
+  return unsignedLists(await readFile(new URL("src/balance/blitz/land.cairo", root), "utf8"));
+}
+
 export async function readDevconHolders(root) {
   const source = await readFile(new URL("src/devcon_holders.cairo", root), "utf8");
   const lists = Object.fromEntries(

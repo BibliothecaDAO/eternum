@@ -105,9 +105,7 @@ describe("native immutable configuration", () => {
       vi.unstubAllEnvs();
     }
     expect(manager.getBiomeCombatBonus(TroopType.Knight, BiomeType.Underground)).toBe(1);
-    expect(() => manager.getBiomeCombatBonus(TroopType.Knight, "Swamp" as BiomeType)).toThrow(
-      "No biome combat modifier for Knight on Swamp",
-    );
+    expect(() => manager.getBiomeCombatBonus(TroopType.Knight, "Swamp" as BiomeType)).toThrow("No land for Swamp");
   });
 
   it("reads tick and capacity values directly from the native rules", () => {

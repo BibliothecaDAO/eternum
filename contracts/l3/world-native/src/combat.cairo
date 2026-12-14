@@ -249,12 +249,15 @@ pub impl TroopsImpl of TroopsTrait {
         let ALPHA_BIOME_BONUS_DAMAGE_MULTIPLIER: Fixed = if ranged {
             1_u8.into()
         } else {
-            alpha._biome_damage_bonus(context.attacker_biome, troop_damage_config)
+            crate::logic::blitz::land::damage_multiplier(
+                alpha.category, context.attacker_biome, troop_damage_config.damage_biome_bonus_num,
+            )
         };
         let BRAVO_NUM_TROOPS: Fixed = (bravo.count / RESOURCE_PRECISION).into();
         let BRAVO_TIER_BONUS: Fixed = bravo._tier_bonus(troop_damage_config).into();
-        let BRAVO_BIOME_BONUS_DAMAGE_MULTIPLIER: Fixed = bravo
-            ._biome_damage_bonus(context.defender_biome, troop_damage_config);
+        let BRAVO_BIOME_BONUS_DAMAGE_MULTIPLIER: Fixed = crate::logic::blitz::land::damage_multiplier(
+            bravo.category, context.defender_biome, troop_damage_config.damage_biome_bonus_num,
+        );
         let TOTAL_NUM_TROOPS: Fixed = ALPHA_NUM_TROOPS + BRAVO_NUM_TROOPS;
         let EFFECTIVE_BETA: Fixed = Self::_effective_beta();
         let mut BRAVO_DAMAGE_DEALT: Fixed = (BASE_DAMAGE_FACTOR

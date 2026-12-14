@@ -1,4 +1,5 @@
 import { exploreStaminaCost } from "../utils/explore-stamina";
+import { landEdge } from "../utils/land-edge";
 import { nativeGameModeOfFamily } from "../../../../config/source/common/native-preset-modes";
 import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
 import {
@@ -251,97 +252,9 @@ export class ClientConfigManager {
     return this.rules().troop_damage_config.damage_biome_bonus_num > 0;
   }
   public getBiomeCombatBonus(troopType: TroopType, biome: BiomeType): number {
-    const biomeBonusNum = this.rules().troop_damage_config.damage_biome_bonus_num;
-    const biomeBonus = biomeBonusNum / 10_000;
-
-    const biomeModifiers: Record<BiomeType, Record<TroopType, number>> = {
-      [BiomeType.Underground]: { [TroopType.Knight]: 0, [TroopType.Archer]: 0, [TroopType.Paladin]: 0 },
-      [BiomeType.None]: { [TroopType.Knight]: 0, [TroopType.Archer]: 0, [TroopType.Paladin]: 0 },
-      [BiomeType.Ocean]: {
-        [TroopType.Knight]: 0,
-        [TroopType.Archer]: biomeBonus,
-        [TroopType.Paladin]: -biomeBonus,
-      },
-      [BiomeType.DeepOcean]: {
-        [TroopType.Knight]: 0,
-        [TroopType.Archer]: biomeBonus,
-        [TroopType.Paladin]: -biomeBonus,
-      },
-      [BiomeType.Beach]: {
-        [TroopType.Knight]: -biomeBonus,
-        [TroopType.Archer]: biomeBonus,
-        [TroopType.Paladin]: 0,
-      },
-      [BiomeType.Grassland]: {
-        [TroopType.Knight]: 0,
-        [TroopType.Archer]: -biomeBonus,
-        [TroopType.Paladin]: biomeBonus,
-      },
-      [BiomeType.Shrubland]: {
-        [TroopType.Knight]: 0,
-        [TroopType.Archer]: -biomeBonus,
-        [TroopType.Paladin]: biomeBonus,
-      },
-      [BiomeType.SubtropicalDesert]: {
-        [TroopType.Knight]: -biomeBonus,
-        [TroopType.Archer]: 0,
-        [TroopType.Paladin]: biomeBonus,
-      },
-      [BiomeType.TemperateDesert]: {
-        [TroopType.Knight]: -biomeBonus,
-        [TroopType.Archer]: 0,
-        [TroopType.Paladin]: biomeBonus,
-      },
-      [BiomeType.TropicalRainForest]: {
-        [TroopType.Knight]: biomeBonus,
-        [TroopType.Archer]: 0,
-        [TroopType.Paladin]: -biomeBonus,
-      },
-      [BiomeType.TropicalSeasonalForest]: {
-        [TroopType.Knight]: biomeBonus,
-        [TroopType.Archer]: 0,
-        [TroopType.Paladin]: -biomeBonus,
-      },
-      [BiomeType.TemperateRainForest]: {
-        [TroopType.Knight]: biomeBonus,
-        [TroopType.Archer]: 0,
-        [TroopType.Paladin]: -biomeBonus,
-      },
-      [BiomeType.TemperateDeciduousForest]: {
-        [TroopType.Knight]: biomeBonus,
-        [TroopType.Archer]: 0,
-        [TroopType.Paladin]: -biomeBonus,
-      },
-      [BiomeType.Tundra]: {
-        [TroopType.Knight]: -biomeBonus,
-        [TroopType.Archer]: 0,
-        [TroopType.Paladin]: biomeBonus,
-      },
-      [BiomeType.Taiga]: {
-        [TroopType.Knight]: biomeBonus,
-        [TroopType.Archer]: 0,
-        [TroopType.Paladin]: -biomeBonus,
-      },
-      [BiomeType.Snow]: {
-        [TroopType.Knight]: -biomeBonus,
-        [TroopType.Archer]: biomeBonus,
-        [TroopType.Paladin]: 0,
-      },
-      [BiomeType.Bare]: {
-        [TroopType.Knight]: 0,
-        [TroopType.Archer]: -biomeBonus,
-        [TroopType.Paladin]: biomeBonus,
-      },
-      [BiomeType.Scorched]: {
-        [TroopType.Knight]: 0,
-        [TroopType.Archer]: biomeBonus,
-        [TroopType.Paladin]: -biomeBonus,
-      },
-    };
-
-    const modifier = biomeModifiers[biome]?.[troopType];
-    if (modifier === undefined) throw new Error(`No biome combat modifier for ${troopType} on ${biome}`);
-    return 1 + modifier;
+    const bonus = this.rules().troop_damage_config.damage_biome_bonus_num / 10_000;
+    const edge = landEdge(troopType, biome);
+    return edge === "strong" ? 1 + bonus : edge === "weak" ? 1 - bonus : 1;
   }
 
   getExploreStaminaCost(category: TroopType, oaths: number) {

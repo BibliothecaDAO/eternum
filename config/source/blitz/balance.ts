@@ -1,9 +1,11 @@
 import {
+  BiomeType,
   BuildingType,
   RealmLevels,
   ResourcesIds,
   VICTORY_POINTS_MULTIPLIER,
 } from "../../../packages/types/src/constants";
+import { TroopType } from "../../../packages/types/src/types/common";
 import { COMPLEX_BUILDING_COSTS, SIMPLE_BUILDING_COSTS } from "../common/arena/building";
 import type { ConfigPatch } from "../common/merge-config";
 import {
@@ -96,6 +98,34 @@ export const blitzExplorationRewards: { resource_type: number; percent: number; 
   { resource_type: ResourcesIds.Labor, percent: 20, weight: 500 },
   { resource_type: ResourcesIds.Donkey, percent: 10, weight: 500 },
 ];
+
+export const blitzLands = {
+  forest: { strong: TroopType.Knight, weak: TroopType.Paladin },
+  open: { strong: TroopType.Paladin, weak: TroopType.Archer },
+  snowAndShore: { strong: TroopType.Archer, weak: TroopType.Knight },
+} as const satisfies Record<string, { strong: TroopType; weak: TroopType }>;
+
+export const blitzLandOfBiome: Record<
+  Exclude<BiomeType, BiomeType.None | BiomeType.Underground>,
+  keyof typeof blitzLands
+> = {
+  [BiomeType.Taiga]: "forest",
+  [BiomeType.TemperateDeciduousForest]: "forest",
+  [BiomeType.TemperateRainForest]: "forest",
+  [BiomeType.TropicalSeasonalForest]: "forest",
+  [BiomeType.TropicalRainForest]: "forest",
+  [BiomeType.Grassland]: "open",
+  [BiomeType.Shrubland]: "open",
+  [BiomeType.Bare]: "open",
+  [BiomeType.TemperateDesert]: "open",
+  [BiomeType.SubtropicalDesert]: "open",
+  [BiomeType.Snow]: "snowAndShore",
+  [BiomeType.Tundra]: "snowAndShore",
+  [BiomeType.Beach]: "snowAndShore",
+  [BiomeType.Ocean]: "snowAndShore",
+  [BiomeType.DeepOcean]: "snowAndShore",
+  [BiomeType.Scorched]: "snowAndShore",
+};
 
 function buildBlitzResourceOutputs() {
   return {

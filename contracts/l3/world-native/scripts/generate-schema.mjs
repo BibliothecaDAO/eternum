@@ -5,6 +5,7 @@ import { writeCairo } from "./write-cairo.mjs";
 import { assignWireIds, renderWireSerde, wireIds } from "./wire-ids.mjs";
 import {
   balanceIdentity,
+  readBlitzLands,
   identifierConstants,
   readBalanceConstants,
   readDiscoveryBalance,
@@ -440,6 +441,7 @@ await writeText(
     ...Object.entries(balance).map(
       ([name, constants]) => `export const ${name} = ${JSON.stringify(constants, null, 2)} as const;`,
     ),
+    `export const nativeBlitzLands = ${JSON.stringify(await readBlitzLands(root), null, 2)} as const;`,
     `export const nativeBalanceIdentity = ${JSON.stringify(balanceIdentity(balance, discovery))};`,
   ].join("\n") + "\n",
 );
