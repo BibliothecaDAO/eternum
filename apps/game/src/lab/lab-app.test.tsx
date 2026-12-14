@@ -58,9 +58,6 @@ vi.mock("../ui/features/debug/kit-lab/unified-hud-lab", () => ({
 }));
 vi.mock("../ui/features/debug/kit-lab/panels-lab", () => ({ PanelsLab: () => <Tool name="kit-panels" /> }));
 vi.mock("../ui/features/debug/kit-lab/guidance-lab", () => ({ GuidanceLab: () => <Tool name="kit-guidance" /> }));
-vi.mock("../ui/features/debug/kit-lab/build-order-lab", () => ({
-  BuildOrderLab: () => <Tool name="kit-build-order" />,
-}));
 vi.mock("../ui/features/debug/kit-lab/blitz-build-lab", () => ({
   BlitzBuildLab: () => <Tool name="kit-blitz-build" />,
 }));

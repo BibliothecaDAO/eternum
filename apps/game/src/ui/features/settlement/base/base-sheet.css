@@ -1,0 +1,14 @@
+.base-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.base-card-count {
+  border-radius: 6px;
+  background: rgb(var(--hud-dark));
+  padding: 0 5px;
+  color: rgb(var(--hud-ink));
+  font-size: var(--hud-text-label);
+  font-weight: var(--hud-weight-strong);
+  font-variant-numeric: tabular-nums;
+}

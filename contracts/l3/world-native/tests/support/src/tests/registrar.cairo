@@ -324,7 +324,7 @@ pub fn assert_capture_at(
     super::frontier_economy::settle(d, home, crate::resources::LABOR, capture_at);
     if let Some(room) = labor_room {
         let limit = snforge_std::interact_with_state(
-            d.games, || crate::logic::resources::store_limit(home, crate::resources::LABOR).unwrap(),
+            d.games, || crate::logic::stores::store_limit(home, crate::resources::LABOR).unwrap(),
         );
         super::resource_commands::set_fixture(
             d.games,
@@ -349,7 +349,7 @@ pub fn assert_capture_at(
     assert_eq!(site_before.category, crate::taxonomy::CAMP_CATEGORY);
     assert_eq!((site_before.col, site_before.row, site_before.alt), (coord.x, coord.y, coord.alt));
     let labor_limit = snforge_std::interact_with_state(
-        d.games, || crate::logic::resources::store_limit(home, crate::resources::LABOR).unwrap(),
+        d.games, || crate::logic::stores::store_limit(home, crate::resources::LABOR).unwrap(),
     );
     let store_room = labor_limit - resources.resource_balance(labor_supply);
     let camp_credit = labor_room

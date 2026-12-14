@@ -194,11 +194,6 @@ export const CompactHud = memo(({ lane }: { lane: CompactLane }) => {
 
 CompactHud.displayName = "CompactHud";
 
-/**
- * Build · Production · Military · Transfer · Trade for the active owned structure: a row above the tab bar in
- * portrait, a rail on the left edge in landscape. Every tile opens a popover or a workspace, which
- * `useCompactPanels` already treats as replacing the sheet, so the strip needs no close logic of its own.
- */
 const StructureActionStrip = ({ lane }: { lane: CompactLane }) => {
   const actions = useStructureActions();
   if (!actions) return null;

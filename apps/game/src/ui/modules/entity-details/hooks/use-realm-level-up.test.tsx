@@ -97,7 +97,7 @@ describe("a realm's level-up step", () => {
     facts.upgrade = realm({ requirements: [] });
     calls.waitForAction.mockResolvedValue({ status: "SUCCEEDED" });
     const { seen, unmount } = await renderSurfaces();
-    expect(seen.card).toMatchObject({ word: words.buildOrder.upgradeTo("City"), ready: true, refusal: null });
+    expect(seen.card).toMatchObject({ word: words.castleUpgrade.upgradeTo("City"), ready: true, refusal: null });
     await act(async () => seen.card?.run());
     expect(calls.upgrade_realm).toHaveBeenCalledTimes(1);
     expect(calls.upgrade_realm).toHaveBeenCalledWith({ signer: { address: "0x1" }, realm_entity_id: REALM });
@@ -135,7 +135,7 @@ describe("a realm's level-up step", () => {
     facts.provision = { needsBootstrap: true };
     calls.waitForAction.mockResolvedValue({ status: "SUCCEEDED" });
     const { seen, unmount } = await renderSurfaces();
-    expect(seen.card).toMatchObject({ mode: "provision", word: words.buildOrder.create, ready: true });
+    expect(seen.card).toMatchObject({ mode: "provision", word: words.castleUpgrade.create, ready: true });
     await act(async () => seen.card?.run());
     expect(calls.provision_realm).toHaveBeenCalledWith({
       signer: { address: "0x1" },

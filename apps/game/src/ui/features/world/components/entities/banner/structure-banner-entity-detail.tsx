@@ -1,19 +1,16 @@
-import { categoryCan } from "@/ui/lib/structure-capabilities";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 
-import { IncomingCaravans } from "./incoming-caravans";
-import { memo, useCallback } from "react";
+import { memo } from "react";
 
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { CompactDefenseDisplay } from "@/ui/features/military";
-import { HudIconButton, HudPanel, HudPortrait } from "@/ui/design-system/kit/hud-elements";
+import { HudPanel, HudPortrait } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
-import { openTransfer } from "@/ui/features/economy/transfers/transfer-window";
 import { buildVillageTimerSummary } from "@/ui/shared/lib/village-timers";
 import { sharedWords, ID, StructureType, formatWait } from "@bibliothecadao/types";
-import { configManager, toHexString } from "@bibliothecadao/eternum";
+import { toHexString } from "@bibliothecadao/eternum";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
 import { usePlayerProfile } from "@/hooks/use-player-profile";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
@@ -75,11 +72,6 @@ export const StructureBannerEntityDetail = memo(
       ownerAddress && ownerProfile.known ? playerPortraitUrl(ownerAddress, ownerProfile.portrait) : null;
 
     const rawCategory = structure?.base?.category;
-    const handleOpenTransferPanel = useCallback(() => {
-      if (!structure?.entity_id) return;
-      openTransfer({ sourceId: safeInteger(structure.entity_id), destinationIds: [] });
-    }, [structure?.entity_id]);
-
     if (isLoadingStructure) {
       return (
         <div className="mt-2 flex h-full items-center justify-center">
@@ -104,11 +96,6 @@ export const StructureBannerEntityDetail = memo(
         ? formatWait(villageTimerSummary.militiaUnlockRemainingSeconds)
         : words.entityDetail.ready
       : sharedWords.unknown;
-    const canOpenTransferPanel =
-      isMine &&
-      configManager.isCommandEnabled("SendResources") &&
-      categoryCan(structureCategory, "holdsInventory") &&
-      typeof structure.entity_id !== "undefined";
     const ownerInitial = (ownerDisplayName || "?").charAt(0).toUpperCase();
     const guardCue =
       guards === undefined
@@ -117,7 +104,6 @@ export const StructureBannerEntityDetail = memo(
 
     return (
       <HudPanel className={cn("min-w-0", className)} divided bodyClassName="flex flex-col">
-        <IncomingCaravans structureId={structureEntityId} isOwner={isMine} />
         {/* Owner bubble — visible on the right-side tile inspector. Hidden on
             the LeftStructureColumn where the picker already names the
             structure being controlled. */}
@@ -171,32 +157,9 @@ export const StructureBannerEntityDetail = memo(
           )}
         </HudPanel>
 
-        {/* Merged production + balance — one token panel (like the Empire panel).
-            Owners get a Transfer button (this realm as recipient) and the build
-            "+" on each token. */}
-        <HudPanel
-          kind="section"
-          title="Resources"
-          icon={"production" as const}
-          cue={
-            canOpenTransferPanel ? (
-              <HudIconButton
-                icon="swap"
-                label={words.entityDetail.transferFrom}
-                title={words.entityDetail.transferFrom}
-                size="sm"
-                onClick={handleOpenTransferPanel}
-              />
-            ) : undefined
-          }
-        >
+        <HudPanel kind="section" title="Resources" icon={"production" as const}>
           {resources ? (
-            <MergedResourcePanel
-              structureEntityId={structureEntityId}
-              resources={resources}
-              productionSummary={productionSummary}
-              canBuild={false}
-            />
+            <MergedResourcePanel resources={resources} productionSummary={productionSummary} />
           ) : (
             <p className="text-hud-body text-hud-muted">{words.entityDetail.noResources}</p>
           )}

@@ -68,6 +68,19 @@ export enum BuildingType {
   ConscriptionCamp = 44,
 }
 
+export const BLITZ_BUILDING_TYPES = [
+  BuildingType.ResourceWheat,
+  BuildingType.ResourceFish,
+  BuildingType.ResourceLabor,
+  BuildingType.ResourceCopper,
+  BuildingType.ResourceWood,
+  BuildingType.ResourceCoal,
+  BuildingType.ResourceKnightT1,
+  BuildingType.ResourceArcherT1,
+  BuildingType.ResourcePaladinT1,
+] as const;
+export type BlitzBuilding = (typeof BLITZ_BUILDING_TYPES)[number];
+
 export function getBuildingFromResource(resourceId: ResourcesIds): BuildingType {
   switch (resourceId) {
     case ResourcesIds.Stone:

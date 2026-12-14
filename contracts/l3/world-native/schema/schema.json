@@ -3004,6 +3004,33 @@
       }
     },
     {
+      "name": "PlayerStock",
+      "identity": "0x506c6179657253746f636b",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "player",
+          "type": "core::starknet::contract_address::ContractAddress",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "id": "0x656e746974795f6964",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 1
+    },
+    {
       "name": "RaceResult",
       "identity": "0x52616365526573756c74",
       "scope": "game",
@@ -7685,6 +7712,21 @@
           "name": "SetRealmSkin",
           "type": "world_native::names::SetRealmSkin",
           "wireId": 79
+        },
+        {
+          "name": "SeatBlitzRoster",
+          "type": "()",
+          "wireId": 77
+        },
+        {
+          "name": "RaiseHyperstructure",
+          "type": "world_native::troops::Coord",
+          "wireId": 78
+        },
+        {
+          "name": "PlaceBuildings",
+          "type": "world_native::logic::blitz::base::PlaceBuildings",
+          "wireId": 84
         }
       ]
     },
@@ -8635,6 +8677,24 @@
         {
           "name": "player",
           "type": "core::starknet::contract_address::ContractAddress"
+        }
+      ]
+    },
+    "world_native::logic::blitz::base::PlaceBuildings": {
+      "type": "struct",
+      "name": "world_native::logic::blitz::base::PlaceBuildings",
+      "members": [
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "category",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "places",
+          "type": "core::array::Span::<world_native::troops::Coord>"
         }
       ]
     },
@@ -11088,5 +11148,5 @@
       ]
     }
   },
-  "identity": "2a557e42076bc64bb133259590fbd68c4070cbfe1e9f4a3ecba0f6dd5e468c45"
+  "identity": "5384fce914ddf885ab6aff0eef960c04db29872b649ba54f6cdafe543271c3f7"
 }

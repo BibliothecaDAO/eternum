@@ -1299,7 +1299,7 @@ const RowsSection = () => (
           onClick={() => undefined}
           controls={
             <HudButton kind="secondary" size="sm">
-              {words.buildOrder.levelUp}
+              {words.castleUpgrade.levelUp}
             </HudButton>
           }
         />

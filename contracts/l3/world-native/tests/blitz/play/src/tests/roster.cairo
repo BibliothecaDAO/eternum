@@ -1,5 +1,7 @@
+use snforge_std::interact_with_state;
 use starknet::ContractAddress;
 pub use world_test_support::tests::troop_management::*;
+use super::building_commands::{balance, rate};
 use super::fixture::{blitz_game, blitz_game_from, place, record_roster, seated_pair};
 use super::play_fixture::{FIXTURE_START, encode, fixture_params};
 use super::resource_commands::{assert_executes, execute_in_game};
@@ -46,12 +48,7 @@ fn each_player_starts_on_a_place_of_the_map_with_one_guarded_realm_and_one_army_
         assert_eq!(army.troops.tier, TroopTier::T1);
         assert_eq!(army.troops.count, 100 * RESOURCE_PRECISION);
         assert_eq!(
-            IResourceOperationsDispatcher { contract_address: d.games }
-                .resource_balance(
-                    ResourceSlot {
-                        game_id, entity_id: realm, resource_type: crate::troops::troop_resource(TroopType::Paladin, 0),
-                    },
-                ),
+            balance(d, home, crate::troops::troop_resource(TroopType::Paladin, 0)),
             0,
             "no Scouts are left in stock",
         );
@@ -124,10 +121,31 @@ fn a_roster_names_each_player_once() {
 }
 
 fn labor(d: super::Deployment, realm: ResourceKey) -> u128 {
-    IResourceOperationsDispatcher { contract_address: d.games }
-        .resource_balance(
-            ResourceSlot { game_id: realm.game_id, entity_id: realm.entity_id, resource_type: crate::resources::LABOR },
-        )
+    balance(d, realm, crate::resources::LABOR)
+}
+
+#[test]
+fn each_players_realm_fills_a_stock_of_their_own() {
+    let (d, game_id, rival) = two_player_roster();
+    assert_executes(d, game_id, super::Command::SeatBlitzRoster(()), NOW);
+    assert_executes(d, game_id, super::Command::SeatBlitzRoster(()), NOW);
+    let stock_of = |player| {
+        interact_with_state(d.games, || crate::logic::stores::stock(game_id, player))
+    };
+    let (mine, theirs) = (stock_of(d.actor), stock_of(rival));
+    assert!(mine != theirs, "each player has a stock of their own");
+    let castle = crate::logic::resources::rule(crate::resources::LABOR).realm_rate;
+    for realm in 1_u64..3 {
+        let key = ResourceKey { game_id, entity_id: realm };
+        let owner = interact_with_state(d.games, || crate::logic::structures::owner(key));
+        let expected = if owner == d.actor {
+            mine
+        } else {
+            theirs
+        };
+        assert_eq!(super::resource_commands::store_of(d, key), expected);
+        assert_eq!(rate(d, key, crate::resources::LABOR), castle);
+    }
 }
 
 #[test]

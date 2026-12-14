@@ -15,11 +15,10 @@ import {
   type ExplorerRow,
   type HarnessGame,
   type HarnessSubmission,
-  type ProductionState,
   type TileView,
 } from "./harness-game";
 
-export type WorkloadActionKind = "move" | "explore" | "produce";
+export type WorkloadActionKind = "move" | "explore" | "build";
 export type TransactionStage = "setup" | "workload" | "finalization";
 export type MeasuredRpcMethod = "estimateInvokeFee" | "getBlock" | "getTransactionStatus";
 export type WorkloadFailureClass =
@@ -74,7 +73,6 @@ export interface TrackedTransaction {
   outcome: TransactionOutcome;
   preConfirmedAt?: string;
   preConfirmedMs?: number;
-  productionDelta?: ProductionDelta;
   revertReason?: WorkloadRevertReason;
   rpc: RpcMetrics;
   scheduledAt?: string;
@@ -108,7 +106,7 @@ export interface HarnessBot {
   botId: number;
   explorers: ExplorerState[];
   gameId: number;
-  nextProductionStructure: number;
+  nextBuildStructure: number;
   structures: StructureState[];
 }
 
@@ -260,35 +258,35 @@ const ACTION_PATTERN: readonly WorkloadActionKind[] = [
   "explore",
   "explore",
   "move",
-  "produce",
+  "build",
   "move",
   "explore",
   "move",
-  "produce",
+  "build",
   "move",
   "explore",
   "move",
-  "produce",
+  "build",
   "move",
   "explore",
   "move",
-  "produce",
+  "build",
   "move",
   "explore",
   "move",
-  "produce",
+  "build",
   "move",
   "explore",
   "move",
-  "produce",
+  "build",
   "move",
   "explore",
   "move",
-  "produce",
+  "build",
   "move",
   "explore",
   "move",
-  "produce",
+  "build",
   "move",
   "explore",
   "move",
@@ -300,11 +298,11 @@ const ACTION_PATTERN: readonly WorkloadActionKind[] = [
 const STEADY_ACTION_PATTERN: readonly WorkloadActionKind[] = [
   "explore",
   "move",
-  "produce",
+  "build",
   "move",
   "explore",
   "move",
-  "produce",
+  "build",
   "move",
   "explore",
   "move",
@@ -350,7 +348,7 @@ export async function prepareHarnessBots({
       botId: harnessAccount.botId,
       explorers,
       gameId: game.gameId,
-      nextProductionStructure: 0,
+      nextBuildStructure: 0,
       structures,
     };
   });
@@ -601,7 +599,7 @@ async function runBotAction(options: RunBotActionOptions): Promise<TrackedTransa
 }
 
 async function executeBotAction(options: ExecuteBotActionOptions): Promise<TrackedTransaction | undefined> {
-  if (options.kind === "produce") return runProductionAction(options);
+  if (options.kind === "build") return runBuildAction(options);
   forgetFallenExplorers(options.bot, options.game);
   if (options.bot.explorers.length === 0) return undefined;
   const battle = pickBattle(battleCandidates(options.bot, options.chainTicks, options.game));
@@ -682,7 +680,7 @@ async function runBattleAction(
   return transaction;
 }
 
-async function runProductionAction({
+async function runBuildAction({
   actionIndex,
   bot,
   game,
@@ -691,23 +689,19 @@ async function runProductionAction({
   scheduledAtMs,
   tick,
 }: Omit<ExecuteBotActionOptions, "chainTicks" | "kind" | "pathReservations">): Promise<TrackedTransaction> {
-  const structure = bot.structures[bot.nextProductionStructure % bot.structures.length]!;
-  bot.nextProductionStructure += 1;
-  const before = await game.waitFor(
-    () => game.production(structure.structureId),
-    MODEL_UPDATE_TIMEOUT_MS,
-    () => `Resource ${structure.structureId} labor and wood output snapshot`,
-  );
+  const structure = bot.structures[bot.nextBuildStructure % bot.structures.length]!;
+  bot.nextBuildStructure += 1;
+  const stood = game.minePlotHolds(structure.structureId);
 
   const transaction = await trackTransaction({
     actionIndex,
     botId: bot.botId,
     gameId: bot.gameId,
-    kind: "produce",
+    kind: "build",
     provider,
     rpc,
     scheduledAtMs,
-    send: () => game.submit(bot.account, () => game.produceWood(bot.account, structure.structureId)),
+    send: () => game.submit(bot.account, () => game.buildOrClearMine(bot.account, structure.structureId)),
     stage: "workload",
     tick,
   });
@@ -716,17 +710,11 @@ async function runProductionAction({
   }
 
   try {
-    const after = await game.waitFor(
-      () => changedProduction(before, game.production(structure.structureId)),
+    await game.waitFor(
+      () => game.minePlotHolds(structure.structureId) !== stood || undefined,
       MODEL_UPDATE_TIMEOUT_MS,
-      () => `Resource ${structure.structureId} labor or wood output delta`,
+      () => `The mine plot of structure ${structure.structureId}`,
     );
-    transaction.productionDelta = {
-      laborBalance: after.laborBalance.toString(),
-      laborDelta: (after.laborBalance - before.laborBalance).toString(),
-      woodOutput: after.woodOutput.toString(),
-      woodOutputDelta: (after.woodOutput - before.woodOutput).toString(),
-    };
   } catch (error) {
     transaction.outcome = "driver_failed";
     transaction.error = errorMessage(error);
@@ -1225,14 +1213,6 @@ const changedExplorer = (before: ExplorerRow, current: ExplorerRow | undefined):
     current.coord.y !== before.coord.y ||
     current.staminaAmount !== before.staminaAmount ||
     current.staminaSettledAt !== before.staminaSettledAt)
-    ? current
-    : undefined;
-
-const changedProduction = (
-  before: ProductionState,
-  current: ProductionState | undefined,
-): ProductionState | undefined =>
-  current && (current.laborBalance !== before.laborBalance || current.woodOutput !== before.woodOutput)
     ? current
     : undefined;
 

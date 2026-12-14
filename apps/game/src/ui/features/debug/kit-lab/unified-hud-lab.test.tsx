@@ -50,24 +50,6 @@ const labAt = (view: string) => (
 );
 const forecast = () => document.querySelector('[data-popover-panel="quick-attack"]');
 
-it("draws the game's own Build plan panel in a Blitz player's rail without a redundant order choice when signed out", async () => {
-  await act(async () =>
-    root.render(
-      <MemoryRouter initialEntries={["/unified/blitz"]}>
-        <QueryClientProvider client={new QueryClient()}>
-          <Routes>
-            <Route path="unified/:view?" element={<UnifiedHudLab />} />
-          </Routes>
-        </QueryClientProvider>
-      </MemoryRouter>,
-    ),
-  );
-  const panel = host.querySelector('section[aria-label="Build plan"]');
-  expect(panel).not.toBeNull();
-  expect(panel!.querySelector('button[aria-label="Order to follow"]')).toBeNull();
-  expect(panel!.textContent).not.toContain("djizus");
-});
-
 describe("the Blitz attack lab's forecast", () => {
   it("opens over the HUD and goes from the shared surfaces when the lab leaves for another view", async () => {
     await act(async () => root.render(labAt("blitz-attack")));

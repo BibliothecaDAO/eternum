@@ -17,7 +17,7 @@ import { refusedBeforePlay } from "@/utils/can-issue-orders";
 type BottomPanelTabId = "tile" | "minimap";
 
 export type LeftListFilter = StructureType | "all";
-export type LeftListSort = "favorites" | "level" | "population" | "name";
+export type LeftListSort = "favorites" | "level" | "name";
 
 /**
  * The deployment a player asked for (openArmyDeployment), for the HUD's deploy surface under the Military view: the
@@ -140,7 +140,7 @@ const readLeftListFilter = (): LeftListFilter => {
 const readLeftListSort = (): LeftListSort => {
   if (typeof window === "undefined") return "favorites";
   const raw = localStorage.getItem(LEFT_LIST_SORT_KEY);
-  const options: LeftListSort[] = ["favorites", "level", "population", "name"];
+  const options: LeftListSort[] = ["favorites", "level", "name"];
   return options.includes(raw as LeftListSort) ? (raw as LeftListSort) : "favorites";
 };
 

@@ -1,6 +1,6 @@
-use starknet::storage::{StoragePathEntry, StoragePointerWriteAccess};
+use starknet::storage::{StorageMapReadAccess, StoragePathEntry, StoragePointerWriteAccess};
 use super::play_fixture::{FIXTURE_START, TestAction, caller, create_game, fixture_params, play};
-use super::resource_commands::{grant, set_fixture};
+use super::resource_commands::set_fixture;
 use super::state::{MapObservationTrait, StructureObservationTrait};
 
 pub fn blitz_game() -> (super::Deployment, u32) {
@@ -61,7 +61,7 @@ pub const WOOD: u8 = 3;
 pub const GRASSLAND: u8 = 11;
 pub const REALM_COORD: crate::troops::Coord = crate::troops::Coord { alt: false, x: 2000, y: 2000 };
 pub const SECOND_COORD: crate::troops::Coord = crate::troops::Coord { alt: false, x: 2020, y: 2000 };
-const STORE_CAPACITY: u128 = 1000000 * crate::rules::RESOURCE_PRECISION * 1000;
+const STOCK_IDS: u64 = 900;
 pub const EAST: u8 = 0;
 pub const RAISED_AT: u64 = FIXTURE_START + 40;
 pub const RESTED_AT: u64 = FIXTURE_START + 86400;
@@ -112,7 +112,7 @@ fn raise_from(
 ) -> u64 {
     let (category, tier, units) = troops;
     let amount = units * crate::rules::RESOURCE_PRECISION;
-    grant(d, home, crate::troops::troop_resource(category, tier), amount);
+    super::resource_commands::fund_troops(d, home, crate::troops::troop_resource(category, tier), amount);
     let category = match category {
         crate::troops::TroopType::Knight => 0,
         crate::troops::TroopType::Paladin => 1,
@@ -190,10 +190,29 @@ pub fn found_realm(
         ),
     );
     reveal_surroundings(deployment, home.game_id, coord);
-    let owner = array![home.game_id.into(), home.entity_id.into()].span();
-    let store = crate::resources::Weight { capacity: STORE_CAPACITY, weight: 0 };
-    set_fixture(deployment.games, selector!("resources"), selector!("weights"), owner, store);
-    set_fixture(deployment.games, selector!("resources"), selector!("resource_exists"), owner, true);
+    open_stock(deployment, home, owner);
+}
+
+fn open_stock(deployment: super::Deployment, home: crate::resources::ResourceKey, owner: starknet::ContractAddress) {
+    let player = (home.game_id, owner);
+    let opened = snforge_std::interact_with_state(
+        deployment.games, || crate::state::read().games.open_homes.read(player),
+    );
+    if opened != 0 {
+        return;
+    }
+    let stock: u64 = STOCK_IDS + home.entity_id;
+    set_fixture(
+        deployment.games,
+        selector!("games"),
+        selector!("open_homes"),
+        array![home.game_id.into(), owner.into()].span(),
+        stock,
+    );
+    let store = array![home.game_id.into(), stock.into()].span();
+    let weight = crate::resources::Weight { capacity: core::num::traits::Bounded::MAX, weight: 0 };
+    set_fixture(deployment.games, selector!("resources"), selector!("weights"), store, weight);
+    set_fixture(deployment.games, selector!("resources"), selector!("resource_exists"), store, true);
 }
 
 fn reveal_surroundings(deployment: super::Deployment, game_id: u32, coord: crate::troops::Coord) {

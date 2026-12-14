@@ -25,12 +25,6 @@ export const getConsumedBy = (resourceProduced: ResourcesIds) =>
       configManager.getRecipeInputs(resourceId, false)!.some((input) => input.resource === resourceProduced),
     );
 
-/**
- * What the next building of a category costs, as the chain charges it (construction.cairo pay_building_costs): each base
- * cost grows by the increase percent times the square of the buildings of that category already standing. On a
- * realm board the realm's own workshop comes with it, so the chain does not count it among the workshops standing.
- * Unknown without a structure, or before this client holds its Structure fact: the count it scales by is unknown too.
- */
 export const getBuildingCosts = (
   realmEntityId: ID | undefined,
   store: NativeFactStore,
@@ -50,11 +44,6 @@ export const getBuildingCosts = (
   }));
 };
 
-/**
- * How a building's price has risen at a realm, as the contract charges it: the copies of its type that already stand
- * (a board's own labor producer is not a Workshop) and what they multiply the base price by, one plus their square
- * times the preset's increase.
- */
 export const buildingCostRise = (
   realmEntityId: ID,
   buildingCategory: BuildingType,
@@ -67,6 +56,5 @@ export const buildingCostRise = (
 
 const countedBuildingsStanding = (realmEntityId: ID, buildingCategory: BuildingType, store: NativeFactStore) => {
   const standing = getBuildingQuantity(realmEntityId, buildingCategory, store);
-  const hasBoard = store.get("BoardRules", { game_id: configManager.getActiveGameId() }) !== undefined;
-  return hasBoard && buildingCategory === BuildingType.ResourceLabor ? Math.max(0, standing - 1) : standing;
+  return buildingCategory === BuildingType.ResourceLabor ? Math.max(0, standing - 1) : standing;
 };

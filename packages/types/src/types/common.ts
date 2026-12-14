@@ -420,7 +420,6 @@ export interface Config {
   buildings: {
     buildingCapacity: Partial<{ [key in BuildingType]: number }>;
     buildingPopulation: Partial<{ [key in BuildingType]: number }>;
-    buildingResourceProduced: Partial<{ [key in BuildingType]: number }>;
     complexBuildingCosts: ResourceInputs;
     simpleBuildingCost: ResourceInputs;
     buildingFixedCostScalePercent: number;

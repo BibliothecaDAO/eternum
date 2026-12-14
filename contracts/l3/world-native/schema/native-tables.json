@@ -56,6 +56,7 @@
     "TriumphDay": "shared",
     "RaceResult": "shared",
     "BlitzPoints": "shared",
+    "PlayerStock": "shared",
     "WorldBane": "shared",
     "FirstTeamBane": "shared",
     "BaneProgress": "shared",

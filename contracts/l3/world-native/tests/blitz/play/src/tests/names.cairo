@@ -1,7 +1,7 @@
 pub use world_test_support::tests::troop_management::*;
 use super::fixture::{blitz_realm, rival_realm};
 use super::play_fixture::FIXTURE_START;
-use super::resource_commands::{execute_in_game, grant};
+use super::resource_commands::{execute_in_game, fund_troops};
 
 const NOW: u64 = FIXTURE_START + 40;
 const KNIGHT_T1: u8 = 26;
@@ -17,7 +17,7 @@ fn named(d: super::Deployment, home: ResourceKey, entity_id: u64) -> felt252 {
 #[test]
 fn a_player_names_a_realm_and_its_army() {
     let (d, home) = blitz_realm();
-    grant(d, home, KNIGHT_T1, 100 * RESOURCE_PRECISION);
+    fund_troops(d, home, KNIGHT_T1, 100 * RESOURCE_PRECISION);
     let raise = Command::CreateExplorer(
         CreateExplorer {
             slot: 0, structure_id: home.entity_id, category: 0, tier: 0, amount: 100 * RESOURCE_PRECISION, direction: 0,

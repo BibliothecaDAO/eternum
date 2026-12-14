@@ -114,6 +114,6 @@ it("lists Blitz's HUD and its parts for Blitz, and none of Frontier's states", a
   expect(frames()[0]!.src).toBe("/lab/kit/unified/blitz?capture=1");
   expect(groups()).toEqual(["As the game mounts it", "Parts"]);
   expect(host.textContent).toContain("blitz-spectator");
-  expect(host.textContent).toContain("Build order");
+  expect(host.textContent).toContain("Base");
   expect(host.textContent).not.toContain("site-camp");
 });

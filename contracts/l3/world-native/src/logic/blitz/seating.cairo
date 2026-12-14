@@ -4,6 +4,7 @@ use crate::balance::settlement::{STARTING_ARMY, STARTING_TROOP};
 use crate::commands::{
     CreateExplorer, ExecutionContext, ICreateExplorerDispatcherTrait, ICreateExplorerLibraryDispatcher,
 };
+use crate::resources::ResourceKey;
 use crate::settlement::{
     ISettlementCreationDispatcherTrait, ISettlementCreationLibraryDispatcher, RealmCreation, SettlementCreation,
 };
@@ -11,6 +12,7 @@ use crate::troops::TroopType;
 
 pub fn found_realm(player: ContractAddress, realm_id: u16, context: ExecutionContext) {
     let seat = *REALM_PLACES.span().at(realm_id.into() - 1);
+    crate::logic::blitz::stores::open(ResourceKey { game_id: context.game_id, entity_id: realm_id.into() }, player);
     let center = crate::settlement_grid::map_center(context.rules.unbox().map_center_offset);
     let structure_id = ISettlementCreationLibraryDispatcher {
         class_hash: crate::logic::release::class_of(context.game_id, crate::slots::STRUCTURES),

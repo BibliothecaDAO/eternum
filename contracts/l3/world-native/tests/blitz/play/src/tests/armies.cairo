@@ -1,9 +1,12 @@
 pub use world_test_support::tests::troop_management::*;
+use super::building_commands::balance;
 use super::fixture::{GRASSLAND, REALM_COORD, blitz_realm};
 use super::play_fixture::FIXTURE_START;
-use super::resource_commands::{execute_in_game, grant};
+use super::resource_commands::{execute_in_game, fund_troops};
 
 const KNIGHT_T1: u8 = 26;
+const WHEAT: u8 = 35;
+const COPPER: u8 = 4;
 const NOW: u64 = FIXTURE_START + 40;
 const DAYS_LATER: u64 = FIXTURE_START + 5 * 86400;
 const EAST: u8 = 0;
@@ -21,8 +24,7 @@ fn raise(home: ResourceKey, slot: u8, amount: u128) -> Command {
 }
 
 fn stock(d: super::Deployment, home: ResourceKey) -> u128 {
-    IResourceOperationsDispatcher { contract_address: d.games }
-        .resource_balance(ResourceSlot { game_id: home.game_id, entity_id: home.entity_id, resource_type: KNIGHT_T1 })
+    balance(d, home, KNIGHT_T1)
 }
 
 fn armies(d: super::Deployment, home: ResourceKey) -> Span<u64> {
@@ -40,7 +42,7 @@ fn garrison(d: super::Deployment, home: ResourceKey) -> crate::guards::Guard {
 
 fn army_world() -> (super::Deployment, ResourceKey, u64) {
     let (d, home) = blitz_realm();
-    grant(d, home, KNIGHT_T1, troops(500));
+    fund_troops(d, home, KNIGHT_T1, troops(500));
     assert!(execute_in_game(d, home.game_id, raise(home, 0, 100), NOW));
     (d, home, *armies(d, home).at(0))
 }
@@ -50,10 +52,12 @@ fn initial_stamina() -> u64 {
 }
 
 #[test]
-fn an_army_is_raised_beside_its_realm_from_the_troop_stock_alone() {
+fn an_army_is_raised_beside_its_realm_and_pays_its_wheat_and_copper() {
     let (d, home, id) = army_world();
     let raised = army(d, home, id).unwrap();
     assert_eq!(stock(d, home), troops(400));
+    assert_eq!(balance(d, home, WHEAT), troops(80));
+    assert_eq!(balance(d, home, COPPER), troops(32));
     assert_eq!(raised.owner, home.entity_id);
     assert_eq!(raised.troops.count, troops(100));
     assert_eq!(raised.coord, crate::geometry::neighbor(REALM_COORD, EAST));
@@ -67,7 +71,7 @@ fn an_army_is_raised_beside_its_realm_from_the_troop_stock_alone() {
 #[test]
 fn an_army_is_raised_only_in_the_first_slot() {
     let (d, home) = blitz_realm();
-    grant(d, home, KNIGHT_T1, troops(500));
+    fund_troops(d, home, KNIGHT_T1, troops(500));
     assert!(!execute_in_game(d, home.game_id, raise(home, 1, 100), NOW));
     assert_eq!(armies(d, home).len(), 0);
     assert_eq!(stock(d, home), troops(500));
@@ -110,9 +114,9 @@ fn a_removed_army_frees_its_tile_and_its_place_at_the_realm() {
 }
 
 #[test]
-fn a_guard_is_recruited_from_the_troop_stock_alone() {
+fn a_guard_is_recruited_from_the_troop_stock() {
     let (d, home) = blitz_realm();
-    grant(d, home, KNIGHT_T1, troops(500));
+    fund_troops(d, home, KNIGHT_T1, troops(500));
     let recruit = manage(
         ManageTroops::RecruitGuard(
             RecruitGuard {

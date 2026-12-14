@@ -11,7 +11,7 @@ import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { LeftView } from "@/types";
 import { BuildingThumbnail } from "./building-thumbnail";
-import { productionTimeLeft } from "@/ui/features/economy/resources/entity-resource-table/utils";
+import { productionTimeLeft } from "@/ui/shared/lib/production-time-left";
 
 import { HudCard, HudChip, HudIconButton, HudPanel, HudSwitch, HudTabs } from "@/ui/design-system/kit/hud-elements";
 import { ResourceIcon } from "@/ui/design-system/molecules/resource-icon";

@@ -121,6 +121,10 @@ const REVERT_WORDS = {
   deepSettling: `The ${LAYER_NAMES[3]} is settling. Try again in a moment.`,
   refillsSpent: "This army has no refill left today. The refill is kept for the next game day.",
   mapEdge: "That tile is past the edge of the map. Pick one inside it.",
+  buildingPlace: "You cannot build there. Pick another place.",
+  buildingClosed: "This building cannot be built in this match.",
+  castleStays: "The castle cannot be destroyed.",
+  noRealm: "You hold no realm in this match.",
 } as const;
 
 const AGES = {
@@ -240,14 +244,16 @@ const MINE_NAMES = {
   [FRAGMENT_MINE_KIND]: { one: "Fragment Mine", other: "Fragment Mines" },
 } as const satisfies Record<MineKind, PluralForms>;
 
+const SCOUTS_LODGE = "Scouts' Lodge";
+
 const BUILDING_NAMES = {
   [BuildingType.None]: "None",
   [BuildingType.WorkersHut]: "Workers Hut",
   [BuildingType.Storehouse]: "Storehouse",
   [BuildingType.ResourceStone]: "Stone",
-  [BuildingType.ResourceCoal]: "Coal",
-  [BuildingType.ResourceWood]: "Wood",
-  [BuildingType.ResourceCopper]: "Copper",
+  [BuildingType.ResourceCoal]: "Coal Pit",
+  [BuildingType.ResourceWood]: "Lumber Mill",
+  [BuildingType.ResourceCopper]: "Copper Mine",
   [BuildingType.ResourceIronwood]: "Ironwood",
   [BuildingType.ResourceObsidian]: "Obsidian",
   [BuildingType.ResourceGold]: "Gold",
@@ -269,13 +275,13 @@ const BUILDING_NAMES = {
   [BuildingType.ResourceLabor]: "Workshop",
   [BuildingType.ResourceAncientFragment]: "Ancient Fragment",
   [BuildingType.ResourceDonkey]: "Market",
-  [BuildingType.ResourceKnightT1]: TROOP_WORDS.Knight.T1.other,
+  [BuildingType.ResourceKnightT1]: FRONTIER_BUILDING_NAMES[BuildingType.ResourceKnightT1].one,
   [BuildingType.ResourceKnightT2]: TROOP_WORDS.Knight.T2.other,
   [BuildingType.ResourceKnightT3]: TROOP_WORDS.Knight.T3.other,
-  [BuildingType.ResourceArcherT1]: TROOP_WORDS.Archer.T1.other,
+  [BuildingType.ResourceArcherT1]: FRONTIER_BUILDING_NAMES[BuildingType.ResourceArcherT1].one,
   [BuildingType.ResourceArcherT2]: TROOP_WORDS.Archer.T2.other,
   [BuildingType.ResourceArcherT3]: TROOP_WORDS.Archer.T3.other,
-  [BuildingType.ResourcePaladinT1]: TROOP_WORDS.Paladin.T1.other,
+  [BuildingType.ResourcePaladinT1]: SCOUTS_LODGE,
   [BuildingType.ResourcePaladinT2]: TROOP_WORDS.Paladin.T2.other,
   [BuildingType.ResourcePaladinT3]: TROOP_WORDS.Paladin.T3.other,
   [BuildingType.ResourceWheat]: "Farm",
@@ -284,7 +290,7 @@ const BUILDING_NAMES = {
   [BuildingType.ResourceResearch]: "Research Lab",
   [BuildingType.RationsDepot]: "Rations Depot",
   [BuildingType.SupplyYard]: "Supply Yard",
-  [BuildingType.ScoutsLodge]: "Scouts' Lodge",
+  [BuildingType.ScoutsLodge]: SCOUTS_LODGE,
   [BuildingType.ConscriptionCamp]: "Conscription Camp",
 } as const satisfies Record<BuildingType, string>;
 

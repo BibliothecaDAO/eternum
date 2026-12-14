@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "2a557e42076bc64bb133259590fbd68c4070cbfe1e9f4a3ecba0f6dd5e468c45",
+  "schemaIdentity": "5384fce914ddf885ab6aff0eef960c04db29872b649ba54f6cdafe543271c3f7",
   "commandAbi": [
     {
       "type": "interface",
@@ -237,6 +237,21 @@
           "name": "SetRealmSkin",
           "type": "world_native::names::SetRealmSkin",
           "wireId": 79
+        },
+        {
+          "name": "SeatBlitzRoster",
+          "type": "()",
+          "wireId": 77
+        },
+        {
+          "name": "RaiseHyperstructure",
+          "type": "world_native::troops::Coord",
+          "wireId": 78
+        },
+        {
+          "name": "PlaceBuildings",
+          "type": "world_native::logic::blitz::base::PlaceBuildings",
+          "wireId": 84
         }
       ]
     },
@@ -1035,6 +1050,34 @@
           "type": "core::integer::u8"
         }
       ]
+    },
+    {
+      "type": "struct",
+      "name": "world_native::logic::blitz::base::PlaceBuildings",
+      "members": [
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "category",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "places",
+          "type": "core::array::Span::<world_native::troops::Coord>"
+        }
+      ]
+    },
+    {
+      "type": "struct",
+      "name": "core::array::Span::<world_native::troops::Coord>",
+      "members": [
+        {
+          "name": "snapshot",
+          "type": "@core::array::Array::<world_native::troops::Coord>"
+        }
+      ]
     }
   ],
   "events": [
@@ -1142,6 +1185,10 @@
     },
     {
       "name": "BlitzPoints",
+      "scope": "game"
+    },
+    {
+      "name": "PlayerStock",
       "scope": "game"
     },
     {

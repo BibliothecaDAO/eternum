@@ -6,8 +6,6 @@ import { DevSyncOverlay } from "../debug/dev-sync-overlay";
 import { ActionTimelineOverlay } from "../debug/action-timeline-overlay";
 import { SurfaceHost } from "../design-system/molecules/popover";
 import { Tooltip } from "../design-system/molecules/tooltip";
-import { AutomationManager } from "../features/infrastructure/automation/automation-manager";
-import { TransferAutomationManager } from "../features/infrastructure/automation/transfer-automation-manager";
 import { ContextMenu } from "../features/world/components/context-menu/context-menu";
 import { GameChatConnection } from "../features/world/containers/hud-chat-window";
 import { LeftViewSurfaces } from "../features/world/containers/left-view-surfaces";
@@ -75,21 +73,9 @@ const BackgroundSystems = () => (
     <ActionRunners />
     <BlockTimestampPoller />
     <GameCycleEffects />
-    <AutomationSystems />
     <ExpeditionRollover />
   </>
 );
-
-/** Automation exists only where the mode sells it; Frontier hides every automated surface. */
-const AutomationSystems = () => {
-  if (!useGameModeConfig().ui.showAutomation) return null;
-  return (
-    <>
-      <AutomationManager />
-      <TransferAutomationManager />
-    </>
-  );
-};
 
 /**
  * Core game systems that render interactive content.

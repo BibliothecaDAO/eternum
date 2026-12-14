@@ -4,14 +4,7 @@ import { divideByPrecision } from "../utils/utils";
 import { getBalance } from "../utils/resources";
 import { getBlockTimestamp } from "../utils/timestamp";
 import { getBuildingCosts } from "../utils/buildings";
-import {
-  BUILDINGS_CENTER,
-  BuildingType,
-  getNeighborHexes,
-  getProducedResource,
-  ResourcesIds,
-  StructureType,
-} from "@bibliothecadao/types";
+import { BUILDINGS_CENTER, BuildingType, getNeighborHexes, ResourcesIds, StructureType } from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/index";
 
 type ConstructionSpot = {
@@ -47,7 +40,6 @@ type ConstructionBuildabilityCode =
   | "insufficient_resources"
   | "insufficient_capacity"
   | "insufficient_population"
-  | "invalid_resource_for_structure"
   | "realm_full";
 
 type ConstructionBuildabilityResult = {
@@ -83,33 +75,6 @@ type BuildingPopulationImpact = {
   cost: number;
   capacityGrant: number;
 };
-
-const RESOURCE_PRODUCER_BUILDINGS_REQUIRING_STRUCTURE_RESOURCE = new Set<BuildingType>([
-  BuildingType.ResourceStone,
-  BuildingType.ResourceCoal,
-  BuildingType.ResourceWood,
-  BuildingType.ResourceCopper,
-  BuildingType.ResourceIronwood,
-  BuildingType.ResourceObsidian,
-  BuildingType.ResourceGold,
-  BuildingType.ResourceSilver,
-  BuildingType.ResourceMithral,
-  BuildingType.ResourceAlchemicalSilver,
-  BuildingType.ResourceColdIron,
-  BuildingType.ResourceDeepCrystal,
-  BuildingType.ResourceRuby,
-  BuildingType.ResourceDiamonds,
-  BuildingType.ResourceHartwood,
-  BuildingType.ResourceIgnium,
-  BuildingType.ResourceTwilightQuartz,
-  BuildingType.ResourceTrueIce,
-  BuildingType.ResourceAdamantine,
-  BuildingType.ResourceSapphire,
-  BuildingType.ResourceEtherealSilica,
-  BuildingType.ResourceDragonhide,
-  BuildingType.ResourceLabor,
-  BuildingType.ResourceAncientFragment,
-]);
 
 const SIMPLE_COST_LOCKED_RESOURCE_BUILDINGS = new Set<BuildingType>([
   BuildingType.ResourceDragonhide,
@@ -318,29 +283,6 @@ const validatePopulation = (input: PopulationInput): ConstructionBuildabilityRes
   return pass();
 };
 
-/** Whether the realm's population has room for the building now, whatever else it lacks: the rule a build is held to. */
-export const hasPopulationRoomFor = (input: PopulationInput): boolean => validatePopulation(input).canSubmit;
-
-/** A game played on realm boards (Frontier): its board rules are among the game's facts. */
-const hasRealmBoard = (store: NativeFactStore) =>
-  store.get("BoardRules", { game_id: configManager.getActiveGameId() }) !== undefined;
-
-const validateStructureResource = ({ buildingType, realm, store }: ConstructionBuildabilityInput) => {
-  if (!RESOURCE_PRODUCER_BUILDINGS_REQUIRING_STRUCTURE_RESOURCE.has(buildingType)) return pass();
-  // A board's Workshop makes labor whatever the realm's own resources are (the contract's assert_structure_produces).
-  if (buildingType === BuildingType.ResourceLabor && hasRealmBoard(store)) return pass();
-
-  const producedResource = getProducedResource(buildingType);
-  if (producedResource === undefined || producedResource === null) {
-    return fail("invalid_resource_for_structure", "This structure cannot produce that resource.");
-  }
-
-  const realmResources = new Set(realm?.resources ?? []);
-  if (realmResources.has(producedResource)) return pass();
-
-  return fail("invalid_resource_for_structure", "This structure cannot produce that resource.");
-};
-
 export const resolveConstructionBuildability = (
   input: ConstructionBuildabilityInput,
 ): ConstructionBuildabilityResult => {
@@ -367,9 +309,6 @@ export const resolveConstructionBuildability = (
 
   const populationResult = validatePopulation(input);
   if (!populationResult.canSubmit) return populationResult;
-
-  const resourceResult = validateStructureResource(input);
-  if (!resourceResult.canSubmit) return resourceResult;
 
   return pass();
 };

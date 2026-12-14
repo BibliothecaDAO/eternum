@@ -42,15 +42,14 @@ it("charges the next building what the chain charges, for 0, 1 and 2 already sta
   expect(nextCost(BuildingType.ResourceWood, 0)).toBe(BASE);
 });
 
-it("leaves the realm's own workshop out of the count on a realm board, as the chain does", () => {
+it("leaves the castle out of the workshops counted, with and without a realm board, as the chain does", () => {
   vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
   vi.spyOn(configManager, "getBuildingBaseCostPercentIncrease").mockReturnValue(INCREASE_BPS);
   vi.spyOn(configManager, "getBuildingCosts").mockReturnValue([{ resource: ResourcesIds.Wood, amount: BASE }]);
 
-  // The chain erects, then takes one off the workshop count before scaling.
   expect(nextCost(BuildingType.ResourceLabor, 1, true)).toBe(chainCost(BASE, 2 - 1));
   expect(nextCost(BuildingType.ResourceLabor, 2, true)).toBe(chainCost(BASE, 3 - 1));
-  expect(nextCost(BuildingType.ResourceLabor, 2)).toBe(chainCost(BASE, 3));
+  expect(nextCost(BuildingType.ResourceLabor, 2)).toBe(chainCost(BASE, 3 - 1));
 });
 
 it("charges a board building only its surcharged base: tiers are bought once for the type", () => {

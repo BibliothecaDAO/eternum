@@ -4,7 +4,8 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { resolveLeftViewSurface } from "./left-view-policy";
 import { LeftView } from "@/types";
 import { PopoverPanel } from "@/ui/design-system/molecules/popover";
-import { ConstructionModal } from "@/ui/features/world/containers/construction-modal";
+import { BaseSheet } from "@/ui/features/settlement/base/base-sheet";
+import { categoryCan } from "@/ui/lib/structure-capabilities";
 import { MilitaryModal } from "@/ui/features/world/containers/military-modal";
 import { StructureEditPopup } from "@/ui/features/world/components/structure-edit-popup";
 import { setEntityNameLocalStorage, configManager } from "@bibliothecadao/eternum";
@@ -39,11 +40,7 @@ const ActiveViewSurface = () => {
   const closeView = useCallback(() => setView(LeftView.None), [setView]);
 
   if (surface === "build") {
-    return (
-      <PopoverPanel id="build" ariaLabel={words.build} anchor="top-center" className="w-auto p-0" onDismiss={closeView}>
-        <ConstructionModal structureEntityId={structureEntityId} />
-      </PopoverPanel>
-    );
+    return <BaseSurface structureEntityId={structureEntityId} onClose={closeView} />;
   }
   if (surface === "military") {
     return (
@@ -59,6 +56,14 @@ const ActiveViewSurface = () => {
     );
   }
   return null;
+};
+
+const BaseSurface = ({ structureEntityId, onClose }: { structureEntityId: ID; onClose: () => void }) => {
+  const realm = useNativeRow("Structure", {
+    game_id: configManager.getActiveGameId(),
+    entity_id: structureEntityId,
+  });
+  return realm && categoryCan(realm.base.category, "builds") ? <BaseSheet realm={realm} onClose={onClose} /> : null;
 };
 
 const StructureEditSurface = () => {

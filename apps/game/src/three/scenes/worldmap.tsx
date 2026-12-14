@@ -25,9 +25,6 @@ import { playSiteClear } from "@/ui/features/frontier/sites/site-clear-moment";
 import { sendSiteUse, siteUseFacts, usableSiteAt } from "@/ui/features/frontier/sites/use-site";
 import { canIssueOrders, refusedBeforePlay } from "@/utils/can-issue-orders";
 import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deployment";
-import { openTransfer } from "@/ui/features/economy/transfers/transfer-window";
-import { isTransferPair } from "@/ui/features/economy/transfers/transfer-pair";
-import { dispatchRightClick } from "./worldmap-right-click";
 import { publishMapSelection } from "@/observability/map-selection";
 import { resolveSpawnActionPath, showArmyDeploymentTooltip } from "./worldmap-army-deployment";
 import { whenModelPreparationSettles } from "@/three/model-preparation";
@@ -2204,17 +2201,8 @@ export default class WorldmapScene extends WarpTravel {
       });
     }
     this.previouslyHoveredHex = hexCoords;
-    const { structure: hoveredStructure, army: hoveredArmy } = this.getHexagonEntity(hexCoords);
+    const { army: hoveredArmy } = this.getHexagonEntity(hexCoords);
     this.armyManager.setHoveredArmy(hoveredArmy?.id ?? null);
-    publishMapSelection({
-      hovered: hoveredStructure
-        ? {
-            id: Number(hoveredStructure.id),
-            ownedByViewer: hoveredStructure.owner !== undefined && isAddressEqualToAccount(hoveredStructure.owner),
-            selectedHolding: Number(hoveredStructure.id) === Number(useUIStore.getState().structureEntityId),
-          }
-        : null,
-    });
 
     // Handle label expansion on hover
     this.currentHoverLabelHex = hexCoords;
@@ -2699,40 +2687,19 @@ export default class WorldmapScene extends WarpTravel {
       ...this.getInteractionDebugSnapshot(),
     });
 
-    const ui = useUIStore.getState();
-    const actorSelected = selectedEntityId !== null && selectedEntityId !== undefined;
-    dispatchRightClick(
-      {
-        orderAtTarget: actorSelected && actionPaths.has(clickedHexKey),
-        armySelected:
-          ui.mapSelection?.kind === "army" ||
-          (actorSelected && this.worldSpatialProjection.getArmy(selectedEntityId) !== undefined),
-        selectedHoldingId: Number(ui.structureEntityId),
-        clickedHoldingId: structure && isMineStructure ? Number(structure.id) : null,
-        canTransferBetween: isTransferPair,
-        transfersAllowed: configManager.isCommandEnabled("SendResources"),
-      },
-      {
-        // The fast order: an explore or a move leaves at once, and an attack opens its forecast, never sent unseen.
-        order: () => {
-          this.pointerOrderTip.take();
-          if (actionPaths.has(clickedHexKey) || isTouchHold(event)) this.actAtHex(hexCoords);
-          // No order here: what a click opens, an order the army can't take now with its reason among them; on another
-          // of the player's armies, which a click selects instead, the troop transfer it has no order for, and why.
-          else if (!this.answerTapWithSelectedOrder(hexCoords)) this.openRefusedOrderPreview(hexCoords);
-        },
-        transfer: openTransfer,
-        menu: () => {
-          if (!structure) return;
-          this.logInteractionDebug("opening_owned_structure_context_menu", {
-            structureId: structure.id,
-            hexCoords,
-            ...this.getInteractionDebugSnapshot(),
-          });
-          this.interactionAdapter.openOwnedStructureContextMenu({ event, structure, hexCoords });
-        },
-      },
-    );
+    const orderAtTarget = selectedEntityId !== null && selectedEntityId !== undefined && actionPaths.has(clickedHexKey);
+    if (orderAtTarget || !structure || !isMineStructure) {
+      this.pointerOrderTip.take();
+      if (actionPaths.has(clickedHexKey) || isTouchHold(event)) this.actAtHex(hexCoords);
+      else if (!this.answerTapWithSelectedOrder(hexCoords)) this.openRefusedOrderPreview(hexCoords);
+      return;
+    }
+    this.logInteractionDebug("opening_owned_structure_context_menu", {
+      structureId: structure.id,
+      hexCoords,
+      ...this.getInteractionDebugSnapshot(),
+    });
+    this.interactionAdapter.openOwnedStructureContextMenu({ event, structure, hexCoords });
   }
 
   /**

@@ -2,16 +2,17 @@ use snforge_std::interact_with_state;
 use starknet::storage::StorageMapReadAccess;
 pub use world_test_support::tests::troop_management::*;
 use crate::discovery::Discovery;
+use crate::resources::LABOR;
 use crate::troops::Coord;
+use super::building_commands::balance;
 use super::fixture::{ARMY_UNITS, EAST, REALM_COORD, RESTED_AT, blitz_army, blitz_realm, raise, step_east};
 use super::registrar::explore_with_root;
 
-const WHEAT: u8 = 35;
-const LABOR: u8 = 23;
+const FISH: u8 = 36;
 const ESSENCE: u8 = 38;
 
-fn explore_wheat() -> u128 {
-    crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_explore_wheat_cost.into() * ARMY_UNITS
+fn explore_fish() -> u128 {
+    crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_explore_fish_cost.into() * ARMY_UNITS
 }
 
 pub fn find_root(game_id: u32, expected: Discovery, from: u64) -> u256 {
@@ -26,10 +27,6 @@ pub fn find_root(game_id: u32, expected: Discovery, from: u64) -> u256 {
         }
     }
     panic!("no matching Blitz discovery root in bounded fixture search")
-}
-
-fn balance(d: super::Deployment, key: ResourceKey, resource_type: u8) -> u128 {
-    resource(d).resource_balance(ResourceSlot { game_id: key.game_id, entity_id: key.entity_id, resource_type })
 }
 
 fn army(d: super::Deployment, home: ResourceKey, id: u64) -> ExplorerTroops {
@@ -91,7 +88,7 @@ pub fn points_row(game_id: u32, player: starknet::ContractAddress, points: u128)
 #[test]
 fn an_army_steps_onto_the_tile_it_reveals_and_scores_nothing() {
     let (d, home, id) = blitz_army();
-    grant(d, home, WHEAT, 2 * explore_wheat());
+    grant(d, home, FISH, 2 * explore_fish());
     let first = find_root(home.game_id, Discovery::None, 0);
     let second = find_root(home.game_id, Discovery::None, first.try_into().unwrap() + 1);
     let mut spy = snforge_std::spy_events();
@@ -99,7 +96,7 @@ fn an_army_steps_onto_the_tile_it_reveals_and_scores_nothing() {
     assert!(explore_with_root(d, home.game_id, id, second, RESTED_AT));
     assert_eq!(army(d, home, id).coord, step_east(REALM_COORD, 3));
     assert!(revealed(d, home.game_id, step_east(REALM_COORD, 3)));
-    assert_eq!(balance(d, home, WHEAT), 0);
+    assert_eq!(balance(d, home, FISH), 0);
     assert_eq!(points(d, home.game_id), 0);
     assert_eq!(rows(ref spy, d.games, 'BlitzPoints'), array![]);
 }
@@ -107,7 +104,7 @@ fn an_army_steps_onto_the_tile_it_reveals_and_scores_nothing() {
 fn stamina_of_a_reveal(category: TroopType) -> u64 {
     let (d, home) = blitz_realm();
     let id = raise(d, d.actor, home, category, 0, ARMY_UNITS, EAST);
-    grant(d, home, WHEAT, explore_wheat());
+    grant(d, home, FISH, explore_fish());
     assert!(explore_with_root(d, home.game_id, id, find_root(home.game_id, Discovery::None, 0), RESTED_AT));
     let full: u64 = crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_knight_max.into();
     full - army(d, home, id).troops.stamina.inline().amount
@@ -121,7 +118,7 @@ fn scouts_reveal_a_tile_for_half_the_stamina_of_knights() {
 
 fn paid_for_a_tile(units: u128) -> (u128, u128) {
     let (d, home, id) = super::fixture::blitz_army_of(0, units);
-    grant(d, home, WHEAT, 2 * explore_wheat() * units / ARMY_UNITS);
+    grant(d, home, FISH, 2 * explore_fish() * units / ARMY_UNITS);
     let before = (balance(d, home, ESSENCE), balance(d, home, LABOR));
     assert!(explore_with_root(d, home.game_id, id, find_root(home.game_id, Discovery::None, 0), RESTED_AT));
     let (essence, labor) = before;
@@ -140,7 +137,7 @@ fn a_tile_pays_the_same_whatever_the_size_of_the_army() {
 #[test]
 fn an_army_that_finds_a_mine_stays_beside_a_guarded_mine_that_produces() {
     let (d, home, id) = blitz_army();
-    grant(d, home, WHEAT, explore_wheat());
+    grant(d, home, FISH, explore_fish());
     let before = balance(d, home, ESSENCE);
     assert!(explore_with_root(d, home.game_id, id, find_root(home.game_id, Discovery::Mine, 0), RESTED_AT));
     assert_eq!(army(d, home, id).coord, step_east(REALM_COORD, 1));
@@ -165,7 +162,7 @@ fn an_army_that_finds_a_mine_stays_beside_a_guarded_mine_that_produces() {
 #[test]
 fn an_army_that_finds_a_camp_reveals_no_tile_beyond_it_and_the_camp_holds_its_stores() {
     let (d, home, id) = blitz_army();
-    grant(d, home, WHEAT, explore_wheat());
+    grant(d, home, FISH, explore_fish());
     assert!(explore_with_root(d, home.game_id, id, find_root(home.game_id, Discovery::Camp, 0), RESTED_AT));
     assert_eq!(army(d, home, id).coord, step_east(REALM_COORD, 1));
     let (camp, structure) = site_at(d, home.game_id, step_east(REALM_COORD, 2));
@@ -177,9 +174,7 @@ fn an_army_that_finds_a_camp_reveals_no_tile_beyond_it_and_the_camp_holds_its_st
     assert_eq!(
         resource(d)
             .resource_production(
-                ResourceSlot {
-                    game_id: home.game_id, entity_id: camp.entity_id, resource_type: crate::resources::LABOR,
-                },
+                ResourceSlot { game_id: home.game_id, entity_id: camp.entity_id, resource_type: LABOR },
             )
             .production_rate,
         crate::balance::structures::CAMP_LABOR_RATE,

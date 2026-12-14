@@ -104,7 +104,9 @@ export const BuildView = ({
           ))}
         </div>
         {chosenTile && (
-          <ChosenFoot tile={chosenTile} prices={prices} refusal={refusal} sending={sending} onBuild={onBuild} />
+          <ChosenFoot name={chosenTile.name} refusal={refusal} sending={sending} onBuild={onBuild}>
+            <ChosenLine tile={chosenTile} prices={prices} />
+          </ChosenFoot>
         )}
       </div>
     </HudSheet>
@@ -129,23 +131,23 @@ const groupedTiles = (tiles: readonly BuildTile[]): { group: BuildGroup; entries
   })).filter(({ entries }) => entries.length > 0);
 };
 
-const ChosenFoot = ({
-  tile,
-  prices,
+export const ChosenFoot = ({
+  name,
   refusal,
   sending,
   onBuild,
+  children,
 }: {
-  tile: BuildTile;
-  prices: readonly Price[];
+  name: string;
   refusal: Refusal | undefined;
   sending: boolean;
   onBuild: () => void;
+  children: ReactNode;
 }) => {
   const note = (
     <span data-build-chosen className="build-chosen">
-      <b className="build-chosen__name">{tile.name}</b>
-      <ChosenLine tile={tile} prices={prices} />
+      <b className="build-chosen__name">{name}</b>
+      {children}
       {refusal?.fix?.prices && <HudPrice prices={refusal.fix.prices} />}
     </span>
   );
@@ -163,18 +165,24 @@ const ChosenLine = ({ tile, prices }: { tile: BuildTile; prices: readonly Price[
   const raised = tile.standing.kind === "price" ? tile.standing.raised : undefined;
   return (
     <span className="build-chosen__line">
-      {tile.standing.kind !== "built" && <HudPrice prices={prices} />}
-      {raised && (
-        <span role="img" aria-label={raised} data-price-raised={raised} data-tip={raised} className="text-hud-warn">
-          ↑
-        </span>
-      )}
+      {tile.standing.kind !== "built" && <RaisedPrice prices={prices} raised={raised} />}
       <span data-build-does className="build-does">
         {tile.gives.value !== undefined ? <Gives gives={tile.gives} /> : <HudRanked words={tile.does} />}
       </span>
     </span>
   );
 };
+
+export const RaisedPrice = ({ prices, raised }: { prices: readonly Price[]; raised: string | undefined }) => (
+  <>
+    <HudPrice prices={prices} />
+    {raised && (
+      <span role="img" aria-label={raised} data-price-raised={raised} data-tip={raised} className="text-hud-warn">
+        ↑
+      </span>
+    )}
+  </>
+);
 
 const TileButton = ({
   tile,
@@ -240,7 +248,7 @@ const TileBadge = ({
   );
 };
 
-const Gives = ({ gives }: { gives: BuildTile["gives"] }) => (
+export const Gives = ({ gives }: { gives: BuildTile["gives"] }) => (
   <span className="build-tile-gives">
     {gives.value}
     <SemanticIcon name={gives.icon} size={16} />

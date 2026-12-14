@@ -112,10 +112,6 @@ const WAITING = {
     "A, mobile pass: a phone-only facet, left to the owner's mobile pass",
   "ui/features/world/containers/left-facets/structure-list-column.tsx":
     "A, mobile pass: a phone-only facet, left to the owner's mobile pass",
-  "ui/features/world/containers/left-facets/suggestion-chip.tsx":
-    "A, mobile pass: a phone-only facet, left to the owner's mobile pass",
-  "ui/features/world/containers/left-facets/suggestions-panel.tsx":
-    "A, mobile pass: a phone-only facet, left to the owner's mobile pass",
   "ui/design-system/atoms/hud-typography.ts": "A, mobile pass: the parked phone facets' typography",
   "ui/design-system/atoms/overlay-surface.ts":
     "A, mobile pass: a phone-only facet, left to the owner's mobile pass (structure-list-column's surface)",

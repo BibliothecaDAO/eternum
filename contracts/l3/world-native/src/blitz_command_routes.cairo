@@ -8,11 +8,11 @@ pub struct CommandRoute {
     pub batch: bool,
 }
 
-pub const COMMAND_IDS: [u32; 41] = [
+pub const COMMAND_IDS: [u32; 42] = [
     74, 73, 76, 72, 0, 1, 2, 3, 4, 6, 8, 10, 11, 12, 13, 14, 16, 17, 18, 20, 21, 22, 23, 24, 29, 43, 53, 54, 55, 56, 57,
-    58, 59, 60, 64, 65, 66, 67, 69, 77, 78,
+    58, 59, 60, 64, 65, 66, 67, 69, 77, 78, 84,
 ];
-pub const COMMAND_ROUTES: [Option<CommandRoute>; 84] = [
+pub const COMMAND_ROUTES: [Option<CommandRoute>; 85] = [
     Some(CommandRoute { logic: 6, selector: selector!("create_explorer"), items_offset: None, batch: false }),
     Some(CommandRoute { logic: 15, selector: selector!("explore"), items_offset: None, batch: false }),
     Some(CommandRoute { logic: 12, selector: selector!("battle"), items_offset: Some(2), batch: false }),
@@ -81,6 +81,7 @@ pub const COMMAND_ROUTES: [Option<CommandRoute>; 84] = [
     Some(CommandRoute { logic: 7, selector: selector!("seat_blitz_roster"), items_offset: None, batch: true }),
     Some(CommandRoute { logic: 5, selector: selector!("raise_hyperstructure"), items_offset: None, batch: false }),
     None, None, None, None, None,
+    Some(CommandRoute { logic: 3, selector: selector!("place_buildings"), items_offset: Some(2), batch: false }),
 ];
 
 #[derive(Copy, Drop, Debug, PartialEq)]
@@ -126,6 +127,7 @@ pub enum Command {
     InteractSite: crate::relics::InteractSite,
     SeatBlitzRoster,
     RaiseHyperstructure: crate::troops::Coord,
+    PlaceBuildings: crate::logic::blitz::base::PlaceBuildings,
 }
 
 pub impl CommandSerde of Serde<Command> {
@@ -283,6 +285,10 @@ pub impl CommandSerde of Serde<Command> {
                 output.append(78);
                 Serde::serialize(value, ref output);
             },
+            Command::PlaceBuildings(value) => {
+                output.append(84);
+                Serde::serialize(value, ref output);
+            },
         }
     }
 
@@ -368,6 +374,12 @@ pub impl CommandSerde of Serde<Command> {
             76 => Some(Command::RerollOath(Serde::deserialize(ref serialized)?)),
             77 => Some(Command::SeatBlitzRoster(())),
             78 => Some(Command::RaiseHyperstructure(Serde::deserialize(ref serialized)?)),
+            79 => None,
+            80 => None,
+            81 => None,
+            82 => None,
+            83 => None,
+            84 => Some(Command::PlaceBuildings(Serde::deserialize(ref serialized)?)),
             _ => None,
         }
     }

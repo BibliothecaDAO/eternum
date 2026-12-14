@@ -63,12 +63,6 @@ const HUD_INSIDE = {
     "kit/guidance",
     lazyComponent(() => import("../ui/features/debug/kit-lab/guidance-lab"), "GuidanceLab"),
   ),
-  buildOrder: view(
-    "Build order",
-    "/lab/kit/build-order",
-    "kit/build-order",
-    lazyComponent(() => import("../ui/features/debug/kit-lab/build-order-lab"), "BuildOrderLab"),
-  ),
   blitzBuild: view(
     "Build on a plot",
     "/lab/kit/blitz-build",

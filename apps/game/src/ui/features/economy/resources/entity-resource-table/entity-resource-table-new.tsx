@@ -26,7 +26,8 @@ import clsx from "clsx";
 import { HudIconButton, HudSwitch } from "@/ui/design-system/kit/hud-elements";
 
 import React, { useCallback, useMemo, useState } from "react";
-import { ALWAYS_SHOW_RESOURCES, productionTimeLeft, HIDE_TIME_REMAINING_FOR } from "./utils";
+import { productionTimeLeft } from "@/ui/shared/lib/production-time-left";
+import { ALWAYS_SHOW_RESOURCES, HIDE_TIME_REMAINING_FOR } from "./utils";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
 import { words } from "@/ui/design-system/kit/words";
 

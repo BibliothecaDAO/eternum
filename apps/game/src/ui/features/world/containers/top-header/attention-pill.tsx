@@ -5,11 +5,8 @@ import { memo, useRef } from "react";
 import { useGame } from "@/hooks/context/game-context";
 import { Position } from "@bibliothecadao/eternum";
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import { usePopoverStore } from "@/hooks/store/use-popover-store";
 import { useGoToStructure } from "@/hooks/helpers/use-navigate";
 import { canIssueOrders } from "@/utils/can-issue-orders";
-import { SuggestionsPanel } from "../left-facets/suggestions-panel";
-import { useEmpireSuggestions } from "../left-facets/use-empire-suggestions";
 import { HudButton, HudChip } from "@/ui/design-system/kit/hud-elements";
 import { nextAttentionItem } from "./attention-policy";
 import { useStructureAttention } from "./use-structure-attention";
@@ -25,44 +22,19 @@ function AttentionCycle() {
   const { setup } = useGame();
   const goToStructure = useGoToStructure(setup);
   const structures = useFactView(playerStructuresView);
-  const suggestions = useEmpireSuggestions();
   const previousKey = useRef<string | null>(null);
   const { targets } = useStructureAttention();
-  const items = [
-    ...targets.map((target) => ({
-      key: `attention:${target.entityId}`,
-      realmId: target.entityId,
-      suggestionId: null as string | null,
-    })),
-    ...suggestions.map((suggestion) => ({
-      key: `suggestion:${suggestion.id}`,
-      realmId: suggestion.realmId as number | null,
-      suggestionId: suggestion.id,
-    })),
-  ];
-  const openSuggestions = (selectedId: string) =>
-    usePopoverStore.getState().openSurface({
-      id: "suggestions",
-      content: <SuggestionsPanel selectedId={selectedId} />,
-      anchor: "top-center",
-      mapClick: "dismiss",
-    });
+  const items = targets.map((target) => ({ key: `attention:${target.entityId}`, realmId: target.entityId }));
   const goToNext = () => {
     if (!canIssueOrders()) return;
     const next = nextAttentionItem(items, previousKey.current);
     if (!next) return;
     previousKey.current = next.key;
-    if (next.realmId === null) return openSuggestions(next.key);
     const target = structures.find((structure) => structure.entityId === next.realmId);
     if (!target) return;
     const position = structureMapPosition(setup.store, target.structure);
     if (!position) return;
-    if (next.suggestionId) {
-      openSuggestions(next.suggestionId);
-    } else {
-      void goToStructure(target.entityId, Position.fromContract(position), true);
-      usePopoverStore.getState().close("suggestions");
-    }
+    void goToStructure(target.entityId, Position.fromContract(position), true);
   };
   return (
     <span className="pointer-events-auto">
@@ -72,7 +44,7 @@ function AttentionCycle() {
         onClick={goToNext}
         disabled={items.length === 0}
         aria-label={words.topBar.attentionNext(items.length)}
-        title={words.topBar.attentionTitle(targets.length, suggestions.length)}
+        title={words.topBar.attentionTitle(targets.length)}
       >
         <span className="max-lg:hidden">Attention</span>
         {items.length > 0 && <HudChip tone="bad">{items.length}</HudChip>}

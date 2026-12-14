@@ -21,7 +21,7 @@ const rulesOf = (preset: { configuration: { buildings: Record<string, Record<str
 describe("building cost mode", () => {
   it("reads the mode from each preset's own cost tables", () => {
     expect(buildingCostModeOf(rulesOf(frontier as never))).toBe("simple");
-    expect(buildingCostModeOf(rulesOf(blitz as never))).toBe("choice");
+    expect(buildingCostModeOf(rulesOf(blitz as never))).toBe("simple");
   });
 
   it("uses the labor cost where it is the only one, and the player's choice only where both exist", () => {

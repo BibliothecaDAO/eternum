@@ -1,3 +1,4 @@
+pub mod base;
 pub mod capture;
 pub mod combat;
 pub mod construction;
@@ -12,3 +13,4 @@ pub mod prizes;
 pub mod results;
 pub mod roster;
 pub mod seating;
+pub mod stores;

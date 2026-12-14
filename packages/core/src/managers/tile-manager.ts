@@ -117,15 +117,16 @@ export class TileManager {
       throw new OccupiedSpaceError();
     }
 
-    const startingPosition: [number, number] = [BUILDINGS_CENTER[0], BUILDINGS_CENTER[1]];
-    const endPosition: [number, number] = [col, row];
-    const directions = getDirectionsArray(startingPosition, endPosition);
+    const building = { signer, entity_id: structureEntityId, building_category: buildingType };
     try {
+      if (configManager.isCommandEnabled("PlaceBuildings"))
+        return await this.systemCalls.place_buildings({
+          ...building,
+          places: [{ alt: DEFAULT_COORD_ALT, x: col, y: row }],
+        });
       return await this.systemCalls.create_building({
-        signer,
-        entity_id: structureEntityId,
-        directions,
-        building_category: buildingType,
+        ...building,
+        directions: getDirectionsArray([BUILDINGS_CENTER[0], BUILDINGS_CENTER[1]], [col, row]),
         use_simple: useSimpleCost,
       });
     } catch (error) {

@@ -1,18 +1,18 @@
 import { BuildingType, StructureType } from "@bibliothecadao/types";
-import { BLITZ_BUILDING_EXCLUSIONS, type GameModeId } from "@/config/game-modes";
+import type { GameModeId } from "@/config/game-modes";
 import { frontierPaintedBuildingPath } from "../structures/frontier-painted-buildings";
 import { FRONTIER_CAMP_MODEL_PATH } from "../structures/frontier-beast";
 import { BUILDINGS_GROUPS, buildingModelPaths, getStructureModelPaths } from "./scene-constants";
 
-function resolveBuildingModelPaths() {
+function resolveBuildingModelPaths(undrawn: readonly BuildingType[]) {
   const paths = buildingModelPaths();
   const buildings: Partial<Record<BuildingType, string>> = { ...paths[BUILDINGS_GROUPS.BUILDINGS] };
-  for (const building of BLITZ_BUILDING_EXCLUSIONS) delete buildings[BuildingType[building]];
+  for (const building of undrawn) delete buildings[building];
   return { ...paths, [BUILDINGS_GROUPS.BUILDINGS]: buildings };
 }
 
 function frontierBuildingModels() {
-  const paths = resolveBuildingModelPaths();
+  const paths = resolveBuildingModelPaths([BuildingType.ResourceFish, BuildingType.ResourceResearch]);
   for (const key of Object.keys(paths[BUILDINGS_GROUPS.BUILDINGS])) {
     const type = Number(key) as BuildingType;
     const painted = frontierPaintedBuildingPath(type);
@@ -33,6 +33,9 @@ interface ModeModelPaths {
 }
 
 export const MODE_MODEL_PATHS: Record<GameModeId, ModeModelPaths> = {
-  blitz: { structureModelPaths: getStructureModelPaths(), buildingModelPaths: resolveBuildingModelPaths() },
+  blitz: {
+    structureModelPaths: getStructureModelPaths(),
+    buildingModelPaths: resolveBuildingModelPaths([BuildingType.ResourceResearch]),
+  },
   frontier: { structureModelPaths: frontierStructureModels(), buildingModelPaths: frontierBuildingModels() },
 };

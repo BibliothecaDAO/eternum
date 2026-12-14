@@ -1,16 +1,22 @@
-import { describe, expect, it, vi } from "vitest";
-import { OccupiedSpaceError, TileManager } from "../index";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { configManager, OccupiedSpaceError, TileManager } from "../index";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { nativeResearchConstants as research } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { BUILDINGS_CENTER, BuildingType, type GameplayAccount, type SystemCalls } from "@bibliothecadao/types";
 
-const setup = (occupied = false) => {
+type NativeCommand = Parameters<typeof configManager.isCommandEnabled>[0];
+
+afterEach(() => vi.restoreAllMocks());
+
+const setup = ({ occupied = false, commands = ["CreateBuilding"] as NativeCommand[] } = {}) => {
+  vi.spyOn(configManager, "isCommandEnabled").mockImplementation((command) => commands.includes(command));
+  const place_buildings = vi.fn().mockResolvedValue({ transaction_hash: "0x2" });
   const create_building = vi.fn().mockResolvedValue({ transaction_hash: "0x1" });
   const store = {
     require: () => ({ entity_id: 1 }),
     get: () => (occupied ? { category: BuildingType.ResourceWheat } : undefined),
   } as unknown as NativeFactStore;
-  const manager = TileManager.forStructure(store, { create_building } as unknown as SystemCalls, 1);
+  const manager = TileManager.forStructure(store, { create_building, place_buildings } as unknown as SystemCalls, 1);
   const place = () =>
     manager.placeBuilding(
       { address: "0xabc" } as GameplayAccount,
@@ -19,12 +25,24 @@ const setup = (occupied = false) => {
       { col: BUILDINGS_CENTER[0] + 1, row: BUILDINGS_CENTER[1] },
       true,
     );
-  return { create_building, place, manager };
+  return { create_building, place_buildings, place, manager };
 };
+
+it("orders one place where the game takes a list of places", async () => {
+  const { create_building, place_buildings, place } = setup({ commands: ["PlaceBuildings"] });
+  await expect(place()).resolves.toEqual({ transaction_hash: "0x2" });
+  expect(place_buildings).toHaveBeenCalledWith({
+    signer: { address: "0xabc" },
+    entity_id: 1,
+    building_category: BuildingType.ResourceWheat,
+    places: [{ alt: false, x: BUILDINGS_CENTER[0] + 1, y: BUILDINGS_CENTER[1] }],
+  });
+  expect(create_building).not.toHaveBeenCalled();
+});
 
 describe("building occupancy errors", () => {
   it("tags native occupied tiles without submitting", async () => {
-    const { create_building, place } = setup(true);
+    const { create_building, place } = setup({ occupied: true });
     await expect(place()).rejects.toBeInstanceOf(OccupiedSpaceError);
     expect(create_building).not.toHaveBeenCalled();
   });

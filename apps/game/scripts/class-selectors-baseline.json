@@ -1,7 +1,6 @@
 {
   "apps/game/scripts/client-playtest/browser-session.mjs": 1,
   "apps/game/scripts/client-playtest/device-bench.mjs": 1,
-  "apps/game/scripts/client-playtest/economy-steps.mjs": 1,
   "apps/game/scripts/client-playtest/hud-layout.mjs": 2,
   "apps/game/scripts/client-playtest/panel-sweep-audit.mjs": 13,
   "apps/game/scripts/client-playtest/pay-proof.mjs": 3,

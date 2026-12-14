@@ -112,7 +112,11 @@ pub fn fund_troops(deployment: Deployment, key: ResourceKey, troop: u8, troops: 
         stock(deployment, key, *input.resource_type, *input.amount * troops / recipe.simple_output.into());
     }
 }
+pub fn store_of(deployment: Deployment, place: ResourceKey) -> ResourceKey {
+    snforge_std::interact_with_state(deployment.games, || crate::logic::stores::store_key(place))
+}
 pub fn stock(deployment: Deployment, key: ResourceKey, resource_type: u8, amount: u128) {
+    let key = store_of(deployment, key);
     let held = IResourceOperationsDispatcher { contract_address: deployment.games }
         .resource_balance(ResourceSlot { game_id: key.game_id, entity_id: key.entity_id, resource_type });
     set_fixture(
@@ -124,6 +128,7 @@ pub fn stock(deployment: Deployment, key: ResourceKey, resource_type: u8, amount
     );
 }
 pub fn grant(deployment: Deployment, key: ResourceKey, resource_type: u8, amount: u128) {
+    let key = store_of(deployment, key);
     let resources = IResourceOperationsDispatcher { contract_address: deployment.games };
     let timestamp = resources
         .resource_production(ResourceSlot { game_id: key.game_id, entity_id: key.entity_id, resource_type })

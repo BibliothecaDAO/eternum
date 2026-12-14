@@ -197,8 +197,7 @@ fn spending_settles_once_and_emits_only_the_final_resource_facts() {
 #[test]
 fn production_spends_its_cap_before_the_store_limit_truncates_and_food_is_uncapped() {
     let (d, home, _) = super::resource_commands::setup();
-    let limit = snforge_std::interact_with_state(d.games, || crate::logic::resources::store_limit(home, KNIGHT))
-        .unwrap();
+    let limit = snforge_std::interact_with_state(d.games, || crate::logic::stores::store_limit(home, KNIGHT)).unwrap();
     stock(d, home, KNIGHT, limit - 10 - held(d, home, KNIGHT));
     start_producing(d, home, KNIGHT, 2, 50, FIXTURE_START + 10);
     assert_eq!(grant_at(d, home, KNIGHT, 4, FIXTURE_START + 20), 0);

@@ -41,10 +41,10 @@ pub const TROOP_STAMINA_CONFIG: crate::rules::TroopStaminaConfig = crate::rules:
     stamina_defense_req: 0,
     stamina_explore_stamina_cost: 20,
     stamina_travel_stamina_cost: 10,
-    stamina_explore_wheat_cost: 20000000,
-    stamina_explore_fish_cost: 0,
-    stamina_travel_wheat_cost: 20000000,
-    stamina_travel_fish_cost: 0,
+    stamina_explore_wheat_cost: 0,
+    stamina_explore_fish_cost: 20000000,
+    stamina_travel_wheat_cost: 0,
+    stamina_travel_fish_cost: 20000000,
 };
 
 pub const TROOP_LIMIT_CONFIG: crate::rules::TroopLimitConfig = crate::rules::TroopLimitConfig {
@@ -89,7 +89,7 @@ pub const STRUCTURE_CAPACITY_CONFIG: crate::rules::StructureCapacityConfig = cra
 };
 
 pub const BUILDING_CONFIG: crate::rules::BuildingConfig = crate::rules::BuildingConfig {
-    base_population: 6, base_cost_percent_increase: 1000,
+    base_population: 0, base_cost_percent_increase: 1000,
 };
 
 pub const SPIRE_TRAVEL_ESSENCE_COST: u128 = 0;
@@ -101,5 +101,5 @@ pub const SPEED_CONFIG: crate::rules::SpeedConfig = crate::rules::SpeedConfig {
 pub const RELIC_SECONDS_PER_RANK: u32 = 1800;
 
 pub const SWITCHES: crate::rules::ReleaseSwitches = crate::rules::ReleaseSwitches {
-    command_mask: 453386372679443888433231, mode_rules: 131395, day_unit_seconds: 0, entry_rule: 2,
+    command_mask: 19796199486513510655223887, mode_rules: 131395, day_unit_seconds: 0, entry_rule: 2,
 };

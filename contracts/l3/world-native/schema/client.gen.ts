@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "2a557e42076bc64bb133259590fbd68c4070cbfe1e9f4a3ecba0f6dd5e468c45";
+export const nativeFactSchemaIdentity = "5384fce914ddf885ab6aff0eef960c04db29872b649ba54f6cdafe543271c3f7";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -238,6 +238,7 @@ export interface NativeRows {
   AspectHyperstructure: { readonly game_id: number; readonly aspect: number; readonly height: number };
   TriumphDay: { readonly game_id: number; readonly aspect: number; readonly stage: number; readonly day: bigint };
   BlitzPoints: { readonly game_id: number; readonly player: bigint; readonly points: bigint };
+  PlayerStock: { readonly game_id: number; readonly player: bigint; readonly entity_id: bigint };
   RaceResult: { readonly game_id: number; readonly winner: (number) | null; readonly ended_at: bigint; readonly scheduled_end_at: bigint };
   BaneRules: { readonly game_id: number; readonly chance_step: number; readonly quorum_percent: number; readonly beast_percent: number; readonly stamina_percent: number; readonly production_percent: number; readonly quest_counts: readonly (bigint)[] };
   QuestRules: { readonly game_id: number; readonly base_counts: readonly (number)[]; readonly labor: bigint; readonly essence: bigint; readonly bonus_percent: number };
@@ -336,6 +337,7 @@ export interface NativeKeys {
   AspectHyperstructure: { readonly game_id: number; readonly aspect: number };
   TriumphDay: { readonly game_id: number; readonly aspect: number; readonly stage: number };
   BlitzPoints: { readonly game_id: number; readonly player: bigint };
+  PlayerStock: { readonly game_id: number; readonly player: bigint };
   RaceResult: { readonly game_id: number };
   BaneRules: { readonly game_id: number };
   QuestRules: { readonly game_id: number };
@@ -766,6 +768,18 @@ export const nativeFactModels = {
       "parentKeys": {
         "game_id": "game_id"
       }
+    }
+  },
+  "PlayerStock": {
+    "keys": [
+      "game_id",
+      "player"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "player": "felt",
+      "entity_id": "u64"
     }
   },
   "RaceResult": {
@@ -2343,6 +2357,7 @@ export const nativeSyncScopes = {
   "TriumphDay": "shared",
   "RaceResult": "shared",
   "BlitzPoints": "shared",
+  "PlayerStock": "shared",
   "WorldBane": "shared",
   "FirstTeamBane": "shared",
   "BaneProgress": "shared",

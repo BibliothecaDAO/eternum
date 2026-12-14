@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { productionTimeLeft } from "./utils";
+import { productionTimeLeft } from "./production-time-left";
 
 it("names production that never runs out instead of writing a duration", () => {
   expect(productionTimeLeft(Number.POSITIVE_INFINITY)).toBe("no end");

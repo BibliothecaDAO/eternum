@@ -15,7 +15,3 @@ export const ALWAYS_SHOW_RESOURCES = [
 
 // Resources that don't show time remaining (because they can be produced indefinitely)
 export const HIDE_TIME_REMAINING_FOR = [ResourcesIds.Labor];
-
-/** How long a production runs on: a duration, or its own state when it never runs out. */
-export const productionTimeLeft = (seconds: number): string =>
-  seconds === Number.POSITIVE_INFINITY ? words.noEnd : formatDuration(seconds);

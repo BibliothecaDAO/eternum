@@ -455,17 +455,11 @@ const SEASON_CLIMB = {
 const LORDS_EARNED = "LORDS earned";
 const SETTINGS = "Settings";
 /** Settings' row for the keys, and the list it opens in Settings' place. */
-/** The Build order panel: its name, and what it says when no realm has a step it can take now. */
-const BUILD_ORDER_WORDS = {
+const CASTLE_UPGRADE_WORDS = {
   levelUp: "Upgrade",
   create: "Create",
   upgradeTo: (level: string) => `Upgrade to ${level}`,
-  readyToUpgrade: (level: string) => `Ready to upgrade to ${level}.`,
   upgradeFailed: "Upgrade failed.",
-  title: "Build plan",
-  build: "Build",
-  deploy: "Deploy",
-  nothingNow: "Nothing to build now",
 } as const;
 const EVENTS_WORDS = {
   /** What Events and its Log say while the player's filter holds no story. */
@@ -3273,7 +3267,6 @@ const STRUCTURE_ROW_WORDS = {
   rename: "Rename structure",
   attention: "Needs attention",
   realmLevel: "Realm level",
-  populationTip: "Population used / capacity",
   tilesTip: "Used / total building tiles",
   fieldArmiesTip: "Field armies / max",
   guardSlotsTip: "Guard slots occupied / max",
@@ -3321,8 +3314,8 @@ const STRUCTURE_PANEL_WORDS = {
 
 const TOP_BAR_WORDS = {
   attentionNext: (items: number) => `Attention: ${items}. Go to next item`,
-  attentionTitle: (locations: number, suggestions: number) =>
-    `${formatCount(locations, { one: "location needs", other: "locations need" })} attention · ${formatCount(suggestions, { one: "suggested action", other: "suggested actions" })}`,
+  attentionTitle: (locations: number) =>
+    `${formatCount(locations, { one: "location needs", other: "locations need" })} attention`,
   followingArmy: "Following Army",
   clockUnavailable: "Clock unavailable",
   noTimeLimit: "No time limit",
@@ -3479,7 +3472,7 @@ const en = {
   seasonClimb: SEASON_CLIMB,
   lordsEarned: LORDS_EARNED,
   settingsWord: SETTINGS,
-  buildOrder: BUILD_ORDER_WORDS,
+  castleUpgrade: CASTLE_UPGRADE_WORDS,
   events: EVENTS_WORDS,
   settings: SETTINGS_WORDS,
   exit: EXIT,

@@ -18,6 +18,7 @@ import {
 } from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
+import { safeInteger } from "../utils/safe-integer";
 import { divideByPrecision, gramToKg } from "../utils/utils";
 import { getBuildingCount } from "../utils/packed-data";
 import { configManager } from "./config-manager";
@@ -35,6 +36,7 @@ export const RESOURCE_PRODUCTION_MODELS = [
   "BoardRules",
   "SliceRules",
   "GameRegistry",
+  "PlayerStock",
 ] as const;
 
 type Production = Pick<
@@ -78,6 +80,13 @@ export class ResourceManager {
     this.entityId = entityId;
   }
 
+  private get storeId(): ID {
+    const structure = this.store.get("Structure", { game_id: this.gameId, entity_id: this.entityId });
+    if (!structure?.owner) return this.entityId;
+    const stock = this.store.get("PlayerStock", { game_id: this.gameId, player: structure.owner });
+    return stock ? safeInteger(stock.entity_id) : this.entityId;
+  }
+
   public subscribe(onChange: () => void): () => void {
     return this.store.subscribe((changes) => {
       const relevant = changes.some((change) => {
@@ -85,7 +94,9 @@ export class ResourceManager {
         const row = change.current ?? change.previous;
         if (!row || !("game_id" in row) || row.game_id !== this.gameId) return false;
         if (DEEP_PAYOUT_MODELS.some((model) => model === change.model)) return true;
-        if ("entity_id" in row) return row.entity_id === BigInt(this.entityId);
+        if (change.model === "PlayerStock") return true;
+        if ("entity_id" in row)
+          return row.entity_id === BigInt(this.entityId) || row.entity_id === BigInt(this.storeId);
         if ("structure_id" in row) return row.structure_id === BigInt(this.entityId);
         if ("home" in row) return row.home === BigInt(this.entityId);
         return true;
@@ -103,7 +114,7 @@ export class ResourceManager {
     if (!Number.isInteger(resourceId) || resourceId < 1 || resourceId > 58)
       throw new Error(`Invalid resource ${resourceId}`);
     if (!this.hasResources()) return undefined;
-    const keys = { game_id: this.gameId, entity_id: this.entityId, resource_type: resourceId };
+    const keys = { game_id: this.gameId, entity_id: this.storeId, resource_type: resourceId };
     const production = this.store.requireOrAbsent("ResourceProduction", keys);
     const balance = this.store.requireOrAbsent("ResourceBalance", keys);
     if (!production.known || !balance.known) return undefined;
@@ -123,7 +134,7 @@ export class ResourceManager {
   }
 
   private weight() {
-    const row = this.store.get("ResourceWeight", { game_id: this.gameId, entity_id: this.entityId });
+    const row = this.store.get("ResourceWeight", { game_id: this.gameId, entity_id: this.storeId });
     return row && currentResourceWeight(this.store, row);
   }
 
@@ -310,7 +321,7 @@ export class ResourceManager {
     if (amountProduced === 0n) return 0n;
     const { capacity, weight } = this.store.require("ResourceWeight", {
       game_id: this.gameId,
-      entity_id: this.entityId,
+      entity_id: this.storeId,
     });
     if (capacity === UNLIMITED_U128) return amountProduced;
     const unitWeight = this.store.require("ResourceRule", {
@@ -349,8 +360,9 @@ export class ResourceManager {
     lastSettledAt: number;
   }> {
     if (!this.hasResources()) return [];
+    const stock = BigInt(this.storeId);
     return [...this.store.inGame("ResourceProduction", this.gameId)].flatMap((row) => {
-      if (row.entity_id !== BigInt(this.entityId)) return [];
+      if (row.entity_id !== stock) return [];
       const resourceId = row.resource_type as ResourcesIds;
       const production = this.productionForGameClock(row);
       if (!ResourceManager.hasActiveProduction(production, resourceId)) return [];

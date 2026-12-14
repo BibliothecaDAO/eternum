@@ -4,15 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const actions = vi.hoisted(() => ({
   build: vi.fn(),
-  production: vi.fn(),
   military: vi.fn(),
-  transfer: vi.fn(),
   refused: new Set<string>(),
 }));
 
 vi.mock("@/ui/features/world/containers/left-facets/use-structure-actions", () => ({
   useStructureActions: () =>
-    (["build", "production", "military", "transfer"] as const).map((id) => ({
+    (["build", "military"] as const).map((id) => ({
       id,
       label: id,
       active: false,
@@ -75,15 +73,11 @@ describe("the desktop HUD's keys", () => {
     host.remove();
   });
 
-  it("opens Build, Production, Military and Transfer with B, P, M and T", () => {
+  it("opens Build and Military with B and M", () => {
     act(() => root.render(<Keys />));
     press("b");
-    press("p");
     press("m");
-    press("t");
-    expect(
-      [actions.build, actions.production, actions.military, actions.transfer].map((fn) => fn.mock.calls.length),
-    ).toEqual([1, 1, 1, 1]);
+    expect([actions.build, actions.military].map((fn) => fn.mock.calls.length)).toEqual([1, 1]);
   });
 
   it("does nothing while a field has the keyboard, or while the order is shut", () => {

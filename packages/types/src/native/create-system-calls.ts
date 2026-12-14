@@ -92,6 +92,9 @@ export function createSystemCalls({ provider, authHandler }: { provider: any; au
     return await provider.create_building(props);
   };
 
+  const place_buildings = async (props: SystemProps.PlaceBuildingsProps): Promise<GetTransactionReceiptResponse> =>
+    provider.place_buildings(props);
+
   const destroy_building = async (props: SystemProps.DestroyBuildingProps): Promise<GetTransactionReceiptResponse> => {
     return await provider.destroy_building(props);
   };
@@ -217,6 +220,7 @@ export function createSystemCalls({ provider, authHandler }: { provider: any; au
     resume_production: withAuth(resume_production),
     execute_realm_production_plan: withAuth(execute_realm_production_plan),
     create_building: withAuth(create_building),
+    place_buildings: withAuth(place_buildings),
 
     settle_season: withAuth(settle_season),
     claim_daily_quest: withAuth(claim_daily_quest),

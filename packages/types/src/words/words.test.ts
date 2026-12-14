@@ -369,7 +369,8 @@ describe("nouns", () => {
 
   it("names a building as its game does, one name for each", () => {
     expect(buildingName(BuildingType.ResourceKnightT1, true)).toBe("Barracks");
-    expect(buildingName(BuildingType.ResourceKnightT1, false)).toBe("Knights");
+    expect(buildingName(BuildingType.ResourceKnightT1, false)).toBe("Barracks");
+    expect(buildingName(BuildingType.ResourcePaladinT1, false)).toBe("Scouts' Lodge");
     for (const type of [BuildingType.RationsDepot, BuildingType.ConscriptionCamp])
       expect(buildingName(type, true)).toBe(sharedWords.buildingNames[type]);
     expect(buildingName(BuildingType.ResourceArcherT1, true)).toBe("Range");

@@ -5,7 +5,7 @@ use crate::biome::Biome;
 use crate::combat::CombatContext;
 use crate::rules::TroopDamageConfig;
 use super::fixture::{RAISED_AT, REALM_COORD, RESTED_AT, blitz_realm, raise, rival_realm_at, step_east};
-use super::resource_commands::{assert_executes, execute_in_game, grant};
+use super::resource_commands::{assert_executes, execute_in_game, fund_troops};
 
 const WEST: u8 = 3;
 const UNITS: u128 = 100;
@@ -68,7 +68,7 @@ fn armies_side_by_side_outside_any_deep_both_lose_troops() {
 fn a_archer_guard_cannot_strike_a_rival_army_two_tiles_from_its_realm() {
     let (d, home) = blitz_realm();
     let archers = crate::troops::troop_resource(TroopType::Archer, 0);
-    grant(d, home, archers, UNITS * RESOURCE_PRECISION);
+    fund_troops(d, home, archers, UNITS * RESOURCE_PRECISION);
     let guard = GuardSlot { structure_id: home.entity_id, slot: 0 };
     let recruit = RecruitGuard {
         guard, category: TroopType::Archer, tier: TroopTier::T1, amount: UNITS * RESOURCE_PRECISION,

@@ -21,7 +21,18 @@ import {
   waitForWorldState,
 } from "@bibliothecadao/eternum";
 import { type Account } from "starknet";
-import { aspects, ordersOfAspect, ResourcesIds, StructureType, TroopType, type ID } from "@bibliothecadao/types";
+import {
+  aspects,
+  BUILDINGS_CENTER,
+  BuildingType,
+  ordersOfAspect,
+  ResourcesIds,
+  StructureType,
+  TroopType,
+  type ID,
+} from "@bibliothecadao/types";
+
+const MINE_PLOT = { col: BUILDINGS_CENTER[0] - 1, row: BUILDINGS_CENTER[1] };
 
 export interface Coord {
   x: number;
@@ -37,11 +48,6 @@ export interface ExplorerRow {
   coord: Coord;
   staminaAmount: bigint;
   staminaSettledAt: number;
-}
-
-export interface ProductionState {
-  laborBalance: bigint;
-  woodOutput: bigint;
 }
 
 /** A transaction the chain accepted into its mempool; `confirmed` is the client's own wait on Herald's stream. */
@@ -89,14 +95,14 @@ export interface HarnessGame {
   explorerMaxStamina(explorerId: ID): number;
   /** The cheapest stamina an action of this kind can cost under the game's rulebook. */
   minimumStaminaFor(explorerId: ID, kind: "move" | "explore"): number;
-  production(structureId: ID): ProductionState | undefined;
+  minePlotHolds(structureId: ID): boolean;
   armyPathIndexes(): ArmyPathIndexes;
   /** The block the bot's facts were confirmed through, or null before Herald names one. */
   factHeadBlock(): number | null;
   /** A surface hex as the bot's facts show it. */
   tileView(coord: Coord): TileView;
   settle(signer: Account): Promise<unknown>;
-  produceWood(signer: Account, structureId: ID): Promise<unknown>;
+  buildOrClearMine(signer: Account, structureId: ID): Promise<unknown>;
   /** Runs a client action and resolves with its hash as soon as the chain accepted it; one at a time per signer. */
   submit(signer: Account, act: () => Promise<unknown>): Promise<HarnessSubmission>;
   /** Resolves once `read` returns a value; re-read after every applied sync slice. */
@@ -139,7 +145,7 @@ export function createHarnessGame(
     actionsFor: (signer) => forActor(signer.address).actionsFor(signer),
     clientFor: (signer) => forActor(signer.address).clientFor(signer),
     settle: (signer) => forActor(signer.address).settle(signer),
-    produceWood: (signer, structureId) => forActor(signer.address).produceWood(signer, structureId),
+    buildOrClearMine: (signer, structureId) => forActor(signer.address).buildOrClearMine(signer, structureId),
     submit: (signer, act) => forActor(signer.address).submit(signer, act),
   };
 }
@@ -148,6 +154,7 @@ function createClientGame(client: GameClient, heraldConfirmations?: HeraldConfir
   const { store, systemCalls } = client.setup;
   const game_id = client.gameId;
   const awaitingHash = new Set<string>();
+  const minePlotHolds = (structureId: ID) => client.views.buildingTiles(structureId).isHexOccupied(MINE_PLOT);
 
   const game: HarnessGame = {
     gameId: client.gameId,
@@ -210,16 +217,7 @@ function createClientGame(client: GameClient, heraldConfirmations?: HeraldConfir
         ? configManager.getExploreStaminaCost(army.troops.category, armyOaths(store, army))
         : configManager.getMinTravelStaminaCost();
     },
-    production: (structureId) => {
-      const resource = new ResourceManager(store, structureId);
-      const labor = resource.balance(ResourcesIds.Labor);
-      const wood = resource.current(ResourcesIds.Wood);
-      if (labor === undefined || wood === undefined) return undefined;
-      return {
-        laborBalance: labor,
-        woodOutput: wood.production.output_amount_left,
-      };
-    },
+    minePlotHolds,
     armyPathIndexes: () => buildArmyPathIndexes(client),
     factHeadBlock: () => heraldConfirmations?.confirmedBlock() ?? null,
     tileView: ({ x, y }) => {
@@ -231,13 +229,16 @@ function createClientGame(client: GameClient, heraldConfirmations?: HeraldConfir
         signer,
         order: store.get("AspectRules", { game_id }) ? ordersOfAspect(aspects[0].id)[0]!.orderId : undefined,
       }),
-    produceWood: (signer, structureId) => {
-      return systemCalls.burn_resource_for_resource_production({
-        signer,
-        from_entity_id: structureId,
-        production_cycles: [1],
-        produced_resource_types: [ResourcesIds.Wood],
-      });
+    buildOrClearMine: (signer, structureId) => {
+      const actions = createGameActions(client, { signer });
+      return minePlotHolds(structureId)
+        ? actions.destroyBuilding({ structureId, hex: MINE_PLOT })
+        : actions.placeBuilding({
+            structureId,
+            buildingType: BuildingType.ResourceWood,
+            hex: MINE_PLOT,
+            useSimpleCost: true,
+          });
     },
     submit: (signer, act) => captureSubmission(client, heraldConfirmations, awaitingHash, signer.address, act),
     waitFor: (read, timeoutMs, describe) => waitForWorldState(store, read, timeoutMs, describe),

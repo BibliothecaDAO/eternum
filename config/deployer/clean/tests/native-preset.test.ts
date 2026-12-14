@@ -4,7 +4,7 @@ import { nativePresets } from "../../../source/native";
 import { describe, expect, test } from "bun:test";
 import schema from "../../../../contracts/l3/world-native/schema/schema.json";
 import { nativeResearchConstants as research } from "../../../../contracts/l3/world-native/schema/balance.gen";
-import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
+import { nativeBlitzCommandBits, nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
 import { applyDeploymentConfigOverrides } from "../config/config-loader";
 import {
   blitzPointRules,
@@ -34,6 +34,8 @@ import {
   seasonDayUnitSeconds,
 } from "../../../source/common/season-clock";
 import {
+  BLITZ_BUILDING_TYPES,
+  BuildingType,
   FRAGMENT_SPEND_COMMANDS,
   RESOURCE_PRECISION,
   ResourcesIds,
@@ -296,12 +298,8 @@ describe("native presets", () => {
     for (const depth of preset.settlement.depths) expect(depth).not.toHaveProperty("attunement_cost");
   });
 
-  test("A camp's labor rate is its own rule, at the rate it read from the village before", () => {
-    for (const id of [2]) {
-      const preset = buildNativePreset(configuration(id), id);
-      const labor = preset.resources.resources.find(({ resource_type }) => resource_type === 23)!;
-      expect(preset.structures.camps.labor_rate).toBe(labor.realm_rate / 2n);
-    }
+  test("A Blitz camp makes one labor each second, whatever a workshop makes", () => {
+    expect(buildNativePreset(configuration(2), 2).structures.camps.labor_rate).toBe(1_000_000_000n);
   });
 
   test("Frontier owns discovery odds in its categorical row and ruin beasts in each depth", () => {
@@ -333,14 +331,35 @@ describe("native presets", () => {
     }
   });
 
-  test("Blitz carries no labor-paid production, while Frontier trains troops", () => {
-    const laborPaid = (environment: Parameters<typeof loadNativePresetConfiguration>[0], presetId: number) =>
+  test("Blitz pays its first troops in wheat and their mine's good, Frontier in wheat", () => {
+    const trained = (environment: Parameters<typeof loadNativePresetConfiguration>[0], presetId: number) =>
       buildNativePreset(loadNativePresetConfiguration(environment, presetId), presetId)
         .resources.production.filter(({ recipe }) => recipe.simple_inputs.length > 0)
         .map(({ resource_type }) => resource_type);
 
-    expect(laborPaid("madara.blitz", 2)).toEqual([]);
-    expect(laborPaid("madara.frontier", FRONTIER_PRESET_ID)).toEqual([26, 29]);
+    expect(trained("madara.blitz", 2)).toEqual([26, 29, 32]);
+    expect(trained("madara.frontier", FRONTIER_PRESET_ID)).toEqual([26, 29]);
+  });
+
+  test("a Blitz realm places the nine buildings at their labor price, without population, and no other", () => {
+    const { structures, rules } = buildNativePreset(loadNativePresetConfiguration("madara.blitz", 2), 2);
+    const priced = structures.buildings.filter(({ rule }) => rule.simple_cost.length > 0);
+    expect(priced.map(({ category }) => category).toSorted()).toEqual([...BLITZ_BUILDING_TYPES].toSorted());
+    expect(
+      Object.fromEntries(priced.map(({ category, rule }) => [BuildingType[category], rule.simple_cost])),
+    ).toMatchObject({
+      ResourceWheat: [{ resource_type: ResourcesIds.Labor, amount: 500_000_000_000n }],
+      ResourceCopper: [{ resource_type: ResourcesIds.Labor, amount: 150_000_000_000n }],
+    });
+    for (const { rule } of structures.buildings) {
+      expect([rule.population_cost, rule.capacity_grant]).toEqual([0, 0]);
+      expect(rule.complex_cost).toEqual([]);
+    }
+    expect(rules.building_config.base_population).toBe(0);
+    const mask = rules.command_mask;
+    expect(mask & BigInt(nativeBlitzCommandBits.PlaceBuildings)).not.toBe(0n);
+    for (const closed of ["CreateBuilding", "BurnResourceForResourceProduction", "SendResources"] as const)
+      expect(mask & BigInt(nativeCommandBits[closed])).toBe(0n);
   });
 
   test("Frontier carries separate weak and stronger beast ranges at each depth", () => {

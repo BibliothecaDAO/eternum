@@ -317,6 +317,7 @@ pub mod ResourcesLogic {
             game_context: crate::commands::ResourceContext,
         ) {
             let recipe = self.production.recipe(crate::production::RecipeKey { game_id: key.game_id, resource_type });
+            let store = crate::logic::stores::store_key(key);
             let per_troops: u128 = recipe.simple_output.into();
             let denominator = per_troops * crate::rules::RESOURCE_PRECISION;
             let now: u32 = timestamp.try_into().unwrap();
@@ -332,10 +333,10 @@ pub mod ResourcesLogic {
                 let amount = amount - core::cmp::min(amount, discount);
                 // A realm never underpays a fraction of a recipe.
                 let cost = (amount * troops + denominator - 1) / denominator;
-                let (previous, mut stock) = self.resources.load_settled(key, *input.resource_type, unit_weight, now);
+                let (previous, mut stock) = self.resources.load_settled(store, *input.resource_type, unit_weight, now);
                 assert!(stock.balance >= cost, "realm cannot pay to raise troops");
                 crate::resources::spend(*input.resource_type, ref stock.balance, ref stock.weight, cost, unit_weight);
-                self.resources.commit_resource(key, *input.resource_type, previous, stock);
+                self.resources.commit_resource(store, *input.resource_type, previous, stock);
             }
         }
     }

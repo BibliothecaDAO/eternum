@@ -1,4 +1,5 @@
 pub use world_test_support::tests::troop_management::*;
+use super::building_commands::balance;
 use super::fixture::{REALM_COORD, blitz_realm, rival_realm};
 use super::play_fixture::FIXTURE_START;
 use super::resource_commands::{execute_in_game, grant};
@@ -24,11 +25,6 @@ fn tile_category(d: super::Deployment, home: ResourceKey, coord: crate::troops::
         .occupancy(crate::geometry::tile_key(home.game_id, coord))
         .unwrap()
         .category
-}
-
-fn balance(d: super::Deployment, home: ResourceKey, resource_type: u8) -> u128 {
-    IResourceOperationsDispatcher { contract_address: d.games }
-        .resource_balance(ResourceSlot { game_id: home.game_id, entity_id: home.entity_id, resource_type })
 }
 
 #[test]

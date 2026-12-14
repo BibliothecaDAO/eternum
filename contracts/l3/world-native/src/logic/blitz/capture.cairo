@@ -1,4 +1,5 @@
 use core::num::traits::Zero;
+use crate::logic::blitz::base::{IOutputTransferDispatcherTrait, IOutputTransferLibraryDispatcher};
 use crate::ownership::{Story, StructureCapturedStory};
 use crate::resources::ResourceKey;
 use crate::structures::Structure;
@@ -9,6 +10,15 @@ pub fn capture(key: ResourceKey, capturing_home: u64, target: Structure, timesta
     let first_capture = target.owner.is_zero() && crate::logic::blitz::hyperstructures::never_held(key);
     crate::logic::guards::GuardState::reset(key);
     crate::logic::structures::StructureState::transfer_owner(key, owner);
+    IOutputTransferDispatcherTrait::move_output(
+        IOutputTransferLibraryDispatcher {
+            class_hash: crate::logic::release::class_of(key.game_id, crate::slots::CONSTRUCTION),
+        },
+        key,
+        target.owner,
+        owner,
+        timestamp,
+    );
     crate::logic::blitz::hyperstructures::pay_holder(key, target.owner, timestamp);
     if first_capture {
         crate::logic::blitz::points::award(key.game_id, owner, first_capture_points(target.base.category));

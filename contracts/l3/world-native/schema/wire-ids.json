@@ -426,6 +426,12 @@
       "name": "BuyGiftSeal",
       "retired": false,
       "family": "frontier"
+    },
+    {
+      "id": 84,
+      "name": "PlaceBuildings",
+      "retired": false,
+      "family": "blitz"
     }
   ],
   "stories": [

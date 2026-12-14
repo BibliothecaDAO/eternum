@@ -11,4 +11,11 @@ export const CONTRACT_REASON_WORDS: Readonly<Record<string, string>> = {
   "no refill left today": REVERT.refillsSpent,
   "outside expedition region": REVERT.mapEdge,
   "edge of the map": REVERT.mapEdge,
+  "buildings stand in a realm": REVERT.buildingPlace,
+  "invalid building place": REVERT.buildingPlace,
+  "no place chosen": REVERT.buildingPlace,
+  "building cannot be placed": REVERT.buildingClosed,
+  "building makes nothing": REVERT.buildingClosed,
+  "cannot destroy the castle": REVERT.castleStays,
+  "player has no stock": REVERT.noRealm,
 };

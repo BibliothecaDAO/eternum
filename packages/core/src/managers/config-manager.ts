@@ -1,7 +1,6 @@
 import { exploreStaminaCost } from "../utils/explore-stamina";
 import { landEdge } from "../utils/land-edge";
 import { nativeGameModeOfFamily } from "../../../../config/source/common/native-preset-modes";
-import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
 import {
   type AspectId,
   BiomeType,
@@ -22,7 +21,7 @@ import type { NativeRows } from "../../../../contracts/l3/world-native/schema/cl
 
 import { buildingCostModeOf, type BuildingCostMode } from "../utils/building-cost-mode";
 import { enabledHelpTransfers, type HelpBetween, type HelpTransfer } from "../utils/army-help";
-import { isCommandEnabled, isModeRuleEnabled } from "../utils/mode-rules";
+import { type GameCommand, isCommandEnabled, isModeRuleEnabled } from "../utils/mode-rules";
 import { tierStrength } from "../utils/tier-strength";
 import { hasEnabledProductionPath } from "../utils/production-path";
 import { disposeActiveGameSyncRuntime } from "../sync/game-sync-runtime";
@@ -358,7 +357,7 @@ export class ClientConfigManager {
   isFrontier(): boolean {
     return nativeGameModeOfFamily(this.getFamily()) === "frontier";
   }
-  isCommandEnabled(command: keyof typeof nativeCommandBits): boolean {
+  isCommandEnabled(command: GameCommand): boolean {
     return isCommandEnabled(this.rules(), command);
   }
   /** Whether a player can refill this resource's production in this game; see hasEnabledProductionPath. */
