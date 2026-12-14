@@ -12,7 +12,6 @@ describe("terrain movement effects", () => {
       movement(2, "naval", false),
       movement(3, "ground", true),
       movement(4, "ground", false),
-      movement(5, "airborne", true),
     ]);
     effects.update(0);
 
@@ -57,6 +56,6 @@ describe("terrain movement effects", () => {
   });
 });
 
-function movement(entityId: number, mode: "airborne" | "ground" | "naval", isMoving: boolean) {
+function movement(entityId: number, mode: "ground" | "naval", isMoving: boolean) {
   return { entityId, isMoving, mode, worldX: 0, worldY: 0, worldZ: 0, yaw: 0 } as const;
 }

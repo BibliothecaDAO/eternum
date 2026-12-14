@@ -39,6 +39,7 @@ import { resolveTripoPbr } from "./tripo-pbr-rules.mjs";
 const LUMA_WEIGHTS = vec3(0.2126, 0.7152, 0.0722);
 const RIM_COLOR = color(new Color(spec.rim.color));
 export const OWNER_CLOTH_COLOR = "ownerClothColor";
+export const ARMOUR_TINT = "armourTint";
 
 class TripoStandardNodeMaterial extends MeshStandardNodeMaterial {
   constructor(private readonly ownershipCloth: boolean) {
@@ -52,7 +53,9 @@ class TripoStandardNodeMaterial extends MeshStandardNodeMaterial {
     }
     const baseRgb = materialColor.rgb;
     const calibrated = buildCalibratedColorNode(baseRgb, true);
-    const painted = applyTroopOwnershipCloth(baseRgb, calibrated, resolveOwnerColorNode(builder.object as Mesh));
+    const mesh = builder.object as Mesh;
+    const armoured = mesh.userData[ARMOUR_TINT] instanceof Color ? tintArmour(baseRgb, calibrated) : calibrated;
+    const painted = applyTroopOwnershipCloth(baseRgb, armoured, resolveOwnerColorNode(mesh));
     diffuseColor.assign(vec4(painted, float(this.opacity)));
   }
 }
@@ -227,6 +230,16 @@ function resolveOwnerColorNode(mesh: Mesh & { instanceColor?: unknown }) {
   if (mesh.userData[OWNER_CLOTH_COLOR] instanceof Color)
     return userData(OWNER_CLOTH_COLOR, "color") as unknown as typeof instanceColor;
   return null;
+}
+
+function tintArmour(rawRgb: ReturnType<typeof sampleBaseRgb>, calibratedRgb: ReturnType<typeof sampleBaseRgb>) {
+  const { sat } = classifyMaterialMasks(rawRgb);
+  const metal = smoothstep(0.2, 0.4, sat).oneMinus();
+  return mix(
+    calibratedRgb,
+    calibratedRgb.mul(userData(ARMOUR_TINT, "color") as unknown as typeof instanceColor),
+    metal,
+  );
 }
 
 function applyTroopOwnershipCloth(

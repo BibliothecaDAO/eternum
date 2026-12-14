@@ -12,7 +12,7 @@ import {
 } from "@/lab/motion/motion-catalog";
 import { SIDE_HEX, type Side } from "@/tokens";
 import { ClipTroopActor, LOOPING_TROOP_CLIPS, loadClipTroopTemplate } from "../characters/clip-troops/clip-troop-actor";
-import { T1_CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
+import { CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
 import { FightPlayer, fightOutcome, type Fighter, type FightPlan } from "../combat/fight-choreography";
 import { clipTroopFighter, riggedBeastFighter } from "../combat/fighters";
 import type { PipelineCompiler } from "../pipeline-compiler";
@@ -80,7 +80,7 @@ async function standTroop(
   scene: Scene,
   side: Side,
 ): Promise<MotionFigure> {
-  const template = await loadClipTroopTemplate(T1_CLIP_TROOP_MODELS[subject.troop]);
+  const template = await loadClipTroopTemplate(CLIP_TROOP_MODELS[subject.troop]);
   const actor = new ClipTroopActor(template);
   actor.dye(SIDE_HEX[side]);
   actor.setCastShadow(true);

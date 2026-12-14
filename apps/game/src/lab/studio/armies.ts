@@ -155,6 +155,7 @@ export class StudioArmies {
         {
           entityId: army.entityId,
           category: army.category,
+          tier: army.tier,
           motion: this.model.getEntityMotion(army.entityId),
           groundSpeed: this.model.getEntityGroundSpeed(army.entityId) ?? 0,
           position: instance.position,
@@ -167,7 +168,7 @@ export class StudioArmies {
 
   private isClipTroop(entityId: number): boolean {
     const army = this.armies.get(entityId);
-    return Boolean(army && resolveClipTroopModel(army.category, army.tier, false));
+    return Boolean(army && resolveClipTroopModel(army.category, false));
   }
 
   /** Takes an army off the set, as the map drops one that leaves view. */

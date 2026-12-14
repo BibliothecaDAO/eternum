@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 
 import { binaryChunkOf, parseGlb } from "../../../../scripts/lib/model-io.mjs";
 
-import { FRONTIER_TROOP_TIER } from "@/ui/features/frontier/deploy/frontier-troops";
 import { strikeHitTime } from "@/three/utils/clip-moments";
 import { clipVariantsOf } from "../clip-variants";
 import { ClipTroopActor } from "./clip-troop-actor";
@@ -59,20 +58,20 @@ const FRONTIER_TROOPS = Object.keys(sharedWords.frontierTroopNames) as TroopType
 
 describe("every Frontier troop's clips", () => {
   it.each(FRONTIER_TROOPS)("a Frontier %s on land carries every clip the game plays for it", (category) => {
-    const model = resolveClipTroopModel(category, FRONTIER_TROOP_TIER, false);
+    const model = resolveClipTroopModel(category, false);
     expect(model).toBeDefined();
     const clips = clipsIn(model!.file);
     expect(Object.values(TROOP_CLIPS).filter((clip) => !clips.includes(clip))).toEqual([]);
   });
 
   it.each(FRONTIER_TROOPS)("a Frontier %s at sea is drawn as its boat, which plays no clip", (category) => {
-    expect(resolveClipTroopModel(category, FRONTIER_TROOP_TIER, true)).toBeUndefined();
+    expect(resolveClipTroopModel(category, true)).toBeUndefined();
   });
 
   it.each(FRONTIER_TROOPS)(
     "a Frontier %s lands every strike it plays inside its clip: at its named moment, else at its arm's fastest turn",
     (category) => {
-      const model = resolveClipTroopModel(category, FRONTIER_TROOP_TIER, false)!;
+      const model = resolveClipTroopModel(category, false)!;
       const variants = clipVariantsOf(clipsIn(model.file), TROOP_CLIPS.strike);
       const clips = variants.map((strike) => turnsIn(model.file, strike));
       const actor = new ClipTroopActor({ ...fakeClipTroopTemplate([]), clips, model });
@@ -88,7 +87,7 @@ describe("every Frontier troop's clips", () => {
   );
 
   it.each(FRONTIER_TROOPS)("a Frontier %s strikes with every attack clip it carries", (category) => {
-    const model = resolveClipTroopModel(category, FRONTIER_TROOP_TIER, false)!;
+    const model = resolveClipTroopModel(category, false)!;
     const variants = clipVariantsOf(clipsIn(model.file), TROOP_CLIPS.strike);
     const actor = new ClipTroopActor({
       ...fakeClipTroopTemplate([]),
@@ -99,7 +98,7 @@ describe("every Frontier troop's clips", () => {
   });
 
   it("an Archer's two draws land as the string leaves the hand, not as the hand reaches for the quiver", () => {
-    const model = resolveClipTroopModel(TroopType.Archer, FRONTIER_TROOP_TIER, false)!;
+    const model = resolveClipTroopModel(TroopType.Archer, false)!;
     const draws = Object.keys(model.strikeLandsAt!);
     const actor = new ClipTroopActor({
       ...fakeClipTroopTemplate([]),

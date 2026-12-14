@@ -1,4 +1,4 @@
-import { TroopTier, TroopType } from "@bibliothecadao/types";
+import { type TroopTier, TroopType } from "@bibliothecadao/types";
 import type { Euler, Scene, Vector3 } from "three";
 import type { PipelineCompiler } from "../../pipeline-compiler";
 import { armyGroundSpeed } from "../../constants/army-constants";
@@ -12,7 +12,7 @@ import { FALL_SHOWN_WITHIN_SECONDS, type Fighter } from "../../combat/fight-chor
 import { clipTroopFighter } from "../../combat/fighters";
 import { worldYawBetween } from "../../utils/unit-facing";
 import { ClipTroopActor, loadClipTroopTemplate, type ClipTroopTemplate } from "./clip-troop-actor";
-import { T1_CLIP_TROOP_MODELS, TROOP_CLIPS, type ClipTroopModel } from "./clip-troop-models";
+import { CLIP_TROOP_MODELS, TROOP_ARMOUR_TINTS, TROOP_CLIPS, type ClipTroopModel } from "./clip-troop-models";
 import { loadTroopShieldEmblem, troopShieldEmblemKey, type TroopShieldEmblem } from "./troop-heraldry";
 
 export type ClipTroopMotion = (typeof TROOP_CLIPS)["rest" | "run"];
@@ -20,6 +20,7 @@ export type ClipTroopMotion = (typeof TROOP_CLIPS)["rest" | "run"];
 export interface ClipTroopArmyPresentation {
   entityId: number;
   category: TroopType;
+  tier: TroopTier;
   motion: ClipTroopMotion;
   groundSpeed: number;
   position: Vector3;
@@ -61,16 +62,11 @@ const FALLEN_LINGER_SECONDS = 1.5;
 
 const MAX_ACTOR_CREATIONS_PER_SYNC = 4;
 
-export function resolveClipTroopModel(
-  category: TroopType,
-  tier: TroopTier,
-  isNaval: boolean,
-): ClipTroopModel | undefined {
-  return !isNaval && tier === TroopTier.T1 ? T1_CLIP_TROOP_MODELS[category] : undefined;
-}
+export const resolveClipTroopModel = (category: TroopType, isNaval: boolean): ClipTroopModel | undefined =>
+  isNaval ? undefined : CLIP_TROOP_MODELS[category];
 
-export const armyGroundSpeedOf = (category: TroopType, tier: TroopTier, isNaval: boolean): number =>
-  armyGroundSpeed(resolveClipTroopModel(category, tier, isNaval)?.runStride);
+export const armyGroundSpeedOf = (category: TroopType, isNaval: boolean): number =>
+  armyGroundSpeed(resolveClipTroopModel(category, isNaval)?.runStride);
 
 export interface ClipTroopArmyLayerOptions {
   loadTemplate?: LoadTemplate;
@@ -120,6 +116,7 @@ export class ClipTroopArmyLayer {
       }
       if (!record || record.fate === "falling") return;
       applyPresentation(record, presentation);
+      record.actor.tintArmour(TROOP_ARMOUR_TINTS[presentation.tier]);
       if (record.color !== presentation.color) this.dye(record, presentation.color);
       if (record.shieldEmblemKey !== troopShieldEmblemKey(presentation.shieldEmblem)) {
         this.emblazon(record, presentation.shieldEmblem);
@@ -325,7 +322,7 @@ export class ClipTroopArmyLayer {
   }
 
   private loadTemplateInto(need: TemplateNeed, category: TroopType): Promise<void> {
-    return this.loadTemplate(T1_CLIP_TROOP_MODELS[category])
+    return this.loadTemplate(CLIP_TROOP_MODELS[category])
       .then(async (template) => {
         if (this.disposed) {
           template.dispose();
@@ -361,6 +358,6 @@ function applyPresentation(record: ArmyActorRecord, presentation: ClipTroopArmyP
 }
 
 function strideRate(category: TroopType, { motion, groundSpeed }: ClipTroopArmyPresentation): number {
-  const strideSpeed = motion === TROOP_CLIPS.run ? T1_CLIP_TROOP_MODELS[category].runStride : undefined;
+  const strideSpeed = motion === TROOP_CLIPS.run ? CLIP_TROOP_MODELS[category].runStride : undefined;
   return strideSpeed && groundSpeed ? groundSpeed / strideSpeed : 1;
 }

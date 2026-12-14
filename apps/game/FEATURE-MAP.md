@@ -776,10 +776,12 @@ wonders keep their own materials. A realm wearing a Devcon or Golden Devcon skin
 on the map and cuts its realm view's castle and walls from it: `/lab/game?scenario=devcon-skin&scene=hex` and
 `scenario=devcon-golden-skin`, the built Kingdom in a dev game.
 
-### T1 Troops
+### Troops on the map
 
-Land T1 troops (Knight, Archer, Paladin) render through the shipped `ClipTroopArmyLayer` rigged GLBs in every game mode;
-the far map keeps army icons. `/lab/biomes?armies=1` shows every troop type and tier at its map scale on every biome.
+Land troops (Knight, Archer, Paladin) of every level render through the shipped `ClipTroopArmyLayer` rigged GLBs in
+every game mode, one model for each troop. The armour shows the level (`TROOP_ARMOUR_TINTS`, `clip-troop-models.ts`):
+the model's own at level 1, gold at level 2, black at level 3. The far map keeps army icons. `/lab/biomes?armies=1`
+shows every troop type and tier at its map scale on every biome.
 
 ## Realm level icons
 

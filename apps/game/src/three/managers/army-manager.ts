@@ -2014,7 +2014,7 @@ export class ArmyManager {
       const interaction = target[interactionCount] ?? createTerrainMovementInteraction();
       interaction.entityId = entityId;
       interaction.isMoving = this.armyModel.isEntityMoving(entityId);
-      interaction.mode = resolveArmyTerrainMovementMode(army, this.armyModel.getAssignedModelType(entityId));
+      interaction.mode = resolveArmyTerrainMovementMode(this.armyModel.getAssignedModelType(entityId));
       interaction.worldX = instance.position.x;
       interaction.worldY = instance.position.y;
       interaction.worldZ = instance.position.z;
@@ -2241,7 +2241,7 @@ export class ArmyManager {
     if (
       this.contentLadder.clipTroops &&
       army.usesFallbackCosmeticSkin !== false &&
-      resolveClipTroopModel(army.category, army.tier, isShipModel(modelType))
+      resolveClipTroopModel(army.category, isShipModel(modelType))
     ) {
       this.collectClipTroopPresentation(army, entityId, instance);
     }
@@ -2253,6 +2253,7 @@ export class ArmyManager {
     if (!presentation) {
       presentation = {
         category: army.category,
+        tier: army.tier,
         color: heraldry.clothColor,
         entityId,
         motion: "idle",
@@ -2263,6 +2264,7 @@ export class ArmyManager {
       this.clipTroopPresentations.set(entityId, presentation);
     }
     presentation.category = army.category;
+    presentation.tier = army.tier;
     presentation.color = heraldry.clothColor;
     presentation.shieldEmblem = heraldry.shieldEmblem;
     presentation.motion = this.armyModel.getEntityMotion(entityId);
@@ -2984,8 +2986,5 @@ function createTerrainMovementInteraction(): TerrainMovementInteraction {
   return { entityId: 0, isMoving: false, mode: "ground", worldX: 0, worldY: 0, worldZ: 0, yaw: 0 };
 }
 
-function resolveArmyTerrainMovementMode(army: ArmyData, modelType: ModelType | undefined): TerrainMovementMode {
-  if (isShipModel(modelType)) return "naval";
-  if (army.category === TroopType.Paladin && army.tier === TroopTier.T3) return "airborne";
-  return "ground";
-}
+const resolveArmyTerrainMovementMode = (modelType: ModelType | undefined): TerrainMovementMode =>
+  isShipModel(modelType) ? "naval" : "ground";

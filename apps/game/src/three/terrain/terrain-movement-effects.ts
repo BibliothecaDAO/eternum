@@ -15,7 +15,7 @@ import {
   type TerrainWaterInteractionStats,
 } from "./terrain-water-interactions";
 
-export type TerrainMovementMode = "airborne" | "ground" | "naval";
+export type TerrainMovementMode = "ground" | "naval";
 
 export interface TerrainMovementInteraction {
   entityId: number;

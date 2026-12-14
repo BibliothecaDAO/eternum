@@ -1,4 +1,4 @@
-import { TroopType } from "@bibliothecadao/types";
+import { TroopTier, TroopType } from "@bibliothecadao/types";
 
 export interface ClipTroopModel {
   strikeLandsAt?: Readonly<Record<string, number>>;
@@ -19,7 +19,13 @@ export const TROOP_CLIPS = {
 const FOOT_WORLD_SCALE = 1.02 / 1.8;
 const MOUNTED_WORLD_SCALE = 1.27 / 2.8605;
 
-export const T1_CLIP_TROOP_MODELS: Record<TroopType, ClipTroopModel> = {
+export const TROOP_ARMOUR_TINTS: Record<TroopTier, string> = {
+  [TroopTier.T1]: "#ffffff",
+  [TroopTier.T2]: "#ffb43a",
+  [TroopTier.T3]: "#4a3f5c",
+};
+
+export const CLIP_TROOP_MODELS: Record<TroopType, ClipTroopModel> = {
   [TroopType.Knight]: {
     file: "troops/knight-t1.glb",
     worldScale: FOOT_WORLD_SCALE,

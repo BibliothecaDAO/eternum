@@ -65,7 +65,7 @@ describe("a marching army", () => {
   it("reports its ground speed as fast as its body walks, slowing into its start and its stop on a long march", () => {
     const model = placedArmy();
     model.startMovement(ARMY, nonEmpty([0, 1, 2, 3, 4, 5, 6, 7, 8]).map(tile), 0, TroopType.Knight, TroopTier.T1);
-    const cruise = armyGroundSpeedOf(TroopType.Knight, TroopTier.T1, false);
+    const cruise = armyGroundSpeedOf(TroopType.Knight, false);
     const misses: number[] = [];
     let at = model.getInstanceData(ARMY)!.position.clone();
     for (let frame = 0; frame < 1200 && model.isEntityMoving(ARMY); frame++) {
@@ -83,8 +83,7 @@ describe("a marching army", () => {
     const model = placedArmy();
     const path = nonEmpty([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]).map(tile);
     model.startMovement(ARMY, path, 0, TroopType.Knight, TroopTier.T1);
-    const stride =
-      armyGroundSpeedOf(TroopType.Knight, TroopTier.T1, false) * resolveTerrainSpeedMultiplier(BiomeType.Grassland);
+    const stride = armyGroundSpeedOf(TroopType.Knight, false) * resolveTerrainSpeedMultiplier(BiomeType.Grassland);
     const speeds: number[] = [];
     let at = model.getInstanceData(ARMY)!.position.clone();
     let frames = 0;
@@ -143,7 +142,7 @@ describe("a marching army", () => {
     const onLand = speedNear(3);
     const atSea = speedNear(6);
     const stride = (sailing: boolean, biome: BiomeType) =>
-      armyGroundSpeedOf(TroopType.Knight, TroopTier.T1, sailing) * resolveTerrainSpeedMultiplier(biome);
+      armyGroundSpeedOf(TroopType.Knight, sailing) * resolveTerrainSpeedMultiplier(biome);
     expect(atSea / onLand).toBeCloseTo(stride(true, BiomeType.Ocean) / stride(false, BiomeType.Grassland), 1);
   });
 

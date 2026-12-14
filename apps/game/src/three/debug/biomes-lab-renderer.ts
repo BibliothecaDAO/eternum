@@ -135,11 +135,12 @@ class BiomesLabArmies {
       [...this.placed.entries()].flatMap(([entityId, { troop }]) => {
         const instance = this.model.getInstanceData(entityId);
         const modelType = this.model.getAssignedModelType(entityId);
-        if (!instance || !resolveClipTroopModel(troop.category, troop.tier, isShipModel(modelType))) return [];
+        if (!instance || !resolveClipTroopModel(troop.category, isShipModel(modelType))) return [];
         return [
           {
             entityId,
             category: troop.category,
+            tier: troop.tier,
             motion: "idle" as const,
             groundSpeed: 0,
             position: instance.position,

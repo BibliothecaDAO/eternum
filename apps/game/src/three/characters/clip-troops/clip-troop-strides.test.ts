@@ -4,7 +4,7 @@ import { Matrix4, Quaternion, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import { createModelIO } from "../../../../scripts/lib/model-io.mjs";
-import { T1_CLIP_TROOP_MODELS, TROOP_CLIPS } from "./clip-troop-models";
+import { CLIP_TROOP_MODELS, TROOP_CLIPS } from "./clip-troop-models";
 
 const SAMPLES = 240;
 
@@ -78,7 +78,7 @@ const measureRunStride = async (file: string, worldScale: number) => {
 
 describe("a foot troop's run stride", () => {
   it.each(
-    Object.values(T1_CLIP_TROOP_MODELS).flatMap((model) =>
+    Object.values(CLIP_TROOP_MODELS).flatMap((model) =>
       model.runStride ? [{ file: model.file, worldScale: model.worldScale, runStride: model.runStride }] : [],
     ),
   )("is the ground its planted foot covers in $file's run clip", async ({ file, worldScale, runStride }) => {

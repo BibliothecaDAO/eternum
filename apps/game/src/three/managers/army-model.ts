@@ -62,33 +62,20 @@ function isWaterBiome(biome: BiomeType): boolean {
 export const armyGroundBiome = (biome: BiomeType, belowTheSurface: boolean): BiomeType =>
   belowTheSurface && isWaterBiome(biome) ? BiomeType.None : biome;
 
-/** Unknown troop types or tiers are loud in dev but still render the table's first model rather than nothing. */
-function resolveTroopModel(
-  table: Record<TroopType, Record<TroopTier, ModelType>>,
-  troopType: TroopType,
-  troopTier: TroopTier,
-  entityId: number,
-): ModelType {
-  const defaultModel = table[TroopType.Knight][TroopTier.T1];
-  const troopModels = table[troopType];
-  if (!troopModels) {
-    console.warn(
-      `[ArmyModel] Unknown troop type "${troopType}" for entity ${entityId}; falling back to ${defaultModel}.`,
-    );
-    return defaultModel;
-  }
+const isKnownTroop = (troopType: TroopType, entityId: number): boolean => {
+  if (troopType in TROOP_TO_MODEL) return true;
+  console.warn(`[ArmyModel] Unknown troop type "${troopType}" for entity ${entityId}; drawn as a Knight.`);
+  return false;
+};
 
-  const modelForTier = troopModels[troopTier];
-  if (modelForTier) {
-    return modelForTier;
-  }
+const resolveLandModel = (troopType: TroopType, entityId: number): ModelType =>
+  TROOP_TO_MODEL[isKnownTroop(troopType, entityId) ? troopType : TroopType.Knight];
 
-  const fallbackModel =
-    troopModels[TroopTier.T1] ?? troopModels[TroopTier.T2] ?? troopModels[TroopTier.T3] ?? defaultModel;
-  console.warn(
-    `[ArmyModel] Unknown troop tier "${troopTier}" for type ${troopType} on entity ${entityId}; using ${fallbackModel}.`,
-  );
-  return fallbackModel;
+function resolveShipModel(troopType: TroopType, troopTier: TroopTier, entityId: number): ModelType {
+  const hulls = TROOP_TO_SHIP_MODEL[isKnownTroop(troopType, entityId) ? troopType : TroopType.Knight];
+  if (troopTier in hulls) return hulls[troopTier];
+  console.warn(`[ArmyModel] Unknown troop tier "${troopTier}" on entity ${entityId}; drawn at its first level.`);
+  return hulls[TroopTier.T1];
 }
 
 const NO_RELICS: readonly RelicKind[] = [];
@@ -1088,7 +1075,6 @@ export class ArmyModel {
         finalTangent: null,
         currentSpeedMultiplier: 1.0,
         category,
-        tier,
         elapsedTime: 0,
         arrivalSlamTimer: 0,
         isArrivalSlamming: false,
@@ -1509,10 +1495,10 @@ export class ArmyModel {
     biome: BiomeType,
   ): ModelType {
     if (isWaterBiome(biome)) {
-      return resolveTroopModel(TROOP_TO_SHIP_MODEL, troopType, troopTier, entityId);
+      return resolveShipModel(troopType, troopTier, entityId);
     }
 
-    return resolveTroopModel(TROOP_TO_MODEL, troopType, troopTier, entityId);
+    return resolveLandModel(troopType, entityId);
   }
 
   private clearMovementState(entityId: number): void {
@@ -1628,7 +1614,7 @@ export class ArmyModel {
 
   private groundSpeedNow(entityId: number, spline: SplineMovementData): number {
     const sailing = isShipModel(this.entityModelMap.get(entityId));
-    return armyGroundSpeedOf(spline.category, spline.tier, sailing) * spline.currentSpeedMultiplier;
+    return armyGroundSpeedOf(spline.category, sailing) * spline.currentSpeedMultiplier;
   }
 
   /**

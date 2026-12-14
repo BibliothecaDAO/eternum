@@ -10,8 +10,6 @@ import { Document } from "@gltf-transform/core";
 import { createModelIO, encodeGlb, glbWithBinary, parseGlb } from "./lib/model-io.mjs";
 import { nonEmpty } from "../src/testing/non-empty";
 
-import { MODEL_TYPE_TO_FILE } from "../src/three/constants/army-constants";
-import { isProceduralShipPath } from "../src/three/characters/ships/ship-kit";
 import {
   geometryCompressionOf,
   hasGeometryCompression,
@@ -128,15 +126,6 @@ it("counts Draco and meshopt as geometry compression, and a texture extension al
   expect(hasGeometryCompression({ extensionsUsed: ["KHR_texture_basisu", "EXT_meshopt_compression"] })).toBe(true);
   expect(hasGeometryCompression({ extensionsUsed: ["KHR_texture_basisu"] })).toBe(false);
   expect(hasGeometryCompression({})).toBe(false);
-});
-
-it("keeps every army model's vertices where its file puts them, since the army model draws a mesh's geometry without its node", () => {
-  const quantized = Object.values(MODEL_TYPE_TO_FILE)
-    .filter((path) => !isProceduralShipPath(path))
-    .filter((path) => (gltfOf(join(MODELS_DIR, path)).extensionsUsed ?? []).includes("KHR_mesh_quantization"));
-
-  expect(Object.values(MODEL_TYPE_TO_FILE).some((path) => path.startsWith("units/"))).toBe(true);
-  expect(quantized).toEqual([]);
 });
 
 it("gives meshopt to a skinned model, drawn as its whole scene, and Draco to a static one, drawn from its geometry alone", () => {

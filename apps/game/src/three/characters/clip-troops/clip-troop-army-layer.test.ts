@@ -1,5 +1,5 @@
 import { TroopTier, TroopType } from "@bibliothecadao/types";
-import { AnimationClip, type Color, Euler, NumberKeyframeTrack, Scene, Vector3 } from "three";
+import { AnimationClip, type Color, Euler, Mesh, NumberKeyframeTrack, Scene, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import {
   armyGroundSpeedOf,
@@ -8,17 +8,18 @@ import {
   type ClipTroopArmyPresentation,
   type ClipTroopMotion,
 } from "./clip-troop-army-layer";
-import { OWNER_CLOTH_COLOR } from "../../materials/tripo-model-material";
+import { ARMOUR_TINT, OWNER_CLOTH_COLOR } from "../../materials/tripo-model-material";
 import type { PipelineCompiler } from "../../pipeline-compiler";
 import { ARMY_MARCH_PACE, ARMY_MOVEMENT_SPEED, STRIDE_CADENCE } from "../../constants/army-constants";
 import { worldYawBetween } from "../../utils/unit-facing";
 import { fakeClipTroopTemplate } from "./clip-troop-fixtures";
-import { T1_CLIP_TROOP_MODELS } from "./clip-troop-models";
+import { CLIP_TROOP_MODELS, TROOP_ARMOUR_TINTS } from "./clip-troop-models";
 import { troopShieldEmblemKey } from "./troop-heraldry";
 
 const army = (entityId: number, motion: ClipTroopMotion = "idle", x = 0): ClipTroopArmyPresentation => ({
   entityId,
   category: TroopType.Knight,
+  tier: TroopTier.T1,
   color: "#22aa44",
   motion,
   groundSpeed: 0,
@@ -39,29 +40,53 @@ async function readyLayer(armies: ClipTroopArmyPresentation[]) {
 const drawnClip = (scene: Scene, entityId: number) => scene.getObjectByName(`clip-troop-army:${entityId}`);
 
 describe("which armies play clips", () => {
-  it("draws every first-tier land troop from its own model, and no other army", () => {
+  it("draws a land troop from its own model at every level, and no army at sea", () => {
     for (const category of Object.values(TroopType)) {
-      expect(resolveClipTroopModel(category, TroopTier.T1, false)).toBe(T1_CLIP_TROOP_MODELS[category]);
-      expect(resolveClipTroopModel(category, TroopTier.T1, true)).toBeUndefined();
-      expect(resolveClipTroopModel(category, TroopTier.T2, false)).toBeUndefined();
-      expect(resolveClipTroopModel(category, TroopTier.T3, false)).toBeUndefined();
+      expect(resolveClipTroopModel(category, false)).toBe(CLIP_TROOP_MODELS[category]);
+      expect(resolveClipTroopModel(category, true)).toBeUndefined();
     }
+  });
+});
+
+describe("what level an army is", () => {
+  it("shows on its armour, a colour for each level, and follows the army up", async () => {
+    const scene = new Scene();
+    const template = fakeClipTroopTemplate(["idle", "run"]);
+    const suit = new Mesh();
+    suit.name = "suit";
+    template.scene.add(suit);
+    const layer = new ClipTroopArmyLayer(scene, undefined, { loadTemplate: async () => template });
+    const levels = Object.values(TroopTier);
+    const standing = levels.map((tier, index) => ({ ...army(index + 1), tier }));
+    await layer.prewarmTemplates();
+    layer.sync(standing);
+    const armour = (entityId: number) => {
+      const worn = drawnClip(scene, entityId)!.getObjectByName("suit")!;
+      return `#${(worn.userData[ARMOUR_TINT] as Color).getHexString()}`;
+    };
+
+    const drawn = standing.map(({ entityId }) => armour(entityId));
+    expect(drawn).toEqual(levels.map((tier) => TROOP_ARMOUR_TINTS[tier]));
+    expect(new Set(drawn).size).toBe(levels.length);
+
+    layer.sync([{ ...standing[0]!, tier: TroopTier.T3 }, standing[1]!, standing[2]!]);
+    expect(armour(1)).toBe(TROOP_ARMOUR_TINTS[TroopTier.T3]);
+    layer.dispose();
   });
 });
 
 describe("how fast an army crosses the map", () => {
   it("moves a foot troop at its run stride times one cadence, and a horse or any other army at the map's pace", () => {
     for (const category of [TroopType.Knight, TroopType.Archer]) {
-      const runStride = T1_CLIP_TROOP_MODELS[category].runStride!;
-      expect(armyGroundSpeedOf(category, TroopTier.T1, false)).toBeCloseTo(runStride * STRIDE_CADENCE);
-      expect(armyGroundSpeedOf(category, TroopTier.T2, false)).toBe(ARMY_MOVEMENT_SPEED * ARMY_MARCH_PACE);
-      expect(armyGroundSpeedOf(category, TroopTier.T1, true)).toBe(ARMY_MOVEMENT_SPEED * ARMY_MARCH_PACE);
+      const runStride = CLIP_TROOP_MODELS[category].runStride!;
+      expect(armyGroundSpeedOf(category, false)).toBeCloseTo(runStride * STRIDE_CADENCE);
+      expect(armyGroundSpeedOf(category, true)).toBe(ARMY_MOVEMENT_SPEED * ARMY_MARCH_PACE);
     }
-    expect(armyGroundSpeedOf(TroopType.Paladin, TroopTier.T1, false)).toBe(ARMY_MOVEMENT_SPEED * ARMY_MARCH_PACE);
+    expect(armyGroundSpeedOf(TroopType.Paladin, false)).toBe(ARMY_MOVEMENT_SPEED * ARMY_MARCH_PACE);
   });
 
   it("plays a foot troop's run at its ground speed over its stride, so its feet keep to the ground", async () => {
-    const runStride = T1_CLIP_TROOP_MODELS[TroopType.Knight].runStride!;
+    const runStride = CLIP_TROOP_MODELS[TroopType.Knight].runStride!;
     const stepping = (name: string) =>
       new AnimationClip(name, 1, [new NumberKeyframeTrack("body.position[x]", [0, 1], [0, 1])]);
     const scene = new Scene();

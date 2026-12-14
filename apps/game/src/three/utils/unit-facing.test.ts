@@ -3,7 +3,7 @@ import { Group, Matrix4, Object3D, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import { parseGlb } from "../../../scripts/lib/model-io.mjs";
-import { T1_CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
+import { CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
 import { RIGGED_BEAST_SPECS } from "../structures/rigged-beasts";
 import { worldYawBetween, worldYawFromDirection } from "./unit-facing";
 
@@ -86,7 +86,7 @@ describe("unit facing convention", () => {
 
   it("matches the +Z forward axis of every shipped rigged T1 troop and Frontier beast GLB, a beast without arms by its head over its hips", () => {
     const riggedAssets = [
-      ...Object.values(T1_CLIP_TROOP_MODELS).map((model) => `models/${model.file}`),
+      ...Object.values(CLIP_TROOP_MODELS).map((model) => `models/${model.file}`),
       ...Object.values(RIGGED_BEAST_SPECS).map((spec) => spec.path.replace(/^\//, "")),
     ];
 

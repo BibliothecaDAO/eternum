@@ -13,7 +13,7 @@ import {
   type Object3D,
 } from "three";
 import { clone as cloneSkinnedScene } from "three/addons/utils/SkeletonUtils.js";
-import { OWNER_CLOTH_COLOR, createTripoModelMaterial } from "../../materials/tripo-model-material";
+import { ARMOUR_TINT, OWNER_CLOTH_COLOR, createTripoModelMaterial } from "../../materials/tripo-model-material";
 import { disposeSkinnedSceneTemplates } from "../skinned-asset-resources";
 import { gltfLoader } from "../../utils/gltf-loader";
 import { modelPath } from "../../utils/model-url";
@@ -47,6 +47,7 @@ export async function loadClipTroopTemplate(model: ClipTroopModel): Promise<Clip
     object.frustumCulled = false;
     object.material = dressAsMapModel(object.material);
     object.userData[OWNER_CLOTH_COLOR] = new Color(0xffffff);
+    object.userData[ARMOUR_TINT] = new Color(0xffffff);
   });
   const scene = gltf.scene;
   return { scene, clips: gltf.animations, model, dispose: () => disposeSkinnedSceneTemplates([scene]) };
@@ -69,6 +70,7 @@ export class ClipTroopActor {
   private readonly headgear: Map<Headgear, Object3D>;
   private readonly shieldLogo: ShieldLogo | null;
   private readonly clothColor = new Color(0xffffff);
+  private readonly armourTint = new Color(0xffffff);
   private playing: AnimationAction | null = null;
   private fallen = false;
   private disposed = false;
@@ -80,7 +82,9 @@ export class ClipTroopActor {
     this.object = cloneSkinnedScene(template.scene) as Group;
     this.object.scale.setScalar(template.model.worldScale);
     this.object.traverse((object) => {
-      if (object instanceof Mesh) object.userData[OWNER_CLOTH_COLOR] = this.clothColor;
+      if (!(object instanceof Mesh)) return;
+      object.userData[OWNER_CLOTH_COLOR] = this.clothColor;
+      object.userData[ARMOUR_TINT] = this.armourTint;
     });
     this.mixer = new AnimationMixer(this.object);
     this.actions = new Map(template.clips.map((clip) => [clip.name, createClipAction(this.mixer, clip)]));
@@ -166,6 +170,10 @@ export class ClipTroopActor {
 
   dye(color: ColorRepresentation): void {
     this.clothColor.set(color);
+  }
+
+  tintArmour(color: ColorRepresentation): void {
+    this.armourTint.set(color);
   }
 
   setCastShadow(enabled: boolean): void {

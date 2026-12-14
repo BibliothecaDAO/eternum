@@ -78,7 +78,7 @@ export function clearRegistry() {
 function buildDefaultArmyEntries(): CosmeticRegistryEntry[] {
   return ARMY_TROOP_TYPES.flatMap((troopType) => {
     return ARMY_TIERS.map((tier) => {
-      const modelType = TROOP_TO_MODEL[troopType]?.[tier];
+      const modelType = TROOP_TO_MODEL[troopType];
       const modelFile = modelType ? MODEL_TYPE_TO_FILE[modelType] : undefined;
 
       if (!modelFile) {

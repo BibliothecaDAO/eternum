@@ -28,7 +28,6 @@ export interface SplineMovementData {
   // Terrain speed
   currentSpeedMultiplier: number;
   category: TroopType;
-  tier: TroopTier;
   // Rhythmic bob + arrival slam
   elapsedTime: number;
   arrivalSlamTimer: number;
@@ -49,15 +48,9 @@ export interface ArmyInstanceData {
 }
 
 export enum ModelType {
-  Knight1 = "knight1",
-  Knight2 = "knight2",
-  Knight3 = "knight3",
-  Archer1 = "archer1",
-  Archer2 = "archer2",
-  Archer3 = "archer3",
-  Paladin1 = "paladin1",
-  Paladin2 = "paladin2",
-  Paladin3 = "paladin3",
+  Knight = "knight",
+  Archer = "archer",
+  Paladin = "paladin",
   ShipKnight1 = "ship-knight1",
   ShipKnight2 = "ship-knight2",
   ShipKnight3 = "ship-knight3",

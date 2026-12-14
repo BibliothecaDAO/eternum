@@ -1,5 +1,5 @@
 import { TroopTier, TroopType } from "@bibliothecadao/types";
-import { T1_CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
+import { CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
 import { isProceduralShipPath, proceduralShipPath } from "../characters/ships/ship-kit";
 import { ModelType } from "../types/army";
 import { modelPath } from "../utils/model-url";
@@ -22,22 +22,10 @@ export const STRIDE_CADENCE = 1.6;
 export const armyGroundSpeed = (runStride?: number): number =>
   runStride ? runStride * STRIDE_CADENCE : ARMY_MOVEMENT_SPEED * ARMY_MARCH_PACE;
 
-export const TROOP_TO_MODEL: Record<TroopType, Record<TroopTier, ModelType>> = {
-  [TroopType.Knight]: {
-    [TroopTier.T1]: ModelType.Knight1,
-    [TroopTier.T2]: ModelType.Knight2,
-    [TroopTier.T3]: ModelType.Knight3,
-  },
-  [TroopType.Archer]: {
-    [TroopTier.T1]: ModelType.Archer1,
-    [TroopTier.T2]: ModelType.Archer2,
-    [TroopTier.T3]: ModelType.Archer3,
-  },
-  [TroopType.Paladin]: {
-    [TroopTier.T1]: ModelType.Paladin1,
-    [TroopTier.T2]: ModelType.Paladin2,
-    [TroopTier.T3]: ModelType.Paladin3,
-  },
+export const TROOP_TO_MODEL: Record<TroopType, ModelType> = {
+  [TroopType.Knight]: ModelType.Knight,
+  [TroopType.Archer]: ModelType.Archer,
+  [TroopType.Paladin]: ModelType.Paladin,
 };
 
 /** Armies keep their class and tier at sea; each pair sails its own hull. */
@@ -66,23 +54,15 @@ const SHIP_MODEL_TYPES: ReadonlySet<ModelType> = new Set(
 export const isShipModel = (modelType: ModelType | undefined): boolean =>
   modelType !== undefined && SHIP_MODEL_TYPES.has(modelType);
 
-const CLIP_TROOP_MODEL_TYPES: ReadonlySet<ModelType> = new Set(
-  Object.values(TROOP_TO_MODEL).map((byTier) => byTier[TroopTier.T1]),
-);
+const CLIP_TROOP_MODEL_TYPES: ReadonlySet<ModelType> = new Set(Object.values(TROOP_TO_MODEL));
 
 export const isClipTroopModelType = (modelType: ModelType | undefined): boolean =>
   modelType !== undefined && CLIP_TROOP_MODEL_TYPES.has(modelType);
 
 export const MODEL_TYPE_TO_FILE: Record<ModelType, string> = {
-  [ModelType.Knight1]: T1_CLIP_TROOP_MODELS[TroopType.Knight].file,
-  [ModelType.Knight2]: "units/default_knight_lvl2.glb",
-  [ModelType.Knight3]: "units/default_knight_lvl3.glb",
-  [ModelType.Archer1]: T1_CLIP_TROOP_MODELS[TroopType.Archer].file,
-  [ModelType.Archer2]: "units/default_archer_lvl2.glb",
-  [ModelType.Archer3]: "units/default_archer_lvl3.glb",
-  [ModelType.Paladin1]: T1_CLIP_TROOP_MODELS[TroopType.Paladin].file,
-  [ModelType.Paladin2]: "units/default_paladin_lvl2.glb",
-  [ModelType.Paladin3]: "units/default_paladin_lvl3.glb",
+  [ModelType.Knight]: CLIP_TROOP_MODELS[TroopType.Knight].file,
+  [ModelType.Archer]: CLIP_TROOP_MODELS[TroopType.Archer].file,
+  [ModelType.Paladin]: CLIP_TROOP_MODELS[TroopType.Paladin].file,
   [ModelType.ShipKnight1]: proceduralShipPath("knight", 1),
   [ModelType.ShipKnight2]: proceduralShipPath("knight", 2),
   [ModelType.ShipKnight3]: proceduralShipPath("knight", 3),

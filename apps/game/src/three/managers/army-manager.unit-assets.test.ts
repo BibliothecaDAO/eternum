@@ -55,7 +55,7 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
   writeRealm(store, 0);
 
   const position = new Vector3();
-  let model = ModelType.Archer2;
+  let model = ModelType.ShipArcher2;
   let inFrustum = true;
   const clipPresented: { entityId: number; motion: string; color: string; shieldEmblem?: TroopShieldEmblem }[][] = [];
   let moving = false;
@@ -118,17 +118,17 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
   const tick = (deltaTime = 0, paused = true) => manager.update(deltaTime, visibility, paused);
 
   useUIStore.setState({ showBlankOverlay: true });
-  model = ModelType.Knight1;
+  model = ModelType.Knight;
   tick();
   expect(clipPresented.at(-1)).toEqual([]);
 
   useUIStore.setState({ showBlankOverlay: false });
-  model = ModelType.Archer2;
+  model = ModelType.ShipArcher2;
   armyRecord.tier = TroopTier.T2;
   tick();
   expect(clipPresented.at(-1)).toEqual([]);
 
-  model = ModelType.Knight1;
+  model = ModelType.Knight;
   armyRecord.tier = TroopTier.T1;
   inFrustum = false;
   tick();
@@ -190,7 +190,7 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
   expect(prewarmTemplates).toHaveBeenCalledTimes(1);
 
   useUIStore.setState({ showBlankOverlay: true });
-  model = ModelType.Knight1;
+  model = ModelType.Knight;
   tick();
   expect(clipPresented.at(-1)).toEqual([]);
 });
@@ -246,7 +246,7 @@ it("turns an army toward its foe when its fight asks for its fighter, and preser
 
   (
     manager as unknown as { refreshArmyInstance(army: unknown, slot: number, modelType: ModelType): void }
-  ).refreshArmyInstance(armyRecord, 0, ModelType.Knight1);
+  ).refreshArmyInstance(armyRecord, 0, ModelType.Knight);
   expect(updateInstance).toHaveBeenCalledTimes(1);
   expect(updateInstance.mock.calls[0][4]).toBe(preservedRotation);
 });
