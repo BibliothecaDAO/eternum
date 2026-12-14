@@ -1,5 +1,11 @@
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { configManager, getEntityInfo, getStructureName, nativeGameModeOfFamily } from "@bibliothecadao/eternum";
+import {
+  blitzFindGains,
+  configManager,
+  getEntityInfo,
+  getStructureName,
+  nativeGameModeOfFamily,
+} from "@bibliothecadao/eternum";
 import {
   BLITZ_BUILDING_TYPES,
   BuildingType,
@@ -36,6 +42,7 @@ export interface GameModeConfig {
   structure: {
     getName: typeof getStructureName;
     getTypeName: (structureType: StructureType, mineKind?: number) => string | undefined;
+    findGains: (...find: Parameters<typeof blitzFindGains>) => ReturnType<typeof blitzFindGains>;
     getEntityInfo: (
       entityId: ID,
       playerAccount: ContractAddress | null,
@@ -48,6 +55,7 @@ const buildStructureHelpers = () => ({
   // A mode names the active game's structures, from the active game's facts.
   getName: getStructureName,
   getTypeName: (type: StructureType, mineKind?: number) => structureName(type, mineKind),
+  findGains: () => undefined,
   getEntityInfo: (entityId: ID, playerAccount: ContractAddress | null, store: NativeFactStore) =>
     getEntityInfo(entityId, playerAccount, store),
 });
@@ -72,7 +80,7 @@ const blitzConfig: GameModeConfig = {
   rules: {
     isBuildingTypeAllowed: raisesOnly(BLITZ_BUILDING_TYPES),
   },
-  structure: { ...buildStructureHelpers(), getTypeName: blitzStructureName },
+  structure: { ...buildStructureHelpers(), getTypeName: blitzStructureName, findGains: blitzFindGains },
 };
 
 const frontierConfig: GameModeConfig = {

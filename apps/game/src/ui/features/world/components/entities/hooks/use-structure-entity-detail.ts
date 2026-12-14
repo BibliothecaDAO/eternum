@@ -68,6 +68,7 @@ export const useStructureEntityDetail = ({ structureEntityId }: UseStructureEnti
   }, [structure, facts]);
 
   const guardSlots = structureGuardSlots(structure);
+  const gains = structure ? mode.structure.findGains(structure) : undefined;
 
   const structureName = useMemo(() => {
     return structure ? mode.structure.getName(structure).name : undefined;
@@ -91,6 +92,7 @@ export const useStructureEntityDetail = ({ structureEntityId }: UseStructureEnti
     isMine,
     typeLabel,
     icon,
+    gains,
     structureName,
     isLoadingStructure: false,
     handleViewStructure,

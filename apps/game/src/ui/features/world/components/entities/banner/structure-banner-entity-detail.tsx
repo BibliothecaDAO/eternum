@@ -2,13 +2,22 @@ import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 
 import { memo } from "react";
 
+import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { CompactDefenseDisplay } from "@/ui/features/military";
 import { HudPanel, HudPortrait } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { buildVillageTimerSummary } from "@/ui/shared/lib/village-timers";
-import { sharedWords, ID, StructureType, formatWait } from "@bibliothecadao/types";
+import {
+  sharedWords,
+  ID,
+  StructureType,
+  formatAmount,
+  formatRate,
+  formatWait,
+  resourceName,
+} from "@bibliothecadao/types";
 import { isSite, toHexString } from "@bibliothecadao/eternum";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
 import { usePlayerProfile } from "@/hooks/use-player-profile";
@@ -48,6 +57,35 @@ const VillageTimerChip = ({ label, value, title }: { label: string; value: strin
   </div>
 );
 
+type FindGain = NonNullable<ReturnType<typeof useStructureEntityDetail>["gains"]>[number];
+
+const FindGainFigure = ({ gain }: { gain: FindGain }) => {
+  const figure = "amount" in gain ? formatAmount(gain.amount) : formatRate(gain.perSecond);
+  return (
+    <span role="img" aria-label={`${figure} ${resourceName(gain.resource, false)}`}>
+      <SemanticIcon name={resourceMeaning(gain.resource)} size={20} />
+      {figure}
+    </span>
+  );
+};
+
+const FindGains = ({ gains }: { gains: readonly FindGain[] }) => {
+  const firstCapture = gains.filter((gain) => gain.firstCapture);
+  return (
+    <p className="ui-price flex-wrap" data-find-gains>
+      {gains
+        .filter((gain) => !gain.firstCapture)
+        .map((gain) => (
+          <FindGainFigure key={gain.resource} gain={gain} />
+        ))}
+      {firstCapture.map((gain) => (
+        <FindGainFigure key={`first-${gain.resource}`} gain={gain} />
+      ))}
+      {firstCapture.length > 0 && <span data-first-capture>{words.entityDetail.onFirstCapture}</span>}
+    </p>
+  );
+};
+
 export const StructureBannerEntityDetail = memo(
   ({
     structureEntityId,
@@ -63,6 +101,7 @@ export const StructureBannerEntityDetail = memo(
       structureName,
       typeLabel,
       icon,
+      gains,
       resources,
       guards,
       guardSlots,
@@ -170,13 +209,19 @@ export const StructureBannerEntityDetail = memo(
           )}
         </HudPanel>
 
-        <HudPanel kind="section" title="Resources" icon={"production" as const}>
-          {resources ? (
-            <MergedResourcePanel resources={resources} productionSummary={productionSummary} />
-          ) : (
-            <p className="text-hud-body text-hud-muted">{words.entityDetail.noResources}</p>
-          )}
-        </HudPanel>
+        {gains ? (
+          <HudPanel kind="section" title={words.entityDetail.gives} icon="production">
+            <FindGains gains={gains} />
+          </HudPanel>
+        ) : (
+          <HudPanel kind="section" title="Resources" icon={"production" as const}>
+            {resources ? (
+              <MergedResourcePanel resources={resources} productionSummary={productionSummary} />
+            ) : (
+              <p className="text-hud-body text-hud-muted">{words.entityDetail.noResources}</p>
+            )}
+          </HudPanel>
+        )}
       </HudPanel>
     );
   },

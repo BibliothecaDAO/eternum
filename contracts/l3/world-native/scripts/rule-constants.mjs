@@ -95,6 +95,33 @@ export async function readStructureConstants(root) {
   return unsignedLists(await readFile(new URL("src/balance/structures.cairo", root), "utf8"));
 }
 
+export async function readBlitzFinds(root) {
+  const [map, structures, resources] = await Promise.all(
+    ["map", "structures", "resources"].map((name) =>
+      readFile(new URL(`src/balance/blitz/${name}.cairo`, root), "utf8"),
+    ),
+  );
+  return {
+    MINE_FLOWS: rowsOf(resources, "MINE_KINDS").map(({ resource_type, production_rate }) => ({
+      resource_type,
+      rate: production_rate,
+    })),
+    CAMP_PILE: rowsOf(structures, "CAMP_GRANTS"),
+    CAMP_LABOR_RATE: unsignedConstants(structures, "64").CAMP_LABOR_RATE,
+    LAIR_PILE: rowsOf(map, "LAIR_GRANTS"),
+  };
+}
+
+function rowsOf(source, table) {
+  const found = new RegExp(`^pub const ${table}: \\[\\w+; ([0-9]+)\\] = \\[([^\\]]*)\\];$`, "m").exec(source);
+  if (!found) throw new Error(`Missing the ${table} table`);
+  const rows = [...found[2].matchAll(/\{([^}]*)\}/g)].map(([, fields]) =>
+    Object.fromEntries([...fields.matchAll(/(\w+): ([0-9]+)/g)].map(([, name, value]) => [name, Number(value)])),
+  );
+  if (rows.length !== Number(found[1])) throw new Error(`${table} declares ${found[1]} rows and lists ${rows.length}`);
+  return rows;
+}
+
 export async function readBlitzLands(root) {
   return unsignedLists(await readFile(new URL("src/balance/blitz/land.cairo", root), "utf8"));
 }

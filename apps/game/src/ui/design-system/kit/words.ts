@@ -2984,6 +2984,8 @@ const ENTITY_DETAIL_WORDS = {
   loadingGuards: "Loading guards…",
   noDefenders: "No defenders stationed.",
   noResources: "No resources stored.",
+  gives: "Gives",
+  onFirstCapture: "on its first capture",
   showing: (visible: number, total: number) => `Showing ${visible} of ${total}`,
 } as const;
 
