@@ -43,29 +43,25 @@ interface BalanceOption {
 interface TransferSlotSelectionProps {
   transferDirection: TransferDirection;
   slots: number[];
-  orderedSlots: number[];
+  attackOrder: number[];
   guards: SlotTroopInfo[];
   selectedSlot: number | string | null;
   onSelect: (slot: number | string) => void;
   balanceOption?: BalanceOption;
   selectedTroop?: { tier?: TroopTier; category?: TroopType | string };
   targetTroop?: { tier?: TroopTier; category?: TroopType | string; count?: number | bigint };
-  frontlineSlot?: number;
-  lastGuardSlot?: number;
 }
 
 export const TransferSlotSelection = ({
   transferDirection,
   slots,
-  orderedSlots,
+  attackOrder,
   guards,
   selectedSlot,
   onSelect,
   balanceOption,
   selectedTroop,
   targetTroop,
-  frontlineSlot,
-  lastGuardSlot,
 }: TransferSlotSelectionProps) => {
   const renderTroopPill = (troop?: {
     tier: TroopTier;
@@ -155,17 +151,13 @@ export const TransferSlotSelection = ({
 
           const isSlotDisabled = isSourceSlotOutOfTroops || isCooldownLocked;
 
-          const orderIndex = orderedSlots.indexOf(slotId);
-          const orderNumber = orderIndex;
-          const isFrontline = frontlineSlot === slotId;
-          const isFinalLine = lastGuardSlot === slotId;
+          const orderIndex = attackOrder.indexOf(slotId);
+          const isFrontline = orderIndex === 0;
           const orderBadgeTone = isFrontline ? "bad" : undefined;
           const orderBadgeText = (() => {
             if (isFrontline) return "Hit first";
-            if (orderNumber === 2) return "Hit second";
-            if (orderNumber === 1) return "Hit third";
-            if (isFinalLine) return "Hit last";
-            return `Order ${orderNumber}`;
+            if (orderIndex === attackOrder.length - 1) return "Hit last";
+            return orderIndex === 1 ? "Hit second" : "Hit third";
           })();
 
           const cardClasses = clsx(
@@ -197,7 +189,7 @@ export const TransferSlotSelection = ({
 
               {renderTroopPill(troopInfo)}
 
-              {orderedSlots.length > 0 && <HudChip tone={orderBadgeTone}>{orderBadgeText}</HudChip>}
+              {attackOrder.length > 0 && <HudChip tone={orderBadgeTone}>{orderBadgeText}</HudChip>}
 
               {isCooldownActive && (
                 <span className="mt-1 self-start">

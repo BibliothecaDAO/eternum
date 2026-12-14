@@ -6,7 +6,7 @@ import { onChainClock } from "@/testing/chain-clock";
 
 import { GameProvider } from "@/hooks/context/game-context";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
-import { configManager, setBlockTimestampSource } from "@bibliothecadao/eternum";
+import { configManager, getDefendingGuards, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { GuardSlot, sharedWords, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import rowFixture from "../../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
@@ -107,6 +107,7 @@ const reinforce = (
         .map((element) => element.textContent),
     send: () => [...host.querySelectorAll("button")].at(-1)!,
     transfer: () => button(words.troopTransfer.troops),
+    wall: (slotName: string) => button(slotName)?.textContent,
     choose: (slotName: string) => act(() => button(slotName)!.click()),
     sendMax: () => act(() => button("Max")!.click()),
     /** The troop count as it reads, after typing `text` into it as a player does. */
@@ -160,6 +161,21 @@ describe("reinforcing a structure from an adjacent army", () => {
     view.sendMax();
     expect(view.text()).not.toMatch(/mismatch/i);
     expect(view.transfer()?.disabled).toBe(false);
+    view.unmount();
+  });
+
+  it("numbers the walls in the order an attack meets them", () => {
+    const view = reinforce({ 0: troops(500n), 1: troops(500n), 2: troops(500n), 3: troops(500n) });
+    const structure = view.store.require("Structure", { game_id: 1, entity_id: HYPERSTRUCTURE });
+    const fought = getDefendingGuards(structure, view.store)!.map((guard) =>
+      view.wall(sharedWords.guardSlotNames[guard.slot as GuardSlot]),
+    );
+    expect(fought.map((wall) => /Hit \w+/.exec(wall!)?.[0])).toEqual([
+      "Hit first",
+      "Hit second",
+      "Hit third",
+      "Hit last",
+    ]);
     view.unmount();
   });
 

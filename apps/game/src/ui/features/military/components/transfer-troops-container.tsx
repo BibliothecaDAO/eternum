@@ -252,7 +252,7 @@ export const TransferTroopsContainer = ({
     return [];
   }, [selectedStructureGuardSlots, targetStructureGuardSlots, transferDirection]);
 
-  const orderedGuardSlots = useMemo(() => availableGuards.toSorted((a, b) => b - a), [availableGuards]);
+  const guardAttackOrder = useMemo(() => availableGuards.toSorted((a, b) => b - a), [availableGuards]);
   const visualGuardSlots = useMemo(
     () =>
       availableGuards.toSorted(
@@ -262,8 +262,6 @@ export const TransferTroopsContainer = ({
       ),
     [availableGuards],
   );
-  const lastGuardSlot = orderedGuardSlots[0];
-  const frontlineSlot = orderedGuardSlots[orderedGuardSlots.length - 1];
 
   const guardSelectionRequired = useMemo(() => {
     return (
@@ -1020,7 +1018,7 @@ export const TransferTroopsContainer = ({
                       <TransferSlotSelection
                         transferDirection={transferDirection}
                         slots={visualGuardSlots}
-                        orderedSlots={orderedGuardSlots}
+                        attackOrder={guardAttackOrder}
                         guards={
                           transferDirection === TransferDirection.StructureToExplorer ? selectedGuards : targetGuards
                         }
@@ -1045,8 +1043,6 @@ export const TransferTroopsContainer = ({
                         targetTroop={
                           transferDirection === TransferDirection.StructureToExplorer ? targetTroopForSlots : undefined
                         }
-                        frontlineSlot={frontlineSlot}
-                        lastGuardSlot={lastGuardSlot}
                       />
                     </div>
                   )}
