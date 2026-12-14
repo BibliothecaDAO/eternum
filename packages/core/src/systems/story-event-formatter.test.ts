@@ -798,8 +798,8 @@ describe("a resource transfer", () => {
         }),
         store,
       );
-    expect(sent(5, 7)).toMatchObject({ title: "Resources sent to Stolsli T1 army", description: "from Stolsli" });
-    expect(sent(7, 5)).toMatchObject({ title: "Resources sent to Stolsli", description: "from Stolsli T1 army" });
+    expect(sent(5, 7)).toMatchObject({ title: "Resources sent to Stolsli Knights", description: "from Stolsli" });
+    expect(sent(7, 5)).toMatchObject({ title: "Resources sent to Stolsli", description: "from Stolsli Knights" });
     const gone = sent(98765, 43210);
     expect(gone.title).toBe("Resources sent");
     expect(`${gone.title} ${gone.description ?? ""}`).not.toMatch(/\d{4,}|a structure/);

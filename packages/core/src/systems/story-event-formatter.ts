@@ -342,7 +342,11 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
     const at = describeEntity(event.entityId, components);
     const player = playerOf(event, components, resolvePlayerName);
     return {
-      title: at ? `${building} ${status} at ${at}` : `${player}'s ${building} ${status}`,
+      title: at
+        ? `${building} ${status} at ${at}`
+        : status === "built"
+          ? `${player} built ${withArticle(building)}`
+          : `${player}'s ${building} ${status}`,
       icon: "building",
     };
   },
@@ -354,7 +358,7 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
     return {
       title: at
         ? `${building} built at ${at}`
-        : `${playerOf(event, components, resolvePlayerName)}'s ${building} built`,
+        : `${playerOf(event, components, resolvePlayerName)} built ${withArticle(building)}`,
       description: cost ? `Paid ${cost}` : undefined,
       icon: "building",
     };
@@ -645,6 +649,12 @@ function playerOf(
   resolvePlayerName?: PlayerNameResolver,
 ): string {
   return nameOwner(event.ownerAddress, components, resolvePlayerName) ?? "Someone";
+}
+
+/** "a Hut", "an Archery range". */
+function withArticle(noun: string): string {
+  if (/[^s]s$/.test(noun)) return noun;
+  return `${/^[aeiou]/i.test(noun) ? "an" : "a"} ${noun}`;
 }
 
 type StructureRow = NonNullable<ReturnType<typeof readStructure>>;

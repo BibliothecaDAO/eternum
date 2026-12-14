@@ -191,7 +191,7 @@ describe("one name for each thing, read by every list, picker, event and panel",
     expect(buildingName(BuildingType.ResourceKnightT1, true)).toBe("Barracks");
     vi.restoreAllMocks();
     // With no store to name the realm, its player tells the line.
-    expect(built()).toBe("Lord 0123's Knights built");
+    expect(built()).toBe("Lord 0123 built Knights");
   });
 
   it("names a fight's site by its one name and its beast guard's forces by species, never as a troop", () => {

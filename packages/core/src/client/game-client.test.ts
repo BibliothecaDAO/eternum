@@ -944,7 +944,7 @@ for (const archived of [false, true]) {
           camp: 1,
           depot: 1,
           slots: [3, 5, 3],
-          titles: ["Player's Rations Depot built", "Player's Conscription Camp built"],
+          titles: ["Player built a Rations Depot", "Player built a Conscription Camp"],
         });
         (await creation).dispose();
       }
