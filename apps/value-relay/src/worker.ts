@@ -16,6 +16,7 @@ import {
   PackCredit,
   StarknetWalletGrant,
 } from "./fragment-credit";
+import { DeviceJoin, joinDevice } from "./device-join";
 import { DeviceRemoval, removeDevice } from "./device-removal";
 import { PlayerRequestError } from "./player-request";
 import { joinShardOperator } from "./shard-account";
@@ -30,6 +31,7 @@ import {
   type ShardDirectory,
   type LedgerSlotKey,
 } from "@realms-world/value-ledger";
+import { ShardOperator } from "@realms-world/value-ledger/shard";
 import { processSeasonTops } from "./season-tops";
 import { seasonLedgerReads, postSeasonTop } from "./season-ledger";
 import { ledgerBatches } from "./ledger-batches";
@@ -97,6 +99,7 @@ export class ValueRelay extends DurableObject<RelayEnv> {
   private readonly ingesting = Semaphore.makeUnsafe(1);
   private readonly store = new DurableRelayStore(this.ctx.storage);
   private readonly chests = new DurableChestStore(this.ctx.storage);
+  private deviceOperator: { url: string; operator: ShardOperator } | undefined;
 
   private ledgerPermit<A, E>(operation: Effect.Effect<A, E>, chains: readonly string[] = []) {
     return this.ledgerSigning.withPermit(
@@ -476,35 +479,39 @@ export class ValueRelay extends DurableObject<RelayEnv> {
       ),
     );
   }
+  joinDevice(join: DeviceJoin) {
+    return this.changeDevice(join.chainId, "device_join_failed", (operator) => joinDevice(operator, join));
+  }
   removeDevice(removal: DeviceRemoval) {
-    return this.answerShard(removal.chainId, (shard) =>
-      removeDevice(this.shardTarget(shard), removal).catch((error: unknown) => {
-        console.error(
-          "device_removal_failed",
-          serviceFailure(error, relayServiceErrors, "device_removal_failed", secretsOf(this.env)),
-        );
+    return this.changeDevice(removal.chainId, "device_removal_failed", (operator) => removeDevice(operator, removal));
+  }
+  private changeDevice<T>(chainId: string, failed: string, change: (operator: ShardOperator) => Promise<T>) {
+    return answered(async () => {
+      try {
+        return await change(await this.deviceOperatorOn(chainId));
+      } catch (error) {
+        if (error instanceof PlayerRequestError) throw error;
+        this.deviceOperator = undefined;
+        console.error(failed, serviceFailure(error, relayServiceErrors, failed, secretsOf(this.env)));
         throw error;
-      }),
-    );
+      }
+    });
+  }
+  private async deviceOperatorOn(chainId: string) {
+    const { url } = await requireActiveChain(this.env.IDENTITY, chainId);
+    if (this.deviceOperator?.url !== url) {
+      const shard = await readRegisteredShard(this.env.IDENTITY, chainId);
+      this.deviceOperator = { url, operator: new ShardOperator(this.shardTarget(shard)) };
+    }
+    return this.deviceOperator.operator;
   }
   private operateShard<T>(chainId: string, operate: (shard: RegisteredShard) => Promise<T>) {
-    return this.answerShard(chainId, async (shard) => {
+    return answered(async () => {
+      await this.portsFor(chainId);
+      const shard = await readRegisteredShard(this.env.IDENTITY, chainId);
       if ((await this.store.progress()).halted) throw new Error("relay_halted_or_wrong_chain");
       return operate(shard);
     });
-  }
-  private async answerShard<T>(chainId: string, operate: (shard: RegisteredShard) => Promise<T>) {
-    try {
-      await this.portsFor(chainId);
-      return { entry: await operate(await readRegisteredShard(this.env.IDENTITY, chainId)) };
-    } catch (error) {
-      return {
-        error:
-          error instanceof PlayerRequestError
-            ? { status: error.status, code: error.code }
-            : { status: 503, code: "value_service_unavailable" },
-      };
-    }
   }
   async refundSlot(key: LedgerSlotKey) {
     await this.requireLaunchSlot(key);
@@ -654,6 +661,9 @@ export class ValueOperator extends WorkerEntrypoint<RelayEnv> {
       relay.grantDirectSeal(valid),
     );
   }
+  joinDevice(join: unknown) {
+    return operateRelay(this.env, DeviceJoin, "invalid_device_join", join, (relay, valid) => relay.joinDevice(valid));
+  }
   removeDevice(removal: unknown) {
     return operateRelay(this.env, DeviceRemoval, "invalid_device_removal", removal, (relay, valid) =>
       relay.removeDevice(valid),
@@ -666,6 +676,18 @@ export class ValueOperator extends WorkerEntrypoint<RelayEnv> {
   }
 }
 type OperatorAnswer = { entry: unknown } | { error: { status: number; code: string } };
+const answered = async <T>(operate: () => Promise<T>) => {
+  try {
+    return { entry: await operate() };
+  } catch (error) {
+    return {
+      error:
+        error instanceof PlayerRequestError
+          ? { status: error.status, code: error.code }
+          : { status: 503, code: "value_service_unavailable" },
+    };
+  }
+};
 const operateRelay = async <A extends { chainId: string }>(
   env: RelayEnv,
   schema: Schema.Decoder<A>,

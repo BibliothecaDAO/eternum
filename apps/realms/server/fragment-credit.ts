@@ -46,6 +46,13 @@ export interface DeviceRemoval {
   signature: [string, string];
 }
 
+export interface DeviceJoin {
+  chainId: string;
+  realmsId: string;
+  deviceKey: string;
+  signature: [string, string];
+}
+
 type RelayAnswer = { entry: unknown } | { error: { status: number; code: string } };
 
 export interface ValueOperatorPort {
@@ -54,6 +61,7 @@ export interface ValueOperatorPort {
   grantDirectSeal(grant: unknown): Promise<RelayAnswer>;
   grantStarknetWallet(grant: unknown): Promise<RelayAnswer>;
   removeDevice(removal: DeviceRemoval): Promise<RelayAnswer>;
+  joinDevice(join: DeviceJoin): Promise<RelayAnswer>;
 }
 
 const OPERATOR_CREDITS = {

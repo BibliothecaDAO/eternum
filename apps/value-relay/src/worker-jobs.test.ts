@@ -6,11 +6,13 @@ vi.mock("./race-rewards", async (original) => ({
   settleFinishedRaces: races,
 }));
 const revoked = vi.hoisted(() => vi.fn(async (..._sent: unknown[]) => "0xabc"));
+const joined = vi.hoisted(() => vi.fn(async (..._sent: unknown[]) => "0xabc"));
 vi.mock("@realms-world/value-ledger/shard", async (original) => ({
   ...(await original<typeof import("@realms-world/value-ledger/shard")>()),
   ShardOperator: class {
     constructor(private target: { accountAddress: string; rpcUrl: string }) {}
     revokeDevice = (...call: unknown[]) => revoked(this.target.accountAddress, this.target.rpcUrl, ...call);
+    joinDevice = (...call: unknown[]) => joined(this.target.accountAddress, this.target.rpcUrl, ...call);
   },
 }));
 const address = vi.hoisted(() => vi.fn(() => "0x10"));
@@ -41,18 +43,14 @@ vi.mock("cloudflare:workers", () => ({
     ) {}
   },
 }));
+const manifestRead = vi.hoisted(() => vi.fn());
 vi.mock("@realms-world/value-ledger", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@realms-world/value-ledger")>()),
   rpcAt: () => ({ getChainId: async () => "0x1" }),
-  requireActiveChain: async () => {},
+  requireActiveChain: async () => ({ chainId: "0x1", url: "https://herald.test" }),
   relayAccountAddress: () => "0x5",
   officialChain: async () => ({ chainId: "0x1" }),
-  readRegisteredShard: async () => ({
-    chainId: "0x1",
-    rpcUrl: "https://shard.test",
-    contracts: { games: "0x2" },
-    releases: releaseLine("0xs", [1]),
-  }),
+  readRegisteredShard: manifestRead,
 }));
 const seasons = vi.hoisted(() => vi.fn());
 vi.mock("./season-tops", () => ({ processSeasonTops: seasons }));
@@ -116,6 +114,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 beforeEach(() => {
+  manifestRead.mockResolvedValue({
+    chainId: "0x1",
+    rpcUrl: "https://shard.test",
+    contracts: { games: "0x2" },
+    releases: releaseLine("0xs", [1]),
+  });
   vi.clearAllMocks();
   runRelayOutcome.next = undefined;
   seasons.mockReturnValue(Effect.fail(new RelayFailure({ operation: "season_unavailable" })));
@@ -665,6 +669,35 @@ it("removes a device while the relay's value stream is halted, and refuses a rem
   expect(revoked.mock.calls).toEqual([["0x5", "https://shard.test", "0x123", "0xdead", ["0x5", "0x6"]]]);
   expect(await operator.removeDevice({ ...removal, signature: ["0x5"] })).toEqual({
     error: { status: 400, code: "invalid_device_removal" },
+  });
+});
+
+it("joins devices while the value stream is halted, reading the chain's manifest once until a send fails", async () => {
+  const storage = {
+    get: async () => ({ nextBlock: 1, halted: "0xfault", reason: "test" }),
+    list: async () => new Map(),
+  };
+  const relay = new ValueRelay(
+    { storage } as unknown as DurableObjectState,
+    { ...operatorEnv({}), IDENTITY: {} } as never,
+  );
+  const operator = operatorOf(relay as never);
+  const join = { chainId: "0x1", realmsId: "0x4dcc", deviceKey: "0xdead", signature: ["0x5", "0x6"] };
+  manifestRead.mockClear();
+
+  expect(await operator.joinDevice(join)).toEqual({ entry: { deviceKey: "0xdead" } });
+  expect(await operator.joinDevice(join)).toEqual({ entry: { deviceKey: "0xdead" } });
+  expect(joined.mock.calls).toEqual(
+    Array.from({ length: 2 }, () => ["0x5", "https://shard.test", "0x4dcc", "0xdead", ["0x5", "0x6"]]),
+  );
+  expect(manifestRead).toHaveBeenCalledTimes(1);
+
+  joined.mockRejectedValueOnce(new Error("shard_receipt_unavailable"));
+  expect(await operator.joinDevice(join)).toEqual({ error: { status: 503, code: "value_service_unavailable" } });
+  expect(await operator.joinDevice(join)).toEqual({ entry: { deviceKey: "0xdead" } });
+  expect(manifestRead).toHaveBeenCalledTimes(2);
+  expect(await operator.joinDevice({ ...join, account: "0x1" })).toEqual({
+    error: { status: 400, code: "invalid_device_join" },
   });
 });
 

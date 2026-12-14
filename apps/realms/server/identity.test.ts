@@ -150,6 +150,7 @@ const valueOperator: ValueOperatorPort = {
   grantDirectSeal: async (grant) => relayAnswer(await relay("grantDirectSeal", grant)),
   grantStarknetWallet: async (grant) => relayAnswer(await relay("grantStarknetWallet", grant)),
   removeDevice: async (removal) => relayAnswer(await relay("removeDevice", removal)),
+  joinDevice: async (join) => relayAnswer(await relay("joinDevice", join)),
 };
 let env: IdentityEnv;
 const notifierCalls: [string, string][] = [];
@@ -658,8 +659,17 @@ describe("identity Worker", () => {
     const account = hash.calculateContractAddressFromHash(realmsId, ORIGIN_ACCOUNT_CLASS_HASH, [realmsId, GAMES], 0);
     const ask = (change: object) => browser.request("/api/devices", { body: change });
     const change = { ...deviceChangeFor(realmsId, { account }), chainId };
+    relay.mockClear();
     expect((await ask({ ...deviceChangeFor(realmsId), chainId })).status).toBe(403);
     expect((await ask({ ...change, chainId: CHAIN_ID })).status).toBe(403);
+    expect(relay).not.toHaveBeenCalled();
+    relay.mockResolvedValueOnce(Response.json({ error: "device_counter_moved" }, { status: 409 }));
+    const moved = await ask(change);
+    expect([moved.status, await moved.json()]).toEqual([409, { error: "device_counter_moved" }]);
+    relay.mockRejectedValueOnce(new Error("relay away"));
+    const away = await ask(change);
+    expect([away.status, await away.json()]).toEqual([503, { error: "device_join_unavailable" }]);
+    relay.mockClear();
     const answer = await ask(change);
     expect(answer.status).toBe(200);
     const [r, s] = ((await answer.json()) as { signature: [string, string] }).signature;
@@ -670,6 +680,9 @@ describe("identity Worker", () => {
         ec.starkCurve.getPublicKey(GUARDIAN_KEY),
       ),
     ).toBe(true);
+    expect(relay.mock.calls).toEqual([
+      ["joinDevice", { chainId, realmsId, deviceKey: change.deviceKey, signature: [r, s] }],
+    ]);
   });
 
   it("keeps a new session when another realms.party service's session cookie is sent first", async () => {
@@ -1524,6 +1537,26 @@ describe("identity Worker", () => {
       ),
     ).toBe(true);
     expect(await ask(request)).toEqual(approved);
+
+    const listed = await env.DB.prepare('SELECT "url", "chainId" FROM "shards"').first<{
+      url: string;
+      chainId: string;
+    }>();
+    onTestFinished(async () => {
+      await env.DB.prepare('DELETE FROM "shards"').run();
+      if (listed) await listShard(listed.url, listed.chainId);
+    });
+    relay.mockClear();
+    expect(await ask(request)).toEqual(approved);
+    expect(relay).not.toHaveBeenCalled();
+    await listShard("https://permanent.realms.test", change.chainId);
+    expect(await ask(request)).toEqual(approved);
+    expect(relay.mock.calls).toEqual([
+      [
+        "joinDevice",
+        { chainId: change.chainId, realmsId: botRealmsId("0xb07"), deviceKey: change.deviceKey, signature: [r, s] },
+      ],
+    ]);
 
     expect(await ask({ ...request, gamesAddress: undefined })).toEqual({
       status: 400,

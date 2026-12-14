@@ -193,6 +193,34 @@ it("sends a player account its guardian-signed device removal under the shard's 
   );
 });
 
+it("joins a player's device through Games as soon as it is executed, and a join lost for 5 s leaves its place to the next", async () => {
+  vi.useFakeTimers();
+  try {
+    const operator = new ShardOperator({
+      chainId: "0x1",
+      rpcUrl: "https://shard.test",
+      gamesAddress: "0x10",
+      accountAddress: "0x80",
+      privateKey: "0x1",
+    });
+    rpc.receipt.mockRejectedValue(new Error("transaction_not_found"));
+    const lost = expect(operator.joinDevice("0x4dcc", "0xdead", ["0x5", "0x6"])).rejects.toThrow(
+      "shard_receipt_unavailable",
+    );
+    await vi.advanceTimersByTimeAsync(5_000);
+    await lost;
+    rpc.receipt.mockResolvedValue({ finality_status: "PRE_CONFIRMED", isReverted: () => false, events: [] });
+    await operator.joinDevice("0x4dcc", "0xdead", ["0x5", "0x6"]);
+    const join = { contractAddress: "0x10", entrypoint: "join", calldata: ["0x4dcc", "0xdead", "0x5", "0x6"] };
+    expect(rpc.execute.mock.calls.map(([call, { nonce }]) => [call, nonce])).toEqual([
+      [join, 7n],
+      [join, 7n],
+    ]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("credits a direct shop pack through the generated Games ABI", async () => {
   const operator = new ShardOperator({
     chainId: "0x1",

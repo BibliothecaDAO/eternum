@@ -156,6 +156,7 @@ export const routeIdentityRequest = async (
     return handleBotDeviceApproval(request, {
       db: env.DB,
       guardian: env.GUARDIAN,
+      relay: env.VALUE_RELAY,
     });
   }
   if (pathname === SLOW_TAP_PATH && request.method === "POST") {

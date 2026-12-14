@@ -1,11 +1,12 @@
 import { normalizeStarknetAddress as canonicalFelt } from "@realms-world/identity";
 import { Data, Effect, Schema } from "effect";
 import { constants } from "starknet";
-import { botRealmsId, playerAccountOn, type DeviceChange } from "@realms-world/identity/account";
+import { botRealmsId, isPermanentChain, playerAccountOn, type DeviceChange } from "@realms-world/identity/account";
 import type { Guardian } from "@realms-world/guardian";
 
 import { hasVerifiedSignIn, type IdentityAuth } from "./auth";
 import { accountClassOn, listedAccountChain } from "./account-chain";
+import { directoryShardOf } from "./directory";
 import type { ValueOperatorPort } from "./fragment-credit";
 import { json } from "./http";
 import { recordApprovedAccount } from "./realms-accounts";
@@ -33,7 +34,7 @@ interface DeviceChangeDependencies {
   auth: IdentityAuth;
   db: D1Database;
   guardian: Guardian;
-  relay: Pick<ValueOperatorPort, "removeDevice">;
+  relay: Pick<ValueOperatorPort, "joinDevice" | "removeDevice">;
 }
 
 /**
@@ -71,6 +72,7 @@ const approveDeviceChange = (request: Request, { auth, db, guardian, relay }: De
     if (change.action === "ADD") {
       yield* Effect.promise(() => recordApprovedAccount(db, ownAccount, realmsId));
       yield* recordDeviceSession(db, realmsId, change.deviceKey, session.session.id);
+      if (isPermanentChain(chain.chainId)) yield* joinDeviceOnChain(relay, realmsId, change, signature);
     }
     if (change.action === "REVOKE") {
       yield* recordRemovedDevice(db, realmsId, change.deviceKey, session.session.id);
@@ -99,7 +101,7 @@ const BotDeviceRequest = Schema.Struct({
  */
 export const handleBotDeviceApproval = (
   request: Request,
-  { db, guardian }: { db: D1Database; guardian: Guardian },
+  { db, guardian, relay }: Omit<DeviceChangeDependencies, "auth">,
 ): Promise<Response> =>
   Effect.runPromise(
     Effect.gen(function* () {
@@ -130,6 +132,8 @@ export const handleBotDeviceApproval = (
       }
       const change: DeviceChange = requested;
       const signature = yield* signDeviceChange(db, guardian, change);
+      const listed = yield* Effect.promise(() => directoryShardOf(db, chainId));
+      if (listed && isPermanentChain(chainId)) yield* joinDeviceOnChain(relay, botRealmsId(label), change, signature);
       return json({ ...change, signature: [signature.r, signature.s] });
     }).pipe(
       Effect.catchTag("DeviceRequestError", (error) => Effect.succeed(json({ error: error.code }, error.status))),
@@ -216,15 +220,28 @@ const recordRemovedDevice = (db: D1Database, realmsId: string, deviceKey: string
     ]),
   );
 
+const joinDeviceOnChain = (
+  relay: DeviceChangeDependencies["relay"],
+  realmsId: string,
+  { chainId, deviceKey }: DeviceChange,
+  { r, s }: { r: string; s: string },
+) =>
+  sentByRelay("device_join_unavailable", () => relay.joinDevice({ chainId, realmsId, deviceKey, signature: [r, s] }));
+
 const removeDeviceOnShard = (
   relay: DeviceChangeDependencies["relay"],
   { chainId, account, deviceKey }: DeviceChange,
   { r, s }: { r: string; s: string },
 ) =>
+  sentByRelay("device_removal_unavailable", () =>
+    relay.removeDevice({ chainId, account, deviceKey, signature: [r, s] }),
+  );
+
+const sentByRelay = (unavailable: string, send: () => ReturnType<ValueOperatorPort["removeDevice"]>) =>
   Effect.gen(function* () {
     const answer = yield* Effect.tryPromise({
-      try: () => relay.removeDevice({ chainId, account, deviceKey, signature: [r, s] }),
-      catch: () => new DeviceRequestError({ code: "device_removal_unavailable", status: 503 }),
+      try: send,
+      catch: () => new DeviceRequestError({ code: unavailable, status: 503 }),
     });
     if ("error" in answer) return yield* new DeviceRequestError(answer.error);
   });

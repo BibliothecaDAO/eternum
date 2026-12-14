@@ -83,6 +83,14 @@ export class ShardOperator {
       await this.gasBound(),
     );
   }
+  async joinDevice(realmsId: string, deviceKey: string, signature: readonly [string, string]) {
+    const { gamesAddress } = this.target;
+    return this.invoke(
+      { contractAddress: gamesAddress, entrypoint: "join", calldata: [realmsId, deviceKey, ...signature] },
+      await this.gasBound(),
+      executedReceipt,
+    );
+  }
   private async adminCall(entrypoint: AdminEntrypointName, args: Record<string, unknown>): Promise<[string[], bigint]> {
     this.adminAbi ??= this.head().then(({ block_number }) =>
       readShardAbi(this.provider, this.target.gamesAddress, block_number),
@@ -127,9 +135,9 @@ export class ShardOperator {
   private invokeGames(entrypoint: GameEntrypointName, calldata: string[], bound: bigint) {
     return this.invoke({ contractAddress: this.target.gamesAddress, entrypoint, calldata }, bound);
   }
-  private async invoke(call: Call, bound: bigint) {
+  private async invoke(call: Call, bound: bigint, receiptOf = closedBlockReceipt) {
     const submitted = await oneTransactionAtATime(this.target, () => this.submitInNonceOrder(call, bound));
-    const receipt = await closedBlockReceipt(this.provider, submitted.transaction_hash).catch((error: unknown) => {
+    const receipt = await receiptOf(this.provider, submitted.transaction_hash).catch((error: unknown) => {
       if (error instanceof Error && error.message === RECEIPT_UNAVAILABLE) nextNonces.delete(signerKey(this.target));
       throw error;
     });
@@ -177,9 +185,12 @@ export interface PlayPins {
 type AdminPlay = "MarkGameSettled";
 
 const CLOSED = ["ACCEPTED_ON_L2", "ACCEPTED_ON_L1"] as const;
+const EXECUTED = ["PRE_CONFIRMED", ...CLOSED] as const;
 const RECEIPT_UNAVAILABLE = "shard_receipt_unavailable";
 const closedBlockReceipt = (provider: RpcProvider, transactionHash: string) =>
   pollReceipt(provider, transactionHash, CLOSED, 250, 30_000);
+const executedReceipt = (provider: RpcProvider, transactionHash: string) =>
+  pollReceipt(provider, transactionHash, EXECUTED, 100, 5_000);
 
 /** The public proxy masks missing receipts; polling transport errors is bounded and never assumes inclusion. */
 const pollReceipt = async (
