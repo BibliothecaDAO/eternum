@@ -1,4 +1,4 @@
-import type { Account, RpcProvider } from "starknet";
+import { hash, type Account, type RpcProvider } from "starknet";
 import type { HeraldGameSnapshot } from "@bibliothecadao/eternum/game-sync";
 import {
   nativeIdentifiers,
@@ -31,7 +31,7 @@ interface Site {
 export interface BlitzSeating {
   startSettlingAt: number;
   endAt: number;
-  recorded: boolean;
+  roster: bigint[];
   seated: bigint[];
   openSites: Site[];
 }
@@ -73,6 +73,27 @@ export async function recordRoster(
   await waitForSuccess(provider, transaction_hash);
 }
 
+const STORAGE_ADDRESSES = 2n ** 251n - 256n;
+
+const rosterStorage = (member: string, ...keys: number[]) =>
+  BigInt(
+    [hash.getSelectorFromName(member), ...keys].reduce<string>(
+      (base, key) => hash.computePedersenHash(base, key),
+      hash.getSelectorFromName("roster"),
+    ),
+  ) % STORAGE_ADDRESSES;
+
+export async function recordedRoster(
+  provider: Pick<RpcProvider, "getStorageAt">,
+  games: string,
+  gameId: number,
+): Promise<bigint[]> {
+  const read = async (member: string, ...keys: number[]) =>
+    BigInt(await provider.getStorageAt(games, rosterStorage(member, ...keys), "latest"));
+  const size = Number(await read("sizes", gameId));
+  return Promise.all(Array.from({ length: size }, (_, index) => read("players", gameId, index)));
+}
+
 export function readRoster(text: readonly string[]): bigint[] {
   const players = text.map((address) => {
     if (!/^0x[0-9a-fA-F]{1,64}$/.test(address) || BigInt(address) === 0n)
@@ -84,19 +105,18 @@ export function readRoster(text: readonly string[]): bigint[] {
   return players;
 }
 
-export function blitzSeatingOf(snapshot: Pick<HeraldGameSnapshot, "models">): BlitzSeating {
+export function blitzSeatingOf(snapshot: Pick<HeraldGameSnapshot, "models">, roster: bigint[]): BlitzSeating {
   const rows = (name: (typeof SEATING_MODELS)[number]) =>
     (snapshot.models.find(({ model }) => model === name)?.rows ?? []).map(({ value }) => value);
   const [game] = rows("GameRegistry");
   if (Number(game?.family) !== nativeIdentifiers.family.BLITZ) throw new Error("Not a Blitz game");
-  const tiles = rows("TileOccupancy");
-  const heldBy = (occupier: NativeTileOccupier) => tiles.filter(({ category }) => Number(category) === occupier);
-  const reserved = heldBy(NativeTileOccupier.ReservedHyperstructure);
-  const raised = heldBy(NativeTileOccupier.Hyperstructure);
+  const reserved = rows("TileOccupancy").filter(
+    ({ category }) => Number(category) === NativeTileOccupier.ReservedHyperstructure,
+  );
   return {
     startSettlingAt: Number(game!.start_settling_at),
     endAt: Number(game!.end_at),
-    recorded: reserved.length + raised.length > 0,
+    roster,
     seated: rows("PlayerEntry").map(({ owner }) => BigInt(String(owner))),
     openSites: reserved.map(({ alt, col, row }) => ({ alt: alt === true, x: Number(col), y: Number(row) })),
   };
@@ -105,23 +125,22 @@ export function blitzSeatingOf(snapshot: Pick<HeraldGameSnapshot, "models">): Bl
 export async function seatBlitzGame(actions: SeatingActions, players: readonly bigint[]): Promise<BlitzSeating> {
   let seating = await actions.read();
   if ((await actions.now()) >= seating.endAt) return seating;
-  if (!seating.recorded) {
+  if (seating.roster.length === 0) {
     await actions.record();
     seating = await actions.read();
   }
   refuseAnotherRoster(seating, players);
   if (seating.startSettlingAt - (await actions.now()) > LONGEST_WAIT_SECONDS) return seating;
   await actions.waitUntil(seating.startSettlingAt);
-  if (seating.seated.length < players.length) {
+  if (seating.seated.length < seating.roster.length) {
     await actions.seatEveryPlayer(seatCommand());
     seating = await actions.read();
-    refuseAnotherRoster(seating, players);
   }
   for (const site of seating.openSites) await actions.raise(raiseCommand(site));
   return actions.read();
 }
 
-function refuseAnotherRoster({ seated }: BlitzSeating, players: readonly bigint[]) {
-  if (seated.length > players.length || seated.some((owner) => !players.includes(owner)))
-    throw new Error("This game already seats another roster");
+function refuseAnotherRoster({ roster }: BlitzSeating, players: readonly bigint[]) {
+  if (roster.length !== players.length || roster.some((player) => !players.includes(player)))
+    throw new Error("This game already holds another roster, and a recorded roster never changes");
 }

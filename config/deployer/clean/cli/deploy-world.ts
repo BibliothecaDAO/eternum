@@ -8,6 +8,7 @@ import {
 import {
   blitzSeatingOf,
   readRoster,
+  recordedRoster,
   recordRoster,
   rosterCall,
   seatBlitzGame,
@@ -134,7 +135,10 @@ async function runSeatBlitz(args: CliArgs) {
     {
       read: async () => {
         const head = await node.getBlockNumber();
-        return blitzSeatingOf(await readConfirmedRows(heraldUrl, gameId, head));
+        return blitzSeatingOf(
+          await readConfirmedRows(heraldUrl, gameId, head),
+          await recordedRoster(node, manifest.world.address, gameId),
+        );
       },
       record: () =>
         recordRoster(
