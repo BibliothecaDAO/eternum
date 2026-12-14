@@ -225,6 +225,18 @@ def seat_blitz_command(env, game_id, players):
             "--identity", env["GAMEPLAY_CONTRACTS_PATH"], "--players", ",".join(players)]
 
 
+def replace_key(config, arguments):
+    env = environment(config)
+    chain_id = json.loads((DATA / "native-world.json").read_text())["shard"]["chainId"]
+    guardian = shard.read_guardian_identity(config["guardian_url"], chain_id)["guardianPublicKey"]
+    subprocess.run(replace_key_command(guardian, *arguments), cwd=ROOT, env=env, check=True)
+    publish("native-world.json", PUBLIC)
+
+
+def replace_key_command(published_guardian, role, *leaked):
+    return ["bun", "deploy/athanor/scripts/replace-key.ts", str(DATA), role, published_guardian, *leaked]
+
+
 def check_release_line():
     if (DATA / "initialized.json").exists():
         shard.run(["bun", "config/deployer/clean/cli/deploy-world.ts", "--preflight",
@@ -284,5 +296,7 @@ if __name__ == "__main__":
         catch_up_castles(config, game_id_of(sys.argv[2:]))
     elif action == "seat-blitz":
         seat_blitz(config, game_id_of(sys.argv[2:3]), sys.argv[3:])
+    elif action == "replace-key":
+        replace_key(config, sys.argv[2:])
     else:
-        raise ValueError("Expected prepare, preflight, release, deploy, catch-up-castles or seat-blitz")
+        raise ValueError("Expected prepare, preflight, release, deploy, catch-up-castles, seat-blitz or replace-key")

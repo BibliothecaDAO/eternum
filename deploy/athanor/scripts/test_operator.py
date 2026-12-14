@@ -7,6 +7,7 @@ import importlib.util
 import shard
 import operator_token
 import catch_up_castles
+import replace_key
 import seat_blitz
 
 spec = importlib.util.spec_from_file_location("shard_operator", Path(__file__).with_name("operator-command.py"))
@@ -111,3 +112,41 @@ class SeatBlitzTest(unittest.TestCase):
             "--manifest", "/data/native-world.json", "--rpc-url", shard.PRIVATE_NODE_RPC_URL,
             "--play-rpc-url", "http://rpc:8080", "--game-id", "5",
             "--identity", "/data/gameplay-contracts.json", "--players", "0x1,0x2"])
+
+
+class ReplaceKeyTest(unittest.TestCase):
+    def test_only_an_environment_a_role_and_one_public_key_reach_the_credential(self):
+        for arguments in ([], ["dev"], ["staging", "guardian"], ["dev", "launcher"], ["dev", "guardian", "key"],
+                          ["dev", "randomness", "0x1", "0x2"]):
+            with self.subTest(arguments=arguments), patch.object(operator, "operator_environment") as credential, \
+                    patch.object(operator.os, "execve") as execute:
+                with self.assertRaisesRegex(ValueError, "replace-key takes dev or production"):
+                    operator.run("replace-key", arguments)
+                credential.assert_not_called()
+                execute.assert_not_called()
+
+    def run_command(self, arguments):
+        directory, inputs = Path("/opt/athanor/runs/dev"), {"public_herald_url": "https://herald.example"}
+        steps = []
+        with patch.object(replace_key.deploy, "environment_target", return_value={"runDirectory": str(directory)}), \
+                patch.object(replace_key.deploy, "load_inputs", return_value=inputs), \
+                patch.object(replace_key.shard, "run_identity", return_value={"chain_id": "REALMS_DEV"}), \
+                patch.object(replace_key.shard, "isolated_stack_lock"), \
+                patch.object(replace_key.subprocess, "run", side_effect=lambda command, **_: steps.append(command)), \
+                patch.object(replace_key.deploy, "run_compose", side_effect=lambda _, *command: steps.append(command)), \
+                patch.object(replace_key.deploy, "replace_herald", side_effect=lambda _: steps.append("herald")), \
+                patch.object(replace_key, "wait_for_identity", side_effect=steps.append):
+            self.assertEqual(replace_key.run(arguments), 0)
+        return steps
+
+    def test_a_report_restarts_nothing_and_a_replacement_restarts_the_rpc_then_herald(self):
+        init = [*shard.DOCKER, "compose", "--project-directory", "/opt/athanor/runs/dev", "run", "--rm", "--no-deps",
+                "init", "replace-key", "randomness"]
+        self.assertEqual(self.run_command(["dev", "randomness"]), [init])
+        self.assertEqual(self.run_command(["dev", "randomness", "0xbad"]), [
+            [*init, "0xbad"], ("up", "-d", "--no-deps", "--force-recreate", "rpc"), "herald",
+            {"public_herald_url": "https://herald.example", "chain_id": "REALMS_DEV"}])
+
+    def test_init_gives_the_published_guardian_and_never_a_private_key(self):
+        self.assertEqual(load_init().replace_key_command("0x600d", "guardian", "0xbad"), [
+            "bun", "deploy/athanor/scripts/replace-key.ts", "/data", "guardian", "0x600d", "0xbad"])

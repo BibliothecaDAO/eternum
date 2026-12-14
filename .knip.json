@@ -23,6 +23,7 @@
         "deploy/athanor/cosigner/alerts.ts",
         "deploy/release/facts.ts",
         "deploy/athanor/scripts/inspect-shard-roles.ts",
+        "deploy/athanor/scripts/replace-key.ts",
         "deploy/athanor/scripts/warm-native-classes.ts",
         "deploy/athanor/scripts/read-rpc.ts",
         "deploy/athanor/scripts/unapproved-devices.ts!",
