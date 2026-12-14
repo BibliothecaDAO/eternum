@@ -668,6 +668,7 @@ class PackageStartTest(unittest.TestCase):
         self.assertEqual(commands[0][commands[0].index("--relay-key") + 1], "0xa2")
         logs = [call.args[2] for call in shard.run.call_args_list if call.args[0] in commands]
         self.assertEqual(logs, ["release-2-deploy", "release-3-deploy"])
+        self.assertEqual(self.checked_from(), ["42", "42"])
 
 
     def checked_from(self):

@@ -173,8 +173,9 @@ def warm_native_classes(env):
 
 def bring_to_shipped_releases(config):
     env = environment(config)
-    shard.wait_for_endpoint(env["RPC_URL"], rpc=True)
+    unchecked = remember_first_unchecked_block(shard.wait_for_head_block(env["RPC_URL"]) + 1)
     shard.register_world_releases(config, DATA, env, shipped_releases())
+    check_provable_blocks(env, unchecked)
     publish("native-world.json", PUBLIC)
     warm_native_classes(env)
 
