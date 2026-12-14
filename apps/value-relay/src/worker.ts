@@ -16,8 +16,7 @@ import {
   PackCredit,
   StarknetWalletGrant,
 } from "./fragment-credit";
-import { DeviceJoin, joinDevice } from "./device-join";
-import { DeviceRemoval, removeDevice } from "./device-removal";
+import { DeviceJoin, DeviceRemoval, joinDevice, removeDevice } from "./device-change";
 import { PlayerRequestError } from "./player-request";
 import { joinShardOperator } from "./shard-account";
 import { decodeRelaySettings, ledgerAddress, ledgerContractOf, type RelaySettings } from "./environment";

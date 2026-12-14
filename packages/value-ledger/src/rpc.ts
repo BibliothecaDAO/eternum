@@ -139,19 +139,26 @@ const isContractMissing = (error: unknown): boolean =>
  * provider, so the check names only this method, not either client's class.
  */
 export interface ClassHashReader {
-  getClassHashAt(address: string, block: number): Promise<string>;
+  getClassHashAt(address: string, block: number | "pre_confirmed"): Promise<string>;
+}
+
+export async function isDeployedAt(
+  provider: ClassHashReader,
+  address: string,
+  block: number | "pre_confirmed",
+): Promise<boolean> {
+  try {
+    await provider.getClassHashAt(address, block);
+    return true;
+  } catch (error) {
+    if (isContractMissing(error)) return false;
+    throw error;
+  }
 }
 
 /** Whether a contract first exists at this block: present there and absent one block before. */
 export async function isDeploymentBlock(provider: ClassHashReader, address: string, block: number): Promise<boolean> {
-  const presentAt = async (number: number) => {
-    try {
-      await provider.getClassHashAt(address, number);
-      return true;
-    } catch (error) {
-      if (isContractMissing(error)) return false;
-      throw error;
-    }
-  };
-  return block > 0 && (await presentAt(block)) && !(await presentAt(block - 1));
+  return (
+    block > 0 && (await isDeployedAt(provider, address, block)) && !(await isDeployedAt(provider, address, block - 1))
+  );
 }

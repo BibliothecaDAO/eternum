@@ -12,6 +12,7 @@ vi.mock("@realms-world/value-ledger/shard", async (original) => ({
   ShardOperator: class {
     constructor(private target: { accountAddress: string; rpcUrl: string }) {}
     revokeDevice = (...call: unknown[]) => revoked(this.target.accountAddress, this.target.rpcUrl, ...call);
+    isDeployed = async () => true;
     joinDevice = (...call: unknown[]) => joined(this.target.accountAddress, this.target.rpcUrl, ...call);
   },
 }));
@@ -731,6 +732,15 @@ it("takes devices while its own was seen on the chain and no change failed since
     const join = { chainId: "0x1", realmsId: "0x4dcc", deviceKey: "0xdead", signature: ["0x5", "0x6"] };
     expect(await operator.takesDevices("0x1")).toBe(false);
     await relay.tick("0x1");
+    expect(await operator.takesDevices("0x1")).toBe(true);
+
+    const reverted = (reason: string) => new Error("shard_invoke_reverted", { cause: reason });
+    const moved = { error: { status: 409, code: "device_counter_moved" } };
+    joined.mockRejectedValueOnce(reverted("invalid guardian signature"));
+    expect(await operator.joinDevice(join)).toEqual(moved);
+    revoked.mockRejectedValueOnce(reverted("invalid guardian signature"));
+    const removal = { chainId: "0x1", account: "0x123", deviceKey: "0xdead", signature: ["0x5", "0x6"] };
+    expect(await operator.removeDevice(removal)).toEqual(moved);
     expect(await operator.takesDevices("0x1")).toBe(true);
 
     joined.mockRejectedValueOnce(new Error("shard_receipt_unavailable"));

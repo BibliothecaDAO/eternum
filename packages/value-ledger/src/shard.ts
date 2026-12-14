@@ -4,7 +4,7 @@ import { Account, CallData, ec, type Abi, type BlockIdentifier, type Call, type 
 import { gameplayRejection } from "@bibliothecadao/provider";
 import { resolveGameTransactionResourceBounds } from "@bibliothecadao/eternum/shard-fees";
 import { readConfirmedLedgerHead } from "./codecs";
-import { rpcAt } from "./rpc";
+import { isDeployedAt, rpcAt } from "./rpc";
 import { assertAbiArguments, readShardAbi } from "./shard-abi";
 import type { AdminEntrypointName, GameEntrypointName } from "./shard-entrypoints";
 import wireIds from "../../../contracts/l3/world-native/schema/wire-ids.json";
@@ -76,6 +76,9 @@ export class ShardOperator {
   }
   async admin(entrypoint: AdminEntrypointName, args: Record<string, unknown>) {
     return this.invokeGames(entrypoint, ...(await this.adminCall(entrypoint, args)));
+  }
+  isDeployed(address: string) {
+    return isDeployedAt(this.provider, address, "pre_confirmed");
   }
   async revokeDevice(account: string, deviceKey: string, signature: readonly [string, string]) {
     return this.invoke(
