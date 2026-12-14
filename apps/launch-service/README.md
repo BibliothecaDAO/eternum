@@ -37,7 +37,7 @@ records it like any launch, so Play lists it and every release advances it. The 
 end for that start answers 409. The deployer CLI refuses a scaled preset.
 
 POST `/api/factory/blitz-games` with the operator Bearer token and `{"startsAt"}` queues a Blitz game named
-`blitz-<start timestamp>`, as long as the Blitz preset; it starts on a whole minute. The same start returns the same
+`blitz-<start timestamp>`, as long as the Blitz preset; it starts on a whole second. The same start returns the same
 run. The box records its players: `operator-command.py record-blitz-roster ENVIRONMENT GAME_ID ACCOUNT...`. Once
 settling opens, five minutes before the start, the value relay seats them and raises the hyperstructures.
 
