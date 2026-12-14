@@ -368,12 +368,16 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
     const amount = formatResourceAmount(payload.received_amount);
     const cost = formatResourceList(payload.cost, isFrontier(components));
     const made = receivedId !== null ? resourceName(receivedId, isFrontier(components)) : "Resource";
+    const started =
+      receivedId !== null
+        ? resourceAmount(payload.received_amount, receivedId, isFrontier(components))
+        : `${amount} ${made}`;
     const at = describeEntity(event.entityId, components);
     return {
       title: at
         ? `${made} production started at ${at}`
         : `${playerOf(event, components, resolvePlayerName)} started ${made} production`,
-      description: joinPieces([amount ? `${amount} ${made}` : undefined, cost ? `for ${cost}` : undefined]),
+      description: joinPieces([amount ? started : undefined, cost ? `for ${cost}` : undefined]),
       icon: "production",
     };
   },
@@ -889,10 +893,10 @@ function formatResourceAmount(amount: unknown): string | undefined {
   return formatCharge(scaledToUnits(bigIntAmount));
 }
 
-function resourceAmount(amount: unknown, resource: unknown): string {
+function resourceAmount(amount: unknown, resource: unknown, frontier = false): string {
   const scaled = amountToBigInt(amount);
   const units = scaled === null ? undefined : scaledToUnits(scaled);
-  return `${formatResourceAmount(amount) ?? sharedWords.unknown} ${resourceName(Number(resource), false, units)}`;
+  return `${formatResourceAmount(amount) ?? sharedWords.unknown} ${resourceName(Number(resource), frontier, units)}`;
 }
 
 function formatSlotLabel(value: unknown): string | undefined {
