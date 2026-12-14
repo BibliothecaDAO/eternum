@@ -172,7 +172,8 @@ describe("joining a permanent chain", () => {
 
   it("asks nothing for a device already on the account, though the service is down", async () => {
     const ask = vi.fn(async () => Promise.reject(refused("value_service_unavailable")));
-    await joinOn(chainWith({ devices: [device.publicKey], counter: 1 }).provider, ask);
+    const account = await joinOn(chainWith({ devices: [device.publicKey], counter: 1 }).provider, ask);
+    expect(BigInt(account.address)).toBe(BigInt(realmsAccountAddress("0x9", ORIGIN, permanent.contracts.games)));
     expect(ask).not.toHaveBeenCalled();
   });
 
