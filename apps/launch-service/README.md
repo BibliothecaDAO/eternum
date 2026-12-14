@@ -37,9 +37,9 @@ records it like any launch, so Play lists it and every release advances it. The 
 end for that start answers 409. The deployer CLI refuses a scaled preset.
 
 POST `/api/factory/blitz-games` with the operator Bearer token and `{"startsAt"}` queues a Blitz game named
-`blitz-<start timestamp>`, as long as the Blitz preset. The same start returns the same run. Its players are seated by
-the box: `operator-command.py seat-blitz ENVIRONMENT GAME_ID ACCOUNT...` records the roster, seats every player and
-raises the hyperstructures.
+`blitz-<start timestamp>`, as long as the Blitz preset; it starts on a whole minute. The same start returns the same
+run. Its players are seated by the box: `operator-command.py seat-blitz ENVIRONMENT GAME_ID ACCOUNT...` records the
+roster, seats every player and raises the hyperstructures.
 
 To recover a named paid slot, POST `/api/slots/:name/refund?chainId=0x...` with the operator Bearer token. This enables
 ledger refunds by cancelling before close or aborting after end; players then claim their own refund. Between close and
