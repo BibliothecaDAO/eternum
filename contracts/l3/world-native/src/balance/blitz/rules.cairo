@@ -32,7 +32,7 @@ pub const TROOP_STAMINA_CONFIG: crate::rules::TroopStaminaConfig = crate::rules:
     damage_stamina_refund: false,
     capture_stamina_refund: 0,
     stamina_gain_per_tick: 1,
-    stamina_initial: 180,
+    stamina_initial: 30,
     stamina_bonus_value: 0,
     stamina_knight_max: 180,
     stamina_paladin_max: 180,
