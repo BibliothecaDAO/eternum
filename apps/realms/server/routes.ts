@@ -9,6 +9,7 @@ import type { IdentityAuth } from "./auth";
 import { handleChatRetention } from "./chat/retention";
 import { routeChat } from "./chat/routes";
 import { handleBotDeviceApproval, handleDeviceChange } from "./devices";
+import { handleUnapprovedDeviceRemoval, handleUnapprovedDevices } from "./unapproved-devices";
 import { claimSocialHandoff, returnFromProvider, startSocialSignIn } from "./social-handoff";
 import {
   directoryShard,
@@ -160,6 +161,10 @@ export const routeIdentityRequest = async (
       relay: env.VALUE_RELAY,
     });
   }
+  if (pathname === "/api/operator/devices/unapproved" && request.method === "POST")
+    return handleUnapprovedDevices(request, { db: env.DB, guardian: env.GUARDIAN, relay: env.VALUE_RELAY });
+  if (pathname === "/api/operator/devices/remove-unapproved" && request.method === "POST")
+    return handleUnapprovedDeviceRemoval(request, { db: env.DB, guardian: env.GUARDIAN, relay: env.VALUE_RELAY });
   if (pathname === SLOW_TAP_PATH && request.method === "POST") {
     if (!(await withinPublicBudget(env, "slow-tap", request))) return json({ error: "too_many_requests" }, 429);
     return handleSlowTap(request);

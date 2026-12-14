@@ -1308,6 +1308,52 @@ describe("identity Worker", () => {
     ]);
   });
 
+  it("names the keys of a permanent chain it never approved, and signs the removal of those alone", async () => {
+    const chainId = shortString.encodeShortString("REALMS_DEV");
+    const approved = { account: "0x00a1", deviceKey: "0x0d1" };
+    const stolen = { account: "0xa1", deviceKey: "0xbad" };
+    await env.DB.prepare(
+      'INSERT INTO "approved_devices" ("account", "deviceKey", "approvedAt") VALUES (?, ?, 1) ON CONFLICT DO NOTHING',
+    )
+      .bind(normalizeStarknetAddress(approved.account), normalizeStarknetAddress(approved.deviceKey))
+      .run();
+    const operator = createBrowser();
+    const ask = async (path: string, body: object, token: string | undefined = OPERATOR_TOKEN) => {
+      const response = await operator.request(`/api/operator/devices/${path}`, { body, token });
+      return [response.status, await response.json()];
+    };
+    onTestFinished(() => listShard("https://devices.realms.test", CHAIN_ID).then(() => undefined));
+    await listShard("https://permanent.realms.test", chainId);
+    relay.mockClear();
+
+    expect(await ask("unapproved", { chainId, devices: [approved, stolen] })).toEqual([
+      200,
+      {
+        unapproved: [
+          {
+            account: normalizeStarknetAddress(stolen.account),
+            deviceKey: normalizeStarknetAddress(stolen.deviceKey),
+          },
+        ],
+      },
+    ]);
+    expect(await ask("remove-unapproved", { chainId, ...approved, counter: 3 })).toEqual([
+      409,
+      { error: "device_approved" },
+    ]);
+    expect(await ask("remove-unapproved", { chainId: CHAIN_ID, ...stolen, counter: 3 })).toEqual([
+      403,
+      { error: "approvals_not_recorded_on_this_chain" },
+    ]);
+    expect((await ask("unapproved", { chainId, devices: [stolen] }, "wrong"))[0]).toBe(401);
+    expect((await ask("remove-unapproved", { chainId, ...stolen, counter: 3 }, "wrong"))[0]).toBe(401);
+    expect(relay).not.toHaveBeenCalled();
+
+    expect(await ask("remove-unapproved", { chainId, ...stolen, counter: 3 })).toEqual([200, { removed: "0xbad" }]);
+    const { r, s } = await env.GUARDIAN.signDeviceChange({ chainId, ...stolen, action: "REVOKE", counter: 3 });
+    expect(relay.mock.calls).toEqual([["removeDevice", { chainId, ...stolen, signature: [r, s] }]]);
+  });
+
   it("approves only a verified account's own exact change, and never re-adds a revoked key", async () => {
     const browser = createBrowser();
     expect((await signInWithCode(browser, "approver@realms.test")).status).toBe(200);

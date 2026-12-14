@@ -306,12 +306,27 @@ async function wasRevoked(provider: ProviderInterface, address: string, deviceKe
   );
 }
 
-async function deviceChanges(provider: ProviderInterface, address: string) {
-  const changes: { kind: string; deviceKey: string }[] = [];
+export interface AccountDevice {
+  account: string;
+  deviceKey: string;
+}
+
+export async function readDevicesOfEveryAccount(provider: ProviderInterface): Promise<AccountDevice[]> {
+  const devices = new Map<string, AccountDevice>();
+  for (const { kind, account, deviceKey } of await deviceChanges(provider)) {
+    const device = `${account}:${deviceKey}`;
+    if (kind === DEVICE_ADDED) devices.set(device, { account, deviceKey });
+    else devices.delete(device);
+  }
+  return [...devices.values()];
+}
+
+async function deviceChanges(provider: ProviderInterface, address?: string) {
+  const changes: (AccountDevice & { kind: string })[] = [];
   let continuationToken: string | undefined;
   do {
     const page = await provider.getEvents({
-      address,
+      ...(address ? { address } : {}),
       keys: [[DEVICE_ADDED, DEVICE_REVOKED]],
       from_block: { block_number: 0 },
       to_block: ACCOUNT_STATE,
@@ -319,7 +334,11 @@ async function deviceChanges(provider: ProviderInterface, address: string) {
       ...(continuationToken ? { continuation_token: continuationToken } : {}),
     });
     for (const event of page.events)
-      changes.push({ kind: num.toHex(event.keys[0]), deviceKey: num.toHex(event.keys[1]) });
+      changes.push({
+        kind: num.toHex(event.keys[0]),
+        account: event.from_address,
+        deviceKey: num.toHex(event.keys[1]),
+      });
     continuationToken = page.continuation_token;
   } while (continuationToken);
   return changes;
@@ -342,7 +361,7 @@ export async function revokeAccountDevice({
   deviceKey,
   revoke,
 }: {
-  shard: DeviceShard;
+  shard: Pick<DeviceShard, "provider" | "chainId">;
   account: string;
   deviceKey: string;
   revoke: (change: DeviceChange) => Promise<unknown>;

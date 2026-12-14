@@ -15,9 +15,13 @@ import { isSessionRefusal, signedInSession } from "./session";
 const FIELD_PRIME = 2n ** 251n + 17n * 2n ** 192n + 1n;
 
 /** A field element as the account checks it: hex below the prime, so nothing is silently reduced before signing. */
-const Felt = Schema.String.pipe(
+export const Felt = Schema.String.pipe(
   Schema.check(Schema.isPattern(/^0x[0-9a-fA-F]{1,64}$/)),
   Schema.check(Schema.makeFilter((value: string) => BigInt(value) < FIELD_PRIME || "must be below the field prime")),
+);
+
+export const DeviceCounter = Schema.Int.pipe(
+  Schema.check(Schema.isBetween({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER })),
 );
 
 const DeviceChangeRequest = Schema.Struct({
@@ -25,12 +29,12 @@ const DeviceChangeRequest = Schema.Struct({
   account: Felt,
   action: Schema.Literals(["ADD", "REVOKE"]),
   deviceKey: Felt,
-  counter: Schema.Int.pipe(Schema.check(Schema.isBetween({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER }))),
+  counter: DeviceCounter,
 });
 
-class DeviceRequestError extends Data.TaggedError("DeviceRequestError")<{ code: string; status: number }> {}
+export class DeviceRequestError extends Data.TaggedError("DeviceRequestError")<{ code: string; status: number }> {}
 
-interface DeviceChangeDependencies {
+export interface DeviceChangeDependencies {
   auth: IdentityAuth;
   db: D1Database;
   guardian: Guardian;
@@ -91,7 +95,7 @@ const BotDeviceRequest = Schema.Struct({
   account: Felt,
   action: Schema.Literals(["ADD", "REVOKE"]),
   deviceKey: Felt,
-  counter: Schema.Int.pipe(Schema.check(Schema.isBetween({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER }))),
+  counter: DeviceCounter,
 });
 
 /**
@@ -143,7 +147,7 @@ export const handleBotDeviceApproval = (
     ),
   );
 
-const listedChainOf = (db: D1Database, guardian: Guardian, chainId: string) =>
+export const listedChainOf = (db: D1Database, guardian: Guardian, chainId: string) =>
   Effect.gen(function* () {
     const chain = yield* Effect.tryPromise({
       try: () => listedAccountChain({ DB: db, GUARDIAN: guardian }),
@@ -157,7 +161,7 @@ const listedChainOf = (db: D1Database, guardian: Guardian, chainId: string) =>
 const isPublicStarknet = (chainId: string) =>
   Object.values(constants.StarknetChainId).some((chain) => BigInt(chain) === BigInt(chainId));
 
-const signDeviceChange = (db: D1Database, guardian: Guardian, change: DeviceChange) =>
+export const signDeviceChange = (db: D1Database, guardian: Guardian, change: DeviceChange) =>
   Effect.gen(function* () {
     if (isPublicStarknet(change.chainId))
       return yield* new DeviceRequestError({ code: "chain_not_approved", status: 403 });
@@ -231,7 +235,7 @@ const joinDeviceOnChain = (
 ) =>
   sentByRelay("device_join_unavailable", () => relay.joinDevice({ chainId, realmsId, deviceKey, signature: [r, s] }));
 
-const removeDeviceOnShard = (
+export const removeDeviceOnShard = (
   relay: DeviceChangeDependencies["relay"],
   { chainId, account, deviceKey }: DeviceChange,
   { r, s }: { r: string; s: string },
