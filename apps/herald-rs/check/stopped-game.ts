@@ -1,6 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
+import { CairoCustomEnum } from "starknet";
 import {
   checkpointOf,
   gameRegistryEvent,
@@ -36,12 +37,22 @@ const registry = (game: string, family: number) =>
     end_at: String(START + 864_000),
   });
 
+const rules = (game: string, dayUnit?: string) => [
+  rulesEvent(game, dayUnit),
+  rowEvent("SettlementRules", [game], {
+    registration_start: 0,
+    registration_limit: 0,
+    mode: new CairoCustomEnum({ Single: {} }),
+    spacing: 4,
+  }),
+];
+
 const checkpoint = () =>
   checkpointOf([
     registry(FRONTIER, nativeIdentifiers.family.FRONTIER),
     registry(BLITZ, nativeIdentifiers.family.BLITZ),
-    rulesEvent(FRONTIER, "14400"),
-    rulesEvent(BLITZ),
+    ...rules(FRONTIER, "14400"),
+    ...rules(BLITZ),
   ]);
 
 const glory = (amount: bigint) => rowEvent("RaceMember", [FRONTIER, "1"], { glory: amount, contribution: 0n });
