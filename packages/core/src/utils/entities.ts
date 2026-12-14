@@ -101,13 +101,16 @@ export const getRealmName = (structure: NativeRows["Structure"], store: NativeFa
  */
 export const siteDisplayName = (entityId: ID): string => getEntityNameFromLocalStorage(entityId) || siteName(entityId);
 
+export const isSite = (category: StructureType): boolean =>
+  category !== StructureType.Realm && category !== StructureType.Hyperstructure;
+
 /**
  * A structure's name, and the name it had before its holder renamed it (originalName, which the rename control shows).
  * A site is named by siteDisplayName, the rule every reader of a site shares.
  */
 export const getStructureName = (structure: NativeRows["Structure"], store: NativeFactStore) => {
   const entityId = safeInteger(structure.entity_id);
-  if (structure.base.category !== StructureType.Realm && structure.base.category !== StructureType.Hyperstructure) {
+  if (isSite(structure.base.category)) {
     return { name: siteDisplayName(entityId), originalName: siteName(entityId) };
   }
   const originalName =

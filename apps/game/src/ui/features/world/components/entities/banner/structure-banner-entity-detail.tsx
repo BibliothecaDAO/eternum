@@ -6,11 +6,10 @@ import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { CompactDefenseDisplay } from "@/ui/features/military";
 import { HudPanel, HudPortrait } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
-import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { buildVillageTimerSummary } from "@/ui/shared/lib/village-timers";
 import { sharedWords, ID, StructureType, formatWait } from "@bibliothecadao/types";
-import { toHexString } from "@bibliothecadao/eternum";
+import { isSite, toHexString } from "@bibliothecadao/eternum";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
 import { usePlayerProfile } from "@/hooks/use-player-profile";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
@@ -57,9 +56,19 @@ export const StructureBannerEntityDetail = memo(
     coordsLabel,
     headerAction,
   }: StructureBannerEntityDetailProps) => {
-    const { structure, ownerDisplayName, structureDetails, resources, guards, guardSlots, isMine, isLoadingStructure } =
-      useStructureEntityDetail({ structureEntityId });
-    const mode = useGameModeConfig();
+    const {
+      structure,
+      ownerDisplayName,
+      structureDetails,
+      structureName,
+      typeLabel,
+      icon,
+      resources,
+      guards,
+      guardSlots,
+      isMine,
+      isLoadingStructure,
+    } = useStructureEntityDetail({ structureEntityId });
     const currentBlockTimestamp = useCurrentBlockTimestamp();
 
     const productionSummary = useStructureProductionSummary(structure, resources);
@@ -81,9 +90,10 @@ export const StructureBannerEntityDetail = memo(
     }
 
     if (!structure || !structureDetails) return null;
-    const structureName = mode.structure.getName(structure).name;
     const structureCategory =
       rawCategory === undefined || rawCategory === null ? undefined : (Number(rawCategory) as StructureType);
+    const site = structureCategory !== undefined && isSite(structureCategory) ? typeLabel : undefined;
+    const title = site ? words.siteTitle(structureName, site, undefined) : structureName;
     const shouldRenderVillageTimers = structureCategory === StructureType.Village;
     const villageTimerSummary = shouldRenderVillageTimers
       ? buildVillageTimerSummary({
@@ -111,7 +121,7 @@ export const StructureBannerEntityDetail = memo(
           <HudPanel
             kind="section"
             title={coordsLabel ?? ownerDisplayName ?? words.entityDetail.owner}
-            cue={coordsLabel ? headerAction : structureName}
+            cue={coordsLabel ? headerAction : title}
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2 text-hud-ink">
@@ -122,7 +132,10 @@ export const StructureBannerEntityDetail = memo(
                 )}
                 <div className="min-w-0">
                   <p className="truncate text-hud-title text-hud-ink">{ownerDisplayName}</p>
-                  <span className="block truncate text-hud-body text-hud-ink">{structureName}</span>
+                  <span className="flex min-w-0 items-center gap-1 text-hud-body text-hud-ink">
+                    {site && icon && <SemanticIcon name={icon} size={24} />}
+                    <span className="truncate">{title}</span>
+                  </span>
                 </div>
               </div>
             </div>

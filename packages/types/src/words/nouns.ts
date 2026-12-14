@@ -78,6 +78,9 @@ export const structureName = (type: StructureType, mineKind?: number): string =>
   return forms ? (forms.one ?? forms.other) : sharedWords.unknown;
 };
 
+export const blitzStructureName = (type: StructureType, mineKind?: number): string =>
+  type === StructureType.Beasts ? sharedWords.lair : structureName(type, mineKind);
+
 export const structurePlural = (type: StructureType, mineKind?: number): string =>
   structureForms(type, mineKind)?.other ?? sharedWords.unknown;
 
