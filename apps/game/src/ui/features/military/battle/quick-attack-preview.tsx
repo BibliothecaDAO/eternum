@@ -274,7 +274,7 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
   };
 
   return (
-    <div className="w-72 max-w-full px-3 py-2.5">
+    <div className="w-full px-3 py-2.5 lg:w-72">
       <div className="mb-1.5 flex items-start justify-between gap-2">
         <span className="min-w-0 break-words text-hud-label text-hud-muted">{title}</span>
         <HudIconButton icon="close" label={words.quickAttack.close} kind="quiet" onClick={closeSurface} />
