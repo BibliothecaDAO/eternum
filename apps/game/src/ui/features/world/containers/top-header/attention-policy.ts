@@ -1,5 +1,5 @@
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import type { Structure, ID } from "@bibliothecadao/types";
+import type { Structure } from "@bibliothecadao/types";
 import { getBattleTimerLeft } from "@/three/utils/combat-directions";
 
 /**
@@ -28,25 +28,15 @@ export interface CombatHistory {
   complete: boolean;
 }
 
-/**
- * The structures that need the player now, by id: those under attack (while the battle badge shows it) and those with
- * arrivals waiting. `attackedIds` says which are under attack, for a surface that words the two apart. Without the
- * combat history (still loading, or failed) nothing is under attack: an alert needs the action that caused it.
- */
 export function resolveStructureAttention(
   structures: Structure[],
-  arrivedStructureIds: ID[],
   now: number,
   guards: readonly NativeRows["Guard"][],
   combat: CombatHistory | null,
 ) {
   const attackedIds = combat ? attackedStructures(now, guards, combat) : new Set<number>();
   const attacked = structures.filter((structure) => attackedIds.has(structure.entityId));
-  const attentionIds = new Set([...attacked.map((structure) => structure.entityId), ...arrivedStructureIds]);
-  const targets = structures
-    .filter((structure) => attentionIds.has(structure.entityId))
-    .toSorted((a, b) => a.entityId - b.entityId);
-  return { attackedCount: attacked.length, attackedIds, targets };
+  return { attackedCount: attacked.length, attackedIds, targets: attacked.toSorted((a, b) => a.entityId - b.entityId) };
 }
 
 /**

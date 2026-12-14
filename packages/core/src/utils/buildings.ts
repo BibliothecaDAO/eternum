@@ -1,4 +1,4 @@
-import { BuildingType, ID, ResourcesIds } from "@bibliothecadao/types";
+import { BuildingType, ID } from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { configManager } from "../managers/config-manager";
 import { buildingCopyCost, buildingCopyMultiplier } from "./building-cost-mode";
@@ -17,13 +17,6 @@ export const getBuildingQuantity = (entityId: ID, buildingType: BuildingType, st
   ]);
   return buildingCount;
 };
-
-export const getConsumedBy = (resourceProduced: ResourcesIds) =>
-  configManager
-    .producibleResources()
-    .filter((resourceId) =>
-      configManager.getRecipeInputs(resourceId, false)!.some((input) => input.resource === resourceProduced),
-    );
 
 export const getBuildingCosts = (
   realmEntityId: ID | undefined,

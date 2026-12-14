@@ -62,7 +62,7 @@ const LISTS: Record<Game, Group[]> = {
         part("deploy", "Deploy"),
         part("panels", "Panels"),
         part("area-d", "Area D"),
-        part("windows", "Windows", "/lab/kit/windows/build"),
+        part("windows", "Windows", "/lab/kit/windows/army-transfer"),
         CHAT,
       ],
     },

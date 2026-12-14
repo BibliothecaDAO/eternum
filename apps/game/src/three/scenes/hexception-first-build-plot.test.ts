@@ -74,7 +74,7 @@ it("lights the plot for the realm's first build once the realm is shown, and not
   expect(view.taughtNow()).toEqual(NEAR);
 });
 
-it("moves the mark to the next nearest plot when its plot is built on, and lights every open plot for a ghost", () => {
+it("moves the mark to the next nearest plot when its plot is built on, and lights the one plot a ghost stands on", () => {
   useUIStore.setState({ firstBuild: BuildingType.ResourceKnightT1 });
   const view = board();
   view.scene.presentGrid({}, StructureType.Realm);
@@ -82,10 +82,10 @@ it("moves the mark to the next nearest plot when its plot is built on, and light
   expect(view.taughtNow()).toEqual(MIDDLE);
   expect(view.isBare(NEAR)).toBe(true);
 
-  // A building picked to place: every plot it may stand on, the mark among them.
   view.scene.buildingPreview = { getPreviewBuilding: () => ({ type: BuildingType.ResourceKnightT1 }) };
+  view.scene.pinnedPlot = NEAR;
   view.scene.updateBuildingHighlight(NEAR, false);
   expect(view.isBare(NEAR)).toBe(false);
   expect(view.taughtNow()).toBeNull();
-  expect(view.litNow()).toEqual([FAR, MIDDLE, NEAR]);
+  expect(view.litNow()).toEqual([NEAR]);
 });

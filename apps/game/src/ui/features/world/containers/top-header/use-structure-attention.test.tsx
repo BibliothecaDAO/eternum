@@ -30,9 +30,6 @@ vi.mock("@/hooks/helpers/use-native-facts", async () =>
 vi.mock("@/hooks/store/use-account-store", () => ({
   useAccountStore: (select: (state: unknown) => unknown) => select({ account: { address: ME } }),
 }));
-vi.mock("@/hooks/store/use-ui-store", () => ({
-  useUIStore: (select: (state: unknown) => unknown) => select({ arrivedArrivalStructureIds: [] }),
-}));
 vi.mock("@/hooks/use-fact-view", () => ({ useFactView: () => [{ entityId: 1 }] }));
 vi.mock("@/sync/fact-views", () => ({ playerStructuresView: {} }));
 vi.mock("@/three/utils/utils", async (importOriginal) => ({

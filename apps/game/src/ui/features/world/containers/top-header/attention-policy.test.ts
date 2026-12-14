@@ -60,20 +60,19 @@ const history = (stories: Parameters<typeof guardActions>[0], complete = false):
 });
 const attacked = (guards: NativeRows["Guard"][], combat: CombatHistory | null, now = 120) =>
   [
-    ...resolveStructureAttention([structure(1), structure(2), structure(3)], [], now, guards, combat).attackedIds,
+    ...resolveStructureAttention([structure(1), structure(2), structure(3)], now, guards, combat).attackedIds,
   ].toSorted();
 
-it("counts attacked structures once and deduplicates navigation with arrival targets", () => {
+it("counts and lists a structure struck on several guards once", () => {
   const combat = history([battle(90, 3, THEM, ME)]);
   const result = resolveStructureAttention(
     [structure(3), structure(2), structure(1)],
-    [3, 1, 1, 99],
     100,
     [guard(3, 110), guard(3, 120)],
     combat,
   );
   expect(result.attackedCount).toBe(1);
-  expect(result.targets.map((target) => target.entityId)).toEqual([1, 3]);
+  expect(result.targets.map((target) => target.entityId)).toEqual([3]);
 });
 it("expires attacks at the same boundary as battle badges", () => {
   expect(attacked([guard(1, 120)], history([battle(60, 1, THEM, ME)]))).toEqual([]);

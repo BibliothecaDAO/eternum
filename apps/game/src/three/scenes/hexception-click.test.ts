@@ -12,11 +12,9 @@ const SHOWN_REALM = 8;
  * The realm view's click as the scene answers it, the store's own building selection behind it, over a board of
  * open plots.
  */
-const realmView = (ghost: object | null, pinnedPlot: { col: number; row: number } | null = null) =>
+const realmView = () =>
   Object.assign(Object.create(HexceptionScene.prototype), {
     state: useUIStore.getState(),
-    buildingPreview: { getPreviewBuilding: () => ghost },
-    pinnedPlot,
     shownRealmId: SHOWN_REALM,
     tileManager: { isHexOccupied: () => false },
   }) as { onHexagonClick: (hex: { col: number; row: number } | null) => Promise<void> };
@@ -32,22 +30,7 @@ afterEach(() => {
 // Owner, 27 October 2026: "empty ground lets go"; audit 10-27: the realm view's building card stayed.
 it("lets go of the building or plot tapped before when the click lands on empty ground", async () => {
   useUIStore.getState().setSelectedBuildingHex({ structureId: 7, innerCol: 10, innerRow: 11 });
-  await realmView(null).onHexagonClick(null);
-  expect(useUIStore.getState().selectedBuildingHex).toBeNull();
-});
-
-it("keeps the plot while a building's ghost follows the pointer, waiting for its plot", async () => {
-  const plot = { structureId: 7, innerCol: 10, innerRow: 11 };
-  useUIStore.getState().setSelectedBuildingHex(plot);
-  await realmView({ type: 1 }).onHexagonClick(null);
-  expect(useUIStore.getState().selectedBuildingHex).toEqual(plot);
-});
-
-// Review 10-28: the build sheet pins its chosen building's ghost to the plot it opened on; that ghost is the sheet's,
-// so empty ground still lets go of the plot, and the sheet with its ghost goes with it.
-it("lets go of the plot when the click lands on empty ground while the build sheet's ghost stands pinned on it", async () => {
-  useUIStore.getState().setSelectedBuildingHex({ structureId: 7, innerCol: 10, innerRow: 11 });
-  await realmView({ type: 1 }, { col: 10, row: 11 }).onHexagonClick(null);
+  await realmView().onHexagonClick(null);
   expect(useUIStore.getState().selectedBuildingHex).toBeNull();
 });
 
@@ -56,7 +39,7 @@ it("lets go of the plot when the click lands on empty ground while the build she
 it("names the realm the board draws in the plot a player taps", async () => {
   vi.spyOn(configManager, "isGameOver").mockReturnValue(false);
   useUIStore.setState({ structureEntityId: 7, isSpectating: false });
-  await realmView(null).onHexagonClick(OPEN_PLOT);
+  await realmView().onHexagonClick(OPEN_PLOT);
   expect(useUIStore.getState().selectedBuildingHex).toEqual({
     structureId: SHOWN_REALM,
     innerCol: OPEN_PLOT.col,
@@ -68,6 +51,6 @@ it("names the realm the board draws in the plot a player taps", async () => {
 it("treats an open plot as empty ground for a viewer, letting go of what was tapped", async () => {
   useUIStore.setState({ structureEntityId: SHOWN_REALM, isSpectating: true });
   useUIStore.getState().setSelectedBuildingHex({ structureId: SHOWN_REALM, innerCol: 10, innerRow: 11 });
-  await realmView(null).onHexagonClick(OPEN_PLOT);
+  await realmView().onHexagonClick(OPEN_PLOT);
   expect(useUIStore.getState().selectedBuildingHex).toBeNull();
 });

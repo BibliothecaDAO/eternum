@@ -16,8 +16,5 @@
   "apps/game/src/ui/features/frontier/sites/map-site-card.tsx": 1,
   "apps/game/src/ui/features/frontier/sites/supply-post-sheet.tsx": 1,
   "apps/game/src/ui/features/frontier/spire-card.tsx": 1,
-  "apps/game/src/ui/features/settlement/construction/select-preview-building.tsx": 1,
-  "apps/game/src/ui/features/settlement/construction/use-plot-construction.ts": 1,
-  "apps/game/src/ui/features/settlement/production/inline-production.tsx": 1,
   "apps/game/src/ui/features/world/components/bottom-right-panel/bottom-right-panel.tsx": 1
 }

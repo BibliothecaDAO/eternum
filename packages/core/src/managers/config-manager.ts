@@ -6,7 +6,6 @@ import {
   BiomeType,
   BuildingType,
   CapacityConfig,
-  EntityType,
   getProducedResource,
   RESOURCE_PRECISION,
   ResourcesIds,
@@ -23,7 +22,6 @@ import { buildingCostModeOf, type BuildingCostMode } from "../utils/building-cos
 import { enabledHelpTransfers, type HelpBetween, type HelpTransfer } from "../utils/army-help";
 import { type GameCommand, isCommandEnabled, isModeRuleEnabled } from "../utils/mode-rules";
 import { tierStrength } from "../utils/tier-strength";
-import { hasEnabledProductionPath } from "../utils/production-path";
 import { disposeActiveGameSyncRuntime } from "../sync/game-sync-runtime";
 import { getBlockTimestamp } from "../utils/timestamp";
 import type { BiomeClimateConfig } from "../utils/biome";
@@ -105,45 +103,15 @@ export class ClientConfigManager {
    * The resources this game can produce. Every game holds a recipe row for all 58 resources (the chain refuses fewer);
    * relics and similar carry an empty one.
    */
-  producibleResources(): ResourcesIds[] {
-    return [...this.facts().inGame("ProductionRecipe", this.gameId)]
-      .filter((row) => row.complex_output > 0n || row.simple_output > 0n)
-      .map((row) => row.resource_type as ResourcesIds)
-      .toSorted((a, b) => a - b);
-  }
   getRecipeInputs(resourceId: ResourcesIds, simple: boolean) {
     const recipe = this.facts().get("ProductionRecipe", { game_id: this.gameId, resource_type: resourceId });
     if (!recipe) return missingRule(`production recipe for resource ${resourceId}`);
     return displayAmounts(simple ? recipe.simple_inputs : recipe.complex_inputs);
   }
-  /**
-   * A producible resource's recipe inputs, for callers that plan production. Producible means a recipe row with an
-   * output, so the row exists; a miss is a bug in every environment, never a recipe of no inputs.
-   */
-  requireRecipeInputs(resourceId: ResourcesIds, simple: boolean) {
-    const inputs = this.getRecipeInputs(resourceId, simple);
-    if (inputs === undefined) throw new Error(`Producible resource ${resourceId} has no readable recipe`);
-    return inputs;
-  }
   getRecipeOutput(resourceId: ResourcesIds, simple: boolean) {
     const recipe = this.facts().get("ProductionRecipe", { game_id: this.gameId, resource_type: resourceId });
     if (!recipe) return missingRule(`production recipe for resource ${resourceId}`);
     return this.divideByPrecision(Number(simple ? recipe.simple_output : recipe.complex_output));
-  }
-  /**
-   * A recipe in the chain's own integer units, as refill_from_recipes spends and makes it: what each cycle burns and
-   * makes. The simple recipe is labor's, the complex one resources'.
-   */
-  getRecipeUnits(resourceId: ResourcesIds, simple: boolean) {
-    const recipe = this.facts().get("ProductionRecipe", { game_id: this.gameId, resource_type: resourceId });
-    if (!recipe) return missingRule(`production recipe for resource ${resourceId}`);
-    return {
-      inputs: (simple ? recipe.simple_inputs : recipe.complex_inputs).map(({ resource_type, amount }) => ({
-        resource: resource_type as ResourcesIds,
-        units: BigInt(amount),
-      })),
-      outputUnits: BigInt(simple ? recipe.simple_output : recipe.complex_output),
-    };
   }
   /** The upgrade recipes this game defines, by the level they unlock. */
   realmUpgradeRecipes() {
@@ -186,11 +154,6 @@ export class ClientConfigManager {
     if (category === StructureType.Realm) return limits.realm_max;
     if (category === StructureType.Village) return limits.village_max;
     return 0;
-  }
-  getResourceWeightKg(resourceId: number) {
-    const rule = this.facts().get("ResourceRule", { game_id: this.gameId, resource_type: resourceId });
-    if (!rule) return missingRule(`resource rule for resource ${resourceId}`);
-    return Number(rule.unit_weight) / 1000;
   }
   getTravelStaminaCost(biome: BiomeType, troopType: TroopType) {
     const config = this.rules().troop_stamina_config;
@@ -343,11 +306,6 @@ export class ClientConfigManager {
     return Number(grams) / 1000;
   }
   /** Seconds a donkey takes per tile; donkeys carrying troops have their own pace. */
-  getSpeedConfig(entityType: EntityType, carriesTroops = false): number {
-    if (entityType !== EntityType.DONKEY) throw new Error("Unknown entity speed");
-    const speed = this.rules().speed_config;
-    return carriesTroops ? speed.donkey_sec_per_km_troops : speed.donkey_sec_per_km;
-  }
   getBuildingConfig() {
     return this.rules().building_config;
   }
@@ -359,13 +317,6 @@ export class ClientConfigManager {
   }
   isCommandEnabled(command: GameCommand): boolean {
     return isCommandEnabled(this.rules(), command);
-  }
-  /** Whether a player can refill this resource's production in this game; see hasEnabledProductionPath. */
-  canRefillProduction(resourceId: number): boolean {
-    return hasEnabledProductionPath(
-      this.facts().get("ProductionRecipe", { game_id: this.gameId, resource_type: resourceId }),
-      this.isCommandEnabled("BurnResourceForResourceProduction"),
-    );
   }
   getSettlementConfig() {
     return this.facts().require("SettlementRules", { game_id: this.gameId });

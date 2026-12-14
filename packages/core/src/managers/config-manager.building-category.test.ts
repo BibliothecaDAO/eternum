@@ -73,37 +73,27 @@ describe("native immutable configuration", () => {
         complex_cost: [],
       });
     for (let resource = 1; resource <= 58; resource++) {
-      expect(manager.getResourceWeightKg(resource)).toBeTypeOf("number");
       expect(manager.getRecipeInputs(resource, false)).toBeDefined();
       expect(manager.getRecipeOutput(resource, true)).toBeTypeOf("number");
     }
     for (let category = 1; category <= 40; category++)
       expect(manager.getBuildingCosts(category as BuildingType, false)).toEqual([]);
-    expect(manager.producibleResources()).toHaveLength(58 - 19);
-    expect(manager.producibleResources()).not.toContain(39);
   });
 
   it("refuses a keyed rule the game does not define: loud in dev, unknown in production", () => {
     const { manager } = fixture();
-    expect(() => manager.getResourceWeightKg(23)).toThrow("This game defines no resource rule for resource 23");
     expect(() => manager.getRecipeOutput(23, true)).toThrow("This game defines no production recipe");
     vi.stubEnv("NODE_ENV", "production");
     try {
-      expect(manager.getResourceWeightKg(23)).toBeUndefined();
+      expect(manager.getRecipeOutput(23, true)).toBeUndefined();
       expect(manager.getBuildingCosts(BuildingType.WorkersHut, true)).toBeUndefined();
     } finally {
       vi.unstubAllEnvs();
     }
   });
 
-  it("refuses a producible recipe it cannot read in every environment, and an unknown biome by name", () => {
+  it("refuses an unknown biome by name", () => {
     const { manager } = fixture();
-    vi.stubEnv("NODE_ENV", "production");
-    try {
-      expect(() => manager.requireRecipeInputs(23, false)).toThrow("Producible resource 23 has no readable recipe");
-    } finally {
-      vi.unstubAllEnvs();
-    }
     expect(manager.getBiomeCombatBonus(TroopType.Knight, BiomeType.Underground)).toBe(1);
     expect(() => manager.getBiomeCombatBonus(TroopType.Knight, "Swamp" as BiomeType)).toThrow("No land for Swamp");
   });

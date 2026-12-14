@@ -1,19 +1,10 @@
 import { usePlayerNames } from "@/hooks/use-player-profile";
-import { words } from "@/ui/design-system/kit/words";
 import { knownAmount } from "@/ui/utils/utils";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import {
-  configManager,
-  DEEP_PAYOUT_MODELS,
-  divideByPrecision,
-  getBalance,
-  getRealmInfo,
-  isViewerOwner,
-} from "@bibliothecadao/eternum";
-import { useArrivalsByStructure } from "@/hooks/helpers/use-resource-arrivals";
+import { configManager, DEEP_PAYOUT_MODELS, getBalance, getRealmInfo, isViewerOwner } from "@bibliothecadao/eternum";
 import { useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useNativeFacts, useNativeRow } from "@/hooks/helpers/use-native-facts";
-import { formatWait, rankName } from "@bibliothecadao/types";
+import { rankName } from "@bibliothecadao/types";
 import { useMemo } from "react";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
 
@@ -22,18 +13,11 @@ interface RawUpgradeCost {
   amount: number;
 }
 
-interface IncomingRequirementDelivery {
-  amount: number;
-  etaSeconds: number;
-}
-
 interface UpgradeRequirement {
   resource: number;
   amount: number;
   current: number | undefined;
   progress: number;
-  /** Resources already sent to this structure but still riding the delivery tick. */
-  incoming: IncomingRequirementDelivery | null;
 }
 
 interface StructureUpgradeResult {
@@ -51,9 +35,6 @@ interface StructureUpgradeResult {
   /** A level-up step (provision or level-up) for this realm is in flight from any surface. */
   isUpgradeLocked: boolean;
 }
-
-export const formatIncomingEta = (etaSeconds: number): string =>
-  etaSeconds <= 0 ? "landing" : words.inTime(formatWait(etaSeconds));
 
 export const useStructureUpgrade = (structureEntityId: number | null): StructureUpgradeResult | null => {
   const viewer = useAccountAddress();
@@ -94,40 +75,20 @@ export const useStructureUpgrade = (structureEntityId: number | null): Structure
     return configManager.getRealmUpgradeCosts(nextLevel);
   }, [nextLevel]);
 
-  // Sent resources ride the delivery tick and belong to no balance while in
-  // transit; surfacing them here is what tells the player their transfer is
-  // coming instead of the requirement row silently staying red.
-  const pendingArrivals = useArrivalsByStructure(structureEntityId ?? undefined);
-  const incomingByResource = useMemo(() => {
-    const incoming = new Map<number, IncomingRequirementDelivery>();
-    for (const arrival of pendingArrivals ?? []) {
-      const etaSeconds = Math.max(0, Number(arrival.arrivesAt) - currentDefaultTick);
-      for (const { resourceId, amount } of arrival.resources) {
-        const entry = incoming.get(resourceId) ?? { amount: 0, etaSeconds };
-        entry.amount += divideByPrecision(amount);
-        entry.etaSeconds = Math.min(entry.etaSeconds, etaSeconds);
-        incoming.set(resourceId, entry);
-      }
-    }
-    return incoming;
-  }, [currentDefaultTick, pendingArrivals]);
-
   const requirements = useMemo<UpgradeRequirement[]>(() => {
     if (!structureInfo || !nextLevel || !structureEntityId || !rawCosts) return [];
     return rawCosts.map((cost) => {
       const current = knownAmount(
         getBalance(structureEntityId, cost.resource, currentDefaultTick, facts.store).balance,
       );
-      const incoming = incomingByResource.get(cost.resource) ?? null;
       return {
         resource: cost.resource,
         amount: cost.amount,
         current,
         progress: current === undefined ? 0 : cost.amount > 0 ? Math.min(100, (current * 100) / cost.amount) : 100,
-        incoming: incoming && incoming.amount > 0 ? incoming : null,
       };
     });
-  }, [facts, currentDefaultTick, incomingByResource, nextLevel, rawCosts, structureEntityId, structureInfo]);
+  }, [facts, currentDefaultTick, nextLevel, rawCosts, structureEntityId, structureInfo]);
 
   // A balance this client cannot see never meets a requirement.
   const canUpgrade =

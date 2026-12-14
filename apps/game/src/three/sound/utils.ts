@@ -131,14 +131,3 @@ export const playBuildingSound = (buildingType: BuildingType | undefined) => {
   // AudioManager handles muted state and category volumes internally
   AudioManager.getInstance().play(soundId);
 };
-
-/**
- * Play resource collection sound. Uses AudioManager state for muting/volume.
- * No need to pass hasSound/volume - AudioManager handles it via category volumes.
- */
-export const playResourceSound = (resourceId: ResourcesIds | undefined) => {
-  const soundId = getResourceSoundId(resourceId);
-
-  // AudioManager handles muted state and category volumes internally
-  AudioManager.getInstance().play(soundId);
-};

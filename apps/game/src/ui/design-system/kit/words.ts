@@ -73,7 +73,6 @@ const COUNT_WORDS = {
   buildablePlot: { one: "buildable plot", other: "buildable plots" },
   building: { one: "building", other: "buildings" },
   exchange: { one: "exchange", other: "exchanges" },
-  good: { one: "good", other: "goods" },
   player: { one: "player", other: "players" },
   realm: { one: "Realm", other: "Realms" },
 } as const satisfies Record<string, PluralForms>;
@@ -328,9 +327,7 @@ const TODAY_WORDS = {
   ends: (endsAt: number | undefined) => `Ends ${formatClockTime(endsAt)}`,
   yesterdaysRecap: "Yesterday's recap",
 } as const;
-const PRODUCTION = "Production";
 const MILITARY = "Military";
-const TRANSFER = "Transfer";
 const NO_HOLDING_MATCHES = "No holding matches.";
 const FIND_HOLDING = "Find a holding…";
 /** A store at its limit. */
@@ -507,10 +504,6 @@ const MOVE = "Move";
 const CANCEL = "Cancel";
 /** A highlighted tile on its tooltip: ground not yet seen, and troops passed to another of the player's armies. */
 const UNEXPLORED = "Unexplored";
-/** A reveal that paid under a unit, in the day log: what was done, with no amount (findGain). */
-/** A good held whose weight the game has not given: its donkeys cannot be counted, so it cannot be sent. */
-const WEIGHT_UNKNOWN = "Weight unknown: cannot be sent";
-const TRANSFER_REFUSED = "The game refused it.";
 /** A player whose name identity could not give: shown as a dash, named so for a screen reader, never the stand-in. */
 const NAME_UNAVAILABLE = "Name unavailable";
 /** A player whose name identity has not answered yet: an ellipsis, named so for a screen reader, never the stand-in. */
@@ -2499,25 +2492,6 @@ const relicShortName = (relicId: ResourcesIds): string => {
   return resourceName(relicId, false).replace(" Relic", "");
 };
 
-// A realm's automation.
-
-/** An automation preset's line on hover: "Smart: Production runs itself, spread across the realm's buildings." */
-const presetLine = ({ label, description }: { label: string; description: string }): string =>
-  `${label}: ${description}`;
-
-/**
- * Automation with nothing to run: a realm whose only producers are farms and workers' huts holds no row, since Wheat and
- * Labor produce on their own, so the line says that rather than that the realm produces nothing.
- */
-const NOTHING_TO_AUTOMATE = "Nothing to automate yet";
-
-/** Why the realm's automation cannot be changed now; null when it can. */
-const automationRefusal = (ordersAllowed: boolean, hydrated: boolean): string | null => {
-  if (!ordersAllowed) return "Only the realm's player can change this";
-  if (!hydrated) return "Loading automation…";
-  return null;
-};
-
 /** A figure's step to the next: "+10% → +25% damage"; with a rank in either, "[I] · +10% → [II] · +25%". */
 function figureStep(from: string, to: string): string;
 function figureStep(from: RankedWords | string, to: RankedWords | string): RankedWords | string;
@@ -2702,12 +2676,6 @@ const BATTLE_OUTCOME_WORDS = {
 
 const VILLAGE_INFO_TITLE = "Village info";
 
-const ARRIVAL_AUTOMATION_WORDS = {
-  paused: (reason: string) => `Automatic arrivals paused: ${reason}`,
-  failed: "Automatic arrival failed",
-  unavailable: "Automatic arrivals are unavailable.",
-} as const;
-
 const PROVISION_WORDS = {
   rejected: "transaction rejected",
   paused: (names: string, reason: string) => `Provisioning ${names}: ${reason} · automatic retries paused`,
@@ -2718,25 +2686,7 @@ const PROVISION_WORDS = {
 } as const;
 
 const AUTOMATION_RUNNER_WORDS = {
-  configNotReady: "Game configuration is not ready for automation.",
   waiting: "No answer yet: automation is waiting.",
-} as const;
-
-const PRODUCTION_AUTOMATION_WORDS = {
-  paused: (reason: string) => `Automation paused: ${reason}`,
-  failed: (realm: string, reason: string) => `Automation failed for ${realm}: ${reason}`,
-  transactionFailed: "Automation transaction failed",
-  unavailable: "Production automation is unavailable.",
-} as const;
-
-const TRANSFER_AUTOMATION_WORDS = {
-  sourceLost: "Transfer skipped: source no longer yours.",
-  destinationLost: "Transfer skipped: destination no longer yours.",
-  onlyBetweenStructures: "Transfer skipped: only between your structures.",
-  troopsRealmToRealm: "Transfer skipped: troops move only Realm ↔ Realm.",
-  noDonkeys: "Scheduled transfer blocked: insufficient donkeys at source.",
-  failed: "Scheduled transfer failed.",
-  unavailable: "Transfer automation is unavailable.",
 } as const;
 
 const ARMY_RELIC_SLOTS = Object.keys(sharedWords.armyRelicKindNames).length;
@@ -2970,198 +2920,18 @@ const BATTLE_LAB_WORDS = {
 } as const;
 
 const RESOURCE_TABLE_WORDS = {
-  noStructure: "You own no structure yet.",
-  overview: "Resource overview",
-  total: "Total",
-  cellTitle: "Double-click to transfer • Drag to another structure",
-  timeLeftTitle: "Time until production runs out",
-  storageFull: "Storage full",
-  manageProduction: "Manage production",
-  manageProductionTip: "Manage Production",
-  transferResource: (name: string) => `Transfer ${name}`,
-  noEntity: "No Entity Selected",
-  hideEmpty: "Hide empty",
-  producing: "Producing",
-  singleRealmView: "Single Realm View",
-  allRealmsView: "All Realms View",
-  ready: (count: number) => `${count} ready`,
-  pending: (count: number) => `${count} pending`,
-  claiming: "Claiming",
-  max: MAX,
-  estimatedArrival: "Estimated Arrival",
-  donkeysBurnt: "Donkeys Burnt for Transfer",
-  noStructures: "No structures yet.",
   yourStructures: "Your structures",
-  selectStructure: "Select a structure.",
-  pinSelected: "Pin Selected Realm",
-  productionOnly: "Production only",
-  militaryOnly: "Military only",
 } as const;
 
 const TRANSFER_WINDOW_WORDS = {
-  views: "Transfer views",
-  arrivals: "Arrivals",
-  arrivalsTitle: (arrived: number, pending: number) => `${arrived} ready · ${pending} pending`,
-  balances: "Balances",
-  sendFrom: "Send from",
-  sendTo: "Send to",
-  swap: "Swap from and to",
-  swapClosed: "Choose one holding to send to, then swap",
-  findHoldingTo: (end: string) => `Find a holding to ${end}`,
-  landsUnderMinute: "lands in under a minute",
   landsIn: (minutes: number) => `lands in ${minutes} min`,
-  donkeys: (count: string) => `${count} donkeys`,
-  donkeysAt: (count: string, source: string) => `${count} donkeys at ${source}`,
-  donkeysUsed: (lands: string, used: string, held: string) => `${lands} · ${used} of ${held} donkeys`,
-  repeat: "Repeat",
-  every: "every",
-  minutesBetweenRuns: "Minutes between runs",
-  minutesListed: "min (Automation lists it)",
-  chooseWhere: "Choose where to send",
-  chooseWhat: "Choose what to send",
-  needsDonkeys: (need: string, held: string) => `Needs ${need} donkeys, ${held} here`,
-  toHoldings: (count: number) => ` to ${count} holdings`,
-  everyMinutes: (minutes: number) => ` · every ${minutes} min`,
-  send: (goods: string, to: string, lands: string, repeat: string) => `Send ${goods}${to} · ${lands}${repeat}`,
-  nothingReached: (to: string) => `Nothing reached ${to}.`,
-  noAnswer: (to: string) => `No answer for ${to} yet: check Arrivals`,
-  stillSending: (to: string) => `Still sending to ${to}`,
-  shares: "Shares",
-  share: "Share",
-  resourceShares: (name: string) => `${name} shares`,
-  shareTo: (name: string, destination: string) => `${name} to ${destination}`,
-  splitEvenly: (name: string) => `Split ${name} evenly again`,
-  evenSplit: "Back to the even split",
-} as const;
-
-const TRANSFER_SCHEDULE_WORDS = {
-  nothingToSend: "Nothing to send now.",
-  noDonkeys: "Insufficient donkeys at source.",
-  failed: "Execution failed.",
-  paused: (count: number) => `Paused ${count} transfers.`,
-  noneToPause: "No active transfers to pause.",
-  resumed: (count: number) => `Resumed ${count} transfers.`,
-  noneToResume: "No paused transfers to resume.",
-  noneToRun: "No active transfers to run.",
-  filter: "Filter by source or destination",
-  filterPlaceholder: "Filter by source/destination",
-  running: "Running…",
-  noneScheduled: "No scheduled transfers.",
-  runActive: "Run active transfers now",
-  pauseAll: "Pause all",
-  resumeAll: "Resume all",
-  everyMinutes: (minutes: number) => ` • every ${minutes}m`,
-  pausedTag: " • paused",
-  runNow: "Run now",
-  pause: "Pause",
-  resume: "Resume",
-  delete: "Delete",
 } as const;
 
 const CONSTRUCTION_WORDS = {
-  population: (population: number) => `${formatExact(population)} population`,
-  costUnknown: "Cost unknown",
-  freeToBuild: "Free to build",
-  buildCost: "Build cost",
-  chosen: "Chosen",
-  built: (count: number, status?: string) => `${count} built${status ? ` · ${status}` : ""}`,
-  buildName: (name: string) => `Build ${name}`,
-  construction: "Construction",
-  selectCategory: "Select Building Category",
-  resourceBuildings: "Resource Buildings",
-  economicBuildings: "Economic Buildings",
-  militaryBuildings: "Military Buildings",
-  selectTier: "Select Tier",
-  tierOne: "Tier I",
-  tierTwo: "Tier II",
-  tierThree: "Tier III",
-  tierUnits: (tier: string) => `${tier} Units`,
-  laborModeOnly: "Unavailable in labor cost mode",
-  detailsAndManagement: "Details & management",
-  placeOnMap: "Place on map",
-  updating: "Updating…",
-  resumeAll: "Resume all",
-  pauseAll: "Pause all",
-  destroying: "Destroying…",
-  destroyOne: "Destroy one",
-  economic: "Economic",
-  buildOnPlot: "Build on this plot",
-  simpleCost: "Simple cost",
-  cannotSubmit: "Building cannot be submitted.",
-  noEmptyTiles: "No empty building tiles available.",
   buildFailed: "Building failed. Please try again.",
-  selectRealmToBuild: "Select a realm before building.",
-  total: (count: number) => `${count} total`,
-  emptyRealm: "Empty realm",
-  noBuildingsYet: "No buildings yet.",
-  basicTier: "T1 · Basic resources",
-  troopTier: "T2 · Troop resources",
-  eliteTier: "T3 · Elite resources",
-  selectRealmToDestroy: "Select a realm before destroying.",
-  noneToDestroy: "No building of this type found to destroy.",
-  destroyFailed: "Destroy failed. Please try again.",
-  selectRealmToManage: "Select a realm before managing production.",
-  noneOfType: "No buildings of this type found.",
-  pauseFailed: "Failed to pause production. Please try again.",
-  resumeFailed: "Failed to resume production. Please try again.",
-  other: "Other",
-  noMilitary: "No military buildings available.",
-  biomeBonus: "Biome combat bonus for this army type",
-  recommended: "Recommended",
-  payWithTip: "Pay for buildings with resources or with labor; each card shows its cost in the one chosen",
-  payWith: "Pay with",
-  payWithLabor: "Pay with labor",
-  builtHere: "Built here",
-  builtHereView: "Built here · view buildings",
-  about: (name: string) => `About ${name}`,
-  destroyBuilding: "Destroy building",
 } as const;
 
 const PRODUCTION_WORDS = {
-  automation: "Production automation",
-  loading: "Loading production data…",
-  producing: (buildings: number) => `${formatCount(buildings, COUNT_WORDS.building)} producing`,
-  changeResource: "Change resource",
-  noneYet: "No production buildings yet",
-  backToProduction: "Back to production",
-  browseTitle: "Browse production and presets",
-  back: "Back",
-  browse: "Browse",
-  structureProducing: (buildings: number, active: number, total: number) =>
-    `${formatCount(buildings, COUNT_WORDS.building)} · ${active}/${total} producing`,
-  structureIdle: (buildings: number) => `${formatCount(buildings, COUNT_WORDS.building)} · no production`,
-  noBuildings: "No production buildings",
-  applyPresetToAll: (structures: string) => `Apply preset to all ${structures}`,
-  noneControlled: (structures: string) => `You do not control any ${structures} yet.`,
-  manual: "Manual Production",
-  manualDescription: "Direct control over buildings and output",
-  selectResource: "Select a resource",
-  automationDescription: "Create repeatable production rules",
-  resourceNumber: (resourceId: number) => `Resource ${resourceId}`,
-  undo: "Undo",
-  overAllocated: "Resolve over-allocation before saving changes.",
-  saveChanges: "Save Changes",
-  unsaved: "Unsaved changes",
-  usage: "Resource usage",
-  noneAllocated: "No resources allocated yet.",
-  allocations: "Automation allocations",
-  share: (resource: string, slider: string) => `${resource} ${slider.toLowerCase()} share`,
-  inputs: "Inputs",
-  peakUsage: (percent: string) => `Peak usage ${percent}`,
-  overBudget: (resources: string[]) => `Over budget for ${resources.join(", ")}`,
-  resourceAutomation: (resource: string) => `${resource} automation`,
-  allocated: (percent: string) => `${percent} allocated`,
-  amountOf: (resource: string) => `Amount of ${resource}`,
-  resourceProduction: (resource: string) => `${resource} production`,
-  madeFrom: (made: string, burns: string[]) => `${made} from ${burns.join(" · ")}`,
-  startButton: "Start Production",
-  start: "Start production",
-  startResource: (resource: string) => `Start production · ${resource}`,
-  resourcesRequired: "Resources required",
-  timeRequired: (time: string) => `Time required ${time}`,
-  max: MAX,
-  forThisRun: (resource: string) => `${resource} for this run`,
-  toSpend: (resource: string) => `${resource} to spend`,
   notProducing: (resource: string) => `${resource} · not producing`,
   neverRunsOut: (resource: string) => `${resource} · production never runs out`,
   timeLeft: (resource: string, time: string) => `${resource} · ${time} of production left`,
@@ -3170,28 +2940,10 @@ const PRODUCTION_WORDS = {
 
 const BUILDING_PANEL_WORDS = {
   noTileSelected: "No Tile Selected",
-  toggleFailed: "Production could not be paused or resumed.",
   destroyFailed: "The building could not be destroyed.",
   noBuildingSelected: "No building selected",
   openPlot: "Open building plot",
-  populationCost: (gain: string) => `Cost ${gain}`,
-  capacity: (amount: string) => `Capacity +${amount}`,
-  notYours: "Not your structure",
-  noEmptyPlots: "No empty plots",
-  cannotAfford: "Not enough resources to build another",
-  cancelBuild: "Cancel build",
-  buildAnother: "Build another",
-  cancelBuildTip: "Cancel build: click again to place a new building",
-  buildAnotherTip: "Build another: pick an empty tile to place it",
-  resume: "Resume",
-  stop: "Stop",
-  paused: "Production paused",
   produces: "Produces",
-  consumedBy: "Consumed by",
-  notConsumed: "Not consumed by other buildings.",
-  showConsumers: "Show consumers",
-  burnsACycle: "Burns a cycle",
-  population: "Population",
   confirmDelete: "Confirm delete",
   delete: "Delete",
 } as const;
@@ -3233,9 +2985,6 @@ const ENTITY_DETAIL_WORDS = {
   deleting: "Deleting",
   deleteArmy: "Delete Army",
   restedIn: (time: string) => `Rested in ${time}`,
-  incomingCaravans: "Incoming caravans",
-  incoming: (caravans: number, next: string) =>
-    `Incoming · ${formatCount(caravans, { one: "caravan", other: "caravans" })} · next in ${next}`,
   ready: "Ready",
   owner: "Owner",
   militia: "Militia",
@@ -3243,7 +2992,6 @@ const ENTITY_DETAIL_WORDS = {
   guards: "Guards",
   loadingGuards: "Loading guards…",
   noDefenders: "No defenders stationed.",
-  transferFrom: "Transfer resources from this structure",
   noResources: "No resources stored.",
   showing: (visible: number, total: number) => `Showing ${visible} of ${total}`,
 } as const;
@@ -3300,12 +3048,9 @@ const HUD_WORDS = {
 } as const;
 
 const STRUCTURE_PANEL_WORDS = {
-  cannotBuild: "Cannot build",
   noResourcesYet: "No resources yet.",
   noFilterMatch: "No structures match this filter.",
   noMatching: "No matching structures.",
-  suggestedActions: "Suggested actions",
-  noSuggestions: "No suggested actions right now.",
   militaryView: "Military view",
   editStructure: "Edit structure",
   eventLog: "Event log",
@@ -3341,7 +3086,6 @@ const TOP_BAR_WORDS = {
   castleMaxed: "Castle fully upgraded.",
   toLevel: (level: string) => `to ${level}`,
   nothingToPay: "Nothing to pay for this level.",
-  inTransit: (amount: string, eta: string) => `+${amount} in transit, ${eta}`,
   levelGives: (level: string | null | undefined, gives: string) => `${level ?? "It"} gives ${gives}.`,
   viewUpgradeRequirements: "View upgrade requirements",
 } as const;
@@ -3449,9 +3193,7 @@ const en = {
   todayWord: TODAY,
   yesterday: YESTERDAY,
   today: TODAY_WORDS,
-  productionWord: PRODUCTION,
   military: MILITARY,
-  transfer: TRANSFER,
   noHoldingMatches: NO_HOLDING_MATCHES,
   findHolding: FIND_HOLDING,
   full: FULL,
@@ -3481,8 +3223,6 @@ const en = {
   move: MOVE,
   cancel: CANCEL,
   unexplored: UNEXPLORED,
-  weightUnknown: WEIGHT_UNKNOWN,
-  transferRefused: TRANSFER_REFUSED,
   nameUnavailable: NAME_UNAVAILABLE,
   nameWaiting: NAME_WAITING,
   accountWaiting: ACCOUNT_WAITING,
@@ -3659,9 +3399,6 @@ const en = {
   formatTravelBlockedSummary: formatTravelBlockedSummary,
   formatFoodBlock: formatFoodBlock,
   relicShortName: relicShortName,
-  presetLine: presetLine,
-  nothingToAutomate: NOTHING_TO_AUTOMATE,
-  automationRefusal: automationRefusal,
   figureStepPieces: figureStepPieces,
   researchTree: RESEARCH_TREE,
   armyManagement: ARMY_MANAGEMENT,
@@ -3674,11 +3411,8 @@ const en = {
   fightLand: FIGHT_LAND_WORDS,
   battleOutcome: BATTLE_OUTCOME_WORDS,
   villageInfoTitle: VILLAGE_INFO_TITLE,
-  arrivalAutomation: ARRIVAL_AUTOMATION_WORDS,
   provision: PROVISION_WORDS,
   automationRunner: AUTOMATION_RUNNER_WORDS,
-  productionAutomation: PRODUCTION_AUTOMATION_WORDS,
-  transferAutomation: TRANSFER_AUTOMATION_WORDS,
   relic: RELIC_WORDS,
   pickEffect: PICK_EFFECT_WORDS,
   oathRule: OATH_RULE_WORDS,
@@ -3689,7 +3423,6 @@ const en = {
   battleLab: BATTLE_LAB_WORDS,
   resourceTable: RESOURCE_TABLE_WORDS,
   transferWindow: TRANSFER_WINDOW_WORDS,
-  transferSchedule: TRANSFER_SCHEDULE_WORDS,
   construction: CONSTRUCTION_WORDS,
   production: PRODUCTION_WORDS,
   buildingPanel: BUILDING_PANEL_WORDS,

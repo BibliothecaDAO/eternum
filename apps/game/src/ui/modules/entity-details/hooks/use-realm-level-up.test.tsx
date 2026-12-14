@@ -105,7 +105,7 @@ describe("a realm's level-up step", () => {
   });
 
   it("waits for resources the realm does not hold", async () => {
-    const short = { resource: LABOR, amount: 180, current: 40, progress: 22, incoming: null };
+    const short = { resource: LABOR, amount: 180, current: 40, progress: 22 };
     facts.upgrade = realm({ canUpgrade: false, requirements: [short] });
     const { seen, unmount } = await renderSurfaces();
     expect(seen.card).toMatchObject({ ready: false, refusal: "Need resources", requirements: [short] });

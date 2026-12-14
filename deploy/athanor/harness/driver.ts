@@ -43,13 +43,6 @@ interface RpcMethodMetrics {
 
 export type RpcMetrics = Record<MeasuredRpcMethod, RpcMethodMetrics>;
 
-export interface ProductionDelta {
-  laborBalance: string;
-  laborDelta: string;
-  woodOutput: string;
-  woodOutputDelta: string;
-}
-
 export interface TrackedTransaction {
   acceptedOnL2At?: string;
   acceptedOnL2Block?: number;

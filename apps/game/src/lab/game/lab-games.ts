@@ -19,7 +19,6 @@ import { mapSitesScenario } from "./map-sites-scenario";
 import { raceCrowdedScenario } from "./race-crowded-scenario";
 import { aspects } from "@bibliothecadao/types";
 import { actionsScenario } from "./actions-scenario";
-import { economyScenario } from "./economy-scenario";
 import { panelsScenario } from "./panels-scenario";
 import { relicsScenario } from "./relics-scenario";
 import { mapSignsDeepScenario, mapSignsScenario } from "./map-signs-scenario";
@@ -108,7 +107,6 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "race-finished": () => raceScenario(true),
   "race-crowded": raceCrowdedScenario,
   "race-expired": expiredRaceScenario,
-  economy: economyScenario,
   panels: panelsScenario,
   relics: relicsScenario,
   "map-signs": () => mapSignsScenario(BiomeType.Grassland),

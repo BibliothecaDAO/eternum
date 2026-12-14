@@ -3,10 +3,7 @@ import {
   normalizeStructureCategory,
   type StructureCategoryLike,
 } from "@/lib/structure-type-utils";
-import type { GameModeId } from "@/config/game-modes";
 import { ID, StructureType } from "@bibliothecadao/types";
-import { configManager } from "@bibliothecadao/eternum";
-import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
 type SlotValue = bigint | number | null | undefined;
 
@@ -75,12 +72,6 @@ export const categoryCan = (category: StructureCategoryLike, capability: keyof C
   return row?.[capability] === true;
 };
 
-/** The categories that can do it, for a list filtered by kind. */
-export const categoriesThatCan = (capability: keyof CategoryCapabilities): StructureType[] =>
-  (Object.keys(CATEGORY_CAPABILITIES).map(Number) as StructureType[]).filter(
-    (category) => CATEGORY_CAPABILITIES[category][capability],
-  );
-
 const normalizeSlotCount = (value: SlotValue): number => {
   if (typeof value === "number") {
     return Number.isFinite(value) ? value : 0;
@@ -108,73 +99,9 @@ export const resolveStructureUiCapabilities = (structure: StructureCapabilityTar
     canCreateFieldArmy: fieldArmySlots > 0,
     canManageGuardArmy: guardArmySlots > 0,
     canOpenConstruction: categoryCan(category, "builds"),
-    canOpenProduction: categoryCan(category, "builds"),
     canOpenTransferInventory: categoryCan(category, "holdsInventory"),
     hasPopulationDetails: categoryCan(category, "housesPopulation"),
     isVillageLike: isVillageLikeStructureCategory(category),
   };
 };
 export { isVillageLikeStructureCategory };
-
-export const canTransferMilitaryInventoryFromStructure = (modeId: GameModeId, structure: StructureCapabilityTarget) => {
-  const capabilities = resolveStructureUiCapabilities(structure);
-
-  if (modeId === "blitz") {
-    return capabilities.canOpenTransferInventory;
-  }
-
-  return capabilities.category === StructureType.Realm;
-};
-
-export const canTransferMilitaryInventoryBetweenStructures = ({
-  modeId,
-  source,
-  destination,
-}: {
-  modeId: GameModeId;
-  source: StructureCapabilityTarget;
-  destination: StructureCapabilityTarget;
-}) => {
-  const sourceCapabilities = resolveStructureUiCapabilities(source);
-  const destinationCapabilities = resolveStructureUiCapabilities(destination);
-
-  if (!sourceCapabilities.canOpenTransferInventory || !destinationCapabilities.canOpenTransferInventory) {
-    return false;
-  }
-
-  if (modeId === "blitz") {
-    return source?.owner !== undefined && source.owner === destination?.owner;
-  }
-
-  return true;
-};
-
-const getStructureByEntityId = (
-  store: NativeFactStore | null | undefined,
-  entityId: number,
-): StructureCapabilityTarget => {
-  if (!store || !entityId) return null;
-
-  try {
-    return store.get("Structure", { game_id: configManager.getActiveGameId(), entity_id: entityId });
-  } catch {
-    return null;
-  }
-};
-
-export const canTransferMilitaryInventoryBetweenStructureIds = ({
-  store,
-  modeId,
-  sourceEntityId,
-  destinationEntityId,
-}: {
-  store: NativeFactStore | null | undefined;
-  modeId: GameModeId;
-  sourceEntityId: number;
-  destinationEntityId: number;
-}) =>
-  canTransferMilitaryInventoryBetweenStructures({
-    modeId,
-    source: getStructureByEntityId(store, sourceEntityId),
-    destination: getStructureByEntityId(store, destinationEntityId),
-  });

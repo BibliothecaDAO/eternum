@@ -9,7 +9,7 @@ vi.mock("@/sync/active-game-client", async (importOriginal) => ({
   requireActiveGameClient: () => ({ actions: { placeBuilding: client.place }, waitForAction: client.outcome }),
 }));
 
-import { isPlotInFlight, sendBuilding } from "./send-building";
+import { sendBuilding } from "./send-building";
 
 const farm = (plot = { col: 11, row: 10 }) => ({
   realmId: 7,
@@ -34,19 +34,21 @@ it("holds a plot until the game applied its building: a second send to it sends 
   );
   const first = sendBuilding(farm());
   await vi.waitFor(() => expect(client.outcome).toHaveBeenCalledOnce());
-  expect(isPlotInFlight(7, { col: 11, row: 10 })).toBe(true);
   expect(await sendBuilding(farm())).toBeNull();
   expect(client.place).toHaveBeenCalledOnce();
   applied();
   expect(await first).toBe("0xb1");
-  expect(isPlotInFlight(7, { col: 11, row: 10 })).toBe(false);
+  client.outcome.mockResolvedValueOnce({ status: "SUCCEEDED" });
+  expect(await sendBuilding(farm())).toBe("0xb1");
+  expect(client.place).toHaveBeenCalledTimes(2);
 });
 
 it("frees the plot with the game's reason when it refused the building", async () => {
   client.place.mockResolvedValue({ transaction_hash: "0xb2" });
   client.outcome.mockResolvedValueOnce({ status: "REVERTED", revertReason: "insufficient resource balance" });
   await expect(sendBuilding(farm({ col: 12, row: 10 }))).rejects.toThrow(sharedWords.revert.insufficientResources);
-  expect(isPlotInFlight(7, { col: 12, row: 10 })).toBe(false);
+  client.outcome.mockResolvedValueOnce({ status: "SUCCEEDED" });
+  expect(await sendBuilding(farm({ col: 12, row: 10 }))).toBe("0xb2");
 });
 
 /** Every source in the client, tests left out. */

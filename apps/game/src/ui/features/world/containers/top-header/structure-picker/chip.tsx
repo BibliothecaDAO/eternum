@@ -6,8 +6,7 @@ import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
 import { ResourceIcon } from "@/ui/design-system/molecules/resource-icon";
 import { HudButton, HudIconButton } from "@/ui/design-system/kit/hud-elements";
 import { type RealmLevelUp, useRealmLevelUp } from "@/ui/modules/entity-details/hooks/use-realm-level-up";
-import { formatIncomingEta } from "@/ui/modules/entity-details/hooks/use-structure-upgrade";
-import { ID, type Structure, formatExact, resourceName } from "@bibliothecadao/types";
+import { ID, type Structure, resourceName } from "@bibliothecadao/types";
 import clsx from "clsx";
 
 import { type MouseEvent } from "react";
@@ -78,14 +77,6 @@ export const LevelUpRequirements = ({ step }: { step: RealmLevelUp }) => {
                   {words.heldAgainstNeed(req.current, req.amount)}
                 </span>
               </div>
-              {req.incoming && (
-                <div className="pl-6 text-hud-body text-hud-good">
-                  {words.topBar.inTransit(
-                    formatExact(Math.floor(req.incoming.amount)),
-                    formatIncomingEta(req.incoming.etaSeconds),
-                  )}
-                </div>
-              )}
             </div>
           );
         })}

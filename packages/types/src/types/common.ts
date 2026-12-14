@@ -101,10 +101,6 @@ export enum TickIds {
   Delivery,
 }
 
-export enum EntityType {
-  DONKEY,
-}
-
 /** Derived regeneration intervals and the last boundary this army can live through. */
 export type StaminaEffects = {
   readonly until: number;

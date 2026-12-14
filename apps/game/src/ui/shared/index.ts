@@ -1,4 +1,3 @@
-export { CountUpNumber } from "./components/count-up-number";
 export { ProductionStatusBadge } from "./components/production-status-badge";
 export { WorldLoading } from "./components/world-loading";
 export { ErrorBoundary } from "./error-boundary";

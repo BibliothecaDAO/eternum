@@ -255,14 +255,3 @@ export enum CapacityConfig {
   FragmentMineStructure = 8,
   CampStructure = 10,
 }
-
-export const isEconomyBuilding = (buildingType: BuildingType) => {
-  return (
-    buildingType === BuildingType.ResourceWheat ||
-    buildingType === BuildingType.ResourceFish ||
-    buildingType === BuildingType.ResourceDonkey ||
-    buildingType === BuildingType.WorkersHut ||
-    buildingType === BuildingType.Storehouse ||
-    buildingType === BuildingType.ResourceResearch
-  );
-};

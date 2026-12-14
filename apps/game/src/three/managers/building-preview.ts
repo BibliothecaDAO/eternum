@@ -123,23 +123,6 @@ export class BuildingPreview {
     model.updateMatrixWorld();
   }
 
-  public setBuildingColor(color: THREE.Color): void {
-    const { buildingGroup, buildingType } = this.getBuildingType();
-    this.getBuildingModel(buildingGroup, buildingType)?.traverse((child) => {
-      if (child instanceof THREE.Mesh) {
-        forEachMaterial(child.material, (material) => {
-          if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshBasicMaterial) {
-            material.color.copy(color);
-          }
-        });
-      }
-    });
-  }
-
-  public resetBuildingColor(): void {
-    this.setBuildingColor(new THREE.Color(PREVIEW_BUILD_COLOR_VALID));
-  }
-
   public dispose(): void {
     if (this.isDisposed) {
       return;

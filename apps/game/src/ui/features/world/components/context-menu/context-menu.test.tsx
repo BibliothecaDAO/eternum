@@ -8,7 +8,6 @@ import { SceneName } from "@/three/types/common";
 import type { ContextMenuAction } from "@/types/context-menu";
 
 import { ContextMenu } from "./context-menu";
-import { words } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -32,13 +31,6 @@ const action = (label: string, rest: Partial<ContextMenuAction> = {}): ContextMe
   ...rest,
 });
 
-/** The menus on screen, each by its title (the first has none) and its items' words. */
-const menus = () =>
-  [...host.querySelectorAll<HTMLElement>(".ui-menu")].map((menu) => ({
-    title: menu.querySelector(".ui-menu__title")?.textContent ?? null,
-    items: [...menu.querySelectorAll(".ui-menu__label")].map((label) => label.textContent),
-    left: Number.parseFloat(menu.parentElement!.style.left),
-  }));
 const press = (label: string) =>
   act(() =>
     [...host.querySelectorAll<HTMLButtonElement>(".ui-menu__item")]
@@ -46,61 +38,20 @@ const press = (label: string) =>
       .click(),
   );
 
-it("opens each submenu beside the list it came from, its row lit, with no Back and no arrows", () => {
-  const farm = action("Farm");
+it("stands inside the screen and closes on the order a player picks", () => {
+  const attack = action("Attack");
   useUIStore.getState().openContextMenu({
     id: "realm",
-    position: { x: 40, y: 40 },
-    scene: SceneName.Hexception,
-    actions: [
-      action("Build", {
-        childTitle: words.construction.selectCategory,
-        children: [
-          action(words.construction.resourceBuildings, {
-            childTitle: words.construction.resourceBuildings,
-            children: [farm],
-          }),
-        ],
-      }),
-      action("Transfer"),
-    ],
+    position: { x: window.innerWidth, y: 40 },
+    scene: SceneName.WorldMap,
+    actions: [attack, action("Defend")],
   });
   act(() => root.render(<ContextMenu />));
+  const frame = host.querySelector<HTMLElement>(".ui-menu")!.parentElement!;
+  expect(Number.parseFloat(frame.style.left) + Number.parseFloat(frame.style.width)).toBeLessThan(window.innerWidth);
+  expect([...host.querySelectorAll(".ui-menu__label")].map((label) => label.textContent)).toEqual(["Attack", "Defend"]);
 
-  press("Build");
-  press(words.construction.resourceBuildings);
-  const [first, second, third] = menus();
-  expect([first, second, third].map(({ title, items }) => ({ title, items }))).toEqual([
-    { title: null, items: ["Build", "Transfer"] },
-    { title: words.construction.selectCategory, items: [words.construction.resourceBuildings] },
-    { title: words.construction.resourceBuildings, items: ["Farm"] },
-  ]);
-  // Each stands to the right of the one before, every list still open.
-  expect(first!.left < second!.left && second!.left < third!.left).toBe(true);
-  expect([...host.querySelectorAll('.ui-menu__item[data-state="hover"]')].map((item) => item.textContent)).toEqual([
-    "Build",
-    words.construction.resourceBuildings,
-  ]);
-  expect(host.querySelector('[aria-label="Back"], [data-icon="chevron-left"], [data-icon="chevron-right"]')).toBeNull();
-
-  press("Farm");
-  expect(farm.onSelect).toHaveBeenCalledOnce();
+  press("Attack");
+  expect(attack.onSelect).toHaveBeenCalledOnce();
   expect(useUIStore.getState().contextMenu).toBeNull();
-});
-
-it("closes a deeper submenu when another row of an earlier list is opened", () => {
-  useUIStore.getState().openContextMenu({
-    id: "realm",
-    position: { x: 40, y: 40 },
-    scene: SceneName.Hexception,
-    actions: [
-      action("Build", { children: [action(words.construction.resourceBuildings, { children: [action("Farm")] })] }),
-      action("Train", { children: [action("Knight")] }),
-    ],
-  });
-  act(() => root.render(<ContextMenu />));
-  press("Build");
-  press(words.construction.resourceBuildings);
-  press("Train");
-  expect(menus().map(({ items }) => items)).toEqual([["Build", "Train"], ["Knight"]]);
 });

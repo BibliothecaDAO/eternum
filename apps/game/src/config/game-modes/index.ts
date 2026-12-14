@@ -23,7 +23,6 @@ export interface GameModeConfig {
     villages: string;
   };
   ui: {
-    showAutomation: boolean;
     /**
      * The build pickers beside a plot's own sheet: the scene's popover on an empty plot and the realm menu's
      * Construction entry. Frontier builds only from its build sheet on a tapped plot.
@@ -67,7 +66,6 @@ const blitzConfig: GameModeConfig = {
     villages: "Camps",
   },
   ui: {
-    showAutomation: true,
     showBuildMenus: true,
   },
   rules: {
@@ -88,7 +86,6 @@ const frontierConfig: GameModeConfig = {
   },
   ui: {
     ...blitzConfig.ui,
-    showAutomation: false,
     showBuildMenus: false,
     // A Frontier session opens on the realm, where the day's first build and deploy happen.
   },

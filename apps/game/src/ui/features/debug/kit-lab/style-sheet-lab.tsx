@@ -553,12 +553,6 @@ const TransferSection = () => {
           </div>
         </div>
       }
-      today={
-        <span className="text-sm text-white/70">
-          Today the Transfer window types each amount in a field (economy/transfers/transfer-window.tsx); the owner
-          found the sliders it had before worked better.
-        </span>
-      }
     />
   );
 };
@@ -1263,12 +1257,6 @@ const CardSection = () => (
           />
         </div>
       </div>
-    }
-    today={
-      <span className="text-sm text-white/70">
-        Today: the Build window&apos;s BuildingCard (settlement/construction/select-preview-building), its own amber,
-        green and red buttons over the picture.
-      </span>
     }
   />
 );

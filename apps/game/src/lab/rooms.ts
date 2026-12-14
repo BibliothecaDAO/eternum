@@ -77,7 +77,7 @@ const HUD_INSIDE = {
   ),
   windows: view(
     "Windows",
-    "/lab/kit/windows/build",
+    "/lab/kit/windows/army-transfer",
     "kit/windows/:surface?",
     lazyComponent(() => import("../ui/features/debug/kit-lab/windows-lab"), "WindowsLab"),
   ),
@@ -104,12 +104,6 @@ const HUD_INSIDE = {
     "/lab/kit/chat",
     "kit/chat",
     lazyComponent(() => import("../ui/features/debug/kit-lab/chat-lab"), "ChatLab"),
-  ),
-  construction: view(
-    "Construction",
-    "/lab/kit/construction",
-    "kit/construction",
-    lazyComponent(() => import("../ui/features/debug/kit-lab/construction-lab"), "ConstructionLab"),
   ),
 };
 

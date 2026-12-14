@@ -2178,7 +2178,6 @@ export default class WorldmapScene extends WarpTravel {
       this.armyManager.setHoveredArmy(null);
       this.showOrderUnderPointer(null);
       this.state.setHoveredHex(null);
-      publishMapSelection({ hovered: null });
       this.interactiveHexManager.applyHoverPalette(hoverPalette);
 
       // Reset cursor when leaving hex
