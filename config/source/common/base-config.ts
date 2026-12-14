@@ -7,7 +7,6 @@ const ONE_DAY_IN_SECONDS = 24 * ONE_HOUR_IN_SECONDS;
 
 const BASE_POPULATION_CAPACITY = 6;
 const DEFAULT_TICK_INTERVAL_SECONDS = 1;
-const ARMIES_TICK_INTERVAL_SECONDS = ONE_MINUTE_IN_SECONDS;
 const DELIVERY_TICK_INTERVAL_SECONDS = ONE_MINUTE_IN_SECONDS * 3;
 const DONKEY_SPEED_FOR_RESOURCES = 9;
 const DONKEY_SPEED_FOR_TROOPS = 27;
@@ -55,7 +54,6 @@ export function buildCommonBaseConfig(): ConfigPatch {
     },
     tick: {
       defaultTickIntervalInSeconds: DEFAULT_TICK_INTERVAL_SECONDS,
-      armiesTickIntervalInSeconds: ARMIES_TICK_INTERVAL_SECONDS,
       deliveryTickIntervalInSeconds: DELIVERY_TICK_INTERVAL_SECONDS,
     },
     carryCapacityGram: {

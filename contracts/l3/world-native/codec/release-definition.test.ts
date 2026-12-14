@@ -1,7 +1,12 @@
 import { describe, expect, it } from "bun:test";
 import releaseArchive from "../schema/release-definitions.json";
 import { NATIVE_RELEASES } from "../../../../deploy/release/native-release";
-import { RELEASE_DEFINITIONS, archiveOutgoingRelease, releaseDefinitionText } from "./release-definition";
+import {
+  RELEASE_DEFINITIONS,
+  archiveOutgoingRelease,
+  assertLiveGamesCanFollow,
+  releaseDefinitionText,
+} from "./release-definition";
 
 const clockRules = {
   tick_config: { armies_tick_in_seconds: 120, delivery_tick_in_seconds: 180 },
@@ -43,12 +48,12 @@ describe("the release definitions", () => {
       { ...rules, mode_rules: rules.mode_rules + 1 },
     ];
     for (const next of changed)
-      expect(() => archiveOutgoingRelease([], outgoing, { release: 34, definition: { rules: next } })).toThrow(
+      expect(() => assertLiveGamesCanFollow(outgoing, { release: 34, definition: { rules: next } })).toThrow(
         "Release 34 changes the game clock of release 33",
       );
-    expect(
-      archiveOutgoingRelease([], outgoing, { release: 34, definition: { rules: { ...rules, extra: 1 } } }),
-    ).toEqual([{ releases: [33], definition: { rules } }]);
+    expect(() =>
+      assertLiveGamesCanFollow(outgoing, { release: 34, definition: { rules: { ...rules, extra: 1 } } }),
+    ).not.toThrow();
   });
 
   it("refuses a release that changes the race terms a live game's heights and altar bars were built on", () => {
@@ -60,12 +65,12 @@ describe("the release definitions", () => {
     ];
     for (const next of changed)
       expect(() =>
-        archiveOutgoingRelease([], outgoing, { release: 37, definition: { rules: clockRules, economy: next } }),
+        assertLiveGamesCanFollow(outgoing, { release: 37, definition: { rules: clockRules, economy: next } }),
       ).toThrow("Release 37 changes the race terms of release 36");
     const retuned = { ...economy, quests: { Some: { essence: 1000 } } };
-    expect(
-      archiveOutgoingRelease([], outgoing, { release: 37, definition: { rules: clockRules, economy: retuned } }),
-    ).toEqual([{ releases: [36], definition: { rules: clockRules, economy } }]);
+    expect(() =>
+      assertLiveGamesCanFollow(outgoing, { release: 37, definition: { rules: clockRules, economy: retuned } }),
+    ).not.toThrow();
   });
 
   it("holds a rule definition for every release from the oldest archived one through the current release", () => {

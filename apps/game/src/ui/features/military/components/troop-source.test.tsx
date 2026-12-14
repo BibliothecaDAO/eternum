@@ -64,7 +64,6 @@ describe("where troops come from, once a realm has none", () => {
       },
       { model: "BoardRules", key: "0xa", value: null },
     ]);
-    // Blitz Knight T1: ten trained from 2 wheat and 0.8 copper; no labor-paid path.
     store.applyFacts([
       {
         model: "ProductionRecipe",
@@ -84,13 +83,11 @@ describe("where troops come from, once a realm has none", () => {
     ] as never);
     expect(sourceLineAfterKnightsRunOut(store)).toEqual({
       whileHeld: "",
-      onceGone:
-        "Knight T1 are trained by a Knight T1 barracks on the realm board, from 0.2 wheat and 0.08 copper each.",
+      onceGone: "Build Knights on the realm board to train them, from 0.2 wheat and 0.08 copper each.",
     });
   });
 
   it("names the labor-paid recipe where a game has no resource recipe", () => {
-    // The fixture's Knight T1: one trained from 2 wheat, by the labor-paid (simple) path only.
     const { store } = frontierDay();
     expect(sourceLineAfterKnightsRunOut(store).onceGone).toBe(
       words.armyCreation.trainedAt(troopName(TroopType.Knight, "T1", false), words.armyCreation.fromEach(["2 wheat"])),

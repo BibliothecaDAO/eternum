@@ -48,6 +48,20 @@ fn an_army_marches_over_revealed_tiles_for_stamina_and_wheat_each_step() {
 }
 
 #[test]
+fn a_step_of_stamina_is_back_after_as_many_seconds() {
+    let (d, home, id) = blitz_army();
+    reveal(d, home, step_east(REALM_COORD, 2));
+    reveal(d, home, step_east(REALM_COORD, 3));
+    grant(d, home, WHEAT, 2 * step_wheat());
+    let stamina = crate::balance::rules::TROOP_STAMINA_CONFIG;
+    let step: u64 = stamina.stamina_travel_stamina_cost.into();
+    let full: u64 = stamina.stamina_knight_max.into();
+    assert!(execute_in_game(d, home.game_id, march(id, 1), RESTED_AT));
+    assert!(execute_in_game(d, home.game_id, march(id, 1), RESTED_AT + step - 1));
+    assert_eq!(army(d, home, id).troops.stamina.inline().amount, full - step - 1);
+}
+
+#[test]
 fn an_army_does_not_march_onto_a_tile_nobody_has_explored() {
     let (d, home, id) = blitz_army();
     grant(d, home, WHEAT, step_wheat());

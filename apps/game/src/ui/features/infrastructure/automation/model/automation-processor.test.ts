@@ -14,7 +14,7 @@ it("buildAutomationSkipMessage holds to each of its rules", () => {
           reason: "No active production building",
         },
       ],
-      "Paladin T2 has no active production building",
+      "Hussars: no active production building",
     ],
     [
       "describes troop input waits with the resource name",
@@ -24,7 +24,7 @@ it("buildAutomationSkipMessage holds to each of its rules", () => {
           reason: "Insufficient complex recipe inputs",
         },
       ],
-      "Knight T2 waiting for recipe inputs",
+      "Sentinels: waiting for recipe inputs",
     ],
   ];
   for (const [rule, input, expected] of nonEmpty(cases)) {

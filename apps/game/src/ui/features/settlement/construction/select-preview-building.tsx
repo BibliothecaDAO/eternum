@@ -36,7 +36,6 @@ import { useQuery } from "@/hooks/helpers/use-query";
 import { useNativeRow, useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { useResourceManager } from "@/hooks/helpers/use-resources";
 import {
-  sharedWords,
   BuildingType,
   buildingName,
   getBuildingFromResource,
@@ -60,7 +59,7 @@ type ArmyGroup = {
   bonus?: number;
 };
 
-type ResourceTroopHint = { tier: 2 | 3; troopResource: ResourcesIds; troopLabel: string };
+type ResourceTroopHint = { tier: 2 | 3; troopResource: ResourcesIds };
 type ResourceTierSlot = {
   resourceId: ResourcesIds;
   troopHint?: ResourceTroopHint;
@@ -83,15 +82,15 @@ const RESOURCE_TIER_GROUPS: ResourceTierGroup[] = [
     slots: [
       {
         resourceId: ResourcesIds.Gold,
-        troopHint: { tier: 2, troopResource: ResourcesIds.Paladin, troopLabel: "Paladin" },
+        troopHint: { tier: 2, troopResource: ResourcesIds.PaladinT2 },
       },
       {
         resourceId: ResourcesIds.ColdIron,
-        troopHint: { tier: 2, troopResource: ResourcesIds.Knight, troopLabel: "Knight" },
+        troopHint: { tier: 2, troopResource: ResourcesIds.KnightT2 },
       },
       {
         resourceId: ResourcesIds.Ironwood,
-        troopHint: { tier: 2, troopResource: ResourcesIds.Archer, troopLabel: "Archer" },
+        troopHint: { tier: 2, troopResource: ResourcesIds.ArcherT2 },
       },
     ],
   },
@@ -101,15 +100,15 @@ const RESOURCE_TIER_GROUPS: ResourceTierGroup[] = [
     slots: [
       {
         resourceId: ResourcesIds.Dragonhide,
-        troopHint: { tier: 3, troopResource: ResourcesIds.Paladin, troopLabel: "Paladin" },
+        troopHint: { tier: 3, troopResource: ResourcesIds.PaladinT3 },
       },
       {
         resourceId: ResourcesIds.Mithral,
-        troopHint: { tier: 3, troopResource: ResourcesIds.Knight, troopLabel: "Knight" },
+        troopHint: { tier: 3, troopResource: ResourcesIds.KnightT3 },
       },
       {
         resourceId: ResourcesIds.Adamantine,
-        troopHint: { tier: 3, troopResource: ResourcesIds.Archer, troopLabel: "Archer" },
+        troopHint: { tier: 3, troopResource: ResourcesIds.ArcherT3 },
       },
     ],
   },
@@ -344,30 +343,10 @@ export const SelectPreviewBuildingMenu = ({ entityId }: { entityId: number }) =>
   const biomeRecommendation = useMemo(() => {
     if (!realmBiome) return null;
 
-    const armyOptions: Array<{
-      armyType: ArmyTypeLabel;
-      troopType: TroopType;
-      troopLabel: string;
-      resourceName: string;
-    }> = [
-      {
-        armyType: "Archery",
-        troopType: TroopType.Archer,
-        troopLabel: sharedWords.troop[TroopType.Archer].other,
-        resourceName: sharedWords.troop[TroopType.Archer].one,
-      },
-      {
-        armyType: "Stable",
-        troopType: TroopType.Paladin,
-        troopLabel: sharedWords.troop[TroopType.Paladin].other,
-        resourceName: sharedWords.troop[TroopType.Paladin].one,
-      },
-      {
-        armyType: "Barracks",
-        troopType: TroopType.Knight,
-        troopLabel: sharedWords.troop[TroopType.Knight].other,
-        resourceName: sharedWords.troop[TroopType.Knight].one,
-      },
+    const armyOptions: Array<{ armyType: ArmyTypeLabel; troopType: TroopType }> = [
+      { armyType: "Archery", troopType: TroopType.Archer },
+      { armyType: "Stable", troopType: TroopType.Paladin },
+      { armyType: "Barracks", troopType: TroopType.Knight },
     ];
 
     const options = armyOptions.map((option) => ({
@@ -1148,8 +1127,8 @@ export const BuildingCard = ({
             <HudChip>
               <span
                 className="inline-flex items-center gap-1"
-                title={`T${troopHint.tier} ${troopHint.troopLabel}`}
-                aria-label={`T${troopHint.tier} ${troopHint.troopLabel}`}
+                title={resourceName(troopHint.troopResource, false)}
+                aria-label={resourceName(troopHint.troopResource, false)}
               >
                 T{troopHint.tier}
                 <ResourceIcon resource={troopHint.troopResource} size="xs" withTooltip={false} />

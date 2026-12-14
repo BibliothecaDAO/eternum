@@ -148,15 +148,12 @@ describe("spawn direction", () => {
 
 describe("where troops come from", () => {
   it("names the barracks that trains a troop and what it is made from, per troop", () => {
-    // Blitz's Knight T1 recipe, per troop: ten from 2 wheat and 0.8 copper.
     expect(
       describeTroopSource(KNIGHT_T1, [
         { resource: ResourcesIds.Wheat, perTroop: 0.2 },
         { resource: ResourcesIds.Copper, perTroop: 0.08 },
       ]),
-    ).toBe("Knight T1 are trained by a Knight T1 barracks on the realm board, from 0.2 wheat and 0.08 copper each.");
-    expect(describeTroopSource(KNIGHT_T1, [])).toBe(
-      "Knight T1 are trained by a Knight T1 barracks on the realm board.",
-    );
+    ).toBe("Build Knights on the realm board to train them, from 0.2 wheat and 0.08 copper each.");
+    expect(describeTroopSource(KNIGHT_T1, [])).toBe("Build Knights on the realm board to train them.");
   });
 });

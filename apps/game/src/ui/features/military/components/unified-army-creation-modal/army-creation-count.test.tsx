@@ -38,7 +38,7 @@ it("keeps the troop count the player typed in the Military window: its sign, its
       </GameProvider>,
     ),
   );
-  const count = () => host.querySelector<HTMLInputElement>('input[aria-label="Knight T1"]')!;
+  const count = () => host.querySelector<HTMLInputElement>('input[aria-label="Knights"]')!;
   // The fixture realm holds 420 knights, under a 1,500 cap.
   for (const [text, shown] of [
     ["-500", "0"],
@@ -90,7 +90,7 @@ it("opens on the troop count an order named (Next up's troops on hand), within w
         </GameProvider>,
       ),
     );
-  const count = () => host.querySelector<HTMLInputElement>('input[aria-label="Knight T1"]')!.value;
+  const count = () => host.querySelector<HTMLInputElement>('input[aria-label="Knights"]')!.value;
   // The fixture realm holds 420 knights, under a 1,500 cap.
   openAt(300);
   expect(count()).toBe("300");

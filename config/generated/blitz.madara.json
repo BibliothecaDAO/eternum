@@ -36,8 +36,8 @@
   },
   "tick": {
     "defaultTickIntervalInSeconds": 1,
-    "armiesTickIntervalInSeconds": 60,
-    "deliveryTickIntervalInSeconds": 180
+    "deliveryTickIntervalInSeconds": 180,
+    "armiesTickIntervalInSeconds": 1
   },
   "carryCapacityGram": {
     "0": 0,
@@ -656,22 +656,22 @@
       "damageScalingFactor": "36893488147419103232"
     },
     "stamina": {
-      "damageStaminaRefund": true,
+      "damageStaminaRefund": false,
       "captureStaminaRefund": 0,
-      "staminaGainPerTick": 30,
-      "staminaInitial": 30,
-      "staminaBonusValue": 10,
-      "staminaKnightMax": 120,
-      "staminaPaladinMax": 120,
-      "staminaArcherMax": 120,
-      "staminaAttackReq": 50,
-      "staminaDefenseReq": 40,
+      "staminaGainPerTick": 1,
+      "staminaInitial": 180,
+      "staminaBonusValue": 0,
+      "staminaKnightMax": 180,
+      "staminaPaladinMax": 180,
+      "staminaArcherMax": 180,
+      "staminaAttackReq": 30,
+      "staminaDefenseReq": 0,
       "staminaExploreWheatCost": 0.05,
       "staminaExploreFishCost": 0,
-      "staminaExploreStaminaCost": 30,
+      "staminaExploreStaminaCost": 20,
       "staminaTravelWheatCost": 0.05,
       "staminaTravelFishCost": 0,
-      "staminaTravelStaminaCost": 20
+      "staminaTravelStaminaCost": 10
     },
     "limit": {
       "guardResurrectionDelay": 600,

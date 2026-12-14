@@ -30,7 +30,7 @@ const buildBiomeTroopBonusCards = (biome: BiomeType) => {
   return TROOP_TYPES.map((troopType) => {
     const config = {
       resourceId: getTroopResourceId(troopType, TroopTier.T1),
-      label: sharedWords.troop[troopType].other,
+      label: sharedWords.troop[troopType].T1.other,
     };
     const bonus = configManager.getBiomeCombatBonus(troopType, biome);
     const tone = resolveBiomeBonusCardTone(bonus);

@@ -48,14 +48,6 @@ export function archiveOutgoingRelease(
 ): readonly ArchivedDefinition[] {
   if (outgoing.release > incoming.release)
     throw new Error(`Release ${incoming.release} cannot follow release ${outgoing.release}`);
-  if (gameClock(outgoing) !== gameClock(incoming))
-    throw new Error(
-      `Release ${incoming.release} changes the game clock of release ${outgoing.release} (tick_config, day_unit_seconds, mode_rules), which a live game cannot follow`,
-    );
-  if (raceTerms(outgoing) !== raceTerms(incoming))
-    throw new Error(
-      `Release ${incoming.release} changes the race terms of release ${outgoing.release} (stage_height, altar_threshold), which a live game's heights and altar bars cannot follow`,
-    );
   if (outgoing.release === incoming.release || archive.some(({ releases }) => releases.includes(outgoing.release)))
     return archive;
   const definition = JSON.stringify(outgoing.definition);
@@ -64,6 +56,17 @@ export function archiveOutgoingRelease(
   return archive.map((archived) =>
     archived === shared ? { ...archived, releases: [...archived.releases, outgoing.release] } : archived,
   );
+}
+
+export function assertLiveGamesCanFollow(outgoing: ReleaseFile, incoming: ReleaseFile): void {
+  if (gameClock(outgoing) !== gameClock(incoming))
+    throw new Error(
+      `Release ${incoming.release} changes the game clock of release ${outgoing.release} (tick_config, day_unit_seconds, mode_rules), which a live game cannot follow`,
+    );
+  if (raceTerms(outgoing) !== raceTerms(incoming))
+    throw new Error(
+      `Release ${incoming.release} changes the race terms of release ${outgoing.release} (stage_height, altar_threshold), which a live game's heights and altar bars cannot follow`,
+    );
 }
 
 function gameClock({ definition }: ReleaseFile): string {

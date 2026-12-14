@@ -220,19 +220,19 @@ export const buildAutomationSkipMessage = (skip: AutomationSkipEntry): string =>
 
   switch (skip.reason) {
     case "No active production building":
-      return `${resource} has no active production building`;
+      return `${resource}: no active production building`;
     case "Insufficient complex recipe inputs":
-      return `${resource} waiting for recipe inputs`;
+      return `${resource}: waiting for recipe inputs`;
     case "Missing complex recipe configuration":
-      return `${resource} missing resource recipe`;
+      return `${resource}: missing resource recipe`;
     case "Resource budget exhausted for complex recipe":
-      return `${resource} resource budget exhausted`;
+      return `${resource}: resource budget exhausted`;
     case "Missing labor recipe configuration":
-      return `${resource} missing labor recipe`;
+      return `${resource}: missing labor recipe`;
     case "Insufficient labor recipe inputs":
-      return `${resource} waiting for labor inputs`;
+      return `${resource}: waiting for labor inputs`;
     case "Resource budget exhausted for labor recipe":
-      return `${resource} labor budget exhausted`;
+      return `${resource}: labor budget exhausted`;
     default:
       return `${resource}: ${skip.reason}`;
   }

@@ -1154,7 +1154,7 @@ const DEPLOY_WORDS = {
   deployCount: (count: number) => `${DEPLOY} ${formatExact(count)}`,
   deployFailed: "The army could not deploy.",
   ofMost: (most: number, fit: boolean) => (fit ? `of ${formatExact(most)} that fit` : `of ${formatExact(most)}`),
-  stack: (troop: string, tier: number, held: string) => `${troop} T${tier}, ${held} held`,
+  stack: (troops: string, held: string) => `${troops}, ${held} held`,
   noneHeld: "none",
   createAttackArmy: "Create Attack Army",
   createDefenseArmy: "Create Defense Army",
@@ -2919,7 +2919,7 @@ const ARMY_CREATION_WORDS = {
   allSlotsOccupied: "All defense slots are occupied.",
   reinforcing: (troops: string) => `Reinforcing ${troops}`,
   raiseFailed: "The army could not be raised.",
-  trainedAt: (name: string, from: string) => `${name} are trained by a ${name} barracks on the realm board${from}.`,
+  trainedAt: (name: string, from: string) => `Build ${name} on the realm board to train them${from}.`,
   fromEach: (inputs: readonly string[]) => `, from ${inputs.join(" and ")} each`,
   noneYet: (name: string, wait: string) => `No ${name} yet: full army in ${wait}`,
 } as const;

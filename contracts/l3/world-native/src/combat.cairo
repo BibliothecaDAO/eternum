@@ -291,6 +291,13 @@ pub impl TroopsImpl of TroopsTrait {
         if context.attacker_is_structure_guard && alpha.category == TroopType::Knight {
             BRAVO_DAMAGE_DEALT *= Self::_combat_percent_multiplier(85);
         }
+        let scout_damage: Fixed = Self::_combat_percent_multiplier(crate::rules::FRONTIER_SCOUT_DAMAGE_PERCENT.into());
+        if alpha.category == TroopType::Paladin {
+            ALPHA_DAMAGE_DEALT *= scout_damage;
+        }
+        if bravo.category == TroopType::Paladin {
+            BRAVO_DAMAGE_DEALT *= scout_damage;
+        }
         if ranged {
             BRAVO_DAMAGE_DEALT = FixedTrait::ZERO();
         }

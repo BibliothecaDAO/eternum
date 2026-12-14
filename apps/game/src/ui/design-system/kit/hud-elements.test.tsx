@@ -667,11 +667,11 @@ describe("deploying an army", () => {
     {
       name: "Knights",
       stacks: [
-        { key: "knight-t1", icon: "knight-t1", tier: 1, held: 2_400 },
-        { key: "knight-t2", icon: "knight-t2", tier: 2, held: 0 },
+        { key: "knight-t1", name: "Knights", icon: "knight-t1", tier: 1, held: 2_400 },
+        { key: "knight-t2", name: "Sentinels", icon: "knight-t2", tier: 2, held: 0 },
       ],
     },
-    { name: "Paladins", stacks: [{ key: "paladin-t3", icon: "paladin-t3", tier: 3, held: 120 }] },
+    { name: "Scouts", stacks: [{ key: "paladin-t3", name: "Dragon Riders", icon: "paladin-t3", tier: 3, held: 120 }] },
   ] as const;
   const stacks = () => [...host.querySelectorAll<HTMLButtonElement>(".ui-deploy__troop .ui-button")];
 
@@ -684,12 +684,12 @@ describe("deploying an army", () => {
     );
     expect([...host.querySelectorAll(".ui-deploy__name")].map((name) => name.textContent)).toEqual([
       "Knights",
-      "Paladins",
+      "Scouts",
     ]);
     expect(stacks().map((stack) => stack.getAttribute("aria-label"))).toEqual([
-      "Knights T1, 2,400 held",
-      "Knights T2, 0 held",
-      "Paladins T3, 120 held",
+      "Knights, 2,400 held",
+      "Sentinels, 0 held",
+      "Dragon Riders, 120 held",
     ]);
     expect(stacks().map((stack) => [stack.disabled, stack.getAttribute("aria-pressed")])).toEqual([
       [false, "true"],
@@ -703,8 +703,14 @@ describe("deploying an army", () => {
   it("shuts a held stack this deploy cannot take, still saying what it holds", () => {
     const choose = vi.fn();
     const locked = [
-      { name: "Knights", stacks: [{ key: "knight-t1", icon: "knight-t1", tier: 1, held: 2_400, disabled: true }] },
-      { name: "Paladins", stacks: [{ key: "paladin-t3", icon: "paladin-t3", tier: 3, held: 120 }] },
+      {
+        name: "Knights",
+        stacks: [{ key: "knight-t1", name: "Knights", icon: "knight-t1", tier: 1, held: 2_400, disabled: true }],
+      },
+      {
+        name: "Scouts",
+        stacks: [{ key: "paladin-t3", name: "Dragon Riders", icon: "paladin-t3", tier: 3, held: 120 }],
+      },
     ] as const;
     act(() =>
       root.render(
@@ -712,8 +718,8 @@ describe("deploying an army", () => {
       ),
     );
     expect(stacks().map((stack) => [stack.getAttribute("aria-label"), stack.disabled])).toEqual([
-      ["Knights T1, 2,400 held", true],
-      ["Paladins T3, 120 held", false],
+      ["Knights, 2,400 held", true],
+      ["Dragon Riders, 120 held", false],
     ]);
     act(() => stacks()[0].click());
     expect(choose).not.toHaveBeenCalled();
@@ -736,7 +742,7 @@ describe("deploying an army", () => {
         <HudDeploy troops={TROOPS} chosen="knight-t1" onChoose={vi.fn()} value={500} most={1_800} onChange={change} />,
       ),
     );
-    expect(host.querySelector("input")?.getAttribute("aria-label")).toBe("Knights T1");
+    expect(host.querySelector("input")?.getAttribute("aria-label")).toBe("Knights");
     expect(host.querySelector(".ui-amount__of")?.textContent).toBe(words.deploy.ofMost(1_800, true));
     const max = [...host.querySelectorAll<HTMLButtonElement>(".ui-amount .ui-button")].find(
       (button) => button.textContent === "Max",

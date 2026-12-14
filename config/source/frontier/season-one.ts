@@ -1,5 +1,6 @@
 import { orders, ResourcesIds } from "../../../packages/types/src/constants";
 import { nativeResearchConstants as research } from "../../../contracts/l3/world-native/schema/balance.gen";
+import { arenaStamina } from "../common/arena/troop";
 import type { NativePreset } from "../common/native-preset";
 import { FRONTIER_S1_PRESET_ID } from "../common/native-preset-modes";
 import { frontierPreset } from "./native";
@@ -20,13 +21,7 @@ export const frontierSeasonOnePreset = {
   id: FRONTIER_S1_PRESET_ID,
   balance: {
     troop: {
-      stamina: {
-        staminaInitial: 180,
-        staminaKnightMax: 180,
-        staminaArcherMax: 180,
-        staminaPaladinMax: 180,
-        staminaDefenseReq: 0,
-      },
+      stamina: arenaStamina,
     },
     resources: {
       productionBySimpleRecipe: { [ResourcesIds.Paladin]: [{ resource: ResourcesIds.Wheat, amount: 2 }] },

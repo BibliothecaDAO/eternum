@@ -26,10 +26,6 @@ export const useGameFinished = (): boolean => useGameClockReading().clock.phase 
 
 const URGENCY_CLASSES = ["urgency-border-warning", "urgency-border-critical", "urgency-border-final"];
 
-/**
- * The game's time left, with a hairline of the game spent. No rule reads the time of day (the renderer's six-tick day
- * only lights the scene), so the clock carries no day phase.
- */
 export const GameClock = memo(({ compact = false }: { compact?: boolean }) => {
   const { clock, endAt, now } = useGameClockReading();
   const remaining = clock.phase === "live" && endAt ? endAt - now : Infinity;

@@ -32,6 +32,8 @@ import {
   TroopType,
   formatWait,
   getTroopResourceId,
+  sharedWords,
+  troopName,
 } from "@bibliothecadao/types";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -51,13 +53,7 @@ import {
   resolveTroopAvailabilityReason,
   type TroopSupply,
 } from "./army-creation-policy";
-import {
-  fieldArmyTroops,
-  formatTroopTypeLabel,
-  hasFreeFieldArmySlot,
-  heldTroops,
-  readFieldArmyRoom,
-} from "./field-army-room";
+import { fieldArmyTroops, hasFreeFieldArmySlot, heldTroops, readFieldArmyRoom } from "./field-army-room";
 import { useDeployRing } from "./use-deploy-ring";
 import { toast } from "@/ui/features/event-feed/notify";
 
@@ -116,14 +112,14 @@ export const useArmyCreation = ({
     if (activeStructureId === undefined) {
       return TROOP_TYPES.map((type) => ({
         type,
-        label: formatTroopTypeLabel(type),
+        label: sharedWords.troop[type].T1.other,
         tiers: TROOP_TIERS.map((tier) => ({ tier, available: 0, resourceId: getTroopResourceId(type, tier) })),
       }));
     }
 
     return TROOP_TYPES.map((type) => ({
       type,
-      label: formatTroopTypeLabel(type),
+      label: sharedWords.troop[type].T1.other,
       tiers: TROOP_TIERS.map((tier) => {
         const resourceId = getTroopResourceId(type, tier);
         return {
@@ -374,7 +370,7 @@ export const useArmyCreation = ({
   });
 
   const selectedGuardLabel =
-    selectedGuardTier && selectedGuardCategory ? `${selectedGuardTier} ${selectedGuardCategory}` : null;
+    selectedGuardTier && selectedGuardCategory ? troopName(selectedGuardCategory, selectedGuardTier, false) : null;
 
   const defenseSlotErrorMessage = !armyType
     ? !isDefenseSlotCompatible && selectedGuardLabel

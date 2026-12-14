@@ -116,6 +116,16 @@ test("a Frontier release leaves every Blitz game on its own release", async () =
   expect(applied).toEqual([[1, 3]]);
 });
 
+test("a Blitz match keeps the release it began on, and the next one takes the new release", async () => {
+  const { chain, applied, opened, pins } = shard(3, { 1: 2 }, { blitz: [2, 3], blitzGames: [1] });
+  expect(await applyReleases(chain, published(1, 3), [candidate(3)], ["game-1"])).toEqual([
+    { releaseId: 3, games: [], opened: ["0x2", "0x3"] },
+  ]);
+  expect(applied).toEqual([]);
+  expect(opened).toEqual([2, 3]);
+  expect(pins).toEqual({ 1: 2 });
+});
+
 test("a game of another family keeps its release", async () => {
   const { chain, applied, pins } = shard(2, { 1: 1, 2: 1 });
   chain.game = async (gameId) => ({ settled: false, family: gameId === 1 ? 2n : 1n });
@@ -225,12 +235,7 @@ test.each([
     candidate(3, { migration: "0x99" }),
     "release_contents_differ",
   ],
-  [
-    "is older than one of its games",
-    shard(3, { 1: 1, 2: 9 }, { blitz: [3, 9], blitzGames: [2] }),
-    candidate(3),
-    "release_downgrade",
-  ],
+  ["is older than one of its games", shard(3, { 1: 1, 2: 9 }, { blitz: [2] }), candidate(3), "release_downgrade"],
 ])("a second family's release that %s stops the first family's too", async (_case, held, second, refusal) => {
   await expect(
     applyReleases(held.chain, published(1, 2, 3), [candidate(2), second], ["game-1", "game-2"]),

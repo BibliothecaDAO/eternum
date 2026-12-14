@@ -1,8 +1,20 @@
 import { nativeIdentifiers } from "../../contracts/l3/world-native/schema/client.gen";
 
 export const NATIVE_RELEASES = {
-  frontier: { family: nativeIdentifiers.family.FRONTIER, release: 44, since: 44, artifacts: "target/dev" },
-  blitz: { family: nativeIdentifiers.family.BLITZ, release: 45, since: 45, artifacts: "target/blitz/dev" },
+  frontier: {
+    family: nativeIdentifiers.family.FRONTIER,
+    release: 46,
+    since: 44,
+    artifacts: "target/dev",
+    liveGamesFollow: true,
+  },
+  blitz: {
+    family: nativeIdentifiers.family.BLITZ,
+    release: 47,
+    since: 47,
+    artifacts: "target/blitz/dev",
+    liveGamesFollow: false,
+  },
 } as const;
 
 export const VERIFIER_ARTIFACT = "contracts/l3/vrf-verifier/target/dev/realms_vrf_verifier_Verifier";

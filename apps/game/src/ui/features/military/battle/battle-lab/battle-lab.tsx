@@ -16,7 +16,7 @@ import {
   StaminaManager,
 } from "@bibliothecadao/eternum";
 import { useGame } from "@/hooks/context/game-context";
-import { ActorType, BiomeType, ContractAddress, ID } from "@bibliothecadao/types";
+import { ActorType, BiomeType, ContractAddress, ID, troopName } from "@bibliothecadao/types";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 
 import { useEffect, useMemo, useState } from "react";
@@ -30,7 +30,7 @@ import { TargetType } from "../types";
 import { ActionFooter } from "./action-footer";
 import { ArmyColumn } from "./army-column";
 import { BiomeEnvironmentBar } from "./biome-environment-bar";
-import type { BattleLabMode } from "./battle-lab.types";
+import type { BattleLabMode, WorkingArmy } from "./battle-lab.types";
 import { CombatParametersPanel } from "./combat-parameters-panel";
 import { OutcomeBanner, type BattleOutcome } from "./outcome-banner";
 import { OutcomeStrip } from "./outcome-strip";
@@ -58,6 +58,11 @@ interface BattleLabProps {
 /** Stable key for a CombatParameters object (bigint-safe, unlike raw JSON.stringify). */
 const serializeParams = (params: CombatParameters) =>
   JSON.stringify(params, (_key, value) => (typeof value === "bigint" ? value.toString() : value));
+
+const sharedTroops = ({ troopCount, troopType, tier }: WorkingArmy) => {
+  const troops = Math.floor(troopCount);
+  return `${troops} ${troopName(troopType, tier, false, troops)}`;
+};
 
 export const BattleLab = ({
   mode,
@@ -234,8 +239,8 @@ export const BattleLab = ({
       : undefined;
     return formatSocialText(twitterTemplates.combat, {
       attackerNameText: words.battleLab.attackerShare(names.text(account.address), attackerGuild),
-      attackerTroopsText: `${Math.floor(state.attacker.troopCount)} ${state.attacker.tier} ${state.attacker.troopType}`,
-      defenderTroopsText: `${Math.floor(state.defender.troopCount)} ${state.defender.tier} ${state.defender.troopType}`,
+      attackerTroopsText: sharedTroops(state.attacker),
+      defenderTroopsText: sharedTroops(state.defender),
       defenderNameText: words.battleLab.defenderShare(names.text(defender.addressOwner ?? 0n), defenderGuild),
       url: SOCIAL_SHARE_LINK,
     });

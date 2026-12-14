@@ -8,7 +8,6 @@ import {
   formatClockTime,
   formatExact,
   formatGain,
-  frontierTroopName,
   guardedSiteKind,
   GuardSlot,
   guardSlotName,
@@ -18,7 +17,6 @@ import {
   scaledToUnits,
   StructureType,
   troopName,
-  troopPlural,
   TroopTier,
   type TroopType,
   VERDICT_WORDS,
@@ -344,11 +342,7 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
     const at = describeEntity(event.entityId, components);
     const player = playerOf(event, components, resolvePlayerName);
     return {
-      title: at
-        ? `${building} ${status} at ${at}`
-        : status === "built"
-          ? `${player} built ${withArticle(building)}`
-          : `${player}'s ${building} ${status}`,
+      title: at ? `${building} ${status} at ${at}` : `${player}'s ${building} ${status}`,
       icon: "building",
     };
   },
@@ -360,7 +354,7 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
     return {
       title: at
         ? `${building} built at ${at}`
-        : `${playerOf(event, components, resolvePlayerName)} built ${withArticle(building)}`,
+        : `${playerOf(event, components, resolvePlayerName)}'s ${building} built`,
       description: cost ? `Paid ${cost}` : undefined,
       icon: "building",
     };
@@ -568,7 +562,6 @@ function isOwner(address: unknown, owner: unknown): boolean {
 const isFrontier = (store: NativeFactStore | undefined): boolean =>
   store !== undefined && readExpeditionRules(store, configManager.getActiveGameId()) !== null;
 
-/** A building's name as its game names it (buildingName): a Frontier story says "Barracks" where Blitz says "Knight T1". */
 function formatBuildingCategory(value: unknown, store: NativeFactStore | undefined): string | undefined {
   const numeric = toNumber(value);
   if (numeric === null) {
@@ -599,19 +592,25 @@ function describeLevel(level: number): string {
   return level in RealmLevels ? `a ${rankName(level)}` : `level ${formatExact(level)}`;
 }
 
-/** Troops a story moved, as a player reads them: "+500 Knight T1". */
 function describeTroops(payload: Record<string, unknown>, sign: "+" | "", frontier: boolean): string | undefined {
   const amount = formatResourceAmount(payload.amount) ?? formatNumber(payload.amount ?? null) ?? undefined;
   const troops = describeTroopKind(payload, frontier);
   return amount ? `${sign}${amount}${troops ? ` ${troops}` : ""}` : troops;
 }
 
-function describeTroopKind(troops: Record<string, unknown>, frontier: boolean): string | undefined {
+function describeTroopKind(
+  troops: Record<string, unknown>,
+  frontier: boolean,
+  scaled: bigint | null = amountToBigInt(troops.amount),
+): string | undefined {
   const category = formatEnum(troops.category);
   if (!category || !(category in sharedWords.frontierTroopNames)) return category ?? undefined;
-  const scaled = amountToBigInt(troops.amount);
-  if (frontier) return frontierTroopName(category, scaled === null ? undefined : scaledToUnits(scaled));
-  return troopName(category as TroopType, formatEnum(troops.tier) ?? TroopTier.T1, frontier);
+  return troopName(
+    category as TroopType,
+    (formatEnum(troops.tier) as TroopTier | null) ?? TroopTier.T1,
+    frontier,
+    scaled === null ? undefined : scaledToUnits(scaled),
+  );
 }
 
 function describeBuildingStatus(payload: Record<string, unknown>) {
@@ -646,11 +645,6 @@ function playerOf(
   resolvePlayerName?: PlayerNameResolver,
 ): string {
   return nameOwner(event.ownerAddress, components, resolvePlayerName) ?? "Someone";
-}
-
-/** "a Hut", "an Archery range". */
-function withArticle(noun: string): string {
-  return `${/^[aeiou]/i.test(noun) ? "an" : "a"} ${noun}`;
 }
 
 type StructureRow = NonNullable<ReturnType<typeof readStructure>>;
@@ -688,32 +682,18 @@ function structureDisplayName(components: NativeFactStore, structure: StructureR
   return getStructureName(structure, components).name;
 }
 
-/**
- * The explorer as a player reads it: its home structure's name and its tier ("Stormhold T2 army"); with nothing this
- * client can read, its player's ("djizus's army") when the story names one, else "Army".
- */
 function describeExplorer(explorerId: unknown, components?: NativeFactStore, player?: string): string {
   return nameArmy(explorerId, components) ?? (player ? `${player}'s army` : "Army");
 }
 
-/** The explorer by its home and tier, or its home alone once the explorer is gone; null when neither is read. */
 function nameArmy(explorerId: unknown, components?: NativeFactStore): string | null {
-  const name = describeArmyName(explorerId, components);
-  if (name) return `${name} army`;
-  const home = describeStructureName(readExplorer(explorerId, components)?.owner, components);
-  return home ? `${home} army` : null;
-}
-
-/** An army's name, its home and tier ("Stolsli T1"); null without both. */
-function describeArmyName(explorerId: unknown, components?: NativeFactStore, homeStructureId?: unknown): string | null {
   const explorer = readExplorer(explorerId, components);
-  const home = describeStructureName(explorer?.owner ?? homeStructureId, components);
-  const tier = formatEnum(explorer?.troops?.tier);
-  if (isFrontier(components)) return home ?? null;
-  return home && tier ? `${home} ${tier}` : null;
+  const home = describeStructureName(explorer?.owner, components);
+  if (!home) return null;
+  const troops = !isFrontier(components) && explorer ? describeTroopKind(explorer.troops, false, null) : undefined;
+  return `${home} ${troops ?? "army"}`;
 }
 
-/** A structure by name, else an explorer by home and tier, else nothing. */
 function describeEntity(entityId: unknown, components?: NativeFactStore): string | undefined {
   const structureName = describeStructureName(entityId, components);
   if (structureName) return structureName;
@@ -953,7 +933,7 @@ const lostArmyLine = (payload: Record<string, unknown>, viewer: string | null): 
   const side = [attacker, defender].find((entry) => feltEquals(entry.player, viewer));
   if (!side || side.after !== 0n) return null;
   const troops = formatExact(divideByPrecision(Number(side.before)));
-  return `Army lost: ${troops} ${troopPlural(String(side.category)) ?? "troops"}`;
+  return `Army lost: ${troops} ${describeTroopKind(side, false, side.before) ?? "troops"}`;
 };
 
 function battleOutcome(attacker: { name?: string; standing: boolean }, defender: { name?: string; standing: boolean }) {

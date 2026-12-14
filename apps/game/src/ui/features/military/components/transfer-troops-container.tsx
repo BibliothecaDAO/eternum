@@ -32,6 +32,7 @@ import {
   TroopTier,
   TroopType,
   getTroopResourceId,
+  troopName,
 } from "@bibliothecadao/types";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -66,6 +67,9 @@ type RelicResourceTransfer = {
   resourceId: number;
   amount: number;
 };
+
+const troopsName = ({ category, tier }: { category: string; tier: string }) =>
+  troopName(category as TroopType, tier as TroopTier, false);
 
 const RELIC_RESOURCE_IDS: number[] = RELICS.map((relic) => Number(relic.id));
 
@@ -356,10 +360,7 @@ export const TransferTroopsContainer = ({
     }
 
     if (balanceOptionMismatch && targetExplorerTroops?.troops) {
-      return words.troopTransfer.needs(
-        `${targetExplorerTroops.troops.tier} ${targetExplorerTroops.troops.category}`,
-        `${structureBalanceTroopInfo.tier} ${structureBalanceTroopInfo.category}`,
-      );
+      return words.troopTransfer.needs(troopsName(targetExplorerTroops.troops), troopsName(structureBalanceTroopInfo));
     }
 
     if (!isStructureOwnerOfExplorer) {
@@ -817,9 +818,10 @@ export const TransferTroopsContainer = ({
     !incoming ||
     troopMismatch;
 
-  const troopMismatchMessage = troopMismatch
-    ? words.troopTransfer.troopsDiffer(`${incoming?.tier} ${incoming?.category}`, `${holder?.tier} ${holder?.category}`)
-    : null;
+  const troopMismatchMessage =
+    troopMismatch && incoming && holder
+      ? words.troopTransfer.troopsDiffer(troopsName(incoming), troopsName(holder))
+      : null;
 
   // What the player has still to choose is the button's own words, never an error: an error answers an action.
   const nextStep = (() => {
