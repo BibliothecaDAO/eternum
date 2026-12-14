@@ -150,6 +150,7 @@ export const routeIdentityRequest = async (
       db: env.DB,
       guardian: env.GUARDIAN,
       relay: env.VALUE_RELAY,
+      allowsChange: async (realmsId) => (await env.PUBLIC_RATE_LIMIT.limit({ key: `devices:${realmsId}` })).success,
     });
   }
   if (pathname === "/api/devices/bots" && request.method === "POST") {

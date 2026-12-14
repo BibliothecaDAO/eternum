@@ -1,7 +1,13 @@
 import { DeviceSigner } from "./device-signer";
 export { DeviceSigner } from "./device-signer";
 import { utils as starknetKeyUtils } from "@scure/starknet";
-import { botRealmsId, playerAccountOn, type AccountChain, type DeviceChange } from "@realms-world/identity/account";
+import {
+  botRealmsId,
+  isPermanentChain,
+  playerAccountOn,
+  type AccountChain,
+  type DeviceChange,
+} from "@realms-world/identity/account";
 import { Account, BlockTag, ec, hash, num, type Call, type ProviderInterface } from "starknet";
 import { executeGameplayAccountTransaction } from "../client/submit";
 import { operatorRequest } from "./operator-request";
@@ -128,20 +134,16 @@ export function forgetDeviceKey(storage: StorageLike): void {
  * key, or adds the device to an account another device deployed. Either way the transaction carries the guardian's
  * approval in a five-felt signature, which the account applies while validating it.
  */
-export function joinRealmsAccount(input: {
-  provider: ProviderInterface;
-  shard: RealmsAccountShard;
-  realmsId: string;
-  device: DeviceKey;
-  approve: GuardianApproval;
-}): Promise<Account> {
+export function joinRealmsAccount(input: JoinInput): Promise<Account> {
   const address = playerAccountOn(input.shard, input.realmsId);
   const key = `${input.shard.chainId}:${address}:${input.device.publicKey}`;
   // One join per device and account at a time: a second caller (the game route mounting the sync again) waits for the
   // first instead of asking the guardian for the same counter and sending a transaction the account refuses.
   let join = joinsInFlight.get(key);
   if (!join) {
-    join = joinOnce(input, address).finally(() => joinsInFlight.delete(key));
+    join = (isPermanentChain(input.shard.chainId) ? joinThroughRelay : joinOnce)(input, address).finally(() =>
+      joinsInFlight.delete(key),
+    );
     joinsInFlight.set(key, join);
   }
   return join;
@@ -149,22 +151,63 @@ export function joinRealmsAccount(input: {
 
 const joinsInFlight = new Map<string, Promise<Account>>();
 
-async function joinOnce(
-  {
-    provider,
-    shard,
-    realmsId,
-    device,
-    approve,
-  }: {
-    provider: ProviderInterface;
-    shard: RealmsAccountShard;
-    realmsId: string;
-    device: DeviceKey;
-    approve: GuardianApproval;
-  },
+interface JoinInput {
+  provider: ProviderInterface;
+  shard: RealmsAccountShard;
+  realmsId: string;
+  device: DeviceKey;
+  approve: GuardianApproval;
+}
+
+const JOIN_ASKS = 4;
+
+async function joinThroughRelay({ provider, shard, device, approve }: JoinInput, address: string): Promise<Account> {
+  const account = realmsAccount(provider, address, device);
+  const readState = () =>
+    joinStep("account_join_read_failed", () => readJoinState(provider, shard, address, device.publicKey));
+  let state = await readState();
+  for (let ask = 1; !state.joined; ask += 1) {
+    const counter = state.counter + 1;
+    try {
+      await approve({ chainId: shard.chainId, account: address, action: "ADD", deviceKey: device.publicKey, counter });
+      state = { ...state, joined: true };
+    } catch (error) {
+      const refusal = (error as { code?: unknown }).code;
+      if (refusal === "device_limit") throw new DeviceLimitError();
+      if (refusal === "device_revoked") throw new DeviceRemovedError(address);
+      if (refusal !== "device_counter_moved" || ask === JOIN_ASKS) throw error;
+      state = await readState();
+    }
+  }
+  if (state.accountClass !== state.approvedClass)
+    await sendNumbered(account, { contractAddress: address, entrypoint: "upgrade", calldata: [] }, shard).catch(
+      (error: unknown) => console.error("account_upgrade_failed", error),
+    );
+  return account;
+}
+
+async function readJoinState(
+  provider: ProviderInterface,
+  shard: RealmsAccountShard,
   address: string,
-): Promise<Account> {
+  deviceKey: string,
+) {
+  const ofNewAccount =
+    <T>(value: T) =>
+    (error: unknown) => {
+      if (rpcErrorCode(error) === CONTRACT_NOT_FOUND) return value;
+      throw error;
+    };
+  const [joined, counter, accountClass, authentication] = await Promise.all([
+    isDevice(provider, address, deviceKey).catch(ofNewAccount(false)),
+    deviceChangeCounter(provider, address).catch(ofNewAccount(0)),
+    provider.getClassHashAt(address, ACCOUNT_STATE).catch(ofNewAccount(shard.accountClassHash)),
+    provider.callContract({ contractAddress: shard.contracts.games!, entrypoint: "authentication" }, ACCOUNT_STATE),
+  ]);
+  return { joined, counter, accountClass: BigInt(accountClass), approvedClass: BigInt(authentication[1]!) };
+}
+
+async function joinOnce({ provider, shard, realmsId, device, approve }: JoinInput, address: string): Promise<Account> {
   const approval = (counter: number) =>
     approve({ chainId: shard.chainId, account: address, action: "ADD", deviceKey: device.publicKey, counter });
 

@@ -43,6 +43,7 @@ vi.mock("@/runtime/world/shards", async (importOriginal) => ({
     rpcUrl: "https://rpc.test",
     accountClassHash: "0x3",
     guardianPublicKey: "0x9",
+    contracts: { games: "0x6a3e5" },
     l2GasBound: "0x47868c00",
   })),
 }));
@@ -124,6 +125,38 @@ it.each([
   provider.getClassHashAt.mockRejectedValueOnce({ code: 20 });
   approveDeviceChange.mockRejectedValueOnce(new IdentityRequestError(403, code));
   await openAt("/g/0xa1/1", () => expect(useAccountStore.getState().provisioningError).toBe(expected));
+});
+
+it("keeps asking by itself while the service is down, with no failure shown, until the player is in", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const root = createRoot(document.createElement("div"));
+  try {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    joinRealmsAccount
+      .mockRejectedValueOnce(new IdentityRequestError(503, "device_join_unavailable"))
+      .mockRejectedValueOnce(new IdentityRequestError(503, "value_service_unavailable"))
+      .mockResolvedValueOnce({ address: "0x1", signer: { signTransaction: vi.fn() } });
+    window.history.pushState({}, "", "/g/0xa1/1");
+    await act(async () =>
+      root.render(
+        <BrowserRouter>
+          <GameplayAccountSync>{null}</GameplayAccountSync>
+        </BrowserRouter>,
+      ),
+    );
+    const after = async (ms: number) => {
+      await act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+      const { account, provisioningError } = useAccountStore.getState();
+      return { asked: joinRealmsAccount.mock.calls.length, playing: account !== null, provisioningError };
+    };
+    expect(await after(1_999)).toEqual({ asked: 1, playing: false, provisioningError: null });
+    expect(await after(1)).toEqual({ asked: 2, playing: false, provisioningError: null });
+    expect(await after(4_999)).toEqual({ asked: 2, playing: false, provisioningError: null });
+    expect(await after(1)).toEqual({ asked: 3, playing: true, provisioningError: null });
+  } finally {
+    await act(async () => root.unmount());
+    vi.useRealTimers();
+  }
 });
 
 it("joins the account the moment a spectator presses Play, though the spectated map latched the intent", async () => {

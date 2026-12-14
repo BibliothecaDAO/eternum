@@ -80,25 +80,39 @@ export function GameplayAccountSync({ children }: { children: ReactNode }) {
     }
     if (!shard) return;
     let active = true;
+    let nextAsk: ReturnType<typeof setTimeout> | undefined;
+    const join = (askAgainMs: number) =>
+      joinGameplayAccount(shard, realmsId).then(
+        (account) => active && setGameplayAccount(account, realmsId),
+        (error: unknown) => {
+          if (!accountStateOf(error)) {
+            const message = error instanceof Error ? error.message : "Gameplay account provisioning failed";
+            console.error("gameplay_account_sync_failed", { error: message });
+          }
+          if (!active) return;
+          if (isRefused(error)) markGameplayAccountUnavailable(error);
+          else nextAsk = setTimeout(() => void join(JOIN_AGAIN_MS), askAgainMs);
+        },
+      );
     setGameplayAccount(null, null);
-    joinGameplayAccount(shard, realmsId).then(
-      (account) => active && setGameplayAccount(account, realmsId),
-      (error: unknown) => {
-        const state = accountStateOf(error);
-        if (!state) {
-          const message = error instanceof Error ? error.message : "Gameplay account provisioning failed";
-          console.error("gameplay_account_sync_failed", { error: message });
-        }
-        if (active) markGameplayAccountUnavailable(error);
-      },
-    );
+    void join(FIRST_JOIN_AGAIN_MS);
     return () => {
       active = false;
+      clearTimeout(nextAsk);
     };
   }, [identity.status, session, setGameplayAccount, shard]);
 
   return <>{children}</>;
 }
+
+const FIRST_JOIN_AGAIN_MS = 2_000;
+const JOIN_AGAIN_MS = 5_000;
+
+const RETRIED_REFUSALS = new Set([408, 409, 429]);
+
+const isRefused = (error: unknown): boolean =>
+  accountStateOf(error) !== null ||
+  (error instanceof IdentityRequestError && error.status < 500 && !RETRIED_REFUSALS.has(error.status));
 
 /** The account state a player resolves themselves; it is not a failure and is not logged as an error. */
 const DEVICE_REMOVED = "device_removed";

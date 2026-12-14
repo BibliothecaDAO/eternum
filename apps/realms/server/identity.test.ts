@@ -663,6 +663,11 @@ describe("identity Worker", () => {
     expect((await ask({ ...deviceChangeFor(realmsId), chainId })).status).toBe(403);
     expect((await ask({ ...change, chainId: CHAIN_ID })).status).toBe(403);
     expect(relay).not.toHaveBeenCalled();
+    const budget = vi.spyOn(env.PUBLIC_RATE_LIMIT, "limit").mockResolvedValueOnce({ success: false });
+    onTestFinished(() => budget.mockRestore());
+    expect((await ask(change)).status).toBe(429);
+    expect(budget).toHaveBeenCalledWith({ key: `devices:${realmsId}` });
+    expect(relay).not.toHaveBeenCalled();
     relay.mockResolvedValueOnce(Response.json({ error: "device_counter_moved" }, { status: 409 }));
     const moved = await ask(change);
     expect([moved.status, await moved.json()]).toEqual([409, { error: "device_counter_moved" }]);

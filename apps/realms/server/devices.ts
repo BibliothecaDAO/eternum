@@ -35,6 +35,7 @@ interface DeviceChangeDependencies {
   db: D1Database;
   guardian: Guardian;
   relay: Pick<ValueOperatorPort, "joinDevice" | "removeDevice">;
+  allowsChange: (realmsId: string) => Promise<boolean>;
 }
 
 /**
@@ -50,12 +51,14 @@ export const handleDeviceChange = (request: Request, dependencies: DeviceChangeD
     ),
   );
 
-const approveDeviceChange = (request: Request, { auth, db, guardian, relay }: DeviceChangeDependencies) =>
+const approveDeviceChange = (request: Request, { auth, db, guardian, relay, allowsChange }: DeviceChangeDependencies) =>
   Effect.gen(function* () {
     const session = yield* Effect.promise(() => signedInSession(request, auth));
     if (isSessionRefusal(session))
       return yield* new DeviceRequestError({ code: session.error, status: session.status });
     const realmsId = session.user.realmsId;
+    if (!(yield* Effect.promise(() => allowsChange(realmsId))))
+      return yield* new DeviceRequestError({ code: "too_many_requests", status: 429 });
     const change = yield* readDeviceChange(request);
     if (!(yield* Effect.promise(() => hasVerifiedSignIn(db, session.user.id)))) {
       return yield* new DeviceRequestError({ code: "account_not_secured", status: 403 });
@@ -101,7 +104,7 @@ const BotDeviceRequest = Schema.Struct({
  */
 export const handleBotDeviceApproval = (
   request: Request,
-  { db, guardian, relay }: Omit<DeviceChangeDependencies, "auth">,
+  { db, guardian, relay }: Omit<DeviceChangeDependencies, "auth" | "allowsChange">,
 ): Promise<Response> =>
   Effect.runPromise(
     Effect.gen(function* () {
