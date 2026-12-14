@@ -41,9 +41,9 @@ pub const TROOP_STAMINA_CONFIG: crate::rules::TroopStaminaConfig = crate::rules:
     stamina_defense_req: 0,
     stamina_explore_stamina_cost: 20,
     stamina_travel_stamina_cost: 10,
-    stamina_explore_wheat_cost: 50000000,
+    stamina_explore_wheat_cost: 20000000,
     stamina_explore_fish_cost: 0,
-    stamina_travel_wheat_cost: 50000000,
+    stamina_travel_wheat_cost: 20000000,
     stamina_travel_fish_cost: 0,
 };
 
