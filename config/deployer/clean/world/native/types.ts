@@ -33,6 +33,11 @@ export interface NativeAuthentication {
   account_class: string;
   guardian_public_key: string;
 }
+export interface ServiceAccount {
+  role: "set_launcher" | "set_ledger_operator";
+  label: string;
+  deviceKey: string;
+}
 export interface NativeLogic extends ClassArtifact {
   name: string;
 }
@@ -44,12 +49,12 @@ export interface NativeGames extends ClassArtifact {
 export interface NativeWorld {
   seed: string;
   authority: string;
-  launcher: string;
-  ledgerOperator: string;
+  services: ServiceAccount[];
   vrfPublicKey: { x: string; y: string };
   l2GasBound: string;
   verifier: NativeLogic;
   authentication: NativeAuthentication;
+  playerAccount: NativeLogic;
   schema: NativeSchema;
   games: NativeGames;
   logic: NativeLogic[];
@@ -81,7 +86,8 @@ export interface NativePlan {
   realmCatalogue?: { initialized: number; digest: string };
   releaseRegistered: boolean;
   releases: NativeReleases;
-  roleChanges?: Array<{ entrypoint: "set_launcher" | "set_ledger_operator"; address: string }>;
+  unsetServices: ServiceAccount[];
+  approvesAccountClass: boolean;
   blockers: string[];
   synced: boolean;
 }
@@ -93,8 +99,8 @@ export interface NativeTransaction {
     | "initialize_realm_traits"
     | "register_release"
     | "apply_release"
-    | "set_launcher"
-    | "set_ledger_operator";
+    | "approve_account_class"
+    | ServiceAccount["role"];
   domain: string;
   hash: string;
 }

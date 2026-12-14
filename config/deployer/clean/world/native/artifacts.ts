@@ -9,18 +9,28 @@ import {
 import { readsSchema } from "../../../../../contracts/l3/world-native/codec/readable-schemas";
 import { readClassArtifact } from "../../shared/declare";
 import { nativeBalanceIdentity } from "../../../../../contracts/l3/world-native/schema/balance.gen";
-import { NATIVE_RELEASES, releaseNameOf, VERIFIER_ARTIFACT } from "../../../../../deploy/release/native-release";
-import type { NativeAuthentication, NativeReleaseFacts, NativeWorld, NativeWorldManifest } from "./types";
+import {
+  NATIVE_RELEASES,
+  PLAYER_ACCOUNT_ARTIFACT,
+  releaseNameOf,
+  VERIFIER_ARTIFACT,
+} from "../../../../../deploy/release/native-release";
+import type {
+  NativeAuthentication,
+  NativeReleaseFacts,
+  NativeWorld,
+  NativeWorldManifest,
+  ServiceAccount,
+} from "./types";
 
-const VERIFIER = resolve(import.meta.dirname, "../../../../..", VERIFIER_ARTIFACT);
+const ROOT = resolve(import.meta.dirname, "../../../../..");
 
 export function loadNativeWorld(input: {
   artifacts: string;
   schemaPath: string;
   seed: string;
   authority: string;
-  launcher: string;
-  ledgerOperator: string;
+  services: ServiceAccount[];
   vrfPublicKey: { x: string; y: string };
   l2GasBound: string;
   authentication: NativeAuthentication;
@@ -36,6 +46,10 @@ export function loadNativeWorld(input: {
     throw new Error(`The shard's Games was deployed with seed ${input.previous.world.seed}; ${input.seed} is refused`);
   const previous = input.previous;
   assertReleaseLine(input.release, previous);
+  if (!previous && BigInt(input.release.classes.account) !== BigInt(input.authentication.account_class))
+    throw new Error(
+      `A new chain starts on the account class the identity service names, ${input.authentication.account_class}; this build has ${input.release.classes.account}`,
+    );
   const schema = JSON.parse(readFileSync(input.schemaPath, "utf8")) as NativeSchema;
   if (schemaIdentity(schema) !== schema.identity) throw new Error("Native schema identity mismatch");
   const readClass = (name: string) =>
@@ -51,19 +65,23 @@ export function loadNativeWorld(input: {
       : { name: "migration", ...readClass("ReleaseMigration") };
   if (migration && BigInt(migration.classHash) !== BigInt(input.release.migrationClassHash))
     throw new Error("Release migration facts do not match the compiled ReleaseMigration artifact");
-  validateReleaseArtifacts(input.release, schema, artifact.classHash, logic, input.authentication.account_class);
-  const verifier = {
-    name: "verifier",
-    ...readClassArtifact(`${VERIFIER}.contract_class.json`, `${VERIFIER}.compiled_contract_class.json`),
-  };
+  const readPackage = (name: string, path: string) => ({
+    name,
+    ...readClassArtifact(
+      resolve(ROOT, `${path}.contract_class.json`),
+      resolve(ROOT, `${path}.compiled_contract_class.json`),
+    ),
+  });
+  const verifier = readPackage("verifier", VERIFIER_ARTIFACT);
+  const playerAccount = readPackage("player-account", PLAYER_ACCOUNT_ARTIFACT);
+  validateReleaseArtifacts(input.release, schema, artifact.classHash, logic, playerAccount.classHash);
   if (BigInt(verifier.classHash) !== BigInt(input.release.classes.verifier))
     throw new Error("Verifier artifact differs from release pin");
   const constructorCalldata = new CallData(artifact.sierra.abi).compile("constructor", {
     owner: input.authority,
-    launcher: input.launcher,
     vrf_public_key: input.vrfPublicKey,
     l2_gas_bound: input.l2GasBound,
-    authentication: input.authentication,
+    ...input.authentication,
     ...releaseRegistration(input.release, schema, 0),
   });
   const publishedSchema = previous?.native.releases[String(input.release.releaseId)]?.schema;
@@ -75,12 +93,12 @@ export function loadNativeWorld(input: {
   return {
     seed: input.seed,
     authority: input.authority,
-    launcher: input.launcher,
-    ledgerOperator: input.ledgerOperator,
+    services: input.services,
     vrfPublicKey: input.vrfPublicKey,
     l2GasBound: input.l2GasBound,
     verifier,
     authentication: input.authentication,
+    playerAccount,
     schema,
     games: { ...artifact, address, salt, constructorCalldata },
     logic,

@@ -6,6 +6,7 @@ export const NATIVE_RELEASES = {
 } as const;
 
 export const VERIFIER_ARTIFACT = "contracts/l3/vrf-verifier/target/dev/realms_vrf_verifier_Verifier";
+export const PLAYER_ACCOUNT_ARTIFACT = "contracts/l3/player-account/target/dev/realms_player_account_RealmsAccount";
 
 export type ReleaseName = keyof typeof NATIVE_RELEASES;
 export const RELEASE_NAMES = Object.keys(NATIVE_RELEASES) as ReleaseName[];

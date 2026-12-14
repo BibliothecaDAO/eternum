@@ -4,11 +4,16 @@ import { fileURLToPath } from "node:url";
 import { readClassArtifact } from "../../config/deployer/clean/shared/declare";
 import type { NativeReleaseFacts, ShippedReleases } from "../../config/deployer/clean/world/native/types";
 import { schemaIdentity, type NativeSchema } from "../../contracts/l3/world-native/codec/schema";
-import { NATIVE_RELEASES, RELEASE_NAMES, VERIFIER_ARTIFACT, type ReleaseName } from "./native-release";
+import {
+  NATIVE_RELEASES,
+  PLAYER_ACCOUNT_ARTIFACT,
+  RELEASE_NAMES,
+  VERIFIER_ARTIFACT,
+  type ReleaseName,
+} from "./native-release";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const WORLD = resolve(ROOT, "contracts/l3/world-native");
-const ACCOUNT = resolve(ROOT, "contracts/l3/player-account/target/dev/realms_player_account_RealmsAccount");
 
 function classHash(base: string): string {
   return readClassArtifact(`${base}.contract_class.json`, `${base}.compiled_contract_class.json`).classHash;
@@ -31,7 +36,7 @@ function releaseFacts(name: ReleaseName, schema: NativeSchema): NativeReleaseFac
     classes: {
       games: worldClass("Games"),
       logic: Object.fromEntries(schema.logicClasses.map(({ name, contract }) => [name, worldClass(contract)])),
-      account: classHash(ACCOUNT),
+      account: classHash(resolve(ROOT, PLAYER_ACCOUNT_ARTIFACT)),
       verifier: classHash(resolve(ROOT, VERIFIER_ARTIFACT)),
     },
   };

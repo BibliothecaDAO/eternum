@@ -4,7 +4,7 @@ import type { NativeReleases } from "@bibliothecadao/eternum/game-sync";
 import { deployedClass, isClassDeclared } from "../../shared/declare";
 import { canUpgradeInPlace } from "./games-upgrade";
 import { canonicalRealmTraits, realmCatalogueDigest } from "./realm-catalogue";
-import type { NativePlan, NativeWorld } from "./types";
+import type { NativePlan, NativeWorld, ServiceAccount } from "./types";
 import { latestReleaseOfFamily } from "./releases";
 
 export async function inspectNativeWorld(local: NativeWorld, provider: RpcProvider): Promise<NativePlan> {
@@ -14,6 +14,7 @@ export async function inspectNativeWorld(local: NativeWorld, provider: RpcProvid
   const classes = await Promise.all(
     [
       local.verifier,
+      local.playerAccount,
       ...local.logic,
       ...(local.migration ? [local.migration] : []),
       { name: "games", ...local.games },
@@ -30,9 +31,12 @@ export async function inspectNativeWorld(local: NativeWorld, provider: RpcProvid
   let realmCatalogue: NativePlan["realmCatalogue"];
   let releaseRegistered = false;
   let releases: NativeReleases = {};
-  let roleChanges: NativePlan["roleChanges"] = [];
+  let configuration: Pick<NativePlan, "unsetServices" | "approvesAccountClass"> = {
+    unsetServices: [],
+    approvesAccountClass: false,
+  };
   if (deployedClassHash && blockers.length === 0) {
-    roleChanges = await inspectGamesConfiguration(local, provider, blockNumber, blockers);
+    configuration = await inspectGamesConfiguration(local, provider, blockNumber, blockers);
     releaseRegistered = await inspectRelease(local, provider, blockNumber, blockers);
     realmCatalogue = await inspectRealmCatalogue(local, provider, blockNumber, blockers);
     if (releaseRegistered) releases = await readUnpublishedLine(local, provider, blockNumber);
@@ -46,11 +50,12 @@ export async function inspectNativeWorld(local: NativeWorld, provider: RpcProvid
     realmCatalogue,
     releaseRegistered,
     releases,
-    roleChanges,
+    ...configuration,
     blockers,
     synced:
       blockers.length === 0 &&
-      roleChanges.length === 0 &&
+      configuration.unsetServices.length === 0 &&
+      !configuration.approvesAccountClass &&
       classes.every(({ declared }) => declared) &&
       deployedClassHash !== null &&
       !gamesUpgrade &&
@@ -72,21 +77,24 @@ async function inspectGamesConfiguration(local: NativeWorld, provider: RpcProvid
     raw("vrf_public_key"),
     raw("l2_gas_bound"),
   ]);
-  if (
-    authentication.length !== 2 ||
-    authentication[0] !== BigInt(local.authentication.account_class) ||
-    authentication[1] !== BigInt(local.authentication.guardian_public_key)
-  )
-    blockers.push("Games authentication mismatch: the account class and guardian are fixed");
+  if (authentication.length !== 3) throw new Error("Invalid Games authentication read");
+  const [originClass, accountClass] = authentication;
+  if (originClass !== BigInt(local.authentication.account_class))
+    blockers.push("Games places accounts with another class than the manifest: every address would differ");
   if (owner.length !== 1 || owner[0] !== BigInt(local.authority)) blockers.push("Games authority mismatch");
   if (key.length !== 2 || key[0] !== BigInt(local.vrfPublicKey.x) || key[1] !== BigInt(local.vrfPublicKey.y))
-    blockers.push("Games VRF key is immutable; retire this shard");
-  if (bound.length !== 1 || bound[0] !== BigInt(local.l2GasBound)) blockers.push("Games play gas bound is immutable");
-  const changes: NonNullable<NativePlan["roleChanges"]> = [];
+    blockers.push("Games holds another randomness key than this chain's manifest");
+  if (bound.length !== 1 || bound[0] !== BigInt(local.l2GasBound))
+    blockers.push("Games holds another play gas bound than this chain's manifest");
   if (launcher.length !== 1 || ledger.length !== 1) throw new Error("Invalid Games role read");
-  // The constructor installs launcher; redeployment must preserve handed-off service roles.
-  if (ledger[0] === 0n) changes.push({ entrypoint: "set_ledger_operator", address: local.ledgerOperator });
-  return changes;
+  const holders: Record<ServiceAccount["role"], bigint> = {
+    set_launcher: launcher[0]!,
+    set_ledger_operator: ledger[0]!,
+  };
+  return {
+    unsetServices: local.services.filter(({ role }) => holders[role] === 0n),
+    approvesAccountClass: accountClass !== BigInt(local.playerAccount.classHash),
+  };
 }
 
 async function inspectRelease(

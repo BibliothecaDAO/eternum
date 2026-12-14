@@ -1,4 +1,5 @@
 import { CallData, type Account } from "starknet";
+import { joinServiceAccount, type ApproveServiceDevice } from "./service-accounts";
 import { declareClass, waitForSuccess } from "../../shared/declare";
 import { canonicalRealmTraits } from "./realm-catalogue";
 import { upgradeGames } from "./games-upgrade";
@@ -10,7 +11,7 @@ export async function deployNativeWorld(
   local: NativeWorld,
   account: Account,
   onSubmitted: (transaction: NativeTransaction) => void,
-  declarer: Account = account,
+  approve: ApproveServiceDevice,
 ) {
   const before = await inspectNativeWorld(local, account);
   if (before.blockers.length) throw new Error(before.blockers.join("; "));
@@ -20,10 +21,11 @@ export async function deployNativeWorld(
     transactions.push(transaction);
     onSubmitted(transaction);
   };
-  await declareClass(declarer, local.verifier, (hash) => record("declare", "verifier", hash));
-  for (const logic of local.logic) await declareClass(declarer, logic, (hash) => record("declare", logic.name, hash));
-  if (local.migration) await declareClass(declarer, local.migration, (hash) => record("declare", "migration", hash));
-  await declareClass(declarer, local.games, (hash) => record("declare", "games", hash));
+  await declareClass(account, local.verifier, (hash) => record("declare", "verifier", hash));
+  await declareClass(account, local.playerAccount, (hash) => record("declare", "player-account", hash));
+  for (const logic of local.logic) await declareClass(account, logic, (hash) => record("declare", logic.name, hash));
+  if (local.migration) await declareClass(account, local.migration, (hash) => record("declare", "migration", hash));
+  await declareClass(account, local.games, (hash) => record("declare", "games", hash));
   if (!before.deployedClassHash) await deployGames(local, account, (hash) => record("deploy", "games", hash));
   else if (before.gamesUpgrade)
     await upgradeGames(local, account, before.deployedClassHash, (hash) => record("upgrade", "games", hash));
@@ -31,18 +33,27 @@ export async function deployNativeWorld(
   if (deployed.blockers.length) throw new Error(deployed.blockers.join("; "));
   if (!deployed.releaseRegistered)
     await registerNativeRelease(local, account, (hash) => record("register_release", "games", hash));
-  for (const change of deployed.roleChanges ?? []) {
-    const result = await account.execute(
-      { contractAddress: local.games.address, entrypoint: change.entrypoint, calldata: [change.address] },
-      { tip: 0 },
-    );
-    record(change.entrypoint, "games", result.transaction_hash);
-    await waitForSuccess(account, result.transaction_hash);
-  }
+  if (deployed.approvesAccountClass)
+    await approveAccountClass(local, account, (hash) => record("approve_account_class", "games", hash));
+  for (const service of deployed.unsetServices)
+    await joinServiceAccount(local, account, service, approve, (hash) => record(service.role, "games", hash));
   await initializeRealmCatalogue(local, account, deployed, (hash) => record("initialize_realm_traits", "games", hash));
   const after = await inspectNativeWorld(local, account);
   if (!after.synced) throw new Error("Native deployment did not converge");
   return { before, after, transactions };
+}
+
+async function approveAccountClass(local: NativeWorld, account: Account, submitted: (hash: string) => void) {
+  const result = await account.execute(
+    {
+      contractAddress: local.games.address,
+      entrypoint: "approve_account_class",
+      calldata: [local.playerAccount.classHash],
+    },
+    { tip: 0 },
+  );
+  submitted(result.transaction_hash);
+  await waitForSuccess(account, result.transaction_hash);
 }
 
 async function initializeRealmCatalogue(

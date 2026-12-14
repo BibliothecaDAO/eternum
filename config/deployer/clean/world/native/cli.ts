@@ -4,7 +4,9 @@ import { RpcProvider } from "starknet";
 import { readShardManifest } from "@realms-world/chain/shard-manifest";
 import { assertProviderChain } from "@realms-world/chain";
 import type { CliArgs } from "../../cli/args";
-import { createMadaraAccount, createOperatorAccount } from "../../shared/madara-account";
+import { approveBotDevice } from "@bibliothecadao/eternum";
+import { createMadaraAccount } from "../../shared/madara-account";
+import { LAUNCHER_LABEL, RELAY_LABEL } from "../../../../../packages/value-ledger/src/shard-accounts";
 import { writeWorldOutputs } from "./write";
 import { assertReleaseLine, loadNativeWorld } from "./artifacts";
 import { buildNativeManifest } from "./manifest";
@@ -39,9 +41,7 @@ function readReleaseFacts(args: CliArgs): NativeReleaseFacts {
 export async function runNativeDeployment(args: CliArgs, root: string): Promise<void> {
   const manifestPath = args.manifest ?? requiredEnvironment("NATIVE_WORLD_MANIFEST");
   const seed = required(args, "seed");
-  const identity = JSON.parse(readFileSync(required(args, "identity"), "utf8"));
-  const authority = identity.operatorAccountAddress;
-  if (!authority) throw new Error("Identity deployment requires an operatorAccountAddress");
+  const authority = requiredEnvironment("DEPLOYER_ACCOUNT_ADDRESS");
   const provider = new RpcProvider({ nodeUrl: args["rpc-url"] ?? requiredEnvironment("RPC_URL") });
   const manifest = readShardManifest<NativeWorldManifest>(manifestPath);
   await assertProviderChain(provider, manifest, "RPC_URL");
@@ -56,8 +56,10 @@ export async function runNativeDeployment(args: CliArgs, root: string): Promise<
     schemaPath: args.schema ?? resolve(root, "contracts/l3/world-native/schema/schema.json"),
     seed,
     authority,
-    launcher: required(args, "launcher"),
-    ledgerOperator: required(args, "ledger-operator"),
+    services: [
+      { role: "set_launcher", label: LAUNCHER_LABEL, deviceKey: required(args, "launcher-key") },
+      { role: "set_ledger_operator", label: RELAY_LABEL, deviceKey: required(args, "relay-key") },
+    ],
     vrfPublicKey: manifest.shard.vrfPublicKey,
     l2GasBound: manifest.shard.l2GasBound,
     previous,
@@ -73,17 +75,12 @@ export async function runNativeDeployment(args: CliArgs, root: string): Promise<
     if (!plan.synced) process.exitCode = 1;
     return;
   }
-  const account = createOperatorAccount(provider, authority, requiredEnvironment("DEPLOYER_PRIVATE_KEY"));
-  const declarer = createMadaraAccount(
-    provider,
-    requiredEnvironment("DEPLOYER_ACCOUNT_ADDRESS"),
-    requiredEnvironment("DEPLOYER_PRIVATE_KEY"),
-  );
+  const account = createMadaraAccount(provider, authority, requiredEnvironment("DEPLOYER_PRIVATE_KEY"));
   const report = await deployNativeWorld(
     local,
     account,
     (transaction) => console.error(JSON.stringify({ event: "native_world_transaction", ...transaction })),
-    declarer,
+    (label, change) => approveBotDevice(operatorIdentity(), label)(change),
   );
   const shard = {
     chainId: manifest.shard.chainId,
@@ -105,6 +102,7 @@ export async function runNativeDeployment(args: CliArgs, root: string): Promise<
         ...report,
         classSizes: [
           local.verifier,
+          local.playerAccount,
           ...local.logic,
           ...(local.migration ? [local.migration] : []),
           { name: "games", ...local.games },
@@ -118,6 +116,13 @@ export async function runNativeDeployment(args: CliArgs, root: string): Promise<
       2,
     ),
   );
+}
+
+function operatorIdentity() {
+  const operatorToken = process.env.OPERATOR_TOKEN?.trim();
+  if (!operatorToken)
+    throw new Error("Missing protected operator credential; run deploy/athanor/scripts/operator-command.py");
+  return { url: requiredEnvironment("IDENTITY_URL"), operatorToken };
 }
 
 function required(args: CliArgs, name: string): string {
