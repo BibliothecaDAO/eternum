@@ -12,12 +12,12 @@ pub const REALM_GRANTS: [ResourceAmount; 7] = [
     ResourceAmount { resource_type: 2, amount: 240000000000 },
     ResourceAmount { resource_type: 4, amount: 120000000000 },
     ResourceAmount { resource_type: 25, amount: 500000000000 },
-    ResourceAmount { resource_type: 32, amount: 1000000000000 },
+    ResourceAmount { resource_type: 32, amount: 100000000000 },
 ];
 
 pub const STARTING_TROOP: TroopType = TroopType::Paladin;
 
-pub const STARTING_ARMY: u128 = 1000000000000;
+pub const STARTING_ARMY: u128 = 100000000000;
 
 pub const REALM_RESOURCES: [u8; 9] = [3, 2, 4, 5, 11, 7, 19, 9, 22];
 
