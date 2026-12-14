@@ -17,7 +17,7 @@ pub const MAP_CONFIG: crate::rules::MapConfig = crate::rules::MapConfig {
 };
 
 pub const TICK_CONFIG: crate::rules::TickConfig = crate::rules::TickConfig {
-    armies_tick_in_seconds: 60, delivery_tick_in_seconds: 180,
+    armies_tick_in_seconds: 1, delivery_tick_in_seconds: 180,
 };
 
 pub const TROOP_DAMAGE_CONFIG: crate::rules::TroopDamageConfig = crate::rules::TroopDamageConfig {
@@ -29,18 +29,18 @@ pub const TROOP_DAMAGE_CONFIG: crate::rules::TroopDamageConfig = crate::rules::T
 };
 
 pub const TROOP_STAMINA_CONFIG: crate::rules::TroopStaminaConfig = crate::rules::TroopStaminaConfig {
-    damage_stamina_refund: true,
+    damage_stamina_refund: false,
     capture_stamina_refund: 0,
-    stamina_gain_per_tick: 30,
-    stamina_initial: 30,
-    stamina_bonus_value: 10,
-    stamina_knight_max: 120,
-    stamina_paladin_max: 120,
-    stamina_archer_max: 120,
-    stamina_attack_req: 50,
-    stamina_defense_req: 40,
-    stamina_explore_stamina_cost: 30,
-    stamina_travel_stamina_cost: 20,
+    stamina_gain_per_tick: 1,
+    stamina_initial: 180,
+    stamina_bonus_value: 0,
+    stamina_knight_max: 180,
+    stamina_paladin_max: 180,
+    stamina_archer_max: 180,
+    stamina_attack_req: 30,
+    stamina_defense_req: 0,
+    stamina_explore_stamina_cost: 20,
+    stamina_travel_stamina_cost: 10,
     stamina_explore_wheat_cost: 50000000,
     stamina_explore_fish_cost: 0,
     stamina_travel_wheat_cost: 50000000,
