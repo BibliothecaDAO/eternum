@@ -105,12 +105,6 @@ function buildBlitzResourceOutputs() {
   };
 }
 
-// Moving and exploring cost the same wheat per troop, so big armies need farms while scouts stay cheap.
-const blitzStaminaConfig = {
-  staminaTravelWheatCost: 0.05,
-  staminaExploreWheatCost: 0.05,
-};
-
 const blitzVictoryPointConfig = {
   pointsForTileExploration: 5n * BigInt(VICTORY_POINTS_MULTIPLIER),
   pointsForNonHyperstructureClaimAgainstBandits: 250n * BigInt(VICTORY_POINTS_MULTIPLIER),
@@ -133,7 +127,6 @@ export const blitzBalance: ConfigPatch = {
     productionByComplexRecipeOutputs: buildBlitzResourceOutputs(),
   },
   troop: {
-    stamina: blitzStaminaConfig,
     limit: {
       lightGuardLowerBound: 999,
       lightGuardUpperBound: 1_499,

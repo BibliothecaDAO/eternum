@@ -666,10 +666,10 @@
       "staminaArcherMax": 180,
       "staminaAttackReq": 30,
       "staminaDefenseReq": 0,
-      "staminaExploreWheatCost": 0.05,
+      "staminaExploreWheatCost": 0.02,
       "staminaExploreFishCost": 0,
       "staminaExploreStaminaCost": 20,
-      "staminaTravelWheatCost": 0.05,
+      "staminaTravelWheatCost": 0.02,
       "staminaTravelFishCost": 0,
       "staminaTravelStaminaCost": 10
     },
