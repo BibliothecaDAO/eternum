@@ -1,6 +1,5 @@
-use core::num::traits::Bounded;
 use starknet::storage::{StoragePathEntry, StoragePointerReadAccess};
-use crate::balance::map::{EDGE_STEPS, REALM_PLACES};
+use crate::balance::map::EDGE_STEPS;
 use crate::troops::Coord;
 
 #[derive(Copy, Drop)]
@@ -21,12 +20,6 @@ pub struct HyperstructurePlace {
     pub points_per_second: u128,
 }
 
-#[derive(Copy, Drop)]
-pub struct Find {
-    pub discovery: crate::discovery::Discovery,
-    pub count: u32,
-}
-
 pub fn center(game_id: u32) -> Coord {
     crate::settlement_grid::map_center(crate::state::read().games.overrides.entry(game_id).map_center_offset.read())
 }
@@ -36,28 +29,6 @@ pub fn coord(center: Coord, place: Place) -> Coord {
     let row = center_row + place.north_east.into();
     let column = center.x.into() - (center_row + center_row % 2) / 2 + place.east.into();
     Coord { alt: center.alt, x: (column + (row + row % 2) / 2).try_into().unwrap(), y: row.try_into().unwrap() }
-}
-
-pub fn share_of(center: Coord, tile: Coord) -> Option<u32> {
-    let places = REALM_PLACES.span();
-    let mut nearest = 0;
-    let mut shortest: u128 = Bounded::MAX;
-    let mut shared = false;
-    for index in 0..places.len() {
-        let distance = crate::geometry::distance(coord(center, *places.at(index).place), tile);
-        if distance == shortest {
-            shared = true;
-        } else if distance < shortest {
-            nearest = index;
-            shortest = distance;
-            shared = false;
-        }
-    }
-    if shared {
-        None
-    } else {
-        Some(nearest)
-    }
 }
 
 pub fn assert_inside(game_id: u32, destination: Coord) {

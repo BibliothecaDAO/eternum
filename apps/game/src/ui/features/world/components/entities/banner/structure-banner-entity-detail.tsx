@@ -9,15 +9,7 @@ import { HudPanel, HudPortrait } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { buildVillageTimerSummary } from "@/ui/shared/lib/village-timers";
-import {
-  sharedWords,
-  ID,
-  StructureType,
-  formatAmount,
-  formatRate,
-  formatWait,
-  resourceName,
-} from "@bibliothecadao/types";
+import { sharedWords, ID, StructureType, formatRate, formatWait, resourceName } from "@bibliothecadao/types";
 import { isSite, toHexString } from "@bibliothecadao/eternum";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
 import { usePlayerProfile } from "@/hooks/use-player-profile";
@@ -60,7 +52,7 @@ const VillageTimerChip = ({ label, value, title }: { label: string; value: strin
 type FindGain = NonNullable<ReturnType<typeof useStructureEntityDetail>["gains"]>[number];
 
 const FindGainFigure = ({ gain }: { gain: FindGain }) => {
-  const figure = "amount" in gain ? formatAmount(gain.amount) : formatRate(gain.perSecond);
+  const figure = formatRate(gain.perSecond);
   return (
     <span role="img" aria-label={`${figure} ${resourceName(gain.resource, false)}`}>
       <SemanticIcon name={resourceMeaning(gain.resource)} size={20} />

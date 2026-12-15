@@ -7,7 +7,6 @@ import {
   RIFT_MINE_KIND,
   ResourcesIds,
   StructureType,
-  formatAmount,
   formatRate,
   resourceName,
   sharedWords,
@@ -95,18 +94,11 @@ it.each([
 
 const gives = (host: HTMLElement) =>
   [...host.querySelectorAll("[data-find-gains] [role=img]")].map((gain) => gain.getAttribute("aria-label"));
-const once = (amount: number, resource: ResourcesIds) => `${formatAmount(amount)} ${resourceName(resource, false)}`;
 const everyMinute = (amount: number, resource: ResourcesIds) =>
   `${formatRate(amount / 60)} ${resourceName(resource, false)}`;
 
-it("a find's panel says what taking it gives: a pile once, a flow by the minute", () => {
+it("a find's panel says what holding it gives by the minute", () => {
   expect(gives(openFind(StructureType.Mine, RIFT_MINE_KIND).host)).toEqual([everyMinute(600, ResourcesIds.Essence)]);
   unmount();
   expect(gives(openFind(StructureType.Camp, 0).host)).toEqual([everyMinute(60, ResourcesIds.Labor)]);
-  unmount();
-  expect(gives(openFind(StructureType.Beasts, 0).host)).toEqual([
-    once(80, ResourcesIds.Adamantine),
-    once(80, ResourcesIds.Hartwood),
-    once(80, ResourcesIds.Dragonhide),
-  ]);
 });

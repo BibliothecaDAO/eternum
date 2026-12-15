@@ -13,7 +13,7 @@ import {
   seasonOneReleaseDefinition,
 } from "../config/native-preset";
 import { blitzExplorationRewards, blitzLineOf } from "../../../source/blitz/balance";
-import { blitzMap, darkTilesOfEachShare, type BlitzPlace } from "../../../source/blitz/map";
+import { blitzMap, type BlitzPlace } from "../../../source/blitz/map";
 import { balanceModules, blitzBalanceModules } from "../../../../contracts/l3/world-native/scripts/balance-modules";
 import {
   FRONTIER_ACCELERATED_PRESET_ID,
@@ -1238,13 +1238,10 @@ test("every Blitz hyperstructure but the great one stands on the line between tw
   }
 });
 
-test("every Blitz share holds the same finds in its dark tiles", () => {
-  expect(darkTilesOfEachShare(blitzMap)).toEqual([715, 715, 715, 715, 715, 715]);
+test("a Blitz tile rolls a rift and a camp from the preset's chances", () => {
   const { map } = blitzBalanceModules(blitzReleaseDefinition());
-  expect(map).toContain("pub const DARK_TILES: [u32; 6] = [715, 715, 715, 715, 715, 715];");
-  for (const find of ["Mine, count: 3", "Beasts, count: 1"])
-    expect(map).toContain(`Find { discovery: Discovery::${find} }`);
-  expect(map).toContain("pub const CAMPS_IN_10K_TILES: u128 = 150;");
+  expect(map).toContain(`pub const RIFTS_IN_10K_TILES: u128 = ${blitzMap.riftsInHundredTiles * 100};`);
+  expect(map).toContain(`pub const CAMPS_IN_10K_TILES: u128 = ${blitzMap.campsInHundredTiles * 100};`);
 });
 
 test("the Blitz balance refuses the Frontier's definition", () => {

@@ -148,9 +148,6 @@ pub fn discovered_structure(
         Discovery::Camp => (
             crate::taxonomy::CAMP_CATEGORY, crate::taxonomy::CAMP_OCCUPIER, capacities.camp_capacity, camp_armies, 1,
         ),
-        Discovery::Beasts => (
-            crate::taxonomy::BEASTS_CATEGORY, crate::taxonomy::BEASTS_OCCUPIER, capacities.camp_capacity, 0, 1,
-        ),
         Discovery::Hyperstructure => (
             crate::taxonomy::HYPERSTRUCTURE_CATEGORY,
             crate::taxonomy::HYPERSTRUCTURE_OCCUPIER,

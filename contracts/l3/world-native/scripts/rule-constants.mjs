@@ -96,10 +96,8 @@ export async function readStructureConstants(root) {
 }
 
 export async function readBlitzFinds(root) {
-  const [map, structures, resources] = await Promise.all(
-    ["map", "structures", "resources"].map((name) =>
-      readFile(new URL(`src/balance/blitz/${name}.cairo`, root), "utf8"),
-    ),
+  const [structures, resources] = await Promise.all(
+    ["structures", "resources"].map((name) => readFile(new URL(`src/balance/blitz/${name}.cairo`, root), "utf8")),
   );
   return {
     MINE_FLOWS: rowsOf(resources, "MINE_KINDS").map(({ resource_type, production_rate }) => ({
@@ -107,7 +105,6 @@ export async function readBlitzFinds(root) {
       rate: production_rate,
     })),
     CAMP_LABOR_RATE: unsignedConstants(structures, "64").CAMP_LABOR_RATE,
-    LAIR_PILE: rowsOf(map, "LAIR_GRANTS"),
   };
 }
 
