@@ -142,7 +142,7 @@ const view = (over: Partial<ShopViewProps>) => {
         pass={{ held: false, onBuy }}
         questBonus={50}
         bonusNote={null}
-        bag={{ StaminaRefill: 0, OathReroll: 0, FillRelics: 0 }}
+        bag={{ StaminaRefill: 0, OathReroll: 0, FillRelics: 0, Sword: 0, Shield: 0 }}
         welcomeClaimed={false}
         buyingItem={null}
         boughtItem={null}
@@ -178,7 +178,7 @@ describe("the shop", () => {
   });
 
   it("shows the Welcome Pack and the Ancient Seal with their perks, supplies, every pack and every Fragment amount", () => {
-    const { onGetFragments } = view({ bag: { StaminaRefill: 2, OathReroll: 1, FillRelics: 0 } });
+    const { onGetFragments } = view({ bag: { StaminaRefill: 2, OathReroll: 1, FillRelics: 0, Sword: 0, Shield: 0 } });
     for (const perk of purchaseItems({ kind: "pack", packId: "Welcome" }, 50))
       expect(card("Welcome")?.textContent).toContain(perk.line);
     for (const perk of purchaseItems({ kind: "seal" }, 50)) expect(card("seal")?.textContent).toContain(perk.line);
@@ -216,7 +216,7 @@ describe("the shop", () => {
   });
 
   it("makes each offer one card that is the button, with its price on it, and no other button inside", () => {
-    view({ fragments: 1_500, bag: { StaminaRefill: 2, OathReroll: 0, FillRelics: 0 } });
+    view({ fragments: 1_500, bag: { StaminaRefill: 2, OathReroll: 0, FillRelics: 0, Sword: 0, Shield: 0 } });
     expect(offersIn("featured")).toEqual(["pack:Welcome", "seal", `pack:${BEST_VALUE_PACK}`]);
     expect(offersIn("packs")).toEqual([
       ...SHOP_ITEM_KINDS.map((kind) => `item:${kind}`),
@@ -782,7 +782,7 @@ describe("the shop", () => {
   });
 
   it("still shows what the bag holds when buying items is switched off", () => {
-    view({ onBuyItem: null, bag: { StaminaRefill: 2, OathReroll: 0, FillRelics: 0 } });
+    view({ onBuyItem: null, bag: { StaminaRefill: 2, OathReroll: 0, FillRelics: 0, Sword: 0, Shield: 0 } });
     expect(host.querySelector('[data-shop-item="StaminaRefill"]')?.textContent).toContain(wordTable.shop.heldCount(2));
     expect(buyCard("item:StaminaRefill")).toBeUndefined();
     expect(host.querySelector('[data-shop-item="StaminaRefill"] [data-offer-price]')).toBeNull();

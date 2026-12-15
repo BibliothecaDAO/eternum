@@ -1126,7 +1126,7 @@ export const HudLab = () => {
             pass={lab.shop.held ? { held: true } : { held: false, onBuy: noop }}
             questBonus={50}
             bonusNote={null}
-            bag={{ StaminaRefill: 2, OathReroll: 1, FillRelics: 0 }}
+            bag={{ StaminaRefill: 2, OathReroll: 1, FillRelics: 0, Sword: 0, Shield: 0 }}
             welcomeClaimed={lab.shop.held}
             buyingItem={null}
             boughtItem={null}

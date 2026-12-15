@@ -35,7 +35,8 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { Element } from "../sheet-element";
 import { Icon } from "@/ui/design-system/icon";
-import { rewardChestMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { rewardChestMeaning, shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { SHOP_ITEM_PRICE } from "@bibliothecadao/eternum/game-client";
 import { ageOf } from "@/shell/play/ages";
 import { ResearchBoard } from "./app-research-board";
 import { APP_SPEC } from "./app-spec";
@@ -646,9 +647,17 @@ const ChoiceSection = () => (
     rule="A choice among a few, as tiles: its icon, name, what it does and its price; the chosen one ringed in the gold, ticked."
     sheet={
       <div className="flex gap-3">
-        <AppChoice icon="flag" title="Seat" detail="Entry" price="500 LORDS" selected />
-        <AppChoice icon="attack" title="Sword" detail="Win ×2" price="+ 50 LORDS" />
-        <AppChoice icon="defend" title="Shield" detail="Lose ½" price="+ 50 LORDS" disabled />
+        {(["StaminaRefill", "Sword", "Shield"] as const).map((item, index) => (
+          <AppChoice
+            key={item}
+            icon={shopItemMeaning(item)}
+            title={words.shop.items[item].name}
+            detail={words.shop.items[item].short}
+            price={words.fragmentsPage.pack(SHOP_ITEM_PRICE[item])}
+            selected={index === 0}
+            disabled={index === 2}
+          />
+        ))}
       </div>
     }
     today={

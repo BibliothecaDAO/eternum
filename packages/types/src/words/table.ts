@@ -134,6 +134,7 @@ const REVERT_WORDS = {
   castleFirst: "Raise the castle first.",
   castleStays: "The castle cannot be destroyed.",
   noRealm: "You hold no realm in this match.",
+  gearAtMatchEnd: "A Sword or a Shield works by itself when a Blitz match ends.",
 } as const;
 
 const AGES = {

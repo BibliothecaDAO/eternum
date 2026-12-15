@@ -313,6 +313,8 @@ describe("the status strip", () => {
       wordTable.shop.itemCount("StaminaRefill", 2),
       wordTable.shop.itemCount("OathReroll", 3),
       wordTable.shop.itemCount("FillRelics", 0),
+      wordTable.shop.itemCount("Sword", 0),
+      wordTable.shop.itemCount("Shield", 0),
       wordTable.shop.sealHolder,
     ]);
     expect(host.querySelectorAll("[data-realm-bag] .frontier-realm-card__caption")).toHaveLength(0);

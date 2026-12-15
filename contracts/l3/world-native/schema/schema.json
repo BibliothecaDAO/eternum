@@ -8486,10 +8486,6 @@
         {
           "name": "FillRelics10",
           "type": "()"
-        },
-        {
-          "name": "SwordsShields5",
-          "type": "()"
         }
       ]
     },
@@ -11209,5 +11205,5 @@
       ]
     }
   },
-  "identity": "c321650d0691e84e485401d6a2b85d3467340128f8dbc41a2df5aa9a8c4327e8"
+  "identity": "310dd4d7e8068869e13d19339f913d2fd0958c4738d939acb39bc90d2639dc68"
 }

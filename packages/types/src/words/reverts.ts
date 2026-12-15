@@ -21,4 +21,5 @@ export const CONTRACT_REASON_WORDS: Readonly<Record<string, string>> = {
   "the castle does not open this level": REVERT.castleFirst,
   "cannot destroy the castle": REVERT.castleStays,
   "player has no stock": REVERT.noRealm,
+  "a match spends swords and shields at its end": REVERT.gearAtMatchEnd,
 };
