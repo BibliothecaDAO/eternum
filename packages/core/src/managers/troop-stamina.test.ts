@@ -6,6 +6,7 @@ import {
   projectedFullAt,
   staminaAt,
   staminaWaitStatus,
+  troopStaminaLimits,
   type TroopStaminaRules,
 } from "./troop-stamina";
 
@@ -15,6 +16,8 @@ const rules = {
   stamina_knight_max: 120,
   stamina_paladin_max: 140,
   stamina_archer_max: 100,
+  t2_max_bonus: 20,
+  t3_max_bonus: 40,
   stamina_gain_per_tick: 20,
 } as unknown as TroopStaminaRules;
 
@@ -106,6 +109,13 @@ describe("stamina under one game's rules", () => {
     expect(settle(spent, 117).stamina.amount).toBe(0n);
     expect(settle(spent, 118).stamina.amount).toBe(0n);
     expect(settle(spent, 119).stamina.amount).toBe(1n);
+  });
+
+  it("raises a tier's maximum by the game's T2 and T3 bonus", () => {
+    const blitz = { ...rules, stamina_knight_max: 120, t2_max_bonus: 40, t3_max_bonus: 100 };
+    expect(TROOP_TIERS.map((tier) => troopStaminaLimits(blitz, TroopType.Knight, tier).staminaMax)).toEqual([
+      120, 160, 220,
+    ]);
   });
 
   it("initializes an untouched bar and respects the resolved Logistics cap", () => {

@@ -26,6 +26,7 @@ import { disposeActiveGameSyncRuntime } from "../sync/game-sync-runtime";
 import { getBlockTimestamp } from "../utils/timestamp";
 import type { BiomeClimateConfig } from "../utils/biome";
 import { readCombatRules, type CombatRules } from "../utils/combat-exchange";
+import { readTroopStaminaRules } from "./troop-stamina";
 
 import { mapCenter } from "../utils/map-center";
 type ResourceAmount = { readonly resource_type: number; readonly amount: bigint };
@@ -316,7 +317,7 @@ export class ClientConfigManager {
     };
   }
   getTroopStaminaRules() {
-    return this.rules().troop_stamina_config;
+    return readTroopStaminaRules(this.facts(), this.gameId);
   }
   getResourcePrecision() {
     return RESOURCE_PRECISION;

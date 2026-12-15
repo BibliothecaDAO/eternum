@@ -133,3 +133,12 @@ fn an_army_does_not_leave_the_map() {
     let along = Command::Explore(Explore { explorer_id: id, direction: EAST });
     assert!(execute_in_game(d, home.game_id, along, RESTED_AT));
 }
+
+#[test]
+fn a_blitz_army_holds_120_160_and_220_stamina_by_level() {
+    let stamina = crate::balance::rules::TROOP_STAMINA_CONFIG;
+    let max = |tier| crate::stamina::StaminaImpl::max(crate::troops::TroopType::Paladin, tier, stamina);
+    assert_eq!(max(crate::troops::TroopTier::T1), 120);
+    assert_eq!(max(crate::troops::TroopTier::T2), 160);
+    assert_eq!(max(crate::troops::TroopTier::T3), 220);
+}

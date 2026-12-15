@@ -29,6 +29,12 @@ pub struct TroopDamageConfig {
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct StaminaTierRules {
+    pub t2_max_bonus: u16,
+    pub t3_max_bonus: u16,
+}
+
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub struct TroopStaminaConfig {
     // Base stamina settings
     pub stamina_gain_per_tick: u16, // Stamina gained per tick

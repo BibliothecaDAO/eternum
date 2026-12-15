@@ -3,7 +3,7 @@ import { BiomeType, CONTRACT, type Troops, RESOURCE_PRECISION_BIGINT } from "@bi
 import { type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeFamilyConstants, nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
-import { staminaAt } from "../managers/troop-stamina";
+import { readTroopStaminaRules, staminaAt, type TroopStaminaRules } from "../managers/troop-stamina";
 import { landEdge } from "./land-edge";
 import {
   add,
@@ -30,7 +30,6 @@ import {
  */
 export type ExchangeTroops = Troops;
 export type TroopDamageConfig = NativeRows["SliceRules"]["troop_damage_config"];
-export type TroopStaminaConfig = NativeRows["SliceRules"]["troop_stamina_config"];
 
 interface FamilyCombat {
   outgoingPercent: Readonly<Record<ExchangeTroops["category"], number>>;
@@ -72,17 +71,17 @@ export interface CombatRules {
   cooldownSeconds: number;
   tickSeconds: number;
   damage: TroopDamageConfig;
-  stamina: TroopStaminaConfig;
+  stamina: TroopStaminaRules;
 }
 
-export const readCombatRules = (store: Pick<NativeFactStore, "require">, gameId: number): CombatRules => {
+export const readCombatRules = (store: Pick<NativeFactStore, "require" | "get">, gameId: number): CombatRules => {
   const rules = store.require("SliceRules", { game_id: gameId });
   return {
     family: store.require("GameRegistry", { game_id: gameId }).family,
     cooldownSeconds: rules.battle_config.cooldown_seconds,
     tickSeconds: Number(rules.tick_config.armies_tick_in_seconds),
     damage: rules.troop_damage_config,
-    stamina: rules.troop_stamina_config,
+    stamina: readTroopStaminaRules(store, gameId),
   };
 };
 

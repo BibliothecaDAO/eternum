@@ -23,6 +23,7 @@
     "ResourceRule": "shared",
     "UpgradeLimits": "shared",
     "UpgradeRecipe": "shared",
+    "StaminaTierRules": "shared",
     "DepthRules": "shared",
     "GameRegistry": "shared",
     "GameRelease": "shared",

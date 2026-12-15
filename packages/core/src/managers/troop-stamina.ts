@@ -11,34 +11,51 @@ import { logisticsStamina } from "../utils/attribute-tiers";
 import { oathStaminaBonus } from "../utils/oaths";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 
-/** One game's stamina rules, exactly as its SliceRules carries them. */
-export type TroopStaminaRules = NativeRows["SliceRules"]["troop_stamina_config"];
+type TroopStaminaConfig = NativeRows["SliceRules"]["troop_stamina_config"];
+export type TroopStaminaRules = TroopStaminaConfig &
+  Partial<Pick<NativeRows["StaminaTierRules"], "t2_max_bonus" | "t3_max_bonus">>;
 
-/** A troop's starting and maximum stamina under one game's rules. */
-export const troopStaminaLimits = (rules: TroopStaminaRules, troopType: TroopType, troopTier: TroopTier) => {
-  const maxima: Record<TroopType, TroopStaminaRules["stamina_knight_max"]> = {
+export const readTroopStaminaRules = (
+  store: Pick<NativeFactStore, "require" | "get">,
+  gameId: number,
+): TroopStaminaRules => {
+  const config = store.require("SliceRules", { game_id: gameId }).troop_stamina_config;
+  const tiers = store.get("StaminaTierRules", { game_id: gameId });
+  return tiers ? { ...config, t2_max_bonus: tiers.t2_max_bonus, t3_max_bonus: tiers.t3_max_bonus } : config;
+};
+
+const firstTierStaminaMax = (rules: TroopStaminaConfig, troopType: TroopType): number => {
+  const maxima: Record<TroopType, TroopStaminaConfig["stamina_knight_max"]> = {
     [TroopType.Knight]: rules.stamina_knight_max,
     [TroopType.Archer]: rules.stamina_archer_max,
     [TroopType.Paladin]: rules.stamina_paladin_max,
   };
   const maximum = maxima[troopType];
-  const tier = troopTierIndex(troopTier);
   if (maximum === undefined) throw new Error("Unknown troop category");
-  return { staminaInitial: Number(rules.stamina_initial), staminaMax: Number(maximum) + tier * 20 };
+  return Number(maximum);
+};
+
+export const troopStaminaLimits = (rules: TroopStaminaRules, troopType: TroopType, troopTier: TroopTier) => {
+  const tierBonus = [0, rules.t2_max_bonus, rules.t3_max_bonus][troopTierIndex(troopTier)];
+  if (tierBonus === undefined) throw new Error(`Native StaminaTierRules has no ${troopTier} bonus`);
+  return {
+    staminaInitial: Number(rules.stamina_initial),
+    staminaMax: firstTierStaminaMax(rules, troopType) + Number(tierBonus),
+  };
 };
 
 export const armyStaminaMax = (
-  rules: TroopStaminaRules,
+  rules: TroopStaminaConfig,
   category: TroopType,
   progress: Pick<NativeRows["ArmyProgress"], "logistics" | "oaths">,
 ): number => {
-  const base = troopStaminaLimits(rules, category, TroopTier.T1).staminaMax;
+  const base = firstTierStaminaMax(rules, category);
   return base + logisticsStamina(progress.logistics) + oathStaminaBonus(progress.oaths);
 };
 
 export function staminaAt(troops: Troops, timestamp: number, rules: TroopStaminaRules, tickSeconds: number) {
-  const { staminaInitial, staminaMax } = troopStaminaLimits(rules, troops.category, troops.tier);
-  const maximum = BigInt(troops.staminaMax ?? staminaMax);
+  const staminaInitial = Number(rules.stamina_initial);
+  const maximum = BigInt(troops.staminaMax ?? troopStaminaLimits(rules, troops.category, troops.tier).staminaMax);
   const bonusPerHour = troops.staminaEffects?.bonusPerHour ?? 0;
   const until = Math.max(
     troops.stamina.settled_at,
@@ -216,7 +233,7 @@ export function inlineTroops(troops: NativeRows["ExplorerTroops"]["troops"], rul
     stamina: troops.stamina.Inline,
     ...(rules && rules.day_unit_seconds !== 0
       ? {
-          staminaMax: troopStaminaLimits(rules.troop_stamina_config, troops.category, TroopTier.T1).staminaMax,
+          staminaMax: firstTierStaminaMax(rules.troop_stamina_config, troops.category),
         }
       : {}),
   };
@@ -395,8 +412,7 @@ export function musterStamina(
     return { amount: Math.min(staminaInitial, staminaMax), max: staminaMax };
   }
   // A new slot occupant starts at its realm's trained Logistics, regardless of its troop tier.
-  const base = troopStaminaLimits(rules, troop.category, TroopTier.T1).staminaMax;
-  const staminaMax = base + logisticsStamina(trainedLogistics);
+  const staminaMax = firstTierStaminaMax(rules, troop.category) + logisticsStamina(trainedLogistics);
   // A slot's first army of the day starts full at its own maximum.
   if (!slot.inherited) return { amount: staminaMax, max: staminaMax };
   const newArmy: Troops = {

@@ -14,6 +14,7 @@ export const STAMINA_MODELS = [
   ...TRIUMPH_MODELS,
   "GameRegistry",
   "SliceRules",
+  "StaminaTierRules",
   "SettlementRules",
   "ArmyDay",
   "ArmySlot",

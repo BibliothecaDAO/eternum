@@ -62,11 +62,12 @@ export const installBlitzBase = (
     buildings: TWO_FARMS_AND_A_MINE,
   },
 ): void => {
-  const { rules, resources, structures } = release.definition;
+  const { rules, resources, structures, troops } = release.definition;
   const realm = store.require("Structure", { game_id: 1, entity_id: BASE_REALM_ID });
   store.applyFacts([
     { model: "Structure", key: "0x7", value: { ...realm, base: { ...realm.base, level } } },
     { model: "SliceRules", key: "0x100", value: { ...rules, game_id: 1 } },
+    { model: "StaminaTierRules", key: "0x101", value: { ...troops.stamina_tiers, game_id: 1 } },
     ...structures.buildings.map(({ category, rule }) => ({
       model: "BuildingRule",
       key: `0x6${category}`,

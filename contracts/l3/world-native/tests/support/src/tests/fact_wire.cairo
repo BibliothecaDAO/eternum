@@ -51,6 +51,7 @@ pub struct FactWire {
     pub resource_rule: crate::resources::ResourceRule,
     pub resource_slot: crate::resources::ResourceSlot,
     pub upgrade_limits: crate::upgrades::UpgradeLimits,
+    pub stamina_tier_rules: crate::rules::StaminaTierRules,
     pub upgrade_recipe: crate::upgrades::UpgradeRecipe,
     pub deep_day: crate::deep::DeepDay,
     pub deep_beast: crate::deep::DeepBeast,

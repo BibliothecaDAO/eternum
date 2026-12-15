@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "d435961ee1be18769059ab22ec48be38f4e3b7f76858c4ee8c3cbb076dcb2c8f";
+export const nativeFactSchemaIdentity = "bd8caafdb68a0330c750c3eb93fc98cbff1d0d41618db3c0fe202e76407a46f7";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -309,6 +309,7 @@ export interface NativeRows {
   RealmSkin: { readonly game_id: number; readonly entity_id: bigint; readonly family: number };
   ResourceRule: { readonly game_id: number; readonly resource_type: number; readonly unit_weight: bigint; readonly realm_rate: bigint; readonly village_rate: bigint };
   UpgradeLimits: { readonly game_id: number; readonly realm_max: number; readonly village_max: number };
+  StaminaTierRules: { readonly game_id: number; readonly t2_max_bonus: number; readonly t3_max_bonus: number };
   UpgradeRecipe: { readonly game_id: number; readonly level: number; readonly costs: readonly ({ readonly resource_type: number; readonly amount: bigint })[] };
   DepthRules: { readonly game_id: number; readonly depth: number; readonly reveal_percent: number; readonly reveal_cap: number; readonly camp_labor_bps: number; readonly rift_essence_bps: number; readonly site_guard_lower: number; readonly site_guard_upper: number; readonly rift_guard_lower: number; readonly rift_guard_upper: number; readonly reveal_site_neighbors: boolean; readonly chest: { readonly common: number; readonly uncommon: number; readonly rare: number; readonly epic: number; readonly legendary: number }; readonly guard_step: number; readonly beast_weak_lower: number; readonly beast_weak_upper: number; readonly beast_strong_lower: number; readonly beast_strong_upper: number };
   GameRelease: { readonly game_id: number; readonly release_id: number; readonly created_release_id: number };
@@ -412,6 +413,7 @@ export interface NativeKeys {
   RealmSkin: { readonly game_id: number; readonly entity_id: bigint };
   ResourceRule: { readonly game_id: number; readonly resource_type: number };
   UpgradeLimits: { readonly game_id: number };
+  StaminaTierRules: { readonly game_id: number };
   UpgradeRecipe: { readonly game_id: number; readonly level: number };
   DepthRules: { readonly game_id: number; readonly depth: number };
   GameRelease: { readonly game_id: number };
@@ -2131,6 +2133,17 @@ export const nativeFactModels = {
       "village_max": "u8"
     }
   },
+  "StaminaTierRules": {
+    "keys": [
+      "game_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "t2_max_bonus": "u16",
+      "t3_max_bonus": "u16"
+    }
+  },
   "UpgradeRecipe": {
     "keys": [
       "game_id",
@@ -2386,6 +2399,7 @@ export const nativeSyncScopes = {
   "ResourceRule": "shared",
   "UpgradeLimits": "shared",
   "UpgradeRecipe": "shared",
+  "StaminaTierRules": "shared",
   "DepthRules": "shared",
   "GameRegistry": "shared",
   "GameRelease": "shared",

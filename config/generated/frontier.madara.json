@@ -492,6 +492,8 @@
       "staminaKnightMax": 120,
       "staminaPaladinMax": 120,
       "staminaArcherMax": 120,
+      "staminaT2MaxBonus": 0,
+      "staminaT3MaxBonus": 0,
       "staminaAttackReq": 30,
       "staminaDefenseReq": 40,
       "staminaExploreWheatCost": 0.02,

@@ -8,3 +8,4 @@ pub mod resources;
 pub mod rules;
 pub mod settlement;
 pub mod structures;
+pub mod troops;

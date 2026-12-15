@@ -59,6 +59,7 @@ export function balanceModules(definition: PresetDefinition): Record<string, str
     structures: structuresModule(definition.structures, laborStores()),
     rules: rulesModule(definition.rules, assertSwitchesPlayable),
     land: landModule(frontierLands, frontierLandOfBiome),
+    troops: troopsModule(definition.troops),
     expeditions: expeditionsModule(definition),
     quests: questsModule(present<QuestRules>(definition.economy.quests, "daily quests")),
     banes: banesModule(present<BaneRules>(definition.economy.banes, "world banes"), quietDays()),
@@ -73,6 +74,7 @@ export function blitzBalanceModules(definition: PresetDefinition): Record<string
     resources: resourcesModule(definition.resources),
     structures: blitzStructuresModule(definition.structures),
     rules: rulesModule(definition.rules, assertBlitzSwitches),
+    troops: troopsModule(definition.troops),
     settlement: blitzSettlementModule(definition.settlement),
     points: blitzPointsModule(
       blitzPointRules(),
@@ -371,6 +373,10 @@ function record(name: string, type: string, row: CairoRow, nested: Record<string
 
 function number(name: string, type: string, value: CairoValue): string {
   return `pub const ${name}: ${type} = ${scalar(name, type, value)};`;
+}
+
+function troopsModule(troops: PresetDefinition["troops"]): string {
+  return record("STAMINA_TIERS", "crate::rules::StaminaTierRules", troops.stamina_tiers);
 }
 
 function rulesModule(

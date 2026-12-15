@@ -213,6 +213,14 @@ export const factWireTypes = [
   },
   {
     type: "struct",
+    name: "world_native::rules::StaminaTierRules",
+    members: [
+      { name: "t2_max_bonus", type: "core::integer::u16" },
+      { name: "t3_max_bonus", type: "core::integer::u16" },
+    ],
+  },
+  {
+    type: "struct",
     name: "world_native::upgrades::UpgradeLimits",
     members: [
       { name: "realm_max", type: "core::integer::u8" },
@@ -1118,6 +1126,7 @@ const presetDerivedModels = new Set([
   "ResearchPrice",
   "UpgradeLimits",
   "UpgradeRecipe",
+  "StaminaTierRules",
   "RealmGrants",
   "VillageRules",
   "DepthRules",
@@ -1649,6 +1658,12 @@ export function defineFactModels({ struct, model: declare }) {
       struct("upgrades::UpgradeLimits"),
     ),
     model(
+      "StaminaTierRules",
+      "game",
+      [{ name: "game_id", type: "core::integer::u32" }],
+      struct("rules::StaminaTierRules"),
+    ),
+    model(
       "UpgradeRecipe",
       "game",
       [
@@ -1851,6 +1866,7 @@ export const syncScopes = {
       "ResourceRule",
       "UpgradeLimits",
       "UpgradeRecipe",
+      "StaminaTierRules",
       "DepthRules",
       "GameRegistry",
       "GameRelease",

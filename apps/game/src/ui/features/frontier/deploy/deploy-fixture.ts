@@ -50,6 +50,7 @@ export const frontierDay = () => {
         stamina_archer_max: 150,
       },
     }),
+    set("0x101", "StaminaTierRules", { ...release.definition.troops.stamina_tiers, game_id: 1 }),
   ] as never);
   store.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp: 350 });
   store.applyFacts([

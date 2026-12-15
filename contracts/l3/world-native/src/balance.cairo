@@ -2,7 +2,7 @@
 #[cfg(feature: "blitz")]
 mod blitz;
 #[cfg(feature: "blitz")]
-pub use blitz::{exploration, land, map, points, rating, resources, rules, settlement, structures};
+pub use blitz::{exploration, land, map, points, rating, resources, rules, settlement, structures, troops};
 #[cfg(not(feature: "blitz"))]
 pub mod banes;
 #[cfg(not(feature: "blitz"))]
@@ -23,3 +23,5 @@ pub mod rules;
 pub mod settlement;
 #[cfg(not(feature: "blitz"))]
 pub mod structures;
+#[cfg(not(feature: "blitz"))]
+pub mod troops;

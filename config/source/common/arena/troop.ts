@@ -25,6 +25,8 @@ export const arenaStamina = {
   staminaKnightMax: 180,
   staminaPaladinMax: 180,
   staminaArcherMax: 180,
+  staminaT2MaxBonus: 0,
+  staminaT3MaxBonus: 0,
   staminaAttackReq: 30,
   staminaDefenseReq: 0,
   staminaExploreWheatCost: 0.02,

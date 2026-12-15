@@ -161,6 +161,15 @@ function buildMines(config: Config) {
   };
 }
 
+function buildTroops(config: Config) {
+  return {
+    stamina_tiers: {
+      t2_max_bonus: config.troop.stamina.staminaT2MaxBonus,
+      t3_max_bonus: config.troop.stamina.staminaT3MaxBonus,
+    },
+  };
+}
+
 function buildStructures(config: Config, preset: ReturnType<typeof nativePresetForId>) {
   const precision = config.resources.resourcePrecision;
   const board = preset.board;
@@ -341,6 +350,7 @@ export function buildNativePreset(config: Config, presetId: number) {
     rules: buildRules(config, preset),
     resources: buildResources(config),
     structures: buildStructures(config, preset),
+    troops: buildTroops(config),
     settlement: buildSettlement(config, preset),
     economy: buildEconomy(config, preset, bridgeTokens),
   };

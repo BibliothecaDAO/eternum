@@ -6036,6 +6036,35 @@
       "derivedFrom": "preset"
     },
     {
+      "name": "StaminaTierRules",
+      "identity": "0x5374616d696e615469657252756c6573",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "t2_max_bonus",
+          "type": "core::integer::u16",
+          "id": "0x74325f6d61785f626f6e7573",
+          "feltLength": 1
+        },
+        {
+          "name": "t3_max_bonus",
+          "type": "core::integer::u16",
+          "id": "0x74335f6d61785f626f6e7573",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": 2,
+      "derivedFrom": "preset"
+    },
+    {
       "name": "UpgradeRecipe",
       "identity": "0x55706772616465526563697065",
       "scope": "game",
@@ -10260,6 +10289,20 @@
         }
       ]
     },
+    "world_native::rules::StaminaTierRules": {
+      "type": "struct",
+      "name": "world_native::rules::StaminaTierRules",
+      "members": [
+        {
+          "name": "t2_max_bonus",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "t3_max_bonus",
+          "type": "core::integer::u16"
+        }
+      ]
+    },
     "world_native::rules::StructureCapacityConfig": {
       "type": "struct",
       "name": "world_native::rules::StructureCapacityConfig",
@@ -11289,5 +11332,5 @@
       ]
     }
   },
-  "identity": "d435961ee1be18769059ab22ec48be38f4e3b7f76858c4ee8c3cbb076dcb2c8f"
+  "identity": "bd8caafdb68a0330c750c3eb93fc98cbff1d0d41618db3c0fe202e76407a46f7"
 }

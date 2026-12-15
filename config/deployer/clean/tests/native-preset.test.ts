@@ -1190,6 +1190,7 @@ test("the Blitz balance holds its own switches and spacing, and none of the tabl
     "resources",
     "structures",
     "rules",
+    "troops",
     "settlement",
     "points",
     "exploration",
@@ -1197,6 +1198,8 @@ test("the Blitz balance holds its own switches and spacing, and none of the tabl
     "rating",
     "map",
   ]);
+  const { t2_max_bonus, t3_max_bonus } = blitzReleaseDefinition().troops.stamina_tiers;
+  expect(modules.troops).toContain(`t2_max_bonus: ${t2_max_bonus}, t3_max_bonus: ${t3_max_bonus}`);
   expect(modules.points).toContain(`pub const CAPTURE_POINTS: u128 = ${blitzPointRules().capture_points};`);
   expect(modules.points).toContain(
     `pub const HYPERSTRUCTURE_CAPTURE_POINTS: u128 = ${blitzPointRules().hyperstructure_capture_points};`,
