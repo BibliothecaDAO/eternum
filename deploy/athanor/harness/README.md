@@ -22,6 +22,9 @@ in `blitz-bots.ts`. The client shows a bot by its default player name; the print
 
 `blitz-bots.ts` holds the bots: name, favourite troop and boldness, the share of an army one will spend to win a fight.
 `blitz-orders.ts` holds the rules they play by, first that applies, read only from the facts the client shows a player.
+A bot raises the mine and the army building of its own troop in pairs once the castle opens both, keeping as many of
+each a level below, and orders higher troops with half of what it holds once every army place of its realm is filled. It
+fields no second army of Scouts unless Scouts are its own troop, so its other places go to the troop it fights with.
 From the Kingdom on, a bot's strongest army stays home and grows until it can win a hyperstructure alone. At most two
 bots march on the same player at once. A bot acts once every few seconds and no two start an order together. A refused
 order rests for a minute; an error ends that bot's turn alone.

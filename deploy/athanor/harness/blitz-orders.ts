@@ -5,6 +5,7 @@ import {
   buildableRadius,
   buildArmyPathIndexes,
   buildingLine,
+  castleForBuilding,
   configManager,
   divideByPrecision,
   entityMapPosition,
@@ -22,7 +23,9 @@ import {
   liveHomeArmies,
   multiplyByPrecision,
   projectedFightOf,
+  raisedBuilding,
   readTroopRaiseCost,
+  ResourceManager,
   spawnRing,
   structureMapPosition,
   type ActionPath,
@@ -41,6 +44,7 @@ import {
   getBuildingFromResource,
   getDirectionBetweenAdjacentHexes,
   getNeighborHexes,
+  getProducedResource,
   getTroopResourceId,
   type HexPosition,
   type ID,
@@ -48,6 +52,8 @@ import {
   type ResourcesIds,
   StructureType,
   structureName,
+  resourceName,
+  TROOP_TIERS,
   TroopTier,
   TroopType,
 } from "@bibliothecadao/types";
@@ -58,6 +64,7 @@ type Site = NativeRows["Structure"];
 type Army = NativeRows["ExplorerTroops"];
 type Coord = { x: number; y: number };
 type Cost = { resource: ResourcesIds; amount: number };
+type Stock = { troop: TroopType; tier: TroopTier; count: number };
 
 export interface BlitzOrder {
   kind: string;
@@ -108,8 +115,10 @@ export function* blitzOrders(player: BlitzPlayer): Generator<BlitzOrder> {
   yield* attackGoals(turn);
   yield* holdPrizes(turn);
   yield* guardRealms(turn);
+  yield* raiseLines(turn);
   yield* growBases(turn);
   yield* musterArmies(turn);
+  yield* orderTroops(turn);
   yield* marchArmies(turn);
 }
 
@@ -233,7 +242,7 @@ function fightPrice(forecast: AttackForecast | undefined): number | undefined {
 
 const describeArmy = (turn: Turn, army: Army): string => {
   const left = turn.client.setup.store.get("ExplorerTroops", { game_id: turn.gameId, explorer_id: army.explorer_id });
-  return `${wholeTroops(army.troops.count)} ${army.troops.category} became ${left ? wholeTroops(left.troops.count) : 0}`;
+  return `${wholeTroops(army.troops.count)} ${army.troops.category} ${army.troops.tier} became ${left ? wholeTroops(left.troops.count) : 0}`;
 };
 
 function describeTarget(turn: Turn, target: Target): string {
@@ -323,7 +332,7 @@ function* holdPrizes(turn: Turn): Generator<BlitzOrder> {
     for (const army of turn.armies) {
       if (army === turn.siege && prize.base.category !== StructureType.Hyperstructure) continue;
       const from = armyAt(turn, army);
-      const guard = guardSlotFor(turn, prize, army.troops.category);
+      const guard = guardSlotFor(turn, prize, army.troops.category as TroopType, army.troops.tier);
       const troops = wholeTroops(army.troops.count);
       const left = Math.min(Math.floor(troops / 2), guard ? guard.room : 0);
       if (!guard || journeyDistance(from, at) !== 1 || left < 1 || guard.count >= Math.floor(troops / 2)) continue;
@@ -356,26 +365,77 @@ function* guardRealms(turn: Turn): Generator<BlitzOrder> {
     const structureId = safeInteger(realm.entity_id);
     const cap = armyCap(realm);
     const isThreatened = intruders.some(({ at }) => journeyDistance(at, siteAt(turn, realm)) <= THREAT_TILES);
-    const stock = largestStock(turn, structureId, (troop) => guardSlotFor(turn, realm, troop) !== undefined);
-    const guard = stock && guardSlotFor(turn, realm, stock.troop);
+    const stock = bestStock(turn, structureId, cap * SMALLEST_BAND, (troop, tier) =>
+      Boolean(guardSlotFor(turn, realm, troop, tier)),
+    );
+    const guard = stock && guardSlotFor(turn, realm, stock.troop, stock.tier);
     if (!stock || !guard || guard.count >= cap * (isThreatened ? 1 : HOME_GUARD)) continue;
-    const troops = payableTroops(turn, structureId, stock.troop, Math.min(stock.count, guard.room));
+    const troops = payableTroops(turn, structureId, stock, Math.min(stock.count, guard.room));
     if (troops < cap * SMALLEST_BAND) continue;
     yield {
       kind: "guard the castle",
       by: realm.entity_id,
-      target: `${troops} ${stock.troop}`,
+      target: describeStock({ ...stock, count: troops }),
       send: () =>
         turn.actions.addTroopsToGuard({
           structureId,
           troopType: stock.troop,
-          troopTier: TroopTier.T1,
+          troopTier: stock.tier,
           troopCount: troops,
           slot: guard.slot,
         }),
     };
   }
 }
+
+function* raiseLines(turn: Turn): Generator<BlitzOrder> {
+  const own = troopLine(turn.bot.troop);
+  const lines = [buildingLine(own.mine), buildingLine(own.camp)];
+  for (const realm of turn.realms) {
+    const structureId = safeInteger(realm.entity_id);
+    const standing = turn.client.views.buildings(structureId);
+    const raise = nextRaise(
+      lines,
+      realm.base.level,
+      (type) => standing.filter(({ category }) => category === type).length,
+    );
+    const building = raise && standing.find(({ category }) => category === raise);
+    if (!building || !canPay(turn, structureId, configManager.getBuildingCosts(raisedBuilding(raise)!))) continue;
+    yield {
+      kind: "raise a building",
+      by: realm.entity_id,
+      target: `${buildingName(raise, false)} to ${buildingName(raisedBuilding(raise)!, false)}`,
+      send: () => turn.actions.raiseBuilding({ structureId, hex: { col: building.innerCol, row: building.innerRow } }),
+    };
+  }
+}
+
+export const nextRaise = (
+  lines: readonly (readonly BuildingType[])[],
+  castle: number,
+  standing: (building: BuildingType) => number,
+): BuildingType | undefined => {
+  for (
+    let level = 1;
+    lines.every((line) => line[level] !== undefined && castle >= castleForBuilding(line[level]));
+    level += 1
+  ) {
+    const raised = lines
+      .filter((line, index) => isRaisable(lines.slice(0, index), line, level, standing))
+      .toSorted((left, right) => standing(left[level]!) - standing(right[level]!))[0];
+    if (raised) return raised[level - 1];
+  }
+  return undefined;
+};
+
+const isRaisable = (
+  feeders: readonly (readonly BuildingType[])[],
+  line: readonly BuildingType[],
+  level: number,
+  standing: (building: BuildingType) => number,
+): boolean =>
+  standing(line[level - 1]!) > standing(line[level]!) + 1 &&
+  feeders.every((feeder) => standing(feeder[level]!) > standing(line[level]!));
 
 function* growBases(turn: Turn): Generator<BlitzOrder> {
   for (const realm of turn.realms) {
@@ -462,33 +522,78 @@ function openPlot(turn: Turn, realm: Site): HexPosition | undefined {
   );
 }
 
+function* orderTroops(turn: Turn): Generator<BlitzOrder> {
+  const { store } = turn.client.setup;
+  const camps = buildingLine(troopLine(turn.bot.troop).camp).slice(1);
+  for (const realm of turn.realms.filter((each) => hasEveryArmy(turn, each))) {
+    const structureId = safeInteger(realm.entity_id);
+    for (const camp of camps) {
+      const troop = getProducedResource(camp)!;
+      const batches =
+        getBuildingQuantity(structureId, camp, store) > 0 ? orderableBatches(turn, structureId, troop) : 0;
+      const troops = batches * configManager.getRecipeOutput(troop, false)!;
+      if (troops < armyCap(realm) * SMALLEST_BAND) continue;
+      yield {
+        kind: "order troops",
+        by: realm.entity_id,
+        target: `${troops} ${resourceName(troop, false)}`,
+        send: () => turn.actions.orderTroops({ structureId, troop, batches }),
+      };
+    }
+  }
+}
+
+function orderableBatches(turn: Turn, structureId: ID, troop: ResourcesIds): number {
+  const running = new ResourceManager(turn.client.setup.store, structureId, turn.gameId).productionData(
+    troop,
+    turn.second,
+  );
+  if ((running?.outputRemaining ?? 0) > 0) return 0;
+  const inputs = configManager.getRecipeInputs(troop, false)!;
+  return Math.min(
+    ...inputs.map(({ resource, amount }) => Math.floor(heldOf(turn, structureId, resource) / 2 / amount)),
+  );
+}
+
 function* musterArmies(turn: Turn): Generator<BlitzOrder> {
   for (const realm of turn.realms) {
     const structureId = safeInteger(realm.entity_id);
-    const armies = turn.armies.filter(({ owner }) => owner === realm.entity_id);
+    const armies = armiesOf(turn, realm);
     yield* reinforceArmies(turn, realm, armies);
-    if (armies.length >= realm.base.troop_max_explorer_count) continue;
-    const stock = largestStock(turn, structureId);
+    if (hasEveryArmy(turn, realm)) continue;
+    const cap = armyCap(realm);
+    const scouting = armies.some(({ troops }) => troops.category === TroopType.Paladin);
+    const stock = bestStock(turn, structureId, cap * SMALLEST_BAND, (troop) =>
+      isWanted(turn.bot.troop, troop, scouting),
+    );
     const spawn = openSpawn(turn, realm);
     if (!stock || spawn === undefined) continue;
-    const troops = payableTroops(turn, structureId, stock.troop, Math.min(stock.count, armyCap(realm)));
-    if (troops < armyCap(realm) * SMALLEST_BAND) continue;
+    const troops = payableTroops(turn, structureId, stock, Math.min(stock.count, cap));
+    if (troops < cap * SMALLEST_BAND) continue;
     yield {
       kind: "field an army",
       by: realm.entity_id,
-      target: `${troops} ${stock.troop}`,
+      target: describeStock({ ...stock, count: troops }),
       send: () =>
         turn.actions.createExplorerArmy({
           slot: 0,
           structureId,
           troopType: stock.troop,
-          troopTier: TroopTier.T1,
+          troopTier: stock.tier,
           troopCount: troops,
           spawnDirection: spawn,
         }),
     };
   }
 }
+
+const armiesOf = (turn: Turn, realm: Site): Army[] => turn.armies.filter(({ owner }) => owner === realm.entity_id);
+
+const hasEveryArmy = (turn: Turn, realm: Site): boolean =>
+  armiesOf(turn, realm).length >= realm.base.troop_max_explorer_count;
+
+export const isWanted = (favourite: TroopType, troop: TroopType, scouting: boolean): boolean =>
+  troop === favourite || troop !== TroopType.Paladin || !scouting;
 
 function* reinforceArmies(turn: Turn, realm: Site, armies: Army[]): Generator<BlitzOrder> {
   for (const army of armies) {
@@ -497,7 +602,7 @@ function* reinforceArmies(turn: Turn, realm: Site, armies: Army[]): Generator<Bl
     yield {
       kind: "reinforce an army",
       by: army.explorer_id,
-      target: `${troops} ${army.troops.category}`,
+      target: `${troops} ${army.troops.category} ${army.troops.tier}`,
       send: () =>
         turn.actions.addTroopsToExplorer({
           structureId: safeInteger(realm.entity_id),
@@ -509,12 +614,12 @@ function* reinforceArmies(turn: Turn, realm: Site, armies: Army[]): Generator<Bl
 }
 
 function reinforcement(turn: Turn, realm: Site, army: Army): number {
-  if (army.troops.tier !== TroopTier.T1) return 0;
   const structureId = safeInteger(realm.entity_id);
   const held = wholeTroops(army.troops.count);
   const room = armyCap(realm) - held;
-  const stock = heldOf(turn, structureId, getTroopResourceId(army.troops.category as TroopType, TroopTier.T1));
-  const troops = payableTroops(turn, structureId, army.troops.category as TroopType, Math.min(stock, room));
+  const kind = { troop: army.troops.category as TroopType, tier: army.troops.tier };
+  const stock = heldOf(turn, structureId, getTroopResourceId(kind.troop, kind.tier));
+  const troops = payableTroops(turn, structureId, kind, Math.min(stock, room));
   return troops >= Math.max(armyCap(realm) * SMALLEST_BAND, held * HOME_GUARD) ? troops : 0;
 }
 
@@ -601,7 +706,7 @@ function isDark(turn: Turn, hex: HexPosition): boolean {
   return Boolean(map && insideBlitzMap(map, hex)) && !getTileAt(store, false, hex.col, hex.row, turn.gameId)?.biome;
 }
 
-function guardSlotFor(turn: Turn, site: Site, troop: string) {
+function guardSlotFor(turn: Turn, site: Site, troop: TroopType, tier: TroopTier) {
   const guards = getGuardsByStructure(site, turn.client.setup.store);
   if (!guards) return undefined;
   const cap = armyCap(site);
@@ -609,23 +714,33 @@ function guardSlotFor(turn: Turn, site: Site, troop: string) {
     const guard = guards.find((held) => held.slot === slot);
     const count = guard ? wholeTroops(guard.troops.count) : 0;
     if (guard && count === 0 && getGuardSlotCooldownRemaining(guard, turn.second) > 0) continue;
-    if (guard && count > 0 && (guard.troops.category !== troop || guard.troops.tier !== TroopTier.T1)) continue;
+    if (guard && count > 0 && (guard.troops.category !== troop || guard.troops.tier !== tier)) continue;
     if (count < cap) return { slot, count, room: cap - count };
   }
   return undefined;
 }
 
-function largestStock(turn: Turn, structureId: ID, accepts: (troop: TroopType) => boolean = () => true) {
+function bestStock(
+  turn: Turn,
+  structureId: ID,
+  least: number,
+  accepts: (troop: TroopType, tier: TroopTier) => boolean = () => true,
+): Stock | undefined {
   return Object.values(TroopType)
-    .filter(accepts)
-    .map((troop) => ({ troop, count: heldOf(turn, structureId, getTroopResourceId(troop, TroopTier.T1)) }))
-    .filter(({ count }) => count > 0)
-    .toSorted((left, right) => right.count - left.count)[0];
+    .flatMap((troop) => TROOP_TIERS.map((tier) => ({ troop, tier })))
+    .filter(({ troop, tier }) => accepts(troop, tier))
+    .map((kind) => ({ ...kind, count: heldOf(turn, structureId, getTroopResourceId(kind.troop, kind.tier)) }))
+    .filter(({ count }) => count >= least)
+    .toSorted(
+      (left, right) => TROOP_TIERS.indexOf(right.tier) - TROOP_TIERS.indexOf(left.tier) || right.count - left.count,
+    )[0];
 }
 
-function payableTroops(turn: Turn, structureId: ID, troop: TroopType, wanted: number): number {
+const describeStock = ({ troop, tier, count }: Stock): string => `${count} ${troop} ${tier}`;
+
+function payableTroops(turn: Turn, structureId: ID, { troop, tier }: Omit<Stock, "count">, wanted: number): number {
   if (wanted < 1) return 0;
-  const resource = getTroopResourceId(troop, TroopTier.T1);
+  const resource = getTroopResourceId(troop, tier);
   const costs = readTroopRaiseCost(turn.client.setup.store, turn.gameId, structureId, resource, wanted, turn.second);
   if (!costs) return 0;
   const shares = costs.map(({ amount, held }) => (amount === 0n ? 1 : Number(held) / Number(amount)));
