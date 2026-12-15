@@ -14,12 +14,6 @@ pub struct RealmPlace {
     pub army_direction: u8,
 }
 
-#[derive(Copy, Drop)]
-pub struct HyperstructurePlace {
-    pub place: Place,
-    pub points_per_second: u128,
-}
-
 pub fn center(game_id: u32) -> Coord {
     crate::settlement_grid::map_center(crate::state::read().games.overrides.entry(game_id).map_center_offset.read())
 }

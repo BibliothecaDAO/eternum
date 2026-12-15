@@ -56,7 +56,7 @@ fn take(d: super::Deployment, player: starknet::ContractAddress, army: u64, targ
 
 fn pair_with_a_held_hyperstructure() -> (super::Deployment, u32, starknet::ContractAddress, ResourceKey, Coord) {
     let (d, game_id, rival) = seated_pair();
-    let coord = place(d, game_id, *crate::balance::map::HYPERSTRUCTURE_PLACES.span().at(OUTER).place);
+    let coord = place(d, game_id, *crate::balance::map::HYPERSTRUCTURE_PLACES.span().at(OUTER));
     let key = ResourceKey { game_id, entity_id: (crate::entity_ids::MAX_HOME_NAMESPACE - OUTER).into() };
     open(d, key);
     let army = army_two_east_of(d, game_id, rival, 101, coord);

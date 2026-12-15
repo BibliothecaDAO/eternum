@@ -21,7 +21,8 @@ export const blitzMap: {
   edge: number;
   realms: readonly { place: BlitzPlace; armyDirection: number }[];
   camps: readonly BlitzPlace[];
-  hyperstructures: readonly { place: BlitzPlace; pointsPerSecond: number }[];
+  hyperstructures: readonly BlitzPlace[];
+  pointsPerSecond: { center: number; border: number };
   riftsInHundredTiles: number;
   campsInHundredTiles: number;
 } = {
@@ -31,13 +32,8 @@ export const blitzMap: {
     armyDirection: (index + castleAxes.length / 2) % castleAxes.length,
   })),
   camps: borderLines.map((line) => along(line, Math.round(size / 2))),
-  hyperstructures: [
-    { place: [0, 0], pointsPerSecond: 2 * VICTORY_POINTS_MULTIPLIER },
-    ...borderLines.map((line) => ({
-      place: along(line, Math.round((size * 5) / 16)),
-      pointsPerSecond: VICTORY_POINTS_MULTIPLIER,
-    })),
-  ],
+  hyperstructures: [[0, 0], ...borderLines.map((line) => along(line, Math.round((size * 5) / 16)))],
+  pointsPerSecond: { center: 2 * VICTORY_POINTS_MULTIPLIER, border: VICTORY_POINTS_MULTIPLIER },
   riftsInHundredTiles: 1,
   campsInHundredTiles: 1,
 };

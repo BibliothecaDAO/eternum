@@ -1221,7 +1221,7 @@ test("every Blitz castle is as far from the middle, from two fixed camps and fro
       .map((place) => steps(from, place))
       .sort((left, right) => left - right)
       .slice(0, 2);
-  const towers = blitzMap.hyperstructures.slice(1).map(({ place }) => place);
+  const towers = blitzMap.hyperstructures.slice(1);
   const distances = blitzMap.realms.map(({ place }) => ({
     middle: steps(place, [0, 0]),
     camps: nearestTwo(place, blitzMap.camps),
@@ -1232,10 +1232,17 @@ test("every Blitz castle is as far from the middle, from two fixed camps and fro
 
 test("every Blitz hyperstructure but the great one stands on the line between two castles", () => {
   const castles = blitzMap.realms.map(({ place }) => place);
-  for (const { place } of blitzMap.hyperstructures.slice(1)) {
+  for (const place of blitzMap.hyperstructures.slice(1)) {
     const [first, second] = castles.map((castle) => steps(place, castle)).sort((left, right) => left - right);
     expect(first).toBe(second);
   }
+});
+
+test("a Blitz hyperstructure pays the preset's rate, the great one in the middle its own", () => {
+  const { map } = blitzBalanceModules(blitzReleaseDefinition());
+  expect(blitzMap.hyperstructures[0]).toEqual([0, 0]);
+  expect(map).toContain(`pub const CENTER_POINTS_PER_SECOND: u32 = ${blitzMap.pointsPerSecond.center};`);
+  expect(map).toContain(`pub const BORDER_POINTS_PER_SECOND: u32 = ${blitzMap.pointsPerSecond.border};`);
 });
 
 test("a Blitz tile rolls a rift and a camp from the preset's chances", () => {

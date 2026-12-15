@@ -233,12 +233,12 @@ function blitzLandModule(): string {
 }
 
 function blitzMapModule(map: typeof blitzMap): string {
-  const { edge, realms, camps, hyperstructures, riftsInHundredTiles, campsInHundredTiles } = map;
-  const places = [...realms.map(({ place }) => place), ...camps, ...hyperstructures.map(({ place }) => place)];
+  const { edge, realms, camps, hyperstructures, pointsPerSecond, riftsInHundredTiles, campsInHundredTiles } = map;
+  const places = [...realms.map(({ place }) => place), ...camps, ...hyperstructures];
   if (places.some((place) => stepsFromCenter(place) > edge)) throw new Error("A Blitz place lies outside the map");
   if (new Set(places.map(String)).size !== places.length) throw new Error("Two Blitz places share a tile");
   return [
-    "use crate::logic::blitz::map::{HyperstructurePlace, Place, RealmPlace};",
+    "use crate::logic::blitz::map::{Place, RealmPlace};",
     number("EDGE_STEPS", "u32", edge),
     list(
       "REALM_PLACES",
@@ -248,14 +248,9 @@ function blitzMapModule(map: typeof blitzMap): string {
       ),
     ),
     list("CAMP_PLACES", "Place", camps.map(cairoPlace)),
-    list(
-      "HYPERSTRUCTURE_PLACES",
-      "HyperstructurePlace",
-      hyperstructures.map(
-        ({ place, pointsPerSecond }) =>
-          `HyperstructurePlace { place: ${cairoPlace(place)}, points_per_second: ${pointsPerSecond} }`,
-      ),
-    ),
+    list("HYPERSTRUCTURE_PLACES", "Place", hyperstructures.map(cairoPlace)),
+    number("CENTER_POINTS_PER_SECOND", "u32", pointsPerSecond.center),
+    number("BORDER_POINTS_PER_SECOND", "u32", pointsPerSecond.border),
     number("RIFTS_IN_10K_TILES", "u128", riftsInHundredTiles * 100),
     number("CAMPS_IN_10K_TILES", "u128", campsInHundredTiles * 100),
   ].join("\n\n");

@@ -352,8 +352,8 @@ pub mod StructuresLogic {
             let center = crate::logic::blitz::map::center(game_id);
             let mut root = context.raw_root;
             let mut sites = array![];
-            for site in crate::balance::map::HYPERSTRUCTURE_PLACES.span() {
-                sites.append((*site.place, Discovery::Hyperstructure));
+            for place in crate::balance::map::HYPERSTRUCTURE_PLACES.span() {
+                sites.append((*place, Discovery::Hyperstructure));
             }
             for place in crate::balance::map::CAMP_PLACES.span() {
                 sites.append((*place, Discovery::Camp));

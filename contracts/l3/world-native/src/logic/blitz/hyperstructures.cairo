@@ -1,7 +1,7 @@
 use core::num::traits::Zero;
 use starknet::ContractAddress;
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
-use crate::balance::map::HYPERSTRUCTURE_PLACES;
+use crate::balance::map::{BORDER_POINTS_PER_SECOND, CENTER_POINTS_PER_SECOND, HYPERSTRUCTURE_PLACES};
 use crate::resources::ResourceKey;
 use crate::troops::Coord;
 
@@ -9,7 +9,7 @@ pub fn key_at(game_id: u32, coord: Coord) -> ResourceKey {
     let center = crate::logic::blitz::map::center(game_id);
     let places = HYPERSTRUCTURE_PLACES.span();
     for index in 0..places.len() {
-        if crate::logic::blitz::map::coord(center, *places.at(index).place) == coord {
+        if crate::logic::blitz::map::coord(center, *places.at(index)) == coord {
             return key_of(game_id, index);
         }
     }
@@ -38,6 +38,9 @@ pub fn pay_holder(key: ResourceKey, holder: ContractAddress, until: u64) {
         }
     }
     state.hyperstructures.held_since.write((key.game_id, key.entity_id), until);
+    crate::logic::blitz::points::publish(
+        'HyperstructureHeld', array![key.game_id.into(), key.entity_id.into()].span(), array![until.into()].span(),
+    );
 }
 
 pub fn pay_final_holders(game_id: u32, end_at: u64) {
@@ -57,5 +60,9 @@ fn points_per_second(key: ResourceKey) -> u128 {
         return 0;
     }
     let place = *places.at((first - key.entity_id).try_into().unwrap());
-    place.points_per_second
+    if place.east == 0 && place.north_east == 0 {
+        CENTER_POINTS_PER_SECOND.into()
+    } else {
+        BORDER_POINTS_PER_SECOND.into()
+    }
 }

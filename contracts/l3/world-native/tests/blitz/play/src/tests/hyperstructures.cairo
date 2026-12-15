@@ -10,7 +10,7 @@ const GREAT: u32 = 0;
 const OUTER: u32 = 1;
 
 fn site(d: super::Deployment, game_id: u32, index: u32) -> Coord {
-    place(d, game_id, *crate::balance::map::HYPERSTRUCTURE_PLACES.span().at(index).place)
+    place(d, game_id, *crate::balance::map::HYPERSTRUCTURE_PLACES.span().at(index))
 }
 
 fn key_of(game_id: u32, index: u32) -> ResourceKey {
@@ -124,6 +124,26 @@ fn points_of_a_held_second(index: u32) -> u128 {
     );
     assert!(IStructureOperationsDispatcher { contract_address: d.games }.structure(key).unwrap().owner == rival);
     (player_points(d, game_id, d.actor) - held) / HELD.into()
+}
+
+fn held_row(key: ResourceKey, since: u64) -> (Span<felt252>, Span<felt252>) {
+    (array![key.game_id.into(), key.entity_id.into()].span(), array![since.into()].span())
+}
+
+#[test]
+fn each_capture_of_a_hyperstructure_publishes_when_its_new_holder_took_it() {
+    let (d, game_id, rival, key, coord) = unguarded_hyperstructure(OUTER);
+    let mine = army_beside(d, game_id, d.actor, 100, west_of(coord, 2), EAST);
+    let theirs = army_beside(d, game_id, rival, 101, east_of(coord, 2), WEST);
+    let mut spy = snforge_std::spy_events();
+    assert_executes(d, game_id, attack(mine, key), RESTED_AT);
+    assert!(
+        play(d.games, TestAction { game_id, actor: rival, command: attack(theirs, key) }, 987654321, RESTED_AT + HELD),
+    );
+    assert_eq!(
+        super::exploration::rows(ref spy, d.games, 'HyperstructureHeld'),
+        array![held_row(key, RESTED_AT), held_row(key, RESTED_AT + HELD)],
+    );
 }
 
 #[test]

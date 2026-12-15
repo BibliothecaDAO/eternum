@@ -113,7 +113,7 @@ fn owner(d: super::Deployment, game_id: u32, entity_id: u64) -> ContractAddress 
 fn hyperstructures_on_the_map(d: super::Deployment, game_id: u32) -> u32 {
     let mut standing = 0;
     for site in crate::balance::map::HYPERSTRUCTURE_PLACES.span() {
-        let tile = crate::geometry::tile_key(game_id, place(d, game_id, *site.place));
+        let tile = crate::geometry::tile_key(game_id, place(d, game_id, *site));
         if let Some(occupant) = (IMapLogicDispatcher { contract_address: d.games }.occupancy(tile)) {
             assert_eq!(occupant.category, crate::taxonomy::HYPERSTRUCTURE_OCCUPIER);
             standing += 1;
