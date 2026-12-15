@@ -55,6 +55,7 @@
     "RaceRules": "shared",
     "BlitzRules": "shared",
     "RaceMember": "shared",
+    "GlorySpent": "shared",
     "AspectHyperstructure": "shared",
     "TriumphDay": "shared",
     "RaceResult": "shared",

@@ -1179,6 +1179,8 @@ export function defineFactModels({ struct, model: declare }) {
         value: "zero",
         meaning: "This home has earned no Glory or height contribution yet.",
       };
+    if (row.name === "GlorySpent")
+      row.absence = { parent: "Structure", value: "zero", meaning: "This home has spent no Glory yet." };
     if (row.name === "ExpeditionDiscovery" || row.name === "ExpeditionSpire")
       row.absence = {
         parent: "Structure",
@@ -1418,6 +1420,7 @@ export function defineFactModels({ struct, model: declare }) {
       [{ name: "points_to_win", type: "core::integer::u128" }],
     ),
     model("RaceMember", "game", struct("resources::ResourceKey"), struct("race::RaceMember")),
+    model("GlorySpent", "game", struct("resources::ResourceKey"), struct("race::GlorySpent")),
     model("AspectHyperstructure", "game", struct("race::AspectKey"), struct("race::AspectHyperstructure")),
     model("TriumphDay", "game", struct("race::TriumphKey"), [{ name: "day", type: "core::integer::u64" }]),
     model(
@@ -1914,6 +1917,7 @@ export const syncScopes = {
   RaceRules: "shared",
   BlitzRules: "shared",
   RaceMember: "shared",
+  GlorySpent: "shared",
   AspectHyperstructure: "shared",
   TriumphDay: "shared",
   RaceResult: "shared",

@@ -1,6 +1,6 @@
 use core::dict::Felt252Dict;
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
-use crate::race::{AspectHyperstructure, AspectKey, RaceMember, RaceResult, RaceRules, TriumphKey};
+use crate::race::{AspectHyperstructure, AspectKey, GlorySpent, RaceMember, RaceResult, RaceRules, TriumphKey};
 use crate::resources::ResourceKey;
 
 #[cfg(feature: "blitz")]
@@ -16,6 +16,17 @@ pub fn rules() -> RaceRules {
 pub fn member(key: ResourceKey) -> RaceMember {
     let (glory, contribution) = crate::state::read().season.race_members.read((key.game_id, key.entity_id));
     RaceMember { glory, contribution }
+}
+
+pub fn glory_spent(key: ResourceKey) -> GlorySpent {
+    GlorySpent { spent: crate::state::read().season.glory_spent.read((key.game_id, key.entity_id)) }
+}
+
+pub fn spend_glory(key: ResourceKey, glory: u128) {
+    let value = GlorySpent { spent: glory_spent(key).spent + glory };
+    assert!(value.spent <= member(key).glory, "not enough glory");
+    crate::state::write().season.glory_spent.write((key.game_id, key.entity_id), value.spent);
+    emit('GlorySpent', key, value);
 }
 
 pub fn hyperstructure(key: AspectKey) -> AspectHyperstructure {
@@ -293,6 +304,11 @@ pub mod RaceState {
             self: @ComponentState<TContractState>, key: crate::resources::ResourceKey,
         ) -> crate::race::RaceMember {
             super::member(key)
+        }
+        fn glory_spent(
+            self: @ComponentState<TContractState>, key: crate::resources::ResourceKey,
+        ) -> crate::race::GlorySpent {
+            super::glory_spent(key)
         }
         fn aspect_hyperstructure(
             self: @ComponentState<TContractState>, key: crate::race::AspectKey,

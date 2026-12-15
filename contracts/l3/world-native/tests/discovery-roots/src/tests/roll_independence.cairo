@@ -9,6 +9,7 @@ fn typed_commands() -> Array<Command> {
         Command::BuyItem(
             crate::fragments::BuyItem { item_kind: crate::fragments::ShopItemKind::StaminaRefill, quantity: 1 },
         ),
+        Command::SpendGlory(crate::fragments::SpendGlory { home: 999999, amount: 1 }),
         Command::UseItem(
             crate::fragments::UseItem { item_kind: crate::fragments::ShopItemKind::StaminaRefill, explorer_id: 999999 },
         ),
@@ -304,6 +305,10 @@ fn typed_commands() -> Array<Command> {
 #[test_case(name: "route_42_roots_08_15", 42, 8)]
 #[test_case(name: "route_42_roots_16_23", 42, 16)]
 #[test_case(name: "route_42_roots_24_31", 42, 24)]
+#[test_case(name: "route_43_roots_00_07", 43, 0)]
+#[test_case(name: "route_43_roots_08_15", 43, 8)]
+#[test_case(name: "route_43_roots_16_23", 43, 16)]
+#[test_case(name: "route_43_roots_24_31", 43, 24)]
 #[feature("safe_dispatcher")]
 fn all_typed_entry_refusals_are_root_independent(index: u32, start: u64) {
     let commands = typed_commands();
@@ -507,6 +512,10 @@ fn all_typed_entry_refusals_are_root_independent(index: u32, start: u64) {
 #[test_case(name: "route_42_roots_08_15", 42, 8)]
 #[test_case(name: "route_42_roots_16_23", 42, 16)]
 #[test_case(name: "route_42_roots_24_31", 42, 24)]
+#[test_case(name: "route_43_roots_00_07", 43, 0)]
+#[test_case(name: "route_43_roots_08_15", 43, 8)]
+#[test_case(name: "route_43_roots_16_23", 43, 16)]
+#[test_case(name: "route_43_roots_24_31", 43, 24)]
 fn all_real_domain_verdicts_are_root_independent(index: u32, start: u64) {
     let commands = typed_commands();
     assert_eq!(commands.len(), routes());

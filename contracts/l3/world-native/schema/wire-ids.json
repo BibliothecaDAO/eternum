@@ -456,6 +456,12 @@
       "name": "EnterMatch",
       "retired": false,
       "family": "blitz"
+    },
+    {
+      "id": 89,
+      "name": "SpendGlory",
+      "retired": false,
+      "family": "frontier"
     }
   ],
   "stories": [
