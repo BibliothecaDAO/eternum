@@ -105,10 +105,25 @@ describe("troop raise cost", () => {
     expect(readTroopRaiseCost(store, 1, 7, 26, 1, 100)![0]!.amount).toBe((2n * RESOURCE_PRECISION_BIGINT + 2n) / 3n);
   });
 
-  it("costs nothing beyond the troops on a game without a board, whatever its recipes say", () => {
+  it("charges the recipe in full on a game without a board, as Blitz does", () => {
+    const five = readTroopRaiseCost(realm(false, 0n), 1, 7, 26, 5, 100);
+    expect(five).toEqual([{ resource: 35, amount: 10n * RESOURCE_PRECISION_BIGINT, held: 0n }]);
+    expect(canPayTroopRaise(five)).toBe(false);
+  });
+
+  it("costs nothing for troops whose recipe takes nothing when they join an army", () => {
     const store = realm(false, 0n);
+    store.applyFacts([
+      upsert("0x5", "ProductionRecipe", {
+        game_id: 1,
+        resource_type: 26,
+        simple_output: 0n,
+        simple_inputs: [],
+        complex_output: 0n,
+        complex_inputs: [],
+      }),
+    ]);
     expect(readTroopRaiseCost(store, 1, 7, 26, 5, 100)).toEqual([]);
-    expect(canPayTroopRaise([])).toBe(true);
   });
 
   it("is unknown while the realm's holding is", () => {

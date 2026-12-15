@@ -1,8 +1,30 @@
 # Player-signed bot runs
 
 The supported launch formats are Blitz (preset 2) and Frontier. The long-format Eternum presets 3 and 103 and their
-faith, market, trade and raid commands are retired from this release. `lab:harness` plays Frontier. Each game is encoded
-with its own release schema.
+faith, market, trade and raid commands are retired from this release. `lab:harness` plays Frontier and
+`lab:harness:blitz` plays Blitz. Each game is encoded with its own release schema.
+
+## Bots in a Blitz match
+
+Opponents for a person to play against, from the start of one match to its end: a bot for every realm of the preset's
+map but one. Nothing they do is a figure about the game's balance.
+
+1. `pnpm lab:harness:blitz --accounts` makes or finds the bots' accounts and prints each bot's name beside its game
+   account address. Put those addresses and the person's in the match's `blitz.players` list in `games.json` before the
+   match is opened: the seat list is recorded when it opens and never changes.
+2. `pnpm lab:harness:blitz --game-id <id>` plays that match. It waits for the start, plays to the end, writes its report
+   and exits.
+
+Both need `HERALD_URL` (the shard's Herald), `IDENTITY_URL` (the environment's identity API, ending in `/api`) and
+`OPERATOR_TOKEN` (`operator` in `secrets.json` of the environment's private directory). The bots' keys are derived from
+that token, so nothing is stored and the same token always finds the same accounts; a rotated token needs new bot names
+in `blitz-bots.ts`. The client shows a bot by its default player name; the printed list says which is which.
+
+`blitz-bots.ts` holds the bots: name, favourite troop and boldness, the share of an army one will spend to win a fight.
+`blitz-orders.ts` holds the rules they play by, first that applies, read only from the facts the client shows a player.
+From the Kingdom on, a bot's strongest army stays home and grows until it can win a hyperstructure alone. At most two
+bots march on the same player at once. A bot acts once every few seconds and no two start an order together. A refused
+order rests for a minute; an error ends that bot's turn alone.
 
 `pnpm lab:harness` uses each bot's approved device to sign one v3 `Games.play` invoke at its RPC nonce. The manifest
 supplies the immutable gas bound. The public proxy adds the randomness proof. There is one action in flight per account
