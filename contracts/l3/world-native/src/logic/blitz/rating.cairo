@@ -1,3 +1,4 @@
+use core::dict::{Felt252Dict, Felt252DictTrait};
 use eternum_cubit::f128::types::fixed::{Fixed, FixedTrait};
 use starknet::ContractAddress;
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
@@ -144,19 +145,23 @@ fn fixed(value: u128) -> Fixed {
 
 fn insert_sorted(ref values: Felt252Dict<u128>, length: u32, value: u128) {
     let mut index = length;
-    while index > 0 && values.get((index - 1).into()) > value {
-        values.insert(index.into(), values.get((index - 1).into()));
+    while index > 0 && values.get(key(index - 1)) > value {
+        values.insert(key(index), values.get(key(index - 1)));
         index -= 1;
     }
-    values.insert(index.into(), value);
+    values.insert(key(index), value);
 }
 
 fn median(ref values: Felt252Dict<u128>, length: u32) -> u128 {
     if length % 2 == 1 {
-        values.get((length / 2).into())
+        values.get(key(length / 2))
     } else {
-        (values.get((length / 2 - 1).into()) + values.get((length / 2).into())) / 2
+        (values.get(key(length / 2 - 1)) + values.get(key(length / 2))) / 2
     }
+}
+
+fn key(index: u32) -> felt252 {
+    index.into()
 }
 
 fn tie_count(players: Span<RankedPlayer>, index: u32, rank: u16) -> u16 {

@@ -89,7 +89,7 @@ it.each([
   const opened = ledgerEvent("ChestOpened", {
     token_id: { low: 7, high: 0 },
     wallet: "0x123",
-    content: { kind: 0, cosmetic: 3 },
+    content: { cosmetic: 3 },
   });
   rpc.events.mockResolvedValue({
     events: [
