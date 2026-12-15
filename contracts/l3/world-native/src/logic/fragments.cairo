@@ -142,6 +142,10 @@ fn grant_pack_contents(game_id: u32, account: ContractAddress, pack_id: ShopPack
         ShopPackId::FillRelics10 => {
             add_items(game_id, account, ShopItemKind::FillRelics, crate::fragments::FILL_RELICS_PACK_QTY);
         },
+        ShopPackId::SwordsShields5 => {
+            add_items(game_id, account, ShopItemKind::Sword, crate::fragments::SWORDS_SHIELDS_PACK_QTY);
+            add_items(game_id, account, ShopItemKind::Shield, crate::fragments::SWORDS_SHIELDS_PACK_QTY);
+        },
     }
 }
 

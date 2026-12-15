@@ -1998,5 +1998,10 @@
     "art": "item-shield",
     "label": "Shield",
     "family": "Shop"
+  },
+  "pack-swords-shields-5": {
+    "art": "pack-swords-shields-5",
+    "label": "5x Swords and 5x Shields",
+    "family": "Shop"
   }
 }

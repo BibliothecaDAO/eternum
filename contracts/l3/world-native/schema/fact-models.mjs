@@ -397,6 +397,7 @@ export const factWireTypes = [
       { name: "Refills10", type: "()" },
       { name: "Rerolls10", type: "()" },
       { name: "FillRelics10", type: "()" },
+      { name: "SwordsShields5", type: "()" },
     ],
   },
   {

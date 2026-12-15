@@ -29,6 +29,7 @@ export const SHOP_PACK_PRICE_CENTS = {
   Refills10: nativeFragmentConstants.PACK_PRICE_REFILLS_10,
   Rerolls10: nativeFragmentConstants.PACK_PRICE_REROLLS_10,
   FillRelics10: nativeFragmentConstants.PACK_PRICE_FILL_RELICS_10,
+  SwordsShields5: nativeFragmentConstants.PACK_PRICE_SWORDS_SHIELDS_5,
 } as const satisfies Record<ShopPackId, number>;
 
 export const directShopTargetCents = (
@@ -85,6 +86,16 @@ export const SHOP_PACK_CONTENTS = {
     boostDays: 0,
     dailyDripFragments: 0,
     items: [{ kind: "FillRelics", count: nativeFragmentConstants.FILL_RELICS_PACK_QTY }],
+  },
+  SwordsShields5: {
+    onceOnly: false,
+    fragments: 0,
+    boostDays: 0,
+    dailyDripFragments: 0,
+    items: [
+      { kind: "Sword", count: nativeFragmentConstants.SWORDS_SHIELDS_PACK_QTY },
+      { kind: "Shield", count: nativeFragmentConstants.SWORDS_SHIELDS_PACK_QTY },
+    ],
   },
 } as const satisfies Record<ShopPackId, ShopPackContents>;
 
