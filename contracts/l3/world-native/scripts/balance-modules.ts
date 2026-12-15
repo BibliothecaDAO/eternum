@@ -17,7 +17,7 @@ import {
 import { blitzMap, type BlitzPlace } from "../../../../config/source/blitz/map";
 import { FRONTIER_S1_PRESET_ID } from "../../../../config/source/common/native-preset-modes";
 import { nativePresetForId } from "../../../../config/source/native";
-import { BiomeType, BiomeTypeToId } from "../../../../packages/types/src/constants";
+import { BiomeType, BiomeTypeToId, RESOURCE_PRECISION } from "../../../../packages/types/src/constants";
 import { troopTypeIndex } from "../../../../packages/types/src/types/common";
 import { archiveOutgoingRelease, assertLiveGamesCanFollow, releaseDefinitionText } from "../codec/release-definition";
 import { NATIVE_RELEASES, RELEASE_NAMES, type ReleaseName } from "../../../../deploy/release/native-release";
@@ -252,7 +252,16 @@ function blitzRatingModule(rating: typeof blitzRating): string {
 }
 
 function blitzMapModule(map: typeof blitzMap): string {
-  const { edge, realms, camps, hyperstructures, pointsPerSecond, riftsInHundredTiles, campsInHundredTiles } = map;
+  const {
+    edge,
+    realms,
+    camps,
+    hyperstructures,
+    pointsPerSecond,
+    riftsInHundredTiles,
+    campsInHundredTiles,
+    settleLaborForEachRealmHeld,
+  } = map;
   const places = [...realms.map(({ place }) => place), ...camps, ...hyperstructures];
   if (places.some((place) => stepsFromCenter(place) > edge)) throw new Error("A Blitz place lies outside the map");
   if (new Set(places.map(String)).size !== places.length) throw new Error("Two Blitz places share a tile");
@@ -272,6 +281,7 @@ function blitzMapModule(map: typeof blitzMap): string {
     number("BORDER_POINTS_PER_SECOND", "u32", pointsPerSecond.border),
     number("RIFTS_IN_10K_TILES", "u128", riftsInHundredTiles * 100),
     number("CAMPS_IN_10K_TILES", "u128", campsInHundredTiles * 100),
+    number("SETTLE_LABOR", "u128", settleLaborForEachRealmHeld * RESOURCE_PRECISION),
   ].join("\n\n");
 }
 

@@ -1,11 +1,10 @@
 use core::num::traits::Zero;
 use starknet::ContractAddress;
-use crate::balance::map::REALM_PLACES;
 use crate::resources::ResourceKey;
 use crate::troops::ExplorerKey;
 
 pub fn retire_without_realm(fallen: ResourceKey, player: ContractAddress, timestamp: u64) {
-    if holds_a_realm(fallen.game_id, player) {
+    if crate::logic::blitz::settling::realms_held(fallen.game_id, player) != 0 {
         return;
     }
     disband_armies(fallen);
@@ -15,15 +14,6 @@ pub fn retire_without_realm(fallen: ResourceKey, player: ContractAddress, timest
     for site in crate::logic::blitz::discovery::keys(fallen.game_id) {
         free_if_held(*site, player, timestamp);
     }
-}
-
-fn holds_a_realm(game_id: u32, player: ContractAddress) -> bool {
-    for realm_id in 1..REALM_PLACES.span().len() + 1 {
-        if crate::logic::structures::owner(ResourceKey { game_id, entity_id: realm_id.into() }) == player {
-            return true;
-        }
-    }
-    false
 }
 
 fn free_if_held(site: ResourceKey, player: ContractAddress, timestamp: u64) {

@@ -15,4 +15,5 @@ pub mod results;
 pub mod roster;
 pub mod season;
 pub mod seating;
+pub mod settling;
 pub mod stores;

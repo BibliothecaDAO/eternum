@@ -214,4 +214,9 @@ export const blitzCommandRoutes = [
     logic: "construction",
     entrypoint: "raise_building",
   },
+  {
+    name: "SettleCamp",
+    logic: "structures",
+    entrypoint: "settle_camp",
+  },
 ];
