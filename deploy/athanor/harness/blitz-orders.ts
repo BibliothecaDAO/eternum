@@ -8,6 +8,7 @@ import {
   castleForBuilding,
   configManager,
   divideByPrecision,
+  entityMapOccupancy,
   entityMapPosition,
   forecastAttack,
   getBalance,
@@ -34,7 +35,7 @@ import {
   type GameClient,
 } from "@bibliothecadao/eternum";
 import { generateBuildablePositions } from "@bibliothecadao/eternum/automation";
-import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
   BLITZ_MINE_TROOPS,
   buildingName,
@@ -205,7 +206,7 @@ function rivalTargets(turn: Turn): Target[] {
   const { store } = client.setup;
   const own = BigInt(turn.account.address);
   const sites = [...store.inGame("Structure", gameId)].flatMap((site) => {
-    const at = structureMapPosition(store, site);
+    const at = placeOnMap(store, site);
     if (!at || site.owner === own) return [];
     const name = `${structureName(site.base.category)} ${site.entity_id}`;
     const isHyperstructure = site.base.category === StructureType.Hyperstructure;
@@ -220,6 +221,11 @@ function rivalTargets(turn: Turn): Target[] {
   });
   return [...sites, ...armies];
 }
+
+export const placeOnMap = (store: Pick<NativeFactStore, "get" | "require" | "entityOccupancy">, site: Site) =>
+  entityMapOccupancy(store, site.game_id, site.entity_id)
+    ? (structureMapPosition(store, site) ?? undefined)
+    : undefined;
 
 const isNearRealm = (turn: Turn, at: Coord): boolean =>
   turn.realms.some((realm) => journeyDistance(siteAt(turn, realm), at) <= THREAT_TILES);

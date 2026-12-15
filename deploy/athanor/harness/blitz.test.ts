@@ -1,10 +1,11 @@
 import { describe, expect, it } from "bun:test";
 import { ActionType, type ActionPath } from "@bibliothecadao/eternum";
-import { BuildingType, RealmLevels, TroopType } from "@bibliothecadao/types";
+import { BuildingType, RealmLevels, StructureType, TroopType } from "@bibliothecadao/types";
+import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 import { blitzLineOf } from "../../../config/source/blitz/balance";
 import { blitzMap } from "../../../config/source/blitz/map";
 import { BLITZ_BOTS, blitzBotCredentials, createCampaigns } from "./blitz-bots";
-import { isWanted, nextRaise, scarcestBuilding, siegeArmy, strideTowards } from "./blitz-orders";
+import { isWanted, nextRaise, placeOnMap, scarcestBuilding, siegeArmy, strideTowards } from "./blitz-orders";
 import { parseBlitzArgs, parseHarnessArgs } from "./run";
 
 const pathTo = (cols: number[], end: ActionType): ActionPath[] =>
@@ -90,6 +91,18 @@ it("a bot fields no second army of Scouts unless Scouts are its own troop", () =
   expect(isWanted(TroopType.Knight, TroopType.Paladin, true)).toBe(false);
   expect(isWanted(TroopType.Knight, TroopType.Knight, true)).toBe(true);
   expect(isWanted(TroopType.Paladin, TroopType.Paladin, true)).toBe(true);
+});
+
+it("a bot looks past a place cleared off the map, as a player sees it gone", () => {
+  const lair = {
+    game_id: 1,
+    entity_id: 9n,
+    base: { category: StructureType.Hyperstructure },
+  } as NativeRows["Structure"];
+  const mapWith = (tile?: { col: number; row: number; alt: boolean }) =>
+    ({ entityOccupancy: () => tile }) as unknown as NativeFactStore;
+  expect(placeOnMap(mapWith({ col: 3, row: 4, alt: false }), lair)).toEqual({ x: 3, y: 4, alt: false });
+  expect(placeOnMap(mapWith(), lair)).toBeUndefined();
 });
 
 describe("raising a line", () => {
