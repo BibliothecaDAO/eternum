@@ -106,7 +106,8 @@
       "WELCOME_PACK_REROLLS": 1,
       "EXPEDITION_PACK_REFILLS": 3,
       "EXPEDITION_PACK_REROLLS": 3,
-      "EXPEDITION_PACK_FILL_RELICS": 1
+      "EXPEDITION_PACK_FILL_RELICS": 1,
+      "FIRST_SEASON_ITEM": 3
     },
     "family": {
       "FRONTIER": 1,
@@ -3049,6 +3050,42 @@
         "meaning": "This player has not scored in this game yet.",
         "parentKeys": {
           "game_id": "game_id"
+        }
+      }
+    },
+    {
+      "name": "HyperstructurePaid",
+      "identity": "0x487970657273747275637475726550616964",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "until",
+          "type": "core::integer::u64",
+          "id": "0x756e74696c",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 1,
+      "absence": {
+        "parent": "Structure",
+        "value": "zero",
+        "meaning": "No holder has been paid for this hyperstructure yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "entity_id"
         }
       }
     },
@@ -11205,5 +11242,5 @@
       ]
     }
   },
-  "identity": "f481afbe48f958fc52021940aaf44a30d12d3873eb1a4412a28720cb8a42fd90"
+  "identity": "0a339a6c7cee8485aaac154e9468a2125aed9fab05112570ce208505f74d23fb"
 }
