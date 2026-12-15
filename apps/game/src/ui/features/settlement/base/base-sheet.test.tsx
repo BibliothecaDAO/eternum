@@ -3,8 +3,10 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   BLITZ_BUILDING_TYPES,
+  blitzBuildingsName,
   BUILDINGS_CENTER,
   BuildingType,
+  formatCharge,
   formatRate,
   formatWait,
   getHexDistance,
@@ -26,9 +28,11 @@ import {
   type BlitzBase,
   installBlitzBase,
   RAISED_MINES,
+  type StandingBuilding,
   TWO_FARMS_AND_A_MINE,
 } from "../../../../testing/frontier/blitz-base-fixture";
 import { installLabGame } from "../../../../testing/frontier/fixture-game";
+import { nonEmpty } from "../../../../testing/non-empty";
 import { BaseSheet } from "./base-sheet";
 
 let unmount = () => {};
@@ -176,12 +180,15 @@ const OPEN_RING = [8, 9, 10, 11, 12]
 
 const drag = (plots: { col: number; row: number }[]) => act(() => useUIStore.setState({ draggedPlots: plots }));
 
-it("builds every free plot a drag passed in one order, its button counting them", async () => {
-  const { choose, button, placeBuildings } = openBase(1_000_000);
+it("builds every free plot a drag passed in one order, its foot and button counting them", async () => {
+  const { host, choose, button, placeBuildings } = openBase(1_000_000);
   choose(BuildingType.ResourceWheat);
   drag(OPEN_RING);
   expect(OPEN_RING).toHaveLength(3);
   expect(useUIStore.getState().previewBuilding?.plots).toEqual(OPEN_RING);
+  const foot = host.querySelector("[data-build-chosen]")!;
+  expect(foot.querySelector("[data-chosen-name]")!.textContent).toBe(blitzBuildingsName(BuildingType.ResourceWheat, 3));
+  expect(foot.querySelector("[data-gives]")!.textContent).toBe(formatRate(3 * 8));
   await act(async () => button(words.buildCount(3))!.click());
   expect(placeBuildings.mock.calls).toEqual([[expect.objectContaining({ hexes: OPEN_RING })]]);
 });
@@ -196,6 +203,21 @@ it("takes no more plots in a drag than the stock pays for, each copy at its rise
   expect(useUIStore.getState().previewBuilding?.plots).toEqual(OPEN_RING.slice(0, 2));
   await act(async () => button(words.buildCount(2))!.click());
   expect(placeBuildings.mock.calls).toEqual([[expect.objectContaining({ hexes: OPEN_RING.slice(0, 2) })]]);
+});
+
+it("prices one copy at its full price when every plot is taken", () => {
+  const full: StandingBuilding[] = [
+    ...TWO_FARMS_AND_A_MINE,
+    ...OPEN_RING.map(({ col, row }): StandingBuilding => [BuildingType.ResourceWheat, col, row]),
+  ];
+  const { store, host, choose } = openBase(1_500, { buildings: full });
+  choose(BuildingType.ResourceWheat);
+  const oneFarm = getBuildingCosts(BASE_REALM_ID, store, BuildingType.ResourceWheat, 1)!;
+  const foot = host.querySelector("[data-build-chosen]")!;
+  const labels = [...foot.querySelectorAll("[role='img']")].map((each) => each.getAttribute("aria-label") ?? "");
+  for (const { amount } of nonEmpty(oneFarm.filter((cost) => cost.amount > 0)))
+    expect(labels.some((label) => label.startsWith(`${formatCharge(amount)} `))).toBe(true);
+  expect(foot.querySelector("[data-chosen-name]")!.textContent).toBe(blitzBuildingsName(BuildingType.ResourceWheat, 1));
 });
 
 it("sends nothing for a building the stock cannot pay", async () => {

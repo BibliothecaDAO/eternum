@@ -46,7 +46,7 @@ import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliotheca
 import {
   BLITZ_BUILDING_TYPES,
   type BlitzBuilding,
-  buildingName,
+  blitzBuildingsName,
   type BuildingType,
   formatAmount,
   formatRate,
@@ -102,7 +102,8 @@ export const BaseSheet = ({ realm, onClose }: { realm: Realm; onClose: () => voi
           plot,
           (copies) => paysFor(getBuildingCosts(realmId, store, chosen, copies) ?? [], held),
         );
-  const cost = chosen === null ? [] : (getBuildingCosts(realmId, store, chosen, chosenPlots.length) ?? []);
+  const copies = Math.max(1, chosenPlots.length);
+  const cost = chosen === null ? [] : (getBuildingCosts(realmId, store, chosen, copies) ?? []);
   useEffect(() => {
     return () => setDragged([]);
   }, [chosen, setDragged]);
@@ -141,7 +142,7 @@ export const BaseSheet = ({ realm, onClose }: { realm: Realm; onClose: () => voi
 
   const buildFoot = chosen !== null && (
     <ChosenFoot
-      name={buildingName(chosen, false)}
+      name={blitzBuildingsName(chosen, copies)}
       count={chosenPlots.length}
       refusal={refusal}
       sending={sending}
@@ -152,7 +153,7 @@ export const BaseSheet = ({ realm, onClose }: { realm: Realm; onClose: () => voi
           prices={cost.map(({ resource, amount }) => ({ of: storePriceKind(resource), amount }))}
           raised={priceRise(store, realmId, chosen)}
         />
-        <Gives gives={makes(chosen, buildingOutput(store, realm, chosen, null).total)} />
+        <Gives gives={makes(chosen, buildingOutput(store, realm, chosen, null).total * copies)} />
       </span>
     </ChosenFoot>
   );

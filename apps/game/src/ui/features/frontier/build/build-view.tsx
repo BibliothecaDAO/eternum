@@ -148,7 +148,9 @@ export const ChosenFoot = ({
 }) => {
   const note = (
     <span data-build-chosen className="build-chosen">
-      <b className="build-chosen__name">{name}</b>
+      <b data-chosen-name className="build-chosen__name">
+        {name}
+      </b>
       {children}
       {refusal?.fix?.prices && <HudPrice prices={refusal.fix.prices} />}
     </span>
@@ -251,7 +253,7 @@ const TileBadge = ({
 };
 
 export const Gives = ({ gives }: { gives: BuildTile["gives"] }) => (
-  <span className="build-tile-gives">
+  <span data-gives className="build-tile-gives">
     {gives.value}
     <SemanticIcon name={gives.icon} size={16} />
   </span>
