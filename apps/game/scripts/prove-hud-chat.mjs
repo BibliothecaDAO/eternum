@@ -1028,7 +1028,6 @@ const frontierPageChecks = (m) => [
 /** The staged keyboard's height: a phone's, upright (a 390 px wide Android keyboard with its suggestion row). */
 const KEYBOARD_PX = 336;
 const KEYBOARD_SCRIPT = fileURLToPath(new URL("./lib/stage-keyboard.js", import.meta.url));
-/** The phone's three chats: the app's page, Frontier's page from its place bar, Blitz's compact HUD from its tab. */
 const KEYBOARD_PAGES = [
   { name: "app", path: "/lab/app/home/chat?capture=1", open: null },
   {
@@ -1036,7 +1035,7 @@ const KEYBOARD_PAGES = [
     path: "/lab/kit/unified/frontier?capture=1",
     open: 'nav[aria-label="Places"] button',
   },
-  { name: "blitz", path: "/lab/kit/unified/blitz?capture=1", open: 'nav[aria-label="HUD tabs"] button' },
+  { name: "blitz", path: "/lab/kit/unified/blitz?capture=1", open: 'nav[aria-label="Places"] button' },
 ];
 const FIELD = 'input[aria-label="Message"]';
 /** Chat as the player sees it with the keyboard: the field, the last message, what is left of the screen. */
