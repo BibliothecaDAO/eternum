@@ -601,7 +601,6 @@
       "amount": 2000
     }
   ],
-  "campStartingResources": [],
   "buildings": {
     "buildingFixedCostScalePercent": 10000,
     "buildingPopulation": {
