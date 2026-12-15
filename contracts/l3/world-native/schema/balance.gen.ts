@@ -155,6 +155,7 @@ export const nativeFragmentConstants = {
   "PACK_PRICE_REFILLS_10": 799,
   "PACK_PRICE_REROLLS_10": 199,
   "PACK_PRICE_FILL_RELICS_10": 499,
+  "PACK_PRICE_SWORDS_SHIELDS_5": 799,
   "WELCOME_PACK_FRAGMENTS": 500,
   "WELCOME_PACK_REFILLS": 1,
   "WELCOME_PACK_REROLLS": 1,
@@ -165,6 +166,7 @@ export const nativeFragmentConstants = {
   "REFILL_PACK_QTY": 10,
   "REROLL_PACK_QTY": 10,
   "FILL_RELICS_PACK_QTY": 10,
+  "SWORDS_SHIELDS_PACK_QTY": 5,
   "STAMINA_REFILL_DAILY_LIMIT": 1,
   "FIRST_SEASON_ITEM": 3
 } as const;
@@ -332,4 +334,4 @@ export const nativeBlitzLands = {
     0
   ]
 } as const;
-export const nativeBalanceIdentity = "c79c9dc908327e6d0f2da6e3a5256bb022669dbbaaa98414f78aeb25cef4281f";
+export const nativeBalanceIdentity = "03fb646e6afca4ee50561dd67f11ee1943d1f686330459983141d9822ebd2156";

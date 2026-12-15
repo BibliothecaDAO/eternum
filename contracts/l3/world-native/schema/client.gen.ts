@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "0a339a6c7cee8485aaac154e9468a2125aed9fab05112570ce208505f74d23fb";
+export const nativeFactSchemaIdentity = "7df18b6199302cb659c1a56bf51760b7c27cc1b1ccb0d60879d1a39d34d5f52d";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -221,13 +221,13 @@ export interface NativeRows {
   ExpeditionSpire: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly depth: number; readonly reveals: number; readonly location: ({ readonly alt: boolean; readonly x: number; readonly y: number }) | null };
   ExpeditionDiscovery: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly ruin_cleared: boolean };
   FragmentCredit: { readonly game_id: number; readonly id: bigint; readonly account: bigint; readonly amount: bigint };
-  PackCredit: { readonly game_id: number; readonly id: bigint; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" };
+  PackCredit: { readonly game_id: number; readonly id: bigint; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5" };
   Fragments: { readonly game_id: number; readonly account: bigint; readonly balance: bigint };
   Seal: { readonly game_id: number; readonly account: bigint; readonly granted_at: bigint };
   AccountItem: { readonly game_id: number; readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics" | "Sword" | "Shield"; readonly count: number };
   AccountRating: { readonly account: bigint; readonly rating: number; readonly season_game_id: number };
   CurrentSeason: { readonly family: number; readonly season_game_id: number };
-  PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10"; readonly claimed: boolean };
+  PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5"; readonly claimed: boolean };
   QuestBoost: { readonly game_id: number; readonly account: bigint; readonly expires_at: bigint };
   GiftSealPurchase: { readonly game_id: number; readonly id: bigint; readonly buyer: bigint };
   SpendLords: { readonly game_id: number; readonly account: bigint; readonly available: bigint; readonly consumed: bigint; readonly swept: bigint };
@@ -329,7 +329,7 @@ export interface NativeKeys {
   AccountItem: { readonly game_id: number; readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics" | "Sword" | "Shield" };
   AccountRating: { readonly account: bigint };
   CurrentSeason: { readonly family: number };
-  PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" };
+  PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5" };
   QuestBoost: { readonly game_id: number; readonly account: bigint };
   GiftSealPurchase: { readonly game_id: number; readonly id: bigint };
   SpendLords: { readonly game_id: number; readonly account: bigint };
@@ -555,7 +555,8 @@ export const nativeFactModels = {
           "Expedition",
           "Refills10",
           "Rerolls10",
-          "FillRelics10"
+          "FillRelics10",
+          "SwordsShields5"
         ]
       }
     }
@@ -643,7 +644,8 @@ export const nativeFactModels = {
           "Expedition",
           "Refills10",
           "Rerolls10",
-          "FillRelics10"
+          "FillRelics10",
+          "SwordsShields5"
         ]
       },
       "claimed": "boolean"
