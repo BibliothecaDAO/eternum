@@ -293,16 +293,6 @@ export const nativeBlitzFinds = {
       "rate": 1500000000
     }
   ],
-  "CAMP_PILE": [
-    {
-      "resource_type": 35,
-      "amount": 500000000000
-    },
-    {
-      "resource_type": 23,
-      "amount": 5000000000000
-    }
-  ],
   "CAMP_LABOR_RATE": 1000000000,
   "LAIR_PILE": [
     {
