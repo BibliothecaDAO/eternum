@@ -2,6 +2,7 @@ use core::num::traits::Zero;
 use starknet::ContractAddress;
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use crate::balance::map::{BORDER_POINTS_PER_SECOND, CENTER_POINTS_PER_SECOND, HYPERSTRUCTURE_PLACES};
+use crate::logic::blitz::map::Place;
 use crate::resources::ResourceKey;
 use crate::troops::Coord;
 
@@ -38,9 +39,11 @@ pub fn pay_holder(key: ResourceKey, holder: ContractAddress, until: u64) {
         }
     }
     state.hyperstructures.held_since.write((key.game_id, key.entity_id), until);
-    crate::logic::blitz::points::publish(
-        'HyperstructurePaid', array![key.game_id.into(), key.entity_id.into()].span(), array![until.into()].span(),
-    );
+    if place_of(key).is_some() {
+        crate::logic::blitz::points::publish(
+            'HyperstructurePaid', array![key.game_id.into(), key.entity_id.into()].span(), array![until.into()].span(),
+        );
+    }
 }
 
 pub fn pay_final_holders(game_id: u32, end_at: u64) {
@@ -53,16 +56,22 @@ fn key_of(game_id: u32, index: u32) -> ResourceKey {
     ResourceKey { game_id, entity_id: (crate::entity_ids::MAX_HOME_NAMESPACE - index).into() }
 }
 
-fn points_per_second(key: ResourceKey) -> u128 {
+fn place_of(key: ResourceKey) -> Option<Place> {
     let first: u64 = crate::entity_ids::MAX_HOME_NAMESPACE.into();
     let places = HYPERSTRUCTURE_PLACES.span();
     if key.entity_id > first || first - key.entity_id >= places.len().into() {
-        return 0;
+        return None;
     }
-    let place = *places.at((first - key.entity_id).try_into().unwrap());
-    if place.east == 0 && place.north_east == 0 {
-        CENTER_POINTS_PER_SECOND.into()
-    } else {
-        BORDER_POINTS_PER_SECOND.into()
+    Some(*places.at((first - key.entity_id).try_into().unwrap()))
+}
+
+fn points_per_second(key: ResourceKey) -> u128 {
+    match place_of(key) {
+        Some(place) => if place.east == 0 && place.north_east == 0 {
+            CENTER_POINTS_PER_SECOND.into()
+        } else {
+            BORDER_POINTS_PER_SECOND.into()
+        },
+        None => 0,
     }
 }

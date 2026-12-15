@@ -147,6 +147,15 @@ fn each_capture_of_a_hyperstructure_publishes_up_to_when_its_holders_are_paid() 
 }
 
 #[test]
+fn taking_a_camp_publishes_no_paid_hyperstructure() {
+    let (d, home, army, camp) = super::capture::explore_to(crate::discovery::Discovery::Camp);
+    super::capture::leave_one_troop(d, camp);
+    let mut spy = snforge_std::spy_events();
+    assert_executes(d, home.game_id, super::capture::attack(army, camp), RESTED_AT);
+    assert_eq!(super::exploration::rows(ref spy, d.games, 'HyperstructurePaid'), array![]);
+}
+
+#[test]
 fn a_hyperstructure_pays_its_holder_one_point_a_second_and_the_great_one_two() {
     assert_eq!(points_of_a_held_second(OUTER), POINT);
     assert_eq!(points_of_a_held_second(GREAT), 2 * POINT);
