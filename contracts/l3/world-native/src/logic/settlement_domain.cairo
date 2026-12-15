@@ -175,8 +175,8 @@ pub mod SettlementLogic {
         fn slot_authority(ref self: ContractState, family: u8, calldata: Span<felt252>) -> Span<felt252> {
             let mut fields = calldata;
             let order: crate::logic::blitz::season::BlitzAuthority = Serde::deserialize(ref fields)
-                .expect('INVALID_AUTHORITY_ORDER');
-            assert!(fields.is_empty(), "invalid authority order");
+                .expect('INVALID_ROSTER');
+            assert!(fields.is_empty(), "invalid roster");
             match order {
                 crate::logic::blitz::season::BlitzAuthority::Roster((
                     game_id, players,
