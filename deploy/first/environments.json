@@ -34,7 +34,7 @@
       "origin": "https://docs.realms.party"
     },
     "box": "realms-production",
-    "chests": "lords",
+    "chests": "credits",
     "chestName": "Realms Loot Chest",
     "cosmeticsName": "Realms Cosmetic Items",
     "collectionDescription": "Won in Realms games",

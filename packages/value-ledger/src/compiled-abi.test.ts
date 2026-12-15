@@ -5,13 +5,11 @@ import { raceCalldata, raceRewardsAbi } from "./race-rewards-abi";
 import { CallData, type RpcProvider } from "starknet";
 import { readLedgerSlot, readLedgerRegistration } from "./blitz-slots";
 import {
-  decodeBlitzSeason,
   decodeChest,
   decodeFrontierSeason,
   decodeLedgerPreset,
   decodeRaceReward,
   decodeRaceSeason,
-  decodeSeasonWinner,
   decodeWithdrawalPayment,
 } from "./codecs";
 
@@ -134,11 +132,11 @@ describe("committed contract readbacks", () => {
     const fields = response(ledgerAbi, "get_preset", {
       frontier_top_n: 10,
       frontier_chest_bps: 7000,
-      entry_fee: { low: 11, high: 1 },
-      protocol_cut_bps: 1000,
-      chest_lords_bps: 2000,
-      paid_fraction_bps: 3000,
-      decay_bps: 4000,
+      entry_fee: { low: 0, high: 0 },
+      protocol_cut_bps: 0,
+      chest_lords_bps: 0,
+      paid_fraction_bps: 0,
+      decay_bps: 0,
       sword_price: { low: 12, high: 2 },
       shield_price: { low: 13, high: 3 },
       mmr: { enabled: true, mean: 1000, spread: 200, max_delta: 45, k: 32, regression_bps: 150 },
@@ -148,11 +146,6 @@ describe("committed contract readbacks", () => {
     expect(decodeLedgerPreset(fields)).toEqual({
       frontierTopN: 10,
       frontierChestBps: 7000,
-      entryFee: String(11n + (1n << 128n)),
-      protocolCut: 1000,
-      chestLords: 2000,
-      paidFraction: 3000,
-      decay: 4000,
       swordPrice: String(12n + (2n << 128n)),
       shieldPrice: String(13n + (3n << 128n)),
       rated: true,
@@ -164,40 +157,6 @@ describe("committed contract readbacks", () => {
     );
   });
   it("decodes economic records serialized by the compiled ledger types", () => {
-    expect(
-      decodeBlitzSeason(
-        response(ledgerAbi, "get_season", {
-          chest_reserve: { low: 2, high: 0 },
-          participant_count: 4,
-          top_count: 2,
-          posted: true,
-          challenged: false,
-          review_until: 500,
-          settlement_started: true,
-          paid: { low: 1, high: 0 },
-          exists: true,
-          preset_id: 9,
-          start: 60,
-          end: 300,
-          pool: { low: 7, high: 2 },
-        }),
-      ),
-    ).toMatchObject({
-      participantCount: 4,
-      topCount: 2,
-      posted: true,
-      challenged: false,
-      reviewUntil: 500,
-      settlementStarted: true,
-      presetId: 9,
-      start: 60,
-      end: 300,
-      pool: String(7n + (2n << 128n)),
-    });
-    expect(decodeSeasonWinner(response(ledgerAbi, "get_season_winner", { 0: 17, 1: { low: 7, high: 2 } }))).toEqual({
-      wallet: "17",
-      share: 7n + (2n << 128n),
-    });
     expect(
       decodeWithdrawalPayment(
         response(ledgerAbi, "get_payment", {

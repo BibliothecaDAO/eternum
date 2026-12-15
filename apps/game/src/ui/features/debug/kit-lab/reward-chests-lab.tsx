@@ -10,7 +10,7 @@ export function RewardChestsLab() {
       <p>The map crate stays on the map. Rewards use the approved five chest tiers, sealed and opened.</p>
       <p>Before: the crate in titles and buttons. After: the same reward tier as the large artwork.</p>
       <div className="my-4 flex flex-wrap gap-4">
-        {(["reward-pending", "reward-sealed", "reward-opening", "reward-lords"] as const).map((state) => (
+        {(["reward-pending", "reward-sealed", "reward-opening"] as const).map((state) => (
           <Link key={state} to={`/lab/app/${state}/results/0x5245414c4d53-7?capture=1`}>
             {state}
           </Link>

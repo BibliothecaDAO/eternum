@@ -26,7 +26,7 @@ import { Platform, workerSecrets, workers, type Secrets } from "./platform";
 import { preparationSteps, type Deployment } from "./main";
 import { validateDates } from "./dates";
 import { artifactFiles } from "./box";
-import { buildLordsChestPreset, buildMysteryChestPreset } from "../../contracts/l2/ledger/scripts/chest-preset.js";
+import { buildCreditChestPreset, buildMysteryChestPreset } from "../../contracts/l2/ledger/scripts/chest-preset.js";
 
 const temporary: string[] = [];
 const fetchBefore = globalThis.fetch;
@@ -378,14 +378,19 @@ test("dev writes metadata for its mystery chests and every cosmetic they award",
   expect(cosmetics.map((call) => BigInt(registered(call)[0]!))).toEqual(mystery.items.flat().map(BigInt));
 });
 
-test("production's chests pay one entry of LORDS and award no cosmetic", () => {
-  const lords = buildLordsChestPreset();
-  for (const band of lords.bands) {
-    expect(band.lords_shares).toBe(1);
-    expect([band.odds.common, band.odds.uncommon, band.odds.rare, band.odds.epic, band.odds.legendary]).toEqual([
-      0, 0, 0, 0, 0,
-    ]);
-    expect(band.odds.lords + band.odds.sword + band.odds.shield).toBe(10000);
+test("production's chests give a sword or shield credit and award no cosmetic", () => {
+  for (const band of buildCreditChestPreset().bands) {
+    expect(band.lords_shares).toBe(0);
+    expect(band.odds).toEqual({
+      common: 0,
+      uncommon: 0,
+      rare: 0,
+      epic: 0,
+      legendary: 0,
+      lords: 0,
+      sword: 5000,
+      shield: 5000,
+    });
   }
   const metadata = setupOf(environments.production, "set_attrs_raw_to_ipfs_cid");
   expect(metadata.every((call) => call.contractAddress === assets.chests)).toBe(true);

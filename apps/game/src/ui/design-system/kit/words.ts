@@ -2115,10 +2115,6 @@ const ACCOUNT_DELETION_WORDS = {
   cannotSignIn: "Cannot sign in to your account? Ask us on Discord to delete it.",
 } as const;
 
-/**
- * The payout wallet: where withdrawals are paid and what pays a Blitz entry; a Blitz prize goes to the wallet a seat was
- * drawn with. Also the wallets an account links, and Ready for a player with none.
- */
 const WALLET_WORDS = {
   receive: "Receive",
   holdings: "Holdings",
@@ -2211,7 +2207,6 @@ const VALUE_WORDS = {
   depositTitle: (amount: string) => `Deposit ${amount} LORDS`,
 } as const;
 
-/** After a paid Blitz: the rating's change and the chest the result minted. */
 const REWARD_WORDS = {
   unreadable: "Could not load this game's reward.",
   rating: "Blitz rating",
@@ -2221,8 +2216,6 @@ const REWARD_WORDS = {
   inCollection: "In your collection",
   traded: "In another collection",
   cosmetic: "Cosmetic",
-  lords: "LORDS",
-  lordsSent: "Sent to the wallet that opened it",
   swordCredit: "Sword credit",
   shieldCredit: "Shield credit",
   nextEntry: "Used at your next entry",
@@ -2235,11 +2228,6 @@ const REWARD_WORDS = {
   /** A requested chest's draw, waiting for new Starknet blocks before it can be finished. */
   draw: "Draw",
   blocksLeft: (blocks: number) => (blocks === 1 ? "1 block to go" : `${blocks} blocks to go`),
-  /** A sealed chest's token reward, as a multiple of its slot's entry: what it can pay, and until when. */
-  entryUntil: (shares: number, date: string) => `${shares}× entry until ${date}`,
-  /** Under an opened chest's multiple: "4×" of the entry. */
-  theEntry: "the entry",
-  noLords: "No LORDS now",
 } as const;
 
 const SEASON_REWARD_WORDS = {

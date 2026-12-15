@@ -129,7 +129,7 @@ For rotation, pause the ledger, generate a new box key, have the ledger admin ca
 the box key and restart the unit, then rehearse before unpausing. Every rotation increments the ledger epoch,
 invalidating old signatures even if a public key is reused. Keep the key file out of logs and public artifacts. A signer
 outage queues payments and settlement; the operator cannot bypass it. The independent monitor retains its pause policy
-and needs STRK for pause/challenge transactions; the co-signer needs none.
+and needs STRK for pause transactions; the co-signer needs none.
 
 ## Uptime qualification
 

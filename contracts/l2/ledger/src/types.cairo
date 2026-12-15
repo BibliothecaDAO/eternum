@@ -70,7 +70,6 @@ pub struct RankedPlayer {
 pub struct ChestContent {
     pub kind: u8,
     pub cosmetic: u128,
-    pub lords: u256,
 }
 
 #[derive(Copy, Drop, Serde, starknet::Store)]

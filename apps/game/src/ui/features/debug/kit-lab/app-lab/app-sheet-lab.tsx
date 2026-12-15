@@ -601,7 +601,7 @@ const NoticeSection = () => (
           line="You are offline."
           actions={<AppButton kind="secondary">Try again</AppButton>}
         />
-        <AppNotice tone="warn" line="Link a payout wallet to join a paid Blitz." />
+        <AppNotice tone="warn" line={words.linkWalletForLords} />
         <AppNotice
           icon="download"
           label="Realms on your home screen"

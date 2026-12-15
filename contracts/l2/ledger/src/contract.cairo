@@ -8,10 +8,8 @@ use starknet::ContractAddress;
 pub const PAUSER_ROLE: felt252 = selector!("PAUSER_ROLE");
 pub const OPERATOR_ROLE: felt252 = selector!("OPERATOR_ROLE");
 const BPS: u256 = 10_000;
-const PAYOUT_WEIGHT_SCALE: u256 = 1_000_000_000_000_000_000;
 // One settlement tick must fit after the last scheduled game.
 const BLITZ_SETTLEMENT_MARGIN_SECONDS: u64 = 600;
-const SEASON_REVIEW_SECONDS: u64 = 3600;
 const MMR_PRECISION: u256 = 1_000_000_000_000_000_000;
 
 pub fn result_commitment(key: GameKey, ranked: Span<RankedPlayer>) -> felt252 {
@@ -124,12 +122,6 @@ pub trait IGameLedger<TState> {
     );
     fn open_season(ref self: TState, season_id: u32, preset_id: u32, start: u64, end: u64);
     fn get_season(self: @TState, season_id: u32) -> BlitzSeason;
-    fn post_season_top(ref self: TState, season_id: u32, winners: Array<ContractAddress>);
-    fn challenge_season(ref self: TState, season_id: u32, omitted: ContractAddress);
-    fn claim_season(ref self: TState, season_id: u32, position: u32);
-    fn get_season_mmr(self: @TState, season_id: u32, owner: ContractAddress) -> u128;
-    fn get_season_winner(self: @TState, season_id: u32, index: u32) -> (ContractAddress, u256);
-    fn season_claimed(self: @TState, season_id: u32, owner: ContractAddress) -> bool;
     fn open_slot(ref self: TState, key: SlotKey, season_id: u32, preset_id: u32, close: u64, end: u64);
     fn register(ref self: TState, key: SlotKey, sword: bool, shield: bool);
     fn cancel_slot(ref self: TState, key: SlotKey);
@@ -186,8 +178,7 @@ pub mod GameLedger {
     use starknet::{ClassHash, ContractAddress, SyscallResultTrait};
     use super::{
         BLITZ_SETTLEMENT_MARGIN_SECONDS, BPS, ICollectibleDispatcher, ICollectibleDispatcherTrait, IGameLedger,
-        IMMRTokenDispatcher, IMMRTokenDispatcherTrait, MMR_PRECISION, OPERATOR_ROLE, PAUSER_ROLE, PAYOUT_WEIGHT_SCALE,
-        SEASON_REVIEW_SECONDS, result_commitment,
+        IMMRTokenDispatcher, IMMRTokenDispatcherTrait, MMR_PRECISION, OPERATOR_ROLE, PAUSER_ROLE, result_commitment,
     };
 
     component!(path: SRC5Component, storage: src5, event: SRC5Event);
@@ -231,11 +222,6 @@ pub mod GameLedger {
         cosmetics: ContractAddress,
         seasons: Map<u32, BlitzSeason>,
         latest_season_end: u64,
-        season_participants: Map<(u32, ContractAddress), bool>,
-        season_mmrs: Map<(u32, ContractAddress), u128>,
-        season_winners: Map<(u32, u32), ContractAddress>,
-        season_allocations: Map<(u32, u32), u256>,
-        season_claims: Map<(u32, ContractAddress), bool>,
         chests: Map<u256, Chest>,
         chest_bands: Map<(u32, u8), ChestBandPreset>,
         cosmetic_items: Map<(u32, u8, u32), u128>,
@@ -282,9 +268,6 @@ pub mod GameLedger {
         Refunded: Refunded,
         RegistrationRefundable: RegistrationRefundable,
         SeasonOpened: SeasonOpened,
-        SeasonTopPosted: SeasonTopPosted,
-        SeasonChallenged: SeasonChallenged,
-        SeasonPaid: SeasonPaid,
         ResultsApplied: ResultsApplied,
         ChestMinted: ChestMinted,
         ChestOpened: ChestOpened,
@@ -447,32 +430,6 @@ pub mod GameLedger {
         #[key]
         wallet: ContractAddress,
         content: ChestContent,
-    }
-
-    #[derive(Drop, starknet::Event)]
-    struct SeasonTopPosted {
-        #[key]
-        season_id: u32,
-        top_count: u32,
-        review_until: u64,
-        pool: u256,
-    }
-
-    #[derive(Drop, starknet::Event)]
-    struct SeasonChallenged {
-        #[key]
-        season_id: u32,
-        #[key]
-        omitted: ContractAddress,
-    }
-
-    #[derive(Drop, starknet::Event)]
-    struct SeasonPaid {
-        #[key]
-        season_id: u32,
-        #[key]
-        owner: ContractAddress,
-        amount: u256,
     }
 
     #[constructor]
@@ -906,83 +863,6 @@ pub mod GameLedger {
             season
         }
 
-        fn post_season_top(ref self: ContractState, season_id: u32, winners: Array<ContractAddress>) {
-            self.accesscontrol.assert_only_role(OPERATOR_ROLE);
-            let mut season = self.get_season(season_id);
-            self.assert_season_top_open(season);
-            let preset = self.presets.entry(season.preset_id).read();
-            self.validate_season_top(season_id, season, winners.span(), preset);
-            season.pool += season.chest_reserve;
-            assert!(season.pool <= 0xffffffffffffffffffffffffffffffff, "Ledger: season pool exceeds u128");
-            season.chest_reserve = 0;
-            self.write_season_allocations(season_id, season, winners.span(), preset);
-            season.posted = true;
-            season.challenged = false;
-            season.top_count = winners.len();
-            season.review_until = starknet::get_block_timestamp() + SEASON_REVIEW_SECONDS;
-            self.seasons.entry(season_id).write(season);
-            self
-                .emit(
-                    SeasonTopPosted {
-                        season_id, top_count: season.top_count, review_until: season.review_until, pool: season.pool,
-                    },
-                );
-        }
-
-        fn challenge_season(ref self: ContractState, season_id: u32, omitted: ContractAddress) {
-            let mut season = self.get_season(season_id);
-            assert!(season.posted && starknet::get_block_timestamp() < season.review_until, "Ledger: review closed");
-            let mmr = self.get_season_mmr(season_id, omitted);
-            assert!(
-                self.season_position(season_id, season.top_count, omitted).is_none(), "Ledger: winner already listed",
-            );
-            let cutoff = self.season_winners.entry((season_id, season.top_count - 1)).read();
-            assert!(
-                SeasonWriterImpl::outranks(omitted, mmr, cutoff, self.get_season_mmr(season_id, cutoff)),
-                "Ledger: does not beat cutoff",
-            );
-            season.challenged = true;
-            self.seasons.entry(season_id).write(season);
-            self.emit(SeasonChallenged { season_id, omitted });
-        }
-
-        fn claim_season(ref self: ContractState, season_id: u32, position: u32) {
-            self.pausable.assert_not_paused();
-            let owner = starknet::get_caller_address();
-            let mut season = self.get_season(season_id);
-            self.assert_season_claim_open(season);
-            assert!(position < season.top_count, "Ledger: winner index out of bounds");
-            assert!(self.season_winners.entry((season_id, position)).read() == owner, "Ledger: not a winner");
-            if self.season_claims.entry((season_id, owner)).read() {
-                return;
-            }
-            let amount = self.season_allocations.entry((season_id, position)).read();
-            season.settlement_started = true;
-            season.paid += amount;
-            self.seasons.entry(season_id).write(season);
-            self.season_claims.entry((season_id, owner)).write(true);
-            self.send_lords(owner, amount);
-            self.emit(SeasonPaid { season_id, owner, amount });
-        }
-
-        fn get_season_mmr(self: @ContractState, season_id: u32, owner: ContractAddress) -> u128 {
-            assert!(self.season_participants.entry((season_id, owner)).read(), "Ledger: not a season participant");
-            self.season_mmrs.entry((season_id, owner)).read()
-        }
-
-        fn get_season_winner(self: @ContractState, season_id: u32, index: u32) -> (ContractAddress, u256) {
-            let season = self.get_season(season_id);
-            assert!(season.posted && index < season.top_count, "Ledger: winner index out of bounds");
-            (
-                self.season_winners.entry((season_id, index)).read(),
-                self.season_allocations.entry((season_id, index)).read(),
-            )
-        }
-
-        fn season_claimed(self: @ContractState, season_id: u32, owner: ContractAddress) -> bool {
-            self.season_claims.entry((season_id, owner)).read()
-        }
-
         fn open_slot(ref self: ContractState, key: SlotKey, season_id: u32, preset_id: u32, close: u64, end: u64) {
             self.accesscontrol.assert_only_role(OPERATOR_ROLE);
             assert!(key.shard != 0, "Ledger: zero shard");
@@ -1061,10 +941,10 @@ pub mod GameLedger {
             let preset = self.presets.entry(slot.preset_id).read();
             let pool = self.validate_and_record_results(key, game_key, ranked.span());
             let commitment = result_commitment(game_key, ranked.span());
-            self.allocate_game_pool(key, slot, pool, preset);
+            self.send_game_pool_to_treasury(key, slot, pool);
             self.result_commitments.entry(game_key).write(commitment);
             self.apply_mmr(key, game_key, ranked.span(), preset);
-            self.record_season_players(slot.season_id, game_key, ranked.span());
+            self.record_result_ratings(game_key, ranked.span());
             self.mint_chests(game_key, slot, ranked.span());
             self
                 .emit(
@@ -1240,8 +1120,14 @@ pub mod GameLedger {
                     || preset.claim_window_seconds > crate::days::FRONTIER_REPORT_GRACE_SECONDS,
                 "Ledger: claim window needs reporting grace",
             );
-            assert!(preset.protocol_cut_bps <= 10_000, "Ledger: invalid protocol cut");
-            assert!(preset.chest_lords_bps <= 10_000, "Ledger: invalid chest share");
+            assert!(
+                preset.entry_fee == 0
+                    && preset.protocol_cut_bps == 0
+                    && preset.chest_lords_bps == 0
+                    && preset.paid_fraction_bps == 0
+                    && preset.decay_bps == 0,
+                "Ledger: Blitz has no entry fee or prize pot",
+            );
             assert!(preset.frontier_top_n <= 100, "Ledger: invalid Frontier top count");
             assert!(
                 preset.day_unit_seconds == 0
@@ -1250,11 +1136,6 @@ pub mod GameLedger {
                         && preset.frontier_chest_bps <= 10000),
                 "Ledger: invalid Frontier split",
             );
-            assert!(preset.protocol_cut_bps + preset.chest_lords_bps <= 10_000, "Ledger: combined shares exceed pot");
-            assert!(
-                preset.paid_fraction_bps > 0 && preset.paid_fraction_bps <= 10_000, "Ledger: invalid paid fraction",
-            );
-            assert!(preset.decay_bps > 0 && preset.decay_bps <= 10_000, "Ledger: invalid payout decay");
             assert!(preset.mmr.regression_bps <= 10_000, "Ledger: invalid MMR regression");
             if preset.mmr.enabled {
                 assert!(
@@ -1297,12 +1178,11 @@ pub mod GameLedger {
             ref self: ContractState, key: SlotKey, owner: ContractAddress, sword: bool, shield: bool, preset: Preset,
         ) -> u256 {
             let (sword_credit, shield_credit) = self.spend_credits(owner, sword, shield);
-            let payment = preset.entry_fee
-                + if sword && !sword_credit {
-                    preset.sword_price
-                } else {
-                    0
-                }
+            let payment = if sword && !sword_credit {
+                preset.sword_price
+            } else {
+                0
+            }
                 + if shield && !shield_credit {
                     preset.shield_price
                 } else {
@@ -1341,22 +1221,11 @@ pub mod GameLedger {
 
     #[generate_trait]
     impl ResultsValidatorImpl of ResultsValidatorTrait {
-        fn allocate_game_pool(ref self: ContractState, key: SlotKey, mut slot: Slot, pool: u256, preset: Preset) {
-            let mut season = self.get_season(slot.season_id);
-            assert!(starknet::get_block_timestamp() < season.end, "Ledger: MMR frozen");
-            let treasury_cut = pool * preset.protocol_cut_bps.into() / BPS;
-            let net_pool = pool - treasury_cut;
-            let chest_lords = pool * preset.chest_lords_bps.into() / BPS;
-            season.chest_reserve += chest_lords;
-            season.pool += net_pool - chest_lords;
-            assert!(
-                season.pool + season.chest_reserve <= 0xffffffffffffffffffffffffffffffff,
-                "Ledger: season pool exceeds u128",
-            );
-            self.seasons.entry(slot.season_id).write(season);
+        fn send_game_pool_to_treasury(ref self: ContractState, key: SlotKey, mut slot: Slot, pool: u256) {
+            assert!(starknet::get_block_timestamp() < self.get_season(slot.season_id).end, "Ledger: MMR frozen");
             slot.pool -= pool;
             self.slots.entry(key).write(slot);
-            self.send_lords(self.treasury.read(), treasury_cut);
+            self.send_lords(self.treasury.read(), pool);
         }
 
         fn assert_ranked_players(ranked: Span<RankedPlayer>) {
@@ -1433,8 +1302,7 @@ pub mod GameLedger {
                 total += weight.into();
             }
             assert!(total == 10000, "Ledger: invalid chest odds");
-            assert!(band.odds.lords == 0 || band.lords_shares > 0, "Ledger: zero LORDS reward");
-            assert!(band.odds.lords < 10000, "Ledger: missing chest fallback");
+            assert!(band.odds.lords == 0 && band.lords_shares == 0, "Ledger: chests pay no LORDS");
         }
 
         fn write_cosmetic_inventory(ref self: ContractState, preset_id: u32, rarity: u8, items: Span<u128>) {
@@ -1489,35 +1357,23 @@ pub mod GameLedger {
         fn resolve_chest_content(
             ref self: ContractState, token_id: u256, chest: Chest, block_hash: felt252,
         ) -> ChestContent {
-            let mut season = self.get_season(chest.season_id);
-            let band = self.chest_bands.entry((season.preset_id, chest.band)).read();
-            let mut outcome = draw_outcome(band.odds, block_hash, token_id, chest.season_id);
-            if outcome == 5 {
-                let lords = self.get_preset(season.preset_id).entry_fee * band.lords_shares.into();
-                if lords > 0 && lords <= season.chest_reserve {
-                    season.chest_reserve -= lords;
-                    self.seasons.entry(chest.season_id).write(season);
-                    return ChestContent { kind: 3, cosmetic: 0, lords };
-                }
-                let mut fallback = band.odds;
-                fallback.lords = 0;
-                outcome = draw_outcome(fallback, block_hash, token_id, chest.season_id);
-            }
+            let preset_id = self.get_season(chest.season_id).preset_id;
+            let mut odds = self.chest_bands.entry((preset_id, chest.band)).read().odds;
+            odds.lords = 0;
+            let outcome = draw_outcome(odds, block_hash, token_id, chest.season_id);
             if outcome < 5 {
-                let count = self.cosmetic_counts.entry((season.preset_id, outcome)).read();
+                let count = self.cosmetic_counts.entry((preset_id, outcome)).read();
                 let index = draw_item_index(block_hash, token_id, chest.season_id, count);
-                let cosmetic = self.cosmetic_items.entry((season.preset_id, outcome, index)).read();
-                ChestContent { kind: 0, cosmetic, lords: 0 }
+                let cosmetic = self.cosmetic_items.entry((preset_id, outcome, index)).read();
+                ChestContent { kind: 0, cosmetic }
             } else {
-                ChestContent { kind: outcome - 5, cosmetic: 0, lords: 0 }
+                ChestContent { kind: outcome - 5, cosmetic: 0 }
             }
         }
 
         fn deliver_chest(ref self: ContractState, wallet: ContractAddress, content: ChestContent) {
             if content.kind == 0 {
                 ICollectibleDispatcher { contract_address: self.cosmetics.read() }.mint(wallet, content.cosmetic);
-            } else if content.kind == 3 {
-                self.send_lords(wallet, content.lords);
             } else {
                 let mut credits = self.credits.entry(wallet).read();
                 if content.kind == 1 {
@@ -1567,17 +1423,11 @@ pub mod GameLedger {
             self.emit(FrontierClosed { shard, season_id, treasury, chest_returned, prize_returned });
         }
 
-        fn record_season_players(ref self: ContractState, season_id: u32, key: GameKey, ranked: Span<RankedPlayer>) {
-            let mut season = self.get_season(season_id);
+        fn record_result_ratings(ref self: ContractState, key: GameKey, ranked: Span<RankedPlayer>) {
             let token = IMMRTokenDispatcher { contract_address: self.mmr_token.read() };
             for row in ranked {
                 let owner = *row.wallet;
                 let mmr: u128 = (token.get_player_mmr(owner) / MMR_PRECISION).try_into().unwrap();
-                if !self.season_participants.entry((season_id, owner)).read() {
-                    self.season_participants.entry((season_id, owner)).write(true);
-                    season.participant_count += 1;
-                }
-                self.season_mmrs.entry((season_id, owner)).write(mmr);
                 let mut result = self.results.entry((key, owner)).read();
                 if result.mmr_before == 0 {
                     result.mmr_before = mmr;
@@ -1585,104 +1435,6 @@ pub mod GameLedger {
                 result.mmr_after = mmr;
                 self.results.entry((key, owner)).write(result);
             }
-            self.seasons.entry(season_id).write(season);
-        }
-
-        fn assert_season_top_open(self: @ContractState, season: BlitzSeason) {
-            let now = starknet::get_block_timestamp();
-            assert!(now >= season.end, "Ledger: season has not ended");
-            assert!(!season.settlement_started, "Ledger: season payout started");
-            assert!(!season.posted || season.challenged || now < season.review_until, "Ledger: top list final");
-            assert!(season.participant_count > 0, "Ledger: no season participants");
-        }
-
-        fn assert_season_claim_open(self: @ContractState, season: BlitzSeason) {
-            assert!(
-                season.posted && starknet::get_block_timestamp() >= season.review_until, "Ledger: season under review",
-            );
-            assert!(!season.challenged, "Ledger: season challenged");
-        }
-
-        fn validate_season_top(
-            self: @ContractState, season_id: u32, season: BlitzSeason, winners: Span<ContractAddress>, preset: Preset,
-        ) {
-            assert!(
-                winners.len() == Self::winner_count(season.participant_count, preset.paid_fraction_bps),
-                "Ledger: incomplete top list",
-            );
-            for index in 0..winners.len() {
-                let owner = *winners.at(index);
-                let mmr = self.get_season_mmr(season_id, owner);
-                if index > 0 {
-                    let previous = *winners.at(index - 1);
-                    let previous_mmr = self.get_season_mmr(season_id, previous);
-                    assert!(Self::outranks(previous, previous_mmr, owner, mmr), "Ledger: unordered winners");
-                }
-            }
-        }
-
-        fn write_season_allocations(
-            ref self: ContractState,
-            season_id: u32,
-            season: BlitzSeason,
-            winners: Span<ContractAddress>,
-            preset: Preset,
-        ) {
-            let allocations = self
-                .calculate_position_allocations(
-                    season.pool, season.participant_count, preset.paid_fraction_bps, preset.decay_bps,
-                );
-            for index in 0..winners.len() {
-                self.season_winners.entry((season_id, index)).write(*winners.at(index));
-                self.season_allocations.entry((season_id, index)).write(*allocations.at(index));
-            }
-        }
-
-        fn season_position(self: @ContractState, season_id: u32, count: u32, owner: ContractAddress) -> Option<u32> {
-            for index in 0..count {
-                if self.season_winners.entry((season_id, index)).read() == owner {
-                    return Option::Some(index);
-                }
-            }
-            Option::None
-        }
-
-        fn outranks(owner: ContractAddress, mmr: u128, other: ContractAddress, other_mmr: u128) -> bool {
-            mmr > other_mmr || (mmr == other_mmr && owner < other)
-        }
-
-        fn winner_count(players: u32, fraction: u16) -> u32 {
-            ((Into::<u32, u64>::into(players) * Into::<u16, u64>::into(fraction) + 9999) / 10000).try_into().unwrap()
-        }
-    }
-
-    #[generate_trait]
-    impl PayoutCalculatorImpl of PayoutCalculatorTrait {
-        fn calculate_position_allocations(
-            self: @ContractState, prize_pool: u256, player_count: u32, paid_fraction_bps: u16, decay_bps: u16,
-        ) -> Array<u256> {
-            let winner_count = SeasonWriterImpl::winner_count(player_count, paid_fraction_bps);
-            let mut weights: Array<u256> = array![];
-            let mut weight = PAYOUT_WEIGHT_SCALE;
-            let mut total_weight = 0;
-            for _ in 0..winner_count {
-                weights.append(weight);
-                total_weight += weight;
-                weight = weight * decay_bps.into() / BPS;
-            }
-
-            let mut allocations = array![];
-            let mut allocated = 0;
-            for position in 0..winner_count {
-                let amount = if position + 1 == winner_count {
-                    prize_pool - allocated
-                } else {
-                    prize_pool * *weights.at(position) / total_weight
-                };
-                allocations.append(amount);
-                allocated += amount;
-            }
-            allocations
         }
     }
 

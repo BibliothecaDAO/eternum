@@ -6,9 +6,7 @@ import {
   decodeFrontierSeason,
   decodeLedgerPreset,
   decodeLedgerSlot,
-  decodeBlitzSeason,
   decodeRegistration,
-  decodeSeasonWinner,
   decodeWithdrawalPayment,
   ledgerBool,
   ledgerInteger,
@@ -48,37 +46,6 @@ it("reads a slot and a registration in the interface's field order", () => {
   expect(() => decodeRegistration(["1", "1", "0"])).toThrow("invalid_ledger_registration");
 });
 
-it("reads a season and a preset in the interface's order, prices and pools exact", () => {
-  // chest reserve (2), participants, top count, posted, challenged, review until, settlement started, paid (2),
-  // exists, preset, start, end, pool (2).
-  const season = ["0", "0", "500", "50", "1", "0", "7200", "0", "0", "0", "1", "4", "100", "3600"];
-  expect(decodeBlitzSeason([...season, String(9n * WEI), "0"])).toEqual({
-    participantCount: 500,
-    topCount: 50,
-    posted: true,
-    challenged: false,
-    reviewUntil: 7200,
-    settlementStarted: false,
-    presetId: 4,
-    start: 100,
-    end: 3600,
-    pool: String(9n * WEI),
-  });
-  // entry fee (2), protocol cut, chest share, paid fraction, decay, sword (2), shield (2), mmr (6), day unit,
-  // claim window.
-  const preset = [String(500n * WEI), "0", "2000", "500", "1000", "9600", String(500n * WEI), "0", String(450n * WEI)];
-  const tail = ["0", "1", "1000", "200", "45", "32", "150", "60", "3600"];
-  expect(decodeLedgerPreset([...preset, ...tail, "10", "7000"])).toMatchObject({
-    entryFee: String(500n * WEI),
-    protocolCut: 2000,
-    chestLords: 500,
-    paidFraction: 1000,
-    decay: 9600,
-    swordPrice: String(500n * WEI),
-    shieldPrice: String(450n * WEI),
-  });
-});
-
 it("decodes the Frontier backing and preset calendar once with exact widths and strict bools", () => {
   const funded = ["1", "100", "200", "17", "0", "3", "0", "1", "9", "0xabc", "0", "0", "0", "0"];
   expect(decodeFrontierSeason(funded)).toMatchObject({
@@ -93,11 +60,11 @@ it("decodes the Frontier backing and preset calendar once with exact widths and 
   expect(() => decodeFrontierSeason(Array(10).fill("0"))).toThrow("invalid_frontier_season");
   expect(() => decodeFrontierSeason([...funded.slice(0, 7), "2", ...funded.slice(8)])).toThrow();
   const preset = Array.from({ length: 20 }, () => "0");
-  preset[4] = "2000";
+  preset[6] = String(500n * WEI);
   preset[16] = "60";
   preset[17] = "3600";
   expect(decodeLedgerPreset(preset)).toMatchObject({
-    paidFraction: 2000,
+    swordPrice: String(500n * WEI),
     rated: false,
     dayUnit: 60,
     claimWindow: 3600,
@@ -171,16 +138,6 @@ it("decodes the complete chest shape and rejects absent or malformed records", (
     [...chest.slice(0, 6), String(1n << 60n)],
   ])
     expect(() => decodeChest(fields)).toThrow();
-});
-
-it("decodes one winner and its full allocated share and rejects incomplete or absent winners", () => {
-  expect(decodeSeasonWinner(["0xabc", "7", "1"])).toEqual({ wallet: "0xabc", share: (1n << 128n) + 7n });
-  for (const fields of [
-    ["0xabc", "7"],
-    ["0", "7", "0"],
-    ["0xabc", "0", String(1n << 128n)],
-  ])
-    expect(() => decodeSeasonWinner(fields)).toThrow();
 });
 
 it("pins a confirmed header through a read-only provider", async () => {

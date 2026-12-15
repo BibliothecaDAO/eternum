@@ -31,7 +31,7 @@ export interface LedgerContract {
  * no event of it predates. The address book names that block; one where the ledger does not first exist is refused,
  * since starting after it would skip events.
  */
-export const ledgerHistoryFrom = async (provider: RpcProvider, ledger: LedgerContract, saved?: number) => {
+const ledgerHistoryFrom = async (provider: RpcProvider, ledger: LedgerContract, saved?: number) => {
   if (saved !== undefined) return saved;
   if (!(await isDeploymentBlock(provider, ledger.contractAddress, ledger.deploymentBlock)))
     throw new Error("ledger_deployment_block_wrong");
@@ -245,10 +245,7 @@ export const ledgerChestChanges = (
 const decodeChestChange = (event: EmittedEvent): ChestChange => {
   if (event.keys.length !== 4) throw new Error("invalid_chest_event");
   const tokenId = ledgerU256(event.keys[1]!, event.keys[2]!);
-  if (BigInt(event.keys[0]!) === BigInt(hash.getSelectorFromName("ChestOpened"))) {
-    if (event.data.length !== 4) throw new Error("invalid_chest_opened_event");
-    return { kind: "finished", tokenId };
-  }
+  if (BigInt(event.keys[0]!) === BigInt(hash.getSelectorFromName("ChestOpened"))) return { kind: "finished", tokenId };
   if (event.data.length !== 1) throw new Error("invalid_chest_requested_event");
   return {
     kind: "requested",

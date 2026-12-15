@@ -218,7 +218,7 @@
   "apps/value-relay/src/game-end.test.ts": 1,
   "apps/value-relay/src/key-permits.test.ts": 2,
   "apps/value-relay/src/monitor-budget.test.ts": 5,
-  "apps/value-relay/src/monitor-season.test.ts": 5,
+  "apps/value-relay/src/monitor-fee-balance.test.ts": 4,
   "apps/value-relay/src/race-rewards.test.ts": 2,
   "apps/value-relay/src/rpc-budget.test.ts": 4,
   "apps/value-relay/src/shard-account.test.ts": 1,
