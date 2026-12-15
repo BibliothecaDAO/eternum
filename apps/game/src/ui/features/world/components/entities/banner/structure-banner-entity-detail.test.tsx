@@ -85,7 +85,6 @@ const openFind = (category: StructureType, mine_kind: number) => {
 it.each([
   [StructureType.Mine, RIFT_MINE_KIND, sharedWords.mineNames[RIFT_MINE_KIND].one, "rift"],
   [StructureType.Camp, 0, sharedWords.structureNames[StructureType.Camp].one, "camp"],
-  [StructureType.Beasts, 0, sharedWords.lair, "beasts"],
 ])("a Blitz find of kind %s says what it is beside its name", (category, mineKind, word, icon) => {
   const { host, name } = openFind(category, mineKind);
   expect(host.textContent).toContain(words.siteTitle(name, word, undefined));

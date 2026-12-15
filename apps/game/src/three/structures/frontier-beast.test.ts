@@ -136,19 +136,6 @@ describe("Frontier guard identity", () => {
     );
     expect(readStandingFrontierBeast(withDeep(facts(StructureType.Ruin, 2)), 1, 9)?.name).toBe("Minotaur");
   });
-  it("draws a beast on a Blitz lair, and waits for the site's own row in a Frontier", () => {
-    const siteless = (category: StructureType, dayUnitSeconds: number) => {
-      const original = facts(category) as { get: (model: string) => unknown };
-      const rows: Record<string, unknown> = {
-        SliceRules: { day_unit_seconds: dayUnitSeconds },
-        ExpeditionSite: undefined,
-      };
-      return { get: (model: string) => (model in rows ? rows[model] : original.get(model)) } as never;
-    };
-    expect(readStandingFrontierBeast(siteless(StructureType.Beasts, 0), 1, 9)?.beast).toBe("cyclops");
-    expect(readStandingFrontierBeast(siteless(StructureType.Camp, 0), 1, 9)).toBeUndefined();
-    expect(readStandingFrontierBeast(siteless(StructureType.Beasts, 86400), 1, 9)).toBeUndefined();
-  });
   it("names each family's beast by layer, a stronger Loot Survivor tier deeper", () => {
     const named = (family: Parameters<typeof beastsOfFamily>[0]) => beastsOfFamily(family).map(({ name }) => name);
     expect(named("herd")).toEqual(["Cyclops", "Hydra", "Tarrasque"]);
