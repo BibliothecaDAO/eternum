@@ -10,6 +10,8 @@ pub mod deep;
 #[cfg(not(feature: "blitz"))]
 pub mod expeditions;
 #[cfg(not(feature: "blitz"))]
+pub mod land;
+#[cfg(not(feature: "blitz"))]
 pub mod quests;
 #[cfg(not(feature: "blitz"))]
 pub mod race;

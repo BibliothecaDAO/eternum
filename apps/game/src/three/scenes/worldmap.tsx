@@ -3783,7 +3783,9 @@ export default class WorldmapScene extends WarpTravel {
       reach.map(({ hex }) => hex),
     );
     const explored = this.buildProjectedExploredTileIndex();
-    return landEdgesFor(army.troops.category, hexes, (hex) => explored.get(hex.col)?.get(hex.row));
+    return landEdgesFor(army.troops.category, configManager.getFamily(), hexes, (hex) =>
+      explored.get(hex.col)?.get(hex.row),
+    );
   }
 
   private buildProjectedExploredTileIndex(): Map<number, Map<number, BiomeType>> {

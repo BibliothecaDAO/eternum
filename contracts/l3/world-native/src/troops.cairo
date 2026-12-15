@@ -1,4 +1,3 @@
-use crate::combat::TroopsTrait;
 use crate::stamina::StaminaSourceTrait;
 
 #[derive(Copy, Drop, Serde, Default, Debug, PartialEq, starknet::Store)]
@@ -313,6 +312,18 @@ pub fn explore_stamina_cost(category: TroopType, rules: crate::rules::SliceRules
     crate::oaths::explore_stamina(oaths, cost)
 }
 
+fn travel_stamina_cost(
+    category: TroopType, biome: crate::biome::Biome, stamina: crate::rules::TroopStaminaConfig,
+) -> u64 {
+    let base: u64 = stamina.stamina_travel_stamina_cost.into();
+    let bonus: u64 = stamina.stamina_bonus_value.into();
+    match crate::logic::land::land_edge(category, biome) {
+        Option::Some(true) => base - bonus,
+        Option::Some(false) => base + bonus,
+        Option::None => base,
+    }
+}
+
 pub fn spend_stamina(
     ref explorer: ExplorerTroops,
     rules: crate::rules::SliceRules,
@@ -325,13 +336,7 @@ pub fn spend_stamina(
     let cost: u64 = if exploring {
         explore_stamina_cost(explorer.troops.category, rules, oaths).into()
     } else {
-        let (increase, bonus) = explorer.troops.stamina_travel_bonus(biome, stamina);
-        let base: u64 = stamina.stamina_travel_stamina_cost.into();
-        if increase {
-            base + bonus.into()
-        } else {
-            base - bonus.into()
-        }
+        travel_stamina_cost(explorer.troops.category, biome, stamina)
     };
     explorer
         .troops

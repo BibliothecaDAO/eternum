@@ -7,7 +7,7 @@ import { assignWireIds, renderWireSerde, wireIds } from "./wire-ids.mjs";
 import {
   balanceIdentity,
   readBlitzFinds,
-  readBlitzLands,
+  readLands,
   identifierConstants,
   readBalanceConstants,
   readBlitzBuildingConstants,
@@ -440,7 +440,7 @@ await writeText(
       nativeBlitzBuildingConstants: await readBlitzBuildingConstants(root),
     }).map(([name, constants]) => `export const ${name} = ${JSON.stringify(constants, null, 2)} as const;`),
     `export const nativeBlitzFinds = ${JSON.stringify(await readBlitzFinds(root), null, 2)} as const;`,
-    `export const nativeBlitzLands = ${JSON.stringify(await readBlitzLands(root), null, 2)} as const;`,
+    `export const nativeLands = ${JSON.stringify(await readLands(root), null, 2)} as const;`,
     `export const nativeBalanceIdentity = ${JSON.stringify(balanceIdentity(balance, discovery))};`,
   ].join("\n") + "\n",
 );

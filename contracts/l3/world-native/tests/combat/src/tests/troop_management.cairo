@@ -116,19 +116,13 @@ fn explorer_deletion_clears_its_owned_facts_and_cannot_repeat() {
 }
 
 #[test]
-fn biome_damage_and_travel_modifiers_retain_every_category_and_biome() {
+fn biome_damage_modifiers_retain_every_category_and_biome() {
     let damage = array![
         array![0_u8, 0, 0, 2, 0, 0, 2, 2, 2, 0, 1, 0, 1, 1, 2, 1, 1, 0].span(),
         array![0_u8, 2, 2, 0, 2, 1, 1, 0, 1, 1, 2, 1, 2, 2, 1, 2, 2, 0].span(),
         array![0_u8, 1, 1, 1, 1, 2, 0, 1, 0, 2, 0, 2, 0, 0, 0, 0, 0, 0].span(),
     ];
-    let travel = array![
-        array![0_u8, 2, 2, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0].span(),
-        array![0_u8, 2, 2, 0, 1, 2, 2, 0, 2, 2, 1, 2, 1, 1, 2, 1, 1, 0].span(),
-        array![0_u8, 2, 2, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0].span(),
-    ];
     let damage_config = crate::balance::rules::TROOP_DAMAGE_CONFIG;
-    let stamina_config = crate::balance::rules::TROOP_STAMINA_CONFIG;
     let categories = array![TroopType::Knight, TroopType::Paladin, TroopType::Archer];
     for category in 0_u32..3 {
         for biome in 0_u8..18 {
@@ -142,14 +136,6 @@ fn biome_damage_and_travel_modifiers_retain_every_category_and_biome() {
                 _ => panic!("invalid damage vector"),
             };
             assert!(troops._biome_damage_bonus(biome.into(), damage_config) == expected);
-            let (positive, amount) = troops.stamina_travel_bonus(biome.into(), stamina_config);
-            let modifier = *travel.at(category).at(biome.into());
-            assert_eq!(positive, modifier == 1);
-            assert_eq!(amount, if modifier == 0 {
-                0
-            } else {
-                stamina_config.stamina_bonus_value
-            });
         }
     }
 }

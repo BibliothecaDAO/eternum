@@ -39,6 +39,9 @@ const troopRaiseCosts = Object.fromEntries(
 );
 
 // Combat keeps the existing troop formula; the board and economy use Frontier's sheet.
+export const frontierLands = {};
+export const frontierLandOfBiome = {};
+
 export const frontierBaseConfig: ConfigPatch = mergeConfigPatches(arenaBaseConfig, {
   presetId: frontierPreset.id,
   blitz: {

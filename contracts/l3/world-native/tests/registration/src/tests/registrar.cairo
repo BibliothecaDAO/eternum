@@ -406,27 +406,7 @@ fn a_materialized_home_ring_moves_and_explores_without_a_roll() {
             );
     }
     let target_key = crate::geometry::tile_key(game_id, target);
-    let mut troops_before = before.troops;
-    let (increase, bonus) = troops_before
-        .stamina_travel_bonus(
-            map
-                .biome(
-                    target_key,
-                    crate::commands::biome_context(
-                        crate::commands::ExecutionContext {
-                            timestamp: 100, ..crate::tests::context(d.games, (target_key).game_id),
-                        },
-                    ),
-                )
-                .into(),
-            crate::balance::rules::TROOP_STAMINA_CONFIG,
-        );
-    let travel: u64 = crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_travel_stamina_cost.into();
-    let move_cost = if increase {
-        travel + bonus.into()
-    } else {
-        travel - bonus.into()
-    };
+    let move_cost: u64 = crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_travel_stamina_cost.into();
     assert!(
         execute_in_game(
             d,

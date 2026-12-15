@@ -69,7 +69,7 @@ export const BiomeSummaryCard = ({
 }: BiomeSummaryCardProps) => {
   const troopBonuses = useMemo(() => buildBiomeTroopBonusCards(biome), [biome]);
   const biomeLabel = biomeDisplayName(biome);
-  const land = configManager.hasBiomeCombatEffects() ? landOf(biome) : null;
+  const land = configManager.hasBiomeCombatEffects() ? landOf(biome, configManager.getFamily()) : null;
   const landName = land ? words.land[land].name : undefined;
 
   const orderedBonuses = useMemo(() => {

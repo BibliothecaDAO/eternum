@@ -87,7 +87,7 @@ pub fn points_row(game_id: u32, player: starknet::ContractAddress, points: u128)
 }
 
 #[test]
-fn an_army_steps_onto_the_tile_it_reveals_and_scores_nothing() {
+fn an_army_steps_onto_the_tile_it_reveals_and_scores_a_point_for_each() {
     let (d, home, id) = blitz_army();
     grant(d, home, FISH, 2 * explore_fish());
     let first = find_root(home.game_id, Discovery::None, 0);
@@ -98,8 +98,13 @@ fn an_army_steps_onto_the_tile_it_reveals_and_scores_nothing() {
     assert_eq!(army(d, home, id).coord, step_east(REALM_COORD, 3));
     assert!(revealed(d, home.game_id, step_east(REALM_COORD, 3)));
     assert_eq!(balance(d, home, FISH), 0);
-    assert_eq!(points(d, home.game_id), 0);
-    assert_eq!(rows(ref spy, d.games, 'BlitzPoints'), array![]);
+    let tile = crate::balance::points::EXPLORE_POINTS;
+    assert!(tile > 0);
+    assert_eq!(points(d, home.game_id), 2 * tile);
+    assert_eq!(
+        rows(ref spy, d.games, 'BlitzPoints'),
+        array![points_row(home.game_id, d.actor, tile), points_row(home.game_id, d.actor, 2 * tile)],
+    );
 }
 
 fn stamina_of_a_reveal(category: TroopType) -> u64 {
@@ -156,7 +161,7 @@ fn an_army_that_finds_a_mine_stays_beside_a_guarded_mine_that_makes_nothing_yet(
     );
     assert!(!revealed(d, home.game_id, step_east(REALM_COORD, 3)));
     assert_eq!(balance(d, home, ESSENCE), before);
-    assert_eq!(points(d, home.game_id), 0);
+    assert_eq!(points(d, home.game_id), crate::balance::points::EXPLORE_POINTS);
 }
 
 #[test]

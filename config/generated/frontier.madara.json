@@ -554,7 +554,8 @@
   "villageMaxLevel": 1,
   "victoryPoints": {
     "pointsForHyperstructureClaimAgainstBandits": "0",
-    "pointsForNonHyperstructureClaimAgainstBandits": "0"
+    "pointsForNonHyperstructureClaimAgainstBandits": "0",
+    "pointsForExploredTile": "0"
   },
   "blitz": {
     "registration": {

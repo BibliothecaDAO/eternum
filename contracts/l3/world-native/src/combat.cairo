@@ -101,30 +101,6 @@ pub impl TroopsImpl of TroopsTrait {
         }
     }
 
-    fn stamina_travel_bonus(ref self: Troops, biome: Biome, troop_stamina_config: TroopStaminaConfig) -> (bool, u16) {
-        let value = troop_stamina_config.stamina_bonus_value;
-        match biome {
-            Biome::None | Biome::Beach | Biome::Snow | Biome::Underground => (false, 0),
-            Biome::DeepOcean | Biome::Ocean => (false, value),
-            Biome::Scorched => (true, value),
-            Biome::Bare | Biome::Tundra | Biome::TemperateDesert | Biome::Shrubland | Biome::Grassland |
-            Biome::SubtropicalDesert => { (false, if self.category == TroopType::Paladin {
-                value
-            } else {
-                0
-            }) },
-            Biome::Taiga | Biome::TemperateDeciduousForest | Biome::TemperateRainForest |
-            Biome::TropicalSeasonalForest |
-            Biome::TropicalRainForest => {
-                (self.category == TroopType::Paladin, if self.category == TroopType::Paladin {
-                    value
-                } else {
-                    0
-                })
-            },
-        }
-    }
-
     fn _refund_multiplier(a_damage: Fixed, b_damage: Fixed) -> Fixed {
         if a_damage == FixedTrait::ZERO() {
             return FixedTrait::ZERO();
@@ -249,13 +225,13 @@ pub impl TroopsImpl of TroopsTrait {
         let ALPHA_BIOME_BONUS_DAMAGE_MULTIPLIER: Fixed = if ranged {
             1_u8.into()
         } else {
-            crate::logic::blitz::land::damage_multiplier(
+            crate::logic::land::damage_multiplier(
                 alpha.category, context.attacker_biome, troop_damage_config.damage_biome_bonus_num,
             )
         };
         let BRAVO_NUM_TROOPS: Fixed = (bravo.count / RESOURCE_PRECISION).into();
         let BRAVO_TIER_BONUS: Fixed = bravo._tier_bonus(troop_damage_config).into();
-        let BRAVO_BIOME_BONUS_DAMAGE_MULTIPLIER: Fixed = crate::logic::blitz::land::damage_multiplier(
+        let BRAVO_BIOME_BONUS_DAMAGE_MULTIPLIER: Fixed = crate::logic::land::damage_multiplier(
             bravo.category, context.defender_biome, troop_damage_config.damage_biome_bonus_num,
         );
         let TOTAL_NUM_TROOPS: Fixed = ALPHA_NUM_TROOPS + BRAVO_NUM_TROOPS;

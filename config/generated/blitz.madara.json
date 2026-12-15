@@ -454,7 +454,7 @@
       "captureStaminaRefund": 0,
       "staminaGainPerTick": 1,
       "staminaInitial": 30,
-      "staminaBonusValue": 0,
+      "staminaBonusValue": 5,
       "staminaKnightMax": 180,
       "staminaPaladinMax": 180,
       "staminaArcherMax": 180,
@@ -465,7 +465,7 @@
       "staminaExploreStaminaCost": 20,
       "staminaTravelWheatCost": 0,
       "staminaTravelFishCost": 0.02,
-      "staminaTravelStaminaCost": 10
+      "staminaTravelStaminaCost": 15
     },
     "limit": {
       "guardResurrectionDelay": 600,
@@ -519,8 +519,9 @@
   "realmMaxLevel": 4,
   "villageMaxLevel": 1,
   "victoryPoints": {
-    "pointsForHyperstructureClaimAgainstBandits": "1000000000",
-    "pointsForNonHyperstructureClaimAgainstBandits": "250000000"
+    "pointsForHyperstructureClaimAgainstBandits": "300000000",
+    "pointsForNonHyperstructureClaimAgainstBandits": "100000000",
+    "pointsForExploredTile": "1000000"
   },
   "blitz": {
     "registration": {

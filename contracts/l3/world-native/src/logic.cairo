@@ -35,6 +35,7 @@ pub mod frontier_combat;
 pub mod game;
 pub mod guards;
 pub mod guilds;
+pub mod land;
 pub mod lords;
 pub mod map;
 pub mod mines;

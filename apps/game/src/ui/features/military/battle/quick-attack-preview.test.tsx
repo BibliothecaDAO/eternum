@@ -21,6 +21,7 @@ import { campBeside, otherArmyAt, placeSite, SITE, SITE_TILE } from "@/ui/featur
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { nativeTilePackingConstants } from "../../../../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeCommandBits } from "../../../../../../../contracts/l3/world-native/schema/commands.gen";
+import { nativeFamilyConstants } from "../../../../../../../contracts/l3/world-native/schema/balance.gen";
 import { ActorType, BiomeType, BiomeTypeToId, TroopType } from "@bibliothecadao/types";
 import { QuickAttackPreview } from "./quick-attack-preview";
 
@@ -89,7 +90,13 @@ const preview = (
   ] as never);
   if (inTheForest) {
     const enemy = store.require("ExplorerTroops", { game_id: 1, explorer_id: ENEMY });
+    const registry = store.require("GameRegistry", { game_id: 1 });
     store.applyFacts([
+      {
+        model: "GameRegistry",
+        key: store.wireKeyOf("GameRegistry", registry),
+        value: { ...registry, family: nativeFamilyConstants.BLITZ },
+      },
       {
         model: "ExplorerTroops",
         key: "0x90",
@@ -190,7 +197,7 @@ describe("Blitz's attack preview for the selected army", () => {
       host.querySelector(`[data-fight-side="${side}"] [data-army-on-land] b`)?.textContent;
 
     expect(host.querySelector(`[data-fight-land="${BiomeType.Taiga}"]`)?.textContent).toBe(
-      words.land[landOf(BiomeType.Taiga)!].fight,
+      words.land[landOf(BiomeType.Taiga, nativeFamilyConstants.BLITZ)!].fight,
     );
     expect([percentOf("ours"), percentOf("theirs")]).toEqual(["+30%", "-30%"]);
   });

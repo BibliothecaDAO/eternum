@@ -116,7 +116,7 @@ fn assert_land(biomes: Span<Biome>, knights: u64, scouts: u64, archers: u64) {
             (TroopType::Knight, knights), (TroopType::Paladin, scouts), (TroopType::Archer, archers),
         ] {
             let expected: Fixed = (tenths * 1000).into() / 10000_u64.into();
-            assert!(crate::logic::blitz::land::damage_multiplier(troop, *biome, 3000) == expected);
+            assert!(crate::logic::land::damage_multiplier(troop, *biome, 3000) == expected);
         }
     }
 }

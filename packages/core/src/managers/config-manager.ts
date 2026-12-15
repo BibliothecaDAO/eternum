@@ -12,6 +12,7 @@ import {
   StructureType,
   TickIds,
   troopTierIndex,
+  TROOP_TYPES,
   TroopTier,
   TroopType,
 } from "@bibliothecadao/types";
@@ -152,33 +153,9 @@ export class ClientConfigManager {
   }
   getTravelStaminaCost(biome: BiomeType, troopType: TroopType) {
     const config = this.rules().troop_stamina_config;
-    let modifier = 0;
-    if (biome === BiomeType.Ocean || biome === BiomeType.DeepOcean) modifier = -1;
-    else if (biome === BiomeType.Scorched) modifier = 1;
-    else if (troopType === TroopType.Paladin) {
-      if (
-        [
-          BiomeType.Grassland,
-          BiomeType.Shrubland,
-          BiomeType.SubtropicalDesert,
-          BiomeType.TemperateDesert,
-          BiomeType.Tundra,
-          BiomeType.Bare,
-        ].includes(biome)
-      )
-        modifier = -1;
-      else if (
-        [
-          BiomeType.TropicalRainForest,
-          BiomeType.TropicalSeasonalForest,
-          BiomeType.TemperateRainForest,
-          BiomeType.TemperateDeciduousForest,
-          BiomeType.Taiga,
-        ].includes(biome)
-      )
-        modifier = 1;
-    }
-    return config.stamina_travel_stamina_cost + modifier * config.stamina_bonus_value;
+    const edge = landEdge(troopType, biome, this.getFamily());
+    const bonus = edge === "strong" ? -config.stamina_bonus_value : edge === "weak" ? config.stamina_bonus_value : 0;
+    return config.stamina_travel_stamina_cost + bonus;
   }
   /** Whether any structure of this game can hold guards, at any level. */
   hasGuardSlots(): boolean {
@@ -210,7 +187,7 @@ export class ClientConfigManager {
   }
   public getBiomeCombatBonus(troopType: TroopType, biome: BiomeType): number {
     const bonus = this.rules().troop_damage_config.damage_biome_bonus_num / 10_000;
-    const edge = landEdge(troopType, biome);
+    const edge = landEdge(troopType, biome, this.getFamily());
     return edge === "strong" ? 1 + bonus : edge === "weak" ? 1 - bonus : 1;
   }
 
@@ -273,8 +250,11 @@ export class ClientConfigManager {
     };
   }
   getMinTravelStaminaCost() {
-    const config = this.rules().troop_stamina_config;
-    return Math.max(config.stamina_travel_stamina_cost - config.stamina_bonus_value, 10);
+    return Math.min(
+      ...TROOP_TYPES.flatMap((troop) =>
+        Object.values(BiomeType).map((biome) => this.getTravelStaminaCost(biome, troop)),
+      ),
+    );
   }
   getTick(tickId: TickIds): number {
     if (tickId === TickIds.Default) return 1;

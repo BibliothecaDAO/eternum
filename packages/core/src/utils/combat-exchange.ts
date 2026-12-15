@@ -260,8 +260,8 @@ const exchangeDamage = (
   const defenderTroops = unscaled(defender.count / RESOURCE_PRECISION_BIGINT);
   const attackerTier = tierBonus(attacker.tier, rules.damage);
   const defenderTier = tierBonus(defender.tier, rules.damage);
-  const attackerBiome = biomeBonus(attacker.category, context.attackerBiome, rules.damage);
-  const defenderBiome = biomeBonus(defender.category, context.defenderBiome, rules.damage);
+  const attackerBiome = biomeBonus(attacker.category, context.attackerBiome, rules);
+  const defenderBiome = biomeBonus(defender.category, context.defenderBiome, rules);
   const scale = pow(add(attackerTroops, defenderTroops), EFFECTIVE_BETA);
 
   let defenderDamage = [
@@ -318,10 +318,10 @@ const tierBonus = (tier: ExchangeTroops["tier"], damage: TroopDamageConfig): Fix
   return mul(t1, fixed(tier === "T2" ? damage.t2_damage_multiplier : damage.t3_damage_multiplier));
 };
 
-const biomeBonus = (category: ExchangeTroops["category"], biome: BiomeType, damage: TroopDamageConfig): Fixed => {
-  const edge = landEdge(category, biome);
+const biomeBonus = (category: ExchangeTroops["category"], biome: BiomeType, rules: CombatRules): Fixed => {
+  const edge = landEdge(category, biome, rules.family);
   if (edge === null) return unscaled(1);
-  const share = unscaled(damage.damage_biome_bonus_num);
+  const share = unscaled(rules.damage.damage_biome_bonus_num);
   return div(edge === "strong" ? add(BPS_100, share) : sub(BPS_100, share), BPS_100);
 };
 

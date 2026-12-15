@@ -329,6 +329,7 @@ export function blitzPointRules() {
   return {
     capture_points: BigInt(victoryPoints.pointsForNonHyperstructureClaimAgainstBandits),
     hyperstructure_capture_points: BigInt(victoryPoints.pointsForHyperstructureClaimAgainstBandits),
+    explore_points: BigInt(victoryPoints.pointsForExploredTile),
   };
 }
 

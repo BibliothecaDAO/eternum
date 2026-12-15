@@ -192,7 +192,7 @@ export const nativeRealmSkinConstants = {
 } as const;
 export const nativeBlitzMapConstants = {
   "EDGE_STEPS": 38,
-  "CENTER_POINTS_PER_SECOND": 2000000,
+  "CENTER_POINTS_PER_SECOND": 3000000,
   "BORDER_POINTS_PER_SECOND": 1000000,
   "RIFTS_IN_10K_TILES": 100,
   "CAMPS_IN_10K_TILES": 100,
@@ -305,36 +305,62 @@ export const nativeBlitzFinds = {
   ],
   "CAMP_LABOR_RATE": 1000000000
 } as const;
-export const nativeBlitzLands = {
-  "LAND_OF_BIOME": [
-    0,
-    3,
-    3,
-    3,
-    3,
-    2,
-    3,
-    3,
-    2,
-    2,
-    1,
-    2,
-    1,
-    1,
-    2,
-    1,
-    1,
-    0
-  ],
-  "STRONG_TROOP_OF_LAND": [
-    0,
-    1,
-    2
-  ],
-  "WEAK_TROOP_OF_LAND": [
-    1,
-    2,
-    0
-  ]
+export const nativeLands = {
+  "frontier": {
+    "LAND_OF_BIOME": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "STRONG_TROOP_OF_LAND": [],
+    "WEAK_TROOP_OF_LAND": []
+  },
+  "blitz": {
+    "LAND_OF_BIOME": [
+      0,
+      3,
+      3,
+      3,
+      3,
+      2,
+      3,
+      3,
+      2,
+      2,
+      1,
+      2,
+      1,
+      1,
+      2,
+      1,
+      1,
+      0
+    ],
+    "STRONG_TROOP_OF_LAND": [
+      0,
+      1,
+      2
+    ],
+    "WEAK_TROOP_OF_LAND": [
+      1,
+      2,
+      0
+    ]
+  }
 } as const;
 export const nativeBalanceIdentity = "03fb646e6afca4ee50561dd67f11ee1943d1f686330459983141d9822ebd2156";

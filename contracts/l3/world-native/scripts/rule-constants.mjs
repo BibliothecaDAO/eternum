@@ -118,8 +118,11 @@ function rowsOf(source, table) {
   return rows;
 }
 
-export async function readBlitzLands(root) {
-  return unsignedLists(await readFile(new URL("src/balance/blitz/land.cairo", root), "utf8"));
+export async function readLands(root) {
+  return {
+    frontier: unsignedLists(await readFile(new URL("src/balance/land.cairo", root), "utf8")),
+    blitz: unsignedLists(await readFile(new URL("src/balance/blitz/land.cairo", root), "utf8")),
+  };
 }
 
 export async function readDevconHolders(root) {

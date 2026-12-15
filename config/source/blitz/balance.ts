@@ -221,8 +221,9 @@ export const blitzLandOfBiome: Record<
 };
 
 const blitzVictoryPointConfig = {
-  pointsForNonHyperstructureClaimAgainstBandits: 250n * BigInt(VICTORY_POINTS_MULTIPLIER),
-  pointsForHyperstructureClaimAgainstBandits: 1_000n * BigInt(VICTORY_POINTS_MULTIPLIER),
+  pointsForNonHyperstructureClaimAgainstBandits: 100n * BigInt(VICTORY_POINTS_MULTIPLIER),
+  pointsForHyperstructureClaimAgainstBandits: 300n * BigInt(VICTORY_POINTS_MULTIPLIER),
+  pointsForExploredTile: BigInt(VICTORY_POINTS_MULTIPLIER),
 };
 
 export const blitzBalance: ConfigPatch = {
@@ -248,6 +249,8 @@ export const blitzBalance: ConfigPatch = {
   troop: {
     stamina: {
       staminaInitial: 30,
+      staminaBonusValue: 5,
+      staminaTravelStaminaCost: 15,
       staminaExploreWheatCost: 0,
       staminaExploreFishCost: arenaStamina.staminaExploreWheatCost,
       staminaTravelWheatCost: 0,

@@ -3,7 +3,8 @@ import { type BiomeType, formatPercent, type Troops, troopName } from "@biblioth
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { words } from "@/ui/design-system/kit/words";
 
-const landOfFight = (biome: BiomeType): Land | null => (configManager.hasBiomeCombatEffects() ? landOf(biome) : null);
+const landOfFight = (biome: BiomeType): Land | null =>
+  configManager.hasBiomeCombatEffects() ? landOf(biome, configManager.getFamily()) : null;
 
 export const FightLandTitle = ({ biome }: { biome: BiomeType }) => {
   const land = landOfFight(biome);

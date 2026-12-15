@@ -6,7 +6,6 @@ pub mod discovery;
 pub mod elimination;
 pub mod guards;
 pub mod hyperstructures;
-pub mod land;
 pub mod map;
 pub mod points;
 pub mod prizes;

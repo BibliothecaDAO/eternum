@@ -424,6 +424,7 @@ export interface Config {
     pointsForWin: bigint;
     pointsForHyperstructureClaimAgainstBandits: bigint;
     pointsForNonHyperstructureClaimAgainstBandits: bigint;
+    pointsForExploredTile: bigint;
   };
   wonderProductionBonus: {
     within_tile_distance: number;
