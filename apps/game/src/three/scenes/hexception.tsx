@@ -883,7 +883,8 @@ export default class HexceptionScene extends HexagonScene {
     const normalizedCoords = { col: hexCoords.col, row: hexCoords.row };
 
     const account = useAccountStore.getState().account;
-    const canConstruct = !!account && canIssueOrders() && actNowRefusal() === null;
+    const holdsShownRealm = this.playerStructures.some((structure) => structure.entityId === this.shownRealmId);
+    const canConstruct = !!account && holdsShownRealm && canIssueOrders() && actNowRefusal() === null;
     if (BUILDINGS_CENTER[0] === hexCoords.col && BUILDINGS_CENTER[1] === hexCoords.row) {
       const building = this.tileManager.getBuilding({ col: hexCoords.col, row: hexCoords.row });
 

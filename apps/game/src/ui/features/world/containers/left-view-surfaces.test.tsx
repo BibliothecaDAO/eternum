@@ -10,8 +10,10 @@ import { LeftViewSurfaces } from "./left-view-surfaces";
 import { InGame } from "@/testing/in-game";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import { words } from "@/ui/design-system/kit/words";
-import { installBlitzBase } from "../../../../testing/frontier/blitz-base-fixture";
+import { BASE_REALM_ID, installBlitzBase } from "../../../../testing/frontier/blitz-base-fixture";
 import { installLabGame } from "../../../../testing/frontier/fixture-game";
+
+const RIVAL = "0x9e";
 
 // A player in a game whose play is open; each workspace's own contents are not this test's business, only its frame.
 vi.mock("@/utils/can-issue-orders", () => ({
@@ -64,6 +66,26 @@ it("opens a workspace centred each time, not where it was last dragged", async (
   await switchTo(LeftView.MilitaryView);
   expect(placementOf("military")).toEqual(CENTRED);
 
+  await switchTo(LeftView.None);
+  await act(async () => root.unmount());
+});
+
+it("never opens the base of a realm another player holds", async () => {
+  const store = installLabGame("blitz", false);
+  installBlitzBase(store, {});
+  const realm = store.require("Structure", { game_id: 1, entity_id: BASE_REALM_ID });
+  store.applyFacts([{ model: "Structure", key: "0x7", value: { ...realm, owner: RIVAL } }]);
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  await switchTo(LeftView.ConstructionView);
+  await act(async () =>
+    root.render(
+      <InGame store={store}>
+        <LeftViewSurfaces />
+      </InGame>,
+    ),
+  );
+  expect(host.querySelectorAll("[data-base-building]")).toHaveLength(0);
   await switchTo(LeftView.None);
   await act(async () => root.unmount());
 });

@@ -10,6 +10,8 @@ import { MilitaryModal } from "@/ui/features/world/containers/military-modal";
 import { StructureEditPopup } from "@/ui/features/world/components/structure-edit-popup";
 import { setEntityNameLocalStorage, configManager } from "@bibliothecadao/eternum";
 import { useNativeRow } from "@/hooks/helpers/use-native-facts";
+import { useFactView } from "@/hooks/use-fact-view";
+import { playerStructuresView } from "@/sync/fact-views";
 import { type ID } from "@bibliothecadao/types";
 import { memo, useCallback } from "react";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
@@ -63,7 +65,10 @@ const BaseSurface = ({ structureEntityId, onClose }: { structureEntityId: ID; on
     game_id: configManager.getActiveGameId(),
     entity_id: structureEntityId,
   });
-  return realm && categoryCan(realm.base.category, "builds") ? <BaseSheet realm={realm} onClose={onClose} /> : null;
+  const held = useFactView(playerStructuresView).some((structure) => structure.entityId === structureEntityId);
+  return held && realm && categoryCan(realm.base.category, "builds") ? (
+    <BaseSheet realm={realm} onClose={onClose} />
+  ) : null;
 };
 
 const StructureEditSurface = () => {
