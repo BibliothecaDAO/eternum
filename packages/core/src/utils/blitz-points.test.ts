@@ -1,36 +1,74 @@
 import { describe, expect, it } from "vitest";
 import { VICTORY_POINTS_MULTIPLIER } from "@bibliothecadao/types";
 
-import { blitzPointsAt, blitzStanding, type BlitzRace } from "./blitz-points";
+import { blitzPlaces, blitzStanding, type BlitzRace } from "./blitz-points";
 
 const points = (count: number) => BigInt(count) * BigInt(VICTORY_POINTS_MULTIPLIER);
 
 const RACE: BlitzRace = {
   end: 2_000n,
   racers: [
-    { player: 0x5n, paid: points(2_500), held: [{ until: 1_000n, perSecond: points(3) }] },
-    { player: 0x6n, paid: points(4_000), held: [] },
-    { player: 0x7n, paid: points(1_000), held: [{ until: 1_000n, perSecond: points(1) }] },
+    { player: 0x5n, paid: points(2_500) },
+    { player: 0x6n, paid: points(4_000) },
+    { player: 0x7n, paid: points(1_000) },
+  ],
+  hyperstructures: [
+    { entity: 1n, holder: 0x5n, perSecond: points(3), until: 1_000n },
+    { entity: 2n, holder: 0x7n, perSecond: points(1), until: 1_000n },
+    { entity: 3n, holder: 0x6n, perSecond: points(3), until: null },
+    { entity: 4n, holder: 0n, perSecond: points(1), until: 1_000n },
   ],
 };
 
-describe("a Blitz player's live points", () => {
+describe("blitzStanding", () => {
   it.each([
-    [900n, 2_500],
-    [1_000n, 2_500],
-    [1_100n, 2_800],
-    [2_000n, 5_500],
-    [3_000n, 5_500],
-  ] as const)("at second %s a holder paid 2,500 and holding 3 a second since 1,000 has %s", (now, shown) => {
-    expect(blitzPointsAt(RACE.racers[0]!, now, RACE.end) / points(1)).toBe(BigInt(shown));
+    [0x5n, 900n, 2_500, 2],
+    [0x5n, 1_000n, 2_500, 2],
+    [0x5n, 1_100n, 2_800, 2],
+    [0x5n, 1_600n, 4_300, 1],
+    [0x5n, 2_000n, 5_500, 1],
+    [0x5n, 3_000n, 5_500, 1],
+    [0x6n, 1_600n, 4_000, 2],
+    [0x9n, 1_600n, 0, 4],
+  ])("player %s at second %s has %s points in place %s", (player, now, points, place) => {
+    expect(blitzStanding(RACE, player, now)).toEqual({ player, points, place });
+  });
+});
+
+describe("blitzPlaces", () => {
+  it.each([
+    [
+      1_100n,
+      [
+        { player: 0x6n, points: 4_000, place: 1 },
+        { player: 0x5n, points: 2_800, place: 2 },
+        { player: 0x7n, points: 1_100, place: 3 },
+      ],
+    ],
+    [
+      1_600n,
+      [
+        { player: 0x5n, points: 4_300, place: 1 },
+        { player: 0x6n, points: 4_000, place: 2 },
+        { player: 0x7n, points: 1_600, place: 3 },
+      ],
+    ],
+  ])("at second %s ranks every racer", (now, places) => {
+    expect(blitzPlaces(RACE, now)).toEqual(places);
   });
 
-  it.each([
-    [1_100n, 0x5n, { points: 2_800, place: 2 }],
-    [1_600n, 0x5n, { points: 4_300, place: 1 }],
-    [1_600n, 0x6n, { points: 4_000, place: 2 }],
-    [1_600n, 0x9n, { points: 0, place: 4 }],
-  ] as const)("at second %s the player %s stands at %o", (now, player, standing) => {
-    expect(blitzStanding(RACE, player, now)).toEqual(standing);
+  it("gives players with the same points the same place", () => {
+    const tied: BlitzRace = {
+      end: 0n,
+      racers: [
+        { player: 0x2n, paid: points(10) },
+        { player: 0x1n, paid: points(10) },
+      ],
+      hyperstructures: [],
+    };
+    expect(blitzPlaces(tied, 0n)).toEqual([
+      { player: 0x1n, points: 10, place: 1 },
+      { player: 0x2n, points: 10, place: 1 },
+    ]);
   });
 });

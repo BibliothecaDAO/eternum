@@ -7,7 +7,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useDocumentClass } from "@/hooks/use-document-class";
 import { useFactView } from "@/hooks/use-fact-view";
 import { playerStructuresView } from "@/sync/fact-views";
-import { HudPage, HudSheet } from "@/ui/design-system/kit/hud-elements";
+import { HudSheet } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
 import { ArmyDock } from "@/ui/features/frontier/hud/army-dock";
@@ -27,7 +27,6 @@ import { SceneFailureNotice } from "@/ui/features/frontier/hud/scene-failure-not
 import type { StoreReading } from "@/ui/features/frontier/hud/status-strip";
 import { PhonePlaceTabs, PlaceSwitch } from "@/ui/features/frontier/hud/surface-deep-switch";
 import { FRONTIER_STORES, STORE_KINDS } from "@/ui/features/frontier/stores";
-import { SocialBoard } from "@/ui/features/social/components/social-board";
 import { useSelectedTileDetails } from "@/ui/features/world/components/bottom-right-panel/bottom-right-panel";
 import { HudChatWindow, useGameChat } from "@/ui/features/world/containers/hud-chat-window";
 import { GameClock } from "@/ui/features/world/containers/top-header/game-clock";
@@ -49,6 +48,7 @@ import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-clien
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { BlitzStandings } from "./blitz-standings";
 import { PointsChip } from "./points-chip";
 
 export const BlitzHud = () => (
@@ -90,7 +90,7 @@ const BlitzHudBody = () => {
   };
   const page =
     surface === "season" ? (
-      <StandingsPage onClose={close} />
+      <BlitzStandings onClose={close} />
     ) : surface === "feed" ? (
       <FrontierFeed onClose={close} />
     ) : surface === "chat" && !desktop ? (
@@ -196,12 +196,6 @@ const BlitzHudBody = () => {
     </HudBands>
   );
 };
-
-const StandingsPage = ({ onClose }: { onClose: () => void }) => (
-  <HudPage label={words.standings} icon="crown" onClose={onClose} bodyClassName="overflow-x-hidden scrollbar-thin">
-    <SocialBoard focusOwnPlayer />
-  </HudPage>
-);
 
 const Holdings = () => {
   const holdings = useHoldings();
