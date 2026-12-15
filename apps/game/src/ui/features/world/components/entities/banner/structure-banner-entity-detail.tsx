@@ -69,22 +69,13 @@ const FindGainFigure = ({ gain }: { gain: FindGain }) => {
   );
 };
 
-const FindGains = ({ gains }: { gains: readonly FindGain[] }) => {
-  const firstCapture = gains.filter((gain) => gain.firstCapture);
-  return (
-    <p className="ui-price flex-wrap" data-find-gains>
-      {gains
-        .filter((gain) => !gain.firstCapture)
-        .map((gain) => (
-          <FindGainFigure key={gain.resource} gain={gain} />
-        ))}
-      {firstCapture.map((gain) => (
-        <FindGainFigure key={`first-${gain.resource}`} gain={gain} />
-      ))}
-      {firstCapture.length > 0 && <span data-first-capture>{words.entityDetail.onFirstCapture}</span>}
-    </p>
-  );
-};
+const FindGains = ({ gains }: { gains: readonly FindGain[] }) => (
+  <p className="ui-price flex-wrap" data-find-gains>
+    {gains.map((gain) => (
+      <FindGainFigure key={gain.resource} gain={gain} />
+    ))}
+  </p>
+);
 
 export const StructureBannerEntityDetail = memo(
   ({

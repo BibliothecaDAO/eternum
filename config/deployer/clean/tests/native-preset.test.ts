@@ -105,7 +105,6 @@ describe("native presets", () => {
         ...preset.settlement.realms.resources,
         ...preset.settlement.villages.resources,
         ...preset.settlement.villages.resource_pool,
-        ...preset.structures.camps.resources,
         ...preset.resources.mine_kinds.map(({ config }) => config),
       ];
       expect(grants.some(({ resource_type }) => resource_type >= 39 && resource_type <= 56)).toBe(false);
@@ -225,13 +224,12 @@ describe("native presets", () => {
     );
   });
 
-  test("Frontier sites carry no flat camp reward or rift-production table", () => {
+  test("Frontier sites carry no rift-production table", () => {
     const design = buildNativePreset(
       loadNativePresetConfiguration("madara.frontier", FRONTIER_PRESET_ID),
       FRONTIER_PRESET_ID,
     );
 
-    expect(design.structures.camps.resources).toEqual([]);
     for (const depth of design.settlement.depths) {
       for (const retired of ["mine_cap_min", "mine_cap_max", "mine_rate", "mine_chest"])
         expect(depth).not.toHaveProperty(retired);

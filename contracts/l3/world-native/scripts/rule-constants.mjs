@@ -106,7 +106,6 @@ export async function readBlitzFinds(root) {
       resource_type,
       rate: production_rate,
     })),
-    CAMP_PILE: rowsOf(structures, "CAMP_GRANTS"),
     CAMP_LABOR_RATE: unsignedConstants(structures, "64").CAMP_LABOR_RATE,
     LAIR_PILE: rowsOf(map, "LAIR_GRANTS"),
   };

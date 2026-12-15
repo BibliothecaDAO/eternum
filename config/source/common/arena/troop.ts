@@ -57,7 +57,7 @@ export const arenaTroopConfig: ConfigPatch = {
       kingdomGuardSlots: 3,
       empireGuardSlots: 4,
       startingGuard: 1_000,
-      campArmies: 1,
+      campArmies: 0,
 
       lightGuardLowerBound: TROOP_GUARD_LOWER_BOUND,
       lightGuardUpperBound: TROOP_GUARD_UPPER_BOUND,

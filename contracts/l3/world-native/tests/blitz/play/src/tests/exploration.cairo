@@ -175,9 +175,7 @@ fn an_army_that_finds_a_camp_reveals_no_tile_beyond_it_and_the_camp_holds_nothin
     let (camp, structure) = site_at(d, home.game_id, step_east(REALM_COORD, 2));
     assert_eq!(structure.base.category, crate::taxonomy::CAMP_CATEGORY);
     assert_light_guard(d, camp);
-    for grant in crate::balance::structures::CAMP_GRANTS.span() {
-        assert_eq!(balance(d, camp, *grant.resource_type), 0);
-    }
+    assert_eq!(structure.base.troop_max_explorer_count, 0);
     assert_eq!(
         resource(d)
             .resource_production(

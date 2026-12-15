@@ -322,7 +322,6 @@ function growthTables(structures: PresetDefinition["structures"]): string[] {
     return { first_cost, cost_count: costs.length };
   });
   return [
-    table("CAMP_GRANTS", "ResourceAmount", structures.camps.resources),
     number("CAMP_LABOR_RATE", "u64", structures.camps.labor_rate),
     number("REALM_UPGRADE_MAX", "u8", structures.upgrade_limits.realm_max),
     number("VILLAGE_UPGRADE_MAX", "u8", structures.upgrade_limits.village_max),

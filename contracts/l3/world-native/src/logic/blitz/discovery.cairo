@@ -1,5 +1,5 @@
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
-use crate::balance::map::{DARK_TILES, FINDS, LAIR_GRANTS};
+use crate::balance::map::{DARK_TILES, FINDS};
 use crate::discovery::Discovery;
 use crate::map::TileKey;
 use crate::resources::ResourceKey;
@@ -39,16 +39,6 @@ pub fn reveal(key: TileKey, _explorer_id: u64, seed: u256, context: crate::comma
         );
     }
     found
-}
-
-pub fn pile(category: u8) -> Span<crate::resources::ResourceAmount> {
-    if category == crate::taxonomy::CAMP_CATEGORY {
-        crate::balance::structures::CAMP_GRANTS.span()
-    } else if category == crate::taxonomy::BEASTS_CATEGORY {
-        LAIR_GRANTS.span()
-    } else {
-        array![].span()
-    }
 }
 
 fn draw(key: TileKey, seed: u256) -> Discovery {

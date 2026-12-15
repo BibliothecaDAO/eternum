@@ -102,24 +102,11 @@ const everyMinute = (amount: number, resource: ResourcesIds) =>
 it("a find's panel says what taking it gives: a pile once, a flow by the minute", () => {
   expect(gives(openFind(StructureType.Mine, RIFT_MINE_KIND).host)).toEqual([everyMinute(600, ResourcesIds.Essence)]);
   unmount();
-  expect(gives(openFind(StructureType.Camp, 0).host)).toEqual([
-    everyMinute(60, ResourcesIds.Labor),
-    once(500, ResourcesIds.Wheat),
-    once(5_000, ResourcesIds.Labor),
-  ]);
+  expect(gives(openFind(StructureType.Camp, 0).host)).toEqual([everyMinute(60, ResourcesIds.Labor)]);
   unmount();
   expect(gives(openFind(StructureType.Beasts, 0).host)).toEqual([
     once(80, ResourcesIds.Adamantine),
     once(80, ResourcesIds.Hartwood),
     once(80, ResourcesIds.Dragonhide),
   ]);
-});
-
-it("a camp's pile is given on its first capture only, and the panel says so", () => {
-  const firstCapture = (host: HTMLElement) => host.querySelector("[data-first-capture]")?.textContent ?? null;
-  expect(firstCapture(openFind(StructureType.Camp, 0).host)).toBe(words.entityDetail.onFirstCapture);
-  unmount();
-  expect(firstCapture(openFind(StructureType.Beasts, 0).host)).toBeNull();
-  unmount();
-  expect(firstCapture(openFind(StructureType.Mine, RIFT_MINE_KIND).host)).toBeNull();
 });

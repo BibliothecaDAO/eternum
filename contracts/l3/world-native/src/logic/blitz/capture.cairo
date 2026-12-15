@@ -29,7 +29,9 @@ pub fn capture(key: ResourceKey, capturing_home: u64, target: Structure, context
     crate::logic::blitz::hyperstructures::pay_holder(key, target.owner, timestamp);
     if first_capture {
         crate::logic::blitz::points::award(key.game_id, owner, first_capture_points(target.base.category));
-        give_pile(ResourceKey { game_id: key.game_id, entity_id: capturing_home }, target.base.category, context);
+    }
+    if target.base.category == crate::taxonomy::BEASTS_CATEGORY {
+        give_lair_pile(ResourceKey { game_id: key.game_id, entity_id: capturing_home }, context);
     }
     crate::logic::stories::emit_entity_story(
         key,
@@ -42,8 +44,8 @@ pub fn capture(key: ResourceKey, capturing_home: u64, target: Structure, context
     }
 }
 
-fn give_pile(winner: ResourceKey, category: u8, context: ExecutionContext) {
-    for grant in crate::logic::blitz::discovery::pile(category) {
+fn give_lair_pile(winner: ResourceKey, context: ExecutionContext) {
+    for grant in crate::balance::map::LAIR_GRANTS.span() {
         crate::logic::combat::resources_dispatcher(winner.game_id)
             .grant_resource(
                 winner,
