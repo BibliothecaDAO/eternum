@@ -2149,7 +2149,7 @@ const WALLET_WORDS = {
   controller: "Controller",
   extension: "extension",
   getWallet: (name: string) => `Get ${name}`,
-  brambleLine: "A Starknet wallet for Chrome on a computer. Install it, then link it here.",
+  brambleLine: "A Starknet wallet for Chrome on a computer.",
   yourWallet: "Your wallet",
   realmsWallet: "Realms wallet",
   createWallet: "Create my wallet",

@@ -7,5 +7,9 @@ export const PAYOUT_WALLET = {
   changeHoldHours: PAYOUT_WALLET_CHANGE_SECONDS / 3600,
   claimWindowDays: RACE_CLAIM_WINDOW_SECONDS / 86400,
   wallets: new Intl.ListFormat("en", { type: "disjunction" }).format(STARKNET_WALLET_NAME_LIST),
-  walletToGet: { name: WALLET_TO_GET.name, button: words.wallet.getWallet(WALLET_TO_GET.name) },
+  walletToGet: {
+    name: WALLET_TO_GET.name,
+    button: words.wallet.getWallet(WALLET_TO_GET.name),
+    about: words.wallet.brambleLine,
+  },
 };
