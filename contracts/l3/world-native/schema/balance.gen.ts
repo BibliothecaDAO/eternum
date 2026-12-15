@@ -16,7 +16,6 @@ export const nativeRuleConstants = {
   "ENTRY_OPEN": 1,
   "ENTRY_ROSTER": 2,
   "HOME_REWARDS": 1,
-  "DISCOVER_CAMPS": 2,
   "UNOWNED_TARGETS": 32,
   "CAPTURE_VILLAGES": 64,
   "DEPTH_CONTENTS": 128,
