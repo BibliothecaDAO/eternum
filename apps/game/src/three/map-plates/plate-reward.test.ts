@@ -1,6 +1,6 @@
 import { configManager } from "@bibliothecadao/eternum";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { sharedWords, formatCount, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { words } from "@/ui/design-system/kit/words";
@@ -130,7 +130,7 @@ describe("what a plate says taking a camp or a rift gives", () => {
     expect(said(store, structureOf(StructureType.Beasts))).toBeUndefined();
   });
 
-  it("says a Ruin's ranked relic or fragment cache from ruinRelicState until cleared", () => {
+  it("says a Ruin's ranked relic or Glory cache from ruinRelicState until cleared", () => {
     vi.spyOn(configManager, "getActiveGameId").mockReturnValue(GAME);
     const { store } = frontierDay();
     site(store, false, StructureType.Ruin, 100);
@@ -162,14 +162,14 @@ describe("what a plate says taking a camp or a rift gives", () => {
     store.applyFacts([
       { model: "RuinCache", key: "0x911", value: { game_id: GAME, entity_id: 42, fragments: "120" } },
     ] as never);
-    expect(ruinRelicState(store, ruinRow(), null, 0)).toEqual({ kind: "cache", fragments: 120 });
-    expect(said(store, structureOf(StructureType.Ruin))).toBe(formatCount(120, sharedWords.fragments));
+    expect(ruinRelicState(store, ruinRow(), null, 0)).toEqual({ kind: "cache", glory: 120 });
+    expect(said(store, structureOf(StructureType.Ruin))).toBe(words.relic.cacheGlory(120));
 
     store.applyFacts([
       { model: "RuinCache", key: "0x911", value: { game_id: GAME, entity_id: 42, fragments: "1" } },
     ] as never);
-    expect(words.relic.cache(1)).toContain(formatCount(1, sharedWords.fragments));
-    expect(said(store, structureOf(StructureType.Ruin))).toBe(formatCount(1, sharedWords.fragments));
+    expect(words.relic.cache(1)).toContain(words.relic.cacheGlory(1));
+    expect(said(store, structureOf(StructureType.Ruin))).toBe(words.relic.cacheGlory(1));
 
     store.applyFacts([
       { model: "RuinCache", key: "0x911", value: { game_id: GAME, entity_id: 42, fragments: "0" } },

@@ -14,7 +14,7 @@ type TargetSite = Pick<NativeRows["ExpeditionSite"], "game_id" | "entity_id" | "
 
 type RuinRelicState =
   | { kind: "none" }
-  | { kind: "cache"; fragments: number }
+  | { kind: "cache"; glory: number }
   | { kind: "unknown"; relic: ArmyRelic | null }
   | {
       kind: "outcome";
@@ -48,8 +48,8 @@ export const ruinRelicState = (
 ): RuinRelicState => {
   const cache = store.get("RuinCache", { game_id: site.game_id, entity_id: site.entity_id });
   if (cache) {
-    const fragments = Number(cache.fragments);
-    return fragments > 0 ? { kind: "cache", fragments } : { kind: "none" };
+    const glory = Number(cache.fragments);
+    return glory > 0 ? { kind: "cache", glory } : { kind: "none" };
   }
   const relic = relicPaidBy(store, site);
   if (relic === null) return { kind: "none" };

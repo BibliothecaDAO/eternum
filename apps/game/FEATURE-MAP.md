@@ -15,7 +15,7 @@ army disappears. `--steps lab-reinforce` records the reinforcement command and r
 The optional `--steps army-stock` preparation builds a Barracks through the realm board when the saved home needs
 reserve troops.
 
-The ruin card (`/lab/kit/hud/site-ruin`) previews the relic outcome or the Fragment cache awarded on victory.
+The ruin card (`/lab/kit/hud/site-ruin`) previews the relic outcome or the Glory cache awarded on victory.
 
 Frontier fight cards and Events share **Victory**, **Army lost** and **Guard holds**. Events, the Log and Today name a
 site by its one name, the map label's (and a rename): "clientlane2 vs Ashford · Victory", "Ashford: Victory, lost 84,

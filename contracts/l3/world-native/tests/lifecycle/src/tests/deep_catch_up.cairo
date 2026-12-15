@@ -1298,7 +1298,13 @@ fn skipped_day_digest(cuts: u64, whole: bool) -> felt252 {
         },
     );
     let (expected_glory, expected_height) = played_day_pay(game_id, 20);
-    assert_eq!(glory, expected_glory * ticks.into() * crate::rules::RESOURCE_PRECISION);
+    let stage = interact_with_state(
+        d.games,
+        || crate::glory::stage_glory(
+            crate::logic::glory::rules(), expected_height.try_into().unwrap(), crate::logic::race::rules().stage_height,
+        ),
+    );
+    assert_eq!(glory, (expected_glory * crate::rules::RESOURCE_PRECISION + stage) * ticks.into());
     assert_eq!(height, expected_height * ticks.into() * crate::rules::RESOURCE_PRECISION);
     assert_eq!(altar.into(), (expected_glory - expected_height) * ticks.into());
     for member in homes {
@@ -1975,7 +1981,11 @@ fn a_midday_timeout_pays_its_final_ticks_and_does_not_prepare_another_day() {
             let result = crate::logic::race::result(game_id).unwrap();
             assert_eq!((result.winner, result.ended_at), (None, end));
             let member = crate::logic::race::member(ResourceKey { game_id, entity_id: home });
-            assert_eq!(member.glory, 14 * crate::rules::RESOURCE_PRECISION);
+            let center = crate::logic::deep_sites::rules().building_pay.center;
+            let stage = crate::glory::stage_glory(
+                crate::logic::glory::rules(), center, crate::logic::race::rules().stage_height,
+            );
+            assert_eq!(member.glory, 7 * (Into::<u32, u128>::into(center) * crate::rules::RESOURCE_PRECISION + stage));
         },
     );
     assert!(stored_day(d, game_id, 1).is_none());

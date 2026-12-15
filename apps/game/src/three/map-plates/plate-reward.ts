@@ -1,6 +1,6 @@
 import { configManager, divideByPrecision, siteHoldsOath } from "@bibliothecadao/eternum";
 import { readSiteReward, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { sharedWords, formatCount, resourceName, StructureType } from "@bibliothecadao/types";
+import { resourceName, StructureType } from "@bibliothecadao/types";
 
 import { words } from "@/ui/design-system/kit/words";
 import { relicRankedName } from "@/ui/features/frontier/relics/relic-catalog";
@@ -38,7 +38,7 @@ const readRuinReward = (
   site: Pick<NativeRows["ExpeditionSite"], "game_id" | "entity_id" | "category">,
 ): PlateReward | undefined => {
   const ruin = ruinRelicState(store, site, null, 0);
-  if (ruin.kind === "cache") return { label: formatCount(ruin.fragments, sharedWords.fragments) };
+  if (ruin.kind === "cache") return { label: words.relic.cacheGlory(ruin.glory) };
   if (ruin.kind === "unknown" && ruin.relic) return { label: relicRankedName(ruin.relic) };
   return undefined;
 };

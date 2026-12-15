@@ -291,10 +291,16 @@ fn pay_sites(game_id: u32, held: Held, boundary: u64, ref payouts: Payouts) -> H
         } else if *site.kind == crate::rules::DEEP_CORE || *site.kind == crate::rules::DEEP_MINE {
             (array![].span(), array![].span(), crate::race::split_payment(*site.amount, shares))
         } else {
-            let (glories, contributions) = payouts.race.pay(*site.kind, *site.aspect, shares, *site.pay, boundary);
-            if *site.kind == crate::rules::DEEP_ALTAR {
-                charge_altar(game_id, *site.aspect, *site.pay, boundary, ref payouts);
-            }
+            let fired = *site.kind == crate::rules::DEEP_ALTAR
+                && charge_altar(game_id, *site.aspect, *site.pay, boundary, ref payouts);
+            let bonus = if fired {
+                crate::logic::glory::rules().altar_fire
+            } else {
+                0
+            };
+            let (glories, contributions) = payouts
+                .race
+                .pay(*site.kind, *site.aspect, shares, *site.pay, bonus, boundary);
             (glories, contributions, array![].span())
         };
         let mut share = 0;
@@ -330,22 +336,24 @@ fn shares(held: @Held, site: Site) -> Span<DeepShare> {
     shares.span()
 }
 
-fn charge_altar(game_id: u32, source: u8, amount: u32, boundary: u64, ref payouts: Payouts) {
+fn charge_altar(game_id: u32, source: u8, amount: u32, boundary: u64, ref payouts: Payouts) -> bool {
     let threshold = payouts.altar_threshold;
     let charge = crate::deep::altar_charge(payouts.altars.get(source.into()), amount, threshold);
-    let settled = if charge == threshold {
+    let fired = charge == threshold;
+    let settled = if fired {
         bridge(game_id).settle_altar(game_id, source, charge, boundary, payouts.race.heights())
     } else {
         charge
     };
     payouts.altars.insert(source.into(), settled);
+    fired
 }
 
 fn write_payouts(game_id: u32, ref payouts: Payouts, held: Held, boundary: u64, context: ExecutionContext) {
     for index in 0..held.guards.len() {
         payouts.race.credit((*held.guards.at(index)).home, *held.glory.at(index), *held.contribution.at(index));
     }
-    payouts.race.flush();
+    payouts.race.flush(boundary);
     let heights = payouts.race.heights();
     for aspect in 1_u8..5 {
         let charge = payouts.altars.get(aspect.into());

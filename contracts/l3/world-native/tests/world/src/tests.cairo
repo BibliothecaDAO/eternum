@@ -484,6 +484,7 @@ mod army_relics;
 mod days;
 mod entity_ids;
 mod fragments;
+mod glory;
 
 mod lane_interfaces;
 

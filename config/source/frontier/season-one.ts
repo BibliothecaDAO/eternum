@@ -123,5 +123,17 @@ export const frontierSeasonOnePreset = {
     paleMoonPercent: 50,
     spoilsPercent: 200,
   },
+  glory: {
+    dailyLine: 1000,
+    ruinsADay: 10,
+    siteTake: 100,
+    siteHeldSeconds: 3600,
+    altarFire: 300,
+    stage: 1000,
+    veilBand: 20,
+    hollowBand: 30,
+    bandsADay: 5,
+    baneDay: 20,
+  },
   chests: null,
 } satisfies NativePreset;

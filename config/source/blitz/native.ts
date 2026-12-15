@@ -8,6 +8,7 @@ export const blitzPreset: NativePreset = {
   deep: null,
   pointsToWin: 5_000,
   race: null,
+  glory: null,
   dailyQuest: null,
   banes: null,
   startingTroops: ["Paladin"],

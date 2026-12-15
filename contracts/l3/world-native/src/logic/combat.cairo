@@ -261,7 +261,13 @@ fn complete_guard_capture(
 
 fn claim_deep_site(site: ResourceKey, home: u64, timestamp: u64) {
     let previous_owner = crate::logic::structures::owner(site);
+    let held_by = crate::logic::deep_sites::site(site).expect('missing Deep site').aspect;
     let new_owner = crate::logic::deep_garrisons::claim(site, home);
+    crate::logic::glory::win(
+        ResourceKey { game_id: site.game_id, entity_id: home },
+        crate::glory::GloryWin::Site((site.entity_id, held_by)),
+        timestamp,
+    );
     crate::logic::stories::emit_entity_story(
         site,
         new_owner,

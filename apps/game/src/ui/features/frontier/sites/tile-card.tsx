@@ -160,7 +160,7 @@ export const TileCard = ({
           />
         )
       }
-      cache={relics?.state.kind === "cache" ? relics.state.fragments : undefined}
+      cache={relics?.state.kind === "cache" ? relics.state.glory : undefined}
       replacement={
         relics?.state.kind === "outcome" && (
           <RelicOutcomeNote

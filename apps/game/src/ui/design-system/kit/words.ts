@@ -2682,7 +2682,8 @@ const ARMY_RELIC_SLOTS = Object.keys(sharedWords.armyRelicKindNames).length;
 const RELIC_WORDS = {
   useFailed: "Could not use the relic.",
   title: "Relics",
-  cache: (fragments: number) => `Ancient cache: ${formatCount(fragments, sharedWords.fragments)}`,
+  cache: (glory: number) => `Ancient cache: ${formatExact(glory)} ${ASPECT_PAGE_WORDS.glory}`,
+  cacheGlory: (glory: number) => `${formatExact(glory)} ${ASPECT_PAGE_WORDS.glory}`,
   kinds: sharedWords.armyRelicKindNames,
   empty: "Empty",
   switchOn: "Activate",

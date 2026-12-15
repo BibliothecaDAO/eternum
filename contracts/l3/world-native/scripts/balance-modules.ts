@@ -66,6 +66,7 @@ export function balanceModules(definition: PresetDefinition): Record<string, str
     banes: banesModule(present<BaneRules>(definition.economy.banes, "world banes"), quietDays()),
     deep: deepModule(present<DeepRow>(definition.economy.deep, "the Deep"), definition.settlement.spacing),
     race: raceModule(present<CairoRow>(definition.economy.race, "the race")),
+    glory: record("GLORY_RULES", "crate::glory::GloryRules", present<CairoRow>(definition.economy.glory, "Glory")),
     settlement: settlementModule(definition.settlement),
   };
 }
@@ -85,6 +86,7 @@ export function blitzBalanceModules(definition: PresetDefinition): Record<string
     land: landModule(blitzLands, blitzLandOfBiome),
     rating: blitzRatingModule(blitzRating),
     map: blitzMapModule(blitzMap),
+    glory: "pub const GLORY_RULES: crate::glory::GloryRules = crate::glory::NO_GLORY;",
   };
 }
 

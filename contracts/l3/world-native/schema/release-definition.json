@@ -2267,6 +2267,20 @@
       "blitz": {
         "None": true
       },
+      "glory": {
+        "Some": {
+          "daily_line": 1000,
+          "ruins_a_day": 10,
+          "site_take": 100,
+          "site_held_seconds": "3600",
+          "altar_fire": 300,
+          "stage": 1000,
+          "veil_band": 20,
+          "hollow_band": 30,
+          "bands_a_day": 5,
+          "bane_day": 20
+        }
+      },
       "withdrawals": {
         "None": true
       }

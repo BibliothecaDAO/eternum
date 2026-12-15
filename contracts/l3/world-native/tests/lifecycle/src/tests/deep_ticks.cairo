@@ -80,16 +80,18 @@ fn a_late_rejected_move_pays_all_sites_at_the_win_then_stops_before_later_ticks(
                     crate::logic::race::hyperstructure(crate::race::AspectKey { game_id, aspect: 1 }).height,
                     finish_height(),
                 );
-                for kind in array![crate::rules::DEEP_FOUNDATION, crate::rules::DEEP_ALTAR] {
-                    let paid: u128 = (5
-                        * if kind == crate::rules::DEEP_FOUNDATION {
-                            rules.building_pay.center
-                        } else {
-                            rules.building_pay.ring
-                        })
-                        .into();
-                    assert_eq!(crate::logic::race::member(*homes.at(kind.into())).glory, paid * RESOURCE_PRECISION);
-                }
+                let built = 5 * rules.building_pay.center;
+                let stage = crate::glory::stage_glory(
+                    crate::logic::glory::rules(), built, crate::logic::race::rules().stage_height,
+                );
+                assert_eq!(
+                    crate::logic::race::member(*homes.at(crate::rules::DEEP_FOUNDATION.into())).glory,
+                    Into::<u32, u128>::into(built) * RESOURCE_PRECISION + stage,
+                );
+                assert_eq!(
+                    crate::logic::race::member(*homes.at(crate::rules::DEEP_ALTAR.into())).glory,
+                    Into::<u32, u128>::into(5 * rules.building_pay.ring) * RESOURCE_PRECISION,
+                );
                 assert_eq!(crate::state::read().banes.altar_bars.read((game_id, 1)), 5 * rules.building_pay.ring);
             },
         );
@@ -97,7 +99,7 @@ fn a_late_rejected_move_pays_all_sites_at_the_win_then_stops_before_later_ticks(
 }
 
 #[test]
-fn delayed_altar_ticks_preserve_the_prepared_world_day_and_issue_for_the_following_day() {
+fn delayed_altar_ticks_pay_the_firing_glory_preserve_the_prepared_world_day_and_issue_for_the_following_day() {
     let (d, game_id) = setup(5);
     let key = deployed(d, game_id, 1, 300);
     let home = ResourceKey { game_id, entity_id: army(d, key).owner };
@@ -112,7 +114,7 @@ fn delayed_altar_ticks_preserve_the_prepared_world_day_and_issue_for_the_followi
             pay
         },
     );
-    let glory: u128 = pay.into() * RESOURCE_PRECISION;
+    let glory: u128 = (pay + crate::balance::glory::GLORY_RULES.altar_fire).into() * RESOURCE_PRECISION;
     let tomorrow = world_test_support::tests::registrar::day_start(d, game_id, 1);
     super::banes::given_world_bane(d, game_id, 1, crate::banes::ASH_FALL);
     applied(
@@ -193,11 +195,17 @@ fn a_foundation_pays_four_allies_glory_by_post_loss_slot_troops_and_repeated_com
     let boundary = (FIXTURE_START / interval + 1) * interval;
     advance(visitor, mover, 3, boundary);
     advance(visitor, mover, 0, boundary + 1);
-    let pay: u128 = rules.building_pay.center.into();
+    let pay = interact_with_state(
+        d.games,
+        || Into::<u32, u128>::into(rules.building_pay.center) * RESOURCE_PRECISION
+            + crate::glory::stage_glory(
+                crate::logic::glory::rules(), rules.building_pay.center, crate::logic::race::rules().stage_height,
+            ),
+    );
     for index in 0_u32..4 {
         assert_eq!(
             interact_with_state(d.games, || crate::logic::race::member(*homes.at(index)).glory),
-            (Into::<u32, u128>::into(index) + 1) * pay * RESOURCE_PRECISION / 10,
+            (Into::<u32, u128>::into(index) + 1) * pay / 10,
         );
         assert_eq!(
             garrisoned(d, *guards.at(index)),
@@ -509,11 +517,14 @@ fn mixed_garrison_slots_lose_their_own_rates_and_split_pay_by_surviving_troops()
     applied(d, game_id, touch, boundary);
     assert_eq!(garrisoned(d, first), 150 * RESOURCE_PRECISION);
     assert_eq!(garrisoned(d, second), 100 * RESOURCE_PRECISION);
-    let pay: u128 = crate::logic::deep_sites::rules().building_pay.center.into();
-    let pay = pay * RESOURCE_PRECISION;
     interact_with_state(
         d.games,
         || {
+            let center = crate::logic::deep_sites::rules().building_pay.center;
+            let pay = Into::<u32, u128>::into(center) * RESOURCE_PRECISION
+                + crate::glory::stage_glory(
+                    crate::logic::glory::rules(), center, crate::logic::race::rules().stage_height,
+                );
             let reduced = crate::logic::race::member(vitriol_home);
             let ordinary = crate::logic::race::member(plain_home);
             assert_eq!(reduced.glory, pay / 2 + pay * 3 / 5);

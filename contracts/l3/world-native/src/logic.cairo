@@ -33,6 +33,7 @@ pub mod extraction;
 pub mod fragments;
 pub mod frontier_combat;
 pub mod game;
+pub mod glory;
 pub mod guards;
 pub mod guilds;
 pub mod land;

@@ -4,7 +4,8 @@ import { RACE_CLAIM_WINDOW_SECONDS } from "@realms-world/value-ledger";
 
 const worldSources = new URL("../../../contracts/l3/world-native/src/", import.meta.url);
 const rewardsClass = new URL("../../../contracts/l2/ledger/src/race.cairo", import.meta.url);
-const GLORY_WRITE = /race_members\.write\(|emit\('RaceMember'|race\.credit\(|DeepRaceTrait::credit\(/g;
+const GLORY_WRITE =
+  /race_members\.write\(|emit\('RaceMember'|race\.credit\(|DeepRaceTrait::credit\(|glory::(?:credit|win|settle_win|bane_day_done)\(/g;
 
 function cairoFiles(directory: URL): URL[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -22,11 +23,17 @@ const gloryWriteSites = () =>
     )
     .sort();
 
-it("credits Glory only from Deep site payments, the one play the race rewards pay for", () => {
+it("credits Glory through one writer, from play alone: Deep sites, altars and stages, ruins, site takes, beast bands, Bane days", () => {
   expect(gloryWriteSites()).toEqual([
+    "logic/army_relics.cairo glory::win(",
+    "logic/combat.cairo glory::win(",
     "logic/deep_ticks.cairo race.credit(",
-    "logic/race.cairo emit('RaceMember'",
-    "logic/race.cairo race_members.write(",
+    "logic/glory.cairo emit('RaceMember'",
+    "logic/glory.cairo race_members.write(",
+    "logic/quests.cairo glory::bane_day_done(",
+    "logic/race.cairo glory::credit(",
+    "logic/race.cairo glory::settle_win(",
+    "logic/resources_domain.cairo glory::win(",
   ]);
 });
 

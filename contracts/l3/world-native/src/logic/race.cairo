@@ -126,16 +126,22 @@ pub impl DeepRaceImpl of DeepRaceTrait {
     }
 
     fn pay(
-        ref self: DeepRace, kind: u8, aspect: u8, shares: Span<crate::deep::DeepShare>, amount: u32, boundary: u64,
+        ref self: DeepRace,
+        kind: u8,
+        aspect: u8,
+        shares: Span<crate::deep::DeepShare>,
+        amount: u32,
+        bonus: u32,
+        boundary: u64,
     ) -> (Span<u128>, Span<u128>) {
-        let glory = crate::race::split_payment(
-            Into::<u32, u128>::into(amount) * crate::rules::RESOURCE_PRECISION, shares,
-        );
         let height = if kind == crate::rules::DEEP_FOUNDATION {
             self.build(aspect, amount, boundary)
         } else {
             0
         };
+        let pay = Into::<u32, u128>::into(amount + bonus) * crate::rules::RESOURCE_PRECISION;
+        let stage = crate::glory::stage_glory(crate::logic::glory::rules(), height, rules().stage_height);
+        let glory = crate::race::split_payment(pay + stage, shares);
         let contribution = crate::race::split_payment(
             Into::<u32, u128>::into(height) * crate::rules::RESOURCE_PRECISION, shares,
         );
@@ -171,7 +177,7 @@ pub impl DeepRaceImpl of DeepRaceTrait {
         true
     }
 
-    fn flush(ref self: DeepRace) {
+    fn flush(ref self: DeepRace, boundary: u64) {
         let game_id = self.game_id;
         for aspect in self.raised.span() {
             let key = AspectKey { game_id, aspect: *aspect };
@@ -180,12 +186,12 @@ pub impl DeepRaceImpl of DeepRaceTrait {
             emit('AspectHyperstructure', key, AspectHyperstructure { height });
         }
         for home in self.homes.span() {
-            let key = ResourceKey { game_id, entity_id: *home };
-            let mut value = member(key);
-            value.glory += self.glory.get((*home).into());
-            value.contribution += self.contribution.get((*home).into());
-            crate::state::write().season.race_members.write((game_id, *home), (value.glory, value.contribution));
-            emit('RaceMember', key, value);
+            crate::logic::glory::credit(
+                ResourceKey { game_id, entity_id: *home },
+                self.glory.get((*home).into()),
+                self.contribution.get((*home).into()),
+                boundary - 1,
+            );
         }
     }
 
@@ -262,7 +268,7 @@ fn finish(game_id: u32, winner: Option<u8>, timestamp: u64) {
     emit('RaceResult', game_id, result(game_id).unwrap());
 }
 
-fn emit<K, V, +Serde<K>, +Serde<V>, +Drop<K>, +Drop<V>>(model: felt252, key: K, value: V) {
+pub fn emit<K, V, +Serde<K>, +Serde<V>, +Drop<K>, +Drop<V>>(model: felt252, key: K, value: V) {
     let mut keys = array![];
     let mut values = array![];
     key.serialize(ref keys);
@@ -325,6 +331,19 @@ pub mod RaceState {
         }
         fn race_result(self: @ComponentState<TContractState>, game_id: u32) -> Option<crate::race::RaceResult> {
             super::result(game_id)
+        }
+    }
+    #[embeddable_as(GloryWinsImpl)]
+    pub impl GloryWins<
+        TContractState, +HasComponent<TContractState>, +Drop<TContractState>,
+    > of crate::glory::IGloryWins<ComponentState<TContractState>> {
+        fn win_glory(
+            ref self: ComponentState<TContractState>,
+            home: crate::resources::ResourceKey,
+            win: crate::glory::GloryWin,
+            timestamp: u64,
+        ) {
+            crate::logic::glory::settle_win(home, win, timestamp);
         }
     }
     #[embeddable_as(DeepTicksImpl)]

@@ -4,7 +4,7 @@ pub const SEAL_FRAGMENTS: u16 = 1000;
 pub const STARKNET_WALLET_FRAGMENTS: u16 = 100;
 pub const SEAL_DAILY_QUEST_FRAGMENTS: u16 = 20;
 pub const WELCOME_PACK_DAILY_QUEST_FRAGMENTS: u16 = 20;
-pub const CACHE_TROOPS_PER_FRAGMENT: u16 = 100;
+pub const CACHE_TROOPS_PER_GLORY: u16 = 100;
 pub const SURFACE_CACHE_PERCENT: u8 = 19;
 pub const VEIL_CACHE_PERCENT: u8 = 10;
 pub const HOLLOW_CACHE_PERCENT: u8 = 5;
@@ -168,6 +168,8 @@ pub fn holds_cache(seed: u256, depth: u8) -> bool {
     roll % 100 < percent.into()
 }
 
-pub fn cache_fragments(relic: crate::army_relics::ArmyRelic, depth: u8) -> u128 {
-    crate::army_relics::ruin_strength(relic.rank, depth) / CACHE_TROOPS_PER_FRAGMENT.into()
+pub fn cache_glory(relic: crate::army_relics::ArmyRelic, depth: u8) -> u128 {
+    crate::expeditions::depth_reward(
+        crate::army_relics::ruin_strength(relic.rank, depth) / CACHE_TROOPS_PER_GLORY.into(), depth,
+    )
 }

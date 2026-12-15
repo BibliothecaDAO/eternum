@@ -144,7 +144,7 @@ export const seasonOneDesign = {
     spreadPercent: 10,
   },
   fragments: {
-    troopsPerCacheFragment: 100,
+    troopsPerCacheGlory: 100,
     cachePercentByLayer: [19, 10, 5],
     sealDailyQuest: 20,
     welcomeDailyQuest: 20,

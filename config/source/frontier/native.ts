@@ -57,6 +57,7 @@ export const frontierPreset = {
   deep: null,
   pointsToWin: null,
   race: null,
+  glory: null,
   dailyQuest: null,
   banes: null,
   startingTroops: Array.from({ length: 17 }, () => "Knight" as const),

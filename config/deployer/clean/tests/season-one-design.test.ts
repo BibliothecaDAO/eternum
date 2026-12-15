@@ -230,7 +230,7 @@ function generatedSeasonOne(): Design {
       spreadPercent: widestSpreadPercent(),
     },
     fragments: {
-      troopsPerCacheFragment: fragments.CACHE_TROOPS_PER_FRAGMENT,
+      troopsPerCacheGlory: fragments.CACHE_TROOPS_PER_GLORY,
       cachePercentByLayer: [
         fragments.SURFACE_CACHE_PERCENT,
         fragments.VEIL_CACHE_PERCENT,

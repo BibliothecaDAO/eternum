@@ -90,7 +90,7 @@ export const SiteCardView = ({
   const reward =
     cache !== undefined || relic || pay || holdsOath || opensPost ? (
       <Reward dimmed={facing !== undefined && !clears(facing)}>
-        {cache !== undefined ? <CachePay fragments={cache} /> : relic ? relic : pay ? <Pay pay={pay} /> : null}
+        {cache !== undefined ? <CachePay glory={cache} /> : relic ? relic : pay ? <Pay pay={pay} /> : null}
         {holdsOath && (
           <HudChip icons={["shrine"]} tip={words.siteOath.rule}>
             {words.siteOath.label}
@@ -236,9 +236,9 @@ const outcomeWord = (facing: Facing, siteGuard: boolean): string => {
   return words.fightResult.victory;
 };
 
-const CachePay = ({ fragments }: { fragments: number }) => (
+const CachePay = ({ glory }: { glory: number }) => (
   <span data-ruin-cache>
-    <HudChip icons={["fragment"]}>{words.relic.cache(fragments)}</HudChip>
+    <HudChip icons={["victory"]}>{words.relic.cache(glory)}</HudChip>
   </span>
 );
 

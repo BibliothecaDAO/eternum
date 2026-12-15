@@ -64,6 +64,13 @@ pub mod ResourcesLogic {
             );
             let rules = crate::logic::expeditions::depth_rules(depth);
             let band = category == crate::taxonomy::BEASTS_CATEGORY && crate::expeditions::is_band(site, rules);
+            if band {
+                crate::logic::glory::win(
+                    ResourceKey { game_id: key.game_id, entity_id: home_id },
+                    crate::glory::GloryWin::Band(depth),
+                    context.timestamp,
+                );
+            }
             let reward = crate::expeditions::site_reward(category, site, depth, band, rules);
             let home = ResourceKey { game_id: key.game_id, entity_id: home_id };
             let spoils: u128 = if depth < 3 {

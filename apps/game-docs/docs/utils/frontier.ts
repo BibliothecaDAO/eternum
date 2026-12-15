@@ -106,6 +106,7 @@ const stamina = config.troop.stamina;
 const limit = config.troop.limit;
 const deepPreset = frontierPreset.deep!;
 const racePreset = frontierPreset.race!;
+const gloryPreset = frontierPreset.glory!;
 const banesPreset = frontierPreset.banes!;
 const questPreset = frontierPreset.dailyQuest!;
 
@@ -651,7 +652,7 @@ const beastFamilies = [
     name: "Ruin",
     icon: beastMeaning(beastOf("ruin", 0).model),
     ...guardMark(false),
-    pays: "1 relic or 1 Fragment cache",
+    pays: "1 relic or 1 Glory cache",
     surface: ruinFamilyRange(0),
     veil: ruinFamilyRange(1),
     hollow: ruinFamilyRange(2),
@@ -807,7 +808,7 @@ export const FRONTIER = {
     surface: `${fragments.SURFACE_CACHE_PERCENT}%`,
     veil: `${fragments.VEIL_CACHE_PERCENT}%`,
     hollow: `${fragments.HOLLOW_CACHE_PERCENT}%`,
-    troopsPerFragment: n(fragments.CACHE_TROOPS_PER_FRAGMENT),
+    troopsPerGlory: n(fragments.CACHE_TROOPS_PER_GLORY),
   },
   troops: {
     knight: sharedWords.frontierTroopNames[TroopType.Knight].other,
@@ -971,6 +972,18 @@ export const FRONTIER = {
     maxSeasonLords: n(raceLordsCeiling(finishHeight)),
     gloryToShare: n(ASPECT_REWARD.gloryToShare),
     triumphTable,
+  },
+  glory: {
+    dailyLine: n(gloryPreset.dailyLine),
+    ruinsADay: n(gloryPreset.ruinsADay),
+    siteTake: n(gloryPreset.siteTake),
+    siteHeldHours: n(gloryPreset.siteHeldSeconds / 3600),
+    altarFire: n(gloryPreset.altarFire),
+    stage: n(gloryPreset.stage),
+    veilBand: n(gloryPreset.veilBand),
+    hollowBand: n(gloryPreset.hollowBand),
+    bandsADay: n(gloryPreset.bandsADay),
+    baneDay: n(gloryPreset.baneDay),
   },
   oaths: {
     count: n(oathRows.length),

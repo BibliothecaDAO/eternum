@@ -62,10 +62,22 @@ minutes):
   caption="Select a Deep site with an army picked to view its per-tick payout, green poison drain, guard slots, and fight preview."
 />
 
-**Glory** is earned **only** by holding Hyperstructure archives and Bane altars. Essence cores and Ethereal mines pay
-your realm directly in Essence or labor and give no Glory. Every Deep site's tick payout — including an Essence core's
-{FRONTIER.deep.corePerTick} Essence and an Ethereal mine's {FRONTIER.deep.minePerTick} labor — is one pool for the whole
-site, split among its surviving guards by troop count.
+**Glory** is won by play. Holding Hyperstructure archives and Bane altars pays it each tick. Essence cores and Ethereal
+mines pay your realm directly in Essence or labor and give no Glory. Every Deep site's tick payout — including an
+Essence core's {FRONTIER.deep.corePerTick} Essence and an Ethereal mine's {FRONTIER.deep.minePerTick} labor — is one
+pool for the whole site, split among its surviving guards by troop count.
+
+| Way to win Glory                   | Glory                                                              | Limit                                                    |
+| ---------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------- |
+| Take a site a rival Aspect held    | {FRONTIER.glory.siteTake}                                          | Held {FRONTIER.glory.siteHeldHours} h, once a site a day |
+| A Bane altar fires                 | {FRONTIER.glory.altarFire}, shared by its guards                   | Each firing                                              |
+| Raise your Aspect's Hyperstructure | {FRONTIER.glory.stage} a stage, shared by the builders             | Each tick it grows                                       |
+| A ruin's cache                     | Its guard troops ÷ {FRONTIER.caches.troopsPerGlory}                | {FRONTIER.glory.ruinsADay} a day                         |
+| A strong beast band                | {FRONTIER.glory.veilBand} Veil, {FRONTIER.glory.hollowBand} Hollow | {FRONTIER.glory.bandsADay} a day                         |
+| Your part of a World Bane day      | {FRONTIER.glory.baneDay}                                           | Once a day                                               |
+
+Past {FRONTIER.glory.dailyLine} Glory in a day, a realm wins half. Glory you hold buys Fragments, one for one, in the
+shop; the Glory you won still counts on the race board.
 
 ## Guard slots, troop drain, and PvP
 

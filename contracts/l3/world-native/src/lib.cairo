@@ -34,6 +34,7 @@ pub mod game;
 pub mod games;
 pub mod games_entry;
 pub mod geometry;
+pub mod glory;
 pub mod guards;
 pub mod guilds;
 pub mod logic;

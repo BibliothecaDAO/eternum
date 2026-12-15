@@ -15,6 +15,19 @@ fn stage() -> u32 {
     crate::balance::race::RACE_RULES.stage_height
 }
 
+fn stage_glory(height: u32) -> u128 {
+    crate::glory::stage_glory(crate::balance::glory::GLORY_RULES, height, stage())
+}
+
+fn counted(won: u128) -> u128 {
+    let line: u128 = crate::balance::glory::GLORY_RULES.daily_line.into() * RESOURCE_PRECISION;
+    if won <= line {
+        won
+    } else {
+        line + (won - line) / 2
+    }
+}
+
 fn setup() -> (Deployment, u32) {
     super::aspects::setup_aspects(5)
 }
@@ -28,12 +41,12 @@ fn pay(d: Deployment, game_id: u32, kind: u8, aspect: u8, shares: Span<DeepShare
         d.games,
         || {
             let mut race = DeepRaceTrait::load(game_id, boundary);
-            let (glory, contribution) = race.pay(kind, aspect, shares, amount, boundary);
+            let (glory, contribution) = race.pay(kind, aspect, shares, amount, 0, boundary);
             for index in 0..shares.len() {
                 race.credit(*shares.at(index).home, *glory.at(index), *contribution.at(index));
             }
             race.finish_tick(boundary);
-            race.flush();
+            race.flush(boundary);
         },
     );
 }
@@ -160,7 +173,7 @@ fn factory_initializes_four_height_counters_without_map_structures() {
 }
 
 #[test]
-fn foundation_splits_raw_glory_and_height_by_troops_while_altar_pays_only_glory() {
+fn foundation_splits_its_glory_with_the_stage_glory_and_height_by_troops_while_altar_pays_only_glory() {
     let (d, game_id) = setup();
     let first = ResourceKey { game_id, entity_id: found(d, game_id, 1) };
     let mate = player(d, 11001);
@@ -170,22 +183,23 @@ fn foundation_splits_raw_glory_and_height_by_troops_while_altar_pays_only_glory(
     let mut events = spy_events();
     pay(d, game_id, DEEP_FOUNDATION, 1, shares, 5, FIXTURE_START + 120);
     let quarter = 5 * RESOURCE_PRECISION / 4;
+    let built = (5 * RESOURCE_PRECISION + stage_glory(5)) / 4;
     let emitted = events.get_events();
     assert_eq!(emitted.events.len(), 3);
     let (_, first_credit) = emitted.events.at(1);
     assert_eq!(first_credit.keys.span(), array![selector!("RaceEvent"), selector!("RowSet"), 1, 'RaceMember'].span());
     assert_eq!(
         first_credit.data.span(),
-        array![2, game_id.into(), first.entity_id.into(), 2, quarter.into(), quarter.into()].span(),
+        array![2, game_id.into(), first.entity_id.into(), 2, built.into(), quarter.into()].span(),
     );
-    assert_eq!(member(d, first), RaceMember { glory: quarter, contribution: quarter });
-    assert_eq!(member(d, second), RaceMember { glory: quarter * 3, contribution: quarter * 3 });
+    assert_eq!(member(d, first), RaceMember { glory: built, contribution: quarter });
+    assert_eq!(member(d, second), RaceMember { glory: built * 3, contribution: quarter * 3 });
     assert_eq!(height(d, game_id, 1), 5);
     pay(d, game_id, DEEP_ALTAR, 1, shares, 5, FIXTURE_START + 120);
-    assert_eq!(member(d, first), RaceMember { glory: quarter * 2, contribution: quarter });
-    assert_eq!(member(d, second), RaceMember { glory: quarter * 6, contribution: quarter * 3 });
+    assert_eq!(member(d, first), RaceMember { glory: built + quarter, contribution: quarter });
+    assert_eq!(member(d, second), RaceMember { glory: built * 3 + quarter * 3, contribution: quarter * 3 });
     assert_eq!(height(d, game_id, 1), 5);
-    assert_eq!(member(d, first).glory + member(d, second).glory, 10 * RESOURCE_PRECISION);
+    assert_eq!(member(d, first).glory + member(d, second).glory, 10 * RESOURCE_PRECISION + stage_glory(5));
 }
 
 #[test]
@@ -200,11 +214,17 @@ fn a_real_team_bane_blocks_height_but_not_glory_until_its_quest_is_completed() {
     let tomorrow = world_test_support::tests::registrar::day_start(d, game_id, 1);
     pay(d, game_id, DEEP_FOUNDATION, 2, shares, 5, tomorrow + 120);
     assert_eq!(height(d, game_id, 2), 5);
-    assert_eq!(member(d, home), RaceMember { glory: 10 * RESOURCE_PRECISION, contribution: 5 * RESOURCE_PRECISION });
+    let built = 5 * RESOURCE_PRECISION + stage_glory(5);
+    assert_eq!(
+        member(d, home), RaceMember { glory: built + 5 * RESOURCE_PRECISION, contribution: 5 * RESOURCE_PRECISION },
+    );
     super::banes::complete(d, home, 1, tomorrow + 240);
     pay(d, game_id, DEEP_FOUNDATION, 2, shares, 5, tomorrow + 360);
     assert_eq!(height(d, game_id, 2), 10);
-    assert_eq!(member(d, home), RaceMember { glory: 15 * RESOURCE_PRECISION, contribution: 10 * RESOURCE_PRECISION });
+    assert_eq!(
+        member(d, home),
+        RaceMember { glory: built * 2 + 5 * RESOURCE_PRECISION, contribution: 10 * RESOURCE_PRECISION },
+    );
 }
 
 #[test]
@@ -232,7 +252,9 @@ fn four_stages_schedule_triumphs_and_the_fifth_finishes_at_a_tick_inside_the_nex
     pay(d, game_id, DEEP_FOUNDATION, 1, shares, step, finish);
     pay(d, game_id, DEEP_ALTAR, 1, shares, step, finish);
     assert_eq!(height(d, game_id, 1), 20 * step);
-    assert_eq!(member(d, home), RaceMember { glory: 21 * paid, contribution: 20 * paid });
+    let tick = paid + stage_glory(step);
+    let won = counted(19 * tick) + counted(tick + paid);
+    assert_eq!(member(d, home), RaceMember { glory: won, contribution: 20 * paid });
     interact_with_state(
         d.games,
         || {
@@ -255,7 +277,7 @@ fn four_stages_schedule_triumphs_and_the_fifth_finishes_at_a_tick_inside_the_nex
             assert!(crate::state::read().season.triumph_days.read((game_id, 1, crate::race::STAGE_COUNT)).is_none());
         },
     );
-    assert_eq!(member(d, home).glory, 21 * paid);
+    assert_eq!(member(d, home).glory, won);
 }
 
 #[test]

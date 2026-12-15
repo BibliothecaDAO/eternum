@@ -78,8 +78,9 @@ pub fn award(key: ExplorerKey, site: ResourceKey, timestamp: u64, seconds_per_ra
         crate::state::write().relics.ruin_caches.write((site.game_id, site.entity_id), 0);
         delete_row('RuinCache', site);
         let army = crate::logic::troops::explorer(key).expect('missing explorer');
-        let owner = crate::logic::structures::record(ResourceKey { game_id: key.game_id, entity_id: army.owner }).owner;
-        crate::logic::fragments::add(key.game_id, owner, cache);
+        crate::logic::glory::win(
+            ResourceKey { game_id: key.game_id, entity_id: army.owner }, crate::glory::GloryWin::Ruin(cache), timestamp,
+        );
         false
     };
     crate::state::write().relics.ruin_relics.write((site.game_id, site.entity_id), 0);
@@ -125,7 +126,7 @@ fn award_relic(key: ExplorerKey, site: ResourceKey, relic: ArmyRelic, now: u64, 
 }
 
 pub fn store_cache(key: ResourceKey, relic: ArmyRelic, depth: u8) {
-    let amount = crate::fragments::cache_fragments(relic, depth);
+    let amount = crate::fragments::cache_glory(relic, depth);
     crate::state::write().relics.ruin_caches.write((key.game_id, key.entity_id), amount);
     emit_row('RuinCache', key, amount);
 }

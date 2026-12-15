@@ -293,6 +293,7 @@ function buildEconomy(
     banes: buildBanes(preset),
     race: buildRace(preset),
     blitz: buildBlitzRules(preset),
+    glory: buildGlory(preset),
     withdrawals: new CairoOption<ReturnType<typeof buildWithdrawals>>(
       tokens.length === 0 ? CairoOptionVariant.None : CairoOptionVariant.Some,
       tokens.length === 0 ? undefined : buildWithdrawals(config, tokens),
@@ -513,6 +514,45 @@ function buildRace(preset: ReturnType<typeof nativePresetForId>) {
     pale_moon_percent: race.paleMoonPercent,
     spoils_percent: race.spoilsPercent,
   });
+}
+
+function buildGlory(preset: ReturnType<typeof nativePresetForId>) {
+  const glory = preset.glory;
+  if (glory === null) return new CairoOption(CairoOptionVariant.None);
+  if (!preset.race) throw new Error("Glory requires the race");
+  validateGlory(glory);
+  return new CairoOption(CairoOptionVariant.Some, {
+    daily_line: glory.dailyLine,
+    ruins_a_day: glory.ruinsADay,
+    site_take: glory.siteTake,
+    site_held_seconds: BigInt(glory.siteHeldSeconds),
+    altar_fire: glory.altarFire,
+    stage: glory.stage,
+    veil_band: glory.veilBand,
+    hollow_band: glory.hollowBand,
+    bands_a_day: glory.bandsADay,
+    bane_day: glory.baneDay,
+  });
+}
+
+function validateGlory(glory: NonNullable<ReturnType<typeof nativePresetForId>["glory"]>) {
+  const amounts = [
+    glory.dailyLine,
+    glory.siteTake,
+    glory.altarFire,
+    glory.stage,
+    glory.veilBand,
+    glory.hollowBand,
+    glory.baneDay,
+  ];
+  const caps = [glory.ruinsADay, glory.bandsADay];
+  if (
+    amounts.some((value) => !Number.isSafeInteger(value) || value < 0 || value > 0xffff_ffff) ||
+    caps.some((value) => !Number.isSafeInteger(value) || value < 0 || value > 0xffff) ||
+    !Number.isSafeInteger(glory.siteHeldSeconds) ||
+    glory.siteHeldSeconds < 0
+  )
+    throw new Error("Invalid Glory rates");
 }
 
 function validateRace(race: NonNullable<ReturnType<typeof nativePresetForId>["race"]>) {

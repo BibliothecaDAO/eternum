@@ -63,6 +63,18 @@ export interface NativePreset {
     paleMoonPercent: number;
     spoilsPercent: number;
   };
+  glory: null | {
+    dailyLine: number;
+    ruinsADay: number;
+    siteTake: number;
+    siteHeldSeconds: number;
+    altarFire: number;
+    stage: number;
+    veilBand: number;
+    hollowBand: number;
+    bandsADay: number;
+    baneDay: number;
+  };
   deep: null | {
     ringSpacing: number;
     growth: readonly number[];
