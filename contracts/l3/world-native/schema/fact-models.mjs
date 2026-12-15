@@ -1302,6 +1302,15 @@ export function defineFactModels({ struct, model: declare }) {
       [{ name: "count", type: "core::integer::u16" }],
     ),
     model(
+      "AccountGear",
+      "deployment",
+      [
+        { name: "account", type: "core::starknet::contract_address::ContractAddress" },
+        { name: "item_kind", type: "world_native::fragments::ShopItemKind" },
+      ],
+      [{ name: "count", type: "core::integer::u16" }],
+    ),
+    model(
       "PackClaimed",
       "game",
       [
@@ -1870,6 +1879,7 @@ export const syncScopes = {
   Fragments: { owners: ["account"] },
   Seal: "shared",
   AccountItem: { owners: ["account"] },
+  AccountGear: { owners: ["account"] },
   PackClaimed: { owners: ["account"] },
   QuestBoost: { owners: ["account"] },
   GiftSealPurchase: { owners: ["buyer"] },

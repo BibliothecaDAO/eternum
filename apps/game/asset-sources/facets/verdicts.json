@@ -1442,5 +1442,17 @@
     "verdict": "beats shipped",
     "reason": "Nothing shipped for BNB Chain before; the wallet checkout's token rows name the chain and token a payment leaves from. BNB Chain's network mark as Layerswap serves it for that source, unchanged, set in an SVG frame (the lead's ruling of 2026-11-20: each token's official mark, as-is).",
     "officialSource": "https://cdn.layerswap.io/layerswap/networks/bsc_mainnet.png"
+  },
+  "faceted/item-sword": {
+    "verdict": "beats shipped",
+    "reason": "Season 1 Facets icon in the shop family: a gold-hilted longsword with a red-gem pommel, for the Sword item (picks blitz-shop-art)."
+  },
+  "faceted/item-shield": {
+    "verdict": "beats shipped",
+    "reason": "Season 1 Facets icon in the shop family: a blue and gold winged heater shield, for the Shield item (picks blitz-shop-art)."
+  },
+  "faceted/pack-swords-shields-5": {
+    "verdict": "beats shipped",
+    "reason": "Season 1 Facets icon in the shop family: three shields before two crossed swords, for the Swords and Shields bundle (picks blitz-shop-art)."
   }
 }

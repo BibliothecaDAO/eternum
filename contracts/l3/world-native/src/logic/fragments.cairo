@@ -1,8 +1,8 @@
 use starknet::ContractAddress;
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use crate::fragments::{
-    BuyItem, FragmentCredit, GiftSealBought, PackCredit, SealCredit, ShopItemKind, ShopPackId, UseItem, item_kind_id,
-    item_price, pack_id_index, pack_of,
+    BuyItem, FragmentCredit, GiftSealBought, PackCredit, SealCredit, ShopItemKind, ShopPackId, UseItem, is_account_wide,
+    item_kind_id, item_price, pack_id_index, pack_of,
 };
 use crate::stamina::StaminaSourceTrait;
 
@@ -11,6 +11,9 @@ pub fn balance(game_id: u32, account: ContractAddress) -> u128 {
 }
 
 pub fn item_count(game_id: u32, account: ContractAddress, kind: ShopItemKind) -> u16 {
+    if is_account_wide(kind) {
+        return crate::state::read().entry.account_gear.read((account, item_kind_id(kind)));
+    }
     crate::state::read().entry.account_items.read((game_id, account, item_kind_id(kind)))
 }
 
@@ -138,6 +141,10 @@ fn grant_pack_contents(game_id: u32, account: ContractAddress, pack_id: ShopPack
         ShopPackId::FillRelics10 => {
             add_items(game_id, account, ShopItemKind::FillRelics, crate::fragments::FILL_RELICS_PACK_QTY);
         },
+        ShopPackId::SwordsShields5 => {
+            add_items(game_id, account, ShopItemKind::Sword, crate::fragments::SWORDS_SHIELDS_PACK_QTY);
+            add_items(game_id, account, ShopItemKind::Shield, crate::fragments::SWORDS_SHIELDS_PACK_QTY);
+        },
     }
 }
 
@@ -152,6 +159,7 @@ pub fn use_item(game_id: u32, actor: ContractAddress, command: UseItem, context:
         ShopItemKind::StaminaRefill => apply_stamina_refill(game_id, actor, key, army, execution),
         ShopItemKind::FillRelics => apply_fill_relics(game_id, actor, key, context.timestamp),
         ShopItemKind::OathReroll => panic!("use reroll_oath to spend an oath reroll"),
+        ShopItemKind::Sword | ShopItemKind::Shield => panic!("a match spends swords and shields at its end"),
     }
 }
 
@@ -231,6 +239,11 @@ fn checked_item_sum(current: u16, added: u8) -> u16 {
 
 fn write_item_count(game_id: u32, account: ContractAddress, kind: ShopItemKind, count: u16) {
     let kind_id = item_kind_id(kind);
+    if is_account_wide(kind) {
+        crate::state::write().entry.account_gear.write((account, kind_id), count);
+        emit('AccountGear', array![account.into(), kind_id.into()], array![count.into()]);
+        return;
+    }
     crate::state::write().entry.account_items.write((game_id, account, kind_id), count);
     emit('AccountItem', array![game_id.into(), account.into(), kind_id.into()], array![count.into()]);
 }

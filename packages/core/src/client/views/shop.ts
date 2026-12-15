@@ -10,12 +10,17 @@ export type ShopPackId = NativeRows["PackClaimed"]["pack_id"];
 export const SHOP_ITEM_KINDS = nativeFactModels.AccountItem.fields.item_kind.enum as readonly ShopItemKind[];
 export const SHOP_PACK_IDS = nativeFactModels.PackClaimed.fields.pack_id.enum as readonly ShopPackId[];
 
+export const isAccountWideItem = (kind: ShopItemKind): boolean =>
+  SHOP_ITEM_KINDS.indexOf(kind) >= nativeFragmentConstants.FIRST_ACCOUNT_WIDE_ITEM;
+
 export { SEAL_PRICE_CENTS };
 
 export const SHOP_ITEM_PRICE = {
   StaminaRefill: nativeFragmentConstants.ITEM_PRICE_STAMINA_REFILL,
   OathReroll: nativeFragmentConstants.ITEM_PRICE_OATH_REROLL,
   FillRelics: nativeFragmentConstants.ITEM_PRICE_FILL_RELICS,
+  Sword: nativeFragmentConstants.ITEM_PRICE_SWORD,
+  Shield: nativeFragmentConstants.ITEM_PRICE_SHIELD,
 } as const satisfies Record<ShopItemKind, number>;
 
 export const SHOP_PACK_PRICE_CENTS = {
@@ -24,6 +29,7 @@ export const SHOP_PACK_PRICE_CENTS = {
   Refills10: nativeFragmentConstants.PACK_PRICE_REFILLS_10,
   Rerolls10: nativeFragmentConstants.PACK_PRICE_REROLLS_10,
   FillRelics10: nativeFragmentConstants.PACK_PRICE_FILL_RELICS_10,
+  SwordsShields5: nativeFragmentConstants.PACK_PRICE_SWORDS_SHIELDS_5,
 } as const satisfies Record<ShopPackId, number>;
 
 export const directShopTargetCents = (
@@ -80,6 +86,16 @@ export const SHOP_PACK_CONTENTS = {
     boostDays: 0,
     dailyDripFragments: 0,
     items: [{ kind: "FillRelics", count: nativeFragmentConstants.FILL_RELICS_PACK_QTY }],
+  },
+  SwordsShields5: {
+    onceOnly: false,
+    fragments: 0,
+    boostDays: 0,
+    dailyDripFragments: 0,
+    items: [
+      { kind: "Sword", count: nativeFragmentConstants.SWORDS_SHIELDS_PACK_QTY },
+      { kind: "Shield", count: nativeFragmentConstants.SWORDS_SHIELDS_PACK_QTY },
+    ],
   },
 } as const satisfies Record<ShopPackId, ShopPackContents>;
 
