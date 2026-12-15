@@ -337,6 +337,17 @@ describe("the status strip", () => {
       ),
     );
     expect(host.querySelector("[data-bag-seal]")).toBeNull();
+    const outsideTheSeason = [...host.querySelectorAll("[data-realm-bag] > li")].map((cell) =>
+      cell.getAttribute("data-bag-item"),
+    );
+    expect(outsideTheSeason).toEqual(["StaminaRefill", "OathReroll", "FillRelics"]);
+    const seasons = (family: number, season_game_id: number) => {
+      const seasonStore = new NativeFactStore();
+      seasonStore.applyFacts([{ model: "CurrentSeason", key: "0x5ea3", value: { family, season_game_id } }] as never);
+      return readRealmBag(seasonStore, 1, account).items.map((item) => item.kind);
+    };
+    expect(seasons(GAME_FAMILIES.blitz, 2)).toEqual(outsideTheSeason);
+    expect(seasons(GAME_FAMILIES.frontier, 1)).toEqual(outsideTheSeason);
     act(() => root.render(<RealmCard name="Duskbite" kind="realm" level={1} fragments={0} lords={null} stores={[]} />));
     expect(host.querySelector("[data-realm-bag]")).toBeNull();
   });
