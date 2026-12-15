@@ -14,7 +14,9 @@ import {
   executeContractCalls,
   getProvider,
 } from "../../../../../scripts-runtime/js/starknet.js";
-import { readFinishedRace } from "../../../../../../apps/value-relay/src/race-facts.ts";
+import { ekuboLordsWeiFor } from "@realms-world/chain";
+import { raceFundingCents } from "../../../../../../packages/types/src/constants/race-rewards.ts";
+import { readRaceHoldings } from "../../../../../../apps/value-relay/src/race-facts.ts";
 import { shardConnection } from "../../../../../../apps/value-relay/src/shard-rpc.ts";
 import { readRegisteredShard } from "../../../../../../packages/value-ledger/src/official-shards.ts";
 import { assertLedgerRpc } from "../ledger-rpc.js";
@@ -34,6 +36,7 @@ async function runRaceStep() {
       addresses: { type: "string" },
       shard: { type: "string" },
       game: { type: "string" },
+      dollars: { type: "string" },
       execute: { type: "boolean", default: false },
     },
   });
@@ -66,7 +69,8 @@ async function mainnetPorts(book) {
     },
     builtClassHash,
     addressBook: addressBookPath(book),
-    readFinishedRace: (plan) => readShardRace(book, plan),
+    readPoolCents: (plan) => readPoolCents(book, plan),
+    quoteLords: (cents) => ekuboLordsWeiFor(cents),
     readRelayReceipt: (plan) => readRelayReceipt(book, plan),
     log,
   };
@@ -82,9 +86,10 @@ function rewardsArtifacts() {
   return getContractArtifactPaths(path.join(ledgerPackage, "target", "release"), "game_ledger", "RaceRewards");
 }
 
-async function readShardRace(book, plan) {
+async function readPoolCents(book, plan) {
   const shard = await readRegisteredShard({ shard: () => readDirectoryShard(book) }, plan.shard);
-  return readFinishedRace(shardConnection(shard), shard.url, plan.game);
+  const holdings = await readRaceHoldings(shardConnection(shard), shard.url, plan.game);
+  return holdings ? raceFundingCents(holdings.members, plan.poolCents) : null;
 }
 
 async function readDirectoryShard(book) {

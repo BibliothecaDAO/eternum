@@ -1,14 +1,4 @@
-import {
-  aspectLordsWorth,
-  aspectName,
-  aspects,
-  formatAmount,
-  formatExact,
-  formatShort,
-  raceFinishers,
-  rankName,
-  type AspectId,
-} from "@bibliothecadao/types";
+import { aspectName, formatAmount, formatExact, formatShort, rankName, type AspectId } from "@bibliothecadao/types";
 import type { CSSProperties, ReactNode } from "react";
 
 import { aspectVariables } from "@/tokens";
@@ -140,16 +130,6 @@ export const SeasonWonBy = ({ aspect, name }: { aspect: AspectId; name: string }
   </>
 );
 
-const aspectLords = ({ heights, winner }: AspectSeasonGame["aspect_race"]): Record<AspectId, number> => {
-  const finishers = raceFinishers(
-    aspects.map(({ id }) => ({ aspect: id, height: heights[id] })),
-    winner ?? null,
-  );
-  return Object.fromEntries(
-    aspects.map(({ id }) => [id, aspectLordsWorth(heights[id], finishers.includes(id) ? finishers.length : 0)]),
-  ) as Record<AspectId, number>;
-};
-
 const AspectPodium = ({
   game,
   own,
@@ -160,7 +140,6 @@ const AspectPodium = ({
   alone?: boolean;
 }) => {
   const { standings, winner } = aspectRaceStandings(game.aspect_race, game.aspect_members ?? null);
-  const lords = aspectLords(game.aspect_race);
   return (
     <Card name="podium" alone={alone}>
       {winner && (
@@ -182,10 +161,6 @@ const AspectPodium = ({
               <span className="season-card__count" data-race-figure="height">
                 <Icon name="hyperstructure" size={18} />
                 {formatExact(height)}
-              </span>
-              <span className="season-card__count" data-tone="gold" data-race-figure="lords">
-                <Icon name="lords" size={18} />
-                {formatShort(lords[id])}
               </span>
             </span>
           </li>

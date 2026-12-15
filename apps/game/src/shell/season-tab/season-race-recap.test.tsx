@@ -26,6 +26,7 @@ const hex = (value: bigint | number) => `0x${value.toString(16)}`;
 const glory = (points: number) => BigInt(points) * RESOURCE_PRECISION_BIGINT;
 
 const herald = {
+  paid: 50_000n * 10n ** 18n,
   ownGlory: 250,
   rivalGlory: 750,
   sites: [7, 7, 9, 11],
@@ -129,6 +130,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { setViewportWidth } from "../frame/test-viewport";
 import { type AspectSeasonGame, gameRefOf } from "../herald";
+import { seasonRewardLedgerKey } from "../value/season-reward";
 import { useRaceHome } from "./race-home";
 import { resultsHref } from "./results-link";
 import { ResultsPage } from "./results-page";
@@ -177,6 +179,7 @@ let unmount: () => Promise<void> = async () => {};
 beforeEach(() => {
   vi.spyOn(identityClient, "getSession").mockImplementation(async () => useIdentitySessionStore.getState().session);
   Object.assign(herald, {
+    paid: 50_000n * 10n ** 18n,
     ownGlory: 250,
     sites: [7, 7, 9, 11],
     battles: 22,
@@ -199,6 +202,12 @@ const mount = async (game: AspectSeasonGame, page: ReactNode = recapOf(game)) =>
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   for (const viewer of [REALMS_ID, null])
     client.setQueryData(["shell", "directory", viewer], { games: [game], failures: [] });
+  client.setQueryData(seasonRewardLedgerKey(game.chainId, game.game_id, HOME), {
+    postedAt: 1,
+    closed: false,
+    paid: herald.paid > 0n ? { wallet: "0xb5", amount: herald.paid } : null,
+    transactionHash: null,
+  });
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
@@ -240,10 +249,10 @@ it("gives a player the four cards of their own season: their Glory's place and p
   expect(card(host, "place").textContent).toContain(words.recap.ofAspectRealms("2", aspectName(3)));
   expect(card(host, "place").textContent).toContain("50,000");
   expect(podium(host)).toEqual([
-    [3, "10,000", "200K"],
-    [2, "4,857", "48.6K"],
-    [4, "3,220", "32.2K"],
-    [1, "800", "8K"],
+    [3, "10,000"],
+    [2, "4,857"],
+    [4, "3,220"],
+    [1, "800"],
   ]);
   expect(host.querySelector<HTMLElement>("[data-race-aspect][data-own]")?.dataset.raceAspect).toBe("3");
   expect(card(host, "sites").textContent).toContain("4");
@@ -254,6 +263,16 @@ it("gives a player the four cards of their own season: their Glory's place and p
     `1${words.recap.quests}`,
   ]);
   expect(host.textContent).toContain("quiet continue");
+});
+
+it("names the LORDS a player was paid on their place card, and none before the race pays them", async () => {
+  signIn();
+  expect(card(await mount(OWN_RACE), "place").textContent).toContain("50,000");
+  await unmount();
+  herald.paid = 0n;
+  const place = card(await mount(OWN_RACE), "place");
+  expect(place.textContent).toContain("#2");
+  expect(place.textContent).not.toContain("50,000");
 });
 
 it("gives a player the same four cards once the season is settled and Herald holds their quests in its review alone", async () => {

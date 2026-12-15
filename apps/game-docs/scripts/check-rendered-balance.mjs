@@ -25,7 +25,6 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   sharedWords,
-  ASPECT_REWARD,
   DEEP_BEASTS,
   FRAGMENT_CENTS,
   FRAGMENT_SPEND_COMMANDS,
@@ -327,7 +326,7 @@ export const frontierPhrases = (
           `${n(riftBps / 100)}% of its starting guard on the ${sharedWords.layerNames[0]}`,
           `Each personal layer has a fixed map edge around your realm: armies are not offered moves or reveals past that edge, and an order past it is refused ("${sharedWords.revert.mapEdge}").`,
           `Appears on the tile until any adjacent army presses Use, opening a pick of ${n(contract.oathDrawCount)} Oaths and removing the Shrine.`,
-          `Each ruin holds either a relic or a Fragment cache, never both.`,
+          `Each ruin holds either a relic or a Glory cache, never both.`,
           `${nativeFragments.SURFACE_CACHE_PERCENT}% on the ${sharedWords.layerNames[0]}`,
         ];
       })(),
@@ -398,10 +397,8 @@ export const frontierPhrases = (
         ...aspects.map((aspect) => aspect.name),
         ...aspectOrders.map((order) => order.orderName),
         `${n(finishHeight)} height wins the season immediately.`,
-        `${n(ASPECT_REWARD.lordsPerHeight)} LORDS per height point reached`,
-        `+${n(ASPECT_REWARD.finishBonus)} LORDS`,
-        `at least ${n(ASPECT_REWARD.gloryToShare)} Glory`,
-        `Essence cores, Ethereal mines, and beaten troops give no Glory.`,
+        "each Glory you still hold pays in LORDS: the lower of 1 cent",
+        "A home holding less than 1 Glory gets nothing.",
       ],
     },
     {

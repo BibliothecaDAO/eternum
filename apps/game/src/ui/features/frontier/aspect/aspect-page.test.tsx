@@ -67,11 +67,11 @@ describe("the race board from native facts", () => {
     };
     const page = seasonBoard(board, named, new Map());
     const threshold = store.require("DeepRules", { game_id: 1 }).altar_threshold;
-    expect(page.race.map((row) => [row.aspectId, row.rank, row.height, row.own, row.pool, row.altar])).toEqual([
-      [2, 1, 6400, false, 64_000, { charge: 0, threshold }],
-      [1, 2, 5200, true, 52_000, { charge: 300, threshold }],
-      [3, 3, 2800, false, 28_000, { charge: 0, threshold }],
-      [4, 4, 900, false, 9_000, { charge: 0, threshold }],
+    expect(page.race.map((row) => [row.aspectId, row.rank, row.height, row.own, row.altar])).toEqual([
+      [2, 1, 6400, false, { charge: 0, threshold }],
+      [1, 2, 5200, true, { charge: 300, threshold }],
+      [3, 3, 2800, false, { charge: 0, threshold }],
+      [4, 4, 900, false, { charge: 0, threshold }],
     ]);
     expect(
       page.rosters.map(({ aspect, roster }) => [aspect, roster.members.map(({ entity_id }) => entity_id)]),
@@ -86,10 +86,6 @@ describe("the race board from native facts", () => {
       false,
     ]);
     expect(page.ownHome).toBe("7");
-    expect([page.estimates.get("9"), page.estimates.get("7")]).toEqual([39_000, 13_000]);
-    expect([...page.estimates.keys()].sort()).toEqual(
-      board.aspects.flatMap(({ members }) => members.map(({ home }) => home.toString())).sort(),
-    );
   });
 
   it("recovers the exact board and each Aspect's height after a complete snapshot reload", () => {

@@ -1,6 +1,5 @@
 import type { AspectId, IOrder } from "../types";
-import { ASPECT_REWARD, aspects } from "./aspects";
-import { RESOURCE_PRECISION_BIGINT } from "./utils";
+import { aspects } from "./aspects";
 
 export const orders: IOrder[] = [
   {
@@ -131,12 +130,6 @@ export const catalogOrder = (orderId: number): IOrder => {
 };
 
 export const orderAspect = (orderId: number): AspectId | null => catalogOrder(orderId).aspect;
-
-export const sharesAspectReward = (glory: bigint): boolean =>
-  glory >= BigInt(ASPECT_REWARD.gloryToShare) * RESOURCE_PRECISION_BIGINT;
-
-export const aspectRewardShare = (amount: bigint, glory: bigint, sharingGlory: bigint): bigint =>
-  sharingGlory === 0n ? 0n : (amount * glory) / sharingGlory;
 
 export const ordersOfAspect = (aspect: AspectId): IOrder[] => orders.filter((order) => order.aspect === aspect);
 

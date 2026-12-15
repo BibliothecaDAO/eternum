@@ -15,7 +15,7 @@ import { SHARD_RPC_MAX_BATCH_CALLS } from "../../../packages/value-ledger/src/sh
 import { CosignerRefusal, CosignerWait, type PermanentCosignerRefusal, type RaceCosigner } from "./cosigner-client";
 import { closedRace, type FinalEvidence, type FinalFacts } from "./final-facts";
 import { readFrontierGames } from "./frontier-games";
-import { readFinishedRace, type FinishedRace, type OwedRaceReward } from "./race-facts";
+import { owedRace, readRaceHoldings, type FinishedRace, type OwedRaceReward, type RaceHoldings } from "./race-facts";
 import { forEachGame } from "./shard-jobs";
 import type { ShardConnection } from "./shard-rpc";
 import { optionalRow, readConfirmedSnapshot } from "./shard-snapshot";
@@ -26,8 +26,10 @@ const WALLETS_PER_READ = 100;
 export interface RaceSettlement {
   chainId: string;
   gameId: number;
-  race: FinishedRace;
+  holdings: RaceHoldings;
 }
+
+type PricedRace = Omit<RaceSettlement, "holdings"> & { race: FinishedRace };
 
 type UnpaidRaceReason =
   | "no_payout_wallet"
@@ -83,9 +85,9 @@ async function settleGameRace(
   const closed = closedRace(connection.chainId, gameId);
   if (await finals.has(closed)) return;
   if (!(await hasRaceResult(connection, heraldUrl, gameId))) return;
-  const race = await readFinishedRace(connection, heraldUrl, gameId);
-  if (!race) return;
-  const evidence = await settle({ chainId: connection.chainId, gameId, race });
+  const holdings = await readRaceHoldings(connection, heraldUrl, gameId);
+  if (!holdings) return;
+  const evidence = await settle({ chainId: connection.chainId, gameId, holdings });
   if (evidence) await finals.mark(closed, evidence);
 }
 
@@ -104,21 +106,25 @@ export async function settleRace(
   const season = await readRaceSeason(provider, ledger, settlement, head.number);
   if (season.closed) return closureEvidence(provider, ledger, settlement);
   if (!season.funded) return refuseUnfunded(ledger);
-  const { race } = settlement;
-  if (race.total > season.pool) throw new Error("race_total_exceeds_pool");
+  const priced = {
+    chainId: settlement.chainId,
+    gameId: settlement.gameId,
+    race: owedRace(settlement.holdings, season.pool),
+  };
+  const { race } = priced;
   if (!season.posted) {
-    await sendRaceCalls(ledger, provider, [await postCall(settlement, ports.cosigner)]);
+    await sendRaceCalls(ledger, provider, [await postCall(priced, ports.cosigner)]);
     return null;
   }
   if (season.total !== race.total) throw new Error("race_post_differs");
-  const paid = season.paid === 0n ? new Set<bigint>() : await paidHomes(ledger, settlement, head.number);
+  const paid = season.paid === 0n ? new Set<bigint>() : await paidHomes(ledger, priced, head.number);
   const owed = startingAt(
     race.rewards.filter((reward) => !paid.has(reward.home)),
     head.number * RACE_PAYMENTS_PER_TICK,
   );
   const windowOver = head.time >= season.postedAt + RACE_CLAIM_WINDOW_SECONDS;
   const waitsOver = head.time >= season.postedAt + RACE_CLAIM_WINDOW_SECONDS + PAYOUT_WALLET_CHANGE_SECONDS;
-  const paying = await payOwedRewards(ledger, provider, settlement, owed, ports, waitsOver);
+  const paying = await payOwedRewards(ledger, provider, priced, owed, ports, waitsOver);
   if (paying.unpaid.some(({ reason }) => reason === "identity_unavailable"))
     throw new Error("race_close_awaits_identity");
   if (paying.more || paying.waiting > 0 || (paying.unpaid.length > 0 && !windowOver)) return null;
@@ -141,7 +147,10 @@ function refuseUnfunded(ledger: RaceLedger): null {
   return null;
 }
 
-const raceKey = ({ chainId, gameId }: RaceSettlement) => ({ shard: chainId, season_id: gameId });
+const raceKey = ({ chainId, gameId }: Pick<RaceSettlement, "chainId" | "gameId">) => ({
+  shard: chainId,
+  season_id: gameId,
+});
 
 async function readRaceSeason(
   provider: RpcProvider,
@@ -167,7 +176,7 @@ async function closureEvidence(provider: RpcProvider, ledger: FundedRaceLedger, 
   return season.closed ? { block: final.number, hash: final.hash } : null;
 }
 
-async function paidHomes(ledger: FundedRaceLedger, settlement: RaceSettlement, block: number) {
+async function paidHomes(ledger: FundedRaceLedger, settlement: PricedRace, block: number) {
   const homes = settlement.race.rewards.map((reward) => reward.home);
   const selector = hash.getSelectorFromName("get_race_reward");
   const paid = new Set<bigint>();
@@ -228,7 +237,7 @@ const payoutWalletOrReason = (wallets: Record<string, string | null> | null, own
 async function payOwedRewards(
   ledger: FundedRaceLedger,
   provider: RpcProvider,
-  settlement: RaceSettlement,
+  settlement: PricedRace,
   owed: readonly OwedRaceReward[],
   ports: RacePorts,
   waitsOver: boolean,
@@ -276,7 +285,7 @@ async function standingRefusal(error: unknown, reward: OwedRaceReward, wallet: s
   return current !== null && BigInt(current) === BigInt(wallet) ? error.reason : null;
 }
 
-async function postCall(settlement: RaceSettlement, cosigner: RaceCosigner): Promise<RaceCall> {
+async function postCall(settlement: PricedRace, cosigner: RaceCosigner): Promise<RaceCall> {
   const total = String(settlement.race.total);
   const signature = await cosigner.postRace({ shard: settlement.chainId, season: settlement.gameId, total });
   return {
@@ -291,7 +300,7 @@ async function postCall(settlement: RaceSettlement, cosigner: RaceCosigner): Pro
 }
 
 async function payCall(
-  settlement: RaceSettlement,
+  settlement: PricedRace,
   reward: OwedRaceReward,
   wallet: string,
   cosigner: RaceCosigner,

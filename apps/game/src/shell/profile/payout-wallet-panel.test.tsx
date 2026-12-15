@@ -310,23 +310,22 @@ it("creates a default passkey wallet, asks for an emailed code when required, an
   expect(retryPanel.textContent).toContain("Passkey");
 });
 
-it("renders waiting, queued, and paid season reward banners inside the existing payout wallet panel", async () => {
+it("renders waiting and queued season reward banners with no amount, and the paid banner with the amount paid", async () => {
   const wallet = "0x04a1000000000000000000000000000000000000000000000000000000009c2e";
   const deadline = Math.floor(Date.now() / 1000) + 5 * 86_400;
   const waitingReward: SeasonRewardState = {
     status: "waiting",
     seasonTitle: "Season 1",
-    lords: 1_420n * 10n ** 18n + 10n ** 17n * 5n,
     deadline,
     secondsLeft: 5 * 86_400,
     urgent: false,
   };
   const waiting = await mount(null, () => {}, waitingReward);
   expect(waiting.querySelector('[data-reward-banner="waiting"]')?.textContent).toContain(
-    words.seasonReward.waitingBadge("1,420.5"),
+    words.seasonReward.waitingBadge,
   );
   expect(waiting.textContent).toContain(formatDuration(5 * 86_400));
-  expect(waiting.textContent).toContain(words.seasonReward.waitingPanelNote("1,420.5", formatDate(deadline)));
+  expect(waiting.textContent).toContain(words.seasonReward.waitingPanelNote(formatDate(deadline)));
   expect(waiting.querySelector('[data-reward-banner="waiting"]')?.textContent).toContain(
     words.wallet.newWalletWaits(24),
   );
@@ -334,7 +333,6 @@ it("renders waiting, queued, and paid season reward banners inside the existing 
   const sendingReward: SeasonRewardState = {
     status: "sending",
     seasonTitle: "Season 1",
-    lords: 1_420n * 10n ** 18n + 10n ** 17n * 5n,
     wallet,
     deadline,
     secondsLeft: 5 * 86_400,
@@ -344,7 +342,7 @@ it("renders waiting, queued, and paid season reward banners inside the existing 
   expect(sending.querySelector('[data-reward-banner="sending"]')?.textContent).toContain(
     words.seasonReward.sendingTitle,
   );
-  expect(sending.textContent).toContain(words.seasonReward.sendingBody("1,420.5", shortAddress(wallet)));
+  expect(sending.textContent).toContain(words.seasonReward.sendingBody(shortAddress(wallet)));
 
   const paidReward: SeasonRewardState = {
     status: "paid",

@@ -34,27 +34,12 @@
   width: 1px;
 }
 
-.season-board__pool {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
-  color: rgb(var(--hud-gold));
-  font-size: var(--hud-text-strong);
-  font-weight: 700;
-}
-
 .season-board__figure {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
   gap: 4px;
   text-align: right;
-}
-
-.season-board__lords {
-  color: rgb(var(--hud-gold));
-  font-weight: 700;
 }
 
 .season-towers {
@@ -296,10 +281,6 @@
   color: rgb(var(--hud-ink));
   font-family: var(--hud-font-title);
   font-size: var(--hud-text-title);
-}
-
-.season-lanes__head .season-board__pool {
-  margin-left: auto;
 }
 
 .season-lanes__art {

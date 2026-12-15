@@ -43,7 +43,7 @@ directly.
 - Reaching stages 1 through {FRONTIER.race.lastTriumphStage} activates a **Stage Triumph** for your whole Aspect on the
   next game day ([Banes and Triumphs](/frontier/banes#stage-triumphs)).
 - The season lasts {FRONTIER.day.seasonDays} game days at most. If no Aspect finishes by day {FRONTIER.day.seasonDays},
-  nobody receives the finish bonus, and every Aspect still earns LORDS for the height it built.
+  the season ends with no winner.
 - While a rival Team Bane is active on your Aspect, your hyperstructure stops gaining height until your Aspect ends the
   bane, though Archive guards still earn Glory ([Banes and Triumphs](/frontier/banes#rival-team-banes)).
 
@@ -53,25 +53,17 @@ share, active Stage Triumphs, bane altar charge, and invite link), and the Deep 
 
 <Shot
   name="frontier/season"
-  caption="Press Season at the top right on desktop or on the bottom bar on a phone to view the Season 1 leaderboard, all four Aspect pools, your own standing, and the Deep jump button."
+  caption="Press Season at the top right on desktop or on the bottom bar on a phone to view the Season 1 leaderboard, the four Aspects' heights, your own standing, and the Deep jump button."
 />
 
 ## Glory and LORDS rewards
 
-<GameIcon name="lords" /> Season 1 pays up to {FRONTIER.race.maxSeasonLords} LORDS in total. Each Aspect's pool depends
-on its own hyperstructure height when the season ends:
+<GameIcon name="lords" /> When the season ends, each Glory you still hold pays in LORDS: the lower of 1 cent and the
+season's pool divided by all the Glory players hold. The LORDS are priced once, on the season's last day.
 
-- Every Aspect earns {FRONTIER.race.lordsPerHeight} LORDS per height point reached, regardless of what other Aspects
-  built.
-- The first Aspect to reach {FRONTIER.race.finishHeight} height wins a +{FRONTIER.race.finishBonus} LORDS finish bonus
-  (up to {FRONTIER.race.maxFinishLords} LORDS for that Aspect). Aspects that reach it on the same tick split the bonus
-  equally.
-- LORDS for unbuilt height and any unearned finish bonus return to the treasury when the season closes.
-- Inside each Aspect, the pool splits by **Glory** share among members who earned at least {FRONTIER.race.gloryToShare}
-  Glory during the season, with no Realm NFT, ticket, Seal, or per-player cap required.
-- You earn Glory only by holding **Hyperstructure archives** and **Bane altars** in [the Deep](/frontier/deep). Archive
-  guards split {FRONTIER.deep.payCenter} Glory at the Heart or {FRONTIER.deep.payRing} in a ring per tick by troop
-  count. The whole Aspect gains the same hyperstructure height. Essence cores, Ethereal mines, and beaten troops give no
-  Glory.
+- You win Glory by play: [the Deep](/frontier/deep) lists every way and its amount.
+- Glory you spend on Fragments in the shop pays nothing at the end. The race board still ranks the Glory you won.
+- A home holding less than 1 Glory gets nothing. There is no Realm NFT, ticket, Seal, or per-player cap.
+- The Aspect race decides the season's winner; it no longer sets anyone's LORDS.
 
 Your linked [Payout wallet](/account/payout-wallet) receives your LORDS after the season ends.

@@ -36,7 +36,8 @@ import { out, own, releaseOwned, root, seedCheckpoint, startHerald, startPostgre
 import { CHAIN_ID, CHAIN_WORLD, chainBlock, chainDocument } from "./release-rules";
 
 const season = { start: 1_800_000_000, end: 1_800_000_000 + 4 * 14_400 };
-const racer = { home: 7, owner: 0x77n, glory: 500n * 10n ** 9n };
+const GLORY = 10n ** 9n;
+const racer = { home: 7, owner: 0x77n, glory: 500n * GLORY, spent: 499n * GLORY };
 const world = { structures: 127_065, aspectHomes: 3_108, racers: 303 };
 const release = NATIVE_RELEASES.frontier.release;
 
@@ -89,6 +90,7 @@ function finishedRace() {
     ...homeOf(racer.home, racer.owner, 1),
     ...homes.flatMap((home, index) => homeOf(home, BigInt(home), aspects[index % aspects.length]!.id)),
     ...[racer.home, ...homes.slice(0, world.racers - 1)].map(raceMember),
+    rowEvent("GlorySpent", ["1", String(racer.home)], { spent: racer.spent }),
     ...plainStructures,
   ];
 }
@@ -208,26 +210,28 @@ async function valueRelayReads(postgres: Postgres) {
   await herald.untilConfirmed(FIRST + 4);
   strictEqual(await servedStatus(`${herald.base}/games/1/snapshot?models=ExplorerTroops`), 409);
   strictEqual(await servedStatus(`${herald.base}/games/1/snapshot?models=Structure`), 413);
-  deepStrictEqual(await servedCounts(herald.base, "models=Structure,RaceMember&aspect_members"), {
+  deepStrictEqual(await servedCounts(herald.base, "models=Structure,RaceMember,GlorySpent&aspect_members"), {
     RaceMember: world.racers,
+    GlorySpent: 1,
     Structure: world.aspectHomes,
   });
   deepStrictEqual(await jobs.run(), []);
   strictEqual(jobs.settled.length, 1);
   assertPaidRacers(jobs.settled[0]!);
   console.log(
-    `readers: a settled game's race is paid to ${jobs.settled[0]!.race.rewards.length} homes out of ${world.structures} structures, by the ${world.aspectHomes} homes of an Aspect alone`,
+    `readers: a settled game's race is shared by the Glory ${world.racers} homes still hold out of ${world.structures} structures, read by the ${world.aspectHomes} homes of an Aspect alone`,
   );
   await assertDocumentedRoutes(herald.base);
   await herald.stop("SIGTERM");
 }
 
-function assertPaidRacers({ chainId, gameId, race }: RaceSettlement) {
+function assertPaidRacers({ chainId, gameId, holdings }: RaceSettlement) {
   deepStrictEqual({ chainId, gameId }, { chainId: CHAIN_ID, gameId: 1 });
-  ok(race.rewards.length > world.racers / 3 / aspects.length, `only ${race.rewards.length} homes are paid`);
-  strictEqual(race.rewards.find(({ home }) => home === BigInt(racer.home))?.owner, "0x77");
-  for (const { home, owner } of race.rewards)
-    if (home !== BigInt(racer.home)) strictEqual(owner, `0x${home.toString(16)}`);
+  const holding = holdings.members.filter(({ held }) => held > 0n);
+  strictEqual(holding.length, world.racers);
+  strictEqual(holding.find(({ home }) => home === BigInt(racer.home))?.held, racer.glory - racer.spent);
+  strictEqual(holdings.owners.get(BigInt(racer.home)), racer.owner);
+  for (const { home } of holding) if (home !== BigInt(racer.home)) strictEqual(holdings.owners.get(home), home);
 }
 
 const UNDOCUMENTED_ROUTES = [

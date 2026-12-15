@@ -12,20 +12,10 @@ const CLASS = "0xc1a55";
 const SIGNER = "0x13";
 const REWARDS = "0x9";
 const book = { ledger: "0x1", lords: "0x2", treasury: "0x3" };
-const race = { shard: "0x456", game: "7" };
-const FUNDING = 201_000n * 10n ** 18n - 1n;
-const FINISHED = {
-  total: FUNDING,
-  rewards: [
-    { home: 5n, aspect: 1, amount: 1000n * 10n ** 18n - 1n, owner: "0x456" },
-    { home: 9n, aspect: 2, amount: 200_000n * 10n ** 18n, owner: "0x789" },
-  ],
-};
-const OWED = {
-  total: FUNDING,
-  homes: 2,
-  aspects: { Prowess: 1000n * 10n ** 18n - 1n, Luminary: 200_000n * 10n ** 18n, Havoc: 0n, Insight: 0n },
-};
+const race = { shard: "0x456", game: "7", dollars: "5000" };
+const WEI_PER_CENT = 263_622_703_454_300_439n;
+const OWED = { cents: 300, lords: 300n * WEI_PER_CENT };
+const FUNDING = OWED.lords;
 
 function raceSeason(funded) {
   const outputs = raceAbi
@@ -61,7 +51,7 @@ function mainnet(state = {}) {
     lords: FUNDING,
     funded: false,
     boundLedger: book.ledger,
-    finished: FINISHED,
+    poolCents: OWED.cents,
     ...state,
   };
   const sent = [];
@@ -100,7 +90,8 @@ function mainnet(state = {}) {
     },
     builtClassHash: () => CLASS,
     addressBook,
-    readFinishedRace: async () => chain.finished,
+    readPoolCents: async () => chain.poolCents,
+    quoteLords: async (cents) => BigInt(cents) * WEI_PER_CENT,
     readRelayReceipt: async () => null,
     log: (event, fields) => events.push({ event, ...fields }),
   });
@@ -195,7 +186,7 @@ test("fund sends nothing from a signer without the admin role or without the LOR
 });
 
 test("fund sends nothing while the race has no confirmed result", async () => {
-  const running = mainnet({ declared: true, finished: null, addresses: { ...book, raceRewards: REWARDS } });
+  const running = mainnet({ declared: true, poolCents: null, addresses: { ...book, raceRewards: REWARDS } });
   await assert.rejects(running.run("fund", true), /has no confirmed race result/);
   assert.deepEqual(running.sent, []);
 });

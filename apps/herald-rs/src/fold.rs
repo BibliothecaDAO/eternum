@@ -14,7 +14,7 @@ use crate::tables::TABLES;
 use crate::scope::{self, ExpeditionRules};
 use crate::troops::normalize_archived_troops;
 
-const KEPT_WHEN_FINALIZED: [&str; 27] = [
+const KEPT_WHEN_FINALIZED: [&str; 28] = [
     "GameRegistry",
     "GameRelease",
     "SliceRules",
@@ -31,6 +31,7 @@ const KEPT_WHEN_FINALIZED: [&str; 27] = [
     "AspectMembers",
     "HomeAspect",
     "RaceMember",
+    "GlorySpent",
     "RaceRules",
     "RaceResult",
     "AspectHyperstructure",

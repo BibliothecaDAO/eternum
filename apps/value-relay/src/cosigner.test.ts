@@ -28,7 +28,10 @@ vi.mock("./shard-rpc", () => ({
 }));
 vi.mock("./frontier-binding", () => ({ frontierReceiptBindings: calls.funding }));
 vi.mock("./shard-withdrawals", () => ({ shardWithdrawalPorts: () => ({ withdrawalReceipt: calls.receipt }) }));
-vi.mock("./race-facts", () => ({ readFinishedRace: calls.race }));
+vi.mock("./race-facts", async (original) => ({
+  ...(await original<typeof import("./race-facts")>()),
+  readRaceHoldings: calls.race,
+}));
 vi.mock("@realms-world/chain", async (original) => ({
   ...(await original<typeof import("@realms-world/chain")>()),
   raceRewardsBeside: calls.rewards,
@@ -69,7 +72,7 @@ const wallets = {
 const raceSeason = (state: { posted?: boolean; total?: number; closed?: boolean } = {}) =>
   response(raceRewardsAbi, "get_race", {
     funded: true,
-    pool: { low: 500, high: 0 },
+    pool: { low: 30, high: 0 },
     posted: state.posted ?? true,
     posted_at: state.posted === false ? 0 : 1000,
     total: { low: state.total ?? 30, high: 0 },
@@ -111,11 +114,14 @@ beforeEach(() => {
   );
   calls.rewards.mockReturnValue("0x30");
   calls.race.mockResolvedValue({
-    total: 30n,
-    rewards: [
-      { home: 5n, aspect: 1, amount: 10n, owner: "0x456" },
-      { home: 9n, aspect: 2, amount: 20n, owner: "0x789" },
+    members: [
+      { home: 5n, held: 10n * 10n ** 9n },
+      { home: 9n, held: 20n * 10n ** 9n },
     ],
+    owners: new Map([
+      [5n, 0x456n],
+      [9n, 0x789n],
+    ]),
   });
   identity.mockImplementation(async () =>
     Response.json({ identity: { realmsId: "0x1", wallet: "0x123", linkedAt: Date.now() - 2 * 86_400_000 } }),

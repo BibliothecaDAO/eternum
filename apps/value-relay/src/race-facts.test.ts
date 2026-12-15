@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { readFinishedRace } from "./race-facts";
+import { owedRace, readRaceHoldings } from "./race-facts";
 
 const header = vi.hoisted(() => vi.fn());
 vi.mock("./shard-rpc", async (original) => ({
@@ -19,12 +19,6 @@ const rows = (model: string, values: Record<string, unknown>[]) => ({
 const finished = (overrides: Record<string, Record<string, unknown>[]> = {}) => {
   const models: Record<string, Record<string, unknown>[]> = {
     RaceResult: [{ winner: 2, ended_at: "900", scheduled_end_at: "5000" }],
-    AspectHyperstructure: [
-      { aspect: 1, height: 100 },
-      { aspect: 2, height: 10000 },
-      { aspect: 3, height: 0 },
-      { aspect: 4, height: 0 },
-    ],
     HomeAspect: [
       { home: "5", aspect: 1 },
       { home: "9", aspect: 2 },
@@ -36,6 +30,7 @@ const finished = (overrides: Record<string, Record<string, unknown>[]> = {}) => 
       { entity_id: "9", glory: String(300n * GLORY), contribution: "0" },
       { entity_id: "11", glory: String(GLORY - 1n), contribution: "0" },
     ],
+    GlorySpent: [{ entity_id: "9", spent: String(200n * GLORY) }],
     Structure: [
       { entity_id: "5", owner: "0x0456" },
       { entity_id: "9", owner: "0x789" },
@@ -58,53 +53,54 @@ const serving = (world = finished(), blocks: Record<string, number> = {}) =>
     const models = world.models.filter(({ model }) => asked.split(",").includes(model));
     return Response.json({ ...world, confirmed_block: blocks[asked] ?? world.confirmed_block, models });
   });
-const read = () => readFinishedRace(connection, "http://127.0.0.1:8081", 7, network);
+const MEMBERS = "HomeAspect,RaceMember,GlorySpent,Structure";
+const read = () => readRaceHoldings(connection, "http://127.0.0.1:8081", 7, network);
 beforeEach(() => {
   vi.resetAllMocks();
   header.mockResolvedValue({ block_number: 10, timestamp: 900 });
   serving();
 });
 
-it("reads what a finished race owes each home and the account that owns it", async () => {
-  expect(await read()).toEqual({
-    total: 201_000n * LORDS,
+it("reads the Glory each home still holds, won less spent, once the race has a result", async () => {
+  const holdings = await read();
+  expect(holdings!.members).toEqual([
+    { home: 5n, held: 100n * GLORY },
+    { home: 9n, held: 100n * GLORY },
+    { home: 11n, held: GLORY - 1n },
+    { home: 12n, held: 0n },
+  ]);
+  expect(network.mock.calls.map(([url]) => String(url))).toEqual([
+    "http://127.0.0.1:8081/games/7/snapshot?models=RaceResult",
+    "http://127.0.0.1:8081/games/7/snapshot?models=HomeAspect%2CRaceMember%2CGlorySpent%2CStructure&aspect_members=true",
+  ]);
+});
+it("owes each home its share of the funded pool by held Glory, to the account that owns it", async () => {
+  expect(owedRace((await read())!, 1_000n * LORDS)).toEqual({
+    total: 1_000n * LORDS,
     rewards: [
-      { home: 5n, aspect: 1, amount: 1000n * LORDS, owner: "0x456" },
-      { home: 9n, aspect: 2, amount: 200_000n * LORDS, owner: "0x789" },
+      { home: 5n, amount: 500n * LORDS, owner: "0x456" },
+      { home: 9n, amount: 500n * LORDS, owner: "0x789" },
     ],
   });
-  expect(network.mock.calls.map(([url]) => String(url))).toEqual([
-    "http://127.0.0.1:8081/games/7/snapshot?models=RaceResult%2CAspectHyperstructure",
-    "http://127.0.0.1:8081/games/7/snapshot?models=HomeAspect%2CRaceMember%2CStructure&aspect_members=true",
-  ]);
 });
 it("owes nothing to read while the race has no result", async () => {
   serving(finished({ RaceResult: [] }));
   expect(await read()).toBeNull();
   expect(network).toHaveBeenCalledTimes(1);
 });
-it("pays no first-finish share when the season ends with no Aspect finished", async () => {
-  serving(finished({ RaceResult: [{ winner: null, ended_at: "900", scheduled_end_at: "900" }] }));
-  expect((await read())!.total).toBe(101_000n * LORDS);
+it("refuses a rewarded home without an owner", async () => {
+  serving(finished({ Structure: [{ entity_id: "5", owner: "0x456" }] }));
+  await expect(read().then((holdings) => owedRace(holdings!, 1_000n * LORDS))).rejects.toThrow("race_home_unowned");
 });
-it.each([
-  ["a rewarded home without an owner", { Structure: [{ entity_id: "5", owner: "0x456" }] }, "race_home_unowned"],
-  ["a missing Aspect height", { AspectHyperstructure: [{ aspect: 1, height: 100 }] }, "race_heights_incomplete"],
-  ["a home in an unknown Aspect", { HomeAspect: [{ home: "5", aspect: 0 }] }, "race_member_invalid"],
-  [
-    "an unsafe Glory value",
-    { RaceMember: [{ entity_id: "5", glory: 1e30, contribution: "0" }] },
-    "unsafe_snapshot_integer",
-  ],
-])("refuses %s", async (_, overrides, message) => {
-  serving(finished(overrides));
-  await expect(read()).rejects.toThrow(message);
+it("refuses an unsafe Glory value", async () => {
+  serving(finished({ RaceMember: [{ entity_id: "5", glory: 1e30, contribution: "0" }] }));
+  await expect(read()).rejects.toThrow("unsafe_snapshot_integer");
 });
 it("owes nothing from members read at a block older than the one the result was read at", async () => {
-  serving(finished(), { "HomeAspect,RaceMember,Structure": 9 });
+  serving(finished(), { [MEMBERS]: 9 });
   expect(await read()).toBeNull();
-  serving(finished(), { "HomeAspect,RaceMember,Structure": 11 });
-  expect((await read())!.total).toBe(201_000n * LORDS);
+  serving(finished(), { [MEMBERS]: 11 });
+  expect((await read())!.members).toHaveLength(4);
 });
 it("reads nothing from an unavailable Herald", async () => {
   network.mockResolvedValue(new Response(null, { status: 503 }));

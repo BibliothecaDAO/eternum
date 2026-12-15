@@ -1620,6 +1620,35 @@ const questRecords = async (b, baseUrl, out) => {
   return records;
 };
 
+const PAID_LORDS = "1,420";
+const REWARD_PAGES = [
+  { name: "reward-waiting", path: "/lab/app/reward-waiting/?capture=1", paid: false },
+  { name: "reward-urgent", path: "/lab/app/reward-urgent/?capture=1", paid: false },
+  { name: "reward-paid", path: "/lab/app/reward-paid/profile?capture=1#wallet", paid: true },
+];
+const rewardShown = `(() => {
+  const told = [...document.querySelectorAll('[role="dialog"], [data-reward-banner]')];
+  return { told: told.length, text: told.map((each) => each.innerText).join(" "), unit: told.some((each) => each.querySelector("[data-reward-amount]")) };
+})()`;
+const rewardChecks = (paid) => (b) => {
+  const shown = b.evaluate(rewardShown);
+  return paid
+    ? [{ check: "the paid reward names the amount the ledger paid", ok: shown.text.includes(PAID_LORDS), shown }]
+    : [
+        {
+          check: "a reward not yet paid is told with no amount",
+          ok: shown.told > 0 && !shown.unit && !shown.text.includes(PAID_LORDS),
+          shown,
+        },
+      ];
+};
+const rewardPages = (desktop) =>
+  REWARD_PAGES.map(({ name, path, paid }) => ({
+    name: `${name}-${desktop ? "desktop" : "phone"}`,
+    path,
+    more: rewardChecks(paid),
+  }));
+
 const qa1 = (cases) =>
   cases.map(({ name, path, act, more }) => ({ name: `qa1-${name}`, path: `/lab/app/${path}?capture=1`, act, more }));
 
@@ -1685,6 +1714,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         }
         if (parts.includes("sheet")) records.push(...(await sheetElements(b, baseUrl, out)));
         if (parts.includes("recap")) records.push(...(await recapRecords(b, baseUrl, out)));
+        if (parts.includes("reward")) {
+          for (const page of rewardPages(true)) records.push(await shoot(b, baseUrl, out, page));
+          b.run("set", "viewport", ...PHONE);
+          for (const page of rewardPages(false)) records.push(await shoot(b, baseUrl, out, page));
+          b.run("set", "viewport", ...VIEWPORT);
+        }
         if (parts.includes("phone")) records.push(...(await phoneRecords(b, baseUrl, out)));
         if (parts.includes("boards")) {
           for (const page of boardPages(true)) records.push(await shoot(b, baseUrl, out, page));

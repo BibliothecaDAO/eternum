@@ -92,7 +92,12 @@ import { answerLabChat } from "./lab-chat";
 import { AppChatConnection } from "../chat/app-chat";
 import { ChatPage } from "../chat/chat-page";
 import { seasonRealm } from "../season-pick";
-import { seasonRewardLedgerKey, seasonRewardRosterKey, type SeasonRewardLedgerRead } from "../value/season-reward";
+import {
+  heldGloryKey,
+  seasonRewardLedgerKey,
+  seasonRewardRosterKey,
+  type SeasonRewardLedgerRead,
+} from "../value/season-reward";
 import { SeasonRewardProvider } from "../value/season-end-popup";
 import { useRaceSceneHeld } from "@/ui/features/frontier/aspect/race-scene";
 import { RACE_CLAIM_WINDOW_SECONDS } from "@realms-world/value-ledger/codecs";
@@ -306,6 +311,7 @@ const seedLabSeasonReward = (client: QueryClient, screen: LabScreen) => {
   };
   client.setQueryData(seasonRewardRosterKey(LAB_CHAIN, ended.game_id, aspect), roster);
   client.setQueryData(seasonRewardLedgerKey(LAB_CHAIN, ended.game_id, realm.entity_id), ledger);
+  client.setQueryData(heldGloryKey(LAB_CHAIN, ended.game_id, realm.entity_id), 5_000n * RESOURCE_PRECISION_BIGINT);
 };
 
 function installLabFixtures(screen: LabScreen, field: number | null): () => void {

@@ -1,6 +1,6 @@
-import type { HeraldAspectRosterMember } from "@bibliothecadao/eternum/game-sync";
+import { readGameRows, type HeraldAspectRosterMember } from "@bibliothecadao/eternum/game-sync";
 import type { GameRef } from "@bibliothecadao/eternum/shard";
-import { aspects, raceRewards, type AspectId } from "@bibliothecadao/types";
+import { sharesRaceReward, type AspectId } from "@bibliothecadao/types";
 import { whatsNewLine } from "@realms-world/identity";
 import { RACE_CLAIM_WINDOW_SECONDS } from "@realms-world/value-ledger/codecs";
 import { skipToken, useQuery } from "@tanstack/react-query";
@@ -10,6 +10,7 @@ import { useLocation } from "react-router-dom";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { payoutAddressOf } from "@/hooks/context/payout-wallet";
 import { L2_CHAIN, L2_LEDGER_DEPLOYMENT_BLOCK } from "@/runtime/l2-rpc";
+import { requireOpenShard } from "@/runtime/world/shards";
 import { seeLine } from "@/ui/features/frontier/opening/opening-store";
 
 import {
@@ -18,6 +19,7 @@ import {
   gameRefOf,
   isAspectSeason,
   useDirectory,
+  useRealmsPlayer,
   useSettledGames,
 } from "../herald";
 import { gameKey } from "../play/play-board";
@@ -59,29 +61,23 @@ const prizeStageOf = (reward: SeasonRewardState | null): PrizeStage => {
 const aspectOfRealm = (realm: { aspect: AspectId | null; realm_id: number }): AspectId | null =>
   realm.aspect ?? realmHomeOf(realm.realm_id).aspect;
 
-export const seasonRewardAmountLords = (
-  game: Pick<AspectSeasonGame, "aspect_race">,
-  homeEntityId: number,
-  aspect: AspectId,
-  members: readonly HeraldAspectRosterMember[],
-): bigint => {
-  if (game.aspect_race.winner === undefined) return 0n;
-  const { rewards } = raceRewards({
-    winner: game.aspect_race.winner,
-    heights: aspects.map(({ id }) => ({ aspect: id, height: game.aspect_race.heights[id] })),
-    members: members.map((member) => ({
-      home: BigInt(member.entity_id),
-      aspect,
-      glory: BigInt(member.glory),
-    })),
-  });
-  const own = rewards.find((reward) => reward.home === BigInt(homeEntityId));
-  return own?.amount ?? 0n;
+const HELD_MODELS = ["RaceMember", "GlorySpent"] as const;
+
+const readHeldGlory = async ({ chainId, gameId }: GameRef, owner: string, home: number): Promise<bigint> => {
+  const { url } = await requireOpenShard(chainId);
+  const snapshot = await readGameRows(url, { id: gameId, models: HELD_MODELS, owner });
+  const amount = (model: (typeof HELD_MODELS)[number], field: string) => {
+    const row = snapshot.models
+      .find((each) => each.model === model)
+      ?.rows.find(({ value }) => BigInt(String(value.entity_id)) === BigInt(home));
+    return row ? BigInt(String(row.value[field])) : 0n;
+  };
+  return amount("RaceMember", "glory") - amount("GlorySpent", "spent");
 };
 
 export const deriveSeasonRewardState = (input: {
   seasonTitle: string;
-  earnedLords: bigint;
+  owed: boolean;
   payoutWallet: string | null;
   ledger: SeasonRewardLedgerRead | null;
   now: number;
@@ -89,10 +85,7 @@ export const deriveSeasonRewardState = (input: {
 }): SeasonRewardState | null => {
   if (input.ledger === null) return null;
   const explorer = input.explorerUrl ?? L2_CHAIN.explorer;
-  const base = {
-    seasonTitle: input.seasonTitle,
-    lords: input.earnedLords,
-  };
+  const base = { seasonTitle: input.seasonTitle };
   if (input.ledger.paid && input.ledger.paid.amount > 0n) {
     return {
       ...base,
@@ -102,7 +95,7 @@ export const deriveSeasonRewardState = (input: {
       transactionUrl: input.ledger.transactionHash ? `${explorer}/tx/${input.ledger.transactionHash}` : null,
     };
   }
-  if (input.earnedLords <= 0n) return null;
+  if (!input.owed) return null;
   if (input.ledger.closed) return null;
   if (input.ledger.postedAt === null) return { ...base, status: "unposted", wallet: input.payoutWallet };
   const deadline = input.ledger.postedAt + RACE_CLAIM_WINDOW_SECONDS;
@@ -214,6 +207,28 @@ export const useSeasonRewardRoster = (ref: GameRef | null, aspect: AspectId | nu
     staleTime: 60_000,
   });
 
+export const heldGloryKey = (chainId: string, gameId: number, home: number) =>
+  ["shell", "held-glory", chainId, gameId, home] as const;
+
+const useHeldGlory = (ref: GameRef | null, home: number | null) => {
+  const owner = useRealmsPlayer().data;
+  return useQuery({
+    queryKey: ref && home !== null ? heldGloryKey(ref.chainId, ref.gameId, home) : ["shell", "held-glory", "none"],
+    queryFn: ref && home !== null && owner ? () => readHeldGlory(ref, owner, home) : skipToken,
+    staleTime: Infinity,
+  });
+};
+
+export const useSeasonRewardLedger = (ref: GameRef | null, home: number | null) =>
+  useQuery({
+    queryKey:
+      ref && home !== null
+        ? seasonRewardLedgerKey(ref.chainId, ref.gameId, home)
+        : ["shell", "season-reward-ledger", "none"],
+    queryFn: ref && home !== null ? () => readRaceLedger(ref.chainId, ref.gameId, home) : skipToken,
+    staleTime: 60_000,
+  });
+
 export const seasonRewardLedgerKey = (chainId: string, gameId: number, home: number) =>
   ["shell", "season-reward-ledger", chainId, gameId, home] as const;
 
@@ -243,6 +258,7 @@ export const useSeasonEnd = (): SeasonEnd | null => {
   const ref = candidate ? gameRefOf(candidate) : null;
 
   const rosterQuery = useSeasonRewardRoster(ref, aspect);
+  const held = useHeldGlory(ref, realm?.entity_id ?? null);
 
   const ledgerQuery = useQuery({
     queryKey:
@@ -258,13 +274,10 @@ export const useSeasonEnd = (): SeasonEnd | null => {
     },
   });
 
-  const earnedLords =
-    candidate && realm && aspect !== null && rosterQuery.data
-      ? seasonRewardAmountLords(candidate, realm.entity_id, aspect, rosterQuery.data)
-      : 0n;
+  const owed = held.data !== undefined && sharesRaceReward(held.data);
   const ticking =
     candidate !== null &&
-    earnedLords > 0n &&
+    owed &&
     ledgerQuery.data !== null &&
     ledgerQuery.data !== undefined &&
     !ledgerQuery.data.paid &&
@@ -278,10 +291,10 @@ export const useSeasonEnd = (): SeasonEnd | null => {
     aspect,
     member: rosterQuery.data.find((row) => Number(row.entity_id) === realm.entity_id) ?? null,
     members: rosterQuery.data.length,
-    rewardRead: earnedLords === 0n || ledgerQuery.data !== undefined,
+    rewardRead: held.data !== undefined && (!owed || ledgerQuery.data !== undefined),
     reward: deriveSeasonRewardState({
       seasonTitle: seasonTitle(candidate),
-      earnedLords,
+      owed,
       payoutWallet,
       ledger: ledgerQuery.data ?? null,
       now,

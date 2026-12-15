@@ -9,7 +9,7 @@ import {
   type HeraldGameSnapshot,
   type HeraldHistoryEvent,
 } from "@bibliothecadao/eternum/game-sync";
-import { aspects, sharesAspectReward, type AspectId } from "@bibliothecadao/types";
+import { aspects, sharesRaceReward, type AspectId } from "@bibliothecadao/types";
 import { skipToken, useQueries, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
@@ -19,7 +19,7 @@ import { type AspectSeasonGame, gameRefOf, useRealmsPlayer } from "../herald";
 import { seasonPlayerAspect } from "../season";
 import { seasonRealm } from "../season-pick";
 import { wholeLordsOf } from "../value/ledger";
-import { seasonRewardAmountLords, useSeasonRewardRoster } from "../value/season-reward";
+import { useSeasonRewardLedger, useSeasonRewardRoster } from "../value/season-reward";
 
 const HOME_MODELS = ["Structure", "RaceMember", "QuestProgress"] as const;
 
@@ -113,6 +113,7 @@ export const useRaceHome = (game: AspectSeasonGame): RaceHomeRead => {
   const aspect = seasonPlayerAspect(game);
   const held = player && realm && aspect !== null ? { player, home: realm.entity_id, aspect } : null;
   const roster = useSeasonRewardRoster(ref, held?.aspect ?? null);
+  const paid = useSeasonRewardLedger(ref, held?.home ?? null).data?.paid?.amount ?? 0n;
   const deeds = useQuery({
     queryKey: ["shell", "race-deeds", ref.chainId, ref.gameId, held?.home],
     queryFn: held ? () => readRaceDeeds(ref, held.player, held.home) : skipToken,
@@ -121,9 +122,9 @@ export const useRaceHome = (game: AspectSeasonGame): RaceHomeRead => {
   const home = useMemo(
     () =>
       player && aspect !== null && roster.data && deeds.data
-        ? raceHomeOf(game, { player, aspect }, roster.data, deeds.data)
+        ? raceHomeOf({ player, aspect, paid }, roster.data, deeds.data)
         : null,
-    [game, player, aspect, roster.data, deeds.data],
+    [player, aspect, paid, roster.data, deeds.data],
   );
   if (!held) return { state: realm && namingPlayer ? "reading" : "none" };
   const failed = [roster, deeds].filter((read) => read.isError && read.data === undefined);
@@ -134,8 +135,7 @@ export const useRaceHome = (game: AspectSeasonGame): RaceHomeRead => {
 };
 
 const raceHomeOf = (
-  game: AspectSeasonGame,
-  { player, aspect }: { player: string; aspect: AspectId },
+  { player, aspect, paid }: { player: string; aspect: AspectId; paid: bigint },
   roster: readonly HeraldAspectRosterMember[],
   deeds: RaceDeeds,
 ): RaceHome | null => {
@@ -148,12 +148,12 @@ const raceHomeOf = (
     rank: member.rank,
     members: roster.length,
     glory: gloryOf(member),
-    lords: wholeLordsOf(seasonRewardAmountLords(game, deeds.home, aspect, roster)),
+    lords: wholeLordsOf(paid),
   };
 };
 
 export const gloryOf = ({ glory }: HeraldAspectRosterMember): number =>
-  sharesAspectReward(BigInt(glory)) ? gloryAmount(glory) : 0;
+  sharesRaceReward(BigInt(glory)) ? gloryAmount(glory) : 0;
 
 export const hasDeeds = ({ glory, height, sites, battles, tiles, quests }: RaceHome): boolean =>
   [glory, height, sites.total, battles.count, tiles.count, quests].some((done) => done > 0);
@@ -177,7 +177,7 @@ export const useRaceChampions = ({ chainId, gameId }: GameRef): RaceChampion[] =
     })),
   }).flatMap(({ data }, index) => {
     const first = data?.members[0];
-    return first && sharesAspectReward(BigInt(first.glory))
+    return first && sharesRaceReward(BigInt(first.glory))
       ? [{ aspect: aspects[index]!.id, owner: first.owner, glory: gloryAmount(first.glory) }]
       : [];
   });

@@ -2,7 +2,6 @@ import { createContext, useContext } from "react";
 
 interface SeasonRewardBase {
   seasonTitle: string;
-  lords: bigint;
 }
 
 export type SeasonRewardState =
@@ -25,6 +24,7 @@ export type SeasonRewardState =
     })
   | (SeasonRewardBase & {
       status: "paid";
+      lords: bigint;
       wallet: string;
       transactionUrl: string | null;
     });

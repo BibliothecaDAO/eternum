@@ -1,9 +1,18 @@
 import fs from "node:fs";
 import { Contract, hash } from "starknet";
 import { loadJsonConfigFile } from "../../../../../scripts-runtime/js/config.js";
-import { assertLedgerTreasury, fundingCalls, owedByRace, withRaceRewards } from "./race-plan.js";
+import { assertLedgerTreasury, fundingCalls, withRaceRewards } from "./race-plan.js";
 
-export function raceSteps({ provider, account, builtClassHash, addressBook, readFinishedRace, readRelayReceipt, log }) {
+export function raceSteps({
+  provider,
+  account,
+  builtClassHash,
+  addressBook,
+  readPoolCents,
+  quoteLords,
+  readRelayReceipt,
+  log,
+}) {
   return { declare: declareRewardsClass, deploy: deployRewards, fund: fundRace, status: printRaceStatus };
 
   async function declareRewardsClass(plan, execute) {
@@ -33,12 +42,13 @@ export function raceSteps({ provider, account, builtClassHash, addressBook, read
   async function fundRace(plan, execute) {
     const race = await readRace(plan);
     if (race.funded) return log("race_fund_checked", { funded: true, race });
-    const finished = await readFinishedRace(plan);
-    if (!finished) throw new Error(`Game ${plan.game} has no confirmed race result: fund it once its race is finished`);
+    const cents = await readPoolCents(plan);
+    if (cents === null)
+      throw new Error(`Game ${plan.game} has no confirmed race result: fund it once its race is finished`);
     await assertLedgerAdmin(plan);
-    await assertLordsBalance(plan, finished.total);
-    const owed = owedByRace(finished);
-    const calls = fundingCalls(plan, finished.total);
+    const owed = { cents, lords: await quoteLords(cents) };
+    await assertLordsBalance(plan, owed.lords);
+    const calls = fundingCalls(plan, owed.lords);
     if (!execute) return log("race_fund_checked", { funded: false, owed, signer: plan.signer, transaction: calls });
     await account.execute(plan.signer, calls);
     log("race_fund_complete", { owed, race: await readRace(plan) });

@@ -24,14 +24,7 @@ import {
   type RaceBoard,
 } from "@bibliothecadao/eternum/game-client";
 import type { GameRef } from "@bibliothecadao/eternum/shard";
-import {
-  aspectLordsWorth,
-  raceFinishers,
-  aspectRewardShare,
-  aspects,
-  catalogAspectId,
-  sharesAspectReward,
-} from "@bibliothecadao/types";
+import { aspects, catalogAspectId } from "@bibliothecadao/types";
 import { readFrontierRealm, useFrontierRealm } from "../frontier-home";
 import { deepLockLine, realmLayers } from "../hud/map-layers";
 import { ASPECT_EFFECT_MODELS, type AspectEffects, readAspectEffects } from "./aspect-effects";
@@ -165,13 +158,6 @@ export function seasonBoard(
   identityOf: (home: bigint) => GloryIdentity | null,
   effects: AspectEffects,
 ): Omit<SeasonLeaderboardProps, "onClose" | "goToDeep" | "names" | "onVisit"> {
-  const finishers = raceFinishers(board.standings, board.result?.winner ?? null);
-  const pools = new Map(
-    board.standings.map((row) => [
-      row.aspect,
-      aspectLordsWorth(row.height, finishers.includes(row.aspect) ? finishers.length : 0),
-    ]),
-  );
   const places = globalPlaces(board.aspects);
   return {
     race: board.standings.map((row) => {
@@ -180,7 +166,6 @@ export function seasonBoard(
         aspectId,
         rank: row.rank,
         height: row.height,
-        pool: pools.get(row.aspect)!,
         own: row.aspect === board.own?.aspect,
         altar: board.altars?.[aspectId] ?? null,
         effects: effects.get(aspectId) ?? [],
@@ -194,24 +179,7 @@ export function seasonBoard(
       roster: nativeAspectRoster(members, identityOf, places),
     })),
     ownHome: board.own?.members.find((member) => member.mine)?.home.toString() ?? null,
-    estimates: estimatedLords(board, pools),
   };
-}
-
-function estimatedLords(board: RaceBoard, pools: ReadonlyMap<number, number>): Map<string, number> {
-  const estimates = new Map<string, number>();
-  for (const { aspect, members } of board.aspects) {
-    const pool = BigInt(pools.get(aspect) ?? 0);
-    const shared = members
-      .filter((member) => sharesAspectReward(member.glory))
-      .reduce((sum, member) => sum + member.glory, 0n);
-    for (const member of members)
-      estimates.set(
-        member.home.toString(),
-        sharesAspectReward(member.glory) ? Number(aspectRewardShare(pool, member.glory, shared)) : 0,
-      );
-  }
-  return estimates;
 }
 
 function aspectName(id: number): string {

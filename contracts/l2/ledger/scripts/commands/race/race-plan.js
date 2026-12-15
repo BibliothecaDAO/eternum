@@ -1,5 +1,3 @@
-import { aspects } from "../../../../../../packages/types/src/constants/aspects.ts";
-
 const UINT128 = 2n ** 128n;
 
 const RACE_STEPS = ["declare", "deploy", "fund", "status"];
@@ -18,20 +16,8 @@ export function buildRacePlan({ step, book, addresses, environment, options }) {
   };
   if (step === "declare") return plan;
   if (step === "deploy") return { ...plan, constructorCalldata: [plan.ledger, plan.treasury] };
-  return { ...plan, rewards: requireDeployed(plan.rewards, source), ...raceKey(options) };
-}
-
-export function owedByRace({ total, rewards }) {
-  return {
-    total,
-    homes: rewards.length,
-    aspects: Object.fromEntries(
-      aspects.map(({ id, name }) => [
-        name,
-        rewards.filter(({ aspect }) => aspect === id).reduce((sum, { amount }) => sum + amount, 0n),
-      ]),
-    ),
-  };
+  const race = { ...plan, rewards: requireDeployed(plan.rewards, source), ...raceKey(options) };
+  return step === "fund" ? { ...race, poolCents: dollarPool(options) } : race;
 }
 
 export function assertLedgerTreasury(plan, storedTreasury) {
@@ -60,6 +46,12 @@ function raceKey(options) {
   const game = Number(requireValue(options.game, "--game"));
   if (!Number.isSafeInteger(game) || game <= 0) throw new Error("--game must be a game id");
   return { shard: requireAddress(options.shard, "--shard"), game };
+}
+
+function dollarPool(options) {
+  const dollars = Number(requireValue(options.dollars, "--dollars"));
+  if (!Number.isSafeInteger(dollars) || dollars <= 0) throw new Error("--dollars must be a whole dollar pool");
+  return dollars * 100;
 }
 
 function requireDeployed(rewards, source) {

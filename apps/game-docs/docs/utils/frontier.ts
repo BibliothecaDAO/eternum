@@ -55,7 +55,6 @@ import { triumphHead, worldBaneHead } from "./bane-faces";
 import { relicEffect } from "../../../game/src/ui/features/frontier/relics/relic-catalog";
 import {
   sharedWords,
-  ASPECT_REWARD,
   BiomeType,
   BuildingType,
   DEEP_BEASTS,
@@ -73,10 +72,8 @@ import {
   RESOURCE_PRECISION,
   STORE_PRODUCTS,
   TroopType,
-  aspectLordsWorth,
   aspectName,
   aspects,
-  raceLordsCeiling,
   baneQuests,
   beastOf,
   buildingName,
@@ -966,11 +963,6 @@ export const FRONTIER = {
     lastTriumphStage: n(raceRules.STAGE_COUNT - 1),
     stageHeight: n(racePreset.stageHeight),
     finishHeight: n(finishHeight),
-    lordsPerHeight: n(ASPECT_REWARD.lordsPerHeight),
-    finishBonus: n(ASPECT_REWARD.finishBonus),
-    maxFinishLords: n(aspectLordsWorth(finishHeight, 1)),
-    maxSeasonLords: n(raceLordsCeiling(finishHeight)),
-    gloryToShare: n(ASPECT_REWARD.gloryToShare),
     triumphTable,
   },
   glory: {

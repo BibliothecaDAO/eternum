@@ -155,7 +155,6 @@ const RACE: SeasonAspect[] = [
     aspectId: 2,
     rank: 1,
     height: 6_400,
-    pool: 64_000,
     own: false,
     altar: { charge: 0, threshold: 1_000 },
     effects: [],
@@ -164,7 +163,6 @@ const RACE: SeasonAspect[] = [
     aspectId: 1,
     rank: 2,
     height: 5_200,
-    pool: 52_000,
     own: true,
     altar: { charge: 300, threshold: 1_000 },
     effects: [
@@ -176,19 +174,12 @@ const RACE: SeasonAspect[] = [
     aspectId: 3,
     rank: 3,
     height: 2_800,
-    pool: 28_000,
     own: false,
     altar: { charge: 0, threshold: 1_000 },
     effects: [],
   },
-  { aspectId: 4, rank: 4, height: 900, pool: 9_000, own: false, altar: null, effects: [] },
+  { aspectId: 4, rank: 4, height: 900, own: false, altar: null, effects: [] },
 ];
-const ESTIMATES = new Map([
-  ["9", 39_000],
-  ["7", 13_000],
-  ["11", 30_000],
-  ["13", 28_000],
-]);
 
 const renderBoard = (over: Partial<SeasonLeaderboardProps> = {}, on: "phone" | "desktop" = "phone") => {
   layout.value = on;
@@ -205,7 +196,6 @@ const renderBoard = (over: Partial<SeasonLeaderboardProps> = {}, on: "phone" | "
             result={null}
             rosters={nativeRosters(SMALL)}
             ownHome={OWN_HOME}
-            estimates={ESTIMATES}
             names="ready"
             onVisit={() => undefined}
             onClose={() => undefined}
@@ -223,7 +213,7 @@ const risen = (height: number) => `${Math.round((height / FINISH) * 100)}%`;
 const tableRows = (host: HTMLElement) =>
   [...host.querySelectorAll<HTMLElement>("[data-glory]")].map((cell) => cell.parentElement!);
 
-it("draws one table row for each board row, the player's own lit, a Seal holder's name marked, and each row's Glory and estimated LORDS", () => {
+it("draws one table row for each board row, the player's own lit, a Seal holder's name marked, and each row's Glory with no LORDS figure", () => {
   const { host, unmount } = renderBoard();
   const drawn = tableRows(host);
   const rows = boardRows(nativeRosters(SMALL), OWN_HOME);
@@ -236,9 +226,7 @@ it("draws one table row for each board row, the player's own lit, a Seal holder'
     rows.map((row) => row.key === String(SEAL_HOLDER)),
   );
   expect(drawn.map((row) => row.querySelector("[data-glory]")?.textContent)).toEqual(rows.map((row) => row.glory));
-  expect(drawn.map((row) => row.querySelector("[data-lords]")?.textContent)).toEqual(
-    rows.map((row) => formatShort(ESTIMATES.get(row.key) ?? 0)),
-  );
+  expect(host.querySelector("[data-lords]")).toBeNull();
   unmount();
 });
 
@@ -266,7 +254,7 @@ it("offers a retry when the names cannot be read", () => {
   unmount();
 });
 
-it("draws the race on a phone as four towers lit to their height, each with its place, LORDS, altar ring and today's Triumphs and Bane, in the panel's one scroll", () => {
+it("draws the race on a phone as four towers lit to their height, each with its place, altar ring and today's Triumphs and Bane, in the panel's one scroll", () => {
   const { host, unmount } = renderBoard();
   const board = host.querySelector('[data-season-board="towers"]')!;
   const towers = [...board.querySelectorAll<HTMLElement>("[data-aspect-id]")];
@@ -277,7 +265,6 @@ it("draws the race on a phone as four towers lit to their height, each with its 
     const rise = tower.querySelector<HTMLElement>(`[aria-label="${words.aspectPage.height(aspect.height, FINISH)}"]`)!;
     expect(rise.style.getPropertyValue("--rise")).toBe(risen(aspect.height));
     expect(rise.textContent).toContain(formatShort(aspect.height));
-    expect(tower.querySelector('[aria-label="' + words.seasonBoard.pool(aspect.pool) + '"]')).not.toBeNull();
     expect(ringsOf(tower)).toEqual(ringOf(aspect));
     expect(effectsOf(tower)).toEqual(aspect.effects.map(({ kind, name }) => [kind, name]));
   });
@@ -303,30 +290,15 @@ it("draws the race on a desktop as four lanes, each Aspect's altar ring, Triumph
   unmount();
 });
 
-it("shows a desktop each Aspect's height and LORDS and each row's LORDS in full, and a phone the short forms", () => {
-  const figures = (on: "phone" | "desktop") => {
+it("shows a desktop each Aspect's height in full and a phone the short form", () => {
+  const heights = (on: "phone" | "desktop") => {
     const { host, unmount } = renderBoard({}, on);
-    const shown = {
-      heights: [...host.querySelectorAll("[data-race-height]")].map((height) => height.textContent),
-      pools: RACE.map(
-        (aspect) => host.querySelector(`[aria-label="${words.seasonBoard.pool(aspect.pool)}"]`)?.textContent,
-      ),
-      lords: tableRows(host).map((row) => row.querySelector("[data-lords]")?.textContent),
-    };
+    const shown = [...host.querySelectorAll("[data-race-height]")].map((height) => height.textContent);
     unmount();
     return shown;
   };
-  const lords = boardRows(nativeRosters(SMALL), OWN_HOME).map((row) => ESTIMATES.get(row.key) ?? 0);
-  expect(figures("desktop")).toEqual({
-    heights: ["6,400", "5,200", "2,800", "900"],
-    pools: ["64,000", "52,000", "28,000", "9,000"],
-    lords: lords.map((amount) => amount.toLocaleString("en-US")),
-  });
-  expect(figures("phone")).toEqual({
-    heights: ["6.4K", "5.2K", "2.8K", "900"],
-    pools: ["64K", "52K", "28K", "9K"],
-    lords: lords.map((amount) => formatShort(amount)),
-  });
+  expect(heights("desktop")).toEqual(["6,400", "5,200", "2,800", "900"]);
+  expect(heights("phone")).toEqual(["6.4K", "5.2K", "2.8K", "900"]);
 });
 
 it("pins Go to Deep in the panel's foot, once, and a locked Deep's reason and fix there too", () => {

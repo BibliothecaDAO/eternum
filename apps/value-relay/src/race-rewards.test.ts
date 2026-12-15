@@ -32,7 +32,10 @@ vi.mock("starknet", async (original) => ({
   },
 }));
 vi.mock("./frontier-games", () => ({ readFrontierGames: shard.games }));
-vi.mock("./race-facts", () => ({ readFinishedRace: shard.race }));
+vi.mock("./race-facts", async (original) => ({
+  ...(await original<typeof import("./race-facts")>()),
+  readRaceHoldings: shard.race,
+}));
 vi.mock("./shard-snapshot", async (original) => ({
   ...(await original<typeof import("./shard-snapshot")>()),
   readConfirmedSnapshot: shard.snapshot,
@@ -48,13 +51,23 @@ const ledger = {
   privateKey: "0x1",
   unfundedIsFault: false,
 };
-const reward = (home: bigint, amount: bigint, owner: string) => ({ home, aspect: 1, amount, owner });
-const race = { total: 30n, rewards: [reward(5n, 10n, "0xa5"), reward(9n, 20n, "0xa9")] };
-const settlement = { chainId: "0x2", gameId: 7, race };
+const GLORY = 10n ** 9n;
+const reward = (home: bigint, amount: bigint, owner: string) => ({ home, amount, owner });
+const holdingsOf = (rewards: readonly ReturnType<typeof reward>[]) => ({
+  members: rewards.map(({ home, amount }) => ({ home, held: amount * GLORY })),
+  owners: new Map(rewards.map(({ home, owner }) => [home, BigInt(owner)])),
+});
+const settlement = {
+  chainId: "0x2",
+  gameId: 7,
+  holdings: holdingsOf([reward(5n, 10n, "0xa5"), reward(9n, 20n, "0xa9")]),
+};
+const owing = (rewards: readonly ReturnType<typeof reward>[]) => ({ ...settlement, holdings: holdingsOf(rewards) });
 const season = (
   state: Partial<Record<"funded" | "pool" | "posted" | "postedAt" | "total" | "paid" | "closed", string>>,
 ) => {
-  const fields = { funded: "1", pool: "500", posted: "0", postedAt: "0", total: "0", paid: "0", closed: "0", ...state };
+  const pool = state.total && state.total !== "0" ? state.total : "30";
+  const fields = { funded: "1", pool, posted: "0", postedAt: "0", total: "0", paid: "0", closed: "0", ...state };
   return response(raceRewardsAbi, "get_race", {
     funded: fields.funded === "1",
     pool: { low: fields.pool, high: 0 },
@@ -151,10 +164,8 @@ it("skips an unfunded race on staging and reports it as a fault on production", 
   expect(rpc.execute).not.toHaveBeenCalled();
 });
 
-it("refuses a total above the funded pool, and a posted total that is not its own", async () => {
-  rpc.read.mockResolvedValue(season({ pool: "29" }));
-  await expect(run()).rejects.toThrow("race_total_exceeds_pool");
-  rpc.read.mockResolvedValue(posted({ total: "29" }));
+it("refuses a posted total that is not its own", async () => {
+  rpc.read.mockResolvedValue(posted({ total: "29", pool: "30" }));
   await expect(run()).rejects.toThrow("race_post_differs");
   expect(rpc.execute).not.toHaveBeenCalled();
 });
@@ -221,7 +232,7 @@ it("asks the co-signer for at most twenty homes in a pass while it fails, and re
   cosigner.payRace.mockRejectedValue(new Error("cosigner_unavailable"));
   rpc.read.mockResolvedValue(posted({ total: "25" }));
   rpc.head.mockResolvedValue({ number: 11, hash: "0xab", time: 1000 + WEEK });
-  await expect(run({}, { ...settlement, race: { total: 25n, rewards } })).rejects.toThrow("cosigner_unavailable");
+  await expect(run({}, owing(rewards))).rejects.toThrow("cosigner_unavailable");
   expect(cosigner.payRace).toHaveBeenCalledTimes(20);
   expect(rpc.execute).not.toHaveBeenCalled();
   expect(receipts).toEqual([]);
@@ -252,7 +263,7 @@ it("reads three hundred homes' wallets a hundred at a time and closes with every
   wallets.clear();
   rpc.read.mockResolvedValue(posted({ total: "300" }));
   rpc.head.mockResolvedValue({ number: 11, hash: "0xab", time: 1000 + WEEK });
-  expect(await run({}, { ...settlement, race: { total: 300n, rewards } })).toBeNull();
+  expect(await run({}, owing(rewards))).toBeNull();
   expect(ports.payoutWallets.mock.calls.map(([owners]) => owners.length)).toEqual([100, 100, 100]);
   expect(cosigner.payRace).not.toHaveBeenCalled();
   expect(receipts).toHaveLength(1);
@@ -310,7 +321,7 @@ it("spends none of a pass's twenty payments on the held homes ahead of them", as
     return signature;
   });
   rpc.read.mockResolvedValue(posted({ total: "25" }));
-  expect(await run({}, { ...settlement, race: { total: 25n, rewards } })).toBeNull();
+  expect(await run({}, owing(rewards))).toBeNull();
   expect(sentCalls().map((call) => call.calldata[2])).toEqual(
     Array.from({ length: 20 }, (_, index) => String(index + 4)),
   );
@@ -324,7 +335,7 @@ it("asks about at most twenty held homes a pass, and reaches the homes behind th
   });
   rpc.read.mockResolvedValue(posted({ total: "25" }));
   rpc.head.mockResolvedValue({ number: 10, hash: "0xaa", time: 1000 + WEEK });
-  const pass = () => run({}, { ...settlement, race: { total: 25n, rewards } });
+  const pass = () => run({}, owing(rewards));
   expect(await pass()).toBeNull();
   expect(cosigner.payRace).toHaveBeenCalledTimes(20);
   expect(rpc.execute).not.toHaveBeenCalled();
@@ -341,7 +352,7 @@ it("asks past the homes the co-signer refuses for good, so they never hold back 
     return signature;
   });
   rpc.read.mockResolvedValue(posted({ total: "25" }));
-  await run({}, { ...settlement, race: { total: 25n, rewards } });
+  await run({}, owing(rewards));
   expect(sentCalls().map((call) => call.calldata[2])).toEqual(["21", "22", "23", "24", "25"]);
   expect(receipts).toEqual([]);
 });
@@ -367,7 +378,7 @@ it("sends nothing when the co-signer refuses the post", async () => {
 it("pays at most twenty homes in a pass and leaves the race open for the next", async () => {
   const rewards = Array.from({ length: 25 }, (_, index) => reward(BigInt(index + 1), 1n, "0xa5"));
   rpc.read.mockResolvedValue(posted({ total: "25" }));
-  await run({}, { ...settlement, race: { total: 25n, rewards } });
+  await run({}, owing(rewards));
   expect(rpc.execute).toHaveBeenCalledTimes(1);
   expect(sentCalls().map((call) => call.calldata[2])).toEqual(
     Array.from({ length: 20 }, (_, index) => String(index + 1)),
@@ -411,7 +422,7 @@ it("hands a finished race to the ledger side and never reads it again once its c
     ],
   });
   shard.snapshot.mockImplementation(async (_connection, _herald, gameId) => resultSnapshot(gameId === 7));
-  shard.race.mockResolvedValue(race);
+  shard.race.mockResolvedValue(settlement.holdings);
   const finals = memoryFinalFacts();
   const settle = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce({ block: 8, hash: "0x88" });
   await settleFinishedRaces(connection, "http://127.0.0.1:8081", finals, settle);
@@ -452,7 +463,7 @@ it("settles no race while Herald is unavailable, and one game's failure does not
     if (gameId === 7) throw error;
     return resultSnapshot(true);
   });
-  shard.race.mockResolvedValue(race);
+  shard.race.mockResolvedValue(settlement.holdings);
   expect(await settleFinishedRaces(connection, "http://127.0.0.1:8081", finals, settle)).toEqual([{ game: 7, error }]);
   expect(settle.mock.calls).toEqual([[{ ...settlement, gameId: 8 }]]);
 });

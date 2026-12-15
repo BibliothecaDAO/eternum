@@ -15,12 +15,11 @@ import { type SeasonRewardState, useCurrentSeasonReward } from "./season-reward-
 export const RewardWaitingPill = () => {
   const reward = useCurrentSeasonReward();
   if (!reward || reward.status !== "waiting") return null;
-  const formattedLords = lordsTextOf(reward.lords);
   const left = formatDuration(reward.secondsLeft);
   return (
     <AppLink to={WALLET_PATH} className="reward-pill" data-reward-pill data-urgent={reward.urgent}>
       <Icon name="lords" size={16} />
-      <span>{words.seasonReward.waitingBadge(formattedLords)}</span>
+      <span>{words.seasonReward.waitingBadge}</span>
       <span className="reward-pill__left">{`· ${left}`}</span>
     </AppLink>
   );
@@ -29,13 +28,12 @@ export const RewardWaitingPill = () => {
 export const RewardWaitingBar = () => {
   const reward = useCurrentSeasonReward();
   if (!reward || reward.status !== "waiting") return null;
-  const formattedLords = lordsTextOf(reward.lords);
   const left = formatDuration(reward.secondsLeft);
   return (
     <AppLink to={WALLET_PATH} className="reward-phone-bar" data-reward-bar data-urgent={reward.urgent}>
       <span className="reward-phone-bar__lead">
         <Icon name="lords" size={18} />
-        <span>{words.seasonReward.waitingCompact(formattedLords, left)}</span>
+        <span>{words.seasonReward.waitingCompact(left)}</span>
       </span>
       <span className="reward-phone-bar__cta">{words.seasonReward.linkAction}</span>
     </AppLink>
@@ -50,7 +48,6 @@ export const RewardWaitingDot = ({ className }: { className: string }) => {
 
 export const PayoutWalletRewardBanner = ({ reward }: { reward: SeasonRewardState }) => {
   if (reward.status === "unposted") return null;
-  const formattedLords = lordsTextOf(reward.lords);
   if (reward.status === "waiting") {
     const left = formatDuration(reward.secondsLeft);
     const deadline = formatDate(reward.deadline);
@@ -60,7 +57,7 @@ export const PayoutWalletRewardBanner = ({ reward }: { reward: SeasonRewardState
           <span className="reward-banner__lead">
             <Icon name="lords" size={26} />
             <span className="flex flex-col">
-              <span className="reward-banner__title">{words.seasonReward.waitingBadge(formattedLords)}</span>
+              <span className="reward-banner__title">{words.seasonReward.waitingBadge}</span>
               <span className="reward-banner__sub">{words.seasonReward.waitingSeason(reward.seasonTitle)}</span>
             </span>
           </span>
@@ -69,7 +66,7 @@ export const PayoutWalletRewardBanner = ({ reward }: { reward: SeasonRewardState
             {left}
           </span>
         </div>
-        <p className="reward-banner__body">{words.seasonReward.waitingPanelNote(formattedLords, deadline)}</p>
+        <p className="reward-banner__body">{words.seasonReward.waitingPanelNote(deadline)}</p>
         <p className="reward-banner__sub">{words.wallet.newWalletWaits(PAYOUT_WALLET_CHANGE_SECONDS / 3600)}</p>
       </section>
     );
@@ -82,9 +79,7 @@ export const PayoutWalletRewardBanner = ({ reward }: { reward: SeasonRewardState
             <Icon name="hourglass" size={24} />
             <span className="flex flex-col">
               <span className="reward-banner__title">{words.seasonReward.sendingTitle}</span>
-              <span className="reward-banner__body">
-                {words.seasonReward.sendingBody(formattedLords, shortAddress(reward.wallet))}
-              </span>
+              <span className="reward-banner__body">{words.seasonReward.sendingBody(shortAddress(reward.wallet))}</span>
             </span>
           </span>
         </div>
@@ -97,7 +92,7 @@ export const PayoutWalletRewardBanner = ({ reward }: { reward: SeasonRewardState
         <span className="reward-banner__lead">
           <Icon name="check" size={24} />
           <span className="flex flex-col">
-            <span className="reward-banner__title">{words.seasonReward.paidTitle(formattedLords)}</span>
+            <span className="reward-banner__title">{words.seasonReward.paidTitle(lordsTextOf(reward.lords))}</span>
             <span className="reward-banner__sub">
               {words.seasonReward.paidSub(reward.seasonTitle, shortAddress(reward.wallet))}
             </span>

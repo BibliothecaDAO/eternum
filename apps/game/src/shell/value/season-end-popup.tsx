@@ -111,10 +111,14 @@ const Prize = ({ reward }: { reward: SeasonRewardState }) => (
       <Icon name="lords" size={32} />
     </span>
     <span className="reward-popup__amount">
-      <span className="reward-popup__number">
-        {lordsTextOf(reward.lords)}
-        <span className="reward-popup__unit">{sharedWords.lords}</span>
-      </span>
+      {reward.status === "paid" ? (
+        <span className="reward-popup__number" data-reward-amount>
+          {lordsTextOf(reward.lords)}
+          <span className="reward-popup__unit">{sharedWords.lords}</span>
+        </span>
+      ) : (
+        <span className="reward-popup__number">{words.seasonReward.waitingBadge}</span>
+      )}
       <span className="reward-popup__sub">{prizeLine(reward)}</span>
     </span>
   </div>
@@ -128,11 +132,7 @@ const LinkDeadline = ({ reward }: { reward: Extract<SeasonRewardState, { status:
       <div className="reward-popup__countdown-row">
         <span className="reward-popup__countdown-left">
           <Icon name="clock" size={16} />
-          <span>
-            {reward.urgent
-              ? words.seasonReward.urgentTitle(left, lordsTextOf(reward.lords))
-              : words.seasonReward.timeLeftToLink(left)}
-          </span>
+          <span>{reward.urgent ? words.seasonReward.urgentTitle(left) : words.seasonReward.timeLeftToLink(left)}</span>
         </span>
         <span>{words.seasonReward.closesAt(deadline)}</span>
       </div>

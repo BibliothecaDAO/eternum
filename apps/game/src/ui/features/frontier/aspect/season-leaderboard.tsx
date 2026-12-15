@@ -1,13 +1,6 @@
 import "./season-leaderboard.css";
 
-import {
-  sharedWords,
-  aspectName,
-  formatExact,
-  formatFullAmount,
-  formatShort,
-  type AspectId,
-} from "@bibliothecadao/types";
+import { aspectName, formatExact, formatShort, type AspectId } from "@bibliothecadao/types";
 import type { CSSProperties, ReactNode } from "react";
 
 import { boardRows, type GloryRoster, type GloryRow, unnamedMembers } from "@/shell/season-tab/glory-rows";
@@ -37,7 +30,6 @@ export interface SeasonAspect {
   aspectId: AspectId;
   rank: number;
   height: number;
-  pool: number;
   own: boolean;
   altar: { charge: number; threshold: number } | null;
   effects: readonly AspectEffect[];
@@ -52,7 +44,6 @@ export interface SeasonLeaderboardProps {
   result: { winner: string | null } | null;
   rosters: readonly { aspect: AspectId; roster: GloryRoster }[];
   ownHome: string | null;
-  estimates: ReadonlyMap<string, number>;
   names: GloryNames;
   goToDeep?: { go: () => void } | { refused: Refusal };
   onVisit: (row: GloryRow) => void;
@@ -83,14 +74,7 @@ export const SeasonLeaderboard = (props: SeasonLeaderboardProps) => {
             <SeasonNews />
           </div>
         )}
-        <GloryTable
-          rosters={props.rosters}
-          ownHome={props.ownHome}
-          estimates={props.estimates}
-          names={props.names}
-          onVisit={props.onVisit}
-          lords={phone ? formatShort : formatFullAmount}
-        />
+        <GloryTable rosters={props.rosters} ownHome={props.ownHome} names={props.names} onVisit={props.onVisit} />
       </div>
       {props.goToDeep && (
         <HudWindowFoot>
@@ -137,7 +121,6 @@ const RaceTowers = ({ race, finishHeight, stages }: SeasonLeaderboardProps) => (
             </AltarRing>
             <AspectEffectChips effects={aspect.effects} />
           </span>
-          <AspectPool pool={aspect.pool} shown={formatShort(aspect.pool)} />
         </li>
       ))}
     </ol>
@@ -163,7 +146,6 @@ const RaceLanes = ({ race, finishHeight, stages }: SeasonLeaderboardProps) => (
           <span className="season-lanes__head">
             <b className="season-board__aspect-name">{aspectName(aspect.aspectId)}</b>
             <AspectEffectChips effects={aspect.effects} />
-            <AspectPool pool={aspect.pool} shown={formatFullAmount(aspect.pool)} />
           </span>
           <span
             className="season-lanes__bar"
@@ -201,13 +183,6 @@ const StageNotches = ({ stages, axis }: { stages: number; axis: "bottom" | "left
   </span>
 );
 
-const AspectPool = ({ pool, shown }: { pool: number; shown: string }) => (
-  <span className="season-board__pool" aria-label={words.seasonBoard.pool(pool)}>
-    <Icon name="lords" size={18} />
-    {shown}
-  </span>
-);
-
 const AltarRing = ({ aspect, children }: { aspect: SeasonAspect; children: ReactNode }) =>
   aspect.altar ? (
     <span
@@ -242,18 +217,14 @@ const AspectEffectChips = ({ effects }: { effects: readonly AspectEffect[] }) =>
     </span>
   );
 
-const TABLE_COLS = "2rem 1.25rem minmax(0, 1fr) 4.5rem 4.5rem";
+const TABLE_COLS = "2rem 1.25rem minmax(0, 1fr) 4.5rem";
 
 const GloryTable = ({
   rosters,
   ownHome,
-  estimates,
   names,
   onVisit,
-  lords,
-}: Pick<SeasonLeaderboardProps, "rosters" | "ownHome" | "estimates" | "names" | "onVisit"> & {
-  lords: (amount: number) => string;
-}) => {
+}: Pick<SeasonLeaderboardProps, "rosters" | "ownHome" | "names" | "onVisit">) => {
   const unnamed = unnamedMembers(rosters);
   return (
     <section className="season-board__rows" role="table" aria-label={words.season.gloryLeaderboard}>
@@ -264,18 +235,9 @@ const GloryTable = ({
           <Icon name="victory" size={14} />
           {words.aspectPage.glory}
         </span>
-        <span className="season-board__figure">
-          <Icon name="lords" size={14} />
-          {sharedWords.lords}
-        </span>
       </HudTableHead>
       {boardRows(rosters, ownHome).map((row) => (
-        <GloryTableRow
-          key={row.key}
-          row={row}
-          lords={lords(estimates.get(row.key) ?? 0)}
-          onVisit={row.own ? undefined : () => onVisit(row)}
-        />
+        <GloryTableRow key={row.key} row={row} onVisit={row.own ? undefined : () => onVisit(row)} />
       ))}
       {unnamed > 0 && names === "loading" && <HudSkeleton rows={Math.min(unnamed, 3)} />}
       {unnamed > 0 && typeof names === "object" && (
@@ -295,7 +257,7 @@ const GloryTable = ({
   );
 };
 
-const GloryTableRow = ({ row, lords, onVisit }: { row: GloryRow; lords: string; onVisit?: () => void }) => (
+const GloryTableRow = ({ row, onVisit }: { row: GloryRow; onVisit?: () => void }) => (
   <HudTableRow cols={TABLE_COLS} colsWide={TABLE_COLS} label={`${row.rank}`} own={row.own} onClick={onVisit}>
     <span className="flex justify-center">
       <HudPlaceMedal place={row.rank} size={24} below={row.rank} />
@@ -306,9 +268,6 @@ const GloryTableRow = ({ row, lords, onVisit }: { row: GloryRow; lords: string; 
     </span>
     <span className="season-board__figure" data-glory>
       {row.glory}
-    </span>
-    <span className="season-board__figure season-board__lords" data-lords>
-      {lords}
     </span>
   </HudTableRow>
 );
