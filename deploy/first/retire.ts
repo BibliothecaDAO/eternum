@@ -3,8 +3,6 @@
  * directory, and its address leaves the public book (the ledger's deployment block with it). Run it twice and the
  * second run finds nothing to do; a run cut short completes on the next.
  *
- *   pnpm run retire <dev|production> /absolute/private-directory <ledger|chests|cosmetics>... [--apply]
- *
  * The test token is never retired: the book's `lords` names the token the new ledger takes.
  */
 import { num } from "starknet";
