@@ -56,12 +56,12 @@ describe("the build sheet", () => {
   it("stands the chosen building on the plot as a ghost, builds it there and takes the ghost away", async () => {
     const { store, realm } = realmBoard();
     const plot = { col: 11, row: 10 };
-    const placeBuilding = vi.fn(() => Promise.resolve({ transaction_hash: "0x1" }));
+    const placeBuildings = vi.fn(() => Promise.resolve({ transaction_hash: "0x1" }));
     installActiveGameClient({
       connect() {},
       disconnect() {},
       dispose() {},
-      actions: { placeBuilding },
+      actions: { placeBuildings },
       waitForAction: () => Promise.resolve({ hash: "0x1", block: 9, status: "SUCCEEDED" }),
     } as unknown as GameClient);
     const onClose = vi.fn();
@@ -85,13 +85,13 @@ describe("the build sheet", () => {
     expect(build()).toBeUndefined();
 
     act(() => card("Barracks").click());
-    expect(useUIStore.getState().previewBuilding).toEqual({ type: BuildingType.ResourceKnightT1, plot });
+    expect(useUIStore.getState().previewBuilding).toEqual({ type: BuildingType.ResourceKnightT1, plots: [plot] });
     act(() => card("Farm").click());
     expect(build()).toBeDefined();
 
     await act(async () => build()!.click());
-    expect(placeBuilding).toHaveBeenCalledWith(
-      expect.objectContaining({ structureId: 7, buildingType: BuildingType.ResourceWheat, hex: plot }),
+    expect(placeBuildings).toHaveBeenCalledWith(
+      expect.objectContaining({ structureId: 7, buildingType: BuildingType.ResourceWheat, hexes: [plot] }),
     );
     expect(onClose).toHaveBeenCalledOnce();
     act(() => root.unmount());
@@ -104,12 +104,12 @@ describe("the build sheet", () => {
     const { store, realm } = realmBoard();
     const plot = { col: 11, row: 10 };
     let settle: (outcome: unknown) => void = () => {};
-    const placeBuilding = vi.fn(() => Promise.resolve({ transaction_hash: "0x1" }));
+    const placeBuildings = vi.fn(() => Promise.resolve({ transaction_hash: "0x1" }));
     installActiveGameClient({
       connect() {},
       disconnect() {},
       dispose() {},
-      actions: { placeBuilding },
+      actions: { placeBuildings },
       waitForAction: () => new Promise((resolve) => (settle = resolve)),
     } as unknown as GameClient);
     const host = document.createElement("div");
@@ -140,7 +140,7 @@ describe("the build sheet", () => {
     return {
       host,
       plot,
-      placeBuilding,
+      placeBuildings,
       build,
       pick,
       draw,
@@ -151,16 +151,16 @@ describe("the build sheet", () => {
   const ghost = () => useUIStore.getState().previewBuilding;
 
   it("places one building for two presses, closes as it leaves, and keeps its ghost on the plot until the outcome", async () => {
-    const { host, plot, placeBuilding, build, unmount, settle } = buildInFlight();
+    const { host, plot, placeBuildings, build, unmount, settle } = buildInFlight();
     await act(async () => {
       build()!.click();
       build()!.click();
     });
-    expect(placeBuilding).toHaveBeenCalledTimes(1);
+    expect(placeBuildings).toHaveBeenCalledTimes(1);
     // The sheet is gone, as it always was once the building left; the plot still shows what is being built.
     expect(host.querySelector("section")).toBeNull();
-    expect(ghost()).toEqual({ type: BuildingType.ResourceWheat, plot });
-    expect(inFlight("plot", "7:11,10")).toEqual({ type: BuildingType.ResourceWheat, plot });
+    expect(ghost()).toEqual({ type: BuildingType.ResourceWheat, plots: [plot] });
+    expect(inFlight("plot", "7:11,10")).toEqual({ type: BuildingType.ResourceWheat, plots: [plot] });
     await settle({ hash: "0x1", block: 9, status: "SUCCEEDED" });
     expect(ghost()).toBeNull();
     expect(inFlight("plot", "7:11,10")).toBeUndefined();
@@ -168,13 +168,13 @@ describe("the build sheet", () => {
   });
 
   it("reads Building… on the plot's own sheet while its build is in flight, and cannot send a second", async () => {
-    const { placeBuilding, build, draw, unmount, settle } = buildInFlight();
+    const { placeBuildings, build, draw, unmount, settle } = buildInFlight();
     await act(async () => build()!.click());
     draw(true);
     expect(build()?.textContent).toBe("Building…");
     expect(build()?.disabled).toBe(true);
     await act(async () => build()!.click());
-    expect(placeBuilding).toHaveBeenCalledTimes(1);
+    expect(placeBuildings).toHaveBeenCalledTimes(1);
     await settle({ hash: "0x1", block: 9, status: "SUCCEEDED" });
     unmount();
   });
@@ -201,12 +201,12 @@ describe("the build sheet", () => {
     const heldSend = () => {
       const { store, realm } = realmBoard();
       let answer: (sent: { transaction_hash: string }) => void = () => {};
-      const placeBuilding = vi.fn(() => new Promise((resolve) => (answer = resolve)));
+      const placeBuildings = vi.fn(() => new Promise((resolve) => (answer = resolve)));
       installActiveGameClient({
         connect() {},
         disconnect() {},
         dispose() {},
-        actions: { placeBuilding },
+        actions: { placeBuildings },
         waitForAction: () => Promise.resolve({ hash: "0x1", block: 1, status: "SUCCEEDED" }),
       } as unknown as GameClient);
       const host = document.createElement("div");
@@ -246,7 +246,7 @@ describe("the build sheet", () => {
         select(null);
       };
       return {
-        placeBuilding,
+        placeBuildings,
         select: (col: number | null) => act(() => select(col)),
         build,
         selected,
@@ -259,7 +259,7 @@ describe("the build sheet", () => {
       const life = heldSend();
       life.select(11);
       await life.build();
-      expect(life.placeBuilding).toHaveBeenCalledWith(expect.objectContaining({ hex: { col: 11, row: 10 } }));
+      expect(life.placeBuildings).toHaveBeenCalledWith(expect.objectContaining({ hexes: [{ col: 11, row: 10 }] }));
       life.select(12);
       await life.answer();
       expect(life.selected()).toBe(12);

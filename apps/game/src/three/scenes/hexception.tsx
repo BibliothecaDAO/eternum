@@ -75,6 +75,7 @@ import {
   resolveBuildingInstanceAction,
   type TargetedBuildingReconciliation,
 } from "@/three/scenes/hexception-building-reconciliation";
+import { dragPlots } from "@/three/scenes/plot-drag";
 import { playBuildingSound } from "@/three/sound/utils";
 import { MatrixPool } from "@/three/utils/matrix-pool";
 import {
@@ -290,8 +291,9 @@ export default class HexceptionScene extends HexagonScene {
   centerColRow: number[] = [0, 0];
   private highlights: { col: number; row: number }[] = [];
   private buildingPreview: BuildingPreview | null = null;
-  /** The plot a build sheet chose: its ghost stands there instead of following the pointer, and a tap selects. */
-  private pinnedPlot: HexPosition | null = null;
+  private pinnedPlots: HexPosition[] = [];
+  private dragFrom: HexPosition | null = null;
+  private dragging = false;
   /** The radius of the ring a castle upgrade just opened, until the grid lights it. */
   private newRingRadius: number | null = null;
   private newRingTimer: number | undefined;
@@ -401,12 +403,14 @@ export default class HexceptionScene extends HexagonScene {
         (building) => {
           if (building) {
             this.interactiveHexManager.setAuraVisibility(false);
-            this.pinnedPlot = building.plot;
+            this.pinnedPlots = building.plots;
             const preview = this.getOrCreateBuildingPreview();
-            preview.setPreviewBuilding(building);
-            preview.setBuildingPosition(
-              this.interactiveHexManager.surfacePosition(building.plot),
-              buildingTurnY(building.plot),
+            if (preview.getPreviewBuilding()?.type !== building.type) preview.setPreviewBuilding(building);
+            preview.setBuildingPlaces(
+              building.plots.map((plot) => ({
+                position: this.interactiveHexManager.surfacePosition(plot),
+                turnY: buildingTurnY(plot),
+              })),
             );
             this.renderBuildingPlacementHighlights();
           } else {
@@ -591,7 +595,7 @@ export default class HexceptionScene extends HexagonScene {
   }
 
   private clearBuildingMode() {
-    this.pinnedPlot = null;
+    this.pinnedPlots = [];
     this.buildingPreview?.clearPreviewBuilding();
     this.renderRestingHighlights();
     this.state.setPreviewBuilding(null);
@@ -874,7 +878,28 @@ export default class HexceptionScene extends HexagonScene {
     super.destroy();
   }
 
+  protected onHexagonPress(hexCoords: HexPosition | null): void {
+    const choosing = useUIStore.getState().previewBuilding !== null;
+    this.dragFrom = choosing && hexCoords && this.isFreePlot(hexCoords) ? hexCoords : null;
+    this.dragging = false;
+  }
+
+  protected onHexagonDrag(hexCoords: HexPosition): void {
+    if (this.dragFrom === null) return;
+    const ui = useUIStore.getState();
+    const dragged = this.dragging ? ui.draggedPlots : [this.dragFrom];
+    this.dragging = true;
+    const next = dragPlots(dragged, hexCoords, this.isFreePlot(hexCoords));
+    if (next !== ui.draggedPlots) ui.setDraggedPlots(next);
+  }
+
+  private isFreePlot(hex: HexPosition): boolean {
+    const castle = BUILDINGS_CENTER[0] === hex.col && BUILDINGS_CENTER[1] === hex.row;
+    return !castle && !this.tileManager.isHexOccupied(hex);
+  }
+
   protected async onHexagonClick(hexCoords: HexPosition | null): Promise<void> {
+    useUIStore.getState().setDraggedPlots([]);
     if (hexCoords === null) {
       this.state.setSelectedBuildingHex(null);
       return;
@@ -1200,7 +1225,7 @@ export default class HexceptionScene extends HexagonScene {
 
   private renderBuildingPlacementHighlights(): void {
     this.highlightHexManager.setTeachHex(null);
-    this.highlightHexManager.highlightHexes(this.pinnedPlot ? [plotHighlight(this.pinnedPlot)] : []);
+    this.highlightHexManager.highlightHexes(this.pinnedPlots.map(plotHighlight));
   }
 
   /**
@@ -1377,7 +1402,7 @@ export default class HexceptionScene extends HexagonScene {
     }
     if (action === "remove") presentResult(`building-gone:${key}`);
     if (building && selection && signature !== undefined && (action === "create" || action === "replace")) {
-      this.addBuildingInstance(building, selection, signature, buildingEntrance(building, this.pinnedPlot));
+      this.addBuildingInstance(building, selection, signature, buildingEntrance(building, this.pinnedPlots));
     }
 
     if (building && currentInstance && action === "keep") {

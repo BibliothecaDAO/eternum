@@ -157,12 +157,18 @@ describe("a building's tier change", () => {
 });
 
 describe("buildingEntrance", () => {
-  it("takes the place of the player's own ghost at once, where the build sheet pinned it", () => {
-    expect(buildingEntrance({ col: 10, row: 8 }, { col: 10, row: 8 })).toBe("overshoot");
+  it("takes the place of the player's own ghost at once, on each plot the build sheet pinned one", () => {
+    expect(buildingEntrance({ col: 10, row: 8 }, [{ col: 10, row: 8 }])).toBe("overshoot");
+    expect(
+      buildingEntrance({ col: 11, row: 8 }, [
+        { col: 10, row: 8 },
+        { col: 11, row: 8 },
+      ]),
+    ).toBe("overshoot");
   });
 
   it("grows in on any other plot, or with no ghost pinned", () => {
-    expect(buildingEntrance({ col: 10, row: 8 }, { col: 11, row: 8 })).toBe("grow");
-    expect(buildingEntrance({ col: 10, row: 8 }, null)).toBe("grow");
+    expect(buildingEntrance({ col: 10, row: 8 }, [{ col: 11, row: 8 }])).toBe("grow");
+    expect(buildingEntrance({ col: 10, row: 8 }, [])).toBe("grow");
   });
 });

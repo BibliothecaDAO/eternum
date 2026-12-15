@@ -83,7 +83,7 @@ it("moves the mark to the next nearest plot when its plot is built on, and light
   expect(view.isBare(NEAR)).toBe(true);
 
   view.scene.buildingPreview = { getPreviewBuilding: () => ({ type: BuildingType.ResourceKnightT1 }) };
-  view.scene.pinnedPlot = NEAR;
+  view.scene.pinnedPlots = [NEAR];
   view.scene.updateBuildingHighlight(NEAR, false);
   expect(view.isBare(NEAR)).toBe(false);
   expect(view.taughtNow()).toBeNull();

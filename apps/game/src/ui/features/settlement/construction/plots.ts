@@ -25,7 +25,7 @@ const standingOn = (store: PlotStore, realm: Realm, plot: HexPosition): Building
   return building ? Number(building.category) : BuildingType.None;
 };
 
-const isOpenPlot = (store: PlotStore, realm: Realm, plot: HexPosition): boolean => {
+export const isOpenPlot = (store: PlotStore, realm: Realm, plot: HexPosition): boolean => {
   const distance = fromCastle(plot);
   if (distance === 0 || distance > buildableRadius(realm.base.level)) return false;
   return standingOn(store, realm, plot) === BuildingType.None;
@@ -74,13 +74,18 @@ export const useOpenPlot = (realm: Realm | null): HexPosition | null => {
   return open && tapped ? { col: tapped.innerCol, row: tapped.innerRow } : null;
 };
 
-export const useBuildingGhost = (category: BuildingType | undefined, plot: HexPosition | undefined) => {
+export const useBuildingGhost = (category: BuildingType | undefined, plots: HexPosition[]) => {
   const setPreviewBuilding = useUIStore((state) => state.setPreviewBuilding);
-  const col = plot?.col;
-  const row = plot?.row;
+  const key = plots.map(({ col, row }) => `${col},${row}`).join(";");
   useEffect(() => {
-    if (category === undefined || col === undefined || row === undefined) return;
-    setPreviewBuilding({ type: category, plot: { col, row } });
+    if (category === undefined || key === "") return;
+    setPreviewBuilding({ type: category, plots: plotsOfKey(key) });
     return () => setPreviewBuilding(null);
-  }, [category, col, row, setPreviewBuilding]);
+  }, [category, key, setPreviewBuilding]);
 };
+
+const plotsOfKey = (key: string): HexPosition[] =>
+  key.split(";").map((plot) => {
+    const [col, row] = plot.split(",").map(Number);
+    return { col: col!, row: row! };
+  });

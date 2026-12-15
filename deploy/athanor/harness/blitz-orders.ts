@@ -463,10 +463,10 @@ function* growBases(turn: Turn): Generator<BlitzOrder> {
         by: realm.entity_id,
         target: buildingName(building.type, false),
         send: () =>
-          turn.actions.placeBuilding({
+          turn.actions.placeBuildings({
             structureId,
             buildingType: building.type,
-            hex: building.plot,
+            hexes: [building.plot],
           }),
       };
     }

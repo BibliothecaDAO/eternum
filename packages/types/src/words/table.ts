@@ -8,7 +8,13 @@ import { RealmLevels } from "../constants/realmLevels";
 import { ResourcesIds } from "../constants/resource-ids";
 import type { ResourceTier } from "../constants/resources";
 import { StructureType } from "../constants/structure-type";
-import { BuildingType, FRAGMENT_MINE_KIND, type MineKind, RIFT_MINE_KIND } from "../constants/structures";
+import {
+  type BlitzBuilding,
+  BuildingType,
+  FRAGMENT_MINE_KIND,
+  type MineKind,
+  RIFT_MINE_KIND,
+} from "../constants/structures";
 import { GuardSlot } from "../constants/troops";
 import type { TroopResource, TroopTier, TroopType } from "../types/common";
 import type { PluralForms } from "./count";
@@ -250,15 +256,26 @@ const MINE_NAMES = {
 } as const satisfies Record<MineKind, PluralForms>;
 
 const SCOUTS_LODGE = "Scouts' Lodge";
+const BLITZ_BUILDING_NAMES = {
+  [BuildingType.ResourceWheat]: FRONTIER_BUILDING_NAMES[BuildingType.ResourceWheat],
+  [BuildingType.ResourceFish]: { one: "Fishing Village", other: "Fishing Villages" },
+  [BuildingType.ResourceLabor]: FRONTIER_BUILDING_NAMES[BuildingType.ResourceLabor],
+  [BuildingType.ResourceCopper]: { one: "Copper Mine", other: "Copper Mines" },
+  [BuildingType.ResourceWood]: { one: "Lumber Mill", other: "Lumber Mills" },
+  [BuildingType.ResourceCoal]: { one: "Coal Pit", other: "Coal Pits" },
+  [BuildingType.ResourceKnightT1]: FRONTIER_BUILDING_NAMES[BuildingType.ResourceKnightT1],
+  [BuildingType.ResourceArcherT1]: FRONTIER_BUILDING_NAMES[BuildingType.ResourceArcherT1],
+  [BuildingType.ResourcePaladinT1]: { one: SCOUTS_LODGE, other: "Scouts' Lodges" },
+} as const satisfies Record<BlitzBuilding, PluralForms>;
 
 const BUILDING_NAMES = {
   [BuildingType.None]: "None",
   [BuildingType.WorkersHut]: "Workers Hut",
   [BuildingType.Storehouse]: "Storehouse",
   [BuildingType.ResourceStone]: "Stone",
-  [BuildingType.ResourceCoal]: "Coal Pit",
-  [BuildingType.ResourceWood]: "Lumber Mill",
-  [BuildingType.ResourceCopper]: "Copper Mine",
+  [BuildingType.ResourceCoal]: BLITZ_BUILDING_NAMES[BuildingType.ResourceCoal].one,
+  [BuildingType.ResourceWood]: BLITZ_BUILDING_NAMES[BuildingType.ResourceWood].one,
+  [BuildingType.ResourceCopper]: BLITZ_BUILDING_NAMES[BuildingType.ResourceCopper].one,
   [BuildingType.ResourceIronwood]: "Ironwood Grove",
   [BuildingType.ResourceObsidian]: "Obsidian",
   [BuildingType.ResourceGold]: "Gold Mine",
@@ -277,20 +294,20 @@ const BUILDING_NAMES = {
   [BuildingType.ResourceSapphire]: "Sapphire",
   [BuildingType.ResourceEtherealSilica]: "Ethereal Silica",
   [BuildingType.ResourceDragonhide]: "Dragon Lair",
-  [BuildingType.ResourceLabor]: "Workshop",
+  [BuildingType.ResourceLabor]: BLITZ_BUILDING_NAMES[BuildingType.ResourceLabor].one,
   [BuildingType.ResourceAncientFragment]: "Ancient Fragment",
   [BuildingType.ResourceDonkey]: "Market",
-  [BuildingType.ResourceKnightT1]: FRONTIER_BUILDING_NAMES[BuildingType.ResourceKnightT1].one,
+  [BuildingType.ResourceKnightT1]: BLITZ_BUILDING_NAMES[BuildingType.ResourceKnightT1].one,
   [BuildingType.ResourceKnightT2]: TROOP_WORDS.Knight.T2.other,
   [BuildingType.ResourceKnightT3]: TROOP_WORDS.Knight.T3.other,
-  [BuildingType.ResourceArcherT1]: FRONTIER_BUILDING_NAMES[BuildingType.ResourceArcherT1].one,
+  [BuildingType.ResourceArcherT1]: BLITZ_BUILDING_NAMES[BuildingType.ResourceArcherT1].one,
   [BuildingType.ResourceArcherT2]: TROOP_WORDS.Archer.T2.other,
   [BuildingType.ResourceArcherT3]: TROOP_WORDS.Archer.T3.other,
-  [BuildingType.ResourcePaladinT1]: SCOUTS_LODGE,
+  [BuildingType.ResourcePaladinT1]: BLITZ_BUILDING_NAMES[BuildingType.ResourcePaladinT1].one,
   [BuildingType.ResourcePaladinT2]: TROOP_WORDS.Paladin.T2.other,
   [BuildingType.ResourcePaladinT3]: TROOP_WORDS.Paladin.T3.other,
-  [BuildingType.ResourceWheat]: "Farm",
-  [BuildingType.ResourceFish]: "Fishing Village",
+  [BuildingType.ResourceWheat]: BLITZ_BUILDING_NAMES[BuildingType.ResourceWheat].one,
+  [BuildingType.ResourceFish]: BLITZ_BUILDING_NAMES[BuildingType.ResourceFish].one,
   [BuildingType.ResourceEssence]: "Essence Mine",
   [BuildingType.ResourceResearch]: "Research Lab",
   [BuildingType.RationsDepot]: "Rations Depot",
@@ -348,6 +365,7 @@ const en = {
   frontierTroopNames: FRONTIER_TROOP_NAMES,
   combatClass: COMBAT_CLASS_WORDS,
   frontierBuildingNames: FRONTIER_BUILDING_NAMES,
+  blitzBuildingNames: BLITZ_BUILDING_NAMES,
   layerNames: LAYER_NAMES,
   eternumMapNames: ETERNUM_MAP_NAMES,
   beastNames: BEAST_NAMES,

@@ -12,6 +12,11 @@ interface BuildingPreviewSource {
   load(): Promise<THREE.Group | null>;
 }
 
+interface GhostPlace {
+  position: THREE.Vector3;
+  turnY: number;
+}
+
 type ResolveBuildingPreviewSource = (
   group: BUILDINGS_GROUPS,
   building: BuildingType | ResourceMiningTypes,
@@ -21,8 +26,8 @@ export class BuildingPreview {
   private previewBuilding: { type: BuildingType } | null = null;
   private readonly modelPromises = new Map<string, Promise<THREE.Group | null>>();
   private readonly models = new Map<string, THREE.Group>();
-  private currentHexHovered: THREE.Vector3 | null = null;
-  private currentTurnY = 0;
+  private places: GhostPlace[] = [];
+  private readonly copies: THREE.Group[] = [];
   private readonly hoverSound = new HoverSound();
   private isDisposed = false;
 
@@ -81,9 +86,7 @@ export class BuildingPreview {
       if (!model || this.previewBuilding?.type !== building.type) {
         return;
       }
-      // A ghost that loads after its plot was set stands there at once, not where it last stood.
-      if (this.currentHexHovered) this.standOnPlot(model);
-      this.scene.add(model);
+      this.standOnPlaces(model);
     });
   }
 
@@ -95,33 +98,30 @@ export class BuildingPreview {
     const { buildingGroup, buildingType } = this.getBuildingType();
     const model = this.getBuildingModel(buildingGroup, buildingType);
     model?.parent?.remove(model);
+    this.copies.splice(0).forEach((copy) => copy.removeFromParent());
     this.previewBuilding = null;
   }
 
-  public setBuildingPosition(position: THREE.Vector3, turnY: number): void {
+  public setBuildingPlaces(places: GhostPlace[]): void {
     if (!this.previewBuilding) {
       return;
     }
 
-    if (!this.currentHexHovered) {
-      this.currentHexHovered = position.clone();
-      this.hoverSound.play();
-    } else if (!this.currentHexHovered.equals(position)) {
-      this.hoverSound.play();
-      this.currentHexHovered.copy(position);
-    }
-
-    this.currentTurnY = turnY;
+    if (places.some((place, index) => !this.places[index]?.position.equals(place.position))) this.hoverSound.play();
+    this.places = places.map(({ position, turnY }) => ({ position: position.clone(), turnY }));
     const { buildingGroup, buildingType } = this.getBuildingType();
     const model = this.getBuildingModel(buildingGroup, buildingType);
-    if (model) this.standOnPlot(model);
+    if (model) this.standOnPlaces(model);
   }
 
-  private standOnPlot(model: THREE.Group): void {
-    model.position.copy(this.currentHexHovered!);
-    model.rotation.set(0, BUILDING_TEMPLATE_YAW + this.currentTurnY, 0);
-    holdPartHeadings(model);
-    model.updateMatrixWorld();
+  private standOnPlaces(model: THREE.Group): void {
+    while (this.copies.length < this.places.length - 1) this.copies.push(model.clone(true));
+    this.copies.splice(Math.max(0, this.places.length - 1)).forEach((copy) => copy.removeFromParent());
+    [model, ...this.copies].forEach((ghost, index) => {
+      const place = this.places[index];
+      if (place) standOnPlace(ghost, place);
+      if (!ghost.parent) this.scene.add(ghost);
+    });
   }
 
   public dispose(): void {
@@ -133,7 +133,7 @@ export class BuildingPreview {
     this.models.forEach(disposePreviewModel);
     this.models.clear();
     this.modelPromises.clear();
-    this.currentHexHovered = null;
+    this.places = [];
   }
 
   private loadPreviewModel(
@@ -179,6 +179,13 @@ export class BuildingPreview {
     this.modelPromises.set(source.cacheKey, loadPromise);
     return loadPromise;
   }
+}
+
+function standOnPlace(model: THREE.Group, { position, turnY }: GhostPlace): void {
+  model.position.copy(position);
+  model.rotation.set(0, BUILDING_TEMPLATE_YAW + turnY, 0);
+  holdPartHeadings(model);
+  model.updateMatrixWorld();
 }
 
 function clonePreviewModel(template: THREE.Group): THREE.Group {

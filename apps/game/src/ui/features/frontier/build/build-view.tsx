@@ -133,12 +133,14 @@ const groupedTiles = (tiles: readonly BuildTile[]): { group: BuildGroup; entries
 
 export const ChosenFoot = ({
   name,
+  count = 1,
   refusal,
   sending,
   onBuild,
   children,
 }: {
   name: string;
+  count?: number;
   refusal: Refusal | undefined;
   sending: boolean;
   onBuild: () => void;
@@ -146,7 +148,9 @@ export const ChosenFoot = ({
 }) => {
   const note = (
     <span data-build-chosen className="build-chosen">
-      <b className="build-chosen__name">{name}</b>
+      <b data-chosen-name className="build-chosen__name">
+        {name}
+      </b>
       {children}
       {refusal?.fix?.prices && <HudPrice prices={refusal.fix.prices} />}
     </span>
@@ -155,7 +159,7 @@ export const ChosenFoot = ({
   return (
     <HudWindowFoot note={note}>
       <HudButton kind="primary" icon="build" busy={sending ? wordTable.building : undefined} onClick={onBuild}>
-        {wordTable.build}
+        {wordTable.buildCount(count)}
       </HudButton>
     </HudWindowFoot>
   );
@@ -249,7 +253,7 @@ const TileBadge = ({
 };
 
 export const Gives = ({ gives }: { gives: BuildTile["gives"] }) => (
-  <span className="build-tile-gives">
+  <span data-gives className="build-tile-gives">
     {gives.value}
     <SemanticIcon name={gives.icon} size={16} />
   </span>

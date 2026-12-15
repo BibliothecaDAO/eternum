@@ -50,15 +50,15 @@ describe("game actions", () => {
     });
   });
 
-  it("placeBuilding submits for the structure's own hex", async () => {
+  it("placeBuildings submits for the structure's own hex", async () => {
     const { store, systemCalls, client } = createHarness(SIGNER);
     seedStructure(store, { x: 40, y: 50 });
     const hex = { col: BUILDINGS_CENTER[0] + 1, row: BUILDINGS_CENTER[1] };
 
-    await client.actions.placeBuilding({
+    await client.actions.placeBuildings({
       structureId: STRUCTURE_ID,
       buildingType: BuildingType.ResourceWheat,
-      hex,
+      hexes: [hex],
     });
 
     expect(systemCalls.create_building).toHaveBeenCalledWith({

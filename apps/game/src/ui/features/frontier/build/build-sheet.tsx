@@ -80,7 +80,7 @@ export const BuildSheet = ({
     () => getRealmInfo(safeInteger(realm.entity_id), facts.store, names.text),
     [realm.entity_id, facts, names],
   );
-  useBuildingGhost(option?.category, plot);
+  useBuildingGhost(option?.category, [plot]);
   const stillShowing = useStillShowing(plot);
 
   // Until the realm's research is known, no building's tier or price is.
@@ -96,7 +96,7 @@ export const BuildSheet = ({
       await sendBuilding({
         realmId,
         type: option.category,
-        plot,
+        plots: [plot],
         from: { isOpen: stillShowing, close: onClose },
       });
     } catch (error) {

@@ -23,9 +23,9 @@ import {
 import {
   type BuildingSlotInput,
   destroyBuilding,
-  placeBuilding,
+  placeBuildings,
   raiseBuilding,
-  type PlaceBuildingInput,
+  type PlaceBuildingsInput,
   type PlaceBuildingResult,
 } from "./buildings";
 import { orderTroops, type OrderTroopsInput, type OrderTroopsResult } from "./production";
@@ -51,7 +51,7 @@ export interface GameActions {
   addTroopsToExplorer(input: AddTroopsToExplorerInput): Promise<void>;
   addTroopsToGuard(input: AddTroopsToGuardInput): Promise<void>;
   deleteExplorerArmy(input: DeleteExplorerArmyInput): Promise<void>;
-  placeBuilding(input: PlaceBuildingInput): Promise<PlaceBuildingResult>;
+  placeBuildings(input: PlaceBuildingsInput): Promise<PlaceBuildingResult>;
   raiseBuilding(input: BuildingSlotInput): Promise<PlaceBuildingResult>;
   orderTroops(input: OrderTroopsInput): Promise<OrderTroopsResult>;
   destroyBuilding(input: BuildingSlotInput): Promise<void>;
@@ -76,7 +76,7 @@ export const createGameActions = (client: GameClient, options: CreateGameActions
     addTroopsToExplorer: (input) => addTroopsToExplorer(actor, input),
     addTroopsToGuard: (input) => addTroopsToGuard(actor, input),
     deleteExplorerArmy: (input) => deleteExplorerArmy(actor, input),
-    placeBuilding: (input) => placeBuilding(actor, input),
+    placeBuildings: (input) => placeBuildings(actor, input),
     raiseBuilding: (input) => raiseBuilding(actor, input),
     orderTroops: (input) => orderTroops(actor, input),
     destroyBuilding: (input) => destroyBuilding(actor, input),

@@ -18,10 +18,9 @@ const setup = ({ occupied = false, commands = ["CreateBuilding"] as NativeComman
   } as unknown as NativeFactStore;
   const manager = TileManager.forStructure(store, { create_building, place_buildings } as unknown as SystemCalls, 1);
   const place = () =>
-    manager.placeBuilding({ address: "0xabc" } as GameplayAccount, 1, BuildingType.ResourceWheat, {
-      col: BUILDINGS_CENTER[0] + 1,
-      row: BUILDINGS_CENTER[1],
-    });
+    manager.placeBuildings({ address: "0xabc" } as GameplayAccount, 1, BuildingType.ResourceWheat, [
+      { col: BUILDINGS_CENTER[0] + 1, row: BUILDINGS_CENTER[1] },
+    ]);
   return { create_building, place_buildings, place, manager };
 };
 
@@ -35,6 +34,23 @@ it("orders one place where the game takes a list of places", async () => {
     places: [{ alt: false, x: BUILDINGS_CENTER[0] + 1, y: BUILDINGS_CENTER[1] }],
   });
   expect(create_building).not.toHaveBeenCalled();
+});
+
+it("orders several places in one list where the game takes a list of places", async () => {
+  const { place_buildings, manager } = setup({ commands: ["PlaceBuildings"] });
+  const hexes = [
+    { col: 11, row: 10 },
+    { col: 9, row: 10 },
+  ];
+  await manager.placeBuildings({ address: "0xabc" } as GameplayAccount, 1, BuildingType.ResourceWheat, hexes);
+  expect(place_buildings).toHaveBeenCalledWith(
+    expect.objectContaining({
+      places: [
+        { alt: false, x: 11, y: 10 },
+        { alt: false, x: 9, y: 10 },
+      ],
+    }),
+  );
 });
 
 describe("building occupancy errors", () => {
@@ -84,10 +100,9 @@ it("draws Farms, Workshops and Supply yards at their row's tier", () => {
 
 it("builds a Scout producer without buying Scouting research", async () => {
   const { manager, create_building } = setup();
-  await manager.placeBuilding({ address: "0xabc" } as GameplayAccount, 1, BuildingType.ScoutsLodge, {
-    col: 11,
-    row: 10,
-  });
+  await manager.placeBuildings({ address: "0xabc" } as GameplayAccount, 1, BuildingType.ScoutsLodge, [
+    { col: 11, row: 10 },
+  ]);
   expect(create_building).toHaveBeenCalledWith({
     signer: { address: "0xabc" },
     entity_id: 1,

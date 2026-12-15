@@ -9,7 +9,7 @@
  * ("AncientFragment"); unknown is a dash.
  */
 import { ResourcesIds } from "../constants/resource-ids";
-import { BuildingType } from "../constants/structures";
+import { type BlitzBuilding, BuildingType } from "../constants/structures";
 import type { GuardSlot } from "../constants/troops";
 import { StructureType } from "../constants/structure-type";
 import { deepSites } from "../constants/deep-sites";
@@ -105,6 +105,11 @@ export const FRONTIER_BUILDING_TYPES: readonly BuildingType[] = [...FRONTIER_BUI
 
 /** Whether Frontier raises this building. */
 export const isFrontierBuilding = (category: number): boolean => FRONTIER_BUILDINGS.has(category as BuildingType);
+
+export const blitzBuildingsName = (building: BlitzBuilding, count: number): string => {
+  const forms = sharedWords.blitzBuildingNames[building];
+  return count > 1 ? formatCount(count, forms) : forms.one;
+};
 
 export const buildingName = (category: BuildingType | number, frontier: boolean): string =>
   (frontier ? FRONTIER_BUILDINGS.get(category as BuildingType) : undefined) ??

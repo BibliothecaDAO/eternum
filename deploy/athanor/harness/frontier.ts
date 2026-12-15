@@ -780,10 +780,10 @@ function planBuilding(client: GameClient, player: Player): Action | undefined {
   return {
     kind: "build",
     run: () =>
-      createGameActions(client, { signer: player.identity.account }).placeBuilding({
+      createGameActions(client, { signer: player.identity.account }).placeBuildings({
         structureId: player.realmId,
         buildingType: category,
-        hex: spot,
+        hexes: [spot],
       }),
   };
 }
