@@ -39,7 +39,7 @@ pub fn pay_holder(key: ResourceKey, holder: ContractAddress, until: u64) {
     }
     state.hyperstructures.held_since.write((key.game_id, key.entity_id), until);
     crate::logic::blitz::points::publish(
-        'HyperstructureHeld', array![key.game_id.into(), key.entity_id.into()].span(), array![until.into()].span(),
+        'HyperstructurePaid', array![key.game_id.into(), key.entity_id.into()].span(), array![until.into()].span(),
     );
 }
 

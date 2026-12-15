@@ -1124,8 +1124,12 @@ export function defineFactModels({ struct, model: declare }) {
       };
     if (row.name === "BlitzPoints")
       row.absence = { parent: "GameRegistry", value: "zero", meaning: "This player has not scored in this game yet." };
-    if (row.name === "HyperstructureHeld")
-      row.absence = { parent: "Structure", value: "zero", meaning: "Nobody has held this hyperstructure yet." };
+    if (row.name === "HyperstructurePaid")
+      row.absence = {
+        parent: "Structure",
+        value: "zero",
+        meaning: "No holder has been paid for this hyperstructure yet.",
+      };
     if (row.name === "RaceMember")
       row.absence = {
         parent: "Structure",
@@ -1351,8 +1355,8 @@ export function defineFactModels({ struct, model: declare }) {
       ],
       [{ name: "points", type: "core::integer::u128" }],
     ),
-    model("HyperstructureHeld", "game", struct("resources::ResourceKey"), [
-      { name: "since", type: "core::integer::u64" },
+    model("HyperstructurePaid", "game", struct("resources::ResourceKey"), [
+      { name: "until", type: "core::integer::u64" },
     ]),
     model(
       "PlayerStock",
@@ -1829,7 +1833,7 @@ export const syncScopes = {
   TriumphDay: "shared",
   RaceResult: "shared",
   BlitzPoints: "shared",
-  HyperstructureHeld: "shared",
+  HyperstructurePaid: "shared",
   PlayerStock: "shared",
   WorldBane: "shared",
   FirstTeamBane: "shared",
