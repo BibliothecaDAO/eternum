@@ -3,16 +3,15 @@ import { requireActiveGameClient } from "@/sync/active-game-client";
 import { AudioManager } from "@/audio/core/AudioManager";
 import { Icon } from "@/ui/design-system/icon";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
-import { HudButton, HudChip, HudLine, HudSheet, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
+import { HudButton, HudLine, HudSheet, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import { RefusedVerb } from "@/ui/features/frontier/refused-verb";
 import { SizeRow } from "@/ui/features/frontier/size-row";
 import { knownAmount } from "@/ui/utils/utils";
-import { configManager, getBalance, getBuiltCopies, ResourceManager } from "@bibliothecadao/eternum";
+import { buildingLine, configManager, getBalance, raisedLineOf, ResourceManager } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
-  buildingName,
   type BuildingType,
   formatCharge,
   formatHeldAgainst,
@@ -69,14 +68,10 @@ export const TroopOrder = ({
     <HudSheet
       label={words.troopOrder.title(resourceName(troop, false))}
       icon={resourceMeaning(troop)}
-      cue={
-        <HudChip>
-          {`${buildingName(building, false)} ${words.shop.packCount(getBuiltCopies(realmId, building, store))}`}
-        </HudChip>
-      }
       onClose={onClose}
     >
       <div data-troop-order className="troop-order">
+        <Becomes from={troopBelow(building)} each={eachBelow(inputs, troopBelow(building), batch)} to={troop} />
         {left > 0 && <RunningOrder left={left} perSecond={perSecond} />}
         <div className="troop-order__costs">
           {inputs.map(({ resource, amount, held }) => (
@@ -119,6 +114,36 @@ export const TroopOrder = ({
     </HudSheet>
   );
 };
+
+const troopBelow = (building: BuildingType): ResourcesIds => {
+  const first = raisedLineOf(building);
+  const line = first === undefined ? [] : buildingLine(first);
+  const below = line[line.indexOf(building) - 1];
+  if (below === undefined) throw new Error(`No troop below building ${building}`);
+  return getProducedResource(below)!;
+};
+
+const eachBelow = (inputs: OrderInput[], below: ResourcesIds, batch: number): number => {
+  const input = inputs.find(({ resource }) => resource === below);
+  if (input === undefined) throw new Error(`An order does not take troop ${below}, the level below`);
+  return input.amount / batch;
+};
+
+const Becomes = ({ from, each, to }: { from: ResourcesIds; each: number; to: ResourcesIds }) => (
+  <p data-order-becomes className="troop-order__becomes">
+    <span className="troop-order__troop">
+      <Icon name={resourceMeaning(from)} size={40} />
+      <b>{formatCharge(each)}</b>
+      {resourceName(from, false, each)}
+    </span>
+    <span aria-hidden>→</span>
+    <span className="troop-order__troop">
+      <Icon name={resourceMeaning(to)} size={40} />
+      <b>{formatCharge(1)}</b>
+      {resourceName(to, false, 1)}
+    </span>
+  </p>
+);
 
 const RunningOrder = ({ left, perSecond }: { left: number; perSecond: number }) => (
   <p data-order-running className="troop-order__running">

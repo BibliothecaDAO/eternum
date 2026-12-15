@@ -54,6 +54,23 @@
   flex-direction: column;
   gap: 10px;
 }
+.troop-order__becomes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: rgb(var(--hud-muted));
+  font-size: var(--hud-text-title);
+}
+.troop-order__troop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.troop-order__troop b {
+  color: rgb(var(--hud-ink));
+  font-variant-numeric: tabular-nums;
+}
 .troop-order__costs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
