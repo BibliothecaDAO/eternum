@@ -35,7 +35,7 @@ import { invalidateWalletBalances } from "../value/token-balance";
 import { WalletUnread } from "@/shell/value/wallet-unread";
 import { RealmsWalletFunds } from "./realms-wallet-funds";
 import { AddressHoldings } from "./wallet-holdings";
-import { STARKNET_WALLET_NAMES } from "@/ui/modules/identity/starknet-wallets";
+import { STARKNET_WALLET_NAMES, WALLET_TO_GET } from "@/ui/modules/identity/starknet-wallets";
 import { RealmsWalletRecovery, RecoverStart } from "./realms-wallet-recovery";
 import type { SeasonRewardState } from "../value/season-reward-context";
 import { PayoutWalletRewardBanner } from "../value/season-reward-surfaces";
@@ -171,12 +171,20 @@ const Choose = ({ onStep, onChanged }: { onStep: (step: Step) => void; onChanged
       onCodeNeeded={(passkey) => onStep({ kind: "code", change: { kind: "default", passkey } })}
     />
     {opensThirdPartySignIn() && (
-      <AppChoice
-        icon="backpack"
-        title={words.wallet.haveOne}
-        detail={STARKNET_WALLET_NAMES}
-        onClick={() => onStep({ kind: "pick" })}
-      />
+      <>
+        <AppChoice
+          icon={WALLET_TO_GET.icon}
+          title={words.wallet.getWallet(WALLET_TO_GET.name)}
+          detail={words.wallet.brambleLine}
+          onClick={() => window.open(WALLET_TO_GET.site, "_blank", "noopener,noreferrer")}
+        />
+        <AppChoice
+          icon="backpack"
+          title={words.wallet.haveOne}
+          detail={STARKNET_WALLET_NAMES}
+          onClick={() => onStep({ kind: "pick" })}
+        />
+      </>
     )}
   </>
 );
