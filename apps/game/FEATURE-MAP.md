@@ -473,13 +473,14 @@ realm view is one press of **Realm** away; a spectator's map opens on their own 
 in the game, else on the season leader's realm in Frontier and the first realm in Blitz). Add `?spectate=true` to watch
 a running game, or a finished one as it ended; the top bar says **Spectating** (a Frontier phone: beside the player's
 stores, under the strip). Blitz plays in Frontier's HUD frame (`src/ui/features/blitz/blitz-hud.tsx`): on a desktop
-**Realm / World** and the match clock across the top, **Feed**, **Standings** and **Settings** at the right, your
-holdings, the realm's stores and the army dock down the left, chat at the bottom right, notices at the foot. Below 1024
-px wide the top bar holds the realm's stores (pressed: the holdings), the clock and the Menu, the army dock stands over
-the place bar (**Realm**, **World**, **Standings**, **Chat**), and the picked tile opens as a sheet. **Standings** holds
-the players' board. A parked Eternum keeps the shared HUD (`src/ui/features/world/hud/desktop-hud.tsx`): holdings and
-minimap down the left, events, the picked tile and chat down the right, and below 1024 px one tab bar (Empire, Map, Log,
-Chat, Details). The build tag sits in the band under the columns, at the bottom right.
+**Realm / World**, the match clock and your points with your place across the top, **Feed**, **Standings** and
+**Settings** at the right, your holdings, the realm's stores and the army dock down the left, chat at the bottom right,
+notices at the foot. Below 1024 px wide the top bar holds the realm's stores (pressed: the holdings), the clock and the
+Menu, your points on a crown under it, the army dock stands over the place bar (**Realm**, **World**, **Standings**,
+**Chat**), and the picked tile opens as a sheet. **Standings** holds the players' board. A parked Eternum keeps the
+shared HUD (`src/ui/features/world/hud/desktop-hud.tsx`): holdings and minimap down the left, events, the picked tile
+and chat down the right, and below 1024 px one tab bar (Empire, Map, Log, Chat, Details). The build tag sits in the band
+under the columns, at the bottom right.
 
 The right column's layout has a command: `pnpm --dir apps/game prove:chat <base-url> <out-dir>` measures the real chat
 window, and on `/lab/kit/chat?state=rail` the real rail (Events with its Log count, the panels lab's real picked army,

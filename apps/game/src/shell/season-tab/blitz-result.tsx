@@ -1,6 +1,7 @@
 import { readGameRows, type HeraldGameSnapshot } from "@bibliothecadao/eternum/game-sync";
 import type { GameRef } from "@bibliothecadao/eternum/shard";
-import { formatExact, VICTORY_POINTS_MULTIPLIER } from "@bibliothecadao/types";
+import { shownPoints } from "@bibliothecadao/eternum";
+import { formatExact } from "@bibliothecadao/types";
 import { skipToken, useQuery } from "@tanstack/react-query";
 
 import { requireOpenShard } from "@/runtime/world/shards";
@@ -75,7 +76,7 @@ const blitzStandingsOf = (snapshot: HeraldGameSnapshot): BlitzPlace[] => {
   return players
     .map((player) => ({
       player,
-      points: Math.floor(Number(pointsOf(player)) / VICTORY_POINTS_MULTIPLIER),
+      points: shownPoints(pointsOf(player)),
       rank: 1 + players.filter((other) => pointsOf(other) > pointsOf(player)).length,
     }))
     .toSorted((a, b) => a.rank - b.rank || (BigInt(a.player) < BigInt(b.player) ? -1 : 1));

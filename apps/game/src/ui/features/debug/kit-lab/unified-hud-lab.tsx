@@ -11,7 +11,14 @@ import { gameStartHeadline } from "@/ui/features/news-headlines/game-start-headl
 import { NewsHeadlineBanner } from "@/ui/features/news-headlines/news-headline-banner";
 import { readExpeditionRules, structureMapPosition } from "@bibliothecadao/eternum";
 import { nativeResearchConstants, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { ActorType, ResourcesIds, StructureType, TileOccupier, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import {
+  ActorType,
+  ResourcesIds,
+  StructureType,
+  TileOccupier,
+  RESOURCE_PRECISION_BIGINT,
+  VICTORY_POINTS_MULTIPLIER,
+} from "@bibliothecadao/types";
 import { useEffect } from "react";
 import { useParams } from "react-router-dom";
 
@@ -86,18 +93,19 @@ const ViewLab = ({ view }: { view: View }) => {
         mode={mode}
         spectating={spectating}
         finished={finished}
-        facts={
-          army
-            ? (store) => [
+        facts={(store) => [
+          ...(frontier ? [] : pointsRace(store)),
+          ...(army
+            ? [
                 ...labArmyOut(store, tired ? TIRED_STAMINA : LAB_ARMY_STAMINA),
                 ...(attack ? enemyArmyBeside(store) : []),
               ]
             : stocked
-              ? stockedRealm
+              ? stockedRealm()
               : out
-                ? lastRealmLost
-                : undefined
-        }
+                ? lastRealmLost(store)
+                : []),
+        ]}
       >
         {(store) => {
           const rules = frontier ? readExpeditionRules(store, 1) : null;
@@ -118,6 +126,54 @@ const ViewLab = ({ view }: { view: View }) => {
 
 /** The news that the game has begun, as the game shows it over the HUD. */
 const GameStartNews = () => <NewsHeadlineBanner headline={gameStartHeadline(0)} />;
+
+const RACE_POINTS = [
+  [PLAYER, 2_500n],
+  ["0x222", 4_000n],
+  ["0x333", 1_000n],
+] as const;
+
+const HELD_HYPERSTRUCTURE = 60;
+const PAID_UNTIL = 250;
+
+const pointsRace = (store: NativeFactStore): unknown[] => {
+  const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
+  return [
+    ...RACE_POINTS.map(([player, points], index) => ({
+      model: "BlitzPoints",
+      key: `0xb9${index}`,
+      value: { game_id: 1, player, points: String(points * BigInt(VICTORY_POINTS_MULTIPLIER)) },
+    })),
+    {
+      model: "Structure",
+      key: "0xb960",
+      value: {
+        ...realm,
+        entity_id: HELD_HYPERSTRUCTURE,
+        owner: PLAYER,
+        base: { ...realm.base, category: StructureType.Hyperstructure },
+      },
+    },
+    {
+      model: "TileOccupancy",
+      key: "0xb961",
+      value: {
+        game_id: 1,
+        alt: false,
+        col: 44,
+        row: 40,
+        entity_id: HELD_HYPERSTRUCTURE,
+        category: TileOccupier.Hyperstructure,
+        is_structure: true,
+      },
+    },
+    {
+      model: "HyperstructurePaid",
+      key: "0xb962",
+      value: { game_id: 1, entity_id: HELD_HYPERSTRUCTURE, until: String(PAID_UNTIL) },
+    },
+  ];
+};
 
 /**
  * The lab realm stocked with the building inputs it lacks, 50,000 of each (it holds wheat already), so the build order's

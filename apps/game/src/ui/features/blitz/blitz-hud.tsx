@@ -49,6 +49,8 @@ import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-clien
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { PointsChip } from "./points-chip";
+
 export const BlitzHud = () => (
   <HudFrameContext.Provider value="blitz">
     <BlitzHudBody />
@@ -111,6 +113,7 @@ const BlitzHudBody = () => {
     ) : undefined;
   const spectatorChip = spectating ? <IdentityChip compact /> : undefined;
   const armyDock = realm ? <RealmArmies realm={realm} /> : null;
+  const pointsChip = <PointsChip open={surface === "season"} onOpen={() => toggle("season")} />;
   const notices = (
     <>
       <OutOfGameLine />
@@ -132,6 +135,7 @@ const BlitzHudBody = () => {
       <FrontierDesktop
         placeSwitch={<PlaceSwitch {...placeChoices} />}
         clock={<GameClock />}
+        quest={pointsChip}
         chat={<HudChatWindow open={surface === "chat"} onOpenChange={(open) => setSurface(open ? "chat" : null)} />}
         realm={realm && <Holdings />}
         armies={armyDock}
@@ -160,6 +164,7 @@ const BlitzHudBody = () => {
             onOpenRealm: realm ? () => toggle("realm") : undefined,
           }}
           clock={<GameClock compact />}
+          quest={pointsChip}
           menu={phoneMenu}
           spectatorChip={spectatorChip}
           realmCard={surface === "realm" && realm ? <Holdings /> : undefined}
