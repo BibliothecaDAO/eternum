@@ -1,5 +1,5 @@
 import { BUILDINGS_GROUPS } from "@/three/constants";
-import { BuildingType } from "@bibliothecadao/types";
+import { BuildingType, ResourceMiningTypes } from "@bibliothecadao/types";
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 import { BUILDING_TURN_LIMIT, buildingTurnY, prepareBuildingModel } from "../scenes/hexception-models";
@@ -57,6 +57,25 @@ describe("BuildingPreview", () => {
 
     expect(clonedMaterialDispose).toHaveBeenCalledTimes(1);
     expect(sourceGeometryDispose).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [BuildingType.ResourceCopper, ResourceMiningTypes.Forge],
+    [BuildingType.ResourceWood, ResourceMiningTypes.LumberMill],
+    [BuildingType.ResourceCoal, ResourceMiningTypes.Mine],
+  ])("stands the model the placed mine has, building %i", (type, model) => {
+    const asked: unknown[] = [];
+    const preview = new BuildingPreview(
+      new THREE.Scene(),
+      (group, building) => {
+        asked.push([group, building]);
+        return null;
+      },
+      compileNow,
+    );
+    preview.setPreviewBuilding({ type });
+    expect(asked.at(-1)).toEqual([BUILDINGS_GROUPS.RESOURCES_MINING, model]);
+    preview.dispose();
   });
 
   it("does not attach a stale model after the selection changes", async () => {

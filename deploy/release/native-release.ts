@@ -3,15 +3,15 @@ import { nativeIdentifiers } from "../../contracts/l3/world-native/schema/client
 export const NATIVE_RELEASES = {
   frontier: {
     family: nativeIdentifiers.family.FRONTIER,
-    release: 46,
+    release: 48,
     since: 44,
     artifacts: "target/dev",
     liveGamesFollow: true,
   },
   blitz: {
     family: nativeIdentifiers.family.BLITZ,
-    release: 47,
-    since: 47,
+    release: 49,
+    since: 49,
     artifacts: "target/blitz/dev",
     liveGamesFollow: false,
   },

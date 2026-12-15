@@ -110,23 +110,22 @@ export class TileManager {
     structureEntityId: ID,
     buildingType: BuildingType,
     hexCoords: HexPosition,
-    useSimpleCost: boolean,
   ) => {
     const { col, row } = hexCoords;
     if (this.isHexOccupied({ col, row })) {
       throw new OccupiedSpaceError();
     }
 
-    const startingPosition: [number, number] = [BUILDINGS_CENTER[0], BUILDINGS_CENTER[1]];
-    const endPosition: [number, number] = [col, row];
-    const directions = getDirectionsArray(startingPosition, endPosition);
+    const building = { signer, entity_id: structureEntityId, building_category: buildingType };
     try {
+      if (configManager.isCommandEnabled("PlaceBuildings"))
+        return await this.systemCalls.place_buildings({
+          ...building,
+          places: [{ alt: DEFAULT_COORD_ALT, x: col, y: row }],
+        });
       return await this.systemCalls.create_building({
-        signer,
-        entity_id: structureEntityId,
-        directions,
-        building_category: buildingType,
-        use_simple: useSimpleCost,
+        ...building,
+        directions: getDirectionsArray([BUILDINGS_CENTER[0], BUILDINGS_CENTER[1]], [col, row]),
       });
     } catch (error) {
       console.error(error);
@@ -137,24 +136,15 @@ export class TileManager {
     }
   };
 
+  raiseBuilding = async (signer: GameplayAccount, structureEntityId: ID, { col, row }: HexPosition) =>
+    await this.systemCalls.raise_building({
+      signer,
+      entity_id: structureEntityId,
+      building_coord: { alt: DEFAULT_COORD_ALT, x: col, y: row },
+    });
+
   destroyBuilding = async (signer: GameplayAccount, structureEntityId: ID, col: number, row: number) => {
     await this.systemCalls.destroy_building({
-      signer,
-      entity_id: structureEntityId,
-      building_coord: { alt: DEFAULT_COORD_ALT, x: col, y: row },
-    });
-  };
-
-  pauseProduction = async (signer: GameplayAccount, structureEntityId: ID, col: number, row: number) => {
-    await this.systemCalls.pause_production({
-      signer,
-      entity_id: structureEntityId,
-      building_coord: { alt: DEFAULT_COORD_ALT, x: col, y: row },
-    });
-  };
-
-  resumeProduction = async (signer: GameplayAccount, structureEntityId: ID, col: number, row: number) => {
-    await this.systemCalls.resume_production({
       signer,
       entity_id: structureEntityId,
       building_coord: { alt: DEFAULT_COORD_ALT, x: col, y: row },

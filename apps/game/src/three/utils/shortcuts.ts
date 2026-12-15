@@ -2,7 +2,7 @@ import { KeyModifiers } from "@/hooks/store/use-shortcut-store";
 import { CentralizedShortcutManager, getShortcutManager } from "@/utils/shortcuts/centralized-shortcut-manager";
 import { SceneName } from "@/three/types/common";
 import type { SceneManager } from "@/three/scene-manager";
-import { skipGameEnd } from "../effects/endgame/state";
+import { skipGameEnd } from "../effects/endgame/sequence";
 
 /**
  * Register a shortcut from a Three.js scene or other non-React context

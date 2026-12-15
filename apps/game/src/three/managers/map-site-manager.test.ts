@@ -116,6 +116,7 @@ import { deepGateTiles, nativeRuleConstants } from "@bibliothecadao/eternum/game
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { DeepLandmarkModel } from "../structures/deep-landmarks";
 import { ORDER_STANDARD_NAME } from "../structures/order-standard";
+import { RUIN_KIT_PATHS } from "../structures/ruin-kit";
 import { FRONTIER_BEASTS, type FrontierSpecies } from "../structures/frontier-beast";
 import { riggedBeastHeight, riggedBeastRenderScale } from "../structures/rigged-beasts";
 import { deepSitePlatePay } from "@/ui/features/frontier/deep/deep-site-faces";
@@ -153,6 +154,43 @@ const tile = (col: number, occupierType: number) => ({
 const geometry = { ring_spacing: 6, growth: [100, 200], edge_rings: 1 };
 const gateDay = { size: 1, points: [0, 1, 2, 3] };
 
+describe("the empty realms on the map", () => {
+  it("draws a fallen realm on each empty realm's tile, names it, and opens its plate under the pointer", () => {
+    load.mockReturnValue(new Promise(() => {}));
+    const tiles = [4, 9].map((col) => ({
+      ...tile(col, TileOccupier.EmptyRealm),
+      occupierId: 0,
+      spatialId: `tile:0:${col}:0`,
+    }));
+    const projection = { getTiles: () => tiles, subscribeTiles: () => () => {} };
+    const store = {
+      absenceKnown: () => ({ known: true }),
+      get: () => undefined,
+      inGame: () => [],
+      subscribe: () => () => {},
+    };
+    const plates = noGates();
+    const manager = new MapSiteManager(
+      new Scene(),
+      new PerspectiveCamera(),
+      projection as never,
+      store as never,
+      noGates() as never,
+      noGates() as never,
+      plates as never,
+    );
+    expect(load.mock.calls).toEqual([[RUIN_KIT_PATHS[0]]]);
+    const labels = plates.setLabel.mock.calls.slice(-2).map(([label]) => label);
+    expect(labels.map(({ plate }) => plate.name)).toEqual([words.emptyRealm.name, words.emptyRealm.name]);
+    expect(labels.map(({ position }) => position.x)).toEqual(
+      [4, 9].map((col) => getWorldPositionForHex({ col, row: 0 }).x),
+    );
+    manager.hover({ col: 9, row: 0 });
+    expect(plates.setHover.mock.calls).toEqual([[labels[1].entityId]]);
+    manager.destroy();
+  });
+});
+
 describe("the Deep's sites on the map", () => {
   it("draws each site kind from its own landmark model, once per site", async () => {
     clock.tick = 100;
@@ -179,6 +217,7 @@ describe("the Deep's sites on the map", () => {
       projection as never,
       store as never,
       plates as never,
+      noGates() as never,
       noGates() as never,
     );
     await vi.waitFor(() => expect(models.map(({ name }) => name).toSorted()).toEqual(ALL_KIND_NAMES));
@@ -222,6 +261,7 @@ describe("the Deep's sites on the map", () => {
       projection as never,
       store as never,
       plates as never,
+      noGates() as never,
       noGates() as never,
     );
     await vi.waitFor(() => expect(standingBeasts(scene)).toEqual(deepBeastsOf("mine", "altar", "foundation")));
@@ -326,6 +366,7 @@ describe("the Deep's sites on the map", () => {
       store as never,
       plates as never,
       gates as never,
+      noGates() as never,
     );
     const drawn = gates.setLabel.mock.calls.map(([{ entityId, plate }]) => [
       entityId,
@@ -389,6 +430,7 @@ describe("the Deep's sites on the map", () => {
       projection as never,
       store as never,
       plates as never,
+      noGates() as never,
       noGates() as never,
     );
     const distances = () =>
@@ -538,6 +580,7 @@ describe("the Deep's sites on the map", () => {
       store as never,
       plates as never,
       noGates() as never,
+      noGates() as never,
     );
     await vi.waitFor(() => {
       expect(heldSpy).toHaveBeenCalledWith(0, SIDE_HEX.ally);
@@ -600,6 +643,7 @@ describe("the Deep's sites on the map", () => {
       projection as never,
       store as never,
       plates as never,
+      noGates() as never,
       noGates() as never,
     );
     expect(plateOf(altarSite).reward).toBeUndefined();
@@ -677,6 +721,7 @@ describe("the Deep's sites on the map", () => {
           missingRulesStore as never,
           plates as never,
           noGates() as never,
+          noGates() as never,
         ),
     ).toThrow("Deep sites are missing their preset rules");
 
@@ -696,6 +741,7 @@ describe("the Deep's sites on the map", () => {
           projection as never,
           missingCalendarStore as never,
           plates as never,
+          noGates() as never,
           noGates() as never,
         ),
     ).toThrow("Deep sites require expedition rules");
@@ -731,6 +777,7 @@ describe("the Deep's sites on the map", () => {
       incompleteSyncStore as never,
       plates as never,
       noGates() as never,
+      noGates() as never,
     );
     manager.destroy();
     clock.tick = 0;
@@ -765,6 +812,7 @@ describe("the Deep's sites on the map", () => {
       projection as never,
       store as never,
       plates as never,
+      noGates() as never,
       noGates() as never,
       undefined,
       compilePipelines,
@@ -810,6 +858,7 @@ function guardedSites(tick: number | undefined, beaten: string[] = []) {
       projection as never,
       store as never,
       plates as never,
+      noGates() as never,
       noGates() as never,
     ),
     plates,

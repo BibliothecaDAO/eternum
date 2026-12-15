@@ -11,14 +11,14 @@ import { words } from "@/ui/design-system/kit/words";
 
 type Store = ReturnType<typeof realmBoard>["store"];
 
-const closeGuardSlots = (store: Store) => {
+const setGuardSlots = (store: Store, slots: number) => {
   const rules = store.require("SliceRules", { game_id: 1 });
   const troop_limit_config = {
     ...rules.troop_limit_config,
-    settlement_guard_slots: 0,
-    city_guard_slots: 0,
-    kingdom_guard_slots: 0,
-    empire_guard_slots: 0,
+    settlement_guard_slots: slots,
+    city_guard_slots: slots,
+    kingdom_guard_slots: slots,
+    empire_guard_slots: slots,
   };
   store.applyFacts([{ model: "SliceRules", key: "0x100", value: { ...rules, troop_limit_config } }] as never);
 };
@@ -27,7 +27,7 @@ const openRealmMenu = (mode: GameType) => {
   const { store } = realmBoard();
   const game = store.require("GameRegistry", { game_id: 1 });
   store.applyFacts([{ model: "GameRegistry", key: "0x3", value: { ...game, family: GAME_FAMILIES[mode] } }] as never);
-  if (mode === "frontier") closeGuardSlots(store);
+  setGuardSlots(store, mode === "frontier" ? 0 : 1);
   openStructureContextMenu({
     event: { clientX: 0, clientY: 0 } as MouseEvent,
     structure: { id: 7, owner: 0x111n } as unknown as HexEntityInfo,
@@ -45,7 +45,7 @@ describe("the realm's map menu", () => {
     expect(useUIStore.getState().contextMenu).toBeNull();
   });
 
-  it("keeps Construction in the modes that build from menus", () => {
-    expect(openRealmMenu("blitz")).toContain(words.construction.construction);
+  it("offers the two armies where the realm has guard slots", () => {
+    expect(openRealmMenu("blitz")).toEqual([words.deploy.createAttackArmy, words.deploy.createDefenseArmy]);
   });
 });

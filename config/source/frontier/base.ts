@@ -133,10 +133,7 @@ export const frontierBaseConfig: ConfigPatch = mergeConfigPatches(arenaBaseConfi
     surfacePool: [{ kind: 1, weight: 1 }],
   },
   victoryPoints: {
-    hyperstructurePointsPerCycle: 0n,
     pointsForHyperstructureClaimAgainstBandits: 0n,
     pointsForNonHyperstructureClaimAgainstBandits: 0n,
-    pointsForTileExploration: 0n,
-    pointsForRelicDiscovery: 0n,
   },
 });

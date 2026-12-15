@@ -23,11 +23,10 @@ import {
 import {
   type BuildingSlotInput,
   destroyBuilding,
-  pauseProduction,
   placeBuilding,
+  raiseBuilding,
   type PlaceBuildingInput,
   type PlaceBuildingResult,
-  resumeProduction,
 } from "./buildings";
 import { actingAs } from "./signer";
 
@@ -51,9 +50,8 @@ export interface GameActions {
   addTroopsToGuard(input: AddTroopsToGuardInput): Promise<void>;
   deleteExplorerArmy(input: DeleteExplorerArmyInput): Promise<void>;
   placeBuilding(input: PlaceBuildingInput): Promise<PlaceBuildingResult>;
+  raiseBuilding(input: BuildingSlotInput): Promise<PlaceBuildingResult>;
   destroyBuilding(input: BuildingSlotInput): Promise<void>;
-  pauseProduction(input: BuildingSlotInput): Promise<void>;
-  resumeProduction(input: BuildingSlotInput): Promise<void>;
 }
 
 interface CreateGameActionsOptions {
@@ -76,8 +74,7 @@ export const createGameActions = (client: GameClient, options: CreateGameActions
     addTroopsToGuard: (input) => addTroopsToGuard(actor, input),
     deleteExplorerArmy: (input) => deleteExplorerArmy(actor, input),
     placeBuilding: (input) => placeBuilding(actor, input),
+    raiseBuilding: (input) => raiseBuilding(actor, input),
     destroyBuilding: (input) => destroyBuilding(actor, input),
-    pauseProduction: (input) => pauseProduction(actor, input),
-    resumeProduction: (input) => resumeProduction(actor, input),
   };
 };

@@ -62,11 +62,13 @@ pub fn learned(d: super::Deployment, home: ResourceKey) -> u64 {
     snforge_std::interact_with_state(d.games, || crate::logic::research::require(home)).learned
 }
 pub fn rate(d: super::Deployment, home: ResourceKey, resource_type: u8) -> u64 {
+    let home = super::resource_commands::store_of(d, home);
     IResourceOperationsDispatcher { contract_address: d.games }
         .resource_production(ResourceSlot { game_id: home.game_id, entity_id: home.entity_id, resource_type })
         .production_rate
 }
 pub fn balance(d: super::Deployment, home: ResourceKey, resource_type: u8) -> u128 {
+    let home = super::resource_commands::store_of(d, home);
     IResourceOperationsDispatcher { contract_address: d.games }
         .resource_balance(ResourceSlot { game_id: home.game_id, entity_id: home.entity_id, resource_type })
 }

@@ -772,7 +772,7 @@ export const loadBalanceSources = async () => {
       join(here, "../../../packages/core/src/utils/castle-reach.ts"),
     );
     const { buildingCopyCost, buildingCopyMultiplier } = await server.ssrLoadModule(
-      join(here, "../../../packages/core/src/utils/building-cost-mode.ts"),
+      join(here, "../../../packages/core/src/utils/building-copy-cost.ts"),
     );
     const { isOnePerRealm } = await server.ssrLoadModule(
       join(here, "../../../packages/core/src/utils/realm-research.ts"),

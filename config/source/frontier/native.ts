@@ -64,7 +64,6 @@ export const frontierPreset = {
   id: FRONTIER_PRESET_ID,
   gameType: "frontier",
   environmentGameType: "frontier",
-  settlementMode: "Single",
   modeRules: rule.HOME_REWARDS | rule.UNOWNED_TARGETS | rule.DEPTH_CONTENTS | rule.REVEAL_SUPPLIES,
   entryRule: rule.ENTRY_OPEN,
   commandMask: (

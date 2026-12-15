@@ -1,5 +1,1 @@
 export const UNDEFINED_STRUCTURE_ENTITY_ID = 0;
-
-// Resource arrival UX tuning
-export const RESOURCE_ARRIVAL_READY_BUFFER_SECONDS = 5;
-export const RESOURCE_ARRIVAL_AUTO_CLAIM_RETRY_DELAY_SECONDS = 5;

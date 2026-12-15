@@ -31,6 +31,12 @@ const arenaClosedCommands: NativeCommand[] = [
   "ToggleAlternate",
   "ReceiveVillageArmy",
   "ApplyRelic",
+  "CreateBuilding",
+  "PauseBuildingProduction",
+  "ResumeBuildingProduction",
+  "BurnResourceForResourceProduction",
+  "SendResources",
+  "OffloadArrival",
 ];
 
 const blitzOnlyCommandMask = Object.values(nativeBlitzCommandBits).reduce((mask, bit) => mask | BigInt(bit), 0n);

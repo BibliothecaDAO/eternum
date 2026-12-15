@@ -1,14 +1,10 @@
-import { inFlight, sendOnce } from "@/hooks/store/use-actions-in-flight";
+import { sendOnce } from "@/hooks/store/use-actions-in-flight";
 import { requireActiveGameClient } from "@/sync/active-game-client";
 import type { BuildingType, HexPosition } from "@bibliothecadao/types";
 import { useEffect, useRef } from "react";
 
 /** A realm's plot as the building in flight on it is keyed. */
 export const plotKey = (realmId: number, plot: HexPosition): string => `${realmId}:${plot.col},${plot.row}`;
-
-/** Whether a building of ours is on its way to the plot: sent from any surface, its outcome not known yet. */
-export const isPlotInFlight = (realmId: number, plot: HexPosition): boolean =>
-  inFlight("plot", plotKey(realmId, plot)) !== undefined;
 
 /**
  * The surface a building was sent from, closed once the transaction is sent while it is still the one open: an answer
@@ -46,13 +42,11 @@ export const sendBuilding = ({
   realmId,
   type,
   plot,
-  useSimpleCost,
   from,
 }: {
   realmId: number;
   type: BuildingType;
   plot: HexPosition;
-  useSimpleCost: boolean;
   from?: SentFrom;
 }): Promise<string | null> =>
   sendOnce("plot", plotKey(realmId, plot), { type, plot: { col: plot.col, row: plot.row } }, async () => {
@@ -60,8 +54,12 @@ export const sendBuilding = ({
       structureId: realmId,
       buildingType: type,
       hex: plot,
-      useSimpleCost,
     });
     if (from?.isOpen()) from.close();
     return sent;
   });
+
+export const sendRaise = ({ realmId, to, plot }: { realmId: number; to: BuildingType; plot: HexPosition }) =>
+  sendOnce("plot", plotKey(realmId, plot), { type: to, plot }, () =>
+    requireActiveGameClient().actions.raiseBuilding({ structureId: realmId, hex: plot }),
+  );

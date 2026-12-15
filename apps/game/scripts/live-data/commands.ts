@@ -1,5 +1,8 @@
 import { nativeFactSchemaIdentity } from "../../../../contracts/l3/world-native/schema/client.gen";
-import { nativeResearchConstants as research } from "../../../../contracts/l3/world-native/schema/balance.gen";
+import {
+  nativeBlitzBuildingConstants as raises,
+  nativeResearchConstants as research,
+} from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { researchTier } from "../../../../packages/core/src/utils/realm-research";
 
 /**
@@ -267,6 +270,14 @@ function nameRealm(t: Transaction): Named | null {
   if (t.has("BuildingPlacementStory")) {
     const b = t.story("BuildingPlacementStory");
     return [BUILDING_CHANGE[variantOf(b.change)], { building: small(b.category) }, owner];
+  }
+  if (t.has("BuildingPaymentStory")) {
+    const building = small(t.story("BuildingPaymentStory").category);
+    return [
+      (raises.RAISED_TO as readonly number[]).includes(building) ? "Raise building" : "Build",
+      { building },
+      owner,
+    ];
   }
   if (t.has("StructureLevelUpStory"))
     return ["Level up realm", { level: small(t.story("StructureLevelUpStory").new_level) }, owner];

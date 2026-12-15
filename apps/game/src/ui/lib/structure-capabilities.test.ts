@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { StructureType } from "@bibliothecadao/types";
 import {
-  canTransferMilitaryInventoryBetweenStructures,
-  categoriesThatCan,
   categoryCan,
-  canTransferMilitaryInventoryFromStructure,
   isVillageLikeStructureCategory,
   resolveStructureUiCapabilities,
   type StructureCapabilityTarget,
@@ -53,7 +50,6 @@ describe("resolveStructureUiCapabilities", () => {
     expect(capabilities.canCreateFieldArmy).toBe(true);
     expect(capabilities.canManageGuardArmy).toBe(true);
     expect(capabilities.canOpenConstruction).toBe(true);
-    expect(capabilities.canOpenProduction).toBe(true);
     expect(capabilities.canOpenTransferInventory).toBe(true);
     expect(capabilities.hasPopulationDetails).toBe(true);
     expect(capabilities.isVillageLike).toBe(true);
@@ -87,75 +83,7 @@ describe("resolveStructureUiCapabilities", () => {
   });
 });
 
-describe("Blitz military transfer rules", () => {
-  it("allows troop inventory transfers between owned Blitz structures with inventory", () => {
-    const camp = createStructure({
-      category: StructureType.Camp,
-      entityId: 12,
-      fieldArmySlots: 1,
-      guardArmySlots: 1,
-    });
-    const hyperstructure = createStructure({
-      category: StructureType.Hyperstructure,
-      entityId: 15,
-      guardArmySlots: 4,
-    });
-    const bank = createStructure({
-      category: StructureType.Bank,
-      entityId: 18,
-    });
-
-    expect(canTransferMilitaryInventoryFromStructure("blitz", camp)).toBe(true);
-    expect(canTransferMilitaryInventoryFromStructure("blitz", hyperstructure)).toBe(true);
-    expect(
-      canTransferMilitaryInventoryBetweenStructures({ modeId: "blitz", source: camp, destination: hyperstructure }),
-    ).toBe(true);
-    expect(canTransferMilitaryInventoryBetweenStructures({ modeId: "blitz", source: camp, destination: bank })).toBe(
-      false,
-    );
-  });
-});
-
-describe("Frontier military transfer rules", () => {
-  it("does not use village lineage for delayed transfers", () => {
-    const realm = createStructure({
-      category: StructureType.Realm,
-      entityId: 21,
-      fieldArmySlots: 2,
-      guardArmySlots: 2,
-    });
-    const connectedVillage = createStructure({
-      category: StructureType.Village,
-      entityId: 22,
-      guardArmySlots: 1,
-      villageRealm: 21,
-    });
-    const otherRealm = createStructure({
-      category: StructureType.Realm,
-      entityId: 23,
-      fieldArmySlots: 2,
-      guardArmySlots: 2,
-    });
-
-    expect(
-      canTransferMilitaryInventoryBetweenStructures({ modeId: "frontier", source: realm, destination: otherRealm }),
-    ).toBe(true);
-    expect(
-      canTransferMilitaryInventoryBetweenStructures({
-        modeId: "frontier",
-        source: connectedVillage,
-        destination: realm,
-      }),
-    ).toBe(true);
-    expect(
-      canTransferMilitaryInventoryBetweenStructures({
-        modeId: "frontier",
-        source: connectedVillage,
-        destination: otherRealm,
-      }),
-    ).toBe(true);
-  });
-
+describe("structure categories", () => {
   it("treats camps as village-like structures in Blitz UI grouping", () => {
     expect(isVillageLikeStructureCategory(StructureType.Camp)).toBe(true);
     expect(isVillageLikeStructureCategory(StructureType.Village)).toBe(true);
@@ -164,7 +92,8 @@ describe("Frontier military transfer rules", () => {
 
   it("lists in the Build window every structure the contract lets build, camps with realms and villages (one table)", () => {
     // construction.cairo's building command and production_domain.cairo take a realm, a village or a camp.
-    expect(categoriesThatCan("builds").sort()).toEqual(
+    const categories = Object.values(StructureType).filter((category) => typeof category === "number");
+    expect(categories.filter((category) => categoryCan(category, "builds")).sort()).toEqual(
       [StructureType.Realm, StructureType.Village, StructureType.Camp].sort(),
     );
     expect(categoryCan(BigInt(StructureType.Village), "builds")).toBe(true);

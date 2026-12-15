@@ -1,10 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  AutomationPending,
-  AutomationRejected,
-  AutomationSignerUnavailable,
-  createAutomationTask,
-} from "./automation-runner";
+import { AutomationPending, createAutomationTask } from "./automation-runner";
 
 let signerId = 0;
 const client = (world = "0xabc", chainId = "0x1") => ({ gameId: 1, shard: { chainId, worldAddress: world } });
@@ -41,7 +36,7 @@ describe("automation receipts", () => {
     async (message) => {
       const h = harness();
       h.execute.mockRejectedValueOnce(new Error(message));
-      await expect(h.run(h.observer, h.plan)).rejects.toBeInstanceOf(AutomationSignerUnavailable);
+      await expect(h.run(h.observer, h.plan)).rejects.toMatchObject({ _tag: "AutomationSignerUnavailable" });
       expect(h.observer.onConfirmed).not.toHaveBeenCalled();
       await h.run(h.observer, h.plan);
       expect(h.observer.onConfirmed).toHaveBeenCalledTimes(1);
@@ -50,7 +45,7 @@ describe("automation receipts", () => {
   it("preserves a gameplay rejection as a different typed failure", async () => {
     const h = harness();
     h.execute.mockRejectedValue(new Error("insufficient resource balance"));
-    await expect(h.run(h.observer, h.plan)).rejects.toBeInstanceOf(AutomationRejected);
+    await expect(h.run(h.observer, h.plan)).rejects.toMatchObject({ _tag: "AutomationRejected" });
     expect(h.observer.onConfirmed).not.toHaveBeenCalled();
   });
   it("does not even plan when already canceled", async () => {
@@ -147,7 +142,7 @@ describe("automation receipts", () => {
     h.execute.mockRejectedValue(unknown);
     for (let i = 0; i < 2; i++) await expect(h.run(h.observer, h.plan)).rejects.toBeInstanceOf(AutomationPending);
     const other = harness();
-    await expect(other.run(h.observer, other.plan)).rejects.toBeInstanceOf(AutomationSignerUnavailable);
+    await expect(other.run(h.observer, other.plan)).rejects.toMatchObject({ _tag: "AutomationSignerUnavailable" });
     expect(h.execute).toHaveBeenCalledTimes(1);
     expect(other.execute).not.toHaveBeenCalled();
   });

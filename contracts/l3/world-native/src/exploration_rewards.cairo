@@ -61,25 +61,16 @@ pub fn reveal_reward(
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub struct ExplorationReward {
     pub resource_type: u8,
-    pub percent: u128,
+    pub amount: u128,
     pub weight: u128,
 }
 
 #[cfg(feature: "blitz")]
 pub fn pool_reward(
-    rewards: Span<ExplorationReward>,
-    troops: crate::troops::Troops,
-    limits: crate::rules::TroopLimitConfig,
-    strength_cap: u32,
-    timestamp: u64,
-    seed: u256,
+    rewards: Span<ExplorationReward>, boosts: crate::troops::TroopBoosts, timestamp: u64, seed: u256,
 ) -> crate::resources::ResourceAmount {
     let drawn = draw(rewards, seed);
-    let capped = core::cmp::min(
-        reward_strength(troops, limits), strength_cap.into() * crate::rules::RESOURCE_PRECISION,
-    );
-    let amount = capped * drawn.percent / 100;
-    let boosts = troops.boosts;
+    let amount = drawn.amount * crate::rules::RESOURCE_PRECISION;
     crate::resources::ResourceAmount {
         resource_type: drawn.resource_type,
         amount: if crate::relics::bonus_active(boosts.incr_explore_reward_end_at, timestamp) {

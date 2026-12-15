@@ -32,6 +32,7 @@ import { ActionTile } from "./left-facets/structure-actions-panel";
 import { StructureListColumn } from "./left-facets/structure-list-column";
 import { useStructureActions } from "./left-facets/use-structure-actions";
 import { resolveLeftViewSurface } from "./left-view-policy";
+import { ResultsWhenFinished } from "./top-header/see-results";
 import { OutOfGameLine } from "@/ui/features/world/hud/out-of-game";
 
 type CompactTab = "empire" | "map" | "log" | "chat" | "details";
@@ -165,6 +166,7 @@ export const CompactHud = memo(({ lane }: { lane: CompactLane }) => {
               </div>
             </section>
           )}
+          <ResultsWhenFinished />
         </div>
         {open === "log" && (
           <EventLogPanel
@@ -194,11 +196,6 @@ export const CompactHud = memo(({ lane }: { lane: CompactLane }) => {
 
 CompactHud.displayName = "CompactHud";
 
-/**
- * Build · Production · Military · Transfer · Trade for the active owned structure: a row above the tab bar in
- * portrait, a rail on the left edge in landscape. Every tile opens a popover or a workspace, which
- * `useCompactPanels` already treats as replacing the sheet, so the strip needs no close logic of its own.
- */
 const StructureActionStrip = ({ lane }: { lane: CompactLane }) => {
   const actions = useStructureActions();
   if (!actions) return null;

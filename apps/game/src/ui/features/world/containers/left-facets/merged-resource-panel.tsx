@@ -1,37 +1,11 @@
-import { usePlayerNames } from "@/hooks/use-player-profile";
-import { Icon as SemanticIcon } from "@/ui/design-system/icon";
-
 import { memo, useCallback, useMemo, useRef } from "react";
 
-import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useUIStore } from "@/hooks/store/use-ui-store";
-import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { ProductionStatusBadge } from "@/ui/shared";
 import { resourcesInTierOrder } from "@/ui/shared/resource-tier-order";
 import type { StructureProductionSummary } from "@/ui/features/world/components/entities/structure-production-summary";
-import { resolveConstructionBuildability } from "@bibliothecadao/eternum/automation";
-import {
-  buildRealmBuilding,
-  resolveRealmHasAvailableBuildingTile,
-} from "@/ui/features/settlement/construction/realm-build-actions";
-import {
-  divideByPrecision,
-  getRealmInfo,
-  ResourceManager,
-  configManager,
-  resolveUseSimpleCost,
-} from "@bibliothecadao/eternum";
-import { useGame } from "@/hooks/context/game-context";
-import {
-  BuildingType,
-  getBuildingFromResource,
-  getResourceTiers,
-  type ID,
-  ResourcesIds,
-  formatAmount,
-} from "@bibliothecadao/types";
-import { safeInteger } from "@bibliothecadao/eternum/game-client";
+import { divideByPrecision, type ResourceManager } from "@bibliothecadao/eternum";
+import { getResourceTiers, ResourcesIds, formatAmount } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
 type ProductionItem = StructureProductionSummary["items"][number];
@@ -39,195 +13,89 @@ type ProductionItem = StructureProductionSummary["items"][number];
 const ACCRUAL_SWEEP_INTERVAL_MS = 60_000;
 
 interface MergedResourcePanelProps {
-  structureEntityId: ID;
   resources?: ResourceManager | null;
   productionSummary: StructureProductionSummary;
-  /** Show the build "+" action. Only meaningful for owned structures. */
-  canBuild?: boolean;
 }
 
-/**
- * One panel that merges the old Production + Balance bubbles. Every relevant
- * resource is a single ProductionStatusBadge, the one resource ring: its production buildings on the top-left badge,
- * the balance on the bottom rim, the time left top right (in full in its accessible name), and a build "+" at its
- * bottom-left.
- * The "+" reuses the exact build path from the build menu (buildRealmBuilding +
- * resolveConstructionBuildability), so it auto-builds
- * and is enabled only when the realm can afford the building. Tokens are split
- * into Resources / Military and ordered by the game's own tier order
- * (economic → T1 → T2 → T3).
- */
-export const MergedResourcePanel = memo(
-  ({ structureEntityId, resources, productionSummary, canBuild = true }: MergedResourcePanelProps) => {
-    const game = useGame();
-    const store = game.setup.store;
-    const mode = useGameModeConfig();
-    const requestedSimpleCost = useUIStore((state) => state.useSimpleCost);
-    const useSimpleCost = resolveUseSimpleCost(configManager.buildingCostMode, requestedSimpleCost);
+export const MergedResourcePanel = memo(({ resources, productionSummary }: MergedResourcePanelProps) => {
+  const now = useCurrentDefaultTick();
+  const currentTime = now * 1000;
 
-    const entityId = safeInteger(structureEntityId);
-    const names = usePlayerNames();
-    const realm = useMemo(
-      () => (Number.isFinite(entityId) && entityId > 0 ? getRealmInfo(entityId, store, names.text) : undefined),
-      [entityId, store, names],
-    );
-
-    const now = useCurrentDefaultTick();
-    const currentTime = now * 1000;
-
-    // Limit the accrual animation to one sweep per minute as confirmed production arrives.
-    const accrualSweeps = useRef(new Map<ResourcesIds, { label: string | undefined; at: number; key: number }>());
-    const resolveAccrualKey = useCallback(
-      (resourceId: ResourcesIds, label: string | undefined): number => {
-        const previous = accrualSweeps.current.get(resourceId);
-        if (!previous) {
-          accrualSweeps.current.set(resourceId, { label, at: currentTime, key: 0 });
-          return 0;
-        }
-        if (label === previous.label || currentTime - previous.at < ACCRUAL_SWEEP_INTERVAL_MS) {
-          previous.label = label;
-          return previous.key;
-        }
-        const next = { label, at: currentTime, key: previous.key + 1 };
-        accrualSweeps.current.set(resourceId, next);
-        return next.key;
-      },
-      [currentTime],
-    );
-
-    const balanceMap = useMemo(() => {
-      const map = new Map<number, number>();
-      if (!resources) return map;
-      for (const balance of resources.balances(now) ?? []) {
-        map.set(Number(balance.resourceId), divideByPrecision(Number(balance.amount)));
+  const accrualSweeps = useRef(new Map<ResourcesIds, { label: string | undefined; at: number; key: number }>());
+  const resolveAccrualKey = useCallback(
+    (resourceId: ResourcesIds, label: string | undefined): number => {
+      const previous = accrualSweeps.current.get(resourceId);
+      if (!previous) {
+        accrualSweeps.current.set(resourceId, { label, at: currentTime, key: 0 });
+        return 0;
       }
-      return map;
-    }, [resources, now]);
-
-    const productionMap = useMemo(() => {
-      const map = new Map<number, ProductionItem>();
-      for (const item of productionSummary.items) {
-        map.set(item.resourceId, item);
+      if (label === previous.label || currentTime - previous.at < ACCRUAL_SWEEP_INTERVAL_MS) {
+        previous.label = label;
+        return previous.key;
       }
-      return map;
-    }, [productionSummary]);
+      const next = { label, at: currentTime, key: previous.key + 1 };
+      accrualSweeps.current.set(resourceId, next);
+      return next.key;
+    },
+    [currentTime],
+  );
 
-    const ringOrder = useMemo(() => resourcesInTierOrder(getResourceTiers() as Record<string, ResourcesIds[]>), []);
-
-    // Read on every render, which the clock brings at least once a second, as building occupancy syncs.
-    const hasAvailableBuildingTile = resolveRealmHasAvailableBuildingTile({ entityId, realmPosition: realm?.position });
-
-    const handleAutoBuild = useCallback(
-      async (buildingType: BuildingType, resourceId: ResourcesIds) => {
-        await buildRealmBuilding({
-          entityId,
-          realmPosition: realm?.position,
-          realm,
-          mode,
-          target: { type: buildingType, resource: resourceId },
-          useSimpleCost,
-        });
-      },
-      [entityId, realm, mode, useSimpleCost],
-    );
-
-    const renderToken = useCallback(
-      (resourceId: ResourcesIds) => {
-        const item = productionMap.get(resourceId);
-        const balance = balanceMap.get(resourceId) ?? 0;
-        const building = getBuildingFromResource(resourceId);
-        const isBuildable = building !== BuildingType.None;
-
-        // Visibility: only resources you actually produce (a building exists) or
-        // hold (balance > 0). Hide empties you've never touched, even if buildable.
-        if (!item && balance <= 0) return null;
-
-        const label = ResourcesIds[resourceId];
-        const effectiveRemaining = item?.timeRemainingSeconds ?? null;
-        const balanceLabel = balance > 0 ? formatAmount(Math.floor(balance)) : undefined;
-
-        let buildEnabled = false;
-        let buildReason: string | undefined;
-        if (isBuildable && canBuild) {
-          const buildability = resolveConstructionBuildability({
-            entityId,
-            buildingType: building,
-            useSimpleCost,
-            store,
-            realm,
-            mode,
-            hasAvailableBuildingTile,
-          });
-          buildReason = buildability.reason;
-          buildEnabled = buildability.canSubmit;
-        }
-
-        return (
-          <div key={resourceId} className="relative inline-flex h-12 w-12 shrink-0">
-            <ProductionStatusBadge
-              resource={resourceId}
-              isProducing={Boolean(item?.isProducing)}
-              timeRemainingSeconds={effectiveRemaining}
-              showTooltip
-              buildings={item?.totalBuildings ?? 0}
-              amount={balanceLabel}
-              accrualKey={resolveAccrualKey(resourceId, balanceLabel)}
-            />
-            {isBuildable && canBuild && (
-              <button
-                type="button"
-                disabled={!buildEnabled}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  if (!buildEnabled) return;
-                  void handleAutoBuild(building, resourceId);
-                }}
-                className={cn(
-                  "absolute -bottom-1 -left-1 z-20 inline-flex h-4 w-4 items-center justify-center rounded-full border shadow-md transition",
-                  buildEnabled
-                    ? "border-hud-gold bg-hud-gold text-hud-dark"
-                    : "border-hud-divider bg-hud-well text-hud-muted cursor-not-allowed opacity-70",
-                )}
-                title={
-                  buildEnabled ? words.construction.buildName(label) : (buildReason ?? words.structurePanel.cannotBuild)
-                }
-                aria-label={words.construction.buildName(label)}
-              >
-                <SemanticIcon name="plus" className="h-2.5 w-2.5" />
-              </button>
-            )}
-          </div>
-        );
-      },
-      [
-        balanceMap,
-        canBuild,
-        store,
-        resolveAccrualKey,
-        entityId,
-        handleAutoBuild,
-        hasAvailableBuildingTile,
-        mode,
-        productionMap,
-        realm,
-        useSimpleCost,
-      ],
-    );
-
-    // One flat grid — resources and military together (resources first, then the
-    // troop resources), no section split.
-    const tokens = useMemo(() => ringOrder.map(renderToken).filter(Boolean), [ringOrder, renderToken]);
-
-    if (tokens.length === 0) {
-      return <p className="text-hud-label italic text-hud-muted">{words.structurePanel.noResourcesYet}</p>;
+  const balanceMap = useMemo(() => {
+    const map = new Map<number, number>();
+    if (!resources) return map;
+    for (const balance of resources.balances(now) ?? []) {
+      map.set(Number(balance.resourceId), divideByPrecision(Number(balance.amount)));
     }
+    return map;
+  }, [resources, now]);
 
-    return (
-      <div className="max-h-hud-ring-rows overflow-y-auto overscroll-contain">
-        <div className="flex max-w-full flex-wrap justify-start gap-x-4 gap-y-5 px-5 pb-3 pt-3">{tokens}</div>
-      </div>
-    );
-  },
-);
+  const productionMap = useMemo(() => {
+    const map = new Map<number, ProductionItem>();
+    for (const item of productionSummary.items) {
+      map.set(item.resourceId, item);
+    }
+    return map;
+  }, [productionSummary]);
+
+  const ringOrder = useMemo(() => resourcesInTierOrder(getResourceTiers() as Record<string, ResourcesIds[]>), []);
+
+  const renderToken = useCallback(
+    (resourceId: ResourcesIds) => {
+      const item = productionMap.get(resourceId);
+      const balance = balanceMap.get(resourceId) ?? 0;
+      if (!item && balance <= 0) return null;
+
+      const effectiveRemaining = item?.timeRemainingSeconds ?? null;
+      const balanceLabel = balance > 0 ? formatAmount(Math.floor(balance)) : undefined;
+
+      return (
+        <div key={resourceId} className="relative inline-flex h-12 w-12 shrink-0">
+          <ProductionStatusBadge
+            resource={resourceId}
+            isProducing={Boolean(item?.isProducing)}
+            timeRemainingSeconds={effectiveRemaining}
+            showTooltip
+            buildings={item?.totalBuildings ?? 0}
+            amount={balanceLabel}
+            accrualKey={resolveAccrualKey(resourceId, balanceLabel)}
+          />
+        </div>
+      );
+    },
+    [balanceMap, resolveAccrualKey, productionMap],
+  );
+
+  const tokens = useMemo(() => ringOrder.map(renderToken).filter(Boolean), [ringOrder, renderToken]);
+
+  if (tokens.length === 0) {
+    return <p className="text-hud-label italic text-hud-muted">{words.structurePanel.noResourcesYet}</p>;
+  }
+
+  return (
+    <div className="max-h-hud-ring-rows overflow-y-auto overscroll-contain">
+      <div className="flex max-w-full flex-wrap justify-start gap-x-4 gap-y-5 px-5 pb-3 pt-3">{tokens}</div>
+    </div>
+  );
+});
 
 MergedResourcePanel.displayName = "MergedResourcePanel";

@@ -1,7 +1,6 @@
-import { BUILDINGS_CENTER, BuildingType, type HexPosition, ResourcesIds, StructureType } from "@bibliothecadao/types";
+import { BUILDINGS_CENTER, BuildingType, type HexPosition, ResourcesIds } from "@bibliothecadao/types";
 
-/** The ghost building the local view shows: following the pointer, or standing on the plot a build sheet chose. */
-type PreviewBuilding = { type: BuildingType | StructureType; resource?: ResourcesIds; plot?: HexPosition };
+type PreviewBuilding = { type: BuildingType; plot: HexPosition };
 
 export interface BuildModeStore {
   previewBuilding: PreviewBuilding | null;

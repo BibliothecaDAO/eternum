@@ -15,6 +15,15 @@ export function compileCommandRoutes(artifacts, types, feltLength, logicClasses)
   return { command, cairo: renderRoutes(routes) };
 }
 
+export function blitzCommandVariants(blitz, logicClasses) {
+  const logic = logicClasses.map(({ name }) => name);
+  const blitzIds = new Map(wireIds.commands.map(({ name, id }) => [name, id]));
+  return blitzCommandRoutes.map((route) => {
+    const { payload } = compileRoute(route, blitz.artifacts, blitz.types, logic, blitz.feltLength);
+    return { name: route.name, type: payload, wireId: blitzIds.get(route.name) };
+  });
+}
+
 export function compileBlitzCommandRoutes(frontier, blitz, logicClasses) {
   const logic = logicClasses.map(({ name }) => name);
   const blitzNames = new Set(blitzCommandRoutes.map(({ name }) => name));
@@ -72,7 +81,8 @@ function itemOffset(route, payload, types, feltLength) {
 const isSpan = (type) => /^core::array::(?:Span|Array)::</.test(type);
 
 function renderRoutes(routes) {
-  const definitions = wireIds.commands.map(({ id }) => {
+  const lastId = Math.max(...routes.map(({ wireId }) => wireId));
+  const definitions = wireIds.commands.slice(0, lastId + 1).map(({ id }) => {
     const route = routes.find(({ wireId }) => wireId === id);
     if (!route) return "    None,";
     const { classIndex, entrypoint, itemsOffset, batch } = route;

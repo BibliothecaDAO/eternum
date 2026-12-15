@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { assertIconFill } from "../../../../scripts/icons/normalize.mjs";
 import { createModelIO } from "../lib/model-io.mjs";
 import { expect, it } from "vitest";
 
@@ -43,9 +42,4 @@ it("delivers Craft Yard as a textured, grounded production Workshop", async () =
   expect(provenance.workshopSourceSha256).toBe(createHash("sha256").update(source).digest("hex"));
   const painting = readFileSync(new URL(`../../asset-sources/workshops/${name}.png`, import.meta.url));
   expect(provenance.workshopConceptSha256).toBe(createHash("sha256").update(painting).digest("hex"));
-});
-
-it("keeps the rendered Workshop readable in construction cards", async () => {
-  const thumbnail = fileURLToPath(new URL("../../public/images/buildings/construction/workshop.png", import.meta.url));
-  expect((await assertIconFill(thumbnail, "Workshop construction card")).fill).toBeGreaterThanOrEqual(0.85);
 });

@@ -79,12 +79,24 @@ function unsignedConstants(source, widths = "8|32") {
   );
 }
 
+export async function readBlitzMapConstants(root) {
+  return unsignedConstants(await readFile(new URL("src/balance/blitz/map.cairo", root), "utf8"));
+}
+
 async function readQuestConstants(root) {
   return unsignedConstants(await readFile(new URL("src/quests.cairo", root), "utf8"));
 }
 
+export async function readBlitzBuildingConstants(root) {
+  return unsignedLists(await readFile(new URL("src/balance/blitz/structures.cairo", root), "utf8"));
+}
+
 export async function readStructureConstants(root) {
   return unsignedLists(await readFile(new URL("src/balance/structures.cairo", root), "utf8"));
+}
+
+export async function readBlitzLands(root) {
+  return unsignedLists(await readFile(new URL("src/balance/blitz/land.cairo", root), "utf8"));
 }
 
 export async function readDevconHolders(root) {

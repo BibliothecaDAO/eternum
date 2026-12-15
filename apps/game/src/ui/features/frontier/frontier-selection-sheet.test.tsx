@@ -28,7 +28,7 @@ vi.mock("@/hooks/use-world-spatial-tiles", () => ({
     ),
 }));
 vi.mock("@/hooks/helpers/use-query", () => ({ useQuery: () => ({ isMapView: true }) }));
-vi.mock("./build/build-sheet", () => ({ BuildSheet: () => null, useOpenPlot: () => null }));
+vi.mock("./build/build-sheet", () => ({ BuildSheet: () => null }));
 vi.mock("./sites/map-site-card", () => ({ MapSiteCard: () => null, useSelectedMapSite: () => null }));
 vi.mock("./upgrade/castle-upgrade", () => ({ CastleUpgrade: () => null, useKeepSelected: () => null }));
 const { tapped } = vi.hoisted(() => ({

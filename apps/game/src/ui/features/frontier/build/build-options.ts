@@ -68,7 +68,6 @@ export const canStillBuild = (option: BuildOption): option is ChoosableBuildOpti
 export const readBuildOptions = (
   store: NativeFactStore,
   realm: NativeRows["Structure"],
-  useSimpleCost: boolean,
   tick: number,
 ): BuildOption[] | undefined => {
   const learned = realmLearned(store, realm.game_id, realm.entity_id);
@@ -76,7 +75,7 @@ export const readBuildOptions = (
   const wheat = new ResourceManager(store, safeInteger(realm.entity_id)).wheatPerHour(tick);
   const options: BuildOption[] = [];
   for (const category of FRONTIER_BUILDING_TYPES) {
-    const cost = getBuildingCosts(safeInteger(realm.entity_id), store, category, useSimpleCost);
+    const cost = getBuildingCosts(safeInteger(realm.entity_id), store, category);
     if (cost === undefined) return undefined;
     const effect = readBuildingEffect(store, realm, category, tick);
     const change = wheatChange(effect);

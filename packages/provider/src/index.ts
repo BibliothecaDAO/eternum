@@ -587,10 +587,29 @@ export class EternumProvider extends EventEmitter {
           structure_id: props.entity_id,
           directions: props.directions,
           category: props.building_category,
-          use_simple: props.use_simple,
+          use_simple: true,
         },
       },
       TransactionType.CREATE_BUILDING,
+    );
+  }
+
+  public async place_buildings(props: SystemProps.PlaceBuildingsProps): Promise<GetTransactionReceiptResponse> {
+    return this.submitCommand(
+      props.signer,
+      {
+        kind: "PlaceBuildings",
+        value: { structure_id: props.entity_id, category: props.building_category, places: props.places },
+      },
+      TransactionType.PLACE_BUILDINGS,
+    );
+  }
+
+  public async raise_building(props: SystemProps.RaiseBuildingProps): Promise<GetTransactionReceiptResponse> {
+    return this.submitCommand(
+      props.signer,
+      { kind: "RaiseBuilding", value: { structure_id: props.entity_id, coord: props.building_coord } },
+      TransactionType.RAISE_BUILDING,
     );
   }
 
@@ -765,22 +784,6 @@ export class EternumProvider extends EventEmitter {
       props.signer,
       { kind: "DestroyBuilding", value: { structure_id: props.entity_id, coord: props.building_coord } },
       TransactionType.DESTROY_BUILDING,
-    );
-  }
-
-  public async pause_production(props: SystemProps.PauseProductionProps) {
-    return this.submitCommand(
-      props.signer,
-      { kind: "PauseBuildingProduction", value: { structure_id: props.entity_id, coord: props.building_coord } },
-      TransactionType.PAUSE_BUILDING_PRODUCTION,
-    );
-  }
-
-  public async resume_production(props: SystemProps.ResumeProductionProps) {
-    return this.submitCommand(
-      props.signer,
-      { kind: "ResumeBuildingProduction", value: { structure_id: props.entity_id, coord: props.building_coord } },
-      TransactionType.RESUME_BUILDING_PRODUCTION,
     );
   }
 

@@ -16,7 +16,6 @@ interface SharedLaunchOptions {
   environment: "madara.blitz" | "madara.frontier";
   speed?: number;
   devModeOn?: boolean;
-  singleRealmMode?: boolean;
   durationSeconds?: number;
   mapConfigOverrides?: Record<string, number>;
   biomeClimateOverrides?: Record<string, number>;

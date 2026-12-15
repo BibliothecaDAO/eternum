@@ -128,7 +128,6 @@
   "apps/game/src/ui/features/frontier/tutorial/aspect-emissaries.ts": 1,
   "apps/game/src/ui/features/game-entry/selected-world-entity-wait.ts": 1,
   "apps/game/src/ui/features/infrastructure/automation/model/automation-readiness.ts": 1,
-  "apps/game/src/ui/features/infrastructure/automation/model/automation-runner.ts": 1,
   "apps/game/src/ui/features/social/realtime-chat/model/chat-rooms.ts": 1,
   "apps/game/src/ui/features/world/components/armies/army-movement-readiness.ts": 1,
   "apps/game/src/ui/features/world/containers/left-facets/use-structure-actions.tsx": 1,

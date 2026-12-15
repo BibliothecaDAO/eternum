@@ -129,7 +129,7 @@ fn quest_pay() -> (u128, u128) {
 }
 
 fn labor_room(home: ResourceKey, held: u128) -> u128 {
-    let store = crate::logic::resources::store_limit(home, crate::resources::LABOR).unwrap();
+    let store = crate::logic::stores::store_limit(home, crate::resources::LABOR).unwrap();
     store - core::cmp::min(held, store)
 }
 

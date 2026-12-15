@@ -39,15 +39,3 @@ export const useOwnedMilitaryStructureInfos = () => {
     [ownedStructureInfos],
   );
 };
-
-export const useOwnedProductionStructureInfos = () => {
-  const ownedStructureInfos = useOwnedStructureInfos();
-
-  return useMemo(
-    () =>
-      ownedStructureInfos.filter(
-        (structureInfo) => resolveStructureUiCapabilities(structureInfo.structure).canOpenProduction,
-      ),
-    [ownedStructureInfos],
-  );
-};

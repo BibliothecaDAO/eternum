@@ -23,16 +23,6 @@ const AUDIO_REGISTRY = {
     loop: false,
     volume: 0.8,
   },
-  "ui.summon": {
-    id: "ui.summon",
-    url: "/sound/ui/summon.mp3",
-    category: AudioCategory.UI,
-    priority: 4,
-    poolSize: 2,
-    spatial: false,
-    loop: false,
-    volume: 0.8,
-  },
   "ui.shovel": {
     id: "ui.shovel",
     url: "/sound/ui/shovel_1.mp3",
@@ -129,16 +119,6 @@ const AUDIO_REGISTRY = {
     spatial: false,
     loop: false,
     volume: 0.6,
-  },
-  "ui.build_invalid": {
-    id: "ui.build_invalid",
-    url: "/sound/cb/build-refused.mp3",
-    category: AudioCategory.UI,
-    priority: 6,
-    poolSize: 2,
-    spatial: false,
-    loop: false,
-    volume: 0.4,
   },
 
   // === TOGGLE / MICRO-INTERACTION SOUNDS ===

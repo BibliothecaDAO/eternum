@@ -10,15 +10,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 type Focus = "none" | "chat" | "log";
 
-export const GuidedRail = ({
-  lead,
-  buildOrder,
-  picked = true,
-}: {
-  lead?: ReactNode;
-  buildOrder?: ReactNode;
-  picked?: boolean;
-}) => {
+export const GuidedRail = ({ lead, picked = true }: { lead?: ReactNode; picked?: boolean }) => {
   const [focus, setFocus] = useState<Focus>("none");
   const toggleLog = useCallback(() => setFocus((current) => (current === "log" ? "none" : "log")), []);
   const setChatOpen = useCallback((open: boolean) => setFocus(open ? "chat" : "none"), []);
@@ -26,7 +18,6 @@ export const GuidedRail = ({
   return (
     <RailFrame chat={<HudChatWindow open={focus === "chat"} onOpenChange={setChatOpen} />} chatOpen={focus === "chat"}>
       {lead}
-      {buildOrder}
       <EventsCard logOpen={focus === "log"} onLogToggle={toggleLog} />
       {picked && (isMapView ? <PickedMapTile /> : <PickedBuilding />)}
     </RailFrame>

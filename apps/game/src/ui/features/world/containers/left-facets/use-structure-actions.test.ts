@@ -1,25 +1,20 @@
-import { expect, it, vi } from "vitest";
-import { nativeCommandBits } from "../../../../../../../../contracts/l3/world-native/schema/commands.gen";
+import { expect, it } from "vitest";
+import { isCommandEnabled } from "@bibliothecadao/eternum";
 import { nativePresetIdFor, nativePresetForId } from "../../../../../../../../config/source/native";
 import { nonEmpty } from "@/testing/non-empty";
+import { isStructureActionEnabled } from "./use-structure-actions";
 
-vi.mock("@/ui/features/settlement/production/production-modal", () => ({ ProductionModal: () => null }));
-
-const { isStructureActionEnabled } = await import("./use-structure-actions");
-
-const ACTIONS = ["build", "production", "military", "transfer"] as const;
+const ACTIONS = ["build", "military"] as const;
 
 const offeredIn = (mode: "frontier" | "blitz") => {
-  const mask = nativePresetForId(nativePresetIdFor(mode)).commandMask;
-  return ACTIONS.filter((id) =>
-    isStructureActionEnabled(id, (command) => (mask & BigInt(nativeCommandBits[command])) !== 0n),
-  );
+  const rules = { command_mask: nativePresetForId(nativePresetIdFor(mode)).commandMask };
+  return ACTIONS.filter((id) => isStructureActionEnabled(id, (command) => isCommandEnabled(rules, command)));
 };
 
 it("realm actions follow the game's command mask holds to each of its rules", () => {
   const cases: [string, Parameters<typeof offeredIn>, unknown][] = [
-    ["drops every action whose commands Frontier leaves out", ["frontier"], ["build", "military"]],
-    ["keeps Blitz's actions", ["blitz"], ["build", "production", "military", "transfer"]],
+    ["leaves the base out of Frontier, which places one building at a time", ["frontier"], ["military"]],
+    ["keeps Blitz's actions", ["blitz"], ["build", "military"]],
   ];
   for (const [rule, input, expected] of nonEmpty(cases)) {
     expect(offeredIn(...input), rule).toEqual(expected);

@@ -208,4 +208,15 @@ export const blitzCommandRoutes = [
     logic: "structures",
     entrypoint: "raise_hyperstructure",
   },
+  {
+    name: "PlaceBuildings",
+    logic: "construction",
+    entrypoint: "place_buildings",
+    items: "places",
+  },
+  {
+    name: "RaiseBuilding",
+    logic: "construction",
+    entrypoint: "raise_building",
+  },
 ];

@@ -4,8 +4,6 @@
   "apps/game/scripts/run-client-playtest.test.mjs": 1,
   "apps/game/src/catalog-guards.test.mjs": 1,
   "apps/game/src/hooks/helpers/use-navigate.test.tsx": 1,
-  "apps/game/src/hooks/store/use-automation-store.test.ts": 3,
-  "apps/game/src/hooks/store/use-transfer-automation-store.test.ts": 2,
   "apps/game/src/lab/studio/studio-life.test.ts": 1,
   "apps/game/src/lab/studio/view.test.tsx": 1,
   "apps/game/src/model-url-guards.test.mjs": 1,

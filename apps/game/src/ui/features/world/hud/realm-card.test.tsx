@@ -9,11 +9,6 @@ const card = vi.hoisted(() => ({
 }));
 
 vi.mock("@/hooks/helpers/use-block-timestamp", () => ({ useCurrentDefaultTick: () => 0 }));
-vi.mock("@/config/game-modes/use-game-mode-config", () => ({
-  useGameModeConfig: () => ({
-    ui: { showAutomation: false },
-  }),
-}));
 vi.mock("@/ui/features/world/components/entities/hooks/use-structure-entity-detail", () => ({
   useStructureEntityDetail: () => ({
     isLoadingStructure: false,
@@ -27,13 +22,13 @@ vi.mock("@/ui/features/world/components/entities/structure-production-summary", 
   useStructureProductionSummary: () => ({ items: [] }),
 }));
 vi.mock("@/ui/design-system/icon", () => ({ Icon: () => null }));
-vi.mock("@/utils/can-issue-orders", () => ({ canIssueOrders: () => true }));
 vi.mock("@/ui/shared", () => ({ ProductionStatusBadge: () => null }));
 vi.mock("@bibliothecadao/eternum", () => ({
   divideByPrecision: (amount: number) => amount / 1e9,
 }));
 
 import { GAME_TASKS } from "../../../../../scripts/game-tasks.mjs";
+import { formatUsedBuildingTilesLabel } from "@/ui/features/world/containers/structure-status";
 import { RealmCard } from "./realm-card";
 
 /** The deploy proof's reading of the troops held, run on the page as prove:play runs it. */
@@ -105,20 +100,18 @@ describe("the line under the card's header", () => {
   const holding = (category: StructureType) =>
     ({
       structure: { base: { category } },
-      population: 2,
-      populationCapacity: 12,
-      buildingTilesOccupied: null,
-      buildingTilesTotal: null,
+      buildingTilesOccupied: category === StructureType.Realm ? 2 : null,
+      buildingTilesTotal: category === StructureType.Realm ? 6 : null,
     }) as never;
 
-  it("reads a realm's population there", () => {
+  it("reads a realm's places there", () => {
     card.balances = [{ resourceId: ResourcesIds.Wheat, amount: 1_000 * 1e9 }];
     act(() => root.render(<RealmCard holding={holding(StructureType.Realm)} />));
 
-    expect(firstUnderHeader()?.textContent).toBe("2/12");
+    expect(firstUnderHeader()?.textContent).toBe(formatUsedBuildingTilesLabel(2, 6));
   });
 
-  it("leaves no empty line on an Essence Rift, which has no population or automation: its rings come first", () => {
+  it("leaves no empty line on an Essence Rift, which has no places: its rings come first", () => {
     card.category = StructureType.Mine;
     card.balances = [{ resourceId: ResourcesIds.Essence, amount: 280 * 1e9 }];
     act(() => root.render(<RealmCard holding={holding(StructureType.Mine)} />));

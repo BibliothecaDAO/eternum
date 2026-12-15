@@ -1,16 +1,17 @@
-import { sharedWords, formatCharge } from "@bibliothecadao/types";
-import type { IconMeaning } from "@/ui/design-system/icon";
+import { ResourcesIds, sharedWords, formatCharge } from "@bibliothecadao/types";
+import { type IconMeaning, resourceMeaning } from "@/ui/design-system/icon-meaning";
 
 import { words } from "./words";
 
 /** What a price is paid in: a resource, LORDS, or stamina. */
-export type PriceKind = "essence" | "labor" | "wheat" | "troops" | "lords" | "stamina";
+export type PriceKind = "essence" | "labor" | "wheat" | "fish" | "troops" | "lords" | "stamina";
 
 /** Each price's word and painting, the words any element showing a price reads. */
 export const PRICE_FACES: Record<PriceKind, { word: string; icon?: IconMeaning }> = {
   essence: { word: words.essence, icon: "essence" },
   labor: { word: words.labor, icon: "labor" },
   wheat: { word: words.wheat, icon: "wheat" },
+  fish: { word: words.fish, icon: resourceMeaning(ResourcesIds.Fish) },
   troops: { word: words.troops, icon: "troops" },
   lords: { word: sharedWords.lords, icon: "lords" },
   stamina: { word: words.stamina, icon: "stamina" },

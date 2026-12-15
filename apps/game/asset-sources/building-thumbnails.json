@@ -2,81 +2,81 @@
   "/images/buildings/construction/archery.png": {
     "model": "/models/new-buildings-opt/archerrange.glb",
     "modelSha256": "57019623c80e3ddf19c9b151153189ca04dab2a7d8ecc38d64a53106a9128747",
-    "imageSha256": "699a5ba9b14dd80ea314bd0ff50d33787586d2cbc1e2f553497620414cb2fd1b"
+    "imageSha256": "17c3480e9fb8041516028b9e1aa1f9657ec842eeb372282c22105894038f9f74"
   },
   "/images/buildings/construction/barracks.png": {
     "model": "/models/new-buildings-opt/barracks.glb",
     "modelSha256": "a0f8a3f1005a94796a3c624957b7fa9c17aaa35a4334e27fa4c4c69d026b2218",
-    "imageSha256": "644687c585cd6aef890fd010f2709f6ec67476aa5dae5979f238ac122ee8af97"
+    "imageSha256": "d4cf0620ea9156dfdcb969ff33a86b751bf468e97e7810b1f5c2e80335cb6fc0"
   },
   "/images/buildings/construction/castle.png": {
     "model": "/models/new-buildings-opt/castle1.glb",
     "modelSha256": "ac2f3db439b30e789665396bb19ffadddef531596eec6690377dad329f32e15a",
-    "imageSha256": "5e2a5064c4156bc3030006c14bba4420560f94f358c9a666ab0292e7b307625a"
+    "imageSha256": "45d8f50845bfb3cca37403e52332f6567e7c156d2d794e2c21826dc00c00d0c1"
   },
   "/images/buildings/construction/farm.png": {
     "model": "/models/new-buildings-opt/farm.glb",
     "modelSha256": "074cf27667933b5dc12923660e1bda6cf616140ef3083c26f52e7113e20ea4e3",
-    "imageSha256": "577f351cff1deedf6cd4ad6370e2e006e834f70a9f008274eb4aaeec56cf8731"
+    "imageSha256": "198202e3c650cc858472e91c9b0d5e8639d0ebede9aeddec1cc5dd4533d4b67b"
   },
   "/images/buildings/construction/fishing_village.png": {
     "model": "/models/new-buildings-opt/fishery.glb",
     "modelSha256": "c976bf1db5cc87abc66306919e6c76515c1db2adbe473c68c65e961b4910d67d",
-    "imageSha256": "80ae68002e3e0dfb4d22391a42e4e211dfb82333a7b393ec08eb271924d4af8a"
+    "imageSha256": "bca67000547b9c7f831b375b42a4b265c3877313aed98bed689d4dd5c47ef3ba"
   },
   "/images/buildings/construction/market.png": {
     "model": "/models/new-buildings-opt/market.glb",
     "modelSha256": "190f1b4c61e3cdaab76700d8016b9a708ec37ecad5cb6b9fc2655643930042d0",
-    "imageSha256": "256e1bdf71360a4a9f4dbf4998bc3622f84278e4763d60eba8dd2c667656c22f"
+    "imageSha256": "9462ae3d69a74ba938342de01470d88185f7c8699e4c045e2486354ac51e2d8b"
   },
   "/images/buildings/construction/storehouse.png": {
     "model": "/models/new-buildings-opt/storehouse.glb",
     "modelSha256": "e33198b411dcd386efc5b3d7b6572ce97032a730a40703e305650f6967f60a66",
-    "imageSha256": "53ab5c49ebf356db8f28fb893d3e44f50be9ef6355777f8faecd4fb513d1aaaa"
+    "imageSha256": "edad7ca89ff155c8e7913c6e1227917c37afcd456a139eb036018eef0b3deef2"
   },
   "/images/buildings/construction/workers_hut.png": {
     "model": "/models/new-buildings-opt/workers_hut.glb",
     "modelSha256": "bb85dd53824d2ac14d8a51364bd3d441eda2027a05f14d61d64907aaff90dde5",
-    "imageSha256": "f5796a903478682ca41d55ca883ad1247922b2fbb551b26e6df67423e72d62c1"
+    "imageSha256": "ffc3f9e1f3371383dbb2a21f16aa3e8b01beaba2f51003317a753f19c7a6022e"
   },
   "/images/buildings/construction/forge.png": {
     "model": "/models/new-buildings-opt/forge.glb",
     "modelSha256": "88da858a957b3a26f600c6a8d082244a4a52e7cc26fcb7afecb59522cf23c3ed",
-    "imageSha256": "d6a33d5d151cce803994498a2934777d4ff31d5cee5a75590849348c69f4c599"
+    "imageSha256": "f2e2637897103ea022e829030d665982fd9aa0f578db7a6733a90ab512415596"
   },
   "/images/buildings/construction/mine.png": {
     "model": "/models/new-buildings-opt/mine.glb",
     "modelSha256": "4408d0b816bd6f20ca3d8701999c2e3266a5fc4b2ca8658f4379eaf3fb86fc98",
-    "imageSha256": "f4bc16fb05c98b263ea4c1c04fcf5a1ed31a8e9a07b2ddfd36050d090997caad"
+    "imageSha256": "9d36362a171135be05893bea0b4038a1fbbd05da18116b4e728ac40337ae535d"
   },
   "/images/buildings/construction/lumber_mill.png": {
     "model": "/models/new-buildings-opt/lumber_mill.glb",
     "modelSha256": "fdc594825a6add534856db410f91e102d6b88daa4362d3667ccf98649ccce4f9",
-    "imageSha256": "4a46b4301916f90859d66fd1e0eb92f87abbc1e56d6eef64f39e5dca44f45515"
+    "imageSha256": "218b4f49d0959b5d00d6d064e8e06098d7870522c5f147fd505922059cff6bd4"
   },
   "/images/buildings/construction/dragonhide.png": {
     "model": "/models/new-buildings-opt/dragonhide.glb",
     "modelSha256": "b4d898ed9618fe964ef80d5349ad761806401240eea807e8d6aa1f7ddfed0c2a",
-    "imageSha256": "13d6ba460d653397b16627f6a42c8e4693982eb9f46bbb4a8067d9cf8b2eae56"
+    "imageSha256": "292122d9628b690b25bd37d98629cabf666088464cc28876f4008c959cf45af8"
   },
   "/images/buildings/construction/essence-rift.png": {
     "model": "procedural:reward-tile:rift-tile",
     "modelSha256": "64967d6e5a0b49df598135b37e0d5bc80384d818abe88a7be6bb257316d95ac5",
-    "imageSha256": "a7d4950af79551a05e3186d677b133a57d3cbd0e05c54266e77848628d0fd364"
+    "imageSha256": "f148b57421928fe62394907638db6da91676ea18b3705c572e15b6be57f158ef"
   },
   "/images/buildings/construction/stable.png": {
     "model": "/models/new-buildings-opt/stable.glb",
     "modelSha256": "54dde010e746962e5e4a02259dffb39842881ebbf8028ee357e9bbc4e49d95d9",
-    "imageSha256": "e5866ab3a3f270eca4b6899c1a71cd1bc21743db9594828cae9a8f85b576280d"
+    "imageSha256": "83e21bf0941190fb95caf69722daa97cb1824b47807d4fa9f2bc6a2d9bfd754f"
   },
   "/images/buildings/construction/workshop.png": {
     "model": "/models/new-buildings-opt/workshop.glb",
     "modelSha256": "dcb3e1896eb4f075a9147f0e34cc46d8590a1ff4f1547d673053f8f8f5bd6d23",
-    "imageSha256": "b679ff9fd38dc39c4258892871e5eb84dd5eaed80c3a127028f214a122434d88"
+    "imageSha256": "e6d37a815748d31b45c94ba690cd1b371aad97988f978eb9558149538758d333"
   },
   "/images/buildings/construction/rations-depot.png": {
     "model": "procedural:realm-support:rations-depot",
-    "imageSha256": "0a26f55774fe74c9bc5ce957a866537c899cff56db79bb9c5b04eed5ae9b6879",
+    "imageSha256": "3c66d5a365ccc1b116eff6ba36b97dabea47ba85b33c523253108af3a4578f8a",
     "modelSha256": "7c931d8043324e90fe11a866d7d572000263b305e9a278b7d7c1f0a8bac20968"
   }
 }

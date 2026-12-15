@@ -1,4 +1,3 @@
-import { ECONOMY_STEPS } from "./economy-steps.mjs";
 import { sharedWords, layerName, RESOURCE_PRECISION } from "@bibliothecadao/types";
 import { blocked, completed, describeOrders, failed } from "./evidence.mjs";
 import { readUntil } from "./wait.mjs";
@@ -287,7 +286,6 @@ export const STEP_SETS = {
   "lab-actions-spire": { game: LAB_SPIRE, steps: SPIRE_ACTION_STEPS },
   "lab-double-click": { game: { ...LAB_SPIRE, lab: "camp" }, steps: LAB_DOUBLE_CLICK_STEPS },
   "lab-actions-merge": { game: labSpireGame("merge-loses-training"), steps: mergeActionSteps() },
-  "lab-economy": { game: { ...labSpireGame("economy"), mode: "blitz" }, steps: ECONOMY_STEPS },
   "lab-actions-transfer": { game: labSpireGame("merge-loses-training"), steps: transferActionSteps() },
   "lab-battle-target": { game: labSpireGame("battle-target"), steps: BATTLE_TARGET_STEPS },
   "lab-deep-battle-target": { game: labSpireGame("deep-battle-target"), steps: DEEP_BATTLE_TARGET_STEPS },

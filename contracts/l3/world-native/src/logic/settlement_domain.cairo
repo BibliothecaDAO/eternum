@@ -198,36 +198,8 @@ pub mod SettlementLogic {
             let seed = crate::random::game_root(ref root, game_id);
             let player = crate::logic::blitz::roster::draw_player(game_id, seat, seed);
             self.settlements.record_entry(EntryKey { game_id, owner: player }, player);
-            let sites = crate::settlement_grid::triple_settlement_locations(
-                crate::settlement_grid::map_center(context.rules.unbox().map_center_offset),
-                crate::logic::settlement::spacing(),
-                seat,
-            );
-            let structures = ISettlementCreationLibraryDispatcher {
-                class_hash: crate::logic::release::class_of(game_id, crate::slots::STRUCTURES),
-            };
-            let resources = crate::logic::settlement::grants().realm_resources;
-            for (site, troop) in sites.into_iter().zip(crate::logic::blitz::roster::deal(seed)) {
-                progress.realm_count += 1;
-                crate::logic::blitz::roster::write_dealt(
-                    crate::resources::ResourceKey { game_id, entity_id: progress.realm_count.into() }, *troop,
-                );
-                structures
-                    .create_settlement(
-                        game_id,
-                        player,
-                        *site,
-                        SettlementCreation::Realm(
-                            RealmCreation {
-                                realm_id: progress.realm_count,
-                                traits: crate::realms::RealmTraits { wonder: 1, order: 0, resources },
-                                troops: crate::settlement::StartingTroops::Biome,
-                                activate_economy: true,
-                            },
-                        ),
-                        crate::commands::action_context(context),
-                    );
-            }
+            progress.realm_count += 1;
+            crate::logic::blitz::seating::found_realm(player, progress.realm_count, context);
             progress.registered += 1;
             self.settlements.write_progress(game_id, progress);
             (size - seat - 1).into()

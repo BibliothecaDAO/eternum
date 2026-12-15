@@ -544,7 +544,7 @@ function summarizeRpcLoad(
 }
 
 function summarizeKinds(actions: readonly Pick<TrackedTransaction, "kind">[]): Record<string, number> {
-  const counts: Record<string, number> = { move: 0, explore: 0, produce: 0 };
+  const counts: Record<string, number> = { move: 0, explore: 0, build: 0 };
   for (const action of actions) {
     counts[action.kind] = (counts[action.kind] ?? 0) + 1;
   }

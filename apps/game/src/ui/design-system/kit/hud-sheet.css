@@ -367,6 +367,11 @@ a.ui-button {
 .ui-price > [data-short] {
   color: var(--hud-bad);
 }
+.ui-button[data-kind="primary"] .ui-price {
+  color: inherit;
+  font-family: var(--hud-font);
+  letter-spacing: normal;
+}
 .ui-price[data-size="sm"] {
   gap: theme(spacing.2);
   font-size: var(--hud-text-badge);
@@ -2407,8 +2412,13 @@ button:is(.ui-pill, .ui-popover, .ui-segment):focus-visible {
   background: var(--hud-well);
   transition: border-color var(--hud-fast) var(--hud-ease);
 }
-.ui-card:is(:hover, [data-state="hover"]):not([data-disabled]) {
+.ui-card[data-state="hover"]:not([data-disabled]) {
   border-color: var(--hud-line-strong);
+}
+@media (hover: hover) {
+  .ui-card:hover:not([data-disabled]) {
+    border-color: var(--hud-line-strong);
+  }
 }
 .ui-card__choose {
   position: absolute;
@@ -2503,13 +2513,13 @@ button.ui-card__choose:disabled {
 .ui-card[data-size="sm"] .ui-card__picture {
   position: static;
   flex: none;
-  height: 24px;
+  height: var(--card-picture, 24px);
 }
 .ui-card[data-size="sm"] .ui-card__picture > * {
   width: auto;
 }
 .ui-card[data-size="sm"] .ui-card__picture img {
-  max-height: 24px;
+  max-height: var(--card-picture, 24px);
 }
 .ui-card[data-size="sm"] .ui-card__foot {
   position: static;

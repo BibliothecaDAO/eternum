@@ -562,7 +562,7 @@ const BLITZ_RESOURCE_TIERS = {
     ResourcesIds.PaladinT3,
   ],
   transport: [ResourcesIds.Donkey],
-  food: [ResourcesIds.Wheat],
+  food: [ResourcesIds.Wheat, ResourcesIds.Fish],
   materials: [
     ResourcesIds.Wood,
     ResourcesIds.Coal,
@@ -570,6 +570,7 @@ const BLITZ_RESOURCE_TIERS = {
     ResourcesIds.Ironwood,
     ResourcesIds.ColdIron,
     ResourcesIds.Gold,
+    ResourcesIds.Hartwood,
     ResourcesIds.Adamantine,
     ResourcesIds.Mithral,
     ResourcesIds.Dragonhide,

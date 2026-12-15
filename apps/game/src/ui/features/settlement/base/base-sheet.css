@@ -1,0 +1,45 @@
+.base-grid {
+  --card-tile: 118px;
+  --card-picture: 76px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.base-card-count {
+  border-radius: 6px;
+  background: rgb(var(--hud-dark));
+  padding: 0 5px;
+  color: rgb(var(--hud-ink));
+  font-size: var(--hud-text-label);
+  font-weight: var(--hud-weight-strong);
+  font-variant-numeric: tabular-nums;
+}
+.base-card-raise {
+  border-radius: 6px;
+  background: rgb(var(--hud-gold));
+  padding: 2px;
+  color: rgb(var(--hud-dark));
+}
+.line-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.line-picture {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  object-fit: contain;
+}
+.line-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.line-makes {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--hud-muted);
+}

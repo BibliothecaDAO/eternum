@@ -4,7 +4,7 @@ import { nativePresets } from "../../../source/native";
 import { describe, expect, test } from "bun:test";
 import schema from "../../../../contracts/l3/world-native/schema/schema.json";
 import { nativeResearchConstants as research } from "../../../../contracts/l3/world-native/schema/balance.gen";
-import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
+import { nativeBlitzCommandBits, nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
 import { applyDeploymentConfigOverrides } from "../config/config-loader";
 import {
   blitzPointRules,
@@ -13,6 +13,7 @@ import {
   seasonOneReleaseDefinition,
 } from "../config/native-preset";
 import { blitzExplorationRewards } from "../../../source/blitz/balance";
+import { blitzMap, type BlitzPlace } from "../../../source/blitz/map";
 import { balanceModules, blitzBalanceModules } from "../../../../contracts/l3/world-native/scripts/balance-modules";
 import {
   FRONTIER_ACCELERATED_PRESET_ID,
@@ -33,6 +34,10 @@ import {
   seasonDayUnitSeconds,
 } from "../../../source/common/season-clock";
 import {
+  BLITZ_BUILDING_TYPES,
+  getProducedResource,
+  getResourceTiers,
+  BuildingType,
   FRAGMENT_SPEND_COMMANDS,
   RESOURCE_PRECISION,
   ResourcesIds,
@@ -144,14 +149,14 @@ describe("native presets", () => {
     }
   });
   test.each([2])(
-    "a fixed-roster realm (preset %i) starts with 1,000 T1 troops garrisoned and 1,000 in reserve, its type dealt",
+    "a fixed-roster realm (preset %i) starts with 1,000 Scouts garrisoned and a first army of 100",
     (id) => {
       const preset = buildNativePreset(configuration(id), id);
-      expect(preset.settlement.realms.starting_troops).toEqual([]);
+      expect(preset.settlement.realms.starting_troops.map((troop) => troop.activeVariant())).toEqual(["Paladin"]);
       expect(preset.rules.troop_limit_config.starting_guard).toBe(1_000);
       expect(
         preset.settlement.realms.resources.filter(({ resource_type }) => [26, 29, 32].includes(resource_type)),
-      ).toEqual([26, 29, 32].map((resource_type) => ({ resource_type, amount: 1_000_000_000_000n })));
+      ).toEqual([{ resource_type: ResourcesIds.Paladin, amount: 100_000_000_000n }]);
     },
   );
 
@@ -295,12 +300,20 @@ describe("native presets", () => {
     for (const depth of preset.settlement.depths) expect(depth).not.toHaveProperty("attunement_cost");
   });
 
-  test("A camp's labor rate is its own rule, at the rate it read from the village before", () => {
-    for (const id of [2]) {
-      const preset = buildNativePreset(configuration(id), id);
-      const labor = preset.resources.resources.find(({ resource_type }) => resource_type === 23)!;
-      expect(preset.structures.camps.labor_rate).toBe(labor.realm_rate / 2n);
-    }
+  test("A Blitz stock shows every resource a realm starts with or makes", () => {
+    const { resources, realm_resources } = buildNativePreset(configuration(2), 2).settlement.realms;
+    const shown = new Set<ResourcesIds>(Object.values(getResourceTiers()).flat());
+    const held = [
+      ...resources.map(({ resource_type }) => resource_type),
+      ...realm_resources,
+      ...BLITZ_BUILDING_TYPES.flatMap((building) => getProducedResource(building) ?? []),
+    ];
+
+    expect(held.filter((resource) => !shown.has(resource)).map((resource) => ResourcesIds[resource])).toEqual([]);
+  });
+
+  test("A Blitz camp makes one labor each second, whatever a workshop makes", () => {
+    expect(buildNativePreset(configuration(2), 2).structures.camps.labor_rate).toBe(1_000_000_000n);
   });
 
   test("Frontier owns discovery odds in its categorical row and ruin beasts in each depth", () => {
@@ -332,14 +345,63 @@ describe("native presets", () => {
     }
   });
 
-  test("Blitz carries no labor-paid production, while Frontier trains troops", () => {
-    const laborPaid = (environment: Parameters<typeof loadNativePresetConfiguration>[0], presetId: number) =>
+  test("Blitz pays its first troops in wheat and their mine's good, Frontier in wheat", () => {
+    const trained = (environment: Parameters<typeof loadNativePresetConfiguration>[0], presetId: number) =>
       buildNativePreset(loadNativePresetConfiguration(environment, presetId), presetId)
         .resources.production.filter(({ recipe }) => recipe.simple_inputs.length > 0)
         .map(({ resource_type }) => resource_type);
 
-    expect(laborPaid("madara.blitz", 2)).toEqual([]);
-    expect(laborPaid("madara.frontier", FRONTIER_PRESET_ID)).toEqual([26, 29]);
+    expect(trained("madara.blitz", 2)).toEqual([26, 29, 32]);
+    expect(trained("madara.frontier", FRONTIER_PRESET_ID)).toEqual([26, 29]);
+  });
+
+  test("a Blitz realm places the nine buildings at their labor price, without population, and no other", () => {
+    const { structures, rules } = buildNativePreset(loadNativePresetConfiguration("madara.blitz", 2), 2);
+    const priced = structures.buildings.filter(({ rule }) => rule.simple_cost.length > 0);
+    expect(priced.map(({ category }) => category).toSorted()).toEqual([...BLITZ_BUILDING_TYPES].toSorted());
+    expect(
+      Object.fromEntries(priced.map(({ category, rule }) => [BuildingType[category], rule.simple_cost])),
+    ).toMatchObject({
+      ResourceWheat: [{ resource_type: ResourcesIds.Labor, amount: 500_000_000_000n }],
+      ResourceCopper: [{ resource_type: ResourcesIds.Labor, amount: 150_000_000_000n }],
+    });
+    for (const { rule } of structures.buildings) {
+      expect([rule.population_cost, rule.capacity_grant]).toEqual([0, 0]);
+    }
+    expect(rules.building_config.base_population).toBe(0);
+    const mask = rules.command_mask;
+    expect(mask & BigInt(nativeBlitzCommandBits.PlaceBuildings)).not.toBe(0n);
+    for (const closed of ["CreateBuilding", "BurnResourceForResourceProduction", "SendResources"] as const)
+      expect(mask & BigInt(nativeCommandBits[closed])).toBe(0n);
+  });
+
+  test("a Blitz mine rises twice for essence, and the castle rises for Frontier's labor", () => {
+    const { structures, resources } = buildNativePreset(loadNativePresetConfiguration("madara.blitz", 2), 2);
+    const raised = structures.buildings.filter(({ rule }) => rule.complex_cost.length > 0);
+    expect(Object.fromEntries(raised.map(({ category, rule }) => [BuildingType[category], rule.complex_cost]))).toEqual(
+      Object.fromEntries(
+        [
+          ["ResourceIronwood", 300n],
+          ["ResourceGold", 300n],
+          ["ResourceColdIron", 300n],
+          ["ResourceHartwood", 600n],
+          ["ResourceDragonhide", 600n],
+          ["ResourceAdamantine", 600n],
+        ].map(([building, essence]) => [
+          building,
+          [{ resource_type: ResourcesIds.Essence, amount: BigInt(essence!) * 1_000_000_000n }],
+        ]),
+      ),
+    );
+    const rateOf = (resource: ResourcesIds) =>
+      resources.resources.find(({ resource_type }) => resource_type === resource)!.realm_rate;
+    for (const { category } of raised)
+      expect(rateOf(getProducedResource(category as BuildingType)!)).toBe(rateOf(ResourcesIds.Copper));
+    expect(structures.upgrades.map(({ costs }) => costs)).toEqual(
+      [4_000n, 12_000n, 40_000n].map((amount) => [
+        { resource_type: ResourcesIds.Labor, amount: amount * 1_000_000_000n },
+      ]),
+    );
   });
 
   test("Frontier carries separate weak and stronger beast ranges at each depth", () => {
@@ -591,7 +653,6 @@ describe("the scaled rehearsals beside Season 1", () => {
     chainTimestamp: 1_999_999_990,
     durationSeconds: 200 * 3600,
     devModeOn,
-    singleRealmMode: false,
     useMapOverride: false,
   });
   const params = (presetId: number, devModeOn: boolean) =>
@@ -1077,14 +1138,19 @@ test("preset 7 activates the complete Slice 1 rules while fixtures and historica
 
 test("the Blitz balance holds its own switches and spacing, and none of the tables only the Frontier reads", () => {
   const modules = blitzBalanceModules(blitzReleaseDefinition());
-  expect(Object.keys(modules)).toEqual(["resources", "structures", "rules", "settlement", "points", "exploration"]);
-  expect(modules.points).toContain(`pub const EXPLORE_POINTS: u128 = ${blitzPointRules().explore_points};`);
+  expect(Object.keys(modules)).toEqual([
+    "resources",
+    "structures",
+    "rules",
+    "settlement",
+    "points",
+    "exploration",
+    "land",
+    "map",
+  ]);
   expect(modules.points).toContain(`pub const CAPTURE_POINTS: u128 = ${blitzPointRules().capture_points};`);
   expect(modules.points).toContain(
     `pub const HYPERSTRUCTURE_CAPTURE_POINTS: u128 = ${blitzPointRules().hyperstructure_capture_points};`,
-  );
-  expect(modules.points).toContain(
-    `pub const HOLD_POINTS_PER_SECOND: u128 = ${blitzPointRules().hold_points_per_second};`,
   );
   expect(modules.exploration).toContain(`EXPLORATION_REWARDS: [ExplorationReward; ${blitzExplorationRewards.length}]`);
   expect(modules.rules).toContain("day_unit_seconds: 0");
@@ -1092,6 +1158,26 @@ test("the Blitz balance holds its own switches and spacing, and none of the tabl
   expect(modules.settlement).toContain("pub const SETTLEMENT_SPACING_STEPS: u32 = 6;");
   for (const absent of ["BOARD", "LABOR_STORES", "RESEARCH_PRICES"]) expect(modules.structures).not.toContain(absent);
   for (const absent of ["ORDER_ASPECTS", "STARTING_TROOPS"]) expect(modules.settlement).not.toContain(absent);
+});
+
+const steps = ([east, northEast]: BlitzPlace, [otherEast, otherNorthEast]: BlitzPlace) =>
+  Math.max(
+    Math.abs(east - otherEast),
+    Math.abs(northEast - otherNorthEast),
+    Math.abs(east - otherEast + northEast - otherNorthEast),
+  );
+
+test("every Blitz place is as far from the middle, from two empty realms and from a hyperstructure", () => {
+  const towers = blitzMap.hyperstructures.slice(1).map(({ place }) => place);
+  const distances = blitzMap.realms.map(({ place }) => ({
+    middle: steps(place, [0, 0]),
+    emptyRealms: blitzMap.emptyRealms
+      .map((empty) => steps(place, empty))
+      .sort((left, right) => left - right)
+      .slice(0, 2),
+    tower: Math.min(...towers.map((tower) => steps(place, tower))),
+  }));
+  expect(distances).toEqual(Array.from({ length: 6 }, () => ({ middle: 16, emptyRealms: [8, 8], tower: 11 })));
 });
 
 test("the Blitz balance refuses the Frontier's definition", () => {

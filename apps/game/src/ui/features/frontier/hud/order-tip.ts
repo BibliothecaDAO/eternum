@@ -117,7 +117,7 @@ export const orderRefusalReason = (refusal: OrderRefusal, short?: Short): Reason
   if (refusal.reason === "stamina" || refusal.reason === "food")
     return {
       kind: "short",
-      of: refusal.reason === "stamina" ? "stamina" : "wheat",
+      of: refusal.reason === "stamina" ? "stamina" : refusal.of,
       held: short?.held,
       need: refusal.need,
       wait: short?.wait,

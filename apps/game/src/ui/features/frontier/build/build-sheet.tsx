@@ -4,8 +4,7 @@ import { AudioManager } from "@/audio/core/AudioManager";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeFacts, useNativeSelection } from "@/hooks/helpers/use-native-facts";
-import { useQuery } from "@/hooks/helpers/use-query";
+import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { useAllInFlight, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 
@@ -14,30 +13,15 @@ import type { Refusal } from "@/ui/design-system/kit/refusal";
 import { words, type RankedWords } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import { knownAmount } from "@/ui/utils/utils";
+import { buildRefusal, type Holdings } from "@/ui/features/settlement/construction/build-refusal";
+import { plotsHeld, useBuildingGhost } from "@/ui/features/settlement/construction/plots";
 import { plotKey, sendBuilding, useStillShowing } from "@/ui/features/settlement/construction/send-building";
-import { canIssueOrders } from "@/utils/can-issue-orders";
-import {
-  buildableRadius,
-  configManager,
-  DEEP_PAYOUT_MODELS,
-  getBalance,
-  getRealmInfo,
-  resolveUseSimpleCost,
-} from "@bibliothecadao/eternum";
-import { resolveConstructionBuildability } from "@bibliothecadao/eternum/automation";
-import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import {
-  BUILDINGS_CENTER,
-  BuildingType,
-  formatAmount,
-  formatPercent,
-  formatRate,
-  getHexDistance,
-  type HexPosition,
-} from "@bibliothecadao/types";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { DEEP_PAYOUT_MODELS, getBalance, getRealmInfo } from "@bibliothecadao/eternum";
+import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import { BuildingType, formatAmount, formatPercent, formatRate, type HexPosition } from "@bibliothecadao/types";
+import { useEffect, useMemo, useState } from "react";
 
-import { realmShortfall, realmWait } from "@/ui/design-system/kit/reasons";
+import { realmWait } from "@/ui/design-system/kit/reasons";
 import { realmPerHour } from "../hud/army-order";
 
 import { FRONTIER_STORES, madeStore, storePriceKind } from "../stores";
@@ -61,62 +45,6 @@ const BUILD_MODELS = [
   "BoardRules",
 ] as const;
 
-/**
- * The plot of the player's realm they tapped, when a building could rise there: in the realm view, empty, and inside
- * the ring the realm's level opens. Anything else is not the build sheet's.
- */
-export const useOpenPlot = (realm: NativeRows["Structure"] | null): HexPosition | null => {
-  const { isMapView } = useQuery();
-  const selected = useUIStore((state) => state.selectedBuildingHex);
-  const ordersAllowed = useUIStore(canIssueOrders);
-  const tapped =
-    !isMapView && ordersAllowed && realm && selected?.structureId === safeInteger(realm.entity_id) ? selected : null;
-  const select = useCallback(
-    (store: NativeFactStore) =>
-      realm !== null && tapped !== null && isOpenPlot(store, realm, { col: tapped.innerCol, row: tapped.innerRow }),
-    [realm, tapped],
-  );
-  const open = useNativeSelection(OPEN_PLOT_MODELS, select);
-  return open && tapped ? { col: tapped.innerCol, row: tapped.innerRow } : null;
-};
-
-const OPEN_PLOT_MODELS = ["Building"] as const;
-
-const CASTLE_PLOT: HexPosition = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
-
-type PlotStore = ReturnType<typeof useGame>["setup"]["store"];
-
-const isOpenPlot = (store: PlotStore, realm: NativeRows["Structure"], plot: HexPosition): boolean => {
-  const distance = getHexDistance(CASTLE_PLOT, plot);
-  if (distance === 0 || distance > buildableRadius(realm.base.level)) return false;
-  const building = store.get("Building", {
-    game_id: realm.game_id,
-    structure_id: realm.entity_id,
-    inner_col: plot.col,
-    inner_row: plot.row,
-  });
-  return !building || Number(building.category) === BuildingType.None;
-};
-
-const realmPlots = (realm: NativeRows["Structure"]): HexPosition[] => {
-  const radius = buildableRadius(realm.base.level);
-  const plots: HexPosition[] = [];
-  for (let row = CASTLE_PLOT.row - radius; row <= CASTLE_PLOT.row + radius; row += 1)
-    for (let col = CASTLE_PLOT.col - radius; col <= CASTLE_PLOT.col + radius; col += 1) {
-      const distance = getHexDistance(CASTLE_PLOT, { col, row });
-      if (distance > 0 && distance <= radius) plots.push({ col, row });
-    }
-  return plots;
-};
-
-const openPlots = (store: PlotStore, realm: NativeRows["Structure"]): HexPosition[] =>
-  realmPlots(realm).filter((plot) => isOpenPlot(store, realm, plot));
-
-const plotsHeld = (store: PlotStore, realm: NativeRows["Structure"]) => {
-  const total = realmPlots(realm).length;
-  return { used: total - openPlots(store, realm).length, total };
-};
-
 export const BuildSheet = ({
   realm,
   plot,
@@ -129,15 +57,13 @@ export const BuildSheet = ({
 }) => {
   const { setup } = useGame();
   const realmId = safeInteger(realm.entity_id);
-  const requestedSimpleCost = useUIStore((state) => state.useSimpleCost);
-  const useSimpleCost = resolveUseSimpleCost(configManager.buildingCostMode, requestedSimpleCost);
   const facts = useNativeFacts(BUILD_MODELS);
   const tick = useCurrentDefaultTick();
   // Until the first Barracks stands the sheet offers it alone: the list of buildings opens with it.
   const listOpen = usePartShown("building-list");
   const options = useMemo(
-    () => disclosedBuildOptions(readBuildOptions(facts.store, realm, useSimpleCost, tick), listOpen),
-    [realm, facts, tick, useSimpleCost, listOpen],
+    () => disclosedBuildOptions(readBuildOptions(facts.store, realm, tick), listOpen),
+    [realm, facts, tick, listOpen],
   );
   const [picked, setPicked] = useState<BuildingType | null>(null);
   const firstBuild = useUIStore((state) => state.firstBuild);
@@ -171,7 +97,6 @@ export const BuildSheet = ({
         realmId,
         type: option.category,
         plot,
-        useSimpleCost,
         from: { isOpen: stillShowing, close: onClose },
       });
     } catch (error) {
@@ -181,31 +106,23 @@ export const BuildSheet = ({
 
   const held = (resource: number) =>
     knownAmount(getBalance(safeInteger(realm.entity_id), resource, tick, setup.store, realm.game_id).balance);
+  const holdings: Holdings = {
+    held,
+    perHour: (resource) => realmPerHour(setup.store, realmId, resource, tick),
+  };
   const standing = (option: ChoosableBuildOption): Refusal | undefined => {
     if (option.standing !== "open")
       return { reason: { kind: "failed", line: words.requiresRank(rankName(option.standing.level)) } };
-    const shortCost = option.cost.find(({ resource, amount }) => (held(resource) ?? 0) < amount);
-    if (shortCost) {
-      const perHour = realmPerHour(setup.store, realmId, shortCost.resource, tick);
-      return {
-        reason: realmShortfall(storePriceKind(shortCost.resource), held(shortCost.resource), shortCost.amount, perHour),
-      };
-    }
-    const verdict = resolveConstructionBuildability({
+    return buildRefusal({
       entityId: realmId,
       buildingType: option.category,
-      useSimpleCost,
       store: setup.store,
       realm: realmInfo,
       mode,
       targetSpot: plot,
+      cost: option.cost,
+      holdings,
     });
-    if (verdict.canSubmit) return undefined;
-    return { reason: { kind: "failed", line: verdict.reason ?? "" } };
-  };
-  const holdings: Holdings = {
-    held,
-    perHour: (resource) => realmPerHour(setup.store, realmId, resource, tick),
   };
   return (
     <BuildView
@@ -224,11 +141,6 @@ export const BuildSheet = ({
 
 const optionPrices = (option: BuildOption): Price[] =>
   option.cost.map(({ resource, amount }) => ({ of: storePriceKind(resource), amount }));
-
-type Holdings = {
-  held: (resource: number) => number | undefined;
-  perHour: (resource: number) => number | undefined;
-};
 
 const buildTile = (option: BuildOption, holdings: Holdings): BuildTile => ({
   key: String(option.category),
@@ -313,14 +225,4 @@ export const BuildingsInFlight = () => {
     };
   }, [building, setPreviewBuilding]);
   return null;
-};
-
-/** The chosen building stands on the plot as the scene's ghost while the sheet is open. */
-const useBuildingGhost = (category: BuildingType | undefined, plot: HexPosition) => {
-  const setPreviewBuilding = useUIStore((state) => state.setPreviewBuilding);
-  useEffect(() => {
-    if (category === undefined) return;
-    setPreviewBuilding({ type: category, plot: { col: plot.col, row: plot.row } });
-    return () => setPreviewBuilding(null);
-  }, [category, plot.col, plot.row, setPreviewBuilding]);
 };

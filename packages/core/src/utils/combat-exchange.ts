@@ -4,6 +4,7 @@ import { type NativeRows } from "../../../../contracts/l3/world-native/schema/cl
 import { nativeFamilyConstants, nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { staminaAt } from "../managers/troop-stamina";
+import { landEdge } from "./land-edge";
 import {
   add,
   ceil,
@@ -317,49 +318,11 @@ const tierBonus = (tier: ExchangeTroops["tier"], damage: TroopDamageConfig): Fix
   return mul(t1, fixed(tier === "T2" ? damage.t2_damage_multiplier : damage.t3_damage_multiplier));
 };
 
-type BiomeEdge = readonly [bonus: boolean, applies: boolean];
-const NEUTRAL: BiomeEdge = [false, false];
-
-const BIOME_EDGES: Partial<Record<BiomeType, readonly [BiomeEdge, BiomeEdge, BiomeEdge]>> = {
-  ...Object.fromEntries(
-    [BiomeType.DeepOcean, BiomeType.Ocean, BiomeType.Scorched].map((biome) => [
-      biome,
-      [NEUTRAL, [true, true], [false, true]],
-    ]),
-  ),
-  ...Object.fromEntries(
-    [BiomeType.Beach, BiomeType.Snow].map((biome) => [biome, [[false, true], [true, true], NEUTRAL]]),
-  ),
-  ...Object.fromEntries(
-    [BiomeType.Bare, BiomeType.Shrubland, BiomeType.Grassland].map((biome) => [
-      biome,
-      [NEUTRAL, [false, true], [true, true]],
-    ]),
-  ),
-  ...Object.fromEntries(
-    [BiomeType.Tundra, BiomeType.TemperateDesert, BiomeType.SubtropicalDesert].map((biome) => [
-      biome,
-      [[false, true], NEUTRAL, [true, true]],
-    ]),
-  ),
-  ...Object.fromEntries(
-    [
-      BiomeType.Taiga,
-      BiomeType.TemperateDeciduousForest,
-      BiomeType.TemperateRainForest,
-      BiomeType.TropicalSeasonalForest,
-      BiomeType.TropicalRainForest,
-    ].map((biome) => [biome, [[true, true], NEUTRAL, [false, true]]]),
-  ),
-};
-
-const CATEGORY_INDEX: Record<ExchangeTroops["category"], 0 | 1 | 2> = { Knight: 0, Archer: 1, Paladin: 2 };
-
 const biomeBonus = (category: ExchangeTroops["category"], biome: BiomeType, damage: TroopDamageConfig): Fixed => {
-  const [bonus, applies] = BIOME_EDGES[biome]?.[CATEGORY_INDEX[category]] ?? NEUTRAL;
-  if (!applies || damage.damage_biome_bonus_num === 0) return unscaled(1);
-  const edge = unscaled(damage.damage_biome_bonus_num);
-  return div(bonus ? add(BPS_100, edge) : sub(BPS_100, edge), BPS_100);
+  const edge = landEdge(category, biome);
+  if (edge === null) return unscaled(1);
+  const share = unscaled(damage.damage_biome_bonus_num);
+  return div(edge === "strong" ? add(BPS_100, share) : sub(BPS_100, share), BPS_100);
 };
 
 const boostEnded = (endAt: number, timestamp: number): boolean => endAt !== 0 && timestamp >= endAt;

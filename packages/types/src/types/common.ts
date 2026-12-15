@@ -101,10 +101,6 @@ export enum TickIds {
   Delivery,
 }
 
-export enum EntityType {
-  DONKEY,
-}
-
 /** Derived regeneration intervals and the last boundary this army can live through. */
 export type StaminaEffects = {
   readonly until: number;
@@ -384,7 +380,6 @@ export interface Config {
     spires_layer_distance: number;
     spires_max_count: number;
     spires_settled_count: number;
-    single_realm_mode: boolean;
   };
   biomeClimate: {
     elevationScaleBps: number;
@@ -421,7 +416,6 @@ export interface Config {
   buildings: {
     buildingCapacity: Partial<{ [key in BuildingType]: number }>;
     buildingPopulation: Partial<{ [key in BuildingType]: number }>;
-    buildingResourceProduced: Partial<{ [key in BuildingType]: number }>;
     complexBuildingCosts: ResourceInputs;
     simpleBuildingCost: ResourceInputs;
     buildingFixedCostScalePercent: number;
@@ -433,11 +427,8 @@ export interface Config {
   };
   victoryPoints: {
     pointsForWin: bigint;
-    hyperstructurePointsPerCycle: bigint;
     pointsForHyperstructureClaimAgainstBandits: bigint;
     pointsForNonHyperstructureClaimAgainstBandits: bigint;
-    pointsForTileExploration: bigint;
-    pointsForRelicDiscovery: bigint;
   };
   wonderProductionBonus: {
     within_tile_distance: number;

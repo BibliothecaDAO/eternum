@@ -1,12 +1,9 @@
-import { AutomationPresetSwitch } from "@/ui/features/settlement/production/automation-preset-switch";
-import { isVillageLikeStructureCategory } from "@/lib/structure-type-utils";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { HudPanel } from "@/ui/design-system/kit/hud-elements";
 import { useStructureEntityDetail } from "@/ui/features/world/components/entities/hooks/use-structure-entity-detail";
 import { useStructureProductionSummary } from "@/ui/features/world/components/entities/structure-production-summary";
 import { MergedResourcePanel } from "@/ui/features/world/containers/left-facets/merged-resource-panel";
 
-import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { memo } from "react";
 
 // Always-on panel for the active owned structure: one merged panel of resource tokens, rendered below the
@@ -18,7 +15,6 @@ export const EmpireCockpit = memo(() => {
     structureEntityId,
   });
   const productionSummary = useStructureProductionSummary(structure, resources);
-  const showAutomation = useGameModeConfig().ui.showAutomation;
 
   // Hide cockpit when there's nothing meaningful to show — keeps the rail
   // clean during loads and on non-owned selections.
@@ -28,25 +24,8 @@ export const EmpireCockpit = memo(() => {
   return (
     // Title is the structure's own type (Realm / Village / Camp / …) rather than
     // a generic "Empire" — it names exactly what the token panel is showing.
-    <HudPanel
-      title={typeLabel ?? "Structure"}
-      icon={"production" as const}
-      cue={
-        showAutomation ? (
-          <AutomationPresetSwitch
-            entityId={structureEntityId}
-            entityType={isVillageLikeStructureCategory(structure.base.category) ? "village" : "realm"}
-          />
-        ) : undefined
-      }
-      collapsible
-    >
-      <MergedResourcePanel
-        structureEntityId={structureEntityId}
-        resources={resources}
-        productionSummary={productionSummary}
-        canBuild={false}
-      />
+    <HudPanel title={typeLabel ?? "Structure"} icon={"production" as const} collapsible>
+      <MergedResourcePanel resources={resources} productionSummary={productionSummary} />
     </HudPanel>
   );
 });

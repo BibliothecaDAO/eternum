@@ -1,6 +1,5 @@
 import { ContractAddress } from "@bibliothecadao/types";
-import { configManager, isViewerOwner } from "@bibliothecadao/eternum";
-import type { GameRef, NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import type { GameRef } from "@bibliothecadao/eternum/game-client";
 import { gameKey, getActiveGame } from "@/runtime/world/store";
 import { seatSide, type SeatSide, type Side } from "@/tokens";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -14,20 +13,6 @@ const toAddress = (value: unknown): bigint | null => {
     return ContractAddress(typeof value === "number" ? BigInt(value) : value);
   } catch {
     return null;
-  }
-};
-
-export const isEntityOwnedByAccount = (
-  store: NativeFactStore | null | undefined,
-  entityId: number,
-  accountAddress: string | undefined,
-): boolean => {
-  if (!store || !Number.isSafeInteger(entityId) || entityId <= 0 || !accountAddress) return false;
-  try {
-    const structure = store.get("Structure", { game_id: configManager.getActiveGameId(), entity_id: entityId });
-    return isViewerOwner(toAddress(structure?.owner), toAddress(accountAddress));
-  } catch {
-    return false;
   }
 };
 

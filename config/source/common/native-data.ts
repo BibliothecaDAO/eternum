@@ -9,7 +9,7 @@ export const villageResourcePool = RESOURCE_ORDER.map((resource_type, index) => 
   weight: VILLAGE_WEIGHTS[index],
 }));
 
-export const realmResourcePool = [3, 2, 4, 5, 11, 7, 19, 9, 22];
+export const realmResourcePool = [3, 2, 4, 5, 11, 7, 19, 15, 22];
 
 export const withdrawalRetention = [0, 25, 50, 70, 85, 95].map((troop_percent, index) => ({
   troop_percent,

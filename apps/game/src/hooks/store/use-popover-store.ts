@@ -2,13 +2,7 @@ import type { ReactNode } from "react";
 import { create } from "zustand";
 import { refusedBeforePlay } from "@/utils/can-issue-orders";
 
-/**
- * The surfaces where a player gives an order: production, the market, a deploy, and the map's attack, spire travel
- * and help. Before play opens none of them opens, whichever entrance asks (a strip, a chip, a table, a double-click, a
- * map click); the player is told when play opens instead.
- */
 const ACTION_SURFACES: ReadonlySet<string> = new Set([
-  "production",
   "market",
   "army-deployment",
   "quick-attack",

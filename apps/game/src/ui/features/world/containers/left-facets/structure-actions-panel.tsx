@@ -1,19 +1,10 @@
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { HUD_LABEL } from "@/ui/design-system/atoms/hud-typography";
-import { type StructureAction, type StructureActionBadge } from "./use-structure-actions";
+import type { StructureAction } from "./use-structure-actions";
 
-const BADGE_TONE_CLASS: Record<StructureActionBadge["tone"], string> = {
-  ready: "bg-green/90 text-black",
-  pending: "bg-gold text-dark-brown",
-};
-
-/**
- * One action as a thumb-sized tile for the phone's action row or rail: the icon over its word, lit while its surface
- * is open, with its arrival badges.
- */
 export const ActionTile = ({ action }: { action: StructureAction }) => {
-  const { label, active, badges = [], refusal, onClick } = action;
+  const { label, active, refusal, onClick } = action;
   return (
     <button
       type="button"
@@ -30,21 +21,6 @@ export const ActionTile = ({ action }: { action: StructureAction }) => {
     >
       <SemanticIcon name={action.id} alt="" className="h-6 w-6 object-contain" />
       <span className={cn(HUD_LABEL, "max-w-full truncate text-[11px] normal-case tracking-normal")}>{label}</span>
-      {badges
-        .filter((badge) => badge.count > 0)
-        .map((badge, index) => (
-          <span
-            key={badge.tone}
-            aria-label={`${badge.count} ${badge.tone}`}
-            className={cn(
-              "absolute top-1 rounded-full px-1.5 text-[10px] font-semibold tabular-nums",
-              index === 0 ? "right-1" : "left-1",
-              BADGE_TONE_CLASS[badge.tone],
-            )}
-          >
-            {badge.count}
-          </span>
-        ))}
     </button>
   );
 };

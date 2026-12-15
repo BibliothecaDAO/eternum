@@ -27,7 +27,7 @@ import {
   type HarnessBot,
   type TrackedTransaction,
 } from "./driver";
-import type { Coord, ExplorerRow, HarnessGame, ProductionState } from "./harness-game";
+import type { Coord, ExplorerRow, HarnessGame } from "./harness-game";
 import {
   assessRosterRun,
   isThresholdBlockingFailure,
@@ -245,10 +245,10 @@ describe("Madara harness workload", () => {
     const actions = [
       { kind: "move", outcome: "completed" },
       { kind: "explore", outcome: "reverted" },
-      { kind: "produce", outcome: "completed" },
+      { kind: "build", outcome: "completed" },
     ] as const;
-    expect(summarizeRequestedMix(actions)).toEqual({ move: 1, explore: 1, produce: 1 });
-    expect(summarizeCompletedMix(actions)).toEqual({ move: 1, explore: 0, produce: 1 });
+    expect(summarizeRequestedMix(actions)).toEqual({ move: 1, explore: 1, build: 1 });
+    expect(summarizeCompletedMix(actions)).toEqual({ move: 1, explore: 0, build: 1 });
   });
 
   it("requests the 50/30/20 acceptance pattern", () => {
@@ -258,8 +258,8 @@ describe("Madara harness workload", () => {
     expect(actions.slice(3).some(({ kind }, index, rest) => kind === "explore" && rest[index + 1]?.kind === kind)).toBe(
       false,
     );
-    expect(summarizeRequestedMix(actions.slice(0, 40))).toEqual({ explore: 12, move: 20, produce: 8 });
-    expect(summarizeRequestedMix(actions)).toEqual({ explore: 24, move: 40, produce: 16 });
+    expect(summarizeRequestedMix(actions.slice(0, 40))).toEqual({ explore: 12, move: 20, build: 8 });
+    expect(summarizeRequestedMix(actions)).toEqual({ explore: 24, move: 40, build: 16 });
   });
 
   it("reads implicit account nonces from the pre-confirmed block", () => {
@@ -297,9 +297,7 @@ describe("Madara harness workload", () => {
     );
     expect(classifyWorkloadFailure(new Error("one of the tiles in path is occupied"))).toBe("harness_pathing");
     expect(classifyWorkloadFailure(new Error("one of the tiles in path is not explored"))).toBe("harness_pathing");
-    expect(classifyWorkloadFailure(new Error("production completed without a labor or wood output delta"))).toBe(
-      "chain_or_driver",
-    );
+    expect(classifyWorkloadFailure(new Error("the mine plot did not change"))).toBe("chain_or_driver");
     expect(classifyWorkloadFailure(new Error("Herald snapshot timed out"))).toBe("chain_or_driver");
   });
 
@@ -442,7 +440,7 @@ describe("Madara harness workload", () => {
       },
       provider: confirmingProvider(),
     });
-    expect(workload.actions.map(({ kind, outcome }) => `${kind}:${outcome}`)).toEqual(["produce:completed"]);
+    expect(workload.actions.map(({ kind, outcome }) => `${kind}:${outcome}`)).toEqual(["build:completed"]);
   });
 
   it("reports a pathing failure for an affordable explorer even when its sibling is exhausted", async () => {
@@ -463,7 +461,7 @@ describe("Madara harness workload", () => {
       provider: confirmingProvider(),
     });
 
-    const steps = workload.actions.filter(({ kind }) => kind !== "produce");
+    const steps = workload.actions.filter(({ kind }) => kind !== "build");
     expect(steps).toHaveLength(5);
     for (const step of steps) {
       expect(step.outcome).toBe("driver_failed");
@@ -490,7 +488,7 @@ describe("Madara harness workload", () => {
       "explore:completed",
       "explore:completed",
       "move:completed",
-      "produce:completed",
+      "build:completed",
       "move:completed",
     ]);
     expect(world.moves.map((move) => ActionPaths.getActionType(move.path))).toEqual([
@@ -501,7 +499,7 @@ describe("Madara harness workload", () => {
       ActionType.Move,
     ]);
     expect(world.moves.every((move) => move.explorerId === 1 && move.path.length === 2)).toBe(true);
-    expect(workload.actions[4]?.productionDelta).toMatchObject({ laborDelta: "-1", woodOutputDelta: "1" });
+    expect(world.game.minePlotHolds(1)).toBe(true);
     expect(bot.explorers[0]).toMatchObject({ lastDirection: 0 });
     expect(world.game.explorer(1)?.coord).toEqual({ x: 4, y: 1 });
   });
@@ -960,7 +958,7 @@ function readyHarnessBot(world: FakeWorld): HarnessBot {
       },
     ],
     gameId: 1,
-    nextProductionStructure: 0,
+    nextBuildStructure: 0,
     structures: [{ coord: { x: 0, y: 0 }, direction: 0, structureId: 1 }],
   } as unknown as HarnessBot;
 }
@@ -977,7 +975,7 @@ function fakeWorld(extraExplorer?: [number, ExplorerRow]): FakeWorld {
     [1, { coord: { x: 1, y: 1 }, staminaAmount: 120n, staminaSettledAt: 1 }],
   ]);
   if (extraExplorer) explorers.set(...extraExplorer);
-  const production = new Map<number, ProductionState>([[1, { laborBalance: 100n, woodOutput: 4n }]]);
+  const mines = new Set<number>();
   const explored = new Set<string>(["1:1"]);
   const listeners = new Set<() => void>();
   const moves: FakeWorld["moves"] = [];
@@ -1033,7 +1031,7 @@ function fakeWorld(extraExplorer?: [number, ExplorerRow]): FakeWorld {
     explorerStamina: (explorerId) => Number(explorers.get(explorerId)!.staminaAmount),
     explorerMaxStamina: () => 120,
     minimumStaminaFor: (_, kind) => (kind === "explore" ? 30 : 10),
-    production: (structureId) => production.get(structureId),
+    minePlotHolds: (structureId) => mines.has(structureId),
     armyPathIndexes: () => ({
       structureHexes: new Map(),
       armyHexes: new Map(),
@@ -1042,9 +1040,8 @@ function fakeWorld(extraExplorer?: [number, ExplorerRow]): FakeWorld {
     factHeadBlock: () => 1,
     tileView: (coord) => ({ explored: explored.has(key(coord)), occupierId: 0 }),
     settle: async () => {},
-    produceWood: async (_signer, structureId) => {
-      const current = production.get(structureId)!;
-      production.set(structureId, { laborBalance: current.laborBalance - 1n, woodOutput: current.woodOutput + 1n });
+    buildOrClearMine: async (_signer, structureId) => {
+      if (!mines.delete(structureId)) mines.add(structureId);
       changed();
     },
     submit: async (_signer, act) => ({ transactionHash: `0x${(nextHash++).toString(16)}`, confirmed: act() }),

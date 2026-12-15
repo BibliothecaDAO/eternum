@@ -74,7 +74,7 @@ fn expedition_rollover_expires_armies_and_preserves_the_home_economy() {
         );
     stop_cheat_caller_address(d.games);
     let elapsed: u128 = (tomorrow + 20 - producer.last_settled_at.into()).into();
-    let limit = snforge_std::interact_with_state(d.games, || crate::logic::resources::store_limit(home, 23).unwrap());
+    let limit = snforge_std::interact_with_state(d.games, || crate::logic::stores::store_limit(home, 23).unwrap());
     assert_eq!(
         resources.resource_balance(labor), core::cmp::min(stored + elapsed * producer.production_rate.into(), limit),
     );
@@ -265,9 +265,7 @@ fn beast_clear_payout(full: bool, band: bool, depth: u8) {
         0
     });
     assert_eq!(
-        snforge_std::interact_with_state(
-            d.games, || crate::logic::resources::store_limit(home, crate::resources::WHEAT),
-        ),
+        snforge_std::interact_with_state(d.games, || crate::logic::stores::store_limit(home, crate::resources::WHEAT)),
         Some(cap),
     );
     let attack = Command::BattleGuard(crate::commands::Battle { attacker_id: key.explorer_id, defender_id: id });

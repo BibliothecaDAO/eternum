@@ -10,7 +10,7 @@ import { SurfaceHost } from "@/ui/design-system/molecules/popover";
 import { FrontierHud } from "@/ui/features/frontier/frontier-hud";
 import { QuickAttackPreview } from "@/ui/features/military/battle/quick-attack-preview";
 import { ArenaHud } from "@/ui/features/world/hud/arena-hud";
-import { gameStartHeadline } from "@/ui/features/news-headlines/news-headline-bridge";
+import { gameStartHeadline } from "@/ui/features/news-headlines/game-start-headline";
 import { NewsHeadlineBanner } from "@/ui/features/news-headlines/news-headline-banner";
 import { readExpeditionRules, structureMapPosition } from "@bibliothecadao/eternum";
 import { nativeResearchConstants, type NativeFactStore } from "@bibliothecadao/eternum/game-client";

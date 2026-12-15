@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from "vitest";
 import type NodeFrame from "three/src/nodes/core/NodeFrame.js";
-import { GameEndTimeline, endgameFrame, veilIsNear } from "./sequence";
-import { advanceGameEnd, mapAnimationTime, resetGameEnd, skipGameEnd } from "./state";
+import { endgameFrame, gameEndTimeline, skipGameEnd, veilIsNear } from "./sequence";
+import { advanceGameEnd, mapAnimationTime, resetGameEnd } from "./state";
 
 afterEach(resetGameEnd);
 it("plays the approved materialisation, contraction, burst and nine-second freeze", () => {
@@ -15,23 +15,26 @@ it("plays the approved materialisation, contraction, burst and nine-second freez
   expect(endgameFrame(999)).toEqual(endgameFrame(9));
 });
 it("starts only on a live-to-ended fact change, not on visiting an ended game", () => {
-  const timeline = new GameEndTimeline();
-  expect(timeline.observe(1, false, 0).phase).toBe("live");
-  expect(timeline.observe(1, true, 0.1)).toMatchObject({ phase: "materialising", seconds: 0.1, finished: false });
-  expect(timeline.observe(1, true, 9).finished).toBe(true);
-  expect(timeline.observe(2, true, 0)).toMatchObject({ seconds: 9, finished: true });
-  expect(new GameEndTimeline().observe(1, true, 0).finished).toBe(true);
+  expect(gameEndTimeline.observe(1, false, 0).phase).toBe("live");
+  expect(gameEndTimeline.observe(1, true, 0.1)).toMatchObject({
+    phase: "materialising",
+    seconds: 0.1,
+    finished: false,
+  });
+  expect(gameEndTimeline.observe(1, true, 9).finished).toBe(true);
+  expect(gameEndTimeline.observe(2, true, 0)).toMatchObject({ seconds: 9, finished: true });
+  gameEndTimeline.reset();
+  expect(gameEndTimeline.observe(1, true, 0).finished).toBe(true);
 });
 it("skips immediately, stays final and clears on a new live game", () => {
-  const timeline = new GameEndTimeline();
-  expect(timeline.skip()).toBe(false);
-  timeline.observe(1, false, 0);
-  timeline.observe(1, true, 0.4);
-  expect(timeline.skip()).toBe(true);
-  expect(timeline.frame).toEqual(endgameFrame(9));
-  expect(timeline.skip()).toBe(false);
-  expect(timeline.observe(1, true, 100)).toEqual(endgameFrame(9));
-  expect(timeline.observe(2, false, 0)).toEqual(endgameFrame(null));
+  expect(gameEndTimeline.skip()).toBe(false);
+  gameEndTimeline.observe(1, false, 0);
+  gameEndTimeline.observe(1, true, 0.4);
+  expect(gameEndTimeline.skip()).toBe(true);
+  expect(gameEndTimeline.frame).toEqual(endgameFrame(9));
+  expect(gameEndTimeline.skip()).toBe(false);
+  expect(gameEndTimeline.observe(1, true, 100)).toEqual(endgameFrame(9));
+  expect(gameEndTimeline.observe(2, false, 0)).toEqual(endgameFrame(null));
 });
 it("holds the shader clock only after the veil finishes or is skipped", () => {
   const clock = (time: number) => {

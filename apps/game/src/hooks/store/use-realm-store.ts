@@ -40,12 +40,6 @@ export interface RealmStore {
   setStructureEntityId: (structureEntityId: ID, options?: { spectator?: boolean; worldMapPosition?: Position }) => void;
   setLastControlledStructureEntityId: (structureEntityId: ID) => void;
   exitSpectatorMode: () => void;
-  arrivedArrivalsNumber: number;
-  arrivedArrivalStructureIds: ID[];
-  setArrivalIndicators: (
-    indicators: Pick<RealmStore, "arrivedArrivalsNumber" | "pendingArrivalsNumber" | "arrivedArrivalStructureIds">,
-  ) => void;
-  pendingArrivalsNumber: number;
 }
 
 export const createRealmStoreSlice = (
@@ -131,8 +125,4 @@ export const createRealmStoreSlice = (
         isSpectating: false,
       } as Partial<RealmStore>;
     }),
-  arrivedArrivalsNumber: 0,
-  arrivedArrivalStructureIds: [],
-  setArrivalIndicators: (indicators: Parameters<RealmStore["setArrivalIndicators"]>[0]) => set(indicators),
-  pendingArrivalsNumber: 0,
 });

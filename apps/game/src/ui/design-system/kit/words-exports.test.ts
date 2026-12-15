@@ -6,7 +6,6 @@ it("offers every phrase through words alone, the one table a language translates
     "DESKTOP_APP_PLACES",
     "countdownParts",
     "deviceTimeZone",
-    "getArmyFoodRequirementLabel",
     "rankedText",
     "tierNumeral",
     "words",

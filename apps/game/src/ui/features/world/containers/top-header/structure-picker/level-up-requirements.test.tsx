@@ -39,7 +39,7 @@ it("lists each cost as what the realm holds against what it needs", () => {
         nextLevel: 2,
         nextLevelName: "Kingdom",
         refusal: "Need resources",
-        requirements: [{ resource: ResourcesIds.Wheat, amount: 2400, current: 1200, progress: 0.5, incoming: null }],
+        requirements: [{ resource: ResourcesIds.Wheat, amount: 2400, current: 1200, progress: 0.5 }],
       })}
     />,
   );

@@ -1,4 +1,5 @@
 pub use world_test_support::tests::troop_management::*;
+use super::building_commands::balance;
 use super::fixture::{REALM_COORD, blitz_realm, rival_realm};
 use super::play_fixture::FIXTURE_START;
 use super::resource_commands::{execute_in_game, grant};
@@ -26,14 +27,10 @@ fn tile_category(d: super::Deployment, home: ResourceKey, coord: crate::troops::
         .category
 }
 
-fn balance(d: super::Deployment, home: ResourceKey, resource_type: u8) -> u128 {
-    IResourceOperationsDispatcher { contract_address: d.games }
-        .resource_balance(ResourceSlot { game_id: home.game_id, entity_id: home.entity_id, resource_type })
-}
-
 #[test]
 fn a_realm_rises_a_level_for_its_recipe_and_its_tile_shows_it() {
     let (d, home) = blitz_realm();
+    grant_recipe(d, home, 1);
     assert!(execute_in_game(d, home.game_id, level_up(home), NOW));
     grant_recipe(d, home, 2);
     assert!(execute_in_game(d, home.game_id, level_up(home), NOW));
@@ -47,9 +44,8 @@ fn a_realm_rises_a_level_for_its_recipe_and_its_tile_shows_it() {
 #[test]
 fn a_realm_does_not_rise_without_its_recipe() {
     let (d, home) = blitz_realm();
-    assert!(execute_in_game(d, home.game_id, level_up(home), NOW));
     assert!(!execute_in_game(d, home.game_id, level_up(home), NOW));
-    assert_eq!(level(d, home), 1);
+    assert_eq!(level(d, home), 0);
 }
 
 #[test]

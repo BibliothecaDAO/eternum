@@ -26,6 +26,7 @@ import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
 import { FightSide } from "@/ui/features/frontier/sites/fight-side";
 import { combatTitle, describeFightCost, survivorsToGuard, wholeTroops } from "./fight-forecast";
+import { FightLand } from "./fight-land";
 import { GuardSurvivorsRow } from "./guard-survivors-row";
 import { useAttackTargetData } from "./hooks/use-attack-target";
 import { AttackTarget, TargetType } from "./types";
@@ -273,7 +274,7 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
   };
 
   return (
-    <div className="w-72 max-w-full px-3 py-2.5">
+    <div className="w-full px-3 py-2.5 lg:w-72">
       <div className="mb-1.5 flex items-start justify-between gap-2">
         <span className="min-w-0 break-words text-hud-label text-hud-muted">{title}</span>
         <HudIconButton icon="close" label={words.quickAttack.close} kind="quiet" onClick={closeSurface} />
@@ -287,6 +288,9 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
         <div className="space-y-1.5">
           {defenderTroops ? (
             <>
+              {fought && attackerTroops && (
+                <FightLand biome={fought.biome} ours={attackerTroops} theirs={defenderTroops} />
+              )}
               {/* Both sides in every state: without a forecast (short of stamina, on cooldown, out of range) each keeps
                   a dash, and the state is the line under them with Attack held. */}
               <div className="flex gap-2">

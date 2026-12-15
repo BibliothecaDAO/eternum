@@ -47,7 +47,9 @@ export const nativeCommandBits = {
 } as const;
 export const nativeBlitzCommandBits = {
   "SeatBlitzRoster": "151115727451828646838272",
-  "RaiseHyperstructure": "302231454903657293676544"
+  "RaiseHyperstructure": "302231454903657293676544",
+  "PlaceBuildings": "19342813113834066795298816",
+  "RaiseBuilding": "38685626227668133590597632"
 } as const;
 export const nativeFrontierOnlyCommandBits = {
   "SetRealmSkin": "604462909807314587353088",
@@ -123,5 +125,9 @@ export interface NativeCommandPayloads {
   Research: { readonly structure_id: BigNumberish; readonly row: BigNumberish };
   InteractSite: { readonly explorer_id: BigNumberish; readonly coord: { readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish } };
   SetRealmSkin: { readonly entity_id: BigNumberish; readonly family: BigNumberish };
+  SeatBlitzRoster: undefined;
+  RaiseHyperstructure: { readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish };
+  PlaceBuildings: { readonly structure_id: BigNumberish; readonly category: BigNumberish; readonly places: readonly ({ readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish })[] };
+  RaiseBuilding: { readonly structure_id: BigNumberish; readonly coord: { readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish } };
 }
 export type NativeCommand = { [K in keyof NativeCommandPayloads]: { kind: K; value: NativeCommandPayloads[K] } }[keyof NativeCommandPayloads];

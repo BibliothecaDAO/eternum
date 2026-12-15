@@ -68,7 +68,7 @@ import {
   type DeepAttackKind,
 } from "@/ui/features/news-headlines/capture-headline";
 import { HeadlineCard } from "@/ui/features/news-headlines/news-headline-banner";
-import { gameStartHeadline } from "@/ui/features/news-headlines/news-headline-bridge";
+import { gameStartHeadline } from "@/ui/features/news-headlines/game-start-headline";
 import { HoldingsList, useHoldings } from "@/ui/features/world/hud/holdings";
 import { Medallion } from "@/ui/features/world/hud/medallion";
 import { ProductionStatusBadge } from "@/ui/shared";
@@ -552,12 +552,6 @@ const TransferSection = () => {
             <HudSlider label="Troops" value={troops} min={1} max={500} stop={320} onChange={setTroops} />
           </div>
         </div>
-      }
-      today={
-        <span className="text-sm text-white/70">
-          Today the Transfer window types each amount in a field (economy/transfers/transfer-window.tsx); the owner
-          found the sliders it had before worked better.
-        </span>
       }
     />
   );
@@ -1264,12 +1258,6 @@ const CardSection = () => (
         </div>
       </div>
     }
-    today={
-      <span className="text-sm text-white/70">
-        Today: the Build window&apos;s BuildingCard (settlement/construction/select-preview-building), its own amber,
-        green and red buttons over the picture.
-      </span>
-    }
   />
 );
 
@@ -1299,7 +1287,7 @@ const RowsSection = () => (
           onClick={() => undefined}
           controls={
             <HudButton kind="secondary" size="sm">
-              {words.buildOrder.levelUp}
+              {words.castleUpgrade.levelUp}
             </HudButton>
           }
         />

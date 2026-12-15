@@ -64,6 +64,8 @@ pub mod settlement;
 pub mod settlement_domain;
 pub mod spires;
 pub mod stamina_effects;
+#[cfg(not(feature: "blitz"))]
+pub mod stores;
 pub mod stories;
 
 pub mod structure_actions;
@@ -75,3 +77,5 @@ pub mod triumphs;
 pub mod troops;
 pub mod upgrades;
 pub mod village;
+#[cfg(feature: "blitz")]
+pub use blitz::stores;

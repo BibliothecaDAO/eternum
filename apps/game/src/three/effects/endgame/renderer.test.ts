@@ -11,7 +11,8 @@ import release from "../../../../../../contracts/l3/world-native/schema/release-
 import { runRendererFrame } from "../../renderer-frame-runtime";
 import { SpireManager } from "../../managers/spire-manager";
 import { SceneName } from "../../types";
-import { resetGameEnd, skipGameEnd } from "./state";
+import { skipGameEnd } from "./sequence";
+import { resetGameEnd } from "./state";
 import { markWorldInteractive } from "@/game-entry/world-interactive";
 
 // These spires stand in a game whose first view is up: their models load at once.

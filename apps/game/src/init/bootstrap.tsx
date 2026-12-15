@@ -16,7 +16,6 @@ import { useTransactionStore } from "../hooks/store/use-transaction-store";
 import { useUIStore } from "../hooks/store/use-ui-store";
 import { installFragmentSpendsReader } from "../observability/fragment-spends";
 import { installEntrySceneReader } from "../observability/entry-scene";
-import { installHoldingGoodsReader } from "../observability/holding-goods";
 import { disposeGameSyncSession, installActiveGameClient } from "../sync/active-game-client";
 import { createGameSyncObserver } from "../sync/game-sync-observer";
 import { markGameEntryMilestone, recordGameEntryDuration } from "../ui/layouts/game-entry-timeline";
@@ -124,7 +123,6 @@ export const attachGameClient = (
       }
       watchAttachment(attachment);
       installActiveGameClient(created);
-      installHoldingGoodsReader();
       installEntrySceneReader();
       installFragmentSpendsReader();
       // Selection follows the client from the moment it exists: settlement attaches it before the game boots, so the

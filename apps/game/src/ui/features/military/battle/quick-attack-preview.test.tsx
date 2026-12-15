@@ -21,7 +21,7 @@ import { campBeside, otherArmyAt, placeSite, SITE, SITE_TILE } from "@/ui/featur
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { nativeTilePackingConstants } from "../../../../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeCommandBits } from "../../../../../../../contracts/l3/world-native/schema/commands.gen";
-import { ActorType, BiomeType, BiomeTypeToId } from "@bibliothecadao/types";
+import { ActorType, BiomeType, BiomeTypeToId, TroopType } from "@bibliothecadao/types";
 import { QuickAttackPreview } from "./quick-attack-preview";
 
 const ARMY = 201;
@@ -54,12 +54,19 @@ afterEach(() => {
  * The attack's preview over the map, the player's army selected with another tile's card open (a click elsewhere keeps
  * the army): the preview reads where the attacker stands from the attacker, never from the map's selected tile.
  */
-const preview = (armyStamina: bigint, aimAt: typeof target = target, battleCooldownEnd?: number) => {
+const preview = (
+  armyStamina: bigint,
+  aimAt: typeof target = target,
+  battleCooldownEnd?: number,
+  inTheForest = false,
+) => {
   const { store } = campBeside("Camp", true, armyStamina);
   placeSite(store);
   otherArmyAt(store, target.hex.x, target.hex.y);
   const rules = store.require("SliceRules", { game_id: 1 });
-  const grassland = BigInt(BiomeTypeToId[BiomeType.Grassland]) * BigInt(nativeTilePackingConstants.BIOME_SCALE);
+  const land =
+    BigInt(BiomeTypeToId[inTheForest ? BiomeType.Taiga : BiomeType.Grassland]) *
+    BigInt(nativeTilePackingConstants.BIOME_SCALE);
   store.applyFacts([
     {
       model: "SliceRules",
@@ -70,15 +77,26 @@ const preview = (armyStamina: bigint, aimAt: typeof target = target, battleCoold
         mode_rules: 0,
         command_mask: BigInt(rules.command_mask) | BigInt(nativeCommandBits.Battle),
         battle_config: { ...rules.battle_config, regular_immunity_ticks: 0 },
+        troop_damage_config: { ...rules.troop_damage_config, damage_biome_bonus_num: inTheForest ? 3_000 : 0 },
       },
     },
     { model: "ExpeditionSite", key: "0x72", value: null },
     {
       model: "TileOpt",
       key: "0x72011",
-      value: { game_id: 1, col: target.hex.x, row: target.hex.y, alt: false, data: grassland },
+      value: { game_id: 1, col: target.hex.x, row: target.hex.y, alt: false, data: land },
     },
   ] as never);
+  if (inTheForest) {
+    const enemy = store.require("ExplorerTroops", { game_id: 1, explorer_id: ENEMY });
+    store.applyFacts([
+      {
+        model: "ExplorerTroops",
+        key: "0x90",
+        value: { ...enemy, troops: { ...enemy.troops, category: TroopType.Paladin } },
+      },
+    ] as never);
+  }
   if (battleCooldownEnd !== undefined) {
     const army = store.require("ExplorerTroops", { game_id: 1, explorer_id: ARMY });
     store.applyFacts([
@@ -160,6 +178,21 @@ describe("Blitz's attack preview for the selected army", () => {
 
     expect(sides()).toHaveLength(2);
     for (const side of sides()) expect(side).not.toMatch(/→ —$/);
+  });
+
+  it.each([
+    ["ready to attack", 100n],
+    ["short of stamina", 5n],
+  ])("names the land under the fight and what it gives each side, %s", (_, stamina) => {
+    const { host } = preview(stamina, target, undefined, true);
+    const line = host.querySelector(`[data-fight-land="${BiomeType.Taiga}"]`);
+
+    expect(line?.firstElementChild?.textContent).toBe(words.fightLand[BiomeType.Taiga]);
+    expect([...line!.querySelectorAll("b")].map((percent) => percent.textContent)).toEqual(["+30%", "-30%"]);
+  });
+
+  it("says nothing of the land where land changes no fight", () => {
+    expect(preview(100n).host.querySelector("[data-fight-land]")).toBeNull();
   });
 
   // Owner, 27 October 2026: "yes" to the army staying selected after an attack on a phone, as on a desktop.

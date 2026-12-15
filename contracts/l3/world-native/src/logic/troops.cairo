@@ -1227,7 +1227,7 @@ fn reap_deep_explorer(key: ExplorerKey, explorer: ExplorerTroops, context: crate
     assert!(settled.troops.count == 0, "living army cannot be reaped");
 }
 
-fn destroy_explorer(key: ExplorerKey, explorer: ExplorerTroops) {
+pub fn destroy_explorer(key: ExplorerKey, explorer: ExplorerTroops) {
     crate::logic::army_slots::release(key, explorer);
     IResourceOperationsLibraryDispatcher {
         class_hash: crate::logic::release::class_of(key.game_id, crate::slots::RESOURCES),

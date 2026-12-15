@@ -9,7 +9,7 @@ import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import { FELT_CENTER } from "@/ui/config";
 import { nonEmpty } from "@/testing/non-empty";
 import { worldHexToWorld } from "../world-origin";
-import { placeRegionEdge, regionEdgeUniforms } from "./region-edge";
+import { placeHexagonEdge, placeRegionEdge, regionEdgeUniforms } from "./region-edge";
 
 const { store } = frontierDay();
 configManager.setActiveGame(1);
@@ -54,6 +54,16 @@ describe("the region edge drawn on the map", () => {
     const home = worldHexToWorld(0, 0);
     expect(edge.period.value.x).toBeCloseTo(across.x - home.x, 9);
     expect(edge.period.value.y).toBeCloseTo(across.z - home.z, 9);
+  });
+
+  it("draws the Blitz map's hexagon around its center, half a step past its last tile", () => {
+    const edge = regionEdgeUniforms();
+    const center = { col: FELT_CENTER() + 3, row: FELT_CENTER() + 4 };
+    placeHexagonEdge(edge, { center, steps: 24 });
+    const at = worldHexToWorld(3, 4);
+    expect(edge.hexagon.value.toArray()).toEqual([at.x, at.z, 24.5]);
+    placeHexagonEdge(edge, null);
+    expect(edge.hexagon.value.z).toBe(0);
   });
 
   it("draws no edge in a game without regions", () => {

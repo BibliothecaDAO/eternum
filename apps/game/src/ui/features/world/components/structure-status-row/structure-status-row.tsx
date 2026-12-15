@@ -10,7 +10,7 @@ import {
 } from "@/ui/features/world/containers/top-header/structure-picker/chip";
 import { formatUsedBuildingTilesLabel } from "@/ui/features/world/containers/structure-status";
 import { resolveStructureUiCapabilities } from "@/ui/lib/structure-capabilities";
-import { sharedWords, formatPopulation, type ID, StructureType } from "@bibliothecadao/types";
+import { sharedWords, type ID, StructureType } from "@bibliothecadao/types";
 import { memo, useCallback } from "react";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -111,10 +111,6 @@ export const StructureStatusRow = memo(
     const levelBadge =
       capabilities.hasPopulationDetails && Number.isFinite(structure.realmLevel)
         ? String(realmLevelNumber(Math.trunc(structure.realmLevel)))
-        : null;
-    const populationLabel =
-      statsVariant === "default" && capabilities.hasPopulationDetails
-        ? formatPopulation(structure.population, structure.populationCapacity)
         : null;
     const buildingTilesLabel =
       statsVariant === "default" &&
@@ -225,7 +221,7 @@ export const StructureStatusRow = memo(
         </div>
 
         {/* Row 2 — stats: numeric level + variant-specific badges. */}
-        {(levelBadge || populationLabel || buildingTilesLabel || guardsLabel || explorersLabel) && (
+        {(levelBadge || buildingTilesLabel || guardsLabel || explorersLabel) && (
           <div className="flex items-center gap-1.5 px-2.5 pt-1 pb-2">
             {levelBadge && (
               <span
@@ -234,9 +230,6 @@ export const StructureStatusRow = memo(
               >
                 {levelBadge}
               </span>
-            )}
-            {populationLabel && (
-              <InlineStat icon={"people" as const} label={populationLabel} title={words.structureRow.populationTip} />
             )}
             {buildingTilesLabel && (
               <InlineStat icon={"hexagon" as const} label={buildingTilesLabel} title={words.structureRow.tilesTip} />

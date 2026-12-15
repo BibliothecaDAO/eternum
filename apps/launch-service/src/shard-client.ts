@@ -4,8 +4,8 @@ import { CairoOption, CairoOptionVariant, shortString } from "starknet";
 import { applyDeploymentConfigOverrides } from "../../../config/deployer/clean/config/config-loader";
 import { loadNativePresetConfiguration } from "../../../config/deployer/clean/registrar/native-preset";
 import { buildCreateGameParams } from "../../../config/deployer/clean/registrar/preset";
-import { presetIdForEnvironment } from "../../../config/deployer/clean/constants";
 import { resolveDeploymentEnvironment } from "../../../config/deployer/clean/environment";
+import { nativePresetIdFor } from "../../../config/source/native";
 import { testnetPresetId, type CreateGameRequest } from "./schemas";
 import type { ReleaseChain } from "./release";
 import type { LaunchGameSummary } from "../../../config/deployer/clean/types";
@@ -98,7 +98,9 @@ export class LaunchShard extends ShardOperator implements ReleaseChain {
 function launchGameParams(request: CreateGameRequest, createdAt: number) {
   if (!request.gameStartTime) throw new Error("durable_launch_parameters_missing");
   const presetId =
-    request.speed === undefined ? presetIdForEnvironment(request.environment) : testnetPresetId(request.speed);
+    request.speed === undefined
+      ? nativePresetIdFor(resolveDeploymentEnvironment(request.environment).gameType)
+      : testnetPresetId(request.speed);
   const config = applyDeploymentConfigOverrides(loadNativePresetConfiguration(request.environment, presetId), {
     startMainAt: Math.floor(Date.parse(request.gameStartTime) / 1000),
     factoryAddress: "",
@@ -116,7 +118,6 @@ function launchGameParams(request: CreateGameRequest, createdAt: number) {
     chainTimestamp: startMainAt,
     durationSeconds: request.durationSeconds ?? config.season.durationSeconds,
     devModeOn: request.devModeOn ?? false,
-    singleRealmMode: false,
     useMapOverride: !!request.mapConfigOverrides,
   });
   return {

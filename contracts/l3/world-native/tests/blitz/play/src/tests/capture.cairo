@@ -1,10 +1,16 @@
 pub use world_test_support::tests::troop_management::*;
 use crate::discovery::Discovery;
+use super::building_commands::{balance, rate};
+use super::construction::place;
 use super::exploration::{find_root, points, points_row, rows, site_at};
-use super::fixture::{REALM_COORD, RESTED_AT, blitz_army, blitz_army_of, rival_realm_at, step_east};
+use super::fixture::{REALM_COORD, RESTED_AT, WOOD, blitz_army, blitz_army_of, raise_at, rival_realm_at, step_east};
 use super::registrar::explore_with_root;
+use super::unlimited_production::settle;
 
+const FISH: u8 = 36;
+const WEST: u8 = 3;
 const WHEAT: u8 = 35;
+const WHEAT_FARM: u8 = 37;
 const KNIGHT_T3: u8 = 2;
 const T3_CAP: u128 = 500;
 
@@ -37,7 +43,8 @@ fn rejected(d: super::Deployment, command: super::Command, game_id: u32, at: u64
 #[test]
 fn an_army_that_beats_a_mine_guard_takes_the_mine_and_scores_capture_points() {
     let (d, home, id) = blitz_army_of(KNIGHT_T3, T3_CAP);
-    grant(d, home, WHEAT, crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_explore_wheat_cost.into() * T3_CAP);
+    let fish = crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_explore_fish_cost.into() * T3_CAP;
+    grant(d, home, FISH, fish);
     assert!(explore_with_root(d, home.game_id, id, find_root(home.game_id, Discovery::Mine, 0), RESTED_AT));
     let (mine, _) = site_at(d, home.game_id, step_east(REALM_COORD, 2));
     let mut spy = snforge_std::spy_events();
@@ -47,7 +54,7 @@ fn an_army_that_beats_a_mine_guard_takes_the_mine_and_scores_capture_points() {
         || crate::logic::guards::guard(GuardKey { game_id: mine.game_id, structure_id: mine.entity_id, slot: 0 }),
     );
     assert_eq!(guard.troops.count, 0);
-    let earned = crate::balance::points::EXPLORE_POINTS + crate::balance::points::CAPTURE_POINTS;
+    let earned = crate::balance::points::CAPTURE_POINTS;
     assert_eq!(points(d, home.game_id), earned);
     assert_eq!(rows(ref spy, d.games, 'BlitzPoints'), array![points_row(home.game_id, d.actor, earned)]);
 }
@@ -68,4 +75,96 @@ fn an_army_takes_a_rivals_unguarded_realm_without_scoring_points() {
 fn an_army_cannot_attack_a_structure_its_owner_holds() {
     let (d, home, id) = blitz_army();
     assert_eq!(rejected(d, attack(id, home), home.game_id, RESTED_AT), "actor owns defender");
+}
+
+fn explore_to(discovery: Discovery) -> (super::Deployment, ResourceKey, u64, ResourceKey) {
+    let (d, home, id) = blitz_army_of(KNIGHT_T3, T3_CAP);
+    let fish = crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_explore_fish_cost.into() * T3_CAP;
+    grant(d, home, FISH, fish);
+    assert!(explore_with_root(d, home.game_id, id, find_root(home.game_id, discovery, 0), RESTED_AT));
+    let (site, _) = site_at(d, home.game_id, step_east(REALM_COORD, 2));
+    (d, home, id, site)
+}
+
+fn own_balance(d: super::Deployment, key: ResourceKey, resource_type: u8) -> u128 {
+    resource(d).resource_balance(ResourceSlot { game_id: key.game_id, entity_id: key.entity_id, resource_type })
+}
+
+#[test]
+fn a_taken_camp_empties_into_the_winners_stock_and_works_for_it() {
+    let (d, home, id, camp) = explore_to(Discovery::Camp);
+    let wheat_before = balance(d, home, WHEAT);
+    let labor_before = balance(d, home, crate::resources::LABOR);
+    storm(d, id, camp, RESTED_AT);
+    for grant in crate::balance::structures::CAMP_GRANTS.span() {
+        assert_eq!(own_balance(d, camp, *grant.resource_type), 0);
+    }
+    assert_eq!(balance(d, home, WHEAT) - wheat_before, 500 * RESOURCE_PRECISION);
+    assert!(balance(d, home, crate::resources::LABOR) - labor_before >= 5000 * RESOURCE_PRECISION);
+    assert_eq!(rate(d, home, crate::resources::LABOR), crate::balance::structures::CAMP_LABOR_RATE);
+}
+
+#[test]
+fn a_taken_mine_gives_its_pile_then_never_stops() {
+    let (d, home, id, mine) = explore_to(Discovery::Mine);
+    storm(d, id, mine, RESTED_AT);
+    let kind = *crate::balance::resources::MINE_KINDS.span().at(0);
+    assert!(balance(d, home, crate::resources::ESSENCE) != 0);
+    assert_eq!(own_balance(d, mine, crate::resources::ESSENCE), 0);
+    let production = settle(d, home, crate::resources::ESSENCE, RESTED_AT + 100 * 86400);
+    assert_eq!(production.production_rate, kind.production_rate);
+    assert_eq!(production.output_amount_left, crate::resources::UNLIMITED_OUTPUT);
+}
+
+#[test]
+fn a_taken_realm_moves_what_it_makes_and_leaves_its_owner_the_stock() {
+    let (d, home, id) = blitz_army();
+    let (rival, realm) = rival_realm_at(d, home, step_east(REALM_COORD, 2));
+    let farm = crate::logic::resources::rule(WHEAT).realm_rate;
+    grant(d, realm, crate::resources::LABOR, 100000 * RESOURCE_PRECISION);
+    for coord in array![
+        crate::troops::Coord { alt: false, x: 11, y: 10 }, crate::troops::Coord { alt: false, x: 9, y: 10 },
+    ] {
+        assert!(play_as(d, rival, home.game_id, place(realm, WHEAT_FARM, array![coord].span())));
+    }
+    grant(d, realm, WOOD, 70 * RESOURCE_PRECISION);
+    let stock = super::resource_commands::store_of(d, realm);
+    assert_eq!(rate(d, realm, WHEAT), 2 * farm);
+    super::resource_commands::assert_executes(d, home.game_id, attack(id, realm), RESTED_AT);
+    assert_eq!(rate(d, home, WHEAT), 2 * farm);
+    assert_eq!(resource(d).resource_production(slot_of(stock, WHEAT)).production_rate, 0);
+    assert_eq!(own_balance(d, stock, WOOD), 70 * RESOURCE_PRECISION);
+    assert_eq!(balance(d, home, WOOD), 0);
+}
+
+#[test]
+fn a_freed_camp_works_for_its_next_holder_and_pays_no_second_pile() {
+    let (d, home, id, camp) = explore_to(Discovery::Camp);
+    storm(d, id, camp, RESTED_AT);
+    let later = RESTED_AT + 86400;
+    let (rival, realm) = rival_realm_at(d, home, step_east(REALM_COORD, 4));
+    let army = raise_at(d, rival, realm, WEST, later);
+    snforge_std::interact_with_state(
+        d.games,
+        || {
+            crate::logic::guards::GuardState::reset(camp);
+            crate::logic::structures::StructureState::transfer_owner(camp, 0.try_into().unwrap());
+        },
+    );
+    let wheat = balance(d, realm, WHEAT);
+    let action = super::play_fixture::TestAction { game_id: home.game_id, actor: rival, command: attack(army, camp) };
+    assert!(super::play_fixture::play(d.games, action, 987654321, later + 3600));
+    assert_eq!(owner(d, camp), rival);
+    assert_eq!(balance(d, realm, WHEAT), wheat);
+    assert_eq!(rate(d, realm, crate::resources::LABOR), crate::balance::structures::CAMP_LABOR_RATE);
+}
+
+fn slot_of(key: ResourceKey, resource_type: u8) -> ResourceSlot {
+    ResourceSlot { game_id: key.game_id, entity_id: key.entity_id, resource_type }
+}
+
+fn play_as(d: super::Deployment, actor: starknet::ContractAddress, game_id: u32, command: super::Command) -> bool {
+    super::play_fixture::play(
+        d.games, super::play_fixture::TestAction { game_id, actor, command }, 987654321, super::fixture::RAISED_AT,
+    )
 }

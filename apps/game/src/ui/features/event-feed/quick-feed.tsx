@@ -112,7 +112,7 @@ export const FeedToasts = () => {
   return (
     <ToastRow
       icon={headlineIcon(milestone.type)}
-      text={<HeadlineLine parts={milestone.description} />}
+      text={<HeadlineLine parts={milestone.description.length > 0 ? milestone.description : [milestone.title]} />}
       place={milestone.location ?? null}
     />
   );

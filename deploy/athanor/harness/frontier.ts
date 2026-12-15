@@ -764,7 +764,7 @@ function planBuilding(client: GameClient, player: Player): Action | undefined {
           counts(category) < desired.slice(0, index + 1).filter((entry) => entry === category).length,
       );
   if (category === undefined) return;
-  const costs = getBuildingCosts(player.realmId, client.setup.store, category, true);
+  const costs = getBuildingCosts(player.realmId, client.setup.store, category);
   if (!costs) throw new Error(`Missing building costs for ${category}`);
   if (costs.some((cost) => Number(balance(client, player, cost.resource)) < cost.amount * RESOURCE_PRECISION)) return;
   const tiles = client.views.buildingTiles(player.realmId);
@@ -784,7 +784,6 @@ function planBuilding(client: GameClient, player: Player): Action | undefined {
         structureId: player.realmId,
         buildingType: category,
         hex: spot,
-        useSimpleCost: true,
       }),
   };
 }

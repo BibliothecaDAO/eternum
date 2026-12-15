@@ -9,7 +9,9 @@ import { markShadowCastersChanged } from "../shadow-refresh-policy";
 import { forgetCameraView, publishCameraView } from "./worldmap-camera-view";
 import { followArmyCrossing } from "./worldmap-layer-follow";
 import { SelectedArmyOrders } from "./worldmap-selected-army-orders";
-import { LAYER_PLACES, TileOccupier, type MapLayer } from "@bibliothecadao/types";
+import { landEdgesFor } from "./worldmap-land-edges";
+import type { LandEdgeHex } from "../managers/land-edge-layer";
+import { LAYER_PLACES, ResourcesIds, TileOccupier, type MapLayer } from "@bibliothecadao/types";
 import { SpireManager } from "../managers/spire-manager";
 import { MapSiteManager } from "../managers/map-site-manager";
 import type { AtmosphereEnvironment } from "../effects/world-atmosphere-controller";
@@ -23,9 +25,6 @@ import { playSiteClear } from "@/ui/features/frontier/sites/site-clear-moment";
 import { sendSiteUse, siteUseFacts, usableSiteAt } from "@/ui/features/frontier/sites/use-site";
 import { canIssueOrders, refusedBeforePlay } from "@/utils/can-issue-orders";
 import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deployment";
-import { openTransfer } from "@/ui/features/economy/transfers/transfer-window";
-import { isTransferPair } from "@/ui/features/economy/transfers/transfer-pair";
-import { dispatchRightClick } from "./worldmap-right-click";
 import { publishMapSelection } from "@/observability/map-selection";
 import { resolveSpawnActionPath, showArmyDeploymentTooltip } from "./worldmap-army-deployment";
 import { whenModelPreparationSettles } from "@/three/model-preparation";
@@ -314,7 +313,7 @@ import {
   refusedOrderVerb,
   type Short,
 } from "@/ui/features/frontier/hud/order-tip";
-import { realmWheat } from "@/ui/features/frontier/hud/army-order";
+import { realmFood } from "@/ui/features/frontier/hud/army-order";
 import { realmWait, staminaShortfall, staminaWaitSeconds } from "@/ui/design-system/kit/reasons";
 import { type PlacedOrderTip, PointerOrderTip } from "./worldmap-order-tip";
 import { getGameModeId } from "@/config/game-modes";
@@ -1194,6 +1193,7 @@ export default class WorldmapScene extends WarpTravel {
       this.game.store,
       this.mapPlates.createScope("deep-site"),
       this.mapPlates.createScope("deep-gate"),
+      this.mapPlates.createScope("empty-realm"),
       this.getTerrainSurface(),
       this.compilePipelines,
     );
@@ -2178,7 +2178,6 @@ export default class WorldmapScene extends WarpTravel {
       this.armyManager.setHoveredArmy(null);
       this.showOrderUnderPointer(null);
       this.state.setHoveredHex(null);
-      publishMapSelection({ hovered: null });
       this.interactiveHexManager.applyHoverPalette(hoverPalette);
 
       // Reset cursor when leaving hex
@@ -2201,17 +2200,8 @@ export default class WorldmapScene extends WarpTravel {
       });
     }
     this.previouslyHoveredHex = hexCoords;
-    const { structure: hoveredStructure, army: hoveredArmy } = this.getHexagonEntity(hexCoords);
+    const { army: hoveredArmy } = this.getHexagonEntity(hexCoords);
     this.armyManager.setHoveredArmy(hoveredArmy?.id ?? null);
-    publishMapSelection({
-      hovered: hoveredStructure
-        ? {
-            id: Number(hoveredStructure.id),
-            ownedByViewer: hoveredStructure.owner !== undefined && isAddressEqualToAccount(hoveredStructure.owner),
-            selectedHolding: Number(hoveredStructure.id) === Number(useUIStore.getState().structureEntityId),
-          }
-        : null,
-    });
 
     // Handle label expansion on hover
     this.currentHoverLabelHex = hexCoords;
@@ -2323,15 +2313,20 @@ export default class WorldmapScene extends WarpTravel {
 
   private refusedNeedHeld(refusal: OrderRefusal | undefined): Short | undefined {
     if (refusal?.reason === "stamina") return this.selectedArmyShortOf(refusal.need);
-    if (refusal?.reason === "food") return this.selectedArmyRealmWheat(refusal.need);
+    if (refusal?.reason === "food") return this.selectedArmyRealmFood(refusal);
     return undefined;
   }
 
-  private selectedArmyRealmWheat(need: number): Short | undefined {
+  private selectedArmyRealmFood({ of, need }: Extract<OrderRefusal, { reason: "food" }>): Short | undefined {
     const row = this.selectedArmyRow();
     if (!row) return undefined;
-    const wheat = realmWheat(this.game.store, safeInteger(row.owner), getBlockTimestamp().currentDefaultTick);
-    return { held: wheat.held, wait: realmWait(wheat.held, need, wheat.perHour) };
+    const food = realmFood(
+      this.game.store,
+      safeInteger(row.owner),
+      of === "fish" ? ResourcesIds.Fish : ResourcesIds.Wheat,
+      getBlockTimestamp().currentDefaultTick,
+    );
+    return { held: food.held, wait: realmWait(food.held, need, food.perHour) };
   }
 
   private selectedArmyShortOf(need: number): { held: number; wait: number | undefined } | undefined {
@@ -2696,40 +2691,19 @@ export default class WorldmapScene extends WarpTravel {
       ...this.getInteractionDebugSnapshot(),
     });
 
-    const ui = useUIStore.getState();
-    const actorSelected = selectedEntityId !== null && selectedEntityId !== undefined;
-    dispatchRightClick(
-      {
-        orderAtTarget: actorSelected && actionPaths.has(clickedHexKey),
-        armySelected:
-          ui.mapSelection?.kind === "army" ||
-          (actorSelected && this.worldSpatialProjection.getArmy(selectedEntityId) !== undefined),
-        selectedHoldingId: Number(ui.structureEntityId),
-        clickedHoldingId: structure && isMineStructure ? Number(structure.id) : null,
-        canTransferBetween: isTransferPair,
-        transfersAllowed: configManager.isCommandEnabled("SendResources"),
-      },
-      {
-        // The fast order: an explore or a move leaves at once, and an attack opens its forecast, never sent unseen.
-        order: () => {
-          this.pointerOrderTip.take();
-          if (actionPaths.has(clickedHexKey) || isTouchHold(event)) this.actAtHex(hexCoords);
-          // No order here: what a click opens, an order the army can't take now with its reason among them; on another
-          // of the player's armies, which a click selects instead, the troop transfer it has no order for, and why.
-          else if (!this.answerTapWithSelectedOrder(hexCoords)) this.openRefusedOrderPreview(hexCoords);
-        },
-        transfer: openTransfer,
-        menu: () => {
-          if (!structure) return;
-          this.logInteractionDebug("opening_owned_structure_context_menu", {
-            structureId: structure.id,
-            hexCoords,
-            ...this.getInteractionDebugSnapshot(),
-          });
-          this.interactionAdapter.openOwnedStructureContextMenu({ event, structure, hexCoords });
-        },
-      },
-    );
+    const orderAtTarget = selectedEntityId !== null && selectedEntityId !== undefined && actionPaths.has(clickedHexKey);
+    if (orderAtTarget || !structure || !isMineStructure) {
+      this.pointerOrderTip.take();
+      if (actionPaths.has(clickedHexKey) || isTouchHold(event)) this.actAtHex(hexCoords);
+      else if (!this.answerTapWithSelectedOrder(hexCoords)) this.openRefusedOrderPreview(hexCoords);
+      return;
+    }
+    this.logInteractionDebug("opening_owned_structure_context_menu", {
+      structureId: structure.id,
+      hexCoords,
+      ...this.getInteractionDebugSnapshot(),
+    });
+    this.interactionAdapter.openOwnedStructureContextMenu({ event, structure, hexCoords });
   }
 
   /**
@@ -3794,8 +3768,20 @@ export default class WorldmapScene extends WarpTravel {
     const highlightedHexes = actionPaths.getHighlightDescriptors();
 
     this.updateEntityActionPaths(paths, actionPaths.getRefusals());
-    this.highlightHexManager.highlightHexes(highlightedHexes);
+    this.highlightHexManager.highlightHexes(highlightedHexes, this.landEdgesOf(selectedEntityId, highlightedHexes));
     this.applyContextualHoverPalette(this.previouslyHoveredHex ?? null);
+  }
+
+  private landEdgesOf(armyId: ID, reach: readonly { hex: HexPosition }[]): LandEdgeHex[] {
+    const army = this.game.store.get("ExplorerTroops", {
+      game_id: configManager.getActiveGameId(),
+      explorer_id: armyId,
+    });
+    if (!army || !configManager.hasBiomeCombatEffects()) return [];
+    const standing = this.getArmyDisplayPosition(armyId);
+    const hexes = [...(standing ? [standing] : []), ...reach.map(({ hex }) => hex)];
+    const explored = this.buildProjectedExploredTileIndex();
+    return landEdgesFor(army.troops.category, hexes, (hex) => explored.get(hex.col)?.get(hex.row));
   }
 
   private buildProjectedExploredTileIndex(): Map<number, Map<number, BiomeType>> {
@@ -3920,7 +3906,9 @@ export default class WorldmapScene extends WarpTravel {
     if (this.usableSiteAt(hexCoords) !== null) return true;
     const { col, row } = contractHexOf(hexCoords);
     const occupier = getTileAt(this.game.store, activeMapLayer(), col, row)?.occupier_type;
-    return occupier === TileOccupier.DeepSite || occupier === TileOccupier.SupplyPost;
+    return (
+      occupier === TileOccupier.DeepSite || occupier === TileOccupier.SupplyPost || occupier === TileOccupier.EmptyRealm
+    );
   }
 
   /** The selection ring stands on the selected hex the selection derives: the tile every panel and card names. */

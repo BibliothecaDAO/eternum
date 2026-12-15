@@ -63,12 +63,6 @@ const HUD_INSIDE = {
     "kit/guidance",
     lazyComponent(() => import("../ui/features/debug/kit-lab/guidance-lab"), "GuidanceLab"),
   ),
-  buildOrder: view(
-    "Build order",
-    "/lab/kit/build-order",
-    "kit/build-order",
-    lazyComponent(() => import("../ui/features/debug/kit-lab/build-order-lab"), "BuildOrderLab"),
-  ),
   blitzBuild: view(
     "Build on a plot",
     "/lab/kit/blitz-build",
@@ -83,7 +77,7 @@ const HUD_INSIDE = {
   ),
   windows: view(
     "Windows",
-    "/lab/kit/windows/build",
+    "/lab/kit/windows/army-transfer",
     "kit/windows/:surface?",
     lazyComponent(() => import("../ui/features/debug/kit-lab/windows-lab"), "WindowsLab"),
   ),
@@ -110,12 +104,6 @@ const HUD_INSIDE = {
     "/lab/kit/chat",
     "kit/chat",
     lazyComponent(() => import("../ui/features/debug/kit-lab/chat-lab"), "ChatLab"),
-  ),
-  construction: view(
-    "Construction",
-    "/lab/kit/construction",
-    "kit/construction",
-    lazyComponent(() => import("../ui/features/debug/kit-lab/construction-lab"), "ConstructionLab"),
   ),
 };
 

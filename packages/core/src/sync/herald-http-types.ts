@@ -23,7 +23,6 @@ export interface HeraldGameSettlementConfig {
   layer_max: number;
   layers_skipped: number;
   map_center_offset: number;
-  single_realm_mode: boolean;
   spires_layer_distance: number;
   spires_max_count: number;
   spires_settled_count: number;

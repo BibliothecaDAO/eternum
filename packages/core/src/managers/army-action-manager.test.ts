@@ -19,6 +19,8 @@ import { configManager } from "./config-manager";
 import { StaminaManager } from "./stamina-manager";
 import { ActionPaths, ActionType } from "../utils/action-paths";
 import { deepCenter } from "../utils/deep-geometry";
+import { GAME_FAMILIES } from "../../../../config/source/common/native-preset-modes";
+import { nativeBlitzMapConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
 
 const TEST_ENTITY_ID = 1;
@@ -232,6 +234,29 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
     expect(outside.length).toBeGreaterThan(0);
     for (const key of outside) expect(paths.get(key)).toBeUndefined();
     for (const key of inside) expect(ActionPaths.getActionType(paths.get(key) ?? [])).toBe(ActionType.Explore);
+  });
+
+  it("offers no step past the edge of the Blitz map, where the contract refuses it", () => {
+    const { manager, components, structureHexes, armyHexes } = createTestSetup(
+      {},
+      {},
+      {
+        GameRegistry: { family: GAME_FAMILIES.blitz },
+        SliceRules: { map_center_offset: 2_147_483_546, command_mask: 0n, day_unit_seconds: 0 },
+        ArmyProgress: { oaths: 0 },
+      },
+    );
+    const edge = { col: 100 + nativeBlitzMapConstants.EDGE_STEPS, row: 100 };
+    components.Positions.set(TEST_ENTITY_ID.toString(), { alt: false, x: edge.col, y: edge.row });
+
+    const paths = manager.findActionPaths(structureHexes, armyHexes, new Map(), 0, 0x123n as any);
+
+    const offered = getNeighborHexes(edge.col, edge.row).filter((hex) => paths.get(ActionPaths.posKey(hex)));
+    expect(offered.map((hex) => getHexDistance(hex, { col: 100, row: 100 })).toSorted()).toEqual([
+      nativeBlitzMapConstants.EDGE_STEPS - 1,
+      nativeBlitzMapConstants.EDGE_STEPS,
+      nativeBlitzMapConstants.EDGE_STEPS,
+    ]);
   });
 
   it("offers no move onto a cleared camp's supply post, as the contract keeps its hex held", () => {
@@ -641,11 +666,29 @@ describe("ArmyActionManager food checks", () => {
         .get(ActionPaths.posKey(fog));
 
     vi.mocked(manager.getFood).mockReturnValue({ wheat: 99, fish: 0 });
-    expect(refusal()).toEqual({ reason: "food", need: 100 });
+    expect(refusal()).toEqual({ reason: "food", of: "wheat", need: 100 });
 
     vi.mocked(manager.getFood).mockReturnValue({ wheat: 999, fish: 0 });
     vi.mocked(StaminaManager.prototype.getStamina).mockReturnValue({ amount: 0n, settled_at: 0, remainder: 0 } as any);
     expect(refusal()).toEqual({ reason: "stamina", need: 1 });
+  });
+
+  it("says the fish a step needs where the march is paid in fish, whatever wheat the owner holds", () => {
+    vi.spyOn(configManager, "getTravelFoodCostConfig").mockReturnValue({
+      travelWheatBurnAmount: 0,
+      travelFishBurnAmount: 30,
+      exploreWheatBurnAmount: 0,
+      exploreFishBurnAmount: 100,
+    } as ReturnType<typeof configManager.getTravelFoodCostConfig>);
+    const { manager, structureHexes, armyHexes, exploredHexes, oldFeltStart } = createTestSetup();
+    const [fog, known] = getNeighborHexes(oldFeltStart.col, oldFeltStart.row);
+    exploredHexes.get(fog.col - TEST_FELT_CENTER)!.delete(fog.row - TEST_FELT_CENTER);
+    vi.mocked(manager.getFood).mockReturnValue({ wheat: 999, fish: 29 });
+
+    const refusals = manager.findActionPaths(structureHexes, armyHexes, exploredHexes, 0, 0x123n as any).getRefusals();
+
+    expect(refusals.get(ActionPaths.posKey(fog))).toEqual({ reason: "food", of: "fish", need: 100 });
+    expect(refusals.get(ActionPaths.posKey(known))).toEqual({ reason: "food", of: "fish", need: 30 });
   });
 
   it("names the smallest stamina a route two tiles off needs, and nothing for a tile some route reaches", () => {
@@ -680,7 +723,7 @@ describe("ArmyActionManager food checks", () => {
 
     // 59 wheat at 30 a step pays for one step; the 50 stamina would pay for fifty.
     expect(ActionPaths.getActionType(paths.get(ActionPaths.posKey(near))!)).toBe(ActionType.Move);
-    expect(paths.getRefusals().get(ActionPaths.posKey(far))).toEqual({ reason: "food", need: 60 });
+    expect(paths.getRefusals().get(ActionPaths.posKey(far))).toEqual({ reason: "food", of: "wheat", need: 60 });
   });
 });
 

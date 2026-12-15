@@ -1,7 +1,7 @@
 import { BUILDINGS_GROUPS, PREVIEW_BUILD_COLOR_VALID } from "@/three/constants";
 import { HoverSound } from "@/three/sound/hover-sound";
 import { ResourceIdToMiningType } from "@bibliothecadao/eternum";
-import { BuildingType, ResourceMiningTypes, ResourcesIds } from "@bibliothecadao/types";
+import { BuildingType, getProducedResource, ResourceMiningTypes } from "@bibliothecadao/types";
 import * as THREE from "three";
 import type { PipelineCompiler } from "../pipeline-compiler";
 import { BUILDING_TEMPLATE_YAW } from "../scenes/hexception-models";
@@ -18,7 +18,7 @@ type ResolveBuildingPreviewSource = (
 ) => BuildingPreviewSource | null;
 
 export class BuildingPreview {
-  private previewBuilding: { type: BuildingType; resource?: ResourcesIds } | null = null;
+  private previewBuilding: { type: BuildingType } | null = null;
   private readonly modelPromises = new Map<string, Promise<THREE.Group | null>>();
   private readonly models = new Map<string, THREE.Group>();
   private currentHexHovered: THREE.Vector3 | null = null;
@@ -57,13 +57,14 @@ export class BuildingPreview {
       return { buildingGroup: null, buildingType: null };
     }
 
-    return {
-      buildingGroup: building.resource ? BUILDINGS_GROUPS.RESOURCES_MINING : BUILDINGS_GROUPS.BUILDINGS,
-      buildingType: building.resource ? (ResourceIdToMiningType[building.resource] ?? null) : building.type,
-    };
+    const made = getProducedResource(building.type);
+    const mine = made && ResourceIdToMiningType[made];
+    return mine
+      ? { buildingGroup: BUILDINGS_GROUPS.RESOURCES_MINING, buildingType: mine }
+      : { buildingGroup: BUILDINGS_GROUPS.BUILDINGS, buildingType: building.type };
   }
 
-  public setPreviewBuilding(building: { type: BuildingType; resource?: ResourcesIds }): void {
+  public setPreviewBuilding(building: { type: BuildingType }): void {
     if (this.isDisposed) {
       return;
     }
@@ -77,7 +78,7 @@ export class BuildingPreview {
     }
 
     void this.loadPreviewModel(buildingGroup, buildingType).then((model) => {
-      if (!model || !buildingSelectionsMatch(this.previewBuilding, building)) {
+      if (!model || this.previewBuilding?.type !== building.type) {
         return;
       }
       // A ghost that loads after its plot was set stands there at once, not where it last stood.
@@ -86,7 +87,7 @@ export class BuildingPreview {
     });
   }
 
-  public getPreviewBuilding(): { type: BuildingType; resource?: ResourcesIds } | null {
+  public getPreviewBuilding(): { type: BuildingType } | null {
     return this.previewBuilding;
   }
 
@@ -121,23 +122,6 @@ export class BuildingPreview {
     model.rotation.set(0, BUILDING_TEMPLATE_YAW + this.currentTurnY, 0);
     holdPartHeadings(model);
     model.updateMatrixWorld();
-  }
-
-  public setBuildingColor(color: THREE.Color): void {
-    const { buildingGroup, buildingType } = this.getBuildingType();
-    this.getBuildingModel(buildingGroup, buildingType)?.traverse((child) => {
-      if (child instanceof THREE.Mesh) {
-        forEachMaterial(child.material, (material) => {
-          if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshBasicMaterial) {
-            material.color.copy(color);
-          }
-        });
-      }
-    });
-  }
-
-  public resetBuildingColor(): void {
-    this.setBuildingColor(new THREE.Color(PREVIEW_BUILD_COLOR_VALID));
   }
 
   public dispose(): void {
@@ -268,11 +252,4 @@ function forEachMaterial(
   callback: (material: THREE.Material) => void,
 ): void {
   (Array.isArray(material) ? material : [material]).forEach(callback);
-}
-
-function buildingSelectionsMatch(
-  current: { type: BuildingType; resource?: ResourcesIds } | null,
-  expected: { type: BuildingType; resource?: ResourcesIds },
-): boolean {
-  return current?.type === expected.type && current.resource === expected.resource;
 }

@@ -80,14 +80,12 @@ const AREAS = {
     "ui/modules/entity-details/realm/realm-details.tsx",
     "ui/shared/error-boundary.tsx",
     "ui/shared/components/world-loading.tsx",
-    "ui/shared/components/count-up-number.tsx",
     "ui/features/news-headlines",
     "ui/features/game-entry/realm-number-picker.tsx",
     "ui/motion",
     "ui/design-system/hex-marker.tsx",
     "ui/design-system/molecules/popover.tsx",
     "ui/design-system/molecules/requirement-chips.tsx",
-    "ui/design-system/molecules/resource-cost.tsx",
     "ui/design-system/molecules/structure-select.tsx",
     "ui/design-system/molecules/structure-workspace.tsx",
     "ui/design-system/molecules/tooltip.tsx",
@@ -97,10 +95,8 @@ const AREAS = {
     "ui/features/event-feed",
     "ui/features/frontier/upgrade",
     "ui/features/world/components/structure-edit-popup.tsx",
-    "ui/features/world/containers/construction-modal.tsx",
     "ui/features/world/containers/military-modal.tsx",
   ],
-  "C. Transfer": ["ui/features/economy/transfers", "ui/features/economy/resources"],
 };
 
 /** Modules an area renders that another area has still to migrate, each with the area that owns it. */
@@ -111,10 +107,6 @@ const WAITING = {
   "ui/features/world/containers/left-facets/structure-actions-panel.tsx":
     "A, mobile pass: a phone-only facet, left to the owner's mobile pass",
   "ui/features/world/containers/left-facets/structure-list-column.tsx":
-    "A, mobile pass: a phone-only facet, left to the owner's mobile pass",
-  "ui/features/world/containers/left-facets/suggestion-chip.tsx":
-    "A, mobile pass: a phone-only facet, left to the owner's mobile pass",
-  "ui/features/world/containers/left-facets/suggestions-panel.tsx":
     "A, mobile pass: a phone-only facet, left to the owner's mobile pass",
   "ui/design-system/atoms/hud-typography.ts": "A, mobile pass: the parked phone facets' typography",
   "ui/design-system/atoms/overlay-surface.ts":

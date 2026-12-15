@@ -76,6 +76,16 @@ const SelectedWorldmapEntityContent = ({
   const title = (label: string) => formatTilePanelTitle(label, selectedHex);
   const biomeCard = <BiomeSummaryCard biome={biome} showSimulateAction onSimulateBattle={handleSimulateBattle} />;
 
+  if (occupierType === TileOccupier.EmptyRealm)
+    return stackParts({
+      occupant: (
+        <TileChrome title={title(words.emptyRealm.name)} headerAction={headerAction}>
+          <p className="text-hud-body text-hud-ink">{words.emptyRealm.line}</p>
+        </TileChrome>
+      ),
+      biome: biomeCard,
+    });
+
   // A shrine or well is used from Frontier's own card and a dormant spire offers nothing; here its tile reads like any
   // other.
   if (!hasOccupier || !(isSpire || isStructure || isArmy)) {

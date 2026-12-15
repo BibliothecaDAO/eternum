@@ -60,10 +60,7 @@ pub mod SeasonLogic {
             assert!(
                 crate::game::status_at(game, context.timestamp) == crate::game::GameStatus::Ended, "game has not ended",
             );
-            let remaining = crate::logic::blitz::hyperstructures::pay_final_holders(game_id, game.end_at);
-            if remaining != 0 {
-                return (remaining.into());
-            }
+            crate::logic::blitz::hyperstructures::pay_final_holders(game_id, game.end_at);
             game.settled = true;
             crate::logic::game::write_game(game_id, game);
             crate::logic::blitz::results::announce(game_id, context.timestamp);

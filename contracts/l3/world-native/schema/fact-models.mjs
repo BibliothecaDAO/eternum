@@ -1349,6 +1349,15 @@ export function defineFactModels({ struct, model: declare }) {
       ],
       [{ name: "points", type: "core::integer::u128" }],
     ),
+    model(
+      "PlayerStock",
+      "game",
+      [
+        { name: "game_id", type: "core::integer::u32" },
+        { name: "player", type: "core::starknet::contract_address::ContractAddress" },
+      ],
+      [{ name: "entity_id", type: "core::integer::u64" }],
+    ),
     model("RaceResult", "game", [{ name: "game_id", type: "core::integer::u32" }], struct("race::RaceResult")),
     model("BaneRules", "game", [{ name: "game_id", type: "core::integer::u32" }], struct("banes::BaneRules")),
     model("QuestRules", "game", [{ name: "game_id", type: "core::integer::u32" }], struct("quests::QuestRules")),
@@ -1815,6 +1824,7 @@ export const syncScopes = {
   TriumphDay: "shared",
   RaceResult: "shared",
   BlitzPoints: "shared",
+  PlayerStock: "shared",
   WorldBane: "shared",
   FirstTeamBane: "shared",
   BaneProgress: "shared",

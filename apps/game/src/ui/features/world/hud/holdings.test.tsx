@@ -93,7 +93,7 @@ describe("the holdings search", () => {
   });
 
   it("filters only the kind it was typed in: another kind's tab shows all its holdings", () => {
-    facts.structures = [...realms(12), holding(50, StructureType.Mine, "Copper Mine")];
+    facts.structures = [...realms(12), holding(50, StructureType.Mine, "North Mine")];
     render();
     type("Realm 1");
     expect(shownNames()).toEqual(["Realm 1", "Realm 10", "Realm 11", "Realm 12"]);
@@ -101,7 +101,7 @@ describe("the holdings search", () => {
     act(() => host.querySelector<HTMLButtonElement>('[role="tab"][aria-label="Fragment Mines, 1"]')!.click());
 
     expect(searchField()).toBeNull();
-    expect(shownNames()).toEqual(["Copper Mine"]);
+    expect(shownNames()).toEqual(["North Mine"]);
   });
 
   it("says nothing matches only once something was searched, and that nothing is held otherwise", () => {

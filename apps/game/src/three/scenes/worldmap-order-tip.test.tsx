@@ -69,7 +69,7 @@ describe("the line under a still pointer", () => {
     pointer.point({ col: 1, row: 0 });
     expect(shownLine()).toBe(staminaShortfall(9, 21));
 
-    tile.refusal = { reason: "food", need: 40 };
+    tile.refusal = { reason: "food", of: "wheat", need: 40 };
     pointer.refresh();
     expect(shownLine()).toBe(shortfallLine({ kind: "short", of: "wheat", held: 9, need: 40 }));
   });

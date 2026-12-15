@@ -5,14 +5,7 @@ import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 
 vi.mock("@/hooks/helpers/use-block-timestamp", () => ({ useCurrentDefaultTick: () => 100 }));
-vi.mock("@/ui/features/settlement/construction/realm-build-actions", () => ({
-  buildRealmBuilding: vi.fn(),
-  resolveRealmHasAvailableBuildingTile: () => true,
-}));
 
-import { GameProvider } from "@/hooks/context/game-context";
-import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
-import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { MergedResourcePanel } from "./merged-resource-panel";
 import { words } from "@/ui/design-system/kit/words";
 
@@ -37,16 +30,9 @@ it("reads each ring's full production in the structure details: a long time left
   const root = createRoot(host);
   act(() =>
     root.render(
-      <GameProvider
-        value={{ store: frontierDay().store } as unknown as GameClientSetup}
-        account={{ address: "0x111" } as never}
-      >
-        <MergedResourcePanel
-          structureEntityId={7}
-          canBuild={false}
-          productionSummary={{ items, totalProductionBuildings: 36, activeProductionBuildings: 36 }}
-        />
-      </GameProvider>,
+      <MergedResourcePanel
+        productionSummary={{ items, totalProductionBuildings: 36, activeProductionBuildings: 36 }}
+      />,
     ),
   );
   const ring = (name: string) => host.querySelector(`.ui-ring[data-tip="${name}"]`);

@@ -26,14 +26,12 @@ export interface NativePreset {
   balance?: ConfigPatch;
   gameType: GameType;
   environmentGameType: GameType;
-  /** One troop type per biome; empty for a fixed roster, which deals each player one type per realm. */
   startingTroops: readonly ("Knight" | "Paladin" | "Archer")[];
   realmResources: readonly number[];
   bridgeResources: readonly number[];
   modeRules: number;
   entryRule: number;
   commandMask: bigint;
-  settlementMode: "Single" | "Triple";
   spacing: number;
   /** One Aspect per canonical Order, in Order-id order; empty disables teams. */
   orderAspects: readonly number[];

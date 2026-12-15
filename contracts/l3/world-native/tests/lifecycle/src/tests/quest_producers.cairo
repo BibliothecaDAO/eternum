@@ -115,7 +115,7 @@ fn a_real_clear_completes_the_daily_hunt_and_two_claims_pay_once() {
         d.games,
         || core::cmp::min(
             labor * crate::rules::RESOURCE_PRECISION,
-            crate::logic::resources::store_limit(home, crate::resources::LABOR).unwrap(),
+            crate::logic::stores::store_limit(home, crate::resources::LABOR).unwrap(),
         ),
     );
     let (labor_before, essence_before) = interact_with_state(

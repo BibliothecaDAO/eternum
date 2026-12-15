@@ -5,8 +5,8 @@ const HASH = {
   settle: "0x" + "a".repeat(64),
   move: "0x" + "b".repeat(64),
   revertedExplore: "0x" + "c".repeat(64),
-  firstProduce: "0x" + "d".repeat(64),
-  retriedProduce: "0x" + "e".repeat(64),
+  firstBuild: "0x" + "d".repeat(64),
+  retriedBuild: "0x" + "e".repeat(64),
   seasonClose: "0x" + "f".repeat(64),
 };
 
@@ -31,8 +31,8 @@ const reader: TransactionReceiptReader = {
       [HASH.settle]: receipt(1_000, 10),
       [HASH.move]: receipt(300, 11),
       [HASH.revertedExplore]: receipt(200, 11, true),
-      [HASH.firstProduce]: receipt(150, 12),
-      [HASH.retriedProduce]: receipt(160, 13),
+      [HASH.firstBuild]: receipt(150, 12),
+      [HASH.retriedBuild]: receipt(160, 13),
       [HASH.seasonClose]: receipt(700, 20),
     };
     if (!(hash in receipts)) throw new Error("Transaction hash not found");
@@ -47,8 +47,8 @@ describe("gas collector", () => {
       record(HASH.move, "workload", "move", "completed", 0),
       record(HASH.move, "workload", "move", "completed", 0), // identical resubmission after a reconnect
       record(HASH.revertedExplore, "workload", "explore", "reverted", 1),
-      record(HASH.firstProduce, "workload", "produce", "confirmation_timeout", 2),
-      record(HASH.retriedProduce, "workload", "produce", "completed", 2), // the same action, resubmitted anew
+      record(HASH.firstBuild, "workload", "build", "confirmation_timeout", 2),
+      record(HASH.retriedBuild, "workload", "build", "completed", 2),
       record(undefined, "workload", "move", "submit_failed", 3),
       record(HASH.seasonClose, "finalization", "season_close", "completed"),
     ];
@@ -115,8 +115,8 @@ describe("gas collector", () => {
     };
     const transactions = [
       record(HASH.move, "workload", "move", "completed", 0),
-      record(HASH.firstProduce, "workload", "produce", "completed", 1),
-      record(HASH.retriedProduce, "workload", "produce", "completed", 2),
+      record(HASH.firstBuild, "workload", "build", "completed", 1),
+      record(HASH.retriedBuild, "workload", "build", "completed", 2),
     ];
 
     const zeroSteps: TransactionReceiptReader = { getTransactionReceipt: async () => withSteps(300, 0, 0) };
@@ -128,7 +128,7 @@ describe("gas collector", () => {
       available: true,
       byKind: {
         move: { transactions: 1, steps: 1_200, builtins: { pedersen: 4, range_check: 3 } },
-        produce: { transactions: 2, steps: 1_600, builtins: { pedersen: 2, range_check: 6 } },
+        build: { transactions: 2, steps: 1_600, builtins: { pedersen: 2, range_check: 6 } },
       },
     });
   });

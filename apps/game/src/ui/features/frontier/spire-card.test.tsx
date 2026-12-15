@@ -17,7 +17,7 @@ vi.mock("@/hooks/use-world-spatial-tiles", () => ({
     ),
 }));
 vi.mock("@/hooks/helpers/use-query", () => ({ useQuery: () => ({ isMapView: true }) }));
-vi.mock("./build/build-sheet", () => ({ BuildSheet: () => null, useOpenPlot: () => null }));
+vi.mock("./build/build-sheet", () => ({ BuildSheet: () => null }));
 vi.mock("./upgrade/castle-upgrade", () => ({ CastleUpgrade: () => null, useKeepSelected: () => null }));
 vi.mock("./research/selected-building", () => ({ useTappedBuilding: () => null }));
 // The order's outcome, as the game client reports it once the chain applies it.

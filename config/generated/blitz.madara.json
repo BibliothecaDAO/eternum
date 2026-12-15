@@ -32,7 +32,7 @@
     "village_pass_nft_address": "0x0"
   },
   "populationCapacity": {
-    "basePopulation": 6
+    "basePopulation": 0
   },
   "tick": {
     "defaultTickIntervalInSeconds": 1,
@@ -69,7 +69,6 @@
     "layer_max": 6,
     "layer_capacity_increment": 6,
     "layer_capacity_bps": 8000,
-    "single_realm_mode": false,
     "spires_layer_distance": 0,
     "spires_max_count": 0,
     "spires_settled_count": 0
@@ -129,378 +128,6 @@
   },
   "resources": {
     "resourcePrecision": 1000000000,
-    "productionByComplexRecipe": {
-      "1": [],
-      "2": [
-        {
-          "resource": 35,
-          "amount": 1
-        },
-        {
-          "resource": 3,
-          "amount": 0.3
-        },
-        {
-          "resource": 4,
-          "amount": 0.2
-        }
-      ],
-      "3": [
-        {
-          "resource": 35,
-          "amount": 1
-        },
-        {
-          "resource": 2,
-          "amount": 0.2
-        },
-        {
-          "resource": 4,
-          "amount": 0.2
-        }
-      ],
-      "4": [
-        {
-          "resource": 35,
-          "amount": 1
-        },
-        {
-          "resource": 3,
-          "amount": 0.3
-        },
-        {
-          "resource": 2,
-          "amount": 0.2
-        }
-      ],
-      "5": [
-        {
-          "resource": 35,
-          "amount": 2
-        },
-        {
-          "resource": 2,
-          "amount": 0.6
-        },
-        {
-          "resource": 4,
-          "amount": 0.4
-        }
-      ],
-      "6": [],
-      "7": [
-        {
-          "resource": 35,
-          "amount": 2
-        },
-        {
-          "resource": 2,
-          "amount": 0.6
-        },
-        {
-          "resource": 4,
-          "amount": 0.4
-        }
-      ],
-      "8": [],
-      "9": [
-        {
-          "resource": 35,
-          "amount": 3
-        },
-        {
-          "resource": 2,
-          "amount": 0.9
-        },
-        {
-          "resource": 11,
-          "amount": 0.6
-        }
-      ],
-      "10": [],
-      "11": [
-        {
-          "resource": 35,
-          "amount": 2
-        },
-        {
-          "resource": 2,
-          "amount": 0.6
-        },
-        {
-          "resource": 4,
-          "amount": 0.4
-        }
-      ],
-      "12": [],
-      "13": [],
-      "14": [],
-      "15": [],
-      "16": [],
-      "17": [],
-      "18": [],
-      "19": [
-        {
-          "resource": 35,
-          "amount": 3
-        },
-        {
-          "resource": 2,
-          "amount": 0.9
-        },
-        {
-          "resource": 5,
-          "amount": 0.6
-        }
-      ],
-      "20": [],
-      "21": [],
-      "22": [
-        {
-          "resource": 35,
-          "amount": 3
-        },
-        {
-          "resource": 2,
-          "amount": 0.9
-        },
-        {
-          "resource": 7,
-          "amount": 0.6
-        }
-      ],
-      "23": [],
-      "24": [],
-      "25": [
-        {
-          "resource": 35,
-          "amount": 3
-        }
-      ],
-      "26": [
-        {
-          "resource": 35,
-          "amount": 2
-        },
-        {
-          "resource": 4,
-          "amount": 0.8
-        }
-      ],
-      "27": [
-        {
-          "resource": 35,
-          "amount": 3
-        },
-        {
-          "resource": 26,
-          "amount": 20
-        },
-        {
-          "resource": 4,
-          "amount": 0.4
-        },
-        {
-          "resource": 11,
-          "amount": 1.2
-        },
-        {
-          "resource": 38,
-          "amount": 1
-        }
-      ],
-      "28": [
-        {
-          "resource": 35,
-          "amount": 4
-        },
-        {
-          "resource": 27,
-          "amount": 20
-        },
-        {
-          "resource": 11,
-          "amount": 0.8
-        },
-        {
-          "resource": 9,
-          "amount": 1.6
-        },
-        {
-          "resource": 38,
-          "amount": 3
-        }
-      ],
-      "29": [
-        {
-          "resource": 35,
-          "amount": 2
-        },
-        {
-          "resource": 4,
-          "amount": 0.8
-        }
-      ],
-      "30": [
-        {
-          "resource": 35,
-          "amount": 3
-        },
-        {
-          "resource": 29,
-          "amount": 20
-        },
-        {
-          "resource": 4,
-          "amount": 0.4
-        },
-        {
-          "resource": 5,
-          "amount": 1.2
-        },
-        {
-          "resource": 38,
-          "amount": 1
-        }
-      ],
-      "31": [
-        {
-          "resource": 35,
-          "amount": 4
-        },
-        {
-          "resource": 30,
-          "amount": 20
-        },
-        {
-          "resource": 5,
-          "amount": 0.8
-        },
-        {
-          "resource": 19,
-          "amount": 1.6
-        },
-        {
-          "resource": 38,
-          "amount": 3
-        }
-      ],
-      "32": [
-        {
-          "resource": 35,
-          "amount": 2
-        },
-        {
-          "resource": 4,
-          "amount": 0.8
-        }
-      ],
-      "33": [
-        {
-          "resource": 35,
-          "amount": 3
-        },
-        {
-          "resource": 32,
-          "amount": 20
-        },
-        {
-          "resource": 4,
-          "amount": 0.4
-        },
-        {
-          "resource": 7,
-          "amount": 1.2
-        },
-        {
-          "resource": 38,
-          "amount": 1
-        }
-      ],
-      "34": [
-        {
-          "resource": 35,
-          "amount": 4
-        },
-        {
-          "resource": 33,
-          "amount": 20
-        },
-        {
-          "resource": 7,
-          "amount": 0.8
-        },
-        {
-          "resource": 22,
-          "amount": 1.6
-        },
-        {
-          "resource": 38,
-          "amount": 3
-        }
-      ],
-      "35": [],
-      "36": [],
-      "37": [],
-      "38": [],
-      "57": [
-        {
-          "resource": 36,
-          "amount": 15
-        },
-        {
-          "resource": 37,
-          "amount": 0.001
-        },
-        {
-          "resource": 38,
-          "amount": 0.5
-        }
-      ]
-    },
-    "productionByComplexRecipeOutputs": {
-      "1": 1,
-      "2": 2,
-      "3": 2,
-      "4": 2,
-      "5": 2,
-      "6": 1,
-      "7": 2,
-      "8": 1,
-      "9": 2,
-      "10": 1,
-      "11": 2,
-      "12": 1,
-      "13": 1,
-      "14": 1,
-      "15": 1,
-      "16": 1,
-      "17": 1,
-      "18": 1,
-      "19": 2,
-      "20": 1,
-      "21": 1,
-      "22": 2,
-      "23": 2,
-      "24": 3,
-      "25": 3,
-      "26": 10,
-      "27": 10,
-      "28": 10,
-      "29": 10,
-      "30": 10,
-      "31": 10,
-      "32": 10,
-      "33": 10,
-      "34": 10,
-      "35": 6,
-      "36": 0,
-      "37": 0,
-      "38": 20,
-      "57": 1
-    },
-    "productionBySimpleRecipe": {},
-    "productionBySimpleRecipeOutputs": {},
     "resourceWeightsGrams": {
       "1": 1000,
       "2": 1000,
@@ -574,77 +201,166 @@
       "36": 1,
       "37": 1,
       "57": 1
+    },
+    "productionBySimpleRecipe": {
+      "26": [
+        {
+          "resource": 35,
+          "amount": 0.2
+        },
+        {
+          "resource": 4,
+          "amount": 0.08
+        }
+      ],
+      "29": [
+        {
+          "resource": 35,
+          "amount": 0.2
+        },
+        {
+          "resource": 3,
+          "amount": 0.08
+        }
+      ],
+      "32": [
+        {
+          "resource": 35,
+          "amount": 0.2
+        },
+        {
+          "resource": 2,
+          "amount": 0.08
+        }
+      ]
+    },
+    "productionBySimpleRecipeOutputs": {
+      "26": 1,
+      "29": 1,
+      "32": 1
+    },
+    "productionByComplexRecipe": {
+      "1": [],
+      "2": [],
+      "3": [],
+      "4": [],
+      "5": [],
+      "6": [],
+      "7": [],
+      "8": [],
+      "9": [],
+      "10": [],
+      "11": [],
+      "12": [],
+      "13": [],
+      "14": [],
+      "15": [],
+      "16": [],
+      "17": [],
+      "18": [],
+      "19": [],
+      "20": [],
+      "21": [],
+      "22": [],
+      "23": [],
+      "24": [],
+      "25": [],
+      "26": [],
+      "27": [],
+      "28": [],
+      "29": [],
+      "30": [],
+      "31": [],
+      "32": [],
+      "33": [],
+      "34": [],
+      "35": [],
+      "36": [],
+      "37": [],
+      "38": [],
+      "39": [],
+      "40": [],
+      "41": [],
+      "42": [],
+      "43": [],
+      "44": [],
+      "45": [],
+      "46": [],
+      "47": [],
+      "48": [],
+      "49": [],
+      "50": [],
+      "51": [],
+      "52": [],
+      "53": [],
+      "54": [],
+      "55": [],
+      "56": [],
+      "57": [],
+      "58": []
+    },
+    "productionByComplexRecipeOutputs": {
+      "1": 0,
+      "2": 2,
+      "3": 2,
+      "4": 2,
+      "5": 2,
+      "6": 0,
+      "7": 2,
+      "8": 0,
+      "9": 0,
+      "10": 0,
+      "11": 2,
+      "12": 0,
+      "13": 0,
+      "14": 0,
+      "15": 2,
+      "16": 0,
+      "17": 0,
+      "18": 0,
+      "19": 2,
+      "20": 0,
+      "21": 0,
+      "22": 2,
+      "23": 4,
+      "24": 0,
+      "25": 0,
+      "26": 4,
+      "27": 0,
+      "28": 0,
+      "29": 4,
+      "30": 0,
+      "31": 0,
+      "32": 4,
+      "33": 0,
+      "34": 0,
+      "35": 8,
+      "36": 8,
+      "37": 0,
+      "38": 0,
+      "39": 0,
+      "40": 0,
+      "41": 0,
+      "42": 0,
+      "43": 0,
+      "44": 0,
+      "45": 0,
+      "46": 0,
+      "47": 0,
+      "48": 0,
+      "49": 0,
+      "50": 0,
+      "51": 0,
+      "52": 0,
+      "53": 0,
+      "54": 0,
+      "55": 0,
+      "56": 0,
+      "57": 0,
+      "58": 0
     }
   },
-  "startingResources": [
-    {
-      "resource": 35,
-      "amount": 1000
-    },
-    {
-      "resource": 23,
-      "amount": 1500
-    },
-    {
-      "resource": 3,
-      "amount": 360
-    },
-    {
-      "resource": 2,
-      "amount": 240
-    },
-    {
-      "resource": 4,
-      "amount": 120
-    },
-    {
-      "resource": 25,
-      "amount": 500
-    },
-    {
-      "resource": 26,
-      "amount": 1000
-    },
-    {
-      "resource": 29,
-      "amount": 1000
-    },
-    {
-      "resource": 32,
-      "amount": 1000
-    }
-  ],
-  "villageStartingResources": [
-    {
-      "resource": 26,
-      "amount": 500
-    },
-    {
-      "resource": 29,
-      "amount": 500
-    },
-    {
-      "resource": 32,
-      "amount": 500
-    }
-  ],
-  "campStartingResources": [
-    {
-      "resource": 35,
-      "min_amount": 500,
-      "max_amount": 500
-    },
-    {
-      "resource": 23,
-      "min_amount": 5000,
-      "max_amount": 5000
-    },
-    {
-      "resource": 25,
-      "min_amount": 1000,
-      "max_amount": 1000
-    }
-  ],
+  "villageStartingResources": [],
   "campLaborPerSecond": 1,
   "troop": {
     "damage": {
@@ -666,11 +382,11 @@
       "staminaArcherMax": 180,
       "staminaAttackReq": 30,
       "staminaDefenseReq": 0,
-      "staminaExploreWheatCost": 0.02,
-      "staminaExploreFishCost": 0,
+      "staminaExploreWheatCost": 0,
+      "staminaExploreFishCost": 0.02,
       "staminaExploreStaminaCost": 20,
-      "staminaTravelWheatCost": 0.02,
-      "staminaTravelFishCost": 0,
+      "staminaTravelWheatCost": 0,
+      "staminaTravelFishCost": 0.02,
       "staminaTravelStaminaCost": 10
     },
     "limit": {
@@ -701,10 +417,67 @@
       "t3TierModifier": 150
     }
   },
+  "realmUpgradeCosts": {
+    "0": [],
+    "1": [
+      {
+        "resource": 23,
+        "amount": 4000
+      }
+    ],
+    "2": [
+      {
+        "resource": 23,
+        "amount": 12000
+      }
+    ],
+    "3": [
+      {
+        "resource": 23,
+        "amount": 40000
+      }
+    ]
+  },
+  "realmMaxLevel": 4,
+  "villageMaxLevel": 1,
+  "victoryPoints": {
+    "pointsForHyperstructureClaimAgainstBandits": "1000000000",
+    "pointsForNonHyperstructureClaimAgainstBandits": "250000000"
+  },
+  "blitz": {
+    "registration": {
+      "registration_count_max": 6,
+      "registration_delay_seconds": 10,
+      "collectible_timelock_address": "0x0",
+      "collectibles_lootchest_address": "0x0",
+      "collectibles_elitenft_address": "0x0"
+    }
+  },
+  "faith": {
+    "enabled": false,
+    "wonder_base_fp_per_sec": 0,
+    "realm_fp_per_sec": 0,
+    "village_fp_per_sec": 0,
+    "owner_share_percent": 0
+  },
+  "trade": {
+    "maxCount": 0
+  },
+  "banks": {
+    "name": "Disabled Bank",
+    "lordsCost": 0,
+    "lpFeesNumerator": 0,
+    "lpFeesDenominator": 100,
+    "ownerFeesNumerator": 0,
+    "ownerFeesDenominator": 100,
+    "maxNumBanks": 0,
+    "ammStartingLiquidity": {},
+    "lordsLiquidityPerResource": 0
+  },
   "buildings": {
-    "buildingCapacity": {
-      "0": 0,
-      "1": 6,
+    "buildingFixedCostScalePercent": 1000,
+    "buildingPopulation": {
+      "1": 0,
       "2": 0,
       "3": 0,
       "4": 0,
@@ -742,483 +515,138 @@
       "36": 0,
       "37": 0,
       "38": 0,
-      "40": 0
+      "39": 0,
+      "40": 0,
+      "41": 0,
+      "42": 0,
+      "43": 0,
+      "44": 0
     },
-    "buildingPopulation": {
-      "0": 0,
-      "1": 0,
-      "2": 2,
-      "3": 2,
-      "4": 2,
-      "5": 2,
-      "6": 2,
-      "7": 2,
-      "8": 2,
-      "9": 2,
-      "10": 2,
-      "11": 2,
-      "12": 2,
-      "13": 2,
-      "14": 2,
-      "15": 2,
-      "16": 2,
-      "17": 2,
-      "18": 2,
-      "19": 2,
-      "20": 2,
-      "21": 2,
-      "22": 2,
-      "23": 2,
-      "24": 2,
-      "25": 0,
-      "26": 2,
-      "27": 3,
-      "28": 3,
-      "29": 3,
-      "30": 3,
-      "31": 3,
-      "32": 3,
-      "33": 3,
-      "34": 3,
-      "35": 3,
-      "36": 3,
-      "37": 1,
-      "38": 1,
-      "40": 2
-    },
-    "buildingResourceProduced": {
-      "0": 0,
+    "buildingCapacity": {
       "1": 0,
       "2": 0,
-      "3": 1,
-      "4": 2,
-      "5": 3,
-      "6": 4,
-      "7": 5,
-      "8": 6,
-      "9": 7,
-      "10": 8,
-      "11": 9,
-      "12": 10,
-      "13": 11,
-      "14": 12,
-      "15": 13,
-      "16": 14,
-      "17": 15,
-      "18": 16,
-      "19": 17,
-      "20": 18,
-      "21": 19,
-      "22": 20,
-      "23": 21,
-      "24": 22,
-      "25": 23,
-      "26": 24,
-      "27": 25,
-      "28": 26,
-      "29": 27,
-      "30": 28,
-      "31": 29,
-      "32": 30,
-      "33": 31,
-      "34": 32,
-      "35": 33,
-      "36": 34,
-      "37": 35,
-      "38": 36,
-      "40": 57
+      "3": 0,
+      "4": 0,
+      "5": 0,
+      "6": 0,
+      "7": 0,
+      "8": 0,
+      "9": 0,
+      "10": 0,
+      "11": 0,
+      "12": 0,
+      "13": 0,
+      "14": 0,
+      "15": 0,
+      "16": 0,
+      "17": 0,
+      "18": 0,
+      "19": 0,
+      "20": 0,
+      "21": 0,
+      "22": 0,
+      "23": 0,
+      "24": 0,
+      "25": 0,
+      "26": 0,
+      "27": 0,
+      "28": 0,
+      "29": 0,
+      "30": 0,
+      "31": 0,
+      "32": 0,
+      "33": 0,
+      "34": 0,
+      "35": 0,
+      "36": 0,
+      "37": 0,
+      "38": 0,
+      "39": 0,
+      "40": 0,
+      "41": 0,
+      "42": 0,
+      "43": 0,
+      "44": 0
     },
     "complexBuildingCosts": {
-      "0": [],
-      "1": [
-        {
-          "resource": 23,
-          "amount": 20
-        },
-        {
-          "resource": 3,
-          "amount": 20
-        }
-      ],
+      "1": [],
+      "2": [],
       "3": [],
-      "4": [
-        {
-          "resource": 23,
-          "amount": 30
-        },
-        {
-          "resource": 3,
-          "amount": 30
-        }
-      ],
-      "5": [
-        {
-          "resource": 23,
-          "amount": 30
-        }
-      ],
-      "6": [
-        {
-          "resource": 23,
-          "amount": 60
-        },
-        {
-          "resource": 3,
-          "amount": 60
-        },
-        {
-          "resource": 2,
-          "amount": 30
-        }
-      ],
+      "4": [],
+      "5": [],
+      "6": [],
       "7": [
         {
-          "resource": 23,
-          "amount": 120
-        },
-        {
-          "resource": 3,
-          "amount": 120
-        },
-        {
-          "resource": 2,
-          "amount": 60
-        },
-        {
-          "resource": 4,
-          "amount": 30
+          "resource": 38,
+          "amount": 300
         }
       ],
       "8": [],
       "9": [
         {
-          "resource": 23,
-          "amount": 120
-        },
-        {
-          "resource": 3,
-          "amount": 120
-        },
-        {
-          "resource": 2,
-          "amount": 60
-        },
-        {
-          "resource": 4,
-          "amount": 30
-        }
-      ],
-      "10": [],
-      "11": [
-        {
-          "resource": 23,
-          "amount": 240
-        },
-        {
-          "resource": 3,
-          "amount": 180
-        },
-        {
-          "resource": 4,
-          "amount": 120
-        },
-        {
-          "resource": 11,
-          "amount": 60
-        },
-        {
           "resource": 38,
           "amount": 300
         }
       ],
+      "10": [],
+      "11": [],
       "12": [],
       "13": [
         {
-          "resource": 23,
-          "amount": 120
-        },
-        {
-          "resource": 3,
-          "amount": 120
-        },
-        {
-          "resource": 2,
-          "amount": 60
-        },
-        {
-          "resource": 4,
-          "amount": 30
+          "resource": 38,
+          "amount": 300
         }
       ],
       "14": [],
       "15": [],
       "16": [],
-      "17": [],
+      "17": [
+        {
+          "resource": 38,
+          "amount": 600
+        }
+      ],
       "18": [],
       "19": [],
       "20": [],
       "21": [
         {
-          "resource": 23,
-          "amount": 240
-        },
-        {
-          "resource": 3,
-          "amount": 180
-        },
-        {
-          "resource": 4,
-          "amount": 120
-        },
-        {
-          "resource": 5,
-          "amount": 60
-        },
-        {
           "resource": 38,
-          "amount": 300
+          "amount": 600
         }
       ],
       "22": [],
       "23": [],
       "24": [
         {
-          "resource": 23,
-          "amount": 240
-        },
-        {
-          "resource": 3,
-          "amount": 180
-        },
-        {
-          "resource": 4,
-          "amount": 120
-        },
-        {
-          "resource": 7,
-          "amount": 60
-        },
-        {
           "resource": 38,
-          "amount": 300
+          "amount": 600
         }
       ],
       "25": [],
       "26": [],
-      "27": [
-        {
-          "resource": 23,
-          "amount": 60
-        },
-        {
-          "resource": 3,
-          "amount": 60
-        }
-      ],
-      "28": [
-        {
-          "resource": 23,
-          "amount": 180
-        },
-        {
-          "resource": 3,
-          "amount": 180
-        },
-        {
-          "resource": 4,
-          "amount": 120
-        }
-      ],
-      "29": [
-        {
-          "resource": 23,
-          "amount": 360
-        },
-        {
-          "resource": 3,
-          "amount": 240
-        },
-        {
-          "resource": 4,
-          "amount": 180
-        },
-        {
-          "resource": 11,
-          "amount": 60
-        },
-        {
-          "resource": 38,
-          "amount": 300
-        }
-      ],
-      "30": [
-        {
-          "resource": 23,
-          "amount": 540
-        },
-        {
-          "resource": 3,
-          "amount": 360
-        },
-        {
-          "resource": 11,
-          "amount": 240
-        },
-        {
-          "resource": 9,
-          "amount": 120
-        },
-        {
-          "resource": 38,
-          "amount": 600
-        }
-      ],
-      "31": [
-        {
-          "resource": 23,
-          "amount": 180
-        },
-        {
-          "resource": 3,
-          "amount": 180
-        },
-        {
-          "resource": 4,
-          "amount": 120
-        }
-      ],
-      "32": [
-        {
-          "resource": 23,
-          "amount": 360
-        },
-        {
-          "resource": 3,
-          "amount": 240
-        },
-        {
-          "resource": 4,
-          "amount": 180
-        },
-        {
-          "resource": 5,
-          "amount": 60
-        },
-        {
-          "resource": 38,
-          "amount": 300
-        }
-      ],
-      "33": [
-        {
-          "resource": 23,
-          "amount": 540
-        },
-        {
-          "resource": 3,
-          "amount": 360
-        },
-        {
-          "resource": 5,
-          "amount": 240
-        },
-        {
-          "resource": 19,
-          "amount": 120
-        },
-        {
-          "resource": 38,
-          "amount": 600
-        }
-      ],
-      "34": [
-        {
-          "resource": 23,
-          "amount": 180
-        },
-        {
-          "resource": 3,
-          "amount": 180
-        },
-        {
-          "resource": 4,
-          "amount": 120
-        }
-      ],
-      "35": [
-        {
-          "resource": 23,
-          "amount": 360
-        },
-        {
-          "resource": 3,
-          "amount": 240
-        },
-        {
-          "resource": 4,
-          "amount": 180
-        },
-        {
-          "resource": 7,
-          "amount": 60
-        },
-        {
-          "resource": 38,
-          "amount": 300
-        }
-      ],
-      "36": [
-        {
-          "resource": 23,
-          "amount": 540
-        },
-        {
-          "resource": 3,
-          "amount": 360
-        },
-        {
-          "resource": 7,
-          "amount": 240
-        },
-        {
-          "resource": 22,
-          "amount": 120
-        },
-        {
-          "resource": 38,
-          "amount": 600
-        }
-      ],
-      "37": [
-        {
-          "resource": 23,
-          "amount": 10
-        }
-      ],
+      "27": [],
+      "28": [],
+      "29": [],
+      "30": [],
+      "31": [],
+      "32": [],
+      "33": [],
+      "34": [],
+      "35": [],
+      "36": [],
+      "37": [],
       "38": [],
-      "40": [
-        {
-          "resource": 23,
-          "amount": 120
-        },
-        {
-          "resource": 3,
-          "amount": 120
-        },
-        {
-          "resource": 4,
-          "amount": 60
-        }
-      ]
+      "39": [],
+      "40": [],
+      "41": [],
+      "42": [],
+      "43": [],
+      "44": []
     },
     "simpleBuildingCost": {
-      "0": [],
-      "1": [
-        {
-          "resource": 23,
-          "amount": 100
-        }
-      ],
+      "1": [],
+      "2": [],
       "3": [],
       "4": [
         {
@@ -1229,37 +657,22 @@
       "5": [
         {
           "resource": 23,
-          "amount": 30
+          "amount": 150
         }
       ],
       "6": [
         {
           "resource": 23,
-          "amount": 540
+          "amount": 150
         }
       ],
-      "7": [
-        {
-          "resource": 23,
-          "amount": 1320
-        }
-      ],
+      "7": [],
       "8": [],
-      "9": [
-        {
-          "resource": 23,
-          "amount": 1320
-        }
-      ],
+      "9": [],
       "10": [],
       "11": [],
       "12": [],
-      "13": [
-        {
-          "resource": 23,
-          "amount": 1320
-        }
-      ],
+      "13": [],
       "14": [],
       "15": [],
       "16": [],
@@ -1271,18 +684,18 @@
       "22": [],
       "23": [],
       "24": [],
-      "25": [],
-      "26": [],
-      "27": [
+      "25": [
         {
           "resource": 23,
-          "amount": 300
+          "amount": 1000
         }
       ],
+      "26": [],
+      "27": [],
       "28": [
         {
           "resource": 23,
-          "amount": 1200
+          "amount": 1000
         }
       ],
       "29": [],
@@ -1290,7 +703,7 @@
       "31": [
         {
           "resource": 23,
-          "amount": 1200
+          "amount": 1000
         }
       ],
       "32": [],
@@ -1298,7 +711,7 @@
       "34": [
         {
           "resource": 23,
-          "amount": 1200
+          "amount": 1000
         }
       ],
       "35": [],
@@ -1306,106 +719,65 @@
       "37": [
         {
           "resource": 23,
-          "amount": 10
+          "amount": 500
         }
       ],
-      "38": [],
-      "40": [
+      "38": [
         {
           "resource": 23,
-          "amount": 360
+          "amount": 500
         }
-      ]
-    },
-    "buildingFixedCostScalePercent": 1000
-  },
-  "realmUpgradeCosts": {
-    "0": [],
-    "1": [],
-    "2": [
-      {
-        "resource": 23,
-        "amount": 720
-      },
-      {
-        "resource": 35,
-        "amount": 2400
-      },
-      {
-        "resource": 38,
-        "amount": 600
-      },
-      {
-        "resource": 3,
-        "amount": 360
-      }
-    ],
-    "3": [
-      {
-        "resource": 23,
-        "amount": 1440
-      },
-      {
-        "resource": 35,
-        "amount": 4800
-      },
-      {
-        "resource": 38,
-        "amount": 1200
-      },
-      {
-        "resource": 3,
-        "amount": 720
-      },
-      {
-        "resource": 2,
-        "amount": 360
-      },
-      {
-        "resource": 4,
-        "amount": 360
-      }
-    ]
-  },
-  "realmMaxLevel": 4,
-  "villageMaxLevel": 1,
-  "victoryPoints": {
-    "hyperstructurePointsPerCycle": "1000000",
-    "pointsForHyperstructureClaimAgainstBandits": "1000000000",
-    "pointsForNonHyperstructureClaimAgainstBandits": "250000000",
-    "pointsForTileExploration": "5000000",
-    "pointsForRelicDiscovery": "250000000"
-  },
-  "blitz": {
-    "registration": {
-      "registration_count_max": 96,
-      "registration_delay_seconds": 10,
-      "collectible_timelock_address": "0x0",
-      "collectibles_lootchest_address": "0x0",
-      "collectibles_elitenft_address": "0x0"
+      ],
+      "39": [],
+      "40": [],
+      "41": [],
+      "42": [],
+      "43": [],
+      "44": []
     }
   },
-  "faith": {
-    "enabled": false,
-    "wonder_base_fp_per_sec": 0,
-    "realm_fp_per_sec": 0,
-    "village_fp_per_sec": 0,
-    "owner_share_percent": 0
-  },
-  "trade": {
-    "maxCount": 0
-  },
-  "banks": {
-    "name": "Disabled Bank",
-    "lordsCost": 0,
-    "lpFeesNumerator": 0,
-    "lpFeesDenominator": 100,
-    "ownerFeesNumerator": 0,
-    "ownerFeesDenominator": 100,
-    "maxNumBanks": 0,
-    "ammStartingLiquidity": {},
-    "lordsLiquidityPerResource": 0
-  },
+  "startingResources": [
+    {
+      "resource": 35,
+      "amount": 1000
+    },
+    {
+      "resource": 36,
+      "amount": 1000
+    },
+    {
+      "resource": 23,
+      "amount": 1500
+    },
+    {
+      "resource": 3,
+      "amount": 360
+    },
+    {
+      "resource": 2,
+      "amount": 240
+    },
+    {
+      "resource": 4,
+      "amount": 120
+    },
+    {
+      "resource": 32,
+      "amount": 100
+    }
+  ],
+  "campStartingResources": [
+    {
+      "resource": 35,
+      "min_amount": 500,
+      "max_amount": 500
+    },
+    {
+      "resource": 23,
+      "min_amount": 5000,
+      "max_amount": 5000
+    }
+  ],
   "presetId": 2,
   "setup": {
     "addresses": {

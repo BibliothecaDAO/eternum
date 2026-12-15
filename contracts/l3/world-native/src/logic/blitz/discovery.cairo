@@ -1,18 +1,27 @@
-use starknet::storage::{StoragePathEntry, StoragePointerReadAccess};
+use starknet::storage::StorageMapReadAccess;
 use crate::discovery::Discovery;
 use crate::map::TileKey;
 use crate::resources::ResourceKey;
 use crate::troops::Coord;
 
-pub fn reveal(key: TileKey, explorer_id: u64, seed: u256, context: crate::commands::ActionContext) -> Discovery {
+const FINDS_NAMESPACE: u32 = 17;
+
+pub fn claim_key(game_id: u32) -> ResourceKey {
+    ResourceKey { game_id, entity_id: crate::entity_ids::allocate_home(game_id, FINDS_NAMESPACE.into()) }
+}
+
+pub fn keys(game_id: u32) -> Span<ResourceKey> {
+    let namespace = Into::<u32, u64>::into(FINDS_NAMESPACE) * crate::entity_ids::LOCAL_RANGE;
+    let mut keys = array![];
+    for index in 0..crate::state::read().games.home_entities.read((game_id, FINDS_NAMESPACE)) {
+        keys.append(ResourceKey { game_id, entity_id: namespace + index.into() + 1 });
+    }
+    keys.span()
+}
+
+pub fn reveal(key: TileKey, _explorer_id: u64, seed: u256, context: crate::commands::ActionContext) -> Discovery {
     let execution = crate::commands::execution_context(key.game_id, context);
     crate::logic::map::MapState::reveal(key, crate::logic::map::biome(key, crate::commands::biome_context(execution)));
-    let home = crate::state::read().troops.explorers.entry((key.game_id, explorer_id)).owner.read();
-    crate::logic::blitz::points::award(
-        key.game_id,
-        crate::logic::structures::owner(ResourceKey { game_id: key.game_id, entity_id: home }),
-        crate::balance::points::EXPLORE_POINTS,
-    );
     let found = if key.alt {
         Discovery::None
     } else {
@@ -24,7 +33,7 @@ pub fn reveal(key: TileKey, explorer_id: u64, seed: u256, context: crate::comman
                 class_hash: crate::logic::release::class_of(key.game_id, crate::slots::STRUCTURES),
             },
             key.game_id,
-            home,
+            0,
             Coord { alt: key.alt, x: key.col, y: key.row },
             found,
             seed,

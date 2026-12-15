@@ -275,8 +275,8 @@ export const MapContextSection = ({ world }: { world?: ReactNode }) => (
           </OnMap>
           <OnMap name="Refusals" when="The same line where no order leads: why, and when it will, to the second.">
             {line({ refusal: { reason: "stamina", need: 30 }, short: { held: 12, wait: 24 } })}
-            {line({ refusal: { reason: "food", need: 300 }, short: { held: 40, wait: 4 * 3_600 } })}
-            {line({ refusal: { reason: "food", need: 300 }, short: { held: 40, wait: "never" } })}
+            {line({ refusal: { reason: "food", of: "wheat", need: 300 }, short: { held: 40, wait: 4 * 3_600 } })}
+            {line({ refusal: { reason: "food", of: "wheat", need: 300 }, short: { held: 40, wait: "never" } })}
             {line({ refusal: { reason: "too-far" } })}
             {line({ explored: false })}
           </OnMap>

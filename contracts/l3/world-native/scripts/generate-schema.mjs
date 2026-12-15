@@ -1,12 +1,16 @@
 import { tupleTypes } from "../codec/serde.ts";
-import { compileCommandRoutes } from "./command-routes.mjs";
+import { blitzCommandVariants, compileCommandRoutes } from "./command-routes.mjs";
 import { feltLengths, sumLengths } from "./felt-length.mjs";
 import { writeCairo } from "./write-cairo.mjs";
+import { BLITZ_BUILD, FRONTIER_BUILD, addType, readContractAbi, readLogicBuild } from "./read-build.mjs";
 import { assignWireIds, renderWireSerde, wireIds } from "./wire-ids.mjs";
 import {
   balanceIdentity,
+  readBlitzLands,
   identifierConstants,
   readBalanceConstants,
+  readBlitzBuildingConstants,
+  readBlitzMapConstants,
   readDiscoveryBalance,
   readDevconHolders,
   readLogicSlots,
@@ -24,35 +28,21 @@ import { CallData, hash, shortString } from "starknet";
 import { toJsonValue } from "../codec/json.ts";
 
 const root = new URL("../", import.meta.url);
-const gamesAbi = await readContractAbi("Games");
+const gamesAbi = await readContractAbi(root, FRONTIER_BUILD, "Games");
 const logicClasses = await readLogicSlots(root);
-const artifacts = {
-  games: gamesAbi,
-  ...Object.fromEntries(
-    await Promise.all(logicClasses.map(async ({ name, contract }) => [name, await readContractAbi(contract)])),
-  ),
-};
+const frontier = await readLogicBuild(root, FRONTIER_BUILD, logicClasses);
+const blitz = await readLogicBuild(root, BLITZ_BUILD, logicClasses);
+const artifacts = { games: gamesAbi, ...frontier.artifacts };
 
-async function readContractAbi(name) {
-  const artifact = JSON.parse(await readFile(new URL(`target/dev/world_native_${name}.contract_class.json`, root)));
-  return artifact.abi;
-}
-
-const types = new Map();
-for (const abi of [...Object.values(artifacts), factWireTypes]) {
-  for (const item of abi) {
-    if (item.type === "struct" || item.type === "enum") {
-      if (types.has(item.name) && JSON.stringify(types.get(item.name)) !== JSON.stringify(item)) {
-        throw new Error(`Conflicting ABI type ${item.name}`);
-      }
-      types.set(item.name, item);
-    }
-  }
-}
+const types = new Map(frontier.types);
+for (const item of [...gamesAbi, ...factWireTypes]) addType(types, item, "Games and the fact models");
 
 const feltLength = feltLengths(types);
 const routes = compileCommandRoutes(artifacts, types, feltLength, logicClasses);
-types.set(routes.command.name, routes.command);
+types.set(routes.command.name, {
+  ...routes.command,
+  variants: [...routes.command.variants, ...includeBlitzCommands()],
+});
 await writeCairo("src/command_routes.cairo", routes.cairo);
 const story = types.get("world_native::ownership::Story");
 story.variants = assignWireIds("stories", story.variants);
@@ -60,6 +50,12 @@ await writeCairo(
   "src/story_serde.cairo",
   `// Generated from the permanent wire registry and production Story ABI.\nuse crate::ownership::Story;\n\n${renderWireSerde("Story", story.variants)}`,
 );
+
+function includeBlitzCommands() {
+  const variants = blitzCommandVariants(blitz, logicClasses);
+  for (const name of wireTypeNames(blitz.types, variants)) addType(types, blitz.types.get(name), BLITZ_BUILD);
+  return variants;
+}
 
 // Serialization projections use the types carried by the production gameplay and preset ABIs.
 // These bindings do not add entrypoints to Games.
@@ -437,9 +433,12 @@ await writeText(
   "schema/balance.gen.ts",
   [
     "// @generated from the Cairo balance constants, which a release may tune. Run the native schema generator to update.",
-    ...Object.entries(balance).map(
-      ([name, constants]) => `export const ${name} = ${JSON.stringify(constants, null, 2)} as const;`,
-    ),
+    ...Object.entries({
+      ...balance,
+      nativeBlitzMapConstants: await readBlitzMapConstants(root),
+      nativeBlitzBuildingConstants: await readBlitzBuildingConstants(root),
+    }).map(([name, constants]) => `export const ${name} = ${JSON.stringify(constants, null, 2)} as const;`),
+    `export const nativeBlitzLands = ${JSON.stringify(await readBlitzLands(root), null, 2)} as const;`,
     `export const nativeBalanceIdentity = ${JSON.stringify(balanceIdentity(balance, discovery))};`,
   ].join("\n") + "\n",
 );
@@ -472,7 +471,7 @@ function commandType(type) {
 }
 const command = types.get("world_native::commands::Command");
 const commandBits = Object.fromEntries(
-  command.variants.map(({ name, wireId }) => [name, (1n << BigInt(wireId)).toString()]),
+  routes.command.variants.map(({ name, wireId }) => [name, (1n << BigInt(wireId)).toString()]),
 );
 const exclusiveCommandBits = (family) =>
   Object.fromEntries(

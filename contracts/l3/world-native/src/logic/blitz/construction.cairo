@@ -1,20 +1,25 @@
 #[starknet::contract]
 pub mod ConstructionLogic {
+    use core::num::traits::Zero;
     use starknet::ContractAddress;
-    use starknet::storage::{StorageMapReadAccess, StoragePathEntry, StoragePointerReadAccess};
-    use crate::buildings::{Building, BuildingKey, ChangeBuilding};
+    use starknet::storage::StorageMapReadAccess;
+    use crate::buildings::{Building, ChangeBuilding, StructureBuildings, change_count};
     use crate::commands::ExecutionContext;
     use crate::events::RowSet;
+    use crate::logic::blitz::base::{PlaceBuildings, castle_for, raised_to, standing_buildings, standing_in_line};
     use crate::logic::buildings::{BuildingState, assert_building_command, emit_building_change};
     use crate::logic::release::ReleaseState;
-    use crate::logic::structure_actions::resources_dispatcher;
+    use crate::logic::resources::ResourceState;
     use crate::logic::structures::StructureState;
     use crate::map::TileKey;
-    use crate::ownership::{BuildingChange, StoryEvent};
-    use crate::resources::{IResourceOperationsDispatcherTrait, ResourceKey};
+    use crate::ownership::{BuildingChange, Story, StoryEvent};
+    use crate::resources::{ResourceAmount, ResourceKey};
     use crate::structures::StructureBase;
+    use crate::troops::Coord;
     component!(path: BuildingState, storage: buildings, event: BuildingEvent);
     impl BuildingInternal = BuildingState::InternalImpl<ContractState>;
+    component!(path: ResourceState, storage: resources, event: ResourceEvent);
+    impl ResourceInternal = ResourceState::InternalImpl<ContractState>;
     component!(path: ReleaseState, storage: release, event: ReleaseEvent);
     impl LifeInternal = ReleaseState::InternalImpl<ContractState>;
 
@@ -27,6 +32,8 @@ pub mod ConstructionLogic {
         release: ReleaseState::Storage,
         #[substorage(v0)]
         buildings: BuildingState::Storage,
+        #[substorage(v0)]
+        resources: ResourceState::Storage,
     }
     #[event]
     #[derive(Drop, starknet::Event)]
@@ -34,6 +41,7 @@ pub mod ConstructionLogic {
         ReleaseEvent: ReleaseState::Event,
         StructureEvent: StructureState::Event,
         BuildingEvent: BuildingState::Event,
+        ResourceEvent: ResourceState::Event,
         StoryEvent: StoryEvent,
         RowSet: RowSet,
     }
@@ -69,41 +77,59 @@ pub mod ConstructionLogic {
         }
     }
     #[abi(embed_v0)]
-    impl BuildingCommands of crate::buildings::IBuildingCommands<ContractState> {
-        fn create_building(
+    impl BaseCommands of crate::logic::blitz::base::IBaseCommands<ContractState> {
+        fn place_buildings(
             ref self: ContractState,
             game_id: u32,
             actor: ContractAddress,
-            command: crate::buildings::CreateBuilding,
+            command: PlaceBuildings,
             context: crate::commands::ActionContext,
-        ) -> () {
+        ) {
             let context = crate::commands::execution_context(game_id, context);
-            let key = ResourceKey { game_id, entity_id: command.structure_id };
-            let base = assert_building_command(key, actor, context.timestamp, context);
-            let coord = crate::logic::buildings::resolve_building_coord(base, command.directions);
-            let location = crate::logic::buildings::building_key(key, coord);
-            let rule = self.buildings.rule(crate::buildings::BuildingRuleKey { game_id, category: command.category });
-            self.erect_building(key, base, location, command.category, rule, context);
-            emit_building_change(key, actor, coord, command.category, BuildingChange::Created, context.timestamp);
-            let count = crate::buildings::category_count(
-                self.data.buildings.structure_buildings.read((game_id, command.structure_id)), command.category,
-            );
-            let costs = if command.use_simple {
-                rule.simple_cost
-            } else {
-                rule.complex_cost
-            };
-            crate::logic::buildings::pay_building_costs(
-                key,
-                actor,
-                coord,
-                command.category,
-                count,
-                costs,
-                context.rules.unbox().building_config.base_cost_percent_increase,
-                context.timestamp,
-                context,
-            );
+            let realm = ResourceKey { game_id, entity_id: command.structure_id };
+            let base = assert_realm_command(realm, actor, context);
+            let mut counts = self.data.buildings.structure_buildings.read((game_id, command.structure_id));
+            let standing = standing_copies(counts, command.category);
+            self.pay_for_copies(realm, actor, command, standing, context);
+            for coord in command.places {
+                assert_open_place(base, *coord);
+                let location = crate::logic::buildings::building_key(realm, *coord);
+                assert!(self.buildings.building(location).is_none(), "building location occupied");
+                self
+                    .buildings
+                    .write_building(location, Building { category: command.category, paused: false, labor_paid: 0 });
+                change_count(ref counts, command.category, true);
+            }
+            self.buildings.write_counts(game_id, command.structure_id, counts);
+            let output = output_of(realm, base.category, command.category);
+            let placed = command.places.len().try_into().unwrap();
+            self.start_output(crate::logic::stores::stock(game_id, actor), output, placed, context.timestamp);
+        }
+        fn raise_building(
+            ref self: ContractState,
+            game_id: u32,
+            actor: ContractAddress,
+            command: ChangeBuilding,
+            context: crate::commands::ActionContext,
+        ) {
+            let context = crate::commands::execution_context(game_id, context);
+            let realm = ResourceKey { game_id, entity_id: command.structure_id };
+            let base = assert_realm_command(realm, actor, context);
+            let location = crate::logic::buildings::building_key(realm, command.coord);
+            let building = self.buildings.building(location).expect('missing building');
+            let raised = raised_to(building.category);
+            assert!(raised != 0, "building is at its highest level");
+            assert!(base.level >= castle_for(raised), "the castle does not open this level");
+            let price = self.rule_of(game_id, raised).complex_cost;
+            self.pay(realm, actor, command.coord, raised, price, context);
+            self.buildings.write_building(location, Building { category: raised, ..building });
+            let mut counts = self.data.buildings.structure_buildings.read((game_id, command.structure_id));
+            change_count(ref counts, building.category, false);
+            change_count(ref counts, raised, true);
+            self.buildings.write_counts(game_id, command.structure_id, counts);
+            let stock = crate::logic::stores::stock(game_id, actor);
+            self.stop_output(stock, output_of(realm, base.category, building.category), 1, context.timestamp);
+            self.start_output(stock, output_of(realm, base.category, raised), 1, context.timestamp);
         }
         fn destroy_building(
             ref self: ContractState,
@@ -111,40 +137,45 @@ pub mod ConstructionLogic {
             actor: ContractAddress,
             command: ChangeBuilding,
             context: crate::commands::ActionContext,
-        ) -> () {
+        ) {
             let context = crate::commands::execution_context(game_id, context);
-            let key = ResourceKey { game_id, entity_id: command.structure_id };
-            let base = assert_building_command(key, actor, context.timestamp, context);
-            let location = crate::logic::buildings::building_key(key, command.coord);
+            let realm = ResourceKey { game_id, entity_id: command.structure_id };
+            let base = assert_realm_command(realm, actor, context);
+            assert!(command.coord != CASTLE, "cannot destroy the castle");
+            let location = crate::logic::buildings::building_key(realm, command.coord);
             let building = self.buildings.building(location).expect('missing building');
-            assert!(building.category != crate::research::WORKSHOP, "cannot destroy labor building");
-            if !building.paused {
-                self.change_building_production(key, building.category, base, false, context);
-            }
-            let rule = self.buildings.rule(crate::buildings::BuildingRuleKey { game_id, category: building.category });
             self.buildings.remove(location, building);
-            self.house(location, rule, false, context.rules.unbox().building_config.base_population);
+            let output = output_of(realm, base.category, building.category);
+            self.stop_output(crate::logic::stores::stock(game_id, actor), output, 1, context.timestamp);
             emit_building_change(
-                key, actor, command.coord, building.category, BuildingChange::Destroyed, context.timestamp,
+                realm, actor, command.coord, building.category, BuildingChange::Destroyed, context.timestamp,
             );
         }
-        fn pause_building_production(
-            ref self: ContractState,
-            game_id: u32,
-            actor: ContractAddress,
-            command: ChangeBuilding,
-            context: crate::commands::ActionContext,
-        ) -> () {
-            self.set_building_paused(game_id, actor, command, true, context);
-        }
-        fn resume_building_production(
-            ref self: ContractState,
-            game_id: u32,
-            actor: ContractAddress,
-            command: ChangeBuilding,
-            context: crate::commands::ActionContext,
-        ) -> () {
-            self.set_building_paused(game_id, actor, command, false, context);
+    }
+
+    #[abi(embed_v0)]
+    impl OutputTransfer of crate::logic::blitz::base::IOutputTransfer<ContractState> {
+        fn move_output(
+            ref self: ContractState, place: ResourceKey, from: ContractAddress, to: ContractAddress, timestamp: u64,
+        ) {
+            let category = crate::logic::structures::record(place).base.category;
+            let counts = self.data.buildings.structure_buildings.read((place.game_id, place.entity_id));
+            let winner = crate::logic::stores::stock(place.game_id, to);
+            if from.is_zero() && category == crate::taxonomy::CAMP_CATEGORY {
+                for grant in crate::balance::structures::CAMP_GRANTS.span() {
+                    self.take_pile(place, *grant.resource_type, winner, timestamp);
+                }
+            }
+            for standing in standing_buildings(counts) {
+                let (building, count) = *standing;
+                let output = output_of(place, category, building);
+                if from.is_zero() {
+                    self.take_pile(place, output.resource_type, winner, timestamp);
+                } else {
+                    self.stop_output(crate::logic::stores::stock(place.game_id, from), output, count, timestamp);
+                }
+                self.start_output(winner, output, count, timestamp);
+            }
         }
     }
 
@@ -171,94 +202,125 @@ pub mod ConstructionLogic {
         }
     }
 
+    #[derive(Copy, Drop)]
+    struct Output {
+        resource_type: u8,
+        rate: u64,
+    }
+
     #[generate_trait]
     impl Internal of InternalTrait {
-        fn house(
+        fn pay_for_copies(
             ref self: ContractState,
-            key: BuildingKey,
-            rule: crate::buildings::BuildingRule,
-            adding: bool,
-            base_population: u32,
-        ) {
-            let mut counts = self.data.buildings.structure_buildings.read((key.game_id, key.structure_id));
-            if adding {
-                counts.population.current += rule.population_cost.into();
-                counts.population.max += rule.capacity_grant.into();
-            } else {
-                counts.population.current -= rule.population_cost.into();
-                counts.population.max -= rule.capacity_grant.into();
-            }
-            assert!(
-                counts.population.current <= counts.population.max + base_population, "population exceeds capacity",
-            );
-            self.buildings.write_counts(key.game_id, key.structure_id, counts);
-        }
-        fn erect_building(
-            ref self: ContractState,
-            key: ResourceKey,
-            base: StructureBase,
-            location: BuildingKey,
-            category: u8,
-            rule: crate::buildings::BuildingRule,
-            context: ExecutionContext,
-        ) {
-            let building = Building { category, paused: false, labor_paid: 0 };
-            self.buildings.create(location, building);
-            self.house(location, rule, true, context.rules.unbox().building_config.base_population);
-            self.change_building_production(key, category, base, true, context);
-            let resources = self.data.structures.structures.entry((key.game_id, key.entity_id)).resources_packed.read();
-            assert!(crate::buildings::can_produce(category, resources), "structure cannot produce building resource");
-        }
-        fn change_building_production(
-            ref self: ContractState,
-            key: ResourceKey,
-            category: u8,
-            base: StructureBase,
-            starting: bool,
-            context: ExecutionContext,
-        ) {
-            let resource_type = crate::buildings::produced_resource(category);
-            if resource_type == 0 {
-                return;
-            }
-            let rule = crate::logic::resources::rule(resource_type);
-            let rate = if base.category == crate::taxonomy::REALM_CATEGORY {
-                rule.realm_rate
-            } else {
-                rule.village_rate
-            };
-            let resources = resources_dispatcher(key.game_id);
-            let resource_context = crate::commands::resource_context(context);
-            if starting {
-                assert!(rate != 0, "resource cannot be produced");
-                resources.start_production(key, resource_type, rate, 0, context.timestamp, resource_context);
-            } else {
-                resources.stop_production(key, resource_type, rate, context.timestamp, resource_context);
-            }
-        }
-        fn set_building_paused(
-            ref self: ContractState,
-            game_id: u32,
+            realm: ResourceKey,
             actor: ContractAddress,
-            command: ChangeBuilding,
-            paused: bool,
-            context: crate::commands::ActionContext,
+            command: PlaceBuildings,
+            standing: u8,
+            context: ExecutionContext,
         ) {
-            let context = crate::commands::execution_context(game_id, context);
-            let key = ResourceKey { game_id, entity_id: command.structure_id };
-            let base = assert_building_command(key, actor, context.timestamp, context);
-            let location = crate::logic::buildings::building_key(key, command.coord);
-            let building = self.buildings.building(location).expect('missing building');
-            assert!(building.paused != paused, "building already in requested state");
-            self.change_building_production(key, building.category, base, !paused, context);
-            self.buildings.write_building(location, Building { paused, ..building });
-            let change = if paused {
-                BuildingChange::Paused
-            } else {
-                BuildingChange::Resumed
-            };
-            emit_building_change(key, actor, command.coord, building.category, change, context.timestamp);
+            let price = self.rule_of(realm.game_id, command.category).simple_cost;
+            assert!(!price.is_empty(), "building cannot be placed");
+            assert!(!command.places.is_empty(), "no place chosen");
+            let increase = context.rules.unbox().building_config.base_cost_percent_increase;
+            let mut costs = array![];
+            for cost in price {
+                let amount = crate::logic::blitz::base::copies_price(
+                    *cost.amount, standing.into(), command.places.len().into(), increase,
+                );
+                costs.append(ResourceAmount { resource_type: *cost.resource_type, amount });
+            }
+            self.pay(realm, actor, *command.places.at(0), command.category, costs.span(), context);
         }
+        fn pay(
+            ref self: ContractState,
+            realm: ResourceKey,
+            actor: ContractAddress,
+            coord: Coord,
+            category: u8,
+            cost: Span<ResourceAmount>,
+            context: ExecutionContext,
+        ) {
+            for part in cost {
+                self
+                    .resources
+                    .spend_resource(
+                        realm,
+                        *part.resource_type,
+                        *part.amount,
+                        crate::logic::resources::rule(*part.resource_type).unit_weight,
+                        context.timestamp.try_into().unwrap(),
+                    );
+            }
+            crate::logic::stories::emit_entity_story(
+                realm,
+                actor,
+                Story::BuildingPaymentStory(crate::ownership::BuildingPaymentStory { coord, category, cost }),
+                context.timestamp,
+            );
+        }
+        fn rule_of(self: @ContractState, game_id: u32, category: u8) -> crate::buildings::BuildingRule {
+            self.buildings.rule(crate::buildings::BuildingRuleKey { game_id, category })
+        }
+        fn take_pile(
+            ref self: ContractState, place: ResourceKey, resource_type: u8, winner: ResourceKey, timestamp: u64,
+        ) {
+            let now = timestamp.try_into().unwrap();
+            let weight = crate::logic::resources::rule(resource_type).unit_weight;
+            let (previous, mut pile) = self.resources.load_settled(place, resource_type, weight, now);
+            let amount = pile.balance;
+            crate::resources::spend(resource_type, ref pile.balance, ref pile.weight, amount, weight);
+            pile.production = Default::default();
+            self.resources.commit_resource(place, resource_type, previous, pile);
+            self.resources.grant_resource(winner, resource_type, amount, weight, now);
+        }
+        fn start_output(ref self: ContractState, stock: ResourceKey, output: Output, count: u8, timestamp: u64) {
+            let weight = crate::logic::resources::rule(output.resource_type).unit_weight;
+            self
+                .resources
+                .start_endless(stock, output.resource_type, output.rate, count, weight, timestamp.try_into().unwrap());
+        }
+        fn stop_output(ref self: ContractState, stock: ResourceKey, output: Output, count: u8, timestamp: u64) {
+            let weight = crate::logic::resources::rule(output.resource_type).unit_weight;
+            self
+                .resources
+                .stop_endless(stock, output.resource_type, output.rate, count, weight, timestamp.try_into().unwrap());
+        }
+    }
+
+    const CASTLE: Coord = Coord { alt: false, x: 10, y: 10 };
+
+    fn assert_realm_command(realm: ResourceKey, actor: ContractAddress, context: ExecutionContext) -> StructureBase {
+        let base = assert_building_command(realm, actor, context.timestamp, context);
+        assert!(base.category == crate::taxonomy::REALM_CATEGORY, "buildings stand in a realm");
+        base
+    }
+
+    fn assert_open_place(base: StructureBase, place: Coord) {
+        assert!(!place.alt && place != CASTLE, "invalid building place");
+        assert!(crate::geometry::distance(CASTLE, place) <= base.level.into() + 1, "building outside current level");
+    }
+
+    fn standing_copies(counts: StructureBuildings, category: u8) -> u8 {
+        let castles = if category == crate::research::WORKSHOP {
+            1
+        } else {
+            0
+        };
+        standing_in_line(counts, category) - castles
+    }
+
+    fn output_of(place: ResourceKey, structure_category: u8, building: u8) -> Output {
+        let resource_type = crate::buildings::produced_resource(building);
+        let rate = if structure_category == crate::taxonomy::REALM_CATEGORY {
+            crate::logic::resources::rule(resource_type).realm_rate
+        } else if structure_category == crate::taxonomy::MINE_CATEGORY {
+            let kind = crate::logic::structures::record(place).metadata.mine_kind;
+            (*crate::balance::resources::MINE_KINDS.span().at(kind.into() - 1)).production_rate
+        } else {
+            crate::balance::structures::CAMP_LABOR_RATE
+        };
+        assert!(rate != 0, "building makes nothing");
+        Output { resource_type, rate }
     }
 
     fn raise_realm_tile(key: ResourceKey, wonder: bool, level: u8) {

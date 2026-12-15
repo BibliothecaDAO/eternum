@@ -25,7 +25,7 @@ pub /// Spending nothing settles one resource, as any action that touches it doe
     start_cheat_caller_address(deployment.games, deployment.games);
     resources(deployment).spend_resource(home, resource_type, 0, timestamp, context(deployment, home));
     stop_cheat_caller_address(deployment.games);
-    resources(deployment).resource_production(slot(home, resource_type))
+    resources(deployment).resource_production(slot(super::resource_commands::store_of(deployment, home), resource_type))
 }
 pub /// A realm's labor producer as provisioning starts it: no cap on what it may make.
  fn start_unlimited_labor(deployment: super::Deployment, home: ResourceKey, timestamp: u64) {

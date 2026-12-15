@@ -9,8 +9,7 @@ const READY_TIMEOUT_MS = 60_000;
 const STEP_TIMEOUT_MS = 20_000;
 const HOVER_WAIT_MS = 300;
 const CRATE_SEARCH = { radius: 240, step: 40 };
-/** Another holding sits further off than a crate beside an army: the search reaches across the map's middle. */
-const HOLDING_SEARCH = { radius: 480, step: 40 };
+const HOVER_SEARCH = { radius: 480, step: 40 };
 const open = (b, url) => b.run("open", url, "--ignore-https-errors");
 const shot = async (b, out, name) => {
   await b.run("screenshot", `${out}/${name}`);
@@ -25,24 +24,9 @@ export const spiralPoints = ([cx, cy], { radius, step }) => {
   return points.toSorted((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy));
 };
 
-/**
- * Presses the first visible control inside `within` (or matched by it) whose words match `text`, scrolled to and clicked as a player
- * would; for `tile`, moves the pointer out from the screen's centre until the page's words match that pattern (the
- * map's tooltip naming an order), and clicks there (with `button`, right for an order sent at once); for `hover`, moves it out until the page shows words
- * matching that pattern and stops there, clicking nothing; for `holdingTile`, moves it out until it rests on
- * another of the player's holdings than the one selected, and clicks there; for `fill`, types `value` into that
- * field (a function of the run's token makes words this run alone wrote); for `drag`, drags the map from the screen's
- * centre by that offset, as a player moves it; for `key`, presses that key; for `word`, clicks the element showing
- * that word, as agent-browser finds it. A text press's `within` keeps only those holding the words `having` gives for
- * the run's token, and with `inside`, looks in what matches that inside them. False when nothing matched.
- */
 const pressStep = async (b, press, layout, token) => {
   if (press.key) {
     await b.run("press", press.key);
-    return true;
-  }
-  if (press.dblclick) {
-    await b.run("dblclick", press.dblclick);
     return true;
   }
   if (press.word) {
@@ -71,13 +55,12 @@ const pressStep = async (b, press, layout, token) => {
       press.button,
       `new RegExp(${JSON.stringify(press.tile)}).test(document.body.innerText)`,
     );
-  if (press.holdingTile) return clickTileWhere(b, layout, HOLDING_SEARCH, press.button, ANOTHER_HOLDING_HOVERED);
   if (press.hover)
     return (
       (await pointAtTileWhere(
         b,
         layout,
-        HOLDING_SEARCH,
+        HOVER_SEARCH,
         `new RegExp(${JSON.stringify(press.hover)}).test(document.body.innerText)`,
       )) !== null
     );
@@ -116,15 +99,14 @@ const findControl = (press, token) => `(() => {
   })()`;
 
 const pressReady = (press, token) => {
-  if (press.fill || press.dblclick)
-    return `document.querySelector(${JSON.stringify(press.fill ?? press.dblclick)}) !== null`;
+  if (press.fill) return `document.querySelector(${JSON.stringify(press.fill)}) !== null`;
   if (press.word) return `document.body.innerText.includes(${JSON.stringify(press.word)})`;
   if (press.key) return "true";
   if (pressesTheMap(press)) return `${PAGE_AT_REST} && ${ORDERS_PLANNED}`;
   return `${findControl(press, token)} !== null`;
 };
 
-const pressesTheMap = (press) => Boolean(press.drag || press.tile || press.holdingTile || press.hover);
+const pressesTheMap = (press) => Boolean(press.drag || press.tile || press.hover);
 
 const ORDERS_PLANNED = `(() => {
   const army = window.__eternumMapSelection?.army;
@@ -136,12 +118,6 @@ const cameraAtRest = (b) =>
     same: sameCameraHex,
     everyMs: 300,
   });
-
-/** The pointer rests on one of the player's holdings other than the one the HUD has selected. */
-const ANOTHER_HOLDING_HOVERED = `(() => {
-  const hovered = window.__eternumMapSelection?.hovered;
-  return Boolean(hovered?.ownedByViewer && !hovered.selectedHolding);
-})()`;
 
 /** Moves the pointer out from the screen's centre until `found` holds, and leaves it there; null when it never does. */
 const pointAtTileWhere = async (b, layout, search, found) => {
