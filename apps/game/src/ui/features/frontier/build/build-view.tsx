@@ -133,12 +133,14 @@ const groupedTiles = (tiles: readonly BuildTile[]): { group: BuildGroup; entries
 
 export const ChosenFoot = ({
   name,
+  count = 1,
   refusal,
   sending,
   onBuild,
   children,
 }: {
   name: string;
+  count?: number;
   refusal: Refusal | undefined;
   sending: boolean;
   onBuild: () => void;
@@ -155,7 +157,7 @@ export const ChosenFoot = ({
   return (
     <HudWindowFoot note={note}>
       <HudButton kind="primary" icon="build" busy={sending ? wordTable.building : undefined} onClick={onBuild}>
-        {wordTable.build}
+        {wordTable.buildCount(count)}
       </HudButton>
     </HudWindowFoot>
   );

@@ -12,7 +12,7 @@ import {
   resourceName,
   ResourcesIds,
 } from "@bibliothecadao/types";
-import type { GameClient } from "@bibliothecadao/eternum";
+import { getBuildingCosts, type GameClient } from "@bibliothecadao/eternum";
 
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-game-client";
@@ -33,7 +33,7 @@ import { BaseSheet } from "./base-sheet";
 
 let unmount = () => {};
 
-beforeEach(() => useUIStore.setState({ isSpectating: false, selectedBuildingHex: null }));
+beforeEach(() => useUIStore.setState({ isSpectating: false, selectedBuildingHex: null, draggedPlots: [] }));
 afterEach(() => {
   unmount();
   disposeGameSyncSession();
@@ -55,7 +55,7 @@ const openBase = (
     { [ResourcesIds.Labor]: labor, [ResourcesIds.Essence]: essence, ...stock },
     { level, buildings, orders },
   );
-  const placeBuilding = vi.fn((_order: { hex: { col: number; row: number } }) =>
+  const placeBuildings = vi.fn((_order: { hexes: { col: number; row: number }[] }) =>
     Promise.resolve({ transaction_hash: "0x1" }),
   );
   const raiseBuilding = vi.fn((_order: unknown) => Promise.resolve({ transaction_hash: "0x1" }));
@@ -64,7 +64,7 @@ const openBase = (
     connect() {},
     disconnect() {},
     dispose() {},
-    actions: { placeBuilding, raiseBuilding, orderTroops },
+    actions: { placeBuildings, raiseBuilding, orderTroops },
     waitForAction: () => Promise.resolve({ hash: "0x1", block: 9, status: "SUCCEEDED" }),
   } as unknown as GameClient);
   const host = document.createElement("div");
@@ -97,7 +97,21 @@ const openBase = (
     )!;
     act(() => make.click());
   };
-  return { host, cards, card, choose, build, row, raise, button, openOrder, placeBuilding, raiseBuilding, orderTroops };
+  return {
+    store,
+    host,
+    cards,
+    card,
+    choose,
+    build,
+    row,
+    raise,
+    button,
+    openOrder,
+    placeBuildings,
+    raiseBuilding,
+    orderTroops,
+  };
 };
 
 const CITY = 1;
@@ -134,34 +148,63 @@ it("stands a ghost on the board only for a building the stock can pay", () => {
 });
 
 it("sends the chosen building to the nearest open plot", async () => {
-  const { choose, build, placeBuilding } = openBase(1_500, { level: CITY });
+  const { choose, build, placeBuildings } = openBase(1_500, { level: CITY });
   expect(build()).toBeUndefined();
   choose(BuildingType.ResourceWood);
   await act(async () => build()!.click());
-  expect(placeBuilding).toHaveBeenCalledTimes(1);
-  expect(placeBuilding.mock.calls[0][0]).toMatchObject({
+  expect(placeBuildings).toHaveBeenCalledTimes(1);
+  expect(placeBuildings.mock.calls[0][0]).toMatchObject({
     structureId: BASE_REALM_ID,
     buildingType: BuildingType.ResourceWood,
   });
-  expect(fromCastle(placeBuilding.mock.calls[0][0].hex)).toBe(1);
+  expect(fromCastle(placeBuildings.mock.calls[0][0].hexes[0]!)).toBe(1);
 });
 
 it("sends the chosen building to the plot the player tapped", async () => {
   const tapped = { structureId: BASE_REALM_ID, innerCol: 11, innerRow: 11 };
   useUIStore.setState({ selectedBuildingHex: tapped });
-  const { choose, build, placeBuilding } = openBase(1_500);
+  const { choose, build, placeBuildings } = openBase(1_500);
   choose(BuildingType.ResourceWood);
   await act(async () => build()!.click());
-  expect(placeBuilding.mock.calls[0][0]).toMatchObject({ hex: { col: 11, row: 11 } });
+  expect(placeBuildings.mock.calls[0][0]).toMatchObject({ hexes: [{ col: 11, row: 11 }] });
+});
+
+const OPEN_RING = [8, 9, 10, 11, 12]
+  .flatMap((col) => [8, 9, 10, 11, 12].map((row) => ({ col, row })))
+  .filter((plot) => fromCastle(plot) === 1)
+  .filter((plot) => !TWO_FARMS_AND_A_MINE.some(([, col, row]) => col === plot.col && row === plot.row));
+
+const drag = (plots: { col: number; row: number }[]) => act(() => useUIStore.setState({ draggedPlots: plots }));
+
+it("builds every free plot a drag passed in one order, its button counting them", async () => {
+  const { choose, button, placeBuildings } = openBase(1_000_000);
+  choose(BuildingType.ResourceWheat);
+  drag(OPEN_RING);
+  expect(OPEN_RING).toHaveLength(3);
+  expect(useUIStore.getState().previewBuilding?.plots).toEqual(OPEN_RING);
+  await act(async () => button(words.buildCount(3))!.click());
+  expect(placeBuildings.mock.calls).toEqual([[expect.objectContaining({ hexes: OPEN_RING })]]);
+});
+
+it("takes no more plots in a drag than the stock pays for, each copy at its risen price", async () => {
+  const priced = openBase(0);
+  const twoFarms = getBuildingCosts(BASE_REALM_ID, priced.store, BuildingType.ResourceWheat, 2)![0]!.amount;
+  unmount();
+  const { choose, button, placeBuildings } = openBase(twoFarms);
+  choose(BuildingType.ResourceWheat);
+  drag(OPEN_RING);
+  expect(useUIStore.getState().previewBuilding?.plots).toEqual(OPEN_RING.slice(0, 2));
+  await act(async () => button(words.buildCount(2))!.click());
+  expect(placeBuildings.mock.calls).toEqual([[expect.objectContaining({ hexes: OPEN_RING.slice(0, 2) })]]);
 });
 
 it("sends nothing for a building the stock cannot pay", async () => {
-  const { host, choose, build, placeBuilding } = openBase(0);
+  const { host, choose, build, placeBuildings } = openBase(0);
   choose(BuildingType.ResourceWheat);
   expect(build()).toBeUndefined();
   const refused = host.querySelector<HTMLButtonElement>('button[data-tone="bad"]')!;
   await act(async () => refused.click());
-  expect(placeBuilding).toHaveBeenCalledTimes(0);
+  expect(placeBuildings).toHaveBeenCalledTimes(0);
 });
 
 it("opens a line on its three levels and raises the mine nearest the castle", async () => {

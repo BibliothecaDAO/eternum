@@ -105,14 +105,13 @@ export class TileManager {
 
   structureType = () => this.structure.base.category as StructureType;
 
-  placeBuilding = async (
+  placeBuildings = async (
     signer: GameplayAccount,
     structureEntityId: ID,
     buildingType: BuildingType,
-    hexCoords: HexPosition,
+    hexes: HexPosition[],
   ) => {
-    const { col, row } = hexCoords;
-    if (this.isHexOccupied({ col, row })) {
+    if (hexes.some((hex) => this.isHexOccupied(hex))) {
       throw new OccupiedSpaceError();
     }
 
@@ -121,11 +120,13 @@ export class TileManager {
       if (configManager.isCommandEnabled("PlaceBuildings"))
         return await this.systemCalls.place_buildings({
           ...building,
-          places: [{ alt: DEFAULT_COORD_ALT, x: col, y: row }],
+          places: hexes.map(({ col, row }) => ({ alt: DEFAULT_COORD_ALT, x: col, y: row })),
         });
+      const [hex, ...more] = hexes;
+      if (hex === undefined || more.length > 0) throw new Error("A building order here builds one place");
       return await this.systemCalls.create_building({
         ...building,
-        directions: getDirectionsArray([BUILDINGS_CENTER[0], BUILDINGS_CENTER[1]], [col, row]),
+        directions: getDirectionsArray([BUILDINGS_CENTER[0], BUILDINGS_CENTER[1]], [hex.col, hex.row]),
       });
     } catch (error) {
       console.error(error);

@@ -6,7 +6,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 const client = vi.hoisted(() => ({ place: vi.fn(), outcome: vi.fn() }));
 vi.mock("@/sync/active-game-client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/sync/active-game-client")>()),
-  requireActiveGameClient: () => ({ actions: { placeBuilding: client.place }, waitForAction: client.outcome }),
+  requireActiveGameClient: () => ({ actions: { placeBuildings: client.place }, waitForAction: client.outcome }),
 }));
 
 import { sendBuilding } from "./send-building";
@@ -14,7 +14,7 @@ import { sendBuilding } from "./send-building";
 const farm = (plot = { col: 11, row: 10 }) => ({
   realmId: 7,
   type: BuildingType.ResourceWheat,
-  plot,
+  plots: [plot],
 });
 
 beforeEach(() => {
@@ -61,7 +61,7 @@ const sources = (directory: string): string[] =>
 it("sends a building from this module only: no surface sends one that is not held until its outcome", () => {
   const root = join(__dirname, "../../../..");
   const senders = sources(root)
-    .filter((path) => /\bactions\.placeBuilding\(/.test(readFileSync(path, "utf8")))
+    .filter((path) => /\bactions\.placeBuildings\(/.test(readFileSync(path, "utf8")))
     .map((path) => relative(root, path));
   expect(senders).toEqual(["ui/features/settlement/construction/send-building.ts"]);
 });

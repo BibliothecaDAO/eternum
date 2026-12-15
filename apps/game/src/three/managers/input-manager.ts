@@ -272,6 +272,8 @@ export class InputManager {
   private dispatchTouchGesture(gesture: TouchGesture): void {
     if (gesture.kind === "start") {
       this.touchNavigation?.begin();
+      const touchEvent = this.latestTouchEvent;
+      if (touchEvent) this.dispatchTouchAs("mousedown", touchEvent.clientX, touchEvent.clientY, 1);
       return;
     }
     if (gesture.kind === "end") {
@@ -280,10 +282,15 @@ export class InputManager {
     }
     if (gesture.kind === "pan" || gesture.kind === "pinch") {
       if (this.surface) this.touchNavigation?.move(gesture, this.surface);
+      if (gesture.kind === "pan") this.dispatchTouchAs("mousemove", gesture.x, gesture.y, 1);
       return;
     }
     // A double tap is a touch's double-click: the map answers both in one place (onHexagonDoubleClick).
     const listenerType = gesture.kind === "tap" ? "click" : gesture.kind === "double-tap" ? "dblclick" : "contextmenu";
+    this.dispatchTouchAs(listenerType, gesture.x, gesture.y, 0);
+  }
+
+  private dispatchTouchAs(listenerType: ListenerTypes, clientX: number, clientY: number, buttons: number): void {
     const touchEvent = this.latestTouchEvent;
     if (!touchEvent || !this.isActive || this.isDestroyed) {
       return;
@@ -292,10 +299,10 @@ export class InputManager {
       return;
     }
 
-    // Use the recognized location: small finger drift must not retarget a held order across a hex boundary.
     const gestureEvent = new PointerEvent(listenerType, {
-      clientX: gesture.x,
-      clientY: gesture.y,
+      clientX,
+      clientY,
+      buttons,
       pointerId: touchEvent.pointerId,
       pointerType: "touch",
       altKey: touchEvent.altKey,

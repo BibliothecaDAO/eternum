@@ -22,7 +22,13 @@ import { storePriceKind } from "@/ui/features/frontier/stores";
 import { castleUpgradeRefusal } from "@/ui/features/frontier/upgrade/castle-upgrade";
 import { buildRefusal } from "@/ui/features/settlement/construction/build-refusal";
 import { BuildingThumbnail } from "@/ui/features/settlement/construction/building-thumbnail";
-import { nearestOpenPlot, plotsHeld, useBuildingGhost, useOpenPlot } from "@/ui/features/settlement/construction/plots";
+import {
+  isOpenPlot,
+  nearestOpenPlot,
+  plotsHeld,
+  useBuildingGhost,
+  useOpenPlot,
+} from "@/ui/features/settlement/construction/plots";
 import { sendBuilding } from "@/ui/features/settlement/construction/send-building";
 import { type RealmLevelUp, useRealmLevelUp } from "@/ui/modules/entity-details/hooks/use-realm-level-up";
 import { buildingOutput } from "@/ui/shared/lib/building-output";
@@ -45,9 +51,10 @@ import {
   formatAmount,
   formatRate,
   getProducedResource,
+  type HexPosition,
   rankName,
 } from "@bibliothecadao/types";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { castleOpens, type LineLevel, lineName, readLine, readRaise } from "./building-lines";
 import { LineRows, Makes } from "./line-rows";
@@ -73,6 +80,8 @@ export const BaseSheet = ({ realm, onClose }: { realm: Realm; onClose: () => voi
   const [picked, setPicked] = useState<BlitzBuilding | "castle" | null>(null);
   const [ordering, setOrdering] = useState<BuildingType | null>(null);
   const setSelectedBuildingHex = useUIStore((state) => state.setSelectedBuildingHex);
+  const dragged = useUIStore((state) => state.draggedPlots);
+  const setDragged = useUIStore((state) => state.setDraggedPlots);
   const tappedBuilding = useTappedBuilding(realm);
   const tappedLine = tappedBuilding ? raisedLineOf(tappedBuilding.category) : undefined;
   const chosen = tappedLine ?? (picked === "castle" ? null : picked);
@@ -83,8 +92,23 @@ export const BaseSheet = ({ realm, onClose }: { realm: Realm; onClose: () => voi
 
   const realmId = safeInteger(realm.entity_id);
   const levelUp = useRealmLevelUp(realmId);
-  const plots = plotsHeld(store, realm);
-  const cost = chosen === null ? [] : (getBuildingCosts(realmId, store, chosen) ?? []);
+  const plotsUsed = plotsHeld(store, realm);
+  const held = (resource: number) => knownAmount(getBalance(realmId, resource, tick, store, realm.game_id).balance);
+  const chosenPlots =
+    chosen === null
+      ? []
+      : plotsToBuild(
+          dragged.filter((each) => isOpenPlot(store, realm, each)),
+          plot,
+          (copies) => paysFor(getBuildingCosts(realmId, store, chosen, copies) ?? [], held),
+        );
+  const cost = chosen === null ? [] : (getBuildingCosts(realmId, store, chosen, chosenPlots.length) ?? []);
+  useEffect(() => {
+    return () => setDragged([]);
+  }, [chosen, setDragged]);
+  useEffect(() => {
+    if (dragged.length > 0 && dragged.length !== chosenPlots.length) setDragged(chosenPlots);
+  });
   const refusal =
     chosen === null
       ? undefined
@@ -94,21 +118,22 @@ export const BaseSheet = ({ realm, onClose }: { realm: Realm; onClose: () => voi
           store,
           realm: getRealmInfo(realmId, store, names.text),
           mode,
-          targetSpot: plot,
-          hasAvailableBuildingTile: plot !== undefined,
+          targetSpot: chosenPlots[0],
+          hasAvailableBuildingTile: chosenPlots.length > 0,
           cost,
           holdings: {
-            held: (resource) => knownAmount(getBalance(realmId, resource, tick, store, realm.game_id).balance),
+            held,
             perHour: (resource) => realmPerHour(store, realmId, resource, tick),
           },
         });
-  useBuildingGhost(sending || refusal ? undefined : (chosen ?? undefined), plot);
+  useBuildingGhost(sending || refusal ? undefined : (chosen ?? undefined), chosenPlots);
 
   const build = async (building: BlitzBuilding) => {
-    if (!plot) return;
+    if (chosenPlots.length === 0) return;
     AudioManager.getInstance().play("ui.build_place");
+    setDragged([]);
     try {
-      await sendBuilding({ realmId, type: building, plot });
+      await sendBuilding({ realmId, type: building, plots: chosenPlots });
     } catch (error) {
       toast.failed(error, words.construction.buildFailed);
     }
@@ -117,6 +142,7 @@ export const BaseSheet = ({ realm, onClose }: { realm: Realm; onClose: () => voi
   const buildFoot = chosen !== null && (
     <ChosenFoot
       name={buildingName(chosen, false)}
+      count={chosenPlots.length}
       refusal={refusal}
       sending={sending}
       onBuild={() => void build(chosen)}
@@ -187,8 +213,8 @@ export const BaseSheet = ({ realm, onClose }: { realm: Realm; onClose: () => voi
               {levelUp.nextLevelName}
             </HudButton>
           )}
-          <HudChip icons={["hexagon"]} tip={words.plotsUsed(plots.used, plots.total)}>
-            {`${plots.used} / ${plots.total}`}
+          <HudChip icons={["hexagon"]} tip={words.plotsUsed(plotsUsed.used, plotsUsed.total)}>
+            {`${plotsUsed.used} / ${plotsUsed.total}`}
           </HudChip>
         </span>
       }
@@ -253,6 +279,20 @@ const canRaise = (store: NativeFactStore, realm: Realm, level: LineLevel, tick: 
   const raise = readRaise(store, realm, level, tick);
   return raise !== undefined && raise.short === undefined;
 };
+
+const plotsToBuild = (
+  dragged: HexPosition[],
+  nearest: HexPosition | undefined,
+  pays: (copies: number) => boolean,
+): HexPosition[] => {
+  if (dragged.length === 0) return nearest ? [nearest] : [];
+  let copies = 1;
+  while (copies < dragged.length && pays(copies + 1)) copies += 1;
+  return dragged.slice(0, copies);
+};
+
+const paysFor = (cost: { resource: number; amount: number }[], held: (resource: number) => number | undefined) =>
+  cost.every(({ resource, amount }) => (held(resource) ?? 0) >= amount);
 
 const priceRise = (store: NativeFactStore, realmId: number, building: BlitzBuilding): string | undefined => {
   const { standing, times } = buildingCostRise(realmId, building, store);

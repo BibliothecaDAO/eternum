@@ -1,7 +1,7 @@
 import { BuildingType, ID } from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { configManager } from "../managers/config-manager";
-import { buildingCopyCost, buildingCopyMultiplier } from "./building-copy-cost";
+import { buildingCopiesCost, buildingCopyMultiplier } from "./building-copy-cost";
 import { buildingLine } from "./building-line";
 import { getBuildingCount } from "./packed-data";
 
@@ -23,6 +23,7 @@ export const getBuildingCosts = (
   realmEntityId: ID | undefined,
   store: NativeFactStore,
   buildingCategory: BuildingType,
+  copies = 1,
 ) => {
   if (realmEntityId === undefined) return undefined;
   if (!store.get("Structure", { game_id: configManager.getActiveGameId(), entity_id: realmEntityId })) return undefined;
@@ -33,7 +34,7 @@ export const getBuildingCosts = (
   const standing = countedBuildingsStanding(realmEntityId, buildingCategory, store);
   return costs.map((cost) => ({
     resource: cost.resource,
-    amount: buildingCopyCost(cost.amount, standing, increaseBps),
+    amount: buildingCopiesCost(cost.amount, standing, copies, increaseBps),
   }));
 };
 

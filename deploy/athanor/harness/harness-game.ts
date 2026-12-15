@@ -233,10 +233,10 @@ function createClientGame(client: GameClient, heraldConfirmations?: HeraldConfir
       const actions = createGameActions(client, { signer });
       return minePlotHolds(structureId)
         ? actions.destroyBuilding({ structureId, hex: MINE_PLOT })
-        : actions.placeBuilding({
+        : actions.placeBuildings({
             structureId,
             buildingType: BuildingType.ResourceWood,
-            hex: MINE_PLOT,
+            hexes: [MINE_PLOT],
           });
     },
     submit: (signer, act) => captureSubmission(client, heraldConfirmations, awaitingHash, signer.address, act),

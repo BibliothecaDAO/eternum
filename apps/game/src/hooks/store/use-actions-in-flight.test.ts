@@ -100,7 +100,7 @@ describe("an action in flight", () => {
 
   it("holds each subject on its own: a plot, a realm's next army, a research row, a castle", async () => {
     waitForAction.mockReturnValue(new Promise(() => {}));
-    const building = { type: 1, plot: { col: 11, row: 10 } };
+    const building = { type: 1, plots: [{ col: 11, row: 10 }] };
     void sendOnce("plot", "7:11,10", building, send());
     void sendOnce("deploy", 7, 2, send());
     expect(inFlight("plot", "7:11,10")).toBe(building);

@@ -168,9 +168,9 @@ describe("BuildingPreview", () => {
     const ground = new THREE.Vector3(1, 0.2, -2);
 
     preview.setPreviewBuilding({ type: BuildingType.WorkersHut });
-    if (early) preview.setBuildingPosition(ground, buildingTurnY(plot));
+    if (early) preview.setBuildingPlaces([{ position: ground, turnY: buildingTurnY(plot) }]);
     await vi.waitFor(() => expect(scene.children).toHaveLength(1));
-    if (!early) preview.setBuildingPosition(ground, buildingTurnY(plot));
+    if (!early) preview.setBuildingPlaces([{ position: ground, turnY: buildingTurnY(plot) }]);
 
     const ghost = scene.children[0] as THREE.Group;
     const placed = template.clone();
@@ -184,6 +184,29 @@ describe("BuildingPreview", () => {
     expect(ghost.position.toArray()).toEqual(ground.toArray());
     expect(ghost.quaternion.angleTo(placed.quaternion)).toBeLessThan(1e-6);
     expect(ghost.quaternion.angleTo(template.quaternion)).toBeLessThanOrEqual(BUILDING_TURN_LIMIT + 1e-9);
+    preview.dispose();
+  });
+
+  it("stands one ghost on each place of a drag, and takes a ghost away with its place", async () => {
+    const scene = new THREE.Scene();
+    const template = createTemplate();
+    const preview = new BuildingPreview(
+      scene,
+      () => ({ cacheKey: "farm.glb", load: () => Promise.resolve(template.model) }),
+      compileNow,
+    );
+    const places = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(2, 0, 0), new THREE.Vector3(3, 0, 0)];
+
+    preview.setPreviewBuilding({ type: BuildingType.WorkersHut });
+    preview.setBuildingPlaces(places.map((position) => ({ position, turnY: 0 })));
+    await vi.waitFor(() => expect(scene.children).toHaveLength(3));
+    expect(scene.children.map((ghost) => ghost.position.x)).toEqual([1, 2, 3]);
+
+    preview.setBuildingPlaces(places.slice(0, 2).map((position) => ({ position, turnY: 0 })));
+    expect(scene.children.map((ghost) => ghost.position.x)).toEqual([1, 2]);
+
+    preview.clearPreviewBuilding();
+    expect(scene.children).toHaveLength(0);
     preview.dispose();
   });
 

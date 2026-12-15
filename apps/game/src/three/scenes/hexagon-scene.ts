@@ -333,6 +333,8 @@ export abstract class HexagonScene {
 
   private setupInputHandlers(): void {
     this.inputManager.addListener("mousemove", this.throttledMouseMove);
+    this.inputManager.addListener("mousedown", this.handlePress.bind(this));
+    this.inputManager.addListener("mousemove", this.handleDrag.bind(this));
     this.inputManager.addListener("mouseleave", this.handleMouseLeave.bind(this));
     this.inputManager.addListener("dblclick", this.handleDoubleClick.bind(this));
     this.inputManager.addListener("click", this.handleClick.bind(this));
@@ -427,6 +429,25 @@ export abstract class HexagonScene {
     if (clickedHex) {
       this.onHexagonDoubleClick(clickedHex.hexCoords);
     }
+  }
+
+  private handlePress(event: MouseEvent, raycaster: Raycaster): void {
+    if (event.button !== 0) return;
+    this.onHexagonPress(this.pickPointerHex(raycaster)?.hexCoords ?? null);
+  }
+
+  private handleDrag(event: MouseEvent, raycaster: Raycaster): void {
+    if ((event.buttons & 1) === 0) return;
+    const hex = this.pickPointerHex(raycaster);
+    if (hex) this.onHexagonDrag(hex.hexCoords);
+  }
+
+  protected onHexagonPress(_hexCoords: HexPosition | null): void {
+    void _hexCoords;
+  }
+
+  protected onHexagonDrag(_hexCoords: HexPosition): void {
+    void _hexCoords;
   }
 
   private handleClick(_event: MouseEvent, raycaster: Raycaster): void {

@@ -3,8 +3,8 @@ import { requireActiveGameClient } from "@/sync/active-game-client";
 import type { BuildingType, HexPosition } from "@bibliothecadao/types";
 import { useEffect, useRef } from "react";
 
-/** A realm's plot as the building in flight on it is keyed. */
-export const plotKey = (realmId: number, plot: HexPosition): string => `${realmId}:${plot.col},${plot.row}`;
+export const plotKey = (realmId: number, ...plots: HexPosition[]): string =>
+  `${realmId}:${plots.map(({ col, row }) => `${col},${row}`).join(";")}`;
 
 /**
  * The surface a building was sent from, closed once the transaction is sent while it is still the one open: an answer
@@ -31,35 +31,33 @@ export const useStillShowing = (plot: HexPosition): (() => boolean) => {
   return () => shown.current?.col === col && shown.current?.row === row;
 };
 
-/**
- * Sends a building to a realm's plot, the one way every surface does (the build menu, a plot's sheet, the realm view, a
- * quick build from the Build order or Next up). The plot stays in flight until the game has applied the building and it
- * stands in the store, or the game refused it: a second press sends nothing, and a quick build never chooses a plot whose
- * building is still on its way. Resolves with the transaction once applied, null when the plot already had a building in
- * flight; rejects with the game's reason. `from`, the surface that sent it, closes once the transaction is sent.
- */
 export const sendBuilding = ({
   realmId,
   type,
-  plot,
+  plots,
   from,
 }: {
   realmId: number;
   type: BuildingType;
-  plot: HexPosition;
+  plots: HexPosition[];
   from?: SentFrom;
 }): Promise<string | null> =>
-  sendOnce("plot", plotKey(realmId, plot), { type, plot: { col: plot.col, row: plot.row } }, async () => {
-    const sent = await requireActiveGameClient().actions.placeBuilding({
-      structureId: realmId,
-      buildingType: type,
-      hex: plot,
-    });
-    if (from?.isOpen()) from.close();
-    return sent;
-  });
+  sendOnce(
+    "plot",
+    plotKey(realmId, ...plots),
+    { type, plots: plots.map(({ col, row }) => ({ col, row })) },
+    async () => {
+      const sent = await requireActiveGameClient().actions.placeBuildings({
+        structureId: realmId,
+        buildingType: type,
+        hexes: plots,
+      });
+      if (from?.isOpen()) from.close();
+      return sent;
+    },
+  );
 
 export const sendRaise = ({ realmId, to, plot }: { realmId: number; to: BuildingType; plot: HexPosition }) =>
-  sendOnce("plot", plotKey(realmId, plot), { type: to, plot }, () =>
+  sendOnce("plot", plotKey(realmId, plot), { type: to, plots: [plot] }, () =>
     requireActiveGameClient().actions.raiseBuilding({ structureId: realmId, hex: plot }),
   );

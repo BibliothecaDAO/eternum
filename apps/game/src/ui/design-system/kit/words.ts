@@ -1250,6 +1250,7 @@ const TRANSFER_ROW_WORDS = {
   total: (name: string) => `${name}: total to send`,
 } as const;
 const BUILD = "Build";
+const buildCount = (count: number) => (count > 1 ? `${BUILD} ${formatExact(count)}` : BUILD);
 const UNLOCKED = "Unlocked";
 const BUILD_GROUPS = {
   economy: "Economy",
@@ -3302,6 +3303,7 @@ const en = {
   stepper: STEPPER_WORDS,
   transferRow: TRANSFER_ROW_WORDS,
   build: BUILD,
+  buildCount,
   unlocked: UNLOCKED,
   buildGroups: BUILD_GROUPS,
   requiresRank: requiresRank,
