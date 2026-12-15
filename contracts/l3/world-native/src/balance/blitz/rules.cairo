@@ -58,7 +58,7 @@ pub const TROOP_LIMIT_CONFIG: crate::rules::TroopLimitConfig = crate::rules::Tro
     kingdom_guard_slots: 3,
     empire_guard_slots: 4,
     starting_guard: 1000,
-    camp_armies: 1,
+    camp_armies: 0,
     light_guard_lower_bound: 999,
     light_guard_upper_bound: 1499,
     heavy_guard_lower_bound: 1499,

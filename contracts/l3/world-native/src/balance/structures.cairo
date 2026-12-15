@@ -120,8 +120,6 @@ pub const RESEARCH_PRICES: [ResearchPrice; 37] = [
     ResearchPrice { essence: 50000000000000, labor: 25000000000000 },
 ];
 
-pub const CAMP_GRANTS: [ResourceAmount; 0] = [];
-
 pub const CAMP_LABOR_RATE: u64 = 500000000;
 
 pub const REALM_UPGRADE_MAX: u8 = 3;

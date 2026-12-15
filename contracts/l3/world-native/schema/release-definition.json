@@ -1800,7 +1800,6 @@
         }
       ],
       "camps": {
-        "resources": [],
         "labor_rate": "500000000"
       },
       "upgrade_limits": {
