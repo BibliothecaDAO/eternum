@@ -23,22 +23,22 @@
   "blitz": {
     "release": 49,
     "logic": {
-      "season": "0x260b66b50ce0291be52cbca5ac2b6c5c0d14f6b5e1ae6cf0367a711da85284e",
-      "map": "0x4d49a17b92a48639b625572962f969607c6283ebc0c90e5891ae6239cb894d2",
+      "season": "0x3e798d1640411f47250ca5362dcb5ffdbea6447a3b61351b8427fff49eb6854",
+      "map": "0x2fcc0746ad55924252f463df1d3c723de68119d208027470e4f34bf8c248935",
       "placement": "0x69a9f06c134acf4feaf164766ce4896a01814c3411dbefdc2b3091b2d4047ff",
-      "construction": "0x7bbb1c7dcbdef3fbf8d159ca4ea505a9226d37ace9d4158f25e0e1658fd2e9c",
+      "construction": "0x78083b62e65ba21aa2027c6b2a4620cd5860956a1b09bd8e9b989b01fd8afab",
       "production": "0x78e0689329bcf501802dceaa487db71e37c58c21cfde02ea6bdae5b9905f37d",
-      "structures": "0x1aa4470ca57db57ddc7b1ad312e27b65e593762639ab1eba65a862e8b074eb4",
+      "structures": "0x676405ed7abcc2c1b2fd513cfc006cf52d7082d515920cd572b911fe772d460",
       "troops": "0x6842afa204fb9855a026fbc9d41111449834cca47b3b81505013c1abea55a11",
-      "settlement": "0x7f78faebdefeb06f8a760985a260ec13c780756270d4f19432e2a3d0dceffc6",
+      "settlement": "0x78f127be2f04228e847e21fc0190a558f45b0aa0d6989e04d1325738977b17a",
       "resources": "0x5e985592aaf61f1f2dbbf831d7e798c579fd720c82ab272a7615612959eecbc",
       "economy": "0x5f992e5062c21374e102adbe66a578b6a25be9300b57e848ec2e45d88a7ab7d",
       "prizes": "0x36020200782c7244fa2b25c0de951ef5b9866980456ffedea341f8af98ab239",
       "registry": "0xbc1e8050306bc835a9e456e0bd4de985f9efbd3c2bc866bec6cb2aecf115b4",
-      "combat": "0x1adcedba6095d4cf7aa32bcd38bbebe5eff6ddfe734d48ab23baf0571c010b3",
+      "combat": "0x2f521aada6fee44f4026a8e61f51a0de9717a4a103115ba262698c26a3738bc",
       "bridge": "0x6b978e4d417c9444217f4c39f24aa45c6eecba9d1f0abdecfdac6c12d632898",
       "relics": "0x3bf7b594234194867edbefd78a99764e44bd17af5ec8e459cfe70e4019071c1",
-      "movement": "0x52b36d853615d6e4bc7fe239f47e1951d84fa3826d46ccd21f5fe6e4f14e100"
+      "movement": "0x5ab7fd00108d15a0da27048ddfbcca757d73b29ee44496cc1eb0e0b2d7398f8"
     }
   }
 }
