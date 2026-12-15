@@ -293,21 +293,7 @@ export const nativeBlitzFinds = {
       "rate": 1500000000
     }
   ],
-  "CAMP_LABOR_RATE": 1000000000,
-  "LAIR_PILE": [
-    {
-      "resource_type": 19,
-      "amount": 80000000000
-    },
-    {
-      "resource_type": 15,
-      "amount": 80000000000
-    },
-    {
-      "resource_type": 22,
-      "amount": 80000000000
-    }
-  ]
+  "CAMP_LABOR_RATE": 1000000000
 } as const;
 export const nativeBlitzLands = {
   "LAND_OF_BIOME": [
