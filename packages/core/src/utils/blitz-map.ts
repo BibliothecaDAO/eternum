@@ -1,6 +1,7 @@
 import { StructureType } from "@bibliothecadao/types";
 import { nativeBlitzMapConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { GAME_FAMILIES } from "../../../../config/source/common/native-preset-modes";
+import { blitzMap } from "../../../../config/source/blitz/map";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { mapCenter } from "./map-center";
 import { journeyDistance } from "./travel";
@@ -8,6 +9,8 @@ import { divideByPrecision } from "./utils";
 
 type MapTile = { col: number; row: number };
 export type BlitzMapBounds = { center: MapTile; steps: number };
+
+export const BLITZ_SEATS = blitzMap.realms.length;
 
 export const blitzMapBounds = (store: Pick<NativeFactStore, "get">, gameId: number): BlitzMapBounds | null => {
   const game = store.get("GameRegistry", { game_id: gameId });

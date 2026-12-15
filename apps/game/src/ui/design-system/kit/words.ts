@@ -2217,6 +2217,25 @@ const VALUE_WORDS = {
   depositTitle: (amount: string) => `Deposit ${amount} LORDS`,
 } as const;
 
+const BLITZ_QUEUE_WORDS = {
+  play: "Play Blitz",
+  openNow: "Open now",
+  opensAt: (time: string) => `Opens at ${time}`,
+  finding: "Finding players",
+  found: (found: number, seats: number) => `${formatExact(found)} of ${formatExact(seats)} found`,
+  foundNear: (found: number, seats: number) =>
+    `${formatExact(found)} of ${formatExact(seats)} found, close to your rating`,
+  waiting: (time: string) => `Waiting ${time}`,
+  botsIn: (time: string) => `Bots take the empty seats in ${time}`,
+  waitingForPlayer: "Bots take the empty seats once another player joins you.",
+  leave: "Leave the queue",
+  matchFound: "Match found",
+  startsIn: (time: string) => `The match starts in ${time}`,
+  noMatch: "No match found",
+  noMatchLine: "The window closed before another player joined you.",
+  close: "Close",
+} as const;
+
 const REWARD_WORDS = {
   unreadable: "Could not load this game's reward.",
   rating: "Blitz rating",
@@ -3382,6 +3401,7 @@ const en = {
   accountDeletion: ACCOUNT_DELETION_WORDS,
   wallet: WALLET_WORDS,
   value: VALUE_WORDS,
+  blitzQueue: BLITZ_QUEUE_WORDS,
   reward: REWARD_WORDS,
   seasonReward: SEASON_REWARD_WORDS,
   invite: INVITE_WORDS,
