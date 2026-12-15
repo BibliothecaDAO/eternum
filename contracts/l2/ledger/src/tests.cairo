@@ -30,6 +30,17 @@ use snforge_std::{
 };
 use starknet::ContractAddress;
 
+const GAME_KEY: GameKey = GameKey { shard: 'shard', game_id: 7 };
+const SLOT_KEY: SlotKey = SlotKey { shard: 'shard', slot_id: 42 };
+const PRESET_ID: u32 = 3;
+const START: u64 = 1000;
+const END: u64 = 1100;
+const SEASON_END: u64 = END + 1000;
+
+fn ADMIN() -> ContractAddress {
+    'admin'.try_into().unwrap()
+}
+
 fn OPERATOR() -> ContractAddress {
     'operator'.try_into().unwrap()
 }
