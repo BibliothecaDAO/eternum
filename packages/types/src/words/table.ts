@@ -32,16 +32,16 @@ const TROOP_WORDS = {
   Knight: {
     T1: { one: "Knight", other: "Knights" },
     T2: { one: "Sentinel", other: "Sentinels" },
-    T3: { one: "Dreadknight", other: "Dreadknights" },
+    T3: { one: "Royal Guardian", other: "Royal Guardians" },
   },
   Archer: {
     T1: { one: "Archer", other: "Archers" },
     T2: { one: "Ranger", other: "Rangers" },
-    T3: { one: "Stormcaller", other: "Stormcallers" },
+    T3: { one: "Beast Hunter", other: "Beast Hunters" },
   },
   Paladin: {
     T1: { one: "Scout", other: "Scouts" },
-    T2: { one: "Hussar", other: "Hussars" },
+    T2: { one: "Lancer", other: "Lancers" },
     T3: { one: "Dragon Rider", other: "Dragon Riders" },
   },
 } as const satisfies Record<TroopType, Record<TroopTier, PluralForms>>;

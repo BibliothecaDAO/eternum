@@ -1,4 +1,4 @@
-import { siteName } from "@bibliothecadao/types";
+import { siteName, troopName } from "@bibliothecadao/types";
 import { Token } from "@/three/map-plates/map-plate-token";
 import { Plate } from "@/three/map-plates/map-plates";
 import { plateSideStyle, type ArmyPlate, type StructurePlate } from "@/three/map-plates/map-plate-model";
@@ -110,7 +110,11 @@ const OnMap = ({ name, when, children }: { name: string; when: string; children:
 
 /** Troops on their way to a tile, drawn on the tile they reach: their troops and when. */
 const ArrivalMarker = () => (
-  <span className="ui ui-pill" role="img" aria-label="Arriving: 300 Hussars in 13 minutes">
+  <span
+    className="ui ui-pill"
+    role="img"
+    aria-label={`Arriving: 300 ${troopName("Paladin", "T2", false)} in 13 minutes`}
+  >
     <Icon name="paladin-t2" size={18} />
     <HudTierChip tier={2} />
     <span className="text-hud-strong">300</span>
