@@ -14,7 +14,6 @@ import {
   questBonusPercent,
   questBonusPercents,
   REPEATABLE_SHOP_PACKS,
-  shopItemKindsIn,
   SHOP_ITEM_PRICE,
   SHOP_PACK_PRICE_CENTS,
   type NativeRows,
@@ -61,7 +60,13 @@ import { toast } from "@/ui/features/event-feed/notify";
 import { playOnApplied } from "@/audio/sound-cues";
 
 import { useFragmentCommandEnabled, useFragmentsHeld, useFragmentsSold } from "../value/fragments";
-import { readAccountItems, readGiftSealPurchaseCount, readPackClaimed, purchaseItems } from "../value/shop-items";
+import {
+  readAccountItems,
+  readGiftSealPurchaseCount,
+  readPackClaimed,
+  purchaseItems,
+  shopItemKindsIn,
+} from "../value/shop-items";
 import { RedeemedReveal } from "./reward-reveal";
 import {
   firstSealFor,

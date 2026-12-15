@@ -1,7 +1,9 @@
 import { configManager } from "@bibliothecadao/eternum";
+import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";
 import {
   nativeFragmentConstants,
-  shopItemKindsIn,
+  isSeasonItem,
+  SHOP_ITEM_KINDS,
   SHOP_PACK_CONTENTS,
   type NativeFactStore,
   type ShopItemKind,
@@ -17,6 +19,11 @@ import { REALM_SKINS, realmSkinIcon } from "@/three/cosmetics/realm-skins";
 import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { words } from "@/ui/design-system/kit/words";
+
+export const shopItemKindsIn = (store: Pick<NativeFactStore, "get">, gameId: number): readonly ShopItemKind[] => {
+  const season = store.get("CurrentSeason", { family: GAME_FAMILIES.blitz })?.season_game_id;
+  return SHOP_ITEM_KINDS.filter((kind) => !isSeasonItem(kind) || season === gameId);
+};
 
 export const ACCOUNT_ITEM_MODELS = ["AccountItem", "CurrentSeason", "GameRelease"] as const;
 

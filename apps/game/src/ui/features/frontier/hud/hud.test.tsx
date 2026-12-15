@@ -28,6 +28,7 @@ import { phoneMenuProps, PhoneTabBar } from "./frontier-nav";
 import { words as wordTable } from "@/ui/design-system/kit/words";
 import { pageNavigation } from "@/utils/page-navigation";
 import { NativeFactStore, SHOP_ITEM_KINDS } from "@bibliothecadao/eternum/game-client";
+import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";
 import { readRealmBag } from "../value/shop-items";
 import { OfflineBanner, OfflineNotice } from "./offline-notice";
 import { type StoreReading, storeLine, storeRateText } from "./status-strip";
@@ -291,6 +292,7 @@ describe("the status strip", () => {
       { model: "AccountItem", key: "0x17e0", value: { game_id: 1, account, item_kind: "StaminaRefill", count: 2 } },
       { model: "AccountItem", key: "0x17e1", value: { game_id: 1, account, item_kind: "OathReroll", count: 3 } },
       { model: "Seal", key: "0x5ea1", value: { game_id: 1, account, granted_at: "1" } },
+      { model: "CurrentSeason", key: "0x5ea2", value: { family: GAME_FAMILIES.blitz, season_game_id: 1 } },
     ] as never);
     const bag = readRealmBag(store, 1, account);
     act(() =>

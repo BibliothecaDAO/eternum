@@ -83,24 +83,3 @@ const approvedProfiles = async (db: D1Database, addresses: string[]): Promise<Ma
     ),
   );
 };
-
-/** Verified L2 wallet links use the same public profile source as gameplay accounts, never the rating cache. */
-export async function profilesOfRatingOwners(db: D1Database, owners: string[]) {
-  const chunks = inChunks([...new Set(owners.map(canonical))]);
-  if (!chunks.length) return new Map<string, IdentityProfile & { realmsId: string }>();
-  const results = await db.batch<NamedAccountRow>(
-    chunks.map((chunk) =>
-      db
-        .prepare(
-          `SELECT "address", "realmsId", "id", "name", "image" FROM "user"
-      WHERE "address" IN (${placeholders(chunk)})`,
-        )
-        .bind(...chunk),
-    ),
-  );
-  return new Map(
-    results.flatMap(({ results: rows }) =>
-      rows.map((row) => [canonical(row.address), { realmsId: row.realmsId, ...profileOfIdentityUser(row) }] as const),
-    ),
-  );
-}
