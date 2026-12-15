@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { creditIdOf } from "@realms-world/identity/account";
-import { CairoCustomEnum, CallData } from "starknet";
+import { CallData } from "starknet";
 import { starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
 import { gamesAbi } from "../../../packages/value-ledger/test-support/abi";
 import { creditFriendFragments, creditFriendPack, grantDirectSeal, grantStarknetWallet } from "./fragment-credit";
@@ -108,7 +108,7 @@ it("credits a direct shop pack idempotently and maps already-claimed reverts to 
         credit: {
           id: creditIdOf(packCredit.id).toString(),
           account: "0x123",
-          pack_id: new CairoCustomEnum({ FillRelics10: {} }),
+          pack_id: 4,
         },
       },
     ],
@@ -119,7 +119,7 @@ it("credits a direct shop pack idempotently and maps already-claimed reverts to 
         credit: {
           id: creditIdOf(packCredit.id).toString(),
           account: "0x123",
-          pack_id: new CairoCustomEnum({ Welcome: {} }),
+          pack_id: 0,
         },
       },
     ],

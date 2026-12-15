@@ -34,7 +34,6 @@ pub mod GamesEntry {
     pub enum Event {
         GameplayRejected: crate::commands::GameplayRejected,
         BatchProgress: crate::commands::BatchProgress,
-        StoryEvent: crate::ownership::StoryEvent,
         RowSet: crate::events::RowSet,
     }
 

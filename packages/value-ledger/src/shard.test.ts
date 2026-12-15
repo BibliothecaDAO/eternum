@@ -1,7 +1,7 @@
 import { gameRegistryRow } from "../../core/src/test-support/game-registry";
 import { gamesAbi as abi, gamesEvent, response } from "../test-support/abi";
 import { beforeEach, expect, it, vi } from "vitest";
-import { shortString, ec, CallData, CairoCustomEnum } from "starknet";
+import { shortString, ec, CallData } from "starknet";
 import { ShardOperator } from "./shard";
 import bindings from "../../../contracts/l3/world-native/schema/bindings.json";
 import { encodeNativeCommand } from "@bibliothecadao/provider";
@@ -238,7 +238,7 @@ it("credits a direct shop pack through the generated Games ABI", async () => {
     credit: {
       id: "0x99",
       account: "0x123",
-      pack_id: new CairoCustomEnum({ FillRelics10: {} }),
+      pack_id: 4,
     },
   });
   expect(rpc.execute).toHaveBeenCalledTimes(1);

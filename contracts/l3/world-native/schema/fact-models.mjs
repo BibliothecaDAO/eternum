@@ -390,6 +390,17 @@ export const factWireTypes = [
   },
   {
     type: "enum",
+    name: "world_native::fragments::ShopPackId",
+    variants: [
+      { name: "Welcome", type: "()" },
+      { name: "Expedition", type: "()" },
+      { name: "Refills10", type: "()" },
+      { name: "Rerolls10", type: "()" },
+      { name: "FillRelics10", type: "()" },
+    ],
+  },
+  {
+    type: "enum",
     name: "world_native::army_relics::RelicKind",
     variants: [
       {
@@ -1257,7 +1268,10 @@ export function defineFactModels({ struct, model: declare }) {
         { name: "game_id", type: "core::integer::u32" },
         { name: "id", type: "core::felt252" },
       ],
-      struct("fragments::PackCredit").filter(({ name }) => name !== "id"),
+      [
+        { name: "account", type: "core::starknet::contract_address::ContractAddress" },
+        { name: "pack_id", type: "world_native::fragments::ShopPackId" },
+      ],
     ),
     model(
       "Fragments",

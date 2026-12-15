@@ -2,7 +2,6 @@ import { Schema } from "effect";
 import { starknetWalletCredit } from "@bibliothecadao/eternum/starknet-wallet-grant";
 import { ShardOperator, type ShardTarget } from "@realms-world/value-ledger/shard";
 import { creditIdOf } from "@realms-world/identity/account";
-import { CairoCustomEnum } from "starknet";
 import { nativeFactModels, type NativeRows } from "../../../contracts/l3/world-native/schema/client.gen";
 import { sameFelt, type ShardConnection } from "./shard-rpc";
 import { mapOperatorChainError } from "./chain-refusal";
@@ -87,7 +86,7 @@ export async function creditFriendPack(target: FragmentCreditTarget, credit: Pac
   const onChain = {
     id: creditIdOf(credit.id).toString(),
     account,
-    pack_id: new CairoCustomEnum({ [credit.packId]: {} }),
+    pack_id: SHOP_PACK_IDS.indexOf(credit.packId),
   };
   try {
     await operator.admin("credit_pack", { game_id: credit.gameId, credit: onChain });

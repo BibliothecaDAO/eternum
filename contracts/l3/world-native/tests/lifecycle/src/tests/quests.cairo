@@ -573,7 +573,9 @@ fn credit_welcome_pack(d: super::Deployment, game_id: u32, at: u64) {
             crate::logic::fragments::credit_pack(
                 game_id,
                 crate::fragments::PackCredit {
-                    id: 'welcome', account: d.actor, pack_id: crate::fragments::ShopPackId::Welcome,
+                    id: 'welcome',
+                    account: d.actor,
+                    pack_id: crate::fragments::pack_id_index(crate::fragments::ShopPackId::Welcome),
                 },
             );
         },

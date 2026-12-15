@@ -3,6 +3,16 @@ import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { assertEventsInSchema, eventLayouts, uniqueEventLayouts } from "./event-layouts.mjs";
 
+test("Games carries no game catalog: its only enums are core types and its own event lists", async () => {
+  const { abi } = JSON.parse(
+    await readFile(new URL("../target/dev/world_native_Games.contract_class.json", import.meta.url), "utf8"),
+  );
+  const catalogs = abi
+    .filter(({ type, name }) => type === "enum" && !name.startsWith("core::") && !name.endsWith("::Event"))
+    .map(({ name }) => name);
+  assert.deepEqual(catalogs, []);
+});
+
 test("Games exposes the published player frame and roles", async () => {
   const { abi } = JSON.parse(
     await readFile(new URL("../target/dev/world_native_Games.contract_class.json", import.meta.url), "utf8"),

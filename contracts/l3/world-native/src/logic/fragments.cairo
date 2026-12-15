@@ -2,7 +2,7 @@ use starknet::ContractAddress;
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use crate::fragments::{
     BuyItem, FragmentCredit, GiftSealBought, PackCredit, SealCredit, ShopItemKind, ShopPackId, UseItem, item_kind_id,
-    item_price, pack_id_index,
+    item_price, pack_id_index, pack_of,
 };
 use crate::stamina::StaminaSourceTrait;
 
@@ -56,8 +56,8 @@ pub fn credit(game_id: u32, credit: FragmentCredit) {
 pub fn credit_pack(game_id: u32, credit: PackCredit) {
     assert!(credit.id != 0, "empty pack credit");
     assert!(credit.account != 0.try_into().unwrap(), "invalid pack account");
-    let pack_index = pack_id_index(credit.pack_id);
-    let receipt = (credit.account, pack_index);
+    let pack = pack_of(credit.pack_id);
+    let receipt = (credit.account, credit.pack_id);
     if let Some(previous) = crate::state::read().entry.pack_credits.read((game_id, credit.id)) {
         assert!(previous == receipt, "pack credit differs");
         return;
@@ -65,8 +65,8 @@ pub fn credit_pack(game_id: u32, credit: PackCredit) {
     let timestamp = starknet::get_block_timestamp();
     crate::game::assert_not_ended(crate::logic::game::game(game_id), timestamp);
     crate::state::write().entry.pack_credits.write((game_id, credit.id), Some(receipt));
-    emit('PackCredit', array![game_id.into(), credit.id], array![credit.account.into(), pack_index.into()]);
-    grant_pack_contents(game_id, credit.account, credit.pack_id, timestamp);
+    emit('PackCredit', array![game_id.into(), credit.id], array![credit.account.into(), credit.pack_id.into()]);
+    grant_pack_contents(game_id, credit.account, pack, timestamp);
 }
 
 pub fn credit_seal(game_id: u32, credit: SealCredit) {

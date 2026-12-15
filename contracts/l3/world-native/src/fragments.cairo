@@ -56,7 +56,7 @@ pub struct FragmentCredit {
 pub struct PackCredit {
     pub id: felt252,
     pub account: ContractAddress,
-    pub pack_id: ShopPackId,
+    pub pack_id: u8,
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
@@ -114,6 +114,11 @@ pub fn pack_id_index(pack: ShopPackId) -> u8 {
         ShopPackId::Rerolls10 => 3,
         ShopPackId::FillRelics10 => 4,
     }
+}
+
+pub fn pack_of(pack_id: u8) -> ShopPackId {
+    let mut fields = array![pack_id.into()].span();
+    Serde::deserialize(ref fields).expect('unknown pack')
 }
 
 pub fn item_price(kind: ShopItemKind) -> u128 {

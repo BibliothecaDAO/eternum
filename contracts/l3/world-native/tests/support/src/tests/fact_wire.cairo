@@ -55,6 +55,7 @@ pub struct FactWire {
     pub deep_day: crate::deep::DeepDay,
     pub deep_beast: crate::deep::DeepBeast,
     pub deep_pay: crate::deep::DeepPay,
+    pub shop_pack: crate::fragments::ShopPackId,
 }
 
 #[starknet::contract]
