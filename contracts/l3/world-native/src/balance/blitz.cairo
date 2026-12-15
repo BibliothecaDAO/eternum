@@ -3,6 +3,7 @@ pub mod exploration;
 pub mod land;
 pub mod map;
 pub mod points;
+pub mod rating;
 pub mod resources;
 pub mod rules;
 pub mod settlement;
