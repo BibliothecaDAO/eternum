@@ -3,35 +3,39 @@ use crate::discovery::Discovery;
 use crate::logic::blitz::map::{Find, HyperstructurePlace, Place, RealmPlace};
 use crate::resources::ResourceAmount;
 
-pub const EDGE_STEPS: u32 = 20;
+pub const EDGE_STEPS: u32 = 38;
 
 pub const REALM_PLACES: [RealmPlace; 6] = [
-    RealmPlace { place: Place { east: 16, north_east: 0 }, army_direction: 3 },
-    RealmPlace { place: Place { east: 0, north_east: 16 }, army_direction: 4 },
-    RealmPlace { place: Place { east: -16, north_east: 16 }, army_direction: 5 },
-    RealmPlace { place: Place { east: -16, north_east: 0 }, army_direction: 0 },
-    RealmPlace { place: Place { east: 0, north_east: -16 }, army_direction: 1 },
-    RealmPlace { place: Place { east: 16, north_east: -16 }, army_direction: 2 },
+    RealmPlace { place: Place { east: 30, north_east: 0 }, army_direction: 3 },
+    RealmPlace { place: Place { east: 0, north_east: 30 }, army_direction: 4 },
+    RealmPlace { place: Place { east: -30, north_east: 30 }, army_direction: 5 },
+    RealmPlace { place: Place { east: -30, north_east: 0 }, army_direction: 0 },
+    RealmPlace { place: Place { east: 0, north_east: -30 }, army_direction: 1 },
+    RealmPlace { place: Place { east: 30, north_east: -30 }, army_direction: 2 },
 ];
 
-pub const EMPTY_REALM_PLACES: [Place; 6] = [
-    Place { east: 8, north_east: 8 }, Place { east: -8, north_east: 16 }, Place { east: -16, north_east: 8 },
-    Place { east: -8, north_east: -8 }, Place { east: 8, north_east: -16 }, Place { east: 16, north_east: -8 },
+pub const CAMP_PLACES: [Place; 6] = [
+    Place { east: 15, north_east: 15 }, Place { east: -15, north_east: 30 }, Place { east: -30, north_east: 15 },
+    Place { east: -15, north_east: -15 }, Place { east: 15, north_east: -30 }, Place { east: 30, north_east: -15 },
 ];
 
-pub const HYPERSTRUCTURE_PLACES: [HyperstructurePlace; 4] = [
+pub const HYPERSTRUCTURE_PLACES: [HyperstructurePlace; 7] = [
     HyperstructurePlace { place: Place { east: 0, north_east: 0 }, points_per_second: 2000000 },
-    HyperstructurePlace { place: Place { east: 5, north_east: 5 }, points_per_second: 1000000 },
-    HyperstructurePlace { place: Place { east: -10, north_east: 5 }, points_per_second: 1000000 },
-    HyperstructurePlace { place: Place { east: 5, north_east: -10 }, points_per_second: 1000000 },
+    HyperstructurePlace { place: Place { east: 9, north_east: 9 }, points_per_second: 1000000 },
+    HyperstructurePlace { place: Place { east: -9, north_east: 18 }, points_per_second: 1000000 },
+    HyperstructurePlace { place: Place { east: -18, north_east: 9 }, points_per_second: 1000000 },
+    HyperstructurePlace { place: Place { east: -9, north_east: -9 }, points_per_second: 1000000 },
+    HyperstructurePlace { place: Place { east: 9, north_east: -18 }, points_per_second: 1000000 },
+    HyperstructurePlace { place: Place { east: 18, north_east: -9 }, points_per_second: 1000000 },
 ];
 
-pub const DARK_TILES: [u32; 6] = [193, 193, 193, 193, 193, 193];
+pub const DARK_TILES: [u32; 6] = [715, 715, 715, 715, 715, 715];
 
-pub const FINDS: [Find; 3] = [
-    Find { discovery: Discovery::Mine, count: 3 }, Find { discovery: Discovery::Camp, count: 3 },
-    Find { discovery: Discovery::Beasts, count: 1 },
+pub const FINDS: [Find; 2] = [
+    Find { discovery: Discovery::Mine, count: 3 }, Find { discovery: Discovery::Beasts, count: 1 },
 ];
+
+pub const CAMPS_IN_10K_TILES: u128 = 150;
 
 pub const LAIR_GRANTS: [ResourceAmount; 3] = [
     ResourceAmount { resource_type: 19, amount: 80000000000 },
