@@ -3003,6 +3003,42 @@
       }
     },
     {
+      "name": "HyperstructureHeld",
+      "identity": "0x487970657273747275637475726548656c64",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "since",
+          "type": "core::integer::u64",
+          "id": "0x73696e6365",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 1,
+      "absence": {
+        "parent": "Structure",
+        "value": "zero",
+        "meaning": "Nobody has held this hyperstructure yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "entity_id"
+        }
+      }
+    },
+    {
       "name": "PlayerStock",
       "identity": "0x506c6179657253746f636b",
       "scope": "game",
@@ -11147,5 +11183,5 @@
       ]
     }
   },
-  "identity": "1f7a73210cad5bbe9cce20dfe528d29a755d823fcd37a2e82d846a5a16c014bf"
+  "identity": "e28dc106de3c53055f3c021d6de7284b3bcad8b538b061c1bd233ca89cdc32e6"
 }
