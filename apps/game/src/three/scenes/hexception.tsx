@@ -76,8 +76,6 @@ import {
   type TargetedBuildingReconciliation,
 } from "@/three/scenes/hexception-building-reconciliation";
 import { dragPlots } from "@/three/scenes/plot-drag";
-import { projectWorldToScreen } from "@/three/utils/project-hex-to-screen";
-import { publishMapSelection } from "@/observability/map-selection";
 import { playBuildingSound } from "@/three/sound/utils";
 import { MatrixPool } from "@/three/utils/matrix-pool";
 import {
@@ -718,9 +716,6 @@ export default class HexceptionScene extends HexagonScene {
     const { structure, position: realmPosition } = this.selectRouteStructure(contractPosition);
     this.isEntered = true;
     this.bootstrapSceneOwnership();
-    publishMapSelection({
-      plotOnScreen: (plot) => projectWorldToScreen(this.interactiveHexManager.surfacePosition(plot), this.camera),
-    });
 
     const realmKey = `${realmPosition.col},${realmPosition.row}`;
     const realmChanged = !this.isInitialized || this.lastRealmKey !== realmKey;
@@ -803,7 +798,6 @@ export default class HexceptionScene extends HexagonScene {
 
   onSwitchOff(_nextSceneName?: SceneName) {
     this.isEntered = false;
-    publishMapSelection({ plotOnScreen: null });
     this.state.setSelectedBuildingHex(null);
     // Capture a zoom still waiting on its debounce so quick scene switches keep it.
     this.flushPendingLocalZoomPersist();

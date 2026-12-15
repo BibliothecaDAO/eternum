@@ -396,6 +396,7 @@ export abstract class HexagonScene {
   }
 
   private handleMouseMove(event: MouseEvent, raycaster: Raycaster): void {
+    if (isTouch(event)) return;
     if (event.buttons !== 0) {
       this.interactiveHexManager.clearHover();
       this.onHexagonMouseMove(null);
@@ -1462,3 +1463,5 @@ export abstract class HexagonScene {
     this.cameraTransitionListeners.forEach((listener) => listener(status));
   }
 }
+
+const isTouch = (event: MouseEvent): boolean => (event as PointerEvent).pointerType === "touch";

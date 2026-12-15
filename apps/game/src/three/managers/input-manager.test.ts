@@ -341,6 +341,32 @@ describe("InputManager touch", () => {
     expect(frameHarness.requestAnimationFrame).not.toHaveBeenCalled();
   });
 
+  it("tells a one-finger press and drag as a mouse press and a held mouse's moves, and the lifted finger as no click", () => {
+    const pressed = vi.fn();
+    const moved = vi.fn();
+    const clicked = vi.fn();
+    const fixture = createSubject();
+    fixture.manager.setSurface(fixture.surface);
+    fixture.manager.activate();
+    fixture.manager.addListener("mousedown", pressed);
+    fixture.manager.addListener("mousemove", moved);
+    fixture.manager.addListener("click", clicked);
+
+    fixture.surface.dispatchEvent(createTouchPointerEvent("pointerdown", 1, 150, 260));
+    fixture.surface.dispatchEvent(createTouchPointerEvent("pointermove", 1, 200, 260));
+    fixture.surface.dispatchEvent(createTouchPointerEvent("pointermove", 1, 250, 260));
+    fixture.surface.dispatchEvent(createTouchPointerEvent("pointerup", 1, 250, 260));
+
+    expect(pressed.mock.calls.map(([event]) => [event.clientX, event.button, event.pointerType])).toEqual([
+      [150, 0, "touch"],
+    ]);
+    expect(moved.mock.calls.map(([event]) => [event.clientX, event.buttons])).toEqual([
+      [200, 1],
+      [250, 1],
+    ]);
+    expect(clicked).not.toHaveBeenCalled();
+  });
+
   it("cancels the touch's end so the browser sends no click to whatever the tap put under the finger", () => {
     const fixture = createSubject();
     fixture.manager.setSurface(fixture.surface);

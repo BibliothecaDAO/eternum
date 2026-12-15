@@ -11,20 +11,16 @@ const mapCanvasRect = (): DOMRect => {
   return canvas.getBoundingClientRect();
 };
 
-export const projectWorldToScreen = (
-  world: Vector3,
-  camera: Camera,
-  rect = mapCanvasRect(),
-): { x: number; y: number } => {
+const toPagePoint = (world: Vector3, camera: Camera, rect: DOMRect): { x: number; y: number } => {
   const point = world.project(camera);
   return { x: rect.left + ((point.x + 1) * rect.width) / 2, y: rect.top + ((1 - point.y) * rect.height) / 2 };
 };
 
 /** Project either scene's normalized hex onto the shared map canvas. */
 export function projectHexToScreen(hex: HexPosition, camera: Camera): { x: number; y: number } {
-  return projectWorldToScreen(getWorldPositionForHex(hex), camera);
+  return toPagePoint(getWorldPositionForHex(hex), camera, mapCanvasRect());
 }
 
 export function projectHexEastEdgeToScreen(hex: HexPosition, camera: Camera): { x: number; y: number } {
-  return projectWorldToScreen(getWorldPositionForHex(hex).add(EAST_EDGE), camera);
+  return toPagePoint(getWorldPositionForHex(hex).add(EAST_EDGE), camera, mapCanvasRect());
 }
