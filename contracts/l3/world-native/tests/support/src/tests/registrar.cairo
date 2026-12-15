@@ -19,7 +19,7 @@ pub use crate::relics::ChestTiers;
 pub use crate::resources::{
     IResourceOperationsDispatcher, IResourceOperationsDispatcherTrait, ResourceKey, ResourceRule, ResourceSlot,
 };
-pub use crate::rules::{DISCOVER_CAMPS, HOME_REWARDS, RESOURCE_PRECISION};
+pub use crate::rules::{HOME_REWARDS, RESOURCE_PRECISION};
 pub use crate::settlement::{
     ISettlementCreationDispatcher, ISettlementCreationDispatcherTrait, ISettlementViewsDispatcher,
     ISettlementViewsDispatcherTrait, RealmCreation, SettlementCreation, SettlementMode,

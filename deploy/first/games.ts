@@ -112,7 +112,7 @@ async function main() {
   console.log(
     await boxCommand(target, revision, `record-blitz-roster ${environment} ${blitz} ${games.blitz.players.join(" ")}`),
   );
-  console.log(`Blitz is open, and its players are seated five minutes before it starts: ${link(blitz)}`);
+  console.log(`Blitz is open, and the value relay seats its players at its next minute: ${link(blitz)}`);
 }
 
 if (import.meta.main) main().catch(reportFailure);

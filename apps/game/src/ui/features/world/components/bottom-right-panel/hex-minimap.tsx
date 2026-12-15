@@ -20,7 +20,6 @@ import {
   getExplorerInfoFromTileOccupier,
   getStructureInfoFromTileOccupier,
   hasTileOccupier,
-  isTileOccupierReservedHyperstructure,
   isTileOccupierStructure,
   Position,
 } from "@bibliothecadao/eternum";
@@ -127,8 +126,7 @@ const readMinimapTileAt = (
 
 const hexKey = (hex: { col: number; row: number }) => `${hex.col}:${hex.row}`;
 
-const isMarkedStructure = (structure: StructureSpatialRenderable) =>
-  structure.entityId !== null && !structure.clearedSite;
+const isMarkedStructure = (structure: StructureSpatialRenderable) => !structure.clearedSite;
 
 const minimapTileOf = (
   hex: { col: number; row: number },
@@ -197,7 +195,6 @@ const getOccupierColor = (tile: MinimapTile) => {
   const type = tile.occupier_type ?? 0;
   if (!hasTileOccupier(type)) return null;
   if (type === TileOccupier.Spire) return "#67e8f9";
-  if (isTileOccupierReservedHyperstructure(type as TileOccupier)) return "#fbbf24";
   const isStructure = isTileOccupierStructure(type);
   return isStructure ? "#22d3ee" : "#f97316";
 };
@@ -249,7 +246,6 @@ const tilesMiddle = (tiles: readonly MinimapTile[], origin: HexPosition) => {
 const SITE_MEANINGS: Partial<Record<number, MinimapMarker["name"]>> = {
   [TileOccupier.Spire]: "spire",
   [TileOccupier.DormantSpire]: "spire",
-  [TileOccupier.ReservedHyperstructure]: "hyperstructure",
   [TileOccupier.EmptyRealm]: structureMeaning(StructureType.Realm),
   [TileOccupier.Chest]: "chest",
   [TileOccupier.SupplyPost]: "camp",

@@ -180,9 +180,8 @@ pnpm run deploy:cloudflare dev "$HOME/.realms-dev"
 players. It reads them from `games.json` in the private directory: `frontier` (`startsAt`, `endsAt`, `speed`) and
 `blitz` (`startsAt`, `players`, each a game account address). It refuses dates the launch service would refuse before it
 deploys anything, and names the latest end a Frontier game can have from its start. Every step sends only what is
-missing, so the same command again is the upgrade. Blitz seats open five minutes before its start: the value relay then
-seats the recorded players at its next minute. A recorded roster never changes: with another list of players, the
-command refuses.
+missing, so the same command again is the upgrade. The value relay seats the recorded Blitz players at its next minute.
+A recorded roster never changes: with another list of players, the command refuses.
 
 The box command needs Bun and SSH, with no dependency install or package build. A Git archive carries its source commit
 in `deploy/first/commit.txt`. The box command builds images on the target box and initializes the shard. Full output,

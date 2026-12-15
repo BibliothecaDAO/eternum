@@ -180,7 +180,6 @@ pub const ENTRY_OPEN: u8 = 1;
 pub const ENTRY_ROSTER: u8 = 2;
 
 pub const HOME_REWARDS: u32 = 1;
-pub const DISCOVER_CAMPS: u32 = 2;
 pub const UNOWNED_TARGETS: u32 = 32;
 pub const CAPTURE_VILLAGES: u32 = 64;
 pub const DEPTH_CONTENTS: u32 = 128;

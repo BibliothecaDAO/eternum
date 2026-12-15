@@ -41,7 +41,6 @@ describe("minimap tiles", () => {
           kind: "structure",
           spatialId: "entity:2784",
           entityId: 2784,
-          reserved: false,
           hexCoords: { alt: false, col: 2850, row: 8450 },
           occupierType: TileOccupier.RealmRegularLevel1,
         },
@@ -69,7 +68,6 @@ it("keeps an army visible on a cleared site's tile", () => {
         kind: "structure",
         spatialId: "entity:710",
         entityId: 710,
-        reserved: false,
         clearedSite: true,
         hexCoords: { alt: false, col: 40, row: 12 },
         occupierType: TileOccupier.Camp,
@@ -120,7 +118,6 @@ it("follows the projection by reading again only the hexes a change touches", ()
     kind: "structure" as const,
     spatialId: "entity:710" as const,
     entityId: 710,
-    reserved: false as const,
     hexCoords: { alt: false, col: 41, row: 12 },
     occupierType: TileOccupier.Camp,
   };

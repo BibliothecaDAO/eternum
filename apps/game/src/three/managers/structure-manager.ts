@@ -191,15 +191,13 @@ interface VisibleStructureRefreshOptions {
   workLane?: FrameBudgetWorkLane;
 }
 
-type EntityStructureRenderable = Extract<StructureSpatialRenderable, { reserved: false }>;
-
 // Structures inside the committed chunk's presentation bounds. Seeded by one bounds query per
 // chunk change and kept current from the projection change set, so a change batch never re-queries.
 interface VisibleStructureWindow {
   chunkKey: string;
   /** Contract-space bounds, matching the projection's coordinates. */
   bounds: WorldSpatialBounds;
-  structures: Map<ID, EntityStructureRenderable>;
+  structures: Map<ID, StructureSpatialRenderable>;
 }
 
 /** Scratch state shared by every slice of one visible pass. */
@@ -365,7 +363,7 @@ export class StructureManager {
     changes.forEach(({ previous, current }) => {
       this.invalidateStructureInfo(previous?.entityId);
       this.invalidateStructureInfo(current?.entityId);
-      if (previous && !previous.reserved && !current) {
+      if (previous && !current) {
         this.removeStructurePresentation(previous.entityId);
       }
     });
@@ -388,7 +386,7 @@ export class StructureManager {
 
       const wasVisible = structureWindow.structures.has(entityId);
       const visibleRenderable =
-        current && !current.reserved && isWithinBounds(current.hexCoords, structureWindow.bounds) ? current : undefined;
+        current && isWithinBounds(current.hexCoords, structureWindow.bounds) ? current : undefined;
       if (visibleRenderable) {
         structureWindow.structures.set(entityId, visibleRenderable);
       } else {
@@ -500,7 +498,7 @@ export class StructureManager {
   }
 
   private resolveStructureInfo(renderable: StructureSpatialRenderable): StructureInfo | undefined {
-    if (renderable.reserved || isClearedSite(renderable)) return undefined;
+    if (isClearedSite(renderable)) return undefined;
 
     const cached = this.structureInfoCache.get(renderable.entityId);
     if (cached) {
@@ -525,7 +523,7 @@ export class StructureManager {
     return structure;
   }
 
-  private buildSupplyPostInfo(renderable: EntityStructureRenderable): StructureInfo {
+  private buildSupplyPostInfo(renderable: StructureSpatialRenderable): StructureInfo {
     const gameId = configManager.getActiveGameId();
     const site = this.store?.get("ExpeditionSite", { game_id: gameId, entity_id: renderable.entityId });
     const home = site?.clear
@@ -540,7 +538,7 @@ export class StructureManager {
   }
 
   private buildSiteInfo(
-    renderable: EntityStructureRenderable,
+    renderable: StructureSpatialRenderable,
     structureType: StructureType,
     ownerAddress: bigint,
   ): StructureInfo {
@@ -568,10 +566,10 @@ export class StructureManager {
     this.unpresentableStructures.delete(normalizedEntityId);
   }
 
-  private buildStructureInfo(renderable: EntityStructureRenderable): StructureInfo | undefined {
+  private buildStructureInfo(renderable: StructureSpatialRenderable): StructureInfo | undefined {
     if (renderable.occupierType === TileOccupier.SupplyPost) return this.buildSupplyPostInfo(renderable);
     const renderInfo = getStructureInfoFromTileOccupier(renderable.occupierType);
-    if (!renderInfo || renderInfo.reserved) return undefined;
+    if (!renderInfo) return undefined;
 
     const structureComponent = this.store?.get("Structure", {
       game_id: configManager.getActiveGameId(),
@@ -876,8 +874,7 @@ export class StructureManager {
   }
 
   getTotalStructures() {
-    return this.worldSpatialProjection.getStructures(activeMapLayer()).filter((structure) => !structure.reserved)
-      .length;
+    return this.worldSpatialProjection.getStructures(activeMapLayer()).length;
   }
 
   private drawnRealmSkin(entityId: ID): "base" | "wonder" | null {
@@ -1883,9 +1880,9 @@ export class StructureManager {
 
     const { startRow, startCol } = parseChunkKey(chunkKey);
     const bounds = this.resolveStructurePresentationBounds(startRow, startCol);
-    const structures = new Map<ID, EntityStructureRenderable>();
+    const structures = new Map<ID, StructureSpatialRenderable>();
     this.queryStructuresInBounds(bounds).forEach((renderable) => {
-      if (!renderable.reserved) structures.set(renderable.entityId, renderable);
+      structures.set(renderable.entityId, renderable);
     });
     this.visibleStructureWindow = { chunkKey, bounds, structures };
     return this.visibleStructureWindow;
@@ -2081,8 +2078,6 @@ export class StructureManager {
     this.incomingTroopArrivalsByStructure.clear();
 
     this.worldSpatialProjection.getStructures(activeMapLayer()).forEach((renderable) => {
-      if (renderable.reserved) return;
-
       const nextArrivals = arrivalsByStructure[String(renderable.entityId)];
       if (nextArrivals?.length) this.incomingTroopArrivalsByStructure.set(renderable.entityId, nextArrivals);
 

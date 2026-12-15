@@ -1328,7 +1328,7 @@ export default class WorldmapScene extends WarpTravel {
   private syncStructureMarkers(changes: readonly StructureSpatialProjectionChange[]): void {
     changes.forEach(({ previous, current }) => {
       if (current) this.writeStructureMarker(current);
-      else if (previous?.entityId !== null && previous?.entityId !== undefined) {
+      else if (previous) {
         this.strategicMarkers.removeStructure(previous.entityId);
       }
     });
@@ -1354,7 +1354,6 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   private writeStructureMarker(structure: StructureSpatialRenderable): void {
-    if (structure.reserved) return;
     if (structure.clearedSite) {
       this.strategicMarkers.removeStructure(structure.entityId);
       return;
@@ -1505,7 +1504,7 @@ export default class WorldmapScene extends WarpTravel {
 
   private syncProjectedStructurePathfinding(changes: readonly StructureSpatialProjectionChange[]): void {
     changes.forEach(({ previous, current }) => {
-      if (previous && !previous.reserved) {
+      if (previous) {
         const previousHex = Position.fromContract({
           x: previous.hexCoords.col,
           y: previous.hexCoords.row,
@@ -1519,7 +1518,7 @@ export default class WorldmapScene extends WarpTravel {
         }
       }
 
-      if (current && !current.reserved && !current.clearedSite) {
+      if (current && !current.clearedSite) {
         const currentHex = Position.fromContract({
           x: current.hexCoords.col,
           y: current.hexCoords.row,
@@ -4069,8 +4068,7 @@ export default class WorldmapScene extends WarpTravel {
       deepZone,
       occupied: spire || structures.length > 0,
       reclaimsLand: structures.some((structure) => {
-        const category =
-          structure.entityId === null ? undefined : this.structureFactsOf(structure.entityId)?.base.category;
+        const category = this.structureFactsOf(structure.entityId)?.base.category;
         return category !== undefined && reclaimsLandFromWater(category);
       }),
     };
