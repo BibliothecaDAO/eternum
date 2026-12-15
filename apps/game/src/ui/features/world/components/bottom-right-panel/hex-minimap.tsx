@@ -23,7 +23,7 @@ import {
   isTileOccupierStructure,
   Position,
 } from "@bibliothecadao/eternum";
-import { HexPosition, StructureType, TileOccupier, type GameModeName } from "@bibliothecadao/types";
+import { HexPosition, TileOccupier, type GameModeName } from "@bibliothecadao/types";
 import {
   useCallback,
   useEffect,
@@ -246,7 +246,6 @@ const tilesMiddle = (tiles: readonly MinimapTile[], origin: HexPosition) => {
 const SITE_MEANINGS: Partial<Record<number, MinimapMarker["name"]>> = {
   [TileOccupier.Spire]: "spire",
   [TileOccupier.DormantSpire]: "spire",
-  [TileOccupier.EmptyRealm]: structureMeaning(StructureType.Realm),
   [TileOccupier.Chest]: "chest",
   [TileOccupier.SupplyPost]: "camp",
   ...Object.fromEntries(MAP_SITES.map((site) => [site.occupier, mapSite(site.kind).icon])),

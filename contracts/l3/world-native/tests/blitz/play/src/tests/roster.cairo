@@ -51,7 +51,8 @@ fn each_player_starts_on_a_place_of_the_map_with_one_guarded_realm_and_one_army_
             balance(d, home, crate::troops::troop_resource(TroopType::Paladin, 0)), 0, "no Scouts are left in stock",
         );
         assert!(crate::geometry::adjacent(army.coord, coord), "the army stands beside its realm");
-        assert_eq!(crate::geometry::distance(army.coord, super::map_center(d.games, game_id)), 15);
+        let center = super::map_center(d.games, game_id);
+        assert_eq!(crate::geometry::distance(army.coord, center), crate::geometry::distance(coord, center) - 1);
         seated.append(record.owner);
     }
     let owner_of_third = snforge_std::interact_with_state(

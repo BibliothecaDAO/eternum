@@ -4,9 +4,6 @@ pub fn site_guards(category: u8, seed: u256, rules: crate::rules::SliceRules, ti
     if category == crate::taxonomy::HYPERSTRUCTURE_CATEGORY {
         return hyperstructure_guards(seed, rules, timestamp);
     }
-    if category == crate::taxonomy::BEASTS_CATEGORY {
-        return array![heavy_guard(any_troop(seed), seed, rules, timestamp)].span();
-    }
     assert!(
         category == crate::taxonomy::MINE_CATEGORY || category == crate::taxonomy::CAMP_CATEGORY,
         "invalid guarded structure category",

@@ -13,7 +13,7 @@ import {
   seasonOneReleaseDefinition,
 } from "../config/native-preset";
 import { blitzExplorationRewards, blitzLineOf } from "../../../source/blitz/balance";
-import { blitzMap, darkTilesOfEachShare, type BlitzPlace } from "../../../source/blitz/map";
+import { blitzMap, type BlitzPlace } from "../../../source/blitz/map";
 import { balanceModules, blitzBalanceModules } from "../../../../contracts/l3/world-native/scripts/balance-modules";
 import {
   FRONTIER_ACCELERATED_PRESET_ID,
@@ -105,7 +105,6 @@ describe("native presets", () => {
         ...preset.settlement.realms.resources,
         ...preset.settlement.villages.resources,
         ...preset.settlement.villages.resource_pool,
-        ...preset.structures.camps.resources,
         ...preset.resources.mine_kinds.map(({ config }) => config),
       ];
       expect(grants.some(({ resource_type }) => resource_type >= 39 && resource_type <= 56)).toBe(false);
@@ -225,13 +224,12 @@ describe("native presets", () => {
     );
   });
 
-  test("Frontier sites carry no flat camp reward or rift-production table", () => {
+  test("Frontier sites carry no rift-production table", () => {
     const design = buildNativePreset(
       loadNativePresetConfiguration("madara.frontier", FRONTIER_PRESET_ID),
       FRONTIER_PRESET_ID,
     );
 
-    expect(design.structures.camps.resources).toEqual([]);
     for (const depth of design.settlement.depths) {
       for (const retired of ["mine_cap_min", "mine_cap_max", "mine_rate", "mine_chest"])
         expect(depth).not.toHaveProperty(retired);
@@ -1217,25 +1215,33 @@ const steps = ([east, northEast]: BlitzPlace, [otherEast, otherNorthEast]: Blitz
     Math.abs(east - otherEast + northEast - otherNorthEast),
   );
 
-test("every Blitz place is as far from the middle, from two empty realms and from a hyperstructure", () => {
+test("every Blitz castle is as far from the middle, from two fixed camps and from two hyperstructures", () => {
+  const nearestTwo = (from: BlitzPlace, places: readonly BlitzPlace[]) =>
+    places
+      .map((place) => steps(from, place))
+      .sort((left, right) => left - right)
+      .slice(0, 2);
   const towers = blitzMap.hyperstructures.slice(1).map(({ place }) => place);
   const distances = blitzMap.realms.map(({ place }) => ({
     middle: steps(place, [0, 0]),
-    emptyRealms: blitzMap.emptyRealms
-      .map((empty) => steps(place, empty))
-      .sort((left, right) => left - right)
-      .slice(0, 2),
-    tower: Math.min(...towers.map((tower) => steps(place, tower))),
+    camps: nearestTwo(place, blitzMap.camps),
+    towers: nearestTwo(place, towers),
   }));
-  expect(distances).toEqual(Array.from({ length: 6 }, () => ({ middle: 16, emptyRealms: [8, 8], tower: 11 })));
+  expect(distances).toEqual(Array.from({ length: 6 }, () => ({ middle: 30, camps: [15, 15], towers: [21, 21] })));
 });
 
-test("every Blitz share holds the same finds in its dark tiles", () => {
-  expect(darkTilesOfEachShare(blitzMap)).toEqual([193, 193, 193, 193, 193, 193]);
+test("every Blitz hyperstructure but the great one stands on the line between two castles", () => {
+  const castles = blitzMap.realms.map(({ place }) => place);
+  for (const { place } of blitzMap.hyperstructures.slice(1)) {
+    const [first, second] = castles.map((castle) => steps(place, castle)).sort((left, right) => left - right);
+    expect(first).toBe(second);
+  }
+});
+
+test("a Blitz tile rolls a rift and a camp from the preset's chances", () => {
   const { map } = blitzBalanceModules(blitzReleaseDefinition());
-  expect(map).toContain("pub const DARK_TILES: [u32; 6] = [193, 193, 193, 193, 193, 193];");
-  for (const find of ["Mine, count: 3", "Camp, count: 3", "Beasts, count: 1"])
-    expect(map).toContain(`Find { discovery: Discovery::${find} }`);
+  expect(map).toContain(`pub const RIFTS_IN_10K_TILES: u128 = ${blitzMap.riftsInHundredTiles * 100};`);
+  expect(map).toContain(`pub const CAMPS_IN_10K_TILES: u128 = ${blitzMap.campsInHundredTiles * 100};`);
 });
 
 test("the Blitz balance refuses the Frontier's definition", () => {

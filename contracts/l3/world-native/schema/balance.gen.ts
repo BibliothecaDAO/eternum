@@ -186,7 +186,7 @@ export const nativeRealmSkinConstants = {
   "GOLDEN_DEVCON_REALM_SKIN": 5
 } as const;
 export const nativeBlitzMapConstants = {
-  "EDGE_STEPS": 20
+  "EDGE_STEPS": 38
 } as const;
 export const nativeBlitzBuildingConstants = {
   "RAISED_TO": [
@@ -293,31 +293,7 @@ export const nativeBlitzFinds = {
       "rate": 1500000000
     }
   ],
-  "CAMP_PILE": [
-    {
-      "resource_type": 35,
-      "amount": 500000000000
-    },
-    {
-      "resource_type": 23,
-      "amount": 5000000000000
-    }
-  ],
-  "CAMP_LABOR_RATE": 1000000000,
-  "LAIR_PILE": [
-    {
-      "resource_type": 19,
-      "amount": 80000000000
-    },
-    {
-      "resource_type": 15,
-      "amount": 80000000000
-    },
-    {
-      "resource_type": 22,
-      "amount": 80000000000
-    }
-  ]
+  "CAMP_LABOR_RATE": 1000000000
 } as const;
 export const nativeBlitzLands = {
   "LAND_OF_BIOME": [

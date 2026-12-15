@@ -208,7 +208,7 @@ pub mod SettlementLogic {
             }
             self.settlements.write_progress(game_id, progress);
             if seated == size {
-                crate::logic::blitz::seating::place_hyperstructures(DomainContext { raw_root: root, ..context });
+                crate::logic::blitz::seating::place_sites(DomainContext { raw_root: root, ..context });
             }
             (size - seated).into()
         }

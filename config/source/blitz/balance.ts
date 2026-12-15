@@ -278,10 +278,6 @@ export const blitzBalance: ConfigPatch = {
   populationCapacity: { basePopulation: 0 },
   realmUpgradeCosts: blitzRealmUpgradeCosts,
   startingResources: blitzStartingResources,
-  campStartingResources: [
-    { resource: ResourcesIds.Wheat, min_amount: 500, max_amount: 500 },
-    { resource: ResourcesIds.Labor, min_amount: 5_000, max_amount: 5_000 },
-  ],
   // Half of Blitz's labor rate, the rate its camps produced at under the village rule.
   campLaborPerSecond: 1,
 };

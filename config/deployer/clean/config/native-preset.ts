@@ -200,10 +200,6 @@ function buildStructures(config: Config, preset: ReturnType<typeof nativePresetF
       };
     }),
     camps: {
-      resources: config.campStartingResources.map(({ resource, min_amount, max_amount }) => {
-        if (min_amount !== max_amount) throw new Error("Native camp preset requires the pinned fixed grants");
-        return { resource_type: resource, amount: scaled(min_amount, precision) };
-      }),
       labor_rate: scaled(config.campLaborPerSecond, precision),
     },
     upgrade_limits: { realm_max: config.realmMaxLevel - 1, village_max: config.villageMaxLevel - 1 },

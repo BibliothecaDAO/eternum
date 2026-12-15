@@ -106,11 +106,6 @@ pub mod MapState {
         write_occupancy(key, Some(TileOccupancy { entity_id, category, is_structure }));
     }
 
-    pub fn reserve(key: TileKey, category: u8) {
-        assert!(crate::logic::map::occupancy(key).is_none(), "occupied reservation tile");
-        write_occupancy(key, Some(TileOccupancy { entity_id: 0, category, is_structure: true }));
-    }
-
     pub fn vacate(key: TileKey, entity_id: u64) {
         let previous = crate::logic::map::occupancy(key).expect('undiscovered tile');
         assert!(!previous.is_structure, "cannot vacate structure");

@@ -104,7 +104,7 @@ pub fn leave_one_troop(d: super::Deployment, site: ResourceKey) {
 }
 
 #[test]
-fn a_taken_camp_gives_its_pile_once_and_works_from_then_on() {
+fn a_taken_camp_gives_nothing_but_its_labor() {
     let (d, home, id, camp) = explore_to(Discovery::Camp);
     leave_one_troop(d, camp);
     let taken_at = RESTED_AT + TWELVE_MINUTES;
@@ -113,8 +113,8 @@ fn a_taken_camp_gives_its_pile_once_and_works_from_then_on() {
     let labor = balance(d, home, crate::resources::LABOR);
     super::resource_commands::assert_executes(d, home.game_id, attack(id, camp), taken_at);
     assert_eq!(owner(d, camp), d.actor);
-    assert_eq!(balance(d, home, WHEAT) - wheat, 500 * RESOURCE_PRECISION);
-    assert_eq!(balance(d, home, crate::resources::LABOR) - labor, 5000 * RESOURCE_PRECISION);
+    assert_eq!(balance(d, home, WHEAT), wheat);
+    assert_eq!(balance(d, home, crate::resources::LABOR), labor);
     assert_eq!(rate(d, home, crate::resources::LABOR), crate::balance::structures::CAMP_LABOR_RATE);
 }
 
@@ -164,7 +164,7 @@ fn a_taken_realm_moves_what_it_makes_and_leaves_its_owner_the_stock() {
 }
 
 #[test]
-fn a_freed_camp_works_for_its_next_holder_and_pays_no_second_pile() {
+fn a_freed_camp_works_for_its_next_holder() {
     let (d, home, id, camp) = explore_to(Discovery::Camp);
     storm(d, id, camp, RESTED_AT);
     let later = RESTED_AT + 86400;
@@ -177,11 +177,9 @@ fn a_freed_camp_works_for_its_next_holder_and_pays_no_second_pile() {
             crate::logic::structures::StructureState::transfer_owner(camp, 0.try_into().unwrap());
         },
     );
-    let wheat = balance(d, realm, WHEAT);
     let action = super::play_fixture::TestAction { game_id: home.game_id, actor: rival, command: attack(army, camp) };
     assert!(super::play_fixture::play(d.games, action, 987654321, later + 3600));
     assert_eq!(owner(d, camp), rival);
-    assert_eq!(balance(d, realm, WHEAT), wheat);
     assert_eq!(rate(d, realm, crate::resources::LABOR), crate::balance::structures::CAMP_LABOR_RATE);
 }
 

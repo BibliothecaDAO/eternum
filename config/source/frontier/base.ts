@@ -60,7 +60,6 @@ export const frontierBaseConfig: ConfigPatch = mergeConfigPatches(arenaBaseConfi
   ],
   populationCapacity: { basePopulation: 0 },
   villageStartingResources: [],
-  campStartingResources: [],
   resources: {
     resourcePrecision: RESOURCE_PRECISION,
     productionBySimpleRecipe: troopRaiseCosts,

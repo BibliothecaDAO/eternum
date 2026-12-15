@@ -7,7 +7,6 @@ import {
   RIFT_MINE_KIND,
   ResourcesIds,
   StructureType,
-  formatAmount,
   formatRate,
   resourceName,
   sharedWords,
@@ -86,7 +85,6 @@ const openFind = (category: StructureType, mine_kind: number) => {
 it.each([
   [StructureType.Mine, RIFT_MINE_KIND, sharedWords.mineNames[RIFT_MINE_KIND].one, "rift"],
   [StructureType.Camp, 0, sharedWords.structureNames[StructureType.Camp].one, "camp"],
-  [StructureType.Beasts, 0, sharedWords.lair, "beasts"],
 ])("a Blitz find of kind %s says what it is beside its name", (category, mineKind, word, icon) => {
   const { host, name } = openFind(category, mineKind);
   expect(host.textContent).toContain(words.siteTitle(name, word, undefined));
@@ -95,31 +93,11 @@ it.each([
 
 const gives = (host: HTMLElement) =>
   [...host.querySelectorAll("[data-find-gains] [role=img]")].map((gain) => gain.getAttribute("aria-label"));
-const once = (amount: number, resource: ResourcesIds) => `${formatAmount(amount)} ${resourceName(resource, false)}`;
 const everyMinute = (amount: number, resource: ResourcesIds) =>
   `${formatRate(amount / 60)} ${resourceName(resource, false)}`;
 
-it("a find's panel says what taking it gives: a pile once, a flow by the minute", () => {
+it("a find's panel says what holding it gives by the minute", () => {
   expect(gives(openFind(StructureType.Mine, RIFT_MINE_KIND).host)).toEqual([everyMinute(600, ResourcesIds.Essence)]);
   unmount();
-  expect(gives(openFind(StructureType.Camp, 0).host)).toEqual([
-    everyMinute(60, ResourcesIds.Labor),
-    once(500, ResourcesIds.Wheat),
-    once(5_000, ResourcesIds.Labor),
-  ]);
-  unmount();
-  expect(gives(openFind(StructureType.Beasts, 0).host)).toEqual([
-    once(80, ResourcesIds.Adamantine),
-    once(80, ResourcesIds.Hartwood),
-    once(80, ResourcesIds.Dragonhide),
-  ]);
-});
-
-it("a camp's pile is given on its first capture only, and the panel says so", () => {
-  const firstCapture = (host: HTMLElement) => host.querySelector("[data-first-capture]")?.textContent ?? null;
-  expect(firstCapture(openFind(StructureType.Camp, 0).host)).toBe(words.entityDetail.onFirstCapture);
-  unmount();
-  expect(firstCapture(openFind(StructureType.Beasts, 0).host)).toBeNull();
-  unmount();
-  expect(firstCapture(openFind(StructureType.Mine, RIFT_MINE_KIND).host)).toBeNull();
+  expect(gives(openFind(StructureType.Camp, 0).host)).toEqual([everyMinute(60, ResourcesIds.Labor)]);
 });

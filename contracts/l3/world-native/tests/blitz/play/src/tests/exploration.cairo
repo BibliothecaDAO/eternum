@@ -15,23 +15,16 @@ fn explore_fish() -> u128 {
     crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_explore_fish_cost.into() * ARMY_UNITS
 }
 
-pub fn find_root(game_id: u32, expected: Discovery, tiles_drawn: u32) -> u256 {
-    let finds = crate::balance::map::FINDS.span();
-    let mut left = array![];
-    for find in finds {
-        left.append(*find.count);
-    }
-    let dark = *crate::balance::map::DARK_TILES.span().at(0) - tiles_drawn;
+pub fn find_root(game_id: u32, expected: Discovery, skip: u32) -> u256 {
+    let mut left = skip;
     for sample in 0..10000_u64 {
         let raw_root: u256 = sample.into();
         let mut root = raw_root;
-        let seed = crate::random::game_root(ref root, game_id);
-        let found = match crate::logic::blitz::discovery::pick(left.span(), dark, seed) {
-            Some(index) => *finds.at(index).discovery,
-            None => Discovery::None,
-        };
-        if found == expected {
-            return raw_root;
+        if crate::logic::blitz::discovery::draw(crate::random::game_root(ref root, game_id)) == expected {
+            if left == 0 {
+                return raw_root;
+            }
+            left -= 1;
         }
     }
     panic!("no matching Blitz discovery root in bounded fixture search")
@@ -175,9 +168,7 @@ fn an_army_that_finds_a_camp_reveals_no_tile_beyond_it_and_the_camp_holds_nothin
     let (camp, structure) = site_at(d, home.game_id, step_east(REALM_COORD, 2));
     assert_eq!(structure.base.category, crate::taxonomy::CAMP_CATEGORY);
     assert_light_guard(d, camp);
-    for grant in crate::balance::structures::CAMP_GRANTS.span() {
-        assert_eq!(balance(d, camp, *grant.resource_type), 0);
-    }
+    assert_eq!(structure.base.troop_max_explorer_count, 0);
     assert_eq!(
         resource(d)
             .resource_production(

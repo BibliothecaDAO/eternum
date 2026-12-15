@@ -228,11 +228,6 @@ export interface ResourceCost {
   amount: number;
 }
 
-export interface ResourceMinMax {
-  resource: ResourcesIds;
-  min_amount: number;
-  max_amount: number;
-}
 export interface HyperstructureResourceCostMinMax {
   resource_type: ResourcesIds;
   resource_completion_points: number;
@@ -436,7 +431,6 @@ export interface Config {
   };
   startingResources: ResourceCost[];
   villageStartingResources: ResourceCost[];
-  campStartingResources: ResourceMinMax[];
   campLaborPerSecond: number;
   realmUpgradeCosts: { [key in RealmLevels]: ResourceCost[] };
   realmMaxLevel: number;

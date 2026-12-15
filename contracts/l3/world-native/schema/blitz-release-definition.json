@@ -67,7 +67,7 @@
         "kingdom_guard_slots": 3,
         "empire_guard_slots": 4,
         "starting_guard": 1000,
-        "camp_armies": 1,
+        "camp_armies": 0,
         "light_guard_lower_bound": 999,
         "light_guard_upper_bound": 1499,
         "heavy_guard_lower_bound": 1499,
@@ -1630,16 +1630,6 @@
         }
       ],
       "camps": {
-        "resources": [
-          {
-            "resource_type": 35,
-            "amount": "500000000000"
-          },
-          {
-            "resource_type": 23,
-            "amount": "5000000000000"
-          }
-        ],
         "labor_rate": "1000000000"
       },
       "upgrade_limits": {

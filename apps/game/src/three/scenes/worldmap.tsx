@@ -1193,7 +1193,6 @@ export default class WorldmapScene extends WarpTravel {
       this.game.store,
       this.mapPlates.createScope("deep-site"),
       this.mapPlates.createScope("deep-gate"),
-      this.mapPlates.createScope("empty-realm"),
       this.getTerrainSurface(),
       this.compilePipelines,
     );
@@ -3909,9 +3908,7 @@ export default class WorldmapScene extends WarpTravel {
     if (this.usableSiteAt(hexCoords) !== null) return true;
     const { col, row } = contractHexOf(hexCoords);
     const occupier = getTileAt(this.game.store, activeMapLayer(), col, row)?.occupier_type;
-    return (
-      occupier === TileOccupier.DeepSite || occupier === TileOccupier.SupplyPost || occupier === TileOccupier.EmptyRealm
-    );
+    return occupier === TileOccupier.DeepSite || occupier === TileOccupier.SupplyPost;
   }
 
   /** The selection ring stands on the selected hex the selection derives: the tile every panel and card names. */

@@ -84,11 +84,6 @@ pub const CASTLE_FOR: [u8; 44] = [
     0, 0, 0, 0, 0,
 ];
 
-pub const CAMP_GRANTS: [ResourceAmount; 2] = [
-    ResourceAmount { resource_type: 35, amount: 500000000000 },
-    ResourceAmount { resource_type: 23, amount: 5000000000000 },
-];
-
 pub const CAMP_LABOR_RATE: u64 = 1000000000;
 
 pub const REALM_UPGRADE_MAX: u8 = 3;

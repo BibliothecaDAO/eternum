@@ -2940,11 +2940,6 @@ const BUILDING_PANEL_WORDS = {
   delete: "Delete",
 } as const;
 
-const EMPTY_REALM_WORDS = {
-  name: "Empty realm",
-  line: "Nobody owns this realm. Armies cannot enter it.",
-} as const;
-
 const TILE_PANEL_WORDS = {
   loadingStructure: "Loading structure...",
   lookAt: (map: string) => `Look at the ${map}`,
@@ -2986,7 +2981,6 @@ const ENTITY_DETAIL_WORDS = {
   noDefenders: "No defenders stationed.",
   noResources: "No resources stored.",
   gives: "Gives",
-  onFirstCapture: "on its first capture",
   showing: (visible: number, total: number) => `Showing ${visible} of ${total}`,
 } as const;
 
@@ -3424,7 +3418,6 @@ const en = {
   troopOrder: TROOP_ORDER_WORDS,
   production: PRODUCTION_WORDS,
   buildingPanel: BUILDING_PANEL_WORDS,
-  emptyRealm: EMPTY_REALM_WORDS,
   tilePanel: TILE_PANEL_WORDS,
   armyWarning: ARMY_WARNING_WORDS,
   entityDetail: ENTITY_DETAIL_WORDS,

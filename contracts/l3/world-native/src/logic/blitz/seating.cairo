@@ -12,9 +12,9 @@ use crate::troops::TroopType;
 
 pub const SEATS_AN_ORDER: u32 = 4;
 
-pub fn place_hyperstructures(context: ExecutionContext) {
-    crate::structures::IMapHyperstructuresDispatcherTrait::place_hyperstructures(
-        crate::structures::IMapHyperstructuresLibraryDispatcher {
+pub fn place_sites(context: ExecutionContext) {
+    crate::structures::IMapSitesDispatcherTrait::place_sites(
+        crate::structures::IMapSitesLibraryDispatcher {
             class_hash: crate::logic::release::class_of(context.game_id, crate::slots::STRUCTURES),
         },
         context.game_id,

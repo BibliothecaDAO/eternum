@@ -248,8 +248,6 @@ const STRUCTURE_NAMES = {
   [StructureType.DeepSite]: { one: "Deep Site", other: "Deep Sites" },
 } as const satisfies Record<StructureType, PluralForms>;
 
-const LAIR = "Lair";
-
 const MINE_NAMES = {
   [RIFT_MINE_KIND]: { one: "Rift", other: "Rifts" },
   [FRAGMENT_MINE_KIND]: { one: "Fragment Mine", other: "Fragment Mines" },
@@ -385,7 +383,6 @@ const en = {
   resourceTierNames: RESOURCE_TIER_NAMES,
   structureNames: STRUCTURE_NAMES,
   mineNames: MINE_NAMES,
-  lair: LAIR,
   buildingNames: BUILDING_NAMES,
   realmLevelNames: REALM_LEVEL_NAMES,
   guardSlotNames: GUARD_SLOT_NAMES,

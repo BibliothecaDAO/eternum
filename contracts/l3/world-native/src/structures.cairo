@@ -129,8 +129,8 @@ pub trait IStructureOperations<T> {
 }
 
 #[starknet::interface]
-pub trait IMapHyperstructures<T> {
-    fn place_hyperstructures(ref self: T, game_id: u32, context: crate::commands::ActionContext);
+pub trait IMapSites<T> {
+    fn place_sites(ref self: T, game_id: u32, context: crate::commands::ActionContext);
 }
 
 #[cfg(feature: "blitz")]
@@ -147,9 +147,6 @@ pub fn discovered_structure(
         ),
         Discovery::Camp => (
             crate::taxonomy::CAMP_CATEGORY, crate::taxonomy::CAMP_OCCUPIER, capacities.camp_capacity, camp_armies, 1,
-        ),
-        Discovery::Beasts => (
-            crate::taxonomy::BEASTS_CATEGORY, crate::taxonomy::BEASTS_OCCUPIER, capacities.camp_capacity, 0, 1,
         ),
         Discovery::Hyperstructure => (
             crate::taxonomy::HYPERSTRUCTURE_CATEGORY,

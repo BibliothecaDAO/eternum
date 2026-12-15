@@ -24,17 +24,15 @@ fn occupier(d: super::Deployment, game_id: u32, coord: Coord) -> Option<TileOccu
 }
 
 #[test]
-fn the_map_shows_every_hyperstructure_and_empty_realm_from_the_start() {
+fn the_map_shows_every_hyperstructure_and_fixed_camp_from_the_start() {
     let (d, game_id, _) = seated_pair();
     for index in 0..crate::balance::map::HYPERSTRUCTURE_PLACES.span().len() {
         assert_eq!(
             occupier(d, game_id, site(d, game_id, index)).unwrap().category, crate::taxonomy::HYPERSTRUCTURE_OCCUPIER,
         );
     }
-    for empty in crate::balance::map::EMPTY_REALM_PLACES.span() {
-        assert_eq!(
-            occupier(d, game_id, place(d, game_id, *empty)).unwrap().category, crate::taxonomy::EMPTY_REALM_OCCUPIER,
-        );
+    for camp in crate::balance::map::CAMP_PLACES.span() {
+        assert_eq!(occupier(d, game_id, place(d, game_id, *camp)).unwrap().category, crate::taxonomy::CAMP_OCCUPIER);
     }
 }
 
