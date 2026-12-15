@@ -43,12 +43,10 @@ pub fn rate_match(game_id: u32) {
 }
 
 pub fn with_gear(game_id: u32, account: ContractAddress, current: u128, calculated: u128) -> u128 {
-    if calculated > current
-        && crate::logic::fragments::try_consume_item(game_id, account, ShopItemKind::Sword) {
+    if calculated > current && crate::logic::fragments::try_consume_item(game_id, account, ShopItemKind::Sword) {
         return current + (calculated - current) * 2;
     }
-    if calculated < current
-        && crate::logic::fragments::try_consume_item(game_id, account, ShopItemKind::Shield) {
+    if calculated < current && crate::logic::fragments::try_consume_item(game_id, account, ShopItemKind::Shield) {
         return current - (current - calculated) / 2;
     }
     calculated

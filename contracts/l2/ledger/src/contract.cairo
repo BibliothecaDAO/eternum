@@ -1,7 +1,7 @@
 use core::poseidon::poseidon_hash_span;
 use game_ledger::types::{
-    BlitzSeason, Chest, ChestBandPreset, FrontierSeason, GameKey, PlayerResult, Preset,
-    RankedPlayer, Registration, Slot, SlotKey, WithdrawalPayment,
+    BlitzSeason, Chest, ChestBandPreset, FrontierSeason, GameKey, PlayerResult, Preset, RankedPlayer, Registration,
+    Slot, SlotKey, WithdrawalPayment,
 };
 use starknet::ContractAddress;
 
@@ -154,8 +154,8 @@ pub mod GameLedger {
     use core::num::traits::Zero;
     use game_ledger::chests::{draw_item_index, draw_outcome, outcome_weights, rank_band};
     use game_ledger::types::{
-        BlitzSeason, Chest, ChestBandPreset, ChestContent, FrontierSeason, GameKey, PlayerResult,
-        Preset, RankedPlayer, Registration, Slot, SlotKey, WithdrawalPayment,
+        BlitzSeason, Chest, ChestBandPreset, ChestContent, FrontierSeason, GameKey, PlayerResult, Preset, RankedPlayer,
+        Registration, Slot, SlotKey, WithdrawalPayment,
     };
     use openzeppelin::access::accesscontrol::{AccessControlComponent, DEFAULT_ADMIN_ROLE};
     use openzeppelin::introspection::src5::SRC5Component;

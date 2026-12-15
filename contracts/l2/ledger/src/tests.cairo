@@ -342,7 +342,10 @@ fn admin_can_upgrade_without_losing_state() {
     upgradeable.upgrade(class_hash);
     stop_cheat_caller_address(fixture.ledger_address);
 
-    assert!(fixture.ledger.get_preset(PRESET_ID).claim_window_seconds == 7 * 24 * 60 * 60, "upgrade should preserve ledger storage");
+    assert!(
+        fixture.ledger.get_preset(PRESET_ID).claim_window_seconds == 7 * 24 * 60 * 60,
+        "upgrade should preserve ledger storage"
+    );
 }
 
 #[test]
@@ -1065,7 +1068,9 @@ fn a_stored_token_or_credit_weight_draws_among_the_cosmetics() {
     let fixture = deploy_reward_fixture(1);
     let old_band = ChestBandPreset {
         metadata: 0x301,
-        odds: ChestOdds { common: 1000, uncommon: 0, rare: 0, epic: 0, legendary: 0, lords: 5000, sword: 3000, shield: 1000 },
+        odds: ChestOdds {
+            common: 1000, uncommon: 0, rare: 0, epic: 0, legendary: 0, lords: 5000, sword: 3000, shield: 1000,
+        },
         lords_shares: 4,
     };
     let mut serialized = array![];
@@ -1084,7 +1089,9 @@ fn a_stored_token_or_credit_weight_draws_among_the_cosmetics() {
     assert!(cosmetics.owner_of(1) == player(0));
     assert!(
         IRealmsCollectibleMetadataDispatcher { contract_address: fixture.cosmetics_address }
-            .get_metadata_raw(1) == *test_items().at(0).at(0),
+            .get_metadata_raw(1) == *test_items()
+            .at(0)
+            .at(0),
     );
     assert!(fixture.lords.balance_of(player(0)) == 0);
 }
