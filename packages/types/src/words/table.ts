@@ -136,6 +136,7 @@ const REVERT_WORDS = {
   noRealm: "You hold no realm in this match.",
   gearAtMatchEnd: "A Sword or a Shield works by itself when a Blitz match ends.",
   seasonShopOnly: "Swords and Shields are sold in the season's shop.",
+  noBlitzSeason: "No Blitz season is open.",
 } as const;
 
 const AGES = {

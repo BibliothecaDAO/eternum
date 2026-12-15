@@ -5,9 +5,9 @@ use crate::army_relics::RelicKind;
 use crate::fragments::{
     BuyItem, EXPEDITION_PACK_FILL_RELICS, EXPEDITION_PACK_REFILLS, EXPEDITION_PACK_REROLLS, FILL_RELICS_PACK_QTY,
     FragmentCredit, ITEM_PRICE_FILL_RELICS, ITEM_PRICE_OATH_REROLL, ITEM_PRICE_STAMINA_REFILL, PACK_PRICE_EXPEDITION,
-    PackCredit, REFILL_PACK_QTY, REROLL_PACK_QTY, SEAL_FRAGMENTS, STARKNET_WALLET_FRAGMENTS, SealCredit, ShopItemKind,
-    ShopPackId, UseItem, WELCOME_PACK_BOOST_SECONDS, WELCOME_PACK_FRAGMENTS, WELCOME_PACK_REFILLS, WELCOME_PACK_REROLLS,
-    pack_id_index,
+    PackCredit, REFILL_PACK_QTY, REROLL_PACK_QTY, SEAL_FRAGMENTS, STARKNET_WALLET_FRAGMENTS, SWORDS_SHIELDS_PACK_QTY,
+    SealCredit, ShopItemKind, ShopPackId, UseItem, WELCOME_PACK_BOOST_SECONDS, WELCOME_PACK_FRAGMENTS,
+    WELCOME_PACK_REFILLS, WELCOME_PACK_REROLLS, pack_id_index,
 };
 use crate::stamina::StaminaSourceTrait;
 use crate::troops::{ExplorerRecordTrait, StaminaSource};
@@ -443,6 +443,24 @@ fn packs_grant_expected_bundles_and_welcome_grants_fragments_and_five_day_boost_
         held_items(d, game_id, ShopItemKind::FillRelics),
         EXPEDITION_PACK_FILL_RELICS.into() + FILL_RELICS_PACK_QTY.into(),
     );
+}
+
+#[test]
+fn a_swords_and_shields_pack_bought_in_any_game_fills_the_season_game_s_shop() {
+    let (d, game_id, _) = super::registrar::setup_frontier_relics();
+    super::entry::set_operator(d, super::authority());
+    snforge_std::start_cheat_block_timestamp(d.games, FIXTURE_START + 10);
+    let pack = PackCredit { id: 'gear', account: d.actor, pack_id: pack_id_index(ShopPackId::SwordsShields5) };
+    assert!(!credit_pack(d, game_id, pack));
+    let season = game_id + 1;
+    snforge_std::interact_with_state(
+        d.games,
+        || starknet::storage::StoragePointerWriteAccess::write(crate::state::write().entry.current_season, season),
+    );
+    assert!(credit_pack(d, game_id, pack));
+    assert_eq!(held_items(d, season, ShopItemKind::Sword), SWORDS_SHIELDS_PACK_QTY.into());
+    assert_eq!(held_items(d, season, ShopItemKind::Shield), SWORDS_SHIELDS_PACK_QTY.into());
+    assert_eq!(held_items(d, game_id, ShopItemKind::Sword), 0);
 }
 
 #[test]

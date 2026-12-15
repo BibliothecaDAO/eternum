@@ -23,4 +23,5 @@ export const CONTRACT_REASON_WORDS: Readonly<Record<string, string>> = {
   "player has no stock": REVERT.noRealm,
   "a match spends swords and shields at its end": REVERT.gearAtMatchEnd,
   "swords and shields are sold in the season's shop": REVERT.seasonShopOnly,
+  "no Blitz season is open": REVERT.noBlitzSeason,
 };

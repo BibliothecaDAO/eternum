@@ -143,8 +143,10 @@ fn grant_pack_contents(game_id: u32, account: ContractAddress, pack_id: ShopPack
             add_items(game_id, account, ShopItemKind::FillRelics, crate::fragments::FILL_RELICS_PACK_QTY);
         },
         ShopPackId::SwordsShields5 => {
-            add_items(game_id, account, ShopItemKind::Sword, crate::fragments::SWORDS_SHIELDS_PACK_QTY);
-            add_items(game_id, account, ShopItemKind::Shield, crate::fragments::SWORDS_SHIELDS_PACK_QTY);
+            let season = crate::state::read().entry.current_season.read();
+            assert!(season != 0, "no Blitz season is open");
+            add_items(season, account, ShopItemKind::Sword, crate::fragments::SWORDS_SHIELDS_PACK_QTY);
+            add_items(season, account, ShopItemKind::Shield, crate::fragments::SWORDS_SHIELDS_PACK_QTY);
         },
     }
 }
