@@ -2228,7 +2228,7 @@ const BLITZ_QUEUE_WORDS = {
   waiting: (time: string) => `Waiting ${time}`,
   botsIn: (time: string) => `Bots take the empty seats in ${time}`,
   waitingForPlayer: "Bots take the empty seats once another player joins you.",
-  leave: "Leave the queue",
+  leave: "Stop looking",
   matchFound: "Match found",
   startsIn: (time: string) => `The match starts in ${time}`,
   noMatch: "No match found",
