@@ -629,9 +629,9 @@ describe("troops", () => {
     const named = (count?: number) =>
       TROOP_TYPES.flatMap((troop) => TROOP_TIERS.map((tier) => troopName(troop, tier, false, count)));
     const many = {
-      [TroopType.Knight]: ["Knights", "Sentinels", "Dreadknights"],
-      [TroopType.Archer]: ["Archers", "Rangers", "Stormcallers"],
-      [TroopType.Paladin]: ["Scouts", "Hussars", "Dragon Riders"],
+      [TroopType.Knight]: ["Knights", "Sentinels", "Royal Guardians"],
+      [TroopType.Archer]: ["Archers", "Rangers", "Beast Hunters"],
+      [TroopType.Paladin]: ["Scouts", "Lancers", "Dragon Riders"],
     };
     expect(named()).toEqual(TROOP_TYPES.flatMap((troop) => many[troop]));
     expect(named(1).map((name) => `${name}s`)).toEqual(named(2));
