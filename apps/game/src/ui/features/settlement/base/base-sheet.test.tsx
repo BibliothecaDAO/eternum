@@ -17,7 +17,9 @@ import type { GameClient } from "@bibliothecadao/eternum";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-game-client";
 import { InGame } from "@/testing/in-game";
+import { shortfallLine } from "@/ui/design-system/kit/reasons";
 import { words } from "@/ui/design-system/kit/words";
+import { storePriceKind } from "@/ui/features/frontier/stores";
 import {
   AN_ARMY_LINE,
   BASE_REALM_ID,
@@ -212,6 +214,9 @@ it("does not raise a mine the stock cannot pay", () => {
   const { choose, raise } = openBase(1_500, { level: CITY, essence: 299 });
   choose(BuildingType.ResourceCopper);
   expect(raise(BuildingType.ResourceCopper)!.disabled).toBe(true);
+  expect(raise(BuildingType.ResourceCopper)!.textContent).toContain(
+    shortfallLine({ kind: "short", of: storePriceKind(ResourcesIds.Essence), held: 299, need: 300 }),
+  );
 });
 
 it("shows what each level of a line makes, and the copies of them all", () => {

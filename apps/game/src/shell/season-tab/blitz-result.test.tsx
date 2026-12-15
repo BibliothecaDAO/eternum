@@ -129,6 +129,13 @@ it("ranks every seated player of a settled match by points, equal points on one 
   await vi.waitFor(() => expect(board(tied).map(({ rank }) => rank)).toEqual(["1", "1", "3"]));
 });
 
+it("gives no medal to a player who scored nothing, though all share the first rank", async () => {
+  shown.points = {};
+  const container = await open();
+  await vi.waitFor(() => expect(board(container).map(({ rank }) => rank)).toEqual(["1", "1", "1"]));
+  expect(container.querySelectorAll("[data-medal]")).toHaveLength(0);
+});
+
 it("waits for an ended match to settle, as its last points are paid then", async () => {
   shown.status = "Ended";
   const container = await open();

@@ -3,7 +3,7 @@ import { useAllInFlight } from "@/hooks/store/use-actions-in-flight";
 import { Icon } from "@/ui/design-system/icon";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { HudButton, HudChip, HudPrice, HudRow } from "@/ui/design-system/kit/hud-elements";
-import { reasonLine } from "@/ui/design-system/kit/reasons";
+import { RefusedVerb } from "@/ui/features/frontier/refused-verb";
 import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import { Gives } from "@/ui/features/frontier/build/build-view";
@@ -156,16 +156,22 @@ const RaiseControl = ({
   raise: Raise;
   sending: boolean;
   onRaise: (to: BuildingType) => Promise<void>;
-}) => (
-  <span data-tip={raise.short && reasonLine(raise.short)}>
+}) =>
+  raise.short ? (
+    <RefusedVerb
+      inline
+      icon="upgrade"
+      word={words.buildingLine.raise(buildingName(raise.to, false))}
+      refusal={{ reason: raise.short }}
+    />
+  ) : (
     <HudButton
       kind="primary"
       icon="upgrade"
       aria-label={words.buildingLine.raise(buildingName(raise.to, false))}
-      disabled={sending || raise.short !== undefined}
+      disabled={sending}
       onClick={() => onRaise(raise.to)}
     >
       <HudPrice prices={raise.prices} />
     </HudButton>
-  </span>
-);
+  );
