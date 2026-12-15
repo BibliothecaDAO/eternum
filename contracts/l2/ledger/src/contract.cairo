@@ -1,6 +1,6 @@
 use core::poseidon::poseidon_hash_span;
 use game_ledger::types::{
-    BlitzSeason, Chest, ChestBandPreset, Credits, FrontierSeason, GameKey, MmrPreview, PlayerResult, Preset,
+    BlitzSeason, Chest, ChestBandPreset, FrontierSeason, GameKey, PlayerResult, Preset,
     RankedPlayer, Registration, Slot, SlotKey, WithdrawalPayment,
 };
 use starknet::ContractAddress;
@@ -10,7 +10,6 @@ pub const OPERATOR_ROLE: felt252 = selector!("OPERATOR_ROLE");
 const BPS: u256 = 10_000;
 // One settlement tick must fit after the last scheduled game.
 const BLITZ_SETTLEMENT_MARGIN_SECONDS: u64 = 600;
-const MMR_PRECISION: u256 = 1_000_000_000_000_000_000;
 
 pub fn result_commitment(key: GameKey, ranked: Span<RankedPlayer>) -> felt252 {
     let mut payload = array!['ETERNUM_BLITZ_RESULT', 3, key.shard, key.game_id.into(), ranked.len().into()];
@@ -123,31 +122,23 @@ pub trait IGameLedger<TState> {
     fn open_season(ref self: TState, season_id: u32, preset_id: u32, start: u64, end: u64);
     fn get_season(self: @TState, season_id: u32) -> BlitzSeason;
     fn open_slot(ref self: TState, key: SlotKey, season_id: u32, preset_id: u32, close: u64, end: u64);
-    fn register(ref self: TState, key: SlotKey, sword: bool, shield: bool);
+    fn register(ref self: TState, key: SlotKey);
     fn cancel_slot(ref self: TState, key: SlotKey);
     fn abort_slot(ref self: TState, key: SlotKey);
     fn refund(ref self: TState, key: SlotKey);
     fn mark_refundable(ref self: TState, key: SlotKey, wallets: Array<ContractAddress>);
     fn get_result_commitment(self: @TState, key: GameKey) -> felt252;
     fn apply_results(ref self: TState, key: SlotKey, game_id: u32, ranked: Array<RankedPlayer>);
-    fn preview_mmr(self: @TState, key: SlotKey, ranked: Array<RankedPlayer>) -> Array<MmrPreview>;
     fn open_request(ref self: TState, token_id: u256);
     fn open_finish(ref self: TState, token_id: u256);
     fn get_chest_band(self: @TState, preset_id: u32, band: u8) -> ChestBandPreset;
     fn get_cosmetic_items(self: @TState, preset_id: u32, rarity: u8) -> Array<u128>;
     fn get_chest(self: @TState, token_id: u256) -> Chest;
-    fn get_credits(self: @TState, owner: ContractAddress) -> Credits;
     fn get_preset(self: @TState, preset_id: u32) -> Preset;
     fn get_slot(self: @TState, key: SlotKey) -> Slot;
     fn get_registration(self: @TState, key: SlotKey, owner: ContractAddress) -> Registration;
     fn get_registrations(self: @TState, key: SlotKey, from: u64, limit: u32) -> Array<(ContractAddress, u64)>;
     fn get_player_result(self: @TState, key: GameKey, owner: ContractAddress) -> PlayerResult;
-}
-
-#[starknet::interface]
-pub trait IMMRToken<TState> {
-    fn get_player_mmr(self: @TState, player: ContractAddress) -> u256;
-    fn update_mmr_batch(ref self: TState, updates: Array<(ContractAddress, u256)>);
 }
 
 #[starknet::interface]
@@ -162,9 +153,8 @@ pub mod GameLedger {
     use core::dict::Felt252Dict;
     use core::num::traits::Zero;
     use game_ledger::chests::{draw_item_index, draw_outcome, outcome_weights, rank_band};
-    use game_ledger::mmr::MmrCalculatorImpl;
     use game_ledger::types::{
-        BlitzSeason, Chest, ChestBandPreset, ChestContent, Credits, FrontierSeason, GameKey, MmrPreview, PlayerResult,
+        BlitzSeason, Chest, ChestBandPreset, ChestContent, FrontierSeason, GameKey, PlayerResult,
         Preset, RankedPlayer, Registration, Slot, SlotKey, WithdrawalPayment,
     };
     use openzeppelin::access::accesscontrol::{AccessControlComponent, DEFAULT_ADMIN_ROLE};
@@ -178,7 +168,7 @@ pub mod GameLedger {
     use starknet::{ClassHash, ContractAddress, SyscallResultTrait};
     use super::{
         BLITZ_SETTLEMENT_MARGIN_SECONDS, BPS, ICollectibleDispatcher, ICollectibleDispatcherTrait, IGameLedger,
-        IMMRTokenDispatcher, IMMRTokenDispatcherTrait, MMR_PRECISION, OPERATOR_ROLE, PAUSER_ROLE, result_commitment,
+        OPERATOR_ROLE, PAUSER_ROLE, result_commitment,
     };
 
     component!(path: SRC5Component, storage: src5, event: SRC5Event);
@@ -217,7 +207,6 @@ pub mod GameLedger {
         cosigner_epoch: u64,
         treasury: ContractAddress,
         lords: ContractAddress,
-        mmr_token: ContractAddress,
         loot_chest: ContractAddress,
         cosmetics: ContractAddress,
         seasons: Map<u32, BlitzSeason>,
@@ -226,7 +215,6 @@ pub mod GameLedger {
         chest_bands: Map<(u32, u8), ChestBandPreset>,
         cosmetic_items: Map<(u32, u8, u32), u128>,
         cosmetic_counts: Map<(u32, u8), u32>,
-        credits: Map<ContractAddress, Credits>,
         presets: Map<u32, Preset>,
         preset_exists: Map<u32, bool>,
         slots: Map<SlotKey, Slot>,
@@ -439,21 +427,18 @@ pub mod GameLedger {
         operator: ContractAddress,
         treasury: ContractAddress,
         lords: ContractAddress,
-        mmr_token: ContractAddress,
         loot_chest: ContractAddress,
         cosmetics: ContractAddress,
         cosigner_public_key: felt252,
     ) {
         assert!(cosigner_public_key != 0, "Ledger: zero cosigner");
         self.cosigner_public_key.write(cosigner_public_key);
-        self.assert_constructor_addresses(admin, operator, treasury, lords, mmr_token, loot_chest, cosmetics);
+        self.assert_constructor_addresses(admin, operator, treasury, lords, loot_chest, cosmetics);
         self.accesscontrol.initializer();
         self.accesscontrol._grant_role(DEFAULT_ADMIN_ROLE, admin);
         self.accesscontrol._grant_role(OPERATOR_ROLE, operator);
         self.treasury.write(treasury);
         self.lords.write(lords);
-        self.mmr_token.write(mmr_token);
-
         self.loot_chest.write(loot_chest);
         self.cosmetics.write(cosmetics);
     }
@@ -880,13 +865,11 @@ pub mod GameLedger {
             self.emit(SlotOpened { key, season_id, preset_id, close, end });
         }
 
-        fn register(ref self: ContractState, key: SlotKey, sword: bool, shield: bool) {
+        fn register(ref self: ContractState, key: SlotKey) {
             self.pausable.assert_not_paused();
             let owner = starknet::get_caller_address();
-            let slot = self.assert_registration_open(key, owner);
-            let preset = self.presets.entry(slot.preset_id).read();
-            let payment = self.record_paid_registration(key, owner, sword, shield, preset);
-            self.pull_lords(owner, payment);
+            self.assert_registration_open(key, owner);
+            self.record_registration(key, owner);
             self.emit(Registered { key, owner });
         }
 
@@ -916,17 +899,12 @@ pub mod GameLedger {
             assert!(slot.exists && (slot.cancelled || registration.refundable), "Ledger: registration not refundable");
             assert!(registration.game_id == 0, "Ledger: registration already settled");
             let amount = registration.paid;
-            assert!(amount > 0 || registration.sword_credit || registration.shield_credit, "Ledger: nothing to refund");
-            self.restore_credits(owner, registration);
-            registration.sword_credit = false;
-            registration.shield_credit = false;
+            assert!(amount > 0, "Ledger: nothing to refund");
             registration.paid = 0;
             slot.pool -= amount;
             self.registrations.entry((key, owner)).write(registration);
             self.slots.entry(key).write(slot);
-            if amount > 0 {
-                self.send_lords(owner, amount);
-            }
+            self.send_lords(owner, amount);
             self.emit(Refunded { key, owner, amount });
         }
 
@@ -938,13 +916,10 @@ pub mod GameLedger {
             assert!(game_id != 0, "Ledger: zero game id");
             let game_key = GameKey { shard: key.shard, game_id };
             assert!(self.result_commitments.entry(game_key).read() == 0, "Ledger: results already applied");
-            let preset = self.presets.entry(slot.preset_id).read();
             let pool = self.validate_and_record_results(key, game_key, ranked.span());
             let commitment = result_commitment(game_key, ranked.span());
             self.send_game_pool_to_treasury(key, slot, pool);
             self.result_commitments.entry(game_key).write(commitment);
-            self.apply_mmr(key, game_key, ranked.span(), preset);
-            self.record_result_ratings(game_key, ranked.span());
             self.mint_chests(game_key, slot, ranked.span());
             self
                 .emit(
@@ -956,16 +931,6 @@ pub mod GameLedger {
                         pool,
                     },
                 );
-        }
-
-        fn preview_mmr(self: @ContractState, key: SlotKey, ranked: Array<RankedPlayer>) -> Array<MmrPreview> {
-            let slot = self.get_slot(key);
-            assert!(slot.exists && !slot.cancelled, "Ledger: slot unavailable");
-            ResultsValidatorImpl::assert_ranked_players(ranked.span());
-            for row in ranked.span() {
-                self.unsettled_registration(key, *row.wallet);
-            }
-            self.calculate_mmr(key, ranked.span(), self.presets.entry(slot.preset_id).read())
         }
 
         fn get_result_commitment(self: @ContractState, key: GameKey) -> felt252 {
@@ -1043,10 +1008,6 @@ pub mod GameLedger {
             chest
         }
 
-        fn get_credits(self: @ContractState, owner: ContractAddress) -> Credits {
-            self.credits.entry(owner).read()
-        }
-
         fn get_preset(self: @ContractState, preset_id: u32) -> Preset {
             self.assert_known_preset(preset_id);
             self.presets.entry(preset_id).read()
@@ -1098,7 +1059,6 @@ pub mod GameLedger {
             operator: ContractAddress,
             treasury: ContractAddress,
             lords: ContractAddress,
-            mmr_token: ContractAddress,
             loot_chest: ContractAddress,
             cosmetics: ContractAddress,
         ) {
@@ -1107,7 +1067,6 @@ pub mod GameLedger {
                     && operator.is_non_zero()
                     && treasury.is_non_zero()
                     && lords.is_non_zero()
-                    && mmr_token.is_non_zero()
                     && loot_chest.is_non_zero()
                     && cosmetics.is_non_zero(),
                 "Ledger: zero constructor address",
@@ -1136,13 +1095,10 @@ pub mod GameLedger {
                         && preset.frontier_chest_bps <= 10000),
                 "Ledger: invalid Frontier split",
             );
-            assert!(preset.mmr.regression_bps <= 10_000, "Ledger: invalid MMR regression");
-            if preset.mmr.enabled {
-                assert!(
-                    preset.mmr.spread > 0 && preset.mmr.max_delta > 0 && preset.mmr.k > 0,
-                    "Ledger: invalid MMR parameters",
-                );
-            }
+            assert!(
+                preset.sword_price == 0 && preset.shield_price == 0 && !preset.mmr.enabled,
+                "Ledger: Blitz rating, swords and shields live in the game",
+            );
         }
 
         fn assert_slot_open_before_close(self: @ContractState, key: SlotKey) -> Slot {
@@ -1174,47 +1130,14 @@ pub mod GameLedger {
             self.slots.entry(key).write(slot);
         }
 
-        fn record_paid_registration(
-            ref self: ContractState, key: SlotKey, owner: ContractAddress, sword: bool, shield: bool, preset: Preset,
-        ) -> u256 {
-            let (sword_credit, shield_credit) = self.spend_credits(owner, sword, shield);
-            let payment = if sword && !sword_credit {
-                preset.sword_price
-            } else {
-                0
-            }
-                + if shield && !shield_credit {
-                    preset.shield_price
-                } else {
-                    0
-                };
-            let registration = Registration {
-                registered: true,
-                sword,
-                shield,
-                sword_credit,
-                shield_credit,
-                paid: payment,
-                registered_at: starknet::get_block_timestamp(),
-                ..Default::default(),
-            };
-            self.record_registration(key, owner, registration, payment);
-            payment
-        }
-
-        fn record_registration(
-            ref self: ContractState, key: SlotKey, owner: ContractAddress, registration: Registration, payment: u256,
-        ) {
+        fn record_registration(ref self: ContractState, key: SlotKey, owner: ContractAddress) {
             let mut slot = self.slots.entry(key).read();
+            let registration = Registration {
+                registered: true, registered_at: starknet::get_block_timestamp(), ..Default::default(),
+            };
             self.registrations.entry((key, owner)).write(registration);
             self.registered_owners.entry((key, slot.registered_count)).write(owner);
             slot.registered_count += 1;
-            self.add_to_pool(key, slot, payment);
-        }
-
-        fn add_to_pool(ref self: ContractState, key: SlotKey, mut slot: Slot, amount: u256) {
-            slot.pool += amount;
-            assert!(slot.pool <= 0xffffffffffffffffffffffffffffffff, "Ledger: slot pool exceeds u128");
             self.slots.entry(key).write(slot);
         }
     }
@@ -1222,7 +1145,7 @@ pub mod GameLedger {
     #[generate_trait]
     impl ResultsValidatorImpl of ResultsValidatorTrait {
         fn send_game_pool_to_treasury(ref self: ContractState, key: SlotKey, mut slot: Slot, pool: u256) {
-            assert!(starknet::get_block_timestamp() < self.get_season(slot.season_id).end, "Ledger: MMR frozen");
+            assert!(starknet::get_block_timestamp() < self.get_season(slot.season_id).end, "Ledger: season ended");
             slot.pool -= pool;
             self.slots.entry(key).write(slot);
             self.send_lords(self.treasury.read(), pool);
@@ -1302,7 +1225,10 @@ pub mod GameLedger {
                 total += weight.into();
             }
             assert!(total == 10000, "Ledger: invalid chest odds");
-            assert!(band.odds.lords == 0 && band.lords_shares == 0, "Ledger: chests pay no LORDS");
+            assert!(
+                band.odds.lords == 0 && band.lords_shares == 0 && band.odds.sword == 0 && band.odds.shield == 0,
+                "Ledger: chests give cosmetics only",
+            );
         }
 
         fn write_cosmetic_inventory(ref self: ContractState, preset_id: u32, rarity: u8, items: Span<u128>) {
@@ -1322,7 +1248,7 @@ pub mod GameLedger {
             let chest_token = ICollectibleDispatcher { contract_address: self.loot_chest.read() };
             for index in 0..ranked.len() {
                 let row = *ranked.at(index);
-                let ties = MmrWriterImpl::tie_count(ranked, index, row.rank);
+                let ties = Self::tie_count(ranked, index, row.rank);
                 let band = rank_band(row.rank, ties, ranked.len().try_into().unwrap());
                 let metadata = self.chest_bands.entry((slot.preset_id, band)).read().metadata;
                 let token_id = chest_token.mint_with_id(row.wallet, metadata);
@@ -1360,54 +1286,28 @@ pub mod GameLedger {
             let preset_id = self.get_season(chest.season_id).preset_id;
             let mut odds = self.chest_bands.entry((preset_id, chest.band)).read().odds;
             odds.lords = 0;
-            let outcome = draw_outcome(odds, block_hash, token_id, chest.season_id);
-            if outcome < 5 {
-                let count = self.cosmetic_counts.entry((preset_id, outcome)).read();
-                let index = draw_item_index(block_hash, token_id, chest.season_id, count);
-                let cosmetic = self.cosmetic_items.entry((preset_id, outcome, index)).read();
-                ChestContent { kind: 0, cosmetic }
-            } else {
-                ChestContent { kind: outcome - 5, cosmetic: 0 }
-            }
+            odds.sword = 0;
+            odds.shield = 0;
+            let rarity = draw_outcome(odds, block_hash, token_id, chest.season_id);
+            let count = self.cosmetic_counts.entry((preset_id, rarity)).read();
+            let index = draw_item_index(block_hash, token_id, chest.season_id, count);
+            ChestContent { cosmetic: self.cosmetic_items.entry((preset_id, rarity, index)).read() }
         }
 
         fn deliver_chest(ref self: ContractState, wallet: ContractAddress, content: ChestContent) {
-            if content.kind == 0 {
-                ICollectibleDispatcher { contract_address: self.cosmetics.read() }.mint(wallet, content.cosmetic);
-            } else {
-                let mut credits = self.credits.entry(wallet).read();
-                if content.kind == 1 {
-                    credits.swords += 1;
-                } else {
-                    credits.shields += 1;
-                }
-                self.credits.entry(wallet).write(credits);
-            }
+            ICollectibleDispatcher { contract_address: self.cosmetics.read() }.mint(wallet, content.cosmetic);
         }
 
-        fn spend_credits(ref self: ContractState, owner: ContractAddress, sword: bool, shield: bool) -> (bool, bool) {
-            let mut credits = self.credits.entry(owner).read();
-            let sword_credit = sword && credits.swords > 0;
-            let shield_credit = shield && credits.shields > 0;
-            if sword_credit {
-                credits.swords -= 1;
+        fn tie_count(ranked: Span<RankedPlayer>, index: u32, rank: u16) -> u16 {
+            let mut first = index;
+            while first > 0 && *ranked.at(first - 1).rank == rank {
+                first -= 1;
             }
-            if shield_credit {
-                credits.shields -= 1;
+            let mut last = index;
+            while last + 1 < ranked.len() && *ranked.at(last + 1).rank == rank {
+                last += 1;
             }
-            self.credits.entry(owner).write(credits);
-            (sword_credit, shield_credit)
-        }
-
-        fn restore_credits(ref self: ContractState, owner: ContractAddress, registration: Registration) {
-            let mut credits = self.credits.entry(owner).read();
-            if registration.sword_credit {
-                credits.swords += 1;
-            }
-            if registration.shield_credit {
-                credits.shields += 1;
-            }
-            self.credits.entry(owner).write(credits);
+            (last - first + 1).try_into().unwrap()
         }
     }
 
@@ -1421,127 +1321,6 @@ pub mod GameLedger {
             self.frontier_days.entry((shard, season_id)).write(season);
             self.send_lords(treasury, chest_returned + prize_returned);
             self.emit(FrontierClosed { shard, season_id, treasury, chest_returned, prize_returned });
-        }
-
-        fn record_result_ratings(ref self: ContractState, key: GameKey, ranked: Span<RankedPlayer>) {
-            let token = IMMRTokenDispatcher { contract_address: self.mmr_token.read() };
-            for row in ranked {
-                let owner = *row.wallet;
-                let mmr: u128 = (token.get_player_mmr(owner) / MMR_PRECISION).try_into().unwrap();
-                let mut result = self.results.entry((key, owner)).read();
-                if result.mmr_before == 0 {
-                    result.mmr_before = mmr;
-                }
-                result.mmr_after = mmr;
-                self.results.entry((key, owner)).write(result);
-            }
-        }
-    }
-
-    #[generate_trait]
-    impl MmrWriterImpl of MmrWriterTrait {
-        fn apply_mmr(
-            ref self: ContractState, slot_key: SlotKey, key: GameKey, ranked: Span<RankedPlayer>, preset: Preset,
-        ) {
-            if !preset.mmr.enabled {
-                return;
-            }
-
-            let mut updates = array![];
-            for preview in self.calculate_mmr(slot_key, ranked, preset) {
-                let mut result = self.results.entry((key, preview.wallet)).read();
-                result.mmr_before = preview.mmr_before;
-                result.mmr_after = preview.mmr_after;
-                self.results.entry((key, preview.wallet)).write(result);
-                updates.append((preview.wallet, preview.mmr_after.into() * MMR_PRECISION));
-            }
-            IMMRTokenDispatcher { contract_address: self.mmr_token.read() }.update_mmr_batch(updates);
-        }
-
-        fn calculate_mmr(
-            self: @ContractState, slot_key: SlotKey, ranked: Span<RankedPlayer>, preset: Preset,
-        ) -> Array<MmrPreview> {
-            let mmr_token = IMMRTokenDispatcher { contract_address: self.mmr_token.read() };
-            let mut current_mmrs: Array<u128> = array![];
-            let mut sorted_mmrs: Felt252Dict<u128> = Default::default();
-            let mut index: u32 = 0;
-            while index < ranked.len() {
-                let owner = *ranked.at(index).wallet;
-                let current_mmr: u128 = (mmr_token.get_player_mmr(owner) / MMR_PRECISION).try_into().unwrap();
-                current_mmrs.append(current_mmr);
-                Self::insert_sorted(ref sorted_mmrs, index, current_mmr);
-                index += 1;
-            }
-            let median = if preset.mmr.enabled {
-                Self::median(ref sorted_mmrs, ranked.len())
-            } else {
-                0
-            };
-
-            let mut previews = array![];
-            index = 0;
-            while index < ranked.len() {
-                let owner = *ranked.at(index).wallet;
-                let rank = *ranked.at(index).rank;
-                let group_size = Self::tie_count(ranked, index, rank);
-                let current_mmr = *current_mmrs.at(index);
-                let new_mmr = if preset.mmr.enabled {
-                    let calculated_mmr = MmrCalculatorImpl::calculate_player_mmr(
-                        preset.mmr, current_mmr, rank, group_size, ranked.len().try_into().unwrap(), median,
-                    );
-                    let registration = self.registrations.entry((slot_key, owner)).read();
-                    MmrCalculatorImpl::apply_flag_modifier(
-                        current_mmr, calculated_mmr, registration.sword, registration.shield,
-                    )
-                } else {
-                    current_mmr
-                };
-                let delta: i32 = if new_mmr >= current_mmr {
-                    (new_mmr - current_mmr).try_into().unwrap()
-                } else {
-                    -(current_mmr - new_mmr).try_into().unwrap()
-                };
-                previews.append(MmrPreview { wallet: owner, mmr_before: current_mmr, mmr_after: new_mmr, delta });
-                index += 1;
-            }
-            previews
-        }
-
-        fn insert_sorted(ref values: Felt252Dict<u128>, length: u32, value: u128) {
-            let mut index = length;
-            while index > 0 && values.get((index - 1).into()) > value {
-                values.insert(index.into(), values.get((index - 1).into()));
-                index -= 1;
-            }
-            values.insert(index.into(), value);
-        }
-
-        fn median(ref values: Felt252Dict<u128>, length: u32) -> u128 {
-            if length % 2 == 1 {
-                values.get((length / 2).into())
-            } else {
-                (values.get((length / 2 - 1).into()) + values.get((length / 2).into())) / 2
-            }
-        }
-
-        fn tie_count(ranked: Span<RankedPlayer>, index: u32, rank: u16) -> u16 {
-            let mut first = index;
-            while first > 0 {
-                let previous_rank = *ranked.at(first - 1).rank;
-                if previous_rank != rank {
-                    break;
-                }
-                first -= 1;
-            }
-            let mut last = index;
-            while last + 1 < ranked.len() {
-                let next_rank = *ranked.at(last + 1).rank;
-                if next_rank != rank {
-                    break;
-                }
-                last += 1;
-            }
-            (last - first + 1).try_into().unwrap()
         }
     }
 

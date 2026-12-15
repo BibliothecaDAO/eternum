@@ -37,10 +37,6 @@ describe("committed contract readbacks", () => {
       ),
     ).toEqual({
       registered: false,
-      sword: false,
-      shield: false,
-      swordCredit: false,
-      shieldCredit: false,
       paid: 0n,
       refundable: false,
       gameId: 0,
@@ -104,10 +100,6 @@ describe("committed contract readbacks", () => {
     const provider = { callContract } as unknown as RpcProvider;
     expect(await readLedgerRegistration(provider, "0x10", { chainId: "0x11", slotId: 7 }, "0x12")).toEqual({
       registered: true,
-      sword: false,
-      shield: true,
-      swordCredit: false,
-      shieldCredit: true,
       paid: 7n + (2n << 128n),
       refundable: true,
       gameId: 19,
@@ -128,7 +120,7 @@ describe("committed contract readbacks", () => {
       await expect(readLedgerRegistration(provider, "0x10", { chainId: "0x11", slotId: 7 }, "0x12")).rejects.toThrow();
     }
   });
-  it("reads the preset calendar immediately after the compiled rating parameters", () => {
+  it("reads the preset calendar at its compiled place", () => {
     const fields = response(ledgerAbi, "get_preset", {
       frontier_top_n: 10,
       frontier_chest_bps: 7000,
@@ -137,18 +129,15 @@ describe("committed contract readbacks", () => {
       chest_lords_bps: 0,
       paid_fraction_bps: 0,
       decay_bps: 0,
-      sword_price: { low: 12, high: 2 },
-      shield_price: { low: 13, high: 3 },
-      mmr: { enabled: true, mean: 1000, spread: 200, max_delta: 45, k: 32, regression_bps: 150 },
+      sword_price: { low: 0, high: 0 },
+      shield_price: { low: 0, high: 0 },
+      mmr: { enabled: false, mean: 0, spread: 0, max_delta: 0, k: 0, regression_bps: 0 },
       day_unit_seconds: 60,
       claim_window_seconds: 3600,
     });
     expect(decodeLedgerPreset(fields)).toEqual({
       frontierTopN: 10,
       frontierChestBps: 7000,
-      swordPrice: String(12n + (2n << 128n)),
-      shieldPrice: String(13n + (3n << 128n)),
-      rated: true,
       dayUnit: 60,
       claimWindow: 3600,
     });

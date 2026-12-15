@@ -55,7 +55,7 @@ function setup(phases: Phase[], target: (typeof environments)[keyof typeof envir
     revision,
     store,
     inputs: input,
-    assets: { ledger: "0x1", lords: "0x2", mmr: "0x3", chests: "0x4", cosmetics: "0x5" },
+    assets: { ledger: "0x1", lords: "0x2", chests: "0x4", cosmetics: "0x5" },
     output: (line: string) => output.push(line),
     provider: {
       getBlockWithTxHashes: async () => ({ block_number: 100, timestamp: Date.now() / 1000 }),

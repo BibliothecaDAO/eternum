@@ -79,7 +79,7 @@ test("an existing ledger is retired, a new one deploys and publishes, and every 
     artifact: "GameLedger",
     constructor,
   });
-  const assets = { lords: "0x11", mmr: "0x12", chests: "0x13", cosmetics: "0x14" };
+  const assets = { lords: "0x11", chests: "0x13", cosmetics: "0x14" };
 
   // The deployment today: its ledger pinned in the private directory and named in the book with its block.
   const old = await deployAsset(account, "dev", plan(["0x1"]), artifact("0x1"), store, () => {});
@@ -100,11 +100,9 @@ test("an existing ledger is retired, a new one deploys and publishes, and every 
     keys: ["ledger", "ledgerDeploymentBlock"],
   });
   retire(target, store, changes);
-  // Only the ledger leaves the book: the token, rating token and collections stay for the new ledger.
   expect(addressBook(target)).toEqual({
     l2Chain: "SN_MAIN",
     lords: "0x11",
-    mmrToken: "0x12",
     lootChests: "0x13",
     cosmetics: "0x14",
   });
@@ -123,13 +121,18 @@ test("an existing ledger is retired, a new one deploys and publishes, and every 
 test("a retired contract is never deployed again at its address: its constructor or deployer must change", async () => {
   const { target, store } = environment({ l2Chain: "SN_MAIN" });
   const account = chain() as unknown as Account;
-  const plan: AssetPlan = { name: "mmr", package: "mmr", artifact: "MMRToken", constructor: ["0xad", "0xad"] };
+  const plan: AssetPlan = {
+    name: "cosmetics",
+    package: "collectibles",
+    artifact: "RealmsCollectible",
+    constructor: ["0xad", "0xad"],
+  };
   const old = await deployAsset(account, "dev", plan, artifact("0x3"), store, () => {});
-  publishAssets(target, { ledger: "0x10", lords: "0x11", mmr: old, chests: "0x13", cosmetics: "0x14" }, 100);
-  retire(target, store, retirementPlan(target, store, ["mmr"]));
-  expect(addressBook(target).mmrToken).toBeUndefined();
+  publishAssets(target, { ledger: "0x10", lords: "0x11", chests: "0x13", cosmetics: old }, 100);
+  retire(target, store, retirementPlan(target, store, ["cosmetics"]));
+  expect(addressBook(target).cosmetics).toBeUndefined();
   await expect(deployAsset(account, "dev", plan, artifact("0x3"), store, () => {})).rejects.toThrow(
-    "The retired mmr has this address",
+    "The retired cosmetics has this address",
   );
   const fresh = await deployAsset(
     account,

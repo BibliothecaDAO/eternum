@@ -211,7 +211,7 @@ export function preparationSteps(context: Deployment): Step[] {
       cost: "0 STRK; remote build time",
       inspect: async () => ({
         done: await artifactsReady(context.store, context.revision),
-        detail: "ledger, rating token and collectibles; each package's pinned Scarb on the box under flock, cores 8-11",
+        detail: "ledger and collectibles; each package's pinned Scarb on the box under flock, cores 8-11",
       }),
       apply: () => buildArtifacts(context.target, context.store, context.revision),
     },

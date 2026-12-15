@@ -8,7 +8,6 @@ import { PublicError } from "./errors";
 export const artifactFiles = [
   ["ledger", "game_ledger_TestLords"],
   ["ledger", "game_ledger_GameLedger"],
-  ["mmr", "mmr_MMRToken"],
   ["collectibles", "collectibles_RealmsCollectible"],
 ].flatMap(([packageName, base]) =>
   ["contract_class.json", "compiled_contract_class.json"].map((suffix) => ({ packageName, file: `${base}.${suffix}` })),
@@ -85,7 +84,6 @@ export async function deployShard(target: Target, revision: string, output: (lin
 export const valueSources = [
   ".tool-versions",
   "contracts/l2/ledger",
-  "contracts/l2/mmr",
   "contracts/l2/collectibles",
   "contracts/l3/world-native/src/days.cairo",
   "contracts/l3/world-native/src/day_schedule.cairo",

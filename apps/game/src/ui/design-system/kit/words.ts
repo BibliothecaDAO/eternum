@@ -2228,9 +2228,6 @@ const REWARD_WORDS = {
   inCollection: "In your collection",
   traded: "In another collection",
   cosmetic: "Cosmetic",
-  swordCredit: "Sword credit",
-  shieldCredit: "Shield credit",
-  nextEntry: "Used at your next entry",
   /**
    * A chest's rank band (0 best .. 4), the one fact it shows sealed: the ledger's five equal fifths of the game's
    * finishing order (contracts/l2/ledger/src/chests.cairo `rank_band`).

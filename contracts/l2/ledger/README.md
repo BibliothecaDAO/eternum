@@ -2,8 +2,7 @@
 
 The Starknet ledger holds separate liabilities for Frontier withdrawals and unallocated Blitz slots. Slots use
 `{ shard: felt252, slot_id: u32 }`; results use `{ shard, game_id }`. Withdrawals use the shard chain ID and confirmed
-transaction hash. This revision deploys to a fresh ledger; it does not migrate existing obligations. The live MMR token
-remains unchanged.
+transaction hash. This revision deploys to a fresh ledger; it does not migrate existing obligations.
 
 Frontier is funded once, before its end, and unlocks through the end of the current seeded game day. Funding after the
 start immediately unlocks elapsed days and the current day; it never unlocks future days.
@@ -11,7 +10,7 @@ start immediately unlocks elapsed days and the current day; it never unlocks fut
 shard game. The preset supplies `day_unit_seconds` and the claim window; it carries no season length. The supplied
 window must be positive. Seeded five-day bags keep their lengths 2..6 once each, with the final day clipped at the
 stored end. A final stub under two units joins the preceding day; a season shorter than its first day has one clipped
-day. Unlock and the claim deadline use the stored end. Frontier keeps its own window, independent of Blitz/MMR season
+day. Unlock and the claim deadline use the stored end. Frontier keeps its own window, independent of Blitz season
 windows. Ledger time is its Starknet block timestamp; shard time is Madara's block timestamp. Numeric day boundaries
 match exactly for equal launch inputs and timestamps. There is no documented hard bound on cross-chain clock lag: the
 relay must retain a confirmed claim while L2's unlocked amount is insufficient and submit once the independent L2 gate
@@ -54,20 +53,23 @@ no STRK because it signs messages rather than submitting transactions.
 
 ## Blitz custody and rewards
 
-Blitz has no entry fee and no prize pot. A game takes in only swords and shields bought with LORDS; settlement sends all
-of it to the treasury. A preset whose `entry_fee`, `protocol_cut_bps`, `chest_lords_bps`, `paid_fraction_bps` or
-`decay_bps` is not zero is refused. Those `Preset` fields stay in the stored struct, unread, so an in-place upgrade
-reads the same layout; so do `BlitzSeason`'s pool, reserve and top-list fields, `ChestBandPreset.lords_shares` and
-`ChestOdds.lords`. The season top-list, challenge and claim maps are no longer declared; their rows stay on chain,
-unread. Nothing writes a season's pool or chest reserve any more: `open_season` stores them at zero, results send a
-game's money to the treasury, and a chest pays no LORDS. The production ledger holds no Blitz season (`get_season`
-answers `Ledger: unknown Blitz season`), so no season money is left behind.
+Blitz has no entry fee, no prize pot and no rating on this ledger: registration is free, and a Blitz rating, swords and
+shields live in the game, on its own chain. A preset whose `entry_fee`, `protocol_cut_bps`, `chest_lords_bps`,
+`paid_fraction_bps`, `decay_bps`, `sword_price` or `shield_price` is not zero, or whose `mmr` is enabled, is refused.
+Those `Preset` fields stay in the stored struct, unread, so an in-place upgrade reads the same layout; so do
+`BlitzSeason`'s pool, reserve and top-list fields, `Registration`'s sword, shield and credit flags, `PlayerResult`'s
+ratings, `ChestBandPreset.lords_shares` and `ChestOdds`' LORDS, sword and shield weights. The season top-list,
+challenge, claim, credit and rating-token storage is no longer declared. Each top-level storage member is addressed by
+its own name, so removing one moves no other: its rows stay on chain, unread. Nothing writes a season's pool or chest
+reserve any more: `open_season` stores them at zero, results send a game's money to the treasury, and a chest pays no
+LORDS. The production ledger holds no Blitz season (`get_season` answers `Ledger: unknown Blitz season`), so no season
+money is left behind.
 
-Registration custody is keyed by `{ shard, slot_id }`. Slots have no player cap. Each wallet registers once, free, and
-pays only for optional flags it holds no credit for. The launcher resolves identity at slot close and creates groups of
-at most 24 on the shard. The ledger stores registered wallets in registration order. The operator marks unseated wallets
-refundable; refunds return their exact payment and credits when unpaused. Cancelling or aborting a slot opens refunds
-for all remaining unconsumed entries.
+Registration custody is keyed by `{ shard, slot_id }`. Slots have no player cap. Each wallet registers once, free. The
+launcher resolves identity at slot close and creates groups of at most 24 on the shard. The ledger stores registered
+wallets in registration order. The operator marks unseated wallets refundable. A registration that paid before
+registration became free refunds its exact payment when unpaused; a free one has nothing to refund. Cancelling or
+aborting a slot opens refunds for all remaining unconsumed entries.
 
 `apply_results(slot, game_id, ranked)` settles one actual game. Its players' payments are subtracted from the slot's
 remaining custody and sent to the treasury. Each registration records its consuming game, so another result or refund
@@ -75,28 +77,10 @@ cannot spend it again. The result commitment remains keyed by `{ shard, game_id 
 tick between the scheduled game end and the season cutoff.
 
 Results contain only wallet and competition rank, sorted by rank then wallet on ties. The version-3 commitment hashes
-`['ETERNUM_BLITZ_RESULT', 3, shard, game_id, count, wallet, rank, ...]`. The shard must not draw chest contents. MMR and
-chest bands share the tie-average percentile. Five bands cover 0–20%, 20–40%, 40–60%, 60–80% and 80–100%; the 100%
-endpoint stays in the fifth band. A singleton belongs to the first band. Each season uses one immutable preset,
-including its games, so a chest needs only its band and season to identify its odds and entry-fee shares.
-
-`preview_mmr(slot, ranked)` is a public read-only view for a running game's leaderboard. Pass the actual game's complete
-roster of `{ wallet, rank }` rows, using the paying L2 wallets (not shard signer addresses), sorted by rank then numeric
-wallet address within ties. Ranks use competition positions: `1, 1, 3`, not `1, 1, 2`. The slot key selects the
-immutable MMR preset and each registration's sword/shield purchases; no game ID or caller account is needed. The roster
-may be a subset of the slot because a slot can contain several games.
-
-The result is an array, in input order, of `{ wallet, mmr_before: u128, mmr_after: u128, delta: i32 }`. Ratings and
-deltas are whole MMR points, after truncating the token's 18 decimal places, just as in settlement. `delta` is signed;
-use the ABI's signed-integer decoder (raw negative felts are field-modulus encoded). Disabled MMR and single-player
-games return zero deltas. The view uses the same calculation as settlement, including median, ties, regression, limits
-and purchased flags. It writes no state and emits no events.
-
-An empty or malformed ranking, duplicate/unregistered/refundable/already-settled wallet, or missing/cancelled slot
-reverts. The view intentionally does not enforce the settlement clock or operator role: it answers a hypothetical
-ranking before the game ends. It cannot verify shard scores or roster completeness. It reads current token ratings;
-settling another game can change a later preview. Equality with settlement assumes the same roster, ranks, preset, flags
-and token ratings at execution. After settlement, display `get_player_result` instead of previewing again.
+`['ETERNUM_BLITZ_RESULT', 3, shard, game_id, count, wallet, rank, ...]`. The shard must not draw chest contents. Chest
+bands use the tie-average percentile. Five bands cover 0–20%, 20–40%, 40–60%, 60–80% and 80–100%; the 100% endpoint
+stays in the fifth band. A singleton belongs to the first band. Each season uses one immutable preset, including its
+games, so a chest needs only its band and season to identify its odds.
 
 Chests are ordinary transferable NFTs. The holder approves the ledger, then calls `open_request(token_id)`. This burns
 the token permanently and records the requester and block B; burning removes custody and cancellation machinery. No
@@ -106,16 +90,15 @@ outcome, and delivers to the requester. A separate hash selects uniformly among 
 timestamp, finish block or Cartridge VRF enters the draw. The request never expires, and anyone can finish it later. A
 failed delivery can be attempted again, but its fixed entropy cannot change the outcome.
 
-Chests pay no LORDS. A preset band with a LORDS weight or share is refused; a stored band that has one draws among its
-other outcomes with the same entropy, as if the LORDS weight were zero.
+Chests give cosmetics only. A preset band with a LORDS, sword or shield weight, or a LORDS share, is refused; a stored
+band that has one draws among its cosmetic rarities with the same entropy, as if those weights were zero.
 
-Paid flags add no chests. The odds and cosmetic inventory are registered as immutable presets through
-`scripts/chest-preset.js`.
+The odds and cosmetic inventory are registered as immutable presets through `scripts/chest-preset.js`.
 
 The Starknet sequencer can choose/order transactions and influence the target block's contents, timestamp and hash,
 foresee the resulting outcomes, or censor requests/finishes. This is a future-block draw, not an unbiased VRF. Ordinary
 holders cannot know their draw before consuming the token or select another block afterward. The accepted tradeoff is
-for cosmetic rewards and credits; it does not secure Frontier prizes.
+for cosmetic rewards; it does not secure Frontier prizes.
 
 The existing collectible allows five new metadata kinds, 0x301–0x305 in the test preset. Each needs its own nonempty
 IPFS image CID and rank-band art; the metadata updater should name packed trait position 0 as Rank band (values 1–5) and
@@ -129,7 +112,7 @@ The new request/odds maps replace fixed contents and shard reward draws. The cos
 request state and two opening transactions; there is no new token collection, oracle, cancellation path, expiry timer or
 per-movement fee rule.
 
-Season ratings freeze at the end: results after it are refused. Pause blocks withdrawal reports/payments, Frontier
+A season ends its results: results after its end are refused. Pause blocks withdrawal reports/payments, Frontier
 settlement, registrations, refunds, result settlement and chest finishes. Frontier funding and chest requests remain
 available.
 
@@ -203,9 +186,9 @@ through the shard, Workers, client and season calendar. Its README is the deploy
 Starknet mainnet; only public addresses enter `contracts/common/addresses/dev.json`.
 
 The ledger package pins its own toolchain in `.tool-versions`, because Starknet mainnet declares only Sierra 1.10.0. The
-rating token and the collectibles keep the root pins, whose Sierra mainnet refuses: move each one before declaring it
-again. The command builds each package with its own pin on the box under its shared lock. The ledger tests declare the
-production collectible implementation.
+collectibles keep the root pins, whose Sierra mainnet refuses: move each one before declaring it again. The command
+builds each package with its own pin on the box under its shared lock. The ledger tests declare the production
+collectible implementation.
 
 Use the resulting public manifest to verify the deployment and the checked-in address book to configure service and
 client builds. Match the shard's Frontier season window and published pool to the deployed ledger. Mint devLords to dev
@@ -222,7 +205,7 @@ devLords has no value and cannot pay network fees. Fund these accounts with **re
 
 | Account/key                                                                    | What needs STRK                                                                                                                                                                      |
 | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Deployer/admin (generated and saved privately by the first deployment command) | Declares and deploys five contracts, sets roles/metadata/presets, opens the Blitz season, mints the dev pool and submits approval plus funding.                                      |
+| Deployer/admin (generated and saved privately by the first deployment command) | Declares and deploys four contracts, sets roles/metadata/presets, opens the Blitz season, mints the dev pool and submits approval plus funding.                                      |
 | Relay L2 signer (`LEDGER_OPERATOR_ADDRESS` / `LEDGER_OPERATOR_PRIVATE_KEY`)    | Opens/refunds Blitz slots, reports/pays withdrawals, settles results and finishes chests on mainnet.                                                                                 |
 | Monitor L2 signer (`PAUSER_ACCOUNT_ADDRESS` / `PAUSER_PRIVATE_KEY`)            | Pauses proven mismatches or reports unverifiable for ten minutes. Reads require RPC access, not transaction gas.                                                                     |
 | Launch Worker signer (`LAUNCH_DEPLOYER_PRIVATE_KEY`)                           | No mainnet STRK for its current work: it creates/settles games on the fee-free Madara shard and asks the relay to write L2 slots. Those L2 fees are paid by the relay account above. |
@@ -237,7 +220,6 @@ address books or public deployment manifest.
 
 Before enabling production value, complete the dev withdrawal/result rehearsal and the review of the live contracts. The
 existing chest collection needs an authorized, storage-compatible upgrade exposing `mint_with_id`, metadata for all five
-band kinds, and the ledger's minter role. The existing rating token needs the ledger's updater role. The first
-deployment command uses the public production book and the owner's cold-admin address; it produces unsigned setup and
-funding calls for that account. It never receives its key. Production constructor order remains
-`(admin, operator, treasury, lords, mmr_token, loot_chest, cosmetics)`.
+band kinds, and the ledger's minter role. The first deployment command uses the public production book and the owner's
+cold-admin address; it produces unsigned setup and funding calls for that account. It never receives its key. Production
+constructor order remains `(admin, operator, treasury, lords, loot_chest, cosmetics)`.

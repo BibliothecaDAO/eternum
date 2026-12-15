@@ -1311,6 +1311,12 @@ export function defineFactModels({ struct, model: declare }) {
       [{ name: "count", type: "core::integer::u16" }],
     ),
     model(
+      "AccountRating",
+      "deployment",
+      [{ name: "account", type: "core::starknet::contract_address::ContractAddress" }],
+      [{ name: "rating", type: "core::integer::u32" }],
+    ),
+    model(
       "PackClaimed",
       "game",
       [
@@ -1880,6 +1886,7 @@ export const syncScopes = {
   Seal: "shared",
   AccountItem: { owners: ["account"] },
   AccountGear: { owners: ["account"] },
+  AccountRating: { owners: ["account"] },
   PackClaimed: { owners: ["account"] },
   QuestBoost: { owners: ["account"] },
   GiftSealPurchase: { owners: ["buyer"] },

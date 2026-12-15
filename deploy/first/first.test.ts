@@ -26,7 +26,7 @@ import { Platform, workerSecrets, workers, type Secrets } from "./platform";
 import { preparationSteps, type Deployment } from "./main";
 import { validateDates } from "./dates";
 import { artifactFiles } from "./box";
-import { buildCreditChestPreset, buildMysteryChestPreset } from "../../contracts/l2/ledger/scripts/chest-preset.js";
+import { buildMysteryChestPreset } from "../../contracts/l2/ledger/scripts/chest-preset.js";
 
 const temporary: string[] = [];
 const fetchBefore = globalThis.fetch;
@@ -63,7 +63,7 @@ const input: Inputs = {
   frontierStart: "2027-01-01T00:00:00Z",
   frontierEnd: "2027-01-21T00:00:00Z",
 };
-const assets = { ledger: "0x10", lords: "0x11", mmr: "0x12", chests: "0x13", cosmetics: "0x14" };
+const assets = { ledger: "0x10", lords: "0x11", chests: "0x13", cosmetics: "0x14" };
 
 test("retired resource settings in saved owner inputs do not require setup again", () => {
   const { store } = storage();
@@ -273,14 +273,11 @@ test("a lost invoke response retries the same nonce while it remains current", a
 });
 
 test("production requires real LORDS and dev alone can deploy a test token", () => {
-  // Dev, from an empty book: its test LORDS, rating token and two collections, then its ledger once they exist.
   expect(assetPlans(environments.dev, "0x20", "0x21", "0x22", {}, "0x123").map((plan) => plan.name)).toEqual([
     "lords",
-    "mmr",
     "chests",
     "cosmetics",
   ]);
-  // Production deploys only its own rating token and collections around the canonical token.
   expect(addressBook(environments.production).lords).toBe(mainnetAddresses.lords);
   for (const lords of [undefined, "0x0", addressBook(environments.dev).lords]) {
     expect(() => assetPlans(environments.production, "0xc01d", "0x21", "0x22", { lords }, "0x123")).toThrow(
@@ -290,7 +287,6 @@ test("production requires real LORDS and dev alone can deploy a test token", () 
   const testLords = mainnetAddresses.lords;
   const production = assetPlans(environments.production, "0xc01d", "0x21", "0x22", { lords: testLords }, "0x123");
   expect(production.map((plan) => [plan.name, plan.artifact])).toEqual([
-    ["mmr", "MMRToken"],
     ["chests", "RealmsCollectible"],
     ["cosmetics", "RealmsCollectible"],
   ]);
@@ -302,10 +298,10 @@ test("production requires real LORDS and dev alone can deploy a test token", () 
     )!.constructor,
   );
   // Once they exist, its own ledger is built on real LORDS with production's admin, operator and treasury.
-  const deployed = { lords: testLords, mmr: "0x31", chests: "0x32", cosmetics: "0x33" };
+  const deployed = { lords: testLords, chests: "0x32", cosmetics: "0x33" };
   const ledger = assetPlans(environments.production, "0xc01d", "0x21", "0x22", deployed, "0x123");
   expect(ledger).toHaveLength(1);
-  expect(ledger[0]!.constructor).toEqual(["0xc01d", "0x21", "0x22", testLords, "0x31", "0x32", "0x33", "0x123"]);
+  expect(ledger[0]!.constructor).toEqual(["0xc01d", "0x21", "0x22", testLords, "0x32", "0x33", "0x123"]);
   expect(fixedSalt("dev", "0x123", "ledger")).not.toBe(fixedSalt("production", "0x123", "ledger"));
 });
 
@@ -370,32 +366,18 @@ const setupOf = (target: Target, entrypoint?: string) =>
   ).filter((call) => !entrypoint || call.entrypoint === entrypoint);
 const registered = (call: { calldata: unknown }) => call.calldata as string[];
 
-test("dev writes metadata for its mystery chests and every cosmetic they award", () => {
-  const mystery = buildMysteryChestPreset();
-  const cosmetics = setupOf(environments.dev, "set_attrs_raw_to_ipfs_cid").filter(
-    (call) => call.contractAddress === assets.cosmetics,
-  );
-  expect(cosmetics.map((call) => BigInt(registered(call)[0]!))).toEqual(mystery.items.flat().map(BigInt));
-});
-
-test("production's chests give a sword or shield credit and award no cosmetic", () => {
-  for (const band of buildCreditChestPreset().bands) {
-    expect(band.lords_shares).toBe(0);
-    expect(band.odds).toEqual({
-      common: 0,
-      uncommon: 0,
-      rare: 0,
-      epic: 0,
-      legendary: 0,
-      lords: 0,
-      sword: 5000,
-      shield: 5000,
-    });
-  }
-  const metadata = setupOf(environments.production, "set_attrs_raw_to_ipfs_cid");
-  expect(metadata.every((call) => call.contractAddress === assets.chests)).toBe(true);
-  expect(metadata).toHaveLength(5);
-});
+test.each(["dev", "production"] as const)(
+  "%s writes metadata for its mystery chests and every cosmetic they award, and no chest pays a token or credit",
+  (environment) => {
+    const mystery = buildMysteryChestPreset();
+    for (const band of mystery.bands)
+      expect([band.lords_shares, band.odds.lords, band.odds.sword, band.odds.shield]).toEqual([0, 0, 0, 0]);
+    const cosmetics = setupOf(environments[environment], "set_attrs_raw_to_ipfs_cid").filter(
+      (call) => call.contractAddress === assets.cosmetics,
+    );
+    expect(cosmetics.map((call) => BigInt(registered(call)[0]!))).toEqual(mystery.items.flat().map(BigInt));
+  },
+);
 
 test("metadata presence follows all confirmed event pages; differing metadata refuses", async () => {
   const operation = setupCalls(environments.dev, assets, "0x33").find(
@@ -662,9 +644,9 @@ test("a changed alert address is re-sent by the next setup, replacing the old on
   expect(sent).toEqual([{ ALERT_EMAIL: "old@example.test" }, { ALERT_EMAIL: "new@example.test" }]);
 });
 
-test("release artifact list includes Sierra and CASM for each of the four declared classes", () => {
-  expect(artifactFiles).toHaveLength(8);
-  expect(new Set(artifactFiles.map((file) => file.packageName))).toEqual(new Set(["ledger", "mmr", "collectibles"]));
+test("release artifact list includes Sierra and CASM for each of the three declared classes", () => {
+  expect(artifactFiles).toHaveLength(6);
+  expect(new Set(artifactFiles.map((file) => file.packageName))).toEqual(new Set(["ledger", "collectibles"]));
 });
 
 test.each(["none", "relay", "monitor"])(
@@ -888,7 +870,7 @@ test("publishes the ledger's deployment block beside its address, the same on a 
   writeFileSync(path, JSON.stringify({ l2Chain: "SN_MAIN" }));
   try {
     const target = { ...environments.dev, book } as unknown as Target;
-    const assets = { ledger: "0x1", lords: mainnetAddresses.lords, mmr: "0x3", chests: "0x4", cosmetics: "0x5" };
+    const assets = { ledger: "0x1", lords: mainnetAddresses.lords, chests: "0x4", cosmetics: "0x5" };
     expect(recordedLedgerBlock(target)).toBeUndefined();
     publishAssets(target, assets, 1234);
     expect(addressBook(target)).toMatchObject({ ledger: "0x1", ledgerDeploymentBlock: 1234 });

@@ -12,7 +12,6 @@
       "origin": "https://docs.dev-realms.party"
     },
     "box": "realms-dev",
-    "chests": "mystery",
     "chestName": "devChest",
     "cosmeticsName": "devCosmetics",
     "collectionDescription": "Dev test collection (no value)",
@@ -34,7 +33,6 @@
       "origin": "https://docs.realms.party"
     },
     "box": "realms-production",
-    "chests": "credits",
     "chestName": "Realms Loot Chest",
     "cosmeticsName": "Realms Cosmetic Items",
     "collectionDescription": "Won in Realms games",

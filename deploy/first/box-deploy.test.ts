@@ -135,10 +135,9 @@ test("a plain refusal prints its full diagnostic without making a temporary log 
 });
 
 test("the value build copies every source its packages link to, and a change to one rebuilds the artifacts", () => {
-  const listed = Bun.spawnSync(
-    ["git", "ls-files", "-s", "contracts/l2/ledger", "contracts/l2/mmr", "contracts/l2/collectibles"],
-    { cwd: root },
-  );
+  const listed = Bun.spawnSync(["git", "ls-files", "-s", "contracts/l2/ledger", "contracts/l2/collectibles"], {
+    cwd: root,
+  });
   const links = listed.stdout
     .toString()
     .split("\n")

@@ -4,7 +4,7 @@ use collectibles::contract::{
 use core::num::traits::Zero;
 use game_ledger::contract::{
     IGameLedgerDispatcher, IGameLedgerDispatcherTrait, IGameLedgerSafeDispatcher, IGameLedgerSafeDispatcherTrait,
-    IMMRTokenDispatcher, IMMRTokenDispatcherTrait, result_commitment,
+    result_commitment,
 };
 use game_ledger::deposits::{
     IDepositsDispatcherTrait, IDepositsSafeDispatcher, IDepositsSafeDispatcherTrait, LORDS_UNIT, commitment,
@@ -15,7 +15,7 @@ use game_ledger::race::{
     RACE_CLAIM_WINDOW_SECONDS, race_pay_hash, race_post_hash,
 };
 use game_ledger::test_lords::{ITestLordsDispatcher, ITestLordsDispatcherTrait};
-use game_ledger::types::{ChestBandPreset, ChestOdds, GameKey, MmrParams, Preset, RankedPlayer, SlotKey};
+use game_ledger::types::{ChestBandPreset, ChestOdds, GameKey, MmrParams, Preset, RankedPlayer, Registration, SlotKey};
 use openzeppelin::access::accesscontrol::interface::{IAccessControlDispatcher, IAccessControlDispatcherTrait};
 use openzeppelin::security::interface::{IPausableDispatcher, IPausableDispatcherTrait};
 use openzeppelin::token::erc20::interface::{IERC20Dispatcher, IERC20DispatcherTrait};
@@ -29,50 +29,6 @@ use snforge_std::{
     stop_cheat_block_number, stop_cheat_block_timestamp, stop_cheat_caller_address,
 };
 use starknet::ContractAddress;
-
-#[starknet::contract]
-mod TestMMR {
-    use core::num::traits::Zero;
-    use game_ledger::contract::IMMRToken;
-    use starknet::ContractAddress;
-    use starknet::storage::{Map, StoragePathEntry, StoragePointerReadAccess, StoragePointerWriteAccess};
-
-    const INITIAL_MMR: u256 = 1_000_000_000_000_000_000_000;
-
-    #[storage]
-    struct Storage {
-        ratings: Map<ContractAddress, u256>,
-    }
-
-    #[abi(embed_v0)]
-    impl TestMMRImpl of IMMRToken<ContractState> {
-        fn get_player_mmr(self: @ContractState, player: ContractAddress) -> u256 {
-            let rating = self.ratings.entry(player).read();
-            if rating.is_zero() {
-                INITIAL_MMR
-            } else {
-                rating
-            }
-        }
-
-        fn update_mmr_batch(ref self: ContractState, updates: Array<(ContractAddress, u256)>) {
-            for (player, rating) in updates {
-                self.ratings.entry(player).write(rating);
-            }
-        }
-    }
-}
-
-const GAME_KEY: GameKey = GameKey { shard: 'shard', game_id: 7 };
-const SLOT_KEY: SlotKey = SlotKey { shard: 'shard', slot_id: 42 };
-const PRESET_ID: u32 = 3;
-const START: u64 = 1000;
-const END: u64 = 1100;
-const SEASON_END: u64 = END + 1000;
-
-fn ADMIN() -> ContractAddress {
-    'admin'.try_into().unwrap()
-}
 
 fn OPERATOR() -> ContractAddress {
     'operator'.try_into().unwrap()
@@ -97,9 +53,9 @@ fn default_preset() -> Preset {
         chest_lords_bps: 0,
         paid_fraction_bps: 0,
         decay_bps: 0,
-        sword_price: 500,
-        shield_price: 500,
-        mmr: MmrParams { enabled: true, mean: 1500, spread: 450, max_delta: 45, k: 50, regression_bps: 150 },
+        sword_price: 0,
+        shield_price: 0,
+        mmr: MmrParams { enabled: false, mean: 0, spread: 0, max_delta: 0, k: 0, regression_bps: 0 },
     }
 }
 
@@ -108,7 +64,6 @@ struct Fixture {
     ledger_address: ContractAddress,
     ledger: IGameLedgerDispatcher,
     lords_address: ContractAddress,
-    mmr: IMMRTokenDispatcher,
     chest_address: ContractAddress,
     cosmetics_address: ContractAddress,
     lords: IERC20Dispatcher,
@@ -118,15 +73,12 @@ struct Fixture {
 fn deploy_ledger() -> Fixture {
     let lords_class = declare("TestLords").unwrap().contract_class();
     let (lords_address, _) = lords_class.deploy(@array![]).unwrap();
-    let mmr_class = declare("TestMMR").unwrap().contract_class();
-    let (mmr_address, _) = mmr_class.deploy(@array![]).unwrap();
     let ledger_class = declare("GameLedger").unwrap().contract_class();
     let mut constructor = array![];
     ADMIN().serialize(ref constructor);
     OPERATOR().serialize(ref constructor);
     TREASURY().serialize(ref constructor);
     lords_address.serialize(ref constructor);
-    mmr_address.serialize(ref constructor);
     let loot_chest = deploy_collection("devChest");
     let cosmetics = deploy_collection("devCosmetics");
     loot_chest.serialize(ref constructor);
@@ -150,7 +102,6 @@ fn deploy_ledger() -> Fixture {
         ledger_address,
         ledger,
         lords_address,
-        mmr: IMMRTokenDispatcher { contract_address: mmr_address },
         chest_address: loot_chest,
         cosmetics_address: cosmetics,
         lords: IERC20Dispatcher { contract_address: lords_address },
@@ -184,18 +135,42 @@ fn fund_and_approve_player(fixture: @Fixture, owner: ContractAddress, amount: u2
 fn register_players(fixture: @Fixture, count: u16) {
     for index in 0..count {
         start_cheat_caller_address(*fixture.ledger_address, player(index));
-        fixture.ledger.register(SLOT_KEY, false, false);
+        fixture.ledger.register(SLOT_KEY);
         stop_cheat_caller_address(*fixture.ledger_address);
     }
 }
 
-fn register_players_with_swords(fixture: @Fixture, count: u16) {
+fn seed_paid_registration(fixture: @Fixture, key: SlotKey, owner: ContractAddress, amount: u256) {
+    start_cheat_caller_address(*fixture.ledger_address, owner);
+    fixture.ledger.register(key);
+    stop_cheat_caller_address(*fixture.ledger_address);
+    mark_paid(fixture, key, owner, amount);
+}
+
+fn mark_paid(fixture: @Fixture, key: SlotKey, owner: ContractAddress, amount: u256) {
+    let mut registration = fixture.ledger.get_registration(key, owner);
+    registration.paid = amount;
+    let mut row = array![];
+    registration.serialize(ref row);
+    let address = snforge_std::map_entry_address(
+        selector!("registrations"), array![key.shard, key.slot_id.into(), owner.into()].span(),
+    );
+    snforge_std::store(*fixture.ledger_address, address, row.span());
+    let mut slot = fixture.ledger.get_slot(key);
+    slot.pool += amount;
+    let mut slot_row = array![];
+    slot.serialize(ref slot_row);
+    snforge_std::store(
+        *fixture.ledger_address,
+        snforge_std::map_entry_address(selector!("slots"), array![key.shard, key.slot_id.into()].span()),
+        slot_row.span(),
+    );
+    fixture.lords_minter.mint(*fixture.ledger_address, amount);
+}
+
+fn register_paid_players(fixture: @Fixture, count: u16) {
     for index in 0..count {
-        let owner = player(index);
-        fund_and_approve_player(fixture, owner, 500);
-        start_cheat_caller_address(*fixture.ledger_address, owner);
-        fixture.ledger.register(SLOT_KEY, true, false);
-        stop_cheat_caller_address(*fixture.ledger_address);
+        seed_paid_registration(fixture, SLOT_KEY, player(index), 500);
     }
 }
 
@@ -240,12 +215,12 @@ fn apply_results(fixture: @Fixture, ranked: Array<RankedPlayer>) {
 
 fn assert_conservation(count: u16) {
     let fixture = deploy_fixture(default_preset());
-    register_players_with_swords(@fixture, count);
-    let swords: u256 = count.into() * 500;
+    register_paid_players(@fixture, count);
+    let paid: u256 = count.into() * 500;
     apply_results(@fixture, ranked_players(count));
 
     assert!(fixture.ledger.get_slot(SLOT_KEY).pool == 0, "game accounting should be zero");
-    assert!(fixture.lords.balance_of(TREASURY()) == swords, "the treasury takes every sword bought");
+    assert!(fixture.lords.balance_of(TREASURY()) == paid, "the treasury takes what a settled registration paid");
     assert!(fixture.lords.balance_of(fixture.ledger_address) == 0, "the ledger keeps no game money");
     for index in 0..count {
         assert!(fixture.lords.balance_of(player(index)) == 0, "no rank payment");
@@ -253,13 +228,36 @@ fn assert_conservation(count: u16) {
 }
 
 #[test]
+fn storage_rows_stay_at_their_named_addresses() {
+    let fixture = deploy_fixture(default_preset());
+    register_players(@fixture, 1);
+    let mut preset = array![];
+    default_preset().serialize(ref preset);
+    let stored_preset = snforge_std::load(
+        fixture.ledger_address,
+        snforge_std::map_entry_address(selector!("presets"), array![PRESET_ID.into()].span()),
+        preset.len().into(),
+    );
+    assert!(stored_preset == preset);
+    let mut slot = array![];
+    fixture.ledger.get_slot(SLOT_KEY).serialize(ref slot);
+    let stored_slot = snforge_std::load(
+        fixture.ledger_address,
+        snforge_std::map_entry_address(selector!("slots"), array![SLOT_KEY.shard, SLOT_KEY.slot_id.into()].span()),
+        slot.len().into(),
+    );
+    assert!(stored_slot == slot);
+}
+
+#[test]
 fn registration_is_free() {
     let fixture = deploy_fixture(default_preset());
     start_cheat_caller_address(fixture.ledger_address, player(0));
-    fixture.ledger.register(SLOT_KEY, false, false);
-    assert!(fixture.ledger.get_registration(SLOT_KEY, player(0)).registered);
-    assert!(fixture.ledger.get_registration(SLOT_KEY, player(0)).paid == 0);
+    fixture.ledger.register(SLOT_KEY);
+    let registration = fixture.ledger.get_registration(SLOT_KEY, player(0));
+    assert!(registration.registered && registration.paid == 0 && !registration.sword && !registration.shield);
     assert!(fixture.ledger.get_slot(SLOT_KEY).pool == 0);
+    assert!(fixture.lords.balance_of(fixture.ledger_address) == 0);
 }
 
 #[test]
@@ -321,21 +319,17 @@ fn admin_cannot_rescue_managed_lords() {
 #[feature("safe_dispatcher")]
 fn pause_stops_registration_until_unpaused() {
     let fixture = deploy_fixture(default_preset());
-    fund_and_approve_player(@fixture, player(0), 500);
-
     start_cheat_caller_address(fixture.ledger_address, ADMIN());
     fixture.ledger.pause();
     start_cheat_caller_address(fixture.ledger_address, player(0));
     let safe = IGameLedgerSafeDispatcher { contract_address: fixture.ledger_address };
-    assert!(safe.register(SLOT_KEY, true, false).is_err());
-    assert!(fixture.ledger.get_slot(SLOT_KEY).pool == 0);
-    assert!(fixture.lords.balance_of(player(0)) == 500);
+    assert!(safe.register(SLOT_KEY).is_err());
+    assert!(!fixture.ledger.get_registration(SLOT_KEY, player(0)).registered);
     start_cheat_caller_address(fixture.ledger_address, ADMIN());
     fixture.ledger.unpause();
     start_cheat_caller_address(fixture.ledger_address, player(0));
-    fixture.ledger.register(SLOT_KEY, true, false);
-    assert!(fixture.ledger.get_slot(SLOT_KEY).pool == 500);
-    assert!(fixture.lords.balance_of(player(0)) == 0);
+    fixture.ledger.register(SLOT_KEY);
+    assert!(fixture.ledger.get_registration(SLOT_KEY, player(0)).registered);
 }
 
 #[test]
@@ -348,7 +342,7 @@ fn admin_can_upgrade_without_losing_state() {
     upgradeable.upgrade(class_hash);
     stop_cheat_caller_address(fixture.ledger_address);
 
-    assert!(fixture.ledger.get_preset(PRESET_ID).sword_price == 500, "upgrade should preserve ledger storage");
+    assert!(fixture.ledger.get_preset(PRESET_ID).claim_window_seconds == 7 * 24 * 60 * 60, "upgrade should preserve ledger storage");
 }
 
 #[test]
@@ -393,8 +387,8 @@ fn rejects_double_registration() {
     fund_and_approve_player(@fixture, owner, 1_000);
 
     start_cheat_caller_address(fixture.ledger_address, owner);
-    fixture.ledger.register(SLOT_KEY, false, false);
-    fixture.ledger.register(SLOT_KEY, false, false);
+    fixture.ledger.register(SLOT_KEY);
+    fixture.ledger.register(SLOT_KEY);
 }
 
 #[test]
@@ -406,7 +400,7 @@ fn rejects_registration_after_start() {
     start_cheat_block_timestamp(fixture.ledger_address, START);
 
     start_cheat_caller_address(fixture.ledger_address, owner);
-    fixture.ledger.register(SLOT_KEY, false, false);
+    fixture.ledger.register(SLOT_KEY);
 }
 
 #[test]
@@ -422,12 +416,8 @@ fn rejects_cancellation_after_start() {
 fn cancellation_refunds_exact_registration_payment() {
     let fixture = deploy_fixture(default_preset());
     let owner = player(0);
-    fund_and_approve_player(@fixture, owner, 500);
+    seed_paid_registration(@fixture, SLOT_KEY, owner, 500);
 
-    start_cheat_caller_address(fixture.ledger_address, owner);
-    fixture.ledger.register(SLOT_KEY, true, false);
-
-    stop_cheat_caller_address(fixture.ledger_address);
     start_cheat_caller_address(fixture.ledger_address, OPERATOR());
     fixture.ledger.cancel_slot(SLOT_KEY);
     stop_cheat_caller_address(fixture.ledger_address);
@@ -440,10 +430,21 @@ fn cancellation_refunds_exact_registration_payment() {
 }
 
 #[test]
+#[should_panic(expected: "Ledger: nothing to refund")]
+fn a_free_registration_has_nothing_to_refund() {
+    let fixture = deploy_fixture(default_preset());
+    register_players(@fixture, 1);
+    start_cheat_caller_address(fixture.ledger_address, OPERATOR());
+    fixture.ledger.cancel_slot(SLOT_KEY);
+    start_cheat_caller_address(fixture.ledger_address, player(0));
+    fixture.ledger.refund(SLOT_KEY);
+}
+
+#[test]
 #[should_panic(expected: 'Pausable: paused')]
 fn paused_ledger_refuses_refunds() {
     let fixture = deploy_fixture(default_preset());
-    register_players_with_swords(@fixture, 1);
+    register_paid_players(@fixture, 1);
     start_cheat_caller_address(fixture.ledger_address, OPERATOR());
     fixture.ledger.cancel_slot(SLOT_KEY);
     stop_cheat_caller_address(fixture.ledger_address);
@@ -460,7 +461,7 @@ fn paused_ledger_refuses_refunds() {
 #[test]
 fn started_abandoned_game_refunds_every_entrant_after_end() {
     let fixture = deploy_fixture(default_preset());
-    register_players_with_swords(@fixture, 2);
+    register_paid_players(@fixture, 2);
     start_cheat_block_timestamp(fixture.ledger_address, END);
     start_cheat_caller_address(fixture.ledger_address, OPERATOR());
     fixture.ledger.abort_slot(SLOT_KEY);
@@ -547,63 +548,12 @@ fn conserves_maximum_shard_roster_pool() {
 }
 
 #[test]
-fn tie_fixture_one_one_three_preserves_mmr() {
+fn a_single_player_game_settles() {
     let fixture = deploy_fixture(default_preset());
-    register_players(@fixture, 3);
-    apply_results(@fixture, array![row(player(0), 1), row(player(1), 1), row(player(2), 3)]);
-
-    let first = fixture.ledger.get_player_result(GAME_KEY, player(0));
-    let second = fixture.ledger.get_player_result(GAME_KEY, player(1));
-    let third = fixture.ledger.get_player_result(GAME_KEY, player(2));
-    assert!((first.mmr_after, second.mmr_after, third.mmr_after) == (1016, 1016, 991), "1,1,3 MMR fixture changed");
-}
-
-#[test]
-fn tie_fixture_one_two_two_four_preserves_mmr() {
-    let fixture = deploy_fixture(default_preset());
-    register_players(@fixture, 4);
-    apply_results(@fixture, array![row(player(0), 1), row(player(1), 2), row(player(2), 2), row(player(3), 4)]);
-
-    let first = fixture.ledger.get_player_result(GAME_KEY, player(0));
-    let second = fixture.ledger.get_player_result(GAME_KEY, player(1));
-    let third = fixture.ledger.get_player_result(GAME_KEY, player(2));
-    let fourth = fixture.ledger.get_player_result(GAME_KEY, player(3));
-    assert!(
-        (first.mmr_after, second.mmr_after, third.mmr_after, fourth.mmr_after) == (1026, 1007, 1007, 989),
-        "1,2,2,4 MMR fixture changed",
-    );
-}
-
-#[test]
-fn a_single_player_keeps_the_rating_and_the_paid_flag_purchase() {
-    let fixture = deploy_fixture(default_preset());
-    let owner = player(0);
-    fund_and_approve_player(@fixture, owner, 500);
-
-    start_cheat_caller_address(fixture.ledger_address, owner);
-    fixture.ledger.register(SLOT_KEY, true, false);
-    stop_cheat_caller_address(fixture.ledger_address);
-    apply_results(@fixture, array![row(owner, 1)]);
-
-    let registration = fixture.ledger.get_registration(SLOT_KEY, owner);
-    assert!(registration.sword, "sword purchase should be recorded");
-    assert!(registration.paid == 500, "the purchase amount must stay in the registration snapshot");
+    register_players(@fixture, 1);
+    apply_results(@fixture, array![row(player(0), 1)]);
     assert!(fixture.ledger.get_result_commitment(GAME_KEY) != 0, "the single-player game must settle");
-    let result = fixture.ledger.get_player_result(GAME_KEY, owner);
-    assert!(result.rank == 1);
-    assert!(result.mmr_before == 1000 && result.mmr_after == 1000);
-}
-
-#[test]
-fn two_player_slot_results_update_both_ratings() {
-    let fixture = deploy_fixture(default_preset());
-    register_players(@fixture, 2);
-    apply_results(@fixture, ranked_players(2));
-    let winner = fixture.ledger.get_player_result(GAME_KEY, player(0));
-    let loser = fixture.ledger.get_player_result(GAME_KEY, player(1));
-    assert!(winner.mmr_before == 1000 && winner.mmr_after > 1000 && winner.mmr_after <= 1045);
-    assert!(loser.mmr_before == 1000 && loser.mmr_after < 1000 && loser.mmr_after >= 955);
-    assert!(fixture.mmr.get_player_mmr(player(0)) / 1_000_000_000_000_000_000 == winner.mmr_after.into());
+    assert!(fixture.ledger.get_player_result(GAME_KEY, player(0)).rank == 1);
 }
 
 fn pay_at_timestamp(
@@ -876,15 +826,9 @@ fn frontier_claim_namespace_binds_shard_and_survives_season_close() {
 }
 
 #[test]
-fn sword_and_shield_payments_go_to_the_treasury_at_results() {
+fn a_paid_registration_goes_to_the_treasury_at_results() {
     let fixture = deploy_fixture(default_preset());
-    let owner = player(0);
-    fund_and_approve_player(@fixture, owner, 1000);
-
-    start_cheat_caller_address(fixture.ledger_address, owner);
-    fixture.ledger.register(SLOT_KEY, true, true);
-    assert!(fixture.lords.balance_of(fixture.ledger_address) == 1000);
-
+    seed_paid_registration(@fixture, SLOT_KEY, player(0), 1000);
     apply_results(@fixture, ranked_players(1));
     assert!(fixture.lords.balance_of(TREASURY()) == 1000);
     assert!(fixture.lords.balance_of(fixture.ledger_address) == 0);
@@ -893,7 +837,7 @@ fn sword_and_shield_payments_go_to_the_treasury_at_results() {
 
 #[test]
 #[feature("safe_dispatcher")]
-fn pause_stops_results_and_mmr_until_unpaused() {
+fn pause_stops_results_until_unpaused() {
     let fixture = deploy_fixture(default_preset());
     register_players(@fixture, 6);
     start_cheat_caller_address(fixture.ledger_address, ADMIN());
@@ -908,19 +852,17 @@ fn pause_stops_results_and_mmr_until_unpaused() {
     fixture.ledger.unpause();
     apply_results(@fixture, ranked_players(6));
     assert!(fixture.ledger.get_result_commitment(GAME_KEY) != 0);
-    assert!(fixture.ledger.get_player_result(GAME_KEY, player(0)).mmr_after > 1000);
 }
 
 #[test]
 fn a_blitz_season_pool_and_reserve_stay_empty_through_every_entry_point() {
-    let fixture = deploy_reward_fixture(6);
-    register_players_with_swords(@fixture, 2);
+    let fixture = deploy_reward_fixture(0);
+    register_paid_players(@fixture, 2);
     let next = SlotKey { shard: 'shard', slot_id: 8 };
     start_cheat_caller_address(fixture.ledger_address, OPERATOR());
     fixture.ledger.open_slot(next, 1, PRESET_ID, START, END);
-    fund_and_approve_player(@fixture, player(2), 500);
-    start_cheat_caller_address(fixture.ledger_address, player(2));
-    fixture.ledger.register(next, true, false);
+    stop_cheat_caller_address(fixture.ledger_address);
+    seed_paid_registration(@fixture, next, player(2), 500);
     start_cheat_caller_address(fixture.ledger_address, OPERATOR());
     fixture.ledger.cancel_slot(next);
     start_cheat_caller_address(fixture.ledger_address, player(2));
@@ -934,7 +876,7 @@ fn a_blitz_season_pool_and_reserve_stay_empty_through_every_entry_point() {
 }
 
 #[test]
-#[should_panic(expected: "Ledger: MMR frozen")]
+#[should_panic(expected: "Ledger: season ended")]
 fn season_end_freezes_results() {
     let fixture = deploy_fixture(default_preset());
     register_players(@fixture, 1);
@@ -947,11 +889,9 @@ fn identical_game_ids_on_different_shards_have_independent_custody() {
     let other = SlotKey { shard: 'other', slot_id: SLOT_KEY.slot_id };
     start_cheat_caller_address(fixture.ledger_address, OPERATOR());
     fixture.ledger.open_slot(other, 1, PRESET_ID, START, END);
-    fund_and_approve_player(@fixture, player(0), 1000);
-
-    start_cheat_caller_address(fixture.ledger_address, player(0));
-    fixture.ledger.register(SLOT_KEY, true, false);
-    fixture.ledger.register(other, true, false);
+    stop_cheat_caller_address(fixture.ledger_address);
+    seed_paid_registration(@fixture, SLOT_KEY, player(0), 500);
+    seed_paid_registration(@fixture, other, player(0), 500);
     start_cheat_caller_address(fixture.ledger_address, OPERATOR());
     fixture.ledger.cancel_slot(other);
     start_cheat_caller_address(fixture.ledger_address, player(0));
@@ -1043,32 +983,15 @@ fn odds_for(outcome: u8) -> ChestOdds {
             0
         },
         lords: 0,
-        sword: if outcome == 6 {
-            10000
-        } else {
-            0
-        },
-        shield: if outcome == 7 {
-            10000
-        } else {
-            0
-        },
+        sword: 0,
+        shield: 0,
     }
 }
 
 fn test_bands() -> Array<ChestBandPreset> {
     let mut bands = array![];
-    for band in 0_u32..5 {
-        bands
-            .append(
-                ChestBandPreset {
-                    metadata: 0x301 + band.into(), odds: odds_for(if band == 4 {
-                        7
-                    } else {
-                        6
-                    }), lords_shares: 0,
-                },
-            );
+    for band in 0_u8..5 {
+        bands.append(ChestBandPreset { metadata: 0x301 + band.into(), odds: odds_for(band), lords_shares: 0 });
     }
     bands
 }
@@ -1090,22 +1013,28 @@ fn deploy_reward_fixture(outcome: u8) -> Fixture {
 
 #[test]
 #[feature("safe_dispatcher")]
-fn chests_refuse_a_lords_prize() {
+fn chests_give_cosmetics_only() {
     let fixture = deploy_ledger();
     let safe = IGameLedgerSafeDispatcher { contract_address: fixture.ledger_address };
-    let mut weighted = test_bands();
-    let mut band = weighted.pop_front().unwrap();
-    band.odds.sword = 9000;
-    band.odds.lords = 1000;
-    weighted.append(band);
+    let paying = array![
+        ChestOdds { common: 9000, uncommon: 0, rare: 0, epic: 0, legendary: 0, lords: 1000, sword: 0, shield: 0 },
+        ChestOdds { common: 9000, uncommon: 0, rare: 0, epic: 0, legendary: 0, lords: 0, sword: 1000, shield: 0 },
+        ChestOdds { common: 9000, uncommon: 0, rare: 0, epic: 0, legendary: 0, lords: 0, sword: 0, shield: 1000 },
+    ];
+    start_cheat_caller_address(fixture.ledger_address, ADMIN());
+    for odds in paying {
+        let mut bands = test_bands();
+        let mut band = bands.pop_front().unwrap();
+        band.odds = odds;
+        bands.append(band);
+        assert!(safe.register_preset(2, default_preset(), bands, test_items()).is_err());
+    }
     let mut shared = test_bands();
     let mut band = shared.pop_front().unwrap();
     band.lords_shares = 1;
     shared.append(band);
-    start_cheat_caller_address(fixture.ledger_address, ADMIN());
-    for bands in array![weighted, shared] {
-        assert!(safe.register_preset(2, default_preset(), bands, test_items()).is_err());
-    }
+    assert!(safe.register_preset(2, default_preset(), shared, test_items()).is_err());
+    fixture.ledger.register_preset(2, default_preset(), test_bands(), test_items());
 }
 
 fn request_reward(fixture: @Fixture, wallet: ContractAddress, token_id: u256) {
@@ -1132,11 +1061,11 @@ fn open_reward(fixture: @Fixture, wallet: ContractAddress, token_id: u256) {
 }
 
 #[test]
-fn a_stored_lords_weight_draws_among_the_other_outcomes() {
-    let fixture = deploy_reward_fixture(6);
+fn a_stored_token_or_credit_weight_draws_among_the_cosmetics() {
+    let fixture = deploy_reward_fixture(1);
     let old_band = ChestBandPreset {
         metadata: 0x301,
-        odds: ChestOdds { common: 0, uncommon: 0, rare: 0, epic: 0, legendary: 0, lords: 9999, sword: 1, shield: 0 },
+        odds: ChestOdds { common: 1000, uncommon: 0, rare: 0, epic: 0, legendary: 0, lords: 5000, sword: 3000, shield: 1000 },
         lords_shares: 4,
     };
     let mut serialized = array![];
@@ -1149,11 +1078,15 @@ fn a_stored_lords_weight_draws_among_the_other_outcomes() {
     register_players(@fixture, 2);
     apply_results(@fixture, ranked_players(2));
     assert!(fixture.ledger.get_chest(1).band == 0);
-    assert!(fixture.ledger.get_chest_band(PRESET_ID, 0).odds.lords == 9999);
+    assert!(fixture.ledger.get_chest_band(PRESET_ID, 0).odds.lords == 5000);
     open_reward(@fixture, player(0), 1);
-    assert!(fixture.ledger.get_credits(player(0)).swords == 1);
+    let cosmetics = IERC721Dispatcher { contract_address: fixture.cosmetics_address };
+    assert!(cosmetics.owner_of(1) == player(0));
+    assert!(
+        IRealmsCollectibleMetadataDispatcher { contract_address: fixture.cosmetics_address }
+            .get_metadata_raw(1) == *test_items().at(0).at(0),
+    );
     assert!(fixture.lords.balance_of(player(0)) == 0);
-    assert!(fixture.ledger.get_chest(1).finished);
 }
 
 #[test]
@@ -1180,36 +1113,7 @@ fn chest_owner_can_trade_the_mystery_before_requesting() {
     start_cheat_caller_address(fixture.chest_address, player(0));
     IERC721Dispatcher { contract_address: fixture.chest_address }.transfer_from(player(0), player(1), 1);
     open_reward(@fixture, player(1), 1);
-    assert!(fixture.ledger.get_credits(player(1)).swords == 1);
-    assert!(fixture.ledger.get_credits(player(0)).swords == 0);
-}
-
-#[test]
-fn sword_and_shield_credits_are_spent_and_refunded_once() {
-    let fixture = deploy_fixture(default_preset());
-    register_players(@fixture, 2);
-    apply_results(@fixture, ranked_players(2));
-    open_reward(@fixture, player(0), 1);
-    open_reward(@fixture, player(1), 2);
-    let next = SlotKey { shard: 'shard', slot_id: 8 };
-    start_cheat_caller_address(fixture.ledger_address, OPERATOR());
-    fixture.ledger.open_slot(next, 1, PRESET_ID, START, END);
-    start_cheat_caller_address(fixture.ledger_address, player(0));
-    fixture.ledger.register(next, true, false);
-
-    start_cheat_caller_address(fixture.ledger_address, player(1));
-    fixture.ledger.register(next, false, true);
-    assert!(fixture.ledger.get_credits(player(0)).swords == 0);
-    assert!(fixture.ledger.get_credits(player(1)).shields == 0);
-    assert!(fixture.ledger.get_slot(next).pool == 0);
-    start_cheat_caller_address(fixture.ledger_address, OPERATOR());
-    fixture.ledger.cancel_slot(next);
-    start_cheat_caller_address(fixture.ledger_address, player(0));
-    fixture.ledger.refund(next);
-    start_cheat_caller_address(fixture.ledger_address, player(1));
-    fixture.ledger.refund(next);
-    assert!(fixture.ledger.get_credits(player(0)).swords == 1);
-    assert!(fixture.ledger.get_credits(player(1)).shields == 1);
+    assert!(IERC721Dispatcher { contract_address: fixture.cosmetics_address }.owner_of(1) == player(1));
 }
 
 #[test]
@@ -1273,17 +1177,15 @@ fn a_game_cannot_end_at_the_instant_its_result_ratings_freeze() {
 
 #[test]
 fn frontier_season_chests_and_unfinished_game_custody_are_conserved_together() {
-    let fixture = deploy_reward_fixture(6);
+    let fixture = deploy_reward_fixture(0);
     fund_and_approve_player(@fixture, ADMIN(), 1000);
     start_cheat_caller_address(fixture.ledger_address, ADMIN());
     fixture.ledger.fund_frontier('shard', 1, PRESET_ID, START, END, 0x5eed, 1000);
     let unfinished = SlotKey { shard: 'other', slot_id: 8 };
     start_cheat_caller_address(fixture.ledger_address, OPERATOR());
     fixture.ledger.open_slot(unfinished, 1, PRESET_ID, START, END);
-    fund_and_approve_player(@fixture, player(2), 500);
-
-    start_cheat_caller_address(fixture.ledger_address, player(2));
-    fixture.ledger.register(unfinished, true, false);
+    stop_cheat_caller_address(fixture.ledger_address);
+    seed_paid_registration(@fixture, unfinished, player(2), 500);
     register_players(@fixture, 2);
     apply_results(@fixture, ranked_players(2));
     assert!(fixture.lords.balance_of(fixture.ledger_address) == 1500);
@@ -1292,7 +1194,7 @@ fn frontier_season_chests_and_unfinished_game_custody_are_conserved_together() {
     fixture.ledger.report_withdrawal('shard', 1, 'withdrawal', 1000, 0, 0);
     pay_at_timestamp(@fixture, END, 'shard', 1, 'withdrawal', player(0), 1000);
     open_reward(@fixture, player(0), 1);
-    assert!(fixture.ledger.get_credits(player(0)).swords == 1);
+    assert!(IERC721Dispatcher { contract_address: fixture.cosmetics_address }.owner_of(1) == player(0));
     assert!(fixture.ledger.get_slot(unfinished).pool == 500);
     start_cheat_caller_address(fixture.ledger_address, OPERATOR());
     fixture.ledger.abort_slot(unfinished);
@@ -1342,7 +1244,7 @@ fn twenty_four_players_mint_exactly_five_percentile_kinds() {
 }
 
 #[test]
-fn tied_players_receive_the_same_middle_band_used_by_mmr() {
+fn tied_players_receive_the_same_middle_band() {
     let fixture = deploy_fixture(default_preset());
     register_players(@fixture, 6);
     let mut rows = array![];
@@ -1357,24 +1259,18 @@ fn tied_players_receive_the_same_middle_band_used_by_mmr() {
 
 #[test]
 fn every_outcome_uses_the_immutable_band_presets() {
-    for outcome in array![0_u8, 1, 2, 3, 4, 6, 7] {
+    for outcome in 0_u8..5 {
         let fixture = deploy_reward_fixture(outcome);
         register_players(@fixture, 1);
         apply_results(@fixture, ranked_players(1));
         open_reward(@fixture, player(0), 1);
-        if outcome < 5 {
-            let items = test_items();
-            assert!(
-                IRealmsCollectibleMetadataDispatcher { contract_address: fixture.cosmetics_address }
-                    .get_metadata_raw(1) == *items
-                    .at(outcome.into())
-                    .at(0),
-            );
-        } else if outcome == 6 {
-            assert!(fixture.ledger.get_credits(player(0)).swords == 1);
-        } else {
-            assert!(fixture.ledger.get_credits(player(0)).shields == 1);
-        }
+        let items = test_items();
+        assert!(
+            IRealmsCollectibleMetadataDispatcher { contract_address: fixture.cosmetics_address }
+                .get_metadata_raw(1) == *items
+                .at(outcome.into())
+                .at(0),
+        );
         assert!(fixture.lords.balance_of(player(0)) == 0);
     }
 }
@@ -1405,7 +1301,7 @@ fn odds_must_fill_the_whole_draw_space() {
     let fixture = deploy_ledger();
     let mut bands = test_bands();
     let mut bad = bands.pop_front().unwrap();
-    bad.odds.sword = 9999;
+    bad.odds.common = 9999;
     bands.append(bad);
     start_cheat_caller_address(fixture.ledger_address, ADMIN());
     fixture.ledger.register_preset(1, default_preset(), bands, test_items());
@@ -1717,7 +1613,7 @@ fn results_reject_duplicate_wallets() {
 #[test]
 fn one_slot_accepts_more_than_one_game_and_preserves_payment_ownership() {
     let fixture = deploy_fixture(default_preset());
-    register_players_with_swords(@fixture, 27);
+    register_paid_players(@fixture, 27);
     assert!(fixture.ledger.get_slot(SLOT_KEY).registered_count == 27);
     assert!(fixture.ledger.get_slot(SLOT_KEY).pool == 13500);
     for index in 0_u16..27 {
@@ -1747,9 +1643,7 @@ fn one_slot_accepts_more_than_one_game_and_preserves_payment_ownership() {
 #[feature("safe_dispatcher")]
 fn unseated_refund_waits_for_unpause_then_returns_exactly_once() {
     let fixture = deploy_fixture(default_preset());
-    fund_and_approve_player(@fixture, player(0), 1000);
-    start_cheat_caller_address(fixture.ledger_address, player(0));
-    fixture.ledger.register(SLOT_KEY, true, true);
+    seed_paid_registration(@fixture, SLOT_KEY, player(0), 1000);
     start_cheat_block_timestamp(fixture.ledger_address, START);
     start_cheat_caller_address(fixture.ledger_address, OPERATOR());
     fixture.ledger.mark_refundable(SLOT_KEY, array![player(0)]);
@@ -1825,7 +1719,7 @@ fn different_slots_cannot_settle_the_same_shard_game() {
     fixture.ledger.open_slot(other, 1, PRESET_ID, START, END);
     fund_and_approve_player(@fixture, player(1), 500);
     start_cheat_caller_address(fixture.ledger_address, player(1));
-    fixture.ledger.register(other, false, false);
+    fixture.ledger.register(other);
     apply_results(@fixture, ranked_players(1));
     start_cheat_caller_address(fixture.ledger_address, OPERATOR());
     start_cheat_block_timestamp(fixture.ledger_address, START);
@@ -1874,7 +1768,7 @@ fn absent_slot_reads_do_not_allow_mutations_on_unknown_slots() {
     let key = SlotKey { shard: 'shard', slot_id: 99 };
     start_cheat_caller_address(fixture.ledger_address, OPERATOR());
     let safe = IGameLedgerSafeDispatcher { contract_address: fixture.ledger_address };
-    assert!(safe.register(key, false, false).is_err());
+    assert!(safe.register(key).is_err());
     assert!(safe.cancel_slot(key).is_err());
     assert!(safe.abort_slot(key).is_err());
     assert!(safe.refund(key).is_err());
@@ -1937,7 +1831,7 @@ fn registration_pages_keep_block_times_order_and_refunded_wallets() {
         fund_and_approve_player(@fixture, player(index), 500);
         start_cheat_caller_address(fixture.ledger_address, player(index));
         start_cheat_block_timestamp(fixture.ledger_address, (index / 2 + 1).into());
-        fixture.ledger.register(SLOT_KEY, true, false);
+        fixture.ledger.register(SLOT_KEY);
     }
     let first = fixture.ledger.get_registrations(SLOT_KEY, 0, 100);
     let last = fixture.ledger.get_registrations(SLOT_KEY, 100, 100);
@@ -1952,6 +1846,7 @@ fn registration_pages_keep_block_times_order_and_refunded_wallets() {
     assert!(safe.get_registrations(SLOT_KEY, 0, 0).is_err());
     assert!(safe.get_registrations(SLOT_KEY, 0, 101).is_err());
     assert!(safe.get_registrations(SlotKey { slot_id: 999, ..SLOT_KEY }, 0, 100).is_err());
+    mark_paid(@fixture, SLOT_KEY, player(100), 500);
     start_cheat_caller_address(fixture.ledger_address, OPERATOR());
     fixture.ledger.cancel_slot(SLOT_KEY);
     start_cheat_caller_address(fixture.ledger_address, player(100));
@@ -1967,205 +1862,12 @@ fn settlement_keeps_the_registration_timestamp() {
     start_cheat_caller_address(fixture.ledger_address, player(0));
     start_cheat_block_timestamp(fixture.ledger_address, 77);
     let key = SLOT_KEY;
-    fixture.ledger.register(key, false, false);
+    fixture.ledger.register(key);
     start_cheat_caller_address(fixture.ledger_address, OPERATOR());
     start_cheat_block_timestamp(fixture.ledger_address, START);
     fixture.ledger.apply_results(key, GAME_KEY.game_id, array![row(player(0), 1)]);
     assert!(fixture.ledger.get_registration(key, player(0)).registered_at == 77);
     assert!(*fixture.ledger.get_registrations(key, 0, 100).at(0) == (player(0), 77));
-}
-
-fn assert_preview_applies(fixture: @Fixture, ranked: Array<RankedPlayer>) -> Array<i32> {
-    let pool_before = fixture.ledger.get_slot(SLOT_KEY).pool;
-    let mut repeated = array![];
-    let mut settlement = array![];
-    for row in ranked.span() {
-        repeated.append(*row);
-        settlement.append(*row);
-    }
-    let mut events = spy_events();
-    let preview = fixture.ledger.preview_mmr(SLOT_KEY, ranked);
-    let again = fixture.ledger.preview_mmr(SLOT_KEY, repeated);
-    assert!(preview.len() == settlement.len());
-    assert!(events.get_events().events.is_empty(), "preview emits nothing");
-    assert!(fixture.ledger.get_slot(SLOT_KEY).pool == pool_before);
-    assert!(fixture.ledger.get_result_commitment(GAME_KEY) == 0);
-    for index in 0..preview.len() {
-        let entry = *preview.at(index);
-        assert!(entry == *again.at(index), "preview is repeatable");
-        assert!(entry.wallet == *settlement.at(index).wallet);
-        assert!(fixture.ledger.get_registration(SLOT_KEY, entry.wallet).game_id == 0);
-        assert!(fixture.ledger.get_player_result(GAME_KEY, entry.wallet).rank == 0);
-        assert!(fixture.mmr.get_player_mmr(entry.wallet) / 1_000_000_000_000_000_000 == entry.mmr_before.into());
-    }
-    apply_results(fixture, settlement);
-    let mut deltas = array![];
-    for entry in preview {
-        let applied = fixture.ledger.get_player_result(GAME_KEY, entry.wallet);
-        assert!(applied.mmr_before == entry.mmr_before && applied.mmr_after == entry.mmr_after);
-        assert!(fixture.mmr.get_player_mmr(entry.wallet) / 1_000_000_000_000_000_000 == entry.mmr_after.into());
-        if entry.delta >= 0 {
-            assert!(applied.mmr_after - applied.mmr_before == entry.delta.try_into().unwrap());
-        } else {
-            assert!(applied.mmr_before - applied.mmr_after == (-entry.delta).try_into().unwrap());
-        }
-        deltas.append(entry.delta);
-    }
-    deltas
-}
-
-#[test]
-fn preview_matches_even_tied_settlement() {
-    let fixture = deploy_fixture(default_preset());
-    register_players(@fixture, 4);
-    let deltas = assert_preview_applies(
-        @fixture, array![row(player(0), 1), row(player(1), 2), row(player(2), 2), row(player(3), 4)],
-    );
-    assert!(deltas == array![26, 7, 7, -11]);
-}
-
-#[test]
-fn preview_matches_odd_tied_settlement() {
-    let fixture = deploy_fixture(default_preset());
-    register_players(@fixture, 3);
-    let deltas = assert_preview_applies(@fixture, array![row(player(0), 1), row(player(1), 1), row(player(2), 3)]);
-    assert!(deltas == array![16, 16, -9]);
-}
-
-#[test]
-fn preview_matches_a_game_subset_with_unequal_live_ratings() {
-    let fixture = deploy_fixture(default_preset());
-    register_players(@fixture, 6);
-    fixture
-        .mmr
-        .update_mmr_batch(
-            array![(player(1), 1_800_000_000_000_000_000_999), (player(3), 1_200_000_000_000_000_000_000)],
-        );
-    let deltas = assert_preview_applies(@fixture, array![row(player(1), 1), row(player(3), 2), row(player(5), 3)]);
-    assert!(deltas.len() == 3);
-    assert!(fixture.ledger.get_registration(SLOT_KEY, player(0)).game_id == 0);
-}
-
-#[test]
-fn preview_includes_sword_and_shield_modifiers() {
-    let fixture = deploy_fixture(default_preset());
-    for index in 0_u16..4 {
-        let owner = player(index);
-        fund_and_approve_player(@fixture, owner, 1000);
-        start_cheat_caller_address(fixture.ledger_address, owner);
-        fixture.ledger.register(SLOT_KEY, index == 0, index != 0);
-        stop_cheat_caller_address(fixture.ledger_address);
-    }
-    let deltas = assert_preview_applies(
-        @fixture, array![row(player(0), 1), row(player(1), 2), row(player(2), 2), row(player(3), 4)],
-    );
-    assert!(deltas == array![52, 7, 7, -5]);
-}
-
-#[test]
-fn preview_single_player_with_sword_is_unchanged() {
-    let fixture = deploy_fixture(default_preset());
-    fund_and_approve_player(@fixture, player(0), 1000);
-    start_cheat_caller_address(fixture.ledger_address, player(0));
-    fixture.ledger.register(SLOT_KEY, true, false);
-    stop_cheat_caller_address(fixture.ledger_address);
-    assert!(assert_preview_applies(@fixture, ranked_players(1)) == array![0]);
-}
-
-#[test]
-fn preview_disabled_mmr_is_unchanged() {
-    let mut preset = default_preset();
-    preset.mmr.enabled = false;
-    let fixture = deploy_fixture(preset);
-    register_players(@fixture, 2);
-    let maximum: u128 = 0xffffffffffffffffffffffffffffffff;
-    let rating: u256 = maximum.into() * 1_000_000_000_000_000_000;
-    fixture.mmr.update_mmr_batch(array![(player(0), rating), (player(1), rating)]);
-    assert!(assert_preview_applies(@fixture, ranked_players(2)) == array![0, 0]);
-}
-
-#[test]
-fn preview_covers_the_maximum_game_roster() {
-    let fixture = deploy_fixture(default_preset());
-    register_players(@fixture, 24);
-    assert!(assert_preview_applies(@fixture, ranked_players(24)).len() == 24);
-}
-
-#[test]
-#[should_panic(expected: "Ledger: empty result")]
-fn preview_rejects_empty_ranking() {
-    let fixture = deploy_fixture(default_preset());
-    fixture.ledger.preview_mmr(SLOT_KEY, array![]);
-}
-
-#[test]
-#[should_panic(expected: "Ledger: invalid competition rank")]
-fn preview_rejects_dense_ranks_after_a_tie() {
-    let fixture = deploy_fixture(default_preset());
-    register_players(@fixture, 3);
-    fixture.ledger.preview_mmr(SLOT_KEY, array![row(player(0), 1), row(player(1), 1), row(player(2), 2)]);
-}
-
-#[test]
-#[should_panic(expected: "Ledger: unordered tie")]
-fn preview_rejects_unordered_tied_wallets() {
-    let fixture = deploy_fixture(default_preset());
-    register_players(@fixture, 2);
-    fixture.ledger.preview_mmr(SLOT_KEY, array![row(player(1), 1), row(player(0), 1)]);
-}
-
-#[test]
-#[should_panic(expected: "Ledger: duplicate result owner")]
-fn preview_rejects_duplicate_wallets() {
-    let fixture = deploy_fixture(default_preset());
-    register_players(@fixture, 2);
-    fixture.ledger.preview_mmr(SLOT_KEY, array![row(player(0), 1), row(player(0), 2)]);
-}
-
-#[test]
-#[should_panic(expected: "Ledger: unregistered result owner")]
-fn preview_rejects_unregistered_wallets() {
-    let fixture = deploy_fixture(default_preset());
-    fixture.ledger.preview_mmr(SLOT_KEY, ranked_players(1));
-}
-
-#[test]
-#[should_panic(expected: "Ledger: slot unavailable")]
-fn preview_rejects_unknown_slot() {
-    let fixture = deploy_fixture(default_preset());
-    fixture.ledger.preview_mmr(SlotKey { shard: 'other', slot_id: 42 }, ranked_players(1));
-}
-
-#[test]
-#[should_panic(expected: "Ledger: slot unavailable")]
-fn preview_rejects_cancelled_slot() {
-    let fixture = deploy_fixture(default_preset());
-    register_players(@fixture, 1);
-    start_cheat_caller_address(fixture.ledger_address, OPERATOR());
-    fixture.ledger.cancel_slot(SLOT_KEY);
-    stop_cheat_caller_address(fixture.ledger_address);
-    fixture.ledger.preview_mmr(SLOT_KEY, ranked_players(1));
-}
-
-#[test]
-#[should_panic(expected: "Ledger: registration refundable")]
-fn preview_rejects_refundable_registration() {
-    let fixture = deploy_fixture(default_preset());
-    register_players(@fixture, 1);
-    start_cheat_caller_address(fixture.ledger_address, OPERATOR());
-    start_cheat_block_timestamp(fixture.ledger_address, START);
-    fixture.ledger.mark_refundable(SLOT_KEY, array![player(0)]);
-    stop_cheat_caller_address(fixture.ledger_address);
-    fixture.ledger.preview_mmr(SLOT_KEY, ranked_players(1));
-}
-
-#[test]
-#[should_panic(expected: "Ledger: registration already settled")]
-fn preview_rejects_settled_registration() {
-    let fixture = deploy_fixture(default_preset());
-    register_players(@fixture, 1);
-    apply_results(@fixture, ranked_players(1));
-    fixture.ledger.preview_mmr(SLOT_KEY, ranked_players(1));
 }
 
 fn extension_fixture(start: u64, end: u64, seed: felt252, pool: u256) -> Fixture {

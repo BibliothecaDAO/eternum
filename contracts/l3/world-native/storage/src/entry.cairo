@@ -27,4 +27,5 @@ pub struct EntryAdministrationStorage {
     pub quest_drip_grants: Map<(u32, ContractAddress, u64), u8>,
     pub welcome_drip_claims: Map<(u32, ContractAddress), u8>,
     pub account_gear: Map<(ContractAddress, u8), u16>,
+    pub account_rating: Map<ContractAddress, u32>,
 }

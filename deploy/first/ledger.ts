@@ -2,13 +2,13 @@ import mainnetAddresses from "../../contracts/common/addresses/mainnet.json";
 import { readFileSync, writeFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { Account, byteArray, CallData, hash, json, num, type Call, type RpcProvider } from "starknet";
-import { awardableCosmetics, chestPresets } from "../../contracts/l2/ledger/scripts/chest-preset.js";
+import { awardableCosmetics, buildMysteryChestPreset } from "../../contracts/l2/ledger/scripts/chest-preset.js";
 import { addressBook, root, type Environment, type Target } from "./settings";
 import { classAt, isMissing, confirm, send } from "./chain";
 import { PublicError } from "./errors";
 import type { PrivateStore } from "./private-store";
 
-export type Assets = { ledger: string; lords: string; mmr: string; chests: string; cosmetics: string };
+export type Assets = { ledger: string; lords: string; chests: string; cosmetics: string };
 export type AssetPlan = { name: keyof Assets; package: string; artifact: string; constructor: string[] };
 function collectibleConstructor(name: string, description: string, admin: string) {
   return CallData.compile([
@@ -38,7 +38,6 @@ export function assetPlans(
     throw new PublicError("Independent co-signer public key required");
   const ownAssets: AssetPlan[] = [
     { name: "lords", package: "ledger", artifact: "TestLords", constructor: [] },
-    { name: "mmr", package: "mmr", artifact: "MMRToken", constructor: [admin, admin] },
     {
       name: "chests",
       package: "collectibles",
@@ -53,21 +52,12 @@ export function assetPlans(
     },
   ];
   const plans = ownAssets.filter((plan) => !assets[plan.name]);
-  if (assets.lords && assets.mmr && assets.chests && assets.cosmetics)
+  if (assets.lords && assets.chests && assets.cosmetics)
     plans.push({
       name: "ledger",
       package: "ledger",
       artifact: "GameLedger",
-      constructor: [
-        admin,
-        operator,
-        treasury,
-        assets.lords,
-        assets.mmr,
-        assets.chests,
-        assets.cosmetics,
-        cosignerPublicKey,
-      ],
+      constructor: [admin, operator, treasury, assets.lords, assets.chests, assets.cosmetics, cosignerPublicKey],
     });
   return plans;
 }
@@ -134,7 +124,6 @@ export function existingAssets(target: Target): Partial<Assets> {
     Object.entries({
       ledger: book.ledger,
       lords: book.lords,
-      mmr: book.mmrToken,
       chests: book.lootChests,
       cosmetics: book.cosmetics,
     }).filter(([, value]) => value && BigInt(value) > 0n),
@@ -172,7 +161,6 @@ export function publishAssets(target: Target, assets: Assets, ledgerDeploymentBl
   for (const [key, value] of Object.entries({
     ledger: assets.ledger,
     lords: assets.lords,
-    mmrToken: assets.mmr,
     lootChests: assets.chests,
     cosmetics: assets.cosmetics,
   })) {
@@ -200,18 +188,12 @@ const call = (contractAddress: string, entrypoint: string, values: Parameters<ty
   entrypoint,
   calldata: CallData.compile(values),
 });
-function chestPresetFor(target: Target) {
-  const build = chestPresets[target.chests as keyof typeof chestPresets];
-  if (!build) throw new Error(`Unknown chest preset ${target.chests}`);
-  return build();
-}
 export function setupCalls(target: Target, assets: Assets, pauser: string) {
   assertProductionLords(target, assets.lords);
-  const chests = chestPresetFor(target);
+  const chests = buildMysteryChestPreset();
   const metadata = (collection: string, attributes: number) =>
     call(collection, "set_attrs_raw_to_ipfs_cid", [attributes, byteArray.byteArrayFromString(target.picture), false]);
   return [
-    call(assets.mmr, "grant_role", [hash.getSelectorFromName("UPDATER_ROLE"), assets.ledger]),
     call(assets.chests, "grant_role", [hash.getSelectorFromName("MINTER_ROLE"), assets.ledger]),
     call(assets.cosmetics, "grant_role", [hash.getSelectorFromName("MINTER_ROLE"), assets.ledger]),
     call(assets.ledger, "grant_role", [hash.getSelectorFromName("PAUSER_ROLE"), pauser]),

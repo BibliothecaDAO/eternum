@@ -85,7 +85,6 @@ COPY contracts/l3/world-native/src/days.cairo contracts/l3/world-native/src/days
 COPY contracts/l3/world-native/src/day_schedule.cairo contracts/l3/world-native/src/day_schedule.cairo
 COPY contracts/l3/world-native/src/approved_frontier_extension.cairo contracts/l3/world-native/src/approved_frontier_extension.cairo
 COPY contracts/l2/ledger/ contracts/l2/ledger/
-COPY contracts/l2/mmr/ contracts/l2/mmr/
 COPY contracts/l2/collectibles/ contracts/l2/collectibles/
 RUN for pins in .tool-versions contracts/l2/ledger/.tool-versions; do \
       version=$(awk '$1=="scarb" {print $2}' "$pins"); \
@@ -97,4 +96,4 @@ RUN --mount=type=cache,target=/scarb-cache build() { \
       version=$(awk '$1=="scarb" {print $2}' "$1") && \
       (cd "contracts/l2/$2" && XDG_CACHE_HOME=/scarb-cache/$version taskset -c 8-11 "/tools/$version/bin/scarb" --release build); \
     }; \
-    build contracts/l2/ledger/.tool-versions ledger && build .tool-versions mmr && build .tool-versions collectibles
+    build contracts/l2/ledger/.tool-versions ledger && build .tool-versions collectibles

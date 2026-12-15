@@ -9,10 +9,6 @@
  */
 export interface Registration {
   registered: boolean;
-  sword: boolean;
-  shield: boolean;
-  swordCredit: boolean;
-  shieldCredit: boolean;
   paid: bigint;
   refundable: boolean;
   gameId: number;
@@ -71,10 +67,6 @@ export const decodeRegistration = (fields: readonly string[]): Registration => {
   if (fields.length !== 10) throw new Error("invalid_ledger_registration");
   return {
     registered: ledgerBool(fields[0]!),
-    sword: ledgerBool(fields[1]!),
-    shield: ledgerBool(fields[2]!),
-    swordCredit: ledgerBool(fields[3]!),
-    shieldCredit: ledgerBool(fields[4]!),
     paid: BigInt(ledgerU256(fields[5]!, fields[6]!)),
     refundable: ledgerBool(fields[7]!),
     gameId: ledgerInteger(fields[8]!),
@@ -205,10 +197,6 @@ export const LEDGER_PRESET_FIELD_COUNT = 20;
 export const decodeLedgerPreset = (fields: readonly string[]) => {
   if (fields.length !== LEDGER_PRESET_FIELD_COUNT) throw new Error("invalid_ledger_preset");
   return {
-    swordPrice: ledgerU256(fields[6]!, fields[7]!),
-    shieldPrice: ledgerU256(fields[8]!, fields[9]!),
-    /** Whether the preset's games are rated: mmr.enabled, the first of the six rating fields. */
-    rated: ledgerBool(fields[10]!),
     dayUnit: ledgerInteger(fields[16]!),
     claimWindow: ledgerInteger(fields[17]!),
     frontierTopN: ledgerInteger(fields[18]!),

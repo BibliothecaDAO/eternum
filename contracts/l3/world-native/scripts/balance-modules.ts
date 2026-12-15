@@ -12,6 +12,7 @@ import {
   blitzLandOfBiome,
   blitzLands,
   blitzRaises,
+  blitzRating,
 } from "../../../../config/source/blitz/balance";
 import { blitzMap, type BlitzPlace } from "../../../../config/source/blitz/map";
 import { FRONTIER_S1_PRESET_ID } from "../../../../config/source/common/native-preset-modes";
@@ -74,6 +75,7 @@ export function blitzBalanceModules(definition: PresetDefinition): Record<string
     points: blitzPointsModule(blitzPointRules()),
     exploration: blitzExplorationModule(blitzExplorationRewards),
     land: blitzLandModule(),
+    rating: blitzRatingModule(blitzRating),
     map: blitzMapModule(blitzMap),
   };
 }
@@ -229,6 +231,20 @@ function blitzLandModule(): string {
       "u8",
       lands.map(({ weak }) => troopTypeIndex(weak)),
     ),
+  ].join("\n\n");
+}
+
+function blitzRatingModule(rating: typeof blitzRating): string {
+  if (rating.floor <= 0 || rating.start < rating.floor || rating.spread <= 0 || rating.maxChange <= 0 || rating.k <= 0)
+    throw new Error("A Blitz rating needs a floor, a start above it and a spread, change and k above zero");
+  return [
+    number("RATING_START", "u128", rating.start),
+    number("RATING_FLOOR", "u128", rating.floor),
+    number("RATING_MEAN", "u128", rating.mean),
+    number("RATING_SPREAD", "u128", rating.spread),
+    number("RATING_MAX_CHANGE", "u128", rating.maxChange),
+    number("RATING_K", "u128", rating.k),
+    number("RATING_REGRESSION_BPS", "u128", rating.regressionBps),
   ].join("\n\n");
 }
 

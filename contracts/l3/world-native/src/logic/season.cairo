@@ -64,6 +64,7 @@ pub mod SeasonLogic {
             game.settled = true;
             crate::logic::game::write_game(game_id, game);
             crate::logic::blitz::results::announce(game_id, context.timestamp);
+            crate::logic::blitz::rating::rate_match(game_id);
             (0)
         }
     }

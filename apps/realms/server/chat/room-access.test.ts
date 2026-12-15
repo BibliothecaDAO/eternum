@@ -80,7 +80,6 @@ it.each([
   ["marked refundable but not yet refunded", { refundable: true }],
   ["unregistered", { registered: false, paid: { low: 0, high: 0 } }],
   ["refunded (registered remains true)", { refundable: true, paid: { low: 0, high: 0 } }],
-  ["cancelled slot refund (refundable can remain false)", { paid: { low: 0, high: 0 } }],
 ])("refuses a %s wallet", async (_, overrides) => {
   rpc.callContract.mockImplementation(async ({ entrypoint }) =>
     entrypoint === "get_slot" ? slotState() : registration(overrides),

@@ -13,6 +13,7 @@ mod hyperstructures;
 mod levels;
 mod movement;
 mod names;
+mod rating;
 mod results;
 mod roster;
 mod settlement;

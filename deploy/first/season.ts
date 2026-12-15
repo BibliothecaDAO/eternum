@@ -20,7 +20,7 @@ export async function main() {
   if (!inputs) throw new PublicError("Run setup before opening a season");
   validateInputs(inputs, environments[target]);
   const assets = existingAssets(environments[target]);
-  if (!assets.ledger || !assets.lords || !assets.mmr || !assets.chests || !assets.cosmetics)
+  if (!assets.ledger || !assets.lords || !assets.chests || !assets.cosmetics)
     throw new PublicError("Run setup to publish the environment address book before opening a season");
   const context: Season = {
     environment: target,

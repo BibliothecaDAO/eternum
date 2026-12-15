@@ -34,10 +34,6 @@ it("reads a slot and a registration in the interface's field order", () => {
   // Registration: registered, sword, shield, sword credit, shield credit, paid (2), refundable, game id, registration time.
   expect(decodeRegistration(["1", "1", "0", "1", "0", String(500n * WEI), "0", "1", "7", "90"])).toEqual({
     registered: true,
-    sword: true,
-    shield: false,
-    swordCredit: true,
-    shieldCredit: false,
     paid: 500n * WEI,
     refundable: true,
     gameId: 7,
@@ -60,12 +56,9 @@ it("decodes the Frontier backing and preset calendar once with exact widths and 
   expect(() => decodeFrontierSeason(Array(10).fill("0"))).toThrow("invalid_frontier_season");
   expect(() => decodeFrontierSeason([...funded.slice(0, 7), "2", ...funded.slice(8)])).toThrow();
   const preset = Array.from({ length: 20 }, () => "0");
-  preset[6] = String(500n * WEI);
   preset[16] = "60";
   preset[17] = "3600";
   expect(decodeLedgerPreset(preset)).toMatchObject({
-    swordPrice: String(500n * WEI),
-    rated: false,
     dayUnit: 60,
     claimWindow: 3600,
   });

@@ -10,6 +10,7 @@ pub mod land;
 pub mod map;
 pub mod points;
 pub mod prizes;
+pub mod rating;
 pub mod results;
 pub mod roster;
 pub mod seating;

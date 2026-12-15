@@ -9,7 +9,7 @@ const entries = abi.flatMap((entry) => (entry.type === "interface" ? entry.items
 const key = { shard: 17n, slot_id: 7 };
 
 for (const { name, fields, arguments: args, felts } of [
-  { name: "register", fields: ["key", "sword", "shield"], arguments: [key, false, true], felts: ["17", "7", "0", "1"] },
+  { name: "register", fields: ["key"], arguments: [key], felts: ["17", "7"] },
 ]) {
   test(`${name} encodes the connected wallet's registration without an account argument`, () => {
     assert.deepEqual(

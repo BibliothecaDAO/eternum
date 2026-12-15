@@ -1,18 +1,20 @@
 // Rehearsal values become immutable admin presets, never contract constants.
+const RARITIES = ["common", "uncommon", "rare", "epic", "legendary"];
+
 export function buildMysteryChestPreset() {
   const weights = [
-    [2000, 2000, 2000, 1500, 1000, 250, 250],
-    [2500, 2200, 1800, 1000, 500, 500, 500],
-    [3000, 2000, 1200, 600, 200, 1250, 1250],
-    [3000, 1800, 800, 300, 100, 1800, 1800],
-    [2500, 1500, 700, 200, 100, 2500, 2500],
+    [2000, 2000, 2000, 1500, 1000],
+    [2500, 2200, 1800, 1000, 500],
+    [3000, 2000, 1200, 600, 200],
+    [3000, 1800, 800, 300, 100],
+    [2500, 1500, 700, 200, 100],
   ];
   return {
     bands: weights.map((row, band) => {
-      const [common, uncommon, rare, epic, legendary, sword, shield] = scaledToWhole(row);
+      const [common, uncommon, rare, epic, legendary] = scaledToWhole(row);
       return {
         metadata: 0x301 + band,
-        odds: { common, uncommon, rare, epic, legendary, lords: 0, sword, shield },
+        odds: { common, uncommon, rare, epic, legendary, lords: 0, sword: 0, shield: 0 },
         lords_shares: 0,
       };
     }),
@@ -32,18 +34,7 @@ function scaledToWhole(row) {
   return scaled;
 }
 
-export function buildCreditChestPreset() {
-  const mystery = buildMysteryChestPreset();
-  const odds = { common: 0, uncommon: 0, rare: 0, epic: 0, legendary: 0, lords: 0, sword: 5000, shield: 5000 };
-  return {
-    bands: mystery.bands.map((band) => ({ metadata: band.metadata, odds, lords_shares: 0 })),
-    items: mystery.items,
-  };
-}
-
-export const chestPresets = { mystery: buildMysteryChestPreset, credits: buildCreditChestPreset };
-
-const RARITIES = ["common", "uncommon", "rare", "epic", "legendary"];
+export const chestPresets = { mystery: buildMysteryChestPreset };
 /** The cosmetic items some band can award: only these need collection metadata. */
 export function awardableCosmetics(preset) {
   return preset.items.flatMap((items, rarity) =>

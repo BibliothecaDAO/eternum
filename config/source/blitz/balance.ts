@@ -187,6 +187,16 @@ export const blitzLands = {
   snowAndShore: { strong: TroopType.Archer, weak: TroopType.Knight },
 } as const satisfies Record<string, { strong: TroopType; weak: TroopType }>;
 
+export const blitzRating = {
+  start: 1_000,
+  floor: 100,
+  mean: 1_500,
+  spread: 450,
+  maxChange: 45,
+  k: 50,
+  regressionBps: 150,
+} as const;
+
 export const blitzLandOfBiome: Record<
   Exclude<BiomeType, BiomeType.None | BiomeType.Underground>,
   keyof typeof blitzLands
