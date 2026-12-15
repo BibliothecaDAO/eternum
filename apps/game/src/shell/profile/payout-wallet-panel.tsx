@@ -27,6 +27,7 @@ import { failureSentence } from "@/ui/modules/identity/identity-failures";
 import { createPasskey } from "@/ui/modules/identity/passkey";
 
 import { opensThirdPartySignIn } from "@/runtime/distribution-channel";
+import { IS_MOBILE } from "@/ui/config";
 import { l2Provider } from "@/runtime/l2-rpc";
 
 import { Loading } from "../loading";
@@ -172,12 +173,14 @@ const Choose = ({ onStep, onChanged }: { onStep: (step: Step) => void; onChanged
     />
     {opensThirdPartySignIn() && (
       <>
-        <AppChoice
-          icon={WALLET_TO_GET.icon}
-          title={words.wallet.getWallet(WALLET_TO_GET.name)}
-          detail={words.wallet.brambleLine}
-          onClick={() => window.open(WALLET_TO_GET.site, "_blank", "noopener,noreferrer")}
-        />
+        {!IS_MOBILE && (
+          <AppChoice
+            icon={WALLET_TO_GET.icon}
+            title={words.wallet.getWallet(WALLET_TO_GET.name)}
+            detail={words.wallet.brambleLine}
+            onClick={() => window.open(WALLET_TO_GET.site, "_blank", "noopener,noreferrer")}
+          />
+        )}
         <AppChoice
           icon="backpack"
           title={words.wallet.haveOne}

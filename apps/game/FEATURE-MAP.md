@@ -353,10 +353,10 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   opens from a page that needs one (Fragments' **Link a wallet to pay**, the You card's realms panel) or from You →
   **Wallet**. **Create my wallet** makes a passkey (face, fingerprint or screen lock) that owns the account's Realms
   wallet, a Ready 0.5 account with the Realms guardian, and writes it as the payout wallet; a sign-in older than ten
-  minutes is asked for the emailed code first. **Get Bramble** opens Bramble's site in a new tab (the table's
-  `WALLET_TO_GET`). **I have a wallet** links one of the Starknet wallets of one table (Ready, Braavos, Bramble,
-  Controller; `ui/modules/identity/starknet-wallets.ts`), each extension listed only where the browser has it
-  (`shell/profile/payout-wallet-panel.tsx`). Neither is offered in the iOS app.
+  minutes is asked for the emailed code first. **Get Bramble**, on a computer only (`IS_MOBILE`), opens Bramble's site
+  in a new tab (the table's `WALLET_TO_GET`). **I have a wallet** links one of the Starknet wallets of one table (Ready,
+  Braavos, Bramble, Controller; `ui/modules/identity/starknet-wallets.ts`), each extension listed only where the browser
+  has it (`shell/profile/payout-wallet-panel.tsx`). Neither is offered in the iOS app.
 - **Season end** (`shell/value/season-end-popup.tsx`): once an Aspect season ends, every player with a Realm in it meets
   one popup on the app's pages, once an account and before any other popup of that visit: who won, their place and their
   LORDS, **See your season** to Results. A member with Glory and no payout wallet also has **Link wallet** (You →
