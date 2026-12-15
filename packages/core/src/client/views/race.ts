@@ -6,6 +6,7 @@ import type { NativeFactResult, NativeFactStore } from "../native-fact-store";
 export const RACE_MODELS = [
   "RaceRules",
   "RaceMember",
+  "GlorySpent",
   "AspectHyperstructure",
   "RaceResult",
   "HomeAspect",
@@ -20,6 +21,7 @@ export const RACE_MODELS = [
 export interface RaceMemberRow {
   home: bigint;
   glory: bigint;
+  spent: bigint;
   contribution: bigint;
   mine: boolean;
 }
@@ -104,9 +106,12 @@ function readAspectMembers(
   for (const row of memberships) {
     const member = store.requireOrAbsent("RaceMember", { game_id: gameId, entity_id: row.home });
     if (!member.known) return member;
+    const spent = store.requireOrAbsent("GlorySpent", { game_id: gameId, entity_id: row.home });
+    if (!spent.known) return spent;
     members.push({
       home: row.home,
       glory: member.known.glory,
+      spent: spent.known.spent,
       contribution: member.known.contribution,
       mine: row.home === home,
     });
@@ -132,10 +137,10 @@ function readOwnAspect(
 
 export const gloryAmount = (raw: bigint | string): number => Number(BigInt(raw)) / RESOURCE_PRECISION;
 
-export const ownRaceGlory = (board: RaceBoard): number | null => {
+export const ownHeldGlory = (board: RaceBoard): number | null => {
   if (!board.own) return null;
   const mine = board.own.members.find((member) => member.mine);
-  return gloryAmount(mine?.glory ?? 0n);
+  return mine ? gloryAmount(mine.glory - mine.spent) : 0;
 };
 
 export const compareAspectMembers = (a: { glory: bigint; home: bigint }, b: { glory: bigint; home: bigint }): number =>

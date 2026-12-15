@@ -76,9 +76,11 @@ const facts = vi.hoisted(() => ({
   requireOrAbsent: (model: string) =>
     model === "RaceMember"
       ? { known: { glory: 0n, contribution: 0n } }
-      : model === "AltarBar"
-        ? { known: { charge: 0 } }
-        : { known: {} },
+      : model === "GlorySpent"
+        ? { known: { spent: 0n } }
+        : model === "AltarBar"
+          ? { known: { charge: 0 } }
+          : { known: {} },
   inGame: () => [],
   sitesAt: () => [],
   structuresOwnedBy: () => [{ entity_id: 7 }],

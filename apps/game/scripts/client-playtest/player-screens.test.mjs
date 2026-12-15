@@ -12,6 +12,7 @@ import {
   invitePopupStep,
   realmCardStep,
   supplyBuyStep,
+  gloryPayStep,
   walletScreensStep,
 } from "./player-screens.mjs";
 
@@ -58,6 +59,26 @@ describe("a supply bought in the shop", () => {
     expect(verdict(supplyBuyStep, { ...seen, bought: null })).toBe("failed");
     expect(verdict(supplyBuyStep, { ...seen, after: held(0) })).toBe("failed");
     expect(verdict(supplyBuyStep, { ...seen, after: { held: 1, text: `${name}×1` } })).toBe("failed");
+  });
+});
+
+describe("a supply paid with Glory in the shop", () => {
+  const name = wordAt("shop.items.StaminaRefill.name");
+  const seen = {
+    bought: wordTemplateAt("shop.itemBought", [name]),
+    before: { held: 0 },
+    after: { held: 1 },
+    sent: ["SpendGlory", "BuyItem"],
+  };
+
+  it("passes a buy whose Glory was turned into Fragments first", () => {
+    expect(verdict(gloryPayStep, seen)).toBe("completed");
+  });
+
+  it("fails a buy sent before the Glory, a buy with no Glory, or no new count", () => {
+    expect(verdict(gloryPayStep, { ...seen, sent: ["BuyItem", "SpendGlory"] })).toBe("failed");
+    expect(verdict(gloryPayStep, { ...seen, sent: ["BuyItem"] })).toBe("failed");
+    expect(verdict(gloryPayStep, { ...seen, after: { held: 0 } })).toBe("failed");
   });
 });
 

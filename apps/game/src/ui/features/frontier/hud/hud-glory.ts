@@ -5,7 +5,7 @@ import { configManager, DEEP_PAYOUT_MODELS } from "@bibliothecadao/eternum";
 import {
   activeDeepSitePayPerMinute,
   gloryAmount,
-  ownRaceGlory,
+  ownHeldGlory,
   readDeepMap,
   type NativeFactStore,
   type RaceBoard,
@@ -42,7 +42,7 @@ export function readHudGlory(
   now: number,
 ): HudGloryState | null {
   if (!board || home === null) return null;
-  const glory = ownRaceGlory(board);
+  const glory = ownHeldGlory(board);
   if (glory === null) return null;
   const earningPerMin = readActiveGloryPerMinute(store, gameId, home, now);
   return { glory, earningPerMin, active: earningPerMin > 0 };

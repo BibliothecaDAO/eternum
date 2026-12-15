@@ -486,6 +486,14 @@ export class EternumProvider extends EventEmitter {
     );
   }
 
+  public async spend_glory(props: SystemProps.SystemSigner & { home: number; amount: number }) {
+    return this.submitCommand(
+      props.signer,
+      { kind: "SpendGlory", value: { home: props.home, amount: props.amount } },
+      TransactionType.SPEND_GLORY,
+    );
+  }
+
   public async use_item(
     props: SystemProps.SystemSigner & {
       itemKind: "StaminaRefill" | "FillRelics";

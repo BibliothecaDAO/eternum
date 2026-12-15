@@ -312,6 +312,48 @@ async function buyASupply({ browser, extraScreenshot }) {
   return { before, bought, after: after ?? browser.read(supplyCard(BOUGHT_ITEM)) };
 }
 
+const GLORY_ITEM = "StaminaRefill";
+
+export const gloryPayStep = {
+  name: "supply-paid-with-glory",
+  watchMs: 0,
+  play: buyASupplyWithGlory,
+  verify: ({ played }) => {
+    if (played.blocked) return blocked(played.blocked, played);
+    if (played.failed) return failed(played.failed, played);
+    if (played.bought !== wordTemplateAt("shop.itemBought", [wordAt(`shop.items.${GLORY_ITEM}.name`)]))
+      return failed("the shop never said the item was bought", played);
+    if (played.after.held !== played.before.held + 1) return failed("the held count did not rise by one", played);
+    if (played.sent.join(",") !== "SpendGlory,BuyItem")
+      return failed("the Glory was not turned into Fragments before the buy", played);
+    return completed(played);
+  },
+};
+
+async function buyASupplyWithGlory({ browser, extraScreenshot }) {
+  const opened = await openTheShop(browser);
+  if (!opened) return { failed: "no Shop control on the map" };
+  if (!clickSelector(browser, '[data-shop-tabs] [data-tab="packs"]')) return { failed: "the shop has no Packs tab" };
+  const before = await until(() => browser.read(supplyCard(GLORY_ITEM)));
+  if (!before) return { failed: `the shop shows no ${GLORY_ITEM} card` };
+  if (!clickSelector(browser, `[data-offer-buy="item:${GLORY_ITEM}"]`))
+    return { before, blocked: `the ${GLORY_ITEM} card offers no buy` };
+  extraScreenshot("confirm-with-glory");
+  const pay = `^${wordTemplateAt("shop.payWithGlory", ["[0-9,]+ \\S+", "[0-9,]+", "\\S+"])}$`;
+  const paid = await until(() => pressMatching(browser, "[data-shop-confirm] button", pay));
+  if (!paid) return { before, failed: "the confirm offers no payment with Glory" };
+  const bought = await until(() => browser.read(textAt("[data-shop-bought]")));
+  const after = await until(() => {
+    const card = browser.read(supplyCard(GLORY_ITEM));
+    return card && card.held !== before.held ? card : null;
+  });
+  extraScreenshot("bought-with-glory");
+  const sent = browser.read(
+    "JSON.stringify((window.__labChain?.sent ?? []).filter(({ answered }) => answered.length > 0).map(({ command }) => command.kind))",
+  );
+  return { before, bought, after: after ?? browser.read(supplyCard(GLORY_ITEM)), sent };
+}
+
 async function openTheShop(browser) {
   const shop = await until(() => pressMatching(browser, "button", `^(Fragments [0-9,]+|${wordAt("shop.title")})$`));
   return shop && until(() => browser.read(`JSON.stringify(Boolean(document.querySelector("[data-shop-items]")))`));

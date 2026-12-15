@@ -44,6 +44,7 @@ const TX_MESSAGES: Record<TransactionType, string> = {
   [TransactionType.ENTER_MATCH]: "Entered the match",
   [TransactionType.APPLY_RELIC]: "Relic used",
   [TransactionType.BUY_ITEM]: "Item bought",
+  [TransactionType.SPEND_GLORY]: words.shop.gloryTurned,
   [TransactionType.USE_ITEM]: "Item used",
   [TransactionType.BUY_GIFT_SEAL]: `Gift ${sharedWords.ancientSeal} bought`,
   [TransactionType.BUY_SEAL]: `${sharedWords.ancientSeal} bought`,

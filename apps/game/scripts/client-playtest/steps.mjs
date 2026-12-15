@@ -9,6 +9,7 @@ import {
   invitePopupStep,
   realmCardStep,
   supplyBuyStep,
+  gloryPayStep,
   walletScreensStep,
 } from "./player-screens.mjs";
 import { walletSendStep } from "./wallet-send.mjs";
@@ -331,6 +332,7 @@ export const STEP_SETS = {
     devOverlays: true,
   },
   "lab-race": { game: labSpireGame("race"), steps: raceBoardSteps() },
+  "lab-shop-glory": { game: labSpireGame("shop-glory"), steps: [gloryPayStep] },
   "lab-realm-world": {
     game: labSpireGame("realm-world"),
     steps: [

@@ -53,7 +53,7 @@ export {
 export {
   compareAspectMembers,
   gloryAmount,
-  ownRaceGlory,
+  ownHeldGlory,
   raceFinishHeight,
   raceStage,
   raceStageHeight,

@@ -44,6 +44,7 @@ const OWN = 7n;
 const member = (home: number, glory: number): RaceMemberRow => ({
   home: BigInt(home),
   glory: BigInt(glory) * RESOURCE_PRECISION_BIGINT,
+  spent: 0n,
   contribution: BigInt(glory) * RESOURCE_PRECISION_BIGINT,
   mine: BigInt(home) === OWN,
 });

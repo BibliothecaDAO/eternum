@@ -16,7 +16,7 @@ import { RESOURCE_PRODUCTION_MODELS, ResourceManager } from "../../managers/reso
 import { presentOrKnownAbsent } from "../known-fact";
 import type { NativeFactResult, NativeFactStore } from "../native-fact-store";
 import { dayAtIndex, dayOf, type SeasonCalendar } from "../../utils/days";
-import { isCommandEnabled, spendsFragments } from "../../utils/mode-rules";
+import { isCommandEnabled, spendsFragments, type GameCommand } from "../../utils/mode-rules";
 import { dailyQuest } from "../../utils/daily-quest";
 import { canonicalRealm } from "../../utils/canonical-realm";
 import { BANE_MODELS, baneBroken, readBaneDay, type BaneDay } from "./banes";
@@ -260,7 +260,7 @@ export function fragmentsSold(store: NativeFactStore, gameId: number): boolean {
   return sellsFragments(store.get("GameRelease", { game_id: gameId }), store.get("SliceRules", { game_id: gameId }));
 }
 
-export function fragmentCommandSold(store: NativeFactStore, gameId: number, command: FragmentSpendCommand): boolean {
+export function fragmentCommandSold(store: NativeFactStore, gameId: number, command: GameCommand): boolean {
   return sellsFragmentCommand(
     store.get("GameRelease", { game_id: gameId }),
     store.get("SliceRules", { game_id: gameId }),
@@ -271,7 +271,7 @@ export function fragmentCommandSold(store: NativeFactStore, gameId: number, comm
 const sellsFragmentCommand = (
   release: { readonly release_id: number } | undefined,
   rules: { readonly command_mask: bigint } | undefined,
-  command: FragmentSpendCommand,
+  command: GameCommand,
 ): boolean =>
   release !== undefined &&
   release.release_id >= nativeReleaseConstants.SEAL_RELEASE &&

@@ -1541,6 +1541,12 @@ const SHOP_WORDS = {
   forMe: "For me",
   asGift: "As a gift",
   payFragments: (fragments: number) => `Pay ${formatCount(fragments, sharedWords.fragments)}`,
+  payWithGlory: (fragments: number, glory: number) =>
+    fragments > 0
+      ? `Pay ${formatCount(fragments, sharedWords.fragments)} and ${formatExact(glory)} ${ASPECT_PAGE_WORDS.glory}`
+      : `Pay ${formatExact(glory)} ${ASPECT_PAGE_WORDS.glory}`,
+  gloryTurned: `${ASPECT_PAGE_WORDS.glory} turned into ${sharedWords.fragments.other}`,
+  gloryFailed: `Could not turn ${ASPECT_PAGE_WORDS.glory} into ${sharedWords.fragments.other}.`,
   gifting: "Creating…",
   giftFailed: `Could not buy gift ${sharedWords.ancientSeal}.`,
   giftedCodesTitle: `Your ${sharedWords.ancientSeal} gifts`,

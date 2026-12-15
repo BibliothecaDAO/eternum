@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dayAtIndex, readExpeditionRules } from "@bibliothecadao/eternum";
-import { ownRaceGlory, readRaceBoard, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { ownHeldGlory, readRaceBoard, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { deepSites, formatShort, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { wire } from "@/testing/frontier/facts";
 import { raceScenario } from "@/lab/game/race-scenario";
@@ -115,11 +115,21 @@ describe("HUD Glory reader", () => {
     const later = readHudGlory(race, store, GAME_ID, OWN_HOME, startsAt + interval * 5)!;
     const expectedPay = deepSitesInLab(store, startsAt, GAME_ID).find((site) => site.id === altar)!.buildingPay;
 
-    expect(atStart.glory).toBe(ownRaceGlory(race));
+    expect(atStart.glory).toBe(ownHeldGlory(race));
     expect(atStart.glory).toBe(1250);
     expect(later.glory).toBe(1250);
     expect(atStart.active).toBe(true);
     expect(atStart.earningPerMin).toBeCloseTo(expectedPay * (60 / interval), 6);
+  });
+
+  it("shows the Glory the home still holds, won less spent, while the board keeps the Glory won", () => {
+    const { store, startsAt } = raceScenario();
+    const spent = { game_id: GAME_ID, entity_id: OWN_HOME, spent: 250n * RESOURCE_PRECISION_BIGINT };
+    store.applyFacts([{ model: "GlorySpent", key: `${GAME_ID}:${OWN_HOME}`, value: wire(spent) }] as never);
+    const race = readRaceBoard(store, GAME_ID, OWN_HOME).known!.race!;
+
+    expect(readHudGlory(race, store, GAME_ID, OWN_HOME, startsAt)!.glory).toBe(1000);
+    expect(race.own!.members.find((member) => member.mine)!.glory).toBe(1250n * RESOURCE_PRECISION_BIGINT);
   });
 
   it("reports zero earning rate for owned-but-undefended 0-guard sites and ally-only sites", () => {

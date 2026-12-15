@@ -20,6 +20,7 @@ import {
   type QuestBonusPercents,
   type QuestBonusSource,
   type ShopItemKind,
+  ownHeldGlory,
   type ShopPackId,
 } from "@bibliothecadao/eternum/game-client";
 import { STORE_PRODUCTS } from "@bibliothecadao/types";
@@ -77,9 +78,11 @@ import {
   SealConfirm,
   sealPrices,
   sealSales,
+  type GloryTopUp,
   type SealFor,
   type ShopConfirmSurface,
 } from "./shop-confirm";
+import { useAspectBoard } from "../aspect/aspect-page";
 import {
   FragmentTile,
   OfferCard,
@@ -131,6 +134,7 @@ export type PassState = { held: true } | { held: false; onBuy: (() => unknown) |
 export interface ShopViewProps {
   place: ShopPlace;
   fragments: number;
+  glory: GloryTopUp | null;
   pass: PassState | null;
   questBonus: number | null;
   bonusNote: string | null;
@@ -223,6 +227,7 @@ const ShopClosedView = ({ place, code, onClose }: { place: ShopPlace; code: Reac
 export const ShopView = ({
   place,
   fragments,
+  glory,
   pass,
   questBonus,
   bonusNote,
@@ -264,6 +269,7 @@ export const ShopView = ({
   const payer = {
     surface: HUD_CONFIRM_SURFACE,
     fragments,
+    glory,
     webCheckout,
     onDone: () => setAsking((current) => (current === asking ? null : current)),
   };
@@ -627,6 +633,8 @@ function useShopReading(
   const canBuySeal = useFragmentCommandEnabled("BuySeal");
   const canBuyGiftSeal = useFragmentCommandEnabled("BuyGiftSeal");
   const canBuyItem = useFragmentCommandEnabled("BuyItem");
+  const canSpendGlory = useFragmentCommandEnabled("SpendGlory");
+  const race = useAspectBoard().known?.race;
   const buyingItem = useInFlight("shopItem", ITEM_ACTION_KEY) ?? null;
   const [boughtItem, setBoughtItem] = useState<ShopItemKind | null>(null);
   const gameId = configManager.getActiveGameId();
@@ -675,10 +683,26 @@ function useShopReading(
       .catch((error: unknown) => toast.failed(error, words.shop.itemFailed));
   };
 
+  const spendGlory = (glory: number) =>
+    untilSettled(
+      setup.systemCalls.spend_glory({
+        signer: account.account as unknown as Account,
+        home: Number(realm.entity_id),
+        amount: glory,
+      }),
+    )
+      .then(() => true)
+      .catch((error: unknown) => {
+        toast.failed(error, words.shop.gloryFailed);
+        return false;
+      });
+
   if (fragments === null) return null;
+  const heldGlory = race ? Math.floor(ownHeldGlory(race) ?? 0) : 0;
   const bonusSource = readQuestBonus(setup.store, realm, owner, now).known?.source;
   return {
     fragments,
+    glory: canSpendGlory && heldGlory > 0 ? { held: heldGlory, spend: spendGlory } : null,
     pass: seal.known
       ? seal.known.present
         ? { held: true }
