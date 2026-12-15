@@ -2,10 +2,13 @@ import { describe, expect, it } from "vitest";
 import { hudFor, hudModeOf } from "./hud-for";
 
 describe("a game's HUD", () => {
-  it("is Frontier's own in a Frontier game, and never the shared one with its deploy modal, rules known or not", () => {
-    expect(hudFor("frontier", true)).toBe("frontier");
-    expect(hudFor("frontier", false)).toBe("none");
-    expect(hudFor("blitz", false)).toBe("shared");
+  it.each([
+    ["frontier", true, "frontier"],
+    ["frontier", false, "none"],
+    ["blitz", true, "blitz"],
+    ["blitz", false, "blitz"],
+  ] as const)("in a %s game with its Frontier rules known %s is %s", (mode, frontierRulesKnown, hud) => {
+    expect(hudFor(mode, frontierRulesKnown)).toBe(hud);
   });
 
   it("wears its game's age: Frontier's own, Blitz's for a Blitz game", () => {

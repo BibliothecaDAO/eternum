@@ -106,6 +106,16 @@ export const useOnePanel = (
   return { surface, openSurface, showsCard };
 };
 
+export const usePlaceChangeClosesSurface = (isMapView: boolean, openSurface: (surface: HudSurface | null) => void) => {
+  const previousMapView = useRef(isMapView);
+  useEffect(() => {
+    if (previousMapView.current === isMapView) return;
+    previousMapView.current = isMapView;
+    openSurface(null);
+    closeHudPopover();
+  }, [isMapView, openSurface]);
+};
+
 /**
  * An order an army was given from a card, on that card's target, gives the panel back to the army when it settles: the
  * army's panel opens where selecting it opens it (returnTo), whether the order applied or was refused, so the card it

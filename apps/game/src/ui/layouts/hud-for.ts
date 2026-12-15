@@ -1,13 +1,19 @@
+import { createContext, useContext } from "react";
 import type { HudMode } from "@/tokens";
 import type { GameModeId } from "@/config/game-modes";
 
-/**
- * Which HUD a game shows. Frontier shows its own, once its rules arrive, and never the other modes' shared HUD, whose
- * surfaces include the shared deploy modal: a Frontier player deploys only from Frontier's own sheet. Every other
- * mode shows the shared HUD.
- */
-export const hudFor = (mode: GameModeId, frontierRulesKnown: boolean): "frontier" | "shared" | "none" =>
-  mode === "frontier" ? (frontierRulesKnown ? "frontier" : "none") : "shared";
+export type HudKind = "frontier" | "blitz" | "shared" | "none";
+
+export type HudFrame = Extract<HudKind, "frontier" | "blitz">;
+
+export const hudFor = (mode: GameModeId, frontierRulesKnown: boolean): HudKind => {
+  if (mode === "frontier") return frontierRulesKnown ? "frontier" : "none";
+  return mode === "blitz" ? "blitz" : "shared";
+};
+
+export const HudFrameContext = createContext<HudFrame>("frontier");
+
+export const useHudFrame = (): HudFrame => useContext(HudFrameContext);
 
 /** The age a game's HUD wears (tokens.ts HUD_MODES). */
 export const hudModeOf = (mode: GameModeId): HudMode => mode;

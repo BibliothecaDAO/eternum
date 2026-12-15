@@ -3,6 +3,7 @@ import type { IconMeaning } from "@/ui/design-system/icon";
 
 import { usePartShown } from "../opening/opening-context";
 import { words } from "@/ui/design-system/kit/words";
+import { type HudFrame, useHudFrame } from "@/ui/layouts/hud-for";
 
 export type HudNavForm = "phone" | "tablet" | "desktop";
 
@@ -33,24 +34,33 @@ interface HudPlacesState {
   chatOpen?: boolean;
 }
 
-export const HUD_PLACES = [
-  { key: "research", label: words.research, icon: "research" },
-  { key: "season", label: words.seasonWord, icon: "crown" },
-  { key: "feed", label: words.events.feed, icon: "chronicles" },
-  { key: "chat", label: words.chatWord, icon: "chat" },
-] as const satisfies readonly { key: HudPlaceKey; label: string; icon: IconMeaning }[];
+export const FEED_PLACE = { key: "feed", label: words.events.feed, icon: "chronicles" } as const;
+
+const BOARD_PLACE_WORDS = { frontier: words.seasonWord, blitz: words.standings } as const satisfies Record<
+  HudFrame,
+  string
+>;
+
+const hudPlaces = (frame: HudFrame) =>
+  [
+    { key: "research", label: words.research, icon: "research" },
+    { key: "season", label: BOARD_PLACE_WORDS[frame], icon: "crown" },
+    FEED_PLACE,
+    { key: "chat", label: words.chatWord, icon: "chat" },
+  ] as const satisfies readonly { key: HudPlaceKey; label: string; icon: IconMeaning }[];
 
 export const useHudPlaces = (state: HudPlacesState): HudPlaceItem[] =>
-  resolveHudPlaces(state, usePartShown("research"));
+  resolveHudPlaces(state, usePartShown("research"), useHudFrame());
 
 export const feedPlaceDot = (feedUnread: number): string | undefined =>
-  resolveHudPlaces({ feedUnread, chatUnread: 0 }, false).find((place) => place.key === "feed")?.countLabel;
+  feedUnread > 0 ? words.unreadFeedEvents(feedUnread) : undefined;
 
 const resolveHudPlaces = (
   { researchReady, feedUnread, chatUnread, chatOpen = false }: HudPlacesState,
   researchOpen: boolean,
+  frame: HudFrame,
 ): HudPlaceItem[] =>
-  HUD_PLACES.flatMap((place): HudPlaceItem[] => {
+  hudPlaces(frame).flatMap((place): HudPlaceItem[] => {
     switch (place.key) {
       case "research":
         return researchReady !== undefined && researchOpen
@@ -71,7 +81,7 @@ const resolveHudPlaces = (
             ...place,
             ariaLabel: place.label,
             count: feedUnread > 0 ? feedUnread : undefined,
-            countLabel: feedUnread > 0 ? words.unreadFeedEvents(feedUnread) : undefined,
+            countLabel: feedPlaceDot(feedUnread),
           },
         ];
       case "chat":

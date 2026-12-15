@@ -86,10 +86,10 @@ Ancient Seal codes (lab: `/lab/app/season-running/referrals`, a leader at `/lab/
 What's new (`/scroll`) writes out every release's patch notes, newest first.
 
 `/lab/kit/panels` the HUD's holdings and selected-realm panels as a player sees them, on a fixture realm.
-`/lab/kit/unified/<view>` the in-game HUD every mode shares (a phone's width draws the compact HUD), as the game mounts
-it on the lab's game: `blitz`, `blitz-start` (the same realm stocked to build, as the game begins: its news over the
-HUD, every control under it still taking its clicks), `blitz-attack` (the lab army's attack forecast on an enemy army
-beside it, opened as the map opens it), `frontier`, `frontier-army` (an army’s stamina, troops and relics),
+`/lab/kit/unified/<view>` the in-game HUD of the lab game's mode (Blitz and Frontier in Frontier's frame), as the game
+mounts it on the lab's game: `blitz`, `blitz-start` (the same realm stocked to build, as the game begins: its news over
+the HUD, every control under it still taking its clicks), `blitz-attack` (the lab army's attack forecast on an enemy
+army beside it, opened as the map opens it), `frontier`, `frontier-army` (an army’s stamina, troops and relics),
 `blitz-spectator`, `blitz-finished`, `blitz-out` and `blitz-out-watching` (the lab player's last realm lost, a
 Hyperstructure still held, playing then watching);
 `pnpm --dir apps/game capture:hud-lab --hud-layout --base-url <url> --out <dir>` holds it and Frontier's states at 1024,
@@ -472,11 +472,14 @@ A match opens from home, on the world map in every mode (Frontier too, including
 realm view is one press of **Realm** away; a spectator's map opens on their own realm when the signed-in player has one
 in the game, else on the season leader's realm in Frontier and the first realm in Blitz). Add `?spectate=true` to watch
 a running game, or a finished one as it ended; the top bar says **Spectating** (a Frontier phone: beside the player's
-stores, under the strip). Both modes show one desktop HUD (`src/ui/features/world/hud/desktop-hud.tsx`): your holdings,
-the selected one's card and the minimap down the left; Next up, the events, the picked tile and chat down the right; the
-orders as round bubbles between them. Below 1024 px wide the panels open from one tab bar (Empire, Map, Log, Chat,
-Details), with the actions in a row above it (a rail on the left in landscape). The build tag sits in the band under the
-columns, at the bottom right.
+stores, under the strip). Blitz plays in Frontier's HUD frame (`src/ui/features/blitz/blitz-hud.tsx`): on a desktop
+**Realm / World** and the match clock across the top, **Feed**, **Standings** and **Settings** at the right, your
+holdings, the realm's stores and the army dock down the left, chat at the bottom right, notices at the foot. Below 1024
+px wide the top bar holds the realm's stores (pressed: the holdings), the clock and the Menu, the army dock stands over
+the place bar (**Realm**, **World**, **Standings**, **Chat**), and the picked tile opens as a sheet. **Standings** holds
+the players' board. A parked Eternum keeps the shared HUD (`src/ui/features/world/hud/desktop-hud.tsx`): holdings and
+minimap down the left, events, the picked tile and chat down the right, and below 1024 px one tab bar (Empire, Map, Log,
+Chat, Details). The build tag sits in the band under the columns, at the bottom right.
 
 The right column's layout has a command: `pnpm --dir apps/game prove:chat <base-url> <out-dir>` measures the real chat
 window, and on `/lab/kit/chat?state=rail` the real rail (Events with its Log count, the panels lab's real picked army,

@@ -27,12 +27,12 @@ export const useStoreReadings = (
       perHour: store?.perHour,
       fullIn: store?.fullIn,
       tone: store?.tone ?? "calm",
-      flyTarget: flyTarget(kind),
+      flyTarget: storeFlyTarget(kind),
     };
   });
 };
 
 /** Where a payout of a store lands: its banked counter. Troops at home take no flight of their own; their plate still
  * names a landing target so the strip stays uniform. */
-const flyTarget = (kind: StoreKind): string =>
+export const storeFlyTarget = (kind: StoreKind): string =>
   kind === "troops" ? "troops-at-home" : bankedCounterTarget(FRONTIER_STORES[kind].resource);

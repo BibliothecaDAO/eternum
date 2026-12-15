@@ -61,7 +61,7 @@ export const LeaderboardSurface = () => (
  * The social board: players and tribes tabs with the expandable player / tribe detail column. It
  * renders inside the identity chip's popover; its world-slice subscriptions exist only while that is open.
  */
-const SocialBoard = ({ focusOwnPlayer = false }: { focusOwnPlayer?: boolean }) => {
+export const SocialBoard = ({ focusOwnPlayer = false }: { focusOwnPlayer?: boolean }) => {
   const {
     account: { account },
     setup: { store },

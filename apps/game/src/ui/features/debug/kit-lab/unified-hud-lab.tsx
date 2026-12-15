@@ -1,15 +1,12 @@
-import { SeasonOver } from "@/shell/season-tab/season-over";
-
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
 import { answerLabChat } from "@/shell/lab/lab-chat";
 import { usePopoverStore } from "@/hooks/store/use-popover-store";
-import { useDocumentClass } from "@/hooks/use-document-class";
 import { useHudMode } from "@/hooks/use-hud-mode";
 import { SurfaceHost } from "@/ui/design-system/molecules/popover";
-import { FrontierHud } from "@/ui/features/frontier/frontier-hud";
 import { QuickAttackPreview } from "@/ui/features/military/battle/quick-attack-preview";
-import { ArenaHud } from "@/ui/features/world/hud/arena-hud";
+import { GameHud } from "@/ui/layouts/game-hud";
+import { hudFor } from "@/ui/layouts/hud-for";
 import { gameStartHeadline } from "@/ui/features/news-headlines/game-start-headline";
 import { NewsHeadlineBanner } from "@/ui/features/news-headlines/news-headline-banner";
 import { readExpeditionRules, structureMapPosition } from "@bibliothecadao/eternum";
@@ -71,7 +68,6 @@ const ViewLab = ({ view }: { view: View }) => {
   const out = "out" in VIEWS[view];
   const tired = "tired" in VIEWS[view];
   const frontier = mode === "frontier";
-  useDocumentClass(frontier ? "frontier-hud" : "classic-hud");
   useHudMode(mode);
   // The lab's player is signed in, as a player in a game is, and chat connects to the lab's chat server, in the tab.
   useEffect(() => {
@@ -107,15 +103,9 @@ const ViewLab = ({ view }: { view: View }) => {
           const rules = frontier ? readExpeditionRules(store, 1) : null;
           return (
             <>
-              {frontier ? (
-                rules && <FrontierHud seasonOver={SeasonOver} rules={rules} />
-              ) : (
-                <>
-                  <ArenaHud />
-                  {attack && <AttackForecast store={store} />}
-                  {start && <GameStartNews />}
-                </>
-              )}
+              <GameHud hud={hudFor(mode, rules !== null)} rules={rules} />
+              {attack && <AttackForecast store={store} />}
+              {start && <GameStartNews />}
               {/* The surfaces a HUD control opens, drawn where the game's world layout draws them. */}
               <SurfaceHost />
             </>

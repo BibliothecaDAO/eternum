@@ -1,4 +1,3 @@
-import { SeasonOver } from "@/shell/season-tab/season-over";
 import { DEV_MODE_ENABLED } from "@/utils/dev-mode";
 import { useOpenGameSeats } from "@/hooks/use-watched-side";
 import { ArmyMovementLatencyOverlay } from "../debug/army-movement-latency-overlay";
@@ -8,17 +7,15 @@ import { SurfaceHost } from "../design-system/molecules/popover";
 import { Tooltip } from "../design-system/molecules/tooltip";
 import { ContextMenu } from "../features/world/components/context-menu/context-menu";
 import { GameChatConnection } from "../features/world/containers/hud-chat-window";
-import { LeftViewSurfaces } from "../features/world/containers/left-view-surfaces";
-import { ArenaHud } from "../features/world/hud/arena-hud";
 import { useHudMode } from "@/hooks/use-hud-mode";
 import { GameCycleEffects } from "../shared/components/game-cycle-effects";
 import { BlockTimestampPoller } from "../shared/components/block-timestamp-poller";
 import { ActionRunners } from "../action-runners";
 import { ExpeditionRollover } from "../features/world/components/expeditions/expedition-rollover";
-import { FrontierHud } from "../features/frontier/frontier-hud";
 import { useExpeditionRules } from "../features/frontier/frontier-home";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { hudFor, hudModeOf } from "./hud-for";
+import { GameHud } from "./game-hud";
 import { FLIGHT_TRACE_ENABLED, traceFlightCommit } from "@/three/flight-trace";
 import { Profiler } from "react";
 import { MotionLayer } from "@/ui/motion/motion-layer";
@@ -94,30 +91,16 @@ const GameSystems = () => (
  * the orders as bubbles between them.
  * Below `lg` the columns collapse into CompactHud: one tab bar and one sheet, laid out for the phone's orientation.
  * The Build / Logistics / Military surfaces and every other popover hang off their own trigger on both layouts.
- * A Frontier game has its own HUD instead of these regions. The game's chat connection is held once, beside whichever
- * HUD draws: a layout change swaps the views, never the connection.
  */
 const HUD = () => {
   const expeditionRules = useExpeditionRules();
   const mode = useGameModeConfig().id;
   useHudMode(hudModeOf(mode));
-  const hud = hudFor(mode, expeditionRules !== null);
   useOpenGameSeats();
   return (
     <>
       <GameChatConnection />
-      {/* A Frontier game opens its own surfaces (deploy, build) from its HUD; the other modes share these. */}
-      {hud === "frontier" && expeditionRules ? (
-        <>
-          <FrontierHud seasonOver={SeasonOver} rules={expeditionRules} />
-          {/* The purse's deposit is paid on the app sheet, as every wallet send is. */}
-        </>
-      ) : hud === "shared" ? (
-        <>
-          <ArenaHud />
-          <LeftViewSurfaces />
-        </>
-      ) : null}
+      <GameHud hud={hudFor(mode, expeditionRules !== null)} rules={expeditionRules} />
       {/* Every mode's moments fly their sprites on this one layer. */}
       <MotionLayer />
       <ContextMenu />

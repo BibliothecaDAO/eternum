@@ -6,9 +6,7 @@ import { words } from "@/ui/design-system/kit/words";
 import { GuideTile } from "@/ui/modules/leave-game-links";
 import { formatAmount } from "@bibliothecadao/types";
 
-import { feedInBar, HUD_PLACES, useHudNavForm } from "./hud-places";
-
-const FEED = HUD_PLACES.find((place) => place.key === "feed")!;
+import { feedInBar, FEED_PLACE, useHudNavForm } from "./hud-places";
 
 export const MenuPage = ({
   onFeed,
@@ -23,7 +21,7 @@ export const MenuPage = ({
 }: {
   onFeed: () => void;
   onShop?: () => void;
-  onToday: () => void;
+  onToday?: () => void;
   onSettings: () => void;
   events?: number;
   guide: string;
@@ -37,13 +35,13 @@ export const MenuPage = ({
       <nav className="menu-tiles">
         {showFeed && (
           <MenuTile
-            icon={FEED.icon}
-            label={FEED.label}
+            icon={FEED_PLACE.icon}
+            label={FEED_PLACE.label}
             badge={events > 0 ? { count: formatAmount(events), label: words.unreadFeedEvents(events) } : undefined}
             onClick={onFeed}
           />
         )}
-        <MenuTile icon="calendar" label={words.todayWord} onClick={onToday} />
+        {onToday && <MenuTile icon="calendar" label={words.todayWord} onClick={onToday} />}
         {onShop && <MenuTile icon="shop" label={words.shop.title} onClick={onShop} />}
         <MenuTile
           icon="settings"
