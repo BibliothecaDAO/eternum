@@ -5,7 +5,15 @@ import { createLaunchApp } from "./app";
 import { D1LaunchStore } from "./store";
 import { D1SlotStore } from "./slot-store";
 import { D1CalendarStore } from "./calendar-store";
-import { createLaunchTestDatabase, testChain, slotValueFixture, TEST_CHAIN, DEV_CHAIN } from "./test-database";
+import {
+  blitzQueueFixture,
+  createLaunchTestDatabase,
+  testChain,
+  slotValueFixture,
+  TEST_CHAIN,
+  DEV_CHAIN,
+  signedOutIdentity,
+} from "./test-database";
 import type { ReleaseIdentity, ReleaseReport } from "./release";
 import type { RegisteredShard } from "@realms-world/value-ledger";
 import { serviceDependencies } from "@realms-world/chain";
@@ -33,6 +41,7 @@ const fixture = (chain = TEST_CHAIN, environment = "staging") => {
       shard: null,
     }),
   );
+  const blitz = blitzQueueFixture(database.db, store, environment as "staging" | "production", chain);
   const app = createLaunchApp({
     config: { operatorToken: "operator-test-token" },
     deployment: { environment, version: "test", revision: "abc1234" },
@@ -40,8 +49,15 @@ const fixture = (chain = TEST_CHAIN, environment = "staging") => {
     slots,
     calendar,
     registrar: { armFor, joinFailure, wakeAt, applyRelease },
+    blitz: blitz.queue,
+    identity: playerIdentity,
   });
-  return { app, store, slots, calendar, value, armFor, joinFailure, wakeAt, applyRelease };
+  return { app, store, slots, calendar, value, armFor, joinFailure, wakeAt, applyRelease, blitz };
+};
+const playerIdentity = {
+  origin: "https://play.realms.party",
+  authenticate: async (cookie: string) => (cookie === "session=valid" ? { realmsId: "0x7" } : null),
+  accountForRealmsId: async () => "0xa11ce",
 };
 const close = () => new Date(Math.floor(Date.now() / 1000) * 1000 + 60000).toISOString();
 const openedSlot = (name: string, closesAt: string) =>
@@ -78,7 +94,9 @@ test.each([
   ["POST", "/api/factory/runs/madara.frontier/old/actions/delete"],
   ["POST", "/api/factory/release"],
   ["POST", "/api/factory/testnet-games"],
-  ["POST", "/api/factory/blitz-games"],
+  ["POST", "/api/blitz/window"],
+  ["DELETE", "/api/blitz/window"],
+  ["POST", "/api/blitz/test-accounts"],
 ])("requires an operator token for %s %s", async (method, url) => {
   const { app } = fixture();
   for (const headers of [session, {}, { authorization: "Bearer wrong" }] as Record<string, string>[])
@@ -191,6 +209,8 @@ test("health answers healthy and empty before the directory lists any chain", as
     slots: new D1SlotStore(database.db, store, slotValueFixture()),
     calendar: new D1CalendarStore(database.db),
     registrar: { armFor: vi.fn(), joinFailure: async () => null, wakeAt: async () => 0, applyRelease: vi.fn() },
+    blitz: blitzQueueFixture(database.db, store).queue,
+    identity: signedOutIdentity,
   });
   const response = await app.request("/api/factory/health");
   expect(response.status).toBe(200);
@@ -320,25 +340,6 @@ test("a repeated testnet call lands on the same run, and another end for the sam
   );
   expect(moved.status).toBe(409);
   expect(await store.list("madara.frontier")).toHaveLength(1);
-});
-
-test("the operator opens a Blitz game by its start, and asking again lands on the same run", async () => {
-  const { app, store, armFor } = fixture();
-  const open = () => app.request("/api/factory/blitz-games", testnet({ startsAt: "2026-12-20T12:00:00Z" }));
-  expect((await open()).status).toBe(202);
-  expect((await open()).status).toBe(202);
-  const runs = await store.list("madara.blitz");
-  expect(runs.map((run) => run.request)).toEqual([
-    { environment: "madara.blitz", gameName: "blitz-1797768000", gameStartTime: "2026-12-20T12:00:00.000Z" },
-  ]);
-  expect(armFor).toHaveBeenCalledTimes(2);
-});
-
-test("a Blitz game without a readable start, or off a whole second, is refused before anything is queued", async () => {
-  const { app, store } = fixture();
-  const asked = async (body: object) => (await app.request("/api/factory/blitz-games", testnet(body))).status;
-  expect([await asked({}), await asked({ startsAt: "2026-12-20T12:00:30.500Z" })]).toEqual([400, 409]);
-  expect(await store.list("madara.blitz")).toEqual([]);
 });
 
 test("a testnet end off the 120 s tick is refused before anything is queued", async () => {

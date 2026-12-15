@@ -5,7 +5,12 @@ import { ShardOperator, type ShardTarget } from "@realms-world/value-ledger/shar
 import { ShardReader, sameFelt, type ShardConnection } from "./shard-rpc";
 import { mapOperatorChainError, REALM_REGISTRATION_REFUSALS } from "./chain-refusal";
 import { readConfirmedSnapshot, singleRow, type ConfirmedSnapshot } from "./shard-snapshot";
-import { playerRequest, readPlayerBody, PlayerRequestError, type PlayerIdentity } from "./player-request";
+import {
+  playerRequest,
+  readPlayerBody,
+  PlayerRequestError,
+  type PlayerIdentity,
+} from "@realms-world/value-ledger/player-request";
 
 const RealmEntryRequest = Schema.Struct({
   gameId: Schema.Int.pipe(Schema.check(Schema.isBetween({ minimum: 1, maximum: 0xffffffff }))),

@@ -5,7 +5,7 @@ import { Account, byteArray, RpcProvider, shortString } from "starknet";
 import { gamesAbi } from "../../../packages/value-ledger/test-support/abi";
 import { mapOperatorChainError, REALM_REGISTRATION_REFUSALS } from "./chain-refusal";
 import { creditFriendPack, grantDirectSeal } from "./fragment-credit";
-import { PlayerRequestError } from "./player-request";
+import { PlayerRequestError } from "@realms-world/value-ledger/player-request";
 
 afterEach(() => {
   vi.restoreAllMocks();

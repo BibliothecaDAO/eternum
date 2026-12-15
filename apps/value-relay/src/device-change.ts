@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { isContractRevert } from "@realms-world/value-ledger";
 import type { ShardOperator } from "@realms-world/value-ledger/shard";
-import { PlayerRequestError } from "./player-request";
+import { PlayerRequestError } from "@realms-world/value-ledger/player-request";
 
 const Felt = Schema.String.pipe(Schema.check(Schema.isPattern(/^0x[0-9a-f]{1,64}$/i)));
 

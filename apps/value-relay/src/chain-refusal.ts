@@ -1,6 +1,6 @@
 import type { ShopRelayRefusal } from "@realms-world/identity";
 import { isContractRevert } from "@realms-world/value-ledger";
-import { PlayerRequestError } from "./player-request";
+import { PlayerRequestError } from "@realms-world/value-ledger/player-request";
 
 interface ChainRefusalRule<Code extends string = string> {
   readonly reason: string;

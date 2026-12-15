@@ -128,3 +128,6 @@ export class Registrar extends DurableObject<Record<string, unknown>> {
     return { next: await store.nextDue(), joinFailure: null };
   }
 }
+
+export const registrarOf = (env: Pick<LaunchEnv, "REGISTRAR">) =>
+  env.REGISTRAR.get(env.REGISTRAR.idFromName("registrar"));

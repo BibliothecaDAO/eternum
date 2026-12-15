@@ -174,11 +174,11 @@ pnpm run deploy dev
 pnpm run deploy:cloudflare dev "$HOME/.realms-dev"
 ```
 
-`pnpm run games dev "$HOME/.realms-dev"` runs both halves, then opens a Frontier and a Blitz game. It reads them from
-`games.json` in the private directory: `frontier` (`startsAt`, `endsAt`, `speed`) and `blitz` (`startsAt`). It refuses
-dates the launch service would refuse before it deploys anything, and names the latest end a Frontier game can have from
-its start. Every step sends only what is missing, so the same command again is the upgrade. A Blitz game's players are
-recorded by the launcher, never by this command.
+`pnpm run games dev "$HOME/.realms-dev"` runs both halves, then opens a Frontier game and names it the Blitz season. It
+reads it from `games.json` in the private directory: `frontier` (`startsAt`, `endsAt`, `speed`). It refuses dates the
+launch service would refuse before it deploys anything, and names the latest end a Frontier game can have from its
+start. Every step sends only what is missing, so the same command again is the upgrade. Blitz games open only through
+matchmaking (apps/launch-service/README.md).
 
 The box command needs Bun and SSH, with no dependency install or package build. A Git archive carries its source commit
 in `deploy/first/commit.txt`. The box command builds images on the target box and initializes the shard. Full output,

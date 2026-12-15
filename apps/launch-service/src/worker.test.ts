@@ -71,7 +71,7 @@ beforeAll(async () => {
             type: "ESModule",
             path: join(bundle, "clock.js"),
             contents: `import worker from "./worker.js";
-              export { Registrar } from "./worker.js";
+              export { Registrar, Matcher } from "./worker.js";
               const realNow = Date.now;
               export default {
                 ...worker,
@@ -90,7 +90,10 @@ beforeAll(async () => {
         compatibilityDate: "2026-07-30",
         compatibilityFlags: ["nodejs_compat"],
         d1Databases: { DB: "launch" },
-        durableObjects: { REGISTRAR: { className: "Registrar", useSQLite: true } },
+        durableObjects: {
+          REGISTRAR: { className: "Registrar", useSQLite: true },
+          MATCHER: { className: "Matcher", useSQLite: true },
+        },
         serviceBindings: {
           IDENTITY: { name: "directory", entrypoint: "ValueIdentity" },
           VALUE_RELAY: { name: "directory", entrypoint: "ValueRelay" },
@@ -148,12 +151,15 @@ beforeAll(async () => {
                     : method === "starknet_call" &&
                         params.request?.entry_point_selector === hash.getSelectorFromName("is_device")
                       ? ["0x1"]
-                      : method === "starknet_getClass"
-                        ? { abi: gamesAbi }
-                        : method === "starknet_call" &&
-                            params.request?.entry_point_selector === hash.getSelectorFromName("launcher")
-                          ? response(gamesAbi, "launcher", LAUNCHER)
-                          : undefined;
+                      : method === "starknet_call" &&
+                          params.request?.entry_point_selector === hash.getSelectorFromName("family_view")
+                        ? ["0x1", "0x5dc"]
+                        : method === "starknet_getClass"
+                          ? { abi: gamesAbi }
+                          : method === "starknet_call" &&
+                              params.request?.entry_point_selector === hash.getSelectorFromName("launcher")
+                            ? response(gamesAbi, "launcher", LAUNCHER)
+                            : undefined;
             if (result !== undefined) return Response.json({ jsonrpc: "2.0", id, result });
           }
           return new Response(`${request.url} unavailable`, { status: 599 });
@@ -168,6 +174,8 @@ beforeAll(async () => {
           }
           export class ValueIdentity extends WorkerEntrypoint {
             shard(){return {chainId:${JSON.stringify(SHARD_CHAIN)},url:${JSON.stringify(SHARD_URL)}};}
+            authenticate(cookie){return cookie === "session=player" ? {realmsId:"0x7"} : null;}
+            accountForRealmsId(realmsId){return realmsId === "0x7" ? "0xa11ce" : null;}
           }
           export default {};`,
       },
@@ -189,6 +197,8 @@ afterEach(async () => {
   await db.prepare("DELETE FROM launch_runs").run();
   await db.prepare("DELETE FROM season_phases").run();
   await db.prepare("DELETE FROM playtest_slots").run();
+  await db.prepare("DELETE FROM blitz_queue").run();
+  await db.prepare("DELETE FROM blitz_window").run();
   await setWorkerClock(null);
 });
 
@@ -234,6 +244,28 @@ it("refuses a Blitz window and opens no slot on the cron tick through workerd", 
     version: "workerd-test",
     revision: "abc1234",
   });
+}, 60_000);
+
+it("the dev cron tick opens the Blitz window, a signed-in player joins and stops looking, and the operator queues five test accounts", async () => {
+  await setWorkerClock("2099-01-01T18:30:00Z");
+  const queue = (method = "GET", cookie = "session=player") =>
+    mf.dispatchFetch(`${ORIGIN}/api/blitz/queue`, { method, headers: { origin: ORIGIN, cookie } });
+  expect(await (await queue("POST")).json()).toEqual({ error: "window_closed" });
+  await (await mf.getWorker()).scheduled({ cron: "* * * * *" });
+  expect(await (await queue("POST")).json()).toEqual({
+    window: { open: true, opensAt: null, closesAt: "2099-01-01T22:00:00.000Z" },
+    place: { joinedAt: "2099-01-01T18:30:00.000Z", found: 1, noMatch: false },
+    match: null,
+  });
+  expect(await db.prepare("SELECT rating FROM blitz_queue").first("rating")).toBe(1500);
+  expect((await queue("GET", "session=none")).status).toBe(401);
+  expect(await (await queue("DELETE")).json()).toMatchObject({ place: null });
+  const testAccounts = (headers: Record<string, string>) =>
+    mf.dispatchFetch(`${ORIGIN}/api/blitz/test-accounts`, { method: "POST", headers });
+  expect((await testAccounts({})).status).toBe(403);
+  expect(await (await testAccounts({ authorization: "Bearer operator-test-token" })).json()).toEqual({ queued: true });
+  const testRatings = await db.prepare("SELECT rating FROM blitz_queue").all();
+  expect(testRatings.results).toEqual(Array.from({ length: 5 }, () => ({ rating: 1500 })));
 }, 60_000);
 
 it("launches a game that is ready now while another waits an hour for its start", async () => {
