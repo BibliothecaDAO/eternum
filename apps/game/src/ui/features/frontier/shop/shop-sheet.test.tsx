@@ -143,6 +143,7 @@ const view = (over: Partial<ShopViewProps>) => {
         questBonus={50}
         bonusNote={null}
         bag={{ StaminaRefill: 0, OathReroll: 0, FillRelics: 0, Sword: 0, Shield: 0 }}
+        items={SHOP_ITEM_KINDS}
         welcomeClaimed={false}
         buyingItem={null}
         boughtItem={null}

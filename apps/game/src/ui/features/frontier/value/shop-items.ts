@@ -1,7 +1,7 @@
 import { configManager } from "@bibliothecadao/eternum";
 import {
   nativeFragmentConstants,
-  SHOP_ITEM_KINDS,
+  shopItemKindsIn,
   SHOP_PACK_CONTENTS,
   type NativeFactStore,
   type ShopItemKind,
@@ -18,7 +18,7 @@ import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { words } from "@/ui/design-system/kit/words";
 
-export const ACCOUNT_ITEM_MODELS = ["AccountItem", "GameRelease"] as const;
+export const ACCOUNT_ITEM_MODELS = ["AccountItem", "CurrentSeason", "GameRelease"] as const;
 
 export interface OfferItem {
   readonly icon: IconMeaning;
@@ -115,7 +115,7 @@ export interface RealmBag {
 export const readRealmBag = (store: NativeFactStore, gameId: number, account: bigint): RealmBag => {
   const held = readAccountItems(store, gameId, account);
   return {
-    items: SHOP_ITEM_KINDS.map((kind) => ({ kind, count: held[kind] })),
+    items: shopItemKindsIn(store, gameId).map((kind) => ({ kind, count: held[kind] })),
     sealed: readSealHolder(store, gameId, account),
   };
 };

@@ -64,7 +64,6 @@ import { handleNewsEmailOptOut } from "./news-email-opt-out";
 import { handleProfile, handleProfiles } from "./profiles";
 import { handleAccountCount, handleRevenue, readableByDocs } from "./public-stats";
 import { handleLayerswapRoutes, routeCheckWorldOf } from "./layerswap-routes";
-import { handleRatingTop } from "./rating-top";
 import { handleAccountsHealth, handleChatHealth } from "./health";
 import { handlePushSubscriptions } from "./push-notifications";
 import { handleShareCard, handleShareCardUpload, handleSharedPage } from "./share-cards";
@@ -168,10 +167,6 @@ export const routeIdentityRequest = async (
   if (pathname === SLOW_TAP_PATH && request.method === "POST") {
     if (!(await withinPublicBudget(env, "slow-tap", request))) return json({ error: "too_many_requests" }, 429);
     return handleSlowTap(request);
-  }
-  if (pathname === "/api/ratings/top" && request.method === "GET") {
-    if (!(await withinPublicBudget(env, "ratings", request))) return json({ error: "too_many_requests" }, 429);
-    return handleRatingTop(env, new URL(request.url));
   }
   if (pathname === "/api/profiles" && request.method === "GET") {
     if (!(await withinPublicBudget(env, "profiles", request))) return json({ error: "too_many_requests" }, 429);

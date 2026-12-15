@@ -1,8 +1,8 @@
 use starknet::ContractAddress;
-use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
+use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess, StoragePointerReadAccess};
 use crate::fragments::{
-    BuyItem, FragmentCredit, GiftSealBought, PackCredit, SealCredit, ShopItemKind, ShopPackId, UseItem, item_kind_id,
-    item_price, pack_id_index, pack_of,
+    BuyItem, FragmentCredit, GiftSealBought, PackCredit, SealCredit, ShopItemKind, ShopPackId, UseItem, is_season_item,
+    item_kind_id, item_price, pack_id_index, pack_of,
 };
 use crate::stamina::StaminaSourceTrait;
 
@@ -106,6 +106,10 @@ pub fn buy_item(game_id: u32, actor: ContractAddress, command: BuyItem, context:
     let execution = crate::commands::execution_context(game_id, context);
     crate::game::assert_playing(execution.game.unbox(), context.timestamp);
     assert!(command.quantity >= 1, "invalid item quantity");
+    assert!(
+        !is_season_item(command.item_kind) || game_id == crate::state::read().entry.current_season.read(),
+        "swords and shields are sold in the season's shop",
+    );
     let cost: u128 = item_price(command.item_kind) * command.quantity.into();
     let next = checked_item_sum(item_count(game_id, actor, command.item_kind), command.quantity);
     spend(game_id, actor, cost);

@@ -119,6 +119,5 @@ not retried: it waits for its operator. After an admin voids a forged report, th
 relay's `operator/reset`) asks the relay to ask the ledger about its held claims at the next tick; the hourly pass is
 the safety net.
 
-Nothing a page can poll reads the chain. The identity service keeps each rating board and wallet answer for an hour and
-drops them when the relay says it posted results (`ratingsChanged`). `rpc-budget.test.ts` counts every call the ledger
-URL receives beneath the real readers and derives the month from those counts.
+Nothing a page can poll reads the chain. `rpc-budget.test.ts` counts every call the ledger URL receives beneath the real
+readers and derives the month from those counts.

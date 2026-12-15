@@ -1336,10 +1336,9 @@ const SCROLL_BOARD = `(async () => {
 })()`;
 
 /** The bytes of the two reads the boards make, as the page receives them. */
-const BOARD_READ_BYTES = `Promise.all([
-  fetch("https://lab.invalid/games/1/leaderboard").then((response) => response.text()),
-  fetch("/api/ratings/top?player=0x1").then((response) => response.text()),
-]).then(([board, ratings]) => ({ heraldBoard: board.length, ratingsTop: ratings.length }))`;
+const BOARD_READ_BYTES = `fetch("https://lab.invalid/games/1/leaderboard")
+  .then((response) => response.text())
+  .then((board) => ({ heraldBoard: board.length }))`;
 
 const boardLoadRecord = async (b, baseUrl, out, { field, device, run }) => {
   const name = `board-load-${field}-${device.name}-${run}`;

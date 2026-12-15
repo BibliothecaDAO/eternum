@@ -1,6 +1,8 @@
 import { FRAGMENT_CENTS, SEAL_PRICE_CENTS } from "@bibliothecadao/types";
 import { nativeFragmentConstants } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeFactModels, type NativeRows } from "../../../../../contracts/l3/world-native/schema/client.gen";
+import { GAME_FAMILIES } from "../../../../../config/source/common/native-preset-modes";
+import type { NativeFactStore } from "../native-fact-store";
 
 const DAY_SECONDS = 86_400;
 
@@ -9,6 +11,14 @@ export type ShopPackId = NativeRows["PackClaimed"]["pack_id"];
 
 export const SHOP_ITEM_KINDS = nativeFactModels.AccountItem.fields.item_kind.enum as readonly ShopItemKind[];
 export const SHOP_PACK_IDS = nativeFactModels.PackClaimed.fields.pack_id.enum as readonly ShopPackId[];
+
+export const isSeasonItem = (kind: ShopItemKind): boolean =>
+  SHOP_ITEM_KINDS.indexOf(kind) >= nativeFragmentConstants.FIRST_SEASON_ITEM;
+
+export const shopItemKindsIn = (store: Pick<NativeFactStore, "get">, gameId: number): readonly ShopItemKind[] => {
+  const season = store.get("CurrentSeason", { family: GAME_FAMILIES.blitz })?.season_game_id;
+  return SHOP_ITEM_KINDS.filter((kind) => !isSeasonItem(kind) || season === gameId);
+};
 
 export { SEAL_PRICE_CENTS };
 

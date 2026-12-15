@@ -333,6 +333,28 @@ fn buying_items_charges_single_config_prices_and_accumulates_inventory() {
 }
 
 #[test]
+fn swords_and_shields_sell_in_the_season_game_only() {
+    let (d, game_id, _) = super::registrar::setup_frontier_relics();
+    earn(d, game_id, 1000);
+    snforge_std::interact_with_state(
+        d.games,
+        || starknet::storage::StoragePointerWriteAccess::write(crate::state::write().entry.current_season, game_id),
+    );
+    buy_item(d, game_id, ShopItemKind::Sword, 1);
+    buy_item(d, game_id, ShopItemKind::Shield, 2);
+    assert_eq!(held_items(d, game_id, ShopItemKind::Sword), 1);
+    assert_eq!(held_items(d, game_id, ShopItemKind::Shield), 2);
+}
+
+#[test]
+#[should_panic(expected: "swords and shields are sold in the season's shop")]
+fn a_sword_is_refused_outside_the_season_game() {
+    let (d, game_id, _) = super::registrar::setup_frontier_relics();
+    earn(d, game_id, 1000);
+    buy_item(d, game_id, ShopItemKind::Sword, 1);
+}
+
+#[test]
 #[should_panic(expected: "invalid item quantity")]
 fn buying_zero_items_is_refused() {
     let (d, game_id, _) = super::registrar::setup_frontier_relics();

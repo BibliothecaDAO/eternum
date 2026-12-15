@@ -221,7 +221,6 @@ export const startWorker = async (options: {
 
 const DURABLE_OBJECTS = {
   SHARD_NOTIFIER: "ShardNotifier",
-  RATING_READER: "RatingReader",
   CHAT_ROOM: "ChatRoom",
   CHAT_INBOX: "ChatInbox",
 };

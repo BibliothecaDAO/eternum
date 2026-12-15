@@ -75,9 +75,6 @@ it("serves health and email sign-in while the chain is unreachable, and the top 
   expect(await webhook.json()).toEqual({ error: "stripe_disabled" });
   const player = await worker.signInWithEmailCode("no-chain@realms.test");
   expect(player.realmsId).toMatch(/^0x/);
-  const top = await worker.mf.dispatchFetch(`${ORIGIN}/api/ratings/top`);
-  expect(top.status).toBe(503);
-  expect(await top.json()).toEqual({ error: "ratings_unavailable" });
 });
 
 it("unfurls a shared day through the deployed bundle: the host's page with the link's tags, then its published card", async () => {

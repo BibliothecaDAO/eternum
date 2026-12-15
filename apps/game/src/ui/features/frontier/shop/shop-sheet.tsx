@@ -14,7 +14,7 @@ import {
   questBonusPercent,
   questBonusPercents,
   REPEATABLE_SHOP_PACKS,
-  SHOP_ITEM_KINDS,
+  shopItemKindsIn,
   SHOP_ITEM_PRICE,
   SHOP_PACK_PRICE_CENTS,
   type NativeRows,
@@ -102,6 +102,7 @@ const SHOP_MODELS = [
   "SliceRules",
   "SettledRealm",
   "AccountItem",
+  "CurrentSeason",
   "PackClaimed",
   "GiftSealPurchase",
 ] as const;
@@ -128,6 +129,7 @@ export interface ShopViewProps {
   questBonus: number | null;
   bonusNote: string | null;
   bag: Record<ShopItemKind, number>;
+  items: readonly ShopItemKind[];
   welcomeClaimed: boolean;
   buyingItem: ShopItemKind | null;
   boughtItem: ShopItemKind | null;
@@ -218,6 +220,7 @@ export const ShopView = ({
   questBonus,
   bonusNote,
   bag,
+  items,
   welcomeClaimed,
   buyingItem,
   boughtItem,
@@ -300,7 +303,7 @@ export const ShopView = ({
   );
   const forMe = [!welcomeClaimed && welcomeCard, !sealHeld && sealCard, bestValueCard].filter(Boolean);
   const asGifts = [welcomeClaimed && welcomeCard, sealHeld && sealCard].filter(Boolean);
-  const supplies = onBuyItem !== null || SHOP_ITEM_KINDS.some((kind) => bag[kind] > 0);
+  const supplies = onBuyItem !== null || items.some((kind) => bag[kind] > 0);
   const panels: Record<ShopTab, ReactNode> = {
     featured: forMe.length > 0 && <OfferPair>{forMe}</OfferPair>,
     packs: (supplies || webCheckout) && (
@@ -308,6 +311,7 @@ export const ShopView = ({
         {supplies && (
           <SuppliesShelf
             bag={bag}
+            items={items}
             buyingItem={buyingItem}
             boughtItem={boughtItem}
             onAsk={onBuyItem && ((item) => setAsking({ kind: "item", item }))}
@@ -460,11 +464,13 @@ const HUD_CONFIRM_SURFACE: ShopConfirmSurface = {
 
 const SuppliesShelf = ({
   bag,
+  items,
   buyingItem,
   boughtItem,
   onAsk,
 }: {
   bag: Record<ShopItemKind, number>;
+  items: readonly ShopItemKind[];
   buyingItem: ShopItemKind | null;
   boughtItem: ShopItemKind | null;
   onAsk: ((kind: ShopItemKind) => void) | null;
@@ -476,7 +482,7 @@ const SuppliesShelf = ({
       </span>
     )}
     <OfferShelf data-shop-items="">
-      {SHOP_ITEM_KINDS.map((kind) => (
+      {items.map((kind) => (
         <OfferTile
           key={kind}
           data-shop-item={kind}
@@ -621,6 +627,7 @@ function useShopReading(
   }, [giftPurchaseCount, identityOwner, queryClient]);
   const seal = readSeasonPass(setup.store, gameId, owner);
   const bag = readAccountItems(setup.store, gameId, owner);
+  const items = shopItemKindsIn(setup.store, gameId);
   const welcomeClaimed = readPackClaimed(setup.store, gameId, owner, "Welcome");
 
   const buySeal = () =>
@@ -668,6 +675,7 @@ function useShopReading(
     questBonus: percents?.full ?? null,
     bonusNote: bonusNoteOf(percents, bonusSource),
     bag,
+    items,
     welcomeClaimed,
     buyingItem,
     boughtItem,
