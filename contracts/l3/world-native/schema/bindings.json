@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "310dd4d7e8068869e13d19339f913d2fd0958c4738d939acb39bc90d2639dc68",
+  "schemaIdentity": "6246b05df381743ca6f119614fe3504c11df5cddc8a6bf36a68d096095881087",
   "commandAbi": [
     {
       "type": "interface",
@@ -1152,11 +1152,11 @@
       "scope": "game"
     },
     {
-      "name": "AccountGear",
+      "name": "AccountRating",
       "scope": "deployment"
     },
     {
-      "name": "AccountRating",
+      "name": "CurrentSeason",
       "scope": "deployment"
     },
     {

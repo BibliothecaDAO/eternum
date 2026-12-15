@@ -131,11 +131,7 @@
         "account"
       ]
     },
-    "AccountGear": {
-      "owners": [
-        "account"
-      ]
-    },
+    "CurrentSeason": "shared",
     "AccountRating": {
       "owners": [
         "account"

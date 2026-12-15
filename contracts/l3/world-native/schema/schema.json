@@ -106,8 +106,7 @@
       "WELCOME_PACK_REROLLS": 1,
       "EXPEDITION_PACK_REFILLS": 3,
       "EXPEDITION_PACK_REROLLS": 3,
-      "EXPEDITION_PACK_FILL_RELICS": 1,
-      "FIRST_ACCOUNT_WIDE_ITEM": 3
+      "EXPEDITION_PACK_FILL_RELICS": 1
     },
     "family": {
       "FRONTIER": 1,
@@ -2618,33 +2617,6 @@
       "valueLength": 1
     },
     {
-      "name": "AccountGear",
-      "identity": "0x4163636f756e7447656172",
-      "scope": "deployment",
-      "keys": [
-        {
-          "name": "account",
-          "type": "core::starknet::contract_address::ContractAddress",
-          "feltLength": 1
-        },
-        {
-          "name": "item_kind",
-          "type": "world_native::fragments::ShopItemKind",
-          "feltLength": 1
-        }
-      ],
-      "members": [
-        {
-          "name": "count",
-          "type": "core::integer::u16",
-          "id": "0x636f756e74",
-          "feltLength": 1
-        }
-      ],
-      "keyLength": 2,
-      "valueLength": 1
-    },
-    {
       "name": "AccountRating",
       "identity": "0x4163636f756e74526174696e67",
       "scope": "deployment",
@@ -2660,6 +2632,34 @@
           "name": "rating",
           "type": "core::integer::u32",
           "id": "0x726174696e67",
+          "feltLength": 1
+        },
+        {
+          "name": "season_game_id",
+          "type": "core::integer::u32",
+          "id": "0x736561736f6e5f67616d655f6964",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": 2
+    },
+    {
+      "name": "CurrentSeason",
+      "identity": "0x43757272656e74536561736f6e",
+      "scope": "deployment",
+      "keys": [
+        {
+          "name": "family",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "season_game_id",
+          "type": "core::integer::u32",
+          "id": "0x736561736f6e5f67616d655f6964",
           "feltLength": 1
         }
       ],
@@ -11205,5 +11205,5 @@
       ]
     }
   },
-  "identity": "310dd4d7e8068869e13d19339f913d2fd0958c4738d939acb39bc90d2639dc68"
+  "identity": "6246b05df381743ca6f119614fe3504c11df5cddc8a6bf36a68d096095881087"
 }
