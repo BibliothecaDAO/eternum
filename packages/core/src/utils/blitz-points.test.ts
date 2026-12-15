@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { VICTORY_POINTS_MULTIPLIER } from "@bibliothecadao/types";
 
-import { blitzPlaces, blitzStanding, type BlitzRace } from "./blitz-points";
+import { blitzPlaces, blitzStanding, type BlitzRace, readSettledBlitzRace } from "./blitz-points";
 
 const points = (count: number) => BigInt(count) * BigInt(VICTORY_POINTS_MULTIPLIER);
 
@@ -69,6 +69,30 @@ describe("blitzPlaces", () => {
     expect(blitzPlaces(tied, 0n)).toEqual([
       { player: 0x1n, points: 10, place: 1 },
       { player: 0x2n, points: 10, place: 1 },
+    ]);
+  });
+});
+
+describe("a settled Blitz", () => {
+  const entry = (owner: string, player: string) => ({ key: owner, value: { game_id: 7, owner, player } });
+  const pointsRow = (account: string, count: number) => ({
+    key: account,
+    value: { game_id: 7, player: account, points: String(points(count)) },
+  });
+
+  it("counts each player's points under their gameplay account and ranks them by their Realms identity", () => {
+    const snapshot = {
+      confirmed_block: 10,
+      game_id: "7",
+      models: [
+        { model: "PlayerEntry", rows: [entry("0xa1", "0xb1"), entry("0xa2", "0xb2"), entry("0xa3", "0xb3")] },
+        { model: "BlitzPoints", rows: [pointsRow("0xa1", 1_200), pointsRow("0xa2", 3_400)] },
+      ],
+    };
+    expect(blitzPlaces(readSettledBlitzRace(snapshot), 0n)).toEqual([
+      { player: 0xb2n, points: 3_400, place: 1 },
+      { player: 0xb1n, points: 1_200, place: 2 },
+      { player: 0xb3n, points: 0, place: 3 },
     ]);
   });
 });

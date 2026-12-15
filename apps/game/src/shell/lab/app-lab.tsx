@@ -49,6 +49,7 @@ import { SeasonPage } from "../season-tab/season-page";
 import {
   LAB_CHAIN,
   LAB_FINISHED_BLITZ,
+  LAB_FINISHED_BLITZ_ROWS,
   LAB_FRONTIER_BOARD,
   LAB_FIELD_MIN,
   LAB_FINAL_BOARDS,
@@ -347,6 +348,7 @@ const answerAppReads = (screen: LabScreen, field: number | null) => {
         failures: [],
       }),
     "/api/guardian": () => json(LAB_GUARDIAN),
+    [`/games/${LAB_FINISHED_BLITZ.game_id}/snapshot`]: () => json(LAB_FINISHED_BLITZ_ROWS),
     "/api/factory/calendar": () => json(labCalendar(screen)),
     "/api/profiles": (url) =>
       json({ profiles: profilesOf(screen, url.searchParams.get("accounts")?.split(",") ?? []) }),

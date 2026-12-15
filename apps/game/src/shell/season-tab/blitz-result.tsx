@@ -1,6 +1,6 @@
-import { readGameRows, type HeraldGameSnapshot } from "@bibliothecadao/eternum/game-sync";
+import { readGameRows } from "@bibliothecadao/eternum/game-sync";
 import type { GameRef } from "@bibliothecadao/eternum/shard";
-import { blitzPlaces, type BlitzPlace } from "@bibliothecadao/eternum";
+import { blitzPlaces, type BlitzPlace, readSettledBlitzRace, SETTLED_BLITZ_RACE_MODELS } from "@bibliothecadao/eternum";
 import { formatExact } from "@bibliothecadao/types";
 import { skipToken, useQuery } from "@tanstack/react-query";
 
@@ -14,8 +14,6 @@ import { type DirectoryGame, gameRefOf, useRealmsPlayer } from "../herald";
 import { Loading } from "../loading";
 import { usePlayerLink } from "../profile/player-route";
 import { gameTitle } from "./history-row";
-
-const STANDING_MODELS = ["PlayerEntry", "BlitzPoints"] as const;
 
 export const BlitzResult = ({ game }: { game: DirectoryGame }) => {
   const settled = game.status === "Settled";
@@ -56,25 +54,12 @@ const BlitzBoard = ({ places }: { places: readonly BlitzPlace[] }) => {
 const useBlitzStandings = (ref: GameRef | null) =>
   useQuery({
     queryKey: ["shell", "blitz-standings", ref?.chainId, ref?.gameId],
-    queryFn: ref
-      ? async () =>
-          blitzStandingsOf(
-            await readGameRows((await requireOpenShard(ref.chainId)).url, { id: ref.gameId, models: STANDING_MODELS }),
-          )
-      : skipToken,
+    queryFn: ref ? () => readFinishedPlaces(ref) : skipToken,
     staleTime: Infinity,
   });
 
-const blitzStandingsOf = (snapshot: HeraldGameSnapshot): BlitzPlace[] => {
-  const points = new Map(
-    rowsOf(snapshot, "BlitzPoints").map((row) => [BigInt(String(row.player)), BigInt(String(row.points))]),
-  );
-  const racers = rowsOf(snapshot, "PlayerEntry").map((row) => BigInt(String(row.player)));
-  return blitzPlaces(
-    { end: 0n, racers: racers.map((player) => ({ player, paid: points.get(player) ?? 0n })), hyperstructures: [] },
-    0n,
-  );
+const readFinishedPlaces = async (ref: GameRef): Promise<BlitzPlace[]> => {
+  const shard = await requireOpenShard(ref.chainId);
+  const rows = await readGameRows(shard.url, { id: ref.gameId, models: SETTLED_BLITZ_RACE_MODELS });
+  return blitzPlaces(readSettledBlitzRace(rows), 0n);
 };
-
-const rowsOf = (snapshot: HeraldGameSnapshot, model: (typeof STANDING_MODELS)[number]) =>
-  snapshot.models.find((each) => each.model === model)?.rows.map(({ value }) => value) ?? [];

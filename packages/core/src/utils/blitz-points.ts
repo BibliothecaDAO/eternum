@@ -3,6 +3,7 @@ import { StructureType, VICTORY_POINTS_MULTIPLIER } from "@bibliothecadao/types"
 import { nativeBlitzMapConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
+import type { HeraldGameSnapshot } from "../sync/herald-http-types";
 import { blitzMapBounds } from "./blitz-map";
 import { structureMapPosition } from "./expeditions";
 
@@ -29,6 +30,19 @@ export const readBlitzRace = (store: NativeFactStore, gameId: number): BlitzRace
   racers: readRacers(store, gameId),
   hyperstructures: readHyperstructures(store, gameId),
 });
+
+export const SETTLED_BLITZ_RACE_MODELS = ["PlayerEntry", "BlitzPoints"] as const;
+
+export const readSettledBlitzRace = (snapshot: HeraldGameSnapshot): BlitzRace => {
+  const points = new Map(
+    snapshotRows(snapshot, "BlitzPoints").map((row) => [BigInt(String(row.player)), BigInt(String(row.points))]),
+  );
+  const racers = snapshotRows(snapshot, "PlayerEntry").map((entry) => ({
+    player: BigInt(String(entry.player)),
+    paid: points.get(BigInt(String(entry.owner))) ?? 0n,
+  }));
+  return { end: 0n, racers, hyperstructures: [] };
+};
 
 export const blitzPlaces = (race: BlitzRace, now: bigint): BlitzPlace[] => {
   const scores = scoresAt(race, now);
@@ -64,6 +78,9 @@ const placeShown = (player: bigint, raw: bigint, scores: readonly Score[]): Blit
 
 const paidSince = ({ until, perSecond }: BlitzHyperstructure, now: bigint) =>
   until !== null && now > until ? (now - until) * perSecond : 0n;
+
+const snapshotRows = (snapshot: HeraldGameSnapshot, model: (typeof SETTLED_BLITZ_RACE_MODELS)[number]) =>
+  snapshot.models.find((each) => each.model === model)?.rows.map(({ value }) => value) ?? [];
 
 const readRacers = (store: NativeFactStore, gameId: number): BlitzRacer[] => {
   const paid = new Map<bigint, bigint>();
