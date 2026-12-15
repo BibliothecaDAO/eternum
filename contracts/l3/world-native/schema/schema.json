@@ -3003,8 +3003,8 @@
       }
     },
     {
-      "name": "HyperstructureHeld",
-      "identity": "0x487970657273747275637475726548656c64",
+      "name": "HyperstructurePaid",
+      "identity": "0x487970657273747275637475726550616964",
       "scope": "game",
       "keys": [
         {
@@ -3020,9 +3020,9 @@
       ],
       "members": [
         {
-          "name": "since",
+          "name": "until",
           "type": "core::integer::u64",
-          "id": "0x73696e6365",
+          "id": "0x756e74696c",
           "feltLength": 1
         }
       ],
@@ -3031,7 +3031,7 @@
       "absence": {
         "parent": "Structure",
         "value": "zero",
-        "meaning": "Nobody has held this hyperstructure yet.",
+        "meaning": "No holder has been paid for this hyperstructure yet.",
         "parentKeys": {
           "game_id": "game_id",
           "entity_id": "entity_id"
@@ -11183,5 +11183,5 @@
       ]
     }
   },
-  "identity": "e28dc106de3c53055f3c021d6de7284b3bcad8b538b061c1bd233ca89cdc32e6"
+  "identity": "ddc21f42682679aeee94500c33ce185f78d75ac37f1d49c7b5d1c7262190a5fb"
 }

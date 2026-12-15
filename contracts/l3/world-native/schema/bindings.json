@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "e28dc106de3c53055f3c021d6de7284b3bcad8b538b061c1bd233ca89cdc32e6",
+  "schemaIdentity": "ddc21f42682679aeee94500c33ce185f78d75ac37f1d49c7b5d1c7262190a5fb",
   "commandAbi": [
     {
       "type": "interface",
@@ -1188,7 +1188,7 @@
       "scope": "game"
     },
     {
-      "name": "HyperstructureHeld",
+      "name": "HyperstructurePaid",
       "scope": "game"
     },
     {
