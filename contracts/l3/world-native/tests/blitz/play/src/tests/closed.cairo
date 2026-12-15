@@ -23,9 +23,6 @@ fn a_blitz_game_refuses_what_its_roster_and_map_leave_no_use_for() {
     let place = crate::buildings::ChangeBuilding {
         structure_id: 1, coord: crate::troops::Coord { alt: false, x: 11, y: 10 },
     };
-    let refill = crate::production::RefillProduction {
-        structure_id: 1, resource_types: array![26].span(), amounts: array![1].span(),
-    };
     let sent = crate::resources::ResourceTransfer {
         from_entity_id: 1,
         to_entity_id: 2,
@@ -37,8 +34,7 @@ fn a_blitz_game_refuses_what_its_roster_and_map_leave_no_use_for() {
         super::Command::ProvisionAndUpgradeRealm(1), super::Command::SettleSeason(season),
         super::Command::ToggleAlternate(portal), super::Command::CreateBuilding(building),
         super::Command::PauseBuildingProduction(place), super::Command::ResumeBuildingProduction(place),
-        super::Command::BurnResourceForResourceProduction(refill), super::Command::SendResources(sent),
-        super::Command::OffloadArrival(arrival),
+        super::Command::SendResources(sent), super::Command::OffloadArrival(arrival),
     ];
     for command in closed {
         super::assert_entry_refusal(deployment, game_id, 1, encode(command), "command disabled");

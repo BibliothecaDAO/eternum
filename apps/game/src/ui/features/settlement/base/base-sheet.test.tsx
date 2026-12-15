@@ -5,6 +5,8 @@ import {
   BLITZ_BUILDING_TYPES,
   BUILDINGS_CENTER,
   BuildingType,
+  formatRate,
+  formatWait,
   getHexDistance,
   rankName,
   resourceName,
@@ -15,12 +17,15 @@ import type { GameClient } from "@bibliothecadao/eternum";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-game-client";
 import { InGame } from "@/testing/in-game";
+import { shortfallLine } from "@/ui/design-system/kit/reasons";
 import { words } from "@/ui/design-system/kit/words";
+import { storePriceKind } from "@/ui/features/frontier/stores";
 import {
+  AN_ARMY_LINE,
   BASE_REALM_ID,
+  type BlitzBase,
   installBlitzBase,
   RAISED_MINES,
-  type StandingBuilding,
   TWO_FARMS_AND_A_MINE,
 } from "../../../../testing/frontier/blitz-base-fixture";
 import { installLabGame } from "../../../../testing/frontier/fixture-game";
@@ -40,19 +45,26 @@ const openBase = (
     level = 0,
     essence = 0,
     buildings = TWO_FARMS_AND_A_MINE,
-  }: { level?: number; essence?: number; buildings?: StandingBuilding[] } = {},
+    orders,
+    stock = {},
+  }: Partial<BlitzBase> & { essence?: number; stock?: Partial<Record<ResourcesIds, number>> } = {},
 ) => {
   const store = installLabGame("blitz", false);
-  installBlitzBase(store, { [ResourcesIds.Labor]: labor, [ResourcesIds.Essence]: essence }, { level, buildings });
+  installBlitzBase(
+    store,
+    { [ResourcesIds.Labor]: labor, [ResourcesIds.Essence]: essence, ...stock },
+    { level, buildings, orders },
+  );
   const placeBuilding = vi.fn((_order: { hex: { col: number; row: number } }) =>
     Promise.resolve({ transaction_hash: "0x1" }),
   );
   const raiseBuilding = vi.fn((_order: unknown) => Promise.resolve({ transaction_hash: "0x1" }));
+  const orderTroops = vi.fn((_order: unknown) => Promise.resolve({ transaction_hash: "0x1" }));
   installActiveGameClient({
     connect() {},
     disconnect() {},
     dispose() {},
-    actions: { placeBuilding, raiseBuilding },
+    actions: { placeBuilding, raiseBuilding, orderTroops },
     waitForAction: () => Promise.resolve({ hash: "0x1", block: 9, status: "SUCCEEDED" }),
   } as unknown as GameClient);
   const host = document.createElement("div");
@@ -76,7 +88,16 @@ const openBase = (
   const build = () => [...host.querySelectorAll("button")].find((button) => button.textContent === words.build);
   const row = (building: BuildingType) => host.querySelector<HTMLElement>(`[data-line-level="${building}"]`)!;
   const raise = (building: BuildingType) => row(building).querySelector("button");
-  return { host, cards, card, choose, build, row, raise, placeBuilding, raiseBuilding };
+  const button = (word: string) => [...host.querySelectorAll("button")].find((each) => each.textContent === word);
+  const openOrder = () => {
+    if (!host.querySelector(`[data-line-level="${BuildingType.ResourceKnightT2}"]`))
+      choose(BuildingType.ResourceKnightT1);
+    const make = [...row(BuildingType.ResourceKnightT2).querySelectorAll("button")].find(
+      (each) => each.textContent === words.troopOrder.make,
+    )!;
+    act(() => make.click());
+  };
+  return { host, cards, card, choose, build, row, raise, button, openOrder, placeBuilding, raiseBuilding, orderTroops };
 };
 
 const CITY = 1;
@@ -193,6 +214,9 @@ it("does not raise a mine the stock cannot pay", () => {
   const { choose, raise } = openBase(1_500, { level: CITY, essence: 299 });
   choose(BuildingType.ResourceCopper);
   expect(raise(BuildingType.ResourceCopper)!.disabled).toBe(true);
+  expect(raise(BuildingType.ResourceCopper)!.textContent).toContain(
+    shortfallLine({ kind: "short", of: storePriceKind(ResourcesIds.Essence), held: 299, need: 300 }),
+  );
 });
 
 it("shows what each level of a line makes, and the copies of them all", () => {
@@ -212,5 +236,51 @@ it("says what the next castle opens, with its price", () => {
   const { host } = openBase(5_000);
   const next = [...host.querySelectorAll("button")].find((button) => button.textContent === rankName(CITY))!;
   act(() => next.click());
-  expect(host.querySelector("[data-build-chosen]")!.textContent).toContain(words.buildingLine.opensMines([2]));
+  expect(host.querySelector("[data-build-chosen]")!.textContent).toContain(words.buildingLine.opens([2]));
+});
+
+const FOR_FORTY = { [ResourcesIds.Knight]: 95, [ResourcesIds.Wheat]: 1_000, [ResourcesIds.ColdIron]: 100 };
+
+it("orders every level 2 troop the stock can pay, by whole batches of ten", async () => {
+  const { button, openOrder, orderTroops } = openBase(0, { level: CITY, buildings: AN_ARMY_LINE, stock: FOR_FORTY });
+  openOrder();
+  await act(async () => button(words.troopOrder.makeCount(40))!.click());
+  expect(orderTroops.mock.calls).toEqual([[{ structureId: BASE_REALM_ID, troop: ResourcesIds.KnightT2, batches: 4 }]]);
+});
+
+it("names what the first ten troops lack, and orders none", () => {
+  const { host, openOrder, orderTroops } = openBase(0, {
+    level: CITY,
+    buildings: AN_ARMY_LINE,
+    stock: { ...FOR_FORTY, [ResourcesIds.ColdIron]: 1 },
+  });
+  openOrder();
+  const refused = host.querySelector<HTMLButtonElement>('button[data-tone="bad"]')!;
+  expect(refused.textContent).toContain(words.needsHave("1.2", resourceName(ResourcesIds.ColdIron, false), "1"));
+  act(() => refused.click());
+  expect(orderTroops).toHaveBeenCalledTimes(0);
+});
+
+it("shows what is left of a running order, its rate and its time, on the row and on the order", () => {
+  const { host, choose, row, openOrder } = openBase(0, {
+    level: CITY,
+    buildings: AN_ARMY_LINE,
+    stock: FOR_FORTY,
+    orders: { [ResourcesIds.KnightT2]: 800 },
+  });
+  choose(BuildingType.ResourceKnightT1);
+  expect(row(BuildingType.ResourceKnightT2).textContent).toContain(words.troopOrder.left(800));
+  expect(row(BuildingType.ResourceKnightT2).textContent).toContain(formatRate(20));
+  openOrder();
+  const running = host.querySelector("[data-order-running]")!.textContent;
+  expect(running).toContain(words.troopOrder.left(800));
+  expect(running).toContain(formatWait(40));
+});
+
+it("makes nothing at a level 2 building before an order, and never asks for one at level 1", () => {
+  const { choose, row } = openBase(0, { level: CITY, buildings: AN_ARMY_LINE, stock: FOR_FORTY });
+  choose(BuildingType.ResourceKnightT1);
+  expect(row(BuildingType.ResourceKnightT2).textContent).not.toContain("/min");
+  expect(row(BuildingType.ResourceKnightT1).textContent).toContain("/min");
+  expect(row(BuildingType.ResourceKnightT1).textContent).not.toContain(words.troopOrder.make);
 });

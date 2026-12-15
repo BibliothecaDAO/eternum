@@ -3,7 +3,7 @@ import { useAllInFlight } from "@/hooks/store/use-actions-in-flight";
 import { Icon } from "@/ui/design-system/icon";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { HudButton, HudChip, HudPrice, HudRow } from "@/ui/design-system/kit/hud-elements";
-import { reasonLine } from "@/ui/design-system/kit/reasons";
+import { RefusedVerb } from "@/ui/features/frontier/refused-verb";
 import { words } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import { Gives } from "@/ui/features/frontier/build/build-view";
@@ -19,6 +19,8 @@ import {
   getProducedResource,
   rankName,
   resourceName,
+  type ResourcesIds,
+  troopOfResource,
 } from "@bibliothecadao/types";
 
 import { castleItWaitsFor, type LineLevel, type Raise, readRaise } from "./building-lines";
@@ -29,12 +31,14 @@ export const LineRows = ({
   line,
   tapped,
   tick,
+  onMake,
 }: {
   store: NativeFactStore;
   realm: NativeRows["Structure"];
   line: readonly LineLevel[];
   tapped: TappedBuilding | null;
   tick: number;
+  onMake: (building: BuildingType) => void;
 }) => {
   const sending = useAllInFlight("plot").size > 0;
   const raise = async (from: BuildingType, to: BuildingType) => {
@@ -60,6 +64,7 @@ export const LineRows = ({
           tapped={tapped?.category === level.building}
           sending={sending}
           onRaise={(to) => raise(level.building, to)}
+          onMake={() => onMake(level.building)}
         />
       ))}
     </div>
@@ -67,13 +72,14 @@ export const LineRows = ({
 };
 
 const LevelRow = ({
-  level: { building, copies, perSecond },
+  level: { building, copies, perSecond, order },
   raise,
   waitsFor,
   dim,
   tapped,
   sending,
   onRaise,
+  onMake,
 }: {
   level: LineLevel;
   raise: Raise | undefined;
@@ -82,6 +88,7 @@ const LevelRow = ({
   tapped: boolean;
   sending: boolean;
   onRaise: (to: BuildingType) => Promise<void>;
+  onMake: () => void;
 }) => {
   const made = getProducedResource(building)!;
   return (
@@ -95,19 +102,25 @@ const LevelRow = ({
       }
       detail={
         <span className="line-detail">
-          {copies === 0 ? (
+          {perSecond === 0 ? (
             <Makes building={building} />
           ) : (
             <Gives gives={{ icon: resourceMeaning(made), value: formatRate(perSecond) }} />
           )}
-          {copies === 1 && raise && (
-            <span className="text-hud-warn">{words.buildingLine.lastOne(resourceName(made, false))}</span>
-          )}
+          {perSecond > 0 && order && <span>{words.troopOrder.left(Math.ceil(order.left))}</span>}
+          {copies === 1 && perSecond > 0 && raise && <span className="text-hud-warn">{lastOne(made)}</span>}
         </span>
       }
       controls={
         waitsFor === undefined ? (
-          raise && <RaiseControl raise={raise} sending={sending} onRaise={onRaise} />
+          <span className="line-controls">
+            {order && copies > 0 && (
+              <HudButton kind="primary" onClick={onMake}>
+                {words.troopOrder.make}
+              </HudButton>
+            )}
+            {raise && <RaiseControl raise={raise} sending={sending} onRaise={onRaise} />}
+          </span>
         ) : (
           <HudChip icons={["lock"]} tip={words.requiresRank(rankName(waitsFor))}>
             {rankName(waitsFor)}
@@ -118,6 +131,11 @@ const LevelRow = ({
       disabled={dim}
     />
   );
+};
+
+const lastOne = (made: ResourcesIds): string => {
+  const name = resourceName(made, false);
+  return troopOfResource(made) ? words.buildingLine.lastTroops(name) : words.buildingLine.lastOne(name);
 };
 
 export const Makes = ({ building }: { building: BuildingType }) => {
@@ -138,16 +156,22 @@ const RaiseControl = ({
   raise: Raise;
   sending: boolean;
   onRaise: (to: BuildingType) => Promise<void>;
-}) => (
-  <span data-tip={raise.short && reasonLine(raise.short)}>
+}) =>
+  raise.short ? (
+    <RefusedVerb
+      inline
+      icon="upgrade"
+      word={words.buildingLine.raise(buildingName(raise.to, false))}
+      refusal={{ reason: raise.short }}
+    />
+  ) : (
     <HudButton
       kind="primary"
       icon="upgrade"
       aria-label={words.buildingLine.raise(buildingName(raise.to, false))}
-      disabled={sending || raise.short !== undefined}
+      disabled={sending}
       onClick={() => onRaise(raise.to)}
     >
       <HudPrice prices={raise.prices} />
     </HudButton>
-  </span>
-);
+  );

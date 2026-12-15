@@ -30,6 +30,7 @@ import { knownAmount } from "@/ui/utils/utils";
 import {
   buildablePlotCount,
   buildingCostRise,
+  buildingLine,
   getBalance,
   getBuildingCosts,
   getRealmInfo,
@@ -50,6 +51,7 @@ import { useState } from "react";
 
 import { castleOpens, type LineLevel, lineName, readLine, readRaise } from "./building-lines";
 import { LineRows, Makes } from "./line-rows";
+import { TroopOrder } from "./troop-order";
 
 const BASE_MODELS = [
   "Building",
@@ -69,6 +71,7 @@ export const BaseSheet = ({ realm, onClose }: { realm: Realm; onClose: () => voi
   const mode = useGameModeConfig();
   const names = usePlayerNames();
   const [picked, setPicked] = useState<BlitzBuilding | "castle" | null>(null);
+  const [ordering, setOrdering] = useState<BuildingType | null>(null);
   const setSelectedBuildingHex = useUIStore((state) => state.setSelectedBuildingHex);
   const tappedBuilding = useTappedBuilding(realm);
   const tappedLine = tappedBuilding ? raisedLineOf(tappedBuilding.category) : undefined;
@@ -128,6 +131,18 @@ export const BaseSheet = ({ realm, onClose }: { realm: Realm; onClose: () => voi
     </ChosenFoot>
   );
 
+  if (openLine !== null && ordering !== null && buildingLine(openLine).includes(ordering))
+    return (
+      <TroopOrder
+        key="order"
+        store={store}
+        realm={realm}
+        building={ordering}
+        tick={tick}
+        onClose={() => setOrdering(null)}
+      />
+    );
+
   if (openLine !== null)
     return (
       <HudSheet
@@ -143,9 +158,10 @@ export const BaseSheet = ({ realm, onClose }: { realm: Realm; onClose: () => voi
           <LineRows
             store={store}
             realm={realm}
-            line={readLine(store, realm, openLine)}
+            line={readLine(store, realm, openLine, tick)}
             tapped={tappedBuilding}
             tick={tick}
+            onMake={setOrdering}
           />
           {buildFoot}
         </div>
@@ -181,7 +197,7 @@ export const BaseSheet = ({ realm, onClose }: { realm: Realm; onClose: () => voi
       <div data-base-sheet className="build-sheet">
         <div className="base-grid">
           {BLITZ_BUILDING_TYPES.map((building) => {
-            const line = readLine(store, realm, building);
+            const line = readLine(store, realm, building, tick);
             return (
               <BaseCard
                 key={building}
@@ -264,13 +280,14 @@ const BaseCard = ({
   onChoose: () => void;
 }) => {
   const making = line.filter(({ perSecond }) => perSecond > 0);
+  const highest = line.findLast(({ copies }) => copies > 0)?.building ?? building;
   return (
     <HudCard
       size="sm"
       data-base-building={building}
       data-can-raise={raisable || undefined}
       title={lineName(building)}
-      picture={<BuildingThumbnail building={making.at(-1)?.building ?? building} />}
+      picture={<BuildingThumbnail building={highest} />}
       actions={
         raisable && (
           <span
@@ -292,7 +309,7 @@ const BaseCard = ({
             ))}
           </span>
         ) : (
-          <Makes building={building} />
+          <Makes building={highest} />
         )
       }
       selected={chosen}

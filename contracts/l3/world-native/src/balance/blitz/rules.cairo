@@ -63,16 +63,16 @@ pub const TROOP_LIMIT_CONFIG: crate::rules::TroopLimitConfig = crate::rules::Tro
     light_guard_upper_bound: 1499,
     heavy_guard_lower_bound: 1499,
     heavy_guard_upper_bound: 1999,
-    settlement_deployment_cap: 3000,
-    city_deployment_cap: 15000,
-    kingdom_deployment_cap: 45000,
-    empire_deployment_cap: 90000,
+    settlement_deployment_cap: 1500,
+    city_deployment_cap: 7500,
+    kingdom_deployment_cap: 22500,
+    empire_deployment_cap: 45000,
     t1_tier_strength: 1,
-    t2_tier_strength: 3,
-    t3_tier_strength: 9,
-    t1_tier_modifier: 50,
+    t2_tier_strength: 1,
+    t3_tier_strength: 1,
+    t1_tier_modifier: 100,
     t2_tier_modifier: 100,
-    t3_tier_modifier: 150,
+    t3_tier_modifier: 100,
 };
 
 pub const CAPACITY_CONFIG: crate::rules::CapacityConfig = crate::rules::CapacityConfig {
@@ -101,5 +101,5 @@ pub const SPEED_CONFIG: crate::rules::SpeedConfig = crate::rules::SpeedConfig {
 pub const RELIC_SECONDS_PER_RANK: u32 = 1800;
 
 pub const SWITCHES: crate::rules::ReleaseSwitches = crate::rules::ReleaseSwitches {
-    command_mask: 58179594259277986952144975, mode_rules: 131393, day_unit_seconds: 0, entry_rule: 2,
+    command_mask: 58179594259277986953193551, mode_rules: 131393, day_unit_seconds: 0, entry_rule: 2,
 };

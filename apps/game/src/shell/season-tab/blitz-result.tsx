@@ -45,7 +45,7 @@ const BlitzBoard = ({ places }: { places: readonly BlitzPlace[] }) => {
           key: player,
           own,
           onClick: playerLink(player),
-          lead: <AppRank rank={rank} medal />,
+          lead: <AppRank rank={rank} medal={points > 0} />,
           name: <PlayerName account={player} you={own} portrait />,
           figures: [{ icon: "victory", value: formatExact(points), label: words.result.points }],
         };

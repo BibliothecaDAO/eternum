@@ -4,6 +4,7 @@ import {
   BLITZ_MINE_TROOPS,
   type BlitzBuilding,
   BuildingType,
+  getBuildingFromResource,
   getProducedResource,
   RealmLevels,
   ResourcesIds,
@@ -63,15 +64,44 @@ type Raise = { from: BuildingType; to: BuildingType; castle: RealmLevels; essenc
 const SECOND_LEVEL_ESSENCE = 300;
 const THIRD_LEVEL_ESSENCE = 600;
 
-const mineLine = (first: BuildingType, second: BuildingType, third: BuildingType): Raise[] => [
-  { from: first, to: second, castle: RealmLevels.City, essence: SECOND_LEVEL_ESSENCE },
-  { from: second, to: third, castle: RealmLevels.Kingdom, essence: THIRD_LEVEL_ESSENCE },
+const MINE_CASTLES = [RealmLevels.City, RealmLevels.Kingdom] as const;
+const ARMY_CASTLES = [RealmLevels.City, RealmLevels.Empire] as const;
+
+const raisesOf = (
+  [second, third]: readonly [RealmLevels, RealmLevels],
+  ...[from, middle, last]: [BuildingType, BuildingType, BuildingType]
+): Raise[] => [
+  { from, to: middle, castle: second, essence: SECOND_LEVEL_ESSENCE },
+  { from: middle, to: last, castle: third, essence: THIRD_LEVEL_ESSENCE },
 ];
 
 export const blitzRaises: Raise[] = [
-  ...mineLine(BuildingType.ResourceCopper, BuildingType.ResourceColdIron, BuildingType.ResourceAdamantine),
-  ...mineLine(BuildingType.ResourceWood, BuildingType.ResourceIronwood, BuildingType.ResourceHartwood),
-  ...mineLine(BuildingType.ResourceCoal, BuildingType.ResourceGold, BuildingType.ResourceDragonhide),
+  ...raisesOf(
+    MINE_CASTLES,
+    BuildingType.ResourceCopper,
+    BuildingType.ResourceColdIron,
+    BuildingType.ResourceAdamantine,
+  ),
+  ...raisesOf(MINE_CASTLES, BuildingType.ResourceWood, BuildingType.ResourceIronwood, BuildingType.ResourceHartwood),
+  ...raisesOf(MINE_CASTLES, BuildingType.ResourceCoal, BuildingType.ResourceGold, BuildingType.ResourceDragonhide),
+  ...raisesOf(
+    ARMY_CASTLES,
+    BuildingType.ResourceKnightT1,
+    BuildingType.ResourceKnightT2,
+    BuildingType.ResourceKnightT3,
+  ),
+  ...raisesOf(
+    ARMY_CASTLES,
+    BuildingType.ResourceArcherT1,
+    BuildingType.ResourceArcherT2,
+    BuildingType.ResourceArcherT3,
+  ),
+  ...raisesOf(
+    ARMY_CASTLES,
+    BuildingType.ResourcePaladinT1,
+    BuildingType.ResourcePaladinT2,
+    BuildingType.ResourcePaladinT3,
+  ),
 ];
 
 const resourceIds = Array.from({ length: 58 }, (_, index) => index + 1);
@@ -87,6 +117,46 @@ const troopRecipe = (material: ResourcesIds): ResourceCost[] => [
 const blitzTroopRecipes: Record<number, ResourceCost[]> = Object.fromEntries(
   Object.entries(BLITZ_MINE_TROOPS).map(([mine, troop]) => [troop, troopRecipe(getProducedResource(Number(mine))!)]),
 );
+
+const ORDERED_TROOPS = 10;
+
+const secondLevelTroops = (under: ResourcesIds, material: ResourcesIds): ResourceCost[] => [
+  { resource: under, amount: 20 },
+  { resource: ResourcesIds.Wheat, amount: 7 },
+  { resource: material, amount: 1.2 },
+];
+
+const thirdLevelTroops = (under: ResourcesIds, material: ResourcesIds): ResourceCost[] => [
+  { resource: under, amount: 20 },
+  { resource: ResourcesIds.Wheat, amount: 4 },
+  { resource: material, amount: 1.6 },
+];
+
+const raisedFrom = (building: BuildingType): BuildingType | undefined =>
+  blitzRaises.find(({ from }) => from === building)?.to;
+
+export const blitzLineOf = (first: BuildingType): readonly [BuildingType, BuildingType, BuildingType] => {
+  const second = raisedFrom(first);
+  const third = second === undefined ? undefined : raisedFrom(second);
+  if (second === undefined || third === undefined) throw new Error(`${BuildingType[first]} has no line of three`);
+  return [first, second, third];
+};
+
+const made = (building: BuildingType): ResourcesIds => getProducedResource(building)!;
+
+const blitzTroopOrders: Record<number, ResourceCost[]> = Object.fromEntries(
+  Object.entries(BLITZ_MINE_TROOPS).flatMap(([mine, troop]) => {
+    const [, secondMine, thirdMine] = blitzLineOf(Number(mine));
+    const [first, second, third] = blitzLineOf(getBuildingFromResource(troop));
+    return [
+      [made(second), secondLevelTroops(made(first), made(secondMine))],
+      [made(third), thirdLevelTroops(made(second), made(thirdMine))],
+    ];
+  }),
+);
+
+const raisedOutput = (building: BuildingType): number =>
+  getProducedResource(building)! in blitzTroopOrders ? ORDERED_TROOPS : MINE_OUTPUT;
 
 const blitzRealmUpgradeCosts = {
   [RealmLevels.Settlement]: [],
@@ -155,13 +225,13 @@ export const blitzBalance: ConfigPatch = {
   resources: {
     productionBySimpleRecipe: blitzTroopRecipes,
     productionBySimpleRecipeOutputs: Object.fromEntries(Object.keys(blitzTroopRecipes).map((troop) => [troop, 1])),
-    productionByComplexRecipe: nothingPerResource,
+    productionByComplexRecipe: { ...nothingPerResource, ...blitzTroopOrders },
     productionByComplexRecipeOutputs: {
       ...Object.fromEntries(resourceIds.map((id) => [id, 0])),
       ...Object.fromEntries(
         BLITZ_BUILDING_TYPES.map((building) => [getProducedResource(building), blitzBuildings[building].output]),
       ),
-      ...Object.fromEntries(blitzRaises.map(({ to }) => [getProducedResource(to), MINE_OUTPUT])),
+      ...Object.fromEntries(blitzRaises.map(({ to }) => [getProducedResource(to), raisedOutput(to)])),
     },
   },
   troop: {
@@ -177,6 +247,16 @@ export const blitzBalance: ConfigPatch = {
       lightGuardUpperBound: 1_499,
       heavyGuardLowerBound: 1_499,
       heavyGuardUpperBound: 1_999,
+      settlementDeploymentCap: 1_500,
+      cityDeploymentCap: 7_500,
+      kingdomDeploymentCap: 22_500,
+      empireDeploymentCap: 45_000,
+      t1TierStrength: 1,
+      t2TierStrength: 1,
+      t3TierStrength: 1,
+      t1TierModifier: 100,
+      t2TierModifier: 100,
+      t3TierModifier: 100,
     },
   },
   victoryPoints: blitzVictoryPointConfig,

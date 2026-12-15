@@ -48,6 +48,10 @@ pub fn castle_for(category: u8) -> u8 {
     *crate::balance::structures::CASTLE_FOR.span().at(category.into() - 1)
 }
 
+pub fn made_by_order(resource_type: u8) -> bool {
+    (*crate::balance::resources::RECIPES.span().at(resource_type.into() - 1)).complex_count != 0
+}
+
 pub fn standing_in_line(counts: StructureBuildings, first: u8) -> u8 {
     let mut standing = 0;
     let mut category = first;

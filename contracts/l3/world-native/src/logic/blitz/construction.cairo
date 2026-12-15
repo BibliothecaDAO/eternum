@@ -258,13 +258,21 @@ pub mod ConstructionLogic {
             let weight = crate::logic::resources::rule(output.resource_type).unit_weight;
             self
                 .resources
-                .start_endless(stock, output.resource_type, output.rate, count, weight, timestamp.try_into().unwrap());
+                .start_buildings(
+                    stock,
+                    output.resource_type,
+                    output.rate,
+                    count,
+                    !crate::logic::blitz::base::made_by_order(output.resource_type),
+                    weight,
+                    timestamp.try_into().unwrap(),
+                );
         }
         fn stop_output(ref self: ContractState, stock: ResourceKey, output: Output, count: u8, timestamp: u64) {
             let weight = crate::logic::resources::rule(output.resource_type).unit_weight;
             self
                 .resources
-                .stop_endless(stock, output.resource_type, output.rate, count, weight, timestamp.try_into().unwrap());
+                .stop_buildings(stock, output.resource_type, output.rate, count, weight, timestamp.try_into().unwrap());
         }
     }
 

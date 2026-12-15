@@ -72,16 +72,16 @@
         "light_guard_upper_bound": 1499,
         "heavy_guard_lower_bound": 1499,
         "heavy_guard_upper_bound": 1999,
-        "settlement_deployment_cap": 3000,
-        "city_deployment_cap": 15000,
-        "kingdom_deployment_cap": 45000,
-        "empire_deployment_cap": 90000,
+        "settlement_deployment_cap": 1500,
+        "city_deployment_cap": 7500,
+        "kingdom_deployment_cap": 22500,
+        "empire_deployment_cap": 45000,
         "t1_tier_strength": 1,
-        "t2_tier_strength": 3,
-        "t3_tier_strength": 9,
-        "t1_tier_modifier": 50,
+        "t2_tier_strength": 1,
+        "t3_tier_strength": 1,
+        "t1_tier_modifier": 100,
         "t2_tier_modifier": 100,
-        "t3_tier_modifier": 150
+        "t3_tier_modifier": 100
       },
       "capacity_config": {
         "troop_capacity": 10000,
@@ -102,7 +102,7 @@
       },
       "map_center_offset": 2147483646,
       "spire_travel_essence_cost": "0",
-      "command_mask": "58179594259277986952144975",
+      "command_mask": "58179594259277986953193551",
       "day_unit_seconds": 0,
       "mode_rules": 131393,
       "entry_rule": 2,
@@ -273,14 +273,14 @@
         {
           "resource_type": 27,
           "unit_weight": 5000,
-          "realm_rate": "0",
-          "village_rate": "0"
+          "realm_rate": "10000000000",
+          "village_rate": "5000000000"
         },
         {
           "resource_type": 28,
           "unit_weight": 5000,
-          "realm_rate": "0",
-          "village_rate": "0"
+          "realm_rate": "10000000000",
+          "village_rate": "5000000000"
         },
         {
           "resource_type": 29,
@@ -291,14 +291,14 @@
         {
           "resource_type": 30,
           "unit_weight": 5000,
-          "realm_rate": "0",
-          "village_rate": "0"
+          "realm_rate": "10000000000",
+          "village_rate": "5000000000"
         },
         {
           "resource_type": 31,
           "unit_weight": 5000,
-          "realm_rate": "0",
-          "village_rate": "0"
+          "realm_rate": "10000000000",
+          "village_rate": "5000000000"
         },
         {
           "resource_type": 32,
@@ -309,14 +309,14 @@
         {
           "resource_type": 33,
           "unit_weight": 5000,
-          "realm_rate": "0",
-          "village_rate": "0"
+          "realm_rate": "10000000000",
+          "village_rate": "5000000000"
         },
         {
           "resource_type": 34,
           "unit_weight": 5000,
-          "realm_rate": "0",
-          "village_rate": "0"
+          "realm_rate": "10000000000",
+          "village_rate": "5000000000"
         },
         {
           "resource_type": 35,
@@ -712,8 +712,21 @@
           "recipe": {
             "simple_output": "0",
             "simple_inputs": [],
-            "complex_output": "0",
-            "complex_inputs": []
+            "complex_output": "10000000000",
+            "complex_inputs": [
+              {
+                "resource_type": 26,
+                "amount": "20000000000"
+              },
+              {
+                "resource_type": 35,
+                "amount": "7000000000"
+              },
+              {
+                "resource_type": 11,
+                "amount": "1200000000"
+              }
+            ]
           }
         },
         {
@@ -721,8 +734,21 @@
           "recipe": {
             "simple_output": "0",
             "simple_inputs": [],
-            "complex_output": "0",
-            "complex_inputs": []
+            "complex_output": "10000000000",
+            "complex_inputs": [
+              {
+                "resource_type": 27,
+                "amount": "20000000000"
+              },
+              {
+                "resource_type": 35,
+                "amount": "4000000000"
+              },
+              {
+                "resource_type": 19,
+                "amount": "1600000000"
+              }
+            ]
           }
         },
         {
@@ -748,8 +774,21 @@
           "recipe": {
             "simple_output": "0",
             "simple_inputs": [],
-            "complex_output": "0",
-            "complex_inputs": []
+            "complex_output": "10000000000",
+            "complex_inputs": [
+              {
+                "resource_type": 29,
+                "amount": "20000000000"
+              },
+              {
+                "resource_type": 35,
+                "amount": "7000000000"
+              },
+              {
+                "resource_type": 5,
+                "amount": "1200000000"
+              }
+            ]
           }
         },
         {
@@ -757,8 +796,21 @@
           "recipe": {
             "simple_output": "0",
             "simple_inputs": [],
-            "complex_output": "0",
-            "complex_inputs": []
+            "complex_output": "10000000000",
+            "complex_inputs": [
+              {
+                "resource_type": 30,
+                "amount": "20000000000"
+              },
+              {
+                "resource_type": 35,
+                "amount": "4000000000"
+              },
+              {
+                "resource_type": 15,
+                "amount": "1600000000"
+              }
+            ]
           }
         },
         {
@@ -784,8 +836,21 @@
           "recipe": {
             "simple_output": "0",
             "simple_inputs": [],
-            "complex_output": "0",
-            "complex_inputs": []
+            "complex_output": "10000000000",
+            "complex_inputs": [
+              {
+                "resource_type": 32,
+                "amount": "20000000000"
+              },
+              {
+                "resource_type": 35,
+                "amount": "7000000000"
+              },
+              {
+                "resource_type": 7,
+                "amount": "1200000000"
+              }
+            ]
           }
         },
         {
@@ -793,8 +858,21 @@
           "recipe": {
             "simple_output": "0",
             "simple_inputs": [],
-            "complex_output": "0",
-            "complex_inputs": []
+            "complex_output": "10000000000",
+            "complex_inputs": [
+              {
+                "resource_type": 33,
+                "amount": "20000000000"
+              },
+              {
+                "resource_type": 35,
+                "amount": "4000000000"
+              },
+              {
+                "resource_type": 22,
+                "amount": "1600000000"
+              }
+            ]
           }
         },
         {
@@ -1362,7 +1440,12 @@
             "population_cost": 0,
             "capacity_grant": 0,
             "simple_cost": [],
-            "complex_cost": []
+            "complex_cost": [
+              {
+                "resource_type": 38,
+                "amount": "300000000000"
+              }
+            ]
           }
         },
         {
@@ -1371,7 +1454,12 @@
             "population_cost": 0,
             "capacity_grant": 0,
             "simple_cost": [],
-            "complex_cost": []
+            "complex_cost": [
+              {
+                "resource_type": 38,
+                "amount": "600000000000"
+              }
+            ]
           }
         },
         {
@@ -1394,7 +1482,12 @@
             "population_cost": 0,
             "capacity_grant": 0,
             "simple_cost": [],
-            "complex_cost": []
+            "complex_cost": [
+              {
+                "resource_type": 38,
+                "amount": "300000000000"
+              }
+            ]
           }
         },
         {
@@ -1403,7 +1496,12 @@
             "population_cost": 0,
             "capacity_grant": 0,
             "simple_cost": [],
-            "complex_cost": []
+            "complex_cost": [
+              {
+                "resource_type": 38,
+                "amount": "600000000000"
+              }
+            ]
           }
         },
         {
@@ -1426,7 +1524,12 @@
             "population_cost": 0,
             "capacity_grant": 0,
             "simple_cost": [],
-            "complex_cost": []
+            "complex_cost": [
+              {
+                "resource_type": 38,
+                "amount": "300000000000"
+              }
+            ]
           }
         },
         {
@@ -1435,7 +1538,12 @@
             "population_cost": 0,
             "capacity_grant": 0,
             "simple_cost": [],
-            "complex_cost": []
+            "complex_cost": [
+              {
+                "resource_type": 38,
+                "amount": "600000000000"
+              }
+            ]
           }
         },
         {

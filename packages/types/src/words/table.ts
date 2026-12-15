@@ -124,6 +124,7 @@ const REVERT_WORDS = {
   buildingPlace: "You cannot build there. Pick another place.",
   buildingClosed: "This building cannot be built in this match.",
   buildingTop: "This building is at its highest level.",
+  noMaker: "None of your buildings makes this. Build one first.",
   castleFirst: "Raise the castle first.",
   castleStays: "The castle cannot be destroyed.",
   noRealm: "You hold no realm in this match.",

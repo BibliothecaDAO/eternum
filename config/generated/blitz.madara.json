@@ -266,14 +266,92 @@
       "24": [],
       "25": [],
       "26": [],
-      "27": [],
-      "28": [],
+      "27": [
+        {
+          "resource": 26,
+          "amount": 20
+        },
+        {
+          "resource": 35,
+          "amount": 7
+        },
+        {
+          "resource": 11,
+          "amount": 1.2
+        }
+      ],
+      "28": [
+        {
+          "resource": 27,
+          "amount": 20
+        },
+        {
+          "resource": 35,
+          "amount": 4
+        },
+        {
+          "resource": 19,
+          "amount": 1.6
+        }
+      ],
       "29": [],
-      "30": [],
-      "31": [],
+      "30": [
+        {
+          "resource": 29,
+          "amount": 20
+        },
+        {
+          "resource": 35,
+          "amount": 7
+        },
+        {
+          "resource": 5,
+          "amount": 1.2
+        }
+      ],
+      "31": [
+        {
+          "resource": 30,
+          "amount": 20
+        },
+        {
+          "resource": 35,
+          "amount": 4
+        },
+        {
+          "resource": 15,
+          "amount": 1.6
+        }
+      ],
       "32": [],
-      "33": [],
-      "34": [],
+      "33": [
+        {
+          "resource": 32,
+          "amount": 20
+        },
+        {
+          "resource": 35,
+          "amount": 7
+        },
+        {
+          "resource": 7,
+          "amount": 1.2
+        }
+      ],
+      "34": [
+        {
+          "resource": 33,
+          "amount": 20
+        },
+        {
+          "resource": 35,
+          "amount": 4
+        },
+        {
+          "resource": 22,
+          "amount": 1.6
+        }
+      ],
       "35": [],
       "36": [],
       "37": [],
@@ -326,14 +404,14 @@
       "24": 0,
       "25": 0,
       "26": 4,
-      "27": 0,
-      "28": 0,
+      "27": 10,
+      "28": 10,
       "29": 4,
-      "30": 0,
-      "31": 0,
+      "30": 10,
+      "31": 10,
       "32": 4,
-      "33": 0,
-      "34": 0,
+      "33": 10,
+      "34": 10,
       "35": 8,
       "36": 8,
       "37": 0,
@@ -405,16 +483,16 @@
       "lightGuardUpperBound": 1499,
       "heavyGuardLowerBound": 1499,
       "heavyGuardUpperBound": 1999,
-      "settlementDeploymentCap": 3000,
-      "cityDeploymentCap": 15000,
-      "kingdomDeploymentCap": 45000,
-      "empireDeploymentCap": 90000,
       "t1TierStrength": 1,
-      "t2TierStrength": 3,
-      "t3TierStrength": 9,
-      "t1TierModifier": 50,
+      "t2TierStrength": 1,
+      "t3TierStrength": 1,
+      "settlementDeploymentCap": 1500,
+      "cityDeploymentCap": 7500,
+      "kingdomDeploymentCap": 22500,
+      "empireDeploymentCap": 45000,
+      "t1TierModifier": 100,
       "t2TierModifier": 100,
-      "t3TierModifier": 150
+      "t3TierModifier": 100
     }
   },
   "realmUpgradeCosts": {
@@ -627,14 +705,44 @@
       "26": [],
       "27": [],
       "28": [],
-      "29": [],
-      "30": [],
+      "29": [
+        {
+          "resource": 38,
+          "amount": 300
+        }
+      ],
+      "30": [
+        {
+          "resource": 38,
+          "amount": 600
+        }
+      ],
       "31": [],
-      "32": [],
-      "33": [],
+      "32": [
+        {
+          "resource": 38,
+          "amount": 300
+        }
+      ],
+      "33": [
+        {
+          "resource": 38,
+          "amount": 600
+        }
+      ],
       "34": [],
-      "35": [],
-      "36": [],
+      "35": [
+        {
+          "resource": 38,
+          "amount": 300
+        }
+      ],
+      "36": [
+        {
+          "resource": 38,
+          "amount": 600
+        }
+      ],
       "37": [],
       "38": [],
       "39": [],

@@ -7,6 +7,10 @@ pub fn store_limit(_key: ResourceKey, _resource_type: u8) -> Option<u128> {
     None
 }
 
+pub fn assert_makes(production: crate::resources::Production) {
+    assert!(production.building_count != 0, "no building makes this");
+}
+
 pub fn store_key(place: ResourceKey) -> ResourceKey {
     let owner = crate::state::read().structures.structures.entry((place.game_id, place.entity_id)).owner.read();
     if owner.is_zero() {

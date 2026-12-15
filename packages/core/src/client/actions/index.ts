@@ -28,11 +28,13 @@ import {
   type PlaceBuildingInput,
   type PlaceBuildingResult,
 } from "./buildings";
+import { orderTroops, type OrderTroopsInput, type OrderTroopsResult } from "./production";
 import { actingAs } from "./signer";
 
 export * from "./armies";
 export * from "./buildings";
 export * from "./path-indexes";
+export * from "./production";
 
 /**
  * The orchestration the scenes and panels used to write inline: bind the manager, plan, submit. Each action returns
@@ -51,6 +53,7 @@ export interface GameActions {
   deleteExplorerArmy(input: DeleteExplorerArmyInput): Promise<void>;
   placeBuilding(input: PlaceBuildingInput): Promise<PlaceBuildingResult>;
   raiseBuilding(input: BuildingSlotInput): Promise<PlaceBuildingResult>;
+  orderTroops(input: OrderTroopsInput): Promise<OrderTroopsResult>;
   destroyBuilding(input: BuildingSlotInput): Promise<void>;
 }
 
@@ -75,6 +78,7 @@ export const createGameActions = (client: GameClient, options: CreateGameActions
     deleteExplorerArmy: (input) => deleteExplorerArmy(actor, input),
     placeBuilding: (input) => placeBuilding(actor, input),
     raiseBuilding: (input) => raiseBuilding(actor, input),
+    orderTroops: (input) => orderTroops(actor, input),
     destroyBuilding: (input) => destroyBuilding(actor, input),
   };
 };
