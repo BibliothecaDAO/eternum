@@ -22,13 +22,13 @@ const CASTLE: StandingBuilding = [BuildingType.ResourceLabor, BUILDINGS_CENTER[0
 export const TWO_FARMS_AND_A_MINE: StandingBuilding[] = [
   [BuildingType.ResourceWheat, 11, 10],
   [BuildingType.ResourceWheat, 9, 10],
-  [BuildingType.ResourceCopper, 10, 11],
+  [BuildingType.ResourceColdIron, 10, 11],
 ];
 
 export const RAISED_MINES: StandingBuilding[] = [
   ...TWO_FARMS_AND_A_MINE,
-  [BuildingType.ResourceCopper, 12, 10],
-  [BuildingType.ResourceColdIron, 8, 10],
+  [BuildingType.ResourceColdIron, 12, 10],
+  [BuildingType.ResourceAdamantine, 8, 10],
   [BuildingType.ResourceWood, 12, 11],
   [BuildingType.ResourceIronwood, 8, 11],
   [BuildingType.ResourceDragonhide, 10, 12],

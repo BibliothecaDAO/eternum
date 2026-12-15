@@ -11,6 +11,7 @@ import {
   blitzExplorationRewards,
   blitzLandOfBiome,
   blitzLands,
+  blitzCastleFor,
   blitzRaises,
   blitzRating,
 } from "../../../../config/source/blitz/balance";
@@ -319,9 +320,9 @@ function blitzStructuresModule(structures: PresetDefinition["structures"]): stri
 
 function raiseTables(categories: number[]): string[] {
   const raisedTo = new Map<number, number>(blitzRaises.map(({ from, to }) => [from, to]));
-  const castleFor = new Map<number, number>(blitzRaises.map(({ to, castle }) => [to, castle]));
-  const perBuilding = (table: Map<number, number>) => categories.map((category) => String(table.get(category) ?? 0));
-  return [list("RAISED_TO", "u8", perBuilding(raisedTo)), list("CASTLE_FOR", "u8", perBuilding(castleFor))];
+  const perBuilding = (table: ReadonlyMap<number, number>) =>
+    categories.map((category) => String(table.get(category) ?? 0));
+  return [list("RAISED_TO", "u8", perBuilding(raisedTo)), list("CASTLE_FOR", "u8", perBuilding(blitzCastleFor))];
 }
 
 function buildingTables(structures: PresetDefinition["structures"]): string[] {

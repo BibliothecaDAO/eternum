@@ -232,6 +232,7 @@ const ESSENCE = resourceName(ResourcesIds.Essence, false);
 const LABOR = resourceName(ResourcesIds.Labor, false);
 const WHEAT = resourceName(ResourcesIds.Wheat, false);
 const FISH = resourceName(ResourcesIds.Fish, false);
+const WOOD = resourceName(ResourcesIds.Wood, false);
 /** The realm's troops, as a store and an army's figure are named. */
 const TROOPS = "Troops";
 const STAMINA = "stamina";
@@ -3183,6 +3184,7 @@ const en = {
   labor: LABOR,
   wheat: WHEAT,
   fish: FISH,
+  wood: WOOD,
   troops: TROOPS,
   stamina: STAMINA,
   staminaReading: staminaReading,

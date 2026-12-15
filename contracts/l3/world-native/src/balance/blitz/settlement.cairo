@@ -5,13 +5,11 @@ use crate::village::VillageResource;
 
 pub const SETTLEMENT_SPACING_STEPS: u32 = 6;
 
-pub const REALM_GRANTS: [ResourceAmount; 7] = [
+pub const REALM_GRANTS: [ResourceAmount; 5] = [
     ResourceAmount { resource_type: 35, amount: 1000000000000 },
     ResourceAmount { resource_type: 36, amount: 1000000000000 },
     ResourceAmount { resource_type: 23, amount: 1500000000000 },
     ResourceAmount { resource_type: 3, amount: 360000000000 },
-    ResourceAmount { resource_type: 2, amount: 240000000000 },
-    ResourceAmount { resource_type: 4, amount: 120000000000 },
     ResourceAmount { resource_type: 32, amount: 100000000000 },
 ];
 

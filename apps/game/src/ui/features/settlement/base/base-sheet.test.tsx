@@ -21,7 +21,7 @@ import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-g
 import { InGame } from "@/testing/in-game";
 import { shortfallLine } from "@/ui/design-system/kit/reasons";
 import { words } from "@/ui/design-system/kit/words";
-import { storePriceKind } from "@/ui/features/frontier/stores";
+import { resourcePriceKind } from "@/ui/design-system/kit/price-faces";
 import {
   AN_ARMY_LINE,
   BASE_REALM_ID,
@@ -120,16 +120,16 @@ const openBase = (
 
 const CITY = 1;
 const KINGDOM = 2;
-const COPPER_MINE = { col: 10, row: 11 };
+const COLD_IRON_MINE = { col: 10, row: 11 };
 const fromCastle = (plot: { col: number; row: number }) =>
   getHexDistance({ col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] }, plot);
 
-it("shows the nine buildings with their copies and what they make together a minute", () => {
+it("shows the ten buildings with their copies and what they make together a minute", () => {
   const { host, cards, card } = openBase(1_500);
   expect(cards().map((each) => Number(each.dataset.baseBuilding))).toEqual([...BLITZ_BUILDING_TYPES]);
   expect(card(BuildingType.ResourceWheat).textContent).toContain(words.shop.packCount(2));
   expect(card(BuildingType.ResourceWheat).textContent).toContain("+960/min");
-  expect(card(BuildingType.ResourceCopper).textContent).toContain("+120/min");
+  expect(card(BuildingType.ResourceColdIron).textContent).toContain("+120/min");
   expect(card(BuildingType.ResourceWood).textContent).not.toContain("/min");
   expect(card(BuildingType.ResourceWood).textContent).toContain(resourceName(ResourcesIds.Wood, false));
   expect(host.textContent).toContain("3 / 6");
@@ -229,69 +229,87 @@ it("sends nothing for a building the stock cannot pay", async () => {
   expect(placeBuildings).toHaveBeenCalledTimes(0);
 });
 
-it("opens a line on its three levels and raises the mine nearest the castle", async () => {
+it("opens a mine's line on its two levels and raises the mine nearest the castle", async () => {
   const { card, choose, row, raise, raiseBuilding } = openBase(1_500, {
-    level: CITY,
-    essence: 300,
-    buildings: [...TWO_FARMS_AND_A_MINE, [BuildingType.ResourceCopper, 12, 10]],
+    level: KINGDOM,
+    essence: 600,
+    buildings: [...TWO_FARMS_AND_A_MINE, [BuildingType.ResourceColdIron, 12, 10]],
   });
-  expect(card(BuildingType.ResourceCopper).dataset.canRaise).toBe("true");
-  choose(BuildingType.ResourceCopper);
-  expect(row(BuildingType.ResourceCopper).textContent).toContain(words.shop.packCount(2));
-  expect(row(BuildingType.ResourceColdIron).textContent).toContain(words.shop.packCount(0));
-  expect(raise(BuildingType.ResourceColdIron)).toBeNull();
+  expect(card(BuildingType.ResourceColdIron).dataset.canRaise).toBe("true");
+  choose(BuildingType.ResourceColdIron);
+  expect(row(BuildingType.ResourceColdIron).textContent).toContain(words.shop.packCount(2));
+  expect(row(BuildingType.ResourceAdamantine).textContent).toContain(words.shop.packCount(0));
   expect(raise(BuildingType.ResourceAdamantine)).toBeNull();
-  await act(async () => raise(BuildingType.ResourceCopper)!.click());
-  expect(raiseBuilding.mock.calls).toEqual([[{ structureId: BASE_REALM_ID, hex: COPPER_MINE }]]);
+  await act(async () => raise(BuildingType.ResourceColdIron)!.click());
+  expect(raiseBuilding.mock.calls).toEqual([[{ structureId: BASE_REALM_ID, hex: COLD_IRON_MINE }]]);
+});
+
+it("builds a material mine from the City, and names the City before it", async () => {
+  const stock = { [ResourcesIds.Wheat]: 1_000, [ResourcesIds.Wood]: 1_000 };
+  const settlement = openBase(1_500, { buildings: [], stock });
+  settlement.choose(BuildingType.ResourceColdIron);
+  expect(settlement.build()).toBeUndefined();
+  expect(settlement.host.querySelector('button[data-tone="bad"]')!.textContent).toContain(
+    words.requiresRank(rankName(CITY)),
+  );
+  unmount();
+  const city = openBase(1_500, { level: CITY, buildings: [], stock });
+  city.choose(BuildingType.ResourceColdIron);
+  await act(async () => city.build()!.click());
+  expect(city.placeBuildings.mock.calls[0][0]).toMatchObject({ buildingType: BuildingType.ResourceColdIron });
 });
 
 it("opens the line of a mine tapped on the board", () => {
   useUIStore.setState({
-    selectedBuildingHex: { structureId: BASE_REALM_ID, innerCol: COPPER_MINE.col, innerRow: COPPER_MINE.row },
+    selectedBuildingHex: { structureId: BASE_REALM_ID, innerCol: COLD_IRON_MINE.col, innerRow: COLD_IRON_MINE.row },
   });
-  const { row } = openBase(1_500, { level: CITY, essence: 300 });
-  expect(row(BuildingType.ResourceCopper).dataset.selected).toBe("true");
-  expect(row(BuildingType.ResourceColdIron).dataset.selected).toBeUndefined();
+  const { row } = openBase(1_500, { level: CITY, essence: 600 });
+  expect(row(BuildingType.ResourceColdIron).dataset.selected).toBe("true");
+  expect(row(BuildingType.ResourceAdamantine).dataset.selected).toBeUndefined();
 });
 
 it.each([
   ["with a mine standing", TWO_FARMS_AND_A_MINE],
   ["with none", []],
 ])("names each level's castle on the row it opens, %s", (_, buildings) => {
-  const { card, choose, row, raise } = openBase(1_500, { essence: 300, buildings });
-  expect(card(BuildingType.ResourceCopper).dataset.canRaise).toBeUndefined();
-  choose(BuildingType.ResourceCopper);
-  expect(raise(BuildingType.ResourceCopper)).toBeNull();
-  expect(row(BuildingType.ResourceCopper).textContent).not.toContain(rankName(CITY));
+  const { card, choose, row, raise } = openBase(1_500, { essence: 600, buildings });
+  expect(card(BuildingType.ResourceColdIron).dataset.canRaise).toBeUndefined();
+  choose(BuildingType.ResourceColdIron);
+  expect(raise(BuildingType.ResourceColdIron)).toBeNull();
   expect(row(BuildingType.ResourceColdIron).textContent).toContain(rankName(CITY));
   expect(row(BuildingType.ResourceAdamantine).textContent).toContain(rankName(KINGDOM));
 });
 
 it("grays the levels with none standing, never the one Build makes", () => {
   const { choose, row } = openBase(1_500, { buildings: [] });
-  choose(BuildingType.ResourceCopper);
-  expect(row(BuildingType.ResourceCopper).getAttribute("aria-disabled")).not.toBe("true");
-  expect(row(BuildingType.ResourceColdIron).getAttribute("aria-disabled")).toBe("true");
+  choose(BuildingType.ResourceColdIron);
+  expect(row(BuildingType.ResourceColdIron).getAttribute("aria-disabled")).not.toBe("true");
   expect(row(BuildingType.ResourceAdamantine).getAttribute("aria-disabled")).toBe("true");
 });
 
 it("does not raise a mine the stock cannot pay", () => {
-  const { choose, raise } = openBase(1_500, { level: CITY, essence: 299 });
-  choose(BuildingType.ResourceCopper);
-  expect(raise(BuildingType.ResourceCopper)!.disabled).toBe(true);
-  expect(raise(BuildingType.ResourceCopper)!.textContent).toContain(
-    shortfallLine({ kind: "short", of: storePriceKind(ResourcesIds.Essence), held: 299, need: 300 }),
+  const { choose, raise } = openBase(1_500, { level: KINGDOM, essence: 599 });
+  choose(BuildingType.ResourceColdIron);
+  expect(raise(BuildingType.ResourceColdIron)!.disabled).toBe(true);
+  expect(raise(BuildingType.ResourceColdIron)!.textContent).toContain(
+    shortfallLine({ kind: "short", of: resourcePriceKind(ResourcesIds.Essence), held: 599, need: 600 }),
   );
 });
 
 it("shows what each level of a line makes, and the copies of them all", () => {
   const { card, choose, row } = openBase(1_500, { level: KINGDOM, buildings: RAISED_MINES });
-  const copper = card(BuildingType.ResourceCopper);
-  expect(copper.textContent).toContain(words.shop.packCount(3));
-  expect(copper.textContent).toContain("+240/min");
-  expect(copper.textContent).toContain("+120/min");
-  choose(BuildingType.ResourceCopper);
-  expect(row(BuildingType.ResourceCopper).textContent).toContain(words.shop.packCount(2));
+  const coldIron = card(BuildingType.ResourceColdIron);
+  expect(coldIron.textContent).toContain(words.shop.packCount(3));
+  expect(coldIron.textContent).toContain("+240/min");
+  expect(coldIron.textContent).toContain("+120/min");
+  choose(BuildingType.ResourceColdIron);
+  expect(row(BuildingType.ResourceColdIron).textContent).toContain(words.shop.packCount(2));
+  expect(row(BuildingType.ResourceAdamantine).textContent).toContain(words.shop.packCount(1));
+});
+
+it("warns that raising a level's last building stops what it makes", () => {
+  const { choose, row } = openBase(1_500, { level: KINGDOM, essence: 600, buildings: TWO_FARMS_AND_A_MINE });
+  choose(BuildingType.ResourceColdIron);
   expect(row(BuildingType.ResourceColdIron).textContent).toContain(
     words.buildingLine.lastOne(resourceName(ResourcesIds.ColdIron, false)),
   );
@@ -304,7 +322,7 @@ it("says what the next castle opens, with its price", () => {
   expect(host.querySelector("[data-build-chosen]")!.textContent).toContain(words.buildingLine.opens([2]));
 });
 
-const FOR_FORTY = { [ResourcesIds.Knight]: 95, [ResourcesIds.Wheat]: 1_000, [ResourcesIds.ColdIron]: 100 };
+const FOR_FORTY = { [ResourcesIds.Knight]: 95, [ResourcesIds.ColdIron]: 100 };
 
 it("orders every level 2 troop the stock can pay, by whole batches of ten", async () => {
   const { button, openOrder, orderTroops } = openBase(0, { level: CITY, buildings: AN_ARMY_LINE, stock: FOR_FORTY });

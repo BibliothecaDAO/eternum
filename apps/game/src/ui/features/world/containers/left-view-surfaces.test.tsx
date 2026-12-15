@@ -1,3 +1,4 @@
+import { BLITZ_BUILDING_TYPES } from "@bibliothecadao/types";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -103,7 +104,7 @@ it("opens the realm's base for Build, and takes it away for another workspace", 
       </InGame>,
     ),
   );
-  expect(host.querySelectorAll("[data-base-building]")).toHaveLength(9);
+  expect(host.querySelectorAll("[data-base-building]")).toHaveLength(BLITZ_BUILDING_TYPES.length);
   await switchTo(LeftView.MilitaryView);
   expect(host.querySelectorAll("[data-base-building]")).toHaveLength(0);
   expect(panelOf("military")).not.toBeNull();

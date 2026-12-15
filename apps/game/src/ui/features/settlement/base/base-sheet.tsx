@@ -18,7 +18,7 @@ import { ChosenFoot, Gives, RaisedPrice } from "@/ui/features/frontier/build/bui
 import { realmPerHour } from "@/ui/features/frontier/hud/army-order";
 import { RefusedVerb } from "@/ui/features/frontier/refused-verb";
 import { useTappedBuilding } from "@/ui/features/frontier/research/selected-building";
-import { storePriceKind } from "@/ui/features/frontier/stores";
+import { resourcePriceKind } from "@/ui/design-system/kit/price-faces";
 import { castleUpgradeRefusal } from "@/ui/features/frontier/upgrade/castle-upgrade";
 import { buildRefusal } from "@/ui/features/settlement/construction/build-refusal";
 import { BuildingThumbnail } from "@/ui/features/settlement/construction/building-thumbnail";
@@ -56,7 +56,7 @@ import {
 } from "@bibliothecadao/types";
 import { useEffect, useState } from "react";
 
-import { castleOpens, type LineLevel, lineName, readLine, readRaise } from "./building-lines";
+import { castleOpens, closedLevelRefusal, type LineLevel, lineName, readLine, readRaise } from "./building-lines";
 import { LineRows, Makes } from "./line-rows";
 import { TroopOrder } from "./troop-order";
 
@@ -113,7 +113,8 @@ export const BaseSheet = ({ realm, onClose }: { realm: Realm; onClose: () => voi
   const refusal =
     chosen === null
       ? undefined
-      : buildRefusal({
+      : (closedLevelRefusal(realm, chosen) ??
+        buildRefusal({
           entityId: realmId,
           buildingType: chosen,
           store,
@@ -126,7 +127,7 @@ export const BaseSheet = ({ realm, onClose }: { realm: Realm; onClose: () => voi
             held,
             perHour: (resource) => realmPerHour(store, realmId, resource, tick),
           },
-        });
+        }));
   useBuildingGhost(sending || refusal ? undefined : (chosen ?? undefined), chosenPlots);
 
   const build = async (building: BlitzBuilding) => {
@@ -150,7 +151,7 @@ export const BaseSheet = ({ realm, onClose }: { realm: Realm; onClose: () => voi
     >
       <span className="build-chosen__line">
         <RaisedPrice
-          prices={cost.map(({ resource, amount }) => ({ of: storePriceKind(resource), amount }))}
+          prices={cost.map(({ resource, amount }) => ({ of: resourcePriceKind(resource), amount }))}
           raised={priceRise(store, realmId, chosen)}
         />
         <Gives gives={makes(chosen, buildingOutput(store, realm, chosen, null).total * copies)} />
@@ -254,7 +255,7 @@ const CastleFoot = ({ levelUp, refusal }: { levelUp: RealmLevelUp; refusal: Refu
       <b className="build-chosen__name">{levelUp.nextLevelName}</b>
       <span className="build-chosen__line">
         <HudPrice
-          prices={levelUp.requirements.map(({ resource, amount }) => ({ of: storePriceKind(resource), amount }))}
+          prices={levelUp.requirements.map(({ resource, amount }) => ({ of: resourcePriceKind(resource), amount }))}
         />
         <Gives gives={{ icon: "hexagon", value: formatAmount(buildablePlotCount(levelUp.nextLevel)) }} />
         {castleOpens(levelUp.nextLevel)}

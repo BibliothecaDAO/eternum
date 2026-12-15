@@ -24,7 +24,8 @@ import { useEffect, useMemo, useState } from "react";
 import { realmWait } from "@/ui/design-system/kit/reasons";
 import { realmPerHour } from "../hud/army-order";
 
-import { FRONTIER_STORES, madeStore, storePriceKind } from "../stores";
+import { FRONTIER_STORES, madeStore } from "../stores";
+import { resourcePriceKind } from "@/ui/design-system/kit/price-faces";
 import { BaneFigure } from "../day/bane-mark";
 import { usePartShown } from "../opening/opening-context";
 import { type BuildOption, canStillBuild, type ChoosableBuildOption, readBuildOptions } from "./build-options";
@@ -140,7 +141,7 @@ export const BuildSheet = ({
 };
 
 const optionPrices = (option: BuildOption): Price[] =>
-  option.cost.map(({ resource, amount }) => ({ of: storePriceKind(resource), amount }));
+  option.cost.map(({ resource, amount }) => ({ of: resourcePriceKind(resource), amount }));
 
 const buildTile = (option: BuildOption, holdings: Holdings): BuildTile => ({
   key: String(option.category),
@@ -159,14 +160,14 @@ const standingOf = (option: BuildOption, { held, perHour }: Holdings): BuildTile
   const missing = option.cost.find(({ resource, amount }) => (held(resource) ?? 0) < amount);
   const short: Extract<BuildTile["standing"], { kind: "price" }>["short"] = missing
     ? {
-        of: storePriceKind(missing.resource),
+        of: resourcePriceKind(missing.resource),
         wait: realmWait(held(missing.resource), missing.amount, perHour(missing.resource)),
       }
     : undefined;
   return {
     kind: "price",
     prices: option.cost.map(({ resource, amount }) => ({
-      of: storePriceKind(resource),
+      of: resourcePriceKind(resource),
       amount,
       short: (held(resource) ?? 0) < amount,
     })),

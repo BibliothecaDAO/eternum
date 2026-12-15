@@ -1,6 +1,6 @@
 import { realmShortfall } from "@/ui/design-system/kit/reasons";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
-import { storePriceKind } from "@/ui/features/frontier/stores";
+import { resourcePriceKind } from "@/ui/design-system/kit/price-faces";
 import {
   resolveConstructionBuildability,
   type ConstructionBuildabilityInput,
@@ -23,7 +23,7 @@ export const buildRefusal = ({
   if (short)
     return {
       reason: realmShortfall(
-        storePriceKind(short.resource),
+        resourcePriceKind(short.resource),
         holdings.held(short.resource),
         short.amount,
         holdings.perHour(short.resource),

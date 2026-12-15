@@ -72,9 +72,10 @@ export const BLITZ_BUILDING_TYPES = [
   BuildingType.ResourceWheat,
   BuildingType.ResourceFish,
   BuildingType.ResourceLabor,
-  BuildingType.ResourceCopper,
   BuildingType.ResourceWood,
-  BuildingType.ResourceCoal,
+  BuildingType.ResourceColdIron,
+  BuildingType.ResourceIronwood,
+  BuildingType.ResourceGold,
   BuildingType.ResourceKnightT1,
   BuildingType.ResourceArcherT1,
   BuildingType.ResourcePaladinT1,
@@ -82,9 +83,9 @@ export const BLITZ_BUILDING_TYPES = [
 export type BlitzBuilding = (typeof BLITZ_BUILDING_TYPES)[number];
 
 export const BLITZ_MINE_TROOPS: Partial<Record<BuildingType, ResourcesIds>> = {
-  [BuildingType.ResourceCopper]: ResourcesIds.Knight,
-  [BuildingType.ResourceWood]: ResourcesIds.Archer,
-  [BuildingType.ResourceCoal]: ResourcesIds.Paladin,
+  [BuildingType.ResourceColdIron]: ResourcesIds.Knight,
+  [BuildingType.ResourceIronwood]: ResourcesIds.Archer,
+  [BuildingType.ResourceGold]: ResourcesIds.Paladin,
 };
 
 export function getBuildingFromResource(resourceId: ResourcesIds): BuildingType {

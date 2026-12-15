@@ -8,7 +8,7 @@ import { canIssueOrders } from "@/utils/can-issue-orders";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { storePriceKind } from "../stores";
+import { resourcePriceKind } from "@/ui/design-system/kit/price-faces";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
 import { knownAmount } from "@/ui/utils/utils";
 import { buildablePlotCount, configManager, getBalance, ResourceManager } from "@bibliothecadao/eternum";
@@ -78,7 +78,7 @@ const upgradeOrder = (
 ): CastleUpgradeOrder => {
   return {
     next: castleSide(store, realm.game_id, levelUp.nextLevel, realmSkinPainting(store, realm)),
-    prices: levelUp.requirements.map(({ resource, amount }) => ({ of: storePriceKind(resource), amount })),
+    prices: levelUp.requirements.map(({ resource, amount }) => ({ of: resourcePriceKind(resource), amount })),
     refusal: castleUpgradeRefusal(store, realm, levelUp, tick),
     sending: levelUp.loading,
     onUpgrade: levelUp.run,
@@ -97,7 +97,7 @@ export const castleUpgradeRefusal = (
   if (short)
     return {
       reason: realmShortfall(
-        storePriceKind(short.resource),
+        resourcePriceKind(short.resource),
         held(short.resource),
         short.amount,
         realmPerHour(store, realmId, short.resource, tick),

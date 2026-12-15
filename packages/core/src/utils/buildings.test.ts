@@ -59,8 +59,8 @@ it("counts a raised mine as a copy for the next one, where the game raises build
   vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
   vi.spyOn(configManager, "getBuildingBaseCostPercentIncrease").mockReturnValue(INCREASE_BPS);
   vi.spyOn(configManager, "getBuildingCosts").mockReturnValue([{ resource: ResourcesIds.Labor, amount: BASE }]);
-  const ironwood = storeWith(BuildingType.ResourceIronwood, 2, false);
-  const next = () => getBuildingCosts(REALM, ironwood, BuildingType.ResourceWood)![0].amount;
+  const hartwood = storeWith(BuildingType.ResourceHartwood, 2, false);
+  const next = () => getBuildingCosts(REALM, hartwood, BuildingType.ResourceIronwood)![0].amount;
 
   expect(next()).toBe(chainCost(BASE, 1));
   vi.spyOn(configManager, "isCommandEnabled").mockImplementation((command) => command === "RaiseBuilding");

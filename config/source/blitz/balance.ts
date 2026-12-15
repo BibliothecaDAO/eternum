@@ -23,130 +23,121 @@ const BLITZ_ARMIES_TICK_SECONDS = 1;
 const FRONTIER_HOUR_IN_BLITZ_SECONDS = 30;
 const FRONTIER_HOURLY = seasonOneDesign.ratesPerHour;
 const FRONTIER_PRICES = seasonOneDesign.buildings;
-const MINE_LABOR = 150;
 const MINE_OUTPUT = 2;
 
 const perSecond = (frontierHourly: number) => frontierHourly / FRONTIER_HOUR_IN_BLITZ_SECONDS;
 const labor = (amount: number): ResourceCost[] => [{ resource: ResourcesIds.Labor, amount }];
 
-const blitzBuildings: Record<BlitzBuilding, { labor: number; output: number }> = {
+type BuildingPrice = { wheat: number; wood: number; labor: number };
+
+const price = (wheat: number, wood: number, labor: number): BuildingPrice => ({ wheat, wood, labor });
+
+const MATERIAL_MINE_PRICE = price(150, 100, 150);
+
+const blitzBuildings: Record<BlitzBuilding, { price: BuildingPrice; output: number }> = {
   [BuildingType.ResourceWheat]: {
-    labor: FRONTIER_PRICES.farm.labor,
+    price: price(0, 0, FRONTIER_PRICES.farm.labor),
     output: perSecond(FRONTIER_HOURLY.farmWheat),
   },
   [BuildingType.ResourceFish]: {
-    labor: FRONTIER_PRICES.farm.labor,
+    price: price(250, 100, FRONTIER_PRICES.farm.labor),
     output: perSecond(FRONTIER_HOURLY.farmWheat),
   },
   [BuildingType.ResourceLabor]: {
-    labor: FRONTIER_PRICES.workshop.labor,
+    price: price(250, 100, FRONTIER_PRICES.workshop.labor),
     output: perSecond(FRONTIER_HOURLY.workshopLabor),
   },
-  [BuildingType.ResourceCopper]: { labor: MINE_LABOR, output: MINE_OUTPUT },
-  [BuildingType.ResourceWood]: { labor: MINE_LABOR, output: MINE_OUTPUT },
-  [BuildingType.ResourceCoal]: { labor: MINE_LABOR, output: MINE_OUTPUT },
+  [BuildingType.ResourceWood]: { price: price(0, 0, 150), output: MINE_OUTPUT },
+  [BuildingType.ResourceColdIron]: { price: MATERIAL_MINE_PRICE, output: MINE_OUTPUT },
+  [BuildingType.ResourceIronwood]: { price: MATERIAL_MINE_PRICE, output: MINE_OUTPUT },
+  [BuildingType.ResourceGold]: { price: MATERIAL_MINE_PRICE, output: MINE_OUTPUT },
   [BuildingType.ResourceKnightT1]: {
-    labor: FRONTIER_PRICES.barracks.labor,
+    price: price(500, 200, FRONTIER_PRICES.barracks.labor),
     output: perSecond(FRONTIER_HOURLY.barracksKnights),
   },
   [BuildingType.ResourceArcherT1]: {
-    labor: FRONTIER_PRICES.range.labor,
+    price: price(500, 200, FRONTIER_PRICES.range.labor),
     output: perSecond(FRONTIER_HOURLY.rangeArchers),
   },
   [BuildingType.ResourcePaladinT1]: {
-    labor: FRONTIER_PRICES.scoutsLodge.labor,
+    price: price(500, 200, FRONTIER_PRICES.scoutsLodge.labor),
     output: perSecond(FRONTIER_HOURLY.lodgeScouts),
   },
 };
+
+const buildingCost = ({ wheat, wood, labor }: BuildingPrice): ResourceCost[] =>
+  [
+    { resource: ResourcesIds.Wheat, amount: wheat },
+    { resource: ResourcesIds.Wood, amount: wood },
+    { resource: ResourcesIds.Labor, amount: labor },
+  ].filter(({ amount }) => amount > 0);
 
 type Raise = { from: BuildingType; to: BuildingType; castle: RealmLevels; essence: number };
 
 const SECOND_LEVEL_ESSENCE = 300;
 const THIRD_LEVEL_ESSENCE = 600;
 
-const MINE_CASTLES = [RealmLevels.City, RealmLevels.Kingdom] as const;
-const ARMY_CASTLES = [RealmLevels.City, RealmLevels.Empire] as const;
+const MATERIAL_MINES = [
+  [BuildingType.ResourceColdIron, BuildingType.ResourceAdamantine],
+  [BuildingType.ResourceIronwood, BuildingType.ResourceHartwood],
+  [BuildingType.ResourceGold, BuildingType.ResourceDragonhide],
+] as const;
 
-const raisesOf = (
-  [second, third]: readonly [RealmLevels, RealmLevels],
-  ...[from, middle, last]: [BuildingType, BuildingType, BuildingType]
-): Raise[] => [
-  { from, to: middle, castle: second, essence: SECOND_LEVEL_ESSENCE },
-  { from: middle, to: last, castle: third, essence: THIRD_LEVEL_ESSENCE },
-];
+const ARMY_LINES = [
+  [BuildingType.ResourceKnightT1, BuildingType.ResourceKnightT2, BuildingType.ResourceKnightT3],
+  [BuildingType.ResourceArcherT1, BuildingType.ResourceArcherT2, BuildingType.ResourceArcherT3],
+  [BuildingType.ResourcePaladinT1, BuildingType.ResourcePaladinT2, BuildingType.ResourcePaladinT3],
+] as const;
 
 export const blitzRaises: Raise[] = [
-  ...raisesOf(
-    MINE_CASTLES,
-    BuildingType.ResourceCopper,
-    BuildingType.ResourceColdIron,
-    BuildingType.ResourceAdamantine,
-  ),
-  ...raisesOf(MINE_CASTLES, BuildingType.ResourceWood, BuildingType.ResourceIronwood, BuildingType.ResourceHartwood),
-  ...raisesOf(MINE_CASTLES, BuildingType.ResourceCoal, BuildingType.ResourceGold, BuildingType.ResourceDragonhide),
-  ...raisesOf(
-    ARMY_CASTLES,
-    BuildingType.ResourceKnightT1,
-    BuildingType.ResourceKnightT2,
-    BuildingType.ResourceKnightT3,
-  ),
-  ...raisesOf(
-    ARMY_CASTLES,
-    BuildingType.ResourceArcherT1,
-    BuildingType.ResourceArcherT2,
-    BuildingType.ResourceArcherT3,
-  ),
-  ...raisesOf(
-    ARMY_CASTLES,
-    BuildingType.ResourcePaladinT1,
-    BuildingType.ResourcePaladinT2,
-    BuildingType.ResourcePaladinT3,
-  ),
+  ...MATERIAL_MINES.map(([from, to]) => ({ from, to, castle: RealmLevels.Kingdom, essence: THIRD_LEVEL_ESSENCE })),
+  ...ARMY_LINES.flatMap(([from, middle, last]) => [
+    { from, to: middle, castle: RealmLevels.City, essence: SECOND_LEVEL_ESSENCE },
+    { from: middle, to: last, castle: RealmLevels.Empire, essence: THIRD_LEVEL_ESSENCE },
+  ]),
 ];
+
+export const blitzCastleFor: ReadonlyMap<BuildingType, RealmLevels> = new Map<BuildingType, RealmLevels>([
+  ...MATERIAL_MINES.map(([first]) => [first, RealmLevels.City] as const),
+  ...blitzRaises.map(({ to, castle }) => [to, castle] as const),
+]);
 
 const resourceIds = Array.from({ length: 58 }, (_, index) => index + 1);
 const nothingPerResource = Object.fromEntries(resourceIds.map((id) => [id, []]));
 const nothingPerBuilding = Object.fromEntries(buildingIds.map((id) => [id, []]));
 const zeroPerBuilding = Object.fromEntries(buildingIds.map((id) => [id, 0]));
 
-const troopRecipe = (material: ResourcesIds): ResourceCost[] => [
-  { resource: ResourcesIds.Wheat, amount: 0.2 },
-  { resource: material, amount: 0.08 },
-];
+const FISH_PER_TROOP = 0.2;
 
 const blitzTroopRecipes: Record<number, ResourceCost[]> = Object.fromEntries(
-  Object.entries(BLITZ_MINE_TROOPS).map(([mine, troop]) => [troop, troopRecipe(getProducedResource(Number(mine))!)]),
+  Object.values(BLITZ_MINE_TROOPS).map((troop) => [troop, [{ resource: ResourcesIds.Fish, amount: FISH_PER_TROOP }]]),
 );
 
 const ORDERED_TROOPS = 10;
 
 const secondLevelTroops = (under: ResourcesIds, material: ResourcesIds): ResourceCost[] => [
   { resource: under, amount: 20 },
-  { resource: ResourcesIds.Wheat, amount: 7 },
   { resource: material, amount: 1.2 },
 ];
 
 const thirdLevelTroops = (under: ResourcesIds, material: ResourcesIds): ResourceCost[] => [
   { resource: under, amount: 20 },
-  { resource: ResourcesIds.Wheat, amount: 4 },
   { resource: material, amount: 1.6 },
 ];
 
 const raisedFrom = (building: BuildingType): BuildingType | undefined =>
   blitzRaises.find(({ from }) => from === building)?.to;
 
-export const blitzLineOf = (first: BuildingType): readonly [BuildingType, BuildingType, BuildingType] => {
-  const second = raisedFrom(first);
-  const third = second === undefined ? undefined : raisedFrom(second);
-  if (second === undefined || third === undefined) throw new Error(`${BuildingType[first]} has no line of three`);
-  return [first, second, third];
+export const blitzLineOf = (first: BuildingType): BuildingType[] => {
+  const next = raisedFrom(first);
+  return next === undefined ? [first] : [first, ...blitzLineOf(next)];
 };
 
 const made = (building: BuildingType): ResourcesIds => getProducedResource(building)!;
 
 const blitzTroopOrders: Record<number, ResourceCost[]> = Object.fromEntries(
   Object.entries(BLITZ_MINE_TROOPS).flatMap(([mine, troop]) => {
-    const [, secondMine, thirdMine] = blitzLineOf(Number(mine));
+    const [secondMine, thirdMine] = blitzLineOf(Number(mine));
     const [first, second, third] = blitzLineOf(getBuildingFromResource(troop));
     return [
       [made(second), secondLevelTroops(made(first), made(secondMine))],
@@ -168,8 +159,6 @@ const blitzStartingResources: ResourceCost[] = [
   { resource: ResourcesIds.Fish, amount: 1_000 },
   { resource: ResourcesIds.Labor, amount: 1_500 },
   { resource: ResourcesIds.Wood, amount: 360 },
-  { resource: ResourcesIds.Coal, amount: 240 },
-  { resource: ResourcesIds.Copper, amount: 120 },
   { resource: ResourcesIds.Paladin, amount: 100 },
 ];
 
@@ -291,7 +280,9 @@ export const blitzBalance: ConfigPatch = {
     },
     simpleBuildingCost: {
       ...nothingPerBuilding,
-      ...Object.fromEntries(BLITZ_BUILDING_TYPES.map((building) => [building, labor(blitzBuildings[building].labor)])),
+      ...Object.fromEntries(
+        BLITZ_BUILDING_TYPES.map((building) => [building, buildingCost(blitzBuildings[building].price)]),
+      ),
     },
   },
   populationCapacity: { basePopulation: 0 },

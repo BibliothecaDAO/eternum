@@ -1,8 +1,9 @@
 import type { Reason } from "@/ui/design-system/kit/reasons";
 import { realmShortfall } from "@/ui/design-system/kit/reasons";
 import type { Price } from "@/ui/design-system/kit/price-faces";
+import type { Refusal } from "@/ui/design-system/kit/refusal";
 import { realmPerHour } from "@/ui/features/frontier/hud/army-order";
-import { storePriceKind } from "@/ui/features/frontier/stores";
+import { resourcePriceKind } from "@/ui/design-system/kit/price-faces";
 import { buildingOutput } from "@/ui/shared/lib/building-output";
 import { knownAmount } from "@/ui/utils/utils";
 import {
@@ -21,6 +22,7 @@ import {
   buildingName,
   type BuildingType,
   getProducedResource,
+  rankName,
   type RealmLevels,
   resourceName,
   type ResourcesIds,
@@ -38,6 +40,11 @@ export type Raise = { to: BuildingType; prices: (Price & { short: boolean })[]; 
 export const castleItWaitsFor = (realm: Realm, building: BuildingType): number | undefined => {
   const castle = castleForBuilding(building);
   return realm.base.level < castle ? castle : undefined;
+};
+
+export const closedLevelRefusal = (realm: Realm, building: BuildingType): Refusal | undefined => {
+  const castle = castleItWaitsFor(realm, building);
+  return castle === undefined ? undefined : { reason: { kind: "failed", line: words.requiresRank(rankName(castle)) } };
 };
 
 export const readLine = (store: NativeFactStore, realm: Realm, first: BuildingType, tick: number): LineLevel[] =>
@@ -58,11 +65,16 @@ export const lineName = (first: BuildingType): string => {
   return buildingName(first, false);
 };
 
+const topLevel = (): number => Math.max(...BLITZ_BUILDING_TYPES.map((first) => buildingLine(first).length));
+
+const levelOf = (line: readonly BuildingType[], index: number): number => topLevel() - (line.length - 1 - index);
+
 const opened = (castle: RealmLevels, lines: readonly BuildingType[]): number[] => [
   ...new Set(
-    lines.flatMap((first) =>
-      buildingLine(first).flatMap((building, index) => (castleForBuilding(building) === castle ? [index + 1] : [])),
-    ),
+    lines.flatMap((first) => {
+      const line = buildingLine(first);
+      return line.flatMap((building, index) => (castleForBuilding(building) === castle ? [levelOf(line, index)] : []));
+    }),
   ),
 ];
 
@@ -93,7 +105,7 @@ export const readRaise = (
   const held = (resource: number) => knownAmount(getBalance(realmId, resource, tick, store, realm.game_id).balance);
   const prices = configManager.getBuildingCosts(to)!.map(({ resource, amount }) => ({
     resource,
-    of: storePriceKind(resource),
+    of: resourcePriceKind(resource),
     amount,
     short: (held(resource) ?? 0) < amount,
   }));

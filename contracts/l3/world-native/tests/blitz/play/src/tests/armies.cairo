@@ -5,8 +5,7 @@ use super::play_fixture::FIXTURE_START;
 use super::resource_commands::{execute_in_game, fund_troops};
 
 const KNIGHT_T1: u8 = 26;
-const WHEAT: u8 = 35;
-const COPPER: u8 = 4;
+const FISH: u8 = 36;
 const NOW: u64 = FIXTURE_START + 40;
 const DAYS_LATER: u64 = FIXTURE_START + 5 * 86400;
 const EAST: u8 = 0;
@@ -52,12 +51,11 @@ fn initial_stamina() -> u64 {
 }
 
 #[test]
-fn an_army_is_raised_beside_its_realm_and_pays_its_wheat_and_copper() {
+fn an_army_is_raised_beside_its_realm_and_pays_its_fish() {
     let (d, home, id) = army_world();
     let raised = army(d, home, id).unwrap();
     assert_eq!(stock(d, home), troops(400));
-    assert_eq!(balance(d, home, WHEAT), troops(80));
-    assert_eq!(balance(d, home, COPPER), troops(32));
+    assert_eq!(balance(d, home, FISH), troops(80));
     assert_eq!(raised.owner, home.entity_id);
     assert_eq!(raised.troops.count, troops(100));
     assert_eq!(raised.coord, crate::geometry::neighbor(REALM_COORD, EAST));
@@ -81,11 +79,11 @@ fn a_troop_of_any_level_takes_one_place_in_an_army_and_joins_for_free_once_made(
             CreateExplorer { slot: 0, structure_id: home.entity_id, category: 0, tier, amount, direction: EAST },
         );
         assert!(!execute_in_game(d, home.game_id, raise_of(places + troops(1)), NOW));
-        let wheat = balance(d, home, WHEAT);
+        let fish = balance(d, home, FISH);
         assert!(execute_in_game(d, home.game_id, raise_of(places), NOW));
         assert_eq!(army(d, home, *armies(d, home).at(0)).unwrap().troops.count, places);
         if tier != 0 {
-            assert_eq!(balance(d, home, WHEAT), wheat);
+            assert_eq!(balance(d, home, FISH), fish);
         }
     }
 }

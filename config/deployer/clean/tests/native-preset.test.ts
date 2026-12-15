@@ -345,17 +345,24 @@ describe("native presets", () => {
     }
   });
 
-  test("Blitz pays its first troops in wheat and their mine's good, Frontier in wheat", () => {
+  test("Blitz pays its first troops in fish alone, Frontier in wheat", () => {
     const trained = (environment: Parameters<typeof loadNativePresetConfiguration>[0], presetId: number) =>
       buildNativePreset(loadNativePresetConfiguration(environment, presetId), presetId)
         .resources.production.filter(({ recipe }) => recipe.simple_inputs.length > 0)
-        .map(({ resource_type }) => resource_type);
+        .map(({ resource_type, recipe }) => [resource_type, recipe.simple_inputs.map((input) => input.resource_type)]);
 
-    expect(trained("madara.blitz", 2)).toEqual([26, 29, 32]);
-    expect(trained("madara.frontier", FRONTIER_PRESET_ID)).toEqual([26, 29]);
+    expect(trained("madara.blitz", 2)).toEqual([
+      [ResourcesIds.Knight, [ResourcesIds.Fish]],
+      [ResourcesIds.Archer, [ResourcesIds.Fish]],
+      [ResourcesIds.Paladin, [ResourcesIds.Fish]],
+    ]);
+    expect(trained("madara.frontier", FRONTIER_PRESET_ID)).toEqual([
+      [ResourcesIds.Knight, [ResourcesIds.Wheat]],
+      [ResourcesIds.Archer, [ResourcesIds.Wheat]],
+    ]);
   });
 
-  test("a Blitz realm places the nine buildings at their labor price, without population, and no other", () => {
+  test("a Blitz realm pays wheat, wood and labor for its buildings, labor alone for a farm or a lumber mill, and places no other", () => {
     const { structures, rules } = buildNativePreset(loadNativePresetConfiguration("madara.blitz", 2), 2);
     const priced = structures.buildings.filter(({ rule }) => rule.simple_cost.length > 0);
     expect(priced.map(({ category }) => category).toSorted()).toEqual([...BLITZ_BUILDING_TYPES].toSorted());
@@ -363,7 +370,12 @@ describe("native presets", () => {
       Object.fromEntries(priced.map(({ category, rule }) => [BuildingType[category], rule.simple_cost])),
     ).toMatchObject({
       ResourceWheat: [{ resource_type: ResourcesIds.Labor, amount: 500_000_000_000n }],
-      ResourceCopper: [{ resource_type: ResourcesIds.Labor, amount: 150_000_000_000n }],
+      ResourceWood: [{ resource_type: ResourcesIds.Labor, amount: 150_000_000_000n }],
+      ResourceKnightT1: [
+        { resource_type: ResourcesIds.Wheat, amount: 500_000_000_000n },
+        { resource_type: ResourcesIds.Wood, amount: 200_000_000_000n },
+        { resource_type: ResourcesIds.Labor, amount: 1_000_000_000_000n },
+      ],
     });
     for (const { rule } of structures.buildings) {
       expect([rule.population_cost, rule.capacity_grant]).toEqual([0, 0]);
@@ -376,15 +388,12 @@ describe("native presets", () => {
       expect(mask & BigInt(nativeCommandBits[closed])).toBe(0n);
   });
 
-  test("a Blitz mine and army building rise twice for essence, and the castle rises for Frontier's labor", () => {
+  test("a Blitz material mine rises once and an army building twice for essence, and the castle rises for Frontier's labor", () => {
     const { structures, resources } = buildNativePreset(loadNativePresetConfiguration("madara.blitz", 2), 2);
     const raised = structures.buildings.filter(({ rule }) => rule.complex_cost.length > 0);
     expect(Object.fromEntries(raised.map(({ category, rule }) => [BuildingType[category], rule.complex_cost]))).toEqual(
       Object.fromEntries(
         [
-          ["ResourceIronwood", 300n],
-          ["ResourceGold", 300n],
-          ["ResourceColdIron", 300n],
           ["ResourceHartwood", 600n],
           ["ResourceDragonhide", 600n],
           ["ResourceAdamantine", 600n],
@@ -407,7 +416,7 @@ describe("native presets", () => {
       const ordered = resources.production.some(
         ({ resource_type, recipe }) => resource_type === made && recipe.complex_inputs.length > 0,
       );
-      expect(rateOf(made)).toBe(ordered ? 10_000_000_000n : rateOf(ResourcesIds.Copper));
+      expect(rateOf(made)).toBe(ordered ? 10_000_000_000n : rateOf(ResourcesIds.ColdIron));
     }
     expect(structures.upgrades.map(({ costs }) => costs)).toEqual(
       [4_000n, 12_000n, 40_000n].map((amount) => [
@@ -416,7 +425,7 @@ describe("native presets", () => {
     );
   });
 
-  test("a Blitz order makes ten troops from twenty of the level below, wheat and its own material", () => {
+  test("a Blitz order makes ten troops from twenty of the level below and its own material", () => {
     const { resources } = buildNativePreset(loadNativePresetConfiguration("madara.blitz", 2), 2);
     const orders = resources.production
       .filter(({ recipe }) => recipe.complex_inputs.length > 0)
@@ -425,11 +434,11 @@ describe("native presets", () => {
     const made = (building: BuildingType) => getProducedResource(building)!;
     const ordered = Object.entries(BLITZ_MINE_TROOPS)
       .flatMap(([mine, troop]) => {
-        const [, secondMine, thirdMine] = blitzLineOf(Number(mine));
+        const [secondMine, thirdMine] = blitzLineOf(Number(mine));
         const [first, second, third] = blitzLineOf(getBuildingFromResource(troop));
         return [
-          [made(second), made(first), 7, made(secondMine), 1.2],
-          [made(third), made(second), 4, made(thirdMine), 1.6],
+          [made(second), made(first), made(secondMine), 1.2],
+          [made(third), made(second), made(thirdMine), 1.6],
         ] as const;
       })
       .sort(([one], [other]) => one - other);
@@ -440,12 +449,11 @@ describe("native presets", () => {
         recipe.complex_inputs.map(({ resource_type, amount }) => [resource_type, amount]),
       ]),
     ).toEqual(
-      ordered.map(([troop, under, wheat, material, amount]) => [
+      ordered.map(([troop, under, material, amount]) => [
         troop,
         of(10),
         [
           [under, of(20)],
-          [ResourcesIds.Wheat, of(wheat)],
           [material, of(amount)],
         ],
       ]),

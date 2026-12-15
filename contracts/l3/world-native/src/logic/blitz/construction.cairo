@@ -88,6 +88,7 @@ pub mod ConstructionLogic {
             let context = crate::commands::execution_context(game_id, context);
             let realm = ResourceKey { game_id, entity_id: command.structure_id };
             let base = assert_realm_command(realm, actor, context);
+            assert!(base.level >= castle_for(command.category), "the castle does not open this level");
             let mut counts = self.data.buildings.structure_buildings.read((game_id, command.structure_id));
             let standing = standing_copies(counts, command.category);
             self.pay_for_copies(realm, actor, command, standing, context);

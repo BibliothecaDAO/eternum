@@ -205,32 +205,20 @@
     "productionBySimpleRecipe": {
       "26": [
         {
-          "resource": 35,
+          "resource": 36,
           "amount": 0.2
-        },
-        {
-          "resource": 4,
-          "amount": 0.08
         }
       ],
       "29": [
         {
-          "resource": 35,
+          "resource": 36,
           "amount": 0.2
-        },
-        {
-          "resource": 3,
-          "amount": 0.08
         }
       ],
       "32": [
         {
-          "resource": 35,
+          "resource": 36,
           "amount": 0.2
-        },
-        {
-          "resource": 2,
-          "amount": 0.08
         }
       ]
     },
@@ -272,10 +260,6 @@
           "amount": 20
         },
         {
-          "resource": 35,
-          "amount": 7
-        },
-        {
           "resource": 11,
           "amount": 1.2
         }
@@ -284,10 +268,6 @@
         {
           "resource": 27,
           "amount": 20
-        },
-        {
-          "resource": 35,
-          "amount": 4
         },
         {
           "resource": 19,
@@ -301,10 +281,6 @@
           "amount": 20
         },
         {
-          "resource": 35,
-          "amount": 7
-        },
-        {
           "resource": 5,
           "amount": 1.2
         }
@@ -313,10 +289,6 @@
         {
           "resource": 30,
           "amount": 20
-        },
-        {
-          "resource": 35,
-          "amount": 4
         },
         {
           "resource": 15,
@@ -330,10 +302,6 @@
           "amount": 20
         },
         {
-          "resource": 35,
-          "amount": 7
-        },
-        {
           "resource": 7,
           "amount": 1.2
         }
@@ -342,10 +310,6 @@
         {
           "resource": 33,
           "amount": 20
-        },
-        {
-          "resource": 35,
-          "amount": 4
         },
         {
           "resource": 22,
@@ -379,9 +343,9 @@
     },
     "productionByComplexRecipeOutputs": {
       "1": 0,
-      "2": 2,
+      "2": 0,
       "3": 2,
-      "4": 2,
+      "4": 0,
       "5": 2,
       "6": 0,
       "7": 2,
@@ -658,28 +622,13 @@
       "4": [],
       "5": [],
       "6": [],
-      "7": [
-        {
-          "resource": 38,
-          "amount": 300
-        }
-      ],
+      "7": [],
       "8": [],
-      "9": [
-        {
-          "resource": 38,
-          "amount": 300
-        }
-      ],
+      "9": [],
       "10": [],
       "11": [],
       "12": [],
-      "13": [
-        {
-          "resource": 38,
-          "amount": 300
-        }
-      ],
+      "13": [],
       "14": [],
       "15": [],
       "16": [],
@@ -761,31 +710,60 @@
       "1": [],
       "2": [],
       "3": [],
-      "4": [
-        {
-          "resource": 23,
-          "amount": 150
-        }
-      ],
+      "4": [],
       "5": [
         {
           "resource": 23,
           "amount": 150
         }
       ],
-      "6": [
+      "6": [],
+      "7": [
+        {
+          "resource": 35,
+          "amount": 150
+        },
+        {
+          "resource": 3,
+          "amount": 100
+        },
         {
           "resource": 23,
           "amount": 150
         }
       ],
-      "7": [],
       "8": [],
-      "9": [],
+      "9": [
+        {
+          "resource": 35,
+          "amount": 150
+        },
+        {
+          "resource": 3,
+          "amount": 100
+        },
+        {
+          "resource": 23,
+          "amount": 150
+        }
+      ],
       "10": [],
       "11": [],
       "12": [],
-      "13": [],
+      "13": [
+        {
+          "resource": 35,
+          "amount": 150
+        },
+        {
+          "resource": 3,
+          "amount": 100
+        },
+        {
+          "resource": 23,
+          "amount": 150
+        }
+      ],
       "14": [],
       "15": [],
       "16": [],
@@ -799,6 +777,14 @@
       "24": [],
       "25": [
         {
+          "resource": 35,
+          "amount": 250
+        },
+        {
+          "resource": 3,
+          "amount": 100
+        },
+        {
           "resource": 23,
           "amount": 1000
         }
@@ -806,6 +792,14 @@
       "26": [],
       "27": [],
       "28": [
+        {
+          "resource": 35,
+          "amount": 500
+        },
+        {
+          "resource": 3,
+          "amount": 200
+        },
         {
           "resource": 23,
           "amount": 1000
@@ -815,6 +809,14 @@
       "30": [],
       "31": [
         {
+          "resource": 35,
+          "amount": 500
+        },
+        {
+          "resource": 3,
+          "amount": 200
+        },
+        {
           "resource": 23,
           "amount": 1000
         }
@@ -822,6 +824,14 @@
       "32": [],
       "33": [],
       "34": [
+        {
+          "resource": 35,
+          "amount": 500
+        },
+        {
+          "resource": 3,
+          "amount": 200
+        },
         {
           "resource": 23,
           "amount": 1000
@@ -836,6 +846,14 @@
         }
       ],
       "38": [
+        {
+          "resource": 35,
+          "amount": 250
+        },
+        {
+          "resource": 3,
+          "amount": 100
+        },
         {
           "resource": 23,
           "amount": 500
@@ -865,14 +883,6 @@
     {
       "resource": 3,
       "amount": 360
-    },
-    {
-      "resource": 2,
-      "amount": 240
-    },
-    {
-      "resource": 4,
-      "amount": 120
     },
     {
       "resource": 32,
