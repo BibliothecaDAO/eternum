@@ -32,7 +32,7 @@ it("writes every far-view home to its own Settlement painting through the manage
       },
     ]),
   );
-  const marker = (entityId: number) => ({ entityId, reserved: false, hexCoords: { col: entityId, row: 0 } });
+  const marker = (entityId: number) => ({ entityId, hexCoords: { col: entityId, row: 0 } });
   const manager = Object.assign(Object.create(StructureManager.prototype), {
     mode: { id: "frontier" },
     structureInfoCache: cached,

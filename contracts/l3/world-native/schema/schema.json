@@ -5,7 +5,6 @@
       "ENTRY_OPEN": 1,
       "ENTRY_ROSTER": 2,
       "HOME_REWARDS": 1,
-      "DISCOVER_CAMPS": 2,
       "UNOWNED_TARGETS": 32,
       "CAPTURE_VILLAGES": 64,
       "DEPTH_CONTENTS": 128,
@@ -7719,11 +7718,6 @@
           "wireId": 77
         },
         {
-          "name": "RaiseHyperstructure",
-          "type": "world_native::troops::Coord",
-          "wireId": 78
-        },
-        {
           "name": "PlaceBuildings",
           "type": "world_native::logic::blitz::base::PlaceBuildings",
           "wireId": 84
@@ -11153,5 +11147,5 @@
       ]
     }
   },
-  "identity": "abbf09ad24ad89742decf0c2ff86cd23df2698fdcef4e83dee2eb157f29328b4"
+  "identity": "1f7a73210cad5bbe9cce20dfe528d29a755d823fcd37a2e82d846a5a16c014bf"
 }

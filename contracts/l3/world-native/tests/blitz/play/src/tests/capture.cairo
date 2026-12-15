@@ -13,12 +13,13 @@ const WHEAT: u8 = 35;
 const WHEAT_FARM: u8 = 37;
 const KNIGHT_T3: u8 = 2;
 const T3_CAP: u128 = 500;
+const TWELVE_MINUTES: u64 = 720;
 
 fn owner(d: super::Deployment, key: ResourceKey) -> starknet::ContractAddress {
     IStructureOperationsDispatcher { contract_address: d.games }.structure(key).unwrap().owner
 }
 
-fn attack(army: u64, site: ResourceKey) -> super::Command {
+pub fn attack(army: u64, site: ResourceKey) -> super::Command {
     super::Command::BattleGuard(crate::commands::Battle { attacker_id: army, defender_id: site.entity_id })
 }
 
@@ -77,7 +78,7 @@ fn an_army_cannot_attack_a_structure_its_owner_holds() {
     assert_eq!(rejected(d, attack(id, home), home.game_id, RESTED_AT), "actor owns defender");
 }
 
-fn explore_to(discovery: Discovery) -> (super::Deployment, ResourceKey, u64, ResourceKey) {
+pub fn explore_to(discovery: Discovery) -> (super::Deployment, ResourceKey, u64, ResourceKey) {
     let (d, home, id) = blitz_army_of(KNIGHT_T3, T3_CAP);
     let fish = crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_explore_fish_cost.into() * T3_CAP;
     grant(d, home, FISH, fish);
@@ -90,27 +91,52 @@ fn own_balance(d: super::Deployment, key: ResourceKey, resource_type: u8) -> u12
     resource(d).resource_balance(ResourceSlot { game_id: key.game_id, entity_id: key.entity_id, resource_type })
 }
 
+pub fn leave_one_troop(d: super::Deployment, site: ResourceKey) {
+    snforge_std::interact_with_state(
+        d.games,
+        || {
+            let slot = GuardKey { game_id: site.game_id, structure_id: site.entity_id, slot: 0 };
+            let mut last = crate::logic::guards::guard(slot);
+            last.troops.count = RESOURCE_PRECISION;
+            crate::logic::guards::GuardState::save(slot, last);
+        },
+    );
+}
+
 #[test]
-fn a_taken_camp_empties_into_the_winners_stock_and_works_for_it() {
+fn a_taken_camp_gives_its_pile_once_and_works_from_then_on() {
     let (d, home, id, camp) = explore_to(Discovery::Camp);
-    let wheat_before = balance(d, home, WHEAT);
-    let labor_before = balance(d, home, crate::resources::LABOR);
-    storm(d, id, camp, RESTED_AT);
-    for grant in crate::balance::structures::CAMP_GRANTS.span() {
-        assert_eq!(own_balance(d, camp, *grant.resource_type), 0);
-    }
-    assert_eq!(balance(d, home, WHEAT) - wheat_before, 500 * RESOURCE_PRECISION);
-    assert!(balance(d, home, crate::resources::LABOR) - labor_before >= 5000 * RESOURCE_PRECISION);
+    leave_one_troop(d, camp);
+    let taken_at = RESTED_AT + TWELVE_MINUTES;
+    settle(d, home, crate::resources::LABOR, taken_at);
+    let wheat = balance(d, home, WHEAT);
+    let labor = balance(d, home, crate::resources::LABOR);
+    super::resource_commands::assert_executes(d, home.game_id, attack(id, camp), taken_at);
+    assert_eq!(owner(d, camp), d.actor);
+    assert_eq!(balance(d, home, WHEAT) - wheat, 500 * RESOURCE_PRECISION);
+    assert_eq!(balance(d, home, crate::resources::LABOR) - labor, 5000 * RESOURCE_PRECISION);
     assert_eq!(rate(d, home, crate::resources::LABOR), crate::balance::structures::CAMP_LABOR_RATE);
 }
 
 #[test]
-fn a_taken_mine_gives_its_pile_then_never_stops() {
+fn a_rift_taken_twelve_minutes_after_it_was_found_pays_from_the_capture_alone() {
+    let (d, home, id, rift) = explore_to(Discovery::Mine);
+    leave_one_troop(d, rift);
+    let taken_at = RESTED_AT + TWELVE_MINUTES;
+    let essence = balance(d, home, crate::resources::ESSENCE);
+    super::resource_commands::assert_executes(d, home.game_id, attack(id, rift), taken_at);
+    assert_eq!(owner(d, rift), d.actor);
+    assert_eq!(balance(d, home, crate::resources::ESSENCE), essence);
+    settle(d, home, crate::resources::ESSENCE, taken_at + 60);
+    assert_eq!(balance(d, home, crate::resources::ESSENCE) - essence, 600 * RESOURCE_PRECISION);
+    assert_eq!(own_balance(d, rift, crate::resources::ESSENCE), 0);
+}
+
+#[test]
+fn a_taken_mine_never_stops() {
     let (d, home, id, mine) = explore_to(Discovery::Mine);
     storm(d, id, mine, RESTED_AT);
     let kind = *crate::balance::resources::MINE_KINDS.span().at(0);
-    assert!(balance(d, home, crate::resources::ESSENCE) != 0);
-    assert_eq!(own_balance(d, mine, crate::resources::ESSENCE), 0);
     let production = settle(d, home, crate::resources::ESSENCE, RESTED_AT + 100 * 86400);
     assert_eq!(production.production_rate, kind.production_rate);
     assert_eq!(production.output_amount_left, crate::resources::UNLIMITED_OUTPUT);

@@ -394,7 +394,7 @@
     {
       "id": 78,
       "name": "RaiseHyperstructure",
-      "retired": false,
+      "retired": true,
       "family": "blitz"
     },
     {

@@ -36,7 +36,6 @@ describe("a site the world places with no entity of its own", () => {
   it.each([
     [TileOccupier.Spire, "spire"],
     [TileOccupier.DormantSpire, "spire"],
-    [TileOccupier.ReservedHyperstructure, "hyperstructure"],
     [TileOccupier.Chest, "chest"],
     [TileOccupier.SupplyPost, "camp"],
     [TileOccupier.EmptyRealm, "realm"],

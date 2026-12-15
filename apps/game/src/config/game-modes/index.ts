@@ -4,6 +4,7 @@ import {
   BLITZ_BUILDING_TYPES,
   BuildingType,
   FRONTIER_BUILDING_TYPES,
+  blitzStructureName,
   type ContractAddress,
   type ID,
   StructureType,
@@ -71,7 +72,7 @@ const blitzConfig: GameModeConfig = {
   rules: {
     isBuildingTypeAllowed: raisesOnly(BLITZ_BUILDING_TYPES),
   },
-  structure: buildStructureHelpers(),
+  structure: { ...buildStructureHelpers(), getTypeName: blitzStructureName },
 };
 
 const frontierConfig: GameModeConfig = {

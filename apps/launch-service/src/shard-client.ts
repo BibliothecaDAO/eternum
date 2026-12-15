@@ -1,4 +1,3 @@
-import { BLITZ_SLOT_PREPARATION_SECONDS } from "@realms-world/value-ledger";
 import { ShardOperator, type ShardTarget } from "@realms-world/value-ledger/shard";
 import { CairoOption, CairoOptionVariant, shortString } from "starknet";
 import { applyDeploymentConfigOverrides } from "../../../config/deployer/clean/config/config-loader";
@@ -110,7 +109,6 @@ function launchGameParams(request: CreateGameRequest, createdAt: number) {
     blitzRegistrationOverrides: request.blitzRegistrationOverrides,
   });
   const startMainAt = Math.floor(Date.parse(request.gameStartTime) / 1000);
-  const startSettlingAt = startMainAt - (request.environment === "madara.blitz" ? BLITZ_SLOT_PREPARATION_SECONDS : 0);
   const common = buildCreateGameParams(config, {
     gameName: request.gameName,
     presetId,
@@ -123,11 +121,11 @@ function launchGameParams(request: CreateGameRequest, createdAt: number) {
   return {
     name: common.name,
     family: common.family,
-    start_settling_at: startSettlingAt,
+    start_settling_at: startMainAt,
     start_main_at: startMainAt,
     duration_seconds: common.duration_seconds,
     dev_mode_on: common.dev_mode_on,
-    registration_start: Math.min(Math.floor(createdAt / 1000), startSettlingAt - 1),
+    registration_start: Math.min(Math.floor(createdAt / 1000), startMainAt - 1),
     biome_climate: common.biome_climate_config,
     map_override: new CairoOption(
       request.mapConfigOverrides ? CairoOptionVariant.Some : CairoOptionVariant.None,

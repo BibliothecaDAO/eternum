@@ -89,8 +89,8 @@ it("plans around standing structures and leaves a cleared site's tile open", asy
     setup: { store: { require: () => ({ owner: 9n }) } },
     projection: {
       getStructures: () => [
-        { entityId: 1, reserved: false, clearedSite: true, hexCoords: { col: 5, row: 6 } },
-        { entityId: 2, reserved: false, hexCoords: { col: 7, row: 8 } },
+        { entityId: 1, clearedSite: true, hexCoords: { col: 5, row: 6 } },
+        { entityId: 2, hexCoords: { col: 7, row: 8 } },
       ],
       getArmies: () => [],
       getTiles: () => [],

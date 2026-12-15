@@ -81,7 +81,7 @@ const managerOver = (store: ReturnType<typeof realmWithGuard>, tier: number) => 
     currentCameraView: CameraView.Medium,
     compactLabelIds: new Set([REALM]),
     metrics: { structureInfoCacheHits: 0, structureInfoCacheMisses: 0, compactLabelsShown: 1 },
-    worldSpatialProjection: { getStructure: () => ({ entityId: REALM, reserved: false }) },
+    worldSpatialProjection: { getStructure: () => ({ entityId: REALM }) },
     structureInfoCache: new Map([
       [
         REALM,
@@ -675,7 +675,7 @@ describe("a Frontier site's guards on its map plate", () => {
       currentCameraView: CameraView.Medium,
       compactLabelIds: new Set([SITE]),
       metrics: { structureInfoCacheHits: 0, structureInfoCacheMisses: 0, compactLabelsShown: 1 },
-      worldSpatialProjection: { getStructure: () => ({ entityId: SITE, reserved: false }) },
+      worldSpatialProjection: { getStructure: () => ({ entityId: SITE }) },
       structureInfoCache: new Map([
         [
           SITE,

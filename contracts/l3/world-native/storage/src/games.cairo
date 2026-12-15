@@ -35,6 +35,7 @@ pub struct GamesStorage<
     pub open_releases: Map<u8, u32>,
     pub family_latest: Map<u8, u32>,
     pub arrivals: crate::arrivals::ArrivalStateStorage<TResourceAmount>,
+    pub blitz_map: crate::map::BlitzMapStorage,
     pub buildings: crate::buildings::BuildingStateStorage<TBuilding, TStructureBuildings>,
     pub combat_domain: crate::combat_domain::CombatDomainStorage,
     pub deep: crate::deep::DeepStorage<TDeepSite>,

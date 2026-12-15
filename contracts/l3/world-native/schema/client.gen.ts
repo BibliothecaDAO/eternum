@@ -4,14 +4,13 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "abbf09ad24ad89742decf0c2ff86cd23df2698fdcef4e83dee2eb157f29328b4";
+export const nativeFactSchemaIdentity = "1f7a73210cad5bbe9cce20dfe528d29a755d823fcd37a2e82d846a5a16c014bf";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
     "ENTRY_OPEN": 1,
     "ENTRY_ROSTER": 2,
     "HOME_REWARDS": 1,
-    "DISCOVER_CAMPS": 2,
     "UNOWNED_TARGETS": 32,
     "CAPTURE_VILLAGES": 64,
     "DEPTH_CONTENTS": 128,
@@ -173,7 +172,6 @@ export enum NativeTileOccupier {
   Chest = 34,
   Spire = 35,
   Camp = 37,
-  ReservedHyperstructure = 39,
   Shrine = 40,
   Well = 41,
   DormantSpire = 45,

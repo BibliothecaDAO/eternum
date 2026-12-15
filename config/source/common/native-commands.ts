@@ -6,7 +6,7 @@ import {
 } from "../../../contracts/l3/world-native/schema/commands.gen";
 
 export const arenaModeRules =
-  rule.HOME_REWARDS | rule.DISCOVER_CAMPS | rule.CAPTURE_VILLAGES | rule.SAME_OWNER_TRANSFER | rule.PRODUCTION_START;
+  rule.HOME_REWARDS | rule.CAPTURE_VILLAGES | rule.SAME_OWNER_TRANSFER | rule.PRODUCTION_START;
 
 type NativeCommand = keyof typeof nativeCommandBits;
 

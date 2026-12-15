@@ -33,6 +33,10 @@ vi.mock("starknet", async (original) => ({
     return { execute: rpc.execute };
   }),
 }));
+const seatedAll = () => ({
+  from_address: "0x10",
+  ...gamesEvent("BatchProgress", { game_id: 7, actor: "0x20", tx_hash: "0xabc", remaining: 0 }),
+});
 beforeEach(() => {
   vi.clearAllMocks();
   rpc.chain.mockResolvedValue("0x1");
@@ -67,7 +71,7 @@ beforeEach(() => {
     block_hash: "0xb",
     finality_status: "ACCEPTED_ON_L2",
     isReverted: () => false,
-    events: [],
+    events: [seatedAll()],
   });
 });
 it("uses the fixed ordinary v3 play frame and a native three-felt device signature", async () => {
@@ -79,12 +83,12 @@ it("uses the fixed ordinary v3 play frame and a native three-felt device signatu
     accountAddress: "0x20",
     privateKey: device,
   });
-  await operator.raiseHyperstructure(7, { alt: true, x: 5, y: 6 });
+  await operator.seatBlitzRoster(7);
   expect(rpc.execute).toHaveBeenCalledWith(
     {
       contractAddress: "0x10",
       entrypoint: "play",
-      calldata: ["7", "2", "4", "78", "1", "5", "6"],
+      calldata: ["7", "2", "1", "77"],
     },
     expect.objectContaining({
       tip: 0,
@@ -101,7 +105,7 @@ it("uses the fixed ordinary v3 play frame and a native three-felt device signatu
     new CallData(abi).compile("play", {
       game_id: 7,
       release_id: 2,
-      command: ["78", "1", "5", "6"],
+      command: ["77"],
     }),
   );
   const signed = await (rpc.signer as { signRaw(hash: string): Promise<string[]> }).signRaw("0x123");
@@ -135,14 +139,17 @@ it("rejects a successful invoke carrying the generated GameplayRejected event", 
     accountAddress: "0x20",
     privateKey: "0x1",
   });
-  await expect(operator.raiseHyperstructure(7, { alt: true, x: 5, y: 6 })).rejects.toThrow(
-    "gameplay_refused:game not ended",
-  );
+  await expect(operator.seatBlitzRoster(7)).rejects.toThrow("gameplay_refused:game not ended");
 });
 
 it("waits past a pre-confirmed receipt for the closed block", async () => {
   const preConfirmed = { finality_status: "PRE_CONFIRMED", isReverted: () => false, events: [] };
-  const accepted = { block_number: 11, finality_status: "ACCEPTED_ON_L2", isReverted: () => false, events: [] };
+  const accepted = {
+    block_number: 11,
+    finality_status: "ACCEPTED_ON_L2",
+    isReverted: () => false,
+    events: [seatedAll()],
+  };
   const operator = new ShardOperator({
     chainId: "0x1",
     rpcUrl: "https://shard.test",
@@ -151,7 +158,7 @@ it("waits past a pre-confirmed receipt for the closed block", async () => {
     privateKey: "0x1",
   });
   rpc.receipt.mockResolvedValueOnce(preConfirmed).mockResolvedValueOnce(accepted);
-  await operator.raiseHyperstructure(7, { alt: true, x: 5, y: 6 });
+  await operator.seatBlitzRoster(7);
   expect(rpc.receipt).toHaveBeenCalledTimes(2);
 });
 

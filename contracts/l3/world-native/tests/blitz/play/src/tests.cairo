@@ -6,6 +6,7 @@ mod combat;
 mod construction;
 mod elimination;
 mod exploration;
+mod finds;
 mod fixture;
 mod guilds;
 mod hyperstructures;

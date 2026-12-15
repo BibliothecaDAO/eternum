@@ -15,14 +15,22 @@ fn explore_fish() -> u128 {
     crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_explore_fish_cost.into() * ARMY_UNITS
 }
 
-pub fn find_root(game_id: u32, expected: Discovery, from: u64) -> u256 {
-    for sample in from..10000 {
+pub fn find_root(game_id: u32, expected: Discovery, tiles_drawn: u32) -> u256 {
+    let finds = crate::balance::map::FINDS.span();
+    let mut left = array![];
+    for find in finds {
+        left.append(*find.count);
+    }
+    let dark = *crate::balance::map::DARK_TILES.span().at(0) - tiles_drawn;
+    for sample in 0..10000_u64 {
         let raw_root: u256 = sample.into();
         let mut root = raw_root;
         let seed = crate::random::game_root(ref root, game_id);
-        if crate::logic::blitz::discovery::surface(
-            crate::balance::rules::MAP_CONFIG, crate::balance::rules::SWITCHES.mode_rules, seed,
-        ) == expected {
+        let found = match crate::logic::blitz::discovery::pick(left.span(), dark, seed) {
+            Some(index) => *finds.at(index).discovery,
+            None => Discovery::None,
+        };
+        if found == expected {
             return raw_root;
         }
     }
@@ -90,7 +98,7 @@ fn an_army_steps_onto_the_tile_it_reveals_and_scores_nothing() {
     let (d, home, id) = blitz_army();
     grant(d, home, FISH, 2 * explore_fish());
     let first = find_root(home.game_id, Discovery::None, 0);
-    let second = find_root(home.game_id, Discovery::None, first.try_into().unwrap() + 1);
+    let second = find_root(home.game_id, Discovery::None, 1);
     let mut spy = snforge_std::spy_events();
     assert!(explore_with_root(d, home.game_id, id, first, RESTED_AT));
     assert!(explore_with_root(d, home.game_id, id, second, RESTED_AT));
@@ -135,7 +143,7 @@ fn a_tile_pays_the_same_whatever_the_size_of_the_army() {
 }
 
 #[test]
-fn an_army_that_finds_a_mine_stays_beside_a_guarded_mine_that_produces() {
+fn an_army_that_finds_a_mine_stays_beside_a_guarded_mine_that_makes_nothing_yet() {
     let (d, home, id) = blitz_army();
     grant(d, home, FISH, explore_fish());
     let before = balance(d, home, ESSENCE);
@@ -145,14 +153,13 @@ fn an_army_that_finds_a_mine_stays_beside_a_guarded_mine_that_produces() {
     assert_eq!(structure.base.category, crate::taxonomy::MINE_CATEGORY);
     assert_eq!(structure.metadata.mine_kind, 1);
     assert_light_guard(d, mine);
-    let kind = *crate::balance::resources::MINE_KINDS.span().at(0);
     assert_eq!(
         resource(d)
             .resource_production(
                 ResourceSlot { game_id: home.game_id, entity_id: mine.entity_id, resource_type: ESSENCE },
             )
             .production_rate,
-        kind.production_rate,
+        0,
     );
     assert!(!revealed(d, home.game_id, step_east(REALM_COORD, 3)));
     assert_eq!(balance(d, home, ESSENCE), before);
@@ -160,7 +167,7 @@ fn an_army_that_finds_a_mine_stays_beside_a_guarded_mine_that_produces() {
 }
 
 #[test]
-fn an_army_that_finds_a_camp_reveals_no_tile_beyond_it_and_the_camp_holds_its_stores() {
+fn an_army_that_finds_a_camp_reveals_no_tile_beyond_it_and_the_camp_holds_nothing_yet() {
     let (d, home, id) = blitz_army();
     grant(d, home, FISH, explore_fish());
     assert!(explore_with_root(d, home.game_id, id, find_root(home.game_id, Discovery::Camp, 0), RESTED_AT));
@@ -169,7 +176,7 @@ fn an_army_that_finds_a_camp_reveals_no_tile_beyond_it_and_the_camp_holds_its_st
     assert_eq!(structure.base.category, crate::taxonomy::CAMP_CATEGORY);
     assert_light_guard(d, camp);
     for grant in crate::balance::structures::CAMP_GRANTS.span() {
-        assert_eq!(balance(d, camp, *grant.resource_type), *grant.amount);
+        assert_eq!(balance(d, camp, *grant.resource_type), 0);
     }
     assert_eq!(
         resource(d)
@@ -177,7 +184,7 @@ fn an_army_that_finds_a_camp_reveals_no_tile_beyond_it_and_the_camp_holds_its_st
                 ResourceSlot { game_id: home.game_id, entity_id: camp.entity_id, resource_type: LABOR },
             )
             .production_rate,
-        crate::balance::structures::CAMP_LABOR_RATE,
+        0,
     );
     assert!(!revealed(d, home.game_id, step_east(REALM_COORD, 3)));
 }

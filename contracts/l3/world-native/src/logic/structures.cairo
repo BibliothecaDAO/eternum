@@ -346,21 +346,24 @@ pub mod StructuresLogic {
 
     #[cfg(feature: "blitz")]
     #[abi(embed_v0)]
-    impl ReservedHyperstructures of crate::structures::IReservedHyperstructures<ContractState> {
-        fn raise_hyperstructure(
-            ref self: ContractState,
-            game_id: u32,
-            actor: ContractAddress,
-            coord: Coord,
-            context: crate::commands::ActionContext,
-        ) {
+    impl MapHyperstructures of crate::structures::IMapHyperstructures<ContractState> {
+        fn place_hyperstructures(ref self: ContractState, game_id: u32, context: crate::commands::ActionContext) {
             let context = crate::commands::execution_context(game_id, context);
-            let game = context.game.unbox();
-            crate::game::assert_not_ended(game, context.timestamp);
-            crate::logic::map::MapState::release_hyperstructure(tile_key(game_id, coord));
+            let center = crate::logic::blitz::map::center(game_id);
             let mut root = context.raw_root;
-            let seed = crate::random::game_root(ref root, game_id);
-            self.place_discovery(game_id, 0, coord, Discovery::Hyperstructure, seed, context.timestamp, context);
+            for site in crate::balance::map::HYPERSTRUCTURE_PLACES.span() {
+                let seed = crate::random::game_root(ref root, game_id);
+                self
+                    .place_discovery(
+                        game_id,
+                        0,
+                        crate::logic::blitz::map::coord(center, *site.place),
+                        Discovery::Hyperstructure,
+                        seed,
+                        context.timestamp,
+                        context,
+                    );
+            }
         }
     }
 
@@ -639,9 +642,9 @@ pub mod StructuresLogic {
             crate::logic::structure_actions::resources_dispatcher(game_id)
                 .initialize_resources(key, capacity * RESOURCE_PRECISION);
             if discovery == Discovery::Mine {
-                record.metadata.mine_kind = self.open_mine(key, seed, timestamp, game_context);
+                record.metadata.mine_kind = self.open_mine(key, seed);
             } else if discovery == Discovery::Camp {
-                self.stock_camp(key, timestamp, game_context);
+                self.raise_idle_works(key, crate::research::WORKSHOP);
             }
             crate::logic::structures::StructureState::create(key, record);
             crate::logic::map::MapState::occupy(tile_key(game_id, coord), id, occupier, true);
@@ -657,55 +660,24 @@ pub mod StructuresLogic {
             id
         }
         #[cfg(feature: "blitz")]
-        fn open_mine(
-            ref self: ContractState,
-            key: ResourceKey,
-            seed: u256,
-            timestamp: u64,
-            game_context: crate::commands::ExecutionContext,
-        ) -> u8 {
-            let (kind, config, cap) = crate::mines::IMineRulesDispatcherTrait::mine_draw(
+        fn open_mine(ref self: ContractState, key: ResourceKey, seed: u256) -> u8 {
+            let (kind, config, _) = crate::mines::IMineRulesDispatcherTrait::mine_draw(
                 crate::mines::IMineRulesLibraryDispatcher {
                     class_hash: crate::logic::release::class_of(key.game_id, crate::slots::PRODUCTION),
                 },
                 crate::mines::MinePoolKey { game_id: key.game_id },
                 seed,
             );
-            self
-                .create_producer(
-                    key,
-                    cap,
-                    config.production_rate,
-                    config.resource_type,
-                    config.building_category,
-                    timestamp,
-                    game_context,
-                );
+            self.raise_idle_works(key, config.building_category);
             kind
         }
         #[cfg(feature: "blitz")]
-        fn stock_camp(
-            ref self: ContractState, key: ResourceKey, timestamp: u64, game_context: crate::commands::ExecutionContext,
-        ) {
-            for grant in crate::balance::structures::CAMP_GRANTS.span() {
-                crate::logic::structure_actions::resources_dispatcher(key.game_id)
-                    .grant_resource(
-                        key,
-                        *grant.resource_type,
-                        *grant.amount,
-                        timestamp,
-                        crate::commands::resource_context(game_context),
-                    );
-            }
+        fn raise_idle_works(ref self: ContractState, key: ResourceKey, building_category: u8) {
             self
-                .create_producer(
-                    key,
-                    crate::resources::UNLIMITED_OUTPUT,
-                    crate::balance::structures::CAMP_LABOR_RATE,
-                    crate::resources::LABOR,
-                    crate::research::WORKSHOP,
-                    timestamp,
-                    game_context,
+                .buildings
+                .create(
+                    BuildingKey { game_id: key.game_id, structure_id: key.entity_id, inner_col: 10, inner_row: 10 },
+                    Building { category: building_category, paused: false, labor_paid: 0 },
                 );
         }
         #[cfg(not(feature: "blitz"))]

@@ -39,9 +39,7 @@ export const getExplorerInfoFromTileOccupier = (
 
 export const getStructureInfoFromTileOccupier = (
   occupierType: number,
-):
-  | { type: StructureType; stage: StructureProgress; level: number; hasWonder: boolean; reserved?: true }
-  | undefined => {
+): { type: StructureType; stage: StructureProgress; level: number; hasWonder: boolean } | undefined => {
   switch (occupierType) {
     case TileOccupier.RealmRegularLevel1:
       return {
@@ -92,14 +90,6 @@ export const getStructureInfoFromTileOccupier = (
 
     case TileOccupier.Hyperstructure:
       return { type: StructureType.Hyperstructure, stage: StructureProgress.STAGE_1, level: 1, hasWonder: false };
-    case TileOccupier.ReservedHyperstructure:
-      return {
-        type: StructureType.Hyperstructure,
-        stage: StructureProgress.STAGE_1,
-        level: 1,
-        hasWonder: false,
-        reserved: true,
-      };
 
     case TileOccupier.Mine:
       return { type: StructureType.Mine, stage: StructureProgress.STAGE_1, level: 1, hasWonder: false };

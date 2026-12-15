@@ -411,25 +411,13 @@ describe("WorldSpatialProjection", () => {
     );
   });
 
-  it("indexes real structures by entity and reserved hyperstructures by coordinate", () => {
+  it("indexes structures by entity", () => {
     const { projection, writeTile } = createHarness();
     writeTile("realm", {
       col: 100,
       row: 200,
       occupierId: 7,
       occupierType: TileOccupier.RealmWonderLevel2,
-    });
-    writeTile("reserved-a", {
-      col: 101,
-      row: 200,
-      occupierId: 0,
-      occupierType: TileOccupier.ReservedHyperstructure,
-    });
-    writeTile("reserved-b", {
-      col: 102,
-      row: 200,
-      occupierId: 0,
-      occupierType: TileOccupier.ReservedHyperstructure,
     });
     writeTile("ethereal-bank", {
       alt: true,
@@ -445,32 +433,20 @@ describe("WorldSpatialProjection", () => {
       kind: "structure",
       spatialId: "entity:7",
       entityId: 7,
-      reserved: false,
       hexCoords: { alt: false, col: 100, row: 200 },
       occupierType: TileOccupier.RealmWonderLevel2,
     });
-    expect(projection.getStructuresAtHex({ alt: false, col: 101, row: 200 })).toEqual([
-      {
-        kind: "structure",
-        spatialId: "reserved:0:101:200",
-        entityId: null,
-        reserved: true,
-        hexCoords: { alt: false, col: 101, row: 200 },
-        occupierType: TileOccupier.ReservedHyperstructure,
-      },
-    ]);
     expect(
       projection
         .getStructuresInBounds({ alt: false, minCol: 100, maxCol: 102, minRow: 200, maxRow: 200 })
         .map(({ spatialId }) => spatialId),
-    ).toEqual(["entity:7", "reserved:0:101:200", "reserved:0:102:200"]);
-    expect(projection.getStructures(false)).toHaveLength(3);
+    ).toEqual(["entity:7"]);
+    expect(projection.getStructures(false).map(({ spatialId }) => spatialId)).toEqual(["entity:7"]);
   });
 
-  it("answers the structure standing on a hex: never a reserved site, nor a cleared site's marker an army stands on", () => {
+  it("answers the structure standing on a hex, never a cleared site's marker an army stands on", () => {
     const { projection, writeTile, writeArmy, writeClearedSite } = createHarness();
     writeTile("realm", { col: 100, row: 200, occupierId: 7, occupierType: TileOccupier.RealmWonderLevel2 });
-    writeTile("reserved", { col: 101, row: 200, occupierId: 0, occupierType: TileOccupier.ReservedHyperstructure });
     // The owner's army on prod, 25 October 2026: on the camp it had cleared, beside the ruin it went on to attack.
     writeTile("cleared-camp", { col: 102, row: 200, occupierId: 0, occupierType: 0 });
     writeClearedSite(76, { col: 102, row: 200 });
@@ -480,7 +456,6 @@ describe("WorldSpatialProjection", () => {
 
     const at = (col: number) => ({ alt: false, col, row: 200 });
     expect(projection.getStandingStructureAtHex(at(100))?.entityId).toBe(7);
-    expect(projection.getStandingStructureAtHex(at(101))).toBeUndefined();
     expect(
       projection.getStructuresAtHex(at(102)).map(({ entityId, clearedSite }) => ({ entityId, clearedSite })),
     ).toEqual([{ entityId: 76, clearedSite: true }]);
@@ -673,19 +648,13 @@ describe("WorldSpatialProjection", () => {
     expect(projection.getTiles(false)).toEqual([]);
   });
 
-  it("publishes structure variant, move, and reserved-site removal changes", () => {
-    const { projection, removeTile, writeTile } = createHarness();
+  it("publishes structure variant and move changes", () => {
+    const { projection, writeTile } = createHarness();
     writeTile("realm", {
       col: 10,
       row: 11,
       occupierId: 7,
       occupierType: TileOccupier.RealmRegularLevel1,
-    });
-    writeTile("reserved", {
-      col: 12,
-      row: 13,
-      occupierId: 0,
-      occupierType: TileOccupier.ReservedHyperstructure,
     });
     projection.start();
     const listener = vi.fn();
@@ -697,7 +666,6 @@ describe("WorldSpatialProjection", () => {
       occupierId: 7,
       occupierType: TileOccupier.RealmWonderLevel2,
     });
-    removeTile("reserved");
     projection.flush();
 
     expect(listener).toHaveBeenCalledOnce();
@@ -715,11 +683,6 @@ describe("WorldSpatialProjection", () => {
           hexCoords: { alt: false, col: 20, row: 21 },
           occupierType: TileOccupier.RealmWonderLevel2,
         }),
-      },
-      {
-        kind: "structure",
-        spatialId: "reserved:0:12:13",
-        previous: expect.objectContaining({ reserved: true, hexCoords: { alt: false, col: 12, row: 13 } }),
       },
     ]);
   });
@@ -791,35 +754,6 @@ describe("WorldSpatialProjection", () => {
 
     expect(projection.getArmy(7)).toBeUndefined();
     expect(projection.getArmy(8)).toMatchObject({ entityId: 8, hexCoords: { alt: false, col: 20, row: 21 } });
-  });
-
-  it("replaces a reserved construction site with its new hyperstructure immediately", () => {
-    const { projection, writeTile } = createHarness();
-    writeTile("construction-site", {
-      col: 12,
-      row: 13,
-      occupierId: 0,
-      occupierType: TileOccupier.ReservedHyperstructure,
-    });
-    projection.start();
-    const listener = vi.fn();
-    projection.subscribeStructures(listener);
-
-    writeTile("construction-site", {
-      col: 12,
-      row: 13,
-      occupierId: 77,
-      occupierType: TileOccupier.Hyperstructure,
-    });
-
-    expect(projection.getStructuresAtHex({ alt: false, col: 12, row: 13 })).toEqual([
-      expect.objectContaining({ spatialId: "entity:77", entityId: 77, reserved: false }),
-    ]);
-    projection.flush();
-    expect(listener).toHaveBeenCalledWith([
-      expect.objectContaining({ spatialId: "reserved:0:12:13", current: undefined }),
-      expect.objectContaining({ spatialId: "entity:77", previous: undefined }),
-    ]);
   });
 
   it("adds a newly provisioned realm from its live TileOpt update", () => {

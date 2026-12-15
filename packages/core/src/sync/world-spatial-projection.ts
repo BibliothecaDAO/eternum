@@ -57,41 +57,22 @@ export interface ArmySpatialRenderable {
   readonly troopTier: TroopTier;
 }
 
-interface EntityStructureSpatialRenderable {
+export interface StructureSpatialRenderable {
   readonly kind: "structure";
   readonly spatialId: `entity:${ID}`;
   readonly entityId: ID;
-  readonly reserved: false;
   readonly clearedSite?: true;
   /** Contract-space coordinates, matching TileOpt. */
   readonly hexCoords: WorldSpatialHex;
   readonly occupierType: number;
 }
 
-interface ReservedHyperstructureSpatialRenderable {
-  readonly kind: "structure";
-  readonly spatialId: `reserved:${0 | 1}:${number}:${number}`;
-  /** Reserved construction sites have no Structure entity until construction starts. */
-  readonly entityId: null;
-  readonly reserved: true;
-  readonly clearedSite?: never;
-  /** Contract-space coordinates, matching TileOpt. */
-  readonly hexCoords: WorldSpatialHex;
-  readonly occupierType: TileOccupier.ReservedHyperstructure;
-}
-
-export type StructureSpatialRenderable = EntityStructureSpatialRenderable | ReservedHyperstructureSpatialRenderable;
-
 /** A structure standing on its hex: what the hex shows and answers for. */
-export type StandingStructureSpatialRenderable = EntityStructureSpatialRenderable & { readonly clearedSite?: never };
+export type StandingStructureSpatialRenderable = StructureSpatialRenderable & { readonly clearedSite?: never };
 
-/**
- * Whether a structure stands on its hex: neither a reserved construction site (no entity yet) nor a cleared site's
- * marker, whose tile is empty and open to an army (clear_site vacates it).
- */
 export const isStandingStructure = (
   structure: StructureSpatialRenderable,
-): structure is StandingStructureSpatialRenderable => !structure.reserved && !structure.clearedSite;
+): structure is StandingStructureSpatialRenderable => !structure.clearedSite;
 
 export interface StructureSpatialProjectionChange {
   readonly kind: "structure";
@@ -229,7 +210,6 @@ const resolveClearedSiteRenderable = (
     kind: "structure",
     spatialId: `entity:${safeInteger(site.entity_id)}`,
     entityId: safeInteger(site.entity_id),
-    reserved: false,
     clearedSite: true,
     hexCoords: { alt: site.alt, col: site.col, row: site.row },
     occupierType: TileOccupier[siteKindOf(site.category)],
@@ -253,7 +233,6 @@ const resolveUnoccupiedStructureRenderable = (
     kind: "structure",
     spatialId: `entity:${safeInteger(structure.entity_id)}` as const,
     entityId: safeInteger(structure.entity_id),
-    reserved: false,
     hexCoords: { alt: false, col: site.col, row: site.row },
     occupierType,
   };
@@ -267,7 +246,6 @@ const resolveStructureRenderable = (tile: Tile | undefined): StructureSpatialRen
       kind: "structure" as const,
       spatialId: `entity:${tile.occupier_id}` as const,
       entityId: tile.occupier_id,
-      reserved: false as const,
       clearedSite: true as const,
       hexCoords,
       occupierType: TileOccupier.SupplyPost,
@@ -275,22 +253,10 @@ const resolveStructureRenderable = (tile: Tile | undefined): StructureSpatialRen
   }
   if (!isTileOccupierStructure(tile.occupier_type)) return undefined;
 
-  if (tile.occupier_type === TileOccupier.ReservedHyperstructure) {
-    return Object.freeze({
-      kind: "structure" as const,
-      spatialId: `reserved:${layerIndex(tile.alt)}:${tile.col}:${tile.row}` as const,
-      entityId: null,
-      reserved: true as const,
-      hexCoords,
-      occupierType: TileOccupier.ReservedHyperstructure,
-    });
-  }
-
   return Object.freeze({
     kind: "structure" as const,
     spatialId: `entity:${tile.occupier_id}` as const,
     entityId: tile.occupier_id,
-    reserved: false as const,
     hexCoords,
     occupierType: tile.occupier_type,
   });
@@ -852,9 +818,8 @@ export class WorldSpatialProjection {
     return this.tileIndex.getInBounds(bounds);
   }
 
-  public getStructure(entityId: ID): EntityStructureSpatialRenderable | undefined {
-    const structure = this.structureIndex.get(`entity:${entityId}`);
-    return structure && !structure.reserved ? structure : undefined;
+  public getStructure(entityId: ID): StructureSpatialRenderable | undefined {
+    return this.structureIndex.get(`entity:${entityId}`);
   }
 
   public getStructures(alt: boolean): readonly StructureSpatialRenderable[] {

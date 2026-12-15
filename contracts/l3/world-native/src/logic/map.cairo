@@ -111,16 +111,16 @@ pub mod MapState {
         write_occupancy(key, Some(TileOccupancy { entity_id: 0, category, is_structure: true }));
     }
 
-    pub fn release_hyperstructure(key: TileKey) {
-        let reservation = crate::logic::map::occupancy(key).expect('missing reservation');
-        assert!(reservation.category == crate::taxonomy::RESERVED_HYPERSTRUCTURE_OCCUPIER, "missing reservation");
-        write_occupancy(key, None);
-    }
-
     pub fn vacate(key: TileKey, entity_id: u64) {
         let previous = crate::logic::map::occupancy(key).expect('undiscovered tile');
         assert!(!previous.is_structure, "cannot vacate structure");
         assert!(entity_id != 0 && previous.entity_id == entity_id, "occupier mismatch");
+        write_occupancy(key, None);
+    }
+
+    pub fn remove_structure(key: TileKey, entity_id: u64) {
+        let previous = crate::logic::map::occupancy(key).expect('missing structure');
+        assert!(previous.is_structure && previous.entity_id == entity_id, "occupier mismatch");
         write_occupancy(key, None);
     }
 
@@ -265,15 +265,7 @@ pub mod MapLogic {
             rules: crate::rules::SliceRules,
         ) {
             let category = crate::logic::structures::record(key).base.category;
-            let guards = if category == crate::taxonomy::HYPERSTRUCTURE_CATEGORY {
-                crate::logic::blitz::guards::hyperstructure_guards(seed, rules, timestamp)
-            } else {
-                assert!(
-                    category == crate::taxonomy::MINE_CATEGORY || category == crate::taxonomy::CAMP_CATEGORY,
-                    "invalid guarded structure category",
-                );
-                array![crate::logic::blitz::guards::light_guard(seed, rules, timestamp)].span()
-            };
+            let guards = crate::logic::blitz::guards::site_guards(category, seed, rules, timestamp);
             for slot in 0..guards.len() {
                 let guard_key = crate::guards::GuardKey {
                     game_id: key.game_id, structure_id: key.entity_id, slot: slot.try_into().unwrap(),
