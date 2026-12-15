@@ -1,9 +1,11 @@
 import { describe, expect, it } from "bun:test";
 import { ActionType, type ActionPath } from "@bibliothecadao/eternum";
-import { BuildingType, RealmLevels } from "@bibliothecadao/types";
+import { BuildingType, RealmLevels, StructureType, TroopType } from "@bibliothecadao/types";
+import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
+import { blitzLineOf } from "../../../config/source/blitz/balance";
 import { blitzMap } from "../../../config/source/blitz/map";
 import { BLITZ_BOTS, blitzBotCredentials, createCampaigns } from "./blitz-bots";
-import { scarcestBuilding, siegeArmy, strideTowards } from "./blitz-orders";
+import { isWanted, nextRaise, placeOnMap, scarcestBuilding, siegeArmy, strideTowards } from "./blitz-orders";
 import { parseBlitzArgs, parseHarnessArgs } from "./run";
 
 const pathTo = (cols: number[], end: ActionType): ActionPath[] =>
@@ -82,6 +84,71 @@ it("a bot builds what it has least of for its share", () => {
   });
   expect(raised.filter((building) => building === BuildingType.ResourceLabor)).toHaveLength(4);
   expect(raised[0]).toBe(BuildingType.ResourceLabor);
+});
+
+it("a bot fields no second army of Scouts unless Scouts are its own troop", () => {
+  expect(isWanted(TroopType.Knight, TroopType.Paladin, false)).toBe(true);
+  expect(isWanted(TroopType.Knight, TroopType.Paladin, true)).toBe(false);
+  expect(isWanted(TroopType.Knight, TroopType.Knight, true)).toBe(true);
+  expect(isWanted(TroopType.Paladin, TroopType.Paladin, true)).toBe(true);
+});
+
+it("a bot looks past a place cleared off the map, as a player sees it gone", () => {
+  const lair = {
+    game_id: 1,
+    entity_id: 9n,
+    base: { category: StructureType.Hyperstructure },
+  } as NativeRows["Structure"];
+  const mapWith = (tile?: { col: number; row: number; alt: boolean }) =>
+    ({ entityOccupancy: () => tile }) as unknown as NativeFactStore;
+  expect(placeOnMap(mapWith({ col: 3, row: 4, alt: false }), lair)).toEqual({ x: 3, y: 4, alt: false });
+  expect(placeOnMap(mapWith(), lair)).toBeUndefined();
+});
+
+describe("raising a line", () => {
+  const lines = [blitzLineOf(BuildingType.ResourceCopper), blitzLineOf(BuildingType.ResourceKnightT1)];
+  const raisesAt = (castle: RealmLevels, start: [BuildingType, number][]) => {
+    const standing = new Map(start);
+    const count = (building: BuildingType) => standing.get(building) ?? 0;
+    const raised: BuildingType[] = [];
+    for (let next = nextRaise(lines, castle, count); next; next = nextRaise(lines, castle, count)) {
+      const line = lines.find((each) => each.includes(next!))!;
+      standing.set(next, count(next) - 1);
+      standing.set(line[line.indexOf(next) + 1]!, count(line[line.indexOf(next) + 1]!) + 1);
+      raised.push(next);
+    }
+    return raised;
+  };
+  const base: [BuildingType, number][] = [
+    [BuildingType.ResourceCopper, 4],
+    [BuildingType.ResourceKnightT1, 3],
+  ];
+
+  it("waits for the castle that opens both the mine and the troops it feeds", () => {
+    expect(raisesAt(RealmLevels.Settlement, base)).toEqual([]);
+  });
+
+  it("raises no army building before a mine can feed what it orders", () => {
+    expect(
+      raisesAt(RealmLevels.City, [
+        [BuildingType.ResourceCopper, 1],
+        [BuildingType.ResourceKnightT1, 3],
+      ]),
+    ).toEqual([]);
+  });
+
+  it("raises the mine first, then the army building that orders from it, and keeps as many below", () => {
+    expect(raisesAt(RealmLevels.City, base)).toEqual([
+      BuildingType.ResourceCopper,
+      BuildingType.ResourceKnightT1,
+      BuildingType.ResourceCopper,
+    ]);
+    expect(raisesAt(RealmLevels.Kingdom, base)).toEqual(raisesAt(RealmLevels.City, base));
+    expect(raisesAt(RealmLevels.Empire, base)).toEqual([
+      ...raisesAt(RealmLevels.City, base),
+      BuildingType.ResourceColdIron,
+    ]);
+  });
 });
 
 describe("the Blitz command", () => {

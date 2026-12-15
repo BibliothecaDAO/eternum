@@ -230,7 +230,9 @@ function standingOf(seat: Seat) {
     address: account.address,
     castleLevels: realmsOf(seat).map(({ base }) => base.level),
     buildings,
-    armies: ownArmies(seat).map(({ troops }) => `${divideByPrecision(Number(troops.count))} ${troops.category}`),
+    armies: ownArmies(seat).map(
+      ({ troops }) => `${divideByPrecision(Number(troops.count))} ${troops.category} ${troops.tier}`,
+    ),
     hyperstructures: sites
       .filter(({ base }) => base.category === StructureType.Hyperstructure)
       .map(({ entity_id }) => safeInteger(entity_id)),
