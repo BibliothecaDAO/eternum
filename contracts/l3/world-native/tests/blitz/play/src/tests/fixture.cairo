@@ -43,22 +43,20 @@ pub fn seated_pair() -> (super::Deployment, u32, starknet::ContractAddress) {
 }
 
 pub fn record_roster(d: super::Deployment, game_id: u32, players: Span<starknet::ContractAddress>) {
-    authority_order(d, crate::logic::blitz::season::BlitzAuthority::Roster((game_id, players)));
+    snforge_std::start_cheat_caller_address(d.games, super::authority());
+    crate::games::IGamesSlotsDispatcherTrait::record_roster(
+        crate::games::IGamesSlotsDispatcher { contract_address: d.games }, game_id, players,
+    );
+    snforge_std::stop_cheat_caller_address(d.games);
 }
 
 pub fn open_season(d: super::Deployment, season_game_id: u32) {
-    authority_order(d, crate::logic::blitz::season::BlitzAuthority::Season(season_game_id));
-}
-
-fn authority_order(d: super::Deployment, order: crate::logic::blitz::season::BlitzAuthority) {
-    let mut calldata = array![];
-    order.serialize(ref calldata);
     snforge_std::start_cheat_caller_address(d.games, super::authority());
     crate::games::IGamesSlotsDispatcherTrait::authority_call(
         crate::games::IGamesSlotsDispatcher { contract_address: d.games },
         crate::game::BLITZ,
         crate::slots::SETTLEMENT,
-        calldata.span(),
+        array![season_game_id.into()].span(),
     );
     snforge_std::stop_cheat_caller_address(d.games);
 }

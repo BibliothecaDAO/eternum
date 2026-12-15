@@ -1520,6 +1520,46 @@
       },
       {
         "type": "function",
+        "name": "family_view",
+        "inputs": [
+          {
+            "name": "family",
+            "type": "core::integer::u8"
+          },
+          {
+            "name": "slot",
+            "type": "core::integer::u8"
+          },
+          {
+            "name": "calldata",
+            "type": "core::array::Span::<core::felt252>"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "core::array::Span::<core::felt252>"
+          }
+        ],
+        "state_mutability": "view"
+      },
+      {
+        "type": "function",
+        "name": "record_roster",
+        "inputs": [
+          {
+            "name": "game_id",
+            "type": "core::integer::u32"
+          },
+          {
+            "name": "players",
+            "type": "core::array::Span::<core::starknet::contract_address::ContractAddress>"
+          }
+        ],
+        "outputs": [],
+        "state_mutability": "external"
+      },
+      {
+        "type": "function",
         "name": "deposit_source",
         "inputs": [
           {
@@ -6846,6 +6886,16 @@
         }
       ]
     },
+    "core::array::Span::<core::starknet::contract_address::ContractAddress>": {
+      "type": "struct",
+      "name": "core::array::Span::<core::starknet::contract_address::ContractAddress>",
+      "members": [
+        {
+          "name": "snapshot",
+          "type": "@core::array::Array::<core::starknet::contract_address::ContractAddress>"
+        }
+      ]
+    },
     "core::array::Span::<world_native::resources::ResourceAmount>": {
       "type": "struct",
       "name": "core::array::Span::<world_native::resources::ResourceAmount>",
@@ -7945,6 +7995,11 @@
           "name": "SeatBlitzRoster",
           "type": "()",
           "wireId": 77
+        },
+        {
+          "name": "EnterMatch",
+          "type": "()",
+          "wireId": 88
         },
         {
           "name": "PlaceBuildings",
@@ -11458,5 +11513,5 @@
       ]
     }
   },
-  "identity": "f7b6a24d48d0542cc64df3e69fd6d075f25d0450d8f264260c953bd11232012d"
+  "identity": "a94fd7ea71952c59358776666ddb4aa90e6e5891036b485551287048d6b84e89"
 }

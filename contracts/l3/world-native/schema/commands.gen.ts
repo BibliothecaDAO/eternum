@@ -50,7 +50,8 @@ export const nativeBlitzCommandBits = {
   "PlaceBuildings": "19342813113834066795298816",
   "RaiseBuilding": "38685626227668133590597632",
   "SettleCamp": "77371252455336267181195264",
-  "CountPoints": "154742504910672534362390528"
+  "CountPoints": "154742504910672534362390528",
+  "EnterMatch": "309485009821345068724781056"
 } as const;
 export const nativeFrontierOnlyCommandBits = {
   "SetRealmSkin": "604462909807314587353088",
@@ -60,6 +61,7 @@ export const nativeFrontierOnlyCommandBits = {
 } as const;
 export const nativeGamesWrites = [
   "authority_call",
+  "record_roster",
   "deliver_deposit",
   "set_ledger_operator",
   "sweep_lords",
@@ -127,6 +129,7 @@ export interface NativeCommandPayloads {
   InteractSite: { readonly explorer_id: BigNumberish; readonly coord: { readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish } };
   SetRealmSkin: { readonly entity_id: BigNumberish; readonly family: BigNumberish };
   SeatBlitzRoster: undefined;
+  EnterMatch: undefined;
   PlaceBuildings: { readonly structure_id: BigNumberish; readonly category: BigNumberish; readonly places: readonly ({ readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish })[] };
   RaiseBuilding: { readonly structure_id: BigNumberish; readonly coord: { readonly alt: boolean; readonly x: BigNumberish; readonly y: BigNumberish } };
   SettleCamp: { readonly structure_id: BigNumberish };

@@ -855,6 +855,18 @@ pub mod GamesFixture {
                 game_context,
             )
         }
+        fn restart_troop_clocks(
+            ref self: TContractState, key: crate::resources::ResourceKey, resource_type: u8, at: u64,
+        ) {
+            crate::resources::IResourceOperationsDispatcherTrait::restart_troop_clocks(
+                crate::resources::IResourceOperationsLibraryDispatcher {
+                    class_hash: fixture_class(key.game_id, crate::slots::RESOURCES),
+                },
+                key,
+                resource_type,
+                at,
+            )
+        }
         fn change_structure_capacity(
             ref self: TContractState,
             key: crate::resources::ResourceKey,

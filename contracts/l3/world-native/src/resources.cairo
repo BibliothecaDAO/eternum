@@ -267,6 +267,7 @@ pub trait IResourceOperations<T> {
         timestamp: u64,
         game_context: crate::commands::ResourceContext,
     );
+    fn restart_troop_clocks(ref self: T, key: ResourceKey, resource_type: u8, at: u64);
     fn start_production(
         ref self: T,
         key: ResourceKey,

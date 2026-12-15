@@ -204,6 +204,11 @@ export const blitzCommandRoutes = [
     batch: true,
   },
   {
+    name: "EnterMatch",
+    logic: "settlement",
+    entrypoint: "enter_match",
+  },
+  {
     name: "PlaceBuildings",
     logic: "construction",
     entrypoint: "place_buildings",

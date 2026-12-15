@@ -4,23 +4,18 @@ import { environments } from "./settings";
 
 const SAVED = {
   frontier: { startsAt: "2026-12-20T12:00:00Z", endsAt: "2026-12-21T12:00:00Z", speed: 4 },
-  blitz: { startsAt: "2026-12-20T12:00:00Z", players: ["0x11", "0x22"] },
+  blitz: { startsAt: "2026-12-20T12:00:00Z" },
 };
 const saved = (games: unknown) => ({ read: <T>() => games as T });
 const run = (status: string, gameId?: number) =>
   ({ status, environment: "madara.blitz", gameName: "blitz-1", artifacts: { gameId } }) as never;
 
-test("the saved games are read whole, and a missing date, speed or player stops before anything is deployed", () => {
+test("the saved games are read whole, and a missing date or speed stops before anything is deployed", () => {
   expect(readOpenGames(saved(SAVED), environments.dev)).toEqual(SAVED);
   expect(() => readOpenGames(saved(undefined), environments.dev)).toThrow("Frontier start and end and the Blitz start");
   expect(() =>
     readOpenGames(saved({ ...SAVED, frontier: { ...SAVED.frontier, speed: undefined } }), environments.dev),
   ).toThrow("Frontier speed");
-  const withPlayers = (players?: string[]) => () =>
-    readOpenGames(saved({ ...SAVED, blitz: { ...SAVED.blitz, players } }), environments.dev);
-  expect(withPlayers()).toThrow("at least one player");
-  expect(withPlayers(["name"])).toThrow("game account address");
-  expect(withPlayers(["0x11", "0x011"])).toThrow("each player once");
 });
 
 test("a game the launch service would refuse stops before anything is deployed, and a long Frontier names its latest end", () => {

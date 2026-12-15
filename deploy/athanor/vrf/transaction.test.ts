@@ -48,6 +48,7 @@ test("only the single data-listed Games entries admit administrative invokes", (
     "join",
     "open_release",
     "play",
+    "record_roster",
     "register_entitlement",
     "register_release",
     "register_village_pass",

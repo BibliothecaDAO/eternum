@@ -50,6 +50,8 @@ pub trait IGamesRandomness<T> {
 pub trait IGamesSlots<T> {
     fn view_call(self: @T, game_id: u32, slot: u8, calldata: Span<felt252>) -> Span<felt252>;
     fn authority_call(ref self: T, family: u8, slot: u8, calldata: Span<felt252>) -> Span<felt252>;
+    fn family_view(self: @T, family: u8, slot: u8, calldata: Span<felt252>) -> Span<felt252>;
+    fn record_roster(ref self: T, game_id: u32, players: Span<ContractAddress>);
 }
 
 #[starknet::contract]
@@ -57,7 +59,10 @@ pub mod Games {
     use starknet::storage::{StorageMapReadAccess, StoragePointerReadAccess};
     use starknet::{ClassHash, ContractAddress};
     use crate::games_entry::GamesEntry;
-    use crate::logic::release::{ISlotAuthorityDispatcherTrait, ISlotViewsDispatcherTrait, ReleaseState};
+    use crate::logic::release::{
+        ISlotAuthorityDispatcherTrait, ISlotFamilyViewDispatcherTrait, ISlotViewsDispatcherTrait, ReleaseState,
+    };
+    use crate::settlement::IRosterSeatingDispatcherTrait;
     component!(path: GamesEntry, storage: entry, event: EntryEvent);
     component!(path: ReleaseState, storage: release, event: ReleaseEvent);
     impl EntryInternal = GamesEntry::InternalImpl<ContractState>;
@@ -90,6 +95,19 @@ pub mod Games {
                 class_hash: filled(crate::logic::release::family_class(family, slot)),
             }
                 .slot_authority(family, calldata)
+        }
+        fn family_view(self: @ContractState, family: u8, slot: u8, calldata: Span<felt252>) -> Span<felt252> {
+            crate::logic::release::ISlotFamilyViewLibraryDispatcher {
+                class_hash: filled(crate::logic::release::family_class(family, slot)),
+            }
+                .slot_family_view(family, calldata)
+        }
+        fn record_roster(ref self: ContractState, game_id: u32, players: Span<ContractAddress>) {
+            crate::logic::release::assert_launcher();
+            crate::settlement::IRosterSeatingLibraryDispatcher {
+                class_hash: filled(crate::logic::release::class_of(game_id, crate::slots::SETTLEMENT)),
+            }
+                .record_roster(game_id, players);
         }
     }
 

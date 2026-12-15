@@ -8,7 +8,6 @@ import type { Secrets } from "./platform";
 import { environments, root, type Target } from "./settings";
 import type { FactoryRunRecord } from "../../apps/launch-service/src/operator-api";
 import { blitzRequest, testnetRequest } from "../../apps/launch-service/src/schemas";
-import { readRoster } from "../../config/deployer/clean/world/native/blitz-roster";
 
 const USAGE = "Usage: pnpm run games <dev|production> /absolute/private-directory";
 const GAMES = "games.json";
@@ -16,7 +15,7 @@ const LAUNCH_WAIT_MS = 300_000;
 
 export interface OpenGames {
   frontier: { startsAt: string; endsAt: string; speed: number };
-  blitz: { startsAt: string; players: string[] };
+  blitz: { startsAt: string };
 }
 
 type Operator = (path: string, body?: object) => Promise<FactoryRunRecord>;
@@ -28,21 +27,12 @@ export function readOpenGames(store: Pick<PrivateStore, "read">, target: Pick<Ta
   if (!dates.every((date) => typeof date === "string" && Number.isFinite(Date.parse(date))))
     throw new PublicError(`Save the Frontier start and end and the Blitz start in ${GAMES} first`);
   if (!Number.isSafeInteger(frontier!.speed)) throw new PublicError(`Save the Frontier speed in ${GAMES} first`);
-  checkPlayers(blitz!.players);
   const [startsAt, endsAt, blitzStartsAt] = dates.map((date) => Date.parse(date!)) as [number, number, number];
   refusedByName(() => {
     testnetRequest({ startsAt, endsAt, speed: frontier!.speed }, target.worker);
     blitzRequest(blitzStartsAt);
   });
   return games as OpenGames;
-}
-
-function checkPlayers(players: unknown) {
-  try {
-    readRoster(Array.isArray(players) ? players : []);
-  } catch (error) {
-    throw new PublicError(`${GAMES}: ${(error as Error).message}`);
-  }
 }
 
 const operatorOf =
@@ -110,11 +100,7 @@ async function main() {
   deploymentStage("name the Blitz season");
   console.log(await boxCommand(target, revision, `open-blitz-season ${environment} ${frontier}`));
   const blitz = await openGame(operator, "blitz-games", { startsAt: games.blitz.startsAt });
-  deploymentStage("record the Blitz players");
-  console.log(
-    await boxCommand(target, revision, `record-blitz-roster ${environment} ${blitz} ${games.blitz.players.join(" ")}`),
-  );
-  console.log(`Blitz is open, and the value relay seats its players at its next minute: ${link(blitz)}`);
+  console.log(`Blitz is open: ${link(blitz)}`);
 }
 
 if (import.meta.main) main().catch(reportFailure);
