@@ -30,7 +30,7 @@ import {
   type NativeRows,
   type NativeStoryVariant,
 } from "../../../../../contracts/l3/world-native/schema/client.gen";
-import { iconDefinition, iconUrl, resourceMeaning, type IconMeaning } from "./icon-meaning";
+import { iconDefinition, resourceMeaning, type IconMeaning } from "./icon-meaning";
 import relicMeanings from "../../../asset-sources/facets/relic-meanings.json";
 
 const archivedStoryMeanings = {
@@ -253,7 +253,6 @@ const SHOP_PACK_MEANINGS = {
   Refills10: "pack-refills-10",
   Rerolls10: "pack-rerolls-10",
   FillRelics10: "pack-fill-relics-10",
-  SwordsShields5: "pack-swords-shields-5",
 } as const satisfies Record<ShopPackId, IconMeaning>;
 
 export function shopPackMeaning(packId: ShopPackId): IconMeaning {
@@ -268,7 +267,6 @@ const SHOP_PACK_ART = {
   Refills10: "/images/shop/pack-refills-10.webp",
   Rerolls10: "/images/shop/pack-rerolls-10.webp",
   FillRelics10: "/images/shop/pack-fill-relics-10.webp",
-  SwordsShields5: iconUrl(SHOP_PACK_MEANINGS.SwordsShields5, 256),
 } as const satisfies Record<ShopPackId, string>;
 
 export const shopPackArt = (packId: ShopPackId): string => SHOP_PACK_ART[packId];

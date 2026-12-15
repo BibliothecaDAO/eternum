@@ -19,7 +19,6 @@ pub const PACK_PRICE_EXPEDITION: u16 = 299;
 pub const PACK_PRICE_REFILLS_10: u16 = 799;
 pub const PACK_PRICE_REROLLS_10: u16 = 199;
 pub const PACK_PRICE_FILL_RELICS_10: u16 = 499;
-pub const PACK_PRICE_SWORDS_SHIELDS_5: u16 = 799;
 pub const WELCOME_PACK_FRAGMENTS: u16 = 500;
 pub const WELCOME_PACK_REFILLS: u8 = 1;
 pub const WELCOME_PACK_REROLLS: u8 = 1;
@@ -30,7 +29,6 @@ pub const EXPEDITION_PACK_FILL_RELICS: u8 = 1;
 pub const REFILL_PACK_QTY: u8 = 10;
 pub const REROLL_PACK_QTY: u8 = 10;
 pub const FILL_RELICS_PACK_QTY: u8 = 10;
-pub const SWORDS_SHIELDS_PACK_QTY: u8 = 5;
 pub const STAMINA_REFILL_DAILY_LIMIT: u8 = 1;
 pub const FIRST_ACCOUNT_WIDE_ITEM: u8 = 3;
 
@@ -50,7 +48,6 @@ pub enum ShopPackId {
     Refills10,
     Rerolls10,
     FillRelics10,
-    SwordsShields5,
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
@@ -123,7 +120,6 @@ pub fn pack_id_index(pack: ShopPackId) -> u8 {
         ShopPackId::Refills10 => 2,
         ShopPackId::Rerolls10 => 3,
         ShopPackId::FillRelics10 => 4,
-        ShopPackId::SwordsShields5 => 5,
     }
 }
 

@@ -1194,6 +1194,7 @@ test("the Blitz balance holds its own switches and spacing, and none of the tabl
     "points",
     "exploration",
     "land",
+    "rating",
     "map",
   ]);
   expect(modules.points).toContain(`pub const CAPTURE_POINTS: u128 = ${blitzPointRules().capture_points};`);

@@ -391,7 +391,6 @@ const SHOP_PACK_WORDS = {
   Refills10: `${SHOP_ITEM_WORDS.StaminaRefill.name} ×10`,
   Rerolls10: `${SHOP_ITEM_WORDS.OathReroll.name} ×10`,
   FillRelics10: `${SHOP_ITEM_WORDS.FillRelics.name} ×10`,
-  SwordsShields5: "Swords and Shields",
 } as const satisfies Record<ShopPackId, string>;
 const SEAL_CODE_WORDS = {
   title: `Free ${sharedWords.ancientSeal}?`,

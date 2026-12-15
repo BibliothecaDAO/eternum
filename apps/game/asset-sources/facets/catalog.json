@@ -4174,14 +4174,6 @@
       "source": {
         "sha256": "7a7376f404ec9610cf152353d14775d1aa419cfc9f3d192757c1f484dc69fe04"
       }
-    },
-    {
-      "id": "pack-swords-shields-5",
-      "label": "5x Swords and 5x Shields",
-      "family": "Shop",
-      "source": {
-        "sha256": "cb50cac22055741778fcb45af1af982ca3a452cd4dda3e740c6847a88e5fbfc5"
-      }
     }
   ]
 }
