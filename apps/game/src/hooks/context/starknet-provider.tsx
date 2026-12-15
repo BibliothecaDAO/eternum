@@ -8,7 +8,6 @@ import {
   voyager,
   type Connector,
 } from "@starknet-react/core";
-import { WebWalletConnector } from "starknetkit/webwallet";
 import { QueryClient } from "@tanstack/react-query";
 import type React from "react";
 import { useCallback } from "react";
@@ -32,8 +31,6 @@ const IDENTITY_CONNECTORS = {
       defaultChainId: L2_CHAIN.id,
     }),
   argentX: () => ready(),
-  // Ready's email wallet: Ready's own page holds the keys, shown over ours; a phone browser has no wallet extension.
-  argentWebWallet: () => new WebWalletConnector({ url: "https://web.ready.co" }),
   braavos: () => braavos(),
   bramble: () => injected({ id: "bramble" }),
 } satisfies Record<StarknetWalletId, () => Connector>;
