@@ -186,7 +186,7 @@ export const nativeRealmSkinConstants = {
   "GOLDEN_DEVCON_REALM_SKIN": 5
 } as const;
 export const nativeBlitzMapConstants = {
-  "EDGE_STEPS": 20
+  "EDGE_STEPS": 38
 } as const;
 export const nativeBlitzBuildingConstants = {
   "RAISED_TO": [
