@@ -248,6 +248,18 @@ it("orders every level 2 troop the stock can pay, by whole batches of ten", asyn
   expect(orderTroops.mock.calls).toEqual([[{ structureId: BASE_REALM_ID, troop: ResourcesIds.KnightT2, batches: 4 }]]);
 });
 
+it("says first that two troops of the level below become one ordered troop, and counts no buildings in its head", () => {
+  const { host, openOrder } = openBase(0, { level: CITY, buildings: AN_ARMY_LINE, stock: FOR_FORTY });
+  openOrder();
+  const order = host.querySelector("[data-troop-order]")!;
+  const becomes = order.firstElementChild!;
+  expect(becomes.matches("[data-order-becomes]")).toBe(true);
+  expect(becomes.textContent).toBe(
+    `2${resourceName(ResourcesIds.Knight, false, 2)}→1${resourceName(ResourcesIds.KnightT2, false, 1)}`,
+  );
+  expect(order.closest("[data-kit-sheet]")!.textContent).not.toContain(words.shop.packCount(1));
+});
+
 it("names what the first ten troops lack, and orders none", () => {
   const { host, openOrder, orderTroops } = openBase(0, {
     level: CITY,
