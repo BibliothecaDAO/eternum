@@ -73,7 +73,7 @@ it("audits between hours only after the relay wrote, and a thrown audit asks aga
     expect(await f.monitor.auditIfDue(false)).toBeNull();
     expect(f.data.has("observation")).toBe(false);
     const tick = vi.spyOn(f.monitor, "tick");
-    tick.mockResolvedValueOnce({ value: { halted: null }, value_error: null, season_error: null } as never);
+    tick.mockResolvedValueOnce({ value: { halted: null }, value_error: null } as never);
     await f.monitor.ledgerWritten();
     expect(await f.monitor.auditIfDue(false)).not.toBeNull();
     expect(f.data.has("audit:due")).toBe(false);
@@ -87,11 +87,9 @@ it("audits between hours only after the relay wrote, and a thrown audit asks aga
     vi.useRealTimers();
   }
 });
-const audited = { value: { halted: null }, value_error: null, season_error: null };
+const audited = { value: { halted: null }, value_error: null };
 it.each([
   ["a failed value read", { ...audited, value_error: "ledger reports unavailable" }],
-  ["an unavailable season audit", { ...audited, season_error: "season_unavailable" }],
-  ["season history still to read", { ...audited, season_error: "season_history_pending" }],
   [
     "a page of ledger events still to read",
     { ...audited, value: { halted: null, cursors: { paidClaims: { page: "p2" } } } },
@@ -150,7 +148,6 @@ it("reports a fresh completed audit as healthy, and refuses stale or paused prog
     checked_at,
     value: { halted: null },
     value_error: null,
-    season_error: null,
     fee_balance: { warning: null, balance_wei: "1000000000000000000" },
     fee_balance_error: null,
   };

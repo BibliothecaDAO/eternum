@@ -9,7 +9,6 @@ import { ValueMonitor } from "./monitor-worker";
 const calls = vi.hoisted(() => ({
   pause: vi.fn(),
   balance: vi.fn(),
-  season: vi.fn(),
 }));
 vi.mock("cloudflare:workers", () => ({
   WorkerEntrypoint: class {},
@@ -23,7 +22,6 @@ vi.mock("cloudflare:workers", () => ({
 vi.mock("./ledger-chain", () => ({
   onIdentityChain: (_url: unknown, _identity: unknown, operation: unknown) => operation,
 }));
-vi.mock("./season-tops", () => ({ processSeasonTops: calls.season }));
 vi.mock("./monitor-balance", () => ({ readMonitorFeeBalance: calls.balance }));
 vi.mock("./chain", () => ({ ledgerPauserAdapter: () => calls.pause }));
 vi.mock("./ledger", () => ({
@@ -75,36 +73,7 @@ const monitor = () => {
     } as never,
   );
 };
-it("keeps Frontier payouts running after the independent season check challenges a list", async () => {
-  calls.season.mockReturnValue(Effect.succeed("season_challenged:7"));
-  const worker = monitor();
-  expect(await worker.tick()).toMatchObject({ season_error: "season_challenged:7", value: { halted: null } });
-  expect(calls.pause).not.toHaveBeenCalled();
-});
-it("reports season read failure without routing it to the global payout pause", async () => {
-  calls.season.mockReturnValue(Effect.fail({ operation: "season_audit" }));
-  const worker = monitor();
-  for (let pass = 0; pass < 4; pass++)
-    expect(await worker.tick()).toMatchObject({ season_error: "audit season leaderboard", value: { halted: null } });
-  expect((await worker.health()).success).toBe(false);
-  expect(calls.pause).not.toHaveBeenCalled();
-});
-
-it("reports pending season checks as red health without pausing value", async () => {
-  const worker = monitor();
-  for (const status of ["season_history_pending", "season_review_pending:2"]) {
-    calls.season.mockReturnValue(Effect.succeed(status));
-    await worker.tick();
-    expect(await worker.health()).toMatchObject({ success: false, season_error: status });
-  }
-  calls.season.mockReturnValue(Effect.succeed(null));
-  await worker.tick();
-  expect((await worker.health()).success).toBe(true);
-  expect(calls.pause).not.toHaveBeenCalled();
-});
-
 it("publishes a low STRK warning from the first tick without pausing, and clears it after replenishment", async () => {
-  calls.season.mockReturnValue(Effect.succeed(null));
   calls.balance.mockResolvedValueOnce({
     account: "0x9",
     token: "0x10",
@@ -127,7 +96,6 @@ it("publishes a low STRK warning from the first tick without pausing, and clears
 });
 
 it("reports an unavailable balance as unknown instead of serving a stale healthy balance", async () => {
-  calls.season.mockReturnValue(Effect.succeed(null));
   const worker = monitor();
   await worker.tick();
   calls.balance.mockRejectedValueOnce(new Error("RPC unavailable"));

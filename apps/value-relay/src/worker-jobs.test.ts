@@ -53,8 +53,6 @@ vi.mock("@realms-world/value-ledger", async (importOriginal) => ({
   officialChain: async () => ({ chainId: "0x1" }),
   readRegisteredShard: manifestRead,
 }));
-const seasons = vi.hoisted(() => vi.fn());
-vi.mock("./season-tops", () => ({ processSeasonTops: seasons }));
 const runRelayCalls = vi.hoisted(() => vi.fn());
 const runRelayOutcome = vi.hoisted(() => ({ next: undefined as undefined | (() => unknown) }));
 vi.mock("./relay", async (original) => {
@@ -92,7 +90,7 @@ it("runs ledger-wide chest work independently of any configured shard", async ()
   const observation = await relay.ledgerTick();
   expect(observation.chests).toEqual({ finished: 1, failed: 0, pending: 0 });
   expect(finish).toHaveBeenCalledOnce();
-  expect((await relay.ledgerHealth()).success).toBe(false);
+  expect((await relay.ledgerHealth()).success).toBe(true);
   expect(data.has("lastTick")).toBe(true);
 });
 
@@ -131,7 +129,6 @@ beforeEach(() => {
   });
   vi.clearAllMocks();
   runRelayOutcome.next = undefined;
-  seasons.mockReturnValue(Effect.fail(new RelayFailure({ operation: "season_unavailable" })));
   address.mockReturnValue("0x10");
 });
 const memoryStorage = (held: Record<string, unknown>) => {
@@ -416,7 +413,6 @@ it.each([
       },
     };
     finish.mockReturnValue(outcome);
-    seasons.mockReturnValue(Effect.succeed(null));
     const relay = new ValueRelay(
       ctx as unknown as DurableObjectState,
       { IDENTITY: { l2ChainId: async () => "0x1" }, ROSTER_MONITOR: { ledgerWritten: async () => {} } } as never,

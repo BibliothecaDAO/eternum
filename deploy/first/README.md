@@ -116,9 +116,9 @@ lockfiles and compiler versions key Docker's Cairo layers; changes to Herald or 
    devCosmetics and the fresh rating token. Production requires canonical mainnet LORDS and deploys its own rating token
    and collections, so each environment owns its ledger, roles and pause. The MMR contract's fixed token name is shared.
    `chests` in `environments.json` names each environment's chest rewards: dev's mystery chests award cosmetics;
-   production pays LORDS only (`contracts/l2/ledger/scripts/chest-preset.js`), so its cosmetics collection exists for
-   the ledger's constructor but gets no metadata and mints nothing. Publish only public contract addresses to the
-   environment book, retaining the Realms collection and unrelated fields.
+   production gives sword and shield credits only (`contracts/l2/ledger/scripts/chest-preset.js`), so its cosmetics
+   collection exists for the ledger's constructor but gets no metadata and mints nothing. Publish only public contract
+   addresses to the environment book, retaining the Realms collection and unrelated fields.
 6. Read roles and metadata events, and prepare only missing setup calls; setup registers no ledger preset. Metadata
    scans begin at each collection’s deployment block, found from historical class reads once per collection per run.
    Presence reads run in parallel during both inspection and apply.

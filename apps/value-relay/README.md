@@ -31,7 +31,7 @@ the first failure; the report cursor retries without advancing. After ten contin
 waiting, the monitor persists a halt and retries its pause. A verified page clears the timer. Later rows still get
 checked for proven mismatches. Unreadable history with no observed waiting report reports unhealthy health without
 inventing a pause timer. Paid claims, results and conservation retain independent cursors. The monitor never uses the
-relay queue as proof and never unpauses the ledger; its signer serializes challenges and pauses.
+relay queue as proof and never unpauses the ledger; its signer serializes pauses.
 
 Chest discovery and the monitor retain a ledger block hash through pagination and between ticks. A replaced or regressed
 checkpoint restarts enumeration from block zero; chest discovery discards orphaned pending requests and rebuilds them
@@ -86,12 +86,7 @@ rechecks held `ledger_report_mismatch` receipts and requeues them only once the 
 monitor's exact recorded fault after the repair, verify the result, then unpause. A corrected report is checked again
 and needs an independently verified co-signature before payment.
 
-## Season prizes and mystery chests
-
-At season end the relay reads frozen seasonal MMR and posts the complete ordered top list in one transaction. The
-monitor independently computes the same list and challenges that season if a better participant was omitted. Seasonal
-read failures are reported in health without pausing Frontier payouts. Participant history is read in bounded event
-pages; rankings are computed from the ledger at one confirmed head and are not persisted.
+## Mystery chests
 
 Blitz results carry ranks only. A result is posted for the slot that paid for its game, after the monitor re-verifies
 that slot's roster. A dev-shard game the launch directory declares outside any slot (a test Blitz) took no entry, so its
@@ -112,11 +107,11 @@ Worker-supported manual redirect handling and refuses every non-success co-signe
 
 ## When the ledger is read
 
-Payments and shard reads run every minute. The ledger side (season posts, chests, the monitor's audit) is read in two
-cases only: the hour (`isLedgerReadTick`, `packages/chain/src/ledger-reads.ts`), and the minute after the relay wrote to
-the ledger (a paid or reported claim, a posted result or season top). A relay write calls `ledgerWritten` on the relay's
-ledger actor and on the monitor (`RosterMonitor`); each keeps a flag the next minute's tick consumes, so a burst of
-writes is one read. A lost notice costs at most the hour.
+Payments and shard reads run every minute. The ledger side (chests, the monitor's audit) is read in two cases only: the
+hour (`isLedgerReadTick`, `packages/chain/src/ledger-reads.ts`), and the minute after the relay wrote to the ledger (a
+paid or reported claim or a posted result). A relay write calls `ledgerWritten` on the relay's ledger actor and on the
+monitor (`RosterMonitor`); each keeps a flag the next minute's tick consumes, so a burst of writes is one read. A lost
+notice costs at most the hour.
 
 A cause is kept until the work it asked for is finished: an audit or ledger tick that failed, or left events, pages or
 chests still to read, asks again after five minutes (`LEDGER_RETRY_SECONDS`), not on the next hour. A halted monitor is

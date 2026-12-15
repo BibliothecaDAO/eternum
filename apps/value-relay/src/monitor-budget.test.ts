@@ -10,7 +10,6 @@ import { RelayFailure } from "./ports";
 const calls = vi.hoisted(() => ({
   pause: vi.fn(),
   balance: vi.fn(),
-  season: vi.fn(),
 }));
 vi.mock("cloudflare:workers", () => ({
   WorkerEntrypoint: class {},
@@ -24,7 +23,6 @@ vi.mock("cloudflare:workers", () => ({
 vi.mock("./ledger-chain", () => ({
   onIdentityChain: (_url: unknown, _identity: unknown, operation: unknown) => operation,
 }));
-vi.mock("./season-tops", () => ({ processSeasonTops: calls.season }));
 vi.mock("./monitor-balance", () => ({ readMonitorFeeBalance: calls.balance }));
 vi.mock("./chain", () => ({ ledgerPauserAdapter: () => calls.pause }));
 const ports = vi.hoisted(() => ({
@@ -54,7 +52,6 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-11-14T12:00:30Z"));
   calls.pause.mockReturnValue(Effect.void);
-  calls.season.mockReturnValue(Effect.succeed(null));
   calls.balance.mockResolvedValue({
     account: "0x9",
     token: "0x10",
@@ -86,11 +83,11 @@ const monitorOver = (data: Map<string, unknown>) =>
     } as never,
   );
 const chainReads = () =>
-  [ports.reportedClaims, ports.paidClaims, ports.postedResults, calls.season, calls.balance].reduce(
+  [ports.reportedClaims, ports.paidClaims, ports.postedResults, calls.balance].reduce(
     (total, read) => total + read.mock.calls.length,
     0,
   );
-const AUDIT = 5;
+const AUDIT = 4;
 /** Runs the cron for these minutes, as the Worker does: asks every minute, says `hourly` on the hour. */
 async function minutes(worker: ValueMonitor, from: number, to: number, onMinute?: (minute: number) => Promise<void>) {
   for (let minute = from; minute < to; minute++) {
@@ -134,7 +131,6 @@ it("does not keep retrying a halted monitor", async () => {
   vi.spyOn(worker, "tick").mockResolvedValue({
     value: { halted: "lords_conservation:7:10" },
     value_error: "x",
-    season_error: null,
   } as never);
   await minutes(worker, 0, 30);
   expect(worker.tick).toHaveBeenCalledTimes(1);

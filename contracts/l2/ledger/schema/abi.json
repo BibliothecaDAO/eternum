@@ -944,114 +944,6 @@
       },
       {
         "type": "function",
-        "name": "post_season_top",
-        "inputs": [
-          {
-            "name": "season_id",
-            "type": "core::integer::u32"
-          },
-          {
-            "name": "winners",
-            "type": "core::array::Array::<core::starknet::contract_address::ContractAddress>"
-          }
-        ],
-        "outputs": [],
-        "state_mutability": "external"
-      },
-      {
-        "type": "function",
-        "name": "challenge_season",
-        "inputs": [
-          {
-            "name": "season_id",
-            "type": "core::integer::u32"
-          },
-          {
-            "name": "omitted",
-            "type": "core::starknet::contract_address::ContractAddress"
-          }
-        ],
-        "outputs": [],
-        "state_mutability": "external"
-      },
-      {
-        "type": "function",
-        "name": "claim_season",
-        "inputs": [
-          {
-            "name": "season_id",
-            "type": "core::integer::u32"
-          },
-          {
-            "name": "position",
-            "type": "core::integer::u32"
-          }
-        ],
-        "outputs": [],
-        "state_mutability": "external"
-      },
-      {
-        "type": "function",
-        "name": "get_season_mmr",
-        "inputs": [
-          {
-            "name": "season_id",
-            "type": "core::integer::u32"
-          },
-          {
-            "name": "owner",
-            "type": "core::starknet::contract_address::ContractAddress"
-          }
-        ],
-        "outputs": [
-          {
-            "type": "core::integer::u128"
-          }
-        ],
-        "state_mutability": "view"
-      },
-      {
-        "type": "function",
-        "name": "get_season_winner",
-        "inputs": [
-          {
-            "name": "season_id",
-            "type": "core::integer::u32"
-          },
-          {
-            "name": "index",
-            "type": "core::integer::u32"
-          }
-        ],
-        "outputs": [
-          {
-            "type": "(core::starknet::contract_address::ContractAddress, core::integer::u256)"
-          }
-        ],
-        "state_mutability": "view"
-      },
-      {
-        "type": "function",
-        "name": "season_claimed",
-        "inputs": [
-          {
-            "name": "season_id",
-            "type": "core::integer::u32"
-          },
-          {
-            "name": "owner",
-            "type": "core::starknet::contract_address::ContractAddress"
-          }
-        ],
-        "outputs": [
-          {
-            "type": "core::bool"
-          }
-        ],
-        "state_mutability": "view"
-      },
-      {
-        "type": "function",
         "name": "open_slot",
         "inputs": [
           {
@@ -2446,72 +2338,6 @@
   },
   {
     "type": "event",
-    "name": "game_ledger::contract::GameLedger::SeasonTopPosted",
-    "kind": "struct",
-    "members": [
-      {
-        "name": "season_id",
-        "type": "core::integer::u32",
-        "kind": "key"
-      },
-      {
-        "name": "top_count",
-        "type": "core::integer::u32",
-        "kind": "data"
-      },
-      {
-        "name": "review_until",
-        "type": "core::integer::u64",
-        "kind": "data"
-      },
-      {
-        "name": "pool",
-        "type": "core::integer::u256",
-        "kind": "data"
-      }
-    ]
-  },
-  {
-    "type": "event",
-    "name": "game_ledger::contract::GameLedger::SeasonChallenged",
-    "kind": "struct",
-    "members": [
-      {
-        "name": "season_id",
-        "type": "core::integer::u32",
-        "kind": "key"
-      },
-      {
-        "name": "omitted",
-        "type": "core::starknet::contract_address::ContractAddress",
-        "kind": "key"
-      }
-    ]
-  },
-  {
-    "type": "event",
-    "name": "game_ledger::contract::GameLedger::SeasonPaid",
-    "kind": "struct",
-    "members": [
-      {
-        "name": "season_id",
-        "type": "core::integer::u32",
-        "kind": "key"
-      },
-      {
-        "name": "owner",
-        "type": "core::starknet::contract_address::ContractAddress",
-        "kind": "key"
-      },
-      {
-        "name": "amount",
-        "type": "core::integer::u256",
-        "kind": "data"
-      }
-    ]
-  },
-  {
-    "type": "event",
     "name": "game_ledger::contract::GameLedger::ResultsApplied",
     "kind": "struct",
     "members": [
@@ -2585,10 +2411,6 @@
       {
         "name": "cosmetic",
         "type": "core::integer::u128"
-      },
-      {
-        "name": "lords",
-        "type": "core::integer::u256"
       }
     ]
   },
@@ -2724,21 +2546,6 @@
       {
         "name": "SeasonOpened",
         "type": "game_ledger::contract::GameLedger::SeasonOpened",
-        "kind": "nested"
-      },
-      {
-        "name": "SeasonTopPosted",
-        "type": "game_ledger::contract::GameLedger::SeasonTopPosted",
-        "kind": "nested"
-      },
-      {
-        "name": "SeasonChallenged",
-        "type": "game_ledger::contract::GameLedger::SeasonChallenged",
-        "kind": "nested"
-      },
-      {
-        "name": "SeasonPaid",
-        "type": "game_ledger::contract::GameLedger::SeasonPaid",
         "kind": "nested"
       },
       {

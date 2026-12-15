@@ -131,7 +131,6 @@ const tick = async () => {
   await worker.scheduled({ scheduledTime: 0 } as ScheduledController, env as never);
 };
 const chestReads = () => chain.reads.filter((read) => read.keys.includes(hash.getSelectorFromName("ChestRequested")));
-const seasonReads = () => chain.reads.filter((read) => read.keys.includes(hash.getSelectorFromName("SeasonOpened")));
 
 beforeEach(() => {
   storages.clear();
@@ -147,10 +146,9 @@ beforeEach(() => {
   ];
 });
 
-it("gives a new ledger its own chest and season history, never the old ledger's queue or cursors", async () => {
+it("gives a new ledger its own chest history, never the old ledger's queue or cursors", async () => {
   await tick();
   expect(chestReads()).toEqual([expect.objectContaining({ address: "0xa1", from: 10 })]);
-  expect(seasonReads()).toEqual([expect.objectContaining({ address: "0xa1", from: 10 })]);
   const a = storages.get("ledger:0xa1")!;
   expect(a.get("chests:request:7")).toMatchObject({ tokenId: "7", requestBlock: 1000 });
   expect(a.get("lastTick")).toMatchObject({ chests: { pending: 1, checked: 1 }, chest_error: null });
@@ -158,9 +156,7 @@ it("gives a new ledger its own chest and season history, never the old ledger's 
   chain.ledger = { address: "0xb2", deployed: 40 };
   chain.head = 51;
   await tick();
-  // B's chests and seasons are read from B's first block; A's waiting chest is not B's work.
   expect(chestReads()).toEqual([expect.objectContaining({ address: "0xb2", from: 40 })]);
-  expect(seasonReads()).toEqual([expect.objectContaining({ address: "0xb2", from: 40 })]);
   const b = storages.get("ledger:0xb2")!;
   expect(b.get("lastTick")).toMatchObject({ chests: { pending: 0, checked: 0 }, chest_error: null });
   expect([...b.keys()].filter((key) => key.startsWith("chests:request:"))).toEqual([]);
@@ -169,13 +165,12 @@ it("gives a new ledger its own chest and season history, never the old ledger's 
   expect(a.get("chests:request:7")).toBeDefined();
 });
 
-it("refuses to run one ledger's chest and season state for another", async () => {
+it("refuses to run one ledger's chest state for another", async () => {
   const relay = env.RELAY.get("ledger:0xa1");
   await relay.ledgerTick();
   chain.ledger = { address: "0xb2", deployed: 40 };
   chain.reads = [];
   expect(await relay.ledgerTick()).toMatchObject({
-    seasons: { error: "ledger_state_belongs_to_another_ledger" },
     chest_error: "ledger_state_belongs_to_another_ledger",
   });
   expect(chain.reads).toEqual([]);

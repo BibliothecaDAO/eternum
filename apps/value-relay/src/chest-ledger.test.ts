@@ -83,23 +83,21 @@ it("keeps reverted or malformed chest finishes unsuccessful", async () => {
   await expect(Effect.runPromise(chestLedgerReads(connection).chest("7"))).rejects.toThrow();
 });
 it.each([
-  { kind: 3, cosmetic: 0, lords: { low: 4n * 100n * 10n ** 18n, high: 0 } },
-  { kind: 1, cosmetic: 0, lords: { low: 0n, high: 0 } },
-])("completes the chest queue for either the settled shares or the non-token fallback: $kind", async (content) => {
+  { release: "today's", data: (opened: { data: string[] }) => opened.data },
+  { release: "an earlier release's LORDS", data: () => ["3", "0", String(4n * 100n * 10n ** 18n), "0"] },
+])("completes the chest queue on $release opened chest", async ({ data }) => {
+  const opened = ledgerEvent("ChestOpened", {
+    token_id: { low: 7, high: 0 },
+    wallet: "0x123",
+    content: { kind: 0, cosmetic: 3 },
+  });
   rpc.events.mockResolvedValue({
     events: [
       {
         from_address: "0x10",
         ...ledgerEvent("ChestRequested", { token_id: { low: 7, high: 0 }, wallet: "0x123", request_block: 100 }),
       },
-      {
-        from_address: "0x10",
-        ...ledgerEvent("ChestOpened", {
-          token_id: { low: 7, high: 0 },
-          wallet: "0x123",
-          content,
-        }),
-      },
+      { from_address: "0x10", ...opened, data: data(opened) },
     ],
   });
   rpc.classAt.mockImplementation(async (_address: string, block: number) => {

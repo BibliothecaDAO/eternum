@@ -791,9 +791,9 @@ minimap.
 ## LORDS token artwork
 
 LORDS uses the official vector `/tokens/lords.svg` through the shared `lords` meaning, including resource 37. The purse,
-entry fees, Frontier rewards, results, transfers and coin animations resolve that meaning through the same renderer. No
-Facets painting stands in for the token. The official source and verified file hash are recorded under `official/lords`
-in `asset-sources/facets/verdicts.json`; icon validation rejects the old painted coin and a redirected LORDS resource
+Frontier rewards, results, transfers and coin animations resolve that meaning through the same renderer. No Facets
+painting stands in for the token. The official source and verified file hash are recorded under `official/lords` in
+`asset-sources/facets/verdicts.json`; icon validation rejects the old painted coin and a redirected LORDS resource
 mapping. The SVG keeps the account portal's original paths and viewBox, with white currentColor for external image use.
 Its source commit is pinned in the SVG. The former 44 px PNG is deleted.
 

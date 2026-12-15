@@ -31,8 +31,6 @@ import {
   type LedgerSlotKey,
 } from "@realms-world/value-ledger";
 import { ShardOperator } from "@realms-world/value-ledger/shard";
-import { processSeasonTops } from "./season-tops";
-import { seasonLedgerReads, postSeasonTop } from "./season-ledger";
 import { ledgerBatches } from "./ledger-batches";
 import { isLedgerReadTick, valuePlaneAddress } from "@realms-world/chain";
 import { beginCause, causeDue, completeCause, raiseCause, retryCause } from "./ledger-cause";
@@ -82,12 +80,9 @@ const RECONCILE_DUE = "reconcile:due";
 const RECONCILE_RETRY_SECONDS = 60;
 
 const ledgerTickFinished = (observation: {
-  seasons: string | null | { error: string };
   chests: { failed: number; pending: number } | null;
   chest_error?: string | null;
 }) =>
-  (observation.seasons === null ||
-    (typeof observation.seasons === "string" && observation.seasons.startsWith("season_review_pending"))) &&
   observation.chests !== null &&
   !observation.chest_error &&
   observation.chests.failed === 0 &&
@@ -117,10 +112,6 @@ export class ValueRelay extends DurableObject<RelayEnv> {
       /* The hourly audit still reads what a lost notice announced. */
     }
   }
-  /**
-   * The minute's ledger tick: it runs on the hour, or when the relay wrote since the last one. The cause is kept until
-   * the tick finished its work: a failure, season events still to read or chests still pending ask again in five minutes.
-   */
   async ledgerTickIfDue(hourly: boolean) {
     const began = await beginCause(this.ctx.storage, LEDGER_TICK_DUE, hourly);
     if (!began) return null;
@@ -149,39 +140,10 @@ export class ValueRelay extends DurableObject<RelayEnv> {
           );
           if (Result.isFailure(bound)) {
             const reason = bound.failure.operation;
-            const refused = { seasons: { error: reason }, checked_at: Math.floor(Date.now() / 1000), chests: null };
-            const observation = { ...refused, chest_error: reason };
+            const observation = { checked_at: Math.floor(Date.now() / 1000), chests: null, chest_error: reason };
             yield* relayOperation("publish relay health", () => relay.ctx.storage.put("lastTick", observation));
             return observation;
           }
-          const seasons = yield* Effect.result(
-            onIdentityChain(
-              relay.env.L2_RPC_URL,
-              relay.env.IDENTITY,
-              relayEffect("post season leaderboard", () =>
-                processSeasonTops(
-                  "post",
-                  {
-                    ...seasonLedgerReads(ledgerCredentialsOf(relay.env)),
-                    challenge: async () => {
-                      throw new Error("relay_cannot_challenge");
-                    },
-                    post: async (id, wallets) => {
-                      await Effect.runPromise(
-                        relay.ledgerPermit(
-                          relayOperation("post season top", () =>
-                            postSeasonTop(ledgerCredentialsOf(relay.env), id, wallets),
-                          ),
-                        ),
-                      );
-                      await relay.ledgerWritten();
-                    },
-                  },
-                  relay.ctx.storage,
-                ),
-              ),
-            ),
-          );
           const chests = yield* Effect.result(
             relayEffect("ledger chests unavailable", () =>
               finishRequestedChests(
@@ -191,7 +153,6 @@ export class ValueRelay extends DurableObject<RelayEnv> {
             ),
           );
           const observation = {
-            seasons: Result.isSuccess(seasons) ? seasons.success : { error: seasons.failure.operation },
             checked_at: Math.floor(Date.now() / 1000),
             chests: Result.isSuccess(chests) ? chests.success : null,
             chest_error: Result.isFailure(chests) ? chests.failure.operation : null,
@@ -401,13 +362,8 @@ export class ValueRelay extends DurableObject<RelayEnv> {
     const observation = await this.ctx.storage.get<{
       checked_at: number;
       chests: { failed: number } | null;
-      seasons?: string | null | { error: string };
     }>("lastTick");
-    const success =
-      observation !== undefined &&
-      observation.chests !== null &&
-      observation.chests.failed === 0 &&
-      observation.seasons === null;
+    const success = observation !== undefined && observation.chests !== null && observation.chests.failed === 0;
     return {
       service: "value-relay",
       success,
