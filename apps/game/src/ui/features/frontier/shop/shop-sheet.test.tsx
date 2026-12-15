@@ -43,6 +43,7 @@ import {
   packRetailCents,
   packSavingsPercent,
   REPEATABLE_SHOP_PACKS,
+  shopPacksOffered,
   SEAL_PRICE_CENTS,
   SHOP_ITEM_KINDS,
   SHOP_ITEM_PRICE,
@@ -144,6 +145,7 @@ const view = (over: Partial<ShopViewProps>) => {
         bonusNote={null}
         bag={{ StaminaRefill: 0, OathReroll: 0, FillRelics: 0, Sword: 0, Shield: 0 }}
         items={SHOP_ITEM_KINDS}
+        packs={REPEATABLE_SHOP_PACKS}
         welcomeClaimed={false}
         buyingItem={null}
         boughtItem={null}
@@ -216,6 +218,16 @@ describe("the shop", () => {
     expect(onGetFragments).toHaveBeenLastCalledWith(1_000);
   });
 
+  it("offers a pack of season items only while a Blitz season is open, and never features one", () => {
+    const offered = () =>
+      [...panel("packs")!.querySelectorAll("[data-shop-pack]")].map((el) => el.getAttribute("data-shop-pack"));
+    view({ packs: shopPacksOffered(null) });
+    expect(offered()).not.toContain("SwordsShields5");
+    expect(offered()).toHaveLength(REPEATABLE_SHOP_PACKS.length - 1);
+    expect(offered()).toContain(BEST_VALUE_PACK);
+    view({ packs: shopPacksOffered(7) });
+    expect(offered()).toEqual([...REPEATABLE_SHOP_PACKS]);
+  });
   it("makes each offer one card that is the button, with its price on it, and no other button inside", () => {
     view({ fragments: 1_500, bag: { StaminaRefill: 2, OathReroll: 0, FillRelics: 0, Sword: 0, Shield: 0 } });
     expect(offersIn("featured")).toEqual(["pack:Welcome", "seal", `pack:${BEST_VALUE_PACK}`]);

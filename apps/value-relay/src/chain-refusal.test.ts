@@ -140,7 +140,7 @@ it("stays in exact bidirectional parity with every assert! string in the Cairo a
   for (const reason of cairoReasons) {
     for (const cause of [reason, formatCairoByteArrayRevert(reason)]) {
       const mapped = mapOperatorChainError(new Error("shard_invoke_reverted", { cause }), realmOptions);
-      if (reason === "only ledger operator") {
+      if (reason === "only ledger operator" || reason === "no Blitz season is open") {
         expect(mapped).toMatchObject({ status: 503, code: "realm_registration_unavailable" });
       } else {
         expect([400, 409]).toContain(mapped.status);

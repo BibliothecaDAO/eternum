@@ -107,6 +107,12 @@ export const REPEATABLE_SHOP_PACKS: readonly Exclude<ShopPackId, "Welcome">[] = 
   (packId): packId is Exclude<ShopPackId, "Welcome"> => !SHOP_PACK_CONTENTS[packId].onceOnly,
 );
 
+const needsSeason = (packId: ShopPackId): boolean =>
+  SHOP_PACK_CONTENTS[packId].items.some(({ kind }) => isSeasonItem(kind));
+
+export const shopPacksOffered = (season: number | null): readonly Exclude<ShopPackId, "Welcome">[] =>
+  REPEATABLE_SHOP_PACKS.filter((packId) => season !== null || !needsSeason(packId));
+
 export const packRetailCents = (packId: ShopPackId): number => {
   const content = SHOP_PACK_CONTENTS[packId];
   const items = content.items.reduce((sum, { kind, count }) => sum + SHOP_ITEM_PRICE[kind] * count, 0);
@@ -120,6 +126,6 @@ export const packSavingsPercent = (packId: ShopPackId): number | null => {
   return Math.round(((retail - price) / retail) * 100);
 };
 
-export const BEST_VALUE_PACK: ShopPackId = REPEATABLE_SHOP_PACKS.reduce((best, packId) =>
+export const BEST_VALUE_PACK: ShopPackId = shopPacksOffered(null).reduce((best, packId) =>
   (packSavingsPercent(packId) ?? 0) > (packSavingsPercent(best) ?? 0) ? packId : best,
 );

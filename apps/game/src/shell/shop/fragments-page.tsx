@@ -6,7 +6,7 @@ import { sharedWords, STORE_PRODUCTS } from "@bibliothecadao/types";
 import {
   packRetailCents,
   packSavingsPercent,
-  REPEATABLE_SHOP_PACKS,
+  shopPacksOffered,
   SEAL_PRICE_CENTS,
   SHOP_PACK_PRICE_CENTS,
 } from "@bibliothecadao/eternum/game-client";
@@ -44,7 +44,7 @@ import { words } from "@/ui/design-system/kit/words";
 
 import { useLayout } from "../frame/layout";
 import { PageFrame } from "../frame/page-frame";
-import { useDirectory } from "../herald";
+import { useCurrentSeason, useDirectory } from "../herald";
 import { Loading } from "../loading";
 import { useGiftedSealCodes } from "../play/gifted-seal-codes";
 import { SealCodeCard } from "../play/seal-code-card";
@@ -307,6 +307,7 @@ const ShopGallery = ({
   const giftsQuery = useGiftedSealCodes(owner);
   const gifts = giftsQuery.data?.gifts ?? [];
   const sealSpend = useSealFragments(game, owner);
+  const packs = shopPacksOffered(useCurrentSeason(game));
   const [sealFor, setSealFor] = useState<SealFor | null>(null);
   const sales = sealSales({
     held: owned.seal,
@@ -357,9 +358,9 @@ const ShopGallery = ({
           />
         </OfferPair>
         <OfferShelves>
-          <OfferSection title={words.shop.packsHeading} tiles={REPEATABLE_SHOP_PACKS.length}>
+          <OfferSection title={words.shop.packsHeading} tiles={packs.length}>
             <OfferShelf data-app-shop-packs="">
-              {REPEATABLE_SHOP_PACKS.map((packId) => (
+              {packs.map((packId) => (
                 <PackTile key={packId} packId={packId} buy={buy({ kind: "pack", packId })} />
               ))}
             </OfferShelf>

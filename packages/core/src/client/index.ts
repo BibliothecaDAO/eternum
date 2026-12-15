@@ -108,6 +108,7 @@ export {
   directShopTargetCents,
   isOnceOnlyShopPack,
   isSeasonItem,
+  shopPacksOffered,
   ONCE_ONLY_SHOP_PACKS,
   packRetailCents,
   packSavingsPercent,

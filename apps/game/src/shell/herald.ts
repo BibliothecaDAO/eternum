@@ -1,8 +1,14 @@
 import { readHerald, HeraldHttpError, type GameRef } from "@bibliothecadao/eternum/shard";
-import { ROSTER_PAGE_LIMIT, type HeraldAspectRace, type HeraldAspectRoster } from "@bibliothecadao/eternum/game-sync";
+import {
+  readGameRows,
+  ROSTER_PAGE_LIMIT,
+  type HeraldAspectRace,
+  type HeraldAspectRoster,
+  type HeraldGameSnapshot,
+} from "@bibliothecadao/eternum/game-sync";
 import { aspects, type AspectId } from "@bibliothecadao/types";
 import { realmsAccountAddress } from "@realms-world/identity/account";
-import { hashKey, type QueryClient, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { hashKey, type QueryClient, skipToken, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 
 import { useIdentitySession, useIdentitySessionStore } from "@/hooks/context/identity-session";
@@ -13,6 +19,7 @@ import { requireOpenShard } from "@/runtime/world/shards";
 import { fetchApi } from "@/runtime/app-api";
 
 import { archivedSeason } from "./season-tab/archive/archive";
+import { GAME_FAMILIES } from "../../../../config/source/common/native-preset-modes";
 
 /** A directory entry with the shard it came from, so the shell can address the game as (chain id, game id). */
 export interface DirectoryGame extends DirectoryEntry {
@@ -246,6 +253,26 @@ const withOwnEntries = (everyone: readonly DirectoryGame[], own: readonly Direct
 
 const isAspectOnlyLeaderboard = (error: unknown): boolean =>
   error instanceof HeraldHttpError && error.status === 404 && error.code === "season_one_ranks_aspects";
+
+const SEASON_MODELS = ["CurrentSeason"];
+
+const blitzSeasonOf = (snapshot: HeraldGameSnapshot): number | null => {
+  const rows = snapshot.models.find(({ model }) => model === "CurrentSeason")?.rows ?? [];
+  const blitz = rows.find(({ value }) => Number(value.family) === GAME_FAMILIES.blitz);
+  return blitz ? Number(blitz.value.season_game_id) : null;
+};
+
+export const useCurrentSeason = (ref: GameRef | null): number | null =>
+  useQuery({
+    queryKey: ["shell", "current-season", ref?.chainId, ref?.gameId],
+    queryFn: ref
+      ? async () =>
+          blitzSeasonOf(
+            await readGameRows((await requireOpenShard(ref.chainId)).url, { id: ref.gameId, models: SEASON_MODELS }),
+          )
+      : skipToken,
+    staleTime: 60_000,
+  }).data ?? null;
 
 export const useLeaderboard = (game: GameRef | DirectoryGame | null) => {
   const ref = game === null ? null : "game_id" in game ? (isAspectSeason(game) ? null : gameRefOf(game)) : game;

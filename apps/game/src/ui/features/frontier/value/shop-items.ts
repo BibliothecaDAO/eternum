@@ -20,8 +20,11 @@ import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { words } from "@/ui/design-system/kit/words";
 
+export const currentSeasonIn = (store: Pick<NativeFactStore, "get">): number | null =>
+  store.get("CurrentSeason", { family: GAME_FAMILIES.blitz })?.season_game_id ?? null;
+
 export const shopItemKindsIn = (store: Pick<NativeFactStore, "get">, gameId: number): readonly ShopItemKind[] => {
-  const season = store.get("CurrentSeason", { family: GAME_FAMILIES.blitz })?.season_game_id;
+  const season = currentSeasonIn(store);
   return SHOP_ITEM_KINDS.filter((kind) => !isSeasonItem(kind) || season === gameId);
 };
 

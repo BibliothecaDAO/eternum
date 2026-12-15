@@ -13,7 +13,7 @@ import {
   questBonusFrom,
   questBonusPercent,
   questBonusPercents,
-  REPEATABLE_SHOP_PACKS,
+  shopPacksOffered,
   SHOP_ITEM_PRICE,
   SHOP_PACK_PRICE_CENTS,
   type NativeRows,
@@ -66,6 +66,7 @@ import {
   readPackClaimed,
   purchaseItems,
   shopItemKindsIn,
+  currentSeasonIn,
 } from "../value/shop-items";
 import { RedeemedReveal } from "./reward-reveal";
 import {
@@ -135,6 +136,7 @@ export interface ShopViewProps {
   bonusNote: string | null;
   bag: Record<ShopItemKind, number>;
   items: readonly ShopItemKind[];
+  packs: readonly ShopPackId[];
   welcomeClaimed: boolean;
   buyingItem: ShopItemKind | null;
   boughtItem: ShopItemKind | null;
@@ -226,6 +228,7 @@ export const ShopView = ({
   bonusNote,
   bag,
   items,
+  packs,
   welcomeClaimed,
   buyingItem,
   boughtItem,
@@ -322,7 +325,9 @@ export const ShopView = ({
             onAsk={onBuyItem && ((item) => setAsking({ kind: "item", item }))}
           />
         )}
-        {webCheckout && <BoughtWithDollars onDirectCheckout={onDirectCheckout} onGetFragments={onGetFragments} />}
+        {webCheckout && (
+          <BoughtWithDollars packs={packs} onDirectCheckout={onDirectCheckout} onGetFragments={onGetFragments} />
+        )}
       </>
     ),
     gifts: (
@@ -394,16 +399,18 @@ const PackCard = ({
 );
 
 const BoughtWithDollars = ({
+  packs,
   onDirectCheckout,
   onGetFragments,
 }: {
+  packs: readonly ShopPackId[];
   onDirectCheckout: (target: DirectPurchaseTarget) => void;
   onGetFragments: (fragments: number) => void;
 }) => (
   <OfferShelves>
-    <OfferSection title={words.shop.valuePacks} tiles={REPEATABLE_SHOP_PACKS.length}>
+    <OfferSection title={words.shop.valuePacks} tiles={packs.length}>
       <OfferShelf data-shop-packs="">
-        {REPEATABLE_SHOP_PACKS.map((packId) => (
+        {packs.map((packId) => (
           <PackTile
             key={packId}
             packId={packId}
@@ -681,6 +688,7 @@ function useShopReading(
     bonusNote: bonusNoteOf(percents, bonusSource),
     bag,
     items,
+    packs: shopPacksOffered(currentSeasonIn(setup.store)),
     welcomeClaimed,
     buyingItem,
     boughtItem,

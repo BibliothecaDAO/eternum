@@ -14,7 +14,7 @@ interface OperatorChainErrorOptions {
   readonly rules?: readonly ChainRefusalRule[];
 }
 
-const OPERATOR_INFRA_REASONS: readonly string[] = ["only ledger operator"];
+const OPERATOR_INFRA_REASONS: readonly string[] = ["only ledger operator", "no Blitz season is open"];
 
 const COMMON_CHAIN_REFUSALS: readonly ChainRefusalRule<ShopRelayRefusal>[] = [
   { reason: "seal already held", status: 409, code: "seal_already_held" },

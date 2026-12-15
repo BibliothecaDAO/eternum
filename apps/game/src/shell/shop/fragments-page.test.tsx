@@ -45,6 +45,7 @@ vi.mock("@/hooks/context/identity-session", async (original) => ({
 const defaultWallet = vi.hoisted(() => ({
   read: { wallet: null as DefaultWallet | null | undefined, failed: false, retry: () => {} },
 }));
+const currentSeason = vi.hoisted(() => ({ game: 7 as number | null }));
 const directoryGames = vi.hoisted(() => ({
   games: [] as {
     chainId: string;
@@ -119,6 +120,7 @@ vi.mock("@bibliothecadao/eternum/game-client", async (original) => ({
 vi.mock("../herald", async (original) => ({
   ...(await original<typeof import("../herald")>()),
   useAwaitDirectoryBlock: () => gameCommands.awaitBlock,
+  useCurrentSeason: () => currentSeason.game,
   useDirectory: () => ({
     data: directoryGames.isError ? undefined : { games: directoryGames.games },
     isPending: false,
@@ -144,6 +146,7 @@ import { sharedWords, aspects, formatCharge } from "@bibliothecadao/types";
 import {
   nativeFragmentConstants,
   REPEATABLE_SHOP_PACKS,
+  shopPacksOffered,
   SEAL_PRICE_CENTS,
   SHOP_ITEM_KINDS,
   SHOP_ITEM_PRICE,
@@ -340,6 +343,7 @@ afterEach(async () => {
   sessionSignedIn.current = true;
   sessionWallet.address = WALLET;
   defaultWallet.read = { wallet: null, failed: false, retry: () => {} };
+  currentSeason.game = 7;
   directoryGames.games = [];
   directoryGames.isError = false;
   directoryGames.error = null;
@@ -612,6 +616,18 @@ it("resolves the active Frontier season on /shop, offers only the 3 preset Fragm
   expect(page.querySelector("[data-shop-checkout-drawer]")).not.toBeNull();
   await press(page, "Pay $5.00");
   expect(price).toHaveBeenCalledWith(GAME, 500);
+});
+
+it("offers no pack of season items on /shop while no Blitz season is open", async () => {
+  currentSeason.game = null;
+  directoryGames.games = [LIVE_GAME];
+  const page = await mount(FRAGMENTS_PATH);
+  const offered = [...page.querySelectorAll("[data-app-shop-packs] [data-shop-pack]")].map((node) =>
+    node.getAttribute("data-shop-pack"),
+  );
+  expect(offered).toEqual([...shopPacksOffered(null)]);
+  expect(offered).not.toContain("SwordsShields5");
+  expect(page.querySelector('[data-offer-buy="pack:SwordsShields5"]')).toBeNull();
 });
 
 it("shows a retryable failure on /shop when the season directory fails instead of claiming no season is live", async () => {

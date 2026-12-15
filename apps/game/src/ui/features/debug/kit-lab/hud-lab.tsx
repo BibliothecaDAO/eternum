@@ -78,6 +78,7 @@ import {
   nativeFragmentConstants,
   nativeResearchConstants as research,
   nativeStructureConstants,
+  REPEATABLE_SHOP_PACKS,
   SHOP_ITEM_KINDS,
 } from "@bibliothecadao/eternum/game-client";
 import { type RealmResearchFacts, readResearchTree } from "@/ui/features/frontier/research/research-tree";
@@ -1129,6 +1130,7 @@ export const HudLab = () => {
             bonusNote={null}
             bag={{ StaminaRefill: 2, OathReroll: 1, FillRelics: 0, Sword: 0, Shield: 0 }}
             items={SHOP_ITEM_KINDS}
+            packs={REPEATABLE_SHOP_PACKS}
             welcomeClaimed={lab.shop.held}
             buyingItem={null}
             boughtItem={null}
