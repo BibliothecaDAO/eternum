@@ -1,7 +1,6 @@
 use core::num::traits::Bounded;
 use starknet::storage::{StoragePathEntry, StoragePointerReadAccess};
-use crate::balance::map::{EDGE_STEPS, EMPTY_REALM_PLACES, REALM_PLACES};
-use crate::map::{BIOME_SCALE, BYTE_RANGE, TileKey};
+use crate::balance::map::{EDGE_STEPS, REALM_PLACES};
 use crate::troops::Coord;
 
 #[derive(Copy, Drop)]
@@ -63,29 +62,4 @@ pub fn share_of(center: Coord, tile: Coord) -> Option<u32> {
 
 pub fn assert_inside(game_id: u32, destination: Coord) {
     assert!(crate::geometry::distance(center(game_id), destination) <= EDGE_STEPS.into(), "edge of the map");
-}
-
-pub fn lay_out(game_id: u32) {
-    let context = crate::commands::load_context(game_id, 0, starknet::get_block_timestamp());
-    let biomes = crate::commands::biome_context(context);
-    let center = center(game_id);
-    for place in EMPTY_REALM_PLACES.span() {
-        reserve(
-            crate::geometry::tile_key(game_id, coord(center, *place)), crate::taxonomy::EMPTY_REALM_OCCUPIER, biomes,
-        );
-    }
-}
-
-fn reserve(key: TileKey, occupier: u8, biomes: crate::commands::BiomeContext) {
-    if !revealed(key) {
-        crate::logic::map::MapState::reveal(key, crate::logic::map::biome(key, biomes));
-    }
-    crate::logic::map::MapState::reserve(key, occupier);
-}
-
-fn revealed(key: TileKey) -> bool {
-    match crate::logic::map::tile(key) {
-        Some(tile) => tile.data / BIOME_SCALE % BYTE_RANGE != 0,
-        None => false,
-    }
 }

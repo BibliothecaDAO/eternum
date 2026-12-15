@@ -38,7 +38,6 @@ describe("a site the world places with no entity of its own", () => {
     [TileOccupier.DormantSpire, "spire"],
     [TileOccupier.Chest, "chest"],
     [TileOccupier.SupplyPost, "camp"],
-    [TileOccupier.EmptyRealm, "realm"],
   ])("draws occupier %s as its %s", (type, meaning) => {
     expect(draw(Number(type))).toContain(`data-marker="${meaning}"`);
   });

@@ -28,7 +28,11 @@ pub fn find_root(game_id: u32, expected: Discovery, tiles_drawn: u32) -> u256 {
         let seed = crate::random::game_root(ref root, game_id);
         let found = match crate::logic::blitz::discovery::pick(left.span(), dark, seed) {
             Some(index) => *finds.at(index).discovery,
-            None => Discovery::None,
+            None => if crate::logic::blitz::discovery::finds_camp(seed) {
+                Discovery::Camp
+            } else {
+                Discovery::None
+            },
         };
         if found == expected {
             return raw_root;

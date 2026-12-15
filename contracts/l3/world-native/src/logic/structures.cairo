@@ -346,19 +346,27 @@ pub mod StructuresLogic {
 
     #[cfg(feature: "blitz")]
     #[abi(embed_v0)]
-    impl MapHyperstructures of crate::structures::IMapHyperstructures<ContractState> {
-        fn place_hyperstructures(ref self: ContractState, game_id: u32, context: crate::commands::ActionContext) {
+    impl MapSites of crate::structures::IMapSites<ContractState> {
+        fn place_sites(ref self: ContractState, game_id: u32, context: crate::commands::ActionContext) {
             let context = crate::commands::execution_context(game_id, context);
             let center = crate::logic::blitz::map::center(game_id);
             let mut root = context.raw_root;
+            let mut sites = array![];
             for site in crate::balance::map::HYPERSTRUCTURE_PLACES.span() {
+                sites.append((*site.place, Discovery::Hyperstructure));
+            }
+            for place in crate::balance::map::CAMP_PLACES.span() {
+                sites.append((*place, Discovery::Camp));
+            }
+            for site in sites.span() {
+                let (place, discovery) = *site;
                 let seed = crate::random::game_root(ref root, game_id);
                 self
                     .place_discovery(
                         game_id,
                         0,
-                        crate::logic::blitz::map::coord(center, *site.place),
-                        Discovery::Hyperstructure,
+                        crate::logic::blitz::map::coord(center, place),
+                        discovery,
                         seed,
                         context.timestamp,
                         context,

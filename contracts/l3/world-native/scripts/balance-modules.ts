@@ -233,8 +233,8 @@ function blitzLandModule(): string {
 }
 
 function blitzMapModule(map: typeof blitzMap): string {
-  const { edge, realms, emptyRealms, hyperstructures, findsInAShare, lairPile } = map;
-  const places = [...realms.map(({ place }) => place), ...emptyRealms, ...hyperstructures.map(({ place }) => place)];
+  const { edge, realms, camps, hyperstructures, findsInAShare, campsInHundredTiles, lairPile } = map;
+  const places = [...realms.map(({ place }) => place), ...camps, ...hyperstructures.map(({ place }) => place)];
   if (places.some((place) => stepsFromCenter(place) > edge)) throw new Error("A Blitz place lies outside the map");
   if (new Set(places.map(String)).size !== places.length) throw new Error("Two Blitz places share a tile");
   return [
@@ -249,7 +249,7 @@ function blitzMapModule(map: typeof blitzMap): string {
         ({ place, armyDirection }) => `RealmPlace { place: ${cairoPlace(place)}, army_direction: ${armyDirection} }`,
       ),
     ),
-    list("EMPTY_REALM_PLACES", "Place", emptyRealms.map(cairoPlace)),
+    list("CAMP_PLACES", "Place", camps.map(cairoPlace)),
     list(
       "HYPERSTRUCTURE_PLACES",
       "HyperstructurePlace",
@@ -264,6 +264,7 @@ function blitzMapModule(map: typeof blitzMap): string {
       "Find",
       Object.entries(findsInAShare).map(([find, count]) => `Find { discovery: Discovery::${find}, count: ${count} }`),
     ),
+    number("CAMPS_IN_10K_TILES", "u128", campsInHundredTiles * 100),
     table(
       "LAIR_GRANTS",
       "ResourceAmount",

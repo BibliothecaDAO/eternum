@@ -18,7 +18,6 @@ pub fn record(game_id: u32, players: Span<ContractAddress>) {
         state.roster.players.write((game_id, index), player);
     }
     state.roster.sizes.write(game_id, players.len());
-    crate::logic::blitz::map::lay_out(game_id);
 }
 
 pub fn size(game_id: u32) -> u32 {

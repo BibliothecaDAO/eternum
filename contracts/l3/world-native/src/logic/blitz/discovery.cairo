@@ -1,5 +1,5 @@
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
-use crate::balance::map::{DARK_TILES, FINDS};
+use crate::balance::map::{CAMPS_IN_10K_TILES, DARK_TILES, FINDS};
 use crate::discovery::Discovery;
 use crate::map::TileKey;
 use crate::resources::ResourceKey;
@@ -64,8 +64,16 @@ pub fn draw_in(game_id: u32, share: u32, seed: u256) -> Discovery {
             state.blitz_map.found.write((game_id, share, index), find.count - *left.at(index) + 1);
             find.discovery
         },
-        None => Discovery::None,
+        None => if finds_camp(seed) {
+            Discovery::Camp
+        } else {
+            Discovery::None
+        },
     }
+}
+
+pub fn finds_camp(seed: u256) -> bool {
+    crate::random::range(seed, 'BLITZ_CAMP', 10000) < CAMPS_IN_10K_TILES
 }
 
 pub fn finds_left(game_id: u32, share: u32) -> Span<u32> {

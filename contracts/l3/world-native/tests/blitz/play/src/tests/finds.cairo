@@ -1,6 +1,6 @@
 use snforge_std::interact_with_state;
 pub use world_test_support::tests::troop_management::*;
-use crate::balance::map::{DARK_TILES, EMPTY_REALM_PLACES, FINDS, LAIR_GRANTS, REALM_PLACES};
+use crate::balance::map::{CAMPS_IN_10K_TILES, CAMP_PLACES, DARK_TILES, FINDS, LAIR_GRANTS, REALM_PLACES};
 use crate::discovery::Discovery;
 use crate::logic::blitz::discovery::{draw_in, finds_left};
 use crate::logic::blitz::map::{Place, coord, share_of};
@@ -42,14 +42,17 @@ fn explore_everything(share: u32) -> (u32, u32, u32) {
 }
 
 #[test]
-fn a_player_who_uncovers_a_whole_share_finds_three_rifts_three_camps_and_one_lair() {
-    assert_eq!(explore_everything(0), (3, 3, 1));
+fn a_player_who_uncovers_a_whole_share_finds_three_rifts_one_lair_and_camps_by_chance() {
+    let (mines, camps, lairs) = explore_everything(0);
+    assert_eq!((mines, lairs), (3, 1));
+    let likely: u32 = (*DARK_TILES.span().at(0) * CAMPS_IN_10K_TILES.try_into().unwrap()) / 10000;
+    assert!(camps >= 1 && camps <= likely * 2, "camps are found on a share of the tiles");
 }
 
 #[test]
 fn every_share_is_drawn_apart() {
     let (d, game_id) = blitz_game();
-    let full = array![*FINDS.span().at(0).count, *FINDS.span().at(1).count, *FINDS.span().at(2).count].span();
+    let full = array![*FINDS.span().at(0).count, *FINDS.span().at(1).count].span();
     interact_with_state(
         d.games,
         || {
@@ -68,7 +71,7 @@ fn a_tile_belongs_to_the_nearest_castle_and_to_nobody_when_two_are_as_near() {
         let place = *REALM_PLACES.span().at(index).place;
         assert_eq!(holder(place.east, place.north_east), Some(index));
     }
-    for place in EMPTY_REALM_PLACES.span() {
+    for place in CAMP_PLACES.span() {
         assert_eq!(holder(*place.east, *place.north_east), None);
     }
     assert_eq!(holder(0, 0), None);

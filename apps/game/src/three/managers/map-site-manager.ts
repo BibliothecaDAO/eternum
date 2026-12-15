@@ -33,7 +33,6 @@ import {
   catalogAspectId,
   type AspectId,
   deepSites,
-  StructureType,
   TileOccupier,
   RESOURCE_PRECISION,
 } from "@bibliothecadao/types";
@@ -45,7 +44,7 @@ import {
   type PlateWatched,
   type StructurePlate,
 } from "../map-plates/map-plate-model";
-import { beastMeaning, structureMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { getPlayerDisplayName } from "@/services/identity/player-profiles";
 import { watchPlayerNames } from "@/hooks/use-player-profile";
 import { PLATE_CLEARANCE } from "./structure-visible-presentation";
@@ -58,8 +57,6 @@ import { DEEP_GATEWAY_HEIGHT } from "./deep-arena-manager";
 import { RiggedBeastLayer, riggedBeastHeight, type WorldRiggedBeastPlacement } from "../structures/rigged-beasts";
 import InstancedModel from "@/three/managers/instanced-model";
 import { MAP_SITES, type MapSiteKind, mapSiteOf } from "@/config/map-sites";
-import { FALLEN_REALM_MODEL_PATHS } from "../structures/frontier-beast";
-import { RuinModel } from "../structures/ruin-model";
 import { WELL_SHRINE_PATHS } from "../structures/well-shrine-kit";
 import { FELT_CENTER } from "@/ui/config";
 import {
@@ -117,13 +114,6 @@ export class MapSiteManager {
       model: () => wellShrineSiteModel(site.kind),
       scale: 1,
     })),
-    {
-      key: EMPTY_REALM,
-      name: words.emptyRealm.name,
-      stands: (tile: TileSpatialRenderable) => tile.occupierType === TileOccupier.EmptyRealm,
-      model: emptyRealmModel,
-      scale: 1,
-    },
     ...deepSites.map((kind) => ({
       key: `deep:${kind.key}`,
       name: kind.name,
@@ -142,7 +132,6 @@ export class MapSiteManager {
     private readonly store: NativeFactStore,
     private readonly plates: MapPlateScope,
     private readonly gates: MapPlateScope,
-    private readonly emptyRealmPlates: MapPlateScope,
     private readonly terrain: TerrainSurface = FLAT_TERRAIN_SURFACE,
     private readonly compilePipelines: PipelineCompiler = async () => {},
   ) {
@@ -208,11 +197,6 @@ export class MapSiteManager {
     const gate = tile && this.gateTiles().find(({ col, row }) => col === tile.col && row === tile.row);
     if (gate) this.gates.setHover(gate.aspect);
     else this.gates.clearHover();
-    const place = tile
-      ? this.emptyRealms().findIndex(({ hexCoords }) => hexCoords.col === tile.col && hexCoords.row === tile.row)
-      : -1;
-    if (place >= 0) this.emptyRealmPlates.setHover(place);
-    else this.emptyRealmPlates.clearHover();
   }
 
   public setModelVisible(visible: boolean): void {
@@ -236,7 +220,6 @@ export class MapSiteManager {
     this.unsubscribeNames();
     this.plates.dispose();
     this.gates.dispose();
-    this.emptyRealmPlates.dispose();
     this.models.forEach((model) => model.dispose());
     this.models.clear();
     this.beasts.dispose();
@@ -345,27 +328,6 @@ export class MapSiteManager {
     }
     this.plates.retainOnly(placed);
     this.refreshGates();
-    this.refreshEmptyRealms();
-  }
-
-  private refreshEmptyRealms(): void {
-    const places = this.modelVisible ? this.emptyRealms() : [];
-    places.forEach(({ hexCoords }, place) => {
-      const position = getWorldPositionForHex({
-        col: hexCoords.col - FELT_CENTER(),
-        row: hexCoords.row - FELT_CENTER(),
-      });
-      placePositionOnTerrain(position, this.terrain, (this.heights.get(EMPTY_REALM) ?? 0) + PLATE_CLEARANCE);
-      this.emptyRealmPlates.setLabel({ entityId: place, position, plate: EMPTY_REALM_PLATE });
-    });
-    this.emptyRealmPlates.retainOnly(places.keys());
-  }
-
-  private emptyRealms(): TileSpatialRenderable[] {
-    return this.projection
-      .getTiles(activeMapLayer())
-      .filter((tile) => tile.occupierType === TileOccupier.EmptyRealm)
-      .toSorted((left, right) => left.spatialId.localeCompare(right.spatialId));
   }
 
   private refreshGates(): void {
@@ -668,27 +630,8 @@ export const wellShrineSiteModel = async (kind: MapSiteKind) => {
   };
 };
 
-const EMPTY_REALM = "empty-realm";
-
-const emptyRealmModel = async () => {
-  const [path] = FALLEN_REALM_MODEL_PATHS;
-  const gltf = await gltfLoader.loadAsync(path);
-  return { model: new RuinModel(gltf, SITE_CAPACITY), height: new Box3().setFromObject(gltf.scene).max.y };
-};
-
-const EMPTY_REALM_PLATE: StructurePlate = {
-  kind: "structure",
-  relation: "neutral",
-  name: words.emptyRealm.name,
-  named: false,
-  owner: "",
-  guards: null,
-  arrivals: [],
-  icon: structureMeaning(StructureType.Realm),
-};
-
 const isMapSite = (occupier: number | undefined): boolean =>
-  mapSiteOf(occupier) !== null || occupier === TileOccupier.DeepSite || occupier === TileOccupier.EmptyRealm;
+  mapSiteOf(occupier) !== null || occupier === TileOccupier.DeepSite;
 
 type DeepKind = (typeof deepSites)[number];
 

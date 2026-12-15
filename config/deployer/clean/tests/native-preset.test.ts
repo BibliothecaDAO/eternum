@@ -1215,25 +1215,36 @@ const steps = ([east, northEast]: BlitzPlace, [otherEast, otherNorthEast]: Blitz
     Math.abs(east - otherEast + northEast - otherNorthEast),
   );
 
-test("every Blitz place is as far from the middle, from two empty realms and from a hyperstructure", () => {
+test("every Blitz castle is as far from the middle, from two fixed camps and from two hyperstructures", () => {
+  const nearestTwo = (from: BlitzPlace, places: readonly BlitzPlace[]) =>
+    places
+      .map((place) => steps(from, place))
+      .sort((left, right) => left - right)
+      .slice(0, 2);
   const towers = blitzMap.hyperstructures.slice(1).map(({ place }) => place);
   const distances = blitzMap.realms.map(({ place }) => ({
     middle: steps(place, [0, 0]),
-    emptyRealms: blitzMap.emptyRealms
-      .map((empty) => steps(place, empty))
-      .sort((left, right) => left - right)
-      .slice(0, 2),
-    tower: Math.min(...towers.map((tower) => steps(place, tower))),
+    camps: nearestTwo(place, blitzMap.camps),
+    towers: nearestTwo(place, towers),
   }));
-  expect(distances).toEqual(Array.from({ length: 6 }, () => ({ middle: 16, emptyRealms: [8, 8], tower: 11 })));
+  expect(distances).toEqual(Array.from({ length: 6 }, () => ({ middle: 16, camps: [8, 8], towers: [11, 11] })));
+});
+
+test("every Blitz hyperstructure but the great one stands on the line between two castles", () => {
+  const castles = blitzMap.realms.map(({ place }) => place);
+  for (const { place } of blitzMap.hyperstructures.slice(1)) {
+    const [first, second] = castles.map((castle) => steps(place, castle)).sort((left, right) => left - right);
+    expect(first).toBe(second);
+  }
 });
 
 test("every Blitz share holds the same finds in its dark tiles", () => {
   expect(darkTilesOfEachShare(blitzMap)).toEqual([193, 193, 193, 193, 193, 193]);
   const { map } = blitzBalanceModules(blitzReleaseDefinition());
   expect(map).toContain("pub const DARK_TILES: [u32; 6] = [193, 193, 193, 193, 193, 193];");
-  for (const find of ["Mine, count: 3", "Camp, count: 3", "Beasts, count: 1"])
+  for (const find of ["Mine, count: 3", "Beasts, count: 1"])
     expect(map).toContain(`Find { discovery: Discovery::${find} }`);
+  expect(map).toContain("pub const CAMPS_IN_10K_TILES: u128 = 150;");
 });
 
 test("the Blitz balance refuses the Frontier's definition", () => {

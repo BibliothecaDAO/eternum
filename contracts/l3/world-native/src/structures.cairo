@@ -129,8 +129,8 @@ pub trait IStructureOperations<T> {
 }
 
 #[starknet::interface]
-pub trait IMapHyperstructures<T> {
-    fn place_hyperstructures(ref self: T, game_id: u32, context: crate::commands::ActionContext);
+pub trait IMapSites<T> {
+    fn place_sites(ref self: T, game_id: u32, context: crate::commands::ActionContext);
 }
 
 #[cfg(feature: "blitz")]
