@@ -2,7 +2,7 @@ import { ResourcesIds, VICTORY_POINTS_MULTIPLIER } from "../../../packages/types
 
 export type BlitzPlace = readonly [east: number, northEast: number];
 
-const size = 16;
+const size = 30;
 const castleAxes: readonly BlitzPlace[] = [
   [1, 0],
   [0, 1],
@@ -26,12 +26,12 @@ export const blitzMap: {
   campsInHundredTiles: number;
   lairPile: readonly { resource: ResourcesIds; amount: number }[];
 } = {
-  edge: size + size / 4,
+  edge: Math.round(size + size / 4),
   realms: castleAxes.map((axis, index) => ({
     place: along(axis, size),
     armyDirection: (index + castleAxes.length / 2) % castleAxes.length,
   })),
-  camps: borderLines.map((line) => along(line, size / 2)),
+  camps: borderLines.map((line) => along(line, Math.round(size / 2))),
   hyperstructures: [
     { place: [0, 0], pointsPerSecond: 2 * VICTORY_POINTS_MULTIPLIER },
     ...borderLines.map((line) => ({

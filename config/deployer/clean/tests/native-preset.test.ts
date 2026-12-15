@@ -1227,7 +1227,7 @@ test("every Blitz castle is as far from the middle, from two fixed camps and fro
     camps: nearestTwo(place, blitzMap.camps),
     towers: nearestTwo(place, towers),
   }));
-  expect(distances).toEqual(Array.from({ length: 6 }, () => ({ middle: 16, camps: [8, 8], towers: [11, 11] })));
+  expect(distances).toEqual(Array.from({ length: 6 }, () => ({ middle: 30, camps: [15, 15], towers: [21, 21] })));
 });
 
 test("every Blitz hyperstructure but the great one stands on the line between two castles", () => {
@@ -1239,9 +1239,9 @@ test("every Blitz hyperstructure but the great one stands on the line between tw
 });
 
 test("every Blitz share holds the same finds in its dark tiles", () => {
-  expect(darkTilesOfEachShare(blitzMap)).toEqual([193, 193, 193, 193, 193, 193]);
+  expect(darkTilesOfEachShare(blitzMap)).toEqual([715, 715, 715, 715, 715, 715]);
   const { map } = blitzBalanceModules(blitzReleaseDefinition());
-  expect(map).toContain("pub const DARK_TILES: [u32; 6] = [193, 193, 193, 193, 193, 193];");
+  expect(map).toContain("pub const DARK_TILES: [u32; 6] = [715, 715, 715, 715, 715, 715];");
   for (const find of ["Mine, count: 3", "Beasts, count: 1"])
     expect(map).toContain(`Find { discovery: Discovery::${find} }`);
   expect(map).toContain("pub const CAMPS_IN_10K_TILES: u128 = 150;");
