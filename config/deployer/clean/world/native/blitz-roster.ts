@@ -34,8 +34,26 @@ export async function recordBlitzRoster(
   return transaction_hash;
 }
 
+export async function openBlitzSeason(
+  provider: RpcProvider,
+  authority: Pick<Account, "execute">,
+  games: string,
+  seasonGameId: number,
+): Promise<string> {
+  const { transaction_hash } = await authority.execute(authorityCall(games, [SEASON, seasonGameId]), { tip: 0 });
+  await waitForSuccess(provider, transaction_hash);
+  return transaction_hash;
+}
+
+const ROSTER = 0;
+const SEASON = 1;
+
 function rosterCall(games: string, gameId: number, players: readonly bigint[]) {
-  const inner = [gameId, players.length, ...players].map(String);
+  return authorityCall(games, [ROSTER, gameId, players.length, ...players]);
+}
+
+function authorityCall(games: string, order: readonly (number | bigint)[]) {
+  const inner = order.map(String);
   return {
     contractAddress: games,
     entrypoint: "authority_call",

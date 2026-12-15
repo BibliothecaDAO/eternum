@@ -8,6 +8,7 @@ import shard
 import operator_token
 import catch_up_castles
 import record_blitz_roster
+import open_blitz_season
 import replace_key
 
 spec = importlib.util.spec_from_file_location("shard_operator", Path(__file__).with_name("operator-command.py"))
@@ -108,6 +109,29 @@ class RecordBlitzRosterTest(unittest.TestCase):
                        "DEPLOYER_PRIVATE_KEY": "0x2"}
         self.assertEqual(load_init().record_blitz_roster_command(environment, 5, ["0x1", "0x2"]), [
             "bun", "config/deployer/clean/cli/deploy-world.ts", "--record-blitz-roster", "0x1,0x2",
+            "--manifest", "/data/native-world.json", "--rpc-url", shard.PRIVATE_NODE_RPC_URL, "--game-id", "5"])
+
+
+class OpenBlitzSeasonTest(unittest.TestCase):
+    def test_only_an_environment_and_one_game_id_reach_the_credential(self):
+        for arguments in ([], ["dev"], ["staging", "3"], ["dev", "0"], ["dev", "3", "4"], ["dev", "3;id"]):
+            with self.subTest(arguments=arguments), patch.object(operator, "operator_environment") as credential, \
+                    patch.object(operator.os, "execve") as execute:
+                with self.assertRaisesRegex(ValueError, "open-blitz-season takes dev or production"):
+                    operator.run("open-blitz-season", arguments)
+                credential.assert_not_called()
+                execute.assert_not_called()
+
+    def test_the_shards_own_init_image_opens_the_season(self):
+        self.assertEqual(open_blitz_season.open_command(Path("/opt/athanor/runs/dev"), 3), [
+            *shard.DOCKER, "compose", "--project-directory", "/opt/athanor/runs/dev", "run", "--rm", "--no-deps",
+            "init", "open-blitz-season", "3"])
+
+    def test_init_opens_it_on_the_node_and_never_puts_the_key_in_arguments(self):
+        environment = {"NATIVE_WORLD_MANIFEST": "/data/native-world.json", "RPC_URL": shard.PRIVATE_NODE_RPC_URL,
+                       "DEPLOYER_PRIVATE_KEY": "0x2"}
+        self.assertEqual(load_init().open_blitz_season_command(environment, 5), [
+            "bun", "config/deployer/clean/cli/deploy-world.ts", "--open-blitz-season", "true",
             "--manifest", "/data/native-world.json", "--rpc-url", shard.PRIVATE_NODE_RPC_URL, "--game-id", "5"])
 
 

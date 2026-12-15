@@ -2,23 +2,25 @@ use starknet::ContractAddress;
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use crate::balance::rating::{RATING_FLOOR, RATING_MAX_CHANGE, RATING_START};
 use crate::fragments::{ShopItemKind, item_kind_id};
-use crate::logic::blitz::rating::player_rating;
-use super::fixture::seated_pair;
+use crate::logic::blitz::rating::{player_rating, soft_reset};
+use super::fixture::{open_season, seated_pair};
 use super::results::settle;
 
 fn rating(d: super::Deployment, account: ContractAddress) -> u128 {
-    snforge_std::interact_with_state(d.games, || crate::logic::blitz::rating::rating_of(account))
-}
-
-fn held(d: super::Deployment, account: ContractAddress, kind: ShopItemKind) -> u16 {
     snforge_std::interact_with_state(
-        d.games, || crate::state::read().entry.account_gear.read((account, item_kind_id(kind))),
+        d.games, || crate::logic::blitz::rating::rating_of(account, crate::logic::blitz::season::current()),
     )
 }
 
-fn give(d: super::Deployment, account: ContractAddress, kind: ShopItemKind) {
+fn held(d: super::Deployment, season: u32, account: ContractAddress, kind: ShopItemKind) -> u16 {
     snforge_std::interact_with_state(
-        d.games, || crate::state::write().entry.account_gear.write((account, item_kind_id(kind)), 1),
+        d.games, || crate::state::read().entry.account_items.read((season, account, item_kind_id(kind))),
+    )
+}
+
+fn give(d: super::Deployment, season: u32, account: ContractAddress, kind: ShopItemKind) {
+    snforge_std::interact_with_state(
+        d.games, || crate::state::write().entry.account_items.write((season, account, item_kind_id(kind)), 1),
     );
 }
 
@@ -39,36 +41,71 @@ fn a_settled_match_rates_its_winner_up_and_its_loser_down() {
 }
 
 #[test]
-fn a_held_sword_doubles_a_gain_and_is_spent() {
+fn a_sword_from_the_seasons_shop_doubles_a_gain_and_is_spent() {
     let (d, game_id, _) = seated_pair();
-    give(d, d.actor, ShopItemKind::Sword);
+    open_season(d, game_id);
+    give(d, game_id, d.actor, ShopItemKind::Sword);
     lead(d, game_id, d.actor);
     settle(d, game_id);
     let gain = player_rating(RATING_START, 1, 1, 2, RATING_START) - RATING_START;
     assert_eq!(rating(d, d.actor), RATING_START + gain * 2);
-    assert_eq!(held(d, d.actor, ShopItemKind::Sword), 0);
+    assert_eq!(held(d, game_id, d.actor, ShopItemKind::Sword), 0);
 }
 
 #[test]
-fn a_held_shield_halves_a_loss_and_is_spent() {
+fn a_shield_from_the_seasons_shop_halves_a_loss_and_is_spent() {
     let (d, game_id, rival) = seated_pair();
-    give(d, rival, ShopItemKind::Shield);
+    open_season(d, game_id);
+    give(d, game_id, rival, ShopItemKind::Shield);
     lead(d, game_id, d.actor);
     settle(d, game_id);
     let loss = RATING_START - player_rating(RATING_START, 2, 1, 2, RATING_START);
     assert_eq!(rating(d, rival), RATING_START - loss / 2);
-    assert_eq!(held(d, rival, ShopItemKind::Shield), 0);
+    assert_eq!(held(d, game_id, rival, ShopItemKind::Shield), 0);
+}
+
+#[test]
+fn a_sword_from_another_season_is_not_used() {
+    let (d, game_id, _) = seated_pair();
+    open_season(d, game_id);
+    give(d, game_id + 1, d.actor, ShopItemKind::Sword);
+    lead(d, game_id, d.actor);
+    settle(d, game_id);
+    let gain = player_rating(RATING_START, 1, 1, 2, RATING_START) - RATING_START;
+    assert_eq!(rating(d, d.actor), RATING_START + gain);
+    assert_eq!(held(d, game_id + 1, d.actor, ShopItemKind::Sword), 1);
 }
 
 #[test]
 fn a_sword_is_kept_through_a_loss_and_a_shield_through_a_gain() {
     let (d, game_id, rival) = seated_pair();
-    give(d, rival, ShopItemKind::Sword);
-    give(d, d.actor, ShopItemKind::Shield);
+    open_season(d, game_id);
+    give(d, game_id, rival, ShopItemKind::Sword);
+    give(d, game_id, d.actor, ShopItemKind::Shield);
     lead(d, game_id, d.actor);
     settle(d, game_id);
-    assert_eq!(held(d, rival, ShopItemKind::Sword), 1);
-    assert_eq!(held(d, d.actor, ShopItemKind::Shield), 1);
+    assert_eq!(held(d, game_id, rival, ShopItemKind::Sword), 1);
+    assert_eq!(held(d, game_id, d.actor, ShopItemKind::Shield), 1);
+}
+
+#[test]
+fn a_new_season_softly_resets_a_rating_once_at_its_first_rated_match() {
+    let (d, game_id, _) = seated_pair();
+    lead(d, game_id, d.actor);
+    settle(d, game_id);
+    let won = rating(d, d.actor);
+    open_season(d, game_id);
+    assert_eq!(rating(d, d.actor), soft_reset(won));
+    assert_eq!(soft_reset(1400), 1200);
+    assert_eq!(soft_reset(600), 800);
+    assert_eq!(soft_reset(RATING_START), RATING_START);
+}
+
+#[test]
+fn the_authority_names_the_current_season() {
+    let (d, game_id, _) = seated_pair();
+    open_season(d, game_id);
+    assert_eq!(snforge_std::interact_with_state(d.games, || crate::logic::blitz::season::current()), game_id);
 }
 
 #[test]

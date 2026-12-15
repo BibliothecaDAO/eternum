@@ -3,19 +3,30 @@ use eternum_cubit::f128::types::fixed::{Fixed, FixedTrait};
 use starknet::ContractAddress;
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use crate::balance::rating::{
-    RATING_FLOOR, RATING_K, RATING_MAX_CHANGE, RATING_MEAN, RATING_REGRESSION_BPS, RATING_SPREAD, RATING_START,
+    RATING_FLOOR, RATING_K, RATING_MAX_CHANGE, RATING_MEAN, RATING_REGRESSION_BPS, RATING_RESET_PERCENT, RATING_SPREAD,
+    RATING_START,
 };
 use crate::fragments::ShopItemKind;
 use crate::logic::blitz::results::RankedPlayer;
 
 const BPS: u128 = 10_000;
 
-pub fn rating_of(account: ContractAddress) -> u128 {
-    let stored = crate::state::read().entry.account_rating.read(account);
+pub fn rating_of(account: ContractAddress, season: u32) -> u128 {
+    let (stored, rated_in) = crate::state::read().entry.account_rating.read(account);
     if stored == 0 {
-        RATING_START
+        return RATING_START;
+    }
+    if rated_in == season {
+        return stored.into();
+    }
+    soft_reset(stored.into())
+}
+
+pub fn soft_reset(rating: u128) -> u128 {
+    if rating >= RATING_START {
+        rating - (rating - RATING_START) * RATING_RESET_PERCENT / 100
     } else {
-        stored.into()
+        rating + (RATING_START - rating) * RATING_RESET_PERCENT / 100
     }
 }
 
@@ -25,10 +36,11 @@ pub fn rate_match(game_id: u32) {
     if count <= 1 {
         return;
     }
+    let season = crate::logic::blitz::season::current();
     let mut ratings: Array<u128> = array![];
     let mut sorted: Felt252Dict<u128> = Default::default();
     for index in 0..count {
-        let rating = rating_of(*players.at(index).wallet);
+        let rating = rating_of(*players.at(index).wallet, season);
         ratings.append(rating);
         insert_sorted(ref sorted, index, rating);
     }
@@ -38,15 +50,15 @@ pub fn rate_match(game_id: u32) {
         let current = *ratings.at(index);
         let ties = tie_count(players, index, player.rank);
         let calculated = player_rating(current, player.rank, ties, count.try_into().unwrap(), median);
-        write_rating(player.wallet, with_gear(game_id, player.wallet, current, calculated));
+        write_rating(player.wallet, with_gear(season, player.wallet, current, calculated), season);
     }
 }
 
-pub fn with_gear(game_id: u32, account: ContractAddress, current: u128, calculated: u128) -> u128 {
-    if calculated > current && crate::logic::fragments::try_consume_item(game_id, account, ShopItemKind::Sword) {
+pub fn with_gear(season: u32, account: ContractAddress, current: u128, calculated: u128) -> u128 {
+    if calculated > current && crate::logic::fragments::try_consume_item(season, account, ShopItemKind::Sword) {
         return current + (calculated - current) * 2;
     }
-    if calculated < current && crate::logic::fragments::try_consume_item(game_id, account, ShopItemKind::Shield) {
+    if calculated < current && crate::logic::fragments::try_consume_item(season, account, ShopItemKind::Shield) {
         return current - (current - calculated) / 2;
     }
     calculated
@@ -72,16 +84,16 @@ pub fn player_rating(current: u128, rank: u16, ties: u16, count: u16, median: u1
     }
 }
 
-fn write_rating(account: ContractAddress, rating: u128) {
+fn write_rating(account: ContractAddress, rating: u128, season: u32) {
     let stored: u32 = rating.try_into().expect('rating exceeds u32');
-    crate::state::write().entry.account_rating.write(account, stored);
+    crate::state::write().entry.account_rating.write(account, (stored, season));
     crate::logic::map::MapState::emit(
         crate::logic::map::MapState::Event::RowSet(
             crate::events::RowSet {
                 version: 1,
                 model: 'AccountRating',
                 keys: array![account.into()].span(),
-                values: array![stored.into()].span(),
+                values: array![stored.into(), season.into()].span(),
             },
         ),
     );

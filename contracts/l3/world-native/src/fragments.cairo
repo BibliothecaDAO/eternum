@@ -30,7 +30,6 @@ pub const REFILL_PACK_QTY: u8 = 10;
 pub const REROLL_PACK_QTY: u8 = 10;
 pub const FILL_RELICS_PACK_QTY: u8 = 10;
 pub const STAMINA_REFILL_DAILY_LIMIT: u8 = 1;
-pub const FIRST_ACCOUNT_WIDE_ITEM: u8 = 3;
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub enum ShopItemKind {
@@ -138,9 +137,6 @@ pub fn item_price(kind: ShopItemKind) -> u128 {
     }
 }
 
-pub fn is_account_wide(kind: ShopItemKind) -> bool {
-    item_kind_id(kind) >= FIRST_ACCOUNT_WIDE_ITEM
-}
 
 pub fn holds_cache(seed: u256, depth: u8) -> bool {
     let percent = match depth {

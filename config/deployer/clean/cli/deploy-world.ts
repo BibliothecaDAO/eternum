@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { readRoster, recordBlitzRoster } from "../world/native/blitz-roster";
+import { openBlitzSeason, readRoster, recordBlitzRoster } from "../world/native/blitz-roster";
 import type { NativeWorldManifest } from "../world/native/types";
 import { resolve } from "node:path";
 import { RpcProvider } from "starknet";
@@ -29,15 +29,17 @@ async function main() {
     "release-facts",
     "catch-up-castles",
     "record-blitz-roster",
+    "open-blitz-season",
   ]);
   for (const flag of Object.keys(args))
     if (!supported.has(flag)) throw new Error(`Unknown deployment option: --${flag}`);
-  for (const flag of ["inspect", "preflight"] as const)
+  for (const flag of ["inspect", "preflight", "open-blitz-season"] as const)
     if (args[flag] !== undefined && args[flag] !== "true") throw new Error(`--${flag} does not take a value`);
   const root = resolve(import.meta.dir, "../../../..");
   if (!args.manifest && process.env.NATIVE_WORLD_MANIFEST) args.manifest = process.env.NATIVE_WORLD_MANIFEST;
   if (args["catch-up-castles"]) return runCatchUpCastles(args);
   if (args["record-blitz-roster"]) return runRecordBlitzRoster(args);
+  if (args["open-blitz-season"]) return runOpenBlitzSeason(args);
   if (args.preflight) return checkReleaseLine(args);
   await runNativeDeployment(args, root);
 }
@@ -73,6 +75,12 @@ async function runRecordBlitzRoster(args: CliArgs) {
   const { provider, owner, games, gameId } = await openGameAsOwner(args);
   const transaction = await recordBlitzRoster(provider, owner, games, gameId, players);
   console.log(JSON.stringify({ event: "blitz_roster", gameId, players: players.length, transaction }));
+}
+
+async function runOpenBlitzSeason(args: CliArgs) {
+  const { provider, owner, games, gameId } = await openGameAsOwner(args);
+  const transaction = await openBlitzSeason(provider, owner, games, gameId);
+  console.log(JSON.stringify({ event: "blitz_season", seasonGameId: gameId, transaction }));
 }
 
 async function readStructures(heraldUrl: string, gameId: number): Promise<HeraldGameSnapshot> {

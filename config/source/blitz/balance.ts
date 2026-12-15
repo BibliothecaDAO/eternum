@@ -195,6 +195,7 @@ export const blitzRating = {
   maxChange: 45,
   k: 50,
   regressionBps: 150,
+  resetPercent: 50,
 } as const;
 
 export const blitzLandOfBiome: Record<

@@ -107,6 +107,8 @@ async function main() {
   const operator = operatorOf(target, secrets.operator);
   const frontier = await openGame(operator, "testnet-games", games.frontier);
   console.log(`Frontier is open: ${link(frontier)}`);
+  deploymentStage("name the Blitz season");
+  console.log(await boxCommand(target, revision, `open-blitz-season ${environment} ${frontier}`));
   const blitz = await openGame(operator, "blitz-games", { startsAt: games.blitz.startsAt });
   deploymentStage("record the Blitz players");
   console.log(

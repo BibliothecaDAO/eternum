@@ -222,6 +222,16 @@ def record_blitz_roster_command(env, game_id, players):
             "--manifest", env["NATIVE_WORLD_MANIFEST"], "--rpc-url", env["RPC_URL"], "--game-id", str(game_id)]
 
 
+def open_blitz_season(config, season_game_id):
+    env = environment(config)
+    subprocess.run(open_blitz_season_command(env, season_game_id), cwd=ROOT, env=env, check=True)
+
+
+def open_blitz_season_command(env, season_game_id):
+    return ["bun", "config/deployer/clean/cli/deploy-world.ts", "--open-blitz-season", "true",
+            "--manifest", env["NATIVE_WORLD_MANIFEST"], "--rpc-url", env["RPC_URL"], "--game-id", str(season_game_id)]
+
+
 def replace_key(config, arguments):
     env = environment(config)
     chain_id = json.loads((DATA / "native-world.json").read_text())["shard"]["chainId"]
@@ -293,7 +303,9 @@ if __name__ == "__main__":
         catch_up_castles(config, game_id_of(sys.argv[2:]))
     elif action == "record-blitz-roster":
         record_blitz_roster(config, game_id_of(sys.argv[2:3]), sys.argv[3:])
+    elif action == "open-blitz-season":
+        open_blitz_season(config, game_id_of(sys.argv[2:]))
     elif action == "replace-key":
         replace_key(config, sys.argv[2:])
     else:
-        raise ValueError("Expected prepare, preflight, release, deploy, catch-up-castles, record-blitz-roster or replace-key")
+        raise ValueError("Expected prepare, preflight, release, deploy, catch-up-castles, record-blitz-roster, open-blitz-season or replace-key")

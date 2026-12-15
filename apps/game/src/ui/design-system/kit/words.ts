@@ -377,12 +377,12 @@ const SHOP_ITEM_WORDS = {
   Sword: {
     name: "Sword",
     short: "Sword",
-    detail: "Doubles the rating your next Blitz match wins you",
+    detail: "Doubles the rating one Blitz match of this season wins you",
   },
   Shield: {
     name: "Shield",
     short: "Shield",
-    detail: "Halves the rating your next Blitz match costs you",
+    detail: "Halves the rating one Blitz match of this season costs you",
   },
 } as const satisfies Record<ShopItemKind, { readonly name: string; readonly short: string; readonly detail: string }>;
 const SHOP_PACK_WORDS = {

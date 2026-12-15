@@ -1,5 +1,4 @@
 import {
-  isAccountWideItem,
   nativeFragmentConstants,
   SHOP_ITEM_PRICE,
   type NativeFactStore,
@@ -11,7 +10,6 @@ import type { FragmentSpendCommand } from "@bibliothecadao/eternum";
 import { nativeCommandBits } from "../../../../../contracts/l3/world-native/schema/commands.gen";
 import { nativeBindings } from "@/runtime/world/native-bindings";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
-import { readAccountItems } from "@/ui/features/frontier/value/shop-items";
 
 import { fragmentGiftEventId, type GiftedSealCode } from "@realms-world/identity";
 import { LAB_GAME, wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
@@ -163,22 +161,15 @@ const itemBought = (command: LabCommand, chain: NativeFactStore, player: string)
   const kind = itemKindSent(command);
   const quantity = Number(command.fields.quantity ?? 1);
   const cost = BigInt(SHOP_ITEM_PRICE[kind] * quantity);
-  const current = readAccountItems(chain, 1, BigInt(player))[kind];
+  const current = chain.get("AccountItem", { game_id: 1, account: BigInt(player), item_kind: kind })?.count ?? 0;
   return [fragmentsSpent(chain, player, cost), accountItemHeld(player, kind, current + quantity)];
 };
 
-export const accountItemHeld = (player: string, kind: ShopItemKind, count: number): LabFact =>
-  isAccountWideItem(kind)
-    ? {
-        model: "AccountGear",
-        key: `0x${(ITEM_KEY_BASE + ITEM_INDEX[kind]).toString(16)}`,
-        value: wire({ account: BigInt(player), item_kind: kind, count }),
-      }
-    : {
-        model: "AccountItem",
-        key: `0x${(ITEM_KEY_BASE + ITEM_INDEX[kind]).toString(16)}`,
-        value: wire({ game_id: 1, account: BigInt(player), item_kind: kind, count }),
-      };
+export const accountItemHeld = (player: string, kind: ShopItemKind, count: number): LabFact => ({
+  model: "AccountItem",
+  key: `0x${(ITEM_KEY_BASE + ITEM_INDEX[kind]).toString(16)}`,
+  value: wire({ game_id: 1, account: BigInt(player), item_kind: kind, count }),
+});
 
 const sealBought = (chain: NativeFactStore, player: string, now: number): LabFact[] => {
   const seal = { game_id: 1, account: BigInt(player), granted_at: BigInt(now) };

@@ -12,3 +12,5 @@ pub const RATING_MAX_CHANGE: u128 = 45;
 pub const RATING_K: u128 = 50;
 
 pub const RATING_REGRESSION_BPS: u128 = 150;
+
+pub const RATING_RESET_PERCENT: u128 = 50;

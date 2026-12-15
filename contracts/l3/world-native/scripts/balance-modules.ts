@@ -237,6 +237,8 @@ function blitzLandModule(): string {
 function blitzRatingModule(rating: typeof blitzRating): string {
   if (rating.floor <= 0 || rating.start < rating.floor || rating.spread <= 0 || rating.maxChange <= 0 || rating.k <= 0)
     throw new Error("A Blitz rating needs a floor, a start above it and a spread, change and k above zero");
+  if (rating.resetPercent < 0 || rating.resetPercent > 100)
+    throw new Error("A Blitz season resets a rating by a share between 0 and 100 percent");
   return [
     number("RATING_START", "u128", rating.start),
     number("RATING_FLOOR", "u128", rating.floor),
@@ -245,6 +247,7 @@ function blitzRatingModule(rating: typeof blitzRating): string {
     number("RATING_MAX_CHANGE", "u128", rating.maxChange),
     number("RATING_K", "u128", rating.k),
     number("RATING_REGRESSION_BPS", "u128", rating.regressionBps),
+    number("RATING_RESET_PERCENT", "u128", rating.resetPercent),
   ].join("\n\n");
 }
 

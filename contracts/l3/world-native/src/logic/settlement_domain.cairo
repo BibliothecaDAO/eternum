@@ -174,10 +174,17 @@ pub mod SettlementLogic {
     impl RosterRecords of crate::logic::release::ISlotAuthority<ContractState> {
         fn slot_authority(ref self: ContractState, family: u8, calldata: Span<felt252>) -> Span<felt252> {
             let mut fields = calldata;
-            let (game_id, players): (u32, Span<ContractAddress>) = Serde::deserialize(ref fields)
-                .expect('INVALID_ROSTER');
-            assert!(fields.is_empty(), "invalid roster");
-            crate::logic::blitz::roster::record(game_id, players);
+            let order: crate::logic::blitz::season::BlitzAuthority = Serde::deserialize(ref fields)
+                .expect('INVALID_AUTHORITY_ORDER');
+            assert!(fields.is_empty(), "invalid authority order");
+            match order {
+                crate::logic::blitz::season::BlitzAuthority::Roster((
+                    game_id, players,
+                )) => crate::logic::blitz::roster::record(game_id, players),
+                crate::logic::blitz::season::BlitzAuthority::Season(season_game_id) => crate::logic::blitz::season::open(
+                    season_game_id,
+                ),
+            }
             array![].span()
         }
     }

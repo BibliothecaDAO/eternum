@@ -1,6 +1,6 @@
 import { expect, it } from "bun:test";
 import type { RpcProvider } from "starknet";
-import { readRoster, recordBlitzRoster } from "./blitz-roster";
+import { openBlitzSeason, readRoster, recordBlitzRoster } from "./blitz-roster";
 
 const PLAYERS = [0x11n, 0x22n];
 
@@ -18,15 +18,27 @@ function chain(...recorded: bigint[]) {
       return { transaction_hash: "0x5" };
     },
   } as never;
-  return { sent, record: (players: bigint[]) => recordBlitzRoster(provider, owner, "0xabc", 9, players) };
+  return {
+    sent,
+    record: (players: bigint[]) => recordBlitzRoster(provider, owner, "0xabc", 9, players),
+    openSeason: (seasonGameId: number) => openBlitzSeason(provider, owner, "0xabc", seasonGameId),
+  };
 }
 
 it("records the roster through the Blitz settlement slot's authority call", async () => {
   const { sent, record } = chain();
   expect(await record(PLAYERS)).toBe("0x5");
   expect(sent).toEqual([
-    { contractAddress: "0xabc", entrypoint: "authority_call", calldata: ["2", "7", "4", "9", "2", "17", "34"] },
+    { contractAddress: "0xabc", entrypoint: "authority_call", calldata: ["2", "7", "5", "0", "9", "2", "17", "34"] },
   ]);
+});
+
+it("names the current season through the same authority call, and the same order twice leaves the same season", async () => {
+  const { sent, openSeason } = chain();
+  expect(await openSeason(3)).toBe("0x5");
+  expect(await openSeason(3)).toBe("0x5");
+  const order = { contractAddress: "0xabc", entrypoint: "authority_call", calldata: ["2", "7", "2", "1", "3"] };
+  expect(sent).toEqual([order, order]);
 });
 
 it("sends nothing for the list the game already holds, in whatever order the seating left it", async () => {

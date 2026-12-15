@@ -1,7 +1,6 @@
 import { configManager } from "@bibliothecadao/eternum";
 import {
   nativeFragmentConstants,
-  isAccountWideItem,
   SHOP_ITEM_KINDS,
   SHOP_PACK_CONTENTS,
   type NativeFactStore,
@@ -19,7 +18,7 @@ import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { words } from "@/ui/design-system/kit/words";
 
-export const ACCOUNT_ITEM_MODELS = ["AccountItem", "AccountGear", "GameRelease"] as const;
+export const ACCOUNT_ITEM_MODELS = ["AccountItem", "GameRelease"] as const;
 
 export interface OfferItem {
   readonly icon: IconMeaning;
@@ -94,11 +93,7 @@ const readAccountItemCount = (
   gameId: number,
   account: bigint,
   kind: ShopItemKind,
-): number =>
-  (isAccountWideItem(kind)
-    ? store.get("AccountGear", { account, item_kind: kind })
-    : store.get("AccountItem", { game_id: gameId, account, item_kind: kind })
-  )?.count ?? 0;
+): number => store.get("AccountItem", { game_id: gameId, account, item_kind: kind })?.count ?? 0;
 
 export const readAccountItems = (
   store: Pick<NativeFactStore, "get">,

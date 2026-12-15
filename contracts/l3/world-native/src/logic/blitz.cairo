@@ -13,5 +13,6 @@ pub mod prizes;
 pub mod rating;
 pub mod results;
 pub mod roster;
+pub mod season;
 pub mod seating;
 pub mod stores;
