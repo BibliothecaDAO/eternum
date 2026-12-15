@@ -104,7 +104,7 @@
       "spire_travel_essence_cost": "0",
       "command_mask": "58179594259277986952144975",
       "day_unit_seconds": 0,
-      "mode_rules": 131395,
+      "mode_rules": 131393,
       "entry_rule": 2,
       "speed_config": {
         "donkey_sec_per_km": 9,
