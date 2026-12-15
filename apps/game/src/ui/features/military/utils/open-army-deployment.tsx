@@ -41,7 +41,7 @@ export const ARMY_DEPLOYMENT_SURFACE_ID = "army-deployment";
  */
 export function openArmyDeployment(target: ArmyDeploymentTarget, place?: ArmyDeploymentPlace) {
   if (!canIssueOrders()) return;
-  if (place && hudFor(getGameModeId(), true) === "shared") {
+  if (place && hudFor(getGameModeId(), true) !== "frontier") {
     openArmyDeploymentPicker(target, place);
     return;
   }

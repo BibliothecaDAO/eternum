@@ -16,8 +16,14 @@ import {
 } from "./map-layers";
 import { useHudLayout, useHudSideways } from "@/hooks/helpers/use-compact-hud";
 import { useHudPopover } from "./hud-popover";
+import { type HudFrame, useHudFrame } from "@/ui/layouts/hud-for";
 
 type LayerKey = "surface" | EtherealLayer;
+
+const MAP_PLACES = {
+  frontier: { word: layerWord(0), depths: DEEP_LAYER_TIERS },
+  blitz: { word: words.world, depths: [] },
+} as const satisfies Record<HudFrame, { word: string; depths: readonly EtherealLayer[] }>;
 
 type PlaceSwitchProps = {
   isMapView: boolean;
@@ -48,7 +54,10 @@ type LayerEntry = {
 const shownLayerKey = (layers: MapLayers | null): LayerKey =>
   !layers || layers.shown === 0 ? "surface" : layers.shown === "deep" ? 3 : layers.shown;
 
-const layerEntries = ({ isMapView, layers, onGoSurface, onSwitch }: PlaceSwitchProps): LayerEntry[] => {
+const layerEntries = (
+  { isMapView, layers, onGoSurface, onSwitch }: PlaceSwitchProps,
+  frame: HudFrame,
+): LayerEntry[] => {
   const shownKey = shownLayerKey(layers);
   const chooseDepth = (target: MapLayer) => {
     if (!layers) return;
@@ -59,7 +68,7 @@ const layerEntries = ({ isMapView, layers, onGoSurface, onSwitch }: PlaceSwitchP
       selectLayer(layers, target, onSwitch);
     }
   };
-  const depths = DEEP_LAYER_TIERS.map((tier): LayerEntry => {
+  const depths = MAP_PLACES[frame].depths.map((tier): LayerEntry => {
     const unlocked = unlockedLayerForTier(layers, tier);
     const layer: MapLayer = unlocked ?? (tier === 3 ? "deep" : tier);
     const locked = unlocked === null;
@@ -79,7 +88,7 @@ const layerEntries = ({ isMapView, layers, onGoSurface, onSwitch }: PlaceSwitchP
   return [
     {
       key: "surface",
-      label: layerWord(0),
+      label: MAP_PLACES[frame].word,
       mark: layerMark(0),
       selected: isMapView && shownKey === "surface",
       locked: false,
@@ -122,7 +131,7 @@ const usePlaceSwitchState = (
   props: PlaceSwitchProps & { lines?: Partial<Record<LayerKey, string>> },
   placement: "below" | "above" = "below",
 ) => {
-  const entries = layerEntries(props).map((entry) => ({
+  const entries = layerEntries(props, useHudFrame()).map((entry) => ({
     ...entry,
     line: entry.locked ? entry.line : props.lines?.[entry.key],
   }));
@@ -131,15 +140,25 @@ const usePlaceSwitchState = (
   const inRealm = !props.isMapView;
   const { open, close, triggerProps, popover } = useHudPopover(placement);
   const layout = useHudLayout();
-  return { entries, shown, inRealm, open, close, triggerProps, popover, layout };
+  return { entries, shown, inRealm, open, close, triggerProps, popover, layout, single: entries.length === 1 };
 };
+
+const pillPress = ({
+  single,
+  shown,
+  triggerProps,
+}: {
+  single: boolean;
+  shown: LayerEntry;
+  triggerProps: ReturnType<typeof useHudPopover>["triggerProps"];
+}) => (single ? { onClick: shown.choose } : { ...triggerProps, "aria-haspopup": "true" as const });
 
 export const PlaceSwitch = ({
   realm,
   lines,
   ...props
 }: PlaceSwitchProps & { realm?: { mark: IconMeaning }; lines?: Partial<Record<LayerKey, string>> }) => {
-  const { entries, shown, inRealm, open, close, triggerProps, popover, layout } = usePlaceSwitchState({
+  const { entries, shown, inRealm, open, close, triggerProps, popover, layout, single } = usePlaceSwitchState({
     ...props,
     lines,
   });
@@ -167,15 +186,14 @@ export const PlaceSwitch = ({
         <span className="frontier-place-switch__word">{words.realm}</span>
       </button>
       <HudSegment
-        {...triggerProps}
-        aria-haspopup="true"
+        {...pillPress({ single, shown, triggerProps })}
         aria-label={`${words.mapView}, ${shown.label}`}
         data-place-pill=""
         className="frontier-place-pill"
       >
         <Icon name={shown.mark} size={22} />
         <span className="frontier-place-pill__name">{shown.label}</span>
-        <Icon name={open ? "chevron-up" : "chevron-down"} size={14} />
+        {!single && <Icon name={open ? "chevron-up" : "chevron-down"} size={14} />}
       </HudSegment>
       {popover(<LayerMenuList entries={entries} onClose={close} />, {
         className: "ui-popover frontier-place-popover",
@@ -196,7 +214,7 @@ export const PhonePlaceTabs = ({
   surfaceOpen?: boolean;
 }) => {
   const sideways = useHudSideways();
-  const { entries, shown, inRealm, open, close, triggerProps, popover, layout } = usePlaceSwitchState(
+  const { entries, shown, inRealm, open, close, triggerProps, popover, layout, single } = usePlaceSwitchState(
     { ...props, lines },
     sideways ? "below" : "above",
   );
@@ -226,8 +244,7 @@ export const PhonePlaceTabs = ({
       </button>
       <button
         type="button"
-        {...triggerProps}
-        aria-haspopup="true"
+        {...pillPress({ single, shown, triggerProps })}
         aria-label={`${words.mapView}, ${shown.label}`}
         aria-current={!inRealm && !surfaceOpen ? "page" : undefined}
         data-place-pill=""
@@ -238,7 +255,7 @@ export const PhonePlaceTabs = ({
         </span>
         <span className="frontier-tab__label frontier-tab__label--layer">
           <span>{shown.label}</span>
-          <Icon name={open ? "chevron-up" : "chevron-down"} size={11} />
+          {!single && <Icon name={open ? "chevron-up" : "chevron-down"} size={11} />}
         </span>
       </button>
       {popover(<LayerMenuList entries={entries} onClose={close} />, {

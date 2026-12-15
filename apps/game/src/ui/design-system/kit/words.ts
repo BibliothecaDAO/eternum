@@ -3197,6 +3197,7 @@ const en = {
   armySlots: ARMY_SLOTS,
   castleGives: CASTLE_GIVES,
   seasonWord: SEASON,
+  standings: "Standings",
   rank: RANK,
   sites: SITES,
   sitesCleared: SITES_CLEARED,

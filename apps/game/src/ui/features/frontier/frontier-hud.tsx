@@ -30,7 +30,6 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from "react";
 import { useNavigate } from "react-router-dom";
@@ -50,7 +49,6 @@ import { useSelectionCard } from "./frontier-selection-sheet";
 import { FrontierSurfaces } from "./frontier-surfaces";
 import { type ArmyOrder, useArmyOrder } from "./hud/army-order";
 import { ArmyDock } from "./hud/army-dock";
-import { closeHudPopover } from "./hud/hud-popover";
 import { useChatKey } from "./hud/chat-key";
 import { DailyQuestChip } from "./hud/daily-quest-chip";
 import { BaneDayProvider } from "./day/bane-mark";
@@ -67,7 +65,7 @@ import { useHudNavForm } from "./hud/hud-places";
 import { selectLayer, useMapLayers } from "./hud/map-layers";
 import { FrontierTopBar } from "./hud/phone-top-bar";
 import { PhonePlaceTabs, PlaceSwitch, placeLines } from "./hud/surface-deep-switch";
-import { useOnePanel, useOrderSettledReturnsToTheArmy } from "./hud/one-panel";
+import { useOnePanel, useOrderSettledReturnsToTheArmy, usePlaceChangeClosesSurface } from "./hud/one-panel";
 import { FrontierDayClock } from "./hud/day-pill";
 import { useFirstBuild, useMarkFirstBuild } from "./build/first-build";
 import { useStoreReadings } from "./hud/frontier-strip";
@@ -211,13 +209,7 @@ function FrontierHudBodyView({
   const fragmentsHeld = useFragmentsHeld();
   const layers = useMapLayers(rules, shown, visit ? null : realm);
   const [openStore, setOpenStore] = useState<CardStore | null>(null);
-  const previousMapView = useRef(isMapView);
-  useEffect(() => {
-    if (previousMapView.current === isMapView) return;
-    previousMapView.current = isMapView;
-    setSurface(null);
-    closeHudPopover();
-  }, [isMapView, setSurface]);
+  usePlaceChangeClosesSurface(isMapView, setSurface);
   const chat = useGameChat(surface === "chat");
   const chatPane = useChatKey(() => setSurface("chat"), { enabled: !desktop });
   const headerFacts = useNativeFacts(REALM_HEADER_MODELS);
