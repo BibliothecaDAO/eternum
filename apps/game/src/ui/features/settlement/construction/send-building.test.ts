@@ -15,7 +15,6 @@ const farm = (plot = { col: 11, row: 10 }) => ({
   realmId: 7,
   type: BuildingType.ResourceWheat,
   plot,
-  useSimpleCost: false,
 });
 
 beforeEach(() => {

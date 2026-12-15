@@ -16,13 +16,7 @@ import { knownAmount } from "@/ui/utils/utils";
 import { buildRefusal, type Holdings } from "@/ui/features/settlement/construction/build-refusal";
 import { plotsHeld, useBuildingGhost } from "@/ui/features/settlement/construction/plots";
 import { plotKey, sendBuilding, useStillShowing } from "@/ui/features/settlement/construction/send-building";
-import {
-  configManager,
-  DEEP_PAYOUT_MODELS,
-  getBalance,
-  getRealmInfo,
-  resolveUseSimpleCost,
-} from "@bibliothecadao/eternum";
+import { DEEP_PAYOUT_MODELS, getBalance, getRealmInfo } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { BuildingType, formatAmount, formatPercent, formatRate, type HexPosition } from "@bibliothecadao/types";
 import { useEffect, useMemo, useState } from "react";
@@ -63,15 +57,13 @@ export const BuildSheet = ({
 }) => {
   const { setup } = useGame();
   const realmId = safeInteger(realm.entity_id);
-  const requestedSimpleCost = useUIStore((state) => state.useSimpleCost);
-  const useSimpleCost = resolveUseSimpleCost(configManager.buildingCostMode, requestedSimpleCost);
   const facts = useNativeFacts(BUILD_MODELS);
   const tick = useCurrentDefaultTick();
   // Until the first Barracks stands the sheet offers it alone: the list of buildings opens with it.
   const listOpen = usePartShown("building-list");
   const options = useMemo(
-    () => disclosedBuildOptions(readBuildOptions(facts.store, realm, useSimpleCost, tick), listOpen),
-    [realm, facts, tick, useSimpleCost, listOpen],
+    () => disclosedBuildOptions(readBuildOptions(facts.store, realm, tick), listOpen),
+    [realm, facts, tick, listOpen],
   );
   const [picked, setPicked] = useState<BuildingType | null>(null);
   const firstBuild = useUIStore((state) => state.firstBuild);
@@ -105,7 +97,6 @@ export const BuildSheet = ({
         realmId,
         type: option.category,
         plot,
-        useSimpleCost,
         from: { isOpen: stillShowing, close: onClose },
       });
     } catch (error) {
@@ -125,7 +116,6 @@ export const BuildSheet = ({
     return buildRefusal({
       entityId: realmId,
       buildingType: option.category,
-      useSimpleCost,
       store: setup.store,
       realm: realmInfo,
       mode,

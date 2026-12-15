@@ -36,7 +36,6 @@ type ConstructionBuildabilityCode =
   | "out_of_radius"
   | "occupied_tile"
   | "missing_cost"
-  | "simple_cost_locked"
   | "insufficient_resources"
   | "insufficient_capacity"
   | "insufficient_population"
@@ -51,7 +50,6 @@ type ConstructionBuildabilityResult = {
 export type ConstructionBuildabilityInput = {
   entityId: number;
   buildingType: BuildingType;
-  useSimpleCost: boolean;
   store: NativeFactStore;
   realm?: ConstructionRealm | null;
   mode?: ConstructionMode | null;
@@ -75,12 +73,6 @@ type BuildingPopulationImpact = {
   cost: number;
   capacityGrant: number;
 };
-
-const SIMPLE_COST_LOCKED_RESOURCE_BUILDINGS = new Set<BuildingType>([
-  BuildingType.ResourceDragonhide,
-  BuildingType.ResourceMithral,
-  BuildingType.ResourceAdamantine,
-]);
 
 const fail = (code: ConstructionBuildabilityCode, reason: string): ConstructionBuildabilityResult => ({
   canSubmit: false,
@@ -112,37 +104,6 @@ const normalizeResourceCosts = (buildingCosts: unknown): ResourceCost[] => {
 };
 
 const resolveBuildingTypeKey = (buildingType: BuildingType) => BuildingType[buildingType] ?? String(buildingType);
-
-const getMilitaryTier = (buildingType: BuildingType): number => {
-  if (
-    buildingType === BuildingType.ResourceArcherT1 ||
-    buildingType === BuildingType.ResourcePaladinT1 ||
-    buildingType === BuildingType.ResourceKnightT1
-  ) {
-    return 1;
-  }
-
-  if (
-    buildingType === BuildingType.ResourceArcherT2 ||
-    buildingType === BuildingType.ResourcePaladinT2 ||
-    buildingType === BuildingType.ResourceKnightT2
-  ) {
-    return 2;
-  }
-
-  if (
-    buildingType === BuildingType.ResourceArcherT3 ||
-    buildingType === BuildingType.ResourcePaladinT3 ||
-    buildingType === BuildingType.ResourceKnightT3
-  ) {
-    return 3;
-  }
-
-  return 0;
-};
-
-const isSimpleCostLockedBuilding = (buildingType: BuildingType, useSimpleCost: boolean) =>
-  useSimpleCost && (SIMPLE_COST_LOCKED_RESOURCE_BUILDINGS.has(buildingType) || getMilitaryTier(buildingType) > 1);
 
 const resolveConstructionRadius = (input: ConstructionBuildabilityInput): number => {
   const tileManagerLevel = input.tileManager?.getRealmLevel?.(input.entityId);
@@ -216,9 +177,7 @@ const validateTargetSpot = (input: ConstructionBuildabilityInput) => {
 };
 
 const validateCosts = (input: ConstructionBuildabilityInput): ConstructionBuildabilityResult => {
-  const buildingCosts = normalizeResourceCosts(
-    getBuildingCosts(input.entityId, input.store, input.buildingType, input.useSimpleCost),
-  );
+  const buildingCosts = normalizeResourceCosts(getBuildingCosts(input.entityId, input.store, input.buildingType));
   if (buildingCosts.length === 0) {
     return fail("missing_cost", "This building has no cost set.");
   }
@@ -299,10 +258,6 @@ export const resolveConstructionBuildability = (
 
   const targetResult = validateTargetSpot(input);
   if (!targetResult.canSubmit) return targetResult;
-
-  if (isSimpleCostLockedBuilding(input.buildingType, input.useSimpleCost)) {
-    return fail("simple_cost_locked", "Switch to Resource mode first.");
-  }
 
   const costResult = validateCosts(input);
   if (!costResult.canSubmit) return costResult;

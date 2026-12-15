@@ -10,7 +10,7 @@ afterEach(() => setBlockTimestampSource(null));
 describe("Frontier's build options", () => {
   it("prices each building and says what it gives", () => {
     const { store, realm } = realmBoard();
-    const options = new Map(readBuildOptions(store, realm, true, 350)!.map((option) => [option.category, option]));
+    const options = new Map(readBuildOptions(store, realm, 350)!.map((option) => [option.category, option]));
 
     const farmASecond =
       Number(store.require("ResourceRule", { game_id: 1, resource_type: ResourcesIds.Wheat }).realm_rate) / 1e9;
@@ -28,7 +28,7 @@ describe("Frontier's build options", () => {
 
   it("forecasts the realm's wheat once a building stands: a farm adds, a barracks takes none", () => {
     const { store, realm } = realmBoard();
-    const options = new Map(readBuildOptions(store, realm, true, 350)!.map((option) => [option.category, option]));
+    const options = new Map(readBuildOptions(store, realm, 350)!.map((option) => [option.category, option]));
     const farm = options.get(BuildingType.ResourceWheat)!;
     const barracks = options.get(BuildingType.ResourceKnightT1)!;
     expect(farm.wheat.change).toBeCloseTo((farm.effect as { perHour: number }).perHour, 3);
@@ -40,7 +40,7 @@ describe("Frontier's build options", () => {
   it("gives each Farm tier a quarter more output at no extra price", () => {
     const { store, realm } = realmBoard();
     const option = (category: BuildingType) =>
-      readBuildOptions(store, realm, true, 350)!.find((candidate) => candidate.category === category)!;
+      readBuildOptions(store, realm, 350)!.find((candidate) => candidate.category === category)!;
     const farm = option(BuildingType.ResourceWheat);
     expect(farm.tier).toBe(0);
     store.applyFacts([
@@ -73,21 +73,21 @@ describe("Frontier's build options", () => {
       )
       .map(([, category]) => category)
       .sort((a, b) => a - b);
-    const offered = readBuildOptions(store, realm, true, 350)!.map(({ category }) => category);
+    const offered = readBuildOptions(store, realm, 350)!.map(({ category }) => category);
     expect([...offered].sort((a, b) => a - b)).toEqual(named);
   });
 
   it("knows no option while the realm's research is unknown", () => {
     const { store, realm } = realmBoard();
-    expect(readBuildOptions(store, realm, true, 350)!.length).toBeGreaterThan(0);
+    expect(readBuildOptions(store, realm, 350)!.length).toBeGreaterThan(0);
     store.applyFacts([{ model: "RealmKnowledge", key: "0x77", value: null }] as never);
-    expect(readBuildOptions(store, realm, true, 350)).toBeUndefined();
+    expect(readBuildOptions(store, realm, 350)).toBeUndefined();
   });
 
   it("opens Logistics training at Kingdom without a Barracks research gate", () => {
     const { store, realm } = realmBoard();
     const supplyYard = (level: number) =>
-      readBuildOptions(store, { ...realm, base: { ...realm.base, level } }, true, 350)!.find(
+      readBuildOptions(store, { ...realm, base: { ...realm.base, level } }, 350)!.find(
         ({ category }) => category === BuildingType.SupplyYard,
       )!;
     expect(supplyYard(1).standing).toEqual({ level: 2 });
@@ -102,7 +102,7 @@ describe("Frontier's build options", () => {
 it("opens repeatable Scout production at City without Barracks research", () => {
   const { store, realm } = realmBoard();
   const lodge = (level: number) =>
-    readBuildOptions(store, { ...realm, base: { ...realm.base, level } }, true, 350)!.find(
+    readBuildOptions(store, { ...realm, base: { ...realm.base, level } }, 350)!.find(
       ({ category }) => category === BuildingType.ScoutsLodge,
     )!;
   expect(lodge(0).standing).toEqual({ level: 1 });
@@ -115,7 +115,7 @@ it("opens the Range and Camp at City, the Depot at Kingdom, and keeps each resea
   const { store, realm } = realmBoard();
   const options = (level: number) =>
     new Map(
-      readBuildOptions(store, { ...realm, base: { ...realm.base, level } }, true, 350)!.map((option) => [
+      readBuildOptions(store, { ...realm, base: { ...realm.base, level } }, 350)!.map((option) => [
         option.category,
         option,
       ]),
@@ -141,7 +141,7 @@ it("opens the Range and Camp at City, the Depot at Kingdom, and keeps each resea
 it("opens one Storeroom a Realm at City", () => {
   const { store, realm } = realmBoard();
   const storeroom = (level: number) =>
-    readBuildOptions(store, { ...realm, base: { ...realm.base, level } }, true, 350)!.find(
+    readBuildOptions(store, { ...realm, base: { ...realm.base, level } }, 350)!.find(
       ({ category }) => category === BuildingType.Storehouse,
     )!;
   expect(storeroom(0).standing).toEqual({ level: 1 });

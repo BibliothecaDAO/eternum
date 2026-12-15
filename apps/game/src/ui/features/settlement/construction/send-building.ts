@@ -42,13 +42,11 @@ export const sendBuilding = ({
   realmId,
   type,
   plot,
-  useSimpleCost,
   from,
 }: {
   realmId: number;
   type: BuildingType;
   plot: HexPosition;
-  useSimpleCost: boolean;
   from?: SentFrom;
 }): Promise<string | null> =>
   sendOnce("plot", plotKey(realmId, plot), { type, plot: { col: plot.col, row: plot.row } }, async () => {
@@ -56,7 +54,6 @@ export const sendBuilding = ({
       structureId: realmId,
       buildingType: type,
       hex: plot,
-      useSimpleCost,
     });
     if (from?.isOpen()) from.close();
     return sent;

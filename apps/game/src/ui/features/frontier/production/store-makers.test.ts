@@ -49,7 +49,7 @@ const surfaces = (bane: boolean, kind: "wheat" | "troops", category: number) => 
   const now = firstBaneDay(store);
   if (bane) ashFallToday(store, now);
   const reading = readRealmStore(store, row, readExpeditionRules(store, 1)!, kind, { now });
-  const build = readBuildOptions(store, row, false, now)!.find((option) => option.category === category)!;
+  const build = readBuildOptions(store, row, now)!.find((option) => option.category === category)!;
   const standing = new ResourceManager(store, 7).current(kind === "wheat" ? ResourcesIds.Wheat : ResourcesIds.Knight)!
     .production!.building_count;
   return {

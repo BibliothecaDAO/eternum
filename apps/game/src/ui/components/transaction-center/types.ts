@@ -31,8 +31,6 @@ const TX_MESSAGES: Record<TransactionType, string> = {
   [TransactionType.PLACE_BUILDINGS]: "Building built",
   [TransactionType.RAISE_BUILDING]: "Building raised",
   [TransactionType.DESTROY_BUILDING]: "Building deleted",
-  [TransactionType.PAUSE_BUILDING_PRODUCTION]: "Production paused",
-  [TransactionType.RESUME_BUILDING_PRODUCTION]: "Production resumed",
   [TransactionType.LEVEL_UP]: "Realm upgraded",
   [TransactionType.SEND]: "Resources sent",
   [TransactionType.ARRIVALS_OFFLOAD]: "Arrivals unloaded",

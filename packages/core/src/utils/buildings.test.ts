@@ -25,7 +25,7 @@ const storeWith = (category: BuildingType, standing: number, board: boolean) => 
 };
 
 const nextCost = (category: BuildingType, standing: number, board = false) =>
-  getBuildingCosts(REALM, storeWith(category, standing, board), category, false)![0].amount;
+  getBuildingCosts(REALM, storeWith(category, standing, board), category)![0].amount;
 
 beforeEach(() => {
   vi.spyOn(configManager, "isCommandEnabled").mockReturnValue(false);
@@ -60,7 +60,7 @@ it("counts a raised mine as a copy for the next one, where the game raises build
   vi.spyOn(configManager, "getBuildingBaseCostPercentIncrease").mockReturnValue(INCREASE_BPS);
   vi.spyOn(configManager, "getBuildingCosts").mockReturnValue([{ resource: ResourcesIds.Labor, amount: BASE }]);
   const ironwood = storeWith(BuildingType.ResourceIronwood, 2, false);
-  const next = () => getBuildingCosts(REALM, ironwood, BuildingType.ResourceWood, true)![0].amount;
+  const next = () => getBuildingCosts(REALM, ironwood, BuildingType.ResourceWood)![0].amount;
 
   expect(next()).toBe(chainCost(BASE, 1));
   vi.spyOn(configManager, "isCommandEnabled").mockImplementation((command) => command === "RaiseBuilding");
@@ -73,7 +73,7 @@ it("charges a board building only its surcharged base: tiers are bought once for
   vi.spyOn(configManager, "getBuildingCosts").mockReturnValue([{ resource: ResourcesIds.Labor, amount: 100 }]);
   const base = storeWith(BuildingType.ResourceWheat, 2, true) as { get: (model: string) => unknown };
   const legendaryFarms = { get: (model: string) => (model === "RealmKnowledge" ? { learned: 4n } : base.get(model)) };
-  expect(getBuildingCosts(REALM, legendaryFarms as never, BuildingType.ResourceWheat, true)).toEqual([
+  expect(getBuildingCosts(REALM, legendaryFarms as never, BuildingType.ResourceWheat)).toEqual([
     { resource: ResourcesIds.Labor, amount: chainCost(100, 3) },
   ]);
 });
@@ -88,9 +88,9 @@ it("knows no cost without a structure, or before the structure's fact is synchro
       model === "Structure" ? undefined : (synced as { get: (m: string) => unknown }).get(model),
   };
 
-  expect(getBuildingCosts(undefined, synced, BuildingType.ResourceWood, false)).toBeUndefined();
-  expect(getBuildingCosts(REALM, unsynced as never, BuildingType.ResourceWood, false)).toBeUndefined();
-  expect(getBuildingCosts(REALM, synced, BuildingType.ResourceWood, false)).toEqual([
+  expect(getBuildingCosts(undefined, synced, BuildingType.ResourceWood)).toBeUndefined();
+  expect(getBuildingCosts(REALM, unsynced as never, BuildingType.ResourceWood)).toBeUndefined();
+  expect(getBuildingCosts(REALM, synced, BuildingType.ResourceWood)).toEqual([
     { resource: ResourcesIds.Wood, amount: chainCost(BASE, 3) },
   ]);
 });

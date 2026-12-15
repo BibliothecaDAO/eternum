@@ -43,7 +43,6 @@ import {
   FRIEND_GLORY,
   formatClockTime,
   formatDuration,
-  RealmLevels,
   ResourcesIds,
   formatCharge,
   formatRate,
@@ -2917,20 +2916,9 @@ const RESOURCE_TABLE_WORDS = {
   yourStructures: "Your structures",
 } as const;
 
-const TRANSFER_WINDOW_WORDS = {
-  landsIn: (minutes: number) => `lands in ${minutes} min`,
-} as const;
-
 const CONSTRUCTION_WORDS = {
   buildFailed: "Building failed. Please try again.",
 } as const;
-
-const CASTLE_OPENS: Record<RealmLevels, string | undefined> = {
-  [RealmLevels.Settlement]: undefined,
-  [RealmLevels.City]: "Opens level 2",
-  [RealmLevels.Kingdom]: "Opens level 3 mines",
-  [RealmLevels.Empire]: undefined,
-};
 
 const BUILDING_LINE_WORDS = {
   raise: (building: string) => `Raise to ${building}`,
@@ -2938,7 +2926,7 @@ const BUILDING_LINE_WORDS = {
   raiseFailed: "The building could not be raised.",
   lastOne: (resource: string) => `Last one: ${resource.toLowerCase()} stops`,
   mines: (troops: string) => `${troops}' mines`,
-  castleOpens: (castle: RealmLevels) => CASTLE_OPENS[castle],
+  opensMines: (levels: readonly number[]) => `Opens level ${levels.join(" and ")} mines`,
 } as const;
 
 const PRODUCTION_WORDS = {
@@ -3433,7 +3421,6 @@ const en = {
   armyCreation: ARMY_CREATION_WORDS,
   battleLab: BATTLE_LAB_WORDS,
   resourceTable: RESOURCE_TABLE_WORDS,
-  transferWindow: TRANSFER_WINDOW_WORDS,
   construction: CONSTRUCTION_WORDS,
   buildingLine: BUILDING_LINE_WORDS,
   production: PRODUCTION_WORDS,

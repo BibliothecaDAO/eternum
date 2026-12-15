@@ -328,7 +328,7 @@ describe("a row pressed to choose it", () => {
         <>
           <HudRow
             title="Hetokamohuti"
-            detail={words.transferWindow.landsIn(2)}
+            detail={words.buildingLine.canRaise}
             selected
             onClick={() => pick("Hetokamohuti")}
           />

@@ -94,8 +94,6 @@ interface UIStore {
   militaryMapVersion: number;
   bumpMilitaryMapVersion: () => void;
   // labor
-  useSimpleCost: boolean;
-  setUseSimpleCost: (useSimpleCost: boolean) => void;
   // camera follow
   isFollowingArmy: boolean;
   setIsFollowingArmy: (following: boolean) => void;
@@ -233,11 +231,6 @@ export const useUIStore = create(
     ...createRealmStoreSlice(set),
     ...createWorldStoreSlice(set),
     // labor
-    useSimpleCost: readLocalBool("useSimpleCost", true),
-    setUseSimpleCost: (useSimpleCost: boolean) => {
-      set({ useSimpleCost });
-      localStorage.setItem("useSimpleCost", String(useSimpleCost));
-    },
     // camera follow
     isFollowingArmy: false,
     setIsFollowingArmy: (following: boolean) => {

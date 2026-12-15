@@ -1,5 +1,8 @@
 import { nativeFactSchemaIdentity } from "../../../../contracts/l3/world-native/schema/client.gen";
-import { nativeResearchConstants as research } from "../../../../contracts/l3/world-native/schema/balance.gen";
+import {
+  nativeBlitzBuildingConstants as raises,
+  nativeResearchConstants as research,
+} from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { describe, expect, it } from "vitest";
 import { type DecodedEvent, nameCommands, researchRows, shareOf } from "./commands";
 import { Counts, usageReport } from "./findings";
@@ -57,6 +60,16 @@ const named = (
 ) => nameCommands(events, modes, nativeFactSchemaIdentity);
 
 describe("naming a transaction by what it wrote", () => {
+  it("names a Blitz building paid for a Build, and one raised in place a Raise building", () => {
+    const first = raises.RAISED_TO.findIndex((to) => to !== 0) + 1;
+    const paid = (category: number) => story("BuildingPaymentStory", { category: hex(category), cost: [] });
+    const rows = named([...tx(2, paid(first)), ...tx(2, paid(raises.RAISED_TO[first - 1]!))]);
+    expect(rows.map(({ command, options }) => [command, options.building])).toEqual([
+      ["Build", first],
+      ["Raise building", raises.RAISED_TO[first - 1]],
+    ]);
+  });
+
   it("names a storyless step to a neighbouring tile a Move by the army's owner", () => {
     const rows = named([
       ...tx(1, structure("0x1", PLAYER), army("0xa", "0x1")),

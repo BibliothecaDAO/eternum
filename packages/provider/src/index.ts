@@ -587,7 +587,7 @@ export class EternumProvider extends EventEmitter {
           structure_id: props.entity_id,
           directions: props.directions,
           category: props.building_category,
-          use_simple: props.use_simple,
+          use_simple: true,
         },
       },
       TransactionType.CREATE_BUILDING,
@@ -784,22 +784,6 @@ export class EternumProvider extends EventEmitter {
       props.signer,
       { kind: "DestroyBuilding", value: { structure_id: props.entity_id, coord: props.building_coord } },
       TransactionType.DESTROY_BUILDING,
-    );
-  }
-
-  public async pause_production(props: SystemProps.PauseProductionProps) {
-    return this.submitCommand(
-      props.signer,
-      { kind: "PauseBuildingProduction", value: { structure_id: props.entity_id, coord: props.building_coord } },
-      TransactionType.PAUSE_BUILDING_PRODUCTION,
-    );
-  }
-
-  public async resume_production(props: SystemProps.ResumeProductionProps) {
-    return this.submitCommand(
-      props.signer,
-      { kind: "ResumeBuildingProduction", value: { structure_id: props.entity_id, coord: props.building_coord } },
-      TransactionType.RESUME_BUILDING_PRODUCTION,
     );
   }
 

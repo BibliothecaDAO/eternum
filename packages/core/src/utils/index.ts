@@ -6,7 +6,7 @@ export * from "./army-relics";
 export * from "./biome";
 export * from "./buildings";
 export * from "./building-line";
-export * from "./building-cost-mode";
+export * from "./building-copy-cost";
 export * from "./canonical-realm";
 export * from "./castle-reach";
 export * from "./attack-forecast";

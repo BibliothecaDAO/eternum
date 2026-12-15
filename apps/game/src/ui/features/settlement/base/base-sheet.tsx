@@ -30,12 +30,10 @@ import { knownAmount } from "@/ui/utils/utils";
 import {
   buildablePlotCount,
   buildingCostRise,
-  configManager,
   getBalance,
   getBuildingCosts,
   getRealmInfo,
   raisedLineOf,
-  resolveUseSimpleCost,
 } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
@@ -50,7 +48,7 @@ import {
 } from "@bibliothecadao/types";
 import { useState } from "react";
 
-import { type LineLevel, lineName, readLine, readRaise } from "./building-lines";
+import { castleOpens, type LineLevel, lineName, readLine, readRaise } from "./building-lines";
 import { LineRows, Makes } from "./line-rows";
 
 const BASE_MODELS = [
@@ -70,8 +68,6 @@ export const BaseSheet = ({ realm, onClose }: { realm: Realm; onClose: () => voi
   const tick = useCurrentDefaultTick();
   const mode = useGameModeConfig();
   const names = usePlayerNames();
-  const requestedSimpleCost = useUIStore((state) => state.useSimpleCost);
-  const useSimpleCost = resolveUseSimpleCost(configManager.buildingCostMode, requestedSimpleCost);
   const [picked, setPicked] = useState<BlitzBuilding | "castle" | null>(null);
   const setSelectedBuildingHex = useUIStore((state) => state.setSelectedBuildingHex);
   const tappedBuilding = useTappedBuilding(realm);
@@ -85,14 +81,13 @@ export const BaseSheet = ({ realm, onClose }: { realm: Realm; onClose: () => voi
   const realmId = safeInteger(realm.entity_id);
   const levelUp = useRealmLevelUp(realmId);
   const plots = plotsHeld(store, realm);
-  const cost = chosen === null ? [] : (getBuildingCosts(realmId, store, chosen, useSimpleCost) ?? []);
+  const cost = chosen === null ? [] : (getBuildingCosts(realmId, store, chosen) ?? []);
   const refusal =
     chosen === null
       ? undefined
       : buildRefusal({
           entityId: realmId,
           buildingType: chosen,
-          useSimpleCost,
           store,
           realm: getRealmInfo(realmId, store, names.text),
           mode,
@@ -110,7 +105,7 @@ export const BaseSheet = ({ realm, onClose }: { realm: Realm; onClose: () => voi
     if (!plot) return;
     AudioManager.getInstance().play("ui.build_place");
     try {
-      await sendBuilding({ realmId, type: building, plot, useSimpleCost });
+      await sendBuilding({ realmId, type: building, plot });
     } catch (error) {
       toast.failed(error, words.construction.buildFailed);
     }
@@ -219,7 +214,7 @@ const CastleFoot = ({ levelUp, refusal }: { levelUp: RealmLevelUp; refusal: Refu
           prices={levelUp.requirements.map(({ resource, amount }) => ({ of: storePriceKind(resource), amount }))}
         />
         <Gives gives={{ icon: "hexagon", value: formatAmount(buildablePlotCount(levelUp.nextLevel)) }} />
-        {words.buildingLine.castleOpens(levelUp.nextLevel)}
+        {castleOpens(levelUp.nextLevel)}
       </span>
     </span>
   );

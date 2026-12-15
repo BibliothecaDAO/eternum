@@ -1,7 +1,15 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { BLITZ_BUILDING_TYPES, BuildingType, rankName, resourceName, ResourcesIds } from "@bibliothecadao/types";
+import {
+  BLITZ_BUILDING_TYPES,
+  BUILDINGS_CENTER,
+  BuildingType,
+  getHexDistance,
+  rankName,
+  resourceName,
+  ResourcesIds,
+} from "@bibliothecadao/types";
 import type { GameClient } from "@bibliothecadao/eternum";
 
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -20,7 +28,7 @@ import { BaseSheet } from "./base-sheet";
 
 let unmount = () => {};
 
-beforeEach(() => useUIStore.setState({ isSpectating: false, selectedBuildingHex: null, useSimpleCost: false }));
+beforeEach(() => useUIStore.setState({ isSpectating: false, selectedBuildingHex: null }));
 afterEach(() => {
   unmount();
   disposeGameSyncSession();
@@ -36,7 +44,9 @@ const openBase = (
 ) => {
   const store = installLabGame("blitz", false);
   installBlitzBase(store, { [ResourcesIds.Labor]: labor, [ResourcesIds.Essence]: essence }, { level, buildings });
-  const placeBuilding = vi.fn((_order: unknown) => Promise.resolve({ transaction_hash: "0x1" }));
+  const placeBuilding = vi.fn((_order: { hex: { col: number; row: number } }) =>
+    Promise.resolve({ transaction_hash: "0x1" }),
+  );
   const raiseBuilding = vi.fn((_order: unknown) => Promise.resolve({ transaction_hash: "0x1" }));
   installActiveGameClient({
     connect() {},
@@ -72,6 +82,8 @@ const openBase = (
 const CITY = 1;
 const KINGDOM = 2;
 const COPPER_MINE = { col: 10, row: 11 };
+const fromCastle = (plot: { col: number; row: number }) =>
+  getHexDistance({ col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] }, plot);
 
 it("shows the nine buildings with their copies and what they make together a minute", () => {
   const { host, cards, card } = openBase(1_500);
@@ -101,7 +113,7 @@ it("stands a ghost on the board only for a building the stock can pay", () => {
 });
 
 it("sends the chosen building to the nearest open plot", async () => {
-  const { choose, build, placeBuilding } = openBase(1_500);
+  const { choose, build, placeBuilding } = openBase(1_500, { level: CITY });
   expect(build()).toBeUndefined();
   choose(BuildingType.ResourceWood);
   await act(async () => build()!.click());
@@ -110,6 +122,7 @@ it("sends the chosen building to the nearest open plot", async () => {
     structureId: BASE_REALM_ID,
     buildingType: BuildingType.ResourceWood,
   });
+  expect(fromCastle(placeBuilding.mock.calls[0][0].hex)).toBe(1);
 });
 
 it("sends the chosen building to the plot the player tapped", async () => {
@@ -131,10 +144,14 @@ it("sends nothing for a building the stock cannot pay", async () => {
 });
 
 it("opens a line on its three levels and raises the mine nearest the castle", async () => {
-  const { card, choose, row, raise, raiseBuilding } = openBase(1_500, { level: CITY, essence: 300 });
+  const { card, choose, row, raise, raiseBuilding } = openBase(1_500, {
+    level: CITY,
+    essence: 300,
+    buildings: [...TWO_FARMS_AND_A_MINE, [BuildingType.ResourceCopper, 12, 10]],
+  });
   expect(card(BuildingType.ResourceCopper).dataset.canRaise).toBe("true");
   choose(BuildingType.ResourceCopper);
-  expect(row(BuildingType.ResourceCopper).textContent).toContain(words.shop.packCount(1));
+  expect(row(BuildingType.ResourceCopper).textContent).toContain(words.shop.packCount(2));
   expect(row(BuildingType.ResourceColdIron).textContent).toContain(words.shop.packCount(0));
   expect(raise(BuildingType.ResourceColdIron)).toBeNull();
   expect(raise(BuildingType.ResourceAdamantine)).toBeNull();
@@ -195,5 +212,5 @@ it("says what the next castle opens, with its price", () => {
   const { host } = openBase(5_000);
   const next = [...host.querySelectorAll("button")].find((button) => button.textContent === rankName(CITY))!;
   act(() => next.click());
-  expect(host.querySelector("[data-build-chosen]")!.textContent).toContain(words.buildingLine.castleOpens(CITY)!);
+  expect(host.querySelector("[data-build-chosen]")!.textContent).toContain(words.buildingLine.opensMines([2]));
 });

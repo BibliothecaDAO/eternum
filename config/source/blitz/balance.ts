@@ -1,6 +1,7 @@
 import {
   BiomeType,
   BLITZ_BUILDING_TYPES,
+  BLITZ_MINE_TROOPS,
   type BlitzBuilding,
   BuildingType,
   getProducedResource,
@@ -83,11 +84,9 @@ const troopRecipe = (material: ResourcesIds): ResourceCost[] => [
   { resource: material, amount: 0.08 },
 ];
 
-const blitzTroopRecipes: Record<number, ResourceCost[]> = {
-  [ResourcesIds.Knight]: troopRecipe(ResourcesIds.Copper),
-  [ResourcesIds.Archer]: troopRecipe(ResourcesIds.Wood),
-  [ResourcesIds.Paladin]: troopRecipe(ResourcesIds.Coal),
-};
+const blitzTroopRecipes: Record<number, ResourceCost[]> = Object.fromEntries(
+  Object.entries(BLITZ_MINE_TROOPS).map(([mine, troop]) => [troop, troopRecipe(getProducedResource(Number(mine))!)]),
+);
 
 const blitzRealmUpgradeCosts = {
   [RealmLevels.Settlement]: [],

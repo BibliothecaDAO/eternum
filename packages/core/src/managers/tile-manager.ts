@@ -110,7 +110,6 @@ export class TileManager {
     structureEntityId: ID,
     buildingType: BuildingType,
     hexCoords: HexPosition,
-    useSimpleCost: boolean,
   ) => {
     const { col, row } = hexCoords;
     if (this.isHexOccupied({ col, row })) {
@@ -127,7 +126,6 @@ export class TileManager {
       return await this.systemCalls.create_building({
         ...building,
         directions: getDirectionsArray([BUILDINGS_CENTER[0], BUILDINGS_CENTER[1]], [col, row]),
-        use_simple: useSimpleCost,
       });
     } catch (error) {
       console.error(error);
@@ -147,22 +145,6 @@ export class TileManager {
 
   destroyBuilding = async (signer: GameplayAccount, structureEntityId: ID, col: number, row: number) => {
     await this.systemCalls.destroy_building({
-      signer,
-      entity_id: structureEntityId,
-      building_coord: { alt: DEFAULT_COORD_ALT, x: col, y: row },
-    });
-  };
-
-  pauseProduction = async (signer: GameplayAccount, structureEntityId: ID, col: number, row: number) => {
-    await this.systemCalls.pause_production({
-      signer,
-      entity_id: structureEntityId,
-      building_coord: { alt: DEFAULT_COORD_ALT, x: col, y: row },
-    });
-  };
-
-  resumeProduction = async (signer: GameplayAccount, structureEntityId: ID, col: number, row: number) => {
-    await this.systemCalls.resume_production({
       signer,
       entity_id: structureEntityId,
       building_coord: { alt: DEFAULT_COORD_ALT, x: col, y: row },

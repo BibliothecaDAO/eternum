@@ -237,7 +237,6 @@ function createClientGame(client: GameClient, heraldConfirmations?: HeraldConfir
             structureId,
             buildingType: BuildingType.ResourceWood,
             hex: MINE_PLOT,
-            useSimpleCost: true,
           });
     },
     submit: (signer, act) => captureSubmission(client, heraldConfirmations, awaitingHash, signer.address, act),

@@ -5,14 +5,21 @@ import {
   CapacityConfig,
   TickIds,
   TroopType,
+  ResourcesIds,
   RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import { hash } from "starknet";
+import blitz from "../../../../config/generated/blitz.madara.json";
+import frontier from "../../../../config/generated/frontier.madara.json";
 import { NativeFactStore } from "../client/native-fact-store";
 import { mapCenter } from "../utils/map-center";
 import { ClientConfigManager } from "./config-manager";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 import { nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
+
+type PresetBuildings = {
+  configuration: { buildings: Record<"simpleBuildingCost" | "complexBuildingCosts", Record<string, unknown[]>> };
+};
 
 function fixture(gameId = 54) {
   const store = new NativeFactStore();
@@ -41,6 +48,40 @@ describe("native immutable configuration", () => {
       population_cost: 5,
       capacity_grant: 12,
     });
+  });
+
+  it.each([
+    ["the labor to place it", [{ resource_type: ResourcesIds.Labor, amount: 150n * RESOURCE_PRECISION_BIGINT }], []],
+    [
+      "the essence to raise it",
+      [],
+      [{ resource_type: ResourcesIds.Essence, amount: 300n * RESOURCE_PRECISION_BIGINT }],
+    ],
+  ])("prices a building by the one cost its rule holds: %s", (_, simple_cost, complex_cost) => {
+    const { manager, write } = fixture();
+    write("BuildingRule", [54, BuildingType.ResourceColdIron], {
+      game_id: 54,
+      category: BuildingType.ResourceColdIron,
+      population_cost: 0,
+      capacity_grant: 0,
+      simple_cost,
+      complex_cost,
+    });
+    const [{ resource_type, amount }] = [...simple_cost, ...complex_cost];
+    expect(manager.getBuildingCosts(BuildingType.ResourceColdIron)).toEqual([
+      { resource: resource_type, amount: Number(amount / RESOURCE_PRECISION_BIGINT) },
+    ]);
+  });
+
+  it.each([
+    ["frontier", frontier],
+    ["blitz", blitz],
+  ])("finds in the %s preset no building with two costs", (_, preset) => {
+    const { simpleBuildingCost, complexBuildingCosts } = (preset as never as PresetBuildings).configuration.buildings;
+    const both = Object.keys(complexBuildingCosts).filter(
+      (category) => complexBuildingCosts[category].length > 0 && (simpleBuildingCost[category] ?? []).length > 0,
+    );
+    expect(both).toEqual([]);
   });
 
   it("throws for absent building rules instead of granting zero-cost population", () => {
@@ -77,7 +118,7 @@ describe("native immutable configuration", () => {
       expect(manager.getRecipeOutput(resource, true)).toBeTypeOf("number");
     }
     for (let category = 1; category <= 40; category++)
-      expect(manager.getBuildingCosts(category as BuildingType, false)).toEqual([]);
+      expect(manager.getBuildingCosts(category as BuildingType)).toEqual([]);
   });
 
   it("refuses a keyed rule the game does not define: loud in dev, unknown in production", () => {
@@ -86,7 +127,7 @@ describe("native immutable configuration", () => {
     vi.stubEnv("NODE_ENV", "production");
     try {
       expect(manager.getRecipeOutput(23, true)).toBeUndefined();
-      expect(manager.getBuildingCosts(BuildingType.WorkersHut, true)).toBeUndefined();
+      expect(manager.getBuildingCosts(BuildingType.WorkersHut)).toBeUndefined();
     } finally {
       vi.unstubAllEnvs();
     }

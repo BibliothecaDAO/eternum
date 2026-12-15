@@ -18,7 +18,6 @@ import {
 import type { NativeFactStore } from "../client/native-fact-store";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 
-import { buildingCostModeOf, type BuildingCostMode } from "../utils/building-cost-mode";
 import { enabledHelpTransfers, type HelpBetween, type HelpTransfer } from "../utils/army-help";
 import { type GameCommand, isCommandEnabled, isModeRuleEnabled } from "../utils/mode-rules";
 import { tierStrength } from "../utils/tier-strength";
@@ -130,14 +129,10 @@ export class ClientConfigManager {
       .map((row) => row.category as BuildingType)
       .toSorted((a, b) => a - b);
   }
-  getBuildingCosts(buildingType: BuildingType, simple: boolean) {
+  getBuildingCosts(buildingType: BuildingType) {
     const rule = this.facts().get("BuildingRule", { game_id: this.gameId, category: buildingType });
     if (!rule) return missingRule(`building rule for building ${buildingType}`);
-    return displayAmounts(simple ? rule.simple_cost : rule.complex_cost);
-  }
-  /** Which building costs this game's rules carry; see buildingCostModeOf. */
-  get buildingCostMode(): BuildingCostMode {
-    return buildingCostModeOf(this.facts().inGame("BuildingRule", this.gameId));
+    return displayAmounts(rule.simple_cost.length > 0 ? rule.simple_cost : rule.complex_cost);
   }
   get mapCenter() {
     return this.getMapCenter();

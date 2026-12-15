@@ -58,7 +58,6 @@ const LISTS: Record<Game, Group[]> = {
       items: [
         part("guidance", "Guidance"),
         part("blitz-build", "Base"),
-        part("construction", "Construction cards"),
         part("deploy", "Deploy"),
         part("panels", "Panels"),
         part("area-d", "Area D"),

@@ -18,13 +18,10 @@ const setup = ({ occupied = false, commands = ["CreateBuilding"] as NativeComman
   } as unknown as NativeFactStore;
   const manager = TileManager.forStructure(store, { create_building, place_buildings } as unknown as SystemCalls, 1);
   const place = () =>
-    manager.placeBuilding(
-      { address: "0xabc" } as GameplayAccount,
-      1,
-      BuildingType.ResourceWheat,
-      { col: BUILDINGS_CENTER[0] + 1, row: BUILDINGS_CENTER[1] },
-      true,
-    );
+    manager.placeBuilding({ address: "0xabc" } as GameplayAccount, 1, BuildingType.ResourceWheat, {
+      col: BUILDINGS_CENTER[0] + 1,
+      row: BUILDINGS_CENTER[1],
+    });
   return { create_building, place_buildings, place, manager };
 };
 
@@ -87,18 +84,14 @@ it("draws Farms, Workshops and Supply yards at their row's tier", () => {
 
 it("builds a Scout producer without buying Scouting research", async () => {
   const { manager, create_building } = setup();
-  await manager.placeBuilding(
-    { address: "0xabc" } as GameplayAccount,
-    1,
-    BuildingType.ScoutsLodge,
-    { col: 11, row: 10 },
-    true,
-  );
+  await manager.placeBuilding({ address: "0xabc" } as GameplayAccount, 1, BuildingType.ScoutsLodge, {
+    col: 11,
+    row: 10,
+  });
   expect(create_building).toHaveBeenCalledWith({
     signer: { address: "0xabc" },
     entity_id: 1,
     directions: expect.any(Array),
     building_category: BuildingType.ScoutsLodge,
-    use_simple: true,
   });
 });

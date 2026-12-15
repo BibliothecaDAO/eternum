@@ -1,24 +1,41 @@
-import { BuildingType } from "@bibliothecadao/types";
-import { expect, it } from "vitest";
+import { BuildingType, buildingName } from "@bibliothecadao/types";
+import { afterEach, expect, it } from "vitest";
+
+import { disposeGameSyncSession } from "@/sync/active-game-client";
+import { installBlitzBase } from "@/testing/frontier/blitz-base-fixture";
+import { installLabGame } from "@/testing/frontier/fixture-game";
 import { createBuildingMilestones } from "./building-milestones";
-const barracks = (structure: bigint) => ({ structure_id: structure, category: BuildingType.ResourceKnightT3 });
-it("fires once per structure, including a second structure, regardless of deployments or building count", () => {
+
+const TOP = BuildingType.ResourceAdamantine;
+const top = (structure: bigint) => ({ structure_id: structure, category: TOP });
+
+const installBlitzGame = () => installBlitzBase(installLabGame("blitz", false), {});
+
+afterEach(() => disposeGameSyncSession());
+
+it("fires once per structure for the top of a raised line, including a second structure", () => {
+  installBlitzGame();
   const observe = createBuildingMilestones([]);
-  expect(observe(barracks(10n), true)).toBe("Barracks");
-  expect(observe(barracks(10n), true)).toBeNull();
-  expect(observe({ ...barracks(10n), category: BuildingType.ResourcePaladinT3 }, true)).toBeNull();
-  expect(observe(barracks(20n), true)).toBe("Barracks");
+  expect(observe(top(10n), true)).toBe(buildingName(TOP, false));
+  expect(observe(top(10n), true)).toBeNull();
+  expect(observe({ ...top(10n), category: BuildingType.ResourceHartwood }, true)).toBeNull();
+  expect(observe(top(20n), true)).toBe(buildingName(TOP, false));
 });
+
 it("marks snapshot and replay buildings seen without firing", () => {
-  const observe = createBuildingMilestones([barracks(10n)]);
-  expect(observe(barracks(10n), true)).toBeNull();
-  expect(observe(barracks(20n), false)).toBeNull();
-  expect(observe(barracks(20n), true)).toBeNull();
-  expect(observe(barracks(30n), true)).toBe("Barracks");
+  installBlitzGame();
+  const observe = createBuildingMilestones([top(10n)]);
+  expect(observe(top(10n), true)).toBeNull();
+  expect(observe(top(20n), false)).toBeNull();
+  expect(observe(top(20n), true)).toBeNull();
+  expect(observe(top(30n), true)).toBe(buildingName(TOP, false));
 });
-it("ignores T2 and names each T3 building", () => {
+
+it("ignores the levels below the top, and every building where nothing is raised", () => {
+  installBlitzGame();
   const observe = createBuildingMilestones([]);
-  expect(observe({ structure_id: 1n, category: BuildingType.ResourceKnightT2 }, true)).toBeNull();
-  expect(observe({ structure_id: 1n, category: BuildingType.ResourceArcherT3 }, true)).toBe("Archery Range");
-  expect(observe({ structure_id: 2n, category: BuildingType.ResourcePaladinT3 }, true)).toBe("Stables");
+  expect(observe({ structure_id: 1n, category: BuildingType.ResourceCopper }, true)).toBeNull();
+  expect(observe({ structure_id: 1n, category: BuildingType.ResourceColdIron }, true)).toBeNull();
+  installLabGame("frontier", false);
+  expect(createBuildingMilestones([])(top(2n), true)).toBeNull();
 });

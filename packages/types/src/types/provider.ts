@@ -46,7 +46,6 @@ export interface CreateBuildingProps extends SystemSigner {
   entity_id: BigNumberish;
   directions: BigNumberish[];
   building_category: BuildingType;
-  use_simple: boolean;
 }
 
 export interface PlaceBuildingsProps extends SystemSigner {
@@ -61,24 +60,6 @@ export interface RaiseBuildingProps extends SystemSigner {
 }
 
 export interface DestroyBuildingProps extends SystemSigner {
-  entity_id: BigNumberish;
-  building_coord: {
-    alt: boolean;
-    x: BigNumberish;
-    y: BigNumberish;
-  };
-}
-
-export interface PauseProductionProps extends SystemSigner {
-  entity_id: BigNumberish;
-  building_coord: {
-    alt: boolean;
-    x: BigNumberish;
-    y: BigNumberish;
-  };
-}
-
-export interface ResumeProductionProps extends SystemSigner {
   entity_id: BigNumberish;
   building_coord: {
     alt: boolean;

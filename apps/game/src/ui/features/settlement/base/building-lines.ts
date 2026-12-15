@@ -14,7 +14,14 @@ import {
   raisedBuilding,
 } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { BLITZ_MINE_TROOPS, buildingName, type BuildingType, resourceName } from "@bibliothecadao/types";
+import {
+  BLITZ_BUILDING_TYPES,
+  BLITZ_MINE_TROOPS,
+  buildingName,
+  type BuildingType,
+  type RealmLevels,
+  resourceName,
+} from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
 type Realm = NativeRows["Structure"];
@@ -39,6 +46,13 @@ export const lineName = (first: BuildingType): string => {
   return troop ? words.buildingLine.mines(resourceName(troop, false)) : buildingName(first, false);
 };
 
+export const castleOpens = (castle: RealmLevels): string | undefined => {
+  const levels = BLITZ_BUILDING_TYPES.flatMap((first) =>
+    buildingLine(first).flatMap((building, index) => (castleForBuilding(building) === castle ? [index + 1] : [])),
+  );
+  return levels.length > 0 ? words.buildingLine.opensMines([...new Set(levels)]) : undefined;
+};
+
 export const readRaise = (
   store: NativeFactStore,
   realm: Realm,
@@ -49,7 +63,7 @@ export const readRaise = (
   if (to === undefined || copies === 0 || castleItWaitsFor(realm, to) !== undefined) return undefined;
   const realmId = safeInteger(realm.entity_id);
   const held = (resource: number) => knownAmount(getBalance(realmId, resource, tick, store, realm.game_id).balance);
-  const prices = configManager.getBuildingCosts(to, false)!.map(({ resource, amount }) => ({
+  const prices = configManager.getBuildingCosts(to)!.map(({ resource, amount }) => ({
     resource,
     of: storePriceKind(resource),
     amount,
