@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "51c58c60a660e94a0bf4bf81b1191ade194321311b845d06720244f0e8dc56c5",
+  "schemaIdentity": "c321650d0691e84e485401d6a2b85d3467340128f8dbc41a2df5aa9a8c4327e8",
   "commandAbi": [
     {
       "type": "interface",
@@ -283,6 +283,14 @@
         },
         {
           "name": "FillRelics",
+          "type": "()"
+        },
+        {
+          "name": "Sword",
+          "type": "()"
+        },
+        {
+          "name": "Shield",
           "type": "()"
         }
       ]
@@ -1144,6 +1152,14 @@
       "scope": "game"
     },
     {
+      "name": "AccountGear",
+      "scope": "deployment"
+    },
+    {
+      "name": "AccountRating",
+      "scope": "deployment"
+    },
+    {
       "name": "PackClaimed",
       "scope": "game"
     },
@@ -1185,10 +1201,6 @@
     },
     {
       "name": "BlitzPoints",
-      "scope": "game"
-    },
-    {
-      "name": "HyperstructurePaid",
       "scope": "game"
     },
     {

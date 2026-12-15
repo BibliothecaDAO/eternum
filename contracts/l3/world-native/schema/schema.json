@@ -106,7 +106,8 @@
       "WELCOME_PACK_REROLLS": 1,
       "EXPEDITION_PACK_REFILLS": 3,
       "EXPEDITION_PACK_REROLLS": 3,
-      "EXPEDITION_PACK_FILL_RELICS": 1
+      "EXPEDITION_PACK_FILL_RELICS": 1,
+      "FIRST_ACCOUNT_WIDE_ITEM": 3
     },
     "family": {
       "FRONTIER": 1,
@@ -312,6 +313,49 @@
         ]
       },
       {
+        "name": "StoryEvent",
+        "prefix": [
+          "0x33b7d96bc1ff34b0a89214516b6ef5d2b8bdd9c301222eda2a1e96f78b84b96"
+        ],
+        "members": [
+          {
+            "name": "version",
+            "type": "core::integer::u8",
+            "kind": "key"
+          },
+          {
+            "name": "game_id",
+            "type": "core::integer::u32",
+            "kind": "key"
+          },
+          {
+            "name": "owner",
+            "type": "core::option::Option::<core::starknet::contract_address::ContractAddress>",
+            "kind": "key"
+          },
+          {
+            "name": "entity_id",
+            "type": "core::option::Option::<core::integer::u64>",
+            "kind": "key"
+          },
+          {
+            "name": "tx_hash",
+            "type": "core::felt252",
+            "kind": "key"
+          },
+          {
+            "name": "story",
+            "type": "world_native::ownership::Story",
+            "kind": "data"
+          },
+          {
+            "name": "timestamp",
+            "type": "core::integer::u64",
+            "kind": "data"
+          }
+        ]
+      },
+      {
         "name": "RowSet",
         "prefix": [
           "0x1381128f2a0228389d1eba9d3aa09f8ed24da656b884a49eea09a5ed2e87724"
@@ -364,49 +408,6 @@
           {
             "name": "values",
             "type": "core::array::Span::<core::felt252>",
-            "kind": "data"
-          }
-        ]
-      },
-      {
-        "name": "StoryEvent",
-        "prefix": [
-          "0x33b7d96bc1ff34b0a89214516b6ef5d2b8bdd9c301222eda2a1e96f78b84b96"
-        ],
-        "members": [
-          {
-            "name": "version",
-            "type": "core::integer::u8",
-            "kind": "key"
-          },
-          {
-            "name": "game_id",
-            "type": "core::integer::u32",
-            "kind": "key"
-          },
-          {
-            "name": "owner",
-            "type": "core::option::Option::<core::starknet::contract_address::ContractAddress>",
-            "kind": "key"
-          },
-          {
-            "name": "entity_id",
-            "type": "core::option::Option::<core::integer::u64>",
-            "kind": "key"
-          },
-          {
-            "name": "tx_hash",
-            "type": "core::felt252",
-            "kind": "key"
-          },
-          {
-            "name": "story",
-            "type": "world_native::ownership::Story",
-            "kind": "data"
-          },
-          {
-            "name": "timestamp",
-            "type": "core::integer::u64",
             "kind": "data"
           }
         ]
@@ -2617,6 +2618,55 @@
       "valueLength": 1
     },
     {
+      "name": "AccountGear",
+      "identity": "0x4163636f756e7447656172",
+      "scope": "deployment",
+      "keys": [
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress",
+          "feltLength": 1
+        },
+        {
+          "name": "item_kind",
+          "type": "world_native::fragments::ShopItemKind",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "count",
+          "type": "core::integer::u16",
+          "id": "0x636f756e74",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 1
+    },
+    {
+      "name": "AccountRating",
+      "identity": "0x4163636f756e74526174696e67",
+      "scope": "deployment",
+      "keys": [
+        {
+          "name": "account",
+          "type": "core::starknet::contract_address::ContractAddress",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "rating",
+          "type": "core::integer::u32",
+          "id": "0x726174696e67",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": 1
+    },
+    {
       "name": "PackClaimed",
       "identity": "0x5061636b436c61696d6564",
       "scope": "game",
@@ -2999,42 +3049,6 @@
         "meaning": "This player has not scored in this game yet.",
         "parentKeys": {
           "game_id": "game_id"
-        }
-      }
-    },
-    {
-      "name": "HyperstructurePaid",
-      "identity": "0x487970657273747275637475726550616964",
-      "scope": "game",
-      "keys": [
-        {
-          "name": "game_id",
-          "type": "core::integer::u32",
-          "feltLength": 1
-        },
-        {
-          "name": "entity_id",
-          "type": "core::integer::u64",
-          "feltLength": 1
-        }
-      ],
-      "members": [
-        {
-          "name": "until",
-          "type": "core::integer::u64",
-          "id": "0x756e74696c",
-          "feltLength": 1
-        }
-      ],
-      "keyLength": 2,
-      "valueLength": 1,
-      "absence": {
-        "parent": "Structure",
-        "value": "zero",
-        "meaning": "No holder has been paid for this hyperstructure yet.",
-        "parentKeys": {
-          "game_id": "game_id",
-          "entity_id": "entity_id"
         }
       }
     },
@@ -8405,7 +8419,7 @@
         },
         {
           "name": "pack_id",
-          "type": "core::integer::u8"
+          "type": "world_native::fragments::ShopPackId"
         }
       ]
     },
@@ -8438,6 +8452,14 @@
         {
           "name": "FillRelics",
           "type": "()"
+        },
+        {
+          "name": "Sword",
+          "type": "()"
+        },
+        {
+          "name": "Shield",
+          "type": "()"
         }
       ]
     },
@@ -8463,6 +8485,10 @@
         },
         {
           "name": "FillRelics10",
+          "type": "()"
+        },
+        {
+          "name": "SwordsShields5",
           "type": "()"
         }
       ]
@@ -11183,5 +11209,5 @@
       ]
     }
   },
-  "identity": "51c58c60a660e94a0bf4bf81b1191ade194321311b845d06720244f0e8dc56c5"
+  "identity": "c321650d0691e84e485401d6a2b85d3467340128f8dbc41a2df5aa9a8c4327e8"
 }

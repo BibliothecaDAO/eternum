@@ -148,11 +148,14 @@ export const nativeFragmentConstants = {
   "ITEM_PRICE_STAMINA_REFILL": 100,
   "ITEM_PRICE_OATH_REROLL": 25,
   "ITEM_PRICE_FILL_RELICS": 75,
+  "ITEM_PRICE_SWORD": 100,
+  "ITEM_PRICE_SHIELD": 100,
   "PACK_PRICE_WELCOME": 499,
   "PACK_PRICE_EXPEDITION": 299,
   "PACK_PRICE_REFILLS_10": 799,
   "PACK_PRICE_REROLLS_10": 199,
   "PACK_PRICE_FILL_RELICS_10": 499,
+  "PACK_PRICE_SWORDS_SHIELDS_5": 799,
   "WELCOME_PACK_FRAGMENTS": 500,
   "WELCOME_PACK_REFILLS": 1,
   "WELCOME_PACK_REROLLS": 1,
@@ -163,7 +166,9 @@ export const nativeFragmentConstants = {
   "REFILL_PACK_QTY": 10,
   "REROLL_PACK_QTY": 10,
   "FILL_RELICS_PACK_QTY": 10,
-  "STAMINA_REFILL_DAILY_LIMIT": 1
+  "SWORDS_SHIELDS_PACK_QTY": 5,
+  "STAMINA_REFILL_DAILY_LIMIT": 1,
+  "FIRST_ACCOUNT_WIDE_ITEM": 3
 } as const;
 export const nativeFamilyConstants = {
   "FRONTIER": 1,
@@ -329,4 +334,4 @@ export const nativeBlitzLands = {
     0
   ]
 } as const;
-export const nativeBalanceIdentity = "b5a379e590019fc3042f0d189cf55e58a40574b86d67298514907ae2fd09e8eb";
+export const nativeBalanceIdentity = "03fb646e6afca4ee50561dd67f11ee1943d1f686330459983141d9822ebd2156";

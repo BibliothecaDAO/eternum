@@ -131,6 +131,16 @@
         "account"
       ]
     },
+    "AccountGear": {
+      "owners": [
+        "account"
+      ]
+    },
+    "AccountRating": {
+      "owners": [
+        "account"
+      ]
+    },
     "PackClaimed": {
       "owners": [
         "account"

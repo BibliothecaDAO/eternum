@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "51c58c60a660e94a0bf4bf81b1191ade194321311b845d06720244f0e8dc56c5";
+export const nativeFactSchemaIdentity = "c321650d0691e84e485401d6a2b85d3467340128f8dbc41a2df5aa9a8c4327e8";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -112,7 +112,8 @@ export const nativeIdentifiers = {
     "WELCOME_PACK_REROLLS": 1,
     "EXPEDITION_PACK_REFILLS": 3,
     "EXPEDITION_PACK_REROLLS": 3,
-    "EXPEDITION_PACK_FILL_RELICS": 1
+    "EXPEDITION_PACK_FILL_RELICS": 1,
+    "FIRST_ACCOUNT_WIDE_ITEM": 3
   },
   "family": {
     "FRONTIER": 1,
@@ -220,11 +221,13 @@ export interface NativeRows {
   ExpeditionSpire: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly depth: number; readonly reveals: number; readonly location: ({ readonly alt: boolean; readonly x: number; readonly y: number }) | null };
   ExpeditionDiscovery: { readonly game_id: number; readonly structure_id: bigint; readonly epoch: bigint; readonly ruin_cleared: boolean };
   FragmentCredit: { readonly game_id: number; readonly id: bigint; readonly account: bigint; readonly amount: bigint };
-  PackCredit: { readonly game_id: number; readonly id: bigint; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" };
+  PackCredit: { readonly game_id: number; readonly id: bigint; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5" };
   Fragments: { readonly game_id: number; readonly account: bigint; readonly balance: bigint };
   Seal: { readonly game_id: number; readonly account: bigint; readonly granted_at: bigint };
-  AccountItem: { readonly game_id: number; readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics"; readonly count: number };
-  PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10"; readonly claimed: boolean };
+  AccountItem: { readonly game_id: number; readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics" | "Sword" | "Shield"; readonly count: number };
+  AccountGear: { readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics" | "Sword" | "Shield"; readonly count: number };
+  AccountRating: { readonly account: bigint; readonly rating: number };
+  PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5"; readonly claimed: boolean };
   QuestBoost: { readonly game_id: number; readonly account: bigint; readonly expires_at: bigint };
   GiftSealPurchase: { readonly game_id: number; readonly id: bigint; readonly buyer: bigint };
   SpendLords: { readonly game_id: number; readonly account: bigint; readonly available: bigint; readonly consumed: bigint; readonly swept: bigint };
@@ -235,7 +238,6 @@ export interface NativeRows {
   AspectHyperstructure: { readonly game_id: number; readonly aspect: number; readonly height: number };
   TriumphDay: { readonly game_id: number; readonly aspect: number; readonly stage: number; readonly day: bigint };
   BlitzPoints: { readonly game_id: number; readonly player: bigint; readonly points: bigint };
-  HyperstructurePaid: { readonly game_id: number; readonly entity_id: bigint; readonly until: bigint };
   PlayerStock: { readonly game_id: number; readonly player: bigint; readonly entity_id: bigint };
   RaceResult: { readonly game_id: number; readonly winner: (number) | null; readonly ended_at: bigint; readonly scheduled_end_at: bigint };
   BaneRules: { readonly game_id: number; readonly chance_step: number; readonly quorum_percent: number; readonly beast_percent: number; readonly stamina_percent: number; readonly production_percent: number; readonly quest_counts: readonly (bigint)[] };
@@ -323,8 +325,10 @@ export interface NativeKeys {
   PackCredit: { readonly game_id: number; readonly id: bigint };
   Fragments: { readonly game_id: number; readonly account: bigint };
   Seal: { readonly game_id: number; readonly account: bigint };
-  AccountItem: { readonly game_id: number; readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics" };
-  PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" };
+  AccountItem: { readonly game_id: number; readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics" | "Sword" | "Shield" };
+  AccountGear: { readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics" | "Sword" | "Shield" };
+  AccountRating: { readonly account: bigint };
+  PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" | "SwordsShields5" };
   QuestBoost: { readonly game_id: number; readonly account: bigint };
   GiftSealPurchase: { readonly game_id: number; readonly id: bigint };
   SpendLords: { readonly game_id: number; readonly account: bigint };
@@ -335,7 +339,6 @@ export interface NativeKeys {
   AspectHyperstructure: { readonly game_id: number; readonly aspect: number };
   TriumphDay: { readonly game_id: number; readonly aspect: number; readonly stage: number };
   BlitzPoints: { readonly game_id: number; readonly player: bigint };
-  HyperstructurePaid: { readonly game_id: number; readonly entity_id: bigint };
   PlayerStock: { readonly game_id: number; readonly player: bigint };
   RaceResult: { readonly game_id: number };
   BaneRules: { readonly game_id: number };
@@ -550,7 +553,8 @@ export const nativeFactModels = {
           "Expedition",
           "Refills10",
           "Rerolls10",
-          "FillRelics10"
+          "FillRelics10",
+          "SwordsShields5"
         ]
       }
     }
@@ -593,10 +597,42 @@ export const nativeFactModels = {
         "enum": [
           "StaminaRefill",
           "OathReroll",
-          "FillRelics"
+          "FillRelics",
+          "Sword",
+          "Shield"
         ]
       },
       "count": "u16"
+    }
+  },
+  "AccountGear": {
+    "keys": [
+      "account",
+      "item_kind"
+    ],
+    "scope": "deployment",
+    "fields": {
+      "account": "felt",
+      "item_kind": {
+        "enum": [
+          "StaminaRefill",
+          "OathReroll",
+          "FillRelics",
+          "Sword",
+          "Shield"
+        ]
+      },
+      "count": "u16"
+    }
+  },
+  "AccountRating": {
+    "keys": [
+      "account"
+    ],
+    "scope": "deployment",
+    "fields": {
+      "account": "felt",
+      "rating": "u32"
     }
   },
   "PackClaimed": {
@@ -615,7 +651,8 @@ export const nativeFactModels = {
           "Expedition",
           "Refills10",
           "Rerolls10",
-          "FillRelics10"
+          "FillRelics10",
+          "SwordsShields5"
         ]
       },
       "claimed": "boolean"
@@ -766,27 +803,6 @@ export const nativeFactModels = {
       "meaning": "This player has not scored in this game yet.",
       "parentKeys": {
         "game_id": "game_id"
-      }
-    }
-  },
-  "HyperstructurePaid": {
-    "keys": [
-      "game_id",
-      "entity_id"
-    ],
-    "scope": "game",
-    "fields": {
-      "game_id": "u32",
-      "entity_id": "u64",
-      "until": "u64"
-    },
-    "absence": {
-      "parent": "Structure",
-      "value": "zero",
-      "meaning": "No holder has been paid for this hyperstructure yet.",
-      "parentKeys": {
-        "game_id": "game_id",
-        "entity_id": "entity_id"
       }
     }
   },
@@ -2377,7 +2393,6 @@ export const nativeSyncScopes = {
   "TriumphDay": "shared",
   "RaceResult": "shared",
   "BlitzPoints": "shared",
-  "HyperstructurePaid": "shared",
   "PlayerStock": "shared",
   "WorldBane": "shared",
   "FirstTeamBane": "shared",
@@ -2448,6 +2463,16 @@ export const nativeSyncScopes = {
   },
   "Seal": "shared",
   "AccountItem": {
+    "owners": [
+      "account"
+    ]
+  },
+  "AccountGear": {
+    "owners": [
+      "account"
+    ]
+  },
+  "AccountRating": {
     "owners": [
       "account"
     ]

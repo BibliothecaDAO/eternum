@@ -83,8 +83,8 @@ export const nativeGamesWrites = [
 export interface NativeCommandPayloads {
   BuySeal: undefined;
   BuyGiftSeal: undefined;
-  BuyItem: { readonly item_kind: { readonly kind: "StaminaRefill"; readonly value: undefined } | { readonly kind: "OathReroll"; readonly value: undefined } | { readonly kind: "FillRelics"; readonly value: undefined }; readonly quantity: BigNumberish };
-  UseItem: { readonly item_kind: { readonly kind: "StaminaRefill"; readonly value: undefined } | { readonly kind: "OathReroll"; readonly value: undefined } | { readonly kind: "FillRelics"; readonly value: undefined }; readonly explorer_id: BigNumberish };
+  BuyItem: { readonly item_kind: { readonly kind: "StaminaRefill"; readonly value: undefined } | { readonly kind: "OathReroll"; readonly value: undefined } | { readonly kind: "FillRelics"; readonly value: undefined } | { readonly kind: "Sword"; readonly value: undefined } | { readonly kind: "Shield"; readonly value: undefined }; readonly quantity: BigNumberish };
+  UseItem: { readonly item_kind: { readonly kind: "StaminaRefill"; readonly value: undefined } | { readonly kind: "OathReroll"; readonly value: undefined } | { readonly kind: "FillRelics"; readonly value: undefined } | { readonly kind: "Sword"; readonly value: undefined } | { readonly kind: "Shield"; readonly value: undefined }; readonly explorer_id: BigNumberish };
   ChooseOath: { readonly explorer_id: BigNumberish; readonly expected_pick: BigNumberish; readonly oath: { readonly kind: "Some"; readonly value: BigNumberish } | { readonly kind: "None"; readonly value: undefined }; readonly replace: { readonly kind: "Some"; readonly value: BigNumberish } | { readonly kind: "None"; readonly value: undefined } };
   RerollOath: { readonly explorer_id: BigNumberish; readonly expected_pick: BigNumberish; readonly index: BigNumberish };
   ClaimDailyQuest: { readonly home: BigNumberish; readonly day: BigNumberish };
