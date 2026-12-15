@@ -2,7 +2,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
-const { configManager } = await import("@bibliothecadao/eternum");
+const { configManager, setBlockTimestampSource } = await import("@bibliothecadao/eternum");
 const { useAccountStore } = await import("@/hooks/store/use-account-store");
 const { LeftView } = await import("@/types");
 const { default: HexceptionScene } = await import("./hexception");
@@ -66,6 +66,7 @@ it.each([
 ] as const)("%s", async (_, held, view) => {
   vi.spyOn(configManager, "isGameOver").mockReturnValue(false);
   vi.spyOn(configManager, "getDevModeConfig").mockReturnValue({ dev_mode_on: true } as never);
+  setBlockTimestampSource(() => 0);
   useAccountStore.setState({ account: { address: "0x1" } as never });
   await realmView([...held]).onHexagonClick(OPEN_PLOT);
   expect(useUIStore.getState().leftNavigationView).toBe(LeftView[view]);
