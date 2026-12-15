@@ -38,13 +38,13 @@ const armyRow = (chain: NativeFactStore, explorerId: bigint) =>
  */
 const staminaSpent = (store: NativeFactStore, now: number): LabFact[] => {
   const [key, army] = armyRow(store, BigInt(SPIRE_ARMY));
-  const slot = [...store.entries("ArmySlot")].find(([, row]) => row.structure_id === army.owner && row.slot === 0);
+  const slot = [...store.entries("TroopSlot")].find(([, row]) => row.structure_id === army.owner && row.slot === 0);
   if (!slot) throw new Error("The upkeep army needs its home's first army slot");
   const [slotKey, row] = slot;
   return [
     { model: "ExplorerTroops", key, value: wire({ ...army, troops: { ...army.troops, stamina: { Slot: 0 } } }) },
     {
-      model: "ArmySlot",
+      model: "TroopSlot",
       key: slotKey,
       value: wire({
         ...row,

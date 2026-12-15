@@ -29,6 +29,12 @@ pub struct TroopDamageConfig {
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct ArmySlotRules {
+    pub first: u8,
+    pub most: u8,
+}
+
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub struct StaminaTierRules {
     pub t2_max_bonus: u16,
     pub t3_max_bonus: u16,

@@ -1,5 +1,5 @@
 import { GUARD_MODELS } from "@bibliothecadao/eternum/game-client";
-import { resolveExplorerCombatTroops } from "@bibliothecadao/eternum/troop-stamina";
+import { resolveExplorerCombatTroops, SLOT_MODELS } from "@bibliothecadao/eternum/troop-stamina";
 import { useTileAt } from "@/hooks/helpers/use-tile-at";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import {
@@ -42,7 +42,7 @@ export const useAttackTargetData = (
   } = useGame();
 
   const targetTile = useTileAt(targetHex.x, targetHex.y, targetAlt);
-  const guardsFacts = useNativeFacts(["ArmySlot", "ArmyRelicEffect", "ArmyProgress", ...GUARD_MODELS, "Structure"]);
+  const guardsFacts = useNativeFacts([...SLOT_MODELS, "ArmyRelicEffect", "ArmyProgress", ...GUARD_MODELS, "Structure"]);
 
   const currentDefaultTick = useCurrentDefaultTick();
   const attackerStructure = useNativeRow(

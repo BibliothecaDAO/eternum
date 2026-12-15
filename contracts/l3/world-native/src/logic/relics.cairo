@@ -90,14 +90,10 @@ pub mod RelicState {
                 let progress = crate::logic::progression::create(
                     key, crate::logic::research::learned(home), value.category,
                 );
-                // A slot's first army of the day starts full at its own maximum, trained Logistics included.
-                let maximum = crate::progression::stamina_max(progress, value.category, value.stamina_config);
-                let initial = crate::troops::Stamina { amount: maximum, ..value.initial };
-                return ResolvedArmySlot {
-                    stamina: army_slot_storage::allocate(
-                        key, value.home, value.epoch, value.allowance, value.slot, initial, maximum,
-                    ),
-                };
+                let maximum = crate::progression::stamina_max(
+                    progress, value.category, value.tier, value.stamina_config,
+                );
+                return ResolvedArmySlot { stamina: army_slot_storage::allocate(key, value, maximum) };
             }
             let mut explorer = crate::logic::troops::explorer(key).expect('missing slot explorer');
             let stamina = match action {
@@ -107,13 +103,15 @@ pub mod RelicState {
                     explorer.troops.stamina = stamina;
                     army_slot_storage::persist(key, previous, explorer.troops).stamina
                 },
-                ArmySlotAction::Release(stamina) => {
+                ArmySlotAction::Release((
+                    stamina, lost,
+                )) => {
                     if let crate::troops::StaminaSource::Slot(_) = explorer.troops.stamina {
                         crate::logic::army_relics::destroy(key);
                         crate::logic::progression::destroy(key);
                     }
                     explorer.troops.stamina = stamina;
-                    army_slot_storage::release(key, explorer);
+                    army_slot_storage::release(key, explorer, lost);
                     stamina
                 },
                 ArmySlotAction::Allocate(_) => panic!("allocation already handled"),

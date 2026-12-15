@@ -24,6 +24,7 @@
     "UpgradeLimits": "shared",
     "UpgradeRecipe": "shared",
     "StaminaTierRules": "shared",
+    "ArmySlotRules": "shared",
     "DepthRules": "shared",
     "GameRegistry": "shared",
     "GameRelease": "shared",
@@ -275,6 +276,11 @@
         "structure_id"
       ],
       "epoch": "epoch"
+    },
+    "TroopSlot": {
+      "entities": [
+        "structure_id"
+      ]
     },
     "ExplorerTroops": {
       "entities": [

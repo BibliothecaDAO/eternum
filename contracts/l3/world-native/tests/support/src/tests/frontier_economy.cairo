@@ -110,18 +110,3 @@ pub /// Stores exactly `amount`, under the limit, to leave a store a known room.
         amount,
     );
 }
-pub fn allow_armies(deployment: super::Deployment, home: ResourceKey) {
-    let original = IStructureOperationsDispatcher { contract_address: deployment.games }.structure(home).unwrap();
-    set_fixture(
-        deployment.games,
-        selector!("structures"),
-        selector!("structures"),
-        array![home.game_id.into(), home.entity_id.into()].span(),
-        crate::structures::StructureRecord {
-            owner: original.owner,
-            base: crate::structures::StructureBase { troop_max_explorer_count: 4, ..original.base },
-            resources_packed: original.resources_packed,
-            metadata: original.metadata,
-        },
-    );
-}

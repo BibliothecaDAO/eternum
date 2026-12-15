@@ -16,6 +16,7 @@ import { LAB_GAME, wire, type LabCommand, type LabFact, type LabScenario } from 
 import { type AbiItem, decodeCommandValue } from "@/testing/frontier/command-abi";
 import { seedArmyRelics } from "./relics-scenario";
 import { armySpent, spireScenario } from "./spire-scenario";
+import { armySlotKey } from "@bibliothecadao/eternum/troop-stamina";
 
 const FRAGMENTS_HELD = 1_500n;
 const STAMINA_LEFT = 20n;
@@ -58,8 +59,7 @@ export const shopScenario = (): LabScenario => {
 };
 
 const musteredInFirstSlot = (store: NativeFactStore, army: NativeRows["ExplorerTroops"], now: number): LabFact[] => {
-  const { day } = store.require("ArmyDay", { game_id: 1, explorer_id: army.explorer_id });
-  const slot = { game_id: 1, structure_id: army.owner, epoch: day, slot: 0 };
+  const slot = armySlotKey(army, 0);
   return [
     {
       model: "ExplorerTroops",
@@ -67,8 +67,8 @@ const musteredInFirstSlot = (store: NativeFactStore, army: NativeRows["ExplorerT
       value: wire({ ...army, troops: { ...army.troops, stamina: { Slot: slot.slot } } }),
     },
     {
-      model: "ArmySlot",
-      key: store.wireKeyOf("ArmySlot", slot) ?? "0x5a01",
+      model: "TroopSlot",
+      key: store.wireKeyOf("TroopSlot", slot) ?? "0x5a01",
       value: wire({
         ...slot,
         explorer_id: army.explorer_id,
@@ -148,12 +148,12 @@ const refillTaken = (
   const army = chain.require("ExplorerTroops", { game_id: 1, explorer_id: explorerId });
   if (!("Slot" in army.troops.stamina)) throw new Error("army has no slot");
   const { day } = chain.require("ArmyDay", { game_id: 1, explorer_id: explorerId });
-  const slotKey = { game_id: 1, structure_id: army.owner, epoch: day, slot: army.troops.stamina.Slot };
-  const counted = `${slotKey.structure_id}:${slotKey.epoch}:${slotKey.slot}`;
+  const slotKey = armySlotKey(army, army.troops.stamina.Slot);
+  const counted = `${slotKey.structure_id}:${slotKey.category}:${slotKey.slot}:${day}`;
   const used = refillsUsed.get(counted) ?? 0;
   if (used >= nativeFragmentConstants.STAMINA_REFILL_DAILY_LIMIT) throw new Error("no refill left today");
   refillsUsed.set(counted, used + 1);
-  const amount = chain.require("ArmySlot", slotKey).stamina.amount;
+  const amount = chain.require("TroopSlot", slotKey).stamina.amount;
   return armySpent(chain, explorerId, amount - max, now);
 };
 

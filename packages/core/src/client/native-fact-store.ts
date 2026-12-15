@@ -43,7 +43,7 @@ export type NativeFactResult<Row> = Known<Row>;
 type UnusedArmySlot = { unused: true; known?: never; unknown?: never };
 type AbsenceResult<M extends NativeModelName> =
   | NativeFactResult<NativeRows[M]>
-  | (M extends "ArmySlot" ? UnusedArmySlot : never);
+  | (M extends "TroopSlot" ? UnusedArmySlot : never);
 
 type Fact = NativeRows[NativeModelName];
 type StoredFact = { readonly row: Fact; readonly wireId: string };

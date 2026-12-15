@@ -1,7 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { sharedWords, RESOURCE_PRECISION_BIGINT, getTroopResourceId } from "@bibliothecadao/types";
+import { sharedWords, RESOURCE_PRECISION_BIGINT, ResourcesIds, getTroopResourceId } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
 // The home ring as the map knows it: explored and empty (one tile maybe taken), or not yet synced.
@@ -154,12 +154,12 @@ describe("the Deploy sheet", () => {
     const { store, row } = frontierDay();
     store.applyFacts([
       {
-        model: "ArmySlot",
+        model: "TroopSlot",
         key: "0x91",
         value: {
           game_id: 1,
           structure_id: 7,
-          epoch: "0",
+          category: 0,
           slot: 1,
           explorer_id: 0,
           stamina: { amount: "7", settled_at: "3", remainder: 0 },
@@ -227,12 +227,12 @@ describe("the Deploy sheet", () => {
       // Army 1 holds the first slot already; Army 2 takes the second: only the third is open.
       store.applyFacts([
         {
-          model: "ArmySlot",
+          model: "TroopSlot",
           key: "0x91",
           value: {
             game_id: 1,
             structure_id: 7,
-            epoch: "0",
+            category: 0,
             slot: 1,
             explorer_id: 71,
             stamina: { amount: "150", settled_at: "3", remainder: 0 },
@@ -332,6 +332,35 @@ describe("the Deploy sheet", () => {
     }
   });
 
+  it("drops the slot the Armies card named for another troop once the player picks Scouts, and offers the Scouts' own", () => {
+    const { store, row } = frontierDay();
+    const recipe = store.require("ProductionRecipe", { game_id: 1, resource_type: ResourcesIds.Knight });
+    store.applyFacts([
+      { model: "ProductionRecipe", key: "0xc1", value: wire({ ...recipe, resource_type: ResourcesIds.Paladin }) },
+      {
+        model: "ResourceBalance",
+        key: "0xc2",
+        value: wire({
+          game_id: 1,
+          entity_id: 7,
+          resource_type: ResourcesIds.Paladin,
+          balance: 600n * RESOURCE_PRECISION_BIGINT,
+        }),
+      },
+    ] as never);
+    openArmyDeployment({ structureId: 7, isExplorer: true, slot: 2 });
+    const { host, root } = render(store, row);
+    try {
+      click(host.querySelector(`button[aria-label="${sharedWords.frontierTroopNames[TroopType.Paladin].other}"]`)!);
+      expect(slotsOffered(host)).toEqual([["Army 1", "true"]]);
+      expect(field(host)).not.toBeNull();
+      expect(deployButton(host)).toBeDefined();
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+    }
+  });
+
   it("stops offering Deploy when the chosen slot becomes occupied without selecting another slot", () => {
     const { store, row } = frontierDay();
     const { host, root } = render(store, row);
@@ -341,12 +370,12 @@ describe("the Deploy sheet", () => {
       act(() =>
         store.applyFacts([
           {
-            model: "ArmySlot",
+            model: "TroopSlot",
             key: "0x92",
             value: {
               game_id: 1,
               structure_id: 7,
-              epoch: "0",
+              category: 0,
               slot: 2,
               explorer_id: 99,
               stamina: { amount: "150", settled_at: "3", remainder: 0 },
@@ -624,12 +653,12 @@ describe("the Deploy sheet", () => {
       case: "a slot whose army was released starts the new one on the bar it left",
       facts: [
         {
-          model: "ArmySlot",
+          model: "TroopSlot",
           key: "0x91",
           value: {
             game_id: 1,
             structure_id: 7,
-            epoch: "0",
+            category: 0,
             slot: 1,
             explorer_id: 0,
             // Left this second, as the sheet reads it: nothing has recovered yet.
@@ -638,17 +667,6 @@ describe("the Deploy sheet", () => {
         },
       ],
       number: "7",
-    },
-    {
-      case: "a realm's trained Logistics (an uncommon Supply yard) raises the full bar of a fresh slot",
-      facts: [
-        {
-          model: "RealmKnowledge",
-          key: "0xd",
-          value: { game_id: 1, structure_id: 7, learned: String(1n << 27n) },
-        },
-      ],
-      number: "180",
     },
   ])("names the stamina the new army starts on, its slot's: $case", ({ facts, number }) => {
     const { store, row } = frontierDay();
@@ -659,6 +677,24 @@ describe("the Deploy sheet", () => {
     expect(startReading(host)).toBe(number);
     act(() => root.unmount());
     host.remove();
+  });
+
+  it("raises a fresh slot's maximum by the realm's trained Logistics (an uncommon Supply yard), not its start", () => {
+    const { store, row } = frontierDay();
+    const maximum = () => {
+      const { host, root } = render(store, row);
+      click(host.querySelector('button[aria-label="Army 2"]')!);
+      const meter = host.querySelector('[data-deploy-start] [role="meter"]')!;
+      const read = [meter.getAttribute("aria-valuenow"), Number(meter.getAttribute("aria-valuemax"))] as const;
+      act(() => root.unmount());
+      host.remove();
+      return read;
+    };
+    const [start, untrained] = maximum();
+    store.applyFacts([
+      { model: "RealmKnowledge", key: "0xd", value: { game_id: 1, structure_id: 7, learned: String(1n << 27n) } },
+    ] as never);
+    expect(maximum()).toEqual([start, untrained + 30]);
   });
 
   it("brings the map up once as it opens off it (the Realm board's dock), where the tile is picked; not on the map", () => {
@@ -681,7 +717,6 @@ describe("the Deploy sheet", () => {
     const { store, row } = frontierDay();
     store.applyFacts([noTroops] as never);
     const { host, root } = render(store, row);
-    click(host.querySelector('button[aria-label="Army 2"]')!);
     expect(deployButton(host)).toBeUndefined();
     expect(host.querySelector(".ui-notice")!.textContent).toBe(words.noTroopsAtHome);
     const build = [...host.querySelectorAll("button")].find((button) => button.textContent === "Build")!;
@@ -720,7 +755,6 @@ describe("the Deploy sheet", () => {
       },
     ] as never);
     const { host, root, draw } = render(store, row);
-    click(host.querySelector('button[aria-label="Army 2"]')!);
     const notice = () => host.querySelector(".ui-notice")?.textContent ?? null;
     const build = () => [...host.querySelectorAll("button")].some((button) => button.textContent === "Build");
     expect([notice(), build(), deployButton(host)]).toEqual(["No troops at home · in 10s", false, undefined]);

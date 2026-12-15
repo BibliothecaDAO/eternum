@@ -21,7 +21,9 @@ fn army_of(d: super::Deployment, game_id: u32, realm: u64) -> ExplorerTroops {
     let armies = IStructureOperationsDispatcher { contract_address: d.games }
         .home_armies(ResourceKey { game_id, entity_id: realm });
     assert_eq!(armies.len(), 1);
-    GameState { contract_address: d.games }.explorer(ExplorerKey { game_id, explorer_id: *armies.at(0) }).unwrap()
+    GameState { contract_address: d.games }
+        .resolved_explorer(ExplorerKey { game_id, explorer_id: *armies.at(0) })
+        .unwrap()
 }
 
 #[test]

@@ -1,13 +1,12 @@
 pub use world_test_support::tests::troop_management::*;
 use crate::resources::ResourceAmount;
 use super::building_commands::balance;
-use super::fixture::{WOOD, blitz_realm, raise_castle};
+use super::fixture::{WOOD, blitz_realm};
 use super::play_fixture::FIXTURE_START;
 use super::resource_commands::{execute_in_game, fund_troops, grant};
 
 const NOW: u64 = FIXTURE_START + 40;
 const WHEAT: u8 = 35;
-const KNIGHT_T1: u8 = 26;
 
 fn amount(units: u128) -> u128 {
     units * RESOURCE_PRECISION
@@ -17,17 +16,24 @@ fn wood(units: u128) -> Span<ResourceAmount> {
     array![ResourceAmount { resource_type: WOOD, amount: amount(units) }].span()
 }
 
-fn raise(home: ResourceKey, direction: u8) -> Command {
+fn raise(home: ResourceKey, category: crate::troops::TroopType) -> Command {
     Command::CreateExplorer(
-        CreateExplorer { slot: 0, structure_id: home.entity_id, category: 0, tier: 0, amount: amount(100), direction },
+        CreateExplorer {
+            slot: 0,
+            structure_id: home.entity_id,
+            category: category.into(),
+            tier: 0,
+            amount: amount(100),
+            direction: category.into(),
+        },
     )
 }
 
 fn armies_beside(d: super::Deployment, home: ResourceKey) -> (ResourceKey, ResourceKey) {
-    raise_castle(d, home, 1);
-    fund_troops(d, home, KNIGHT_T1, amount(200));
-    assert!(execute_in_game(d, home.game_id, raise(home, 0), NOW));
-    assert!(execute_in_game(d, home.game_id, raise(home, 1), NOW));
+    for category in array![crate::troops::TroopType::Knight, crate::troops::TroopType::Paladin] {
+        fund_troops(d, home, crate::troops::troop_resource(category, 0), amount(100));
+        assert!(execute_in_game(d, home.game_id, raise(home, category), NOW));
+    }
     let armies = IStructureOperationsDispatcher { contract_address: d.games }.home_armies(home);
     (ResourceKey { entity_id: *armies.at(0), ..home }, ResourceKey { entity_id: *armies.at(1), ..home })
 }

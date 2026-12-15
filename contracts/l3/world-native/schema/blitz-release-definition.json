@@ -1667,6 +1667,10 @@
       "stamina_tiers": {
         "t2_max_bonus": 40,
         "t3_max_bonus": 100
+      },
+      "army_slots": {
+        "first": 1,
+        "most": 5
       }
     },
     "settlement": {

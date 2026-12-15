@@ -72,9 +72,7 @@ pub mod TroopFixture {
                     home,
                     crate::structures::StructureRecord {
                         owner: actor,
-                        base: crate::structures::StructureBase {
-                            category: 1, troop_max_explorer_count: 1, ..Default::default(),
-                        },
+                        base: crate::structures::StructureBase { category: 1, ..Default::default() },
                         resources_packed: 0,
                         metadata: Default::default(),
                     },

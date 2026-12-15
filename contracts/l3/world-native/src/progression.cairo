@@ -28,9 +28,12 @@ pub fn trained(learned: u64, category: crate::troops::TroopType) -> ArmyProgress
 }
 
 pub fn stamina_max(
-    progress: ArmyProgress, category: crate::troops::TroopType, rules: crate::rules::TroopStaminaConfig,
+    progress: ArmyProgress,
+    category: crate::troops::TroopType,
+    tier: crate::troops::TroopTier,
+    rules: crate::rules::TroopStaminaConfig,
 ) -> u64 {
-    let bar = crate::stamina::StaminaImpl::max(category, crate::troops::TroopTier::T1, rules);
+    let bar = crate::stamina::StaminaImpl::max(category, tier, rules);
     bar + crate::rules::logistics_stamina(progress.logistics) + crate::oaths::stamina_bonus(progress.oaths)
 }
 

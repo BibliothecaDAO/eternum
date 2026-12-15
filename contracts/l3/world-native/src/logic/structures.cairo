@@ -212,9 +212,7 @@ pub mod StructureState {
     ) {
         let state = crate::state::write();
         base.level += 1;
-        let (explorers, guards) = crate::upgrades::troop_limits(config, base.level);
-        base.troop_max_explorer_count = explorers;
-        base.troop_max_guard_count = guards;
+        base.troop_max_guard_count = crate::upgrades::guard_slots(config, base.level);
         state.structures.structures.entry((key.game_id, key.entity_id)).base.write(base);
         emit_base(key, base);
     }
@@ -595,12 +593,11 @@ pub mod StructuresLogic {
         packed
     }
     fn realm_record(actor: ContractAddress, timestamp: u64, config: crate::rules::TroopLimitConfig) -> StructureRecord {
-        let (armies, guards) = crate::upgrades::troop_limits(config, 0);
         StructureRecord {
             owner: actor,
             base: StructureBase {
-                troop_max_guard_count: guards,
-                troop_max_explorer_count: armies,
+                troop_max_guard_count: crate::upgrades::guard_slots(config, 0),
+                troop_max_explorer_count: 0,
                 created_at: timestamp.try_into().unwrap(),
                 category: crate::taxonomy::REALM_CATEGORY,
                 level: 0,
@@ -667,7 +664,7 @@ pub mod StructuresLogic {
             };
             let id = key.entity_id;
             let (mut record, occupier, capacity) = crate::structures::discovered_structure(
-                coord, discovery, rules.structure_capacity_config, rules.troop_limit_config.camp_armies, timestamp,
+                coord, discovery, rules.structure_capacity_config, timestamp,
             );
             self.reveal_structure_tile(game_id, coord, game_context);
             crate::logic::structure_actions::resources_dispatcher(game_id)
@@ -726,7 +723,7 @@ pub mod StructuresLogic {
             let id = crate::entity_ids::allocate_home(game_id, home_id);
             let key = ResourceKey { game_id, entity_id: id };
             let (mut record, occupier, capacity) = crate::structures::discovered_structure(
-                coord, discovery, rules.structure_capacity_config, rules.troop_limit_config.camp_armies, timestamp,
+                coord, discovery, rules.structure_capacity_config, timestamp,
             );
             self.reveal_structure_tile(game_id, coord, game_context);
             if crate::logic::expeditions::depth_rules_at(game_id, coord).reveal_site_neighbors {

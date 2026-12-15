@@ -187,7 +187,7 @@ pub fn found_realm(
         owner,
         base: crate::structures::StructureBase {
             troop_max_guard_count: 1,
-            troop_max_explorer_count: 1,
+            troop_max_explorer_count: 0,
             created_at: 0,
             category: crate::taxonomy::REALM_CATEGORY,
             level: 0,

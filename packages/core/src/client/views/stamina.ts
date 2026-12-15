@@ -8,6 +8,8 @@ import { readTriumphPeriod, TRIUMPH_MODELS } from "./triumphs";
 import { readOptionalSeasonRow } from "./season-rows";
 import { oathRegenBonusPerHour } from "../../utils/oaths";
 
+export const SLOT_MODELS = ["TroopSlot", "ArmySlot"] as const;
+
 export const STAMINA_MODELS = [
   ...BANE_MODELS,
   "Structure",
@@ -15,9 +17,10 @@ export const STAMINA_MODELS = [
   "GameRegistry",
   "SliceRules",
   "StaminaTierRules",
+  "ArmySlotRules",
   "SettlementRules",
   "ArmyDay",
-  "ArmySlot",
+  ...SLOT_MODELS,
   "ArmyProgress",
   "ExplorerTroops",
   "TileOccupancy",

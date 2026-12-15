@@ -600,7 +600,7 @@ fn a_reinforcement_keeps_the_slots_loadout_and_a_whole_donor_loses_its_own() {
 
 fn other_army(d: Deployment, game_id: u32, home: u64) -> ExplorerKey {
     let explorer_id = super::army_activity::slot_army(
-        d, crate::troops::ArmySlotKey { game_id, structure_id: home, epoch: 0, slot: 1 },
+        d, crate::troops::TroopSlotKey { game_id, structure_id: home, category: 0, slot: 1 },
     );
     let key = ExplorerKey { game_id, explorer_id };
     descend(d, key, FIXTURE_START);
@@ -641,12 +641,12 @@ fn antidote_stacks_additively_with_vitriol_until_expiry_then_resumes_oath_drain(
 }
 
 #[test]
-fn a_same_day_deep_army_killed_by_poison_frees_its_slot_for_same_day_redeployment() {
+fn a_same_day_deep_army_killed_by_poison_frees_its_slot_at_zero_for_same_day_redeployment() {
     let (d, game_id) = setup(105);
     let dead_key = deployed(d, game_id, 1, 10);
     let home = army(d, dead_key).owner;
-    let slot_zero = crate::troops::ArmySlotKey { game_id, structure_id: home, epoch: 0, slot: 0 };
-    let slot_one = crate::troops::ArmySlotKey { game_id, structure_id: home, epoch: 0, slot: 1 };
+    let slot_zero = crate::troops::TroopSlotKey { game_id, structure_id: home, category: 0, slot: 0 };
+    let slot_one = crate::troops::TroopSlotKey { game_id, structure_id: home, category: 0, slot: 1 };
     let survivor_id = super::army_activity::slot_army(d, slot_one);
     let survivor_key = ExplorerKey { game_id, explorer_id: survivor_id };
     super::deep_sites::descend(d, survivor_key, FIXTURE_START);
@@ -681,9 +681,9 @@ fn a_same_day_deep_army_killed_by_poison_frees_its_slot_for_same_day_redeploymen
             assert!(crate::state::read().deep.army_ticks.read((game_id, dead_key.explorer_id)).is_none());
             let reused = crate::logic::army_slot_storage::read(slot_zero).unwrap();
             assert!(reused.explorer_id != 0 && reused.explorer_id != dead_key.explorer_id);
-            assert_eq!(reused.stamina.amount, expected_stamina.amount);
+            assert_eq!(reused.stamina.amount, 0);
             assert_eq!(reused.stamina.settled_at, expected_stamina.settled_at);
-            assert_eq!(reused.stamina.remainder, expected_stamina.remainder);
+            assert_eq!(reused.stamina.remainder, 0);
             let survivor_slot = crate::logic::army_slot_storage::read(slot_one).unwrap();
             assert_eq!(survivor_slot.explorer_id, survivor_id);
             assert!(crate::logic::troops::explorer(survivor_key).is_some());

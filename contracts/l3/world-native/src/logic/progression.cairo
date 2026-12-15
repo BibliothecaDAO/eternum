@@ -62,7 +62,7 @@ pub fn own_stamina_max(
     key: ExplorerKey, troops: crate::troops::Troops, rules: crate::rules::TroopStaminaConfig,
 ) -> u64 {
     match read(key) {
-        Some(progress) => crate::progression::stamina_max(progress, troops.category, rules),
+        Some(progress) => crate::progression::stamina_max(progress, troops.category, troops.tier, rules),
         None => crate::stamina::StaminaImpl::max(troops.category, troops.tier, rules),
     }
 }

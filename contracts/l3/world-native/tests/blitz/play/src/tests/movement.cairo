@@ -13,7 +13,9 @@ fn fish(d: super::Deployment, home: ResourceKey) -> u128 {
 }
 
 fn army(d: super::Deployment, home: ResourceKey, id: u64) -> ExplorerTroops {
-    GameState { contract_address: d.games }.explorer(ExplorerKey { game_id: home.game_id, explorer_id: id }).unwrap()
+    GameState { contract_address: d.games }
+        .resolved_explorer(ExplorerKey { game_id: home.game_id, explorer_id: id })
+        .unwrap()
 }
 
 fn reveal(d: super::Deployment, home: ResourceKey, coord: Coord) {

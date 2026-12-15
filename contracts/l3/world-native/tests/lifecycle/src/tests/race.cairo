@@ -74,7 +74,7 @@ fn recorded_second_wind_multiplies_mist_tide_and_changes_real_exploration_refill
     interact_with_state(
         d.games, || crate::logic::quest_progress::record(home, crate::quests::LIGHTS, lights - 2, tomorrow),
     );
-    let slot = crate::troops::ArmySlotKey { game_id, structure_id: home.entity_id, epoch: 1, slot: 0 };
+    let slot = crate::troops::TroopSlotKey { game_id, structure_id: home.entity_id, category: 0, slot: 0 };
     let explorer_id = super::army_activity::slot_army(d, slot);
     let discovery = *crate::balance::expeditions::FRONTIER_DISCOVERY.span().at(0);
     for step in 0_u64..3 {
@@ -308,7 +308,7 @@ fn recorded_clear_mist_changes_real_reveals_only_on_its_day() {
                 assert!(execute_in_game(d, game_id, super::army_activity::muster(home.entity_id, 0, 0, 10), now));
             }
             let explorer_id = super::army_activity::slot_army(
-                d, crate::troops::ArmySlotKey { game_id, structure_id: home.entity_id, epoch: day, slot: 0 },
+                d, crate::troops::TroopSlotKey { game_id, structure_id: home.entity_id, category: 0, slot: 0 },
             );
             let key = crate::troops::ExplorerKey { game_id, explorer_id };
             let origin = super::army_activity::army(d, key).coord;
@@ -399,7 +399,7 @@ fn moons_project_each_battle_and_preserve_base_losses(blood: bool, pale: bool) {
     let key = crate::troops::ExplorerKey {
         game_id,
         explorer_id: super::army_activity::slot_army(
-            d, crate::troops::ArmySlotKey { game_id, structure_id: home.entity_id, epoch: 1, slot: 0 },
+            d, crate::troops::TroopSlotKey { game_id, structure_id: home.entity_id, category: 0, slot: 0 },
         ),
     };
     let discovery = home_discovery(d, home);
@@ -524,7 +524,7 @@ fn spoils_clear(category: u8) {
     let key = crate::troops::ExplorerKey {
         game_id,
         explorer_id: super::army_activity::slot_army(
-            d, crate::troops::ArmySlotKey { game_id, structure_id: home.entity_id, epoch: 1, slot: 0 },
+            d, crate::troops::TroopSlotKey { game_id, structure_id: home.entity_id, category: 0, slot: 0 },
         ),
     };
     let units = super::army_activity::army(d, key).troops.count / RESOURCE_PRECISION;

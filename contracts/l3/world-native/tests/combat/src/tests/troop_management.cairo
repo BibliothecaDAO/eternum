@@ -144,8 +144,7 @@ fn biome_damage_modifiers_retain_every_category_and_biome() {
 fn season_one_homes_hold_no_guards_and_refuse_every_guard_slot_without_spending() {
     let config = crate::balance::rules::TROOP_LIMIT_CONFIG;
     for level in 0_u8..4 {
-        let (_, guards) = crate::upgrades::troop_limits(config, level);
-        assert_eq!(guards, 0);
+        assert_eq!(crate::upgrades::guard_slots(config, level), 0);
     }
     let (d, home, first, _) = setup();
     fund(d, home, first, 1);
@@ -208,6 +207,7 @@ fn recruitment_and_transfers_enforce_army_size_before_any_balance_or_capacity_ch
 fn troop_actions_emit_one_unique_story_each_and_rejections_emit_none() {
     let (d, home, first, second) = setup();
     fund(d, home, first, 3);
+    super::play_fixture::grant_army_slots(d, home, 0, 3);
     let mut spy = spy_events();
     let created = CreateExplorer {
         slot: 2, structure_id: home.entity_id, category: 0, tier: 0, amount: RESOURCE_PRECISION, direction: 2,

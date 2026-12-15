@@ -125,34 +125,19 @@ describe("stamina under one game's rules", () => {
     expect(staminaAt(troops, 191, rules, 60).amount).toBe(180n);
   });
 
-  it("musters every tier full at its trained Logistics, or inherits the previous occupant's regenerating bar", () => {
-    for (const tier of TROOP_TIERS) {
-      const troop = { category: TroopType.Knight, tier };
-      expect(musterStamina({ slot: 0, inherited: null }, troop, 101, rules, 0, 60)).toEqual({ amount: 120, max: 120 });
-      expect(musterStamina({ slot: 0, inherited: null }, troop, 101, rules, 2, 60)).toEqual({ amount: 180, max: 180 });
-      expect(musterStamina({ slot: 0, inherited: knight(180, 101).stamina }, troop, 102, rules, 0, 60)).toEqual({
-        amount: 120,
-        max: 120,
-      });
-      expect(musterStamina({ slot: 0, inherited: knight(7, 101).stamina }, troop, 104, rules, 0, 60)).toEqual({
-        amount: 8,
-        max: 120,
-      });
-    }
-  });
-
-  it("musters an army in a game without slots at the game's initial stamina, under its own tier's maximum", () => {
-    expect(musterStamina(null, { category: TroopType.Knight, tier: TroopTier.T1 }, 101, rules, 0, 60)).toEqual({
+  it("musters into a never-used slot at the game's initial stamina, under its tier's maximum and trained Logistics", () => {
+    const fresh = { slot: 0, explorerId: 0n, bar: null };
+    expect(musterStamina(fresh, { category: TroopType.Knight, tier: TroopTier.T1 }, 101, rules, 0, 60)).toEqual({
       amount: 35,
       max: 120,
     });
-    expect(musterStamina(null, { category: TroopType.Paladin, tier: TroopTier.T3 }, 101, rules, 2, 60)).toEqual({
+    expect(musterStamina(fresh, { category: TroopType.Paladin, tier: TroopTier.T3 }, 101, rules, 2, 60)).toEqual({
       amount: 35,
-      max: 180,
+      max: 240,
     });
     expect(
       musterStamina(
-        null,
+        fresh,
         { category: TroopType.Archer, tier: TroopTier.T1 },
         101,
         { ...rules, stamina_initial: 150 },
@@ -160,6 +145,16 @@ describe("stamina under one game's rules", () => {
         60,
       ),
     ).toEqual({ amount: 100, max: 100 });
+  });
+
+  it("takes over the bar its slot holds, regenerating and capped at the new army's tier maximum", () => {
+    TROOP_TIERS.forEach((tier, level) => {
+      const troop = { category: TroopType.Knight, tier };
+      const max = 120 + 20 * level;
+      const left = (amount: number) => ({ slot: 0, explorerId: 0n, bar: knight(amount, 101).stamina });
+      expect(musterStamina(left(180), troop, 102, rules, 0, 60)).toEqual({ amount: max, max });
+      expect(musterStamina(left(7), troop, 104, rules, 0, 60)).toEqual({ amount: 8, max });
+    });
   });
 
   it("finds the exact second a cost is affordable across boost expiry, and refuses unreachable costs", () => {
@@ -226,7 +221,8 @@ describe("stamina under one game's rules", () => {
   it("inherits a vacated slot's effect-adjusted bar without minting stamina", () => {
     const slot = {
       slot: 0,
-      inherited: knight(0, 101).stamina,
+      explorerId: 0n,
+      bar: knight(0, 101).stamina,
       effects: { until: 300, windows: [{ start: 101, end: 161, rateBps: 5_000 }] },
     };
     expect(musterStamina(slot, { category: TroopType.Knight, tier: TroopTier.T1 }, 161, rules, 0, 60)).toEqual({

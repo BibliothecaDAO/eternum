@@ -345,7 +345,6 @@ const MAX_ARMY_SIZE = "Max army size";
 const ARMY_SLOTS = "Army slots";
 const CASTLE_GIVES = {
   plots: "Plots",
-  armySlots: ARMY_SLOTS,
   wheatStorage: `${WHEAT} ${STORAGE.toLowerCase()}`,
   laborStorage: `${LABOR} ${STORAGE.toLowerCase()}`,
   maxArmySize: MAX_ARMY_SIZE,
@@ -1325,7 +1324,6 @@ const ARMY_SLOT_WORDS = {
   title: "All army slots",
   count: (active: number, allowed: number) => `${active}/${allowed}`,
   open: (slot: number) => `Slot ${slot} · Open`,
-  unlocksAt: (slot: number, rank: string) => `Slot ${slot} unlocks at ${rank}`,
 } as const;
 /** The sources of a store's production, each with its combined rate. */
 const MADE_BY = "Made by";

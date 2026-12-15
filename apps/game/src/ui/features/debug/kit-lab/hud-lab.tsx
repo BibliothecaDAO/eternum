@@ -30,9 +30,8 @@ import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { homeIcon } from "@/ui/design-system/home-icons";
 import { HudIconButton, HudSheet, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
-import { readArmySlots } from "@/ui/features/frontier/hud/army-dock";
 import { armyName } from "@/ui/features/frontier/hud/dock-armies";
-import { ArmyCard, ArmySlotsCard, LockedSlotLine, OpenSlotCard } from "@/ui/features/frontier/hud/army-row";
+import { ArmyCard, ArmySlotsCard, OpenSlotCard } from "@/ui/features/frontier/hud/army-row";
 import { ArmyToken, OpenSlot } from "@/ui/features/frontier/hud/army-token";
 import type { DayClock } from "@/ui/features/frontier/hud/day-clock";
 import { HudBands } from "@/ui/features/frontier/hud/hud-bands";
@@ -1544,11 +1543,9 @@ const LabDock = ({ lab }: { lab: LabState }) => {
   const armyArt = (army: LabArmy) => (army.troops === undefined ? undefined : ("knight-t1" as const));
   const stamina = (army: LabArmy) =>
     army.stamina === undefined ? undefined : { current: army.stamina, max: 150, perExplore: LAB_EXPLORE };
-  const limits = useGame().setup.store.get("SliceRules", { game_id: 1 })?.troop_limit_config;
-  const slotRule = limits && readArmySlots(limits, lab.armies.length, lab.slots ?? SLOTS);
   if (useHudLayout() === "desktop")
     return (
-      <ArmySlotsCard count={slotRule?.count}>
+      <ArmySlotsCard count={words.armySlot.count(lab.armies.length, lab.slots ?? SLOTS)}>
         {lab.armies.map((army, index) => (
           <ArmyCard
             key={index}
@@ -1564,7 +1561,6 @@ const LabDock = ({ lab }: { lab: LabState }) => {
         {labSlots(lab).map((slot) => (
           <OpenSlotCard key={slot.number} number={slot.number} start={slot.start} onDeploy={noop} />
         ))}
-        {!lab.visiting && slotRule?.nextLocked && <LockedSlotLine {...slotRule.nextLocked} />}
       </ArmySlotsCard>
     );
   return (

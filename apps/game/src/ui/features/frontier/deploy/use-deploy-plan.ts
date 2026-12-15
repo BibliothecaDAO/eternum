@@ -10,12 +10,12 @@ import { readDeployPlan } from "./deploy-plan";
 const DEPLOY_MODELS = [
   ...STAMINA_MODELS,
   "ArmyProgress",
-  "ArmySlot",
   "ExplorerTroops",
   "RealmKnowledge",
   "ResourceBalance",
   "ResourceProduction",
   "Structure",
+  "StructureBuildings",
   "TileOccupancy",
 ] as const;
 

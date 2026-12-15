@@ -308,15 +308,6 @@
 .frontier-slot[data-slot-state="army"]:disabled {
   cursor: default;
 }
-.frontier-slots__locked {
-  display: flex;
-  align-items: center;
-  gap: theme(spacing[1.5]);
-  margin: 0;
-  padding: theme(spacing.2) 12px;
-  color: var(--hud-muted);
-  font-size: var(--hud-text-label);
-}
 .frontier-slot__number {
   display: inline-flex;
   width: 24px;

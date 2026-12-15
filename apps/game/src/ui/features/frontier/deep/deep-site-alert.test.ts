@@ -5,6 +5,7 @@ import { deepScenario, HELD_SITE } from "@/lab/game/deep-scenario";
 import { planDeepSiteWatches } from "../../../../../../realms/server/deep-site-watch";
 import { deepSites, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { nativeRuleConstants, type NativeModelName, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import { armySlotKey } from "@bibliothecadao/eternum/troop-stamina";
 
 const HELD = deepSites.find(({ key }) => key === HELD_SITE)!;
 
@@ -38,11 +39,7 @@ function fixture(guardCounts = [siteGuardTroops(1)]) {
     { game_id: 1, explorer_id: 201 },
     { troops: { ...army.troops, count: 1500n * RESOURCE_PRECISION_BIGINT } },
   );
-  change(
-    "ArmySlot",
-    { game_id: 1, structure_id: army.owner, epoch: 0n, slot: 0 },
-    { stamina: { amount: 120n, settled_at: startsAt, remainder: 0 } },
-  );
+  change("TroopSlot", armySlotKey(army, 0), { stamina: { amount: 120n, settled_at: startsAt, remainder: 0 } });
   change("HomeAspect", { game_id: 1, home: 9 }, { aspect: 2 });
   const mine = [...store.inGame("GarrisonSlot", 1)][0]!;
   const site = { game_id: 1, entity_id: mine.structure_id };
@@ -152,7 +149,7 @@ it("uses the largest army across all of the player's homes without substituting 
   const f = fixture();
   const army = f.store.require("ExplorerTroops", { game_id: 1, explorer_id: 201 });
   const home = f.store.require("Structure", { game_id: 1, entity_id: army.owner });
-  const slot = f.store.require("ArmySlot", { game_id: 1, structure_id: army.owner, epoch: 0n, slot: 0 });
+  const slot = f.store.require("TroopSlot", armySlotKey(army, 0));
   const progress = f.store.require("ArmyProgress", { game_id: 1, explorer_id: 201 });
   f.write("Structure", { ...home, entity_id: 12n });
   f.write("HomeAspect", { game_id: 1, home: 12n, aspect: 1 });
@@ -163,7 +160,7 @@ it("uses the largest army across all of the player's homes without substituting 
     owner: 12n,
     troops: { ...army.troops, count: 2000n * RESOURCE_PRECISION_BIGINT },
   });
-  f.write("ArmySlot", { ...slot, structure_id: 12n, explorer_id: 202n });
+  f.write("TroopSlot", { ...slot, structure_id: 12n, explorer_id: 202n });
   f.write("ArmyProgress", { ...progress, explorer_id: 202n });
   f.write("ArmyCombat", { game_id: 1, explorer_id: 202n, last_target: 0n });
   f.write("ArmyDay", { game_id: 1, explorer_id: 202n, day: 0n });

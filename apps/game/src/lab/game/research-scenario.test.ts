@@ -1,6 +1,7 @@
 import { researchTier } from "@bibliothecadao/eternum";
 import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
+import { armySlotKey } from "@bibliothecadao/eternum/troop-stamina";
 import { expect, it } from "vitest";
 
 import { chainOf, type LabCommand, type LabFact } from "@/testing/frontier/facts";
@@ -46,9 +47,9 @@ it("answers a deploy with a new army of the troops sent beside the realm, its tr
     explorer_id: army.explorer_id,
     day: 0,
   });
-  expect(facts.find(({ model }) => model === "ArmySlot")!.value).toMatchObject({
+  expect(facts.find(({ model }) => model === "TroopSlot")!.value).toMatchObject({
     explorer_id: army.explorer_id,
-    epoch: 0,
+    category: 0,
     slot: 1,
   });
   expect(facts.find(({ model }) => model === "ArmyProgress")!.value).toMatchObject({
@@ -59,8 +60,11 @@ it("answers a deploy with a new army of the troops sent beside the realm, its tr
   expect(balance(facts, ResourcesIds.Knight)?.balance).toBe("0");
   expect(BigInt(balance(facts, ResourcesIds.Wheat)!.balance)).toBe(wheat - BigInt(whole(840)));
   chain.applyFacts(facts as never);
-  const slotKey = { game_id: 1, structure_id: 7n, epoch: 0n, slot: 1 };
-  const before = chain.require("ArmySlot", slotKey).stamina.amount;
+  const slotKey = armySlotKey(
+    chain.require("ExplorerTroops", { game_id: 1, explorer_id: BigInt(army.explorer_id) }),
+    1,
+  );
+  const before = chain.require("TroopSlot", slotKey).stamina.amount;
   const moved = game.answer(
     { kind: "Move", fields: {}, span: ["0", army.explorer_id, "1", "1"] },
     chain,
@@ -68,7 +72,7 @@ it("answers a deploy with a new army of the troops sent beside the realm, its tr
   );
   chain.applyFacts(moved as never);
   const cost = chain.require("SliceRules", { game_id: 1 }).troop_stamina_config.stamina_travel_stamina_cost;
-  expect(chain.require("ArmySlot", slotKey).stamina.amount).toBe(before - BigInt(cost));
+  expect(chain.require("TroopSlot", slotKey).stamina.amount).toBe(before - BigInt(cost));
   expect(chain.require("ExplorerTroops", { game_id: 1, explorer_id: BigInt(army.explorer_id) }).troops.stamina).toEqual(
     { Slot: 1 },
   );
@@ -93,7 +97,7 @@ it("answers native Paladin index 1 with Scouts and debits only their stock and w
   const facts = game.answer(
     command("CreateExplorer", {
       structure_id: "7",
-      slot: "1",
+      slot: "0",
       category: "1",
       tier: "0",
       amount: whole(400),
@@ -116,7 +120,7 @@ it("deploys Archers through the town recipe with the Depot discount", () => {
   const facts = game.answer(
     command("CreateExplorer", {
       structure_id: "7",
-      slot: "1",
+      slot: "0",
       category: "2",
       tier: "0",
       amount: whole(400),

@@ -164,6 +164,10 @@ export const snapshot = (
       rows: [{ key: "0x1", value: { ...release.definition.troops.stamina_tiers, game_id: GAME_ID } }],
     },
     {
+      model: "ArmySlotRules",
+      rows: [{ key: "0x1", value: { ...release.definition.troops.army_slots, game_id: GAME_ID } }],
+    },
+    {
       model: "SettlementRules",
       rows: [
         {
@@ -238,7 +242,7 @@ export const snapshot = (
             ],
     },
     {
-      model: "ArmySlot",
+      model: "TroopSlot",
       rows: [
         ...(army ? [armySlotRow(ARMY, HOME, army)] : []),
         ...(second ? [armySlotRow(SECOND_ARMY, HOME, second, 1)] : []),
@@ -304,7 +308,7 @@ export function siteSnapshot(
   armies[0]!.value.troops.count = String(1500 * RESOURCE_PRECISION);
   armies[1]!.value.troops.count = String(site.troops * RESOURCE_PRECISION);
   put("ExplorerTroops", armies);
-  put("ArmySlot", [armySlotRow(ARMY, HOME, bar), armySlotRow(NEIGHBOUR_ARMY, NEIGHBOUR_HOME, bar)]);
+  put("TroopSlot", [armySlotRow(ARMY, HOME, bar), armySlotRow(NEIGHBOUR_ARMY, NEIGHBOUR_HOME, bar)]);
   put("ArmyProgress", [armyProgressRow(ARMY, HOME), armyProgressRow(NEIGHBOUR_ARMY, NEIGHBOUR_HOME)]);
   put("ArmyCombat", [armyCombatRow(ARMY), armyCombatRow(NEIGHBOUR_ARMY)]);
   put(
@@ -486,7 +490,7 @@ const armySlotRow = (explorerId: number, home: number, army: ArmyState, slot = 0
   value: {
     game_id: GAME_ID,
     structure_id: home,
-    epoch: army.day,
+    category: 0,
     slot,
     explorer_id: explorerId,
     stamina: { amount: army.amount, settled_at: army.settledAt, remainder: 0 },

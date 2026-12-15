@@ -31,7 +31,9 @@ pub fn find_root(game_id: u32, expected: Discovery, skip: u32) -> u256 {
 }
 
 fn army(d: super::Deployment, home: ResourceKey, id: u64) -> ExplorerTroops {
-    GameState { contract_address: d.games }.explorer(ExplorerKey { game_id: home.game_id, explorer_id: id }).unwrap()
+    GameState { contract_address: d.games }
+        .resolved_explorer(ExplorerKey { game_id: home.game_id, explorer_id: id })
+        .unwrap()
 }
 
 fn map(d: super::Deployment) -> IMapLogicDispatcher {

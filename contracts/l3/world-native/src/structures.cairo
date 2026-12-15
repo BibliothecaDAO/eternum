@@ -147,21 +147,19 @@ pub fn discovered_structure(
     coord: Coord,
     discovery: crate::discovery::Discovery,
     capacities: crate::rules::StructureCapacityConfig,
-    camp_armies: u16,
     timestamp: u64,
 ) -> (StructureRecord, u8, u128) {
-    let (category, occupier, capacity, explorers, guards) = match discovery {
+    let (category, occupier, capacity, guards) = match discovery {
         Discovery::Mine => (
-            crate::taxonomy::MINE_CATEGORY, crate::taxonomy::MINE_OCCUPIER, capacities.fragment_mine_capacity, 0, 1,
+            crate::taxonomy::MINE_CATEGORY, crate::taxonomy::MINE_OCCUPIER, capacities.fragment_mine_capacity, 1,
         ),
         Discovery::Camp => (
-            crate::taxonomy::CAMP_CATEGORY, crate::taxonomy::CAMP_OCCUPIER, capacities.camp_capacity, camp_armies, 1,
+            crate::taxonomy::CAMP_CATEGORY, crate::taxonomy::CAMP_OCCUPIER, capacities.camp_capacity, 1,
         ),
         Discovery::Hyperstructure => (
             crate::taxonomy::HYPERSTRUCTURE_CATEGORY,
             crate::taxonomy::HYPERSTRUCTURE_OCCUPIER,
             capacities.hyperstructure_capacity,
-            0,
             4,
         ),
         _ => panic!("discovery is not a Blitz structure"),
@@ -169,7 +167,7 @@ pub fn discovered_structure(
     assert!(!coord.alt, "invalid discovery layer");
     let base = StructureBase {
         troop_max_guard_count: guards,
-        troop_max_explorer_count: explorers,
+        troop_max_explorer_count: 0,
         created_at: timestamp.try_into().unwrap(),
         category,
         level: 0,
@@ -187,7 +185,6 @@ pub fn discovered_structure(
     coord: Coord,
     discovery: crate::discovery::Discovery,
     capacities: crate::rules::StructureCapacityConfig,
-    camp_armies: u16,
     timestamp: u64,
 ) -> (StructureRecord, u8, u128) {
     let (category, occupier, level, capacity) = match discovery {
@@ -211,11 +208,7 @@ pub fn discovered_structure(
     assert!(!coord.alt, "invalid discovery layer");
     let base = StructureBase {
         troop_max_guard_count: 1,
-        troop_max_explorer_count: if discovery == Discovery::Camp {
-            camp_armies
-        } else {
-            0
-        },
+        troop_max_explorer_count: 0,
         created_at: timestamp.try_into().unwrap(),
         category,
         level,

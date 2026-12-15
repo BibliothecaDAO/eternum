@@ -64,7 +64,7 @@ fn grant_choice_stamina(
     rules: crate::rules::TroopStaminaConfig,
     gain: u64,
 ) {
-    let maximum = crate::progression::stamina_max(progress, army.troops.category, rules);
+    let maximum = crate::progression::stamina_max(progress, army.troops.category, army.troops.tier, rules);
     let mut stamina = army.troops.stamina.inline();
     stamina.amount += gain;
     stamina.clamp(maximum);
@@ -77,7 +77,7 @@ fn grant_choice_stamina(
 
 pub fn refill_at_well(key: ExplorerKey, ref troops: crate::troops::Troops, rules: crate::rules::TroopStaminaConfig) {
     let progress = crate::logic::progression::require(key);
-    let maximum = crate::progression::stamina_max(progress, troops.category, rules);
+    let maximum = crate::progression::stamina_max(progress, troops.category, troops.tier, rules);
     let mut stamina = troops.stamina.inline();
     stamina.amount += crate::oaths::well_stamina(progress.oaths, maximum);
     stamina.clamp(maximum);

@@ -9,7 +9,6 @@ type SlotValue = bigint | number | null | undefined;
 
 type StructureBaseLike = {
   category?: StructureType | number;
-  troop_max_explorer_count?: SlotValue;
   troop_max_guard_count?: SlotValue;
 };
 
@@ -89,14 +88,12 @@ const getStructureCategory = (structure: StructureCapabilityTarget): StructureTy
 
 export const resolveStructureUiCapabilities = (structure: StructureCapabilityTarget) => {
   const category = getStructureCategory(structure);
-  const fieldArmySlots = normalizeSlotCount(structure?.base?.troop_max_explorer_count);
   const guardArmySlots = normalizeSlotCount(structure?.base?.troop_max_guard_count);
 
   return {
     category,
-    fieldArmySlots,
     guardArmySlots,
-    canCreateFieldArmy: fieldArmySlots > 0,
+    canCreateFieldArmy: category === StructureType.Realm,
     canManageGuardArmy: guardArmySlots > 0,
     canOpenConstruction: categoryCan(category, "builds"),
     canOpenTransferInventory: categoryCan(category, "holdsInventory"),

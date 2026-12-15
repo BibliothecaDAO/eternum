@@ -164,6 +164,23 @@ fn a_taken_realm_moves_what_it_makes_and_leaves_its_owner_the_stock() {
 }
 
 #[test]
+fn a_taken_camp_raises_no_army() {
+    let (d, home, id, camp) = explore_to(Discovery::Camp);
+    storm(d, id, camp, RESTED_AT);
+    let knights = crate::troops::troop_resource(crate::troops::TroopType::Knight, 0);
+    super::resource_commands::fund_troops(d, camp, knights, 100 * RESOURCE_PRECISION);
+    IMapLogicDispatcher { contract_address: d.games }
+        .reveal(crate::geometry::tile_key(home.game_id, step_east(REALM_COORD, 3)), super::fixture::GRASSLAND);
+    let raise = super::Command::CreateExplorer(
+        crate::commands::CreateExplorer {
+            slot: 0, structure_id: camp.entity_id, category: 0, tier: 0, amount: 100 * RESOURCE_PRECISION, direction: 0,
+        },
+    );
+    assert_eq!(rejected(d, raise, home.game_id, RESTED_AT + 86400), "army slot beyond allowance");
+    assert_eq!(IStructureOperationsDispatcher { contract_address: d.games }.home_armies(camp).len(), 0);
+}
+
+#[test]
 fn a_freed_camp_works_for_its_next_holder() {
     let (d, home, id, camp) = explore_to(Discovery::Camp);
     storm(d, id, camp, RESTED_AT);

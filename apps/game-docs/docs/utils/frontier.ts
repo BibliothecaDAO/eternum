@@ -680,7 +680,7 @@ export const FRONTIER = {
     ranks: Array.from({ length: config.realmMaxLevel }, (_, level) => rankName(level)).join(" / "),
     maxLevel: n(config.realmMaxLevel),
     plots: Array.from({ length: config.realmMaxLevel }, (_, level) => n(buildablePlotCount(level))),
-    armies: [limit.settlementArmies, limit.cityArmies, limit.kingdomArmies, limit.empireArmies].map(n),
+    armySlots: { first: n(limit.armySlotsFirst), most: n(limit.armySlotsMost) },
     deployCaps: [
       limit.settlementDeploymentCap,
       limit.cityDeploymentCap,
@@ -714,6 +714,7 @@ export const FRONTIER = {
   },
   stamina: {
     max: n(stamina.staminaKnightMax),
+    initial: n(Math.min(stamina.staminaInitial, stamina.staminaKnightMax)),
     perTick: n(stamina.staminaGainPerTick),
     perMinute: `+${staminaPerMinute}/min`,
     tickMinutes: n(tickMinutes),

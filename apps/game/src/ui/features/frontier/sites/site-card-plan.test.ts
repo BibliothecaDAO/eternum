@@ -2,7 +2,7 @@ import { deepSitesInLab } from "@/testing/frontier/deep-test-read";
 import { deepArmyBattleScenario, deepBattleTargetScenario, RIVAL_DEEP_ARMY } from "@/lab/game/battle-target-scenario";
 import { HELD_SITE } from "@/lab/game/deep-scenario";
 import { nativeOathConstants as oaths, nativeStructureConstants } from "@bibliothecadao/eternum/game-client";
-import { resolveExplorerCombatTroops } from "@bibliothecadao/eternum/troop-stamina";
+import { armySlotKey, resolveExplorerCombatTroops } from "@bibliothecadao/eternum/troop-stamina";
 import { afterEach, describe, expect, it } from "vitest";
 import { armyRelicReward, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import {
@@ -379,18 +379,13 @@ it("keeps the forecast and eligible rewards unknown until missing effects are kn
 it("applies active relics to a slot army without modifying stored troop boosts", () => {
   const { store, attack } = campBeside();
   const { army } = attack({ col: 41, row: 12, alt: false });
-  const slotKeys = {
-    game_id: 1,
-    structure_id: army.owner,
-    epoch: BigInt(store.subscriptionScope().known!.expedition!.day),
-    slot: 0,
-  };
+  const slotKeys = armySlotKey(army, 0);
   const slotArmy = { ...army, troops: { ...army.troops, stamina: { Slot: 0 } } };
   store.applyFacts([
     { model: "ExplorerTroops", key: store.wireKeyOf("ExplorerTroops", army)!, value: slotArmy },
     {
-      model: "ArmySlot",
-      key: store.wireKeyOf("ArmySlot", slotKeys)!,
+      model: "TroopSlot",
+      key: store.wireKeyOf("TroopSlot", slotKeys)!,
       value: {
         ...slotKeys,
         explorer_id: army.explorer_id,

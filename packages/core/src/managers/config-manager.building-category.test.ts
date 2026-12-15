@@ -188,18 +188,6 @@ describe("native immutable configuration", () => {
     expect(manager.getCapacityConfigKg(CapacityConfig.None)).toBe(0);
   });
 
-  it("reads each castle level's army slots from the troop limits and refuses a level the game has none for", () => {
-    const { manager } = fixture();
-    const limits = release.definition.rules.troop_limit_config;
-    expect([0, 1, 2, 3].map((level) => manager.getArmySlots(level))).toEqual([
-      limits.settlement_armies,
-      limits.city_armies,
-      limits.kingdom_armies,
-      limits.empire_armies,
-    ]);
-    expect(() => manager.getArmySlots(4)).toThrow("Unknown army level 4");
-  });
-
   it("finds the game's rules once however many map cells ask for the centre, and again when a fact changes", () => {
     const { manager, store, write } = fixture();
     const find = vi.spyOn(store, "require");

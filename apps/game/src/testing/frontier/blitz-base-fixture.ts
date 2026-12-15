@@ -68,6 +68,7 @@ export const installBlitzBase = (
     { model: "Structure", key: "0x7", value: { ...realm, base: { ...realm.base, level } } },
     { model: "SliceRules", key: "0x100", value: { ...rules, game_id: 1 } },
     { model: "StaminaTierRules", key: "0x101", value: { ...troops.stamina_tiers, game_id: 1 } },
+    { model: "ArmySlotRules", key: "0x102", value: { ...troops.army_slots, game_id: 1 } },
     ...structures.buildings.map(({ category, rule }) => ({
       model: "BuildingRule",
       key: `0x6${category}`,

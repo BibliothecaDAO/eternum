@@ -342,6 +342,13 @@ fn derive_release_facts(
             json!({}),
         );
     }
+    if !definition["troops"]["army_slots"].is_null() {
+        emit(
+            "ArmySlotRules",
+            definition["troops"]["army_slots"].clone(),
+            json!({}),
+        );
+    }
     for (index, recipe) in list(&structures["upgrades"]).iter().enumerate() {
         emit(
             "UpgradeRecipe",

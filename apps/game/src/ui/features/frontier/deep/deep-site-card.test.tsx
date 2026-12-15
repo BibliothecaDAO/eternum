@@ -35,6 +35,7 @@ import {
   RESOURCE_PRECISION,
   ResourcesIds,
   RESOURCE_PRECISION_BIGINT,
+  TROOP_TYPES,
 } from "@bibliothecadao/types";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { readArmyMovementReadiness } from "@/ui/features/world/components/armies/army-movement-readiness";
@@ -750,9 +751,21 @@ it("enforces one guard slot per player on the card while allowing reinforcement 
     act(() =>
       hud.store.applyFacts([
         {
-          model: "ExplorerTroops",
-          key: hud.store.wireKeyOf("ExplorerTroops", army)!,
-          value: { ...army, troops: { ...army.troops, category: "Archer" } },
+          model: "Guard",
+          key: "0xbaab",
+          value: {
+            game_id: 1,
+            structure_id: site.id,
+            slot,
+            destroyed_tick: 0,
+            oaths: 0,
+            troops: {
+              ...existing.troops,
+              category: TROOP_TYPES.find((type) => type !== army.troops.category)!,
+              tier: army.troops.tier,
+              count: 400n * RESOURCE_PRECISION_BIGINT,
+            },
+          },
         },
       ]),
     );

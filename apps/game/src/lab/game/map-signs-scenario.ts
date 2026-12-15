@@ -8,6 +8,7 @@ import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { BANE_RULES } from "./bane-scenario";
 import { deepScenario } from "./deep-scenario";
 import { armyProgress, revealedTile, spireScenario } from "./spire-scenario";
+import { armySlotKey } from "@bibliothecadao/eternum/troop-stamina";
 
 const BANE_DAY = 3;
 const BANED_ASPECT = 2;
@@ -62,7 +63,7 @@ export const mapSignsDeepScenario = (ownTeamBane: Pick<MapSignsMoment, "liftsAft
   const at = store.entityOccupancy(1, SPIRE_ARMY)!;
   const [first, second] = hexesAround(at, 2).filter((hex) => !isTaken(store, hex));
   const rivals = [402, 403];
-  const ownSlot = [...store.rows("ArmySlot")].find((slot) => slot.explorer_id === own.explorer_id)!;
+  const ownSlot = [...store.rows("TroopSlot")].find((slot) => slot.explorer_id === own.explorer_id)!;
   store.applyFacts([
     { model: "Structure", key: "0x5170", value: wire({ ...home, entity_id: RIVAL_HOME, owner: "0x444" }) },
     { model: "HomeAspect", key: "0x5171", value: { game_id: 1, home: String(RIVAL_HOME), aspect: BANED_ASPECT } },
@@ -78,9 +79,9 @@ export const mapSignsDeepScenario = (ownTeamBane: Pick<MapSignsMoment, "liftsAft
         }),
       },
       {
-        model: "ArmySlot",
+        model: "TroopSlot",
         key: `0x5176${index}`,
-        value: wire({ ...ownSlot, structure_id: RIVAL_HOME, epoch: BigInt(day), slot: index, explorer_id: id }),
+        value: wire({ ...ownSlot, structure_id: RIVAL_HOME, slot: index, explorer_id: id }),
       },
       { model: "ArmyDay", key: `0x5173${index}`, value: { game_id: 1, explorer_id: String(id), day: String(day) } },
       armyProgress(store, id),
@@ -119,8 +120,8 @@ const landAround = (store: NativeFactStore, site: Hex, biome: BiomeType): LabFac
 const armyInTheField = (store: NativeFactStore, id: number, hex: Hex, slot: number, now: number): LabFact[] => {
   const template = store.require("ExplorerTroops", { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) });
   const occupancy = store.entityOccupancy(1, SPIRE_ARMY)!;
-  const slotKey = { game_id: 1, structure_id: template.owner, epoch: 0n, slot: 0 };
-  const armySlot = store.require("ArmySlot", slotKey);
+  const slotKey = armySlotKey(template, 0);
+  const armySlot = store.require("TroopSlot", slotKey);
   const kept = (model: "ExplorerTroops" | "ArmyDay", keys: object, fresh: string) =>
     (id === SPIRE_ARMY && store.wireKeyOf(model as never, keys as never)) || fresh;
   return [
@@ -135,11 +136,10 @@ const armyInTheField = (store: NativeFactStore, id: number, hex: Hex, slot: numb
       value: { game_id: 1, explorer_id: String(id), day: String(BANE_DAY) },
     },
     {
-      model: "ArmySlot",
-      key: `0x5142${slot}`,
+      model: "TroopSlot",
+      key: store.wireKeyOf("TroopSlot", armySlotKey(template, slot)) ?? `0x5142${slot}`,
       value: wire({
         ...armySlot,
-        epoch: BigInt(BANE_DAY),
         slot,
         explorer_id: id,
         stamina: { amount: 40n, settled_at: now, remainder: 0 },

@@ -1,8 +1,8 @@
 import { gameRegistryRow } from "../../../../../../../packages/core/src/test-support/game-registry";
 import { NATIVE_RELEASES } from "../../../../../../../deploy/release/native-release";
-import { configManager, setBlockTimestampSource } from "@bibliothecadao/eternum";
+import { configManager, setBlockTimestampSource, setBuildingCount } from "@bibliothecadao/eternum";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { RESOURCE_PRECISION, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { BuildingType, RESOURCE_PRECISION, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 
 const DEPLOY_SLOT_KEY = "0x9";
@@ -17,7 +17,7 @@ const realm = {
     level: 0,
     created_at: "0x1",
     troop_max_guard_count: 0,
-    troop_max_explorer_count: 3,
+    troop_max_explorer_count: 0,
     starting_troops_granted: false,
   },
   resources_packed: "0x0",
@@ -35,6 +35,22 @@ const realm = {
  * A Frontier day on the realm board, day 0 (seed 1 opens with a 3-unit day, [100, 400) at t=350): the realm owns 420
  * T1 knights and 1,000 wheat, each knight takes two wheat to deploy, and one of its three slots holds an army.
  */
+const twoBarracks = () => {
+  const [packed_counts_1, packed_counts_2, packed_counts_3] = setBuildingCount(
+    BuildingType.ResourceKnightT1,
+    [0n, 0n, 0n],
+    2,
+  ).map(String);
+  return {
+    game_id: 1,
+    entity_id: 7,
+    packed_counts_1,
+    packed_counts_2,
+    packed_counts_3,
+    population: { current: 0, max: 0 },
+  };
+};
+
 export const frontierDay = () => {
   const store = new NativeFactStore();
   store.applyFacts([
@@ -51,6 +67,7 @@ export const frontierDay = () => {
       },
     }),
     set("0x101", "StaminaTierRules", { ...release.definition.troops.stamina_tiers, game_id: 1 }),
+    set("0x102", "ArmySlotRules", { ...release.definition.troops.army_slots, game_id: 1 }),
   ] as never);
   store.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp: 350 });
   store.applyFacts([
@@ -69,6 +86,7 @@ export const frontierDay = () => {
       created_release_id: NATIVE_RELEASES.frontier.release,
     }),
     set("0x7", "Structure", realm),
+    set("0xb7", "StructureBuildings", twoBarracks()),
     ...release.definition.resources.resources.map((rule) =>
       set(`0x5${rule.resource_type}`, "ResourceRule", { ...rule, game_id: 1 }),
     ),
@@ -108,10 +126,10 @@ export const frontierDay = () => {
       resource_type: 35,
       balance: String(1000n * RESOURCE_PRECISION_BIGINT),
     }),
-    set(DEPLOY_SLOT_KEY, "ArmySlot", {
+    set(DEPLOY_SLOT_KEY, "TroopSlot", {
       game_id: 1,
       structure_id: 7,
-      epoch: "0",
+      category: 0,
       slot: 0,
       explorer_id: 70,
       stamina: { amount: "30", settled_at: "360", remainder: 0 },

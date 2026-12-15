@@ -125,7 +125,7 @@ export const StructureStatusRow = memo(
     const guardOccupied = structure.guardCount;
     const guardMax = base.troop_max_guard_count;
     const explorerOccupied = structure.explorerCount;
-    const explorerMax = base.troop_max_explorer_count;
+    const explorerMax = structure.explorerMax;
     const showMilitaryStats =
       statsVariant === "military" && capabilities.hasPopulationDetails && (guardMax > 0 || explorerMax > 0);
     const guardsLabel =

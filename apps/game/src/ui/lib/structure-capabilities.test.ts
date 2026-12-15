@@ -10,14 +10,12 @@ import {
 const createStructure = ({
   category,
   entityId,
-  fieldArmySlots = 0,
   guardArmySlots = 0,
   villageRealm,
   realmId,
 }: {
   category: StructureType;
   entityId: number;
-  fieldArmySlots?: number;
   guardArmySlots?: number;
   villageRealm?: number;
   realmId?: number;
@@ -27,7 +25,6 @@ const createStructure = ({
   entity_id: entityId,
   base: {
     category,
-    troop_max_explorer_count: fieldArmySlots,
     troop_max_guard_count: guardArmySlots,
   },
   metadata: {
@@ -37,22 +34,30 @@ const createStructure = ({
 });
 
 describe("resolveStructureUiCapabilities", () => {
-  it("treats camps as construction, production, transfer, and field-army structures", () => {
+  it("treats camps as construction, production and transfer structures that raise no field army", () => {
     const capabilities = resolveStructureUiCapabilities(
       createStructure({
         category: StructureType.Camp,
         entityId: 7,
-        fieldArmySlots: 1,
         guardArmySlots: 1,
       }),
     );
 
-    expect(capabilities.canCreateFieldArmy).toBe(true);
+    expect(capabilities.canCreateFieldArmy).toBe(false);
     expect(capabilities.canManageGuardArmy).toBe(true);
     expect(capabilities.canOpenConstruction).toBe(true);
     expect(capabilities.canOpenTransferInventory).toBe(true);
     expect(capabilities.hasPopulationDetails).toBe(true);
     expect(capabilities.isVillageLike).toBe(true);
+  });
+
+  it("lets a realm alone raise a field army", () => {
+    const raises = Object.values(StructureType)
+      .filter((category): category is StructureType => typeof category === "number")
+      .filter(
+        (category) => resolveStructureUiCapabilities(createStructure({ category, entityId: 7 })).canCreateFieldArmy,
+      );
+    expect(raises).toEqual([StructureType.Realm]);
   });
 
   it("keeps fragment mines and hyperstructures defense-only", () => {

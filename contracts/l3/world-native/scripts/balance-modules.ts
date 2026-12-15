@@ -376,7 +376,10 @@ function number(name: string, type: string, value: CairoValue): string {
 }
 
 function troopsModule(troops: PresetDefinition["troops"]): string {
-  return record("STAMINA_TIERS", "crate::rules::StaminaTierRules", troops.stamina_tiers);
+  return [
+    record("STAMINA_TIERS", "crate::rules::StaminaTierRules", troops.stamina_tiers),
+    record("ARMY_SLOTS", "crate::rules::ArmySlotRules", troops.army_slots),
+  ].join("\n\n");
 }
 
 function rulesModule(

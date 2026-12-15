@@ -122,7 +122,10 @@ fn set_stamina_at(d: super::Deployment, key: crate::troops::ExplorerKey, deficit
             let mut army = crate::logic::army_slot_storage::resolve(key, original, None);
             let rules = crate::commands::load_context(key.game_id, 0, at).rules.unbox();
             let maximum = crate::progression::stamina_max(
-                crate::logic::progression::require(key), army.troops.category, rules.troop_stamina_config,
+                crate::logic::progression::require(key),
+                army.troops.category,
+                army.troops.tier,
+                rules.troop_stamina_config,
             );
             let mut bar = army.troops.stamina.inline();
             bar.amount = maximum - deficit;
@@ -624,7 +627,9 @@ fn muster_in_slot(
     super::resource_commands::assert_executes(
         d, home.game_id, super::registrar::muster_command(home, category.into(), 0, 0), at,
     );
-    let slot = crate::troops::ArmySlotKey { game_id: home.game_id, structure_id: home.entity_id, epoch: day, slot: 0 };
+    let slot = crate::troops::TroopSlotKey {
+        game_id: home.game_id, structure_id: home.entity_id, category: 0, slot: 0,
+    };
     let explorer_id = snforge_std::interact_with_state(
         d.games, || crate::logic::army_slot_storage::read(slot).unwrap().explorer_id,
     );

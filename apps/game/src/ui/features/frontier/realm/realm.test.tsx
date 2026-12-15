@@ -61,7 +61,6 @@ describe("the castle", () => {
     );
     expect(rows).toEqual([
       ["Plots", "18", "→", "36"],
-      ["Army slots", "4", "→", "5"],
       ["Wheat storage", "18K", "→", "40K"],
       ["Labor storage", formatAmount(side(1).laborStore), "→", formatAmount(side(2).laborStore)],
       [words.maxArmySize, "9,000", "→", "25K"],

@@ -188,7 +188,10 @@ it("treats the desktop's Feed as any other panel: closed at start, opened from i
     await press("Season");
     expect(panel()).toBeNull();
     await act(async () =>
-      shownStore.applyFacts([{ model: "RaceRules", key: "0xa500", value: wireFact(raceRules()) }] as never),
+      shownStore.applyFacts([
+        { model: "RaceRules", key: "0xa500", value: wireFact(raceRules()) },
+        { model: "HomeAspect", key: "0xa501", value: { game_id: 1, home: "7", aspect: 1 } },
+      ] as never),
     );
     await press("Season");
     expect(host.querySelector(`[data-frontier-rail][data-wide="true"] [data-wide-page] ${SEASON_PAGE}`)).not.toBeNull();

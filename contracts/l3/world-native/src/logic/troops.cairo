@@ -182,14 +182,7 @@ pub mod TroopState {
             state.troops.home_counts.write((key.game_id, previous), next);
         }
         if owner != 0 {
-            let home = crate::logic::structures::record(
-                crate::resources::ResourceKey { game_id: key.game_id, entity_id: owner },
-            );
             let count = state.troops.home_counts.read((key.game_id, owner));
-            assert!(
-                count < home.base.troop_max_explorer_count.try_into().expect('invalid slot allowance'),
-                "explorer limit reached",
-            );
             state.troops.home_armies.write((key.game_id, owner, count), key.explorer_id);
             state.troops.home_counts.write((key.game_id, owner), count + 1);
         }
@@ -440,7 +433,6 @@ pub mod TroopsLogic {
                 );
             explorer.troops.count += command.amount;
             crate::troop_management::refill(ref explorer.troops, rules, timestamp);
-            super::tire_reinforced(ref explorer.troops, rules, timestamp);
             crate::troop_management::assert_size(explorer.troops, home.base.level, rules);
             self
                 .resources_dispatcher(game_id)
@@ -831,9 +823,7 @@ pub mod TroopsLogic {
             let mut troops = initial_troops(category, tier, command.amount, rules, context.timestamp);
             troops
                 .stamina =
-                    super::deployed_stamina(
-                        ExplorerKey { game_id, explorer_id: id }, command, home, category, troops.stamina, context,
-                    );
+                    super::deployed_stamina(ExplorerKey { game_id, explorer_id: id }, command, home, troops, context);
             crate::logic::map::MapState::occupy(
                 tile_key(game_id, coord), id, crate::troops::troop_occupier(troops), false,
             );
@@ -1146,51 +1136,34 @@ fn assert_deployable(game_id: u32, coord: crate::troops::Coord) {
     assert!(biome > 0 && biome <= 17, "deployment tile unexplored");
 }
 
-#[cfg(not(feature: "blitz"))]
 #[inline(always)]
 fn deployed_stamina(
     key: ExplorerKey,
     command: crate::commands::CreateExplorer,
     home: Structure,
-    category: crate::troops::TroopType,
-    initial: crate::troops::StaminaSource,
+    troops: crate::troops::Troops,
     context: crate::commands::ExecutionContext,
 ) -> crate::troops::StaminaSource {
+    let rules = context.rules.unbox();
+    let buildings = crate::state::read().buildings.structure_buildings.read((key.game_id, command.structure_id));
+    let allowance = if home.base.category == crate::taxonomy::REALM_CATEGORY {
+        crate::troops::army_slots(buildings, troops.category)
+    } else {
+        0
+    };
     crate::logic::army_slots::allocate(
         key,
         crate::troops::ArmySlotAllocation {
             slot: command.slot,
             home: command.structure_id,
-            epoch: crate::logic::army_days::today(context.game.unbox(), context.timestamp),
-            allowance: home.base.troop_max_explorer_count.try_into().expect('invalid slot allowance'),
-            initial: crate::stamina::StaminaSourceTrait::inline(initial),
-            category,
-            stamina_config: context.rules.unbox().troop_stamina_config,
+            day: crate::logic::army_days::today(context.game.unbox(), context.timestamp),
+            allowance,
+            initial: crate::stamina::StaminaSourceTrait::inline(troops.stamina),
+            category: troops.category,
+            tier: troops.tier,
+            stamina_config: rules.troop_stamina_config,
         },
     )
-}
-
-#[cfg(feature: "blitz")]
-fn deployed_stamina(
-    _key: ExplorerKey,
-    command: crate::commands::CreateExplorer,
-    _home: Structure,
-    _category: crate::troops::TroopType,
-    initial: crate::troops::StaminaSource,
-    _context: crate::commands::ExecutionContext,
-) -> crate::troops::StaminaSource {
-    assert!(command.slot == 0, "slots require expedition");
-    initial
-}
-
-#[inline(always)]
-fn tire_reinforced(ref troops: crate::troops::Troops, rules: crate::rules::SliceRules, timestamp: u64) {
-    if crate::rules::DAYS_IN_PLAY {
-        return;
-    }
-    crate::stamina::StaminaSourceTrait::revert_initial_amount(
-        ref troops.stamina, rules.troop_stamina_config, timestamp,
-    );
 }
 
 // Share the existing game-pinned authorization/stamina path across command domains.
@@ -1218,7 +1191,7 @@ fn expire_explorer(key: ExplorerKey, mut explorer: ExplorerTroops, context: crat
     if explorer.troops.count == 0 {
         return;
     }
-    destroy_explorer(key, explorer);
+    end_explorer(key, explorer, false);
 }
 
 fn reap_deep_explorer(key: ExplorerKey, explorer: ExplorerTroops, context: crate::commands::ExecutionContext) {
@@ -1228,7 +1201,11 @@ fn reap_deep_explorer(key: ExplorerKey, explorer: ExplorerTroops, context: crate
 }
 
 pub fn destroy_explorer(key: ExplorerKey, explorer: ExplorerTroops) {
-    crate::logic::army_slots::release(key, explorer);
+    end_explorer(key, explorer, true);
+}
+
+fn end_explorer(key: ExplorerKey, explorer: ExplorerTroops, lost: bool) {
+    crate::logic::army_slots::release(key, explorer, lost);
     IResourceOperationsLibraryDispatcher {
         class_hash: crate::logic::release::class_of(key.game_id, crate::slots::RESOURCES),
     }

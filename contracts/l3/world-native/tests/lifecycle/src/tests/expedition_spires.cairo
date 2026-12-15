@@ -4,7 +4,7 @@ use world_test_support::tests::resource_commands::execute_in_game;
 use crate::commands::Command;
 use crate::resources::ResourceKey;
 use crate::spires::ExpeditionSpireKey;
-use crate::troops::{ArmySlotKey, Coord, ExplorerKey};
+use crate::troops::{Coord, ExplorerKey, TroopSlotKey};
 use super::army_activity::{army, found, slot_army};
 
 fn applied(d: Deployment, game_id: u32, command: Command, now: u64) {
@@ -101,10 +101,10 @@ fn discovered_spires_take_a_real_army_through_each_layer_to_the_shared_deep() {
         interact_with_state(d.games, || crate::logic::resources::balance(realm, crate::resources::ESSENCE)), essence,
     );
     let key = ExplorerKey {
-        game_id, explorer_id: slot_army(d, ArmySlotKey { game_id, structure_id: home, epoch: 0, slot: 0 }),
+        game_id, explorer_id: slot_army(d, TroopSlotKey { game_id, structure_id: home, category: 0, slot: 0 }),
     };
     let follower = ExplorerKey {
-        game_id, explorer_id: slot_army(d, ArmySlotKey { game_id, structure_id: home, epoch: 0, slot: 1 }),
+        game_id, explorer_id: slot_army(d, TroopSlotKey { game_id, structure_id: home, category: 0, slot: 1 }),
     };
     interact_with_state(
         d.games, || {

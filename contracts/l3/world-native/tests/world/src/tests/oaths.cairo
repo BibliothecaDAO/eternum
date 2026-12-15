@@ -188,11 +188,13 @@ fn a_used_shrine_opens_a_persistent_pick_then_the_real_command_takes_replaces_an
     let crate::troops::StaminaSource::Slot(slot) = army.troops.stamina else {
         panic!("expected expedition slot");
     };
-    let slot_key = crate::troops::ArmySlotKey { game_id, structure_id: army.owner, epoch: 0, slot };
+    let slot_key = crate::troops::TroopSlotKey {
+        game_id, structure_id: army.owner, category: army.troops.category.into(), slot,
+    };
     let read_slot = || snforge_std::interact_with_state(
         d.games, || crate::logic::army_slot_storage::read(slot_key).unwrap(),
     );
-    let stamina = snforge_std::interact_with_state(
+    let at_removal = snforge_std::interact_with_state(
         d.games,
         || {
             let rules = crate::commands::load_context(game_id, 0, FIXTURE_START + 19).rules.unbox();
@@ -217,6 +219,7 @@ fn a_used_shrine_opens_a_persistent_pick_then_the_real_command_takes_replaces_an
             FIXTURE_START + 19,
         ),
     );
+    let stamina = crate::troops::Stamina { amount: 0, remainder: 0, ..at_removal };
     assert!(troops.explorer(key).is_none());
     assert!(snforge_std::interact_with_state(d.games, || crate::logic::progression::read(key)).is_none());
     assert_eq!(read_slot().explorer_id, 0);
@@ -319,7 +322,7 @@ fn a_found_well_stands_until_an_adjacent_army_uses_it_then_refills_forty_percent
                 let mut army = crate::logic::army_slot_storage::resolve(key, original, None);
                 let rules = crate::commands::load_context(game_id, 0, FIXTURE_START + 10).rules.unbox();
                 let maximum = crate::progression::stamina_max(
-                    progress, army.troops.category, rules.troop_stamina_config,
+                    progress, army.troops.category, army.troops.tier, rules.troop_stamina_config,
                 );
                 let mut bar = army.troops.stamina.inline();
                 bar.amount = crate::troops::explore_stamina_cost(army.troops.category, rules, progress.oaths).into()
@@ -516,7 +519,7 @@ fn discarding_grants_no_stamina_and_cannot_be_replayed_with_empty_or_full_slots(
                     let mut army = crate::logic::army_slot_storage::resolve(key, original, None);
                     let rules = crate::commands::load_context(game_id, 0, FIXTURE_START + 10).rules.unbox();
                     let maximum = crate::progression::stamina_max(
-                        progress, army.troops.category, rules.troop_stamina_config,
+                        progress, army.troops.category, army.troops.tier, rules.troop_stamina_config,
                     );
                     let mut bar = army.troops.stamina.inline();
                     bar.amount = maximum - deficit;
@@ -1375,7 +1378,9 @@ fn set_stamina(
             let original = crate::logic::troops::explorer(key).unwrap();
             let mut army = crate::logic::army_slot_storage::resolve(key, original, None);
             let rules = crate::commands::load_context(key.game_id, 0, FIXTURE_START + 10).rules.unbox();
-            let maximum = crate::progression::stamina_max(progress, army.troops.category, rules.troop_stamina_config);
+            let maximum = crate::progression::stamina_max(
+                progress, army.troops.category, army.troops.tier, rules.troop_stamina_config,
+            );
             let mut bar = army.troops.stamina.inline();
             bar.amount = amount.unwrap_or(maximum);
             bar.settled_at = (FIXTURE_START + 10).try_into().unwrap();

@@ -2,3 +2,5 @@
 pub const STAMINA_TIERS: crate::rules::StaminaTierRules = crate::rules::StaminaTierRules {
     t2_max_bonus: 40, t3_max_bonus: 100,
 };
+
+pub const ARMY_SLOTS: crate::rules::ArmySlotRules = crate::rules::ArmySlotRules { first: 1, most: 5 };

@@ -167,6 +167,7 @@ function buildTroops(config: Config) {
       t2_max_bonus: config.troop.stamina.staminaT2MaxBonus,
       t3_max_bonus: config.troop.stamina.staminaT3MaxBonus,
     },
+    army_slots: { first: config.troop.limit.armySlotsFirst, most: config.troop.limit.armySlotsMost },
   };
 }
 

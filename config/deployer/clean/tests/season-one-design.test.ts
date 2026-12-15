@@ -142,7 +142,7 @@ function generatedSeasonOne(): Design {
     },
     research: researchPrices(),
     armies: {
-      countByLevel: [limits.settlement_armies, limits.city_armies, limits.kingdom_armies, limits.empire_armies],
+      slots: definition.troops.army_slots,
       largestByLevel: [
         limits.settlement_deployment_cap,
         limits.city_deployment_cap,

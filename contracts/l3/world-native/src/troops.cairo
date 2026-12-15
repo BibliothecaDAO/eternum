@@ -67,8 +67,14 @@ impl StaminaIntoSource of Into<Stamina, StaminaSource> {
 pub struct ArmySlotKey {
     pub game_id: u32,
     pub structure_id: u64,
-    // The season day index (crate::days), under the field's historical name.
     pub epoch: u64,
+    pub slot: u8,
+}
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct TroopSlotKey {
+    pub game_id: u32,
+    pub structure_id: u64,
+    pub category: u8,
     pub slot: u8,
 }
 #[derive(Copy, Drop, Serde, Default, Debug, PartialEq, starknet::Store)]
@@ -248,6 +254,19 @@ pub struct BattleEvent {
     pub attacker: crate::combat_actions::BattleSide,
     pub defender: crate::combat_actions::BattleSide,
     pub timestamp: u64,
+}
+
+pub fn army_slots(buildings: crate::buildings::StructureBuildings, category: TroopType) -> u8 {
+    let limits = crate::balance::troops::ARMY_SLOTS;
+    let first = troop_resource(category, 0);
+    let mut built: u32 = limits.first.into();
+    for building in 1..=crate::buildings::BUILDING_CATEGORY_COUNT {
+        let made = crate::buildings::produced_resource(building);
+        if made >= first && made <= first + 2 {
+            built += crate::buildings::category_count(buildings, building).into();
+        }
+    }
+    core::cmp::min(built, limits.most.into()).try_into().unwrap()
 }
 
 pub fn troop_resource(category: TroopType, tier: u8) -> u8 {
@@ -444,10 +463,11 @@ pub trait IBattleResolution<T> {
 pub struct ArmySlotAllocation {
     pub slot: u8,
     pub home: u64,
-    pub epoch: u64,
+    pub day: u64,
     pub allowance: u8,
     pub initial: Stamina,
     pub category: TroopType,
+    pub tier: TroopTier,
     pub stamina_config: crate::rules::TroopStaminaConfig,
 }
 // A slot's bar refills to the command's time by the rules the command carries.
@@ -462,7 +482,7 @@ pub enum ArmySlotAction {
     Resolve: Option<StaminaRefill>,
     Allocate: ArmySlotAllocation,
     Persist: StaminaSource,
-    Release: StaminaSource,
+    Release: (StaminaSource, bool),
 }
 #[derive(Copy, Drop, Serde)]
 pub struct ResolvedArmySlot {
