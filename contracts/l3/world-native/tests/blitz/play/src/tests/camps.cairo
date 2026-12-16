@@ -5,7 +5,7 @@ use super::capture::{attack, explore_to, leave_one_troop};
 use super::fixture::RESTED_AT;
 
 fn settle_camp(camp: ResourceKey) -> super::Command {
-    super::Command::SettleCamp(crate::logic::blitz::settling::SettleCamp { structure_id: camp.entity_id })
+    super::Command::SettleCamp(crate::structures::SettleCamp { structure_id: camp.entity_id })
 }
 
 fn held_camp() -> (super::Deployment, ResourceKey, ResourceKey) {
@@ -40,7 +40,8 @@ fn a_held_camp_settles_as_a_realm_with_the_start_of_a_realm() {
     let realm = IStructureOperationsDispatcher { contract_address: d.games }.structure(camp).unwrap();
     assert_eq!(realm.base.category, crate::taxonomy::REALM_CATEGORY);
     assert!(realm.owner == d.actor);
-    let tile = crate::geometry::tile_key(home.game_id, crate::structures::structure_coord(camp));
+    let coord = snforge_std::interact_with_state(d.games, || crate::structures::structure_coord(camp));
+    let tile = crate::geometry::tile_key(home.game_id, coord);
     assert_eq!(
         IMapLogicDispatcher { contract_address: d.games }.occupancy(tile).unwrap().category,
         crate::taxonomy::REALM_REGULAR_LEVEL_1_OCCUPIER,

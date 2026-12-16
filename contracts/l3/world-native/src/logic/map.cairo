@@ -206,20 +206,6 @@ pub mod MapState {
     }
 
     #[cfg(feature: "blitz")]
-    pub fn settle_camp(key: TileKey, entity_id: u64) {
-        let previous = crate::logic::map::occupancy(key).expect('missing camp tile');
-        assert!(
-            previous.is_structure
-                && previous.entity_id == entity_id
-                && previous.category == crate::taxonomy::CAMP_OCCUPIER,
-            "not a camp tile",
-        );
-        write_occupancy(
-            key, Some(TileOccupancy { category: crate::taxonomy::REALM_REGULAR_LEVEL_1_OCCUPIER, ..previous }),
-        );
-    }
-
-    #[cfg(feature: "blitz")]
     pub fn upgrade_realm(key: TileKey, entity_id: u64, wonder: bool, level: u8) {
         let previous = crate::logic::map::occupancy(key).expect('missing realm tile');
         assert!(!key.alt && previous.is_structure, "not a surface structure");

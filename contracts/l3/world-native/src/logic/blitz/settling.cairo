@@ -1,17 +1,7 @@
 use starknet::ContractAddress;
 use crate::balance::map::{REALM_PLACES, SETTLE_LABOR};
-use crate::commands::{ActionContext, ExecutionContext};
+use crate::commands::ExecutionContext;
 use crate::resources::ResourceKey;
-
-#[derive(Copy, Drop, Serde, Debug, PartialEq)]
-pub struct SettleCamp {
-    pub structure_id: u64,
-}
-
-#[starknet::interface]
-pub trait ICampSettling<T> {
-    fn settle_camp(ref self: T, game_id: u32, actor: ContractAddress, command: SettleCamp, context: ActionContext);
-}
 
 pub fn realms_held(game_id: u32, player: ContractAddress) -> u32 {
     let mut held = 0;
@@ -41,5 +31,17 @@ pub fn pay(actor: ContractAddress, context: ExecutionContext) {
         SETTLE_LABOR * realms_held(context.game_id, actor).into(),
         context.timestamp,
         crate::commands::resource_context(context),
+    );
+}
+
+pub fn stop_camp_output(camp: ResourceKey, holder: ContractAddress, timestamp: u64) {
+    crate::logic::blitz::base::IOutputTransferDispatcherTrait::move_output(
+        crate::logic::blitz::base::IOutputTransferLibraryDispatcher {
+            class_hash: crate::logic::release::class_of(camp.game_id, crate::slots::CONSTRUCTION),
+        },
+        camp,
+        holder,
+        0.try_into().unwrap(),
+        timestamp,
     );
 }

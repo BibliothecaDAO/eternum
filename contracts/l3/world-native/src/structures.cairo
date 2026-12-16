@@ -128,9 +128,17 @@ pub trait IStructureOperations<T> {
     ) -> u64;
 }
 
+#[derive(Copy, Drop, Serde, Debug, PartialEq)]
+pub struct SettleCamp {
+    pub structure_id: u64,
+}
+
 #[starknet::interface]
 pub trait IMapSites<T> {
     fn place_sites(ref self: T, game_id: u32, context: crate::commands::ActionContext);
+    fn settle_camp(
+        ref self: T, game_id: u32, actor: ContractAddress, command: SettleCamp, context: crate::commands::ActionContext,
+    );
 }
 
 #[cfg(feature: "blitz")]

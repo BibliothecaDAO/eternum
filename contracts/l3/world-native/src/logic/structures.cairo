@@ -373,16 +373,12 @@ pub mod StructuresLogic {
                     );
             }
         }
-    }
 
-    #[cfg(feature: "blitz")]
-    #[abi(embed_v0)]
-    impl CampSettling of crate::logic::blitz::settling::ICampSettling<ContractState> {
         fn settle_camp(
             ref self: ContractState,
             game_id: u32,
             actor: ContractAddress,
-            command: crate::logic::blitz::settling::SettleCamp,
+            command: crate::structures::SettleCamp,
             context: crate::commands::ActionContext,
         ) {
             let context = crate::commands::execution_context(game_id, context);
@@ -390,13 +386,23 @@ pub mod StructuresLogic {
             let camp = ResourceKey { game_id, entity_id: command.structure_id };
             crate::logic::blitz::settling::assert_holds_camp(camp, actor);
             crate::logic::blitz::settling::pay(actor, context);
-            self.shed_camp_works(camp, actor, context.timestamp);
+            crate::logic::blitz::settling::stop_camp_output(camp, actor, context.timestamp);
+            self
+                .buildings
+                .remove(
+                    BuildingKey { game_id, structure_id: camp.entity_id, inner_col: 10, inner_row: 10 },
+                    Building { category: crate::research::WORKSHOP, paused: false, labor_paid: 0 },
+                );
             let coord = crate::structures::structure_coord(camp);
+            let tile = tile_key(game_id, coord);
             let mut record = realm_record(actor, context.timestamp, context.rules.unbox().troop_limit_config);
             record.resources_packed = pack_realm_resources(crate::logic::settlement::grants().realm_resources);
             crate::logic::structures::StructureState::remove(camp);
             crate::logic::structures::StructureState::create(camp, record);
-            crate::logic::map::MapState::settle_camp(tile_key(game_id, coord), camp.entity_id);
+            crate::logic::map::MapState::remove_structure(tile, camp.entity_id);
+            crate::logic::map::MapState::occupy(
+                tile, camp.entity_id, crate::taxonomy::REALM_REGULAR_LEVEL_1_OCCUPIER, true,
+            );
             self.start_realm(camp, actor, coord, crate::settlement::StartingTroops::Biome, true, context);
         }
     }
@@ -695,24 +701,6 @@ pub mod StructuresLogic {
                 .create(
                     BuildingKey { game_id: key.game_id, structure_id: key.entity_id, inner_col: 10, inner_row: 10 },
                     Building { category: building_category, paused: false, labor_paid: 0 },
-                );
-        }
-        #[cfg(feature: "blitz")]
-        fn shed_camp_works(ref self: ContractState, camp: ResourceKey, holder: ContractAddress, timestamp: u64) {
-            crate::logic::blitz::base::IOutputTransferDispatcherTrait::move_output(
-                crate::logic::blitz::base::IOutputTransferLibraryDispatcher {
-                    class_hash: crate::logic::release::class_of(camp.game_id, crate::slots::CONSTRUCTION),
-                },
-                camp,
-                holder,
-                0.try_into().unwrap(),
-                timestamp,
-            );
-            self
-                .buildings
-                .remove(
-                    BuildingKey { game_id: camp.game_id, structure_id: camp.entity_id, inner_col: 10, inner_row: 10 },
-                    Building { category: crate::research::WORKSHOP, paused: false, labor_paid: 0 },
                 );
         }
         #[cfg(not(feature: "blitz"))]
