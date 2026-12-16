@@ -2224,7 +2224,7 @@ const BLITZ_QUEUE_WORDS = {
   finding: (found: number, seats: number) => `Finding players, ${formatExact(found)} of ${formatExact(seats)}`,
   leave: "Stop looking",
   matchFound: "Match found",
-  startsIn: (time: string) => `The match starts in ${time}`,
+  startsWhenAllIn: "Starting when everyone is in",
   noMatch: "No match found",
   noMatchLine: (seats: number) => `The window closed before ${formatExact(seats)} players were found.`,
   close: "Close",

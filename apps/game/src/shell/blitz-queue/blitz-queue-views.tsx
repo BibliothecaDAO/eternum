@@ -1,7 +1,7 @@
 import "./blitz-queue.css";
 
 import { BLITZ_SEATS } from "@bibliothecadao/eternum";
-import { formatClockTime, formatDuration, sharedWords, TROOP_TYPES } from "@bibliothecadao/types";
+import { formatClockTime, sharedWords, TROOP_TYPES } from "@bibliothecadao/types";
 
 import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
@@ -54,12 +54,10 @@ export const BlitzWaiting = ({ place, onLeave }: { place: NonNullable<BlitzQueue
   </AppDialog>
 );
 
-export const BlitzMatchFound = ({ match, now }: { match: NonNullable<BlitzQueue["match"]>; now: number }) => (
+export const BlitzMatchFound = () => (
   <AppDialog title={words.blitzQueue.matchFound} actions={null}>
     <Seats taken={BLITZ_SEATS} />
-    <p className="blitz-queue__line">
-      {words.blitzQueue.startsIn(formatDuration(Math.max(0, secondsOf(match.startsAt) - now), { days: false }))}
-    </p>
+    <p className="blitz-queue__line">{words.blitzQueue.startsWhenAllIn}</p>
   </AppDialog>
 );
 
