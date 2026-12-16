@@ -25,12 +25,12 @@ pub trait IStructureUpgrades<T> {
     );
 }
 
-pub fn troop_limits(config: crate::rules::TroopLimitConfig, level: u8) -> (u16, u8) {
+pub fn guard_slots(config: crate::rules::TroopLimitConfig, level: u8) -> u8 {
     match level {
-        0 => (config.settlement_armies, config.settlement_guard_slots),
-        1 => (config.city_armies, config.city_guard_slots),
-        2 => (config.kingdom_armies, config.kingdom_guard_slots),
-        3 => (config.empire_armies, config.empire_guard_slots),
+        0 => config.settlement_guard_slots,
+        1 => config.city_guard_slots,
+        2 => config.kingdom_guard_slots,
+        3 => config.empire_guard_slots,
         _ => panic!("unsupported troop limit level"),
     }
 }

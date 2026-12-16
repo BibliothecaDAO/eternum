@@ -10,6 +10,7 @@ import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { words } from "@/ui/design-system/kit/words";
 import { dayQuestFace } from "@/ui/features/frontier/day/day-quest-face";
 
+import { BlitzPlay } from "../blitz-queue/blitz-play";
 import { PageFrame } from "../frame/page-frame";
 import { type DirectoryGame, gameRefOf } from "../herald";
 import { Loading } from "../loading";
@@ -47,6 +48,7 @@ export const PlayPage = () => {
       <div data-play-page className="play-grid">
         <section className="flex min-w-0 flex-col gap-3">
           <LeadOrState facts={facts} />
+          {facts.signedIn && <BlitzPlay />}
           {facts.identityFailure && (
             <ServiceFailure
               service="identity"

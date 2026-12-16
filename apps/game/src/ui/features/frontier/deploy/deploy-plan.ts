@@ -17,7 +17,7 @@ import {
   type NativeFactStore,
   type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
-import { musterStamina, type OpenArmySlot, openArmySlots } from "@bibliothecadao/eternum/troop-stamina";
+import { musterStamina, type TroopSlot, troopSlots } from "@bibliothecadao/eternum/troop-stamina";
 import {
   type Direction,
   formatExact,
@@ -25,6 +25,7 @@ import {
   ResourcesIds,
   TickIds,
   TROOP_TIERS,
+  TROOP_TYPES,
   type TroopTier,
   type TroopType,
   RESOURCE_PRECISION_BIGINT,
@@ -113,14 +114,8 @@ export const readDeployPlan = (
   selected?: TroopType,
 ): DeployPlan | undefined => {
   const { defaultTick } = clock;
-  const allowed = realm.base.troop_max_explorer_count;
-  const open = openArmySlots(
-    store,
-    { game_id: realm.game_id, entity_id: realm.entity_id, allowedSlots: allowed },
-    defaultTick,
-  );
   const learned = realmLearned(store, realm.game_id, realm.entity_id);
-  if (!open || learned === undefined) return undefined;
+  if (learned === undefined) return undefined;
   const stocks = readTroopsAtHome(store, realm, clock);
   if (stocks === undefined) return undefined;
   const choices: DeployTroopChoice[] = [];
@@ -134,8 +129,10 @@ export const readDeployPlan = (
     });
   }
   const troops = (selected ? choices.find(({ type }) => type === selected) : choices[0]) ?? null;
+  const slots = troopSlots(store, realm, troops?.type ?? TROOP_TYPES[0]!, defaultTick);
+  if (!slots) return undefined;
+  const open = slots.filter((slot) => slot.explorerId === 0n);
   const raise = troops?.raise ?? null;
-  // A new army's Logistics starts at its realm's Supply yard tier, which raises the bar a fresh slot starts full at.
   const trained = researchTier(learned, research.ROW_SUPPLY_YARD);
   const perExplore = troops?.exploreStamina ?? 0;
   const starts = open.map((slot) => slotStart(slot, troops, trained, clock.defaultTick, perExplore));
@@ -144,7 +141,7 @@ export const readDeployPlan = (
 
 /** One open slot's start, through the core's one rule for it (musterStamina), on the dock's clock. */
 const slotStart = (
-  slot: OpenArmySlot,
+  slot: TroopSlot,
   troops: DeployPlan["troops"],
   trained: number,
   timestamp: number,
@@ -163,7 +160,7 @@ const slotStart = (
   return {
     slot: slot.slot,
     number: slot.slot + 1,
-    inherited: slot.inherited !== null,
+    inherited: slot.bar !== null,
     start: bar ? { current: bar.amount, max: bar.max, perExplore } : undefined,
   };
 };

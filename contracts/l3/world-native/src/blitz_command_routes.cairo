@@ -8,11 +8,11 @@ pub struct CommandRoute {
     pub batch: bool,
 }
 
-pub const COMMAND_IDS: [u32; 44] = [
+pub const COMMAND_IDS: [u32; 45] = [
     74, 73, 76, 72, 0, 1, 2, 3, 4, 6, 8, 10, 11, 12, 13, 14, 16, 17, 18, 20, 21, 22, 23, 24, 29, 43, 53, 54, 55, 56, 57,
-    58, 59, 60, 64, 65, 66, 67, 69, 77, 84, 85, 86, 87,
+    58, 59, 60, 64, 65, 66, 67, 69, 77, 88, 84, 85, 86, 87,
 ];
-pub const COMMAND_ROUTES: [Option<CommandRoute>; 88] = [
+pub const COMMAND_ROUTES: [Option<CommandRoute>; 89] = [
     Some(CommandRoute { logic: 6, selector: selector!("create_explorer"), items_offset: None, batch: false }),
     Some(CommandRoute { logic: 15, selector: selector!("explore"), items_offset: None, batch: false }),
     Some(CommandRoute { logic: 12, selector: selector!("battle"), items_offset: Some(2), batch: false }),
@@ -84,6 +84,7 @@ pub const COMMAND_ROUTES: [Option<CommandRoute>; 88] = [
     Some(CommandRoute { logic: 3, selector: selector!("raise_building"), items_offset: None, batch: false }),
     Some(CommandRoute { logic: 5, selector: selector!("settle_camp"), items_offset: None, batch: false }),
     Some(CommandRoute { logic: 5, selector: selector!("count_points"), items_offset: None, batch: false }),
+    Some(CommandRoute { logic: 7, selector: selector!("enter_match"), items_offset: None, batch: false }),
 ];
 
 #[derive(Copy, Drop, Debug, PartialEq)]
@@ -128,6 +129,7 @@ pub enum Command {
     Research: crate::research::Research,
     InteractSite: crate::relics::InteractSite,
     SeatBlitzRoster,
+    EnterMatch,
     PlaceBuildings: crate::logic::blitz::base::PlaceBuildings,
     RaiseBuilding: crate::buildings::ChangeBuilding,
     SettleCamp: crate::structures::SettleCamp,
@@ -285,6 +287,7 @@ pub impl CommandSerde of Serde<Command> {
                 Serde::serialize(value, ref output);
             },
             Command::SeatBlitzRoster(_) => { output.append(77); },
+            Command::EnterMatch(_) => { output.append(88); },
             Command::PlaceBuildings(value) => {
                 output.append(84);
                 Serde::serialize(value, ref output);
@@ -392,6 +395,7 @@ pub impl CommandSerde of Serde<Command> {
             85 => Some(Command::RaiseBuilding(Serde::deserialize(ref serialized)?)),
             86 => Some(Command::SettleCamp(Serde::deserialize(ref serialized)?)),
             87 => Some(Command::CountPoints(())),
+            88 => Some(Command::EnterMatch(())),
             _ => None,
         }
     }

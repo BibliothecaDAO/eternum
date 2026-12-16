@@ -222,12 +222,12 @@ it("stops Max where the wheat left still feeds the whole army revealing its bar"
   fixture.holdWheat(100);
   fixture.store.applyFacts([
     {
-      model: "ArmySlot",
+      model: "TroopSlot",
       key: "0x9",
       value: {
         game_id: 1,
         structure_id: 7,
-        epoch: "0",
+        category: 0,
         slot: 0,
         explorer_id: 201,
         stamina: { amount: "100", settled_at: "350", remainder: 0 },
@@ -246,12 +246,12 @@ it("still sends a count above Max that the wheat pays for, as the contract takes
   fixture.holdWheat(50);
   fixture.store.applyFacts([
     {
-      model: "ArmySlot",
+      model: "TroopSlot",
       key: "0x9",
       value: {
         game_id: 1,
         structure_id: 7,
-        epoch: "0",
+        category: 0,
         slot: 0,
         explorer_id: 201,
         stamina: { amount: "100", settled_at: "350", remainder: 0 },

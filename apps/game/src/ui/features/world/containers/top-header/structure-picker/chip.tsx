@@ -21,6 +21,7 @@ export type StructureWithMetadata = Structure & {
   guardCount: number | undefined;
   /** Field armies alive today; an army from an earlier expedition day is dead by rule and never counts. */
   explorerCount: number;
+  explorerMax: number;
   buildingTilesOccupied: number | null;
   buildingTilesTotal: number | null;
   isFavorite: boolean;

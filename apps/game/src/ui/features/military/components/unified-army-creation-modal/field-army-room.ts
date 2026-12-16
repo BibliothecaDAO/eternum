@@ -1,6 +1,7 @@
 import { knownAmount } from "@/ui/utils/utils";
-import { configManager, getBalance, liveHomeArmies } from "@bibliothecadao/eternum";
+import { configManager, getBalance } from "@bibliothecadao/eternum";
 import { type NativeFactStore, type NativeRows, safeInteger } from "@bibliothecadao/eternum/game-client";
+import { freeTroopSlot, type TroopSlot, troopSlots } from "@bibliothecadao/eternum/troop-stamina";
 import { type ID, type ResourcesIds, TroopType, type TroopTier, getTroopResourceId } from "@bibliothecadao/types";
 
 import { resolveArmyTroopAvailability } from "./army-creation-policy";
@@ -22,6 +23,7 @@ interface FieldArmyRoom {
   armies: number;
   /** Its field army slots. */
   maxArmies: number;
+  free: TroopSlot | undefined;
   /** The most troops of that tier one army can hold at its level. */
   cap: number;
 }
@@ -31,12 +33,16 @@ export const readFieldArmyRoom = (
   structure: NativeRows["Structure"],
   troop: { type: TroopType; tier: TroopTier },
   tick: number,
-): FieldArmyRoom => {
+): FieldArmyRoom | null => {
   const id = safeInteger(structure.entity_id);
+  const slots = troopSlots(store, structure, troop.type, tick);
+  if (!slots) return null;
+  const free = freeTroopSlot(slots);
   return {
     held: heldTroops(store, id, getTroopResourceId(troop.type, troop.tier), tick),
-    armies: liveHomeArmies(store, id, structure.game_id).length,
-    maxArmies: Number(structure.base.troop_max_explorer_count),
+    armies: slots.filter((slot) => slot.explorerId !== 0n).length,
+    maxArmies: slots.length,
+    free,
     cap: configManager.getMaxArmySize(Number(structure.base.level), troop.tier),
   };
 };

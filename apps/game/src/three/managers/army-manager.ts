@@ -349,7 +349,7 @@ export class ArmyManager {
       const effectsChanged = changes.some(
         (change) =>
           change.model !== "ExplorerTroops" &&
-          change.model !== "ArmySlot" &&
+          change.model !== "TroopSlot" &&
           change.model !== "TileOccupancy" &&
           STAMINA_MODELS.some((model) => model === change.model),
       );
@@ -363,7 +363,7 @@ export class ArmyManager {
         const explorer =
           change.model === "ExplorerTroops"
             ? change.current
-            : change.model === "ArmySlot" && change.current?.explorer_id
+            : change.model === "TroopSlot" && change.current?.explorer_id
               ? this.store?.get("ExplorerTroops", {
                   game_id: change.current.game_id,
                   explorer_id: change.current.explorer_id,

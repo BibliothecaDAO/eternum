@@ -6,6 +6,7 @@ type Route = "stamped" | "admin" | "refused";
 const ROUTES = {
   play: "stamped",
   create_game: "admin",
+  record_roster: "admin",
   apply_release: "admin",
   open_release: "admin",
   register_release: "admin",

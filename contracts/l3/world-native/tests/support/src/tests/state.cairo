@@ -213,7 +213,6 @@ pub fn assert_spatial_indexes(
                         assert!(occupancy.is_structure);
                     }
                     let home = crate::logic::troops::home_armies(key);
-                    assert!(home.len() <= crate::logic::structures::record(key).base.troop_max_explorer_count.into());
                     for id in home {
                         assert_eq!(state.troops.explorers.entry((game_id, *id)).owner.read(), *entity_id);
                         assert!(

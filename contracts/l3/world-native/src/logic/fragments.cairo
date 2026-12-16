@@ -187,7 +187,10 @@ fn apply_stamina_refill(
     execution: crate::commands::ExecutionContext,
 ) {
     let maximum = crate::progression::stamina_max(
-        crate::logic::progression::require(key), army.troops.category, execution.rules.unbox().troop_stamina_config,
+        crate::logic::progression::require(key),
+        army.troops.category,
+        army.troops.tier,
+        execution.rules.unbox().troop_stamina_config,
     );
     let mut stamina = army.troops.stamina.inline();
     assert!(stamina.amount < maximum, "stamina is already full");

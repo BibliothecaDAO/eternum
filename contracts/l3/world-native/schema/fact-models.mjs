@@ -213,6 +213,14 @@ export const factWireTypes = [
   },
   {
     type: "struct",
+    name: "world_native::rules::StaminaTierRules",
+    members: [
+      { name: "t2_max_bonus", type: "core::integer::u16" },
+      { name: "t3_max_bonus", type: "core::integer::u16" },
+    ],
+  },
+  {
+    type: "struct",
     name: "world_native::upgrades::UpgradeLimits",
     members: [
       { name: "realm_max", type: "core::integer::u8" },
@@ -563,6 +571,24 @@ export const factWireTypes = [
       { name: "structure_id", type: "core::integer::u64" },
       { name: "epoch", type: "core::integer::u64" },
       { name: "slot", type: "core::integer::u8" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::troops::TroopSlotKey",
+    members: [
+      { name: "game_id", type: "core::integer::u32" },
+      { name: "structure_id", type: "core::integer::u64" },
+      { name: "category", type: "core::integer::u8" },
+      { name: "slot", type: "core::integer::u8" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::rules::ArmySlotRules",
+    members: [
+      { name: "first", type: "core::integer::u8" },
+      { name: "most", type: "core::integer::u8" },
     ],
   },
   {
@@ -1118,6 +1144,8 @@ const presetDerivedModels = new Set([
   "ResearchPrice",
   "UpgradeLimits",
   "UpgradeRecipe",
+  "StaminaTierRules",
+  "ArmySlotRules",
   "RealmGrants",
   "VillageRules",
   "DepthRules",
@@ -1137,6 +1165,8 @@ export function defineFactModels({ struct, model: declare }) {
       };
     if (row.name === "BlitzPoints")
       row.absence = { parent: "GameRegistry", value: "zero", meaning: "This player has not scored in this game yet." };
+    if (row.name === "StructureBuildings")
+      row.absence = { parent: "Structure", value: "zero", meaning: "Nothing has been built on this structure yet." };
     if (row.name === "HyperstructurePaid")
       row.absence = {
         parent: "Structure",
@@ -1183,6 +1213,13 @@ export function defineFactModels({ struct, model: declare }) {
         parentKeys: { entity_id: "structure_id" },
         value: "unused",
         meaning: "This army slot has not been used on this season day.",
+      };
+    if (row.name === "TroopSlot")
+      row.absence = {
+        parent: "Structure",
+        parentKeys: { entity_id: "structure_id" },
+        value: "unused",
+        meaning: "This army slot has never held an army.",
       };
     if (row.name === "Guard")
       row.absence = {
@@ -1603,6 +1640,7 @@ export function defineFactModels({ struct, model: declare }) {
       [{ name: "active", type: "core::integer::u32" }],
     ),
     model("ArmySlot", "game", struct("troops::ArmySlotKey"), struct("troops::ArmySlot")),
+    model("TroopSlot", "game", struct("troops::TroopSlotKey"), struct("troops::ArmySlot")),
     model("ExplorerTroops", "game", struct("troops::ExplorerKey"), struct("troops::ExplorerRecord")),
     model("ExpeditionSite", "game", struct("resources::ResourceKey"), struct("expeditions::ExpeditionSite")),
     model("Structure", "game", struct("resources::ResourceKey"), struct("structures::Structure")),
@@ -1648,6 +1686,13 @@ export function defineFactModels({ struct, model: declare }) {
       [{ name: "game_id", type: "core::integer::u32" }],
       struct("upgrades::UpgradeLimits"),
     ),
+    model(
+      "StaminaTierRules",
+      "game",
+      [{ name: "game_id", type: "core::integer::u32" }],
+      struct("rules::StaminaTierRules"),
+    ),
+    model("ArmySlotRules", "game", [{ name: "game_id", type: "core::integer::u32" }], struct("rules::ArmySlotRules")),
     model(
       "UpgradeRecipe",
       "game",
@@ -1851,6 +1896,8 @@ export const syncScopes = {
       "ResourceRule",
       "UpgradeLimits",
       "UpgradeRecipe",
+      "StaminaTierRules",
+      "ArmySlotRules",
       "DepthRules",
       "GameRegistry",
       "GameRelease",
@@ -1924,6 +1971,7 @@ export const syncScopes = {
   GarrisonSlot: shared,
   DeepArmy: shared,
   ArmySlot: { entities: ["structure_id"], epoch: "epoch" },
+  TroopSlot: { entities: ["structure_id"] },
   ExplorerTroops: { entities: ["explorer_id"] },
   Guard: { entities: ["structure_id"] },
   BattleEvent: { entities: ["attacker_id", "defender_id"] },

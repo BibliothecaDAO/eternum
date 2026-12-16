@@ -509,6 +509,10 @@ export class EternumProvider extends EventEmitter {
     return this.submitCommand(props.signer, { kind: "BuySeal", value: undefined }, TransactionType.BUY_SEAL);
   }
 
+  public async enter_match(props: SystemProps.SystemSigner) {
+    return this.submitCommand(props.signer, { kind: "EnterMatch", value: undefined }, TransactionType.ENTER_MATCH);
+  }
+
   public async buy_gift_seal(props: SystemProps.SystemSigner) {
     return this.submitCommand(props.signer, { kind: "BuyGiftSeal", value: undefined }, TransactionType.BUY_GIFT_SEAL);
   }

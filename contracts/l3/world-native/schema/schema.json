@@ -1520,6 +1520,46 @@
       },
       {
         "type": "function",
+        "name": "family_view",
+        "inputs": [
+          {
+            "name": "family",
+            "type": "core::integer::u8"
+          },
+          {
+            "name": "slot",
+            "type": "core::integer::u8"
+          },
+          {
+            "name": "calldata",
+            "type": "core::array::Span::<core::felt252>"
+          }
+        ],
+        "outputs": [
+          {
+            "type": "core::array::Span::<core::felt252>"
+          }
+        ],
+        "state_mutability": "view"
+      },
+      {
+        "type": "function",
+        "name": "record_roster",
+        "inputs": [
+          {
+            "name": "game_id",
+            "type": "core::integer::u32"
+          },
+          {
+            "name": "players",
+            "type": "core::array::Span::<core::starknet::contract_address::ContractAddress>"
+          }
+        ],
+        "outputs": [],
+        "state_mutability": "external"
+      },
+      {
+        "type": "function",
         "name": "deposit_source",
         "inputs": [
           {
@@ -5185,6 +5225,58 @@
       }
     },
     {
+      "name": "TroopSlot",
+      "identity": "0x54726f6f70536c6f74",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        },
+        {
+          "name": "category",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        },
+        {
+          "name": "slot",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "explorer_id",
+          "type": "core::integer::u64",
+          "id": "0x6578706c6f7265725f6964",
+          "feltLength": 1
+        },
+        {
+          "name": "stamina",
+          "type": "world_native::troops::Stamina",
+          "id": "0x7374616d696e61",
+          "feltLength": 3
+        }
+      ],
+      "keyLength": 4,
+      "valueLength": 4,
+      "absence": {
+        "parent": "Structure",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "structure_id"
+        },
+        "value": "unused",
+        "meaning": "This army slot has never held an army."
+      }
+    },
+    {
       "name": "ExplorerTroops",
       "identity": "0x4578706c6f72657254726f6f7073",
       "scope": "game",
@@ -5895,6 +5987,15 @@
       ],
       "keyLength": 2,
       "valueLength": 5,
+      "absence": {
+        "parent": "Structure",
+        "value": "zero",
+        "meaning": "Nothing has been built on this structure yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "entity_id"
+        }
+      },
       "observation": {
         "domain": "production",
         "fields": {
@@ -6033,6 +6134,64 @@
           "villageMaximum": "village_max"
         }
       },
+      "derivedFrom": "preset"
+    },
+    {
+      "name": "StaminaTierRules",
+      "identity": "0x5374616d696e615469657252756c6573",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "t2_max_bonus",
+          "type": "core::integer::u16",
+          "id": "0x74325f6d61785f626f6e7573",
+          "feltLength": 1
+        },
+        {
+          "name": "t3_max_bonus",
+          "type": "core::integer::u16",
+          "id": "0x74335f6d61785f626f6e7573",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": 2,
+      "derivedFrom": "preset"
+    },
+    {
+      "name": "ArmySlotRules",
+      "identity": "0x41726d79536c6f7452756c6573",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "first",
+          "type": "core::integer::u8",
+          "id": "0x6669727374",
+          "feltLength": 1
+        },
+        {
+          "name": "most",
+          "type": "core::integer::u8",
+          "id": "0x6d6f7374",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 1,
+      "valueLength": 2,
       "derivedFrom": "preset"
     },
     {
@@ -6724,6 +6883,16 @@
         {
           "name": "snapshot",
           "type": "@core::array::Array::<core::starknet::class_hash::ClassHash>"
+        }
+      ]
+    },
+    "core::array::Span::<core::starknet::contract_address::ContractAddress>": {
+      "type": "struct",
+      "name": "core::array::Span::<core::starknet::contract_address::ContractAddress>",
+      "members": [
+        {
+          "name": "snapshot",
+          "type": "@core::array::Array::<core::starknet::contract_address::ContractAddress>"
         }
       ]
     },
@@ -7826,6 +7995,11 @@
           "name": "SeatBlitzRoster",
           "type": "()",
           "wireId": 77
+        },
+        {
+          "name": "EnterMatch",
+          "type": "()",
+          "wireId": 88
         },
         {
           "name": "PlaceBuildings",
@@ -10042,6 +10216,20 @@
         }
       ]
     },
+    "world_native::rules::ArmySlotRules": {
+      "type": "struct",
+      "name": "world_native::rules::ArmySlotRules",
+      "members": [
+        {
+          "name": "first",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "most",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
     "world_native::rules::BattleConfig": {
       "type": "struct",
       "name": "world_native::rules::BattleConfig",
@@ -10256,6 +10444,20 @@
         },
         {
           "name": "donkey_sec_per_km_troops",
+          "type": "core::integer::u16"
+        }
+      ]
+    },
+    "world_native::rules::StaminaTierRules": {
+      "type": "struct",
+      "name": "world_native::rules::StaminaTierRules",
+      "members": [
+        {
+          "name": "t2_max_bonus",
+          "type": "core::integer::u16"
+        },
+        {
+          "name": "t3_max_bonus",
           "type": "core::integer::u16"
         }
       ]
@@ -11154,6 +11356,28 @@
         }
       ]
     },
+    "world_native::troops::TroopSlotKey": {
+      "type": "struct",
+      "name": "world_native::troops::TroopSlotKey",
+      "members": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32"
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "category",
+          "type": "core::integer::u8"
+        },
+        {
+          "name": "slot",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
     "world_native::troops::TroopTier": {
       "type": "enum",
       "name": "world_native::troops::TroopTier",
@@ -11289,5 +11513,5 @@
       ]
     }
   },
-  "identity": "d435961ee1be18769059ab22ec48be38f4e3b7f76858c4ee8c3cbb076dcb2c8f"
+  "identity": "a94fd7ea71952c59358776666ddb4aa90e6e5891036b485551287048d6b84e89"
 }

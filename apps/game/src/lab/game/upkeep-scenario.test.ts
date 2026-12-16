@@ -7,7 +7,7 @@ const ARMY = { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) };
 
 /** The army's bar as the contract keeps a Frontier army's: in its home's army slot. */
 const slotBar = (chain: ReturnType<typeof chainOf>) =>
-  [...chain.entries("ArmySlot")].find(([, row]) => row.explorer_id === BigInt(SPIRE_ARMY))![1].stamina.amount;
+  [...chain.entries("TroopSlot")].find(([, row]) => row.explorer_id === BigInt(SPIRE_ARMY))![1].stamina.amount;
 
 it("keeps the army's bar in its slot, as an army with progress always is on chain", () => {
   const chain = chainOf(upkeepScenario());

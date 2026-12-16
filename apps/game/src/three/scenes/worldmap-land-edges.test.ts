@@ -1,11 +1,15 @@
 import { BiomeType, TroopType } from "@bibliothecadao/types";
+import { nativeFamilyConstants } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import { describe, expect, it } from "vitest";
 import { landAround, landEdgesFor } from "./worldmap-land-edges";
 
 const LAND = [BiomeType.Taiga, BiomeType.Grassland, BiomeType.Tundra, undefined];
 const HEXES = LAND.map((_, col) => ({ col, row: 0 }));
 const edgesOf = (troop: TroopType) =>
-  landEdgesFor(troop, HEXES, ({ col }) => LAND[col]).map(({ hex, edge }) => [LAND[hex.col], edge]);
+  landEdgesFor(troop, nativeFamilyConstants.BLITZ, HEXES, ({ col }) => LAND[col]).map(({ hex, edge }) => [
+    LAND[hex.col],
+    edge,
+  ]);
 
 describe("the land around a picked army", () => {
   it("edges the tiles where its troop is strong or weak, never a neutral or an unexplored one", () => {

@@ -19,9 +19,10 @@ import {
   TROOP_TIERS,
   RESOURCE_PRECISION_BIGINT,
   getTroopResourceId,
+  troopTypeIndex,
 } from "@bibliothecadao/types";
 
-import { exploreStaminaCost, musterStamina, openArmySlots } from "@bibliothecadao/eternum/troop-stamina";
+import { exploreStaminaCost, musterStamina, troopSlots } from "@bibliothecadao/eternum/troop-stamina";
 import {
   nativeResearchConstants as research,
   safeInteger,
@@ -200,30 +201,27 @@ const deployArmy: Answer = (command, chain, now) => {
   const whole = Number(amount / RESOURCE_PRECISION_BIGINT);
   const raise = readTroopRaiseCost(chain, 1, Number(structureId), troops, whole, now);
   if (!raise) throw new Error(`The lab's realm ${structureId} holds an unknown balance its raise needs`);
-  const realm = chain.require("Structure", { game_id: 1, entity_id: structureId });
-  const slot = openArmySlots(
-    chain,
-    {
-      game_id: 1,
-      entity_id: structureId,
-      allowedSlots: realm.base.troop_max_explorer_count,
-    },
-    now,
-  )?.find((slot) => slot.slot === Number(command.fields.slot));
+  const slot = troopSlots(chain, { game_id: 1, entity_id: structureId }, category, now)?.find(
+    (slot) => slot.slot === Number(command.fields.slot) && slot.explorerId === 0n,
+  );
   if (!slot) throw new Error("The lab deployment requires an open army slot");
   const progress = deploymentProgress(chain, structureId, explorerId, category);
   const rules = chain.require("SliceRules", { game_id: 1 });
   const maximum = musterStamina(
-    { ...slot, inherited: null },
+    { ...slot, bar: null },
     { category, tier },
     now,
     rules.troop_stamina_config,
     progress.logistics,
     safeInteger(rules.tick_config.armies_tick_in_seconds),
   ).max;
-  const stamina = slot.inherited
-    ? { ...slot.inherited, amount: BigInt(Math.min(Number(slot.inherited.amount), maximum)) }
-    : { amount: BigInt(maximum), settled_at: BigInt(now), remainder: 0 };
+  const stamina = slot.bar
+    ? { ...slot.bar, amount: BigInt(Math.min(Number(slot.bar.amount), maximum)) }
+    : {
+        amount: BigInt(Math.min(Number(rules.troop_stamina_config.stamina_initial), maximum)),
+        settled_at: BigInt(now),
+        remainder: 0,
+      };
   const { index: day } = dayOf(readExpeditionRules(chain, 1)!, now)!;
   return [
     { model: "ArmyProgress", key: `0xaf${explorerId}`, value: wire(progress) },
@@ -237,14 +235,18 @@ const deployArmy: Answer = (command, chain, now) => {
       }),
     },
     {
-      model: "ArmySlot",
+      model: "TroopSlot",
       key:
-        chain.wireKeyOf("ArmySlot", { game_id: 1, structure_id: structureId, epoch: BigInt(day), slot: slot.slot }) ??
-        `0xae${explorerId}`,
+        chain.wireKeyOf("TroopSlot", {
+          game_id: 1,
+          structure_id: structureId,
+          category: troopTypeIndex(category),
+          slot: slot.slot,
+        }) ?? `0xae${explorerId}`,
       value: wire({
         game_id: 1,
         structure_id: structureId,
-        epoch: day,
+        category: troopTypeIndex(category),
         slot: slot.slot,
         explorer_id: explorerId,
         stamina,

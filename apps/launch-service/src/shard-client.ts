@@ -5,6 +5,7 @@ import { loadNativePresetConfiguration } from "../../../config/deployer/clean/re
 import { buildCreateGameParams } from "../../../config/deployer/clean/registrar/preset";
 import { resolveDeploymentEnvironment } from "../../../config/deployer/clean/environment";
 import { nativePresetIdFor } from "../../../config/source/native";
+import { recordedRosterSize } from "../../../packages/value-ledger/src/blitz-roster";
 import { testnetPresetId, type CreateGameRequest } from "./schemas";
 import type { ReleaseChain } from "./release";
 import type { LaunchGameSummary } from "../../../config/deployer/clean/types";
@@ -74,7 +75,13 @@ export class LaunchShard extends ShardOperator implements ReleaseChain {
     if (!gameId) throw new Error("created_game_not_readable");
     const game = await this.game(gameId);
     assertLaunchIdentity(game, params);
+    if (request.roster) await this.seatRoster(gameId, request.roster);
     return { ...this.summaryOf(request, gameId, game), createGameTxHash: transactionHash };
+  }
+  private async seatRoster(gameId: number, players: string[]) {
+    if ((await recordedRosterSize(this.provider, this.target.gamesAddress, gameId)) === 0)
+      await this.admin("record_roster", { game_id: gameId, players });
+    await this.seatBlitzRoster(gameId);
   }
   private summaryOf(request: CreateGameRequest, gameId: number, game: ShardGame): LaunchGameSummary {
     return {
@@ -135,3 +142,6 @@ function launchGameParams(request: CreateGameRequest, createdAt: number) {
     clock_scale: common.clock_scale,
   };
 }
+
+export const blitzDurationMs = () =>
+  loadNativePresetConfiguration("madara.blitz", nativePresetIdFor("blitz")).season.durationSeconds * 1_000;

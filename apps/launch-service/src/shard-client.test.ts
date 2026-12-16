@@ -2,16 +2,23 @@ import { Effect, Layer } from "effect";
 import { hash, RpcProvider } from "starknet";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { gameRegistryRow, type GameRegistryWire } from "../../../packages/core/src/test-support/game-registry";
-import { argument, gamesAbi as abi, response } from "../../../packages/value-ledger/test-support/abi";
+import { argument, gamesAbi as abi, gamesEvent, response } from "../../../packages/value-ledger/test-support/abi";
 import { createLaunchApp } from "./app";
 import { D1CalendarStore } from "./calendar-store";
 import { launchExecutorLayer } from "./executor";
 import { processNextLaunch } from "./process-launch";
-import { testnetRequest } from "./schemas";
+import { blitzMatchRequest, testnetRequest } from "./schemas";
 import { LaunchShard } from "./shard-client";
 import { D1SlotStore } from "./slot-store";
 import { D1LaunchStore, databaseLayer } from "./store";
-import { createLaunchTestDatabase, DEV_CHAIN, slotValueFixture, testChain } from "./test-database";
+import {
+  blitzQueueFixture,
+  createLaunchTestDatabase,
+  DEV_CHAIN,
+  signedOutIdentity,
+  slotValueFixture,
+  testChain,
+} from "./test-database";
 
 vi.mock("../../../packages/value-ledger/src/rpc", async (original) => ({
   ...(await original<typeof import("../../../packages/value-ledger/src/rpc")>()),
@@ -23,6 +30,10 @@ interface HeldGame {
   row: GameRegistryWire;
 }
 let held: HeldGame[];
+let rosters: Map<number, string[]>;
+let seatOrders: number;
+let invoked: string[];
+let receiptEvents: unknown[];
 const heldRow = (params: Record<string, bigint | boolean>): GameRegistryWire => {
   const endAt = String(BigInt(params.start_main_at!) + BigInt(params.duration_seconds!));
   return gameRegistryRow({
@@ -44,13 +55,38 @@ const createGame = (calldata: string[]) => {
   if (previous && previous.launch !== launch) throw new Error("conflicting game launch");
   if (!previous) held.push({ launch, row });
 };
-const VIEWS = ["l2_gas_bound", "game_id_by_name", "game"] as const;
+const recordRoster = ([gameId, , ...players]: string[]) =>
+  rosters.set(
+    Number(gameId),
+    players.map((player) => `0x${BigInt(player).toString(16)}`),
+  );
+const seatOrder = ([gameId]: string[]) => {
+  seatOrders += 1;
+  const remaining = Math.max(0, rosters.get(Number(gameId))!.length - 4 * seatOrders);
+  receiptEvents = [
+    {
+      from_address: "0x77",
+      ...gamesEvent("BatchProgress", { game_id: gameId, actor: "0x1", tx_hash: "0xabc", remaining }),
+    },
+  ];
+};
+const INVOKES = { create_game: createGame, record_roster: recordRoster, play: seatOrder } as const;
+const invokeGames = ([, , selector, , ...calldata]: string[]) => {
+  const [name, run] = Object.entries(INVOKES).find(
+    ([name]) => BigInt(hash.getSelectorFromName(name)) === BigInt(selector!),
+  )!;
+  invoked.push(name);
+  receiptEvents = [];
+  run(calldata);
+};
+const VIEWS = ["l2_gas_bound", "game_id_by_name", "game", "game_release"] as const;
 const viewGames = (selector: string, calldata: string[]) => {
   const view = VIEWS.find((name) => BigInt(hash.getSelectorFromName(name)) === BigInt(selector));
   if (view === "l2_gas_bound") return ["0xf4240"];
   if (view === "game_id_by_name")
     return [String(held.findIndex((game) => BigInt(game.row.name) === BigInt(calldata[0]!)) + 1)];
   if (view === "game") return response(abi, "game", held[Number(calldata[0]) - 1]!.row);
+  if (view === "game_release") return ["0x1"];
   throw new Error(`unexpected view ${selector}`);
 };
 const receipt = {
@@ -87,9 +123,12 @@ type RpcParams = {
 const shardRpc = (method: string, params: RpcParams) => {
   if (method === "starknet_call") return viewGames(params.request!.entry_point_selector, params.request!.calldata);
   if (method === "starknet_addInvokeTransaction") {
-    createGame(params.invoke_transaction!.calldata.slice(4));
+    invokeGames(params.invoke_transaction!.calldata);
     return { transaction_hash: receipt.transaction_hash };
   }
+  if (method === "starknet_getStorageAt")
+    return `0x${[...rosters.values()].reduce((size, players) => size + players.length, 0).toString(16)}`;
+  if (method === "starknet_getTransactionReceipt") return { ...receipt, events: receiptEvents };
   const answers: Record<string, unknown> = {
     starknet_specVersion: "0.10.0",
     starknet_chainId: DEV_CHAIN,
@@ -97,7 +136,6 @@ const shardRpc = (method: string, params: RpcParams) => {
     starknet_getBlockWithTxHashes: block,
     starknet_getClassHashAt: "0xabc",
     starknet_getClass: { abi: JSON.stringify(abi), sierra_program: [], contract_class_version: "0.1.0" },
-    starknet_getTransactionReceipt: receipt,
   };
   return answers[method];
 };
@@ -137,6 +175,10 @@ const launchShard = () =>
 let database: Awaited<ReturnType<typeof createLaunchTestDatabase>>;
 beforeEach(async () => {
   held = [];
+  rosters = new Map();
+  seatOrders = 0;
+  invoked = [];
+  receiptEvents = [];
   vi.stubGlobal("fetch", vi.fn(shardNetwork));
   database = await createLaunchTestDatabase();
 });
@@ -153,6 +195,18 @@ test("a retried launch finds the game its first attempt created", async () => {
   expect(first.durationSeconds).toBe(season.durationSeconds);
   expect(retried).toEqual(first);
   expect(held).toHaveLength(1);
+});
+
+test("a Blitz match's launch records its six players once and seats them, and a retried launch records nothing more", async () => {
+  const players = ["0xa1", "0xa2", "0xa3", "0xa4", "0xa5", "0xa6"];
+  const match = blitzMatchRequest("blitz-1795219200-1", Date.parse("2026-11-21T00:00:00.000Z"), players);
+  const createdAt = Date.parse("2026-11-20T23:59:00.000Z");
+  await launchShard().create(match, createdAt);
+  expect(invoked).toEqual(["create_game", "record_roster", "play", "play"]);
+  expect(rosters).toEqual(new Map([[1, players]]));
+  invoked = [];
+  await launchShard().create(match, createdAt);
+  expect(invoked).toEqual(["create_game", "play"]);
 });
 
 test("staging rehearsals create dev-mode games at 4x and 12x speed beside a 1x season", async () => {
@@ -209,6 +263,8 @@ test("a failed run whose game the shard holds completes when continued, and the 
       wakeAt: async () => 0,
       applyRelease: async () => ({ shard: null }),
     },
+    blitz: blitzQueueFixture(database.db, store).queue,
+    identity: signedOutIdentity,
   });
   const operator = { authorization: "Bearer operator-test-token" };
   const directory = async () => (await app.request("/api/factory/directory-games", { headers: operator })).json();

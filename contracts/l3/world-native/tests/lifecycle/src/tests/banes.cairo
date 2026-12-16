@@ -71,7 +71,7 @@ fn exploration_settles_mist_tide_until_the_exact_lights_quorum_second() {
     interact_with_state(
         d.games, || crate::logic::quest_progress::record(home, crate::quests::LIGHTS, lights - 2, tomorrow),
     );
-    let slot = crate::troops::ArmySlotKey { game_id, structure_id: home.entity_id, epoch: 1, slot: 0 };
+    let slot = crate::troops::TroopSlotKey { game_id, structure_id: home.entity_id, category: 0, slot: 0 };
     let explorer_id = super::army_activity::slot_army(d, slot);
     let discovery = *crate::balance::expeditions::FRONTIER_DISCOVERY.span().at(0);
     for step in 0_u64..3 {
@@ -646,7 +646,7 @@ fn mist_tide_counts_each_real_reveal_once_and_keeps_the_rolled_day() {
     assert!(play(d.games, TestAction { game_id, actor: d.actor, command: rename(home) }, 1, tomorrow));
     assert!(execute_in_game(d, game_id, super::army_activity::muster(home.entity_id, 0, 0, 10), tomorrow));
     let explorer_id = super::army_activity::slot_army(
-        d, crate::troops::ArmySlotKey { game_id, structure_id: home.entity_id, epoch: 1, slot: 0 },
+        d, crate::troops::TroopSlotKey { game_id, structure_id: home.entity_id, category: 0, slot: 0 },
     );
     let rules = *crate::balance::expeditions::FRONTIER_DISCOVERY.span().at(0);
     let root = world_test_support::tests::registrar::discovery_root(

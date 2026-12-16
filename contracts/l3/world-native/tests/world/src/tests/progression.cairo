@@ -7,7 +7,32 @@ fn each_logistics_tier_adds_thirty_stamina() {
     let base: u64 = rules.stamina_knight_max.into();
     for (logistics, added) in array![(0_u8, 0_u64), (1, 30), (2, 60), (3, 90), (4, 120), (5, 150)] {
         let progress = ArmyProgress { logistics, oath_slots: 1, ..Default::default() };
-        assert_eq!(crate::progression::stamina_max(progress, crate::troops::TroopType::Knight, rules), base + added);
+        assert_eq!(
+            crate::progression::stamina_max(
+                progress, crate::troops::TroopType::Knight, crate::troops::TroopTier::T1, rules,
+            ),
+            base + added,
+        );
+    }
+}
+
+#[test]
+fn each_troop_level_raises_the_bar_by_the_games_tier_rule() {
+    let rules = crate::balance::rules::TROOP_STAMINA_CONFIG;
+    let tiers = crate::balance::troops::STAMINA_TIERS;
+    let untrained: ArmyProgress = Default::default();
+    for kind in array![
+        crate::troops::TroopType::Knight, crate::troops::TroopType::Paladin, crate::troops::TroopType::Archer,
+    ] {
+        let first = crate::progression::stamina_max(untrained, kind, crate::troops::TroopTier::T1, rules);
+        assert_eq!(
+            crate::progression::stamina_max(untrained, kind, crate::troops::TroopTier::T2, rules),
+            first + tiers.t2_max_bonus.into(),
+        );
+        assert_eq!(
+            crate::progression::stamina_max(untrained, kind, crate::troops::TroopTier::T3, rules),
+            first + tiers.t3_max_bonus.into(),
+        );
     }
 }
 
@@ -16,7 +41,10 @@ fn added_stamina_stops_at_the_armys_own_maximum() {
     let rules = crate::balance::rules::TROOP_STAMINA_CONFIG;
     let base: u64 = rules.stamina_knight_max.into();
     let maximum = crate::progression::stamina_max(
-        ArmyProgress { logistics: 3, oath_slots: 1, ..Default::default() }, crate::troops::TroopType::Knight, rules,
+        ArmyProgress { logistics: 3, oath_slots: 1, ..Default::default() },
+        crate::troops::TroopType::Knight,
+        crate::troops::TroopTier::T1,
+        rules,
     );
     assert_eq!(maximum, base + 90);
     let mut boosts: crate::troops::TroopBoosts = Default::default();
@@ -51,7 +79,7 @@ fn an_armys_own_maximum_reads_its_logistics_tier_and_a_troops_without_progress()
 }
 
 #[test]
-fn training_starts_only_later_armies_at_their_realms_tiers_and_full_at_their_logistics_maximum() {
+fn training_starts_only_later_armies_at_their_realms_tiers_and_raises_their_maximum_over_the_slots_bar() {
     let d = super::registrar::setup();
     let (game_id, home, category) = super::registrar::expedition_home(d);
     snforge_std::start_cheat_caller_address(d.games, d.games);
@@ -81,11 +109,10 @@ fn training_starts_only_later_armies_at_their_realms_tiers_and_full_at_their_log
     assert_eq!(progress.logistics, 1);
     assert!(snforge_std::interact_with_state(d.games, || crate::logic::progression::read(untrained)).is_none());
     let troops = super::state::GameState { contract_address: d.games }.resolved_explorer(trained).unwrap().troops;
-    assert_eq!(
-        troops.stamina.inline().amount,
-        crate::progression::stamina_max(progress, troops.category, crate::balance::rules::TROOP_STAMINA_CONFIG),
-    );
-    assert_eq!(troops.stamina.inline().amount, 210);
+    let rules = crate::balance::rules::TROOP_STAMINA_CONFIG;
+    let untrained_max = crate::progression::stamina_max(Default::default(), troops.category, troops.tier, rules);
+    assert_eq!(crate::progression::stamina_max(progress, troops.category, troops.tier, rules), untrained_max + 30);
+    assert_eq!(troops.stamina.inline().amount, untrained_max);
 }
 
 #[test]

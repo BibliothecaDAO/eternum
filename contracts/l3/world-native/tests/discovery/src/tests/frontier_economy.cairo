@@ -49,7 +49,7 @@ fn troops_train_with_no_wheat_and_settle_without_touching_it() {
 #[test]
 fn raising_troops_pays_two_wheat_each_from_settled_wheat_and_fails_when_the_realm_is_short() {
     let (deployment, home) = frontier_realm();
-    allow_armies(deployment, home);
+    super::play_fixture::grant_army_slots(deployment, home, 0, 4);
     let starting = IStructureOperationsDispatcher { contract_address: deployment.games }.home_armies(home).len();
     store_exactly(deployment, home, KNIGHT, 20 * RESOURCE_PRECISION);
     store_exactly(deployment, home, WHEAT, 0);
@@ -105,7 +105,7 @@ fn stores_pay_every_second_independently_of_the_armies_tick() {
 #[test]
 fn each_muster_pays_the_wheat_price_for_its_troops() {
     let (deployment, home) = frontier_realm();
-    allow_armies(deployment, home);
+    super::play_fixture::grant_army_slots(deployment, home, 0, 4);
     store_exactly(deployment, home, KNIGHT, 20 * RESOURCE_PRECISION);
     store_exactly(deployment, home, WHEAT, 20 * RESOURCE_PRECISION);
     assert!(execute(deployment, raise(home, 4, 2, 2), FIXTURE_START + 40));
@@ -216,7 +216,6 @@ fn a_changed_rate_applies_only_after_production_settles_at_the_old_one() {
 #[test]
 fn a_city_builds_lodges_and_deploys_their_scout_stock_at_two_wheat_each() {
     let (d, home) = frontier_realm();
-    allow_armies(d, home);
     let lodge = build(home, crate::research::SCOUTS_LODGE, EAST);
     let before = super::resource_commands::resource_facts(d, home);
     assert_terminal_rejection(d, lodge, FIXTURE_START + 40);
@@ -231,7 +230,7 @@ fn a_city_builds_lodges_and_deploys_their_scout_stock_at_two_wheat_each() {
             d,
             Command::CreateExplorer(
                 CreateExplorer {
-                    slot: 2,
+                    slot: 0,
                     structure_id: home.entity_id,
                     category: 1,
                     tier: 0,
@@ -256,7 +255,6 @@ fn a_city_builds_lodges_and_deploys_their_scout_stock_at_two_wheat_each() {
 #[test]
 fn range_produces_deployable_archers_and_depot_prices_deployment_and_reinforcement_at_each_tier() {
     let (d, home) = frontier_realm();
-    allow_armies(d, home);
     grant(d, home, crate::resources::ESSENCE, 1000000 * RESOURCE_PRECISION);
     grant(d, home, WHEAT, 10000 * RESOURCE_PRECISION);
     grant(d, home, 29, 30 * RESOURCE_PRECISION);
@@ -283,7 +281,7 @@ fn range_produces_deployable_archers_and_depot_prices_deployment_and_reinforceme
                     d,
                     Command::CreateExplorer(
                         CreateExplorer {
-                            slot: 2,
+                            slot: 0,
                             structure_id: home.entity_id,
                             category: 2,
                             tier: 0,

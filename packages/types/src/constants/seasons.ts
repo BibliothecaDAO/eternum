@@ -8,6 +8,6 @@ export const CHECK_GAME_PREFIX = "check-";
 
 export const isCheckGameName = (name: string): boolean => name.startsWith(CHECK_GAME_PREFIX);
 
-export const blitzGameName = (startsAtSeconds: number): string => `blitz-${startsAtSeconds}`;
+export const blitzGameName = (startsAtSeconds: number, match: number): string => `blitz-${startsAtSeconds}-${match}`;
 
 export const testnetGameName = (startsAtSeconds: number): string => `testnet-${startsAtSeconds}`;

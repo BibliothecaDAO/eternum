@@ -49,6 +49,7 @@ import { useNavigate } from "react-router-dom";
 
 import { BlitzMatchEnd } from "./blitz-match-end";
 import { BlitzStandings } from "./blitz-standings";
+import { MatchStartLine } from "./match-start";
 import { PointsChip } from "./points-chip";
 import { useCountPointsEachSecondWhile, usePointsToWinReached } from "./points-to-win";
 
@@ -119,6 +120,7 @@ const BlitzHudBody = () => {
   const pointsChip = <PointsChip open={surface === "season"} onOpen={() => toggle("season")} />;
   const notices = (
     <>
+      <MatchStartLine />
       <OutOfGameLine />
       <SceneFailureNotice />
     </>

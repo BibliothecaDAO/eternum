@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { BiomeType, BiomeTypeToId, TroopTier, TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { nativeFamilyConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
+import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 import { describe, expect, it } from "vitest";
 import { CombatSimulator } from "./combat-simulator";
 import { nativeOathConstants as oathConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
@@ -71,6 +72,7 @@ const readRules = (felts: bigint[]): CombatRules => {
       stamina_travel_fish_cost: flags[13]!,
       damage_stamina_refund: flags[14] === 1,
       capture_stamina_refund: flags[15]!,
+      ...release.definition.troops.stamina_tiers,
     },
   };
 };

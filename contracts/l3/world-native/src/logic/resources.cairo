@@ -389,6 +389,12 @@ pub mod ResourceState {
                 self.emit(RowSet { version: 1, model: 'ResourceBalance', keys, values: array![balance.into()].span() });
             }
         }
+        fn restart_clock(ref self: ComponentState<TContractState>, key: ResourceKey, resource_type: u8, at: u32) {
+            let previous = self.data.resources.productions.read((key.game_id, key.entity_id, resource_type));
+            if previous.last_settled_at > at {
+                self.write_production(key, resource_type, previous, Production { last_settled_at: at, ..previous });
+            }
+        }
         #[inline(never)]
         fn write_production(
             ref self: ComponentState<TContractState>,

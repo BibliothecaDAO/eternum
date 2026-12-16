@@ -1175,7 +1175,7 @@ it("requires the selected Aspect in both the founding command and its membership
       ),
     ).status,
   ).toBe("failed");
-  for (const army of ["ExplorerTroops", "ArmySlot", "ArmyDay"])
+  for (const army of ["ExplorerTroops", "TroopSlot", "ArmyDay"])
     expect(verify(answering([...founded.answered, { model: army, value: { explorer_id: 201 } }])).status).toBe(
       "failed",
     );

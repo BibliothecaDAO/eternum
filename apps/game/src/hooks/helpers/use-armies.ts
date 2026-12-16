@@ -1,4 +1,5 @@
 import { readExplorers } from "@bibliothecadao/eternum";
+import { SLOT_MODELS } from "@bibliothecadao/eternum/troop-stamina";
 import type { ID } from "@bibliothecadao/types";
 import { useMemo } from "react";
 import { useGame } from "@/hooks/context/game-context";
@@ -10,7 +11,7 @@ export const useExplorersByStructure = ({ structureEntityId }: { structureEntity
     account: { account },
   } = useGame();
   const facts = useNativeFacts([
-    "ArmySlot",
+    ...SLOT_MODELS,
     "ExplorerTroops",
     "Structure",
     "ResourceWeight",

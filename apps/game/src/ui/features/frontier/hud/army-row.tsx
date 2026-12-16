@@ -94,13 +94,6 @@ export const OpenSlotCard = ({
   </div>
 );
 
-export const LockedSlotLine = ({ number, rank }: { number: number; rank: string }) => (
-  <p className="frontier-slots__locked">
-    <Icon name="lock" size={14} />
-    {words.armySlot.unlocksAt(number, rank)}
-  </p>
-);
-
 export const ArmySlotsCard = ({ count, children }: { count?: string; children: ReactNode }) => (
   <section
     aria-label={words.armySlot.title}

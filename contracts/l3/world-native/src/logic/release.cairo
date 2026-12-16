@@ -25,6 +25,11 @@ pub trait ISlotViews<T> {
 }
 
 #[starknet::interface]
+pub trait ISlotFamilyView<T> {
+    fn slot_family_view(self: @T, family: u8, calldata: Span<felt252>) -> Span<felt252>;
+}
+
+#[starknet::interface]
 pub trait ISlotAuthority<T> {
     fn slot_authority(ref self: T, family: u8, calldata: Span<felt252>) -> Span<felt252>;
 }

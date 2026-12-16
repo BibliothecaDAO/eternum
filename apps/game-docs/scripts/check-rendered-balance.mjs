@@ -142,7 +142,6 @@ export const frontierPhrases = (
   const tick = config.tick.armiesTickIntervalInSeconds;
   const start = (id) => n(config.startingResources.find((r) => r.resource === id).amount);
   const limit = config.troop.limit;
-  const armies = [limit.settlementArmies, limit.cityArmies, limit.kingdomArmies, limit.empireArmies];
   const caps = [
     limit.settlementDeploymentCap,
     limit.cityDeploymentCap,
@@ -284,7 +283,7 @@ export const frontierPhrases = (
         `Revealing a tile costs ${stamina.staminaExploreStaminaCost} for ${sharedWords.frontierTroopNames[TroopType.Knight].other} and ${sharedWords.frontierTroopNames[TroopType.Archer].other}, and ${nativeRules.SCOUT_EXPLORE_STAMINA} for ${sharedWords.frontierTroopNames[TroopType.Paladin].other}. A step on an explored tile costs ${stamina.staminaTravelStaminaCost}, and an attack needs ${stamina.staminaAttackReq}.`,
         `adding +${n(logisticsBonus)} bonus stamina at rank V for ${n(stamina.staminaKnightMax + logisticsBonus)} max stamina total.`,
         `The Titans Oath adds a flat +${n(nativeOaths.TITANS_STAMINA)} on top of Logistics (${n(stamina.staminaKnightMax + nativeOaths.TITANS_STAMINA)} max stamina at Logistics 0 up to ${n(stamina.staminaKnightMax + logisticsBonus + nativeOaths.TITANS_STAMINA)} at Logistics V`,
-        `A slot's first army of the day starts with a full bar (${n(stamina.staminaKnightMax)} stamina, plus your Logistics bonus).`,
+        `A slot's first army starts with ${n(Math.min(stamina.staminaInitial, stamina.staminaKnightMax))} stamina.`,
         `Two adjacent armies of the same troop kind can merge, moving troops only.`,
         `beside any camp your realm cleared today (supply post) on the ${personalLayersOr}`,
         `refills ${n(nativeRules.WELL_REFILL_PERCENT)}% of its maximum: ${n(Math.round((stamina.staminaKnightMax * nativeRules.WELL_REFILL_PERCENT) / 100))} on a ${n(stamina.staminaKnightMax)} bar,`,
@@ -351,9 +350,9 @@ export const frontierPhrases = (
         `A new realm starts with ${start(26)} ${sharedWords.frontierTroopNames[TroopType.Knight].other} waiting at home (no army is deployed yet), ${start(35)} wheat, and ${start(23)} labor.`,
         `receive ${catchUpPay} at every castle level up to ${catchUpLevel}.`,
         `boosts quest labor and Essence by +${n(nativeQuest.REALM_BONUS_PERCENT - 100)}%; a home settled on a Wonder Realm NFT, the Ancient Seal, or an active Welcome Pack boosts both by +${n(preset.dailyQuest.bonusPercent - 100)}% (the highest applies).`,
-        ...armies.map(
-          (count, index) =>
-            `Level ${index + 1} (${rankName(index)}) ${n(buildablePlotCount(index))} ${n(count)} ${n(caps[index])} ${castleLaborRate(index)} ${n(preset.board.resourceStoreCaps[Math.max(index, nativeRules.CATCH_UP_LIMIT)])} ${n(preset.board.laborStoreCaps[Math.max(index, nativeRules.CATCH_UP_LIMIT)])}`,
+        ...caps.map(
+          (cap, index) =>
+            `Level ${index + 1} (${rankName(index)}) ${n(buildablePlotCount(index))} ${n(cap)} ${castleLaborRate(index)} ${n(preset.board.resourceStoreCaps[Math.max(index, nativeRules.CATCH_UP_LIMIT)])} ${n(preset.board.laborStoreCaps[Math.max(index, nativeRules.CATCH_UP_LIMIT)])}`,
         ),
         `Price per troop kind: ${oathSlotPrices}.`,
       ],

@@ -143,9 +143,11 @@ pub trait ISettlementCreation<T> {
 
 #[starknet::interface]
 pub trait IRosterSeating<T> {
+    fn record_roster(ref self: T, game_id: u32, players: Span<ContractAddress>);
     fn seat_blitz_roster(
         ref self: T, game_id: u32, actor: ContractAddress, context: crate::commands::ActionContext,
     ) -> u64;
+    fn enter_match(ref self: T, game_id: u32, actor: ContractAddress, context: crate::commands::ActionContext);
 }
 
 // Off-map realms retain their launch reference for the starting troop biome and immutable creation story.

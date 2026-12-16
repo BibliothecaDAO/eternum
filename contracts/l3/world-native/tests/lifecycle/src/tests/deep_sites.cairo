@@ -10,7 +10,7 @@ use crate::commands::Command;
 use crate::guards::GuardKey;
 use crate::resources::ResourceKey;
 use crate::troop_management::{Army, ManageTroops, TransferTroopsCommand};
-use crate::troops::{ArmySlotKey, ExplorerKey, ExplorerTroops};
+use crate::troops::{ExplorerKey, ExplorerTroops, TroopSlotKey};
 use super::army_activity::{army, found, player, slot_army};
 
 fn setup(seed: felt252) -> (Deployment, u32) {
@@ -68,8 +68,8 @@ pub fn seize(d: Deployment, key: ExplorerKey, target: ResourceKey, direction: u8
 
 pub fn deployed(d: Deployment, game_id: u32, aspect: u8, count: u128) -> ExplorerKey {
     let home = found(d, game_id, aspect);
-    let first = slot_army(d, ArmySlotKey { game_id, structure_id: home, epoch: 0, slot: 0 });
-    let second = slot_army(d, ArmySlotKey { game_id, structure_id: home, epoch: 0, slot: 1 });
+    let first = slot_army(d, TroopSlotKey { game_id, structure_id: home, category: 0, slot: 0 });
+    let second = slot_army(d, TroopSlotKey { game_id, structure_id: home, category: 0, slot: 1 });
     let start = army(d, ExplorerKey { game_id, explorer_id: first }).troops.count / crate::rules::RESOURCE_PRECISION;
     assert!(count > 0 && count < 2 * start, "invalid starting-army test count");
     if count < start {
@@ -832,7 +832,6 @@ fn prepare_oath_combatant(
     row.troops.count = count * crate::rules::RESOURCE_PRECISION;
     row.troops.category = category;
     row.troops.battle_cooldown_end = 0;
-    let record = crate::troops::ExplorerRecordTrait::into_record(row);
     interact_with_state(
         d.games,
         || {
@@ -840,9 +839,9 @@ fn prepare_oath_combatant(
             crate::logic::progression::write(
                 key, crate::progression::ArmyProgress { oaths, oath_slots: 4, ..progress },
             );
-            crate::logic::troops::TroopState::save(key, record);
         },
     );
+    world_test_support::tests::resource_commands::set_explorer_fixture(d.games, key, row);
 }
 
 #[derive(Drop, Serde)]
@@ -1193,7 +1192,7 @@ fn multiple_armies_count_once_and_two_homes_of_an_owner_count_twice() {
     let (d, game_id) = setup(81);
     let first = deployed(d, game_id, 1, 10);
     let home = army(d, first).owner;
-    let second = slot_army(d, ArmySlotKey { game_id, structure_id: home, epoch: 0, slot: 1 });
+    let second = slot_army(d, TroopSlotKey { game_id, structure_id: home, category: 0, slot: 1 });
     descend(d, ExplorerKey { game_id, explorer_id: second }, FIXTURE_START);
     interact_with_state(
         d.games,

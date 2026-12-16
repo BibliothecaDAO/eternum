@@ -156,9 +156,11 @@ fn taking_a_camp_publishes_no_paid_hyperstructure() {
 }
 
 #[test]
-fn a_hyperstructure_pays_its_holder_one_point_a_second_and_the_great_one_two() {
-    assert_eq!(points_of_a_held_second(OUTER), POINT);
-    assert_eq!(points_of_a_held_second(GREAT), 2 * POINT);
+fn a_hyperstructure_pays_its_holder_its_points_a_second_and_the_great_one_the_most() {
+    let (outer, great) = (crate::balance::map::BORDER_POINTS_PER_SECOND, crate::balance::map::CENTER_POINTS_PER_SECOND);
+    assert!(great > outer);
+    assert_eq!(points_of_a_held_second(OUTER), outer.into());
+    assert_eq!(points_of_a_held_second(GREAT), great.into());
 }
 
 #[test]

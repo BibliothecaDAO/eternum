@@ -11,11 +11,12 @@ export const landAround = (standing: Hex, reach: readonly Hex[]): Hex[] => {
 
 export const landEdgesFor = (
   troop: TroopType,
+  family: number,
   hexes: readonly Hex[],
   biomeAt: (hex: Hex) => BiomeType | undefined,
 ): LandEdgeHex[] =>
   hexes.flatMap((hex) => {
     const biome = biomeAt(hex);
-    const edge = biome === undefined ? null : landEdge(troop, biome);
+    const edge = biome === undefined ? null : landEdge(troop, biome, family);
     return edge === null ? [] : [{ hex, edge }];
   });

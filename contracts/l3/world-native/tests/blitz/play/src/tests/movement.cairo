@@ -13,7 +13,9 @@ fn fish(d: super::Deployment, home: ResourceKey) -> u128 {
 }
 
 fn army(d: super::Deployment, home: ResourceKey, id: u64) -> ExplorerTroops {
-    GameState { contract_address: d.games }.explorer(ExplorerKey { game_id: home.game_id, explorer_id: id }).unwrap()
+    GameState { contract_address: d.games }
+        .resolved_explorer(ExplorerKey { game_id: home.game_id, explorer_id: id })
+        .unwrap()
 }
 
 fn reveal(d: super::Deployment, home: ResourceKey, coord: Coord) {
@@ -47,6 +49,32 @@ fn an_army_marches_over_revealed_tiles_for_stamina_and_fish_each_step() {
         Into::<u16, u64>::into(stamina.stamina_knight_max) - 2 * stamina.stamina_travel_stamina_cost.into(),
     );
     assert_eq!(fish(d, home), 0);
+}
+
+fn stamina_spent_on_a_step_of_open_land(category: crate::troops::TroopType) -> u64 {
+    let (d, home) = super::fixture::blitz_realm();
+    let id = super::fixture::raise(d, d.actor, home, category, 0, ARMY_UNITS, EAST);
+    reveal(d, home, step_east(REALM_COORD, 2));
+    grant(d, home, FISH, step_fish());
+    let stamina = crate::balance::rules::TROOP_STAMINA_CONFIG;
+    let full: u64 = match category {
+        crate::troops::TroopType::Knight => stamina.stamina_knight_max,
+        crate::troops::TroopType::Paladin => stamina.stamina_paladin_max,
+        crate::troops::TroopType::Archer => stamina.stamina_archer_max,
+    }.into();
+    assert!(execute_in_game(d, home.game_id, march(id, 1), RESTED_AT));
+    full - army(d, home, id).troops.stamina.inline().amount
+}
+
+#[test]
+fn open_land_costs_scouts_the_step_less_the_bonus_knights_the_step_and_archers_the_step_and_the_bonus() {
+    let stamina = crate::balance::rules::TROOP_STAMINA_CONFIG;
+    let step: u64 = stamina.stamina_travel_stamina_cost.into();
+    let bonus: u64 = stamina.stamina_bonus_value.into();
+    assert!(bonus > 0);
+    assert_eq!(stamina_spent_on_a_step_of_open_land(crate::troops::TroopType::Paladin), step - bonus);
+    assert_eq!(stamina_spent_on_a_step_of_open_land(crate::troops::TroopType::Knight), step);
+    assert_eq!(stamina_spent_on_a_step_of_open_land(crate::troops::TroopType::Archer), step + bonus);
 }
 
 #[test]
@@ -106,4 +134,13 @@ fn an_army_does_not_leave_the_map() {
     assert_eq!(super::play_fixture::rejection(ref spy, d.games).reason, "edge of the map");
     let along = Command::Explore(Explore { explorer_id: id, direction: EAST });
     assert!(execute_in_game(d, home.game_id, along, RESTED_AT));
+}
+
+#[test]
+fn a_blitz_army_holds_120_160_and_220_stamina_by_level() {
+    let stamina = crate::balance::rules::TROOP_STAMINA_CONFIG;
+    let max = |tier| crate::stamina::StaminaImpl::max(crate::troops::TroopType::Paladin, tier, stamina);
+    assert_eq!(max(crate::troops::TroopTier::T1), 120);
+    assert_eq!(max(crate::troops::TroopTier::T2), 160);
+    assert_eq!(max(crate::troops::TroopTier::T3), 220);
 }

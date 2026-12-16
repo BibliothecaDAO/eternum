@@ -32,7 +32,7 @@ fn armies(d: super::Deployment, home: ResourceKey) -> Span<u64> {
 }
 
 fn army(d: super::Deployment, home: ResourceKey, id: u64) -> Option<ExplorerTroops> {
-    GameState { contract_address: d.games }.explorer(ExplorerKey { game_id: home.game_id, explorer_id: id })
+    GameState { contract_address: d.games }.resolved_explorer(ExplorerKey { game_id: home.game_id, explorer_id: id })
 }
 
 fn garrison(d: super::Deployment, home: ResourceKey) -> crate::guards::Guard {
@@ -113,7 +113,7 @@ fn a_realm_raises_no_more_armies_than_its_limit() {
 }
 
 #[test]
-fn an_army_is_still_commanded_days_after_it_was_raised_and_a_reinforcement_tires_it() {
+fn an_army_is_still_commanded_days_after_it_was_raised() {
     let (d, home, id) = army_world();
     let reinforce = manage(
         ManageTroops::RecruitExplorer(RecruitExplorer { explorer_id: id, amount: troops(50), supply_post: None }),
@@ -121,7 +121,6 @@ fn an_army_is_still_commanded_days_after_it_was_raised_and_a_reinforcement_tires
     assert!(execute_in_game(d, home.game_id, reinforce, DAYS_LATER));
     let reinforced = army(d, home, id).unwrap();
     assert_eq!(reinforced.troops.count, troops(150));
-    assert_eq!(reinforced.troops.stamina.inline().amount, initial_stamina());
     assert_eq!(stock(d, home), troops(350));
 }
 

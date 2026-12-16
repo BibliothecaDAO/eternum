@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { openBlitzSeason, readRoster, recordBlitzRoster } from "../world/native/blitz-roster";
+import { openBlitzSeason } from "../world/native/blitz-season";
 import type { NativeWorldManifest } from "../world/native/types";
 import { resolve } from "node:path";
 import { nodeProvider } from "../shared/node-provider";
@@ -28,7 +28,6 @@ async function main() {
     "release",
     "release-facts",
     "catch-up-castles",
-    "record-blitz-roster",
     "open-blitz-season",
   ]);
   for (const flag of Object.keys(args))
@@ -38,7 +37,6 @@ async function main() {
   const root = resolve(import.meta.dir, "../../../..");
   if (!args.manifest && process.env.NATIVE_WORLD_MANIFEST) args.manifest = process.env.NATIVE_WORLD_MANIFEST;
   if (args["catch-up-castles"]) return runCatchUpCastles(args);
-  if (args["record-blitz-roster"]) return runRecordBlitzRoster(args);
   if (args["open-blitz-season"]) return runOpenBlitzSeason(args);
   if (args.preflight) return checkReleaseLine(args);
   await runNativeDeployment(args, root);
@@ -68,13 +66,6 @@ async function runCatchUpCastles(args: CliArgs) {
     console.error(JSON.stringify({ event: "catch_up_castles_transaction", hash })),
   );
   console.log(JSON.stringify({ event: "catch_up_castles", gameId, realms: realms.map(String) }));
-}
-
-async function runRecordBlitzRoster(args: CliArgs) {
-  const players = readRoster(args["record-blitz-roster"]!.split(","));
-  const { provider, owner, games, gameId } = await openGameAsOwner(args);
-  const transaction = await recordBlitzRoster(provider, owner, games, gameId, players);
-  console.log(JSON.stringify({ event: "blitz_roster", gameId, players: players.length, transaction }));
 }
 
 async function runOpenBlitzSeason(args: CliArgs) {

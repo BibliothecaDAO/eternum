@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "d435961ee1be18769059ab22ec48be38f4e3b7f76858c4ee8c3cbb076dcb2c8f",
+  "schemaIdentity": "a94fd7ea71952c59358776666ddb4aa90e6e5891036b485551287048d6b84e89",
   "commandAbi": [
     {
       "type": "interface",
@@ -242,6 +242,11 @@
           "name": "SeatBlitzRoster",
           "type": "()",
           "wireId": 77
+        },
+        {
+          "name": "EnterMatch",
+          "type": "()",
+          "wireId": 88
         },
         {
           "name": "PlaceBuildings",
@@ -1436,6 +1441,10 @@
       "scope": "game"
     },
     {
+      "name": "TroopSlot",
+      "scope": "game"
+    },
+    {
       "name": "ExplorerTroops",
       "scope": "game"
     },
@@ -1505,6 +1514,14 @@
     },
     {
       "name": "UpgradeLimits",
+      "scope": "game"
+    },
+    {
+      "name": "StaminaTierRules",
+      "scope": "game"
+    },
+    {
+      "name": "ArmySlotRules",
       "scope": "game"
     },
     {

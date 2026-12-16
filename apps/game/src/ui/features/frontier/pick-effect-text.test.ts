@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { oathBit } from "@bibliothecadao/eternum";
 import { nativeOathConstants as oaths, nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
-import { TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { TroopTier, TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import release from "../../../../../../contracts/l3/world-native/schema/release-definition.json";
 
 import { readPickEffectBase } from "./pick-effect-text";
@@ -58,7 +58,7 @@ describe("an army's effect figures", () => {
       deepBaseLossPerTick: 350,
       oaths: 0,
     });
-    const scouts = { category: TroopType.Paladin, logistics: 0, oaths: 0 };
+    const scouts = { category: TroopType.Paladin, tier: TroopTier.T1, logistics: 0, oaths: 0 };
     expect(readPickEffectBase(store, 1, scouts).revealStamina).toBe(nativeRuleConstants.SCOUT_EXPLORE_STAMINA);
     const sworn = (oath: number) => readPickEffectBase(store, 1, { ...scouts, oaths: oathBit(oath) });
     expect(sworn(oaths.FOX).revealStamina).toBe(

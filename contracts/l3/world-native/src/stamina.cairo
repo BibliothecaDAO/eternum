@@ -152,8 +152,8 @@ pub impl StaminaImpl of StaminaTrait {
 
         match troop_tier {
             TroopTier::T1 => initial_max,
-            TroopTier::T2 => initial_max + 20,
-            TroopTier::T3 => initial_max + 40,
+            TroopTier::T2 => initial_max + crate::balance::troops::STAMINA_TIERS.t2_max_bonus.into(),
+            TroopTier::T3 => initial_max + crate::balance::troops::STAMINA_TIERS.t3_max_bonus.into(),
         }
     }
 }

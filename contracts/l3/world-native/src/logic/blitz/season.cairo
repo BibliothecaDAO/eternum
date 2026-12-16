@@ -1,11 +1,4 @@
-use starknet::ContractAddress;
 use starknet::storage::{StoragePointerReadAccess, StoragePointerWriteAccess};
-
-#[derive(Drop, Serde)]
-pub enum BlitzAuthority {
-    Roster: (u32, Span<ContractAddress>),
-    Season: u32,
-}
 
 pub fn current() -> u32 {
     crate::state::read().entry.current_season.read()

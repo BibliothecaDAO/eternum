@@ -335,6 +335,20 @@ fn derive_release_facts(
         structures["upgrade_limits"].clone(),
         json!({}),
     );
+    if !definition["troops"]["stamina_tiers"].is_null() {
+        emit(
+            "StaminaTierRules",
+            definition["troops"]["stamina_tiers"].clone(),
+            json!({}),
+        );
+    }
+    if !definition["troops"]["army_slots"].is_null() {
+        emit(
+            "ArmySlotRules",
+            definition["troops"]["army_slots"].clone(),
+            json!({}),
+        );
+    }
     for (index, recipe) in list(&structures["upgrades"]).iter().enumerate() {
         emit(
             "UpgradeRecipe",

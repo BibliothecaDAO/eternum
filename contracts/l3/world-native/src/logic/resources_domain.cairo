@@ -185,6 +185,15 @@ pub mod ResourcesLogic {
             self.resources.spend(key, resource_type, amount, timestamp, game_context);
             self.pay_troop_recipe(key, resource_type, amount, timestamp, game_context);
         }
+        fn restart_troop_clocks(ref self: ContractState, key: ResourceKey, resource_type: u8, at: u64) {
+            let at: u32 = at.try_into().unwrap();
+            self.resources.restart_clock(key, resource_type, at);
+            let recipe = self.production.recipe(crate::production::RecipeKey { game_id: key.game_id, resource_type });
+            let store = crate::logic::stores::store_key(key);
+            for input in recipe.simple_inputs {
+                self.resources.restart_clock(store, *input.resource_type, at);
+            }
+        }
         fn stop_production(
             ref self: ContractState,
             key: ResourceKey,

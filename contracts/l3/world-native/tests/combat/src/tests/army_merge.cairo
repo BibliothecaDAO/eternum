@@ -2,7 +2,7 @@ pub use world_test_support::tests::army_merge::*;
 const NOW: u64 = super::play_fixture::FIXTURE_START;
 
 #[test]
-fn full_merges_keep_the_chosen_target_even_with_less_progression() {
+fn full_merges_keep_the_chosen_target_even_with_less_progression_and_leave_the_merged_slot_at_zero() {
     for (source_logistics, target_logistics, source_slots, target_slots, reverse) in array![
         (5_u8, 0_u8, 4_u8, 1_u8, false), (5, 0, 4, 1, true), (0, 1, 1, 4, false), (0, 0, 1, 4, true),
     ] {
@@ -55,7 +55,7 @@ fn full_merges_keep_the_chosen_target_even_with_less_progression() {
         );
         assert_eq!(slot_at_home(d, winner, home.entity_id, winner_slot).stamina.amount, 7);
         assert_eq!(slot_at_home(d, loser, home.entity_id, loser_slot).explorer_id, 0);
-        assert_eq!(slot_at_home(d, loser, home.entity_id, loser_slot).stamina.amount, 7);
+        assert_eq!(slot_at_home(d, loser, home.entity_id, loser_slot).stamina.amount, 0);
         // Replaying a completed merge cannot mint troops or resurrect the losing army.
         assert!(!execute_in_game(d, game_id, merge, NOW));
         assert_eq!(state.explorer(winner).unwrap(), after);
@@ -103,8 +103,8 @@ fn different_logistics_caps_and_exhausted_slots_never_refill_a_merge() {
         write_progress(d, source, losing);
         let state = GameState { contract_address: d.games };
         let kind = state.explorer(source).unwrap().troops.category;
-        let maximum = crate::progression::stamina_max(winning, kind, stamina);
-        let other_max = crate::progression::stamina_max(losing, kind, stamina);
+        let maximum = crate::progression::stamina_max(winning, kind, crate::troops::TroopTier::T1, stamina);
+        let other_max = crate::progression::stamina_max(losing, kind, crate::troops::TroopTier::T1, stamina);
         timers(d, target, maximum, 0);
         timers(d, source, if tired {
             0
@@ -120,11 +120,7 @@ fn different_logistics_caps_and_exhausted_slots_never_refill_a_merge() {
                 core::cmp::min(maximum, other_max)
             },
         );
-        assert_eq!(slot_at_home(d, source, home.entity_id, 0).stamina.amount, if tired {
-            0
-        } else {
-            other_max
-        });
+        assert_eq!(slot_at_home(d, source, home.entity_id, 0).stamina.amount, 0);
         assert_eq!(slot_at_home(d, source, home.entity_id, 0).explorer_id, 0);
     }
 }
@@ -156,7 +152,7 @@ fn a_full_merge_over_the_survivor_cap_is_atomic_and_expired_armies_cannot_merge(
             );
             let mut army = crate::logic::troops::explorer(source).unwrap();
             let bar = crate::logic::army_slot_storage::resolve(source, army, None).troops.stamina;
-            crate::logic::army_slot_storage::release(source, army);
+            crate::logic::army_slot_storage::release(source, army, false);
             crate::logic::troops::TroopState::destroy(source);
             army.owner = other_home;
             let StaminaSource::Inline(stamina) = bar else {
@@ -165,7 +161,20 @@ fn a_full_merge_over_the_survivor_cap_is_atomic_and_expired_armies_cannot_merge(
             army
                 .troops
                 .stamina =
-                    crate::logic::army_slot_storage::allocate(source, other_home, 0, 4, 0, stamina, stamina.amount);
+                    crate::logic::army_slot_storage::allocate(
+                        source,
+                        crate::troops::ArmySlotAllocation {
+                            slot: 0,
+                            home: other_home,
+                            day: 0,
+                            allowance: 4,
+                            initial: stamina,
+                            category: army.troops.category,
+                            tier: army.troops.tier,
+                            stamina_config: crate::balance::rules::TROOP_STAMINA_CONFIG,
+                        },
+                        stamina.amount,
+                    );
             crate::logic::troops::TroopState::create(source, crate::troops::ExplorerRecordTrait::into_record(army));
         },
     );

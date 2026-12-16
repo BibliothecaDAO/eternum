@@ -15,6 +15,7 @@ import {
   blitzRating,
 } from "../../../../config/source/blitz/balance";
 import { blitzMap, type BlitzPlace } from "../../../../config/source/blitz/map";
+import { frontierLandOfBiome, frontierLands } from "../../../../config/source/frontier/base";
 import { FRONTIER_S1_PRESET_ID } from "../../../../config/source/common/native-preset-modes";
 import { nativePresetForId } from "../../../../config/source/native";
 import { BiomeType, BiomeTypeToId, RESOURCE_PRECISION } from "../../../../packages/types/src/constants";
@@ -57,6 +58,8 @@ export function balanceModules(definition: PresetDefinition): Record<string, str
     resources: resourcesModule(definition.resources),
     structures: structuresModule(definition.structures, laborStores()),
     rules: rulesModule(definition.rules, assertSwitchesPlayable),
+    land: landModule(frontierLands, frontierLandOfBiome),
+    troops: troopsModule(definition.troops),
     expeditions: expeditionsModule(definition),
     quests: questsModule(present<QuestRules>(definition.economy.quests, "daily quests")),
     banes: banesModule(present<BaneRules>(definition.economy.banes, "world banes"), quietDays()),
@@ -71,13 +74,14 @@ export function blitzBalanceModules(definition: PresetDefinition): Record<string
     resources: resourcesModule(definition.resources),
     structures: blitzStructuresModule(definition.structures),
     rules: rulesModule(definition.rules, assertBlitzSwitches),
+    troops: troopsModule(definition.troops),
     settlement: blitzSettlementModule(definition.settlement),
     points: blitzPointsModule(
       blitzPointRules(),
       present<{ points_to_win: bigint }>(definition.economy.blitz, "the points to win"),
     ),
     exploration: blitzExplorationModule(blitzExplorationRewards),
-    land: blitzLandModule(),
+    land: landModule(blitzLands, blitzLandOfBiome),
     rating: blitzRatingModule(blitzRating),
     map: blitzMapModule(blitzMap),
   };
@@ -198,12 +202,13 @@ function structuresModule(structures: PresetDefinition["structures"], labor: rea
 }
 
 function blitzPointsModule(
-  { capture_points, hyperstructure_capture_points }: ReturnType<typeof blitzPointRules>,
+  { capture_points, hyperstructure_capture_points, explore_points }: ReturnType<typeof blitzPointRules>,
   { points_to_win }: { points_to_win: bigint },
 ): string {
   return [
     number("CAPTURE_POINTS", "u128", capture_points),
     number("HYPERSTRUCTURE_CAPTURE_POINTS", "u128", hyperstructure_capture_points),
+    number("EXPLORE_POINTS", "u128", explore_points),
     number("POINTS_TO_WIN", "u128", points_to_win),
   ].join("\n\n");
 }
@@ -217,23 +222,28 @@ function blitzExplorationModule(rewards: typeof blitzExplorationRewards): string
   ].join("\n\n");
 }
 
-function blitzLandModule(): string {
-  const lands = Object.values(blitzLands);
-  const kinds = Object.keys(blitzLands);
-  const landOfBiome = Object.entries(BiomeTypeToId)
+function landModule(
+  lands: Partial<typeof blitzLands>,
+  landOfBiome: Partial<Record<BiomeType, keyof typeof blitzLands>>,
+): string {
+  const kinds = Object.keys(lands);
+  const landNumbers = Object.entries(BiomeTypeToId)
     .sort(([, left], [, right]) => left - right)
-    .map(([biome]) => kinds.indexOf(blitzLandOfBiome[biome as keyof typeof blitzLandOfBiome]) + 1);
+    .map(([biome]) => {
+      const land = landOfBiome[biome as BiomeType];
+      return land === undefined ? 0 : kinds.indexOf(land) + 1;
+    });
   return [
-    numbers("LAND_OF_BIOME", "u8", landOfBiome),
+    numbers("LAND_OF_BIOME", "u8", landNumbers),
     numbers(
       "STRONG_TROOP_OF_LAND",
       "u8",
-      lands.map(({ strong }) => troopTypeIndex(strong)),
+      Object.values(lands).map(({ strong }) => troopTypeIndex(strong)),
     ),
     numbers(
       "WEAK_TROOP_OF_LAND",
       "u8",
-      lands.map(({ weak }) => troopTypeIndex(weak)),
+      Object.values(lands).map(({ weak }) => troopTypeIndex(weak)),
     ),
   ].join("\n\n");
 }
@@ -363,6 +373,13 @@ function record(name: string, type: string, row: CairoRow, nested: Record<string
 
 function number(name: string, type: string, value: CairoValue): string {
   return `pub const ${name}: ${type} = ${scalar(name, type, value)};`;
+}
+
+function troopsModule(troops: PresetDefinition["troops"]): string {
+  return [
+    record("STAMINA_TIERS", "crate::rules::StaminaTierRules", troops.stamina_tiers),
+    record("ARMY_SLOTS", "crate::rules::ArmySlotRules", troops.army_slots),
+  ].join("\n\n");
 }
 
 function rulesModule(

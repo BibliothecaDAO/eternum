@@ -34,7 +34,7 @@ export const blitzMap: {
   })),
   camps: borderLines.map((line) => along(line, Math.round(size / 2))),
   hyperstructures: [[0, 0], ...borderLines.map((line) => along(line, Math.round((size * 5) / 16)))],
-  pointsPerSecond: { center: 2 * VICTORY_POINTS_MULTIPLIER, border: VICTORY_POINTS_MULTIPLIER },
+  pointsPerSecond: { center: 3 * VICTORY_POINTS_MULTIPLIER, border: VICTORY_POINTS_MULTIPLIER },
   riftsInHundredTiles: 1,
   campsInHundredTiles: 1,
   settleLaborForEachRealmHeld: 2_500,

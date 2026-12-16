@@ -5,12 +5,12 @@ membership. `IDENTITY` supplies the directory; `VALUE_RELAY` supplies confirmed,
 writes. A request can select `?chainId=<official shard>`; with one live shard the selection is unique. Multiple live
 shards require a chain. No Worker shard URL or separate ledger URL/address is configured.
 
-Every Worker write requires the operator token. No route opens a paid Blitz slot. The schedule's
-`frontier-<start timestamp>` names are reserved. There is no general factory create-run route or wallet authority; the
-dev shard's test Blitz route and the testnet-game route are the exceptions. The timetable exposes `slotId`; completed
-game directory rows carry that same field: null for every game outside a paid slot (Frontier, Eternum, and a dev shard's
-test Blitz). The environment address book supplies the ledger and L2 chain. No directory row carries economic addresses
-or a free/paid entry payload.
+Every Worker write requires the operator token, except a signed-in player's place in the Blitz queue. No route opens a
+paid Blitz slot. The schedule's `frontier-<start timestamp>` names are reserved. There is no general factory create-run
+route or wallet authority; the testnet-game route is the exception. The timetable exposes `slotId`; completed game
+directory rows carry that same field: null for every game outside a paid slot (Frontier, Eternum, and a matched Blitz).
+The environment address book supplies the ledger and L2 chain. No directory row carries economic addresses or a
+free/paid entry payload.
 
 A paid Blitz slot the ledger already holds never freezes or launches; its only way out is the refund. Before close the
 operator's refund cancels it, after its end it aborts it, and every registrant then reclaims the exact payment from the
@@ -36,10 +36,20 @@ army tick (120 s at 1x, 30 s at 4x, or 10 s at 12x); the end is the operator's e
 records it like any launch, so Play lists it and every release advances it. The same start returns the same run; another
 end for that start answers 409. The deployer CLI refuses a scaled preset.
 
-POST `/api/factory/blitz-games` with the operator Bearer token and `{"startsAt"}` queues a Blitz game named
-`blitz-<start timestamp>`, as long as the Blitz preset; it starts on a whole second. The same start returns the same
-run. The box records its players: `operator-command.py record-blitz-roster ENVIRONMENT GAME_ID ACCOUNT...`. At its next
-minute the value relay seats them; its last seating order places the hyperstructures.
+A Blitz game opens only through matchmaking. While the window is open, a signed-in player joins with POST
+`/api/blitz/queue`, stops looking with DELETE and reads the queue, the window and their match with GET. A player's Blitz
+rating is read at join through the Games `family_view` of the Blitz prizes slot. The Matcher Durable Object passes over
+the queue every second: the longest-waiting player is grouped with the nearest ratings within the allowed gap (200, 100
+more every 30 s they have waited, any gap from 3 minutes), and six people make a match. A player stays queued until six
+are found or they stop looking; when the window closes, everyone still waiting is told no match was found. Every number
+is in `src/matchmaking.ts`. A match is created to start a minute after it is made: the registrar creates
+`blitz-<start timestamp>-<match>`, records its six players and seats them with the launcher key, and the game id shows
+only once every castle stands. Each player's client then sends `EnterMatch`; when the sixth enters, the game starts at
+once, keeping its length, and a player whose client never arrives finds it running at the minute. The operator opens the
+window with POST `/api/blitz/window` `{"closesAt"}` and closes it with DELETE; on dev the cron tick opens it every day
+from 18:00 to 22:00 UTC, once a day, so an early close holds. On dev, POST `/api/blitz/test-accounts` (operator) queues
+five test accounts, so one player alone makes a full match through the same queue; those accounts are seated and do
+nothing.
 
 To recover a named paid slot, POST `/api/slots/:name/refund?chainId=0x...` with the operator Bearer token. This enables
 ledger refunds by cancelling before close or aborting after end; players then claim their own refund. Between close and

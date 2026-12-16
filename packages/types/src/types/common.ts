@@ -109,7 +109,7 @@ export type StaminaEffects = {
 };
 
 export type Troops = Omit<NativeRows["ExplorerTroops"]["troops"], "stamina"> & {
-  readonly stamina: NativeRows["ArmySlot"]["stamina"];
+  readonly stamina: NativeRows["TroopSlot"]["stamina"];
   /** Derived from the slot army's current attributes; never a stored fact. */
   readonly staminaMax?: number;
   readonly staminaEffects?: StaminaEffects;
@@ -324,6 +324,8 @@ export interface Config {
       staminaKnightMax: number;
       staminaPaladinMax: number;
       staminaArcherMax: number;
+      staminaT2MaxBonus: number;
+      staminaT3MaxBonus: number;
       staminaAttackReq: number;
       staminaDefenseReq: number;
       staminaExploreWheatCost: number;
@@ -341,6 +343,8 @@ export interface Config {
       cityArmies: number;
       kingdomArmies: number;
       empireArmies: number;
+      armySlotsFirst: number;
+      armySlotsMost: number;
       settlementGuardSlots: number;
       cityGuardSlots: number;
       kingdomGuardSlots: number;
@@ -424,6 +428,7 @@ export interface Config {
     pointsForWin: bigint;
     pointsForHyperstructureClaimAgainstBandits: bigint;
     pointsForNonHyperstructureClaimAgainstBandits: bigint;
+    pointsForExploredTile: bigint;
   };
   wonderProductionBonus: {
     within_tile_distance: number;

@@ -10,6 +10,7 @@ import {
   affordableAt,
   staminaAt,
   troopStaminaLimits,
+  readTroopStaminaRules,
   resolveExplorerTroops,
   type TroopStaminaRules,
 } from "@bibliothecadao/eternum/troop-stamina";
@@ -104,8 +105,8 @@ export const readActorArmies = async (
   catalogue: ReleaseCatalogue,
 ): Promise<ActorArmy[]> => {
   const store = await readGameFacts(shardUrl, gameId, ARMY_MODELS, now, { actor, owned: OWN_MODELS }, catalogue);
-  const rules = store.require("SliceRules", { game_id: gameId });
-  const tickSeconds = Number(rules.tick_config.armies_tick_in_seconds);
+  const tickSeconds = Number(store.require("SliceRules", { game_id: gameId }).tick_config.armies_tick_in_seconds);
+  const staminaRules = readTroopStaminaRules(store, gameId);
   const timestamp = Math.floor(now / 1000);
   const expedition = readExpeditionRules(store, gameId);
   return [...store.inGame("ExplorerTroops", gameId)]
@@ -122,9 +123,9 @@ export const readActorArmies = async (
       const troops = resolveExplorerTroops(store, army, timestamp);
       if (!troops) throw new Error(`Incomplete stamina facts for army ${army.explorer_id}`);
       if (troops.count === 0n) return [];
-      const stamina = staminaAt(troops, timestamp, rules.troop_stamina_config, tickSeconds);
+      const stamina = staminaAt(troops, timestamp, staminaRules, tickSeconds);
       const { staminaMax } = troopStaminaLimits(
-        rules.troop_stamina_config,
+        staminaRules,
         army.troops.category as TroopType,
         army.troops.tier as TroopTier,
       );
@@ -133,14 +134,14 @@ export const readActorArmies = async (
       const position = store.entityOccupancy(gameId, army.explorer_id);
       const aboveDeep = expedition && position && expeditionDepth(expedition, { y: position.row }) !== 3;
       const fullSecond = full
-        ? affordableAt(troops, troops.stamina.settled_at || timestamp, rules.troop_stamina_config, tickSeconds, maximum)
+        ? affordableAt(troops, troops.stamina.settled_at || timestamp, staminaRules, tickSeconds, maximum)
         : earliestRestCheck(
             store,
             gameId,
             army.owner,
             troops,
             timestamp,
-            rules.troop_stamina_config,
+            staminaRules,
             tickSeconds,
             maximum,
             Boolean(aboveDeep),

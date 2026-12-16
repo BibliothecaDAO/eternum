@@ -144,7 +144,7 @@ fn expedition_recruitment_uses_todays_home_and_preserves_progress_and_slot_stami
     let veteran = crate::progression::ArmyProgress { logistics: 5, oath_slots: 1, ..Default::default() };
     write_progress(d, army, veteran);
     let maximum = crate::progression::stamina_max(
-        veteran, before.troops.category, crate::balance::rules::TROOP_STAMINA_CONFIG,
+        veteran, before.troops.category, before.troops.tier, crate::balance::rules::TROOP_STAMINA_CONFIG,
     );
     let bar = if direction == 0 {
         7
@@ -324,7 +324,8 @@ fn yesterdays_armies_leave_todays_army_cap_free() {
     let (game_id, home, category) = expedition_home(d);
     let structures = IStructureOperationsDispatcher { contract_address: d.games };
     let troops = GameState { contract_address: d.games };
-    let cap: u8 = crate::balance::rules::TROOP_LIMIT_CONFIG.settlement_armies.try_into().unwrap();
+    let cap: u8 = 3;
+    grant_army_slots(d, home, category, cap);
     let starting: u8 = structures.home_armies(home).len().try_into().unwrap();
     let troop = crate::troops::troop_resource(held_troop(d, home), 0);
     super::resource_commands::fund_troops(d, home, troop, (2 * cap).into() * RESOURCE_PRECISION);
@@ -406,27 +407,7 @@ fn a_materialized_home_ring_moves_and_explores_without_a_roll() {
             );
     }
     let target_key = crate::geometry::tile_key(game_id, target);
-    let mut troops_before = before.troops;
-    let (increase, bonus) = troops_before
-        .stamina_travel_bonus(
-            map
-                .biome(
-                    target_key,
-                    crate::commands::biome_context(
-                        crate::commands::ExecutionContext {
-                            timestamp: 100, ..crate::tests::context(d.games, (target_key).game_id),
-                        },
-                    ),
-                )
-                .into(),
-            crate::balance::rules::TROOP_STAMINA_CONFIG,
-        );
-    let travel: u64 = crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_travel_stamina_cost.into();
-    let move_cost = if increase {
-        travel + bonus.into()
-    } else {
-        travel - bonus.into()
-    };
+    let move_cost: u64 = crate::balance::rules::TROOP_STAMINA_CONFIG.stamina_travel_stamina_cost.into();
     assert!(
         execute_in_game(
             d,

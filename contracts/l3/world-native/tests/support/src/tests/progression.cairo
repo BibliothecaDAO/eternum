@@ -38,6 +38,7 @@ pub /// Sets the slot army's bar to `amount` at the current second, through the 
 pub fn deploy(
     d: super::Deployment, home: crate::resources::ResourceKey, category: u8, slot: u8, timestamp: u64,
 ) -> crate::troops::ExplorerKey {
+    super::play_fixture::grant_army_slots(d, home, category, slot + 1);
     let command = super::registrar::muster_command(home, category, slot, slot);
     super::resource_commands::assert_executes(d, home.game_id, command, timestamp);
     let armies = crate::tests::state::StructureObservationTrait::home_armies(

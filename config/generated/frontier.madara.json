@@ -492,6 +492,8 @@
       "staminaKnightMax": 120,
       "staminaPaladinMax": 120,
       "staminaArcherMax": 120,
+      "staminaT2MaxBonus": 0,
+      "staminaT3MaxBonus": 0,
       "staminaAttackReq": 30,
       "staminaDefenseReq": 40,
       "staminaExploreWheatCost": 0.02,
@@ -507,6 +509,8 @@
       "cityArmies": 4,
       "kingdomArmies": 5,
       "empireArmies": 6,
+      "armySlotsFirst": 1,
+      "armySlotsMost": 5,
       "settlementGuardSlots": 0,
       "cityGuardSlots": 0,
       "kingdomGuardSlots": 0,
@@ -554,7 +558,8 @@
   "villageMaxLevel": 1,
   "victoryPoints": {
     "pointsForHyperstructureClaimAgainstBandits": "0",
-    "pointsForNonHyperstructureClaimAgainstBandits": "0"
+    "pointsForNonHyperstructureClaimAgainstBandits": "0",
+    "pointsForExploredTile": "0"
   },
   "blitz": {
     "registration": {

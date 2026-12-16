@@ -8,7 +8,8 @@
     "./shard": "./src/shard.ts",
     "./codecs": "./src/codecs.ts",
     "./blitz-slots": "./src/blitz-slots.ts",
-    "./payout-wallet": "./src/payout-wallet.ts"
+    "./payout-wallet": "./src/payout-wallet.ts",
+    "./player-request": "./src/player-request.ts"
   },
   "scripts": {
     "test": "vitest run",

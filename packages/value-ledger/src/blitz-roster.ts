@@ -17,10 +17,3 @@ const readRosterStorage = async (provider: StorageReader, games: string, member:
 
 export const recordedRosterSize = async (provider: StorageReader, games: string, gameId: number): Promise<number> =>
   Number(await readRosterStorage(provider, games, "sizes", gameId));
-
-export async function recordedRoster(provider: StorageReader, games: string, gameId: number): Promise<bigint[]> {
-  const size = await recordedRosterSize(provider, games, gameId);
-  return Promise.all(
-    Array.from({ length: size }, (_, index) => readRosterStorage(provider, games, "players", gameId, index)),
-  );
-}

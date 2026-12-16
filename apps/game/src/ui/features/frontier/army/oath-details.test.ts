@@ -5,7 +5,7 @@ import {
   nativeOathConstants as oaths,
   nativeRuleConstants as rules,
 } from "@bibliothecadao/eternum/game-client";
-import { formatGain, formatPercent, orders, RESOURCE_PRECISION, TroopType } from "@bibliothecadao/types";
+import { formatGain, formatPercent, orders, RESOURCE_PRECISION, TroopTier, TroopType } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 
@@ -24,7 +24,8 @@ store.applyFacts([
   { model: "DeepRules", key: "0x2", value: { ...release.definition.economy.deep.Some, game_id: 1 } },
 ] as never);
 
-const baseOf = (category: TroopType, held = 0) => readPickEffectBase(store, 1, { category, logistics: 0, oaths: held });
+const baseOf = (category: TroopType, held = 0) =>
+  readPickEffectBase(store, 1, { category, tier: TroopTier.T1, logistics: 0, oaths: held });
 const card = (oath: number, category: TroopType, held = 0) => oathStatBadge(oath, baseOf(category, held));
 
 const knightMax = RULES.troop_stamina_config.stamina_knight_max;

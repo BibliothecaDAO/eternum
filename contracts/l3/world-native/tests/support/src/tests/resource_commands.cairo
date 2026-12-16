@@ -67,30 +67,33 @@ pub fn set_explorer_fixture(
             );
             let record = crate::troops::ExplorerRecordTrait::into_record(explorer);
             if exists {
+                let prior = crate::logic::troops::explorer(key).unwrap();
                 crate::logic::troops::TroopState::save(key, record);
+                move_slot_to_category(key, prior, explorer.troops.category);
             } else {
                 crate::logic::troops::TroopState::create(key, record);
             }
         },
     );
 }
-pub fn explorer_fixture(deployment: Deployment, id: u64, owner: u64, coord: Coord, capacity: u128) -> ResourceKey {
-    // These transfer fixtures need several armies at one home without exercising recruitment limits.
-    let home = IStructureOperationsDispatcher { contract_address: deployment.games }
-        .structure(ResourceKey { game_id: 3, entity_id: owner })
-        .unwrap();
-    set_fixture(
-        deployment.games,
-        selector!("structures"),
-        selector!("structures"),
-        array![3, owner.into()].span(),
-        StructureRecord {
-            owner: home.owner,
-            base: crate::structures::StructureBase { troop_max_explorer_count: 8, ..home.base },
-            resources_packed: home.resources_packed,
-            metadata: home.metadata,
-        },
+fn move_slot_to_category(
+    key: crate::troops::ExplorerKey, prior: crate::troops::ExplorerTroops, category: crate::troops::TroopType,
+) {
+    let crate::troops::StaminaSource::Slot(slot) = prior.troops.stamina else {
+        return;
+    };
+    if prior.troops.category == category {
+        return;
+    }
+    let state = crate::state::write();
+    let from = (key.game_id, prior.owner, prior.troops.category.into(), slot);
+    let row = starknet::storage::StorageMapReadAccess::read(state.troops.troop_slots, from);
+    starknet::storage::StorageMapWriteAccess::write(
+        state.troops.troop_slots, (key.game_id, prior.owner, category.into(), slot), row,
     );
+    starknet::storage::StorageMapWriteAccess::write(state.troops.troop_slots, from, Default::default());
+}
+pub fn explorer_fixture(deployment: Deployment, id: u64, owner: u64, coord: Coord, capacity: u128) -> ResourceKey {
     crate::tests::resource_commands::set_explorer_fixture(
         deployment.games,
         crate::troops::ExplorerKey { game_id: 3, explorer_id: id },

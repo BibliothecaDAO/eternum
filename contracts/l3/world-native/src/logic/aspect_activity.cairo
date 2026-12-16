@@ -1,18 +1,16 @@
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use crate::resources::ResourceKey;
-use crate::troops::ArmySlotKey;
 
-pub fn record_first_allocation(home: ResourceKey, day: u64, allowance: u8) {
-    for slot in 0..allowance {
-        if crate::logic::army_slot_storage::read(
-            ArmySlotKey { game_id: home.game_id, structure_id: home.entity_id, epoch: day, slot },
-        )
-            .is_some() {
-            return;
-        }
+pub fn record_first_allocation(home: ResourceKey, day: u64) {
+    if !crate::rules::DAYS_IN_PLAY {
+        return;
     }
-    let aspect = crate::logic::aspects::home_aspect(home);
     let state = crate::state::write();
+    if state.troops.home_active_days.read((home.game_id, home.entity_id)) == day + 1 {
+        return;
+    }
+    state.troops.home_active_days.write((home.game_id, home.entity_id), day + 1);
+    let aspect = crate::logic::aspects::home_aspect(home);
     let key = (home.game_id, aspect, day);
     let active = state.troops.aspect_activity.read(key) + 1;
     state.troops.aspect_activity.write(key, active);

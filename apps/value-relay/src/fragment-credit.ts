@@ -5,7 +5,7 @@ import { creditIdOf } from "@realms-world/identity/account";
 import { nativeFactModels, type NativeRows } from "../../../contracts/l3/world-native/schema/client.gen";
 import { sameFelt, type ShardConnection } from "./shard-rpc";
 import { mapOperatorChainError } from "./chain-refusal";
-import { PlayerRequestError } from "./player-request";
+import { PlayerRequestError } from "@realms-world/value-ledger/player-request";
 
 const HEX_ID = /^0x[0-9a-f]{1,64}$/i;
 const SHOP_PACK_IDS = nativeFactModels.PackClaimed.fields.pack_id

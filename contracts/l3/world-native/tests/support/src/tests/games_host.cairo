@@ -4,7 +4,10 @@ pub mod GamesTest {
     use starknet::ContractAddress;
     use starknet::storage::{StoragePointerReadAccess, StoragePointerWriteAccess};
     use crate::games_entry::GamesEntry;
-    use crate::logic::release::{ISlotAuthorityDispatcherTrait, ISlotViewsDispatcherTrait, ReleaseState};
+    use crate::logic::release::{
+        ISlotAuthorityDispatcherTrait, ISlotFamilyViewDispatcherTrait, ISlotViewsDispatcherTrait, ReleaseState,
+    };
+    use crate::settlement::IRosterSeatingDispatcherTrait;
     component!(path: GamesEntry, storage: entry, event: EntryEvent);
     component!(path: ReleaseState, storage: release, event: ReleaseEvent);
     impl EntryInternal = GamesEntry::InternalImpl<ContractState>;
@@ -70,6 +73,19 @@ pub mod GamesTest {
                 class_hash: crate::logic::release::family_class(family, slot),
             }
                 .slot_authority(family, calldata)
+        }
+        fn family_view(self: @ContractState, family: u8, slot: u8, calldata: Span<felt252>) -> Span<felt252> {
+            crate::logic::release::ISlotFamilyViewLibraryDispatcher {
+                class_hash: crate::logic::release::family_class(family, slot),
+            }
+                .slot_family_view(family, calldata)
+        }
+        fn record_roster(ref self: ContractState, game_id: u32, players: Span<ContractAddress>) {
+            crate::logic::release::assert_launcher();
+            crate::settlement::IRosterSeatingLibraryDispatcher {
+                class_hash: crate::logic::release::class_of(game_id, crate::slots::SETTLEMENT),
+            }
+                .record_roster(game_id, players);
         }
     }
     #[abi(embed_v0)]

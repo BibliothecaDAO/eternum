@@ -113,7 +113,6 @@ const castleSide = (store: NativeFactStore, gameId: number, level: number, paint
     level,
     art,
     plots: buildablePlotCount(level),
-    slots: configManager.getArmySlots(level),
     wheatStore: wholeOrUnknown(ResourceManager.castleStoreLimit(store, gameId, level, ResourcesIds.Wheat)),
     laborStore: wholeOrUnknown(ResourceManager.castleStoreLimit(store, gameId, level, ResourcesIds.Labor)),
     maxArmySize: configManager.getMaxArmySize(level, FRONTIER_TROOP_TIER),

@@ -171,26 +171,19 @@ pub mod SettlementLogic {
     }
     #[cfg(feature: "blitz")]
     #[abi(embed_v0)]
-    impl RosterRecords of crate::logic::release::ISlotAuthority<ContractState> {
+    impl SeasonAuthority of crate::logic::release::ISlotAuthority<ContractState> {
         fn slot_authority(ref self: ContractState, family: u8, calldata: Span<felt252>) -> Span<felt252> {
-            let mut fields = calldata;
-            let order: crate::logic::blitz::season::BlitzAuthority = Serde::deserialize(ref fields)
-                .expect('INVALID_ROSTER');
-            assert!(fields.is_empty(), "invalid roster");
-            match order {
-                crate::logic::blitz::season::BlitzAuthority::Roster((
-                    game_id, players,
-                )) => crate::logic::blitz::roster::record(game_id, players),
-                crate::logic::blitz::season::BlitzAuthority::Season(season_game_id) => crate::logic::blitz::season::open(
-                    season_game_id,
-                ),
-            }
+            let [season_game_id] = (*calldata.try_into().expect('INVALID_SEASON')).unbox();
+            crate::logic::blitz::season::open(season_game_id.try_into().expect('INVALID_SEASON'));
             array![].span()
         }
     }
     #[cfg(feature: "blitz")]
     #[abi(embed_v0)]
     impl RosterSeating of crate::settlement::IRosterSeating<ContractState> {
+        fn record_roster(ref self: ContractState, game_id: u32, players: Span<ContractAddress>) {
+            crate::logic::blitz::roster::record(game_id, players);
+        }
         fn seat_blitz_roster(
             ref self: ContractState, game_id: u32, actor: ContractAddress, context: crate::commands::ActionContext,
         ) -> u64 {
@@ -200,7 +193,9 @@ pub mod SettlementLogic {
             assert!(size != 0, "game has no roster");
             let mut progress = self.settlements.data.settlements.progress.read(game_id);
             let first: u32 = progress.registered.into();
-            assert!(first < size, "roster already seated");
+            if first >= size {
+                return 0;
+            }
             let seated = core::cmp::min(first + crate::logic::blitz::seating::SEATS_AN_ORDER, size);
             let mut root = context.raw_root;
             for seat in first..seated {
@@ -218,6 +213,12 @@ pub mod SettlementLogic {
                 crate::logic::blitz::seating::place_sites(DomainContext { raw_root: root, ..context });
             }
             (size - seated).into()
+        }
+        fn enter_match(
+            ref self: ContractState, game_id: u32, actor: ContractAddress, context: crate::commands::ActionContext,
+        ) {
+            let context = crate::commands::execution_context(game_id, context);
+            crate::logic::blitz::roster::enter(game_id, actor, context.timestamp);
         }
     }
     #[generate_trait]

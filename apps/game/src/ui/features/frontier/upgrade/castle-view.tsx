@@ -14,12 +14,10 @@ import { RefusedVerb } from "../refused-verb";
 import { NodeTile } from "../research/research-panel";
 import type { TreeNode } from "../research/research-tree";
 
-/** The castle at a level: its art and level, the plots it opens, its army slots, its storage, its max army size. */
 export type CastleSide = {
   level: number;
   art: IconMeaning;
   plots: number;
-  slots: number;
   wheatStore: number | undefined;
   laborStore: number | undefined;
   maxArmySize: number;
@@ -106,7 +104,6 @@ const castleRows = (now: CastleSide, next: CastleSide | null) => {
   });
   return [
     row("hexagon", words.castleGives.plots, (side) => side.plots),
-    row("army-capacity", words.castleGives.armySlots, (side) => side.slots),
     row(resourceMeaning(ResourcesIds.Wheat), words.castleGives.wheatStorage, (side) => side.wheatStore),
     row(resourceMeaning(ResourcesIds.Labor), words.castleGives.laborStorage, (side) => side.laborStore),
     row("troops", words.castleGives.maxArmySize, (side) => side.maxArmySize),

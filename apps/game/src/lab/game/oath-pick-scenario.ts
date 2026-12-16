@@ -13,6 +13,7 @@ import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { spireScenario } from "./spire-scenario";
 import { wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
 import { accountItemHeld, fragmentsSpent, holdFragments } from "./shop-scenario";
+import { armySlotKey } from "@bibliothecadao/eternum/troop-stamina";
 
 const FRAGMENTS_HELD = 100n;
 
@@ -40,9 +41,8 @@ function prepareOathArmy(store: NativeFactStore, full: boolean, fightOath: numbe
   const key = { game_id: 1, explorer_id: SPIRE_ARMY };
   const progress = store.require("ArmyProgress", key);
   const army = store.require("ExplorerTroops", key);
-  const day = store.require("ArmyDay", key);
   const rules = store.require("SliceRules", { game_id: key.game_id });
-  const slot = { game_id: key.game_id, structure_id: army.owner, epoch: BigInt(day.day), slot: 0 };
+  const slot = armySlotKey({ ...army, troops: { ...army.troops, category: category ?? army.troops.category } }, 0);
   store.applyFacts([
     ...seasonOneResearchPrices(store),
     {
@@ -54,12 +54,15 @@ function prepareOathArmy(store: NativeFactStore, full: boolean, fightOath: numbe
       }),
     },
     {
-      model: "ArmySlot",
-      key: store.wireKeyOf("ArmySlot", slot) ?? `${slot.game_id}:${slot.structure_id}:${slot.epoch}:${slot.slot}`,
+      model: "TroopSlot",
+      key: store.wireKeyOf("TroopSlot", slot) ?? `${slot.game_id}:${slot.structure_id}:${slot.category}:${slot.slot}`,
       value: wire({
         ...slot,
         explorer_id: army.explorer_id,
-        stamina: "Inline" in army.troops.stamina ? army.troops.stamina.Inline : store.require("ArmySlot", slot).stamina,
+        stamina:
+          "Inline" in army.troops.stamina
+            ? army.troops.stamina.Inline
+            : store.require("TroopSlot", armySlotKey(army, army.troops.stamina.Slot)).stamina,
       }),
     },
     {
@@ -148,7 +151,7 @@ function answerDeletion(command: LabCommand, chain: NativeFactStore): LabFact[] 
   const key = { game_id: 1, explorer_id };
   chain.require("ExplorerTroops", key);
   chain.require("ArmyProgress", key);
-  const slot = [...chain.entries("ArmySlot")].find(
+  const slot = [...chain.entries("TroopSlot")].find(
     ([, row]) => row.game_id === key.game_id && row.explorer_id === explorer_id,
   );
   const tile = [...chain.entries("TileOccupancy")].find(
@@ -167,7 +170,7 @@ function answerDeletion(command: LabCommand, chain: NativeFactStore): LabFact[] 
         .map(([key]) => ({ model, key, value: null })),
     ),
     { model: "TileOccupancy", key: tile[0], value: null },
-    { model: "ArmySlot", key: slot[0], value: wire({ ...slot[1], explorer_id: 0 }) },
+    { model: "TroopSlot", key: slot[0], value: wire({ ...slot[1], explorer_id: 0 }) },
   ];
 }
 

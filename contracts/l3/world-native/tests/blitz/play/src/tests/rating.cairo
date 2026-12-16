@@ -131,3 +131,21 @@ fn a_better_place_never_rates_lower_and_no_rating_falls_under_the_floor() {
     assert_eq!(player_rating(RATING_FLOOR, 6, 1, 6, RATING_FLOOR), RATING_FLOOR);
     assert_eq!(player_rating(RATING_START, 1, 1, 1, RATING_START), RATING_START);
 }
+
+#[test]
+fn games_answer_an_account_s_blitz_rating_through_the_prizes_slot() {
+    let (d, game_id, rival) = seated_pair();
+    lead(d, game_id, d.actor);
+    settle(d, game_id);
+    let view = |account: ContractAddress| {
+        crate::games::IGamesSlotsDispatcherTrait::family_view(
+            crate::games::IGamesSlotsDispatcher { contract_address: d.games },
+            crate::game::BLITZ,
+            crate::slots::PRIZES,
+            array![account.into()].span(),
+        )
+    };
+    assert_eq!(view(d.actor), array![rating(d, d.actor).into()].span());
+    assert_eq!(view(rival), array![rating(d, rival).into()].span());
+    assert!(rating(d, d.actor) != rating(d, rival));
+}

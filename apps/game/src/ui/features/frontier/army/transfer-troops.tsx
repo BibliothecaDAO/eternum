@@ -48,6 +48,7 @@ import {
   isTransferOutcomeRefusal,
 } from "../troop-transfer-review";
 import { playOnApplied } from "@/audio/sound-cues";
+import { resolveExplorerTroops, SLOT_MODELS } from "@bibliothecadao/eternum/troop-stamina";
 
 /** Two of the realm's armies standing side by side: the one picked, the one tapped, and where the tapped one stands. */
 type TransferPair = {
@@ -157,7 +158,7 @@ const TransferAmount = ({
     "ArmyRelics",
     "ArmyRelicEffect",
     "DeepArmy",
-    "ArmySlot",
+    ...SLOT_MODELS,
     "TileOccupancy",
     "Structure",
     "SliceRules",
@@ -173,18 +174,9 @@ const TransferAmount = ({
       const row = store.get("ExplorerTroops", { game_id, explorer_id: id });
       const count = row ? Number(currentArmy(store, row, clock).troops.count) / RESOURCE_PRECISION : 0;
       const loadout = count > 0 ? readArmyTransferLoadout(store, game_id, id, clock) : null;
-      const epoch = store.subscriptionScope().known?.expedition?.day;
-      const slot =
-        row && "Slot" in row.troops.stamina && epoch !== undefined && epoch >= 0
-          ? store.get("ArmySlot", {
-              game_id,
-              structure_id: row.owner,
-              epoch: BigInt(epoch),
-              slot: row.troops.stamina.Slot,
-            })
-          : undefined;
+      const bar = row ? resolveExplorerTroops(store, row, clock)?.stamina : undefined;
       const tile = store.entityOccupancy(game_id, id);
-      return { ...plainTransferBody("army", count), ...loadout, known: loadout !== null, tile, slot };
+      return { ...plainTransferBody("army", count), ...loadout, known: loadout !== null, tile, bar };
     };
     const source = body(picked.explorerId);
     const target = body(tapped.explorerId);

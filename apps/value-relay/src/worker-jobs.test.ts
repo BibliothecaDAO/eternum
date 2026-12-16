@@ -355,7 +355,6 @@ it.each([
     "one game's settlement",
     () => settleEnded.mockResolvedValueOnce([{ game: 7, error: new Error("shard_receipt_unavailable") }]),
   ],
-  ["the Blitz seating", () => herald.mockRejectedValueOnce(new Error("herald unavailable"))],
   ["the race rewards", () => races.mockRejectedValueOnce(new Error("herald unavailable"))],
 ])(
   "keeps an operator's request while %s failed in the same pass, and completes it once they are healthy",

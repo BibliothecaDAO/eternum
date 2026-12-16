@@ -492,7 +492,7 @@ function deleteOathArmyStep() {
         const progress = facts.find(({model, key}) => model === "ArmyProgress" &&
           key.split(":").map(felt => BigInt(felt).toString()).join(":") === ${JSON.stringify(progressKey)});
         const army = facts.find(({model}) => model === "ExplorerTroops");
-        const slot = facts.find(({model}) => model === "ArmySlot")?.value;
+        const slot = facts.find(({model}) => model === "TroopSlot")?.value;
         return answer?.command.kind === "ManageTroops" &&
           window.__labChain.sent.length === ${before.commands + 1} && progress?.value === null && army?.value === null &&
           Number(slot?.explorer_id) === 0 && Number(slot?.stamina.amount) === ${stamina} &&

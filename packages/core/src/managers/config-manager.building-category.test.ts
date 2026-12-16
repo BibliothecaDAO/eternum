@@ -15,9 +15,10 @@ import frontier from "../../../../config/generated/frontier.madara.json";
 import { NativeFactStore } from "../client/native-fact-store";
 import { mapCenter } from "../utils/map-center";
 import { ClientConfigManager } from "./config-manager";
+import { gameRegistryRow } from "../test-support/game-registry";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 import blitzRelease from "../../../../contracts/l3/world-native/schema/blitz-release-definition.json";
-import { nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
+import { nativeFamilyConstants, nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 
 type PresetBuildings = {
   configuration: { buildings: Record<"simpleBuildingCost" | "complexBuildingCosts", Record<string, unknown[]>> };
@@ -30,6 +31,7 @@ function fixture(gameId = 54) {
   const write = (model: string, keys: number[], value: Record<string, unknown>) =>
     store.applyFacts([{ model, key: hash.computePoseidonHashOnElements(keys), value }]);
   write("SliceRules", [gameId], { ...release.definition.rules, game_id: gameId });
+  write("GameRegistry", [gameId], gameRegistryRow({ game_id: gameId }));
   manager.setStore(store);
   return { manager, store, write };
 }
@@ -147,6 +149,27 @@ describe("native immutable configuration", () => {
     }
   });
 
+  it("charges a march its step less the game's bonus on the troop's strong land, and more on its weak land", () => {
+    const { manager, write } = fixture();
+    const stamina = {
+      ...release.definition.rules.troop_stamina_config,
+      stamina_travel_stamina_cost: 15,
+      stamina_bonus_value: 5,
+    };
+    write("SliceRules", [54], { ...release.definition.rules, game_id: 54, troop_stamina_config: stamina });
+    write("GameRegistry", [54], gameRegistryRow({ game_id: 54, family: nativeFamilyConstants.BLITZ }));
+    expect(manager.getTravelStaminaCost(BiomeType.Grassland, TroopType.Paladin)).toBe(10);
+    expect(manager.getTravelStaminaCost(BiomeType.Grassland, TroopType.Knight)).toBe(15);
+    expect(manager.getTravelStaminaCost(BiomeType.Grassland, TroopType.Archer)).toBe(20);
+    expect(manager.getTravelStaminaCost(BiomeType.Taiga, TroopType.Knight)).toBe(10);
+    expect(manager.getTravelStaminaCost(BiomeType.Ocean, TroopType.Knight)).toBe(20);
+    expect(manager.getMinTravelStaminaCost()).toBe(10);
+    write("GameRegistry", [54], gameRegistryRow({ game_id: 54, family: nativeFamilyConstants.FRONTIER }));
+    for (const troop of [TroopType.Knight, TroopType.Paladin, TroopType.Archer])
+      for (const biome of [BiomeType.Grassland, BiomeType.Taiga, BiomeType.Ocean])
+        expect(manager.getTravelStaminaCost(biome, troop), `${troop} on ${biome}`).toBe(15);
+  });
+
   it("refuses an unknown biome by name", () => {
     const { manager } = fixture();
     expect(manager.getBiomeCombatBonus(TroopType.Knight, BiomeType.Underground)).toBe(1);
@@ -163,18 +186,6 @@ describe("native immutable configuration", () => {
       Number(release.definition.rules.capacity_config.donkey_capacity) / 1000,
     );
     expect(manager.getCapacityConfigKg(CapacityConfig.None)).toBe(0);
-  });
-
-  it("reads each castle level's army slots from the troop limits and refuses a level the game has none for", () => {
-    const { manager } = fixture();
-    const limits = release.definition.rules.troop_limit_config;
-    expect([0, 1, 2, 3].map((level) => manager.getArmySlots(level))).toEqual([
-      limits.settlement_armies,
-      limits.city_armies,
-      limits.kingdom_armies,
-      limits.empire_armies,
-    ]);
-    expect(() => manager.getArmySlots(4)).toThrow("Unknown army level 4");
   });
 
   it("finds the game's rules once however many map cells ask for the centre, and again when a fact changes", () => {
@@ -226,6 +237,7 @@ describe("native immutable configuration", () => {
 
     const terrain = { ...release.definition.rules.troop_damage_config, damage_biome_bonus_num: 3000 };
     write("SliceRules", [54], { ...release.definition.rules, game_id: 54, troop_damage_config: terrain });
+    write("GameRegistry", [54], gameRegistryRow({ game_id: 54, family: nativeFamilyConstants.BLITZ }));
     expect(manager.hasBiomeCombatEffects()).toBe(true);
     expect(manager.getBiomeCombatBonus(TroopType.Knight, BiomeType.Beach)).toBe(0.7);
   });

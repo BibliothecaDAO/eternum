@@ -6,10 +6,9 @@ import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { canIssueOrders } from "@/utils/can-issue-orders";
 import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deployment";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { words } from "@/ui/design-system/kit/words";
 
-import { rankName, TroopTier } from "@bibliothecadao/types";
+import { TroopTier } from "@bibliothecadao/types";
 import type { Rank } from "@/ui/design-system/kit/words";
 
 import { openSlotsByStamina, type SlotStart } from "../deploy/deploy-plan";
@@ -17,7 +16,7 @@ import { slotStart } from "../deploy/slot-start";
 import { useOpenSlots } from "../deploy/use-deploy-plan";
 import { useWellRefill } from "../sites/well-refill";
 import { useOathWaiting } from "../army/oath-pick";
-import { ArmyCard, ArmySlotsCard, LockedSlotLine, OpenSlotCard } from "./army-row";
+import { ArmyCard, ArmySlotsCard, OpenSlotCard } from "./army-row";
 import { ArmyToken, OpenSlot } from "./army-token";
 import type { DockArmy } from "./dock-armies";
 
@@ -40,12 +39,7 @@ export const ArmyDock = ({
   // Only the actor's own armies are pan targets: a visited realm's army regions are not streamed.
   const own = actor !== null && BigInt(realm.owner) === BigInt(actor);
   const openSlots = useOpenSlots(realm);
-  const limits = useNativeFacts(SLOT_RULE_MODELS).store.get("SliceRules", {
-    game_id: realm.game_id,
-  })?.troop_limit_config;
-  const openCount = ordersAllowed
-    ? (openSlots?.length ?? Math.max(0, realm.base.troop_max_explorer_count - armies.length))
-    : 0;
+  const openCount = ordersAllowed ? (openSlots?.length ?? 0) : 0;
   const desktop = useHudLayout() === "desktop";
   const free = ordersAllowed ? openSlotsByStamina(openSlots ?? []) : [];
   const next = free[0];
@@ -77,12 +71,10 @@ export const ArmyDock = ({
       <DeploySlot realm={realm} slot={undefined} key={`open-${index}`} pulse={false} wide={desktop} />
     ));
   if (desktop) {
-    const slotRule = limits && readArmySlots(limits, armies.length, realm.base.troop_max_explorer_count);
     return (
-      <ArmySlotsCard count={slotRule?.count}>
+      <ArmySlotsCard count={openSlots && words.armySlot.count(armies.length, armies.length + openSlots.length)}>
         {entries}
         {pending}
-        {ordersAllowed && slotRule?.nextLocked && <LockedSlotLine {...slotRule.nextLocked} />}
       </ArmySlotsCard>
     );
   }
@@ -92,31 +84,6 @@ export const ArmyDock = ({
       {pending}
     </nav>
   );
-};
-
-const SLOT_RULE_MODELS = ["SliceRules"] as const;
-
-type TroopLimits = NativeRows["SliceRules"]["troop_limit_config"];
-
-const armiesByRank = (limits: TroopLimits): number[] => [
-  limits.settlement_armies,
-  limits.city_armies,
-  limits.kingdom_armies,
-  limits.empire_armies,
-];
-
-export const readArmySlots = (
-  limits: TroopLimits,
-  active: number,
-  allowed: number,
-): { count: string; nextLocked: { number: number; rank: string } | undefined } => {
-  const byRank = armiesByRank(limits);
-  const most = Math.max(allowed, ...byRank);
-  const number = allowed + 1;
-  return {
-    count: words.armySlot.count(active, allowed),
-    nextLocked: number <= most ? { number, rank: rankName(byRank.findIndex((armies) => armies >= number)) } : undefined,
-  };
 };
 
 /**

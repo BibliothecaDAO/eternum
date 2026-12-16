@@ -55,7 +55,7 @@ fn an_army_that_beats_a_mine_guard_takes_the_mine_and_scores_capture_points() {
         || crate::logic::guards::guard(GuardKey { game_id: mine.game_id, structure_id: mine.entity_id, slot: 0 }),
     );
     assert_eq!(guard.troops.count, 0);
-    let earned = crate::balance::points::CAPTURE_POINTS;
+    let earned = crate::balance::points::EXPLORE_POINTS + crate::balance::points::CAPTURE_POINTS;
     assert_eq!(points(d, home.game_id), earned);
     assert_eq!(rows(ref spy, d.games, 'BlitzPoints'), array![points_row(home.game_id, d.actor, earned)]);
 }
@@ -161,6 +161,23 @@ fn a_taken_realm_moves_what_it_makes_and_leaves_its_owner_the_stock() {
     assert_eq!(resource(d).resource_production(slot_of(stock, WHEAT)).production_rate, 0);
     assert_eq!(own_balance(d, stock, WOOD), 70 * RESOURCE_PRECISION);
     assert_eq!(balance(d, home, WOOD), 0);
+}
+
+#[test]
+fn a_taken_camp_raises_no_army() {
+    let (d, home, id, camp) = explore_to(Discovery::Camp);
+    storm(d, id, camp, RESTED_AT);
+    let knights = crate::troops::troop_resource(crate::troops::TroopType::Knight, 0);
+    super::resource_commands::fund_troops(d, camp, knights, 100 * RESOURCE_PRECISION);
+    IMapLogicDispatcher { contract_address: d.games }
+        .reveal(crate::geometry::tile_key(home.game_id, step_east(REALM_COORD, 3)), super::fixture::GRASSLAND);
+    let raise = super::Command::CreateExplorer(
+        crate::commands::CreateExplorer {
+            slot: 0, structure_id: camp.entity_id, category: 0, tier: 0, amount: 100 * RESOURCE_PRECISION, direction: 0,
+        },
+    );
+    assert_eq!(rejected(d, raise, home.game_id, RESTED_AT + 86400), "army slot beyond allowance");
+    assert_eq!(IStructureOperationsDispatcher { contract_address: d.games }.home_armies(camp).len(), 0);
 }
 
 #[test]

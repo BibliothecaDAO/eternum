@@ -7,7 +7,7 @@ use world_test_support::tests::resource_commands::{execute_in_game, grant};
 use crate::commands::Command;
 use crate::discovery::Discovery;
 use crate::resources::ResourceKey;
-use crate::troops::{ArmySlotKey, ExplorerKey};
+use crate::troops::{ExplorerKey, TroopSlotKey};
 use super::army_activity::{army, found, slot_army};
 
 fn setup(kind: u8) -> (Deployment, ExplorerKey, crate::expeditions::FrontierDiscoveryRules) {
@@ -22,7 +22,7 @@ fn setup(kind: u8) -> (Deployment, ExplorerKey, crate::expeditions::FrontierDisc
         d, ResourceKey { game_id, entity_id: home }, crate::resources::WHEAT, 10000 * crate::rules::RESOURCE_PRECISION,
     );
     let key = ExplorerKey {
-        game_id, explorer_id: slot_army(d, ArmySlotKey { game_id, structure_id: home, epoch: 0, slot: 0 }),
+        game_id, explorer_id: slot_army(d, TroopSlotKey { game_id, structure_id: home, category: 0, slot: 0 }),
     };
     let discovery = interact_with_state(
         d.games,
@@ -97,7 +97,9 @@ fn a_real_clear_completes_the_daily_hunt_and_two_claims_pay_once() {
     let home = home(d, key);
     let claim = Command::ClaimDailyQuest(crate::quests::ClaimDailyQuest { home: home.entity_id, day: 0 });
     assert!(!execute_in_game(d, key.game_id, claim, FIXTURE_START));
-    let second = slot_army(d, ArmySlotKey { game_id: key.game_id, structure_id: home.entity_id, epoch: 0, slot: 1 });
+    let second = slot_army(
+        d, TroopSlotKey { game_id: key.game_id, structure_id: home.entity_id, category: 0, slot: 1 },
+    );
     super::deep_sites::transfer(d, key.game_id, second, key.explorer_id, 500);
     let site = discover(d, key, rules, Discovery::Beasts);
     apply(

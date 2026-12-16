@@ -1,9 +1,11 @@
 import { officialChain } from "@realms-world/value-ledger";
 import { Effect } from "effect";
 import { createLaunchApp } from "./app";
+import { blitzQueueOf } from "./blitz-wiring";
 import { D1CalendarStore } from "./calendar-store";
 import { decodeLaunchEnv, type LaunchEnv } from "./env";
 import { shardChainOf } from "./executor";
+import { registrarOf } from "./registrar";
 import { runLaunchSchedule } from "./schedule";
 import { D1SlotStore } from "./slot-store";
 import { D1LaunchStore } from "./store";
@@ -20,6 +22,7 @@ export default {
         const { launches, calendar } = launchStoresOf(env, chain.chainId);
         await Effect.runPromise(runLaunchSchedule(launches, calendar));
       }
+      await blitzQueueOf(env).openDevWindow(Date.now());
     } finally {
       await registrarOf(env).armFor(Date.now());
     }
@@ -36,9 +39,8 @@ const launchStoresOf = (env: LaunchEnv, chainId?: string | null) => {
   };
 };
 
-const registrarOf = (env: LaunchEnv) => env.REGISTRAR.get(env.REGISTRAR.idFromName("registrar"));
-
 export { Registrar } from "./registrar";
+export { Matcher } from "./matcher";
 
 const launchAppOf = (env: LaunchEnv, chainId?: string | null) => {
   const { launches, slots, calendar } = launchStoresOf(env, chainId);
@@ -49,6 +51,12 @@ const launchAppOf = (env: LaunchEnv, chainId?: string | null) => {
     deployment: { environment: env.ENVIRONMENT, version: env.VERSION.id, revision: env.VERSION.tag ?? "" },
     store: launches,
     slots,
+    blitz: blitzQueueOf(env),
+    identity: {
+      origin: env.BASE_URL,
+      authenticate: (cookie) => env.IDENTITY.authenticate(cookie),
+      accountForRealmsId: (realmsId) => env.IDENTITY.accountForRealmsId(realmsId),
+    },
     calendar,
     registrar: {
       armFor: (dueAt) => registrarOf(env).armFor(dueAt),

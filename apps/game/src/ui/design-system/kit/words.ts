@@ -345,7 +345,6 @@ const MAX_ARMY_SIZE = "Max army size";
 const ARMY_SLOTS = "Army slots";
 const CASTLE_GIVES = {
   plots: "Plots",
-  armySlots: ARMY_SLOTS,
   wheatStorage: `${WHEAT} ${STORAGE.toLowerCase()}`,
   laborStorage: `${LABOR} ${STORAGE.toLowerCase()}`,
   maxArmySize: MAX_ARMY_SIZE,
@@ -1325,7 +1324,6 @@ const ARMY_SLOT_WORDS = {
   title: "All army slots",
   count: (active: number, allowed: number) => `${active}/${allowed}`,
   open: (slot: number) => `Slot ${slot} · Open`,
-  unlocksAt: (slot: number, rank: string) => `Slot ${slot} unlocks at ${rank}`,
 } as const;
 /** The sources of a store's production, each with its combined rate. */
 const MADE_BY = "Made by";
@@ -2217,6 +2215,20 @@ const VALUE_WORDS = {
   swapOnAvnu: "Swap on AVNU",
   /** The purse's deposit, paid over the game from the payout wallet. */
   depositTitle: (amount: string) => `Deposit ${amount} LORDS`,
+} as const;
+
+const BLITZ_QUEUE_WORDS = {
+  play: "Play Blitz",
+  openNow: "Open now",
+  opensAt: (time: string) => `Opens at ${time}`,
+  finding: (found: number, seats: number) => `Finding players, ${formatExact(found)} of ${formatExact(seats)}`,
+  leave: "Stop looking",
+  matchFound: "Match found",
+  startsWhenAllIn: "Starting when everyone is in",
+  enterFailed: "Your entry into the match could not be sent.",
+  noMatch: "No match found",
+  noMatchLine: (seats: number) => `The window closed before ${formatExact(seats)} players were found.`,
+  close: "Close",
 } as const;
 
 const REWARD_WORDS = {
@@ -3385,6 +3397,7 @@ const en = {
   accountDeletion: ACCOUNT_DELETION_WORDS,
   wallet: WALLET_WORDS,
   value: VALUE_WORDS,
+  blitzQueue: BLITZ_QUEUE_WORDS,
   reward: REWARD_WORDS,
   seasonReward: SEASON_REWARD_WORDS,
   invite: INVITE_WORDS,

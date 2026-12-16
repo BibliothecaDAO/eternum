@@ -33,14 +33,14 @@ pub const TROOP_STAMINA_CONFIG: crate::rules::TroopStaminaConfig = crate::rules:
     capture_stamina_refund: 0,
     stamina_gain_per_tick: 1,
     stamina_initial: 30,
-    stamina_bonus_value: 0,
-    stamina_knight_max: 180,
-    stamina_paladin_max: 180,
-    stamina_archer_max: 180,
+    stamina_bonus_value: 5,
+    stamina_knight_max: 120,
+    stamina_paladin_max: 120,
+    stamina_archer_max: 120,
     stamina_attack_req: 30,
     stamina_defense_req: 0,
     stamina_explore_stamina_cost: 20,
-    stamina_travel_stamina_cost: 10,
+    stamina_travel_stamina_cost: 15,
     stamina_explore_wheat_cost: 0,
     stamina_explore_fish_cost: 20000000,
     stamina_travel_wheat_cost: 0,
@@ -101,5 +101,5 @@ pub const SPEED_CONFIG: crate::rules::SpeedConfig = crate::rules::SpeedConfig {
 pub const RELIC_SECONDS_PER_RANK: u32 = 1800;
 
 pub const SWITCHES: crate::rules::ReleaseSwitches = crate::rules::ReleaseSwitches {
-    command_mask: 290293351625286788496779343, mode_rules: 131393, day_unit_seconds: 0, entry_rule: 2,
+    command_mask: 599778361446631857221560399, mode_rules: 131393, day_unit_seconds: 0, entry_rule: 2,
 };

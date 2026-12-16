@@ -7,7 +7,7 @@ use crate::commands::Command;
 use crate::realms::SettleSeason;
 use crate::resources::ResourceKey;
 use crate::rules::RESOURCE_PRECISION;
-use crate::troops::{ArmySlotKey, ExplorerKey, StaminaSource, TroopTier, TroopType};
+use crate::troops::{ExplorerKey, StaminaSource, TroopSlotKey, TroopTier, TroopType};
 
 fn realm_grant(resource_type: u8) -> u128 {
     let mut amount = 0_u128;
@@ -140,7 +140,7 @@ fn assert_deployed(d: Deployment, game_id: u32, timestamp: u64) {
             let training: crate::progression::ArmyProgress = Default::default();
             assert_eq!(crate::logic::progression::read(explorer), Some(training));
             let bar = crate::logic::army_slot_storage::read(
-                ArmySlotKey { game_id, structure_id: home, epoch: day, slot: 0 },
+                TroopSlotKey { game_id, structure_id: home, category: 0, slot: 0 },
             )
                 .unwrap();
             assert_eq!(army.owner, home);
@@ -153,7 +153,12 @@ fn assert_deployed(d: Deployment, game_id: u32, timestamp: u64) {
             assert_eq!(bar.explorer_id, *armies.at(0));
             assert_eq!(
                 bar.stamina.amount,
-                crate::progression::stamina_max(training, TroopType::Knight, rules.troop_stamina_config),
+                core::cmp::min(
+                    rules.troop_stamina_config.stamina_initial.into(),
+                    crate::progression::stamina_max(
+                        training, TroopType::Knight, TroopTier::T1, rules.troop_stamina_config,
+                    ),
+                ),
             );
         },
     )

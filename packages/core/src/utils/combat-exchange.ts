@@ -3,7 +3,7 @@ import { BiomeType, CONTRACT, type Troops, RESOURCE_PRECISION_BIGINT } from "@bi
 import { type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeFamilyConstants, nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
-import { staminaAt } from "../managers/troop-stamina";
+import { readTroopStaminaRules, staminaAt, type TroopStaminaRules } from "../managers/troop-stamina";
 import { landEdge } from "./land-edge";
 import {
   add,
@@ -30,7 +30,6 @@ import {
  */
 export type ExchangeTroops = Troops;
 export type TroopDamageConfig = NativeRows["SliceRules"]["troop_damage_config"];
-export type TroopStaminaConfig = NativeRows["SliceRules"]["troop_stamina_config"];
 
 interface FamilyCombat {
   outgoingPercent: Readonly<Record<ExchangeTroops["category"], number>>;
@@ -72,17 +71,17 @@ export interface CombatRules {
   cooldownSeconds: number;
   tickSeconds: number;
   damage: TroopDamageConfig;
-  stamina: TroopStaminaConfig;
+  stamina: TroopStaminaRules;
 }
 
-export const readCombatRules = (store: Pick<NativeFactStore, "require">, gameId: number): CombatRules => {
+export const readCombatRules = (store: Pick<NativeFactStore, "require" | "get">, gameId: number): CombatRules => {
   const rules = store.require("SliceRules", { game_id: gameId });
   return {
     family: store.require("GameRegistry", { game_id: gameId }).family,
     cooldownSeconds: rules.battle_config.cooldown_seconds,
     tickSeconds: Number(rules.tick_config.armies_tick_in_seconds),
     damage: rules.troop_damage_config,
-    stamina: rules.troop_stamina_config,
+    stamina: readTroopStaminaRules(store, gameId),
   };
 };
 
@@ -260,8 +259,8 @@ const exchangeDamage = (
   const defenderTroops = unscaled(defender.count / RESOURCE_PRECISION_BIGINT);
   const attackerTier = tierBonus(attacker.tier, rules.damage);
   const defenderTier = tierBonus(defender.tier, rules.damage);
-  const attackerBiome = biomeBonus(attacker.category, context.attackerBiome, rules.damage);
-  const defenderBiome = biomeBonus(defender.category, context.defenderBiome, rules.damage);
+  const attackerBiome = biomeBonus(attacker.category, context.attackerBiome, rules);
+  const defenderBiome = biomeBonus(defender.category, context.defenderBiome, rules);
   const scale = pow(add(attackerTroops, defenderTroops), EFFECTIVE_BETA);
 
   let defenderDamage = [
@@ -318,10 +317,10 @@ const tierBonus = (tier: ExchangeTroops["tier"], damage: TroopDamageConfig): Fix
   return mul(t1, fixed(tier === "T2" ? damage.t2_damage_multiplier : damage.t3_damage_multiplier));
 };
 
-const biomeBonus = (category: ExchangeTroops["category"], biome: BiomeType, damage: TroopDamageConfig): Fixed => {
-  const edge = landEdge(category, biome);
+const biomeBonus = (category: ExchangeTroops["category"], biome: BiomeType, rules: CombatRules): Fixed => {
+  const edge = landEdge(category, biome, rules.family);
   if (edge === null) return unscaled(1);
-  const share = unscaled(damage.damage_biome_bonus_num);
+  const share = unscaled(rules.damage.damage_biome_bonus_num);
   return div(edge === "strong" ? add(BPS_100, share) : sub(BPS_100, share), BPS_100);
 };
 

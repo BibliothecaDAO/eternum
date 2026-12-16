@@ -4,7 +4,7 @@ pub use world_test_support::tests::troop_management::*;
 use super::building_commands::{balance, rate};
 use super::fixture::{blitz_game, blitz_game_from, place, record_roster, seated_pair};
 use super::play_fixture::{FIXTURE_START, encode, fixture_params};
-use super::resource_commands::{assert_executes, execute_in_game};
+use super::resource_commands::assert_executes;
 use super::unlimited_production::settle;
 
 const NOW: u64 = FIXTURE_START + 40;
@@ -21,7 +21,9 @@ fn army_of(d: super::Deployment, game_id: u32, realm: u64) -> ExplorerTroops {
     let armies = IStructureOperationsDispatcher { contract_address: d.games }
         .home_armies(ResourceKey { game_id, entity_id: realm });
     assert_eq!(armies.len(), 1);
-    GameState { contract_address: d.games }.explorer(ExplorerKey { game_id, explorer_id: *armies.at(0) }).unwrap()
+    GameState { contract_address: d.games }
+        .resolved_explorer(ExplorerKey { game_id, explorer_id: *armies.at(0) })
+        .unwrap()
 }
 
 #[test]
@@ -90,10 +92,106 @@ fn a_match_takes_no_more_players_than_the_map_has_places() {
 }
 
 #[test]
-fn a_seated_roster_takes_no_further_seat() {
+fn seating_a_seated_roster_again_changes_nothing() {
     let (d, game_id, _) = two_player_roster();
     assert_executes(d, game_id, super::Command::SeatBlitzRoster(()), NOW);
-    assert!(!execute_in_game(d, game_id, super::Command::SeatBlitzRoster(()), NOW));
+    let seated = (owner(d, game_id, 1), owner(d, game_id, 2), owner(d, game_id, 3));
+    assert_executes(d, game_id, super::Command::SeatBlitzRoster(()), NOW);
+    assert_eq!((owner(d, game_id, 1), owner(d, game_id, 2), owner(d, game_id, 3)), seated);
+}
+
+const LATE: u64 = FIXTURE_START + 600;
+
+fn seated_before_its_start() -> (super::Deployment, u32, ContractAddress) {
+    let params = fixture_params('blitz');
+    let (d, game_id) = blitz_game_from(
+        crate::registrar::CreateGameParams { start_settling_at: LATE, start_main_at: LATE, ..params },
+    );
+    let rival = super::deploy_player(d.games, 3);
+    record_roster(d, game_id, array![d.actor, rival].span());
+    assert_executes(d, game_id, super::Command::SeatBlitzRoster(()), NOW);
+    (d, game_id, rival)
+}
+
+fn game_of(d: super::Deployment, game_id: u32) -> crate::game::GameRegistry {
+    interact_with_state(d.games, || crate::logic::game::game(game_id))
+}
+
+fn enter(d: super::Deployment, game_id: u32, player: ContractAddress, timestamp: u64) {
+    assert_executes(super::Deployment { actor: player, ..d }, game_id, super::Command::EnterMatch(()), timestamp);
+}
+
+#[test]
+fn the_last_roster_player_to_enter_starts_the_match_at_once_for_its_whole_length() {
+    let (d, game_id, rival) = seated_before_its_start();
+    let created = game_of(d, game_id);
+    enter(d, game_id, d.actor, NOW + 10);
+    assert_eq!(game_of(d, game_id), created);
+    enter(d, game_id, rival, NOW + 20);
+    let length = created.end_at - created.start_main_at;
+    let started = game_of(d, game_id);
+    assert_eq!(
+        (started.start_settling_at, started.start_main_at, started.end_at, started.scheduled_end_at),
+        (NOW + 20, NOW + 20, NOW + 20 + length, NOW + 20 + length),
+    );
+}
+
+fn starting_clocks(d: super::Deployment, home: ResourceKey) -> (u32, Array<u32>) {
+    let stamina = army_of(d, home.game_id, home.entity_id).troops.stamina.inline().settled_at;
+    let production = interact_with_state(
+        d.games,
+        || {
+            let store = crate::logic::stores::store_key(home);
+            let mut production = array![];
+            for resource in 1_u8..59 {
+                production.append(crate::logic::resources::production(home, resource).last_settled_at);
+                production.append(crate::logic::resources::production(store, resource).last_settled_at);
+            }
+            production
+        },
+    );
+    (stamina, production)
+}
+
+#[test]
+fn an_early_start_moves_the_starting_armies_clocks_to_it() {
+    let (d, game_id, rival) = seated_before_its_start();
+    let home = ResourceKey { game_id, entity_id: 1 };
+    let (stamina, _) = starting_clocks(d, home);
+    assert_eq!(stamina, LATE.try_into().unwrap());
+    enter(d, game_id, d.actor, NOW + 10);
+    enter(d, game_id, rival, NOW + 20);
+    let start: u32 = (NOW + 20).try_into().unwrap();
+    let (stamina, production) = starting_clocks(d, home);
+    assert_eq!(stamina, start);
+    for clock in production {
+        assert!(clock <= start, "a production clock past the start");
+    }
+}
+
+#[test]
+fn a_player_who_enters_twice_counts_once() {
+    let (d, game_id, _) = seated_before_its_start();
+    let created = game_of(d, game_id);
+    enter(d, game_id, d.actor, NOW + 10);
+    enter(d, game_id, d.actor, NOW + 20);
+    assert_eq!(game_of(d, game_id), created);
+}
+
+#[test]
+fn entering_after_the_start_changes_nothing() {
+    let (d, game_id, rival) = seated_before_its_start();
+    enter(d, game_id, d.actor, NOW + 10);
+    let created = game_of(d, game_id);
+    enter(d, game_id, rival, LATE + 10);
+    assert_eq!(game_of(d, game_id), created);
+}
+
+#[test]
+#[should_panic(expected: "not in the roster")]
+fn only_a_roster_player_enters() {
+    let (d, game_id, _) = seated_before_its_start();
+    enter(d, game_id, super::deploy_player(d.games, 4), NOW + 10);
 }
 
 fn roster_of(size: u32) -> (super::Deployment, u32) {
@@ -162,6 +260,14 @@ fn a_game_records_its_roster_once() {
 fn a_roster_names_each_player_once() {
     let (d, game_id) = blitz_game();
     record_roster(d, game_id, array![d.actor, d.actor].span());
+}
+
+#[test]
+#[should_panic(expected: "only launcher")]
+fn only_the_launcher_records_a_roster() {
+    let (d, game_id) = blitz_game();
+    super::set_launcher(d, d.actor);
+    record_roster(d, game_id, array![d.actor].span());
 }
 
 fn labor(d: super::Deployment, realm: ResourceKey) -> u128 {

@@ -23,7 +23,7 @@ pub const HYPERSTRUCTURE_PLACES: [Place; 7] = [
     Place { east: 18, north_east: -9 },
 ];
 
-pub const CENTER_POINTS_PER_SECOND: u32 = 2000000;
+pub const CENTER_POINTS_PER_SECOND: u32 = 3000000;
 
 pub const BORDER_POINTS_PER_SECOND: u32 = 1000000;
 
