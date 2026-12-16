@@ -1839,6 +1839,11 @@
       "race": {
         "None": true
       },
+      "blitz": {
+        "Some": {
+          "points_to_win": "5000000000"
+        }
+      },
       "withdrawals": {
         "None": true
       }

@@ -444,6 +444,12 @@
       "name": "SettleCamp",
       "retired": false,
       "family": "blitz"
+    },
+    {
+      "id": 87,
+      "name": "CountPoints",
+      "retired": false,
+      "family": "blitz"
     }
   ],
   "stories": [
