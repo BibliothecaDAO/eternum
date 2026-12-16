@@ -4,7 +4,7 @@ import { fetchApi } from "@/runtime/app-api";
 
 export type BlitzQueue = {
   window: { open: boolean; opensAt: string | null; closesAt: string | null };
-  place: { joinedAt: string; found: number; botsAt: string | null; noMatch: boolean } | null;
+  place: { joinedAt: string; found: number; noMatch: boolean } | null;
   match: { chainId: string; gameId: number | null; startsAt: string } | null;
 };
 

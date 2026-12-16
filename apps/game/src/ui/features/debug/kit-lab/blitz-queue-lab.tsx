@@ -12,8 +12,8 @@ const CLOSED: BlitzQueue = {
   match: null,
 };
 const OPEN: BlitzQueue = { ...CLOSED, window: { open: true, opensAt: null, closesAt: iso(NOW + 7_200) } };
-const WAITING = { joinedAt: iso(NOW - 102), found: 4, botsAt: iso(NOW + 78), noMatch: false };
-const ALONE = { joinedAt: iso(NOW - 40), found: 1, botsAt: null, noMatch: false };
+const WAITING = { joinedAt: iso(NOW - 102), found: 4, noMatch: false };
+const ALONE = { joinedAt: iso(NOW - 40), found: 1, noMatch: false };
 const MATCH = { chainId: "0x5245414c4d53", gameId: 7, startsAt: iso(NOW + 42) };
 
 const noop = () => undefined;
@@ -36,10 +36,10 @@ export function BlitzQueueLab() {
           <BlitzQueueCard queue={OPEN} onPlay={noop} />
         </State>
         <State name="waiting">
-          <BlitzWaiting place={WAITING} now={NOW} onLeave={noop} />
+          <BlitzWaiting place={WAITING} onLeave={noop} />
         </State>
         <State name="alone">
-          <BlitzWaiting place={ALONE} now={NOW} onLeave={noop} />
+          <BlitzWaiting place={ALONE} onLeave={noop} />
         </State>
         <State name="found">
           <BlitzMatchFound match={MATCH} now={NOW} />

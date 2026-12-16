@@ -13,7 +13,7 @@ import { secondsOf, type BlitzQueue } from "./blitz-queue";
 const seatTroop = (seat: number) => troopMeaning({ category: TROOP_TYPES[seat % TROOP_TYPES.length]!, tier: "T1" });
 
 const Seats = ({ taken }: { taken: number }) => (
-  <ol className="blitz-queue__seats" aria-label={words.blitzQueue.found(taken, BLITZ_SEATS)}>
+  <ol className="blitz-queue__seats" aria-label={words.blitzQueue.finding(taken, BLITZ_SEATS)}>
     {Array.from({ length: BLITZ_SEATS }, (_, seat) => (
       <li key={seat} className="blitz-queue__seat" data-seat={seat < taken ? "taken" : "empty"}>
         {seat < taken ? <Icon name={seatTroop(seat)} size={56} /> : "?"}
@@ -41,48 +41,18 @@ export const BlitzQueueCard = ({ queue, onPlay }: { queue: BlitzQueue; onPlay: (
   />
 );
 
-export const BlitzWaiting = ({
-  place,
-  now,
-  onLeave,
-}: {
-  place: NonNullable<BlitzQueue["place"]>;
-  now: number;
-  onLeave: () => void;
-}) => (
+export const BlitzWaiting = ({ place, onLeave }: { place: NonNullable<BlitzQueue["place"]>; onLeave: () => void }) => (
   <AppDialog
-    title={words.blitzQueue.finding}
+    title={words.blitzQueue.finding(place.found, BLITZ_SEATS)}
     actions={
       <AppButton kind="secondary" onClick={onLeave}>
         {words.blitzQueue.leave}
       </AppButton>
     }
   >
-    <p className="blitz-queue__line">{words.blitzQueue.foundNear(place.found, BLITZ_SEATS)}</p>
     <Seats taken={place.found} />
-    {place.botsAt === null ? (
-      <p className="blitz-queue__line">{words.blitzQueue.waitingForPlayer}</p>
-    ) : (
-      <BotsClock joinedAt={secondsOf(place.joinedAt)} botsAt={secondsOf(place.botsAt)} now={now} />
-    )}
   </AppDialog>
 );
-
-const BotsClock = ({ joinedAt, botsAt, now }: { joinedAt: number; botsAt: number; now: number }) => {
-  const waited = Math.max(0, now - joinedAt);
-  const span = Math.max(1, botsAt - joinedAt);
-  return (
-    <>
-      <div className="blitz-queue__bar" role="progressbar" aria-valuenow={Math.min(waited, span)} aria-valuemax={span}>
-        <i style={{ width: `${Math.min(100, (waited / span) * 100)}%` }} />
-      </div>
-      <p className="blitz-queue__time">
-        <span>{words.blitzQueue.waiting(formatDuration(waited, { days: false }))}</span>
-        <span>{words.blitzQueue.botsIn(formatDuration(Math.max(0, botsAt - now), { days: false }))}</span>
-      </p>
-    </>
-  );
-};
 
 export const BlitzMatchFound = ({ match, now }: { match: NonNullable<BlitzQueue["match"]>; now: number }) => (
   <AppDialog title={words.blitzQueue.matchFound} actions={null}>
@@ -102,6 +72,6 @@ export const BlitzNoMatch = ({ onClose }: { onClose: () => void }) => (
       </AppButton>
     }
   >
-    <p className="blitz-queue__line">{words.blitzQueue.noMatchLine}</p>
+    <p className="blitz-queue__line">{words.blitzQueue.noMatchLine(BLITZ_SEATS)}</p>
   </AppDialog>
 );

@@ -2221,18 +2221,12 @@ const BLITZ_QUEUE_WORDS = {
   play: "Play Blitz",
   openNow: "Open now",
   opensAt: (time: string) => `Opens at ${time}`,
-  finding: "Finding players",
-  found: (found: number, seats: number) => `${formatExact(found)} of ${formatExact(seats)} found`,
-  foundNear: (found: number, seats: number) =>
-    `${formatExact(found)} of ${formatExact(seats)} found, close to your rating`,
-  waiting: (time: string) => `Waiting ${time}`,
-  botsIn: (time: string) => `Bots take the empty seats in ${time}`,
-  waitingForPlayer: "Bots take the empty seats once another player joins you.",
+  finding: (found: number, seats: number) => `Finding players, ${formatExact(found)} of ${formatExact(seats)}`,
   leave: "Stop looking",
   matchFound: "Match found",
   startsIn: (time: string) => `The match starts in ${time}`,
   noMatch: "No match found",
-  noMatchLine: "The window closed before another player joined you.",
+  noMatchLine: (seats: number) => `The window closed before ${formatExact(seats)} players were found.`,
   close: "Close",
 } as const;
 
