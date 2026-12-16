@@ -138,6 +138,7 @@ const REVERT_WORDS = {
   seasonShopOnly: "Swords and Shields are sold in the season's shop.",
   noBlitzSeason: "No Blitz season is open.",
   campNotYours: "Only the camp's holder can settle it.",
+  notOneAccount: "Ask for one account's rating.",
 } as const;
 
 const AGES = {

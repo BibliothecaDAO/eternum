@@ -26,4 +26,5 @@ export const CONTRACT_REASON_WORDS: Readonly<Record<string, string>> = {
   "swords and shields are sold in the season's shop": REVERT.seasonShopOnly,
   "no Blitz season is open": REVERT.noBlitzSeason,
   "this is not your camp": REVERT.campNotYours,
+  "invalid account": REVERT.notOneAccount,
 };

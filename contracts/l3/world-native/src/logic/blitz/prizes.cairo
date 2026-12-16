@@ -18,6 +18,16 @@ pub mod PrizesLogic {
     component!(path: RaceState, storage: race, event: RaceEvent);
     #[abi(embed_v0)]
     impl DeepTicks = RaceState::DeepTicksImpl<ContractState>;
+    #[abi(embed_v0)]
+    impl RatingView of crate::logic::release::ISlotFamilyView<ContractState> {
+        fn slot_family_view(self: @ContractState, family: u8, calldata: Span<felt252>) -> Span<felt252> {
+            let mut fields = calldata;
+            let account: ContractAddress = Serde::deserialize(ref fields).expect('INVALID_ACCOUNT');
+            assert!(fields.is_empty(), "invalid account");
+            let rating = crate::logic::blitz::rating::rating_of(account, crate::logic::blitz::season::current());
+            array![rating.into()].span()
+        }
+    }
     #[storage]
     #[allow(starknet::colliding_storage_paths)]
     struct Storage {
