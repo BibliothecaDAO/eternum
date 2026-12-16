@@ -27,6 +27,8 @@ interface RendererFrameHudController {
   getScene(): Scene;
   getWeatherState(): unknown;
   update(deltaTime: number, cycleProgress: number): void;
+  /** A frame while the world stands still after its end: only what must settle moves. */
+  settle(deltaTime: number): void;
 }
 
 type RendererWeatherState = {
@@ -107,7 +109,8 @@ export function runRendererFrame(input: RunRendererFrameInput): boolean {
 function advanceHudAndResolveWeatherState(
   input: Pick<RunRendererFrameInput, "cycleProgress" | "deltaTime" | "hudScene"> & { animationsPaused: boolean },
 ): RendererWeatherState {
-  if (!input.animationsPaused) input.hudScene.update(input.deltaTime, input.cycleProgress);
+  if (input.animationsPaused) input.hudScene.settle(input.deltaTime);
+  else input.hudScene.update(input.deltaTime, input.cycleProgress);
   return input.hudScene.getWeatherState() as RendererWeatherState;
 }
 

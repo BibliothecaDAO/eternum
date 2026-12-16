@@ -1,3 +1,4 @@
+import { withSelectSound } from "@/audio/sound-cues";
 import "./shop-offers.css";
 
 import type { CSSProperties, ReactNode } from "react";
@@ -93,7 +94,7 @@ const BuyCard = ({
       className={className}
       data-offer-buy={buy.target}
       disabled={buy.disabled}
-      onClick={buy.onBuy}
+      onClick={withSelectSound(buy.onBuy)}
       {...data}
     >
       {children}

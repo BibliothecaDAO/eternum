@@ -1,3 +1,4 @@
+import { playSound } from "@/audio/sound-cues";
 import { useGame } from "@/hooks/context/game-context";
 import { useAnnouncedBanner } from "@/shell/standing-prompts";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
@@ -78,6 +79,7 @@ export const TriumphAnnouncements = ({
   const shown = useAnnouncedBanner(banner && `triumph:${banner.key}`);
   useEffect(() => {
     if (!shown) return;
+    playSound("aspect.triumph");
     const timer = setTimeout(finish, TRIUMPH_BANNER_MS);
     return () => clearTimeout(timer);
   }, [shown, banner?.key, finish]);

@@ -135,6 +135,7 @@ async function harness(ended = false, discovered = false, revealWhilePreparing =
         getScene: () => new Scene(),
         getWeatherState: () => ({ intensity: 0, stormIntensity: 0 }),
         update,
+        settle: () => {},
       },
       labelRuntime: { render: () => {}, shouldRender: () => false },
     });

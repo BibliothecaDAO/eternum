@@ -5,6 +5,8 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { PerspectiveCamera, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AudioManager } from "@/audio/core/AudioManager";
+import { createWorldmapInteractionAdapter } from "./worldmap-interaction-adapter";
 import { screen } from "@/testing/screen";
 
 vi.mock("@/utils/can-issue-orders", async (original) => ({
@@ -129,12 +131,7 @@ const worldMap = (frontier: boolean) => {
         useUIStore.setState((state) => ({ entityActions: { ...state.entityActions, hoveredHex: hex } })),
     },
     onArmyMovement: (path: ActionPath[]) => sent.push(path[path.length - 1].hex),
-    interactionAdapter: {
-      selectHex: ({ contractHexPosition }: { contractHexPosition: { x: number; y: number } }) =>
-        useUIStore
-          .getState()
-          .selectOnMap({ kind: "hex", hex: { col: contractHexPosition.x, row: contractHexPosition.y } }),
-    },
+    interactionAdapter: createWorldmapInteractionAdapter({ state: useUIStore.getState() }),
     clearEntitySelection: () => {},
     openTargetActionSurface: (_: Hex, surface: { id: string }) => surfaces.push(surface.id),
   }) as {
@@ -176,7 +173,7 @@ beforeEach(() => {
   // Where the store reads a selection's tile: the army stands on its own.
   detachPositions = attachMapSelectionPositions({
     army: () => ({ ...contract(ARMY_HEX), alt: false }),
-    structure: () => undefined,
+    structure: () => ({ ...contract(ARMY_HEX), alt: false }),
   });
   useUIStore.getState().selectOnMap({ kind: "army", entityId: ARMY, tile: "own" });
   useUIStore.setState((state) => ({
@@ -333,4 +330,38 @@ describe("the keyboard opening for a deploy order", () => {
     expect(framed).toEqual([]);
     expect(moves).toEqual([]);
   });
+});
+
+it.each([true, false])(
+  "sounds the clear of a structure on bare ground (desktop %s), keeping the other game’s tile",
+  (desktop) => {
+    screen(desktop);
+    const audio = AudioManager.getInstance(),
+      play = vi.spyOn(audio, "play");
+    for (const frontier of [false, true]) {
+      const leave = frontier ? audio.mountFrontier() : () => {};
+      useUIStore.getState().selectOnMap({ kind: "structure", entityId: 70 });
+      useUIStore.setState((s) => ({
+        entityActions: { ...s.entityActions, selectedEntityId: 70, actionPaths: new Map() },
+      }));
+      worldMap(frontier).tap(EXPLORED);
+      expect(useUIStore.getState().mapSelection?.kind).toBe("hex");
+      leave();
+    }
+    expect(play.mock.calls).toEqual([["ui.hex_enemy"], ["ui.deselect"]]);
+  },
+);
+
+it("a phone pin selects once and the second tap sends without clearing", () => {
+  screen(false);
+  const audio = AudioManager.getInstance(),
+    play = vi.spyOn(audio, "play");
+  const leave = audio.mountFrontier();
+  const { tap, sent } = worldMap(true);
+  tap(UNEXPLORED);
+  expect(sent).toEqual([]);
+  tap(UNEXPLORED);
+  expect(sent).toEqual([contract(UNEXPLORED)]);
+  expect(play.mock.calls).toEqual([["ui.select"]]);
+  leave();
 });

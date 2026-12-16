@@ -1,4 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { AudioManager } from "@/audio/core/AudioManager";
+import { FakeAudioContext, createStorage } from "@/audio/core/media-doubles.test-fixture";
+import { frontierAmbience } from "@/ui/features/frontier/ambience/frontier-ambience";
 import { LightningEffectSystem, type LightningEffectDeps } from "./lightning-effect-system";
 
 function createMockDeps(): LightningEffectDeps {
@@ -59,3 +62,46 @@ it("spawns lightning only during weather storms and stops scheduled strikes when
   system.dispose();
   vi.useRealTimers();
 });
+
+it.each(["surface", "deep"] as const)(
+  "sounds a %s storm once per burst and rolls only after the strike",
+  async (area) => {
+    const clock = new FakeAudioContext();
+    vi.stubGlobal("document", Object.assign(new EventTarget(), { hidden: false }));
+    vi.stubGlobal("localStorage", createStorage());
+    vi.stubGlobal(
+      "AudioContext",
+      class {
+        constructor() {
+          return clock;
+        }
+      },
+    );
+    vi.stubGlobal("fetch", async () => ({ arrayBuffer: async () => new ArrayBuffer(1) }));
+    const starts: { id: string }[] = [];
+    vi.stubGlobal("window", { __eternumAudioStarts: starts });
+    const audio = AudioManager.getInstance();
+    await audio.initialize();
+    const leave = audio.mountFrontier();
+    frontierAmbience.setPlace({ area, hour: null, realmLevel: null });
+    const deps = createMockDeps(),
+      system = new LightningEffectSystem(deps);
+    try {
+      system.setup();
+      system.update(1);
+      system.update(1);
+      const prefix = area === "deep" ? "weather.thunder.deep_" : "weather.thunder.";
+      await vi.waitFor(() => expect(starts.map((s) => s.id)).toEqual([prefix + "strike"]));
+      clock.advance(2);
+      await vi.waitFor(() => expect(starts.map((s) => s.id)).toEqual([prefix + "strike", prefix + "roll"]));
+      expect(await audio.play("weather.thunder.strike")).not.toBeNull();
+      expect(await audio.play("weather.thunder.deep_roll")).toBeNull();
+    } finally {
+      system.dispose();
+      frontierAmbience.setPlace(null);
+      leave();
+      audio.dispose();
+      vi.unstubAllGlobals();
+    }
+  },
+);

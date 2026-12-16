@@ -417,11 +417,47 @@ describe("visiting other realms", () => {
   });
 });
 
+it("requires the Surface camera and no layer sound on either return from the board", async () => {
+  for (const name of ["realm-to-surface", "open-map"]) {
+    const { verify } = STEP_SETS["lab-layers"].steps.find((step) => step.name === name);
+    const check = async (row, sounds) =>
+      (
+        await verify({
+          seen: { ...onTheMap, selection: { layer: false, camera: { col: 650, row } } },
+          played: { sounds },
+        })
+      ).status;
+    expect(await check(50, [])).toBe("completed");
+    expect(await check(250, [])).toBe("failed");
+    for (const direction of ["up", "down"]) {
+      expect(
+        await check(50, [
+          { id: "map.layer." + direction, file: "/sound/frontier/map/layer-" + direction + "-1.mp3", time: 1 },
+        ]),
+      ).toBe("failed");
+    }
+  }
+});
+
 describe("a neighbour's realm visited, left, and visited and left again (lab-visit)", () => {
   const verify = (name) => STEP_SETS["lab-visit"].steps.find((step) => step.name === name).verify;
   const card = (title, controls = ["Close"]) => ({ title, controls });
-  const building = (hover, opened) => ({ offset: [0, 0], hover, card: opened });
-  const plot = (opened) => ({ offset: [0, 0], hover: null, card: opened });
+  const building = (hover, opened) => {
+    const keep = hover === "Castle";
+    return {
+      offset: keep ? [0, 0] : [1, 0],
+      hover,
+      card: opened,
+      sounds: [
+        {
+          id: keep ? "building.keep" : "building.tap",
+          file: "/sound/frontier/building/" + (keep ? "keep" : "tap") + "-1.mp3",
+          time: 1,
+        },
+      ],
+    };
+  };
+  const plot = (opened) => ({ offset: [0, 0], hover: null, card: opened, sounds: [] });
   const found = ["Barracks", "Farm", "Storeroom", "Castle"];
   const visitTaps = [...found.map((name) => building(name, card(name))), plot(null)];
 
@@ -433,10 +469,10 @@ describe("a neighbour's realm visited, left, and visited and left again (lab-vis
   it("fails a visit's card read off another building, one that orders, an open plot's card, or a signed command", () => {
     const played = (taps, signed = 0) => ({ played: { taps: [...visitTaps, ...taps], signed } });
     expect(verify("visit-plots")(played([building("Barracks", card("Supply yard"))])).reason).toBe(
-      "a tap at 0,0 on Barracks opened Supply yard",
+      "a tap at 1,0 on Barracks opened Supply yard",
     );
     expect(verify("visit-plots")(played([building("Barracks", null)])).reason).toBe(
-      "a tap at 0,0 on Barracks opened no card",
+      "a tap at 1,0 on Barracks opened no card",
     );
     expect(verify("visit-plots")(played([building("Farm", card("Farm", ["Close", "Delete"]))])).reason).toBe(
       "the visit's Farm card offers Close, Delete",
@@ -446,6 +482,11 @@ describe("a neighbour's realm visited, left, and visited and left again (lab-vis
     );
     expect(verify("visit-plots")(played([plot(card("Build"))])).reason).toBe("an open plot at 0,0 opened Build");
     expect(verify("visit-plots")(played([], 1)).reason).toBe("the visit signed 1 commands");
+  });
+
+  it("fails a silent keep even when each card opened", () => {
+    const taps = visitTaps.map((tap) => (tap.hover === "Castle" ? { ...tap, sounds: [] } : tap));
+    expect(verify("visit-plots")({ played: { taps, signed: 0 } }).reason).toContain("building.keep");
   });
 
   it("fails a sweep that found too few buildings to judge", () => {
@@ -463,7 +504,7 @@ describe("a neighbour's realm visited, left, and visited and left again (lab-vis
     const taps = [...found.map((name) => building(name, card(name))), plot(card("Build"))];
     expect(
       verify("home-plots")({ played: { taps: [...taps, building("Barracks", card("Supply yard"))] } }).reason,
-    ).toBe("a tap at 0,0 on Barracks opened Supply yard");
+    ).toBe("a tap at 1,0 on Barracks opened Supply yard");
     expect(verify("home-plots")({ played: { taps: taps.slice(0, -1) } }).reason).toBe("no open plot opened Build");
   });
 

@@ -1,3 +1,4 @@
+import { AudioManager } from "@/audio/core/AudioManager";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -100,6 +101,7 @@ describe("Triumph medallion and announcements", () => {
   it("announces a rival's stage crossing as a notice and the player's own stage and active day as cards alone, one after the other as each card's time ends, and triggers troops-only VFX on activation", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const { store, rules, home } = setupTriumphFixture();
+    const play = vi.spyOn(AudioManager.getInstance(), "play");
     const vfxAspects: number[] = [];
     const unsub = subscribeTriumphTroopVfx((aspect) => vfxAspects.push(aspect));
     const host = document.body.appendChild(document.createElement("div"));
@@ -146,6 +148,8 @@ describe("Triumph medallion and announcements", () => {
     expect(banner?.textContent).toContain(words.aspectPage.triumph[2]);
     expect(banner?.querySelector('[role="tooltip"]')).toBeNull();
     expect(vfxAspects).toEqual([1]);
+    expect(play.mock.calls.filter(([id]) => id === "aspect.triumph")).toHaveLength(2);
+    play.mockRestore();
     expect(notices()).toEqual([rivalNotice!.title]);
 
     unsub();

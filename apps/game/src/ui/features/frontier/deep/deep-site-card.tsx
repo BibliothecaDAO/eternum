@@ -77,6 +77,7 @@ import {
   type DeepSide,
 } from "./deep-site-view";
 import type { SoundId } from "@/audio/config/registry";
+import { playUnitCommandSound } from "@/audio/unit-command-audio";
 import { playOnApplied } from "@/audio/sound-cues";
 
 const MODELS = [
@@ -149,7 +150,10 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
   const send = async (order: "attack" | "move", call: () => Promise<SentCommand>, appliedSound?: SoundId) => {
     if (userId === null || !account.account) return;
     try {
-      const sent = await sendOnce("army", userId, { order }, call);
+      const sent = await sendOnce("army", userId, { order }, () => {
+        if (order === "attack" && selected) void playUnitCommandSound("attack", selected.army.troops.category);
+        return call();
+      });
       if (appliedSound) playOnApplied(appliedSound)(sent);
     } catch (error) {
       toast.failed(error, words.deep.orderFailed);
@@ -327,7 +331,7 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
                       count: multiplyByPrecision(amount),
                       ...expectation,
                     }),
-                  "unit.march",
+                  "deep.withdraw",
                 ),
             }
           : undefined,

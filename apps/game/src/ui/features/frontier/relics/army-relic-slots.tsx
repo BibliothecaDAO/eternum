@@ -19,7 +19,7 @@ import { toast } from "@/ui/features/event-feed/notify";
 import { usePickEffectBase } from "../pick-effect-text";
 import { ARMY_RELIC_MODELS, hasArmyRelics, readArmyRelics, type ArmyRelicSlot } from "./army-relics";
 import { relicCompactStat, relicDuration, relicEffect, relicName, relicSeconds } from "./relic-catalog";
-import { playOnApplied } from "@/audio/sound-cues";
+import { playOnApplied, withSelectSound } from "@/audio/sound-cues";
 
 const RANKS: readonly Rank[] = Array.from(
   { length: nativeRuleConstants.ATTRIBUTE_CAP },
@@ -138,7 +138,7 @@ const RelicSlotButton = ({
       data-active={slot.active ? "true" : undefined}
       data-selected={selected ? "true" : undefined}
       className="ui-tab relic-slot"
-      onClick={onSelect}
+      onClick={withSelectSound(onSelect)}
     >
       <span className="relic-slot__head">
         <span className="relic-slot__art">
@@ -233,7 +233,7 @@ const RelicActionTray = ({
               onMouseEnter={() => {
                 if (!ladderOpen) onToggleLadder();
               }}
-              onClick={onToggleLadder}
+              onClick={withSelectSound(onToggleLadder)}
             >
               i
             </button>

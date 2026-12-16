@@ -36,6 +36,8 @@ export type DaySummary = "waiting" | "shown" | "none";
 interface DayEndMoment {
   phase: DayEndPhase;
   arrival: DayEndArrival;
+  /** Chain second of the live boundary, absent at the season opening and on later recaps. */
+  endedAt: number | undefined;
   /**
    * The summary phase waits for Continue while the summary is shown, waits for it while it is still being read (at
    * most `summaryWait`), and passes at once when there is none.
@@ -72,6 +74,7 @@ export const DAY_END_TIMING = {
 export const RESTING: DayEndMoment = {
   phase: "day",
   arrival: "live",
+  endedAt: undefined,
   summary: "none",
   summaryMissed: false,
   landReady: false,
@@ -79,12 +82,13 @@ export const RESTING: DayEndMoment = {
 };
 
 /** The day ends: live, the mist rolls over the old land; later, the summary opens over the new one. */
-function beginDayEnd(moment: DayEndMoment, arrival: DayEndArrival): DayEndMoment {
+function beginDayEnd(moment: DayEndMoment, arrival: DayEndArrival, endedAt?: number): DayEndMoment {
   if (moment.phase !== "day") return moment;
   return {
     ...moment,
     phase: arrival === "live" ? "veil" : "summary",
     arrival,
+    endedAt,
     summaryMissed: false,
     landReady: false,
     blackHeld: false,
@@ -147,7 +151,7 @@ export const mistRolls = (moment: DayEndMoment): boolean =>
   moment.arrival === "live" && (moment.phase === "veil" || moment.phase === "summary" || moment.phase === "nightfall");
 
 interface DayEndStore extends DayEndMoment {
-  begin: (arrival: DayEndArrival) => void;
+  begin: (arrival: DayEndArrival, endedAt?: number) => void;
   /** No day ending: the moment put away, the summary's state kept (its owner says what it is). */
   rest: () => void;
   continueDay: () => void;
@@ -161,7 +165,7 @@ interface DayEndStore extends DayEndMoment {
 
 export const useDayEndStore = create<DayEndStore>((set) => ({
   ...RESTING,
-  begin: (arrival) => set((moment) => beginDayEnd(moment, arrival)),
+  begin: (arrival, endedAt) => set((moment) => beginDayEnd(moment, arrival, endedAt)),
   rest: () => set((moment) => ({ ...RESTING, summary: moment.summary })),
   continueDay: () => set((moment) => continueDayEnd(moment)),
   skip: () => set((moment) => skipDayEnd(moment)),

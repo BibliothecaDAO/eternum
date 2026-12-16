@@ -1,3 +1,4 @@
+import { AudioManager } from "@/audio/core/AudioManager";
 import { formatGameClock } from "@bibliothecadao/types";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { toast } from "@/ui/features/event-feed/notify";
@@ -38,7 +39,12 @@ export const useActNowRefusal = (): string | null => actNowRefusal(useNowSeconds
 /** For an order given outside a control (the map, a tap): true while play has not opened, telling the player when. */
 export const refusedBeforePlay = (): boolean => {
   const refusal = actNowRefusal();
-  if (refusal) toast.info(refusal);
+  if (refusal) {
+    const audio = AudioManager.getInstance();
+    const sound = audio.soundFor({ frontier: "ui.tx_fail", other: null });
+    if (sound) void audio.play(sound);
+    toast.info(refusal);
+  }
   return refusal !== null;
 };
 

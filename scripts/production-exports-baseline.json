@@ -112,7 +112,7 @@
   "apps/game/src/ui/features/frontier/hud/hud-scale.ts": 1,
   "apps/game/src/ui/features/frontier/hud/offline-notice.tsx": 1,
   "apps/game/src/ui/features/frontier/hud/reopened-notice.tsx": 1,
-  "apps/game/src/ui/features/frontier/music/frontier-slot.ts": 1,
+  "apps/game/src/ui/features/frontier/music/frontier-pool.ts": 1,
   "apps/game/src/ui/features/frontier/opening/opening-state.ts": 1,
   "apps/game/src/ui/features/frontier/opening/opening-store.ts": 1,
   "apps/game/src/ui/features/frontier/opening/use-site-alert-offer.ts": 1,

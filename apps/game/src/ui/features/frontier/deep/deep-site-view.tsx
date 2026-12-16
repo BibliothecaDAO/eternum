@@ -1,3 +1,4 @@
+import { withSelectSound } from "@/audio/sound-cues";
 import "./deep-site.css";
 
 import { AspectMark } from "@/ui/design-system/aspect-mark";
@@ -441,7 +442,7 @@ const Tile = ({
       data-tip={tip}
       aria-label={tip}
       className={cn("ui-pick", className)}
-      onClick={onPress}
+      onClick={withSelectSound(onPress)}
       {...data}
     >
       {children}

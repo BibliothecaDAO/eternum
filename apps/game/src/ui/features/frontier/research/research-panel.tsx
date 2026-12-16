@@ -1,3 +1,4 @@
+import { withSelectSound } from "@/audio/sound-cues";
 import "./research-tree.css";
 
 import { cn } from "@/ui/design-system/atoms/lib/utils";
@@ -329,7 +330,7 @@ const TreeNodeCard = ({ node, picked, onPick }: { node: TreeNode; picked: boolea
         data-tip={node.branch === "castle" ? node.gives.line : undefined}
         aria-pressed={picked}
         className="ui-pick research-node"
-        onClick={onPick}
+        onClick={withSelectSound(onPick)}
       >
         <div className="research-node__head">
           <span className="research-node__icon">
@@ -397,7 +398,7 @@ const ResearchTile = ({ node, picked, onPick }: { node: TreeNode; picked: boolea
       data-state={node.state}
       data-tip={node.branch === "castle" ? node.gives.line : undefined}
       data-locked={node.state === "short" || node.state === "locked" || undefined}
-      onClick={onPick}
+      onClick={withSelectSound(onPick)}
     />
   );
 };
@@ -521,7 +522,7 @@ export const NodeTile = ({ node, onPick }: { node: TreeNode; onPick: () => void 
   return (
     <button
       type="button"
-      onClick={onPick}
+      onClick={withSelectSound(onPick)}
       data-tip={tileTip(node)}
       data-node={node.key}
       data-state={node.state}

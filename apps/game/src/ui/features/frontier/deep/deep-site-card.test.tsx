@@ -1,3 +1,4 @@
+import { AudioManager } from "@/audio/core/AudioManager";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { hash } from "starknet";
@@ -404,7 +405,11 @@ describe("the Deep site's live native binding", () => {
       expect(hud.button(words.deep.reinforceShort)?.querySelector("img")?.getAttribute("src")).toBe(iconUrl("defend"));
       expect(hud.host.querySelectorAll('[data-empty="disabled"]')).toHaveLength(2);
       expect(hud.button(words.deep.withdraw)?.disabled).toBe(false);
+      const play = vi.spyOn(AudioManager.getInstance(), "play");
       await hud.transfer(words.deep.withdraw, 50);
+      expect(play).toHaveBeenCalledWith("deep.withdraw");
+      expect(play).not.toHaveBeenCalledWith("unit.march");
+      play.mockRestore();
       expect(hud.withdraw).toHaveBeenCalledWith(
         expect.objectContaining({
           from_structure_id: Number(site().id),
@@ -472,7 +477,14 @@ describe("the Deep site's live native binding", () => {
       words.deep.enters + words.transferTroops.oaths(heldOaths(progress.oaths).map(oathName).join(", ")),
     );
 
+    const audio = AudioManager.getInstance();
+    const leave = audio.mountFrontier();
+    const cue = vi.spyOn(audio, "playCue");
     await act(async () => hud.button(words.deep.take)!.click());
+    expect(cue).toHaveBeenCalledTimes(1);
+    expect(cue.mock.calls[0][1][0].id).toMatch(/^voice\.\w+\.attack$/);
+    cue.mockRestore();
+    leave();
     const troops = hud.store.require("ExplorerTroops", { game_id: 1, explorer_id: 201n }).troops.count;
     const count = Number(troops) / RESOURCE_PRECISION;
     const army = { kind: "army" as const, count, ...readArmyTransferLoadout(hud.store, 1, 201, now)! };
@@ -512,7 +524,18 @@ describe("the Deep site's live native binding", () => {
       );
       hud.render();
       expect(hud.button(words.deep.attack)?.disabled).toBe(false);
-      await act(async () => hud.button(words.deep.attack)!.click());
+      const audio = AudioManager.getInstance();
+      const leave = audio.mountFrontier();
+      const cue = vi.spyOn(audio, "playCue");
+      const attack = hud.button(words.deep.attack)!;
+      await act(async () => {
+        attack.click();
+        attack.click();
+      });
+      expect(cue).toHaveBeenCalledTimes(1);
+      expect(cue.mock.calls[0][1][0].id).toMatch(/^voice\.\w+\.attack$/);
+      cue.mockRestore();
+      leave();
       const mine = deepSitesInLab(hud.store, hud.scenario.startsAt, 1).find((site) => site.kind === HELD)!;
       expect(hud.attack).toHaveBeenCalledTimes(1);
       expect(hud.attack).toHaveBeenCalledWith(

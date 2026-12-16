@@ -1,3 +1,4 @@
+import { withSound, beginSounds, readSounds, soundMismatch } from "./sound.mjs";
 import { balanceChange, troopChange } from "../lab-answers.mjs";
 import {
   sharedWords,
@@ -848,12 +849,40 @@ export const LAB_VEIL_STEPS = [
 
 export const LAB_LAYERS_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
-  { name: "into-ethereal-ii", play: chooseLayer(HOLLOW), watchMs: 0, verify: cameraInLayer(2) },
-  { name: "back-to-world", play: chooseLayer(sharedWords.layerNames[0]), watchMs: 0, verify: cameraInLayer(0) },
-  { name: "ethereal-ii-again", play: chooseLayer(HOLLOW), watchMs: 0, verify: cameraInLayer(2) },
-  { name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") },
-  { name: "open-map", play: goTo("Map", "map"), watchMs: 3_000, verify: inScene("map") },
+  withSound(
+    { name: "into-ethereal-ii", play: chooseLayer(HOLLOW), watchMs: 0, verify: cameraInLayer(2) },
+    "map.layer.down",
+  ),
+  withSound(
+    { name: "back-to-world", play: chooseLayer(sharedWords.layerNames[0]), watchMs: 0, verify: cameraInLayer(0) },
+    "map.layer.up",
+  ),
+  withSound({ name: "surface-to-realm", play: goTo("Realm", "hex"), watchMs: 3000, verify: inScene("hex") }),
+  returnToSurface("realm-to-surface"),
+  withSound(
+    { name: "ethereal-ii-again", play: chooseLayer(HOLLOW), watchMs: 0, verify: cameraInLayer(2) },
+    "map.layer.down",
+  ),
+  withSound({ name: "open-realm", play: goTo("Realm", "hex"), watchMs: 3_000, verify: inScene("hex") }, "map.layer.up"),
+  returnToSurface("open-map"),
 ];
+
+// Map returns to the Surface even when the board was entered from the Hollow.
+function returnToSurface(name) {
+  return withSound({
+    name,
+    play: goTo("Map", "map"),
+    watchMs: 3_000,
+    verify: ({ seen }) => {
+      const map = inScene("map")({ seen });
+      if (map.status !== "completed") return map;
+      const { camera, layer } = seen.selection ?? {};
+      return layer === false && camera && Math.floor(camera.row / REGION_ROWS) % 4 === 0
+        ? completed({ camera })
+        : failed("The board did not return to the Surface", { camera, layer });
+    },
+  });
+}
 
 const LAB_LAYERS = sharedWords.layerNames.slice(1);
 
@@ -1258,10 +1287,12 @@ async function sweepTheBoard({ browser, extraScreenshot }) {
     const hover = await readUntil(() => browser.read(BOARD_HOVER), Boolean, HOVER_WAIT_MS, {
       everyMs: HOVER_POLL_MS,
     });
+    beginSounds(browser);
     browser.tap(offset);
     const card = await readUntil(() => browser.read(OPEN_CARD), Boolean, TAP_WAIT_MS, { everyMs: HOVER_POLL_MS });
     if (card && !taps.some((tap) => tap.card)) extraScreenshot("first-card");
-    taps.push({ offset, hover, card });
+    const sounds = await readSounds(browser, hover ? 1 : 0);
+    taps.push({ offset, hover, card, sounds });
     browser.press("Escape");
   }
   return { taps, signed: browser.read(LAB_SENT) - signedBefore };
@@ -1293,7 +1324,24 @@ function aVisitReadsEachBuilding({ played }) {
   const plot = played.taps.find(({ hover, card }) => !hover && card);
   if (plot) return failed(`an open plot at ${plot.offset} opened ${plot.card.title}`, played);
   if (played.signed) return failed(`the visit signed ${played.signed} commands`, played);
-  return completed({ buildings: buildings.map(({ hover }) => hover), taps: played.taps.length });
+  return boardSounds(played);
+}
+
+function boardSounds(played) {
+  const heard = [];
+  for (const { offset, hover, sounds } of played.taps) {
+    const expected = hover ? [offset.every((x) => x === 0) ? "building.keep" : "building.tap"] : [];
+    const reason = soundMismatch(sounds, expected, ["building.keep", "building.tap"]);
+    if (reason) return failed("plot " + offset + " " + reason, played);
+    heard.push(...sounds);
+  }
+  if (!["building.keep", "building.tap"].every((id) => heard.some((start) => start.id === id)))
+    return failed("The board sweep missed a built plot or the keep", played);
+  return completed({
+    buildings: played.taps.filter((t) => t.hover).map((t) => t.hover),
+    taps: played.taps.length,
+    sounds: heard,
+  });
 }
 
 async function leaveTheVisit({ browser }) {
@@ -1317,7 +1365,7 @@ function eachCardIsItsHover({ played }) {
     return failed(`a tap at ${wrong.offset} on ${wrong.hover} opened ${wrong.card?.title ?? "no card"}`, played);
   if (!played.taps.some(({ hover, card }) => !hover && card?.title === "Build"))
     return failed("no open plot opened Build", played);
-  return completed({ buildings: buildings.map(({ hover }) => hover), taps: played.taps.length });
+  return boardSounds(played);
 }
 
 export const LAB_FROM_HOME = { ...labSpireGame("from-home"), entersFromHome: true };

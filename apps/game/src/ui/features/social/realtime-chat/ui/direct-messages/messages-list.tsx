@@ -1,3 +1,4 @@
+import { withSelectSound } from "@/audio/sound-cues";
 import { HudAspectName, HudButton, HudChip, HudRow } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 import type { AspectId } from "@bibliothecadao/types";
@@ -74,7 +75,7 @@ export function MessagesList() {
                 <span className="text-hud-label text-hud-cue">{whenSent(last.createdAt)}</span>
               )
             }
-            onClick={() => actions.openConversation(other)}
+            onClick={withSelectSound(() => actions.openConversation(other))}
           />
         );
       })}

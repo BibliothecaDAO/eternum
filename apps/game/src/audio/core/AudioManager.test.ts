@@ -2,97 +2,10 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { SoundId } from "../config/registry";
 import { AudioCategory, type AudioAsset } from "../types";
 import { AudioManager } from "./AudioManager";
-
-class FakeAudioParam {
-  value = 1;
-  schedule: Array<[string, number, number]> = [];
-
-  cancelScheduledValues() {
-    this.schedule = [];
-  }
-
-  setValueAtTime(value: number, time: number) {
-    this.value = value;
-    this.schedule.push(["set", value, time]);
-  }
-
-  linearRampToValueAtTime(value: number, time: number) {
-    this.value = value;
-    this.schedule.push(["ramp", value, time]);
-  }
-}
-
-class FakeGainNode {
-  gain = new FakeAudioParam();
-
-  connect() {}
-
-  disconnect() {}
-}
-
-class FakeAudioBufferSourceNode {
-  buffer: AudioBuffer | null = null;
-  loop = false;
-  detune = { value: 0 };
-  onended: (() => void) | null = null;
-  private listeners = new Map<string, Set<() => void>>();
-
-  connect() {}
-
-  disconnect() {}
-
-  start() {}
-
-  stop() {
-    this.onended?.();
-    this.listeners.get("ended")?.forEach((listener) => listener());
-  }
-
-  addEventListener(event: string, listener: () => void) {
-    const listeners = this.listeners.get(event) ?? new Set<() => void>();
-    listeners.add(listener);
-    this.listeners.set(event, listeners);
-  }
-}
-
-class FakeAudioContext {
-  state: AudioContextState = "running";
-  suspended = 0;
-  resumed = 0;
-
-  async suspend() {
-    this.suspended += 1;
-    this.state = "suspended";
-  }
-
-  currentTime = 0;
-  destination = {};
-
-  createGain() {
-    return new FakeGainNode() as unknown as GainNode;
-  }
-
-  createBufferSource() {
-    return new FakeAudioBufferSourceNode() as unknown as AudioBufferSourceNode;
-  }
-
-  createMediaElementSource() {
-    return new FakeGainNode() as unknown as MediaElementAudioSourceNode;
-  }
-
-  async resume() {
-    this.resumed += 1;
-    this.state = "running";
-  }
-
-  async close() {}
-
-  async decodeAudioData() {
-    return { duration: 2 } as AudioBuffer;
-  }
-}
+import { createStorage, FakeAudio, FakeAudioContext } from "./media-doubles.test-fixture";
 
 const TEST_ASSET: AudioAsset = {
   id: "ui.test_click",
@@ -103,22 +16,6 @@ const TEST_ASSET: AudioAsset = {
   spatial: false,
   loop: false,
   volume: 0.7,
-};
-
-const createStorage = () => {
-  const storage = new Map<string, string>();
-  return {
-    getItem: vi.fn((key: string) => storage.get(key) ?? null),
-    setItem: vi.fn((key: string, value: string) => {
-      storage.set(key, value);
-    }),
-    removeItem: vi.fn((key: string) => {
-      storage.delete(key);
-    }),
-    clear: vi.fn(() => {
-      storage.clear();
-    }),
-  };
 };
 
 describe("AudioManager mixing", () => {
@@ -171,41 +68,182 @@ describe("AudioManager mixing", () => {
     expect(sourceGainNode.gain.value).toBe(TEST_ASSET.volume);
     expect(categoryGainNode.gain.value).toBe(0.25);
   });
+
+  const BED_ASSET: AudioAsset = {
+    ...TEST_ASSET,
+    id: "ambient.test_bed",
+    url: "/sound/test-bed.mp3",
+    category: AudioCategory.AMBIENT,
+    loop: true,
+    volume: 0.5,
+  };
+  const bedIds = Array.from({ length: 5 }, (_, i) => `ambient.test_bed_${i}` as SoundId);
+  /** The manager's own record of what plays, read to see each bed's source and gain as the graph holds them. */
+  const playingIn = (manager: AudioManager) =>
+    manager as unknown as {
+      activeSources: Set<AudioBufferSourceNode>;
+      sourceGainNodes: Map<AudioBufferSourceNode, GainNode>;
+    };
+
+  it("loops beds outside the effects' policy, each silent until its level is set as a share of its volume", async () => {
+    const manager = AudioManager.getInstance();
+    await manager.initialize();
+    bedIds.forEach((id) => manager.registerAsset({ ...BED_ASSET, id }));
+    manager.registerAsset({ ...BED_ASSET, id: "ambient.test_effect", loop: false });
+
+    const beds = await Promise.all(bedIds.map((id) => manager.loopBed(id)));
+    const sources = [...playingIn(manager).activeSources];
+    const gains = sources.map((source) => playingIn(manager).sourceGainNodes.get(source)!.gain);
+
+    expect(sources.map((source) => source.loop)).toEqual([true, true, true, true, true]);
+    expect(gains.map((gain) => gain.value)).toEqual([0, 0, 0, 0, 0]);
+    beds[0]!.setLevel(0.5);
+    expect(gains[0].value).toBe(0.25);
+    expect(await manager.play("ambient.test_effect")).not.toBeNull();
+
+    const stopAt = vi.spyOn(sources[0], "stop");
+    beds[0]!.stop();
+    expect((gains[0] as unknown as { schedule: unknown[] }).schedule.at(-1)).toEqual(["ramp", 0, 0.04]);
+    expect(stopAt).toHaveBeenCalledWith(0.04);
+    expect(playingIn(manager).activeSources.has(sources[0])).toBe(true);
+    (manager as any).audioContext.advance(0.04);
+    expect(playingIn(manager).activeSources.has(sources[0])).toBe(false);
+  });
+
+  it("cancels a bed or a sound whose file arrives after the audio was closed, without an error", async () => {
+    const manager = AudioManager.getInstance();
+    await manager.initialize();
+    manager.registerAsset({ ...BED_ASSET, id: bedIds[0] });
+    manager.registerAsset(TEST_ASSET);
+    const arrivals: Array<() => void> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        () => new Promise((arrive) => arrivals.push(() => arrive({ arrayBuffer: async () => new ArrayBuffer(8) }))),
+      ),
+    );
+
+    const bed = manager.loopBed(bedIds[0]);
+    const sound = manager.play(TEST_ASSET.id);
+    await vi.waitFor(() => expect(arrivals).toHaveLength(2));
+    manager.dispose();
+    arrivals.forEach((arrive) => arrive());
+
+    expect(await bed).toBeNull();
+    expect(await sound).toBeNull();
+  });
+
+  it("stops a bed never given a level at once, with no ramp from a gain it never had, and settles its end", async () => {
+    const manager = AudioManager.getInstance();
+    await manager.initialize();
+    manager.registerAsset({ ...BED_ASSET, id: bedIds[0] });
+    const bed = (await manager.loopBed(bedIds[0]))!;
+    const [source] = [...playingIn(manager).activeSources];
+    const gain = playingIn(manager).sourceGainNodes.get(source)!.gain as unknown as { schedule: unknown[] };
+    const stopAt = vi.spyOn(source, "stop");
+
+    bed.stop();
+    expect(stopAt).toHaveBeenCalledWith();
+    expect(gain.schedule).toEqual([["set", 0, 0]]);
+    expect(playingIn(manager).activeSources.size).toBe(0);
+    await expect(bed.ended).resolves.toBeUndefined();
+  });
+
+  it("starts no bed while muted, and refuses a sound that is not a bed", async () => {
+    const manager = AudioManager.getInstance();
+    await manager.initialize();
+    manager.registerAsset({ ...BED_ASSET, id: bedIds[0] });
+    manager.registerAsset(TEST_ASSET);
+    manager.registerAsset({ ...TEST_ASSET, id: "music.test_bed_theme", category: AudioCategory.MUSIC, loop: true });
+
+    await expect(manager.loopBed(TEST_ASSET.id as SoundId)).rejects.toThrow("not a registered bed");
+    await expect(manager.loopBed("music.test_bed_theme" as SoundId)).rejects.toThrow("not a registered bed");
+    manager.setMuted(true);
+    expect(await manager.loopBed(bedIds[0])).toBeNull();
+  });
 });
 
-class FakeAudio {
-  static starts: Array<() => Promise<void>> = [];
-  static plays: Promise<void>[] = [];
-  static last: FakeAudio | null = null;
-  error = null;
-  duration = 120;
-  currentTime = 0;
-  listeners = new Map<string, () => void>();
+describe("the Ambient slider, met once", () => {
+  const SETTINGS = "ETERNUM_AUDIO_SETTINGS";
+  /** A returning player's saved levels from before the Ambient slider: Effects at 60 set the ambience and weather too. */
+  const savedBeforeAmbient = {
+    masterVolume: 0.9,
+    categoryVolumes: {
+      [AudioCategory.MUSIC]: 0.3,
+      [AudioCategory.UI]: 0.6,
+      [AudioCategory.RESOURCE]: 0.6,
+      [AudioCategory.BUILDING]: 0.6,
+      [AudioCategory.COMBAT]: 0.6,
+      [AudioCategory.AMBIENT]: 0.6,
+      [AudioCategory.ENVIRONMENT]: 0.6,
+    },
+    muted: false,
+    spatialEnabled: true,
+    qualityTier: "high",
+  };
+  let storage: ReturnType<typeof createStorage>;
+  const reload = () => {
+    AudioManager.getInstance().dispose();
+    return AudioManager.getInstance().getState();
+  };
 
-  constructor(readonly src: string) {
-    FakeAudio.last = this;
-  }
+  beforeEach(() => {
+    vi.stubGlobal("AudioContext", FakeAudioContext);
+    vi.stubGlobal("document", Object.assign(new EventTarget(), { hidden: false }));
+    storage = createStorage();
+    vi.stubGlobal("localStorage", storage);
+  });
 
-  play() {
-    const play = (FakeAudio.starts.shift() ?? (async () => {}))();
-    FakeAudio.plays.push(play);
-    return play;
-  }
+  afterEach(() => {
+    AudioManager.getInstance().dispose();
+    vi.unstubAllGlobals();
+  });
 
-  paused = false;
+  it("sets a returning player's ambience and weather to their defaults once, keeps every other level, and keeps their own Ambient after", () => {
+    storage.setItem(SETTINGS, JSON.stringify(savedBeforeAmbient));
+    const met = reload();
 
-  pause() {
-    this.paused = true;
-  }
+    expect(met.categoryVolumes).toEqual({
+      ...savedBeforeAmbient.categoryVolumes,
+      [AudioCategory.AMBIENT]: 0.15,
+      [AudioCategory.ENVIRONMENT]: 0.2,
+    });
+    expect(met.masterVolume).toBe(0.9);
+    expect(JSON.parse(storage.getItem(SETTINGS)!).categoryVolumes[AudioCategory.AMBIENT]).toBe(0.15);
 
-  load() {}
+    AudioManager.getInstance().setCategoryVolume(AudioCategory.AMBIENT, 0.4);
+    AudioManager.getInstance().setCategoryVolume(AudioCategory.ENVIRONMENT, 0.4);
+    expect(reload().categoryVolumes).toMatchObject({
+      [AudioCategory.AMBIENT]: 0.4,
+      [AudioCategory.ENVIRONMENT]: 0.4,
+    });
+  });
 
-  removeAttribute() {}
+  it("keeps a level saved after the reset itself could not be saved: the next save marks the record with it", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    storage.setItem(SETTINGS, JSON.stringify(savedBeforeAmbient));
+    const write = storage.setItem.getMockImplementation()!;
+    storage.setItem.mockImplementation(() => {
+      throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+    });
+    expect(reload().categoryVolumes[AudioCategory.AMBIENT]).toBe(0.15);
+    storage.setItem.mockImplementation(write);
 
-  addEventListener(event: string, listener: () => void) {
-    this.listeners.set(event, listener);
-  }
-}
+    AudioManager.getInstance().setCategoryVolume(AudioCategory.AMBIENT, 0.4);
+    AudioManager.getInstance().setCategoryVolume(AudioCategory.ENVIRONMENT, 0.4);
+    expect(reload().categoryVolumes).toMatchObject({
+      [AudioCategory.AMBIENT]: 0.4,
+      [AudioCategory.ENVIRONMENT]: 0.4,
+    });
+  });
+
+  it("never sets a new player's own Ambient level back", () => {
+    expect(reload().categoryVolumes[AudioCategory.AMBIENT]).toBe(0.15);
+    AudioManager.getInstance().setCategoryVolume(AudioCategory.AMBIENT, 0.5);
+    expect(reload().categoryVolumes[AudioCategory.AMBIENT]).toBe(0.5);
+    expect(reload().categoryVolumes[AudioCategory.AMBIENT]).toBe(0.5);
+  });
+});
 
 const MUSIC_ASSET: AudioAsset = {
   ...TEST_ASSET,
@@ -227,8 +265,7 @@ describe("AudioManager music streams", () => {
     vi.stubGlobal("Audio", FakeAudio);
     vi.stubGlobal("window", new EventTarget());
     vi.stubGlobal("localStorage", createStorage());
-    FakeAudio.starts = [];
-    FakeAudio.plays = [];
+    FakeAudio.reset();
     await AudioManager.getInstance().initialize();
     AudioManager.getInstance().registerAsset(MUSIC_ASSET);
   });
@@ -239,21 +276,25 @@ describe("AudioManager music streams", () => {
     vi.restoreAllMocks();
   });
 
-  it("starts a track the browser refused on the page's next tap", async () => {
+  it("reports a track the browser refused as unstarted, lets it go, and leaves the next tap to its caller", async () => {
     FakeAudio.starts = [refuseAutoplay];
     const onFailed = vi.fn();
+    const onRefused = vi.fn();
     AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, {
       fadeInMs: 0,
+      startSeconds: 0,
       endingMs: 3_000,
       onEnded: () => {},
       onFailed,
+      onRefused,
     });
     await playsAnswered();
-    expect(FakeAudio.plays).toHaveLength(1);
+    expect(onRefused).toHaveBeenCalledTimes(1);
+    expect(FakeAudio.last?.paused).toBe(true);
 
     window.dispatchEvent(new Event("pointerdown"));
     await playsAnswered();
-    expect(FakeAudio.plays).toHaveLength(2);
+    expect(FakeAudio.plays).toHaveLength(1);
     expect(onFailed).not.toHaveBeenCalled();
   });
 
@@ -267,9 +308,11 @@ describe("AudioManager music streams", () => {
     const onFailed = vi.fn();
     AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, {
       fadeInMs: 0,
+      startSeconds: 0,
       endingMs: 3_000,
       onEnded: () => {},
       onFailed,
+      onRefused: () => {},
     });
     await playsAnswered();
     expect(onFailed).toHaveBeenCalledTimes(1);
@@ -280,9 +323,11 @@ describe("AudioManager music streams", () => {
     const onFailed = vi.fn();
     AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, {
       fadeInMs: 0,
+      startSeconds: 0,
       endingMs: 3_000,
       onEnded: () => {},
       onFailed,
+      onRefused: () => {},
     });
     await playsAnswered();
     FakeAudio.last?.listeners.get("error")?.();
@@ -294,9 +339,11 @@ describe("AudioManager music streams", () => {
     const onEnded = vi.fn();
     AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, {
       fadeInMs: 0,
+      startSeconds: 0,
       endingMs: 3_000,
       onEnded,
       onFailed: () => {},
+      onRefused: () => {},
     });
     await playsAnswered();
     const audio = FakeAudio.last!;
@@ -308,6 +355,48 @@ describe("AudioManager music streams", () => {
     audio.listeners.get("timeupdate")?.();
     audio.listeners.get("ended")?.();
     expect(onEnded).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts a track resumed part way at its second once its length is known, and counts that second as played until then", async () => {
+    const stream = AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, {
+      fadeInMs: 0,
+      startSeconds: 42.5,
+      endingMs: 3_000,
+      onEnded: () => {},
+      onFailed: () => {},
+      onRefused: () => {},
+    });
+    await playsAnswered();
+    const audio = FakeAudio.last!;
+    expect([audio.currentTime, stream?.playedSeconds()]).toEqual([0, 42.5]);
+    audio.loadMetadata();
+    expect(audio.currentTime).toBe(42.5);
+    audio.playTo(61);
+    expect(stream?.playedSeconds()).toBe(61);
+  });
+
+  it("keeps the last played second when a release interrupts a fade and never resumes the old element", async () => {
+    const manager = AudioManager.getInstance();
+    const stream = manager.streamMusic(MUSIC_ASSET.id, {
+      fadeInMs: 0,
+      startSeconds: 7,
+      endingMs: 3_000,
+      onEnded: vi.fn(),
+      onFailed: vi.fn(),
+      onRefused: vi.fn(),
+    })!;
+    const audio = FakeAudio.last!;
+    audio.playTo(12);
+    const fade = stream.fadeOut(0);
+    manager.stopAll();
+    expect(audio.paused).toBe(true);
+    expect(audio.currentTime).toBe(0);
+    expect(stream.playedSeconds()).toBe(12);
+    await fade;
+    manager.setMuted(true);
+    manager.setMuted(false);
+    expect(FakeAudio.plays).toHaveLength(1);
+    expect(stream.playedSeconds()).toBe(12);
   });
 
   it("dips the music by half for a stinger's length, then brings it back", async () => {
@@ -330,9 +419,11 @@ describe("AudioManager music streams", () => {
   it("quiets the audio while the page is hidden, and brings the music back when it shows again", async () => {
     AudioManager.getInstance().streamMusic(MUSIC_ASSET.id, {
       fadeInMs: 0,
+      startSeconds: 0,
       endingMs: 3_000,
       onEnded: () => {},
       onFailed: () => {},
+      onRefused: () => {},
     });
     await playsAnswered();
     const context = (AudioManager.getInstance() as any).audioContext as FakeAudioContext;

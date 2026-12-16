@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
 
+import { AudioManager } from "@/audio/core/AudioManager";
+import { BUILDINGS_CENTER, BuildingType } from "@bibliothecadao/types";
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
 const { configManager } = await import("@bibliothecadao/eternum");
 const { default: HexceptionScene } = await import("./hexception");
@@ -70,4 +72,27 @@ it("treats an open plot as empty ground for a viewer, letting go of what was tap
   useUIStore.getState().setSelectedBuildingHex({ structureId: SHOWN_REALM, innerCol: 10, innerRow: 11 });
   await realmView(null).onHexagonClick(OPEN_PLOT);
   expect(useUIStore.getState().selectedBuildingHex).toBeNull();
+});
+
+it("reserves construction for raising a building in Frontier and keeps both construction taps elsewhere", async () => {
+  vi.spyOn(configManager, "isGameOver").mockReturnValue(false);
+  const audio = AudioManager.getInstance(),
+    play = vi.spyOn(audio, "play");
+  const scene = Object.assign(realmView(null), {
+    tileManager: { isHexOccupied: () => true, getBuilding: () => ({ category: BuildingType.Storehouse }) },
+  });
+  const tapBoth = async () => {
+    await scene.onHexagonClick(OPEN_PLOT);
+    await scene.onHexagonClick({ col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] });
+  };
+  await tapBoth();
+  const leave = audio.mountFrontier();
+  await tapBoth();
+  leave();
+  expect(play.mock.calls).toEqual([
+    ["building.construct.storehouse"],
+    ["building.construct.storehouse"],
+    ["building.tap"],
+    ["building.keep"],
+  ]);
 });

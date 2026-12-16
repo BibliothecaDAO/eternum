@@ -79,7 +79,7 @@ import {
   resolveBuildingInstanceAction,
   type TargetedBuildingReconciliation,
 } from "@/three/scenes/hexception-building-reconciliation";
-import { playBuildingSound } from "@/three/sound/utils";
+import { buildingSoundId, playBuildingSound } from "@/three/sound/utils";
 import { MatrixPool } from "@/three/utils/matrix-pool";
 import {
   navigateToStructure,
@@ -496,6 +496,7 @@ export default class HexceptionScene extends HexagonScene {
         return this.playerStructures.length > 0;
       },
       action: () => {
+        void AudioManager.getInstance().play("ui.select");
         if (shouldCycleRealmsForTab()) {
           this.selectNextRealmStructure();
           return;
@@ -963,8 +964,10 @@ export default class HexceptionScene extends HexagonScene {
       if (BUILDINGS_CENTER[0] === hexCoords.col && BUILDINGS_CENTER[1] === hexCoords.row) {
         const building = this.tileManager.getBuilding({ col: hexCoords.col, row: hexCoords.row });
 
-        // AudioManager handles muted state internally
-        playBuildingSound(building?.category as BuildingType);
+        const audio = AudioManager.getInstance();
+        void audio.play(
+          audio.soundFor({ frontier: "building.keep", other: buildingSoundId(building?.category as BuildingType) }),
+        );
 
         this.state.setSelectedBuildingHex({
           structureId: this.shownRealmId,
@@ -975,8 +978,10 @@ export default class HexceptionScene extends HexagonScene {
       } else if (this.tileManager.isHexOccupied(normalizedCoords)) {
         const building = this.tileManager.getBuilding({ col: hexCoords.col, row: hexCoords.row });
 
-        // AudioManager handles muted state internally
-        playBuildingSound(building?.category as BuildingType);
+        const audio = AudioManager.getInstance();
+        void audio.play(
+          audio.soundFor({ frontier: "building.tap", other: buildingSoundId(building?.category as BuildingType) }),
+        );
 
         this.state.setSelectedBuildingHex({
           structureId: this.shownRealmId,

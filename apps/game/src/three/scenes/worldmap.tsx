@@ -1,3 +1,4 @@
+import { playSound } from "@/audio/sound-cues";
 import { etherealSurfaceAt } from "../terrain/ethereal-depths";
 import type { EtherealSurface } from "../terrain/ethereal-depths";
 import { words, rankedText } from "@/ui/design-system/kit/words";
@@ -1754,9 +1755,16 @@ export default class WorldmapScene extends WarpTravel {
       orderPinned: hoveredHex !== null || nextOrder !== null,
       navigationViewOpen: this.isNavigationViewOpen(),
     });
-    if (step === "cancel-order") this.cancelPinnedOrders();
-    else if (step === "close-view") this.closeNavigationViews();
-    else this.clearSelection();
+    if (step === "cancel-order") {
+      playSound("ui.cancel");
+      this.cancelPinnedOrders();
+    } else if (step === "close-view") this.closeNavigationViews();
+    else this.clearPickedSelection();
+  }
+
+  private clearPickedSelection(): void {
+    if (getLiveWorldmapEntityActions().selectedEntityId != null) playSound("ui.deselect");
+    this.clearSelection();
   }
 
   /** Escape's first step back: the pinned order and the next one queued behind an order in flight both go. */
@@ -2565,7 +2573,7 @@ export default class WorldmapScene extends WarpTravel {
     });
 
     if (!hexCoords) {
-      this.clearSelection();
+      this.clearPickedSelection();
       return;
     }
     if (clickPlan.kind === "ignore") {
@@ -2580,7 +2588,11 @@ export default class WorldmapScene extends WarpTravel {
       verboseLog("[Worldmap] Structure entity id clicked:", structure.id);
     }
 
-    this.handleHexSelection(hexCoords, clickPlan.isMine);
+    const clears =
+      clickPlan.selection.type === "clear" &&
+      getLiveWorldmapEntityActions().selectedEntityId != null &&
+      this.isBareGround(hexCoords);
+    this.handleHexSelection(hexCoords, clickPlan.isMine, clears);
 
     if (clickPlan.selection.type === "army") {
       // The plan selects an army only for the viewer who owns it, so a viewer is present here.
@@ -2646,9 +2658,9 @@ export default class WorldmapScene extends WarpTravel {
     return !path || pinsOrder(path);
   }
 
-  protected handleHexSelection(hexCoords: HexPosition, isMine: boolean) {
+  protected handleHexSelection(hexCoords: HexPosition, isMine: boolean, clears = false) {
     const contractHexPosition = Position.fromNormalized({ x: hexCoords.col, y: hexCoords.row }).getContract();
-    this.interactionAdapter.selectHex({ contractHexPosition, isMine });
+    this.interactionAdapter.selectHex({ contractHexPosition, isMine, clears });
   }
 
   /**
@@ -2781,6 +2793,7 @@ export default class WorldmapScene extends WarpTravel {
       else this.putAwayTheActedOnTile(selectedEntityId);
       // The HUD's bar is the order's preview, in one row; the same tile tapped again sends it.
       this.state.updateEntityActionHoveredHex(hexCoords);
+      playSound("ui.select");
       return true;
     } else if (order === "attack") {
       const attack = path ?? this.attackPathTo(hexCoords, selectedEntityId);
@@ -3062,7 +3075,10 @@ export default class WorldmapScene extends WarpTravel {
     }
 
     if (actionPath.length > 0) {
-      playUnitCommandSoundForWorldmapAction(actionType);
+      playUnitCommandSoundForWorldmapAction(
+        actionType,
+        this.worldSpatialProjection.getArmy(selectedEntityId)?.troopCategory,
+      );
       if (actionType === ActionType.Move || actionType === ActionType.Explore) {
         this.armyManager.expectOrderedRoute(selectedEntityId, {
           hexes: actionPath.map(({ hex }) => Position.fromContract({ x: hex.col, y: hex.row })),
@@ -3755,7 +3771,7 @@ export default class WorldmapScene extends WarpTravel {
     }
 
     this.state.selectOnMap({ kind: "army", entityId: selectedEntityId, tile: "own" });
-    playUnitCommandSound("select");
+    playUnitCommandSound("select", this.worldSpatialProjection.getArmy(selectedEntityId)?.troopCategory);
     this.selectedArmyOrders.offer(selectedEntityId, playerAddress);
     return true;
   }
@@ -3907,6 +3923,7 @@ export default class WorldmapScene extends WarpTravel {
       systemCalls: this.game.systemCalls,
       signer: account,
       explorerId: safeInteger(selectedEntityId),
+      troop: this.worldSpatialProjection.getArmy(selectedEntityId)?.troopCategory,
       site,
     });
   }

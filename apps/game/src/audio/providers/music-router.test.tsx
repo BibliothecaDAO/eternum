@@ -2,9 +2,12 @@ import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PLAYLISTS, type PlaylistKey } from "../config/playlists";
-import type { MusicStreamOptions } from "../types";
+import type { MusicStream, MusicStreamOptions } from "../types";
 
-const streamMusic = vi.fn((_trackId: string, _options: MusicStreamOptions) => ({ fadeOut: vi.fn(async () => {}) }));
+const streamMusic = vi.fn<(trackId: string, options: MusicStreamOptions) => MusicStream>(() => ({
+  fadeOut: vi.fn(async () => {}),
+  playedSeconds: () => 0,
+}));
 
 vi.mock("../hooks/useAudio", () => ({
   useAudio: () => ({ isReady: true, audioState: { muted: false }, streamMusic }),
@@ -73,28 +76,41 @@ it("moves on when a track fails, stops once every track has failed, and tries ag
   await unmount();
 });
 
-it("switches place at once, and waits for the track's end to change mood", async () => {
+it("starts a track the browser refused on the page's next tap, and nothing before it", async () => {
+  const { MusicRouter } = await fresh();
+  const unmount = await mount(<MusicRouter playlist="app" />);
+  await act(async () => streamMusic.mock.calls[0][1].onRefused());
+  expect(streamedTracks()).toEqual([PLAYLISTS.app.tracks[0]]);
+  await act(async () => window.dispatchEvent(new Event("pointerdown")));
+  expect(streamedTracks()).toEqual([PLAYLISTS.app.tracks[0], PLAYLISTS.app.tracks[0]]);
+  await unmount();
+});
+
+it("switches to another playlist at once, from its start", async () => {
   const { MusicRouter } = await fresh();
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
   const render = (playlist: PlaylistKey) => act(async () => root.render(<MusicRouter playlist={playlist} />));
-  await render("frontier.realm.morning");
-  await render("frontier.realm.day");
-  expect(streamedTracks()).toEqual([PLAYLISTS["frontier.realm.morning"].tracks[0]]);
+  await render("app");
   await act(async () => streamMusic.mock.calls.at(-1)?.[1].onEnded());
-  expect(streamedTracks().at(-1)).toBe(PLAYLISTS["frontier.realm.day"].tracks[0]);
-  await render("frontier.veil");
-  expect(streamedTracks().at(-1)).toBe(PLAYLISTS["frontier.veil"].tracks[0]);
+  await render("eternum");
+  await render("app");
+  const [app, eternum, appAgain] = streamedTracks().slice(1);
+  expect([app, new Set<string>(PLAYLISTS.eternum.tracks).has(eternum), appAgain]).toEqual([
+    PLAYLISTS.app.tracks[1],
+    true,
+    PLAYLISTS.app.tracks[0],
+  ]);
   await act(async () => root.unmount());
 });
 
 it("holds a game's music while its world loads, and starts it with the first view", async () => {
   const { MusicRouter, markWorldInteractive } = await fresh();
-  const unmount = await mount(<MusicRouter playlist="frontier.surface" waitsForWorld />);
+  const unmount = await mount(<MusicRouter playlist="app" waitsForWorld />);
   expect(streamMusic).not.toHaveBeenCalled();
   await act(async () => markWorldInteractive());
   expect(streamedTracks()).toHaveLength(1);
-  expect(streamedTracks()).toEqual([PLAYLISTS["frontier.surface"].tracks[0]]);
+  expect(streamedTracks()).toEqual([PLAYLISTS.app.tracks[0]]);
   await unmount();
 });
