@@ -32,7 +32,7 @@ pub const REROLL_PACK_QTY: u8 = 10;
 pub const FILL_RELICS_PACK_QTY: u8 = 10;
 pub const SWORDS_SHIELDS_PACK_QTY: u8 = 5;
 pub const STAMINA_REFILL_DAILY_LIMIT: u8 = 1;
-pub const SEASON_ITEM_MASK: u16 = 0x18;
+pub const SEASON_ITEM_MASK: u16 = 24;
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub enum ShopItemKind {
