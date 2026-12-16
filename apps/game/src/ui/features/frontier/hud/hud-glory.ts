@@ -7,10 +7,12 @@ import {
   gloryAmount,
   ownHeldGlory,
   readDeepMap,
+  readGloryWonToday,
   type NativeFactStore,
   type RaceBoard,
 } from "@bibliothecadao/eternum/game-client";
 import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { useAspectBoard } from "../aspect/aspect-page";
 import { readDeepSitePays } from "../deep/deep-site-faces";
 import { useFrontierRealm } from "../frontier-home";
@@ -21,7 +23,16 @@ export type HudGloryState = {
   active: boolean;
 };
 
-const DEEP_GLORY_MODELS = [...DEEP_PAYOUT_MODELS, "DeepDay", "TileOccupancy", "RaceRules", "BaneRules"] as const;
+const DEEP_GLORY_MODELS = [
+  ...DEEP_PAYOUT_MODELS,
+  "DeepDay",
+  "TileOccupancy",
+  "RaceRules",
+  "BaneRules",
+  "GloryDay",
+] as const;
+
+const GLORY_DAILY_LINE = BigInt(release.definition.economy.glory.Some.daily_line) * RESOURCE_PRECISION_BIGINT;
 
 export function useHudGlory(): HudGloryState | null {
   const homeId = useFrontierRealm()?.entity_id ?? null;
@@ -71,5 +82,7 @@ export function readActiveGloryPerMinute(
     const pool = BigInt(site.buildingPay) * RESOURCE_PRECISION_BIGINT;
     scaledPerMin += activeDeepSitePayPerMinute(store, gameId, site, home, pool, timestamp);
   }
-  return gloryAmount(scaledPerMin);
+  const wonToday = readGloryWonToday(store, gameId, home, timestamp);
+  if (wonToday.known === undefined) return 0;
+  return gloryAmount(wonToday.known >= GLORY_DAILY_LINE ? scaledPerMin / 2n : scaledPerMin);
 }

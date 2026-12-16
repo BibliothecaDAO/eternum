@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "a94fd7ea71952c59358776666ddb4aa90e6e5891036b485551287048d6b84e89";
+export const nativeFactSchemaIdentity = "14050bf6f529d55a9e4911c740ea003fb161114f3c8fbd9fd4c2f655e46f8034";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -236,6 +236,8 @@ export interface NativeRows {
   RaceRules: { readonly game_id: number; readonly season_days: bigint; readonly stage_height: number; readonly clear_mist_percent: number; readonly second_wind_percent: number; readonly pale_moon_percent: number; readonly spoils_percent: number };
   BlitzRules: { readonly game_id: number; readonly points_to_win: bigint };
   RaceMember: { readonly game_id: number; readonly entity_id: bigint; readonly glory: bigint; readonly contribution: bigint };
+  GlorySpent: { readonly game_id: number; readonly entity_id: bigint; readonly spent: bigint };
+  GloryDay: { readonly game_id: number; readonly entity_id: bigint; readonly day: bigint; readonly won: bigint };
   AspectHyperstructure: { readonly game_id: number; readonly aspect: number; readonly height: number };
   TriumphDay: { readonly game_id: number; readonly aspect: number; readonly stage: number; readonly day: bigint };
   BlitzPoints: { readonly game_id: number; readonly player: bigint; readonly points: bigint };
@@ -342,6 +344,8 @@ export interface NativeKeys {
   RaceRules: { readonly game_id: number };
   BlitzRules: { readonly game_id: number };
   RaceMember: { readonly game_id: number; readonly entity_id: bigint };
+  GlorySpent: { readonly game_id: number; readonly entity_id: bigint };
+  GloryDay: { readonly game_id: number; readonly entity_id: bigint };
   AspectHyperstructure: { readonly game_id: number; readonly aspect: number };
   TriumphDay: { readonly game_id: number; readonly aspect: number; readonly stage: number };
   BlitzPoints: { readonly game_id: number; readonly player: bigint };
@@ -765,6 +769,49 @@ export const nativeFactModels = {
       "parent": "Structure",
       "value": "zero",
       "meaning": "This home has earned no Glory or height contribution yet.",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "entity_id"
+      }
+    }
+  },
+  "GlorySpent": {
+    "keys": [
+      "game_id",
+      "entity_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "entity_id": "u64",
+      "spent": "u128"
+    },
+    "absence": {
+      "parent": "Structure",
+      "value": "zero",
+      "meaning": "This home has spent no Glory yet.",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "entity_id"
+      }
+    }
+  },
+  "GloryDay": {
+    "keys": [
+      "game_id",
+      "entity_id"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "entity_id": "u64",
+      "day": "u64",
+      "won": "u128"
+    },
+    "absence": {
+      "parent": "Structure",
+      "value": "zero",
+      "meaning": "This home has won no Glory yet.",
       "parentKeys": {
         "game_id": "game_id",
         "entity_id": "entity_id"
@@ -2485,6 +2532,12 @@ export const nativeSyncScopes = {
   "RaceRules": "shared",
   "BlitzRules": "shared",
   "RaceMember": "shared",
+  "GlorySpent": "shared",
+  "GloryDay": {
+    "entities": [
+      "entity_id"
+    ]
+  },
   "AspectHyperstructure": "shared",
   "TriumphDay": "shared",
   "RaceResult": "shared",

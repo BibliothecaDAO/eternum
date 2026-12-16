@@ -2,8 +2,7 @@ use starknet::ContractAddress;
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess, StoragePointerReadAccess};
 use crate::fragments::{
     BuyItem, FragmentCredit, GiftSealBought, PackCredit, SealCredit, ShopItemKind, ShopPackId, SpendGlory, UseItem,
-    is_season_item,
-    item_kind_id, item_price, pack_id_index, pack_of,
+    is_season_item, item_kind_id, item_price, pack_id_index, pack_of,
 };
 use crate::stamina::StaminaSourceTrait;
 

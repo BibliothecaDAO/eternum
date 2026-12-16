@@ -77,6 +77,7 @@ fn past_the_daily_line(key: ResourceKey, glory: u128, timestamp: u64) -> u128 {
         0
     };
     crate::state::write().season.glory_days.write((key.game_id, key.entity_id), (today, won_today + glory));
+    crate::logic::race::emit('GloryDay', key, (today, won_today + glory));
     let line = Into::<u32, u128>::into(rules().daily_line) * crate::rules::RESOURCE_PRECISION;
     crate::glory::past_the_line(won_today, glory, line)
 }

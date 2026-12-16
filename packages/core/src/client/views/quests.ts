@@ -64,7 +64,7 @@ export function readDailyQuest(store: NativeFactStore, gameId: number, home: num
   return at && { day: at.day.index, reading: readQuestOnDay(store, at) };
 }
 
-function seasonCalendar(store: NativeFactStore, gameId: number): SeasonCalendar {
+export function seasonCalendar(store: NativeFactStore, gameId: number): SeasonCalendar {
   const game = store.require("GameRegistry", { game_id: gameId });
   const clock = store.require("SliceRules", { game_id: gameId });
   return {

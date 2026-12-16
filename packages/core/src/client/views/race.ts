@@ -2,6 +2,8 @@ import { aspects, RESOURCE_PRECISION, type AspectId } from "@bibliothecadao/type
 import { type NativeRows } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeRaceConstants } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactResult, NativeFactStore } from "../native-fact-store";
+import { mapDay } from "../../utils/days";
+import { seasonCalendar } from "./quests";
 
 export const RACE_MODELS = [
   "RaceRules",
@@ -173,4 +175,16 @@ export function rankRaceStandings<Row extends { aspect: number; height: number }
     row.rank = index + 1;
   });
   return ranked;
+}
+
+export function readGloryWonToday(
+  store: NativeFactStore,
+  gameId: number,
+  home: bigint,
+  timestamp: number,
+): NativeFactResult<bigint> {
+  const won = store.requireOrAbsent("GloryDay", { game_id: gameId, entity_id: home });
+  if (!won.known) return won;
+  const today = mapDay(seasonCalendar(store, gameId), timestamp);
+  return { known: today !== null && Number(won.known.day) === today.index ? won.known.won : 0n };
 }

@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "a94fd7ea71952c59358776666ddb4aa90e6e5891036b485551287048d6b84e89",
+  "schemaIdentity": "14050bf6f529d55a9e4911c740ea003fb161114f3c8fbd9fd4c2f655e46f8034",
   "commandAbi": [
     {
       "type": "interface",
@@ -37,6 +37,11 @@
           "name": "BuyItem",
           "type": "world_native::fragments::BuyItem",
           "wireId": 80
+        },
+        {
+          "name": "SpendGlory",
+          "type": "world_native::fragments::SpendGlory",
+          "wireId": 89
         },
         {
           "name": "UseItem",
@@ -307,6 +312,20 @@
         {
           "name": "Shield",
           "type": "()"
+        }
+      ]
+    },
+    {
+      "type": "struct",
+      "name": "world_native::fragments::SpendGlory",
+      "members": [
+        {
+          "name": "home",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "amount",
+          "type": "core::integer::u128"
         }
       ]
     },
@@ -1218,6 +1237,14 @@
     },
     {
       "name": "RaceMember",
+      "scope": "game"
+    },
+    {
+      "name": "GlorySpent",
+      "scope": "game"
+    },
+    {
+      "name": "GloryDay",
       "scope": "game"
     },
     {

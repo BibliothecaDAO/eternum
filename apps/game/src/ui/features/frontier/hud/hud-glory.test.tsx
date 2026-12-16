@@ -2,10 +2,11 @@ import { deepSitesInLab } from "@/testing/frontier/deep-test-read";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { dayAtIndex, readExpeditionRules } from "@bibliothecadao/eternum";
+import { dayAtIndex, dayOf, readExpeditionRules } from "@bibliothecadao/eternum";
 import { ownHeldGlory, readRaceBoard, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { deepSites, formatShort, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { wire } from "@/testing/frontier/facts";
+import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { raceScenario } from "@/lab/game/race-scenario";
 import { words } from "@/ui/design-system/kit/words";
 import { OpeningProvider } from "../opening/opening-context";
@@ -130,6 +131,29 @@ describe("HUD Glory reader", () => {
 
     expect(readHudGlory(race, store, GAME_ID, OWN_HOME, startsAt)!.glory).toBe(1000);
     expect(race.own!.members.find((member) => member.mine)!.glory).toBe(1250n * RESOURCE_PRECISION_BIGINT);
+  });
+
+  it("halves the earning rate once the realm has won today's Glory line, and not for a line passed another day", () => {
+    const { store, startsAt } = raceScenario();
+    clearAltarGuards(store);
+    setGuard(store, siteIdOf("altar"), 0, OWN_HOME, 1000n * RESOURCE_PRECISION_BIGINT, "c");
+    const full = readActiveGloryPerMinute(store, GAME_ID, OWN_HOME, startsAt);
+    const today = dayOf(readExpeditionRules(store, GAME_ID)!, startsAt)!.index;
+    const line = BigInt(release.definition.economy.glory.Some.daily_line) * RESOURCE_PRECISION_BIGINT;
+    const wonOn = (day: number) =>
+      store.applyFacts([
+        {
+          model: "GloryDay",
+          key: `${GAME_ID}:${OWN_HOME}`,
+          value: wire({ game_id: GAME_ID, entity_id: OWN_HOME, day: BigInt(day), won: line }),
+        },
+      ] as never);
+
+    expect(full).toBeGreaterThan(0);
+    wonOn(today + 1);
+    expect(readActiveGloryPerMinute(store, GAME_ID, OWN_HOME, startsAt)).toBe(full);
+    wonOn(today);
+    expect(readActiveGloryPerMinute(store, GAME_ID, OWN_HOME, startsAt)).toBeCloseTo(full / 2, 6);
   });
 
   it("reports zero earning rate for owned-but-undefended 0-guard sites and ally-only sites", () => {

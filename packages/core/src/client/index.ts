@@ -58,6 +58,7 @@ export {
   raceStage,
   raceStageHeight,
   rankRaceStandings,
+  readGloryWonToday,
   readRaceBoard,
   RACE_MODELS,
   type RaceBoard,

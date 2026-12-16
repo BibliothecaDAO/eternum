@@ -62,7 +62,6 @@ pub trait IRace<T> {
     fn initialize_race(ref self: T, game_id: u32);
     fn site_beast_bps(self: @T, site: crate::resources::ResourceKey, home: u64, timestamp: u64) -> u32;
     fn race_member(self: @T, key: crate::resources::ResourceKey) -> RaceMember;
-    fn glory_spent(self: @T, key: crate::resources::ResourceKey) -> GlorySpent;
     fn aspect_hyperstructure(self: @T, key: AspectKey) -> AspectHyperstructure;
     fn triumph_day(self: @T, key: TriumphKey) -> Option<u64>;
     fn race_result(self: @T, game_id: u32) -> Option<RaceResult>;

@@ -311,11 +311,6 @@ pub mod RaceState {
         ) -> crate::race::RaceMember {
             super::member(key)
         }
-        fn glory_spent(
-            self: @ComponentState<TContractState>, key: crate::resources::ResourceKey,
-        ) -> crate::race::GlorySpent {
-            super::glory_spent(key)
-        }
         fn aspect_hyperstructure(
             self: @ComponentState<TContractState>, key: crate::race::AspectKey,
         ) -> crate::race::AspectHyperstructure {

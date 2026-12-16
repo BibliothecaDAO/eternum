@@ -3023,6 +3023,84 @@
       }
     },
     {
+      "name": "GlorySpent",
+      "identity": "0x476c6f72795370656e74",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "spent",
+          "type": "core::integer::u128",
+          "id": "0x7370656e74",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 1,
+      "absence": {
+        "parent": "Structure",
+        "value": "zero",
+        "meaning": "This home has spent no Glory yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "entity_id"
+        }
+      }
+    },
+    {
+      "name": "GloryDay",
+      "identity": "0x476c6f7279446179",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "day",
+          "type": "core::integer::u64",
+          "id": "0x646179",
+          "feltLength": 1
+        },
+        {
+          "name": "won",
+          "type": "core::integer::u128",
+          "id": "0x776f6e",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 2,
+      "valueLength": 2,
+      "absence": {
+        "parent": "Structure",
+        "value": "zero",
+        "meaning": "This home has won no Glory yet.",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "entity_id"
+        }
+      }
+    },
+    {
       "name": "AspectHyperstructure",
       "identity": "0x4173706563744879706572737472756374757265",
       "scope": "game",
@@ -7792,6 +7870,11 @@
           "wireId": 80
         },
         {
+          "name": "SpendGlory",
+          "type": "world_native::fragments::SpendGlory",
+          "wireId": 89
+        },
+        {
           "name": "UseItem",
           "type": "world_native::fragments::UseItem",
           "wireId": 82
@@ -8734,6 +8817,20 @@
         {
           "name": "SwordsShields5",
           "type": "()"
+        }
+      ]
+    },
+    "world_native::fragments::SpendGlory": {
+      "type": "struct",
+      "name": "world_native::fragments::SpendGlory",
+      "members": [
+        {
+          "name": "home",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "amount",
+          "type": "core::integer::u128"
         }
       ]
     },
@@ -11513,5 +11610,5 @@
       ]
     }
   },
-  "identity": "a94fd7ea71952c59358776666ddb4aa90e6e5891036b485551287048d6b84e89"
+  "identity": "14050bf6f529d55a9e4911c740ea003fb161114f3c8fbd9fd4c2f655e46f8034"
 }

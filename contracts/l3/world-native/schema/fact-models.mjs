@@ -1181,6 +1181,8 @@ export function defineFactModels({ struct, model: declare }) {
       };
     if (row.name === "GlorySpent")
       row.absence = { parent: "Structure", value: "zero", meaning: "This home has spent no Glory yet." };
+    if (row.name === "GloryDay")
+      row.absence = { parent: "Structure", value: "zero", meaning: "This home has won no Glory yet." };
     if (row.name === "ExpeditionDiscovery" || row.name === "ExpeditionSpire")
       row.absence = {
         parent: "Structure",
@@ -1420,7 +1422,11 @@ export function defineFactModels({ struct, model: declare }) {
       [{ name: "points_to_win", type: "core::integer::u128" }],
     ),
     model("RaceMember", "game", struct("resources::ResourceKey"), struct("race::RaceMember")),
-    model("GlorySpent", "game", struct("resources::ResourceKey"), struct("race::GlorySpent")),
+    model("GlorySpent", "game", struct("resources::ResourceKey"), [{ name: "spent", type: "core::integer::u128" }]),
+    model("GloryDay", "game", struct("resources::ResourceKey"), [
+      { name: "day", type: "core::integer::u64" },
+      { name: "won", type: "core::integer::u128" },
+    ]),
     model("AspectHyperstructure", "game", struct("race::AspectKey"), struct("race::AspectHyperstructure")),
     model("TriumphDay", "game", struct("race::TriumphKey"), [{ name: "day", type: "core::integer::u64" }]),
     model(
@@ -1918,6 +1924,7 @@ export const syncScopes = {
   BlitzRules: "shared",
   RaceMember: "shared",
   GlorySpent: "shared",
+  GloryDay: byEntity,
   AspectHyperstructure: "shared",
   TriumphDay: "shared",
   RaceResult: "shared",

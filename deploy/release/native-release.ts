@@ -4,7 +4,7 @@ export const NATIVE_RELEASES = {
   frontier: {
     family: nativeIdentifiers.family.FRONTIER,
     release: 52,
-    since: 48,
+    since: 52,
     artifacts: "target/dev",
     liveGamesFollow: true,
   },
