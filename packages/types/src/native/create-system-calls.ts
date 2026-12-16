@@ -61,6 +61,7 @@ export function createSystemCalls({ provider, authHandler }: { provider: any; au
   const choose_oath = (props: Parameters<typeof provider.choose_oath>[0]) => provider.choose_oath(props);
   const buy_item = (props: Parameters<typeof provider.buy_item>[0]) => provider.buy_item(props);
   const use_item = (props: Parameters<typeof provider.use_item>[0]) => provider.use_item(props);
+  const enter_match = (props: Parameters<typeof provider.enter_match>[0]) => provider.enter_match(props);
   const buy_seal = (props: Parameters<typeof provider.buy_seal>[0]) => provider.buy_seal(props);
   const buy_gift_seal = (props: Parameters<typeof provider.buy_gift_seal>[0]) => provider.buy_gift_seal(props);
   const reroll_oath = (props: Parameters<typeof provider.reroll_oath>[0]) => provider.reroll_oath(props);
@@ -217,6 +218,7 @@ export function createSystemCalls({ provider, authHandler }: { provider: any; au
 
     settle_season: withAuth(settle_season),
     claim_daily_quest: withAuth(claim_daily_quest),
+    enter_match: withAuth(enter_match, true),
     enter_depth: withAuth(enter_depth),
     research: withAuth(research),
     choose_oath: withAuth(choose_oath),

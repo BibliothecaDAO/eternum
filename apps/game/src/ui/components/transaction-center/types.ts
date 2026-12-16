@@ -41,6 +41,7 @@ const TX_MESSAGES: Record<TransactionType, string> = {
   [TransactionType.SETTLE]: "Realm created",
   [TransactionType.INTERACT_SITE]: "Site visited",
   [TransactionType.CLAIM_DAILY_QUEST]: "Quest reward collected",
+  [TransactionType.ENTER_MATCH]: "Entered the match",
   [TransactionType.APPLY_RELIC]: "Relic used",
   [TransactionType.BUY_ITEM]: "Item bought",
   [TransactionType.USE_ITEM]: "Item used",

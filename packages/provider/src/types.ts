@@ -99,6 +99,7 @@ export enum TransactionType {
   CLAIM_DAILY_QUEST = "claim_daily_quest",
 
   // Blitz
+  ENTER_MATCH = "enter_match",
 
   // Chests & Relics
   INTERACT_SITE = "interact_site",
